@@ -203,7 +203,9 @@ function themeFollowDominantColorOf(url) {
           const canvas = document.createElement("canvas");
           canvas.width = THEME_FOLLOW_SAMPLE_PX;
           canvas.height = THEME_FOLLOW_SAMPLE_PX;
-          const g = canvas.getContext && canvas.getContext("2d");
+          // 读回画布（drawImage → getImageData）：willReadFrequently 让像素留在 CPU 侧，
+          // 免去每次取像素的 GPU 同步回读，也消掉 Chrome「multiple readback」警告。
+          const g = canvas.getContext && canvas.getContext("2d", { willReadFrequently: true });
           if (!g) return done(null);
           g.drawImage(img, 0, 0, THEME_FOLLOW_SAMPLE_PX, THEME_FOLLOW_SAMPLE_PX);
           const data = g.getImageData(0, 0, THEME_FOLLOW_SAMPLE_PX, THEME_FOLLOW_SAMPLE_PX).data;
@@ -417,7 +419,8 @@ function themeFollowOnFrameCanvas(canvas) {
     const probe = document.createElement("canvas");
     probe.width = THEME_FOLLOW_SAMPLE_PX;
     probe.height = THEME_FOLLOW_SAMPLE_PX;
-    const g = probe.getContext && probe.getContext("2d");
+    // 同上面预览图那条腿：这一张也是「画一帧再取像素」的读回画布。
+    const g = probe.getContext && probe.getContext("2d", { willReadFrequently: true });
     if (!g) return;
     g.drawImage(canvas, 0, 0, THEME_FOLLOW_SAMPLE_PX, THEME_FOLLOW_SAMPLE_PX);
     const px = g.getImageData(0, 0, THEME_FOLLOW_SAMPLE_PX, THEME_FOLLOW_SAMPLE_PX).data;

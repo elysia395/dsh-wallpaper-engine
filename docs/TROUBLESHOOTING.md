@@ -235,6 +235,21 @@ desktop update: Host did not complete graceful task teardown
 
 **现状（未做）**：仍可能短暂白 / 空；`iframe` 自己的 `load` / `error` 跨域也会触发（`prepareWebProbe` 已在用），把这两个信号接进闸门信号表的方案登记在 [`wip/UNIMPLEMENTED.md`](./wip/UNIMPLEMENTED.md)。
 
+### 控制台里两条「看起来像故障」的 404
+
+排查时先对一眼，别把它们当根因：
+
+- **`…/wallpaper-engine/live-frame/<token>`** —— 网页壁纸的**首帧缓存**只在这张壁纸 live 渲染起来、
+  客户端回填之后才存在。在那之前这条请求必然落空，poster 会自动回落到作者预览图（功能正常，
+  只是浏览器把 ≥400 记成控制台红字）。该路由现为 **204 空响应**：不产生红字，`<img>` 仍触发
+  `onerror` 回落，行为一个字没变（见 [#426](https://github.com/elysia395/dsh-wallpaper-engine/issues/426)）。
+- **`…/wallpaper-engine/scene-files/<token>/scene.json`** —— 引擎对「`project.json` 声明 `scene.json`、
+  盘上只有 `scene.pkg`」的那批壁纸做的**松散工程探测**；取不到就回退 pkg，这是它们能挂的前提，
+  不是缺文件。
+
+`test/tools/diagnose-web-blank.mjs` 已把这两条列进**预期噪音白名单**（输出成「[预期噪音] N 条」），
+白屏排查时不会再淹掉真错误。
+
 ### 玻璃态下，第三方浮层还是半透明：没有稳定锚点的那一类
 
 「第三方弹窗不透明底 → 给第三方插件的弹窗补实底」（`floaterSolidBase`，默认开）按**稳定锚点**认浮层。

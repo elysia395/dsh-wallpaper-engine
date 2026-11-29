@@ -634,7 +634,9 @@ function liveFrameLooksUsable(canvas, blob) {
     const probe = document.createElement("canvas");
     probe.width = LIVE_FRAME_SAMPLE;
     probe.height = LIVE_FRAME_SAMPLE;
-    const ctx = probe.getContext && probe.getContext("2d");
+    // 读回画布（drawImage → getImageData）：像素留在 CPU 侧，免 GPU 同步回读与 Chrome 的
+    // 「multiple readback」警告（与 theme-follow / underlay 的取样腿同一口径）。
+    const ctx = probe.getContext && probe.getContext("2d", { willReadFrequently: true });
     if (!ctx || typeof ctx.drawImage !== "function" || typeof ctx.getImageData !== "function") return true;
     ctx.drawImage(canvas, 0, 0, LIVE_FRAME_SAMPLE, LIVE_FRAME_SAMPLE);
     const px = ctx.getImageData(0, 0, LIVE_FRAME_SAMPLE, LIVE_FRAME_SAMPLE).data;

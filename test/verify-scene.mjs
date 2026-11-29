@@ -261,6 +261,26 @@ let invBody;
 }
 
 if (token) {
+  // ── `/live-frame` 首帧缓存（#426）：**「缓存里还没有帧」是可预期的常态** —— live 渲染跑起来、
+  //    客户端 `__wp.capture` 回填之前，每次冷启动/换 web 壁纸都必然命中一次。它必须以
+  //    **204 空响应**收场：`<img>` 对 204 与 404 都触发 `onerror`（poster 的逐级回落链一个字不用改），
+  //    但浏览器只把 ≥400 记进控制台 ⇒ 404 版本每次启动刷一条红字，排障时被误判成故障。
+  //    未知 token 仍走 404 —— 那条是「路由/令牌坏了」，不是「帧还没生成」。
+  //    这里用的 token 不必是 web 壁纸：路由只查 mediaMap 与缓存文件是否存在（场景 token 同样能走）。
+  const liveFrameRoute = routes.find((r) => r.path === '/wallpaper-engine/live-frame');
+  check('live-frame route registered', Boolean(liveFrameRoute), liveFrameRoute ? 'kind=' + liveFrameRoute.kind : 'missing');
+  if (liveFrameRoute) {
+    const noFrame = await runHandler(liveFrameRoute, '/wallpaper-engine/live-frame/' + token);
+    check('无首帧缓存 ⇒ 204 空响应（不记控制台红字，<img> 仍判失败回落）',
+      noFrame.__state.status === 204 && noFrame.__state.body.length === 0,
+      'status=' + noFrame.__state.status + ' body=' + noFrame.__state.body.length + 'B');
+    const unknownToken = await runHandler(liveFrameRoute, '/wallpaper-engine/live-frame/not-a-real-token');
+    check('未知 token 仍是 404（只放宽「帧还没生成」这一种，别把坏路由一并吞成 204）',
+      unknownToken.__state.status === 404, 'status=' + unknownToken.__state.status);
+  }
+}
+
+if (token) {
   // ── 出图来源链头（账本 §6.6/§6.7）：这个 fixture 既没有实时抓帧、也没有自定义画面 ⇒ 必须
   //    **诚实留空**（404），而不是"替作者猜一张图" —— 猜图来源一律不许回落
   //    （§6.4 的静默回落陷阱：合成路径还在，"找最大图片"就仍活在自动链上）。
