@@ -17,7 +17,7 @@
 import { strict as assert } from 'node:assert';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { getCACertificates } from 'node:tls';
 
@@ -28,6 +28,7 @@ import {
 } from '../lib/workshop.js';
 import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
+  ASSET_SHA256, sha256Hex, assertAssetDigest,
   platformAsset, downloadUrl, binFileName, installDir, managedBinPath, homeDir,
   whichOnPath, probeVersion, detectDepotDownloader, unzipEntries,
   installDepotDownloader, detectCached, invalidateDetectCache, toolStatus,
@@ -291,6 +292,30 @@ check('常量与辅助：APP_ID / copyRecursive 存在 / WORKSHOP_MAX_BYTES', ()
   assert.equal(DM_APP_ID, '431960');
   assert.equal(typeof copyRecursive, 'function');
   assert.ok(WORKSHOP_MAX_BYTES > 0);
+});
+
+console.log('④ 供应链与凭据：sha256 钉死、密码不进 argv、Windows ACL');
+check('ASSET_SHA256 覆盖全部七种平台资产，且是 64 位小写 hex', () => {
+  const combos = [['win32', 'x64'], ['win32', 'arm64'], ['linux', 'x64'], ['linux', 'arm'], ['linux', 'arm64'], ['darwin', 'x64'], ['darwin', 'arm64']];
+  const assets = combos.map((c) => platformAsset(c[0], c[1]));
+  assert.equal(assets.filter(Boolean).length, 7);
+  for (const asset of assets) {
+    assert.ok(ASSET_SHA256[asset], '缺 ' + asset);
+    assert.ok(/^[0-9a-f]{64}$/.test(ASSET_SHA256[asset]), asset + ' 哈希形态不对');
+  }
+});
+check('sha256Hex 与标准测试向量一致（abc）', () => {
+  assert.equal(sha256Hex(Buffer.from('abc')), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+check('assertAssetDigest：哈希不符拒装、未登记也拒装', () => {
+  assert.throws(() => assertAssetDigest('windows-x64', Buffer.from('not-a-zip')), /校验失败/);
+  assert.throws(() => assertAssetDigest('no-such-asset', Buffer.from('x')), /没有登记/);
+});
+check('密码不进 argv，Windows 凭据文件用 icacls 收紧，且只喂一次密码', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(!dm.includes("'-password'"), '仍把密码放进了命令行');
+  assert.ok(dm.includes('icacls'), 'Windows 凭据文件没有收紧 ACL');
+  assert.ok(dm.includes('_pwSent'), '没有「只喂一次密码」的保护');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
