@@ -537,6 +537,10 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
   /* 登录面板（扫码为主 / 密码备用） */
   .we-workshop__login { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; flex: 1 1 100%; min-width: 0; }
+  /* 面板内的输入框/操作行必须是**定高**的横排项，不能沿列方向 flex-grow —— 否则它们会
+     被拉伸成整列高的巨大方块（账号密码页签下的「Steam 用户名 / 密码」曾撑满整屏）。 */
+  .we-workshop__login > .we-workshop__search { flex: 0 0 auto; align-self: stretch; max-width: 320px; height: 32px; }
+  .we-workshop__login > .we-workshop__cred-actions { flex: 0 0 auto; }
   /* 页签仍从左侧起排（靠左更符合「选项卡」习惯），上方两行与二维码、状态行整体居中。 */
   .we-workshop__login-tabs { display: flex; gap: 6px; align-self: flex-start; }
   .we-picker__btn--on { outline: 2px solid var(--we-accent-src, #4f8cff); outline-offset: -2px; }
