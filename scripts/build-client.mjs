@@ -380,7 +380,7 @@ const INLINE_MODULES = [
     why: '创意工坊视图渲染器（renderPickerWorkshopBody：工具引导 / 搜索筛选 / 结果网格 / 下载任务 / 凭据表单）—— 显式 ctx 取外界，接缝同 picker-modal',
     markers: ['function renderPickerWorkshopBody(ctx)', 'function renderWorkshopAccountBar(ctx)',
       'function renderWorkshopToolbar(ctx)', 'function renderWorkshopResults(ctx, zh)',
-      'function renderWorkshopDownloads(ctx, zh)', 'function WorkshopCredForm(props)'],
+      'function renderWorkshopDownloads(ctx, zh)', 'function WorkshopGuardInput(props)'],
   },
   {
     file: 'src/picker/picker-model.js',

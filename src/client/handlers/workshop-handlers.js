@@ -70,9 +70,10 @@ async function onEnterWorkshopView() {
   emit();
 }
 
-/** 离开创意工坊视图（回到本地列表）时停轮询。 */
+/** 离开创意工坊视图（回到本地列表）时停轮询（任务轮询 + 扫码轮询都停，避免后台空转）。 */
 function onLeaveWorkshopView() {
   wsStopPolling();
+  _wsStopQrPoll();
 }
 
 /** 读工具状态。 */

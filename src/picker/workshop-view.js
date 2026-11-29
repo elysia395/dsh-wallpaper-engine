@@ -342,32 +342,6 @@ function WorkshopLoginPanel(props) {
   );
 }
 
-// 凭据输入表单（受控组件：用户名 / 密码 local state 走组件内 useState —— 是 UI 局部态，不属于 selection）
-function WorkshopCredForm(props) {
-  const { ctx } = props;
-  const [username, setUsername] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  return React.createElement("div", { className: "we-workshop__cred-form" },
-    React.createElement("input", {
-      className: "we-workshop__search", type: "text", placeholder: weT("Steam 用户名"),
-      value: username, onChange: (e) => setUsername(e.target.value),
-      autoComplete: "off",
-    }),
-    React.createElement("input", {
-      className: "we-workshop__search", type: "password", placeholder: weT("Steam 密码"),
-      value: password, onChange: (e) => setPassword(e.target.value),
-      autoComplete: "off",
-    }),
-    React.createElement("div", { className: "we-workshop__cred-actions" },
-      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onSaveCredentials(username, password) },
-        weT("保存")),
-      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
-        weT("取消")),
-    ),
-    ctx.sel.wsCredError ? React.createElement("span", { className: "we-workshop__error" }, ctx.sel.wsCredError) : null,
-  );
-}
-
 // 结果网格
 function renderWorkshopResults(ctx, zh) {
   const { sel, onDownload, onLoadMore } = ctx;
