@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { DEFAULTS, sanitizeFromSchema, RESET_MODULES, PROFILE_PRESET_KEYS } from '../lib/settings-schema.js';
+import { DEFAULTS, KINDS, sanitizeFromSchema, RESET_MODULES, PROFILE_PRESET_KEYS } from '../lib/settings-schema.js';
+import { glassOpticsSelector, glassOpticsTargets } from '../packages/glass/src/glass-optics.js';
+import { renderGlassOpticsControls } from '../packages/glass/src/glass-panel.js';
 
 assert.equal(DEFAULTS.glassOptics, false);
 for (const value of [undefined, false, 'true', 1, null]) {
@@ -10,6 +12,44 @@ for (const value of [undefined, false, 'true', 1, null]) {
 assert.equal(sanitizeFromSchema({ glassOptics: true }).glassOptics, true);
 assert.ok(RESET_MODULES.glass.includes('glassOptics'));
 assert.ok(PROFILE_PRESET_KEYS.includes('glassOptics'));
+const surfaceIds = Object.keys(glassOpticsTargets);
+const allDisabled = Object.fromEntries(surfaceIds.map(id => [id, false]));
+assert.deepEqual(surfaceIds, KINDS.glassOpticsSurfaces.ids);
+assert.deepEqual(DEFAULTS.glassOpticsSurfaces, {});
+assert.equal(glassOpticsSelector(allDisabled), '');
+for (const side of ['host', 'client']) {
+  assert.deepEqual(sanitizeFromSchema({ glassOptics: true }, side).glassOpticsSurfaces, {});
+  assert.deepEqual(sanitizeFromSchema({ glassOpticsSurfaces: {
+    composer: false, inlineCode: true, table: 'false', unknown: false,
+  } }, side).glassOpticsSurfaces, { composer: false });
+}
+assert.ok(RESET_MODULES.glass.includes('glassOpticsSurfaces'));
+assert.ok(PROFILE_PRESET_KEYS.includes('glassOpticsSurfaces'));
+
+// The actual menu keeps explicit labels and reports the chosen area on click.
+Object.assign(globalThis, {
+  React: { createElement: (tag, props, ...children) => ({ tag, props, children }) },
+  glassOpticsTargets,
+  weT: value => value,
+  switchRow: (label, checked, change, { key }) => ({ label, checked, change, key }),
+});
+let pickedArea;
+const menu = renderGlassOpticsControls({
+  sel: { glassOpticsSurfaces: { composer: false } },
+  onGlassOpticsSurface: (id, checked) => { pickedArea = [id, checked]; },
+});
+assert.equal(menu.tag, 'details');
+assert.equal(menu.props.open, undefined);
+assert.equal(menu.children[0].tag, 'summary');
+const switches = menu.children.slice(2);
+assert.deepEqual(switches.map(row => row.key), surfaceIds.map(id => 'glass-optics-' + id));
+assert.ok(switches.every(row => row.label?.endsWith('折射')));
+const composer = switches.find(row => row.key === 'glass-optics-composer');
+assert.equal(composer.label, '输入框折射');
+assert.equal(composer.checked, false);
+assert.equal(switches.find(row => row.key === 'glass-optics-inlineCode').checked, true);
+composer.change({ target: { checked: true } });
+assert.deepEqual(pickedArea, ['composer', true]);
 
 // Exercise actual lifecycle code: disabled settings must allocate no timers,
 // and disabling/skin yielding before a pending mount must cancel that mount.
@@ -18,6 +58,7 @@ const tail = source.slice(source.indexOf('let glassOpticsTimer')).replace(/expor
 const tasks = new Map(), attrs = new Set(['data-we-glass-page']);
 const local = new Map();
 let serial = 0, installs = 0, releases = 0, yielding = false;
+let mountedSelector;
 let gpu = { renderer: '', software: false };
 const ctx = vm.createContext({
   selection: { glassOptics: false }, glassRowDisabled: false,
@@ -30,7 +71,11 @@ const ctx = vm.createContext({
     clearTimeout: id => tasks.delete(id),
     localStorage: { getItem: key => local.get(key), setItem: (key, value) => local.set(key, value) },
   },
-  installGlassOptics: () => { installs++; return () => releases++; },
+  glassOpticsSelector,
+  installGlassOptics: selector => {
+    installs++; mountedSelector = selector;
+    return { dispose: () => releases++, updateSelector: next => { mountedSelector = next; } };
+  },
   reportGlassOptics: () => { throw new Error('Unexpected mount error'); },
 });
 vm.runInContext(tail, ctx);
@@ -81,4 +126,17 @@ attrs.delete('data-we-glass-fallback'); sync();
 ctx.selection.glassOptics = false; sync(); flush(); assert.equal(installs, 1);
 ctx.selection.glassOptics = true; sync(); flush();
 ctx.glassRowDisabled = true; sync(); assert.equal(releases, 2);
-console.log('PASS | glass optics: opt-in schema, GPU gate, reset/preset ownership, mount cancellation and disposal');
+ctx.glassRowDisabled = false;
+ctx.selection.glassOpticsSurfaces = allDisabled;
+sync(); assert.equal(tasks.size, 0, 'All areas off avoids starting the runtime');
+ctx.selection.glassOpticsSurfaces = { composer: false };
+sync(); flush();
+assert.ok(!mountedSelector.includes(glassOpticsTargets.composer));
+assert.ok(mountedSelector.includes(glassOpticsTargets.inlineCode));
+ctx.selection.glassOpticsSurfaces = {};
+sync(); flush();
+assert.equal(installs, 3, 'Changing a surface keeps the running runtime');
+assert.ok(mountedSelector.includes(glassOpticsTargets.composer));
+ctx.selection.glassOpticsSurfaces = allDisabled;
+sync(); assert.equal(releases, 3, 'Turning off the final area shuts down the runtime');
+console.log('PASS | glass optics: opt-in schema, per-area selectors, GPU gate, reset/preset ownership, mount cancellation and disposal');

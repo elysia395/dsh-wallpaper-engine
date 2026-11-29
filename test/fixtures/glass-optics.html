@@ -51,7 +51,7 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  const fence=document.getElementById('fence'),bubble=document.getElementById('bubble');
  const originalCode=fence.innerHTML;
  const native=getComputedStyle(el,'::before').backdropFilter;
- const release=installGlassOptics();
+ const {dispose:release}=installGlassOptics();
  // The compositor publishes visible maps over several frames.
  await waitFor(()=>window.__weGlassOptics?.maps>=10);
  const optics=window.__weGlassOptics;
@@ -157,6 +157,26 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  check(getComputedStyle(el,'::before').backdropFilter===native,'Original native material restored');
  document.body.setAttribute('data-we-glass-chat','');
  syncGlassOptics();await sleep(350);await next();check(!!window.__weGlassOptics,'Native glass sync mounts optics');
+ const activeOptics=window.__weGlassOptics;
+ const trackedInline=document.getElementById('inlineA');
+ check(await waitFor(()=>trackedInline.hasAttribute('data-we-optics')),'Old settings still mount the inline-code lens');
+ const inlineSeat=trackedInline.getAttribute('data-we-optics-seat');
+ selection.glassOpticsSurfaces={composer:false};
+ syncGlassOptics();
+ check(!el.hasAttribute('data-we-optics')&&getComputedStyle(el,'::before').backdropFilter===native,'Composer switch releases its filter and retains basic glass');
+ check(window.__weGlassOptics===activeOptics&&trackedInline.getAttribute('data-we-optics-seat')===inlineSeat,'Composer switch leaves the running inline-code lens in place');
+ await movePointer(420,140);
+ check(!el.hasAttribute('data-we-optics'),'Pointer movement cannot reactivate a disabled composer');
+ selection.glassOpticsSurfaces={inlineCode:false};
+ syncGlassOptics();
+ check(!trackedInline.hasAttribute('data-we-optics')&&!document.querySelector('[data-we-optics-root] [data-we-optics-seat="'+inlineSeat+'"]'),'Inline-code switch removes its separate lens layer');
+ check(await waitFor(()=>getComputedStyle(el,'::before').backdropFilter.includes('url(')),'Re-enabling the composer restores only its lens');
+ selection.glassOpticsSurfaces=Object.fromEntries(Object.keys(glassOpticsTargets).map(id=>[id,false]));
+ syncGlassOptics();
+ check(!window.__weGlassOptics&&!document.querySelector('[data-we-optics-root],style[data-we-optics]'),'Turning all areas off releases the render runtime');
+ selection.glassOpticsSurfaces={};
+ syncGlassOptics();
+ check(await waitFor(()=>trackedInline.hasAttribute('data-we-optics')),'Restoring the area choices resumes refraction');
  glassRowDisabled=true;disposeGlassOptics();check(!window.__weGlassOptics&&!document.querySelector('[data-we-optics]'),'Native glass dispose removes optics');
  glassRowDisabled=false;syncGlassOptics();await sleep(350);await next();check(!!window.__weGlassOptics,'Re-enabling native glass restores optics');
  const wrapped=document.createElement('div');wrapped.style.cssText='position:fixed;left:700px;top:250px;width:65px;word-break:break-all';wrapped.innerHTML='<code id="wrappedCode">LongInlineCodeThatWrapsAcrossSeveralLines</code>';document.querySelector('[data-chat-flow]').append(wrapped);await sleep(250);await next();
@@ -197,7 +217,7 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  const fileCards=[...files.querySelectorAll('[data-changed-files],[data-presented-file]')];
  check(fileCards.every(card=>getComputedStyle(card).backdropFilter==='none')&&getComputedStyle(fileCards[1]).backgroundColor==='rgba(0, 0, 0, 0)','File cards keep their existing material with optics off');
  document.body.setAttribute('data-we-glass-floaters','');
- const disposeTableOptics=installGlassOptics();
+ const {dispose:disposeTableOptics}=installGlassOptics();
  check(await waitFor(()=>getComputedStyle(table).backdropFilter.includes('url(')),'Only the visible table carries the refraction filter');
  check(!tableWrap.hasAttribute('data-we-optics')&&getComputedStyle(tableWrap).backdropFilter==='none','The wider horizontal scroll area stays free of refraction');
  const tableRect=table.getBoundingClientRect();

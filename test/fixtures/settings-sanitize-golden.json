@@ -188,7 +188,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -368,7 +369,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -566,7 +568,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": "__null__"
     },
@@ -765,7 +768,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": "__null__"
     },
@@ -964,7 +968,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": "__null__"
     },
@@ -1155,7 +1160,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -1335,7 +1341,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -1582,7 +1589,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -1762,7 +1770,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -2054,7 +2063,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -2234,7 +2244,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -2425,7 +2436,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -2605,7 +2617,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -2810,7 +2823,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -2990,7 +3004,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -3195,7 +3210,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -3375,7 +3391,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -3567,7 +3584,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -3747,7 +3765,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -3944,7 +3963,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -4124,7 +4144,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -4318,7 +4339,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -4498,7 +4520,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -4699,7 +4722,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -4879,7 +4903,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -5145,7 +5170,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -5350,7 +5376,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -5540,7 +5567,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -5720,7 +5748,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -5910,7 +5939,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "wallpaper-42",
@@ -6090,7 +6120,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     },
     {
@@ -6281,7 +6312,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       },
       "host": {
         "id": "",
@@ -6461,7 +6493,8 @@
         "workshopSort": "trend",
         "workshopQuery": "",
         "workshopTags": "",
-        "glassOptics": false
+        "glassOptics": false,
+        "glassOpticsSurfaces": {}
       }
     }
   ]

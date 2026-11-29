@@ -64,6 +64,7 @@
     "glassDarkSeparate": false,
     "glassFidelity": 100,
     "glassOptics": false,
+    "glassOpticsSurfaces": {},
     "glassSheenStrength": 100,
     "textShadow": false,
     "extraGlassSelectors": "",

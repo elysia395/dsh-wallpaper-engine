@@ -2,7 +2,9 @@
 
 Appearance → Glass UI → **Lens refraction and pointer light (experimental)** enables rounded refraction, narrow rim highlights and a light that follows the pointer beyond the surface edge. The default is off. Disable it if compositing or scrolling becomes slow. Reduced-motion preferences disable pointer light.
 
-The setting is `glassOptics`, owned by the shared settings schema and included in glass reset and appearance presets. The glass child owns its runtime and releases observers, timers, CSSOM rules, decoration leaves and SVG filters when disabled, unloaded, yielding to a skin, or using software-render fallback. No network diagnostics are added.
+The main setting is `glassOptics`. Expand **Refraction and pointer light by area** below it to choose which areas use the optics. A surface switched off retains its basic glass and stops receiving its own displacement map and pointer-light updates. The shared settings schema stores these choices as disabled overrides in `glassOpticsSurfaces` and includes both settings in glass reset and appearance presets. Older settings without overrides use every eligible surface when optics is on.
+
+The glass child owns its runtime and releases observers, timers, CSSOM rules, decoration leaves and SVG filters when disabled, unloaded, yielding to a skin, or using software-render fallback. No network diagnostics are added.
 
 The toggle is disabled in software rendering mode. The GTX 1650 is the approximate recommendation. The GTX 1060, older Intel integrated graphics, Radeon RX 400/500 and other recognized lower-tier models require manual opt-in on the current device. The settings panel shows a GPU load warning when enabling the effect. The device opt-in stays in local storage, so an imported preset cannot enable it on a device that has not opted in. Unknown renderer names follow the ordinary default-off setting.
 

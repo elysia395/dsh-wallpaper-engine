@@ -35,6 +35,36 @@ function renderGlassSurfaceControls(ctx) {
   );
 }
 
+function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
+  const labels = {
+    composer: weT("输入框折射"),
+    bubble: weT("消息气泡折射"),
+    inlineCode: weT("行内代码折射"),
+    codeBlock: weT("代码块折射"),
+    table: weT("表格折射"),
+    changedFiles: weT("文件改动卡片折射"),
+    presentedFile: weT("文件展示卡片折射"),
+    toBottom: weT("回到底部按钮折射"),
+    leftSidebar: weT("左侧栏折射"),
+    rightSidebar: weT("右侧栏折射"),
+    betterSidebar: weT("增强侧栏折射"),
+    settings: weT("设置窗口折射"),
+    dialog: weT("对话弹窗折射"),
+    subagent: weT("子智能体列表折射"),
+    picker: weT("壁纸设置面板折射"),
+    versions: weT("插件版本列表折射"),
+    declared: weT("声明式表面折射"),
+    extra: weT("额外选择器折射"),
+  };
+  return React.createElement("details", { className: "we-picker__surface-policy", key: "glass-optics-surfaces" },
+    React.createElement("summary", null, weT("按区域设置折射与追光")),
+    React.createElement("p", null, weT("总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。")),
+    ...Object.keys(glassOpticsTargets).map(id =>
+      switchRow(labels[id], sel.glassOpticsSurfaces?.[id] !== false,
+        event => onGlassOpticsSurface(id, event.target.checked), { key: "glass-optics-" + id })),
+  );
+}
+
 function renderAppearanceGlassSection(ctx) {
   const {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength,
@@ -386,6 +416,7 @@ function renderAppearanceGlassSection(ctx) {
         hint: opticsHint,
         tooltip: weT("增强圆角折射、薄边高光与鼠标追光；增加合成开销，卡顿时关闭。换行代码保留原生样式，减少动态效果时关闭追光。"),
       }),
+      !sidebarSurface && typeof ctx.onGlassOpticsSurface === "function" && renderGlassOpticsControls(ctx),
       SliderRow(weT("玻璃透明度"), 0, 100, 5, sel.glassAlpha, onGlassAlpha, "%"),
       // 「雾化」控制的只有**模糊半径**（雾面深度），饱和度是解耦的常量材料属性（见 GLASS_SATURATE）。
       // ⚠️ 覆盖面的实测口径（按规则头归面复算）：
@@ -545,4 +576,4 @@ function renderAppearanceGlassSection(ctx) {
   );
 }
 
-export { renderAppearanceGlassSection, renderGlassSurfaceControls };
+export { renderAppearanceGlassSection, renderGlassSurfaceControls, renderGlassOpticsControls };

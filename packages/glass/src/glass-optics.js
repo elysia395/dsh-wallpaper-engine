@@ -6,37 +6,47 @@
  * Visible surfaces share cached displacement maps. Pointer-only frames use CSSOM
  * and cached geometry so the native surface observer sees no style mutations.
  */
-function installGlassOptics() {
+// Measure the table itself: the breakout scroll wrapper can be much wider.
+const opticsChatTable = '[data-chat-flow] div > table:only-child';
+const opticsSubagentMaterial = '[data-subagent-panel][data-menu-material="translucent"] > [aria-hidden="true"][class*="_material_"]';
+const glassOpticsTargets = {
+  composer: 'body[data-we-glass-chat][data-we-glass-page] [data-composer-card]',
+  bubble: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [class*="_bubble_"]:not([role="tooltip"])',
+  inlineCode: 'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] :not(pre) > code',
+  codeBlock: 'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] .md-code-block',
+  table: 'body[data-we-glass-page][data-we-thinking-glass][data-we-table-readability]:not([data-we-thinking-native]) ' + opticsChatTable,
+  changedFiles: 'body[data-we-glass-page][data-we-glass-chat]:not([data-we-thinking-native]) [data-changed-files]',
+  presentedFile: 'body[data-we-glass-page][data-we-glass-chat]:not([data-we-thinking-native]) [data-presented-file]',
+  toBottom: 'body[data-we-glass-page] [data-slot="conversation.view"] button[class*="_toBottom"]',
+  leftSidebar: 'body[data-we-glass-page][data-we-left-sidebar] [data-we-surface-plate="left-sidebar"]',
+  rightSidebar: 'body[data-we-glass-page][data-we-sidebar-glass] [data-we-surface-plate="right-sidebar"]',
+  betterSidebar: 'body[data-we-sidebar-glass] [data-dsh-better-sidebar] [class*="_panel"]',
+  settings: 'body[data-we-glass-window] [data-we-surface-runtime="settings-window"]',
+  // The host modal's mask retains its own page blur.
+  dialog: 'body[data-we-glass-page] [role="presentation"] > [aria-hidden="true"][class*="_mask_"]:not([style*="backdrop-filter"]) + [role="dialog"][aria-modal="true"][class*="_dialog_"]:not([data-shortcut-modal],[data-we-surface-runtime])',
+  subagent: 'body[data-we-glass-page] ' + opticsSubagentMaterial,
+  picker: 'body[data-we-glass-page] .we-picker',
+  versions: 'body[data-we-glass-page] [data-plugin-versions] > div:has(> button[aria-expanded],> [role="status"])',
+  declared: 'body[data-we-glass-page] [data-we-surface-runtime="declared"]',
+  extra: 'body[data-we-glass-page] [data-we-surface-runtime="extra"]',
+};
+
+function glassOpticsSelector(preferences) {
+  return Object.entries(glassOpticsTargets)
+    .filter(([id]) => preferences?.[id] !== false)
+    .map(([, match]) => match).join(',');
+}
+const allGlassOpticsTargets = glassOpticsSelector();
+
+function installGlassOptics(initialSelector = glassOpticsSelector()) {
   const win = window, doc = document;
+  if (!initialSelector) return;
   if (!doc.body || !win.CSS || !win.CSS.supports('backdrop-filter', 'url("#we-optics-probe")')) {
     reportGlassOptics('local-lens-v2-unsupported', 'Original glass retained');
     return;
   }
   const ns = 'http://www.w3.org/2000/svg';
-  // A breakout table can have a scroll wrapper wider than the table itself.
-  const chatTable = '[data-chat-flow] div > table:only-child';
-  const subagentMaterial = '[data-subagent-panel][data-menu-material="translucent"] > [aria-hidden="true"][class*="_material_"]';
-  const selector = [
-    'body[data-we-glass-page][data-we-left-sidebar] [data-we-surface-plate="left-sidebar"]',
-    'body[data-we-glass-chat][data-we-glass-page] [data-composer-card]',
-    // Match the same bubble carrier as glass-css; the question reply's _bubbleWidth is square.
-    'body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [class*="_bubble_"]:not([role="tooltip"])',
-    'body[data-we-glass-page][data-we-thinking-glass][data-we-table-readability]:not([data-we-thinking-native]) ' + chatTable,
-    'body[data-we-glass-page][data-we-glass-chat]:not([data-we-thinking-native]) :is([data-changed-files],[data-presented-file])',
-    'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] .md-code-block',
-    'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] :not(pre) > code',
-    'body[data-we-glass-page] [data-slot="conversation.view"] button[class*="_toBottom"]',
-    'body[data-we-glass-window] [data-we-surface-runtime="settings-window"]',
-    // Host Modal keeps its page blur on the preceding mask. Only the card refracts.
-    'body[data-we-glass-page] [role="presentation"] > [aria-hidden="true"][class*="_mask_"]:not([style*="backdrop-filter"]) + [role="dialog"][aria-modal="true"][class*="_dialog_"]:not([data-shortcut-modal],[data-we-surface-runtime])',
-    // MenuSurface already has a rounded decoration leaf below its scrolling content.
-    'body[data-we-glass-page] ' + subagentMaterial,
-    'body[data-we-glass-page] [data-we-surface-runtime="declared"],body[data-we-glass-page] [data-we-surface-runtime="extra"]',
-    'body[data-we-glass-page] .we-picker',
-    'body[data-we-sidebar-glass] [data-dsh-better-sidebar] [class*="_panel"]',
-    'body[data-we-glass-page][data-we-sidebar-glass] [data-we-surface-plate="right-sidebar"]',
-    'body[data-we-glass-page] [data-plugin-versions] > div:has(> button[aria-expanded],> [role="status"])'
-  ].join(',');
+  let selector = initialSelector;
   const seats = new Map(), visible = new Set(), dirty = new Set(), cache = new Map(), cleanup = [];
   const scrollTargets = new Set();
   const freeRules = [];
@@ -328,11 +338,12 @@ function installGlassOptics() {
       root.querySelectorAll(selector).forEach(el => candidates.add(el));
     }
     for (const el of candidates) {
-      if (el.closest('[data-we-surface-preserve]') || el.parentElement?.closest(selector)) continue;
+      // Turning off a parent should not start new lenses on its children.
+      if (el.closest('[data-we-surface-preserve]') || el.parentElement?.closest(allGlassOpticsTargets)) continue;
       if (!seats.has(el)) {
         const seat = { id: serial++, mode: el.hasAttribute('data-we-surface-runtime') ? 'local' : el.matches('[data-composer-card]') ? 'pseudo' : 'direct', saved: new Map() };
-        seat.subagent = el.matches(subagentMaterial);
-        seat.wideEdge = seat.subagent || el.matches(chatTable);
+        seat.subagent = el.matches(opticsSubagentMaterial);
+        seat.wideEdge = seat.subagent || el.matches(opticsChatTable);
         variableNames.forEach(name => seat.saved.set(name, { value: el.style.getPropertyValue(name), priority: el.style.getPropertyPriority(name) }));
         seats.set(el, seat); dirty.add(el);
         const observer = el.matches('.md-code-block') && el.closest('[data-conversation-scroll]') ? codeIntersection : intersection;
@@ -342,6 +353,11 @@ function installGlassOptics() {
     rectsDirty = true; lightsDirty = true;
     schedule();
   }
+  const updateSelector = guard(next => {
+    if (selector === next) return;
+    selector = next;
+    discover(false);
+  });
   try {
     svg = node('svg', { width: 0, height: 0, 'aria-hidden': 'true' });
     svg.style.cssText = 'position:absolute;pointer-events:none';
@@ -361,7 +377,7 @@ function installGlassOptics() {
       ${surfaceSelector}:is([data-changed-files],[data-presented-file]) {
         background-color:var(--we-chat-glass-fill)!important;
       }
-      ${surfaceSelector}:is(${subagentMaterial}) {
+      ${surfaceSelector}:is(${opticsSubagentMaterial}) {
         background-color:color-mix(in srgb,var(--dsw-menu-surface-fill,var(--we-readability-base,#ffffff)) 75%,transparent)!important;
       }
       ${surfaceSelector}[data-we-optics="compact"] {
@@ -377,12 +393,15 @@ function installGlassOptics() {
     `;
     doc.head.append(style);
     resize = new win.ResizeObserver(guard(entries => {
-      entries.forEach(entry => dirty.add(entry.target)); rectsDirty = true; lightsDirty = true; schedule();
+      for (const { target } of entries) if (seats.has(target)) dirty.add(target);
+      rectsDirty = true; lightsDirty = true; schedule();
     })); cleanup.push(() => resize.disconnect());
     const onIntersection = guard(entries => {
       for (const entry of entries) {
+        const seat = seats.get(entry.target);
+        if (!seat) continue;
         if (entry.isIntersecting) { visible.add(entry.target); dirty.add(entry.target); }
-        else { visible.delete(entry.target); const seat = seats.get(entry.target); if (seat?.sampled) deactivate(entry.target, seat); }
+        else { visible.delete(entry.target); if (seat.sampled) deactivate(entry.target, seat); }
       }
       lightsDirty = true;
       schedule();
@@ -431,7 +450,7 @@ function installGlassOptics() {
     doc.addEventListener('visibilitychange', resumed); cleanup.push(() => doc.removeEventListener('visibilitychange', resumed));
     win.__weGlassOptics = status;
     discover(false);
-    return dispose;
+    return { dispose, updateSelector };
   } catch (error) { fail(error); return undefined; }
 }
 
@@ -440,7 +459,8 @@ function reportGlassOptics(event, detail) {
   if (event.endsWith('error')) console.warn('[wallpaper-engine-glass] optics disabled:', detail);
 }
 
-let glassOpticsTimer = 0, glassOpticsRelease = null;
+let glassOpticsTimer = 0, glassOpticsRuntime = null;
+let glassOpticsPreferences, glassOpticsActiveSelector;
 
 // Approximate the GTX 1650 recommendation using known renderer names.
 const limitedGlassRenderers = [
@@ -479,7 +499,7 @@ function glassOpticsEnabled(configured, mode) {
 
 function disposeGlassOptics() {
   window.clearTimeout(glassOpticsTimer); glassOpticsTimer = 0;
-  if (glassOpticsRelease) { try { glassOpticsRelease(); } catch {} glassOpticsRelease = null; }
+  if (glassOpticsRuntime) { try { glassOpticsRuntime.dispose(); } catch {} glassOpticsRuntime = null; }
 }
 function canMountGlassOptics() {
   const body = document.body;
@@ -493,14 +513,26 @@ function syncGlassOptics() {
   if (!canMountGlassOptics()) {
     disposeGlassOptics(); return;
   }
-  if (glassOpticsRelease || glassOpticsTimer) return;
+  if (glassOpticsActiveSelector === undefined || glassOpticsPreferences !== selection.glassOpticsSurfaces) {
+    glassOpticsPreferences = selection.glassOpticsSurfaces;
+    glassOpticsActiveSelector = glassOpticsSelector(glassOpticsPreferences);
+  }
+  if (!glassOpticsActiveSelector) {
+    disposeGlassOptics();
+    return;
+  }
+  if (glassOpticsRuntime) {
+    glassOpticsRuntime.updateSelector(glassOpticsActiveSelector);
+    return;
+  }
+  if (glassOpticsTimer) return;
   glassOpticsTimer = window.setTimeout(() => {
     glassOpticsTimer = 0;
     if (!canMountGlassOptics()) return;
-    try { glassOpticsRelease = installGlassOptics() || null; }
+    try { glassOpticsRuntime = installGlassOptics(glassOpticsActiveSelector) || null; }
     catch (error) { reportGlassOptics('local-lens-v2-boot-error', String(error?.stack || error)); }
   }, 150);
 }
 
 
-export { installGlassOptics, syncGlassOptics, disposeGlassOptics, glassOpticsGpuMode, glassOpticsEnabled, setGlassOpticsLocalOptIn };
+export { installGlassOptics, glassOpticsTargets, glassOpticsSelector, syncGlassOptics, disposeGlassOptics, glassOpticsGpuMode, glassOpticsEnabled, setGlassOpticsLocalOptIn };

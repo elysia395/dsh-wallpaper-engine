@@ -52,7 +52,7 @@
       "file": "src/glass-optics.js",
       "why": "Optional visible-only lens refraction and pointer light; lifecycle owned by the glass layer.",
       "markers": [
-        "function installGlassOptics() {",
+        "function installGlassOptics(initialSelector",
         "function syncGlassOptics() {",
         "function disposeGlassOptics() {"
       ]
