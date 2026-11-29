@@ -18,11 +18,12 @@ import { strict as assert } from 'node:assert';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 
 import {
   APP_ID, PAGE_SIZE, MAX_COMBOS, MAX_UNION_PAGE, TYPE_TAG,
   normalizeParams, resolveGroups, combosOf, buildBrowseUrl, parseBrowseHtml,
-  inferTypeFromTags, sortItems, itemMatches, createWorkshopService,
+  inferTypeFromTags, sortItems, itemMatches, createWorkshopService, describeFetchError,
 } from '../lib/workshop.js';
 import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
@@ -41,6 +42,46 @@ const check = (name, fn) => {
   try { fn(); console.log('  ✓ ' + name); }
   catch (e) { console.log('  ✗ ' + name + ' — ' + (e && e.message)); failed += 1; }
 };
+
+// 造一个最小 zip（Store/Deflate 两种都够用；读取侧不校验 CRC，这里也不填）。
+function buildZip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name, 'utf8');
+    const comp = deflateRawSync(e.data);
+    const uncomp = e.declaredSize || e.data.length;
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0, 6); lh.writeUInt16LE(8, 8);
+    lh.writeUInt16LE(0, 10); lh.writeUInt16LE(0, 12);
+    lh.writeUInt32LE(0, 14);
+    lh.writeUInt32LE(comp.length, 18);
+    lh.writeUInt32LE(uncomp, 22);
+    lh.writeUInt16LE(name.length, 26); lh.writeUInt16LE(0, 28);
+    locals.push(lh, name, comp);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0, 8); ch.writeUInt16LE(8, 10);
+    ch.writeUInt16LE(0, 12); ch.writeUInt16LE(0, 14); ch.writeUInt32LE(0, 16);
+    ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(uncomp, 24);
+    ch.writeUInt16LE(name.length, 28); ch.writeUInt16LE(0, 30); ch.writeUInt16LE(0, 32);
+    ch.writeUInt16LE(0, 34); ch.writeUInt16LE(0, 36); ch.writeUInt32LE(0, 38);
+    ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, name);
+    offset += 30 + name.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4); eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8); eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cd.length, 12); eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...locals, cd, eocd]);
+}
+
 
 console.log('① workshop.js：协议与参数');
 check('默认 URL 复刻 WE（appid/section/browsesort/p，不含标签）', () => {
@@ -166,6 +207,26 @@ check('detectDepotDownloader 探测顺序（managed 先于 PATH）', () => {
 });
 check('unzipEntries 对坏包抛错', () => {
   assert.throws(() => unzipEntries(Buffer.from('not a zip')));
+});
+check('unzipEntries 能解压超过 64 MiB 的条目（真实 DepotDownloader.exe 约 75 MB）', () => {
+  const payload = Buffer.alloc(70 * 1024 * 1024, 0x41);
+  const entries = unzipEntries(buildZip([{ name: 'DepotDownloader.exe', data: payload }]));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].name, 'DepotDownloader.exe');
+  assert.equal(entries[0].data.length, payload.length);
+});
+check('unzipEntries 拒绝声明尺寸超过绝对上限的条目（信息里带条目名）', () => {
+  const zip = buildZip([{ name: 'huge.bin', data: Buffer.alloc(1024), declaredSize: 300 * 1024 * 1024 }]);
+  assert.throws(() => unzipEntries(zip), /huge\.bin/);
+});
+check('TLS 中间人 ⇒ 文案点名 NODE_EXTRA_CA_CERTS（不再只回 fetch failed）', () => {
+  const e = new TypeError('fetch failed');
+  e.cause = { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' };
+  const msg = describeFetchError(e);
+  assert.ok(/TLS/.test(msg) && /NODE_EXTRA_CA_CERTS/.test(msg), msg);
+});
+check('无 cause 的失败回落原 message（不吞普通错误）', () => {
+  assert.ok(describeFetchError(new Error('boom')).includes('boom'));
 });
 check('常量与状态：许可 GPL-2.0 / 来源 / 体积', () => {
   assert.equal(LICENSE, 'GPL-2.0');
