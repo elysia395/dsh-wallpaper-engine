@@ -322,27 +322,44 @@ try {
       await until('document.querySelectorAll("[data-we-surface-plate=left-sidebar]").length===1');
       await evaluate("document.querySelector('#modal').remove();__glass.sync()");
       await until('document.querySelectorAll("[data-we-surface-plate]").length>=1');
-      // #272：<1100px 的折叠抽屉里装饰板 backdrop-filter 采样不到（宿主 transform），
-      // 产品政策是「近不透明兜底 + 显式关掉不会生效的模糊」；宽视口仍是 blur 载体。
+      // 左栏玻璃载体：**任何视口宽度**都必须是真的模糊底板。旧版按 max-width: 1100px 把
+      // 左栏改成近不透明兜底（"窗口一窄就变不透明"）—— 宽度不是"模糊能不能用"的判据：
+      // 桌面壳窄窗只是把左栏收成 rail，手动展开时它仍是普通 grid 列。
       const carrier = await evaluate(`(()=>{
         const plate=document.querySelector('[data-we-surface-plate="left-sidebar"]');
         if(!plate) return {ok:false, why:'no-plate'};
         const w=plate.getBoundingClientRect().width;
         const cs=getComputedStyle(plate);
-        const narrow=window.matchMedia('(max-width: 1100px)').matches;
-        if(plate.children.length!==0 || w<=20) return {ok:false, why:'geometry', w, kids:plate.children.length};
-        if(!narrow) return {ok:cs.backdropFilter.includes('blur('), why:'wide', bf:cs.backdropFilter};
-        if(cs.backdropFilter!=='none') return {ok:false, why:'narrow-bf', bf:cs.backdropFilter};
-        const seat=document.querySelector('[data-slot="sidebar"]');
-        const col=seat && seat.parentElement;
-        const bg=col && getComputedStyle(col).backgroundColor;
-        const m=/rgba?\\(([^)]+)\\)/.exec(bg||'');
-        const parts=m ? m[1].split(',').map(Number) : [];
-        const slash=/\\/\\s*([0-9.]+)\\s*\\)/.exec(bg||'');
-        const alpha=parts.length===4 ? parts[3] : (parts.length===3 ? 1 : (slash ? Number(slash[1]) : 0));
-        return {ok:alpha>=0.9, why:'narrow', seat:!!seat, bg, alpha};
+        const col=document.querySelector('#left');
+        return {ok: w>20 && plate.children.length===0 && cs.backdropFilter.includes('blur(')
+          && col.getAttribute('data-we-surface-runtime')==='left-sidebar'
+          && !col.hasAttribute('data-we-left-sidebar-solid'),
+          why:'glass', w, bf:cs.backdropFilter, narrow:matchMedia('(max-width: 1100px)').matches};
       })()`);
-      check(tag + ' 安全侧栏玻璃实际载体存在（宽视口 blur / 窄视口近不透明兜底）', Boolean(carrier && carrier.ok), JSON.stringify(carrier));
+      check(tag + ' 左栏玻璃载体在任意视口宽度都是真模糊底板', Boolean(carrier && carrier.ok), JSON.stringify(carrier));
+      // 几何不安全（静态 transform ⇒ 根级装饰叶无法与载体对齐采样）⇒ 认领撤回 + 近不透明
+      // 可读底标记；几何恢复安全 ⇒ 标记摘掉、玻璃重新认领。政策仍是 #95「文字不落在壁纸上」，
+      // 但判据从"视口宽度"换成"运行时几何证据"（#272 的初衷，去掉宽度误伤）。
+      const solidState = await evaluate(`(()=>{
+        const col=document.querySelector('#left');
+        col.style.transform='translateX(40px)';
+        __glass.sync();
+        return {rt:col.getAttribute('data-we-surface-runtime'),solid:col.hasAttribute('data-we-left-sidebar-solid'),
+          bg:getComputedStyle(col).backgroundColor,plates:document.querySelectorAll('[data-we-surface-plate="left-sidebar"]').length};
+      })()`);
+      const solidColor = parseColor(solidState.bg);
+      check(tag + ' 几何不安全时左栏退回 92% 近不透明可读底（不再假装有玻璃）',
+        solidState.rt === null && solidState.solid === true && solidState.plates === 0 && Math.abs(solidColor.a - 0.92) < 0.01,
+        JSON.stringify({ ...solidState, alpha: solidColor.a }));
+      const restored = await evaluate(`(()=>{
+        const col=document.querySelector('#left');
+        col.style.removeProperty('transform');
+        __glass.sync();
+        return {rt:col.getAttribute('data-we-surface-runtime'),solid:col.hasAttribute('data-we-left-sidebar-solid'),
+          plates:document.querySelectorAll('[data-we-surface-plate="left-sidebar"]').length};
+      })()`);
+      check(tag + ' 几何恢复安全后兜底标记摘除、玻璃重新认领',
+        restored.rt === 'left-sidebar' && restored.solid === false && restored.plates === 1, restored);
       // 宿主（ui-sidebar-right 的 RightbarRoot）给**每个被保留的会话**各渲染一份右栏面板，
       // 非当前会话那份在 `.session[hidden]` 里。旧判据按全文档 NodeList 长度要求"恰好一份"
       // ⇒ 用户开过第二个会话后右栏永远不接管、整块退回原生不透明底。隐藏的兄弟不得参与竞争。

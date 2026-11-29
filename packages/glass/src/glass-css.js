@@ -1161,24 +1161,27 @@ const CSS_GLASS = `
       background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent);
     }
   }
-  /* ── ：窄视口（手机远程适配层 / 折叠抽屉）下的不依赖模糊的兜底 ─────────
-     宿主在 <1100px 把侧栏折叠成抽屉、用 transform 做位移；此时装饰板的 backdrop-filter
-     要么采样不到有效矩形、要么被祖先的 transform/filter 静默废掉 ⇒ 抽屉全透明、正文直接
-     压在壁纸上。这里按「#95：文字绝不直接落在壁纸上」的同一政策给近不透明底（92%），
-     并把不会生效的模糊显式关掉 —— 与软件光栅回退那组逐字同口径。
-     ⚠️ 只影响窄视口；桌面布局（≥1100px）逐字节不变。 */
-  @media (max-width: 1100px) {
-    body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
-      background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent) !important;
-      background-image: none !important;
-    }
-    body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
-      background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent) !important;
-    }
-    body[data-we-glass-page] [data-we-surface-plate] {
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-    }
+  /* ── 左侧栏「玻璃认领不了」时的近不透明兜底（几何证据门控，不按视口宽度）──────────
+     政策沿用 #95：**文字绝不直接落在壁纸上**。宿主若把左栏放进带 transform 的抽屉 /
+     固定覆盖层，或被祖先裁掉，根级装饰叶的 backdrop-filter 要么采样不到有效矩形、要么被
+     静默废掉 ⇒ 玻璃配方只剩「半透明、没有霜」，正文直接压在壁纸上。这一档给 92% 近不透明
+     底、显式关掉釉光，与软件光栅回退那组逐字同口径。
+
+     ⚠️ **门控不是视口宽度**：宽度从来不是「模糊能不能用」的判据 —— 桌面壳在窄视口只会
+     把左栏收成 rail，或在用户手动展开时把它放回**普通 grid 列**（实测 840px 展开态：
+     列宽 280、祖先链里没有任何 transform / fixed / filter，底板 blur 正常）。旧版那条
+     max-width: 1100px 的兜底因此把一整块可用玻璃刷成不透明板（用户口径：「开启左侧玻璃
+     后，部分窗口尺寸下左侧玻璃不为透明」）。现在由 glass-surfaces 的 resolver 判出
+     unsafe-root-geometry 时给这一列打 [data-we-left-sidebar-solid]，几何恢复安全立刻
+     摘掉、玻璃回来。
+     ⚠️ 选择器只认这个标记：标记写出的前提已经是「这一列此刻可见、且玻璃认领不了」，
+        再叠模式 / 宽度条件只会重复判断，并且再次误伤能正常出玻璃的布局。 */
+  body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])[data-we-left-sidebar-solid] {
+    background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent) !important;
+    background-image: none !important;
+  }
+  body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])[data-we-left-sidebar-solid] {
+    background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent) !important;
   }
 
   /* ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────────
