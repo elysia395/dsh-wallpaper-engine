@@ -1030,20 +1030,29 @@ function main() {
       clearPanel && !clearPanelOf(CSS.replace(CLEAR_PANEL_RE, '')));
   }
 
-  // ── G12: 窄视口（折叠抽屉）下侧栏的近不透明兜底（issue #272）────────────────
-  // 宿主 <1100px 把侧栏折叠成 transform 抽屉 ⇒ 装饰板的 backdrop-filter 采样不到/被废掉，
-  // 抽屉全透明、正文压壁纸。兜底 = 92% 近不透明底 + 显式关掉不会生效的模糊（与 #95 同政策）。
+  // ── G12: 左栏「玻璃认领不了」时的近不透明兜底（issue #272）────────────────────
+  // 政策是 #95「文字绝不落在壁纸上」，但**判据**不能是视口宽度：桌面壳窄窗只是把左栏收成
+  // rail，或在用户手动展开时把它放回普通 grid 列（实测 840px 展开态列宽 280、祖先链里没有
+  // transform / fixed / filter、底板 blur 正常）⇒ 旧版 max-width: 1100px 会把一整块可用玻璃
+  // 刷成不透明板。现在兜底只挂运行时几何标记 [data-we-left-sidebar-solid]（resolver 判
+  // unsafe-root-geometry 才写）。判据钉三件事：① 没有按宽度门控左栏的规则；② 浅/深两主题的
+  // 92% 兜底都在且挂同一标记；③ 负对照（把标记从选择器里删掉 ⇒ 同一判据变假）。
   {
-    const mediaBlock = ruleBlocks(CSS).find((r) => /@media\s*\(max-width:\s*1100px\)/.test(r.header));
-    const narrowFallback = (block) => Boolean(block)
-      && /data-we-surface-runtime="left-sidebar"/.test(block.body)
-      && /92%/.test(block.body)
-      && /backdrop-filter:\s*none/.test(block.body);
-    check('G12 narrow-viewport sidebar uses a near-opaque plate fallback (issue #272)',
-      narrowFallback(mediaBlock));
-    const mutated = CSS.replace(/@media\s*\(max-width:\s*1100px\)/, '@media (max-width: 9999px)');
-    check('G12 negative control: moving the breakpoint away makes the detector falsy',
-      narrowFallback(ruleBlocks(mutated).find((r) => /@media\s*\(max-width:\s*1100px\)/.test(r.header))) === false);
+    const widthGated = ruleBlocks(CSS).filter((r) => /@media\s*\(max-width/.test(r.header)
+      && /data-we-left-sidebar/.test(r.body));
+    check('G12 左栏兜底不再按视口宽度门控（宽度会把可用玻璃误刷成不透明）',
+      widthGated.length === 0,
+      widthGated.map((r) => r.header.replace(/\s+/g, ' ').trim()).join(' | ') || 'no-width-gated-left-sidebar-rule');
+    const solidOf = (cssText) => ruleBlocks(cssText)
+      .filter((r) => /data-we-left-sidebar-solid/.test(r.header) && /92%/.test(r.body));
+    const lightSolid = (list) => list.some((r) => !/data-ds-dark-theme/.test(r.header) && /--we-surface-tint-light/.test(r.body));
+    const darkSolid = (list) => list.some((r) => /data-ds-dark-theme/.test(r.header) && /--we-surface-tint-dark/.test(r.body));
+    const solid = solidOf(CSS);
+    check('G12 左栏兜底改挂运行时几何标记，浅/深两主题同配方（issue #272）',
+      lightSolid(solid) && darkSolid(solid), 'solid rules=' + solid.length);
+    const stripped = solidOf(CSS.replace(/\[data-we-left-sidebar-solid\]/g, ''));
+    check('G12 negative control: 把几何标记从选择器里删掉，同一判据判红',
+      stripped.length === 0 && !(lightSolid(stripped) && darkSolid(stripped)));
   }
 
   const failed = results.filter((r) => !r.ok);
