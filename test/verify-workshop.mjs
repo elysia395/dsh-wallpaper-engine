@@ -35,7 +35,7 @@ import {
 } from '../lib/depotdl.js';
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
-  clearCredentials, credentialsStatus, markAuthResult, createDownloadManager, copyRecursive,
+  clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
@@ -338,6 +338,10 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
     const raw = JSON.parse(readFileSync(join(dir, 'workshop-credentials.json'), 'utf8'));
     assert.equal(raw.password, 'secret');
     assert.ok(raw.verifiedAt > 0);
+    writeTokenCredentials('alice', () => {});
+    s = credentialsStatus();
+    assert.equal(s.token, true, '扫码凭据应标 token');
+    assert.equal(s.password, undefined);
   } finally {
     if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;
   }
@@ -364,6 +368,9 @@ check('登录失败分型：密码错 vs 保存登录态失败（不再一律说
   assert.ok(dm.includes('workshop-dd-debug.log'), '没有留 DD 输出诊断日志');
   assert.ok(dm.includes('_authError'), '没有把识别结果带进失败文案');
   assert.ok(dm.includes('AccountLoginDeniedThrottle'), '没有区分 Steam 登录限流');
+  assert.ok(dm.includes('RateLimitExceeded'), '没有区分 RateLimitExceeded');
+  assert.ok(dm.includes('FileNotFound'), '没有区分二维码过期');
+  assert.ok(dm.includes("'-remember-password'"), '登录成功后不会保存 token');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
