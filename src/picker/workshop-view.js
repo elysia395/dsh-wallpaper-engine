@@ -295,8 +295,19 @@ function WorkshopLoginPanel(props) {
         React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrCancel() },
           weT("取消"))));
   } else {
+    // 后台还没出二维码：DD 连 Steam 可能要几秒，连不上会一直重试。把它的实时状态
+    // （connecting / con{N} 第 N 次重试 / qr）显示出来，别只给一句死的「正在生成」。
+    const st = qr.statusText || "";
+    let waitLabel = weT("正在生成二维码…");
+    if (st === "connecting") waitLabel = weT("正在连接 Steam…");
+    else {
+      const mRetry = /^con(\d+)$/.exec(st);
+      const mReconnect = /^retry(\d+)$/.exec(st);
+      if (mRetry) waitLabel = weT("正在连接 Steam…（第 {n} 次重试）", { n: mRetry[1] });
+      else if (mReconnect) waitLabel = weT("连接失败，正在自动重连…（第 {n} 次）", { n: mReconnect[1] });
+    }
     qrBody = React.createElement("div", { className: "we-workshop__qr-status" },
-      React.createElement("span", { className: "we-workshop__acct-pending" }, weT("正在生成二维码…")),
+      React.createElement("span", { className: "we-workshop__acct-pending" }, waitLabel),
       React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrCancel() },
         weT("取消")));
   }
