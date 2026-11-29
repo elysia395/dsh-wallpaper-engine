@@ -207,6 +207,26 @@ desktop update: Host did not complete graceful task teardown
 
 ---
 
+## 创意工坊下载：加速器、证书与供应链
+
+用 Watt Toolkit 之类的「Steam 加速」时，流量会被本地 MITM 代理接管：它的根证书只装在 Windows 证书库，而 Node 默认只信内置 CA，于是出网报 `fetch failed`（真实原因藏在外层 error 的 `cause.code` 里）。插件在真正出网前会**主动加载系统根证书**（`tls.setDefaultCACertificates('system')`），正常情况下无需任何配置。
+
+| 环境变量 | 作用 |
+| --- | --- |
+| `DSH_WE_SYSTEM_CA=0` | 关掉系统证书加载（判断「是不是证书适配导致的」时用） |
+| `DSH_WE_NET_TIMEOUT_MS` | 出网单请求超时（默认浏览页 30s、详情 60s = 2×） |
+| `DSH_DEPOTDL_PATH` | 直接用本机已有的 DepotDownloader，跳过下载安装 |
+
+**「获取工坊详情失败：请求超时」，或列表能出但没有订阅数/标签**：详情接口（`api.steampowered.com` 的 POST）在加速器下偶发被挂住。插件会重试一次，仍失败就**降级**返回浏览页里的 id/标题/预览图（结果带 `degraded: true`），不让整次搜索失败。重试仍不通时可临时关掉加速器再搜。
+
+**安装 DepotDownloader 报「安装包校验失败」**：插件按 `lib/depotdl.js` 里登记的 sha256 校验 zip。对不上说明上游重传了同一版本资产（或下载链路被替换）——**不要绕过**：先核对 [上游 release](https://github.com/SteamRE/DepotDownloader/releases) 的资产，再更新那张表。
+
+**凭据**：Steam 账号密码存在 `<插件数据目录>/workshop-credentials.json`；POSIX 走 0600，Windows 额外用 `icacls` 去掉继承、只授权当前用户。密码**不进子进程命令行**（DD 从 stdin 读），也不回传前端。
+
+**登录提示分型**：`Steam 账号或密码不正确`（InvalidPassword）/ `Steam 暂时拒绝了登录（限流）`（AccountLoginDeniedThrottle、RateLimitExceeded，等 30–60 分钟或改用扫码）/ `二维码已过期（FileNotFound）` / `登录后无法保存登录态（.NET IsolatedStorage）`，各不相同。失败时 DD 原始输出尾部会落到 `<插件数据目录>/workshop-dd-debug.log`（上限 200KB 自动轮转）便于排查。
+
+---
+
 ## 已知行为边界（**不是 bug**，但很容易被当成 bug 报）
 
 下面几条都是"**宁留旧画面，也不露底色**"（以及玻璃的实底射程）这条取舍的必然代价，登记在这里是为了让

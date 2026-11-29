@@ -415,12 +415,17 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     background: var(--we-field-bg, rgba(128,128,128,.08));
     border: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.18));
   }
-  .we-workshop__acct-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .we-workshop__acct-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
   .we-workshop__acct-hint { opacity: .75; }
   .we-workshop__acct-ok { color: #2e7d32; }
   .we-workshop__acct-warn { color: #b26a00; }
   .we-workshop__acct-pending { color: #b26a00; }
-  .we-workshop__acct-btn { padding: 2px 9px; font-size: .95em; line-height: 1.5; }
+  /* 按钮统一靠右（左侧文字 / 右侧按钮，两端分开）；margin-left:auto 把它推到行尾，
+     多按钮（直连/国内加速）时一起靠右排列。错误提示紧贴文字侧，不抢位。 */
+  .we-workshop__acct-btn { padding: 3px 12px; font-size: .95em; line-height: 1.6; margin-left: auto; }
+  .we-workshop__acct-btn + .we-workshop__acct-btn { margin-left: 6px; }
 
   .we-workshop__toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .we-workshop__search {
@@ -481,6 +486,17 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     padding: 1px 7px; font-size: 0.66em; line-height: 1.6; border-radius: 5px;
     background: rgba(67, 160, 71, 0.92); color: #fff; pointer-events: none;
   }
+  /* 右上角统一小标签：下载按钮 / 下载中状态 / 已下载 徽标（picker 卡与侧栏卡共用）。
+     统一放右上角，卡片底部只留标题，不再被按钮遮挡。 */
+  .we-workshop__action {
+    position: absolute; top: 4px; right: 4px; z-index: 3;
+    padding: 2px 8px; font-size: 0.68em; line-height: 1.5; border-radius: 5px;
+    border: 0; cursor: pointer; white-space: nowrap;
+  }
+  .we-workshop__action--dl { background: rgba(79, 140, 255, 0.95); color: #fff; }
+  .we-workshop__action--dl:hover { background: rgba(79, 140, 255, 1); }
+  .we-workshop__action--pending { background: rgba(0,0,0,0.55); color: #fff; pointer-events: none; }
+  .we-workshop__action--done { background: rgba(67, 160, 71, 0.95); color: #fff; pointer-events: none; }
   .we-workshop__dl-btn.we-workshop__dl-btn--done { background: rgba(120,120,120,0.85); }
   /* 已下载卡片：整卡可点启用（比仅徽标更明显的可交互暗示）。 */
   .we-workshop__card--downloaded { cursor: pointer; }
@@ -519,6 +535,26 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8em; }
   .we-workshop__task-title { font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+  /* 登录面板（扫码为主 / 密码备用） */
+  .we-workshop__login { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; flex: 1 1 100%; min-width: 0; }
+  /* 面板内的输入框/操作行必须是**定高**的横排项，不能沿列方向 flex-grow —— 否则它们会
+     被拉伸成整列高的巨大方块（账号密码页签下的「Steam 用户名 / 密码」曾撑满整屏）。 */
+  .we-workshop__login > .we-workshop__search { flex: 0 0 auto; align-self: stretch; max-width: 320px; height: 32px; }
+  .we-workshop__login > .we-workshop__cred-actions { flex: 0 0 auto; }
+  /* 页签仍从左侧起排（靠左更符合「选项卡」习惯），上方两行与二维码、状态行整体居中。 */
+  .we-workshop__login-tabs { display: flex; gap: 6px; align-self: flex-start; }
+  .we-picker__btn--on { outline: 2px solid var(--we-accent-src, #4f8cff); outline-offset: -2px; }
+  .we-workshop__qr-tip { font-size: .82em; opacity: .8; text-align: center; }
+  /* 二维码：DD 打印的 Unicode 方块图。等宽 + 行高 1 + 字之间不留缝，方块才会拼成实心方阵。
+     方块字符在多数等宽字体里宽高约 1:2，故用 line-height:1 让竖向不留空、横向靠 font-size 撑开。 */
+  .we-workshop__qr {
+    margin: 0; padding: 10px; align-self: center;
+    font-family: "SFMono-Regular", "Menlo", "Consolas", "Courier New", monospace;
+    font-size: 5px; line-height: 1; letter-spacing: 0; white-space: pre;
+    background: #fff; color: #000; border-radius: 8px; overflow: auto; max-width: 100%;
+    user-select: none;
+  }
+  .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .85em; }
 
 `;
 

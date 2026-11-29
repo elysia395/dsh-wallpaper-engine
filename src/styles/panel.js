@@ -488,6 +488,39 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border-radius: 8px;
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.15));
   }
+  /* 卡片中央圆角实时下载条：绝对居中，毛玻璃底衬保证文字/进度在任意封面上可读。
+     内层 -fill 宽度 = 任务进度百分比（style width）；pct=0（排队/登录）走不确定态动画。 */
+  .we-picker__card-prog {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 3; width: 78%; max-width: 160px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 10px; border-radius: 12px;
+    background: rgba(20, 22, 28, 0.72);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .we-picker__card-prog-bar {
+    position: relative; width: 100%; height: 6px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22); overflow: hidden;
+  }
+  .we-picker__card-prog-fill {
+    position: absolute; inset: 0 auto 0 0; height: 100%; width: 0;
+    border-radius: 999px; background: var(--we-accent, #4f8cff);
+    transition: width 0.35s ease;
+  }
+  .we-picker__card-prog--indet .we-picker__card-prog-fill {
+    width: 40% !important;
+    animation: we-prog-slide 1.1s ease-in-out infinite;
+  }
+  .we-picker__card-prog-label {
+    font-size: 11px; line-height: 1; color: #fff; white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+  @keyframes we-prog-slide {
+    0% { left: -40%; }
+    100% { left: 100%; }
+  }
   .we-picker__card img {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; display: block;
