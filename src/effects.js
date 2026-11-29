@@ -565,6 +565,9 @@ function applyEffects(opts) {
       removeFontStyles();
       removeComponentFonts();
     }
+    // 正文文字阴影（#403）：与 fontCustom **解耦** —— 放在分支之外，关掉字体自定义时它照旧生效。
+    // 同一处只算一次；live 档（拖动中）跳过，开关是抬手动作，不需要每格重算。
+    applyTextShadow();
   }
 
   // 输入光标颜色：空 = 跟随 dsh 原生（清空变量 + 不注入样式表）；
@@ -638,6 +641,7 @@ function clearEffects() {
   // body 的变量表里，必须显式撤掉 —— 否则禁用插件后根元素会一直带着上一张壁纸的颜色。
   clearUnderlayColor();
   removeFontStyles();
+  removeTextShadow(); // 卸载 / 禁用后不留 <style> 残迹（与上面成对）
   s.removeProperty("--we-caret-color");
   removeCaretStyles();
   selection.sceneAudioUrl = null;

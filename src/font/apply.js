@@ -127,6 +127,37 @@ function fontScopeEl() {
   return st;
 }
 /**
+ * 正文文字阴影（#403）：只压对话正文 —— 代码 / 行内代码 / 表格 / 用户气泡 / 输入卡显式让回 none。
+ *
+ * 门 = **这个 <style> 标签在不在**：关态整块移除（不是写一条 `text-shadow: none`）⇒ DOM 与
+ * 接线前逐字节一致。三层阴影比单层 alpha 明显（0/100 两档没有中间强度可调），深色主题不必分叉
+ * —— 黑影子在浅底与深底上都成立。
+ */
+const TEXT_SHADOW_CSS = "[data-chat-flow] { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.32), 0 0 8px rgba(0,0,0,.28); }\n"
+  + "[data-chat-flow] :is(pre, code, kbd, samp, table, th, td) { text-shadow: none; }\n"
+  + "[data-chat-flow] [data-chat-flow-kind=\"user\"] { text-shadow: none; }\n"
+  + "[data-composer-card], [data-composer-card] * { text-shadow: none; }\n";
+function applyTextShadow() {
+  try {
+    if (typeof document === "undefined" || !document.head) return;
+    const st = document.getElementById("we-text-shadow");
+    if (selection.textShadow !== true) { if (st) st.remove(); return; }
+    let el = st;
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "we-text-shadow";
+      document.head.appendChild(el);
+    }
+    if (el.textContent !== TEXT_SHADOW_CSS) el.textContent = TEXT_SHADOW_CSS;
+  } catch { /* 可读性增强：任何异常都不该影响主路径 */ }
+}
+function removeTextShadow() {
+  try {
+    const st = document.getElementById("we-text-shadow");
+    if (st) st.remove();
+  } catch { /* ignore */ }
+}
+/**
  * **dsh-ssh 终端面板的字体**：那个插件给皮肤留的官方钩子 `--dsh-ssh-terminal-font`。
  *
  * 为什么不能只靠普通 CSS：那个面板是 **xterm**，字体只从构造参数/选项来（它源码原话：
@@ -212,5 +243,6 @@ function removeFontStyles() {
 export {
   componentFontDefaults,
   applyComponentFonts, removeComponentFonts, snapshotHostFontDefaults, removeFontStyles,
+  applyTextShadow, removeTextShadow,
   applyTerminalHostVar,
 };
