@@ -2470,6 +2470,13 @@ const onToggleFontCustom = (v) => {
   if (v) ensureSystemFonts(false);
 };
 
+// 正文文字阴影（#403，默认关）：与「字体自定义」**并列**而不是从属 —— 关掉字体自定义时它照旧
+// 生效（它的用途是壁纸上的可读性兜底，不是替换字体）。落地在 src/font/apply.js 的
+// applyTextShadow：开态建 <style id="we-text-shadow">，关态把标签整块移除（不是写 text-shadow:none）。
+const onTextShadow = (v) => {
+  setSetting("textShadow", v === true); applyEffects(); emit();
+};
+
 // 全局字重与全局字体族都已移除：字重/字族都按角色与按组件细化（见 src/font/）。
 // 「高级字体设置」视图开关（defaults-only，不持久化）。
 const onFontAdvanced = (v) => {

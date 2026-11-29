@@ -64,6 +64,7 @@
     "glassDarkSeparate": false,
     "glassFidelity": 75,
     "glassSheenStrength": 100,
+    "textShadow": false,
     "extraGlassSelectors": "",
     "capsuleBlur": 14,
     "capsuleColor": "#0d1524",
