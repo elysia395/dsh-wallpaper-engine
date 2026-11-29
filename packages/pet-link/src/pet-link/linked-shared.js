@@ -116,7 +116,8 @@ function measurePetAlphaBounds(det, rt) {
     const canvas = doc.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    const ctx = canvas.getContext && canvas.getContext('2d');
+    // 建一次就立刻 getImageData 扫 alpha：读回画布，改用 CPU 侧（免 GPU 回读 + Chrome 警告）。
+    const ctx = canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0);
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
