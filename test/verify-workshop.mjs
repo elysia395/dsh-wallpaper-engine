@@ -357,6 +357,14 @@ check('等 Steam Guard 时不再按「CDN 卡死」超时', () => {
   assert.ok(dm.includes('t._guardSince'), '没有记录 guard 起始时间');
 });
 
+check('登录失败分型：密码错 vs 保存登录态失败（不再一律说成密码错）', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('Failed to authenticate with Steam: '), '没抓 DD 的原始认证错误文本');
+  assert.ok(dm.includes('IsolatedStorage'), '没有区分「保存登录态失败」');
+  assert.ok(dm.includes('workshop-dd-debug.log'), '没有留 DD 输出诊断日志');
+  assert.ok(dm.includes('_authError'), '没有把识别结果带进失败文案');
+});
+
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
 (async () => {
   try {
