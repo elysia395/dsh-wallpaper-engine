@@ -530,6 +530,7 @@ function WallpaperPicker() {
         // 创意工坊视图：视图页签切换 + 动作处理器（渲染器只读值 + 调它们）。
         onShowWorkshopView,
         onInstallTool: onWorkshopInstallTool,
+        onRepairTool: onWorkshopRepairTool,
         onSearchInputWorkshop: onWorkshopSearchCommit,
         onSortChange: onWorkshopSortChange,
         onTypeChange: onWorkshopTypeChange,
@@ -546,6 +547,9 @@ function WallpaperPicker() {
         onCloseCredentials: onWorkshopCloseCredentials,
         onSaveCredentials: onWorkshopSaveCredentials,
         onClearCredentials: onWorkshopClearCredentials,
+        onQrStart: onWorkshopQrStart,
+        onQrRefresh: onWorkshopQrRefresh,
+        onQrCancel: onWorkshopQrCancel,
       }) : React.createElement(React.Fragment, null,
         // 页签内容 → **每个页签末尾一个重置**（用户口径：重置指定选项卡）→
         // 全局重置（只在「系统」页签末尾，即设置页里最接近"最底部"的位置）。

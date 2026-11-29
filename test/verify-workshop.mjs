@@ -28,7 +28,7 @@ import {
 } from '../lib/workshop.js';
 import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
-  platformAsset, downloadUrl, binFileName, installDir, managedBinPath, homeDir,
+  platformAsset, downloadUrl, resolveDownloadUrl, withPrefix, GH_PROXY_PREFIXES, binFileName, installDir, managedBinPath, homeDir,
   whichOnPath, probeVersion, detectDepotDownloader, unzipEntries,
   installDepotDownloader, detectCached, invalidateDetectCache, toolStatus,
 } from '../lib/depotdl.js';
@@ -185,6 +185,26 @@ check('平台/架构 → asset 名覆盖上游全部 7 个平台构建、其余�
   assert.equal(platformAsset('win32', 'ia32'), null);
   assert.equal(platformAsset('freebsd', 'x64'), null);
   assert.equal(platformAsset('aix', 'ppc64'), null);
+});
+check('下载源：direct 直连 / auto 自动替换可用加速前缀', async () => {
+  // direct：严格直连
+  const d = await resolveDownloadUrl('linux-x64', 'direct', async () => ({ status: 200 }));
+  assert.equal(d.source, 'direct');
+  assert.ok(d.url.startsWith('https://github.com/SteamRE/DepotDownloader/releases/download/'));
+  // auto：直连 500 → 探到某个加速前缀 206 即采用
+  const seen = [];
+  const fake = async (url) => {
+    seen.push(url);
+    if (url.startsWith('https://github.com/')) return { status: 500 };
+    if (url.includes('ghfast.top')) return { status: 206 };
+    return { status: 500 };
+  };
+  const a = await resolveDownloadUrl('linux-x64', 'auto', fake);
+  assert.equal(a.source, 'https://ghfast.top/');
+  assert.ok(a.url.includes('ghfast.top'));
+  // withPrefix 拼接
+  assert.equal(withPrefix('https://ghfast.top/', 'https://github.com/a/b.zip'), 'https://ghfast.top/github.com/a/b.zip');
+  assert.ok(GH_PROXY_PREFIXES.length >= 3);
 });
 check('下载 URL / 可执行名 / 目录', () => {
   assert.ok(downloadUrl('macos-arm64').includes(`DepotDownloader_${DEPOTDL_VERSION}/DepotDownloader-macos-arm64.zip`));

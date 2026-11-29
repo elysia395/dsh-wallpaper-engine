@@ -24,7 +24,8 @@
  *   `.wsInstall`     工具安装进度 {running,phase,progress,message}
  *   `.wsTasks`       下载任务数组
  *   `.wsCred`        凭据状态 {configured, username}
- *   `.wsCredOpen`    凭据输入框是否展开
+ *   `.wsLoginOpen`   登录面板是否展开（扫码为主 / 密码备用）
+ *   `.wsQr`          扫码会话 {status, qr:[行], username, error}
  *   `.wsCredError`   凭据保存错误
  *   `.wsSearchSeq`   搜索请求序号（丢弃过期响应）
  */
@@ -35,10 +36,14 @@ const WORKSHOP_TOOL_URL = "/workshop/download-tool";
 const WORKSHOP_TOOL_INSTALL_URL = "/workshop/download-tool/install";
 const WORKSHOP_TOOL_PROGRESS_URL = "/workshop/download-tool/progress";
 const WORKSHOP_CRED_URL = "/workshop/credentials";
+const WORKSHOP_QR_START_URL = "/workshop/login/qr/start";
+const WORKSHOP_QR_STATUS_URL = "/workshop/login/qr/status";
+const WORKSHOP_QR_CANCEL_URL = "/workshop/login/qr/cancel";
 const WORKSHOP_DOWNLOAD_URL = "/workshop/download";
 const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
 let _wsPollTimer = null;
+let _wsPollIntervalMs = 0;
 let _wsSearchTimer = null;
 
 function wsIsZh() {
@@ -199,41 +204,142 @@ function onWorkshopLoadMore() {
 }
 
 /** 下载工具引导安装。 */
-async function onWorkshopInstallTool() {
+/**
+ * 安装 / 修复 DepotDownloader。
+ *   mode: 'direct' 直连 / 'auto' 国内加速（直连不通自动替换可用的加速前缀）/ 默认 auto
+ *   opts.force: true = 修复（已装也强制重下重装）
+ */
+async function onWorkshopInstallTool(mode, opts) {
+  const o = opts || {};
   setTransient("wsInstall", { running: true, phase: "download", progress: 0, message: weT("正在下载…") });
   emit();
-  // 起轮询读进度
+  // 安装是**长任务**（下载 ~75MB + 解压）。成败**以进度轮询为准**，不依赖那条长 POST 的响应
+  // —— 某些部署下宿主/反代可能掐断长响应，导致 POST 返回失败但服务端其实装好了（假失败）。
+  // 所以：POST 只负责「启动」，结果由 poll 的 phase（done / failed）裁决。
+  let settled = false;
+  const finish = async (ok, message) => {
+    if (settled) return;
+    settled = true;
+    if (ok) setTransient("wsInstall", { running: false, phase: "done", progress: 100, message: weT("安装完成") });
+    else setTransient("wsInstall", { running: false, phase: "failed", progress: 0, message: message || weT("安装失败") });
+    await wsRefreshTool();
+    emit();
+  };
   const poll = setInterval(async () => {
+    if (settled) { clearInterval(poll); return; }
     const pr = await apiJson(WORKSHOP_TOOL_PROGRESS_URL, { parse: "always" });
-    if (pr.ok && pr.data) {
-      setTransient("wsInstall", pr.data);
-      emit();
-      if (!pr.data.running) {
-        clearInterval(poll);
-        await wsRefreshTool();
-      }
+    if (!(pr.ok && pr.data)) return;
+    setTransient("wsInstall", pr.data);
+    emit();
+    if (!pr.data.running) {
+      clearInterval(poll);
+      if (pr.data.phase === "done") await finish(true);
+      else if (pr.data.phase === "failed") await finish(false, pr.data.message);
+      // phase 仍为 idle/download 但 running=false（刚启动瞬时）⇒ 继续等下一拍
     }
   }, 500);
-  const r = await apiPostJson(WORKSHOP_TOOL_INSTALL_URL, {});
-  clearInterval(poll);
-  if (!r.ok) {
-    setTransient("wsInstall", { running: false, phase: "failed", progress: 0, message: weT((r.data && r.data.error) || r.error || "安装失败") });
-  }
-  await wsRefreshTool();
+  // 启动安装（不 await 其结果：结果交给 poll）。失败响应只在「确实没启动起来」时补充错误。
+  apiPostJson(WORKSHOP_TOOL_INSTALL_URL, { mode: mode || "auto", force: Boolean(o.force) })
+    .then(async (r) => {
+      if (!r.ok && !settled) {
+        // 启动被拒（如 409 已在安装中）：给 poll 一点时间确认服务端真实状态，避免误报。
+        setTimeout(async () => {
+          if (settled) return;
+          const pr = await apiJson(WORKSHOP_TOOL_PROGRESS_URL, { parse: "always" });
+          if (pr.ok && pr.data && !pr.data.running && pr.data.phase === "failed") {
+            clearInterval(poll);
+            await finish(false, (r.data && r.data.error) || pr.data.message || weT("安装失败"));
+          }
+        }, 1200);
+      }
+    })
+    .catch(() => { /* 网络层失败留给 poll 裁决 */ });
+  // 看门狗：若 4s 内轮询从未看到 running（POST 根本没到服务端 / 服务端未启动），判失败提示重试。
+  setTimeout(async () => {
+    if (settled) return;
+    const pr = await apiJson(WORKSHOP_TOOL_PROGRESS_URL, { parse: "always" });
+    if (pr.ok && pr.data && pr.data.running) return; // 已启动，正常等 poll 收尾
+    if (!settled) { clearInterval(poll); await finish(false, (pr.ok && pr.data && pr.data.message) || weT("安装未能启动，请重试")); }
+  }, 4000);
+}
+
+/** 修复工具：强制重下重装（沿用上次成功源或 auto）。 */
+function onWorkshopRepairTool() {
+  return onWorkshopInstallTool("auto", { force: true });
+}
+
+/** 打开登录面板：默认直接发起扫码登录（密码作为备用入口）。 */
+function onWorkshopOpenCredentials() {
+  setTransient("wsLoginOpen", true);
+  setTransient("wsCredError", "");
+  emit();
+  onWorkshopQrStart();
+}
+/** 关闭登录面板（顺带取消进行中的扫码会话，避免 DD 子进程常驻）。 */
+function onWorkshopCloseCredentials() {
+  setTransient("wsLoginOpen", false);
+  setTransient("wsCredError", "");
+  onWorkshopQrCancel();
   emit();
 }
 
-/** 打开凭据输入框。 */
-function onWorkshopOpenCredentials() {
-  setTransient("wsCredOpen", true);
-  setTransient("wsCredError", "");
-  emit();
+// ── 扫码登录（DD 原生 -qr）：start 启动 / 轮询 status / cancel 取消 ────────────
+let _wsQrTimer = null;
+
+function _wsStopQrPoll() {
+  if (_wsQrTimer) { clearTimeout(_wsQrTimer); _wsQrTimer = null; }
 }
-function onWorkshopCloseCredentials() {
-  setTransient("wsCredOpen", false);
+
+/** 启动扫码会话：拿到二维码方块图交渲染器，并起轮询查登录结果。 */
+async function onWorkshopQrStart() {
+  _wsStopQrPoll();
   setTransient("wsCredError", "");
+  // 先清空旧二维码，避免误扫上一个。
+  setTransient("wsQr", { status: "pending", qr: null, username: "", error: "" });
   emit();
+  const r = await apiPostJson(WORKSHOP_QR_START_URL, {});
+  if (!r.ok) {
+    setTransient("wsQr", { status: "error", qr: null, error: weT((r.data && r.data.error) || r.error || weT("启动扫码登录失败")) });
+    emit();
+    return;
+  }
+  setTransient("wsQr", r.data || { status: "pending", qr: null, error: "" });
+  emit();
+  _wsQrPoll();
 }
+
+function _wsQrPoll() {
+  _wsStopQrPoll();
+  _wsQrTimer = setTimeout(async () => {
+    const cur = selection.wsQr || {};
+    // 已到终态就别再轮询。
+    if (cur.status === "success" || cur.status === "error" || cur.status === "expired") return;
+    const r = await apiJson(WORKSHOP_QR_STATUS_URL, { parse: "always" });
+    if (r.ok && r.data) {
+      setTransient("wsQr", r.data);
+      emit();
+      if (r.data.status === "success") {
+        // 登录成功：刷新凭据/工具状态，收起面板。
+        await wsRefreshCredentials();
+        setTransient("wsLoginOpen", false);
+        emit();
+        return;
+      }
+      if (r.data.status === "error" || r.data.status === "expired") return;
+    }
+    _wsQrPoll();
+  }, 1500);
+}
+
+/** 取消进行中的扫码会话。 */
+async function onWorkshopQrCancel() {
+  _wsStopQrPoll();
+  try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
+  if (selection.wsQr) { setTransient("wsQr", null); emit(); }
+}
+
+/** 重新获取二维码（过期后）。 */
+function onWorkshopQrRefresh() { return onWorkshopQrStart(); }
 
 /** 保存凭据（用户名 + 密码）。 */
 async function onWorkshopSaveCredentials(username, password) {
@@ -243,7 +349,7 @@ async function onWorkshopSaveCredentials(username, password) {
     emit();
     return;
   }
-  setTransient("wsCredOpen", false);
+  setTransient("wsLoginOpen", false);
   setTransient("wsCredError", "");
   await wsRefreshCredentials();
 }
@@ -264,9 +370,10 @@ async function onWorkshopDownload(item) {
   }
   const cred = selection.wsCred || {};
   if (!cred.configured) {
-    setTransient("wsError", weT("请先填写 Steam 账号（用户名 + 密码）"));
-    setTransient("wsCredOpen", true);
+    setTransient("wsError", weT("请先登录 Steam（可扫码登录）"));
+    setTransient("wsLoginOpen", true);
     emit();
+    onWorkshopQrStart();
     return;
   }
   const r = await apiPostJson(WORKSHOP_DOWNLOAD_URL, {
@@ -303,6 +410,7 @@ async function wsPollTasks() {
   const nowDone = tasks.filter((t) => t.status === "done");
   setTransient("wsTasks", tasks);
   emit();
+  wsRetunePolling();
   // 新完成的（数量增加）⇒ 刷新本地库存，让下载的壁纸立刻出现在列表。
   if (nowDone.length > (hadDone ? 1 : 0) || (nowDone.length > 0 && !hadDone)) {
     if (typeof loadInventory === "function") { try { await loadInventory(); } catch { /* ignore */ } }
@@ -314,6 +422,17 @@ function wsStartPolling() {
   _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, 2000);
   wsPollTasks().catch(() => {});
 }
+/** 依据当前是否有进行中的任务，自适应轮询节奏：下载中 700ms（让卡片中央进度条实时），空闲 2000ms。 */
+function wsRetunePolling() {
+  if (!_wsPollTimer) return; // 未在轮询（面板/选择器未打开）不主动起
+  const busy = (selection.wsTasks || []).some((t) => t && t.status !== "done" && t.status !== "failed");
+  const want = busy ? 700 : 2000;
+  if (_wsPollIntervalMs === want) return;
+  _wsPollIntervalMs = want;
+  clearInterval(_wsPollTimer);
+  _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, want);
+}
 function wsStopPolling() {
   if (_wsPollTimer) { clearInterval(_wsPollTimer); _wsPollTimer = null; }
+  _wsPollIntervalMs = 0;
 }

@@ -127,3 +127,22 @@ function workshopLocalId(item) {
   const id = String(item && typeof item === "object" ? item.id : item);
   return "up-dir-" + id;
 }
+
+/**
+ * 某工坊条目当前的下载态快照（供卡片中央的实时进度条渲染）。纯函数、零 DOM。
+ * 入参：条目 it、任务数组 tasks（sel.wsTasks）。
+ * 返回：{ active:bool, status, pct:0-100, caption } —— active=true 表示正在下载/排队/安装，
+ * 卡片应在其中央叠加圆角进度条；pct 供内层填充宽度。
+ */
+function workshopCardProgress(item, tasks) {
+  const id = String(item && typeof item === "object" ? item.id : item);
+  const t = (Array.isArray(tasks) ? tasks : []).find((x) => String(x && x.itemId) === id);
+  if (!t) return { active: false, status: "", pct: 0, caption: "" };
+  const st = String(t.status || "");
+  if (st === "done" || st === "failed") return { active: false, status: st, pct: 0, caption: "" };
+  // 排队 / 登录阶段尚无真实百分比：进度条走不确定态（pct=0，靠 CSS 动画交代"进行中"）。
+  let pct = Number(t.progress);
+  if (!Number.isFinite(pct)) pct = 0;
+  pct = Math.max(0, Math.min(100, Math.round(pct)));
+  return { active: true, status: st, pct, caption: st };
+}

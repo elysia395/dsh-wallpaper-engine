@@ -751,6 +751,15 @@
       ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applySelection(workshopLocalId(it), { fromManual: true }); } }
       : undefined;
     if (cardsView) {
+      // 右上角统一小标签：下载 / 下载中 / 已下载（底部不遮挡标题）。
+      const action = downloaded
+        ? React.createElement("span", { className: "we-workshop__action we-workshop__action--done" }, weT("已下载"))
+        : pending
+          ? React.createElement("span", { className: "we-workshop__action we-workshop__action--pending" }, statusOf || weT("下载中"))
+          : React.createElement("button", {
+              className: "we-workshop__action we-workshop__action--dl", type: "button",
+              onClick: (e) => { e.stopPropagation(); onWorkshopDownload(it); },
+            }, weT("下载"));
       return React.createElement("div", {
         key: String(it.id), className: "we-qp__card" + applyCls,
         title: downloaded ? weT("点击启用此壁纸") : it.title,
@@ -759,8 +768,19 @@
       },
         thumb || React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
         React.createElement("span", { className: "we-qp__card-type" }, workshopTypeLabel(it.type, weIsZhWorkshop())),
-        dlBadge,
-        dlBtn,
+        action,
+        // 中央圆角实时下载条：进行中（排队/登录/下载/安装）才叠加，随任务进度填充。
+        (() => {
+          const pr = workshopCardProgress(it, sel.wsTasks);
+          if (!pr.active) return null;
+          return React.createElement("div", { className: "we-qp__card-prog" + (pr.pct > 0 ? "" : " we-qp__card-prog--indet") },
+            React.createElement("div", { className: "we-qp__card-prog-bar" },
+              React.createElement("div", { className: "we-qp__card-prog-fill", style: { width: pr.pct + "%" } }),
+            ),
+            React.createElement("span", { className: "we-qp__card-prog-label" },
+              pr.pct > 0 ? (statusOf || weT("下载中")) + " " + pr.pct + "%" : (statusOf || weT("下载中"))),
+          );
+        })(),
         React.createElement("span", { className: "we-qp__card-title" }, it.title),
       );
     }
@@ -784,10 +804,14 @@
     const accountBar = renderWorkshopAccountBar({
       sel,
       onInstallTool: onWorkshopInstallTool,
+      onRepairTool: onWorkshopRepairTool,
       onOpenCredentials: onWorkshopOpenCredentials,
       onSaveCredentials: onWorkshopSaveCredentials,
       onCloseCredentials: onWorkshopCloseCredentials,
       onClearCredentials: onWorkshopClearCredentials,
+      onQrStart: onWorkshopQrStart,
+      onQrRefresh: onWorkshopQrRefresh,
+      onQrCancel: onWorkshopQrCancel,
     });
     // 结构与「壁纸库」节同款（scroll 链复用 .we-qp--official .we-qp__library / .we-qp__list）：
     //   · 外层 .we-qp__section.we-qp__library.we-qp__workshop（flex:1 1 auto，成为弹性滚动节）；
