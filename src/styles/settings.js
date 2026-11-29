@@ -536,10 +536,11 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__task-title { font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
   /* 登录面板（扫码为主 / 密码备用） */
-  .we-workshop__login { display: flex; flex-direction: column; gap: 8px; }
-  .we-workshop__login-tabs { display: flex; gap: 6px; }
+  .we-workshop__login { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; flex: 1 1 100%; min-width: 0; }
+  /* 页签仍从左侧起排（靠左更符合「选项卡」习惯），上方两行与二维码、状态行整体居中。 */
+  .we-workshop__login-tabs { display: flex; gap: 6px; align-self: flex-start; }
   .we-picker__btn--on { outline: 2px solid var(--we-accent-src, #4f8cff); outline-offset: -2px; }
-  .we-workshop__qr-tip { font-size: .82em; opacity: .8; }
+  .we-workshop__qr-tip { font-size: .82em; opacity: .8; text-align: center; }
   /* 二维码：DD 打印的 Unicode 方块图。等宽 + 行高 1 + 字之间不留缝，方块才会拼成实心方阵。
      方块字符在多数等宽字体里宽高约 1:2，故用 line-height:1 让竖向不留空、横向靠 font-size 撑开。 */
   .we-workshop__qr {
@@ -549,7 +550,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     background: #fff; color: #000; border-radius: 8px; overflow: auto; max-width: 100%;
     user-select: none;
   }
-  .we-workshop__qr-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85em; }
+  .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .85em; }
 
 `;
 
