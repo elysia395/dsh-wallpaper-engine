@@ -264,9 +264,11 @@ async function onWorkshopInstallTool(mode, opts) {
   }, 4000);
 }
 
-/** 修复工具：强制重下重装（沿用上次成功源或 auto）。 */
+/** 修复工具：强制重下重装。默认沿用上次用的下载通道（直连/国内加速），没有则 auto。 */
 function onWorkshopRepairTool() {
-  return onWorkshopInstallTool("auto", { force: true });
+  const tool = selection.wsTool || {};
+  const mode = tool.lastMode === "direct" ? "direct" : "auto";
+  return onWorkshopInstallTool(mode, { force: true });
 }
 
 /** 打开登录面板：默认直接发起扫码登录（密码作为备用入口）。 */
