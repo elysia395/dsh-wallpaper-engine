@@ -159,6 +159,8 @@ const WE_I18N_EN_PICKER = {
   "筛选": "Filters",
   "清空筛选": "Clear filters",
   "已登录 Steam：{u}": "Signed in to Steam: {u}",
+  "账号已保存·未验证：{u}": "Account saved (unverified): {u}",
+  "上次登录失败：{m}": "Last sign-in failed: {m}",
   "清除账号": "Clear account",
   "Steam 用户名": "Steam username",
   "Steam 密码": "Steam password",
