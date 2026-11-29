@@ -334,6 +334,43 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
       border-color: color-mix(in srgb, var(--we-ink, currentColor) 40%, transparent);
     }
   }
+  /* 「壁纸属性」 + 「创意工坊」并排一行：两个等宽按钮各占一半。 */
+  .we-qp__entryrow { display: flex; gap: 8px; box-sizing: border-box; }
+  .we-qp__entryrow > .we-qp__propsbtn,
+  .we-qp__entryrow > .we-qp__workshopbtn { flex: 1 1 0; width: auto; min-width: 0; }
+  .we-qp__workshopbtn {
+    display: flex; box-sizing: border-box;
+    justify-content: center; padding: 7px 12px;
+    height: auto; line-height: 1.2; font-size: 12px;
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
+  }
+  .we-qp__workshopbtn.is-on {
+    border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
+  }
+  /* 侧栏创意工坊：.we-qp__section 是 flex 列，通用 .we-workshop__search 的 flex:1 1 160px
+     在列方向会把搜索框撑成一整块高框（用户实测）。这里收回成固定高的单行输入。 */
+  .we-qp__workshop .we-workshop__search {
+    flex: 0 0 auto; width: 100%; box-sizing: border-box; height: 32px; min-width: 0;
+  }
+  .we-qp__workshop { gap: 6px; position: relative; }
+  /* 创意工坊下钻：头部不滚动、结果网格滚动（复用 .we-qp__library / .we-qp__list 的滚动链）。 */
+  .we-qp__ws-head { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+  /* 结果列表：卡片档网格（与本地壁纸 .we-qp__list--cards 同款），自己滚动。 */
+  .we-qp__workshop .we-qp__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* 卡片网格里的「加载更多」占满整行 */
+  .we-qp__workshop .we-qp__list--cards > .we-workshop__more { grid-column: 1 / -1; justify-self: center; }
+  /* 创意工坊下钻：搜索行下的排序/类型/筛选控件与结果列表。 */
+  .we-qp__ws-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .we-qp__ws-controls .we-workshop__select { flex: 1 1 auto; min-width: 0; }
+  .we-qp__ws-results { display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+  /* 行内「下载」按钮：复用 .we-qp__item 的行布局，按钮压在行尾。 */
+  .we-qp__ws-dl { padding: 2px 10px; font-size: 0.72em; line-height: 1.5; flex: 0 0 auto; }
+  .we-qp__ws-dl--done { opacity: 0.7; }
+
+  .we-qp__card > .we-qp__ws-dl {
+    position: absolute; right: 4px; bottom: 4px; z-index: 3;
+    background: rgba(79, 140, 255, 0.92); color: #fff; border: 0; border-radius: 5px;
+  }
   .we-qp__propsbtn.is-on {
     border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
   }

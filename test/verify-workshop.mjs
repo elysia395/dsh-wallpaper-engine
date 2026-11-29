@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * verify-workshop.mjs — 创意工坊族（宿主半边）的离线判据。
+ *
+ * 覆盖三块**纯函数/工厂**，都不触网、不 spawn：
+ *   ① lib/workshop.js：browse URL 拼装（端口自 browse.rs 的测试）、SSR HTML 解析、
+ *      标签组笛卡尔积与截断、类型推断、排序、命中判定、参数归一；
+ *   ② lib/depotdl.js：六平台 asset 名、下载 URL、可执行名、PATH 探测（注入 runCmd 夹具）、
+ *      detect 的探测顺序（注入 pathExists 夹具）；
+ *   ③ lib/download-manager.js：凭据状态（临时数据目录）、任务入队后缺工具直接失败。
+ *
+ * 为什么要有它：这些逻辑是"写错就静默零结果 / 静默不下载"的类别，且都在宿主侧、无法靠浏览器
+ * 手动测；离线判据把协议与参数格式钉住（与参考项目 Rust 侧单测同一批用例）。
+ *
+ * Usage: node test/verify-workshop.mjs
+ */
+import { strict as assert } from 'node:assert';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mkdtempSync } from 'node:fs';
+
+import {
+  APP_ID, PAGE_SIZE, MAX_COMBOS, MAX_UNION_PAGE, TYPE_TAG,
+  normalizeParams, resolveGroups, combosOf, buildBrowseUrl, parseBrowseHtml,
+  inferTypeFromTags, sortItems, itemMatches, createWorkshopService,
+} from '../lib/workshop.js';
+import {
+  DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
+  platformAsset, downloadUrl, binFileName, installDir, managedBinPath, homeDir,
+  whichOnPath, probeVersion, detectDepotDownloader, unzipEntries,
+  installDepotDownloader, detectCached, invalidateDetectCache, toolStatus,
+} from '../lib/depotdl.js';
+import {
+  APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
+  clearCredentials, credentialsStatus, createDownloadManager, copyRecursive,
+} from '../lib/download-manager.js';
+import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
+
+let failed = 0;
+const check = (name, fn) => {
+  try { fn(); console.log('  ✓ ' + name); }
+  catch (e) { console.log('  ✗ ' + name + ' — ' + (e && e.message)); failed += 1; }
+};
+
+console.log('① workshop.js：协议与参数');
+check('默认 URL 复刻 WE（appid/section/browsesort/p，不含标签）', () => {
+  const u = buildBrowseUrl({ sort: 'trend', page: 1 });
+  assert.ok(u.includes('appid=431960'));
+  assert.ok(u.includes('section=readytouseitems'));
+  assert.ok(u.includes('browsesort=trend'));
+  assert.ok(u.includes('p=1'));
+  assert.ok(!u.includes('requiredtags'));
+  assert.ok(!u.includes('actualsort'));
+});
+check('多标签是重复参数，不是逗号拼接', () => {
+  const u = buildBrowseUrl({ requiredTags: ['Scene', 'Anime'] });
+  assert.ok(u.includes('requiredtags[]=Scene') && u.includes('requiredtags[]=Anime'));
+  assert.ok(!u.includes('Scene%2CAnime'));
+});
+check('带空格标签被编码', () => {
+  const u = buildBrowseUrl({ requiredTags: ['1920 x 1080', 'Pixel art'] });
+  assert.ok(u.includes('requiredtags[]=1920%20x%201080'));
+  assert.ok(u.includes('requiredtags[]=Pixel%20art'));
+});
+check('排除标签发出；days 只对 trend 生效', () => {
+  assert.ok(buildBrowseUrl({ excludedTags: ['Mature'] }).includes('excludedtags[]=Mature'));
+  assert.ok(buildBrowseUrl({ sort: 'trend', days: 7 }).includes('days=7'));
+  assert.ok(!buildBrowseUrl({ sort: 'mostrecent', days: 7 }).includes('days='));
+});
+check('参数归一：page clamp、缺省 sort=trend', () => {
+  const p = normalizeParams({ page: 0 });
+  assert.equal(p.page, 1);
+  assert.equal(p.sort, 'trend');
+});
+check('resolveGroups：type 入口自成一组、旧平面 tags 各自成组', () => {
+  const { groups } = resolveGroups(normalizeParams({ type: 'scene', tags: ['Anime'] }));
+  assert.ok(groups.some((g) => g.length === 1 && g[0] === 'Scene'));
+  assert.ok(groups.some((g) => g.length === 1 && g[0] === 'Anime'));
+});
+check('combosOf：组间笛卡尔积 + 超上限截断标志', () => {
+  const { combos } = combosOf([['A', 'B'], ['C', 'D']]);
+  assert.equal(combos.length, 4);
+  const many = combosOf([Array.from({ length: 5 }, (_, i) => 't' + i), Array.from({ length: 5 }, (_, i) => 'u' + i)]);
+  assert.ok(many.truncated);
+  assert.equal(many.combos.length, MAX_COMBOS);
+});
+check('parseBrowseHtml：id/图/标题 + total_count（多层转义）', () => {
+  const html = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://x/p.jpg"></a>'
+    + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123">Hello &amp; World</a> total_count\\":33952';
+  const r = parseBrowseHtml(html);
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].id, '123');
+  assert.equal(r.items[0].title, 'Hello & World');
+  assert.equal(r.total, 33952);
+});
+check('inferTypeFromTags 大小写不敏感', () => {
+  assert.equal(inferTypeFromTags(['GIF', 'Anime']), 'gif');
+  assert.equal(inferTypeFromTags(['Scene']), 'scene');
+  assert.equal(inferTypeFromTags(['X']), 'unknown');
+});
+check('sortItems 按订阅 / 收藏 / 时间降序', () => {
+  const items = [{ id: 'a', subscriptions: 1, favorited: 9, timeCreated: 2 },
+    { id: 'b', subscriptions: 5, favorited: 1, timeCreated: 1 }];
+  assert.equal(sortItems(items, 'totaluniquesubscribers')[0].id, 'b');
+  assert.equal(sortItems(items, 'totalfavorited')[0].id, 'a');
+  assert.equal(sortItems(items, 'timecreated')[0].id, 'a');
+});
+check('itemMatches：组内并集、排除命中任一、type 直接比', () => {
+  const it = { type: 'scene', tags: ['Scene', 'Anime'] };
+  assert.ok(itemMatches(it, { combos: [['Anime']], excluded: [], type: 'scene' }));
+  assert.ok(!itemMatches(it, { combos: [['Anime']], excluded: ['Anime'], type: '' }));
+  assert.ok(!itemMatches(it, { combos: [['Video']], excluded: [], type: '' }));
+  // 空组合恒匹配
+  assert.ok(itemMatches(it, { combos: [[]], excluded: [], type: '' }));
+});
+check('createWorkshopService 暴露 search / detail（纯工厂）', () => {
+  const svc = createWorkshopService({ fetchImpl: async () => ({ ok: false, status: 500 }) });
+  assert.equal(typeof svc.search, 'function');
+  assert.equal(typeof svc.detail, 'function');
+});
+check('常量：APP_ID / PAGE_SIZE / 类型映射', () => {
+  assert.equal(APP_ID, '431960');
+  assert.equal(PAGE_SIZE, 30);
+  assert.equal(TYPE_TAG.scene, 'Scene');
+  assert.ok(MAX_UNION_PAGE >= 1);
+});
+
+console.log('② depotdl.js：平台发现与安装辅助');
+check('平台/架构 → asset 名覆盖上游全部 7 个平台构建、其余返回 null', () => {
+  // 与 SteamRE/DepotDownloader 3.4.0 Release 的资产清单逐条对齐（framework 版不算平台）：
+  //   linux-arm / linux-arm64 / linux-x64 · macos-arm64 / macos-x64 · windows-arm64 / windows-x64
+  assert.equal(platformAsset('linux', 'arm'), 'linux-arm');
+  assert.equal(platformAsset('linux', 'arm64'), 'linux-arm64');
+  assert.equal(platformAsset('linux', 'x64'), 'linux-x64');
+  assert.equal(platformAsset('darwin', 'arm64'), 'macos-arm64');
+  assert.equal(platformAsset('darwin', 'x64'), 'macos-x64');
+  assert.equal(platformAsset('win32', 'arm64'), 'windows-arm64');
+  assert.equal(platformAsset('win32', 'x64'), 'windows-x64');
+  // 上游没有的构建 / 未知平台一律 null（前端据此隐藏安装入口）
+  assert.equal(platformAsset('darwin', 'arm'), null);       // macOS 无 32 位 arm
+  assert.equal(platformAsset('win32', 'arm'), null);        // Windows 无 windows-arm
+  assert.equal(platformAsset('linux', 'ia32'), null);       // 无 32 位 x86
+  assert.equal(platformAsset('win32', 'ia32'), null);
+  assert.equal(platformAsset('freebsd', 'x64'), null);
+  assert.equal(platformAsset('aix', 'ppc64'), null);
+});
+check('下载 URL / 可执行名 / 目录', () => {
+  assert.ok(downloadUrl('macos-arm64').includes(`DepotDownloader_${DEPOTDL_VERSION}/DepotDownloader-macos-arm64.zip`));
+  assert.equal(binFileName('win32'), 'DepotDownloader.exe');
+  assert.equal(binFileName('linux'), 'DepotDownloader');
+  assert.ok(installDir().includes('depotdownloader'));
+  assert.ok(managedBinPath('linux').endsWith('DepotDownloader'));
+  assert.ok(homeDir().includes('depotdl-home'));
+});
+check('whichOnPath 命中 / 未命中', () => {
+  assert.equal(whichOnPath('DepotDownloader', 'linux', () => ({ status: 0, stdout: '/usr/bin/DepotDownloader\n' })), '/usr/bin/DepotDownloader');
+  assert.equal(whichOnPath('DepotDownloader', 'linux', () => ({ status: 1, stdout: '' })), null);
+});
+check('detectDepotDownloader 探测顺序（managed 先于 PATH）', () => {
+  const managed = detectDepotDownloader({ platform: 'linux', pathExists: (p) => p.includes('depotdownloader'), runCmd: () => ({ status: 1, stdout: '' }) });
+  assert.ok(managed.installed && managed.source === 'managed');
+  const viaPath = detectDepotDownloader({ platform: 'linux', pathExists: () => false, runCmd: () => ({ status: 0, stdout: '/x\n' }) });
+  assert.ok(viaPath.installed && viaPath.source === 'path');
+  const none = detectDepotDownloader({ platform: 'linux', pathExists: () => false, runCmd: () => ({ status: 1, stdout: '' }) });
+  assert.ok(!none.installed);
+});
+check('unzipEntries 对坏包抛错', () => {
+  assert.throws(() => unzipEntries(Buffer.from('not a zip')));
+});
+check('常量与状态：许可 GPL-2.0 / 来源 / 体积', () => {
+  assert.equal(LICENSE, 'GPL-2.0');
+  assert.ok(SOURCE.includes('SteamRE/DepotDownloader'));
+  assert.ok(EXPECTED_DOWNLOAD_BYTES > 0);
+  assert.equal(typeof detectCached, 'function');
+  assert.equal(typeof invalidateDetectCache, 'function');
+  assert.equal(typeof toolStatus, 'function');
+  assert.equal(typeof probeVersion, 'function');
+  assert.equal(typeof installDepotDownloader, 'function');
+});
+
+console.log('③ download-manager.js：凭据与任务');
+check('凭据存取/清除（临时数据目录，0600）', () => {
+  process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
+  clearCredentials();
+  assert.equal(credentialsStatus().configured, false);
+  writeCredentials('user', 'pass');
+  const st = credentialsStatus();
+  assert.ok(st.configured);
+  assert.equal(st.username, 'user');
+  assert.equal(st.password, undefined); // 永不回传密码
+  assert.equal(readCredentials().password, 'pass');
+  assert.ok(credentialsPath().includes('workshop-credentials.json'));
+  clearCredentials();
+  assert.equal(credentialsStatus().configured, false);
+});
+check('缺工具时入队任务直接失败（tool-missing）', async () => {
+  process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
+  const dm = createDownloadManager({ detectBin: () => null });
+  const id = dm.enqueue('123', 'Test');
+  await new Promise((r) => { setTimeout(r, 30); });
+  const t = dm.list().find((x) => x.id === id);
+  assert.equal(t.status, 'failed');
+  assert.equal(t.errorCode, 'tool-missing');
+  dm.dispose();
+});
+check('安全：enqueue 拒绝非纯数字 itemId（路径穿越 / 参数注入）', () => {
+  process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
+  const dm = createDownloadManager({ detectBin: () => null });
+  for (const bad of ['../../etc/cron.d/x', '..', '12a', '-dir', '123/../../x', '', '1; rm -rf /']) {
+    assert.throws(() => dm.enqueue(bad, 'x'), /无效的 itemId/, 'should reject ' + JSON.stringify(bad));
+  }
+  // 合法纯数字 id 可入队（不抛）
+  assert.doesNotThrow(() => dm.enqueue('1234567890', 'ok'));
+  dm.dispose();
+});
+check('常量与辅助：APP_ID / copyRecursive 存在 / WORKSHOP_MAX_BYTES', () => {
+  assert.equal(DM_APP_ID, '431960');
+  assert.equal(typeof copyRecursive, 'function');
+  assert.ok(WORKSHOP_MAX_BYTES > 0);
+});
+
+// 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
+(async () => {
+  try {
+    process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
+    const dm = createDownloadManager({ detectBin: () => null });
+    const id = dm.enqueue('999', 'Async');
+    await new Promise((r) => { setTimeout(r, 40); });
+    const t = dm.list().find((x) => x.id === id);
+    assert.equal(t.status, 'failed');
+    dm.dispose();
+    console.log('  ✓ 异步：缺工具入队任务失败（tool-missing）');
+  } catch (e) {
+    console.log('  ✗ 异步任务失败判据 — ' + (e && e.message)); failed += 1;
+  }
+  console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
+  process.exit(failed ? 1 : 0);
+})();
+
+// ── ④ 浏览器半边源码面（src/picker/workshop-*.js）：静态结构自检 ──────────────
+// 这三个文件只在构建期内联进 lib/client.js（无 import/export，无法直接 import），
+// 因此这里读源码断言关键结构，既补齐 guard-map 覆盖，也防止渲染器/模型被悄悄掏空。
+import { readFileSync as _rf } from 'node:fs';
+import { fileURLToPath as _f2p } from 'node:url';
+import { dirname as _dn, join as _jn } from 'node:path';
+const _root = _jn(_dn(_f2p(import.meta.url)), '..');
+const _read = (rel) => _rf(_jn(_root, rel), 'utf8');
+
+check('src/picker/workshop-model.js：纯模型函数齐全、无 import', () => {
+  const s = _read('src/picker/workshop-model.js');
+  for (const fn of ['workshopParseTags', 'workshopGroupsFromSelection', 'workshopSerializeTags',
+    'workshopBuildQuery', 'workshopTypeLabel', 'workshopDedupeMerge']) {
+    assert.ok(s.includes('function ' + fn), 'missing ' + fn);
+  }
+  assert.ok(!/^\s*import\s/m.test(s), '模型层不得 import');
+});
+check('src/picker/workshop-tags.js：标签目录 / 排序 / 展示名函数齐全', () => {
+  const s = _read('src/picker/workshop-tags.js');
+  assert.ok(s.includes('const WORKSHOP_TAG_GROUPS = ['));
+  assert.ok(s.includes('function workshopTagLabel(name, isZh)'));
+  assert.ok(s.includes('function workshopGroupLabel(key, isZh)'));
+  assert.ok(s.includes('const WORKSHOP_SORTS = ['));
+  assert.ok(s.includes('const WORKSHOP_TREND_DAYS = ['));
+  assert.ok(!/^\s*import\s/m.test(s), '标签目录不得 import');
+});
+check('src/picker/workshop-view.js：渲染器只读 ctx、无 import、无裸 selection 写', () => {
+  const s = _read('src/picker/workshop-view.js');
+  assert.ok(s.includes('function renderPickerWorkshopBody(ctx)'));
+  assert.ok(s.includes('function renderWorkshopAccountBar(ctx)'));
+  assert.ok(s.includes('function renderWorkshopResults(ctx, zh)'));
+  assert.ok(!/^\s*import\s/m.test(s), '渲染器不得 import');
+  // 接缝：渲染器不写 selection（不能出现 `selection.xxx =`）
+  assert.ok(!/\bselection\.[A-Za-z0-9_]+\s*=/.test(s), '渲染器不得直写 selection');
+  assert.ok(!/\bemit\s*\(/.test(s), '渲染器不得调用 emit');
+});

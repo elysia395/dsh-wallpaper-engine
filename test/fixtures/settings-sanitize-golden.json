@@ -184,7 +184,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -360,7 +363,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -554,7 +560,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": "__null__"
     },
@@ -749,7 +758,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": "__null__"
     },
@@ -944,7 +956,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": "__null__"
     },
@@ -1131,7 +1146,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -1307,7 +1325,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -1550,7 +1571,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -1726,7 +1750,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -2014,7 +2041,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -2190,7 +2220,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -2377,7 +2410,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -2553,7 +2589,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -2754,7 +2793,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -2930,7 +2972,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -3131,7 +3176,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -3307,7 +3355,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -3495,7 +3546,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -3671,7 +3725,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -3864,7 +3921,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -4040,7 +4100,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -4230,7 +4293,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -4406,7 +4472,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -4603,7 +4672,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -4779,7 +4851,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -5041,7 +5116,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -5242,7 +5320,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -5428,7 +5509,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -5604,7 +5688,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -5790,7 +5877,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "wallpaper-42",
@@ -5966,7 +6056,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     },
     {
@@ -6153,7 +6246,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       },
       "host": {
         "id": "",
@@ -6329,7 +6425,10 @@
         "marketStickyFade": 26,
         "tableReadability": true,
         "glassSheenStrength": 100,
-        "textShadow": false
+        "textShadow": false,
+        "workshopSort": "trend",
+        "workshopQuery": "",
+        "workshopTags": ""
       }
     }
   ]

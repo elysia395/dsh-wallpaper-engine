@@ -711,8 +711,139 @@
     );
   }
 
-  function qpRenderFoot(foot) {
-    // ── ⑤ 底栏：设置入口（文案与落点随当前页签）──
+  // ── 创意工坊（侧栏页内下钻：搜索 / 筛选 / 下载，复用列表行 + 卡片样式）──────────────
+  // 与设置页创意工坊共用同一组处理器（onWorkshop*）与同一份状态（selection.ws*），两处永远同步。
+  // 列表/卡片样式复用 `.we-qp__item` / `.we-qp__card`（不另造一套皮肤）。结果卡点「下载」入队
+  // （不切换当前壁纸）；已入队/进行中的卡片置灰。工具未装 / 未登录时顶部给引导。
+  function qpRenderWorkshopItemRow(it, sel, cardsView) {
+    const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
+    const mine = tasks.find((t) => String(t.itemId) === String(it.id));
+    const pending = Boolean(mine && mine.status !== "done" && mine.status !== "failed");
+    // 已下载（库存 up-dir-<itemId>）：打「已下载」标 + 禁用下载，防重复下载。
+    const downloaded = workshopIsDownloaded(it, workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers));
+    const statusOf = mine
+      ? ({ queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
+        installing: weT("安装中"), done: weT("已完成"), failed: weT("失败") }[mine.status] || "")
+      : "";
+    const thumb = it.previewUrl
+      ? React.createElement("img", {
+          // 封面经宿主同源代理（CSP 只放行同源 img）。
+          src: apiUrl("/workshop/preview?u=" + encodeURIComponent(it.previewUrl)),
+          alt: "", loading: "lazy",
+          // 默认 opacity:0，靠 onLoad 置 1 淡入（漏了会永远空白）。
+          onLoad: (e) => { e.target.style.opacity = "1"; },
+          onError: (e) => { e.target.style.display = "none"; },
+        })
+      : null;
+    const dlBtn = React.createElement("button", {
+      className: "we-picker__btn we-qp__ws-dl" + (downloaded ? " we-qp__ws-dl--done" : ""), type: "button",
+      disabled: pending || downloaded,
+      title: downloaded ? weT("已在本地壁纸库中") : undefined,
+      onClick: (e) => { e.stopPropagation(); if (!downloaded) onWorkshopDownload(it); },
+    }, downloaded ? weT("已下载") : (pending ? (statusOf || weT("队列中…")) : weT("下载")));
+    const dlBadge = downloaded
+      ? React.createElement("span", { className: "we-workshop__downloaded" }, weT("已下载"))
+      : null;
+    // 已下载：整卡/整行可点 → 直接应用该本地壁纸（up-dir-<itemId>）；未下载则走下载按钮。
+    const applyCls = downloaded ? " we-workshop__card--downloaded" : "";
+    const cardClick = downloaded ? () => applySelection(workshopLocalId(it), { fromManual: true }) : undefined;
+    const cardKey = downloaded
+      ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applySelection(workshopLocalId(it), { fromManual: true }); } }
+      : undefined;
+    if (cardsView) {
+      return React.createElement("div", {
+        key: String(it.id), className: "we-qp__card" + applyCls,
+        title: downloaded ? weT("点击启用此壁纸") : it.title,
+        role: downloaded ? "button" : undefined, tabIndex: downloaded ? 0 : undefined,
+        onClick: cardClick, onKeyDown: cardKey,
+      },
+        thumb || React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
+        React.createElement("span", { className: "we-qp__card-type" }, workshopTypeLabel(it.type, weIsZhWorkshop())),
+        dlBadge,
+        dlBtn,
+        React.createElement("span", { className: "we-qp__card-title" }, it.title),
+      );
+    }
+    return React.createElement("div", {
+      key: String(it.id), className: "we-qp__item" + applyCls,
+      title: downloaded ? weT("点击启用此壁纸") : it.title,
+      role: downloaded ? "button" : undefined, tabIndex: downloaded ? 0 : undefined,
+      onClick: cardClick, onKeyDown: cardKey,
+    },
+      React.createElement("span", { className: "we-qp__item-thumb" }, thumb),
+      React.createElement("span", { className: "we-qp__item-title" }, it.title),
+      dlBadge || dlBtn,
+    );
+  }
+
+  function qpRenderWorkshopPane(sel, cardsView) {
+    const zh = weIsZhWorkshop();
+    const items = Array.isArray(sel.wsResults) ? sel.wsResults : [];
+    const filterCount = Object.keys(sel.wsTagSel || {}).length;
+    // 账号 / 下载工具状态条（搜索框上方常驻，未装工具 / 未登录也能就地操作）。复用设置页同一渲染器。
+    const accountBar = renderWorkshopAccountBar({
+      sel,
+      onInstallTool: onWorkshopInstallTool,
+      onOpenCredentials: onWorkshopOpenCredentials,
+      onSaveCredentials: onWorkshopSaveCredentials,
+      onCloseCredentials: onWorkshopCloseCredentials,
+      onClearCredentials: onWorkshopClearCredentials,
+    });
+    // 结构与「壁纸库」节同款（scroll 链复用 .we-qp--official .we-qp__library / .we-qp__list）：
+    //   · 外层 .we-qp__section.we-qp__library.we-qp__workshop（flex:1 1 auto，成为弹性滚动节）；
+    //   · 头部（搜索 / 控件 / 引导）flex:none 不参与滚动；
+    //   · 结果 = .we-qp__list.we-qp__list--cards（卡片网格 + overflow-y:auto 滚动）。
+    // 卡片本身复用 .we-qp__card（与本地壁纸同皮肤：封面铺满 / 类型徽标 / 标题 / 下载按钮）。
+    return React.createElement("div", { className: "we-qp__section we-qp__library we-qp__workshop" },
+      React.createElement("div", { className: "we-qp__ws-head" },
+        accountBar,
+        React.createElement(WorkshopSearchBox, {
+          value: sel.workshopQuery || "",
+          placeholder: weT("搜索创意工坊壁纸…"),
+          onCommit: onWorkshopSearchCommit,
+        }),
+        React.createElement("div", { className: "we-qp__ws-controls" },
+          React.createElement("select", {
+            className: "we-picker__btn we-workshop__select", value: sel.workshopSort || "trend",
+            onChange: (e) => onWorkshopSortChange(e),
+          },
+          WORKSHOP_SORTS.map((s) => React.createElement("option", { key: s.value, value: s.value }, workshopSortLabel(s.value, zh)))),
+          React.createElement("select", {
+            className: "we-picker__btn we-workshop__select", value: sel.wsType || "",
+            onChange: (e) => onWorkshopTypeChange(e.target.value),
+          },
+          React.createElement("option", { value: "" }, weT("全部类型")),
+          WORKSHOP_TAG_GROUPS[0].tags.map((t) => React.createElement("option", { key: t.name, value: t.name.toLowerCase() }, workshopTagLabel(t.name, zh)))),
+          React.createElement("button", {
+            className: "we-picker__btn we-qp__ws-filter" + (filterCount ? " we-workshop__filter-btn--on" : ""), type: "button",
+            onClick: () => onWorkshopToggleFilter(),
+          }, filterCount ? weT("筛选（{n}）", { n: filterCount }) : weT("筛选")),
+        ),
+        sel.wsError ? React.createElement("div", { className: "we-workshop__notice" }, sel.wsError) : null,
+        React.createElement("div", { className: "we-picker__hint" },
+          sel.wsTotal ? weT("共约 {n} 个结果", { n: sel.wsTotal }) : ""),
+      ),
+      React.createElement("div", { className: "we-qp__list we-qp__list--cards" },
+        items.length
+          ? items.map((it) => qpRenderWorkshopItemRow(it, sel, cardsView))
+          : React.createElement("span", { className: "we-picker__hint" }, sel.wsLoading ? weT("搜索中…") : weT("没有结果")),
+        sel.wsHasMore
+          ? React.createElement("button", { className: "we-picker__btn we-workshop__more", type: "button", onClick: () => onWorkshopLoadMore() }, weT("加载更多"))
+          : null,
+      ),
+      // 左侧滑出的完整筛选抽屉（与设置页共用同一份渲染器与状态）。
+      renderWorkshopFilterDrawer({
+        sel,
+        onToggleFilter: onWorkshopToggleFilter,
+        onResetFilters: onWorkshopResetFilters,
+        onTagToggle: onWorkshopTagToggle,
+        onSortChange: (e) => onWorkshopSortChange(e),
+        onDaysChange: onWorkshopDaysChange,
+      }),
+    );
+  }
+
+  function qpRenderFoot(foot) {    // ── ⑤ 底栏：设置入口（文案与落点随当前页签）──
     return React.createElement("div", { className: "we-qp__foot" },
       React.createElement("button", {
         className: "we-picker__btn we-qp__settings", type: "button",
@@ -769,6 +900,8 @@
     const [detailOpen, setDetailOpen] = React.useState(() => readQpOpen(QP_DETAIL_OPEN_KEY, true));
     const [glassUiOpen, setGlassUiOpen] = React.useState(() => readQpOpen(QP_GLASS_UI_OPEN_KEY, true));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
+    // 侧栏「创意工坊」页内下钻开关（与「壁纸属性」下钻互斥；纯 UI 本地态，不落盘）。
+    const [qpWorkshopOpen, setQpWorkshopOpen] = React.useState(false);
     const toggleFontSection = () => {
       setFontOpen((prev) => { const next = !prev; writeQpOpen(QP_FONT_OPEN_KEY, next); return next; });
     };
@@ -825,6 +958,20 @@
       if (v === view) return;
       setView(v);
       try { localStorage.setItem(QP_VIEW_KEY, v); } catch { /* ignore */ }
+    };
+    // 「创意工坊」入口：切到壁纸档并打开页内下钻；同时收起「壁纸属性」下钻（互斥）。
+    // 首次打开拉第一页（工具/凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
+    const toggleWorkshop = (open) => {
+      const next = open === true;
+      if (next && qpTab !== "wallpaper") { setQpTab("wallpaper"); try { localStorage.setItem(QP_TAB_KEY, "wallpaper"); } catch { /* ignore */ } }
+      if (next) {
+        if (userPropsPanelOpen()) closeUserPropsPanel();
+        onEnterWorkshopView();
+        // 侧栏下钻不该把「设置页壁纸库」也钉到创意工坊子视图 —— 复位回普通列表。
+        setTransient("modalView", "normal");
+      }
+      setQpWorkshopOpen(next);
+      emit(); // 写 store（modalView/…）后必须通知；React state 也一并触发重渲染
     };
     const switchQpTab = (id) => {
       if (!QP_TABS.some((t) => t.id === id) || id === qpTab) return;
@@ -928,7 +1075,18 @@
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderRotation(sel, groups, playable),
       qpRenderTabs(qpTab, switchQpTab),
-      propsAvailable && qpRenderPropsButton(qpTab, switchQpTab),
+      // 「壁纸属性」与「创意工坊」并排一行（同一行、两个等宽按钮）。壁纸属性仅在可调时出现；
+      // 创意工坊常驻。二者都是**页内下钻**开关（互斥，见 toggleWorkshop / props 处理器）。
+      React.createElement("div", { className: "we-qp__entryrow" },
+        propsAvailable ? qpRenderPropsButton(qpTab, switchQpTab) : null,
+        React.createElement("button", {
+          className: "we-picker__btn we-qp__workshopbtn" + (qpWorkshopOpen ? " is-on" : ""),
+          type: "button",
+          "aria-expanded": qpWorkshopOpen ? "true" : "false",
+          title: weT("搜索 / 下载 Steam 创意工坊壁纸"),
+          onClick: () => toggleWorkshop(!qpWorkshopOpen),
+        }, qpWorkshopOpen ? weT("收起创意工坊") : weT("创意工坊")),
+      ),
       // ── ④ 当前页 ──
       // 下钻打开时内容区**直接就是面板**（没有返回按钮那一行 —— 用户口径：多余；
       // 收起走页签下面那枚「收起壁纸属性」，路径没丢）。
@@ -953,16 +1111,17 @@
           : qpTab === "playback"
             ? qpRenderPlaybackPane(sel, switchQpTab)
             : null),
-        !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && React.createElement(React.Fragment, null,
-                // ── 壁纸列表（搜索 + 视图切换 + 快切）──
-                // 库还没回来 / 扫描失败：**只有这一页**给一句话 —— 外观 / 播放两页不依赖库，
-                // 照常可用（不能整块替换掉，那样连外观都进不去）。
+        !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && (
+          qpWorkshopOpen
+            // ── 创意工坊下钻：整区换成工坊浏览（搜索/筛选/下载），复用行/卡样式 ──
+            ? qpRenderWorkshopPane(sel, true)  // 侧栏创意工坊默认卡片形态（用户口径）
+            // ── 本地壁纸列表（搜索 + 视图切换 + 快切）+ 声音 ──
+            : React.createElement(React.Fragment, null,
                 qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView),
-                // 声音（与播放页那份同源：同一份渲染器、同一状态）。包一层 .we-qp__section
-                // 只为保留这一节的分隔线与间距（渲染器自己那份 section 是给设置页排版的）。
                 React.createElement("div", { className: "we-qp__section" },
                   renderAudioTab(sidebarRenderCtx({ sel, onToggleAudio, onVideoVolume })),
                 ),
+              )
         ),
       ),
       qpRenderFoot(foot),

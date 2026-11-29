@@ -196,6 +196,7 @@ const VERIFY_STEPS = [
   step('test/verify-system-fonts.mjs'),
   step('test/verify-picker-upload.mjs'),
   step('test/verify-picker-model.mjs'),
+  step('test/verify-workshop.mjs'),
   step('test/verify-picker-props.mjs'),
   step('test/verify-about.mjs'),
   step('test/verify-token-contract.mjs'),

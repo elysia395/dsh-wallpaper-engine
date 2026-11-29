@@ -405,6 +405,121 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__ctl-side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
   .we-picker__swatches { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
+
+  /* ── 创意工坊视图（picker 内的 we-workshop__* 子树）──────────────────────────── */
+  .we-workshop__body { display: flex; flex-direction: column; gap: 8px; position: relative; }
+  /* 账号 / 下载工具状态条（搜索框上方常驻） */
+  .we-workshop__acct {
+    display: flex; flex-direction: column; gap: 4px; flex: none;
+    padding: 6px 8px; border-radius: 8px; font-size: .8em;
+    background: var(--we-field-bg, rgba(128,128,128,.08));
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.18));
+  }
+  .we-workshop__acct-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .we-workshop__acct-hint { opacity: .75; }
+  .we-workshop__acct-ok { color: #2e7d32; }
+  .we-workshop__acct-warn { color: #b26a00; }
+  .we-workshop__acct-pending { color: #b26a00; }
+  .we-workshop__acct-btn { padding: 2px 9px; font-size: .95em; line-height: 1.5; }
+
+  .we-workshop__toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .we-workshop__search {
+    flex: 1 1 160px; min-width: 120px; padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--we-line, rgba(128,128,128,.28));
+    background: var(--we-field-bg, rgba(255,255,255,.06)); color: var(--we-ink, inherit);
+    font: inherit; font-size: .86em;
+  }
+  .we-workshop__select { flex: 0 0 auto; }
+  .we-workshop__filter-btn--on { border-color: var(--we-accent-src, #4f8cff); }
+  /* ── 左侧滑出筛选抽屉（参照 WallpaperEM FilterDrawer）：遮罩 + 面板从左侧滑入覆盖 ── */
+  .we-workshop__drawer-mask {
+    position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.25);
+    animation: we-ws-mask-in 200ms ease;
+  }
+  @keyframes we-ws-mask-in { from { opacity: 0; } to { opacity: 1; } }
+  .we-workshop__drawer {
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: 21;
+    width: 260px; max-width: 85%; display: flex; flex-direction: column;
+    background: var(--we-drawer-bg, var(--dsw-alias-bg-layer-1, #f4f4f5));
+    border-right: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.3));
+    box-shadow: 4px 0 20px rgba(0,0,0,0.18);
+    animation: we-ws-drawer-in 220ms ease-out;
+  }
+  @keyframes we-ws-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  .we-workshop__drawer-head {
+    display: flex; align-items: center; gap: 8px; flex: none;
+    padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.22));
+  }
+  .we-workshop__drawer-title { font-size: 0.92em; font-weight: 600; }
+  .we-workshop__drawer-actions { margin-left: auto; display: flex; gap: 6px; }
+  .we-workshop__drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
+  .we-workshop__fsec { padding: 6px 0; border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.12)); }
+  .we-workshop__fsec:last-child { border-bottom: 0; }
+  .we-workshop__fsec-head { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+  .we-workshop__fsec-head::-webkit-details-marker { display: none; }
+  .we-workshop__fsec[open] > .we-workshop__fsec-head { margin-bottom: 6px; }
+  .we-workshop__fsec-title { font-size: 0.8em; font-weight: 600; opacity: 0.85; }
+  .we-workshop__fsec-count {
+    padding: 0 6px; font-size: 0.68em; border-radius: 8px;
+    background: var(--we-accent-src, #4f8cff); color: #fff;
+  }
+  .we-workshop__filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .we-workshop__filter-title { font-size: .78em; opacity: .8; font-weight: 600; }
+  .we-workshop__chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .we-workshop__chip {
+    padding: 2px 9px; border-radius: 999px; font-size: .76em; cursor: pointer;
+    border: 1px solid var(--we-line, rgba(128,128,128,.28));
+    background: transparent; color: inherit;
+  }
+  .we-workshop__chip--on { background: var(--we-accent-src, #4f8cff); color: #fff; border-color: transparent; }
+  .we-workshop__results { display: flex; flex-direction: column; gap: 6px; }
+  /* 下载按钮：卡片是固定高 92px 的 overflow:hidden 容器，图片/类型/标题都是绝对定位。
+     按钮也必须绝对定位（压在标题栏右侧），否则会落到卡片外被裁掉 —— 用户实测"看不到下载按钮"。 */
+  /* 「已下载」标：卡片左上/右上角小徽标（picker 卡与侧栏卡共用）。绿色小圆角。 */
+  .we-workshop__downloaded {
+    position: absolute; left: 4px; bottom: 4px; z-index: 3;
+    padding: 1px 7px; font-size: 0.66em; line-height: 1.6; border-radius: 5px;
+    background: rgba(67, 160, 71, 0.92); color: #fff; pointer-events: none;
+  }
+  .we-workshop__dl-btn.we-workshop__dl-btn--done { background: rgba(120,120,120,0.85); }
+  /* 已下载卡片：整卡可点启用（比仅徽标更明显的可交互暗示）。 */
+  .we-workshop__card--downloaded { cursor: pointer; }
+  .we-workshop__card--downloaded:hover { transform: scale(1.02); transition: transform 160ms ease; }
+
+  .we-workshop__dl-btn {
+    position: absolute; right: 4px; bottom: 4px; z-index: 3;
+    padding: 2px 9px; font-size: 0.7em; line-height: 1.5;
+    border: 0; border-radius: 5px; cursor: pointer;
+    background: rgba(79, 140, 255, 0.92); color: #fff;
+  }
+  .we-workshop__dl-btn:hover { background: rgba(79, 140, 255, 1); }
+  .we-workshop__dl-btn:disabled { background: rgba(120,120,120,0.85); cursor: default; }
+  .we-workshop__more { align-self: center; margin: 6px 0; }
+  .we-workshop__notice {
+    padding: 6px 10px; border-radius: 8px; font-size: .8em;
+    background: rgba(255,170,0,.12); border: 1px solid rgba(255,170,0,.35);
+  }
+  .we-workshop__error { color: #e5484d; font-size: .78em; }
+  .we-workshop__install {
+    display: flex; flex-direction: column; gap: 8px; padding: 14px;
+    border: 1px dashed var(--we-line, rgba(128,128,128,.35)); border-radius: 10px;
+  }
+  .we-workshop__install-title { font-weight: 600; font-size: .92em; }
+  .we-workshop__install-desc { font-size: .82em; line-height: 1.5; opacity: .9; }
+  .we-workshop__install-license { font-size: .72em; opacity: .65; }
+  .we-workshop__install-btn { align-self: flex-start; }
+  .we-workshop__install-progress { display: flex; flex-direction: column; gap: 5px; }
+  .we-workshop__bar { height: 6px; border-radius: 3px; overflow: hidden; background: rgba(128,128,128,.25); }
+  .we-workshop__bar--inline { flex: 1 1 80px; height: 4px; }
+  .we-workshop__bar-fill { height: 100%; background: var(--we-accent-src, #4f8cff); transition: width .2s ease; }
+  .we-workshop__cred { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .we-workshop__cred-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .we-workshop__cred-actions { display: flex; gap: 6px; }
+  .we-workshop__tasks { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--we-line, rgba(128,128,128,.2)); padding-top: 8px; }
+  .we-workshop__task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8em; }
+  .we-workshop__task-title { font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+
 `;
 
 export { CSS_SETTINGS };

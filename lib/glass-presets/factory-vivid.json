@@ -91,7 +91,8 @@
       "conversation": "inherit",
       "thinkingTrigger": "inherit",
       "floaters": "inherit",
-      "filePreview": "inherit"
+      "filePreview": "inherit",
+      "hoverCard": "inherit"
     },
     "settingsWindowTransparency": 100,
     "settingsWindowBlur": 60,
@@ -160,7 +161,10 @@
     "filePreviewTransparency": 10,
     "filePreviewBlur": 24,
     "hoverCardTransparency": 39,
-    "hoverCardBlur": 16
+    "hoverCardBlur": 16,
+    "workshopSort": "trend",
+    "workshopQuery": "",
+    "workshopTags": ""
   },
   "assets": {
     "font": {

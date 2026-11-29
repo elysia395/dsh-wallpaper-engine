@@ -101,7 +101,9 @@
           !draft && renderPickerModalTabs(ctx, draft),
           sel.modalView === "hidden" && !draft
             ? renderPickerHiddenBody(ctx, hiddenWin)
-            : renderPickerNormalBody(ctx, draft, draftIdSet, normalWin),
+            : (sel.modalView === "workshop" && !draft
+                ? renderPickerWorkshopBody(ctx)
+                : renderPickerNormalBody(ctx, draft, draftIdSet, normalWin)),
           // 底部只留提示：返回按钮在顶部（modal-head，也是初始焦点落点），
           // 底部再放一个是重复的。
           renderPickerModalFoot(draft),
@@ -327,13 +329,13 @@
   }
 
   function renderPickerModalTabs(ctx, draft) {
-    const { sel, onShowNormalView, onShowHiddenView, playableList, hiddenList } = ctx;
+    const { sel, onShowNormalView, onShowHiddenView, onShowWorkshopView, playableList, hiddenList } = ctx;
     return React.createElement("div", { className: "we-picker__modal-tabs", role: "tablist" },
       React.createElement("button", {
-        className: "we-picker__btn we-picker__tab" + (sel.modalView === "hidden" ? "" : " we-picker__tab--active"),
+        className: "we-picker__btn we-picker__tab" + (sel.modalView === "hidden" || sel.modalView === "workshop" ? "" : " we-picker__tab--active"),
         type: "button",
         role: "tab",
-        "aria-selected": sel.modalView !== "hidden",
+        "aria-selected": sel.modalView !== "hidden" && sel.modalView !== "workshop",
         onClick: onShowNormalView,
       }, weT("正常列表（{n}）", { n: playableList.length })),
       React.createElement("button", {
@@ -343,6 +345,13 @@
         "aria-selected": sel.modalView === "hidden",
         onClick: onShowHiddenView,
       }, weT("已隐藏（{n}）", { n: hiddenList.length })),
+      React.createElement("button", {
+        className: "we-picker__btn we-picker__tab" + (sel.modalView === "workshop" ? " we-picker__tab--active" : ""),
+        type: "button",
+        role: "tab",
+        "aria-selected": sel.modalView === "workshop",
+        onClick: onShowWorkshopView,
+      }, weT("创意工坊")),
     );
   }
 
