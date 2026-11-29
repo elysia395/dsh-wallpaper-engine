@@ -227,8 +227,13 @@ function renderWorkshopAccountBar(ctx) {
   // 账号段（工具未就绪时仍可先登录，顺序自由）
   let credSeg;
   if (cred.configured) {
+    const verified = cred.verified === true;
     credSeg = React.createElement(React.Fragment, null,
-      React.createElement("span", { className: "we-workshop__acct-ok" }, weT("已登录 Steam：{u}", { u: cred.username || "" })),
+      React.createElement("span", { className: verified ? "we-workshop__acct-ok" : "we-workshop__acct-pending" },
+        verified ? weT("已登录 Steam：{u}", { u: cred.username || "" }) : weT("账号已保存·未验证：{u}", { u: cred.username || "" })),
+      cred.lastError
+        ? React.createElement("span", { className: "we-workshop__error" }, weT("上次登录失败：{m}", { m: cred.lastError }))
+        : null,
       React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onClearCredentials() },
         weT("清除账号")),
     );

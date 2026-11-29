@@ -35,7 +35,7 @@ import {
 } from '../lib/depotdl.js';
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
-  clearCredentials, credentialsStatus, createDownloadManager, copyRecursive,
+  clearCredentials, credentialsStatus, markAuthResult, createDownloadManager, copyRecursive,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
@@ -316,6 +316,45 @@ check('密码不进 argv，Windows 凭据文件用 icacls 收紧，且只喂一�
   assert.ok(!dm.includes("'-password'"), '仍把密码放进了命令行');
   assert.ok(dm.includes('icacls'), 'Windows 凭据文件没有收紧 ACL');
   assert.ok(dm.includes('_pwSent'), '没有「只喂一次密码」的保护');
+});
+
+check('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-cred-'));
+  const prev = process.env.DSH_WE_DATA_DIR;
+  process.env.DSH_WE_DATA_DIR = dir;
+  try {
+    writeCredentials('alice', 'secret', () => {});
+    let s = credentialsStatus();
+    assert.equal(s.configured, true);
+    assert.equal(s.verified, false, '刚保存不该显示已登录');
+    assert.ok(!('password' in s));
+    markAuthResult(true);
+    s = credentialsStatus();
+    assert.equal(s.verified, true);
+    markAuthResult(false, 'Steam 账号或密码不正确');
+    s = credentialsStatus();
+    assert.equal(s.verified, true, '一次失败不清掉上次成功时间');
+    assert.equal(s.lastError, 'Steam 账号或密码不正确');
+    const raw = JSON.parse(readFileSync(join(dir, 'workshop-credentials.json'), 'utf8'));
+    assert.equal(raw.password, 'secret');
+    assert.ok(raw.verifiedAt > 0);
+  } finally {
+    if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;
+  }
+});
+check('DD 认证失败/成功都会回写登录态，UI 有「未验证」文案', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('Failed to authenticate'), '没有识别认证失败');
+  assert.ok(dm.includes('markAuthResult(true)'), '成功时没有回写已验证');
+  const view = readFileSync(new URL('../src/picker/workshop-view.js', import.meta.url), 'utf8');
+  assert.ok(view.includes('账号已保存·未验证'));
+  assert.ok(view.includes('上次登录失败'));
+});
+check('等 Steam Guard 时不再按「CDN 卡死」超时', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('GUARD_WAIT_MS'));
+  assert.ok(dm.includes("fail(t, 'guard-timeout'"));
+  assert.ok(dm.includes('t._guardSince'), '没有记录 guard 起始时间');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
