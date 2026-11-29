@@ -363,6 +363,7 @@ check('登录失败分型：密码错 vs 保存登录态失败（不再一律说
   assert.ok(dm.includes('IsolatedStorage'), '没有区分「保存登录态失败」');
   assert.ok(dm.includes('workshop-dd-debug.log'), '没有留 DD 输出诊断日志');
   assert.ok(dm.includes('_authError'), '没有把识别结果带进失败文案');
+  assert.ok(dm.includes('AccountLoginDeniedThrottle'), '没有区分 Steam 登录限流');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
