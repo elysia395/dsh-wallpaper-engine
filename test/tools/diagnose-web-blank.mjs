@@ -228,12 +228,34 @@ if (existsSync(DIAG_FILE)) {
   if (!any) console.log('   （无）');
 }
 
-console.log('\n· 浏览器控制台（只列可疑行）');
+// 预期噪音白名单：这两条 4xx 是设计使然、不是故障。单列出来，免得真错误被淹。
+// 判据是「同一个 URL 形态 + 同一个状态码」同时命中，不按文案猜。
+const EXPECTED_CONSOLE_NOISE = [
+  {
+    match: (l) => /\/live-frame\//.test(l) && /status of 40[34]/.test(l),
+    why: '网页壁纸首帧缓存还没有（live 渲染回填之前必然落空；poster 自动回落作者预览图，见 #426）',
+  },
+  {
+    match: (l) => /\/scene-files\/[^\s"']*\/scene\.json/.test(l) && /status of 404/.test(l),
+    why: '引擎对「声明 scene.json、盘上只发 scene.pkg」的壁纸做松散工程探测，回退 pkg 是设计',
+  },
+];
+console.log('\n· 浏览器控制台（只列可疑行；预期噪音单列）');
 if (existsSync(errLog)) {
   const lines = readFileSync(errLog, 'utf8').split('\n');
   const hit = lines.filter((l) => /CONSOLE|SecurityError|Uncaught|NotAllowedError|Failed to (read|set)|Access is denied|insecure/i.test(l));
-  for (const l of hit.slice(0, 30)) console.log('   ' + l.slice(0, 320));
-  if (!hit.length) console.log(`   （无可疑行；stderr 共 ${lines.length} 行）`);
+  const real = [];
+  const noiseCount = EXPECTED_CONSOLE_NOISE.map(() => 0);
+  for (const l of hit) {
+    const idx = EXPECTED_CONSOLE_NOISE.findIndex((n) => n.match(l));
+    if (idx >= 0) { noiseCount[idx]++; continue; }
+    real.push(l);
+  }
+  for (const l of real.slice(0, 30)) console.log('   ' + l.slice(0, 320));
+  EXPECTED_CONSOLE_NOISE.forEach((n, i) => {
+    if (noiseCount[i]) console.log(`   [预期噪音] ${noiseCount[i]} 条 —— ${n.why}`);
+  });
+  if (!real.length) console.log(`   （无可疑行；stderr 共 ${lines.length} 行）`);
 }
 
 const shotSize = existsSync(shot) ? statSync(shot).size : 0;

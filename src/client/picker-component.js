@@ -278,6 +278,8 @@ function WallpaperPicker() {
     switchTab(req);
   }, [sel.settingsTabRequest, activeTab]);
 
+
+
   // 库视图虚拟滚动的窗口（机制与几何见 src/picker/picker-modal.js 顶注）：hooks 必须长在组件
   // 里（renderPickerModal 是纯渲染器），经 ctx 传下去。classic CD 架不虚拟化 ⇒ 渲染侧
   // 不把 gridRef 挂到网格上，测量 effect 拿不到元素就整体空转。count 给**上界**（正常 /
@@ -434,7 +436,7 @@ function WallpaperPicker() {
       uiColorOpen: pickerUiColorOpen, onToggleUiColorSection: togglePickerUiColorSection,
       onToggleUiColorCustom, onUiColorElement,
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
-      officialColorOf, onAccent, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onToggleFontCustom, onToggleThemeFollow, sel,
+      officialColorOf, onAccent, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onTextShadow, onToggleFontCustom, onToggleThemeFollow, sel,
       // 玻璃 UI 子项开关 + 独立配置 + 独立参数（见 onToggleChildIndependent 那段注释）
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
       // 二次修订：设置页也**支持隐藏**这几节（默认全展开）——
@@ -525,6 +527,25 @@ function WallpaperPicker() {
         onOrientationChange: onOrientationFilterChange,
         onShowNormalView, onShowHiddenView,
         onToggleBatchMode, onArmBatchHide, onBatchHide, onBatchCancel, onSearchInput, onPickCard,
+        // 创意工坊视图：视图页签切换 + 动作处理器（渲染器只读值 + 调它们）。
+        onShowWorkshopView,
+        onInstallTool: onWorkshopInstallTool,
+        onSearchInputWorkshop: onWorkshopSearchCommit,
+        onSortChange: onWorkshopSortChange,
+        onTypeChange: onWorkshopTypeChange,
+        onDaysChange: onWorkshopDaysChange,
+        onToggleFilter: onWorkshopToggleFilter,
+        onClearTags: onWorkshopClearTags,
+        onResetFilters: onWorkshopResetFilters,
+        onTagToggle: onWorkshopTagToggle,
+        onLoadMore: onWorkshopLoadMore,
+        onDownload: onWorkshopDownload,
+        onTaskAction: onWorkshopTaskAction,
+        onSubmitGuard: onWorkshopSubmitGuard,
+        onOpenCredentials: onWorkshopOpenCredentials,
+        onCloseCredentials: onWorkshopCloseCredentials,
+        onSaveCredentials: onWorkshopSaveCredentials,
+        onClearCredentials: onWorkshopClearCredentials,
       }) : React.createElement(React.Fragment, null,
         // 页签内容 → **每个页签末尾一个重置**（用户口径：重置指定选项卡）→
         // 全局重置（只在「系统」页签末尾，即设置页里最接近"最底部"的位置）。

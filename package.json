@@ -88,6 +88,9 @@
     "lib/upload-dir.js",
     "lib/wallpaper-scan.js",
     "lib/steam-discovery.js",
+    "lib/workshop.js",
+    "lib/depotdl.js",
+    "lib/download-manager.js",
     "lib/webwallgl/",
     "lib/we-assets.js",
     "lib/shim-seed.js",
@@ -200,7 +203,7 @@
     }
   },
   "dependencies": {
-    "webwallgl": "^3.0.0",
+    "webwallgl": "^3.1.1",
     "x11": "^4.3.1"
   },
   "overrides": {

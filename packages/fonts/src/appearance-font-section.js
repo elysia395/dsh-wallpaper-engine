@@ -334,7 +334,7 @@
   }
 
   function renderAppearanceFontSection(ctx) {
-    const { officialColorOf, onComponentFamily, onComponentFont, onFontAdvanced, onFontResetAll, onGlobalFamily, onRefreshSystemFonts, onResetModule, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onToggleFontCustom, fontOpen, onToggleFontSection, fontSet, sel } = ctx;
+    const { officialColorOf, onComponentFamily, onComponentFont, onFontAdvanced, onFontResetAll, onGlobalFamily, onRefreshSystemFonts, onResetModule, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onToggleFontCustom, onTextShadow, fontOpen, onToggleFontSection, fontSet, sel } = ctx;
     // 「排版角色」表要按「只看改过的」筛，而**筛完是空**时要单独给一行提示 ⇒ 先算出来再渲染表。
     // ⚠️ 必须在 `React.createElement(...)` **之前**算（写成参数位置上的赋值表达式 ——
     //    赋值表达式的值是那个**数组本身**，于是它被当成一个子节点 ⇒ React #31「对象不能作为子节点」；
@@ -361,6 +361,12 @@
       sectionHead(weT("全局字体"), open, onToggleFontSection, moduleResetButton("font", onResetModule)),
       open && switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
+      }),
+      // 正文文字阴影（#403）：与「字体自定义」**并列**而不是从属 —— 它不替换字体，只给壁纸上的
+      // 正文加局部对比（关掉字体自定义时照旧生效）。两档：关 / 满（没有中间强度）。
+      open && switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
+        key: "text-shadow",
+        tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
       }),
       // 「恢复默认」只在总开关开启时出现：关闭时字体本就是 DSH 默认值，摆一个"恢复默认"
       // 没有意义（也会让人以为关掉开关还残留了什么自定义）。

@@ -19,7 +19,7 @@
  * 不变量：
  *   · **只接受 JPEG**：体首两字节必须是 `FF D8`，否则 415 —— 别把 PNG/WebP 塞进这个 `.jpg`。
  *   · **有上限**：4MB（`bodyReader.maxBytes`）超限即 413，未超限也**一次性解码**。
- *   · 新鲜度判据是 `缓存 mtime >= 入口 mtime`，不新鲜即 404 `no-frame`（客户端回落）。
+ *   · 新鲜度判据是 `缓存 mtime >= 入口 mtime`，不新鲜即 **204 空响应**（`<img>` 仍 onerror 回落；404 会刷控制台红字，#426）。
  *   · 写盘走原子替换；`done` 旗标保证任何一条失败腿都只应答一次。
  */
 
@@ -58,8 +58,8 @@ export function registerLiveFrameRoutes(webServer, c) {
         const file = liveFrameFile(abs);
         let fresh;
         try { fresh = statSync(file).mtimeMs >= statSync(abs).mtimeMs; } catch { fresh = false; }
-        if (!fresh) { res.statusCode = 404; res.end('no-frame'); return; }
         res.setHeader('Cache-Control', 'no-store');
+        if (!fresh) { res.statusCode = 204; res.end(); return; }
         serveFile(file, req, res, method === 'HEAD');
         return;
       }

@@ -294,7 +294,7 @@ check('这 9 族在 `lib/routes/` 里零残留', stillInMain.length === 0, still
   const idx = buildIndex();
   const total = idx.routes.length;
   const owned = idx.routes.filter((r) => TOKEN_FAMILY_FILES.includes(r.src));
-  check('路由索引总条目 = 52（上游 1.4.0、glass 状态路由、rope-art、`/slides`、pet-link 安装 3 条、URL 导入 1 条后；9 族只换模块不换路径集合）', total === 52, '实测 ' + total + ' 条');
+  check('路由索引总条目 = 53（上游 1.4.0、glass 状态路由、rope-art、`/slides`、pet-link 安装 3 条、URL 导入 1 条、创意工坊 1 条后；9 族只换模块不换路径集合）', total === 53, '实测 ' + total + ' 条');
   check('9 族的 22 条路由全部挂在包内（索引 src = packages/…；`slides` 复用媒体 token 表）', owned.length === 22, '实测 ' + owned.length + ' 条');
 }
 

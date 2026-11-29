@@ -65,6 +65,7 @@
     "glassFidelity": 35,
     "glassOptics": false,
     "glassSheenStrength": 100,
+    "textShadow": false,
     "extraGlassSelectors": "",
     "capsuleBlur": 6,
     "capsuleColor": "#ffffff",
@@ -91,7 +92,8 @@
       "conversation": "custom",
       "thinkingTrigger": "inherit",
       "floaters": "inherit",
-      "filePreview": "inherit"
+      "filePreview": "inherit",
+      "hoverCard": "inherit"
     },
     "settingsWindowTransparency": 90,
     "settingsWindowBlur": 8,
@@ -160,7 +162,10 @@
     "filePreviewTransparency": 10,
     "filePreviewBlur": 24,
     "hoverCardTransparency": 39,
-    "hoverCardBlur": 16
+    "hoverCardBlur": 16,
+    "workshopSort": "trend",
+    "workshopQuery": "",
+    "workshopTags": ""
   },
   "assets": {
     "font": {

@@ -544,6 +544,15 @@ check('面板开关绑定到 selection.themeFollow（关 = 不自动跟随）',
   // 皮肤互操作（退出清单里的主题那一条）：清空路径放回 + 复位那次走 fromSkinRestore。
   // 判据认形态（函数名 + 实参形态），负对照在 ⑧ 的行为面（剥掉就不写回）。
   const themeSrc = read('src/theme-follow.js');
+  // 取像素探针画布一律带 willReadFrequently：它们是「drawImage 一帧 → getImageData」的读回画布，
+  // 缺这个参数会让每次取像素走 GPU 同步回读，并在控制台刷「multiple readback」警告。
+  const willReadFreqCount = (src) => (src.match(/getContext\("2d", \{ willReadFrequently: true \}\)/g) || []).length;
+  const bare2dCount = (src) => (src.match(/getContext\("2d"\)/g) || []).length;
+  check('两处取像素探针画布都带 willReadFrequently（预览图腿 + 画布腿）',
+    willReadFreqCount(themeSrc) === 2 && bare2dCount(themeSrc) === 0,
+    'with=' + willReadFreqCount(themeSrc) + ' bare=' + bare2dCount(themeSrc));
+  check('negative control：同一条判据能判出裸 getContext("2d")',
+    bare2dCount(themeSrc + '\nconst g = probe.getContext("2d");') === 1);
   // ⚠️ 换行一律写 `\r?\n`：CI 是 CRLF 检出（windows-latest），写死 `\n` 的形态正则在那边恒不匹配
   //（实测：本批主题放回守卫因此红过一次 CI）。第二条把容忍性本身钉住 —— CRLF 变换不依赖 CI
   // 环境，所以在本地就能判红"本地绿、CI 红"的复发。

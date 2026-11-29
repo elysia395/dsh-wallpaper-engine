@@ -362,6 +362,27 @@ const INLINE_MODULES = [
       'renderWallpaperTab, renderAppearanceTab, renderAudioTab, renderMascotTab, renderEffectsTab, renderAdvancedTab,'],
   },
   {
+    file: 'src/picker/workshop-tags.js',
+    why: '创意工坊标签目录（Steam 标签唯一真源）+ 排序/趋势档：纯数据 + 纯函数，零依赖，排在选择器一族之前',
+    markers: ['const WORKSHOP_TAG_GROUPS = [',
+      'function workshopGroupLabel(key, isZh)', 'function workshopTagLabel(name, isZh)',
+      'const WORKSHOP_SORTS = [', 'const WORKSHOP_TREND_DAYS = ['],
+  },
+  {
+    file: 'src/picker/workshop-model.js',
+    why: '创意工坊视图模型层：标签选择解析/序列化 + 查询串拼装 + 结果去重合并（纯函数 / 显式入参 / 零 DOM / 零 fetch）',
+    markers: ['function workshopParseTags(json)', 'function workshopGroupsFromSelection(selection, groups)',
+      'function workshopSerializeTags(selection, groups)', 'function workshopBuildQuery(p)',
+      'function workshopDedupeMerge(prev, next)'],
+  },
+  {
+    file: 'src/picker/workshop-view.js',
+    why: '创意工坊视图渲染器（renderPickerWorkshopBody：工具引导 / 搜索筛选 / 结果网格 / 下载任务 / 凭据表单）—— 显式 ctx 取外界，接缝同 picker-modal',
+    markers: ['function renderPickerWorkshopBody(ctx)', 'function renderWorkshopAccountBar(ctx)',
+      'function renderWorkshopToolbar(ctx)', 'function renderWorkshopResults(ctx, zh)',
+      'function renderWorkshopDownloads(ctx, zh)', 'function WorkshopCredForm(props)'],
+  },
+  {
     file: 'src/picker/picker-model.js',
     why: '选择器模型层：过滤判定 + 派生数据 + 分页切片（纯函数 / 显式入参 / 零 DOM）',
     markers: ['function ratingOf(w)', 'function isPlayableType(w)',
@@ -571,6 +592,14 @@ const INLINE_MODULES = [
     file: 'src/client/handlers/library-tab-handlers.js',
     why: 'src/client.js 正文的「壁纸库」页签处理器（搜索/分页/下钻/选择/批量操作/素材目录编辑态，渲染器只读值 + 调这些）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['function setPickerOpener(el) { pickerOpener = el; }', 'function onTogglePropsPanel() {', 'function onWeAssetsDirDraft(e)', 'function onCancelEditWeAssetsDir()'],
+  },
+  {
+    file: 'src/client/handlers/workshop-handlers.js',
+    why: 'src/client.js 正文的「创意工坊」视图处理器（进/出视图、搜索/筛选/分页、工具安装、凭据、下载入队与任务轮询、Steam Guard 回填）—— 渲染器只读值 + 调这些；构建期内联在正文之前，同处一个扁平作用域',
+    markers: ['async function onEnterWorkshopView()', 'function onWorkshopSearchCommit(q)',
+      'function onWorkshopTagToggle(tagName)', 'async function wsSearch(reset)',
+      'async function onWorkshopInstallTool()', 'async function onWorkshopDownload(item)',
+      'async function onWorkshopSubmitGuard(id, code)'],
   },
   {
     file: 'src/client/handlers/color-handlers.js',

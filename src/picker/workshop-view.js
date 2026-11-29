@@ -1,0 +1,403 @@
+/**
+ * picker/workshop-view.js — 创意工坊视图渲染器 `renderPickerWorkshopBody(ctx)`（浏览器半边）。
+ *
+ * 契约（构建期内联进 bundle 工厂作用域）：
+ *   · 渲染器**只从一个参数取外界**：`(ctx)`。读值 + 调具名处理器；**不写 selection / 不发请求 /
+ *     不 emit**（与 picker-modal.js / panel-tabs.js 同一条接缝判据）。
+ *   · 模块级依赖（React / WORKSHOP_TAG_GROUPS / WORKSHOP_SORTS / workshopTagLabel /
+ *     workshopTypeLabel / weT / weIsZhWorkshop）直接读（它们是常量与纯函数）。
+ *   · 浏览器安全：无 import / require / Node API；**不得有顶层可执行语句**读 client.js 的 const。
+ *
+ * 三种形态：
+ *   ① 工具未装 → 引导卡（下载 DepotDownloader + 许可说明 + 进度）；
+ *   ② 工具已装 → 搜索栏 + 筛选抽屉 + 结果网格 + 下载按钮 + 下载任务条；
+ *   ③ 凭据未配 → 顶部提示 + 输入框（首次下载时自动展开）。
+ */
+
+function weIsZhWorkshop() {
+  try { return String(weLocaleId() || "").toLowerCase().startsWith("zh"); }
+  catch { return false; }
+}
+
+/**
+ * 搜索框组件（**即时回显 + 1s 防抖提交**）。为什么单独做成组件：搜索框若是「受控于 store」的
+ * 输入框，每敲一个字都要写 store + 触发整块面板重渲染（结果网格 30+ 卡片 + 侧栏），逐字卡顿。
+ * 这里用组件局部 state 承接输入（浏览器原生回显、零 store 写入），只有**停止输入 1000ms** 后才
+ * 调 onCommit(value) 写一次 setting 并发起搜索。外部值变化（如清空/切档重置）时用 effect 同步回来。
+ * 契约：props = { value, onCommit, placeholder, className }，零副作用（定时器仅在 effect/onChange 内）。
+ */
+function WorkshopSearchBox(props) {
+  const { value, onCommit, placeholder } = props;
+  const [text, setText] = React.useState(value || "");
+  const timerRef = React.useRef(null);
+  // 外部值变了（清空筛选 / 切视图重置 / 加载存档）⇒ 同步回输入框。
+  React.useEffect(() => { setText(value || ""); }, [value]);
+  const onChange = (e) => {
+    const v = e.target.value;
+    setText(v); // 即时回显，不写 store
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      if (typeof onCommit === "function") onCommit(v);
+    }, 1000);
+  };
+  React.useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
+  return React.createElement("input", {
+    className: props.className || "we-workshop__search",
+    type: "search", placeholder: placeholder, value: text, onChange,
+  });
+}
+
+function renderPickerWorkshopBody(ctx) {
+  const { sel } = ctx;
+  const zh = weIsZhWorkshop();
+  // 顶部常驻「账号 / 下载工具」状态条（在搜索框上方，未装工具 / 未登录也能就地操作）；
+  // 之后是搜索工具栏与结果。工具/账号未就绪**不阻断**浏览，下载动作由处理器把关。
+  return React.createElement("div", { className: "we-picker__modal-body we-workshop__body" },
+    renderWorkshopAccountBar(ctx),
+    renderWorkshopToolbar(ctx),
+    sel.wsFilterOpen ? renderWorkshopFilterDrawer(ctx) : null,
+    sel.wsError ? renderWorkshopNotice(sel.wsError) : null,
+    renderWorkshopResults(ctx, zh),
+    renderWorkshopDownloads(ctx, zh),
+  );
+}
+
+function renderWorkshopNotice(text) {
+  return React.createElement("div", { className: "we-workshop__notice" }, text);
+}
+
+// ② 工具栏：搜索 + 排序 + 类型 + 筛选
+function renderWorkshopToolbar(ctx) {
+  const { sel, onSearchInputWorkshop, onSortChange, onTypeChange, onDaysChange, onToggleFilter, onClearTags } = ctx;
+  const filterCount = Object.keys(sel.wsTagSel || {}).length;
+  return React.createElement("div", { className: "we-workshop__toolbar" },
+    React.createElement(WorkshopSearchBox, {
+      value: sel.workshopQuery || "",
+      placeholder: weT("搜索创意工坊壁纸…"),
+      onCommit: onSearchInputWorkshop,
+    }),
+    React.createElement("select", {
+      className: "we-picker__btn we-workshop__select",
+      value: sel.workshopSort || "trend",
+      onChange: onSortChange,
+      title: weT("排序"),
+    },
+    WORKSHOP_SORTS.map((s) => React.createElement("option", { key: s.value, value: s.value }, workshopSortLabel(s.value, weIsZhWorkshop()))),
+    ),
+    (sel.workshopSort === "trend")
+      ? React.createElement("select", {
+          className: "we-picker__btn we-workshop__select",
+          value: sel.wsDays != null ? String(sel.wsDays) : "",
+          onChange: (e) => onDaysChange(e.target.value ? Number(e.target.value) : null),
+          title: weT("趋势时间范围"),
+        },
+        React.createElement("option", { value: "" }, weT("全部时间")),
+        WORKSHOP_TREND_DAYS.map((d) => React.createElement("option", { key: d.value, value: String(d.value) }, workshopTrendLabel(d.value, weIsZhWorkshop()))))
+      : null,
+    React.createElement("select", {
+      className: "we-picker__btn we-workshop__select",
+      value: sel.wsType || "",
+      onChange: (e) => onTypeChange(e.target.value),
+      title: weT("类型"),
+    },
+    React.createElement("option", { value: "" }, weT("全部类型")),
+    WORKSHOP_TAG_GROUPS[0].tags.map((t) => React.createElement("option", { key: t.name, value: t.name.toLowerCase() }, workshopTagLabel(t.name, weIsZhWorkshop()))),
+    ),
+    React.createElement("button", {
+      className: "we-picker__btn we-workshop__filter-btn" + (filterCount ? " we-workshop__filter-btn--on" : ""),
+      type: "button",
+      onClick: onToggleFilter,
+    }, filterCount ? weT("筛选（{n}）", { n: filterCount }) : weT("筛选")),
+    filterCount
+      ? React.createElement("button", {
+          className: "we-picker__btn", type: "button", onClick: onClearTags,
+        }, weT("清空筛选"))
+      : null,
+  );
+}
+
+// ③ 筛选抽屉（左滑出覆盖层）：分组可折叠 + 标签胶囊（两态、组内 OR 组间 AND）+ 排序/时间/类型 + 重置。
+//    参照 WallpaperEM FilterDrawer：遮罩淡入 + 面板从左侧滑入，覆盖在内容之上（不挤压网格）。
+//    需要 `position:relative` 的宿主容器（picker 的 .we-workshop__body / 侧栏 .we-qp__workshop）。
+function WorkshopFilterSection(ctx, group) {
+  const { sel, onTagToggle } = ctx;
+  const tagSel = sel.wsTagSel || {};
+  const zh = weIsZhWorkshop();
+  const picked = group.tags.filter((t) => tagSel[t.name]).length;
+  // <details> 可折叠，默认全展开（与参考一致）；中文/英文标题随语言。
+  return React.createElement("details", { key: group.kind, className: "we-workshop__fsec", open: true },
+    React.createElement("summary", { className: "we-workshop__fsec-head" },
+      React.createElement("span", { className: "we-workshop__fsec-title" }, workshopGroupLabel(group.labelKey, zh)),
+      picked > 0 ? React.createElement("span", { className: "we-workshop__fsec-count" }, String(picked)) : null,
+    ),
+    React.createElement("div", { className: "we-workshop__chips" },
+      group.tags.map((t) => React.createElement("button", {
+        key: t.name, type: "button",
+        className: "we-workshop__chip" + (tagSel[t.name] ? " we-workshop__chip--on" : ""),
+        onClick: () => onTagToggle(t.name),
+      }, workshopTagLabel(t.name, zh))),
+    ),
+  );
+}
+
+function renderWorkshopFilterDrawer(ctx) {
+  const { sel, onToggleFilter, onResetFilters } = ctx;
+  if (!sel.wsFilterOpen) return null;
+  const zh = weIsZhWorkshop();
+  const activeCount = Object.keys(sel.wsTagSel || {}).length;
+  return React.createElement(React.Fragment, null,
+    React.createElement("div", { className: "we-workshop__drawer-mask", onClick: () => onToggleFilter() }),
+    React.createElement("div", { className: "we-workshop__drawer", role: "dialog", "aria-label": weT("筛选") },
+      React.createElement("div", { className: "we-workshop__drawer-head" },
+        React.createElement("span", { className: "we-workshop__drawer-title" }, weT("筛选")),
+        activeCount > 0
+          ? React.createElement("span", { className: "we-workshop__fsec-count" }, String(activeCount))
+          : null,
+        React.createElement("div", { className: "we-workshop__drawer-actions" },
+          activeCount > 0
+            ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onResetFilters() },
+                weT("重置 {n}", { n: activeCount }))
+            : null,
+          React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onToggleFilter() },
+            weT("关闭")),
+        ),
+      ),
+      React.createElement("div", { className: "we-workshop__drawer-body" },
+        // 排序 / 时间范围 / 类型也给进抽屉（与工具栏重复无害，抽屉里调更顺手）
+        React.createElement("div", { className: "we-workshop__fsec" },
+          React.createElement("div", { className: "we-workshop__fsec-head" }, React.createElement("span", { className: "we-workshop__fsec-title" }, weT("排序"))),
+          React.createElement("select", {
+            className: "we-picker__btn we-workshop__select", value: sel.workshopSort || "trend",
+            onChange: ctx.onSortChange,
+          },
+          WORKSHOP_SORTS.map((s) => React.createElement("option", { key: s.value, value: s.value }, workshopSortLabel(s.value, zh)))),
+        ),
+        (sel.workshopSort === "trend")
+          ? React.createElement("div", { className: "we-workshop__fsec" },
+              React.createElement("div", { className: "we-workshop__fsec-head" }, React.createElement("span", { className: "we-workshop__fsec-title" }, weT("趋势时间范围"))),
+              React.createElement("select", {
+                className: "we-picker__btn we-workshop__select", value: sel.wsDays != null ? String(sel.wsDays) : "",
+                onChange: (e) => ctx.onDaysChange(e.target.value ? Number(e.target.value) : null),
+              },
+              React.createElement("option", { value: "" }, weT("全部时间")),
+              WORKSHOP_TREND_DAYS.map((d) => React.createElement("option", { key: d.value, value: String(d.value) }, workshopTrendLabel(d.value, zh)))),
+            )
+          : null,
+        WORKSHOP_TAG_GROUPS.map((group) => WorkshopFilterSection(ctx, group)),
+      ),
+    ),
+  );
+}
+
+// 凭据条（未配置时提示 + 输入框）
+/**
+ * 账号 / 下载工具状态条（**放在搜索框上方**，常驻；未装工具 / 未登录也能就地操作）。
+ * 一行呈现：工具状态（未装→[安装] / 安装中→进度 / 不支持）· 账号状态（未登录→[登录] / 已登录→[清除]）。
+ * 不阻断搜索与浏览：只有「下载」动作本身在工具/账号就绪前由处理器拦下。
+ */
+function renderWorkshopAccountBar(ctx) {
+  const { sel, onInstallTool, onOpenCredentials, onSaveCredentials, onCloseCredentials, onClearCredentials } = ctx;
+  const tool = sel.wsTool || null;
+  const cred = sel.wsCred || { configured: false, username: "" };
+  const inst = sel.wsInstall || {};
+
+  // 工具段
+  let toolSeg;
+  if (!tool) {
+    toolSeg = React.createElement("span", { className: "we-workshop__acct-hint" }, weT("正在检查下载工具…"));
+  } else if (!tool.supported) {
+    toolSeg = React.createElement("span", { className: "we-workshop__acct-warn" },
+      weT("当前平台没有 DepotDownloader 官方构建，无法下载。"));
+  } else if (!tool.installed) {
+    toolSeg = inst.running
+      ? React.createElement("span", { className: "we-workshop__acct-pending" },
+          weT("正在安装 DepotDownloader… {p}%", { p: Math.round(inst.progress || 0) }))
+      : React.createElement(React.Fragment, null,
+          React.createElement("span", { className: "we-workshop__acct-warn" }, weT("下载工具：未安装")),
+          React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onInstallTool() },
+            weT("安装下载工具")),
+          inst.phase === "failed" ? React.createElement("span", { className: "we-workshop__error" }, inst.message || weT("安装失败")) : null,
+        );
+  } else {
+    toolSeg = React.createElement("span", { className: "we-workshop__acct-ok" },
+      weT("下载工具：已就绪{v}", { v: tool.version ? " (" + tool.version + ")" : "" }));
+  }
+
+  // 账号段（工具未就绪时仍可先登录，顺序自由）
+  let credSeg;
+  if (cred.configured) {
+    credSeg = React.createElement(React.Fragment, null,
+      React.createElement("span", { className: "we-workshop__acct-ok" }, weT("已登录 Steam：{u}", { u: cred.username || "" })),
+      React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onClearCredentials() },
+        weT("清除账号")),
+    );
+  } else if (sel.wsCredOpen) {
+    credSeg = React.createElement(WorkshopCredForm, { ctx, inline: true });
+  } else {
+    credSeg = React.createElement(React.Fragment, null,
+      React.createElement("span", { className: "we-workshop__acct-warn" }, weT("未登录 Steam")),
+      React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onOpenCredentials() },
+        weT("登录 Steam 账号")),
+      sel.wsCredError ? React.createElement("span", { className: "we-workshop__error" }, sel.wsCredError) : null,
+    );
+  }
+
+  return React.createElement("div", { className: "we-workshop__acct" },
+    React.createElement("div", { className: "we-workshop__acct-row" }, toolSeg),
+    React.createElement("div", { className: "we-workshop__acct-row" }, credSeg),
+  );
+}
+
+// 凭据输入表单（受控组件：用户名 / 密码 local state 走组件内 useState —— 是 UI 局部态，不属于 selection）
+function WorkshopCredForm(props) {
+  const { ctx } = props;
+  const [username, setUsername] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  return React.createElement("div", { className: "we-workshop__cred-form" },
+    React.createElement("input", {
+      className: "we-workshop__search", type: "text", placeholder: weT("Steam 用户名"),
+      value: username, onChange: (e) => setUsername(e.target.value),
+      autoComplete: "off",
+    }),
+    React.createElement("input", {
+      className: "we-workshop__search", type: "password", placeholder: weT("Steam 密码"),
+      value: password, onChange: (e) => setPassword(e.target.value),
+      autoComplete: "off",
+    }),
+    React.createElement("div", { className: "we-workshop__cred-actions" },
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onSaveCredentials(username, password) },
+        weT("保存")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
+        weT("取消")),
+    ),
+    ctx.sel.wsCredError ? React.createElement("span", { className: "we-workshop__error" }, ctx.sel.wsCredError) : null,
+  );
+}
+
+// 结果网格
+function renderWorkshopResults(ctx, zh) {
+  const { sel, onDownload, onLoadMore } = ctx;
+  const items = Array.isArray(sel.wsResults) ? sel.wsResults : [];
+  if (sel.wsLoading && items.length === 0) {
+    return React.createElement("div", { className: "we-workshop__results" },
+      React.createElement("span", { className: "we-picker__hint" }, weT("搜索中…")));
+  }
+  if (items.length === 0) {
+    return React.createElement("div", { className: "we-workshop__results" },
+      React.createElement("span", { className: "we-picker__hint" },
+        sel.workshopQuery ? weT("没有匹配「{q}」的壁纸", { q: sel.workshopQuery }) : weT("没有结果")));
+  }
+  const pendingIds = new Set((sel.wsTasks || []).filter((t) => t.status !== "done" && t.status !== "failed").map((t) => String(t.itemId)));
+  // 已下载集合（库存里的 up-dir-<itemId>）：命中则打「已下载」标并禁用下载按钮，防重复下载。
+  const downloadedSet = workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers);
+  return React.createElement("div", { className: "we-workshop__results" },
+    React.createElement("div", { className: "we-picker__hint" },
+      sel.wsTotal ? weT("共约 {n} 个结果", { n: sel.wsTotal }) : weT("结果")),
+    sel.wsTruncated ? React.createElement("div", { className: "we-workshop__notice" }, weT("筛选标签组合过多，结果可能不完整。")) : null,
+    React.createElement("div", { className: "we-picker__grid" },
+      items.map((it) => {
+        const downloaded = workshopIsDownloaded(it, downloadedSet);
+        // 已下载：整卡可点 → 直接应用该本地壁纸（up-dir-<itemId>）。未下载：卡片不可点（走下载按钮）。
+        return React.createElement("div", {
+          key: String(it.id),
+          className: "we-picker__card" + (downloaded ? " we-workshop__card--downloaded" : ""),
+          title: downloaded ? weT("点击启用此壁纸") : it.title,
+          role: downloaded ? "button" : undefined,
+          tabIndex: downloaded ? 0 : undefined,
+          onClick: downloaded ? () => applySelection(workshopLocalId(it), { fromManual: true }) : undefined,
+          onKeyDown: downloaded ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applySelection(workshopLocalId(it), { fromManual: true }); } } : undefined,
+        },
+      it.previewUrl
+        ? React.createElement("img", {
+            // 封面经宿主同源代理：DSH GUI 的 CSP 只放行同源 img，Steam CDN 直链会被拦。
+            src: apiUrl("/workshop/preview?u=" + encodeURIComponent(it.previewUrl)),
+            alt: it.title, loading: "lazy",
+            // `.we-picker__card img` 默认 opacity:0，靠 onLoad 置 1 淡入 —— 漏了它图片
+            // 即使加载成功也永远不可见（空白卡）。onError 隐藏坏图。
+            onLoad: (e) => { e.target.style.opacity = "1"; },
+            onError: (e) => { e.target.style.display = "none"; },
+          })
+        : React.createElement("span", { className: "we-picker__card-placeholder" }, weT("无预览")),
+      workshopTypeLabel(it.type, zh)
+        ? React.createElement("span", { className: "we-picker__card-type" }, workshopTypeLabel(it.type, zh))
+        : null,
+      workshopIsDownloaded(it, downloadedSet)
+        ? React.createElement("span", { className: "we-workshop__downloaded" }, weT("已下载"))
+        : null,
+      React.createElement("span", { className: "we-picker__card-title" }, it.title),
+      (() => {
+        // 已下载：卡片顶部已有「已下载」标，就不再画下载按钮（防重复点）。
+        if (workshopIsDownloaded(it, downloadedSet)) return null;
+        const pending = pendingIds.has(String(it.id));
+        return React.createElement("button", {
+          className: "we-picker__btn we-workshop__dl-btn",
+          type: "button",
+          disabled: pending,
+          onClick: (e) => { e.stopPropagation(); onDownload(it); },
+        }, pending ? weT("队列中…") : weT("下载"));
+      })(),
+        );
+      }),
+    ),
+    sel.wsHasMore
+      ? React.createElement("button", { className: "we-picker__btn we-workshop__more", type: "button", onClick: () => onLoadMore() },
+          weT("加载更多"))
+      : null,
+  );
+}
+
+// 下载任务条
+function renderWorkshopDownloads(ctx, zh) {
+  const { sel, onTaskAction, onSubmitGuard } = ctx;
+  const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
+  if (tasks.length === 0) return null;
+  return React.createElement("div", { className: "we-workshop__tasks" },
+    React.createElement("div", { className: "we-workshop__filter-title" }, weT("下载任务")),
+    tasks.map((t) => React.createElement(WorkshopTaskRow, { key: String(t.id), task: t, onTaskAction, onSubmitGuard, zh })),
+  );
+}
+
+function WorkshopTaskRow(props) {
+  const { task: t, onTaskAction, onSubmitGuard } = props;
+  const statusLabel = {
+    queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
+    installing: weT("安装中"), done: weT("已完成"), failed: weT("失败"),
+  }[t.status] || t.status;
+  return React.createElement("div", { className: "we-workshop__task" },
+    React.createElement("span", { className: "we-workshop__task-title" }, t.title || t.itemId),
+    React.createElement("span", { className: "we-picker__hint" }, statusLabel + (t.status === "downloading" ? " " + (t.progress || 0) + "%" : "")),
+    t.status === "downloading" || t.status === "authenticating" || t.status === "installing"
+      ? React.createElement("div", { className: "we-workshop__bar we-workshop__bar--inline" },
+          React.createElement("div", { className: "we-workshop__bar-fill", style: { width: Math.max(4, Math.round(t.progress || 0)) + "%" } }))
+      : null,
+    t.guard
+      ? React.createElement(WorkshopGuardInput, { task: t, onSubmitGuard })
+      : null,
+    t.status === "failed"
+      ? React.createElement("span", { className: "we-workshop__error" }, t.errorMsg || weT("下载失败"))
+      : null,
+    (t.status === "queued" || t.status === "authenticating" || t.status === "downloading")
+      ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("cancel", t.id) }, weT("取消"))
+      : null,
+    t.status === "failed"
+      ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("retry", t.id) }, weT("重试"))
+      : null,
+    (t.status === "done" || t.status === "failed")
+      ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("remove", t.id) }, weT("移除"))
+      : null,
+  );
+}
+
+function WorkshopGuardInput(props) {
+  const { task, onSubmitGuard } = props;
+  const [code, setCode] = React.useState("");
+  return React.createElement("div", { className: "we-workshop__guard" },
+    React.createElement("span", { className: "we-picker__hint" }, task.guard.message || weT("需要 Steam Guard 验证")),
+    React.createElement("input", {
+      className: "we-workshop__search", type: "text", placeholder: weT("输入验证码"),
+      value: code, onChange: (e) => setCode(e.target.value), autoComplete: "off",
+    }),
+    React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onSubmitGuard(task.id, code) }, weT("提交")),
+  );
+}
