@@ -19,11 +19,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
+import { getCACertificates } from 'node:tls';
 
 import {
   APP_ID, PAGE_SIZE, MAX_COMBOS, MAX_UNION_PAGE, TYPE_TAG,
   normalizeParams, resolveGroups, combosOf, buildBrowseUrl, parseBrowseHtml,
-  inferTypeFromTags, sortItems, itemMatches, createWorkshopService, describeFetchError,
+  inferTypeFromTags, sortItems, itemMatches, createWorkshopService, describeFetchError, ensureSystemCA,
 } from '../lib/workshop.js';
 import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
@@ -227,6 +228,13 @@ check('TLS 中间人 ⇒ 文案点名 NODE_EXTRA_CA_CERTS（不再只回 fetch f
 });
 check('无 cause 的失败回落原 message（不吞普通错误）', () => {
   assert.ok(describeFetchError(new Error('boom')).includes('boom'));
+});
+check('系统 CA 适配器幂等，且把系统根证书并入默认 CA（Watt Toolkit 类加速器）', () => {
+  const before = getCACertificates('default');
+  const first = ensureSystemCA();
+  assert.equal(typeof first, 'boolean');
+  assert.equal(ensureSystemCA(), first);
+  assert.ok(getCACertificates('default').length >= before.length);
 });
 check('常量与状态：许可 GPL-2.0 / 来源 / 体积', () => {
   assert.equal(LICENSE, 'GPL-2.0');
