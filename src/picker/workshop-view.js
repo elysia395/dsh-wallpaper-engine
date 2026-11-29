@@ -292,7 +292,9 @@ function WorkshopLoginPanel(props) {
       React.createElement("pre", { className: "we-workshop__qr" }, qr.qr.join("\n")),
       React.createElement("div", { className: "we-workshop__qr-status" },
         React.createElement("span", { className: "we-workshop__acct-pending" }, weT("等待扫码…")),
-        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrCancel() },
+        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrRefresh() },
+          weT("刷新二维码")),
+        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
           weT("取消"))));
   } else {
     // 后台还没出二维码：DD 连 Steam 可能要几秒，连不上会一直重试。把它的实时状态
@@ -308,7 +310,9 @@ function WorkshopLoginPanel(props) {
     }
     qrBody = React.createElement("div", { className: "we-workshop__qr-status" },
       React.createElement("span", { className: "we-workshop__acct-pending" }, waitLabel),
-      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrCancel() },
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrRefresh() },
+        weT("刷新二维码")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
         weT("取消")));
   }
 

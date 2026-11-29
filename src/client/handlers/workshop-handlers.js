@@ -335,11 +335,21 @@ function _wsQrPoll() {
 async function onWorkshopQrCancel() {
   _wsStopQrPoll();
   try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
-  if (selection.wsQr) { setTransient("wsQr", null); emit(); }
+  // 取消要**收起登录面板**并把 wsQr 清空。过去只清 wsQr 却留着 wsLoginOpen=true，
+  // 面板会退回默认的 {status:"pending", qr:null} ⇒ 永远显示「正在生成二维码」，
+  // 再点取消还是清成 null，看起来「点了没反应」。
+  setTransient("wsQr", null);
+  setTransient("wsLoginOpen", false);
+  emit();
 }
 
-/** 重新获取二维码（过期后）。 */
-function onWorkshopQrRefresh() { return onWorkshopQrStart(); }
+/** 刷新二维码：先取消后台旧会话再重新发起，确保拿到一张**新**码（旧会话还在 pending
+ *  时，qrLoginStart 会直接回旧快照，刷新就形同虚设）。 */
+async function onWorkshopQrRefresh() {
+  _wsStopQrPoll();
+  try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
+  return onWorkshopQrStart();
+}
 
 /** 保存凭据（用户名 + 密码）。 */
 async function onWorkshopSaveCredentials(username, password) {

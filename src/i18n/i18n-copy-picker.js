@@ -284,6 +284,7 @@ const WE_I18N_EN_PICKER = {
   "正在连接 Steam…（第 {n} 次重试）": "Connecting to Steam… (retry {n})",
   "连接失败，正在自动重连…（第 {n} 次）": "Connection failed, auto-reconnecting… (attempt {n})",
   "重新获取二维码": "Get a new QR code",
+  "刷新二维码": "Refresh QR code",
   "二维码已失效": "QR code expired",
   "启动扫码登录失败": "Failed to start QR sign-in",
   "扫码成功，已登录 Steam：{u}": "QR sign-in succeeded, now signed in to Steam: {u}",
