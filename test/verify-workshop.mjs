@@ -229,6 +229,11 @@ check('TLS 中间人 ⇒ 文案点名 NODE_EXTRA_CA_CERTS（不再只回 fetch f
 check('无 cause 的失败回落原 message（不吞普通错误）', () => {
   assert.ok(describeFetchError(new Error('boom')).includes('boom'));
 });
+check('超时（AbortError）文案点名加速器/代理，而不是只回一句英文', () => {
+  const e = new Error('The operation was aborted due to timeout');
+  e.name = 'AbortError';
+  assert.ok(/超时/.test(describeFetchError(e)), describeFetchError(e));
+});
 check('系统 CA 适配器幂等，且把系统根证书并入默认 CA（Watt Toolkit 类加速器）', () => {
   const before = getCACertificates('default');
   const first = ensureSystemCA();
@@ -301,6 +306,32 @@ check('常量与辅助：APP_ID / copyRecursive 存在 / WORKSHOP_MAX_BYTES', ()
     console.log('  ✓ 异步：缺工具入队任务失败（tool-missing）');
   } catch (e) {
     console.log('  ✗ 异步任务失败判据 — ' + (e && e.message)); failed += 1;
+  }
+  try {
+    // 详情接口失败（例如经加速器时超时）⇒ 搜索降级返回浏览页条目，而不是整次失败。
+    const html = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://x/p.jpg"></a>'
+      + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123">Hello &amp; World</a> total_count\\":33952';
+    let calls = 0;
+    const svc = createWorkshopService({
+      ttlMs: 1,
+      fetchImpl: async (url) => {
+        calls += 1;
+        if (String(url).includes('GetPublishedFileDetails')) {
+          const err = new Error('The operation was aborted due to timeout');
+          err.name = 'AbortError';
+          throw err;
+        }
+        return { ok: true, status: 200, text: async () => html };
+      },
+    });
+    const out = await svc.search({ sort: 'trend', page: 1 });
+    assert.equal(out.items.length, 1);
+    assert.equal(out.items[0].id, '123');
+    assert.equal(out.degraded, true);
+    assert.ok(calls >= 3, '浏览 1 次 + 详情重试 2 次，实际 ' + calls);
+    console.log('  ✓ 异步：详情接口失败时降级返回浏览页条目（degraded=true，不整次失败）');
+  } catch (e) {
+    console.log('  ✗ 详情降级判据 — ' + (e && e.message)); failed += 1;
   }
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
   process.exit(failed ? 1 : 0);
