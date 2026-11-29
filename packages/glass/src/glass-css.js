@@ -623,6 +623,17 @@ const CSS_GLASS = `
   body[data-we-glass-page] :is([data-forge-panel], [data-forge-changes]) {
     --forge-fill: transparent;
   }
+  /* ── 会话头部「变更请求」开关的按下态实色胶囊 → 透明 ─────────────────────────
+     用户截图（红框）：这个开关按下时读宿主 --dsw-alias-interactive-bg-active 铺了
+     一块浅色圆角底，和旁边透明的「···」并排像多贴了一块补丁。锚点取宿主源码级
+     属性 [data-forge-header]（forge 的 HeaderButton.module.css，规则即
+     .trigger[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-active)}）。
+     只清底色：图标仍靠 color 由 secondary 转 primary 表达按下态，hover 也保持同
+     一份透明，避免移开鼠标又冒出一块。 */
+  body[data-we-glass-page] [data-forge-header][aria-pressed="true"],
+  body[data-we-glass-page] [data-forge-header][aria-pressed="true"]:hover:not(:disabled) {
+    background: transparent !important;
+  }
   /* ⚠️ 正文原生挡（data-we-thinking-native，见文件下方「正文原生挡」块）：只有**气泡**
      这一条带 :not() —— 原生挡下气泡退出霜釉（正文原生 = 无玻璃装饰）；**输入卡与工具
      弹卡不豁免**（用户口径：输入对话框保留玻璃），照旧吃霜/釉。
