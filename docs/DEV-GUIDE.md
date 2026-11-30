@@ -471,6 +471,12 @@ node test/run-guards.mjs verify --list-json # 机器可读的有序步骤表（P
 与"硬档条数不低于地板"。清单的成员 / 顺序 / 档位另由 `test/verify-guard-chain.mjs` 拿冻结的
 `test/fixtures/verify-chain.json` 逐条比对（`--list` 渲染串只覆盖清单本身，执行等价见上一条）。
 
+**加/删一条链上守卫 ⇒ 三样必须同一次提交改齐**：`test/run-guards.mjs` 的步骤、
+`test/verify-package-files.mjs` 的 `CHAIN_FLOOR`（只许抬；它的负对照会拿「实测-1」验地板有没有跟上）、
+`test/fixtures/verify-chain.json`（`node test/verify-guard-chain.mjs --write-fixture`）。
+漏后两样时 CI 两腿会分别在 `verify-package-files`（P5 地板负对照）与 `verify-guard-chain`（逐条快照）红；
+而且前者在 33/114 短路，**根本跑不到后者** —— 看起来只错一处，实际有两处。
+
 ---
 
 ### 4.9 静态门禁（`npm run verify:static`）
