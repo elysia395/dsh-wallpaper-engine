@@ -328,7 +328,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   @media (prefers-reduced-motion: reduce) {
     .we-qp__thumb img { animation: none; }
   }
-  .we-qp__current-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .we-qp__current-info { flex: 1 1 110px; min-width: 110px; display: flex; flex-direction: column; gap: 3px; }
   .we-qp__title {
     font-size: var(--we-fs-title, 14px); font-weight: 600;
     line-height: var(--we-lh-tight, 1.25); color: var(--we-ink, inherit);
@@ -438,6 +438,20 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   }
   .we-qp__row { display: flex; align-items: center; gap: 8px; }
   .we-qp__group { flex: 1; min-width: 0; }
+  /* 侧栏下拉控件（轮播列表 / 工坊筛选等）不在 .we-picker 子树内，补齐同款扁平透明样式，
+     避免深色玻璃面板上露出 OS 原生白底下拉框。 */
+  .we-qp select {
+    appearance: none; -webkit-appearance: none;
+    height: var(--we-ui-h, 30px); padding: 0 24px 0 8px;
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
+    border-radius: var(--we-ui-radius, 8px); background-color: transparent;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    color: var(--we-ink, inherit); font: inherit; font-size: var(--we-fs-body, 12px);
+    cursor: pointer;
+  }
+  .we-qp select:hover { background-color: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
+  .we-qp select:disabled { opacity: 0.45; cursor: default; }
   .we-qp__search { width: 100%; box-sizing: border-box; }
   .we-qp__list { display: flex; flex-direction: column; gap: 2px; }
   /* 视图切换：搜索 + 分级勾选 + 类型筛选 + 列表/卡片，**确定性两行**。一行排下不可行 ——
