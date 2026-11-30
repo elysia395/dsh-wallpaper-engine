@@ -247,6 +247,10 @@ function renderWorkshopAccountBar(ctx) {
       cred.lastError
         ? React.createElement("span", { className: "we-workshop__error" }, weT("上次登录失败：{m}", { m: cred.lastError }))
         : null,
+      // 本机没存密码（macOS/Linux 或 DPAPI 不可用）时说清楚，下载时再输入即可。
+      cred.passwordSaved === false
+        ? React.createElement("span", { className: "we-workshop__acct-warn" }, weT("本机未保存密码，下载时会再次要求输入"))
+        : null,
       React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onClearCredentials() },
         weT("清除账号")),
     );

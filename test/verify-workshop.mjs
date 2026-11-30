@@ -283,7 +283,13 @@ check('凭据存取/清除（临时数据目录，0600）', () => {
   assert.ok(st.configured);
   assert.equal(st.username, 'user');
   assert.equal(st.password, undefined); // 永不回传密码
-  assert.equal(readCredentials().password, 'pass');
+  const round = readCredentials();
+  assert.ok(round && round.username === 'user');
+  // 密码不明文落盘：DPAPI 可用 ⇒ 能解回；不可用（受限环境）⇒ 已 fail-closed 丢弃为空。
+  assert.ok(round.password === 'pass' || round.password === '', '密码状态异常');
+  const raw = JSON.parse(readFileSync(credentialsPath(), 'utf8'));
+  assert.notEqual(raw.password, 'pass', '凭据文件里出现了明文密码');
+  if (raw.passwordEnc) assert.equal(round.password, 'pass', '密文解不回明文');
   assert.ok(credentialsPath().includes('workshop-credentials.json'));
   clearCredentials();
   assert.equal(credentialsStatus().configured, false);
@@ -359,7 +365,12 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
     assert.equal(s.verified, true, '一次失败不清掉上次成功时间');
     assert.equal(s.lastError, 'Steam 账号或密码不正确');
     const raw = JSON.parse(readFileSync(join(dir, 'workshop-credentials.json'), 'utf8'));
-    assert.equal(raw.password, 'secret');
+    // 密码不落明文：Windows 上存 DPAPI 密文；加密不可用时直接丢弃（fail-closed）。
+    assert.notEqual(raw.password, 'secret', '密码被明文写进了凭据文件');
+    if (raw.passwordEnc) {
+      assert.equal(raw.passwordEnc.enc, 'dpapi');
+      assert.equal(readCredentials().password, 'secret', '密文解不回明文');
+    }
     assert.ok(raw.verifiedAt > 0);
     writeTokenCredentials('alice', () => {});
     s = credentialsStatus();
@@ -396,6 +407,15 @@ check('登录失败分型：密码错 vs 保存登录态失败（不再一律说
   assert.ok(dm.includes("'-remember-password'"), '登录成功后不会保存 token');
   assert.ok(dm.includes('code === 0 && !crashed'), '下载失败时也会被当成成功（进度跳到 100）');
   assert.ok(dm.includes("o.username === 'steam-user'"), '没有忽略旧版写入的占位账号名');
+  assert.ok(dm.includes('function lockDownDir'), '没有收紧数据目录权限');
+  assert.ok(dm.includes('0o700'), '非 Windows 目录没有设 0700');
+  assert.ok(dm.includes('passwordSaved'), '没有暴露「本机是否保存密码」');
+  assert.ok(dm.includes("'secret-tool'"), 'Linux 没有接 Secret Service');
+  assert.ok(dm.includes("'add-generic-password'"), 'macOS 没有接 Keychain');
+  assert.ok(dm.includes('function forgetSecret'), '清除凭据时没有清理 keychain/keyring 条目');
+  assert.ok(dm.includes('DSH_WE_PASSWORD_POLICY'), '没有可配置的密码保存策略');
+  assert.ok(dm.includes("'memory-only'"), '缺少 memory-only 策略');
+  assert.ok(dm.includes('_sessionPassword'), 'memory-only 没有会话内缓存');
 });
 
 check('扫码会话：过期会自愈，刷新不会复用陈旧的 pending 会话', () => {
