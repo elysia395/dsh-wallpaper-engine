@@ -8,6 +8,7 @@ import { readabilityFloors } from './tools/readability-floors.mjs';
 import { createHash } from 'node:crypto';
 import { verifyPetSidebarGlassBrowser } from './verify-pet-sidebar-glass-browser-case.mjs';
 import { verifyComposerFixedBrowser } from './verify-composer-fixed-browser-case.mjs';
+import { verifyDarkWindowBrowser } from './verify-dark-window-browser-case.mjs';
 
 const bundle = readFileSync(resolve('lib/client.js'), 'utf8');
 // ADR-0016 第三刀：玻璃运行时（glass-surfaces / glass-extra）随玻璃包出产物 ⇒
@@ -762,6 +763,8 @@ try {
   await verifyPetSidebarGlassBrowser({ send, evaluate, until, check, screenshot, css, runtime, bundle });
   const composerFixed = await verifyComposerFixedBrowser({ send, evaluate, until, check, screenshot, css, bundle,
     benchmark: process.argv.includes('--composer-benchmark') });
+  // #431：主题重建空窗态的可读性（计算值级证据，见用例模块头部）。
+  const darkWindow = await verifyDarkWindowBrowser({ send, evaluate, until, check, css });
   // computed/身份证据：bundle 与内联模块字节的 sha256 —— 截图与 computed 矩阵对应
   // 的就是这批字节（同一进程内读出，不与盘上其他时点混淆）。
   const sha = (text) => createHash('sha256').update(text).digest('hex');
@@ -772,6 +775,7 @@ try {
     extraModuleSha256: sha(extra),
     cssSha256: sha(css),
     composerFixed,
+    darkWindow,
     report, failures,
   }, null, 2));
   assert.equal(failures.length, 0, failures.join('\n'));

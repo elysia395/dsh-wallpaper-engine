@@ -327,8 +327,18 @@ const CSS_BASE = `
      (Dark mode is untouched: its white-on-dark text already reads fine.) */
   /* ADR-0016 第四刀勘误：文字提亮也是「壁纸让位」的一部分（为了在壁纸上读清），
      改挂壁纸+玻璃页双门——停玻璃行时全部文字令牌回宿主原生值（用户口径：除内容区壁纸外
-     其他所有还原为原生主题）。 */
-  body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) {
+     其他所有还原为原生主题）。
+     #431：判据不许再用「深色标记缺席」反推浅色——宿主重建主题时会先摘掉 body 上的深色
+     标记、过一会儿才写回（官方 ThemePresenter 的 dispose 就这样），那段空窗里我们这条
+     会把灰阶刷成纯黑，压在深色壁纸上等于隐形。
+     现在改成**肯定式**：只认宿主写明的浅色（html 上的 data-theme / data-ds-theme-source，
+     实测空窗期两者都仍是 dark），两个 html 信号都缺席的老宿主才回退到原判据。
+     不写成否定式（「不是 dark 就算浅色」）：系统档的宿主若只写 source=system、不写
+     data-theme，否定式会把深色 OS 误判成浅色 ⇒ 黑字压在深色壁纸上，等于把 #431 换个入口
+     带回来。 */
+  html[data-theme="light"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]),
+  html[data-ds-theme-source="light"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]),
+  html:not([data-theme]):not([data-ds-theme-source]) body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) {
     --dsw-alias-label-primary: rgb(0, 0, 0);
     --dsw-alias-label-primary-dimmed: rgb(10, 10, 12);
     --dsw-alias-label-secondary: rgb(40, 42, 46);
@@ -336,6 +346,36 @@ const CSS_BASE = `
     --dsw-alias-label-caption: rgb(110, 114, 120);
     --dsw-alias-label-dimmed: rgb(50, 52, 56);
   }
+
+  /* ── #431：宿主深色标记的空窗期，左栏文字不该跟着官方浅色分支变暗 ─────────────
+     宿主 ThemePresenter 重建时会先摘掉 body 上的深色标记、再写回；空窗里官方浅色分支
+     把正文灰阶刷成暗色，而壁纸已把左栏填充清成透明 ⇒ 深色壁纸 + 深色字 = 左栏文字整段
+     不可见（右键菜单共用同一枚令牌，但它的底板自带 --dsw-menu-surface-fill、不读 bg-base
+     ⇒ 空窗期不需要补；结论与实测见下方 #431② 的注释）。
+     上面那条提亮规则现在要求「html 没被标成 dark」，空窗期不再命中 —— 那是必要的，
+     但不够：空窗期宿主给的字仍然是暗的，所以这里再补一档：html 已解析为 dark、body 标记
+     尚未跟上时，在左栏座位这一层把灰阶局部换成浅色。宿主写回标记后本块自动失效，
+     不需要任何清理逻辑。
+     ⚠️ 作用域必须停在左栏座位：对话区 / 设置面板在空窗期仍有宿主自己的底板，全局换字色
+     会把浅底上的字也刷成浅色，那比原问题更难排查。 */
+  html[data-theme="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]),
+  html[data-ds-theme-source="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
+    --dsw-alias-label-primary: #f9fafb;
+    --dsw-alias-label-primary-dimmed: #eceef1;
+    --dsw-alias-label-secondary: #d7dade;
+    --dsw-alias-label-tertiary: #b9bdc4;
+    --dsw-alias-label-caption: #a2a7ae;
+    --dsw-alias-label-dimmed: #cdd1d6;
+  }
+
+  /* ── #431② 的结论（2026-12-01，实机读数）：这里**不需要**菜单补底，故不写规则 ──────
+     宿主右键菜单根是 [data-context-menu]（29 个 [data-context-menu-trigger] 佐证锚点成立），
+     它自己 bg 是 transparent；真正画底的是子节点 _material_，底色 rgba(48,49,54,.64)
+     —— 也就是 --dsw-menu-surface-fill，**不读** --dsw-alias-bg-base。
+     所以「壁纸把 bg-base 清透明 ⇒ 菜单跟着透」这条链在宿主菜单上不成立：空窗期宿主
+     浅色分支会把 menu-surface-fill 换成浅色（实测 #fcfdfeb3），字与底照旧配对。
+     结论：不补底。若日后某版宿主把菜单改成读 bg-base，再按这条注释重新评估 —— 别在
+     没有读数的情况下加回去。 */
 
   /* ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 ────────────────────
      用户口径：「我给你图片里面这些蓝色的东西也要加入配色修改」——
