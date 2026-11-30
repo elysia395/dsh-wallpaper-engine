@@ -57,6 +57,8 @@ packages/*/lib/client.*.js
 /.integration-notes/
 # 本地 PR 评审临时区（worktree 副本、浏览器 profile、一次性评审脚本；属本机过程记录，不入库）
 /.review/
+# 一次性探针与下载的宿主产物（npm pack 出来的包、headless CDP 脚本；属本机过程记录，不入库）
+/.tmp/
 .DS_Store
 **/.DS_Store
 

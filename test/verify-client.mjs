@@ -336,8 +336,39 @@ assert.ok(/setAttribute\("data-we-glass-page", "on"\)/.test(writeFace)
 assert.ok(glassCode.includes('body[data-we-sidebar-glass] :where([data-we-surface-runtime="content"])'),
   'sidebar content surfaces must follow both the sidebar switch and runtime ownership',
 );
-assert.ok(wallpaperBlock && code.includes('body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme])'),
+assert.ok(wallpaperBlock && code.includes('html[data-theme="light"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme])'),
   'the wallpaper-only let-through lives on <body> under the wallpaper gate; the light-scheme text boost follows the glass row (ADR-0016: glass off = native labels)');
+// #431：空窗补偿必须同时要求「html 已解析为 dark」与「body 深色标记缺席」。
+// 只留前一条 ⇒ 正常深色主题下也会把字刷成浅色（跟用户自定义字色打架）；
+// 只留后一条 ⇒ 又回到「用深色标记缺席反推浅色」那个病。两条都要，且作用域只到左栏座位。
+assert.ok(/html\[data-theme="dark"\][^{]*div:has\(> \[data-slot="sidebar"\]\)/.test(code),
+  '#431: the dark-marker window needs a left-sidebar-scoped label fallback (html resolved dark + body marker missing)');
+assert.ok(/html\[data-theme="light"\] body\[data-we-wallpaper\][^;]*html\[data-ds-theme-source="light"\] body\[data-we-wallpaper\]/.test(code)
+  && !/html:not\(\[data-theme="dark"\]\)/.test(code),
+  '#431: the light-scheme text boost must be gated on the RESOLVED html theme, not on the transient body marker');
+assert.ok(!/html\[data-theme="dark"\] body\[data-we-wallpaper\]\[data-we-glass-page\] div:has\(> \[data-slot="sidebar"\]\)/.test(code),
+  '#431 negative control: the fallback must stay gated on the MISSING body dark marker — dropping that clause makes it fight normal dark mode');
+// #431 同族纪律：`:not([data-ds-dark-theme])` 只能当 belt，不能单独当判据。
+// 主包页面级 —— 每一行带这个条件的选择器都必须在**同一行**写明 html 的显式主题证据
+// （data-theme / data-ds-theme-source / 两者都缺席时的回退）；单靠「深色标记缺席」就是
+// 原来那个病：空窗期把浅色判据命中，黑字压上深色壁纸。
+const mainNeg = code.split('\n').filter((l) => l.includes(':not([data-ds-dark-theme])'));
+assert.ok(mainNeg.length > 0 && mainNeg.every((l) => /html\[data-(theme|ds-theme-source)=|html:not\(\[data-theme\]/.test(l)),
+  '#431: every page-level "body lacks the dark marker" selector must prove the theme from <html> on the same line — '
+  + (mainNeg.find((l) => !/html\[data-(theme|ds-theme-source)=|html:not\(\[data-theme\]/.test(l)) || ''),
+);
+// 负对照：老的裸判据必须被这条判据抓到（否则规则只是看着好看）。
+assert.ok(!/^\s{2}body\[data-we-wallpaper\]\[data-we-glass-page\]:not\(\[data-ds-dark-theme\]\) \{$/m.test(code),
+  '#431 negative control: the old bare "body lacks the dark marker → light" selector must be gone from the page stylesheet');
+// 玻璃包唯一的例外：hover-preview 的白底（自带底板、配宿主浅色分支的深字，空窗期反而是对的）。
+// 例外必须只落在预览锚点上 —— 换别的面就等于把同一个病搬进玻璃包。
+const glassNeg = glassCode.split('\n').filter((l) => l.includes(':not([data-ds-dark-theme])'));
+assert.ok(glassNeg.length > 0 && glassNeg.every((l) => l.includes('data-changes-hover-preview') || l.includes('data-changes-preview-path')),
+  '#431: the only allowed bare negative inference is the hover-preview plate; got '
+  + (glassNeg.find((l) => !l.includes('data-changes-hover-preview') && !l.includes('data-changes-preview-path')) || '').slice(0, 160),
+);
+assert.ok(!/body:not\(\[data-ds-dark-theme\]\)\[data-we-glass-page\] \[data-slot="sidebar"\]/.test(glassCode),
+  '#431 negative control: the preview-only exemption must not swallow a sidebar-shaped rule');
 // 宿主清底保留双门控，但只匹配挂载点外壳；未知插件的同名类不得被命中。
 const clearGated = (suffix) => 'body[data-we-wallpaper][data-we-adapter="browser"]' + suffix;
 const hostFrame = ' > #root > [class*="_frame"]:not([data-we-surface-preserve])';
