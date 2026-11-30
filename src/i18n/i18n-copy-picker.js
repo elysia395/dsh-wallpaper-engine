@@ -287,6 +287,7 @@ const WE_I18N_EN_PICKER = {
   "连接失败，正在自动重连…（第 {n} 次）": "Connection failed, auto-reconnecting… (attempt {n})",
   "重新获取二维码": "Get a new QR code",
   "重新打开终端窗口": "Reopen the terminal window",
+  "本机未保存密码，下载时会再次要求输入": "No password is stored on this machine — you will be asked for it again when downloading",
   "改用终端窗口扫码": "Sign in via a terminal window instead",
   "启动终端扫码失败": "Could not start terminal sign-in",
   "终端扫码等待超时": "Terminal sign-in timed out",
