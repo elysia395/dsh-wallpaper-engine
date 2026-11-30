@@ -428,28 +428,28 @@ check('扫码登录（只存 token）不提示「下载会再次要求输入」'
   const modelSrc = readFileSync(new URL('../src/picker/workshop-model.js', import.meta.url), 'utf8');
   const { needsPasswordHint } = new Function('weT', modelSrc + '\nreturn { needsPasswordHint };')((s) => s);
   try {
-    // ① 有 token 文件：passwordSaved=false 是正常的，下载免密 ⇒ 不提示
-    const localA = join(base, 'local-a');
-    const isoA = join(localA, 'IsolatedStorage', 'h', 'AssemFiles');
-    mkdirSync(isoA, { recursive: true });
-    writeFileSync(join(isoA, 'account.config'), '{}');
-    process.env.DSH_WE_DATA_DIR = join(base, 'data-a');
-    process.env.LOCALAPPDATA = localA;
-    writeTokenCredentials('alice', () => {});
-    const a = credentialsStatus();
-    assert.equal(a.passwordSaved, false, '扫码凭据本来就不存密码');
-    assert.equal(a.tokenFile, true, '宿主没把 DD 隔离存储里的 token 实锤报出来');
-    assert.equal(needsPasswordHint(a), false, '有 token 仍会提示「下载时会再次要求输入」');
+    // tokenRoots 在两个平台上都包含 home（\<数据目录\>/depotdl-home）；Windows 额外扫
+  // %LOCALAPPDATA%\IsolatedStorage。夹具因此把 account.config 放进 home（两平台都成立），
+  // 并在 Windows 上把 LOCALAPPDATA 指到空目录，避免读到本机真实的 Steam token。
+  if (process.platform === 'win32') process.env.LOCALAPPDATA = join(base, 'local-empty');
+  // ① 有 token 文件：passwordSaved=false 是正常的，下载免密 ⇒ 不提示
+  const dataA = join(base, 'data-a');
+  const homeA = join(dataA, 'depotdl-home');
+  mkdirSync(homeA, { recursive: true });
+  writeFileSync(join(homeA, 'account.config'), '{}');
+  process.env.DSH_WE_DATA_DIR = dataA;
+  writeTokenCredentials('alice', () => {});
+  const a = credentialsStatus();
+  assert.equal(a.passwordSaved, false, '扫码凭据本来就不存密码');
+  assert.equal(a.tokenFile, true, '宿主没把 home 里真实存在的 account.config 报出来');
+  assert.equal(needsPasswordHint(a), false, '有 token 仍会提示「下载时会再次要求输入」');
 
-    // ② 没有 token 文件（换一个数据目录绕开 3s 的 token 存在性缓存）：才该提示
-    const localB = join(base, 'local-b');
-    mkdirSync(localB, { recursive: true });
-    process.env.DSH_WE_DATA_DIR = join(base, 'data-b');
-    process.env.LOCALAPPDATA = localB;
-    writeTokenCredentials('alice', () => {});
-    const b = credentialsStatus();
-    assert.equal(b.tokenFile, false, '没有 token 文件却报 true');
-    assert.equal(needsPasswordHint(b), true, '既没密码也没 token，却不提示');
+  // ② 没有 token 文件（换一个数据目录绕开 3s 的 token 存在性缓存）：才该提示
+  process.env.DSH_WE_DATA_DIR = join(base, 'data-b');
+  writeTokenCredentials('alice', () => {});
+  const b = credentialsStatus();
+  assert.equal(b.tokenFile, false, '没有 token 文件却报 true');
+  assert.equal(needsPasswordHint(b), true, '既没密码也没 token，却不提示');
     // 旧宿主（无 tokenFile 字段）的兼容：按 hasToken 回落，避免刷新后仍显示矛盾提示。
     assert.equal(needsPasswordHint({ configured: true, passwordSaved: false, hasToken: true }), false,
       '旧宿主 hasToken=true 仍提示');
