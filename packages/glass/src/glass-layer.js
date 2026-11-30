@@ -381,7 +381,7 @@ function disposeGlassLayer() {
   //    它们分散在三个面、名字不同，显式列出比"一个前缀循环"更不容易漏。
   for (const v of [
     "--we-settings-window-blur", "--we-settings-window-alpha",
-    "--we-left-sidebar-blur", "--we-left-sidebar-alpha",
+    "--we-left-sidebar-blur", "--we-left-sidebar-alpha", "--we-left-sidebar-fidelity",
     "--we-titlebar-blur", "--we-titlebar-alpha",
     "--we-floaters-blur", "--we-floaters-alpha",
     "--we-hovercard-blur", "--we-hovercard-alpha",

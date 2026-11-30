@@ -1138,6 +1138,11 @@ const CSS_GLASS = `
      根级装饰叶节点，宿主列不新增定位、层叠或包含块。不安全区域不盖运行标记，保留原生。 */
   body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
     /* 宿主列不再承担定位或层叠；模糊只由根级装饰叶节点承担。 */
+    /* #405：本面地板就地重算。--we-glass-fidelity 换成"全局保真度 × 滑杆系数"
+       （glass.js 写入；系数默认 1 ⇒ 逐值等于全局），随后按标准组合式重声明地板 ——
+       80% 以上系数线性放到 0，滑杆末端才真正"全透"。 */
+    --we-glass-fidelity: var(--we-left-sidebar-fidelity);
+    --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
     background-color: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-left-sidebar-alpha) * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
@@ -1189,6 +1194,9 @@ const CSS_GLASS = `
   }
   /* 深色：同一张表、同一组层权重，只有玻璃色缺省与高亮mix 不同（与设置窗口深色那条同形）。 */
   body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+    /* #405：同一系数；暗档 base 0.59 由主题块给 ⇒ 80 以下逐值不变。 */
+    --we-glass-fidelity: var(--we-left-sidebar-fidelity);
+    --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
     background-color: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-left-sidebar-alpha) * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));

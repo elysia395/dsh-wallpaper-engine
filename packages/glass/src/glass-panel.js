@@ -269,7 +269,9 @@ function renderAppearanceGlassSection(ctx) {
       //    不消费颜色与保真度 ⇒ 画了就是死旋钮（R3a）。
       if (childIndependentOn && childIndependentOn("leftSidebar")) {
         advRows.push(SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5,
-          sel.leftSidebarTransparency, (v) => onGlassChildParam("leftSidebar", "transparency", v), "%", "ls-alpha"));
+          sel.leftSidebarTransparency, (v) => onGlassChildParam("leftSidebar", "transparency", v), "%", "ls-alpha", {
+          tooltip: weT("0–80% 仍受正文可读性地板（4.5:1）限制，实际变化很小；80–100% 地板线性放开，100% 时归零 —— 整列只剩玻璃色，文字对比度可能下降。"),
+        }));
         advRows.push(SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1,
           sel.leftSidebarBlur, (v) => onGlassChildParam("leftSidebar", "blur", v), "px", "ls-blur"));
       }

@@ -58,6 +58,7 @@ const WE_I18N_EN_GLASS = {
   "写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。": "CSS selectors for those panels, separated by commas or newlines — up to 8 entries, each at most 120 characters; an over-long entry or anything beyond the 8th is dropped whole (never truncated, and everything that survives applies). Attribute values may be quoted (e.g. [data-x=\"y\"]); quotes must pair up and backslashes are rejected, or that entry is dropped. Targets need existing positioning, a non-auto z-index and an unused ::before. Unsafe targets keep their native appearance. Empty = off.",
   "例如 .dsh-mobile-control__panel, .dim-jh-badgePop": "e.g. .dsh-mobile-control__panel, .dim-jh-badgePop",
   "用这一项自己的釉层参数覆盖全局": "Override the global glaze parameters with this item’s own",
+  "0–80% 仍受正文可读性地板（4.5:1）限制，实际变化很小；80–100% 地板线性放开，100% 时归零 —— 整列只剩玻璃色，文字对比度可能下降。": "Below 80% the body-text readability floor (4.5:1) still applies, so the change is small; from 80% to 100% the floor is released linearly and reaches zero at 100% — the column keeps glass tint only and text contrast may drop.",
   "整个设置窗口（含全部原生分区）": "The whole settings window (all native sections)",
   "输入卡片 / 消息气泡 / 工具弹卡": "Composer / message bubbles / tool popcards",
   "宿主原生左栏（会话列表 / 工作区那一列）": "The host’s native left column (session / workspace list)",
