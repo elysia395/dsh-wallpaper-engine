@@ -14,7 +14,11 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
-### 未发布（子路径部署与远程 web 壁纸 · 镜面高光强度 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档，2026-11-28）
+### 未发布（子路径部署与远程 web 壁纸 · 镜面高光强度 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档 · 删除壁纸（只删自己的），2026-11-30）
+
+- **修：保存 Steam 凭据会把整个插件数据目录的权限改坏，表现为「已下载壁纸消失 + 下载工具未安装」（PR #437 引入，未发版）**。`persistCredentials()` 里调了 `lockDownDir(pluginDataDir())`，它对**数据目录根**执行 `icacls <dir> /inheritance:r /grant:r <user>:F`：根目录被改成「只有当前用户」，而且授权没带 `(OI)(CI)` ⇒ 根下的 `uploads` / `depotdownloader` / `cache` / `thumbs` … 全部失去继承来的访问权。宿主随后读自己的目录得到 `EPERM`：库存里一个 `up-*` 都不剩、下载工具被判「未安装」、上传写不进去 —— **文件本身没丢**。凭据文件本来就由 `hardenCredentialFile()` 做文件级收紧（`inheritance:r` + 仅当前用户），数据目录不需要、也不该被动；`lockDownDir()` 现在只用于 `depotdl-home` 这类专用私有目录，且授权改为 `(OI)(CI)F` 让子项可继承。判据：`verify-workshop` 新增「保存凭据不收紧数据目录 ACL」的行为用例（Windows 上真建子目录再写凭据）+ 源码面负对照。
+
+- **新增：壁纸可以真删了，但只删插件自己的（工坊下载 / 手工拷入的 WE 工程 / 自定义上传）**。壁纸卡片 hover 出「删除」（**设置页壁纸库与侧边栏快捷面板两处都在**：列表行 / 卡片各一枚，工坊「已下载」条目也能就地删；确认/说明行是两处共用的一份标记）：库存里带 `own: true` 的条目（宿主对**存储位置目录**的标记）走两次确认后真删 —— 目录形态由 `POST /remove` 递归删，且只接受 `up-dir-<单段目录名>`、必须是上传目录的直接子项、不是符号链接、含 `project.json`（与 `enumerateUploadsP` 的登记条件同源）；缺一条即 400、盘上不动。**WE 库里的壁纸只读不碰**：点删除只弹一句「请到 Wallpaper Engine 里取消订阅或删除」，一个请求都不发。判据：`test/verify-upload-remove.mjs`（目录真删 / 越界 / 无主 / 缺 project.json / 单文件不回归）+ `verify-client` 的模态框标记 golden 重录（每张卡多一枚 `we-picker__card-del`）。
 
 - **修：开启「左侧栏液态玻璃」后，部分窗口尺寸下左栏变成不透明板、不再透出壁纸**。旧实现按视口宽度兜底：`@media (max-width: 1100px)` 把左栏换成 92% 近不透明底，并顺手把**所有**玻璃底板的模糊显式关掉 —— 依据是「宿主窄窗会把侧栏收成 transform 抽屉」。实测当前桌面壳不是这样：窄视口只是把左栏收成 rail，用户手动展开时它仍是一列普通 grid 列（840px 展开态：列宽 280、祖先链里没有任何 transform / fixed / filter，底板 blur 正常）⇒ 840–1100px 这段窗口里左栏被误刷成不透明板，右侧栏的底板模糊也跟着一起被关掉。现在「近不透明兜底」的门控从**视口宽度**换成**运行时几何证据**：`glass-surfaces` 的 resolver 判出 `unsafe-root-geometry`（真抽屉 / 祖先裁剪 / fixed 覆盖层 —— 根级装饰叶采样不到载体内容）时才给这一列打 `data-we-left-sidebar-solid`，CSS 依此补 92% 可读底（#95 政策不变：文字绝不直接落在壁纸上）；几何恢复安全立刻摘掉标记、玻璃回来。`verify-glass-compositing` G12 改钉「不得再按宽度门控左栏 + 浅/深两主题的兜底都在」（含负对照），`verify-glass-runtime-browser` 改成「任意视口都是真模糊底板 + 几何不安全才出 92% 兜底、恢复即摘」。
 

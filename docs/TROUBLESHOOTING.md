@@ -227,6 +227,31 @@ desktop update: Host did not complete graceful task teardown
 
 ---
 
+## 壁纸库存突然清空 / 下载工具显示「未安装」（Windows 数据目录权限）
+
+**症状**：插件列表里一张 `up-*`（已下载 / 自定义上传）都没有，创意工坊的下载工具显示未安装、
+上传报错；但 `%USERPROFILE%\.dsh-wallpaper-engine\uploads` 里文件还在，`config.json` 与设置完好。
+
+**原因（PR #437 引入的未发版回归，已修）**：保存 Steam 凭据时曾对**整个数据目录**执行
+`icacls <数据目录> /inheritance:r /grant:r <用户>:F`。根目录被改成只有当前用户、授权又没带
+`(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … 子目录全部丢掉继承来的访问权，
+宿主读自己的目录得到 `EPERM`（库存扫描与工具探测都把这类失败当成"没有"）。**文件本身没丢。**
+
+**恢复**（只改文件夹权限，不动文件内容；管理员 PowerShell）：
+
+```powershell
+$root = "$env:USERPROFILE\.dsh-wallpaper-engine"
+takeown /F "$root" /A
+icacls "$root" /grant "$env:USERNAME:(OI)(CI)F" /C
+Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
+  takeown /F $_.FullName /A
+  icacls $_.FullName /grant "$env:USERNAME:(OI)(CI)F" /C
+}
+```
+
+改完刷新面板（或重启 DSH）即可看到已下载壁纸与下载工具回来。**升级到含本修复的版本并重启 DSH 之前，
+不要再保存 Steam 凭据**，否则同一处会再收紧一次。
+
 ## 已知行为边界（**不是 bug**，但很容易被当成 bug 报）
 
 下面几条都是"**宁留旧画面，也不露底色**"（以及玻璃的实底射程）这条取舍的必然代价，登记在这里是为了让
