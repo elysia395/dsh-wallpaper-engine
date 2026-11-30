@@ -167,6 +167,12 @@ const WE_I18N_EN_PANEL = {
   "雾化": "Frost",
   "边框": "Border",
   "提高边框 / 分割线的对比度（浅色与深色主题通用）": "Increases the contrast of borders / dividers (applies to both light and dark themes).",
+  // ── 市场吸顶条裁切（#405 归属调整：从「玻璃 UI」搬到「细节」）──
+  "市场吸顶条裁掉下层内容": "Clip the content under the market\u2019s sticky row",
+  "吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）": "Cards no longer bleed through under the sticky search / category row (only while Glass UI is on)",
+  "打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。": "On (default): in the plugin market, the sticky search box and category row stay translucent, but the card wall scrolling under them is clipped at the row\u2019s lower edge (fading out) \u2014 card text no longer sits on top of the translucent search box. Off: restore the original behaviour. Only takes effect while Glass UI is on (no clipping on the native theme).",
+  "市场吸顶条·渐隐宽度": "Market sticky row \u00b7 fade width",
+  "切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片": "How many pixels above the cut fades out \u2014 0 gives a hard edge (a straight line), around 26 looks like it melts into the wallpaper; too high leaves a visible gap under the sticky row",
   "全局字体": "Global fonts",
   "字体自定义": "Custom fonts",
   "关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体": "When off, restores the dsh default font appearance; when on, you can adjust color roles, typography roles (size/weight/family), and component fonts.",

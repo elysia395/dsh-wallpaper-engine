@@ -198,9 +198,11 @@ function applyGlass(selection, s) {
   //     连玻璃都不吃；开了就是"用自己那套覆盖全局"。所以门控是
   //     `glassMode.leftSidebar === 'custom'`（耦合在「左侧栏液态玻璃」下的那个开关）。
   //
-  // ⚠️ 只写**两项**（模糊 / 透明度）：`--we-saturate` / `--we-glass-brightness` 不是可配置
-  //    参数（常量）、`--we-surface-tint-*` 是 E2 配方文本、`--we-readability-*` 被判据锁定
-  //     ⇒ 其余项逐面独立在"判据不变"下不可达。
+  // ⚠️ 可配置的只有**两项**（模糊 / 透明度）：`--we-saturate` / `--we-glass-brightness` 不是可配置
+  //    参数（常量）、`--we-surface-tint-*` 是 E2 配方文本；`--we-readability-*` 仍由全局判据锁定，
+  //    唯一例外是 #405 的本面保真度（`--we-left-sidebar-fidelity` = 全局保真度 × 地板系数）：
+  //    80–100% 段放开本面地板，
+  //    属于"用户显式选择" ⇒ 其余项逐面独立在"判据不变"下仍不可达。
   // ── 同上，**无条件写入** ────────────────────────────────────────────────────
   // 本面的"要不要玻璃"是 `leftSidebarGlass`（门控属性），与"用谁的值"正交 ⇒
   // 值这一侧不看任何开关，恒写出解析结果。
@@ -209,6 +211,16 @@ function applyGlass(selection, s) {
     s.setProperty("--we-left-sidebar-blur",
       String(glassValue("leftSidebar", "blur", selection.leftSidebarBlur, selection.blur)) + "px");
     s.setProperty("--we-left-sidebar-alpha", String(Math.max(0.10, 0.25 - pct / 100 * 0.15)));
+    // #405：0–80% 仍按全局判据（正文 4.5:1）守死本面地板，80–100% 线性放开，100% 归零。
+    // 只缩放**本面**：左栏规则就地重声明 --we-glass-fidelity（= 全局保真度 × 本系数）
+    // 与地板组合式，于是地板在本面重算成 base × 全局保真度 × 系数；
+    // 全局那一对、其他面与判据常量都不动。
+    // 于是滑杆的可见行程从 8.25 个百分点变成 58.75% → 10%（浅色），80 以下零回归。
+    const pctClamped = Math.max(0, Math.min(100, pct));
+    const floorScale = pctClamped <= 80 ? 1 : (100 - pctClamped) / 20;
+    const fidNum = Number(selection.glassFidelity);
+    const glassFidelity = Number.isFinite(fidNum) ? Math.min(1, Math.max(0, fidNum / 100)) : 1;
+    s.setProperty("--we-left-sidebar-fidelity", String(glassFidelity * floorScale));
   }
 
   // 标题栏液态玻璃：壳层顶栏（AppFrame 那个 grid 容器，锚点是**运行时探针**打的
@@ -308,19 +320,6 @@ function applyGlass(selection, s) {
   // 整组都挂在这个门上 ⇒ W5「关 ⇒ 回退干净」成立。
   if (selection.floaterSolidBase !== false) document.body.setAttribute("data-we-floater-solid", "on");
   else document.body.removeAttribute("data-we-floater-solid");
-
-  // ── 插件市场（dsh-market）吸顶条下的内容裁切（设置键 marketStickyClip / marketStickyFade）──
-  // 玻璃把层令牌换成半透明后，市场的吸顶行（搜索框 + 分类 pill）也是半透明的：卡片墙从
-  // 底下滚过时，卡片文字直接透上来压在搜索框上。给吸顶行补实底能修，但那行就不再是玻璃
-  // 了 ⇒ 换成"把吸顶行下面的那层内容裁掉"：吸顶行照旧半透明，下面没有东西可透。
-  // ⚠️ 门是**属性在不在**，属性值是渐隐带宽度 px：0 是有效值（=硬切口），所以不能像
-  //    data-we-floater-solid="on" 那样拿值当门 —— 0 与"关"是两件不同的事。
-  // DOM 行为在 glass-market-sticky.js：它只读这个属性，不读 settings（"读谁"只在这里决定）。
-  // 配对撤除：disposeGlassLayer（属性）+ stopMarketStickyClip（宿主元素上的 mask）。
-  if (selection.marketStickyClip !== false) {
-    const fade = Number(selection.marketStickyFade);
-    document.body.setAttribute("data-we-market-sticky", String(Number.isFinite(fade) ? Math.max(0, fade) : 26));
-  } else document.body.removeAttribute("data-we-market-sticky");
 
   // ── 插件自身浮层的**按面**釉层变量 ───────────────────────────────────────────
   // 该面的 CSS 现在读 `var(--we-floaters-<x>, <原全局表达式>)`（src/styles/quick.js 的

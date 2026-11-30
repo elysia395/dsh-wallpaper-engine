@@ -67,7 +67,7 @@
 | `verify-layer-ownership.mjs` | `lib/routes/diag.js` `packages/fx/src/fx-layer.js` `src/client.js` `src/client/audio-playback.js` `src/client/handlers/avatar-ext-handlers.js` `src/client/handlers/color-handlers.js` `src/client/handlers/dir-settings.js` `src/client/handlers/glass-preset-handlers.js` `src/client/handlers/image-assets.js` `src/client/handlers/library-handlers.js` `src/client/handlers/library-tab-handlers.js` `src/client/handlers/media-prep-handlers.js` `src/client/handlers/playback-handlers.js` `src/client/handlers/props-panel.js` `src/client/handlers/reset-and-accent-handlers.js` `src/client/handlers/rotation-crud.js` `src/client/handlers/selection-filters.js` `src/client/handlers/settings-toggle-handlers.js` `src/client/handlers/star-count.js` `src/client/handlers/transition-handlers.js` `src/client/handlers/upload-handlers.js` `src/client/handlers/url-source.js` `src/client/handlers/workshop-handlers.js` `src/client/media-frame.js` `src/client/pet-link-facade.js` `src/client/picker-component.js` `src/client/picker-tabs.js` `src/client/plugin-apply.js` `src/client/rope-dock.js` `src/client/rotation.js` `src/client/update-notice.js` `src/live-layer.js` `src/live-layer/pointer.js` `src/live-layer/watch.js` `src/media-prep.js` `src/media-prep/probe.js` `src/wallpaper/layer-core.js` `src/wallpaper/video-layer.js` |  |
 | `verify-lazy-engine-dir.mjs` | `lib/host-boot.js` `lib/kernel/host-kernel.js` `lib/shim-seed.js` `lib/subpackage-boot.js` `packages/media-bridge/lib/routes/scene-serve.js` |  |
 | `verify-logging.mjs` | `lib/host-boot.js` `lib/index.js` `lib/kernel/host-kernel.js` `lib/kernel/host-session.js` `lib/log.js` `lib/notice.js` `lib/routes/diag.js` `lib/serve.js` `lib/webwallgl/renderer.js` `packages/media-bridge/lib/routes/scene-serve.js` `src/live-layer.js` `src/live-layer/diag.js` `src/live-layer/gate.js` `src/live-layer/pointer.js` `src/live-layer/probe.js` `src/live-layer/underlay.js` `src/live-layer/watch.js` |  |
-| `verify-market-sticky.mjs` | `packages/glass/src/glass-market-sticky.js` |  |
+| `verify-market-sticky.mjs` | `src/market-sticky.js` |  |
 | `verify-media-bridge.mjs` | `packages/media-bridge/lib/backend.js` `packages/media-bridge/lib/provision.js` `packages/media-bridge/lib/supervisor-protocol.js` `packages/media-bridge/lib/supervisor.js` |  |
 | `verify-media-probe.mjs` | `lib/media/mp4-probe.js` |  |
 | `verify-media-size.mjs` | `lib/media/media-size.js` |  |
@@ -239,7 +239,6 @@
 | `packages/glass/src/glass-css.js` | 6 | `verify-adapter` `verify-glass-optics-browser` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-titlebar-anchor` |
 | `packages/glass/src/glass-extra.js` | 1 | `verify-extra-glass` |
 | `packages/glass/src/glass-layer.js` | 4 | `verify-client` `verify-extra-glass` `verify-glass-surfaces` `verify-titlebar-anchor` |
-| `packages/glass/src/glass-market-sticky.js` | 1 | `verify-market-sticky` |
 | `packages/glass/src/glass-optics.js` | 2 | `verify-glass-optics-browser` `verify-glass-optics` |
 | `packages/glass/src/glass-panel.js` | 8 | `verify-client` `verify-extra-glass` `verify-fontset` `verify-glass-compat` `verify-glass-optics` `verify-glass-surfaces` `verify-presets` `verify-scene-live` |
 | `packages/glass/src/glass-presets-panel.js` | 6 | `verify-client` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-presets` `verify-scene-live` |
@@ -371,6 +370,7 @@
 | `src/live-layer/probe.js` | 6 | `verify-glass-surfaces` `verify-logging` `verify-occlusion-client` `verify-perf-metrics` `verify-scene-live` `verify-theme-follow` |
 | `src/live-layer/underlay.js` | 5 | `verify-glass-surfaces` `verify-logging` `verify-occlusion-client` `verify-scene-live` `verify-theme-follow` |
 | `src/live-layer/watch.js` | 8 | `verify-client` `verify-glass-surfaces` `verify-layer-ownership` `verify-logging` `verify-occlusion-client` `verify-perf-metrics` `verify-scene-live` `verify-theme-follow` |
+| `src/market-sticky.js` | 1 | `verify-market-sticky` |
 | `src/media-prep.js` | 7 | `verify-client` `verify-fontset` `verify-layer-ownership` `verify-scene-live` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` |
 | `src/media-prep/budget.js` | 1 | `verify-scene-live` |
 | `src/media-prep/prepare.js` | 1 | `verify-scene-live` |

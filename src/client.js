@@ -2002,8 +2002,8 @@ function onSidebarFullClear(e) { setSetting("sidebarFullClear", e.target.checked
 function onFloaterSolidBase(e) { setSetting("floaterSolidBase", e.target.checked); emit(); }
 
 // 插件市场（dsh-market）吸顶条下的内容裁切（默认开）：门控属性 data-we-market-sticky
-// 由玻璃包的 applyGlass 挂/摘，**属性值带渐隐宽度 px**（0 = 硬切口，仍是有效值）⇒ 两个键
-// 各自写、各自 emit。写宿主元素 mask 的行为在 packages/glass/src/glass-market-sticky.js。
+// 由主包的 market-sticky 层挂/摘，**属性值带渐隐宽度 px**（0 = 硬切口，仍是有效值）⇒ 两个键
+// 各自写、各自 emit。写宿主元素 mask 的行为在 src/market-sticky.js；效果只在玻璃页生效。
 function onMarketStickyClip(e) { setSetting("marketStickyClip", e.target.checked); emit(); }
 const onMarketStickyFade = (px, live) =>
   commitLiveSetting("marketStickyFade", clampNum(px, ...schemaRange("marketStickyFade"), DEFAULTS.marketStickyFade), live);
@@ -2927,6 +2927,46 @@ function useLegacySaturateCoupling() {
 //    屏上顺序 = (order, 注册序)：头像固定 order 1，子包各自声明 2 / 3（跨包求值顺序不是契约）。
 //    子包产物可能**在本组件挂载之后**才求值（loader 按需）⇒ 挂载期还要装一个 attacher
 //    让迟到的层立刻补接（见 ctx.effect 里的 weSetLayerAttacher）。
+// ── 插件市场吸顶条裁切（「细节」项，默认开）────────────────────────────────
+// #405 之后归属从玻璃包搬到主包：它服务的是「吸顶条半透明」，与玻璃配方无关。
+// 本层写门控属性 data-we-market-sticky（值 = 渐隐带宽度 px，0 = 硬切口，仍是有效值），
+// DOM 行为住 src/market-sticky.js。效果仍只在玻璃页（data-we-glass-page）生效 ——
+// 见该文件「谁在驱动」；原生主题下不凭空出现渐隐带。
+function marketStickyGlassPageOn() {
+  const body = weBody();
+  return body ? marketStickyBodyHas(body, "data-we-glass-page") : false;
+}
+let marketStickyDeferRaf = 0;
+function syncMarketStickyLayer() {
+  const body = weBody();
+  if (!body) return;
+  if (selection.marketStickyClip !== false) {
+    const raw = Number(selection.marketStickyFade);
+    const fade = Number.isFinite(raw) ? Math.max(0, Math.min(60, raw)) : 26;
+    body.setAttribute("data-we-market-sticky", String(fade));
+  } else {
+    body.removeAttribute("data-we-market-sticky");
+  }
+  syncMarketStickyClip();
+  // 层序：本层先于玻璃层同步（玻璃子包后注册）⇒ 同一轮里玻璃门可能还没挂。
+  // 下一帧补一次（只补一次；玻璃确实关着时这次 sync 会直接收尾）。
+  if (selection.marketStickyClip !== false && !marketStickyGlassPageOn() && !marketStickyDeferRaf
+    && typeof requestAnimationFrame === "function") {
+    marketStickyDeferRaf = requestAnimationFrame(() => {
+      marketStickyDeferRaf = 0;
+      syncMarketStickyClip();
+    });
+  }
+}
+function disposeMarketStickyLayer() {
+  if (marketStickyDeferRaf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(marketStickyDeferRaf);
+  marketStickyDeferRaf = 0;
+  stopMarketStickyClip();
+  const body = weBody();
+  if (body) body.removeAttribute("data-we-market-sticky");
+}
+weRegisterLayerHooks("market-sticky", { sync: syncMarketStickyLayer, dispose: disposeMarketStickyLayer });
+
 weRegisterExtensionModule("avatar", AVATAR_EXTENSION_MODULE);
 weRegisterLayerHooks("avatar", { sync: syncAvatarLayer, dispose: disposeAvatarLayer });
 weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
