@@ -551,6 +551,7 @@ function WallpaperPicker() {
         onQrStart: onWorkshopQrStart,
         onQrRefresh: onWorkshopQrRefresh,
         onQrCancel: onWorkshopQrCancel,
+        onQrConsole: onWorkshopQrConsole,
       }) : React.createElement(React.Fragment, null,
         // 页签内容 → **每个页签末尾一个重置**（用户口径：重置指定选项卡）→
         // 全局重置（只在「系统」页签末尾，即设置页里最接近"最底部"的位置）。

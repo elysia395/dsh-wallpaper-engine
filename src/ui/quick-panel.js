@@ -812,6 +812,7 @@
       onQrStart: onWorkshopQrStart,
       onQrRefresh: onWorkshopQrRefresh,
       onQrCancel: onWorkshopQrCancel,
+      onQrConsole: onWorkshopQrConsole,
     });
     // 结构与「壁纸库」节同款（scroll 链复用 .we-qp--official .we-qp__library / .we-qp__list）：
     //   · 外层 .we-qp__section.we-qp__library.we-qp__workshop（flex:1 1 auto，成为弹性滚动节）；

@@ -554,6 +554,8 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     background: #fff; color: #000; border-radius: 8px; overflow: auto; max-width: 100%;
     user-select: none;
   }
+  /* 二维码由 canvas 逐模块绘制，模块一定是正方形（<pre> 会受字体宽高比影响被拉长）。 */
+  .we-workshop__qr-canvas { display: block; margin: 0 auto; width: min(260px, 100%); height: auto; image-rendering: pixelated; background: #fff; border-radius: 8px; }
   .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .85em; }
 
 `;

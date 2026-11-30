@@ -198,7 +198,7 @@ function renderWorkshopFilterDrawer(ctx) {
  */
 function renderWorkshopAccountBar(ctx) {
   const { sel, onInstallTool, onRepairTool, onOpenCredentials, onSaveCredentials, onCloseCredentials, onClearCredentials,
-    onQrStart, onQrRefresh, onQrCancel } = ctx;
+    onQrStart, onQrRefresh, onQrCancel, onQrConsole } = ctx;
   const tool = sel.wsTool || null;
   const cred = sel.wsCred || { configured: false, username: "" };
   const inst = sel.wsInstall || {};
@@ -251,7 +251,7 @@ function renderWorkshopAccountBar(ctx) {
         weT("清除账号")),
     );
   } else if (sel.wsLoginOpen) {
-    credSeg = React.createElement(WorkshopLoginPanel, { ctx, onQrStart, onQrRefresh, onQrCancel });
+    credSeg = React.createElement(WorkshopLoginPanel, { ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole });
   } else {
     credSeg = React.createElement(React.Fragment, null,
       React.createElement("span", { className: "we-workshop__acct-warn" }, weT("未登录 Steam")),
@@ -272,8 +272,41 @@ function renderWorkshopAccountBar(ctx) {
  * 二维码是 DD 直接打到 stdout 的方块字符行；这里按等宽字体、行高 1、字符宽高比 1:2
  * 渲染，才能还原成可扫的方形（DOS block 字符天然约占 1×2 像素格）。
  */
+/**
+ * 把 DD 的方块二维码画成等比像素图。
+ * 直接用 <pre> 渲染时，方块字符在不同字体下宽高比不一致，二维码会被拉成长方形
+ * （常见 1:1.6），手机基本扫不出来。这里按「2 个字符 = 1 个模块」还原矩阵，
+ * 每个模块画成正方形像素，quiet zone 自然就是白边。
+ */
+function WorkshopQrCanvas(props) {
+  const { lines } = props;
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || typeof document === "undefined") return;
+    const rows = Array.isArray(lines) ? lines : [];
+    const cols = rows.reduce((m, l) => Math.max(m, Math.ceil(String(l).length / 2)), 0);
+    if (!rows.length || !cols) return;
+    const scale = Math.max(2, Math.min(8, Math.floor(240 / cols)));
+    canvas.width = cols * scale;
+    canvas.height = rows.length * scale;
+    const c2d = canvas.getContext("2d");
+    if (!c2d) return;
+    c2d.fillStyle = "#fff";
+    c2d.fillRect(0, 0, canvas.width, canvas.height);
+    c2d.fillStyle = "#000";
+    for (let y = 0; y < rows.length; y++) {
+      const line = String(rows[y] || "");
+      for (let x = 0; x < cols; x++) {
+        if (line.slice(x * 2, x * 2 + 2).indexOf("█") !== -1) c2d.fillRect(x * scale, y * scale, scale, scale);
+      }
+    }
+  }, [lines]);
+  return React.createElement("canvas", { ref, className: "we-workshop__qr-canvas" });
+}
+
 function WorkshopLoginPanel(props) {
-  const { ctx, onQrStart, onQrRefresh, onQrCancel } = props;
+  const { ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole } = props;
   const qr = ctx.sel.wsQr || { status: "pending", qr: null };
   const [tab, setTab] = React.useState("qr"); // "qr" | "password"
   const [username, setUsername] = React.useState("");
@@ -285,16 +318,27 @@ function WorkshopLoginPanel(props) {
       qr.username
         ? weT("扫码成功，已登录 Steam：{u}", { u: qr.username })
         : weT("扫码成功，已登录 Steam"));
+  } else if (qr.statusText === "console") {
+    // 终端窗口扫码：插件不解析字符，只等 token 落盘；这里只给提示与重开按钮。
+    qrBody = React.createElement("div", { className: "we-workshop__qr-status" },
+      React.createElement("span", { className: "we-workshop__qr-tip" },
+        qr.status === "expired" ? (qr.error || weT("终端扫码等待超时")) : weT("已打开终端窗口：用 Steam 手机 App 扫码，完成后这里会自动变为已登录")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrConsole() },
+        weT("重新打开终端窗口")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
+        weT("取消")));
   } else if (qr.status === "error" || qr.status === "expired") {
     qrBody = React.createElement("div", { className: "we-workshop__qr-status" },
       React.createElement("span", { className: "we-workshop__error" }, qr.error || weT("二维码已失效")),
       React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrRefresh() },
-        weT("重新获取二维码")));
+        weT("重新获取二维码")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrConsole() },
+        weT("改用终端窗口扫码")));
   } else if (qr.qr && qr.qr.length) {
     qrBody = React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-workshop__qr-tip" },
         weT("用 Steam 手机 App 扫码登录：")),
-      React.createElement("pre", { className: "we-workshop__qr" }, qr.qr.join("\n")),
+      React.createElement(WorkshopQrCanvas, { lines: qr.qr }),
       React.createElement("div", { className: "we-workshop__qr-status" },
         React.createElement("span", { className: "we-workshop__acct-pending" }, weT("等待扫码…")),
         React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrRefresh() },
@@ -317,6 +361,8 @@ function WorkshopLoginPanel(props) {
       React.createElement("span", { className: "we-workshop__acct-pending" }, waitLabel),
       React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrRefresh() },
         weT("刷新二维码")),
+      React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onQrConsole() },
+        weT("改用终端窗口扫码")),
       React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
         weT("取消")));
   }
