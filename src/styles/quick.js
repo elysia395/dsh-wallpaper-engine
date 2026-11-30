@@ -214,13 +214,22 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp {
     --we-ui-h: 30px;
     --we-ui-radius: 8px;
+    --we-radius-card: 12px;
+    --we-fs-title: 14px;
+    --we-fs-h1: 12.5px;
+    --we-fs-h2: 12.5px;
+    --we-fs-body: 12px;
+    --we-fs-caption: 11px;
+    --we-lh-tight: 1.25;
+    --we-lh-normal: 1.45;
     --we-ink: var(--dsw-alias-label-primary, inherit);
     --we-ink-2: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.9));
-    --we-ink-3: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.65));
+    --we-ink-3: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.72));
     --we-ease: cubic-bezier(0.16, 1, 0.3, 1);
     --we-dur-fast: 120ms;
-    display: flex; flex-direction: column; gap: 12px;
-    font-size: 13px; color: var(--we-ink, inherit);
+    display: flex; flex-direction: column; gap: 10px;
+    font-size: 13px; line-height: var(--we-lh-normal, 1.45);
+    color: var(--we-ink, inherit);
   }
   .we-qp--official { box-sizing: border-box; padding: 12px; }
   /* 官方侧栏的 tab 身体（P3OORG_tabBody）是固定高 + overflow:hidden —— 内容超高
