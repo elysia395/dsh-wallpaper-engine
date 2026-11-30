@@ -418,6 +418,50 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
     if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
   }
 });
+// 扫码登录只存 token、不存密码：不能再提示「下载时会再次要求输入」——那是「密码登录 + DPAPI
+// 不可用 + token 没留下」的场景。判据用**真实状态**（临时数据目录 + 伪造 LOCALAPPDATA 里的
+// account.config），不靠 mock 字段；模型层是纯函数，用 new Function 取出直测。
+check('扫码登录（只存 token）不提示「下载会再次要求输入」', () => {
+  const base = mkdtempSync(join(tmpdir(), 'dsh-cred-token-'));
+  const prevData = process.env.DSH_WE_DATA_DIR;
+  const prevLocal = process.env.LOCALAPPDATA;
+  const modelSrc = readFileSync(new URL('../src/picker/workshop-model.js', import.meta.url), 'utf8');
+  const { needsPasswordHint } = new Function('weT', modelSrc + '\nreturn { needsPasswordHint };')((s) => s);
+  try {
+    // tokenRoots 在两个平台上都包含 home（\<数据目录\>/depotdl-home）；Windows 额外扫
+  // %LOCALAPPDATA%\IsolatedStorage。夹具因此把 account.config 放进 home（两平台都成立），
+  // 并在 Windows 上把 LOCALAPPDATA 指到空目录，避免读到本机真实的 Steam token。
+  if (process.platform === 'win32') process.env.LOCALAPPDATA = join(base, 'local-empty');
+  // ① 有 token 文件：passwordSaved=false 是正常的，下载免密 ⇒ 不提示
+  const dataA = join(base, 'data-a');
+  const homeA = join(dataA, 'depotdl-home');
+  mkdirSync(homeA, { recursive: true });
+  writeFileSync(join(homeA, 'account.config'), '{}');
+  process.env.DSH_WE_DATA_DIR = dataA;
+  writeTokenCredentials('alice', () => {});
+  const a = credentialsStatus();
+  assert.equal(a.passwordSaved, false, '扫码凭据本来就不存密码');
+  assert.equal(a.tokenFile, true, '宿主没把 home 里真实存在的 account.config 报出来');
+  assert.equal(needsPasswordHint(a), false, '有 token 仍会提示「下载时会再次要求输入」');
+
+  // ② 没有 token 文件（换一个数据目录绕开 3s 的 token 存在性缓存）：才该提示
+  process.env.DSH_WE_DATA_DIR = join(base, 'data-b');
+  writeTokenCredentials('alice', () => {});
+  const b = credentialsStatus();
+  assert.equal(b.tokenFile, false, '没有 token 文件却报 true');
+  assert.equal(needsPasswordHint(b), true, '既没密码也没 token，却不提示');
+    // 旧宿主（无 tokenFile 字段）的兼容：按 hasToken 回落，避免刷新后仍显示矛盾提示。
+    assert.equal(needsPasswordHint({ configured: true, passwordSaved: false, hasToken: true }), false,
+      '旧宿主 hasToken=true 仍提示');
+    assert.equal(needsPasswordHint({ configured: true, passwordSaved: false, hasToken: false }), true,
+      '旧宿主 hasToken=false 却不提示');
+  } finally {
+    if (prevData === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevData;
+    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
 check('DD 认证失败/成功都会回写登录态，UI 有「未验证」文案', () => {
   const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
   assert.ok(dm.includes('Failed to authenticate'), '没有识别认证失败');

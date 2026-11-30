@@ -247,8 +247,10 @@ function renderWorkshopAccountBar(ctx) {
       cred.lastError
         ? React.createElement("span", { className: "we-workshop__error" }, weT("上次登录失败：{m}", { m: cred.lastError }))
         : null,
-      // 本机没存密码（macOS/Linux 或 DPAPI 不可用）时说清楚，下载时再输入即可。
-      cred.passwordSaved === false
+      // 只有「既没存密码、也没有 DD 的 token 文件」才会在下载时再要密码。扫码登录本来就不存
+      // 密码，但 token 文件在 ⇒ 下载免密；以前只看 passwordSaved，会让同一行同时显示
+      // 「已登录 Steam」和「下载时会再次要求输入」（用户实测的自相矛盾）。
+      needsPasswordHint(cred)
         ? React.createElement("span", { className: "we-workshop__acct-warn" }, weT("本机未保存密码，下载时会再次要求输入"))
         : null,
       React.createElement("button", { className: "we-picker__btn we-workshop__acct-btn", type: "button", onClick: () => onClearCredentials() },

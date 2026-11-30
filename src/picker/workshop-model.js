@@ -146,3 +146,21 @@ function workshopCardProgress(item, tasks) {
   pct = Math.max(0, Math.min(100, Math.round(pct)));
   return { active: true, status: st, pct, caption: st };
 }
+
+/**
+ * 「本机未保存密码，下载时会再次要求输入」这条提醒该不该出现。
+ *
+ * 判据是**有没有可复用的登录态**，不是有没有密码：扫码登录本来就不存密码
+ * （`passwordSaved=false`），但 DD 的 `account.config` 仍在 ⇒ 下载免密。
+ * `tokenFile` 是宿主对“隔离存储里真有 token”的实锤；`token`/`hasToken` 只是配置文件
+ * 里的声明，可能过期（token 被删了仍为 true）。只有“既没密码、也没有 token 文件”才真的
+ * 会在下载时再要一次密码 —— 那也是密码登录 + DPAPI 不可用且 token 没留下的场景。
+ */
+function needsPasswordHint(cred) {
+  if (!cred || cred.configured === false) return false;
+  if (cred.passwordSaved !== false) return false;
+  // 旧宿主还没有 tokenFile 字段（客户端先刷新、宿主没重启的短暂混态）：退回 hasToken
+  // 这个“声明”，否则刷新后仍会看到自相矛盾的提示，让人以为没修好。
+  if (cred.tokenFile === undefined) return cred.hasToken !== true;
+  return cred.tokenFile !== true;
+}
