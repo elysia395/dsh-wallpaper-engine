@@ -101,12 +101,6 @@ const WE_I18N_EN_GLASS = {
   "悬停卡玻璃·玻璃透明度": "Hover card glass · glass opacity",
   "悬停卡玻璃·雾化": "Hover card glass · blur",
   "鼠标悬停时宿主弹出的信息卡（提交行详情等）": "The info card the host pops up on hover (commit row details and the like)",
-  // ── 插件市场（dsh-market）吸顶条下的内容裁切（自带开关 + 渐隐宽度，与玻璃面注册表无关）──
-  "市场吸顶条裁掉下层内容": "Clip the content under the market\u2019s sticky row",
-  "吸顶的搜索/分类条下面不再透出卡片": "Cards no longer bleed through under the sticky search / category row",
-  "打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样（卡片会从吸顶条底下透上来）": "On (default): in the plugin market, the sticky search box and category row stay translucent, but the card wall scrolling under them is clipped at the row\u2019s lower edge (fading out) \u2014 card text no longer sits on top of the translucent search box. Off: restore the original behaviour (cards bleed through under the sticky row).",
-  "市场吸顶条·渐隐宽度": "Market sticky row \u00b7 fade width",
-  "切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片": "How many pixels above the cut fades out \u2014 0 gives a hard edge (a straight line), around 26 looks like it melts into the wallpaper; too high leaves a visible gap under the sticky row",
   "思考触发条玻璃·独立配置": "Thinking trigger glass · independent config",
   "思考触发条玻璃·玻璃透明度": "Thinking trigger glass · glass opacity",
   "思考触发条玻璃·雾化": "Thinking trigger glass · blur",

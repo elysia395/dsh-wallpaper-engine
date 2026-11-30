@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * verify-market-sticky.mjs — 市场吸顶条裁切（glass-market-sticky.js）的写 / 还原 / 节拍。
+ * verify-market-sticky.mjs — 市场吸顶条裁切（src/market-sticky.js）的写 / 还原 / 节拍。
  *
  * 为什么要有这一层：这条行为直接改宿主 DOM 的内联样式，出错的方式都很安静 ——
  *   · **还原判断**（05046eae 修的那类）：Chrome 会把我们写下的 mask 原串规范化
@@ -25,7 +25,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-market-sticky.js'), 'utf8');
+const SRC = readFileSync(join(ROOT, 'src', 'market-sticky.js'), 'utf8');
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -82,9 +82,12 @@ function makeEl(opts = {}) {
 }
 
 /** 一次「独立运行」的夹具：document / window / getComputedStyle 全部重造，模块状态互不残留。 */
-function makeEnv({ market = null, attr = '26' } = {}) {
+function makeEnv({ market = null, attr = '26', glass = true } = {}) {
   const attrs = new Map();
   if (attr !== null) attrs.set('data-we-market-sticky', attr);
+  // #405 归属调整后，裁切只认「玻璃页 + 本属性」同时在场；夹具默认给玻璃门，
+  // 想测「玻璃关着 ⇒ 不接管」传 glass:false。
+  if (glass) attrs.set('data-we-glass-page', 'on');
   const body = {
     hasAttribute: (n) => attrs.has(n),
     getAttribute: (n) => (attrs.has(n) ? attrs.get(n) : null),
@@ -177,6 +180,24 @@ function buildModule(env) {
   env.body.removeAttribute('data-we-market-sticky');
   mod.marketStickySync();
   check('门控摘掉 ⇒ 全部还原', masonry.style.getPropertyValue('mask-image') === '' && col.style.getPropertyValue('mask-image') === '');
+}
+
+// ── ③b 玻璃页门：玻璃 UI 关着时整项不接管（#405 归属调整）────────────────────
+{
+  console.log('③b 玻璃页门');
+  const root = makeEl({});
+  makeEl({ cls: 'nUhMVa_stickyHead', pos: 'sticky', rect: { top: 248, bottom: 352, height: 104 }, parent: root });
+  const masonry = makeEl({ cls: 'nUhMVa_masonry', rect: { top: 306, bottom: 2500, height: 2194 }, parent: root });
+  const env = makeEnv({ market: root, glass: false });
+  const mod = buildModule(env);
+  mod.marketStickySync();
+  check('玻璃页门不在 ⇒ 不裁（原生主题下不凭空出现渐隐带）',
+    masonry.style.getPropertyValue('mask-image') === '');
+  check('玻璃页门不在 ⇒ 一个定时器都不留', env.timers.size === 0, 'timers=' + env.timers.size);
+  // 门补上 ⇒ 下一次 sync 立即接管（不是靠 400ms 轮询才发现）。
+  env.body.setAttribute('data-we-glass-page', 'on');
+  mod.marketStickySync();
+  check('玻璃页门补上 ⇒ 立即接管', masonry.style.getPropertyValue('mask-image') !== '');
 }
 
 // ── ④ band：只认 sticky/fixed 的 bottom，取最大值 ─────────────────────────────

@@ -1,5 +1,5 @@
 /**
- * glass-market-sticky.js — 插件市场（dsh-market）吸顶条的「下层内容裁切」。
+ * market-sticky.js — 插件市场（dsh-market）吸顶条的「下层内容裁切」（主包「细节」项）。
  *
  * ## 它解决什么
  * 玻璃把宿主的层令牌换成半透明之后，第三方插件市场的吸顶行（搜索框 + 分类 pill）**仍然是
@@ -27,11 +27,14 @@
  *    不能只靠类名（否则 band 会取到顶栏那行的 bottom，切口出现在页面最上面）。
  *
  * ## 谁在驱动
- * 门与值都来自 body 属性 data-we-market-sticky（glass.js 按 marketStickyClip /
- * marketStickyFade 写）：**属性在不在 = 开不开**，属性值 = 渐隐带宽度 px（0 = 硬切口，
- * 所以不能拿值当门）。本文件**不读 settings** —— 「读谁只在这里决定」的契约在 glass.js。
- * 生命周期：applyGlassLayer 调 sync、disposeGlassLayer 调 stop（成对；漏 stop ⇒ 插件卸载后
- * 宿主 DOM 上留下我们不认识的 mask，而且没人再改回去）。
+ * 门与值都来自 body 属性 data-we-market-sticky（主包 src/client.js 的 market-sticky 层按
+ * marketStickyClip / marketStickyFade 写）：**属性在不在 = 开不开**，属性值 = 渐隐带宽度 px
+ * （0 = 硬切口，所以不能拿值当门）。
+ * ⚠️ 还要玻璃页门 data-we-glass-page 同时在场：这个裁切只为「吸顶条半透明」服务，玻璃 UI
+ * 关着时不接管宿主观感（原生主题下不凭空出现一条渐隐带）。
+ * 本文件**不读 settings** —— 「读谁」只在写属性的那一侧决定。
+ * 生命周期：主包 weRegisterLayerHooks("market-sticky") 的 sync 调 sync、dispose 调 stop
+ * （成对；漏 stop ⇒ 插件卸载后宿主 DOM 上留下我们不认识的 mask，而且没人再改回去）。
  *
  * ## 已知代价（用户侧已实测接受）
  * · mask 让元素成为**渲染组**：它后代的 backdrop-filter 采样被限制在组内（clip-path 无此
@@ -56,8 +59,10 @@
  * 变更，全局 subtree observer 的回调开销远大于 4 次/秒的几何取样。
  */
 
-/** body 门控属性（glass.js 写、这里只读）。 */
+/** body 门控属性（主包 client.js 写、这里只读）。 */
 const MARKET_STICKY_ATTR = "data-we-market-sticky";
+/** 玻璃页门（玻璃 UI 生效时由玻璃层挂）：本项只在它同时在场时才接管。 */
+const GLASS_PAGE_ATTR = "data-we-glass-page";
 /** 市场根节点（唯一跨构建稳定的锚点）。 */
 const MARKET_ROOT_SELECTOR = "[data-dsh-market-root]";
 /** 候选吸顶行：可读词兜底，真正的判定是 position: sticky / fixed。 */
@@ -98,12 +103,17 @@ let marketStickyTargets = new Set();
  * ⚠️ 这里**不用** body.hasAttribute：宿主 / 单测夹具里的 document 可能只实现了 getAttribute
  * （verify-client 的假 DOM 就是这样，缺方法会当场 TypeError 把整个 inject 打断）。
  */
+function marketStickyBodyHas(body, name) {
+  if (typeof body.hasAttribute === "function") return body.hasAttribute(name);
+  if (typeof body.getAttribute === "function") return body.getAttribute(name) !== null;
+  return false;
+}
+
 function marketStickyEnabled() {
   const body = typeof document !== "undefined" ? document.body : null;
   if (!body) return false;
-  if (typeof body.hasAttribute === "function") return body.hasAttribute(MARKET_STICKY_ATTR);
-  if (typeof body.getAttribute === "function") return body.getAttribute(MARKET_STICKY_ATTR) !== null;
-  return false;
+  // 门中门：裁切只在玻璃页生效（见文件头「谁在驱动」）。
+  return marketStickyBodyHas(body, MARKET_STICKY_ATTR) && marketStickyBodyHas(body, GLASS_PAGE_ATTR);
 }
 
 /** 渐隐带宽（px）：属性值即像素数；读不到就给 26（与设置默认值一致）。 */

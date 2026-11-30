@@ -207,6 +207,13 @@ const INLINE_MODULES = [
       'function themeFollowModeColorOf(', 'function themeFollowAttach('],
   },
   {
+    // #405 归属调整：市场吸顶条裁切从玻璃包搬到主包「细节」项。
+    file: 'src/market-sticky.js',
+    why: '插件市场吸顶条裁切（「细节」项）：按 body 属性给被吸顶行盖住的卡片层写 mask 渐隐，关掉 / 卸载还原；只读属性、不读 settings',
+    markers: ['const MARKET_STICKY_ATTR = "data-we-market-sticky";',
+      'function syncMarketStickyClip() {', 'function stopMarketStickyClip() {'],
+  },
+  {
     file: 'src/core/we-cond.js',
     why: 'WE 条件求值器（纯计算、零外界依赖，独立可测，见 P1-7）',
     markers: ['const WE_COND_OPS = [', 'function weEvalCondition(', 'function weCondTokenize('],

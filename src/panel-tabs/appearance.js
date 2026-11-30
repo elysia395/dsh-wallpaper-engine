@@ -32,7 +32,7 @@
   }
 
   function renderAppearanceDetailSection(ctx) {
-    const { onBorder, onResetModule, sel, detailOpen, onToggleDetailSection } = ctx;
+    const { onBorder, onResetModule, sel, detailOpen, onToggleDetailSection, onMarketStickyClip, onMarketStickyFade } = ctx;
     // 简化 / 高级分档见 ADR-0008 **D4**（实现口径在 packages/glass/src/glass-panel.js，按 `ctx.surface` 判定）：
     // 全局材质旋钮、预设方案与各面总开关属简化配置（侧栏档也画）；本节的「独立配置」层及其子项
     // 属高级配置 ⇒ 只在设置页画。它与 quick-panel 的 setting-only 占位器互为负对照。
@@ -40,11 +40,23 @@
     //    （组件算好当 `open` 传进来）—— 侧边栏默认展开、设置页默认展开。
     const open = detailOpen === true;
     return React.createElement(React.Fragment, null,
-    // ── 细节：只剩**非釉层**的「边框」（边框 / 分割线对比度）—— 不属于玻璃配方 ──
+    // ── 细节：**非釉层**的外观项 ——「边框」（边框 / 分割线对比度）与「市场吸顶条裁切」。
+    //    后者的归属在 #405 之后从「玻璃 UI」搬到本节：它服务的是"吸顶条半透明"，与玻璃配方无关。
     React.createElement("div", { className: "we-picker__section" },
       sectionHead(weT("细节"), open, onToggleDetailSection, moduleResetButton("detail", onResetModule)),
       open && SliderRow(weT("边框"), 0, 90, 5, Math.round(sel.border * 100), onBorder, "%", "border-emphasis", {
         tooltip: weT("提高边框 / 分割线的对比度（浅色与深色主题通用）"),
+      }),
+      // 市场吸顶条裁切（默认开；效果只在玻璃页生效，原生主题下不接管）。
+      // ⚠️ 门中门：渐隐滑杆只在开关打开时画 —— 关着时裁切行为整个不跑，画出来就是死旋钮。
+      open && switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
+        key: "market-sticky-clip",
+        hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
+        tooltip: weT("打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。"),
+      }),
+      open && sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
+        sel.marketStickyFade, onMarketStickyFade, "px", "market-sticky-fade", {
+        tooltip: weT("切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片"),
       }),
       // ── 「左侧栏液态玻璃」及其子项在「玻璃 UI」节（门槛 `leftSidebarGlass`，见
       //    packages/glass/src/glass-panel.js）：总开关两档都画，其下「独立配置」层属高级配置、只在设置页画。──
