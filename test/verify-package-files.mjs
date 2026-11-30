@@ -516,7 +516,9 @@ async function main() {
     // 再：verify 106→107 / all 119→120 —— 新增 `test/verify-media-size.mjs`（#304 方向筛选的
     //     图片文件头 / MP4 tkhd 宽高解析）。
     // 两条 optics 守卫紧接主线的 111/124 步。
-    const CHAIN_FLOOR = { verify: 113, docs: 6, smoke: 6, all: 126 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    // 再：verify 113→114 / all 126→127 —— 新增 `test/verify-upload-remove.mjs`（壁纸删除面：
+    //     目录递归删 + 越界 / 无主 / 缺 project.json 的拒绝面 + 单文件不回归）。
+    const CHAIN_FLOOR = { verify: 114, docs: 6, smoke: 6, all: 127 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');
