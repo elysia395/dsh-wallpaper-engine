@@ -197,6 +197,7 @@ const setCustomFrameLocal = (wid, on) => {
 const closePicker = () => {
   // 关库视图 ⇒ 清掉待确认（不变量 3）：否则重新打开时会看到一个针对上次那个对象的问句。
   disarmConfirm();
+  clearDeleteTarget();
   setTransient("pickerOpen", false);
   setTransient("pickerDraft", false);
   setTransient("batchMode", false);

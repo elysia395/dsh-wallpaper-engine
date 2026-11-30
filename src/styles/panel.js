@@ -413,7 +413,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   /* Motion: state-only transitions (background/color/border/transform — never
      layout), token-driven; disabled entirely under prefers-reduced-motion. */
   .we-picker__btn, .we-picker select, .we-picker__card, .we-picker__editor-card,
-  .we-picker__tab, .we-picker__rate, .we-picker__card-hide {
+  .we-picker__tab, .we-picker__rate, .we-picker__card-hide, .we-picker__card-del {
     transition:
       background-color var(--we-dur-fast, 120ms) var(--we-ease, ease),
       border-color var(--we-dur-fast, 120ms) var(--we-ease, ease),
@@ -648,16 +648,20 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   }
   /* Per-card "hide" button (soft delete) — top-right overlay. 默认隐去，
      hover / 键盘聚焦（focus-within）时浮现：网格不常驻一层噪声按钮。 */
-  .we-picker__card-hide {
+  .we-picker__card-hide, .we-picker__card-del {
     position: absolute; top: 4px; right: 4px; z-index: 2;
     padding: 2px 7px; font-size: 0.68em; line-height: 1.5;
     border: 0; border-radius: 4px; cursor: pointer;
     background: rgba(0, 0, 0, 0.6); color: #fff;
     opacity: 0;
   }
+  /* 删除按钮靠左一格（隐藏仍在最右）：两个都是 hover 才浮现的叠层按钮。 */
+  .we-picker__card-del { right: 52px; }
   .we-picker__card:hover .we-picker__card-hide,
-  .we-picker__card:focus-within .we-picker__card-hide { opacity: 1; }
-  .we-picker__card-hide:hover { background: rgba(190, 50, 50, 0.9); }
+  .we-picker__card:focus-within .we-picker__card-hide,
+  .we-picker__card:hover .we-picker__card-del,
+  .we-picker__card:focus-within .we-picker__card-del { opacity: 1; }
+  .we-picker__card-hide:hover, .we-picker__card-del:hover { background: rgba(190, 50, 50, 0.9); }
   /* Batch-mode selection check — top-left overlay. */
   .we-picker__card-check {
     position: absolute; top: 4px; left: 4px; z-index: 2;

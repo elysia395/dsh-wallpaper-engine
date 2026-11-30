@@ -326,6 +326,13 @@
       w.id === sel.id
         ? React.createElement("span", { className: "we-qp__item-badge" }, weT("当前"))
         : React.createElement("span", { className: "we-qp__item-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+      // 删除（hover 浮现）：与设置页壁纸库同一套两段式 —— 这里只置 deleteTarget，
+      // 确认/说明行由面板顶部的 `renderDeleteRow` 画。WE 库的条目点了只会看到指路文案。
+      React.createElement("button", {
+        className: "we-qp__item-del", type: "button",
+        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
+      }, weT("删除")),
     );
   }
 
@@ -353,6 +360,11 @@
       React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
       w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
       React.createElement("span", { className: "we-qp__card-title" }, w.title),
+      React.createElement("button", {
+        className: "we-qp__card-del", type: "button",
+        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
+      }, weT("删除")),
     );
   }
 
@@ -782,6 +794,16 @@
           );
         })(),
         React.createElement("span", { className: "we-qp__card-title" }, it.title),
+        // 已下载的工坊条目：就地删除本地副本（up-dir-<itemId>）。这张卡是「插件自己的」，
+        // 删完这句「已下载」会随库存刷新自动变回「下载」。
+        downloaded && React.createElement("button", {
+          className: "we-qp__card-del", type: "button",
+          title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+          onClick: (e) => {
+            e.stopPropagation();
+            requestDeleteWallpaper({ id: workshopLocalId(it), title: it.title, own: true });
+          },
+        }, weT("删除")),
       );
     }
     return React.createElement("div", {
@@ -793,6 +815,14 @@
       React.createElement("span", { className: "we-qp__item-thumb" }, thumb),
       React.createElement("span", { className: "we-qp__item-title" }, it.title),
       dlBadge || dlBtn,
+      downloaded && React.createElement("button", {
+        className: "we-picker__btn we-qp__ws-del", type: "button",
+        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        onClick: (e) => {
+          e.stopPropagation();
+          requestDeleteWallpaper({ id: workshopLocalId(it), title: it.title, own: true });
+        },
+      }, weT("删除")),
     );
   }
 
@@ -988,6 +1018,8 @@
     // 首次打开拉第一页（工具/凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
     const toggleWorkshop = (open) => {
       const next = open === true;
+      // 进/出创意工坊 ⇒ 收起删除问句：列表整区换掉，留着它只会指向上一次那张。
+      clearDeleteTarget();
       if (next && qpTab !== "wallpaper") { setQpTab("wallpaper"); try { localStorage.setItem(QP_TAB_KEY, "wallpaper"); } catch { /* ignore */ } }
       if (next) {
         if (userPropsPanelOpen()) closeUserPropsPanel();
@@ -1000,6 +1032,8 @@
     };
     const switchQpTab = (id) => {
       if (!QP_TABS.some((t) => t.id === id) || id === qpTab) return;
+      // 切页签 ⇒ 收起上一处的删除问句（与 picker 的「不变量 3」同口径）。
+      clearDeleteTarget();
       // 属性下钻状态跟着页签走：切到别的档时**只是不画**（面板与「返回」都在壁纸档分支里），
       // 切回壁纸档它还在原地。入口那一行三档都可见，所以不存在"找不到入口"的困惑。
       setQpTab(id);
@@ -1112,6 +1146,9 @@
           onClick: () => toggleWorkshop(!qpWorkshopOpen),
         }, qpWorkshopOpen ? weT("收起创意工坊") : weT("创意工坊")),
       ),
+      // 删除的确认/说明行：与设置页壁纸库共用同一份渲染（client.js 的 renderDeleteRow）。
+      // 放在页签内容之上 ⇒ 壁纸档与创意工坊档都看得见（两处都能发起删除）。
+      renderDeleteRow(sel),
       // ── ④ 当前页 ──
       // 下钻打开时内容区**直接就是面板**（没有返回按钮那一行 —— 用户口径：多余；
       // 收起走页签下面那枚「收起壁纸属性」，路径没丢）。

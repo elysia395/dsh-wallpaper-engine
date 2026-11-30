@@ -208,6 +208,9 @@ const VERIFY_STEPS = [
   step('test/verify-child-kill.mjs'),
   step('test/verify-host-diag.mjs'),
   step('test/verify-upload-store.mjs'),
+  // 删除面（真删，但只删插件自己的）：目录形态递归删 + 越界/无主/缺 project.json 的拒绝面，
+  // 以及单文件形态不回归。WE 库的条目根本不进这条路由（客户端按 own 分流）。
+  step('test/verify-upload-remove.mjs'),
   // 图片 URL / Bing 每日一图源（#320）：SSRF 拒绝面、图片嗅探、每日到期、meta source 往返、WebP 枚举。
   step('test/verify-url-source.mjs'),
   // 同上的路由级守卫：add / 去重 / 重定向 / 失败保留旧图 / 并发 409 / 拒绝非图片（真路由 + 本地 mock）。

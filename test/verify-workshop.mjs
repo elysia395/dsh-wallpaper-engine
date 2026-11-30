@@ -17,7 +17,7 @@
 import { strict as assert } from 'node:assert';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { getCACertificates } from 'node:tls';
 
@@ -343,6 +343,43 @@ check('密码不进 argv，Windows 凭据文件用 icacls 收紧，且只喂一�
   assert.ok(dm.includes('icacls'), 'Windows 凭据文件没有收紧 ACL');
   assert.ok(dm.includes('_pwSent'), '没有「只喂一次密码」的保护');
 });
+// 回归：PR #437 曾在 persistCredentials 里对**整个插件数据目录**调 lockDownDir()
+// （icacls /inheritance:r /grant:r <user>:F，且没带 (OI)(CI)）。它会清掉 uploads /
+// depotdownloader / cache … 的继承权限，宿主随后自己都读不了 → 库存清空、工具「未安装」。
+// 判据要能抓住"对整个数据目录收紧"这个具体错误，而不只是"函数还在"。
+check('保存凭据不收紧整个数据目录的 ACL（子目录仍可读）', () => {
+  if (process.platform !== 'win32') { console.log('  (跳过：仅 Windows 走 icacls)'); return; }
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-cred-acl-'));
+  const prev = process.env.DSH_WE_DATA_DIR;
+  process.env.DSH_WE_DATA_DIR = dir;
+  try {
+    const child = join(dir, 'uploads');
+    mkdirSync(child, { recursive: true });
+    writeFileSync(join(child, 'probe.txt'), 'x');
+    writeCredentials('alice', 'secret', () => {});
+    assert.doesNotThrow(() => readdirSync(child),
+      '保存凭据后 uploads 子目录不可读（ACL 被收紧到了父目录）');
+    assert.ok(existsSync(join(child, 'probe.txt')), '保存凭据把 uploads 子目录内容弄丢了');
+  } finally {
+    if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+check('lockDownDir 只用于专用私有目录，授权带 (OI)(CI)', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const from = dm.indexOf('function persistCredentials(');
+  const to = dm.indexOf('function writeCredentials(');
+  assert.ok(from > 0 && to > from, '找不到 persistCredentials（判据不得空转）');
+  // 只认**调用形态**（行首 `lockDownDir(`）：注释里出现这四个字母不算违规。
+  const callsLockDown = (body) => /\n\s*lockDownDir\(/.test(body);
+  assert.ok(!callsLockDown(dm.slice(from, to)),
+    'persistCredentials 仍在收紧整个数据目录的 ACL');
+  // 负对照：同一个判据对 PR #437 的坏形态必须判红（否则这条判据是恒真的）。
+  assert.ok(callsLockDown('function persistCredentials(obj, logFn) {\n  lockDownDir(pluginDataDir(), logFn);\n}'),
+    '负对照：判据抓不住「对数据目录调 lockDownDir」的坏形态');
+  assert.ok(dm.includes('(OI)(CI)F'), 'lockDownDir 的授权没有继承到子项（子目录会失去权限）');
+});
+
 check('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-cred-'));
   const prev = process.env.DSH_WE_DATA_DIR;

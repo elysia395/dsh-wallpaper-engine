@@ -882,6 +882,44 @@ function renderConfirmRow(armed, token, question, onConfirm, onDisarm) {
     }, weT("取消")),
   );
 }
+/**
+ * 删除确认/说明行（**列表/网格外**，与批量隐藏的问句行同构）。
+ *   ① 自己的条目（own: true）→ 两次确认中的第二次，确认后宿主递归删目录/文件；
+ *   ② WE 库里的条目 → 只有一句「请到 Wallpaper Engine 删除」+「知道了」。
+ *      一个请求都不发：插件对 WE 目录只读，这条文案就是它的全部行为。
+ *
+ * 两处使用点共用这一份标记：设置页壁纸库（picker/picker-modal.js）与侧边栏快捷面板
+ * （ui/quick-panel.js）—— 抄两份会让按钮形态与文案各走各的。
+ */
+function renderDeleteRow(sel) {
+  const target = sel.deleteTarget;
+  if (!target) return null;
+  if (target.own === true) {
+    return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
+      React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
+        weT("删除本地壁纸「{name}」？会从磁盘真正删除，不可恢复。", { name: target.title })),
+      React.createElement("button", {
+        className: "we-picker__btn", type: "button",
+        disabled: sel.deleting === true,
+        onClick: () => { confirmDeleteWallpaper(); },
+      }, sel.deleting === true ? weT("删除中…") : weT("确认删除")),
+      React.createElement("button", {
+        className: "we-picker__btn", type: "button",
+        disabled: sel.deleting === true,
+        onClick: () => { cancelDeleteWallpaper(); },
+      }, weT("取消")),
+    );
+  }
+  return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
+    React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
+      weT("「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。", { name: target.title })),
+    React.createElement("button", {
+      className: "we-picker__btn", type: "button",
+      onClick: () => { cancelDeleteWallpaper(); },
+    }, weT("知道了")),
+  );
+}
+
 
 // ── 设置持久化（debounce / 迁移 / 重试 / 启动加载）────────────────────────────
 // 这一族的实现已抽到 **src/settings/persistence.js**。构建期内联回本作用域，
@@ -2556,11 +2594,11 @@ const pagerRow = (count, page, pages, onPrev, onNext) =>
 // 契约：渲染器（`src/picker/picker-modal.js`）**不写 `selection`、不自己发通知** ⇒
 // 「改状态 + 发通知」的动作一律留在这里（模块级），经 `ctx` 交给渲染器；标记里只剩
 // `onClick: onShowNormalView` 这样的引用。判据是接缝那几条（同 `panel-tabs` / 属性面板口径）。
-const onShowNormalView = () => { if (typeof onLeaveWorkshopView === 'function') onLeaveWorkshopView(); disarmConfirm(); setTransient("modalView", "normal"); emit(); };
-const onShowHiddenView = () => { disarmConfirm(); setTransient("modalView", "hidden"); setTransient("batchMode", false); setTransient("batchSelected", []); emit(); };
+const onShowNormalView = () => { if (typeof onLeaveWorkshopView === 'function') onLeaveWorkshopView(); disarmConfirm(); clearDeleteTarget(); setTransient("modalView", "normal"); emit(); };
+const onShowHiddenView = () => { disarmConfirm(); clearDeleteTarget(); setTransient("modalView", "hidden"); setTransient("batchMode", false); setTransient("batchSelected", []); emit(); };
 // 创意工坊视图：进入时读工具/凭据状态并拉第一页（异步处理器住 src/client/handlers/workshop-handlers.js），
 // 离开（切回本地列表）时停下载轮询。`onShowWorkshopView` 的同步切换部分先置视图，再由处理器接管。
-const onShowWorkshopView = () => { disarmConfirm(); setTransient("wsError", ""); onEnterWorkshopView(); };
+const onShowWorkshopView = () => { disarmConfirm(); clearDeleteTarget(); setTransient("wsError", ""); onEnterWorkshopView(); };
 const onToggleBatchMode = () => { disarmConfirm(); setTransient("batchMode", !selection.batchMode); setTransient("batchSelected", []); emit(); };
 // 「批量隐藏」按钮只置令牌；落地在问句行的「确认」（不变量 2）。
 const onArmBatchHide = () => armConfirm("batchHide");

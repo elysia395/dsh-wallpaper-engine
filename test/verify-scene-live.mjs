@@ -4156,7 +4156,10 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
-    'userPropsPanelOpen', 'openUserPropsPanel', 'closeUserPropsPanel', 'renderUserPropsPanel'];
+    'userPropsPanelOpen', 'openUserPropsPanel', 'closeUserPropsPanel', 'renderUserPropsPanel',
+    // 删除壁纸（真删，只删自己的）：确认/说明行与两枚动作同样是 client.js 的模块级函数
+    // ⇒ 侧栏档的 QuickPanel 直接调它们 ⇒ 必须当自由变量带传（漏一个就是 ReferenceError）。
+    'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper'];
   const selBase = Object.assign({}, schema.DEFAULTS, {
     loaded: true, loading: false, id: 'w1', url: '/x', playing: true, videoPlaying: true,
     videoVolume: 0.5, videoAudioEnabled: false, videoError: '', type: 'video',
@@ -4183,6 +4186,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       useWeLocale: noop, useStore: () => SEL,
       liveRenderEnabled: () => false, CARD_TYPE_LABELS: { video: '视频', web: '网页', image: '图片', scene: '场景' },
       applySelection: noop, cardKeyDown: noop, playbackIsVideoLike: () => true,
+      renderDeleteRow: noop, clearDeleteTarget: noop, requestDeleteWallpaper: noop,
       playableInventory: () => [], groupWallpapers: () => [], rotationCandidates: () => [],
       emit: noop, setTransient: noop, setSetting: noop,
       onTogglePlay: noop, onClear: noop, onGroupChange: noop, onNextWallpaper: noop,
@@ -4429,6 +4433,9 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       };
     },
     renderConfirmRow: noop,
+    // 删除壁纸（真删，只删自己的）：确认/说明行与两枚动作都是 client.js 作用域的模块函数，
+    // 本挂载台只装 quick-panel.js ⇒ 一律当形参给替身（漏一个就是 ReferenceError）。
+    renderDeleteRow: noop, clearDeleteTarget: noop, requestDeleteWallpaper: noop,
     changeUploadDir: async () => {}, changeWeAssetsDir: async () => {},
     uploadWallpaperFile: () => {}, removeUploadWallpaper: () => {},
     importPlaylistIntoDraft: () => {}, saveEditingGroup: () => {},

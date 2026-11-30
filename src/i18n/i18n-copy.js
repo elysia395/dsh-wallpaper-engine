@@ -46,6 +46,7 @@ const WE_I18N_HOST_EN = {
   "body 必须是 { name?, values: {…} }（values 必填：清空请显式给 {}）": "Body must be { name?, values: {…} } (values is required: pass {} explicitly to clear it)",
   "不能删除正在使用的字体集（先切换到别的集）": "Cannot delete the font set in use (switch to another set first)",
   "删除失败（文件被占用或权限不足）": "Delete failed (file in use or permission denied)",
+  "目录被占用或权限不足，稍后重试": "The folder is in use or permission was denied; try again later",
   "随包预设不能删除（可以直接覆盖它；要恢复原样就删掉你的覆盖）": "Bundled presets cannot be deleted (you can override it directly; to restore the original, delete your override)",
   "图片过大（上限 30MB）": "Image too large (limit 30MB)",
   "素材目录未配置或不可用": "Asset directory not configured or unavailable",
