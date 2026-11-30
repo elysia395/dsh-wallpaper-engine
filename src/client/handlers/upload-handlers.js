@@ -75,3 +75,51 @@ async function removeUploadWallpaper(id) {
   setTransient("uploading", false);
   emit();
 }
+
+// ── 删除壁纸（真删，但只删插件自己的）─────────────────────────────────────────
+// 判据：库存里的 `own: true`（宿主对存储位置目录的条目标记）。WE 库里的壁纸没有这个
+// 字段 —— 它们**只读不碰**，删除入口对它们只给一句「请到 Wallpaper Engine 删除」，
+// 不发请求、不改任何文件。
+//
+// 两段式（与「移除自定义壁纸」同一口径）：卡片上的「删除」只置 deleteTarget（问句行由
+// picker-modal 渲染），真正的 rm 由问句行的「确认删除」触发。目录形态（工坊下载 /
+// 手工拷入的 WE 工程）由宿主 /remove 递归删；校验（直接子项 / 非符号链接 / 含
+// project.json）全在宿主，客户端只传 id。
+/** 清掉删除的待确认/错误态（关库视图、切视图时必须调 —— 与「待确认」同一条不变量）。 */
+function clearDeleteTarget() {
+  setTransient("deleteTarget", null);
+  setTransient("deleteError", "");
+  setTransient("deleting", false);
+}
+
+function requestDeleteWallpaper(w) {
+  if (!w || !w.id) return;
+  clearDeleteTarget();
+  setTransient("deleteTarget", { id: w.id, title: w.title || w.id, own: w.own === true });
+  emit();
+}
+
+function cancelDeleteWallpaper() {
+  setTransient("deleteTarget", null);
+  setTransient("deleteError", "");
+  emit();
+}
+
+async function confirmDeleteWallpaper() {
+  const target = selection.deleteTarget;
+  if (!target || target.own !== true) return;
+  setTransient("deleteError", "");
+  setTransient("deleting", true);
+  emit();
+  try {
+    const res = await apiPostJson(REMOVE_URL, { id: target.id }, { parse: "always" });
+    if (!res.ok) throw new Error(hostFailureReason(res));
+    if (selection.id === target.id) applySelection("");
+    await loadInventory();
+  } catch (err) {
+    setTransient("deleteError", weT("删除失败：{error}", { error: weT(err && err.message ? err.message : err) }));
+  }
+  setTransient("deleting", false);
+  setTransient("deleteTarget", null);
+  emit();
+}

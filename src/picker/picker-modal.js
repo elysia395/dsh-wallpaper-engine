@@ -179,11 +179,21 @@
     (draft || sel.batchMode)
       ? React.createElement("span", { className: "we-picker__card-check" },
           (draft ? draftIdSet.has(w.id) : sel.batchSelected.indexOf(w.id) >= 0) ? "✓" : "")
-      : React.createElement("button", {
-          className: "we-picker__card-hide", type: "button",
-          title: weT("隐藏此壁纸（可在「已隐藏」中恢复）"),
-          onClick: (e) => { e.stopPropagation(); hideWallpapers([w.id]); },
-        }, weT("隐藏")),
+      : React.createElement(React.Fragment, null,
+          // 删除（真删）：只对插件自己的条目生效（inventory 的 `own`）。WE 库里的条目
+          // 点它只会弹出说明行「请到 Wallpaper Engine 删除」—— 不发请求、不改盘。
+          // 这里只置 deleteTarget，真正的 rm 由问句行的「确认删除」触发。
+          React.createElement("button", {
+            className: "we-picker__card-del", type: "button",
+            title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+            onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
+          }, weT("删除")),
+          React.createElement("button", {
+            className: "we-picker__card-hide", type: "button",
+            title: weT("隐藏此壁纸（可在「已隐藏」中恢复）"),
+            onClick: (e) => { e.stopPropagation(); hideWallpapers([w.id]); },
+          }, weT("隐藏")),
+        ),
     );
   }
 
@@ -274,6 +284,9 @@
             }, sel.batchMode ? weT("退出批量") : weT("批量")),
           ),
         sel.batchMode && renderPickerBatchBar(ctx),
+        // 删除确认/说明行（网格外）：自己的条目走二次确认，WE 库的条目只说明去哪删。
+        renderDeleteRow(sel),
+        sel.deleteError && React.createElement("div", { className: "we-picker__error" }, sel.deleteError),
         // 问句行是**同级**（不是包一层）：包 Fragment 会把批量条整棵子树推深一层，
         // 那会让 116 个按层级绑定的选择器与「标记等价」golden 当场漂。
         renderConfirmRow(armedConfirm, "batchHide",

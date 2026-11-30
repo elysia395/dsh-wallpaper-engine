@@ -507,6 +507,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     font-size: 0.75em; color: var(--we-ink-3, rgba(128, 128, 128, 0.65));
   }
   .we-qp__item {
+    position: relative;
     display: flex; align-items: center; gap: 8px;
     min-height: 34px; padding: 2px 6px; border-radius: 8px; cursor: pointer;
     border: 1px solid transparent;
@@ -524,6 +525,31 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .we-qp__item-badge { flex: none; font-size: 0.78em; font-weight: 600; color: var(--we-accent, #4f8cff); }
   .we-qp__item-type { flex: none; font-size: 0.78em; color: var(--we-ink-3, rgba(128, 128, 128, 0.65)); }
+  /* 删除（hover 浮现）：行右缘一枚、卡片右下角一枚，与设置页 picker 的
+     .we-picker__card-del 同一口径 —— 只删插件自己的，WE 库的在问句行里指路。 */
+  .we-qp__item-del {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%); z-index: 2;
+    padding: 1px 6px; font-size: 0.7em; line-height: 1.5; border: 0; border-radius: 4px;
+    background: rgba(190, 50, 50, 0.9); color: #fff; cursor: pointer;
+    opacity: 0; pointer-events: none;
+  }
+  .we-qp__item:hover .we-qp__item-del, .we-qp__item:focus-within .we-qp__item-del {
+    opacity: 1; pointer-events: auto;
+  }
+  /* hover 时右缘的类型/「当前」标签让位给删除按钮（同一位置，避免叠字）。 */
+  .we-qp__item:hover .we-qp__item-type, .we-qp__item:hover .we-qp__item-badge,
+  .we-qp__item:focus-within .we-qp__item-type, .we-qp__item:focus-within .we-qp__item-badge {
+    opacity: 0;
+  }
+  .we-qp__card-del {
+    position: absolute; right: 4px; bottom: 26px; z-index: 2;
+    padding: 1px 6px; font-size: 0.7em; line-height: 1.5; border: 0; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer;
+    opacity: 0;
+  }
+  .we-qp__card:hover .we-qp__card-del, .we-qp__card:focus-within .we-qp__card-del { opacity: 1; }
+  .we-qp__card-del:hover { background: rgba(190, 50, 50, 0.9); }
+  .we-qp__ws-del { margin-left: 6px; }
   .we-qp__foot {
     display: flex; padding-top: 10px;
     border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));

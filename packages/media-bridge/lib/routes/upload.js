@@ -46,14 +46,18 @@
  *   · `armBodyIdleTimeout` 60s 无数据 ⇒ 408（客户端连上不发数据不得永久占住 socket）。
  *   · `/remove` 只删 uploads 目录内、`up-…` 形状的 id：`resolveUploadFile` 复检规范化后的前缀
  *     ⇒ 路径穿越不可能（id 由宿主生成，不接受调用方给的路径）。
+ *   · **目录形态（`up-dir-<单段目录名>`）由这条路由真删**（工坊下载 / 手工拷入的 WE 工程）：
+ *     目录必须是 uploads 的**直接子项**、不是符号链接、且含 `project.json`（与
+ *     `enumerateUploadsP` 的登记条件一致）—— 三者缺一即 400。WE 库里的壁纸从不经过这条
+ *     路由：客户端先按 inventory 的 `own` 分流，宿主这里再兜一层 id 形态。
  *   · `/upload-dir` 只接受**绝对路径**（`normalizeUserDir`），且该路径必须能解析成目录
  *     （缺失则 mkdir；存在但不是目录 ⇒ 400），否则拒绝而不是留下一个坏配置。
  *   · 注册返回值必须推进 `c.disposers`，否则卸载 / HMR 后路由仍挂着已释放的处理器。
  */
 
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { createWriteStream, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { isAbsolute, join, normalize, relative } from 'node:path';
 // 收 body 的**唯一缓冲实现**（累加 + 字节计闸 + 一次解码）经调用点显式给的 `http` 面拿
 //（`http.bodyReader`，本文件不再 import 主包）。流式落盘那两处是本模块的结构性豁免，
 // 见 `lib/http-body.js` 文件头与下面的"流式落盘"不变量。
@@ -254,6 +258,43 @@ export function registerUploadRoutes(webServer, c) {
         const body = reader.text();
         let id = null;
         try { id = JSON.parse(body || '{}').id; } catch { /* ignore */ }
+        // ── 目录形态（工坊下载 / 手工拷入的 WE 工程）：真删 ──────────────────────
+        // 只接受 `up-dir-<单段目录名>`，且目录必须同时满足：uploads 的直接子项、非符号链接、
+        // 含 project.json。三条与 enumerateUploadsP 的登记条件同源 —— 能被列出来的才允许被删。
+        // WE 库的条目根本不走这条分支（客户端按 own 分流；这里再兜一层 id 形态）。
+        const dirMatch = typeof id === 'string' ? /^up-dir-([^\\/]+)$/.exec(id) : null;
+        if (dirMatch) {
+          const name = dirMatch[1];
+          const root = normalize(ensureUploadDir());
+          const target = normalize(join(root, name));
+          const rel = relative(root, target);
+          const directChild = Boolean(rel) && !rel.startsWith('..') && !isAbsolute(rel)
+            && rel.indexOf('/') < 0 && rel.indexOf('\\') < 0;
+          let st = null;
+          try { st = lstatSync(target); } catch { /* 不存在 = 下面统一 400 */ }
+          if (name === '.' || name === '..' || !directChild
+            || !st || !st.isDirectory() || st.isSymbolicLink()
+            || !existsSync(join(target, 'project.json'))) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'invalid upload id' }));
+            return;
+          }
+          let removedDir = false;
+          try { rmSync(target, { recursive: true, force: true }); removedDir = true; } catch { /* 占用等：下面如实回 500 */ }
+          // 删失败（Windows 上正被转码 / 预览句柄占用是最现实的形态）不许回 200：客户端会把
+          // 200 当成功、重拉库存后条目还在，用户看到的是「点了没反应」。
+          if (!removedDir) {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: '目录被占用或权限不足，稍后重试' }));
+            return;
+          }
+          await removeUploadMeta(id);
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ removed: true }));
+          return;
+        }
         const dir = ensureUploadDir();
         const abs = resolveUploadFile(dir, id);
         if (!abs) {

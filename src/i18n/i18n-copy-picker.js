@@ -307,6 +307,13 @@ const WE_I18N_EN_PICKER = {
   "修复失败": "Repair failed",
   "安装完成": "Installed",
   "安装未能启动，请重试": "Installation did not start, please retry",
+  // 「删除壁纸（只删插件自己的）」：卡片按钮 + 两段式确认 + WE 库条目的去向说明。
+  "删除：插件自己的会真删，WE 库里的会告诉你去哪删": "Delete: the plugin's own items are deleted for real; WE library items get told where to delete",
+  "删除本地壁纸「{name}」？会从磁盘真正删除，不可恢复。": "Delete the local wallpaper \u201c{name}\u201d? This removes it from disk and cannot be undone.",
+  "确认删除": "Delete for real",
+  "删除中…": "Deleting…",
+  "「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。": "\u201c{name}\u201d lives in your Wallpaper Engine library; the plugin will not delete it. Remove or unsubscribe it in Wallpaper Engine.",
+  "删除失败：{error}": "Delete failed: {error}",
 };
 
 export { WE_I18N_EN_PICKER };
