@@ -265,14 +265,32 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   }
   .we-qp__section {
     display: flex; flex-direction: column; gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    padding: 10px 11px;
+    border-radius: var(--we-radius-card, 12px);
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 56%, transparent);
+  }
+  /* 壁纸库主区不套多余内框：留足横向空间给 2+ 列卡片网格，仅以细线与上方工具区衔接。 */
+  .we-qp__library {
+    padding: 10px 0 0;
+    border: 0; border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
+    border-radius: 0; background: transparent;
+  }
+  /* 侧栏外观 / 播放页签复用设置页分组卡：窄栏里略收紧内边距，保持呼吸感与信息密度平衡。 */
+  .we-qp__tabbody .we-picker__section {
+    padding: 10px 11px; gap: 9px;
   }
   /* 控制行允许**整组折行**（flex-wrap）：官方右栏最窄 276px，三枚按钮（暂停/刷新/清除）＋
      圆盘＋间距已接近满宽，再加内容就会溢出。窄到放不下时按钮组整体落到第二行、靠右对齐
      （.we-qp__current-actions 的 margin-left: auto；info 列独占首行）；宽容器里三枚仍同行。
      不用按钮各自的 flex-wrap —— 那会碎出 3+1 之类的歪行。 */
-  .we-qp__current { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .we-qp__current {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: var(--we-radius-card, 12px);
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24));
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 72%, transparent);
+  }
   /* 当前壁纸缩略图 = 一枚旋转圆盘（用户口径：圆形图片旋转、中心空心小圆）：预览图
      裁成整圆，播放时匀速自转、暂停停在原角度（复用设置页黑胶的 we-vinyl-spin 关键帧
      与 play-state 口径，--playing 由组件按 playbackLive 挂）。中心的孔用 radial mask
@@ -284,17 +302,17 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      抗锯齿一起弄糊**；孔改由 ::after 那枚"边框环"画（不叠色块，仍是玻璃能透出底色），
      于是这枚圆盘不需要 mask。 */
   .we-qp__thumb {
-    position: relative; flex: none; width: 40px; height: 40px;
+    position: relative; flex: none; width: 44px; height: 44px;
     aspect-ratio: 1 / 1; box-sizing: border-box;
     border-radius: 50%; overflow: hidden;
     clip-path: circle(50%);
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26));
   }
   /* 中心孔：一枚描边圆环（不是色块 —— 面板是玻璃，只有留空才能透出底色）。 */
   .we-qp__thumb::after {
     content: ""; position: absolute; left: 50%; top: 50%;
-    width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+    width: 12px; height: 12px; margin: -6px 0 0 -6px;
     border-radius: 50%;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.45));
   }
@@ -310,12 +328,15 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   @media (prefers-reduced-motion: reduce) {
     .we-qp__thumb img { animation: none; }
   }
-  .we-qp__current-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .we-qp__current-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .we-qp__title {
-    font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--we-fs-title, 14px); font-weight: 600;
+    line-height: var(--we-lh-tight, 1.25); color: var(--we-ink, inherit);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-qp__meta {
-    font-size: 0.82em; color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
+    font-size: var(--we-fs-caption, 11px); line-height: 1.35;
+    color: var(--we-ink-2, rgba(128, 128, 128, 0.88));
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* 控制行允许**整组折行**：官方右栏最窄 276px，三枚按钮（暂停/刷新/清除）加上圆盘与间距
@@ -323,6 +344,18 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      首行）；宽容器里三枚仍同行。不用按钮各自的 flex-wrap —— 那会碎出 3+1 之类的歪行。
      margin-left: auto 只在折行的第二行生效（单行时 info 的 flex:1 已经吃掉全部余量）。 */
   .we-qp__current-actions { flex: none; display: flex; gap: 6px; margin-left: auto; }
+  /* 侧栏主次区分：第一枚按钮（暂停 / 播放）为核心高频动作，以 accent 实心主按钮突出；
+     其余工具按钮（刷新 / 清除）保持次级描边形态，一眼分辨主次。 */
+  .we-qp__current-actions > .we-picker__btn:first-child:not(:disabled) {
+    background: var(--we-accent, #4f8cff);
+    border-color: transparent;
+    color: var(--we-accent-ink, #fff);
+    font-weight: 600;
+  }
+  .we-qp__current-actions > .we-picker__btn:first-child:not(:disabled):hover {
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 86%, var(--we-accent-ink, #000));
+    color: var(--we-accent-ink, #fff);
+  }
   /* 壁纸属性入口：页签栏下方独占整行、文字居中、字号与页签标签一致。
      边框显式写在这里：宿主的中性描边令牌在这套玻璃面板上近乎不可见；
      颜色取该主题下的文字色（--we-ink：深色主题是浅字、浅色主题是深字）再混 40% 透明，
@@ -335,7 +368,8 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     display: flex; width: 100%; box-sizing: border-box;
     justify-content: center; padding: 7px 12px;
     height: auto; line-height: 1.2;
-    font-size: 12px;
+    font-size: 12px; font-weight: 500;
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 65%, transparent);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
   }
   @supports (border-color: color-mix(in srgb, currentColor 40%, transparent)) {
@@ -350,11 +384,15 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__workshopbtn {
     display: flex; box-sizing: border-box;
     justify-content: center; padding: 7px 12px;
-    height: auto; line-height: 1.2; font-size: 12px;
+    height: auto; line-height: 1.2; font-size: 12px; font-weight: 500;
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 65%, transparent);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
   }
   .we-qp__workshopbtn.is-on {
     border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
+    color: var(--we-accent, inherit);
+    font-weight: 600;
   }
   /* 侧栏创意工坊：.we-qp__section 是 flex 列，通用 .we-workshop__search 的 flex:1 1 160px
      在列方向会把搜索框撑成一整块高框（用户实测）。这里收回成固定高的单行输入。 */
@@ -382,6 +420,9 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   }
   .we-qp__propsbtn.is-on {
     border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
+    color: var(--we-accent, inherit);
+    font-weight: 600;
   }
   /* 下钻打开时：面板直接占满内容区（**不再有返回按钮那一行** —— 用户口径：
      那一行多余；同一枚「收起壁纸属性」就在页签下面，收起路径并没有丢）。 */
@@ -496,9 +537,9 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 60%, transparent);
   }
   .we-qp__card-title {
-    position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px;
-    font-size: 0.78em; line-height: 1.2; color: #fff;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 7px 5px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 500; line-height: 1.25; color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .we-qp__card-type {
@@ -531,9 +572,14 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     flex: none; width: 40px; height: 24px; border-radius: 4px; overflow: hidden;
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));
   }
-  .we-qp__item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .we-qp__item-badge { flex: none; font-size: 0.78em; font-weight: 600; color: var(--we-accent, #4f8cff); }
-  .we-qp__item-type { flex: none; font-size: 0.78em; color: var(--we-ink-3, rgba(128, 128, 128, 0.65)); }
+  .we-qp__item-title {
+    flex: 1; min-width: 0; font-size: var(--we-fs-body, 12px); font-weight: 500;
+    color: var(--we-ink, inherit);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .we-qp__item--current .we-qp__item-title { font-weight: 600; }
+  .we-qp__item-badge { flex: none; font-size: var(--we-fs-caption, 11px); font-weight: 600; color: var(--we-accent, #4f8cff); }
+  .we-qp__item-type { flex: none; font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72)); }
   /* 删除（hover 浮现）：行右缘一枚、卡片右下角一枚，与设置页 picker 的
      .we-picker__card-del 同一口径 —— 只删插件自己的，WE 库的在问句行里指路。 */
   .we-qp__item-del {
@@ -561,9 +607,14 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__ws-del { margin-left: 6px; }
   .we-qp__foot {
     display: flex; padding-top: 10px;
-    border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
   }
-  .we-qp__settings { flex: 1; }
+  .we-qp__settings {
+    flex: 1;
+    color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 60%, transparent);
+  }
+  .we-qp__settings:hover { color: var(--we-ink, inherit); }
   /* 焦点环与 .we-picker 同规格（accent 2px + 外偏移）。 */
   .we-qp button:focus-visible, .we-qp select:focus-visible,
   .we-qp input:focus-visible, .we-qp [role="option"]:focus-visible {
