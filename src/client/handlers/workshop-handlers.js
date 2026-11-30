@@ -39,6 +39,7 @@ const WORKSHOP_CRED_URL = "/workshop/credentials";
 const WORKSHOP_QR_START_URL = "/workshop/login/qr/start";
 const WORKSHOP_QR_STATUS_URL = "/workshop/login/qr/status";
 const WORKSHOP_QR_CANCEL_URL = "/workshop/login/qr/cancel";
+const WORKSHOP_QR_CONSOLE_URL = "/workshop/login/qr/console";
 const WORKSHOP_DOWNLOAD_URL = "/workshop/download";
 const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
@@ -352,6 +353,23 @@ async function onWorkshopQrRefresh() {
   _wsStopQrPoll();
   try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
   return onWorkshopQrStart();
+}
+
+/** 兜底：让 DD 在真实控制台窗口里画码（不解析字符），插件轮询 token 是否落盘。 */
+async function onWorkshopQrConsole() {
+  _wsStopQrPoll();
+  setTransient("wsCredError", "");
+  setTransient("wsQr", { status: "pending", qr: null, username: "", error: "", statusText: "console" });
+  emit();
+  const r = await apiPostJson(WORKSHOP_QR_CONSOLE_URL, {});
+  if (!r.ok) {
+    setTransient("wsQr", { status: "error", qr: null, username: "", error: weT((r.data && r.data.error) || r.error || weT("启动终端扫码失败")), statusText: "console" });
+    emit();
+    return;
+  }
+  setTransient("wsQr", r.data || { status: "pending", qr: null, username: "", error: "", statusText: "console" });
+  emit();
+  _wsQrPoll();
 }
 
 /** 保存凭据（用户名 + 密码）。 */

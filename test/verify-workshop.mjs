@@ -35,7 +35,7 @@ import {
 } from '../lib/depotdl.js';
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
-  clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive,
+  clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
@@ -340,7 +340,11 @@ check('密码不进 argv，Windows 凭据文件用 icacls 收紧，且只喂一�
 check('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-cred-'));
   const prev = process.env.DSH_WE_DATA_DIR;
+  const prevLocal = process.env.LOCALAPPDATA;
   process.env.DSH_WE_DATA_DIR = dir;
+  // token 检测会顺带查真实 %LOCALAPPDATA%\IsolatedStorage；测试要隔离，否则本机
+  // 已有的 Steam 登录会让「刚保存」被判成已验证。
+  process.env.LOCALAPPDATA = join(dir, 'LocalAppData');
   try {
     writeCredentials('alice', 'secret', () => {});
     let s = credentialsStatus();
@@ -363,6 +367,7 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
     assert.equal(s.password, undefined);
   } finally {
     if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;
+    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
   }
 });
 check('DD 认证失败/成功都会回写登录态，UI 有「未验证」文案', () => {
@@ -389,6 +394,91 @@ check('登录失败分型：密码错 vs 保存登录态失败（不再一律说
   assert.ok(dm.includes('RateLimitExceeded'), '没有区分 RateLimitExceeded');
   assert.ok(dm.includes('FileNotFound'), '没有区分二维码过期');
   assert.ok(dm.includes("'-remember-password'"), '登录成功后不会保存 token');
+  assert.ok(dm.includes('code === 0 && !crashed'), '下载失败时也会被当成成功（进度跳到 100）');
+  assert.ok(dm.includes("o.username === 'steam-user'"), '没有忽略旧版写入的占位账号名');
+});
+
+check('扫码会话：过期会自愈，刷新不会复用陈旧的 pending 会话', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('DSH_WE_QR_TTL_MS'), '有效期不可调（自检/排障需要）');
+  assert.ok(dm.includes('QR_TTL_MS'), '没有按时间兜底过期');
+  assert.ok(dm.includes('Failed to poll status with result FileNotFound'), '没把 DD 的二维码失效当作过期');
+  assert.ok(dm.includes('RateLimitExceeded'), '扫码限流没有单独文案');
+  assert.ok(/startedAt || 0\) < QR_TTL_MS/.test(dm), 'qrLoginStart 仍会复用陈旧 pending');
+});
+
+check('扫码二维码：取最后一张、保留 quiet zone（否则手机扫不出来）', () => {
+  const quiet = '  '.repeat(30);
+  const rows = (seed) => [quiet, ...Array.from({ length: 12 }, (_, i) => '██' + ((seed + i) % 2 ? '██' : '  ').repeat(19) + '  '), quiet];
+  const q1 = rows(0).join('\n');
+  const q2 = rows(1).join('\n');
+  const buf = 'Use the Steam Mobile App to sign in with this QR code:\n' + q1
+    + '\nThe QR code has changed:\nUse the Steam Mobile App to sign in with this QR code:\n' + q2 + '\n';
+  const got = extractQrBlock(buf);
+  assert.ok(got, '没截到二维码');
+  assert.equal(got.join('\n'), q2, '换码后仍返回旧码');
+  assert.ok(/^ +$/.test(got[0]), '丢了顶部 quiet zone');
+  assert.ok(/^ +$/.test(got[got.length - 1]), '丢了底部 quiet zone');
+});
+check('扫码会话：DD 换码后重新计时，不会按上一张的预算判过期', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('_qrArmExpiry'), '换码后没有重新计时');
+});
+
+check('扫码二维码：GBK 控制台（█ = A1F6）也能还原成方块，不再全是 U+FFFD', () => {
+  const quiet = Buffer.from(' '.repeat(60));
+  const row = Buffer.concat([Buffer.from('  '), Buffer.from('██'.repeat(20)), Buffer.from('  ')]);
+  const gbkRow = Buffer.concat([Buffer.from([0xA8, 0x80, 0xA8, 0x80]), row]); // GBK 的 █
+  const parts = [Buffer.from('Use the Steam Mobile App to sign in with this QR code:\n'), quiet, Buffer.from('\n')];
+  for (let i = 0; i < 12; i++) parts.push(gbkRow, Buffer.from('\n'));
+  parts.push(quiet, Buffer.from('\n'));
+  const raw = Buffer.concat(parts);
+  const decoded = normalizeQrText(raw);
+  assert.ok(decoded.indexOf('█') !== -1, 'GBK 方块没有还原');
+  assert.ok(decoded.indexOf('\uFFFD') === -1, '仍有替换字符');
+  const got = extractQrBlock(decoded);
+  assert.ok(got && got.length >= 12, 'GBK 输出的二维码没截到');
+});
+
+check('扫码二维码：OEM 代码页（CP437，█ = 0xDB）也能还原', () => {
+  const dark = Buffer.alloc(40, 0xDB); // 20 个模块 × 2 字节
+  const row = Buffer.concat([Buffer.from('  '), dark, Buffer.from('  '), Buffer.from('\n')]);
+  const raw = Buffer.concat([
+    Buffer.from('Use the Steam Mobile App to sign in with this QR code:\n'),
+    Buffer.from(' '.repeat(40) + '\n'),
+    ...Array.from({ length: 12 }, () => row),
+    Buffer.from(' '.repeat(40) + '\n'),
+  ]);
+  const text = normalizeQrText(raw);
+  assert.ok(text.indexOf('█') !== -1, 'CP437 方块没有还原');
+  const got = extractQrBlock(text);
+  assert.ok(got && got.length >= 12, 'CP437 输出的二维码没截到');
+});
+
+check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + 面板按钮）', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  assert.ok(dm.includes('function qrConsoleStart()'), '缺少 qrConsoleStart');
+  assert.ok(dm.includes("'-manifest-only'"), '终端扫码没有 -manifest-only');
+  assert.ok(dm.includes('qr-console-runner.cjs'), '终端扫码没有走带日志的引导器');
+  assert.ok(dm.includes('run-qr.cmd'), '没有生成控制台启动脚本（窗口不会弹出）');
+  assert.ok(dm.includes("'/wait'"), '启动脚本没有等 DD 结束（拿不到退出码）');
+  assert.ok(dm.includes('exit-code.txt'), '没有把 DD 退出码写进文件（start 的退出码不可靠）');
+  assert.ok(dm.includes("'exit', ''].join"), '控制台窗口不会自动关闭');
+  assert.ok(dm.includes('readConsoleUsername(readFileSync(logPath))'), '成功后没有提前收工（要等手动关窗）');
+  assert.ok(dm.includes('ELECTRON_RUN_AS_NODE'), '引导器没有以 Node 方式启动');
+  assert.ok(dm.includes('readConsoleUsername'), '没有从 DD 输出里解析账号名');
+  const runner = readFileSync(new URL('../lib/qr-console-runner.cjs', import.meta.url), 'utf8');
+  assert.ok(runner.includes('process.stdout.write'), '引导器没有把字节转发到控制台');
+  assert.ok(runner.includes('fs.writeSync(log'), '引导器没有写日志');
+  assert.ok(dm.includes('state._exit !== 0'), '退出码非 0 没有报错');
+  assert.ok(dm.includes('function tokenRoots(home)'), '没有把真实 IsolatedStorage 计入 token 检测');
+  assert.ok(dm.includes('qrLoginStart, qrLoginStatus, qrLoginCancel, qrConsoleStart'), 'qrConsoleStart 未导出');
+  const routes = readFileSync(new URL('../lib/routes/workshop.js', import.meta.url), 'utf8');
+  assert.ok(routes.includes("/login/qr/console"), '缺少 /login/qr/console 路由');
+  const view = readFileSync(new URL('../src/picker/workshop-view.js', import.meta.url), 'utf8');
+  assert.ok(view.includes('onQrConsole'), '面板没有接 onQrConsole');
+  const h = readFileSync(new URL('../src/client/handlers/workshop-handlers.js', import.meta.url), 'utf8');
+  assert.ok(h.includes('function onWorkshopQrConsole'), '缺少 onWorkshopQrConsole 处理器');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
