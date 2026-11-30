@@ -161,23 +161,24 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     box-sizing: border-box; height: var(--we-ui-h, 30px); padding: 0 12px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: var(--we-ui-radius, 8px); background: transparent;
-    color: var(--we-ink, inherit); font: inherit; font-size: 0.82em; line-height: 1;
+    color: var(--we-ink, inherit); font: inherit; font-size: var(--we-fs-body, 12px); font-weight: 500; line-height: 1;
     text-decoration: none; white-space: nowrap; cursor: pointer;
-  }
   }
   .we-picker__btn:hover { background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
   .we-picker__btn:disabled { opacity: 0.45; cursor: default; }
-  /* 音乐开关处于「开」时用 accent 色描边，一眼可辨但不抢主按钮。 */
+  /* 开关/切换按钮处于「开」时用 accent 色描边与微淡底色，一眼可辨但不抢主按钮。 */
   .we-picker__btn.is-on {
     border-color: var(--we-accent, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35)));
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 10%, transparent);
     color: var(--we-accent, inherit);
+    font-weight: 600;
   }
   .we-picker select {
     appearance: none; -webkit-appearance: none;
     height: var(--we-ui-h, 30px); padding: 0 8px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: var(--we-ui-radius, 8px); background: transparent;
-    color: var(--we-ink, inherit); font-size: 0.82em;
+    color: var(--we-ink, inherit); font-size: var(--we-fs-body, 12px);
     cursor: pointer;
   }
   .we-picker select:hover { background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
@@ -225,7 +226,10 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     background-color: var(--we-popup-row-bg, #ffffff);
     color: var(--we-popup-row-ink, #1f2328);
   }
-  .we-picker__hint { font-size: 0.8em; color: var(--we-ink-3, rgba(128, 128, 128, 0.75)); }
+  .we-picker__hint {
+    font-size: var(--we-fs-caption, 11px); line-height: var(--we-lh-normal, 1.45);
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.72));
+  }
   /* 「当前壁纸实时帧」微缩预览：就是切换途中 / live 首帧前显示的那张静帧。
      固定 16:9 小图 + 细边框，居中放在控件行里（行已 --wrap，窄面板会自动折行）。 */
   .we-picker__frame-shot {
@@ -247,14 +251,14 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   /* Text inputs (搜索 / 路径 / 列表名称): match the flat control style. */
   .we-picker__text {
-    height: var(--we-ui-h, 30px); padding: 0 8px;
+    height: var(--we-ui-h, 30px); padding: 0 10px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: var(--we-ui-radius, 8px); background: transparent;
-    color: var(--we-ink, inherit); font-size: 0.82em;
+    color: var(--we-ink, inherit); font-size: var(--we-fs-body, 12px);
   }
   .we-picker__search { flex: 1 1 150px; min-width: 0; }
-  .we-picker__error { font-size: 0.82em; opacity: 0.9; color: #e5534b; }
-  .we-picker__note { font-size: 0.8em; opacity: 0.85; color: var(--we-accent, var(--dsw-alias-brand-primary, #4f8cff)); }
+  .we-picker__error { font-size: var(--we-fs-body, 12px); line-height: var(--we-lh-normal, 1.45); opacity: 0.92; color: #e5534b; }
+  .we-picker__note { font-size: var(--we-fs-caption, 11px); line-height: var(--we-lh-normal, 1.45); opacity: 0.9; color: var(--we-accent, var(--dsw-alias-brand-primary, #4f8cff)); }
 
   /* ── 设置页顶部标题卡（名称 + 可播放计数 + 说明）──────────────────────────
      #333：标题排版住主包，不随玻璃子包启停。玻璃子包被禁用时玻璃 CSS 不再注入，
@@ -263,33 +267,53 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
      玻璃包只负责玻璃外观，不再重复这份几何。 ── */
   .we-picker__card-shell { display: block; }
   .we-picker__card-head {
-    display: flex; align-items: baseline; gap: 8px;
-    padding-bottom: 10px; border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    display: flex; align-items: center; gap: 10px;
+    padding: 2px 2px 12px;
+    border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
   }
   .we-picker__card-name {
-    font-size: 15px; font-weight: 600; color: var(--dsw-alias-label-primary, inherit);
+    font-size: var(--we-fs-title, 15px); font-weight: 700; letter-spacing: -0.01em;
+    line-height: var(--we-lh-tight, 1.25);
+    color: var(--we-ink, var(--dsw-alias-label-primary, inherit));
   }
   .we-picker__card-badge {
-    font-size: 11px; font-weight: 500; color: var(--dsw-alias-label-secondary, #6b7280);
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 600; line-height: 1.2;
+    color: var(--we-accent, #4f8cff);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
   }
   .we-picker__card-desc {
-    margin-left: auto; font-size: 12px; color: var(--dsw-alias-label-tertiary, #6b7280);
+    margin-left: auto;
+    font-size: var(--we-fs-caption, 11px); line-height: var(--we-lh-tight, 1.25);
+    color: var(--we-ink-3, var(--dsw-alias-label-tertiary, #6b7280));
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 
-  /* ── Visual grouping: sections with a hairline divider + quiet label. ── */
-  .we-picker__section { display: flex; flex-direction: column; gap: 10px; }
-  .we-picker__section + .we-picker__section {
-    border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
-    padding-top: 12px;
+  /* ── Visual grouping: sections as elevated rounded cards with clear hierarchy. ── */
+  .we-picker__section {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--we-radius-card, 12px);
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 62%, transparent);
   }
-  .we-picker__section-head { display: flex; align-items: center; }
+  .we-picker__section + .we-picker__section {
+    margin-top: 0;
+  }
+  .we-picker__section-head { display: flex; align-items: center; gap: 8px; min-height: 24px; }
   .we-picker__section-label {
-    /* 节标题必须**大于**行标签（ctl-label 0.88em）—— 0.72em 那版反而比正文小，
-       「找路」层级倒挂（用户口径：红圈那批标题要一眼跳出来）。 */
-    font-size: 1.1em; font-weight: 600; letter-spacing: 0.04em;
-    /* 分组标题是「找路」信息而非装饰：次级墨色保证暗玻璃上可读。 */
-    color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
+    /* 一级分组标题：主墨色 + 600 字重 + 左侧 accent 指示条，明确高于二级控件标签，
+       避免早先用次级灰墨色导致的一二级主次倒挂。 */
+    position: relative; display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--we-fs-h1, 13px); font-weight: 600; letter-spacing: 0.01em;
+    line-height: var(--we-lh-tight, 1.25);
+    color: var(--we-ink, inherit);
+  }
+  .we-picker__section-label::before {
+    content: ""; width: 3px; height: 12px; border-radius: 999px; flex: 0 0 auto;
+    background: var(--we-accent, #4f8cff); opacity: 0.85;
   }
   /* ── 可折叠节头（侧栏「外观」页默认收起的整节，如「全局字体」）：
      整行可点（role=button + aria-expanded 挂在头上），箭头随开合旋转；
@@ -298,7 +322,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
      scrollWidth 撑出横向滚动条 —— 实测 320 → 332）；左右 padding 收紧即可。 ── */
   .we-picker__section-head--toggle {
     cursor: pointer; user-select: none;
-    border-radius: 6px; padding: 2px 4px;
+    border-radius: 8px; padding: 4px 6px;
     transition: background-color 0.15s ease;
   }
   .we-picker__section-head--toggle:hover {
@@ -308,11 +332,12 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     outline: 2px solid var(--we-accent, #4f8cff); outline-offset: 1px;
   }
   .we-picker__section-caret {
-    margin-left: auto; font-size: 0.72em;
-    color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
-    transition: transform 0.15s ease;
+    margin-left: auto; font-size: 11px; line-height: 1;
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
+    transition: transform 0.15s ease, color 0.15s ease;
   }
-  .we-picker__section-caret.is-open { transform: rotate(180deg); }
+  .we-picker__section-head--toggle:hover .we-picker__section-caret { color: var(--we-ink, inherit); }
+  .we-picker__section-caret.is-open { transform: rotate(180deg); color: var(--we-ink-2, inherit); }
   /* ── 侧栏窄栏兜底：展开「全局字体」后的排版角色表比栏宽，横向滚动而不是撑破面板。 ── */
   .we-qp__tabbody .we-picker__font-table { max-width: 100%; overflow-x: auto; }
 
@@ -327,18 +352,21 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-tabs__pill {
     position: absolute; top: 3px; left: 3px; bottom: 3px;
-    border-radius: 8px;
-    background: var(--dsw-alias-bg-layer-3, rgba(255, 255, 255, 0.16));
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    background: var(--dsw-alias-bg-layer-3, rgba(255, 255, 255, 0.18));
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 0 0 1px color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25)) 60%, transparent);
     transition: transform 220ms var(--we-ease, cubic-bezier(0.16, 1, 0.3, 1));
     will-change: transform;
   }
   .we-tabs__tab {
     position: relative; z-index: 1; flex: 1 1 0; min-width: 0;
     height: 28px; padding: 0 4px; border: 0; background: transparent;
-    border-radius: 8px; cursor: pointer; white-space: nowrap;
-    font-size: 12px; line-height: 1;
-    color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
+    border-radius: 7px; cursor: pointer; white-space: nowrap;
+    font-size: 12px; font-weight: 500; line-height: 1;
+    color: var(--we-ink-2, rgba(128, 128, 128, 0.88));
     transition: color var(--we-dur-fast, 120ms) var(--we-ease, ease);
   }
   .we-tabs__tab:hover { color: var(--we-ink, inherit); }
@@ -352,10 +380,10 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     from { opacity: 0; transform: translateY(4px); }
   }
 
-  /* ── 统一设置行：左「标签(+一句话说明)」、右控件；32px 触达高度。 ── */
+  /* ── 统一设置行：左「标签(+一句话说明)」、右控件；34px 舒适触达高度。 ── */
   .we-picker__ctl {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; min-height: 32px;
+    gap: 12px; min-height: 34px;
   }
   .we-picker__ctl--wrap { flex-wrap: wrap; row-gap: 8px; }
   /* ── 分段控件在「左说明 / 右控件」行里的取宽口径────────────────────────
@@ -391,15 +419,18 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
      "此刻是谁在决定颜色"。pointer-events:none 同时挡掉色板与取色器；渲染器那边也给了空
      处理器 —— 两道都有，样式万一挂了也不至于写脏配置。 */
   .we-picker__ctl--disabled { opacity: 0.45; pointer-events: none; }
-  .we-picker__ctl-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .we-picker__ctl-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .we-picker__ctl-label {
-    font-size: 0.88em; color: var(--we-ink, inherit);
+    font-size: var(--we-fs-h2, 12.5px); font-weight: 500;
+    line-height: var(--we-lh-tight, 1.25);
+    color: var(--we-ink, inherit);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-picker__ctl-hint {
     /* 说明**允许换行**：564px 内容宽下 nowrap 会把长句截成省略号，用户看不到
-       后半句；换行后行高由内容撑开，标签仍单行（控件列宽度因此可预期）。 */
-    font-size: 0.7em; color: var(--we-ink-3, rgba(128, 128, 128, 0.65));
+       后半句；字号固定在三级 caption 档（11px）并给足 1.45 行高，玻璃底上清晰可读。 */
+    font-size: var(--we-fs-caption, 11px); line-height: var(--we-lh-normal, 1.45);
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.72));
     overflow-wrap: anywhere; max-width: 100%;
   }
   .we-picker__ctl-side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }

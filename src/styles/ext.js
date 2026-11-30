@@ -24,10 +24,10 @@ const CSS_EXT = `
      自带一层极薄的玻璃底衬 —— 码图本身是**不透明白底 PNG**，深色主题下若直接
      贴在玻璃上会像一块补丁，故给它圆角 + 边框 + 一点呼吸空间。 */
   .we-about__lead { display: flex; flex-direction: column; gap: 8px; }
-  .we-about__lead-title { font-size: 0.95em; font-weight: 600; color: var(--we-ink, inherit); }
-  .we-about__p { margin: 0; font-size: 0.82em; line-height: 1.65; color: var(--we-ink-2, rgba(128, 128, 128, 0.9)); }
+  .we-about__lead-title { font-size: var(--we-fs-title, 15px); font-weight: 600; line-height: var(--we-lh-tight, 1.25); color: var(--we-ink, inherit); }
+  .we-about__p { margin: 0; font-size: var(--we-fs-body, 12px); line-height: 1.65; color: var(--we-ink-2, rgba(128, 128, 128, 0.9)); }
   .we-about__credits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-  .we-about__credit { font-size: 0.8em; line-height: 1.6; color: var(--we-ink-2, rgba(128, 128, 128, 0.9)); }
+  .we-about__credit { font-size: var(--we-fs-body, 12px); line-height: 1.6; color: var(--we-ink-2, rgba(128, 128, 128, 0.9)); }
   .we-about__star-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .we-about__star { font-size: 0.85em; font-weight: 600; }
   /* 实时 star 数（宿主代取）：跟着按钮同一行，数字用等宽数字位避免跳数时抖动。 */
@@ -69,12 +69,12 @@ const CSS_EXT = `
      所以下面这几条在没有模块的版本里没有渲染对象。 */
   .we-ext { display: flex; flex-direction: column; gap: 10px; }
   .we-ext__module {
-    display: flex; flex-direction: column; gap: 6px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
-    border-radius: 12px; background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));
+    border-radius: var(--we-radius-card, 12px); background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));
   }
   .we-ext__module-head { display: flex; align-items: center; gap: 8px; }
-  .we-ext__module-title { font-size: 0.85em; font-weight: 600; color: var(--we-ink, inherit); }
+  .we-ext__module-title { font-size: var(--we-fs-h1, 13px); font-weight: 600; line-height: var(--we-lh-tight, 1.25); color: var(--we-ink, inherit); }
   /* 模块级重置按钮↺：外观各节的节头与扩展模块头**共用同一枚**。
      margin-left: auto 把它推到行尾（两者都是 flex 行）。
      ⚠️ 与折叠三角同排时**必须让位**（见下面那条相邻选择器）：三角也靠 margin-left: auto
@@ -105,7 +105,7 @@ const CSS_EXT = `
      它是**操作区**不是分组卡（语义更准），同时那些按"分组卡位置"取窗口的判据不会被它干扰
      （3D 效果那一页正好有三张分组卡 + 本节排在末尾，用同名类名会挤掉「背景」）。 */
   .we-picker__section-reset-label {
-    font-size: 0.85em; font-weight: 600; color: var(--we-ink, inherit);
+    font-size: var(--we-fs-h1, 13px); font-weight: 600; line-height: var(--we-lh-tight, 1.25); color: var(--we-ink, inherit);
   }
 
   /* ── 「扩展」页签 · 性能监控（we-perf，src/extensions/ext-perf.js）──────────────────

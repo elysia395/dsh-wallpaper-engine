@@ -203,8 +203,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
 
   /* ── Current-wallpaper card: thumbnail + title + type + primary action. ── */
   .we-picker__current {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px; border-radius: 12px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px; border-radius: var(--we-radius-card, 12px);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.06));
   }
@@ -220,14 +220,19 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   }
   .we-picker__current-info { flex: 1; min-width: 0; }
   .we-picker__current-title {
-    font-size: 0.9em; font-weight: 500;
+    font-size: var(--we-fs-title, 15px); font-weight: 600;
+    line-height: 1.3; color: var(--we-ink, inherit);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* 类型 + 播放态：宽卡片里是标题下的独立一行（普通块级）。 */
-  .we-picker__current-meta { display: block; font-size: 0.75em; opacity: 0.55; margin-top: 2px; }
+  .we-picker__current-meta {
+    display: block; font-size: var(--we-fs-caption, 11px); font-weight: 400;
+    line-height: 1.4; color: var(--we-ink-2, rgba(128, 128, 128, 0.88));
+    margin-top: 4px;
+  }
   /* 播放失败 / 选择被过滤排除的原因: 紧跟在 meta 行下的一句可读说明，
      这两种情况都表现为「壁纸一片空白且无从下手」，故必须可见但克制。 */
-  .we-picker__current-error { font-size: 0.75em; opacity: 0.9; margin-top: 2px; color: #e5534b; }
+  .we-picker__current-error { font-size: var(--we-fs-caption, 11px); line-height: 1.4; opacity: 0.92; margin-top: 4px; color: #e5534b; }
 
   /* Primary action (选择壁纸): the ONE solid-accent control per view — accent
      is reserved for primary action + selection states, never decoration.
@@ -254,23 +259,24 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
 
   /* ── 壁纸属性面板 ─────────────────────────────────────────────────────── */
   .we-picker__props {
-    margin-top: 8px; padding: 10px; border-radius: 12px;
+    margin-top: 8px; padding: 12px 14px; border-radius: var(--we-radius-card, 12px);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.06));
-    display: flex; flex-direction: column; gap: 6px;
+    display: flex; flex-direction: column; gap: 8px;
   }
   .we-picker__props-head { display: flex; align-items: center; gap: 8px; }
-  .we-picker__props-title { font-size: 0.85em; font-weight: 600; }
-  .we-picker__props-note { flex: 1; min-width: 0; font-size: 0.75em; opacity: 0.6; }
-  .we-picker__props-hint { font-size: 0.75em; opacity: 0.85; color: #d29922; }
-  .we-picker__props-section { font-size: 0.78em; opacity: 0.6; margin-top: 6px; }
+  .we-picker__props-title { font-size: var(--we-fs-h1, 13px); font-weight: 600; color: var(--we-ink, inherit); }
+  .we-picker__props-note { flex: 1; min-width: 0; font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72)); }
+  .we-picker__props-hint { font-size: var(--we-fs-caption, 11px); opacity: 0.9; color: #d29922; }
+  .we-picker__props-section { font-size: var(--we-fs-caption, 11px); font-weight: 600; color: var(--we-ink-2, rgba(128, 128, 128, 0.85)); margin-top: 6px; }
   .we-picker__props-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .we-picker__props-label {
-    flex: 1; min-width: 0; font-size: 0.8em;
+    flex: 1; min-width: 0; font-size: var(--we-fs-h2, 12.5px); font-weight: 500;
+    color: var(--we-ink, inherit);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-picker__props-dot { margin-left: 4px; color: #2ea043; font-weight: 700; }
-  .we-picker__props-value { flex: 0 0 auto; min-width: 3.2em; text-align: right; font-size: 0.75em; opacity: 0.7; }
+  .we-picker__props-value { flex: 0 0 auto; min-width: 3.2em; text-align: right; font-size: var(--we-fs-caption, 11px); color: var(--we-ink-2, rgba(128, 128, 128, 0.85)); }
   .we-picker__props-check { flex: 0 0 auto; }
   .we-picker__props-color {
     flex: 0 0 auto; width: 46px; height: 22px; padding: 0; cursor: pointer;
@@ -431,8 +437,11 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
       animation: none !important;
     }
   }
-  .we-picker__slider-row { display: flex; align-items: center; gap: 10px; }
-  .we-picker__label { min-width: 28px; flex: 0 0 auto; color: var(--we-ink, inherit); font-size: 0.88em; }
+  .we-picker__slider-row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+  .we-picker__label {
+    min-width: 28px; flex: 0 0 auto; color: var(--we-ink, inherit);
+    font-size: var(--we-fs-h2, 12.5px); font-weight: 500; line-height: var(--we-lh-tight, 1.25);
+  }
   /* 滑杆行左侧那个标签可能是**第三方自填的槽名**（别的插件注册进来的元素组，槽名就是 data-slot，
      见 packages/parallax/src/parallax-layer.js 的插件组）：超长时不许把滑块与右侧数值挤出卡片 —— 可收缩 + 省略号。
      只作用于滑杆行内部，其它地方的 .we-picker__label（都是宿主自己的短标签）保持原样。 */
@@ -440,8 +449,9 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-picker__value {
-    min-width: 48px; text-align: right; flex: 0 0 auto;
-    padding: 2px 8px; border-radius: 999px; font-size: 0.72em;
+    min-width: 50px; text-align: right; flex: 0 0 auto;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 500; line-height: 1.2;
     background: var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.14));
     color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
   }
@@ -812,7 +822,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__rate {
     /* basis 用 auto 而不是 0：flex-basis:0 的项在换行计算里按 0 宽参与，11 个键
        会全挤在同一行、各自压到几像素。auto 让换行先看见每键的内容宽，再由父级分配剩余。 */
-    flex: 1 1 auto; min-width: 56px; height: var(--we-ui-h, 30px); padding: 0; text-align: center; font-size: 0.78em;
+    flex: 1 1 auto; min-width: 56px; height: var(--we-ui-h, 30px); padding: 0 8px; text-align: center;
+    font-size: var(--we-fs-body, 12px); font-weight: 500;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: var(--we-ui-radius, 8px); background: transparent; cursor: pointer;
     color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
@@ -821,7 +832,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__rate--active {
     background: var(--we-accent, #4f8cff);
     border-color: var(--we-accent, #4f8cff);
-    color: #fff;
+    color: var(--we-accent-ink, #fff);
+    font-weight: 600;
   }
   /* Rotation group editor thumbnail grid. */
   .we-picker__editor-grid {
