@@ -8,8 +8,14 @@
  */
 const WE_I18N_EN_PANEL = {
   // ── src/panel-tabs.js ──
-  "色彩与观感": "Color & look",
-  "画面取景": "Framing",
+  "画面滤镜": "Picture filters",
+  "构图与适配": "Framing & fit",
+  "取景偏移与缩放": "Framing offset & scale",
+  "视频播放": "Video playback",
+  "渲染高级参数": "Advanced render options",
+  "市场吸顶条裁切": "Market sticky-bar clip",
+  "界面与兼容": "Interface & compatibility",
+  "高级与诊断": "Advanced & diagnostics",
   "明暗与透明": "Opacity & dimming",
   "出图与抓帧": "Frame source & capture",
   "当前壁纸": "Current wallpaper",
@@ -285,7 +291,6 @@ const WE_I18N_EN_PANEL = {
   "吉祥物大小": "Mascot size",
   "还没有启用壁纸": "No wallpaper enabled yet",
   "选择一款壁纸后，可在这里调整模糊、亮度、适配、倍速等效果": "Pick a wallpaper to adjust blur, brightness, fit, speed and other effects here",
-  "画面": "Picture",
   "壁纸模糊": "Wallpaper blur",
   "亮度": "Brightness",
   "对比度": "Contrast",
@@ -380,7 +385,6 @@ const WE_I18N_EN_PANEL = {
   "启动时暂停": "Start paused",
   "重启后从暂停开始": "Begin paused after restart",
   "开启后每次重启 DSH 都从暂停状态开始（即使退出前正在播放）；已选壁纸与其他设置保留，点「播放」即可继续。关闭则维持启动即播放。": "When on, every DSH restart begins paused (even if it was playing when you quit). The selected wallpaper and your other settings are kept — press Play to resume. When off, startup keeps autoplaying as before.",
-  "实时渲染诊断": "Live rendering diagnostics",
   "live 诊断日志": "Live diagnostic log",
   "本会话有效 · 逐秒心跳读数": "This session only · per-second heartbeat readings",
   "开启后每秒记录一次渲染页心跳读数（fps / running / 暂停原因）与准备、领养、判失败事件；同时写入浏览器控制台和宿主诊断缓冲（GET /wallpaper-engine/diag-log）。排查 live 掉帧/降级时用，平时关着。": "When enabled, the render page's heartbeat readings (fps / running / pause reason) are logged once a second, along with prepare, adopt, and failure events; Also writes to the browser console and the host diagnostic buffer (GET /wallpaper-engine/diag-log). Use it when troubleshooting live frame drops or degradation; leave it off otherwise.",

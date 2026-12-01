@@ -234,25 +234,15 @@
 
   function renderAdvancedDiagSection(ctx) {
     const { onToggleLiveDiag, sel } = ctx;
+    if ((sel.type !== "scene" && sel.type !== "web") || sel.sceneLive === false) return null;
     return React.createElement(React.Fragment, null,
-    // ── 实时渲染诊断（本会话有效，不落盘）：只对**能走实时
-    //    渲染**的壁纸（场景 / 网页）显示 —— 视频、图片壁纸没有渲染页，摆出来是空的。──
-    (sel.type === "scene" || sel.type === "web") && sel.sceneLive !== false
-      && React.createElement("div", { className: "we-picker__section" },
-        React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染诊断")),
-        ),
-        // live 诊断日志（本会话有效，不落盘）：默认只记关键事件（准备就绪/领养/
-        // 首帧确认/判失败，每轮轮换 2–3 条，写在控制台与宿主诊断缓冲
-        // `/wallpaper-engine/diag-log`）；这里开的是**逐秒心跳读数**（fps/running/
-        // 暂停原因），排查「为什么没出帧」时用。
-        switchRow(
-          weT("live 诊断日志"), liveDiagVerbose(), onToggleLiveDiag, {
-            key: "scene-live-diag",
-            hint: weT("本会话有效 · 逐秒心跳读数"),
-            tooltip: weT("开启后每秒记录一次渲染页心跳读数（fps / running / 暂停原因）与准备、领养、判失败事件；同时写入浏览器控制台和宿主诊断缓冲（GET /wallpaper-engine/diag-log）。排查 live 掉帧/降级时用，平时关着。"),
-          }),
-      ),
+      React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+      switchRow(
+        weT("live 诊断日志"), liveDiagVerbose(), onToggleLiveDiag, {
+          key: "scene-live-diag",
+          hint: weT("本会话有效 · 逐秒心跳读数"),
+          tooltip: weT("开启后每秒记录一次渲染页心跳读数（fps / running / 暂停原因）与准备、领养、判失败事件；同时写入浏览器控制台和宿主诊断缓冲（GET /wallpaper-engine/diag-log）。排查 live 掉帧/降级时用，平时关着。"),
+        }),
     );
   }
 
