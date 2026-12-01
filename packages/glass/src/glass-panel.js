@@ -73,7 +73,7 @@ function renderAppearanceGlassSection(ctx) {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength,
     onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
-    onLeftSidebarGlass, onTitlebarGlass, onSidebarAlpha, onSidebarBlur, onSidebarColor,
+    onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onSidebarAlpha, onSidebarBlur, onSidebarColor,
     onSidebarContentAlpha, onSidebarContentColor, onSidebarGlass,
     onSidebarFollowGlobal, onSidebarFullClear, onFloaterSolidBase,
     onThinkingMode, onTableReadability, glassDetailOpen, onToggleGlassDetail, glassUiOpen, onToggleGlassUiSection,
@@ -393,6 +393,13 @@ function renderAppearanceGlassSection(ctx) {
           key: "titlebar-glass",
           hint: weT("标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
           tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。默认关。"),
+        }),
+        // #435：只把输入卡退回宿主原生；气泡/侧栏/设置窗的玻璃保持。与「思考块液态玻璃」
+        // 的「原生」挡相互独立（那一挡明确保留输入框玻璃）。
+        switchRow(weT("输入框保留原生"), sel.composerNative === true, onComposerNative, {
+          key: "composer-native",
+          hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
+          tooltip: weT("只影响对话输入框（composer）：把它的底色退回宿主原值，不再透壁纸、也不再吃玻璃霜。气泡、侧栏、设置窗口的玻璃不受影响；与「思考块液态玻璃」的「原生」挡可以同时开——那一挡只回退正文，本挡只回退输入框。"),
         }),
         sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
           key: "sidebar-glass-toggle",

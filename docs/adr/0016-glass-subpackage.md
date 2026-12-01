@@ -77,3 +77,20 @@ watch）留主包。
 - 宿主提供稳定的材质 / 层叠协议，玻璃包的绘制后端可整体替换时（同 ADR-0015 触发线）；
 - 玻璃需要自有宿主路由（如玻璃预设独立存储）时，再评估把 `/glass-presets` 是否随包走；
 - 玻璃与主包的桥接键集增长到失去枚举意义（>30 键）时，重新评估边界画法。
+
+
+## Amendment 1（#435）：输入框原生挡（composerNative）
+
+- **背景**：玻璃是整页皮肤。用户希望「只让输入框回到宿主原生，其余玻璃不变」，而既有
+  `thinkingNative` 挡明确把输入框留给玻璃。
+- **决策**：新增设置键 `composerNative`（默认关），只作用于 composer——在 `[data-composer-card]`
+  子树里把 `--dsw-specific-input-major` 重声明回宿主静态值（浅色 `--dsw-static-neutral-bluish-00`、
+  深色 `--dsw-static-neutral-bluish-850`，均带字面量兜底），并用 `:not([data-we-composer-native])`
+  挡住 composer 的玻璃规则（含软件渲染回退）。
+- **不做什么**：不碰气泡 / 侧栏 / 设置窗口；不碰工具弹卡（question / plan-review / approval 读同一枚
+  令牌，但它们是对话卡、不是输入框）；不提供「关掉规则但不回退令牌」的半玻璃中间态。
+- **判据**：`test/verify-glass-composer-native.mjs`（键 / 门控成对 / 两套宿主静态值 / composer 规则全量
+  门控 / 抹掉门控的负对照）。
+- **被否决的替代**：延迟 N ms 挂载（不可靠）；只关规则不回退令牌（半玻璃）；把整列钉回原生
+  （composerSeat 底衬会露出「输入区黑楔」）。
+
