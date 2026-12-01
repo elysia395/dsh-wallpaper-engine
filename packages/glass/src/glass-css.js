@@ -639,7 +639,7 @@ const CSS_GLASS = `
      弹卡不豁免**（用户口径：输入对话框保留玻璃），照旧吃霜/釉。
      气泡这条还带第二道 :not([role="tooltip"])：这一组是**恒挂**的（默认就生效），
      不加豁免就会给宿主 Tooltip 抹上白釉 + 模糊，详见上面那条注释。 */
-  body[data-we-glass-chat][data-we-glass-page] [data-composer-card],
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card],
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [class*="_bubble_"]:not([role="tooltip"]),
   /* Interactive tool popup cards read the SAME --dsw-specific-input-major
      token as the composer (question / plan-review / approval), so they turn
@@ -744,11 +744,11 @@ const CSS_GLASS = `
      descendants, so it can never become a containing block. Same blur radius,
      same --we-* tokens, same inset/radius → visually identical.
      把模糊改由 ::before 伪元素承载：伪元素没有 DOM 后代，不会成为 fixed 后代的包含块。 */
-  body[data-we-glass-chat][data-we-glass-page] [data-composer-card] {
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  body[data-we-glass-chat][data-we-glass-page] [data-composer-card]::before {
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1115,6 +1115,21 @@ const CSS_GLASS = `
     --dsw-alias-markdown-citation: var(--dsw-static-neutral-bluish-800, #353638);
     --dsw-alias-markdown-placeholder: var(--dsw-static-neutral-bluish-850, #2c2c2e);
   }
+  /* ── 输入框原生挡（composerNative，默认关；#435）─────────────────────────────
+     目标：只把输入卡（composer）退回宿主原生，气泡 / 侧栏 / 设置窗的玻璃不变。
+     做法与「正文原生挡」同形 —— 不靠关规则，而是把输入卡消费的令牌在**它自己的子树**里
+     重声明回宿主静态值（取自 @deepseek-ai/dsh-client-ui-theme 的 design-platform：
+     浅色 --dsw-static-neutral-bluish-00、深色 --dsw-static-neutral-bluish-850），
+     字面量兜底防宿主改令牌名。门控属性由 glass-layer.js 写/撤。
+     ⚠️ 工具弹卡（question / plan-review / approval）也读同一枚令牌，但它们是对话卡
+     而不是输入框，本挡不碰 —— 要覆盖它们得另开一个开关谈。 */
+  body[data-we-composer-native][data-we-glass-page] [data-composer-card] {
+    --dsw-specific-input-major: var(--dsw-static-neutral-bluish-00, #ffffff);
+  }
+  body[data-ds-dark-theme][data-we-composer-native][data-we-glass-page] [data-composer-card] {
+    --dsw-specific-input-major: var(--dsw-static-neutral-bluish-850, #2c2c2e);
+  }
+
   /* ── 左侧栏液态玻璃（宿主原生左栏的玻璃接管，默认关）────────────────────────────
      原生左栏（会话列表 / 工作区那一列）在壁纸下只是**透明的洞**（本插件把
      --dsw-specific-sidebar-fill 置为 transparent），没有霜、没有底色 —— 主题那套
@@ -1948,7 +1963,7 @@ const CSS_GLASS = `
      所以只关掉 backdrop-filter 仍然过透。这里让 ::before 自己变成近不透明底板：
      载体是同一块表面，模糊没了就由它兜住底色，配方与上面 .we-repo-panel 逐字相同
      （同一个 --we-surface-tint-light/dark / 92%，未新增 token 或机制）。 */
-  body[data-we-glass-fallback][data-we-glass-page] [data-composer-card]::before {
+  body[data-we-glass-fallback][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card]::before {
     background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent);
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1957,7 +1972,7 @@ const CSS_GLASS = `
      输入卡 ::before 被刷成 92% 纯白，与周围的深色面板不是一种材质。深色孪生多一层
      [data-ds-dark-theme]（特异性更高，不依赖书写顺序），与本块左栏 / 标题栏 / 设置窗
      那三对同法，配方逐字相同、只换 --we-surface-tint-dark。 */
-  body[data-ds-dark-theme][data-we-glass-fallback][data-we-glass-page] [data-composer-card]::before {
+  body[data-ds-dark-theme][data-we-glass-fallback][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card]::before {
     background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent);
   }
   /* A near-opaque canvas is only the no-frost fallback, never normal chat. */

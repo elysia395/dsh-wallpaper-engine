@@ -253,6 +253,9 @@ function applyGlassLayer() {
   // data-we-thinking-glass（互斥在门控层保证，UI 的三挡分段只是维持两键一致）。
   // 原生挡的 CSS 语义见样式表「正文原生挡」块：正文子树（气泡 / markdown 家族）
   // 令牌退回宿主原生值，画布与输入框不碰。
+  // 输入框原生挡（#435）：与 thinkingNative 独立 —— 这一挡只把 composer 退回原生。
+  if (selection.composerNative && !skinYield) document.body.setAttribute("data-we-composer-native", "on");
+  else document.body.removeAttribute("data-we-composer-native");
   if (selection.thinkingNative && !skinYield) document.body.setAttribute("data-we-thinking-native", "on");
   else document.body.removeAttribute("data-we-thinking-native");
   const thinkingGlass = selection.thinkingGlass && !selection.thinkingNative && !skinYield;
@@ -351,6 +354,7 @@ function disposeGlassLayer() {
   // 三挡的另一半（对话区原生挡）同批：漏撤 ⇒ 卸载后对话区令牌仍被钉回原生值。
   document.body.removeAttribute("data-we-thinking-glass");
   document.body.removeAttribute("data-we-thinking-native");
+  document.body.removeAttribute("data-we-composer-native");
   document.body.removeAttribute("data-we-table-readability");
   // ⚠️ W5 新增的三个门控属性**也必须在这里撤掉**（与上面两个同批）：
   //    漏掉它们 ⇒ 插件被禁用 / HMR 卸载后，宿主 DOM 上仍留着 `data-we-glass-chat` /
