@@ -16,6 +16,8 @@
 
 ### 未发布（子路径部署与远程 web 壁纸 · 镜面高光强度 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档 · 删除壁纸（只删自己的），2026-11-30）
 
+- **加固：#437 同族的三种「ACL 收紧落错对象」都被当场拒绝**。① `lockDownDir()` 先 `lstat`：目标若是符号链接 / junction 就直接跳过 —— `icacls` 与 `chmod` 默认作用于**链接目标**，用户把 `depotdl-home` 搬到别的盘时收紧的就是那个目录；② 建目录后再确认它真是目录（同名文件 / 指向文件的路径都会让 icacls 落到错对象）；③ `hardenCredentialFile()` 与 EPERM 自愈那条 `/grant:r` 只接受**普通文件**，路径若是目录就 warn 跳过 —— 不带 `(OI)(CI)` 的 `/inheritance:r` 正是 #437 的配方。判据：`verify-workshop` 新增一张调用点白名单（只允许 `homeDir()`，局部别名指向数据目录同样判红）+ 两条真机行为用例（junction 目标 ACL / 权限位逐字不变、目录被拒绝且 ACL 不变），均带负对照。
+
 - **修：#270 的诊断盲区 —— 玻璃关掉时 `noteLiveStall` 一行都不记，「关玻璃做对照」必然假阴性**。旧实现第一行是 `if (liveGuardIsDisabled() || !liveGuardGlassOn() || !isEffectivelyPlaying()) return;`，于是 `live-guard` 那行诊断只在玻璃开着时出现：报告者拿到的 101 次 ≥1.2s 停顿**全部**是 `glass=on`，没法回答「关掉玻璃还有没有」。玻璃关 ≠ 没有卡顿 —— scene 渲染页与 UI 同线程，这笔账和 `backdrop-filter` 是两笔。现在拆两态：玻璃开 ⇒ 照旧开窗降帧；玻璃关 ⇒ 只记一行 `stall=<ms>ms glass=off`（**不降帧、不写 `liveGuardUntil`**），并按 `LIVE_GUARD_OFF_LOG_MS`（2s）节流、被并掉的用 `(+N)` 带出次数，免一次主线程风暴把诊断环形缓冲刷满（每行都是一个 `/diag` 请求）。判据：`verify-scene-live` 的 #270 两条 —— 一条钉「两态都留证据 + 节流」；一条钉顺序「玻璃关分支必须在 `liveGuardStep` 之前 return」，否则对照组仍会被降帧污染。
 
 - **修：保存 Steam 凭据会把整个插件数据目录的权限改坏，表现为「已下载壁纸消失 + 下载工具未安装」（PR #437 引入，未发版）**。`persistCredentials()` 里调了 `lockDownDir(pluginDataDir())`，它对**数据目录根**执行 `icacls <dir> /inheritance:r /grant:r <user>:F`：根目录被改成「只有当前用户」，而且授权没带 `(OI)(CI)` ⇒ 根下的 `uploads` / `depotdownloader` / `cache` / `thumbs` … 全部失去继承来的访问权。宿主随后读自己的目录得到 `EPERM`：库存里一个 `up-*` 都不剩、下载工具被判「未安装」、上传写不进去 —— **文件本身没丢**。凭据文件本来就由 `hardenCredentialFile()` 做文件级收紧（`inheritance:r` + 仅当前用户），数据目录不需要、也不该被动；`lockDownDir()` 现在只用于 `depotdl-home` 这类专用私有目录，且授权改为 `(OI)(CI)F` 让子项可继承。判据：`verify-workshop` 新增「保存凭据不收紧数据目录 ACL」的行为用例（Windows 上真建子目录再写凭据）+ 源码面负对照。
