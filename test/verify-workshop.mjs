@@ -17,7 +17,8 @@
 import { strict as assert } from 'node:assert';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, chmodSync, statSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { getCACertificates } from 'node:tls';
 
@@ -36,6 +37,7 @@ import {
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
+  __aclTestSeam,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
@@ -378,6 +380,102 @@ check('lockDownDir 只用于专用私有目录，授权带 (OI)(CI)', () => {
   assert.ok(callsLockDown('function persistCredentials(obj, logFn) {\n  lockDownDir(pluginDataDir(), logFn);\n}'),
     '负对照：判据抓不住「对数据目录调 lockDownDir」的坏形态');
   assert.ok(dm.includes('(OI)(CI)F'), 'lockDownDir 的授权没有继承到子项（子目录会失去权限）');
+});
+
+// ── #437 加固：三个「收紧落错对象」的入口都必须有硬拦截 ──────────────────────
+// 事故配方是「目录级 /inheritance:r + 不带 (OI)(CI) + 落在共享根」。前面三条判据只钉住了
+// 「persistCredentials 别对数据目录收紧」；下面把另外三种落错对象的方式也钉死：
+//   ① 链接 / junction 目标（icacls / chmod 默认跟随链接）；
+//   ② 文件级收紧落到目录上（就是 #437 的配方）；
+//   ③ 将来新增的 lockDownDir 调用点（白名单：只允许 homeDir()）。
+check('lockDownDir 调用点白名单：只允许 homeDir()（负对照：数据目录判红）', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const callsOf = (src) => [...src.matchAll(/\n\s*lockDownDir\(\s*([^,]+),/g)].map((m) => m[1].trim());
+  // 允许 homeDir() 字面量与它的局部别名（const home = homeDir()）——别名本身也要有据可查。
+  const aliasesOf = (src) => new Set([...src.matchAll(/const\s+(\w+)\s*=\s*homeDir\(\);/g)].map((m) => m[1]));
+  const offenders = (src) => {
+    const aliases = aliasesOf(src);
+    return callsOf(src).filter((a) => !/^homeDir\(\)$/.test(a) && !aliases.has(a));
+  };
+  const calls = callsOf(dm);
+  assert.ok(calls.length >= 1, '判据空转：源码里没找到 lockDownDir 调用');
+  assert.ok(aliasesOf(dm).size >= 1, '找不到 homeDir() 的局部绑定（判据不得空转）');
+  assert.deepEqual(offenders(dm), [], '存在非 homeDir() 的 lockDownDir 调用：' + JSON.stringify(calls));
+  // 负对照：PR #437 的坏形态（直接传数据目录）必须被同一条判据判红。
+  assert.deepEqual(offenders('function f() {\n  lockDownDir(pluginDataDir(), log);\n}'), ['pluginDataDir()'],
+    '负对照没有生效');
+  // 负对照 2：把局部别名指向数据目录也必须判红（别名不能成为后门）。
+  assert.deepEqual(offenders('function f() { const home = pluginDataDir();\n  lockDownDir(home, log);\n}'), ['home'],
+    '负对照没有生效：别名被换成数据目录也判不出来');
+  // 负对照：PR #437 的坏形态必须被同一条判据判红。
+  const bad = callsOf('function f() {\n  lockDownDir(pluginDataDir(), log);\n}');
+  assert.deepEqual(bad, ['pluginDataDir()'], '负对照没有生效');
+  assert.deepEqual(bad.filter((a) => !/^homeDir\(\)$/.test(a)), ['pluginDataDir()'], '负对照没有生效');
+});
+
+check('文件级收紧拒绝非普通文件；自愈 /grant 同样只认普通文件（含负对照）', () => {
+  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const from = dm.indexOf('function hardenCredentialFile(');
+  const to = dm.indexOf('function lockDownDir(');
+  assert.ok(from > 0 && to > from, '找不到 hardenCredentialFile（判据不得空转）');
+  const body = dm.slice(from, to);
+  assert.ok(/isRegularFile\(file\)/.test(body), 'hardenCredentialFile 没有「必须是普通文件」的前置判据');
+  assert.ok(/isRegularFile\(credentialsPath\(\)\)/.test(dm), '自愈 /grant:r 路径没有普通文件判据');
+  assert.ok(/isReparseTarget\(dir\)/.test(dm), 'lockDownDir 没有链接 / junction 拦截');
+  // 负对照：把判据删掉的形态必须判红（正则本身不恒真）。
+  assert.ok(!/isRegularFile\(file\)/.test('function hardenCredentialFile(file, logFn) { const sid = currentSid(); }'),
+    '负对照没有生效：判据在删掉守护的形态上仍然是绿的');
+});
+
+check('链接 / junction 目标不被收紧（真机行为：ACL 与权限位逐字不变）', () => {
+  assert.equal(typeof __aclTestSeam?.lockDownDir, 'function', '没有拿到 ACL 测试出口');
+  const base = mkdtempSync(join(tmpdir(), 'dsh-acl-link-'));
+  const target = join(base, 'target');
+  const link = join(base, 'depotdl-home');
+  mkdirSync(target, { recursive: true });
+  writeFileSync(join(target, 'keep.txt'), 'x');
+  try {
+    try { symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir'); }
+    catch { console.log('  (跳过：本机无法创建 junction / 符号链接)'); return; }
+    if (process.platform !== 'win32') chmodSync(target, 0o755);
+    // ACL 快照：POSIX 读权限位；Windows 读 icacls。拿不到（受限环境 spawn 被拒）按环境跳过，
+    // 但「拒绝日志 + 目标内容还在」始终断言 —— 它们才是拦截本身。
+    const snapshot = () => {
+      if (process.platform !== 'win32') return statSync(target).mode & 0o777;
+      try { return execFileSync('icacls', [target], { encoding: 'utf8' }); } catch { return null; }
+    };
+    const before = snapshot();
+    const logs = [];
+    __aclTestSeam.lockDownDir(link, (m) => logs.push(String(m)));
+    assert.ok(logs.some((m) => /链接|junction/.test(m)), '没有拒绝链接目标（日志里也没有说明）');
+    const after = snapshot();
+    if (before !== null && after !== null) assert.deepEqual(after, before, '链接目标被改动了（ACL / 权限位变了）');
+    else console.log('  (本机拿不到 ACL 快照，跳过逐字比对：拦截日志已断言)');
+    assert.ok(existsSync(join(target, 'keep.txt')), '目标目录内容被动了');
+  } finally { rmSync(base, { recursive: true, force: true }); }
+});
+
+check('文件级收紧拒绝目录（真机行为：目录 ACL 不变）', () => {
+  assert.equal(typeof __aclTestSeam?.hardenCredentialFile, 'function', '没有拿到 ACL 测试出口');
+  const base = mkdtempSync(join(tmpdir(), 'dsh-acl-dir-'));
+  const dir = join(base, 'as-credential');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'keep.txt'), 'x');
+  try {
+    const snapshot = () => {
+      if (process.platform !== 'win32') return null;
+      try { return execFileSync('icacls', [dir], { encoding: 'utf8' }); } catch { return null; }
+    };
+    const before = snapshot();
+    const logs = [];
+    __aclTestSeam.hardenCredentialFile(dir, (m) => logs.push(String(m)));
+    if (process.platform === 'win32') {
+      assert.ok(logs.some((m) => /不是普通文件/.test(m)), '没有拒绝目录');
+      const after = snapshot();
+      if (before !== null && after !== null) assert.deepEqual(after, before, '目录 ACL 被改了（这就是 #437 的形态）');
+      else console.log('  (本机拿不到 ACL 快照，跳过逐字比对：拒绝日志已断言)');
+    }
+  } finally { rmSync(base, { recursive: true, force: true }); }
 });
 
 check('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', () => {
