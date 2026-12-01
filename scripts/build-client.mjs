@@ -352,9 +352,9 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/panel-tabs/effects.js',
-    why: '「播放」页签的三个节渲染器：滑块 / 实时帧 / 出图来源（从 src/panel-tabs.js 按域拆出；倍速·帧率上限与适配·翻转两节住在 packages/media-bridge 的浏览器半边，ADR-0013/ADR-0014）',
+    why: '「播放」页签的节渲染器：滤镜 / 取景 / 明暗 / 实时渲染 / 出图抓帧（从 src/panel-tabs.js 按域拆出；倍速·帧率上限与适配·翻转两节住在 packages/media-bridge 的浏览器半边，ADR-0013/ADR-0014）',
     markers: ['function renderEffectsSlidersSection(ctx) {',
-      '    const { onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onScrim, onWallpaperBlur, onWallpaperOpacity, sel } = ctx;'],
+      '    const { onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onWallpaperBlur, sel } = ctx;'],
   },
   {
     file: 'src/panel-tabs/advanced.js',

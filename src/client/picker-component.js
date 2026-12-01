@@ -242,8 +242,8 @@ function WallpaperPicker() {
   //    生成，避免把同一段"读-写-翻转"抄三遍（抄三遍就一定会有一处漏写 localStorage）。
   //    名字必须以 `use` 开头：它内部调 `React.useState`，React 的规则要求 hook 只能从
   //    组件或**另一个 hook** 里以固定顺序调用（三次调用顺序恒定 ⇒ 合法）。
-  const usePickerSectionOpen = (key) => {
-    const [open, setOpen] = React.useState(() => readSavedPickerOpen(key));
+  const usePickerSectionOpen = (key, defaultOpen) => {
+    const [open, setOpen] = React.useState(() => readSavedPickerOpen(key, defaultOpen));
     const toggle = () => setOpen((prev) => {
       const next = !prev;
       writeSavedPickerOpen(key, next);
@@ -251,10 +251,11 @@ function WallpaperPicker() {
     });
     return [open, toggle];
   };
-  const [pickerDetailOpen, togglePickerDetailSection] = usePickerSectionOpen(PICKER_DETAIL_OPEN_KEY);
-  const [pickerGlassUiOpen, togglePickerGlassUiSection] = usePickerSectionOpen(PICKER_GLASS_UI_OPEN_KEY);
-  const [pickerCornersOpen, togglePickerCornersSection] = usePickerSectionOpen(PICKER_CORNERS_OPEN_KEY);
-  const [pickerPresetsOpen, togglePickerPresetsSection] = usePickerSectionOpen(PICKER_PRESETS_OPEN_KEY);
+  const [pickerDetailOpen, togglePickerDetailSection] = usePickerSectionOpen(PICKER_DETAIL_OPEN_KEY, false);
+  const [pickerGlassUiOpen, togglePickerGlassUiSection] = usePickerSectionOpen(PICKER_GLASS_UI_OPEN_KEY, true);
+  const [pickerGlassZonesOpen, togglePickerGlassZonesSection] = usePickerSectionOpen(PICKER_GLASS_ZONES_OPEN_KEY, true);
+  const [pickerCornersOpen, togglePickerCornersSection] = usePickerSectionOpen(PICKER_CORNERS_OPEN_KEY, false);
+  const [pickerPresetsOpen, togglePickerPresetsSection] = usePickerSectionOpen(PICKER_PRESETS_OPEN_KEY, true);
 
   // 本机字体清单的触发点**两处都有**（三次修订）：字体节回到设置页之后，
   // 这里也要一份 —— 否则「全局字族」那排下拉在本档是空的死旋钮（清单由宿主现扫描）。
@@ -446,6 +447,7 @@ function WallpaperPicker() {
       // 「主题预设」：与其他节同口径升折叠节 —— 只在设置页画 ⇒ 没有侧栏半边。
       detailOpen: pickerDetailOpen, onToggleDetailSection: togglePickerDetailSection,
       glassUiOpen: pickerGlassUiOpen, onToggleGlassUiSection: togglePickerGlassUiSection,
+      glassZonesOpen: pickerGlassZonesOpen, onToggleGlassZonesSection: togglePickerGlassZonesSection,
       cornersOpen: pickerCornersOpen, onToggleCornersSection: togglePickerCornersSection,
       // 模块级重置：外观页签下每个模块（主题 / 细节 / 玻璃 UI / 侧边栏圆角 /
       // 全局 UI 配色 / 全局字体）节头右端各一枚 ↺。
