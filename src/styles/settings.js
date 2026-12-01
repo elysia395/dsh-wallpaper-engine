@@ -446,20 +446,20 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   /* 账号 / 下载工具状态条（搜索框上方常驻） */
   .we-workshop__acct {
     display: flex; flex-direction: column; gap: 4px; flex: none;
-    padding: 6px 8px; border-radius: 8px; font-size: .8em;
+    padding: 8px 10px; border-radius: 8px; font-size: var(--we-fs-body, 12px);
     background: var(--we-field-bg, rgba(128,128,128,.08));
     border: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.18));
   }
   .we-workshop__acct-row {
     display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   }
-  .we-workshop__acct-hint { opacity: .75; }
+  .we-workshop__acct-hint { opacity: .78; }
   .we-workshop__acct-ok { color: #2e7d32; }
   .we-workshop__acct-warn { color: #b26a00; }
   .we-workshop__acct-pending { color: #b26a00; }
   /* 按钮统一靠右（左侧文字 / 右侧按钮，两端分开）；margin-left:auto 把它推到行尾，
      多按钮（直连/国内加速）时一起靠右排列。错误提示紧贴文字侧，不抢位。 */
-  .we-workshop__acct-btn { padding: 3px 12px; font-size: .95em; line-height: 1.6; margin-left: auto; }
+  .we-workshop__acct-btn { padding: 3px 12px; font-size: var(--we-fs-body, 12px); line-height: 1.5; margin-left: auto; }
   .we-workshop__acct-btn + .we-workshop__acct-btn { margin-left: 6px; }
 
   .we-workshop__toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -467,7 +467,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     flex: 1 1 160px; min-width: 120px; padding: 5px 9px; border-radius: 8px;
     border: 1px solid var(--we-line, rgba(128,128,128,.28));
     background: var(--we-field-bg, rgba(255,255,255,.06)); color: var(--we-ink, inherit);
-    font: inherit; font-size: .86em;
+    font: inherit; font-size: var(--we-fs-body, 12px);
   }
   .we-workshop__select { flex: 0 0 auto; }
   .we-workshop__filter-btn--on { border-color: var(--we-accent-src, #4f8cff); }
@@ -490,7 +490,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     display: flex; align-items: center; gap: 8px; flex: none;
     padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.22));
   }
-  .we-workshop__drawer-title { font-size: 0.92em; font-weight: 600; }
+  .we-workshop__drawer-title { font-size: var(--we-fs-h1, 13px); font-weight: 600; }
   .we-workshop__drawer-actions { margin-left: auto; display: flex; gap: 6px; }
   .we-workshop__drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
   .we-workshop__fsec { padding: 6px 0; border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.12)); }
@@ -498,34 +498,34 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__fsec-head { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
   .we-workshop__fsec-head::-webkit-details-marker { display: none; }
   .we-workshop__fsec[open] > .we-workshop__fsec-head { margin-bottom: 6px; }
-  .we-workshop__fsec-title { font-size: 0.8em; font-weight: 600; opacity: 0.85; }
+  .we-workshop__fsec-title { font-size: var(--we-fs-body, 12px); font-weight: 600; opacity: 0.9; }
   .we-workshop__fsec-count {
-    padding: 0 6px; font-size: 0.68em; border-radius: 8px;
-    background: var(--we-accent-src, #4f8cff); color: #fff;
+    padding: 0 6px; font-size: 10px; border-radius: 8px;
+    background: var(--we-accent-src, #4f8cff); color: var(--we-accent-ink, #fff);
   }
   .we-workshop__filter-group { display: flex; flex-direction: column; gap: 4px; }
-  .we-workshop__filter-title { font-size: .78em; opacity: .8; font-weight: 600; }
+  .we-workshop__filter-title { font-size: var(--we-fs-caption, 11px); opacity: .85; font-weight: 600; }
   .we-workshop__chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .we-workshop__chip {
-    padding: 2px 9px; border-radius: 999px; font-size: .76em; cursor: pointer;
+    padding: 2px 9px; border-radius: 999px; font-size: var(--we-fs-caption, 11px); cursor: pointer;
     border: 1px solid var(--we-line, rgba(128,128,128,.28));
     background: transparent; color: inherit;
   }
-  .we-workshop__chip--on { background: var(--we-accent-src, #4f8cff); color: #fff; border-color: transparent; }
+  .we-workshop__chip--on { background: var(--we-accent-src, #4f8cff); color: var(--we-accent-ink, #fff); border-color: transparent; }
   .we-workshop__results { display: flex; flex-direction: column; gap: 6px; }
   /* 下载按钮：卡片是固定高 92px 的 overflow:hidden 容器，图片/类型/标题都是绝对定位。
      按钮也必须绝对定位（压在标题栏右侧），否则会落到卡片外被裁掉 —— 用户实测"看不到下载按钮"。 */
   /* 「已下载」标：卡片左上/右上角小徽标（picker 卡与侧栏卡共用）。绿色小圆角。 */
   .we-workshop__downloaded {
     position: absolute; left: 4px; bottom: 4px; z-index: 3;
-    padding: 1px 7px; font-size: 0.66em; line-height: 1.6; border-radius: 5px;
+    padding: 1px 7px; font-size: 10px; line-height: 1.5; border-radius: 5px;
     background: rgba(67, 160, 71, 0.92); color: #fff; pointer-events: none;
   }
   /* 右上角统一小标签：下载按钮 / 下载中状态 / 已下载 徽标（picker 卡与侧栏卡共用）。
      统一放右上角，卡片底部只留标题，不再被按钮遮挡。 */
   .we-workshop__action {
     position: absolute; top: 4px; right: 4px; z-index: 3;
-    padding: 2px 8px; font-size: 0.68em; line-height: 1.5; border-radius: 5px;
+    padding: 2px 8px; font-size: 10px; line-height: 1.45; border-radius: 5px;
     border: 0; cursor: pointer; white-space: nowrap;
   }
   .we-workshop__action--dl { background: rgba(79, 140, 255, 0.95); color: #fff; }
@@ -539,7 +539,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
 
   .we-workshop__dl-btn {
     position: absolute; right: 4px; bottom: 4px; z-index: 3;
-    padding: 2px 9px; font-size: 0.7em; line-height: 1.5;
+    padding: 2px 9px; font-size: 10px; line-height: 1.45;
     border: 0; border-radius: 5px; cursor: pointer;
     background: rgba(79, 140, 255, 0.92); color: #fff;
   }
@@ -547,17 +547,17 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__dl-btn:disabled { background: rgba(120,120,120,0.85); cursor: default; }
   .we-workshop__more { align-self: center; margin: 6px 0; }
   .we-workshop__notice {
-    padding: 6px 10px; border-radius: 8px; font-size: .8em;
+    padding: 6px 10px; border-radius: 8px; font-size: var(--we-fs-body, 12px);
     background: rgba(255,170,0,.12); border: 1px solid rgba(255,170,0,.35);
   }
-  .we-workshop__error { color: #e5484d; font-size: .78em; }
+  .we-workshop__error { color: #e5484d; font-size: var(--we-fs-caption, 11px); }
   .we-workshop__install {
     display: flex; flex-direction: column; gap: 8px; padding: 14px;
     border: 1px dashed var(--we-line, rgba(128,128,128,.35)); border-radius: 10px;
   }
-  .we-workshop__install-title { font-weight: 600; font-size: .92em; }
-  .we-workshop__install-desc { font-size: .82em; line-height: 1.5; opacity: .9; }
-  .we-workshop__install-license { font-size: .72em; opacity: .65; }
+  .we-workshop__install-title { font-weight: 600; font-size: var(--we-fs-h1, 13px); }
+  .we-workshop__install-desc { font-size: var(--we-fs-body, 12px); line-height: 1.5; opacity: .9; }
+  .we-workshop__install-license { font-size: var(--we-fs-caption, 11px); opacity: .7; }
   .we-workshop__install-btn { align-self: flex-start; }
   .we-workshop__install-progress { display: flex; flex-direction: column; gap: 5px; }
   .we-workshop__bar { height: 6px; border-radius: 3px; overflow: hidden; background: rgba(128,128,128,.25); }
@@ -567,7 +567,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__cred-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .we-workshop__cred-actions { display: flex; gap: 6px; }
   .we-workshop__tasks { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--we-line, rgba(128,128,128,.2)); padding-top: 8px; }
-  .we-workshop__task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8em; }
+  .we-workshop__task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--we-fs-body, 12px); }
   .we-workshop__task-title { font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
   /* 登录面板（扫码为主 / 密码备用） */
@@ -579,7 +579,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   /* 页签仍从左侧起排（靠左更符合「选项卡」习惯），上方两行与二维码、状态行整体居中。 */
   .we-workshop__login-tabs { display: flex; gap: 6px; align-self: flex-start; }
   .we-picker__btn--on { outline: 2px solid var(--we-accent-src, #4f8cff); outline-offset: -2px; }
-  .we-workshop__qr-tip { font-size: .82em; opacity: .8; text-align: center; }
+  .we-workshop__qr-tip { font-size: var(--we-fs-body, 12px); opacity: .82; text-align: center; }
   /* 二维码：DD 打印的 Unicode 方块图。等宽 + 行高 1 + 字之间不留缝，方块才会拼成实心方阵。
      方块字符在多数等宽字体里宽高约 1:2，故用 line-height:1 让竖向不留空、横向靠 font-size 撑开。 */
   .we-workshop__qr {
@@ -591,7 +591,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   /* 二维码由 canvas 逐模块绘制，模块一定是正方形（<pre> 会受字体宽高比影响被拉长）。 */
   .we-workshop__qr-canvas { display: block; margin: 0 auto; width: min(260px, 100%); height: auto; image-rendering: pixelated; background: #fff; border-radius: 8px; }
-  .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .85em; }
+  .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: var(--we-fs-body, 12px); }
 
 `;
 

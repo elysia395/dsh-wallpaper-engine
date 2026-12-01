@@ -104,13 +104,13 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   @keyframes we-notice-in { from { opacity: 0; transform: translate(-50%, 12px); } }
-  .we-update-notice__title { font-weight: 600; font-size: 0.95em; flex: 0 0 auto; }
+  .we-update-notice__title { font-weight: 600; font-size: 14px; flex: 0 0 auto; }
   /* 正文区是**唯一**可滚动的那一块（面板限高后条目再多也不顶出屏幕）；min-height: 0
      是 flex 子项能真正缩小/滚动的前提 —— 少了它 overflow-y: auto 永远不触发
      （与侧栏列表那处踩过的坑同形）。配图在正文区里一起滚。 */
-  .we-update-notice__body { font-size: 0.82em; line-height: 1.5; opacity: 0.92; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+  .we-update-notice__body { font-size: 12px; line-height: 1.5; opacity: 0.92; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
   .we-update-notice__body p { margin: 0 0 6px; }
-  .we-update-notice__hint { font-size: 0.78em; opacity: 0.6; }
+  .we-update-notice__hint { font-size: 11px; opacity: 0.65; }
   .we-update-notice__btn { align-self: flex-end; }
   /* 公告配图：随包 JPEG，/about-qr 路由直出。方图不能全宽吃满 600px 面板（正文条目加起来
      已经很高，小窗口会顶出视口）——限高 26vh、宽度跟随、居中（用户口径：38vh 在 1080p 下
@@ -120,7 +120,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     /* 面板限高后允许配图先让位（min-height: 0 是 img 能在 flex 里缩小的前提：
        img 的固有尺寸会当 min-content，不给 0 就永远不缩）；正文区随后才滚动。 */
     flex: 0 1 auto; min-height: 0; }
-  .we-update-notice__art-cap { font-weight: 600; font-size: 0.85em; text-align: center; flex: 0 0 auto; }
+  .we-update-notice__art-cap { font-weight: 600; font-size: 12.5px; text-align: center; flex: 0 0 auto; }
   /* 大字提示（用户口径）：用户总忽略公告 ⇒ 「侧边栏只是简略版」这一段用 16pt（≈21px，
      约正文两倍）放大喊话。pt 是绝对单位，不吃正文 0.82em 的缩放，行高单独给 1.45
      免得大字挤成一团。 */
@@ -197,7 +197,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     padding-bottom: 10px;
     border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
   }
-  .we-repo-panel__title { font-weight: 600; font-size: 0.95em; white-space: nowrap; }
+  .we-repo-panel__title { font-weight: 600; font-size: 14px; white-space: nowrap; }
   /* Body: THE scroll container（内容 = QuickPanel 快捷播放面板）。 */
 .we-repo-panel__body {
     flex: 1; min-height: 0;
@@ -412,7 +412,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__ws-controls .we-workshop__select { flex: 1 1 auto; min-width: 0; }
   .we-qp__ws-results { display: flex; flex-direction: column; gap: 2px; min-height: 0; }
   /* 行内「下载」按钮：复用 .we-qp__item 的行布局，按钮压在行尾。 */
-  .we-qp__ws-dl { padding: 2px 10px; font-size: 0.72em; line-height: 1.5; flex: 0 0 auto; }
+  .we-qp__ws-dl { padding: 2px 10px; font-size: var(--we-fs-caption, 11px); line-height: 1.5; flex: 0 0 auto; }
   .we-qp__ws-dl--done { opacity: 0.7; }
 
   .we-qp__card > .we-qp__ws-dl {
@@ -560,17 +560,17 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   }
   .we-qp__card-type {
     position: absolute; top: 4px; left: 4px; padding: 1px 5px;
-    font-size: 0.7em; line-height: 1.5; border-radius: 4px;
-    color: #fff; background: rgba(0, 0, 0, 0.55);
+    font-size: 10px; line-height: 1.45; border-radius: 4px;
+    color: #fff; background: rgba(0, 0, 0, 0.58);
   }
   .we-qp__card-badge {
     position: absolute; top: 4px; right: 4px; padding: 1px 5px;
-    font-size: 0.7em; line-height: 1.5; border-radius: 4px; font-weight: 600;
-    color: #fff; background: color-mix(in srgb, var(--we-accent, #4f8cff) 88%, transparent);
+    font-size: 10px; line-height: 1.45; border-radius: 4px; font-weight: 600;
+    color: var(--we-accent-ink, #fff); background: color-mix(in srgb, var(--we-accent, #4f8cff) 88%, transparent);
   }
   .we-qp__card-empty {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-size: 0.75em; color: var(--we-ink-3, rgba(128, 128, 128, 0.65));
+    font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72));
   }
   .we-qp__item {
     position: relative;
@@ -600,7 +600,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      .we-picker__card-del 同一口径 —— 只删插件自己的，WE 库的在问句行里指路。 */
   .we-qp__item-del {
     position: absolute; right: 4px; top: 50%; transform: translateY(-50%); z-index: 2;
-    padding: 1px 6px; font-size: 0.7em; line-height: 1.5; border: 0; border-radius: 4px;
+    padding: 1px 6px; font-size: 10px; line-height: 1.45; border: 0; border-radius: 4px;
     background: rgba(190, 50, 50, 0.9); color: #fff; cursor: pointer;
     opacity: 0; pointer-events: none;
   }
@@ -614,7 +614,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   }
   .we-qp__card-del {
     position: absolute; right: 4px; bottom: 26px; z-index: 2;
-    padding: 1px 6px; font-size: 0.7em; line-height: 1.5; border: 0; border-radius: 4px;
+    padding: 1px 6px; font-size: 10px; line-height: 1.45; border: 0; border-radius: 4px;
     background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer;
     opacity: 0;
   }
