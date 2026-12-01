@@ -265,6 +265,8 @@
   const QP_UI_COLOR_OPEN_KEY = "dsh-wallpaper-engine:qp-ui-color-open";
   const QP_DETAIL_OPEN_KEY = "dsh-wallpaper-engine:qp-detail-open";
   const QP_GLASS_UI_OPEN_KEY = "dsh-wallpaper-engine:qp-glass-ui-open";
+  const QP_GLASS_ZONES_OPEN_KEY = "dsh-wallpaper-engine:qp-glass-zones-open";
+  const QP_GLASS_ZONES_EXPAND_KEY = "dsh-wallpaper-engine:qp-glass-zones-expand";
   const QP_CORNERS_OPEN_KEY = "dsh-wallpaper-engine:qp-corners-open";
   // ⚠️ 「详细玻璃调节」是**子门**（管玻璃节内部的高级行），与整节门不是一回事，默认仍收起。
   /**
@@ -410,7 +412,7 @@
         // 「壁纸属性」）。求星之类不是日常动作，不放这里 —— 求星入口在「关于」页常驻
         //（Star 按钮 + 重看公告按钮）与更新公告配图下那行，都不占这一行。
         React.createElement("button", {
-          className: "we-picker__btn", type: "button",
+          className: "we-picker__btn we-qp__btn-play", type: "button",
           onClick: onTogglePlay, disabled: !sel.url,
         }, playbackLive ? weT("暂停") : weT("播放", null, "play")),
         // 「刷新」（用户口径）：总有人找不到设置页里的刷新键 ⇒ 在顶栏
@@ -431,8 +433,11 @@
   }
 
   function qpRenderRotation(sel, groups, playable) {
-    // ── ② 轮播（常驻：列表 + 启停 + 下一张）──
-    return React.createElement("div", { className: "we-qp__section" },
+    // ── 轮播卡片（移至「播放」页顶部，对标 Prismux 释放「壁纸」页视口）──
+    return React.createElement("div", { className: "we-picker__section" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("自动轮播")),
+      ),
       React.createElement("div", { className: "we-qp__row" },
         React.createElement("select", {
           className: "we-picker__select we-qp__group",
@@ -527,6 +532,9 @@
       //    为假时**短路**、根本不读它们（所以设置页不传也不会 ReferenceError）。
       detailOpen: ui.detailOpen, onToggleDetailSection: ui.onToggleDetailSection,
       glassUiOpen: ui.glassUiOpen, onToggleGlassUiSection: ui.onToggleGlassUiSection,
+      glassZonesOpen: ui.glassZonesOpen, onToggleGlassZonesSection: ui.onToggleGlassZonesSection,
+      activeGlassZone: ui.activeGlassZone, onSelectGlassZone: ui.onSelectGlassZone,
+      glassZonesExpandAll: ui.glassZonesExpandAll, onToggleGlassZonesExpandAll: ui.onToggleGlassZonesExpandAll,
       cornersOpen: ui.cornersOpen, onToggleCornersSection: ui.onToggleCornersSection,
       // ── 吉祥物 3D 环的等比缩放基准（见 QuickPanel 里 paneW 那段）──
       paneWidth: ui.paneWidth,
@@ -545,21 +553,16 @@
     }));
   }
 
-  function qpRenderPlaybackPane(sel, switchQpTab) {
+  function qpRenderPlaybackPane(sel, groups, playable, switchQpTab) {
     return React.createElement(React.Fragment, null,
+        qpRenderRotation(sel, groups, playable),
         renderEffectsTab(sidebarRenderCtx({
           setSetting, sel,
           onScrim, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
-          // 壁纸层取景（位置 / 缩放）：侧栏「播放」档同样画这三行 ⇒ 必须传真处理器。
-          // ⚠️ 不要只把它们登记进 QP_CTX_SETTINGS_ONLY：那份名单的对象在 sidebarRenderCtx 里
-          //    是 Object.assign 的第一个实参，会连设置页那棵树一起盖成「取用即抛错」的替身。
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
-          // 与设置页同源的那几个播放控制：实时渲染总开关 / 启动等待 / 实时帧率 /
-          // 倍速 / 适配 / 翻转（侧栏档真的会画到它们）。
           onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onPlaybackRate, onObjectFit, onFlip,
           onOpenPicker, setPickerOpener,
-          // 侧栏档的空态 CTA：切到本面板的壁纸页（不是设置页的库下钻）。
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),
         renderAudioTab(sidebarRenderCtx({ sel, onToggleAudio, onVideoVolume })),
@@ -952,8 +955,11 @@
     const [fontOpen, setFontOpen] = React.useState(() => readQpOpen(QP_FONT_OPEN_KEY, false));
     const [glassDetailOpen, setGlassDetailOpen] = React.useState(() => readQpOpen(QP_GLASS_DETAIL_KEY, false));
     const [uiColorOpen, setUiColorOpen] = React.useState(() => readQpOpen(QP_UI_COLOR_OPEN_KEY, false));
-    const [detailOpen, setDetailOpen] = React.useState(() => readQpOpen(QP_DETAIL_OPEN_KEY, true));
+    const [detailOpen, setDetailOpen] = React.useState(() => readQpOpen(QP_DETAIL_OPEN_KEY, false));
     const [glassUiOpen, setGlassUiOpen] = React.useState(() => readQpOpen(QP_GLASS_UI_OPEN_KEY, true));
+    const [glassZonesOpen, setGlassZonesOpen] = React.useState(() => readQpOpen(QP_GLASS_ZONES_OPEN_KEY, true));
+    const [activeGlassZone, setActiveGlassZone] = React.useState("");
+    const [glassZonesExpandAll, setGlassZonesExpandAll] = React.useState(() => readQpOpen(QP_GLASS_ZONES_EXPAND_KEY, false));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
     // 侧栏「创意工坊」页内下钻开关（与「壁纸属性」下钻互斥；纯 UI 本地态，不落盘）。
     const [qpWorkshopOpen, setQpWorkshopOpen] = React.useState(false);
@@ -968,6 +974,12 @@
     };
     const toggleGlassUiSection = () => {
       setGlassUiOpen((prev) => { const next = !prev; writeQpOpen(QP_GLASS_UI_OPEN_KEY, next); return next; });
+    };
+    const toggleGlassZonesSection = () => {
+      setGlassZonesOpen((prev) => { const next = !prev; writeQpOpen(QP_GLASS_ZONES_OPEN_KEY, next); return next; });
+    };
+    const toggleGlassZonesExpandAll = () => {
+      setGlassZonesExpandAll((prev) => { const next = !prev; writeQpOpen(QP_GLASS_ZONES_EXPAND_KEY, next); return next; });
     };
     const toggleCornersSection = () => {
       setCornersOpen((prev) => { const next = !prev; writeQpOpen(QP_CORNERS_OPEN_KEY, next); return next; });
@@ -1132,11 +1144,9 @@
 
     return React.createElement("div", { className: "we-qp we-qp--" + dock },
       qpRenderCurrent(sel, current, playbackLive),
-      qpRenderRotation(sel, groups, playable),
       qpRenderTabs(qpTab, switchQpTab),
-      // 「壁纸属性」与「创意工坊」并排一行（同一行、两个等宽按钮）。壁纸属性仅在可调时出现；
-      // 创意工坊常驻。二者都是**页内下钻**开关（互斥，见 toggleWorkshop / props 处理器）。
-      React.createElement("div", { className: "we-qp__entryrow" },
+      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观」「播放」专注实时调参（对标 Prismux）。
+      qpTab === "wallpaper" && React.createElement("div", { className: "we-qp__entryrow" },
         propsAvailable ? qpRenderPropsButton(qpTab, switchQpTab) : null,
         React.createElement("button", {
           className: "we-picker__btn we-qp__workshopbtn" + (qpWorkshopOpen ? " is-on" : ""),
@@ -1146,15 +1156,7 @@
           onClick: () => toggleWorkshop(!qpWorkshopOpen),
         }, qpWorkshopOpen ? weT("收起创意工坊") : weT("创意工坊")),
       ),
-      // 删除的确认/说明行：与设置页壁纸库共用同一份渲染（client.js 的 renderDeleteRow）。
-      // 放在页签内容之上 ⇒ 壁纸档与创意工坊档都看得见（两处都能发起删除）。
       renderDeleteRow(sel),
-      // ── ④ 当前页 ──
-      // 下钻打开时内容区**直接就是面板**（没有返回按钮那一行 —— 用户口径：多余；
-      // 收起走页签下面那枚「收起壁纸属性」，路径没丢）。
-      // 外观 / 播放：与设置页同名页签**同一批渲染器**（surface 档少画设置页专属分组）；
-      // 壁纸：列表 + 声音（声音与播放页那份同源 —— 同一状态、同一处理器、同一份渲染器）。
-      // 属性下钻：打开时整区换成面板（先于其它分支 —— 反过来就被列表顶掉）。
       React.createElement("div", { className: tabBodyClass, ref: qpPaneRef },
         qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable
           && React.createElement("div", { className: "we-qp__propsview we-qp__propsview--drill" }, renderUserPropsPanel()),
@@ -1165,25 +1167,19 @@
             glassDetailOpen, onToggleGlassDetail: toggleGlassDetail,
             detailOpen, onToggleDetailSection: toggleDetailSection,
             glassUiOpen, onToggleGlassUiSection: toggleGlassUiSection,
+            glassZonesOpen, onToggleGlassZonesSection: toggleGlassZonesSection,
+            activeGlassZone, onSelectGlassZone: setActiveGlassZone,
+            glassZonesExpandAll, onToggleGlassZonesExpandAll: toggleGlassZonesExpandAll,
             cornersOpen, onToggleCornersSection: toggleCornersSection,
-            // ⚠️ 状态变量叫 `paneW`；这里传给渲染器的字段名是 `paneWidth`（**不能写简写** ——
-            //    写成 `paneWidth,` 会引用一个不存在的变量，实测当场 `paneWidth is not defined`）。
             paneWidth: paneW,
           })
           : qpTab === "playback"
-            ? qpRenderPlaybackPane(sel, switchQpTab)
+            ? qpRenderPlaybackPane(sel, groups, playable, switchQpTab)
             : null),
         !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && (
           qpWorkshopOpen
-            // ── 创意工坊下钻：整区换成工坊浏览（搜索/筛选/下载），复用行/卡样式 ──
-            ? qpRenderWorkshopPane(sel, true)  // 侧栏创意工坊默认卡片形态（用户口径）
-            // ── 本地壁纸列表（搜索 + 视图切换 + 快切）+ 声音 ──
-            : React.createElement(React.Fragment, null,
-                qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView),
-                React.createElement("div", { className: "we-qp__section" },
-                  renderAudioTab(sidebarRenderCtx({ sel, onToggleAudio, onVideoVolume })),
-                ),
-              )
+            ? qpRenderWorkshopPane(sel, true)
+            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView)
         ),
       ),
       qpRenderFoot(foot),

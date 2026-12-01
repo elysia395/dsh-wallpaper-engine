@@ -120,7 +120,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      而箭头会把舞台挤窄、并抢走最外侧那两张卡的点击。 */
   .we-picker__mascot-art { display: flex; align-items: flex-end; justify-content: center; }
   .we-picker__mascot-art img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-  .we-picker__mascot-name { font-size: 0.78em; color: var(--we-ink, inherit); white-space: nowrap; }
+  .we-picker__mascot-name { font-size: var(--we-fs-caption, 11px); color: var(--we-ink, inherit); white-space: nowrap; }
   /* ── 圆点（10 只内置时"按 › 十几次"太笨 ⇒ 给直接跳任意一只的路，并回答"一共几只"）── */
   .we-picker__mascot-dots {
     display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
@@ -153,7 +153,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     padding: 36px 16px; text-align: center;
   }
-  .we-picker__empty-title { font-size: 0.95em; font-weight: 600; color: var(--we-ink, inherit); }
+  .we-picker__empty-title { font-size: var(--we-fs-title, 15px); font-weight: 600; color: var(--we-ink, inherit); }
 
   /* ── Vinyl record (黑胶唱片): rotating disc with the selected wallpaper's
      cover as the label. Spins while the wallpaper is playing; pauses
@@ -183,7 +183,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-vinyl__empty {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    color: rgba(255, 255, 255, 0.45); font-size: 1.3em;
+    color: rgba(255, 255, 255, 0.45); font-size: 18px;
   }
   .we-vinyl__hole {
     position: absolute; left: 50%; top: 50%;
@@ -203,8 +203,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
 
   /* ── Current-wallpaper card: thumbnail + title + type + primary action. ── */
   .we-picker__current {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px; border-radius: 12px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px; border-radius: var(--we-radius-card, 12px);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.06));
   }
@@ -216,18 +216,23 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   }
   .we-picker__current-thumb--empty {
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.85em; opacity: 0.4;
+    font-size: var(--we-fs-body, 12px); opacity: 0.4;
   }
   .we-picker__current-info { flex: 1; min-width: 0; }
   .we-picker__current-title {
-    font-size: 0.9em; font-weight: 500;
+    font-size: var(--we-fs-title, 15px); font-weight: 600;
+    line-height: 1.3; color: var(--we-ink, inherit);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* 类型 + 播放态：宽卡片里是标题下的独立一行（普通块级）。 */
-  .we-picker__current-meta { display: block; font-size: 0.75em; opacity: 0.55; margin-top: 2px; }
+  .we-picker__current-meta {
+    display: block; font-size: var(--we-fs-caption, 11px); font-weight: 400;
+    line-height: 1.4; color: var(--we-ink-2, rgba(128, 128, 128, 0.88));
+    margin-top: 4px;
+  }
   /* 播放失败 / 选择被过滤排除的原因: 紧跟在 meta 行下的一句可读说明，
      这两种情况都表现为「壁纸一片空白且无从下手」，故必须可见但克制。 */
-  .we-picker__current-error { font-size: 0.75em; opacity: 0.9; margin-top: 2px; color: #e5534b; }
+  .we-picker__current-error { font-size: var(--we-fs-caption, 11px); line-height: 1.4; opacity: 0.92; margin-top: 4px; color: #e5534b; }
 
   /* Primary action (选择壁纸): the ONE solid-accent control per view — accent
      is reserved for primary action + selection states, never decoration.
@@ -246,7 +251,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
 
   /* 壁纸属性入口已并入播放控制行（普通 .we-picker__btn，开着时 is-on）——
      专门的 --props 绿色次级按钮样式随之退役。 */
-  .we-picker__btn--mini { padding: 2px 8px; font-size: 0.75em; }
+  .we-picker__btn--mini { padding: 2px 8px; font-size: var(--we-fs-caption, 11px); }
 
   /* 主操作区（选择壁纸）：宽卡片里并排；抽屉里上下排列（间距 8px）。 */
   .we-picker__current-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
@@ -254,23 +259,24 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
 
   /* ── 壁纸属性面板 ─────────────────────────────────────────────────────── */
   .we-picker__props {
-    margin-top: 8px; padding: 10px; border-radius: 12px;
+    margin-top: 8px; padding: 12px 14px; border-radius: var(--we-radius-card, 12px);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.06));
-    display: flex; flex-direction: column; gap: 6px;
+    display: flex; flex-direction: column; gap: 8px;
   }
   .we-picker__props-head { display: flex; align-items: center; gap: 8px; }
-  .we-picker__props-title { font-size: 0.85em; font-weight: 600; }
-  .we-picker__props-note { flex: 1; min-width: 0; font-size: 0.75em; opacity: 0.6; }
-  .we-picker__props-hint { font-size: 0.75em; opacity: 0.85; color: #d29922; }
-  .we-picker__props-section { font-size: 0.78em; opacity: 0.6; margin-top: 6px; }
+  .we-picker__props-title { font-size: var(--we-fs-h1, 13px); font-weight: 600; color: var(--we-ink, inherit); }
+  .we-picker__props-note { flex: 1; min-width: 0; font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72)); }
+  .we-picker__props-hint { font-size: var(--we-fs-caption, 11px); opacity: 0.9; color: #d29922; }
+  .we-picker__props-section { font-size: var(--we-fs-caption, 11px); font-weight: 600; color: var(--we-ink-2, rgba(128, 128, 128, 0.85)); margin-top: 6px; }
   .we-picker__props-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .we-picker__props-label {
-    flex: 1; min-width: 0; font-size: 0.8em;
+    flex: 1; min-width: 0; font-size: var(--we-fs-h2, 12.5px); font-weight: 500;
+    color: var(--we-ink, inherit);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-picker__props-dot { margin-left: 4px; color: #2ea043; font-weight: 700; }
-  .we-picker__props-value { flex: 0 0 auto; min-width: 3.2em; text-align: right; font-size: 0.75em; opacity: 0.7; }
+  .we-picker__props-value { flex: 0 0 auto; min-width: 3.2em; text-align: right; font-size: var(--we-fs-caption, 11px); color: var(--we-ink-2, rgba(128, 128, 128, 0.85)); }
   .we-picker__props-check { flex: 0 0 auto; }
   .we-picker__props-color {
     flex: 0 0 auto; width: 46px; height: 22px; padding: 0; cursor: pointer;
@@ -278,7 +284,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
   }
   .we-picker__props-select, .we-picker__props-text {
-    flex: 0 1 52%; min-width: 0; font-size: 0.8em; padding: 3px 6px; border-radius: 8px;
+    flex: 0 1 52%; min-width: 0; font-size: var(--we-fs-body, 12px); padding: 3px 6px; border-radius: 8px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.18)); color: inherit;
   }
@@ -431,8 +437,11 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
       animation: none !important;
     }
   }
-  .we-picker__slider-row { display: flex; align-items: center; gap: 10px; }
-  .we-picker__label { min-width: 28px; flex: 0 0 auto; color: var(--we-ink, inherit); font-size: 0.88em; }
+  .we-picker__slider-row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+  .we-picker__label {
+    min-width: 28px; flex: 0 0 auto; color: var(--we-ink, inherit);
+    font-size: var(--we-fs-h2, 12.5px); font-weight: 500; line-height: var(--we-lh-tight, 1.25);
+  }
   /* 滑杆行左侧那个标签可能是**第三方自填的槽名**（别的插件注册进来的元素组，槽名就是 data-slot，
      见 packages/parallax/src/parallax-layer.js 的插件组）：超长时不许把滑块与右侧数值挤出卡片 —— 可收缩 + 省略号。
      只作用于滑杆行内部，其它地方的 .we-picker__label（都是宿主自己的短标签）保持原样。 */
@@ -440,8 +449,9 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-picker__value {
-    min-width: 48px; text-align: right; flex: 0 0 auto;
-    padding: 2px 8px; border-radius: 999px; font-size: 0.72em;
+    min-width: 50px; text-align: right; flex: 0 0 auto;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 500; line-height: 1.2;
     background: var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.14));
     color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
   }
@@ -613,12 +623,12 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__card-close {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.8em; color: var(--dsw-alias-label-secondary, #888);
+    font-size: var(--we-fs-body, 12px); color: var(--dsw-alias-label-secondary, #888);
   }
   .we-picker__card-title {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px;
-    font-size: 0.7em; line-height: 1.2; color: #fff;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    font-size: var(--we-fs-caption, 11px); line-height: 1.25; color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
     text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
   }
   /* Scene-wallpaper "实时帧" badge — top-right under the hide button.
@@ -626,14 +636,14 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      同名，不能被这条 absolute 角标规则盖掉（那一枚走 .we-picker__card-badge 的基样式，行内计数）。 */
   .we-picker__card .we-picker__card-badge {
     position: absolute; top: 4px; right: 4px; z-index: 1;
-    padding: 1px 6px; font-size: 0.62em; line-height: 1.6;
-    border-radius: 4px; color: #fff;
+    padding: 1px 6px; font-size: 10px; line-height: 1.5;
+    border: 0; border-radius: 4px; color: #fff;
     background: rgba(30, 90, 160, 0.85);
   }
   .we-picker__card-placeholder {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.72em; opacity: 0.55;
+    font-size: var(--we-fs-caption, 11px); opacity: 0.6;
   }
   /* Per-card wallpaper-type badge (视频 / 网页 / 图片 / 场景) — top-left
      overlay, always visible (the type filter's own labels). In batch mode the
@@ -641,7 +651,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      badge is not rendered at all then. */
   .we-picker__card-type {
     position: absolute; top: 4px; left: 4px; z-index: 2;
-    padding: 2px 7px; font-size: 0.68em; line-height: 1.5;
+    padding: 2px 7px; font-size: 10px; line-height: 1.45;
     border-radius: 4px; color: #fff;
     background: rgba(0, 0, 0, 0.6);
     pointer-events: none;
@@ -650,7 +660,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      hover / 键盘聚焦（focus-within）时浮现：网格不常驻一层噪声按钮。 */
   .we-picker__card-hide, .we-picker__card-del {
     position: absolute; top: 4px; right: 4px; z-index: 2;
-    padding: 2px 7px; font-size: 0.68em; line-height: 1.5;
+    padding: 2px 7px; font-size: 10px; line-height: 1.45;
     border: 0; border-radius: 4px; cursor: pointer;
     background: rgba(0, 0, 0, 0.6); color: #fff;
     opacity: 0;
@@ -694,7 +704,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__summary {
     flex: 1; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 0.85em; opacity: 0.85;
+    font-size: var(--we-fs-body, 12px); opacity: 0.85;
   }
   /* ── 壁纸库下钻视图 ────────────────────────────────────────────────────────
      116 个按层级/相邻关系绑定的 .we-picker__* 选择器不许漂，「modal」只剩类名。
@@ -710,10 +720,10 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     padding-bottom: 10px;
     border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
   }
-  .we-picker__modal-title { font-weight: 600; font-size: 0.95em; }
+  .we-picker__modal-title { font-weight: 600; font-size: var(--we-fs-title, 15px); }
   .we-picker__modal-tabs { display: flex; gap: 6px; }
   .we-picker__tab {
-    flex: 1; padding: 0; text-align: center; font-size: 0.82em; cursor: pointer;
+    flex: 1; padding: 0; text-align: center; font-size: var(--we-fs-body, 12px); cursor: pointer;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: 6px; background: transparent;
     color: var(--dsw-alias-label-secondary, #888);
@@ -745,7 +755,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26));
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.05));
   }
-  .we-picker__file { flex: 1; min-width: 0; max-width: 260px; font-size: 0.8em; }
+  .we-picker__file { flex: 1; min-width: 0; max-width: 260px; font-size: var(--we-fs-body, 12px); }
   .we-picker__uploads-list {
     display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto;
   }
@@ -757,12 +767,12 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__uploads-name {
     flex: 1; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 0.82em;
+    font-size: var(--we-fs-body, 12px);
   }
   .we-picker__uploads-path {
     flex: 1; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 0.8em; opacity: 0.85;
+    font-size: var(--we-fs-caption, 11px); opacity: 0.85;
   }
   /* ── 目录浏览器（缓存位置「更改」弹出的面板）：宿主列目录，点行进入、地址栏可手输。
      只读既有令牌（本块不声明任何 --dsw-* 变量，令牌契约白名单不动）。 ── */
@@ -773,9 +783,9 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.05));
   }
   .we-dirpick__bar { display: flex; gap: 6px; }
-  .we-dirpick__path { flex: 1; min-width: 0; font-size: 0.8em; }
+  .we-dirpick__path { flex: 1; min-width: 0; font-size: var(--we-fs-body, 12px); }
   .we-dirpick__chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .we-dirpick__chip { height: 24px; padding: 0 10px; font-size: 0.78em; }
+  .we-dirpick__chip { height: 24px; padding: 0 10px; font-size: var(--we-fs-caption, 11px); }
   .we-dirpick__list {
     display: flex; flex-direction: column; gap: 2px;
     max-height: 180px; overflow-y: auto;
@@ -794,13 +804,13 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
        可见的 chips / 标签同族，条目永远跟面板其它文字同色，不单走一条会变黑的链。
        字体也用 font 简写从面板继承（button 的 UA 字体不继承，chips 同款做法）。 */
     color: var(--dsw-alias-label-primary, var(--we-ink, inherit));
-    font: inherit; font-size: 0.82em;
+    font: inherit; font-size: var(--we-fs-body, 12px);
     /* 行底淡染：任何令牌环境下「行」本身都找得到（文字若仍异常，行不会整体隐形）。 */
     background: rgba(128, 128, 128, 0.08);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .we-dirpick__item:hover { background: var(--we-hover-bg, rgba(128, 128, 128, 0.16)); }
-  .we-dirpick__empty { font-size: 0.8em; opacity: 0.7; padding: 6px 8px; }
+  .we-dirpick__empty { font-size: var(--we-fs-body, 12px); opacity: 0.7; padding: 6px 8px; }
   .we-dirpick__foot { display: flex; align-items: center; gap: 6px; }
   .we-dirpick__sel {
     flex: 1; min-width: 0;
@@ -812,7 +822,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__rate {
     /* basis 用 auto 而不是 0：flex-basis:0 的项在换行计算里按 0 宽参与，11 个键
        会全挤在同一行、各自压到几像素。auto 让换行先看见每键的内容宽，再由父级分配剩余。 */
-    flex: 1 1 auto; min-width: 56px; height: var(--we-ui-h, 30px); padding: 0; text-align: center; font-size: 0.78em;
+    flex: 1 1 auto; min-width: 56px; height: var(--we-ui-h, 30px); padding: 0 8px; text-align: center;
+    font-size: var(--we-fs-body, 12px); font-weight: 500;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     border-radius: var(--we-ui-radius, 8px); background: transparent; cursor: pointer;
     color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
@@ -821,7 +832,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__rate--active {
     background: var(--we-accent, #4f8cff);
     border-color: var(--we-accent, #4f8cff);
-    color: #fff;
+    color: var(--we-accent-ink, #fff);
+    font-weight: 600;
   }
   /* Rotation group editor thumbnail grid. */
   .we-picker__editor-grid {

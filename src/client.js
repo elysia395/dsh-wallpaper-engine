@@ -1633,46 +1633,42 @@ const PICKER_FONT_OPEN_KEY = "dsh-wallpaper-engine:picker-font-open";
 function readSavedPickerFontOpen() {
   try {
     const v = localStorage.getItem(PICKER_FONT_OPEN_KEY);
-    if (v === null) return true;          // 没表过态 ⇒ 设置页默认展开
+    if (v === null) return false;         // 精简首屏：设置页默认收起，点击展开
     return v === "1";
   } catch { /* ignore */ }
-  return true;
+  return false;
 }
 function writeSavedPickerFontOpen(on) {
   try { localStorage.setItem(PICKER_FONT_OPEN_KEY, on ? "1" : "0"); } catch { /* ignore */ }
 }
 
-// ── 设置页「全局 UI 配色」节的折叠态（同批二次修订为默认展开）──────────
 const PICKER_UI_COLOR_OPEN_KEY = "dsh-wallpaper-engine:picker-ui-color-open";
 function readSavedPickerUiColorOpen() {
   try {
     const v = localStorage.getItem(PICKER_UI_COLOR_OPEN_KEY);
-    if (v === null) return true;          // 没表过态 ⇒ 设置页默认展开
+    if (v === null) return false;         // 精简首屏：设置页默认收起，点击展开
     return v === "1";
   } catch { /* ignore */ }
-  return true;
+  return false;
 }
 function writeSavedPickerUiColorOpen(on) {
   try { localStorage.setItem(PICKER_UI_COLOR_OPEN_KEY, on ? "1" : "0"); } catch { /* ignore */ }
 }
 
-// ── 设置页「细节 / 玻璃 UI / 侧边栏圆角 / 主题预设」四节的折叠态（二次修订）──────────
-// 用户口径：「侧边栏保证后面三个默认隐藏；设置页全部开启但也支持隐藏」⇒
-// 这几节在**设置页**默认展开（侧边栏那侧由 quick-panel 的 readQpOpen 给各自的默认值）。
-// 「主题预设」只在设置页画（侧栏档整节不渲染 ⇒ 没有 QP 侧的孪生键），并入本组共用一条读法。
-// 与上面两个键同一条存储语义（没表过态才吃默认值）。
 const PICKER_DETAIL_OPEN_KEY = "dsh-wallpaper-engine:picker-detail-open";
 const PICKER_GLASS_UI_OPEN_KEY = "dsh-wallpaper-engine:picker-glass-ui-open";
+const PICKER_GLASS_ZONES_OPEN_KEY = "dsh-wallpaper-engine:picker-glass-zones-open";
 const PICKER_CORNERS_OPEN_KEY = "dsh-wallpaper-engine:picker-corners-open";
 const PICKER_PRESETS_OPEN_KEY = "dsh-wallpaper-engine:picker-presets-open";
-/** 设置页这三个门共用一条读法（都默认展开）；写各用各的键。 */
-function readSavedPickerOpen(key) {
+/** 读设置页各节折叠态；用户未操作过时吃 `defaultOpen`（默认 true）。 */
+function readSavedPickerOpen(key, defaultOpen) {
+  const fallback = defaultOpen === undefined ? true : defaultOpen === true;
   try {
     const v = localStorage.getItem(key);
-    if (v === null) return true;          // 没表过态 ⇒ 设置页默认展开
+    if (v === null) return fallback;
     return v === "1";
   } catch { /* ignore */ }
-  return true;
+  return fallback;
 }
 function writeSavedPickerOpen(key, on) {
   try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* ignore */ }

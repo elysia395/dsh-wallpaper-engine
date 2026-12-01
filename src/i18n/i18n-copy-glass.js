@@ -7,6 +7,23 @@
  * 只读不写：纯数据，不得有可执行语句。守卫判据见 `test/verify-i18n.mjs`（族读法 test/tools/src-scope.mjs）。
  */
 const WE_I18N_EN_GLASS = {
+  "玻璃材质": "Glass material",
+  "区域玻璃": "Surface glass",
+  "高级与兼容": "Advanced & compatibility",
+  "已独立 {n} 项": "{n} customized",
+  "全部跟随全局": "All follow global",
+  "展开全部": "Expand all",
+  "切回单区": "Single zone",
+  "选择要调节的玻璃分区": "Choose a glass zone to tune",
+  "胶囊": "Capsules",
+  "标题栏": "Title bar",
+  "侧栏": "Sidebar",
+  "设置窗": "Settings",
+  "对话框": "Chat",
+  "浮层": "Floaters",
+  "文件预览": "File preview",
+  "悬停卡": "Hover card",
+  "思考条": "Thinking bar",
   "透镜折射与追光（实验）": "Lens refraction and pointer light (experimental)",
   "按区域设置折射与追光": "Refraction and pointer light by area",
   "总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。": "These choices apply when the main switch is on. Turn off an area to keep its basic glass and disable its refraction and pointer light.",

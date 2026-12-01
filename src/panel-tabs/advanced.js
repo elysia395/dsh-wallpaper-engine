@@ -6,45 +6,30 @@
   function renderAdvancedBrowsingSection(ctx) {
     const { onLayoutChange, sel } = ctx;
     return React.createElement(React.Fragment, null,
-    // ── 浏览方式：紧凑 CD 架 vs 常规分页网格 ──
-    // 本节只有一条设置 ⇒ 不再套「节标题 + 一行」两层：外层 .we-picker__section 留作
-    // 分隔线，行标签「紧凑布局」自己承担标题。
-    React.createElement("div", { className: "we-picker__section" },
-      // Card style: classic (WE's original aspect-ratio 16/9 cards — the CD-like
-      // look) vs the rewritten fixed-height cards that never overlap.
+      // ── 浏览方式：紧凑 CD 架 vs 常规分页网格 ──
+      // 与 Edge 兼容、适配目标合并在同一张常规卡片内（renderAdvancedTab 统一包裹）。
       switchRow(weT("紧凑布局"), sel.pickerLayout === "classic", (e) => onLayoutChange(e.target.checked ? "classic" : "fixed"), {
         hint: sel.pickerLayout === "classic" ? weT("CD 架：层叠 + 一页到底") : weT("常规网格 · 分页"),
         tooltip: weT("紧凑 CD 架：层叠 + 一页到底"),
       }),
-    ),
     );
   }
 
   function renderAdvancedCompatSection(ctx) {
     const { onEdgeCompatChange, sel } = ctx;
     return React.createElement(React.Fragment, null,
-    // ── 兼容性 ──
-    // 同「浏览方式」：只有一条设置，不重复两层标题。
-    React.createElement("div", { className: "we-picker__section" },
       // Edge 兼容渲染开关：仅在 Edge 中生效（canvas 渲染，避免浏览器自带的
       // 「下载 / 投屏」悬浮工具栏）。
       switchRow(weT("Edge 兼容"), sel.edgeCompat !== false, (e) => onEdgeCompatChange(e.target.checked), {
         hint: weT("Edge 下视频壁纸走 canvas 渲染"),
         tooltip: weT("Edge 兼容：视频壁纸改用 canvas 渲染，避免浏览器自带的「下载 / 投屏」悬浮工具栏；关闭则始终使用原生 <video>"),
       }),
-    ),
     );
   }
 
   function renderAdvancedAdapterSection(ctx) {
     const { onAdapterTarget, sel } = ctx;
     return React.createElement(React.Fragment, null,
-    // ── 适配（适配器模式）：本页跑在哪种宿主形态里 —— 自动检测 + 可手选 ──
-    // 检测事实来源在宿主侧（能力头 / UA，见 lib/index.js 的 3c-0），客户端拿
-    // 上报值 + 本地信号兜底；手选优先于检测，是检测不准时的自救。
-    // 本节的「适配」节标题与「适配目标」行说同一件事 ⇒ 删节标题，把原来挂在标题上的长说明
-    // 挪进行标签的 tooltip（不占版面，鼠标停上去仍看得到四件事）。
-    React.createElement("div", { className: "we-picker__section" },
       React.createElement("div", { className: "we-picker__ctl" },
         ctlText(weT("适配目标"), weT("自动检测 · 手选可覆盖"),
           weT("适配目标决定四件事：网页壁纸载荷走哪个源（有无能力头栅栏）、桌面壳材质规则是否生效、窗口失焦暂停是否适用、面板哪些行可用。默认自动检测，检测不准时可手选覆盖（手选优先）。")),
@@ -73,7 +58,6 @@
         })),
       adapterMismatchWarning() && React.createElement("div", { className: "we-picker__hint", key: "adapter-warn" },
         adapterMismatchWarning()),
-    ),
     );
   }
 
@@ -250,25 +234,15 @@
 
   function renderAdvancedDiagSection(ctx) {
     const { onToggleLiveDiag, sel } = ctx;
+    if ((sel.type !== "scene" && sel.type !== "web") || sel.sceneLive === false) return null;
     return React.createElement(React.Fragment, null,
-    // ── 实时渲染诊断（本会话有效，不落盘）：只对**能走实时
-    //    渲染**的壁纸（场景 / 网页）显示 —— 视频、图片壁纸没有渲染页，摆出来是空的。──
-    (sel.type === "scene" || sel.type === "web") && sel.sceneLive !== false
-      && React.createElement("div", { className: "we-picker__section" },
-        React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染诊断")),
-        ),
-        // live 诊断日志（本会话有效，不落盘）：默认只记关键事件（准备就绪/领养/
-        // 首帧确认/判失败，每轮轮换 2–3 条，写在控制台与宿主诊断缓冲
-        // `/wallpaper-engine/diag-log`）；这里开的是**逐秒心跳读数**（fps/running/
-        // 暂停原因），排查「为什么没出帧」时用。
-        switchRow(
-          weT("live 诊断日志"), liveDiagVerbose(), onToggleLiveDiag, {
-            key: "scene-live-diag",
-            hint: weT("本会话有效 · 逐秒心跳读数"),
-            tooltip: weT("开启后每秒记录一次渲染页心跳读数（fps / running / 暂停原因）与准备、领养、判失败事件；同时写入浏览器控制台和宿主诊断缓冲（GET /wallpaper-engine/diag-log）。排查 live 掉帧/降级时用，平时关着。"),
-          }),
-      ),
+      React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+      switchRow(
+        weT("live 诊断日志"), liveDiagVerbose(), onToggleLiveDiag, {
+          key: "scene-live-diag",
+          hint: weT("本会话有效 · 逐秒心跳读数"),
+          tooltip: weT("开启后每秒记录一次渲染页心跳读数（fps / running / 暂停原因）与准备、领养、判失败事件；同时写入浏览器控制台和宿主诊断缓冲（GET /wallpaper-engine/diag-log）。排查 live 掉帧/降级时用，平时关着。"),
+        }),
     );
   }
 

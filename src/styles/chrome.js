@@ -23,14 +23,29 @@ const CSS_CHROME = `  /* Picker chrome. */
     /* ：设置窗整窗规则把 --we-accent 掐成 initial（不泄漏给窗内第三方
        分区）—— 我们的 picker 子树在这里从 body 的原件重新别名，消费面不变。 */
     --we-accent: var(--we-accent-src, #4f8cff);
-    /* ── 统一控件 token：一套高度/圆角/墨色词汇贯穿全部控件 ──
-       墨色走宿主主题 token（明暗主题都可读），强调色只用于选中态/激活态。 */
+    /* ── 统一控件 token：一套高度/圆角/字阶/墨色词汇贯穿设置页与侧边栏 ──
+       墨色走宿主主题 token（明暗主题都可读），强调色只用于主操作/选中态/激活态。
+       字阶固定 5 档（面板主标题 / 一级分组标题 / 二级项标签 / 常规正文控件 / 三级说明与读数），
+       避免各处零散 em 叠加导致一二级主次倒挂或三级说明缩到不可读。 */
     --we-ui-h: 30px;
     --we-ui-radius: 8px;
+    --we-radius-card: 12px;
+    --we-fs-title: 15px;
+    --we-fs-h1: 13px;
+    --we-fs-h2: 12.5px;
+    --we-fs-body: 12px;
+    --we-fs-caption: 11px;
+    --we-lh-tight: 1.25;
+    --we-lh-normal: 1.45;
     --we-ink: var(--dsw-alias-label-primary, inherit);
     --we-ink-2: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.9));
-    --we-ink-3: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.65));
+    --we-ink-3: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.72));
+    display: flex; flex-direction: column; gap: 12px;
+    font-size: 13px; line-height: var(--we-lh-normal, 1.45);
+    color: var(--we-ink, inherit);
   }
+  /* 防止小窗口受限高度容器里 flex 子项被压扁：各层按自然高度排布，由外层设置内容列滚动。 */
+  .we-picker > * { flex: 0 0 auto; }
   .we-picker__select { max-width: 100%; }
   .we-picker__row { display: flex; gap: 8px; align-items: center; }
   /* 确认行（删除两段式）专属强调：常驻 = 微弱 accent 底 + 左竖条 + 圆角，让它

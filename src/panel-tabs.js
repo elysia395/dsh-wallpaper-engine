@@ -87,21 +87,18 @@ function weComponentVisibleOf(components, name) {
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
   function renderAppearanceTab(ctx) {
     const { } = ctx;
-    // 尾部续接的注册节（fonts 落默认位 100 在最后）。⚠️ glass 不在这条通道上：它有**内置位**
-    // （第三节，由下面的 renderAppearanceGlassSection 占位桩锚定）⇒ 排除，否则一节画两遍
-    // （ADR-0016 第二刀：渲染器住 packages/glass，按 id 从注册表取）。
+    // 高频在前的精简顺序（设置页与侧边栏同序）：
+    // 主题预设（设置页）→ 玻璃材质 → 区域玻璃 → 主题 → 细节 → 侧边栏圆角 → 全局 UI 配色 → 全局字体。
     const registered = wePanelSectionsOf("appearance")
       .filter((section) => section.id !== "glass")
       .map((section) => (
         React.createElement(React.Fragment, { key: section.id }, section.render(ctx))
       ));
     return React.createElement(React.Fragment, null,
+      renderAppearanceGlassSection(ctx),
       renderAppearanceThemeSection(ctx),
       renderAppearanceDetailSection(ctx),
-      renderAppearanceGlassSection(ctx),
       renderAppearanceSidebarCornersSection(ctx),
-      // 「全局 UI 配色」在「全局字体」**上面**（用户口径：「变成全局UI配色放在全局字体上面」）；
-      // 原「输入光标」节已撤销，其唯一一行（光标颜色）并入本节（见该渲染器的 ③）。
       renderAppearanceUiColorSection(ctx),
       registered,
     );
@@ -221,38 +218,66 @@ function weComponentVisibleOf(components, name) {
         }, sidebarSurface ? weT("去挑一张 ›") : weT("选择壁纸")),
       );
     }
-    // P-D S3d：播放配置两节（倍速/帧率上限 order 60、适配/翻转 order 70）已搬进壁纸子包的
-    // 浏览器半边 ⇒ 组装点只按注册表续接（`wePanelSectionsOf('playback')`，与 library 页签同款）。
-    // 注册表为空 ⇒ 只是少这两节，整页签照旧渲染（与 library 的降级口径一致）。
-    const registered = wePanelSectionsOf("playback").map((section) => (
-      React.createElement(React.Fragment, { key: section.id }, section.render(ctx))
-    ));
+    const playbackSections = wePanelSectionsOf("playback");
+    const fitSec = playbackSections.find((s) => s.id === "wallpaper-fit");
+    const rateSec = playbackSections.find((s) => s.id === "wallpaper-playback-rate");
+    const extraSecs = playbackSections.filter((s) => s.id !== "wallpaper-fit" && s.id !== "wallpaper-playback-rate");
+    // ── 对标 Prismux PlaybackSections：按职责拆分为精简独立卡片，告别 20 项单卡大墙 ──
     return React.createElement(React.Fragment, null,
-      React.createElement("div", { className: "we-picker__section" },
+      renderEffectsSlidersSection(ctx),
+      React.createElement("div", { className: "we-picker__section", key: "fx-framing" },
         React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("画面")),
+          React.createElement("span", { className: "we-picker__section-label" }, weT("构图与适配")),
         ),
-        renderEffectsSlidersSection(ctx),
-        renderEffectsLiveSection(ctx),
-        renderEffectsSourceSection(ctx),
-        registered,
+        fitSec ? fitSec.render(ctx) : null,
+        sidebarSurface
+          ? React.createElement("details", { className: "we-picker__adv-fold", key: "fx-framing-fold" },
+              React.createElement("summary", null, weT("取景偏移与缩放")),
+              React.createElement("div", { className: "we-picker__adv-fold-body" },
+                renderEffectsFramingControls(ctx),
+              ),
+            )
+          : React.createElement(React.Fragment, null,
+              fitSec && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+              renderEffectsFramingControls(ctx),
+            ),
       ),
+      renderEffectsScrimSection(ctx),
+      rateSec && sel.type === "video" && React.createElement("div", { className: "we-picker__section", key: "fx-video-rate" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" }, weT("视频播放")),
+        ),
+        rateSec.render(ctx),
+      ),
+      renderEffectsLiveSection(ctx),
+      renderEffectsSourceSection(ctx),
+      extraSecs.map((section) => (
+        React.createElement(React.Fragment, { key: section.id }, section.render(ctx))
+      )),
     );
   }
 
-  // 这一层只**按顺序组装**各节 —— 于是"这个页签有哪几节、什么顺序"
-  // 一眼可读（判据按真渲染的节序列钉住，见 verify-scene-live 的节顺序一节）。
-  // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
-  // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明。
   function renderAdvancedTab(ctx) {
     const { } = ctx;
     return React.createElement(React.Fragment, null,
-      renderAdvancedBrowsingSection(ctx),
-      renderAdvancedCompatSection(ctx),
-      renderAdvancedAdapterSection(ctx),
       renderAdvancedPowerSection(ctx),
       renderAdvancedCacheSection(ctx),
-      renderAdvancedDiagSection(ctx),
+      // ── 界面与兼容卡片：常用布局开关置顶，低频的兼容/适配器/诊断收进默认折叠抽屉 ──
+      React.createElement("div", { className: "we-picker__section", key: "adv-compat" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" }, weT("界面与兼容")),
+        ),
+        renderAdvancedBrowsingSection(ctx),
+        React.createElement("details", { className: "we-picker__adv-fold", key: "adv-compat-fold" },
+          React.createElement("summary", null, weT("高级与诊断")),
+          React.createElement("div", { className: "we-picker__adv-fold-body" },
+            renderAdvancedCompatSection(ctx),
+            React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+            renderAdvancedAdapterSection(ctx),
+            renderAdvancedDiagSection(ctx),
+          ),
+        ),
+      ),
     );
   }
   // ── 「扩展」页签：后续功能的**模块容器** ─────────────────────────────────────
@@ -381,6 +406,7 @@ function weComponentVisibleOf(components, name) {
       weT("🧩 oneincase —— 内置 WebWallGL 实时渲染引擎与 media-bridge 媒体中间件的作者：场景 / 网页壁纸的实时渲染，以及 Windows / macOS / Linux 三平台的原生媒体链路，都建立在它们之上"),
       weT("🛠️ YV3507 —— 提交量最大的贡献者：从早期场景渲染器起步，到静态帧系列修复、液态玻璃令牌体系、实时帧链路与多轮大型重构，几乎每个里程碑都有他"),
       weT("🎨 yuxilao —— scene-gl 的 Linux 实时渲染管线（WebGL2 官方 shader 驱动）、轮换交接与 GPU 帧回填"),
+      weT("🐟 Fish-under-sea —— 项目协作者：桌宠联动（pet-link / dsh-pet-dshwe）与一键安装引导、出厂预设与液态玻璃宿主适配，以及侧边栏与设置界面 UI/UX 全面重构"),
       weT("🍎 Jerry —— 在三平台原生支持落地之前，macOS 侧的适配与贡献路径由他维护"),
       weT("🌟 还有 SiriLee、libiwolve、0-007pro、jujubaoj646-star、xiahou001、wilianyichen、hecoococ、ShamSky88、Rekk0、Y1X1n 等贡献者，以及所有通过 issue 反馈与 PR 参与改进的朋友 —— 谢谢你们！"),
     ];
