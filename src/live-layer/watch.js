@@ -35,6 +35,12 @@ const LIVE_GUARD_FPS = 15;
 const LIVE_GUARD_HOLD_MS = 30000;
 const LIVE_GUARD_TICK_MS = 1500;      // 1s 心跳迟到 0.5s 以上 ⇒ 主线程被占
 const LIVE_GUARD_LONG_TASK_MS = 1200; // PerformanceObserver longtask 门槛
+// #270：玻璃关掉时也要留 stall 证据（对照实验）。原实现「glass=on 才记」让
+// 「关玻璃做对照，看 diag 里还有没有 stall」必然得到假阴性 —— 报告者 2026-12-01 指出。
+// 每行诊断 = 一个 /diag 像素请求 ⇒ 这条通路节流，被并掉的用 (+N) 带着计数。
+const LIVE_GUARD_OFF_LOG_MS = 2000;
+let liveGuardOffLoggedAt = 0;
+let liveGuardOffSuppressed = 0;
 let liveGuardUntil = 0;
 let liveGuardApplied = 0;             // 0 = 本帧还没下发过；否则最近下发的 fps
 let liveGuardObserver = null;
@@ -95,10 +101,23 @@ function applyLiveGuardFps(frame, until, now) {
 }
 
 // 记录一次主线程停顿：进入/续期降帧窗口。只在**新进入**时写一行诊断，续期不刷屏。
+// #270 起分两态：玻璃开 ⇒ 照旧开窗降帧；玻璃关 ⇒ 只留证据、不降帧（对照组）。
 function noteLiveStall(ms, frame) {
-  if (liveGuardIsDisabled() || !liveGuardGlassOn() || !isEffectivelyPlaying()) return;
+  // 停用 / 未在播放 / 页面不可见这三条与「玻璃开没开」无关，对照组也照旧不记。
+  if (liveGuardIsDisabled() || !isEffectivelyPlaying()) return;
   if (typeof document !== "undefined" && document.hidden) return;
   const now = Date.now();
+  if (!liveGuardGlassOn()) {
+    // 玻璃关：这笔 backdrop-filter 的账不存在 ⇒ 不降帧、不动 liveGuardUntil；
+    // 但**必须留一行**，否则「关玻璃做对照」永远得到假阴性（#270 的归因就卡在这格）。
+    // 节流 + (+N) 计数：既保住次数证据，又不让一次主线程风暴把诊断环形缓冲刷满。
+    if (now - liveGuardOffLoggedAt < LIVE_GUARD_OFF_LOG_MS) { liveGuardOffSuppressed += 1; return; }
+    const merged = liveGuardOffSuppressed ? " (+" + liveGuardOffSuppressed + ")" : "";
+    liveGuardOffLoggedAt = now;
+    liveGuardOffSuppressed = 0;
+    reportClientDiag("live-guard", "stall=" + Math.round(ms) + "ms glass=off" + merged);
+    return;
+  }
   const step = liveGuardStep(liveGuardUntil, now, true);
   liveGuardUntil = step.until;
   if (step.start) {

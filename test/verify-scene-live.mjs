@@ -1741,6 +1741,16 @@ for (const [name, ok] of clientChecks) check(name, ok);
     && s3.stop && s3.until === 0
     && !s4.start && s4.until === 5000 + hold,
     JSON.stringify({ s1, s2, s3, s4 }));
+  // #270：玻璃**关**时的对照实验不得假阴性 —— 原实现 glass=on 才记，关掉玻璃一行都不留。
+  const stallBody = braceBody(liveSrc, 'noteLiveStall');
+  check('#270 guard: 玻璃关时也留 stall 证据（glass=off + 节流计数）',
+    /glass=on/.test(stallBody) && /glass=off/.test(stallBody)
+    && /LIVE_GUARD_OFF_LOG_MS/.test(liveSrc)
+    && /liveGuardOffSuppressed/.test(stallBody));
+  check('#270 guard: 玻璃关分支在开窗之前 return（对照组不降帧、不写 liveGuardUntil）',
+    stallBody.indexOf('glass=off') > 0
+    && stallBody.indexOf('glass=off') < stallBody.indexOf('liveGuardStep(liveGuardUntil')
+    && /glass=off" \+ merged\);\n\s*return;/.test(stallBody));
   const target = new Function('LIVE_GUARD_FPS', 'selection',
     braceBody(liveSrc, 'liveGuardTargetFps'));
   check('#248 guard: 目标帧率取用户档位与 15 的较小值（用户选 15 时不反向拉高）',
