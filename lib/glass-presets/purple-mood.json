@@ -86,6 +86,7 @@
     "thinkingGlass": false,
     "thinkingNative": false,
     "composerNative": false,
+    "glassBootHold": false,
     "tableReadability": true,
     "glassMode": {
       "sidebar": "inherit",
