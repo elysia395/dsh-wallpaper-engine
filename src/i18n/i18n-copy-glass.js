@@ -7,6 +7,9 @@
  * 只读不写：纯数据，不得有可执行语句。守卫判据见 `test/verify-i18n.mjs`（族读法 test/tools/src-scope.mjs）。
  */
 const WE_I18N_EN_GLASS = {
+  "全局材质": "Global material",
+  "区域玻璃开关": "Surface glass toggles",
+  "进阶与独立配置": "Advanced & per-surface overrides",
   "透镜折射与追光（实验）": "Lens refraction and pointer light (experimental)",
   "按区域设置折射与追光": "Refraction and pointer light by area",
   "总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。": "These choices apply when the main switch is on. Turn off an area to keep its basic glass and disable its refraction and pointer light.",

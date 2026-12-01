@@ -247,9 +247,14 @@ function weComponentVisibleOf(components, name) {
   function renderAdvancedTab(ctx) {
     const { } = ctx;
     return React.createElement(React.Fragment, null,
-      renderAdvancedBrowsingSection(ctx),
-      renderAdvancedCompatSection(ctx),
-      renderAdvancedAdapterSection(ctx),
+      // 浏览方式 / Edge 兼容 / 适配目标三项单行常规设置合并为一张卡片，避免三张零碎单行小框堆叠。
+      React.createElement("div", { className: "we-picker__section" },
+        renderAdvancedBrowsingSection(ctx),
+        React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+        renderAdvancedCompatSection(ctx),
+        React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+        renderAdvancedAdapterSection(ctx),
+      ),
       renderAdvancedPowerSection(ctx),
       renderAdvancedCacheSection(ctx),
       renderAdvancedDiagSection(ctx),

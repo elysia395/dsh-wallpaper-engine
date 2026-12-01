@@ -342,6 +342,47 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-picker__section-head--toggle:hover .we-picker__section-caret { color: var(--we-ink, inherit); }
   .we-picker__section-caret.is-open { transform: rotate(180deg); color: var(--we-ink-2, inherit); }
+  /* ── 节内子分组：长分组（如「画面」「玻璃 UI」）按逻辑切分为清晰子块，
+     三级子标题克制弱化，与一级节标题、二级控件标签拉开明确主次。 ── */
+  .we-picker__subgroup {
+    display: flex; flex-direction: column; gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22)) 68%, transparent);
+  }
+  .we-picker__section-head + .we-picker__subgroup,
+  .we-picker__subgroup--first {
+    padding-top: 2px; border-top: 0;
+  }
+  .we-picker__subgroup-title {
+    font-size: var(--we-fs-caption, 11px); font-weight: 600;
+    letter-spacing: 0.04em; line-height: 1.25;
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
+  }
+  .we-picker__subdivider {
+    height: 1px; flex: 0 0 auto;
+    background: color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22)) 68%, transparent);
+  }
+  /* 玻璃兼容 / 区域折射等原生折叠块统一为圆角轻容器，消除浏览器裸 details 观感。 */
+  .we-picker__surface-policy {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 8px 10px; border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 80%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.06)) 36%, transparent);
+  }
+  .we-picker__surface-policy > summary {
+    cursor: pointer; user-select: none;
+    font-size: var(--we-fs-body, 12px); font-weight: 600; line-height: 1.3;
+    color: var(--we-ink-2, inherit);
+  }
+  .we-picker__surface-policy > p {
+    margin: 6px 0 2px; font-size: var(--we-fs-caption, 11px); line-height: 1.45;
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
+  }
+  .we-picker__surface-policy > ul {
+    margin: 4px 0 0; padding-left: 16px;
+    font-size: var(--we-fs-caption, 11px); line-height: 1.5;
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
+  }
   /* ── 侧栏窄栏兜底：展开「全局字体」后的排版角色表比栏宽，横向滚动而不是撑破面板。 ── */
   .we-qp__tabbody .we-picker__font-table { max-width: 100%; overflow-x: auto; }
 

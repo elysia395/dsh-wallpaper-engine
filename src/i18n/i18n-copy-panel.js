@@ -8,6 +8,10 @@
  */
 const WE_I18N_EN_PANEL = {
   // ── src/panel-tabs.js ──
+  "色彩与观感": "Color & look",
+  "画面取景": "Framing",
+  "明暗与透明": "Opacity & dimming",
+  "出图与抓帧": "Frame source & capture",
   "当前壁纸": "Current wallpaper",
   "视频壁纸": "Video wallpaper",
   "网页壁纸": "Web wallpaper",

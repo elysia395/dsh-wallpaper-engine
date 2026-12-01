@@ -391,173 +391,182 @@ function renderAppearanceGlassSection(ctx) {
     //    ⚠️ 包一层 Fragment 是刻意的：本节约有 80 个并列 children，逐个挂门既啰嗦又容易漏；
     //    而 React 的 Fragment 不产生 DOM 节点 ⇒ 观感与无障碍树都没有多出来的层级。
     open && React.createElement(React.Fragment, null,
-      !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
-      // ── 全局材质旋钮（原四件套 + #404 镜面高光）──
-      // 玻璃颜色: the settings-window glass BASE tint. Defaults keep the stock
-      // look (white light / deep navy dark); picking any preset or a custom
-      // color tints the whole window glass in BOTH themes.
-      // #159② 分主题：色板行的"一个颜色"是**浅色那一侧**；开了「深色单独设置」再多一行专写深色。
-      // `sel.glassDarkSeparate` 只是面板开关，不改渲染 —— 取色在 effects.js / 本包 glass.js 按主题各取一半。
-      // 侧栏档（窄面板 + 随手调）**不给这个开关**（D4 同向：独立/分套属配置层）；它只有一个色板，
-      // 只写**浅色那一侧** —— 侧栏的玻璃色变量就只消费浅色半（本包 `glass.js` / 主包 `effects.js`
-      // 的 sidebar 分支都取 `glassColorOf(sel,"light")`：侧栏没有 `data-ds-dark-theme` 孪生，
-      // 有意不分深浅）。**不要**改回"写当前配色那一侧"：深色主题下那等于让用户改一个他看不到的
-      // 值（判据 A2-F2）；面板也不许自己采样主题（`panelThemeIsDark` 已随之删除）。
-      !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
-        key: "glass-dark-separate",
-        tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
-      }),
-      swatchRow(weT("玻璃颜色"), GLASS_COLOR_PRESETS,
-        glassPair.light,
-        (hex, live) => onGlassColor("light", hex, live), { key: "glass-color" }),
-      !sidebarSurface && sel.glassDarkSeparate === true && swatchRow(weT("玻璃颜色 · 深色"), GLASS_COLOR_PRESETS, glassPair.dark,
-        (hex, live) => onGlassColor("dark", hex, live), { key: "glass-color-dark" }),
-      !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
-        key: "glass-optics",
-        disabled: opticsBlocked,
-        hint: opticsHint,
-        tooltip: weT("增强圆角折射、薄边高光与鼠标追光；增加合成开销，卡顿时关闭。换行代码保留原生样式，减少动态效果时关闭追光。"),
-      }),
-      !sidebarSurface && typeof ctx.onGlassOpticsSurface === "function" && renderGlassOpticsControls(ctx),
-      SliderRow(weT("玻璃透明度"), 0, 100, 5, sel.glassAlpha, onGlassAlpha, "%"),
-      // 「雾化」控制的只有**模糊半径**（雾面深度），饱和度是解耦的常量材料属性（见 GLASS_SATURATE）。
-      // ⚠️ 覆盖面的实测口径（按规则头归面复算）：
-      //    它喂的 `--we-blur` 被这些面消费 —— 对话栏一族（输入卡片 / 气泡 / 工具弹卡）、
-      //    **左侧栏液态玻璃**（`data-we-left-sidebar` 那列的 `::before`）、**设置窗口**、
-      //    插件自身浮层（更新提示 / 仓库面板）。
-      //    而**侧栏**（dsh-better-sidebar 与右栏面板）走的是它**自己的** `--we-sidebar-blur`
-      //    （由「侧栏模糊」管）—— 那才是唯一不吃本项的面。
-      SliderRow(weT("雾化"), 0, 60, 1, sel.blur, onBlur, "px", "glass-frost", {
-        tooltip: weT("玻璃面板（对话栏卡片、左侧栏、设置窗口、插件浮层）的模糊半径 —— 越大越像磨砂玻璃；色彩饱和度不随本滑块变化。侧栏有自己的「侧栏模糊」，不受本项影响"),
-      }),
-      // #254 遮罩浓度：只改宿主 Modal 遮罩 token 的 alpha（100 = 宿主原值）。侧栏档不画。
-      !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
-        tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
-      }),
-      // ── 额外补雾化的选择器（上游 #200）────────────────────────────────────────
-      // 为什么在这里、以及为什么**不是滑杆**：本插件的静态样式表只认得宿主与自己接管的
-      // 六个面；第三方插件自己的面板读的是被改写过的共享令牌、**自身没有 backdrop-filter**
-      // ⇒ 全局「雾化」对它们本来无效（实测 dsh-mobile / dsh-codearts-auth 整包 0 处命中）。
-      // 这一行给用户一条**点名**通道：写谁的选择器，就给谁补上毛玻璃载体（::before 形态，
-      // 见 packages/glass/src/glass-extra.js）。空 = 关（一条规则都不生成 ⇒ 与未接本功能时逐字节一致）。
-      React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "extra-glass-selectors" },
-        ctlText(weT("额外补雾化的选择器"),
-          weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）"),
-          weT("写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。")),
-        React.createElement("input", {
-          className: "we-picker__text", type: "text",
-          value: sel.extraGlassSelectors || "",
-          placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
-          spellCheck: false,
-          onInput: (e) => onExtraGlassSelectors(e.target.value),
+      React.createElement("div", { className: "we-picker__subgroup we-picker__subgroup--first" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("全局材质")),
+        !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
+        // ── 全局材质旋钮（原四件套 + #404 镜面高光）──
+        // 玻璃颜色: the settings-window glass BASE tint. Defaults keep the stock
+        // look (white light / deep navy dark); picking any preset or a custom
+        // color tints the whole window glass in BOTH themes.
+        // #159② 分主题：色板行的"一个颜色"是**浅色那一侧**；开了「深色单独设置」再多一行专写深色。
+        // `sel.glassDarkSeparate` 只是面板开关，不改渲染 —— 取色在 effects.js / 本包 glass.js 按主题各取一半。
+        // 侧栏档（窄面板 + 随手调）**不给这个开关**（D4 同向：独立/分套属配置层）；它只有一个色板，
+        // 只写**浅色那一侧** —— 侧栏的玻璃色变量就只消费浅色半（本包 `glass.js` / 主包 `effects.js`
+        // 的 sidebar 分支都取 `glassColorOf(sel,"light")`：侧栏没有 `data-ds-dark-theme` 孪生，
+        // 有意不分深浅）。**不要**改回"写当前配色那一侧"：深色主题下那等于让用户改一个他看不到的
+        // 值（判据 A2-F2）；面板也不许自己采样主题（`panelThemeIsDark` 已随之删除）。
+        !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
+          key: "glass-dark-separate",
+          tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
         }),
-      ),
-      // 玻璃保真度（默认 100 = 完整可读性红线）：唯一的「颜色 vs 可读」权衡旋钮。
-      // 100 = 玻璃色经亮度钳制保正文 ≥4.5:1（深色压暗 / 浅色提亮的现状）；拉低 =
-      // 釉色向用户原色线性回退（单调，中间档不会更黑/更白）+ 地板层覆盖度同比例
-      // 减薄，正文在极端壁纸上可读性让位；0 = 原色直出不钳制。数学入口
-      // weClampSurfaceColor 第三参 + --we-glass-fidelity。
-      SliderRow(weT("玻璃保真度"), 0, 100, 5, sel.glassFidelity, onGlassFidelity, "%", "glass-fidelity", {
-        tooltip: weT("100 = 完整可读性红线（默认）：自定义玻璃色经亮度钳制，正文对比度始终 ≥4.5:1 —— 深色主题下颜色被压暗、浅色主题下被提亮。拉低后颜色更贴你选的原色，但正文在极端明暗的壁纸上可能看不清；看不清字时把本项拉回 100，或按「看不清字三步」调节。"),
-      }),
-      // 镜面高光：玻璃面板顶上那道白色镜面高光的强度。它由两组变量给出 ——
-      // 主块三档（--we-panel-sheen-*，左侧栏 / 标题栏读它）与右侧栏由透明度派生的
-      // 那一路（--we-sidebar-sheen）—— 一个旋钮同时覆盖，0 = 全部归零、只留底与霜。
-      // 刻意不做成"逐面独立"：釉光是材质的整体特征，原话是"单独关掉釉光"。
-      SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "glass-sheen", {
-        tooltip: weT("玻璃面板表面那层白色镜面高光（釉光）的强度：100 = 现状；0 = 完全去掉，只保留底色与雾化。左侧栏、标题栏与侧栏的高光也一起吃这个旋钮。"),
-      }),
-      // ⚠️ 「对话栏的保真度」**只有**「对话框玻璃·独立配置」下的「对话框玻璃·玻璃保真度」一个入口
-      //    （两个旋钮控同一件事是要防的）；存储键复用 `chatGlassFidelity`（D2：不新建平行键），
-      //    老配置值不丢。
-      // 思考块液态玻璃 —— **三挡**（用户口径）：关（对话区半透明透壁纸）/ 液态玻璃（磨砂）/
-      // 原生（**只有正文内容** —— 气泡 / 代码块 / 思考区 —— 恢复 DSH 原生不透明实色；输入框与画布
-      // 保留玻璃）。存储是两个布尔（thinkingGlass + thinkingNative），**原生挡赢**的互斥在 glass-layer.js
-      // 门控层保证，本分段只负责把两键写一致。总开关级 ⇒ 两侧都画（D4）。
-      // ⚠️ 原生挡下胶囊两行（门 = thinkingGlass）整组不画 —— 那族 CSS 挂在
-      //    data-we-thinking-glass 门下，原生挡不挂门 ⇒ 画了就是死旋钮。
-      React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "thinking-mode" },
-        ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
-        React.createElement("div", { className: "we-picker__seg" },
-          thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
-          thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-          thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+        swatchRow(weT("玻璃颜色"), GLASS_COLOR_PRESETS,
+          glassPair.light,
+          (hex, live) => onGlassColor("light", hex, live), { key: "glass-color" }),
+        !sidebarSurface && sel.glassDarkSeparate === true && swatchRow(weT("玻璃颜色 · 深色"), GLASS_COLOR_PRESETS, glassPair.dark,
+          (hex, live) => onGlassColor("dark", hex, live), { key: "glass-color-dark" }),
+        !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
+          key: "glass-optics",
+          disabled: opticsBlocked,
+          hint: opticsHint,
+          tooltip: weT("增强圆角折射、薄边高光与鼠标追光；增加合成开销，卡顿时关闭。换行代码保留原生样式，减少动态效果时关闭追光。"),
+        }),
+        !sidebarSurface && typeof ctx.onGlassOpticsSurface === "function" && renderGlassOpticsControls(ctx),
+        SliderRow(weT("玻璃透明度"), 0, 100, 5, sel.glassAlpha, onGlassAlpha, "%"),
+        // 「雾化」控制的只有**模糊半径**（雾面深度），饱和度是解耦的常量材料属性（见 GLASS_SATURATE）。
+        // ⚠️ 覆盖面的实测口径（按规则头归面复算）：
+        //    它喂的 `--we-blur` 被这些面消费 —— 对话栏一族（输入卡片 / 气泡 / 工具弹卡）、
+        //    **左侧栏液态玻璃**（`data-we-left-sidebar` 那列的 `::before`）、**设置窗口**、
+        //    插件自身浮层（更新提示 / 仓库面板）。
+        //    而**侧栏**（dsh-better-sidebar 与右栏面板）走的是它**自己的** `--we-sidebar-blur`
+        //    （由「侧栏模糊」管）—— 那才是唯一不吃本项的面。
+        SliderRow(weT("雾化"), 0, 60, 1, sel.blur, onBlur, "px", "glass-frost", {
+          tooltip: weT("玻璃面板（对话栏卡片、左侧栏、设置窗口、插件浮层）的模糊半径 —— 越大越像磨砂玻璃；色彩饱和度不随本滑块变化。侧栏有自己的「侧栏模糊」，不受本项影响"),
+        }),
+        // #254 遮罩浓度：只改宿主 Modal 遮罩 token 的 alpha（100 = 宿主原值）。侧栏档不画。
+        !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
+          tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
+        }),
+        // ── 额外补雾化的选择器（上游 #200）────────────────────────────────────────
+        // 为什么在这里、以及为什么**不是滑杆**：本插件的静态样式表只认得宿主与自己接管的
+        // 六个面；第三方插件自己的面板读的是被改写过的共享令牌、**自身没有 backdrop-filter**
+        // ⇒ 全局「雾化」对它们本来无效（实测 dsh-mobile / dsh-codearts-auth 整包 0 处命中）。
+        // 这一行给用户一条**点名**通道：写谁的选择器，就给谁补上毛玻璃载体（::before 形态，
+        // 见 packages/glass/src/glass-extra.js）。空 = 关（一条规则都不生成 ⇒ 与未接本功能时逐字节一致）。
+        React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "extra-glass-selectors" },
+          ctlText(weT("额外补雾化的选择器"),
+            weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）"),
+            weT("写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。")),
+          React.createElement("input", {
+            className: "we-picker__text", type: "text",
+            value: sel.extraGlassSelectors || "",
+            placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
+            spellCheck: false,
+            onInput: (e) => onExtraGlassSelectors(e.target.value),
+          }),
         ),
-      ),
-      thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
-        key: "table-readability",
-        hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
-      }) : null,
-      // ── 既有面的**显示开关**与它们的独立配置 ──
-      // ⚠️ 门槛分两层：宿主能力位（`sidebarPresent` / `sidebarGlass`：装没装 dsh-better-sidebar、
-      //    总开关开没开）**与**档位门 —— **总开关**两档都画；挂在它们下面的**独立配置层**
-      //    属高级配置：只在侧栏档「详细玻璃调节」展开时画（见函数头的 D4 表；设置页不再画）。
-      // 左侧栏液态玻璃（默认关）：宿主原生左栏在壁纸下只是「透明的洞」，打开后它走同一张配方表。
-      // ⚠️ 它**不是**"要不要玻璃"那一类：它的「关」是**恢复背景**（那一列回到壁纸原样）——
-      //    所以它是唯一保留的**显示开关**（乙类），与其余面"恒吃玻璃"不同。
-      switchRow(weT("左侧栏液态玻璃"), sel.leftSidebarGlass === true, onLeftSidebarGlass, {
-        key: "left-sidebar-glass",
-        hint: weT("左侧栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
-        tooltip: weT("宿主原生左侧栏（会话列表 / 工作区那一列）默认直接透出壁纸、不吃玻璃参数。打开后它变成与其余界面同款的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」；关闭即恢复原生观感。默认关。"),
-      }),
-      // 标题栏液态玻璃（默认关）：壳层顶栏（拖拽区 / 窗口按钮那一行）是本插件唯一**刻意**
-      // 留成不透明的面（画布被清成透明后，这一层必须保留底色否则标题文字压在壁纸上）。
-      // 打开后它改吃**与其余面板同一张配方表**，且与左侧栏那条**逐条同形** —— 同一组釉层
-      // 变量、同一条可读性下限、同一条玻璃色 ⇒ 两侧栏在同一数值下同观感，不出现色差。
-      // ⚠️ 与左侧栏同为**乙类**（关 = 恢复宿主那条不透明底），所以同为**总开关级**（两档都画）；
-      //    它的「独立配置」层属高级配置，在节尾折叠块里（D4 表见函数头）。
-      switchRow(weT("标题栏液态玻璃"), sel.titlebarGlass === true, onTitlebarGlass, {
-        key: "titlebar-glass",
-        hint: weT("标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
-        tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。默认关。"),
-      }),
-      // 侧栏玻璃（dsh-better-sidebar 适配）：总开关 + 专用模糊 / 透明度 / 玻璃基底色调，
-      // 只作用于 dsh-better-sidebar 子树，不动会话玻璃的设置。仅在宿主检测到该插件时显示。
-      sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
-        key: "sidebar-glass-toggle",
-        hint: weT("dsh-better-sidebar 侧栏毛玻璃适配"),
-        tooltip: weT("dsh-better-sidebar 侧栏（文件 / 终端 / Git 等面板）的毛玻璃适配；关闭则恢复其原生外观"),
-      }),
-      // 侧栏全透明：放弃可读性下限换全透的显式开关。刻意**不跟在
-      // 侧栏液态玻璃的门后面** —— 玻璃关着时右栏那条原生不透明兜底同样是"透不出来"
-      // 的一极，本开关在两个状态都要可达（issue 里用户正是在玻璃关着的档位打的补丁）。
-      sel.sidebarPresent && switchRow(weT("侧栏全透明"), sel.sidebarFullClear === true, onSidebarFullClear, {
-        key: "sidebar-fullclear",
-        hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
-        tooltip: weT("打开：壁纸激活时侧栏的可读性下限、色染与釉光整块撤掉，壁纸原样透出（文字直接压在壁纸上）；左右栏装饰叶的模糊也一起关掉（全透明档下侧栏模糊不再跟随全局雾化旋钮）。关闭（默认）：保留可读性下限，最坏壁纸下正文仍 ≥4.5:1"),
-      }),
-      // #277：第三方插件浮层的实底底板（默认开）。玻璃把宿主层令牌改成半透明之后，
-      // 第三方写的弹窗（role=dialog / alertdialog，没有本仓认得的锚点）会变成
-      // "半透明且无模糊" ⇒ 背后内容叠上来糊成一团。本开关给这类面补一层实底；
-      // 关掉即恢复宿主原生的半透明观感。刻意**不放在玻璃总开关后面**：玻璃关着时
-      // 这组规则本就不生效，而用户可能先开玻璃、再回来单独关这一项 —— 门中门只会让人找不到。
-      // ⚠️ 射程只到 ARIA 浮层：无 role 的框架层 / 吸顶条**没有稳定锚点**，本开关管不到
-      //    （见 glass-css.js 那段说明）—— 文案不许许诺这两类，否则是画了不生效的旋钮。
-      switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
-        key: "floater-solid-base",
-        hint: weT("给第三方插件的弹窗补实底"),
-        tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
-      }),
-      // 跟随全局（sidebarFollowGlobal，默认开，现场口径："我需要侧栏玻璃也跟随全局"）：
-      // 开着 ⇒ 侧栏的釉变量直接指向全局三件套（effects 里写 var() 引用），并把下面
-      // 侧栏那一族的「独立配置」收起 —— 画出来又不生效的旋钮是要防的。
-      // 内容面（可读性旋钮）与跟随无关 ⇒ 不受此门影响，照旧在场。
-      sel.sidebarPresent && sel.sidebarGlass && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
-        key: "sidebar-follow-global",
-        hint: weT("模糊 / 透明度 / 底色都跟随全局玻璃"),
-        tooltip: weT("打开：侧栏玻璃跟随「玻璃 / 玻璃透明度 / 玻璃颜色」（与原生左栏同一条配方，两侧栏一致）；关闭：用下面三个旋钮单独调侧栏"),
-      }),
-      // ── 「详细玻璃调节」折叠开关（**仅侧栏档**；默认收起）──────────────────────────
-      //    开关后面的 `advRows` = 全部高级行（胶囊细调 / 各面独立配置及参数 / 子 UI 独立配置），
-      //    见函数头构建处。设置页档不画开关也不画这些行（真迁移，D4）。
-      //    开合状态住 localStorage（quick-panel 的 qp-glass-detail），渲染器只经 ctx 读它。
-      sidebarSurface && switchRow(weT("详细玻璃调节"), glassDetailOpen === true,
-        (e) => onToggleGlassDetail && onToggleGlassDetail(e.target.checked), {
-          key: "glass-detail-toggle",
-          hint: weT("各面独立配置、胶囊细调等进阶旋钮（默认收起）"),
-          tooltip: weT("展开后出现每个面自己的「独立配置」与细调行（胶囊雾化 / 胶囊颜色、侧栏族参数等）——调完立刻能看到实时效果；收起只留本节的简化配置"),
+        // 玻璃保真度（默认 100 = 完整可读性红线）：唯一的「颜色 vs 可读」权衡旋钮。
+        // 100 = 玻璃色经亮度钳制保正文 ≥4.5:1（深色压暗 / 浅色提亮的现状）；拉低 =
+        // 釉色向用户原色线性回退（单调，中间档不会更黑/更白）+ 地板层覆盖度同比例
+        // 减薄，正文在极端壁纸上可读性让位；0 = 原色直出不钳制。数学入口
+        // weClampSurfaceColor 第三参 + --we-glass-fidelity。
+        SliderRow(weT("玻璃保真度"), 0, 100, 5, sel.glassFidelity, onGlassFidelity, "%", "glass-fidelity", {
+          tooltip: weT("100 = 完整可读性红线（默认）：自定义玻璃色经亮度钳制，正文对比度始终 ≥4.5:1 —— 深色主题下颜色被压暗、浅色主题下被提亮。拉低后颜色更贴你选的原色，但正文在极端明暗的壁纸上可能看不清；看不清字时把本项拉回 100，或按「看不清字三步」调节。"),
         }),
-      ...advRows,
+        // 镜面高光：玻璃面板顶上那道白色镜面高光的强度。它由两组变量给出 ——
+        // 主块三档（--we-panel-sheen-*，左侧栏 / 标题栏读它）与右侧栏由透明度派生的
+        // 那一路（--we-sidebar-sheen）—— 一个旋钮同时覆盖，0 = 全部归零、只留底与霜。
+        // 刻意不做成"逐面独立"：釉光是材质的整体特征，原话是"单独关掉釉光"。
+        SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "glass-sheen", {
+          tooltip: weT("玻璃面板表面那层白色镜面高光（釉光）的强度：100 = 现状；0 = 完全去掉，只保留底色与雾化。左侧栏、标题栏与侧栏的高光也一起吃这个旋钮。"),
+        }),
+      ),
+      React.createElement("div", { className: "we-picker__subgroup" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("区域玻璃开关")),
+        // ⚠️ 「对话栏的保真度」**只有**「对话框玻璃·独立配置」下的「对话框玻璃·玻璃保真度」一个入口
+        //    （两个旋钮控同一件事是要防的）；存储键复用 `chatGlassFidelity`（D2：不新建平行键），
+        //    老配置值不丢。
+        // 思考块液态玻璃 —— **三挡**（用户口径）：关（对话区半透明透壁纸）/ 液态玻璃（磨砂）/
+        // 原生（**只有正文内容** —— 气泡 / 代码块 / 思考区 —— 恢复 DSH 原生不透明实色；输入框与画布
+        // 保留玻璃）。存储是两个布尔（thinkingGlass + thinkingNative），**原生挡赢**的互斥在 glass-layer.js
+        // 门控层保证，本分段只负责把两键写一致。总开关级 ⇒ 两侧都画（D4）。
+        // ⚠️ 原生挡下胶囊两行（门 = thinkingGlass）整组不画 —— 那族 CSS 挂在
+        //    data-we-thinking-glass 门下，原生挡不挂门 ⇒ 画了就是死旋钮。
+        React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "thinking-mode" },
+          ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
+          React.createElement("div", { className: "we-picker__seg" },
+            thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
+            thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
+            thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+          ),
+        ),
+        thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+          key: "table-readability",
+          hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
+        }) : null,
+        // ── 既有面的**显示开关**与它们的独立配置 ──
+        // ⚠️ 门槛分两层：宿主能力位（`sidebarPresent` / `sidebarGlass`：装没装 dsh-better-sidebar、
+        //    总开关开没开）**与**档位门 —— **总开关**两档都画；挂在它们下面的**独立配置层**
+        //    属高级配置：只在侧栏档「详细玻璃调节」展开时画（见函数头的 D4 表；设置页不再画）。
+        // 左侧栏液态玻璃（默认关）：宿主原生左栏在壁纸下只是「透明的洞」，打开后它走同一张配方表。
+        // ⚠️ 它**不是**"要不要玻璃"那一类：它的「关」是**恢复背景**（那一列回到壁纸原样）——
+        //    所以它是唯一保留的**显示开关**（乙类），与其余面"恒吃玻璃"不同。
+        switchRow(weT("左侧栏液态玻璃"), sel.leftSidebarGlass === true, onLeftSidebarGlass, {
+          key: "left-sidebar-glass",
+          hint: weT("左侧栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
+          tooltip: weT("宿主原生左侧栏（会话列表 / 工作区那一列）默认直接透出壁纸、不吃玻璃参数。打开后它变成与其余界面同款的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」；关闭即恢复原生观感。默认关。"),
+        }),
+        // 标题栏液态玻璃（默认关）：壳层顶栏（拖拽区 / 窗口按钮那一行）是本插件唯一**刻意**
+        // 留成不透明的面（画布被清成透明后，这一层必须保留底色否则标题文字压在壁纸上）。
+        // 打开后它改吃**与其余面板同一张配方表**，且与左侧栏那条**逐条同形** —— 同一组釉层
+        // 变量、同一条可读性下限、同一条玻璃色 ⇒ 两侧栏在同一数值下同观感，不出现色差。
+        // ⚠️ 与左侧栏同为**乙类**（关 = 恢复宿主那条不透明底），所以同为**总开关级**（两档都画）；
+        //    它的「独立配置」层属高级配置，在节尾折叠块里（D4 表见函数头）。
+        switchRow(weT("标题栏液态玻璃"), sel.titlebarGlass === true, onTitlebarGlass, {
+          key: "titlebar-glass",
+          hint: weT("标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
+          tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。默认关。"),
+        }),
+        // 侧栏玻璃（dsh-better-sidebar 适配）：总开关 + 专用模糊 / 透明度 / 玻璃基底色调，
+        // 只作用于 dsh-better-sidebar 子树，不动会话玻璃的设置。仅在宿主检测到该插件时显示。
+        sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
+          key: "sidebar-glass-toggle",
+          hint: weT("dsh-better-sidebar 侧栏毛玻璃适配"),
+          tooltip: weT("dsh-better-sidebar 侧栏（文件 / 终端 / Git 等面板）的毛玻璃适配；关闭则恢复其原生外观"),
+        }),
+        // 侧栏全透明：放弃可读性下限换全透的显式开关。刻意**不跟在
+        // 侧栏液态玻璃的门后面** —— 玻璃关着时右栏那条原生不透明兜底同样是"透不出来"
+        // 的一极，本开关在两个状态都要可达（issue 里用户正是在玻璃关着的档位打的补丁）。
+        sel.sidebarPresent && switchRow(weT("侧栏全透明"), sel.sidebarFullClear === true, onSidebarFullClear, {
+          key: "sidebar-fullclear",
+          hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
+          tooltip: weT("打开：壁纸激活时侧栏的可读性下限、色染与釉光整块撤掉，壁纸原样透出（文字直接压在壁纸上）；左右栏装饰叶的模糊也一起关掉（全透明档下侧栏模糊不再跟随全局雾化旋钮）。关闭（默认）：保留可读性下限，最坏壁纸下正文仍 ≥4.5:1"),
+        }),
+        // #277：第三方插件浮层的实底底板（默认开）。玻璃把宿主层令牌改成半透明之后，
+        // 第三方写的弹窗（role=dialog / alertdialog，没有本仓认得的锚点）会变成
+        // "半透明且无模糊" ⇒ 背后内容叠上来糊成一团。本开关给这类面补一层实底；
+        // 关掉即恢复宿主原生的半透明观感。刻意**不放在玻璃总开关后面**：玻璃关着时
+        // 这组规则本就不生效，而用户可能先开玻璃、再回来单独关这一项 —— 门中门只会让人找不到。
+        // ⚠️ 射程只到 ARIA 浮层：无 role 的框架层 / 吸顶条**没有稳定锚点**，本开关管不到
+        //    （见 glass-css.js 那段说明）—— 文案不许许诺这两类，否则是画了不生效的旋钮。
+        switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+          key: "floater-solid-base",
+          hint: weT("给第三方插件的弹窗补实底"),
+          tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
+        }),
+        // 跟随全局（sidebarFollowGlobal，默认开，现场口径："我需要侧栏玻璃也跟随全局"）：
+        // 开着 ⇒ 侧栏的釉变量直接指向全局三件套（effects 里写 var() 引用），并把下面
+        // 侧栏那一族的「独立配置」收起 —— 画出来又不生效的旋钮是要防的。
+        // 内容面（可读性旋钮）与跟随无关 ⇒ 不受此门影响，照旧在场。
+        sel.sidebarPresent && sel.sidebarGlass && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
+          key: "sidebar-follow-global",
+          hint: weT("模糊 / 透明度 / 底色都跟随全局玻璃"),
+          tooltip: weT("打开：侧栏玻璃跟随「玻璃 / 玻璃透明度 / 玻璃颜色」（与原生左栏同一条配方，两侧栏一致）；关闭：用下面三个旋钮单独调侧栏"),
+        }),
+      ),
+      (sidebarSurface || advRows.length > 0) && React.createElement("div", { className: "we-picker__subgroup" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("进阶与独立配置")),
+        // ── 「详细玻璃调节」折叠开关（**仅侧栏档**；默认收起）──────────────────────────
+        //    开关后面的 `advRows` = 全部高级行（胶囊细调 / 各面独立配置及参数 / 子 UI 独立配置），
+        //    见函数头构建处。设置页档不画开关也不画这些行（真迁移，D4）。
+        //    开合状态住 localStorage（quick-panel 的 qp-glass-detail），渲染器只经 ctx 读它。
+        sidebarSurface && switchRow(weT("详细玻璃调节"), glassDetailOpen === true,
+          (e) => onToggleGlassDetail && onToggleGlassDetail(e.target.checked), {
+            key: "glass-detail-toggle",
+            hint: weT("各面独立配置、胶囊细调等进阶旋钮（默认收起）"),
+            tooltip: weT("展开后出现每个面自己的「独立配置」与细调行（胶囊雾化 / 胶囊颜色、侧栏族参数等）——调完立刻能看到实时效果；收起只留本节的简化配置"),
+          }),
+        ...advRows,
+      ),
     ),
   ),
   );

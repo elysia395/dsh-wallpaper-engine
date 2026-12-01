@@ -7,49 +7,60 @@
   function renderEffectsSlidersSection(ctx) {
     const { onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onScrim, onWallpaperBlur, onWallpaperOpacity, sel } = ctx;
     return React.createElement(React.Fragment, null,
-      SliderRow(weT("壁纸模糊"), 0, 60, 1, sel.wallpaperBlur, onWallpaperBlur, "px"),
-      SliderRow(weT("亮度"), 40, 160, 5, sel.backgroundBrightness, onBackgroundBrightness, "%"),
-      SliderRow(weT("对比度"), 40, 200, 5, sel.backgroundContrast, onBackgroundContrast, "%"),
-      SliderRow(weT("饱和度"), 0, 200, 5, sel.backgroundSaturate, onBackgroundSaturate, "%"),
-      // 壁纸层取景（位置 / 缩放）：WE 壁纸属性面板那三项（对齐方式 = 自由 时的 水平 / 垂直 /
-      // 缩放，即 alignmentx / alignmenty / alignmentz）是 WE 引擎内置属性，存在 WE 自己的
-      // config.json 里、本插件读不到；场景层的适配也只有 cover / contain / center / fill
-      // ⇒ 想搬 WE 的取景只能在这里重设一遍。刻度与 WE 那三条滑条**同量程**（便于对拷）：
-      // 位置 0..100（50 = 居中，整屏百分比偏移），缩放 50..150（100 = 原大小）。
-      // `numberEdit` 让右侧数值区可直接键入；双击标签回默认（位置回 50、缩放回 100%）。
-      SliderRow(weT("水平"), 0, 100, 1, sel.layerPositionX, onLayerPositionX, "%", "layer-pos-x", {
-        tooltip: weT("整屏百分比偏移：50 = 中心，0/100 = 两端（与 Wallpaper Engine 自带的同名滑条同义）；双击标签回中心。"),
-        numberEdit: true,
-        onLabelDoubleClick: () => onLayerReset("x"),
-      }),
-      SliderRow(weT("垂直"), 0, 100, 1, sel.layerPositionY, onLayerPositionY, "%", "layer-pos-y", {
-        tooltip: weT("整屏百分比偏移：50 = 中心，0/100 = 两端（与 Wallpaper Engine 自带的同名滑条同义）；双击标签回中心。"),
-        numberEdit: true,
-        onLabelDoubleClick: () => onLayerReset("y"),
-      }),
-      SliderRow(weT("缩放"), 50, 150, 1, sel.layerScale, onLayerScale, "%", "layer-scale", {
-        tooltip: weT("100 = 原大小；95 = 缩到 95%（四周露出页面底色）；105 = 放大到 105%；双击标签回 100%。"),
-        numberEdit: true,
-        onLabelDoubleClick: () => onLayerReset("s"),
-      }),
-      // 壁纸透明度：越大越透，淡出后壁纸融向**原生外观**（浅色纯白 /
-      // 深色纯黑，IDEA 背景图式）。与暗化互补 —— 一个减淡壁纸本身，一个压暗
-      // 整体画面；上限 90% 避免调到「壁纸完全不可见但暗化还在」的诡异状态
-      // （想关壁纸直接关掉即可）。
-      SliderRow(weT("壁纸透明度"), 0, 90, 5, sel.wallpaperOpacity, onWallpaperOpacity, "%", "wallpaper-opacity", {
-        tooltip: weT("壁纸向原生底色淡出（浅色纯白 / 深色纯黑）；透明生效时壁纸层会垫这层原生底色，以保证玻璃模糊不被透明背景破坏。场景壁纸的垫底实时帧会在实时画面出场后退场，不会在淡出时透出来"),
-      }),
-      SliderRow(weT("暗化"), 0, 90, 5, Math.round(sel.scrim * 100), onScrim, "%"),
+      React.createElement("div", { className: "we-picker__subgroup we-picker__subgroup--first" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("色彩与观感")),
+        SliderRow(weT("壁纸模糊"), 0, 60, 1, sel.wallpaperBlur, onWallpaperBlur, "px"),
+        SliderRow(weT("亮度"), 40, 160, 5, sel.backgroundBrightness, onBackgroundBrightness, "%"),
+        SliderRow(weT("对比度"), 40, 200, 5, sel.backgroundContrast, onBackgroundContrast, "%"),
+        SliderRow(weT("饱和度"), 0, 200, 5, sel.backgroundSaturate, onBackgroundSaturate, "%"),
+      ),
+      React.createElement("div", { className: "we-picker__subgroup" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("画面取景")),
+        // 壁纸层取景（位置 / 缩放）：WE 壁纸属性面板那三项（对齐方式 = 自由 时的 水平 / 垂直 /
+        // 缩放，即 alignmentx / alignmenty / alignmentz）是 WE 引擎内置属性，存在 WE 自己的
+        // config.json 里、本插件读不到；场景层的适配也只有 cover / contain / center / fill
+        // ⇒ 想搬 WE 的取景只能在这里重设一遍。刻度与 WE 那三条滑条**同量程**（便于对拷）：
+        // 位置 0..100（50 = 居中，整屏百分比偏移），缩放 50..150（100 = 原大小）。
+        // `numberEdit` 让右侧数值区可直接键入；双击标签回默认（位置回 50、缩放回 100%）。
+        SliderRow(weT("水平"), 0, 100, 1, sel.layerPositionX, onLayerPositionX, "%", "layer-pos-x", {
+          tooltip: weT("整屏百分比偏移：50 = 中心，0/100 = 两端（与 Wallpaper Engine 自带的同名滑条同义）；双击标签回中心。"),
+          numberEdit: true,
+          onLabelDoubleClick: () => onLayerReset("x"),
+        }),
+        SliderRow(weT("垂直"), 0, 100, 1, sel.layerPositionY, onLayerPositionY, "%", "layer-pos-y", {
+          tooltip: weT("整屏百分比偏移：50 = 中心，0/100 = 两端（与 Wallpaper Engine 自带的同名滑条同义）；双击标签回中心。"),
+          numberEdit: true,
+          onLabelDoubleClick: () => onLayerReset("y"),
+        }),
+        SliderRow(weT("缩放"), 50, 150, 1, sel.layerScale, onLayerScale, "%", "layer-scale", {
+          tooltip: weT("100 = 原大小；95 = 缩到 95%（四周露出页面底色）；105 = 放大到 105%；双击标签回 100%。"),
+          numberEdit: true,
+          onLabelDoubleClick: () => onLayerReset("s"),
+        }),
+      ),
+      React.createElement("div", { className: "we-picker__subgroup" },
+        React.createElement("span", { className: "we-picker__subgroup-title" }, weT("明暗与透明")),
+        // 壁纸透明度：越大越透，淡出后壁纸融向**原生外观**（浅色纯白 /
+        // 深色纯黑，IDEA 背景图式）。与暗化互补 —— 一个减淡壁纸本身，一个压暗
+        // 整体画面；上限 90% 避免调到「壁纸完全不可见但暗化还在」的诡异状态
+        // （想关壁纸直接关掉即可）。
+        SliderRow(weT("壁纸透明度"), 0, 90, 5, sel.wallpaperOpacity, onWallpaperOpacity, "%", "wallpaper-opacity", {
+          tooltip: weT("壁纸向原生底色淡出（浅色纯白 / 深色纯黑）；透明生效时壁纸层会垫这层原生底色，以保证玻璃模糊不被透明背景破坏。场景壁纸的垫底实时帧会在实时画面出场后退场，不会在淡出时透出来"),
+        }),
+        SliderRow(weT("暗化"), 0, 90, 5, Math.round(sel.scrim * 100), onScrim, "%"),
+      ),
     );
   }
 
   function renderEffectsLiveSection(ctx) {
     const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onToggleSceneLive, sel } = ctx;
-    return React.createElement(React.Fragment, null,
+    if (sel.type !== "scene" && sel.type !== "web") return null;
+    return React.createElement("div", { className: "we-picker__subgroup" },
+      React.createElement("span", { className: "we-picker__subgroup-title" }, weT("实时渲染")),
       // ── 场景实时渲染（WebWallGL）：scene.pkg 壁纸的实时 WebGL 形态，默认
       // 开启。失败（首帧超时/运行失联）按壁纸记忆并自动降级回内嵌 MP4 →
       // 静态帧；重开本开关清空全部失败记忆（显式重试入口）。
-      (sel.type === "scene" || sel.type === "web") && switchRow(
+      switchRow(
         sel.type === "web" ? weT("网页实时渲染") : weT("场景实时渲染"),
         sel.sceneLive !== false, onToggleSceneLive, {
         key: "scene-live",
@@ -116,7 +127,9 @@
     const sidebarSurface = surface === "sidebar";
     const sceneWithFrame = sel.type === "scene" && Boolean(sel.sceneFrameUrl);
     const gpuPinnedHere = gpuFrameUi.wid === String(sel.id) && gpuFrameUi.pinned;
-    return React.createElement(React.Fragment, null,
+    if (sidebarSurface || sel.type !== "scene") return null;
+    return React.createElement("div", { className: "we-picker__subgroup" },
+      React.createElement("span", { className: "we-picker__subgroup-title" }, weT("出图与抓帧")),
       // ── 出图来源：**只在实时渲染未生效时**出现 —— 它换的是「没有实时画面时显示什么」，
       //    实时画面在跑时它没有任何作用（换实时帧用下面的「重新截」）。
       //    侧栏档不出现在这里（准备与诊断，见函数头）。──
