@@ -166,11 +166,12 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-picker__btn:hover { background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
   .we-picker__btn:disabled { opacity: 0.45; cursor: default; }
-  /* 开关/切换按钮处于「开」时用 accent 色描边与微淡底色，一眼可辨但不抢主按钮。 */
+  /* 开关/切换按钮处于「开」时用主墨色保证 WCAG AA 对比度，accent 仅作用于描边与柔底。 */
   .we-picker__btn.is-on {
     border-color: var(--we-accent, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35)));
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 10%, transparent);
-    color: var(--we-accent, inherit);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
+    color: var(--we-ink, inherit);
     font-weight: 600;
   }
   .we-picker select {
@@ -277,12 +278,15 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     color: var(--we-ink, var(--dsw-alias-label-primary, inherit));
   }
   .we-picker__card-badge {
+    font-size: var(--we-fs-caption, 11px); font-weight: 600; line-height: 1.2;
+    color: var(--we-ink, inherit);
+  }
+  /* 计数微胶囊收窄到卡头子项，避免污染缩略图卡片的同名角标；文字走主墨色保浅/深色 ≥7:1 对比度。 */
+  .we-picker__card-head > .we-picker__card-badge {
     display: inline-flex; align-items: center; justify-content: center;
     padding: 2px 8px; border-radius: 999px;
-    font-size: var(--we-fs-caption, 11px); font-weight: 600; line-height: 1.2;
-    color: var(--we-accent, #4f8cff);
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--we-accent, #4f8cff) 32%, transparent);
   }
   .we-picker__card-desc {
     margin-left: auto;
@@ -291,13 +295,13 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 
-  /* ── Visual grouping: sections as elevated rounded cards with clear hierarchy. ── */
+  /* ── Visual grouping: sections as light rounded cards (32% tint keeps wallpaper glass translucent). ── */
   .we-picker__section {
-    display: flex; flex-direction: column; gap: 10px;
+    display: flex; flex-direction: column; gap: 10px; flex: 0 0 auto;
     padding: 12px 14px;
     border-radius: var(--we-radius-card, 12px);
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 85%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 32%, transparent);
   }
   .we-picker__section + .we-picker__section {
     margin-top: 0;

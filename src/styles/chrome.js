@@ -44,6 +44,8 @@ const CSS_CHROME = `  /* Picker chrome. */
     font-size: 13px; line-height: var(--we-lh-normal, 1.45);
     color: var(--we-ink, inherit);
   }
+  /* 防止小窗口受限高度容器里 flex 子项被压扁：各层按自然高度排布，由外层设置内容列滚动。 */
+  .we-picker > * { flex: 0 0 auto; }
   .we-picker__select { max-width: 100%; }
   .we-picker__row { display: flex; gap: 8px; align-items: center; }
   /* 抽帧转码下载/转码进度条. */

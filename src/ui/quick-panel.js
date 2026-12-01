@@ -410,7 +410,7 @@
         // 「壁纸属性」）。求星之类不是日常动作，不放这里 —— 求星入口在「关于」页常驻
         //（Star 按钮 + 重看公告按钮）与更新公告配图下那行，都不占这一行。
         React.createElement("button", {
-          className: "we-picker__btn", type: "button",
+          className: "we-picker__btn we-qp__btn-play", type: "button",
           onClick: onTogglePlay, disabled: !sel.url,
         }, playbackLive ? weT("暂停") : weT("播放", null, "play")),
         // 「刷新」（用户口径）：总有人找不到设置页里的刷新键 ⇒ 在顶栏

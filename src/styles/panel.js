@@ -636,8 +636,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      同名，不能被这条 absolute 角标规则盖掉（那一枚走 .we-picker__card-badge 的基样式，行内计数）。 */
   .we-picker__card .we-picker__card-badge {
     position: absolute; top: 4px; right: 4px; z-index: 1;
-    padding: 1px 6px; font-size: 0.62em; line-height: 1.6;
-    border-radius: 4px; color: #fff;
+    padding: 1px 6px; font-size: 10px; line-height: 1.5;
+    border: 0; border-radius: 4px; color: #fff;
     background: rgba(30, 90, 160, 0.85);
   }
   .we-picker__card-placeholder {

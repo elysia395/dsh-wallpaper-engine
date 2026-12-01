@@ -267,8 +267,8 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     display: flex; flex-direction: column; gap: 8px;
     padding: 10px 11px;
     border-radius: var(--we-radius-card, 12px);
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 56%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 85%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 28%, transparent);
   }
   /* 壁纸库主区不套多余内框：留足横向空间给 2+ 列卡片网格，仅以细线与上方工具区衔接。 */
   .we-qp__library {
@@ -288,8 +288,8 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     padding: 10px 12px;
     border-radius: var(--we-radius-card, 12px);
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24));
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26)) 90%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 42%, transparent);
   }
   /* 当前壁纸缩略图 = 一枚旋转圆盘（用户口径：圆形图片旋转、中心空心小圆）：预览图
      裁成整圆，播放时匀速自转、暂停停在原角度（复用设置页黑胶的 we-vinyl-spin 关键帧
@@ -344,15 +344,15 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      首行）；宽容器里三枚仍同行。不用按钮各自的 flex-wrap —— 那会碎出 3+1 之类的歪行。
      margin-left: auto 只在折行的第二行生效（单行时 info 的 flex:1 已经吃掉全部余量）。 */
   .we-qp__current-actions { flex: none; display: flex; gap: 6px; margin-left: auto; }
-  /* 侧栏主次区分：第一枚按钮（暂停 / 播放）为核心高频动作，以 accent 实心主按钮突出；
-     其余工具按钮（刷新 / 清除）保持次级描边形态，一眼分辨主次。 */
-  .we-qp__current-actions > .we-picker__btn:first-child:not(:disabled) {
+  /* 侧栏主次区分：专用类 .we-qp__btn-play 标明「暂停 / 播放」为核心高频主按钮，
+     不依赖按钮顺序位置选择器，避免后续调整按钮顺序时主次漂移。 */
+  .we-qp__btn-play:not(:disabled) {
     background: var(--we-accent, #4f8cff);
     border-color: transparent;
     color: var(--we-accent-ink, #fff);
     font-weight: 600;
   }
-  .we-qp__current-actions > .we-picker__btn:first-child:not(:disabled):hover {
+  .we-qp__btn-play:not(:disabled):hover {
     background: color-mix(in srgb, var(--we-accent, #4f8cff) 86%, var(--we-accent-ink, #000));
     color: var(--we-accent-ink, #fff);
   }
@@ -369,7 +369,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     justify-content: center; padding: 7px 12px;
     height: auto; line-height: 1.2;
     font-size: 12px; font-weight: 500;
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 65%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 36%, transparent);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
   }
   @supports (border-color: color-mix(in srgb, currentColor 40%, transparent)) {
@@ -385,13 +385,14 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     display: flex; box-sizing: border-box;
     justify-content: center; padding: 7px 12px;
     height: auto; line-height: 1.2; font-size: 12px; font-weight: 500;
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 65%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 36%, transparent);
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
   }
   .we-qp__workshopbtn.is-on {
-    border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
-    color: var(--we-accent, inherit);
+    border-color: var(--we-accent, #4f8cff);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
+    color: var(--we-ink, inherit);
     font-weight: 600;
   }
   /* 侧栏创意工坊：.we-qp__section 是 flex 列，通用 .we-workshop__search 的 flex:1 1 160px
@@ -419,9 +420,10 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     background: rgba(79, 140, 255, 0.92); color: #fff; border: 0; border-radius: 5px;
   }
   .we-qp__propsbtn.is-on {
-    border-color: color-mix(in srgb, var(--we-accent, currentColor) 55%, transparent);
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 12%, transparent);
-    color: var(--we-accent, inherit);
+    border-color: var(--we-accent, #4f8cff);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
+    color: var(--we-ink, inherit);
     font-weight: 600;
   }
   /* 下钻打开时：面板直接占满内容区（**不再有返回按钮那一行** —— 用户口径：
