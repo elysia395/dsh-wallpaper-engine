@@ -23,6 +23,9 @@ function renderGlassSurfaceControls(ctx) {
   ];
   return React.createElement("details", { className: "we-picker__surface-policy" },
     React.createElement("summary", null, weT("玻璃兼容")),
+    // 可发现性：绝大多数「玻璃抢了我的主题」都不需要改设置，停用组件行即可回到仅壁纸态。
+    React.createElement("p", { className: "we-picker__hint" },
+      weT("只想让壁纸生效、不要玻璃接管宿主界面：在组件列表里停用「玻璃 UI」即可（仅壁纸态）。下面可以逐面把某块单独保留原生。")),
     ...surfaces.map(([id, label]) => React.createElement("label", { className: "we-picker__ctl", key: id },
       React.createElement("span", null, label),
       React.createElement("select", { className: "we-picker__select", "data-we-policy": id,

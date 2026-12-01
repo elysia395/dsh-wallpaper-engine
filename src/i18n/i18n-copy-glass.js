@@ -59,6 +59,7 @@ const WE_I18N_EN_GLASS = {
   "玻璃兼容": "Glass compatibility",
   "自动适配": "Automatic",
   "保留原生": "Keep native",
+  "只想让壁纸生效、不要玻璃接管宿主界面：在组件列表里停用「玻璃 UI」即可（仅壁纸态）。下面可以逐面把某块单独保留原生。": "Only want the wallpaper? Disable the 'Glass UI' component row (wallpaper-only state). Below you can keep individual surfaces native.",
   "设置窗口": "Settings window",
   "编辑与终端": "Editors and terminals",
   "声明式表面": "Declared surfaces",
