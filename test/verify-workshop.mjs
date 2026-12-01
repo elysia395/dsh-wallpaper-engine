@@ -35,7 +35,7 @@ import {
 } from '../lib/depotdl.js';
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
-  clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
+  clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText, usernameFromQrBuffer,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
@@ -580,6 +580,17 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   assert.ok(view.includes('onQrConsole'), '面板没有接 onQrConsole');
   const h = readFileSync(new URL('../src/client/handlers/workshop-handlers.js', import.meta.url), 'utf8');
   assert.ok(h.includes('function onWorkshopQrConsole'), '缺少 onWorkshopQrConsole 处理器');
+});
+
+check('扫码成功从 DD 输出抓真实账号名（IsolatedStorage 的 account.config 是密文，这是唯一名字来源）', () => {
+  // SteamKit 新版把 account.config 加密（2026-12-01 实锤整文件无明文）⇒ 配置解析恒空；
+  // DD 成功文案带 -username ⇒ 必须从这里抓，否则凭据没名字、下载退化匿名登录。
+  assert.equal(usernameFromQrBuffer('Connecting to Steam3... Done!\nSuccess! You can now use DepotDownloader without credentials -username fish_sea\nGot 15 licenses for account!'), 'fish_sea', '常规单行文案');
+  assert.equal(usernameFromQrBuffer('Success! Logged in as new user.\n-username   mixed.case_Name\n'), 'mixed.case_Name', '成功行与 -username 分行输出');
+  assert.equal(usernameFromQrBuffer('Success! ' + 'x'.repeat(60) + '\n-username token-user'), 'token-user', '跨 chunk 的紧邻行');
+  assert.equal(usernameFromQrBuffer('enter account password for -username someone'), '', '没有 Success 行不乱抓（密码提示里的 -username 不算）');
+  assert.equal(usernameFromQrBuffer('Success! -username "quoted"'), '', '引号内不算账号名');
+  assert.equal(usernameFromQrBuffer(''), '', '空输入安全');
 });
 
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
