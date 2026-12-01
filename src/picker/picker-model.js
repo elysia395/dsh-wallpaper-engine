@@ -78,6 +78,27 @@ function isDirWallpaper(w) {
   return Boolean(w && w.id && w.id.indexOf("up-dir-") === 0);
 }
 
+// 壁纸来源：只回答「这个条目是谁的文件」，不参与删除决策（删除看 inventory 的 own）。
+//   up-dir-* = 插件下载的工坊副本；up-* = 本地导入；纯数字 = Steam 工坊订阅；其余 = WE 本地。
+// 两处界面共用这一份（设置页卡片角标 / 侧边栏快捷面板的行与卡片）。
+function wallpaperSourceOf(w) {
+  if (w && w.own === true) return String(w.id).indexOf("up-dir-") === 0 ? "download" : "import";
+  return /^\d+$/.test(String(w && w.id)) ? "steam" : "we";
+}
+
+// 文案按「两轴」写：工坊条目额外说明**谁的副本**（本插件下载的 / Steam 托管的），
+// 本地与内置各自只有一个归属。视觉上再按「可不可删」分级（实心 vs 描边），
+// 与删除键的存在性一致 —— 同一张工坊壁纸可能在库里出现两条（订阅一份 + 插件又下一份），
+// 这枚徽章就是用来区分它们的。
+function wallpaperSourceLabel(w) {
+  switch (wallpaperSourceOf(w)) {
+    case "download": return weT("工坊 · 本插件");
+    case "import": return weT("本地文件");
+    case "steam": return weT("工坊 · Steam");
+    default: return weT("WE 内置");
+  }
+}
+
 function ratingOf(w) {
   const rating = typeof w.contentrating === "string" ? w.contentrating.trim() : "";
   // 自上传壁纸没有标注分级时按 Everyone 处理。用户自己的文件不该被默认的

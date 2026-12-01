@@ -328,11 +328,15 @@
       w.id === sel.id
         ? React.createElement("span", { className: "we-qp__item-badge" }, weT("当前"))
         : React.createElement("span", { className: "we-qp__item-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
-      // 删除（hover 浮现）：与设置页壁纸库同一套两段式 —— 这里只置 deleteTarget，
-      // 确认/说明行由面板顶部的 `renderDeleteRow` 画。WE 库的条目点了只会看到指路文案。
-      React.createElement("button", {
+      // 来源（右侧、类型之后）：窄栏里不做角标，改成一行更淡的小字，hover 时与类型一起让位。
+      React.createElement("span", {
+        className: "we-qp__item-source we-qp__item-source--" + wallpaperSourceOf(w),
+      }, wallpaperSourceLabel(w)),
+      // 删除（hover 浮现）：与设置页壁纸库同一套两段式 —— 只给插件自己的条目；
+      // WE 库 / Steam 订阅不是我们的文件，不给删除入口（#446 结论）。
+      w.own === true && React.createElement("button", {
         className: "we-qp__item-del", type: "button",
-        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
         onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
       }, weT("删除")),
     );
@@ -360,11 +364,15 @@
           })
         : React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
       React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+      // 来源角标：与设置页卡片同一位置（类型角标下方、左端对齐）。
+      React.createElement("span", {
+        className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
+      }, wallpaperSourceLabel(w)),
       w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
       React.createElement("span", { className: "we-qp__card-title" }, w.title),
-      React.createElement("button", {
+      w.own === true && React.createElement("button", {
         className: "we-qp__card-del", type: "button",
-        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
         onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
       }, weT("删除")),
     );
@@ -801,7 +809,7 @@
         // 删完这句「已下载」会随库存刷新自动变回「下载」。
         downloaded && React.createElement("button", {
           className: "we-qp__card-del", type: "button",
-          title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+          title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
           onClick: (e) => {
             e.stopPropagation();
             requestDeleteWallpaper({ id: workshopLocalId(it), title: it.title, own: true });
@@ -820,7 +828,7 @@
       dlBadge || dlBtn,
       downloaded && React.createElement("button", {
         className: "we-picker__btn we-qp__ws-del", type: "button",
-        title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+        title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
         onClick: (e) => {
           e.stopPropagation();
           requestDeleteWallpaper({ id: workshopLocalId(it), title: it.title, own: true });
