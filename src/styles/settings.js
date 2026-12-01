@@ -383,6 +383,104 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
     font-size: var(--we-fs-caption, 11px); line-height: 1.5;
     color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
   }
+  /* ── Prismux 风格低频高级折叠抽屉（对标 AdvancedSettings）：卡片底一行干净入口，
+     默认收起消除首屏噪音，展开后以细顶线平滑衔接子项。 ── */
+  .we-picker__adv-fold {
+    margin-top: 2px;
+    border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22)) 68%, transparent);
+    padding-top: 6px;
+  }
+  .we-picker__adv-fold > summary {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; gap: 6px;
+    min-height: 28px; padding: 2px 6px; border-radius: 7px;
+    font-size: var(--we-fs-body, 12px); font-weight: 500; line-height: 1.3;
+    color: var(--we-ink-2, inherit);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .we-picker__adv-fold > summary::-webkit-details-marker { display: none; }
+  .we-picker__adv-fold > summary::before {
+    content: "▸"; font-size: 11px; line-height: 1;
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.78));
+    transition: transform 0.15s ease, color 0.15s ease;
+  }
+  .we-picker__adv-fold[open] > summary::before {
+    transform: rotate(90deg); color: var(--we-accent, #4f8cff);
+  }
+  .we-picker__adv-fold > summary:hover {
+    background: var(--we-hover-bg, rgba(128, 128, 128, 0.1));
+    color: var(--we-ink, inherit);
+  }
+  .we-picker__adv-fold-body {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 8px 2px 2px;
+  }
+  /* ── Prismux 风格玻璃分区胶囊选择器（对标 GlassZoneConfigurator）：
+     侧边栏默认单区聚焦，横向紧凑胶囊 + 已独立圆点指示 + 单区柔和卡片。 ── */
+  .we-gz {
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 2px;
+  }
+  .we-gz__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .we-gz__badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 600; line-height: 1.25;
+    color: var(--we-ink-2, inherit);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25)) 75%, transparent);
+  }
+  .we-gz__toggle {
+    appearance: none; border: 0; background: transparent; padding: 2px 6px; border-radius: 6px;
+    cursor: pointer; font: inherit; font-size: var(--we-fs-caption, 11px); font-weight: 500;
+    color: var(--we-ink-2, inherit);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .we-gz__toggle:hover {
+    background: var(--we-hover-bg, rgba(128, 128, 128, 0.1));
+    color: var(--we-ink, inherit);
+  }
+  .we-gz__bar {
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+  .we-gz__pill {
+    appearance: none; cursor: pointer; font: inherit;
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 9px; border-radius: 999px;
+    font-size: var(--we-fs-caption, 11px); font-weight: 500; line-height: 1;
+    color: var(--we-ink-2, inherit);
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3)) 85%, transparent);
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .we-gz__pill:hover {
+    background: var(--we-hover-bg, rgba(128, 128, 128, 0.1));
+    color: var(--we-ink, inherit);
+  }
+  .we-gz__pill.is-active {
+    color: var(--we-ink, inherit); font-weight: 600;
+    border-color: var(--we-accent, #4f8cff);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 28%, transparent);
+  }
+  .we-gz__dot {
+    width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
+    background: color-mix(in srgb, var(--we-ink-3, rgba(128, 128, 128, 0.5)) 60%, transparent);
+  }
+  .we-gz__pill.is-custom .we-gz__dot {
+    background: var(--we-accent, #4f8cff);
+  }
+  .we-gz__card {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 9px 10px; border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25)) 85%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 26%, transparent);
+  }
+  .we-gz__card.is-custom {
+    border-color: color-mix(in srgb, var(--we-accent, #4f8cff) 42%, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25)));
+  }
   /* ── 侧栏窄栏兜底：展开「全局字体」后的排版角色表比栏宽，横向滚动而不是撑破面板。 ── */
   .we-qp__tabbody .we-picker__font-table { max-width: 100%; overflow-x: auto; }
 
