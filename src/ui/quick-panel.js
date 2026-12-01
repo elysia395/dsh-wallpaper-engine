@@ -328,6 +328,10 @@
       w.id === sel.id
         ? React.createElement("span", { className: "we-qp__item-badge" }, weT("当前"))
         : React.createElement("span", { className: "we-qp__item-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+      // 来源（右侧、类型之后）：窄栏里不做角标，改成一行更淡的小字，hover 时与类型一起让位。
+      React.createElement("span", {
+        className: "we-qp__item-source we-qp__item-source--" + wallpaperSourceOf(w),
+      }, wallpaperSourceLabel(w)),
       // 删除（hover 浮现）：与设置页壁纸库同一套两段式 —— 只给插件自己的条目；
       // WE 库 / Steam 订阅不是我们的文件，不给删除入口（#446 结论）。
       w.own === true && React.createElement("button", {
@@ -360,6 +364,10 @@
           })
         : React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
       React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+      // 来源角标：与设置页卡片同一位置（类型角标下方、左端对齐）。
+      React.createElement("span", {
+        className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
+      }, wallpaperSourceLabel(w)),
       w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
       React.createElement("span", { className: "we-qp__card-title" }, w.title),
       w.own === true && React.createElement("button", {

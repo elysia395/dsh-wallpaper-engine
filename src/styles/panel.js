@@ -656,6 +656,27 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     background: rgba(0, 0, 0, 0.6);
     pointer-events: none;
   }
+  /* Per-card source badge — 紧贴类型徽标的**下方**、左端对齐；同一门控（勾选态让位）。
+     比类型徽标轻一档：半透明底 + 略小字号，避免两枚实心角标抢视线。
+     四种来源的色相只差一点（steam 偏蓝、下载偏绿、本地导入/WE 保持中性）：
+     它是"从哪来的"提示，不是状态灯，不跟着主题深浅走（压在缩略图上）。 */
+  .we-picker__card-source {
+    position: absolute; top: 27px; left: 4px; z-index: 2;
+    padding: 1px 6px; font-size: 9.5px; line-height: 1.45;
+    border-radius: 4px; color: #fff;
+    /* 近不透明实心底 + 一圈细描边：压在任意壁纸上都读得清；描边只做边缘定义，
+       不再承担"可不可删"的语义（那件事改由删除键与颜色之外的文案表达）。 */
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  /* 四类来源各给一个实心底色（白字对比度均 ≥ 4.5:1）：
+     本地文件=蓝灰、工坊·本插件=绿、工坊·Steam=蓝、WE 内置=琥珀。 */
+  .we-picker__card-source--import { background: rgba(61, 74, 92, 0.95); }
+  .we-picker__card-source--download { background: rgba(39, 103, 76, 0.95); }
+  .we-picker__card-source--steam { background: rgba(42, 86, 143, 0.95); }
+  .we-picker__card-source--we { background: rgba(125, 82, 38, 0.95); }
+
   /* Per-card "hide" button (soft delete) — top-right overlay. 默认隐去，
      hover / 键盘聚焦（focus-within）时浮现：网格不常驻一层噪声按钮。 */
   .we-picker__card-hide, .we-picker__card-del {

@@ -173,6 +173,12 @@
     // 类型徽标（卡片左上角）：勾选态（草稿 / 批量）下让位给勾选框。
     !sel.batchMode && !draft && CARD_TYPE_LABELS[w.type]
       && React.createElement("span", { className: "we-picker__card-type" }, CARD_TYPE_LABELS[w.type]),
+    // 来源徽标：紧贴类型徽标下方、左端对齐。来源按**所有权 + id 形态**分四种：
+    //   up-dir-* = 插件下载的工坊副本、up-* = 本地导入、纯数字 = Steam 订阅、其余 = WE 本地。
+    // 与类型徽标同一门控（勾选态让位），避免两枚角标叠在勾选框上。
+    !sel.batchMode && !draft && React.createElement("span", {
+      className: "we-picker__card-source we-picker__card-source--" + wallpaperSourceOf(w),
+    }, wallpaperSourceLabel(w)),
     React.createElement("span", { className: "we-picker__card-title" }, w.title),
     w.type === "scene" && React.createElement("span", { className: "we-picker__card-badge" }, w.sceneLive ? weT("实时渲染") : weT("静态帧")),
     w.type === "web" && React.createElement("span", { className: "we-picker__card-badge" }, w.webLive ? weT("实时渲染") : weT("兼容模式")),

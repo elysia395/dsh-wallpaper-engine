@@ -309,6 +309,10 @@ const WE_I18N_EN_PICKER = {
   "安装未能启动，请重试": "Installation did not start, please retry",
   // 「删除壁纸（只删插件自己的）」：卡片按钮 + 两段式确认 + WE 库条目的去向说明。
   "删除这个壁纸（会再问一次，且删除本地文件）": "Delete this wallpaper: asks again, and removes the local file",
+  "本地文件": "Local file",
+  "工坊 · 本插件": "Workshop · this plugin",
+  "工坊 · Steam": "Workshop · Steam",
+  "WE 内置": "Built into WE",
   "删除本地壁纸「{name}」？会从磁盘真正删除，不可恢复。": "Delete the local wallpaper \u201c{name}\u201d? This removes it from disk and cannot be undone.",
   "确认删除": "Delete for real",
   "删除中…": "Deleting…",
