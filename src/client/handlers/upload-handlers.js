@@ -107,19 +107,12 @@ function cancelDeleteWallpaper() {
 
 async function confirmDeleteWallpaper() {
   const target = selection.deleteTarget;
-  if (!target) return;
-  // 两类可删条目：① 插件自有（own=true，up-* / up-dir-*）—— 原语义；② Steam 工坊订阅
-  // （非 own 且 id 为纯数字 = WE 库条目的 pubfileid，2026-12-01 用户口径「要能彻底删除」）——
-  // 宿主按 ws- 前缀在 workshop content 扫描根里定位并真删本地文件。其余（WE 内置 /
-  // 自建项目等非纯数字 id）依旧不发请求 —— UI 也不会给这类条目删除入口。
-  const isSteamItem = target.own !== true && /^\d+$/.test(String(target.id));
-  const remoteId = target.own === true ? target.id : (isSteamItem ? "ws-" + target.id : null);
-  if (!remoteId) return;
+  if (!target || target.own !== true) return;
   setTransient("deleteError", "");
   setTransient("deleting", true);
   emit();
   try {
-    const res = await apiPostJson(REMOVE_URL, { id: remoteId }, { parse: "always" });
+    const res = await apiPostJson(REMOVE_URL, { id: target.id }, { parse: "always" });
     if (!res.ok) throw new Error(hostFailureReason(res));
     if (selection.id === target.id) applySelection("");
     await loadInventory();

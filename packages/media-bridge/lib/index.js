@@ -217,10 +217,8 @@ export function applyImpl(root, _rawConfig, c) {
     });
 
     // 4/5/6. 上传资产族（导入 / 删除 / 切换上传目录）→ 本包 `./routes/upload.js`。
-    // ⚠️ `workshopContentRootsP` 必须显式给到（不在 kernel 键视图的展开覆盖里时的响亮缺键）：
-    //    /remove 的 `ws-` 分支按它定位 Steam 库的 workshop content 根（见 routes/upload.js）。
     registerUploadRoutes(webServer, {
-      ...keys, disposers, workshopContentRootsP: keys.workshopContentRootsP, http: keys.http,
+      ...keys, disposers, http: keys.http,
     });
 
     // 6b. 图片 URL 导入 / 刷新（Bing 每日一图内置源）→ 本包 `./routes/url-import.js`。

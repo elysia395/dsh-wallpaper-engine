@@ -63,14 +63,13 @@ import { isAbsolute, join, normalize, relative } from 'node:path';
 // 见 `lib/http-body.js` 文件头与下面的"流式落盘"不变量。
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
-export const DEPS = ['disposers', 'base', 'tokenFor', 'UPLOAD_EXT', 'UPLOAD_MAX_BYTES', 'CONTROL_JSON_MAX_BYTES', 'ensureUploadDir', 'readUploadMeta', 'metaEntry', 'setUploadMeta', 'removeUploadMeta', 'resolveUploadFile', 'setUploadDir', 'normalizeUserDir', 'armBodyIdleTimeout', 'lingerClose', 'workshopContentRootsP', 'http'];
+export const DEPS = ['disposers', 'base', 'tokenFor', 'UPLOAD_EXT', 'UPLOAD_MAX_BYTES', 'CONTROL_JSON_MAX_BYTES', 'ensureUploadDir', 'readUploadMeta', 'metaEntry', 'setUploadMeta', 'removeUploadMeta', 'resolveUploadFile', 'setUploadDir', 'normalizeUserDir', 'armBodyIdleTimeout', 'lingerClose', 'http'];
 
 export function registerUploadRoutes(webServer, c) {
   const {
     disposers, base: BASE, tokenFor, UPLOAD_EXT, UPLOAD_MAX_BYTES, CONTROL_JSON_MAX_BYTES,
     ensureUploadDir, readUploadMeta, metaEntry, setUploadMeta, removeUploadMeta,
     resolveUploadFile, setUploadDir, normalizeUserDir, armBodyIdleTimeout, lingerClose,
-    workshopContentRootsP,
     http,
   } = c;
   // 4. Custom upload (raw body; MIME whitelist; writes into the uploads dir).
@@ -259,47 +258,6 @@ export function registerUploadRoutes(webServer, c) {
         const body = reader.text();
         let id = null;
         try { id = JSON.parse(body || '{}').id; } catch { /* ignore */ }
-        // ── 工坊订阅条目（`ws-<纯数字 pubfileid>`）：删 Steam 库 workshop content 的项目目录 ──
-        // 这是「彻底删除 WE 订阅壁纸」的本地侧实现（2026-12-01 用户口径：原来只能指路到 WE，
-        // 「没法删除」）。安全边界：**只**在已登记的 workshop content 扫描根里按纯数字 id 找
-        // `<root>/<id>` —— defaultprojects / myprojects（WE 内置与自建项目）不在这些根里，
-        // 天然够不着；目录再过「直接子项 ∧ 非 symlink ∧ 含 project.json」三重校验（与
-        // enumerateWallpapersAsync 的登记条件同源 —— 能被列出来的才允许被删）。
-        // ⚠️ Steam 订阅记录不动（宿主不持有 Web API 令牌）⇒ 应答里带 steamSubscribed: true，
-        // 客户端确认行与失败文案都据此说明「Steam 可能重新下载；彻底移除请取消订阅」。
-        const wsMatch = typeof id === 'string' ? /^ws-(\d+)$/.exec(id) : null;
-        if (wsMatch) {
-          const pubfileId = wsMatch[1];
-          const roots = await workshopContentRootsP();
-          let target = null;
-          for (const root of roots) {
-            const cand = normalize(join(root, pubfileId));
-            const rel = relative(root, cand);
-            if (!rel || rel.startsWith('..') || isAbsolute(rel)) continue;
-            let st = null;
-            try { st = lstatSync(cand); } catch { /* 下一根 */ }
-            if (st && st.isDirectory() && !st.isSymbolicLink() && existsSync(join(cand, 'project.json'))) {
-              target = cand; break;
-            }
-          }
-          if (!target) {
-            res.statusCode = 400;
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ error: '在 Steam 创意工坊内容目录里没有找到该壁纸（可能已被移除）' }));
-            return;
-          }
-          let removedDir = false;
-          try { rmSync(target, { recursive: true, force: true }); removedDir = true; } catch { /* 占用等：下面如实回 500 */ }
-          if (!removedDir) {
-            res.statusCode = 500;
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ error: '目录被占用或权限不足，稍后重试' }));
-            return;
-          }
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.end(JSON.stringify({ removed: true, steamSubscribed: true }));
-          return;
-        }
         // ── 目录形态（工坊下载 / 手工拷入的 WE 工程）：真删 ──────────────────────
         // 只接受 `up-dir-<单段目录名>`，且目录必须同时满足：uploads 的直接子项、非符号链接、
         // 含 project.json。三条与 enumerateUploadsP 的登记条件同源 —— 能被列出来的才允许被删。

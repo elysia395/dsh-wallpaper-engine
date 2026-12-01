@@ -180,12 +180,12 @@
       ? React.createElement("span", { className: "we-picker__card-check" },
           (draft ? draftIdSet.has(w.id) : sel.batchSelected.indexOf(w.id) >= 0) ? "✓" : "")
       : React.createElement(React.Fragment, null,
-          // 删除（真删）：只对插件自己的条目生效（inventory 的 `own`）。WE 库里的条目
-          // 点它只会弹出说明行「请到 Wallpaper Engine 删除」—— 不发请求、不改盘。
+          // 删除（真删）：只给插件自己的条目（inventory 的 `own`）。WE 库 / Steam 订阅的
+          // 条目不是我们的文件，不给删除入口 —— 只删自己拥有的（#446 结论）。
           // 这里只置 deleteTarget，真正的 rm 由问句行的「确认删除」触发。
-          React.createElement("button", {
+          w.own === true && React.createElement("button", {
             className: "we-picker__card-del", type: "button",
-            title: weT("删除：插件自己的会真删，WE 库里的会告诉你去哪删"),
+            title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
             onClick: (e) => { e.stopPropagation(); requestDeleteWallpaper(w); },
           }, weT("删除")),
           React.createElement("button", {

@@ -223,17 +223,17 @@ const fetchNow = (url, opts) => {
       // All carry contentrating "Everyone" so they stay visible under the
       // default Everyone filter.
       ...Array.from({ length: 30 }, (_, i) => ({
-        id: "w" + i, title: "Wall " + i, type: "video", playable: true, media: "/wallpaper-engine/media/w" + i, preview: null,
+        id: "w" + i, title: "Wall " + i, type: "video", playable: true, own: true, media: "/wallpaper-engine/media/w" + i, preview: null,
         contentrating: "Everyone",
       })),
       // schemeColor = 作者配色（宿主 inventory 的同一字段）：a 有值 ⇒ 画布兜底色必须落到
       // 根元素；b 是 WE 新建工程的默认值 0 0 0 ⇒ 视作"没填"，兜底色必须**不设**。
-      { id: "a", title: "Video A", type: "video", playable: true, media: "/wallpaper-engine/media/xyz", preview: null, contentrating: "Everyone", schemeColor: "rgb(18, 52, 86)" },
-      { id: "b", title: "Video B", type: "video", playable: true, media: "/wallpaper-engine/media/def", preview: null, contentrating: "Everyone", schemeColor: "rgb(0, 0, 0)" },
-      { id: "c", title: "Scene C", type: "scene", playable: false, media: null, preview: "/wallpaper-engine/preview/ccc", frameUrl: "/wallpaper-engine/scene-frame/ccc", contentrating: "Everyone" },
-      { id: "d", title: "Scene D (no frame)", type: "scene", playable: false, media: null, preview: null, frameUrl: null, contentrating: "Everyone" },
+      { id: "a", title: "Video A", type: "video", playable: true, own: true, media: "/wallpaper-engine/media/xyz", preview: null, contentrating: "Everyone", schemeColor: "rgb(18, 52, 86)" },
+      { id: "b", title: "Video B", type: "video", playable: true, own: true, media: "/wallpaper-engine/media/def", preview: null, contentrating: "Everyone", schemeColor: "rgb(0, 0, 0)" },
+      { id: "c", title: "Scene C", type: "scene", playable: false, own: true, media: null, preview: "/wallpaper-engine/preview/ccc", frameUrl: "/wallpaper-engine/scene-frame/ccc", contentrating: "Everyone" },
+      { id: "d", title: "Scene D (no frame)", type: "scene", playable: false, own: true, media: null, preview: null, frameUrl: null, contentrating: "Everyone" },
       // e is PG13 and must be excluded under the default Everyone filter.
-      { id: "e", title: "PG13 E", type: "web", playable: true, media: "/wallpaper-engine/media/pg", preview: null, contentrating: "PG13" },
+      { id: "e", title: "PG13 E", type: "web", playable: true, own: true, media: "/wallpaper-engine/media/pg", preview: null, contentrating: "PG13" },
     ],
   }),
   });

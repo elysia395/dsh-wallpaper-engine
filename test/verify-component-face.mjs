@@ -12,10 +12,7 @@
  *   ① **内核分级面机械复算**：`KERNEL_STABLE_FACE`（`lib/kernel/host-kernel.js` 导出的 15 项）
  *      与**实跑内核**的 `Object.keys()` 对账。**合同数字的唯一真源 = 本行**（改一次 =
  *      一次可见的决策：同时把下面这行改掉）：
- *      「合计 111 / 稳定面 15 / 稳定面 ∩ 内核 7 / 内部面 104」
- *        110/103 → 111/104 是 2026-12-01 的工坊订阅删除：`workshopContentRootsP` ——
- *        只被媒体桥 `upload` 族消费（`/remove` 的 `ws-` 分支按它在 Steam 库的
- *        workshop content 扫描根里定位目录），同样属内部面。）
+ *      「合计 110 / 稳定面 15 / 稳定面 ∩ 内核 7 / 内部面 103」
  *      （99/92 → 104/97 是 issue #240 的图片缩略图族：`imageThumbDir` / `imageThumbPath` /
  *        `ensureImagePreview` / `pruneImagePreviewCache` / `IMAGE_PREVIEW_WIDTH` ——
  *        只被清单族与 /preview 路由消费，按分级口径属内部面。

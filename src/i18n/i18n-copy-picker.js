@@ -308,12 +308,10 @@ const WE_I18N_EN_PICKER = {
   "安装完成": "Installed",
   "安装未能启动，请重试": "Installation did not start, please retry",
   // 「删除壁纸（只删插件自己的）」：卡片按钮 + 两段式确认 + WE 库条目的去向说明。
-  "删除：插件自己的会真删，WE 库里的会告诉你去哪删": "Delete: the plugin's own items are deleted for real; WE library items get told where to delete",
+  "删除这个壁纸（会再问一次，且删除本地文件）": "Delete this wallpaper: asks again, and removes the local file",
   "删除本地壁纸「{name}」？会从磁盘真正删除，不可恢复。": "Delete the local wallpaper \u201c{name}\u201d? This removes it from disk and cannot be undone.",
   "确认删除": "Delete for real",
   "删除中…": "Deleting…",
-  // 「删除 Steam 工坊订阅条目的本地文件」（2026-12-01 起 WE 库条目可真删本地，Steam 订阅不动）：
-  "删除「{name}」的本地文件？这是 Steam 订阅的创意工坊内容 —— Steam 之后可能会重新下载它；要彻底移除，请在 Steam 里也取消订阅。": "Delete \u201c{name}\u201d's local files? This is Steam-subscribed Workshop content \u2014 Steam may re-download it later; to remove it for good, also unsubscribe in Steam.",
   "「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。": "\u201c{name}\u201d lives in your Wallpaper Engine library; the plugin will not delete it. Remove or unsubscribe it in Wallpaper Engine.",
   "删除失败：{error}": "Delete failed: {error}",
 };

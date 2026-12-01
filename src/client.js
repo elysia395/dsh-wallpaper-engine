@@ -910,26 +910,6 @@ function renderDeleteRow(sel) {
       }, weT("取消")),
     );
   }
-  // Steam 工坊订阅条目（id 为纯数字 = WE 库的 pubfileid，2026-12-01 起**可真删本地文件**，
-  // 宿主按 ws- 前缀在 workshop content 扫描根里定位）。⚠️ Steam 订阅记录不动（宿主不持有
-  // Web API 令牌）—— Steam 检测到内容缺失可能会重新下载它；要「连订阅一起移除」请在
-  // Steam 客户端里取消订阅。文案必须把这一点讲明，否则用户删完看到壁纸回来会以为插件坏了。
-  if (/^\d+$/.test(String(target.id))) {
-    return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
-      React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
-        weT("删除「{name}」的本地文件？这是 Steam 订阅的创意工坊内容 —— Steam 之后可能会重新下载它；要彻底移除，请在 Steam 里也取消订阅。", { name: target.title })),
-      React.createElement("button", {
-        className: "we-picker__btn", type: "button",
-        disabled: sel.deleting === true,
-        onClick: () => { confirmDeleteWallpaper(); },
-      }, sel.deleting === true ? weT("删除中…") : weT("确认删除")),
-      React.createElement("button", {
-        className: "we-picker__btn", type: "button",
-        disabled: sel.deleting === true,
-        onClick: () => { cancelDeleteWallpaper(); },
-      }, weT("取消")),
-    );
-  }
   return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
     React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
       weT("「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。", { name: target.title })),
