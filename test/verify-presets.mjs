@@ -1567,7 +1567,7 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
     //     也传了 ⇒ 本豁免对它已无实际作用，保留作兜底）；
     //   · 同批的 `onToggleDetailSection` / `onToggleCornersSection` 是另外两节的整节门，
     //     同样只在侧栏（那两节的渲染器在 panel-tabs.js，不在这段扫描范围里）。
-    const SIDEBAR_ONLY = ['onToggleGlassDetail', 'onToggleGlassUiSection'];
+    const SIDEBAR_ONLY = ['onToggleGlassDetail', 'onToggleGlassUiSection', 'onSelectGlassZone', 'onToggleGlassZonesExpandAll'];
     // 设置页专属处理器（侧栏 ctx 里**故意**没有）—— 与上面同一原理的镜像：
     //   · `onTogglePresetsSection` —— 「主题预设」整节折叠门。该节 `!sidebarSurface`
     //     门控**只在设置页渲染** ⇒ 侧栏档根本不会调它，硬塞进侧栏 ctx 反而是死处理器。

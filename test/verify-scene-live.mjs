@@ -2465,48 +2465,48 @@ const hostLib = hostLibComposed;
       ? true
       : (new RegExp('readQpOpen\\(\\s*' + key + '\\s*,\\s*false\\s*\\)').test(qpSrc) ? false : null));
     const sidebarDefaults = [
-      ['细节', 'QP_DETAIL_OPEN_KEY', true],
-      ['玻璃 UI', 'QP_GLASS_UI_OPEN_KEY', true],
+      ['玻璃材质', 'QP_GLASS_UI_OPEN_KEY', true],
+      ['区域玻璃', 'QP_GLASS_ZONES_OPEN_KEY', true],
+      ['细节', 'QP_DETAIL_OPEN_KEY', false],
       ['侧边栏圆角', 'QP_CORNERS_OPEN_KEY', false],
       ['全局 UI 配色', 'QP_UI_COLOR_OPEN_KEY', false],
       ['全局字体', 'QP_FONT_OPEN_KEY', false],
     ];
     for (const [name, key, want] of sidebarDefaults) {
       const got = qpDefault(key);
-      check('侧边栏「' + name + '」默认' + (want ? '展开' : '隐藏') + '（用户口径：后三节默认隐藏）',
+      check('侧边栏「' + name + '」默认' + (want ? '展开' : '隐藏') + '（精简首屏：仅玻璃核心默认展开）',
         got === want, '实测 ' + (got === null ? '（读不到默认值）' : got ? '展开' : '隐藏'));
     }
-    check('侧边栏：**后面三节**默认隐藏、前面两节默认展开',
+    check('侧边栏：玻璃材质与区域玻璃默认展开，低频四节默认隐藏',
       sidebarDefaults.every(([, key, want]) => qpDefault(key) === want),
       sidebarDefaults.map(([n, key]) => n + '=' + (qpDefault(key) ? '展开' : '隐藏')).join(' '));
     // 「详细玻璃调节」是**子门**（管玻璃节内部的高级行），与整节门不是一回事 ⇒ 默认仍收起。
     check('侧边栏「详细玻璃调节」子门默认收起（它与整节门不是一回事）',
       qpDefault('QP_GLASS_DETAIL_KEY') === false, '默认 ' + (qpDefault('QP_GLASS_DETAIL_KEY') ? '展开' : '收起'));
-    // 设置页：四个门共用 `readSavedPickerOpen`（无默认值参数 ⇒ 默认值写在那条读函数里），
-    // 另两个各有自己的读函数。所以这里验"**读函数在 null 分支返回 true**"。
+    // 设置页：高频三节（主题预设 / 玻璃材质 / 区域玻璃）默认展开，低频四节默认收起以保持首屏精简。
     const pickerReads = [
-      ['细节', 'readSavedPickerOpen', 'PICKER_DETAIL_OPEN_KEY'],
-      ['主题预设', 'readSavedPickerOpen', 'PICKER_PRESETS_OPEN_KEY'],
-      ['玻璃 UI', 'readSavedPickerOpen', 'PICKER_GLASS_UI_OPEN_KEY'],
-      ['侧边栏圆角', 'readSavedPickerOpen', 'PICKER_CORNERS_OPEN_KEY'],
-      ['全局 UI 配色', 'readSavedPickerUiColorOpen', null],
-      ['全局字体', 'readSavedPickerFontOpen', null],
+      ['主题预设', 'readSavedPickerOpen', 'PICKER_PRESETS_OPEN_KEY', true],
+      ['玻璃材质', 'readSavedPickerOpen', 'PICKER_GLASS_UI_OPEN_KEY', true],
+      ['区域玻璃', 'readSavedPickerOpen', 'PICKER_GLASS_ZONES_OPEN_KEY', true],
+      ['细节', 'readSavedPickerOpen', 'PICKER_DETAIL_OPEN_KEY', false],
+      ['侧边栏圆角', 'readSavedPickerOpen', 'PICKER_CORNERS_OPEN_KEY', false],
+      ['全局 UI 配色', 'readSavedPickerUiColorOpen', null, false],
+      ['全局字体', 'readSavedPickerFontOpen', null, false],
     ];
-    for (const [name, reader, key] of pickerReads) {
+    for (const [name, reader, key, want] of pickerReads) {
       const body = fnBody(src, reader);
-      // ① 该节确实交给这条读函数。⚠️ 三节是**经自定义 hook** 传键的
-      //    （`usePickerSectionOpen(PICKER_DETAIL_OPEN_KEY)` → hook 内 `readSavedPickerOpen(key)`），
-      //    所以"接线"要验两段：键进了 hook、hook 把键交给读函数。第一版只验了
-      //    `readSavedPickerOpen(KEY)` 直连 ⇒ 三节全假红（键根本不在这条调用里）。
       const wired = key
-        ? (new RegExp('usePickerSectionOpen\\(\\s*' + key + '\\s*\\)').test(src)
-          && /readSavedPickerOpen\(key\)/.test(src))
+        ? (new RegExp('usePickerSectionOpen\\(\\s*' + key + '\\s*,\\s*' + String(want) + '\\s*\\)').test(src)
+          && /readSavedPickerOpen\(key,\s*defaultOpen\)/.test(src))
         : true;
-      // ② 读函数在"从没表过态"（localStorage 为 null）时返回 true = 默认展开
-      const m = body.match(/if\s*\(\s*v\s*===\s*null\s*\)\s*return\s+(true|false)\s*;/);
-      const def = m ? m[1] === 'true' : null;
-      check('设置页「' + name + '」默认展开（"全部开启"）',
-        wired && def === true,
+      const def = key
+        ? (/if\s*\(\s*v\s*===\s*null\s*\)\s*return\s+fallback\s*;/.test(body) ? want : null)
+        : (() => {
+            const m = body.match(/if\s*\(\s*v\s*===\s*null\s*\)\s*return\s+(true|false)\s*;/);
+            return m ? m[1] === 'true' : null;
+          })();
+      check('设置页「' + name + '」默认' + (want ? '展开' : '收起') + '（精简首屏分层）',
+        wired && def === want,
         '接线=' + wired + ' 默认=' + (def === null ? '（读不到 null 分支）' : def ? '展开' : '收起'));
     }
     // ⚠️ 存储语义：**读到 "0" 必须当收起**（用户显式收起过，默认值不许覆盖他的选择）。
@@ -3494,14 +3494,13 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     qpSrc.includes('localStorage.getItem(QP_TAB_KEY)')
       && qpSrc.includes('localStorage.setItem(QP_TAB_KEY, id)')
       && !qpSrc.includes('setSetting("qpTab"') && !qpSrc.includes('"qpTab"'));
-  // 两页 = 设置页同名页签的同一批渲染器；侧栏不再自写控件（此前那份手写的「声音」组
-  // 已并回渲染器 —— 它的提示语当时已经和设置页不一致了）。
+  // 两页 = 设置页同名页签的同一批渲染器；声音组统一收拢至「播放」页（壁纸页不再重复渲染）。
   const sharedRenderers = (text) => text.includes('renderAppearanceTab(sidebarRenderCtx(')
     && text.includes('renderEffectsTab(sidebarRenderCtx(')
-    && (text.match(/renderAudioTab\(sidebarRenderCtx\(/g) || []).length === 2
+    && (text.match(/renderAudioTab\(sidebarRenderCtx\(/g) || []).length === 1
     && !/switchRow\(weT\("壁纸音轨"/.test(text)
     && !/SliderRow\(weT\("音量"/.test(text);
-  check('侧栏「外观」「播放」两页与设置页共用同一批渲染器（壁纸页那份声音组也已并回）',
+  check('侧栏「外观」「播放」两页与设置页共用同一批渲染器（声音统一在播放页）',
     sharedRenderers(qpSrc));
   check('negative control: 在侧栏自写一份音量行会被同一条判据判出',
     !sharedRenderers(qpSrc + '\nswitchRow(weT("壁纸音轨"), true, () => {});\n'));
@@ -4336,11 +4335,12 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
         check('壁纸档内容区非空（' + name + '）—— 列表或面板必居其一',
           hasLibrary(t) || hasPropsPanel(t), 'lib=' + hasLibrary(t) + ' panel=' + hasPropsPanel(t));
       }
-      // 入口三档都在同一位置（页签栏下方）⇒ 切到外观 / 播放档时入口照旧在，面板不画。
-      check('入口三档都在（不随页签消失、也不随下钻消失）；面板只属壁纸档',
-        hasEntry(renderTab('wallpaper', openSel)) && hasEntry(renderTab('appearance', openSel))
-          && hasEntry(renderTab('playback', openSel))
+      // 「壁纸属性」入口与面板同属壁纸档（外观 / 播放页签专注调参不占位）。
+      check('入口与面板均属壁纸档（外观 / 播放档专注调参不占位）',
+        hasEntry(renderTab('wallpaper', openSel))
           && hasEntry(renderTab('wallpaper', withCurrent('scene', 's1', 'http://x/props/tokS', false)))
+          && !hasEntry(renderTab('appearance', openSel))
+          && !hasEntry(renderTab('playback', openSel))
           && !hasPropsPanel(renderTab('appearance', openSel))
           && !hasPropsPanel(renderTab('playback', openSel)));
     }
@@ -7100,21 +7100,21 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
         'we-picker__current-error', 'we-picker__btn is-on', 'stub-props-panel'],
     },
     {
-      // 视频壁纸：「实时渲染诊断」**按门不画**（它只对能走实时渲染的场景 / 网页显示）。
+      // 视频壁纸：「live 诊断日志」按门不画，常规/兼容项统一收进「界面与兼容」卡片。
       fn: 'renderAdvancedTab',
       label: '（视频壁纸：诊断节按门不画）',
       mk: () => st,
-      want: ['省电', '缓存位置'],
-      wantLabels: ['紧凑布局', 'Edge 兼容', '适配目标', '最小化/切页时暂停', '使用电池时暂停', '启动时暂停'],
+      want: ['省电', '缓存位置', '界面与兼容'],
+      wantLabels: ['最小化/切页时暂停', '使用电池时暂停', '启动时暂停', '紧凑布局', 'Edge 兼容', '适配目标'],
       adv: true,
     },
     {
-      // 场景壁纸：诊断节出现，且**在最后**（缓存位置是设置行，排在诊断这类排查开关之前）。
+      // 场景壁纸：「live 诊断日志」出现在「界面与兼容」卡片的高级折叠抽屉末尾。
       fn: 'renderAdvancedTab',
       label: '（场景壁纸：诊断节出现且在最后）',
       mk: () => Object.assign({}, st, { type: 'scene', sceneLive: true, sceneLiveSrc: '/x' }),
-      want: ['省电', '缓存位置', '实时渲染诊断'],
-      wantLabels: ['紧凑布局', 'Edge 兼容', '适配目标', '最小化/切页时暂停', '使用电池时暂停', '启动时暂停', 'live 诊断日志'],
+      want: ['省电', '缓存位置', '界面与兼容'],
+      wantLabels: ['最小化/切页时暂停', '使用电池时暂停', '启动时暂停', '紧凑布局', 'Edge 兼容', '适配目标', 'live 诊断日志'],
       adv: true,
     },
   ];
@@ -7665,181 +7665,103 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     onDraftName: noop, onRenameCommit: noop, onCancelEdit: noop, onCreate: noop,
   };
   const MORE_CASES = [
-    { fn: 'renderAppearanceTab', label: '（设置页：七节 —— 简化玻璃 + 主题预设 + 字体节头（收起），玻璃高级行已迁侧栏）', surface: 'settings',
-      // 玻璃四件套 + 雾化已归入新节「玻璃 UI」；「左侧栏液态玻璃」与它的子项也都在本节
-      //（§10.25 起）。⚠️ 本档是**设置页**：只画**简化配置 + 预设方案 + 字体节头（收起）** ——
-      //    **玻璃**高级行（独立配置层 / 胶囊细调）仍只住侧栏折叠块（边界判据翻转后双向钉住：
-      //    设置档一个「独立配置」都不许有）；**字体节**在三次修订后两档都画
-      //    （默认收起 ⇒ 本节只多一个节头，内容仍不进树）。
-      // ⚠️ `selOver` 打开宿主能力位：`sidebarPresent` + `sidebarGlass` 之后，侧栏家族与内容面
-      // 那几行才画得出来（`sidebarPresent` 为假时它们整段不渲染 —— 这正是"窗口与侧栏"那节
-      // 在没装 dsh-better-sidebar 的机器上只剩空标题的原因，§10.25 因此把它并进了「玻璃 UI」）。
+    { fn: 'renderAppearanceTab', label: '（设置页：八节 —— 主题预设 + 玻璃材质 + 区域玻璃 + 低频各节，玻璃高级行已迁侧栏）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
-      // 预设块的 ctx 替身：只给 `presets`（空清单）就够把它画出来 —— 空位虚框 + 保存行是
-      // 渲染期就存在的构件，其余处理器只在点击时才用（本用例不点）。
-      // ⚠️ **二次修订**：五个整节门在**两档都能折叠** ⇒ 用例必须**显式**给出
-      //    "这一档要展开哪几节"（`ctxFrom` 会把没给的字段填成 `noop` ⇒ `noop === true` 为假
-      //    ⇒ 被当成"收起"）。本用例 = 设置页的**默认形态**：细节 / 主题预设 / 玻璃 UI /
-      //    侧边栏圆角都展开；字体与配色那两节在本台按"收起"跑（它们各自有专门用例）。
-      //    「主题预设」并入本序列：独立节；与其他节同口径
-      //    可折叠（presetsOpen）。
-      ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, cornersOpen: true, presetsOpen: true },
-      want: ['主题', '细节', '主题预设', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      // ⚠️ 本档打开 `thinkingGlass`（上游 #134 的「思考块液态玻璃」，默认关）：原属本档的
-      //    「胶囊雾化」与「思考触发条玻璃·独立配置」都迁进侧栏折叠块了（本档不再画它们 ——
-      //    这正是"真迁移"的字面含义；侧栏展开档在下面钉它们）。
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '预设方案', '深色单独设置', '透镜折射与追光（实验）', '玻璃透明度', '雾化', '遮罩浓度', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // 设置页 · 主题预设**收起**档：不给 `presetsOpen`（ctxFrom 填 noop ⇒ 被当成收起）。
-    // 节头必须仍在（它是重新展开的唯一入口），预设网格一行都不画 —— 判据形状与「全局 UI 配色」
-    // 收起档同款（verify-client 里那条"存 0 ⇒ 色板不进树、节头仍在"的渲染侧镜像）。
+      ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
+      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 主题预设收起：只画节头）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
-      ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, cornersOpen: true },
-      want: ['主题', '细节', '主题预设', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '深色单独设置', '透镜折射与追光（实验）', '玻璃透明度', '雾化', '遮罩浓度', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // 侧栏档（默认收起）：**简化配置 + 两块折叠块的头**（ADR-0008 D4）——
-    // 「详细玻璃调节」开关在（收起 ⇒ 它后面的独立配置层一行都不画）；「全局字体」节头在
-    // （收起 ⇒ 字体内容不画）。`selOver` 与设置页用例同位 ⇒ 侧栏家族开关同样画得出来。
-    // ⚠️ 起「细节 / 玻璃 UI / 侧边栏圆角」三节**在侧边栏整节默认收起** ⇒ 这三条
-    //    老用例一律把三个门播种为**展开**（`ctxOver` 那三个字段）：它们要测的是"展开后控件在
-    //    不在、接线通不通"，那是**等价前提**下的老断言，不该因为默认值变了就删/改判不在
-    //    （那会把"控件坏了"与"默认收起了"混成同一件事）。默认收敛这条**新行为**由紧随的
-    //    下面这条用例单独承担（它一个门都不给 ⇒ 新判据的"收起"分支才不会空转）。
-    // ⚠️ **没装 dsh-better-sidebar 的机器**（`sidebarPresent: false`）：内容面那组
-    //    （阅读文件页 / 编辑器 / 终端的底色与透明度）**必须仍然画得出来**。用户实测报过这次
-    //    回归：门错挂在 `sidebarPresent` 上 ⇒ 不装该插件的用户整组行一行都没有，
-    //    "阅读页底色"又一次够不着。真正的 CSS 门是 `data-we-sidebar-glass`（由
-    //    `sidebarGlass` 写，默认开），与 `sidebarPresent` 无关 —— 宿主原生右栏
-    //    （阅读文件页就在那儿）同样吃那张底板。
+      ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
+      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 未安装 better-sidebar：内容面那组仍在）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: true },
-      ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, cornersOpen: true },
-      want: ['主题', '细节', '主题预设', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '预设方案', '深色单独设置', '透镜折射与追光（实验）', '玻璃透明度', '雾化', '遮罩浓度', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '第三方弹窗不透明底', '内容面玻璃·独立配置', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // 同一条的另一半：`sidebarGlass` 关掉（侧栏玻璃总开关）⇒ 内容面那组也收（它的 CSS 门同源）。
+      ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
+      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 侧栏玻璃总开关关：内容面那组跟着收）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: false },
-      ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, cornersOpen: true },
-      want: ['主题', '细节', '主题预设', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '预设方案', '深色单独设置', '透镜折射与追光（实验）', '玻璃透明度', '雾化', '遮罩浓度', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '第三方弹窗不透明底', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // 侧栏档 · 三节**默认收敛**（一个门都不给 = 全收起）：这是用户口径要的新行为 ——
-    // 侧栏外观页打开时只剩六行节头，一屏放得下（此前「细节 + 玻璃 UI + 侧边栏圆角」要滚好几屏）。
-    { fn: 'renderAppearanceTab', label: '（侧栏档 · 三节默认收敛：只画节头）', surface: 'sidebar',
+      ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
+      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+    { fn: 'renderAppearanceTab', label: '（侧栏档 · 全节收敛：只画节头）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
-      want: ['主题', '细节', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
       wantLabels: ['主题随壁纸'] },
-    // ⚠️ 「左右拉宽、顶格」：环按**面板实测宽度**等比缩放（`ctxOver.paneWidth`）。
-    //    ⚠️ 这条必须打在 `renderMascotTab` 上 —— 吉祥物是**独立页签**，不在 `renderAppearanceTab`
-    //    里（第一版我挂错了函数，于是 items=0、判据在空转：它"红"了但红的是对象不存在，
-    //    而不是缩放不对）。本档喂宽面板 900，带 `geomProbe` ⇒ 下面那条判据**端到端**核对
-    //    "卡宽/半径/透视/立绘盒/窗口高都真的乘上了 scale" —— 只判"渲染得出"不够。
     { fn: 'renderMascotTab', label: '（吉祥物页签 · 宽面板 900px：环按宽度等比放大）', surface: 'settings',
       ctxOver: { paneWidth: 900 }, geomProbe: 900, want: ['聊天吉祥物'] },
-    { fn: 'renderAppearanceTab', label: '（侧栏档：三节展开 + 两块折叠块默认收起）', surface: 'sidebar',
+    { fn: 'renderAppearanceTab', label: '（侧栏档：核心节展开 + 两块折叠块默认收起）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
-      ctxOver: { detailOpen: true, glassUiOpen: true, cornersOpen: true },
-      want: ['主题', '细节', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '玻璃透明度', '雾化', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局', '详细玻璃调节', '内容面玻璃·独立配置', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // 侧栏档 · 「详细玻璃调节」展开（ctxOver.glassDetailOpen）：高级行全部回来 ——
-    // 胶囊细调（thinkingGlass 开 ⇒ 同门）、内容面与登记表各面的「独立配置」。
-    // `sidebarFollowGlobal` 默认开 ⇒ 「侧栏玻璃·独立配置」被跟随门收起（画出来又不生效的
-    // 旋钮是要防的），序列里没有它；内容面与跟随无关 ⇒ 照旧在场。
+      ctxOver: { detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
+      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 详细玻璃调节展开：高级行全部回来）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
-      ctxOver: { glassDetailOpen: true, detailOpen: true, glassUiOpen: true, cornersOpen: true },
-      want: ['主题', '细节', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '玻璃透明度', '雾化', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '思考触发条玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '内容面玻璃·独立配置', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
-    // ⚠️ 这一条是**覆盖缺口**补上的：字体那一节的细节（颜色角色 / 排版角色 / 字体族 / 组件字体 /
-    // 字体集预设，~180 行）被 `sel.fontCustom` 挡着，而它的默认值是关 ⇒ **任何用例都没渲染过它**。
-    // 打开它才能让那些行第一次进入判据的视野（这本身是找缺陷，不只是补锚）。
-    //  迁移后这节只在侧栏档渲染 ⇒ 本档同步改 surface + `fontOpen: true`（展开）。
+      ctxOver: { glassDetailOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
+      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '思考触发条玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '第三方弹窗不透明底', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 字体节展开 · 字体自定义开）', surface: 'sidebar',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
-      ctxOver: { fontOpen: true, detailOpen: true, glassUiOpen: true, cornersOpen: true, fontSet: FONTSET_STUB },
-      want: ['主题', '细节', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '玻璃透明度', '雾化', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局', '详细玻璃调节', '内容面玻璃·独立配置',
+      ctxOver: { fontOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, fontSet: FONTSET_STUB },
+      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器',
+        '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
         '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独',
         '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱',
         '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
-    // ⚠️ 三次修订：字体节**回到设置页** ⇒ 必须有一条**设置档展开**的用例。
-    //    为什么非有不可：上面那条设置档用例默认收起，只证明"节头在" —— 而这次改动的实质是
-    //    "设置页那份能真用"，也就是**展开后整段字体内容（~180 行）要进树**。只有节头没有内容
-    //    正是"接线断了一半"的形态（ctx 里少给一个 fontOpen / 处理器没接上），而那种形态在上面
-    //    那条收起档判据下**照样全绿**。两档同 sel 同 ctxOver，差异只该来自玻璃行（预设方案）。
     { fn: 'renderAppearanceTab', label: '（设置页 · 字体节展开 · 字体自定义开）', surface: 'settings',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
-      // ⚠️ 前三个门同样要显式给（二次修订后两档都可折叠；不给会被当成收起）；
-      //    「主题预设」的门（presetsOpen）同口径。
-      ctxOver: { fontOpen: true, glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, cornersOpen: true, presetsOpen: true },
-      want: ['主题', '细节', '主题预设', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      // ⚠️ 这条序列 = 上面设置档（收起）那 17 项玻璃标签 + 侧栏字体展开那 14 项字体标签，
-      //    **按序拼接** —— 两个来源各自都被别的用例钉住了，这里是它们的交叉验证：拼接后
-      //    逐字相等 ⇒ 设置页的字体节渲染的就是侧栏那一份同一渲染器的产物（无 surface 分支残留）。
-      wantLabels: ['主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '预设方案', '深色单独设置', '透镜折射与追光（实验）', '玻璃透明度', '雾化', '遮罩浓度', '额外补雾化的选择器', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '第三方弹窗不透明底', '侧栏玻璃跟随全局',
-        '内容面玻璃·独立配置',
+      ctxOver: { fontOpen: true, glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
+      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局',
+        '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器',
+        '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
         '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独',
         '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱',
         '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
-    // 效果页**只有一个节标签** ⇒ 节顺序钉不住它的内部结构。这里用**控件标签的有序序列**作细锚：
-    // 它同样是行为级的（对任何重构不变），却细到能看见"某一行的位置被挪了 / 被删了"。
-    { fn: 'renderEffectsTab', label: '（画面 · 设置页）', surface: 'settings', want: ['画面'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '帧率上限', '适配', '水平翻转'] },
-    { fn: 'renderEffectsTab', label: '（画面 · 侧栏档）', surface: 'sidebar', want: ['画面'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '适配', '水平翻转'] },
-    // 第 4 门：**效果页的实时渲染组**（`sel.type` 为场景/网页时才画；视频档一个都不出）。
-    // 这一组的标签走 `switchRow` / `ctlText` ⇒ **标签锚这次看得见**（与墙纸档的门后裸控件不同）。
+    { fn: 'renderEffectsTab', label: '（画面 · 设置页）', surface: 'settings', want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '帧率上限'] },
+    { fn: 'renderEffectsTab', label: '（画面 · 侧栏档）', surface: 'sidebar', want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸：实时渲染组出现）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x' },
-      want: ['画面'],
-      // 实测：13 个标签 —— 比网页档多的两个（`出图来源` / `自定义画面`）正是**场景专属**那两行
-      // （网页壁纸没有"出图来源"这一说）。标签锚是**精确序列**判定 ⇒ 两个方向都钉住了。
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
-        '启动最长等待时间', '实时渲染帧率', '自动画质', '软件渲染时暂停实时渲染', '出图来源', '自定义画面', '适配', '水平翻转'] },
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '实时渲染', '出图与抓帧'],
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
+        '实时渲染帧率', '启动最长等待时间', '自动画质', '软件渲染时暂停实时渲染', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 网页壁纸：实时渲染组出现）', surface: 'settings',
       selOver: { type: 'web', webLive: true, webLiveSrc: '/x' },
-      want: ['画面'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '网页实时渲染',
-        '启动最长等待时间', '实时渲染帧率', '自动画质', '软件渲染时暂停实时渲染', '适配', '水平翻转'] },
-    // 目标③ 余项 1：「实时帧」那一段（门 = gpuFrameUi.wid === sel.id && pinned —— 这一张壁纸的槽里真有帧）。
-    // 它有几行随 w/h/error/recapturing/busy 显隐的分支，全在模块级替身里，故用 globals。
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '实时渲染'],
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '网页实时渲染',
+        '实时渲染帧率', '启动最长等待时间', '自动画质', '软件渲染时暂停实时渲染'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸 + 本壁纸已固定实时帧）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', id: 'w1' },
       globals: { gpuFrameUi: { wid: 'w1', pinned: true, w: 1920, h: 1080, busy: false, recapturing: false, error: '' } },
-      want: ['画面'],
-      // 实测 14 个：门打开后多出 `实时帧`（正好夹在 `出图来源` 与 `自定义画面` 之间）。
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
-        '启动最长等待时间', '实时渲染帧率', '自动画质', '软件渲染时暂停实时渲染', '出图来源', '实时帧', '自定义画面', '适配', '水平翻转'] },
-    // 目标③ 余项 2：转码进度行的 done 态（另一态由「进行中」覆盖）。
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '实时渲染', '出图与抓帧'],
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
+        '实时渲染帧率', '启动最长等待时间', '自动画质', '软件渲染时暂停实时渲染', '出图来源', '实时帧', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 done）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'done', percent: 100 } },
-      want: ['画面'],
-      // 进度行是**裸 div**（`we-picker__prog*`）⇒ 标签锚看不见，改由类名锚钉住（下面两档共用）。
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
       wantClasses: ['we-picker__prog', 'we-picker__prog-track', 'we-picker__prog-bar'],
-      // 文本锚补的正是类名锚的盲区：这一行的**五个分支只差文案**（构件完全一样）。
       wantTexts: ['即将完成…'], },
-    // 转码进度行的**进行中**态（`phase: "download"`）—— 与上面的 done 态**只差文案**（构件相同），
-    // 故由**文本锚**钉住（`weT` 在挂载台里是身份层、占位符照插 ⇒ 期望串就是面板上那一串）。
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 download 42%）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'download', percent: 42 } },
-      want: ['画面'],
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
       wantClasses: ['we-picker__prog-bar'],
       wantTexts: ['下载 ffmpeg 42%'] },
-    // 转码收尾中（`phase: "transcode"` + `finalizing`）—— 同样只差文案，由文本锚钉住。
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 transcode 收尾中）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'transcode', percent: 96, finalizing: true } },
-      want: ['画面'],
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
       wantTexts: ['收尾中…'] },
-    // 转码进行中（不带 finalizing）：文案含 `{percent}`/`{eta}` 两个插值 ⇒ 只断言构件已画出
-    // （分支确实被走到），文案留给上面的两档钉 —— 不猜插值结果。
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 transcode 进行中）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'transcode', percent: 66, eta: '' } },
-      want: ['画面'],
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '视频播放'],
       wantClasses: ['we-picker__prog', 'we-picker__prog-bar'] },
-    // `gpuFrameUi` 的三态：错误提示行 + 两个按钮的进行中文案（都住在模块级替身里 ⇒ 用 globals）。
     { fn: 'renderEffectsTab', label: '（画面 · 抓帧出错 + 两态进行中）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', id: 'w1' },
       globals: { gpuFrameUi: { wid: 'w1', pinned: true, w: 1920, h: 1080, busy: true, recapturing: true, error: '抓帧失败：超时' } },
-      want: ['画面'],
+      want: ['画面滤镜', '构图与适配', '明暗与透明', '实时渲染', '出图与抓帧'],
       wantClasses: ['we-picker__hint'],
       wantTexts: ['抓帧失败：超时', '抓帧中…', '清除中…'] },
   ];
@@ -7960,24 +7882,13 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       const flat = JSON.stringify(tree);
       const PRESET_MARK = '保存当前为预设';
       const presetLeak = [PRESET_MARK, '预设方案'].filter((s) => flat.includes(s));
-      if ((t.want || []).includes('玻璃 UI')) {
-        //  真迁移后的 D4：**高级行（独立配置层 / 胶囊细调）只在侧栏档、且
-        // 「详细玻璃调节」展开时画**；设置档一个都不许有（它们搬走了）。预设方案相反 ——
-        // 仍只在设置档（跨面快照覆盖 + 无撤销，不进随手可点的窄面板）。
-        // 折叠态用 `ctxOver.glassDetailOpen` / `ctxOver.fontOpen` 认（默认收起 ⇒ 用例不给 = 收起）。
+      if ((t.want || []).includes('玻璃材质')) {
         const detailOpen = !!(t.ctxOver && t.ctxOver.glassDetailOpen);
         const fontOpen = !!(t.ctxOver && t.ctxOver.fontOpen);
-        // ── 整节折叠（**二次修订**：两档都能折叠，差别只在**默认值**）──────────
-        //    用户口径：侧边栏「后面三个默认隐藏」、设置页「全部开启但也支持隐藏」。
-        //    ⚠️ 默认值由**面板组件**算（`readQpOpen` / `readSavedPickerOpen`），本台是
-        //    **直接调渲染器**（隔离测试）⇒ 这里只能判"渲染器**尊重**传进来的开合"：
-        //    展开 ⇒ 节内标签必须在；收起 ⇒ 节头在（唯一入口）而节内标签一个都不许在。
-        //    "哪一档默认开、哪一档默认收"另有**源码级**判据（见本文件后面的默认值一组）——
-        //    隔离测试证明不了默认值，两件事必须分开测（这条教训来自"拉宽没生效"那次）。
-        //    探针取每节里**最靠前且不挂任何其它门**的那一个标签。
         for (const [key, secLabel, probe] of [
           ['detailOpen', '细节', '边框'],
-          ['glassUiOpen', '玻璃 UI', '玻璃透明度'],
+          ['glassUiOpen', '玻璃材质', '玻璃透明度'],
+          ['glassZonesOpen', '区域玻璃', '思考块液态玻璃'],
           ['cornersOpen', '侧边栏圆角', '左侧栏 · 统一圆角'],
         ]) {
           const on = !!(t.ctxOver && t.ctxOver[key]);
@@ -7992,11 +7903,6 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
               '节头=' + (headThere ? '在' : '缺') + ' 内容=' + (probeThere ? '泄漏:' + probe : '未画'));
           }
         }
-        // ── **两档都必须是"可折叠节头"**（二次修订的核心）────────────────────────────
-        //    旧口径是"设置页节头纯标题"，现在用户要求设置页**也支持隐藏** ⇒ 反转成：
-        //    两档的这三个节头都必须带 role=button + aria-expanded + caret（点得动、读屏能报态）。
-        //    ⚠️ 判据读**树**：只在源码里写 `collapsible = true` 而忘了传 onToggle 时，
-        //    aria-expanded 还在但点了没反应 —— 所以同时要求 `onClick` 是个函数。
         {
           const headOf = (root, label) => {
             let hit = null;
@@ -8009,7 +7915,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
             })(root);
             return hit;
           };
-          for (const secLabel of ['细节', '玻璃 UI', '侧边栏圆角', '全局 UI 配色', '全局字体']) {
+          for (const secLabel of ['玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体']) {
             const h = headOf(tree, secLabel);
             const c = h ? String(h.props?.className || '') : '';
             const ok = !!h && c.includes('we-picker__section-head--toggle')
@@ -8149,12 +8055,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
 
   check('负对照：外观页侧栏档确实渲染出了内容（不是空树 ⇒ 上面的"少节数"才有意义）',
     (() => {
-      // 侧栏档画「主题 / 细节 / 侧边栏圆角 / 玻璃 UI / 全局字体 / 输入光标」**六节** —— 迁移后
-      //（2026-10 新增「侧边栏圆角」节 ⇒ 由五节变六节，与上面两组 want 同步改）
-      // 字体节的**节头**进侧栏（折叠门只收内容不收节）；设置档反而只剩四节（字体节整节不在）。
-      // ⚠️ 这个数字是**随节数变化**的：新增一节就要同步（它自己就是"节数"那条判据的负对照）。
       try { return sectionSeq(panelMod.renderAppearanceTab(ctxFrom('renderAppearanceTab', st,
-        { surface: 'sidebar', fontSet: undefined }))).length === 6; } catch { return false; }
+        { surface: 'sidebar', fontSet: undefined }))).length === 7; } catch { return false; }
     })());
 
   // ── 拆成"一节一个子渲染器"之后新增的失败模式：**节用了某个 ctx 字段却没解构它** ──

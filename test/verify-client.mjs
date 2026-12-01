@@ -965,6 +965,8 @@ setTimeout(async () => {
       localStorage.setItem('dsh-wallpaper-engine:qp-tab', 'appearance');
       localStorage.setItem('dsh-wallpaper-engine:qp-font-open', '1');
       localStorage.setItem('dsh-wallpaper-engine:qp-glass-detail', '1');
+      localStorage.setItem('dsh-wallpaper-engine:qp-glass-zones-open', '1');
+      localStorage.setItem('dsh-wallpaper-engine:qp-glass-zones-expand', '1');
       // 「全局 UI 配色」节：第三个折叠块，默认收起 ⇒ 侧栏台也播种展开，
       // 否则它的色板不进树、那几条断言会空转（"判据空转"比红更糟）。
       localStorage.setItem('dsh-wallpaper-engine:qp-ui-color-open', '1');
@@ -1668,22 +1670,20 @@ setTimeout(async () => {
     tree = renderPicker();   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；tree 无并发读写
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('"we-tabs__tab we-tabs__tab--active"'), 'appearance tab active:');
-    // ── 「全局 UI 配色」节（用户口径）：配色**迁出「主题」节**、成为独立大项。
-    //    ⚠️ **二次修订**：设置页改为一律**默认展开**（用户口径「设置页则是全部
-    //    开启但也支持隐藏」）⇒ 这里不再"播种展开"，而是**直接判默认就是展开的**：
-    //    没表过态的用户打开设置页就该看见色板（这正是"全部开启"的字面含义）。
+    // ── 「全局 UI 配色」节：精简首屏下设置页默认收起，点开后色板与光标色全部进树。
     assert.ok(treeText.includes('全局 UI 配色'),
       '设置页外观必须画「全局 UI 配色」节头');
+    assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 0,
+      '设置页默认收起 ⇒ 未展开时「全局配色」色板不进树');
+    // ── 展开态（localStorage 存 "1"）⇒ 6 个全局配色色板 + 6 个光标颜色色板 + 自动键全部进树 ──
+    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
+    tree = renderPicker();
+    treeText = JSON.stringify(tree);
     assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 6,
-      '设置页默认展开 ⇒ 「全局配色」6 个色板必须直接进树（不必先播种）');
-    // 展开态由**节头自身的 aria-expanded** 承载（折叠门是"点得动"的构件，不是隐藏开关）。
+      '展开后 ⇒ 「全局配色」6 个色板必须进树');
     assert.ok(/"aria-expanded":"true"[^}]*\}[^]{0,400}?全局 UI 配色/.test(treeText)
       || /全局 UI 配色[\s\S]{0,400}?"aria-expanded":"true"/.test(treeText),
-      '「全局 UI 配色」节头必须报 aria-expanded=true（默认展开）');
-    // 原「输入光标」节已撤销，它唯一那行（光标颜色）并入本节 ⇒ 仍在、仍可调。
-    // ⚠️ 两个细节：① 正则以 `#hex` 收尾 —— 这一行还有个「自动」按钮（aria-label
-    //    「光标颜色 自动」），只写前缀会把它一起数进来；② 必须带 `i` —— 色板里有大写
-    //    十六进制（#67DCE7 / #DD8FAC / #F1717F），不区分大小写才数得全 6 个。
+      '「全局 UI 配色」展开后节头必须报 aria-expanded=true');
     assert.equal((treeText.match(/"aria-label":"光标颜色 #[0-9a-f]{6}"/gi) || []).length, 6,
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
@@ -1691,8 +1691,6 @@ setTimeout(async () => {
     assert.ok(treeText.includes('输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）'),
       '光标颜色仍在（并入后不该消失）');
     // ── 反向：显式收起过（localStorage 里是 "0"）⇒ 必须尊重用户选择，色板不进树 ──
-    //    ⚠️ 这条是"改默认值不许覆盖用户选择"的唯一防线：存储语义必须是"只在用户真的点过时
-    //    才写值；读到 0 一定是主动收起"。缺了它，改默认值会把所有老用户的选择悄悄抹掉。
     localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '0');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
@@ -1700,7 +1698,7 @@ setTimeout(async () => {
       '★ 用户显式收起过（存的是 "0"）⇒ 色板不许进树（默认值不得覆盖用户选择）');
     assert.ok(treeText.includes('全局 UI 配色'),
       '收起态下节头仍必须在（它是重新展开的唯一入口）');
-    localStorage.removeItem('dsh-wallpaper-engine:picker-ui-color-open');
+    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.equal((treeText.match(/"aria-label":"玻璃颜色 /g) || []).length, 6, '玻璃颜色预设应有 6 个色板');
@@ -1785,10 +1783,15 @@ setTimeout(async () => {
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '设置页不画「侧栏模糊」（精确标签，防 tooltip 骗过）');
     assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 0,
       '设置页不画侧栏玻璃颜色色板（已迁侧栏折叠块）');
-    assert.ok(findCtlInput(tree, '字体自定义') !== null,
-      '★ 设置页字体节**默认展开**（二次修订：设置页全部开启）⇒ 「字体自定义」开关直接进树');
+    assert.equal(findCtlInput(tree, '字体自定义'), null,
+      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
     assert.ok(JSON.stringify(tree).includes('全局字体'),
-      '设置页必须画「全局字体」节头（两档都画 —— 它也是收起的入口）');
+      '设置页必须画「全局字体」节头（两档都画 —— 它也是展开的入口）');
+    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    tree = renderPicker();
+    assert.ok(findCtlInput(tree, '字体自定义') !== null,
+      '★ 设置页字体节展开后 ⇒ 「字体自定义」开关进树');
+    localStorage.removeItem('dsh-wallpaper-engine:picker-font-open');
     // ── 切侧栏渲染台（外观页 · 字体节与详细玻璃都展开）：从这里起高级行断言。 ──
     tree = renderSidePane();
     JSON.stringify(tree);
@@ -1993,11 +1996,16 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('玻璃透明度'),
       'legacy "font" tab value must migrate to 外观 (its own rows must be on screen)');
-    assert.ok(treeText.includes('字体自定义'),
-      '★ 设置页字体节**默认展开**（二次修订：设置页全部开启）⇒ 「字体自定义」直接进树');
+    assert.ok(!treeText.includes('字体自定义'),
+      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
     assert.ok(treeText.includes('全局字体'),
-      '设置页外观必须画出「全局字体」节头（它同时是收起的入口）');
-    // 反向：显式收起（localStorage 里 "0"）⇒ 内容不进树、节头仍在（尊重用户选择）。
+      '设置页外观必须画出「全局字体」节头（它同时是展开的入口）');
+    // 显式展开（localStorage 里 "1"）⇒ 字体内容进树；显式收起（"0"）⇒ 内容不进树。
+    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('字体自定义'),
+      '★ 用户展开设置页字体节 ⇒ 「字体自定义」进树');
     localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '0');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
@@ -2772,10 +2780,12 @@ setTimeout(async () => {
     // ── 「边框」「玻璃(→雾化)」已从「效果」移到「外观」的「细节」段：
     //    在新家要能在、在旧家必须不在（否则就是搬了个寂寞）。 ──
     setTab('appearance');
+    localStorage.setItem('dsh-wallpaper-engine:picker-detail-open', '1');
     tree = renderPicker();
     assert.equal(sliderMax(findSliderRow(tree, '雾化')), '60', '雾化（原「玻璃」）必须在「外观」里，上限 60px');
     assert.equal(sliderMax(findSliderRow(tree, '边框')), '90', '边框必须在「外观」里，上限 90%');
     assert.equal(findSliderRow(tree, '玻璃'), null, '「玻璃」这个行名必须已改掉（避免与玻璃颜色/玻璃透明度撞车）');
+    localStorage.removeItem('dsh-wallpaper-engine:picker-detail-open');
     setTab('effects');
     tree = renderPicker();
     assert.equal(findSliderRow(tree, '雾化'), null, '雾化 不得再留在「效果」');
@@ -3666,11 +3676,11 @@ setTimeout(async () => {
       assert.ok(adv.includes('省电') && adv.includes('最小化/切页时暂停')
         && adv.includes('窗口失焦时暂停') && adv.includes('使用电池时暂停') && adv.includes('启动时暂停'),
         '高级 must host the 省电 group');
-      assert.ok(adv.includes('实时渲染诊断'), '高级 must host the live 诊断 group');
+      assert.ok(adv.includes('高级与诊断') && adv.includes('live 诊断日志'), '高级 must host the live 诊断 group');
       localStorage.setItem('dsh-wallpaper-engine:picker-tab', 'effects');
       const eff = JSON.stringify(renderPicker());
       assert.ok(!eff.includes('最小化/切页时暂停'), '省电 must not stay in 效果');
-      assert.ok(!eff.includes('实时渲染诊断'), '实时渲染诊断 must not stay in 效果');
+      assert.ok(!eff.includes('live 诊断日志'), 'live 诊断日志 must not stay in 效果');
       console.log('省电 / live 诊断已迁到高级（效果里不再有）: ok');
     }
     // ── 接线判据（#349「启动时暂停」）────────────────────────────────────────
@@ -4845,7 +4855,7 @@ setTimeout(async () => {
   }
   const assy = bodyOf('QuickPanel');
   assert.ok(assy.includes('qpRenderCurrent(sel, current, playbackLive)')
-    && assy.includes('qpRenderRotation(sel, groups, playable)')
+    && bodyOf('qpRenderPlaybackPane').includes('qpRenderRotation(sel, groups, playable)')
     && assy.includes('qpRenderTabs(qpTab, switchQpTab)')
     && assy.includes('qpRenderLibrarySection(') && assy.includes('qpRenderFoot(foot)'),
     'QuickPanel 必须是"派生 + 装配"：直接调子渲染器');
