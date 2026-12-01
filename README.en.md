@@ -141,7 +141,7 @@ Bug reports, platform feedback, documentation fixes and feature PRs are welcome.
 <h2 id="community">Community</h2>
 
 <p align="center">
-  <a href="lib/about/qq-group.png"><img src="lib/about/qq-group.png" alt="QQ group: DSHWE | LLM" width="260" height="259"></a>
+  <a href="lib/about/qq-group.png"><img src="lib/about/qq-group.png" alt="QQ group: DSHWE | LLM (fortune-telling)" width="260" height="259"></a>
   &nbsp;
   <a href="lib/about/douyin-group.png"><img src="lib/about/douyin-group.png" alt="Douyin group: dshwe 2" width="260" height="260"></a>
 </p>

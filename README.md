@@ -141,7 +141,7 @@ node scripts/install-source.mjs --profile desktop --dsh-home "<DSH 数据目录>
 <h2 id="联系方式"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-community-dark.png"><img src="assets/readme/section-community-light.png" alt="联系方式" width="1440"></picture></h2>
 
 <p align="center">
-  <a href="lib/about/qq-group.png"><img src="lib/about/qq-group.png" alt="QQ 群：DSHWE | LLM 讨论群" width="260" height="259"></a>
+  <a href="lib/about/qq-group.png"><img src="lib/about/qq-group.png" alt="QQ 群：DSHWE | LLM 赛博算命群" width="260" height="259"></a>
   &nbsp;
   <a href="lib/about/douyin-group.png"><img src="lib/about/douyin-group.png" alt="抖音群：dshwe 交流 2 群" width="260" height="260"></a>
 </p>

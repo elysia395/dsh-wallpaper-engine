@@ -44,20 +44,23 @@ const CSS_EXT = `
     font-size: var(--we-fs-caption, 11px); line-height: 1.45; color: var(--we-ink-2, rgba(128, 128, 128, 0.9));
     user-select: text; word-break: break-all;
   }
-  /* 两张二维码并排（各 240px 起），容器不够宽就换行堆叠 —— 抽屉那种窄壳里
-     一张一行，码图反而更大（扫码成功率优先于"排得整齐"）。 */
-  .we-about__qr-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  /* 两张二维码**水平并排**（各 130px 起、等宽拉伸）——「两个群任选一个」并排比竖排更
+     符合直觉；360px 抽屉里两列各约 150px，扫码仍够。只有容器窄到放不下才换行堆叠。 */
+  .we-about__qr-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
   .we-about__qr {
-    flex: 1 1 240px; min-width: 0; margin: 0;
+    flex: 1 1 130px; min-width: 0; margin: 0;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 10px 10px 8px;
+    padding: 8px 8px 6px;
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
     border-radius: 12px; background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08));
   }
   .we-about__qr-title { font-size: var(--we-fs-body, 12px); font-weight: 500; color: var(--we-ink, inherit); text-align: center; }
   .we-about__qr-img {
-    display: block; width: 100%; height: auto; max-width: 320px;
-    /* 码图自带白底：圆角 + 白底让它在深色主题里也读得出边界。 */
+    display: block; width: 100%; height: auto; max-width: 260px;
+    /* 两张码的原始比例不同（QQ 702×852、抖音 748×748）：统一成正方形展示盒 + contain，
+       两码高度一致、卡片等高；码图自带白底，补白与码底同色，看不出接缝。
+       圆角 + 白底还能让码在深色主题里读得出边界。 */
+    aspect-ratio: 1 / 1; object-fit: contain;
     border-radius: 10px; background: #fff;
   }
   .we-about__qr-hint { font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72)); text-align: center; }
