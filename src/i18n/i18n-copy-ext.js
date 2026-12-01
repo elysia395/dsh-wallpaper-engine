@@ -186,7 +186,7 @@ const WE_I18N_EN_EXT = {
   "想要新功能、遇到问题，或者想看看接下来要做什么，都欢迎来仓库提 Issue / PR —— 一起把它做得更好 🧰": "Want a new feature, hit a problem, or curious what is next? File an Issue / PR in the repo — let's make it better together. 🧰",
   "💬 加入交流群": "💬 Join the community",
   "卡住了、想吐槽、或者想第一时间拿到新版本，都欢迎来群里找我们 👋": "Stuck, want to vent, or want new versions the moment they land? Come find us in the groups. 👋",
-  "🐧 QQ 群 · DSHWE | LLM 讨论群": "🐧 QQ group · DSHWE | LLM discussion",
+  "🐧 QQ 群 · DSHWE | LLM 赛博算命群": "🐧 QQ group · DSHWE | LLM fortune-telling",
   "🎵 抖音群 · dsh 交流群": "🎵 Douyin group · dsh community",
   "QQ 群二维码": "QQ group QR code",
   "抖音群二维码": "Douyin group QR code",

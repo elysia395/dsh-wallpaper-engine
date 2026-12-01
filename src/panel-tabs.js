@@ -386,7 +386,7 @@ function weComponentVisibleOf(components, name) {
     const qrCards = [
       {
         key: "qq",
-        title: weT("🐧 QQ 群 · DSHWE | LLM 讨论群"),
+        title: weT("🐧 QQ 群 · DSHWE | LLM 赛博算命群"),
         // 图本体是随包 PNG（lib/about/），这里只给路径 —— apiUrl 补 BASE 前缀。
         src: apiUrl(ABOUT_QR_QQ_PATH),
         alt: weT("QQ 群二维码"),
