@@ -190,7 +190,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -372,7 +373,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -572,7 +574,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": "__null__"
     },
@@ -773,7 +776,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": "__null__"
     },
@@ -974,7 +978,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": "__null__"
     },
@@ -1167,7 +1172,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -1349,7 +1355,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -1598,7 +1605,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -1780,7 +1788,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -2074,7 +2083,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -2256,7 +2266,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -2449,7 +2460,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -2631,7 +2643,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -2838,7 +2851,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -3020,7 +3034,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -3227,7 +3242,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -3409,7 +3425,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -3603,7 +3620,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -3785,7 +3803,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -3984,7 +4003,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -4166,7 +4186,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -4362,7 +4383,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -4544,7 +4566,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -4747,7 +4770,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -4929,7 +4953,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -5197,7 +5222,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -5404,7 +5430,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -5596,7 +5623,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -5778,7 +5806,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -5970,7 +5999,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "wallpaper-42",
@@ -6152,7 +6182,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     },
     {
@@ -6345,7 +6376,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       },
       "host": {
         "id": "",
@@ -6527,7 +6559,8 @@
         "workshopTags": "",
         "glassOptics": false,
         "glassOpticsSurfaces": {},
-        "composerNative": false
+        "composerNative": false,
+        "glassBootHold": false
       }
     }
   ]

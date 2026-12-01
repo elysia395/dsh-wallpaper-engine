@@ -146,6 +146,8 @@ const VERIFY_STEPS = [
   step('test/verify-glass-compositing.mjs'),
   step('test/verify-glass-surfaces.mjs'),
   step('test/verify-glass-composer-native.mjs'),
+  // 开屏不接管（glassBootHold，#435）：扣留门控、两路放行、放行后重挂、dispose 复位。
+  step('test/verify-glass-boot-hold.mjs'),
   // 市场吸顶条裁切（src/market-sticky.js，主包「细节」项）：直接改宿主内联样式，坏法都很安静 —— 还原误判（滚
   // 回顶部留缺块，05046eae 修过）、去重失效（每次 sync 重写）、子元素叠 mask、市场没开还常驻
   // 定时器。判据 = 写 → 读回（夹具复刻 Chrome 规范化）→ 还原 + 只裁最外层 + 节拍。

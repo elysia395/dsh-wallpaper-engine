@@ -27,12 +27,27 @@ const toRgbTriple = (hex) => {
 };
 
 /** 每次 applyEffects 调用一次：把每个玻璃面的值算出来并写出，再挂/摘门控属性。 */
-function applyGlass(selection, s) {
+function applyGlass(selection, s, options) {
   // ── 「皮肤在台上」的让路态：整族门控摘掉、本函数一概不挂（互操作块见 src/client.js）──
   // 这里是唯一会整族摘门控的路径。
   if (typeof skinYieldActive === "function" && skinYieldActive()) {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
       "data-we-left-sidebar", "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear", "data-we-glass-floaters",
+      "data-we-floater-solid", "data-we-market-sticky"]) {
+      document.body.removeAttribute(attr);
+    }
+    return;
+  }
+  // ── 「开屏不接管」让路态（#435 glassBootHold）─────────────────────────────────
+  // 首屏 / 开屏阶段整族门控先不挂：宿主与第三方 boot 动画都按原生亮度播完，不被
+  // 玻璃的令牌映射压暗、也不吃雾罩。放行由玻璃行为层（glass-layer.js 的
+  // glassBootHoldActive）负责 —— 首次交互或 10s 上限任一先到，放行后它重跑 sync。
+  // ⚠️ 这里**不写**任何 --we-* 变量就返回：扣留期玻璃本就不该渲染，写值只会让
+  //   「属性没挂、变量却新鲜」这种半态更难推理。
+  if (options && options.bootHold) {
+    for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
+      "data-we-glass-floaters", "data-we-left-sidebar",
+      "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
       "data-we-floater-solid", "data-we-market-sticky"]) {
       document.body.removeAttribute(attr);
     }

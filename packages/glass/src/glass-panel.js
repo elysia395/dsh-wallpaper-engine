@@ -73,7 +73,7 @@ function renderAppearanceGlassSection(ctx) {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength,
     onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
-    onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onSidebarAlpha, onSidebarBlur, onSidebarColor,
+    onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarAlpha, onSidebarBlur, onSidebarColor,
     onSidebarContentAlpha, onSidebarContentColor, onSidebarGlass,
     onSidebarFollowGlobal, onSidebarFullClear, onFloaterSolidBase,
     onThinkingMode, onTableReadability, glassDetailOpen, onToggleGlassDetail, glassUiOpen, onToggleGlassUiSection,
@@ -400,6 +400,12 @@ function renderAppearanceGlassSection(ctx) {
           key: "composer-native",
           hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
           tooltip: weT("只影响对话输入框（composer）：把它的底色退回宿主原值，不再透壁纸、也不再吃玻璃霜。气泡、侧栏、设置窗口的玻璃不受影响；与「思考块液态玻璃」的「原生」挡可以同时开——那一挡只回退正文，本挡只回退输入框。"),
+        }),
+        // #435：开屏阶段先不接管 —— 门控属性由玻璃行为层扣留（首次交互 / 10s 上限放行）。
+        switchRow(weT("开屏期间不接管"), sel.glassBootHold === true, onGlassBootHold, {
+          key: "glass-boot-hold",
+          hint: weT("启动后先保持宿主原生外观，开屏动画播完再上玻璃"),
+          tooltip: weT("启动后先不接管宿主界面：玻璃的令牌映射、雾罩与面板配方在开屏阶段都不挂，宿主开屏动画 / 第三方 boot 动画按原生亮度播完再上玻璃。放行先到先得：你随手点一下或按个键（说明已经进到使用态），或者最晚 10 秒。壁纸不受影响，照常上。关闭（默认）与现在完全一样。"),
         }),
         sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
           key: "sidebar-glass-toggle",

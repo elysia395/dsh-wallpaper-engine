@@ -519,7 +519,9 @@ async function main() {
     // 再：verify 113→114 / all 126→127 —— 新增 `test/verify-upload-remove.mjs`（壁纸删除面：
     //     目录递归删 + 越界 / 无主 / 缺 project.json 的拒绝面 + 单文件不回归）。
     // verify 114→115 / all 127→128：新增 test/verify-glass-composer-native.mjs（#435 输入框原生挡）。
-    const CHAIN_FLOOR = { verify: 115, docs: 6, smoke: 6, all: 128 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    // verify 115→116 / all 128→129：新增 test/verify-glass-boot-hold.mjs（#435 开屏不接管：
+    //     扣留整族门控 + 两路放行 + 放行后重挂 + dispose 复位）。
+    const CHAIN_FLOOR = { verify: 116, docs: 6, smoke: 6, all: 129 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');

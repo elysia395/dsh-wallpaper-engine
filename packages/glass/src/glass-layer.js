@@ -160,6 +160,69 @@ function syncTitlebarAnchor(on) {
   }
 }
 
+// ── 开屏不接管（#435 glassBootHold）──────────────────────────────────────────
+// 语义：启用后，启动的「开屏阶段」**不挂页面玻璃门**（交给 applyGlass 的 bootHold 选项），
+// 让宿主开屏 / 第三方 boot 动画按原生亮度播完再上玻璃。放行条件二选一，先到先放：
+//   ① 首次交互（pointerdown / keydown / touchstart）—— 用户动了就说明开屏已进入使用态；
+//   ② GLASS_BOOT_HOLD_MAX_MS（10s）上限 —— 开屏动画不在我们的 DOM 契约里，不猜它的
+//      结束标志；给一个硬上限，保证插件最晚 10s 一定接管，不会显得「装了没反应」。
+// 放行后本页生命周期内不再回退（latch），并重跑一次 sync 把玻璃挂上。
+// ⚠️ 只扣留**门控属性**，不动壁纸层：壁纸照常上，页面只是先保持宿主原生底色。
+const GLASS_BOOT_HOLD_MAX_MS = 10000;
+let glassBootHoldArmed = false;
+let glassBootHoldReleased = false;
+let glassBootHoldTimer = null;
+const glassBootHoldOff = [];
+
+function detachGlassBootHold() {
+  if (glassBootHoldTimer) {
+    try { clearTimeout(glassBootHoldTimer); } catch { /* ignore */ }
+    glassBootHoldTimer = null;
+  }
+  for (const off of glassBootHoldOff.splice(0)) {
+    try { off(); } catch { /* ignore */ }
+  }
+  glassBootHoldArmed = false;
+}
+
+function releaseGlassBootHold() {
+  detachGlassBootHold();
+  if (glassBootHoldReleased) return;
+  glassBootHoldReleased = true;
+  // 放行即重算：门控属性由 applyGlass 在本次 sync 里挂回去。
+  try { applyGlassLayer(); } catch { /* 下一次设置变动仍会重算 */ }
+}
+
+function armGlassBootHold() {
+  if (glassBootHoldArmed || glassBootHoldReleased) return;
+  glassBootHoldArmed = true;
+  try {
+    if (typeof window === "undefined" || !window || typeof window.addEventListener !== "function") {
+      // 非浏览器 / 验证沙箱：没有「开屏」，直接放行，绝不把玻璃扣在后台。
+      glassBootHoldArmed = false;
+      glassBootHoldReleased = true;
+      return;
+    }
+    const onInteract = () => releaseGlassBootHold();
+    for (const ev of ["pointerdown", "keydown", "touchstart"]) {
+      window.addEventListener(ev, onInteract, { capture: true, passive: true, once: true });
+      glassBootHoldOff.push(() => window.removeEventListener(ev, onInteract, { capture: true }));
+    }
+    glassBootHoldTimer = setTimeout(releaseGlassBootHold, GLASS_BOOT_HOLD_MAX_MS);
+  } catch {
+    glassBootHoldArmed = false;
+    glassBootHoldReleased = true;
+  }
+}
+
+/** 当前是否处于「开屏不接管」扣留期（顺带装好放行探针，幂等）。 */
+function glassBootHoldActive(selection) {
+  if (!selection || selection.glassBootHold !== true) return false;
+  if (glassBootHoldReleased) return false;
+  armGlassBootHold();
+  return !glassBootHoldReleased;
+}
+
 /**
  * 玻璃层 sync（ADR-0016 迁移）。
  * 主包 emit ⇒ 本函数重跑：全局玻璃量 → 染色地板 → applyGlass 逐面釉层 → 额外补雾化 →
@@ -238,7 +301,8 @@ function applyGlassLayer() {
   s.setProperty("--we-surface-tint-rgb-dark", toRgbTriple(weClampSurfaceColor(glassTintDark, "dark", glassFidelity)));
 
   // ── 玻璃管线：取值解析 / 各面釉层变量 / 门控属性（glass.js）+ 运行期样式通道（glass-extra）。
-  applyGlass(selection, s);
+  // #435：开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
+  applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
   // 额外补雾化的选择器（上游 #200）：玻璃面算完之后同步这条**运行期**样式通道。
   // 静态样式表是构建期常量（styles.js），而这份规则由设置拼出来 ⇒ 单独一个 <style>
   // 标签（见 glass-extra.js；空清单时它一条规则都不生成、标签也撤掉）。
@@ -394,6 +458,9 @@ function disposeGlassLayer() {
   // 额外补雾化通道：这一份是**运行期生成的** <style>，不在静态样式表里 ⇒
   // 必须显式撤标签（与上面那批 body 属性 / 变量成对，理由同"清理对称性"）。
   disposeExtraGlassCss();
+  // #435：开屏不接管的探针 / 定时器同批撤除（插件禁用或 HMR 重挂后才重新计一轮）。
+  detachGlassBootHold();
+  glassBootHoldReleased = false;
 }
 
 export { applyGlassLayer, disposeGlassLayer, detectSoftwareRender };

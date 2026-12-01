@@ -25,7 +25,7 @@
       "why": "玻璃后端：取值解析 / 各面釉层变量 / 门控属性（无条件写，值槽位与开关正交；ADR-0016 第三刀迁入）",
       "markers": [
         "const toRgbTriple = (hex) => {",
-        "function applyGlass(selection, s) {",
+        "function applyGlass(selection, s, options) {",
         "const glassValue = (surface, param, profileValue, globalValue) =>"
       ]
     },
