@@ -44,7 +44,7 @@ for (const key of FONTS_HOST_REQUIRED) {
   }
 }
 const {
-  React, weT, ctlText, switchRow, sectionHead, moduleResetButton,
+  React, weT, ctlText, switchRow, sectionHead, moduleResetButton, WeColorPopoverPill,
   FONT_FAMILY_LABELS, fontFamilyKeyOf, filterUsableSystemFonts, systemFontKeyOf,
   systemFontNameOf, sanitizeFamilyKey,
   THEME_COLOR_ROLES, THEME_TYPE_ROLES, THEME_SIZE_MIN, THEME_SIZE_MAX,

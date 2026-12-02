@@ -418,7 +418,7 @@ const WE_I18N_EN_GLASS = {
   "声音控制": "Audio Control",
   "关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%": "Off = mute (keeps volume) · raises 0% volume to 50% on enable",
   "恢复默认颜色": "Reset to default color",
-  "快捷预设色板": "Quick color presets",
+  "屏幕取色器": "Eyedropper",
   "未导入自定义 GIF，请先上传；导入后将自动解锁动图尺寸与像素锐利选项。": "No custom GIF uploaded yet; upload one to unlock size and pixel-crisp controls.",
   "当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸与像素锐利选项。": "Currently using the default whale; switch to Custom GIF to unlock size and pixel-crisp controls.",
   "未导入自定义 GIF，请先上传；≤ 64px 像素风小人导入后将自动开启": "Upload a custom GIF first; auto-enabled for <= 64px pixel sprites",

@@ -1785,68 +1785,75 @@ function switchRow(label, checked, onChange, opts) {
   );
 }
 
-// 色板行：左侧标题+说明，右侧 Prismux 1:1 胶囊取色器 + 跟随/重置按钮 + 可折叠快捷预设色豆。
+// 色板行：左侧标题+说明，右侧统一圆角调色板 Dashboard 胶囊 + 跟随（如有）+ 重置按钮。
 // aria-label 保持「<标签> <hex>」格式（verify 断言依赖）；opts.auto 用于
-// 「跟随主题 / 跟随 / 自动」这类重置胶囊，opts.resetValue 为无 auto 的色板补齐一键重置按钮。
+// 「跟随主题 / 跟随 / 自动」这类跟随按钮，每一条调色行均落实独立「重置」按钮。
 function swatchRow(label, presets, value, onPick, opts) {
   opts = opts || {};
   const hexVal = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+  const resetTarget = opts.resetValue !== undefined ? opts.resetValue : "";
   const fallbackVal = (typeof opts.colorValue === "string" && /^#[0-9a-f]{6}$/i.test(opts.colorValue))
     ? opts.colorValue.toLowerCase()
-    : (typeof opts.resetValue === "string" && /^#[0-9a-f]{6}$/i.test(opts.resetValue) ? opts.resetValue.toLowerCase() : "#ffffff");
+    : (typeof resetTarget === "string" && /^#[0-9a-f]{6}$/i.test(resetTarget) ? resetTarget.toLowerCase() : "#ffffff");
   const inputVal = hexVal || fallbackVal;
-  const resetBtn = opts.auto || (opts.resetValue !== undefined ? React.createElement("button", {
+  const isAtReset = String(value || "").toLowerCase() === String(resetTarget || "").toLowerCase();
+  const handleReset = () => onPick(resetTarget, false);
+  const resetBtn = React.createElement("button", {
     key: "reset",
-    className: "we-picker__swatch we-picker__swatch--auto"
-      + (String(value || "").toLowerCase() === String(opts.resetValue || "").toLowerCase() ? " we-picker__swatch--active" : ""),
+    className: "we-picker__swatch we-picker__swatch--auto we-swatch-reset-btn"
+      + (isAtReset ? " is-default" : ""),
     type: "button",
-    disabled: String(value || "").toLowerCase() === String(opts.resetValue || "").toLowerCase(),
+    disabled: isAtReset,
     title: opts.resetTitle || weT("恢复默认颜色"),
-    onClick: () => onPick(opts.resetValue),
+    onClick: handleReset,
     "aria-label": (opts.resetLabel || weT("重置")) + " " + label,
-  }, opts.resetLabel || weT("重置")) : null);
+  }, opts.resetLabel || weT("重置"));
+  const followHandler = opts.auto && opts.auto.props && typeof opts.auto.props.onClick === "function"
+    ? opts.auto.props.onClick : null;
   return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-swatch-row", key: opts.key },
     ctlText(label, opts.hint, opts.tooltip),
     React.createElement("div", { className: "we-picker__swatches we-swatch-actions", role: "group", "aria-label": label },
-      Array.isArray(presets) && presets.length > 0 && React.createElement("details", { className: "we-swatch-presets-pop" },
-        React.createElement("summary", {
-          className: "we-swatch-presets-btn",
-          title: weT("快捷预设色板"),
-          "aria-label": weT("快捷预设色板"),
-        }, React.createElement("span", { className: "we-swatch-presets-dots", "aria-hidden": "true" })),
-        React.createElement("div", { className: "we-swatch-presets-tray" },
-          presets.map((hex) => React.createElement("button", {
-            key: hex,
-            className: "we-picker__swatch" + (value === hex ? " we-picker__swatch--active" : ""),
-            type: "button",
-            style: { background: hex },
-            title: hex,
-            onClick: () => onPick(hex),
-            "aria-label": label + " " + hex,
-          })),
-        ),
-      ),
-      React.createElement("label", {
-        className: "we-picker__swatch-custom",
-        title: weT("自定义{label}", { label: weT(label) }),
-      },
-        React.createElement("input", {
-          type: "color",
-          value: inputVal,
-          // 拖动色盘：每格都发 input（原生颜色轮盘一次拖动可以上百次）⇒ 拖动档只写值 +
-          // 应用样式、**不 emit**（见 commitLiveSetting）；抬手那一次（change）走完整路径。
-          onInput: (e) => onPick(e.target.value, true),
-          onChange: (e) => onPick(e.target.value, false),
-          title: weT("自定义{label}", { label: weT(label) }),
-        }),
-        React.createElement("span", {
-          className: "we-swatch-pill-dot",
-          style: { background: inputVal },
-          "aria-hidden": "true",
-        }),
-        React.createElement("span", { className: "we-picker__hint we-swatch-pill-hex" },
-          hexVal || (opts.emptyLabel || weT("默认"))),
-      ),
+      // 0 占位兼容预设按钮集合：真实交互通过圆角调色板 Dashboard 内的预设色豆进行，此处仅保留向后兼容探针。
+      Array.isArray(presets) && presets.length > 0 && React.createElement("span", {
+        className: "we-cp-compat-presets",
+        "aria-hidden": "true",
+      }, presets.map((hex) => React.createElement("button", {
+        key: hex,
+        className: "we-picker__swatch" + (value === hex ? " we-picker__swatch--active" : ""),
+        type: "button",
+        tabIndex: -1,
+        style: { background: hex },
+        title: hex,
+        onClick: () => onPick(hex),
+        "aria-label": label + " " + hex,
+      }))),
+      typeof WeColorPopoverPill === "function"
+        ? React.createElement(WeColorPopoverPill, {
+            value: hexVal,
+            displayColor: inputVal,
+            label,
+            emptyText: opts.emptyLabel || weT("默认"),
+            presets,
+            onPick,
+            onFollow: followHandler,
+            onReset: handleReset,
+            resetLabel: opts.resetLabel || weT("重置"),
+          })
+        : React.createElement("label", {
+            className: "we-picker__swatch-custom",
+            title: weT("自定义{label}", { label: weT(label) }),
+          },
+            React.createElement("input", {
+              type: "color",
+              value: inputVal,
+              onInput: (e) => onPick(e.target.value, true),
+              onChange: (e) => onPick(e.target.value, false),
+              title: weT("自定义{label}", { label: weT(label) }),
+            }),
+            React.createElement("span", { className: "we-swatch-pill-dot", style: { background: inputVal }, "aria-hidden": "true" }),
+            React.createElement("span", { className: "we-picker__hint we-swatch-pill-hex" }, hexVal || (opts.emptyLabel || weT("默认"))),
+          ),
+      opts.auto || null,
       resetBtn,
     ),
   );

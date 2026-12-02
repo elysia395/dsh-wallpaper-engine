@@ -175,6 +175,11 @@ const INLINE_MODULES = [
     markers: ['function CelestialThemeCapsule(', 'const WE_THEME_BASES = ['],
   },
   {
+    file: 'src/ui/color-popover.js',
+    why: '全站统一圆角液态玻璃调色板 Dashboard（替代原生直角灰色 color picker）',
+    markers: ['function WeColorPopoverPill(', 'function weHexToHsv('],
+  },
+  {
     file: 'src/ui/thinking-indicator.js',
     why: '参考 @huanlin/dsh-plugin-prts-neuron 的思考态覆盖与 Prismux 思考态动图定制卡片',
     markers: ['function syncThinkingIndicatorRuntime(', 'function ThinkingIndicatorCard('],

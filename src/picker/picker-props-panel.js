@@ -126,14 +126,30 @@
         onChange: (e) => onPropInput(p, e.target.checked, false),
       });
     } else if (p.ptype === "color") {
-      control = React.createElement("input", {
-        type: "color", className: "we-picker__props-color",
-        value: weColorToHex(p.value),
-        onInput: (e) => onPropInput(p, weHexToColor(e.target.value), true),
-        // 受控输入必须有 onChange（否则 React 把控件判成只读）；它与 onInput 同一格
-        // 重复上报，值相同会在 onUserPropInput 里被早退吃掉。
-        onChange: (e) => onPropInput(p, weHexToColor(e.target.value), true),
-      });
+      const hexVal = weColorToHex(p.value);
+      const defHex = p.defaultValue !== undefined ? weColorToHex(p.defaultValue) : hexVal;
+      control = typeof WeColorPopoverPill === "function"
+        ? React.createElement("div", { className: "we-swatch-actions" },
+            React.createElement(WeColorPopoverPill, {
+              value: hexVal,
+              displayColor: hexVal,
+              label: p.text || p.name,
+              onPick: (hex) => onPropInput(p, weHexToColor(hex), true),
+              onReset: p.defaultValue !== undefined ? () => onPropInput(p, p.defaultValue, false) : null,
+            }),
+            p.defaultValue !== undefined && React.createElement("button", {
+              type: "button",
+              className: "we-picker__btn we-picker__swatch--auto we-swatch-reset-btn",
+              disabled: hexVal === defHex,
+              onClick: () => onPropInput(p, p.defaultValue, false),
+            }, weT("重置")),
+          )
+        : React.createElement("input", {
+            type: "color", className: "we-picker__props-color",
+            value: hexVal,
+            onInput: (e) => onPropInput(p, weHexToColor(e.target.value), true),
+            onChange: (e) => onPropInput(p, weHexToColor(e.target.value), true),
+          });
     } else if (p.ptype === "slider") {
       const min = typeof p.min === "number" ? p.min : 0;
       const max = typeof p.max === "number" ? p.max : 1;
