@@ -3409,33 +3409,11 @@ const CSS_PRISMUX = `
   .we-qp--official .we-qp__tabbody:has(> .we-pmx-appearance-hub[data-we-appearance-subtab="beta"]) {
     overflow: hidden !important;
   }
-  /* Gentle vertical trim ONLY on Glass sub-tab in sidebar so it fits cleanly without hiding text */
+  /* Minimal ~5px vertical trim ONLY on Glass sub-tab in sidebar */
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] {
-    gap: 6px;
+    gap: 8px;
   }
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__section {
-    padding: 6px 9px;
-    gap: 4px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-preview {
-    padding: 3px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-preview-pane {
-    padding: 4px 8px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-sliders-grid {
-    gap: 4px 10px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__ctl {
-    min-height: 22px;
-    gap: 6px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-flat-row,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-zone-card {
-    padding: 3px 1px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-thinking-lock-banner {
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 7px 10px;
   }
 `;
