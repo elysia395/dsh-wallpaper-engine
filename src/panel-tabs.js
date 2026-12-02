@@ -172,9 +172,9 @@ function weComponentVisibleOf(components, name) {
           renderAppearanceUiColorSection(effectiveCtx),
         );
       } else if (subTab === "glass") {
+        // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
         body = React.createElement(React.Fragment, null,
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
-          renderAppearanceDetailSection(effectiveCtx),
           renderAppearanceSidebarCornersSection(effectiveCtx),
         );
       } else if (subTab === "typography") {

@@ -1006,14 +1006,26 @@ const CSS_PRISMUX = `
   /* Prismux Slider Value Pill */
   .we-qp .we-picker__value,
   .we-picker .we-picker__value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1px;
     padding: 0 7px;
     height: 22px;
-    border-radius: 999px;
+    line-height: 1;
+    border-radius: 6px;
     background: var(--we-pmx-surface-2);
     color: var(--we-pmx-ink-2);
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
+  .we-qp .we-picker__value-input,
+  .we-picker .we-picker__value-input {
+    height: 100%;
+    line-height: 1;
+    vertical-align: middle;
   }
   /* Prismux 16:9 Card Hover Elevation & Glow */
   .we-qp .we-qp__card {
@@ -1589,6 +1601,66 @@ const CSS_PRISMUX = `
     font-weight: 700;
     font-size: 11px;
   }
+  /* Compact Typography Specimen & Single-Row Color Strip (Replaces Oversized Fake Previews) */
+  .we-typo-core-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 0;
+    border-top: 1px solid var(--we-pmx-border);
+    border-bottom: 1px solid var(--we-pmx-border);
+  }
+  .we-typo-specimen {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--we-pmx-border);
+    background: var(--we-pmx-surface-1);
+  }
+  .we-typo-specimen-ui {
+    color: var(--we-pmx-ink);
+    line-height: 1.45;
+  }
+  .we-typo-specimen-mono {
+    color: var(--we-pmx-ink-2);
+    line-height: 1.45;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .we-typo-specimen-mono.is-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .we-typo-color-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: #f8fafc;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .we-typo-color-strip[data-preview-polarity="dark"] {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: #0d121d;
+  }
+  .we-typo-color-sample.is-primary { font-weight: 700; }
+  .we-typo-color-sample.is-secondary { font-weight: 600; }
+  .we-typo-color-sample.is-tertiary { font-weight: 500; }
+  .we-typo-color-sample.is-caption { font-size: 11px; }
+  .we-typo-color-sample.is-dimmed { font-size: 11px; font-style: italic; }
+  .we-typo-rescan-btn {
+    height: 24px !important;
+    padding: 0 9px !important;
+    border-radius: 7px !important;
+    font-size: 11px !important;
+  }
   /* Code block auto-wrap toggle effect */
   body[data-we-code-wrap="on"] pre,
   body[data-we-code-wrap="on"] pre code {
@@ -1596,24 +1668,29 @@ const CSS_PRISMUX = `
     overflow-wrap: anywhere;
   }
 
-  /* -- 8. Unified Prismux Swatch Pill Tray, Subgroups & Live Previews (UI Colors + Liquid Glass) -- */
+  /* -- 8. Unified Prismux Swatch Pill Tray, Flat Subgroups & Live Previews (UI Colors + Liquid Glass) -- */
   .we-pmx-subgroup {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 11px;
-    border-radius: 11px;
-    border: 1px solid var(--we-pmx-border);
-    background: var(--we-pmx-surface-1);
+    gap: 6px;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--we-pmx-border);
+    border-radius: 0;
+    background: transparent;
+  }
+  .we-picker__section-head + .we-pmx-subgroup {
+    padding-top: 0;
+    border-top: 0;
   }
   .we-pmx-subgroup-title {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
     color: var(--we-pmx-ink-3);
     text-transform: uppercase;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--we-pmx-border);
+    padding-bottom: 2px;
+    border-bottom: 0;
   }
   .we-uicolor-rows {
     display: flex;
@@ -2135,8 +2212,8 @@ const CSS_PRISMUX = `
   /* Live Liquid Glass Material Preview Banner & Responsive Grids */
   .we-glass-preview {
     position: relative;
-    padding: 12px;
-    border-radius: 12px;
+    padding: 6px;
+    border-radius: 10px;
     border: 1px solid var(--we-pmx-border);
     background:
       radial-gradient(circle at 18% 24%, rgba(56, 189, 248, 0.72), transparent 52%),
@@ -2147,37 +2224,45 @@ const CSS_PRISMUX = `
   }
   .we-glass-preview-pane {
     display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
     background-color: color-mix(in srgb, var(--we-gp-tint, #ffffff) var(--we-gp-alpha, 32%), transparent);
     background-image: linear-gradient(180deg, rgba(255, 255, 255, var(--we-gp-sheen, 0.2)) 0%, transparent 62%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 4px 14px rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 10px rgba(0, 0, 0, 0.2);
     -webkit-backdrop-filter: blur(var(--we-gp-blur, 12px)) saturate(1.25);
     backdrop-filter: blur(var(--we-gp-blur, 12px)) saturate(1.25);
   }
   .we-glass-preview-title {
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #ffffff;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.52);
+    white-space: nowrap;
   }
   .we-glass-preview-chips {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
   }
   .we-glass-preview-chip {
-    padding: 2px 8px;
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 7px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
+    line-height: 1;
     color: #ffffff;
     background: rgba(15, 23, 42, 0.52);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     font-variant-numeric: tabular-nums;
   }
   .we-glass-sliders-grid {
@@ -2470,32 +2555,38 @@ const CSS_PRISMUX = `
     background: var(--we-pmx-badge-bg);
     color: var(--we-pmx-badge-ink);
   }
+  .we-pmx-zones-more-head {
+    padding-top: 6px;
+    border-top: 1px dashed var(--we-pmx-border);
+  }
   .we-pmx-zones-more-lbl {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 650;
-    color: var(--we-pmx-ink-2);
+    color: var(--we-pmx-ink-3);
   }
   .we-pmx-zones-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
   }
   .we-pmx-zones-grid.is-compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
   }
   .we-pmx-zone-tab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 10px;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
     border: 1px solid var(--we-pmx-border);
     background: var(--we-pmx-surface-1);
     color: var(--we-pmx-ink-2);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
   }
@@ -2507,19 +2598,25 @@ const CSS_PRISMUX = `
     background: var(--we-pmx-pill-bg);
     border-color: var(--we-pmx-pill-border);
     color: var(--we-pmx-pill-ink);
+    font-weight: 600;
     box-shadow: var(--we-pmx-pill-shadow);
   }
   .we-pmx-zone-card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--we-pmx-border);
-    background: var(--we-pmx-surface-2);
+    gap: 6px;
+    padding: 6px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--we-pmx-border);
+    border-radius: 0;
+    background: transparent;
+  }
+  .we-pmx-zone-card:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
   }
   .we-pmx-zone-card.is-custom {
-    border-color: var(--we-pmx-pill-border);
+    border-bottom-color: var(--we-pmx-border);
   }
   .we-pmx-zone-head {
     display: flex;
@@ -2593,8 +2690,10 @@ const CSS_PRISMUX = `
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--we-pmx-border);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--we-pmx-border);
+    background: var(--we-pmx-surface-1);
   }
   /* Compact Density Tuning — Flatten Cards, Buttons, Pills & Controls Across Panel & Settings */
   .we-qp .we-qp__section,
@@ -2631,12 +2730,19 @@ const CSS_PRISMUX = `
     font-size: 10.5px;
   }
   .we-pmx-subgroup {
-    padding: 8px 10px;
-    border-radius: 10px;
-    gap: 6px;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--we-pmx-border);
+    border-radius: 0;
+    background: transparent;
+    gap: 5px;
+  }
+  .we-picker__section-head + .we-pmx-subgroup {
+    padding-top: 0;
+    border-top: 0;
   }
   .we-pmx-subgroup-title {
-    font-size: 11.5px;
+    font-size: 11px;
   }
   .we-pmx-appearance-hub .we-swatch-row {
     padding: 6px 2px;
@@ -2719,17 +2825,17 @@ const CSS_PRISMUX = `
     font-size: 9.5px;
   }
   .we-pmx-zone-card {
-    padding: 7px 10px;
-    border-radius: 10px;
-    gap: 6px;
+    padding: 5px 2px;
+    border-radius: 0;
+    gap: 5px;
   }
   .we-pmx-zone-name { font-size: 12px; }
   .we-pmx-zone-summary { font-size: 11px; }
   .we-pmx-zone-tab {
-    height: 26px;
-    padding: 0 8px;
-    border-radius: 8px;
-    font-size: 11.5px;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
   }
   .we-pmx-zone-seg {
     padding: 2px;
@@ -2825,14 +2931,20 @@ const CSS_PRISMUX = `
   }
   .we-qp .we-picker__value,
   .we-picker .we-picker__value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
     height: 22px;
     min-height: 22px;
+    line-height: 1;
     padding: 0 7px;
     font-size: 11px;
     border-radius: 6px;
   }
   .we-qp .we-picker__value-input,
   .we-picker .we-picker__value-input {
+    height: 100%;
+    line-height: 1;
     font-size: 11px;
   }
   .we-qp .we-picker__switch-track,
@@ -2854,18 +2966,47 @@ const CSS_PRISMUX = `
     min-height: 26px;
     gap: 8px;
   }
+  .we-qp .we-picker__adv-fold,
+  .we-picker .we-picker__adv-fold {
+    margin-top: 2px;
+    padding-top: 6px;
+    border: 0 !important;
+    border-top: 1px solid var(--we-pmx-border) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
   .we-qp .we-picker__adv-fold > summary,
   .we-picker .we-picker__adv-fold > summary {
-    padding: 5px 8px;
+    min-height: 24px;
+    padding: 3px 6px;
     font-size: 11.5px;
+    font-weight: 600;
     border-radius: 7px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none;
+    color: var(--we-pmx-ink-2);
+  }
+  .we-qp .we-picker__adv-fold > summary:hover,
+  .we-picker .we-picker__adv-fold > summary:hover {
+    background: var(--we-pmx-surface-1) !important;
+    color: var(--we-pmx-ink);
+  }
+  .we-qp .we-picker__adv-fold-body,
+  .we-picker .we-picker__adv-fold-body {
+    gap: 7px;
+    padding: 6px 2px 2px;
   }
   .we-uicolor-preview,
-  .we-glass-preview,
   .we-typo-preview {
     padding: 8px 10px;
     border-radius: 10px;
     gap: 6px;
+  }
+  .we-glass-preview {
+    padding: 5px;
+    border-radius: 9px;
   }
   .we-typo-color-row {
     padding: 6px 0;

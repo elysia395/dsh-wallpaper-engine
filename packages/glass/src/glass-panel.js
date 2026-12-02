@@ -71,6 +71,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 function renderAppearanceGlassSection(ctx) {
   const {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
+    onBorder, onMarketStickyClip, onMarketStickyFade,
     onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
     onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarAlpha, onSidebarBlur, onSidebarColor,
@@ -653,8 +654,8 @@ function renderAppearanceGlassSection(ctx) {
               aria: weT("重置本模块"),
             })),
       open && React.createElement(React.Fragment, null,
-        // ── 实时液态玻璃材质预览卡（所见即所得反映玻璃色 / 透明度 / 雾化 / 保真度 / 高光）──
-        tabbed && React.createElement("div", { className: "we-glass-preview", key: "glass-live-preview" },
+        // ── 实时液态玻璃材质预览条（单行紧凑所见即所得，反映玻璃色 / 透明 / 雾化 / 保真 / 高光 / 边框）──
+        tabbed && React.createElement("div", { className: "we-glass-preview is-slim", key: "glass-live-preview" },
           React.createElement("div", {
             className: "we-glass-preview-pane",
             style: {
@@ -664,12 +665,14 @@ function renderAppearanceGlassSection(ctx) {
               "--we-gp-sheen": String(((Number(sel.glassSheenStrength) || 0) / 100 * 0.28).toFixed(3)),
             },
           },
-            React.createElement("div", { className: "we-glass-preview-title" }, weT("液态玻璃材质实时预览")),
+            React.createElement("span", { className: "we-glass-preview-title" }, weT("液态玻璃预览")),
             React.createElement("div", { className: "we-glass-preview-chips" },
               React.createElement("span", { className: "we-glass-preview-chip" }, weT("透明 {v}%", { v: sel.glassAlpha })),
               React.createElement("span", { className: "we-glass-preview-chip" }, weT("雾化 {v}px", { v: sel.blur })),
               React.createElement("span", { className: "we-glass-preview-chip" }, weT("保真 {v}%", { v: sel.glassFidelity })),
               React.createElement("span", { className: "we-glass-preview-chip" }, weT("高光 {v}%", { v: sel.glassSheenStrength })),
+              typeof onBorder === "function" && React.createElement("span", { className: "we-glass-preview-chip" },
+                weT("边框 {v}%", { v: Math.round((Number(sel.border) || 0) * 100) })),
             ),
           ),
         ),
@@ -700,6 +703,9 @@ function renderAppearanceGlassSection(ctx) {
           }),
           SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "glass-sheen", {
             tooltip: weT("玻璃面板表面那层白色镜面高光（釉光）的强度：100 = 现状；0 = 完全去掉，只保留底色与雾化。左侧栏、标题栏与侧栏的高光也一起吃这个旋钮。"),
+          }),
+          tabbed && typeof onBorder === "function" && SliderRow(weT("边框"), 0, 90, 5, Math.round((Number(sel.border) || 0) * 100), onBorder, "%", "border-emphasis", {
+            tooltip: weT("提高边框 / 分割线的对比度（浅色与深色主题通用）"),
           }),
         ),
         !tabbed && switchRow(
@@ -879,6 +885,15 @@ function renderAppearanceGlassSection(ctx) {
               key: "glass-boot-hold-adv",
               hint: weT("启动后先保持宿主原生外观，开屏动画播完再上玻璃"),
               tooltip: weT("启动后先不接管宿主界面：玻璃的令牌映射、雾罩与面板配方在开屏阶段都不挂，宿主开屏动画 / 第三方 boot 动画按原生亮度播完再上玻璃。放行先到先得：你随手点一下或按个键（说明已经进到使用态），或者最晚 10 秒。壁纸不受影响，照常上。关闭（默认）与现在完全一样。"),
+            }),
+            tabbed && typeof onMarketStickyClip === "function" && switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
+              key: "market-sticky-clip-adv",
+              hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
+              tooltip: weT("打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。"),
+            }),
+            tabbed && typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
+              sel.marketStickyFade, onMarketStickyFade, "px", "market-sticky-fade-adv", {
+              tooltip: weT("切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片"),
             }),
             switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
               key: "floater-solid-base",
