@@ -474,6 +474,11 @@ const CSS_BASE = `
   body[data-we-ui-color] [data-presented-file] {
     --dsw-alias-link: var(--we-ui-file-icon, #4f8cff);
   }
+  /* 光标颜色「跟随」态随全局配色（未单独指定 caretColor 时不注入 #we-caret-patch，
+     此处非 !important 声明让未指定时自动跟随 --we-accent，单独选色时仍由 #we-caret-patch !important 覆盖）。 */
+  body[data-we-ui-color] :is(textarea, input, [contenteditable="true"], [contenteditable=""], [role="textbox"]) {
+    caret-color: var(--we-accent, #4f8cff);
+  }
   /* 插件自己的「不透明面板色」(solid panel colour)：宿主别名 --dsw-alias-bg-layer-*
      会被**改写成玻璃配方**（见上面 body[data-we-glass-page] 的令牌映射；壁纸不在场时
      也生效），

@@ -499,17 +499,17 @@
               }),
               swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
                 key: "caret-color",
-                emptyLabel: weT("自动"),
+                emptyLabel: weT("跟随"),
                 hint: weT("自定义输入框光标颜色"),
                 auto: React.createElement("button", {
                   key: "auto",
                   className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
                   type: "button",
                   disabled: sel.caretColor === "",
-                  title: weT("跟随 dsh 原生光标颜色"),
+                  title: weT("跟随「全局配色」"),
                   onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
                 }, weT("跟随")),
-                colorValue: sel.caretColor || "#4f8cff",
+                colorValue: sel.caretColor || sel.accent || "#4f8cff",
               }),
               ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
                 key: r.key,
@@ -536,7 +536,7 @@
                 ),
                 swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
                   key: "caret-color",
-                  emptyLabel: weT("自动"),
+                  emptyLabel: weT("跟随"),
                   hint: weT("输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）"),
                   auto: React.createElement("button", {
                     key: "auto",
@@ -546,7 +546,7 @@
                     title: weT("跟随 dsh 原生光标颜色"),
                     onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
                   }, weT("跟随")),
-                  colorValue: sel.caretColor || "#4f8cff",
+                  colorValue: sel.caretColor || sel.accent || "#4f8cff",
                 }),
               ),
               React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },

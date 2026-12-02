@@ -237,7 +237,6 @@ const WE_I18N_EN_PANEL = {
   "输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）": "Pick a different color when the input caret is hard to see (independent of the switch above — always adjustable)",
   "跟随 dsh 原生光标颜色": "Follow the native dsh caret color",
   "光标颜色 自动": "Caret color: Auto",
-  "自动": "Auto",
   "对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）": "Three gears for the conversation content: Off (translucent) / Liquid glass / Native (opaque content, composer stays glassy)",
   "关": "Off",
   "液态玻璃": "Liquid glass",
