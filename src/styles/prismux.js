@@ -2761,7 +2761,140 @@ const CSS_PRISMUX = `
   }
   .we-qp .we-tabs__tab,
   .we-picker .we-tabs__tab {
+    height: 25px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  /* Full-App Compactness: Current Bar, Library Toolbar, Switches, Playback Rates, Typography & Footer */
+  .we-qp .we-qp__current {
+    padding: 7px 9px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+  .we-qp .we-qp__thumb {
+    width: 34px;
+    height: 34px;
+  }
+  .we-qp .we-qp__title {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  .we-qp .we-qp__meta {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .we-qp .we-qp__current-actions {
+    gap: 5px;
+  }
+  .we-qp .we-qp__current-actions .we-picker__btn {
+    height: 24px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .we-qp .we-qp__library {
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .we-qp .we-qp__viewbar {
+    gap: 6px;
+  }
+  .we-qp .we-qp__search,
+  .we-qp .we-qp__rating-btn,
+  .we-qp .we-picker__text,
+  .we-qp .we-picker__select,
+  .we-picker .we-picker__text,
+  .we-picker .we-picker__select {
     height: 26px;
-    font-size: 12px;
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .we-qp .we-picker__rate,
+  .we-picker .we-picker__rate {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .we-qp .we-picker__seg,
+  .we-picker .we-picker__seg {
+    gap: 4px;
+  }
+  .we-qp .we-picker__value,
+  .we-picker .we-picker__value {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 7px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+  .we-qp .we-picker__value-input,
+  .we-picker .we-picker__value-input {
+    font-size: 11px;
+  }
+  .we-qp .we-picker__switch-track,
+  .we-picker .we-picker__switch-track {
+    width: 34px;
+    height: 18px;
+  }
+  .we-qp .we-picker__switch-thumb,
+  .we-picker .we-picker__switch-thumb {
+    width: 14px;
+    height: 14px;
+  }
+  .we-qp .we-picker__switch input:checked + .we-picker__switch-track .we-picker__switch-thumb,
+  .we-picker .we-picker__switch input:checked + .we-picker__switch-track .we-picker__switch-thumb {
+    transform: translateX(16px);
+  }
+  .we-qp .we-picker__ctl,
+  .we-picker .we-picker__ctl {
+    min-height: 26px;
+    gap: 8px;
+  }
+  .we-qp .we-picker__adv-fold > summary,
+  .we-picker .we-picker__adv-fold > summary {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .we-uicolor-preview,
+  .we-glass-preview,
+  .we-typo-preview {
+    padding: 8px 10px;
+    border-radius: 10px;
+    gap: 6px;
+  }
+  .we-typo-color-row {
+    padding: 6px 0;
+  }
+  .we-typo-color-lbl { font-size: 12px; }
+  .we-typo-color-sub { font-size: 11px; }
+  .we-theme-base-pill {
+    padding: 6px 8px;
+    border-radius: 9px;
+    gap: 7px;
+    font-size: 11.5px;
+  }
+  .we-theme-base-swatch {
+    width: 30px;
+    height: 18px;
+    border-radius: 5px;
+  }
+  .we-qp .we-qp__foot {
+    padding-top: 6px;
+  }
+  .we-qp .we-qp__foot-actions {
+    gap: 6px;
+  }
+  .we-qp .we-qp__importbtn,
+  .we-qp .we-qp__settingsbtn {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    border-radius: 8px;
   }
 `;
