@@ -784,7 +784,6 @@ function renderAppearanceGlassSection(ctx) {
     const gBlur = Number(sel.blur) || 0;
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
     const lsZone = prismuxPinnedZones.find((z) => z.id === "leftSidebar");
-    const sbZone = prismuxPinnedZones.find((z) => z.id === "sidebar");
     const tbZone = prismuxPinnedZones.find((z) => z.id === "titlebar");
     const frameOff = lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
     const frameCustom = !frameOff && ((lsZone && lsZone.mode === "custom") || (tbZone && tbZone.mode === "custom"));
@@ -817,7 +816,6 @@ function renderAppearanceGlassSection(ctx) {
         ],
       },
     ];
-    if (sbZone) betaPinned.push(sbZone);
     const betaMore = prismuxExtraZones.slice();
     const betaActiveId = betaMore.some((z) => z.id === activeGlassZone)
       ? activeGlassZone

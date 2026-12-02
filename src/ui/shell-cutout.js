@@ -201,13 +201,7 @@ function syncWeStageFrameAttr(doc, active) {
 }
 
 function isWeRightSidebarSeparate() {
-  if (typeof selection === "undefined" || !selection) return false;
-  const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-    || selection.themeMode;
-  if (liveMode === "light" || liveMode === "dark") return false;
-  if (selection.sidebarFullClear === true) return true;
-  if (selection.sidebarGlass === false) return true;
-  if (selection.sidebarFollowGlobal === false) return true;
+  // Beta 单层挖孔模式下右侧栏始终统一并入单层外框，不单独拆分（旧版侧栏独立参数保留但 Beta 下不生效）。
   return false;
 }
 
