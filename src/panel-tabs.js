@@ -173,11 +173,23 @@ function weComponentVisibleOf(components, name) {
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (subTab === "glass") {
+        // 玻璃圆角只在玻璃主题下有意义：浅/深主题没有玻璃层，整组配置隐藏，只留一行说明。
+        const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+          || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
+            ? effectiveCtx.sel.themeMode : "glass");
         // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
-        body = React.createElement(React.Fragment, null,
-          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
-          renderAppearanceSidebarCornersSection(effectiveCtx),
-        );
+        body = themeNow === "glass"
+          ? React.createElement(React.Fragment, null,
+              renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
+              renderAppearanceSidebarCornersSection(effectiveCtx),
+            )
+          : React.createElement("div", { className: "we-picker__section", key: "glass-not-applicable" },
+              React.createElement("div", { className: "we-picker__section-head" },
+                React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃圆角")),
+              ),
+              React.createElement("div", { className: "we-picker__hint" },
+                weT("玻璃圆角只在「玻璃」主题下生效；浅色 / 深色主题没有玻璃层，这里不提供配置。")),
+            );
       } else if (subTab === "typography") {
         body = React.createElement(React.Fragment, null, registered);
       } else if (subTab === "beta") {

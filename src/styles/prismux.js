@@ -457,41 +457,13 @@ const CSS_PRISMUX = `
     background-image: var(--we-base-active-row-bg-image);
     box-shadow: var(--we-base-active-row-shadow);
   }
-  /* -- 2c. Central Stage Readability Veil for Light & Dark Non-Glass Modes (1:1 Prismux --pmx-wallpaper-veil) -- */
-  body[data-we-wallpaper][data-we-theme-mode="light"] {
-    --we-stage-readability-veil: rgba(248, 250, 255, 0.84);
-  }
-  body[data-we-wallpaper][data-we-theme-mode="dark"] {
-    --we-stage-readability-veil: rgba(14, 17, 24, 0.82);
-  }
-  body[data-we-wallpaper][data-we-theme-mode="light"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs])
-  ),
-  body[data-we-wallpaper][data-we-theme-mode="dark"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs])
-  ) {
-    background-color: var(--we-stage-readability-veil) !important;
-  }
-  body[data-we-wallpaper][data-we-theme-mode="light"] [data-we-stage-frame="1"],
-  body[data-we-wallpaper][data-we-theme-mode="dark"] [data-we-stage-frame="1"] {
-    background-color: var(--we-stage-readability-veil) !important;
-  }
-  body[data-we-wallpaper][data-we-theme-mode="light"] [data-we-stage-frame="1"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs]),
-    [data-slot="conversation"],
-    [data-slot="conversation.view"]
-  ),
-  body[data-we-wallpaper][data-we-theme-mode="dark"] [data-we-stage-frame="1"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs]),
-    [data-slot="conversation"],
-    [data-slot="conversation.view"]
-  ) {
-    background-color: transparent !important;
-  }
+  /* -- 2c. 固定舞台薄纱已移除（回归用户可调的 chatVeil）-------------------------
+     旧实现给浅/深主题写死 rgba(248,250,255,.84)/rgba(14,17,24,.82)，并对同一组
+     [data-conversation-scroll] / header 声明 !important —— 正好盖掉 base.js 的
+     --we-chat-veil（用户滑杆）。结果：浅/深主题下滑杆完全失效，只有玻璃主题下
+     生效，而玻璃恰恰最不需要这层纱。
+     现在对话区薄纱只由 base.js 的 --we-chat-veil 控制（0 = 完全透出壁纸），
+     颜色仍取 --we-chat-veil-base（玻璃包按主题/用户配色给的可读性基色）。 */
   /* 5 Strict 1:1 Prismux Optical Theme Substrates (Verbatim from prismux-glass-bridge.css) */
   /* Substrate 1: starry-violet (Light base + Dark override) */
   body[data-we-theme-base="starry-violet"] {
