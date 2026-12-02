@@ -47,6 +47,10 @@ let glassThemeUnsub = null;
 let glassThemeDisposers = [];
 let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id
 let glassThemeExternalCb = null;
+// 原生「外观」行的最近一次点击时刻：只有用户真的点了那三档才允许让位（否则视作宿主 adopt 回退，重新抢回玻璃）。
+let glassThemeNativeClickAt = 0;
+let glassThemeNativeClickOff = null;
+const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
 
 /** 原生「外观」行的接管提示文案（CSS 伪元素读 --we-theme-takeover-hint；只提示、不强制）。 */
 function glassThemeSyncTakeoverHint() {
@@ -192,6 +196,39 @@ function glassThemeApply(mode, opts) {
   } catch { return false; }
 }
 
+/** 事件是否落在原生「外观」行的主题按钮上（结构选择器，和 CSS 注记同源）。 */
+function glassThemeIsNativeThemeRowClick(ev) {
+  try {
+    const t = ev && ev.target;
+    if (!t || typeof t.closest !== "function") return false;
+    return Boolean(t.closest('[data-slot="settings.general.item"]') && t.closest("button[aria-pressed]"));
+  } catch { return false; }
+}
+
+/** 捕获期记录原生行的点击；只绑定一次，dispose 时解绑。 */
+function glassThemeBindNativeClick() {
+  if (glassThemeNativeClickOff || typeof document === "undefined") return;
+  const onDown = (ev) => { if (glassThemeIsNativeThemeRowClick(ev)) glassThemeNativeClickAt = Date.now(); };
+  try {
+    document.addEventListener("pointerdown", onDown, true);
+    glassThemeNativeClickOff = () => { try { document.removeEventListener("pointerdown", onDown, true); } catch { /* ignore */ } };
+  } catch { /* 绑定失败：退化为总是让位（不抢） */ }
+}
+
+/**
+ * 幂等自愈：插件设置是玻璃、但宿主快照不是玻璃（启动竞态 / 宿主 adopt 把偏好打回 light|dark）时，
+ * 重新 register+setTheme 一次。只在设置仍是 glass 时动作 ⇒ 用户点原生三档让位后不会被抢回。
+ */
+function glassThemeReassert() {
+  try {
+    if (typeof selection === "undefined" || !selection || selection.themeMode !== "glass") return false;
+    if (!glassThemeService) return false;
+    if (glassThemeModeOf(glassThemeSnapshot()) === "glass") return false;
+    glassThemeLastApplied = "";
+    return glassThemeApply("glass", { explicit: true });
+  } catch { return false; }
+}
+
 /**
  * 接上主题服务并订阅 theme/change。
  * opts.onExternal(mode)：快照变化不是本插件写的那次（用户改了 DSH 外观 / 别的插件接管）时回调，
@@ -203,11 +240,15 @@ function glassThemeAttach(theme, ctx, opts) {
     glassThemeService = theme;
     glassThemeExternalCb = opts && typeof opts.onExternal === "function" ? opts.onExternal : null;
     glassThemeEnsure();
+    glassThemeBindNativeClick();
     if (!glassThemeUnsub && ctx && typeof ctx.on === "function") {
       glassThemeUnsub = ctx.on("theme/change", (snap) => {
         const mode = glassThemeModeOf(snap);
         if (!mode) return;
         if (mode !== glassThemeLastApplied) {
+          // 只有用户真的点了原生三档才让位；否则是宿主 adopt 回退（或启动竞态），重新抢回玻璃。
+          const userPickedNative = Date.now() - glassThemeNativeClickAt <= GLASS_NATIVE_CLICK_WINDOW_MS;
+          if (!userPickedNative && glassThemeReassert()) { glassThemePaint(); return; }
           glassThemeLastApplied = "";
           if (glassThemeExternalCb) { try { glassThemeExternalCb(mode); } catch { /* 追平失败不影响绘制 */ } }
         }
@@ -240,6 +281,9 @@ function glassThemeSetHostPreference(preference) {
 function glassThemeDispose() {
   try { if (typeof glassThemeUnsub === "function") glassThemeUnsub(); } catch { /* ignore */ }
   glassThemeUnsub = null;
+  try { if (glassThemeNativeClickOff) glassThemeNativeClickOff(); } catch { /* ignore */ }
+  glassThemeNativeClickOff = null;
+  glassThemeNativeClickAt = 0;
   for (const dispose of glassThemeDisposers) { try { dispose(); } catch { /* ignore */ } }
   glassThemeDisposers = [];
   glassThemeRegistered = false;
