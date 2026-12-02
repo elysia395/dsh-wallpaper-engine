@@ -14,7 +14,7 @@
  */
 
 const THINKING_GIF_ROUTE = "/wallpaper-engine/thinking-gif";
-const THINKING_DEFAULT_URL = "/wallpaper-engine/thinking-gif/default";
+const THINKING_DEFAULT_URL = "/wallpaper-engine/thinking-gif/default?v=gif2";
 const THINKING_GIF_MAX_BYTES = 15 * 1024 * 1024;
 const THINKING_ALLOWED_TYPES = ["image/gif", "image/png", "image/webp"];
 const THINKING_QUOTE_INTERVAL_MS = 3600;
@@ -161,7 +161,6 @@ function syncThinkingIconStyle(image, iconInfo) {
   image.style.marginRight = padX + "px";
   image.style.setProperty("--we-thinking-scale", scale);
   const nextClass = "we-thinking-live-icon"
-    + (iconInfo.isCustom ? "" : " is-default-bob")
     + (iconInfo.isCustom && iconInfo.crisp ? " is-pixel-crisp" : "");
   if (image.className !== nextClass) image.className = nextClass;
   if (image.getAttribute("src") !== iconInfo.src) {
@@ -368,9 +367,13 @@ function ThinkingIndicatorCard(props) {
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
   const mode = sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default";
+  const customUnlocked = hasAsset && mode === "custom";
+  const customLocked = !customUnlocked;
+  const resetLocked = !hasAsset && mode === "default";
   const sizePx = Math.max(28, Math.min(48, Number(sel.thinkingIndicatorSize) || 36));
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
   const previewSrc = mode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
+  const lockBadge = () => React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×");
 
   const handleFile = async (file) => {
     if (!file || busy) return;
@@ -424,8 +427,7 @@ function ThinkingIndicatorCard(props) {
           React.createElement("img", {
             src: previewSrc, alt: "", draggable: false,
             className: "we-thinking-preview-img"
-              + (mode === "custom" && crisp ? " is-pixel-crisp" : "")
-              + (mode === "default" ? " is-default-bob" : ""),
+              + (mode === "custom" && crisp ? " is-pixel-crisp" : ""),
             style: { height: sizePx + "px", width: "auto", maxWidth: Math.round(sizePx * 1.65) + "px" },
           })),
         React.createElement("span", { className: "we-thinking-preview-copy" },
@@ -476,49 +478,79 @@ function ThinkingIndicatorCard(props) {
         },
       }),
     ),
+    // 条件封禁横幅（未导入自定义 GIF 或当前停在默认大肥鱼时锁定尺寸与像素锐利）
+    customLocked && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
+      lockBadge(),
+      React.createElement("span", null,
+        !hasAsset
+          ? weT("未导入自定义 GIF，请先上传；导入后将自动解锁动图尺寸与像素锐利选项。")
+          : weT("当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸与像素锐利选项。")),
+    ),
     // 展示来源
-    React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
+    React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-thinking-ctl" },
       ctlText(weT("展示来源")),
-      React.createElement("div", { className: "we-picker__seg" },
+      React.createElement("div", { className: "we-thinking-seg" },
         React.createElement("button", {
           type: "button",
-          className: "we-picker__btn we-picker__rate" + (mode === "default" ? " we-picker__rate--active" : ""),
+          className: "we-thinking-seg-btn" + (mode === "default" ? " is-active" : ""),
           disabled: busy,
           onClick: () => onMode("default"),
         }, weT("默认大肥鱼")),
         React.createElement("button", {
           type: "button",
-          className: "we-picker__btn we-picker__rate" + (mode === "custom" ? " we-picker__rate--active" : ""),
+          className: "we-thinking-seg-btn"
+            + (mode === "custom" ? " is-active" : "")
+            + (!hasAsset ? " is-locked" : ""),
           disabled: !hasAsset || busy,
-          onClick: () => onMode("custom"),
-        }, weT("自定义动图")),
+          onClick: () => hasAsset && onMode("custom"),
+        }, !hasAsset && lockBadge(), weT("自定义动图")),
       ),
     ),
-    // 展示尺寸（默认大肥鱼与自定义动图均支持调尺寸）
-    React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
+    // 展示尺寸（条件封禁：导入并切到自定义动图后解锁）
+    React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-thinking-ctl" },
       ctlText(weT("展示尺寸")),
-      React.createElement("div", { className: "we-picker__seg" },
+      React.createElement("div", { className: "we-thinking-seg" },
         THINKING_SIZE_PRESETS.map((p) => React.createElement("button", {
           key: p.px, type: "button",
-          className: "we-picker__btn we-picker__rate" + (sizePx === p.px ? " we-picker__rate--active" : ""),
-          disabled: busy,
-          onClick: () => onSize(p.px),
-        }, compact ? (p.px + "px") : p.label)),
+          className: "we-thinking-seg-btn"
+            + (!customLocked && sizePx === p.px ? " is-active" : "")
+            + (customLocked ? " is-locked" : ""),
+          disabled: customLocked || busy,
+          onClick: () => !customLocked && onSize(p.px),
+        }, customLocked && lockBadge(), compact ? (p.px + "px") : p.label)),
       ),
     ),
-    SliderRow(weT("尺寸微调"), 28, 48, 2, sizePx, onSize, "px", "thinking-size"),
-    hasAsset && mode === "custom" && switchRow(weT("像素锐利模式"), crisp, (e) => onCrisp(e.target.checked), {
-      key: "thinking-pixel-crisp",
-      hint: weT("≤ 64px 像素风小人自动开启，保持清晰像素边缘不糊化"),
-    }),
+    // 尺寸微调（条件封禁态置灰 + 红叉标记）
+    React.createElement("div", { className: "we-thinking-slider-wrap" + (customLocked ? " is-locked" : "") },
+      SliderRow(weT("尺寸微调"), 28, 48, 2, sizePx, customLocked ? () => {} : onSize, "px", "thinking-size", {
+        disabled: customLocked || busy,
+      }),
+      customLocked && React.createElement("span", { className: "we-thinking-slider-lock" },
+        lockBadge(), String(sizePx) + "px"),
+    ),
+    // 像素锐利模式（始终可见，条件封禁态展示锁标开关）
+    React.createElement("div", { className: "we-thinking-crisp-row" + (customLocked ? " is-locked" : "") },
+      React.createElement("div", { className: "we-picker__ctl-text" },
+        React.createElement("span", { className: "we-picker__ctl-label" }, weT("像素锐利模式")),
+        React.createElement("span", { className: "we-picker__hint" },
+          !hasAsset
+            ? weT("未导入自定义 GIF，请先上传；≤ 64px 像素风小人导入后将自动开启")
+            : weT("≤ 64px 像素风小人自动开启，保持清晰像素边缘不糊化")),
+      ),
+      customLocked
+        ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
+            React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
+        : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
+    ),
     React.createElement("div", { className: "we-thinking-footer" },
       !compact && React.createElement("span", { className: "we-picker__hint" },
         weT("纯宿主渲染 0 Token 开销；停用或恢复默认即彻底清除注入节点。")),
       React.createElement("button", {
-        type: "button", className: "we-picker__btn",
-        disabled: busy || (!hasAsset && mode === "default"),
+        type: "button",
+        className: "we-picker__btn we-thinking-reset-btn" + (resetLocked ? " is-locked" : ""),
+        disabled: busy || resetLocked,
         onClick: () => void handleReset(),
-      }, weT("恢复默认大肥鱼")),
+      }, resetLocked && lockBadge(), weT("恢复默认大肥鱼")),
     ),
     okMsg && React.createElement("div", { className: "we-picker__hint", role: "status" }, okMsg),
     errMsg && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444" } }, errMsg),
