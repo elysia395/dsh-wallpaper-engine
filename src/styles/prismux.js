@@ -2775,6 +2775,40 @@ const CSS_PRISMUX = `
     font-size: 11px;
     line-height: 1.45;
   }
+  /* Flat Compact List for Conversation & Advanced Compatibility Rows */
+  .we-pmx-flat-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .we-pmx-flat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--we-pmx-border);
+  }
+  .we-pmx-flat-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
+  .we-pmx-flat-row.is-stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .we-pmx-flat-row > .we-picker__ctl {
+    width: 100%;
+    min-height: 24px;
+  }
+  .we-pmx-flat-row > .we-picker__text {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .we-pmx-flat-row > .we-picker__surface-policy {
+    width: 100%;
+  }
   /* 1:1 Prismux Workbench Per-Zone Glass (Default Follow -> Click Custom, Zero Redundant Switches) */
   .we-pmx-zones-wrap {
     gap: 8px;
@@ -3298,12 +3332,12 @@ const CSS_PRISMUX = `
     font-size: 11.5px;
     border-radius: 8px;
   }
-  /* -- 9. 原生「外观」行注记（只提示、不强制） --------------------------------
+  /* -- 9. 原生「外观」行注记 + 窄红框红叉禁点锁定 --------------------------------
      选择器认结构不认哈希类名：slot outlet [data-slot="settings.general.item"] 下、
      直接含三个 button[aria-pressed] 的那一行就是 AppearanceRow。
      伪元素挂在行根上 ⇒ React 重渲染 / 面板重开都自动保留，无需 MutationObserver；
      文案走 CSS 变量（glass-theme.js 用 weT 写入，语言切换时重写），变量缺席时回退英文。
-     ⚠️ 本块只做提示：原生三档仍可点，点了就按用户选择生效（不抢回玻璃）。 */
+     三枚原生主题卡统一窄红边框 + 右上角红叉圆标 + pointer-events:none 锁死点击（无 opacity<1 合成违例）。 */
   [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) {
     position: relative;
   }
@@ -3317,6 +3351,38 @@ const CSS_PRISMUX = `
     font-size: 12px;
     line-height: 22px;
     text-align: right;
+    pointer-events: none;
+  }
+  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div:has(> button[aria-pressed]) {
+    cursor: not-allowed !important;
+  }
+  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div > button[aria-pressed] {
+    position: relative !important;
+    border: 1px solid rgba(239, 68, 68, 0.56) !important;
+    background-color: rgba(239, 68, 68, 0.06) !important;
+    color: var(--we-pmx-ink-3, rgba(148, 163, 184, 0.78)) !important;
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.14) !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+    user-select: none !important;
+  }
+  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div > button[aria-pressed]::after {
+    content: "×";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     pointer-events: none;
   }
   @media (max-width: 560px) {

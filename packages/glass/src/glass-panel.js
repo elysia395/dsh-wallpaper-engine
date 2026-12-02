@@ -164,6 +164,75 @@ function renderAppearanceGlassSection(ctx) {
     title: tip,
     onClick: () => onThinkingMode(id), "aria-pressed": thinkMode === id ? "true" : "false",
   }, label);
+  const thinkSegPill = (id, label, tip) => React.createElement("button", {
+    key: "think-pill-" + id,
+    className: "we-pmx-zone-seg-btn" + (thinkMode === id ? " is-active" : ""),
+    type: "button",
+    title: tip,
+    onClick: () => onThinkingMode(id), "aria-pressed": thinkMode === id ? "true" : "false",
+  }, label);
+  // 分段与 Beta 模式共用的精简扁平化「对话区」行（统一使用三态胶囊与简洁口径）
+  const renderCompactChatRows = (prefix) => React.createElement("div", { className: "we-pmx-flat-list", key: prefix + "-chat-list" },
+    React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-chat-mode" },
+      ctlText(weT("对话正文"), weT("半透明 / 磨砂玻璃 / 原生实色")),
+      React.createElement("div", { className: "we-pmx-zone-seg", role: "group", "aria-label": weT("对话正文") },
+        thinkSegPill("off", weT("关闭"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
+        thinkSegPill("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
+        thinkSegPill("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+      ),
+    ),
+    thinkMode === "glass" ? React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-table-read" },
+      switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+        key: prefix + "-table-readability",
+        hint: weT("关闭后壁纸可透过表格"),
+      }),
+    ) : null,
+    React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-composer-row" },
+      switchRow(weT("输入框原生实底"), sel.composerNative === true, onComposerNative, {
+        key: prefix + "-composer-native",
+        hint: weT("输入卡片保持原生底色，其余玻璃不变"),
+      }),
+    ),
+  );
+  // 分段与 Beta 模式共用的精简扁平化「高级与兼容」行
+  const renderCompactAdvRows = (prefix) => React.createElement("div", { className: "we-pmx-flat-list", key: prefix + "-adv-list" },
+    React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-boot-hold" },
+      switchRow(weT("开屏延迟接管"), sel.glassBootHold === true, onGlassBootHold, {
+        key: prefix + "-glass-boot-hold",
+        hint: weT("开屏动画结束后再启用玻璃"),
+      }),
+    ),
+    typeof onMarketStickyClip === "function" && React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-sticky" },
+      switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip !== false, onMarketStickyClip, {
+        key: prefix + "-market-sticky-clip",
+        hint: weT("滚动卡片不透出吸顶搜索条"),
+      }),
+      typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("渐隐宽度"), 0, 60, 1,
+        sel.marketStickyFade, onMarketStickyFade, "px", prefix + "-market-sticky-fade"),
+    ),
+    React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-floater" },
+      switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+        key: prefix + "-floater-solid-base",
+        hint: weT("为第三方插件弹窗补不透明底"),
+      }),
+    ),
+    !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-mask" },
+      SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength"),
+    ),
+    React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-extra-sel" },
+      ctlText(weT("额外雾化选择器"), weT("第三方插件面板 CSS 选择器，逗号分隔")),
+      React.createElement("input", {
+        className: "we-picker__text", type: "text",
+        value: sel.extraGlassSelectors || "",
+        placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
+        spellCheck: false,
+        onInput: (e) => onExtraGlassSelectors(e.target.value),
+      }),
+    ),
+    !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-policy" },
+      renderGlassSurfaceControls(ctx),
+    ),
+  );
 
   // ── 侧边栏分区独立调节（对标 Prismux GlassZoneConfigurator）──
   // 统一把胶囊细调、左侧栏、标题栏、侧栏族与注册子面收编为紧凑分区条目，
@@ -830,49 +899,8 @@ function renderAppearanceGlassSection(ctx) {
             React.createElement("details", { className: "we-picker__adv-fold", key: "beta-glass-adv-fold" },
               React.createElement("summary", null, weT("对话区与高级兼容")),
               React.createElement("div", { className: "we-picker__adv-fold-body" },
-                React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "beta-thinking-mode" },
-                  ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
-                  React.createElement("div", { className: "we-picker__seg" },
-                    thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
-                    thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
-                  ),
-                ),
-                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
-                  key: "beta-table-readability",
-                  hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
-                }) : null,
-                switchRow(weT("输入框保留原生"), sel.composerNative === true, onComposerNative, {
-                  key: "beta-composer-native",
-                  hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
-                }),
-                switchRow(weT("开屏期间不接管"), sel.glassBootHold === true, onGlassBootHold, {
-                  key: "beta-glass-boot-hold",
-                  hint: weT("启动后先保持宿主原生外观，开屏动画播完再上玻璃"),
-                }),
-                typeof onMarketStickyClip === "function" && switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
-                  key: "beta-market-sticky-clip",
-                  hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
-                }),
-                typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
-                  sel.marketStickyFade, onMarketStickyFade, "px", "beta-market-sticky-fade"),
-                switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
-                  key: "beta-floater-solid-base",
-                  hint: weT("给第三方插件的弹窗补实底"),
-                }),
-                !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "beta-glass-mask-strength"),
-                !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
-                React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "beta-extra-glass-selectors" },
-                  ctlText(weT("额外补雾化的选择器"),
-                    weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）")),
-                  React.createElement("input", {
-                    className: "we-picker__text", type: "text",
-                    value: sel.extraGlassSelectors || "",
-                    placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
-                    spellCheck: false,
-                    onInput: (e) => onExtraGlassSelectors(e.target.value),
-                  }),
-                ),
+                renderCompactChatRows("beta"),
+                renderCompactAdvRows("beta"),
               ),
             ),
           ),
@@ -952,26 +980,30 @@ function renderAppearanceGlassSection(ctx) {
         ),
       );
   const zonesBody = zonesOpen && React.createElement(React.Fragment, null,
-        // ── 分区 ①：对话区玻璃 ──
+        // ── 分区 ①：对话区玻璃（分段模式精简扁平化，非分段保留旧版完整文案供兼容）──
         React.createElement("div", { className: "we-pmx-subgroup", key: "gz-chat-group" },
           React.createElement("div", { className: "we-pmx-subgroup-title" }, weT("对话区")),
-          React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "thinking-mode" },
-            ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
-            React.createElement("div", { className: "we-picker__seg" },
-              thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
-              thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-              thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
-            ),
-          ),
-          thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
-            key: "table-readability",
-            hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
-          }) : null,
-          switchRow(weT("输入框保留原生"), sel.composerNative === true, onComposerNative, {
-            key: "composer-native",
-            hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
-            tooltip: weT("只影响对话输入框（composer）：把它的底色退回宿主原值，不再透壁纸、也不再吃玻璃霜。气泡、侧栏、设置窗口的玻璃不受影响；与「思考块液态玻璃」的「原生」挡可以同时开——那一挡只回退正文，本挡只回退输入框。"),
-          }),
+          tabbed
+            ? renderCompactChatRows("tab")
+            : React.createElement(React.Fragment, null,
+                React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "thinking-mode" },
+                  ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
+                  React.createElement("div", { className: "we-picker__seg" },
+                    thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
+                    thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
+                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+                  ),
+                ),
+                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+                  key: "table-readability",
+                  hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
+                }) : null,
+                switchRow(weT("输入框保留原生"), sel.composerNative === true, onComposerNative, {
+                  key: "composer-native",
+                  hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
+                  tooltip: weT("只影响对话输入框（composer）：把它的底色退回宿主原值，不再透壁纸、也不再吃玻璃霜。气泡、侧栏、设置窗口的玻璃不受影响；与「思考块液态玻璃」的「原生」挡可以同时开——那一挡只回退正文，本挡只回退输入框。"),
+                }),
+              ),
         ),
         // ── 分区 ②（仅非分段兼容模式保留旧开关墙；分段模式下已全部整合进下方「工作台分区独立玻璃」，彻底去重）──
         !tabbed && React.createElement("div", { className: "we-pmx-subgroup", key: "gz-chrome-group" },
@@ -1100,52 +1132,42 @@ function renderAppearanceGlassSection(ctx) {
                 }, ...z.rows)),
               ),
             ),
-        // ── 底部默认收起的高级与兼容抽屉（对标 Prismux AdvancedSettings）──
+        // ── 底部默认收起的高级与兼容抽屉（分段模式精简扁平化，非分段保留兼容全量）──
         React.createElement("details", { className: "we-picker__adv-fold", key: "glass-adv-fold" },
           React.createElement("summary", null, weT("高级与兼容")),
           React.createElement("div", { className: "we-picker__adv-fold-body" },
-            tabbed && switchRow(weT("开屏期间不接管"), sel.glassBootHold === true, onGlassBootHold, {
-              key: "glass-boot-hold-adv",
-              hint: weT("启动后先保持宿主原生外观，开屏动画播完再上玻璃"),
-              tooltip: weT("启动后先不接管宿主界面：玻璃的令牌映射、雾罩与面板配方在开屏阶段都不挂，宿主开屏动画 / 第三方 boot 动画按原生亮度播完再上玻璃。放行先到先得：你随手点一下或按个键（说明已经进到使用态），或者最晚 10 秒。壁纸不受影响，照常上。关闭（默认）与现在完全一样。"),
-            }),
-            tabbed && typeof onMarketStickyClip === "function" && switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
-              key: "market-sticky-clip-adv",
-              hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
-              tooltip: weT("打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。"),
-            }),
-            tabbed && typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
-              sel.marketStickyFade, onMarketStickyFade, "px", "market-sticky-fade-adv", {
-              tooltip: weT("切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片"),
-            }),
-            switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
-              key: "floater-solid-base",
-              hint: weT("给第三方插件的弹窗补实底"),
-              tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
-            }),
-            !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
-              tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
-            }),
-            !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
-              key: "glass-optics",
-              disabled: opticsBlocked,
-              hint: opticsHint,
-              tooltip: weT("增强圆角折射、薄边高光与鼠标追光；增加合成开销，卡顿时关闭。换行代码保留原生样式，减少动态效果时关闭追光。"),
-            }),
-            !sidebarSurface && typeof ctx.onGlassOpticsSurface === "function" && renderGlassOpticsControls(ctx),
-            !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
-            React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "extra-glass-selectors" },
-              ctlText(weT("额外补雾化的选择器"),
-                weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）"),
-                weT("写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。")),
-              React.createElement("input", {
-                className: "we-picker__text", type: "text",
-                value: sel.extraGlassSelectors || "",
-                placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
-                spellCheck: false,
-                onInput: (e) => onExtraGlassSelectors(e.target.value),
-              }),
-            ),
+            tabbed
+              ? renderCompactAdvRows("tab")
+              : React.createElement(React.Fragment, null,
+                  switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+                    key: "floater-solid-base",
+                    hint: weT("给第三方插件的弹窗补实底"),
+                    tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
+                  }),
+                  !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
+                    tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
+                  }),
+                  !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
+                    key: "glass-optics",
+                    disabled: opticsBlocked,
+                    hint: opticsHint,
+                    tooltip: weT("增强圆角折射、薄边高光与鼠标追光；增加合成开销，卡顿时关闭。换行代码保留原生样式，减少动态效果时关闭追光。"),
+                  }),
+                  !sidebarSurface && typeof ctx.onGlassOpticsSurface === "function" && renderGlassOpticsControls(ctx),
+                  !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
+                  React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "extra-glass-selectors" },
+                    ctlText(weT("额外补雾化的选择器"),
+                      weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）"),
+                      weT("写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。")),
+                    React.createElement("input", {
+                      className: "we-picker__text", type: "text",
+                      value: sel.extraGlassSelectors || "",
+                      placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
+                      spellCheck: false,
+                      onInput: (e) => onExtraGlassSelectors(e.target.value),
+                    }),
+                  ),
+                ),
           ),
         ),
       );
