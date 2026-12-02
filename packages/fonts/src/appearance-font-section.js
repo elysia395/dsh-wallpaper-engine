@@ -355,16 +355,21 @@
     );
   }
 
-  // ── 1:1 Prismux 字体与排版预览助手（纯函数，零 hook，不增加跨包键集）──
+  // ── 字体预览栈解析（严格对齐 src/client.js 的 FONT_FAMILY_STACKS 全量内置键 + sys: 本机字体）──
   function resolvePreviewFontStack(key, kind) {
-    const fallbackSans = 'Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-    const fallbackMono = '"Cascadia Mono", Consolas, "JetBrains Mono", ui-monospace, Menlo, monospace';
+    const fallbackSans = 'var(--we-host-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif)';
+    const fallbackMono = 'ui-monospace, "Cascadia Mono", Consolas, "Courier New", Menlo, monospace';
     const k = String(key || "").trim();
     if (!k || k === "inherit") return kind === "mono" ? fallbackMono : fallbackSans;
-    if (k === "sans") return fallbackSans;
-    if (k === "serif") return 'Georgia, "Songti SC", "SimSun", serif';
-    if (k === "mono") return fallbackMono;
-    if (k === "rounded") return '"SF Pro Rounded", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    const builtinMap = {
+      "Microsoft YaHei": '"Microsoft YaHei", sans-serif',
+      KaiTi: 'KaiTi, "Kaiti SC", serif',
+      SimSun: 'SimSun, "Songti SC", serif',
+      SimHei: 'SimHei, "Heiti SC", sans-serif',
+      STXingkai: '"STXingkai", "Xingkai SC", KaiTi, serif',
+      monospace: fallbackMono,
+    };
+    if (builtinMap[k]) return builtinMap[k] + ", " + (kind === "mono" ? fallbackMono : fallbackSans);
     const sysName = systemFontNameOf(k);
     if (sysName) {
       const escaped = sysName.replace(/"/g, '\\"');
@@ -513,14 +518,18 @@
       onToggleFontCustom, onTextShadow, onFontResetAll, onFontAdvanced, onRefreshSystemFonts,
       codeWrap, onCodeWrap,
     } = ctx;
+    const customOn = sel.fontCustom === true;
     const uiFamilyKey = sanitizeFamilyKey(sel.globalFamily);
     const uiSizeRaw = sel.themeSize && sel.themeSize["markdown-base"];
-    const uiSizePx = uiSizeRaw !== undefined ? Number(uiSizeRaw) : 14;
+    const uiSizePx = (customOn && uiSizeRaw !== undefined) ? Number(uiSizeRaw) : 14;
     const termConf = (sel.componentFonts && sel.componentFonts.terminal) || {};
     const monoFamilyKey = fontFamilyKeyOf(termConf.family);
-    const monoSizePx = termConf.size !== undefined ? Number(termConf.size) : 13;
-    const uiFontCss = resolvePreviewFontStack(uiFamilyKey, "sans");
-    const monoFontCss = resolvePreviewFontStack(monoFamilyKey, "mono");
+    const monoSizePx = (customOn && termConf.size !== undefined) ? Number(termConf.size) : 13;
+    const uiFontCss = resolvePreviewFontStack(customOn ? uiFamilyKey : "", "sans");
+    const monoFontCss = resolvePreviewFontStack(customOn ? monoFamilyKey : "", "mono");
+    const primaryPair = customOn && sel.themeColors && sel.themeColors.primary;
+    const previewColor = (primaryPair && (primaryPair.dark || primaryPair.light)) || "";
+    const previewShadow = sel.textShadow === true ? "0 1px 3px rgba(0, 0, 0, 0.72), 0 0 1px rgba(0, 0, 0, 0.9)" : "none";
     const wrapOn = codeWrap !== false;
     const uiSizeChoices = [12, 13, 14, 15, 16, 17, 18, 20];
     const monoSizeChoices = [11, 12, 13, 14, 15, 16, 18];
@@ -636,16 +645,21 @@
         key: "typo-code-wrap",
         hint: weT("代码块与文件预览长行自动折行"),
       }),
-      // ── 极简两行实时字体样本（去除过度设计的伪终端与大段 diff 预览）──
+      // ── 极简两行实时字体样本（同步响应默认字体/等宽字体/字号/文字阴影/正文色/自动换行）──
       React.createElement("div", { className: "we-typo-specimen" },
         React.createElement("div", {
           className: "we-typo-specimen-ui",
-          style: { fontFamily: uiFontCss, fontSize: Math.max(12, Math.min(20, uiSizePx)) + "px" },
+          style: {
+            fontFamily: uiFontCss,
+            fontSize: Math.max(12, Math.min(20, uiSizePx)) + "px",
+            color: previewColor || undefined,
+            textShadow: previewShadow,
+          },
         }, weT("正文实时预览 · 清晰层次与高可读排版 Aa 123")),
         React.createElement("div", {
           className: "we-typo-specimen-mono" + (wrapOn ? " is-wrap" : ""),
           style: { fontFamily: monoFontCss, fontSize: Math.max(11, Math.min(18, monoSizePx)) + "px" },
-        }, 'const glass = { alpha: 0.75, blur: "4px" }; // 0O 1lI'),
+        }, 'const typography = { family: "' + (customOn && monoFamilyKey ? (systemFontNameOf(monoFamilyKey) || monoFamilyKey) : "default") + '", size: "' + monoSizePx + 'px", wrap: ' + String(wrapOn) + ' }; // 0O 1lI -> =>'),
       ),
       noteLine && React.createElement("div", { className: "we-picker__hint" }, noteLine),
     );
