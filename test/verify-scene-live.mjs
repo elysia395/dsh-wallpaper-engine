@@ -3487,7 +3487,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
 // ② 两页与设置页**共用同一批渲染器**（surface 档少画设置页专属分组），不许在侧栏
 // 自写一份控件；③ 页签记忆是 UI 状态（localStorage，不进 config.json）。
 {
-  const QP_TAB_ROWS = [['wallpaper', '壁纸'], ['appearance', '外观'], ['playback', '播放']];
+  const QP_TAB_ROWS = [['wallpaper', '壁纸'], ['playback', '播放'], ['appearance', '外观与玻璃']];
   // 页签栏夹在「轮播」与「底栏」之间（三个锚点都是只在对应节出现的类名）。
   const tabBarBetween = (text) => {
     const t = text.indexOf('we-tabs we-qp__tabs');
@@ -4168,7 +4168,11 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'userPropsPanelOpen', 'openUserPropsPanel', 'closeUserPropsPanel', 'renderUserPropsPanel',
     // 删除壁纸（真删，只删自己的）：确认/说明行与两枚动作同样是 client.js 的模块级函数
     // ⇒ 侧栏档的 QuickPanel 直接调它们 ⇒ 必须当自由变量带传（漏一个就是 ReferenceError）。
-    'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper'];
+    'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper',
+    // Prismux 对标：三态主题 / 六大基底 / Beta 内圆角 / 思考态动图 / 侧栏导入壁纸
+    'onThemeMode', 'onGlassThemeBase', 'onGlassInnerCornersBeta',
+    'onThinkingIndicatorMode', 'onThinkingIndicatorSize', 'onThinkingIndicatorPixelCrisp',
+    'onUploadThinkingGif', 'onResetThinkingGif', 'uploadWallpaperFile'];
   const selBase = Object.assign({}, schema.DEFAULTS, {
     loaded: true, loading: false, id: 'w1', url: '/x', playing: true, videoPlaying: true,
     videoVolume: 0.5, videoAudioEnabled: false, videoError: '', type: 'video',
@@ -4254,14 +4258,16 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
   //    （字体表 `we-picker__font-table` 是直接 createElement，收起/展开两态都看得见）。
   //    收起态：节头「全局字体」在、字体表不在；展开态（extraState 第三位 = true）+ 总开关开
   //    ⇒ 字体表回来。两头都钉 ⇒ "收起"不是"整节没了"，判据也不是恒真。
-  check('外观档含字体节（迁移后只有侧栏有），主题 / 细节照旧',
-    ap.text.includes('主题') && ap.text.includes('细节') && ap.text.includes('全局字体')
-      && ap.shape.includes('we-picker__section-head--toggle'));
-  check('默认收起：字体节只有节头，字体表不渲染',
+  check('外观档采用 1:1 Prismux 4 分段导航（主题配色 / 玻璃圆角 / 字体排版 / Beta）',
+    ap.text.includes('主题配色') && ap.text.includes('玻璃圆角')
+      && ap.text.includes('字体排版') && ap.text.includes('Beta')
+      && ap.shape.includes('we-pmx-subtabs'));
+  check('默认主题配色子页签：字体表不渲染（分段隔离）',
     !ap.shape.includes('we-picker__font-table'));
-  const apOpen = renderTab('appearance', Object.assign({}, selBase, { fontCustom: true }), true);
-  check('展开态 + 字体自定义开 ⇒ 字体表回来（负对照 —— 收起判据不是恒真）',
-    apOpen.shape.includes('we-picker__font-table'));
+  const apOpen = renderTab('appearance', Object.assign({}, selBase, { fontCustom: true }),
+    true, false, false, false, true, true, '', false, false, 'typography');
+  check('切到字体排版子页签 + 字体自定义开 ⇒ 1:1 字体排版与高级字体表都在',
+    apOpen.shape.includes('we-picker__font-table') && apOpen.text.includes('分级文字配色'));
   check('播放档 = 画面 + 声音两组；准备与诊断（帧率上限档位）不画，倍速 / 适配照旧在',
     pb.text.includes('画面') && pb.text.includes('声音')
       && !pb.text.includes('无限制') && pb.text.includes('2x') && pb.text.includes('覆盖'));
@@ -7675,58 +7681,58 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     onDraftName: noop, onRenameCommit: noop, onCancelEdit: noop, onCreate: noop,
   };
   const MORE_CASES = [
-    { fn: 'renderAppearanceTab', label: '（设置页：八节 —— 主题预设 + 玻璃材质 + 区域玻璃 + 低频各节，玻璃高级行已迁侧栏）', surface: 'settings',
+    { fn: 'renderAppearanceTab', label: '（设置页：八节 —— 主题模式 + 主题预设 + 玻璃材质 + 区域玻璃 + 低频各节，玻璃高级行已迁侧栏）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
-      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 主题预设收起：只画节头）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
-      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 未安装 better-sidebar：内容面那组仍在）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: true },
       ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
-      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 侧栏玻璃总开关关：内容面那组跟着收）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: false },
       ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
-      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 全节收敛：只画节头）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
-      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
       wantLabels: ['主题随壁纸'] },
     { fn: 'renderMascotTab', label: '（吉祥物页签 · 宽面板 900px：环按宽度等比放大）', surface: 'settings',
       ctxOver: { paneWidth: 900 }, geomProbe: 900, want: ['聊天吉祥物'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档：核心节展开 + 两块折叠块默认收起）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
       ctxOver: { detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
-      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 详细玻璃调节展开：高级行全部回来）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassDetailOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
-      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '思考触发条玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '第三方弹窗不透明底', '额外补雾化的选择器', '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '思考触发条玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 字体节展开 · 字体自定义开）', surface: 'sidebar',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
       ctxOver: { fontOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, fontSet: FONTSET_STUB },
-      want: ['玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器',
-        '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
+      want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '内容面玻璃·独立配置', '详细玻璃调节', '第三方弹窗不透明底', '额外补雾化的选择器',
+        '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
         '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独',
         '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱',
         '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 字体节展开 · 字体自定义开）', surface: 'settings',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
       ctxOver: { fontOpen: true, glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
-      want: ['主题预设', '玻璃材质', '区域玻璃', '主题', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局',
+      want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
+      wantLabels: ['主题随壁纸', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '左侧栏液态玻璃', '标题栏液态玻璃', '输入框保留原生', '开屏期间不接管', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局',
         '内容面玻璃·独立配置', '第三方弹窗不透明底', '遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器',
-        '主题随壁纸', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
+        '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度',
         '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独',
         '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱',
         '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },

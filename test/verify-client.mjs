@@ -1667,38 +1667,37 @@ setTimeout(async () => {
     //    qp-tab=appearance + 两块折叠块展开）钉高级行为（独立配置往返 / 胶囊 / 触发条 /
     //    字体开关）。两边的 handler 是同一份模块级实现，bodyEl 属性断言与哪棵树无关。
     setTab('appearance');
+    // 默认子页签为「主题与配色」：主题模式 + 全局 UI 配色（6 色板 + 光标色）+ 思考态动图直接展开可见
+    const setAppearanceSubTab = (sub) => {
+      localStorage.setItem('dsh-wallpaper-engine:picker-appearance-subtab', sub);
+      localStorage.setItem('dsh-wallpaper-engine:qp-appearance-subtab', sub);
+    };
+    setAppearanceSubTab('theme');
     tree = renderPicker();   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；tree 无并发读写
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('"we-tabs__tab we-tabs__tab--active"'), 'appearance tab active:');
-    // ── 「全局 UI 配色」节：精简首屏下设置页默认收起，点开后色板与光标色全部进树。
-    assert.ok(treeText.includes('全局 UI 配色'),
-      '设置页外观必须画「全局 UI 配色」节头');
-    assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 0,
-      '设置页默认收起 ⇒ 未展开时「全局配色」色板不进树');
-    // ── 展开态（localStorage 存 "1"）⇒ 6 个全局配色色板 + 6 个光标颜色色板 + 自动键全部进树 ──
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('主题与配色') && treeText.includes('液态玻璃与圆角')
+      && treeText.includes('字体与排版') && treeText.includes('Beta 实验室'),
+      '1:1 Prismux 4 分段外观子页签栏必须在场');
+    assert.ok(treeText.includes('全局 UI 配色'), '设置页外观「主题与配色」必须画「全局 UI 配色」卡');
     assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 6,
-      '展开后 ⇒ 「全局配色」6 个色板必须进树');
-    assert.ok(/"aria-expanded":"true"[^}]*\}[^]{0,400}?全局 UI 配色/.test(treeText)
-      || /全局 UI 配色[\s\S]{0,400}?"aria-expanded":"true"/.test(treeText),
-      '「全局 UI 配色」展开后节头必须报 aria-expanded=true');
+      '分段「主题与配色」下 ⇒ 「全局配色」6 个色板直接进树（零冗余折叠条）');
     assert.equal((treeText.match(/"aria-label":"光标颜色 #[0-9a-f]{6}"/gi) || []).length, 6,
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
       '光标颜色的「自动」键仍在（= 跟随 dsh 原生，并入后不该消失）');
     assert.ok(treeText.includes('输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）'),
       '光标颜色仍在（并入后不该消失）');
-    // ── 反向：显式收起过（localStorage 里是 "0"）⇒ 必须尊重用户选择，色板不进树 ──
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '0');
+    // ── Beta 实验室子页签：验证主题基底严格门控在 Beta 内圆角玻璃开启之后 ──
+    setAppearanceSubTab('beta');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 0,
-      '★ 用户显式收起过（存的是 "0"）⇒ 色板不许进树（默认值不得覆盖用户选择）');
-    assert.ok(treeText.includes('全局 UI 配色'),
-      '收起态下节头仍必须在（它是重新展开的唯一入口）');
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
+    assert.ok(treeText.includes('启用 Prismux 内圆角玻璃（Beta）'), 'Beta 子页签必须有内圆角玻璃主开关');
+    assert.ok(treeText.includes('需先开启内圆角'), 'Beta 关闭时主题基底卡必须显示锁定门控状态');
+    assert.equal(bodyEl.attributes['data-we-theme-base'], undefined,
+      'Beta 内圆角关闭时 body 绝不得挂 data-we-theme-base（避免无挖孔内圆角时基底诡异）');
+    // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
+    setAppearanceSubTab('glass');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.equal((treeText.match(/"aria-label":"玻璃颜色 /g) || []).length, 6, '玻璃颜色预设应有 6 个色板');
@@ -1783,16 +1782,18 @@ setTimeout(async () => {
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '设置页不画「侧栏模糊」（精确标签，防 tooltip 骗过）');
     assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 0,
       '设置页不画侧栏玻璃颜色色板（已迁侧栏折叠块）');
-    assert.equal(findCtlInput(tree, '字体自定义'), null,
-      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
-    assert.ok(JSON.stringify(tree).includes('全局字体'),
-      '设置页必须画「全局字体」节头（两档都画 —— 它也是展开的入口）');
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    // ── 切换至「字体与排版」子页签验证 1:1 Prismux 字体排版页 ──
+    setAppearanceSubTab('typography');
     tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('分级文字配色（标题 / 正文 / 二级说明）') && treeText.includes('主次层级实时预览'),
+      '设置页「字体与排版」子页签必须画 1:1 Prismux 分级文字配色与实时预览');
+    assert.ok(treeText.includes('界面字体') && treeText.includes('等宽字体') && treeText.includes('src/formatUser.ts') && treeText.includes('VITE v7.1.1'),
+      '设置页「字体与排版」子页签必须画界面字体 Prompt / Diff / 终端实时预览');
     assert.ok(findCtlInput(tree, '字体自定义') !== null,
-      '★ 设置页字体节展开后 ⇒ 「字体自定义」开关进树');
-    localStorage.removeItem('dsh-wallpaper-engine:picker-font-open');
-    // ── 切侧栏渲染台（外观页 · 字体节与详细玻璃都展开）：从这里起高级行断言。 ──
+      '设置页「字体与排版」子页签高级抽屉内必须包含「字体自定义」开关');
+    // 切回「液态玻璃与圆角」子页签，继续侧栏渲染台的玻璃高级行断言
+    setAppearanceSubTab('glass');
     tree = renderSidePane();
     JSON.stringify(tree);
     assert.ok(findCtlInput(tree, '内容面玻璃·独立配置'), '内容面独立配置不受跟随开关影响:');
@@ -1988,35 +1989,22 @@ setTimeout(async () => {
     JSON.stringify(tree);
     assert.equal(findCtlInput(tree, '侧栏玻璃·独立配置'), null, '重新打开跟随 ⇒ 「独立配置」又收起');
 
-    // ── 「字体」已并入「外观」：老的 localStorage 页签值必须迁移过去（不能把用户
-    //    甩回「壁纸」）。⚠️ 三次修订后**两档都画字体节**（用户口径"两边都有"）；
-    //    **二次修订**后设置页**默认展开** ⇒ 字体开关直接在树里。──
+    // ── 「字体」已并入「外观」：老的 localStorage 页签值必须迁移过去（不能把用户甩回「壁纸」）。──
     setTab('font');
+    setAppearanceSubTab('glass');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('玻璃透明度'),
       'legacy "font" tab value must migrate to 外观 (its own rows must be on screen)');
-    assert.ok(!treeText.includes('字体自定义'),
-      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
-    assert.ok(treeText.includes('全局字体'),
-      '设置页外观必须画出「全局字体」节头（它同时是展开的入口）');
-    // 显式展开（localStorage 里 "1"）⇒ 字体内容进树；显式收起（"0"）⇒ 内容不进树。
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    setAppearanceSubTab('typography');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('字体自定义'),
-      '★ 用户展开设置页字体节 ⇒ 「字体自定义」进树');
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '0');
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
-    assert.ok(!treeText.includes('字体自定义'),
-      '★ 用户显式收起过 ⇒ 字体内容不许进树（默认值不得覆盖用户选择）');
-    assert.ok(treeText.includes('全局字体'), '收起态下节头仍必须在（重新展开的唯一入口）');
-    localStorage.removeItem('dsh-wallpaper-engine:picker-font-open');
-    // 侧栏渲染台：字体节默认收起 ⇒ renderSidePane 已播种 qp-font-open=1（展开）。
+    assert.ok(treeText.includes('字体自定义') && treeText.includes('字体排版'),
+      '「字体与排版」子页签必须画 1:1 字体排版与「字体自定义」');
+    // 侧栏渲染台（字体与排版子页签）
     tree = renderSidePane();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('字体自定义'), '侧栏外观必须画「字体自定义」（展开态）');
+    assert.ok(treeText.includes('字体自定义'), '侧栏外观「字体排版」必须画「字体自定义」');
     const fontSwitch = findCtlInput(tree, '字体自定义');
     assert.ok(fontSwitch, '侧栏字体自定义开关必须找得到（缺则后面断言零覆盖）');
     if (fontSwitch) {
@@ -2037,9 +2025,10 @@ setTimeout(async () => {
       treeText = JSON.stringify(tree);
     }
 
-    // ── 光标颜色（#83）：随「输入光标」节**整节撤销**后并入「全局 UI 配色」节
-    //    （用户口径：「把输入光标这一栏目取消 …… 光标颜色 …… 并入里面」）。
-    //    它仍然与「UI 配色自定义」总开关**无关**（始终可调）—— 那是并入时明确保留的性质。 ──
+    // ── 光标颜色（#83）：切回「主题与配色」子页签验证「全局 UI 配色」与光标色 ──
+    setAppearanceSubTab('theme');
+    tree = renderSidePane();
+    treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('全局 UI 配色'), '外观 must host the 全局 UI 配色 section');
     assert.ok(!treeText.includes('输入光标'), '「输入光标」节已撤销（内容并入「全局 UI 配色」）');
     assert.equal((treeText.match(/"aria-label":"光标颜色 /g) || []).length, 7, '光标颜色应有 7 个色板（自动 + 6 预设）');
@@ -2780,6 +2769,7 @@ setTimeout(async () => {
     // ── 「边框」「玻璃(→雾化)」已从「效果」移到「外观」的「细节」段：
     //    在新家要能在、在旧家必须不在（否则就是搬了个寂寞）。 ──
     setTab('appearance');
+    localStorage.setItem('dsh-wallpaper-engine:picker-appearance-subtab', 'glass');
     localStorage.setItem('dsh-wallpaper-engine:picker-detail-open', '1');
     tree = renderPicker();
     assert.equal(sliderMax(findSliderRow(tree, '雾化')), '60', '雾化（原「玻璃」）必须在「外观」里，上限 60px');

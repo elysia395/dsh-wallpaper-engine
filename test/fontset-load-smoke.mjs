@@ -120,6 +120,8 @@ function mount({ fetchImpl, store }) {
   // 与 verify-client / verify-system-fonts 同一套手法（qp-* 键仅 UI 状态，不进 config.json）。
   store['dsh-wallpaper-engine:qp-tab'] = 'appearance';
   store['dsh-wallpaper-engine:qp-font-open'] = '1';
+  store['dsh-wallpaper-engine:qp-appearance-subtab'] = 'typography';
+  store['dsh-wallpaper-engine:picker-appearance-subtab'] = 'typography';
   // 定时器登记表 + 面板渲染器：写路径的判据要"重渲一次面板（= 真机里 emit() 做的事）
   // → 点滑块 → 跑 200ms debounce → 看发了什么请求"。
   const timers = [];

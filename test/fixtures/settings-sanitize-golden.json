@@ -192,7 +192,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -376,7 +384,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -578,7 +594,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": "__null__"
     },
@@ -781,7 +805,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": "__null__"
     },
@@ -984,7 +1016,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": "__null__"
     },
@@ -1179,7 +1219,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -1363,7 +1411,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -1614,7 +1670,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -1798,7 +1862,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -2094,7 +2166,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -2278,7 +2358,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -2473,7 +2561,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -2657,7 +2753,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -2866,7 +2970,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -3050,7 +3162,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -3259,7 +3379,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -3443,7 +3571,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -3639,7 +3775,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -3823,7 +3967,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -4024,7 +4176,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -4208,7 +4368,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -4406,7 +4574,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -4590,7 +4766,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -4795,7 +4979,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -4979,7 +5171,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -5249,7 +5449,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -5458,7 +5666,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -5652,7 +5868,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -5836,7 +6060,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -6030,7 +6262,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "wallpaper-42",
@@ -6214,7 +6454,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     },
     {
@@ -6409,7 +6657,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       },
       "host": {
         "id": "",
@@ -6593,7 +6849,15 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": ""
       }
     }
   ]
