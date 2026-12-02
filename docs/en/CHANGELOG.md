@@ -9,16 +9,27 @@
 > **Version numbers, issue numbers and performance figures live here**, not on the front page
 > (`README.md` / `README.en.md` keep only version-independent highlights).
 >
-> **Current released version: `v1.5.0`** (1.4.x archived as a volume).
+> **Current released version: `v1.5.1`** (1.4.x archived as a volume).
 >
 > **Older versions are archived**: v1.4.x and older (v1.4.0 – v1.4.3, v1.3.0 – v1.3.3, v1.2.0, v1.1.0, v1.0.1, v0.x) moved to
-> [`changelog/`](./changelog/); the index is at the end of this file. This file keeps **v1.5.0** only.
+> [`changelog/`](./changelog/); the index is at the end of this file. This file keeps **v1.5.x** only.
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
 ### Unreleased (conversation veil setting, 2026-12-02)
 
-- **New: conversation veil (`chatVeil`, 0–90%, default 0 = current behaviour)**. Mirrors Prismux's non-glass veil: instead of outlining the text or switching a plate on only when it fails, the text-bearing surface gets an **always-on, adjustable** theme-coloured veil (`background-color` on `[data-slot="main.conversation"]`) so the wallpaper only shows through partially; at 0 the weight is 0 and the rendering is byte-identical to before. The row lives under Playback → Brightness & transparency, the opposite direction from wallpaper opacity (that one fades the wallpaper out, this one puts a floor under the text). Guard: `verify-readability` I1–I3; the settings-sanitize fixture was re-recorded for `host:chatVeil` / `client:chatVeil` (intentional drift).
+- **New: conversation veil (`chatVeil`, 0–90%, default 0 = current behaviour)**. Mirrors Prismux's non-glass veil: instead of outlining the text or switching a plate on only when it fails, the text-bearing surface gets an **always-on, adjustable** theme-coloured veil (the `background-color` of the message scroll container `[data-conversation-scroll]` and the session header `header:has([data-conversation-tabs])`) so the wallpaper only shows through partially; at 0 the weight is 0 and the rendering is byte-identical to before. The row lives under Playback → Brightness & transparency, the opposite direction from wallpaper opacity (that one fades the wallpaper out, this one puts a floor under the text). Guard: `verify-readability` I1–I3; the settings-sanitize fixture was re-recorded for `host:chatVeil` / `client:chatVeil` (intentional drift).
+### v1.5.1 (copy-only release: update notice rewritten as the Workshop notice · plugin description mentions the Workshop · smaller notice type, 2026-12-02)
+
+> **No functional code changed in this release**: the runtime is byte-for-byte identical to v1.5.0; only the update notice, its English strings, the notice styles and the plugin description (`locale/*.json` / `plugin-detail.*.md`) ship. Why it exists: when v1.5.0 went to npm the update notice had not caught up (the sentinel was still 1.4.1's and the body was still the 1.4.1 text), so **the update notice said nothing about the three biggest additions — Workshop downloads / Steam QR sign-in / wallpaper source badges**. This release ships the notice.
+
+- **Change: the update notice is rewritten as the Workshop notice (PR #452).** The title is now "🎉 Update: Workshop downloads · deletable wallpapers · adjustable refraction & pointer light" and the six items are rewritten: ① Workshop downloads (search / by type / rating / style filters, one-click download into the local library), ② delete your own downloads (workshop downloads / hand-copied projects / custom uploads are really deleted after two confirmations; the WE library stays read-only), ③ adjustable glass (rounded refraction + pointer-following light + the specular-highlight slider; right angles are no longer taken over while the layer is off), ④ sub-path & mobile (sub-path deployments no longer 404 everywhere; remote web wallpapers no longer go black), ⑤ lighter on resources (video at 15fps under software rendering; a paused Scene no longer pulls preview frames every second), ⑥ also fixed. The notice strings in `src/i18n/i18n-copy-ext.js` are swapped to match.
+
+- **Change: the update notice's type is smaller overall.** "Items pile up with every release and 16pt (≈21px) pushes the panel very tall" ⇒ the callouts drop from 16pt to **11pt** (≈15px, still slightly larger than the body) with a 1.5 line height; body 12 → 11.5px, title 14 → 13px, hint 11 → 10.5px, art caption 12.5 → 12px. pt is absolute, so it neither inherits the body scaling nor gets scaled a second time by the host's font-size setting.
+
+- **Change: the plugin description mentions the Workshop.** The `description` in `plugin-detail.zh.md` / `plugin-detail.en.md` and `locale/zh.json` / `locale/en.json` gains "download wallpapers straight from the Steam Workshop" / “plus Steam Workshop downloads”.
+
+- **The `NOTICE_VERSION` sentinel is bumped to `"1.5.1"`** (`src/client/update-notice.js`). The v1.5.0 package carried the `"1.4.1"` sentinel, so that is the value a v1.5.0 user wrote when they clicked "Got it" — which means the new notice **does show once** after upgrading to this release (by design). **Every future notice rewrite must bump this value again**, or users who have already dismissed it never see the new text.
 
 ### v1.5.0 (Workshop browsing & downloads · Steam QR sign-in · ACL tightening hitting the wrong object (#437 family) · saving credentials no longer breaks the data directory's permissions · wallpaper deletion (own wallpapers only) · sub-path deployment + remote web wallpapers · specular highlight strength · left sidebar no longer wrongly painted opaque · hover-card single child · dark twins · macOS library · table readability · video soft-render throttle, 2026-12-02)
 
