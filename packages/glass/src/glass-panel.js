@@ -708,24 +708,184 @@ function renderAppearanceGlassSection(ctx) {
     ? prismuxExtraZones
     : prismuxExtraZones.filter((z) => z.id === activeExtraId);
 
-  return React.createElement(React.Fragment, null,
-    includePresets ? presetSection : null,
-    // ── 卡 1：玻璃材质（高频核心旋钮，首屏干净清爽）──
-    React.createElement("div", { className: "we-picker__section", key: "glass-material-section" },
-      tabbed
-        ? React.createElement("div", { className: "we-picker__section-head" },
-            React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃材质")),
-            moduleResetButtonNode("glass", onResetModule, {
-              title: weT("把这一块的参数恢复为默认值（不需要确认）"),
-              aria: weT("重置本模块"),
-            }),
-          )
-        : sectionHead(weT("玻璃材质"), open, onToggleGlassUiSection,
-            moduleResetButtonNode("glass", onResetModule, {
-              title: weT("把这一块的参数恢复为默认值（不需要确认）"),
-              aria: weT("重置本模块"),
-            })),
-      open && React.createElement(React.Fragment, null,
+  // ── Beta 专属新卡片：工作台分区独立玻璃（1:1 Prismux：窗口外框 / 右侧功能边栏 / 更多工作台分区 + 全部跟随全局）──
+  if (ctx.glassPart === "betaZones") {
+    const betaOn = sel.glassInnerCornersBeta === true;
+    const gAlpha = Number(sel.glassAlpha) || 0;
+    const gBlur = Number(sel.blur) || 0;
+    const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
+    const lsZone = prismuxPinnedZones.find((z) => z.id === "leftSidebar");
+    const sbZone = prismuxPinnedZones.find((z) => z.id === "sidebar");
+    const contentZone = prismuxPinnedZones.find((z) => z.id === "sidebarContent");
+    const tbZone = prismuxExtraZones.find((z) => z.id === "titlebar");
+    const frameOff = lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
+    const frameCustom = !frameOff && ((lsZone && lsZone.mode === "custom") || (tbZone && tbZone.mode === "custom"));
+    const frameMode = frameOff ? "off" : (frameCustom ? "custom" : "follow");
+    const betaPinned = [
+      {
+        id: "windowFrame",
+        short: weT("窗口外框"),
+        title: weT("窗口外框"),
+        mode: frameMode,
+        customized: frameCustom,
+        summary: frameMode === "off"
+          ? weT("已关闭 · 保留原生外观")
+          : (frameMode === "custom"
+            ? weT("独立自定义 · {a}% / {b}px", { a: sel.leftSidebarTransparency, b: sel.leftSidebarBlur })
+            : globalBrief),
+        onSelectMode: (m) => {
+          if (lsZone && typeof lsZone.onSelectMode === "function") lsZone.onSelectMode(m);
+          if (tbZone && typeof tbZone.onSelectMode === "function") tbZone.onSelectMode(m);
+        },
+        controls: [
+          SliderRow(weT("窗口外框·玻璃透明度"), 0, 100, 5, sel.leftSidebarTransparency, (v) => {
+            onGlassChildParam("leftSidebar", "transparency", v);
+            onGlassChildParam("titlebar", "transparency", v);
+          }, "%", "beta-frame-alpha"),
+          SliderRow(weT("窗口外框·雾化"), 0, 60, 1, sel.leftSidebarBlur, (v) => {
+            onGlassChildParam("leftSidebar", "blur", v);
+            onGlassChildParam("titlebar", "blur", v);
+          }, "px", "beta-frame-blur"),
+        ],
+      },
+    ];
+    if (sbZone) betaPinned.push(sbZone);
+    const betaMore = [];
+    if (contentZone) betaMore.push(contentZone);
+    for (let i = 0; i < prismuxExtraZones.length; i++) {
+      if (prismuxExtraZones[i].id !== "titlebar") betaMore.push(prismuxExtraZones[i]);
+    }
+    const betaActiveId = betaMore.some((z) => z.id === activeGlassZone)
+      ? activeGlassZone
+      : (betaMore[0] ? betaMore[0].id : "");
+    const betaVisibleMore = expandAllZones
+      ? betaMore
+      : betaMore.filter((z) => z.id === betaActiveId);
+    const resetAllBetaZones = () => {
+      for (let i = 0; i < betaPinned.length; i++) {
+        if (typeof betaPinned[i].onSelectMode === "function") betaPinned[i].onSelectMode("follow");
+      }
+      for (let i = 0; i < betaMore.length; i++) {
+        if (typeof betaMore[i].onSelectMode === "function") betaMore[i].onSelectMode("follow");
+      }
+    };
+    return React.createElement("div", {
+      className: "we-picker__section we-beta-card" + (betaOn ? "" : " is-locked"),
+      key: "beta-workbench-zones-section",
+    },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" },
+          weT("工作台分区独立玻璃"),
+          React.createElement("span", { className: "we-beta-pill" }, "Beta"),
+        ),
+        betaOn
+          ? React.createElement("button", {
+              type: "button",
+              className: "we-pmx-zones-expand-btn",
+              onClick: resetAllBetaZones,
+              title: weT("把所有工作台分区恢复为跟随全局玻璃"),
+            }, weT("全部跟随全局"))
+          : React.createElement("span", { className: "we-pmx-status-pill" }, weT("需先开启内圆角")),
+      ),
+      !betaOn
+        ? React.createElement("div", { className: "we-beta-gate-banner", role: "note" },
+            weT("开启上方「启用 Prismux 内圆角玻璃（Beta）」后解锁工作台分区独立玻璃。"))
+        : React.createElement(React.Fragment, null,
+            betaPinned.map(buildPrismuxZoneCard),
+            betaMore.length > 0 && React.createElement(React.Fragment, null,
+              React.createElement("div", { className: "we-pmx-zones-more-head" },
+                React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("更多工作台分区")),
+                interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
+                  && React.createElement("button", {
+                    type: "button",
+                    className: "we-pmx-zones-expand-btn",
+                    "aria-expanded": expandAllZones ? "true" : "false",
+                    onClick: () => onToggleGlassZonesExpandAll(),
+                  }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: betaMore.length })),
+              ),
+              !expandAllZones && React.createElement("div", {
+                className: "we-pmx-zones-grid" + (sidebarSurface ? " is-compact" : ""),
+                role: "tablist",
+                "aria-label": weT("选择要调节的玻璃分区"),
+              },
+                betaMore.map((z) => React.createElement("button", {
+                  key: z.id,
+                  type: "button",
+                  role: "tab",
+                  "aria-selected": z.id === betaActiveId ? "true" : "false",
+                  className: "we-pmx-zone-tab"
+                    + (z.id === betaActiveId ? " is-active" : "")
+                    + (z.customized ? " is-custom" : ""),
+                  onClick: () => onSelectGlassZone(z.id),
+                },
+                  React.createElement("span", {
+                    className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
+                    "aria-hidden": "true",
+                  }),
+                  React.createElement("span", null, z.short),
+                )),
+              ),
+              betaVisibleMore.map(buildPrismuxZoneCard),
+            ),
+            React.createElement("details", { className: "we-picker__adv-fold", key: "beta-glass-adv-fold" },
+              React.createElement("summary", null, weT("对话区与高级兼容")),
+              React.createElement("div", { className: "we-picker__adv-fold-body" },
+                React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "beta-thinking-mode" },
+                  ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),
+                  React.createElement("div", { className: "we-picker__seg" },
+                    thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
+                    thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
+                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+                  ),
+                ),
+                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+                  key: "beta-table-readability",
+                  hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
+                }) : null,
+                switchRow(weT("输入框保留原生"), sel.composerNative === true, onComposerNative, {
+                  key: "beta-composer-native",
+                  hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
+                }),
+                switchRow(weT("开屏期间不接管"), sel.glassBootHold === true, onGlassBootHold, {
+                  key: "beta-glass-boot-hold",
+                  hint: weT("启动后先保持宿主原生外观，开屏动画播完再上玻璃"),
+                }),
+                typeof onMarketStickyClip === "function" && switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
+                  key: "beta-market-sticky-clip",
+                  hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
+                }),
+                typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
+                  sel.marketStickyFade, onMarketStickyFade, "px", "beta-market-sticky-fade"),
+                switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+                  key: "beta-floater-solid-base",
+                  hint: weT("给第三方插件的弹窗补实底"),
+                }),
+                !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "beta-glass-mask-strength"),
+                !sidebarSurface && typeof ctx.onGlassSurfacePolicy === "function" && renderGlassSurfaceControls(ctx),
+                React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "beta-extra-glass-selectors" },
+                  ctlText(weT("额外补雾化的选择器"),
+                    weT("给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）")),
+                  React.createElement("input", {
+                    className: "we-picker__text", type: "text",
+                    value: sel.extraGlassSelectors || "",
+                    placeholder: weT("例如 .dsh-mobile-control__panel, .dim-jh-badgePop"),
+                    spellCheck: false,
+                    onInput: (e) => onExtraGlassSelectors(e.target.value),
+                  }),
+                ),
+              ),
+            ),
+          ),
+    );
+  }
+
+  // 分段模式下开启 Beta 内圆角玻璃时，锁定禁用旧版「玻璃材质」与「区域玻璃」卡片（防双套设置冲突）。
+  const betaLockedLegacy = tabbed && sel.glassInnerCornersBeta === true;
+  const betaLegacyBadge = React.createElement("span", { className: "we-beta-legacy-status" },
+    React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
+    weT("已由 Beta 接管"),
+  );
+  const materialBody = open && React.createElement(React.Fragment, null,
         // ── 实时液态玻璃材质预览条（单行紧凑所见即所得，反映玻璃色 / 透明 / 雾化 / 保真 / 高光 / 边框）──
         tabbed && React.createElement("div", { className: "we-glass-preview is-slim", key: "glass-live-preview" },
           React.createElement("div", {
@@ -790,16 +950,8 @@ function renderAppearanceGlassSection(ctx) {
             tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 内圆角画窗设计语言；关闭即恢复默认形态。"),
           },
         ),
-      ),
-    ),
-    // ── 卡 2：区域玻璃（三大清晰分区：对话区 / 框架与侧栏 / 内容面与独立微调）──
-    React.createElement("div", { className: "we-picker__section", key: "glass-zones-section" },
-      tabbed
-        ? React.createElement("div", { className: "we-picker__section-head" },
-            React.createElement("span", { className: "we-picker__section-label" }, weT("区域玻璃")),
-          )
-        : sectionHead(weT("区域玻璃"), zonesOpen, toggleZones),
-      zonesOpen && React.createElement(React.Fragment, null,
+      );
+  const zonesBody = zonesOpen && React.createElement(React.Fragment, null,
         // ── 分区 ①：对话区玻璃 ──
         React.createElement("div", { className: "we-pmx-subgroup", key: "gz-chat-group" },
           React.createElement("div", { className: "we-pmx-subgroup-title" }, weT("对话区")),
@@ -996,7 +1148,50 @@ function renderAppearanceGlassSection(ctx) {
             ),
           ),
         ),
+      );
+
+  return React.createElement(React.Fragment, null,
+    includePresets ? presetSection : null,
+    // ── 卡 1：玻璃材质（开启 Beta 内圆角时红叉锁定禁用，请至 Beta → 全局玻璃预设调节）──
+    React.createElement("div", { className: "we-picker__section", key: "glass-material-section" },
+      tabbed
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃材质")),
+            betaLockedLegacy
+              ? betaLegacyBadge
+              : moduleResetButtonNode("glass", onResetModule, {
+                  title: weT("把这一块的参数恢复为默认值（不需要确认）"),
+                  aria: weT("重置本模块"),
+                }),
+          )
+        : sectionHead(weT("玻璃材质"), open, onToggleGlassUiSection,
+            moduleResetButtonNode("glass", onResetModule, {
+              title: weT("把这一块的参数恢复为默认值（不需要确认）"),
+              aria: weT("重置本模块"),
+            })),
+      betaLockedLegacy && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
+        React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
+        React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版玻璃材质设置已禁用；请前往「Beta → 全局玻璃预设」进行调节。")),
       ),
+      betaLockedLegacy
+        ? React.createElement("div", { className: "we-beta-legacy-locked", "aria-disabled": "true" }, materialBody)
+        : materialBody,
+    ),
+    // ── 卡 2：区域玻璃（开启 Beta 内圆角时红叉锁定禁用，请至 Beta → 工作台分区独立玻璃调节）──
+    React.createElement("div", { className: "we-picker__section", key: "glass-zones-section" },
+      tabbed
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("区域玻璃")),
+            betaLockedLegacy ? betaLegacyBadge : null,
+          )
+        : sectionHead(weT("区域玻璃"), zonesOpen, toggleZones),
+      betaLockedLegacy && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
+        React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
+        React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版区域玻璃设置已禁用；请前往「Beta → 工作台分区独立玻璃」进行调节。")),
+      ),
+      betaLockedLegacy
+        ? React.createElement("div", { className: "we-beta-legacy-locked", "aria-disabled": "true" }, zonesBody)
+        : zonesBody,
     ),
   );
 }

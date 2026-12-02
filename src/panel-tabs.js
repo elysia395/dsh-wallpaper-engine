@@ -180,8 +180,9 @@ function weComponentVisibleOf(components, name) {
       } else if (subTab === "typography") {
         body = React.createElement(React.Fragment, null, registered);
       } else if (subTab === "beta") {
+        const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "betaZones" }));
         body = typeof renderAppearanceBetaSection === "function"
-          ? renderAppearanceBetaSection(effectiveCtx)
+          ? renderAppearanceBetaSection(Object.assign({}, effectiveCtx, { betaZonesCard }))
           : null;
       }
       return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": subTab },
