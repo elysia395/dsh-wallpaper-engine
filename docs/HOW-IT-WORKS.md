@@ -256,6 +256,16 @@ Linux `fc-list`；都拿不到时按字体文件名推，并如实标「推测�
 把异常的消息与栈前三行写进同一条诊断通道（`[we-live …] client-error · …`，级别 `error`，随 fiber 注销）。
 标签是 `client-error`：排查时先 `Select-String 'client-error' diag/http.jsonl`，有栈就能直接定位。
 
+### 创意工坊：从搜索到落地
+
+工坊是壁纸库的第二条入口：宿主代理 Steam，下载交给 DepotDownloader，客户端只管展示与排队。
+
+- **搜索**（`lib/workshop.js`）：Steam 2025 改版后浏览页只剩 SSR HTML，所以按锚点抓 id / 标题 / 预览图与内嵌总数，再走 `GetPublishedFileDetails` 批量取标签、类型与订阅数（一次 ≤30 个 id）。标签语义是**组内并集、组间交集**；Steam 原生只支持严格 AND，所以组内 OR 拆成多次独立查询再合并去重。详情接口偶发超时会被重试一次，仍失败则降级返回浏览页字段并标 `degraded: true`，不让整次搜索失败。
+- **出入网**：插件在真正出网前主动加载系统根证书（`tls.setDefaultCACertificates('system')`），Steam 加速器这类本地 MITM 代理才不会被判 `fetch failed`；`DSH_WE_SYSTEM_CA=0` 可关掉这条，用于判定「是不是证书适配导致的」。
+- **下载工具**（`lib/depotdl.js`）：先探测本机是否已有 DepotDownloader（`DSH_DEPOTDL_PATH` 可直指），没有才下载安装；安装包按登记表逐版校验 sha256，装成功会记住这次的下载通道（直连 / 国内加速），下次「修复工具」默认沿用。
+- **任务**（`lib/download-manager.js`）：下载 / 取消 / 重试 / 移除都走一张任务表，进度按任务轮询；到盘后条目带 `own: true`，删除面只认这类条目（目录名、位置、`project.json` 三重校验），WE 库里的壁纸一个请求都不发。
+- **凭据**：Steam 登录走 DepotDownloader 的扫码会话；密码只落宿主数据目录（POSIX 0600 / Windows ACL），不进子进程命令行，也不回传前端。
+
 ### 测试
 
 `npm run verify`（含 client / 转码 / 播放控制 / scene / scene-live 等）+ `npm run smoke`（轮换、实时帧回填、

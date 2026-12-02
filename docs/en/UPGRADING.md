@@ -31,6 +31,13 @@ Bringing the kernel to the `engines.dsh` floor and dsh-better-sidebar to the lat
 
 The plugin shows a one-time in-app notice per release; missing it is harmless.
 
+### 1.5.0: what to prepare for the Workshop
+
+- **A Steam sign-in is required**: the first Workshop download asks you to scan a QR code (you can also scan it in a terminal window); after signing in once, later downloads skip the prompt, and the credential is stored in the plugin data directory.
+- **The download tool is auto-detected / installed**: an existing DepotDownloader is used as-is (`DSH_DEPOTDL_PATH` can point at it); otherwise the plugin walks you through installing one and verifies the sha256 registered for that release — do not bypass the check on failure.
+- **No need to disable accelerators**: the plugin loads the system root certificates before going online; if `fetch failed` persists, compare with `DSH_WE_SYSTEM_CA=0` to see whether it is a certificate-adaptation problem.
+- **The data directory is no longer tightened**: saving Steam credentials only tightens the credential file itself and dedicated private directories, never the plugin data directory (the regression that broke those permissions never shipped in a release).
+
 ### What changes after the upgrade (frame cache / live rendering)
 
 - **The frame cache is invalidated once**: cache keys are prefixed with a pipeline version (currently

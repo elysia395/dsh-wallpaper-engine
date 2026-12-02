@@ -232,6 +232,7 @@ sequenceDiagram
 | `lib/startup-sweep.js` | 启动 3s 后的缓存清扫与容量上限 | 共享「只清够旧的孤儿」一条纪律，只管时点与顺序 |
 | `lib/kernel/config.js` | `config.json` 读、原子发布与读改写串行化 | 所有读改写必须过同一条队列，否则后写吞先写 |
 | `lib/diag-trace.js` | 诊断行落盘与请求追踪 | 多族共用的同一条环形账，各写各的就各丢一段 |
+| `lib/workshop.js` + `lib/depotdl.js` + `lib/download-manager.js` | 工坊搜索 / 下载工具安装 / 下载任务队列三族 | 「怎么抓、装哪份、谁在跑」各只能有一处真源；路由族只做薄封装（`lib/routes/workshop.js`） |
 
 > ⚠️ **别按上游的文件名找这些套件**：`node test/verify-reachability.mjs` 按 import 图判哪份代码还活着
 > （发布面只留活代码），**改套件前先跑它**，别照着旧路径改。
@@ -541,7 +542,7 @@ DSH 升级后**重取角色表**的命令写在 [`typography.js`](../src/font/ty
 | `src/wallpaper/` | 壁纸运行时：视频层、层内核、遮挡、焦点交还、子路径挂载 | 样式（`src/styles/`）、宿主路由（`lib/routes/`） |
 | `src/settings/` | 设置 / 字体集 / 预设 / 系统字体的 **store 与持久化**、适配器判定 | schema 真源（`lib/settings-schema.js`）、面板渲染器 |
 | `src/extensions/` | 「扩展」页签与跨包注册表：头像导入与装饰层、扩展岛描述符、性能模块 | 子包自身实现（`packages/<pkg>/src/`） |
-| `src/picker/` | 选择器模型、模态渲染器、属性面板渲染器 | 选择器组件体（`src/client/picker-component.js`） |
+| `src/picker/` | 选择器模型、工坊浏览视图与标签表、模态渲染器、属性面板渲染器 | 选择器组件体（`src/client/picker-component.js`） |
 | `src/ui/` | 宿主 UI 接入（右栏 / 导航图标）与共用构件（节头、模块重置）、快捷播放面板 | 页签族（`src/panel-tabs/`） |
 | `src/core/` | 地基：`we-base` 工具、`we-cond` 求值器、宿主接口客户端、跨包桥表 | 业务处理器（`src/client/handlers/`） |
 | `src/client/handlers/` | 客户端正文的处理器族（`*-handlers.js` 与取数 / 设置族） | 组件体、层助手、启动入口（留 `src/client/` 根） |

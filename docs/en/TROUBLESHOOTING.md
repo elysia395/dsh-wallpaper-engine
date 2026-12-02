@@ -218,6 +218,46 @@ desktop update: Host did not complete graceful task teardown
 
 ---
 
+## Workshop downloads: accelerators, certificates and the supply chain
+
+With a "Steam accelerator" such as Watt Toolkit, traffic is intercepted by a local MITM proxy: its root certificate is only installed in the Windows certificate store, while Node trusts just the bundled CAs — outbound requests then fail with `fetch failed` (the real reason hides in the outer error's `cause.code`). Before going online the plugin **loads the system root certificates** (`tls.setDefaultCACertificates('system')`), so normally nothing needs configuring.
+
+| Env var | Purpose |
+| --- | --- |
+| `DSH_WE_SYSTEM_CA=0` | Turn the system-CA load off (for judging "is this a certificate-adaptation problem?") |
+| `DSH_WE_NET_TIMEOUT_MS` | Per-request outbound timeout (browse 30s, detail 60s = 2×) |
+| `DSH_DEPOTDL_PATH` | Use an existing local DepotDownloader, skipping the download / install |
+
+**"Failed to fetch Workshop details: request timeout", or the list works but has no subscriber counts / tags**: the details endpoint (`api.steampowered.com` POST) occasionally hangs behind an accelerator. The plugin retries once and then **degrades** to the id / title / preview image from the browse page (the result carries `degraded: true`) instead of failing the whole search. If the retry still does not go through, temporarily disable the accelerator and search again.
+
+**Installing DepotDownloader fails with "install package checksum mismatch"**: the plugin verifies the zip against the sha256 registered in `lib/depotdl.js`. A mismatch means upstream re-uploaded the same version asset (or the download path was replaced) — **do not bypass it**: check the [upstream release](https://github.com/SteamRE/DepotDownloader/releases) assets first, then update that table.
+
+**Credentials**: the Steam account name and password live in `<plugin data dir>/workshop-credentials.json`; 0600 on POSIX, and on Windows `icacls` additionally drops inheritance and grants only the current user. The password **never enters a child-process command line** (DD reads it from stdin) and is never sent back to the front end.
+
+**Login messages, by type**: `Steam account or password is incorrect` (InvalidPassword) / `Steam temporarily refused the login (rate limited)` (AccountLoginDeniedThrottle, RateLimitExceeded — wait 30–60 minutes or switch to QR) / `QR code expired (FileNotFound)` / `signed in but unable to persist the session (.NET IsolatedStorage)`. On failure the tail of DD's raw output lands in `<plugin data dir>/workshop-dd-debug.log` (rotated at 200KB) for troubleshooting.
+
+---
+
+## Wallpaper library suddenly empty / download tool shows "not installed" (Windows data-directory permissions)
+
+**Symptoms**: the plugin lists no `up-*` entries (downloaded / custom uploads), the Workshop download tool shows as not installed and uploads error out; yet the files are still in `%USERPROFILE%\.dsh-wallpaper-engine\uploads`, and `config.json` and the settings are intact.
+
+**Cause (an unreleased regression introduced by PR #437, already fixed)**: saving Steam credentials used to run `icacls <data dir> /inheritance:r /grant:r <user>:F` on the **entire data directory**. The root became current-user-only and the grant carried no `(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … all lost their inherited access, and the host got `EPERM` reading its own directory (both the inventory scan and tool detection treat such failures as "nothing there"). **No files were lost.**
+
+**Recovery** (folder permissions only, file contents untouched; admin PowerShell):
+
+```powershell
+$root = "$env:USERPROFILE\.dsh-wallpaper-engine"
+takeown /F "$root" /A
+icacls "$root" /grant "$env:USERNAME:(OI)(CI)F" /C
+Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
+  takeown /F $_.FullName /A
+  icacls $_.FullName /grant "$env:USERNAME:(OI)(CI)F" /C
+}
+```
+
+Refresh the panel (or restart DSH) and the downloaded wallpapers and the download tool come back. **Until you upgrade to a build containing this fix and restart DSH, do not save Steam credentials again**, or the same place will be tightened once more.
+
 ## Known behaviour boundaries (**not bugs**, but very easy to report as bugs)
 
 All of these are the unavoidable price of one trade-off: **keep the old picture rather than show the base

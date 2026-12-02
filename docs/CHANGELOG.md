@@ -14,7 +14,13 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
-### v1.5.0（ACL 收紧落错对象（#437 同族）· 保存凭据不再改坏数据目录权限 · 删除壁纸（只删自己的）· 子路径部署与远程 web 壁纸 · 镜面高光强度 · 左栏玻璃不再误刷不透明 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档，2026-12-02）
+### v1.5.0（创意工坊浏览与下载 · Steam 扫码登录 · ACL 收紧落错对象（#437 同族）· 保存凭据不再改坏数据目录权限 · 删除壁纸（只删自己的）· 子路径部署与远程 web 壁纸 · 镜面高光强度 · 左栏玻璃不再误刷不透明 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档，2026-12-02）
+
+- **新增：壁纸库能直接浏览并下载 Steam 创意工坊壁纸（#427）**。工坊页支持搜索、按类型（Scene / Video / Web / GIF）、分级、分类、风格筛选（组内并集、组间交集 —— Steam 原生只支持严格 AND，组内 OR 拆成多次查询再合并去重），看详情后一键下载到本地库，与 WE 本地壁纸共用一个库；下载器自动识别本机 DepotDownloader，没有就引导安装（直连 / 国内加速自动探测，装过一次会记住上次的通道）。宿主半边新增 `lib/workshop.js`（浏览页 SSR 抓取 + GetPublishedFileDetails 批量详情）、`lib/depotdl.js`（工具检测 / 安装 / 调用）、`lib/download-manager.js`（任务队列 / 进度 / 取消 / 重试）、`lib/routes/workshop.js`（一族端点，见 `docs/ROUTE-INDEX.md`）；判据 `test/verify-workshop.mjs`。
+
+- **新增：Steam 扫码登录，登录一次之后下载免密（#433 / #436 / #439）**。扫码会话由 DepotDownloader 起、前端轮询状态；二维码生成失败 / 扫码取消 / 登录过期各有兜底，扫不出来可在终端窗口扫。凭据存 `<插件数据目录>/workshop-credentials.json`（POSIX 0600、Windows 走 ACL 只授权当前用户；密码不进子进程命令行，也不回传前端）；登录后账号栏不再同时显示「已登录」与「下载时会再次要求输入」。
+
+- **新增：每条壁纸标出来源（工坊订阅 / 插件下载 / 本地 / 内置），删除只对插件自己的条目开放（#438 / #446）**。工坊下载、手工拷入的 WE 工程、自定义上传带 `own: true`，两次确认后真删（目录形态只接受 `up-dir-<单段名>`、必须是上传目录的直接子项、非符号链接、含 `project.json`）；WE 库里的壁纸只读，点删除只提示去 Wallpaper Engine 处理。判据 `test/verify-upload-remove.mjs`。
 
 - **加固：#437 同族的三种「ACL 收紧落错对象」都被当场拒绝**。① `lockDownDir()` 先 `lstat`：目标若是符号链接 / junction 就直接跳过 —— `icacls` 与 `chmod` 默认作用于**链接目标**，用户把 `depotdl-home` 搬到别的盘时收紧的就是那个目录；② 建目录后再确认它真是目录（同名文件 / 指向文件的路径都会让 icacls 落到错对象）；③ `hardenCredentialFile()` 与 EPERM 自愈那条 `/grant:r` 只接受**普通文件**，路径若是目录就 warn 跳过 —— 不带 `(OI)(CI)` 的 `/inheritance:r` 正是 #437 的配方。判据：`verify-workshop` 新增一张调用点白名单（只允许 `homeDir()`，局部别名指向数据目录同样判红）+ 两条真机行为用例（junction 目标 ACL / 权限位逐字不变、目录被拒绝且 ACL 不变），均带负对照。
 
