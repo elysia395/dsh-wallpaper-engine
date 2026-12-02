@@ -145,7 +145,9 @@ function glassThemeCurrentMode() {
 function glassThemePaint(snap) {
   const mode = glassThemeModeOf(snap || glassThemeSnapshot());
   if (mode && typeof document !== "undefined" && document.body) {
-    document.body.setAttribute("data-we-theme-mode", mode);
+    const cur = typeof document.body.getAttribute === "function"
+      ? document.body.getAttribute("data-we-theme-mode") : "";
+    if (cur !== mode) document.body.setAttribute("data-we-theme-mode", mode);
   }
   return mode;
 }

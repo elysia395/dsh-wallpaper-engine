@@ -381,19 +381,14 @@ function apply(ctx) {
                 if (typeof setSetting === "function" && selection && selection.themeMode !== mode) {
                   setSetting("themeMode", mode);
                   if (typeof applyEffects === "function") applyEffects();
-                  if (typeof emit === "function") emit(); // 视图与玻璃子包必须跟着快照同步，撤除残留圆角/玻璃
-                  return;
+                  if (typeof emit === "function") emit(); // 仅模式真实变化时同步一次，避免 theme/change 循环风暴
                 }
-                if (typeof applyEffects === "function") applyEffects();
-                if (typeof emit === "function") emit();
               },
             });
             if (selection && selection.hostLoaded === true && selection.themeMode === "glass") {
               glassThemeApply("glass", { explicit: true });
               // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
               if (typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
-            } else if (typeof applyEffects === "function") {
-              applyEffects();
             }
           } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
