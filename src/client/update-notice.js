@@ -40,7 +40,7 @@
 // ⚠️ 1.4.2 是**纯缺陷修复版**（拖动吉祥物导致右侧栏按帧开合），公告正文一个字没改
 // ⇒ 哨兵**故意**停在 "1.4.1"：为一次 bugfix 再弹一遍同样的六条，是在消费用户的注意力。
 // 下一个有用户可见新内容的版本才动这个值。
-const NOTICE_VERSION = "1.4.1";
+const NOTICE_VERSION = "1.5.0";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
 // 与它的重看按钮，不靠弹窗这一条命）。探针打在 /about-qr 上是自清洁的：404 响应 no-store、200
@@ -177,7 +177,7 @@ function UpdateNotice() {
   // ⚠️ 不要在这里写注释以外的逻辑：注释会被骨架判据剥掉（所以写注释是安全的），
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
-    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：图片幻灯片壁纸 · 桌宠联动重写 · 玻璃更稳")),
+    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：创意工坊下载 · 壁纸可删 · 玻璃可调折射与追光")),
     // 只有 ready 才渲染配图与说明行（timeout 降级态无图弹出，正文信息自足）。
     // 图下那行是**求星入口**（见下面的说明），所以它随配图同一条门控：无图降级态没有它，
     // 但求星入口另有「关于」页那枚常驻按钮兜住，不是唯一命脉。
@@ -211,25 +211,25 @@ function UpdateNotice() {
       // 行文体例（用户口径：简单公告）：简洁 + 大字 —— 只讲五件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
-        "① ", noticeEx(2), React.createElement("strong", null, weT("关掉也能再看")),
-        weT("：本公告点「知道了」后不再自动弹出，想回顾就到「设置 → 壁纸引擎 → 关于」点「重新查看本版更新公告」。")),
+        "① ", noticeEx(2), React.createElement("strong", null, weT("创意工坊下载")),
+        weT("：壁纸库多了「创意工坊」入口，搜索、按类型 / 分级 / 风格筛选，看中哪张一键下载到本地，和 WE 本地壁纸共用一个库；首次扫码登录 Steam，之后下载免密。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "② ", noticeEx(2), React.createElement("strong", null, weT("图片 / 幻灯片壁纸")),
-        weT("：WE preset 型图片项目直接可用；多图项目自动成图集，播放页新增「图片轮播」节奏下拉（跟随壁纸 / 5 秒–5 分钟）。")),
+        "② ", noticeEx(2), React.createElement("strong", null, weT("下载的可以删")),
+        weT("：工坊下载的、手工拷进来的、自己上传的壁纸都能删，两次确认后真删；WE 库里的只读，点删除会提示去 Wallpaper Engine 里处理。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "③ ", noticeEx(2), React.createElement("strong", null, weT("玻璃更稳")),
-        weT("：首启与行开关不再闪黑或残留坏滤镜；第三方弹窗在玻璃下不再半透明透字。")),
+        "③ ", noticeEx(2), React.createElement("strong", null, weT("玻璃可调")),
+        weT("：新增圆角折射 + 鼠标追光（实验性，默认关）和镜面高光强度滑杆；开屏期间不再接管玻璃，输入框也能单独回原生底色。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "④ ", noticeEx(2), React.createElement("strong", null, weT("桌宠联动重写")),
-        weT("：接入官方安装引导，设置页开关点按立即生效，重开页面不再回弹。")),
+        "④ ", noticeEx(2), React.createElement("strong", null, weT("部署与手机端")),
+        weT("：DSH 挂在反向代理子路径下时插件不再全 404；手机等远程客户端打开 web 壁纸不再整块黑。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("头像排版修复")),
-        weT("：消息行改两列布局，第三方表情包不再抢占行首、不再冒出「两张头像并排」；表情收进横排容器排在正文之后。")),
+        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("更省资源")),
+        weT("：软件渲染下视频壁纸降到每秒 15 次绘制，Scene 暂停时不再每秒拉频谱；渲染引擎升到 webwallgl 3.1.1，修掉 Scene 右侧泛白。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "⑥ ", noticeEx(2), React.createElement("strong", null, weT("另修一批")),
-        weT("：设置面板分段控件与色板行不再被长说明挤扁，中文字体名正常显示；库存加载失败不再误关自动轮播；大清单恢复压缩提速；UI 受压自动降帧防冻结；非默认玻璃配色不再遮挡壁纸。")),
+        weT("：深色 + 软件渲染的白板、左栏偶发不透明、悬停卡色带、头像层重复布局、壁纸库被清空、star 数陈旧，都已修好。")),
       React.createElement("p", { className: "we-update-notice__hint" },
-        weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出。"),
+        weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),
     ),
     React.createElement("button", { className: "we-update-notice__btn we-picker__btn", type: "button", onClick: dismiss }, weT("知道了")),

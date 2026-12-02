@@ -301,6 +301,16 @@ Since `packages/glass` ([ADR-0016](../adr/0016-glass-subpackage.md)), glass is a
 
 A failure that only happens in someone's browser leaves nothing behind on the host — so the client installs two listeners (`error` / `unhandledrejection`) and writes the exception's message and the **first three lines of its stack** into the same diagnostics channel (`[we-live …] client-error · …`, level `error`, unregistered with the fiber). The tag is `client-error`: when diagnosing, run `Select-String 'client-error' diag/http.jsonl` first — with the stack you can go straight to the line.
 
+### Workshop: from search to a wallpaper on disk
+
+The Workshop is the library's second entry point: the host proxies Steam, downloads are handed to DepotDownloader, and the client only renders and queues.
+
+- **Search** (`lib/workshop.js`): after Steam's 2025 redesign the browse page is SSR HTML only, so it scrapes id / title / preview image and the embedded total by anchors, then batches `GetPublishedFileDetails` for tags, type and subscriber counts (≤30 ids per call). Tag semantics are **OR inside a group, AND across groups**; since Steam only supports strict AND, intra-group unions are split into several queries and merged. A detail timeout is retried once; if it still fails, the result degrades to browse-page fields with `degraded: true` rather than failing the search.
+- **Network**: before going online the plugin loads the system root certificates (`tls.setDefaultCACertificates('system')`), so local MITM proxies such as Steam accelerators no longer produce `fetch failed`; `DSH_WE_SYSTEM_CA=0` turns that off for comparison.
+- **Download tool** (`lib/depotdl.js`): detects a local DepotDownloader first (`DSH_DEPOTDL_PATH` can point at one), installs only when missing, verifies the package against a registered sha256 per release, and remembers the channel used (direct / mainland mirror) for a later "repair tool".
+- **Tasks** (`lib/download-manager.js`): download / cancel / retry / remove all go through one task table, and progress is polled per task; once on disk the entry carries `own: true`, and deletion only accepts those (directory name, location and `project.json` all checked) — WE-library wallpapers get no request at all.
+- **Credentials**: Steam sign-in runs through DepotDownloader's QR session; the password stays in the host data directory (0600 on POSIX / ACL on Windows) and never enters a child-process command line or the front end.
+
 ### Tests
 
 `npm run verify` (client / transcode / playback control / scene / scene-live among others) plus

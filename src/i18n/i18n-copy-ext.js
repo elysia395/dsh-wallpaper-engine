@@ -197,19 +197,19 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
-  "🎉 更新：图片幻灯片壁纸 · 桌宠联动重写 · 玻璃更稳": "🎉 Update: picture & slideshow wallpapers · pet-link rewrite · steadier glass",
-  "关掉也能再看": "You can always read it again",
-  "：本公告点「知道了」后不再自动弹出，想回顾就到「设置 → 壁纸引擎 → 关于」点「重新查看本版更新公告」。": ": after you dismiss this notice it won't pop up again — to read it later, open Settings → Wallpaper Engine → About and click “Show this version's update notice again”.",
-  "图片 / 幻灯片壁纸": "Picture / slideshow wallpapers",
-  "：WE preset 型图片项目直接可用；多图项目自动成图集，播放页新增「图片轮播」节奏下拉（跟随壁纸 / 5 秒–5 分钟）。": ": WE preset picture projects now work as-is; multi-image projects become slideshows, with a new “Picture slideshow” pacing dropdown on the Playback tab (follow the project, 5 s – 5 min).",
-  "玻璃更稳": "Steadier glass",
-  "：首启与行开关不再闪黑或残留坏滤镜；第三方弹窗在玻璃下不再半透明透字。": ": no more first-boot flicker or broken-filter leftovers around the glass row toggle; third-party dialogs no longer turn translucent and bleed through under glass.",
-  "桌宠联动重写": "Pet-link rewrite",
-  "：接入官方安装引导，设置页开关点按立即生效，重开页面不再回弹。": ": rebuilt around the official installer onboarding — panel switches apply instantly and no longer snap back when you reopen settings.",
-  "头像排版修复": "Avatar layout fixed",
-  "：消息行改两列布局，第三方表情包不再抢占行首、不再冒出「两张头像并排」；表情收进横排容器排在正文之后。": ": message rows now use a two-column layout — third-party sticker plugins no longer steal the row start (no more “two avatars side by side”), and stickers collect into an inline strip after the body text.",
+  "🎉 更新：创意工坊下载 · 壁纸可删 · 玻璃可调折射与追光": "🎉 Update: Workshop downloads · deletable wallpapers · adjustable refraction & pointer light",
+  "创意工坊下载": "Workshop downloads",
+  "：壁纸库多了「创意工坊」入口，搜索、按类型 / 分级 / 风格筛选，看中哪张一键下载到本地，和 WE 本地壁纸共用一个库；首次扫码登录 Steam，之后下载免密。": ": the wallpaper library now has a Steam Workshop entry — search, filter by type / rating / genre, and download any wallpaper straight into your local library (shared with WE wallpapers); sign in to Steam by QR once, later downloads skip the prompt.",
+  "下载的可以删": "Delete your own downloads",
+  "：工坊下载的、手工拷进来的、自己上传的壁纸都能删，两次确认后真删；WE 库里的只读，点删除会提示去 Wallpaper Engine 里处理。": ": wallpapers downloaded from the Workshop, copied in by hand, or uploaded by you can be deleted after two confirmations; WE-library wallpapers stay read-only and just point you to Wallpaper Engine.",
+  "玻璃可调": "Glass, adjustable",
+  "：新增圆角折射 + 鼠标追光（实验性，默认关）和镜面高光强度滑杆；开屏期间不再接管玻璃，输入框也能单独回原生底色。": ": rounded refraction + pointer light (experimental, off by default) and a specular-highlight strength slider; glass no longer takes over during the boot animation, and the composer can go back to its native background on its own.",
+  "部署与手机端": "Sub-path & mobile",
+  "：DSH 挂在反向代理子路径下时插件不再全 404；手机等远程客户端打开 web 壁纸不再整块黑。": ": no more 404s when DSH sits behind a reverse-proxy sub-path, and web wallpapers no longer go black on phones and other remote clients.",
+  "更省资源": "Lighter on resources",
+  "：软件渲染下视频壁纸降到每秒 15 次绘制，Scene 暂停时不再每秒拉频谱；渲染引擎升到 webwallgl 3.1.1，修掉 Scene 右侧泛白。": ": video wallpapers under software rendering drop to 15 draws per second, Scene wallpapers stop pulling the audio spectrum every second while paused, and webwallgl 3.1.1 fixes the white wash on the right side of Scene wallpapers.",
   "另修一批": "Also fixed",
-  "：设置面板分段控件与色板行不再被长说明挤扁，中文字体名正常显示；库存加载失败不再误关自动轮播；大清单恢复压缩提速；UI 受压自动降帧防冻结；非默认玻璃配色不再遮挡壁纸。": ": segmented controls and swatch rows in settings no longer get squeezed by long hints, and Chinese font names render correctly; a failed library load no longer kills auto-rotation; the large inventory payload is compressed again; the scene renderer sheds frames under UI pressure to avoid freezes; non-default glass colors no longer cover the wallpaper.",
+  "：深色 + 软件渲染的白板、左栏偶发不透明、悬停卡色带、头像层重复布局、壁纸库被清空、star 数陈旧，都已修好。": ": white panels under dark theme + software rendering, the left sidebar going opaque, color bands on hover cards, repeated layout queries in the avatar layer, a cleared library on a failed fetch, and a stale star count.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。
@@ -218,7 +218,7 @@ const WE_I18N_EN_EXT = {
   //（上面 "⭐ 去 GitHub 点亮 Star"，151 行那份），此处**不得**再登记一份：
   // 同键重复会被 test/verify-i18n.mjs 的「词表内无重复键」判红（同名键在对象字面量里静默去重，
   // 后写的那份会被吃掉）。
-  "升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出。": "Restart DSH once after upgrading so changes fully apply; this notice shows once per version — dismiss it and it won't come back.",
+  "升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。": "Restart DSH once after upgrading so changes fully apply; this notice shows once per version — after dismissing it you can read it again in Settings → Wallpaper Engine → About.",
 };
 
 export { WE_I18N_EN_EXT };

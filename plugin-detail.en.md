@@ -9,7 +9,7 @@ Bring your local **Wallpaper Engine** Scene, Web and video wallpapers into the D
 - **Wallpapers**: Scene and Web render in real time through the bundled WebWallGL engine, Video plays directly; local image / video uploads and installed Wallpaper Engine projects are supported too.
 - **Appearance**: liquid glass for the settings window, chat area and sidebars; colours, opacity, blur, borders and fonts are adjustable. Glass ships as its own subpackage row `wallpaper-engine-glass` and can be disabled on its own in the plugin manager.
 - **Extensions**: mascot, session avatar, click / trail effects, 3D parallax, and optional desktop-pet integration.
-- **Library**: filtering, hiding / restoring, auto-rotation, and whole-set appearance preset import / export.
+- **Library**: browse and download Steam Workshop wallpapers (QR sign-in once, then downloads skip the prompt), filtering, hiding / restoring, deleting your own downloads, auto-rotation, and whole-set appearance preset import / export.
 
 ## Getting started
 
