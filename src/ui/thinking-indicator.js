@@ -83,8 +83,8 @@ function inferThinkingFileMime(file) {
 }
 
 function resolveActiveThinkingIcon() {
-  // 总开关默认关：关着时本模块整体不生效（不解析图标、不改文案、不观察 DOM）。
-  if (typeof selection === "undefined" || !selection || selection.thinkingIndicatorEnabled !== true) return null;
+  // 默认开启大肥鱼；仅当用户显式切回「官方原生」（false）时不接管思考态。
+  if (typeof selection !== "undefined" && selection && selection.thinkingIndicatorEnabled === false) return null;
   const custom = typeof selection !== "undefined" && selection
     && selection.thinkingIndicatorMode === "custom"
     && Boolean(selection.thinkingIndicatorFile);
@@ -306,8 +306,8 @@ function restoreRunningStatuses() {
 
 function syncThinkingIndicatorRuntime() {
   if (typeof document === "undefined" || !document.documentElement) return;
-  // 总开关关（默认）⇒ 不观察、不轮播、不留注入节点：直接走 dispose 把原生思考态还回去。
-  if (typeof selection === "undefined" || !selection || selection.thinkingIndicatorEnabled !== true) {
+  // 显式切到「官方原生」（false）⇒ 不观察、不轮播、不留注入节点：直接走 dispose 把原生思考态还回去。
+  if (typeof selection !== "undefined" && selection && selection.thinkingIndicatorEnabled === false) {
     disposeThinkingIndicatorRuntime();
     return;
   }
@@ -375,13 +375,12 @@ function ThinkingIndicatorCard(props) {
   }, []);
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
-  const enabled = sel.thinkingIndicatorEnabled === true;
+  const enabled = sel.thinkingIndicatorEnabled !== false;
   const sourceMode = !enabled
     ? "official"
     : (sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default");
   const customUnlocked = sourceMode === "custom";
   const customLocked = !customUnlocked;
-  const resetLocked = sourceMode === "official" || (!hasAsset && sourceMode === "default");
   const sizePx = Math.max(28, Math.min(48, Number(sel.thinkingIndicatorSize) || 36));
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
   const previewSrc = sourceMode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
@@ -426,19 +425,6 @@ function ThinkingIndicatorCard(props) {
       } else if (res && res.error) setErrMsg(res.error);
     } catch (e) {
       setErrMsg(String((e && e.message) || e || weT("导入失败")));
-    }
-    setBusy(false);
-  };
-
-  const handleReset = async () => {
-    if (busy || resetLocked) return;
-    setErrMsg(""); setOkMsg(""); setBusy(true);
-    try {
-      await onReset();
-      if (typeof onEnabled === "function") onEnabled(false);
-      setOkMsg(weT("已恢复为官方原生思考态"));
-    } catch (e) {
-      setErrMsg(String((e && e.message) || e || weT("重置失败")));
     }
     setBusy(false);
   };
@@ -595,16 +581,6 @@ function ThinkingIndicatorCard(props) {
         ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
             React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
         : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
-    ),
-    React.createElement("div", { className: "we-thinking-footer" },
-      !compact && React.createElement("span", { className: "we-picker__hint" },
-        weT("纯宿主渲染 0 Token 开销；切回官方原生即彻底清除注入节点。")),
-      React.createElement("button", {
-        type: "button",
-        className: "we-picker__btn we-thinking-reset-btn" + (resetLocked ? " is-locked" : ""),
-        disabled: busy || resetLocked,
-        onClick: () => void handleReset(),
-      }, resetLocked && lockBadge(), weT("恢复官方默认")),
     ),
     okMsg && React.createElement("div", { className: "we-picker__hint", role: "status" }, okMsg),
     errMsg && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444" } }, errMsg),

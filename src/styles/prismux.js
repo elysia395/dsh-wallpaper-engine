@@ -2595,8 +2595,176 @@ const CSS_PRISMUX = `
   .we-pmx-zone-body {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding-top: 8px;
+    gap: 6px;
+    padding-top: 6px;
     border-top: 1px solid var(--we-pmx-border);
+  }
+  /* Compact Density Tuning — Flatten Cards, Buttons, Pills & Controls Across Panel & Settings */
+  .we-qp .we-qp__section,
+  .we-qp .we-picker__section {
+    padding: 8px 10px;
+    border-radius: 10px;
+    gap: 6px;
+  }
+  .we-picker .we-picker__section {
+    padding: 10px 12px;
+    border-radius: 12px;
+    gap: 7px;
+  }
+  .we-qp .we-picker__section-head,
+  .we-picker .we-picker__section-head {
+    min-height: 22px;
+  }
+  .we-qp .we-picker__section-label,
+  .we-picker .we-picker__section-label {
+    font-size: 12.5px;
+  }
+  .we-pmx-subtabs {
+    padding: 2px;
+    border-radius: 9px;
+  }
+  .we-pmx-subtab {
+    height: 26px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .we-pmx-status-pill {
+    height: 20px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+  .we-pmx-subgroup {
+    padding: 8px 10px;
+    border-radius: 10px;
+    gap: 6px;
+  }
+  .we-pmx-subgroup-title {
+    font-size: 11.5px;
+  }
+  .we-pmx-appearance-hub .we-swatch-row {
+    padding: 6px 2px;
+    gap: 8px;
+  }
+  .we-pmx-appearance-hub .we-picker__swatch-custom,
+  .we-typo-pill {
+    height: 24px !important;
+    min-width: 72px;
+    padding: 0 9px 0 6px !important;
+    gap: 5px;
+  }
+  .we-pmx-appearance-hub .we-picker__swatch--auto,
+  .we-typo-clear {
+    height: 24px !important;
+    min-width: 38px;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    border-radius: 7px !important;
+  }
+  .we-swatch-pill-dot,
+  .we-typo-dot {
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 4px !important;
+  }
+  .we-pmx-appearance-hub .we-picker__swatch-custom .we-swatch-pill-hex,
+  .we-typo-pill .we-swatch-pill-hex {
+    font-size: 11px;
+  }
+  .we-thinking-preview-wrap {
+    padding: 6px 10px;
+    border-radius: 9px;
+  }
+  .we-thinking-dropzone {
+    padding: 7px 10px;
+    border-radius: 9px;
+    gap: 8px;
+  }
+  .we-thinking-dropzone-title { font-size: 12px; }
+  .we-thinking-dropzone-hint { font-size: 11px; }
+  .we-thinking-lock-banner {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+  .we-thinking-seg {
+    padding: 2px;
+    gap: 2px;
+  }
+  .we-thinking-seg-btn {
+    height: 22px;
+    padding: 0 9px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .we-thinking-upload-btn,
+  .we-thinking-next-quote {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 11px;
+  }
+  .we-lock-x {
+    width: 13px;
+    height: 13px;
+    font-size: 10px;
+  }
+  .we-thinking-crisp-row {
+    min-height: 26px;
+  }
+  .we-lock-switch {
+    width: 34px;
+    height: 18px;
+  }
+  .we-lock-switch-knob {
+    width: 13px;
+    height: 13px;
+    font-size: 9.5px;
+  }
+  .we-pmx-zone-card {
+    padding: 7px 10px;
+    border-radius: 10px;
+    gap: 6px;
+  }
+  .we-pmx-zone-name { font-size: 12px; }
+  .we-pmx-zone-summary { font-size: 11px; }
+  .we-pmx-zone-tab {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 11.5px;
+  }
+  .we-pmx-zone-seg {
+    padding: 2px;
+  }
+  .we-pmx-zone-seg-btn {
+    height: 21px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .we-qp .we-picker__btn,
+  .we-picker .we-picker__btn {
+    min-height: 24px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    font-size: 11.5px;
+  }
+  .we-qp .we-picker__ctl-label,
+  .we-picker .we-picker__ctl-label {
+    font-size: 12px;
+  }
+  .we-qp .we-picker__hint,
+  .we-picker .we-picker__hint {
+    font-size: 11px;
+  }
+  .we-qp .we-tabs,
+  .we-picker .we-tabs {
+    padding: 2px;
+    border-radius: 9px;
+  }
+  .we-qp .we-tabs__tab,
+  .we-picker .we-tabs__tab {
+    height: 26px;
+    font-size: 12px;
   }
 `;
