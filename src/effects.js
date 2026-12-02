@@ -595,8 +595,13 @@ function applyEffects(opts) {
   if (!glassThemeReady) {
     // 宿主设置尚未合并时 tm 只是默认值（glass）：此时写属性会在浅/深用户启动瞬间
     // 闪一帧玻璃。没把握就撤掉属性，等 hostLoaded 后的那次 applyEffects 再写。
-    if (selection.hostLoaded === true) document.body.setAttribute("data-we-theme-mode", tm);
-    else document.body.removeAttribute("data-we-theme-mode");
+    // 玻璃子包未跑时同样不能写 glass：回落到宿主当前浅/深偏好（快照），避免无配方玻璃。
+    if (selection.hostLoaded === true) {
+      const glassRowOff = tm === "glass"
+        && typeof glassComponentAvailable === "function" && !glassComponentAvailable();
+      const fallbackMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || "light";
+      document.body.setAttribute("data-we-theme-mode", glassRowOff ? fallbackMode : tm);
+    } else document.body.removeAttribute("data-we-theme-mode");
   }
   // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 重新写一次 setTheme。
   if (typeof glassThemeReassert === "function") glassThemeReassert();

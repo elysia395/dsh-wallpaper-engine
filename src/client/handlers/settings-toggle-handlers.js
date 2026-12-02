@@ -63,6 +63,8 @@ function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 // ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
+  if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
   const wasGlass = selection.themeMode === "glass";
   // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
   if (wasGlass && next !== "glass" && typeof glassThemeRememberTextShadow === "function") {

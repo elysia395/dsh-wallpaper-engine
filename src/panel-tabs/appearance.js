@@ -21,6 +21,7 @@
     const themeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
     const betaGlassLocked = themeMode === "glass" && sel.glassInnerCornersBeta === true;
+    const glassUnavailable = typeof glassComponentAvailable === "function" && !glassComponentAvailable();
     const chatVeilLocked = themeMode === "glass";
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
@@ -46,6 +47,8 @@
         disabled: betaGlassLocked,
         onChange: betaGlassLocked ? () => {} : onThemeMode,
       }),
+      glassUnavailable && React.createElement("div", { className: "we-picker__hint", key: "glass-row-off" },
+        weT("玻璃子包未启用，玻璃主题不可用；当前按宿主浅色 / 深色偏好显示。")),
       typeof SliderRow === "function" && SliderRow(
         weT("对话区薄纱"), 0, 90, 5, sel.chatVeil,
         chatVeilLocked ? () => {} : onChatVeil,

@@ -298,6 +298,8 @@ const WE_I18N_EN_GLASS = {
   "玻璃模式下不生效（参数已保留，切回浅色 / 深色自动恢复）": "Inactive in Glass mode (value preserved and restored in Light / Dark)",
   "字体与排版": "Fonts & Typography",
   "字体排版": "Typography",
+  "玻璃子包未启用，玻璃主题不可用；当前按宿主浅色 / 深色偏好显示。": "The Glass subpackage is not running, so the Glass theme is unavailable; the host light/dark preference is used instead.",
+  "字体排版需要「字体」子包；当前子包未启用或未加载。": "Typography requires the Fonts subpackage, which is not enabled or not loaded.",
   "把当前外观子分区的参数恢复为默认值": "Reset settings in the current appearance section to defaults",
   "边框与细节": "Border & Details",
   "已启用 · 单层挖孔": "Enabled · Single-layer cutout",

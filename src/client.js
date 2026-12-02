@@ -53,6 +53,14 @@ function weComponentVisible(components, name) {
   return components[name] === "started";
 }
 
+/** 玻璃子包（glass 行）是否在跑：整块读不到 / 键缺席 ⇒ 按可用处理（D3③ 同口径）。
+ *  玻璃外观全部由该子包注入，行停用时主包必须**不抢玻璃主题**，回落到宿主浅/深偏好。 */
+function glassComponentAvailable() {
+  const c = selection && selection.inventory && selection.inventory.components;
+  if (!c || typeof c !== "object" || !("glass" in c)) return true;
+  return c.glass === "started";
+}
+
 /* ── 玻璃行停用后的残留回收（主包侧）────────────────────────────────────────
  * 为什么必须由主包做：清理玻璃的函数 `disposeGlassLayer` 住在 `packages/glass`，
  * 而行被停用后**那个 bundle 根本不求值** —— 「清理者」与「需要被清理的残留」恰好

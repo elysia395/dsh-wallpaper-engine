@@ -116,6 +116,11 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   const hostGates = (glassSrc.match(/hostLoaded !== true/g) || []).length;
   assert.ok(hostGates >= 2, '启动期必须有两道 hostLoaded 闸：reassert 与 theme/change 监听');
   assert.ok(effectsSrc.includes('selection.hostLoaded === true'), '未合并宿主设置时不得写 glass 属性');
+  // 玻璃子包行停用 ⇒ 不得抢回玻璃主题（否则得到没有配方的透明底）
+  const clientSrc = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.ok(clientSrc.includes('function glassComponentAvailable()'), '主包必须提供 glass 行可用性判据');
+  assert.ok(glassSrc.includes('glassComponentAvailable'), 'apply / reassert 在玻璃行停用时必须让路');
+  assert.ok(effectsSrc.includes('glassRowOff'), '属性兜底必须回落到宿主浅/深偏好');
   assert.ok(effectsSrc.includes('glassThemeReassert()'), 'applyEffects 每次跑都要顺带自愈一次');
   console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
 }

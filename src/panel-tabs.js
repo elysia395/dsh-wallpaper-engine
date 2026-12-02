@@ -225,7 +225,15 @@ function weComponentVisibleOf(components, name) {
           renderAppearanceSidebarCornersSection(effectiveCtx),
         );
       } else if (effectiveSubTab === "typography") {
-        body = React.createElement(React.Fragment, null, registered);
+        body = registered.length
+          ? React.createElement(React.Fragment, null, registered)
+          : React.createElement("div", { className: "we-picker__section", key: "typography-unavailable" },
+              React.createElement("div", { className: "we-picker__section-head" },
+                React.createElement("span", { className: "we-picker__section-label" }, weT("字体排版")),
+              ),
+              React.createElement("div", { className: "we-picker__hint" },
+                weT("字体排版需要「字体」子包；当前子包未启用或未加载。")),
+            );
       } else if (effectiveSubTab === "beta") {
         const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "betaZones" }));
         body = typeof renderAppearanceBetaSection === "function"

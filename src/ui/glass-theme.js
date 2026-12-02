@@ -231,6 +231,8 @@ function glassThemeReassert() {
     // 启动竞态：宿主设置还没合并时 selection 是本地缓存/默认值（默认 glass），
     // 这时抢回玻璃会在浅/深模式用户那里闪一下玻璃再恢复。必须等 hostLoaded。
     if (typeof selection === "undefined" || !selection || selection.hostLoaded !== true) return false;
+    // 玻璃子包未跑：玻璃主题不可用，别抢回一个没有配方的主题。
+    if (typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return false;
     if (selection.themeMode !== "glass") return false;
     if (!glassThemeService) return false;
     if (glassThemeModeOf(glassThemeSnapshot()) === "glass") return false;
