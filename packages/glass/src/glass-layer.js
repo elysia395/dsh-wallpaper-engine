@@ -301,8 +301,23 @@ function applyGlassLayer() {
   s.setProperty("--we-surface-tint-rgb-dark", toRgbTriple(weClampSurfaceColor(glassTintDark, "dark", glassFidelity)));
 
   // ── 玻璃管线：取值解析 / 各面釉层变量 / 门控属性（glass.js）+ 运行期样式通道（glass-extra）。
+  // 让路态（皮肤中心互操作）与三态非玻璃模式（light / dark）必须声明在 applyGlass 之前，
+  // 避免 TDZ 以及确保切到浅色/深色原生模式时所有玻璃门控与装饰底板干净退场。
+  const skinYield = typeof skinYieldActive === "function" && skinYieldActive();
+  const nonGlassMode = selection.themeMode === "light" || selection.themeMode === "dark";
   // #435：开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
   applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
+  if (nonGlassMode) {
+    document.body.removeAttribute("data-we-composer-native");
+    document.body.removeAttribute("data-we-thinking-native");
+    document.body.removeAttribute("data-we-thinking-glass");
+    document.body.removeAttribute("data-we-table-readability");
+    document.body.removeAttribute("data-we-sidebar-follow");
+    syncTitlebarAnchor(false);
+    disposeExtraGlassCss();
+    disposeGlassOptics();
+    return;
+  }
   // 额外补雾化的选择器（上游 #200）：玻璃面算完之后同步这条**运行期**样式通道。
   // 静态样式表是构建期常量（styles.js），而这份规则由设置拼出来 ⇒ 单独一个 <style>
   // 标签（见 glass-extra.js；空清单时它一条规则都不生成、标签也撤掉）。
@@ -310,9 +325,6 @@ function applyGlassLayer() {
   // 思考块液态玻璃：默认关，保持宿主黑底方便阅读。打开后 CSS 清掉思考条
   // 与推理面的实心底，切到会话同一套雾化。本门控仍在玻璃层就地写 ——
   // 它不是玻璃量，不进 applyGlass 的取值管线。
-  // 让路态（皮肤中心互操作，见主包 src/client.js）：玻璃整族退场 —— 这里与下面 sidebar-follow
-  // 是 applyGlass 之外仅剩的两处玻璃门控点，一并摘。
-  const skinYield = typeof skinYieldActive === "function" && skinYieldActive();
   // 三挡的第二半：正文原生挡（thinkingNative）。它**赢过**玻璃挡 —— 开着时不挂
   // data-we-thinking-glass（互斥在门控层保证，UI 的三挡分段只是维持两键一致）。
   // 原生挡的 CSS 语义见样式表「正文原生挡」块：正文子树（气泡 / markdown 家族）

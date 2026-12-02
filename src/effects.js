@@ -590,10 +590,11 @@ function applyEffects(opts) {
   // ── Prismux 对标：三态主题模式 / Beta 单层挖孔内圆角态 / Beta 专属六大主题基底 / 思考态动图尺寸 ──
   const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
   document.body.setAttribute("data-we-theme-mode", tm);
-  const innerBetaOn = selection.glassInnerCornersBeta === true;
+  const glassActive = tm === "glass";
+  const innerBetaOn = glassActive && selection.glassInnerCornersBeta === true;
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
-  // 主题基底严格门控在 Beta 内圆角玻璃模式开启时生效：无单层连续挖孔外框时强行叠加基底纹会破坏视觉层次。
+  // 主题基底严格门控在玻璃模式 + Beta 内圆角玻璃模式开启时生效：切到浅色/深色原生模式时自动退场，切回玻璃自动恢复。
   const tb = innerBetaOn && typeof selection.glassThemeBase === "string"
     && selection.glassThemeBase && selection.glassThemeBase !== "pure"
     ? selection.glassThemeBase : "";

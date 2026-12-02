@@ -152,22 +152,31 @@ function findWeStageFrameElement(doc) {
 
 function syncWeCutoutChromeAttrs(doc, active) {
   if (!doc || typeof doc.querySelectorAll !== "function") return;
+  const rightSeparate = isWeRightSidebarSeparate();
+  if (doc.body) {
+    if (active && rightSeparate) doc.body.setAttribute("data-we-right-separate", "1");
+    else doc.body.removeAttribute("data-we-right-separate");
+  }
   const leftEl = active ? doc.querySelector('div:has(> [data-slot="sidebar"])') : null;
   const titleEl = active ? doc.querySelector("[data-we-titlebar-anchor]") : null;
-  const plateEl = active ? doc.querySelector('[data-we-surface-plate="left-sidebar"]') : null;
-  const rightEl = (active && !isWeRightSidebarSeparate())
+  const leftPlateEl = active ? doc.querySelector('[data-we-surface-plate="left-sidebar"]') : null;
+  const rightPlateEl = (active && !rightSeparate)
+    ? doc.querySelector('[data-we-surface-plate="right-sidebar"]')
+    : null;
+  const rightEl = (active && !rightSeparate)
     ? doc.querySelector("[data-sidebar-right-panel][data-sidebar-right-open]")
     : null;
   const existing = doc.querySelectorAll("[data-we-cutout-chrome]");
   for (let i = 0; i < existing.length; i++) {
     const el = existing[i];
-    if (el !== leftEl && el !== titleEl && el !== plateEl && el !== rightEl) {
+    if (el !== leftEl && el !== titleEl && el !== leftPlateEl && el !== rightPlateEl && el !== rightEl) {
       el.removeAttribute("data-we-cutout-chrome");
     }
   }
   if (leftEl) leftEl.setAttribute("data-we-cutout-chrome", "left");
   if (titleEl) titleEl.setAttribute("data-we-cutout-chrome", "titlebar");
-  if (plateEl) plateEl.setAttribute("data-we-cutout-chrome", "plate");
+  if (leftPlateEl) leftPlateEl.setAttribute("data-we-cutout-chrome", "plate");
+  if (rightPlateEl) rightPlateEl.setAttribute("data-we-cutout-chrome", "plate");
   if (rightEl) rightEl.setAttribute("data-we-cutout-chrome", "right");
 }
 
@@ -375,6 +384,7 @@ function installWeShellCutout(doc) {
     if (!geom.active) {
       backdropEl.setAttribute(WE_CUTOUT_ACTIVE_ATTR, "0");
       body.removeAttribute(WE_SHELL_CUTOUT_ROOT_ATTR);
+      body.removeAttribute("data-we-right-separate");
       return geom;
     }
 
@@ -504,6 +514,7 @@ function installWeShellCutout(doc) {
       try { svgEl.remove(); } catch { /* ignore */ }
       syncWeStageFrameAttr(targetDoc, false);
       body.removeAttribute(WE_SHELL_CUTOUT_ROOT_ATTR);
+      body.removeAttribute("data-we-right-separate");
       stageHolePool.length = 0;
       rightHolePool.length = 0;
     },

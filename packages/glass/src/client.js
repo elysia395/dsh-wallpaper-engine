@@ -122,12 +122,17 @@ let glassRowMisses = 0; // 连续 404 计数（首启窗口：bundle 求值可�
  * 实测：带外摘掉 sheet 后连续 45 轮 200 探测无一恢复，右栏与内容面整页裸壁纸，
  * 只有刷新页面才好首启报障现场）。
  */
+function isNonGlassThemeMode() {
+  return !!(typeof selection === 'object' && selection
+    && (selection.themeMode === 'light' || selection.themeMode === 'dark'));
+}
+
 function glassRowSceneIntact() {
   if (typeof document === 'undefined' || !document.body) return true; // 无文档无从谈起：按完好，探测外层自会守
-  // 让路态（skin yield）不是残缺：glass 为了让皮肤上台，会**主动**摘掉下面四枚门控
-  // （packages/glass/src/glass.js 的 skinYieldActive 分支）。此时若照常判“缺门控 ⇒ 要补”，
-  // 3s 调和会反复把门控写回去、和皮肤互相拆台；按“完好”返回，让让路态安静到退场。
+  // 让路态（skin yield）与显式浅色/深色非玻璃模式都不是残缺：glass 主动摘掉下面四枚门控。
+  // 若照常判"缺门控 ⇒ 要补"，3s 调和会反复把玻璃门控写回去、导致浅色/深色几秒后回退到玻璃！
   if (typeof skinYieldActive === 'function' && skinYieldActive()) return true;
+  if (isNonGlassThemeMode()) return true;
   return !!document.querySelector('style[data-plugin-css="dsh-wallpaper-engine/glass"]')
     && document.body.hasAttribute('data-we-glass-page')
     && document.body.hasAttribute('data-we-glass-chat')
@@ -358,7 +363,7 @@ async function probeGlassRowState() {
       // 行开关不重载页面：若右栏是在停用期间才打开的，表面管理器可能还没收到
       // 对应 mutation（或首个几何不成立）。每轮探测对“可见但未认领”的右栏补一次
       // 对齐，避免用户必须刷新页面才能看到玻璃。
-      if (!glassRowDisabled) {
+      if (!glassRowDisabled && !isNonGlassThemeMode()) {
         try {
           // #382：fullscreen 下可能同时有两份展开面板（push 在前、fullscreen 在后）。这里只关心
           // 「有没有一份被认领」，所以优先取带 runtime 标记的那份；否则每次都读到前面那份未认领

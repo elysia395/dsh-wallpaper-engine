@@ -274,7 +274,8 @@ function CelestialThemeCapsule(props) {
       st.kick = Math.max(st.kick, 0.22);
       wakePhysics();
     }
-    if (nextMode !== mode && typeof onChange === "function") onChange(nextMode);
+    // 始终触发 onChange（幂等刷新）：防止外部状态或 DOM 门控短暂漂移后再次点击同一模式被静默吞掉。
+    if (typeof onChange === "function") onChange(nextMode);
   };
 
   const onPointerDown = (e) => {
@@ -330,6 +331,12 @@ function CelestialThemeCapsule(props) {
     setDraggingUi(false);
     try { if (track.hasPointerCapture && track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     const meta = dragMetaRef.current;
+    if (e && e.type === "pointercancel") {
+      // 仅取消拖拽态，绝不在 pointercancel 上按残缺坐标误提交模式。
+      st.targetMode = mode;
+      wakePhysics();
+      return;
+    }
     meta.suppressClickUntil = Date.now() + 80;
     let chosen;
     if (meta.moved) {

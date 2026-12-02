@@ -64,11 +64,14 @@ function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
   setSetting("themeMode", next);
+  // 立刻刷盘，消除 200ms debounce 与宿主 theme/change 或重挂之间的回滚竞态。
+  try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
+  // 先刷新 DOM 与玻璃层再通知宿主切换深浅主题，避免宿主同步翻转 data-ds-dark-theme 时玻璃观察者读到旧门控态。
+  applyEffects();
+  emit();
   if (next === "light" || next === "dark") {
     try { themeFollowApplyPreference(next); } catch { /* ignore */ }
   }
-  applyEffects();
-  emit();
 }
 function onGlassThemeBase(baseId) {
   setSetting("glassThemeBase", String(baseId || "pure"));
