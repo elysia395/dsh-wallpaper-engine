@@ -2023,7 +2023,6 @@ setTimeout(async () => {
       assert.ok(treeText.includes('默认字体'), '展开态下字体族两行（默认字体 / 终端字体）必须在场');
       fontSwitch.props.onChange({ target: { checked: false } });
       tree = renderSidePane();
-      treeText = JSON.stringify(tree);
     }
 
     // ── 光标颜色（#83）：切回「主题与配色」子页签验证「全局 UI 配色」与光标色 ──
