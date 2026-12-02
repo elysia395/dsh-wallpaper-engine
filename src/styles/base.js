@@ -234,7 +234,13 @@ const CSS_BASE = `
   /* 宿主真实承载盒：data-conversation-scroll（main.conversation / conversation.view 都是
      槽位键，页面里不落地 ⇒ 只挂它们时一条规则都不命中，实测「怎么调都没变化」）。
      ⚠️ 只挂这一个：它已经包住整段消息流；再加祖先会按 alpha 叠层（同一档会显得更重）。 */
-  body[data-we-wallpaper] [data-conversation-scroll] {
+  /* 对话列的两块可见面：消息滚动容器 + 会话头（含页签条）。头部类名带哈希，不能钉；
+     用 header:has([data-conversation-tabs]) 锁定「带页签条的那个 header」。
+     两块是兄弟关系，不会叠 alpha。 */
+  body[data-we-wallpaper] :is(
+    [data-conversation-scroll],
+    header:has([data-conversation-tabs])
+  ) {
     background-color: color-mix(in srgb, var(--we-chat-veil-base) calc(var(--we-chat-veil, 0) * 100%), transparent);
   }
   /* 玻璃行**关掉**时右栏回宿主原生底（ADR-0010 D2）。

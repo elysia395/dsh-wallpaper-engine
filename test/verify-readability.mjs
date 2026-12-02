@@ -1395,7 +1395,7 @@ function main() {
   // 两条失败路线（描边糊 / 按需开关边缘突兀）之后选的第三条：不是"失败时才出现"的
   // 补丁，而是用户自己调的常驻薄纱。0 时权重为 0 ⇒ 与接线前逐字节一致。
   {
-    const rule = CSS.match(/body\[data-we-wallpaper\] \[data-conversation-scroll\]\s*\{[^}]*background-color:\s*color-mix\(in srgb,\s*var\(--we-chat-veil-base\)\s*calc\(var\(--we-chat-veil, 0\) \* 100%\),\s*transparent\)/);
+    const rule = CSS.match(/body\[data-we-wallpaper\] :is\([\s\S]{0,400}?\[data-conversation-scroll\][\s\S]{0,400}?header:has\(\[data-conversation-tabs\]\)[\s\S]{0,200}?background-color:\s*color-mix\(in srgb,\s*var\(--we-chat-veil-base\)\s*calc\(var\(--we-chat-veil, 0\) \* 100%\),\s*transparent\)/);
     check('I1 对话区薄纱只挂壁纸门、用可调权重（0 = 完全透明，等于接线前）',
       !!rule, rule ? 'rule present' : 'rule missing');
     const writes = /if \(Number\(selection\.chatVeil\) > 0\) s\.setProperty\("--we-chat-veil"/.test(SRC);
