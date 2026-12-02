@@ -2287,9 +2287,13 @@ const CSS_PRISMUX = `
   .we-thinking-slider-wrap {
     position: relative;
   }
-  .we-thinking-slider-wrap.is-locked {
-    opacity: 0.56;
+  .we-thinking-slider-wrap.is-locked .we-picker__slider {
+    opacity: 0.42;
     pointer-events: none;
+  }
+  .we-thinking-slider-wrap.is-locked .we-picker__ctl-label {
+    color: var(--we-pmx-ink) !important;
+    opacity: 0.92;
   }
   .we-thinking-slider-wrap.is-locked .we-picker__value,
   .we-thinking-slider-wrap.is-locked .we-picker__value-input {
@@ -2297,7 +2301,7 @@ const CSS_PRISMUX = `
   }
   .we-thinking-slider-lock {
     position: absolute;
-    right: 2px;
+    right: 0;
     top: 50%;
     transform: translateY(-50%);
     display: inline-flex;
@@ -2307,15 +2311,103 @@ const CSS_PRISMUX = `
     font-weight: 600;
     color: var(--we-pmx-ink-2);
     font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
   .we-thinking-crisp-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+  }
+  .we-thinking-crisp-row .we-picker__ctl-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .we-thinking-crisp-row.is-locked .we-picker__hint {
+    opacity: 0.85;
+  }
+  .we-thinking-footer {
+    justify-content: flex-end;
+  }
+  .we-thinking-footer > .we-picker__hint {
+    margin-right: auto;
+  }
+  .we-thinking-reset-btn {
+    margin-left: auto;
+    height: 30px;
+    padding: 0 13px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .we-thinking-upload-btn,
+  .we-thinking-next-quote {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .we-thinking-preview-row.is-official {
+    min-height: 34px;
+  }
+  .we-thinking-official-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--we-accent, #4f8cff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
+    flex: none;
+  }
+  .we-thinking-official-tag {
+    margin-left: auto;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--we-pmx-border);
+    background: var(--we-pmx-surface-1);
+    color: var(--we-pmx-ink-3);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+  /* Global Visual Alignment & Consistent Sizing across QuickPanel & Settings */
+  .we-qp .we-picker__section-head,
+  .we-picker .we-picker__section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 26px;
+  }
+  .we-qp .we-picker__section-label,
+  .we-picker .we-picker__section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .we-qp .we-picker__ctl,
+  .we-picker .we-picker__ctl {
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
   }
-  .we-thinking-crisp-row.is-locked {
-    opacity: 0.72;
+  .we-pmx-zone-card.is-off {
+    opacity: 0.82;
+  }
+  .we-pmx-zone-dot.is-off {
+    background: transparent;
+    border: 1.5px solid var(--we-pmx-ink-3);
+    opacity: 0.5;
   }
   .we-lock-switch {
     display: inline-flex;

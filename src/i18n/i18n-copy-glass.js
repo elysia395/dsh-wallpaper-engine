@@ -436,6 +436,19 @@ const WE_I18N_EN_GLASS = {
   "工作台分区独立玻璃": "Workbench Per-Zone Glass",
   "更多工作台分区": "More Workbench Zones",
   "展开全部 {n} 区": "Expand all {n} zones",
+  "官方原生": "Official Native",
+  "已恢复为官方原生思考态": "Restored to official native thinking indicator",
+  "深度求索中，用时": "Deep diving, elapsed",
+  "DSH 默认原生": "DSH Native",
+  "当前使用 DSH 官方原生思考态（零 DOM 注入）；切至「默认大肥鱼」或「自定义动图」即可启用。": "Using native DSH thinking indicator (zero DOM injection); switch to Default Whale or Custom GIF to enable.",
+  "纯宿主渲染 0 Token 开销；切回官方原生即彻底清除注入节点。": "Pure host rendering with zero token cost; switching back to Official Native removes all injected nodes.",
+  "恢复官方默认": "Restore official default",
+  "原生透底 · 不接管玻璃": "Native transparent · Glass off",
+  "恢复原生侧栏外观": "Restore native sidebar appearance",
+  "全透明 · 撤掉底色与模糊": "Full clear · No tint or blur",
+  "全透": "Clear",
+  "保留原生顶栏底色": "Keep native titlebar fill",
+  "胶囊按钮与微条": "Capsules & Mini Bars",
 };
 
 export { WE_I18N_EN_GLASS };
