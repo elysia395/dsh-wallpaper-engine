@@ -141,11 +141,7 @@ function applyTextShadow() {
   try {
     if (typeof document === "undefined" || !document.head) return;
     const st = document.getElementById("we-text-shadow");
-    // 玻璃态基于「深色底 + 白字 + 阴影」保证壁纸上的可读性 ⇒ 这层阴影在玻璃主题下强制开启，
-    // 不受 #403 开关影响；切回浅/深色后立刻回到用户自己的选择（不改设置值）。
-    const glassActive = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode() === "glass")
-      || (typeof selection !== "undefined" && selection && selection.themeMode === "glass");
-    if (selection.textShadow !== true && !glassActive) { if (st) st.remove(); return; }
+    if (selection.textShadow !== true) { if (st) st.remove(); return; }
     let el = st;
     if (!el) {
       el = document.createElement("style");

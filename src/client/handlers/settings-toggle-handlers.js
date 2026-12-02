@@ -63,7 +63,16 @@ function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 // ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  const wasGlass = selection.themeMode === "glass";
+  // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
+  if (wasGlass && next !== "glass" && typeof glassThemeRememberTextShadow === "function") {
+    glassThemeRememberTextShadow(selection.textShadow === true);
+  }
   setSetting("themeMode", next);
+  // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
+  if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {
+    glassThemeEnterTextShadow();
+  }
   try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
   // 玻璃 = 宿主 theme 服务里注册的独立主题 id；浅/深 = 宿主原生偏好。统一走 glassThemeApply，
   // 不借 theme-follow 的写入通道（那条通道是「随壁纸自动改」的让位记账，混用会把用户切换还回去）。

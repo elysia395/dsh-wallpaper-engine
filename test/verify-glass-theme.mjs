@@ -90,4 +90,25 @@ const neg = vm.runInContext(`
 assert.equal(neg.ok, false, '负对照：注册失败时不得假装成功');
 assert.equal(neg.calls.length, 0, '负对照：注册失败时不得 setTheme');
 console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
+
+// 静态面：原生「外观」行的接管提示必须存在，且**只提示不强制**（无 setTheme / 无 pointer 拦截）
+{
+  const prismux = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const selector = '[data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after';
+  assert.ok(prismux.includes(selector), '外观行注记的选择器必须按结构定位（slot outlet + 三个 aria-pressed 按钮）');
+  assert.ok(prismux.includes('var(--we-theme-takeover-hint'), '注记文案必须走 CSS 变量（可随语言切换）');
+  const afterStart = prismux.indexOf('button[aria-pressed])::after');
+  const afterBlock = prismux.slice(afterStart, prismux.indexOf('}', prismux.indexOf('{', afterStart)));
+  assert.ok(afterStart >= 0 && /pointer-events:\s*none/.test(afterBlock), '注记本身 pointer-events:none（点击照常落到原生按钮）');
+  const glassSrc = readFileSync(new URL('../src/ui/glass-theme.js', import.meta.url), 'utf8');
+  assert.ok(/function glassThemeSyncTakeoverHint\(\)/.test(glassSrc), '提示文案由 glass-theme 写入 CSS 变量');
+  assert.ok(glassSrc.includes('weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")'), '文案必须走 weT 词条（i18n 守卫对账）');
+  // 玻璃态不再强制文字阴影：用户随时可以关；进入/离开各维护一次记忆
+  const fontApply = readFileSync(new URL('../src/font/apply.js', import.meta.url), 'utf8');
+  assert.ok(!fontApply.includes('glassActive'), '玻璃态不得再强制开启文字阴影（applyTextShadow 只看 #403 开关）');
+  assert.ok(glassSrc.includes('function glassThemeEnterTextShadow(') && glassSrc.includes('function glassThemeLeaveTextShadow('), '进入/离开玻璃态必须各自维护文字阴影记忆');
+  assert.ok(glassSrc.includes('glass-text-shadow-prev'), '离开玻璃态要恢复进入前的浅/深色值');
+  console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
+}
+
 console.log('ALL GLASS THEME CHECKS PASSED');

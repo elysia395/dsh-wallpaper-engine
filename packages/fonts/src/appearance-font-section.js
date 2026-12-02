@@ -573,12 +573,9 @@
         hint: weT("关闭即恢复 DSH 原生字体与字色；调整下方任意项会自动开启"),
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
       }),
-      switchRow(weT("文字阴影"), sel.textShadow === true || sel.themeMode === "glass", (e) => onTextShadow(e.target.checked), {
+      switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
         key: "text-shadow",
-        disabled: sel.themeMode === "glass",
-        hint: sel.themeMode === "glass"
-          ? weT("玻璃态下始终开启（保证可读性）")
-          : weT("给壁纸上的正文加一层文字阴影，提升可读性"),
+        hint: weT("给壁纸上的正文加一层文字阴影，提升可读性"),
         tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
       }),
       React.createElement("div", { className: "we-typo-core-rows" },

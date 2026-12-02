@@ -384,7 +384,11 @@ function apply(ctx) {
                 }
               },
             });
-            if (selection && selection.themeMode === "glass") glassThemeApply("glass", { explicit: true });
+            if (selection && selection.themeMode === "glass") {
+              glassThemeApply("glass", { explicit: true });
+              // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
+              if (typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
+            }
           } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
           // ⇒ 这里补一次（幂等；非首装时 firstRunAuthorPending 为假，零开销）。
@@ -454,6 +458,15 @@ function apply(ctx) {
       ),
     );
   }
+
+  // 2a-2. 原生「外观」行的接管提示（只提示、不强制）：CSS 伪元素读这个变量，
+  //      主题服务缺席时也要有文案 ⇒ 不放在 onReady 里；语言切换后重写。
+  try {
+    if (typeof glassThemeSyncTakeoverHint === "function") glassThemeSyncTakeoverHint();
+    if (ctx.effect && typeof weOnLocaleChange === "function") {
+      ctx.effect(() => weOnLocaleChange(() => glassThemeSyncTakeoverHint()) || undefined);
+    }
+  } catch { /* 提示失败不影响主路径 */ }
 
   // 2b. 设置导航图标：官方 nav 的图标是 shell 里 navIcon(id) 的硬编码映射，第三方
   //     section 一律拿兜底齿轮 —— 用 DOM 补丁把「壁纸引擎」那格换成自绘 SVG
