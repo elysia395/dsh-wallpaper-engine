@@ -589,9 +589,12 @@ function applyEffects(opts) {
 
   // ── Prismux 对标：三态主题模式 / Beta 单层挖孔内圆角态 / Beta 专属六大主题基底 / 思考态动图尺寸 ──
   const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
-  document.body.setAttribute("data-we-theme-mode", tm);
-  const glassActive = tm === "glass";
-  const innerBetaOn = glassActive && selection.glassInnerCornersBeta === true;
+  // 玻璃 = 宿主 theme 服务里注册的独立主题 id：服务在时属性由快照回写（设置变动时不能硬写设置值，
+  // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
+  const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
+  if (!glassThemeReady) document.body.setAttribute("data-we-theme-mode", tm);
+  const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
+  const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
   // 主题基底严格门控在玻璃模式 + Beta 内圆角玻璃模式开启时生效：切到浅色/深色原生模式时自动退场，切回玻璃自动恢复。
@@ -601,8 +604,8 @@ function applyEffects(opts) {
   if (tb) document.body.setAttribute("data-we-theme-base", tb);
   else document.body.removeAttribute("data-we-theme-base");
   if (!live && typeof syncWeShellCutoutRuntime === "function") syncWeShellCutoutRuntime(innerBetaOn);
-  const tSize = Math.max(28, Math.min(48, Number(selection.thinkingIndicatorSize) || 36));
-  s.setProperty("--we-thinking-size", tSize + "px");
+  // 尺寸不再经 --we-thinking-size 传（没有任何 CSS 读它，写而无人读会被 verify-glass-surfaces 判红）：
+  // 图标尺寸由 thinking-indicator.js 的 iconInfo.sizePx 直接写 inline style。
   if (selection.thinkingIndicatorPixelCrisp === true) document.body.setAttribute("data-we-thinking-crisp", "on");
   else document.body.removeAttribute("data-we-thinking-crisp");
   if (!live && typeof syncThinkingIndicatorRuntime === "function") syncThinkingIndicatorRuntime();
@@ -665,9 +668,9 @@ function clearEffects() {
   document.body.removeAttribute("data-we-theme-base");
   document.body.removeAttribute("data-we-inner-corners-beta");
   document.body.removeAttribute("data-we-thinking-crisp");
-  s.removeProperty("--we-thinking-size");
   if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
   if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
+  if (typeof glassThemeDispose === "function") glassThemeDispose(); // 注销玻璃主题 id，宿主回落持久化偏好
   // 画布兜底色写在根元素上（见 src/live-layer.js 的 refreshUnderlayColor）：它不在
   // body 的变量表里，必须显式撤掉 —— 否则禁用插件后根元素会一直带着上一张壁纸的颜色。
   clearUnderlayColor();

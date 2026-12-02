@@ -64,14 +64,15 @@ function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
   setSetting("themeMode", next);
-  // 立刻刷盘，消除 200ms debounce 与宿主 theme/change 或重挂之间的回滚竞态。
   try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
-  // 先刷新 DOM 与玻璃层再通知宿主切换深浅主题，避免宿主同步翻转 data-ds-dark-theme 时玻璃观察者读到旧门控态。
+  // 玻璃 = 宿主 theme 服务里注册的独立主题 id；浅/深 = 宿主原生偏好。统一走 glassThemeApply，
+  // 不借 theme-follow 的写入通道（那条通道是「随壁纸自动改」的让位记账，混用会把用户切换还回去）。
+  const applied = (typeof glassThemeApply === "function") ? glassThemeApply(next, { explicit: true }) : false;
+  if (!applied && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", next);
+  }
   applyEffects();
   emit();
-  if (next === "light" || next === "dark") {
-    try { themeFollowApplyPreference(next); } catch { /* ignore */ }
-  }
 }
 function onGlassThemeBase(baseId) {
   setSetting("glassThemeBase", String(baseId || "pure"));
@@ -80,6 +81,12 @@ function onGlassThemeBase(baseId) {
 }
 function onGlassInnerCornersBeta(e) {
   setSetting("glassInnerCornersBeta", e.target.checked === true);
+  applyEffects();
+  emit();
+}
+function onToggleThinkingIndicator(enabled) {
+  setSetting("thinkingIndicatorEnabled", enabled === true);
+  // 关 ⇒ applyEffects 会走到 syncThinkingIndicatorRuntime 的 dispose 分支，立刻撤掉注入节点、还原原生。
   applyEffects();
   emit();
 }

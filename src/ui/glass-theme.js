@@ -1,0 +1,185 @@
+/**
+ * glass-theme.js — 把「玻璃」做成 DSH theme 服务里的**独立主题**（官方扩展点）。
+ *
+ * 背景（宿主契约见 @deepseek-ai/dsh-client-ui-theme 的 README「注册主题」）：
+ *   · 宿主偏好只有 light / dark / system，持久化在 ui-theme 命名空间；
+ *   · 主题是「token 覆盖层」：ctx.theme.register({ id, tokens }) 注册的 id 会折进活动快照
+ *     （getTheme().active 带 id / colorScheme / tokens），每次发布伴随 theme/change；
+ *   · 第三方 id **只在进程内有效**（setTheme 只对 light/dark/system 写盘）⇒ 插件要自己记住
+ *     「上次选了玻璃」，启动后再 register + setTheme 一次。
+ *
+ * 所以本模块只做三件事，真源始终是宿主快照：
+ *   1) 幂等注册玻璃主题 id；
+ *   2) 用户显式选择时把意图写进宿主（玻璃 ⇒ register + setTheme(id)，浅/深 ⇒ setTheme(原生偏好)）；
+ *   3) 订阅 theme/change，把快照回写成 body[data-we-theme-mode]，并把「外部接管」通知调用方
+ *      （否则本地 themeMode 会留在旧值，下次启动又把用户手动选的深浅抢回来）。
+ *
+ * 配色契约：玻璃主题以 colorScheme: 'dark' 注册 —— 它**继承深色模式的底色与文字令牌**，而不是
+ * 自造第三套配色。缺这个字段时宿主按 undefined 处理：documentElement 的 color-scheme、body 的
+ * data-ds-dark-theme 与整族深色令牌一起消失，表现就是「玻璃态下面板大量不透明」。
+ *
+ * 服务缺席（低版本宿主没有 theme 服务）时全部函数返回 false / 空串，调用方退回本地属性兜底，
+ * 行为与拆分前逐字节一致。
+ *
+ * 契约：本文件由 scripts/build-client.mjs 内联，与正文同处一个扁平作用域；不 import。
+ * 只用浏览器全局时带 typeof 守卫；顶层只有 const / 函数声明。
+ */
+const GLASS_THEME_ID = "wallpaper-glass";
+
+/**
+ * 玻璃主题的 token 覆盖层（**扁平**表：ThemePresenter 直接 body.style.setProperty(name, value)，
+ * 写成 { light, dark } 嵌套对象会被序列化成 "[object Object]" 写进自定义属性 ⇒ 令牌失效）。
+ * 需要按明暗分档的覆盖层走另一条通道 ctx.theme.overrideTokens(source, { name: { light, dark } })。
+ *
+ * 只放「静态安全」的那一条：页面底色归零，壁纸与玻璃层才有得透。
+ * 其余表面 token（--dsw-alias-bg-layer-1/2/3、button-elevated-fill 等）**故意留空**：
+ * 它们的值依赖用户滑杆（玻璃透明度 / 玻璃颜色 / 可读性下限），ThemeDefinition 只能写静态值，
+ * 硬写一套会把「同一张配方表」拆成两份真源；这一族由 glass-css.js 在
+ * body[data-we-glass-page] 上统一接管（见该文件「表面令牌」注释）。
+ */
+const GLASS_THEME_TOKENS = {
+  "--dsw-alias-bg-base": "transparent",
+};
+
+let glassThemeService = null;
+let glassThemeRegistered = false;
+let glassThemeUnsub = null;
+let glassThemeDisposers = [];
+let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id
+let glassThemeExternalCb = null;
+
+/** 当前快照（拿不到就 null，绝不抛）。 */
+function glassThemeSnapshot() {
+  try {
+    return glassThemeService && typeof glassThemeService.getTheme === "function"
+      ? glassThemeService.getTheme() : null;
+  } catch { return null; }
+}
+
+/** 快照 → 插件三态：玻璃主题 id ⇒ "glass"，否则按 colorScheme 给 light / dark。 */
+function glassThemeModeOf(snap) {
+  const active = snap && snap.active;
+  if (!active) return "";
+  if (active.id === GLASS_THEME_ID) return "glass";
+  return active.colorScheme === "dark" ? "dark" : "light";
+}
+
+/** 当前生效的三态（读宿主快照；服务缺席返回 ""，调用方自己回退到设置值）。 */
+function glassThemeCurrentMode() {
+  return glassThemeModeOf(glassThemeSnapshot());
+}
+
+/** 把快照回写到 DOM（唯一写 data-we-theme-mode 的地方）。返回写入的模式。 */
+function glassThemePaint(snap) {
+  const mode = glassThemeModeOf(snap || glassThemeSnapshot());
+  if (mode && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", mode);
+  }
+  return mode;
+}
+
+/**
+ * 幂等注册玻璃主题。返回是否可用。
+ * tokens 先留空：玻璃的材质由插件 CSS 负责，这里要的是「一个可被 setTheme / 快照识别的主题 id」；
+ * tokens 是扁平表（ThemePresenter 直接 body.style.setProperty(name, value)）；要按明暗分档的
+ * 覆盖层得走 ctx.theme.overrideTokens(source, { "--dsw-xxx": { light, dark } })，那是另一条通道。
+ */
+function glassThemeEnsure() {
+  const theme = glassThemeService;
+  if (!theme || typeof theme.register !== "function") return false;
+  if (glassThemeRegistered) return true;
+  try {
+    const dispose = theme.register({ id: GLASS_THEME_ID, colorScheme: "dark", tokens: GLASS_THEME_TOKENS });
+    if (typeof dispose === "function") glassThemeDisposers.push(dispose);
+    glassThemeRegistered = true;
+    return true;
+  } catch {
+    // 已有别的实例注册过同 id：只要快照认这个 id 就算可用
+    glassThemeRegistered = glassThemeModeOf(glassThemeSnapshot()) === "glass" || glassThemeRegistered;
+    return glassThemeRegistered;
+  }
+}
+
+/**
+ * 应用三态意图。
+ *   explicit=true  ：用户点选 / 套预设 —— 真写宿主（玻璃 ⇒ 注册 + setTheme(id)，浅/深 ⇒ setTheme）；
+ *   explicit=false ：设置变动回显 —— 只按快照回写 DOM，绝不覆盖用户刚在 DSH 外观里做的选择。
+ * @returns {boolean} 主题服务是否可用（false ⇒ 调用方走本地属性兜底）
+ */
+function glassThemeApply(mode, opts) {
+  const explicit = Boolean(opts && opts.explicit);
+  const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  const theme = glassThemeService;
+  if (!theme || typeof theme.setTheme !== "function") return false;
+  if (!explicit) { glassThemePaint(); return true; }
+  try {
+    if (next === "glass") {
+      if (!glassThemeEnsure()) return false;
+      if (glassThemeLastApplied !== GLASS_THEME_ID) {
+        glassThemeLastApplied = GLASS_THEME_ID;
+        theme.setTheme(GLASS_THEME_ID);
+      }
+    } else if (glassThemeLastApplied !== next) {
+      glassThemeLastApplied = next;
+      theme.setTheme(next);
+    }
+    glassThemePaint();
+    return true;
+  } catch { return false; }
+}
+
+/**
+ * 接上主题服务并订阅 theme/change。
+ * opts.onExternal(mode)：快照变化不是本插件写的那次（用户改了 DSH 外观 / 别的插件接管）时回调，
+ * 用于把本地 themeMode 追平成快照值 —— 与 theme-follow 的「用户接管就让位」同一条纪律。
+ */
+function glassThemeAttach(theme, ctx, opts) {
+  try {
+    if (!theme || typeof theme.setTheme !== "function") return false;
+    glassThemeService = theme;
+    glassThemeExternalCb = opts && typeof opts.onExternal === "function" ? opts.onExternal : null;
+    glassThemeEnsure();
+    if (!glassThemeUnsub && ctx && typeof ctx.on === "function") {
+      glassThemeUnsub = ctx.on("theme/change", (snap) => {
+        const mode = glassThemeModeOf(snap);
+        if (!mode) return;
+        if (mode !== glassThemeLastApplied) {
+          glassThemeLastApplied = "";
+          if (glassThemeExternalCb) { try { glassThemeExternalCb(mode); } catch { /* 追平失败不影响绘制 */ } }
+        }
+        glassThemePaint(snap);
+      });
+    }
+    glassThemePaint();
+    return true;
+  } catch { return false; }
+}
+
+/**
+ * 直接写宿主偏好（浅/深），不碰玻璃主题的记账与 DOM 快照回写。
+ * themeFollow 移除后，首装作者深色与预设的主题段都走这里；服务缺席返回 false（调用方自行忽略）。
+ */
+function glassThemeSetHostPreference(preference) {
+  const pref = String(preference || "").trim();
+  if (pref !== "dark" && pref !== "light") return false;
+  const theme = glassThemeService;
+  if (!theme || typeof theme.setTheme !== "function") return false;
+  try {
+    const snap = typeof theme.getTheme === "function" ? theme.getTheme() : null;
+    const current = snap && snap.preference;
+    if (current !== pref) theme.setTheme(pref);
+    return true;
+  } catch { return false; }
+}
+
+/** 卸载 / 禁用：解订阅 + 注销主题 id（让宿主回落到持久化的 light / dark / system）。 */
+function glassThemeDispose() {
+  try { if (typeof glassThemeUnsub === "function") glassThemeUnsub(); } catch { /* ignore */ }
+  glassThemeUnsub = null;
+  for (const dispose of glassThemeDisposers) { try { dispose(); } catch { /* ignore */ } }
+  glassThemeDisposers = [];
+  glassThemeRegistered = false;
+  glassThemeService = null;
+  glassThemeLastApplied = "";
+  glassThemeExternalCb = null;
+}

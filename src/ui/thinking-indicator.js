@@ -83,6 +83,8 @@ function inferThinkingFileMime(file) {
 }
 
 function resolveActiveThinkingIcon() {
+  // 总开关默认关：关着时本模块整体不生效（不解析图标、不改文案、不观察 DOM）。
+  if (typeof selection === "undefined" || !selection || selection.thinkingIndicatorEnabled !== true) return null;
   const custom = typeof selection !== "undefined" && selection
     && selection.thinkingIndicatorMode === "custom"
     && Boolean(selection.thinkingIndicatorFile);
@@ -245,6 +247,7 @@ function adornRunningStatuses(root) {
   const rows = scope.querySelectorAll(THINKING_ROW_SELECTOR);
   if (!rows || !rows.length) return;
   const iconInfo = resolveActiveThinkingIcon();
+  if (!iconInfo) return;
   const quotes = getThinkingWhaleQuotes();
   const replacement = quotes.length ? quotes[thinkingQuoteIdx % quotes.length] : "";
   const labels = thinkingReplaceableLabels(quotes);
@@ -303,6 +306,11 @@ function restoreRunningStatuses() {
 
 function syncThinkingIndicatorRuntime() {
   if (typeof document === "undefined" || !document.documentElement) return;
+  // 总开关关（默认）⇒ 不观察、不轮播、不留注入节点：直接走 dispose 把原生思考态还回去。
+  if (typeof selection === "undefined" || !selection || selection.thinkingIndicatorEnabled !== true) {
+    disposeThinkingIndicatorRuntime();
+    return;
+  }
   adornRunningStatuses(document);
   if (!thinkingObserver && typeof MutationObserver === "function") {
     try {
@@ -347,6 +355,7 @@ function ThinkingIndicatorCard(props) {
   const onCrisp = props.onThinkingIndicatorPixelCrisp;
   const onUpload = props.onUploadThinkingGif;
   const onReset = props.onResetThinkingGif;
+  const onEnabled = props.onToggleThinkingIndicator;
   const fileRef = React.useRef(null);
   const [dragOver, setDragOver] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -374,6 +383,30 @@ function ThinkingIndicatorCard(props) {
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
   const previewSrc = mode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
   const lockBadge = () => React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×");
+
+  // 总开关（**默认关**）：关着时卡片只留这一行 + 已关闭说明，运行时也整体不生效（DSH 原生思考态）。
+  const enabled = sel.thinkingIndicatorEnabled === true;
+  const enabledSwitch = typeof switchRow === "function"
+    ? switchRow(weT("启用思考态动图"), enabled, (e) => {
+      if (typeof onEnabled === "function") onEnabled(e.target.checked === true);
+    }, {
+      key: "thinking-enabled",
+      tooltip: weT("关掉会立刻撤掉注入的图标与语录并恢复原生思考指示；已导入的动图、尺寸与语录设置都会保留，重新打开即恢复。"),
+    })
+    : null;
+
+  if (!enabled) {
+    return React.createElement("div", { className: "we-picker__section", key: "thinking-indicator-section" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" },
+          compact ? weT("思考态动图") : weT("思考态动图（Thinking Indicator）")),
+        React.createElement("span", { className: "we-picker__hint" }, weT("已关闭")),
+      ),
+      enabledSwitch,
+      !compact && React.createElement("div", { className: "we-picker__hint" },
+        weT("关闭时使用 DSH 原生思考指示，本功能不注入任何节点；打开后可选择大肥鱼或导入自定义动图。")),
+    );
+  }
 
   const handleFile = async (file) => {
     if (!file || busy) return;
@@ -420,6 +453,7 @@ function ThinkingIndicatorCard(props) {
     ),
     !compact && React.createElement("div", { className: "we-picker__hint" },
       weT("自定义对话中思考态小人/动图与轮播语录，默认使用大肥鱼娘与 DeepSeek 热词轮播，纯宿主渲染 0 Token 开销。")),
+    enabledSwitch,
     // 实时预览条（还原 DSH 原生单行：左图 + 语录 + 用时后缀 + 换一句）
     React.createElement("div", { className: "we-thinking-preview-wrap" },
       React.createElement("div", { className: "we-thinking-preview-row" },

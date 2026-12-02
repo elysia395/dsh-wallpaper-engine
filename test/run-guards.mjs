@@ -191,6 +191,9 @@ const VERIFY_STEPS = [
   step('test/verify-inventory-index.mjs'),
   step('test/verify-mp4-vfs.mjs'),
   step('test/verify-theme-layer.mjs'),
+  // 玻璃 = 宿主 theme 服务的独立主题 id（register / setTheme / theme-change / 卸载）：
+  // 浏览器夹具里服务缺席，只覆盖得到兜底分支 ⇒ 用假服务把状态机单独钉死。
+  step('test/verify-glass-theme.mjs'),
   step('test/verify-api-client.mjs'),
   step('test/verify-component-fonts.mjs'),
   step('test/verify-component-face.mjs'),     // ← 还原（旧链位：component-fonts 之后、fontset 之前）

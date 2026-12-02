@@ -16,6 +16,14 @@
 
 ### 未发布（对话区薄纱设置，2026-12-02）
 
+- **改：玻璃主题按「深色底 + 白字 + 文字阴影」保证壁纸上的可读性**。玻璃主题以 `colorScheme: 'dark'` 注册（继承深色令牌），`applyTextShadow` 在玻璃态下强制建 `#we-text-shadow`（不再看 #403 开关），切回浅/深色立刻回到用户自己的选择且不改设置值；字体页的「文字阴影」开关在玻璃态下显示为开且禁用，hint 改为「玻璃态下始终开启」。
+
+- **删：「主题随壁纸」整套用户面**。玻璃成为独立主题后，"按壁纸自动切深/浅"与三态胶囊是同一件事的两种表达 ⇒ 移除面板开关、`themeFollow` 设置键、`onToggleThemeFollow` 处理器与 `themeFollowAttach` 接线；首装作者深色与预设主题段改走 `glassThemeSetHostPreference`。`src/theme-follow.js` 暂时保留（`themeFollowSchemeColorOf` / `themeFollowModeColorOf` 仍是画布兜底底色的取色来源，已无主题写入路径）；其守卫删掉了设置/面板/持久化/接线四组已失效的判据。七套出厂预设补齐 PR #455 新增的 7 个设置键（此前一直缺，`verify-presets` 在 PR 上是红的）。
+
+- **改：思考态动图加总开关（`thinkingIndicatorEnabled`，默认关）**。关着时客户端不解析图标、不改文案、不挂 MutationObserver / 轮播定时器，已注入的节点在切换瞬间由 `disposeThinkingIndicatorRuntime` 全部撤除并还原 DSH 原生思考指示；卡片只留开关与「已关闭」说明。已导入的动图、尺寸与语录设置保留，重新打开即恢复。
+
+- **改：「玻璃」不再是第三态主题模式，而是宿主 `theme` 服务里注册的独立主题（`wallpaper-glass`）**。`ctx.theme.register({ id, tokens })` 注册后 `setTheme('wallpaper-glass')`，胶囊显示改读 `getTheme().active`；订阅 `theme/change` 回写 `data-we-theme-mode`，DSH 外观被外部改动时把本地 `themeMode` 追平（不再抢回用户选择）。预设套用补显式 `setTheme`，卸载补 `unregister`。主题定义显式声明 `colorScheme: 'dark'`（缺它会退回未定义配色，整片面板变不透明浅底）；token 覆盖只保留静态安全的一条 `--dsw-alias-bg-base: transparent`（扁平值，不支持按明暗分档）；`bg-layer-*` 等表面 token 依赖用户滑杆，仍由 `glass-css.js` 按同一张配方表统一接管。
+
 - **新增：对话区薄纱（`chatVeil`，0–90%，默认 0 = 现状）**。参考 Prismux 的 non-glass veil：不在文字后面做描边、也不按需开关一块底，而是给「文字承载面」一层**常驻、可调**的主题底薄纱（消息滚动容器 `[data-conversation-scroll]` 与会话头 `header:has([data-conversation-tabs])` 的 `background-color`），壁纸只透出一部分；0 时权重为 0、逐字节维持现状。设置行在「播放 → 明暗与透明」，方向与壁纸透明度相反（那个让壁纸淡出，这个给文字一面底）。判据：`verify-readability` 新增 I1–I3；设置规范化夹具按 `host:chatVeil` / `client:chatVeil` 重录（有意的漂移）。
 ### v1.5.1（纯文案版：更新公告换血成工坊公告 · 插件描述补上创意工坊 · 公告字号缩小，2026-12-02）
 

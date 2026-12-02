@@ -292,7 +292,7 @@ console.log('\n② /settings/<ns>：只写本簇键，段外键一字不动');
   // 夹具基准：全部默认值 + 每簇一个"与默认不同"的标记值（供下面 other 对比）
   const baseline = schema.sanitizeFromSchema({
     settingsVersion: 6, id: 'seed-core', noticeSeen: 'seed-seen', blur: 16, ropeShown: true,
-    fxEnabled: false, parallaxEnabled: false, themeFollow: false, adapterTarget: 'auto',
+    fxEnabled: false, parallaxEnabled: false, textShadow: true, adapterTarget: 'auto',
   }, 'host');
   writeCfg(baseline);
 
@@ -318,7 +318,7 @@ console.log('\n② /settings/<ns>：只写本簇键，段外键一字不动');
   // 决定、body 改不动），唯一可写的键是枚举 `adapterTarget` —— 所以标记值取它。
   const other = schema.sanitizeFromSchema(Object.assign({}, baseline, {
     id: 'other-core', noticeSeen: 'other-seen', blur: 21, ropeShown: false,
-    fxEnabled: true, parallaxEnabled: true, themeFollow: true, adapterTarget: 'browser',
+    fxEnabled: true, parallaxEnabled: true, textShadow: false, adapterTarget: 'browser',
   }), 'host');
   const bodyDiff = HOST_KEYS.filter((k) => !same(baseline[k], other[k]));
   check('② 夹具自检：other/baseline 的差异覆盖 7 个簇各至少一个键（判据才有牙）',

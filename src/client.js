@@ -2838,7 +2838,7 @@ function readRopePos(size) {
 //   · **不阻塞启动**：异步跑，不 await —— 启动链（settings → fontset → inventory）不该
 //     等一次预设应用。
 //   · **主题腿要等服务**：宿主 `theme` 服务在启动早期拿不到（实测 7ms 时还没有、325ms 才有），
-//     而 `applyPreset` 里的 `themeFollowApplyPreference` 拿到空句柄会静默跳过。
+//     而 `applyPreset` 里的 `glassThemeSetHostPreference` 拿到空句柄会静默跳过。
 //     所以这里先套预设（设置 + 资产），主题留给服务就绪后补一次 —— 见下面的 `pending`。
 //     补写只有一次，且**只补主题**，不重跑整份预设（重跑会把用户这几百毫秒里的改动盖掉）。
 let firstRunAuthorPending = false;
@@ -2859,7 +2859,7 @@ function firstRunAdopt() {
 function flushFirstRunAuthorTheme() {
   if (!firstRunAuthorPending) return;
   try {
-    if (themeFollowApplyPreference("dark")) firstRunAuthorPending = false;
+    if (glassThemeSetHostPreference("dark")) firstRunAuthorPending = false;
   } catch { /* 服务异常：留给下一次 */ }
 }
 
