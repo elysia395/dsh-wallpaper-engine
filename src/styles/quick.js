@@ -77,7 +77,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     position: fixed; left: 50%; bottom: 26px; z-index: 1100;
     transform: translateX(-50%);
     width: min(600px, 92vw);
-    /* 条目增多后（6 条 16pt 大字）总高会顶出矮视口 ⇒ 面板自身限高 + 正文区滚动。
+    /* 条目增多后（6 条 callout）总高会顶出矮视口 ⇒ 面板自身限高 + 正文区滚动。
        max-height 用 dvh（移动端地址栏伸缩时 vh 会虚高），并给「知道了」留出底部空间：
        按钮在滚动容器**之外**，永远可点 —— 内容再长也不会把关闭键挤出屏幕。
        ⚠️ 本段在模板字符串里：注释里的反引号会**提前闭合模板**（实测：后面整片 CSS
@@ -104,13 +104,13 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   @keyframes we-notice-in { from { opacity: 0; transform: translate(-50%, 12px); } }
-  .we-update-notice__title { font-weight: 600; font-size: 14px; flex: 0 0 auto; }
+  .we-update-notice__title { font-weight: 600; font-size: 13px; flex: 0 0 auto; }
   /* 正文区是**唯一**可滚动的那一块（面板限高后条目再多也不顶出屏幕）；min-height: 0
      是 flex 子项能真正缩小/滚动的前提 —— 少了它 overflow-y: auto 永远不触发
      （与侧栏列表那处踩过的坑同形）。配图在正文区里一起滚。 */
-  .we-update-notice__body { font-size: 12px; line-height: 1.5; opacity: 0.92; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-  .we-update-notice__body p { margin: 0 0 6px; }
-  .we-update-notice__hint { font-size: 11px; opacity: 0.65; }
+  .we-update-notice__body { font-size: 11.5px; line-height: 1.5; opacity: 0.92; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+  .we-update-notice__body p { margin: 0 0 5px; }
+  .we-update-notice__hint { font-size: 10.5px; opacity: 0.65; }
   .we-update-notice__btn { align-self: flex-end; }
   /* 公告配图：随包 JPEG，/about-qr 路由直出。方图不能全宽吃满 600px 面板（正文条目加起来
      已经很高，小窗口会顶出视口）——限高 26vh、宽度跟随、居中（用户口径：38vh 在 1080p 下
@@ -120,11 +120,11 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     /* 面板限高后允许配图先让位（min-height: 0 是 img 能在 flex 里缩小的前提：
        img 的固有尺寸会当 min-content，不给 0 就永远不缩）；正文区随后才滚动。 */
     flex: 0 1 auto; min-height: 0; }
-  .we-update-notice__art-cap { font-weight: 600; font-size: 12.5px; text-align: center; flex: 0 0 auto; }
-  /* 大字提示（用户口径）：用户总忽略公告 ⇒ 「侧边栏只是简略版」这一段用 16pt（≈21px，
-     约正文两倍）放大喊话。pt 是绝对单位，不吃正文 0.82em 的缩放，行高单独给 1.45
-     免得大字挤成一团。 */
-  .we-update-notice__callout { font-size: 16pt; line-height: 1.45; }
+  .we-update-notice__art-cap { font-weight: 600; font-size: 12px; text-align: center; flex: 0 0 auto; }
+  /* 字号（用户口径修订）：条目随版本越来越多，16pt（≈21px）会把面板顶得很高 ⇒ 降到
+     11pt（≈15px，仍略大于正文），行高给 1.5 免得密排发闷。pt 是绝对单位，不吃正文
+     0.82em 的缩放，也不会被宿主的字号设置二次放大。 */
+  .we-update-notice__callout { font-size: 11pt; line-height: 1.5; }
   @media (prefers-reduced-motion: reduce) { .we-update-notice { animation: none !important; } }
 
 
