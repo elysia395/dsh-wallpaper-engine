@@ -3390,61 +3390,17 @@ const CSS_PRISMUX = `
       display: none;
     }
   }
-  /* -- 10. Clean Divider-Free Inner Rows & Fixed Non-Scrollable Sidebar Canvas (Theme / Glass / Beta) -- */
-  .we-pmx-appearance-hub .we-pmx-subgroup,
-  .we-pmx-appearance-hub .we-uicolor-rows,
-  .we-pmx-appearance-hub .we-swatch-row,
-  .we-pmx-appearance-hub .we-typo-color-row,
-  .we-pmx-appearance-hub .we-typo-core-rows,
-  .we-pmx-appearance-hub .we-pmx-flat-row,
-  .we-pmx-appearance-hub .we-pmx-zone-card,
-  .we-pmx-appearance-hub .we-pmx-zones-more-head,
-  .we-pmx-appearance-hub .we-beta-color-row,
-  .we-pmx-appearance-hub .we-uicolor-preview-bar,
-  .we-pmx-appearance-hub .we-picker__adv-fold,
-  .we-pmx-appearance-hub .we-picker__subdivider {
-    border-top: 0 !important;
-    border-bottom: 0 !important;
-  }
-  .we-pmx-appearance-hub .we-picker__subdivider {
-    display: none !important;
-  }
-  .we-pmx-appearance-hub .we-pmx-subgroup {
-    padding-top: 2px;
-    gap: 4px;
-  }
-  .we-pmx-appearance-hub .we-uicolor-rows {
+  /* -- 10. Remove UI Color Row Dividers & Lock Sidebar Canvas Height (Light Trim on Glass Tab Only) -- */
+  .we-uicolor-card .we-uicolor-rows {
+    border-top: 0;
     padding-top: 0;
-    gap: 2px;
-  }
-  .we-pmx-appearance-hub .we-swatch-row {
-    padding: 3px 2px;
-  }
-  .we-pmx-appearance-hub .we-typo-color-row {
-    padding: 4px 0;
-  }
-  .we-pmx-appearance-hub .we-typo-core-rows {
-    padding: 2px 0;
-    gap: 6px;
-  }
-  .we-pmx-appearance-hub .we-pmx-flat-row {
-    padding: 3px 2px;
-  }
-  .we-pmx-appearance-hub .we-pmx-zone-card {
-    padding: 3px 2px;
     gap: 4px;
   }
-  .we-pmx-appearance-hub .we-pmx-zones-more-head {
-    padding-top: 2px;
+  .we-uicolor-card .we-swatch-row {
+    border-bottom: 0 !important;
+    padding: 5px 2px;
   }
-  .we-pmx-appearance-hub .we-beta-color-row {
-    padding-top: 2px;
-  }
-  .we-pmx-appearance-hub .we-picker__adv-fold {
-    padding-top: 2px;
-  }
-
-  /* Fixed Non-Scrollable Sidebar Canvas for Theme / Glass / Beta Sub-Tabs */
+  /* Fixed non-scrollable sidebar canvas for Theme / Glass / Beta sub-tabs */
   .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="theme"]),
   .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="glass"]),
   .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="beta"]),
@@ -3453,152 +3409,33 @@ const CSS_PRISMUX = `
   .we-qp--official .we-qp__tabbody:has(> .we-pmx-appearance-hub[data-we-appearance-subtab="beta"]) {
     overflow: hidden !important;
   }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"],
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"],
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] {
+  /* Gentle vertical trim ONLY on Glass sub-tab in sidebar so it fits cleanly without hiding text */
+  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] {
     gap: 6px;
   }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-picker__section,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__section,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-picker__section {
+  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__section {
     padding: 6px 9px;
     gap: 4px;
-    border-radius: 9px;
   }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-picker__section-head,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__section-head,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-picker__section-head {
-    min-height: 19px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-picker__section-label,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__section-label,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-picker__section-label {
-    font-size: 12px;
-  }
-  /* Theme sub-tab sidebar compression (fits Theme Mode + UI Colors + Thinking Indicator without scroll) */
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-uicolor-preview {
-    padding: 6px 8px;
-    gap: 4px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-uicolor-preview-body {
-    gap: 4px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-uicolor-preview-composer {
-    padding: 4px 7px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-uicolor-rows .we-picker__hint {
-    display: none;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-swatch-row {
-    padding: 2px 1px;
-    min-height: 24px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-preview-wrap {
-    padding: 5px 8px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-preview-row {
-    min-height: 28px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-dropzone {
-    padding: 5px 8px;
-    gap: 6px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-dropzone-hint {
-    display: none;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-lock-banner {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-crisp-row {
-    min-height: 22px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="theme"] .we-thinking-crisp-row .we-picker__hint {
-    display: none;
-  }
-  /* Glass sub-tab sidebar compression (slightly tighter UI so Material + Zones + Corners fit fixed height) */
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-preview {
     padding: 3px;
-    border-radius: 8px;
   }
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-preview-pane {
-    padding: 4px 7px;
-    gap: 4px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-preview-chip {
-    height: 17px;
-    padding: 0 5px;
-    font-size: 10px;
+    padding: 4px 8px;
   }
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-glass-sliders-grid {
-    gap: 3px 8px;
+    gap: 4px 10px;
   }
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__ctl {
-    min-height: 20px;
-    gap: 6px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__ctl-label {
-    font-size: 11.5px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__value {
-    height: 19px;
-    min-height: 19px;
-    font-size: 10.5px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-flat-row {
-    padding: 2px 1px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-flat-row .we-picker__hint,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-zone-summary {
-    display: none;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-zone-card {
-    padding: 2px 1px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-zone-tab {
-    height: 21px;
-    padding: 0 7px;
-    font-size: 10.5px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-picker__rate {
-    height: 21px;
-    min-height: 21px;
-    padding: 0 6px;
-    font-size: 10.5px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-thinking-lock-banner {
-    padding: 4px 7px;
-    font-size: 10.5px;
-    line-height: 1.3;
-  }
-  /* Beta sub-tab sidebar compression (fits Beta Toggle + Global Glass + Theme Base + Workbench Zones) */
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-picker__ctl {
     min-height: 22px;
     gap: 6px;
   }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-picker__hint,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-theme-base-note,
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-pmx-zone-summary {
-    display: none;
+  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-flat-row,
+  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-pmx-zone-card {
+    padding: 3px 1px;
   }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-beta-preset-btn {
-    height: 22px;
+  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] .we-thinking-lock-banner {
+    padding: 5px 8px;
     font-size: 11px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-theme-base-grid {
-    gap: 4px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-theme-base-pill {
-    padding: 4px 6px;
-    font-size: 11px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-theme-base-swatch {
-    width: 24px;
-    height: 15px;
-  }
-  .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="beta"] .we-pmx-zone-tab {
-    height: 21px;
-    padding: 0 7px;
-    font-size: 10.5px;
   }
 `;

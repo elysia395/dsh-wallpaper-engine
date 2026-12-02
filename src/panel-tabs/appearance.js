@@ -486,7 +486,7 @@
             ),
           ),
         ),
-        // ── 分段模式：合并为单一无分割线清爽列表；非分段保留原双组结构供兼容 ──
+        // ── 分段模式：合并为单一无分割线列表（清除光标颜色与发送键之间及各行无意义分割线）──
         tabbed
           ? React.createElement("div", { className: "we-uicolor-rows", key: "uicolor-unified-rows" },
               swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, onAccent, {
