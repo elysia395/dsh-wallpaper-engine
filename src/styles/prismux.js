@@ -500,7 +500,28 @@ const CSS_PRISMUX = `
   .we-thinking-preview-slot { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 32px; }
   .we-thinking-preview-img { display: block; object-fit: contain; border-radius: 6px; }
   .we-thinking-preview-img.is-pixel-crisp { image-rendering: pixelated; }
-  .we-thinking-preview-copy { display: inline-flex; align-items: baseline; gap: 4px; font-size: 13px; color: var(--we-ui-fg); }
+  .we-thinking-preview-copy { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--we-ui-fg); flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+  .we-thinking-preview-quote { font-weight: 500; color: var(--we-ui-fg); }
+  .we-thinking-next-quote { flex: none; padding: 2px 8px; font-size: 11px; }
+  .we-thinking-preview-img.is-default-bob,
+  .we-thinking-live-icon.is-default-bob {
+    animation: we-thinking-bob 2.2s ease-in-out infinite;
+  }
+  @keyframes we-thinking-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2.5px); }
+  }
+  .we-thinking-live-quote {
+    display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 500; color: var(--we-accent, #4f8cff);
+    border: 1px solid color-mix(in srgb, var(--we-accent, #4f8cff) 32%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 10%, transparent);
+    vertical-align: middle;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .we-thinking-preview-img.is-default-bob,
+    .we-thinking-live-icon.is-default-bob { animation: none !important; }
+  }
   .we-thinking-preview-sec { font-weight: 600; color: var(--we-accent, #4f8cff); }
   .we-thinking-stats-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .we-thinking-stats-badge,
