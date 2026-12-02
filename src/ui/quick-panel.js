@@ -547,7 +547,7 @@
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
       onResetModule,
-      onAccent, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onToggleThemeFollow,
+      onAccent, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, 
       // 侧边栏圆角（外观 → 侧边栏圆角）：侧栏档也画这一节 ⇒ 处理器走真值（不是占位器）
       onSidebarCornerRadius, onSidebarCornerSquare,
       onCaretColor, onSidebarFollowGlobal, onThinkingMode, onTableReadability, onTextShadow,
@@ -579,7 +579,7 @@
       onSidebarContentAlpha, onSidebarContentColor, onCapsuleBlur, onCapsuleColor,
       // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 / 4 分段子页签 ──
       onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta,
-      onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
       tabbedAppearance: true,
       appearanceSubTab: ui.appearanceSubTab, onAppearanceSubTab: ui.onAppearanceSubTab,

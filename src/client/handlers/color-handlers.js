@@ -1,7 +1,7 @@
 /**
  * color-handlers.js — UI 配色与玻璃颜色参数处理器，从 `src/client.js` 按族搬出，函数体逐字未改。
  *
- * 口径：本段按序含：全局 UI 配色的自定义开关/元素色、玻璃颜色（明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器）、对话玻璃保真度与主题随壁纸开关。
+ * 口径：本段按序含：全局 UI 配色的自定义开关/元素色、玻璃颜色（明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器）、对话玻璃保真度。
  *
  * 契约：
  *   1) 本文件不 import —— 构建期由 scripts/build-client.mjs 内联在正文之前，与正文同处一个扁平作用域；
@@ -84,8 +84,3 @@ const onExtraGlassSelectors = (text) => {
 // （气泡 / 输入卡片 / 对话内 markdown 家族 —— styles.js 消费 --we-chat-readability-*）。
 const onChatGlassFidelity = (pct, live) =>
   commitLiveSetting("chatGlassFidelity", clampNum(pct, ...schemaRange("chatGlassFidelity"), DEFAULTS.chatGlassFidelity), live);
-// 主题随壁纸（**默认关**）：开关本身只写设置；**打开时**立刻按当前壁纸补判一次，
-// 不等下一次换壁纸（补判走与换壁纸同一条入口；关时那条入口整体空转，不写主题）。
-const onToggleThemeFollow = (v) => {
-  setSetting("themeFollow", !!v); themeFollowOnWallpaper(selection); emit();
-};
