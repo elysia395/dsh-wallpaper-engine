@@ -54,8 +54,7 @@
    *   2) 全局玻璃预设（关闭 / 轻透 / 均衡 / 全透 / 自定义 + 底图压暗 / 保真下限 / 强调色 / 玻璃底色）；
    *   3) 六大主题基底（严格门控在 Beta 内圆角玻璃开启后才可启用）；
    *   4) 工作台分区独立玻璃（窗口外框 / 右侧功能边栏 / 更多工作台分区 + 全部跟随全局）；
-   *   5) 思考态动图（Beta，支持官方原生 / 默认大肥鱼 / 自定义动图三态切换）；
-   *   6) 设置页下额外收纳实验性透镜折射与追光入口。
+   *   5) 设置页下额外收纳实验性透镜折射与追光入口。
    */
   function renderAppearanceBetaSection(ctx) {
     const {
@@ -64,9 +63,6 @@
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
       onScrim, onAccent, onGlassColor, onGlassDarkSeparate,
       onGlassOptics, betaZonesCard,
-      onToggleThinkingIndicator,
-      onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
-      onUploadThinkingGif, onResetThinkingGif,
     } = ctx;
     const isSidebar = surface === "sidebar";
     const betaOn = sel.glassInnerCornersBeta === true;
@@ -268,19 +264,7 @@
       ),
       // ── Beta 卡 4：工作台分区独立玻璃（紧跟主题基底，1:1 Prismux 排序）──
       betaZonesCard || null,
-      // ── Beta 卡 5：思考态动图（支持官方原生 / 默认大肥鱼 / 自定义动图）──
-      typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
-        sel,
-        compact: isSidebar,
-        isBeta: true,
-        onToggleThinkingIndicator,
-        onThinkingIndicatorMode,
-        onThinkingIndicatorSize,
-        onThinkingIndicatorPixelCrisp,
-        onUploadThinkingGif,
-        onResetThinkingGif,
-      }),
-      // ── Beta 卡 6：实验性光学（仅设置页）──
+      // ── Beta 卡 5：实验性光学（仅设置页）──
       !isSidebar && typeof onGlassOptics === "function" && React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },
@@ -444,16 +428,23 @@
       title: weT("跟随「全局配色」"),
       onClick: () => onUiColorElement(key, ""), "aria-label": weT("跟随全局配色"),
     }, weT("跟随"));
+    const tabbed = tabbedAppearance === true;
     const effAccent = sel.accent || "#4f8cff";
-    const effSend = (custom && sel.uiColorSend) || effAccent;
-    const effLink = (custom && sel.uiColorLink) || effAccent;
-    const effFileIcon = (custom && sel.uiColorFileIcon) || effAccent;
-    const effTab = (custom && sel.uiColorTab) || effAccent;
-    const effDeepDiving = (custom && sel.uiColorDeepDiving) || effAccent;
+    const effSend = ((tabbed || custom) && sel.uiColorSend) || effAccent;
+    const effLink = ((tabbed || custom) && sel.uiColorLink) || effAccent;
+    const effFileIcon = ((tabbed || custom) && sel.uiColorFileIcon) || effAccent;
+    const effTab = ((tabbed || custom) && sel.uiColorTab) || effAccent;
+    const effDeepDiving = ((tabbed || custom) && sel.uiColorDeepDiving) || effAccent;
     const effCaret = sel.caretColor || effAccent;
+    const pickElementColor = (key, hex, live) => {
+      if (tabbed && hex && !sel.uiColorCustom && typeof onToggleUiColorCustom === "function") {
+        onToggleUiColorCustom(true);
+      }
+      onUiColorElement(key, hex, live);
+    };
     return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__section we-uicolor-card" },
-      tabbedAppearance === true
+      tabbed
         ? React.createElement("div", { className: "we-picker__section-head" },
             React.createElement("span", { className: "we-picker__section-label" }, weT("全局 UI 配色")),
             moduleResetButton("uiColor", onResetModule),
@@ -461,7 +452,7 @@
         : sectionHead(weT("全局 UI 配色"), open, onToggleUiColorSection, moduleResetButton("uiColor", onResetModule)),
       open && React.createElement(React.Fragment, null,
         // ── 实时 UI 配色预览盒（6 项元素 + 光标所见即所得）──
-        tabbedAppearance === true && React.createElement("div", { className: "we-uicolor-preview", key: "ui-color-preview" },
+        tabbed && React.createElement("div", { className: "we-uicolor-preview", key: "ui-color-preview" },
           React.createElement("div", { className: "we-uicolor-preview-bar" },
             React.createElement("span", { className: "we-uicolor-preview-eyebrow" }, weT("UI 配色实时预览")),
             React.createElement("div", { className: "we-uicolor-preview-tabs" },
@@ -497,15 +488,15 @@
         ),
         // ── 分区 ①：基础配色（全局强调色 + 输入光标色）──
         React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-base-group" },
-          React.createElement("div", { key: "global-accent", className: custom ? "we-swatch-row-disabled" : "" },
-            swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, custom ? () => {} : onAccent, {
+          React.createElement("div", { key: "global-accent", className: (!tabbed && custom) ? "we-swatch-row-disabled" : "" },
+            swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, (!tabbed && custom) ? () => {} : onAccent, {
               key: "accent",
               resetValue: "#4f8cff",
               resetLabel: weT("重置"),
-              hint: custom
+              hint: (!tabbed && custom)
                 ? weT("已开启「UI 配色自定义」—— 此刻由下面五项分别决定，本行暂不生效")
                 : weT("一处调全部：界面强调色、按钮、选中态与下面那几处都会跟着变"),
-              tooltip: custom
+              tooltip: (!tabbed && custom)
                 ? weT("关闭「UI 配色自定义」后本行重新生效")
                 : weT("调它等于一次性改全部；想给某几处单独指定颜色，打开下面的「UI 配色自定义」"),
             }),
@@ -525,15 +516,15 @@
             colorValue: sel.caretColor || "#4f8cff",
           }),
         ),
-        // ── 分区 ②：五项交互元素独立覆写 ──
+        // ── 分区 ②：五项交互元素独立覆写（分段模式直出、移除冗余总开关；每项留「跟随」即回到全局配色）──
         React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
-          switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
+          !tabbed && switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
             key: "ui-color-custom",
             hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
             tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),
           }),
-          custom && React.createElement("div", { className: "we-uicolor-rows" },
-            ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => onUiColorElement(r.key, hex, live), {
+          (tabbed || custom) && React.createElement("div", { className: "we-uicolor-rows" },
+            ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
               key: r.key,
               emptyLabel: weT("跟随"),
               hint: weT(r.hint),

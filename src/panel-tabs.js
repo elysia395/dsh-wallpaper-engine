@@ -170,6 +170,7 @@ function weComponentVisibleOf(components, name) {
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
           renderAppearanceUiColorSection(effectiveCtx),
+          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (subTab === "glass") {
         // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
