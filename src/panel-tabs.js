@@ -472,10 +472,9 @@ function weComponentVisibleOf(components, name) {
   // 所以说明文字只能写在函数外面 —— 见 test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』。
   function renderExtensionsTab(ctx) {
     const { onResetModule } = ctx;
-    // ── D3 可见面 gate（ADR-0013 D3①/D3③）：该组件行关掉 ⇒ **整块不渲染**（返回 null，
-    // 界面不显示；配置项由调用方按同一判据隐藏）。判据：test/verify-component-visibility.mjs
-    // 的"声明落点必须被 gate"双向对账。唯一实现在 src/client.js 的 weComponentVisible。
-    if (!weComponentVisibleOf(ctx.sel && ctx.sel.inventory && ctx.sel.inventory.components, 'mascot-avatar')) return null;
+    // ⚠️ 本页签**不**整块 gate：mascot-avatar 行只该藏它自己的头像模块（已在
+    // renderAvatarIsland 里 gate），整页 gate 会连带隐藏 pet-link / fx / parallax
+    // 这些**别的组件行**的模块（关一行却藏了整页，属于过度隐藏）。
     const modules = extensionModules();
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__section" },
