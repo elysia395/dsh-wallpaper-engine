@@ -103,6 +103,11 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   const glassSrc = readFileSync(new URL('../src/ui/glass-theme.js', import.meta.url), 'utf8');
   assert.ok(/function glassThemeSyncTakeoverHint\(\)/.test(glassSrc), '提示文案由 glass-theme 写入 CSS 变量');
   assert.ok(glassSrc.includes('weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")'), '文案必须走 weT 词条（i18n 守卫对账）');
+  // 玻璃态不再强制文字阴影：用户随时可以关；进入/离开各维护一次记忆
+  const fontApply = readFileSync(new URL('../src/font/apply.js', import.meta.url), 'utf8');
+  assert.ok(!fontApply.includes('glassActive'), '玻璃态不得再强制开启文字阴影（applyTextShadow 只看 #403 开关）');
+  assert.ok(glassSrc.includes('function glassThemeEnterTextShadow(') && glassSrc.includes('function glassThemeLeaveTextShadow('), '进入/离开玻璃态必须各自维护文字阴影记忆');
+  assert.ok(glassSrc.includes('glass-text-shadow-prev'), '离开玻璃态要恢复进入前的浅/深色值');
   console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
 }
 

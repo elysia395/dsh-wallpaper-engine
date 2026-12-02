@@ -60,6 +60,57 @@ function glassThemeSyncTakeoverHint() {
   } catch { /* 纯提示，失败不影响主路径 */ }
 }
 
+/** 玻璃态文字阴影的"上次选择"（localStorage，按机器；null = 从未进过玻璃态）。 */
+const GLASS_TEXT_SHADOW_KEY = "dsh-wallpaper-engine:glass-text-shadow";
+/** 进入玻璃前（浅/深色下）的文字阴影值：离开玻璃时恢复，避免"逛一圈玻璃"污染原模式。 */
+const GLASS_TEXT_SHADOW_PREV_KEY = "dsh-wallpaper-engine:glass-text-shadow-prev";
+
+/** 记住玻璃态下的文字阴影选择（只在玻璃态调用）。 */
+function glassThemeRememberTextShadow(on) {
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(GLASS_TEXT_SHADOW_KEY, on === true ? "1" : "0");
+  } catch { /* 只是记忆，失败不影响主路径 */ }
+}
+
+/** 读上次玻璃态的文字阴影选择：null = 从未进过玻璃态（首次应默认开）。 */
+function glassThemeRememberedTextShadow() {
+  try {
+    const v = typeof localStorage !== "undefined" ? localStorage.getItem(GLASS_TEXT_SHADOW_KEY) : null;
+    return v === null ? null : v === "1";
+  } catch { return null; }
+}
+
+/**
+ * 进入玻璃态：首次默认开 / 之后恢复上次玻璃态里的选择。
+ * opts.fromBoot：启动恢复不覆盖「进入玻璃前的浅/深色原值」——否则重启后切回浅色会拿到玻璃里的值。
+ */
+function glassThemeEnterTextShadow(opts) {
+  try {
+    if (typeof selection === "undefined" || !selection || typeof setSetting !== "function") return;
+    if (!(opts && opts.fromBoot === true)) {
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(GLASS_TEXT_SHADOW_PREV_KEY, selection.textShadow === true ? "1" : "0");
+        }
+      } catch { /* 记忆失败不阻断下面的默认开启 */ }
+    }
+    const remembered = glassThemeRememberedTextShadow();
+    const want = remembered === null ? true : remembered;
+    if ((selection.textShadow === true) !== want) setSetting("textShadow", want);
+  } catch { /* 可读性增强，失败不影响主题 */ }
+}
+
+/** 离开玻璃态：记住这次玻璃里的选择，并把浅/深色恢复到进入玻璃前的值。 */
+function glassThemeLeaveTextShadow() {
+  try {
+    if (typeof selection === "undefined" || !selection) return;
+    glassThemeRememberTextShadow(selection.textShadow === true);
+    let prev = null;
+    try { prev = typeof localStorage !== "undefined" ? localStorage.getItem(GLASS_TEXT_SHADOW_PREV_KEY) : null; } catch { /* ignore */ }
+    if (prev !== null && typeof setSetting === "function") setSetting("textShadow", prev === "1");
+  } catch { /* ignore */ }
+}
+
 /** 当前快照（拿不到就 null，绝不抛）。 */
 function glassThemeSnapshot() {
   try {

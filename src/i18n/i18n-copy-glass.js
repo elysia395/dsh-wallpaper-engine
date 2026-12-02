@@ -340,7 +340,6 @@ const WE_I18N_EN_GLASS = {
   "自动换行": "Word wrap",
   "默认对代码块、差异和文件预览中的长行自动换行。": "Wrap long lines in code blocks, diffs and file previews by default.",
   "给壁纸上的正文加一层文字阴影，提升动态壁纸下的可读性": "Adds a subtle text shadow over wallpapers to improve body readability",
-  "玻璃态下始终开启（深色白字 + 阴影保证可读性）": "Always on with the glass theme (white text on dark + shadow for readability)",
   "主题已被 DSH Wallpaper Engine 接管，请勿在此处修改": "Theme is managed by DSH Wallpaper Engine - don't change it here",
   "思考态动图": "Thinking indicator",
   "思考态动图（Thinking Indicator）": "Thinking Indicator",

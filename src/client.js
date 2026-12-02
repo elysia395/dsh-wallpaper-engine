@@ -2524,7 +2524,12 @@ const onToggleFontCustom = (v) => {
 // 生效（它的用途是壁纸上的可读性兜底，不是替换字体）。落地在 src/font/apply.js 的
 // applyTextShadow：开态建 <style id="we-text-shadow">，关态把标签整块移除（不是写 text-shadow:none）。
 const onTextShadow = (v) => {
-  setSetting("textShadow", v === true); applyEffects(); emit();
+  setSetting("textShadow", v === true);
+  // 玻璃态下也记住这个选择：重启后进入玻璃态时恢复它，而不是再次默认开。
+  if (selection.themeMode === "glass" && typeof glassThemeRememberTextShadow === "function") {
+    glassThemeRememberTextShadow(v === true);
+  }
+  applyEffects(); emit();
 };
 
 // 全局字重与全局字体族都已移除：字重/字族都按角色与按组件细化（见 src/font/）。
