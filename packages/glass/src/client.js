@@ -123,8 +123,12 @@ let glassRowMisses = 0; // 连续 404 计数（首启窗口：bundle 求值可�
  * 只有刷新页面才好首启报障现场）。
  */
 function isNonGlassThemeMode() {
-  const live = (typeof glassThemeCurrentMode === 'function' && glassThemeCurrentMode())
-    || (typeof selection === 'object' && selection && selection.themeMode) || '';
+  const domMode = (typeof document !== 'undefined' && document.body
+    && typeof document.body.getAttribute === 'function')
+    ? document.body.getAttribute('data-we-theme-mode') : '';
+  const live = (domMode === 'light' || domMode === 'dark' || domMode === 'glass')
+    ? domMode
+    : ((typeof selection === 'object' && selection && selection.themeMode) || '');
   return live === 'light' || live === 'dark';
 }
 

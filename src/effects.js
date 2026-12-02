@@ -606,19 +606,28 @@ function applyEffects(opts) {
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
   // 玻璃态（含旧版玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
   if (liveMode === "glass") s.removeProperty("--we-chat-veil");
+  // 浅色/深色模式下纵深兜底撤除所有旧版侧栏圆角属性，防止子包尚未同步前出现圆角残留（原参数保留）。
+  if (liveMode === "light" || liveMode === "dark") {
+    document.body.removeAttribute("data-we-left-sidebar-radius");
+    document.body.removeAttribute("data-we-right-sidebar-radius");
+    document.body.removeAttribute("data-we-left-sidebar-square");
+    document.body.removeAttribute("data-we-right-sidebar-square");
+    s.removeProperty("--we-left-sidebar-radius");
+    s.removeProperty("--we-right-sidebar-radius");
+  }
   // Beta 玻璃圆角态与主题基底严格仅在玻璃模式下生效：切至浅色/深色时自动失活但保留原参数。
   const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
   const wasInnerBetaOn = typeof document.body.getAttribute === "function"
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
-  // 主题基底门控在 Beta 内圆角开启时生效：玻璃态叠光影层，浅色/深色态回落为 Prismux 实色外框基底。
+  // 主题基底门控在 Beta 内圆角开启时生效：玻璃态叠光影层，浅色/深色态完全退场。
   const tb = innerBetaOn && typeof selection.glassThemeBase === "string"
     && selection.glassThemeBase && selection.glassThemeBase !== "pure"
     ? selection.glassThemeBase : "";
   if (tb) document.body.setAttribute("data-we-theme-base", tb);
   else document.body.removeAttribute("data-we-theme-base");
-  if (!live && typeof syncWeShellCutoutRuntime === "function") syncWeShellCutoutRuntime(innerBetaOn);
+  if (typeof syncWeShellCutoutRuntime === "function" && (!live || !innerBetaOn)) syncWeShellCutoutRuntime(innerBetaOn);
   // Beta ↔ 旧版切换时同步重算玻璃表面底板，确保关掉 Beta 后旧版侧栏底板与圆角立刻恢复无残留。
   if (!live && wasInnerBetaOn !== innerBetaOn && liveMode === "glass"
     && typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection);

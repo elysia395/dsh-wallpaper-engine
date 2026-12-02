@@ -54,9 +54,14 @@ function applyGlass(selection, s, options) {
     return;
   }
   // ── 三态主题模式（浅色 / 深色 / 玻璃）：显式切到浅色或深色时退出液态玻璃 ──
-  // 默认值为 'glass'（或未定义时视作 'glass'），老配置与全量玻璃测试零回归。
-  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-    || selection.themeMode;
+  // 注意：packages/glass 是独立子包，作用域内访问不到主包的 glassThemeCurrentMode，
+  // 优先读 body[data-we-theme-mode]（主包由宿主快照同步写出），再回退 selection.themeMode。
+  const domThemeMode = (typeof document !== "undefined" && document.body
+    && typeof document.body.getAttribute === "function")
+    ? document.body.getAttribute("data-we-theme-mode") : "";
+  const liveThemeMode = (domThemeMode === "light" || domThemeMode === "dark" || domThemeMode === "glass")
+    ? domThemeMode
+    : selection.themeMode;
   const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
 
   // 侧边栏四角圆角 / 直角与浅深色非玻璃态、Beta 内圆角均互斥：

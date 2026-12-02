@@ -799,6 +799,10 @@ const CSS_PRISMUX = `
   [data-we-shell-backdrop="1"][data-we-cutout-active="1"] {
     display: block;
   }
+  body[data-we-theme-mode="light"] [data-we-shell-backdrop="1"],
+  body[data-we-theme-mode="dark"] [data-we-shell-backdrop="1"] {
+    display: none !important;
+  }
   body[data-ds-dark-theme] [data-we-shell-backdrop="1"] {
     background-color: var(--we-base-shell-solid, #0c0d11);
   }
@@ -834,8 +838,8 @@ const CSS_PRISMUX = `
       backdrop-filter: none;
     }
   }
-  /* Stage frame wrapper: 4 concave inner corners + continuous 1px inner frame ring */
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"] {
+  /* Stage frame wrapper: 4 concave inner corners + continuous 1px inner frame ring (Glass Beta ONLY — strictly inactive in Light/Dark) */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"] {
     position: relative !important;
     border-radius: var(--we-inner-stage-radius, 14px) !important;
     overflow: hidden !important;
@@ -844,13 +848,13 @@ const CSS_PRISMUX = `
     border: 0 !important;
     box-shadow: none !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"][data-we-right-open="1"] {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"][data-we-right-open="1"] {
     margin-right: 0 !important;
   }
-  html:not([data-windows-titlebar]) body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"] {
+  html:not([data-windows-titlebar]) body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"] {
     margin-top: 8px !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"]::after {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"]::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -860,13 +864,13 @@ const CSS_PRISMUX = `
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
   }
   /* Seamless outer chrome while single-layer shell cutout owns fill + blur (0 seams, 0 double-blur, 0 legacy corner clash) */
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="left"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):has(> [data-slot="sidebar"]),
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > aside,
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > nav,
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > div,
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="titlebar"]::before,
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="titlebar"]::after {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="left"],
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):has(> [data-slot="sidebar"]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > aside,
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > nav,
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > div,
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="titlebar"]::before,
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="titlebar"]::after {
     background-color: transparent !important;
     background-image: none !important;
     -webkit-backdrop-filter: none !important;
@@ -876,28 +880,22 @@ const CSS_PRISMUX = `
     border-bottom: none !important;
     box-shadow: none !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="plate"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-surface-plate*="left-sidebar"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-we-surface-plate*="right-sidebar"] {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="plate"],
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-surface-plate*="left-sidebar"],
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-we-surface-plate*="right-sidebar"] {
     display: none !important;
   }
-  /* Beta outer frame clears host frame wrapper so single-layer [data-we-shell-backdrop="1"] owns top/left/right/bottom + theme substrate seamlessly (with or without wallpaper) */
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :has(> [data-shell-overlay]),
-  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root,
-  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]) {
+  /* Beta outer frame clears host frame wrapper so single-layer [data-we-shell-backdrop="1"] owns top/left/right/bottom + theme substrate seamlessly */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :has(> [data-shell-overlay]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root,
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]) {
     background: transparent !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-theme-mode="light"]:not([data-we-wallpaper]) [data-we-stage-frame="1"] {
-    background-color: #ffffff !important;
-  }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-theme-mode="dark"]:not([data-we-wallpaper]) [data-we-stage-frame="1"] {
-    background-color: #14161c !important;
-  }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] {
     --dsw-alias-bg-base: transparent;
     --dsw-alias-bg-layer-1: transparent;
     --dsw-specific-sidebar-fill: transparent;
@@ -910,7 +908,7 @@ const CSS_PRISMUX = `
     border-top: 0 !important;
     box-shadow: none !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] :is(
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] :is(
     [data-dockkit-host="dock"],
     [data-dockkit-host="dock"] > *,
     [data-dockkit-host="dock"] > * > *,
@@ -918,8 +916,8 @@ const CSS_PRISMUX = `
     .we-qp,
     .we-qp__foot
   ),
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *),
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] :is(
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] :is(
     [data-dockkit-host="dock"],
     [data-dockkit-host="dock"] > *,
     [data-dockkit-host="dock"] > * > *,
@@ -927,14 +925,14 @@ const CSS_PRISMUX = `
     .we-qp,
     .we-qp__foot
   ),
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *) {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *) {
     background-color: transparent !important;
     background-image: none !important;
     border-radius: 0 !important;
     border-left: 0 !important;
     box-shadow: none !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-dockkit-divider]:not([data-dockkit-pane] *)::before {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-dockkit-divider]:not([data-dockkit-pane] *)::before {
     top: 0 !important;
     bottom: 0 !important;
     opacity: 0 !important;

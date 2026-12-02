@@ -304,8 +304,12 @@ function applyGlassLayer() {
   // 让路态（皮肤中心互操作）与三态非玻璃模式（light / dark）必须声明在 applyGlass 之前，
   // 避免 TDZ 以及确保切到浅色/深色原生模式时所有玻璃门控与装饰底板干净退场。
   const skinYield = typeof skinYieldActive === "function" && skinYieldActive();
-  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-    || selection.themeMode;
+  const domThemeMode = (typeof document !== "undefined" && document.body
+    && typeof document.body.getAttribute === "function")
+    ? document.body.getAttribute("data-we-theme-mode") : "";
+  const liveThemeMode = (domThemeMode === "light" || domThemeMode === "dark" || domThemeMode === "glass")
+    ? domThemeMode
+    : selection.themeMode;
   const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
   // #435：开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
   applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
