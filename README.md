@@ -159,6 +159,8 @@ node scripts/install-source.mjs --profile desktop --dsh-home "<DSH 数据目录>
 
 感谢所有贡献者对本项目的贡献 ❤️
 
+- 特别致谢思考态动图原创作者 **`@huanlin/dsh-plugin-prts-neuron`** 提供的灵感与创意启发。
+
 <a href="https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=elysia395/dsh-wallpaper-engine" alt="Contributors">
 </a>

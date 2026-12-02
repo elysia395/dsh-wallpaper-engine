@@ -159,6 +159,8 @@ Bug reports, platform feedback, documentation fixes and feature PRs are welcome.
 
 Special thanks to all contributors for their contributions to this project ❤️
 
+- Special thanks to **`@huanlin/dsh-plugin-prts-neuron`**, the original creator of the thinking-state indicator concept, for the inspiration.
+
 <a href="https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=elysia395/dsh-wallpaper-engine" alt="Contributors">
 </a>

@@ -120,6 +120,7 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 
 - 项目与贡献记录：[GitHub Contributors](https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors)。
 - 感谢 **[PC2005-cloud / dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** 的公开接口支持与联动讨论。
+- 感谢思考态动图原创作者 **`@huanlin/dsh-plugin-prts-neuron`** 提供的灵感启发。
 - 感谢 B 站 UP 主 **[ZipZipPipe](https://space.bilibili.com/4168597)** 创作的 **AI 娘二创形象**，为我们的新吉祥物提供形象基础。不是模型厂商官方形象；署名不改变角色与素材的权利归属。
 
 其他贡献者、素材与授权见 [素材来源](assets/readme/SOURCES.md)。
@@ -171,4 +172,4 @@ Wallpapers stay local, but runtime downloads and repository statistics access ex
 
 ### Credits
 
-Official project and history: [GitHub Contributors](https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors). Thank you to **[PC2005-cloud / dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** for the public integration APIs, and Bilibili creator **[ZipZipPipe](https://space.bilibili.com/4168597)** for the **AI-girl fan-character designs used as the basis for our new mascots**. These are not official model-vendor characters; attribution does not relicense artwork under MIT. See [asset sources](assets/readme/SOURCES.md).
+Official project and history: [GitHub Contributors](https://github.com/elysia395/dsh-wallpaper-engine/graphs/contributors). Thank you to **[PC2005-cloud / dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** for the public integration APIs, **`@huanlin/dsh-plugin-prts-neuron`** for the original thinking-indicator inspiration, and Bilibili creator **[ZipZipPipe](https://space.bilibili.com/4168597)** for the **AI-girl fan-character designs used as the basis for our new mascots**. These are not official model-vendor characters; attribution does not relicense artwork under MIT. See [asset sources](assets/readme/SOURCES.md).
