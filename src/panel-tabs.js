@@ -170,7 +170,6 @@ function weComponentVisibleOf(components, name) {
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
           renderAppearanceUiColorSection(effectiveCtx),
-          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (subTab === "glass") {
         body = React.createElement(React.Fragment, null,

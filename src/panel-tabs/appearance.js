@@ -51,14 +51,18 @@
   /**
    * Beta 实验室子分区：
    *   1) Prismux 单层挖孔内圆角玻璃（Beta）主开关；
-   *   2) 六大主题基底（严格门控在 Beta 内圆角玻璃开启后才可启用，避免无内圆角挖孔时基底纹显得诡异）；
-   *   3) 设置页下额外收纳实验性透镜折射与追光入口。
+   *   2) 六大主题基底（严格门控在 Beta 内圆角玻璃开启后才可启用）；
+   *   3) 思考态动图（Beta，支持官方原生 / 默认大肥鱼 / 自定义动图三态切换）；
+   *   4) 设置页下额外收纳实验性透镜折射与追光入口。
    */
   function renderAppearanceBetaSection(ctx) {
     const {
       sel, surface,
       onGlassInnerCornersBeta, onGlassThemeBase,
       onGlassOptics,
+      onToggleThinkingIndicator,
+      onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif, onResetThinkingGif,
     } = ctx;
     const isSidebar = surface === "sidebar";
     const betaOn = sel.glassInnerCornersBeta === true;
@@ -127,7 +131,19 @@
           }),
         ),
       ),
-      // ── Beta 卡 3：实验性光学（仅设置页）──
+      // ── Beta 卡 3：思考态动图（支持官方原生 / 默认大肥鱼 / 自定义动图）──
+      typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
+        sel,
+        compact: isSidebar,
+        isBeta: true,
+        onToggleThinkingIndicator,
+        onThinkingIndicatorMode,
+        onThinkingIndicatorSize,
+        onThinkingIndicatorPixelCrisp,
+        onUploadThinkingGif,
+        onResetThinkingGif,
+      }),
+      // ── Beta 卡 4：实验性光学（仅设置页）──
       !isSidebar && typeof onGlassOptics === "function" && React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },

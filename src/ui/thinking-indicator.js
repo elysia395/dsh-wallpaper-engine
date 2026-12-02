@@ -375,38 +375,34 @@ function ThinkingIndicatorCard(props) {
   }, []);
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
-  const mode = sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default";
-  const customUnlocked = hasAsset && mode === "custom";
+  const enabled = sel.thinkingIndicatorEnabled === true;
+  const sourceMode = !enabled
+    ? "official"
+    : (sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default");
+  const customUnlocked = sourceMode === "custom";
   const customLocked = !customUnlocked;
-  const resetLocked = !hasAsset && mode === "default";
+  const resetLocked = sourceMode === "official" || (!hasAsset && sourceMode === "default");
   const sizePx = Math.max(28, Math.min(48, Number(sel.thinkingIndicatorSize) || 36));
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
-  const previewSrc = mode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
+  const previewSrc = sourceMode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
   const lockBadge = () => React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×");
+  const isBetaCard = props.isBeta === true;
 
-  // 总开关（**默认关**）：关着时卡片只留这一行 + 已关闭说明，运行时也整体不生效（DSH 原生思考态）。
-  const enabled = sel.thinkingIndicatorEnabled === true;
-  const enabledSwitch = typeof switchRow === "function"
-    ? switchRow(weT("启用思考态动图"), enabled, (e) => {
-      if (typeof onEnabled === "function") onEnabled(e.target.checked === true);
-    }, {
-      key: "thinking-enabled",
-      tooltip: weT("关掉会立刻撤掉注入的图标与语录并恢复原生思考指示；已导入的动图、尺寸与语录设置都会保留，重新打开即恢复。"),
-    })
-    : null;
-
-  if (!enabled) {
-    return React.createElement("div", { className: "we-picker__section", key: "thinking-indicator-section" },
-      React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" },
-          compact ? weT("思考态动图") : weT("思考态动图（Thinking Indicator）")),
-        React.createElement("span", { className: "we-picker__hint" }, weT("已关闭")),
-      ),
-      enabledSwitch,
-      !compact && React.createElement("div", { className: "we-picker__hint" },
-        weT("关闭时使用 DSH 原生思考指示，本功能不注入任何节点；打开后可选择大肥鱼或导入自定义动图。")),
-    );
-  }
+  const selectSource = (nextSource) => {
+    if (busy) return;
+    if (nextSource === "official") {
+      if (typeof onEnabled === "function") onEnabled(false);
+      return;
+    }
+    if (nextSource === "custom") {
+      if (!hasAsset) return;
+      if (!enabled && typeof onEnabled === "function") onEnabled(true);
+      if (typeof onMode === "function") onMode("custom");
+      return;
+    }
+    if (!enabled && typeof onEnabled === "function") onEnabled(true);
+    if (typeof onMode === "function") onMode("default");
+  };
 
   const handleFile = async (file) => {
     if (!file || busy) return;
@@ -424,8 +420,10 @@ function ThinkingIndicatorCard(props) {
     try {
       const dims = await probeThinkingImageDims(file);
       const res = await onUpload(file, dims);
-      if (res && res.ok) setOkMsg(weT("已导入并启用思考态动图"));
-      else if (res && res.error) setErrMsg(res.error);
+      if (res && res.ok) {
+        if (!enabled && typeof onEnabled === "function") onEnabled(true);
+        setOkMsg(weT("已导入并启用思考态动图"));
+      } else if (res && res.error) setErrMsg(res.error);
     } catch (e) {
       setErrMsg(String((e && e.message) || e || weT("导入失败")));
     }
@@ -433,49 +431,63 @@ function ThinkingIndicatorCard(props) {
   };
 
   const handleReset = async () => {
-    if (busy || (!hasAsset && mode === "default")) return;
+    if (busy || resetLocked) return;
     setErrMsg(""); setOkMsg(""); setBusy(true);
     try {
       await onReset();
-      setOkMsg(weT("已恢复默认大肥鱼思考态图标"));
+      if (typeof onEnabled === "function") onEnabled(false);
+      setOkMsg(weT("已恢复为官方原生思考态"));
     } catch (e) {
       setErrMsg(String((e && e.message) || e || weT("重置失败")));
     }
     setBusy(false);
   };
 
-  return React.createElement("div", { className: "we-picker__section", key: "thinking-indicator-section" },
+  const statusText = sourceMode === "official"
+    ? weT("官方原生")
+    : (sourceMode === "custom" ? weT("自定义 · {px}px", { px: sizePx }) : weT("默认大肥鱼 · {px}px", { px: sizePx }));
+
+  return React.createElement("div", {
+    className: "we-picker__section" + (isBetaCard ? " we-beta-card" : ""),
+    key: "thinking-indicator-section",
+  },
     React.createElement("div", { className: "we-picker__section-head" },
       React.createElement("span", { className: "we-picker__section-label" },
-        compact ? weT("思考态动图") : weT("思考态动图（Thinking Indicator）")),
-      React.createElement("span", { className: "we-picker__hint" },
-        mode === "custom" ? weT("自定义 · {px}px", { px: sizePx }) : weT("默认大肥鱼 · {px}px", { px: sizePx })),
+        compact ? weT("思考态动图") : weT("思考态动图（Thinking Indicator）"),
+        isBetaCard && React.createElement("span", { className: "we-beta-pill" }, "Beta")),
+      React.createElement("span", { className: "we-pmx-status-pill" + (sourceMode !== "official" ? " is-on" : "") }, statusText),
     ),
-    !compact && React.createElement("div", { className: "we-picker__hint" },
-      weT("自定义对话中思考态小人/动图与轮播语录，默认使用大肥鱼娘与 DeepSeek 热词轮播，纯宿主渲染 0 Token 开销。")),
-    enabledSwitch,
-    // 实时预览条（还原 DSH 原生单行：左图 + 语录 + 用时后缀 + 换一句）
+    // 实时预览条（官方原生 / 大肥鱼 / 自定义实时所见即所得）
     React.createElement("div", { className: "we-thinking-preview-wrap" },
-      React.createElement("div", { className: "we-thinking-preview-row" },
-        React.createElement("span", { className: "we-thinking-preview-slot", "aria-hidden": "true" },
-          React.createElement("img", {
-            src: previewSrc, alt: "", draggable: false,
-            className: "we-thinking-preview-img"
-              + (mode === "custom" && crisp ? " is-pixel-crisp" : ""),
-            style: { height: sizePx + "px", width: "auto", maxWidth: Math.round(sizePx * 1.65) + "px" },
-          })),
-        React.createElement("span", { className: "we-thinking-preview-copy" },
-          React.createElement("span", { className: "we-thinking-preview-quote" }, activeQuote),
-          React.createElement("span", { className: "we-thinking-preview-sec" }, weT("12秒")),
-        ),
-        React.createElement("button", {
-          type: "button",
-          className: "we-picker__btn we-thinking-next-quote",
-          title: weT("切换下一条大肥鱼思考语录预览"),
-          onClick: () => setQuoteIndex((i) => (i + 1) % quotes.length),
-        }, weT("换一句")),
-      ),
-      sel.thinkingIndicatorMeta && mode === "custom" && React.createElement("div", { className: "we-thinking-stats-row" },
+      sourceMode === "official"
+        ? React.createElement("div", { className: "we-thinking-preview-row is-official" },
+            React.createElement("span", { className: "we-thinking-official-dot", "aria-hidden": "true" }),
+            React.createElement("span", { className: "we-thinking-preview-copy" },
+              React.createElement("span", { className: "we-thinking-preview-quote" }, weT("深度求索中，用时")),
+              React.createElement("span", { className: "we-thinking-preview-sec" }, weT("12秒")),
+            ),
+            React.createElement("span", { className: "we-thinking-official-tag" }, weT("DSH 默认原生")),
+          )
+        : React.createElement("div", { className: "we-thinking-preview-row" },
+            React.createElement("span", { className: "we-thinking-preview-slot", "aria-hidden": "true" },
+              React.createElement("img", {
+                src: previewSrc, alt: "", draggable: false,
+                className: "we-thinking-preview-img"
+                  + (sourceMode === "custom" && crisp ? " is-pixel-crisp" : ""),
+                style: { height: sizePx + "px", width: "auto", maxWidth: Math.round(sizePx * 1.65) + "px" },
+              })),
+            React.createElement("span", { className: "we-thinking-preview-copy" },
+              React.createElement("span", { className: "we-thinking-preview-quote" }, activeQuote),
+              React.createElement("span", { className: "we-thinking-preview-sec" }, weT("12秒")),
+            ),
+            React.createElement("button", {
+              type: "button",
+              className: "we-picker__btn we-thinking-next-quote",
+              title: weT("切换下一条大肥鱼思考语录预览"),
+              onClick: () => setQuoteIndex((i) => (i + 1) % quotes.length),
+            }, weT("换一句")),
+          ),
+      sel.thinkingIndicatorMeta && sourceMode === "custom" && React.createElement("div", { className: "we-thinking-stats-row" },
         React.createElement("span", { className: "we-thinking-stats-badge" }, sel.thinkingIndicatorMeta),
         crisp && React.createElement("span", { className: "we-thinking-crisp-tag" }, weT("像素锐利")),
       ),
@@ -498,7 +510,7 @@ function ThinkingIndicatorCard(props) {
           weT("支持标准 GIF / PNG / WebP（≤ 15 MB），≤ 64px 像素小人自动开启像素锐利")),
       ),
       React.createElement("button", {
-        type: "button", className: "we-picker__btn we-picker__rate--active",
+        type: "button", className: "we-picker__btn we-picker__rate--active we-thinking-upload-btn",
         disabled: busy,
         onClick: () => fileRef.current && fileRef.current.click(),
       }, busy ? weT("导入中…") : (hasAsset ? weT("更换 GIF") : weT("选择 GIF"))),
@@ -512,31 +524,39 @@ function ThinkingIndicatorCard(props) {
         },
       }),
     ),
-    // 条件封禁横幅（未导入自定义 GIF 或当前停在默认大肥鱼时锁定尺寸与像素锐利）
+    // 条件封禁横幅（官方原生 / 未导入 / 默认大肥鱼态提示）
     customLocked && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
       lockBadge(),
       React.createElement("span", null,
-        !hasAsset
-          ? weT("未导入自定义 GIF，请先上传；导入后将自动解锁动图尺寸与像素锐利选项。")
-          : weT("当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸与像素锐利选项。")),
+        sourceMode === "official"
+          ? weT("当前使用 DSH 官方原生思考态（零 DOM 注入）；切至「默认大肥鱼」或「自定义动图」即可启用。")
+          : (!hasAsset
+            ? weT("未导入自定义 GIF，请先上传；导入后将自动解锁动图尺寸与像素锐利选项。")
+            : weT("当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸与像素锐利选项。"))),
     ),
-    // 展示来源
+    // 展示来源（三态：官方原生 | 默认大肥鱼 | 自定义动图）
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-thinking-ctl" },
       ctlText(weT("展示来源")),
       React.createElement("div", { className: "we-thinking-seg" },
         React.createElement("button", {
           type: "button",
-          className: "we-thinking-seg-btn" + (mode === "default" ? " is-active" : ""),
+          className: "we-thinking-seg-btn" + (sourceMode === "official" ? " is-active" : ""),
           disabled: busy,
-          onClick: () => onMode("default"),
+          onClick: () => selectSource("official"),
+        }, weT("官方原生")),
+        React.createElement("button", {
+          type: "button",
+          className: "we-thinking-seg-btn" + (sourceMode === "default" ? " is-active" : ""),
+          disabled: busy,
+          onClick: () => selectSource("default"),
         }, weT("默认大肥鱼")),
         React.createElement("button", {
           type: "button",
           className: "we-thinking-seg-btn"
-            + (mode === "custom" ? " is-active" : "")
+            + (sourceMode === "custom" ? " is-active" : "")
             + (!hasAsset ? " is-locked" : ""),
           disabled: !hasAsset || busy,
-          onClick: () => hasAsset && onMode("custom"),
+          onClick: () => selectSource("custom"),
         }, !hasAsset && lockBadge(), weT("自定义动图")),
       ),
     ),
@@ -554,7 +574,7 @@ function ThinkingIndicatorCard(props) {
         }, customLocked && lockBadge(), compact ? (p.px + "px") : p.label)),
       ),
     ),
-    // 尺寸微调（条件封禁态置灰 + 红叉标记）
+    // 尺寸微调（只淡滑轨、不暗化左侧标签，右端数值精确右对齐）
     React.createElement("div", { className: "we-thinking-slider-wrap" + (customLocked ? " is-locked" : "") },
       SliderRow(weT("尺寸微调"), 28, 48, 2, sizePx, customLocked ? () => {} : onSize, "px", "thinking-size", {
         disabled: customLocked || busy,
@@ -562,7 +582,7 @@ function ThinkingIndicatorCard(props) {
       customLocked && React.createElement("span", { className: "we-thinking-slider-lock" },
         lockBadge(), String(sizePx) + "px"),
     ),
-    // 像素锐利模式（始终可见，条件封禁态展示锁标开关）
+    // 像素锐利模式（始终可见，条件封禁态展示锁标开关，严格右对齐）
     React.createElement("div", { className: "we-thinking-crisp-row" + (customLocked ? " is-locked" : "") },
       React.createElement("div", { className: "we-picker__ctl-text" },
         React.createElement("span", { className: "we-picker__ctl-label" }, weT("像素锐利模式")),
@@ -578,13 +598,13 @@ function ThinkingIndicatorCard(props) {
     ),
     React.createElement("div", { className: "we-thinking-footer" },
       !compact && React.createElement("span", { className: "we-picker__hint" },
-        weT("纯宿主渲染 0 Token 开销；停用或恢复默认即彻底清除注入节点。")),
+        weT("纯宿主渲染 0 Token 开销；切回官方原生即彻底清除注入节点。")),
       React.createElement("button", {
         type: "button",
         className: "we-picker__btn we-thinking-reset-btn" + (resetLocked ? " is-locked" : ""),
         disabled: busy || resetLocked,
         onClick: () => void handleReset(),
-      }, resetLocked && lockBadge(), weT("恢复默认大肥鱼")),
+      }, resetLocked && lockBadge(), weT("恢复官方默认")),
     ),
     okMsg && React.createElement("div", { className: "we-picker__hint", role: "status" }, okMsg),
     errMsg && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444" } }, errMsg),
