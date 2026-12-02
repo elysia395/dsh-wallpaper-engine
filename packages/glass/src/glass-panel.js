@@ -588,12 +588,40 @@ function renderAppearanceGlassSection(ctx) {
         ].filter(Boolean),
       });
     }
-    // 置顶常用区 ③：内容面（文件 / 编辑器 / 终端，统一关闭 / 跟随 / 自定义）
+    // 置顶常用区 ③：标题栏（与左侧栏、右侧功能边栏统一顶置，关闭 / 跟随 / 自定义）
+    const tbOn = sel.titlebarGlass === true;
+    const tbCustom = tbOn && !!(childIndependentOn && childIndependentOn("titlebar"));
+    const tbMode = !tbOn ? "off" : (tbCustom ? "custom" : "follow");
+    prismuxPinnedZones.push({
+      id: "titlebar",
+      short: weT("标题栏"),
+      title: weT("标题栏"),
+      mode: tbMode,
+      customized: tbCustom,
+      summary: tbMode === "off"
+        ? weT("已关闭 · 保留原生外观")
+        : (tbMode === "custom"
+          ? weT("独立自定义 · {a}% / {b}px", { a: sel.titlebarTransparency, b: sel.titlebarBlur })
+          : globalBrief),
+      onSelectMode: (m) => {
+        if (m === "off") {
+          if (tbOn) fireSwitch(onTitlebarGlass, false);
+          return;
+        }
+        if (!tbOn) fireSwitch(onTitlebarGlass, true);
+        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("titlebar", m === "custom");
+      },
+      controls: [
+        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v) => onGlassChildParam("titlebar", "transparency", v), "%", "pmx-tb-alpha"),
+        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v) => onGlassChildParam("titlebar", "blur", v), "px", "pmx-tb-blur"),
+      ],
+    });
+    // 更多工作台分区 ①：内容面（文件 / 编辑器 / 终端，落入下方分区卡片，与 Beta 口径对齐）
     if (sel.sidebarGlass === true) {
       const contentNative = policyOf("content") === "native";
       const contentCustom = !contentNative && !!(childIndependentOn && childIndependentOn("sidebarContent"));
       const contentMode = contentNative ? "off" : (contentCustom ? "custom" : "follow");
-      prismuxPinnedZones.push({
+      prismuxExtraZones.push({
         id: "sidebarContent",
         short: weT("内容面"),
         title: weT("内容面（文件 / 编辑器 / 终端）"),
@@ -631,34 +659,6 @@ function renderAppearanceGlassSection(ctx) {
         ],
       });
     }
-    // 更多工作台分区 ①：标题栏（关闭 / 跟随 / 自定义）
-    const tbOn = sel.titlebarGlass === true;
-    const tbCustom = tbOn && !!(childIndependentOn && childIndependentOn("titlebar"));
-    const tbMode = !tbOn ? "off" : (tbCustom ? "custom" : "follow");
-    prismuxExtraZones.push({
-      id: "titlebar",
-      short: weT("标题栏"),
-      title: weT("标题栏"),
-      mode: tbMode,
-      customized: tbCustom,
-      summary: tbMode === "off"
-        ? weT("已关闭 · 保留原生外观")
-        : (tbMode === "custom"
-          ? weT("独立自定义 · {a}% / {b}px", { a: sel.titlebarTransparency, b: sel.titlebarBlur })
-          : globalBrief),
-      onSelectMode: (m) => {
-        if (m === "off") {
-          if (tbOn) fireSwitch(onTitlebarGlass, false);
-          return;
-        }
-        if (!tbOn) fireSwitch(onTitlebarGlass, true);
-        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("titlebar", m === "custom");
-      },
-      controls: [
-        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v) => onGlassChildParam("titlebar", "transparency", v), "%", "pmx-tb-alpha"),
-        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v) => onGlassChildParam("titlebar", "blur", v), "px", "pmx-tb-blur"),
-      ],
-    });
     if (sel.thinkingGlass === true && sel.thinkingNative !== true) {
       const capBlur = Number(sel.capsuleBlur) || 0;
       const capCol = String(sel.capsuleColor || "").trim().toLowerCase();
@@ -785,8 +785,7 @@ function renderAppearanceGlassSection(ctx) {
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
     const lsZone = prismuxPinnedZones.find((z) => z.id === "leftSidebar");
     const sbZone = prismuxPinnedZones.find((z) => z.id === "sidebar");
-    const contentZone = prismuxPinnedZones.find((z) => z.id === "sidebarContent");
-    const tbZone = prismuxExtraZones.find((z) => z.id === "titlebar");
+    const tbZone = prismuxPinnedZones.find((z) => z.id === "titlebar");
     const frameOff = lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
     const frameCustom = !frameOff && ((lsZone && lsZone.mode === "custom") || (tbZone && tbZone.mode === "custom"));
     const frameMode = frameOff ? "off" : (frameCustom ? "custom" : "follow");
@@ -819,11 +818,7 @@ function renderAppearanceGlassSection(ctx) {
       },
     ];
     if (sbZone) betaPinned.push(sbZone);
-    const betaMore = [];
-    if (contentZone) betaMore.push(contentZone);
-    for (let i = 0; i < prismuxExtraZones.length; i++) {
-      if (prismuxExtraZones[i].id !== "titlebar") betaMore.push(prismuxExtraZones[i]);
-    }
+    const betaMore = prismuxExtraZones.slice();
     const betaActiveId = betaMore.some((z) => z.id === activeGlassZone)
       ? activeGlassZone
       : (betaMore[0] ? betaMore[0].id : "");
