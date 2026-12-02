@@ -4915,6 +4915,10 @@ setTimeout(async () => {
 //   · 卸载 ⇒ RO / MO / scroll 监听全部解绑。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
+  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
+    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
     assert.ok(m, '找不到虚拟滚动常量 ' + name + '（判据不得空转）');
@@ -4924,7 +4928,7 @@ setTimeout(async () => {
     ...[ 'QP_ROW_H', 'QP_ROW_GAP', 'QP_CARD_H', 'QP_CARD_GAP', 'QP_CARD_MIN', 'QP_VP_OVERSCAN', 'QP_VP_FIRST'
     ].map(constOf),
     'function qpFindScroller(el) {' + braceBody(src, 'qpFindScroller') + '}',
-    'function qpVirtWindow(ref, count, itemH, gap, cards, tag) {' + braceBody(src, 'qpVirtWindow') + '}',
+    'function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {' + braceBody(src, 'qpVirtWindow') + '}',
     'globalThis.__qpVirt = { qpFindScroller, qpVirtWindow };',
   ].join('\n');
 
@@ -5025,6 +5029,10 @@ setTimeout(async () => {
 // 判据：显示后窗口必须重测，且**迟到的 sc 也补挂了 scroll 监听**，真滚动能继续翻。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
+  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
+    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
     assert.ok(m, '找不到虚拟滚动常量 ' + name + '（判据不得空转）');
@@ -5034,7 +5042,7 @@ setTimeout(async () => {
     ...[ 'QP_ROW_H', 'QP_ROW_GAP', 'QP_CARD_H', 'QP_CARD_GAP', 'QP_CARD_MIN', 'QP_VP_OVERSCAN', 'QP_VP_FIRST'
     ].map(constOf),
     'function qpFindScroller(el) {' + braceBody(src, 'qpFindScroller') + '}',
-    'function qpVirtWindow(ref, count, itemH, gap, cards, tag) {' + braceBody(src, 'qpVirtWindow') + '}',
+    'function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {' + braceBody(src, 'qpVirtWindow') + '}',
     'globalThis.__qpVirt = { qpFindScroller, qpVirtWindow };',
   ].join('\n');
 
