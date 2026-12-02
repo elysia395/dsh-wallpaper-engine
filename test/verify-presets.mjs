@@ -1611,12 +1611,12 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
       !firstRunGate(persistenceSrc.replace('if (parsedLocal) pushPersisted();', '')));
 
     // ③ 预设携带深色的唯一出口：宿主 theme 服务，且**只在声明了才写、失败不回滚**。
-    const themeLeg = (s) => /assets\.theme/.test(s) && /themeFollowApplyPreference\(themeSeg\.preference\)/.test(s)
-      && /try \{ themeFollowApplyPreference/.test(s);
-    check('预设的 theme 段经 themeFollowApplyPreference 写宿主服务（失败不回滚已落好的段）',
+    const themeLeg = (s) => /assets\.theme/.test(s) && /glassThemeSetHostPreference\(themeSeg\.preference\)/.test(s)
+      && /try \{ glassThemeSetHostPreference/.test(s);
+    check('预设的 theme 段经 glassThemeSetHostPreference 写宿主服务（失败不回滚已落好的段）',
       themeLeg(presetStoreSrc));
     check('negative control: 把主题腿写成"失败就 return false"（会连设置段一起回滚）会被判出',
-      !themeLeg(presetStoreSrc.replace('try { themeFollowApplyPreference', 'if (!themeFollowApplyPreference')));
+      !themeLeg(presetStoreSrc.replace('try { glassThemeSetHostPreference', 'if (!glassThemeSetHostPreference')));
 
     // ④ 消毒面：只认 dark / light，别的写法整段丢掉（不猜 auto/system）。
     const themeSanitize = (s) => /const PREFERENCE_VALUES = \['dark', 'light'\]/.test(s)

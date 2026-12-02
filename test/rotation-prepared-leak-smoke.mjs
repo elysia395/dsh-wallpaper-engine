@@ -2012,76 +2012,21 @@ await runScenario('R6. 倍速：非默认值 1.5 真的落到 <video> 上', {
 //   快照，负对照喂换壁纸**之前**的快照（同一条函数，见 docs/DEV-GUIDE.md §4.7 约定 5）。
 //   `mediaLayerSurvives(snap, layer, video)` —— 一次纯主题切换跨过去之后，层与 <video>
 //   是不是**同一个节点**；负对照喂一个换了节点的合成快照，证明这条判据不是恒真。
+// ── S1（已随 41f9cec8 退役）：「主题随壁纸」整套入口已由独立玻璃主题取代，避免两套主题来源并存；
+// 下面保留 S2（纯主题切换不重建媒体层），确保外部/面板切主题时视频与媒体层身份零抖动。
 const videoOf = (id, scheme) => Object.assign({}, wallpaperV, {
   id, title: id.toUpperCase(), media: '/wallpaper-engine/media/' + id,
   preview: '/wallpaper-engine/preview/' + id, schemeColor: scheme,
 });
-const themeWriteLandsOnLayer = (snap, wantWid, wantSrcPart) =>
-  !!snap && !!snap.layer && String(snap.wid) === String(wantWid)
-  && !!snap.media && String(snap.src).includes(wantSrcPart);
 const mediaLayerSurvives = (snap, layer, video) =>
   !!snap && !!layer && snap.layer === layer && snap.video === video;
 const videoSrcSets = (v) => (v && v.__srcSets) || 0;
 
-// S1/S2 测的是「主题随壁纸**开着**」时的自动行为 ⇒ 持久化记录里显式把这个总开关打开
-// （它默认关：关着时那个功能整体不生效，见 lib/settings-schema.js 的 DEFAULTS.themeFollow）。
-await runScenario('S1. 主题随壁纸：判决落在媒体层建好之后（不横跨建层边界）', {
-  wallpapers: [videoOf('d0', 'rgb(6, 6, 8)'), videoOf('l1', 'rgb(250, 250, 250)')],
-  selection: Object.assign(selSeed(['d0', 'l1'], 'd0'), { themeFollow: true }),
-  theme: true, themePreference: 'dark',
-}, (t) => {
-  const darkMedia = '/wallpaper-engine/media/d0';
-  const lightMedia = '/wallpaper-engine/media/l1';
-  const before = t.themeSnap('d0');
-  check('前置：启动即选中暗色壁纸、层与 <video> 在位（判据的分辨力前提）',
-    !!before.layer && before.wid === 'd0' && !!before.video && before.src === darkMedia,
-    'wid=' + before.wid + ' src=' + before.src);
-  check('前置：这一次启动没有写主题（判决与当前偏好同侧 ⇒ 不写）',
-    t.themeCalls.length === 0, 'calls=' + t.themeCalls.length);
-  t.fireLatest(10000); // 轮换到亮色壁纸（视频类准备期直接提交 ⇒ 整条切换在一次调用里走完）
-  check('① 这一跳真的写了主题（否则下面的判据空转）',
-    t.themeCalls.length === 1 && t.themeCalls[0].id === 'light',
-    'calls=' + t.themeCalls.length + ' → ' + t.themeCalls.map((c) => c.id).join(','));
-  const snap = t.themeCalls[0] || null;
-  check('② 写入那一刻屏上已经是**新壁纸**的层（不是被换掉的那一层）',
-    !!snap && String(snap.wid) === 'l1', 'wid=' + (snap && snap.wid) + ' want=l1');
-  check('③ 写入那一刻新层的媒体节点已经在位、src 已是新壁纸的媒体',
-    themeWriteLandsOnLayer(snap, 'l1', lightMedia), 'src=' + (snap && snap.src));
-  check('   负对照（同一条判据，喂换壁纸之前的快照）：那一层判不合格 —— 判据分得清两跳',
-    !themeWriteLandsOnLayer(before, 'l1', lightMedia), 'wid=' + before.wid);
-  const finalLayer = t.layerEl();
-  const finalVideo = finalLayer && finalLayer.querySelector('video');
-  check('④ 视频侧：写入那一刻的 <video> 就是切换后层里的那个元素（节点身份不变）',
-    !!snap && !!snap.video && snap.video === finalVideo,
-    'same=' + (!!snap && snap.video === finalVideo));
-  check('⑤ 主题写入不得让 <video> 重载：写入那一刻与切换后仍是同一份资源（src 只赋过一次）',
-    !!snap && !!snap.video && videoSrcSets(finalVideo) === 1
-      && videoSrcSets(snap.video) === videoSrcSets(finalVideo)
-      && (finalVideo.__loads || 0) === (snap.video.__loads || 0),
-    'srcSets=' + videoSrcSets(snap && snap.video) + '→' + videoSrcSets(finalVideo)
-      + ' loads=' + (snap && snap.video && snap.video.__loads) + '→' + (finalVideo && finalVideo.__loads));
-  check('   负对照（同一条判据，换 src）：把期望换成那一层里没有的媒体 ⇒ 判不合格',
-    !themeWriteLandsOnLayer(snap, 'l1', '/wallpaper-engine/media/nope'), 'src=' + (snap && snap.src));
-  // 同一条共享判据的牙齿：这一跳真的把媒体层换掉了。**不许**现场新建 `{ layer: {}, video: {} }`
-  // 喂给判据：字面量对真节点的同一性永远不可能为真 —— 恒红的负对照证明不了判据分得清节点身份。
-  // 这里喂**换壁纸之前**的真实快照，视频实参取它自己的 `<video>`（同一个元素 ⇒ 判据里
-  // `snap.video === video` 这半项不再抢答），于是判决只剩层身份这一项说了算。
-  const priorVideo = before.video;
-  const beforeLayerGone = !!before.layer && before.layer !== finalLayer;
-  const beforeVideoGone = !!before.video && before.video !== finalVideo;
-  check('   负对照（同一条判据，喂换壁纸之前的真实快照）：层已重建 ⇒ 判不合格 —— 判据分得清节点身份',
-    beforeLayerGone && beforeVideoGone && !!priorVideo
-      && !mediaLayerSurvives(before, finalLayer, priorVideo),
-    'layerBefore!==layerAfter: ' + beforeLayerGone + ' videoBefore!==videoAfter: ' + beforeVideoGone
-      + ' ⇐ 判据喂真快照仍判不合格');
-});
-
 // ── S2：一次**纯主题切换**（不换壁纸）不得重建媒体层 ────────────────────────────
-// 素材无作者配色 ⇒ 启动那段评估不会写主题（取色腿要等图解码，harness 里永不落结论），
-// 于是这一跳的主题切换只能来自外部 —— 正是「用户在 DSH 设置里改深浅 / 系统深浅变化」。
+// 素材无作者配色 ⇒ 启动那段评估不会写主题，这一跳的主题切换来自外部 —— 正是「用户在 DSH 设置里改深浅 / 系统深浅变化」。
 await runScenario('S2. 纯主题切换不重建媒体层：节点身份同一个 + 不新发媒体请求', {
   wallpapers: [videoOf('p0', null)],
-  selection: Object.assign(selSeed(['p0'], 'p0'), { themeFollow: true }),
+  selection: selSeed(['p0'], 'p0'),
   theme: true, themePreference: 'dark',
 }, (t) => {
   check('前置：启动后主题服务没有被写入过（这一跳的主题切换来自外部）',

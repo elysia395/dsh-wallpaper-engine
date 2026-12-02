@@ -66,7 +66,7 @@
       不如回顶重测，语义可预期（抽屉档是祖先在滚，不动它）。meta 走 ref 进闭包，
       滚动重测不因一次输入而重挂监听。滚动容器是每次 measure 现解析的：隐藏子树里预挂的
       会话 tab 身体挂载时还量不到 sc，等它显示出来再补挂监听 / 观察器（见下方 bindScroller）。 */
-  function qpVirtWindow(ref, count, itemH, gap, cards, tag) {
+  function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {
     const [win, setWin] = React.useState(() => ({ start: 0, end: QP_VP_FIRST, cols: 0, cards: false, tag }));
     const metaRef = React.useRef(null);
     metaRef.current = { count, itemH, gap, cards };
@@ -148,7 +148,7 @@
         if (mo) mo.disconnect();
         window.removeEventListener("resize", schedule);
       };
-    }, [ref, count, itemH, gap, cards, tag]);
+    }, [ref, count, itemH, gap, cards, tag, node]);
     return win;
   }
   // 面板的类型筛选档（全部 / 场景 / 网页 / 视频 / 图片）：**与设置页同一个键**
@@ -184,14 +184,11 @@
       { id: "unrated", label: weT("未分级") },
     ];
   }
-  // ── 三档页签（壁纸 / 外观 / 播放）──────────────────────────────────────────
-  // 位置在「轮播」之下：当前壁纸与轮播在三档页签下都显示（调外观 / 播放参数时想换一张
-  // 对照很常见）。与设置页的页签表（PICKER_TABS）是两件事 —— 这里只镜像用户点名要的
-  // 两页，外加壁纸页。
+  // ── 三档页签（1:1 对标 Prismux WallpaperQuickPanel：壁纸 / 播放 / 外观与玻璃）────────
   const QP_TABS = [
     { id: "wallpaper", get label() { return weT("壁纸"); } },
-    { id: "appearance", get label() { return weT("外观"); } },
     { id: "playback", get label() { return weT("播放"); } },
+    { id: "appearance", get label() { return weT("外观与玻璃"); } },
   ];
   // 页签记忆（同 picker-tab / qp-view 口径：仅 UI 状态，localStorage，不进 config.json）。
   const QP_TAB_KEY = "dsh-wallpaper-engine:qp-tab";
@@ -521,14 +518,15 @@
   }
 
   function qpRenderAppearancePane(sel, ui) {
-    // `ui` = QuickPanel 传下来的两块折叠态与开关（localStorage 记忆，见 QP_FONT_OPEN_KEY）。
+    // `ui` = QuickPanel 传下来的折叠态与分段子页签状态（localStorage 记忆）。
     // 渲染器保持纯读：状态在组件里、写在 handler 里，这里只装配进 ctx。
-    return renderAppearanceTab(sidebarRenderCtx({
+    return React.createElement(React.Fragment, null,
+      renderAppearanceTab(sidebarRenderCtx({
       setSetting, setTransient, sel,
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
       onResetModule,
-      onAccent, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onToggleThemeFollow,
+      onAccent, onScrim, onChatVeil, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
       // 侧边栏圆角（外观 → 侧边栏圆角）：侧栏档也画这一节 ⇒ 处理器走真值（不是占位器）
       onSidebarCornerRadius, onSidebarCornerSquare,
       onCaretColor, onSidebarFollowGlobal, onThinkingMode, onTableReadability, onTextShadow,
@@ -558,22 +556,33 @@
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
       onSidebarAlpha, onSidebarBlur, onSidebarColor,
       onSidebarContentAlpha, onSidebarContentColor, onCapsuleBlur, onCapsuleColor,
-    }));
+      // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 / 4 分段子页签 ──
+      onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta,
+      onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif, onResetThinkingGif,
+      tabbedAppearance: true,
+      appearanceSubTab: ui.appearanceSubTab, onAppearanceSubTab: ui.onAppearanceSubTab,
+      typoPolarity: ui.typoPolarity, onTypoPolarity: ui.onTypoPolarity,
+      codeWrap: ui.codeWrap, onCodeWrap: ui.onCodeWrap,
+    })),
+    );
   }
 
   function qpRenderPlaybackPane(sel, groups, playable, switchQpTab) {
     return React.createElement(React.Fragment, null,
-        qpRenderRotation(sel, groups, playable),
         renderEffectsTab(sidebarRenderCtx({
           setSetting, sel,
           onScrim, onChatVeil, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
           onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onPlaybackRate, onObjectFit, onFlip,
+          onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
+          onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
           onOpenPicker, setPickerOpener,
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),
         renderAudioTab(sidebarRenderCtx({ sel, onToggleAudio, onVideoVolume })),
+        qpRenderRotation(sel, groups, playable),
       );
   }
 
@@ -712,9 +721,9 @@
     );
   }
 
-  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel) {
+  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef) {
     return React.createElement("div", {
-      ref: listRef,
+      ref: attachRef || listRef,
       className: "we-qp__list" + (view === "cards" ? " we-qp__list--cards" : ""),
       role: "listbox", "aria-label": weT("壁纸列表"),
     },
@@ -909,18 +918,42 @@
     );
   }
 
-  function qpRenderFoot(foot) {    // ── ⑤ 底栏：设置入口（文案与落点随当前页签）──
+  function qpRenderFoot(foot) {    // ── ⑤ 底栏：自定义导入壁纸 + 设置入口 ──
+    const sel = foot && foot.sel;
+    const importInputRef = foot && foot.importInputRef;
+    const uploading = Boolean(sel && sel.uploading);
     return React.createElement("div", { className: "we-qp__foot" },
-      React.createElement("button", {
-        className: "we-picker__btn we-qp__settings", type: "button",
-        "data-we-qp-entry": "1",
-        onClick: () => openSettingsSection(foot.target),
-        title: foot.title,
-      }, foot.label),
+      React.createElement("div", { className: "we-qp__foot-actions" },
+        React.createElement("button", {
+          className: "we-picker__btn we-qp__importbtn", type: "button",
+          disabled: uploading,
+          title: weT("导入本地图片或 MP4 视频作为自定义壁纸"),
+          onClick: () => importInputRef && importInputRef.current && importInputRef.current.click(),
+        }, uploading ? weT("导入中…") : weT("导入壁纸")),
+        React.createElement("input", {
+          ref: importInputRef,
+          type: "file",
+          accept: "image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4",
+          style: { display: "none" },
+          onChange: (e) => {
+            const f = e.target.files && e.target.files[0];
+            try { e.target.value = ""; } catch { /* ignore */ }
+            if (f) void uploadWallpaperFile(f);
+          },
+        }),
+        React.createElement("button", {
+          className: "we-picker__btn we-qp__settings we-qp__settingsbtn", type: "button",
+          "data-we-qp-entry": "1",
+          onClick: () => openSettingsSection(foot.target),
+          title: foot.title,
+        }, foot.label),
+      ),
+      sel && sel.uploadError && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444", marginTop: "4px" } }, sel.uploadError),
+      sel && sel.uploadNote && React.createElement("div", { className: "we-picker__hint", role: "status", style: { marginTop: "4px" } }, sel.uploadNote),
     );
   }
 
-  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView) {
+  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachRef) {
     return React.createElement("div", { className: "we-qp__section we-qp__library" },
       !sel.loaded
         ? React.createElement("span", { className: "we-picker__hint" }, weT("扫描 Wallpaper Engine…"))
@@ -935,7 +968,7 @@
             )
           : React.createElement(React.Fragment, null,
       qpRenderViewBar(sel, view, typeAllow, ratingAllow, switchView),
-      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel),
+      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef),
     ),
   );
   }
@@ -969,6 +1002,36 @@
     const [activeGlassZone, setActiveGlassZone] = React.useState("");
     const [glassZonesExpandAll, setGlassZonesExpandAll] = React.useState(() => readQpOpen(QP_GLASS_ZONES_EXPAND_KEY, false));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
+    // 1:1 Prismux 外观 4 分段子页签（主题配色 / 玻璃圆角 / 字体排版 / Beta）+ 字体排版局部 UI 态
+    const [qpAppearanceSubTab, setQpAppearanceSubTab] = React.useState(() => {
+      try {
+        const saved = localStorage.getItem("dsh-wallpaper-engine:qp-appearance-subtab");
+        if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
+      } catch { /* ignore */ }
+      return "theme";
+    });
+    const switchQpAppearanceSubTab = (id) => {
+      if (id !== "theme" && id !== "glass" && id !== "typography" && id !== "beta") return;
+      setQpAppearanceSubTab(id);
+      try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", id); } catch { /* ignore */ }
+    };
+    const [qpTypoPolarity, setQpTypoPolarity] = React.useState(() => {
+      try { return document.body && document.body.hasAttribute("data-ds-dark-theme") ? "dark" : "light"; } catch { return "dark"; }
+    });
+    const [qpCodeWrap, setQpCodeWrap] = React.useState(() => {
+      try { return localStorage.getItem("dsh-wallpaper-engine:code-wrap") !== "0"; } catch { return true; }
+    });
+    const toggleQpCodeWrap = (on) => {
+      const next = on === true;
+      setQpCodeWrap(next);
+      try { localStorage.setItem("dsh-wallpaper-engine:code-wrap", next ? "1" : "0"); } catch { /* ignore */ }
+      try {
+        if (document.body) {
+          if (next) document.body.setAttribute("data-we-code-wrap", "on");
+          else document.body.removeAttribute("data-we-code-wrap");
+        }
+      } catch { /* ignore */ }
+    };
     // 侧栏「创意工坊」页内下钻开关（与「壁纸属性」下钻互斥；纯 UI 本地态，不落盘）。
     const [qpWorkshopOpen, setQpWorkshopOpen] = React.useState(false);
     const toggleFontSection = () => {
@@ -1027,8 +1090,10 @@
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
     // macOS 实测 ~10s，收起态下拉根本不可见，不付）。TTL 内是空操作。
     React.useEffect(() => {
-      if (qpTab === "appearance" && fontOpen && sel.fontCustom) ensureSystemFonts(false);
-    }, [qpTab, fontOpen, sel.fontCustom]);
+      if (qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom))) {
+        ensureSystemFonts(false);
+      }
+    }, [qpTab, qpAppearanceSubTab, fontOpen, sel.fontCustom]);
     const switchView = (v) => {
       if (v === view) return;
       setView(v);
@@ -1062,6 +1127,16 @@
     // 虚拟滚动的测量锚点：挂在下面列表容器上（qpVirtWindow 的 effect 只在浏览器跑，
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
+    // 回调 ref：el 迟到（列表在 !sel.loaded 分支之后才挂）时也要重测窗口 ——
+    // 只靠 count 变化的话，首帧 el 为 null 的这次机会丢掉后就再无第二次（#340 同族）。
+    const [listNode, setListNode] = React.useState(null);
+    // 稳定引用用 ref 懒初始化（守卫里的 React stub 只有 useState/useRef/useEffect，不提供 useCallback）。
+    const attachRefHolder = React.useRef(null);
+    if (!attachRefHolder.current) {
+      attachRefHolder.current = (node) => { listRef.current = node; setListNode(node); };
+    }
+    const attachListRef = attachRefHolder.current;
+    const importInputRef = React.useRef(null);
 
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
@@ -1108,12 +1183,15 @@
     const cardsView = view === "cards";
     const vGap = cardsView ? QP_CARD_GAP : QP_ROW_GAP;
     const vItemH = cardsView ? QP_CARD_H : QP_ROW_H;
-    const vwin = qpVirtWindow(listRef, filtered.length, vItemH, vGap, cardsView);
+    const vwin = qpVirtWindow(listRef, filtered.length, vItemH, vGap, cardsView, undefined, listNode);
     const vMeasured = vwin.cards === cardsView && vwin.cols > 0;
     const vStart = vMeasured ? Math.min(vwin.start, filtered.length) : 0;
+    // 未测量（首帧 / 刚切视图）不住静默截断：全量渲染，量完的下一帧立刻收窄。
+    // 以前这里退化成 QP_VP_FIRST=30 且不放 spacer ⇒ 尾部条目永远不可见、连滚动条都没有
+    // （工坊副本正好排在库存末尾，实测就是这么"消失"的）。
     const vEnd = vMeasured
       ? Math.max(vStart, Math.min(vwin.end, filtered.length))
-      : Math.min(QP_VP_FIRST, filtered.length);
+      : filtered.length;
     const rows = filtered.slice(vStart, vEnd);
     const rowsAfter = filtered.length - vStart - rows.length;
     // 占位行高按**网格行**折算：行数 × 行距 − 一个 gap（spacer 自己与相邻行之间还各隔
@@ -1132,7 +1210,7 @@
     // 设置页同名页签 —— 玻璃详细调节仍只在侧栏（本页，折叠块），设置页那边留玻璃预设、
     // 全量配置与**字体节**（三次修订后字体节两档都画）；播放页的出图来源 /
     // 实时帧仍住设置页。
-    const foot = qpTab === "appearance"
+    const foot = Object.assign({ sel, importInputRef }, qpTab === "appearance"
       ? {
         label: weT("更多外观设置 ›"),
         target: "appearance",
@@ -1148,12 +1226,15 @@
           label: weT("壁纸引擎设置 ›"),
           target: "",
           title: weT("打开设置对话框的「壁纸引擎」分区（外观 / 播放 / 系统与全部配置）"),
-        };
+        });
 
-    return React.createElement("div", { className: "we-qp we-qp--" + dock },
+    return React.createElement("div", {
+      className: "we-qp we-qp--" + dock + (qpTab === "appearance" ? " we-qp--appearance" : ""),
+      "data-we-qp-view": qpTab,
+    },
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderTabs(qpTab, switchQpTab),
-      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观」「播放」专注实时调参（对标 Prismux）。
+      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观与玻璃」「播放」专注实时调参（1:1 对标 Prismux）。
       qpTab === "wallpaper" && React.createElement("div", { className: "we-qp__entryrow" },
         propsAvailable ? qpRenderPropsButton(qpTab, switchQpTab) : null,
         React.createElement("button", {
@@ -1179,6 +1260,9 @@
             activeGlassZone, onSelectGlassZone: setActiveGlassZone,
             glassZonesExpandAll, onToggleGlassZonesExpandAll: toggleGlassZonesExpandAll,
             cornersOpen, onToggleCornersSection: toggleCornersSection,
+            appearanceSubTab: qpAppearanceSubTab, onAppearanceSubTab: switchQpAppearanceSubTab,
+            typoPolarity: qpTypoPolarity, onTypoPolarity: setQpTypoPolarity,
+            codeWrap: qpCodeWrap, onCodeWrap: toggleQpCodeWrap,
             paneWidth: paneW,
           })
           : qpTab === "playback"
@@ -1187,7 +1271,7 @@
         !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && (
           qpWorkshopOpen
             ? qpRenderWorkshopPane(sel, true)
-            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView)
+            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachListRef)
         ),
       ),
       qpRenderFoot(foot),

@@ -587,6 +587,61 @@ function applyEffects(opts) {
   // 音量滑块自己在处理器里同步（onVideoVolume），其余字段与它无关。
   if (!live) syncSceneAudio(selection);
 
+  // ── Prismux 对标：三态主题模式 / Beta 单层挖孔内圆角态 / Beta 专属六大主题基底 / 思考态动图尺寸 ──
+  const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
+  // 玻璃 = 宿主 theme 服务里注册的独立主题 id：服务在时属性由快照回写（设置变动时不能硬写设置值，
+  // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
+  const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
+  if (!glassThemeReady) {
+    // 宿主设置尚未合并时 tm 只是默认值（glass）：此时写属性会在浅/深用户启动瞬间
+    // 闪一帧玻璃。没把握就撤掉属性，等 hostLoaded 后的那次 applyEffects 再写。
+    // 玻璃子包未跑时同样不能写 glass：回落到宿主当前浅/深偏好（快照），避免无配方玻璃。
+    if (selection.hostLoaded === true) {
+      const glassRowOff = tm === "glass"
+        && typeof glassComponentAvailable === "function" && !glassComponentAvailable();
+      const fallbackMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || "light";
+      document.body.setAttribute("data-we-theme-mode", glassRowOff ? fallbackMode : tm);
+    } else document.body.removeAttribute("data-we-theme-mode");
+  }
+  // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 重新写一次 setTheme。
+  if (typeof glassThemeReassert === "function") glassThemeReassert();
+  // 启动即玻璃态时按记忆恢复文字阴影（hostLoaded 之后才有可信的 themeMode；enter 幂等）。
+  if (tm === "glass" && selection && selection.hostLoaded === true
+    && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
+  const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
+  // 玻璃态（含旧版玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
+  if (liveMode === "glass") s.removeProperty("--we-chat-veil");
+  // 浅色/深色模式下纵深兜底撤除所有旧版侧栏圆角属性，防止子包尚未同步前出现圆角残留（原参数保留）。
+  if (liveMode === "light" || liveMode === "dark") {
+    document.body.removeAttribute("data-we-left-sidebar-radius");
+    document.body.removeAttribute("data-we-right-sidebar-radius");
+    document.body.removeAttribute("data-we-left-sidebar-square");
+    document.body.removeAttribute("data-we-right-sidebar-square");
+    s.removeProperty("--we-left-sidebar-radius");
+    s.removeProperty("--we-right-sidebar-radius");
+  }
+  // Beta 玻璃圆角态与主题基底严格仅在玻璃模式下生效：切至浅色/深色时自动失活但保留原参数。
+  const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
+  const wasInnerBetaOn = typeof document.body.getAttribute === "function"
+    && document.body.getAttribute("data-we-inner-corners-beta") === "on";
+  if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
+  else document.body.removeAttribute("data-we-inner-corners-beta");
+  // 主题基底门控在 Beta 内圆角开启时生效：玻璃态叠光影层，浅色/深色态完全退场。
+  const tb = innerBetaOn && typeof selection.glassThemeBase === "string"
+    && selection.glassThemeBase && selection.glassThemeBase !== "pure"
+    ? selection.glassThemeBase : "";
+  if (tb) document.body.setAttribute("data-we-theme-base", tb);
+  else document.body.removeAttribute("data-we-theme-base");
+  if (typeof syncWeShellCutoutRuntime === "function" && (!live || !innerBetaOn)) syncWeShellCutoutRuntime(innerBetaOn);
+  // Beta ↔ 旧版切换时同步重算玻璃表面底板，确保关掉 Beta 后旧版侧栏底板与圆角立刻恢复无残留。
+  if (!live && wasInnerBetaOn !== innerBetaOn && liveMode === "glass"
+    && typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection);
+  // 尺寸不再经 --we-thinking-size 传（没有任何 CSS 读它，写而无人读会被 verify-glass-surfaces 判红）：
+  // 图标尺寸由 thinking-indicator.js 的 iconInfo.sizePx 直接写 inline style。
+  if (selection.thinkingIndicatorPixelCrisp === true) document.body.setAttribute("data-we-thinking-crisp", "on");
+  else document.body.removeAttribute("data-we-thinking-crisp");
+  if (!live && typeof syncThinkingIndicatorRuntime === "function") syncThinkingIndicatorRuntime();
+
   // Scrim immediacy: some composited/kiosk environments do not repaint a
   // z-index:-1 layer promptly when only an inherited CSS variable changes.
   // Write the resolved color DIRECTLY onto the scrim element's inline style and
@@ -641,6 +696,13 @@ function clearEffects() {
   //    全局玻璃量 / 逐面釉层变量 / 门控属性 / 软渲染钩子 / 额外补雾化标签都由那一层成对收走。
   document.body.removeAttribute("data-we-adapter"); // 适配目标钩子随 fiber 注销
   document.body.removeAttribute("data-we-mica"); // #73 Mica 能力钩子随 fiber 注销
+  document.body.removeAttribute("data-we-theme-mode");
+  document.body.removeAttribute("data-we-theme-base");
+  document.body.removeAttribute("data-we-inner-corners-beta");
+  document.body.removeAttribute("data-we-thinking-crisp");
+  if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
+  if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
+  if (typeof glassThemeDispose === "function") glassThemeDispose(); // 注销玻璃主题 id，宿主回落持久化偏好
   // 画布兜底色写在根元素上（见 src/live-layer.js 的 refreshUnderlayColor）：它不在
   // body 的变量表里，必须显式撤掉 —— 否则禁用插件后根元素会一直带着上一张壁纸的颜色。
   clearUnderlayColor();

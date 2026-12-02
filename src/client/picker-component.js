@@ -39,7 +39,6 @@ function WallpaperPicker() {
   // 画面滑块（暗化 / 壁纸透明度 / 壁纸模糊 / 亮度 / 对比度 / 饱和度）与外观细调
   //（配色 / 玻璃颜色 / 玻璃透明度 / 边框 / 雾化）：处理器见「外观 / 画面处理器」段
   //（快捷播放面板共用同一份实现）。
-  // 主题随壁纸的开关处理器同「外观 / 画面处理器」段。
 
   // 出图来源：当前场景壁纸在「自动 ⇄ 自定义画面」之间切换（按壁纸记忆）。
   // 只有一档可切（没导入自定义画面）时**不动** —— 避免"点了没反应"。
@@ -257,12 +256,51 @@ function WallpaperPicker() {
   const [pickerCornersOpen, togglePickerCornersSection] = usePickerSectionOpen(PICKER_CORNERS_OPEN_KEY, false);
   const [pickerPresetsOpen, togglePickerPresetsSection] = usePickerSectionOpen(PICKER_PRESETS_OPEN_KEY, true);
 
-  // 本机字体清单的触发点**两处都有**（三次修订）：字体节回到设置页之后，
-  // 这里也要一份 —— 否则「全局字族」那排下拉在本档是空的死旋钮（清单由宿主现扫描）。
-  // 三条门与侧栏那侧同形：停在外观页 + 字体节展开 + 字体自定义打开；TTL 内是空操作。
+  // 1:1 Prismux 外观顶部分段子页签（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）+ 字体排版局部 UI 态
+  const [pickerAppearanceSubTab, setPickerAppearanceSubTab] = React.useState(() => {
+    try {
+      const saved = localStorage.getItem("dsh-wallpaper-engine:picker-appearance-subtab");
+      if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
+    } catch { /* ignore */ }
+    return "theme";
+  });
+  const switchPickerAppearanceSubTab = (id) => {
+    if (id !== "theme" && id !== "glass" && id !== "typography" && id !== "beta") return;
+    setPickerAppearanceSubTab(id);
+    try { localStorage.setItem("dsh-wallpaper-engine:picker-appearance-subtab", id); } catch { /* ignore */ }
+  };
+  const [pickerTypoPolarity, setPickerTypoPolarity] = React.useState(() => {
+    try { return document.body && document.body.hasAttribute("data-ds-dark-theme") ? "dark" : "light"; } catch { return "dark"; }
+  });
+  const [pickerCodeWrap, setPickerCodeWrap] = React.useState(() => {
+    try { return localStorage.getItem("dsh-wallpaper-engine:code-wrap") !== "0"; } catch { return true; }
+  });
+  const togglePickerCodeWrap = (on) => {
+    const next = on === true;
+    setPickerCodeWrap(next);
+    try { localStorage.setItem("dsh-wallpaper-engine:code-wrap", next ? "1" : "0"); } catch { /* ignore */ }
+    try {
+      if (document.body) {
+        if (next) document.body.setAttribute("data-we-code-wrap", "on");
+        else document.body.removeAttribute("data-we-code-wrap");
+      }
+    } catch { /* ignore */ }
+  };
   React.useEffect(() => {
-    if (activeTab === "appearance" && pickerFontOpen && sel.fontCustom) ensureSystemFonts(false);
-  }, [activeTab, pickerFontOpen, sel.fontCustom]);
+    try {
+      if (document.body) {
+        if (pickerCodeWrap) document.body.setAttribute("data-we-code-wrap", "on");
+        else document.body.removeAttribute("data-we-code-wrap");
+      }
+    } catch { /* ignore */ }
+  }, [pickerCodeWrap]);
+
+  // 本机字体清单的触发点**两处都有**（三次修订）：切到「字体与排版」子页签或展开字体节即预拉系统字体清单。
+  React.useEffect(() => {
+    if (activeTab === "appearance" && (pickerAppearanceSubTab === "typography" || (pickerFontOpen && sel.fontCustom))) {
+      ensureSystemFonts(false);
+    }
+  }, [activeTab, pickerAppearanceSubTab, pickerFontOpen, sel.fontCustom]);
 
   // 侧栏深链（快捷播放面板底栏的「更多外观设置 ›」/「更多播放设置 ›」）：请求"打开
   // 设置页后停在哪一页"。打开对话框由 src/ui/sidebar-right.js 的 DOM 路径负责，这里只管
@@ -438,7 +476,10 @@ function WallpaperPicker() {
       onToggleUiColorCustom, onUiColorElement,
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
       onGlassOpticsSurface,
-      officialColorOf, onAccent, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onTextShadow, onToggleFontCustom, onToggleThemeFollow, sel,
+      onChatVeil, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta,
+      onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif, onResetThinkingGif,
+      officialColorOf, onAccent, onScrim, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onTextShadow, onToggleFontCustom, sel,
       // 玻璃 UI 子项开关 + 独立配置 + 独立参数（见 onToggleChildIndependent 那段注释）
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
       // 二次修订：设置页也**支持隐藏**这几节（默认全展开）——
@@ -453,11 +494,14 @@ function WallpaperPicker() {
       // 全局 UI 配色 / 全局字体）节头右端各一枚 ↺。
       onResetModule,
       presetsOpen: pickerPresetsOpen, onTogglePresetsSection: togglePickerPresetsSection,
+      appearanceSubTab: pickerAppearanceSubTab, onAppearanceSubTab: switchPickerAppearanceSubTab,
+      typoPolarity: pickerTypoPolarity, onTypoPolarity: setPickerTypoPolarity,
+      codeWrap: pickerCodeWrap, onCodeWrap: togglePickerCodeWrap,
     });
     if (activeTab === "playback") return React.createElement(React.Fragment, null,
       renderEffectsTab({
         setSetting, setTransient,
-        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onObjectFit, onOpenPicker, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAutoQuality, onSceneSoftRenderPause, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, sel, setPickerOpener,
+        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onObjectFit, onOpenPicker, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAutoQuality, onSceneSoftRenderPause, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, sel, setPickerOpener,
       }),
       renderAudioTab({
         setSetting, setTransient,

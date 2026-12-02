@@ -85,18 +85,169 @@ function weComponentVisibleOf(components, name) {
   // 与上一版的差别只有一处：**「玻璃 UI」与「侧边栏圆角」对调**（前者上移到细节之后）。
   // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
+  // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
+  // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
+  // 保持全量可达校验同时让真实界面彻底告别旧版 6 条折叠长墙。
+  function weAppearanceTabLocks(sel) {
+    const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+      || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
+    const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
+    const nonGlass = themeNow !== "glass";
+    const glassLocked = nonGlass || betaOn;
+    const glassReason = nonGlass
+      ? weT("浅色 / 深色模式下已禁用玻璃圆角设置")
+      : (betaOn ? weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节") : "");
+    const betaLocked = nonGlass;
+    const betaReason = nonGlass ? weT("浅色 / 深色模式下已禁用 Beta 玻璃圆角") : "";
+    return { themeNow, betaOn, glassLocked, glassReason, betaLocked, betaReason };
+  }
+
+  function renderAppearanceSubTabBar(ctx) {
+    const { appearanceSubTab, onAppearanceSubTab, surface, sel, onResetModule } = ctx;
+    if (!appearanceSubTab || appearanceSubTab === "all" || typeof onAppearanceSubTab !== "function") return null;
+    const isSidebar = surface === "sidebar";
+    const locks = weAppearanceTabLocks(sel);
+    const betaOn = locks.betaOn;
+    const effectiveTab = ((appearanceSubTab === "glass" && locks.glassLocked)
+      || (appearanceSubTab === "beta" && locks.betaLocked))
+      ? "theme"
+      : appearanceSubTab;
+    const tabs = [
+      { id: "theme", label: isSidebar ? weT("主题配色") : weT("主题与配色") },
+      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
+      { id: "typography", label: isSidebar ? weT("字体排版") : weT("字体与排版") },
+      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true, locked: locks.betaLocked, lockReason: locks.betaReason },
+    ];
+    return React.createElement("div", {
+      className: "we-pmx-subbar" + (isSidebar ? " is-compact" : ""),
+      key: "appearance-subbar",
+    },
+      React.createElement("div", {
+        className: "we-pmx-subtabs",
+        role: "tablist",
+        "aria-label": weT("外观子分区"),
+      },
+        tabs.map((t) => {
+          const locked = t.locked === true;
+          const active = !locked && effectiveTab === t.id;
+          return React.createElement("button", {
+            key: t.id,
+            type: "button",
+            role: "tab",
+            disabled: locked,
+            "aria-disabled": locked ? "true" : undefined,
+            "aria-selected": active ? "true" : "false",
+            title: locked ? t.lockReason : undefined,
+            className: "we-pmx-subtab"
+              + (active ? " is-active" : "")
+              + (locked ? " is-locked" : "")
+              + (t.isBeta ? " is-beta" : "")
+              + (t.isBeta && betaOn && !locked ? " is-beta-on" : ""),
+            onClick: () => { if (!locked) onAppearanceSubTab(t.id); },
+          },
+            locked && React.createElement("svg", {
+              className: "we-pmx-subtab-lock",
+              viewBox: "0 0 16 16",
+              width: "11",
+              height: "11",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: "1.8",
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              "aria-hidden": "true",
+            },
+              React.createElement("rect", { x: "3", y: "7.2", width: "10", height: "6.8", rx: "1.8" }),
+              React.createElement("path", { d: "M5.2 7.2V5.1a2.8 2.8 0 0 1 5.6 0v2.1" }),
+            ),
+            React.createElement("span", null, t.label),
+            t.isBeta && betaOn && !locked && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
+          );
+        }),
+      ),
+      !isSidebar && typeof onResetModule === "function" && React.createElement("div", { className: "we-pmx-subbar-actions" },
+        React.createElement("button", {
+          type: "button",
+          className: "we-picker__btn we-pmx-subbar-btn",
+          title: weT("把当前外观子分区的参数恢复为默认值"),
+          onClick: () => {
+            if (effectiveTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
+            else if (effectiveTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
+            else if (effectiveTab === "typography") { onResetModule("font"); }
+            else if (effectiveTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
+          },
+        }, weT("恢复默认")),
+      ),
+    );
+  }
+
   function renderAppearanceTab(ctx) {
     const { } = ctx;
-    // 高频在前的精简顺序（设置页与侧边栏同序）：
-    // 主题预设（设置页）→ 玻璃材质 → 区域玻璃 → 主题 → 细节 → 侧边栏圆角 → 全局 UI 配色 → 全局字体。
+    const subTab = (ctx && typeof ctx.appearanceSubTab === "string" && ctx.appearanceSubTab) ? ctx.appearanceSubTab : "all";
+    const tabbed = subTab !== "all";
+    // 在真实界面分段模式下，切换到某子页签即直接展开对应功能卡，彻底告别折叠条堆叠噪声。
+    const effectiveCtx = tabbed
+      ? Object.assign({}, ctx, {
+        tabbedAppearance: true,
+        uiColorOpen: true,
+        glassUiOpen: true,
+        glassZonesOpen: true,
+        detailOpen: true,
+        cornersOpen: true,
+        fontOpen: true,
+      })
+      : ctx;
     const registered = wePanelSectionsOf("appearance")
       .filter((section) => section.id !== "glass")
       .map((section) => (
-        React.createElement(React.Fragment, { key: section.id }, section.render(ctx))
+        React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
+    if (tabbed) {
+      // 浅/深色模式下统一锁定「玻璃圆角」与「Beta」页签；玻璃态开启 Beta 时锁定「玻璃圆角」页签；
+      // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
+      const locks = weAppearanceTabLocks(effectiveCtx.sel);
+      const effectiveSubTab = ((subTab === "glass" && locks.glassLocked)
+        || (subTab === "beta" && locks.betaLocked))
+        ? "theme"
+        : subTab;
+      let body = null;
+      if (effectiveSubTab === "theme") {
+        body = React.createElement(React.Fragment, null,
+          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
+          renderAppearanceUiColorSection(effectiveCtx),
+          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
+        );
+      } else if (effectiveSubTab === "glass") {
+        // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
+        body = React.createElement(React.Fragment, null,
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
+          renderAppearanceSidebarCornersSection(effectiveCtx),
+        );
+      } else if (effectiveSubTab === "typography") {
+        body = registered.length
+          ? React.createElement(React.Fragment, null, registered)
+          : React.createElement("div", { className: "we-picker__section", key: "typography-unavailable" },
+              React.createElement("div", { className: "we-picker__section-head" },
+                React.createElement("span", { className: "we-picker__section-label" }, weT("字体排版")),
+              ),
+              React.createElement("div", { className: "we-picker__hint" },
+                weT("字体排版需要「字体」子包；当前子包未启用或未加载。")),
+            );
+      } else if (effectiveSubTab === "beta") {
+        const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "betaZones" }));
+        body = typeof renderAppearanceBetaSection === "function"
+          ? renderAppearanceBetaSection(effectiveCtx, betaZonesCard)
+          : null;
+      }
+      return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": effectiveSubTab },
+        renderAppearanceSubTabBar(Object.assign({}, ctx, { appearanceSubTab: effectiveSubTab })),
+        body,
+      );
+    }
     return React.createElement(React.Fragment, null,
-      renderAppearanceGlassSection(ctx),
       renderAppearanceThemeSection(ctx),
+      renderAppearanceGlassSection(ctx),
       renderAppearanceDetailSection(ctx),
       renderAppearanceSidebarCornersSection(ctx),
       renderAppearanceUiColorSection(ctx),
@@ -133,20 +284,19 @@ function weComponentVisibleOf(components, name) {
 
   function renderAudioTab(ctx) {
     const { onToggleAudio, onVideoVolume, sel } = ctx;
-    // 声音：壁纸音轨（视频 / 场景内嵌 MP4 / 场景包内音频共用一套设置）。
-    // 系统音频反应 / 媒体信息两键**恒为常开**（schema kind 'const'）：
-    // 面板不提供页面定义，运行时两侧一律按默认接入读值。
+    // 声音控制：壁纸音轨（视频 / 场景内嵌 MP4 / 场景包内音频共用一套设置）。
+    // 按 Prismux 播放面板顺序：开关置顶、音量滑块紧随其后。
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__section" },
         React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("声音")),
+          React.createElement("span", { className: "we-picker__section-label" }, weT("声音控制")),
         ),
-        SliderRow(weT("音量"), 0, 100, 5,
-          Math.round((Number(sel.videoVolume) || 0) * 100), onVideoVolume, "%"),
         switchRow(weT("壁纸音轨"), sel.videoAudioEnabled !== false, () => onToggleAudio(), {
-          hint: weT("关闭=静音（保留音量数值）· 开启时音量 0 自动 50%"),
+          hint: weT("关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%"),
           tooltip: weT("视频壁纸与场景壁纸（内嵌 MP4 音轨 / 包内独立音频）共用；默认静音，开启时若音量为 0 会自动提到 50%"),
         }),
+        SliderRow(weT("音量"), 0, 100, 5,
+          Math.round((Number(sel.videoVolume) || 0) * 100), onVideoVolume, "%"),
       ),
     );
   }
@@ -223,31 +373,33 @@ function weComponentVisibleOf(components, name) {
     const rateSec = playbackSections.find((s) => s.id === "wallpaper-playback-rate");
     const extraSecs = playbackSections.filter((s) => s.id !== "wallpaper-fit" && s.id !== "wallpaper-playback-rate");
     // ── 对标 Prismux PlaybackSections：按职责拆分为精简独立卡片，告别 20 项单卡大墙 ──
+    const showPlaybackPower = (rateSec && sel.type === "video")
+      || (typeof ctx.onPauseOnHidden === "function" || typeof ctx.onPauseOnBlur === "function");
     return React.createElement(React.Fragment, null,
       renderEffectsSlidersSection(ctx),
       React.createElement("div", { className: "we-picker__section", key: "fx-framing" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("构图与适配")),
+          React.createElement("span", { className: "we-section-head-meta" }, weT("双击标签复位")),
         ),
         fitSec ? fitSec.render(ctx) : null,
-        sidebarSurface
-          ? React.createElement("details", { className: "we-picker__adv-fold", key: "fx-framing-fold" },
-              React.createElement("summary", null, weT("取景偏移与缩放")),
-              React.createElement("div", { className: "we-picker__adv-fold-body" },
-                renderEffectsFramingControls(ctx),
-              ),
-            )
-          : React.createElement(React.Fragment, null,
-              fitSec && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
-              renderEffectsFramingControls(ctx),
-            ),
+        fitSec && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+        renderEffectsFramingControls(ctx),
       ),
       renderEffectsScrimSection(ctx),
-      rateSec && sel.type === "video" && React.createElement("div", { className: "we-picker__section", key: "fx-video-rate" },
+      showPlaybackPower && React.createElement("div", { className: "we-picker__section", key: "fx-video-rate" },
         React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("视频播放")),
+          React.createElement("span", { className: "we-picker__section-label" }, weT("播放与节能")),
         ),
-        rateSec.render(ctx),
+        rateSec && sel.type === "video" ? rateSec.render(ctx) : null,
+        typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
+          key: "fx-pause-hidden",
+          hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
+        }),
+        typeof ctx.onPauseOnBlur === "function" && switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
+          key: "fx-pause-blur",
+          hint: weT("切到其他应用时暂停渲染"),
+        }),
       ),
       renderEffectsLiveSection(ctx),
       renderEffectsSourceSection(ctx),
@@ -328,10 +480,9 @@ function weComponentVisibleOf(components, name) {
   // 所以说明文字只能写在函数外面 —— 见 test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』。
   function renderExtensionsTab(ctx) {
     const { onResetModule } = ctx;
-    // ── D3 可见面 gate（ADR-0013 D3①/D3③）：该组件行关掉 ⇒ **整块不渲染**（返回 null，
-    // 界面不显示；配置项由调用方按同一判据隐藏）。判据：test/verify-component-visibility.mjs
-    // 的"声明落点必须被 gate"双向对账。唯一实现在 src/client.js 的 weComponentVisible。
-    if (!weComponentVisibleOf(ctx.sel && ctx.sel.inventory && ctx.sel.inventory.components, 'mascot-avatar')) return null;
+    // ⚠️ 本页签**不**整块 gate：mascot-avatar 行只该藏它自己的头像模块（已在
+    // renderAvatarIsland 里 gate），整页 gate 会连带隐藏 pet-link / fx / parallax
+    // 这些**别的组件行**的模块（关一行却藏了整页，属于过度隐藏）。
     const modules = extensionModules();
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__section" },

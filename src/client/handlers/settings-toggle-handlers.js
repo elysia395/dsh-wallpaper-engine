@@ -59,3 +59,97 @@ function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit();
 function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
+
+// ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──
+function onThemeMode(mode) {
+  const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
+  if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
+  const wasGlass = selection.themeMode === "glass";
+  // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
+  if (wasGlass && next !== "glass" && typeof glassThemeRememberTextShadow === "function") {
+    glassThemeRememberTextShadow(selection.textShadow === true);
+  }
+  setSetting("themeMode", next);
+  // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
+  if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {
+    glassThemeEnterTextShadow();
+  }
+  try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
+  // 玻璃 = 宿主 theme 服务里注册的独立主题 id；浅/深 = 宿主原生偏好。统一走 glassThemeApply，
+  // 不借 theme-follow 的写入通道（那条通道是「随壁纸自动改」的让位记账，混用会把用户切换还回去）。
+  const applied = (typeof glassThemeApply === "function") ? glassThemeApply(next, { explicit: true }) : false;
+  if (!applied && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", next);
+  }
+  applyEffects();
+  emit();
+}
+function onGlassThemeBase(baseId) {
+  setSetting("glassThemeBase", String(baseId || "pure"));
+  applyEffects();
+  emit();
+}
+function onGlassInnerCornersBeta(e) {
+  setSetting("glassInnerCornersBeta", e.target.checked === true);
+  applyEffects();
+  emit();
+}
+function onToggleThinkingIndicator(enabled) {
+  setSetting("thinkingIndicatorEnabled", enabled === true);
+  // 关 ⇒ applyEffects 会走到 syncThinkingIndicatorRuntime 的 dispose 分支，立刻撤掉注入节点、还原原生。
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorMode(mode) {
+  setSetting("thinkingIndicatorMode", mode === "custom" ? "custom" : "default");
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorSize(px) {
+  const clamped = Math.max(28, Math.min(48, Math.round(Number(px) || 36)));
+  setSetting("thinkingIndicatorSize", clamped);
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorPixelCrisp(on) {
+  setSetting("thinkingIndicatorPixelCrisp", on === true);
+  applyEffects();
+  emit();
+}
+async function onUploadThinkingGif(file, dims) {
+  const rawType = String((file && file.type) || "").toLowerCase().trim();
+  const fname = String((file && file.name) || "").toLowerCase();
+  const ctype = (rawType === "image/gif" || rawType === "image/png" || rawType === "image/webp")
+    ? rawType
+    : (/\.png$/.test(fname) ? "image/png" : (/\.webp$/.test(fname) ? "image/webp" : "image/gif"));
+  const res = await apiFetch("/wallpaper-engine/thinking-gif", {
+    method: "POST",
+    headers: { "Content-Type": ctype },
+    body: file,
+    parse: "always",
+  });
+  const data = res && res.data ? res.data : {};
+  if (!res || !res.ok || !data.name) {
+    return { ok: false, error: hostFailureReason(res) };
+  }
+  const w = dims && dims.w ? dims.w : 0;
+  const h = dims && dims.h ? dims.h : 0;
+  const dimPart = (w > 0 && h > 0) ? (w + "×" + h + " · ") : "";
+  const meta = dimPart + formatThinkingBytes(Number(data.bytes) || file.size || 0);
+  setSetting("thinkingIndicatorFile", data.name);
+  setSetting("thinkingIndicatorMode", "custom");
+  setSetting("thinkingIndicatorMeta", meta);
+  if (w > 0 && h > 0 && w <= 64 && h <= 64) setSetting("thinkingIndicatorPixelCrisp", true);
+  applyEffects();
+  emit();
+  return { ok: true };
+}
+async function onResetThinkingGif() {
+  try { await apiDelete("/wallpaper-engine/thinking-gif"); } catch { /* ignore */ }
+  setSetting("thinkingIndicatorMode", "default");
+  setSetting("thinkingIndicatorFile", "");
+  setSetting("thinkingIndicatorMeta", "");
+  applyEffects();
+  emit();
+}

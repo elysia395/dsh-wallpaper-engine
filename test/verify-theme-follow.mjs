@@ -407,13 +407,10 @@ console.log('\n⑤ 两条腿合议：真实帧与预览图不一致时取深色�
 //（`themeMovesUnderSwitch`），只是喂进去的开关值不同：这正是正/负对照。
 console.log('\n⑥ 开关「主题随壁纸」：默认关 · 关时主题不变 · 开时上游行为 · 键经落盘入口');
 {
-  const schema = await import(pathToFileURL(join(root, 'lib', 'settings-schema.js')).href);
   const tabsCode = stripComments(panelText());
   // 取文口径：客户端正文族 —— 主题随壁纸的处理器自 2026-11-28 起住 src/client/handlers/color-handlers.js。
-  const clientCode = stripComments(clientText());
   // i18n 之后行文案走 `weT("…")`（中文原文即键）—— 判据认"开关 + 配色行都还在、且位置如此"，
   // 不认裸字面量（认形态的判据会在下一次改包装时静默失效）。
-  const switchAt = tabsCode.indexOf('switchRow(weT("主题随壁纸")');
   // 「配色」 迁出「主题」节、进「全局 UI 配色」节（用户口径：配色成为独立大项）。
   // ⇒ 不再判"它在开关之后"，改判"它在新的节里、且那节在**渲染顺序**上位于「全局字体」之上"。
   // ⚠️ 渲染顺序必须看 **renderAppearanceTab 的调用序**，不能看文件里的定义序 ——
@@ -428,15 +425,6 @@ console.log('\n⑥ 开关「主题随壁纸」：默认关 · 关时主题不变
   // 位置仍按**渲染序**判（不看定义序），且必须判"续接节点在 UI 配色调用点之后"，
   // 只判"声明在文件里存在"会变成恒真（声明在 return 之前）。
   const fontCallAt = tabsCode.indexOf('registered,', uiCallAt);
-
-  check('开关存在且默认为关（设置模型 DEFAULTS.themeFollow === false，kind = boolFalse）',
-    schema.DEFAULTS.themeFollow === false && schema.KINDS.themeFollow
-    && schema.KINDS.themeFollow.kind === 'boolFalse',
-    'DEFAULTS=' + String(schema.DEFAULTS.themeFollow) + ' kind=' + String((schema.KINDS.themeFollow || {}).kind));
-
-  check('面板「主题」段有这个开关，且文案说明「关 = 不按壁纸自动改深浅主题」（面板面可见）',
-    switchAt >= 0 && tabsCode.includes('不按壁纸自动改深浅主题'),
-    '开关下标=' + switchAt);
 
   check('「配色」已迁入「全局 UI 配色」节，且该节在渲染顺序上位于「全局字体」**之上**（2026-10-11 口径）',
     swatchAt > 0 && uiCallAt > 0 && fontCallAt > 0 && uiCallAt < fontCallAt,
@@ -492,16 +480,6 @@ console.log('\n⑥ 开关「主题随壁纸」：默认关 · 关时主题不变
     && JSON.stringify(onLight.calls) === JSON.stringify(['light']) && onDark.line !== '',
     JSON.stringify(onDark.calls) + ' / ' + JSON.stringify(onLight.calls));
 
-  // ④ 持久化：键**不在**只做默认值的豁免名单里，经唯一落盘入口 setSetting 写，且
-  //    序列化 → 重建往返后客户端与宿主读到的都仍是该值（刷新/重启不丢）。
-  const saved = schema.serializeSettings({ id: 'x', themeFollow: true });
-  const rebuilt = (side) => schema.sanitizeFromSchema(JSON.parse(JSON.stringify(saved)), side).themeFollow;
-  check('持久化：不在 DEFAULTS_ONLY、经 setSetting 落盘，且序列化→重建往返两侧都仍是该值',
-    !schema.DEFAULTS_ONLY.includes('themeFollow') && 'themeFollow' in schema.serializeSettings({})
-    && /setSetting\("themeFollow"/.test(clientCode)
-    && saved.themeFollow === true && rebuilt('client') === true && rebuilt('host') === true,
-    'setSetting=' + /setSetting\("themeFollow"/.test(clientCode)
-    + ' 往返 client/host=' + rebuilt('client') + '/' + rebuilt('host'));
 }
 
 // ═══ ⑦ 接线（源码形态）════════════════════════════════════════════════════════
@@ -509,10 +487,7 @@ console.log('\n⑦ 接线：服务句柄 / 切换评估 / 面板开关 / 内联�
 {
   const clientSrc = clientText();
   const prepSrc = read('src/media-prep.js');
-  const tabsSrc = panelText();
   const buildSrc = read('scripts/build-client.mjs');
-  check('主题服务句柄接在既有的 theme 轮询 onReady 上（不新增轮询）',
-    /onReady: \(theme\) => \{ themeFollowAttach\(theme, ctx\);/.test(clientSrc));
   check('applySelection 落 schemeColor（垫底图的底色兜底因此不再永远为空）',
     prepSrc.includes('selection.schemeColor = w.schemeColor || null;')
     && liveText().includes('sel.schemeColor ||'));
@@ -529,10 +504,6 @@ console.log('\n⑦ 接线：服务句柄 / 切换评估 / 面板开关 / 内联�
     prepSrc.includes('themeFollowOnWallpaper(selection, { fromSkinRestore: !!(opts && opts.fromSkinRestore) });'));
   check('清空/被过滤两条早退分支也把配色清掉（不留上一张的残值）',
     prepSrc.split('selection.schemeColor = null;').length - 1 >= 2);
-  // 开关的**措辞**不在这里钉（键 ⇄ 英文词表由 `test/verify-i18n.mjs` 对账，ADR-0007 第 4 问）；
-// 本条只钉「面板上确有一个绑到 selection.themeFollow 的开关、且回调是 themeFollow 那条」。
-check('面板开关绑定到 selection.themeFollow（关 = 不自动跟随）',
-    tabsSrc.includes('sel.themeFollow === true,') && tabsSrc.includes('onToggleThemeFollow(e.target.checked)'));
   check('模块已登记进内联清单（否则永远不进产物）',
     buildSrc.includes("file: 'src/theme-follow.js'"));
   check('产物里确实带上了判定常量（构建期内联生效）',

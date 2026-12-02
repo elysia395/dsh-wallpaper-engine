@@ -154,6 +154,11 @@ const INLINE_MODULES = [
     markers: ['const CSS_QUICK = `', '/* ── Rope dock'],
   },
   {
+    file: 'src/styles/prismux.js',
+    why: '样式域 prismux：三态天体胶囊 · 六大主题基底 · 思考态动图卡片 · Beta 单层挖孔内圆角 · 1:1 Prismux 侧边栏与设置页视觉语言',
+    markers: ['const CSS_PRISMUX = `', '.we-theme-pill', '.we-theme-base-grid'],
+  },
+  {
     file: 'src/styles/ext.js',
     why: '样式域 ext（ADR-0016 第四刀玻璃段出户后）：「关于」页签 · 扩展槽位与三号模块',
     markers: ['const CSS_EXT = `', '/* ── 「关于」页签：静态页'],
@@ -161,8 +166,28 @@ const INLINE_MODULES = [
   {
     file: 'src/styles.js',
     why: '样式族**组装点**（域模块按本清单顺序相加；ADR-0016 第四刀起玻璃段住 packages/glass/src/glass-css.js 的 CSS_GLASS，由玻璃包自注入）',
-    markers: ['const CSS = CSS_BASE + CSS_SHELL + CSS_CHROME + CSS_SETTINGS + CSS_PANEL + CSS_QUICK + CSS_EXT;',
+    markers: ['const CSS = CSS_BASE + CSS_SHELL + CSS_CHROME + CSS_SETTINGS + CSS_PANEL + CSS_QUICK + CSS_PRISMUX + CSS_EXT;',
       'export { CSS };'],
+  },
+  {
+    file: 'src/ui/celestial-capsule.js',
+    why: '1:1 复刻 Prismux 三态天体胶囊（浅色 / 深色 / 玻璃）物理交互组件与六大主题基底元数据',
+    markers: ['function CelestialThemeCapsule(', 'const WE_THEME_BASES = ['],
+  },
+  {
+    file: 'src/ui/color-popover.js',
+    why: '全站统一圆角液态玻璃调色板 Dashboard（替代原生直角灰色 color picker）',
+    markers: ['function WeColorPopoverPill(', 'function weHexToHsv('],
+  },
+  {
+    file: 'src/ui/thinking-indicator.js',
+    why: '参考 @huanlin/dsh-plugin-prts-neuron 的思考态覆盖与 Prismux 思考态动图定制卡片',
+    markers: ['function syncThinkingIndicatorRuntime(', 'function ThinkingIndicatorCard('],
+  },
+  {
+    file: 'src/ui/shell-cutout.js',
+    why: '1:1 还原 Prismux 单层连续视口 SVG mask 挖孔内圆角玻璃（Beta）运行时',
+    markers: ['function computeWeShellCutoutGeometry(', 'function syncWeShellCutoutRuntime(', 'function disposeWeShellCutoutRuntime('],
   },
   {
     file: 'src/ui/nav-icon.js',
@@ -343,7 +368,7 @@ const INLINE_MODULES = [
   {
     file: 'src/panel-tabs/appearance.js',
     why: '「外观」页签的节渲染器与字体一族（从 src/panel-tabs.js 按域拆出）',
-    markers: ['function renderAppearanceThemeSection(ctx) {', '    const { onResetModule, onToggleThemeFollow, sel } = ctx;'],
+    markers: ['function renderAppearanceThemeSection(ctx) {', 'function renderAppearanceDetailSection(ctx) {'],
   },
   {
     file: 'src/panel-tabs/mascot.js',
@@ -517,6 +542,11 @@ const INLINE_MODULES = [
   //    weClampSurfaceColor / glassColorOf 两个纯函数**家留主包**（effects.js，染色地板判据
   //    从主包产物抽取复算），子包经 HOST_BRIDGE 键集取同一份。
   {
+    file: 'src/ui/glass-theme.js',
+    why: '「玻璃」= 宿主 theme 服务里的独立主题 id（register / setTheme / theme-change 快照回写），取代把玻璃当第三态主题模式',
+    markers: ['const GLASS_THEME_ID = "wallpaper-glass";', 'function glassThemeApply(', 'function glassThemeAttach('],
+  },
+  {
     file: 'src/effects.js',
     why: '效果应用层（设置 → DOM；契约见文件头）—— 玻璃段已出户（ADR-0016 第三刀），本文件只剩非玻璃效果',
     markers: ['let lastScrimCss = "";', 'function applyEffects(',
@@ -610,9 +640,9 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/client/handlers/color-handlers.js',
-    why: 'src/client.js 正文的 UI 配色与玻璃颜色参数处理器（全局 UI 配色的自定义开关/元素色、玻璃明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器、主题随壁纸开关）—— 构建期内联在正文之前，同处一个扁平作用域',
+    why: 'src/client.js 正文的 UI 配色与玻璃颜色参数处理器（全局 UI 配色的自定义开关/元素色、玻璃明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['const onToggleUiColorCustom = (v) => {', 'const onUiColorElement = (field, hex, live) => {',
-      'const onGlassSheenStrength = (pct, live) =>', 'const onToggleThemeFollow = (v) => {'],
+      'const onGlassSheenStrength = (pct, live) =>', 'const onChatGlassFidelity = (pct, live) =>'],
   },
   {
     file: 'src/client/handlers/reset-and-accent-handlers.js',

@@ -37,6 +37,7 @@ const HOST_BRIDGE_BINDINGS = {
   SliderRow: () => SliderRow,
   ctlText: () => ctlText,
   swatchRow: () => swatchRow,
+  WeColorPopoverPill: () => WeColorPopoverPill,
   FX_BLEND_VALUES: () => FX_BLEND_VALUES,
   // 两个注册入口（子包在上面的契约里要的就是这两个名字，不是 we* 前缀的内名）。
   registerExtensionModule: () => weRegisterExtensionModule,

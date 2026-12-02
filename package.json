@@ -101,6 +101,7 @@
     "lib/types/client.d.ts",
     "cordis.patch.yml",
     "assets/rope/",
+    "assets/thinking/",
     "assets/readme/hero-light.png",
     "assets/readme/hero-dark.png",
     "assets/readme/key-lang-zh-light.png",

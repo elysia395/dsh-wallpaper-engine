@@ -1667,38 +1667,37 @@ setTimeout(async () => {
     //    qp-tab=appearance + 两块折叠块展开）钉高级行为（独立配置往返 / 胶囊 / 触发条 /
     //    字体开关）。两边的 handler 是同一份模块级实现，bodyEl 属性断言与哪棵树无关。
     setTab('appearance');
+    // 默认子页签为「主题与配色」：主题模式 + 全局 UI 配色（6 色板 + 光标色）+ 思考态动图直接展开可见
+    const setAppearanceSubTab = (sub) => {
+      localStorage.setItem('dsh-wallpaper-engine:picker-appearance-subtab', sub);
+      localStorage.setItem('dsh-wallpaper-engine:qp-appearance-subtab', sub);
+    };
+    setAppearanceSubTab('theme');
     tree = renderPicker();   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；tree 无并发读写
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('"we-tabs__tab we-tabs__tab--active"'), 'appearance tab active:');
-    // ── 「全局 UI 配色」节：精简首屏下设置页默认收起，点开后色板与光标色全部进树。
-    assert.ok(treeText.includes('全局 UI 配色'),
-      '设置页外观必须画「全局 UI 配色」节头');
-    assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 0,
-      '设置页默认收起 ⇒ 未展开时「全局配色」色板不进树');
-    // ── 展开态（localStorage 存 "1"）⇒ 6 个全局配色色板 + 6 个光标颜色色板 + 自动键全部进树 ──
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('主题与配色') && treeText.includes('液态玻璃与圆角')
+      && treeText.includes('字体与排版') && treeText.includes('Beta 实验室'),
+      '1:1 Prismux 4 分段外观子页签栏必须在场');
+    assert.ok(treeText.includes('全局 UI 配色'), '设置页外观「主题与配色」必须画「全局 UI 配色」卡');
     assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 6,
-      '展开后 ⇒ 「全局配色」6 个色板必须进树');
-    assert.ok(/"aria-expanded":"true"[^}]*\}[^]{0,400}?全局 UI 配色/.test(treeText)
-      || /全局 UI 配色[\s\S]{0,400}?"aria-expanded":"true"/.test(treeText),
-      '「全局 UI 配色」展开后节头必须报 aria-expanded=true');
+      '分段「主题与配色」下 ⇒ 「全局配色」6 个色板直接进树（零冗余折叠条）');
     assert.equal((treeText.match(/"aria-label":"光标颜色 #[0-9a-f]{6}"/gi) || []).length, 6,
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
       '光标颜色的「自动」键仍在（= 跟随 dsh 原生，并入后不该消失）');
-    assert.ok(treeText.includes('输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）'),
+    assert.ok(treeText.includes('自定义输入框光标颜色'),
       '光标颜色仍在（并入后不该消失）');
-    // ── 反向：显式收起过（localStorage 里是 "0"）⇒ 必须尊重用户选择，色板不进树 ──
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '0');
+    // ── Beta 实验室子页签：验证主题基底严格门控在 Beta 内圆角玻璃开启之后 ──
+    setAppearanceSubTab('beta');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 0,
-      '★ 用户显式收起过（存的是 "0"）⇒ 色板不许进树（默认值不得覆盖用户选择）');
-    assert.ok(treeText.includes('全局 UI 配色'),
-      '收起态下节头仍必须在（它是重新展开的唯一入口）');
-    localStorage.setItem('dsh-wallpaper-engine:picker-ui-color-open', '1');
+    assert.ok(treeText.includes('启用 Prismux 内圆角玻璃（Beta）'), 'Beta 子页签必须有内圆角玻璃主开关');
+    assert.ok(treeText.includes('需先开启内圆角'), 'Beta 关闭时主题基底卡必须显示锁定门控状态');
+    assert.equal(bodyEl.attributes['data-we-theme-base'], undefined,
+      'Beta 内圆角关闭时 body 绝不得挂 data-we-theme-base（避免无挖孔内圆角时基底诡异）');
+    // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
+    setAppearanceSubTab('glass');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.equal((treeText.match(/"aria-label":"玻璃颜色 /g) || []).length, 6, '玻璃颜色预设应有 6 个色板');
@@ -1759,92 +1758,60 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')), '复原：浅色那行回白釉');
     assert.ok(treeText.includes('玻璃透明度'), 'glass transparency slider row present:');
-    assert.ok(treeText.includes('"侧栏液态玻璃"'), 'sidebar-glass master switch present:');
-    // ── 跟随全局（sidebarFollowGlobal，默认开；现场口径："我需要侧栏玻璃也跟随全局"）──
-    //    合并 #132 后旋钮住在「侧栏玻璃·独立配置」下 ⇒ 跟随开着时收起的是那个开关本身：
-    //    画出来又不生效的旋钮正是要防的（WIP 原口径）。内容面与跟随无关 ⇒ 独立配置照旧在场。
-    const followSwitch = findCtlInput(tree, '侧栏玻璃跟随全局');
-    assert.ok(followSwitch, 'follow-global switch present:');
+    // ── 新版 1:1 Prismux 工作台分区独立玻璃（三态分档：关闭 / 跟随 / 自定义）──
+    const clickZoneMode = (root, zoneTitle, modeLabel) => {
+      let card = null;
+      (function walk(node) {
+        if (card || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+        if (cls.includes('we-pmx-zone-card') && JSON.stringify(node).includes(zoneTitle)) { card = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(root);
+      assert.ok(card, '找得到工作台分区卡「' + zoneTitle + '」');
+      let hit = null;
+      (function findBtn(node) {
+        if (hit || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(findBtn); return; }
+        if (node.type === 'button' && JSON.stringify(node).includes('"' + modeLabel + '"')) { hit = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(findBtn);
+      })(card);
+      assert.ok(hit, '分区卡「' + zoneTitle + '」找得到「' + modeLabel + '」按钮');
+      hit.props.onClick();
+    };
+    assert.ok(treeText.includes('右侧栏'), '右侧栏三态分区卡在场:');
+    assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '内容面三态分区卡在场:');
     assert.equal(bodyEl.attributes['data-we-sidebar-follow'], 'on', '默认跟随 ⇒ body 上有跟随属性');
-    // ── 迁移负断言（真迁移的"设置页那一侧"）：**玻璃**高级行搬进侧栏折叠块后，设置页
-    //    一个都不许再画 —— 两个方向都钉：这里判"设置页没有"，renderSidePane 那侧判"侧栏有"。
-    //    ⚠️ **字体节是例外**（三次修订，用户口径"两边都有"）：它在设置页也在。
-    //     **二次修订**后设置页**默认展开** ⇒ 「字体自定义」开关直接进树；
-    //    "它是一道折叠门（可收起）"这件事由下面的 aria-expanded 与翻转用例承担，
-    //    不再靠"默认收起所以看不见"来表达。 ──
-    assert.equal(findCtlInput(tree, '侧栏玻璃·独立配置'), null, '设置页不画「侧栏玻璃·独立配置」（已迁侧栏折叠块）');
-    // ⚠️ **内容面是这一族的例外**（用户口径："侧边栏阅读文件页面的背景底色的设置被删除了，
-    //    需要找回"）：它此前也只在侧栏「详细玻璃调节」展开时才可达 ⇒ 设置页与侧栏收起态
-    //    **两条路都够不着**，观感就是"设置没了"。这一面看的是正文（阅读文件页 / 编辑器 /
-    //    终端），调整期望远高于其余独立配置 ⇒ 从折叠块里提出来、**两档都画**
-    //    （仍在节的 `open` 门内，节收起时随节收起）。
-    assert.ok(findCtlInput(tree, '内容面玻璃·独立配置'),
-      '设置页必须画「内容面玻璃·独立配置」（阅读页底色 / 透明度的唯一入口，用户要求找回）');
-    assert.equal(findSliderRow(tree, '侧栏模糊'), null, '设置页不画「侧栏模糊」（精确标签，防 tooltip 骗过）');
-    assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 0,
-      '设置页不画侧栏玻璃颜色色板（已迁侧栏折叠块）');
-    assert.equal(findCtlInput(tree, '字体自定义'), null,
-      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
-    assert.ok(JSON.stringify(tree).includes('全局字体'),
-      '设置页必须画「全局字体」节头（两档都画 —— 它也是展开的入口）');
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    assert.equal(findSliderRow(tree, '侧栏模糊'), null, '右侧栏处于跟随态时不画「侧栏模糊」');
+    assert.equal(findSliderRow(tree, '侧栏透明度'), null, '右侧栏处于跟随态时不画「侧栏透明度」');
+    assert.equal(findSliderRow(tree, '内容面透明度'), null, '内容面处于跟随态时不画「内容面透明度」');
+    // ── 切换至「字体与排版」子页签验证精简扁平后的字体排版结构 ──
+    setAppearanceSubTab('typography');
     tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('字体与可读性') && treeText.includes('文字颜色'),
+      '设置页「字体与排版」子页签必须画核心两卡（字体与可读性 / 文字颜色）');
+    assert.ok(treeText.includes('默认字体') && treeText.includes('等宽与终端') && treeText.includes('正文实时预览'),
+      '设置页「字体与排版」子页签必须画默认字体 / 等宽与终端 / 实时样本预览');
     assert.ok(findCtlInput(tree, '字体自定义') !== null,
-      '★ 设置页字体节展开后 ⇒ 「字体自定义」开关进树');
-    localStorage.removeItem('dsh-wallpaper-engine:picker-font-open');
-    // ── 切侧栏渲染台（外观页 · 字体节与详细玻璃都展开）：从这里起高级行断言。 ──
+      '设置页「字体与排版」子页签顶部总控必须包含「字体自定义」开关');
+    // 切回「液态玻璃与圆角」子页签，继续侧栏渲染台的区域玻璃三态分档与量程断言
+    setAppearanceSubTab('glass');
     tree = renderSidePane();
-    JSON.stringify(tree);
-    assert.ok(findCtlInput(tree, '内容面玻璃·独立配置'), '内容面独立配置不受跟随开关影响:');
-    // 关掉跟随 ⇒ 侧栏「独立配置」出现（能力没丢），body 属性随之摘掉。
-    followSwitch.props.onChange({ target: { checked: false } });
-    assert.equal(bodyEl.attributes['data-we-sidebar-follow'], undefined,
-      '关掉跟随必须摘掉 body 属性（否则侧栏的釉仍取共享那一份）');
+    // 右侧栏切到「关闭」⇒ 摘掉 data-we-sidebar-glass；切回「自定义」⇒ 挂回 data-we-sidebar-glass、摘掉 data-we-sidebar-follow 且滑块量程 = 60px / 100%
+    clickZoneMode(tree, '右侧栏', '关闭');
+    assert.equal(bodyEl.attributes['data-we-sidebar-glass'], undefined, '右侧栏选关闭 ⇒ 摘掉 data-we-sidebar-glass');
     tree = renderSidePane();
-    JSON.stringify(tree);
-    assert.ok(findCtlInput(tree, '侧栏玻璃·独立配置'), '关掉跟随 ⇒ 侧栏「独立配置」出现:');
-    // ⚠️ 基线交付给下面 #132 的判据主体：跟随关着 ⇒ 它的开关流/量程/退役判据照原样跑。
-    // ⚠️ 本批：侧栏家族与内容面的滑块挂在**各自的「独立配置」**下面 ——
-    //    登记表那四个子面一直是这个口径（参数只在独立配置打开后才出现），而这两个既有面
-    //    原先**没有开关**、滑块是**死的**；补上入口后行为与那四个统一。
-    //    判据用 `findSliderRow`（**精确标签**）而不是 `treeText.includes` —— 后者会被别处的
-    //    tooltip 文本骗过：雾化那条 tooltip 里就写着「侧栏有自己的「侧栏模糊」」，实测骗过一次。
-    assert.ok(findCtlInput(tree, '侧栏玻璃·独立配置'), 'sidebar independent-config switch present:');
-    assert.ok(findCtlInput(tree, '内容面玻璃·独立配置'), 'content independent-config switch present:');
-    assert.equal(findSliderRow(tree, '侧栏模糊'), null, '独立配置关着时不该画「侧栏模糊」');
-    assert.equal(findSliderRow(tree, '侧栏透明度'), null, '独立配置关着时不该画「侧栏透明度」');
-    assert.equal(findSliderRow(tree, '内容面透明度'), null, '内容面独立配置关着时不该画「内容面透明度」');
-    // The three detail knobs (侧栏模糊 / 侧栏透明度 / 侧栏玻璃颜色) are
-    // conditional on the 侧栏液态玻璃 master switch: off → hidden, on →
-    // restored, in the SAME render pass (the toggle re-emits synchronously).
-    const sidebarSwitch = findCtlInput(tree, '"侧栏液态玻璃"');  // 带引号精确匹配：新标签「左侧栏液态玻璃」是它的超串
-    assert.ok(sidebarSwitch, '侧栏液态玻璃主开关缺失 ⇒ 下面三条断言零覆盖');
-    if (sidebarSwitch) {
-      sidebarSwitch.props.onChange({ target: { checked: false } });
-      assert.equal(bodyEl.attributes['data-we-sidebar-glass'], undefined, 'sidebar master off must restore native surfaces');
-      tree = renderSidePane();
-      assert.ok(JSON.stringify(tree).includes('"侧栏液态玻璃"'), 'switch itself stays visible when off:');
-      assert.ok(!JSON.stringify(tree).includes('侧栏玻璃·独立配置'), 'master off also hides the independent switch:');
-      sidebarSwitch.props.onChange({ target: { checked: true } });
-      assert.equal(bodyEl.attributes['data-we-sidebar-glass'], 'on', 'sidebar master on must re-arm sidebar surfaces');
-      tree = renderSidePane();
-      assert.ok(findCtlInput(tree, '侧栏玻璃·独立配置'), 'master on restores the independent switch:');
-    }
-    // 打开「侧栏玻璃·独立配置」⇒ 它自己的三个滑块出现，且量程与 KINDS 一致。
-    // R4 量纲统一：侧栏家族的量程从 0–200 收到**规范刻度**
-    //（模糊 0–60 px 与全局雾化同刻度；透明度 0–100 %）。这里钉住"面板与规范刻度一致"。
-    findCtlInput(tree, '侧栏玻璃·独立配置').props.onChange({ target: { checked: true } });
+    assert.equal(findSliderRow(tree, '侧栏模糊'), null, '右侧栏关闭时不画滑块');
+    clickZoneMode(tree, '右侧栏', '自定义');
+    assert.equal(bodyEl.attributes['data-we-sidebar-glass'], 'on', '右侧栏选自定义 ⇒ 挂回 data-we-sidebar-glass');
+    assert.equal(bodyEl.attributes['data-we-sidebar-follow'], undefined, '右侧栏选自定义 ⇒ 摘掉 data-we-sidebar-follow');
     tree = renderSidePane();
     assert.equal(sliderMax(findSliderRow(tree, '侧栏模糊')), '60', '侧栏模糊上限必须是 60px（与全局雾化同刻度，R4）');
     assert.equal(sliderMax(findSliderRow(tree, '侧栏透明度')), '100', '侧栏透明度上限必须是 100（规范刻度，R4）');
     assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 6, '侧栏玻璃颜色预设应有 6 个色板');
     assert.ok(JSON.stringify(tree).includes('自定义侧栏玻璃颜色'), 'sidebar glass color custom input present:');
     // ── §11 A2-F2：侧栏档那个**单**色板固定写浅色那一半 ────────────────────────────
-    //    侧栏的玻璃色变量只消费浅色半（glass.js（现 packages/glass）/ effects.js 的 sidebar 分支都取
-    //    `glassColorOf(sel,"light")` —— 侧栏没有 `data-ds-dark-theme` 孪生，有意不分深浅）。
-    //    所以侧栏面板①只画一行、②显示与写入都是**浅色半**，不是"当前配色那一侧"：否则深色
-    //    主题下用户点一下改的是他在这块面板上看不到的那个值（面板还不许自己采样主题）。
-    //    断言用"两半不同"的状态来钉：浅色=白釉、深色=玫瑰粉 ⇒ 显示哪一半、点一下改哪一半都无处可藏。
     setTab('appearance');
     let sepTree = renderPicker();
     findCtlInput(sepTree, '深色单独设置').props.onChange({ target: { checked: true } });
@@ -1868,64 +1835,45 @@ setTimeout(async () => {
       'A2-F2：侧栏档点一个颜色 ⇒ 浅色半跟着变');
     assert.ok(swatchActive(findGlassSwatch(sepTree, '玻璃颜色 · 深色 #DD8FAC')),
       'A2-F2：侧栏档点色**不得**碰深色半（写当前配色那一侧的实现会在这里红）');
-    // 结构半边：旧实现是按主题选一侧（`singleGlassOnDark = sidebarSurface && panelThemeIsDark()`）。
-    // 挂载台里 `document.body` 没有能力齐全的 hasAttribute ⇒ 只靠上面的行为断言抓不到"条件选侧"
-    // 那一种回退，所以再钉一条源码判据 + 一条证明该判据真能抓到的负对照。
     const glassPanelSrc = readFileSync(new URL('../packages/glass/src/glass-panel.js', import.meta.url), 'utf8')
       + '\n' + readFileSync(new URL('../packages/glass/src/glass-presets-panel.js', import.meta.url), 'utf8');
-    // 只判**代码**：注释里正好写着"panelThemeIsDark 已随之删除"这句（第一版被自己的注释判红）。
-    // 剥注释走共享的**字符串感知**实现（`test/tools/js-text.mjs`）—— 手写"块注释一条正则 +
-    // 行注释一条正则"不认字符串与行注释，注释里出现那两个字符就会静默吃掉中间的真实代码，
-    // 而判据照样报绿（`verify-module-layout` ⑦ 专抓这个，别在这里再写一遍）。
     const glassPanelCode = stripComments(glassPanelSrc);
     const themeSampler = /panelThemeIsDark|singleGlassOnDark/;
     assert.ok(themeSampler.test('const singleGlassOnDark = sidebarSurface && panelThemeIsDark();'),
       '负对照：被删掉的"按主题选侧"实现确实会命中下面这条源码判据');
     assert.ok(!themeSampler.test(glassPanelCode),
       'A2-F2：面板不许自己采样主题来决定写哪一侧（侧栏那一行固定写浅色半）');
-    // 复原出厂：关开关（深色半收敛到浅色）+ 浅色半回白釉，别把状态留给后面的判据。
+    // 复原出厂：关开关（深色半收敛到浅色）+ 浅色半回白釉
     sepTree = renderPicker();
     findCtlInput(sepTree, '深色单独设置').props.onChange({ target: { checked: false } });
     sepTree = renderPicker();
     findGlassSwatch(sepTree, '玻璃颜色 #ffffff').props.onClick();
     tree = renderSidePane();
-    JSON.stringify(tree);
     assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')), 'A2-F2 复原：侧栏档回白釉');
-    // 内容面同样：它的开关打开后才画透明度 / 底色两行。
-    findCtlInput(tree, '内容面玻璃·独立配置').props.onChange({ target: { checked: true } });
+    // 内容面选「自定义」⇒ 画透明度 / 底色两行且量程 100%
+    clickZoneMode(tree, '内容面（文件 / 编辑器 / 终端）', '自定义');
     tree = renderSidePane();
-    JSON.stringify(tree);
     assert.equal(sliderMax(findSliderRow(tree, '内容面透明度')), '100', '内容面透明度上限必须是 100（规范刻度，R4）');
-    // §10.27 + v1.3.0 追版：新增的「思考触发条玻璃·独立配置」—— 打开后才画它自己的两项，量程同样
-    // 钉在规范刻度上（这正是"拖过 60 跳回 20"那次事故的两侧之一：**面板量程**那一侧）。
-    // ⚠️ 这一面**挂在「思考块液态玻璃」三挡的「液态玻璃」挡**门下（登记表 `master`）：
-    //    非"液态玻璃"挡时它一行都不画（画了就是"画出来又不生效"的死旋钮 ⇒ 本仓专门防这一类），
-    //    所以各挡都钉 —— 关/原生 ⇒ 找不到；液态玻璃 ⇒ 出现且量程正确。
-    // 三挡分段的替身驱动：找「思考块液态玻璃」那一行（we-picker__ctl），点其中目标挡位的按钮。
+    // 对话正文三挡分段（「关闭 / 液态玻璃 / 原生」）往返 + 表格可读底 + 思考条（master 门）
     const clickThinkGear = (root, label) => {
       let row = null;
       (function walk(node) {
         if (row || !node || typeof node !== 'object') return;
         if (Array.isArray(node)) { node.forEach(walk); return; }
-        const cls = typeof node.props?.className === 'string' ? node.props.className : '';
-        if (cls.includes('we-picker__ctl') && JSON.stringify(node).includes('思考块液态玻璃')) { row = node; return; }
+        if (node.props?.role === 'group' && node.props?.['aria-label'] === '对话正文') { row = node; return; }
         if (Array.isArray(node.children)) node.children.forEach(walk);
       })(root);
-      assert.ok(row, '找得到「思考块液态玻璃」三挡行');
+      assert.ok(row, '找得到「对话正文」三挡行');
       let hit = null;
       (function findBtn(node) {
         if (hit || !node || typeof node !== 'object') return;
         if (Array.isArray(node)) { node.forEach(findBtn); return; }
-        // JSON 包含式而非 children 严格相等：weT 在替身里不保证恒等（词表/回退都可能改写文案），
-        // 按钮级 JSON 含目标挡名即可 —— 行级 hint 不在按钮子树里，三挡按钮互不包含彼此的挡名。
-        if (node.type === 'button' && JSON.stringify(node).includes(label)) { hit = node; return; }
+        if (node.type === 'button' && JSON.stringify(node).includes('"' + label + '"')) { hit = node; return; }
         if (Array.isArray(node.children)) node.children.forEach(findBtn);
       })(row);
       assert.ok(hit, '三挡分段里找得到「' + label + '」按钮');
       hit.props.onClick();
     };
-    assert.equal(findCtlInput(tree, '思考触发条玻璃·独立配置'), null,
-      '思考玻璃非"液态玻璃"挡时「思考触发条玻璃·独立配置」不该画（master 门）');
     assert.equal(findCtlInput(tree, '表格可读底'), null, '关挡 ⇒ 表格开关收起');
     clickThinkGear(tree, '液态玻璃');
     tree = renderSidePane();
@@ -1941,82 +1889,50 @@ setTimeout(async () => {
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], 'on', '思考块保持液态玻璃');
     tree = renderSidePane();
     assert.equal(findCtlInput(tree, '表格可读底').props.checked, false);
-    findCtlInput(tree, '思考触发条玻璃·独立配置').props.onChange({ target: { checked: true } });
-    tree = renderSidePane();
-    assert.equal(sliderMax(findSliderRow(tree, '思考触发条玻璃·玻璃透明度')), '100',
-      '思考触发条透明度上限必须是 100（规范刻度）');
-    assert.equal(sliderMax(findSliderRow(tree, '思考触发条玻璃·雾化')), '60',
-      '思考触发条雾化上限必须是 60px（与全局雾化同刻度）');
-    // 原生挡：赢过玻璃挡 —— native 门挂上、玻璃门摘下（互斥在 effects.js 门控层），
-    // 触发条独立配置与胶囊两行整组收起（它们的 CSS 门此时不挂 ⇒ 画了就是死旋钮）。
+    // 选原生挡：赢过玻璃挡，表格开关收起
     clickThinkGear(tree, '原生');
     tree = renderSidePane();
     assert.equal(bodyEl.attributes['data-we-thinking-native'], 'on', '选原生挡 ⇒ 原生门挂上');
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], undefined, '选原生挡 ⇒ 玻璃门摘下（互斥）');
     assert.equal(findCtlInput(tree, '表格可读底'), null, '原生挡 ⇒ 表格开关收起');
     assert.equal(bodyEl.attributes['data-we-table-readability'], undefined);
-    assert.equal(findCtlInput(tree, '思考触发条玻璃·独立配置'), null, '原生挡 ⇒ 触发条独立配置行收起');
-    assert.equal(findSliderRow(tree, '胶囊雾化'), null, '原生挡 ⇒ 胶囊雾化行收起（死旋钮防线）');
     clickThinkGear(tree, '液态玻璃');
     tree = renderSidePane();
     assert.equal(findCtlInput(tree, '表格可读底').props.checked, false, '切回液态玻璃仍记住表格偏好');
     findCtlInput(tree, '表格可读底').props.onChange({ target: { checked: true } });
     assert.equal(bodyEl.attributes['data-we-table-readability'], 'on', '重新开启 ⇒ 可读底恢复');
-    // 收尾：关挡 ⇒ 两个门控属性都摘下 —— 三挡往返钉住，不留"关着还挂门"的缺口。
-    clickThinkGear(tree, '关');
+    // 收尾：关挡 ⇒ 两个门控属性都摘下
+    clickThinkGear(tree, '关闭');
     tree = renderSidePane();
     treeText = JSON.stringify(tree);
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], undefined, '关挡 ⇒ 玻璃门摘下');
     assert.equal(bodyEl.attributes['data-we-thinking-native'], undefined, '关挡 ⇒ 原生门摘下');
-    assert.equal(findCtlInput(tree, '思考触发条玻璃·独立配置'), null, '关挡 ⇒ 该行收起');
-    // ⚠️ 全局「玻璃透明度」的量程必须与 KINDS 一致（100）。这一条是为一个**真实事故**补的：
-    //    处理器里手写的钳制漏改时，面板量程是 100 而钳制是 0–60，`clampNum` 又"越界即回落默认值"
-    //    ⇒ 拖过 60 就跳回 20（用户实测"最多只能拉到 20%"）。面板量程 + 处理器取值域**两边都要钉**，
-    //    加上第 ⑦ 组钉住 KINDS 本身，三者同源才闭环。
     assert.equal(sliderMax(findSliderRow(tree, '玻璃透明度')), '100', '玻璃透明度上限必须是 100（与 KINDS 同源）');
-    // 本批：「设置窗口液态玻璃」这个 master 开关**已退役** ——
-    // 它的功能由「设置窗口玻璃·独立配置」接管（行为与开启时逐位一致）。这里两头都钉：
-    // 退役的开关**不许**再出现，接管的那个独立配置**必须**在。
     assert.ok(!treeText.includes('设置窗口液态玻璃'), 'retired「设置窗口液态玻璃」switch must be gone:');
-    assert.ok(treeText.includes('设置窗口玻璃·独立配置'), 'the child independent switch takes over:');
-    assert.ok(treeText.includes('整个设置窗口'), 'window glass hint stays (now on the child switch):');
-
-    // 收尾：跟随开回默认态 ⇒ 「独立配置」又收起、属性回来（完整往返双向钉住）。
-    followSwitch.props.onChange({ target: { checked: true } });
-    assert.equal(bodyEl.attributes['data-we-sidebar-follow'], 'on', '重新打开跟随 ⇒ 属性回来');
+    // 收尾：右侧栏与内容面恢复「跟随」⇒ data-we-sidebar-follow 回来、自定义滑块收起
+    clickZoneMode(tree, '右侧栏', '跟随');
+    clickZoneMode(tree, '内容面（文件 / 编辑器 / 终端）', '跟随');
+    assert.equal(bodyEl.attributes['data-we-sidebar-follow'], 'on', '重新切回跟随 ⇒ 属性回来');
     tree = renderSidePane();
-    JSON.stringify(tree);
-    assert.equal(findCtlInput(tree, '侧栏玻璃·独立配置'), null, '重新打开跟随 ⇒ 「独立配置」又收起');
+    assert.equal(findSliderRow(tree, '侧栏模糊'), null, '重新切回跟随 ⇒ 侧栏滑块收起');
+    assert.equal(findSliderRow(tree, '内容面透明度'), null, '重新切回跟随 ⇒ 内容面滑块收起');
 
-    // ── 「字体」已并入「外观」：老的 localStorage 页签值必须迁移过去（不能把用户
-    //    甩回「壁纸」）。⚠️ 三次修订后**两档都画字体节**（用户口径"两边都有"）；
-    //    **二次修订**后设置页**默认展开** ⇒ 字体开关直接在树里。──
+    // ── 「字体」已并入「外观」：老的 localStorage 页签值必须迁移过去（不能把用户甩回「壁纸」）。──
     setTab('font');
+    setAppearanceSubTab('glass');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('玻璃透明度'),
       'legacy "font" tab value must migrate to 外观 (its own rows must be on screen)');
-    assert.ok(!treeText.includes('字体自定义'),
-      '★ 设置页字体节默认收起 ⇒ 未展开时「字体自定义」不进树');
-    assert.ok(treeText.includes('全局字体'),
-      '设置页外观必须画出「全局字体」节头（它同时是展开的入口）');
-    // 显式展开（localStorage 里 "1"）⇒ 字体内容进树；显式收起（"0"）⇒ 内容不进树。
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '1');
+    setAppearanceSubTab('typography');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('字体自定义'),
-      '★ 用户展开设置页字体节 ⇒ 「字体自定义」进树');
-    localStorage.setItem('dsh-wallpaper-engine:picker-font-open', '0');
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
-    assert.ok(!treeText.includes('字体自定义'),
-      '★ 用户显式收起过 ⇒ 字体内容不许进树（默认值不得覆盖用户选择）');
-    assert.ok(treeText.includes('全局字体'), '收起态下节头仍必须在（重新展开的唯一入口）');
-    localStorage.removeItem('dsh-wallpaper-engine:picker-font-open');
-    // 侧栏渲染台：字体节默认收起 ⇒ renderSidePane 已播种 qp-font-open=1（展开）。
+    assert.ok(treeText.includes('字体自定义') && treeText.includes('字体与可读性'),
+      '「字体与排版」子页签必须画 1:1 字体排版与「字体自定义」');
+    // 侧栏渲染台（字体与排版子页签）
     tree = renderSidePane();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('字体自定义'), '侧栏外观必须画「字体自定义」（展开态）');
+    assert.ok(treeText.includes('字体自定义'), '侧栏外观「字体排版」必须画「字体自定义」');
     const fontSwitch = findCtlInput(tree, '字体自定义');
     assert.ok(fontSwitch, '侧栏字体自定义开关必须找得到（缺则后面断言零覆盖）');
     if (fontSwitch) {
@@ -2033,13 +1949,12 @@ setTimeout(async () => {
     '对照：三个控件不在渲染树里时同一谓词必须判否（M1 的阳性判据不是恒真）');
       assert.ok(treeText.includes('默认字体'), '展开态下字体族两行（默认字体 / 终端字体）必须在场');
       fontSwitch.props.onChange({ target: { checked: false } });
-      tree = renderSidePane();
-      treeText = JSON.stringify(tree);
     }
 
-    // ── 光标颜色（#83）：随「输入光标」节**整节撤销**后并入「全局 UI 配色」节
-    //    （用户口径：「把输入光标这一栏目取消 …… 光标颜色 …… 并入里面」）。
-    //    它仍然与「UI 配色自定义」总开关**无关**（始终可调）—— 那是并入时明确保留的性质。 ──
+    // ── 光标颜色（#83）：切回「主题与配色」子页签验证「全局 UI 配色」与光标色 ──
+    setAppearanceSubTab('theme');
+    tree = renderSidePane();
+    treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('全局 UI 配色'), '外观 must host the 全局 UI 配色 section');
     assert.ok(!treeText.includes('输入光标'), '「输入光标」节已撤销（内容并入「全局 UI 配色」）');
     assert.equal((treeText.match(/"aria-label":"光标颜色 /g) || []).length, 7, '光标颜色应有 7 个色板（自动 + 6 预设）');
@@ -2780,6 +2695,7 @@ setTimeout(async () => {
     // ── 「边框」「玻璃(→雾化)」已从「效果」移到「外观」的「细节」段：
     //    在新家要能在、在旧家必须不在（否则就是搬了个寂寞）。 ──
     setTab('appearance');
+    localStorage.setItem('dsh-wallpaper-engine:picker-appearance-subtab', 'glass');
     localStorage.setItem('dsh-wallpaper-engine:picker-detail-open', '1');
     tree = renderPicker();
     assert.equal(sliderMax(findSliderRow(tree, '雾化')), '60', '雾化（原「玻璃」）必须在「外观」里，上限 60px');
@@ -4926,6 +4842,10 @@ setTimeout(async () => {
 //   · 卸载 ⇒ RO / MO / scroll 监听全部解绑。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
+  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
+    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
     assert.ok(m, '找不到虚拟滚动常量 ' + name + '（判据不得空转）');
@@ -4935,7 +4855,7 @@ setTimeout(async () => {
     ...[ 'QP_ROW_H', 'QP_ROW_GAP', 'QP_CARD_H', 'QP_CARD_GAP', 'QP_CARD_MIN', 'QP_VP_OVERSCAN', 'QP_VP_FIRST'
     ].map(constOf),
     'function qpFindScroller(el) {' + braceBody(src, 'qpFindScroller') + '}',
-    'function qpVirtWindow(ref, count, itemH, gap, cards, tag) {' + braceBody(src, 'qpVirtWindow') + '}',
+    'function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {' + braceBody(src, 'qpVirtWindow') + '}',
     'globalThis.__qpVirt = { qpFindScroller, qpVirtWindow };',
   ].join('\n');
 
@@ -5036,6 +4956,10 @@ setTimeout(async () => {
 // 判据：显示后窗口必须重测，且**迟到的 sc 也补挂了 scroll 监听**，真滚动能继续翻。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
+  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
+    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
     assert.ok(m, '找不到虚拟滚动常量 ' + name + '（判据不得空转）');
@@ -5045,7 +4969,7 @@ setTimeout(async () => {
     ...[ 'QP_ROW_H', 'QP_ROW_GAP', 'QP_CARD_H', 'QP_CARD_GAP', 'QP_CARD_MIN', 'QP_VP_OVERSCAN', 'QP_VP_FIRST'
     ].map(constOf),
     'function qpFindScroller(el) {' + braceBody(src, 'qpFindScroller') + '}',
-    'function qpVirtWindow(ref, count, itemH, gap, cards, tag) {' + braceBody(src, 'qpVirtWindow') + '}',
+    'function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {' + braceBody(src, 'qpVirtWindow') + '}',
     'globalThis.__qpVirt = { qpFindScroller, qpVirtWindow };',
   ].join('\n');
 

@@ -223,13 +223,14 @@ const CSS_BASE = `
      参考 Prismux 的 non-glass veil：与其在文字后面做描边、或按需开关一块底
      （那两条都实测过：描边糊、按需开关边缘突兀），不如给「文字承载面」一层
      常驻、可调的整列薄纱 —— 均匀、没有翻转动作；0 时权重为 0 = 完全透明。
-     --we-readability-base 由玻璃包按主题给（含亮度钳制）；玻璃行关掉时回落到
-     主题底兜底，地板口径不变。 */
+     ⚠️ 基色**不能**取 --we-readability-base / --we-surface-tint-*：那是用户给玻璃选的
+     染色（玻璃主题常见深色），浅色模式下会把薄纱染成黑纱（实测）。薄纱是"对话区的主题
+     底色"，按明暗主题各给一个固定的中性底，用户只调浓度。 */
   body[data-we-wallpaper] {
-    --we-chat-veil-base: var(--we-readability-base, #ffffff);
+    --we-chat-veil-base: #f8fafc;
   }
   body[data-we-wallpaper][data-ds-dark-theme] {
-    --we-chat-veil-base: var(--we-readability-base, #1b1b1d);
+    --we-chat-veil-base: #0e1118;
   }
   /* 宿主真实承载盒：data-conversation-scroll（main.conversation / conversation.view 都是
      槽位键，页面里不落地 ⇒ 只挂它们时一条规则都不命中，实测「怎么调都没变化」）。
@@ -472,6 +473,11 @@ const CSS_BASE = `
      锚点对不上时（宿主改结构）本条不匹配，图标回落成「跟随链接文字」——**优雅降级**，不炸。 */
   body[data-we-ui-color] [data-presented-file] {
     --dsw-alias-link: var(--we-ui-file-icon, #4f8cff);
+  }
+  /* 光标颜色「跟随」态随全局配色（未单独指定 caretColor 时不注入 #we-caret-patch，
+     此处非 !important 声明让未指定时自动跟随 --we-accent，单独选色时仍由 #we-caret-patch !important 覆盖）。 */
+  body[data-we-ui-color] :is(textarea, input, [contenteditable="true"], [contenteditable=""], [role="textbox"]) {
+    caret-color: var(--we-accent, #4f8cff);
   }
   /* 插件自己的「不透明面板色」(solid panel colour)：宿主别名 --dsw-alias-bg-layer-*
      会被**改写成玻璃配方**（见上面 body[data-we-glass-page] 的令牌映射；壁纸不在场时

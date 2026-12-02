@@ -465,6 +465,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-glass-theme.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-api-client.mjs",
           "args": [],
           "tier": "hard",
@@ -1511,6 +1519,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-theme-layer.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-glass-theme.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

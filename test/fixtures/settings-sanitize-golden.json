@@ -107,7 +107,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -192,7 +191,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -292,7 +300,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -376,7 +383,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -485,7 +501,6 @@
         "videoAudioEnabled": true,
         "themeColors": {},
         "themeDarkSeparate": false,
-        "themeFollow": false,
         "themeSize": {},
         "themeWeight": {},
         "themeFamily": {},
@@ -578,7 +593,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -688,7 +712,6 @@
         "videoAudioEnabled": true,
         "themeColors": {},
         "themeDarkSeparate": false,
-        "themeFollow": false,
         "themeSize": {},
         "themeWeight": {},
         "themeFamily": {},
@@ -781,7 +804,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -891,7 +923,6 @@
         "videoAudioEnabled": true,
         "themeColors": {},
         "themeDarkSeparate": false,
-        "themeFollow": false,
         "themeSize": {},
         "themeWeight": {},
         "themeFamily": {},
@@ -984,7 +1015,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -1094,7 +1134,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -1179,7 +1218,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -1279,7 +1327,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -1363,7 +1410,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -1529,7 +1585,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -1614,7 +1669,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -1714,7 +1778,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -1798,7 +1861,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2009,7 +2081,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -2094,7 +2165,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -2194,7 +2274,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -2278,7 +2357,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2388,7 +2476,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -2473,7 +2560,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -2573,7 +2669,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -2657,7 +2752,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2781,7 +2885,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -2866,7 +2969,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -2966,7 +3078,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -3050,7 +3161,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -3174,7 +3294,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -3259,7 +3378,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -3359,7 +3487,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -3443,7 +3570,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -3554,7 +3690,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -3639,7 +3774,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -3739,7 +3883,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -3823,7 +3966,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -3939,7 +4091,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4024,7 +4175,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -4124,7 +4284,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4208,7 +4367,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -4321,7 +4489,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4406,7 +4573,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -4506,7 +4682,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4590,7 +4765,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -4710,7 +4894,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4795,7 +4978,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -4895,7 +5087,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -4979,7 +5170,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -5164,7 +5364,6 @@
           "y": true
         },
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -5249,7 +5448,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -5374,7 +5582,6 @@
           "c": "stall"
         },
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -5458,7 +5665,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -5567,7 +5783,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -5652,7 +5867,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -5752,7 +5976,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -5836,7 +6059,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -5945,7 +6177,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -6030,7 +6261,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -6130,7 +6370,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -6214,7 +6453,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -6324,7 +6572,6 @@
         "sceneLiveFailures": {},
         "customFrames": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -6409,7 +6656,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -6509,7 +6765,6 @@
         "fontCustom": false,
         "sceneLiveFailures": {},
         "caretColor": "",
-        "themeFollow": false,
         "fxEnabled": false,
         "fxClick": true,
         "fxClickStyle": "ripple",
@@ -6593,7 +6848,16 @@
         "glassOpticsSurfaces": {},
         "composerNative": false,
         "glassBootHold": false,
-        "chatVeil": 0
+        "chatVeil": 0,
+        "themeMode": "glass",
+        "glassThemeBase": "pure",
+        "glassInnerCornersBeta": false,
+        "thinkingIndicatorMode": "default",
+        "thinkingIndicatorSize": 36,
+        "thinkingIndicatorPixelCrisp": false,
+        "thinkingIndicatorFile": "",
+        "thinkingIndicatorMeta": "",
+        "thinkingIndicatorEnabled": true
       }
     }
   ]

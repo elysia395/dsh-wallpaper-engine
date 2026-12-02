@@ -29,6 +29,13 @@
  *   · 关掉总开关时**只画总开关 + 一句说明**（参数跟着收起来，与别的模块同口径）。
  */
 
+/** 可见面判据的本地包装（同 avatar-layer / panel-tabs 的口径）：本模块可被独立求值，
+ *  不裸引用拼接作用域里的 weComponentVisible；缺省 true = 按可用渲染（D3③ 安全方向）。 */
+function extAvatarComponentVisible(components, name) {
+  const f = globalThis.__weComponentVisible;
+  return typeof f === 'function' ? f(components, name) : true;
+}
+
 /** 两方在界面上的名字与说明（`id` 与宿主路由的路径段一致，见 lib/media/media-dirs.js 的 AVATAR_SIDES）。 */
 const AVATAR_SIDE_ROWS = [
   {
@@ -255,6 +262,8 @@ function avatarOverflowRow(sel, acts) {
  */
 function renderAvatarIsland(ctx) {
   const { sel, onAvatarEnabled, onAvatarSize, onAvatarRadius, onAvatarAiRepeatRows, onAvatarPick, onAvatarClear } = ctx;
+  // 组件行（mascot-avatar 子包）被关掉 ⇒ 只藏这一个模块；别的模块照常显示。
+  if (!extAvatarComponentVisible(sel && sel.inventory && sel.inventory.components, 'mascot-avatar')) return null;
   const on = sel.avatarEnabled === true;
   return React.createElement(React.Fragment, null,
     switchRow(weT("启用自定义会话头像"), on, onAvatarEnabled,

@@ -53,6 +53,14 @@ function weComponentVisible(components, name) {
   return components[name] === "started";
 }
 
+/** 玻璃子包（glass 行）是否在跑：整块读不到 / 键缺席 ⇒ 按可用处理（D3③ 同口径）。
+ *  玻璃外观全部由该子包注入，行停用时主包必须**不抢玻璃主题**，回落到宿主浅/深偏好。 */
+function glassComponentAvailable() {
+  const c = selection && selection.inventory && selection.inventory.components;
+  if (!c || typeof c !== "object" || !("glass" in c)) return true;
+  return c.glass === "started";
+}
+
 /* ── 玻璃行停用后的残留回收（主包侧）────────────────────────────────────────
  * 为什么必须由主包做：清理玻璃的函数 `disposeGlassLayer` 住在 `packages/glass`，
  * 而行被停用后**那个 bundle 根本不求值** —— 「清理者」与「需要被清理的残留」恰好
@@ -1700,19 +1708,26 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
     } catch { /* 回显是增强，失败不影响取值 */ }
   };
   // 键入提交住在 NumberValueInput 里（编辑期不受控 + 回车 / 失焦提交），这里只剩滑杆。
-  return React.createElement("div", { className: "we-picker__row we-picker__slider-row", key: key },
+  const disabled = opts.disabled === true;
+  return React.createElement("div", {
+    className: "we-picker__row we-picker__slider-row" + (disabled ? " is-locked" : ""),
+    key: key,
+    "aria-disabled": disabled ? "true" : undefined,
+    title: disabled && opts.disabledReason ? opts.disabledReason : undefined,
+  },
     React.createElement("span", {
       className: "we-picker__hint we-picker__label",
-      title: opts.tooltip || undefined,
+      title: (disabled && opts.disabledReason) || opts.tooltip || undefined,
       // 可选手势：双击标签回默认（位置行回中心、缩放行回 100%）。只有传了它的行会挂，
       // 且挂上时禁掉文字选择 —— 双击否则会先把标签选中，"回默认"看着像没反应。
-      onDoubleClick: opts.onLabelDoubleClick || undefined,
+      onDoubleClick: disabled ? undefined : (opts.onLabelDoubleClick || undefined),
       style: opts.onLabelDoubleClick ? { userSelect: "none" } : undefined,
     }, label),
     React.createElement("input", {
       className: "we-picker__slider", type: "range",
       min: String(min), max: String(max), step: String(step),
       value: String(value),
+      disabled: disabled,
       // accent 填充进度：track 左段着 accent 色（macOS/Linear 式滑块质感），
       // --we-fill 由当前值算出，emit 重渲染时同步更新（拖动中由 liveFill 就地更新）。
       style: { "--we-fill": Math.max(0, Math.min(100, ((Number(value) - min) / (max - min)) * 100)) + "%" },
@@ -1733,9 +1748,10 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
         React.createElement(NumberValueInput, {
           label, min, max, step, unit,
           value,
-          title: opts.valueTooltip || undefined,
+          disabled,
+          title: (disabled && opts.disabledReason) || opts.valueTooltip || undefined,
           // 完整路径（第二参 false）：与滑杆抬手同一条口径 —— 写值 + emit。
-          onCommit: (n) => onInput(n, false),
+          onCommit: (n) => { if (!disabled) onInput(n, false); },
         }),
         React.createElement("span", { className: "we-picker__value-unit" }, unit),
       )
@@ -1785,36 +1801,76 @@ function switchRow(label, checked, onChange, opts) {
   );
 }
 
-// 色板行：标签在左，预设圆点 + 自定义取色在右（窄容器自动换行）。
+// 色板行：左侧标题+说明，右侧统一圆角调色板 Dashboard 胶囊 + 跟随（如有）+ 重置按钮。
 // aria-label 保持「<标签> <hex>」格式（verify 断言依赖）；opts.auto 用于
-// 「跟随主题」这类重置项，opts.colorValue 允许自定义取色器的回退显示值。
+// 「跟随主题 / 跟随 / 自动」这类跟随按钮，每一条调色行均落实独立「重置」按钮。
 function swatchRow(label, presets, value, onPick, opts) {
   opts = opts || {};
-  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: opts.key },
+  const hexVal = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+  const resetTarget = opts.resetValue !== undefined ? opts.resetValue : "";
+  const fallbackVal = (typeof opts.colorValue === "string" && /^#[0-9a-f]{6}$/i.test(opts.colorValue))
+    ? opts.colorValue.toLowerCase()
+    : (typeof resetTarget === "string" && /^#[0-9a-f]{6}$/i.test(resetTarget) ? resetTarget.toLowerCase() : "#ffffff");
+  const inputVal = hexVal || fallbackVal;
+  const isAtReset = String(value || "").toLowerCase() === String(resetTarget || "").toLowerCase();
+  const handleReset = () => onPick(resetTarget, false);
+  const resetBtn = React.createElement("button", {
+    key: "reset",
+    className: "we-picker__swatch we-picker__swatch--auto we-swatch-reset-btn"
+      + (isAtReset ? " is-default" : ""),
+    type: "button",
+    disabled: isAtReset,
+    title: opts.resetTitle || weT("恢复默认颜色"),
+    onClick: handleReset,
+    "aria-label": (opts.resetLabel || weT("重置")) + " " + label,
+  }, opts.resetLabel || weT("重置"));
+  const followHandler = opts.auto && opts.auto.props && typeof opts.auto.props.onClick === "function"
+    ? opts.auto.props.onClick : null;
+  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-swatch-row", key: opts.key },
     ctlText(label, opts.hint, opts.tooltip),
-    React.createElement("div", { className: "we-picker__swatches", role: "group", "aria-label": label },
-      opts.auto || null,
-      presets.map((hex) => React.createElement("button", {
+    React.createElement("div", { className: "we-picker__swatches we-swatch-actions", role: "group", "aria-label": label },
+      // 0 占位兼容预设按钮集合：真实交互通过圆角调色板 Dashboard 内的预设色豆进行，此处仅保留向后兼容探针。
+      Array.isArray(presets) && presets.length > 0 && React.createElement("span", {
+        className: "we-cp-compat-presets",
+        "aria-hidden": "true",
+      }, presets.map((hex) => React.createElement("button", {
         key: hex,
         className: "we-picker__swatch" + (value === hex ? " we-picker__swatch--active" : ""),
         type: "button",
+        tabIndex: -1,
         style: { background: hex },
         title: hex,
         onClick: () => onPick(hex),
         "aria-label": label + " " + hex,
-      })),
-      React.createElement("label", { className: "we-picker__swatch-custom" },
-        React.createElement("input", {
-          type: "color",
-          value: opts.colorValue || value || "#ffffff",
-          // 拖动色盘：每格都发 input（原生颜色轮盘一次拖动可以上百次）⇒ 拖动档只写值 +
-          // 应用样式、**不 emit**（见 commitLiveSetting）；抬手那一次（change）走完整路径。
-          onInput: (e) => onPick(e.target.value, true),
-          onChange: (e) => onPick(e.target.value, false),
-          title: weT("自定义{label}", { label: weT(label) }),
-        }),
-        React.createElement("span", { className: "we-picker__hint" }, weT("自定义")),
-      ),
+      }))),
+      typeof WeColorPopoverPill === "function"
+        ? React.createElement(WeColorPopoverPill, {
+            value: hexVal,
+            displayColor: inputVal,
+            label,
+            emptyText: opts.emptyLabel || weT("默认"),
+            presets,
+            onPick,
+            onFollow: followHandler,
+            onReset: handleReset,
+            resetLabel: opts.resetLabel || weT("重置"),
+          })
+        : React.createElement("label", {
+            className: "we-picker__swatch-custom",
+            title: weT("自定义{label}", { label: weT(label) }),
+          },
+            React.createElement("input", {
+              type: "color",
+              value: inputVal,
+              onInput: (e) => onPick(e.target.value, true),
+              onChange: (e) => onPick(e.target.value, false),
+              title: weT("自定义{label}", { label: weT(label) }),
+            }),
+            React.createElement("span", { className: "we-swatch-pill-dot", style: { background: inputVal }, "aria-hidden": "true" }),
+            React.createElement("span", { className: "we-picker__hint we-swatch-pill-hex" }, hexVal || (opts.emptyLabel || weT("默认"))),
+          ),
+      opts.auto || null,
+      resetBtn,
     ),
   );
 }
@@ -2524,7 +2580,12 @@ const onToggleFontCustom = (v) => {
 // 生效（它的用途是壁纸上的可读性兜底，不是替换字体）。落地在 src/font/apply.js 的
 // applyTextShadow：开态建 <style id="we-text-shadow">，关态把标签整块移除（不是写 text-shadow:none）。
 const onTextShadow = (v) => {
-  setSetting("textShadow", v === true); applyEffects(); emit();
+  setSetting("textShadow", v === true);
+  // 玻璃态下也记住这个选择：重启后进入玻璃态时恢复它，而不是再次默认开。
+  if (selection.themeMode === "glass" && typeof glassThemeRememberTextShadow === "function") {
+    glassThemeRememberTextShadow(v === true);
+  }
+  applyEffects(); emit();
 };
 
 // 全局字重与全局字体族都已移除：字重/字族都按角色与按组件细化（见 src/font/）。
@@ -2798,7 +2859,7 @@ function readRopePos(size) {
 //   · **不阻塞启动**：异步跑，不 await —— 启动链（settings → fontset → inventory）不该
 //     等一次预设应用。
 //   · **主题腿要等服务**：宿主 `theme` 服务在启动早期拿不到（实测 7ms 时还没有、325ms 才有），
-//     而 `applyPreset` 里的 `themeFollowApplyPreference` 拿到空句柄会静默跳过。
+//     而 `applyPreset` 里的 `glassThemeSetHostPreference` 拿到空句柄会静默跳过。
 //     所以这里先套预设（设置 + 资产），主题留给服务就绪后补一次 —— 见下面的 `pending`。
 //     补写只有一次，且**只补主题**，不重跑整份预设（重跑会把用户这几百毫秒里的改动盖掉）。
 let firstRunAuthorPending = false;
@@ -2819,7 +2880,7 @@ function firstRunAdopt() {
 function flushFirstRunAuthorTheme() {
   if (!firstRunAuthorPending) return;
   try {
-    if (themeFollowApplyPreference("dark")) firstRunAuthorPending = false;
+    if (glassThemeSetHostPreference("dark")) firstRunAuthorPending = false;
   } catch { /* 服务异常：留给下一次 */ }
 }
 

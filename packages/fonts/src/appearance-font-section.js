@@ -136,28 +136,50 @@
       const v = sel.themeColors[role.id] || { light: "", dark: "" };
       return React.createElement("div", { className: "we-picker__ctl", key: role.id },
         ctlText(role.label),
-        React.createElement("label", { className: "we-picker__swatch-custom" },
-          React.createElement("input", {
-            type: "color",
-            value: v.light || officialColorOf(role.tokens) || "#ffffff",
-            onInput: (e) => onThemeColor(role.id, "light", e.target.value, sel.themeDarkSeparate),
-            onChange: (e) => onThemeColor(role.id, "light", e.target.value, sel.themeDarkSeparate),
-            title: weT("{role} · 浅色配色", { role: weT(role.label) }),
-          }),
-          React.createElement("span", { className: "we-picker__hint we-picker__value" },
-            v.light ? weT("浅 {color}", { color: v.light }) : (officialColorOf(role.tokens) || weT("跟随"))),
-        ),
-        sel.themeDarkSeparate && React.createElement("label", { className: "we-picker__swatch-custom" },
-          React.createElement("input", {
-            type: "color",
-            value: v.dark || officialColorOf(role.tokens) || "#000000",
-            onInput: (e) => onThemeColor(role.id, "dark", e.target.value, true),
-            onChange: (e) => onThemeColor(role.id, "dark", e.target.value, true),
-            title: weT("{role} · 深色配色", { role: weT(role.label) }),
-          }),
-          React.createElement("span", { className: "we-picker__hint we-picker__value" },
-            v.dark ? weT("深 {color}", { color: v.dark }) : (officialColorOf(role.tokens) || weT("跟随"))),
-        ),
+        typeof WeColorPopoverPill === "function"
+          ? React.createElement(WeColorPopoverPill, {
+              value: v.light,
+              displayColor: v.light || officialColorOf(role.tokens) || "#ffffff",
+              label: role.label,
+              emptyText: officialColorOf(role.tokens) || weT("跟随"),
+              inputTitle: weT("{role} · 浅色配色", { role: weT(role.label) }),
+              onPick: (hex) => onThemeColor(role.id, "light", hex, sel.themeDarkSeparate),
+              onFollow: () => onThemeColorClear(role.id, "light"),
+              onReset: () => onThemeColorClear(role.id, "light"),
+            })
+          : React.createElement("label", { className: "we-picker__swatch-custom" },
+              React.createElement("input", {
+                type: "color",
+                value: v.light || officialColorOf(role.tokens) || "#ffffff",
+                onInput: (e) => onThemeColor(role.id, "light", e.target.value, sel.themeDarkSeparate),
+                onChange: (e) => onThemeColor(role.id, "light", e.target.value, sel.themeDarkSeparate),
+                title: weT("{role} · 浅色配色", { role: weT(role.label) }),
+              }),
+              React.createElement("span", { className: "we-picker__hint we-picker__value" },
+                v.light ? weT("浅 {color}", { color: v.light }) : (officialColorOf(role.tokens) || weT("跟随"))),
+            ),
+        sel.themeDarkSeparate && (typeof WeColorPopoverPill === "function"
+          ? React.createElement(WeColorPopoverPill, {
+              value: v.dark,
+              displayColor: v.dark || officialColorOf(role.tokens) || "#000000",
+              label: role.label,
+              emptyText: officialColorOf(role.tokens) || weT("跟随"),
+              inputTitle: weT("{role} · 深色配色", { role: weT(role.label) }),
+              onPick: (hex) => onThemeColor(role.id, "dark", hex, true),
+              onFollow: () => onThemeColorClear(role.id, "dark"),
+              onReset: () => onThemeColorClear(role.id, "dark"),
+            })
+          : React.createElement("label", { className: "we-picker__swatch-custom" },
+              React.createElement("input", {
+                type: "color",
+                value: v.dark || officialColorOf(role.tokens) || "#000000",
+                onInput: (e) => onThemeColor(role.id, "dark", e.target.value, true),
+                onChange: (e) => onThemeColor(role.id, "dark", e.target.value, true),
+                title: weT("{role} · 深色配色", { role: weT(role.label) }),
+              }),
+              React.createElement("span", { className: "we-picker__hint we-picker__value" },
+                v.dark ? weT("深 {color}", { color: v.dark }) : (officialColorOf(role.tokens) || weT("跟随"))),
+            )),
         (v.light || v.dark) && React.createElement("button", {
           type: "button",
           className: "we-picker__chip",
@@ -333,43 +355,370 @@
     );
   }
 
+  // ── 字体预览栈解析（严格对齐 src/client.js 的 FONT_FAMILY_STACKS 全量内置键 + sys: 本机字体）──
+  function resolvePreviewFontStack(key, kind) {
+    const fallbackSans = 'var(--we-host-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif)';
+    const fallbackMono = 'ui-monospace, "Cascadia Mono", Consolas, "Courier New", Menlo, monospace';
+    const k = String(key || "").trim();
+    if (!k || k === "inherit") return kind === "mono" ? fallbackMono : fallbackSans;
+    const builtinMap = {
+      "Microsoft YaHei": '"Microsoft YaHei", sans-serif',
+      KaiTi: 'KaiTi, "Kaiti SC", serif',
+      SimSun: 'SimSun, "Songti SC", serif',
+      SimHei: 'SimHei, "Heiti SC", sans-serif',
+      STXingkai: '"STXingkai", "Xingkai SC", KaiTi, serif',
+      monospace: fallbackMono,
+    };
+    if (builtinMap[k]) return builtinMap[k] + ", " + (kind === "mono" ? fallbackMono : fallbackSans);
+    const sysName = systemFontNameOf(k);
+    if (sysName) {
+      const escaped = sysName.replace(/"/g, '\\"');
+      return '"' + escaped + '", ' + (kind === "mono" ? fallbackMono : fallbackSans);
+    }
+    return kind === "mono" ? fallbackMono : fallbackSans;
+  }
+
+  function renderPrismuxTieredColorsCard(ctx) {
+    const {
+      sel, officialColorOf, onThemeColor, onThemeColorClear, onThemeDarkSeparate,
+      onToggleFontCustom, typoPolarity, onTypoPolarity,
+    } = ctx;
+    const separate = sel.themeDarkSeparate === true;
+    const pol = separate ? (typoPolarity === "light" ? "light" : "dark") : "dark";
+    const roleMetaMap = {
+      primary: { note: weT("正文与面板标题"), sample: weT("正文"), lightDef: "#0f172a", darkDef: "#f8fafc" },
+      secondary: { note: weT("副标题与列表项"), sample: weT("次要"), lightDef: "#334155", darkDef: "#cbd5e1" },
+      tertiary: { note: weT("辅助说明与占位符"), sample: weT("弱化"), lightDef: "#64748b", darkDef: "#94a3b8" },
+      caption: { note: weT("角标与注释小字"), sample: weT("小字"), lightDef: "#64748b", darkDef: "#94a3b8" },
+      dimmed: { note: weT("禁用态弱化文字"), sample: weT("禁用"), lightDef: "#94a3b8", darkDef: "#64748b" },
+    };
+    const rows = THEME_COLOR_ROLES.map((role) => {
+      const m = roleMetaMap[role.id] || { note: "", sample: role.label, lightDef: "#334155", darkDef: "#cbd5e1" };
+      return {
+        id: role.id,
+        label: role.label,
+        tokens: role.tokens,
+        note: m.note,
+        sample: m.sample,
+        lightDef: m.lightDef,
+        darkDef: m.darkDef,
+        fallback: pol === "light" ? m.lightDef : m.darkDef,
+      };
+    });
+    const readVal = (id) => {
+      const pair = sel.themeColors && sel.themeColors[id];
+      if (!pair) return "";
+      if (!separate) return (typeof pair.light === "string" && pair.light) ? pair.light : "";
+      return (typeof pair[pol] === "string" && pair[pol]) ? pair[pol] : "";
+    };
+    const pickColor = (id, hex) => {
+      if (!sel.fontCustom && typeof onToggleFontCustom === "function") onToggleFontCustom(true);
+      onThemeColor(id, separate ? pol : "light", hex, separate);
+    };
+    const clearColor = (id) => {
+      if (separate && typeof onThemeColor === "function") onThemeColor(id, pol, "", true);
+      else if (typeof onThemeColorClear === "function") onThemeColorClear(id);
+    };
+    const resetGroup = () => {
+      for (let i = 0; i < rows.length; i++) clearColor(rows[i].id);
+    };
+    const hasAny = rows.some((r) => Boolean(readVal(r.id)));
+
+    return React.createElement("div", { className: "we-picker__section we-typo-card", key: "pmx-typo-colors" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("文字颜色")),
+        React.createElement("div", { className: "we-typo-head-right" },
+          separate && React.createElement("div", { className: "we-picker__seg we-typo-pol-seg", role: "group", "aria-label": weT("切换浅色或深色文字配色组") },
+            React.createElement("button", {
+              type: "button",
+              className: "we-picker__btn we-picker__rate" + (pol === "light" ? " we-picker__rate--active" : ""),
+              "aria-pressed": pol === "light" ? "true" : "false",
+              onClick: () => {
+                if (typeof onTypoPolarity === "function") onTypoPolarity("light");
+              },
+            }, weT("浅色组")),
+            React.createElement("button", {
+              type: "button",
+              className: "we-picker__btn we-picker__rate" + (pol === "dark" ? " we-picker__rate--active" : ""),
+              "aria-pressed": pol === "dark" ? "true" : "false",
+              onClick: () => {
+                if (typeof onTypoPolarity === "function") onTypoPolarity("dark");
+              },
+            }, weT("深色组")),
+          ),
+          hasAny && React.createElement("button", {
+            type: "button",
+            className: "we-picker__btn we-typo-clear",
+            onClick: resetGroup,
+          }, weT("全部重置")),
+        ),
+      ),
+      switchRow(weT("深色单独设置"), separate, (e) => onThemeDarkSeparate(e.target.checked), {
+        key: "typo-dark-separate",
+        hint: weT("开启后浅色与深色分别保存 5 级字色，关闭时共用同一组"),
+        tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
+      }),
+      // ── 紧凑单行色阶实时预览条（替代旧版冗长嵌套大预览盒）──
+      React.createElement("div", { className: "we-typo-color-strip", "data-preview-polarity": pol },
+        rows.map((r) => React.createElement("span", {
+          key: "sample-" + r.id,
+          className: "we-typo-color-sample is-" + r.id,
+          style: { color: readVal(r.id) || r.fallback },
+        }, r.sample)),
+      ),
+      React.createElement("div", { className: "we-typo-color-list" },
+        rows.map((r) => {
+          const val = readVal(r.id);
+          const official = typeof officialColorOf === "function" ? officialColorOf(r.tokens) : "";
+          const swatchColor = val || official || r.fallback;
+          return React.createElement("div", { className: "we-typo-color-row", key: r.id },
+            React.createElement("div", { className: "we-typo-color-info" },
+              React.createElement("span", { className: "we-typo-color-lbl" }, r.label),
+              React.createElement("span", { className: "we-typo-color-sub" }, r.note),
+            ),
+            React.createElement("div", { className: "we-typo-color-actions" },
+              typeof WeColorPopoverPill === "function"
+                ? React.createElement(WeColorPopoverPill, {
+                    value: val,
+                    displayColor: /^#[0-9a-f]{6}$/i.test(swatchColor) ? swatchColor : r.fallback,
+                    label: r.label,
+                    emptyText: weT("默认"),
+                    pillClass: "we-typo-pill",
+                    onPick: (hex) => pickColor(r.id, hex),
+                    onFollow: () => clearColor(r.id),
+                    onReset: () => clearColor(r.id),
+                  })
+                : React.createElement("label", { className: "we-typo-pill", title: r.label },
+                    React.createElement("input", {
+                      type: "color",
+                      className: "we-typo-color-input",
+                      value: /^#[0-9a-f]{6}$/i.test(swatchColor) ? swatchColor : r.fallback,
+                      onInput: (e) => pickColor(r.id, e.target.value),
+                      onChange: (e) => pickColor(r.id, e.target.value),
+                    }),
+                    React.createElement("span", { className: "we-typo-dot", style: { background: swatchColor }, "aria-hidden": "true" }),
+                    React.createElement("span", { className: "we-typo-hex" }, val || weT("默认")),
+                  ),
+              React.createElement("button", {
+                type: "button",
+                className: "we-picker__btn we-typo-clear",
+                disabled: !val,
+                onClick: () => clearColor(r.id),
+              }, weT("重置")),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  function renderPrismuxTypographyCoreCard(ctx) {
+    const {
+      sel, onGlobalFamily, onComponentFamily, onComponentFont, onThemeSize,
+      onToggleFontCustom, onTextShadow, onFontResetAll, onFontAdvanced, onRefreshSystemFonts,
+      codeWrap, onCodeWrap,
+    } = ctx;
+    const customOn = sel.fontCustom === true;
+    const uiFamilyKey = sanitizeFamilyKey(sel.globalFamily);
+    const uiSizeRaw = sel.themeSize && sel.themeSize["markdown-base"];
+    const uiSizePx = (customOn && uiSizeRaw !== undefined) ? Number(uiSizeRaw) : 14;
+    const termConf = (sel.componentFonts && sel.componentFonts.terminal) || {};
+    const monoFamilyKey = fontFamilyKeyOf(termConf.family);
+    const monoSizePx = (customOn && termConf.size !== undefined) ? Number(termConf.size) : 13;
+    const uiFontCss = resolvePreviewFontStack(customOn ? uiFamilyKey : "", "sans");
+    const monoFontCss = resolvePreviewFontStack(customOn ? monoFamilyKey : "", "mono");
+    const primaryPair = customOn && sel.themeColors && sel.themeColors.primary;
+    const previewColor = (primaryPair && (primaryPair.dark || primaryPair.light)) || "";
+    const previewShadow = sel.textShadow === true ? "0 1px 3px rgba(0, 0, 0, 0.72), 0 0 1px rgba(0, 0, 0, 0.9)" : "none";
+    const wrapOn = codeWrap !== false;
+    const uiSizeChoices = [12, 13, 14, 15, 16, 17, 18, 20];
+    const monoSizeChoices = [11, 12, 13, 14, 15, 16, 18];
+    const noteLine = sysFontNote(sel);
+    const ensureCustom = () => {
+      if (!sel.fontCustom && typeof onToggleFontCustom === "function") onToggleFontCustom(true);
+    };
+    const handleUiFamily = (val) => {
+      ensureCustom();
+      onGlobalFamily(val);
+    };
+    const handleUiSize = (val) => {
+      ensureCustom();
+      onThemeSize("markdown-base", val);
+    };
+    const handleMonoFamily = (val) => {
+      ensureCustom();
+      if (!sel.fontAdvanced && typeof onFontAdvanced === "function") onFontAdvanced(true);
+      onComponentFamily("terminal", val);
+      onComponentFamily("codeBlock", val);
+    };
+    const handleMonoSize = (val) => {
+      ensureCustom();
+      if (!sel.fontAdvanced && typeof onFontAdvanced === "function") onFontAdvanced(true);
+      onComponentFont("terminal", "size", val);
+      onComponentFont("codeBlock", "size", val);
+    };
+
+    return React.createElement("div", { className: "we-picker__section we-typo-studio", key: "pmx-typo-core" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("字体与可读性")),
+        React.createElement("div", { className: "we-typo-head-right" },
+          React.createElement("button", {
+            type: "button",
+            className: "we-picker__btn we-typo-rescan-btn",
+            disabled: sel.systemFontsLoading === true,
+            onClick: () => onRefreshSystemFonts(),
+            title: weT("重新读取本机已安装的字体（装了新字体之后用）"),
+          }, sel.systemFontsLoading === true ? weT("扫描中…") : weT("重新扫描")),
+          sel.fontCustom && React.createElement("button", {
+            type: "button",
+            className: "we-picker__btn we-typo-clear",
+            onClick: onFontResetAll,
+            title: weT("清空所有字体自定义项（颜色角色 / 排版 / 字重 / 字族 / 组件字体），回到 DSH 默认"),
+          }, weT("恢复默认")),
+        ),
+      ),
+      switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
+        key: "typo-font-custom",
+        hint: weT("关闭即恢复 DSH 原生字体与字色；调整下方任意项会自动开启"),
+        tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
+      }),
+      switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
+        key: "text-shadow",
+        hint: weT("给壁纸上的正文加一层文字阴影，提升可读性"),
+        tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
+      }),
+      React.createElement("div", { className: "we-typo-core-rows" },
+        React.createElement("div", { className: "we-typo-block-head" },
+          React.createElement("div", { className: "we-typo-color-info" },
+            React.createElement("span", { className: "we-typo-color-lbl" }, weT("默认字体")),
+            React.createElement("span", { className: "we-typo-color-sub" }, weT("界面与对话正文")),
+          ),
+          React.createElement("div", { className: "we-typo-selects" },
+            React.createElement("select", {
+              className: "we-picker__select we-typo-family-sel",
+              value: uiFamilyKey,
+              "aria-label": weT("默认字体"),
+              onChange: (e) => handleUiFamily(e.target.value),
+            },
+              React.createElement("option", { value: "" }, weT("跟随 DSH")),
+              familyOptions(sel, { skipInherit: true, current: uiFamilyKey }),
+            ),
+            React.createElement("select", {
+              className: "we-picker__select we-typo-size-sel",
+              value: uiSizeRaw === undefined ? "" : String(uiSizeRaw),
+              "aria-label": weT("界面字号"),
+              onChange: (e) => handleUiSize(e.target.value),
+            },
+              React.createElement("option", { value: "" }, weT("默认 14 px")),
+              uiSizeChoices.map((px) => React.createElement("option", { key: px, value: String(px) }, px + " px")),
+            ),
+          ),
+        ),
+        React.createElement("div", { className: "we-typo-block-head" },
+          React.createElement("div", { className: "we-typo-color-info" },
+            React.createElement("span", { className: "we-typo-color-lbl" }, weT("等宽与终端")),
+            React.createElement("span", { className: "we-typo-color-sub" }, weT("代码块、差异与终端面板")),
+          ),
+          React.createElement("div", { className: "we-typo-selects" },
+            React.createElement("select", {
+              className: "we-picker__select we-typo-family-sel",
+              value: monoFamilyKey,
+              "aria-label": weT("终端字体"),
+              onChange: (e) => handleMonoFamily(e.target.value),
+            },
+              React.createElement("option", { value: "" }, weT("跟随")),
+              familyOptions(sel, { current: monoFamilyKey }),
+            ),
+            React.createElement("select", {
+              className: "we-picker__select we-typo-size-sel",
+              value: termConf.size === undefined ? "" : String(termConf.size),
+              "aria-label": weT("等宽字号"),
+              onChange: (e) => handleMonoSize(e.target.value),
+            },
+              React.createElement("option", { value: "" }, weT("默认 13 px")),
+              monoSizeChoices.map((px) => React.createElement("option", { key: px, value: String(px) }, px + " px")),
+            ),
+          ),
+        ),
+      ),
+      switchRow(weT("代码块自动换行"), wrapOn, (e) => typeof onCodeWrap === "function" && onCodeWrap(e.target.checked), {
+        key: "typo-code-wrap",
+        hint: weT("代码块与文件预览长行自动折行"),
+      }),
+      // ── 极简两行实时字体样本（同步响应默认字体/等宽字体/字号/文字阴影/正文色/自动换行）──
+      React.createElement("div", { className: "we-typo-specimen" },
+        React.createElement("div", {
+          className: "we-typo-specimen-ui",
+          style: {
+            fontFamily: uiFontCss,
+            fontSize: Math.max(12, Math.min(20, uiSizePx)) + "px",
+            color: previewColor || undefined,
+            textShadow: previewShadow,
+          },
+        }, weT("正文实时预览 · 清晰层次与高可读排版 Aa 123")),
+        React.createElement("div", {
+          className: "we-typo-specimen-mono" + (wrapOn ? " is-wrap" : ""),
+          style: { fontFamily: monoFontCss, fontSize: Math.max(11, Math.min(18, monoSizePx)) + "px" },
+        }, 'const typography = { family: "' + (customOn && monoFamilyKey ? (systemFontNameOf(monoFamilyKey) || monoFamilyKey) : "default") + '", size: "' + monoSizePx + 'px", wrap: ' + String(wrapOn) + ' }; // 0O 1lI -> =>'),
+      ),
+      noteLine && React.createElement("div", { className: "we-picker__hint" }, noteLine),
+    );
+  }
+
   function renderAppearanceFontSection(ctx) {
-    const { officialColorOf, onComponentFamily, onComponentFont, onFontAdvanced, onFontResetAll, onGlobalFamily, onRefreshSystemFonts, onResetModule, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onToggleFontCustom, onTextShadow, fontOpen, onToggleFontSection, fontSet, sel } = ctx;
-    // 「排版角色」表要按「只看改过的」筛，而**筛完是空**时要单独给一行提示 ⇒ 先算出来再渲染表。
-    // ⚠️ 必须在 `React.createElement(...)` **之前**算（写成参数位置上的赋值表达式 ——
-    //    赋值表达式的值是那个**数组本身**，于是它被当成一个子节点 ⇒ React #31「对象不能作为子节点」；
-    //    空数组时看不出来，一旦有筛出来的角色就整块面板崩掉）。
+    const { officialColorOf, onComponentFamily, onComponentFont, onFontAdvanced, onFontResetAll, onGlobalFamily, onRefreshSystemFonts, onResetModule, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onToggleFontCustom, onTextShadow, fontOpen, onToggleFontSection, fontSet, sel, tabbedAppearance } = ctx;
     const typeRoles = THEME_TYPE_ROLES.filter((role) => !sel.themeTypeOnly
       || sel.themeSize[role.id] !== undefined
       || sel.themeWeight[role.id] !== undefined
       || sel.themeFamily[role.id] !== undefined);
-    // ── 折叠态：整节一个开关（`fontOpen`，**默认收起** —— 调节项太多，默认全开太杂乱）。
-    //    开合状态住 localStorage，渲染器只经 ctx 读它 + 调 onToggleFontSection，保持纯读契约。
-    //    ⚠️ 两档各有自己的键（侧栏 `qp-font-open` / 设置页 `picker-font-open`）—— 与
-    //    `qp-tab` / `picker-tab` 同一条"每档各自的 UI 状态"口径；两档默认值都是收起。
-    const open = fontOpen === true;
+    const open = tabbedAppearance === true || fontOpen === true;
+    if (tabbedAppearance === true) {
+      return React.createElement(React.Fragment, null,
+        // ── 卡 1：字体与可读性（总控 + 默认/等宽字体与字号 + 自动换行 + 极简两行实时样本）──
+        renderPrismuxTypographyCoreCard(ctx),
+        // ── 卡 2：文字颜色（5 级字色精简列表 + 紧凑单行色阶条，无冗余双按钮与大块预览）──
+        renderPrismuxTieredColorsCard(ctx),
+        // ── 卡 3：进阶排版（低频的字体集预设 / 排版角色 / 组件字体默认折叠收纳，零信息噪音）──
+        sel.fontCustom && React.createElement("div", { className: "we-picker__section we-typo-card", key: "pmx-typo-advanced" },
+          React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("进阶排版")),
+            React.createElement("span", { className: "we-section-head-meta" }, weT("按需展开")),
+          ),
+          React.createElement("details", {
+            className: "we-picker__adv-fold",
+            key: "pmx-typo-fontset-fold",
+            open: fontSet.open === true,
+            onToggle: (e) => {
+              const next = Boolean(e && e.currentTarget && e.currentTarget.open);
+              if (next !== (fontSet.open === true) && typeof fontSet.onOpen === "function") fontSet.onOpen(next);
+            },
+          },
+            React.createElement("summary", null, weT("字体集预设")),
+            React.createElement("div", { className: "we-picker__adv-fold-body" },
+              fontSet.open && renderFontSetEditor(fontSet),
+            ),
+          ),
+          React.createElement("details", { className: "we-picker__adv-fold", key: "pmx-typo-roles-fold" },
+            React.createElement("summary", null, weT("排版角色与组件字体")),
+            React.createElement("div", { className: "we-picker__adv-fold-body" },
+              renderFontTypeRoles(sel, typeRoles, onThemeTypeOnly, onThemeSize, onThemeWeight, onThemeFamily),
+              React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+              renderFontComponents(sel, onFontAdvanced, onComponentFont, onComponentFamily),
+            ),
+          ),
+        ),
+      );
+    }
     return React.createElement(React.Fragment, null,
-    // ── 字体 (custom typography)：总开关（关 = 恢复 dsh 原生字体）+ 颜色角色 / 排版角色 /
-    //    字体族 / 组件字体（高级），开启时才渲染细节控件。字重不设全局值：按角色与按组件细化。
-    //    ⚠️ 分档（ADR-0008 D4 **三次修订**，用户口径）：这一节**两档都画**
-    //    （侧栏 + 设置页），无 surface 门。二次修订曾把它单向迁进侧栏，随后用户在设置页
-    //    找不到该节、报"字体自定义被干掉了" ⇒ 用户口径"两边都有"。两档都**默认收起**
-    //    （节头点击展开），开合状态各记各的键。──
     React.createElement("div", { className: "we-picker__section" },
-      // 节头一律走共用构件（`sectionHead`）：折叠三角与模块级 ↺ 的**次序只有一份实现**
-      // ——手写副本正是次序会漂的地方（一处改了另一处不改 ⇒ 只有部分模块对齐）。
       sectionHead(weT("全局字体"), open, onToggleFontSection, moduleResetButton("font", onResetModule)),
       open && switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
       }),
-      // 正文文字阴影（#403）：与「字体自定义」**并列**而不是从属 —— 它不替换字体，只给壁纸上的
-      // 正文加局部对比（关掉字体自定义时照旧生效）。两档：关 / 满（没有中间强度）。
       open && switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
         key: "text-shadow",
         tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
       }),
-      // 「恢复默认」只在总开关开启时出现：关闭时字体本就是 DSH 默认值，摆一个"恢复默认"
-      // 没有意义（也会让人以为关掉开关还残留了什么自定义）。
       open && sel.fontCustom && React.createElement("div", { className: "we-picker__ctl" },
         React.createElement("button", {
           type: "button",

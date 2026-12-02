@@ -4,12 +4,28 @@
  * packages/media-bridge 的浏览器半边（注册表续接）；renderEffectsTab 仍在组装点，只留空态与节外壳。
  * 本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改；内联顺序见 scripts/build-client.mjs（排在组装点之前）。
  */
-  // ── 画面滤镜卡片（模糊 / 亮度 / 对比度 / 饱和度）──
+  // ── 画面滤镜卡片（模糊 / 亮度 / 对比度 / 饱和度 + 右侧实时生效与一键复位）──
   function renderEffectsSlidersSection(ctx) {
     const { onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onWallpaperBlur, sel } = ctx;
+    const resetFilters = () => {
+      if (typeof onWallpaperBlur === "function") onWallpaperBlur(0);
+      if (typeof onBackgroundBrightness === "function") onBackgroundBrightness(100);
+      if (typeof onBackgroundContrast === "function") onBackgroundContrast(100);
+      if (typeof onBackgroundSaturate === "function") onBackgroundSaturate(100);
+    };
     return React.createElement("div", { className: "we-picker__section", key: "fx-filters" },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("画面滤镜")),
+        React.createElement("span", { className: "we-section-head-meta" },
+          React.createElement("span", null, weT("实时生效")),
+          React.createElement("button", {
+            type: "button",
+            className: "we-section-reset-btn",
+            title: weT("恢复画面滤镜为默认值"),
+            "aria-label": weT("重置画面滤镜"),
+            onClick: resetFilters,
+          }, "↺"),
+        ),
       ),
       SliderRow(weT("壁纸模糊"), 0, 60, 1, sel.wallpaperBlur, onWallpaperBlur, "px"),
       SliderRow(weT("亮度"), 40, 160, 5, sel.backgroundBrightness, onBackgroundBrightness, "%"),
@@ -40,20 +56,18 @@
     );
   }
 
-  // ── 明暗与透明卡片（壁纸透明度 / 暗化）──
+  // ── 底色与遮罩卡片（壁纸透明度 / 暗化 / 对话区薄纱）──
   function renderEffectsScrimSection(ctx) {
-    const { onScrim, onWallpaperOpacity, onChatVeil, sel } = ctx;
+    const { onScrim, onWallpaperOpacity, sel } = ctx;
     return React.createElement("div", { className: "we-picker__section", key: "fx-scrim" },
       React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" }, weT("明暗与透明")),
+        React.createElement("span", { className: "we-picker__section-label" }, weT("底色与遮罩")),
+        React.createElement("span", { className: "we-section-head-meta" }, weT("增强可读性")),
       ),
       SliderRow(weT("壁纸透明度"), 0, 90, 5, sel.wallpaperOpacity, onWallpaperOpacity, "%", "wallpaper-opacity", {
         tooltip: weT("壁纸向原生底色淡出（浅色纯白 / 深色纯黑）；透明生效时壁纸层会垫这层原生底色，以保证玻璃模糊不被透明背景破坏。场景壁纸的垫底实时帧会在实时画面出场后退场，不会在淡出时透出来"),
       }),
       SliderRow(weT("暗化"), 0, 90, 5, Math.round(sel.scrim * 100), onScrim, "%"),
-      SliderRow(weT("对话区薄纱"), 0, 90, 5, sel.chatVeil, onChatVeil, "%", "chat-veil", {
-        tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
-      }),
     );
   }
 

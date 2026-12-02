@@ -62,6 +62,7 @@ const DATA_BLOCKS = [
   { file: 'src/styles/panel.js', kind: 'template', minLength: 10000, why: '样式域 panel 是纯数据；其内的中文只出现在 CSS 注释（不渲染到界面）' },
   { file: 'src/styles/quick.js', kind: 'template', minLength: 10000, why: '样式域 quick 是纯数据；其内的中文只出现在 CSS 注释（不渲染到界面）' },
   { file: 'src/styles/ext.js', kind: 'template', minLength: 10000, why: '样式域 ext 是纯数据；其内的中文只出现在 CSS 注释（不渲染到界面）' },
+  { file: 'src/styles/prismux.js', kind: 'template', minLength: 10000, why: '样式域 prismux 是纯数据；其内的中文只出现在 CSS 注释（不渲染到界面）' },
 ];
 
 /**

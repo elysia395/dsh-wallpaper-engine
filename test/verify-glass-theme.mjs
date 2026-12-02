@@ -1,0 +1,128 @@
+/**
+ * verify-glass-theme.mjs — 「玻璃 = 宿主 theme 服务里的独立主题 id」的状态机守卫。
+ *
+ * 为什么单独一条：这段逻辑只在**有 theme 服务**的宿主里生效，浏览器夹具里服务缺席 ⇒
+ * 主线守卫只能覆盖"兜底"分支。这里用一个假服务（register / setTheme / getTheme / theme-change）
+ * 把四条契约钉死：
+ *   A. attach 时注册一次玻璃主题 id，且 token 覆盖里只有静态安全的 --dsw-alias-bg-base；
+ *   B. 显式选玻璃 ⇒ setTheme('wallpaper-glass')；显式选浅/深 ⇒ setTheme('light'/'dark')；
+ *   C. 外部（用户 / 别的插件）改了主题 ⇒ 回写 body 属性 + 通知 onExternal 追平，且**不反向写回**；
+ *   D. dispose 注销主题 id 并解订阅（卸载后宿主回落持久化偏好）。
+ *
+ * 负对照：把 register 换成抛错实现，A 必须判红；不订阅 theme/change，C 必须判红。
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const src = readFileSync(new URL('../src/ui/glass-theme.js', import.meta.url), 'utf8');
+const scenario = `
+const attrs = Object.create(null);
+const body = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+const document = { body };
+const calls = { register: [], setTheme: [], dispose: 0 };
+let snapshot = { active: { id: 'light', colorScheme: 'light' } };
+let onTheme = null;
+const theme = {
+  register: (def) => { calls.register.push(def); return () => { calls.dispose++; }; },
+  setTheme: (id) => {
+    calls.setTheme.push(id);
+    snapshot = { active: { id: id === 'wallpaper-glass' ? 'wallpaper-glass' : id, colorScheme: id === 'dark' ? 'dark' : 'light' } };
+    if (onTheme) onTheme(snapshot);
+  },
+  getTheme: () => snapshot,
+};
+const ctx = { on: (name, cb) => { if (name === 'theme/change') onTheme = cb; return () => { onTheme = null; }; } };
+const external = [];
+const attached = glassThemeAttach(theme, ctx, { onExternal: (m) => external.push(m) });
+
+// A：注册一次 + token 只有一条静态安全项
+assert.equal(attached, true, 'attach 必须成功');
+assert.equal(calls.register.length, 1, '注册一次');
+assert.equal(calls.register[0].id, 'wallpaper-glass');
+assert.equal(calls.register[0].colorScheme, 'dark', '必须显式声明 dark：缺 colorScheme 时宿主按未定义处理 ⇒ 深色令牌与 dark 属性全丢（整片面板不透明浅底）');
+assert.deepEqual(Object.keys(calls.register[0].tokens), ['--dsw-alias-bg-base']);
+assert.equal(calls.register[0].tokens['--dsw-alias-bg-base'], 'transparent', 'token 必须是扁平字符串（嵌套 {light,dark} 会被写成 [object Object]）');
+
+// B：显式选择
+assert.equal(glassThemeApply('glass', { explicit: true }), true);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass']);
+assert.equal(attrs['data-we-theme-mode'], 'glass', '属性按快照回写');
+
+// C：外部改主题 ⇒ 追平 + 回写，且不再写回宿主
+external.length = 0;
+snapshot = { active: { id: 'dark', colorScheme: 'dark' } };
+onTheme(snapshot);
+assert.deepEqual(external, ['dark'], '外部接管必须通知');
+assert.equal(attrs['data-we-theme-mode'], 'dark', '属性跟随快照');
+assert.deepEqual(calls.setTheme, ['wallpaper-glass'], '外部变化不得反向写回');
+
+// 非显式调用只回显，不写宿主
+assert.equal(glassThemeApply('light', { explicit: false }), true);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass']);
+
+// D：卸载
+glassThemeDispose();
+assert.equal(calls.dispose, 1, 'dispose 必须注销主题');
+assert.equal(onTheme, null, 'dispose 必须解订阅');
+`;
+
+const ctx = vm.createContext({ console, assert });
+vm.runInContext(src, ctx, { filename: 'glass-theme.js' });
+try {
+  vm.runInContext(scenario, ctx, { filename: 'glass-theme.scenario.js' });
+  console.log('PASS | 玻璃主题状态机：注册 / 显式选择 / 外部追平 / 卸载');
+} catch (error) {
+  console.error('FAIL | 玻璃主题状态机：' + (error && error.message ? error.message : error));
+  process.exit(1);
+}
+
+// 负对照：register 抛错 ⇒ attach 后 glassThemeApply('glass') 必须拿不到成功
+const negCtx = vm.createContext({ console });
+vm.runInContext(src, negCtx, { filename: 'glass-theme.neg.js' });
+const neg = vm.runInContext(`
+  const calls = [];
+  const theme = { register: () => { throw new Error('nope'); }, setTheme: (id) => calls.push(id), getTheme: () => ({ active: { id: 'light', colorScheme: 'light' } }) };
+  glassThemeAttach(theme, { on: () => () => {} }, {});
+  const ok = glassThemeApply('glass', { explicit: true });
+  ({ ok, calls });
+`, negCtx, { filename: 'neg.js' });
+assert.equal(neg.ok, false, '负对照：注册失败时不得假装成功');
+assert.equal(neg.calls.length, 0, '负对照：注册失败时不得 setTheme');
+console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
+
+// 静态面：原生「外观」行的接管提示必须存在，且**只提示不强制**（无 setTheme / 无 pointer 拦截）
+{
+  const prismux = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const selector = '[data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after';
+  assert.ok(prismux.includes(selector), '外观行注记的选择器必须按结构定位（slot outlet + 三个 aria-pressed 按钮）');
+  assert.ok(prismux.includes('var(--we-theme-takeover-hint'), '注记文案必须走 CSS 变量（可随语言切换）');
+  const afterStart = prismux.indexOf('button[aria-pressed])::after');
+  const afterBlock = prismux.slice(afterStart, prismux.indexOf('}', prismux.indexOf('{', afterStart)));
+  assert.ok(afterStart >= 0 && /pointer-events:\s*none/.test(afterBlock), '注记本身 pointer-events:none（点击照常落到原生按钮）');
+  const glassSrc = readFileSync(new URL('../src/ui/glass-theme.js', import.meta.url), 'utf8');
+  assert.ok(/function glassThemeSyncTakeoverHint\(\)/.test(glassSrc), '提示文案由 glass-theme 写入 CSS 变量');
+  assert.ok(glassSrc.includes('weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")'), '文案必须走 weT 词条（i18n 守卫对账）');
+  // 玻璃态不再强制文字阴影：用户随时可以关；进入/离开各维护一次记忆
+  const fontApply = readFileSync(new URL('../src/font/apply.js', import.meta.url), 'utf8');
+  assert.ok(!fontApply.includes('glassActive'), '玻璃态不得再强制开启文字阴影（applyTextShadow 只看 #403 开关）');
+  assert.ok(glassSrc.includes('function glassThemeEnterTextShadow(') && glassSrc.includes('function glassThemeLeaveTextShadow('), '进入/离开玻璃态必须各自维护文字阴影记忆');
+  assert.ok(glassSrc.includes('glass-text-shadow-prev'), '离开玻璃态要恢复进入前的浅/深色值');
+  // 重启/宿主 adopt 不得把玻璃打回浅色：要有幂等自愈，且只有原生行点击才让位
+  assert.ok(glassSrc.includes('function glassThemeReassert('), '必须有幂等自愈：设置是 glass 时重新 setTheme');
+  assert.ok(glassSrc.includes('glassThemeNativeClickAt') && glassSrc.includes('aria-pressed'), '只有原生「外观」行点击才让位（点击窗口检测）');
+  const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
+  // 启动竞态：宿主设置合并前不得抢回玻璃（浅/深用户会闪一帧透明玻璃）
+  const hostGates = (glassSrc.match(/hostLoaded !== true/g) || []).length;
+  assert.ok(hostGates >= 2, '启动期必须有两道 hostLoaded 闸：reassert 与 theme/change 监听');
+  assert.ok(effectsSrc.includes('selection.hostLoaded === true'), '未合并宿主设置时不得写 glass 属性');
+  // 玻璃子包行停用 ⇒ 不得抢回玻璃主题（否则得到没有配方的透明底）
+  const clientSrc = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  assert.ok(clientSrc.includes('function glassComponentAvailable()'), '主包必须提供 glass 行可用性判据');
+  assert.ok(glassSrc.includes('glassComponentAvailable'), 'apply / reassert 在玻璃行停用时必须让路');
+  assert.ok(effectsSrc.includes('glassRowOff'), '属性兜底必须回落到宿主浅/深偏好');
+  assert.ok(effectsSrc.includes('glassThemeReassert()'), 'applyEffects 每次跑都要顺带自愈一次');
+  console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
+}
+
+console.log('ALL GLASS THEME CHECKS PASSED');

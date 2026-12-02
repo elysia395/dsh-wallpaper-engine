@@ -1407,6 +1407,16 @@ function main() {
     const kind = /chatVeil: \{ kind: 'num', min: 0, max: 90 \}/.test(SRC);
     check('I3 默认 0（关闭 = 与接线前一致）、量程 0–90', def && kind,
       'default=' + def + ' kind=' + kind);
+    // 负向钉死：不许再有"固定舞台薄纱"用 !important 盖住用户滑杆（prismux 2c 回归）。
+    check('I4 浅/深主题不得再用固定薄纱覆盖 chatVeil', !/--we-stage-readability-veil/.test(CSS),
+      /--we-stage-readability-veil/.test(CSS) ? '固定薄纱仍在' : '固定薄纱已移除');
+    // 基色必须是按明暗主题的中性底：取玻璃染色（--we-readability-base/--we-surface-tint-*）
+    // 时，浅色模式会拿到用户的深色玻璃色 ⇒ 薄纱变黑（实测）。
+    const lightBase = /body\[data-we-wallpaper\] \{\s*--we-chat-veil-base: #f8fafc;/.test(CSS);
+    const darkBase = /body\[data-we-wallpaper\]\[data-ds-dark-theme\] \{\s*--we-chat-veil-base: #0e1118;/.test(CSS);
+    const notTint = !/--we-chat-veil-base: var\(--we-readability-base/.test(CSS);
+    check('I5 薄纱基色按明暗主题固定，不取玻璃染色', lightBase && darkBase && notTint,
+      'light=' + lightBase + ' dark=' + darkBase + ' notTint=' + notTint);
   }
 
   const failed = results.filter((r) => !r.ok);

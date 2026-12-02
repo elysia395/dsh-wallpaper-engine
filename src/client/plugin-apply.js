@@ -372,7 +372,26 @@ function apply(ctx) {
       const cancelPoll = pollThemeService(ctx, {
         intervalMs: 250,
         timeoutMs: 6000,
-        onReady: (theme) => { themeFollowAttach(theme, ctx);   // 主题随壁纸：同一个服务句柄，接上即补评一次（开关默认关，关着时这次补评整体空转）
+        onReady: (theme) => {
+          // 玻璃 = 独立主题 id（DSH 官方扩展点）：注册 + 跟随 theme/change 快照回写；
+          // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
+          try {
+            glassThemeAttach(theme, ctx, {
+              onExternal: (mode) => {
+                if (typeof setSetting === "function" && selection && selection.themeMode !== mode) {
+                  setSetting("themeMode", mode);
+                  if (typeof applyEffects === "function") applyEffects();
+                  if (typeof emit === "function") emit(); // 仅模式真实变化时同步一次，避免 theme/change 循环风暴
+                }
+              },
+            });
+            const glassRowOk = typeof glassComponentAvailable !== "function" || glassComponentAvailable();
+            if (selection && selection.hostLoaded === true && glassRowOk && selection.themeMode === "glass") {
+              glassThemeApply("glass", { explicit: true });
+              // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
+              if (typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
+            }
+          } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
           // ⇒ 这里补一次（幂等；非首装时 firstRunAuthorPending 为假，零开销）。
           try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }
@@ -441,6 +460,15 @@ function apply(ctx) {
       ),
     );
   }
+
+  // 2a-2. 原生「外观」行的接管提示（只提示、不强制）：CSS 伪元素读这个变量，
+  //      主题服务缺席时也要有文案 ⇒ 不放在 onReady 里；语言切换后重写。
+  try {
+    if (typeof glassThemeSyncTakeoverHint === "function") glassThemeSyncTakeoverHint();
+    if (ctx.effect && typeof weOnLocaleChange === "function") {
+      ctx.effect(() => weOnLocaleChange(() => glassThemeSyncTakeoverHint()) || undefined);
+    }
+  } catch { /* 提示失败不影响主路径 */ }
 
   // 2b. 设置导航图标：官方 nav 的图标是 shell 里 navIcon(id) 的硬编码映射，第三方
   //     section 一律拿兜底齿轮 —— 用 DOM 补丁把「壁纸引擎」那格换成自绘 SVG
