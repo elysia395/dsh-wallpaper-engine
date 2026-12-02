@@ -434,6 +434,7 @@ const WE_I18N_EN_GLASS = {
   "均衡": "Balanced",
   "保真下限": "Fidelity floor",
   "强调色": "Accent color",
+  "跟随系统": "Follow system",
   "玻璃底色": "Glass tint",
   "深色单独": "Dark separate",
   "恢复系统默认强调色": "Reset to default system accent",

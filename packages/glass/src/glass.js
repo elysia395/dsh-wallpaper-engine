@@ -53,15 +53,46 @@ function applyGlass(selection, s, options) {
     }
     return;
   }
+  // 侧边栏四角圆角 / 直角与 Beta 单层挖孔内圆角互斥：Beta 开启时统一撤除旧版外圆角属性，
+  // 避免旧外圆角与 Beta 凹角/分割线冲突；关闭 Beta 时无论浅色/深色/玻璃态均正常生效。
+  const syncLegacySidebarCorners = () => {
+    if (selection.glassInnerCornersBeta === true) {
+      document.body.removeAttribute("data-we-left-sidebar-radius");
+      document.body.removeAttribute("data-we-right-sidebar-radius");
+      document.body.removeAttribute("data-we-left-sidebar-square");
+      document.body.removeAttribute("data-we-right-sidebar-square");
+      s.removeProperty("--we-left-sidebar-radius");
+      s.removeProperty("--we-right-sidebar-radius");
+      return;
+    }
+    const px = (v) => (v === "6" || v === "12" || v === "20") ? v + "px" : "";
+    const tokens = (tl, tr, br, bl) => [tl && "tl", tr && "tr", br && "br", bl && "bl"].filter(Boolean).join(" ");
+    const leftR = px(selection.leftSidebarCornerRadius);
+    const rightR = px(selection.rightSidebarCornerRadius);
+    if (leftR) { s.setProperty("--we-left-sidebar-radius", leftR); document.body.setAttribute("data-we-left-sidebar-radius", "on"); }
+    else { document.body.removeAttribute("data-we-left-sidebar-radius"); s.removeProperty("--we-left-sidebar-radius"); }
+    if (rightR) { s.setProperty("--we-right-sidebar-radius", rightR); document.body.setAttribute("data-we-right-sidebar-radius", "on"); }
+    else { document.body.removeAttribute("data-we-right-sidebar-radius"); s.removeProperty("--we-right-sidebar-radius"); }
+    const leftSq = tokens(selection.leftSidebarSquareTL, selection.leftSidebarSquareTR, selection.leftSidebarSquareBR, selection.leftSidebarSquareBL);
+    const rightSq = tokens(selection.rightSidebarSquareTL, selection.rightSidebarSquareTR, selection.rightSidebarSquareBR, selection.rightSidebarSquareBL);
+    if (leftSq) document.body.setAttribute("data-we-left-sidebar-square", leftSq);
+    else document.body.removeAttribute("data-we-left-sidebar-square");
+    if (rightSq) document.body.setAttribute("data-we-right-sidebar-square", rightSq);
+    else document.body.removeAttribute("data-we-right-sidebar-square");
+  };
+
   // ── 三态主题模式（浅色 / 深色 / 玻璃）：显式切到浅色或深色时退出液态玻璃 ──
   // 默认值为 'glass'（或未定义时视作 'glass'），老配置与全量玻璃测试零回归。
-  if (selection.themeMode === "light" || selection.themeMode === "dark") {
+  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+    || selection.themeMode;
+  if (liveThemeMode === "light" || liveThemeMode === "dark") {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
       "data-we-glass-floaters", "data-we-left-sidebar",
       "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
-      "data-we-floater-solid", "data-we-market-sticky"]) {
+      "data-we-floater-solid", "data-we-market-sticky", "data-we-glass-fallback"]) {
       document.body.removeAttribute(attr);
     }
+    syncLegacySidebarCorners();
     return;
   }
   // ── 页面玻璃总锚点：**恒挂**（插件在跑 = 玻璃在算值 ⇒ 配方该生效）───────────────
@@ -193,26 +224,8 @@ function applyGlass(selection, s, options) {
   else document.body.removeAttribute("data-we-left-sidebar");
 
   // ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────
-  // 与玻璃无关的一对属性 + 一个变量（CSS 见 glass-css.js 同名块）：左栏锚点 = 座位出口的
-  // **父元素**（出口带 display:contents、不生成盒子），右栏锚点必须带
-  // [data-sidebar-right-open]（容器收起时仍挂在布局里，裸锚会给收起态留一块板子）。
-  // 默认（统一档 'native'、四角都不直角）时**一个属性都不挂** ⇒ 规则不生效、逐字节等于今天。
-  {
-    const px = (v) => (v === "6" || v === "12" || v === "20") ? v + "px" : "";
-    const tokens = (tl, tr, br, bl) => [tl && "tl", tr && "tr", br && "br", bl && "bl"].filter(Boolean).join(" ");
-    const leftR = px(selection.leftSidebarCornerRadius);
-    const rightR = px(selection.rightSidebarCornerRadius);
-    if (leftR) { s.setProperty("--we-left-sidebar-radius", leftR); document.body.setAttribute("data-we-left-sidebar-radius", "on"); }
-    else document.body.removeAttribute("data-we-left-sidebar-radius");
-    if (rightR) { s.setProperty("--we-right-sidebar-radius", rightR); document.body.setAttribute("data-we-right-sidebar-radius", "on"); }
-    else document.body.removeAttribute("data-we-right-sidebar-radius");
-    const leftSq = tokens(selection.leftSidebarSquareTL, selection.leftSidebarSquareTR, selection.leftSidebarSquareBR, selection.leftSidebarSquareBL);
-    const rightSq = tokens(selection.rightSidebarSquareTL, selection.rightSidebarSquareTR, selection.rightSidebarSquareBR, selection.rightSidebarSquareBL);
-    if (leftSq) document.body.setAttribute("data-we-left-sidebar-square", leftSq);
-    else document.body.removeAttribute("data-we-left-sidebar-square");
-    if (rightSq) document.body.setAttribute("data-we-right-sidebar-square", rightSq);
-    else document.body.removeAttribute("data-we-right-sidebar-square");
-  }
+  // 与 Beta 内圆角互斥（见顶部 syncLegacySidebarCorners）；关闭 Beta 时按设置写入，默认不挂属性。
+  syncLegacySidebarCorners();
 
   // ── 左侧栏的**按面**釉层变量 ─────────────────────────────────────────────────
   // 该面的 CSS 读 `var(--we-left-sidebar-<x>, <原全局表达式>)`（glass-css.js 的

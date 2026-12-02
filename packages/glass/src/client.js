@@ -123,8 +123,9 @@ let glassRowMisses = 0; // 连续 404 计数（首启窗口：bundle 求值可�
  * 只有刷新页面才好首启报障现场）。
  */
 function isNonGlassThemeMode() {
-  return !!(typeof selection === 'object' && selection
-    && (selection.themeMode === 'light' || selection.themeMode === 'dark'));
+  const live = (typeof glassThemeCurrentMode === 'function' && glassThemeCurrentMode())
+    || (typeof selection === 'object' && selection && selection.themeMode) || '';
+  return live === 'light' || live === 'dark';
 }
 
 function glassRowSceneIntact() {

@@ -202,6 +202,9 @@ function syncWeStageFrameAttr(doc, active) {
 
 function isWeRightSidebarSeparate() {
   if (typeof selection === "undefined" || !selection) return false;
+  const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+    || selection.themeMode;
+  if (liveMode === "light" || liveMode === "dark") return false;
   if (selection.sidebarFullClear === true) return true;
   if (selection.sidebarGlass === false) return true;
   if (selection.sidebarFollowGlobal === false) return true;
@@ -476,7 +479,7 @@ function installWeShellCutout(doc) {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page"],
+        attributeFilter: ["data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page", "data-we-theme-mode", "data-we-inner-corners-beta"],
       });
     } catch { /* ignore */ }
   }

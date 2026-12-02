@@ -604,16 +604,21 @@ function applyEffects(opts) {
   if (tm === "glass" && selection && selection.hostLoaded === true
     && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
-  const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
+  const innerBetaOn = selection.glassInnerCornersBeta === true;
+  const wasInnerBetaOn = typeof document.body.getAttribute === "function"
+    && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
-  // 主题基底严格门控在玻璃模式 + Beta 内圆角玻璃模式开启时生效：切到浅色/深色原生模式时自动退场，切回玻璃自动恢复。
+  // 主题基底门控在 Beta 内圆角开启时生效：玻璃态叠光影层，浅色/深色态回落为 Prismux 实色外框基底。
   const tb = innerBetaOn && typeof selection.glassThemeBase === "string"
     && selection.glassThemeBase && selection.glassThemeBase !== "pure"
     ? selection.glassThemeBase : "";
   if (tb) document.body.setAttribute("data-we-theme-base", tb);
   else document.body.removeAttribute("data-we-theme-base");
   if (!live && typeof syncWeShellCutoutRuntime === "function") syncWeShellCutoutRuntime(innerBetaOn);
+  // Beta ↔ 旧版切换时同步重算玻璃表面底板，确保关掉 Beta 后旧版侧栏底板与圆角立刻恢复无残留。
+  if (!live && wasInnerBetaOn !== innerBetaOn && liveMode === "glass"
+    && typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection);
   // 尺寸不再经 --we-thinking-size 传（没有任何 CSS 读它，写而无人读会被 verify-glass-surfaces 判红）：
   // 图标尺寸由 thinking-indicator.js 的 iconInfo.sizePx 直接写 inline style。
   if (selection.thinkingIndicatorPixelCrisp === true) document.body.setAttribute("data-we-thinking-crisp", "on");

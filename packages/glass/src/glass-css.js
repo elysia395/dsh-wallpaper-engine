@@ -437,7 +437,7 @@ const CSS_GLASS = `
      不存在，本规则不参与匹配，行为与今天逐字节相同。
      整条规则再经 [data-we-adapter^="desktop-"] 门控：壳层材质只可能是桌面壳的
      事，原生浏览器形态（body[data-we-adapter="browser"]）不参与匹配。 */
-  body[data-we-adapter^="desktop-"][data-we-mica="off"][data-we-wallpaper] .dshDesktopSidebarSurface {
+  body[data-we-adapter^="desktop-"][data-we-mica="off"][data-we-wallpaper][data-we-glass-page]:not([data-we-shell-cutout="1"]) .dshDesktopSidebarSurface {
     --dsw-specific-sidebar-fill: transparent !important;
     background-color: color-mix(in srgb, var(--we-content-surface-color, var(--we-panel-color, #1e1f26)) max(calc(var(--we-readability-floor) * 100%), var(--we-content-surface-alpha, 88%)), transparent) !important;
   }

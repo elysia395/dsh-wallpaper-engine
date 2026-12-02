@@ -304,7 +304,9 @@ function applyGlassLayer() {
   // 让路态（皮肤中心互操作）与三态非玻璃模式（light / dark）必须声明在 applyGlass 之前，
   // 避免 TDZ 以及确保切到浅色/深色原生模式时所有玻璃门控与装饰底板干净退场。
   const skinYield = typeof skinYieldActive === "function" && skinYieldActive();
-  const nonGlassMode = selection.themeMode === "light" || selection.themeMode === "dark";
+  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+    || selection.themeMode;
+  const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
   // #435：开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
   applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
   if (nonGlassMode) {
@@ -313,6 +315,7 @@ function applyGlassLayer() {
     document.body.removeAttribute("data-we-thinking-glass");
     document.body.removeAttribute("data-we-table-readability");
     document.body.removeAttribute("data-we-sidebar-follow");
+    document.body.removeAttribute("data-we-glass-fallback");
     syncTitlebarAnchor(false);
     disposeExtraGlassCss();
     disposeGlassOptics();

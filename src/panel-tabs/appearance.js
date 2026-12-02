@@ -170,7 +170,7 @@
                     className: "we-picker__btn we-beta-sep-btn" + (effAccent.toLowerCase() === "#4f8cff" ? " is-active" : ""),
                     onClick: () => onAccent("#4f8cff", false),
                     title: weT("恢复系统默认强调色"),
-                  }, weT("系统")),
+                  }, weT("跟随系统")),
                   typeof WeColorPopoverPill === "function" && React.createElement(WeColorPopoverPill, {
                     value: effAccent,
                     displayColor: effAccent,
