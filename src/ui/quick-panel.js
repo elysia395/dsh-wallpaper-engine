@@ -66,7 +66,7 @@
       不如回顶重测，语义可预期（抽屉档是祖先在滚，不动它）。meta 走 ref 进闭包，
       滚动重测不因一次输入而重挂监听。滚动容器是每次 measure 现解析的：隐藏子树里预挂的
       会话 tab 身体挂载时还量不到 sc，等它显示出来再补挂监听 / 观察器（见下方 bindScroller）。 */
-  function qpVirtWindow(ref, count, itemH, gap, cards, tag) {
+  function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {
     const [win, setWin] = React.useState(() => ({ start: 0, end: QP_VP_FIRST, cols: 0, cards: false, tag }));
     const metaRef = React.useRef(null);
     metaRef.current = { count, itemH, gap, cards };
@@ -148,7 +148,7 @@
         if (mo) mo.disconnect();
         window.removeEventListener("resize", schedule);
       };
-    }, [ref, count, itemH, gap, cards, tag]);
+    }, [ref, count, itemH, gap, cards, tag, node]);
     return win;
   }
   // 面板的类型筛选档（全部 / 场景 / 网页 / 视频 / 图片）：**与设置页同一个键**
@@ -721,9 +721,9 @@
     );
   }
 
-  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel) {
+  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef) {
     return React.createElement("div", {
-      ref: listRef,
+      ref: attachRef || listRef,
       className: "we-qp__list" + (view === "cards" ? " we-qp__list--cards" : ""),
       role: "listbox", "aria-label": weT("壁纸列表"),
     },
@@ -953,7 +953,7 @@
     );
   }
 
-  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView) {
+  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachRef) {
     return React.createElement("div", { className: "we-qp__section we-qp__library" },
       !sel.loaded
         ? React.createElement("span", { className: "we-picker__hint" }, weT("扫描 Wallpaper Engine…"))
@@ -968,7 +968,7 @@
             )
           : React.createElement(React.Fragment, null,
       qpRenderViewBar(sel, view, typeAllow, ratingAllow, switchView),
-      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel),
+      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef),
     ),
   );
   }
@@ -1127,6 +1127,15 @@
     // 虚拟滚动的测量锚点：挂在下面列表容器上（qpVirtWindow 的 effect 只在浏览器跑，
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
+    // 回调 ref：el 迟到（列表在 !sel.loaded 分支之后才挂）时也要重测窗口 ——
+    // 只靠 count 变化的话，首帧 el 为 null 的这次机会丢掉后就再无第二次（#340 同族）。
+    const [listNode, setListNode] = React.useState(null);
+    // 稳定引用用 ref 懒初始化（守卫里的 React stub 只有 useState/useRef/useEffect，不提供 useCallback）。
+    const attachRefHolder = React.useRef(null);
+    if (!attachRefHolder.current) {
+      attachRefHolder.current = (node) => { listRef.current = node; setListNode(node); };
+    }
+    const attachListRef = attachRefHolder.current;
     const importInputRef = React.useRef(null);
 
     const list = sel.inventory.wallpapers;
@@ -1174,12 +1183,15 @@
     const cardsView = view === "cards";
     const vGap = cardsView ? QP_CARD_GAP : QP_ROW_GAP;
     const vItemH = cardsView ? QP_CARD_H : QP_ROW_H;
-    const vwin = qpVirtWindow(listRef, filtered.length, vItemH, vGap, cardsView);
+    const vwin = qpVirtWindow(listRef, filtered.length, vItemH, vGap, cardsView, undefined, listNode);
     const vMeasured = vwin.cards === cardsView && vwin.cols > 0;
     const vStart = vMeasured ? Math.min(vwin.start, filtered.length) : 0;
+    // 未测量（首帧 / 刚切视图）不住静默截断：全量渲染，量完的下一帧立刻收窄。
+    // 以前这里退化成 QP_VP_FIRST=30 且不放 spacer ⇒ 尾部条目永远不可见、连滚动条都没有
+    // （工坊副本正好排在库存末尾，实测就是这么"消失"的）。
     const vEnd = vMeasured
       ? Math.max(vStart, Math.min(vwin.end, filtered.length))
-      : Math.min(QP_VP_FIRST, filtered.length);
+      : filtered.length;
     const rows = filtered.slice(vStart, vEnd);
     const rowsAfter = filtered.length - vStart - rows.length;
     // 占位行高按**网格行**折算：行数 × 行距 − 一个 gap（spacer 自己与相邻行之间还各隔
@@ -1259,7 +1271,7 @@
         !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && (
           qpWorkshopOpen
             ? qpRenderWorkshopPane(sel, true)
-            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView)
+            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachListRef)
         ),
       ),
       qpRenderFoot(foot),

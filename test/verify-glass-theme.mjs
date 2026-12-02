@@ -112,6 +112,10 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   assert.ok(glassSrc.includes('function glassThemeReassert('), '必须有幂等自愈：设置是 glass 时重新 setTheme');
   assert.ok(glassSrc.includes('glassThemeNativeClickAt') && glassSrc.includes('aria-pressed'), '只有原生「外观」行点击才让位（点击窗口检测）');
   const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
+  // 启动竞态：宿主设置合并前不得抢回玻璃（浅/深用户会闪一帧透明玻璃）
+  const hostGates = (glassSrc.match(/hostLoaded !== true/g) || []).length;
+  assert.ok(hostGates >= 2, '启动期必须有两道 hostLoaded 闸：reassert 与 theme/change 监听');
+  assert.ok(effectsSrc.includes('selection.hostLoaded === true'), '未合并宿主设置时不得写 glass 属性');
   assert.ok(effectsSrc.includes('glassThemeReassert()'), 'applyEffects 每次跑都要顺带自愈一次');
   console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
 }
