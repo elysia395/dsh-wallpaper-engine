@@ -486,53 +486,85 @@
             ),
           ),
         ),
-        // ── 分区 ①：基础配色（全局强调色 + 输入光标色）──
-        React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-base-group" },
-          React.createElement("div", { key: "global-accent", className: (!tabbed && custom) ? "we-swatch-row-disabled" : "" },
-            swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, (!tabbed && custom) ? () => {} : onAccent, {
-              key: "accent",
-              resetValue: "#4f8cff",
-              resetLabel: weT("重置"),
-              hint: (!tabbed && custom)
-                ? weT("已开启「UI 配色自定义」—— 此刻由下面五项分别决定，本行暂不生效")
-                : weT("一处调全部：界面强调色、按钮、选中态与下面那几处都会跟着变"),
-              tooltip: (!tabbed && custom)
-                ? weT("关闭「UI 配色自定义」后本行重新生效")
-                : weT("调它等于一次性改全部；想给某几处单独指定颜色，打开下面的「UI 配色自定义」"),
-            }),
-          ),
-          swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
-            key: "caret-color",
-            emptyLabel: weT("自动"),
-            hint: weT("输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）"),
-            auto: React.createElement("button", {
-              key: "auto",
-              className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
-              type: "button",
-              disabled: sel.caretColor === "",
-              title: weT("跟随 dsh 原生光标颜色"),
-              onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
-            }, weT("跟随")),
-            colorValue: sel.caretColor || "#4f8cff",
-          }),
-        ),
-        // ── 分区 ②：五项交互元素独立覆写（分段模式直出、移除冗余总开关；每项留「跟随」即回到全局配色）──
-        React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
-          !tabbed && switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
-            key: "ui-color-custom",
-            hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
-            tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),
-          }),
-          (tabbed || custom) && React.createElement("div", { className: "we-uicolor-rows" },
-            ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
-              key: r.key,
-              emptyLabel: weT("跟随"),
-              hint: weT(r.hint),
-              auto: followSwatch(r.key),
-              colorValue: sel[r.key] || sel.accent || "#4f8cff",
-            })),
-          ),
-        ),
+        // ── 分段模式：合并为单一无分割线清爽列表；非分段保留原双组结构供兼容 ──
+        tabbed
+          ? React.createElement("div", { className: "we-uicolor-rows", key: "uicolor-unified-rows" },
+              swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, onAccent, {
+                key: "accent",
+                resetValue: "#4f8cff",
+                resetLabel: weT("重置"),
+                hint: weT("一处调全部：界面强调色、按钮与选中态"),
+                tooltip: weT("调它等于一次性改全部；下方五项可按需单独指定颜色"),
+              }),
+              swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
+                key: "caret-color",
+                emptyLabel: weT("自动"),
+                hint: weT("自定义输入框光标颜色"),
+                auto: React.createElement("button", {
+                  key: "auto",
+                  className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
+                  type: "button",
+                  disabled: sel.caretColor === "",
+                  title: weT("跟随 dsh 原生光标颜色"),
+                  onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
+                }, weT("跟随")),
+                colorValue: sel.caretColor || "#4f8cff",
+              }),
+              ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
+                key: r.key,
+                emptyLabel: weT("跟随"),
+                hint: weT(r.hint),
+                auto: followSwatch(r.key),
+                colorValue: sel[r.key] || sel.accent || "#4f8cff",
+              })),
+            )
+          : React.createElement(React.Fragment, null,
+              React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-base-group" },
+                React.createElement("div", { key: "global-accent", className: custom ? "we-swatch-row-disabled" : "" },
+                  swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, custom ? () => {} : onAccent, {
+                    key: "accent",
+                    resetValue: "#4f8cff",
+                    resetLabel: weT("重置"),
+                    hint: custom
+                      ? weT("已开启「UI 配色自定义」—— 此刻由下面五项分别决定，本行暂不生效")
+                      : weT("一处调全部：界面强调色、按钮、选中态与下面那几处都会跟着变"),
+                    tooltip: custom
+                      ? weT("关闭「UI 配色自定义」后本行重新生效")
+                      : weT("调它等于一次性改全部；想给某几处单独指定颜色，打开下面的「UI 配色自定义」"),
+                  }),
+                ),
+                swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
+                  key: "caret-color",
+                  emptyLabel: weT("自动"),
+                  hint: weT("输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）"),
+                  auto: React.createElement("button", {
+                    key: "auto",
+                    className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
+                    type: "button",
+                    disabled: sel.caretColor === "",
+                    title: weT("跟随 dsh 原生光标颜色"),
+                    onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
+                  }, weT("跟随")),
+                  colorValue: sel.caretColor || "#4f8cff",
+                }),
+              ),
+              React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
+                switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
+                  key: "ui-color-custom",
+                  hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
+                  tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),
+                }),
+                custom && React.createElement("div", { className: "we-uicolor-rows" },
+                  ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
+                    key: r.key,
+                    emptyLabel: weT("跟随"),
+                    hint: weT(r.hint),
+                    auto: followSwatch(r.key),
+                    colorValue: sel[r.key] || sel.accent || "#4f8cff",
+                  })),
+                ),
+              ),
+            ),
       ),
     ),
     );

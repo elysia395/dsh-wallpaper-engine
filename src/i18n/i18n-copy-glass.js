@@ -512,6 +512,9 @@ const WE_I18N_EN_GLASS = {
   "为第三方插件弹窗补不透明底": "Add opaque base to third-party plugin dialogs",
   "额外雾化选择器": "Extra frost selectors",
   "第三方插件面板 CSS 选择器，逗号分隔": "CSS selectors for third-party plugin panels, comma-separated",
+  "一处调全部：界面强调色、按钮与选中态": "Set global accent for buttons, highlights and active states",
+  "调它等于一次性改全部；下方五项可按需单独指定颜色": "Changes all accent elements at once; override individual items below as needed",
+  "自定义输入框光标颜色": "Customize the text composer caret color",
   "胶囊按钮与微条": "Capsules & Mini Bars",
 };
 
