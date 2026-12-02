@@ -432,7 +432,6 @@ const WE_I18N_EN_GLASS = {
   "全局玻璃预设": "Global Glass Preset",
   "轻透": "Light",
   "均衡": "Balanced",
-  "底图压暗": "Wallpaper dim",
   "保真下限": "Fidelity floor",
   "强调色": "Accent color",
   "玻璃底色": "Glass tint",

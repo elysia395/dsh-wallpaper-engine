@@ -61,7 +61,7 @@
       sel, surface,
       onGlassInnerCornersBeta, onGlassThemeBase,
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
-      onScrim, onAccent, onGlassColor, onGlassDarkSeparate,
+      onAccent, onGlassColor, onGlassDarkSeparate,
       onGlassOptics,
     } = ctx;
     const isSidebar = surface === "sidebar";
@@ -105,7 +105,6 @@
     const glassPresetsColors = typeof GLASS_COLOR_PRESETS !== "undefined" ? GLASS_COLOR_PRESETS : [];
     const glassSep = sel.glassDarkSeparate === true;
     const effAccent = sel.accent || "#4f8cff";
-    const scrimPct = Math.round((Number(sel.scrim) || 0) * 100);
 
     return React.createElement(React.Fragment, null,
       // ── Beta 卡 1：Prismux 单层挖孔内圆角玻璃主控 ──
@@ -162,7 +161,6 @@
                 typeof onGlassSheenStrength === "function" && SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "beta-glass-sheen"),
                 typeof onBorder === "function" && SliderRow(weT("边框"), 0, 90, 5, Math.round((Number(sel.border) || 0) * 100), onBorder, "%", "beta-glass-border"),
               ),
-              typeof onScrim === "function" && SliderRow(weT("底图压暗"), 0, 100, 2, scrimPct, onScrim, "%", "beta-scrim"),
               typeof onGlassFidelity === "function" && SliderRow(weT("保真下限"), 0, 100, 5, sel.glassFidelity, onGlassFidelity, "%", "beta-fidelity"),
               typeof onAccent === "function" && React.createElement("div", { className: "we-beta-color-row", key: "beta-accent-row" },
                 React.createElement("span", { className: "we-picker__ctl-label" }, weT("强调色")),
@@ -173,17 +171,6 @@
                     onClick: () => onAccent("#4f8cff", false),
                     title: weT("恢复系统默认强调色"),
                   }, weT("系统")),
-                  React.createElement("div", { className: "we-beta-accent-dots" },
-                    accentPresets.slice(0, 6).map((p) => React.createElement("button", {
-                      key: p.hex,
-                      type: "button",
-                      className: "we-beta-dot-btn" + (effAccent.toLowerCase() === String(p.hex).toLowerCase() ? " is-active" : ""),
-                      style: { background: p.hex },
-                      title: p.name || p.hex,
-                      "aria-label": p.name || p.hex,
-                      onClick: () => onAccent(p.hex, false),
-                    })),
-                  ),
                   typeof WeColorPopoverPill === "function" && React.createElement(WeColorPopoverPill, {
                     value: effAccent,
                     displayColor: effAccent,
