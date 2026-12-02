@@ -6,19 +6,29 @@
  * 内联顺序见 scripts/build-client.mjs：本模块排在组装点之前（打包后同一工厂作用域）。
  */
   function renderAppearanceThemeSection(ctx) {
-    const { onResetModule, onToggleThemeFollow, sel } = ctx;
+    const {
+      onResetModule, onToggleThemeFollow, sel, surface,
+      onThemeMode, onGlassThemeBase,
+      onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif, onResetThinkingGif,
+    } = ctx;
+    const isSidebar = surface === "sidebar";
+    const themeMode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
+    const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";
+    const activeBase = (typeof WE_THEME_BASES !== "undefined" && WE_THEME_BASES.find((b) => b.id === baseId))
+      || (typeof WE_THEME_BASES !== "undefined" ? WE_THEME_BASES[0] : { id: "pure", label: weT("纯净官方"), note: "" });
     return React.createElement(React.Fragment, null,
-    // ── 主题：本节点只剩「主题随壁纸」—— 玻璃配置在「玻璃 UI」节，
-    //    **「配色」（accent）已迁进「全局 UI 配色」节**（用户口径：配色要成为
-    //    一个独立大项，并作为"直接调整全部"的总色；见 renderAppearanceUiColorSection）。──
-    React.createElement("div", { className: "we-picker__section" },
+    // ── 卡 1：主题模式（1:1 Prismux 三态天体胶囊：浅色 / 深色 / 玻璃，默认启用玻璃态）──
+    React.createElement("div", { className: "we-picker__section", key: "theme-mode-section" },
       React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" }, weT("主题")),
+        React.createElement("span", { className: "we-picker__section-label" }, weT("主题模式")),
         moduleResetButton("theme", onResetModule),
       ),
-      // 主题随壁纸：总开关（**默认关** = 不按壁纸自动改深浅主题；**试验性功能**，行内已标注）。
-      // 开着时才取色判决，并把**最近一次结论**摊开（"为什么判成浅色"要能当场答）；
-      // 关着时这个功能整体不生效。见 src/theme-follow.js。
+      typeof CelestialThemeCapsule === "function" && React.createElement(CelestialThemeCapsule, {
+        mode: themeMode,
+        compact: isSidebar,
+        onChange: onThemeMode,
+      }),
       switchRow(weT("主题随壁纸"), sel.themeFollow === true, (e) => onToggleThemeFollow(e.target.checked), {
         key: "theme-follow",
         hint: weT("试验性功能 · 关 = 不按壁纸自动改深浅主题（默认关）"),
@@ -28,6 +38,42 @@
         && React.createElement("div", { className: "we-picker__hint", key: "theme-follow-line" },
           weT("当前：{line}", { line: weT(sel.themeFollowLine) })),
     ),
+    // ── 卡 2：主题基底（1:1 Prismux 六大主题基底，浅色/深色/玻璃全模式实时生效）──
+    typeof WE_THEME_BASES !== "undefined" && React.createElement("div", { className: "we-picker__section", key: "theme-base-section" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("主题基底")),
+        React.createElement("span", { className: "we-picker__hint" },
+          weT("{name} · 全模式", { name: activeBase.label })),
+      ),
+      React.createElement("div", { className: "we-theme-base-note" },
+        weT("浅色、深色与玻璃模式下均实时生效 · {note}", { note: activeBase.note })),
+      React.createElement("div", { className: "we-theme-base-grid" + (isSidebar ? " is-compact" : "") },
+        WE_THEME_BASES.map((b) => {
+          const on = baseId === b.id;
+          return React.createElement("button", {
+            key: b.id,
+            type: "button",
+            className: "we-theme-base-pill" + (on ? " on" : ""),
+            "aria-pressed": on ? "true" : "false",
+            onClick: () => typeof onGlassThemeBase === "function" && onGlassThemeBase(b.id),
+          },
+            React.createElement("span", { className: "we-theme-base-swatch", "data-base": b.id, "aria-hidden": "true" }),
+            React.createElement("span", { className: "we-theme-base-label" }, b.label),
+            React.createElement("span", { className: "we-theme-base-dot", "aria-hidden": "true" }),
+          );
+        }),
+      ),
+    ),
+    // ── 卡 3：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
+    typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
+      sel,
+      compact: isSidebar,
+      onThinkingIndicatorMode,
+      onThinkingIndicatorSize,
+      onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif,
+      onResetThinkingGif,
+    }),
     );
   }
 

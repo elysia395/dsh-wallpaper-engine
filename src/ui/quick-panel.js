@@ -558,6 +558,10 @@
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
       onSidebarAlpha, onSidebarBlur, onSidebarColor,
       onSidebarContentAlpha, onSidebarContentColor, onCapsuleBlur, onCapsuleColor,
+      // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 ──
+      onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta,
+      onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
+      onUploadThinkingGif, onResetThinkingGif,
     }));
   }
 
@@ -909,14 +913,36 @@
     );
   }
 
-  function qpRenderFoot(foot) {    // ── ⑤ 底栏：设置入口（文案与落点随当前页签）──
+  function qpRenderFoot(foot, sel, importInputRef) {    // ── ⑤ 底栏：自定义导入壁纸 + 设置入口 ──
+    const uploading = Boolean(sel && sel.uploading);
     return React.createElement("div", { className: "we-qp__foot" },
-      React.createElement("button", {
-        className: "we-picker__btn we-qp__settings", type: "button",
-        "data-we-qp-entry": "1",
-        onClick: () => openSettingsSection(foot.target),
-        title: foot.title,
-      }, foot.label),
+      React.createElement("div", { className: "we-qp__foot-actions" },
+        React.createElement("button", {
+          className: "we-picker__btn we-qp__importbtn", type: "button",
+          disabled: uploading,
+          title: weT("导入本地图片或 MP4 视频作为自定义壁纸"),
+          onClick: () => importInputRef && importInputRef.current && importInputRef.current.click(),
+        }, uploading ? weT("导入中…") : weT("导入壁纸")),
+        React.createElement("input", {
+          ref: importInputRef,
+          type: "file",
+          accept: "image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4",
+          style: { display: "none" },
+          onChange: (e) => {
+            const f = e.target.files && e.target.files[0];
+            try { e.target.value = ""; } catch { /* ignore */ }
+            if (f) void uploadWallpaperFile(f);
+          },
+        }),
+        React.createElement("button", {
+          className: "we-picker__btn we-qp__settings we-qp__settingsbtn", type: "button",
+          "data-we-qp-entry": "1",
+          onClick: () => openSettingsSection(foot.target),
+          title: foot.title,
+        }, foot.label),
+      ),
+      sel && sel.uploadError && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444", marginTop: "4px" } }, sel.uploadError),
+      sel && sel.uploadNote && React.createElement("div", { className: "we-picker__hint", role: "status", style: { marginTop: "4px" } }, sel.uploadNote),
     );
   }
 
@@ -1062,6 +1088,7 @@
     // 虚拟滚动的测量锚点：挂在下面列表容器上（qpVirtWindow 的 effect 只在浏览器跑，
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
+    const importInputRef = React.useRef(null);
 
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
@@ -1190,7 +1217,7 @@
             : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView)
         ),
       ),
-      qpRenderFoot(foot),
+      qpRenderFoot(foot, sel, importInputRef),
     );
   }
 

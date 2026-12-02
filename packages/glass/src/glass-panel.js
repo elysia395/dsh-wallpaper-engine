@@ -70,7 +70,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 
 function renderAppearanceGlassSection(ctx) {
   const {
-    onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength,
+    onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
     onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
     onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onGlassBootHold, onSidebarAlpha, onSidebarBlur, onSidebarColor,
@@ -366,6 +366,16 @@ function renderAppearanceGlassSection(ctx) {
         SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "glass-sheen", {
           tooltip: weT("玻璃面板表面那层白色镜面高光（釉光）的强度：100 = 现状；0 = 完全去掉，只保留底色与雾化。左侧栏、标题栏与侧栏的高光也一起吃这个旋钮。"),
         }),
+        switchRow(
+          React.createElement(React.Fragment, null, weT("玻璃圆角态"), React.createElement("span", { className: "we-beta-pill" }, "Beta")),
+          sel.glassInnerCornersBeta === true,
+          (e) => typeof onGlassInnerCornersBeta === "function" && onGlassInnerCornersBeta(e),
+          {
+            key: "glass-inner-corners-beta",
+            hint: weT("切换为 Prismux 内圆角设计语言（居中圆角画窗与连续玻璃外框）"),
+            tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 内圆角画窗设计语言；关闭即恢复默认形态。"),
+          },
+        ),
       ),
     ),
     // ── 卡 2：区域玻璃（按区开关 + 分区胶囊独立调节 + 折叠高级兼容抽屉）──
