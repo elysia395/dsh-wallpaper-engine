@@ -1564,4 +1564,31 @@ const CSS_PRISMUX = `
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+
+  /* -- 7. 原生「外观」行注记（只提示、不强制） --------------------------------
+     选择器认结构不认哈希类名：slot outlet [data-slot="settings.general.item"] 下、
+     直接含三个 button[aria-pressed] 的那一行就是 AppearanceRow。
+     伪元素挂在行根上 ⇒ React 重渲染 / 面板重开都自动保留，无需 MutationObserver；
+     文案走 CSS 变量（glass-theme.js 用 weT 写入，语言切换时重写），变量缺席时回退英文。
+     ⚠️ 本块只做提示：原生三档仍可点，点了就按用户选择生效（不抢回玻璃）。 */
+  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) {
+    position: relative;
+  }
+  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
+    content: var(--we-theme-takeover-hint, "Theme is managed by DSH Wallpaper Engine - don't change it here");
+    position: absolute;
+    top: 16px;
+    right: 0;
+    max-width: 55%;
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 12px;
+    line-height: 22px;
+    text-align: right;
+    pointer-events: none;
+  }
+  @media (max-width: 560px) {
+    [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
+      display: none;
+    }
+  }
 `;

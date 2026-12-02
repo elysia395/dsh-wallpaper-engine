@@ -48,6 +48,18 @@ let glassThemeDisposers = [];
 let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id
 let glassThemeExternalCb = null;
 
+/** 原生「外观」行的接管提示文案（CSS 伪元素读 --we-theme-takeover-hint；只提示、不强制）。 */
+function glassThemeSyncTakeoverHint() {
+  try {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    if (typeof weT !== "function") return;
+    document.documentElement.style.setProperty(
+      "--we-theme-takeover-hint",
+      JSON.stringify(weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")),
+    );
+  } catch { /* 纯提示，失败不影响主路径 */ }
+}
+
 /** 当前快照（拿不到就 null，绝不抛）。 */
 function glassThemeSnapshot() {
   try {
@@ -124,6 +136,7 @@ function glassThemeApply(mode, opts) {
       theme.setTheme(next);
     }
     glassThemePaint();
+    glassThemeSyncTakeoverHint();
     return true;
   } catch { return false; }
 }
@@ -182,4 +195,5 @@ function glassThemeDispose() {
   glassThemeService = null;
   glassThemeLastApplied = "";
   glassThemeExternalCb = null;
+  try { if (typeof document !== "undefined" && document.documentElement) document.documentElement.style.removeProperty("--we-theme-takeover-hint"); } catch { /* ignore */ }
 }
