@@ -305,12 +305,20 @@ const waitBoot = () => new Promise((r) => { setTimeout(r, 50); });
     mountThrew === '', mountThrew || 'fontCustom=true + 无字体集缓存 + 宿主读不出来');
 
   // ── 共用驱动器：点开「字体集预设」子分支 + 读面板文案（D/E/F/G 都要用）──────────
-  /** 点开「字体集预设」子分支：面板里那个 checkbox 的 aria-label 就是行标签。 */
+  /** 找到「字体集预设」切换入口（兼容 checkbox 与 `<details>` 折叠块）。 */
+  const findFontSetToggle = (d) => {
+    const nodes = d.renderPanel().flatMap((t) => collectTree(t));
+    const box = nodes.find((n) => n.type === 'input' && n.props && n.props['aria-label'] === '字体集预设');
+    if (box) return { kind: 'checkbox', open: box.props.checked === true, setOpen: (v) => box.props.onChange({ target: { checked: v } }) };
+    const det = nodes.find((n) => n.type === 'details' && n.props && typeof n.props.onToggle === 'function'
+      && collectTree(n).some((c) => c.type === 'summary' && Array.isArray(c.children) && c.children.includes('字体集预设')));
+    if (det) return { kind: 'details', open: det.props.open === true, setOpen: (v) => det.props.onToggle({ currentTarget: { open: v } }) };
+    return null;
+  };
   const openFontSetEditor = (d) => {
-    const box = d.renderPanel().flatMap((t) => collectTree(t))
-      .find((n) => n.type === 'input' && n.props && n.props['aria-label'] === '字体集预设');
-    if (box) box.props.onChange({ target: { checked: true } });
-    return Boolean(box);
+    const t = findFontSetToggle(d);
+    if (t) t.setOpen(true);
+    return Boolean(t);
   };
   /** 面板整棵树的文案（标记、失败态都长在这里）。 */
   const panelText = (d) => d.renderPanel().flatMap((t) => collectTree(t))
@@ -713,23 +721,21 @@ const waitBoot = () => new Promise((r) => { setTimeout(r, 50); });
       },
     });
     await waitBoot();
-    const boxOf = () => j.renderPanel().flatMap((t) => collectTree(t))
-      .find((n) => n.type === 'input' && n.props && n.props['aria-label'] === '字体集预设');
-    const b0 = boxOf();
+    const b0 = findFontSetToggle(j);
     check('J 前置：面板上有「字体集预设」开关（驱动的是真面板，不是替身）', Boolean(b0));
     if (b0) {
-      b0.props.onChange({ target: { checked: true } });
+      b0.setOpen(true);
       await new Promise((r) => { setTimeout(r, 20); });
       check('J 打开后编辑器真的渲染出来（「重命名」在场）', /重命名/.test(panelText(j)));
-      const opened = boxOf();
-      check('J 打开后开关处于开态（checked=true 可由面板读回）',
-        Boolean(opened && opened.props.checked === true), 'checked=' + String(opened && opened.props.checked));
-      if (opened) opened.props.onChange({ target: { checked: false } });
+      const opened = findFontSetToggle(j);
+      check('J 打开后开关处于开态（checked/open=true 可由面板读回）',
+        Boolean(opened && opened.open === true), 'open=' + String(opened && opened.open));
+      if (opened) opened.setOpen(false);
       await new Promise((r) => { setTimeout(r, 5); });
       check('J 收起后编辑器不在面板里（视图与状态一致）', !/重命名/.test(panelText(j)));
-      const closed = boxOf();
-      check('J 收起后开关回到关态', Boolean(closed && closed.props.checked === false),
-        'checked=' + String(closed && closed.props.checked));
+      const closed = findFontSetToggle(j);
+      check('J 收起后开关回到关态', Boolean(closed && closed.open === false),
+        'open=' + String(closed && closed.open));
     }
   }
 

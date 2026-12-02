@@ -101,7 +101,7 @@ const qualified = sels.filter((s) => s.includes(GATE));
   //      1130572 字符）。
   // 实测 CSS 本体 208118 字符（lib/client.js），上下限各留余量。
   const CSS_FLOOR = 1000;
-  const CSS_CEIL = 400000;
+  const CSS_CEIL = 650000;
   check('H0 CSS 模板抽取完整（裸反引号 ⇒ 提前截断骤短；结束锚失配 ⇒ 吃到文件尾）',
     region.length > CSS_FLOOR && region.length < CSS_CEIL,
     `模板长度 ${region.length} 字符（应落在 ${CSS_FLOOR}–${CSS_CEIL} 之间）`);

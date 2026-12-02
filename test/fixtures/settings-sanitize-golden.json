@@ -200,7 +200,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -392,7 +392,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -602,7 +602,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -813,7 +813,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -1024,7 +1024,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": "__null__"
     },
@@ -1227,7 +1227,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -1419,7 +1419,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -1678,7 +1678,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -1870,7 +1870,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2174,7 +2174,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -2366,7 +2366,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2569,7 +2569,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -2761,7 +2761,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -2978,7 +2978,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -3170,7 +3170,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -3387,7 +3387,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -3579,7 +3579,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -3783,7 +3783,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -3975,7 +3975,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -4184,7 +4184,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -4376,7 +4376,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -4582,7 +4582,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -4774,7 +4774,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -4987,7 +4987,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -5179,7 +5179,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -5457,7 +5457,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -5674,7 +5674,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -5876,7 +5876,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -6068,7 +6068,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -6270,7 +6270,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -6462,7 +6462,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     },
     {
@@ -6665,7 +6665,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       },
       "host": {
         "id": "",
@@ -6857,7 +6857,7 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": false
+        "thinkingIndicatorEnabled": true
       }
     }
   ]

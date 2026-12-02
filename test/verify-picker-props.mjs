@@ -439,10 +439,14 @@ const EXPECTED_PROPS_GOLDEN = [
   '1:we-picker__props-hint',
   // 分组标题（ptype=text）
   '1:we-picker__props-section',
-  // color
+  // color（统一圆角调色板药丸 WeColorPopoverPill + 隐藏兼容原生输入）
   '1:we-picker__props-row',
   '2:we-picker__props-label',
-  '2:we-picker__props-color',
+  '2:we-swatch-actions',
+  '4:we-picker__swatch-custom',
+  '5:we-swatch-pill-dot',
+  '5:we-picker__hint 5:we-swatch-pill-hex',
+  '4:we-cp-compat-input 4:we-picker__props-color',
   // slider（控件是 Fragment：range + 数值回显，故深度 3）
   '1:we-picker__props-row',
   '2:we-picker__props-label',
@@ -465,7 +469,7 @@ const EXPECTED_PROPS_GOLDEN = [
   '2:we-picker__props-label',
   '2:we-picker__props-text',
 ].join(' ').split(' ');
-const EXPECTED_PROPS_LENGTH = 27;
+const EXPECTED_PROPS_LENGTH = 33;
 
 // ══ 检查 ═════════════════════════════════════════════════════════════════════
 let failures = 0;
