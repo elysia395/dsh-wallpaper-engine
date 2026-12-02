@@ -517,31 +517,10 @@
     }, userPropsPanelOpen() ? weT("收起壁纸属性") : weT("壁纸属性"));
   }
 
-  function qpRenderInlineAppearanceHead(sel, onBack) {
-    const mode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
-    const modeLabel = mode === "light" ? weT("浅色模式") : (mode === "dark" ? weT("深色模式") : weT("玻璃模式"));
-    const betaOn = sel.glassInnerCornersBeta === true;
-    const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";
-    const baseMeta = typeof WE_THEME_BASES !== "undefined" ? WE_THEME_BASES.find((b) => b.id === baseId) : null;
-    const statusText = betaOn && baseMeta && baseId !== "pure"
-      ? (modeLabel + " · " + baseMeta.label)
-      : (betaOn ? (modeLabel + " · Beta") : modeLabel);
-    return React.createElement("div", { className: "we-qp__inline-head", "data-we-inline-appearance-head": "1" },
-      React.createElement("button", {
-        type: "button",
-        className: "we-picker__btn we-qp__inline-back",
-        onClick: onBack,
-      }, weT("← 返回壁纸")),
-      React.createElement("span", { className: "we-qp__inline-title" }, weT("外观与玻璃")),
-      React.createElement("span", { className: "we-qp__inline-badge" + (betaOn ? " is-beta" : "") }, statusText),
-    );
-  }
-
   function qpRenderAppearancePane(sel, ui) {
-    // `ui` = QuickPanel 传下来的两块折叠态与开关（localStorage 记忆，见 QP_FONT_OPEN_KEY）。
+    // `ui` = QuickPanel 传下来的折叠态与分段子页签状态（localStorage 记忆）。
     // 渲染器保持纯读：状态在组件里、写在 handler 里，这里只装配进 ctx。
     return React.createElement(React.Fragment, null,
-      typeof ui.onBackToMedia === "function" && qpRenderInlineAppearanceHead(sel, ui.onBackToMedia),
       renderAppearanceTab(sidebarRenderCtx({
       setSetting, setTransient, sel,
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
@@ -591,17 +570,19 @@
 
   function qpRenderPlaybackPane(sel, groups, playable, switchQpTab) {
     return React.createElement(React.Fragment, null,
-        qpRenderRotation(sel, groups, playable),
         renderEffectsTab(sidebarRenderCtx({
           setSetting, sel,
           onScrim, onChatVeil, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
           onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onPlaybackRate, onObjectFit, onFlip,
+          onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
+          onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
           onOpenPicker, setPickerOpener,
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),
         renderAudioTab(sidebarRenderCtx({ sel, onToggleAudio, onVideoVolume })),
+        qpRenderRotation(sel, groups, playable),
       );
   }
 
@@ -1147,8 +1128,6 @@
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
     const importInputRef = React.useRef(null);
-    const lastMediaTabRef = React.useRef("wallpaper");
-    if (qpTab === "wallpaper" || qpTab === "playback") lastMediaTabRef.current = qpTab;
 
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
@@ -1260,7 +1239,6 @@
           && React.createElement("div", { className: "we-qp__propsview we-qp__propsview--drill" }, renderUserPropsPanel()),
         !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && (qpTab === "appearance"
           ? qpRenderAppearancePane(sel, {
-            onBackToMedia: () => switchQpTab(lastMediaTabRef.current === "playback" ? "playback" : "wallpaper"),
             fontOpen, onToggleFontSection: toggleFontSection,
             uiColorOpen, onToggleUiColorSection: toggleUiColorSection,
             glassDetailOpen, onToggleGlassDetail: toggleGlassDetail,

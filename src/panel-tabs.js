@@ -167,12 +167,14 @@ function weComponentVisibleOf(components, name) {
       let body = null;
       if (subTab === "theme") {
         body = React.createElement(React.Fragment, null,
-          renderAppearanceThemeSection(effectiveCtx),
+          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
           renderAppearanceUiColorSection(effectiveCtx),
+          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (subTab === "glass") {
         body = React.createElement(React.Fragment, null,
-          renderAppearanceGlassSection(effectiveCtx),
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
           renderAppearanceDetailSection(effectiveCtx),
           renderAppearanceSidebarCornersSection(effectiveCtx),
         );
@@ -227,20 +229,19 @@ function weComponentVisibleOf(components, name) {
 
   function renderAudioTab(ctx) {
     const { onToggleAudio, onVideoVolume, sel } = ctx;
-    // 声音：壁纸音轨（视频 / 场景内嵌 MP4 / 场景包内音频共用一套设置）。
-    // 系统音频反应 / 媒体信息两键**恒为常开**（schema kind 'const'）：
-    // 面板不提供页面定义，运行时两侧一律按默认接入读值。
+    // 声音控制：壁纸音轨（视频 / 场景内嵌 MP4 / 场景包内音频共用一套设置）。
+    // 按 Prismux 播放面板顺序：开关置顶、音量滑块紧随其后。
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__section" },
         React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("声音")),
+          React.createElement("span", { className: "we-picker__section-label" }, weT("声音控制")),
         ),
-        SliderRow(weT("音量"), 0, 100, 5,
-          Math.round((Number(sel.videoVolume) || 0) * 100), onVideoVolume, "%"),
         switchRow(weT("壁纸音轨"), sel.videoAudioEnabled !== false, () => onToggleAudio(), {
-          hint: weT("关闭=静音（保留音量数值）· 开启时音量 0 自动 50%"),
+          hint: weT("关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%"),
           tooltip: weT("视频壁纸与场景壁纸（内嵌 MP4 音轨 / 包内独立音频）共用；默认静音，开启时若音量为 0 会自动提到 50%"),
         }),
+        SliderRow(weT("音量"), 0, 100, 5,
+          Math.round((Number(sel.videoVolume) || 0) * 100), onVideoVolume, "%"),
       ),
     );
   }
@@ -317,31 +318,33 @@ function weComponentVisibleOf(components, name) {
     const rateSec = playbackSections.find((s) => s.id === "wallpaper-playback-rate");
     const extraSecs = playbackSections.filter((s) => s.id !== "wallpaper-fit" && s.id !== "wallpaper-playback-rate");
     // ── 对标 Prismux PlaybackSections：按职责拆分为精简独立卡片，告别 20 项单卡大墙 ──
+    const showPlaybackPower = (rateSec && sel.type === "video")
+      || (typeof ctx.onPauseOnHidden === "function" || typeof ctx.onPauseOnBlur === "function");
     return React.createElement(React.Fragment, null,
       renderEffectsSlidersSection(ctx),
       React.createElement("div", { className: "we-picker__section", key: "fx-framing" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("构图与适配")),
+          React.createElement("span", { className: "we-section-head-meta" }, weT("双击标签复位")),
         ),
         fitSec ? fitSec.render(ctx) : null,
-        sidebarSurface
-          ? React.createElement("details", { className: "we-picker__adv-fold", key: "fx-framing-fold" },
-              React.createElement("summary", null, weT("取景偏移与缩放")),
-              React.createElement("div", { className: "we-picker__adv-fold-body" },
-                renderEffectsFramingControls(ctx),
-              ),
-            )
-          : React.createElement(React.Fragment, null,
-              fitSec && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
-              renderEffectsFramingControls(ctx),
-            ),
+        fitSec && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+        renderEffectsFramingControls(ctx),
       ),
       renderEffectsScrimSection(ctx),
-      rateSec && sel.type === "video" && React.createElement("div", { className: "we-picker__section", key: "fx-video-rate" },
+      showPlaybackPower && React.createElement("div", { className: "we-picker__section", key: "fx-video-rate" },
         React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("视频播放")),
+          React.createElement("span", { className: "we-picker__section-label" }, weT("播放与节能")),
         ),
-        rateSec.render(ctx),
+        rateSec && sel.type === "video" ? rateSec.render(ctx) : null,
+        typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
+          key: "fx-pause-hidden",
+          hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
+        }),
+        typeof ctx.onPauseOnBlur === "function" && switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
+          key: "fx-pause-blur",
+          hint: weT("切到其他应用时暂停渲染"),
+        }),
       ),
       renderEffectsLiveSection(ctx),
       renderEffectsSourceSection(ctx),
