@@ -85,10 +85,6 @@ function WeColorPopoverPill(props) {
   const emptyText = props.emptyText || weT("默认");
   const presets = Array.isArray(props.presets) ? props.presets : [];
   const onPick = typeof props.onPick === "function" ? props.onPick : () => {};
-  const onFollow = typeof props.onFollow === "function" ? props.onFollow : null;
-  const onReset = typeof props.onReset === "function" ? props.onReset : null;
-  const followLabel = props.followLabel || weT("跟随");
-  const resetLabel = props.resetLabel || weT("重置");
   const disabled = props.disabled === true;
   const pillClass = props.pillClass || "we-picker__swatch-custom";
   const inputTitle = props.inputTitle || weT("自定义{label}", { label: weT(label) });
@@ -123,7 +119,7 @@ function WeColorPopoverPill(props) {
     if (!el || typeof window === "undefined") return;
     const rect = el.getBoundingClientRect();
     const popW = 264;
-    const popH = presets.length > 0 ? 332 : 292;
+    const popH = 276;
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 800;
     let left = rect.right - popW;
@@ -382,34 +378,21 @@ function WeColorPopoverPill(props) {
           React.createElement("span", { className: "we-cp-field-lbl" }, ch.toUpperCase()),
         )),
       ),
-      // ④ 内置快捷预设色豆
-      presets.length > 0 && React.createElement("div", { className: "we-cp-presets" },
-        presets.map((hex) => React.createElement("button", {
-          key: hex,
-          type: "button",
-          className: "we-cp-preset-dot" + (activeHex === hex.toLowerCase() ? " is-active" : ""),
-          style: { backgroundColor: hex },
-          title: hex,
-          onClick: () => {
-            setHexDraft(hex.toLowerCase());
-            setHsv(weHexToHsv(hex));
-            onPick(hex, false);
-          },
-        })),
-      ),
-      // ⑤ 弹层底栏：跟随 / 重置 / 完成
-      React.createElement("div", { className: "we-cp-foot" },
-        React.createElement("div", { className: "we-cp-foot-left" },
-          onFollow && React.createElement("button", {
+      // ④ 预选色与「完成」按钮紧凑并排底栏
+      React.createElement("div", { className: "we-cp-presets-row" },
+        React.createElement("div", { className: "we-cp-presets" },
+          presets.map((hex) => React.createElement("button", {
+            key: hex,
             type: "button",
-            className: "we-cp-foot-btn",
-            onClick: () => { onFollow(); setOpen(false); },
-          }, followLabel),
-          onReset && React.createElement("button", {
-            type: "button",
-            className: "we-cp-foot-btn",
-            onClick: () => { onReset(); setOpen(false); },
-          }, resetLabel),
+            className: "we-cp-preset-dot" + (activeHex === hex.toLowerCase() ? " is-active" : ""),
+            style: { backgroundColor: hex },
+            title: hex,
+            onClick: () => {
+              setHexDraft(hex.toLowerCase());
+              setHsv(weHexToHsv(hex));
+              onPick(hex, false);
+            },
+          })),
         ),
         React.createElement("button", {
           type: "button",
