@@ -593,6 +593,8 @@ function applyEffects(opts) {
   // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
   const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
   if (!glassThemeReady) document.body.setAttribute("data-we-theme-mode", tm);
+  // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 重新写一次 setTheme。
+  if (typeof glassThemeReassert === "function") glassThemeReassert();
   const innerBetaOn = selection.glassInnerCornersBeta === true;
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
