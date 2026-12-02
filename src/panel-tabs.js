@@ -85,18 +85,112 @@ function weComponentVisibleOf(components, name) {
   // 与上一版的差别只有一处：**「玻璃 UI」与「侧边栏圆角」对调**（前者上移到细节之后）。
   // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
+  // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
+  // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
+  // 保持全量可达校验同时让真实界面彻底告别旧版 6 条折叠长墙。
+  function renderAppearanceSubTabBar(ctx) {
+    const { appearanceSubTab, onAppearanceSubTab, surface, sel, onResetModule } = ctx;
+    if (!appearanceSubTab || appearanceSubTab === "all" || typeof onAppearanceSubTab !== "function") return null;
+    const isSidebar = surface === "sidebar";
+    const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
+    const tabs = [
+      { id: "theme", label: isSidebar ? weT("主题配色") : weT("主题与配色") },
+      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角") },
+      { id: "typography", label: isSidebar ? weT("字体排版") : weT("字体与排版") },
+      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true },
+    ];
+    return React.createElement("div", {
+      className: "we-pmx-subbar" + (isSidebar ? " is-compact" : ""),
+      key: "appearance-subbar",
+    },
+      React.createElement("div", {
+        className: "we-pmx-subtabs",
+        role: "tablist",
+        "aria-label": weT("外观子分区"),
+      },
+        tabs.map((t) => {
+          const active = appearanceSubTab === t.id;
+          return React.createElement("button", {
+            key: t.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": active ? "true" : "false",
+            className: "we-pmx-subtab"
+              + (active ? " is-active" : "")
+              + (t.isBeta ? " is-beta" : "")
+              + (t.isBeta && betaOn ? " is-beta-on" : ""),
+            onClick: () => onAppearanceSubTab(t.id),
+          },
+            React.createElement("span", null, t.label),
+            t.isBeta && betaOn && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
+          );
+        }),
+      ),
+      !isSidebar && typeof onResetModule === "function" && React.createElement("div", { className: "we-pmx-subbar-actions" },
+        React.createElement("button", {
+          type: "button",
+          className: "we-picker__btn we-pmx-subbar-btn",
+          title: weT("把当前外观子分区的参数恢复为默认值"),
+          onClick: () => {
+            if (appearanceSubTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
+            else if (appearanceSubTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
+            else if (appearanceSubTab === "typography") { onResetModule("font"); }
+            else if (appearanceSubTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
+          },
+        }, weT("恢复默认")),
+      ),
+    );
+  }
+
   function renderAppearanceTab(ctx) {
     const { } = ctx;
-    // 高频在前的精简顺序（设置页与侧边栏同序）：
-    // 主题预设（设置页）→ 玻璃材质 → 区域玻璃 → 主题 → 细节 → 侧边栏圆角 → 全局 UI 配色 → 全局字体。
+    const subTab = (ctx && typeof ctx.appearanceSubTab === "string" && ctx.appearanceSubTab) ? ctx.appearanceSubTab : "all";
+    const tabbed = subTab !== "all";
+    // 在真实界面分段模式下，切换到某子页签即直接展开对应功能卡，彻底告别折叠条堆叠噪声。
+    const effectiveCtx = tabbed
+      ? Object.assign({}, ctx, {
+        tabbedAppearance: true,
+        uiColorOpen: true,
+        glassUiOpen: true,
+        glassZonesOpen: true,
+        detailOpen: true,
+        cornersOpen: true,
+        fontOpen: true,
+      })
+      : ctx;
     const registered = wePanelSectionsOf("appearance")
       .filter((section) => section.id !== "glass")
       .map((section) => (
-        React.createElement(React.Fragment, { key: section.id }, section.render(ctx))
+        React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
+    if (tabbed) {
+      let body = null;
+      if (subTab === "theme") {
+        body = React.createElement(React.Fragment, null,
+          renderAppearanceThemeSection(effectiveCtx),
+          renderAppearanceUiColorSection(effectiveCtx),
+        );
+      } else if (subTab === "glass") {
+        body = React.createElement(React.Fragment, null,
+          renderAppearanceGlassSection(effectiveCtx),
+          renderAppearanceDetailSection(effectiveCtx),
+          renderAppearanceSidebarCornersSection(effectiveCtx),
+        );
+      } else if (subTab === "typography") {
+        body = React.createElement(React.Fragment, null, registered);
+      } else if (subTab === "beta") {
+        body = typeof renderAppearanceBetaSection === "function"
+          ? renderAppearanceBetaSection(effectiveCtx)
+          : null;
+      }
+      return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": subTab },
+        renderAppearanceSubTabBar(ctx),
+        body,
+      );
+    }
     return React.createElement(React.Fragment, null,
-      renderAppearanceGlassSection(ctx),
       renderAppearanceThemeSection(ctx),
+      renderAppearanceGlassSection(ctx),
       renderAppearanceDetailSection(ctx),
       renderAppearanceSidebarCornersSection(ctx),
       renderAppearanceUiColorSection(ctx),

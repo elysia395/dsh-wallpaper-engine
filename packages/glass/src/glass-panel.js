@@ -148,9 +148,10 @@ function renderAppearanceGlassSection(ctx) {
   };
 
   const detailOpen = sidebarSurface && glassDetailOpen === true;
-  const open = glassUiOpen === true;
+  const tabbed = ctx.tabbedAppearance === true;
+  const open = tabbed || glassUiOpen === true;
   // 区域玻璃独立折叠门：未显式传入 glassZonesOpen 时跟随 glassUiOpen，保持向后兼容。
-  const zonesOpen = typeof glassZonesOpen === "boolean" ? glassZonesOpen : open;
+  const zonesOpen = tabbed || (typeof glassZonesOpen === "boolean" ? glassZonesOpen : open);
   const toggleZones = onToggleGlassZonesSection || onToggleGlassUiSection;
 
   const thinkMode = sel.thinkingNative === true ? "native" : (sel.thinkingGlass === true ? "glass" : "off");
@@ -329,10 +330,14 @@ function renderAppearanceGlassSection(ctx) {
     ? detailZones
     : detailZones.filter((z) => z.id === activeZoneId);
 
-  const presetSectionOpen = presetsOpen === true;
+  const presetSectionOpen = tabbed || presetsOpen === true;
   const presetSection = (!sidebarSurface && ctx.glassPresets)
     ? React.createElement("div", { className: "we-picker__section", key: "gp-section" },
-        sectionHead(weT("主题预设"), presetSectionOpen, onTogglePresetsSection),
+        tabbed
+          ? React.createElement("div", { className: "we-picker__section-head" },
+              React.createElement("span", { className: "we-picker__section-label" }, weT("主题预设")),
+            )
+          : sectionHead(weT("主题预设"), presetSectionOpen, onTogglePresetsSection),
         presetSectionOpen && renderGlassPresetsBlock(ctx.glassPresets),
       )
     : null;
@@ -341,11 +346,19 @@ function renderAppearanceGlassSection(ctx) {
     presetSection,
     // ── 卡 1：玻璃材质（高频核心旋钮，首屏干净清爽）──
     React.createElement("div", { className: "we-picker__section", key: "glass-material-section" },
-      sectionHead(weT("玻璃材质"), open, onToggleGlassUiSection,
-        moduleResetButtonNode("glass", onResetModule, {
-          title: weT("把这一块的参数恢复为默认值（不需要确认）"),
-          aria: weT("重置本模块"),
-        })),
+      tabbed
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃材质")),
+            moduleResetButtonNode("glass", onResetModule, {
+              title: weT("把这一块的参数恢复为默认值（不需要确认）"),
+              aria: weT("重置本模块"),
+            }),
+          )
+        : sectionHead(weT("玻璃材质"), open, onToggleGlassUiSection,
+            moduleResetButtonNode("glass", onResetModule, {
+              title: weT("把这一块的参数恢复为默认值（不需要确认）"),
+              aria: weT("重置本模块"),
+            })),
       open && React.createElement(React.Fragment, null,
         !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
           key: "glass-dark-separate",
@@ -366,7 +379,7 @@ function renderAppearanceGlassSection(ctx) {
         SliderRow(weT("镜面高光"), 0, 100, 5, sel.glassSheenStrength, onGlassSheenStrength, "%", "glass-sheen", {
           tooltip: weT("玻璃面板表面那层白色镜面高光（釉光）的强度：100 = 现状；0 = 完全去掉，只保留底色与雾化。左侧栏、标题栏与侧栏的高光也一起吃这个旋钮。"),
         }),
-        switchRow(
+        !tabbed && switchRow(
           React.createElement(React.Fragment, null, weT("玻璃圆角态"), React.createElement("span", { className: "we-beta-pill" }, "Beta")),
           sel.glassInnerCornersBeta === true,
           (e) => typeof onGlassInnerCornersBeta === "function" && onGlassInnerCornersBeta(e),
@@ -380,7 +393,11 @@ function renderAppearanceGlassSection(ctx) {
     ),
     // ── 卡 2：区域玻璃（按区开关 + 分区胶囊独立调节 + 折叠高级兼容抽屉）──
     React.createElement("div", { className: "we-picker__section", key: "glass-zones-section" },
-      sectionHead(weT("区域玻璃"), zonesOpen, toggleZones),
+      tabbed
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("区域玻璃")),
+          )
+        : sectionHead(weT("区域玻璃"), zonesOpen, toggleZones),
       zonesOpen && React.createElement(React.Fragment, null,
         React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "thinking-mode" },
           ctlText(weT("思考块液态玻璃"), weT("对话内容的三挡：关（半透明）/ 液态玻璃 / 原生（正文实色、输入框保持玻璃）")),

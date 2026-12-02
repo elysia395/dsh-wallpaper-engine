@@ -184,14 +184,11 @@
       { id: "unrated", label: weT("未分级") },
     ];
   }
-  // ── 三档页签（壁纸 / 外观 / 播放）──────────────────────────────────────────
-  // 位置在「轮播」之下：当前壁纸与轮播在三档页签下都显示（调外观 / 播放参数时想换一张
-  // 对照很常见）。与设置页的页签表（PICKER_TABS）是两件事 —— 这里只镜像用户点名要的
-  // 两页，外加壁纸页。
+  // ── 三档页签（1:1 对标 Prismux WallpaperQuickPanel：壁纸 / 播放 / 外观与玻璃）────────
   const QP_TABS = [
     { id: "wallpaper", get label() { return weT("壁纸"); } },
-    { id: "appearance", get label() { return weT("外观"); } },
     { id: "playback", get label() { return weT("播放"); } },
+    { id: "appearance", get label() { return weT("外观与玻璃"); } },
   ];
   // 页签记忆（同 picker-tab / qp-view 口径：仅 UI 状态，localStorage，不进 config.json）。
   const QP_TAB_KEY = "dsh-wallpaper-engine:qp-tab";
@@ -520,10 +517,32 @@
     }, userPropsPanelOpen() ? weT("收起壁纸属性") : weT("壁纸属性"));
   }
 
+  function qpRenderInlineAppearanceHead(sel, onBack) {
+    const mode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
+    const modeLabel = mode === "light" ? weT("浅色模式") : (mode === "dark" ? weT("深色模式") : weT("玻璃模式"));
+    const betaOn = sel.glassInnerCornersBeta === true;
+    const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";
+    const baseMeta = typeof WE_THEME_BASES !== "undefined" ? WE_THEME_BASES.find((b) => b.id === baseId) : null;
+    const statusText = betaOn && baseMeta && baseId !== "pure"
+      ? (modeLabel + " · " + baseMeta.label)
+      : (betaOn ? (modeLabel + " · Beta") : modeLabel);
+    return React.createElement("div", { className: "we-qp__inline-head", "data-we-inline-appearance-head": "1" },
+      React.createElement("button", {
+        type: "button",
+        className: "we-picker__btn we-qp__inline-back",
+        onClick: onBack,
+      }, weT("← 返回壁纸")),
+      React.createElement("span", { className: "we-qp__inline-title" }, weT("外观与玻璃")),
+      React.createElement("span", { className: "we-qp__inline-badge" + (betaOn ? " is-beta" : "") }, statusText),
+    );
+  }
+
   function qpRenderAppearancePane(sel, ui) {
     // `ui` = QuickPanel 传下来的两块折叠态与开关（localStorage 记忆，见 QP_FONT_OPEN_KEY）。
     // 渲染器保持纯读：状态在组件里、写在 handler 里，这里只装配进 ctx。
-    return renderAppearanceTab(sidebarRenderCtx({
+    return React.createElement(React.Fragment, null,
+      typeof ui.onBackToMedia === "function" && qpRenderInlineAppearanceHead(sel, ui.onBackToMedia),
+      renderAppearanceTab(sidebarRenderCtx({
       setSetting, setTransient, sel,
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
@@ -558,11 +577,16 @@
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
       onSidebarAlpha, onSidebarBlur, onSidebarColor,
       onSidebarContentAlpha, onSidebarContentColor, onCapsuleBlur, onCapsuleColor,
-      // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 ──
+      // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 / 4 分段子页签 ──
       onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
-    }));
+      tabbedAppearance: true,
+      appearanceSubTab: ui.appearanceSubTab, onAppearanceSubTab: ui.onAppearanceSubTab,
+      typoPolarity: ui.typoPolarity, onTypoPolarity: ui.onTypoPolarity,
+      codeWrap: ui.codeWrap, onCodeWrap: ui.onCodeWrap,
+    })),
+    );
   }
 
   function qpRenderPlaybackPane(sel, groups, playable, switchQpTab) {
@@ -913,7 +937,9 @@
     );
   }
 
-  function qpRenderFoot(foot, sel, importInputRef) {    // ── ⑤ 底栏：自定义导入壁纸 + 设置入口 ──
+  function qpRenderFoot(foot) {    // ── ⑤ 底栏：自定义导入壁纸 + 设置入口 ──
+    const sel = foot && foot.sel;
+    const importInputRef = foot && foot.importInputRef;
     const uploading = Boolean(sel && sel.uploading);
     return React.createElement("div", { className: "we-qp__foot" },
       React.createElement("div", { className: "we-qp__foot-actions" },
@@ -995,6 +1021,36 @@
     const [activeGlassZone, setActiveGlassZone] = React.useState("");
     const [glassZonesExpandAll, setGlassZonesExpandAll] = React.useState(() => readQpOpen(QP_GLASS_ZONES_EXPAND_KEY, false));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
+    // 1:1 Prismux 外观 4 分段子页签（主题配色 / 玻璃圆角 / 字体排版 / Beta）+ 字体排版局部 UI 态
+    const [qpAppearanceSubTab, setQpAppearanceSubTab] = React.useState(() => {
+      try {
+        const saved = localStorage.getItem("dsh-wallpaper-engine:qp-appearance-subtab");
+        if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
+      } catch { /* ignore */ }
+      return "theme";
+    });
+    const switchQpAppearanceSubTab = (id) => {
+      if (id !== "theme" && id !== "glass" && id !== "typography" && id !== "beta") return;
+      setQpAppearanceSubTab(id);
+      try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", id); } catch { /* ignore */ }
+    };
+    const [qpTypoPolarity, setQpTypoPolarity] = React.useState(() => {
+      try { return document.body && document.body.hasAttribute("data-ds-dark-theme") ? "dark" : "light"; } catch { return "dark"; }
+    });
+    const [qpCodeWrap, setQpCodeWrap] = React.useState(() => {
+      try { return localStorage.getItem("dsh-wallpaper-engine:code-wrap") !== "0"; } catch { return true; }
+    });
+    const toggleQpCodeWrap = (on) => {
+      const next = on === true;
+      setQpCodeWrap(next);
+      try { localStorage.setItem("dsh-wallpaper-engine:code-wrap", next ? "1" : "0"); } catch { /* ignore */ }
+      try {
+        if (document.body) {
+          if (next) document.body.setAttribute("data-we-code-wrap", "on");
+          else document.body.removeAttribute("data-we-code-wrap");
+        }
+      } catch { /* ignore */ }
+    };
     // 侧栏「创意工坊」页内下钻开关（与「壁纸属性」下钻互斥；纯 UI 本地态，不落盘）。
     const [qpWorkshopOpen, setQpWorkshopOpen] = React.useState(false);
     const toggleFontSection = () => {
@@ -1053,8 +1109,10 @@
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
     // macOS 实测 ~10s，收起态下拉根本不可见，不付）。TTL 内是空操作。
     React.useEffect(() => {
-      if (qpTab === "appearance" && fontOpen && sel.fontCustom) ensureSystemFonts(false);
-    }, [qpTab, fontOpen, sel.fontCustom]);
+      if (qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom))) {
+        ensureSystemFonts(false);
+      }
+    }, [qpTab, qpAppearanceSubTab, fontOpen, sel.fontCustom]);
     const switchView = (v) => {
       if (v === view) return;
       setView(v);
@@ -1089,6 +1147,8 @@
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
     const importInputRef = React.useRef(null);
+    const lastMediaTabRef = React.useRef("wallpaper");
+    if (qpTab === "wallpaper" || qpTab === "playback") lastMediaTabRef.current = qpTab;
 
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
@@ -1159,7 +1219,7 @@
     // 设置页同名页签 —— 玻璃详细调节仍只在侧栏（本页，折叠块），设置页那边留玻璃预设、
     // 全量配置与**字体节**（三次修订后字体节两档都画）；播放页的出图来源 /
     // 实时帧仍住设置页。
-    const foot = qpTab === "appearance"
+    const foot = Object.assign({ sel, importInputRef }, qpTab === "appearance"
       ? {
         label: weT("更多外观设置 ›"),
         target: "appearance",
@@ -1175,12 +1235,15 @@
           label: weT("壁纸引擎设置 ›"),
           target: "",
           title: weT("打开设置对话框的「壁纸引擎」分区（外观 / 播放 / 系统与全部配置）"),
-        };
+        });
 
-    return React.createElement("div", { className: "we-qp we-qp--" + dock },
+    return React.createElement("div", {
+      className: "we-qp we-qp--" + dock + (qpTab === "appearance" ? " we-qp--appearance" : ""),
+      "data-we-qp-view": qpTab,
+    },
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderTabs(qpTab, switchQpTab),
-      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观」「播放」专注实时调参（对标 Prismux）。
+      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观与玻璃」「播放」专注实时调参（1:1 对标 Prismux）。
       qpTab === "wallpaper" && React.createElement("div", { className: "we-qp__entryrow" },
         propsAvailable ? qpRenderPropsButton(qpTab, switchQpTab) : null,
         React.createElement("button", {
@@ -1197,6 +1260,7 @@
           && React.createElement("div", { className: "we-qp__propsview we-qp__propsview--drill" }, renderUserPropsPanel()),
         !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && (qpTab === "appearance"
           ? qpRenderAppearancePane(sel, {
+            onBackToMedia: () => switchQpTab(lastMediaTabRef.current === "playback" ? "playback" : "wallpaper"),
             fontOpen, onToggleFontSection: toggleFontSection,
             uiColorOpen, onToggleUiColorSection: toggleUiColorSection,
             glassDetailOpen, onToggleGlassDetail: toggleGlassDetail,
@@ -1206,6 +1270,9 @@
             activeGlassZone, onSelectGlassZone: setActiveGlassZone,
             glassZonesExpandAll, onToggleGlassZonesExpandAll: toggleGlassZonesExpandAll,
             cornersOpen, onToggleCornersSection: toggleCornersSection,
+            appearanceSubTab: qpAppearanceSubTab, onAppearanceSubTab: switchQpAppearanceSubTab,
+            typoPolarity: qpTypoPolarity, onTypoPolarity: setQpTypoPolarity,
+            codeWrap: qpCodeWrap, onCodeWrap: toggleQpCodeWrap,
             paneWidth: paneW,
           })
           : qpTab === "playback"
@@ -1217,7 +1284,7 @@
             : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView)
         ),
       ),
-      qpRenderFoot(foot, sel, importInputRef),
+      qpRenderFoot(foot),
     );
   }
 

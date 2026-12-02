@@ -8,15 +8,12 @@
   function renderAppearanceThemeSection(ctx) {
     const {
       onResetModule, onToggleThemeFollow, sel, surface,
-      onThemeMode, onGlassThemeBase,
+      onThemeMode,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
     } = ctx;
     const isSidebar = surface === "sidebar";
     const themeMode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
-    const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";
-    const activeBase = (typeof WE_THEME_BASES !== "undefined" && WE_THEME_BASES.find((b) => b.id === baseId))
-      || (typeof WE_THEME_BASES !== "undefined" ? WE_THEME_BASES[0] : { id: "pure", label: weT("纯净官方"), note: "" });
     return React.createElement(React.Fragment, null,
     // ── 卡 1：主题模式（1:1 Prismux 三态天体胶囊：浅色 / 深色 / 玻璃，默认启用玻璃态）──
     React.createElement("div", { className: "we-picker__section", key: "theme-mode-section" },
@@ -38,33 +35,7 @@
         && React.createElement("div", { className: "we-picker__hint", key: "theme-follow-line" },
           weT("当前：{line}", { line: weT(sel.themeFollowLine) })),
     ),
-    // ── 卡 2：主题基底（1:1 Prismux 六大主题基底，浅色/深色/玻璃全模式实时生效）──
-    typeof WE_THEME_BASES !== "undefined" && React.createElement("div", { className: "we-picker__section", key: "theme-base-section" },
-      React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" }, weT("主题基底")),
-        React.createElement("span", { className: "we-picker__hint" },
-          weT("{name} · 全模式", { name: activeBase.label })),
-      ),
-      React.createElement("div", { className: "we-theme-base-note" },
-        weT("浅色、深色与玻璃模式下均实时生效 · {note}", { note: activeBase.note })),
-      React.createElement("div", { className: "we-theme-base-grid" + (isSidebar ? " is-compact" : "") },
-        WE_THEME_BASES.map((b) => {
-          const on = baseId === b.id;
-          return React.createElement("button", {
-            key: b.id,
-            type: "button",
-            className: "we-theme-base-pill" + (on ? " on" : ""),
-            "aria-pressed": on ? "true" : "false",
-            onClick: () => typeof onGlassThemeBase === "function" && onGlassThemeBase(b.id),
-          },
-            React.createElement("span", { className: "we-theme-base-swatch", "data-base": b.id, "aria-hidden": "true" }),
-            React.createElement("span", { className: "we-theme-base-label" }, b.label),
-            React.createElement("span", { className: "we-theme-base-dot", "aria-hidden": "true" }),
-          );
-        }),
-      ),
-    ),
-    // ── 卡 3：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
+    // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
     typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
       sel,
       compact: isSidebar,
@@ -77,19 +48,115 @@
     );
   }
 
-  function renderAppearanceDetailSection(ctx) {
-    const { onBorder, onResetModule, sel, detailOpen, onToggleDetailSection, onMarketStickyClip, onMarketStickyFade } = ctx;
-    // 简化 / 高级分档见 ADR-0008 **D4**（实现口径在 packages/glass/src/glass-panel.js，按 `ctx.surface` 判定）：
-    // 全局材质旋钮、预设方案与各面总开关属简化配置（侧栏档也画）；本节的「独立配置」层及其子项
-    // 属高级配置 ⇒ 只在设置页画。它与 quick-panel 的 setting-only 占位器互为负对照。
-    // ⚠️ 折叠门（**二次修订**）：**两档都支持隐藏**；差别只在默认值
-    //    （组件算好当 `open` 传进来）—— 侧边栏默认展开、设置页默认展开。
-    const open = detailOpen === true;
+  /**
+   * Beta 实验室子分区：
+   *   1) Prismux 单层挖孔内圆角玻璃（Beta）主开关；
+   *   2) 六大主题基底（严格门控在 Beta 内圆角玻璃开启后才可启用，避免无内圆角挖孔时基底纹显得诡异）；
+   *   3) 设置页下额外收纳实验性透镜折射与追光入口。
+   */
+  function renderAppearanceBetaSection(ctx) {
+    const {
+      sel, surface,
+      onGlassInnerCornersBeta, onGlassThemeBase,
+      onGlassOptics,
+    } = ctx;
+    const isSidebar = surface === "sidebar";
+    const betaOn = sel.glassInnerCornersBeta === true;
+    const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";
+    const activeBase = (typeof WE_THEME_BASES !== "undefined" && WE_THEME_BASES.find((b) => b.id === baseId))
+      || (typeof WE_THEME_BASES !== "undefined" ? WE_THEME_BASES[0] : { id: "pure", label: weT("纯净官方"), note: "" });
+    const opticsBlocked = ctx.opticsMode === "software";
+    const opticsEnabled = ctx.opticsEnabled ?? (sel.glassOptics === true);
     return React.createElement(React.Fragment, null,
-    // ── 细节：**非釉层**的外观项 ——「边框」（边框 / 分割线对比度）与「市场吸顶条裁切」。
-    //    后者的归属在 #405 之后从「玻璃 UI」搬到本节：它服务的是"吸顶条半透明"，与玻璃配方无关。
+      // ── Beta 卡 1：Prismux 单层挖孔内圆角玻璃主控 ──
+      React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-inner-corners-section" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" },
+            weT("玻璃圆角态"),
+            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
+          ),
+          React.createElement("span", { className: "we-pmx-status-pill" + (betaOn ? " is-on" : "") },
+            betaOn ? weT("已启用 · 单层挖孔") : weT("未启用")),
+        ),
+        switchRow(
+          weT("启用 Prismux 内圆角玻璃（Beta）"),
+          betaOn,
+          (e) => typeof onGlassInnerCornersBeta === "function" && onGlassInnerCornersBeta(e),
+          {
+            key: "glass-inner-corners-beta",
+            hint: weT("全视口单层 SVG mask 挖孔架构，居中 14px 内圆角画窗与 1px 连续外框，零拼接色差"),
+            tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即恢复默认形态。"),
+          },
+        ),
+      ),
+      // ── Beta 卡 2：六大主题基底（严格受 Beta 内圆角玻璃门控）──
+      typeof WE_THEME_BASES !== "undefined" && React.createElement("div", {
+        className: "we-picker__section we-beta-card" + (betaOn ? "" : " is-locked"),
+        key: "theme-base-section",
+      },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" },
+            weT("主题基底"),
+            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
+          ),
+          React.createElement("span", { className: "we-pmx-status-pill" + (betaOn && baseId !== "pure" ? " is-on" : "") },
+            betaOn ? weT("{name} · 已启用", { name: activeBase.label }) : weT("需先开启内圆角")),
+        ),
+        !betaOn && React.createElement("div", { className: "we-beta-gate-banner", role: "note" },
+          weT("主题基底依赖 Prismux 单层挖孔内圆角玻璃，请先开启上方「启用 Prismux 内圆角玻璃（Beta）」后再启用。"),
+        ),
+        React.createElement("div", { className: "we-theme-base-note" },
+          betaOn
+            ? weT("浅色、深色与玻璃模式下均实时生效 · {note}", { note: activeBase.note })
+            : weT("开启 Beta 内圆角后解锁 6 套光学主题基底纹路")),
+        React.createElement("div", { className: "we-theme-base-grid" + (isSidebar ? " is-compact" : "") + (betaOn ? "" : " is-disabled") },
+          WE_THEME_BASES.map((b) => {
+            const on = betaOn && baseId === b.id;
+            return React.createElement("button", {
+              key: b.id,
+              type: "button",
+              disabled: !betaOn,
+              className: "we-theme-base-pill" + (on ? " on" : ""),
+              "aria-pressed": on ? "true" : "false",
+              onClick: () => betaOn && typeof onGlassThemeBase === "function" && onGlassThemeBase(b.id),
+            },
+              React.createElement("span", { className: "we-theme-base-swatch", "data-base": b.id, "aria-hidden": "true" }),
+              React.createElement("span", { className: "we-theme-base-label" }, b.label),
+              React.createElement("span", { className: "we-theme-base-dot", "aria-hidden": "true" }),
+            );
+          }),
+        ),
+      ),
+      // ── Beta 卡 3：实验性光学（仅设置页）──
+      !isSidebar && typeof onGlassOptics === "function" && React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" },
+            weT("透镜折射与追光"),
+            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
+          ),
+        ),
+        switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
+          key: "beta-glass-optics",
+          disabled: opticsBlocked,
+          hint: opticsBlocked
+            ? weT("当前使用软件渲染，无法开启折射与追光。")
+            : weT("增强圆角折射、薄边高光与鼠标追光；会增加渲染开销，卡顿时可关闭。"),
+        }),
+      ),
+    );
+  }
+
+  function renderAppearanceDetailSection(ctx) {
+    const { onBorder, onResetModule, sel, detailOpen, onToggleDetailSection, onMarketStickyClip, onMarketStickyFade, tabbedAppearance } = ctx;
+    const open = tabbedAppearance === true || detailOpen === true;
+    return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__section" },
-      sectionHead(weT("细节"), open, onToggleDetailSection, moduleResetButton("detail", onResetModule)),
+      tabbedAppearance === true
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("边框与细节")),
+            moduleResetButton("detail", onResetModule),
+          )
+        : sectionHead(weT("细节"), open, onToggleDetailSection, moduleResetButton("detail", onResetModule)),
       open && SliderRow(weT("边框"), 0, 90, 5, Math.round(sel.border * 100), onBorder, "%", "border-emphasis", {
         tooltip: weT("提高边框 / 分割线的对比度（浅色与深色主题通用）"),
       }),
@@ -162,14 +229,17 @@
   }
 
   function renderAppearanceSidebarCornersSection(ctx) {
-    const { onResetModule, onSidebarCornerRadius, onSidebarCornerSquare, sel, cornersOpen, onToggleCornersSection } = ctx;
-    // ⚠️ 折叠门同「细节」节（二次修订）：两档都支持隐藏，差别只在默认值。
-    const open = cornersOpen === true;
-    // 设置页面板宽：四枚按钮钉等宽；侧栏档（surface === "sidebar"）壳窄，保持按内容宽。
+    const { onResetModule, onSidebarCornerRadius, onSidebarCornerSquare, sel, cornersOpen, onToggleCornersSection, tabbedAppearance } = ctx;
+    const open = tabbedAppearance === true || cornersOpen === true;
     const equalWidth = ctx.surface !== "sidebar";
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__section" },
-        sectionHead(weT("侧边栏圆角"), open, onToggleCornersSection, moduleResetButton("corners", onResetModule)),
+        tabbedAppearance === true
+          ? React.createElement("div", { className: "we-picker__section-head" },
+              React.createElement("span", { className: "we-picker__section-label" }, weT("侧边栏圆角")),
+              moduleResetButton("corners", onResetModule),
+            )
+          : sectionHead(weT("侧边栏圆角"), open, onToggleCornersSection, moduleResetButton("corners", onResetModule)),
         open && sidebarCornerGroup("left", weT("左侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
         open && sidebarCornerGroup("right", weT("右侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
       ),
@@ -186,8 +256,8 @@
   //    ⚠️ 折叠门与字体节同形（`uiColorOpen`，默认收起，两档各记各的 localStorage 键）。
   //    令牌与宿主消费者的实证见 `src/styles.js` 的同名段与 `lib/settings-schema.js` 的 DEFAULTS 注释。
   function renderAppearanceUiColorSection(ctx) {
-    const { onAccent, onCaretColor, onResetModule, onToggleUiColorCustom, onUiColorElement, sel, uiColorOpen, onToggleUiColorSection } = ctx;
-    const open = uiColorOpen === true;
+    const { onAccent, onCaretColor, onResetModule, onToggleUiColorCustom, onUiColorElement, sel, uiColorOpen, onToggleUiColorSection, tabbedAppearance } = ctx;
+    const open = tabbedAppearance === true || uiColorOpen === true;
     const custom = sel.uiColorCustom === true;
     // 五个元素行：id 与 settings 键一一对应；文案与 tooltip 写明它**具体是哪一处** ——
     // 用户是按截图点名的，标签必须让他能对上号（"发送键"而不是"主按钮"）。
@@ -208,9 +278,12 @@
     }, weT("跟随"));
     return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__section" },
-      // 节头一律走共用构件（`sectionHead`）：折叠三角与模块级 ↺ 的**次序只有一份实现**
-      // ——手写副本正是次序会漂的地方（一处改了另一处不改 ⇒ 只有部分模块对齐）。
-      sectionHead(weT("全局 UI 配色"), open, onToggleUiColorSection, moduleResetButton("uiColor", onResetModule)),
+      tabbedAppearance === true
+        ? React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("全局 UI 配色")),
+            moduleResetButton("uiColor", onResetModule),
+          )
+        : sectionHead(weT("全局 UI 配色"), open, onToggleUiColorSection, moduleResetButton("uiColor", onResetModule)),
       open && React.createElement(React.Fragment, null,
         // ① 全局配色：直接调全部。开自定义后**禁用**（不是隐藏）—— 让它可见但明示"此刻不由它说了算"。
         React.createElement("div", { key: "global-accent", className: custom ? "we-picker__ctl we-picker__ctl--disabled" : "" },
@@ -266,6 +339,7 @@
 
 export {
   renderAppearanceThemeSection,
+  renderAppearanceBetaSection,
   renderAppearanceDetailSection,
   renderAppearanceSidebarCornersSection,
   renderAppearanceUiColorSection,
