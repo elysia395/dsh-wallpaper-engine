@@ -375,7 +375,10 @@
       sidebarCornerGroup("right", weT("右侧栏"), sel, betaLocked ? () => {} : onSidebarCornerRadius, betaLocked ? () => {} : onSidebarCornerSquare, equalWidth),
     );
     return React.createElement(React.Fragment, null,
-      React.createElement("div", { className: "we-picker__section" },
+      React.createElement("div", {
+        className: "we-picker__section" + (betaLocked ? " is-beta-locked" : ""),
+        "aria-disabled": betaLocked ? "true" : undefined,
+      },
         tabbedAppearance === true
           ? React.createElement("div", { className: "we-picker__section-head" },
               React.createElement("span", { className: "we-picker__section-label" }, weT("侧边栏圆角")),
@@ -390,9 +393,7 @@
           React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
           React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版侧边栏外圆角已禁用，当前由单层挖孔内圆角统一接管。")),
         ),
-        betaLocked
-          ? React.createElement("div", { className: "we-beta-legacy-locked", "aria-disabled": "true" }, body)
-          : body,
+        body,
       ),
     );
   }

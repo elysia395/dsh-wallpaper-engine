@@ -1174,8 +1174,12 @@ function renderAppearanceGlassSection(ctx) {
 
   return React.createElement(React.Fragment, null,
     includePresets ? presetSection : null,
-    // ── 卡 1：玻璃材质（开启 Beta 内圆角时红叉锁定禁用，请至 Beta → 全局玻璃预设调节）──
-    React.createElement("div", { className: "we-picker__section", key: "glass-material-section" },
+    // ── 卡 1：玻璃材质（开启 Beta 内圆角时原地挂 is-beta-locked，与未锁定保持 100% 同构布局）──
+    React.createElement("div", {
+      className: "we-picker__section" + (betaLockedLegacy ? " is-beta-locked" : ""),
+      key: "glass-material-section",
+      "aria-disabled": betaLockedLegacy ? "true" : undefined,
+    },
       tabbed
         ? React.createElement("div", { className: "we-picker__section-head" },
             React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃材质")),
@@ -1195,12 +1199,14 @@ function renderAppearanceGlassSection(ctx) {
         React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
         React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版玻璃材质设置已禁用；请前往「Beta → 全局玻璃预设」进行调节。")),
       ),
-      betaLockedLegacy
-        ? React.createElement("div", { className: "we-beta-legacy-locked", "aria-disabled": "true" }, materialBody)
-        : materialBody,
+      materialBody,
     ),
-    // ── 卡 2：区域玻璃（开启 Beta 内圆角时红叉锁定禁用，请至 Beta → 工作台分区独立玻璃调节）──
-    React.createElement("div", { className: "we-picker__section", key: "glass-zones-section" },
+    // ── 卡 2：区域玻璃（开启 Beta 内圆角时原地挂 is-beta-locked，与未锁定保持 100% 同构布局）──
+    React.createElement("div", {
+      className: "we-picker__section" + (betaLockedLegacy ? " is-beta-locked" : ""),
+      key: "glass-zones-section",
+      "aria-disabled": betaLockedLegacy ? "true" : undefined,
+    },
       tabbed
         ? React.createElement("div", { className: "we-picker__section-head" },
             React.createElement("span", { className: "we-picker__section-label" }, weT("区域玻璃")),
@@ -1211,9 +1217,7 @@ function renderAppearanceGlassSection(ctx) {
         React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
         React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版区域玻璃设置已禁用；请前往「Beta → 工作台分区独立玻璃」进行调节。")),
       ),
-      betaLockedLegacy
-        ? React.createElement("div", { className: "we-beta-legacy-locked", "aria-disabled": "true" }, zonesBody)
-        : zonesBody,
+      zonesBody,
     ),
   );
 }

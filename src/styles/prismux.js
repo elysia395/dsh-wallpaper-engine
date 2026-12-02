@@ -2560,7 +2560,7 @@ const CSS_PRISMUX = `
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.92);
     flex: none;
   }
-  /* Beta Inner-Corner Locked Legacy Section (Red-X Disabled Treatment Matching Thinking Indicator) */
+  /* Beta Inner-Corner Locked Legacy Section (100% Same Layout Structure as Unlocked, Uniform Red-X Lock) */
   .we-beta-legacy-status {
     display: inline-flex;
     align-items: center;
@@ -2575,31 +2575,31 @@ const CSS_PRISMUX = `
     font-weight: 600;
     white-space: nowrap;
   }
-  .we-beta-legacy-locked {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    cursor: not-allowed;
+  .we-picker__section.is-beta-locked > .we-thinking-lock-banner + .we-pmx-subgroup {
+    padding-top: 0;
+    border-top: 0;
   }
-  .we-beta-legacy-locked .we-pmx-subgroup,
-  .we-beta-legacy-locked .we-picker__ctl,
-  .we-beta-legacy-locked .we-picker__adv-fold,
-  .we-beta-legacy-locked .we-pmx-zone-card {
+  .we-picker__section.is-beta-locked .we-pmx-subgroup,
+  .we-picker__section.is-beta-locked .we-picker__ctl,
+  .we-picker__section.is-beta-locked .we-picker__adv-fold,
+  .we-picker__section.is-beta-locked .we-pmx-zone-card,
+  .we-picker__section.is-beta-locked .we-glass-sliders-grid,
+  .we-picker__section.is-beta-locked .we-swatch-row {
     pointer-events: none;
   }
-  .we-beta-legacy-locked .we-picker__btn,
-  .we-beta-legacy-locked .we-pmx-zone-seg-btn,
-  .we-beta-legacy-locked .we-pmx-zone-tab,
-  .we-beta-legacy-locked .we-pmx-zones-expand-btn {
+  .we-picker__section.is-beta-locked .we-picker__btn,
+  .we-picker__section.is-beta-locked .we-pmx-zone-seg-btn,
+  .we-picker__section.is-beta-locked .we-pmx-zone-tab,
+  .we-picker__section.is-beta-locked .we-pmx-zones-expand-btn {
     border-color: rgba(239, 68, 68, 0.34) !important;
     background: rgba(239, 68, 68, 0.08) !important;
     color: var(--we-pmx-ink-3) !important;
     box-shadow: none !important;
     cursor: not-allowed !important;
   }
-  .we-beta-legacy-locked .we-picker__btn::before,
-  .we-beta-legacy-locked .we-pmx-zone-seg-btn.is-active::before {
+  .we-picker__section.is-beta-locked .we-picker__rate--active::before,
+  .we-picker__section.is-beta-locked .we-pmx-zone-seg-btn.is-active::before,
+  .we-picker__section.is-beta-locked .we-picker__swatch-custom::before {
     content: "×";
     display: inline-flex;
     align-items: center;
@@ -2615,11 +2615,15 @@ const CSS_PRISMUX = `
     line-height: 1;
     flex: none;
   }
-  .we-beta-legacy-locked .we-picker__switch-track {
+  .we-picker__section.is-beta-locked .we-pmx-zone-dot.is-custom {
+    background: rgba(239, 68, 68, 0.65);
+    box-shadow: none;
+  }
+  .we-picker__section.is-beta-locked .we-picker__switch-track {
     border-color: rgba(239, 68, 68, 0.44) !important;
     background: rgba(239, 68, 68, 0.14) !important;
   }
-  .we-beta-legacy-locked .we-picker__switch-thumb::after {
+  .we-picker__section.is-beta-locked .we-picker__switch-thumb::after {
     content: "×";
     position: absolute;
     inset: 0;
@@ -2631,20 +2635,20 @@ const CSS_PRISMUX = `
     font-weight: 900;
     line-height: 1;
   }
-  .we-beta-legacy-locked .we-picker__ctl-label,
-  .we-beta-legacy-locked .we-pmx-zone-name {
+  .we-picker__section.is-beta-locked .we-picker__ctl-label,
+  .we-picker__section.is-beta-locked .we-pmx-zone-name {
     color: var(--we-pmx-ink-3);
   }
-  .we-beta-legacy-locked .we-picker__slider {
+  .we-picker__section.is-beta-locked .we-picker__slider {
     opacity: 0.42;
     pointer-events: none;
   }
-  .we-beta-legacy-locked .we-picker__value {
+  .we-picker__section.is-beta-locked .we-picker__value {
     border: 1px solid rgba(239, 68, 68, 0.36);
     background: rgba(239, 68, 68, 0.1) !important;
     color: var(--we-pmx-ink-3) !important;
   }
-  .we-beta-legacy-locked .we-picker__value::before {
+  .we-picker__section.is-beta-locked .we-picker__value::before {
     content: "×";
     display: inline-flex;
     align-items: center;
@@ -2660,8 +2664,8 @@ const CSS_PRISMUX = `
     line-height: 1;
     flex: none;
   }
-  .we-beta-legacy-locked .we-picker__swatch-custom,
-  .we-beta-legacy-locked .we-picker__swatch--auto {
+  .we-picker__section.is-beta-locked .we-picker__swatch-custom,
+  .we-picker__section.is-beta-locked .we-picker__swatch--auto {
     border-color: rgba(239, 68, 68, 0.36) !important;
     background: rgba(239, 68, 68, 0.08) !important;
     color: var(--we-pmx-ink-3) !important;
@@ -3390,7 +3394,7 @@ const CSS_PRISMUX = `
       display: none;
     }
   }
-  /* -- 10. Remove UI Color Row Dividers & Lock Sidebar Canvas Height (Light Trim on Glass Tab Only) -- */
+  /* -- 10. Remove UI Color Row Dividers & Keep Minimal ~5px Trim on Sidebar Glass Tab (Scrolling Enabled) -- */
   .we-uicolor-card .we-uicolor-rows {
     border-top: 0;
     padding-top: 0;
@@ -3399,15 +3403,6 @@ const CSS_PRISMUX = `
   .we-uicolor-card .we-swatch-row {
     border-bottom: 0 !important;
     padding: 5px 2px;
-  }
-  /* Fixed non-scrollable sidebar canvas for Theme / Glass / Beta sub-tabs */
-  .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="theme"]),
-  .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="glass"]),
-  .we-qp--official:has(.we-pmx-appearance-hub[data-we-appearance-subtab="beta"]),
-  .we-qp--official .we-qp__tabbody:has(> .we-pmx-appearance-hub[data-we-appearance-subtab="theme"]),
-  .we-qp--official .we-qp__tabbody:has(> .we-pmx-appearance-hub[data-we-appearance-subtab="glass"]),
-  .we-qp--official .we-qp__tabbody:has(> .we-pmx-appearance-hub[data-we-appearance-subtab="beta"]) {
-    overflow: hidden !important;
   }
   /* Minimal ~5px vertical trim ONLY on Glass sub-tab in sidebar */
   .we-qp .we-pmx-appearance-hub[data-we-appearance-subtab="glass"] {
