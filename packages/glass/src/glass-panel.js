@@ -914,28 +914,6 @@ function renderAppearanceGlassSection(ctx) {
     weT("已由 Beta 接管"),
   );
   const materialBody = open && React.createElement(React.Fragment, null,
-        // ── 实时液态玻璃材质预览条（单行紧凑所见即所得，反映玻璃色 / 透明 / 雾化 / 保真 / 高光 / 边框）──
-        tabbed && React.createElement("div", { className: "we-glass-preview is-slim", key: "glass-live-preview" },
-          React.createElement("div", {
-            className: "we-glass-preview-pane",
-            style: {
-              "--we-gp-tint": glassPair.light || "#ffffff",
-              "--we-gp-alpha": String(Math.max(12, Math.min(82, 86 - Math.round((Number(sel.glassAlpha) || 0) * 0.68)))).concat("%"),
-              "--we-gp-blur": String(Math.min(28, Number(sel.blur) || 0)).concat("px"),
-              "--we-gp-sheen": String(((Number(sel.glassSheenStrength) || 0) / 100 * 0.28).toFixed(3)),
-            },
-          },
-            React.createElement("span", { className: "we-glass-preview-title" }, weT("液态玻璃预览")),
-            React.createElement("div", { className: "we-glass-preview-chips" },
-              React.createElement("span", { className: "we-glass-preview-chip" }, weT("透明 {v}%", { v: sel.glassAlpha })),
-              React.createElement("span", { className: "we-glass-preview-chip" }, weT("雾化 {v}px", { v: sel.blur })),
-              React.createElement("span", { className: "we-glass-preview-chip" }, weT("保真 {v}%", { v: sel.glassFidelity })),
-              React.createElement("span", { className: "we-glass-preview-chip" }, weT("高光 {v}%", { v: sel.glassSheenStrength })),
-              typeof onBorder === "function" && React.createElement("span", { className: "we-glass-preview-chip" },
-                weT("边框 {v}%", { v: Math.round((Number(sel.border) || 0) * 100) })),
-            ),
-          ),
-        ),
         !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
           key: "glass-dark-separate",
           tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),

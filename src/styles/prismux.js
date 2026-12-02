@@ -2918,8 +2918,8 @@ const CSS_PRISMUX = `
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 6px 2px;
-    border-bottom: 1px solid var(--we-pmx-border);
+    padding: 5px 2px;
+    border-bottom: 0;
   }
   .we-pmx-flat-row:last-child {
     border-bottom: 0;
@@ -2981,8 +2981,8 @@ const CSS_PRISMUX = `
     color: var(--we-pmx-badge-ink);
   }
   .we-pmx-zones-more-head {
-    padding-top: 6px;
-    border-top: 1px dashed var(--we-pmx-border);
+    padding-top: 8px;
+    border-top: 1px solid var(--we-pmx-border);
   }
   .we-pmx-zones-more-lbl {
     font-size: 11px;
@@ -3030,9 +3030,9 @@ const CSS_PRISMUX = `
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 6px 2px;
+    padding: 5px 2px;
     border: 0;
-    border-bottom: 1px solid var(--we-pmx-border);
+    border-bottom: 0;
     border-radius: 0;
     background: transparent;
   }
@@ -3041,7 +3041,7 @@ const CSS_PRISMUX = `
     padding-bottom: 2px;
   }
   .we-pmx-zone-card.is-custom {
-    border-bottom-color: var(--we-pmx-border);
+    border-bottom: 0;
   }
   .we-pmx-zone-head {
     display: flex;
