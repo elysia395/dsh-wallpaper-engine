@@ -1342,6 +1342,76 @@ const CSS_PRISMUX = `
     font-size: 12px;
     line-height: 1.5;
   }
+  .we-typo-preview-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    margin-top: 2px;
+    border-top: 1px dashed rgba(15, 23, 42, 0.12);
+    font-size: 11px;
+  }
+  .we-typo-preview[data-preview-polarity="dark"] .we-typo-preview-meta {
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+  .we-typo-preview-cap { font-weight: 500; }
+  .we-typo-preview-dim { font-style: italic; }
+  .we-typo-studio-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+  .we-typo-rescan-btn {
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  /* Prismux-polished DSHWE role & component typography tables */
+  .we-pmx-appearance-hub .we-picker__font-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--we-pmx-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--we-pmx-surface-1);
+    font-size: 12px;
+  }
+  .we-pmx-appearance-hub .we-picker__font-table th {
+    padding: 7px 8px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--we-pmx-ink-3);
+    background: var(--we-pmx-surface-2);
+    border-bottom: 1px solid var(--we-pmx-border);
+  }
+  .we-pmx-appearance-hub .we-picker__font-table td {
+    padding: 6px 8px;
+    color: var(--we-pmx-ink);
+    border-bottom: 1px solid var(--we-pmx-border);
+    vertical-align: middle;
+  }
+  .we-pmx-appearance-hub .we-picker__font-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .we-pmx-appearance-hub .we-picker__font-table input[type="number"],
+  .we-pmx-appearance-hub .we-picker__font-table select {
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 7px;
+    border: 1px solid var(--we-pmx-border);
+    background: var(--we-pmx-surface-2);
+    color: var(--we-pmx-ink);
+    font-size: 11.5px;
+  }
   /* Typography Studio: Interface Font + Monospace Font + Diff & Terminal Previews */
   .we-typo-block {
     display: flex;

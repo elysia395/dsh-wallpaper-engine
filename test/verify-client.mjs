@@ -1782,16 +1782,17 @@ setTimeout(async () => {
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '设置页不画「侧栏模糊」（精确标签，防 tooltip 骗过）');
     assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 0,
       '设置页不画侧栏玻璃颜色色板（已迁侧栏折叠块）');
-    // ── 切换至「字体与排版」子页签验证 1:1 Prismux 字体排版页 ──
+    // ── 切换至「字体与排版」子页签验证 DSHWE 客制化字体排版页与全量原版设置 ──
     setAppearanceSubTab('typography');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('分级文字配色（标题 / 正文 / 二级说明）') && treeText.includes('主次层级实时预览'),
-      '设置页「字体与排版」子页签必须画 1:1 Prismux 分级文字配色与实时预览');
-    assert.ok(treeText.includes('界面字体') && treeText.includes('等宽字体') && treeText.includes('src/formatUser.ts') && treeText.includes('VITE v7.1.1'),
-      '设置页「字体与排版」子页签必须画界面字体 Prompt / Diff / 终端实时预览');
+    assert.ok(treeText.includes('文字颜色角色（5 级 DSH 令牌）') && treeText.includes('主次层级实时预览'),
+      '设置页「字体与排版」子页签必须画 5 级文字颜色角色与实时预览');
+    assert.ok(treeText.includes('默认字体') && treeText.includes('终端与代码块字体')
+      && treeText.includes('src/ui/thinking-indicator.js') && treeText.includes('DSHWE v1.5.1'),
+      '设置页「字体与排版」子页签必须画 DSHWE 专属默认字体 / Diff / 终端实时预览');
     assert.ok(findCtlInput(tree, '字体自定义') !== null,
-      '设置页「字体与排版」子页签高级抽屉内必须包含「字体自定义」开关');
+      '设置页「字体与排版」子页签顶部总控必须包含「字体自定义」开关');
     // 切回「液态玻璃与圆角」子页签，继续侧栏渲染台的玻璃高级行断言
     setAppearanceSubTab('glass');
     tree = renderSidePane();

@@ -4266,8 +4266,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     !ap.shape.includes('we-picker__font-table'));
   const apOpen = renderTab('appearance', Object.assign({}, selBase, { fontCustom: true }),
     true, false, false, false, true, true, '', false, false, 'typography');
-  check('切到字体排版子页签 + 字体自定义开 ⇒ 1:1 字体排版与高级字体表都在',
-    apOpen.shape.includes('we-picker__font-table') && apOpen.text.includes('分级文字配色'));
+  check('切到字体排版子页签 + 字体自定义开 ⇒ DSHWE 5 级文字色与排版角色表都在',
+    apOpen.shape.includes('we-picker__font-table') && apOpen.text.includes('文字颜色角色（5 级 DSH 令牌）'));
   check('播放档 = 画面 + 声音两组；准备与诊断（帧率上限档位）不画，倍速 / 适配照旧在',
     pb.text.includes('画面') && pb.text.includes('声音')
       && !pb.text.includes('无限制') && pb.text.includes('2x') && pb.text.includes('覆盖'));
