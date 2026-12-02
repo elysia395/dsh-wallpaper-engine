@@ -1320,7 +1320,7 @@ const CSS_PRISMUX = `
     font-size: 11px;
     border-radius: 8px;
   }
-  .we-pmx-subtab:hover {
+  .we-pmx-subtab:hover:not(:disabled) {
     color: var(--we-pmx-ink);
     background: var(--we-pmx-surface-1);
   }
@@ -1330,6 +1330,45 @@ const CSS_PRISMUX = `
     color: var(--we-pmx-pill-ink);
     font-weight: 650;
     box-shadow: var(--we-pmx-pill-shadow);
+  }
+  .we-pmx-subtab.is-locked,
+  .we-pmx-subtab:disabled {
+    border-color: rgba(220, 38, 38, 0.34);
+    background: rgba(239, 68, 68, 0.08);
+    color: var(--we-pmx-ink-3);
+    opacity: 0.72;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  body[data-ds-dark-theme] .we-pmx-subtab.is-locked,
+  body[data-ds-dark-theme] .we-pmx-subtab:disabled {
+    border-color: rgba(239, 68, 68, 0.38);
+    background: rgba(239, 68, 68, 0.11);
+  }
+  .we-pmx-subtab-lock {
+    flex: none;
+    color: #dc2626;
+  }
+  body[data-ds-dark-theme] .we-pmx-subtab-lock {
+    color: #f87171;
+  }
+  .we-picker__slider-row.is-locked {
+    opacity: 0.62;
+    cursor: not-allowed;
+  }
+  .we-picker__slider-row.is-locked .we-picker__slider {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .we-picker__slider-row.is-locked .we-picker__value {
+    border-color: rgba(220, 38, 38, 0.34);
+    background: rgba(239, 68, 68, 0.08);
+    color: var(--we-pmx-ink-3);
+    cursor: not-allowed;
+  }
+  .we-picker__slider-row.is-locked .we-picker__value-input {
+    color: var(--we-pmx-ink-3);
+    cursor: not-allowed;
   }
   .we-pmx-subtab-dot {
     width: 6px;

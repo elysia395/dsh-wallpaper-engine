@@ -53,10 +53,17 @@ function applyGlass(selection, s, options) {
     }
     return;
   }
-  // 侧边栏四角圆角 / 直角与 Beta 单层挖孔内圆角互斥：Beta 开启时统一撤除旧版外圆角属性，
-  // 避免旧外圆角与 Beta 凹角/分割线冲突；关闭 Beta 时无论浅色/深色/玻璃态均正常生效。
+  // ── 三态主题模式（浅色 / 深色 / 玻璃）：显式切到浅色或深色时退出液态玻璃 ──
+  // 默认值为 'glass'（或未定义时视作 'glass'），老配置与全量玻璃测试零回归。
+  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+    || selection.themeMode;
+  const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
+
+  // 侧边栏四角圆角 / 直角与浅深色非玻璃态、Beta 内圆角均互斥：
+  // 浅/深模式或 Beta 开启时统一撤除旧版侧边栏外圆角属性，确保「玻璃圆角」整组设置完全失效；
+  // 仅在玻璃模式且关闭 Beta 时按设置写入。
   const syncLegacySidebarCorners = () => {
-    if (selection.glassInnerCornersBeta === true) {
+    if (nonGlassMode || selection.glassInnerCornersBeta === true) {
       document.body.removeAttribute("data-we-left-sidebar-radius");
       document.body.removeAttribute("data-we-right-sidebar-radius");
       document.body.removeAttribute("data-we-left-sidebar-square");
@@ -81,11 +88,7 @@ function applyGlass(selection, s, options) {
     else document.body.removeAttribute("data-we-right-sidebar-square");
   };
 
-  // ── 三态主题模式（浅色 / 深色 / 玻璃）：显式切到浅色或深色时退出液态玻璃 ──
-  // 默认值为 'glass'（或未定义时视作 'glass'），老配置与全量玻璃测试零回归。
-  const liveThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-    || selection.themeMode;
-  if (liveThemeMode === "light" || liveThemeMode === "dark") {
+  if (nonGlassMode) {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
       "data-we-glass-floaters", "data-we-left-sidebar",
       "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",

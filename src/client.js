@@ -1700,19 +1700,26 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
     } catch { /* 回显是增强，失败不影响取值 */ }
   };
   // 键入提交住在 NumberValueInput 里（编辑期不受控 + 回车 / 失焦提交），这里只剩滑杆。
-  return React.createElement("div", { className: "we-picker__row we-picker__slider-row", key: key },
+  const disabled = opts.disabled === true;
+  return React.createElement("div", {
+    className: "we-picker__row we-picker__slider-row" + (disabled ? " is-locked" : ""),
+    key: key,
+    "aria-disabled": disabled ? "true" : undefined,
+    title: disabled && opts.disabledReason ? opts.disabledReason : undefined,
+  },
     React.createElement("span", {
       className: "we-picker__hint we-picker__label",
-      title: opts.tooltip || undefined,
+      title: (disabled && opts.disabledReason) || opts.tooltip || undefined,
       // 可选手势：双击标签回默认（位置行回中心、缩放行回 100%）。只有传了它的行会挂，
       // 且挂上时禁掉文字选择 —— 双击否则会先把标签选中，"回默认"看着像没反应。
-      onDoubleClick: opts.onLabelDoubleClick || undefined,
+      onDoubleClick: disabled ? undefined : (opts.onLabelDoubleClick || undefined),
       style: opts.onLabelDoubleClick ? { userSelect: "none" } : undefined,
     }, label),
     React.createElement("input", {
       className: "we-picker__slider", type: "range",
       min: String(min), max: String(max), step: String(step),
       value: String(value),
+      disabled: disabled,
       // accent 填充进度：track 左段着 accent 色（macOS/Linear 式滑块质感），
       // --we-fill 由当前值算出，emit 重渲染时同步更新（拖动中由 liveFill 就地更新）。
       style: { "--we-fill": Math.max(0, Math.min(100, ((Number(value) - min) / (max - min)) * 100)) + "%" },
@@ -1733,9 +1740,10 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
         React.createElement(NumberValueInput, {
           label, min, max, step, unit,
           value,
-          title: opts.valueTooltip || undefined,
+          disabled,
+          title: (disabled && opts.disabledReason) || opts.valueTooltip || undefined,
           // 完整路径（第二参 false）：与滑杆抬手同一条口径 —— 写值 + emit。
-          onCommit: (n) => onInput(n, false),
+          onCommit: (n) => { if (!disabled) onInput(n, false); },
         }),
         React.createElement("span", { className: "we-picker__value-unit" }, unit),
       )

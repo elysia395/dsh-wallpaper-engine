@@ -88,14 +88,29 @@ function weComponentVisibleOf(components, name) {
   // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
   // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
   // 保持全量可达校验同时让真实界面彻底告别旧版 6 条折叠长墙。
+  function weGlassTabLockState(sel) {
+    const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+      || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
+    const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
+    if (themeNow !== "glass") {
+      return { locked: true, reason: weT("浅色 / 深色模式下已禁用玻璃圆角设置"), themeNow, betaOn };
+    }
+    if (betaOn) {
+      return { locked: true, reason: weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节"), themeNow, betaOn };
+    }
+    return { locked: false, reason: "", themeNow, betaOn };
+  }
+
   function renderAppearanceSubTabBar(ctx) {
     const { appearanceSubTab, onAppearanceSubTab, surface, sel, onResetModule } = ctx;
     if (!appearanceSubTab || appearanceSubTab === "all" || typeof onAppearanceSubTab !== "function") return null;
     const isSidebar = surface === "sidebar";
-    const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
+    const lockState = weGlassTabLockState(sel);
+    const betaOn = lockState.betaOn;
+    const effectiveTab = (appearanceSubTab === "glass" && lockState.locked) ? "theme" : appearanceSubTab;
     const tabs = [
       { id: "theme", label: isSidebar ? weT("主题配色") : weT("主题与配色") },
-      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角") },
+      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角"), locked: lockState.locked, lockReason: lockState.reason },
       { id: "typography", label: isSidebar ? weT("字体排版") : weT("字体与排版") },
       { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true },
     ];
@@ -109,18 +124,38 @@ function weComponentVisibleOf(components, name) {
         "aria-label": weT("外观子分区"),
       },
         tabs.map((t) => {
-          const active = appearanceSubTab === t.id;
+          const locked = t.locked === true;
+          const active = !locked && effectiveTab === t.id;
           return React.createElement("button", {
             key: t.id,
             type: "button",
             role: "tab",
+            disabled: locked,
+            "aria-disabled": locked ? "true" : undefined,
             "aria-selected": active ? "true" : "false",
+            title: locked ? t.lockReason : undefined,
             className: "we-pmx-subtab"
               + (active ? " is-active" : "")
+              + (locked ? " is-locked" : "")
               + (t.isBeta ? " is-beta" : "")
               + (t.isBeta && betaOn ? " is-beta-on" : ""),
-            onClick: () => onAppearanceSubTab(t.id),
+            onClick: () => { if (!locked) onAppearanceSubTab(t.id); },
           },
+            locked && React.createElement("svg", {
+              className: "we-pmx-subtab-lock",
+              viewBox: "0 0 16 16",
+              width: "11",
+              height: "11",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: "1.8",
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              "aria-hidden": "true",
+            },
+              React.createElement("rect", { x: "3", y: "7.2", width: "10", height: "6.8", rx: "1.8" }),
+              React.createElement("path", { d: "M5.2 7.2V5.1a2.8 2.8 0 0 1 5.6 0v2.1" }),
+            ),
             React.createElement("span", null, t.label),
             t.isBeta && betaOn && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
           );
@@ -132,10 +167,10 @@ function weComponentVisibleOf(components, name) {
           className: "we-picker__btn we-pmx-subbar-btn",
           title: weT("把当前外观子分区的参数恢复为默认值"),
           onClick: () => {
-            if (appearanceSubTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
-            else if (appearanceSubTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
-            else if (appearanceSubTab === "typography") { onResetModule("font"); }
-            else if (appearanceSubTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
+            if (effectiveTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
+            else if (effectiveTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
+            else if (effectiveTab === "typography") { onResetModule("font"); }
+            else if (effectiveTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
           },
         }, weT("恢复默认")),
       ),
@@ -164,42 +199,34 @@ function weComponentVisibleOf(components, name) {
         React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
     if (tabbed) {
+      // 浅/深色模式或开启 Beta 时统一在页签入口锁定「玻璃圆角」，不可点击且内部设置失效；
+      // 若当前正停留在玻璃圆角页签则自动回落至「主题配色」，不展示空占位页。
+      const lockState = weGlassTabLockState(effectiveCtx.sel);
+      const effectiveSubTab = (subTab === "glass" && lockState.locked) ? "theme" : subTab;
       let body = null;
-      if (subTab === "theme") {
+      if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
           renderAppearanceUiColorSection(effectiveCtx),
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
-      } else if (subTab === "glass") {
-        // 玻璃圆角只在玻璃主题下有意义：浅/深主题没有玻璃层，整组配置隐藏，只留一行说明。
-        const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-          || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
-            ? effectiveCtx.sel.themeMode : "glass");
+      } else if (effectiveSubTab === "glass") {
         // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
-        body = themeNow === "glass"
-          ? React.createElement(React.Fragment, null,
-              renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
-              renderAppearanceSidebarCornersSection(effectiveCtx),
-            )
-          : React.createElement("div", { className: "we-picker__section", key: "glass-not-applicable" },
-              React.createElement("div", { className: "we-picker__section-head" },
-                React.createElement("span", { className: "we-picker__section-label" }, weT("玻璃圆角")),
-              ),
-              React.createElement("div", { className: "we-picker__hint" },
-                weT("玻璃圆角只在「玻璃」主题下生效；浅色 / 深色主题没有玻璃层，这里不提供配置。")),
-            );
-      } else if (subTab === "typography") {
+        body = React.createElement(React.Fragment, null,
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
+          renderAppearanceSidebarCornersSection(effectiveCtx),
+        );
+      } else if (effectiveSubTab === "typography") {
         body = React.createElement(React.Fragment, null, registered);
-      } else if (subTab === "beta") {
+      } else if (effectiveSubTab === "beta") {
         const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "betaZones" }));
         body = typeof renderAppearanceBetaSection === "function"
           ? renderAppearanceBetaSection(effectiveCtx, betaZonesCard)
           : null;
       }
-      return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": subTab },
-        renderAppearanceSubTabBar(ctx),
+      return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": effectiveSubTab },
+        renderAppearanceSubTabBar(Object.assign({}, ctx, { appearanceSubTab: effectiveSubTab })),
         body,
       );
     }

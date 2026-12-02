@@ -34,9 +34,17 @@
         compact: isSidebar,
         onChange: onThemeMode,
       }),
-      typeof SliderRow === "function" && SliderRow(weT("对话区薄纱"), 0, 90, 5, sel.chatVeil, onChatVeil, "%", "chat-veil", {
-        tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
-      }),
+      typeof SliderRow === "function" && SliderRow(
+        weT("对话区薄纱"), 0, 90, 5, sel.chatVeil,
+        themeMode === "glass" ? () => {} : onChatVeil,
+        "%", "chat-veil", {
+          disabled: themeMode === "glass",
+          disabledReason: themeMode === "glass"
+            ? weT("玻璃模式下不生效（参数已保留，切回浅色 / 深色自动恢复）")
+            : "",
+          tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
+        },
+      ),
     ),
     // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
     showThinking && typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
@@ -360,30 +368,20 @@
     const { onResetModule, onSidebarCornerRadius, onSidebarCornerSquare, sel, cornersOpen, onToggleCornersSection, tabbedAppearance } = ctx;
     const open = tabbedAppearance === true || cornersOpen === true;
     const equalWidth = ctx.surface !== "sidebar";
-    const betaLocked = tabbedAppearance === true && sel.glassInnerCornersBeta === true;
     const body = open && React.createElement(React.Fragment, null,
-      sidebarCornerGroup("left", weT("左侧栏"), sel, betaLocked ? () => {} : onSidebarCornerRadius, betaLocked ? () => {} : onSidebarCornerSquare, equalWidth),
-      sidebarCornerGroup("right", weT("右侧栏"), sel, betaLocked ? () => {} : onSidebarCornerRadius, betaLocked ? () => {} : onSidebarCornerSquare, equalWidth),
+      sidebarCornerGroup("left", weT("左侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
+      sidebarCornerGroup("right", weT("右侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
     );
     return React.createElement(React.Fragment, null,
       React.createElement("div", {
-        className: "we-picker__section" + (betaLocked ? " is-beta-locked" : ""),
-        "aria-disabled": betaLocked ? "true" : undefined,
+        className: "we-picker__section",
       },
         tabbedAppearance === true
           ? React.createElement("div", { className: "we-picker__section-head" },
               React.createElement("span", { className: "we-picker__section-label" }, weT("侧边栏圆角")),
-              betaLocked
-                ? React.createElement("span", { className: "we-beta-legacy-status" },
-                    React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
-                    weT("已由 Beta 接管"))
-                : moduleResetButton("corners", onResetModule),
+              moduleResetButton("corners", onResetModule),
             )
           : sectionHead(weT("侧边栏圆角"), open, onToggleCornersSection, moduleResetButton("corners", onResetModule)),
-        betaLocked && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
-          React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
-          React.createElement("span", null, weT("已开启「玻璃圆角态（Beta）」，旧版侧边栏外圆角已禁用，当前由单层挖孔内圆角统一接管。")),
-        ),
         body,
       ),
     );

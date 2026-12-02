@@ -89,11 +89,12 @@ function starCountTitle() {
 //     draft 回到受控 —— 值真被拒（越界回落默认）时也能立刻看到真实值。
 // draft 只在编辑期覆盖显示，"删空 + 回车"于是回落设置值，而不是把 0 写进去。
 function NumberValueInput(props) {
-  const { label, min, max, step, unit, value, onCommit, title } = props;
+  const { label, min, max, step, unit, value, onCommit, title, disabled } = props;
   const [draft, setDraft] = React.useState(null);
   const editing = draft !== null;
   const commit = (raw) => {
     setDraft(null);
+    if (disabled === true) return;
     const s = String(raw == null ? "" : raw).trim();
     if (s === "") return;                       // 空 = 放弃这次编辑，保留原值
     const n = Number(s);
@@ -103,11 +104,12 @@ function NumberValueInput(props) {
   return React.createElement("input", {
     className: "we-picker__value-input", type: "number",
     min: String(min), max: String(max), step: String(step),
+    disabled: disabled === true,
     title: title || undefined,
     "aria-label": label + " " + unit,
     ...(editing ? { defaultValue: draft } : { value: String(value) }),
-    onFocus: () => { if (!editing) setDraft(String(value)); },
-    onInput: (e) => setDraft(e.currentTarget.value),
+    onFocus: () => { if (!disabled && !editing) setDraft(String(value)); },
+    onInput: (e) => { if (!disabled) setDraft(e.currentTarget.value); },
     onBlur: (e) => commit(e.currentTarget.value),
     onKeyDown: (e) => {
       if (e.key === "Enter") { commit(e.currentTarget.value); e.currentTarget.blur(); }

@@ -604,6 +604,8 @@ function applyEffects(opts) {
   if (tm === "glass" && selection && selection.hostLoaded === true
     && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
+  // 玻璃态（含旧版玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
+  if (liveMode === "glass") s.removeProperty("--we-chat-veil");
   const innerBetaOn = selection.glassInnerCornersBeta === true;
   const wasInnerBetaOn = typeof document.body.getAttribute === "function"
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
