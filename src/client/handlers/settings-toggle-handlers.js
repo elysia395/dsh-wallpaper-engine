@@ -97,7 +97,11 @@ function onThinkingIndicatorPixelCrisp(on) {
   emit();
 }
 async function onUploadThinkingGif(file, dims) {
-  const ctype = (file && file.type ? file.type : "image/gif").toLowerCase();
+  const rawType = String((file && file.type) || "").toLowerCase().trim();
+  const fname = String((file && file.name) || "").toLowerCase();
+  const ctype = (rawType === "image/gif" || rawType === "image/png" || rawType === "image/webp")
+    ? rawType
+    : (/\.png$/.test(fname) ? "image/png" : (/\.webp$/.test(fname) ? "image/webp" : "image/gif"));
   const res = await apiFetch("/wallpaper-engine/thinking-gif", {
     method: "POST",
     headers: { "Content-Type": ctype },

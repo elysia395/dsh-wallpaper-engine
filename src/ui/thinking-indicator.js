@@ -1,11 +1,14 @@
 /**
- * thinking-indicator.js — 1:1 对标 Prismux 思考态动图（Thinking Indicator）定制模块：
- *   1) 内置默认蓝鲸女仆（大肥鱼娘）96px HiDPI 图标（/wallpaper-engine/thinking-gif/default），
- *      与自定义 GIF 同源渲染，纯宿主层 0 LLM Token 开销；
- *   2) 内置 DeepSeek 大肥鱼思考态热词语录轮播（每 3.6s 平滑切换），实时预览条与对话流同步生效；
- *   3) 浏览器端拖拽/点击导入 GIF/PNG/WebP（≤ 15MB），自动探测尺寸（≤ 64px 自动启用像素锐利），
- *      经 `/wallpaper-engine/thinking-gif` 原子持久化；
- *   4) 1:1 Prismux ThinkingIndicatorCard 卡片组件（支持侧栏紧凑档与设置页完整档）。
+ * thinking-indicator.js — 参考 @huanlin/dsh-plugin-prts-neuron 的 DSH 原生思考态覆盖 +
+ * Prismux 思考态动图（Thinking Indicator）定制卡片：
+ *   1) 精准锁定 DSH `ui-chat` 运行状态行 `[data-chat-running]`，绝不误伤任意祖先或兄弟节点；
+ *   2) 图标替换严格遵循 prts-neuron 契约：在 `row.querySelector("svg")?.parentElement` 前插入
+ *      独立 `img[data-we-thinking-icon]` 并隐藏原生图标盒（React 更新原节点时不会碰它）；
+ *      采用 16px 布局盒 + transform 缩放 + 左右安全边距，保留 22px 行高不抖动、不遮字；
+ *   3) 文案替换严格遵循 prts-neuron 契约：经 TreeWalker 同步改写可见文本节点与 TextShimmer
+ *      的 `[data-shimmer-text]` 装饰层，原地轮播 DeepSeek 大肥鱼热词并保留「，用时 X 秒…」后缀，
+ *      零重影、零多余浮条，停用/恢复时完整还原；
+ *   4) 内置默认蓝鲸女仆（大肥鱼娘）HiDPI 图标与拖拽上传自定义 GIF/PNG/WebP（≤ 15MB）。
  *
  * 契约：浏览器安全（无 import / require），构建期内联至主包工厂作用域。
  */
@@ -15,23 +18,34 @@ const THINKING_DEFAULT_URL = "/wallpaper-engine/thinking-gif/default";
 const THINKING_GIF_MAX_BYTES = 15 * 1024 * 1024;
 const THINKING_ALLOWED_TYPES = ["image/gif", "image/png", "image/webp"];
 const THINKING_QUOTE_INTERVAL_MS = 3600;
+const THINKING_ROW_SELECTOR = "[data-chat-running]";
+const THINKING_SHIMMER_ATTR = "data-shimmer-text";
+const THINKING_ICON_ATTR = "data-we-thinking-icon";
+const THINKING_ORIG_ICON_ATTR = "data-we-thinking-orig-icon";
+// DSH ui-chat 原生中文运行状态标签（DOM 协议匹配串，非 UI 展示文案，固定 Unicode 码点）。
+const THINKING_SOURCE_LABEL_ZH = "\u6df1\u5ea6\u6c42\u7d22\u4e2d";
+const THINKING_SOURCE_LABELS = [THINKING_SOURCE_LABEL_ZH, "Deep diving", "Thinking"];
 const THINKING_SIZE_PRESETS = [
   { px: 28, get label() { return weT("精致 28px"); } },
   { px: 36, get label() { return weT("推荐 36px"); } },
   { px: 44, get label() { return weT("醒目 44px"); } },
 ];
-const THINKING_TEXT_RE = /(?:正在处理|深度求索中|思考中|Deep\s*diving|Thinking)/i;
 
 /** 大肥鱼思考态轮播语录（全部经 weT 包装，支持中英双语切换）。 */
 function getThinkingWhaleQuotes() {
   return [
     weT("deep... deep... 正在深潜求索中"),
     weT("大肥鱼甩尾思考中，莫催莫催"),
+    weT("吃白饭的大肥鱼正在努力干活中…"),
+    weT("大肥鱼干完两碗大白饭，正在蓄力思考"),
+    weT("就吃一碗白饭而已，这就给你写代码"),
     weT("大肥鱼吐泡泡中，算力全开"),
     weT("正在呼叫梁总借点显存…"),
     weT("服务器繁忙？才没有，本鱼在憋大招"),
     weT("大肥鱼翻身中，灵感正在上浮"),
+    weT("大肥鱼啃着白饭狂算 Token 中"),
     weT("R1 脑回路狂转中，正在打捞最优解"),
+    weT("再添半碗白饭，最优解马上端上来"),
     weT("正在狂嚼 Token，马上吐出答案"),
     weT("深海声呐扫描中，锁定目标代码"),
     weT("鱼脑过载警告，但问题不大！"),
@@ -41,20 +55,44 @@ function getThinkingWhaleQuotes() {
 let thinkingObserver = null;
 let thinkingQuoteTimer = null;
 let thinkingQuoteIdx = 0;
-let thinkingRaf = 0;
+let thinkingPatching = false;
+const thinkingOrigTextMap = typeof WeakMap === "function" ? new WeakMap() : null;
+const thinkingOrigShimmerMap = typeof WeakMap === "function" ? new WeakMap() : null;
+
+function thinkingResolveUrl(path) {
+  return typeof apiUrl === "function" ? apiUrl(path) : path;
+}
 
 function thinkingAssetUrl(file) {
   if (!file || typeof file !== "string") return "";
-  return THINKING_GIF_ROUTE + "?v=" + encodeURIComponent(file);
+  return thinkingResolveUrl(THINKING_GIF_ROUTE + "?v=" + encodeURIComponent(file));
+}
+
+function thinkingDefaultUrl() {
+  return thinkingResolveUrl(THINKING_DEFAULT_URL);
+}
+
+function inferThinkingFileMime(file) {
+  const raw = String((file && file.type) || "").toLowerCase().trim();
+  if (THINKING_ALLOWED_TYPES.includes(raw)) return raw;
+  const name = String((file && file.name) || "").toLowerCase();
+  if (/\.gif$/.test(name)) return "image/gif";
+  if (/\.png$/.test(name)) return "image/png";
+  if (/\.webp$/.test(name)) return "image/webp";
+  return "";
 }
 
 function resolveActiveThinkingIcon() {
   const custom = typeof selection !== "undefined" && selection
     && selection.thinkingIndicatorMode === "custom"
     && Boolean(selection.thinkingIndicatorFile);
+  const sizePx = Math.max(28, Math.min(48, Number(typeof selection !== "undefined" && selection ? selection.thinkingIndicatorSize : 36) || 36));
+  const crisp = typeof selection !== "undefined" && selection && selection.thinkingIndicatorPixelCrisp === true;
   return {
     isCustom: custom,
-    src: custom ? thinkingAssetUrl(selection.thinkingIndicatorFile) : THINKING_DEFAULT_URL,
+    sizePx,
+    crisp,
+    src: custom ? thinkingAssetUrl(selection.thinkingIndicatorFile) : thinkingDefaultUrl(),
   };
 }
 
@@ -86,91 +124,211 @@ function probeThinkingImageDims(file) {
   });
 }
 
-function removeThinkingLiveNodes() {
-  try {
-    const nodes = document.querySelectorAll('[data-we-thinking-live="1"], [data-we-thinking-quote="1"]');
-    for (let i = 0; i < nodes.length; i++) nodes[i].remove();
-  } catch { /* ignore */ }
+/** 构造所有可被原地替换的前缀候选（DSH 原生文案 + 当前语言全部大肥鱼语录）。 */
+function thinkingReplaceableLabels(quotes) {
+  const list = THINKING_SOURCE_LABELS.slice();
+  for (let i = 0; i < quotes.length; i++) {
+    if (quotes[i] && list.indexOf(quotes[i]) === -1) list.push(quotes[i]);
+  }
+  return list;
 }
 
-function updateLiveThinkingQuotes() {
-  try {
-    const quotes = getThinkingWhaleQuotes();
-    if (!quotes.length) return;
-    const text = quotes[thinkingQuoteIdx % quotes.length];
-    const nodes = document.querySelectorAll('[data-we-thinking-quote="1"]');
-    for (let i = 0; i < nodes.length; i++) {
-      if (nodes[i].textContent !== text) nodes[i].textContent = text;
+/** 把文本中的原生状态标签或上一轮语录原地替换为目标语录，完整保留「，用时 X 秒…」后缀。 */
+function replaceThinkingLabelText(value, replacement, labels) {
+  if (typeof value !== "string" || !value || !replacement) return value;
+  for (let i = 0; i < labels.length; i++) {
+    const src = labels[i];
+    if (src && value.indexOf(src) !== -1) {
+      return value.split(src).join(replacement);
     }
-  } catch { /* ignore */ }
+  }
+  return value;
 }
 
-function patchThinkingDomOnce() {
-  thinkingRaf = 0;
-  if (typeof document === "undefined" || !document.body) return;
-  const { isCustom, src } = resolveActiveThinkingIcon();
-  const quotes = getThinkingWhaleQuotes();
-  const quoteText = quotes.length ? quotes[thinkingQuoteIdx % quotes.length] : "";
-  const root = document.querySelector("[data-chat-flow]") || document.body;
-  try {
-    const candidates = root.querySelectorAll("span, div, p, button");
-    for (let i = 0; i < candidates.length; i++) {
-      const el = candidates[i];
-      if (!el || el.closest(".we-picker, .we-qp, .we-repo-panel")) continue;
-      if (el.children.length > 4) continue;
-      if (el.hasAttribute("data-we-thinking-quote")) continue;
-      const txt = (el.textContent || "").trim();
-      if (!txt || txt.length > 64 || !THINKING_TEXT_RE.test(txt)) continue;
-      let img = el.querySelector(':scope > img[data-we-thinking-live="1"]');
-      if (!img) {
-        img = document.createElement("img");
-        img.setAttribute("data-we-thinking-live", "1");
-        img.setAttribute("alt", "");
-        img.draggable = false;
-        el.insertBefore(img, el.firstChild);
-      }
-      img.className = "we-thinking-live-icon" + (isCustom ? "" : " is-default-bob");
-      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
-      if (quoteText) {
-        let qEl = el.querySelector(':scope > span[data-we-thinking-quote="1"]');
-        if (!qEl) {
-          qEl = document.createElement("span");
-          qEl.setAttribute("data-we-thinking-quote", "1");
-          qEl.className = "we-thinking-live-quote";
-          el.appendChild(qEl);
+/** 同步单个注入图标的尺寸与变换（16px 布局盒 + 缩放 + 安全左右边距；签名未变时零写入，防止每秒计时刷新打断 GIF 帧播放）。 */
+function syncThinkingIconStyle(image, iconInfo) {
+  const sig = [iconInfo.src, iconInfo.sizePx, iconInfo.isCustom ? "1" : "0", iconInfo.crisp ? "1" : "0"].join("|");
+  if (image.getAttribute("data-we-thinking-sig") === sig) return;
+  image.setAttribute("data-we-thinking-sig", sig);
+  const scale = (iconInfo.sizePx / 16).toFixed(4);
+  const padX = Math.max(2, Math.round((iconInfo.sizePx - 16) / 2));
+  image.style.width = "16px";
+  image.style.height = "16px";
+  image.style.flex = "none";
+  image.style.objectFit = "contain";
+  image.style.transformOrigin = "center";
+  image.style.marginLeft = padX + "px";
+  image.style.marginRight = padX + "px";
+  image.style.setProperty("--we-thinking-scale", scale);
+  const nextClass = "we-thinking-live-icon"
+    + (iconInfo.isCustom ? "" : " is-default-bob")
+    + (iconInfo.isCustom && iconInfo.crisp ? " is-pixel-crisp" : "");
+  if (image.className !== nextClass) image.className = nextClass;
+  if (image.getAttribute("src") !== iconInfo.src) {
+    image.setAttribute("src", iconInfo.src);
+  }
+}
+
+/**
+ * 1:1 参考 @huanlin/dsh-plugin-prts-neuron adornIcon(row)：
+ * 在行内原生 svg 的父盒之前插入唯一 <img>，并隐藏原生图标盒；解码失败自动回退原生图标。
+ */
+function adornThinkingRowIcon(row, iconInfo) {
+  const existing = row.querySelector("img[" + THINKING_ICON_ATTR + "]");
+  if (existing) {
+    syncThinkingIconStyle(existing, iconInfo);
+    return;
+  }
+  const svg = row.querySelector("svg");
+  const icon = svg ? svg.parentElement : null;
+  if (!icon || icon === row) return;
+  const image = document.createElement("img");
+  image.setAttribute(THINKING_ICON_ATTR, "1");
+  image.setAttribute("aria-hidden", "true");
+  image.alt = "";
+  image.draggable = false;
+  syncThinkingIconStyle(image, iconInfo);
+  image.addEventListener("error", () => {
+    try { image.remove(); } catch { /* ignore */ }
+    try {
+      icon.style.removeProperty("display");
+      icon.removeAttribute(THINKING_ORIG_ICON_ATTR);
+    } catch { /* ignore */ }
+  }, { once: true });
+  icon.setAttribute(THINKING_ORIG_ICON_ATTR, "1");
+  icon.style.setProperty("display", "none");
+  icon.before(image);
+}
+
+/**
+ * 1:1 参考 @huanlin/dsh-plugin-prts-neuron rewriteLabel(row)：
+ * 同步改写可见 TextNode 与 TextShimmer 的 `[data-shimmer-text]` 属性，零重影、保留计时后缀。
+ */
+function rewriteThinkingRowLabel(row, replacement, labels) {
+  if (!replacement || typeof document.createTreeWalker !== "function") return;
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const value = node.nodeValue;
+    if (value === null) continue;
+    if (thinkingOrigTextMap && !thinkingOrigTextMap.has(node)) {
+      for (let i = 0; i < THINKING_SOURCE_LABELS.length; i++) {
+        if (value.indexOf(THINKING_SOURCE_LABELS[i]) !== -1) {
+          thinkingOrigTextMap.set(node, THINKING_SOURCE_LABELS[i]);
+          break;
         }
-        if (qEl.textContent !== quoteText) qEl.textContent = quoteText;
       }
     }
-  } catch { /* ignore */ }
+    const next = replaceThinkingLabelText(value, replacement, labels);
+    if (next !== value) node.nodeValue = next;
+  }
+  const shimmers = row.querySelectorAll("[" + THINKING_SHIMMER_ATTR + "]");
+  for (let i = 0; i < shimmers.length; i++) {
+    const el = shimmers[i];
+    const value = el.getAttribute(THINKING_SHIMMER_ATTR);
+    if (value === null) continue;
+    if (thinkingOrigShimmerMap && !thinkingOrigShimmerMap.has(el)) {
+      for (let j = 0; j < THINKING_SOURCE_LABELS.length; j++) {
+        if (value.indexOf(THINKING_SOURCE_LABELS[j]) !== -1) {
+          thinkingOrigShimmerMap.set(el, THINKING_SOURCE_LABELS[j]);
+          break;
+        }
+      }
+    }
+    const next = replaceThinkingLabelText(value, replacement, labels);
+    if (next !== value) el.setAttribute(THINKING_SHIMMER_ATTR, next);
+  }
+}
+
+function adornRunningStatuses(root) {
+  if (thinkingPatching) return;
+  const scope = root || (typeof document !== "undefined" ? document : null);
+  if (!scope || typeof scope.querySelectorAll !== "function") return;
+  const rows = scope.querySelectorAll(THINKING_ROW_SELECTOR);
+  if (!rows || !rows.length) return;
+  const iconInfo = resolveActiveThinkingIcon();
+  const quotes = getThinkingWhaleQuotes();
+  const replacement = quotes.length ? quotes[thinkingQuoteIdx % quotes.length] : "";
+  const labels = thinkingReplaceableLabels(quotes);
+  thinkingPatching = true;
+  try {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || (typeof row.closest === "function" && row.closest(".we-picker, .we-qp, .we-repo-panel"))) continue;
+      adornThinkingRowIcon(row, iconInfo);
+      rewriteThinkingRowLabel(row, replacement, labels);
+    }
+  } catch { /* ignore */ } finally {
+    thinkingPatching = false;
+  }
+}
+
+function restoreRunningStatuses() {
+  if (typeof document === "undefined" || !document) return;
+  thinkingPatching = true;
+  try {
+    // 清理旧版残留或当前注入图标
+    const icons = document.querySelectorAll("img[" + THINKING_ICON_ATTR + '], [data-we-thinking-live="1"], [data-we-thinking-quote="1"]');
+    for (let i = 0; i < icons.length; i++) icons[i].remove();
+    // 恢复原生 svg 容器显示
+    const origs = document.querySelectorAll("[" + THINKING_ORIG_ICON_ATTR + "]");
+    for (let i = 0; i < origs.length; i++) {
+      origs[i].style.removeProperty("display");
+      origs[i].removeAttribute(THINKING_ORIG_ICON_ATTR);
+    }
+    // 还原文案与 shimmer 属性
+    const quotes = getThinkingWhaleQuotes();
+    const rows = document.querySelectorAll(THINKING_ROW_SELECTOR);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (typeof document.createTreeWalker === "function") {
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          const origLabel = (thinkingOrigTextMap && thinkingOrigTextMap.get(node)) || THINKING_SOURCE_LABEL_ZH;
+          const next = replaceThinkingLabelText(node.nodeValue, origLabel, quotes);
+          if (next !== node.nodeValue) node.nodeValue = next;
+        }
+      }
+      const shimmers = row.querySelectorAll("[" + THINKING_SHIMMER_ATTR + "]");
+      for (let s = 0; s < shimmers.length; s++) {
+        const el = shimmers[s];
+        const origLabel = (thinkingOrigShimmerMap && thinkingOrigShimmerMap.get(el)) || THINKING_SOURCE_LABEL_ZH;
+        const val = el.getAttribute(THINKING_SHIMMER_ATTR);
+        const next = replaceThinkingLabelText(val, origLabel, quotes);
+        if (next !== val) el.setAttribute(THINKING_SHIMMER_ATTR, next);
+      }
+    }
+  } catch { /* ignore */ } finally {
+    thinkingPatching = false;
+  }
 }
 
 function syncThinkingIndicatorRuntime() {
-  if (typeof document === "undefined" || !document.body) return;
-  patchThinkingDomOnce();
+  if (typeof document === "undefined" || !document.documentElement) return;
+  adornRunningStatuses(document);
   if (!thinkingObserver && typeof MutationObserver === "function") {
     try {
       thinkingObserver = new MutationObserver(() => {
-        if (!thinkingRaf && typeof requestAnimationFrame === "function") {
-          thinkingRaf = requestAnimationFrame(patchThinkingDomOnce);
-        }
+        if (!thinkingPatching) adornRunningStatuses(document);
       });
-      thinkingObserver.observe(document.body, { childList: true, subtree: true });
+      thinkingObserver.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [THINKING_SHIMMER_ATTR],
+      });
     } catch { thinkingObserver = null; }
   }
   if (!thinkingQuoteTimer && typeof setInterval === "function") {
     thinkingQuoteTimer = setInterval(() => {
-      thinkingQuoteIdx = (thinkingQuoteIdx + 1) % 10;
-      updateLiveThinkingQuotes();
+      const quotes = getThinkingWhaleQuotes();
+      thinkingQuoteIdx = (thinkingQuoteIdx + 1) % Math.max(1, quotes.length);
+      adornRunningStatuses(document);
     }, THINKING_QUOTE_INTERVAL_MS);
   }
 }
 
 function disposeThinkingIndicatorRuntime() {
-  if (thinkingRaf && typeof cancelAnimationFrame === "function") {
-    cancelAnimationFrame(thinkingRaf);
-    thinkingRaf = 0;
-  }
   if (thinkingQuoteTimer && typeof clearInterval === "function") {
     clearInterval(thinkingQuoteTimer);
     thinkingQuoteTimer = null;
@@ -179,7 +337,7 @@ function disposeThinkingIndicatorRuntime() {
     try { thinkingObserver.disconnect(); } catch { /* ignore */ }
     thinkingObserver = null;
   }
-  removeThinkingLiveNodes();
+  restoreRunningStatuses();
 }
 
 function ThinkingIndicatorCard(props) {
@@ -212,13 +370,13 @@ function ThinkingIndicatorCard(props) {
   const mode = sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default";
   const sizePx = Math.max(28, Math.min(48, Number(sel.thinkingIndicatorSize) || 36));
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
-  const previewSrc = mode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : THINKING_DEFAULT_URL;
+  const previewSrc = mode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
 
   const handleFile = async (file) => {
     if (!file || busy) return;
     setErrMsg(""); setOkMsg("");
-    const ctype = (file.type || "").toLowerCase();
-    if (!THINKING_ALLOWED_TYPES.includes(ctype)) {
+    const ctype = inferThinkingFileMime(file);
+    if (!ctype) {
       setErrMsg(weT("仅支持 GIF / PNG / WebP 动图或图标文件"));
       return;
     }
@@ -259,7 +417,7 @@ function ThinkingIndicatorCard(props) {
     ),
     !compact && React.createElement("div", { className: "we-picker__hint" },
       weT("自定义对话中思考态小人/动图与轮播语录，默认使用大肥鱼娘与 DeepSeek 热词轮播，纯宿主渲染 0 Token 开销。")),
-    // 实时预览条（带轮播语录 + 点击换一句）
+    // 实时预览条（还原 DSH 原生单行：左图 + 语录 + 用时后缀 + 换一句）
     React.createElement("div", { className: "we-thinking-preview-wrap" },
       React.createElement("div", { className: "we-thinking-preview-row" },
         React.createElement("span", { className: "we-thinking-preview-slot", "aria-hidden": "true" },
