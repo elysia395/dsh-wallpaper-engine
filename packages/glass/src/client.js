@@ -132,7 +132,7 @@ function glassRowSceneIntact() {
   // 让路态（skin yield）与显式浅色/深色非玻璃模式都不是残缺：glass 主动摘掉下面四枚门控。
   // 若照常判"缺门控 ⇒ 要补"，3s 调和会反复把玻璃门控写回去、导致浅色/深色几秒后回退到玻璃！
   if (typeof skinYieldActive === 'function' && skinYieldActive()) return true;
-  if (isNonGlassThemeMode()) return true;
+  if (typeof isNonGlassThemeMode === 'function' && isNonGlassThemeMode()) return true;
   return !!document.querySelector('style[data-plugin-css="dsh-wallpaper-engine/glass"]')
     && document.body.hasAttribute('data-we-glass-page')
     && document.body.hasAttribute('data-we-glass-chat')

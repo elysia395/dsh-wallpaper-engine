@@ -864,7 +864,7 @@ const CSS_PRISMUX = `
   }
   /* Seamless outer chrome while single-layer shell cutout owns fill + blur (0 seams, 0 double-blur, 0 legacy corner clash) */
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="left"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] div:has(> [data-slot="sidebar"]),
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):has(> [data-slot="sidebar"]),
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > aside,
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > nav,
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > div,
@@ -880,8 +880,8 @@ const CSS_PRISMUX = `
     box-shadow: none !important;
   }
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="plate"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-surface-plate="left-sidebar"],
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-we-surface-plate="right-sidebar"] {
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-surface-plate*="left-sidebar"],
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-we-surface-plate*="right-sidebar"] {
     display: none !important;
   }
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
@@ -1055,6 +1055,9 @@ const CSS_PRISMUX = `
     background: var(--we-pmx-tabs-bg);
     border: 1px solid var(--we-pmx-tabs-border);
     box-shadow: inset 0 1px 0 var(--we-pmx-rim-top);
+  }
+  body[data-we-glass-page] .we-picker .we-tabs {
+    background: var(--dsw-alias-bg-layer-1);
   }
   .we-qp .we-tabs__pill,
   .we-picker .we-tabs__pill {
@@ -1830,7 +1833,6 @@ const CSS_PRISMUX = `
     overflow-wrap: anywhere;
   }
 
-<<<<<<< HEAD
   /* -- 8. Unified Prismux Swatch Pill Tray, Flat Subgroups & Live Previews (UI Colors + Liquid Glass) -- */
   .we-pmx-subgroup {
     display: flex;

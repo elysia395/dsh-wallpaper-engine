@@ -276,7 +276,7 @@ function WeColorPopoverPill(props) {
       type: "color",
       tabIndex: -1,
       "aria-hidden": "true",
-      className: "we-cp-compat-input",
+      className: props.compatInputClass || "we-cp-compat-input",
       value: activeHex,
       title: inputTitle,
       onInput: (e) => onPick(e.target.value, true),

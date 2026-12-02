@@ -134,6 +134,7 @@
               value: hexVal,
               displayColor: hexVal,
               label: p.text || p.name,
+              compatInputClass: "we-cp-compat-input we-picker__props-color",
               onPick: (hex) => onPropInput(p, weHexToColor(hex), true),
               onReset: p.defaultValue !== undefined ? () => onPropInput(p, p.defaultValue, false) : null,
             }),

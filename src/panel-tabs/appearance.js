@@ -56,13 +56,13 @@
    *   4) 工作台分区独立玻璃（窗口外框 / 右侧功能边栏 / 更多工作台分区 + 全部跟随全局）；
    *   5) 设置页下额外收纳实验性透镜折射与追光入口。
    */
-  function renderAppearanceBetaSection(ctx) {
+  function renderAppearanceBetaSection(ctx, betaZonesCard) {
     const {
       sel, surface,
       onGlassInnerCornersBeta, onGlassThemeBase,
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
       onScrim, onAccent, onGlassColor, onGlassDarkSeparate,
-      onGlassOptics, betaZonesCard,
+      onGlassOptics,
     } = ctx;
     const isSidebar = surface === "sidebar";
     const betaOn = sel.glassInnerCornersBeta === true;
