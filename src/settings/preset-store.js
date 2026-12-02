@@ -337,7 +337,9 @@ async function applyPreset(id) {
     // 低版本宿主没有 theme 服务是常态，不是用户需要处理的错误。
     const themeSeg = res.data && res.data.assets && res.data.assets.theme;
     if (themeSeg && typeof themeSeg === "object" && typeof themeSeg.preference === "string") {
-      try { themeFollowApplyPreference(themeSeg.preference); } catch { /* 增强腿：不影响套用结果 */ }
+      try { glassThemeSetHostPreference(themeSeg.preference); } catch { /* 增强腿：不影响套用结果 */ }
+      // 预设若带了 themeMode（玻璃 / 浅 / 深），套用后同样要落到宿主主题，否则只有属性变了。
+      if (typeof glassThemeApply === "function") { try { glassThemeApply(selection.themeMode, { explicit: true }); } catch { /* 增强腿：不影响套用结果 */ } }
     }
     persistSelection(); // debounce 200ms 的 PUT + 本地缓存 —— 与滑块拖动同一条路
     reapplyAll();       // emit() 订阅链之外的那几件：层重建 / 轮播定时器 / 场景音频

@@ -64,8 +64,11 @@ function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
   setSetting("themeMode", next);
-  if (next === "light" || next === "dark") {
-    try { themeFollowApplyPreference(next); } catch { /* ignore */ }
+  // 玻璃 = 宿主 theme 服务里注册的独立主题 id；浅/深 = 宿主原生偏好。统一走 glassThemeApply，
+  // 不借 theme-follow 的写入通道（那条通道是「随壁纸自动改」的让位记账，混用会把用户切换还回去）。
+  const applied = (typeof glassThemeApply === "function") ? glassThemeApply(next, { explicit: true }) : false;
+  if (!applied && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", next);
   }
   applyEffects();
   emit();
@@ -77,6 +80,12 @@ function onGlassThemeBase(baseId) {
 }
 function onGlassInnerCornersBeta(e) {
   setSetting("glassInnerCornersBeta", e.target.checked === true);
+  applyEffects();
+  emit();
+}
+function onToggleThinkingIndicator(enabled) {
+  setSetting("thinkingIndicatorEnabled", enabled === true);
+  // 关 ⇒ applyEffects 会走到 syncThinkingIndicatorRuntime 的 dispose 分支，立刻撤掉注入节点、还原原生。
   applyEffects();
   emit();
 }

@@ -372,7 +372,20 @@ function apply(ctx) {
       const cancelPoll = pollThemeService(ctx, {
         intervalMs: 250,
         timeoutMs: 6000,
-        onReady: (theme) => { themeFollowAttach(theme, ctx);   // 主题随壁纸：同一个服务句柄，接上即补评一次（开关默认关，关着时这次补评整体空转）
+        onReady: (theme) => {
+          // 玻璃 = 独立主题 id（DSH 官方扩展点）：注册 + 跟随 theme/change 快照回写；
+          // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
+          try {
+            glassThemeAttach(theme, ctx, {
+              onExternal: (mode) => {
+                if (typeof setSetting === "function" && selection && selection.themeMode !== mode) {
+                  setSetting("themeMode", mode);
+                  if (typeof emit === "function") emit(); // 视图必须跟着快照走，否则胶囊停在旧态
+                }
+              },
+            });
+            if (selection && selection.themeMode === "glass") glassThemeApply("glass", { explicit: true });
+          } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
           // ⇒ 这里补一次（幂等；非首装时 firstRunAuthorPending 为假，零开销）。
           try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }

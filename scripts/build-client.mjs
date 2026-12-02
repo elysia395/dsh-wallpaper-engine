@@ -537,6 +537,11 @@ const INLINE_MODULES = [
   //    weClampSurfaceColor / glassColorOf 两个纯函数**家留主包**（effects.js，染色地板判据
   //    从主包产物抽取复算），子包经 HOST_BRIDGE 键集取同一份。
   {
+    file: 'src/ui/glass-theme.js',
+    why: '「玻璃」= 宿主 theme 服务里的独立主题 id（register / setTheme / theme-change 快照回写），取代把玻璃当第三态主题模式',
+    markers: ['const GLASS_THEME_ID = "wallpaper-glass";', 'function glassThemeApply(', 'function glassThemeAttach('],
+  },
+  {
     file: 'src/effects.js',
     why: '效果应用层（设置 → DOM；契约见文件头）—— 玻璃段已出户（ADR-0016 第三刀），本文件只剩非玻璃效果',
     markers: ['let lastScrimCss = "";', 'function applyEffects(',
@@ -630,9 +635,9 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/client/handlers/color-handlers.js',
-    why: 'src/client.js 正文的 UI 配色与玻璃颜色参数处理器（全局 UI 配色的自定义开关/元素色、玻璃明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器、主题随壁纸开关）—— 构建期内联在正文之前，同处一个扁平作用域',
+    why: 'src/client.js 正文的 UI 配色与玻璃颜色参数处理器（全局 UI 配色的自定义开关/元素色、玻璃明暗分离/透明度/遮罩浓度/保真度/釉光/表面策略/补雾化选择器）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['const onToggleUiColorCustom = (v) => {', 'const onUiColorElement = (field, hex, live) => {',
-      'const onGlassSheenStrength = (pct, live) =>', 'const onToggleThemeFollow = (v) => {'],
+      'const onGlassSheenStrength = (pct, live) =>', 'const onChatGlassFidelity = (pct, live) =>'],
   },
   {
     file: 'src/client/handlers/reset-and-accent-handlers.js',

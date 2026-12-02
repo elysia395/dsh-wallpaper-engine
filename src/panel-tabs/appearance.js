@@ -7,13 +7,18 @@
  */
   function renderAppearanceThemeSection(ctx) {
     const {
-      onResetModule, onToggleThemeFollow, sel, surface,
+      onResetModule, sel, surface,
       onThemeMode,
+      onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
     } = ctx;
     const isSidebar = surface === "sidebar";
-    const themeMode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
+    // 显示源优先读宿主快照（玻璃 = 注册的主题 id，浅/深 = 宿主偏好）：
+    // 这样 DSH 外观被改、system 跟随系统翻转时，胶囊不用等设置回写就已经是对的；
+    // 快照拿不到（低版本宿主）才退回设置值。
+    const themeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
     return React.createElement(React.Fragment, null,
     // ── 卡 1：主题模式（1:1 Prismux 三态天体胶囊：浅色 / 深色 / 玻璃，默认启用玻璃态）──
     React.createElement("div", { className: "we-picker__section", key: "theme-mode-section" },
@@ -26,19 +31,12 @@
         compact: isSidebar,
         onChange: onThemeMode,
       }),
-      switchRow(weT("主题随壁纸"), sel.themeFollow === true, (e) => onToggleThemeFollow(e.target.checked), {
-        key: "theme-follow",
-        hint: weT("试验性功能 · 关 = 不按壁纸自动改深浅主题（默认关）"),
-        tooltip: weT("试验性功能：开着时按当前壁纸自动切全局深/浅：作者配色 → 画面主色，两条腿不一致时取深色；在 DSH 设置里手动改过主题后，本张壁纸不再自动。关（默认）时这个功能整体不生效：不取色、不判决、不改主题；切换开关立刻生效。"),
-      }),
-      sel.themeFollow === true && sel.themeFollowLine
-        && React.createElement("div", { className: "we-picker__hint", key: "theme-follow-line" },
-          weT("当前：{line}", { line: weT(sel.themeFollowLine) })),
     ),
     // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
     typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
       sel,
       compact: isSidebar,
+      onToggleThinkingIndicator,
       onThinkingIndicatorMode,
       onThinkingIndicatorSize,
       onThinkingIndicatorPixelCrisp,

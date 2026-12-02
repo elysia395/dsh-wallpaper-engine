@@ -758,9 +758,12 @@
             hint: weT("关闭后恢复 DSH 原生字体；开启后生效全部 5 级文字色、排版角色、组件字体与字体集预设"),
             tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
           }),
-          switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
+          switchRow(weT("文字阴影"), sel.textShadow === true || sel.themeMode === "glass", (e) => onTextShadow(e.target.checked), {
             key: "text-shadow",
-            hint: weT("给壁纸上的正文加一层文字阴影，提升动态壁纸下的可读性"),
+            disabled: sel.themeMode === "glass",
+            hint: sel.themeMode === "glass"
+              ? weT("玻璃态下始终开启（深色白字 + 阴影保证可读性）")
+              : weT("给壁纸上的正文加一层文字阴影，提升动态壁纸下的可读性"),
             tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
           }),
         ),
