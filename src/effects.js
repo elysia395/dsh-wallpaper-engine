@@ -587,6 +587,21 @@ function applyEffects(opts) {
   // 音量滑块自己在处理器里同步（onVideoVolume），其余字段与它无关。
   if (!live) syncSceneAudio(selection);
 
+  // ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角态 / 思考态动图尺寸 ──
+  const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
+  document.body.setAttribute("data-we-theme-mode", tm);
+  const tb = typeof selection.glassThemeBase === "string" && selection.glassThemeBase && selection.glassThemeBase !== "pure"
+    ? selection.glassThemeBase : "";
+  if (tb) document.body.setAttribute("data-we-theme-base", tb);
+  else document.body.removeAttribute("data-we-theme-base");
+  if (selection.glassInnerCornersBeta === true) document.body.setAttribute("data-we-inner-corners-beta", "on");
+  else document.body.removeAttribute("data-we-inner-corners-beta");
+  const tSize = Math.max(28, Math.min(48, Number(selection.thinkingIndicatorSize) || 36));
+  s.setProperty("--we-thinking-size", tSize + "px");
+  if (selection.thinkingIndicatorPixelCrisp === true) document.body.setAttribute("data-we-thinking-crisp", "on");
+  else document.body.removeAttribute("data-we-thinking-crisp");
+  if (!live && typeof syncThinkingIndicatorRuntime === "function") syncThinkingIndicatorRuntime();
+
   // Scrim immediacy: some composited/kiosk environments do not repaint a
   // z-index:-1 layer promptly when only an inherited CSS variable changes.
   // Write the resolved color DIRECTLY onto the scrim element's inline style and
@@ -641,6 +656,12 @@ function clearEffects() {
   //    全局玻璃量 / 逐面釉层变量 / 门控属性 / 软渲染钩子 / 额外补雾化标签都由那一层成对收走。
   document.body.removeAttribute("data-we-adapter"); // 适配目标钩子随 fiber 注销
   document.body.removeAttribute("data-we-mica"); // #73 Mica 能力钩子随 fiber 注销
+  document.body.removeAttribute("data-we-theme-mode");
+  document.body.removeAttribute("data-we-theme-base");
+  document.body.removeAttribute("data-we-inner-corners-beta");
+  document.body.removeAttribute("data-we-thinking-crisp");
+  s.removeProperty("--we-thinking-size");
+  if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
   // 画布兜底色写在根元素上（见 src/live-layer.js 的 refreshUnderlayColor）：它不在
   // body 的变量表里，必须显式撤掉 —— 否则禁用插件后根元素会一直带着上一张壁纸的颜色。
   clearUnderlayColor();

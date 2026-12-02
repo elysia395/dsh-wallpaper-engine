@@ -53,6 +53,17 @@ function applyGlass(selection, s, options) {
     }
     return;
   }
+  // ── 三态主题模式（浅色 / 深色 / 玻璃）：显式切到浅色或深色时退出液态玻璃 ──
+  // 默认值为 'glass'（或未定义时视作 'glass'），老配置与全量玻璃测试零回归。
+  if (selection.themeMode === "light" || selection.themeMode === "dark") {
+    for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
+      "data-we-glass-floaters", "data-we-left-sidebar",
+      "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
+      "data-we-floater-solid", "data-we-market-sticky"]) {
+      document.body.removeAttribute(attr);
+    }
+    return;
+  }
   // ── 页面玻璃总锚点：**恒挂**（插件在跑 = 玻璃在算值 ⇒ 配方该生效）───────────────
   // glass-css.js 里全部"整页接管"的玻璃规则（表面令牌映射 / 对话栏 / 轨迹 / 左栏 /
   // 右栏面板 / 两档回退）都挂在这个属性下 —— 它与 `data-we-wallpaper`（壁纸层在场、
