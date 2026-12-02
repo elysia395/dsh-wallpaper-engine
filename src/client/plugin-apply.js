@@ -384,7 +384,7 @@ function apply(ctx) {
                 }
               },
             });
-            if (selection && selection.themeMode === "glass") {
+            if (selection && selection.hostLoaded === true && selection.themeMode === "glass") {
               glassThemeApply("glass", { explicit: true });
               // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
               if (typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });

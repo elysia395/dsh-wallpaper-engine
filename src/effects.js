@@ -592,9 +592,17 @@ function applyEffects(opts) {
   // 玻璃 = 宿主 theme 服务里注册的独立主题 id：服务在时属性由快照回写（设置变动时不能硬写设置值，
   // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
   const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
-  if (!glassThemeReady) document.body.setAttribute("data-we-theme-mode", tm);
+  if (!glassThemeReady) {
+    // 宿主设置尚未合并时 tm 只是默认值（glass）：此时写属性会在浅/深用户启动瞬间
+    // 闪一帧玻璃。没把握就撤掉属性，等 hostLoaded 后的那次 applyEffects 再写。
+    if (selection.hostLoaded === true) document.body.setAttribute("data-we-theme-mode", tm);
+    else document.body.removeAttribute("data-we-theme-mode");
+  }
   // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 重新写一次 setTheme。
   if (typeof glassThemeReassert === "function") glassThemeReassert();
+  // 启动即玻璃态时按记忆恢复文字阴影（hostLoaded 之后才有可信的 themeMode；enter 幂等）。
+  if (tm === "glass" && selection && selection.hostLoaded === true
+    && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const innerBetaOn = selection.glassInnerCornersBeta === true;
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");

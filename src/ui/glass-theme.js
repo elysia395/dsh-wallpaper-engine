@@ -68,6 +68,8 @@ function glassThemeSyncTakeoverHint() {
 const GLASS_TEXT_SHADOW_KEY = "dsh-wallpaper-engine:glass-text-shadow";
 /** 进入玻璃前（浅/深色下）的文字阴影值：离开玻璃时恢复，避免"逛一圈玻璃"污染原模式。 */
 const GLASS_TEXT_SHADOW_PREV_KEY = "dsh-wallpaper-engine:glass-text-shadow-prev";
+// 本次页面会话里"已经在玻璃态"：enter 只跑一次，避免每次 applyEffects 都覆盖 prev。
+let glassThemeShadowSession = false;
 
 /** 记住玻璃态下的文字阴影选择（只在玻璃态调用）。 */
 function glassThemeRememberTextShadow(on) {
@@ -91,6 +93,7 @@ function glassThemeRememberedTextShadow() {
 function glassThemeEnterTextShadow(opts) {
   try {
     if (typeof selection === "undefined" || !selection || typeof setSetting !== "function") return;
+    if (glassThemeShadowSession) return;   // 已在玻璃态会话里：重复调用会覆盖"进入前原值"
     if (!(opts && opts.fromBoot === true)) {
       try {
         if (typeof localStorage !== "undefined") {
@@ -98,6 +101,7 @@ function glassThemeEnterTextShadow(opts) {
         }
       } catch { /* 记忆失败不阻断下面的默认开启 */ }
     }
+    glassThemeShadowSession = true;
     const remembered = glassThemeRememberedTextShadow();
     const want = remembered === null ? true : remembered;
     if ((selection.textShadow === true) !== want) setSetting("textShadow", want);
@@ -108,6 +112,7 @@ function glassThemeEnterTextShadow(opts) {
 function glassThemeLeaveTextShadow() {
   try {
     if (typeof selection === "undefined" || !selection) return;
+    glassThemeShadowSession = false;
     glassThemeRememberTextShadow(selection.textShadow === true);
     let prev = null;
     try { prev = typeof localStorage !== "undefined" ? localStorage.getItem(GLASS_TEXT_SHADOW_PREV_KEY) : null; } catch { /* ignore */ }
@@ -221,7 +226,10 @@ function glassThemeBindNativeClick() {
  */
 function glassThemeReassert() {
   try {
-    if (typeof selection === "undefined" || !selection || selection.themeMode !== "glass") return false;
+    // 启动竞态：宿主设置还没合并时 selection 是本地缓存/默认值（默认 glass），
+    // 这时抢回玻璃会在浅/深模式用户那里闪一下玻璃再恢复。必须等 hostLoaded。
+    if (typeof selection === "undefined" || !selection || selection.hostLoaded !== true) return false;
+    if (selection.themeMode !== "glass") return false;
     if (!glassThemeService) return false;
     if (glassThemeModeOf(glassThemeSnapshot()) === "glass") return false;
     glassThemeLastApplied = "";
@@ -246,6 +254,12 @@ function glassThemeAttach(theme, ctx, opts) {
         const mode = glassThemeModeOf(snap);
         if (!mode) return;
         if (mode !== glassThemeLastApplied) {
+          // 启动尚未合并宿主设置：既不抢回玻璃，也不把快照追平成 themeMode ——
+          // 否则默认值 glass 会在浅/深用户启动时闪一帧玻璃，或把用户的玻璃设置改成浅/深。
+          if (typeof selection !== "undefined" && selection && selection.hostLoaded !== true) {
+            glassThemePaint(snap);
+            return;
+          }
           // 只有用户真的点了原生三档才让位；否则是宿主 adopt 回退（或启动竞态），重新抢回玻璃。
           const userPickedNative = Date.now() - glassThemeNativeClickAt <= GLASS_NATIVE_CLICK_WINDOW_MS;
           if (!userPickedNative && glassThemeReassert()) { glassThemePaint(); return; }
