@@ -290,6 +290,7 @@ const WE_I18N_EN_GLASS = {
   "主题配色": "Theme",
   "液态玻璃与圆角": "Liquid Glass & Corners",
   "玻璃圆角": "Glass",
+  "玻璃圆角只在「玻璃」主题下生效；浅色 / 深色主题没有玻璃层，这里不提供配置。": "Glass corners only apply to the Glass theme; light and dark themes have no glass layer, so there is nothing to configure here.",
   "字体与排版": "Fonts & Typography",
   "字体排版": "Typography",
   "把当前外观子分区的参数恢复为默认值": "Reset settings in the current appearance section to defaults",

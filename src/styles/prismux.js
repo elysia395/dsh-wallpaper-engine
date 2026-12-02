@@ -457,97 +457,36 @@ const CSS_PRISMUX = `
     background-image: var(--we-base-active-row-bg-image);
     box-shadow: var(--we-base-active-row-shadow);
   }
-  /* -- 2c. Opaque Native Solid Restoration for Light & Dark Non-Glass Modes (Zero Residual Glass / Wallpaper Bleed) -- */
-  body[data-we-theme-mode="light"] .we-layer,
-  body[data-we-theme-mode="light"] .we-scrim,
-  body[data-we-theme-mode="light"] .we-fx,
+  /* -- 2c. 固定舞台薄纱已移除（回归用户可调的 chatVeil）-------------------------
+     旧实现给浅/深主题写死 rgba(248,250,255,.84)/rgba(14,17,24,.82)，并对同一组
+     [data-conversation-scroll] / header 声明 !important —— 正好盖掉 base.js 的
+     --we-chat-veil（用户滑杆）。结果：浅/深主题下滑杆完全失效，只有玻璃主题下
+     生效，而玻璃恰恰最不需要这层纱。
+     现在对话区薄纱只由 base.js 的 --we-chat-veil 控制（0 = 完全透出壁纸），
+     颜色取 --we-chat-veil-base（按明暗主题固定的中性底）。
+     同时在浅/深非玻璃模式下撤除装饰玻璃底板，并在非 Beta 态保证顶栏与左右侧栏为不透明原生色（零玻璃残留）。 */
   body[data-we-theme-mode="light"] [data-we-surface-root],
-  body[data-we-theme-mode="dark"] .we-layer,
-  body[data-we-theme-mode="dark"] .we-scrim,
-  body[data-we-theme-mode="dark"] .we-fx,
   body[data-we-theme-mode="dark"] [data-we-surface-root] {
     display: none !important;
   }
-  body[data-we-theme-mode="light"],
-  body[data-we-wallpaper][data-we-theme-mode="light"],
-  body[data-ds-dark-theme][data-we-wallpaper][data-we-theme-mode="light"] {
-    --dsw-alias-bg-base: #ffffff !important;
-    --dsw-specific-sidebar-fill: var(--we-base-shell-solid, #f3f4f6) !important;
-    --we-stage-readability-veil: #ffffff;
-    background-color: var(--we-base-shell-solid, #f3f4f6);
+  body[data-we-theme-mode="light"]:not([data-we-shell-cutout="1"]),
+  body[data-we-wallpaper][data-we-theme-mode="light"]:not([data-we-shell-cutout="1"]) {
+    --dsw-specific-sidebar-fill: #f3f4f6 !important;
   }
-  body[data-we-theme-mode="dark"],
-  body[data-we-wallpaper][data-we-theme-mode="dark"],
-  body[data-ds-dark-theme][data-we-wallpaper][data-we-theme-mode="dark"] {
-    --dsw-alias-bg-base: #14161c !important;
-    --dsw-specific-sidebar-fill: var(--we-base-shell-solid, #0c0d11) !important;
-    --we-stage-readability-veil: #14161c;
-    background-color: var(--we-base-shell-solid, #0c0d11);
+  body[data-we-theme-mode="dark"]:not([data-we-shell-cutout="1"]),
+  body[data-we-wallpaper][data-we-theme-mode="dark"]:not([data-we-shell-cutout="1"]),
+  body[data-ds-dark-theme][data-we-wallpaper][data-we-theme-mode="dark"]:not([data-we-shell-cutout="1"]) {
+    --dsw-specific-sidebar-fill: #0c0d11 !important;
   }
-  body[data-we-wallpaper][data-we-theme-mode="light"] :has(> [data-shell-overlay]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="light"] > #root,
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="light"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="light"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="light"] > #root > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="light"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
-  body[data-we-wallpaper][data-we-adapter="browser"][data-we-theme-mode="light"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-wallpaper][data-we-adapter="browser"][data-we-theme-mode="light"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-theme-mode="light"] [data-sidebar-right-panel][data-sidebar-right-open],
-  body[data-we-theme-mode="light"] .we-qp {
-    background-color: var(--we-base-shell-solid, #f3f4f6) !important;
+  body[data-we-theme-mode="light"]:not([data-we-shell-cutout="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
+  body[data-we-theme-mode="light"]:not([data-we-shell-cutout="1"]) .we-qp {
+    background-color: #f3f4f6 !important;
     background-image: none !important;
   }
-  body[data-we-wallpaper][data-we-theme-mode="dark"] :has(> [data-shell-overlay]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="dark"] > #root,
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="dark"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="dark"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="dark"] > #root > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
-  body[data-we-adapter^="desktop-"][data-we-wallpaper][data-we-theme-mode="dark"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
-  body[data-we-wallpaper][data-we-adapter="browser"][data-we-theme-mode="dark"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-wallpaper][data-we-adapter="browser"][data-we-theme-mode="dark"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
-  body[data-we-theme-mode="dark"] [data-sidebar-right-panel][data-sidebar-right-open],
-  body[data-we-theme-mode="dark"] .we-qp {
-    background-color: var(--we-base-shell-solid, #0c0d11) !important;
+  body[data-we-theme-mode="dark"]:not([data-we-shell-cutout="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
+  body[data-we-theme-mode="dark"]:not([data-we-shell-cutout="1"]) .we-qp {
+    background-color: #0c0d11 !important;
     background-image: none !important;
-  }
-  body[data-we-theme-mode="light"][data-we-theme-base][data-we-shell-cutout="1"] :has(> [data-shell-overlay]),
-  body[data-we-theme-mode="dark"][data-we-theme-base][data-we-shell-cutout="1"] :has(> [data-shell-overlay]) {
-    background-image: var(--we-base-overlay-bg, none) !important;
-    background-size: var(--we-base-overlay-size, auto) !important;
-    background-repeat: var(--we-base-overlay-repeat, no-repeat) !important;
-  }
-  body[data-we-theme-mode="light"][data-we-theme-base][data-we-shell-cutout="1"] .we-qp,
-  body[data-we-theme-mode="dark"][data-we-theme-base][data-we-shell-cutout="1"] .we-qp {
-    background-color: transparent !important;
-    background-image: none !important;
-  }
-  body[data-we-theme-mode="light"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs])
-  ),
-  body[data-we-theme-mode="dark"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs])
-  ) {
-    background-color: var(--we-stage-readability-veil) !important;
-  }
-  body[data-we-theme-mode="light"] [data-we-stage-frame="1"],
-  body[data-we-theme-mode="dark"] [data-we-stage-frame="1"] {
-    background-color: var(--we-stage-readability-veil) !important;
-  }
-  body[data-we-theme-mode="light"] [data-we-stage-frame="1"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs]),
-    [data-slot="conversation"],
-    [data-slot="conversation.view"]
-  ),
-  body[data-we-theme-mode="dark"] [data-we-stage-frame="1"] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs]),
-    [data-slot="conversation"],
-    [data-slot="conversation.view"]
-  ) {
-    background-color: transparent !important;
   }
   /* 5 Strict 1:1 Prismux Optical Theme Substrates (Verbatim from prismux-glass-bridge.css) */
   /* Substrate 1: starry-violet (Light base + Dark override) */
@@ -942,8 +881,26 @@ const CSS_PRISMUX = `
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-we-surface-plate*="right-sidebar"] {
     display: none !important;
   }
+  /* Beta outer frame clears host frame wrapper so single-layer [data-we-shell-backdrop="1"] owns top/left/right/bottom + theme substrate seamlessly (with or without wallpaper) */
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :has(> [data-shell-overlay]),
+  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root,
+  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
+  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
+  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]),
+  body[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]) > [class*="_root"]:not([data-we-surface-preserve]) {
+    background: transparent !important;
+  }
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-theme-mode="light"]:not([data-we-wallpaper]) [data-we-stage-frame="1"] {
+    background-color: #ffffff !important;
+  }
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-theme-mode="dark"]:not([data-we-wallpaper]) [data-we-stage-frame="1"] {
+    background-color: #14161c !important;
+  }
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open],
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] {
+    --dsw-alias-bg-base: transparent;
+    --dsw-alias-bg-layer-1: transparent;
+    --dsw-specific-sidebar-fill: transparent;
     background-color: transparent !important;
     background-image: none !important;
     -webkit-backdrop-filter: none !important;
@@ -953,14 +910,36 @@ const CSS_PRISMUX = `
     border-top: 0 !important;
     box-shadow: none !important;
   }
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] [data-dockkit-host="dock"][data-dockkit-column="0"] > *,
-  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] [data-dockkit-host="dock"][data-dockkit-column="0"] > * {
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] :is(
+    [data-dockkit-host="dock"],
+    [data-dockkit-host="dock"] > *,
+    [data-dockkit-host="dock"] > * > *,
+    [data-dockkit-pane],
+    .we-qp,
+    .we-qp__foot
+  ),
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-sidebar-right-panel][data-sidebar-right-open] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *),
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] :is(
+    [data-dockkit-host="dock"],
+    [data-dockkit-host="dock"] > *,
+    [data-dockkit-host="dock"] > * > *,
+    [data-dockkit-pane],
+    .we-qp,
+    .we-qp__foot
+  ),
+  body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="right"] [data-dockkit-host="dock"] [role="tablist"]:not(.we-qp *) {
+    background-color: transparent !important;
+    background-image: none !important;
     border-radius: 0 !important;
+    border-left: 0 !important;
+    box-shadow: none !important;
   }
   body[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"]:not([data-we-right-separate="1"]) [data-dockkit-divider]:not([data-dockkit-pane] *)::before {
     top: 0 !important;
     bottom: 0 !important;
-    opacity: 0.25;
+    opacity: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
   }
   .we-beta-pill {
     display: inline-flex; align-items: center; padding: 1px 7px; margin-left: 6px; border-radius: 999px;

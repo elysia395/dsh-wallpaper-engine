@@ -8,6 +8,7 @@
   function renderAppearanceThemeSection(ctx) {
     const {
       onResetModule, sel, surface,
+      onChatVeil,
       onThemeMode,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
@@ -32,6 +33,9 @@
         mode: themeMode,
         compact: isSidebar,
         onChange: onThemeMode,
+      }),
+      typeof SliderRow === "function" && SliderRow(weT("对话区薄纱"), 0, 90, 5, sel.chatVeil, onChatVeil, "%", "chat-veil", {
+        tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
       }),
     ),
     // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
