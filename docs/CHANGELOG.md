@@ -14,6 +14,10 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（对话区薄纱设置，2026-12-02）
+
+- **新增：对话区薄纱（`chatVeil`，0–90%，默认 0 = 现状）**。参考 Prismux 的 non-glass veil：不在文字后面做描边、也不按需开关一块底，而是给「文字承载面」一层**常驻、可调**的主题底薄纱（`[data-slot="main.conversation"]` 的 `background-color`），壁纸只透出一部分；0 时权重为 0、逐字节维持现状。设置行在「播放 → 明暗与透明」，方向与壁纸透明度相反（那个让壁纸淡出，这个给文字一面底）。判据：`verify-readability` 新增 I1–I3；设置规范化夹具按 `host:chatVeil` / `client:chatVeil` 重录（有意的漂移）。
+
 ### v1.5.0（创意工坊浏览与下载 · Steam 扫码登录 · ACL 收紧落错对象（#437 同族）· 保存凭据不再改坏数据目录权限 · 删除壁纸（只删自己的）· 子路径部署与远程 web 壁纸 · 镜面高光强度 · 左栏玻璃不再误刷不透明 · 悬停卡唯一子 div · 深色孪生 · macOS 壁纸库 · 表格可读底 · 视频软渲染降档，2026-12-02）
 
 - **新增：壁纸库能直接浏览并下载 Steam 创意工坊壁纸（#427）**。工坊页支持搜索、按类型（Scene / Video / Web / GIF）、分级、分类、风格筛选（组内并集、组间交集 —— Steam 原生只支持严格 AND，组内 OR 拆成多次查询再合并去重），看详情后一键下载到本地库，与 WE 本地壁纸共用一个库；下载器自动识别本机 DepotDownloader，没有就引导安装（直连 / 国内加速自动探测，装过一次会记住上次的通道）。宿主半边新增 `lib/workshop.js`（浏览页 SSR 抓取 + GetPublishedFileDetails 批量详情）、`lib/depotdl.js`（工具检测 / 安装 / 调用）、`lib/download-manager.js`（任务队列 / 进度 / 取消 / 重试）、`lib/routes/workshop.js`（一族端点，见 `docs/ROUTE-INDEX.md`）；判据 `test/verify-workshop.mjs`。

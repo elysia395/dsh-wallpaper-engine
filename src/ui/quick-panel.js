@@ -566,7 +566,7 @@
         qpRenderRotation(sel, groups, playable),
         renderEffectsTab(sidebarRenderCtx({
           setSetting, sel,
-          onScrim, onWallpaperBlur, onWallpaperOpacity,
+          onScrim, onChatVeil, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
           onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onPlaybackRate, onObjectFit, onFlip,

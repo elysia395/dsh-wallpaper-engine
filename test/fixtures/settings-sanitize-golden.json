@@ -191,7 +191,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -374,7 +375,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -575,7 +577,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": "__null__"
     },
@@ -777,7 +780,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": "__null__"
     },
@@ -979,7 +983,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": "__null__"
     },
@@ -1173,7 +1178,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -1356,7 +1362,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -1606,7 +1613,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -1789,7 +1797,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -2084,7 +2093,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -2267,7 +2277,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -2461,7 +2472,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -2644,7 +2656,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -2852,7 +2865,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -3035,7 +3049,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -3243,7 +3258,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -3426,7 +3442,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -3621,7 +3638,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -3804,7 +3822,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -4004,7 +4023,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -4187,7 +4207,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -4384,7 +4405,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -4567,7 +4589,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -4771,7 +4794,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -4954,7 +4978,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -5223,7 +5248,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -5431,7 +5457,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -5624,7 +5651,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -5807,7 +5835,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -6000,7 +6029,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "wallpaper-42",
@@ -6183,7 +6213,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     },
     {
@@ -6377,7 +6408,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       },
       "host": {
         "id": "",
@@ -6560,7 +6592,8 @@
         "glassOptics": false,
         "glassOpticsSurfaces": {},
         "composerNative": false,
-        "glassBootHold": false
+        "glassBootHold": false,
+        "chatVeil": 0
       }
     }
   ]
