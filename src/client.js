@@ -1785,36 +1785,69 @@ function switchRow(label, checked, onChange, opts) {
   );
 }
 
-// 色板行：标签在左，预设圆点 + 自定义取色在右（窄容器自动换行）。
+// 色板行：左侧标题+说明，右侧 Prismux 1:1 胶囊取色器 + 跟随/重置按钮 + 可折叠快捷预设色豆。
 // aria-label 保持「<标签> <hex>」格式（verify 断言依赖）；opts.auto 用于
-// 「跟随主题」这类重置项，opts.colorValue 允许自定义取色器的回退显示值。
+// 「跟随主题 / 跟随 / 自动」这类重置胶囊，opts.resetValue 为无 auto 的色板补齐一键重置按钮。
 function swatchRow(label, presets, value, onPick, opts) {
   opts = opts || {};
-  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: opts.key },
+  const hexVal = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+  const fallbackVal = (typeof opts.colorValue === "string" && /^#[0-9a-f]{6}$/i.test(opts.colorValue))
+    ? opts.colorValue.toLowerCase()
+    : (typeof opts.resetValue === "string" && /^#[0-9a-f]{6}$/i.test(opts.resetValue) ? opts.resetValue.toLowerCase() : "#ffffff");
+  const inputVal = hexVal || fallbackVal;
+  const resetBtn = opts.auto || (opts.resetValue !== undefined ? React.createElement("button", {
+    key: "reset",
+    className: "we-picker__swatch we-picker__swatch--auto"
+      + (String(value || "").toLowerCase() === String(opts.resetValue || "").toLowerCase() ? " we-picker__swatch--active" : ""),
+    type: "button",
+    disabled: String(value || "").toLowerCase() === String(opts.resetValue || "").toLowerCase(),
+    title: opts.resetTitle || weT("恢复默认颜色"),
+    onClick: () => onPick(opts.resetValue),
+    "aria-label": (opts.resetLabel || weT("重置")) + " " + label,
+  }, opts.resetLabel || weT("重置")) : null);
+  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-swatch-row", key: opts.key },
     ctlText(label, opts.hint, opts.tooltip),
-    React.createElement("div", { className: "we-picker__swatches", role: "group", "aria-label": label },
-      opts.auto || null,
-      presets.map((hex) => React.createElement("button", {
-        key: hex,
-        className: "we-picker__swatch" + (value === hex ? " we-picker__swatch--active" : ""),
-        type: "button",
-        style: { background: hex },
-        title: hex,
-        onClick: () => onPick(hex),
-        "aria-label": label + " " + hex,
-      })),
-      React.createElement("label", { className: "we-picker__swatch-custom" },
+    React.createElement("div", { className: "we-picker__swatches we-swatch-actions", role: "group", "aria-label": label },
+      Array.isArray(presets) && presets.length > 0 && React.createElement("details", { className: "we-swatch-presets-pop" },
+        React.createElement("summary", {
+          className: "we-swatch-presets-btn",
+          title: weT("快捷预设色板"),
+          "aria-label": weT("快捷预设色板"),
+        }, React.createElement("span", { className: "we-swatch-presets-dots", "aria-hidden": "true" })),
+        React.createElement("div", { className: "we-swatch-presets-tray" },
+          presets.map((hex) => React.createElement("button", {
+            key: hex,
+            className: "we-picker__swatch" + (value === hex ? " we-picker__swatch--active" : ""),
+            type: "button",
+            style: { background: hex },
+            title: hex,
+            onClick: () => onPick(hex),
+            "aria-label": label + " " + hex,
+          })),
+        ),
+      ),
+      React.createElement("label", {
+        className: "we-picker__swatch-custom",
+        title: weT("自定义{label}", { label: weT(label) }),
+      },
         React.createElement("input", {
           type: "color",
-          value: opts.colorValue || value || "#ffffff",
+          value: inputVal,
           // 拖动色盘：每格都发 input（原生颜色轮盘一次拖动可以上百次）⇒ 拖动档只写值 +
           // 应用样式、**不 emit**（见 commitLiveSetting）；抬手那一次（change）走完整路径。
           onInput: (e) => onPick(e.target.value, true),
           onChange: (e) => onPick(e.target.value, false),
           title: weT("自定义{label}", { label: weT(label) }),
         }),
-        React.createElement("span", { className: "we-picker__hint" }, weT("自定义")),
+        React.createElement("span", {
+          className: "we-swatch-pill-dot",
+          style: { background: inputVal },
+          "aria-hidden": "true",
+        }),
+        React.createElement("span", { className: "we-picker__hint we-swatch-pill-hex" },
+          hexVal || (opts.emptyLabel || weT("默认"))),
       ),
+      resetBtn,
     ),
   );
 }

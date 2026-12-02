@@ -14,9 +14,11 @@
     } = ctx;
     const isSidebar = surface === "sidebar";
     const themeMode = (sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass";
+    const showMode = !ctx.themePart || ctx.themePart === "mode";
+    const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
     // ── 卡 1：主题模式（1:1 Prismux 三态天体胶囊：浅色 / 深色 / 玻璃，默认启用玻璃态）──
-    React.createElement("div", { className: "we-picker__section", key: "theme-mode-section" },
+    showMode && React.createElement("div", { className: "we-picker__section", key: "theme-mode-section" },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("主题模式")),
         moduleResetButton("theme", onResetModule),
@@ -36,7 +38,7 @@
           weT("当前：{line}", { line: weT(sel.themeFollowLine) })),
     ),
     // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
-    typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
+    showThinking && typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {
       sel,
       compact: isSidebar,
       onThinkingIndicatorMode,
@@ -268,16 +270,24 @@
       { key: "uiColorTab", label: weT("页签 / 焦点环"), hint: weT("会话的「对话 / 轨迹」页签与下划线；焦点环与状态点同源，一并跟色") },
       { key: "uiColorDeepDiving", label: weT("深度求索状态"), hint: weT("「深度求索中，用时 …」那行文字与它的微光") }
     ];
-    // 「跟随配色」按钮：清空该项 ⇒ 回到 accent（与光标那行的「自动」同形）。
+    // 「跟随配色」按钮：清空该项 ⇒ 回到 accent（与光标那行的「自动」同形，未覆盖时柔和置灰）。
     const followSwatch = (key) => React.createElement("button", {
       key: "follow",
       className: "we-picker__swatch we-picker__swatch--auto" + (sel[key] === "" ? " we-picker__swatch--active" : ""),
       type: "button",
+      disabled: sel[key] === "",
       title: weT("跟随「全局配色」"),
       onClick: () => onUiColorElement(key, ""), "aria-label": weT("跟随全局配色"),
     }, weT("跟随"));
+    const effAccent = sel.accent || "#4f8cff";
+    const effSend = (custom && sel.uiColorSend) || effAccent;
+    const effLink = (custom && sel.uiColorLink) || effAccent;
+    const effFileIcon = (custom && sel.uiColorFileIcon) || effAccent;
+    const effTab = (custom && sel.uiColorTab) || effAccent;
+    const effDeepDiving = (custom && sel.uiColorDeepDiving) || effAccent;
+    const effCaret = sel.caretColor || effAccent;
     return React.createElement(React.Fragment, null,
-    React.createElement("div", { className: "we-picker__section" },
+    React.createElement("div", { className: "we-picker__section we-uicolor-card" },
       tabbedAppearance === true
         ? React.createElement("div", { className: "we-picker__section-head" },
             React.createElement("span", { className: "we-picker__section-label" }, weT("全局 UI 配色")),
@@ -285,48 +295,88 @@
           )
         : sectionHead(weT("全局 UI 配色"), open, onToggleUiColorSection, moduleResetButton("uiColor", onResetModule)),
       open && React.createElement(React.Fragment, null,
-        // ① 全局配色：直接调全部。开自定义后**禁用**（不是隐藏）—— 让它可见但明示"此刻不由它说了算"。
-        React.createElement("div", { key: "global-accent", className: custom ? "we-picker__ctl we-picker__ctl--disabled" : "" },
-          swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, custom ? () => {} : onAccent, {
-            key: "accent",
-            hint: custom
-              ? weT("已开启「UI 配色自定义」—— 此刻由下面五项分别决定，本行暂不生效")
-              : weT("一处调全部：界面强调色、按钮、选中态与下面那几处都会跟着变"),
-            tooltip: custom
-              ? weT("关闭「UI 配色自定义」后本行重新生效")
-              : weT("调它等于一次性改全部；想给某几处单独指定颜色，打开下面的「UI 配色自定义」"),
+        // ── 实时 UI 配色预览盒（6 项元素 + 光标所见即所得）──
+        tabbedAppearance === true && React.createElement("div", { className: "we-uicolor-preview", key: "ui-color-preview" },
+          React.createElement("div", { className: "we-uicolor-preview-bar" },
+            React.createElement("span", { className: "we-uicolor-preview-eyebrow" }, weT("UI 配色实时预览")),
+            React.createElement("div", { className: "we-uicolor-preview-tabs" },
+              React.createElement("span", {
+                className: "we-uicolor-preview-tab is-active",
+                style: { color: effTab, borderBottomColor: effTab },
+              }, weT("对话")),
+              React.createElement("span", { className: "we-uicolor-preview-tab" }, weT("轨迹")),
+            ),
+          ),
+          React.createElement("div", { className: "we-uicolor-preview-body" },
+            React.createElement("div", { className: "we-uicolor-preview-think", style: { color: effDeepDiving } },
+              "● ", weT("深度求索中，用时 6 秒…")),
+            React.createElement("div", { className: "we-uicolor-preview-line" },
+              React.createElement("span", { className: "we-uicolor-preview-link", style: { color: effLink } }, weT("查看变更详情")),
+              React.createElement("span", { className: "we-uicolor-preview-file" },
+                React.createElement("span", { className: "we-uicolor-preview-file-ic", style: { color: effFileIcon } }, "</>"),
+                " glass-layer.js",
+              ),
+            ),
+            React.createElement("div", { className: "we-uicolor-preview-composer" },
+              React.createElement("span", { className: "we-uicolor-preview-input" },
+                weT("输入消息"),
+                React.createElement("span", { className: "we-uicolor-preview-caret", style: { background: effCaret }, "aria-hidden": "true" }),
+              ),
+              React.createElement("span", {
+                className: "we-uicolor-preview-send",
+                style: { background: effSend },
+                "aria-hidden": "true",
+              }, "↑"),
+            ),
+          ),
+        ),
+        // ── 分区 ①：基础配色（全局强调色 + 输入光标色）──
+        React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-base-group" },
+          React.createElement("div", { key: "global-accent", className: custom ? "we-swatch-row-disabled" : "" },
+            swatchRow(weT("全局配色"), ACCENT_PRESETS, sel.accent, custom ? () => {} : onAccent, {
+              key: "accent",
+              resetValue: "#4f8cff",
+              resetLabel: weT("重置"),
+              hint: custom
+                ? weT("已开启「UI 配色自定义」—— 此刻由下面五项分别决定，本行暂不生效")
+                : weT("一处调全部：界面强调色、按钮、选中态与下面那几处都会跟着变"),
+              tooltip: custom
+                ? weT("关闭「UI 配色自定义」后本行重新生效")
+                : weT("调它等于一次性改全部；想给某几处单独指定颜色，打开下面的「UI 配色自定义」"),
+            }),
+          ),
+          swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
+            key: "caret-color",
+            emptyLabel: weT("自动"),
+            hint: weT("输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）"),
+            auto: React.createElement("button", {
+              key: "auto",
+              className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
+              type: "button",
+              disabled: sel.caretColor === "",
+              title: weT("跟随 dsh 原生光标颜色"),
+              onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
+            }, weT("跟随")),
+            colorValue: sel.caretColor || "#4f8cff",
           }),
         ),
-        // ② UI 配色自定义：总开关。
-        switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
-          key: "ui-color-custom",
-          tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),
-        }),
-        custom && React.createElement(React.Fragment, null,
-          ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => onUiColorElement(r.key, hex, live), {
-            key: r.key,
-            hint: weT(r.hint),
-            auto: followSwatch(r.key),
-            colorValue: sel[r.key] || sel.accent || "#4f8cff",
-          })),
+        // ── 分区 ②：五项交互元素独立覆写 ──
+        React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
+          switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
+            key: "ui-color-custom",
+            hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
+            tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),
+          }),
+          custom && React.createElement("div", { className: "we-uicolor-rows" },
+            ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => onUiColorElement(r.key, hex, live), {
+              key: r.key,
+              emptyLabel: weT("跟随"),
+              hint: weT(r.hint),
+              auto: followSwatch(r.key),
+              colorValue: sel[r.key] || sel.accent || "#4f8cff",
+            })),
+          ),
         ),
-        // ③ 光标颜色：**原「输入光标」节唯一的一行，整节撤销后并入本节**（用户口径：
-        //    「输入光标这一栏目取消 …… 光标颜色 …… 并入里面可以调单独设置」）。
-        //    ⚠️ 它**不在** `custom` 门里：这一项从来是可用的可读性设置，
-        //       藏到总开关后面就是能力回退。也不吃 accent —— 它的空值语义是
-        //       **跟随 dsh 原生光标色**（不注入任何规则），与上面五项"空 = 跟随全局配色"不同。
-        swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
-          key: "caret-color",
-          hint: weT("输入框光标看不清时换个颜色（与上面的总开关无关，始终可调）"),
-          auto: React.createElement("button", {
-            key: "auto",
-            className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
-            type: "button",
-            title: weT("跟随 dsh 原生光标颜色"),
-            onClick: () => onCaretColor(""), "aria-label": weT("光标颜色 自动"),
-          }, weT("自动")),
-          colorValue: sel.caretColor || "#4f8cff",
-        }),
       ),
     ),
     );
