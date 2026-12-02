@@ -101,6 +101,10 @@ const ZERO_COVERAGE_WHY = {
   // ── 官方安装引导（#305 重写）：只读探测，无守卫直读 ──
   [M('packages', 'pet-link', 'lib', 'pet-install', 'state-probe.js')]: '官方安装引导的只读探测：只探测 dsh-pet-dshwe 的安装位点与 state 响应形态，被 packages/pet-link/lib/index.js 经 DI（deps.probePetInstall）注入而非常规 import，本工具只认字面量路径 ⇒ 按口径算零覆盖；行为面由 test/verify-pet-install.mjs 与 test/verify-pet-optional-probe.mjs 覆盖',
   [M('lib', 'routes', 'rope-art.js')]: '立绘静态只读路由族（启动性能外置资产）：注册/撤销与路由表对账由 verify-route-index（真跑 apply 逐条比对）与 verify-inject-contracts（DEPS 冻结表）覆盖，发布面（assets/rope 随 npm 包）由 verify-package-files 的 files 覆盖判据兜住，构建期声明↔文件对账由 scripts/build-client.mjs 的 checkRopeArtDeclarations 把关；本工具只认字面量路径 ⇒ 按口径算零覆盖',
+  // ── PR #455 新增模块（2026-12-02）：零覆盖登记（行为面由下列判据间接兜住）──
+  [M('lib', 'routes', 'thinking-gif.js')]: '思考态动图路由族（PR #455 新增）：路由注册/撤销与索引一致由 verify-route-index 真跑 apply 重算对账，注入契约由 verify-inject-contracts 的 DEPS 冻结表核对，上传上限与原子落盘由该文件自身的白名单 + bodyReader 保证；行为面暂无独立守卫（待补），本工具只认字面量路径 ⇒ 按口径算零覆盖',
+  [M('src', 'ui', 'celestial-capsule.js')]: '三态天体胶囊客户端 UI（PR #455 新增）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
+  [M('src', 'ui', 'shell-cutout.js')]: '内圆角挖孔运行时（PR #455 Beta）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
 };
 
 /**
