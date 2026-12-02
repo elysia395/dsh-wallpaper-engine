@@ -388,6 +388,9 @@ function applyEffects(opts) {
   } catch { /* 回收失败不影响样式写入 */ }
   const s = document.body.style;
   s.setProperty("--we-scrim-color", "rgba(0,0,0," + selection.scrim + ")");
+  // 对话区薄纱（0–90，0 = 现状）：写在文字承载面上，0 时整份撤掉（不产生任何 paint）。
+  if (Number(selection.chatVeil) > 0) s.setProperty("--we-chat-veil", String(Number(selection.chatVeil) / 100));
+  else s.removeProperty("--we-chat-veil");
   // Border emphasis: the border tokens are low-alpha hairlines; raise their
   // alpha via a neutral gray so both light and dark themes stay legible.
   s.setProperty("--we-border-alpha", String(selection.border));
@@ -609,6 +612,7 @@ function clearEffects() {
   disarmFadeBgThemeWatch();
   lastFadeBg = "";
   s.removeProperty("--we-scrim-color");
+  s.removeProperty("--we-chat-veil");
   s.removeProperty("--we-border-alpha");
   s.removeProperty("--we-media-filter");
   s.removeProperty("--we-object-fit");

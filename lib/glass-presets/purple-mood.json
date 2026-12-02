@@ -15,6 +15,7 @@
     "backgroundContrast": 100,
     "backgroundSaturate": 150,
     "wallpaperOpacity": 0,
+    "chatVeil": 0,
     "switchTransition": "cut",
     "switchTransitionDir": "left",
     "switchTransitionSpeed": "normal",

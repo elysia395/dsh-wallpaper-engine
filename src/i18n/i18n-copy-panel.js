@@ -296,6 +296,8 @@ const WE_I18N_EN_PANEL = {
   "对比度": "Contrast",
   "饱和度": "Saturation",
   "壁纸透明度": "Wallpaper opacity",
+  "对话区薄纱": "Conversation veil",
+  "给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。": "Lays a theme-coloured veil over the conversation column (body text included) so the wallpaper only shows through partially: higher means clearer text and a more even tone; 0 = wallpaper fully visible (current behaviour). Mirrors Prismux’s approach — one always-on adjustable veil reads more evenly than outlining the text and never produces a hard-edged block.",
   "壁纸向原生底色淡出（浅色纯白 / 深色纯黑）；透明生效时壁纸层会垫这层原生底色，以保证玻璃模糊不被透明背景破坏。场景壁纸的垫底实时帧会在实时画面出场后退场，不会在淡出时透出来": "The wallpaper fades toward the native base color (pure white in light mode / pure black in dark mode); while transparency is active the wallpaper layer sits on this native base color so glass blur is not broken by a transparent background. For Scene wallpapers the backing live frame steps aside once live rendering takes over, so it never shows through during the fade",
   "暗化": "Dimming",
   "网页实时渲染": "Web live rendering",

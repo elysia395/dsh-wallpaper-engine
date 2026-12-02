@@ -219,6 +219,30 @@ const CSS_BASE = `
   body[data-ds-dark-theme][data-we-wallpaper][data-we-glass-page] {
     --dsw-specific-sidebar-fill: transparent !important;
   }
+  /* ── 对话区薄纱（chatVeil，0–90%，默认 0 = 现状）────────────────────────────
+     参考 Prismux 的 non-glass veil：与其在文字后面做描边、或按需开关一块底
+     （那两条都实测过：描边糊、按需开关边缘突兀），不如给「文字承载面」一层
+     常驻、可调的整列薄纱 —— 均匀、没有翻转动作；0 时权重为 0 = 完全透明。
+     --we-readability-base 由玻璃包按主题给（含亮度钳制）；玻璃行关掉时回落到
+     主题底兜底，地板口径不变。 */
+  body[data-we-wallpaper] {
+    --we-chat-veil-base: var(--we-readability-base, #ffffff);
+  }
+  body[data-we-wallpaper][data-ds-dark-theme] {
+    --we-chat-veil-base: var(--we-readability-base, #1b1b1d);
+  }
+  /* 宿主真实承载盒：data-conversation-scroll（main.conversation / conversation.view 都是
+     槽位键，页面里不落地 ⇒ 只挂它们时一条规则都不命中，实测「怎么调都没变化」）。
+     ⚠️ 只挂这一个：它已经包住整段消息流；再加祖先会按 alpha 叠层（同一档会显得更重）。 */
+  /* 对话列的两块可见面：消息滚动容器 + 会话头（含页签条）。头部类名带哈希，不能钉；
+     用 header:has([data-conversation-tabs]) 锁定「带页签条的那个 header」。
+     两块是兄弟关系，不会叠 alpha。 */
+  body[data-we-wallpaper] :is(
+    [data-conversation-scroll],
+    header:has([data-conversation-tabs])
+  ) {
+    background-color: color-mix(in srgb, var(--we-chat-veil-base) calc(var(--we-chat-veil, 0) * 100%), transparent);
+  }
   /* 玻璃行**关掉**时右栏回宿主原生底（ADR-0010 D2）。
      为什么需要这条：--dsw-alias-bg-base 必须在 body 上清透才能让中栏整条链路透壁纸
      （它继承；挂在中栏上会被不透明的祖先盖死，实测整块变灰）——但那样右栏的文档 /

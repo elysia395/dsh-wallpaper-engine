@@ -42,7 +42,7 @@
 
   // ── 明暗与透明卡片（壁纸透明度 / 暗化）──
   function renderEffectsScrimSection(ctx) {
-    const { onScrim, onWallpaperOpacity, sel } = ctx;
+    const { onScrim, onWallpaperOpacity, onChatVeil, sel } = ctx;
     return React.createElement("div", { className: "we-picker__section", key: "fx-scrim" },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("明暗与透明")),
@@ -51,6 +51,9 @@
         tooltip: weT("壁纸向原生底色淡出（浅色纯白 / 深色纯黑）；透明生效时壁纸层会垫这层原生底色，以保证玻璃模糊不被透明背景破坏。场景壁纸的垫底实时帧会在实时画面出场后退场，不会在淡出时透出来"),
       }),
       SliderRow(weT("暗化"), 0, 90, 5, Math.round(sel.scrim * 100), onScrim, "%"),
+      SliderRow(weT("对话区薄纱"), 0, 90, 5, sel.chatVeil, onChatVeil, "%", "chat-veil", {
+        tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
+      }),
     );
   }
 

@@ -2296,6 +2296,9 @@ const onScrim = (pct, live) => commitLiveSetting("scrim", pct / 100, live);
   // 壁纸透明度：存 %，applyEffects 换算成 element opacity（可拖范围见 clampNum 的实参，真源是 lib/settings-schema.js 的 KINDS）。
 const onWallpaperOpacity = (pct, live) =>
   commitLiveSetting("wallpaperOpacity", clampNum(pct, ...schemaRange("wallpaperOpacity"), DEFAULTS.wallpaperOpacity), live);
+// 对话区薄纱：铺在对话列上的主题底（不是壁纸透明度）。范围同样走 schemaRange。
+const onChatVeil = (pct, live) =>
+  commitLiveSetting("chatVeil", clampNum(pct, ...schemaRange("chatVeil"), DEFAULTS.chatVeil), live);
 const onBorder = (pct, live) => commitLiveSetting("border", pct / 100, live);
 const onBlur = (px, live) => commitLiveSetting("blur", px, live);
 const onWallpaperBlur = (px, live) => commitLiveSetting("wallpaperBlur", px, live);

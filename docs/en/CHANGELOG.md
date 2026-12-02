@@ -16,6 +16,9 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased (conversation veil setting, 2026-12-02)
+
+- **New: conversation veil (`chatVeil`, 0–90%, default 0 = current behaviour)**. Mirrors Prismux's non-glass veil: instead of outlining the text or switching a plate on only when it fails, the text-bearing surface gets an **always-on, adjustable** theme-coloured veil (the `background-color` of the message scroll container `[data-conversation-scroll]` and the session header `header:has([data-conversation-tabs])`) so the wallpaper only shows through partially; at 0 the weight is 0 and the rendering is byte-identical to before. The row lives under Playback → Brightness & transparency, the opposite direction from wallpaper opacity (that one fades the wallpaper out, this one puts a floor under the text). Guard: `verify-readability` I1–I3; the settings-sanitize fixture was re-recorded for `host:chatVeil` / `client:chatVeil` (intentional drift).
 ### v1.5.1 (copy-only release: update notice rewritten as the Workshop notice · plugin description mentions the Workshop · smaller notice type, 2026-12-02)
 
 > **No functional code changed in this release**: the runtime is byte-for-byte identical to v1.5.0; only the update notice, its English strings, the notice styles and the plugin description (`locale/*.json` / `plugin-detail.*.md`) ship. Why it exists: when v1.5.0 went to npm the update notice had not caught up (the sentinel was still 1.4.1's and the body was still the 1.4.1 text), so **the update notice said nothing about the three biggest additions — Workshop downloads / Steam QR sign-in / wallpaper source badges**. This release ships the notice.

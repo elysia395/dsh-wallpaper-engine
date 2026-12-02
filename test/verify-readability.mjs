@@ -1391,6 +1391,24 @@ function main() {
       legacy.every((r) => r < 4.5), legacy.map((r) => r.toFixed(2) + ':1').join(' / '));
   }
 
+  // ── I: 对话区薄纱（chatVeil）：常驻可调的整列承载面，0 = 现状 ─────────────
+  // 两条失败路线（描边糊 / 按需开关边缘突兀）之后选的第三条：不是"失败时才出现"的
+  // 补丁，而是用户自己调的常驻薄纱。0 时权重为 0 ⇒ 与接线前逐字节一致。
+  {
+    const rule = CSS.match(/body\[data-we-wallpaper\] :is\([\s\S]{0,400}?\[data-conversation-scroll\][\s\S]{0,400}?header:has\(\[data-conversation-tabs\]\)[\s\S]{0,200}?background-color:\s*color-mix\(in srgb,\s*var\(--we-chat-veil-base\)\s*calc\(var\(--we-chat-veil, 0\) \* 100%\),\s*transparent\)/);
+    check('I1 对话区薄纱只挂壁纸门、用可调权重（0 = 完全透明，等于接线前）',
+      !!rule, rule ? 'rule present' : 'rule missing');
+    const writes = /if \(Number\(selection\.chatVeil\) > 0\) s\.setProperty\("--we-chat-veil"/.test(SRC);
+    const removes = /else s\.removeProperty\("--we-chat-veil"\)/.test(SRC)
+      && /s\.removeProperty\("--we-chat-veil"\);/.test(SRC);
+    check('I2 变量由 applyEffects 按值写出、0 时整份撤掉（不留恒 0 的 paint 层）',
+      writes && removes, 'write=' + writes + ' remove=' + removes);
+    const def = /chatVeil: 0,/.test(SRC);
+    const kind = /chatVeil: \{ kind: 'num', min: 0, max: 90 \}/.test(SRC);
+    check('I3 默认 0（关闭 = 与接线前一致）、量程 0–90', def && kind,
+      'default=' + def + ' kind=' + kind);
+  }
+
   const failed = results.filter((r) => !r.ok);
   console.log('\n' + (failed.length === 0
     ? 'ALL READABILITY FLOOR CHECKS PASSED'
