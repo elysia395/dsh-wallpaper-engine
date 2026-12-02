@@ -1353,21 +1353,48 @@ const CSS_PRISMUX = `
     color: #f87171;
   }
   .we-picker__slider-row.is-locked {
-    opacity: 0.62;
+    opacity: 0.72;
     cursor: not-allowed;
   }
   .we-picker__slider-row.is-locked .we-picker__slider {
     cursor: not-allowed;
     pointer-events: none;
+    opacity: 0.48;
   }
   .we-picker__slider-row.is-locked .we-picker__value {
-    border-color: rgba(220, 38, 38, 0.34);
-    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(220, 38, 38, 0.42);
+    background: rgba(239, 68, 68, 0.1);
     color: var(--we-pmx-ink-3);
     cursor: not-allowed;
   }
+  .we-picker__slider-row.is-locked .we-picker__value::before {
+    content: "×";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    flex: none;
+  }
   .we-picker__slider-row.is-locked .we-picker__value-input {
     color: var(--we-pmx-ink-3);
+    cursor: not-allowed;
+  }
+  /* Beta Glass Enabled: Entire Theme Mode Card Wrapped in Red Border + Red-X Lock */
+  .we-theme-mode-card.is-beta-card-locked {
+    border-color: rgba(239, 68, 68, 0.56) !important;
+    box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.18), 0 0 0 1px rgba(239, 68, 68, 0.12) !important;
+  }
+  .we-theme-mode-card.is-beta-card-locked .we-celestial-wrap {
+    opacity: 0.55;
+    pointer-events: none;
     cursor: not-allowed;
   }
   .we-pmx-subtab-dot {

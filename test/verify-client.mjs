@@ -1779,7 +1779,7 @@ setTimeout(async () => {
       assert.ok(hit, '分区卡「' + zoneTitle + '」找得到「' + modeLabel + '」按钮');
       hit.props.onClick();
     };
-    assert.ok(treeText.includes('右侧功能边栏'), '右侧功能边栏三态分区卡在场:');
+    assert.ok(treeText.includes('右侧栏'), '右侧栏三态分区卡在场:');
     assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '内容面三态分区卡在场:');
     assert.equal(bodyEl.attributes['data-we-sidebar-follow'], 'on', '默认跟随 ⇒ body 上有跟随属性');
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '右侧栏处于跟随态时不画「侧栏模糊」');
@@ -1799,11 +1799,11 @@ setTimeout(async () => {
     setAppearanceSubTab('glass');
     tree = renderSidePane();
     // 右侧栏切到「关闭」⇒ 摘掉 data-we-sidebar-glass；切回「自定义」⇒ 挂回 data-we-sidebar-glass、摘掉 data-we-sidebar-follow 且滑块量程 = 60px / 100%
-    clickZoneMode(tree, '右侧功能边栏', '关闭');
+    clickZoneMode(tree, '右侧栏', '关闭');
     assert.equal(bodyEl.attributes['data-we-sidebar-glass'], undefined, '右侧栏选关闭 ⇒ 摘掉 data-we-sidebar-glass');
     tree = renderSidePane();
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '右侧栏关闭时不画滑块');
-    clickZoneMode(tree, '右侧功能边栏', '自定义');
+    clickZoneMode(tree, '右侧栏', '自定义');
     assert.equal(bodyEl.attributes['data-we-sidebar-glass'], 'on', '右侧栏选自定义 ⇒ 挂回 data-we-sidebar-glass');
     assert.equal(bodyEl.attributes['data-we-sidebar-follow'], undefined, '右侧栏选自定义 ⇒ 摘掉 data-we-sidebar-follow');
     tree = renderSidePane();
@@ -1910,7 +1910,7 @@ setTimeout(async () => {
     assert.equal(sliderMax(findSliderRow(tree, '玻璃透明度')), '100', '玻璃透明度上限必须是 100（与 KINDS 同源）');
     assert.ok(!treeText.includes('设置窗口液态玻璃'), 'retired「设置窗口液态玻璃」switch must be gone:');
     // 收尾：右侧栏与内容面恢复「跟随」⇒ data-we-sidebar-follow 回来、自定义滑块收起
-    clickZoneMode(tree, '右侧功能边栏', '跟随');
+    clickZoneMode(tree, '右侧栏', '跟随');
     clickZoneMode(tree, '内容面（文件 / 编辑器 / 终端）', '跟随');
     assert.equal(bodyEl.attributes['data-we-sidebar-follow'], 'on', '重新切回跟随 ⇒ 属性回来');
     tree = renderSidePane();

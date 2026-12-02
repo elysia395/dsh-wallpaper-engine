@@ -547,7 +547,7 @@ function renderAppearanceGlassSection(ctx) {
       prismuxPinnedZones.push({
         id: "sidebar",
         short: weT("右侧栏"),
-        title: weT("右侧功能边栏"),
+        title: weT("右侧栏"),
         mode: sbMode,
         customized: sbMode === "custom",
         summary: sbMode === "off"

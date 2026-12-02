@@ -88,31 +88,35 @@ function weComponentVisibleOf(components, name) {
   // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
   // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
   // 保持全量可达校验同时让真实界面彻底告别旧版 6 条折叠长墙。
-  function weGlassTabLockState(sel) {
+  function weAppearanceTabLocks(sel) {
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
-    if (themeNow !== "glass") {
-      return { locked: true, reason: weT("浅色 / 深色模式下已禁用玻璃圆角设置"), themeNow, betaOn };
-    }
-    if (betaOn) {
-      return { locked: true, reason: weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节"), themeNow, betaOn };
-    }
-    return { locked: false, reason: "", themeNow, betaOn };
+    const nonGlass = themeNow !== "glass";
+    const glassLocked = nonGlass || betaOn;
+    const glassReason = nonGlass
+      ? weT("浅色 / 深色模式下已禁用玻璃圆角设置")
+      : (betaOn ? weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节") : "");
+    const betaLocked = nonGlass;
+    const betaReason = nonGlass ? weT("浅色 / 深色模式下已禁用 Beta 玻璃圆角") : "";
+    return { themeNow, betaOn, glassLocked, glassReason, betaLocked, betaReason };
   }
 
   function renderAppearanceSubTabBar(ctx) {
     const { appearanceSubTab, onAppearanceSubTab, surface, sel, onResetModule } = ctx;
     if (!appearanceSubTab || appearanceSubTab === "all" || typeof onAppearanceSubTab !== "function") return null;
     const isSidebar = surface === "sidebar";
-    const lockState = weGlassTabLockState(sel);
-    const betaOn = lockState.betaOn;
-    const effectiveTab = (appearanceSubTab === "glass" && lockState.locked) ? "theme" : appearanceSubTab;
+    const locks = weAppearanceTabLocks(sel);
+    const betaOn = locks.betaOn;
+    const effectiveTab = ((appearanceSubTab === "glass" && locks.glassLocked)
+      || (appearanceSubTab === "beta" && locks.betaLocked))
+      ? "theme"
+      : appearanceSubTab;
     const tabs = [
       { id: "theme", label: isSidebar ? weT("主题配色") : weT("主题与配色") },
-      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角"), locked: lockState.locked, lockReason: lockState.reason },
+      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
       { id: "typography", label: isSidebar ? weT("字体排版") : weT("字体与排版") },
-      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true },
+      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true, locked: locks.betaLocked, lockReason: locks.betaReason },
     ];
     return React.createElement("div", {
       className: "we-pmx-subbar" + (isSidebar ? " is-compact" : ""),
@@ -138,7 +142,7 @@ function weComponentVisibleOf(components, name) {
               + (active ? " is-active" : "")
               + (locked ? " is-locked" : "")
               + (t.isBeta ? " is-beta" : "")
-              + (t.isBeta && betaOn ? " is-beta-on" : ""),
+              + (t.isBeta && betaOn && !locked ? " is-beta-on" : ""),
             onClick: () => { if (!locked) onAppearanceSubTab(t.id); },
           },
             locked && React.createElement("svg", {
@@ -157,7 +161,7 @@ function weComponentVisibleOf(components, name) {
               React.createElement("path", { d: "M5.2 7.2V5.1a2.8 2.8 0 0 1 5.6 0v2.1" }),
             ),
             React.createElement("span", null, t.label),
-            t.isBeta && betaOn && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
+            t.isBeta && betaOn && !locked && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
           );
         }),
       ),
@@ -199,10 +203,13 @@ function weComponentVisibleOf(components, name) {
         React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
     if (tabbed) {
-      // 浅/深色模式或开启 Beta 时统一在页签入口锁定「玻璃圆角」，不可点击且内部设置失效；
-      // 若当前正停留在玻璃圆角页签则自动回落至「主题配色」，不展示空占位页。
-      const lockState = weGlassTabLockState(effectiveCtx.sel);
-      const effectiveSubTab = (subTab === "glass" && lockState.locked) ? "theme" : subTab;
+      // 浅/深色模式下统一锁定「玻璃圆角」与「Beta」页签；玻璃态开启 Beta 时锁定「玻璃圆角」页签；
+      // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
+      const locks = weAppearanceTabLocks(effectiveCtx.sel);
+      const effectiveSubTab = ((subTab === "glass" && locks.glassLocked)
+        || (subTab === "beta" && locks.betaLocked))
+        ? "theme"
+        : subTab;
       let body = null;
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,

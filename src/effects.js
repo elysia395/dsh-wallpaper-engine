@@ -606,7 +606,8 @@ function applyEffects(opts) {
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
   // 玻璃态（含旧版玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
   if (liveMode === "glass") s.removeProperty("--we-chat-veil");
-  const innerBetaOn = selection.glassInnerCornersBeta === true;
+  // Beta 玻璃圆角态与主题基底严格仅在玻璃模式下生效：切至浅色/深色时自动失活但保留原参数。
+  const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
   const wasInnerBetaOn = typeof document.body.getAttribute === "function"
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
