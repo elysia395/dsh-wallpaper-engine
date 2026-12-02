@@ -159,10 +159,25 @@ const INLINE_MODULES = [
     markers: ['const CSS_EXT = `', '/* ── 「关于」页签：静态页'],
   },
   {
+    file: 'src/styles/prismux.js',
+    why: '样式域 prismux：三态天体胶囊 · 六大主题基底 · 思考态动图卡片 · Beta 内圆角态 · 侧栏底部导入栏',
+    markers: ['const CSS_PRISMUX = `', '.we-theme-pill', '.we-theme-base-grid'],
+  },
+  {
     file: 'src/styles.js',
     why: '样式族**组装点**（域模块按本清单顺序相加；ADR-0016 第四刀起玻璃段住 packages/glass/src/glass-css.js 的 CSS_GLASS，由玻璃包自注入）',
-    markers: ['const CSS = CSS_BASE + CSS_SHELL + CSS_CHROME + CSS_SETTINGS + CSS_PANEL + CSS_QUICK + CSS_EXT;',
+    markers: ['const CSS = CSS_BASE + CSS_SHELL + CSS_CHROME + CSS_SETTINGS + CSS_PANEL + CSS_QUICK + CSS_EXT + CSS_PRISMUX;',
       'export { CSS };'],
+  },
+  {
+    file: 'src/ui/celestial-capsule.js',
+    why: '1:1 复刻 Prismux 三态天体胶囊（浅色 / 深色 / 玻璃）物理交互组件与六大主题基底元数据',
+    markers: ['function CelestialThemeCapsule(', 'const WE_THEME_BASES = ['],
+  },
+  {
+    file: 'src/ui/thinking-indicator.js',
+    why: '1:1 复刻 Prismux 思考态动图定制卡片与纯宿主运行时 DOM 注入器',
+    markers: ['function syncThinkingIndicatorRuntime(', 'function ThinkingIndicatorCard('],
   },
   {
     file: 'src/ui/nav-icon.js',
@@ -343,7 +358,7 @@ const INLINE_MODULES = [
   {
     file: 'src/panel-tabs/appearance.js',
     why: '「外观」页签的节渲染器与字体一族（从 src/panel-tabs.js 按域拆出）',
-    markers: ['function renderAppearanceThemeSection(ctx) {', '    const { onResetModule, onToggleThemeFollow, sel } = ctx;'],
+    markers: ['function renderAppearanceThemeSection(ctx) {', 'function renderAppearanceDetailSection(ctx) {'],
   },
   {
     file: 'src/panel-tabs/mascot.js',

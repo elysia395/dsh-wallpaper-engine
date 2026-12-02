@@ -59,3 +59,72 @@ function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit();
 function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
+
+// ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──
+function onThemeMode(mode) {
+  const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  setSetting("themeMode", next);
+  if (next === "light" || next === "dark") {
+    try { themeFollowApplyPreference(next); } catch { /* ignore */ }
+  }
+  applyEffects();
+  emit();
+}
+function onGlassThemeBase(baseId) {
+  setSetting("glassThemeBase", String(baseId || "pure"));
+  applyEffects();
+  emit();
+}
+function onGlassInnerCornersBeta(e) {
+  setSetting("glassInnerCornersBeta", e.target.checked === true);
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorMode(mode) {
+  setSetting("thinkingIndicatorMode", mode === "custom" ? "custom" : "default");
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorSize(px) {
+  const clamped = Math.max(28, Math.min(48, Math.round(Number(px) || 36)));
+  setSetting("thinkingIndicatorSize", clamped);
+  applyEffects();
+  emit();
+}
+function onThinkingIndicatorPixelCrisp(on) {
+  setSetting("thinkingIndicatorPixelCrisp", on === true);
+  applyEffects();
+  emit();
+}
+async function onUploadThinkingGif(file, dims) {
+  const ctype = (file && file.type ? file.type : "image/gif").toLowerCase();
+  const res = await apiFetch("/wallpaper-engine/thinking-gif", {
+    method: "POST",
+    headers: { "Content-Type": ctype },
+    body: file,
+    parse: "always",
+  });
+  const data = res && res.data ? res.data : {};
+  if (!res || !res.ok || !data.name) {
+    return { ok: false, error: hostFailureReason(res) };
+  }
+  const w = dims && dims.w ? dims.w : 0;
+  const h = dims && dims.h ? dims.h : 0;
+  const dimPart = (w > 0 && h > 0) ? (w + "×" + h + " · ") : "";
+  const meta = dimPart + formatThinkingBytes(Number(data.bytes) || file.size || 0);
+  setSetting("thinkingIndicatorFile", data.name);
+  setSetting("thinkingIndicatorMode", "custom");
+  setSetting("thinkingIndicatorMeta", meta);
+  if (w > 0 && h > 0 && w <= 64 && h <= 64) setSetting("thinkingIndicatorPixelCrisp", true);
+  applyEffects();
+  emit();
+  return { ok: true };
+}
+async function onResetThinkingGif() {
+  try { await apiDelete("/wallpaper-engine/thinking-gif"); } catch { /* ignore */ }
+  setSetting("thinkingIndicatorMode", "default");
+  setSetting("thinkingIndicatorFile", "");
+  setSetting("thinkingIndicatorMeta", "");
+  applyEffects();
+  emit();
+}
