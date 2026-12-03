@@ -14,6 +14,10 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（右栏全屏误隐藏对话列，2026-12-03）
+
+- **修复：会话 A 的右栏全屏（文件预览 / editor）时切到会话 B，B 的整个对话列被隐藏（#459）**。根因是全屏判据用 `:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open])` 做全域匹配——宿主把**每个已挂载会话**的右栏面板都留在 DOM 里（非当前会话只是被祖先 `hidden`），切走后旧会话那份仍带 `-open`，当前会话的 `[data-slot="main.conversation"]` 被一起 `visibility:hidden`。改为宿主 AppFrame 的 `data-rightbar-fullscreen`（整页只有一个 frame，只反映**当前会话**是否全屏）。判据 `verify-host-paint-scope` 的 H5 同步换锚点，负对照由「fullscreen 改 push」改为「属性名改错」。
+
 ### 未发布（助手回复气泡，2026-12-03）
 
 - **新增：「扩展 → 助手回复气泡」模块（默认关，`assistantBubbleEnabled`）**。壁纸在台时，给助手回复的 markdown 根垫一层**随内容收缩**的气泡（半透明底 + 边框 + 阴影），亮色壁纸下的正文更好读。颜色跟随玻璃配色，非玻璃态回退宿主表面色（不硬编码深浅）；雾化可调（`assistantBubbleBlur`，0–60px，**默认 0 = 只垫底色不模糊**，合成开销最低）；只在有壁纸时生效，关闭即逐字节恢复。落点：`src/extensions/ext-assistant-bubble.js`（扩展岛）、`src/extensions/assistant-bubble-layer.js`（CSS 注入 + 两个 body 变量）、两个设置键与 `assistantBubble` 复位组；选择器按 #456 的实测形态（三层 `> * > * > * >` 绕过 `display: contents`，属性值不加引号，`div[class*=markdown]` 抗哈希）。七套出厂预设与设置夹具同步；判据由 `verify-client`（扩展页六张卡 / order）与 `verify-scene-live`（模块并集 / 页签划分）覆盖。
