@@ -609,7 +609,7 @@ const INLINE_MODULES = [
   {
     file: 'src/client/handlers/assistant-bubble-handlers.js',
     why: '「扩展」页签「助手回复气泡」模块的处理器（总开关、雾化 live 档）—— 构建期内联在正文之前，同处一个扁平作用域',
-    markers: ['function onAssistantBubbleEnabled(', 'function onAssistantBubbleBlur('],
+    markers: ['function onAssistantBubbleEnabled(', 'function onAssistantBubbleSetting(', 'function onAssistantBubbleSwitch('],
   },
   {
     file: 'src/client/handlers/playback-handlers.js',

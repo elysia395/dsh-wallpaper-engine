@@ -17,6 +17,7 @@
 ### 未发布（助手回复气泡，2026-12-03）
 
 - **新增：「扩展 → 助手回复气泡」模块（默认关，`assistantBubbleEnabled`）**。壁纸在台时，给助手回复的 markdown 根垫一层**随内容收缩**的气泡（半透明底 + 边框 + 阴影），亮色壁纸下的正文更好读。颜色跟随玻璃配色，非玻璃态回退宿主表面色（不硬编码深浅）；雾化可调（`assistantBubbleBlur`，0–60px，**默认 0 = 只垫底色不模糊**，合成开销最低）；只在有壁纸时生效，关闭即逐字节恢复。落点：`src/extensions/ext-assistant-bubble.js`（扩展岛）、`src/extensions/assistant-bubble-layer.js`（CSS 注入 + 两个 body 变量）、两个设置键与 `assistantBubble` 复位组；选择器按 #456 的实测形态（三层 `> * > * > * >` 绕过 `display: contents`，属性值不加引号，`div[class*=markdown]` 抗哈希）。七套出厂预设与设置夹具同步；判据由 `verify-client`（扩展页六张卡 / order）与 `verify-scene-live`（模块并集 / 页签划分）覆盖。
+- **参数补齐（同日）**：自定义背景色 + 色板、不透明度、背景雾化、圆角与左下角圆角、内边距（上下 / 左右）、最大宽度（0 = 跟随内容列）、边框、阴影 —— 默认值全在 `DEFAULTS.assistantBubble*`，且只在开关打开时参与绘制。
 
 ### 未发布（对话区薄纱设置，2026-12-02）
 
