@@ -1,14 +1,33 @@
 name: issue-claim-policy
 
+# 2026-12-03（issue #458）：GitHub 对公开仓库默认不再放行 `pull_request_target` 事件，
+# 这个门禁因此在**启动阶段**就 startup_failure —— 一条 check run 都不产生，PR 的 required
+# check 永远缺席，所有 PR（含维护者自己的）都被挡成 BLOCKED。
+#
+# 现在改成锚在 CI 工作流（verify）的完成事件上：
+#   · `workflow_run` 由**默认分支**的工作流文件在**基仓库**上下文里执行，用的是基仓库的
+#     写权限令牌 —— 与 `pull_request_target` 同一套信任边界，但不受上面那条平台限制；
+#   · 仍然**绝不**检出或执行 PR 树里的代码（checkout 钉死在默认分支，见下面的 ref）；
+#   · 只有 verify 是 `pull_request` 触发时才判定（push 到 main 的 verify 不产生 PR 判定）；
+#   · `workflow_dispatch` 保留为人工补跑入口（换 head SHA 后可手动再跑一次）。
 on:
-  pull_request_target:
-    types: [opened, reopened, edited, synchronize, ready_for_review, converted_to_draft]
+  workflow_run:
+    workflows: [verify]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pull_number:
         description: 'PR number to recheck; empty rechecks all open PRs'
         required: false
         type: string
+  # 定时兜底（每 6 小时）：`workflow_run` 只在 verify **跑完**时触发，而两类 PR 永远等不到
+  # 那次 verify —— ① 首次贡献者的 fork PR 在维护者批准 CI 之前不跑任何工作流；② 只改 PR
+  # 正文（例如事后补认领链接）不会重新触发 `pull_request`（默认类型只有 opened /
+  # synchronize / reopened）。这两类正是「创建后应被解释并关闭」的目标，没有兜底会一直
+  # 躺在 open 里。空 inputs 的入口会重扫全部 open PR；策略本身幂等（非 open 直接跳过、
+  # 违规评论按 marker 就地更新、check run 按 head SHA 重建）。
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
@@ -17,12 +36,14 @@ permissions:
   checks: write
 
 concurrency:
-  group: pr-claim-policy-${{ github.event.pull_request.number || github.event.inputs.pull_number || 'all' }}
+  group: pr-claim-policy-${{ github.event.workflow_run.head_sha || github.event.inputs.pull_number || 'all' }}
   cancel-in-progress: false
 
 jobs:
   policy:
     name: Enforce prior issue approval
+    # push 到 main 的 verify 不算 PR 判定；workflow_dispatch 与 schedule 走批量入口。
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,5 +56,41 @@ jobs:
         with:
           script: |
             const policy = require('./.github/scripts/issue-claim-policy.cjs');
-            const results = await policy.run({ github, context, core });
+
+            // 人工入口（workflow_dispatch）：payload 里就有 inputs.pull_number，原样交给策略。
+            if (context.eventName !== 'workflow_run') {
+              const results = await policy.run({ github, context, core });
+              core.info(JSON.stringify(results));
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            if (run.event !== 'pull_request') {
+              core.info(`skip: verify run ${run.id} was triggered by ${run.event}, not a pull_request`);
+              return;
+            }
+
+            // 优先用 run 上挂的 PR；fork PR 偶尔给空数组 ⇒ 退回"按 head SHA 反查关联 PR"。
+            let numbers = (run.pull_requests || []).map((p) => p.number);
+            if (!numbers.length) {
+              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner, repo, commit_sha: run.head_sha,
+              });
+              numbers = data.filter((p) => p.state === 'open').map((p) => p.number);
+            }
+            numbers = [...new Set(numbers)];
+            if (!numbers.length) {
+              core.warning(`no open PR found for head ${run.head_sha}; nothing to enforce`);
+              return;
+            }
+
+            // 逐条按 PR 号重跑策略：策略自己会 pulls.get 取最新正文，并用 PR 的 head SHA 建 check run。
+            const results = [];
+            for (const number of numbers) {
+              const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              const ctx = Object.create(context);
+              ctx.payload = { pull_request: pull, repository: context.payload.repository };
+              results.push(...await policy.run({ github, context: ctx, core }));
+            }
             core.info(JSON.stringify(results));

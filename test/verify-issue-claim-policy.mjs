@@ -478,10 +478,23 @@ function workflowScript(path) {
   return { source, script: script.split('\n').map((line) => line.replace(/^ {12}/, '')).join('\n') };
 }
 
-test('policy workflow uses trusted default-branch checkout and never PR-controlled code', () => {
+test('policy workflow runs from the base repo without pull_request_target and never touches PR code', () => {
   const { source } = workflowScript('../.github/workflows/issue-claim-policy.yml');
-  assert.match(source, /pull_request_target:/);
-  for (const action of ['opened', 'reopened', 'edited', 'synchronize', 'converted_to_draft']) assert.ok(source.includes(action));
+  // #458：公开仓库默认不放行 `pull_request_target` ⇒ 工作流在启动阶段 startup_failure，
+  // 一条 check run 都不产生。门禁因此锚在 CI 工作流的 `workflow_run` 上（同一条基仓库信任边界）。
+  assert.doesNotMatch(source, /pull_request_target:/);
+  assert.match(source, /workflow_run:/);
+  // 兜底：verify 根本没跑过的 PR 不会产生 workflow_run —— 首次贡献者的 fork PR 在维护者
+  // 批准 CI 前会被 GitHub 挂着，只改正文也不会重新触发 pull_request。没有定时巡检，
+  // 「创建后解释并关闭」对这两类形同虚设（CONTRIBUTING 的承诺就落空）。
+  assert.match(source, /schedule:/);
+  assert.ok(source.includes("cron: '17 */6 * * *'"), 'schedule cron must exist');
+  assert.ok(source.includes("github.event_name == 'schedule'"), 'scheduled runs must not be skipped by the job guard');
+  assert.match(source, /workflows: \[verify\]/);
+  assert.match(source, /types: \[completed\]/);
+  // 不能退回 `pull_request`：fork PR 的 GITHUB_TOKEN 是只读的 ⇒ checks.create 会 403。
+  assert.doesNotMatch(source, /^ {2}pull_request:/m);
+  assert.match(source, /github\.event\.workflow_run\.event == 'pull_request'/);
   assert.match(source, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
   assert.match(source, /persist-credentials: false/);
   assert.doesNotMatch(source, /head\.sha|head\.ref|head\.repo|pull_request\.body|npm (?:ci|install)|continue-on-error/);

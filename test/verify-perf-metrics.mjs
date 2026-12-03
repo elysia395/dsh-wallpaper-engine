@@ -282,7 +282,7 @@ check('浮窗在玻璃门内用中性霜面 + 浮层模糊（不常驻 backdrop-
   /body\[data-we-glass-floaters\] \.we-perf-float \{[\s\S]{0,900}backdrop-filter: blur\(calc\(var\(--we-floaters-blur\) \* 1\.6\)\) saturate\(1\.25\)/.test(extCss)
   && /var\(--we-panel-color/.test(extCss.slice(extCss.indexOf('body[data-we-glass-floaters] .we-perf-float'))));
 
-const presetFiles = ['factory-author', 'factory-default', 'factory-frosted', 'factory-night',
+const presetFiles = ['factory-author', 'factory-author-new', 'factory-default', 'factory-frosted', 'factory-night',
   'factory-readable', 'factory-vivid', 'purple-mood'];
 const missingPreset = presetFiles.filter((n) => {
   try {
@@ -290,7 +290,7 @@ const missingPreset = presetFiles.filter((n) => {
     return values.perfEnabled !== false || values.perfFloat !== false;
   } catch { return true; }
 });
-check('七套内置预设都回填 perfEnabled / perfFloat:false', missingPreset.length === 0,
+check('八套内置预设都回填 perfEnabled / perfFloat:false', missingPreset.length === 0,
   'missing=' + missingPreset.join(','));
 
 if (failed) {

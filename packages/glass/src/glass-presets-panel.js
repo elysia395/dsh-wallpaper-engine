@@ -85,7 +85,7 @@ function renderGlassPresetsBlock(gp) {
   // i18n 判据是文本扫描，只认 weT("…") 字面量；数据里的名字扫描看不见）。
   // 两侧靠 id 对齐；漏了的出厂 id 回落显示文件里的原名（渐进式，不炸）。
   const FACTORY_PRESET_CN = {
-    "factory-default": weT("黑客绿(Fish)"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-vivid": weT("原色直出"), "factory-readable": weT("可读优先"), "factory-author": weT("作者自用"),
+    "factory-default": weT("黑客绿(Fish)"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-vivid": weT("原色直出"), "factory-readable": weT("可读优先"), "factory-author": weT("作者自用"), "factory-author-new": weT("作者自用new"),
   };
   const labelOf = (row) => (row.origin === "builtin" && FACTORY_PRESET_CN[row.id])
     ? FACTORY_PRESET_CN[row.id]
@@ -224,7 +224,7 @@ function renderGlassPresetsBlock(gp) {
   }
   const chipRow = React.createElement("div", { className: "we-picker__preset-grid", key: "gp-grid" }, cells);
   // 网格下方的**动作行**（不在格子里 —— 格子属于预设本身）：保存 / 导出 / 导入。
-  //   · 保存：**你自己的**预设满 8 个才禁用并指路（出厂七套不占名额 —— #219）；
+  //   · 保存：**你自己的**预设满 8 个才禁用并指路（出厂八套不占名额 —— #219）；
   //   · 导出：**独立入口**（用户口径）—— 对话框里再选"导出哪一份"；
   //   · 导入：隐藏 file input + 按钮。
   const openSaveRow = saving
@@ -393,7 +393,7 @@ function renderGlassPresetsBlock(gp) {
     : null;
   return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
-      ctlText(weT("预设方案"), weT("一键套用整套配置（出厂七套不占名额 + 你自己最多 8 套）：观感、行为与勾选的字体 / 立绘 / 头像一起生效，应用后可继续微调")),
+      ctlText(weT("预设方案"), weT("一键套用整套配置（出厂八套不占名额 + 你自己最多 8 套）：观感、行为与勾选的字体 / 立绘 / 头像一起生效，应用后可继续微调")),
     ),
     loading ? React.createElement("div", { className: "we-picker__hint" }, weT("正在处理…")) : null,
     // ⚠️ reason 必须再过一次 weT：它可能来自宿主回包（lib/routes/presets.js 的中文 error），
