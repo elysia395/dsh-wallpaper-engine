@@ -105,6 +105,11 @@ const ZERO_COVERAGE_WHY = {
   [M('lib', 'routes', 'thinking-gif.js')]: '思考态动图路由族（PR #455 新增）：路由注册/撤销与索引一致由 verify-route-index 真跑 apply 重算对账，注入契约由 verify-inject-contracts 的 DEPS 冻结表核对，上传上限与原子落盘由该文件自身的白名单 + bodyReader 保证；行为面暂无独立守卫（待补），本工具只认字面量路径 ⇒ 按口径算零覆盖',
   [M('src', 'ui', 'celestial-capsule.js')]: '三态天体胶囊客户端 UI（PR #455 新增）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
   [M('src', 'ui', 'shell-cutout.js')]: '内圆角挖孔运行时（PR #455 Beta）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
+  // ── 2026-12-03 新增模块（助手回复气泡 #460 / 调色板 Dashboard / 思考态动图）：零覆盖登记 ──
+  [M('src', 'extensions', 'assistant-bubble-layer.js')]: '助手回复气泡的 CSS 注入与两枚 body 变量（#460 新增）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），模块并集另由 verify-scene-live 的「扩展 id 三份产物并集」判据兜住；本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
+  [M('src', 'extensions', 'ext-assistant-bubble.js')]: '助手回复气泡的岛（开关卡片 + 参数面板，#460 新增）：经 scripts/build-client.mjs 内联进主产物，扩展卡片数量/顺序由 verify-client 断言、模块并集由 verify-scene-live 断言（均隔产物），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
+  [M('src', 'ui', 'color-popover.js')]: '14px 圆角调色板 Dashboard 弹层：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
+  [M('src', 'ui', 'thinking-indicator.js')]: '思考态动图运行时（三态切换 / 语录轮播）：经 scripts/build-client.mjs 内联进主产物，行为由 verify-client 在 vm 里真求值主产物覆盖（隔产物列），本工具的文件定位器未识别这条读取 ⇒ 按口径算零覆盖',
 };
 
 /**

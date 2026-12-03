@@ -14,6 +14,12 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（出厂预设「作者自用new」+ 认领门禁改锚 workflow_run，2026-12-03）
+
+- **新增：第 8 套出厂预设「作者自用new」**。来源是作者本机存下的同名快照（`preset-mx7hhcw8-cc1k.json`）——原样烘焙成随包预设 `lib/glass-presets/factory-author-new.json`：163 个设置键（缺键按 `DEFAULTS` 补齐）、字体段 + 内嵌立绘（`mascot-mx0528oeqkyb.png`，52×57 显示盒）。落地时按出厂规矩**把类型档勾满四档**（外观预设不得替用户收窄壁纸分类，见 `verify-presets` 的钉子），其余值逐键保留。面板名字加英文词条；出厂数量由 7 套升到 8 套，清单行数护栏 `PRESET_RETURN_MAX` 必须跟着 +1（否则用户层第 8 个预设会被静默截掉——本次实测踩到，已补注释钉住）。
+
+- **修复：同步 `issue-claim-policy` 的启动失败（认领门禁，issue #458）**。GitHub 对公开仓库默认不再放行 `pull_request_target`，这条工作流从 2026-12-03 起在**启动阶段**就 `startup_failure`，一条 check run 都不产生 ⇒ PR 的 required check 永远缺席，所有 PR（含维护者自己的）都被挡成 BLOCKED。现在改成锚在 CI 工作流 `verify` 的完成事件（`workflow_run`）：仍由基仓库、默认分支的工作流与令牌执行，**绝不**检出或执行 PR 树里的代码；只有 `pull_request` 触发的 verify 才判定，fork PR 给空数组时按 head SHA 反查关联 PR；`workflow_dispatch` 保留为人工补跑入口。`verify-issue-claim-policy` 的守卫同步改写（并加一条"不许退回 `pull_request`"的负判据——fork PR 的令牌只读，`checks.create` 会 403），CONTRIBUTING 的部署边界说明同步更正。
+
 ### 未发布（轮播组脏 id，#462）
 
 - **修复：删除壁纸后，轮播编辑器里的「已选 N 个」比实际多（#462）**。轮播组存的是壁纸 id，删除壁纸时没回收，而编辑器直接数原始数组长度；被删的那张没有卡片可点，全不勾也会剩 1，保存还会把脏 id 写回配置。现在进入草稿（`startEditGroup`）、从播放列表导入（`importPlaylistIntoDraft`）与落盘（`saveEditingGroup`）三处都按「库存里是否还存在」对账并去重（只查存在性，不碰浏览筛选/隐藏），删除入口（移除自定义 / 真删）再把 id 从所有组与当前草稿里摘掉。轮播运行路径本来就走 `groupWallpapers()` 过滤，功能不受影响；本轮修的是数字与落盘卫生。
@@ -24,7 +30,7 @@
 
 ### 未发布（助手回复气泡，2026-12-03）
 
-- **新增：「扩展 → 助手回复气泡」模块（默认关，`assistantBubbleEnabled`）**。壁纸在台时，给助手回复的 markdown 根垫一层**随内容收缩**的气泡（半透明底 + 边框 + 阴影），亮色壁纸下的正文更好读。颜色跟随玻璃配色，非玻璃态回退宿主表面色（不硬编码深浅）；雾化可调（`assistantBubbleBlur`，0–60px，**默认 0 = 只垫底色不模糊**，合成开销最低）；只在有壁纸时生效，关闭即逐字节恢复。落点：`src/extensions/ext-assistant-bubble.js`（扩展岛）、`src/extensions/assistant-bubble-layer.js`（CSS 注入 + 两个 body 变量）、两个设置键与 `assistantBubble` 复位组；选择器按 #456 的实测形态（三层 `> * > * > * >` 绕过 `display: contents`，属性值不加引号，`div[class*=markdown]` 抗哈希）。七套出厂预设与设置夹具同步；判据由 `verify-client`（扩展页六张卡 / order）与 `verify-scene-live`（模块并集 / 页签划分）覆盖。
+- **新增：「扩展 → 助手回复气泡」模块（默认关，`assistantBubbleEnabled`）**。壁纸在台时，给助手回复的 markdown 根垫一层**随内容收缩**的气泡（半透明底 + 边框 + 阴影），亮色壁纸下的正文更好读。颜色跟随玻璃配色，非玻璃态回退宿主表面色（不硬编码深浅）；雾化可调（`assistantBubbleBlur`，0–60px，**默认 0 = 只垫底色不模糊**，合成开销最低）；只在有壁纸时生效，关闭即逐字节恢复。落点：`src/extensions/ext-assistant-bubble.js`（扩展岛）、`src/extensions/assistant-bubble-layer.js`（CSS 注入 + 两个 body 变量）、两个设置键与 `assistantBubble` 复位组；选择器按 #456 的实测形态（三层 `> * > * > * >` 绕过 `display: contents`，属性值不加引号，`div[class*=markdown]` 抗哈希）。七套出厂预设（当时为七套）与设置夹具同步；判据由 `verify-client`（扩展页六张卡 / order）与 `verify-scene-live`（模块并集 / 页签划分）覆盖。
 - **参数补齐（同日）**：自定义背景色 + 色板、不透明度、背景雾化、圆角与左下角圆角、内边距（上下 / 左右）、最大宽度（0 = 跟随内容列）、边框、阴影 —— 默认值全在 `DEFAULTS.assistantBubble*`，且只在开关打开时参与绘制。
 
 ### 未发布（对话区薄纱设置，2026-12-02）
