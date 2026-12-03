@@ -70,8 +70,10 @@ function syncAssistantBubbleLayer() {
   if (typeof document === 'undefined' || !document.body) return;
   const doc = document;
   const body = doc.body;
-  let enabled = false;
-  try { enabled = typeof selection !== 'undefined' && selection && selection.assistantBubbleEnabled === true; } catch { enabled = false; }
+  const enabled = (() => {
+    try { return typeof selection !== 'undefined' && !!selection && selection.assistantBubbleEnabled === true; }
+    catch { return false; }
+  })();
   if (!enabled) {
     try { body.removeAttribute(ASSISTANT_BUBBLE_ATTR); } catch { /* ignore */ }
     const node = assistantBubbleStyleNode(doc);
@@ -81,10 +83,11 @@ function syncAssistantBubbleLayer() {
   }
   ensureAssistantBubbleStyle(doc);
   try { body.setAttribute(ASSISTANT_BUBBLE_ATTR, 'on'); } catch { /* ignore */ }
-  let blur = 0;
-  try { blur = Number(selection.assistantBubbleBlur); } catch { blur = 0; }
-  if (!Number.isFinite(blur) || blur < 0) blur = 0;
-  if (blur > 60) blur = 60;
+  const rawBlur = (() => {
+    try { return Number(selection.assistantBubbleBlur); }
+    catch { return 0; }
+  })();
+  const blur = (!Number.isFinite(rawBlur) || rawBlur <= 0) ? 0 : Math.min(60, rawBlur);
   try {
     if (blur > 0) body.style.setProperty('--we-assistant-bubble-filter', 'blur(' + Math.round(blur) + 'px) saturate(1.5)');
     else body.style.removeProperty('--we-assistant-bubble-filter');
