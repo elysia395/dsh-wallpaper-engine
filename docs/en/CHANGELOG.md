@@ -16,6 +16,10 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased (stale wallpaper ids in rotation groups, #462)
+
+- **Fixed: after deleting a wallpaper, the rotation editor's "N selected" was higher than reality (#462)**. Rotation groups store wallpaper ids, deletion never removed them, and the editor counted the raw array; the deleted wallpaper has no card to uncheck, so even unchecking everything left one behind — and saving wrote the stale id back. Now entering the draft (`startEditGroup`), importing a playlist (`importPlaylistIntoDraft`) and saving (`saveEditingGroup`) all reconcile against the inventory (existence only — browse filters / hidden are left alone), and both delete paths remove the id from every group and the open draft. Rotation playback was never affected (`groupWallpapers()` filters by inventory); this fixes the count and the persisted config.
+
 ### Unreleased (right panel fullscreen hid the wrong conversation, 2026-12-03)
 
 - **Fixed: with session A's right panel in fullscreen (file preview / editor), switching to session B hid B's entire conversation column (#459)**. The fullscreen predicate used `:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open])` as a page-wide signal — the host keeps every mounted session's right panel in the DOM (inactive ones are only hidden by an ancestor), so the old session's still-open panel matched and the current session's `[data-slot="main.conversation"]` was `visibility:hidden` along with it. It now keys off the host AppFrame's `data-rightbar-fullscreen` (there is exactly one frame, and it only reflects whether the **current** session is fullscreen). The H5 check in `verify-host-paint-scope` follows the new anchor; its negative control changed from "rename fullscreen to push" to "corrupt the attribute name".

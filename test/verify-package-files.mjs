@@ -522,7 +522,7 @@ async function main() {
     // verify 115→116 / all 128→129：新增 test/verify-glass-boot-hold.mjs（#435 开屏不接管：
     //     扣留整族门控 + 两路放行 + 放行后重挂 + dispose 复位）。
     // verify 116→117 / all 129→130：新增 test/verify-glass-theme.mjs（原生外观行锁定与主题自愈）。
-    const CHAIN_FLOOR = { verify: 117, docs: 6, smoke: 6, all: 130 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    const CHAIN_FLOOR = { verify: 117, docs: 6, smoke: 7, all: 131 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');

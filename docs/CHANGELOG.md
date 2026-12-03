@@ -14,6 +14,10 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（轮播组脏 id，#462）
+
+- **修复：删除壁纸后，轮播编辑器里的「已选 N 个」比实际多（#462）**。轮播组存的是壁纸 id，删除壁纸时没回收，而编辑器直接数原始数组长度；被删的那张没有卡片可点，全不勾也会剩 1，保存还会把脏 id 写回配置。现在进入草稿（`startEditGroup`）、从播放列表导入（`importPlaylistIntoDraft`）与落盘（`saveEditingGroup`）三处都按「库存里是否还存在」对账并去重（只查存在性，不碰浏览筛选/隐藏），删除入口（移除自定义 / 真删）再把 id 从所有组与当前草稿里摘掉。轮播运行路径本来就走 `groupWallpapers()` 过滤，功能不受影响；本轮修的是数字与落盘卫生。
+
 ### 未发布（右栏全屏误隐藏对话列，2026-12-03）
 
 - **修复：会话 A 的右栏全屏（文件预览 / editor）时切到会话 B，B 的整个对话列被隐藏（#459）**。根因是全屏判据用 `:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open])` 做全域匹配——宿主把**每个已挂载会话**的右栏面板都留在 DOM 里（非当前会话只是被祖先 `hidden`），切走后旧会话那份仍带 `-open`，当前会话的 `[data-slot="main.conversation"]` 被一起 `visibility:hidden`。改为宿主 AppFrame 的 `data-rightbar-fullscreen`（整页只有一个 frame，只反映**当前会话**是否全屏）。判据 `verify-host-paint-scope` 的 H5 同步换锚点，负对照由「fullscreen 改 push」改为「属性名改错」。
