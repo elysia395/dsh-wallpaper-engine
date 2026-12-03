@@ -240,11 +240,13 @@ console.log('INFO | H2 其它被上色的宿主容器（需各自核对"关闭�
 // 宿主全屏面板 `[data-sidebar-right-panel="fullscreen"]` 覆盖整个工作区，但宿主**不**给
 // 面板加不透明底、也**不**隐藏底下的对话列；本插件的装饰叶是 z-index:-1 的固定层、只采样
 // 壁纸层 ⇒ 面板只剩自己那层 12%~ 的着色底时（低「玻璃保真度」下就是这个值），对话文字会
-// 透出来与侧栏文字叠印。判据：对话列容器 `[data-slot="main.conversation"]` 在「全屏 + 展开」
-// 时必须 `visibility: hidden !important`，且该规则不依赖本插件门控属性（玻璃行关掉也要成立）、
-// 收起/push 态不得命中。两条负对照：删掉规则 / 把 fullscreen 改成 push 都必须判红。
+// 透出来与侧栏文字叠印。判据：对话列容器 `[data-slot="main.conversation"]` 在当前会话处于
+// 右栏全屏时必须 `visibility: hidden !important`，且该规则不依赖本插件门控属性（玻璃行关掉也要成立）。
+// ⚠️ #459：判据的锚点必须是**当前会话的呈现态**（宿主 AppFrame 的 data-rightbar-fullscreen），
+//    不能用 per-session 面板的 -open —— 宿主保留每个已挂载会话的面板，切会话后会误伤当前会话。
+// 两条负对照：删掉规则 / 把属性名改错 都必须判红。
 {
-  const SCOPE = /body:has\(\[data-sidebar-right-panel="fullscreen"\]\[data-sidebar-right-open\]\)/;
+  const SCOPE = /body:has\(\[data-rightbar-fullscreen\]\)/;
   const ruleRe = /([^{}]*\[data-slot="main\.conversation"\][^{}]*)\{([^}]*)\}/g;
   const collect = (css) => {
     const out = [];
@@ -261,12 +263,12 @@ console.log('INFO | H2 其它被上色的宿主容器（需各自核对"关闭�
   };
   const found = collect(CSS);
   const stripped = found.length === 1 ? collect(CSS.replace(found[0].raw, '')) : [];
-  const asPush = found.length === 1
-    ? collect(CSS.replace(found[0].raw, found[0].raw.replace('"fullscreen"', '"push"')))
+  const asRenamed = found.length === 1
+    ? collect(CSS.replace(found[0].raw, found[0].raw.replace('data-rightbar-fullscreen', 'data-rightbar-fullscreenx')))
     : [];
-  check('H5 右栏全屏时底层对话列不可见（visibility:hidden，收起/push 态不受影响）',
-    found.length === 1 && stripped.length === 0 && asPush.length === 0,
-    `命中 ${found.length} 条 · 负对照 删规则后抓 ${stripped.length}/1 · 改成 push 后抓 ${asPush.length}/1`);
+  check('H5 当前会话右栏全屏时底层对话列不可见（visibility:hidden，残留面板不受影响）',
+    found.length === 1 && stripped.length === 0 && asRenamed.length === 0,
+    `命中 ${found.length} 条 · 负对照 删规则后抓 ${stripped.length}/1 · 属性名改错后抓 ${asRenamed.length}/1`);
 }
 
 console.log(failed === 0 ? '\nverify-host-paint-scope: OK' : `\n${failed} CHECK(S) FAILED`);

@@ -310,11 +310,15 @@ const CSS_BASE = `
      #150 修的是层级（面板 z=40 压过会话 z=1/7），修不了「底下还有东西」。
      锚点：宿主 slot 渲染器给每个出口盖 data-slot="<slotKey>"；对话列的容器
      data-slot="main.conversation" 承载 hero + 输入卡 + 对话流（client-ui-conversation）。
-     全屏面板展开时（data-sidebar-right-open）整列 visibility:hidden —— 保留布局
-     （不 unmount、不触发滚动恢复/焦点副作用），只是不画。收起 / push 态选择器
-     不匹配，逐字节不变。与本插件开关无关：玻璃行开着时面板半透、关着时面板兜底
-     底也可能缺失，两态都靠这条保证「面板下方没有对话信息」。 */
-  body:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]) [data-slot="main.conversation"] {
+     全屏时整列 visibility:hidden —— 保留布局（不 unmount、不触发滚动恢复/焦点副作用），
+     只是不画。与本插件开关无关：玻璃行开着时面板半透、关着时面板兜底底也可能缺失，
+     两态都靠这条保证「面板下方没有对话信息」。
+     ⚠️ **不许再用 [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open] 当全域判据**
+     （#459）：:has() 只看存在、不看可见性，而宿主把**每个已挂载会话**的右栏面板都留在 DOM 里
+     （非当前会话只是被祖先 hidden）。切到别的会话后，旧会话那份仍带 -open ⇒ 当前会话的
+     对话列被一起隐藏。全屏是**当前会话的呈现态**，唯一可靠信号是宿主 AppFrame 上的
+     data-rightbar-fullscreen（src/client/rope-dock.js 也用它判「全屏中不做过渡」）。 */
+  body:has([data-rightbar-fullscreen]) [data-slot="main.conversation"] {
     visibility: hidden !important;
   }
 
