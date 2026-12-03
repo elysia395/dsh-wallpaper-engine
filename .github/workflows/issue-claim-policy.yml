@@ -20,6 +20,14 @@ on:
         description: 'PR number to recheck; empty rechecks all open PRs'
         required: false
         type: string
+  # 定时兜底（每 6 小时）：`workflow_run` 只在 verify **跑完**时触发，而两类 PR 永远等不到
+  # 那次 verify —— ① 首次贡献者的 fork PR 在维护者批准 CI 之前不跑任何工作流；② 只改 PR
+  # 正文（例如事后补认领链接）不会重新触发 `pull_request`（默认类型只有 opened /
+  # synchronize / reopened）。这两类正是「创建后应被解释并关闭」的目标，没有兜底会一直
+  # 躺在 open 里。空 inputs 的入口会重扫全部 open PR；策略本身幂等（非 open 直接跳过、
+  # 违规评论按 marker 就地更新、check run 按 head SHA 重建）。
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
@@ -34,8 +42,8 @@ concurrency:
 jobs:
   policy:
     name: Enforce prior issue approval
-    # push 到 main 的 verify 不算 PR 判定；其余（workflow_dispatch）照旧人工触发。
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
+    # push 到 main 的 verify 不算 PR 判定；workflow_dispatch 与 schedule 走批量入口。
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

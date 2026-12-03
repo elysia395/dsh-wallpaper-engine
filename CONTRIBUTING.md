@@ -115,7 +115,7 @@ GitHub defaults (`bug` / `enhancement` / `documentation` / `good first issue` / 
 
 **认领时限与回收**：认领后 **14 天**无进展且无留言说明，维护者可在该 issue 留言 @ 认领人后改派或释放。`/assign` 只是申请、不会立刻分配；本人 `/unassign` 取消申请或释放认领；维护者 `/unassign @login` 取消指定人，无参 `/unassign` 释放当前全部 assignee。
 
-**自动门禁的部署边界**：可信门禁工作流必须先合入默认分支 `main` 才生效（它锚在 CI 工作流 `verify` 的完成事件上——GitHub 对公开仓库默认不放行 `pull_request_target`，见 issue #458）；Ruleset 保留 `ci/result` 并追加 `issue-claim-policy`，合并要求统一为「现有代码 CI + `issue-claim-policy`」。GitHub 不能预先禁用 PR 创建页，因此执行方式是**创建后自动解释并关闭 + 必过检查阻断合并**。完整时间判据、违规关闭语义与 API 故障处理见上文 Approval 节。
+**自动门禁的部署边界**：可信门禁工作流必须先合入默认分支 `main` 才生效（它锚在 CI 工作流 `verify` 的完成事件上——GitHub 对公开仓库默认不放行 `pull_request_target`，见 issue #458）；Ruleset 保留 `ci/result` 并追加 `issue-claim-policy`，合并要求统一为「现有代码 CI + `issue-claim-policy`」。GitHub 不能预先禁用 PR 创建页，因此执行方式是**创建后自动解释并关闭 + 必过检查阻断合并**；另配每 6 小时一次的定时巡检兜底（首次贡献者的 PR 在维护者批准 CI 前不跑工作流，只改正文也不重新触发判定）。完整时间判据、违规关闭语义与 API 故障处理见上文 Approval 节。
 
 ## Choose the target branch / 选择目标分支
 

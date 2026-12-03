@@ -18,7 +18,7 @@
 
 - **新增：第 8 套出厂预设「作者自用new」**。来源是作者本机存下的同名快照（`preset-mx7hhcw8-cc1k.json`）——原样烘焙成随包预设 `lib/glass-presets/factory-author-new.json`：163 个设置键（缺键按 `DEFAULTS` 补齐）、字体段 + 内嵌立绘（`mascot-mx0528oeqkyb.png`，52×57 显示盒）。落地时按出厂规矩**把类型档勾满四档**（外观预设不得替用户收窄壁纸分类，见 `verify-presets` 的钉子），其余值逐键保留。面板名字加英文词条；出厂数量由 7 套升到 8 套，清单行数护栏 `PRESET_RETURN_MAX` 必须跟着 +1（否则用户层第 8 个预设会被静默截掉——本次实测踩到，已补注释钉住）。
 
-- **修复：同步 `issue-claim-policy` 的启动失败（认领门禁，issue #458）**。GitHub 对公开仓库默认不再放行 `pull_request_target`，这条工作流从 2026-12-03 起在**启动阶段**就 `startup_failure`，一条 check run 都不产生 ⇒ PR 的 required check 永远缺席，所有 PR（含维护者自己的）都被挡成 BLOCKED。现在改成锚在 CI 工作流 `verify` 的完成事件（`workflow_run`）：仍由基仓库、默认分支的工作流与令牌执行，**绝不**检出或执行 PR 树里的代码；只有 `pull_request` 触发的 verify 才判定，fork PR 给空数组时按 head SHA 反查关联 PR；`workflow_dispatch` 保留为人工补跑入口。`verify-issue-claim-policy` 的守卫同步改写（并加一条"不许退回 `pull_request`"的负判据——fork PR 的令牌只读，`checks.create` 会 403），CONTRIBUTING 的部署边界说明同步更正。
+- **修复：同步 `issue-claim-policy` 的启动失败（认领门禁，issue #458）**。GitHub 对公开仓库默认不再放行 `pull_request_target`，这条工作流从 2026-12-03 起在**启动阶段**就 `startup_failure`，一条 check run 都不产生 ⇒ PR 的 required check 永远缺席，所有 PR（含维护者自己的）都被挡成 BLOCKED。现在改成锚在 CI 工作流 `verify` 的完成事件（`workflow_run`）：仍由基仓库、默认分支的工作流与令牌执行，**绝不**检出或执行 PR 树里的代码；只有 `pull_request` 触发的 verify 才判定，fork PR 给空数组时按 head SHA 反查关联 PR；`workflow_dispatch` 保留为人工补跑入口。`verify-issue-claim-policy` 的守卫同步改写（并加一条"不许退回 `pull_request`"的负判据——fork PR 的令牌只读，`checks.create` 会 403），CONTRIBUTING 的部署边界说明同步更正。另补一层定时兜底（每 6 小时）：首次贡献者的 fork PR 在维护者批准 CI 前不会跑 `verify`，只改 PR 正文也不会重新触发判定 —— 没有兜底时这两类 PR 永远得不到「创建后解释并关闭」。
 
 ### 未发布（轮播组脏 id，#462）
 
