@@ -135,6 +135,15 @@ const WE_I18N_EN_EXT = {
   "每过这么多条可见的思考 / 工具调用 / 回复，就在下一条助手消息前再显示一次头像。1 = 每条都显示，越大越稀。": "Every this many visible thinking / tool-call / reply rows, show the avatar again before the next assistant message. 1 = every message, larger = sparser.",
   "100% = 正圆（默认），50% = 大圆角方块，0% = 直角方形": "100% = a full circle (default), 50% = a rounded square, 0% = sharp corners",
 
+  // ── src/extensions/ext-assistant-bubble.js · 「扩展」页签「助手回复气泡」模块（#456）──
+  "助手回复气泡": "Assistant reply bubble",
+  "给助手回复垫一层可调气泡，壁纸上的正文更好读（默认关）": "Put a tunable bubble behind assistant replies so the text stays readable over a wallpaper (off by default)",
+  "给助手回复垫一层半透明气泡，亮色壁纸下正文更好读": "Put a translucent bubble behind assistant replies so the text reads better over bright wallpapers",
+  "壁纸垫底时，DSH 的助手回复是纯正文、没有卡片底，亮色壁纸下读起来吃力。打开后助手回复会收成一条随内容变宽的气泡（带边框与阴影），只在有壁纸时生效；关闭即逐字节恢复原样。默认关。": "With a wallpaper behind it, DSH's assistant reply is plain body text with no card background, which is hard to read over a bright wallpaper. Once on, each assistant reply shrinks into a bubble that grows with its content (with border and shadow), and only applies while a wallpaper is showing. Turning it off restores the original rendering byte for byte. Off by default.",
+  "气泡宽度随内容收缩，不会撑满整列；颜色跟随玻璃配色，浅色 / 深色模式下回退宿主表面色。": "The bubble shrinks to fit its content instead of filling the column; its colour follows the glass palette, falling back to the host surface colour in light / dark mode.",
+  "背景雾化": "Background blur",
+  "气泡背后的背景模糊强度。0 = 只垫底色、不模糊（默认，合成开销最低）；长会话滚动卡顿时保持 0。": "How much the background behind the bubble is blurred. 0 = background colour only, no blur (default, lowest compositing cost); keep it at 0 if long conversations stutter.",
+
   "仅支持 JPG / PNG / WebP 图片": "Only JPG / PNG / WebP images are supported",
   "仅支持 JPG / PNG / WebP / SVG / GIF / BMP / AVIF 图片": "Only JPG / PNG / WebP / SVG / GIF / BMP / AVIF images are supported",
   "这张图无法直接导入：{why}。": "This image cannot be imported directly: {why}.",

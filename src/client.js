@@ -3035,6 +3035,9 @@ weRegisterLayerHooks("market-sticky", { sync: syncMarketStickyLayer, dispose: di
 weRegisterExtensionModule("avatar", AVATAR_EXTENSION_MODULE);
 weRegisterLayerHooks("avatar", { sync: syncAvatarLayer, dispose: disposeAvatarLayer });
 weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
+// #456 助手回复气泡：扩展模块 + 装饰层（只读 selection，CSS 注入，关掉即无痕）。
+weRegisterExtensionModule("assistant-bubble", ASSISTANT_BUBBLE_EXTENSION_MODULE);
+weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispose: disposeAssistantBubbleLayer });
 
 // ── 首帧后空闲门────────────────────────────────────────────────────────
 // 口径：宿主 `ClientEntries.start()` 对**每个**插件都 `create` + `loader.await()`，
