@@ -41,6 +41,12 @@ import {
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
 
+// 文本判据的取文面：扫码登录族已搬到 download-manager-qr.js ⇒ 两个文件拼起来读，
+// 否则「函数在哪个文件」一搬，判据就只剩一半源码（会静默变绿）。
+const NL_TXT = String.fromCharCode(10);
+const DM_FILES = ['../lib/download-manager.js', '../lib/download-manager-qr.js'];
+const dmAllSrc = () => DM_FILES.map((p) => readFileSync(new URL(p, import.meta.url), 'utf8')).join(NL_TXT);
+
 let failed = 0;
 const check = (name, fn) => {
   try { fn(); console.log('  ✓ ' + name); }
@@ -340,7 +346,7 @@ check('assertAssetDigest：哈希不符拒装、未登记也拒装', () => {
   assert.throws(() => assertAssetDigest('no-such-asset', Buffer.from('x')), /没有登记/);
 });
 check('密码不进 argv，Windows 凭据文件用 icacls 收紧，且只喂一次密码', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+const dm = dmAllSrc();
   assert.ok(!dm.includes("'-password'"), '仍把密码放进了命令行');
   assert.ok(dm.includes('icacls'), 'Windows 凭据文件没有收紧 ACL');
   assert.ok(dm.includes('_pwSent'), '没有「只喂一次密码」的保护');
@@ -368,7 +374,7 @@ check('保存凭据不收紧整个数据目录的 ACL（子目录仍可读）', 
   }
 });
 check('lockDownDir 只用于专用私有目录，授权带 (OI)(CI)', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   const from = dm.indexOf('function persistCredentials(');
   const to = dm.indexOf('function writeCredentials(');
   assert.ok(from > 0 && to > from, '找不到 persistCredentials（判据不得空转）');
@@ -389,7 +395,7 @@ check('lockDownDir 只用于专用私有目录，授权带 (OI)(CI)', () => {
 //   ② 文件级收紧落到目录上（就是 #437 的配方）；
 //   ③ 将来新增的 lockDownDir 调用点（白名单：只允许 homeDir()）。
 check('lockDownDir 调用点白名单：只允许 homeDir()（负对照：数据目录判红）', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   const callsOf = (src) => [...src.matchAll(/\n\s*lockDownDir\(\s*([^,]+),/g)].map((m) => m[1].trim());
   // 允许 homeDir() 字面量与它的局部别名（const home = homeDir()）——别名本身也要有据可查。
   const aliasesOf = (src) => new Set([...src.matchAll(/const\s+(\w+)\s*=\s*homeDir\(\);/g)].map((m) => m[1]));
@@ -414,7 +420,7 @@ check('lockDownDir 调用点白名单：只允许 homeDir()（负对照：数据
 });
 
 check('文件级收紧拒绝非普通文件；自愈 /grant 同样只认普通文件（含负对照）', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   const from = dm.indexOf('function hardenCredentialFile(');
   const to = dm.indexOf('function lockDownDir(');
   assert.ok(from > 0 && to > from, '找不到 hardenCredentialFile（判据不得空转）');
@@ -561,7 +567,7 @@ check('扫码登录（只存 token）不提示「下载会再次要求输入」'
 });
 
 check('DD 认证失败/成功都会回写登录态，UI 有「未验证」文案', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('Failed to authenticate'), '没有识别认证失败');
   assert.ok(dm.includes('markAuthResult(true)'), '成功时没有回写已验证');
   const view = readFileSync(new URL('../src/picker/workshop-view.js', import.meta.url), 'utf8');
@@ -569,13 +575,13 @@ check('DD 认证失败/成功都会回写登录态，UI 有「未验证」文案
   assert.ok(view.includes('上次登录失败'));
 });
 check('等 Steam Guard 时不再按「CDN 卡死」超时', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('GUARD_WAIT_MS'));
   assert.ok(dm.includes("fail(t, 'guard-timeout'"));
   assert.ok(dm.includes('t._guardSince'), '没有记录 guard 起始时间');
 });
 check('登录失败分型：密码错 vs 保存登录态失败（不再一律说成密码错）', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('Failed to authenticate with Steam: '), '没抓 DD 的原始认证错误文本');
   assert.ok(dm.includes('IsolatedStorage'), '没有区分「保存登录态失败」');
   assert.ok(dm.includes('workshop-dd-debug.log'), '没有留 DD 输出诊断日志');
@@ -598,7 +604,7 @@ check('登录失败分型：密码错 vs 保存登录态失败（不再一律说
 });
 
 check('扫码会话：过期会自愈，刷新不会复用陈旧的 pending 会话', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('DSH_WE_QR_TTL_MS'), '有效期不可调（自检/排障需要）');
   assert.ok(dm.includes('QR_TTL_MS'), '没有按时间兜底过期');
   assert.ok(dm.includes('Failed to poll status with result FileNotFound'), '没把 DD 的二维码失效当作过期');
@@ -620,7 +626,7 @@ check('扫码二维码：取最后一张、保留 quiet zone（否则手机扫�
   assert.ok(/^ +$/.test(got[got.length - 1]), '丢了底部 quiet zone');
 });
 check('扫码会话：DD 换码后重新计时，不会按上一张的预算判过期', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('_qrArmExpiry'), '换码后没有重新计时');
 });
 
@@ -655,7 +661,7 @@ check('扫码二维码：OEM 代码页（CP437，█ = 0xDB）也能还原', () 
 });
 
 check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + 面板按钮）', () => {
-  const dm = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+  const dm = dmAllSrc();
   assert.ok(dm.includes('function qrConsoleStart()'), '缺少 qrConsoleStart');
   assert.ok(dm.includes("'-manifest-only'"), '终端扫码没有 -manifest-only');
   assert.ok(dm.includes('qr-console-runner.cjs'), '终端扫码没有走带日志的引导器');
