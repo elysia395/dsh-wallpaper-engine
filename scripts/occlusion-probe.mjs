@@ -31,7 +31,8 @@ const ownPid = ownPidIdx !== -1 ? Number(process.argv[ownPidIdx + 1]) : undefine
  * （`packages/media-bridge/lib/occlusion/index.js` 的 hub），但实现恒以 `log(msg)` 调用 ⇒ 把 msg 写成
  * 必填参数会被 tsc 判 TS2322（"Target signature provides too few arguments"）。
  * 这里把参数写成**可选**：声明契约（允许零参调用）与真实调用（总会传 msg）两边都成立；
- * 行为与原来逐字一致（零参时原本也打印 `# undefined`）。lib 侧那处过窄的形参类型见报告。
+ * 行为与原来逐字一致（零参时原本也打印 `# undefined`）。lib 侧那处过窄的形参类型见
+ * `lib/occlusion/x11.js` 里同名形参的注释。
  * @param {string} [msg]
  */
 const probeLog = (msg) => console.log(`# ${msg}`);
