@@ -41,12 +41,9 @@ import { stripComments } from './tools/js-text.mjs';
 import { panelText, clientText } from './tools/src-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-let passed = 0;
-let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) passed++; else failed++;
-  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
-};
+// 判据打点器的**唯一实现**在 test/tools/assert-harness.mjs（输出与计数口径逐字节相同）。
+import { createCheck } from './tools/assert-harness.mjs';
+const { check, stats } = createCheck();
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 // ══ ① 仓库地址三边一致 ═══════════════════════════════════════════════════════
@@ -656,5 +653,5 @@ check('探针有页面级结论缓存（读在、两个终态都在：多开面�
 check('negative control: 缓存判据对"只写不读"的形态有牙',
   !noticeVerdictCached(noticeCacheOnlyWrite) && noticeVerdictCached(noticeCacheOk));
 
-console.log('\n' + (failed === 0 ? 'ABOUT (stars + QR) CHECKS PASSED' : 'ABOUT (stars + QR) CHECKS FAILED') + ` (${passed})`);
-process.exit(failed === 0 ? 0 : 1);
+console.log('\n' + (stats.failed === 0 ? 'ABOUT (stars + QR) CHECKS PASSED' : 'ABOUT (stars + QR) CHECKS FAILED') + ` (${stats.passed})`);
+process.exit(stats.failed === 0 ? 0 : 1);
