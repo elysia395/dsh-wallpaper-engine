@@ -29,3 +29,5 @@
 
 每份归档件顶部的横幅里都有**该份逐条的旧编号 → 现行 `D*` 编号**映射；
 `docs/CHANGELOG.md` / `docs/en/CHANGELOG.md` 里的历史条目**按账本纪律保持原样**（它们引用的是当时的编号）。
+
+> 取证报告 `docs/archive/wip/COMPONENT-TOGGLE-REPORT.md` 已按 ADR-0017 D5 删除（结论在现行 ADR-0013 的 `D3`，判据 `test/verify-component-visibility.mjs`）；归档正文里的旧链接按账本纪律不改。

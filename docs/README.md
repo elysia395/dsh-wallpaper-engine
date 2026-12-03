@@ -42,7 +42,7 @@
 | 文档 | 内容 |
 |---|---|
 | [UPGRADING.md](./UPGRADING.md) | **升级指南** —— 前置条件、兼容矩阵、正确更新顺序与「顺序反了怎么恢复」 |
-| [CHANGELOG.md](./CHANGELOG.md) | **变更记录** —— 未发布与 v1.4.x 逐版本功能与修复（新版在前）；v1.3.x 及更早按 minor 分卷在 [`changelog/`](./changelog/)（文末有索引）。**英文版在 [`en/CHANGELOG.md`](./en/CHANGELOG.md)**（与其它文档同布局：basename 相同、顶部互换链接） |
+| [CHANGELOG.md](./CHANGELOG.md) | **变更记录** —— 未发布与 v1.5.x 逐版本功能与修复（新版在前）；v1.4.x 及更早按 minor 分卷在 [`changelog/`](./changelog/)（文末有索引）。**英文版在 [`en/CHANGELOG.md`](./en/CHANGELOG.md)**（与其它文档同布局：basename 相同、顶部互换链接） |
 | [HOW-IT-WORKS.md](./HOW-IT-WORKS.md) | **工作原理** —— 出图来源链（实时渲染 → 内嵌 MP4 → 实时抓帧 → 自定义画面 → 空态）、宿主 / 客户端分工、**字体集通道**、遮挡暂停与客户端异常留痕、路由族总览（路径表见 [`ROUTE-INDEX.md`](./ROUTE-INDEX.md)）；**含「共存」一节**（玻璃表面与其它 UI 插件、逐面回退、插件作者声明与排查） |
 | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) | **排障** —— 安装失败排查与「症状 → 先看哪里」速查 |
 
@@ -54,8 +54,8 @@
 
 | 文档 | 内容 |
 |---|---|
-| [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) | **唯一的代码结构手册** —— `lib/` 与 `src/` 的分工规范、目录约定与准入门槛、两个半边与路由族、构建期内联、启停生命周期、数据流、**状态真源清单**、层间边界表、在册守卫；**§9 遮挡通路**（契约、数据通路、生产端、注入、验收、降级与运维；原 `LINUX-OCCLUSION.md` 已并入）、**§10 媒体与实时渲染细节**、**§11 子包依赖图**（原 `SUBPACKAGE-GRAPH.md`）、**§12 `test/tools/` 工具清单**（原 `TOOLS.md`）、**§13 DSH UI 接口台账**（原 `DSH-UI-INTERFACES.md`） |
-| [DEV-GUIDE.md](./DEV-GUIDE.md) | **二次开发指南** —— "怎么加一个 X" 的配方（加路由 / 加设置项 / 加浏览器端代码）；**§4 是验证与测试**：三层结构、两档判据、运行矩阵、覆盖范围、写判据的十条约定；`test/tools/` 工具清单见 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12 |
+| [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) | **唯一的代码结构手册** —— `lib/` 与 `src/` 的分工规范、目录约定与准入门槛、两个半边与路由族、构建期内联、启停生命周期、数据流、**状态真源清单**、层间边界表、在册守卫；实现细节与台账**不再复制进本文** —— 遮挡 / 媒体 / 子包 / 工具 / 宿主接口只留「真源在哪」的索引，机制住文件头注释（ADR-0017） |
+| [DEV-GUIDE.md](./DEV-GUIDE.md) | **二次开发指南** —— "怎么加一个 X" 的配方（加路由 / 加设置项 / 加浏览器端代码）；**§4 是验证与测试**：三层结构、两档判据、运行矩阵、覆盖范围、写判据的十条约定；`test/tools/` 工具清单 = 目录磁盘枚举 |
 | [ROUTE-INDEX.md](./ROUTE-INDEX.md) | 宿主路由的**生成索引**（由 `test/tools/host-route-index.mjs` 重算并逐字节比对 —— 手写必烂） |
 | [GUARD-MAP.md](./GUARD-MAP.md) | **守卫 ↔ 模块的双向派生映射**（"改了某个模块该跑哪几条"）：守卫→模块、模块→守卫两张表，由 `test/tools/guard-targets.mjs` 从**守卫代码里**派生（`--write` 重算，逐字节比对；生成物，不手改） |
 | [TOKEN-CONTRACT.md](./TOKEN-CONTRACT.md) | **`--dsw-*` 令牌契约的生成索引**（我们改写了哪些宿主设计令牌、各挂什么门控、无门控白名单）—— 由 `test/tools/token-contract.mjs` 重算并逐字节比对（`test/verify-token-contract.mjs` 守着，白名单封闭；生成物，不手改）—— 共存耦合面的账本，见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md) 的「共存」节 |
@@ -82,19 +82,15 @@
 
 ## 已归档（`archive/`，只作记录）
 
-归档件**不反映现行实现**，各件顶部有状态横幅；本文件不维护逐件清单与来源日期（清单会漂，按目录自身枚举即得，ADR-0017 D2/D5）。当前四组：
+归档件**不反映现行实现**，各件顶部有状态横幅；本文件不维护逐件清单与来源日期（清单会漂，按目录自身枚举即得，ADR-0017 D2/D5）。当前两组：
 
 | 目录 | 是什么 |
 |---|---|
 | [`archive/adr/`](./archive/adr/README.md) | 拆分子插件重构的旧编号决策档案（旧件带旧编号 → 现行 `D*` 映射） |
-| [`archive/audits/`](./archive/audits/) | 过程审计与实施计划（已收口；低价值过程记录已按 ADR-0017 D5 删除，内容留在 git 历史） |
-| [`archive/wip/`](./archive/wip/) | 已收口工作项的过程记录（结论已分头落位：机制 → 文件头注释、判据 → `test/`、取舍 → `adr/`） |
-| [`archive/specs/`](./archive/specs/) | 已落地的设计稿（官方 pet 桥接迁移） |
+| [`archive/wip/`](./archive/wip/) | 仍被现行 ADR 引用的过程记录：`BUNDLE-SPLIT.md`（ADR-0013 的度量定义与验收命令）、`COEXISTENCE-AUDIT.md`（ADR-0010 的审计证据） |
 
 > ⚠️ **别把归档物和现行实现混起来**：场景 / 网页壁纸走本仓**内置且在用**的 WebWallGL 实时渲染器
 > （`lib/webwallgl/`）—— 分工见 [`CODE-STRUCTURE.md`](./CODE-STRUCTURE.md)，行为见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md)。
-> 三件一次性记录（`dev-notes-bom-and-dsh-boot.md` / `awesome-dsh-plugin-pr-guide.md` / `REFACTOR-ASSESSMENT.md`）留在 `archive/` 根下，
-> 其中仍然生效的结论已离开它们（见各自文首）。
 
 ## 其它
 
