@@ -158,6 +158,9 @@ const VERIFY_STEPS = [
   step('test/verify-glass-runtime.mjs'),
   step('test/verify-glass-runtime-browser.mjs'),
   step('test/verify-extra-glass.mjs'),
+  // 玻璃行停用后的残留回收（主包侧那张名字副本）必须覆盖玻璃层自己的 teardown：
+  // 两个 bundle 各写一半名字，副本这一半没有判据就会漂（停用行后残留，只剩刷新才好）。
+  step('test/verify-glass-residue.mjs'),
   step('test/verify-package-files.mjs'),
   step('test/verify-package-publish.mjs'),
   step('test/verify-deployment.mjs'),

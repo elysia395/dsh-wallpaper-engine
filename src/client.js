@@ -80,6 +80,14 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
   "data-we-floater-solid", "data-we-glass-fallback",
+  // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
+  // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
+  "data-we-composer-native",
+];
+// 挂在**宿主元素**（非 body）上的玻璃属性：用 querySelectorAll 逐个摘。单列一张是判据所需 ——
+// 回收函数的「整页已干净」早退必须把这一族算进去，否则页面上只剩它时不会被清。
+const GLASS_RESIDUE_SCOPED_ATTRS = [
+  "data-we-titlebar-anchor",
 ];
 const GLASS_RESIDUE_VARS = [
   "--we-blur", "--we-saturate", "--we-glass-brightness", "--we-glass-alpha", "--we-glass-color",
@@ -96,6 +104,9 @@ const GLASS_RESIDUE_VARS = [
   "--we-floaters-blur", "--we-floaters-alpha",
   "--we-chat-glass-fidelity", "--we-chat-surface-tint-light", "--we-chat-surface-tint-dark",
   "--we-chat-surface-tint-rgb-light", "--we-chat-surface-tint-rgb-dark",
+  // 同批对账补上的四个（W2–W4 / #277 批次新增到 teardown、本表当年没跟）：
+  "--we-mask-strength", "--we-left-sidebar-fidelity",
+  "--we-hovercard-blur", "--we-hovercard-alpha",
 ];
 
 /**
@@ -110,14 +121,17 @@ function reclaimGlassResidue(components) {
     if (!components || typeof components !== "object" || !("glass" in components)) return false;
     if (components.glass === "started") return false;   // 行活着，玻璃归它自己管
     const body = document.body;
-    const hasAttr = GLASS_RESIDUE_ATTRS.some((a) => body.hasAttribute(a));
+    const hasScopedAttr = GLASS_RESIDUE_SCOPED_ATTRS.some((a) => document.querySelector("[" + a + "]"));
+    const hasAttr = hasScopedAttr || GLASS_RESIDUE_ATTRS.some((a) => body.hasAttribute(a));
     const hasVar = GLASS_RESIDUE_VARS.some((v) => body.style.getPropertyValue(v) !== "");
     const glassSheet = document.querySelector('style[data-plugin-css="dsh-wallpaper-engine/glass"]');
     if (!hasAttr && !hasVar && !glassSheet) return false; // 已经干净：不写任何东西
     for (const a of GLASS_RESIDUE_ATTRS) body.removeAttribute(a);
     for (const v of GLASS_RESIDUE_VARS) body.style.removeProperty(v);
     if (glassSheet) glassSheet.remove();
-    for (const el of document.querySelectorAll("[data-we-titlebar-anchor]")) el.removeAttribute("data-we-titlebar-anchor");
+    for (const a of GLASS_RESIDUE_SCOPED_ATTRS) {
+      for (const el of document.querySelectorAll("[" + a + "]")) el.removeAttribute(a);
+    }
     return true;
   } catch { return false; } // 回收失败不外抛：下一次 inventory 加载再对时
 }
