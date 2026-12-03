@@ -202,7 +202,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -396,7 +406,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -608,7 +628,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": "__null__"
     },
@@ -821,7 +851,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": "__null__"
     },
@@ -1034,7 +1074,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": "__null__"
     },
@@ -1239,7 +1289,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -1433,7 +1493,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -1694,7 +1764,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -1888,7 +1968,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -2194,7 +2284,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -2388,7 +2488,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -2593,7 +2703,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -2787,7 +2907,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -3006,7 +3136,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -3200,7 +3340,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -3419,7 +3569,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -3613,7 +3773,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -3819,7 +3989,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -4013,7 +4193,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -4224,7 +4414,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -4418,7 +4618,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -4626,7 +4836,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -4820,7 +5040,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -5035,7 +5265,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -5229,7 +5469,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -5509,7 +5759,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -5728,7 +5988,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -5932,7 +6202,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -6126,7 +6406,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -6330,7 +6620,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "wallpaper-42",
@@ -6524,7 +6824,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     },
     {
@@ -6729,7 +7039,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       },
       "host": {
         "id": "",
@@ -6923,7 +7243,17 @@
         "thinkingIndicatorMeta": "",
         "thinkingIndicatorEnabled": true,
         "assistantBubbleEnabled": false,
-        "assistantBubbleBlur": 0
+        "assistantBubbleBlur": 0,
+        "assistantBubbleCustomColor": false,
+        "assistantBubbleColor": "#ffffff",
+        "assistantBubbleOpacity": 58,
+        "assistantBubbleRadius": 18,
+        "assistantBubbleTailRadius": 7,
+        "assistantBubblePadY": 14,
+        "assistantBubblePadX": 18,
+        "assistantBubbleBorder": true,
+        "assistantBubbleShadow": true,
+        "assistantBubbleMaxWidth": 0
       }
     }
   ]
