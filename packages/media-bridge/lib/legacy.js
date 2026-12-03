@@ -26,11 +26,32 @@
  *     符合「有则用、无则回落」的产品约定。
  */
 import { spawn, execFile, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, statSync, renameSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, statSync, renameSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchImageFromUrl, sniffImage } from './url-source.js';
 
 const BANDS = 64;
+/** 本地封面文件的大小上限（`file:` 封面来自播放器广播，属外部输入）。 */
+const ARTWORK_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * 读 `file:` 封面：只接受常规文件、≤10MB、且首块是真实图片魔数。
+ * `fileURLToPath` 负责还原 `file:///C:/…` / `file:///tmp/…`（手写去前缀在 Windows 上会
+ * 留下 `/C:/…` 这种非法路径）；符号链接一律拒绝。
+ * @param {string} rawUrl
+ * @returns {{ buffer: Buffer, mime: string }}
+ */
+function readLocalArtwork(rawUrl) {
+  const p = fileURLToPath(String(rawUrl));
+  const lst = lstatSync(p);
+  if (lst.isSymbolicLink() || !lst.isFile()) throw new Error('artwork-not-a-file');
+  if (!(lst.size > 0) || lst.size > ARTWORK_MAX_BYTES) throw new Error('artwork-too-large');
+  const buffer = readFileSync(p);
+  const kind = sniffImage(buffer);
+  if (!kind) throw new Error('artwork-not-an-image');
+  return { buffer, mime: kind.mime };
+}
 const SELF_DIR = dirname(fileURLToPath(import.meta.url));
 /** audio-tap.swift 随本包走（与本文件同目录）—— P-F 出户后本文件在 `packages/media-bridge/lib/`，不再跨包指向主包 `lib/`。 */
 const TAP_SWIFT = resolve(SELF_DIR, 'audio-tap.swift');
@@ -364,13 +385,16 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
           const artKey = `${title || ''}|${artist || ''}|${art || ''}`;
           if (has && artKey !== artworkKey) {
             artworkKey = artKey;
+            // [security] `mpris:artUrl` 由**播放器**广播，是外部输入：远程封面必须走
+            // url-source 的安全抓取器（私网 SSRF 黑名单 + 地址钉扎 + 大小上限 + 图片魔数），
+            // 本地 `file:` 封面则只接受 ≤10MB 的真实图片。此前直接 `fetch()` / `readFileSync()`
+            // ⇒ 一个恶意播放器就能让宿主去读任意本地文件、或探测内网端口。
             if (/^https?:/i.test(String(art || ''))) {
-              fetch(String(art), { signal: AbortSignal.timeout(5000) })
-                .then((r) => r.arrayBuffer().then((buf) => ({ buf, type: r.headers.get('content-type') || 'image/jpeg' })))
-                .then(({ buf, type }) => { writeArtwork(Buffer.from(buf), type); })
+              fetchImageFromUrl(String(art), { maxBytes: ARTWORK_MAX_BYTES, timeoutMs: 5000 })
+                .then(({ buffer, mime }) => { writeArtwork(buffer, mime); })
                 .catch(() => { artworkFile = null; artworkMime = ''; });
             } else if (/^file:/i.test(String(art || ''))) {
-              try { writeArtwork(readFileSync(String(art).replace(/^file:\/\//, '')), 'image/jpeg'); }
+              try { const a = readLocalArtwork(String(art)); writeArtwork(a.buffer, a.mime); }
               catch { artworkFile = null; artworkMime = ''; }
             }
           }
@@ -424,9 +448,9 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
       { timeout: 3000 }, (err, stdout) => {
         const url = !err && /^https?:/.test(String(stdout).trim()) ? String(stdout).trim() : '';
         if (!url) { artworkFile = null; artworkMime = ''; return; }
-        fetch(url, { signal: AbortSignal.timeout(5000) })
-          .then((r) => r.arrayBuffer().then((buf) => ({ buf, type: r.headers.get('content-type') || 'image/jpeg' })))
-          .then(({ buf, type }) => { writeArtwork(Buffer.from(buf), type); })
+        // 同上：Spotify 的 artwork url 也是外部输入，走同一套安全抓取器。
+        fetchImageFromUrl(url, { maxBytes: ARTWORK_MAX_BYTES, timeoutMs: 5000 })
+          .then(({ buffer, mime }) => { writeArtwork(buffer, mime); })
           .catch(() => { artworkFile = null; artworkMime = ''; });
       });
   }

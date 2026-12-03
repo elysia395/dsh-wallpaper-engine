@@ -15,14 +15,17 @@
  *
  * Usage: node test/verify-upload-remove.mjs
  */
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { createCheck } from './tools/assert-harness.mjs';
 import { registerUploadRoutes } from '../packages/media-bridge/lib/routes/upload.js';
 import { bodyReader } from '../lib/http-body.js';
-import { resolveUploadFile } from '../lib/upload-dir.js';
+import { resolveUploadFile, createUploadDirKit } from '../lib/upload-dir.js';
+import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
+import { extOf } from '../lib/fs-paths.js';
+import { inspectWorkdirBeforeInstall } from '../lib/download-manager.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'upload-remove-guard');
@@ -153,6 +156,154 @@ const jsonOf = (r) => { try { return JSON.parse(r.body); } catch { return null; 
   check('单文件形态：200 且文件消失', r.status === 200 && jsonOf(r)?.removed === true && !existsSync(file), r.body);
   const r2 = await bootRemoveRoute(uploads)({ id: 'up-abc123' });
   check('单文件形态：重复删除 ⇒ 400（不再假装成功）', r2.status === 400, r2.body);
+}
+
+// ── ④ 上传接口：首块魔数必须与声明的 Content-Type 一致（VULN-06）────────────────
+const UPLOAD_EXT = { 'video/mp4': 'mp4', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** 起一份真 /upload 路由，返回 post(bytes, contentType) → { status, body }。 */
+function bootUploadRoute(uploads) {
+  const handlers = new Map();
+  const webServer = {
+    register(def) { handlers.set(def.path, def.handler); return () => handlers.delete(def.path); },
+  };
+  registerUploadRoutes(webServer, {
+    disposers: [],
+    base: '/wallpaper-engine',
+    tokenFor: (p) => 'tok-' + p,
+    UPLOAD_EXT,
+    UPLOAD_MAX_BYTES: 512 * 1024 * 1024,
+    CONTROL_JSON_MAX_BYTES: 64 * 1024,
+    ensureUploadDir: () => { mkdirSync(uploads, { recursive: true }); return uploads; },
+    readUploadMeta: () => ({}),
+    metaEntry: () => ({ title: '', sha256: null, contentrating: null, source: null }),
+    setUploadMeta: async () => {},
+    removeUploadMeta: async () => {},
+    resolveUploadFile,
+    setUploadDir: async () => {},
+    normalizeUserDir: () => null,
+    armBodyIdleTimeout: () => {},
+    lingerClose: () => {},
+    http: { bodyReader },
+  });
+  const handler = handlers.get('/wallpaper-engine/upload');
+  if (typeof handler !== 'function') throw new Error('未注册 /upload 路由');
+  return (bytes, contentType) => new Promise((resolve) => {
+    const res = {
+      statusCode: 200,
+      headers: {},
+      setHeader(k, v) { this.headers[k] = v; },
+      end(text) { resolve({ status: this.statusCode, body: String(text || '') }); },
+    };
+    const req = Readable.from([Buffer.from(bytes)]);
+    req.method = 'POST';
+    req.url = '/wallpaper-engine/upload?title=t';
+    req.headers = { 'content-type': contentType };
+    handler(req, res);
+  });
+}
+
+const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const PE_HEAD = (() => {
+  const b = Buffer.alloc(0x80);
+  b[0] = 0x4d; b[1] = 0x5a;
+  b.writeUInt32LE(0x40, 0x3c);
+  b[0x40] = 0x50; b[0x41] = 0x45; b[0x42] = 0; b[0x43] = 0;
+  return b;
+})();
+const tmpLeftovers = (uploads) => readdirSync(uploads).filter((n) => n.endsWith('.tmp'));
+
+{
+  const { uploads } = freshUploadDir();
+  const ok = await bootUploadRoute(uploads)(Buffer.concat([PNG_HEAD, Buffer.alloc(64, 7)]), 'image/png');
+  check('魔数相符：PNG 头 + image/png ⇒ 200 且真的落盘',
+    ok.status === 200 && readdirSync(uploads).some((n) => /\.png$/.test(n)), ok.body);
+
+  const htmlAsPng = await bootUploadRoute(uploads)(Buffer.from('<html><script>alert(1)</script></html>'), 'image/png');
+  check('伪造 Content-Type：HTML 正文声称 image/png ⇒ 415', htmlAsPng.status === 415, htmlAsPng.body);
+
+  const peAsPng = await bootUploadRoute(uploads)(Buffer.concat([PE_HEAD, Buffer.alloc(64, 0)]), 'image/png');
+  check('PE 可执行体声称 image/png ⇒ 415', peAsPng.status === 415, peAsPng.body);
+
+  const short = await bootUploadRoute(uploads)(Buffer.from('abc'), 'image/png');
+  check('不足 12 字节 ⇒ 415（连魔数都凑不齐）', short.status === 415, short.body);
+
+  // 清理挂在写流的 'close' 上（Windows 上「打开中的文件」删不掉，必须等句柄释放）⇒ 等一拍再断言。
+  await new Promise((r) => { setTimeout(r, 300); });
+  check('被拒的上传不留 .tmp 残留', tmpLeftovers(uploads).length === 0, tmpLeftovers(uploads).join(','));
+}
+
+// ── ⑤ 工坊下载落盘前整包安检（VULN-03）──────────────────────────────────────
+{
+  const { base } = freshUploadDir();
+  const mk = (name, project, files) => {
+    const dir = join(base, name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'project.json'), JSON.stringify(project));
+    for (const [rel, bytes] of Object.entries(files || {})) writeFileSync(join(dir, rel), bytes);
+    return dir;
+  };
+  const rejects = (dir) => { try { inspectWorkdirBeforeInstall(dir); return false; } catch { return true; } };
+
+  check('伪装 Scene：包里带 app_wallpaper.exe ⇒ 整包拒绝',
+    rejects(mk('q1', { type: 'scene', file: 'scene.pkg' }, { 'scene.pkg': 'x', 'app_wallpaper.exe': 'MZ' })));
+  check('改名伪装：payload_seed.bin 带 MZ+PE 头 ⇒ 整包拒绝',
+    rejects(mk('q2', { type: 'scene', file: 'scene.pkg' }, { 'scene.pkg': 'x', 'payload_seed.bin': PE_HEAD })));
+  check('声明 application 类型 ⇒ 整包拒绝',
+    rejects(mk('q3', { type: 'application', file: 'app.exe' }, { 'app.exe': 'MZ' })));
+  check('非 web 类型里出现脚本 ⇒ 整包拒绝',
+    rejects(mk('q4', { type: 'scene', file: 'scene.pkg' }, { 'scene.pkg': 'x', 'run.ps1': 'echo' })));
+  check('干净场景包 ⇒ 放行',
+    !rejects(mk('q5', { type: 'scene', file: 'scene.pkg' }, { 'scene.pkg': Buffer.alloc(128, 1) })));
+  check('网页壁纸带合法前端脚本 ⇒ 放行',
+    !rejects(mk('q6', { type: 'web', file: 'index.html' }, { 'index.html': '<html></html>', 'app.js': 'console.log(1)' })));
+}
+
+// ── ⑥ uploads 扫描的目录围栏（VULN-01：工坊 project.json 的 file/preview 是外部输入）──
+{
+  const { base, uploads } = freshUploadDir();
+  const outside = join(base, 'secret.txt');
+  writeFileSync(outside, 'TOP-SECRET');
+  const scan = createWallpaperScanKit({
+    WE_APPID: '431960',
+    pathExistsP: async (p) => existsSync(p),
+    isFileP: async (p) => { try { return statSync(p).isFile(); } catch { return false; } },
+    isDirectoryP: async (p) => { try { return statSync(p).isDirectory(); } catch { return false; } },
+    extOf,
+    schemeToCss: () => null,
+  });
+  const kit = createUploadDirKit({
+    defaultUploadDir: uploads,
+    resolveUploadDir: () => uploads,
+    ensureDir: () => {},
+    pathExistsP: async (p) => existsSync(p),
+    moveFileP: async () => true,
+    enqueueConfigWrite: (fn) => fn(),
+    readConfig: () => ({}),
+    writeConfig: () => {},
+    readProjectP: scan.readProjectP,
+    resolveSceneMainFileP: scan.resolveSceneMainFileP,
+    SCAN_CHUNK: 8,
+    previewCandidates: ['preview.png'],
+  });
+  const proj = (name, project, files) => {
+    const dir = join(uploads, name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'project.json'), JSON.stringify(project));
+    for (const [rel, bytes] of Object.entries(files || {})) writeFileSync(join(dir, rel), bytes);
+  };
+  proj('100', { type: 'scene', file: '../../../secret.txt' });
+  proj('101', { type: 'video', file: '../../secret.txt' });
+  proj('102', { type: 'video', file: 'clip.mp4', preview: '../../secret.txt' }, { 'clip.mp4': Buffer.alloc(64, 2) });
+  proj('103', { type: 'video', file: 'clip.mp4', preview: 'preview.png' }, { 'clip.mp4': Buffer.alloc(64, 2), 'preview.png': Buffer.alloc(32, 3) });
+  const listed = await kit.enumerateUploadsP(uploads);
+  const ids = listed.map((x) => x.id).join(',');
+  check('越界 file ⇒ 整条不登记（不再把宿主任意文件挂成媒体）', !listed.some((x) => x.id === 'up-dir-100' || x.id === 'up-dir-101'), ids);
+  check('越界 preview ⇒ 只丢预览、壁纸保留',
+    listed.some((x) => x.id === 'up-dir-102' && x.previewAbs === null)
+      && !listed.some((x) => x.previewAbs && String(x.previewAbs).includes('secret.txt')), ids);
+  check('同目录内的合法工程照常登记',
+    listed.some((x) => x.id === 'up-dir-103' && String(x.fileAbs).endsWith('clip.mp4')), ids);
 }
 
 console.log('\n' + (stats.failed === 0 ? '✅ ' : '❌ ') + 'verify-upload-remove: ' + stats.passed + ' passed, ' + stats.failed + ' failed');

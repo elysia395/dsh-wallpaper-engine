@@ -117,6 +117,9 @@ export function registerSceneServeRoutes(webServer, c) {
         // 围栏拒绝 = 有请求被挡下 ⇒ 影响显示效果的非正常表现 ⇒ warn。
         log.warn(`scene-live fenced: rest="${rest}" referer="${req.headers.referer || '-'}" ua-iframe=${req.headers['sec-fetch-dest'] || '-'}`);
         res.setHeader('Cache-Control', 'no-store');
+        // 响应体里带着用户可控的 `rest`：显式文本类型 + 禁止 MIME 嗅探，避免被当 HTML 渲染。
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
         res.statusCode = 403; res.end(`forbidden-scene-live[${rest}]`); return;
       }
       // No file here carries a content hash in its name (the engine keeps its

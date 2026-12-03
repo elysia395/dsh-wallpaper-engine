@@ -19,7 +19,7 @@
  *   · 夹具在 `.test-cache/wallpaper-scan-guard/` 里现造，不依赖仓库 fixture。
  *   · 覆盖面地板写在 `if` 之外（G 段）。
  */
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, rmSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
@@ -103,7 +103,8 @@ function writeDeep (base, rel, body) {
 }
 
 // ── 变异体加载器（源码文本改写 ⇒ `.test-cache/` 里 import）───────────────────
-// 本模块只 import node: 内置模块（无相对 import）⇒ 变异体可直接落在 tmp 目录里跑。
+// ⚠️ 扫描族现在经 `./fs-paths.js` 引入目录围栏原语 ⇒ 变异体目录里必须同时有这份叶子模块，
+// 否则 import 直接 ERR_MODULE_NOT_FOUND（"只 import node: 内置"的旧假设已不再成立）。
 let mutantSeq = 0;
 async function loadMutant (label, transform) {
   const src = readFileSync(SRC, 'utf8');
@@ -111,6 +112,7 @@ async function loadMutant (label, transform) {
   if (out === src) throw new Error('变异体没改到源码（判据会失真）: ' + label);
   const dir = join(ISO, 'mutants');
   mkdirSync(dir, { recursive: true });
+  copyFileSync(EXTOF_SRC, join(dir, 'fs-paths.js'));
   const file = join(dir, (mutantSeq++) + '-' + label + '.mjs');
   writeFileSync(file, out);
   return (await import(pathToFileURL(file).href)).createWallpaperScanKit;
@@ -392,7 +394,7 @@ await (async () => {
     p1.id === 'bare-title' && p1.title === 'bare-title' && p1.preview === null && p1.contentrating === null);
 
   const typed = await kit.readProjectP(project(join(env.base, 't'), { file: 'a.mp4', type: 'QUAKE' }));
-  check('C5 type 不在白名单（scene/video/web/image/application）⇒ 落 scene（未知类型不许透传）',
+  check('C5 type 不在白名单（scene/video/web/image）⇒ 落 scene（未知类型不许透传）',
     typed.type === 'scene', typed.type);
 
   const scheme = await kit.readProjectP(project(join(env.base, 'scheme'), {
@@ -422,6 +424,19 @@ await (async () => {
 
   const badRating = await kit.readProjectP(project(join(env.base, 'rating-bad'), { file: 'scene.pkg', contentrating: 5 }));
   check('C11 contentrating 非字符串 ⇒ null（不许把数字漏给前端的筛选）', badRating.contentrating === null);
+
+  // C12–C15：[security] 对齐 WE 2.8.49 的伪装包事件 —— 「声明 scene 却在包里塞 exe」不再只是
+  // 渲染层不执行就完事，登记环节本身要拒。
+  const appType = await kit.readProjectP(project(join(env.base, 'app-type'), { file: 'app_wallpaper.exe', type: 'application' }));
+  check('C12 Application 类型整类拒绝（该类型可拉起本地程序；WE 2.8.49 已下架）', appType === null);
+  const webExe = await kit.readProjectP(project(join(env.base, 'web-exe'), { file: 'payload.exe', type: 'web' }));
+  check('C13 声明 web 却指向 .exe ⇒ null（类型与入口后缀强绑定）', webExe === null);
+  const sceneJs = await kit.readProjectP(project(join(env.base, 'scene-js'), { file: 'run.js', type: 'scene' }));
+  check('C14 声明 scene 却指向 .js ⇒ null（场景包没有合法脚本入口）', sceneJs === null);
+  const scenePkgOk = await kit.readProjectP(project(join(env.base, 'scene-ok'), { file: 'scene.pkg', type: 'scene' }, { 'scene.pkg': 'x' }));
+  check('C14b 声明 scene + .pkg 仍正常登记（强绑定不误杀合法包）', scenePkgOk !== null && scenePkgOk.type === 'scene');
+  const escCustom = await kit.readProjectP(project(join(env.base, 'esc-custom'), { preset: { wallpapermode: '2', customdirectory: '../../..' } }));
+  check('C15 preset.customdirectory 越界 ⇒ null（不许在越界目录上递归读盘）', escCustom === null);
 
   const openKinds = await loadMutant('kinds-open', (s) => s.replace(
     "declared ? (KINDS.includes(declared) ? declared : 'scene') : inferType(file)",
@@ -633,10 +648,12 @@ section('S. project.json containment (issue #252)');
   check('S3 escaping `preview` is dropped but the wallpaper stays', Boolean(byId.get('99011')) && byId.get('99011').previewAbs === null);
   check('S4 in-dir `preview` is kept', Boolean(byId.get('99012') && byId.get('99012').previewAbs && byId.get('99012').previewAbs.endsWith('preview.png')));
   // 负对照：把两条包含校验换回旧写法 ⇒ 越界条目重新出现（证明判据有牙）。
+  // 围栏现在是两层（词法 + 真实路径），负对照要把两层都拆掉，否则还剩一层在挡。
   const mutantKit = await loadMutant('no-containment', (src) => src
     .replace('const declaredSafe = typeof proj.file === \'string\' && containedInDir(resolve(dir, proj.file));', 'const declaredSafe = typeof proj.file === \'string\';')
-    .replace('if (!containedInDir(proj.fileAbs)) continue;', 'if (false) continue;')
-    .replace('proj.previewAbs = previewAbs && containedInDir(previewAbs) ? previewAbs : null;', 'proj.previewAbs = previewAbs;'));
+    .replace('const containedInDir = (abs) => isContainedLexical(dir, abs);', 'const containedInDir = () => true;')
+    .replace('if (await pathExistsP(proj.fileAbs) && !isContainedRealSync(dir, proj.fileAbs)) continue;', '')
+    .replace('proj.previewAbs = previewAbs && containedInDir(previewAbs)\n          && (!(await pathExistsP(previewAbs)) || isContainedRealSync(dir, previewAbs))\n          ? previewAbs : null;', 'proj.previewAbs = previewAbs;'));
   const mlist = await mutantKit({ WE_APPID: APPID, ...realDeps() }).enumerateWallpapersAsync(env.install, [env.libA]);
   const mbyId = new Map(mlist.map((p) => [p.id, p]));
   check('S5 negative control: without containment the escaping entries come back',
