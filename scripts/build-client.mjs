@@ -711,6 +711,19 @@ const INLINE_MODULES = [
     markers: ['const NOTICE_VERSION', 'function UpdateNotice()', 'UPDATE NOTICE COPY（end）', 'we-update-notice__btn'],
   },
   {
+    // 皮肤中心互操作：顶层只有字面量状态与函数声明，运行时才解引用 selection / setSetting /
+    // applyEffects（与 update-notice 同口径 —— 内联在正文之前，同处一个扁平作用域）。
+    file: 'src/client/skin-interop.js',
+    why: '皮肤在台上 ⇒ 我方整族让路：只读对方 html[data-dsh-skin] + DOM 观察、退场 / 复位宽限、启动认领（不含网络轮询）',
+    markers: ['function skinYieldActive(', 'function enterSkinYield(', 'function exitSkinYield(', 'function installSkinInterop('],
+  },
+  {
+    // 破坏性动作的确认机制：顶层只有 const 箭头函数与函数声明，运行时才解引用 selection / emit。
+    file: 'src/client/confirm-rows.js',
+    why: '面板内确认（替代原生 window.confirm）：令牌增删 / armedIdOf / 确认行与删除说明行两枚渲染器，多个调用点共用',
+    markers: ['const armConfirm = ', 'const disarmConfirm = ', 'function renderConfirmRow(', 'function renderDeleteRow('],
+  },
+  {
     file: 'src/client/picker-tabs.js',
     why: 'src/client.js 正文的可见页签表（按子包注册表现存性现算）+ 页签记忆读写（localStorage 键与旧值迁移）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['function readSavedPickerTab()', 'PICKER_TAB_LEGACY', 'PICKER_TAB_KEY'],

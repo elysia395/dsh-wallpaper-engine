@@ -594,3 +594,32 @@ function apply(ctx) {
     try { reportClientDiag("boot-chain-failed", String((err && err.message) || err)); } catch { /* 诊断本身不许再抛 */ }
   });
 }
+
+// ── 首帧后空闲门（从 src/client.js 搬到调用点旁）──────────────────────────────
+// ── 首帧后空闲门────────────────────────────────────────────────────────
+// 口径：宿主 `ClientEntries.start()` 对**每个**插件都 `create` + `loader.await()`，
+// 插件没法把自己摘出启动关键路径（#158 复核的更正 ①）；
+// 能减的只有"启动期别让宿主干重活"。inventory 的冷路径在大库上要等整轮扫描
+// （实测总延迟 1.6–2.0 s），而**首帧之前没有任何界面在等它** —— 所以这一腿排到首帧画完后
+// 的空闲时段：双 rAF 保证已经上屏，再 requestIdleCallback（1 s 兜底，躲开长任务）。
+// 没有浏览器 API（vm 测试台 / 非浏览器宿主）时立即放行，行为与本改动之前一致。
+function afterFirstPaint() {
+  return new Promise((resolve) => {
+    const w = typeof window !== "undefined" ? window : null;
+    if (!w || typeof w.requestAnimationFrame !== "function") { resolve(); return; }
+    let settled = false;
+    const done = () => { if (settled) return; settled = true; resolve(); };
+    // 绝对兜底：页面不可见 / 最小化 / 托盘启动时 Chromium 会冻结 rAF（遮挡复核那节的同一结论），
+    // 只靠双 rAF 可能永不回调 ⇒ inventory 一直不加载、列表停在"扫描 Wallpaper Engine…"。
+    // idle 的 timeout 只管 idle 阶段，管不到 rAF；这里给整条门加 1 s 上限（与 idle 兜底同口径）。
+    try { w.setTimeout(done, 1000); } catch { done(); return; }
+    const idle = () => {
+      try {
+        if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(() => done(), { timeout: 1000 });
+        else if (typeof w.setTimeout === "function") w.setTimeout(done, 150);
+        else done();
+      } catch { done(); }
+    };
+    try { w.requestAnimationFrame(() => w.requestAnimationFrame(idle)); } catch { done(); }
+  });
+}
