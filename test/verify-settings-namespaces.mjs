@@ -36,12 +36,13 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable, Writable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { stripComments } from './tools/js-text.mjs';
 // 真源定位：`BASE`（宿主路由前缀）、`src/settings/persistence.js`（客户端差分发送实现）、
 // `registerSettingsRoutes`（路由模块的声明处 + 门面里的调用点）都不写死路径 ——
 // 实现搬家时判据跟着符号走；0 处 / 多处即红（缺锚即红，不回落到默认值）。
 import { locate, locateCallSites } from './tools/source-locator.mjs';
+import { fakeRes } from './tools/fake-http.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
@@ -98,20 +99,6 @@ const dispose = apply({
 const settingsRoute = routes.find((r) => r.path === SETTINGS_URL);
 
 // ── 收体 / 应答替身（形态抄 test/verify-adapter.mjs 与 verify-cache-dir.mjs）──
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) {
-      state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]); cb();
-    },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
-}
 function fakeReqBody(url, method, obj) {
   const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
   r.url = url; r.method = method;

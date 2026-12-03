@@ -28,7 +28,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync, symlinkSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable, Writable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { runInNewContext } from 'node:vm';
 // 剥注释：共享的字符串感知实现（`verify-module-layout` 的『剥注释必须字符串感知』一节钉住"不许再用朴素正则"）。
 import { stripComments, stripExportBlocks } from './tools/js-text.mjs';
@@ -42,6 +42,7 @@ import { installWeTShim } from './tools/weT-shim.mjs';
 // 两处各留一份就是两处会各自漂的判据面。契约见该文件头（`fnNameBody` 的朴素截断是契约）。
 import { createCheck, normCrlf, braceBody, fnNameBody as fnBody } from './tools/assert-harness.mjs';
 import { runPanelHarness } from './tools/panel-harness.mjs';
+import { fakeRes } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -548,18 +549,6 @@ const FENCE_HEADERS = { 'x-dsh-desktop-renderer': '1', 'user-agent': 'Electron/3
 
 function fakeReq(url, headers) {
   return { url, headers: headers || {}, method: 'GET' };
-}
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) { state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]); cb(); },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
 }
 /** 带请求体的 fake 请求（settings PUT）：handler 里是 req.on('data'/'end')，用 Readable 即可。 */
 function fakeReqBody(url, method, obj) {

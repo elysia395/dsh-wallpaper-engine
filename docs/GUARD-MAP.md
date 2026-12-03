@@ -5,7 +5,7 @@
 > 口径：只统计守卫**代码**里真正碰到的模块（先剥注释），并区分"直接读源文件"与"隔着产物 `lib/client.js`"。
 > 写法：字面量路径 / `join(...)` 拼接 / 唯一 basename / 产物配方 / **前缀族读法** `scopeFiles|scopeText(<前缀>)` / **经共享族助手读**（`import { panelText } from './tools/src-scope.mjs'` + 真调用；族口径封在那个库里，见 `docs/CODE-STRUCTURE.md` §12「同时是守卫的库」）/ **真源定位读**（`locate('符号')` / `locateFile('文件名')`，`test/tools/source-locator.mjs`：符号唯一声明在哪就是读了哪个模块）。
 
-模块面 265 个 · 守卫 147 个
+模块面 266 个 · 守卫 147 个
 
 ## 守卫 → 模块
 
@@ -157,7 +157,7 @@
 | `verify-we-folders.mjs` | `lib/settings-schema.js` `lib/wallpaper-scan.js` `src/picker/picker-model.js` |  |
 | `verify-we-install-probe.mjs` | `lib/index.js` `lib/inventory.js` `lib/steam-discovery.js` |  |
 | `verify-windows-caption.mjs` | — | ✅ |
-| `verify-workshop.mjs` | `lib/depotdl.js` `lib/download-manager.js` `lib/qr-console-runner.cjs` `lib/routes/workshop.js` `lib/workshop.js` `src/client/handlers/workshop-handlers.js` `src/picker/workshop-model.js` `src/picker/workshop-tags.js` `src/picker/workshop-view.js` |  |
+| `verify-workshop.mjs` | `lib/depotdl.js` `lib/download-manager-qr.js` `lib/download-manager.js` `lib/qr-console-runner.cjs` `lib/routes/workshop.js` `lib/workshop.js` `src/client/handlers/workshop-handlers.js` `src/picker/workshop-model.js` `src/picker/workshop-tags.js` `src/picker/workshop-view.js` |  |
 
 ## 模块 → 守卫
 
@@ -169,6 +169,7 @@
 | `lib/component-visibility.js` | 1 | `verify-component-visibility` |
 | `lib/depotdl.js` | 1 | `verify-workshop` |
 | `lib/diag-trace.js` | 2 | `verify-host-diag` `verify-scene-live` |
+| `lib/download-manager-qr.js` | 1 | `verify-workshop` |
 | `lib/download-manager.js` | 2 | `verify-upload-remove` `verify-workshop` |
 | `lib/faststart.js` | 3 | `verify-cache-dir` `verify-mp4-vfs` `verify-scene-live` |
 | `lib/fs-paths.js` | 6 | `verify-avatar-interval-and-rotation` `verify-scene-live` `verify-slides` `verify-upload-remove` `verify-upload-store` `verify-wallpaper-scan` |
