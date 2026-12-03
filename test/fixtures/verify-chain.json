@@ -1031,6 +1031,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-rotation-group-ids.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/live-frame-backfill-smoke.mjs",
           "args": [],
           "tier": "hard",
@@ -2075,6 +2083,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/rotation-prepared-leak-smoke.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-rotation-group-ids.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

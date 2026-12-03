@@ -351,6 +351,8 @@ const SMOKE_STEPS = [
   step('test/rotation-smoke.mjs'),
   step('test/rotation-live-smoke.mjs'),
   step('test/rotation-prepared-leak-smoke.mjs'),
+  // 轮播组脏 id（#462）：进入草稿 / 落盘 / 删除三条路都要对账，负对照证明判据有牙。
+  step('test/verify-rotation-group-ids.mjs'),
   step('test/live-frame-backfill-smoke.mjs'),
   step('test/live-frame-async-identity-smoke.mjs'),
   step('test/fontset-load-smoke.mjs'),
