@@ -30,13 +30,14 @@
  *
  * Usage:  node test/verify-about.mjs
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Writable } from 'node:stream';
 // 剥注释：共享的字符串感知实现（形态判据必须只看**代码** —— 下面那条 fence 判据的注释里
 // 就写着"不要用 startsWith(dir + '/')"，不剥注释会被自己的说明误伤成真阳性）。
 import { stripComments } from './tools/js-text.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 // 词表族的按构建顺序读法（组装点 + 各域模块；单一真源 = scripts/build-client.mjs 的 INLINE_MODULES）。
 import { panelText, clientText } from './tools/src-scope.mjs';
 
@@ -149,8 +150,7 @@ check('TTL 常量解析出来了（判据非空转）', Number.isFinite(STAR_TTL
 
 /** 隔离的数据目录：缓存写这里，绝不碰用户真实目录（同 DSH_WE_DATA_DIR 口径）。 */
 const TMP = join(ROOT, '.test-cache', 'star-count');
-rmSync(TMP, { recursive: true, force: true });
-mkdirSync(TMP, { recursive: true });
+freshDir(TMP);
 const CACHE = join(TMP, 'star-count.json');
 
 function fakeRes() {
