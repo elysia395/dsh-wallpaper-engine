@@ -46,10 +46,8 @@ import { stripComments } from './tools/js-text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const code = (rel) => stripComments(read(rel));
 

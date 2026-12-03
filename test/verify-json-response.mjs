@@ -76,10 +76,8 @@ const SOLE_IMPLEMENTATION = 'lib/json-response.js';
 const CALL_SITE_FLOOR = 12;
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

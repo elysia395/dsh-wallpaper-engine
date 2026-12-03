@@ -54,10 +54,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLIENT = process.argv[2] || join(ROOT, 'lib', 'client.js');
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 // ── 登记表 ───────────────────────────────────────────────────────────────────
 // 每个玻璃面一行。`anchors` 是它依赖的宿主锚点；`tier` 是它的参数档位。

@@ -38,10 +38,8 @@ const MAP_DOC = join(ROOT, 'docs', 'GUARD-MAP.md');
 const MIN_REASON_CHARS = 10;
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 // ── 两张例外表的判据本体（正判据与负对照调**同一份**函数）──────────────────────────
 // ⚠️ 本会话踩过的坑：这两条的负对照原先写成 `['zzz-new-module.js'].filter(m => !allowed.has(m)).length === 1`

@@ -66,10 +66,8 @@ const BARE = 'dsh-plugin-wallpaper-engine';
 const PATCH_REL = 'cordis.patch.yml';
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 const section = (t) => console.log('\n' + t);
 
 /** 行级标量取值：剥引号；非引号形态下切掉行尾 ` #` 注释。 */

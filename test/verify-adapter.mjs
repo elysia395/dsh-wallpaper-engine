@@ -72,10 +72,8 @@ writeFileSync(join(webDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9])
 process.env.DSH_WE_STEAM_ROOT = steamRoot;
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 // 三档字面量（与 lib/settings-schema.js 的 ADAPTER_TARGET_VALUES 同源；本表是判据的期望值）
 const EXPECTED = ['auto', 'browser', 'desktop-community', 'desktop-official'];

@@ -50,10 +50,8 @@ const BASELINE = { files: 0, lines: 0 };
 
 // ── 输出 ────────────────────────────────────────────────────────────────────
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 const info = (msg) => console.log('  INFO ' + msg);
 
 // ── 扫描面 ──────────────────────────────────────────────────────────────────

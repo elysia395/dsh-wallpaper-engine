@@ -27,10 +27,8 @@ import { buildIndex, parseRouteModuleText, SUBPACKAGE_MODULES, rowRegistrationCo
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 console.log('\n① 路由索引与代码一致');
 const { text, routes, modules, orphanModules } = buildIndex();

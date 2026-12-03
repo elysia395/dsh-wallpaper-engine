@@ -46,10 +46,8 @@ import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 /** 锚点取值：锚点丢失时**由判据报红**（这里返回 null，下面的读盘会明确失败）。 */
 const anchorRel = (r) => {

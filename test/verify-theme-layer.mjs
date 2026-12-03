@@ -36,10 +36,8 @@ const typo = await import(new URL('../src/font/typography.js', import.meta.url).
 const THEME_COLOR_ROLE_IDS = THEME_COLOR_ROLES.map((r) => r.id);
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 const section = (t) => console.log('\n' + t);
 
 /** 忠实模拟真服务语义的假 theme（替换 + 旧 disposer 变 no-op + 裸字符串抛错）。 */
