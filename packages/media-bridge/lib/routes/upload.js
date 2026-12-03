@@ -58,9 +58,34 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { isAbsolute, join, normalize, relative } from 'node:path';
+// 图片魔数的**唯一真源**在本包 url-source.js（下载路径已在用它）；这里复用同一份，
+// 避免「/upload 只信 Content-Type、下载路径却嗅魔数」的两套标准。
+import { sniffImage } from '../url-source.js';
 // 收 body 的**唯一缓冲实现**（累加 + 字节计闸 + 一次解码）经调用点显式给的 `http` 面拿
 //（`http.bodyReader`，本文件不再 import 主包）。流式落盘那两处是本模块的结构性豁免，
 // 见 `lib/http-body.js` 文件头与下面的"流式落盘"不变量。
+
+/**
+ * 首块字节的魔数校验：声明的扩展名必须与真实文件头一致。
+ *
+ * 为什么：`/upload` 此前只按请求头 `Content-Type` 映射后缀，伪造 `Content-Type: image/png`
+ * 就能把任意二进制（含 HTML / PE）落进 uploads/，再经 `/media/<token>` 原样发出去。
+ * 只嗅**首块**（不缓存整个文件）：15 字节足够区分 JPG/PNG/WebP/MP4。
+ * @param {Buffer} head 首块字节（≥12）
+ * @param {string} ext `UPLOAD_EXT` 映射出的扩展名
+ * @returns {boolean}
+ */
+function matchesUploadMagic(head, ext) {
+  if (!head || head.length < 12) return false;
+  if (ext === 'mp4') {
+    // ISO-BMFF：第 4–7 字节是 box 类型。只认常见首 box ⇒「HTML/PE 改名 .mp4」过不了。
+    const box = head.toString('ascii', 4, 8);
+    return box === 'ftyp' || box === 'moov' || box === 'mdat' || box === 'free' || box === 'skip' || box === 'wide';
+  }
+  const kind = sniffImage(head);
+  if (!kind) return false;
+  return kind.ext === (ext === 'jpeg' ? 'jpg' : ext);
+}
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'tokenFor', 'UPLOAD_EXT', 'UPLOAD_MAX_BYTES', 'CONTROL_JSON_MAX_BYTES', 'ensureUploadDir', 'readUploadMeta', 'metaEntry', 'setUploadMeta', 'removeUploadMeta', 'resolveUploadFile', 'setUploadDir', 'normalizeUserDir', 'armBodyIdleTimeout', 'lingerClose', 'http'];
@@ -106,6 +131,9 @@ export function registerUploadRoutes(webServer, c) {
       let size = 0;
       let failed = false;
       let completed = false; // 请求已成功应答 (临时文件已 rename 或本就该保留)
+      // 首块魔数缓冲：够 12 字节就判一次，判过即不再累积（不缓存整个文件）。
+      let headBuf = Buffer.alloc(0);
+      let magicChecked = false;
       let tmpCleaned = false; // 防重复清理
       const cleanupTmp = () => {
         if (tmpCleaned) return;
@@ -141,6 +169,16 @@ export function registerUploadRoutes(webServer, c) {
           fail(413, { error: '文件过大（上限 512MB）' });
           return;
         }
+        if (!magicChecked) {
+          headBuf = headBuf.length ? Buffer.concat([headBuf, c]) : c;
+          if (headBuf.length >= 12) {
+            magicChecked = true;
+            if (!matchesUploadMagic(headBuf, ext)) {
+              fail(415, { error: '文件内容与声明格式不符（声明 ' + ext + '）' });
+              return;
+            }
+          }
+        }
         hash.update(c);
         // 背压：写流缓冲满时暂停读取，drain 后恢复。
         if (!ws.write(c)) req.pause();
@@ -148,6 +186,11 @@ export function registerUploadRoutes(webServer, c) {
       ws.on('drain', () => { if (!failed) req.resume(); });
       req.on('end', () => {
         if (failed) return;
+        // 不足 12 字节 ⇒ 不可能是合法媒体文件（连魔数都凑不齐）。
+        if (!magicChecked) {
+          fail(415, { error: '文件内容过短，不是有效媒体文件' });
+          return;
+        }
         // 请求体已完整收到: 从此处起临时文件由下面的 ws.end 回调负责发布
         // (rename 或清理), req 'close' 不得再销毁写流 (否则回调不会执行)。
         completed = true;

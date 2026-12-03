@@ -29,7 +29,7 @@
  * 判据本体与负对照共用：负对照 = ①注入恒真 no-op 的 `ensureDir` / 源码变异回"丢参数"形态，
  * ②源码变异去掉 `writeConfig(cfg);`。
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Readable, Writable } from 'node:stream';
@@ -44,6 +44,8 @@ import { stripComments } from './tools/js-text.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'upload-store-guard');
 const SRC = join(ROOT, 'lib', 'upload-store.js');
+/** `lib/upload-dir.js` 现在经 `./fs-paths.js` 引目录围栏 ⇒ 变异体目录里也要有这份叶子模块。 */
+const FS_PATHS_SRC = join(ROOT, 'lib', 'fs-paths.js');
 const SOURCE = readFileSync(SRC, 'utf8');
 const OWN = readFileSync(fileURLToPath(import.meta.url), 'utf8');
 mkdirSync(ISO, { recursive: true });
@@ -125,6 +127,7 @@ function loadMutantOf(srcFile, label, transforms) {
   mutants += 1;
   const file = join(ISO, 'mutants', `${mutants}-${label}.mjs`);
   mkdirSync(join(ISO, 'mutants'), { recursive: true });
+  copyFileSync(FS_PATHS_SRC, join(ISO, 'mutants', 'fs-paths.js'));
   writeFileSync(file, text);
   return import(pathToFileURL(file).href);
 }

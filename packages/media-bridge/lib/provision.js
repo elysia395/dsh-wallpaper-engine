@@ -239,7 +239,9 @@ export async function provisionMediaBridge({ dataDir, log = () => {} }) {
     // 2. 插件目录旁的 bin/
     const localBin = join(PLUGIN_ROOT, 'bin', asset);
     if (existsSync(localBin)) {
-      const v = verifyFile(localBin, null);
+      // 插件目录里的副本也要按钉扎摘要复核：`null` 等于「只看存在性」，此前这一支跳过了哈希
+      //（缓存支一直有传 `MEDIA_BRIDGE_SHA256[asset]`，两处口径不一致）。
+      const v = verifyFile(localBin, MEDIA_BRIDGE_SHA256[asset] || null);
       if (v.ok) return { path: localBin, source: 'plugin-bin', tag };
       log('插件目录里的 bin/' + asset + ' 不可用：' + v.error, 'warn');
     }

@@ -222,8 +222,10 @@ check('桥脚本语法（node --check）', (() => {
 function installBridge() {
   const listeners = {};
   const parent = {};                       // window.parent 的替身（e.source 的比对目标）
+  // 桥现在要求 `e.origin === window.location.origin`（父页只可能是同源的 scene-live 宿主）。
   const win = {
     parent,
+    location: { origin: 'http://fixture' },
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
   };
   new Function('window', diskBridge)(win);
@@ -244,19 +246,22 @@ function installBridge() {
   const calls = [];
   b.win.__weSetOcclusion = (p) => calls.push(p);
   // 契约钉死（与 A/C 并行，一字不能差）：
-  const setMsg = { source: b.parent, data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 100, 100]], epoch: 'x11::display=:1', gen: 7 } } };
+  const setMsg = { source: b.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 100, 100]], epoch: 'x11::display=:1', gen: 7 } } };
   b.send(setMsg);
   check('setOcclusion：契约消息 → __weSetOcclusion 收到同一个 payload 对象',
     calls.length === 1 && calls[0] === setMsg.data.payload, 'calls=' + calls.length);
-  b.send({ source: b.parent, data: { __weLive: 1, op: 'clearOcclusion' } });
+  b.send({ source: b.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'clearOcclusion' } });
   check('clearOcclusion：契约消息 → __weSetOcclusion(null)', calls.length === 2 && calls[1] === null);
-  b.send({ source: b.parent, data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: null, epoch: 'e', gen: 8 } } });
+  b.send({ source: b.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: null, epoch: 'e', gen: 8 } } });
   check('setOcclusion：occluders=null 合法（规格 §1：null = 清除、回 run）',
     calls.length === 3 && calls[2].occluders === null);
   // 门 1：source 必须是 window.parent。
   const before = calls.length;
   b.send({ source: {}, data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
   check('负对照：source ≠ window.parent 的同形消息被拒（门有牙）', calls.length === before);
+  // 门 1b：source 是父窗口但**源不同**（父页被导航到第三方后 source 不变）必须拒。
+  b.send({ source: b.parent, origin: 'https://evil.example', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
+  check('负对照：同 source 但跨源（origin 不符）的消息被拒（门有牙）', calls.length === before);
   // 门 2：__weLive 必须 === 1。
   for (const bad of [0, 2, '1', undefined]) {
     b.send({ source: b.parent, data: { __weLive: bad, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
@@ -280,7 +285,7 @@ function installBridge() {
   {
     const quiet = installBridge();   // 不装 __weSetOcclusion
     let qThrew = false;
-    try { quiet.send({ source: quiet.parent, data: { __weLive: 1, op: 'clearOcclusion' } }); } catch { qThrew = true; }
+    try { quiet.send({ source: quiet.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'clearOcclusion' } }); } catch { qThrew = true; }
     check('__weSetOcclusion 未就绪：静默丢弃、不抛（1Hz 心跳会再喂）', qThrew === false);
   }
   // 渲染器晚就绪后到达的消息照常处理（上面 b 已验证）；这里钉"抛错的渲染器不外泄"。

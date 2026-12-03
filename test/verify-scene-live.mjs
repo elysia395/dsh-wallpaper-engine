@@ -978,6 +978,28 @@ let mediaEntry;   // C4 复用：C3 里从 inventory 拿到的那条入口 URL
       'root=' + (html.indexOf('__weSiteRoot') !== -1) + ' 顺序=' + html.indexOf('data-we-site-root') + '<' + html.indexOf('data-we-shim'));
     check('HTML entry advertises CORS for opaque origins',
       h(htmlRes, 'Access-Control-Allow-Origin') === '*', h(htmlRes, 'Access-Control-Allow-Origin'));
+    // [security] 同一个入口 HTML 与宿主**同源**：在浏览器里直接打开它（顶层导航）时，
+    // 投毒壁纸的脚本会拿到 DSH 的完整同源权限。顶层导航必须降级成 opaque-origin 沙箱文档。
+    const docRes = await runHandler(filesRoute, entryUrl, { ...FENCE_HEADERS, 'sec-fetch-dest': 'document' });
+    check('top-level navigation gets CSP sandbox (wallpaper HTML loses host same-origin power)',
+      /sandbox\s+allow-scripts/.test(h(docRes, 'Content-Security-Policy') || ''),
+      h(docRes, 'Content-Security-Policy') || '(无)');
+    // 反向：iframe 装载不得带 sandbox 指令 —— 那条渲染路径已经过浏览器用例验证，不在这里改。
+    check('iframe load does not get the CSP sandbox directive',
+      !/sandbox/i.test(h(htmlRes, 'Content-Security-Policy') || ''),
+      h(htmlRes, 'Content-Security-Policy') || '(无)');
+    // 注入幂等标记必须是**随机属性**：字面量 `data-we-shim` 能被壁纸自己的 HTML 注释伪造，
+    // 一旦命中就跳过 shim / 夺焦围栏 / 属性种子注入。
+    check('injection idempotence marker is a per-process random host attribute',
+      /data-we-host-[0-9a-f]{16}="1"/.test(html),
+      'marker=' + (/data-we-host-[0-9a-f]{16}/.test(html)));
+    // 围栏 403 的响应体带着用户可控 subpath：必须显式 text/plain + nosniff。
+    const fenceRes = await runHandler(filesRoute, `${baseUrl}/..%2F..%2Fsecret.txt`);
+    check('fenced 403 is text/plain + nosniff (no MIME sniffing of the reflected path)',
+      fenceRes.__state.status === 403
+        && /text\/plain/.test(h(fenceRes, 'Content-Type') || '')
+        && h(fenceRes, 'X-Content-Type-Options') === 'nosniff',
+      'status=' + fenceRes.__state.status + ' ct=' + (h(fenceRes, 'Content-Type') || '-'));
     const cssRes = await runHandler(filesRoute, `${baseUrl}/style.css`);
     check('stylesheet served as text/css (not octet-stream)',
       cssRes.__state.status === 200 && /text\/css/.test(h(cssRes, 'Content-Type')),
@@ -8242,7 +8264,8 @@ const diagBackInMain = "disposers.push(webServer.register({ kind: 'exact', path:
 check('negative control: diag 注册回流 lib/index.js 会被判出', /path: '\/diag'/.test(diagBackInMain));
 // 自定义存储位置的目录型条目：up-dir- 前缀（用户自己的内容 / 不参与 /remove）
 check('uploads scan tags project dirs with up-dir- prefix', /id: `up-dir-\$\{name\}`/.test(hostSrc));
-check('uploads scan resolves scene.pkg for declared scene.json', /resolveSceneMainFileP\(abs, proj\.file\)/.test(hostSrc));
+check('uploads scan resolves scene.pkg for declared scene.json',
+  /resolveSceneMainFileP\(abs,\s*[^)]*proj\.file/.test(hostSrc));
 
 // ── Level E: WE 官方素材（local-assets）端点 + 目录设置 ─────────────────────
 // 契约对齐上游 renderer/src/local-assets.ts 的四种请求形；素材 fixture 是
