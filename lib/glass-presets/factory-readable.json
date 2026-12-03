@@ -95,6 +95,8 @@
     "thinkingNative": false,
     "composerNative": false,
     "glassBootHold": false,
+    "assistantBubbleEnabled": false,
+    "assistantBubbleBlur": 0,
     "tableReadability": true,
     "glassMode": {
       "sidebar": "inherit",

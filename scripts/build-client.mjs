@@ -337,6 +337,14 @@ const INLINE_MODULES = [
       'function syncAvatarLayer()', 'function disposeAvatarLayer()'],
   },
   {
+    // 「助手回复气泡」（#456，扩展页签模块）：纯 CSS 注入 + 两个 body 变量，关掉即无痕。
+    // 排在 ext-assistant-bubble / client 正文之前：那两处按名引用它的 sync / dispose / 常量。
+    file: 'src/extensions/assistant-bubble-layer.js',
+    why: '「助手回复气泡」的装饰层：按壁纸 + 开关挂 body 门控并注入一条气泡规则（彩色底 / 边框 / 阴影 / 可选雾化），只读 selection、零 ctx',
+    markers: ['const ASSISTANT_BUBBLE_TAG = ', 'const ASSISTANT_BUBBLE_CSS = ',
+      'function syncAssistantBubbleLayer()', 'function disposeAssistantBubbleLayer()'],
+  },
+  {
     file: 'src/extensions/ext-avatar.js',
     why: '「扩展」页签第一个模块的描述符（渲染该扩展岛；动作一律经 ctx 里的具名 on* 处理器）',
     markers: ['const AVATAR_EXTENSION_MODULE = {', 'function renderAvatarIsland(ctx)'],
@@ -345,6 +353,11 @@ const INLINE_MODULES = [
     file: 'src/extensions/ext-perf.js',
     why: '「扩展」页签第四个模块：性能监控岛（场景/网页读渲染页帧率、视频读解码帧、静态图说明没有渲染帧，界面帧率与 CPU 另采）',
     markers: ['const PERF_EXTENSION_MODULE = {', 'function renderPerfIsland(ctx)'],
+  },
+  {
+    file: 'src/extensions/ext-assistant-bubble.js',
+    why: '「扩展」页签「助手回复气泡」模块的描述符与扩展岛（开关 + 背景雾化滑杆；动作一律经 ctx 的具名 on* 处理器）',
+    markers: ['const ASSISTANT_BUBBLE_EXTENSION_MODULE = {', 'function renderAssistantBubbleIsland(ctx)'],
   },
   {
     file: 'src/settings/system-fonts.js',
@@ -592,6 +605,11 @@ const INLINE_MODULES = [
     why: 'src/client.js 正文的「扩展」页签一号模块（自定义会话头像）处理器：开关/滑块/出现间隔、图片选择与自动压缩、裁切弹窗开关（含 AVATAR_CROP_VIEW 与两份 pending 状态）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['const AVATAR_CROP_VIEW = 260;', 'let avatarCropPending = null;', 'let avatarOverflowPending = null;',
       'async function onAvatarFileChosen(', 'async function openAvatarCrop(', 'function closeAvatarCrop()'],
+  },
+  {
+    file: 'src/client/handlers/assistant-bubble-handlers.js',
+    why: '「扩展」页签「助手回复气泡」模块的处理器（总开关、雾化 live 档）—— 构建期内联在正文之前，同处一个扁平作用域',
+    markers: ['function onAssistantBubbleEnabled(', 'function onAssistantBubbleBlur('],
   },
   {
     file: 'src/client/handlers/playback-handlers.js',

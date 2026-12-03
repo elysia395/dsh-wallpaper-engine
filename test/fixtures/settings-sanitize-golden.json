@@ -200,7 +200,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -392,7 +394,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -602,7 +606,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": "__null__"
     },
@@ -813,7 +819,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": "__null__"
     },
@@ -1024,7 +1032,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": "__null__"
     },
@@ -1227,7 +1237,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -1419,7 +1431,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -1678,7 +1692,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -1870,7 +1886,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -2174,7 +2192,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -2366,7 +2386,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -2569,7 +2591,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -2761,7 +2785,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -2978,7 +3004,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -3170,7 +3198,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -3387,7 +3417,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -3579,7 +3611,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -3783,7 +3817,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -3975,7 +4011,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -4184,7 +4222,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -4376,7 +4416,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -4582,7 +4624,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -4774,7 +4818,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -4987,7 +5033,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -5179,7 +5227,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -5457,7 +5507,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -5674,7 +5726,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -5876,7 +5930,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -6068,7 +6124,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -6270,7 +6328,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "wallpaper-42",
@@ -6462,7 +6522,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     },
     {
@@ -6665,7 +6727,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       },
       "host": {
         "id": "",
@@ -6857,7 +6921,9 @@
         "thinkingIndicatorPixelCrisp": false,
         "thinkingIndicatorFile": "",
         "thinkingIndicatorMeta": "",
-        "thinkingIndicatorEnabled": true
+        "thinkingIndicatorEnabled": true,
+        "assistantBubbleEnabled": false,
+        "assistantBubbleBlur": 0
       }
     }
   ]
