@@ -55,7 +55,7 @@ import { styleText, panelSources, panelText as panelSrcText } from './tools/src-
 // 单独 import `src/**` 时补上 bundle 作用域的取词层（中文身份；见 test/tools/weT-shim.mjs）。
 import { installWeTShim } from './tools/weT-shim.mjs';
 import { clientText as clientFamily } from './tools/src-scope.mjs';
-import { fakeRes } from './tools/fake-http.mjs';
+import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -312,13 +312,6 @@ function fakeReq(url, method = 'GET') {
   r.url = url;
   r.method = method;
   r.headers = {};
-  return r;
-}
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url;
-  r.method = method;
-  r.headers = { 'content-type': 'application/json' };
   return r;
 }
 /** 等响应 end/finish：PUT 的应答在写盘之后才发，等它就是等持久化完成。 */

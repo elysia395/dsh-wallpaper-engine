@@ -36,13 +36,13 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable } from 'node:stream';
+
 import { stripComments } from './tools/js-text.mjs';
 // 真源定位：`BASE`（宿主路由前缀）、`src/settings/persistence.js`（客户端差分发送实现）、
 // `registerSettingsRoutes`（路由模块的声明处 + 门面里的调用点）都不写死路径 ——
 // 实现搬家时判据跟着符号走；0 处 / 多处即红（缺锚即红，不回落到默认值）。
 import { locate, locateCallSites } from './tools/source-locator.mjs';
-import { fakeRes } from './tools/fake-http.mjs';
+import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
@@ -99,12 +99,6 @@ const dispose = apply({
 const settingsRoute = routes.find((r) => r.path === SETTINGS_URL);
 
 // ── 收体 / 应答替身（形态抄 test/verify-adapter.mjs 与 verify-cache-dir.mjs）──
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url; r.method = method;
-  r.headers = { 'content-type': 'application/json' };
-  return r;
-}
 function fakeReq(url, method) { return { url, method, headers: {} }; }
 /** 等应答 end/finish —— PUT 的应答在写盘之后才发，等它就是等持久化完成。 */
 async function runHandler(req) {

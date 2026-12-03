@@ -28,8 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable } from 'node:stream';
-import { fakeRes } from './tools/fake-http.mjs';
+import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'cache-dir');
@@ -85,13 +84,6 @@ if (typeof hostMod.applyComponent === 'function') {
 }
 
 /** 带 JSON 请求体的 fake 请求：handler 里是 req.on('data'/'end')，Readable.from 即可。 */
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url;
-  r.method = method;
-  r.headers = { 'content-type': 'application/json' };
-  return r;
-}
 function fakeReq(url, method) {
   return { url, method, headers: {} };
 }

@@ -42,7 +42,7 @@ import { installWeTShim } from './tools/weT-shim.mjs';
 // 两处各留一份就是两处会各自漂的判据面。契约见该文件头（`fnNameBody` 的朴素截断是契约）。
 import { createCheck, normCrlf, braceBody, fnNameBody as fnBody } from './tools/assert-harness.mjs';
 import { runPanelHarness } from './tools/panel-harness.mjs';
-import { fakeRes } from './tools/fake-http.mjs';
+import { fakeRes, fakeReq, fakeReqBody } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -547,17 +547,7 @@ if (typeof hostMod.applyComponent === 'function') {
 //（原生浏览器，载荷走应用源相对路径）那一档由 test/verify-adapter.mjs 另行断言。
 const FENCE_HEADERS = { 'x-dsh-desktop-renderer': '1', 'user-agent': 'Electron/33.2.0' };
 
-function fakeReq(url, headers) {
-  return { url, headers: headers || {}, method: 'GET' };
-}
 /** 带请求体的 fake 请求（settings PUT）：handler 里是 req.on('data'/'end')，用 Readable 即可。 */
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url;
-  r.method = method;
-  r.headers = { 'content-type': 'application/json' };
-  return r;
-}
 /** 等响应 end/finish（PUT 的应答在写盘之后才发，等它就是等持久化完成）。 */
 function waitRes(res) {
   return new Promise((resolveFn) => {

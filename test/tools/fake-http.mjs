@@ -11,7 +11,7 @@
  *   · end 之后 ended = true，并触发 on(finish) 注册的回调；
  *   · 只实现路由处理器真正用到的成员；多出来的行为由用例自己包一层，别往这里加语义。
  */
-import { Writable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 
 /** 假响应：把写入累积进 __state.body 的 Writable。 */
 export function fakeRes() {
@@ -29,5 +29,23 @@ export function fakeRes() {
   Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
   res.__state = state;
   return res;
+
+}
+
+/** 假请求：GET 形态（带 headers 覆写）。 */
+export function fakeReq(url, headers) {
+
+  return { url, headers: headers || {}, method: 'GET' };
+
+}
+
+/** 假请求：带 body 的 POST/PUT 形态（Readable + method/url/headers）。 */
+export function fakeReqBody(url, method, obj) {
+
+  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
+  r.url = url;
+  r.method = method;
+  r.headers = { 'content-type': 'application/json' };
+  return r;
 
 }

@@ -37,6 +37,7 @@ import { stripComments } from './tools/js-text.mjs';
 import { styleText, panelText } from './tools/src-scope.mjs';
 // 单独 import `src/**` 时补上 bundle 作用域的取词层（中文身份；见 test/tools/weT-shim.mjs）。
 import { installWeTShim } from './tools/weT-shim.mjs';
+import { fakeReq } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -190,9 +191,6 @@ const hostMod = await import(pathToFileURL(join(root, 'lib', 'index.js')).href);
 const host = hostMod.default || hostMod;
 const apply = host.apply || (host.inject && host.apply);
 
-function fakeReq(url, headers) {
-  return { url, headers: headers || {}, method: 'GET' };
-}
 function fakeRes() {
   const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
   const res = new Writable({
