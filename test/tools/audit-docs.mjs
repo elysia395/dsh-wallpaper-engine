@@ -80,6 +80,7 @@ const IGNORE = [
   { file: 'scripts/compare-bundle.mjs', path: 'src/styles-shell.js', why: '同上' },
   // —— 以下不是缺陷，逐条写明理由（ADR-0007 第 1/2 问）——
   { file: 'docs/CODE-STRUCTURE.md', line: 987, path: 'scripts/prepare-dependencies.mjs', why: '父仓 dsh-my-ui 的路径；同句已点名该父仓' },
+  { file: 'src/picker/workshop-tags.js', line: 4, path: 'src/lib/tags.ts', why: '外部项目 WallpaperEM 的路径；同句已点名该项目（不是本仓文件）' },
   { file: 'docs/CODE-STRUCTURE.md', line: 987, path: 'src/first-run.js', why: '同上（dsh-my-ui 的相对路径）' },
   { file: 'docs/CODE-STRUCTURE.md', line: 988, path: 'src/main.js', why: '同上（dsh-my-ui 的相对路径）' },
   { file: 'docs/CODE-STRUCTURE.md', line: 998, path: 'src/main.js', why: '同上（dsh-my-ui 的相对路径）' },

@@ -17,7 +17,7 @@
   - [4.3 怎么跑（运行矩阵）](#43-怎么跑运行矩阵)
   - [4.4 覆盖范围](#44-覆盖范围每层各自保证什么)
   - [4.5 怎么写一条新判据](#45-怎么写一条新判据最短路径--十条约定)
-  - [4.6 `test/tools/` 清单（见 CODE-STRUCTURE §12）](./CODE-STRUCTURE.md)
+  - [4.6 `test/tools/` 清单](#46-testtools-清单都没有-ci-消费者)
   - [4.7 约定（十条，守卫会判）](#47-约定十条守卫会判)
   - [4.8 守卫链在哪（`test/run-guards.mjs`）](#48-守卫链在哪testrun-guardsmjs)
   - [4.9 静态门禁（`npm run verify:static`）](#49-静态门禁npm-run-verifystatic)
@@ -199,7 +199,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 | **`test/*-smoke.mjs`（冒烟）** | 节点级行为冒烟：轮换、实时帧回填与身份校验、字体集加载 | `npm run smoke`（在 `verify:all` 里） |
 | **`test/e2e-*.mjs`（端到端）** | 真浏览器路径（需本机 Chromium 系浏览器） | `npm run verify:e2e`（不进 verify 链） |
 | **`test/compat-*.mjs`（适配）** | 真 harness 集成面，三个入口：`compat-harness-live` —— 插件进真实 `@deepseek-ai/dsh` 并启动，断言宿主路由注册可达 / 落盘诊断出现探活标记 / 插件树无加载失败（自带 HOME 隔离与 `DSH_WE_MEDIA_LEGACY=1`，媒体桥等第三方全程不拉起）。**两条安装通道**：`--channel link`（默认，软链工作区）与 `--channel tarball`（先 `npm pack`、再把 **.tgz** 装进去）+ `--fresh` —— **tarball 通道是 `peerDependencies` 能否在安装闭包里解析的唯一判据**（软链不参与依赖解析，结构性地看不见这一类）；它还带"通道自证"（装进去的是真目录而非软链）与两条针对性的失败串断言（`peer validation failed` / `does not resolve from the installation closure`）。CI 里两条通道各跑一步；`compat-harness-surfaces` —— UI 面清单棘轮（已装 harness 的 `dsh-client-ui-*` 与 `test/fixtures/harness-ui-surfaces.json` 做差，**新表面未登记即红**）+ sidebar 源码活判据；`compat-harness-pages` —— 无头浏览器**逐页 DOM/样式断言**（零依赖 CDP 走计算样式探针；`--dump` 为探查模式） | `.github/workflows/harness-compat.yml`（需网络、`dsh` CLI 与 Chromium 系浏览器，不进 verify 链） |
-| **`test/tools/`（工具）** | 诊断 / 分析 / 生成 —— **没有 CI 消费者**，靠手敲（清单见 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12） | 手动 |
+| **`test/tools/`（工具）** | 诊断 / 分析 / 生成 —— **没有 CI 消费者**，靠手敲（清单 = 目录磁盘枚举，无文档名册） | 手动 |
 
 ### 4.2 两档：硬档挡 PR，软档只出声
 
@@ -308,7 +308,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
    否则"零残留"这类判据会在空域上恒真。
 4. **剥注释用字符串感知实现**（`test/tools/js-text.mjs`），别用朴素块注释正则。
 5. **验证判据本身有效**：把判据中和成"永远说没问题"，负对照**必须变红**（§4.7 约定 8）。
-6. 新工具写不写进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12 由作者决定；**不再有"文档名册必须同步"的守卫**（ADR-0017：代码即真相）。
+6. 新工具**不必登记到任何文档名册**；`test/tools/` 的磁盘枚举就是清单（ADR-0017：代码即真相）。
 
 **⚠️ 不要加"守散文"的守卫。** 判据若去正则匹配**文档里的措辞或数字**，它守的就是编辑而不是腐化：
 句子一改写，判据就从"复算"退化成"守住那两句话"。这条边界由
@@ -331,7 +331,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 
 ### 4.6 `test/tools/` 清单（都没有 CI 消费者）
 
-工具很多，清单见 [`CODE-STRUCTURE.md`](./CODE-STRUCTURE.md) §12。该清单是索引快照、不是契约（ADR-0017），`test/tools/` 的磁盘枚举才是权威。
+工具很多，清单就是 `test/tools/` 的磁盘枚举（ADR-0017：落盘的索引会漂，枚举不会）。
 新增工具的约定见 §4.7 约定 4；改「同时是守卫的库」那一族等于改判据，走 `npm run verify:all`。
 
 ### 4.7 约定（十条，守卫会判）
@@ -345,8 +345,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
    合成的 `import … from '…'` 字符串 —— 不剥注释的判据会被自己的负对照绊倒。
 4. **新守卫只按"域"判定，没有登记动作**：判据的域应当**从磁盘枚举**，而不是靠一张手工维护的
    名单 —— 名单漏一行只会让那个文件**静默脱离判据**。
-   旧例外也已撤除：`test/tools/*.mjs` 与 `test/compat-*.mjs` 不必再写进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12
-   （ADR-0017；§12 自己写明是索引快照，漏登与落后都允许）。
+   旧例外也已撤除：`test/tools/*.mjs` 与 `test/compat-*.mjs` 不必登记到任何名册（ADR-0017）。
 5. **负对照必须把变异输入喂进「同一条判据」**：判据只在**一侧**定义 —— 命名函数、
    或命名的正则常量 —— 正判据与负对照都调它。两种写法不算数：
    - ① **只断言某个常量 / 数组不含 X**：判据根本没被执行，判据空转时它照样绿；
@@ -599,7 +598,7 @@ review 失去意义；真正的格式守卫是无尾随空白那两条（CI 的 
 - [ ] 新增了 `src/**` 文件吗？→ 登记进 `INLINE_MODULES` 并给 `markers`。
 - [ ] 新增了设置项吗？→ 只改 `lib/settings-schema.js`，没另写 UI 表。
 - [ ] 新增了路由吗？→ `node test/tools/host-route-index.mjs --write` 重算索引。
-- [ ] 新增了守卫吗？→ 正负对照成对；工具已进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12；没有去守文档散文。
+- [ ] 新增了守卫吗？→ 正负对照成对；新工具已在 `test/tools/` 落盘（无文档名册要同步）；没有去守文档散文。
 - [ ] 新增了 npm 脚本 / 新模块吗？→ **至少真跑一次 `npm run verify`**：新增脚本若引用了未随包发布的
   路径，`test/verify-package-publish.mjs` ⑦ 会红（命令里真有那类引用才需要登记进它的 `DEV_ONLY` 表，
   `lint` / `typecheck` 这种不需要）；新增 `lib/**` / `src/**` 文件会让 `verify-guard-map` ① 报
