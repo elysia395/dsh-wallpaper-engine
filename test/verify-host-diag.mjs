@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDiagTraceKit } from '../lib/diag-trace.js';
 import { stripComments } from './tools/js-text.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
@@ -46,8 +47,7 @@ function section(title) { console.log('\n' + title); }
 // ---------------------------------------------------------------- 夹具与工具
 function scratch(label) {
   const d = join(ISO, label);
-  rmSync(d, { recursive: true, force: true });
-  mkdirSync(d, { recursive: true });
+  freshDir(d);
   return d;
 }
 const diagDir = (d) => join(d, 'diag');

@@ -16,10 +16,11 @@
  *   · 不依赖仓库 fixture：全部在 `.test-cache/scene-probe/` 里现造。
  *   · 覆盖面地板写在 `if` 之外（G 段），跳过项会被点名。
  */
-import { mkdirSync, writeFileSync, rmSync, statSync, readFileSync, utimesSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync, readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createSceneProbeKit } from '../lib/media/scene-probe.js';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'scene-probe-guard');
@@ -34,8 +35,7 @@ function check (name, ok, detail) {
 function section (title) { console.log('\n' + title); }
 
 // ── 沙盒与注入点 ────────────────────────────────────────────────────────────
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 /** 注入点 1：音轨产物落到哪（本守卫自己决定，正是注入点的意义）。 */
 function frameDir (name) {

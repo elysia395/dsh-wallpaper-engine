@@ -23,12 +23,13 @@
  * 判据设计（DEV-GUIDE §4.7）：每条正向判据都配一条**同一段判据代码**跑出来的变异体负对照
  * （源码现场改写，落在 `.test-cache/` 下，不动 `lib/`）；覆盖面地板在 G 段，写在 `if` 之外。
  */
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, rmSync, readdirSync, symlinkSync, lstatSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, readdirSync, symlinkSync, lstatSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTranscodeKit } from '../lib/media/transcode.js';
 import { createVideoPreviewKit } from '../lib/media/video-preview.js';
 import { makeMultiSourceMutants } from './tools/multi-source-mutants.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'cache-prune-guard');
@@ -53,8 +54,7 @@ function check (name, ok, detail) {
 }
 function section (t) { console.log('\n' + t); }
 
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 /**
  * 软链能力探针（判据夹具的**前置条件**，不是判据）：D11/D12 要造一条**悬空软链**

@@ -44,12 +44,12 @@ import { sendJson } from '../lib/json-response.js';   // c.http.sendJson —— 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'system-fonts');
 const CACHE = join(ISO, 'system-fonts.json');
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 /** 环境跳过（**不是通过**）：只有"这条判据在本进程所在的环境里根本跑不了"才计数，末尾必须点名。 */
 let skipped = 0;
 import { createCheck } from './tools/assert-harness.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 const { check, stats } = createCheck();
 const section = (t) => console.log('\n' + t);
 
