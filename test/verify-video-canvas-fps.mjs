@@ -308,27 +308,35 @@ function runRaf(harness, seconds, fps = 60) {
 {
   const PANEL = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
   const BUILD = readFileSync(new URL('../scripts/build-client.mjs', import.meta.url), 'utf8');
-  // ① 只认 isIntersecting：抽屉档 .we-qp 与整库同高，intersectionRatio 永远到不了 0.5。
-  // ② visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来，
-  //    IO 不算 visibility（几何不变仍报 intersecting）⇒ 不补它会卡死在 15fps。
+  // ① 几何真相判定：rect ∩ 视口面积 > 0（抽屉档 ratio 恒小、官方档贴边翻转 IO 可能缺回调，
+  //    都量不过；见本文件 A12 注释与实测记录）。
+  // ② visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来。
   // ③ cleanup 必须复位，否则切走壁纸 tab 后一直是 15fps。
-  const ioShape = /new IntersectionObserver\(\(entries\) => \{\s*\n\s*intersecting = entries\.some\(\(e\) => e\.isIntersecting\);/.test(PANEL)
-    && /threshold: \[0\]/.test(PANEL)
+  const geoShape = /const onScreen = \(\) => \{[\s\S]{0,400}getBoundingClientRect\(\)[\s\S]{0,200}innerWidth[\s\S]{0,120}innerHeight/.test(PANEL)
+    && /Math\.min\(r\.right, vw\) - Math\.max\(r\.left, 0\)/.test(PANEL);
+  const triggerShape = /new IntersectionObserver\(schedule, \{ threshold: \[0\] \}\)/.test(PANEL)
+    && /new MutationObserver\(schedule\)/.test(PANEL)
+    && /addEventListener\("transitionend", onAnim, true\)/.test(PANEL)
+    && /addEventListener\("animationend", onAnim, true\)/.test(PANEL)
+    && /for \(const ms of \[120, 320, 640\]\)/.test(PANEL)
+    && !/intersecting = entries\.some/.test(PANEL)
     && !/intersectionRatio >= 0\.5/.test(PANEL);
   const visGate = /checkVisibility\(\{ visibilityProperty: true \}\)/.test(PANEL)
-    && /new MutationObserver\(apply\)/.test(PANEL)
-    && /weSetEcoDraw\(intersecting && shown\(\)\)/.test(PANEL);
-  const cleanup = /return \(\) => \{[\s\S]{0,300}obs\.disconnect\(\);[\s\S]{0,200}weSetEcoDraw\(false\);/.test(PANEL);
+    && /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(PANEL);
+  const cleanup = /return \(\) => \{[\s\S]{0,600}obs\.disconnect\(\);[\s\S]{0,600}weSetEcoDraw\(false\);/.test(PANEL);
   const refAttached = /ref: ecoRootRef/.test(PANEL);
   // 扇平作用域前提：两个模块都必须在 INLINE_MODULES 里（否则 weSetEcoDraw 是 ReferenceError）。
   const inlined = BUILD.includes("file: 'src/ui/quick-panel.js'") && BUILD.includes("file: 'src/client/media-frame.js'");
-  check('A12 面板接线：isIntersecting + visibility 兜底 + cleanup 复位 + 两模块同属 INLINE_MODULES',
-    ioShape && visGate && cleanup && refAttached && inlined,
-    `io=${ioShape} visibility=${visGate} cleanup=${cleanup} ref=${refAttached} inlined=${inlined}`);
+  check('A12 面板接线：几何真相判定 + IO/Mutation 仅作触发器 + visibility 兜底 + cleanup 复位 + 两模块同属 INLINE_MODULES',
+    geoShape && triggerShape && visGate && cleanup && refAttached && inlined,
+    `geo=${geoShape} trigger=${triggerShape} visibility=${visGate} cleanup=${cleanup} ref=${refAttached} inlined=${inlined}`);
   // 负对照：删掉 cleanup 里的复位，同一条判据必须判红。
-  const mutated = PANEL.replace(/\n\s*weSetEcoDraw\(false\);\n/, '\n');
-  const cleanupMut = /return \(\) => \{[\s\S]{0,300}obs\.disconnect\(\);[\s\S]{0,200}weSetEcoDraw\(false\);/.test(mutated);
+  const cleanupMut = /return \(\) => \{[\s\S]{0,600}obs\.disconnect\(\);[\s\S]{0,600}weSetEcoDraw\(false\);/.test(
+    PANEL.replace(/\n\s*weSetEcoDraw\(false\);\n/, '\n'));
   check('A12 负对照：cleanup 不复位 ⇒ 判红', cleanupMut === false, 'cleanupMut=' + cleanupMut);
+  // 负对照：把几何判定换成只看 CSS 可见，同一条判据必须判红（否则"贴边卡死"回归无守卫）。
+  const mutGeo = /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(PANEL.replace(/onScreen\(\) && shown\(\)/, 'shown()'));
+  check('A12 负对照：去掉几何判定 ⇒ 判红', mutGeo === false, 'mutGeo=' + mutGeo);
 }
 
 const failed = results.filter((r) => !r.ok).length;
