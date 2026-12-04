@@ -315,6 +315,8 @@ function applyGlassLayer() {
   applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
   if (nonGlassMode) {
     document.body.removeAttribute("data-we-composer-native");
+    document.body.removeAttribute("data-we-code-banner-native");
+    document.body.removeAttribute("data-we-code-banner-unstick");
     document.body.removeAttribute("data-we-thinking-native");
     document.body.removeAttribute("data-we-thinking-glass");
     document.body.removeAttribute("data-we-table-readability");
@@ -339,6 +341,11 @@ function applyGlassLayer() {
   // 输入框原生挡（#435）：与 thinkingNative 独立 —— 这一挡只把 composer 退回原生。
   if (selection.composerNative && !skinYield) document.body.setAttribute("data-we-composer-native", "on");
   else document.body.removeAttribute("data-we-composer-native");
+  // 代码块吸顶条两挡（默认关）：与 composerNative 同形 —— 只写门控属性，CSS 在 glass-css.js。
+  if (selection.codeBannerNative && !skinYield) document.body.setAttribute("data-we-code-banner-native", "on");
+  else document.body.removeAttribute("data-we-code-banner-native");
+  if (selection.codeBannerUnstick && !skinYield) document.body.setAttribute("data-we-code-banner-unstick", "on");
+  else document.body.removeAttribute("data-we-code-banner-unstick");
   if (selection.thinkingNative && !skinYield) document.body.setAttribute("data-we-thinking-native", "on");
   else document.body.removeAttribute("data-we-thinking-native");
   const thinkingGlass = selection.thinkingGlass && !selection.thinkingNative && !skinYield;
@@ -438,6 +445,8 @@ function disposeGlassLayer() {
   document.body.removeAttribute("data-we-thinking-glass");
   document.body.removeAttribute("data-we-thinking-native");
   document.body.removeAttribute("data-we-composer-native");
+  document.body.removeAttribute("data-we-code-banner-native");
+  document.body.removeAttribute("data-we-code-banner-unstick");
   document.body.removeAttribute("data-we-table-readability");
   // ⚠️ W5 新增的三个门控属性**也必须在这里撤掉**（与上面两个同批）：
   //    漏掉它们 ⇒ 插件被禁用 / HMR 卸载后，宿主 DOM 上仍留着 `data-we-glass-chat` /

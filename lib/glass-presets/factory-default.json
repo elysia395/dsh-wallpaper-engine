@@ -94,6 +94,8 @@
     "thinkingGlass": false,
     "thinkingNative": false,
     "composerNative": false,
+    "codeBannerNative": false,
+    "codeBannerUnstick": false,
     "glassBootHold": false,
     "assistantBubbleEnabled": false,
     "assistantBubbleCustomColor": false,

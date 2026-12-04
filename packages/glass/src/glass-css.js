@@ -1032,11 +1032,29 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+  /* ── 代码块吸顶条两挡（codeBannerNative / codeBannerUnstick，默认关）──────────────
+     用户口径：代码块滚动贴顶的那条标题条（宿主 .bannerWrap）要能单独退回原生。
+     ① codeBannerNative：宿主不透明底 + 摘霜 + 停掉下面那条滚动裁切动画（判据里挂 :not()）。
+     ② codeBannerUnstick：把宿主写死的 position: sticky 按回 static，标题条随内容滚走。
+     两挡互相独立、可同时开；做法与 composerNative 同形 —— 不靠关规则，而是在**同一载体**上
+     后写一条（后写胜，见上面「吸顶条重铺底板」那段），几何仍归宿主。
+     原生值取宿主静态调色板（浅 neutral-bluish-50 / 深 neutral-bluish-850），与正文原生挡同组兜底。 */
+  body[data-we-code-banner-native][data-we-glass-page][data-we-thinking-glass] [data-chat-flow] .md-code-block > :has(> [data-code-block-banner]) {
+    background-color: var(--dsw-static-neutral-bluish-50, #f9fafb) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  body[data-ds-dark-theme][data-we-code-banner-native][data-we-glass-page][data-we-thinking-glass] [data-chat-flow] .md-code-block > :has(> [data-code-block-banner]) {
+    background-color: var(--dsw-static-neutral-bluish-850, #2c2c2e) !important;
+  }
+  body[data-we-code-banner-unstick][data-we-glass-page][data-we-thinking-glass] [data-chat-flow] .md-code-block > :has(> [data-code-block-banner]) {
+    position: static !important;
+  }
   /* While the toolbar sticks, the original top edge of the backing plate
      scrolls away. Move the shared round clip to the visible edge so the
      plate and scrolling code cannot show through the toolbar's corners. */
   @supports (animation-timeline: view(block 0px)) and (animation-range: exit-crossing) {
-    body[data-we-glass-page][data-we-thinking-glass]:not([data-we-thinking-native])
+    body[data-we-glass-page][data-we-thinking-glass]:not([data-we-thinking-native]):not([data-we-code-banner-native]):not([data-we-code-banner-unstick])
       [data-conversation-scroll] [data-chat-flow] .md-code-block:has(> * > [data-code-block-banner]) {
       animation: we-code-block-clip auto linear both;
       animation-timeline: view(block 0px);

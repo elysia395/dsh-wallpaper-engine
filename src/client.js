@@ -83,6 +83,8 @@ const GLASS_RESIDUE_ATTRS = [
   // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
   // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
   "data-we-composer-native",
+  "data-we-code-banner-native",
+  "data-we-code-banner-unstick",
 ];
 // 挂在**宿主元素**（非 body）上的玻璃属性：用 querySelectorAll 逐个摘。单列一张是判据所需 ——
 // 回收函数的「整页已干净」早退必须把这一族算进去，否则页面上只剩它时不会被清。
@@ -1693,6 +1695,11 @@ function onGlassOpticsSurface(id, enabled) {
 function onTitlebarGlass(e) { setSetting("titlebarGlass", e.target.checked); emit(); }
 // #435：输入框原生挡（只影响 composer，其余玻璃不变）。
 function onComposerNative(e) { setSetting("composerNative", e.target.checked); emit(); }
+// 代码块吸顶条原生实底：只把滚动贴顶的那条标题条退回宿主原生（不透明底 / 无霜 / 无滚动裁切），
+// 代码块正文与其余玻璃不变。门控属性由 packages/glass/src/glass-layer.js 写/撤。
+function onCodeBannerNative(e) { setSetting("codeBannerNative", e.target.checked); emit(); }
+// 代码块标题条不吸顶：把宿主 .bannerWrap 的 sticky 按回 static，标题条随内容滚走。
+function onCodeBannerUnstick(e) { setSetting("codeBannerUnstick", e.target.checked); emit(); }
 // #435 开屏不接管：启动阶段先不挂玻璃门（门控属性由 packages/glass/src/glass-layer.js 扣留），
 // 首次交互或 10s 上限任一先到即放行 —— 只翻存储键，接线与放行探针在玻璃包里。
 function onGlassBootHold(e) { setSetting("glassBootHold", e.target.checked); emit(); }
