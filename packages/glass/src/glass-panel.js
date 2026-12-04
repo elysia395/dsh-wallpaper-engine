@@ -194,9 +194,9 @@ function renderAppearanceGlassSection(ctx) {
       }),
     ),
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-code-banner-native-row" },
-      switchRow(weT("代码块吸顶条原生实底"), sel.codeBannerNative === true, onCodeBannerNative, {
+      switchRow(weT("代码块标题条原生实底"), sel.codeBannerNative === true, onCodeBannerNative, {
         key: prefix + "-code-banner-native",
-        hint: weT("吸顶标题条回到宿主不透明底，摘霜并停掉滚动裁切"),
+        hint: weT("标题条回到宿主不透明底，摘霜并停掉滚动裁切"),
       }),
     ),
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-code-banner-unstick-row" },
@@ -980,15 +980,15 @@ function renderAppearanceGlassSection(ctx) {
                   hint: weT("输入卡片回到宿主不透明底色，其余玻璃不变"),
                   tooltip: weT("只影响对话输入框（composer）：把它的底色退回宿主原值，不再透壁纸、也不再吃玻璃霜。气泡、侧栏、设置窗口的玻璃不受影响；与「思考块液态玻璃」的「原生」挡可以同时开——那一挡只回退正文，本挡只回退输入框。"),
                 }),
-                switchRow(weT("代码块吸顶条原生实底"), sel.codeBannerNative === true, onCodeBannerNative, {
+                switchRow(weT("代码块标题条原生实底"), sel.codeBannerNative === true, onCodeBannerNative, {
                   key: "code-banner-native",
-                  hint: weT("吸顶标题条回到宿主不透明底，摘霜并停掉滚动裁切"),
+                  hint: weT("标题条回到宿主不透明底，摘霜并停掉滚动裁切"),
                   tooltip: weT("只影响代码块滚动贴顶的那条标题条（语言 / 自动换行 / 复制那一行）：把插件为它重铺的玻璃底板与滚动裁切动画退回宿主原生，代码块正文与其余玻璃面不变。"),
                 }),
                 switchRow(weT("代码块标题条不吸顶"), sel.codeBannerUnstick === true, onCodeBannerUnstick, {
                   key: "code-banner-unstick",
                   hint: weT("标题条随代码块一起滚走，不再贴顶"),
-                  tooltip: weT("宿主默认让代码块标题条 sticky 贴顶。打开后把它按回 static：滚动长代码块时标题条跟着内容一起滚走，不再固定在最上面。与「代码块吸顶条原生实底」可同时开。"),
+                  tooltip: weT("宿主默认让代码块标题条 sticky 贴顶。打开后把它按回 static：滚动长代码块时标题条跟着内容一起滚走，不再固定在最上面。与「代码块标题条原生实底」可同时开。"),
                 }),
               ),
         ),

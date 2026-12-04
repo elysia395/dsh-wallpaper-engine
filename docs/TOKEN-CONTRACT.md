@@ -24,33 +24,33 @@
 | 令牌 | 行 | 选择器链 | 归属 |
 |---|---|---|---|
 | `--dsw-alias-bg-layer-1` | src/styles/base.js:61 | `.we-layer` | .we-layer（插件自有元素，卸载即消失） |
-| `--dsw-specific-bubble` | packages/glass/src/glass-css.js:1112 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-block` | packages/glass/src/glass-css.js:1113 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-block-banner` | packages/glass/src/glass-css.js:1114 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-inline-code` | packages/glass/src/glass-css.js:1115 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-tag` | packages/glass/src/glass-css.js:1116 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-segment-unselected` | packages/glass/src/glass-css.js:1117 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-segment-selected` | packages/glass/src/glass-css.js:1118 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-citation` | packages/glass/src/glass-css.js:1119 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-placeholder` | packages/glass/src/glass-css.js:1120 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-specific-bubble` | packages/glass/src/glass-css.js:1126 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-block` | packages/glass/src/glass-css.js:1127 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-block-banner` | packages/glass/src/glass-css.js:1128 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-inline-code` | packages/glass/src/glass-css.js:1129 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-tag` | packages/glass/src/glass-css.js:1130 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-segment-unselected` | packages/glass/src/glass-css.js:1131 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-code-segment-selected` | packages/glass/src/glass-css.js:1132 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-citation` | packages/glass/src/glass-css.js:1133 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
-| `--dsw-alias-markdown-placeholder` | packages/glass/src/glass-css.js:1134 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-specific-bubble` | packages/glass/src/glass-css.js:1117 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-block` | packages/glass/src/glass-css.js:1118 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-block-banner` | packages/glass/src/glass-css.js:1119 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-inline-code` | packages/glass/src/glass-css.js:1120 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-tag` | packages/glass/src/glass-css.js:1121 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-segment-unselected` | packages/glass/src/glass-css.js:1122 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-segment-selected` | packages/glass/src/glass-css.js:1123 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-citation` | packages/glass/src/glass-css.js:1124 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-placeholder` | packages/glass/src/glass-css.js:1125 | `body[data-we-thinking-native] [data-chat-flow], body[data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-specific-bubble` | packages/glass/src/glass-css.js:1131 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-block` | packages/glass/src/glass-css.js:1132 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-block-banner` | packages/glass/src/glass-css.js:1133 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-inline-code` | packages/glass/src/glass-css.js:1134 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-tag` | packages/glass/src/glass-css.js:1135 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-segment-unselected` | packages/glass/src/glass-css.js:1136 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-code-segment-selected` | packages/glass/src/glass-css.js:1137 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-citation` | packages/glass/src/glass-css.js:1138 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
+| `--dsw-alias-markdown-placeholder` | packages/glass/src/glass-css.js:1139 | `body[data-ds-dark-theme][data-we-thinking-native] [data-chat-flow], body[data-ds-dark-theme][data-we-thinking-native] [data-vcp-rawhtml]` | thinking-native（思考块自带开关） |
 
 ## 全量令牌表
 
 | 令牌 | 条数 | 门控 | 行号 | 消费者注记 |
 |---|---|---|---|---|
 | `--dsw-alias-bg-base` | 3 | 玻璃(1) + 壁纸(2) | src/styles/base.js:211, src/styles/base.js:214, src/styles/prismux.js:899 | 页面基底 —— 壁纸可见性的关键前提（transparent） |
-| `--dsw-alias-bg-layer-1` | 20 | 玻璃(19) + 无门控(1) | src/styles/base.js:61, src/styles/panel.js:390, src/styles/panel.js:403, src/styles/prismux.js:900, packages/glass/src/glass-css.js:144, packages/glass/src/glass-css.js:247, packages/glass/src/glass-css.js:345, packages/glass/src/glass-css.js:1654, packages/glass/src/glass-css.js:1725, packages/glass/src/glass-css.js:1736, packages/glass/src/glass-css.js:1761, packages/glass/src/glass-css.js:1766, packages/glass/src/glass-css.js:1775, packages/glass/src/glass-css.js:1866, packages/glass/src/glass-css.js:1871, packages/glass/src/glass-css.js:1941, packages/glass/src/glass-css.js:1950, packages/glass/src/glass-css.js:1961, packages/glass/src/glass-css.js:2157, packages/glass/src/glass-css.js:2162 | 面板层次 1（宿主对话框/侧栏底）；better-sidebar 亦按它上色 |
-| `--dsw-alias-bg-layer-2` | 17 | 玻璃(17) | src/styles/panel.js:393, src/styles/panel.js:406, packages/glass/src/glass-css.js:147, packages/glass/src/glass-css.js:250, packages/glass/src/glass-css.js:346, packages/glass/src/glass-css.js:912, packages/glass/src/glass-css.js:1657, packages/glass/src/glass-css.js:1726, packages/glass/src/glass-css.js:1739, packages/glass/src/glass-css.js:1762, packages/glass/src/glass-css.js:1767, packages/glass/src/glass-css.js:1776, packages/glass/src/glass-css.js:1942, packages/glass/src/glass-css.js:1951, packages/glass/src/glass-css.js:1962, packages/glass/src/glass-css.js:2158, packages/glass/src/glass-css.js:2163 | 面板层次 2 |
-| `--dsw-alias-bg-layer-3` | 16 | 玻璃(16) | src/styles/panel.js:396, src/styles/panel.js:409, packages/glass/src/glass-css.js:150, packages/glass/src/glass-css.js:253, packages/glass/src/glass-css.js:347, packages/glass/src/glass-css.js:1660, packages/glass/src/glass-css.js:1727, packages/glass/src/glass-css.js:1742, packages/glass/src/glass-css.js:1763, packages/glass/src/glass-css.js:1768, packages/glass/src/glass-css.js:1777, packages/glass/src/glass-css.js:1943, packages/glass/src/glass-css.js:1952, packages/glass/src/glass-css.js:1963, packages/glass/src/glass-css.js:2159, packages/glass/src/glass-css.js:2164 | 面板层次 3 |
+| `--dsw-alias-bg-layer-1` | 20 | 玻璃(19) + 无门控(1) | src/styles/base.js:61, src/styles/panel.js:390, src/styles/panel.js:403, src/styles/prismux.js:900, packages/glass/src/glass-css.js:144, packages/glass/src/glass-css.js:247, packages/glass/src/glass-css.js:345, packages/glass/src/glass-css.js:1659, packages/glass/src/glass-css.js:1730, packages/glass/src/glass-css.js:1741, packages/glass/src/glass-css.js:1766, packages/glass/src/glass-css.js:1771, packages/glass/src/glass-css.js:1780, packages/glass/src/glass-css.js:1871, packages/glass/src/glass-css.js:1876, packages/glass/src/glass-css.js:1946, packages/glass/src/glass-css.js:1955, packages/glass/src/glass-css.js:1966, packages/glass/src/glass-css.js:2162, packages/glass/src/glass-css.js:2167 | 面板层次 1（宿主对话框/侧栏底）；better-sidebar 亦按它上色 |
+| `--dsw-alias-bg-layer-2` | 17 | 玻璃(17) | src/styles/panel.js:393, src/styles/panel.js:406, packages/glass/src/glass-css.js:147, packages/glass/src/glass-css.js:250, packages/glass/src/glass-css.js:346, packages/glass/src/glass-css.js:912, packages/glass/src/glass-css.js:1662, packages/glass/src/glass-css.js:1731, packages/glass/src/glass-css.js:1744, packages/glass/src/glass-css.js:1767, packages/glass/src/glass-css.js:1772, packages/glass/src/glass-css.js:1781, packages/glass/src/glass-css.js:1947, packages/glass/src/glass-css.js:1956, packages/glass/src/glass-css.js:1967, packages/glass/src/glass-css.js:2163, packages/glass/src/glass-css.js:2168 | 面板层次 2 |
+| `--dsw-alias-bg-layer-3` | 16 | 玻璃(16) | src/styles/panel.js:396, src/styles/panel.js:409, packages/glass/src/glass-css.js:150, packages/glass/src/glass-css.js:253, packages/glass/src/glass-css.js:347, packages/glass/src/glass-css.js:1665, packages/glass/src/glass-css.js:1732, packages/glass/src/glass-css.js:1747, packages/glass/src/glass-css.js:1768, packages/glass/src/glass-css.js:1773, packages/glass/src/glass-css.js:1782, packages/glass/src/glass-css.js:1948, packages/glass/src/glass-css.js:1957, packages/glass/src/glass-css.js:1968, packages/glass/src/glass-css.js:2164, packages/glass/src/glass-css.js:2169 | 面板层次 3 |
 | `--dsw-alias-bg-mask-1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:246, packages/glass/src/glass-css.js:507 |  |
 | `--dsw-alias-bg-module-platform` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:165, packages/glass/src/glass-css.js:263 |  |
 | `--dsw-alias-bg-multi-select` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:168, packages/glass/src/glass-css.js:266 |  |
@@ -58,23 +58,23 @@
 | `--dsw-alias-border-l1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:226, packages/glass/src/glass-css.js:312 | 边框强调 L1（「边框」滑条） |
 | `--dsw-alias-border-l2` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:227, packages/glass/src/glass-css.js:313 | 边框强调 L2 |
 | `--dsw-alias-border-l2-darkmode-thin` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:228, packages/glass/src/glass-css.js:314 | 深色细边框 |
-| `--dsw-alias-border-l3` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:230, packages/glass/src/glass-css.js:316, packages/glass/src/glass-css.js:1197 |  |
+| `--dsw-alias-border-l3` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:230, packages/glass/src/glass-css.js:316, packages/glass/src/glass-css.js:1202 |  |
 | `--dsw-alias-border-l4` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:231, packages/glass/src/glass-css.js:317 |  |
-| `--dsw-alias-brand-primary` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1205, packages/glass/src/glass-css.js:1395, packages/glass/src/glass-css.js:1673 |  |
-| `--dsw-alias-brand-text` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1206, packages/glass/src/glass-css.js:1396, packages/glass/src/glass-css.js:1674 |  |
-| `--dsw-alias-button-elevated-fill` | 5 | 玻璃(5) | packages/glass/src/glass-css.js:153, packages/glass/src/glass-css.js:256, packages/glass/src/glass-css.js:1728, packages/glass/src/glass-css.js:1778, packages/glass/src/glass-css.js:1964 | 抬高按钮实色（侧栏「新建会话」等） |
+| `--dsw-alias-brand-primary` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1210, packages/glass/src/glass-css.js:1400, packages/glass/src/glass-css.js:1678 |  |
+| `--dsw-alias-brand-text` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1211, packages/glass/src/glass-css.js:1401, packages/glass/src/glass-css.js:1679 |  |
+| `--dsw-alias-button-elevated-fill` | 5 | 玻璃(5) | packages/glass/src/glass-css.js:153, packages/glass/src/glass-css.js:256, packages/glass/src/glass-css.js:1733, packages/glass/src/glass-css.js:1783, packages/glass/src/glass-css.js:1969 | 抬高按钮实色（侧栏「新建会话」等） |
 | `--dsw-alias-button-floating-fill` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:171, packages/glass/src/glass-css.js:269, packages/glass/src/glass-css.js:914 |  |
 | `--dsw-alias-button-floating-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:915 |  |
 | `--dsw-alias-button-ghost-active-fill` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:174, packages/glass/src/glass-css.js:272 |  |
 | `--dsw-alias-button-info-fill` | 1 | UI 配色(1) | src/styles/base.js:473 |  |
 | `--dsw-alias-button-info-hover` | 1 | UI 配色(1) | src/styles/base.js:474 |  |
-| `--dsw-alias-button-primary-dimmed` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1677 |  |
-| `--dsw-alias-button-primary-fill` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1675 |  |
-| `--dsw-alias-button-primary-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1676 |  |
+| `--dsw-alias-button-primary-dimmed` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1682 |  |
+| `--dsw-alias-button-primary-fill` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1680 |  |
+| `--dsw-alias-button-primary-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1681 |  |
 | `--dsw-alias-button-tool-bar-fill` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:177, packages/glass/src/glass-css.js:275 |  |
 | `--dsw-alias-interactive-bg-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:180, packages/glass/src/glass-css.js:278 |  |
-| `--dsw-alias-interactive-bg-hover` | 6 | 玻璃(6) | packages/glass/src/glass-css.js:913, packages/glass/src/glass-css.js:1202, packages/glass/src/glass-css.js:1240, packages/glass/src/glass-css.js:1392, packages/glass/src/glass-css.js:1430, packages/glass/src/glass-css.js:1666 |  |
-| `--dsw-alias-interactive-bg-hover-accent` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1203, packages/glass/src/glass-css.js:1393, packages/glass/src/glass-css.js:1667 |  |
+| `--dsw-alias-interactive-bg-hover` | 6 | 玻璃(6) | packages/glass/src/glass-css.js:913, packages/glass/src/glass-css.js:1207, packages/glass/src/glass-css.js:1245, packages/glass/src/glass-css.js:1397, packages/glass/src/glass-css.js:1435, packages/glass/src/glass-css.js:1671 |  |
+| `--dsw-alias-interactive-bg-hover-accent` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1208, packages/glass/src/glass-css.js:1398, packages/glass/src/glass-css.js:1672 |  |
 | `--dsw-alias-interactive-bg-hover-solid` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:183, packages/glass/src/glass-css.js:281 |  |
 | `--dsw-alias-label-caption` | 2 | 玻璃(2) | src/styles/base.js:375, src/styles/base.js:396 |  |
 | `--dsw-alias-label-deep-diving` | 2 | UI 配色(2) | src/styles/base.js:442, src/styles/base.js:460 |  |
@@ -82,29 +82,29 @@
 | `--dsw-alias-label-dimmed` | 2 | 玻璃(2) | src/styles/base.js:376, src/styles/base.js:397 |  |
 | `--dsw-alias-label-primary` | 2 | 玻璃(2) | src/styles/base.js:371, src/styles/base.js:392 | 正文灰阶（壁纸激活时压暗提对比） |
 | `--dsw-alias-label-primary-dimmed` | 2 | 玻璃(2) | src/styles/base.js:372, src/styles/base.js:393 |  |
-| `--dsw-alias-label-primary-foreground` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1684 |  |
+| `--dsw-alias-label-primary-foreground` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1689 |  |
 | `--dsw-alias-label-secondary` | 2 | 玻璃(2) | src/styles/base.js:373, src/styles/base.js:394 | 次要文字灰阶 |
 | `--dsw-alias-label-tertiary` | 2 | 玻璃(2) | src/styles/base.js:374, src/styles/base.js:395 |  |
 | `--dsw-alias-link` | 3 | UI 配色(3) | src/styles/base.js:441, src/styles/base.js:459, src/styles/base.js:479 |  |
-| `--dsw-alias-markdown-citation` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:186, packages/glass/src/glass-css.js:284, packages/glass/src/glass-css.js:1119, packages/glass/src/glass-css.js:1133 |  |
-| `--dsw-alias-markdown-code-block` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:204, packages/glass/src/glass-css.js:294, packages/glass/src/glass-css.js:946, packages/glass/src/glass-css.js:1113, packages/glass/src/glass-css.js:1127, packages/glass/src/glass-css.js:1781 | markdown 代码块底 |
-| `--dsw-alias-markdown-code-block-banner` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:207, packages/glass/src/glass-css.js:297, packages/glass/src/glass-css.js:947, packages/glass/src/glass-css.js:1114, packages/glass/src/glass-css.js:1128, packages/glass/src/glass-css.js:1782 | markdown 代码条幅底 |
-| `--dsw-alias-markdown-code-segment-selected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:221, packages/glass/src/glass-css.js:309, packages/glass/src/glass-css.js:1118, packages/glass/src/glass-css.js:1132, packages/glass/src/glass-css.js:1786 | 代码卡分段（选中） |
-| `--dsw-alias-markdown-code-segment-unselected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:216, packages/glass/src/glass-css.js:306, packages/glass/src/glass-css.js:1117, packages/glass/src/glass-css.js:1131, packages/glass/src/glass-css.js:1785 | 代码卡分段（未选中） |
-| `--dsw-alias-markdown-inline-code` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:210, packages/glass/src/glass-css.js:300, packages/glass/src/glass-css.js:803, packages/glass/src/glass-css.js:1115, packages/glass/src/glass-css.js:1129, packages/glass/src/glass-css.js:1783 | 行内代码底 |
-| `--dsw-alias-markdown-placeholder` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:189, packages/glass/src/glass-css.js:287, packages/glass/src/glass-css.js:1120, packages/glass/src/glass-css.js:1134 |  |
-| `--dsw-alias-markdown-tag` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:213, packages/glass/src/glass-css.js:303, packages/glass/src/glass-css.js:1116, packages/glass/src/glass-css.js:1130, packages/glass/src/glass-css.js:1784 | markdown 标签底 |
+| `--dsw-alias-markdown-citation` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:186, packages/glass/src/glass-css.js:284, packages/glass/src/glass-css.js:1124, packages/glass/src/glass-css.js:1138 |  |
+| `--dsw-alias-markdown-code-block` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:204, packages/glass/src/glass-css.js:294, packages/glass/src/glass-css.js:946, packages/glass/src/glass-css.js:1118, packages/glass/src/glass-css.js:1132, packages/glass/src/glass-css.js:1786 | markdown 代码块底 |
+| `--dsw-alias-markdown-code-block-banner` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:207, packages/glass/src/glass-css.js:297, packages/glass/src/glass-css.js:947, packages/glass/src/glass-css.js:1119, packages/glass/src/glass-css.js:1133, packages/glass/src/glass-css.js:1787 | markdown 代码条幅底 |
+| `--dsw-alias-markdown-code-segment-selected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:221, packages/glass/src/glass-css.js:309, packages/glass/src/glass-css.js:1123, packages/glass/src/glass-css.js:1137, packages/glass/src/glass-css.js:1791 | 代码卡分段（选中） |
+| `--dsw-alias-markdown-code-segment-unselected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:216, packages/glass/src/glass-css.js:306, packages/glass/src/glass-css.js:1122, packages/glass/src/glass-css.js:1136, packages/glass/src/glass-css.js:1790 | 代码卡分段（未选中） |
+| `--dsw-alias-markdown-inline-code` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:210, packages/glass/src/glass-css.js:300, packages/glass/src/glass-css.js:803, packages/glass/src/glass-css.js:1120, packages/glass/src/glass-css.js:1134, packages/glass/src/glass-css.js:1788 | 行内代码底 |
+| `--dsw-alias-markdown-placeholder` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:189, packages/glass/src/glass-css.js:287, packages/glass/src/glass-css.js:1125, packages/glass/src/glass-css.js:1139 |  |
+| `--dsw-alias-markdown-tag` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:213, packages/glass/src/glass-css.js:303, packages/glass/src/glass-css.js:1121, packages/glass/src/glass-css.js:1135, packages/glass/src/glass-css.js:1789 | markdown 标签底 |
 | `--dsw-alias-scrollbar-bg-l1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:521, packages/glass/src/glass-css.js:532 |  |
 | `--dsw-alias-scrollbar-bg-l2` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:522, packages/glass/src/glass-css.js:533 |  |
 | `--dsw-alias-scrollbar-hover-l1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:523, packages/glass/src/glass-css.js:534 |  |
 | `--dsw-alias-scrollbar-hover-l2` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:524, packages/glass/src/glass-css.js:535 |  |
-| `--dsw-alias-state-business-primary` | 5 | 玻璃(3) + UI 配色(2) | src/styles/base.js:445, src/styles/base.js:462, packages/glass/src/glass-css.js:1204, packages/glass/src/glass-css.js:1394, packages/glass/src/glass-css.js:1678 |  |
-| `--dsw-alias-turn-trigger-bg` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:685, packages/glass/src/glass-css.js:695, packages/glass/src/glass-css.js:1975 |  |
-| `--dsw-alias-turn-trigger-bg-hover` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:688, packages/glass/src/glass-css.js:698, packages/glass/src/glass-css.js:1976 |  |
+| `--dsw-alias-state-business-primary` | 5 | 玻璃(3) + UI 配色(2) | src/styles/base.js:445, src/styles/base.js:462, packages/glass/src/glass-css.js:1209, packages/glass/src/glass-css.js:1399, packages/glass/src/glass-css.js:1683 |  |
+| `--dsw-alias-turn-trigger-bg` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:685, packages/glass/src/glass-css.js:695, packages/glass/src/glass-css.js:1980 |  |
+| `--dsw-alias-turn-trigger-bg-hover` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:688, packages/glass/src/glass-css.js:698, packages/glass/src/glass-css.js:1981 |  |
 | `--dsw-mask-blur` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:508 |  |
-| `--dsw-specific-bubble` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:476, packages/glass/src/glass-css.js:486, packages/glass/src/glass-css.js:1112, packages/glass/src/glass-css.js:1126 |  |
-| `--dsw-specific-input-major` | 4 | 玻璃(4) | packages/glass/src/glass-css.js:473, packages/glass/src/glass-css.js:483, packages/glass/src/glass-css.js:1145, packages/glass/src/glass-css.js:1148 |  |
-| `--dsw-specific-selector` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1965 |  |
+| `--dsw-specific-bubble` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:476, packages/glass/src/glass-css.js:486, packages/glass/src/glass-css.js:1117, packages/glass/src/glass-css.js:1131 |  |
+| `--dsw-specific-input-major` | 4 | 玻璃(4) | packages/glass/src/glass-css.js:473, packages/glass/src/glass-css.js:483, packages/glass/src/glass-css.js:1150, packages/glass/src/glass-css.js:1153 |  |
+| `--dsw-specific-selector` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1970 |  |
 | `--dsw-specific-sidebar-fill` | 7 | 玻璃(5) + 壁纸(2) | src/styles/base.js:217, src/styles/base.js:220, src/styles/shell.js:40, src/styles/prismux.js:474, src/styles/prismux.js:479, src/styles/prismux.js:901, packages/glass/src/glass-css.js:441 | 侧栏填充（宿主 Mica/深色主题各有一份） |
-| `--dsw-specific-sidebar-nav-item-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1664, packages/glass/src/glass-css.js:1745 |  |
-| `--dsw-specific-sidebar-nav-item-hover` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1665, packages/glass/src/glass-css.js:1746 |  |
+| `--dsw-specific-sidebar-nav-item-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1669, packages/glass/src/glass-css.js:1750 |  |
+| `--dsw-specific-sidebar-nav-item-hover` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1670, packages/glass/src/glass-css.js:1751 |  |
