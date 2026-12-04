@@ -12,6 +12,9 @@
  *      `DSH_WE_PREVIEW_WARM=0` 整体关、`DSH_WE_PREVIEW_WARM_MAX` 防异常大库。
  *   ③ **接线**：kernel 返回面暴露 `warmImagePreviews`，会话段用 token 反查 mediaMap 适配出
  *      `warmPreviewThumbs`，清单 rescan 收尾在 faststart 预热之后调用（typeof 守卫保无桩 builder）。
+ *   ④ **预热源解析**：`previewThumbSources()` 只认 `/preview/<token>[?v=]`（URL 源带版本号）、
+ *      排除 `/video-preview/`（token 指向视频文件本身）、非图片源不预热 —— 每条都有条目夹具，
+ *      并用变异体负对照钉住（naive split / 去掉扩展名白名单）。
  *
  * 口径（docs/DEV-GUIDE.md §4.7，与 `verify-video-preview.mjs` 同一套）：
  *   · 期望值从源码自行重推；正向与负对照喂**同一个判据函数**（变异体只改被测源码文本）。
@@ -25,7 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createImagePreviewKit } from '../lib/media/image-preview.js';
+import { createImagePreviewKit, previewThumbSources } from '../lib/media/image-preview.js';
 import { createCheck } from './tools/assert-harness.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -302,18 +305,51 @@ function judgeKernelFace({ text } = {}) {
 }
 
 function judgeSessionAdapter({ text } = {}) {
-  // 适配器：preview URL 尾段 token 反查 mediaMap，与 faststart 同手法；null 条目被滤掉。
-  const body = text.split('const warmPreviewThumbs = (wallpapers, logFn) => {')[1] || '';
+  // 适配器只做"把清单交给 previewThumbSources(墙纸, mediaMap)"，解析规则单测在 I2 段。
+  // 这里同时禁掉手写 split('/').pop() —— 那个形状正是 I2 要防的两类 bug 的来源。
+  const body = text.split('const warmPreviewThumbs = (wallpapers, logFn) =>')[1] || '';
+  const hasImport = /import \{[^}]*previewThumbSources[^}]*\} from '[^']*image-preview\.js';/.test(text);
   const hasAdapter = body.length > 0
-    && /mediaMap\.get\(String\(w\.preview\)\.split\('\/'\)\.pop\(\)\)/.test(body)
-    && /\.filter\(Boolean\)/.test(body)
-    // 绝对路径去重（同一源图可被多条清单项引用）：没有 Set 就会重复预热同一张。
-    && /\[\.\.\.new Set\(/.test(body)
-    && /return warmImagePreviews\(absList, logFn\);/.test(body);
+    && /warmImagePreviews\(previewThumbSources\(wallpapers, mediaMap\), logFn\)/.test(body)
+    && !/split\('\/'\)\.pop\(\)/.test(body);
   // 会话段从 kernel 解构了它；builder 注入也带了适配器。
   const hasDestructure = /pruneImagePreviewCache, warmImagePreviews,/.test(text);
   const hasInject = /warmPreviewThumbs,/.test(text.split('createInventoryBuilder({')[1] || '');
-  return { ok: hasAdapter && hasDestructure && hasInject, detail: `适配器=${hasAdapter} 解构=${hasDestructure} builder 注入=${hasInject}` };
+  return { ok: hasImport && hasAdapter && hasDestructure && hasInject, detail: `import=${hasImport} 适配器=${hasAdapter} 解构=${hasDestructure} builder 注入=${hasInject}` };
+}
+
+// ───────────────────── I2. 预热源解析：preview URL → 源图 ─────────────────────
+// 两类真实条目形状（lib/inventory.js）：URL 源图片的 preview 带 `?v=<lastFetchedAt>`；
+// 单文件视频上传的 preview 是 `/video-preview/<token>`（token 指向视频文件本身）。
+// 旧实现 `split('/').pop()` 一个会漏（token 带 ?v=）、一个会错（把视频当图片抽帧）。
+const THUMB_CASES = [
+  ['直链 preview', [{ preview: '/wep/preview/TOKA' }], ['/lib/a.jpg']],
+  ['URL 源带 ?v=', [{ preview: '/wep/preview/TOKA?v=1699999999' }], ['/lib/a.jpg']],
+  ['带 # 片段', [{ preview: '/wep/preview/TOKA#x' }], ['/lib/a.jpg']],
+  ['视频上传走 /video-preview', [{ preview: '/wep/video-preview/TOKB' }], []],
+  ['视频文件即使走 /preview 也不预热', [{ preview: '/wep/preview/TOKB' }], []],
+  ['缺映射静默跳过', [{ preview: '/wep/preview/NOPE' }], []],
+  ['同一源图去重', [{ preview: '/wep/preview/TOKA' }, { preview: '/wep/preview/TOKA?v=2' }], ['/lib/a.jpg']],
+  ['空 / 缺 preview', [{}, null, { preview: null }], []],
+];
+function judgeThumbSources({ helper } = {}) {
+  const fn = helper || previewThumbSources;
+  const map = new Map([['TOKA', '/lib/a.jpg'], ['TOKB', '/lib/b.mp4']]);
+  const bad = [];
+  for (const [label, input, expect] of THUMB_CASES) {
+    let got;
+    try { got = fn(input, map); } catch (e) { got = ['THREW:' + (e && e.message)]; }
+    const same = Array.isArray(got) && got.length === expect.length && expect.every((x, i) => got[i] === x);
+    if (!same) bad.push(label + ' → ' + JSON.stringify(got));
+  }
+  return { ok: bad.length === 0, detail: bad.length ? '不达预期：' + bad.join('；') : THUMB_CASES.length + ' 条条目形状全部符合' };
+}
+async function pairThumbSources(name, label, transforms) {
+  const pos = judgeThumbSources({});
+  check(name, pos.ok === true, '正向读数：' + pos.detail);
+  const mod = await loadMutant(label, transforms);
+  const mut = judgeThumbSources({ helper: mod.previewThumbSources });
+  check(name + ' —— 负对照（' + label + '）必须判红', mut.ok === false, '变异体读数：' + mut.detail);
 }
 
 function judgeInventoryCall({ text } = {}) {
@@ -394,6 +430,13 @@ pairText('I session 适配器（token 反查 mediaMap）与 builder 注入', jud
   SESSION, [['pruneImagePreviewCache, warmImagePreviews,', 'pruneImagePreviewCache,']]);
 pairText('I inventory rescan 收尾调用（typeof 守卫 + catch 兜底）', judgeInventoryCall, 'inventory-drop',
   INVENTORY, [[`if (typeof warmPreviewThumbs === 'function') {\n      warmPreviewThumbs(payload.wallpapers, log).catch(() => { /* 预热是优化 */ });\n    }`, '']]);
+
+section('I2. 预热源解析：preview URL → 源图（URL 源 ?v= / 视频上传 / 图片白名单 / 去重）');
+await pairThumbSources('I2 preview URL 解析（/preview + 剥 ?# + 排除 /video-preview/ + 去重）', 'thumb-source-naive',
+  [['const m = /\\/preview\\/([A-Za-z0-9_-]+)(?:[?#]|$)/.exec(String(w.preview));',
+    "const m = [null, String(w.preview).split('/').pop()];"]]);
+await pairThumbSources('I2 非图片源不预热（与 /preview 路由同一白名单）', 'thumb-source-no-ext',
+  [['    if (!/\\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(abs)) continue;\n', '']]);
 
 section('J. env 常量钳制与默认（机械文本判据）');
 pairText('J DSH_WE_PREVIEW_CONCURRENCY / GAP / WARM_MAX 钳制与总开关', judgeEnvClamps, 'clamp-drop',
