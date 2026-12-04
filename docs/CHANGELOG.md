@@ -5,7 +5,7 @@
 > 本文件承接原先堆在 README 首页的**版本公告与功能清单**。门面（`../README.md` / `../README.en.md`）
 > 只保留与版本无关的亮点；带版本号、issue 号、性能数字的内容一律记在这里。
 >
-> **当前发布版本：`v1.5.1`**（v1.4.x 已归档为分卷）。
+> **当前发布版本：`v1.5.2`**（2026-12-04；v1.4.x 已归档为分卷）。
 > **历史版本已分卷**：v1.4.x 及更早（v1.4.0 – v1.4.3、v1.3.0 – v1.3.3、v1.2.0、v1.1.0、v1.0.1、v0.x）已按
 > minor 迁到 [`changelog/`](./changelog/)，索引见文末「旧版本（已分卷归档）」；本文件只保留 **v1.5.x**。
 >
@@ -14,26 +14,38 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
-### 未发布（出厂预设「作者自用new」+ 认领门禁改锚 workflow_run，2026-12-03）
+### v1.5.2（外观与玻璃重构 · 安全加固 · 助手回复气泡 · 对话区薄纱 · 第 8 套预设，2026-12-04）
+
+> 本版包含一次较大的外观 / 玻璃重构和一轮安全加固；升级后设置入口与部分默认行为会变化，详见本节末尾「升级注意」。
+
+**本版重点**
+
+- **外观与玻璃**：按 Prismux 重做外观入口，玻璃成为独立主题；Beta 内圆角 + 六大主题基底；思考态大肥鱼默认开启（#455）。
+- **安全加固**：不可信壁纸包不再能读宿主文件或夹带可执行文件，`application` 类型不再登记（#457）。
+- **新功能**：对话区薄纱（#454）、助手回复气泡（#460 / #461）、第 8 套出厂预设（#465）。
+- **修复**：右栏全屏误隐藏（#459 / #463）、轮播组脏 id（#462 / #464）、停用玻璃行残留（#466）。
+- **更新公告**：哨兵升到 `1.5.2`，六条换成本版的外观 / 安全 / 气泡 / 薄纱 / 第 8 套预设。
+
+#### 出厂预设与认领门禁（#465）
 
 - **新增：第 8 套出厂预设「作者自用new」**。来源是作者本机存下的同名快照（`preset-mx7hhcw8-cc1k.json`）——原样烘焙成随包预设 `lib/glass-presets/factory-author-new.json`：163 个设置键（缺键按 `DEFAULTS` 补齐）、字体段 + 内嵌立绘（`mascot-mx0528oeqkyb.png`，52×57 显示盒）。落地时按出厂规矩**把类型档勾满四档**（外观预设不得替用户收窄壁纸分类，见 `verify-presets` 的钉子），其余值逐键保留。面板名字加英文词条；出厂数量由 7 套升到 8 套，清单行数护栏 `PRESET_RETURN_MAX` 必须跟着 +1（否则用户层第 8 个预设会被静默截掉——本次实测踩到，已补注释钉住）。
 
 - **修复：同步 `issue-claim-policy` 的启动失败（认领门禁，issue #458）**。GitHub 对公开仓库默认不再放行 `pull_request_target`，这条工作流从 2026-12-03 起在**启动阶段**就 `startup_failure`，一条 check run 都不产生 ⇒ PR 的 required check 永远缺席，所有 PR（含维护者自己的）都被挡成 BLOCKED。现在改成锚在 CI 工作流 `verify` 的完成事件（`workflow_run`）：仍由基仓库、默认分支的工作流与令牌执行，**绝不**检出或执行 PR 树里的代码；只有 `pull_request` 触发的 verify 才判定，fork PR 给空数组时按 head SHA 反查关联 PR；`workflow_dispatch` 保留为人工补跑入口。`verify-issue-claim-policy` 的守卫同步改写（并加一条"不许退回 `pull_request`"的负判据——fork PR 的令牌只读，`checks.create` 会 403），CONTRIBUTING 的部署边界说明同步更正。另补一层定时兜底（每 6 小时）：首次贡献者的 fork PR 在维护者批准 CI 前不会跑 `verify`，只改 PR 正文也不会重新触发判定 —— 没有兜底时这两类 PR 永远得不到「创建后解释并关闭」。
 
-### 未发布（轮播组脏 id，#462）
+#### 修复：轮播组脏 id（#462 / #464）
 
 - **修复：删除壁纸后，轮播编辑器里的「已选 N 个」比实际多（#462）**。轮播组存的是壁纸 id，删除壁纸时没回收，而编辑器直接数原始数组长度；被删的那张没有卡片可点，全不勾也会剩 1，保存还会把脏 id 写回配置。现在进入草稿（`startEditGroup`）、从播放列表导入（`importPlaylistIntoDraft`）与落盘（`saveEditingGroup`）三处都按「库存里是否还存在」对账并去重（只查存在性，不碰浏览筛选/隐藏），删除入口（移除自定义 / 真删）再把 id 从所有组与当前草稿里摘掉。轮播运行路径本来就走 `groupWallpapers()` 过滤，功能不受影响；本轮修的是数字与落盘卫生。
 
-### 未发布（右栏全屏误隐藏对话列，2026-12-03）
+#### 修复：右栏全屏误隐藏对话列（#459 / #463）
 
 - **修复：会话 A 的右栏全屏（文件预览 / editor）时切到会话 B，B 的整个对话列被隐藏（#459）**。根因是全屏判据用 `:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open])` 做全域匹配——宿主把**每个已挂载会话**的右栏面板都留在 DOM 里（非当前会话只是被祖先 `hidden`），切走后旧会话那份仍带 `-open`，当前会话的 `[data-slot="main.conversation"]` 被一起 `visibility:hidden`。改为宿主 AppFrame 的 `data-rightbar-fullscreen`（整页只有一个 frame，只反映**当前会话**是否全屏）。判据 `verify-host-paint-scope` 的 H5 同步换锚点，负对照由「fullscreen 改 push」改为「属性名改错」。
 
-### 未发布（助手回复气泡，2026-12-03）
+#### 新增：助手回复气泡（#456 / #460 / #461）
 
 - **新增：「扩展 → 助手回复气泡」模块（默认关，`assistantBubbleEnabled`）**。壁纸在台时，给助手回复的 markdown 根垫一层**随内容收缩**的气泡（半透明底 + 边框 + 阴影），亮色壁纸下的正文更好读。颜色跟随玻璃配色，非玻璃态回退宿主表面色（不硬编码深浅）；雾化可调（`assistantBubbleBlur`，0–60px，**默认 0 = 只垫底色不模糊**，合成开销最低）；只在有壁纸时生效，关闭即逐字节恢复。落点：`src/extensions/ext-assistant-bubble.js`（扩展岛）、`src/extensions/assistant-bubble-layer.js`（CSS 注入 + 两个 body 变量）、两个设置键与 `assistantBubble` 复位组；选择器按 #456 的实测形态（三层 `> * > * > * >` 绕过 `display: contents`，属性值不加引号，`div[class*=markdown]` 抗哈希）。七套出厂预设（当时为七套）与设置夹具同步；判据由 `verify-client`（扩展页六张卡 / order）与 `verify-scene-live`（模块并集 / 页签划分）覆盖。
 - **参数补齐（同日）**：自定义背景色 + 色板、不透明度、背景雾化、圆角与左下角圆角、内边距（上下 / 左右）、最大宽度（0 = 跟随内容列）、边框、阴影 —— 默认值全在 `DEFAULTS.assistantBubble*`，且只在开关打开时参与绘制。
 
-### 未发布（对话区薄纱设置，2026-12-02）
+#### 外观与玻璃重构（#455）
 
 - **改：玻璃主题按「深色底 + 白字 + 文字阴影」保证壁纸上的可读性**。玻璃主题以 `colorScheme: 'dark'` 注册（继承深色令牌），修复：关掉玻璃子包后仍可能被抢回玻璃主题——玻璃外观全部由该子包注入，行停用时主包会得到一个没有配方的透明底。现在主包新增 `glassComponentAvailable()`：apply / reassert / 启动恢复 / 胶囊点击都先看行状态，玻璃行没跑时不写宿主主题、回落到宿主浅/深偏好，并在外观「主题配色」给出说明。
 
@@ -51,13 +63,42 @@
 
 文字阴影不再强制：**首次进入玻璃态时默认开启**，之后按「上次玻璃态里的选择」恢复（localStorage 记忆；在玻璃态里关掉或打开都会记住）；**离开玻璃态时把浅/深色恢复到进入前的值**，不会因为逛一圈玻璃而改掉原模式的设置。字体页的「文字阴影」开关全程可用，不再禁用。
 
-- **删：「主题随壁纸」整套用户面**。玻璃成为独立主题后，"按壁纸自动切深/浅"与三态胶囊是同一件事的两种表达 ⇒ 移除面板开关、`themeFollow` 设置键、`onToggleThemeFollow` 处理器与 `themeFollowAttach` 接线；首装作者深色与预设主题段改走 `glassThemeSetHostPreference`。`src/theme-follow.js` 暂时保留（`themeFollowSchemeColorOf` / `themeFollowModeColorOf` 仍是画布兜底底色的取色来源，已无主题写入路径）；其守卫删掉了设置/面板/持久化/接线四组已失效的判据。七套出厂预设补齐 PR #455 新增的 7 个设置键（此前一直缺，`verify-presets` 在 PR 上是红的）。
+- **删：「主题随壁纸」整套用户面**。玻璃成为独立主题后，"按壁纸自动切深/浅"与三态胶囊是同一件事的两种表达 ⇒ 移除面板开关、`themeFollow` 设置键、`onToggleThemeFollow` 处理器与 `themeFollowAttach` 接线；首装作者深色与预设主题段改走 `glassThemeSetHostPreference`。`src/theme-follow.js` 暂时保留（`themeFollowSchemeColorOf` / `themeFollowModeColorOf` 仍是画布兜底底色的取色来源，已无主题写入路径）；其守卫删掉了设置/面板/持久化/接线四组已失效的判据。出厂预设补齐 PR #455 新增的 7 个设置键（此前一直缺，`verify-presets` 在 PR 上是红的）。
 
-- **改：思考态动图加总开关（`thinkingIndicatorEnabled`，默认关）**。关着时客户端不解析图标、不改文案、不挂 MutationObserver / 轮播定时器，已注入的节点在切换瞬间由 `disposeThinkingIndicatorRuntime` 全部撤除并还原 DSH 原生思考指示；卡片只留开关与「已关闭」说明。已导入的动图、尺寸与语录设置保留，重新打开即恢复。
+- **改：思考态动图默认开启（总开关 `thinkingIndicatorEnabled`）**。关着时客户端不解析图标、不改文案、不挂 MutationObserver / 轮播定时器，已注入的节点在切换瞬间由 `disposeThinkingIndicatorRuntime` 全部撤除并还原 DSH 原生思考指示；卡片只留开关与「已关闭」说明。已导入的动图、尺寸与语录设置保留，重新打开即恢复。
 
 - **改：「玻璃」不再是第三态主题模式，而是宿主 `theme` 服务里注册的独立主题（`wallpaper-glass`）**。`ctx.theme.register({ id, tokens })` 注册后 `setTheme('wallpaper-glass')`，胶囊显示改读 `getTheme().active`；订阅 `theme/change` 回写 `data-we-theme-mode`，DSH 外观被外部改动时把本地 `themeMode` 追平（不再抢回用户选择）。预设套用补显式 `setTheme`，卸载补 `unregister`。主题定义显式声明 `colorScheme: 'dark'`（缺它会退回未定义配色，整片面板变不透明浅底）；token 覆盖只保留静态安全的一条 `--dsw-alias-bg-base: transparent`（扁平值，不支持按明暗分档）；`bg-layer-*` 等表面 token 依赖用户滑杆，仍由 `glass-css.js` 按同一张配方表统一接管。
 
+#### 对话区薄纱（#454）
+
 - **新增：对话区薄纱（`chatVeil`，0–90%，默认 0 = 现状）**。参考 Prismux 的 non-glass veil：不在文字后面做描边、也不按需开关一块底，而是给「文字承载面」一层**常驻、可调**的主题底薄纱（消息滚动容器 `[data-conversation-scroll]` 与会话头 `header:has([data-conversation-tabs])` 的 `background-color`），壁纸只透出一部分；0 时权重为 0、逐字节维持现状。设置行在「播放 → 明暗与透明」，方向与壁纸透明度相反（那个让壁纸淡出，这个给文字一面底）。判据：`verify-readability` 新增 I1–I3；设置规范化夹具按 `host:chatVeil` / `client:chatVeil` 重录（有意的漂移）。
+
+#### 安全加固（#457）
+
+- **加固：不可信壁纸包不再能读宿主文件、夹带可执行文件或调用宿主接口（#457）**。
+  - `project.json` 的 `file` / `preview` / `slides` / `preset.customdirectory` 全部走路径围栏：词法包含判定 + `lstat` / `realpath` 失败即拒绝；越界 `file` 整条丢弃，越界 `preview` 只丢预览，`slides` 逐条过滤，越界声明不再拿去探存在性。
+  - 工坊包落盘**前**安检：可执行 / 系统脚本扩展名、非 `web` 包的 `.js`、`MZ` + `PE` 伪装、符号链接、`application` 类型一律拒绝；先安检后删旧目录，失败保留上一份完好副本。
+  - `/upload` 校验首块 12–16 字节魔数（PNG / JPEG / WebP / GIF / MP4），伪装扩展名回 415 并清 `.tmp`。
+  - 壁纸入口 HTML 的**顶层导航**下发 `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'`；iframe 装载路径不加（保持已验证的渲染链）。
+  - 注入标记从固定字面量改成每进程随机；渲染页 `src` / `mediaBase` 只放行同源或本机回环；occlusion 桥补 `origin` 校验；macOS Keychain 改 `security -i` + stdin；Linux MPRIS / Spotify 封面走安全抓取器；缓存 ffmpeg 解析后按摘要复核；Windows junction 判定修正。
+  - **行为变更**：`application` 类型壁纸不再被登记（对齐 WE 2.8.49 的下架策略）；本地残留会从清单里消失。
+
+#### 修复：停用玻璃行后的残留（#466）
+
+- **修复：停用玻璃组件行后，左栏 / 标题栏 / 内容面仍残留玻璃，只有刷新才回到原生（#466）**。`disposeGlassLayer` 撤的 6 个名字此前不在主包回收表里（`data-we-composer-native`、`data-we-titlebar-anchor`、`--we-mask-strength`、`--we-left-sidebar-fidelity`、`--we-hovercard-blur`、`--we-hovercard-alpha`）；现在补齐，并新增 `verify-glass-residue` 双向对账（teardown ⊆ 回收表、回收表 ⊆ teardown）。
+
+#### 内部：拆分、去重与文档校正（#466）
+
+- **内部：客户端 / 测试拆分、重复实现合并、文档与 ADR 校正（#466）**。`src/client.js` 的皮肤互操作 / 确认行 / 首帧门拆到独立模块；`download-manager` 的扫码登录族拆出；`verify-scene-live` 的 3.7k 行挂载台拆到 `test/tools/panel-harness.mjs`；测试假对象 / 目录重建 / 断言打点器收成共享实现；注释与 ADR 去掉失效引用与状态台账。用户不可见。
+
+#### 升级注意
+
+- **「主题随壁纸」移除**：旧配置中的该键不再生效；玻璃以独立主题 `wallpaper-glass` 注册，重启后由插件幂等恢复。
+- **`application` 类型壁纸不再登记**：本地若还有这类残留，会从清单里消失。
+- **外观入口锁定**：浅 / 深色模式下「玻璃圆角」「Beta」不可点；玻璃态下「对话区薄纱」锁定；Beta 开启后「主题模式」整卡封禁。参数都保留，切回对应状态即恢复。
+- **思考态动图默认开启**（`thinkingIndicatorEnabled: true`）；助手回复气泡默认关；对话区薄纱默认 0。
+- **Beta 依赖较新的 Electron / Chromium**（`color-mix`、`:has`、SVG `<mask>`）；旧宿主可能无法呈现内圆角 / 主题基底效果。
+
 ### v1.5.1（纯文案版：更新公告换血成工坊公告 · 插件描述补上创意工坊 · 公告字号缩小，2026-12-02）
 
 > **本版没有功能代码变更**：运行时逻辑与 v1.5.0 逐字节相同，进包的只有更新公告、它的英文词条、公告样式与插件描述（`locale/*.json` / `plugin-detail.*.md`）。发它的原因：v1.5.0 发到 npm 时更新公告没跟上（哨兵仍是 1.4.1 的、正文还是 1.4.1 那版），**创意工坊 / Steam 扫码登录 / 壁纸来源标记三个大功能在公告里一条都没讲** —— 本版把公告补上。

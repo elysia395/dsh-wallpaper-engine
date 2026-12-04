@@ -9,35 +9,85 @@
 > **Version numbers, issue numbers and performance figures live here**, not on the front page
 > (`README.md` / `README.en.md` keep only version-independent highlights).
 >
-> **Current released version: `v1.5.1`** (1.4.x archived as a volume).
+> **Current released version: `v1.5.2`** (2026-12-04; 1.4.x archived as a volume).
 >
 > **Older versions are archived**: v1.4.x and older (v1.4.0 – v1.4.3, v1.3.0 – v1.3.3, v1.2.0, v1.1.0, v1.0.1, v0.x) moved to
 > [`changelog/`](./changelog/); the index is at the end of this file. This file keeps **v1.5.x** only.
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
-### Unreleased (new factory preset "作者自用new" + claim gate re-anchored on workflow_run, 2026-12-03)
+### v1.5.2 (appearance & glass rebuild · security hardening · assistant bubble · conversation veil · 8th preset, 2026-12-04)
+
+> This release contains a large appearance/glass rebuild and a security hardening pass. Menu placement and a few defaults change; see the Upgrade notes at the end of this section.
+
+**Highlights**
+
+- **Appearance & glass**: Prismux-based rebuild; glass becomes a standalone theme; Beta inner-radius glass + six theme bases; whale thinking indicator on by default (#455).
+- **Security**: untrusted wallpaper packs can no longer read host files or carry executables; `application` wallpapers are no longer listed (#457).
+- **New**: conversation veil (#454), assistant reply bubble (#460 / #461), 8th factory preset (#465).
+- **Fixed**: fullscreen right panel hiding the wrong conversation (#459 / #463), stale rotation ids (#462 / #464), glass residue after disabling the glass row (#466).
+- **Update notice**: sentinel bumped to `1.5.2`; the six callouts now cover the appearance / security / bubble / veil / 8th-preset changes.
+
+#### Factory preset & claim gate (#465)
 
 - **New: the 8th factory preset, “作者自用new” (author's own, new)**. Baked verbatim from the author's local snapshot (`preset-mx7hhcw8-cc1k.json`) into the shipped preset `lib/glass-presets/factory-author-new.json`: 163 settings keys (missing ones filled from `DEFAULTS`), the font segment plus an embedded mascot (`mascot-mx0528oeqkyb.png`, 52×57 box). One deliberate normalisation: the wallpaper type filter is set to all four kinds — a look preset must never narrow a user's library (the `verify-presets` nail). The panel gains an English name, the factory count goes 7 → 8, and the list-row guard `PRESET_RETURN_MAX` had to grow by one too (otherwise the 8th user preset is silently truncated — hit for real during this change, now pinned by a comment).
 
 - **Fixed: the `issue-claim-policy` claim gate failing at startup (issue #458)**. GitHub no longer allows `pull_request_target` on public repositories by default, so since 2026-12-03 this workflow died with `startup_failure` before any job ran: no check run was ever created, the required check was always missing, and every PR — maintainers' included — stayed BLOCKED. It is now anchored on the CI workflow `verify` finishing (`workflow_run`): it still runs from the base repository, with the default branch's workflow file and token, and still never checks out or executes PR-controlled code. Only `pull_request`-triggered verify runs are judged; when a fork PR gives an empty `pull_requests` array the PR is looked up by head SHA; `workflow_dispatch` stays as the manual re-run entry point. The `verify-issue-claim-policy` guard is rewritten to match (including a negative assertion that it must not fall back to plain `pull_request` — a fork PR's token is read-only, so `checks.create` would 403), and CONTRIBUTING's deployment-boundary note is corrected. A 6-hourly `schedule` backfill covers the PRs that never produce a `workflow_run` at all: first-time fork contributors' PRs sit unapproved until a maintainer allows CI, and body-only edits do not re-trigger `pull_request`; without it those PRs would never be explained and closed.
 
-### Unreleased (stale wallpaper ids in rotation groups, #462)
+#### Fixed: stale rotation ids (#462 / #464)
 
 - **Fixed: after deleting a wallpaper, the rotation editor's "N selected" was higher than reality (#462)**. Rotation groups store wallpaper ids, deletion never removed them, and the editor counted the raw array; the deleted wallpaper has no card to uncheck, so even unchecking everything left one behind — and saving wrote the stale id back. Now entering the draft (`startEditGroup`), importing a playlist (`importPlaylistIntoDraft`) and saving (`saveEditingGroup`) all reconcile against the inventory (existence only — browse filters / hidden are left alone), and both delete paths remove the id from every group and the open draft. Rotation playback was never affected (`groupWallpapers()` filters by inventory); this fixes the count and the persisted config.
 
-### Unreleased (right panel fullscreen hid the wrong conversation, 2026-12-03)
+#### Fixed: right-panel fullscreen hid the wrong conversation (#459 / #463)
 
 - **Fixed: with session A's right panel in fullscreen (file preview / editor), switching to session B hid B's entire conversation column (#459)**. The fullscreen predicate used `:has([data-sidebar-right-panel="fullscreen"][data-sidebar-right-open])` as a page-wide signal — the host keeps every mounted session's right panel in the DOM (inactive ones are only hidden by an ancestor), so the old session's still-open panel matched and the current session's `[data-slot="main.conversation"]` was `visibility:hidden` along with it. It now keys off the host AppFrame's `data-rightbar-fullscreen` (there is exactly one frame, and it only reflects whether the **current** session is fullscreen). The H5 check in `verify-host-paint-scope` follows the new anchor; its negative control changed from "rename fullscreen to push" to "corrupt the attribute name".
 
-### Unreleased (assistant reply bubble, 2026-12-03)
+#### New: assistant reply bubble (#456 / #460 / #461)
 
-- **New: an "Assistant reply bubble" module under Extensions (off by default, `assistantBubbleEnabled`)**. While a wallpaper is showing, each assistant reply's markdown root gets a bubble that **shrinks to fit its content** (translucent fill + border + shadow), so the text stays readable over bright wallpapers. Its colour follows the glass palette and falls back to the host surface colour outside glass mode (never a hard-coded light/dark value); blur is adjustable (`assistantBubbleBlur`, 0–60px, **default 0 = fill only, no blur**, the cheapest option); it only applies while a wallpaper is active, and turning it off restores the original rendering byte for byte. Wiring: `src/extensions/ext-assistant-bubble.js` (island), `src/extensions/assistant-bubble-layer.js` (CSS injection + two body variables), two settings keys and an `assistantBubble` reset group; the selector follows the form measured in #456 (the three-level `> * > * > * >` hop around `display: contents`, unquoted attribute values, `div[class*=markdown]` against hash churn). The factory presets (seven at the time) and the settings fixture are updated; `verify-client` (six extension cards / order) and `verify-scene-live` (module union / tab partition) cover it.
+- **New: an "Assistant reply bubble" module under Extensions (off by default, `assistantBubbleEnabled`)**. While a wallpaper is showing, each assistant reply's markdown root gets a bubble that **shrinks to fit its content** (translucent fill + border + shadow), so the text stays readable over bright wallpapers. Its colour follows the glass palette and falls back to the host surface colour outside glass mode (never a hard-coded light/dark value); blur is adjustable (`assistantBubbleBlur`, 0–60px, **default 0 = fill only, no blur**, the cheapest option); it only applies while a wallpaper is active, and turning it off restores the original rendering byte for byte. Wiring: `src/extensions/ext-assistant-bubble.js` (island), `src/extensions/assistant-bubble-layer.js` (CSS injection + two body variables), two settings keys and an `assistantBubble` reset group; the selector follows the form measured in #456 (the three-level `> * > * > * >` hop around `display: contents`, unquoted attribute values, `div[class*=markdown]` against hash churn). The factory presets (seven at the time; now eight) and the settings fixture are updated; `verify-client` (six extension cards / order) and `verify-scene-live` (module union / tab partition) cover it.
 - **Parameters (same day)**: custom background colour + swatches, opacity, background blur, corner radius and bottom-left corner, padding (vertical / horizontal), max width (0 = follow the content column), border, shadow — every default lives in `DEFAULTS.assistantBubble*`, and none of them paint unless the switch is on.
 
-### Unreleased (conversation veil setting, 2026-12-02)
+#### Appearance & glass rebuild (#455)
+
+- **Appearance & glass rebuilt around Prismux.** The Appearance tab now has four sections (Theme colours / Glass corners / Typography / Beta); the whole UI is tighter and scrolls normally.
+- **Glass is a standalone DSH theme** (`wallpaper-glass`, `colorScheme: dark`); the top capsule reads the host theme snapshot. The old "theme follows wallpaper" surface is gone — its setting key no longer has an effect.
+- **Beta: single-layer SVG-masked inner-rounded glass + six theme bases** (Pure official + five optical bases); global glass presets in five levels plus a fidelity floor and accent/glass colour; groups that are not enabled stay collapsed.
+- **Glass corners / workbench surfaces** are unified to Off / Follow / Custom; content surfaces moved under "more workbench surfaces"; the old liquid-glass preview strip is gone.
+- **Thinking indicator on by default**: 143-frame whale + rotating hotwords; DSH native / whale / custom GIF·PNG·WebP (15 MB, 28–48px, pixel-crisp), and switching it off restores the native indicator.
+- **Typography / palette / sidebar**: three typography cards with live preview and built-in family-key mapping; a 14px rounded colour popover for global colour, caret and five element colours; the sidebar wallpaper list renders every item before measurement; an import-wallpaper button; the playback/sound panel is reordered.
+- **Stability fixes**: restart falling back to light, a one-frame glass flash at launch, the `theme/change` loop, residual glass/corners in light/dark, double darkening in the Beta right column, and more.
+- **Behaviour changes**: in light/dark mode the glass-corner and Beta entries are locked; in glass mode the conversation veil is locked; with Beta on the theme-mode card is fenced. All values are preserved and come back when the state changes.
+
+#### Conversation veil (#454)
 
 - **New: conversation veil (`chatVeil`, 0–90%, default 0 = current behaviour)**. Mirrors Prismux's non-glass veil: instead of outlining the text or switching a plate on only when it fails, the text-bearing surface gets an **always-on, adjustable** theme-coloured veil (the `background-color` of the message scroll container `[data-conversation-scroll]` and the session header `header:has([data-conversation-tabs])`) so the wallpaper only shows through partially; at 0 the weight is 0 and the rendering is byte-identical to before. The row lives under Playback → Brightness & transparency, the opposite direction from wallpaper opacity (that one fades the wallpaper out, this one puts a floor under the text). Guard: `verify-readability` I1–I3; the settings-sanitize fixture was re-recorded for `host:chatVeil` / `client:chatVeil` (intentional drift).
+
+#### Security hardening (#457)
+
+- **Untrusted wallpaper packs can no longer read host files, carry executables or call host APIs (#457).**
+  - `project.json`'s `file` / `preview` / `slides` / `preset.customdirectory` now go through the path fence: lexical containment plus `lstat` / `realpath`, failing closed; an out-of-bounds `file` drops the entry, an out-of-bounds `preview` drops only the preview, `slides` are filtered one by one, and out-of-bounds declarations are no longer probed for existence.
+  - Workshop packages are inspected **before** install: executable/system-script extensions, `.js` in non-`web` packages, `MZ` + `PE` disguises, symlinks and `application` type are rejected; the old copy is removed only after the check, so a rejected package leaves the previous good copy intact.
+  - `/upload` checks the first 12–16 bytes for magic numbers (PNG / JPEG / WebP / GIF / MP4); a disguised extension gets 415 and the `.tmp` is removed.
+  - Wallpaper entry HTML gets `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'` on **top-level navigation**; the iframe path is unchanged (the already-verified rendering chain).
+  - The injection marker is now per-process random; the renderer's `src` / `mediaBase` only allow same-origin or loopback; the occlusion bridge checks `origin`; macOS Keychain moves to `security -i` + stdin; Linux MPRIS / Spotify covers go through the safe fetcher; cached ffmpeg is re-checked against its digest; the Windows junction check is fixed.
+  - **Behaviour change**: `application` wallpapers are no longer registered (matching WE 2.8.49); local leftovers disappear from the inventory.
+
+#### Fixed: glass residue after disabling the glass row (#466)
+
+- **After disabling the glass component row, the left sidebar / titlebar / content surfaces kept glass until a page refresh (#466).** Six names that `disposeGlassLayer` removes were missing from the main bundle's reclaim table (`data-we-composer-native`, `data-we-titlebar-anchor`, `--we-mask-strength`, `--we-left-sidebar-fidelity`, `--we-hovercard-blur`, `--we-hovercard-alpha`). They are now covered, and `verify-glass-residue` checks both directions (teardown ⊆ reclaim table, reclaim table ⊆ teardown).
+
+#### Internal: splits, dedupe and docs (#466)
+
+- **Internal: client/test splits, duplicate-helper consolidation and docs/ADR cleanup (#466).** `src/client.js`'s skin interop / confirm rows / first-frame gate moved to dedicated modules; `download-manager`'s QR sign-in family split out; `verify-scene-live`'s 3.7k-line panel harness moved to `test/tools/panel-harness.mjs`; fake HTTP objects, fresh-dir setup and assertion harnesses became shared implementations; stale references and status ledgers were removed from comments and ADRs. No user-visible change.
+
+#### Upgrade notes
+
+- **"Theme follows wallpaper" removed**: its setting key no longer has an effect; glass is registered as the standalone `wallpaper-glass` theme and restored idempotently after a restart.
+- **`application` wallpapers are no longer registered**: local leftovers disappear from the inventory.
+- **Appearance entries are locked**: in light/dark mode the glass-corner and Beta entries cannot be opened; in glass mode the conversation veil is locked; with Beta on the theme-mode card is fenced. Values are preserved and come back when the state changes.
+- **Thinking indicator is on by default** (`thinkingIndicatorEnabled: true`); assistant reply bubble is off by default; conversation veil defaults to 0.
+- **Beta needs a recent Electron / Chromium** (`color-mix`, `:has`, SVG `<mask>`); older hosts may not render the inner-radius / theme-base effects.
+
 ### v1.5.1 (copy-only release: update notice rewritten as the Workshop notice · plugin description mentions the Workshop · smaller notice type, 2026-12-02)
 
 > **No functional code changed in this release**: the runtime is byte-for-byte identical to v1.5.0; only the update notice, its English strings, the notice styles and the plugin description (`locale/*.json` / `plugin-detail.*.md`) ship. Why it exists: when v1.5.0 went to npm the update notice had not caught up (the sentinel was still 1.4.1's and the body was still the 1.4.1 text), so **the update notice said nothing about the three biggest additions — Workshop downloads / Steam QR sign-in / wallpaper source badges**. This release ships the notice.
