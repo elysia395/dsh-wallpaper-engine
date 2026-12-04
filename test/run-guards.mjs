@@ -227,6 +227,8 @@ const VERIFY_STEPS = [
   step('test/verify-url-import-route.mjs'),
   // 方向筛选（#304）：图片文件头 / MP4 tkhd 的宽高解析（合成夹具，不读真实媒体）。
   step('test/verify-media-size.mjs'),  step('test/verify-video-preview.mjs'),
+  // #469 图片缩略图闲时预热：双队列让路 / 串行呼吸 / 冷却 / env 逃生口 / 接线（同 image-preview 语义相邻）。
+  step('test/verify-image-preview-warm.mjs'),
   step('test/verify-asset-paths.mjs'),
   step('test/verify-settings-schema-exports.mjs'),
   // ADR-0014 S3/S5 的四条新判据（P2-5b）。全部 hard：

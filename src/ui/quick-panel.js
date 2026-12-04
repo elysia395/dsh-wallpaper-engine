@@ -1085,6 +1085,27 @@
         window.removeEventListener("resize", measure);
       };
     }, [qpTab]);
+    // ── 面板可见时的节能绘制档（#469）────────────────────────────────────────
+    // 视频壁纸的画布绘制仍按 30fps 全速吃 GPU（4K60 源 3D 已 85%+），面板自己的
+    // 玻璃模糊 + 缩略图解码再叠上来，rAF 从 44 掉到 32（用户口径"开面板整页卡"）。
+    // 这里用 IntersectionObserver 观测面板根：可见 ≥50% 时把画布绘制闸降到 15fps
+    //（media-frame 的 weSetEcoDraw —— 同一 bundle 扁平作用域直呼，与播放控制处理器
+    // 同一调用风格），面板收起/卸载立即恢复。两处壳（官方侧栏 tab / RopeDock 抽屉）
+    // 都走本组件，观测一处就够。
+    const ecoRootRef = React.useRef(null);
+    React.useEffect(() => {
+      const root = ecoRootRef.current;
+      if (!root || typeof IntersectionObserver !== "function") return undefined;
+      const obs = new IntersectionObserver((entries) => {
+        const visible = entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5);
+        try { weSetEcoDraw(visible); } catch { /* media-frame 未就绪时静默（预热期无害） */ }
+      }, { threshold: [0, 0.5] });
+      obs.observe(root);
+      return () => {
+        try { obs.disconnect(); } catch { /* ignore */ }
+        try { weSetEcoDraw(false); } catch { /* ignore */ }
+      };
+    }, []);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧
     //    也有一条同形 effect，见 src/client.js 的 pickerFontOpen 那段）──
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
@@ -1231,6 +1252,7 @@
     return React.createElement("div", {
       className: "we-qp we-qp--" + dock + (qpTab === "appearance" ? " we-qp--appearance" : ""),
       "data-we-qp-view": qpTab,
+      ref: ecoRootRef,
     },
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderTabs(qpTab, switchQpTab),

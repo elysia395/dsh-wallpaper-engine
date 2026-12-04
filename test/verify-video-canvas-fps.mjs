@@ -21,6 +21,8 @@
 //   A8 负对照：把软渲染判定改成恒 false，同样 1 秒回到 ≈ 30 次（证明 15 档由探测决定，不是写死）。
 //   A9 软渲染降档只留一条诊断（带渲染器名），不是每帧一条。
 //   A10 负对照：硬件路径不产生这条诊断（证明留痕由探测决定，不是无条件写）。
+//   A11 面板可见节能档（#469）：weSetEcoDraw(true) 后同一 1 秒压到 ≈ 15 次；
+//       关面板（false）后回到 ≈ 30 次（闸由面板可见性决定，不是写死）。
 //
 // Usage: node test/verify-video-canvas-fps.mjs
 import { readFileSync } from 'node:fs';
@@ -40,8 +42,11 @@ check('S1 最小间隔由常量派生（含 0.5ms 浮点容差）',
   /const WE_DRAW_MIN_INTERVAL_MS = 1000 \/ WE_DRAW_FPS_CAP - 0\.5;/.test(SRC));
 check('S1 weDrawTick 用「首绘或间隔够一帧」判据',
   /weLastDrawAt === 0 \|\| now - weLastDrawAt >= minInterval/.test(SRC));
-check('S1 最小间隔按软渲染判定二选一（15 档 / 30 档），不是两段重复的条件',
-  /const minInterval = softRender \? SOFT_RENDER_MIN_INTERVAL_MS : WE_DRAW_MIN_INTERVAL_MS;/.test(SRC));
+check('S1 最小间隔按「软渲染 → 面板节能 → 常态」三态取闸（#469 前两档互斥、软渲染优先）',
+  /const minInterval = softRender\s*\?\s*SOFT_RENDER_MIN_INTERVAL_MS\s*:\s*weEcoDraw\s*\?\s*1000 \/ WE_ECO_DRAW_FPS_CAP - 0\.5\s*:\s*WE_DRAW_MIN_INTERVAL_MS;/.test(SRC));
+check('S1 节能档常量 15 与 weSetEcoDraw 幂等置位器都在（#469）',
+  /const WE_ECO_DRAW_FPS_CAP = 15;/.test(SRC)
+  && /function weSetEcoDraw\(on\) \{/.test(SRC));
 check('S1 节流只跳过绘制、rVFC 重挂照旧',
   /v\.requestVideoFrameCallback\) \{ weVfHandle = v\.requestVideoFrameCallback\(weDrawTick\)/.test(SRC));
 check('S1 rAF 回退的暂停判据未变（!v.paused && !v.ended）',
@@ -119,7 +124,7 @@ function loadFrame(source, { useRvfc = true, softRender = false } = {}) {
   }
   const context = vm.createContext(globals);
   const api = vm.runInContext(
-    source + '\n;({ weDrawTick, weStartDraw, weStopDraw, weDrawFrame });',
+    source + '\n;({ weDrawTick, weStartDraw, weStopDraw, weDrawFrame, weSetEcoDraw });',
     context,
     { filename: 'media-frame.js' }
   );
@@ -270,6 +275,26 @@ function runRaf(harness, seconds, fps = 60) {
   h.api.weStartDraw(h.canvas, h.video);
   runRvfc(h, 1.0, 60);
   check('A10 负对照：硬件路径不产生降档诊断', h.logs.length === 0, 'logs=' + h.logs.length);
+  h.api.weStopDraw();
+}
+
+// ── A11. #469 节能档：面板可见（weSetEcoDraw(true)）→ 60Hz 1 秒 ≈ 15 次 ─────
+{
+  const h = loadFrame(SRC);
+  h.api.weStartDraw(h.canvas, h.video);
+  runRvfc(h, 0.1, 60); // 先热起来（首绘 + 正常节流节奏）
+  const before = h.draws;
+  h.api.weSetEcoDraw(true);
+  runRvfc(h, 1.0, 60);
+  const eco = h.draws - before;
+  check('A11 面板可见后 1 秒内绘制 ≈ 15 次（eco 闸生效）', eco >= 13 && eco <= 18, 'eco=' + eco);
+  check('A11 没有退化成「只画首帧」', eco >= 10, 'eco=' + eco);
+  // 关面板立即恢复常态档
+  h.api.weSetEcoDraw(false);
+  const mid = h.draws;
+  runRvfc(h, 1.0, 60);
+  const normal = h.draws - mid;
+  check('A11 关面板后 1 秒内绘制回到 ≈ 30 次（闸恢复常态）', normal >= 28 && normal <= 33, 'normal=' + normal);
   h.api.weStopDraw();
 }
 
