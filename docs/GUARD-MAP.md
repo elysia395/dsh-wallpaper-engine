@@ -152,7 +152,7 @@
 | `verify-upload-store.mjs` | `lib/fs-paths.js` `lib/index.js` `lib/kernel/config.js` `lib/kernel/data-dir.js` `lib/upload-dir.js` `lib/upload-store.js` |  |
 | `verify-url-import-route.mjs` | `lib/http-body.js` `lib/json-response.js` `lib/upload-store.js` `packages/media-bridge/lib/routes/url-import.js` `packages/media-bridge/lib/url-source.js` |  |
 | `verify-url-source.mjs` | `lib/upload-dir.js` `lib/upload-store.js` `packages/media-bridge/lib/url-source.js` |  |
-| `verify-video-canvas-fps.mjs` | `src/client/media-frame.js` |  |
+| `verify-video-canvas-fps.mjs` | `src/client/media-frame.js` `src/ui/quick-panel.js` |  |
 | `verify-video-preview.mjs` | `lib/media/video-preview.js` |  |
 | `verify-wallpaper-scan.mjs` | `lib/fs-paths.js` `lib/wallpaper-scan.js` |  |
 | `verify-we-folders.mjs` | `lib/settings-schema.js` `lib/wallpaper-scan.js` `src/picker/picker-model.js` |  |
@@ -420,7 +420,7 @@
 | `src/ui/glass-theme.js` | 1 | `verify-glass-theme` |
 | `src/ui/module-reset.js` | 2 | `verify-fontset` `verify-scene-live` |
 | `src/ui/nav-icon.js` | 2 | `verify-client` `verify-i18n` |
-| `src/ui/quick-panel.js` | 7 | `e2e-web-media-origin` `verify-client` `verify-extra-glass` `verify-i18n` `verify-presets` `verify-scene-live` `verify-system-fonts` |
+| `src/ui/quick-panel.js` | 8 | `e2e-web-media-origin` `verify-client` `verify-extra-glass` `verify-i18n` `verify-presets` `verify-scene-live` `verify-system-fonts` `verify-video-canvas-fps` |
 | `src/ui/section-head.js` | 2 | `verify-fontset` `verify-scene-live` |
 | `src/ui/shell-cutout.js` | 0 | **（无）** |
 | `src/ui/sidebar-right.js` | 4 | `verify-i18n` `verify-pet-package` `verify-pet-sidebar-rebound` `verify-scene-live` |

@@ -35,6 +35,8 @@ let weLastDrawAt = 0;
 // GPU 正好补给面板合成，壁纸动效变缓但几乎不可察觉，关面板立即恢复 30fps。
 // 节能档只动「这一帧画不画」的闸门，解码与 rVFC/rAF 的重挂节奏不变（见 weDrawTick）。
 const WE_ECO_DRAW_FPS_CAP = 15;
+/** 节能档的最小间隔，与另外两档同形（0.5ms 浮点容差同理，见 WE_DRAW_MIN_INTERVAL_MS）。 */
+const WE_ECO_MIN_INTERVAL_MS = 1000 / WE_ECO_DRAW_FPS_CAP - 0.5;
 /** 面板可见标志（quick-panel 经 weSetEcoDraw 置位；同一 bundle 的扁平作用域直呼）。 */
 let weEcoDraw = false;
 function weSetEcoDraw(on) {
@@ -149,7 +151,7 @@ function weDrawTick() {
   const minInterval = softRender
     ? SOFT_RENDER_MIN_INTERVAL_MS
     : weEcoDraw
-      ? 1000 / WE_ECO_DRAW_FPS_CAP - 0.5
+      ? WE_ECO_MIN_INTERVAL_MS
       : WE_DRAW_MIN_INTERVAL_MS;
   if (weLastDrawAt === 0 || now - weLastDrawAt >= minInterval) {
     weLastDrawAt = now;

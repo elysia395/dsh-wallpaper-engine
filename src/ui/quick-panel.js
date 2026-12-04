@@ -1088,22 +1088,46 @@
     // ── 面板可见时的节能绘制档（#469）────────────────────────────────────────
     // 视频壁纸的画布绘制仍按 30fps 全速吃 GPU（4K60 源 3D 已 85%+），面板自己的
     // 玻璃模糊 + 缩略图解码再叠上来，rAF 从 44 掉到 32（用户口径"开面板整页卡"）。
-    // 这里用 IntersectionObserver 观测面板根：可见 ≥50% 时把画布绘制闸降到 15fps
-    //（media-frame 的 weSetEcoDraw —— 同一 bundle 扁平作用域直呼，与播放控制处理器
-    // 同一调用风格），面板收起/卸载立即恢复。两处壳（官方侧栏 tab / RopeDock 抽屉）
-    // 都走本组件，观测一处就够。
+    // 这里把画布绘制闸降到 15fps（media-frame 的 weSetEcoDraw —— 同一 bundle 扁平作用域
+    // 直呼，与播放控制处理器同一调用风格），面板收起/卸载立即恢复。
+    //
+    // 两条**不能只看 intersectionRatio**、也不能只看 IO 的理由：
+    //   ① 抽屉档（RopeDock）没有 `.we-qp--official` 的 height:100%，面板根的高度 =
+    //      内容高度；而列表用「撑满全集高度的 spacer」虚拟化（见本文件 QP_VP_* 与列表
+    //      spacer 那段）⇒ 面板根比视口高几十倍，ratio 永远远小于 0.5。所以只认 isIntersecting。
+    //   ② 官方档 tab body 是 keepMounted（src/ui/sidebar-right.js），宿主可用
+    //      visibility:hidden 藏它 —— IO 不算 visibility，几何不变仍报 intersecting。
+    //      不补这一条，切走壁纸 tab 后 eco 会卡死在 15fps；而 visibility 翻转不产生
+    //      IO 回调，所以再挂一个属性 MutationObserver 覆盖祖先 style/class/hidden 的翻转。
     const ecoRootRef = React.useRef(null);
     React.useEffect(() => {
       const root = ecoRootRef.current;
       if (!root || typeof IntersectionObserver !== "function") return undefined;
+      let intersecting = false;
+      const shown = () => {
+        try {
+          if (typeof root.checkVisibility === "function") return root.checkVisibility({ visibilityProperty: true });
+          const cs = window.getComputedStyle(root);
+          return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
+        } catch { return false; }
+      };
+      const apply = () => { weSetEcoDraw(intersecting && shown()); };
       const obs = new IntersectionObserver((entries) => {
-        const visible = entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5);
-        try { weSetEcoDraw(visible); } catch { /* media-frame 未就绪时静默（预热期无害） */ }
-      }, { threshold: [0, 0.5] });
+        intersecting = entries.some((e) => e.isIntersecting);
+        apply();
+      }, { threshold: [0] });
       obs.observe(root);
+      const mo = typeof MutationObserver === "function" ? new MutationObserver(apply) : null;
+      if (mo) {
+        let node = root;
+        for (let depth = 0; node && node !== document.body && depth < 16; depth += 1, node = node.parentElement) {
+          mo.observe(node, { attributes: true, attributeFilter: ["style", "class", "hidden", "aria-hidden"] });
+        }
+      }
       return () => {
         try { obs.disconnect(); } catch { /* ignore */ }
-        try { weSetEcoDraw(false); } catch { /* ignore */ }
+        try { if (mo) mo.disconnect(); } catch { /* ignore */ }
+        weSetEcoDraw(false);
       };
     }, []);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧

@@ -23,6 +23,9 @@
 //   A10 负对照：硬件路径不产生这条诊断（证明留痕由探测决定，不是无条件写）。
 //   A11 面板可见节能档（#469）：weSetEcoDraw(true) 后同一 1 秒压到 ≈ 15 次；
 //       关面板（false）后回到 ≈ 30 次（闸由面板可见性决定，不是写死）。
+//   A12 面板接线（#473 评审修复）：quick-panel 只用 isIntersecting（抽屉档 ratio 恒小）、
+//       带 visibility 兜底、cleanup 复位，且两个模块同属 INLINE_MODULES 扇平作用域；
+//       负对照：删掉 cleanup 复位 ⇒ 判红。
 //
 // Usage: node test/verify-video-canvas-fps.mjs
 import { readFileSync } from 'node:fs';
@@ -43,9 +46,10 @@ check('S1 最小间隔由常量派生（含 0.5ms 浮点容差）',
 check('S1 weDrawTick 用「首绘或间隔够一帧」判据',
   /weLastDrawAt === 0 \|\| now - weLastDrawAt >= minInterval/.test(SRC));
 check('S1 最小间隔按「软渲染 → 面板节能 → 常态」三态取闸（#469 前两档互斥、软渲染优先）',
-  /const minInterval = softRender\s*\?\s*SOFT_RENDER_MIN_INTERVAL_MS\s*:\s*weEcoDraw\s*\?\s*1000 \/ WE_ECO_DRAW_FPS_CAP - 0\.5\s*:\s*WE_DRAW_MIN_INTERVAL_MS;/.test(SRC));
-check('S1 节能档常量 15 与 weSetEcoDraw 幂等置位器都在（#469）',
+  /const minInterval = softRender\s*\?\s*SOFT_RENDER_MIN_INTERVAL_MS\s*:\s*weEcoDraw\s*\?\s*WE_ECO_MIN_INTERVAL_MS\s*:\s*WE_DRAW_MIN_INTERVAL_MS;/.test(SRC));
+check('S1 节能档常量 15、它自己的最小间隔与 weSetEcoDraw 幂等置位器都在（#469）',
   /const WE_ECO_DRAW_FPS_CAP = 15;/.test(SRC)
+  && /const WE_ECO_MIN_INTERVAL_MS = 1000 \/ WE_ECO_DRAW_FPS_CAP - 0\.5;/.test(SRC)
   && /function weSetEcoDraw\(on\) \{/.test(SRC));
 check('S1 节流只跳过绘制、rVFC 重挂照旧',
   /v\.requestVideoFrameCallback\) \{ weVfHandle = v\.requestVideoFrameCallback\(weDrawTick\)/.test(SRC));
@@ -296,6 +300,35 @@ function runRaf(harness, seconds, fps = 60) {
   const normal = h.draws - mid;
   check('A11 关面板后 1 秒内绘制回到 ≈ 30 次（闸恢复常态）', normal >= 28 && normal <= 33, 'normal=' + normal);
   h.api.weStopDraw();
+}
+
+// ── A12. #473 评审修复：面板可见性接线（quick-panel → weSetEcoDraw）─────────
+// A11 直接调 weSetEcoDraw，证明的是"闸生效"，不是"面板会调它"。接线若断了（改名 / 漏 cleanup /
+// 扇平作用域没内联），功能整体失效而 A11 依旧全绿 —— 这条补的就是那个缺口。
+{
+  const PANEL = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  const BUILD = readFileSync(new URL('../scripts/build-client.mjs', import.meta.url), 'utf8');
+  // ① 只认 isIntersecting：抽屉档 .we-qp 与整库同高，intersectionRatio 永远到不了 0.5。
+  // ② visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来，
+  //    IO 不算 visibility（几何不变仍报 intersecting）⇒ 不补它会卡死在 15fps。
+  // ③ cleanup 必须复位，否则切走壁纸 tab 后一直是 15fps。
+  const ioShape = /new IntersectionObserver\(\(entries\) => \{\s*\n\s*intersecting = entries\.some\(\(e\) => e\.isIntersecting\);/.test(PANEL)
+    && /threshold: \[0\]/.test(PANEL)
+    && !/intersectionRatio >= 0\.5/.test(PANEL);
+  const visGate = /checkVisibility\(\{ visibilityProperty: true \}\)/.test(PANEL)
+    && /new MutationObserver\(apply\)/.test(PANEL)
+    && /weSetEcoDraw\(intersecting && shown\(\)\)/.test(PANEL);
+  const cleanup = /return \(\) => \{[\s\S]{0,300}obs\.disconnect\(\);[\s\S]{0,200}weSetEcoDraw\(false\);/.test(PANEL);
+  const refAttached = /ref: ecoRootRef/.test(PANEL);
+  // 扇平作用域前提：两个模块都必须在 INLINE_MODULES 里（否则 weSetEcoDraw 是 ReferenceError）。
+  const inlined = BUILD.includes("file: 'src/ui/quick-panel.js'") && BUILD.includes("file: 'src/client/media-frame.js'");
+  check('A12 面板接线：isIntersecting + visibility 兜底 + cleanup 复位 + 两模块同属 INLINE_MODULES',
+    ioShape && visGate && cleanup && refAttached && inlined,
+    `io=${ioShape} visibility=${visGate} cleanup=${cleanup} ref=${refAttached} inlined=${inlined}`);
+  // 负对照：删掉 cleanup 里的复位，同一条判据必须判红。
+  const mutated = PANEL.replace(/\n\s*weSetEcoDraw\(false\);\n/, '\n');
+  const cleanupMut = /return \(\) => \{[\s\S]{0,300}obs\.disconnect\(\);[\s\S]{0,200}weSetEcoDraw\(false\);/.test(mutated);
+  check('A12 负对照：cleanup 不复位 ⇒ 判红', cleanupMut === false, 'cleanupMut=' + cleanupMut);
 }
 
 const failed = results.filter((r) => !r.ok).length;
