@@ -290,7 +290,7 @@ const missingPreset = presetFiles.filter((n) => {
     return values.perfEnabled !== false || values.perfFloat !== false;
   } catch { return true; }
 });
-check('八套内置预设都回填 perfEnabled / perfFloat:false', missingPreset.length === 0,
+check('出厂预设都回填 perfEnabled / perfFloat:false', missingPreset.length === 0,
   'missing=' + missingPreset.join(','));
 
 if (failed) {

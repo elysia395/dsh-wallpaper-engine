@@ -85,7 +85,7 @@ function renderGlassPresetsBlock(gp) {
   // i18n 判据是文本扫描，只认 weT("…") 字面量；数据里的名字扫描看不见）。
   // 两侧靠 id 对齐；漏了的出厂 id 回落显示文件里的原名（渐进式，不炸）。
   const FACTORY_PRESET_CN = {
-    "factory-default": weT("黑客绿(Fish)"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-vivid": weT("原色直出"), "factory-readable": weT("可读优先"), "factory-author": weT("作者自用"), "factory-author-new": weT("翠色晨纱(beta新外观)"),
+    "factory-author": weT("作者自用"), "factory-author-new": weT("翠色晨纱(beta新外观)"), "factory-default": weT("黑客绿"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-readable": weT("可读优先"), "factory-vivid": weT("原色直出"),
   };
   const labelOf = (row) => (row.origin === "builtin" && FACTORY_PRESET_CN[row.id])
     ? FACTORY_PRESET_CN[row.id]
@@ -161,17 +161,20 @@ function renderGlassPresetsBlock(gp) {
     React.createElement("div", { className: "we-picker__hint", key: "pa-note" },
       weT("数值配置（开关 / 尺寸 / 圆角 / 颜色等）总是完整保存，不受勾选影响 —— 勾选只决定图片与字体要不要一并带走；不勾的那一族一个字都不动对方，勾了而本机没有 = 声明「无」（对方回到内置）。")),
   );
-  // 两行四列的圆角表格（用户口径）：每格 = 预设名（点击应用，占满）
-  // + 右侧固定删除键；出厂行在前（不占用户名额），用户槽固定 8 个、空位画虚框 ——
-  // 「你自己最多 8 套」直接看得见（把这条上限从"总量 8"拆成"用户 8"）。
+  // 圆角网格（用户口径）：每格 = 预设名（点击应用，占满）
+  // + 右侧固定删除键；出厂行在前（不占用户名额），用户槽数取宿主清单的 userMax，空位画虚框 ——
+  // 「你自己最多 N 套」直接看得见（把上限从"总量"拆成"用户层"）。
   // ⚠️ armedId 是 **裸 id**（armedIdOf("gpreset") 已把族前缀剥掉，与 fontset-editor
   //    同一口径）—— 拿它和带前缀的令牌串比较永远不等 ⇒ 确认行永远不渲染
   //    （实测："点删除没反应"就是这个）。行为守卫：verify-presets ④。
-  // #219：槽位 = **出厂行（实际几套画几格，不占名额）** + **固定 8 个用户槽**（空位画虚框）。
-  // 上限由宿主按用户层单独计（PRESET_USER_MAX），所以格数不再写死 8。
+  // #219：槽位 = **出厂行（实际几套画几格，不占名额）** + **用户槽**（数量由宿主 userMax 给出，空位画虚框）。
+  // 上限由宿主按用户层单独计（PRESET_USER_MAX），客户端不再写死格数。
   const builtinRows = rows.filter((r) => r.origin === "builtin");
   const userRows = rows.filter((r) => r.origin !== "builtin");
-  const slots = builtinRows.concat(Array.from({ length: 8 }, (_, i) => userRows[i] || null));
+  // 旧宿主没有 userMax 字段时按历史上限退回；新宿主由 PRESET_USER_MAX 提供。
+  const LEGACY_USER_MAX = 8;
+  const userMax = Number.isInteger(gp.userMax) && gp.userMax > 0 ? gp.userMax : LEGACY_USER_MAX;
+  const slots = builtinRows.concat(Array.from({ length: userMax }, (_, i) => userRows[i] || null));
   const cells = [];
   for (let i = 0; i < slots.length; i++) {
     const row = slots[i];
@@ -224,7 +227,7 @@ function renderGlassPresetsBlock(gp) {
   }
   const chipRow = React.createElement("div", { className: "we-picker__preset-grid", key: "gp-grid" }, cells);
   // 网格下方的**动作行**（不在格子里 —— 格子属于预设本身）：保存 / 导出 / 导入。
-  //   · 保存：**你自己的**预设满 8 个才禁用并指路（出厂八套不占名额 —— #219）；
+  //   · 保存：**你自己的**预设满额才禁用并指路（出厂预设不占名额 —— #219）；
   //   · 导出：**独立入口**（用户口径）—— 对话框里再选"导出哪一份"；
   //   · 导入：隐藏 file input + 按钮。
   const openSaveRow = saving
@@ -232,9 +235,9 @@ function renderGlassPresetsBlock(gp) {
     : React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "gp-save-open" },
       React.createElement("button", {
         className: "we-picker__btn", type: "button",
-        disabled: loading === true || userRows.length >= 8,
-        title: userRows.length >= 8
-          ? weT("你自己的预设已达上限（8 个）—— 删除或隐藏一份之后再存")
+        disabled: loading === true || userRows.length >= userMax,
+        title: userRows.length >= userMax
+          ? weT("你自己的预设已达上限（{max} 个）—— 删除或隐藏一份之后再存", { max: userMax })
           : weT("把当前这套整机配置存成一份你自己的预设（之后从预设行一键取回）"),
         onClick: () => onOpenSave(),
       }, weT("保存当前为预设…")),
@@ -393,7 +396,7 @@ function renderGlassPresetsBlock(gp) {
     : null;
   return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
-      ctlText(weT("预设方案"), weT("一键套用整套配置（出厂八套不占名额 + 你自己最多 8 套）：观感、行为与勾选的字体 / 立绘 / 头像一起生效，应用后可继续微调")),
+      ctlText(weT("预设方案"), weT("一键套用整套配置（出厂预设不占名额 + 你自己最多 {max} 套）：观感、行为与勾选的字体 / 立绘 / 头像一起生效，应用后可继续微调", { max: userMax })),
     ),
     loading ? React.createElement("div", { className: "we-picker__hint" }, weT("正在处理…")) : null,
     // ⚠️ reason 必须再过一次 weT：它可能来自宿主回包（lib/routes/presets.js 的中文 error），

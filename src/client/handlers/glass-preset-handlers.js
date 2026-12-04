@@ -62,6 +62,7 @@ function glassPresetCtx() {
   // setPresetError 收口。
   return {
     presets: selection.glassPresets,
+    userMax: selection.glassPresetsUserMax,
     loading: selection.glassPresetBusy === true,
     error: selection.glassPresetError,
     note: selection.glassPresetNote,

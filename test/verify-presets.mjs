@@ -420,11 +420,15 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   let list = await getList();
   const rows = Array.isArray(list.presets) ? list.presets : [];
   const builtinRows = rows.filter((r) => r.origin === 'builtin');
-  check('清单 200：八套出厂预设、origin=builtin（含「作者自用」与「翠色晨纱(beta新外观)」），响应无 hidden 字段',
+  const FACTORY_ORDER = ['factory-author', 'factory-author-new', 'factory-default', 'purple-mood', 'factory-frosted', 'factory-night', 'factory-readable', 'factory-vivid'];
+  check('清单 200：八套出厂预设、origin=builtin，且按既定顺序返回，响应无 hidden 字段',
     builtinRows.length === 8 && !('hidden' in list)
-    && builtinRows.some((r) => r.id === 'factory-author' && r.name === '作者自用')
-    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱(beta新外观)'),
+    && builtinRows[0] && builtinRows[0].name === '作者自用'
+    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱(beta新外观)')
+    && JSON.stringify(builtinRows.map((r) => r.id)) === JSON.stringify(FACTORY_ORDER),
     builtinRows.map((r) => r.id).join(','));
+  check('清单回传 userMax（客户端据它画槽位/文案，不写死数字）',
+    Number.isInteger(list.userMax) && list.userMax > 0, 'userMax=' + list.userMax);
 
   // 出厂预设正文本身必须是新契约的产物（t1 交付物的独立复核，不看自述）。
   // 资产段（四态口径）：出厂预设**允许携带**、也允许**指向内置**或**声明无** ——
@@ -444,8 +448,8 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     check('八套出厂正文都是新 tag + 完整 settings 段（资产段允许，须为消毒后规范形）',
       files.length === 8 && bad.length === 0, files.length + ' 套' + (bad.length ? ' 不合格:' + bad.join(',') : ''));
     const author = JSON.parse(readFileSync(join(BUILTIN, 'factory-default.json'), 'utf8'));
-    check('「黑客绿(Fish)」按本机现配置抄写（glassColor 摊成一对且两侧同值，非默认白釉）',
-      author.name === '黑客绿(Fish)' && author.values.glassColor
+    check('「黑客绿」按本机现配置抄写（glassColor 摊成一对且两侧同值，非默认白釉）',
+      author.name === '黑客绿' && author.values.glassColor
       && typeof author.values.glassColor.light === 'string'
       && author.values.glassColor.light === author.values.glassColor.dark
       && author.values.glassColor.light.toLowerCase() !== '#ffffff',
@@ -453,14 +457,14 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     // 「同一个字段两种指向」（ADR-0011 D4 第三/四态）：`assets.mascot` 可以是**字符串** =
     //   指向出厂自带形态（零字节，应用时宿主只清本机立绘族并把 ropeForm 钉成它），也可以是
     //   对象 = 携带自定义图（`data` 经 installAssets 落盘）。
-    check('「黑客绿(Fish)」的 mascot 指向内置 `deepseek`（字符串态 = 零字节，不再内嵌立绘副本）',
+    check('「黑客绿」的 mascot 指向内置 `deepseek`（字符串态 = 零字节，不再内嵌立绘副本）',
       author.assets && 'font' in author.assets && author.assets.mascot === 'deepseek',
       JSON.stringify(author.assets ? author.assets.mascot : null));
     // ★ 四态回归钉子：七套出厂预设**每套都必须显式声明吉祥物指向**（不留缺席）
     //   —— 缺席就是本次缺陷的载体：A（不携带立绘）→ B（携带立绘）→ A 之后，屏上留着 B 的图
     //   （A 的 110 键 settings 快照里根本没有 mascotImage 这两个键）。指向按维护者口径分配：
     //   「作者自用」→ **携带内嵌自定义立绘**（彩蛋：原内置「小女仆」，从出厂形态除名
-    //   后搬进这份预设）；「紫色心情」→ 携带自定义图片；其余五套（含「黑客绿(Fish)」—— 它内嵌的
+    //   后搬进这份预设）；「紫色心情」→ 携带自定义图片；其余五套（含「黑客绿」—— 它内嵌的
     //   那张立绘认出就属内置 GLM）→ 内置 DeepSeek（`deepseek`，也是出厂默认）。
     //   头像族一律不声明（出厂预设都不携带头像，声明 `null` 只会删掉用户自己上传的头像文件）。
     const undeclared = [];
@@ -548,8 +552,8 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   // 第 9 个用户预设 ⇒ 409（文案点明"你自己的"，且不再叫"预设数量已达上限"）。
   const overCap = await create('超出上限的预设');
   const overCapErr = (bodyJson(overCap) || {}).error || '';
-  check('第 9 个用户预设 409（错误文案点明「你自己的预设」+ 8 个，并给出删除/隐藏两条出路）',
-    overCap.__state.status === 409 && /你自己的预设/.test(overCapErr) && /8/.test(overCapErr)
+  check('第 9 个用户预设 409（错误文案点明「你自己的预设」已达上限，并给出删除/隐藏两条出路）',
+    overCap.__state.status === 409 && /你自己的预设/.test(overCapErr) && /上限/.test(overCapErr)
     && /删除或隐藏/.test(overCapErr),
     overCapErr);
 
@@ -576,7 +580,7 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   const restoredBody = bodyJson(restored) || {};
   list = await getList();
   const hiddenAfter = bodyJson(await callRoute(route, fakeReq('/wallpaper-engine/glass-presets?hidden=1', 'GET'))) || {};
-  check('restore 200：{ ok, restored, origin=builtin }，清单回到 15 行，墓碑文件被删、hidden 清空',
+  check('restore 200：{ ok, restored, origin=builtin }，清单回到 16 行，墓碑文件被删、hidden 清空',
     restored.__state.status === 200 && restoredBody.ok === true
     && restoredBody.restored === 'factory-frosted' && restoredBody.origin === 'builtin'
     && list.presets.some((r) => r.id === 'factory-frosted') && list.presets.length === 16
@@ -1509,7 +1513,7 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
     /读不出这个文件/.test(storeCode) && /这不是 JSON 文件/.test(storeCode)
     && /这不是预设文件/.test(storeCode) && /PROFILE_PRESET_SCHEMA_TAG/.test(storeCode));
   check('出厂预设名字走 weT 词表（就地字面量，不是数据直出）',
-    /"factory-default": weT\("黑客绿\(Fish\)"\)/.test(panelSrc));
+    /"factory-default": weT\("黑客绿"\)/.test(panelSrc) && /"factory-author-new": weT\("翠色晨纱\(beta新外观\)"\)/.test(panelSrc));
   check('删除按钮文案按 origin 分语义（出厂=隐藏可恢复 / 用户=真删）',
     /隐藏这个出厂预设（可恢复：之后从「已隐藏」区放回来）/.test(panelSrc) && /删除这个预设（会再问一次）/.test(panelSrc));
   // ADR-0011 D6 连带要求：broken 文案必须**点明版本作废**并给出重存出路，按 origin 分口径。
@@ -2062,7 +2066,7 @@ section('④c #199 失败文案：404 不再把宿主英文原句直落上屏，
 //      不得泄漏进 settings 段"（②-b，喂的是两张表的全量非默认值）+ "未知键丢弃"；
 //    「越界回落默认」「A2-F1」「回归钉 70 进 70 出」「glassMode 全 inherit」= 原样保留。
 // ③ 段（旧 8 项）：清单/创建/重名/上限/删除/路径安全/包内字节 = **原样保留**（语义未变），
-//    仅"创建补齐"的键数基准改为 settings 段全量；新增出厂正文结构与「黑客绿(Fish)」来源复核。
+//    仅"创建补齐"的键数基准改为 settings 段全量；新增出厂正文结构与「黑客绿」来源复核。
 // ④ 段（旧 15 项）：文本棘轮中两条锚在旧编排上的正则**按新编排重写**（见 ④ 段首注释与
 //    captain 指引①：失效是正确的，不是放宽），其余（localStorage / 写请求集合 / 无原生模态 /
 //    词表 / 删除文案 / 两档接线 / 行为台架）原样保留并按新代码同步锚点。
