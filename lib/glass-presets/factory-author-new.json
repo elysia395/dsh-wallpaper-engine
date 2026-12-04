@@ -86,6 +86,8 @@
     "thinkingGlass": true,
     "thinkingNative": false,
     "composerNative": false,
+    "codeBannerNative": false,
+    "codeBannerUnstick": false,
     "glassBootHold": false,
     "tableReadability": true,
     "glassMode": {

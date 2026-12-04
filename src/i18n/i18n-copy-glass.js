@@ -469,6 +469,12 @@ const WE_I18N_EN_GLASS = {
   "调它等于一次性改全部；下方五项可按需单独指定颜色": "Changes all accent elements at once; override individual items below as needed",
   "自定义输入框光标颜色": "Customize the text composer caret color",
   "胶囊按钮与微条": "Capsules & Mini Bars",
+  "代码块标题条原生实底": "Native solid backing for the code-block title bar",
+  "标题条回到宿主不透明底，摘霜并停掉滚动裁切": "Title bar returns to the host's opaque backing, no frost, no scroll clipping",
+  "代码块标题条不吸顶": "Code-block title bar does not stick",
+  "标题条随代码块一起滚走，不再贴顶": "The title bar scrolls away with the code block instead of sticking to the top",
+  "只影响代码块滚动贴顶的那条标题条（语言 / 自动换行 / 复制那一行）：把插件为它重铺的玻璃底板与滚动裁切动画退回宿主原生，代码块正文与其余玻璃面不变。": "Affects only the code-block header that sticks while scrolling (the language / wrap / copy row): the plugin's glass backing and scroll-clip animation fall back to the host's native look. Code body and other glass surfaces stay unchanged.",
+  "宿主默认让代码块标题条 sticky 贴顶。打开后把它按回 static：滚动长代码块时标题条跟着内容一起滚走，不再固定在最上面。与「代码块标题条原生实底」可同时开。": "The host makes the code-block title bar sticky. When on, it is forced back to static: scrolling a long code block now carries the title bar away with the content. Can be combined with the native-backing switch.",
 };
 
 export { WE_I18N_EN_GLASS };

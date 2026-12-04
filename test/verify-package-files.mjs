@@ -525,7 +525,9 @@ async function main() {
     // verify 117→118 / all 131→132：新增 test/verify-glass-residue.mjs（玻璃行停用残留对账，硬档）。
     // verify 118→119 / all 132→133：新增 test/verify-image-preview-warm.mjs（#469 图片缩略图闲时预热：
     //     双队列让路 / 串行呼吸 / 冷却 / env 逃生口 / 失败静默 / 同键合流 + kernel→session→inventory 接线，硬档）。
-    const CHAIN_FLOOR = { verify: 119, docs: 6, smoke: 7, all: 133 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    // verify 119→120 / all 133→134：新增 test/verify-glass-code-banner.mjs（代码块吸顶条两挡：
+    //     原生实底 + 取消吸顶；含「两个 ctx 都必须提供处理器」这条防"点不动"的硬项）。
+    const CHAIN_FLOOR = { verify: 120, docs: 6, smoke: 7, all: 134 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');
