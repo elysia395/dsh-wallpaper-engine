@@ -1327,8 +1327,31 @@ function assembleBundle({ id: bundleId, prelude, bodySrc, hostPackage = null, bo
   return outline.join('\n');
 }
 
+/**
+ * 每个浏览器侧 `.js` 都必须登记进 `INLINE_MODULES`。
+ *
+ * 为什么放在构建期：`verify-module-layout` 的孤儿判据是**软档**（`npm run verify` 不跑它，
+ * housekeeping 的 `warn-only` 又恒以 0 退出）⇒ 漏登记不会让任何必过门禁变红。而漏登记的
+ * 失效模式是静默的：文件不进产物、调用点到运行期才 `ReferenceError`。这里把它变成
+ * "本地 `npm run build` 就红"——判据本身只有一次集合差，完整的登记面仍由那条守卫负责。
+ */
+function assertNoOrphanSrcModules() {
+  const registered = new Set(INLINE_MODULES.map((m) => m.file));
+  const orphans = readdirSync(resolve(root, 'src'), { recursive: true })
+    .map((p) => 'src/' + String(p).split('\\').join('/'))
+    .filter((p) => p.endsWith('.js') && p !== 'src/client.js' && !registered.has(p))
+    .sort();
+  if (orphans.length > 0) {
+    console.error('[build-client] src/ 下有未登记进 INLINE_MODULES 的模块：\n  '
+      + orphans.join('\n  ')
+      + '\n  每个浏览器侧 .js 都要登记；漏登记的文件不会进产物，调用点到运行期才 ReferenceError。');
+    process.exit(1);
+  }
+}
+
 /** 主 bundle：立绘载荷注入只作用于它（子包没有 rope art）。 */
 function buildMainBundle() {
+  assertNoOrphanSrcModules();
   const source = readNormalized(resolve(root, 'src', 'client.js'));
   const { body: rawBody, codeStart: lineOffset } = stripHeader(source);
   const bodySrc = rawBody.replace(/\n+$/, '');
