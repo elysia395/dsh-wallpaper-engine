@@ -1,12 +1,12 @@
 /**
  * plugin-apply.js — 浏览器半边的插件入口 `apply(ctx)`（fiber 生命周期、启动链、宿主服务接线），
- * 从 `src/client.js` 整段搬出，函数体逐字未改。
+ * 从 `src/client.js` 整段搬出；`apply` 函数体搬出时逐字未改，此后只在文件尾追加了首帧后空闲门。
  *
  * 契约：
  *   1) 本文件不 import —— 构建期由 scripts/build-client.mjs 内联在正文之前，与正文同处一个扁平作用域；
  *      函数体引用的 selection / emit / loadPersisted / loadInventory / prefetchFontSetList 等自由名
  *      由正文与其它内联模块提供。
- *   2) 搬移只改了"声明住哪"：正文与拆前 src/client.js 的 2899–3452 行逐字节相同。
+ *   2) 搬移只改了"声明住哪"：`apply` 正文与拆出时相同；拆出后只在文件尾追加了 `afterFirstPaint`。
  *   3) 函数声明提升 ⇒ 正文里的 `exports.apply = apply;` 文本零改动；apply 只在宿主装载后调用一次，
  *      此时正文常量早已初始化完，不存在 TDZ 窗口。
  *   4) 函数体自身的清理链（fiber dispose：监听拆除 / 计时器 / 进行中的准备）随函数整体搬走，仍是
@@ -596,7 +596,6 @@ function apply(ctx) {
 }
 
 // ── 首帧后空闲门（从 src/client.js 搬到调用点旁）──────────────────────────────
-// ── 首帧后空闲门────────────────────────────────────────────────────────
 // 口径：宿主 `ClientEntries.start()` 对**每个**插件都 `create` + `loader.await()`，
 // 插件没法把自己摘出启动关键路径（#158 复核的更正 ①）；
 // 能减的只有"启动期别让宿主干重活"。inventory 的冷路径在大库上要等整轮扫描

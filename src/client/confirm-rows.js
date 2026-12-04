@@ -42,7 +42,8 @@ const armedIdOf = (family) => {
  * `armed` 是**读值**，`onConfirm` / `onDisarm` 是**回调** —— 由组件经 ctx 交给渲染器，
  * 渲染器自己不写 `selection`（两个渲染器的文件头契约）。问句文本由**调用点**现算（"选中的
  * N 张"这类计数跟着当前状态走），所以渲染器不许把它当常量缓存。
- * 4 处使用点（src/panel-tabs.js 两处 / src/picker/picker-modal.js 两处）共用这一份标记：抄四份会让
+ * 使用点跨 `src/panel-tabs.js`、`src/picker/picker-modal.js`、`src/panel-tabs/mascot.js`
+ * 与 `src/ui/quick-panel.js`（`renderConfirmRow` / `renderDeleteRow` 共用这一份标记）：抄多份会让
  * "两字的按钮等宽""置灰不塌位"这类形态约束各走各的。
  *
  * ⚠️ `!token` 这一支是**必须的**，不是防御性编程：令牌由当前对象现算，对象没了就退化成 `""`
