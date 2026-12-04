@@ -71,17 +71,11 @@ jobs:
               return;
             }
 
-            // 优先用 run 上挂的 PR；fork PR 偶尔给空数组 ⇒ 退回"按 head SHA 反查关联 PR"。
-            let numbers = (run.pull_requests || []).map((p) => p.number);
+            // 优先用 run 上挂的 PR；fork PR 偶尔给空数组 ⇒ 按 open PR 的 head SHA 确定性匹配（带重试）。
+            const numbers = await policy.resolvePullRequestsForRun({ github, repoContext: context.repo, run });
             if (!numbers.length) {
-              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-                owner, repo, commit_sha: run.head_sha,
-              });
-              numbers = data.filter((p) => p.state === 'open').map((p) => p.number);
-            }
-            numbers = [...new Set(numbers)];
-            if (!numbers.length) {
-              core.warning(`no open PR found for head ${run.head_sha}; nothing to enforce`);
+              // 不允许静默成功：required check 不存在时分支保护会永久 Expected。
+              await policy.failClosedUnresolvedRun({ github, repoContext: context.repo, core, run });
               return;
             }
 
