@@ -625,13 +625,22 @@ function main() {
       && declValue(tools.body, '--dsw-alias-markdown-code-block-banner') === 'transparent'
       && declValue(tools.body, '--dsl-code-block-background') === 'transparent'
       && !/(?:^|[;\s])(?:color|filter|opacity)\s*:/.test(tools.body));
-    const fences = all.filter((r) => r.header.includes('.md-code-block') || r.header.includes(':has(> pre > code)'));
+    // 代码块吸顶条两挡（codeBannerNative / Unstick，默认关）是**用户显式 opt-in** 的例外：
+    // 取消吸顶挡只吃玻璃页门（默认配置「思考玻璃 = 关」下也必须生效），不在这条「fence 规则
+    // 一律挂思考玻璃门」的判据里；它的门控由 F2e2 单独钉住（#474 评审）。
+    const fences = all.filter((r) => (r.header.includes('.md-code-block') || r.header.includes(':has(> pre > code)'))
+      && !r.header.includes('[data-we-code-banner-'));
     const gated = (h) => h.split(',').every((s) => s.includes('[data-we-glass-page]') && s.includes('[data-we-thinking-glass]'));
     check('F2e fence rules are opt-in and message-scoped',
       fences.length >= 5 && fences.every((r) => gated(r.header))
       && fences.every((r) => r.header.includes('[data-chat-flow]') || r.header.includes('[data-vcp-rawhtml]')));
     check('negative control: unguarded fence rules are rejected',
       !!fences[0] && !gated(fences[0].header.replaceAll('[data-we-thinking-glass]', '')));
+    const unstickRule = all.find((r) => r.header.includes('[data-we-code-banner-unstick]')
+      && r.body.includes('position: static'));
+    check('F2e2 取消吸顶挡只吃玻璃页门（默认配置下也生效，不要求思考玻璃）',
+      !!unstickRule && unstickRule.header.includes('[data-we-glass-page]')
+      && !unstickRule.header.includes('[data-we-thinking-glass]'));
     const native = normal.filter((r) => r.header.includes('.md-code-block') && !r.header.includes('> pre {'));
     check('F2f native Shiki foregrounds remain untouched; inner canvas is transparent',
       native.every((r) => !/(?:^|[;\s])(?:color|filter|opacity|mix-blend-mode)\s*:/.test(r.body))
