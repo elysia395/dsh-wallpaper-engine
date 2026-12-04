@@ -51,6 +51,7 @@ function fixture() {
     list: fn('pull.list', () => [state.pull]),
     update: fn('pull.update', (params) => { write('close', params); return { data: {} }; }),
   }, checks: {
+    listForRef: fn('check.list', () => ({ data: { check_runs: [] } })),
     create: fn('check.create', (params) => { write('check.create', params); return { data: { id: 100 } }; }),
     update: fn('check.update', (params) => { write('check.update', params); return { data: {} }; }),
   } }, paginate: async (method, params) => method(params) };
@@ -479,7 +480,7 @@ function workflowScript(path) {
 }
 
 test('policy workflow runs from the base repo without pull_request_target and never touches PR code', () => {
-  const { source } = workflowScript('../.github/workflows/issue-claim-policy.yml');
+  const { source, script } = workflowScript('../.github/workflows/issue-claim-policy.yml');
   // #458：公开仓库默认不放行 `pull_request_target` ⇒ 工作流在启动阶段 startup_failure，
   // 一条 check run 都不产生。门禁因此锚在 CI 工作流的 `workflow_run` 上（同一条基仓库信任边界）。
   assert.doesNotMatch(source, /pull_request_target:/);
@@ -500,6 +501,100 @@ test('policy workflow runs from the base repo without pull_request_target and ne
   assert.doesNotMatch(source, /head\.sha|head\.ref|head\.repo|pull_request\.body|npm (?:ci|install)|continue-on-error/);
   assert.match(source, /checks: write/);
   assert.match(source, /pull-requests: write/);
+  assert.match(script, /policy\.resolvePullRequestsForRun/);
+  assert.match(script, /policy\.failClosedUnresolvedRun/);
+  assert.doesNotMatch(script, /no open PR found for head/);
+});
+
+test('resolver uses run.pull_requests without touching the open PR list', async () => {
+  let calls = 0;
+  const github = { paginate: async () => { calls += 1; return []; }, rest: { pulls: { list() {} } } };
+  const numbers = await policy.resolvePullRequestsForRun({
+    github, repoContext, run: { head_sha: 'sha', pull_requests: [{ number: 7 }, { number: 7 }] }, retryDelays: [],
+  });
+  assert.deepEqual(numbers, [7]);
+  assert.equal(calls, 0);
+});
+
+test('resolver falls back to open PRs by head SHA with retries', async () => {
+  const pages = [[], [{ number: 5, head: { sha: 'sha' } }]];
+  let calls = 0;
+  const github = { paginate: async () => pages[Math.min(calls++, pages.length - 1)], rest: { pulls: { list() {} } } };
+  const numbers = await policy.resolvePullRequestsForRun({
+    github, repoContext, run: { head_sha: 'sha', pull_requests: [] }, retryDelays: [0],
+  });
+  assert.deepEqual(numbers, [5]);
+  assert.equal(calls, 2);
+});
+
+test('resolver returns empty after its bounded retries', async () => {
+  let calls = 0;
+  const github = { paginate: async () => { calls += 1; return []; }, rest: { pulls: { list() {} } } };
+  const numbers = await policy.resolvePullRequestsForRun({
+    github, repoContext, run: { head_sha: 'sha', pull_requests: [] }, retryDelays: [0, 0],
+  });
+  assert.deepEqual(numbers, []);
+  assert.equal(calls, 3);
+});
+
+test('an unresolved run creates a failure check and fails the job', async () => {
+  const writes = [];
+  const core = { failure: null, setFailed(message) { this.failure = message; } };
+  const github = { rest: { checks: {
+    listForRef: async () => ({ data: { check_runs: [] } }),
+    create: async (params) => { writes.push(params); return { data: { id: 99 } }; },
+    update: async () => ({ data: {} }),
+  } } };
+  await policy.failClosedUnresolvedRun({ github, repoContext, core, run: { id: 123, head_sha: 'deadbeef' } });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].name, 'issue-claim-policy');
+  assert.equal(writes[0].head_sha, 'deadbeef');
+  assert.equal(writes[0].status, 'completed');
+  assert.equal(writes[0].conclusion, 'failure');
+  assert.match(writes[0].output.summary, /no open PR/);
+  assert.match(core.failure, /no open PR/);
+});
+
+test('an unresolved run does not downgrade an existing success check', async () => {
+  const writes = [];
+  const core = { messages: [], failure: null, setFailed(message) { this.failure = message; }, info(message) { this.messages.push(message); } };
+  const github = { rest: { checks: {
+    listForRef: async () => ({ data: { check_runs: [{ id: 7, name: 'issue-claim-policy', conclusion: 'success', app: { slug: 'github-actions' } }] } }),
+    create: async () => { writes.push('create'); return { data: { id: 1 } }; },
+    update: async () => { writes.push('update'); return { data: {} }; },
+  } } };
+  await policy.failClosedUnresolvedRun({ github, repoContext, core, run: { id: 1, head_sha: 'sha' } });
+  assert.deepEqual(writes, []);
+  assert.equal(core.failure, null);
+  assert.equal(core.messages.length, 1);
+});
+
+test('writeCheck opens a fresh in-progress run when the latest check is completed', async () => {
+  let creates = 0;
+  let updates = 0;
+  const github = { rest: { checks: {
+    listForRef: async () => ({ data: { check_runs: [{ id: 42, name: 'issue-claim-policy', status: 'completed', conclusion: 'success', app: { slug: 'github-actions' } }] } }),
+    create: async () => { creates += 1; return { data: { id: 43 } }; },
+    update: async () => { updates += 1; return { data: {} }; },
+  } } };
+  const check = await policy.writeCheck({ github, repoContext, headSha: 'sha', status: 'in_progress' });
+  assert.equal(check.id, 43);
+  assert.equal(creates, 1);
+  assert.equal(updates, 0);
+});
+
+test('writeCheck updates the latest same-name check instead of creating a duplicate', async () => {
+  let creates = 0;
+  const updates = [];
+  const github = { rest: { checks: {
+    listForRef: async () => ({ data: { check_runs: [{ id: 42, name: 'issue-claim-policy', app: { slug: 'github-actions' } }] } }),
+    create: async () => { creates += 1; return { data: { id: 1 } }; },
+    update: async (params) => { updates.push(params); return { data: { id: 42 } }; },
+  } } };
+  const result = await policy.writeCheck({ github, repoContext, headSha: 'sha', status: 'completed', conclusion: 'success' });
+  assert.equal(result.id, 42);
+  assert.equal(creates, 0);
+  assert.equal(updates[0].check_run_id, 42);
 });
 
 test('issue workflow covers acceptance, assignment and comment mutation events', () => {
