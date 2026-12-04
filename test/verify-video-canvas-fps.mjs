@@ -23,9 +23,10 @@
 //   A10 负对照：硬件路径不产生这条诊断（证明留痕由探测决定，不是无条件写）。
 //   A11 面板可见节能档（#469）：weSetEcoDraw(true) 后同一 1 秒压到 ≈ 15 次；
 //       关面板（false）后回到 ≈ 30 次（闸由面板可见性决定，不是写死）。
-//   A12 面板接线（#473 评审修复）：quick-panel 只用 isIntersecting（抽屉档 ratio 恒小）、
-//       带 visibility 兜底、cleanup 复位，且两个模块同属 INLINE_MODULES 扇平作用域；
-//       负对照：删掉 cleanup 复位 ⇒ 判红。
+//   A12 面板接线（#473 评审修复）：quick-panel 用几何真相判定（rect ∩ 视口 + checkVisibility）、
+//       IO / Mutation / 动画事件只当触发器（window 捕获按 target 过滤）、cleanup 复位并摘监听、
+//       清在途定时器，两个模块同属 INLINE_MODULES 扇平作用域；负对照把**同一个判据函数**喂
+//       变异文本（去掉几何判定 / cleanup 不复位 / 不摘监听 / 事件不过滤）⇒ 每条都必须判红。
 //
 // Usage: node test/verify-video-canvas-fps.mjs
 import { readFileSync } from 'node:fs';
@@ -304,39 +305,56 @@ function runRaf(harness, seconds, fps = 60) {
 
 // ── A12. #473 评审修复：面板可见性接线（quick-panel → weSetEcoDraw）─────────
 // A11 直接调 weSetEcoDraw，证明的是"闸生效"，不是"面板会调它"。接线若断了（改名 / 漏 cleanup /
-// 扇平作用域没内联），功能整体失效而 A11 依旧全绿 —— 这条补的就是那个缺口。
+// 扇平作用域没内联 / 触发器只看回调），功能整体失效而 A11 依旧全绿 —— 这条补的是那个缺口。
+// 判定写成**同一个 judgePanel(text)**：正向喂源码、负向喂变异文本（与 verify-image-preview-warm
+// 的 pair/pairText 同形）—— 只"断言正则找不到刚删掉的那段"不叫负对照。
 {
   const PANEL = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
   const BUILD = readFileSync(new URL('../scripts/build-client.mjs', import.meta.url), 'utf8');
-  // ① 几何真相判定：rect ∩ 视口面积 > 0（抽屉档 ratio 恒小、官方档贴边翻转 IO 可能缺回调，
-  //    都量不过；见本文件 A12 注释与实测记录）。
-  // ② visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来。
-  // ③ cleanup 必须复位，否则切走壁纸 tab 后一直是 15fps。
-  const geoShape = /const onScreen = \(\) => \{[\s\S]{0,400}getBoundingClientRect\(\)[\s\S]{0,200}innerWidth[\s\S]{0,120}innerHeight/.test(PANEL)
-    && /Math\.min\(r\.right, vw\) - Math\.max\(r\.left, 0\)/.test(PANEL);
-  const triggerShape = /new IntersectionObserver\(schedule, \{ threshold: \[0\] \}\)/.test(PANEL)
-    && /new MutationObserver\(schedule\)/.test(PANEL)
-    && /addEventListener\("transitionend", onAnim, true\)/.test(PANEL)
-    && /addEventListener\("animationend", onAnim, true\)/.test(PANEL)
-    && /for \(const ms of \[120, 320, 640\]\)/.test(PANEL)
-    && !/intersecting = entries\.some/.test(PANEL)
-    && !/intersectionRatio >= 0\.5/.test(PANEL);
-  const visGate = /checkVisibility\(\{ visibilityProperty: true \}\)/.test(PANEL)
-    && /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(PANEL);
-  const cleanup = /return \(\) => \{[\s\S]{0,600}obs\.disconnect\(\);[\s\S]{0,600}weSetEcoDraw\(false\);/.test(PANEL);
-  const refAttached = /ref: ecoRootRef/.test(PANEL);
   // 扇平作用域前提：两个模块都必须在 INLINE_MODULES 里（否则 weSetEcoDraw 是 ReferenceError）。
   const inlined = BUILD.includes("file: 'src/ui/quick-panel.js'") && BUILD.includes("file: 'src/client/media-frame.js'");
-  check('A12 面板接线：几何真相判定 + IO/Mutation 仅作触发器 + visibility 兜底 + cleanup 复位 + 两模块同属 INLINE_MODULES',
-    geoShape && triggerShape && visGate && cleanup && refAttached && inlined,
-    `geo=${geoShape} trigger=${triggerShape} visibility=${visGate} cleanup=${cleanup} ref=${refAttached} inlined=${inlined}`);
-  // 负对照：删掉 cleanup 里的复位，同一条判据必须判红。
-  const cleanupMut = /return \(\) => \{[\s\S]{0,600}obs\.disconnect\(\);[\s\S]{0,600}weSetEcoDraw\(false\);/.test(
-    PANEL.replace(/\n\s*weSetEcoDraw\(false\);\n/, '\n'));
-  check('A12 负对照：cleanup 不复位 ⇒ 判红', cleanupMut === false, 'cleanupMut=' + cleanupMut);
-  // 负对照：把几何判定换成只看 CSS 可见，同一条判据必须判红（否则"贴边卡死"回归无守卫）。
-  const mutGeo = /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(PANEL.replace(/onScreen\(\) && shown\(\)/, 'shown()'));
-  check('A12 负对照：去掉几何判定 ⇒ 判红', mutGeo === false, 'mutGeo=' + mutGeo);
+  function judgePanel(text) {
+    // ① 几何真相判定：rect ∩ 视口面积 > 0（抽屉档 ratio 恒小、官方档贴边翻转 IO 可能缺回调）。
+    const geo = /const onScreen = \(\) => \{[\s\S]{0,400}getBoundingClientRect\(\)[\s\S]{0,200}innerWidth[\s\S]{0,120}innerHeight/.test(text)
+      && /Math\.min\(r\.right, vw\) - Math\.max\(r\.left, 0\)/.test(text);
+    // ② 触发器：IO / 属性 MutationObserver / 动画结束事件；window 捕获必须按 target 过滤。
+    // ③ 判定与触发器分离：不允许把 intersected=entries.some(...) 这类回调状态当判据。
+    const trigger = /new IntersectionObserver\(schedule, \{ threshold: \[0\] \}\)/.test(text)
+      && /new MutationObserver\(schedule\)/.test(text)
+      && /addEventListener\("transitionend", onAnim, true\)/.test(text)
+      && /addEventListener\("animationend", onAnim, true\)/.test(text)
+      && /if \(related\(e && e\.target\)\) schedule\(\);/.test(text)
+      && /for \(const ms of \[120, 320, 640\]\)/.test(text)
+      && !/intersecting = entries\.some/.test(text)
+      && !/intersectionRatio >= 0\.5/.test(text);
+    // ④ visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来。
+    // ⑤ cleanup：复位 + 摘监听 + 清在途定时器（只复位不摘监听，每次重挂就叠一份监听）。
+    const visGate = /checkVisibility\(\{ visibilityProperty: true \}\)/.test(text)
+      && /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(text);
+    const cleanup = /return \(\) => \{[\s\S]{0,900}obs\.disconnect\(\);[\s\S]{0,900}removeEventListener\("transitionend", onAnim, true\)[\s\S]{0,900}removeEventListener\("animationend", onAnim, true\)[\s\S]{0,900}clearTimeout\(t\)[\s\S]{0,300}weSetEcoDraw\(false\);/.test(text);
+    const refAttached = /ref: ecoRootRef/.test(text);
+    return {
+      ok: geo && trigger && visGate && cleanup && refAttached && inlined,
+      detail: 'geo=' + geo + ' trigger=' + trigger + ' visibility=' + visGate + ' cleanup=' + cleanup
+        + ' ref=' + refAttached + ' inlined=' + inlined,
+    };
+  }
+  const pos = judgePanel(PANEL);
+  check('A12 面板接线：几何真相判定 + 触发器（事件按 target 过滤）+ visibility 兜底 + cleanup 复位/摘监听/清定时器 + 两模块同属 INLINE_MODULES', pos.ok, pos.detail);
+  // 负对照：每条变异都喂**同一个 judgePanel**，必须由组合判据判红。
+  const mutants = [
+    ['去掉几何判定', 'weSetEcoDraw(onScreen() && shown())', 'weSetEcoDraw(shown())'],
+    ['cleanup 不复位', 'weSetEcoDraw(false);\n', ''],
+    ['cleanup 不摘监听', 'window.removeEventListener("transitionend", onAnim, true);\n          ', ''],
+    ['事件不过滤来源', 'if (related(e && e.target)) schedule();', 'schedule();'],
+  ];
+  for (const [label, find, swap] of mutants) {
+    if (!PANEL.includes(find)) {
+      throw new Error('A12 变异体 ' + label + ' 的锚点没命中：' + JSON.stringify(find) + ' —— 源码变了就同步改锚点');
+    }
+    const mut = judgePanel(PANEL.replace(find, swap));
+    check('A12 负对照：' + label + ' ⇒ 判红', mut.ok === false, '变异体读数：' + mut.detail);
+  }
 }
 
 const failed = results.filter((r) => !r.ok).length;

@@ -1103,7 +1103,15 @@
     //      卡死在 15fps（收起态壁纸仍是 15fps）。
     // 所以判定一律**量几何真相**：root 的 rect ∩ 视口面积 > 0，且 CSS 可见（checkVisibility）；
     // IO / 属性 MutationObserver / transitionend·animationend 只当"什么时候重新量一次"的
-    // 触发器（不参与判定本身），每次触发后延时复量几拍，把动画尾巴兜住。
+    // 触发器（不参与判定本身），每次触发后延时复量几拍，把动画尾巴兜住（去抖：新触发先清掉
+    // 上一轮在途的复量，一次收起/打开只保留最后一轮）。
+    //
+    // ⚠️ 两个前提，换收起形态时要回来改这里：
+    //   ① rect 不看**祖先裁剪**（overflow:hidden / clip-path）。本壳两种收起是「平移出视口」
+    //      与「visibility:hidden」，都量得出；若改成「宽度收 0 + 裁切」式收起，需要把
+    //      IntersectionObserver 的 isIntersecting 也纳入判定（当前它只作触发器）。
+    //   ② 复量按 [120,320,640] 三拍覆盖动画尾巴（本壳收起实测 ~200ms 级）；若将来动画 >640ms
+    //      且不产生 transitionend/animationend（如 WAAPI element.animate），要延长最后一拍。
     const ecoRootRef = React.useRef(null);
     React.useEffect(() => {
       const root = ecoRootRef.current;
@@ -1126,13 +1134,18 @@
         } catch { return false; }
       };
       const apply = () => { weSetEcoDraw(onScreen() && shown()); };
-      const timers = [];
+      // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
+      // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
+      const timers = new Set();
       const schedule = () => {
+        for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+        timers.clear();
         apply();
         // 收起/打开是过渡动画：动画开始那一下 rect 还在屏内，播完又没有回调可依赖
         //（IO 贴边翻转缺回调、合成器 transform 不产生 DOM 变更），延时复量兜住尾巴。
         for (const ms of [120, 320, 640]) {
-          try { timers.push(window.setTimeout(apply, ms)); } catch { /* ignore */ }
+          const id = window.setTimeout(() => { timers.delete(id); apply(); }, ms);
+          timers.add(id);
         }
       };
       const obs = typeof IntersectionObserver === "function" ? new IntersectionObserver(schedule, { threshold: [0] }) : null;
@@ -1144,7 +1157,12 @@
           mo.observe(node, { attributes: true, attributeFilter: ["style", "class", "hidden", "aria-hidden"] });
         }
       }
-      const onAnim = () => schedule();
+      // window 捕获会收到**整页**每个过渡/动画的结束事件（本组件在官方侧栏是 keepMounted、
+      // 常驻挂载的）；不筛来源就成了"任何 UI 悬停都触发一次强制布局"。
+      // 与面板有包含关系的 target 才算（祖先收起动画 target=祖先，contains(root) 成立）。
+      const related = (target) => target === root
+        || (typeof target?.contains === "function" && (root.contains(target) || target.contains(root)));
+      const onAnim = (e) => { try { if (related(e && e.target)) schedule(); } catch { /* ignore */ } };
       try {
         window.addEventListener("transitionend", onAnim, true);
         window.addEventListener("animationend", onAnim, true);
@@ -1158,6 +1176,7 @@
           window.removeEventListener("animationend", onAnim, true);
         } catch { /* ignore */ }
         for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+        timers.clear();
         weSetEcoDraw(false);
       };
     }, []);
