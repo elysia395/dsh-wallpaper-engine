@@ -70,10 +70,8 @@ const CAP_RE = /(?:\.length|\bsize\b|\bbytes\b|\blen\b|\bcount\b)\s*>\s*(?:[A-Za
 const SITE_RE = /req\.(?:on|once)\(\s*['"]data['"]\s*,\s*/g;
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 function walk(dir, out = []) {
   let entries;

@@ -35,10 +35,8 @@ import { packRelease, releaseSetMatches } from '../scripts/pack-release.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 const section = (title) => console.log('\n' + title);
 
 /** 解一个 npm tarball：返回 `path → Buffer`（只读头，不依赖 tar 工具）。 */

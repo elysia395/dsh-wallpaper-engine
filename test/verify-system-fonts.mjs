@@ -44,17 +44,13 @@ import { sendJson } from '../lib/json-response.js';   // c.http.sendJson —— 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'system-fonts');
 const CACHE = join(ISO, 'system-fonts.json');
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
-let passed = 0;
-let failed = 0;
 /** 环境跳过（**不是通过**）：只有"这条判据在本进程所在的环境里根本跑不了"才计数，末尾必须点名。 */
 let skipped = 0;
-const check = (name, ok, detail) => {
-  if (ok) passed++; else failed++;
-  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
-};
+import { createCheck } from './tools/assert-harness.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
+const { check, stats } = createCheck();
 const section = (t) => console.log('\n' + t);
 
 // ── 夹具：三平台各自的**真实形状**（macOS 那份照 system_profiler -json 的字段名）────────
@@ -875,8 +871,8 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
   }
 }
 
-console.log(failed === 0
-  ? `\nSYSTEM-FONT CHECKS PASSED (${passed})` + (skipped ? ` —— ⚠️ ${skipped} 条环境跳过（不是通过，见上面的 ○ 行）` : '')
-  : `\nSYSTEM-FONT CHECKS FAILED — ${failed} failed, ${passed} passed`
+console.log(stats.failed === 0
+  ? `\nSYSTEM-FONT CHECKS PASSED (${stats.passed})` + (skipped ? ` —— ⚠️ ${skipped} 条环境跳过（不是通过，见上面的 ○ 行）` : '')
+  : `\nSYSTEM-FONT CHECKS FAILED — ${stats.failed} failed, ${stats.passed} passed`
     + (skipped ? `, ${skipped} skipped` : ''));
-process.exit(failed === 0 ? 0 : 1);
+process.exit(stats.failed === 0 ? 0 : 1);

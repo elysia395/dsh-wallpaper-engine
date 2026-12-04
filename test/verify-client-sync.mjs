@@ -41,12 +41,9 @@ import { discoverPackages, FLOORS } from './tools/packages.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const BUILD = ROOT + 'scripts/build-client.mjs';
 
-let passed = 0;
-let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) passed++; else failed++;
-  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
-};
+// 判据打点器的**唯一实现**在 test/tools/assert-harness.mjs（输出与计数口径逐字节相同）。
+import { createCheck } from './tools/assert-harness.mjs';
+const { check, stats } = createCheck();
 const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 12);
 
 /** 发现层给的是**根相对**路径（正斜杠）；这里统一成同样口径再拼绝对路径。 */
@@ -248,6 +245,6 @@ const lsFiles = (args) => {
   }
 }
 
-console.log('\n' + (failed ? 'CLIENT SYNC CHECKS FAILED — ' + failed + ' failed' : 'CLIENT SYNC CHECKS PASSED')
-  + ' (' + (passed + failed) + ')');
-process.exit(failed ? 1 : 0);
+console.log('\n' + (stats.failed ? 'CLIENT SYNC CHECKS FAILED — ' + stats.failed + ' failed' : 'CLIENT SYNC CHECKS PASSED')
+  + ' (' + (stats.passed + stats.failed) + ')');
+process.exit(stats.failed ? 1 : 0);

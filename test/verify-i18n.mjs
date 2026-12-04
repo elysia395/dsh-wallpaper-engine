@@ -37,12 +37,9 @@ import { parseInlineModules, clientText } from './tools/src-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
-let passed = 0;
-let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) passed++; else failed++;
-  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
-};
+// 判据打点器的**唯一实现**在 test/tools/assert-harness.mjs（输出与计数口径逐字节相同）。
+import { createCheck } from './tools/assert-harness.mjs';
+const { check, stats } = createCheck();
 
 // ══ 允许清单 ═════════════════════════════════════════════════════════════════
 // 两类例外，都按"文件 + 形态"登记（不是按内容片段），且**不许空转**：登记项在源码里找不到
@@ -630,9 +627,9 @@ const clientSrc = clientText();
     /label: \(\) => weT\(/.test(clientSrc) && /title: \(\) => weT\(/.test(readFileSync(join(ROOT, 'src', 'ui', 'sidebar-right.js'), 'utf8')));
 }
 
-console.log('\n' + (failed ? 'I18N CHECKS FAILED — ' + failed + ' failed' : 'I18N CHECKS PASSED')
-  + ' (' + (passed + failed) + ')');
-process.exit(failed ? 1 : 0);
+console.log('\n' + (stats.failed ? 'I18N CHECKS FAILED — ' + stats.failed + ' failed' : 'I18N CHECKS PASSED')
+  + ' (' + (stats.passed + stats.failed) + ')');
+process.exit(stats.failed ? 1 : 0);
 
 // ══ 实现细节（放在最后：只被上面的判据调用）═══════════════════════════════════
 

@@ -30,23 +30,21 @@
  *
  * Usage:  node test/verify-about.mjs
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Writable } from 'node:stream';
 // 剥注释：共享的字符串感知实现（形态判据必须只看**代码** —— 下面那条 fence 判据的注释里
 // 就写着"不要用 startsWith(dir + '/')"，不剥注释会被自己的说明误伤成真阳性）。
 import { stripComments } from './tools/js-text.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 // 词表族的按构建顺序读法（组装点 + 各域模块；单一真源 = scripts/build-client.mjs 的 INLINE_MODULES）。
 import { panelText, clientText } from './tools/src-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-let passed = 0;
-let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) passed++; else failed++;
-  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
-};
+// 判据打点器的**唯一实现**在 test/tools/assert-harness.mjs（输出与计数口径逐字节相同）。
+import { createCheck } from './tools/assert-harness.mjs';
+const { check, stats } = createCheck();
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 // ══ ① 仓库地址三边一致 ═══════════════════════════════════════════════════════
@@ -152,8 +150,7 @@ check('TTL 常量解析出来了（判据非空转）', Number.isFinite(STAR_TTL
 
 /** 隔离的数据目录：缓存写这里，绝不碰用户真实目录（同 DSH_WE_DATA_DIR 口径）。 */
 const TMP = join(ROOT, '.test-cache', 'star-count');
-rmSync(TMP, { recursive: true, force: true });
-mkdirSync(TMP, { recursive: true });
+freshDir(TMP);
 const CACHE = join(TMP, 'star-count.json');
 
 function fakeRes() {
@@ -656,5 +653,5 @@ check('探针有页面级结论缓存（读在、两个终态都在：多开面�
 check('negative control: 缓存判据对"只写不读"的形态有牙',
   !noticeVerdictCached(noticeCacheOnlyWrite) && noticeVerdictCached(noticeCacheOk));
 
-console.log('\n' + (failed === 0 ? 'ABOUT (stars + QR) CHECKS PASSED' : 'ABOUT (stars + QR) CHECKS FAILED') + ` (${passed})`);
-process.exit(failed === 0 ? 0 : 1);
+console.log('\n' + (stats.failed === 0 ? 'ABOUT (stars + QR) CHECKS PASSED' : 'ABOUT (stars + QR) CHECKS FAILED') + ` (${stats.passed})`);
+process.exit(stats.failed === 0 ? 0 : 1);

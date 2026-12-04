@@ -25,10 +25,8 @@ const { BASE, apiUrl, apiUrlWithMount, apiFetch, apiJson, apiHead, apiPostJson, 
  * 不做"≤ 基线"的棘轮：终态就是 0，留一个基线数字只会让人以为还有余量。
  */
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 /** 判据只认代码：调用点沿用短名 `strip`。 */
 const strip = stripComments;
 

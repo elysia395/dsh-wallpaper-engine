@@ -25,6 +25,7 @@ import { stripComments } from './tools/js-text.mjs';
 import { routeModuleCandidates } from './tools/host-route-index.mjs';
 // #208：缓存键的唯一派生点（本判据要与宿主实现同一份算法，不能再手拼 base64url）。
 import { cacheKeyFor } from '../lib/cache-keys.js';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1039,8 +1040,7 @@ console.log('Level F — sceneVideo 文件版探测（issue #136）等价 / 读�
     await import(pathToFileURL(join(root, 'lib/pkg-read.js')).href);
   const sha = (b) => createHash('sha256').update(b).digest('hex');
   const eqDir = join(root, '.test-cache', 'probe-eq');
-  rmSync(eqDir, { recursive: true, force: true });
-  mkdirSync(eqDir, { recursive: true });
+  freshDir(eqDir);
 
   /** 命中 tex：前 4 字节盒大小 + 'ftyp'（判定窗 i=4 → 偏移 0），其余填 0xAB。 */
   const ftypTex = (n) => {

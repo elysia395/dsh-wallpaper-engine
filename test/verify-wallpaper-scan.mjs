@@ -19,11 +19,12 @@
  *   · 夹具在 `.test-cache/wallpaper-scan-guard/` 里现造，不依赖仓库 fixture。
  *   · 覆盖面地板写在 `if` 之外（G 段）。
  */
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, rmSync, copyFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
 import { extOf } from '../lib/fs-paths.js';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'wallpaper-scan-guard');
@@ -41,8 +42,7 @@ function check (name, ok, detail) {
 }
 function section (t) { console.log('\n' + t); }
 
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 // ── 真磁盘替身（注入点）+ 夹具 ──────────────────────────────────────────────
 /**

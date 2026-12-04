@@ -6,7 +6,14 @@
  * 于是"改了 `src/x.js` 该跑哪几条"只能靠猜。本工具从**守卫自己的代码**里派生这张映射，
  * 而不是让作者维护一份清单：清单漏一行只会让那个文件**静默脱离**（[`DEV-GUIDE.md`] §4.7 约定 4）。
  *
- * 覆盖本仓实际出现的七种写法：
+ * 覆盖本仓实际出现的八种写法（H 是「判据整段搬进助手模块」那一类）：
+ *
+ *   H) **经判据助手模块读**  `import { runPanelHarness } from './tools/panel-harness.mjs'` ——
+ *      一条守卫把成段判据搬进 `test/tools/<helper>.mjs` 后，"它读哪些模块"也跟着搬过去了。
+ *      不补这一档，被搬走的那几个模块会**静默掉出覆盖**（本工具存在的理由就是不让它静默）。
+ *      按 guard → helper 的 import 关系派生：helper 走同一套 `targetsOf`。
+ *      排除四种"自成判据语义"的库（族前缀 / 真源锚点 / 纯工具）：它们逐调用解析在 F/G，
+ *      整份摊给每个 importer 只会让覆盖虚高。
  *   A) 字面量路径      `'src/picker/picker-model.js'` / `'../src/client.js'`
  *   B) 目录拼接        `join(root, 'src', 'ui', 'quick-panel.js')`（含嵌套如 `'font','apply.js'`）
  *   C) 纯文件名        `'quick-panel.js'`（切片 / 读源码用）—— 只在 basename **唯一**时认
@@ -40,7 +47,7 @@
  *   --write 写入 docs/GUARD-MAP.md
  *   --json  机器可读
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // 剥注释走共享实现（§4.7 约定 3）：本文件自己的头注释里就写着 `'src/…'` 字面量。
@@ -361,10 +368,30 @@ function buildMap(root = ROOT) {
   const guards = guardSurface(join(root, 'test'))
     .filter((g) => !SELF_REFERENTIAL.includes(g)); // 结构性自指见上面的说明
   const texts = new Map(guards.map((g) => [g, readFileSync(join(root, 'test', g), 'utf8')]));
+  // H) 判据助手：守卫 → 它 import 的本地助手（同一套规则派生，按文件缓存一次）。
+  const HELPER_OWN_RULES = new Set(['src-scope.mjs', 'source-locator.mjs', 'js-text.mjs', 'assert-harness.mjs']);
+  const helperTargets = new Map();
+  const helpersOf = (raw) => [...raw.matchAll(/from\s+['"]\.\/tools\/([A-Za-z0-9_.-]+\.mjs)['"]/g)]
+    .map((m) => m[1]).filter((f) => !HELPER_OWN_RULES.has(f));
+  const targetsOfHelper = (file) => {
+    if (!helperTargets.has(file)) {
+      const abs = join(root, 'test', 'tools', file);
+      // 只认**判据体**助手（体内有 `check(` 调用）：这才是"守卫把判据搬过去"的形状。
+      // 分析工具（`guard-targets` / `guard-chain` 这类，被守卫 import 来**做法**而不是**断言**）
+      // 读盘是为了建映射，摊给 import 它的守卫就是覆盖虚高 —— `verify-guard-chain` 实测踩到过。
+      const text = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+      const isAssertionBody = /(?<![\w$.])check\s*\(/.test(stripComments(text));
+      helperTargets.set(file, isAssertionBody ? targetsOf(text, modules, helpers, anchors) : []);
+    }
+    return helperTargets.get(file);
+  };
   const anchors = anchorTable(root, modules, [...texts.values()]); // G 的锚点表（符号/文件/调用点 → 唯一落点）
   const rows = guards.map((g) => {
     const raw = texts.get(g);
-    const targets = targetsOf(raw, modules, helpers, anchors);
+    const targets = [...new Set([
+      ...targetsOf(raw, modules, helpers, anchors),
+      ...helpersOf(raw).flatMap(targetsOfHelper),
+    ])].sort();
     // `viaBundle` 只作为**注释性**列：真源是 `targets` 里有没有**主包**产物 `lib/client.js`
     // （只用 `code.includes` 会与 targets 口径漂开 —— 实测踩过一次）。子包产物**不算**"隔着产物"
     // 这一列：它们自己就是产物面的一档，且历史口径就是主包产物一个。

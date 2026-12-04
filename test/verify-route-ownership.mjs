@@ -46,10 +46,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const toRel = (abs) => relative(ROOT, abs).split(sep).join('/');
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 /** 递归枚举目录下的**文件**（相对仓库根，`/` 分隔，已排序）。目录不存在时返回空表。 */
 function walkFiles(dir, out = []) {

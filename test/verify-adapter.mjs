@@ -37,6 +37,7 @@ import { stripComments } from './tools/js-text.mjs';
 import { styleText, panelText } from './tools/src-scope.mjs';
 // 单独 import `src/**` 时补上 bundle 作用域的取词层（中文身份；见 test/tools/weT-shim.mjs）。
 import { installWeTShim } from './tools/weT-shim.mjs';
+import { fakeReq } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -71,10 +72,8 @@ writeFileSync(join(webDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9])
 process.env.DSH_WE_STEAM_ROOT = steamRoot;
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 // 三档字面量（与 lib/settings-schema.js 的 ADAPTER_TARGET_VALUES 同源；本表是判据的期望值）
 const EXPECTED = ['auto', 'browser', 'desktop-community', 'desktop-official'];
@@ -190,9 +189,6 @@ const hostMod = await import(pathToFileURL(join(root, 'lib', 'index.js')).href);
 const host = hostMod.default || hostMod;
 const apply = host.apply || (host.inject && host.apply);
 
-function fakeReq(url, headers) {
-  return { url, headers: headers || {}, method: 'GET' };
-}
 function fakeRes() {
   const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
   const res = new Writable({

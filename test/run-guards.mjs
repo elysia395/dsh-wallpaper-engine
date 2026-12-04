@@ -39,7 +39,8 @@
  *
  * `--list` 的口径与旧 `package.json` 字符串**逐字等价**：把同组每一步渲染成
  * `node <file> <args…>` / `npm run <step>`，再用 ` && ` 连起来 —— 于是"清单有没有漂"
- * 可以拿旧字符串做一次纯文本 diff（见交付报告里的等价证明）。
+ * 可以拿旧字符串做一次纯文本 diff：把 `--list` 的输出与旧版 `package.json` 那行脚本并排比
+ * （`git show <旧 commit>:package.json` 取旧行）—— 等价证明不留在仓库外的东西里。
  */
 
 import { spawnSync } from 'node:child_process';
@@ -158,6 +159,9 @@ const VERIFY_STEPS = [
   step('test/verify-glass-runtime.mjs'),
   step('test/verify-glass-runtime-browser.mjs'),
   step('test/verify-extra-glass.mjs'),
+  // 玻璃行停用后的残留回收（主包侧那张名字副本）必须覆盖玻璃层自己的 teardown：
+  // 两个 bundle 各写一半名字，副本这一半没有判据就会漂（停用行后残留，只剩刷新才好）。
+  step('test/verify-glass-residue.mjs'),
   step('test/verify-package-files.mjs'),
   step('test/verify-package-publish.mjs'),
   step('test/verify-deployment.mjs'),

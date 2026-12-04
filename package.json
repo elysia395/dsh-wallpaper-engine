@@ -91,6 +91,7 @@
     "lib/workshop.js",
     "lib/depotdl.js",
     "lib/download-manager.js",
+    "lib/download-manager-qr.js",
     "lib/qr-console-runner.cjs",
     "lib/webwallgl/",
     "lib/we-assets.js",

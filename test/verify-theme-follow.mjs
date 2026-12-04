@@ -46,10 +46,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 globalThis.ADAPTER_TARGET_VALUES = [];   // 与本次无关，但保证同作用域里没有未声明自由变量
 let diagTraces = [];                     // 本模块的决策留痕（每次 freshThemeFollow 清空）

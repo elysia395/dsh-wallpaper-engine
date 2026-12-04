@@ -55,10 +55,8 @@ const ROUTE_FLOOR = 40;
 const familyOf = (path) => (path === '(动态路径)' ? '(动态)' : (path.split('/').filter(Boolean)[0] || '/'));
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 /** 归族 + 计数。合成输入与真实输入走**同一个**函数（负对照因此证明的是同一条判据）。 */
 function groupFamilies(routes) {

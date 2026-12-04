@@ -28,7 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable, Writable } from 'node:stream';
+import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'cache-dir');
@@ -83,29 +83,7 @@ if (typeof hostMod.applyComponent === 'function') {
   }
 }
 
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) {
-      state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]);
-      cb();
-    },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
-}
 /** 带 JSON 请求体的 fake 请求：handler 里是 req.on('data'/'end')，Readable.from 即可。 */
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url;
-  r.method = method;
-  r.headers = { 'content-type': 'application/json' };
-  return r;
-}
 function fakeReq(url, method) {
   return { url, method, headers: {} };
 }

@@ -46,7 +46,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Readable, Writable } from 'node:stream';
+import { Readable } from 'node:stream';
 // 剥注释：共享的字符串感知实现（test/tools/js-text.mjs）。
 import { stripComments } from './tools/js-text.mjs';
 // 刀3：样式族取文（8 个域模块 + 组装点，构建序拼接）。
@@ -55,6 +55,7 @@ import { styleText, panelSources, panelText as panelSrcText } from './tools/src-
 // 单独 import `src/**` 时补上 bundle 作用域的取词层（中文身份；见 test/tools/weT-shim.mjs）。
 import { installWeTShim } from './tools/weT-shim.mjs';
 import { clientText as clientFamily } from './tools/src-scope.mjs';
+import { fakeRes, fakeReqBody } from './tools/fake-http.mjs';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -306,30 +307,11 @@ const fontsRowMod = await import(pathToFileURL(join(root, 'packages', 'fonts', '
 const fontsRow = fontsRowMod.default || fontsRowMod;
 const fontsDispose = fontsRow.apply(mockCtx);
 
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) { state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]); cb(); },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
-}
 function fakeReq(url, method = 'GET') {
   const r = Readable.from([]);
   r.url = url;
   r.method = method;
   r.headers = {};
-  return r;
-}
-function fakeReqBody(url, method, obj) {
-  const r = Readable.from([Buffer.from(JSON.stringify(obj))]);
-  r.url = url;
-  r.method = method;
-  r.headers = { 'content-type': 'application/json' };
   return r;
 }
 /** 等响应 end/finish：PUT 的应答在写盘之后才发，等它就是等持久化完成。 */

@@ -24,16 +24,19 @@
 2. **降级矩阵的各级备用路径未实现**：CLI 轮询（xwininfo/xprop）、portal 像素差、最小化二值 —— 目前只有 X11 主路线在跑，矩阵是设计而不是可用功能。
 3. **Windows / macOS 遮挡通路未开始**（数据通路与 Linux 不同，另行立项）。
 
-## 玻璃共存（ADR-0010 三批，只完成第一批）
+## 玻璃共存（ADR-0010 的剩余项；S1 已由 ADR-0016 闭环）
 
-已落地：①文档与契约（ADR-0010、`HOW-IT-WORKS.md` 的「共存」节、`TOKEN-CONTRACT.md` + 守卫）。
+已落地：①文档与契约（ADR-0010、`HOW-IT-WORKS.md` 的「共存」节、`TOKEN-CONTRACT.md` + 守卫）；
+**S1「仅壁纸」已闭环**：`wallpaper-only` = 停用 `wallpaper-engine-glass` 行（ADR-0016 D2「行停用 = 宿主原生外观」），
+不再引入四态键（ADR-0016 已把「总开关」裁定为行级开关；并行布尔会造第二真源）。
 
-1. **S1 玻璃主开关 / 共存四态**：`full`（默认）/ `glass-only`（已支持，即关壁纸）/ `wallpaper-only`（渲染层就绪，缺主开关）/ `off`（= 皮肤让路态，升格为用户与第三方可声明）。四态键尚未进 schema，主开关未做。
-2. **S3 让路协议通用化**：属性级 opt-out、对外让路信号。现状让路只认皮肤中心一个信号，不可被用户或第三方声明。
-3. **S4 共存自诊断 + 一键降级到「仅壁纸」**：无入口。
-4. **S6 / S7 未核对**：包含块预检常开（不依赖视差开关）、卸载健壮性（逐步 try/catch + 幂等 + 单一属性表）—— 审计表里标「未核对」，需逐条过。
+仍未做：
 
-真源：[`adr/0010`](../adr/0010-glass-off-revisit-four-states.md) D2/D3；审计证据 [`archive/wip/COEXISTENCE-AUDIT.md`](../archive/wip/COEXISTENCE-AUDIT.md)（历史记录，数字不作准）。
+1. **S3 让路协议通用化**：属性级 opt-out、对外让路信号。现状让路只认皮肤中心一个信号，不可被用户或第三方声明。
+2. **S4 共存自诊断 + 一键降级到「仅壁纸」**：无入口。
+3. **S6 / S7 未核对**：包含块预检常开（不依赖视差开关）、卸载健壮性（逐步 try/catch + 幂等 + 单一属性表）—— 审计表里标「未核对」，需逐条过。
+
+真源：[`adr/0010`](../adr/0010-glass-off-revisit-four-states.md) D3（剩余项）、[`adr/0016`](../adr/0016-glass-subpackage.md) D2（S1 的落点）；审计证据 [`archive/wip/COEXISTENCE-AUDIT.md`](../archive/wip/COEXISTENCE-AUDIT.md)（历史记录，数字不作准）。
 
 ## 媒体切层
 

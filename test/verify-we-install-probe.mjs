@@ -33,9 +33,10 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Writable } from 'node:stream';
+
 // 剥注释（字符串感知）：源码判据必须在"注释里的旧写法"上保持沉默。见 test/tools/js-text.mjs。
 import { stripComments } from './tools/js-text.mjs';
+import { fakeRes } from './tools/fake-http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'we-install-probe');
@@ -66,21 +67,6 @@ const hostMod = await import(pathToFileURL(resolve(root, 'lib', 'index.js')).hre
 const host = hostMod.default || hostMod;
 const apply = host.apply || (host.inject && host.apply);
 
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) {
-      state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]);
-      cb();
-    },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
-}
 async function runHandler(route, url) {
   const res = fakeRes();
   const done = route.handler({ url, method: 'GET', headers: {} }, res);

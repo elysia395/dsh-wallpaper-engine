@@ -17,7 +17,7 @@
   - [4.3 怎么跑（运行矩阵）](#43-怎么跑运行矩阵)
   - [4.4 覆盖范围](#44-覆盖范围每层各自保证什么)
   - [4.5 怎么写一条新判据](#45-怎么写一条新判据最短路径--十条约定)
-  - [4.6 `test/tools/` 清单（见 CODE-STRUCTURE §12）](./CODE-STRUCTURE.md)
+  - [4.6 `test/tools/` 清单](#46-testtools-清单都没有-ci-消费者)
   - [4.7 约定（十条，守卫会判）](#47-约定十条守卫会判)
   - [4.8 守卫链在哪（`test/run-guards.mjs`）](#48-守卫链在哪testrun-guardsmjs)
   - [4.9 静态门禁（`npm run verify:static`）](#49-静态门禁npm-run-verifystatic)
@@ -172,8 +172,8 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 
 **改错了会怎样**：
 
-- **忘了登记** ⇒ **不报错**，只是这个文件永远不进产物，调用点一到运行期就是 `ReferenceError`。
-  这是本路线最危险的失效模式（本仓踩过一次）。
+- **忘了登记** ⇒ `npm run build` **直接失败**（构建期 `assertNoOrphanSrcModules()` 逐文件对账），
+  不会等到运行期才 `ReferenceError`。在加这道检查之前它是静默的（本仓踩过一次）。
 - **顶层读宿主状态** ⇒ 你的模块被注入在 bundle **顶部**（早于 `src/client.js` 正文），
   顶层读正文里的 `const` 会撞 **TDZ**。**若你的字符串/模板要引用另一个常量的值，把那个常量声明
   提到使用点之前**（本仓在 `src/live-layer.js` 的 `LIVE_FAIL_LABELS` 上踩过这个坑）。
@@ -195,11 +195,11 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 
 | 层 | 内容 | 谁跑 |
 |---|---|---|
-| **`test/*.mjs`（守门）** | `verify-*.mjs` —— 结构性守卫：断言**代码**与声明一致，**正负对照成对**（守散文的守卫已按 ADR-0006 撤除） | 见 §4.2「两档」 |
+| **`test/*.mjs`（守门）** | `verify-*.mjs` —— 结构性守卫：断言**代码**与声明一致，**正负对照成对**（守散文的守卫已按 ADR-0017 撤除） | 见 §4.2「两档」 |
 | **`test/*-smoke.mjs`（冒烟）** | 节点级行为冒烟：轮换、实时帧回填与身份校验、字体集加载 | `npm run smoke`（在 `verify:all` 里） |
 | **`test/e2e-*.mjs`（端到端）** | 真浏览器路径（需本机 Chromium 系浏览器） | `npm run verify:e2e`（不进 verify 链） |
 | **`test/compat-*.mjs`（适配）** | 真 harness 集成面，三个入口：`compat-harness-live` —— 插件进真实 `@deepseek-ai/dsh` 并启动，断言宿主路由注册可达 / 落盘诊断出现探活标记 / 插件树无加载失败（自带 HOME 隔离与 `DSH_WE_MEDIA_LEGACY=1`，媒体桥等第三方全程不拉起）。**两条安装通道**：`--channel link`（默认，软链工作区）与 `--channel tarball`（先 `npm pack`、再把 **.tgz** 装进去）+ `--fresh` —— **tarball 通道是 `peerDependencies` 能否在安装闭包里解析的唯一判据**（软链不参与依赖解析，结构性地看不见这一类）；它还带"通道自证"（装进去的是真目录而非软链）与两条针对性的失败串断言（`peer validation failed` / `does not resolve from the installation closure`）。CI 里两条通道各跑一步；`compat-harness-surfaces` —— UI 面清单棘轮（已装 harness 的 `dsh-client-ui-*` 与 `test/fixtures/harness-ui-surfaces.json` 做差，**新表面未登记即红**）+ sidebar 源码活判据；`compat-harness-pages` —— 无头浏览器**逐页 DOM/样式断言**（零依赖 CDP 走计算样式探针；`--dump` 为探查模式） | `.github/workflows/harness-compat.yml`（需网络、`dsh` CLI 与 Chromium 系浏览器，不进 verify 链） |
-| **`test/tools/`（工具）** | 诊断 / 分析 / 生成 —— **没有 CI 消费者**，靠手敲（清单见 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12） | 手动 |
+| **`test/tools/`（工具）** | 诊断 / 分析 / 生成 —— **不单独上 CI**，但 `packages.mjs` / `js-text.mjs` 等会被构建或守卫 import；清单 = 目录磁盘枚举，无文档名册 | 手动 / 被 import |
 
 ### 4.2 两档：硬档挡 PR，软档只出声
 
@@ -209,11 +209,11 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 | 档 | 什么时候红 | 谁跑 | 清单 |
 |---|---|---|---|
 | **硬档** | 失败意味着**用户会撞上**：真机行为、发布面、平台契约、打包面 | `npm run verify`（在 `verify:all` 与 CI 里） | 真源是 `test/run-guards.mjs` 里 `tier: 'hard'` 的条目 —— **不在这里列清单**（删/加守卫都会让它过时，本仓真实发生过）。其中 `verify-media-bridge` 是**软档**条目且带 `probe: true`（经 `test/warn-only.mjs --probe-spawn`：环境起不了子进程时**点名式 SKIP**）；CI 的 `verify:bridge` 变体另有两道门（平凡调用探针 + 产物 sha256 可信度），只有都指向环境才允许记"环境跳过"并点名 |
-| **软档** | 失败意味着**仓库内务 / 一次性清理的验收判据**不准了 —— 要人回来看，但不该拦住别人的改动 | `npm run verify:docs`（本地 `verify:all` 里；CI 改为 `.github/workflows/housekeeping.yml` 每周定时 + 手动，不再进 PR 必过链） | 同样是 `test/run-guards.mjs` 的 `docs` 组（**步数与清单的真源都在那里**；含模块布局 / 可达性 / 退役线 / 声明孤儿 / **未定义引用** / 守卫映射 / 守卫链），每条 `tier: 'soft'` ⇒ runner 经 `test/warn-only.mjs` 起它 |
+| **软档** | 失败意味着**仓库内务 / 一次性清理的验收判据**不准了 —— 要人回来看，但不该拦住别人的改动 | `npm run verify:docs`（本地 `verify:all` 里；CI 改为 `.github/workflows/housekeeping.yml` 每周定时 + 手动，不再进 PR 必过链） | 同样是 `test/run-guards.mjs` 的 `docs` 组（**步数与清单的真源都在那里**；含模块布局 / 可达性 / 退役线 / 声明孤儿 / **未定义引用** / 守卫映射），每条 `tier: 'soft'` ⇒ runner 经 `test/warn-only.mjs` 起它 |
 
-> **软档里只剩"守代码"的守卫**：模块边界、可达性棘轮、退役线、声明孤儿、未定义引用与两张派生映射
-> （守卫映射 / 守卫链）—— 那里的失败是客观的。守**文档 / 注释散文**的判据不设（写作纪律由约定承担，
-> 正则匹配措辞只会让人躲词表，见 [`adr/0006`](./adr/0006-comment-discipline-as-written-convention.md)）。
+> **软档里只剩"守代码"的守卫**：模块边界、可达性棘轮、退役线、声明孤儿、未定义引用与守卫映射
+> —— 那里的失败是客观的。守**文档 / 注释散文**的判据不设（写作纪律由约定承担，
+> 正则匹配措辞只会让人躲词表，见 [`adr/0017`](./adr/0017-code-is-truth-docs-reference-source.md)）。
 
 软档**照跑、照打印 `✓/✗`**，只是退出码被 `test/warn-only.mjs` 这层包装降级：
 原码打在末尾的 `[warn-only] 软档守卫原退出码 = N` 行上，`test/run-guards.mjs` 解析的就是那一行。
@@ -308,11 +308,11 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
    否则"零残留"这类判据会在空域上恒真。
 4. **剥注释用字符串感知实现**（`test/tools/js-text.mjs`），别用朴素块注释正则。
 5. **验证判据本身有效**：把判据中和成"永远说没问题"，负对照**必须变红**（§4.7 约定 8）。
-6. 新工具写不写进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12 由作者决定；**不再有"文档名册必须同步"的守卫**（ADR-0017：代码即真相）。
+6. 新工具**不必登记到任何文档名册**；`test/tools/` 的磁盘枚举就是清单（ADR-0017：代码即真相）。
 
 **⚠️ 不要加"守散文"的守卫。** 判据若去正则匹配**文档里的措辞或数字**，它守的就是编辑而不是腐化：
 句子一改写，判据就从"复算"退化成"守住那两句话"。这条边界由
-[`adr/0006`](./adr/0006-comment-discipline-as-written-convention.md) 定死，`CODE-STRUCTURE.md` §6
+[`adr/0007`](./adr/0007-machine-checks-target-code-not-prose.md) 定死，`CODE-STRUCTURE.md` §6
 的守卫表也按同一口径只登记**读代码**的判定。
 
 **⚠️ 判据会腐烂，而腐烂有三种形态**（都实测发生过）：
@@ -329,9 +329,9 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 - **别用 `includes('标签')` 判"某个控件在不在"** —— 别处的 tooltip 正文可能正好含那几个字，
   断言于是恒真（实测踩过）。用能**精确匹配标签**的查找（如 `findSliderRow` / `findCtlInput`）。
 
-### 4.6 `test/tools/` 清单（都没有 CI 消费者）
+### 4.6 `test/tools/` 清单（不单独上 CI；部分被构建/守卫 import）
 
-工具很多，清单见 [`CODE-STRUCTURE.md`](./CODE-STRUCTURE.md) §12。该清单是索引快照、不是契约（ADR-0017），`test/tools/` 的磁盘枚举才是权威。
+工具很多，清单就是 `test/tools/` 的磁盘枚举（ADR-0017：落盘的索引会漂，枚举不会）。
 新增工具的约定见 §4.7 约定 4；改「同时是守卫的库」那一族等于改判据，走 `npm run verify:all`。
 
 ### 4.7 约定（十条，守卫会判）
@@ -345,8 +345,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
    合成的 `import … from '…'` 字符串 —— 不剥注释的判据会被自己的负对照绊倒。
 4. **新守卫只按"域"判定，没有登记动作**：判据的域应当**从磁盘枚举**，而不是靠一张手工维护的
    名单 —— 名单漏一行只会让那个文件**静默脱离判据**。
-   旧例外也已撤除：`test/tools/*.mjs` 与 `test/compat-*.mjs` 不必再写进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12
-   （ADR-0017；§12 自己写明是索引快照，漏登与落后都允许）。
+   旧例外也已撤除：`test/tools/*.mjs` 与 `test/compat-*.mjs` 不必登记到任何名册（ADR-0017）。
 5. **负对照必须把变异输入喂进「同一条判据」**：判据只在**一侧**定义 —— 命名函数、
    或命名的正则常量 —— 正判据与负对照都调它。两种写法不算数：
    - ① **只断言某个常量 / 数组不含 X**：判据根本没被执行，判据空转时它照样绿；
@@ -414,7 +413,7 @@ node test/run-guards.mjs verify --list-json # 机器可读的有序步骤表（P
 合成码 2 退出（全组变成"看着绿、其实一条没跑"）。**这个坑真实发生过**，所以 `runStep` 里两侧
 刻意不一样：硬档直连 `node` 传绝对路径，软档传 `s.file`。
 
-**链的形状由 `test/verify-guard-chain.mjs` 钉住**（软档，在 `docs` 组里）：它把 `--list-json`
+**链的形状由 `test/verify-guard-chain.mjs` 钉住**（硬档，在 `verify` 组里）：它把 `--list-json`
 折成可比形状，与**冻结在提交里的** `test/fixtures/verify-chain.json` 逐条比成员 / 顺序 / 档位 /
 参数，另加地板、死路径、`all` = 四段有序拼接三组派生判据 —— **判据条数与其中负对照的条数由
 `test/verify-guard-chain.mjs` 的 `✓` / `✓ 负对照` 行现报**，别在这里抄数字。
@@ -475,7 +474,7 @@ node test/run-guards.mjs verify --list-json # 机器可读的有序步骤表（P
 `test/verify-package-files.mjs` 的 `CHAIN_FLOOR`（只许抬；它的负对照会拿「实测-1」验地板有没有跟上）、
 `test/fixtures/verify-chain.json`（`node test/verify-guard-chain.mjs --write-fixture`）。
 漏后两样时 CI 两腿会分别在 `verify-package-files`（P5 地板负对照）与 `verify-guard-chain`（逐条快照）红；
-而且前者在 33/114 短路，**根本跑不到后者** —— 看起来只错一处，实际有两处。
+而且前者在链的前段就会短路，**根本跑不到后者** —— 看起来只错一处，实际有两处。
 
 ---
 
@@ -484,7 +483,7 @@ node test/run-guards.mjs verify --list-json # 机器可读的有序步骤表（P
 **这一层补的是"结构性守卫看不见的那类错"**：拼错的名字、不存在的属性、重复声明、被解析器挡在门外的文件。
 判据脚本 `test/verify-static.mjs`，配置 `eslint.config.mjs`（文件头写了两套半边的口径）与 `tsconfig.json`。
 
-**它不是"零违规"，而是棘轮。** 50k 行历史代码一把修到零＝一场无法审查的改动（本仓铁律"不做无判别力的
+**它不是"零违规"，而是棘轮。** 存量历史代码一把修到零＝一场无法审查的改动（本仓铁律"不做无判别力的
 批量文本替换"要挡的正是这个）。基线冻在 `test/fixtures/static-baseline.json`：
 
 - **ESLint 按 `ruleId` 计数**（不按行/文件：规则级计数对"把代码挪到别的文件"稳定，行级基线一重构就碎）；
@@ -599,7 +598,7 @@ review 失去意义；真正的格式守卫是无尾随空白那两条（CI 的 
 - [ ] 新增了 `src/**` 文件吗？→ 登记进 `INLINE_MODULES` 并给 `markers`。
 - [ ] 新增了设置项吗？→ 只改 `lib/settings-schema.js`，没另写 UI 表。
 - [ ] 新增了路由吗？→ `node test/tools/host-route-index.mjs --write` 重算索引。
-- [ ] 新增了守卫吗？→ 正负对照成对；工具已进 [CODE-STRUCTURE.md](./CODE-STRUCTURE.md) §12；没有去守文档散文。
+- [ ] 新增了守卫吗？→ 正负对照成对；新工具已在 `test/tools/` 落盘（无文档名册要同步）；没有去守文档散文。
 - [ ] 新增了 npm 脚本 / 新模块吗？→ **至少真跑一次 `npm run verify`**：新增脚本若引用了未随包发布的
   路径，`test/verify-package-publish.mjs` ⑦ 会红（命令里真有那类引用才需要登记进它的 `DEV_ONLY` 表，
   `lint` / `typecheck` 这种不需要）；新增 `lib/**` / `src/**` 文件会让 `verify-guard-map` ① 报

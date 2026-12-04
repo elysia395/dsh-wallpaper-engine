@@ -53,6 +53,7 @@ import { cp } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { functionBodyOf, stripComments } from './tools/js-text.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGET = join(ROOT, 'lib', 'index.js');
@@ -400,8 +401,7 @@ check('判据②前置：场景成立（真的注册到一半被判重抛错、e
   let mirrorBuilt = false;
   try {
     if (oldSrc !== null) {
-      rmSync(mirrorDir, { recursive: true, force: true });
-      mkdirSync(mirrorDir, { recursive: true });
+      freshDir(mirrorDir);
       // 镜像构建用标准异步 cp（t9 修订 2，captain 获批 C2 对照 pwsh-7 后授权）：
       // 同源（lib/、package.json、cordis.patch.yml）同目标（old-order/）同递归选项，
       // 仅 API 形态 sync → await；清单复制为逐文件非递归，await cp 同样适用。

@@ -1,7 +1,7 @@
 # ADR-0010: 玻璃可关性的再裁定与共存四态（glass off-revisit & coexistence modes）
 
 - **Date**: 2026-10-09
-- **Status**: Amended by ADR-0015
+- **Status**: Amended by ADR-0015 and ADR-0016（D2 的 wallpaper-only 改为行级开关）
 - **Deciders**: 用户（共存审计计划拍板）+ 实现（本仓）
 - **Amends**: ADR-0008（Consequences 的「放弃：关闭某一面即回原生纯色」一条与触发线第一条）
 
@@ -38,6 +38,8 @@ ADR-0008 放弃「关闭某一面即回原生纯色」的理由是：那些面�
 **D2 — 目标形态 = 一个模式键、四种共存态。** `full`（默认）/ `glass-only`（今天已支持的关壁纸）/
 `wallpaper-only`（缺主开关，渲染层就绪）/ `off`（= 皮肤让路态，升格为用户与第三方可声明的状态）。
 **不做两个独立布尔**：布尔组合会与既有门控属性的正交语义打架，且会产生组合爆炸。
+
+> **2026-10-27 修订（ADR-0016 D2）**：`wallpaper-only` 不再由四态模式键表达，而是“停用 `wallpaper-engine-glass` 行 ⇒ 宿主原生外观”。四态键未进 schema，也不再需要；其余三态语义不变。
 
 **D3 — 实施按三批走，主开关最后。**
 ① **文档与契约**（本文 + `docs/HOW-IT-WORKS.md`（原 COEXISTENCE，已并入 HOW-IT-WORKS §共存） + `docs/TOKEN-CONTRACT.md` 与守卫 —— 已落地）；

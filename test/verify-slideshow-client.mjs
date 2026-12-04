@@ -25,11 +25,12 @@
  * Usage:  node test/verify-slideshow-client.mjs
  */
 
-import { readFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clientText } from './tools/src-scope.mjs';
 import vm from 'node:vm';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'slideshow-client-guard');
@@ -46,8 +47,7 @@ function check (name, ok, detail) {
 }
 function section (t) { console.log('\n' + t); }
 
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 const MEDIA_CODE = readFileSync(MEDIA_SRC, 'utf8');
 

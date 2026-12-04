@@ -39,10 +39,11 @@
  *      `node test/verify-undefined-refs.mjs --prove-teeth`（额外把样本落到 `.test-cache/` 上真跑
  *      一遍 —— 证明"文件系统 + 词法 + 报告"整条链有牙，而不是只测内存里的字符串）
  */
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripComments } from './tools/js-text.mjs';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const posix = (p) => p.split(sep).join('/');
@@ -220,8 +221,7 @@ check('U1 没有"用了但没 import/声明"的非全局内置名', hits.length 
 if (process.argv.includes('--prove-teeth')) {
   section('V. --prove-teeth：样本落盘后经 walk + readFile + 报告整条链复跑');
   const ISO = join(ROOT, '.test-cache', 'undefined-refs-teeth');
-  rmSync(ISO, { recursive: true, force: true });
-  mkdirSync(ISO, { recursive: true });
+  freshDir(ISO);
   const wrote = [
     ['broken.js', S_BROKEN], ['ok.js', S_OK], ['member.js', S_MEMBER],
     ['key.js', S_KEY], ['param.js', S_PARAM], ['literal.js', S_LITERAL],

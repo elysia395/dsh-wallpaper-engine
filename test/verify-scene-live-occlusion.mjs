@@ -23,8 +23,9 @@ import { readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Writable } from 'node:stream';
+
 import { execFileSync } from 'node:child_process';
+import { fakeRes, fakeReq } from './tools/fake-http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // 与 verify-scene-live.mjs 同一套环境隔离：apply() 可能清扫缓存/读设置，全部指进
@@ -109,21 +110,6 @@ if (typeof hostMod.applyComponent === 'function') {
   }
 }
 
-function fakeReq(url, headers) {
-  return { url, headers: headers || {}, method: 'GET' };
-}
-function fakeRes() {
-  const state = { status: 200, headers: {}, body: Buffer.alloc(0), ended: false };
-  const res = new Writable({
-    write(chunk, enc, cb) { state.body = Buffer.concat([state.body, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]); cb(); },
-    final(cb) { state.ended = true; cb(); },
-  });
-  res.setHeader = (k, v) => { state.headers[k] = v; };
-  res.writeHead = (s, h) => { state.status = s; if (h) Object.assign(state.headers, h); };
-  Object.defineProperty(res, 'statusCode', { get: () => state.status, set: (v) => { state.status = v; } });
-  res.__state = state;
-  return res;
-}
 async function runHandler(route, url, headers, method) {
   const res = fakeRes();
   const req = fakeReq(url, headers);

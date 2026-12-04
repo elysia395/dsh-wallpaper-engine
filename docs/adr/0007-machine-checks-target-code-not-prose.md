@@ -5,6 +5,7 @@
 - **Deciders**: YV3507
 - **Depends on**: [ADR-0017](./0017-code-is-truth-docs-reference-source.md)（代码即真相；本文把 ADR-0006 的边界落成可执行的判定程序）
 - **Amends**: [ADR-0006](./0006-comment-discipline-as-written-convention.md) 的 `Implementation` 行（文档类守卫的物理下线**已执行**；ADR-0006 已由 ADR-0017 取代，本文的四问继续有效）
+- **Amended by**: [ADR-0017](./0017-code-is-truth-docs-reference-source.md)（只改本文的 `Depends on` 关系；四问继续有效）
 
 > 本文只回答一个问题：**一条机器判据该不该存在**。它给判定程序与两份清单，不给"哪些文件要守"的静态名册 ——
 > 名册会随代码演进腐化，程序不会。
@@ -26,7 +27,7 @@ ADR-0006 定了方向（"读代码的守卫照留，读散文的守卫不加"）
    按本文的判定程序，这条判据的失败信号**无法转成可机械执行的动作**（它要求"保持原样"）。
 
 3. **一次性清理的验收判据留了下来**。退役线里那条"状态行不再出现笔误「秡」"是 P0-4 的收口判据，
-   修完即**恒真**；`docs/README.md` §写作纪律 5 明写"基线只许收紧，**删完清空即为零残留**"，
+   修完即**恒真**；`test/verify-retired-lines.mjs` 文件头明写"基线只许缩小、**删完清空即为零残留**"，
    但没人执行最后一步 —— 它从"防复发的资产"变成"占位的死判据"。
 
 同时另有一类**被误伤**的判据需要豁免，否则本文会被理解成"凡是 `includes()` 中文就撤"：
@@ -59,9 +60,6 @@ ADR-0006 定了方向（"读代码的守卫照留，读散文的守卫不加"）
 
 - **生成物 ↔ 复算一致**：`verify-route-index`（索引由 `lib/**` 机械重算、逐字节比对）。
   它读的 `ROUTE-INDEX.md` 是**生成物**，不是散文 —— 这就是第 1 问的"机器事实"。
-- **枚举面完整性**：`verify-module-layout` ⑧（每个 `test/tools/*.mjs` 与 `compat-*.mjs`
-  必须在中英 `DEV-GUIDE` 里被点名）。它防的是"工具只对作者可见"这一实测问题
-  （曾有 9 个工具只有 1 个被点名），失败动作是"加一行"。
 - **磁盘计数门槛**：`verify-module-layout` ⑥（`src/` 子目录成员数 ≥ `SRC_DIR_MIN_MEMBERS`）。
   纯目录计数，无数值漂移风险（门槛的真源就在守卫里，文档只写符号）。
 - **可译键在位**：`verify-i18n` 对"面向用户文案是否进了词表"的对账。
@@ -72,7 +70,7 @@ ADR-0006 定了方向（"读代码的守卫照留，读散文的守卫不加"）
 |---|---|---|
 | `verify-scene-live` | `sidebarSrc.includes('/设置\|Settings/i.test')` | **第 2 问**：失败信号要求"保持原样"，而原样正是那个 locale bug。改断言机制（`isSettingsText` 存在 + 门控/排除/重入锁在位） |
 | `verify-scene-live` | `modalSrc.includes('ESC 返回')` | 第 1/4 问：提示文案。ESC 机制**未失去覆盖** —— `verify-client` 有真派发 `Escape` + 非 Escape 负对照的**行为断言**，静态复制品是冗余 |
-| `verify-retired-lines` | `状态行不再出现笔误「秡」` | 第 3 问 + 写作纪律 5：P0-4 收口后恒真，属"已死仍占位" |
+| `verify-retired-lines` | `状态行不再出现笔误「秡」` | 第 3 问 + 退役线基线（零残留）：P0-4 收口后恒真，属"已死仍占位" |
 | `verify-retired-lines` | `read('src/panel-tabs.js').includes(' 档 · ')` | 第 1/4 问：四字散文片段 |
 | `verify-adapter` | `tabsSrc.includes('有能力头栅栏（…）')` 等三条状态行文案 | 第 1/4 问：改成**机制**断言"三分支且每支是 `weT(...)`"（已做变异测试：去掉任一支的 `weT(` 即判红） |
 | `verify-adapter` | `tabsSrc.includes('「窗口失焦时暂停」只在原生浏览器目标下提供')` | 第 1/4 问：门控本身由 `blurPause && switchRow(weT(...))` 那条钉住，提示文案无需入判据 |
@@ -83,6 +81,7 @@ ADR-0006 定了方向（"读代码的守卫照留，读散文的守卫不加"）
 
 | 位置 | 原判据 | 撤除理由（对应第几问） |
 |---|---|---|
+| `verify-module-layout` ⑧ | `test/tools/*.mjs` / `compat-*.mjs` 必须在中英 `DEV-GUIDE` 里被点名 | 第 1/3 问：名册会漂、空壳点名即可满足；2026-10-27 按 ADR-0017 撤除 |
 | `verify-module-layout` ⑥ | `SRC_TOP_LEVEL_MAX`（`src/` 顶层 `.js` 数量上限，软档、只许缩小） | **第 2 问**：失败信号是"把上限改大并写一段理由"⇒ 守的是编辑动作。2026-11-22 撤除。替代：顶层计数仍**现算打印**（不是判据）；"新增模块先进族目录"回到 `docs/CODE-STRUCTURE.md` §4 的约定，与同节 ②（"有权威文档"）同形 |
 
 ## Consequences
@@ -120,5 +119,5 @@ ADR-0006 定了方向（"读代码的守卫照留，读散文的守卫不加"）
 - 前置决定与同一方向：`docs/adr/0006-comment-discipline-as-written-convention.md`
 - 两档分档与"跳过不得与通过同形"：`docs/DEV-GUIDE.md` §4.2
 - 守卫公约（正负对照成对、剥注释字符串感知）：`docs/DEV-GUIDE.md` §4.7
-- 写作纪律（含"删完清空即为零残留"）：`docs/README.md` §写作纪律
+- 退役线基线（含"删完清空即为零残留"）：`test/verify-retired-lines.mjs`
 - 保留清单里三条判据的所在：`test/verify-route-index.mjs`、`test/verify-module-layout.mjs`、`test/verify-i18n.mjs`

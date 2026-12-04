@@ -20,12 +20,13 @@
  * Usage:  node test/verify-slides.mjs
  */
 
-import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { registerSlidesRoutes } from '../packages/media-bridge/lib/routes/slides.js';
 import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
 import { extOf } from '../lib/fs-paths.js';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'slides-guard');
@@ -41,8 +42,7 @@ function check (name, ok, detail) {
 }
 function section (t) { console.log('\n' + t); }
 
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 // ── 真磁盘：内核扫描族的 listImages（判据面的一半）──────────────────────────
 const listImages = createWallpaperScanKit({

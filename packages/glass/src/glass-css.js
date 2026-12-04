@@ -1,7 +1,7 @@
 /**
  * glass-css.js —— 玻璃样式表（ADR-0016 第四刀：玻璃 CSS 随包走）。
  *
- * 内容 = 原主包 styles 域模块（含已出户的 styles-sidebar.js）里的**全部玻璃段**，按原层叠顺序拼接：
+ * 内容 = 原主包 styles 域模块（含已出户的 styles-sidebar.js）里的玻璃段，按原层叠顺序拼接（下面是**当前**顺序，改动即改层叠契约）：
  *   可读性下限常量 → 玻璃域 body 变量块（地板 / follow-tint / 釉光）→ 页面玻璃总锚点（--dsw-*
  *   令牌映射 + markdown 家族）→ mica 近不透明接管 → iOS 液态玻璃（对话区 / 思考块 / composer /
  *   轨迹 / 吸顶条 / 正文原生挡）→ 左栏 / 四角圆角 / 标题栏 / better-sidebar / 官方右栏 / 内容面 →

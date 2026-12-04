@@ -2,6 +2,7 @@
 
 - **Date**: 2026-09-30
 - **Status**: Accepted
+- **Amended**: D1 的打包形态（vendored 副本 → npm 运行期依赖 `webwallgl`；见 D1「修订」）；D2 的载荷挂载方式见 [ADR-0005](./0005-media-loopback-origin.md)
 - **Deciders**: YV3507
 - **Supersedes**: 离线静态帧路线（该线已整体移除并迁往独立仓库；其归档记录与证据脚本已按 v1.1.0 一节的预定删除，见 git 历史）
 
@@ -86,5 +87,5 @@ Wallpaper Engine 的三类壁纸里，**Scene（场景）**是最难移植的一
 - 抓帧路由与空帧门禁：`packages/media-bridge/lib/routes/scene-frame.js`
 - 渲染页与壁纸文件服务、目录围栏：`packages/media-bridge/lib/routes/scene-serve.js`
 - 浏览器端图层与降级：`src/live-layer.js`
-- 网页壁纸兼容 shim 的提取与注入：`lib/index.js`（`extractWebShim`）
+- 网页壁纸兼容 shim 的提取与注入：`lib/shim-seed.js`（`extractWebShim`）
 - 已退役的离线路线取证（**不反映现行实现**）：那条线（离线成帧）已整体删除，见 git 历史

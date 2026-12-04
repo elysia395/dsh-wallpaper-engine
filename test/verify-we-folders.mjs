@@ -31,10 +31,8 @@ import { pickerModel } from '../src/picker/picker-model.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 let failed = 0;
-const check = (name, ok, detail) => {
-  if (ok) console.log('  ✓ ' + name + (detail ? ' — ' + detail : ''));
-  else { console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); failed++; }
-};
+import { checkWithFail } from './tools/assert-harness.mjs';
+const check = checkWithFail(() => { failed++; });
 
 // ── 判据本体（正判据与负对照共用）──────────────────────────────────────────────
 const kit = createWallpaperScanKit({

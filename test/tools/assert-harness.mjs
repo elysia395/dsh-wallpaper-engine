@@ -112,3 +112,17 @@ export function naiveFuncSlice(text, name) {
   }
   return '';
 }
+
+/**
+ * 只关心「失败计数」的守卫用：打印与 createCheck 逐字节相同，失败时调用 onFail。
+ *
+ * 为什么要有第二个工厂：有一批守卫只维护一个 failed 变量（不数 passed），它们的汇总与
+ * 退出码直接读那个变量。换成 createCheck 就得连带改汇总逻辑 —— 那是「重构顺手改行为」。
+ * 这里只搬走重复的**格式串**，计数接线原封不动。
+ */
+export function checkWithFail(onFail) {
+  return (name, ok, detail) => {
+    if (!ok) onFail();
+    console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail ? ' — ' + detail : ''));
+  };
+}

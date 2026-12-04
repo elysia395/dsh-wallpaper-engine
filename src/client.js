@@ -80,6 +80,14 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
   "data-we-floater-solid", "data-we-glass-fallback",
+  // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
+  // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
+  "data-we-composer-native",
+];
+// 挂在**宿主元素**（非 body）上的玻璃属性：用 querySelectorAll 逐个摘。单列一张是判据所需 ——
+// 回收函数的「整页已干净」早退必须把这一族算进去，否则页面上只剩它时不会被清。
+const GLASS_RESIDUE_SCOPED_ATTRS = [
+  "data-we-titlebar-anchor",
 ];
 const GLASS_RESIDUE_VARS = [
   "--we-blur", "--we-saturate", "--we-glass-brightness", "--we-glass-alpha", "--we-glass-color",
@@ -96,6 +104,9 @@ const GLASS_RESIDUE_VARS = [
   "--we-floaters-blur", "--we-floaters-alpha",
   "--we-chat-glass-fidelity", "--we-chat-surface-tint-light", "--we-chat-surface-tint-dark",
   "--we-chat-surface-tint-rgb-light", "--we-chat-surface-tint-rgb-dark",
+  // 同批对账补上的四个（W2–W4 / #277 批次新增到 teardown、本表当年没跟）：
+  "--we-mask-strength", "--we-left-sidebar-fidelity",
+  "--we-hovercard-blur", "--we-hovercard-alpha",
 ];
 
 /**
@@ -110,14 +121,17 @@ function reclaimGlassResidue(components) {
     if (!components || typeof components !== "object" || !("glass" in components)) return false;
     if (components.glass === "started") return false;   // 行活着，玻璃归它自己管
     const body = document.body;
-    const hasAttr = GLASS_RESIDUE_ATTRS.some((a) => body.hasAttribute(a));
+    const hasScopedAttr = GLASS_RESIDUE_SCOPED_ATTRS.some((a) => document.querySelector("[" + a + "]"));
+    const hasAttr = hasScopedAttr || GLASS_RESIDUE_ATTRS.some((a) => body.hasAttribute(a));
     const hasVar = GLASS_RESIDUE_VARS.some((v) => body.style.getPropertyValue(v) !== "");
     const glassSheet = document.querySelector('style[data-plugin-css="dsh-wallpaper-engine/glass"]');
     if (!hasAttr && !hasVar && !glassSheet) return false; // 已经干净：不写任何东西
     for (const a of GLASS_RESIDUE_ATTRS) body.removeAttribute(a);
     for (const v of GLASS_RESIDUE_VARS) body.style.removeProperty(v);
     if (glassSheet) glassSheet.remove();
-    for (const el of document.querySelectorAll("[data-we-titlebar-anchor]")) el.removeAttribute("data-we-titlebar-anchor");
+    for (const a of GLASS_RESIDUE_SCOPED_ATTRS) {
+      for (const el of document.querySelectorAll("[" + a + "]")) el.removeAttribute(a);
+    }
     return true;
   } catch { return false; } // 回收失败不外抛：下一次 inventory 加载再对时
 }
@@ -503,218 +517,9 @@ const listeners = new Set();
 function emit() { for (const fn of [...listeners]) fn(); }
 function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-// ── 皮肤中心（dsh-skins）互操作：皮肤在台上 ⇒ 我方整族退场 ─────────────────────
-// 对立面已由对方实现（只读 `body[data-we-wallpaper]`：壁纸应用时皮肤整体停画）；这里补
-// **反向**——皮肤试穿 / 应用时我方让路。信号只有一条腿，只读、绝不写对方任何状态：
-//   `html[data-dsh-skin]` = 对方"皮肤在台上 / 皮肤要求上台"的公开标记。dsh-skins#49 起，
-//   对方的**显式**试穿 / 应用会让这一次激活照常上台并重写该属性（同值 setAttribute 也产生
-//   mutation record ⇒「重复应用同一款」同样可见）；对方另给了那条让路信号 1500ms 上限，
-//   我们不接时它会自己退回普通停画。早先为补"应用"这条腿做的轻轮询
-//   （`GET /api/skin-center/v2/active`）已随该契约落地整体删除 —— 纯事件、无网络。
-// 退场 = 清当前壁纸（若设过；层 / 遮罩 / `body[data-we-wallpaper]` 随 `selection.url` 一起退）
-//        + 玻璃整族门控整组不匹配（与旧「要不要玻璃 = 关」同语义；落点在 applyGlass 与
-//        effects 的两个门控点）
-//        + **主题放回**（`themeFollowRelease`，随清空路径自动走到）：我方为这张壁纸改过主题
-//        才放回原值；别人改过（让位标记 / 现值对不上）就一个字节都不碰 —— "退干净"与
-//        "不硬覆盖回去"两条在这里合流。没设壁纸时前半条是空操作，但玻璃让路照常 —— 玻璃与
-//        壁纸正交（data-we-glass-page 恒挂），皮肤在台上时它不该盖在皮肤上。
-// 复位 = 持续不在台上（滞回，见下）才做：按记忆放回壁纸与轮播开关；用户期间手动选过壁纸
-//        就不抢（手动重选那条路会**立刻**退让路，见 src/media-prep.js 的钩子）。放回壁纸时
-//        主题评估走 `fromSkinRestore`（不复位让位标记）：皮肤在台期间用户改过的主题活过这次
-//        放回，不被打回壁纸判决。
-// ⚠️ 轮播会把"空 id"当信号自动补位（`rotationEnabled && !id` ⇒ 取候选第一张），所以退场
-//    必须连轮播一起按停，否则刚清掉的壁纸会被自己补回来。
-const SKIN_YIELD_EXIT_GRACE_MS = 2600; // 复位宽限：对方 refresh 会先把标记摘掉再补回，瞬时摘不算退场
-const SKIN_YIELD_ENTER_GRACE_MS = 450; // 退场宽限：对方的**启动上妆**是瞬时翻转（随后被它自己的 refresh 自纠），
-                                       // 真实动作会持续 ≥1.5s（它的让路宽限）⇒ 只认"过一拍还在"的出现
-let skinYielded = false;
-let skinYieldMemory = null;        // { id, rotationEnabled }：退场前的用户选择
-let skinYieldExitTimer = null;     // 复位要「持续不在台上」才执行（对方 refresh 的瞬时空窗不算退场）
-let skinYieldEnterTimer = null;    // 退场要「过一拍还在台上」才执行（对方启动上妆的瞬时翻转不算动作）
-
-/** 让路态是否生效（glass / effects 的门控点读它）。try 防 TDZ：prelude 早于 client 主体执行。 */
-function skinYieldActive() {
-  try { return skinYielded === true; } catch { return false; }
-}
-
-/** 皮肤上台 ⇒ 退场（幂等）。 */
-function enterSkinYield(reason) {
-  if (skinYielded) return;
-  skinYielded = true;
-  skinYieldMemory = { id: String(selection.id || ""), rotationEnabled: selection.rotationEnabled === true };
-  // 记忆**落盘**（skinYieldRestoreId / skinYieldRestoreRotation，schema 两枚无界面键）：
-  // 让路态跨重启后模块记忆归零、盘上只剩"清空后的现状" —— 认领与启动复位要靠这两枚
-  // 键把退场前的选择拿回来，否则重启一次记忆就丢、之后退皮肤永远放不回来。
-  setSetting("skinYieldRestoreId", skinYieldMemory.id);
-  setSetting("skinYieldRestoreRotation", skinYieldMemory.rotationEnabled);
-  if (selection.rotationEnabled) setSetting("rotationEnabled", false);
-  applySelection("");        // 清层：url=null ⇒ syncLayers 摘层 / 遮罩 / data-we-wallpaper
-  persistSelection();
-  applyEffects();            // 让路态里玻璃门控整族摘除
-  emit();
-  reportClientDiag("skin-yield", "enter · " + reason + " · restore=" + (skinYieldMemory.id || "-"));
-}
-
-/** 皮肤退场 ⇒ 复位（幂等）。`opts.skipRestore` = 调用点自带新选择（手动重选那条路）。 */
-function exitSkinYield(reason, opts) {
-  if (!skinYielded) return;
-  const skipRestore = !!(opts && opts.skipRestore);
-  skinYielded = false;
-  const mem = skinYieldMemory || {};
-  skinYieldMemory = null;
-  if (!skipRestore && !selection.id && mem.id) {
-    // `fromSkinRestore`：这次应用是"皮肤退场后的放回"—— 主题评估据此**不复位让位标记**，
-    // 皮肤在台期间用户改过的主题不被这次放回盖掉（"切换过主题不硬覆盖回去"）。
-    applySelection(mem.id, { fromSkinRestore: true });
-  }
-  if (mem.rotationEnabled && selection.rotationEnabled !== true) setSetting("rotationEnabled", true);
-  // 落盘记忆已消费（放回，或被用户新选择取代）⇒ 清掉 —— 别留给下一次启动当陈旧依据。
-  setSetting("skinYieldRestoreId", "");
-  setSetting("skinYieldRestoreRotation", false);
-  persistSelection();
-  applyEffects();
-  emit();
-  reportClientDiag("skin-yield", "exit · " + reason);
-}
-
-/**
- * 排定一次退场：对方**启动上妆**（它的运行时在我们的标记到达前先按持久化选择上妆）会在自己的
- * `refresh()` 里被自纠，是一次**瞬时翻转**；而用户显式动作会一直亮着（它的让路宽限 1.5s
- * 才回收）。所以只认"过一拍还在"的出现：宽限结束时 DOM 仍带标记、且我方确实有要退的东西
- * （壁纸在台 ⇒ 清层；或**无壁纸**且设置已就位 ⇒ 只剩玻璃要让）⇒ 才是动作。
- * ⚠️ 450ms 必须显著短于对方的 1500ms 宽限，否则真实动作会在我们确认前被它回收。
- */
-function scheduleSkinYieldEnter(reason) {
-  if (skinYieldEnterTimer !== null || skinYielded) return;
-  const fire = () => {
-    skinYieldEnterTimer = null;
-    try {
-      if (!document.documentElement.hasAttribute("data-dsh-skin")) return; // 瞬时翻转：已自纠
-      // 「我方在台上」有两条腿（竞态注见 syncSkinYield）：
-      //   · 壁纸腿：标记在场 ⇒ 有层要让。它兼防启动竞态 —— 标记不在场时，只有"设置已
-      //     就位且 id 为空"（真·无壁纸）才放行；设置在途（!loaded）或壁纸在册但层还没建
-      //     （id 非空）都可能是竞态窗口，一律不算动作（实测报障：有壁纸时刷新掉壁纸）。
-      //   · 无壁纸腿：没有层可清、也没有竞态可防，但玻璃整族仍盖在皮肤上（玻璃与壁纸
-      //     正交，data-we-glass-page 恒挂）⇒ 这条腿也要进，否则无壁纸用户中途试穿 /
-      //     应用皮肤永远摘不掉玻璃（安装期的 adopt 只管启动那一拍）。
-      const wallMarkerOn = !!(document.body && document.body.hasAttribute("data-we-wallpaper"));
-      if (!wallMarkerOn && (selection.id || !selection.loaded)) return;
-      enterSkinYield(reason + "/dom");
-    } catch { /* ignore */ }
-  };
-  try {
-    if (typeof window === "undefined" || typeof window.setTimeout !== "function") { fire(); return; }
-    skinYieldEnterTimer = window.setTimeout(fire, SKIN_YIELD_ENTER_GRACE_MS);
-  } catch { fire(); }
-}
-
-/** 撤销已排定的退场（标记又消失了 / 卸载）。 */
-function cancelSkinYieldEnter() {
-  if (skinYieldEnterTimer === null) return;
-  try { if (typeof window !== "undefined" && typeof window.clearTimeout === "function") window.clearTimeout(skinYieldEnterTimer); } catch { /* ignore */ }
-  skinYieldEnterTimer = null;
-}
-
-/** 撤销已排定的复位（皮肤又回来了 / 卸载）。 */
-function cancelSkinYieldExit() {
-  if (skinYieldExitTimer === null) return;
-  try { if (typeof window !== "undefined" && typeof window.clearTimeout === "function") window.clearTimeout(skinYieldExitTimer); } catch { /* ignore */ }
-  skinYieldExitTimer = null;
-}
-
-/**
- * 排定一次复位：必须**持续**不在台上才真的复位 —— 对方 refresh（withheld 翻转）会先把
- * `html[data-dsh-skin]` 摘掉再补回，瞬时摘若直接复位，壁纸会被抢回来把皮肤顶掉。
- * 宽限结束时再合一次数；对方那条让路信号只有 1500ms 上限，2.6s 的宽限天然晚于它。
- */
-function scheduleSkinYieldExit(reason) {
-  if (skinYieldExitTimer !== null) return;
-  const fire = () => {
-    skinYieldExitTimer = null;
-    try {
-      if (document.documentElement.hasAttribute("data-dsh-skin")) return; // 又回来了
-      exitSkinYield(reason + "/cleared");
-    } catch { /* ignore */ }
-  };
-  try {
-    if (typeof window === "undefined" || typeof window.setTimeout !== "function") { fire(); return; }
-    skinYieldExitTimer = window.setTimeout(fire, SKIN_YIELD_EXIT_GRACE_MS);
-  } catch { fire(); }
-}
-
-/** 合议当前状态：皮肤"要求上台"且我方确实在台上 ⇒ 退场；持续不在台上则排定复位。 */
-function syncSkinYield(reason) {
-  try {
-    if (document.documentElement.hasAttribute("data-dsh-skin")) {
-      cancelSkinYieldExit();
-      // ⚠️ 「我方在台上」有两条腿：壁纸在台（标记在场 ⇒ 有层要让）与无壁纸（设置已就位
-      //    且 id 为空 ⇒ 只剩玻璃要让）。启动竞态只长在壁纸腿上——对方运行时会先于我们的
-      //    标记上妆（他们的首屏预判只管**交付文档**，管不到运行时那次同步读；那时
-      //    `body[data-we-wallpaper]` 还没挂，因为我们的层是启动链解析完才建的），把它当
-      //    动作会清掉壁纸（实测报障：有壁纸时刷新掉壁纸）。正确的收场是：让我们的层建起来
-      //    → 标记挂上 → 对方 watcher 自行 withhold 撤掉皮肤。无壁纸腿没有竞态（没有层可清），
-      //    随宽限进即可。不是立即退场：先排定一次"过一拍再确认"（见 scheduleSkinYieldEnter）。
-      scheduleSkinYieldEnter(reason);
-      return;
-    }
-    cancelSkinYieldEnter();
-    if (skinYielded) scheduleSkinYieldExit(reason);
-  } catch { /* 互操作是增强：任何异常都不波及壁纸主路径 */ }
-}
-
-/** 装上互操作（单腿：DOM 观察）；返回幂等 teardown。 */
-function installSkinInterop() {
-  if (typeof document === "undefined" || !document.documentElement) return () => {};
-  let observer = null;
-  try {
-    observer = new MutationObserver(() => syncSkinYield("dom"));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-dsh-skin"] });
-  } catch { observer = null; }
-  // 启动期的「认领」：只认领现状，不当作动作。认定条件：
-  //   · 皮肤在台上（文档交付时 tap 已画）+ 我方**没有**选中的壁纸 ⇒ 本来就该在让路态
-  //     （玻璃退场）——认领，不清层；记忆从**盘上落的那份**拿（enter 写的
-  //     skinYieldRestoreId / skinYieldRestoreRotation），没落过盘才退回空记忆；
-  //   · 皮肤在台上 + 我方有选中的壁纸 ⇒ 壁纸赢（对方的 withhold 会处理皮肤），不动；
-  //   · 皮肤**已不在**台上 + 我方没有壁纸 + 盘上留着让路记忆 ⇒ 启动复位：按记忆放回
-  //     （应用关闭期间皮肤被移除 / 卸载的那条路 —— 没有它，记忆落了盘也无人消费）。
-  // ⚠️ 认领必须等**宿主设置到位**（`selection.loaded`）：本地缓存可能过期（本窗口缓存空、
-  //    宿主却有壁纸）——那时认领会留下"壁纸在画 + 我们却在让路态"的错位。
-  let adoptPending = true;
-  const adoptOnLoaded = () => {
-    if (!adoptPending || !selection.loaded) return;
-    adoptPending = false;
-    try {
-      if (document.documentElement.hasAttribute("data-dsh-skin") && !selection.id) {
-        const rid = String(selection.skinYieldRestoreId || "");
-        skinYielded = true;
-        skinYieldMemory = {
-          id: rid,
-          rotationEnabled: rid ? selection.skinYieldRestoreRotation === true : selection.rotationEnabled === true,
-        };
-        applyEffects(); // 认领即刻摘玻璃门控（首次 applyEffects 可能已经跑过）
-        reportClientDiag("skin-yield", "adopt · install/dom");
-      } else if (!document.documentElement.hasAttribute("data-dsh-skin") && !selection.id
-        && String(selection.skinYieldRestoreId || "")) {
-        skinYielded = true;
-        skinYieldMemory = {
-          id: String(selection.skinYieldRestoreId || ""),
-          rotationEnabled: selection.skinYieldRestoreRotation === true,
-        };
-        exitSkinYield("boot-restore"); // 借 exit 的消费路径：放回 + 清落盘记忆 + 落盘 + 诊断行
-      }
-    } catch { /* 互操作是增强：任何异常都不波及壁纸主路径 */ }
-  };
-  const unsubAdopt = subscribe(adoptOnLoaded);
-  adoptOnLoaded(); // remount / 已加载：立刻判一次
-  return () => {
-    try { if (observer) observer.disconnect(); } catch { /* ignore */ }
-    cancelSkinYieldExit();
-    cancelSkinYieldEnter();
-    try { unsubAdopt(); } catch { /* ignore */ }
-    skinYielded = false;
-    skinYieldMemory = null;
-  };
-}
+// ── 皮肤中心（dsh-skins）互操作已按族搬出 ───────────────────────────────────
+// skinYieldActive / enter / exit / schedule / cancel / sync / installSkinInterop 与模块级状态
+// 整段住 src/client/skin-interop.js；构建期内联回本作用域，调用点文本零改动。
 
 // ── 「终端字体」抢跑一次（**时机问题**，不是优化）────────────────────────────
 // dsh-ssh 的终端面板**只在构造终端的那一刻**读 `--dsh-ssh-terminal-font`，之后只有它自己的设置
@@ -835,99 +640,9 @@ const schemaRange = (key) => {
   return [lo, hi];
 };
 
-// ── 破坏性动作的「面板内确认」（**唯一机制**，五个动作共用）─────────────────────
-// 为什么禁用原生模态（`window.confirm` / `alert`）：本插件跑在**同一个渲染页**里，原生
-// 对话框会把焦点交给它自己的窗口，后果三重的 ——
-//   ① `blur` 立刻命中「窗口失焦时暂停」（`pauseOnBlur`，用户可开）⇒ 壁纸停住；
-//   ② 模态在时渲染线程**被同步阻塞** ⇒ 输入框收不到键，壁纸即便焦点回来也恢复不了；
-//   ③ 关闭时回来那个 `focus` 事件**不保证送达** ⇒ 遮挡判定卡在"窗口失焦"，只剩重载能救。
-// 客户端另有 3s 低频复核（`OCCLUSION_RECHECK_MS`）把③自愈，但那是**兜底**：≤3s 的停摆
-// 仍会发生，且②在原生模态下无解 ⇒ 本族一个 `window.confirm` 都不许有（守卫按 0 钉住）。
-//
-// 三条不变量：
-//   1. **唯一令牌**：同一时刻最多一个动作待确认（`selection.armedConfirm` 是单值）⇒ 结构上
-//      不可能同时挂着两个问句，也不可能"确认"到用户没看见的那个对象上。
-//   2. **破坏性动作只由「确认」发起**：第一下点击只置令牌；真正的写操作是问句行里那枚
-//      「确认」的回调 —— 不是"按钮里套一个 if"。置令牌与落地因此可以被分别断言。
-//   3. **瞬态 + 上下文切换必清**：令牌不落盘；关模态框 / 换模态视图 / 退批量 / 换轮播列表 /
-//      切页签都必须 `disarmConfirm()` —— 留着它会让问句跨上下文残留（用户在新上下文里看到
-//      一个针对旧对象的问句）。
-const armConfirm = (token) => { setTransient("armedConfirm", token); emit(); };
-// **总是通知**（没有令牌也 emit）：这两个函数经常被拿来**顶替一句 `emit()`**（"换上下文 ⇒ 顺手清令牌"），
-// 一旦这里在"本来就没有令牌"时静默返回，那条路径就**丢了重渲染** —— 视图停在上一个状态，直到用户
-// 碰了别的控件才一起兑现（实测：收起「字体集预设」子分支时开关不动、再点别的按钮才连带收起）。
-// 多一次幂等重渲比丢一次重渲便宜得多，所以这里不做"没变就不发"的优化。
-const disarmConfirm = () => { setTransient("armedConfirm", ""); emit(); };
-/** 该族当前待确认项的 id（没有 = `""`）。令牌形态 `<族>:<id>`；整块动作不带 id。 */
-const armedIdOf = (family) => {
-  const t = typeof selection.armedConfirm === "string" ? selection.armedConfirm : "";
-  return t.indexOf(family + ":") === 0 ? t.slice(family.length + 1) : "";
-};
-/**
- * 「待确认」那一行：问句在左、两枚按钮（`确认` / `取消`）在右。不匹配令牌 ⇒ 返回 `null`。
- *
- * `armed` 是**读值**，`onConfirm` / `onDisarm` 是**回调** —— 由组件经 ctx 交给渲染器，
- * 渲染器自己不写 `selection`（两个渲染器的文件头契约）。问句文本由**调用点**现算（"选中的
- * N 张"这类计数跟着当前状态走），所以渲染器不许把它当常量缓存。
- * 4 处使用点（src/panel-tabs.js 两处 / src/picker/picker-modal.js 两处）共用这一份标记：抄四份会让
- * "两字的按钮等宽""置灰不塌位"这类形态约束各走各的。
- *
- * ⚠️ `!token` 这一支是**必须的**，不是防御性编程：令牌由当前对象现算，对象没了就退化成 `""`
- * —— 那与"没有动作待确认"的 `""` **相等**，于是刚删掉的那个列表会留下一个指向空对象的问句行
- *（实测：删光列表后问句行不收起）。空令牌的语义是"这一处没有可确认的对象"，永不渲染。
- */
-function renderConfirmRow(armed, token, question, onConfirm, onDisarm) {
-  if (!token || armed !== token) return null;
-  return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
-    React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" }, question),
-    React.createElement("button", {
-      className: "we-picker__btn", type: "button", onClick: onConfirm,
-      title: weT("就这么办（不可撤销）"),
-    }, weT("确认")),
-    React.createElement("button", {
-      className: "we-picker__btn", type: "button", onClick: onDisarm,
-      title: weT("算了"),
-    }, weT("取消")),
-  );
-}
-/**
- * 删除确认/说明行（**列表/网格外**，与批量隐藏的问句行同构）。
- *   ① 自己的条目（own: true）→ 两次确认中的第二次，确认后宿主递归删目录/文件；
- *   ② WE 库里的条目 → 只有一句「请到 Wallpaper Engine 删除」+「知道了」。
- *      一个请求都不发：插件对 WE 目录只读，这条文案就是它的全部行为。
- *
- * 两处使用点共用这一份标记：设置页壁纸库（picker/picker-modal.js）与侧边栏快捷面板
- * （ui/quick-panel.js）—— 抄两份会让按钮形态与文案各走各的。
- */
-function renderDeleteRow(sel) {
-  const target = sel.deleteTarget;
-  if (!target) return null;
-  if (target.own === true) {
-    return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
-      React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
-        weT("删除本地壁纸「{name}」？会从磁盘真正删除，不可恢复。", { name: target.title })),
-      React.createElement("button", {
-        className: "we-picker__btn", type: "button",
-        disabled: sel.deleting === true,
-        onClick: () => { confirmDeleteWallpaper(); },
-      }, sel.deleting === true ? weT("删除中…") : weT("确认删除")),
-      React.createElement("button", {
-        className: "we-picker__btn", type: "button",
-        disabled: sel.deleting === true,
-        onClick: () => { cancelDeleteWallpaper(); },
-      }, weT("取消")),
-    );
-  }
-  return React.createElement("div", { className: "we-picker__row we-picker__confirm-row" },
-    React.createElement("span", { className: "we-picker__hint we-picker__confirm-ask" },
-      weT("「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。", { name: target.title })),
-    React.createElement("button", {
-      className: "we-picker__btn", type: "button",
-      onClick: () => { cancelDeleteWallpaper(); },
-    }, weT("知道了")),
-  );
-}
-
+// ── 破坏性动作的面板内确认已按族搬出 ───────────────────────────────────────
+// armConfirm / disarmConfirm / armedIdOf / renderConfirmRow / renderDeleteRow 整段住
+// src/client/confirm-rows.js；构建期内联回本作用域，调用点文本零改动。
 
 // ── 设置持久化（debounce / 迁移 / 重试 / 启动加载）────────────────────────────
 // 这一族的实现已抽到 **src/settings/persistence.js**。构建期内联回本作用域，
@@ -3039,33 +2754,9 @@ weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
 weRegisterExtensionModule("assistant-bubble", ASSISTANT_BUBBLE_EXTENSION_MODULE);
 weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispose: disposeAssistantBubbleLayer });
 
-// ── 首帧后空闲门────────────────────────────────────────────────────────
-// 口径：宿主 `ClientEntries.start()` 对**每个**插件都 `create` + `loader.await()`，
-// 插件没法把自己摘出启动关键路径（审计 docs/archive/wip/ISSUE-AUDIT-148PLUS.md 的更正 ①）；
-// 能减的只有"启动期别让宿主干重活"。inventory 的冷路径在大库上要等整轮扫描
-// （实测总延迟 1.6–2.0 s），而**首帧之前没有任何界面在等它** —— 所以这一腿排到首帧画完后
-// 的空闲时段：双 rAF 保证已经上屏，再 requestIdleCallback（1 s 兜底，躲开长任务）。
-// 没有浏览器 API（vm 测试台 / 非浏览器宿主）时立即放行，行为与本改动之前一致。
-function afterFirstPaint() {
-  return new Promise((resolve) => {
-    const w = typeof window !== "undefined" ? window : null;
-    if (!w || typeof w.requestAnimationFrame !== "function") { resolve(); return; }
-    let settled = false;
-    const done = () => { if (settled) return; settled = true; resolve(); };
-    // 绝对兜底：页面不可见 / 最小化 / 托盘启动时 Chromium 会冻结 rAF（本文件 :2052 同一结论），
-    // 只靠双 rAF 可能永不回调 ⇒ inventory 一直不加载、列表停在"扫描 Wallpaper Engine…"。
-    // idle 的 timeout 只管 idle 阶段，管不到 rAF；这里给整条门加 1 s 上限（与 idle 兜底同口径）。
-    try { w.setTimeout(done, 1000); } catch { done(); return; }
-    const idle = () => {
-      try {
-        if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(() => done(), { timeout: 1000 });
-        else if (typeof w.setTimeout === "function") w.setTimeout(done, 150);
-        else done();
-      } catch { done(); }
-    };
-    try { w.requestAnimationFrame(() => w.requestAnimationFrame(idle)); } catch { done(); }
-  });
-}
+// ── 首帧后空闲门已搬到调用点旁 ─────────────────────────────────────────────
+// afterFirstPaint 住在 src/client/plugin-apply.js（启动链 `.then(afterFirstPaint)` 的同一文件）；
+// 构建期内联回本作用域，调用点文本零改动。
 
 // ── 浏览器半边入口 apply(ctx) 已整段搬出 ─────────────────────────────────────
 // fiber 生命周期、启动链与宿主服务接线住 src/client/plugin-apply.js；构建期内联回本作用域，

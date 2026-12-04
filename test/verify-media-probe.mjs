@@ -18,7 +18,7 @@
  *
  * 隔离：临时文件全在 `.test-cache/media-probe/`，全程不碰真实用户目录。
  */
-import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,12 +28,12 @@ import { fileURLToPath } from 'node:url';
 // （实测同一份 v1 字节流：真源 128849018880 / 期望 30）。修法已搬进真源（见该文件 mdhd 段注释），
 // 本守卫随之重指 —— 于是 D3/D4 从"给孤儿做体检"变成"钉住发布面真源"。
 import { createMp4ProbeKit } from '../lib/media/mp4-probe.js';
+import { freshDir } from './tools/fresh-dir.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { getMediaInfo } = createMp4ProbeKit();
 const ISO = join(root, '.test-cache', 'media-probe');
-rmSync(ISO, { recursive: true, force: true });
-mkdirSync(ISO, { recursive: true });
+freshDir(ISO);
 
 let passed = 0;
 let failed = 0;
