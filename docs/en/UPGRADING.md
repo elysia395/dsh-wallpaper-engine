@@ -3,7 +3,7 @@
 > **中文**: [`../UPGRADING.md`](../UPGRADING.md)（与本文同源：改一处请同步另一处）
 
 
-### Current Test Branch Requirements
+### Current version requirements
 
 The suite requires **Node.js >=22.12.0 and DSH 0.2 (including 0.2.0-rc.1/rc.2)** and no longer contains a bundled pet or Electron. DSH 0.1 is outside the supported range. **Version floors are governed by `engines` in `package.json`** (`engines.node` / `engines.dsh`).
 
@@ -30,6 +30,15 @@ Bringing the kernel to the `engines.dsh` floor and dsh-better-sidebar to the lat
 ### Update notice
 
 The plugin shows a one-time in-app notice per release; missing it is harmless.
+
+### 1.5.2: what changes after upgrading
+
+- **Appearance entries are reorganised**: the Appearance tab (settings page and sidebar) now has four sections (Theme colours / Glass corners / Typography / Beta); glass becomes a standalone theme, and Beta adds single-layer inner-rounded glass plus six theme bases.
+- **"Theme follows wallpaper" is removed**: its old setting key no longer has an effect; the glass theme is restored idempotently after the host settings load.
+- **Entries are locked, values preserved**: in light/dark mode the glass-corner and Beta entries cannot be opened; in glass mode the conversation veil is locked; with Beta on the theme-mode card is fenced. Switching back restores the previous values.
+- **Default changes**: the thinking indicator is on by default (turn it off to restore the DSH native indicator); assistant reply bubble is off by default; conversation veil defaults to 0.
+- **`application` wallpapers are no longer listed**: part of the security hardening; untrusted wallpaper packs are rejected before install, and uploads check the real file type.
+- **Beta needs a recent Electron / Chromium** (`color-mix`, `:has`, SVG `<mask>`); older hosts may not render the inner-radius / theme-base effects.
 
 ### 1.5.0: what to prepare for the Workshop
 

@@ -222,19 +222,17 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
-  "🎉 更新：创意工坊下载 · 壁纸可删 · 玻璃可调折射与追光": "🎉 Update: Workshop downloads · deletable wallpapers · adjustable refraction & pointer light",
-  "创意工坊下载": "Workshop downloads",
-  "：壁纸库多了「创意工坊」入口，搜索、按类型 / 分级 / 风格筛选，看中哪张一键下载到本地，和 WE 本地壁纸共用一个库；首次扫码登录 Steam，之后下载免密。": ": the wallpaper library now has a Steam Workshop entry — search, filter by type / rating / genre, and download any wallpaper straight into your local library (shared with WE wallpapers); sign in to Steam by QR once, later downloads skip the prompt.",
-  "下载的可以删": "Delete your own downloads",
-  "：工坊下载的、手工拷进来的、自己上传的壁纸都能删，两次确认后真删；WE 库里的只读，点删除会提示去 Wallpaper Engine 里处理。": ": wallpapers downloaded from the Workshop, copied in by hand, or uploaded by you can be deleted after two confirmations; WE-library wallpapers stay read-only and just point you to Wallpaper Engine.",
-  "玻璃可调": "Glass, adjustable",
-  "：新增圆角折射 + 鼠标追光（实验性，默认关）和镜面高光强度滑杆；开屏期间不再接管玻璃，输入框也能单独回原生底色。": ": rounded refraction + pointer light (experimental, off by default) and a specular-highlight strength slider; glass no longer takes over during the boot animation, and the composer can go back to its native background on its own.",
-  "部署与手机端": "Sub-path & mobile",
-  "：DSH 挂在反向代理子路径下时插件不再全 404；手机等远程客户端打开 web 壁纸不再整块黑。": ": no more 404s when DSH sits behind a reverse-proxy sub-path, and web wallpapers no longer go black on phones and other remote clients.",
-  "更省资源": "Lighter on resources",
-  "：软件渲染下视频壁纸降到每秒 15 次绘制，Scene 暂停时不再每秒拉频谱；渲染引擎升到 webwallgl 3.1.1，修掉 Scene 右侧泛白。": ": video wallpapers under software rendering drop to 15 draws per second, Scene wallpapers stop pulling the audio spectrum every second while paused, and webwallgl 3.1.1 fixes the white wash on the right side of Scene wallpapers.",
+  "🎉 更新：外观与玻璃重做 · 安全加固 · 助手气泡 · 第 8 套预设": "🎉 Update: appearance & glass rebuilt · security hardening · assistant bubble · 8th preset",
+  "外观焕新": "Appearance refresh",
+  "：设置页与侧栏「外观」改为四段式（主题配色 / 玻璃圆角 / 字体排版 / Beta）；玻璃成为独立主题，Beta 新增单层挖孔内圆角与六大主题基底，全站更紧凑。": ": the Appearance tab is now four sections (theme colours / glass corners / typography / Beta); glass is a standalone theme, Beta adds single-layer inner-rounded glass and six theme bases, and the whole UI is tighter.",
+  "大肥鱼思考态": "Whale thinking indicator",
+  "：思考态动图默认开启，143 帧大肥鱼 + 热词轮播；可切官方原生 / 大肥鱼 / 自定义 GIF·PNG·WebP，28–48px，随时可关。": ": the thinking animation is on by default — 143-frame whale plus rotating hotwords; switch between DSH native, the whale, or your own GIF/PNG/WebP, 28–48px, and turn it off anytime.",
+  "：扩展页签新增「助手回复气泡」，默认关；颜色 / 透明度 / 雾化 / 圆角 / 内边距 / 宽度 / 边框 / 阴影都能单独调，只在有壁纸时生效。": ": Extensions gains an off-by-default assistant bubble; tune colour, opacity, blur, radius, padding, width, border and shadow — it only applies while a wallpaper is showing.",
+  "：浅色主题配深色壁纸时，给正文一层可调薄纱（0–90%，默认 0）；位置在「外观 → 主题配色」，壁纸仍按比例透出。": ": for the light theme on a dark wallpaper, add an adjustable veil (0–90%, default 0) under Appearance → Theme colours; the wallpaper still shows through.",
+  "安全加固": "Security hardening",
+  "：不可信壁纸包不再能读宿主文件、夹带可执行文件或调用宿主接口；上传会校验文件魔数；application 类型壁纸不再显示。": ": untrusted wallpaper packs can no longer read host files, carry executables or call host APIs; uploads check magic bytes; application wallpapers are no longer listed.",
   "另修一批": "Also fixed",
-  "：深色 + 软件渲染的白板、左栏偶发不透明、悬停卡色带、头像层重复布局、壁纸库被清空、star 数陈旧，都已修好。": ": white panels under dark theme + software rendering, the left sidebar going opaque, color bands on hover cards, repeated layout queries in the avatar layer, a cleared library on a failed fetch, and a stale star count.",
+  "：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新、第 8 套出厂预设，均已处理。": ": the right-panel fullscreen hiding the wrong conversation, stale rotation counts after deleting a wallpaper, glass residue needing a refresh after disabling the glass row, and the 8th factory preset.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。
