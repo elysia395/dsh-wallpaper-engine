@@ -62,7 +62,7 @@
  *     `{ cleared: true }`，这里把键置空）；③ 段是**字符串** = **指向出厂自带形态**（只 mascot 有：
  *     宿主同样删掉本机立绘族、回 `{ form }`，这里额外把 `ropeForm` 钉成它）；
  *     ④ 段是对象 = 携带。少了 ②，一份"范围小"的预设就撤销不了前一份预设装上的资产
- *     （实测 7 套出厂预设两两 A→B→A：42 个有序对里 30 个不收敛）。
+ *     （实测出厂预设两两 A→B→A：42 个有序对里 30 个不收敛）。
  *   · **字体键不住 settings blob**：字体值经 `setFontValues` 写进 selection 并落盘到
  *     `fontsets/<活动 id>.json`；直接 Object.assign 进 selection 会"屏上变了、重启被回滚"。
  *   · **应用走设置通道**：合并之后只调 `persistSelection()`（debounce PUT + 本地缓存）。
@@ -158,6 +158,7 @@ async function loadGlassPresets() {
     }
     const data = res.data || {};
     selection.glassPresets = Array.isArray(data.presets) ? data.presets : [];
+    setTransient("glassPresetsUserMax", Number.isInteger(data.userMax) ? data.userMax : 0);
     // #219：清单**真正**从宿主读成功过 ⇒ 首次应用引导的判据才可信。
     // 失败分支不置回 false（旧清单仍在用，重读失败不该让引导复活）。
     setTransient("glassPresetsLoaded", true);

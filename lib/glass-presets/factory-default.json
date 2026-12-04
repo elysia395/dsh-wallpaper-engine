@@ -1,7 +1,7 @@
 {
   "$schema": "dsh-we/profile-preset@1",
   "id": "factory-default",
-  "name": "黑客绿(Fish)",
+  "name": "黑客绿",
   "values": {
     "themeMode": "glass",
     "glassThemeBase": "pure",
