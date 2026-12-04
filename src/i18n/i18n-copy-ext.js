@@ -232,7 +232,8 @@ const WE_I18N_EN_EXT = {
   "安全加固": "Security hardening",
   "：不可信壁纸包不再能读宿主文件、夹带可执行文件或调用宿主接口；上传会校验文件魔数；application 类型壁纸不再显示。": ": untrusted wallpaper packs can no longer read host files, carry executables or call host APIs; uploads check magic bytes; application wallpapers are no longer listed.",
   "另修一批": "Also fixed",
-  "：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新、第 8 套出厂预设，均已处理。": ": the right-panel fullscreen hiding the wrong conversation, stale rotation counts after deleting a wallpaper, glass residue needing a refresh after disabling the glass row, and the 8th factory preset.",
+  "：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新，均已处理。": ": the right-panel fullscreen hiding the wrong conversation, stale rotation counts after deleting a wallpaper, and glass residue needing a refresh after disabling the glass row.",
+  "：这是新增的第 8 套出厂预设，在预设区一键套用就能直接看到这次的新外观，不用自己一项项调。": ": this is the newly added 8th factory preset — apply it in one click from the presets section to see this release's new look without tuning anything yourself.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。

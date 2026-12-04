@@ -1,7 +1,7 @@
 {
   "$schema": "dsh-we/profile-preset@1",
   "id": "factory-author-new",
-  "name": "作者自用new",
+  "name": "翠色晨纱(beta新外观)",
   "values": {
     "scrim": 0.35,
     "border": 0.55,

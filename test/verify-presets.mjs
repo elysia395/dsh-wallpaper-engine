@@ -420,10 +420,10 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   let list = await getList();
   const rows = Array.isArray(list.presets) ? list.presets : [];
   const builtinRows = rows.filter((r) => r.origin === 'builtin');
-  check('清单 200：八套出厂预设、origin=builtin（含「作者自用」与「作者自用new」），响应无 hidden 字段',
+  check('清单 200：八套出厂预设、origin=builtin（含「作者自用」与「翠色晨纱(beta新外观)」），响应无 hidden 字段',
     builtinRows.length === 8 && !('hidden' in list)
     && builtinRows.some((r) => r.id === 'factory-author' && r.name === '作者自用')
-    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '作者自用new'),
+    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱(beta新外观)'),
     builtinRows.map((r) => r.id).join(','));
 
   // 出厂预设正文本身必须是新契约的产物（t1 交付物的独立复核，不看自述）。

@@ -125,6 +125,16 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      11pt（≈15px，仍略大于正文），行高给 1.5 免得密排发闷。pt 是绝对单位，不吃正文
      0.82em 的缩放，也不会被宿主的字号设置二次放大。 */
   .we-update-notice__callout { font-size: 11pt; line-height: 1.5; }
+  /* 「翠色晨纱(beta新外观)」那条：**从属于 ①、不单独编号**的缩进行 —— 靠缩进 + 左侧色条
+     表明层级，字号比常规条目大一档 + 加粗保持强调。强调色不写在这里 —— 它由组件以
+     --we-accent 内联绑上（全局 UI 令牌，关玻璃也照旧生效，不属于玻璃层的回退面）。 */
+  .we-update-notice__callout--accent {
+    font-size: 12pt;
+    font-weight: 600;
+    border-left: 3px solid currentColor;
+    padding-left: 8px;
+    margin: 4px 0 8px 26px;
+  }
   @media (prefers-reduced-motion: reduce) { .we-update-notice { animation: none !important; } }
 
 

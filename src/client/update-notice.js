@@ -219,6 +219,20 @@ function UpdateNotice() {
       React.createElement("p", { className: "we-update-notice__callout" },
         "① ", noticeEx(2), React.createElement("strong", null, weT("外观焕新")),
         weT("：设置页与侧栏「外观」改为四段式（主题配色 / 玻璃圆角 / 字体排版 / Beta）；玻璃成为独立主题，Beta 新增单层挖孔内圆角与六大主题基底，全站更紧凑。")),
+      // ① 下面挂一条**不编号的缩进强调行**（用户口径：它从属于「外观焕新」，不单列第七条）：
+      // 外观重做是这版主线，但用户看完不知道从哪下手 ⇒ 用强调色 + 左侧色条 + 缩进指路
+      // 「套一下第 8 套出厂预设就能直接看到新外观」。DOM 仍是 callout + strong，只多一个
+      // 修饰类（样式见 styles/quick.js）。强调色走**内联**而不是写进样式表：`--we-accent`
+      // 是全局 UI 令牌（关玻璃也照旧生效），一旦出现在 `.we-update-notice*` 的规则体里，
+      // 就会被「浮层规则必须带玻璃锚点」的棘轮当成釉层变量（verify-glass-surfaces 的
+      // anchorGateCoverageGlaze 只按 `var(--we-` 粗判）。这一条与玻璃层无关，用内联绑运行时
+      // 令牌是本文件既有的做法（见上面 noticeEx 的 emoji 字体）。
+      React.createElement("p", {
+        className: "we-update-notice__callout we-update-notice__callout--accent",
+        style: { color: "var(--we-accent, #4f8cff)" },
+      },
+        React.createElement("strong", null, weT("翠色晨纱(beta新外观)")),
+        weT("：这是新增的第 8 套出厂预设，在预设区一键套用就能直接看到这次的新外观，不用自己一项项调。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "② ", noticeEx(2), React.createElement("strong", null, weT("大肥鱼思考态")),
         weT("：思考态动图默认开启，143 帧大肥鱼 + 热词轮播；可切官方原生 / 大肥鱼 / 自定义 GIF·PNG·WebP，28–48px，随时可关。")),
@@ -233,7 +247,7 @@ function UpdateNotice() {
         weT("：不可信壁纸包不再能读宿主文件、夹带可执行文件或调用宿主接口；上传会校验文件魔数；application 类型壁纸不再显示。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "⑥ ", noticeEx(2), React.createElement("strong", null, weT("另修一批")),
-        weT("：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新、第 8 套出厂预设，均已处理。")),
+        weT("：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新，均已处理。")),
       React.createElement("p", { className: "we-update-notice__hint" },
         weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),
