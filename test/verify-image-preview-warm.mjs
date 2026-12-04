@@ -1,0 +1,446 @@
+#!/usr/bin/env node
+/**
+ * 聚焦守卫：`lib/media/image-preview.js` 的 **#469 预热族**（后台预热 + 让路队列 + env 逃生口），
+ * 以及它在 host 侧的接线（`host-kernel.js` → `host-session.js` → `inventory.js`）。
+ *
+ * 背景（issue #469）：打开右侧壁纸面板时，冷缓存缩略图风暴（一页 24 张卡片并发 spawn ffmpeg）
+ * 会把机器压住。修复分三层：
+ *   ① **双队列让路**：`acquire(warm)` 把预热请求排在独立一列（`warmWaiters`），`release()`
+ *      先派用户列 —— 用户此刻打开面板的真实缩略图请求永远插队，"预热把首开变慢"不可能发生。
+ *   ② **预热自身串行 + 呼吸**：`warmImagePreviews` 逐张 `await`，**真生成**才歇 `GAP` 毫秒
+ *      （已热条目既不计数也不呼吸）；单轮跑完进 10 分钟冷却期，同刻只允许一轮（单飞）；
+ *      `DSH_WE_PREVIEW_WARM=0` 整体关、`DSH_WE_PREVIEW_WARM_MAX` 防异常大库。
+ *   ③ **接线**：kernel 返回面暴露 `warmImagePreviews`，会话段用 token 反查 mediaMap 适配出
+ *      `warmPreviewThumbs`，清单 rescan 收尾在 faststart 预热之后调用（typeof 守卫保无桩 builder）。
+ *   ④ **预热源解析**：`previewThumbSources()` 只认 `/preview/<token>[?v=]`（URL 源带版本号）、
+ *      排除 `/video-preview/`（token 指向视频文件本身）、非图片源不预热 —— 每条都有条目夹具，
+ *      并用变异体负对照钉住（naive split / 去掉扩展名白名单）。
+ *
+ * 口径（docs/DEV-GUIDE.md §4.7，与 `verify-video-preview.mjs` 同一套）：
+ *   · 期望值从源码自行重推；正向与负对照喂**同一个判据函数**（变异体只改被测源码文本）。
+ *   · 并发峰值用替身计数；时序断言给宽松区间（呼吸下限 ≥ 60ms 防 CI 抖动，"全热不呼吸"上限
+ *     180ms 钉住不许白等）。
+ *   · `IMAGE_PREVIEW_*` 常量是模块加载期 IIFE 定格 —— 运行时可改的只有
+ *     `warmImagePreviews` 体内**运行时求值**的 `process.env.DSH_WE_PREVIEW_WARM === '0'`；
+ *     其余 env 钳制与默认值用机械文本判据钉住。
+ *   · 判据里不出现"恒真"形态：每条正向判据都有对应的变异体负对照（跨文件判据喂变异文本）。
+ */
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createImagePreviewKit, previewThumbSources } from '../lib/media/image-preview.js';
+import { createCheck } from './tools/assert-harness.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ISO = join(ROOT, '.test-cache', 'image-preview-warm-guard');
+const SRC = join(ROOT, 'lib', 'media', 'image-preview.js');
+const KERNEL = join(ROOT, 'lib', 'kernel', 'host-kernel.js');
+const SESSION = join(ROOT, 'lib', 'kernel', 'host-session.js');
+const INVENTORY = join(ROOT, 'lib', 'inventory.js');
+
+// 与 verify-video-preview.mjs 同理由：归一成 LF，锚点按 `\n` 写（不依赖 checkout 的 EOL）。
+function readSrc(p) { return readFileSync(p, 'utf8').replace(/\r\n/g, '\n'); }
+const SOURCE = readSrc(SRC);
+mkdirSync(ISO, { recursive: true });
+
+const { check, stats } = createCheck();
+let mutants = 0;
+let seq = 0;
+
+function section(title) { console.log('\n' + title); }
+
+/** thumbs 目录本身（`imageThumbDir()` = join(pluginDataDir(), 'thumbs')）。 */
+function freshDir(label) {
+  seq += 1;
+  const base = join(ISO, `${label}-${seq}`);
+  rmSync(base, { recursive: true, force: true });
+  const dir = join(base, 'thumbs');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function freshFile(label, body = 'IMAGE') {
+  seq += 1;
+  const p = join(ISO, `${label}-${seq}.png`);
+  writeFileSync(p, body);
+  return p;
+}
+
+function sleep(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
+
+/** ffmpeg 替身：记录 spawn 时刻、源图路径与输出路径，可配置延迟/抛出。
+ *  ⚠️ spawn 时 args 末位是 **tmp 输出路径**（成功后才 rename 成 imageThumbPath），
+ *  所以"谁先派发"要从 `-i` 后面的源图路径认，不能拿 imageThumbPath 去比对。 */
+function makeSpawn({ delayMs = 0, behavior = 'ok' } = {}) {
+  const calls = [];
+  const spawnFfmpeg = async (ff, args) => {
+    calls.push({ src: args[args.indexOf('-i') + 1], out: args[args.length - 1], at: Date.now() });
+    if (behavior === 'throw-always') throw new Error('ffmpeg boom');
+    if (behavior === 'throw-first' && calls.length === 1) throw new Error('ffmpeg boom');
+    if (delayMs) await sleep(delayMs);
+    writeFileSync(args[args.length - 1], 'JPEG');
+  };
+  return { spawnFfmpeg, calls };
+}
+
+/** 记录并发峰值与时刻的替身（串行/呼吸判据用）。 */
+function makePeakSpawn(delayMs) {
+  const calls = [];
+  let active = 0;
+  let peak = 0;
+  const spawnFfmpeg = async (ff, args) => {
+    active += 1;
+    peak = Math.max(peak, active);
+    calls.push({ out: args[args.length - 1], at: Date.now() });
+    await sleep(delayMs);
+    writeFileSync(args[args.length - 1], 'JPEG');
+    active -= 1;
+  };
+  return { spawnFfmpeg, calls, peak: () => peak };
+}
+
+/** 真源 deps 契约（image-preview.js 文件头）：`{pluginDataDir, ensureDirOnce, transcodeKit}`。 */
+function kitFor(dir, spawn, factory) {
+  return (factory || createImagePreviewKit)({
+    pluginDataDir: () => dirname(dir),
+    ensureDirOnce: (p) => { mkdirSync(p, { recursive: true }); return p; },
+    transcodeKit: { resolveFfmpeg: async () => '/fake/ffmpeg', spawnFfmpeg: spawn },
+  });
+}
+
+function loadMutant(label, transforms) {
+  let text = SOURCE;
+  for (const [find, replace] of transforms) {
+    if (!text.includes(find)) {
+      throw new Error(`变异体 ${label} 的锚点没命中：${JSON.stringify(find.slice(0, 70))} —— 源码变了就同步改锚点`);
+    }
+    text = text.replace(find, () => replace);
+  }
+  mutants += 1;
+  const file = join(ISO, 'mutants', `${mutants}-${label}.mjs`);
+  mkdirSync(join(ISO, 'mutants'), { recursive: true });
+  writeFileSync(file, text);
+  return import(pathToFileURL(file).href);
+}
+
+/** 同一个判据函数喂正向与负对照（负对照只换被测源码）。 */
+async function pair(name, judge, label, transforms) {
+  const pos = await judge({});
+  check(name, pos.ok === true, '正向读数：' + pos.detail);
+  const mod = await loadMutant(label, transforms);
+  const mut = await judge({ factory: mod.createImagePreviewKit });
+  check(`${name} —— 负对照（${label}）必须判红`, mut.ok === false, '变异体读数：' + mut.detail);
+}
+
+/** 跨文件机械判据的负对照：直接喂变异文本（被测对象不是本模块，不走 loadMutant）。 */
+function pairText(name, judge, label, srcPath, transforms) {
+  const pos = judge({ text: readSrc(srcPath) });
+  check(name, pos.ok === true, '正向读数：' + pos.detail);
+  let text = readSrc(srcPath);
+  for (const [find, replace] of transforms) {
+    if (!text.includes(find)) {
+      throw new Error(`变异体 ${label} 的锚点没命中：${JSON.stringify(find.slice(0, 70))} —— 源码变了就同步改锚点`);
+    }
+    text = text.replace(find, () => replace);
+  }
+  const mut = judge({ text });
+  check(`${name} —— 负对照（${label}）必须判红`, mut.ok === false, '变异体读数：' + mut.detail);
+}
+
+// ───────────────────────── A. 双队列让路：用户请求永远插队 ─────────────────────────
+async function judgeUserFirst({ factory } = {}) {
+  const dir = freshDir('a-user-first');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 120 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const [s1, s2, s3, s4] = [1, 2, 3, 4].map((n) => freshFile(`a-src${n}`));
+  // 闸默认 2：两个用户请求把闸占满；随后同时进来一个预热 + 一个用户请求。
+  const u1 = kit.ensureImagePreview(s1);
+  const u2 = kit.ensureImagePreview(s2);
+  const done = {};
+  const stamp = (k) => (v) => { done[k] = Date.now(); return v; };
+  const w1 = kit.ensureImagePreview(s3, { warm: true }).then(stamp('warm'));
+  const u3 = kit.ensureImagePreview(s4).then(stamp('user'));
+  const outs = await Promise.all([u1, u2, w1, u3]);
+  // 用户第三请求必须先于预热被派发：spawn 顺序里 s4（用户）在 s3（预热）前面；
+  // 完成时刻 user ≤ warm（release 逐位放行时两者几乎同刻完成，顺序以 spawn 顺序为准）。
+  const spawnOrder = calls.map((c) => c.src);
+  const userFirst = done.user <= done.warm
+    && spawnOrder.indexOf(s4) >= 0 && spawnOrder.indexOf(s3) >= 0
+    && spawnOrder.indexOf(s4) < spawnOrder.indexOf(s3)
+    && calls.length === 4 && outs.every(Boolean);
+  return { ok: userFirst, detail: `user@${done.user} warm@${done.warm} spawn 源图顺序=${spawnOrder.map((p) => p.split('\\').pop()).join(',')} 全部产出=${outs.every(Boolean)}` };
+}
+
+// ───────────────────────── B. 预热串行 + 呼吸间隔 ─────────────────────────
+async function judgeWarmSerial({ factory } = {}) {
+  const dir = freshDir('b-serial');
+  const { spawnFfmpeg, calls, peak } = makePeakSpawn(30);
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2, 3, 4, 5, 6].map((n) => freshFile(`b-src${n}`));
+  const made = await kit.warmImagePreviews(srcs, () => {});
+  const gaps = [];
+  for (let i = 1; i < calls.length; i += 1) gaps.push(calls[i].at - calls[i - 1].at);
+  const minGap = Math.min(...gaps);
+  // 串行峰值 = 1（预热自己逐张 await，闸只是保险）；张间呼吸 ≥ 60ms（GAP 默认 100，给抖动余量）。
+  return { ok: made === srcs.length && peak() === 1 && minGap >= 60, detail: `made=${made}/${srcs.length} 峰值=${peak()} 最小张间隔=${minGap}ms` };
+}
+
+// ───────────────────────── C. 冷却期：第二轮直接跳过 ─────────────────────────
+async function judgeWarmCooldown({ factory } = {}) {
+  const dir = freshDir('c-cooldown');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const firstSrcs = [1, 2].map((n) => freshFile(`c-src${n}`));
+  const first = await kit.warmImagePreviews(firstSrcs, () => {});
+  const spawnsAfterFirst = calls.length;
+  // ⚠️ 第二轮必须换**新的冷源**：同一批源图在第一轮后已经全热，靠"已热短路"也会返回 0，
+  //    那样冷却期判据就变成恒真（删掉冷却期也照样绿）。换冷源才能把冷却期单独钉出来。
+  const secondSrcs = [3, 4].map((n) => freshFile(`c-src${n}`));
+  const second = await kit.warmImagePreviews(secondSrcs, () => {});
+  return { ok: first === 2 && second === 0 && calls.length === spawnsAfterFirst, detail: `第一轮=${first} 第二轮=${second} spawn=${calls.length}（冷却期内第二轮必须 0 且 spawn 不增长）` };
+}
+
+// ───────────────────────── D. DSH_WE_PREVIEW_WARM=0 整体关闭（运行时求值） ─────────────────────────
+async function judgeWarmDisabled({ factory } = {}) {
+  const dir = freshDir('d-disabled');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2].map((n) => freshFile(`d-src${n}`));
+  const prev = process.env.DSH_WE_PREVIEW_WARM;
+  // 还原动作收进 helper（process.env 的属性写在 await 之后会触发 require-atomic-updates）。
+  const restoreWarmEnv = (v) => { if (v === undefined) delete process.env.DSH_WE_PREVIEW_WARM; else process.env.DSH_WE_PREVIEW_WARM = v; };
+  process.env.DSH_WE_PREVIEW_WARM = '0';
+  let made;
+  try { made = await kit.warmImagePreviews(srcs, () => {}); }
+  finally { restoreWarmEnv(prev); }
+  return { ok: made === 0 && calls.length === 0, detail: `made=${made} spawn=${calls.length}（关闭时两者都必须为 0）` };
+}
+
+// ───────────────────────── E. 失败静默：坏一张不打断整轮 ─────────────────────────
+async function judgeWarmToleratesFailure({ factory } = {}) {
+  const dir = freshDir('e-fail');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5, behavior: 'throw-first' });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2, 3].map((n) => freshFile(`e-src${n}`));
+  let made = 0;
+  let threw = null;
+  try { made = await kit.warmImagePreviews(srcs, () => {}); } catch (e) { threw = e; }
+  return { ok: threw === null && made === 2 && calls.length === 3, detail: `made=${made} 抛出=${threw ? 'yes' : 'no'} spawn=${calls.length}（三张都尝试，失败那张不计 made）` };
+}
+
+// ───────────────────────── F. 已热条目短路：不 spawn ─────────────────────────
+async function judgeWarmSkipsHot({ factory } = {}) {
+  const dir = freshDir('f-hot');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const hot = freshFile('f-hot-src');
+  const cold = freshFile('f-cold-src');
+  writeFileSync(kit.imageThumbPath(hot), 'JPEG'); // 手工造一张已热缩略图
+  const made = await kit.warmImagePreviews([hot, cold], () => {});
+  // 返回值是**真生成**张数：已热那张 existsSync 短路（不 spawn、不计数），只有冷的那张进 ffmpeg。
+  return { ok: made === 1 && calls.length === 1, detail: `generated=${made} spawn=${calls.length}（已热命中不占 ffmpeg、不计生成）` };
+}
+
+// ───────────────────────── F2. 全热：0 生成、不呼吸 ─────────────────────────
+async function judgeWarmHotDoesNotSleep({ factory } = {}) {
+  const dir = freshDir('f2-hot-gap');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2, 3, 4].map((n) => freshFile(`f2-src${n}`));
+  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), 'JPEG'); // 全部已热
+  const t0 = Date.now();
+  const made = await kit.warmImagePreviews(srcs, () => {});
+  const ms = Date.now() - t0;
+  // 全热一轮必须 0 生成、0 spawn、几乎不等（呼吸只给真生成）；变异体睡 3×100ms ⇒ 红。
+  return { ok: made === 0 && calls.length === 0 && ms < 180, detail: `generated=${made} spawn=${calls.length} 用时=${ms}ms（全热：0 生成、不呼吸）` };
+}
+
+// ───────────────────────── K. 单飞：同刻只允许一轮 ─────────────────────────
+async function judgeWarmSingleFlight({ factory } = {}) {
+  const dir = freshDir('k-single-flight');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 60 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2, 3, 4].map((n) => freshFile(`k-src${n}`));
+  const first = kit.warmImagePreviews(srcs, () => {});
+  await sleep(20);
+  const second = await kit.warmImagePreviews(srcs, () => {});
+  const madeFirst = await first;
+  // 第二轮必须直接返回 0（单飞）；否则两轮叠跑会把"预热稳态并发 = 1"打破。
+  return { ok: second === 0 && madeFirst === 4 && calls.length === 4, detail: `第一轮=${madeFirst} 第二轮=${second} spawn=${calls.length}（并行第二轮会返回非 0）` };
+}
+
+// ───────────────────────── G. logFn 文案 ─────────────────────────
+async function judgeWarmLog({ factory } = {}) {
+  const dir = freshDir('g-log');
+  const { spawnFfmpeg } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [1, 2].map((n) => freshFile(`g-src${n}`));
+  const logs = [];
+  await kit.warmImagePreviews(srcs, (m) => logs.push(m));
+  return { ok: logs.length === 1 && logs[0] === '[image-preview] warmed 2/2 thumbnails', detail: `log=${JSON.stringify(logs)}` };
+}
+
+// ───────────────────────── H. 同键合流不受 warm 标记影响 ─────────────────────────
+async function judgeWarmInflightMerge({ factory } = {}) {
+  const dir = freshDir('h-inflight');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 40 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const src = freshFile('h-src');
+  // 预热先占住生成，用户请求稍后到达同键 —— 只允许一次 spawn，用户拿到同一个产物。
+  const warmJob = kit.ensureImagePreview(src, { warm: true });
+  await sleep(10);
+  const userOut = await kit.ensureImagePreview(src);
+  const warmOut = await warmJob;
+  return { ok: calls.length === 1 && userOut === warmOut && existsSync(userOut), detail: `spawn=${calls.length} 同产物=${userOut === warmOut} 落盘=${existsSync(userOut)}` };
+}
+
+// ───────────────────────── I. 接线：kernel → session → inventory ─────────────────────────
+function judgeKernelFace({ text } = {}) {
+  // 工厂解构行（多行形态）带 warmImagePreviews。
+  const hasDestructure = /const \{[^}]*imageThumbDir, imageThumbPath, ensureImagePreview, warmImagePreviews, pruneImagePreviewCache,[\s\S]{0,40}\} = imagePreviewKit;/.test(text);
+  // 返回面键与**台账注释**成对出现（防止"顺手加键不留账"）：注释点名 #469 预热，紧跟的
+  // 返回面代码行含该键。
+  const hasLedger = /图片缩略图族（#469 加后台预热）\n\s*imageThumbDir, imageThumbPath, ensureImagePreview, warmImagePreviews, pruneImagePreviewCache,/.test(text);
+  return { ok: hasDestructure && hasLedger, detail: `解构=${hasDestructure} 返回面+台账=${hasLedger}` };
+}
+
+function judgeSessionAdapter({ text } = {}) {
+  // 适配器只做"把清单交给 previewThumbSources(墙纸, mediaMap)"，解析规则单测在 I2 段。
+  // 这里同时禁掉手写 split('/').pop() —— 那个形状正是 I2 要防的两类 bug 的来源。
+  const body = text.split('const warmPreviewThumbs = (wallpapers, logFn) =>')[1] || '';
+  const hasImport = /import \{[^}]*previewThumbSources[^}]*\} from '[^']*image-preview\.js';/.test(text);
+  const hasAdapter = body.length > 0
+    && /warmImagePreviews\(previewThumbSources\(wallpapers, mediaMap\), logFn\)/.test(body)
+    && !/split\('\/'\)\.pop\(\)/.test(body);
+  // 会话段从 kernel 解构了它；builder 注入也带了适配器。
+  const hasDestructure = /pruneImagePreviewCache, warmImagePreviews,/.test(text);
+  const hasInject = /warmPreviewThumbs,/.test(text.split('createInventoryBuilder({')[1] || '');
+  return { ok: hasImport && hasAdapter && hasDestructure && hasInject, detail: `import=${hasImport} 适配器=${hasAdapter} 解构=${hasDestructure} builder 注入=${hasInject}` };
+}
+
+// ───────────────────── I2. 预热源解析：preview URL → 源图 ─────────────────────
+// 两类真实条目形状（lib/inventory.js）：URL 源图片的 preview 带 `?v=<lastFetchedAt>`；
+// 单文件视频上传的 preview 是 `/video-preview/<token>`（token 指向视频文件本身）。
+// 旧实现 `split('/').pop()` 一个会漏（token 带 ?v=）、一个会错（把视频当图片抽帧）。
+const THUMB_CASES = [
+  ['直链 preview', [{ preview: '/wep/preview/TOKA' }], ['/lib/a.jpg']],
+  ['URL 源带 ?v=', [{ preview: '/wep/preview/TOKA?v=1699999999' }], ['/lib/a.jpg']],
+  ['带 # 片段', [{ preview: '/wep/preview/TOKA#x' }], ['/lib/a.jpg']],
+  ['视频上传走 /video-preview', [{ preview: '/wep/video-preview/TOKB' }], []],
+  ['视频文件即使走 /preview 也不预热', [{ preview: '/wep/preview/TOKB' }], []],
+  ['缺映射静默跳过', [{ preview: '/wep/preview/NOPE' }], []],
+  ['同一源图去重', [{ preview: '/wep/preview/TOKA' }, { preview: '/wep/preview/TOKA?v=2' }], ['/lib/a.jpg']],
+  ['空 / 缺 preview', [{}, null, { preview: null }], []],
+];
+function judgeThumbSources({ helper } = {}) {
+  const fn = helper || previewThumbSources;
+  const map = new Map([['TOKA', '/lib/a.jpg'], ['TOKB', '/lib/b.mp4']]);
+  const bad = [];
+  for (const [label, input, expect] of THUMB_CASES) {
+    let got;
+    try { got = fn(input, map); } catch (e) { got = ['THREW:' + (e && e.message)]; }
+    const same = Array.isArray(got) && got.length === expect.length && expect.every((x, i) => got[i] === x);
+    if (!same) bad.push(label + ' → ' + JSON.stringify(got));
+  }
+  return { ok: bad.length === 0, detail: bad.length ? '不达预期：' + bad.join('；') : THUMB_CASES.length + ' 条条目形状全部符合' };
+}
+async function pairThumbSources(name, label, transforms) {
+  const pos = judgeThumbSources({});
+  check(name, pos.ok === true, '正向读数：' + pos.detail);
+  const mod = await loadMutant(label, transforms);
+  const mut = judgeThumbSources({ helper: mod.previewThumbSources });
+  check(name + ' —— 负对照（' + label + '）必须判红', mut.ok === false, '变异体读数：' + mut.detail);
+}
+
+function judgeInventoryCall({ text } = {}) {
+  const tail = text.split('warmFaststart(payload.wallpapers, log).catch')[1] || '';
+  // typeof 守卫（无桩 builder 安全）+ 紧跟 faststart 之后 + .catch 兜底 + 守卫成对闭合。
+  const hasGuard = /if \(typeof warmPreviewThumbs === 'function'\) \{\n\s*warmPreviewThumbs\(payload\.wallpapers, log\)\.catch\(\(\) => \{ \/\* 预热是优化 \*\/ \}\);\n\s*\}/.test(tail);
+  const afterFaststart = tail.indexOf('warmPreviewThumbs(payload.wallpapers') > -1;
+  return { ok: hasGuard && afterFaststart, detail: `typeof 守卫+调用+catch 成块=${hasGuard} 挂在 faststart 之后=${afterFaststart}` };
+}
+
+// ───────────────────────── J. env 常量的钳制与默认（机械文本判据） ─────────────────────────
+function judgeEnvClamps({ text } = {}) {
+  const conc = /DSH_WE_PREVIEW_CONCURRENCY/.test(text) && /Math\.max\(1, Math\.min\(8, n\)\)/.test(text);
+  const gap = /DSH_WE_PREVIEW_WARM_GAP_MS/.test(text) && /n >= 0 && n <= 5000 \? n : 100/.test(text);
+  const warmMax = /DSH_WE_PREVIEW_WARM_MAX/.test(text) && /n >= 0 \? n : 512/.test(text);
+  const off = /process\.env\.DSH_WE_PREVIEW_WARM === '0'/.test(text);
+  return { ok: conc && gap && warmMax && off, detail: `并发钳制=${conc} 呼吸钳制=${gap} 上限钳制=${warmMax} 总开关=${off}` };
+}
+
+// ═══════════════════════════════ 执行 ═══════════════════════════════
+
+section('A. 双队列让路（用户请求永远插队，#469 核心）');
+await pair('A 用户请求先于预热被放行（闸满时的完成顺序与 spawn 顺序）', judgeUserFirst, 'warm-first',
+  [['const next = waiters.shift() || warmWaiters.shift();', 'const next = warmWaiters.shift() || waiters.shift();']]);
+
+section('B. 预热串行 + 张间呼吸');
+// 串行由循环体**两个 await** 共同保证（await ensureImagePreview + await GAP sleep），
+// 只拆一个另一个仍会把节奏错开（峰值仍 1）——变异体必须同时拆掉两个才是真"连发"。
+await pair('B 单轮预热并发峰值 = 1 且张间隔 ≥ 60ms', judgeWarmSerial, 'parallel-warm', [
+  ['const out = await ensureImagePreview(abs, { warm: true }).catch(() => null);', 'const out = ensureImagePreview(abs, { warm: true }).catch(() => null);'],
+  [`if (!hot && out && i < total && IMAGE_PREVIEW_WARM_GAP_MS > 0) {\n            await new Promise((resolve) => { setTimeout(resolve, IMAGE_PREVIEW_WARM_GAP_MS); });\n          }`, ''],
+]);
+await pair('B 张间呼吸间隔存在（GAP 默认 100ms）', judgeWarmSerial, 'no-gap',
+  [['n >= 0 && n <= 5000 ? n : 100', 'n >= 0 && n <= 5000 ? n : 0']]);
+
+section('C. 冷却期');
+await pair('C 上一轮刚跑完，第二轮直接跳过（spawn 不增长）', judgeWarmCooldown, 'no-cooldown',
+  [['if (Date.now() - lastWarmAt < IMAGE_PREVIEW_WARM_COOLDOWN_MS) return 0;', '']]);
+
+section('D. DSH_WE_PREVIEW_WARM=0 整体关闭');
+await pair('D 关闭开关生效（不 spawn、返回 0）', judgeWarmDisabled, 'no-off-switch',
+  [["process.env.DSH_WE_PREVIEW_WARM === '0'", "process.env.DSH_WE_PREVIEW_WARM === '__never__'"]]);
+
+section('E. 失败静默');
+// 两条变异缺一不可：只删 warm 的 .catch 时 ensureImagePreview 自己的 catch 仍兜底（返回 null 不抛）；
+// 只让内层 rethrow 时 warm 的 .catch 仍接住。两层都拆掉，"单张失败上抛打断整轮"才真正发生。
+await pair('E 单张失败不抛、不打断整轮', judgeWarmToleratesFailure, 'warm-throws', [
+  ['const out = await ensureImagePreview(abs, { warm: true }).catch(() => null);', 'const out = await ensureImagePreview(abs, { warm: true });'],
+  ['      } catch {\n        try { unlinkSync(tmp); } catch { /* ignore */ }\n        return null;\n      } finally {',
+    '      } catch (e) {\n        throw e;\n      } finally {'],
+]);
+
+section('F. 已热条目短路');
+await pair('F 已热缩略图不 spawn、不计生成（existsSync 短路）', judgeWarmSkipsHot, 'no-hot-skip',
+  [['if (existsSync(out)) return out;\n', ''],
+   ['if (existsSync(out)) return out; // 排队期间同键的兄弟已经产出\n', '']]);
+
+section('F2. 全热一轮：0 生成、不呼吸（#473 评审修复）');
+await pair('F2 全热一轮不计数、不睡呼吸间隔', judgeWarmHotDoesNotSleep, 'hot-gap',
+  [['if (!hot && out && i < total && IMAGE_PREVIEW_WARM_GAP_MS > 0) {', 'if (out && i < total && IMAGE_PREVIEW_WARM_GAP_MS > 0) {']]);
+
+section('G. logFn 文案');
+await pair('G 预热完成日志（warmed N/M thumbnails）', judgeWarmLog, 'log-drift',
+  [['[image-preview] warmed ${generated}/${total} thumbnails', '[image-preview] done']]);
+
+section('H. 同键合流');
+await pair('H 预热与用户请求同键只 spawn 一次', judgeWarmInflightMerge, 'no-merge',
+  [['const pending = INFLIGHT.get(out);\n    if (pending) return pending;\n', '']]);
+
+section('K. 单飞');
+await pair('K 上一轮在跑时第二轮直接返回 0（不叠跑）', judgeWarmSingleFlight, 'no-single-flight',
+  [['if (warmRound) return 0;', '']]);
+
+section('I. 接线：kernel → session → inventory');
+pairText('I kernel 解构并暴露 warmImagePreviews + 返回面台账点名', judgeKernelFace, 'kernel-drop',
+  KERNEL, [[', warmImagePreviews, pruneImagePreviewCache,', ', pruneImagePreviewCache,']]);
+pairText('I session 适配器（token 反查 mediaMap）与 builder 注入', judgeSessionAdapter, 'session-drop',
+  SESSION, [['pruneImagePreviewCache, warmImagePreviews,', 'pruneImagePreviewCache,']]);
+pairText('I inventory rescan 收尾调用（typeof 守卫 + catch 兜底）', judgeInventoryCall, 'inventory-drop',
+  INVENTORY, [[`if (typeof warmPreviewThumbs === 'function') {\n      warmPreviewThumbs(payload.wallpapers, log).catch(() => { /* 预热是优化 */ });\n    }`, '']]);
+
+section('I2. 预热源解析：preview URL → 源图（URL 源 ?v= / 视频上传 / 图片白名单 / 去重）');
+await pairThumbSources('I2 preview URL 解析（/preview + 剥 ?# + 排除 /video-preview/ + 去重）', 'thumb-source-naive',
+  [['const m = /\\/preview\\/([A-Za-z0-9_-]+)(?:[?#]|$)/.exec(String(w.preview));',
+    "const m = [null, String(w.preview).split('/').pop()];"]]);
+await pairThumbSources('I2 非图片源不预热（与 /preview 路由同一白名单）', 'thumb-source-no-ext',
+  [['    if (!/\\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(abs)) continue;\n', '']]);
+
+section('J. env 常量钳制与默认（机械文本判据）');
+pairText('J DSH_WE_PREVIEW_CONCURRENCY / GAP / WARM_MAX 钳制与总开关', judgeEnvClamps, 'clamp-drop',
+  SRC, [['Math.max(1, Math.min(8, n))', 'n']]);
+
+console.log(`\nIMAGE PREVIEW WARM CHECKS ${stats.failed === 0 ? 'PASSED' : 'FAILED'} — ${stats.passed} passed, ${stats.failed} failed (变异体 ${mutants})`);
+if (stats.failed > 0) process.exit(1);

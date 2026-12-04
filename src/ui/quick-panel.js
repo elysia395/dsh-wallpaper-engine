@@ -1085,6 +1085,101 @@
         window.removeEventListener("resize", measure);
       };
     }, [qpTab]);
+    // ── 面板可见时的节能绘制档（#469）────────────────────────────────────────
+    // 视频壁纸的画布绘制仍按 30fps 全速吃 GPU（4K60 源 3D 已 85%+），面板自己的
+    // 玻璃模糊 + 缩略图解码再叠上来，rAF 从 44 掉到 32（用户口径"开面板整页卡"）。
+    // 这里把画布绘制闸降到 15fps（media-frame 的 weSetEcoDraw —— 同一 bundle 扁平作用域
+    // 直呼，与播放控制处理器同一调用风格），面板收起/卸载立即恢复。
+    //
+    // 三条**不能只看 intersectionRatio**、也不能把 IO 当唯一判据的理由：
+    //   ① 抽屉档（RopeDock）没有 `.we-qp--official` 的 height:100%，面板根的高度 =
+    //      内容高度；而列表用「撑满全集高度的 spacer」虚拟化（见本文件 QP_VP_* 与列表
+    //      spacer 那段）⇒ 面板根比视口高几十倍，ratio 永远远小于 0.5。
+    //   ② 官方档 tab body 是 keepMounted（src/ui/sidebar-right.js），宿主可用
+    //      visibility:hidden 藏它 —— IO 不算 visibility，几何不变仍报 intersecting。
+    //   ③ 本壳实测：面板收起（贴右缘 → 完全移出）后 IO 回调会缺最后一次（isIntersecting
+    //      停在 true）；而收起是**动画**，MutationObserver 只在动画开始那次属性变更触发
+    //      —— 那一刻面板还大半在屏，播完合成器不再产生 DOM 变更。两条叠加 ⇒ 只看回调会
+    //      卡死在 15fps（收起态壁纸仍是 15fps）。
+    // 所以判定一律**量几何真相**：root 的 rect ∩ 视口面积 > 0，且 CSS 可见（checkVisibility）；
+    // IO / 属性 MutationObserver / transitionend·animationend 只当"什么时候重新量一次"的
+    // 触发器（不参与判定本身），每次触发后延时复量几拍，把动画尾巴兜住（去抖：新触发先清掉
+    // 上一轮在途的复量，一次收起/打开只保留最后一轮）。
+    //
+    // ⚠️ 两个前提，换收起形态时要回来改这里：
+    //   ① rect 不看**祖先裁剪**（overflow:hidden / clip-path）。本壳两种收起是「平移出视口」
+    //      与「visibility:hidden」，都量得出；若改成「宽度收 0 + 裁切」式收起，需要把
+    //      IntersectionObserver 的 isIntersecting 也纳入判定（当前它只作触发器）。
+    //   ② 复量按 [120,320,640] 三拍覆盖动画尾巴（本壳收起实测 ~200ms 级）；若将来动画 >640ms
+    //      且不产生 transitionend/animationend（如 WAAPI element.animate），要延长最后一拍。
+    const ecoRootRef = React.useRef(null);
+    React.useEffect(() => {
+      const root = ecoRootRef.current;
+      if (!root) return undefined;
+      const onScreen = () => {
+        try {
+          const r = root.getBoundingClientRect();
+          const vw = window.innerWidth || 0;
+          const vh = window.innerHeight || 0;
+          const w = Math.min(r.right, vw) - Math.max(r.left, 0);
+          const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+          return w > 0 && h > 0;
+        } catch { return false; }
+      };
+      const shown = () => {
+        try {
+          if (typeof root.checkVisibility === "function") return root.checkVisibility({ visibilityProperty: true });
+          const cs = window.getComputedStyle(root);
+          return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
+        } catch { return false; }
+      };
+      const apply = () => { weSetEcoDraw(onScreen() && shown()); };
+      // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
+      // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
+      const timers = new Set();
+      const schedule = () => {
+        for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+        timers.clear();
+        apply();
+        // 收起/打开是过渡动画：动画开始那一下 rect 还在屏内，播完又没有回调可依赖
+        //（IO 贴边翻转缺回调、合成器 transform 不产生 DOM 变更），延时复量兜住尾巴。
+        for (const ms of [120, 320, 640]) {
+          const id = window.setTimeout(() => { timers.delete(id); apply(); }, ms);
+          timers.add(id);
+        }
+      };
+      const obs = typeof IntersectionObserver === "function" ? new IntersectionObserver(schedule, { threshold: [0] }) : null;
+      if (obs) obs.observe(root);
+      const mo = typeof MutationObserver === "function" ? new MutationObserver(schedule) : null;
+      if (mo) {
+        let node = root;
+        for (let depth = 0; node && node !== document.body && depth < 16; depth += 1, node = node.parentElement) {
+          mo.observe(node, { attributes: true, attributeFilter: ["style", "class", "hidden", "aria-hidden"] });
+        }
+      }
+      // window 捕获会收到**整页**每个过渡/动画的结束事件（本组件在官方侧栏是 keepMounted、
+      // 常驻挂载的）；不筛来源就成了"任何 UI 悬停都触发一次强制布局"。
+      // 与面板有包含关系的 target 才算（祖先收起动画 target=祖先，contains(root) 成立）。
+      const related = (target) => target === root
+        || (typeof target?.contains === "function" && (root.contains(target) || target.contains(root)));
+      const onAnim = (e) => { try { if (related(e && e.target)) schedule(); } catch { /* ignore */ } };
+      try {
+        window.addEventListener("transitionend", onAnim, true);
+        window.addEventListener("animationend", onAnim, true);
+      } catch { /* ignore */ }
+      schedule();
+      return () => {
+        try { if (obs) obs.disconnect(); } catch { /* ignore */ }
+        try { if (mo) mo.disconnect(); } catch { /* ignore */ }
+        try {
+          window.removeEventListener("transitionend", onAnim, true);
+          window.removeEventListener("animationend", onAnim, true);
+        } catch { /* ignore */ }
+        for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+        timers.clear();
+        weSetEcoDraw(false);
+      };
+    }, []);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧
     //    也有一条同形 effect，见 src/client.js 的 pickerFontOpen 那段）──
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
@@ -1231,6 +1326,7 @@
     return React.createElement("div", {
       className: "we-qp we-qp--" + dock + (qpTab === "appearance" ? " we-qp--appearance" : ""),
       "data-we-qp-view": qpTab,
+      ref: ecoRootRef,
     },
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderTabs(qpTab, switchQpTab),

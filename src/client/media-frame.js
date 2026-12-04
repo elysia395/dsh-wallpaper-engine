@@ -27,6 +27,26 @@ const WE_DRAW_MIN_INTERVAL_MS = 1000 / WE_DRAW_FPS_CAP - 0.5;
 /** 上一笔 drawImage 的时间戳；0 = 还没有首绘（首绘不许被节流吃掉）。 */
 let weLastDrawAt = 0;
 
+// ── 面板可见时的节能绘制档（#469）────────────────────────────────────────────
+// 现场实测（Iris Xe 核显）：4K60 视频壁纸经本画布路径播放时 GPU 3D 已到 85%+
+// （VideoDecode 另有 ~40%），此时打开壁纸选择面板，面板的玻璃实时模糊合成 +
+// 缩略图解码把页面 rAF 从 44fps 再压到 32fps —— 用户感知"打开面板整页卡、FPS 暴跌"。
+// 面板遮挡壁纸（用户此刻根本看不清壁纸细节），把绘制上限降到 15fps：释放出的
+// GPU 正好补给面板合成，壁纸动效变缓但几乎不可察觉，关面板立即恢复 30fps。
+// 节能档只动「这一帧画不画」的闸门，解码与 rVFC/rAF 的重挂节奏不变（见 weDrawTick）。
+const WE_ECO_DRAW_FPS_CAP = 15;
+/** 节能档的最小间隔，与另外两档同形（0.5ms 浮点容差同理，见 WE_DRAW_MIN_INTERVAL_MS）。 */
+const WE_ECO_MIN_INTERVAL_MS = 1000 / WE_ECO_DRAW_FPS_CAP - 0.5;
+/** 面板可见标志（quick-panel 经 weSetEcoDraw 置位；同一 bundle 的扁平作用域直呼）。 */
+let weEcoDraw = false;
+function weSetEcoDraw(on) {
+  const next = Boolean(on);
+  if (weEcoDraw === next) return;
+  weEcoDraw = next;
+  // 不重置 weLastDrawAt：档位切换从下一笔 tick 起按新闸生效即可 ——
+  // normal→eco 最多多画一帧（无感），eco→normal 最多多等 66ms（无感）。
+}
+
 // ── 软渲染下再降一档（Video 缺降级能力）────────────────────────────────
 // 为什么在这里：30fps 上限治的是「canvas 路径本身贵」；软件渲染
 // （SwiftShader / llvmpipe / Microsoft Basic Render…）下这笔回读 + 上传没有 GPU
@@ -124,9 +144,15 @@ function weDrawTick() {
   // 首绘直接画；之后只画「距上一笔够一帧」的那些，其余帧只重挂回调。
   // 节流只决定「这一帧画不画」，rVFC / rAF 的重挂节奏不变（视频照常解码）。
   // #411：软渲染再降一档（15fps）；硬件路径仍是 30fps 上限。
+  // #469：硬件路径上再按面板可见性取闸 —— 面板可见走 15fps 节能档（软渲染本就 15fps，
+  //   不叠加）。档位只影响「这一帧画不画」，见上方 WE_ECO_DRAW_FPS_CAP 的注释。
   const softRender = isSoftRenderThrottled();
   if (softRender) noteSoftRenderThrottle();
-  const minInterval = softRender ? SOFT_RENDER_MIN_INTERVAL_MS : WE_DRAW_MIN_INTERVAL_MS;
+  const minInterval = softRender
+    ? SOFT_RENDER_MIN_INTERVAL_MS
+    : weEcoDraw
+      ? WE_ECO_MIN_INTERVAL_MS
+      : WE_DRAW_MIN_INTERVAL_MS;
   if (weLastDrawAt === 0 || now - weLastDrawAt >= minInterval) {
     weLastDrawAt = now;
     weDrawFrame();

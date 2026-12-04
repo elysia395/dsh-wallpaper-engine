@@ -258,6 +258,28 @@ Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
 
 Refresh the panel (or restart DSH) and the downloaded wallpapers and the download tool come back. **Until you upgrade to a build containing this fix and restart DSH, do not save Steam credentials again**, or the same place will be tightened once more.
 
+## High CPU/GPU while the wallpaper panel is open, or slow first thumbnails
+
+While the panel is open, the video wallpaper's canvas drawing drops to 15fps (the eco tier in
+`src/client/media-frame.js`): the panel covers most of the wallpaper, the slowdown is barely noticeable,
+and closing the panel returns to 30fps immediately. Thumbnails are generated on demand plus **background
+serial warming** — the tail of an inventory rescan pre-generates them; a real request from the panel always
+jumps the queue, and an already-warm round neither regenerates nor waits out the breathing gap.
+
+Four environment variables tune it (all `DSH_WE_`-prefixed; the first three are read once when the host
+starts, `DSH_WE_PREVIEW_WARM` is re-read on every call):
+
+| Environment variable | What it does | Default |
+| --- | --- | --- |
+| `DSH_WE_PREVIEW_CONCURRENCY` | Concurrent thumbnail generation gate (clamped to 1–8) | 2 |
+| `DSH_WE_PREVIEW_WARM=0` | Turn background thumbnail warming off | on |
+| `DSH_WE_PREVIEW_WARM_GAP_MS` | Breathing gap after each **generated** thumbnail (0–5000 ms) | 100 |
+| `DSH_WE_PREVIEW_WARM_MAX` | Per-round entry cap (0 = no cap) | 512 |
+
+To clear a cold cache faster, raise `DSH_WE_PREVIEW_CONCURRENCY` to 4–8; to keep the background away from
+ffmpeg entirely, set `DSH_WE_PREVIEW_WARM=0`. Thumbnails live in `<plugin data dir>/thumbs`; deleting that
+directory only means they are generated again next time.
+
 ## Known behaviour boundaries (**not bugs**, but very easy to report as bugs)
 
 All of these are the unavoidable price of one trade-off: **keep the old picture rather than show the base
