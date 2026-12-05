@@ -33,6 +33,10 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-rope {
     position: fixed;
     z-index: 996;
+    /* 桌面壳顶栏是一条 -webkit-app-region: drag 的拖拽区：Electron 会把这类矩形从点击区里
+       整块挖掉，叠在里面的拉绳于是没有 hover、拖不动、点不响（收起右侧工具栏时才暴露，
+       #471）。no-drag 把这块矩形挖回来 —— 拉绳本来就要接指针，不能用 initial。 */
+    -webkit-app-region: no-drag;
     width: 52px; height: 57px;
     box-sizing: border-box;
     cursor: grab;
