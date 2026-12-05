@@ -74,10 +74,12 @@ HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 中
 `postMessage` 通道下发。加载失败或运行失联时按壁纸记忆并自动退回旧的兼容 iframe（裸 HTML，无 WE API）。
 
 **分层图的画布洁净**：入口 HTML 里由**解析器**创建的 `<img>` / `<video>`（作者写死在 HTML 里、
-不经过 JS 创建的那一批）由宿主补上 `crossorigin="anonymous"`，只补相对 / 媒体源同源的引用。
-壁纸文档是不透明源，缺这个属性时图片按 no-cors 取回、画布被 taint，壁纸把它当 WebGL 纹理上传
-时 `texImage2D` 抛 `SecurityError`，分层立绘 / 视差 / 视频纹理整张退回静态帧（只有不吃外部纹理的
-那一层还在动）。JS 创建的 `new Image()` 由注入的 shim 另行武装。判据与边界见 `lib/serve.js` 的
+不经过 JS 创建的那一批）由宿主补上 `crossorigin="anonymous"`，只补**相对入口目录**的引用
+（根相对、协议相对、带 scheme、混合 `srcset` 一律不动 —— 那几个源不保证回 CORS 头，补上去会
+让那一层直接加载失败）。壁纸文档是不透明源，缺这个属性时图片按 no-cors 取回、画布被 taint，
+壁纸把它当 WebGL 纹理上传时 `texImage2D` 抛 `SecurityError`，分层立绘 / 视差 / 视频纹理整张
+退回静态帧（只有不吃外部纹理的那一层还在动）。JS 创建的 `new Image()` 由注入的 shim 另行武装；
+这段改写**与 shim 无关**，shim 取不到时同样会补。判据与边界见 `lib/serve.js` 的
 `withMediaCrossOrigin`。
 
 > **载荷来源（独立媒体源）**：**网页壁纸的入口 HTML 与全部子资源**，以及**场景壁纸的 `scene.pkg`**，

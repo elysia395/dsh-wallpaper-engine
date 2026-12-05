@@ -676,6 +676,11 @@ writeFileSync(join(webDir, 'crossorigin.html'), [
   '<img id="cors-srcset" srcset="layer.png 1x, layer2.png 2x">',
   '<img id="cors-abs" src="https://cdn.example/a.png">',
   '<img id="cors-proto" src="//cdn.example/a.png">',
+  // 根相对：落在**源的根**上，而媒体源只服务 /scene-files/* ⇒ 本来就不是它提供的资源，
+  // 补了也救不回来（还会把"能显示但画布脏"换成"显示不出来"）⇒ 一律不动。
+  '<img id="cors-root" src="/layer.png">',
+  // URL 解析把开头的反斜杠也归一成 `/` ⇒ 同样是根相对。
+  '<img id="cors-backslash" src="\\layer.png">',
   '<img id="cors-data" src="data:image/png;base64,AAAA">',
   '<img id="cors-keep" src="layer.png" crossorigin="use-credentials">',
   '<img id="cors-srcset-mixed" src="layer.png" srcset="layer.png 1x, https://cdn.example/b.png 2x">',
@@ -1031,6 +1036,11 @@ let mediaEntry;   // C4 复用：C3 里从 inventory 拿到的那条入口 URL
         && !carriesCors(startTagOf(corsHtml, 'cors-proto'))
         && !carriesCors(startTagOf(corsHtml, 'cors-data')),
       [startTagOf(corsHtml, 'cors-abs'), startTagOf(corsHtml, 'cors-proto'), startTagOf(corsHtml, 'cors-data')].join(' / '));
+    // 根相对不算"同源可得"：媒体源只服务 /scene-files/*，补上 crossorigin 只会把
+    // "能显示但画布脏"换成"直接显示不出来"。开头的反斜杠被 URL 解析归一成 `/`，同罪。
+    check('根相对（/x 与 \\x）引用不补（媒体源不提供源的根）',
+      !carriesCors(startTagOf(corsHtml, 'cors-root')) && !carriesCors(startTagOf(corsHtml, 'cors-backslash')),
+      startTagOf(corsHtml, 'cors-root') + ' / ' + startTagOf(corsHtml, 'cors-backslash'));
     check('作者写过的 crossorigin 原样保留（不被改写成 anonymous）',
       /crossorigin\s*=\s*"use-credentials"/i.test(startTagOf(corsHtml, 'cors-keep')), startTagOf(corsHtml, 'cors-keep'));
     check('混合来源的 srcset 整枚标签不动（补上去会让绝对 URL 那几个走 CORS）',
@@ -1066,6 +1076,11 @@ let mediaEntry;   // C4 复用：C3 里从 inventory 拿到的那条入口 URL
           + '，补错后 abs=' + carriesCors(startTagOf(forged, 'cors-abs'))
           + '（期望 false / true；真输出里 abs=' + carriesCors(startTagOf(corsHtml, 'cors-abs')) + '）');
     }
+    // 幂等：改写排在 shim 早退之前 ⇒ 同一次响应里可能被走两遍（shim 不可用时也不跳过）。
+    // 已带 crossorigin 的标签不再动，所以输出里同一枚标签绝不能出现两个该属性。
+    check('同一枚标签不会出现重复的 crossorigin（改写幂等）',
+      !/crossorigin="anonymous"[^>]*crossorigin="anonymous"/.test(corsHtml),
+      'dup=' + /crossorigin="anonymous"[^>]*crossorigin="anonymous"/.test(corsHtml));
     // 围栏 403 的响应体带着用户可控 subpath：必须显式 text/plain + nosniff。
     const fenceRes = await runHandler(filesRoute, `${baseUrl}/..%2F..%2Fsecret.txt`);
     check('fenced 403 is text/plain + nosniff (no MIME sniffing of the reflected path)',
@@ -3010,6 +3025,35 @@ check('负对照：拿掉注入腿 ⇒ 同一条判据变假',
 check('focus guard module lives outside the renderer page dir (it is a host module, not page code)',
   existsSync(guardPath) && !existsSync(join(root, 'lib', 'webwallgl', 'we-focus-guard.js')));
 check('host sends CORS for opaque-origin fetches', /Access-Control-Allow-Origin', '\*'/.test(serveSrc));
+// 接线腿：CORS 改写必须排在 `if (!shim || html.indexOf(INJECT_MARK) !== -1) return html;` **之前**。
+// 理由：它修的是"解析器创建的标签在页面里没机会被武装"，与 shim 在不在无关；排在早退之后就等于
+// 在"shim 不可用"的部署形态下把 #475 留着（壁纸照样渲染、照样把静态图当纹理上传）。
+// 判据读**剥注释后**的宿主源码：函数上方那段注释里也写着 `withMediaCrossOrigin(html)`，
+// 不剥注释时从 injectEntryHtml 起点往后找仍会命中注释里的字面量（判据自己会假绿）。
+const corsWiredFirst = (s) => {
+  const fn = s.indexOf('function injectEntryHtml(');
+  if (fn < 0) return false;
+  const call = s.indexOf('withMediaCrossOrigin(html)', fn);
+  const gate = s.indexOf('html.indexOf(INJECT_MARK)', fn);
+  return call > fn && gate > fn && call < gate;
+};
+{
+  const corsCallLine = /^\s*try \{ html = withMediaCrossOrigin\(html\); \} catch \{[^\n]*$/m;
+  const line = (corsCallLine.exec(hostCode) || [])[0] || '';
+  const gateLine = /(\n[ \t]*if \(!shim \|\| html\.indexOf\(INJECT_MARK\) !== -1\) return html;)/;
+  const moved = line && gateLine.test(hostCode)
+    ? hostCode.replace(line, '').replace(gateLine, '$1' + line)
+    : null;
+  check('CORS 改写排在 shim / 注入标记的早退之前（shim 不可用时 #475 同样被修）',
+    corsWiredFirst(hostCode),
+    'callAt=' + hostCode.indexOf('withMediaCrossOrigin(html)', hostCode.indexOf('function injectEntryHtml('))
+      + ' gateAt=' + hostCode.indexOf('html.indexOf(INJECT_MARK)', hostCode.indexOf('function injectEntryHtml(')));
+  check('负对照：删掉改写腿 / 把改写挪到早退之后 ⇒ 同一条判据变假',
+    line !== '' && moved !== null && !corsWiredFirst(hostCode.replace(line, '')) && !corsWiredFirst(moved),
+    'line=' + (line !== '') + ' moved=' + (moved !== null)
+      + ' afterDelete=' + corsWiredFirst(hostCode.replace(line, ''))
+      + ' afterMove=' + (moved !== null && corsWiredFirst(moved)));
+}
 // ⚠️ 下面这条读**宿主半**：`buildInventory` 已搬进 `lib/inventory.js`（§★ W-B B1）。
 check('inventory derives webLive via webFieldsFor', /webFieldsFor\(w, hasMedia, webMediaBase\)/.test(hostHalfSrc));
 // 黑屏的**成因**：Desktop 的能力头栅栏（**外部宿主** `@deepseek-ai/dsh-host-webserver`

@@ -95,12 +95,15 @@ runtime the wallpaper is remembered and degrades to the legacy plain iframe (no 
 
 **Clean canvases for layered images**: the host adds `crossorigin="anonymous"` to the `<img>` /
 `<video>` tags the **parser** creates in the entry HTML (the ones an author writes literally, not the
-ones JS builds), and only for relative / media-origin references. The wallpaper document is an opaque
-origin: without the attribute the image arrives as a no-cors response, the canvas is tainted, and the
-wallpaper's `texImage2D` upload throws `SecurityError` — layered art, parallax and video-texture
-wallpapers drop to a static frame while the one layer that uploads no external texture keeps moving.
-JS-created `new Image()` elements are armed separately by the injected shim. Criteria and boundaries
-live in `withMediaCrossOrigin` in `lib/serve.js`.
+ones JS builds), and only for references **relative to the entry directory** — root-relative,
+protocol-relative, scheme-qualified and mixed-`srcset` references are left alone, because those hosts
+do not guarantee a CORS header and adding one would stop that layer from loading at all. The wallpaper
+document is an opaque origin: without the attribute the image arrives as a no-cors response, the canvas
+is tainted, and the wallpaper's `texImage2D` upload throws `SecurityError` — layered art, parallax and
+video-texture wallpapers drop to a static frame while the one layer that uploads no external texture
+keeps moving. JS-created `new Image()` elements are armed separately by the injected shim; this rewrite
+does **not** depend on that shim and applies even when it is unavailable. Criteria and boundaries live
+in `withMediaCrossOrigin` in `lib/serve.js`.
 
 > **Payload origin (separate media origin)**: a web wallpaper's entry HTML plus all of its subresources,
 > and a scene wallpaper's `scene.pkg`, are served by a **dedicated loopback media origin** the host opens
