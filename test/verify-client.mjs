@@ -6253,7 +6253,7 @@ setTimeout(async () => {
     '退场没有兜底定时器（reduced-motion 下 transitionend 不来，面板会永远挡住下面的元素）');
 
   // ③ 样式：只动 transform / opacity（不碰 width / height / top / left，避免布局重排）。
-  const dashRule = (cssCode.match(/\.we-cp-dashboard \{[\s\S]*?\n  \}/) || [''])[0];
+  const dashRule = (cssCode.match(/\.we-cp-dashboard \{[\s\S]*?\n {2}\}/) || [''])[0];
   assert.ok(/transform: scale\(0\.92\)/.test(dashRule) && /opacity: 0;/.test(dashRule),
     '起点态不是"缩在原点 + 透明"');
   assert.ok(/\.we-cp-dashboard\.is-open \{[\s\S]{0,120}?transform: scale\(1\)/.test(cssCode),
@@ -6332,19 +6332,19 @@ setTimeout(async () => {
   assert.equal(fillCount, 3, '形变子元素应恰有 3 处（picker 1 + quick-panel 2），实际 ' + fillCount);
 
   // ② 父元素只管平移：底色 / 描边 / 阴影必须搬到子元素上（否则形变拉不动底色）。
-  const pillRule = (setCode.match(/\.we-tabs__pill \{[\s\S]*?\n  \}/) || [''])[0];
+  const pillRule = (setCode.match(/\.we-tabs__pill \{[\s\S]*?\n {2}\}/) || [''])[0];
   assert.ok(pillRule && !/background:/.test(pillRule) && !/box-shadow:/.test(pillRule),
     '父元素上仍有底色 / 阴影 —— 形变拉不动它们（应搬到 .we-tabs__pill-fill）');
   assert.ok(/transition: transform 280ms/.test(pillRule),
     '父元素平移不是 280ms（与形变时长不一致 ⇒ 两段动画不同步）');
-  const fillRule = (setCode.match(/\.we-tabs__pill-fill \{[\s\S]*?\n  \}/) || [''])[0];
+  const fillRule = (setCode.match(/\.we-tabs__pill-fill \{[\s\S]*?\n {2}\}/) || [''])[0];
   assert.ok(/background:/.test(fillRule) && /box-shadow:/.test(fillRule),
     '形变子元素没有承接底色 / 阴影');
   assert.ok(/animation: we-pill-morph 280ms/.test(fillRule),
     '形变子元素没有挂 we-pill-morph 动画');
 
   // ③ 关键帧首末帧必须重合（静止时胶囊形状不变，否则切换前后会有跳变）。
-  const kf = (setCode.match(/@keyframes we-pill-morph \{[\s\S]*?\n  \}/) || [''])[0];
+  const kf = (setCode.match(/@keyframes we-pill-morph \{[\s\S]*?\n {2}\}/) || [''])[0];
   assert.ok(kf, '缺 we-pill-morph 关键帧');
   const firstFrame = (kf.match(/0%\s*\{([^}]*)\}/) || ['', ''])[1];
   const lastFrame = (kf.match(/100%\s*\{([^}]*)\}/) || ['', ''])[1];

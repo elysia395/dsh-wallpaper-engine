@@ -32,7 +32,7 @@ import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
   platformAsset, downloadUrl, resolveDownloadUrl, withPrefix, GH_PROXY_PREFIXES, binFileName, installDir, managedBinPath, homeDir,
   ASSET_SHA256, sha256Hex, assertAssetDigest,
-  whichOnPath, whichOnPathAsync, probeVersion, detectDepotDownloader, detectDepotDownloaderAsync, unzipEntries,
+  whichOnPath, whichOnPathAsync, probeVersion, detectDepotDownloader, unzipEntries,
   installDepotDownloader, detectCached, detectCachedAsync, invalidateDetectCache, toolStatus, __detectTestSeam,
 } from '../lib/depotdl.js';
 import {
@@ -1177,8 +1177,8 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       }
     });
   } finally {
-    if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;
-    if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;
+    if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
+    if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
   }
 
   // ── A10：下载工具状态接口的异步探测链（**行为**判据）─────────────────────────
@@ -1458,7 +1458,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   } finally {
     process.off('unhandledRejection', onUnhandled);
     __detectTestSeam.reset();
-    Date.now = realNow;
+    Date.now = realNow;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；Date.now 无并发读写
     if (prevA10Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA10Data;
     if (prevA10Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA10Local;
     if (prevA10Depot === undefined) delete process.env.DSH_DEPOTDL_PATH; else process.env.DSH_DEPOTDL_PATH = prevA10Depot;
@@ -1483,7 +1483,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     process.env.DSH_WE_PASSWORD_POLICY = policy;
     t1Seq += 1;
     try { return await import('../lib/download-manager.js?policy=' + policy + '&seq=' + t1Seq); }
-    finally { if (prev === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prev; }
+    finally { if (prev === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prev; }   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
   };
   /** 可观测的假加密后端：把「有没有读盘 / 有没有清系统密钥库」变成可数的事实。 */
   const t1Backend = () => {
@@ -1639,9 +1639,9 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       assert.equal(m.credentialsStatus().passwordPolicy, 'auto');
     });
   } finally {
-    if (prevT1Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT1Data;
-    if (prevT1Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT1Local;
-    if (prevT1Policy === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prevT1Policy;
+    if (prevT1Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT1Data;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
+    if (prevT1Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT1Local;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
+    if (prevT1Policy === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prevT1Policy;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
   }
 
   // ── 任务 2：安装收尾（删除 + 拷贝）不再阻塞事件循环（行为判据）──────────────
@@ -1703,7 +1703,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
         probe.ticks += 1;
         const t = dm.list().find((x) => x.id === id);
         if (t && t.status === 'installing') probe.installing += 1;
-        let n = -1;
+        let n;
         try { n = readdirSync(destAssets).length; } catch { n = -1; }
         if (n > 0 && n < T2_FILES) probe.partial += 1;
         if (t && t.status === 'done' && existsSync(workdir)) probe.doneWithWorkdir += 1;
