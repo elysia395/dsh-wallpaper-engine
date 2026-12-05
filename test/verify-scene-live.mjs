@@ -1617,7 +1617,18 @@ const clientChecks = [
   // 帧率取证（「限了 30 还卡」时唯一能分清「壁纸自身掉帧」与「整页掉帧」的手段）
   ['live fps probe reports ui / web / rnd to the diag channel',
     liveSrc.includes('function reportLiveFps') && liveSrc.includes('"live-fps"')
-      && liveSrc.includes('function takeUiFps') && liveSrc.includes('wstate.webFps')],
+      && liveSrc.includes('function sampleUiFps') && liveSrc.includes('wstate.webFps')],
+  // UI fps 探针**按需开窗**、不许常驻：诊断每 5 秒才一条，常驻 rAF 链会让 live
+  // 期间主线程永不进入长 idle（旧实现每帧只做 `frames += 1`，且 takeUiFps 每拍清零、
+  // 中间 4 拍的计数攒了又清）。判据针对**代码**：先剥注释。
+  ['ui fps probe is windowed (no常驻 rAF) and stopped with the watch',
+    !/function startUiFpsProbe/.test(stripComments(liveSrc))
+      && !/function takeUiFps/.test(stripComments(liveSrc))
+      && /function sampleUiFps/.test(stripComments(liveSrc))
+      && /setTimeout\(uiFpsFinish,\s*UI_FPS_WINDOW_MS\)/.test(stripComments(liveSrc))
+      && /stopUiFpsProbe\(\)/.test(liveSrc)
+      // 采样窗收口后不许再重挂 rAF（否则等于换了个地方常驻）
+      && /if \(uiFpsResolve\) uiFpsRaf = requestAnimationFrame\(tick\)/.test(stripComments(liveSrc))],
   // 网页壁纸的入口仍从 host 给的 webLiveSrc 出发（**绝对 URL 是本机主路径**，见 #419 块：
   // 远程页面才剥成相对路径）。
   ['web live src is derived from the host-provided webLiveSrc', liveSrc.includes('const webEntry = String(selLike.webLiveSrc || "")')
