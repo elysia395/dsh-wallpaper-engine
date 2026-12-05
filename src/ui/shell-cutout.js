@@ -123,16 +123,13 @@ function weCreateSvgEl(doc, tag) {
   return doc.createElement(tag);
 }
 
-/**
- * 运行时探针：精准定位 DSH 中间主工作区画窗（绝不写死构建哈希类名）。
- * 从 `[data-slot="conversation"]` / `[data-slot="conversation.view"]` / `[data-chat-flow]`
- * 向上回溯至 AppFrame 内、不含左/右侧栏的最高层可见内容列容器。
- */
-function findWeStageFrameElement(doc) {
-  if (!doc || typeof doc.querySelector !== "function") return null;
-  const anchor = doc.querySelector('[data-slot="conversation"], [data-slot="conversation.view"], [data-chat-flow], [data-slot="main.content"]');
+const WE_STAGE_PRIMARY_ANCHOR_SELECTOR =
+  '[data-slot="conversation"], [data-slot="conversation.view"], [data-chat-flow], [data-slot="main.content"]';
+const WE_STAGE_FALLBACK_ANCHOR_SELECTOR =
+  '[data-slot="main.conversation"], [data-conversation-region], [data-composer-seat]';
+
+function findWeStageFrameFromAnchor(doc, anchor, frameRoot) {
   if (!anchor) return null;
-  const frameRoot = doc.querySelector("[data-we-titlebar-anchor]");
   let best = null;
   for (let el = anchor; el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
     if (el === frameRoot) break;
@@ -148,6 +145,22 @@ function findWeStageFrameElement(doc) {
     best = el;
   }
   return best;
+}
+
+/**
+ * 运行时探针：精准定位 DSH 中间主工作区画窗（绝不写死构建哈希类名）。
+ * 优先从活跃对话流锚点向上回溯；若处于无对话流的新会话空态，则回退至
+ * `[data-slot="main.conversation"]` / `[data-conversation-region]` / `[data-composer-seat]`，
+ * 回溯至 AppFrame 内、不含左/右侧栏的最高层可见内容列容器。
+ */
+function findWeStageFrameElement(doc) {
+  if (!doc || typeof doc.querySelector !== "function") return null;
+  const frameRoot = doc.querySelector("[data-we-titlebar-anchor]");
+  const primary = doc.querySelector(WE_STAGE_PRIMARY_ANCHOR_SELECTOR);
+  const fromPrimary = findWeStageFrameFromAnchor(doc, primary, frameRoot);
+  if (fromPrimary) return fromPrimary;
+  const fallback = doc.querySelector(WE_STAGE_FALLBACK_ANCHOR_SELECTOR);
+  return findWeStageFrameFromAnchor(doc, fallback, frameRoot);
 }
 
 function syncWeCutoutChromeAttrs(doc, active) {
