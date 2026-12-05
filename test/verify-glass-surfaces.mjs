@@ -2958,6 +2958,25 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     && SCHEMA.RESET_TABS.appearance.includes('glassSheenStrength'));
 }
 
+// ── #485：玻璃面同步不得再触发同步全量重排（52k 节点 DOM 单次 0.6–0.9s）──────────
+{
+  const surfacesSrc = readFileSync(new URL('../packages/glass/src/glass-surfaces.js', import.meta.url), 'utf8');
+  const extraSrc = readFileSync(new URL('../packages/glass/src/glass-extra.js', import.meta.url), 'utf8');
+  check('#485 面板存活判据不再用 getClientRects',
+    !/rightLive[^\n]*getClientRects/.test(surfacesSrc) && !/panel\.getClientRects\(\)/.test(surfacesSrc));
+  check('#485 根叶矩形每轮只读一次（读写分相）',
+    /let rootOrigin = state\.root \? state\.root\.getBoundingClientRect\(\) : null;/.test(surfacesSrc)
+    && /if \(!rootOrigin\) rootOrigin = state\.root\.getBoundingClientRect\(\);/.test(surfacesSrc));
+  check('#485 emit 链按帧合并 + 大 DOM 节流 + class/style 去抖',
+    /coalesce: true/.test(extraSrc)
+    && /lastRefreshAt/.test(surfacesSrc)
+    && /> 20000/.test(surfacesSrc)
+    && /cosmeticTimer/.test(surfacesSrc)
+    && /state\.visibleAt/.test(surfacesSrc));
+  check('#485 负对照：把 getClientRects 判据写回去会被同一条判据抓到',
+    /panel\.getClientRects\(\)/.test('panel.getClientRects()'));
+}
+
 console.log('');
 if (failed) {
   console.log('GLASS SURFACE CHECKS FAILED — ' + failed + ' failed');

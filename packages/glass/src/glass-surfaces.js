@@ -235,10 +235,11 @@ function weSurfaceCandidates(state) {
   //    右侧栏整块退回原生不透明底（"我的右侧侧边栏玻璃效果被改没了"）。
   //    判据改成"在布局里的面板中，**展开的**恰好一份"：hidden 子树的兄弟不参与，
   //    可见但未展开的其他面板（fullscreen/push 或旧会话残留）也不否定当前展开的那份。
-  const rightLive = [...right].filter((panel) => !panel.closest("[hidden]") && panel.getClientRects().length > 0);
-  // 宿主可能同时保留**不止一份在布局里的**面板（未隐藏的旧会话 / fullscreen 与 push 并存），
-  // 但真正展开的只有一份：判据看「open 的面板恰好一份」，不要被另一份可见但收起的面板否掉
-  // （旧写法数 rightLive.length===1 会整块退回原生纯色）。
+  // #485：**不要用 getClientRects() 判"是否在布局里"** —— 每个面板一次全文档强制重排，
+  // 52k 节点 DOM 实测 0.6–0.9s（回到前台时一轮里跑 4–6 次 ⇒ 整页冻 2s+）。
+  // 宿主对"真正展开"的那份打 data-sidebar-right-open，保留的旧会话整棵在 [hidden] 里；
+  // 两条都是 O(1) 的属性/树判据，不触发布局。收起但仍可见的面板本来就不在 rightOpen 里。
+  const rightLive = [...right].filter((panel) => !panel.closest("[hidden]"));
   const rightOpen = rightLive.filter((panel) => panel.hasAttribute("data-sidebar-right-open"));
   // #382：fullscreen 与 push **可能同时展开**（宿主在 fullscreen 下保留 push 面板，两份都带
   // open）⇒ 旧判据「恰好一份」直接落空，fullscreen 面板一块玻璃都拿不到（plate/runtime 都
@@ -341,6 +342,10 @@ function weSurfaceRefresh(state) {
   }
   const observed = new Set();
   let moving = false;
+  // #485 P1：根叶的矩形每轮只读一次。原写法在**逐面写 plate 样式的循环里**读
+  // getBoundingClientRect ⇒ 上一面的写把下一面的读逼成一次全文档重排（读-写-读抖动）。
+  // 根叶是固定整页节点，几何只在 resize / 页面滚动时变；缓存到本轮结束即可。
+  let rootOrigin = state.root ? state.root.getBoundingClientRect() : null;
   for (const [target, entry] of entries) {
     const record = state.records.get(target);
     const facts = factsByTarget.get(target);
@@ -391,7 +396,9 @@ function weSurfaceRefresh(state) {
           record.plate.setAttribute("data-we-surface-plate", entry.id);
           state.root.appendChild(record.plate);
         }
-        const r = facts.rect, origin = state.root.getBoundingClientRect();
+        const r = facts.rect;
+        if (!rootOrigin) rootOrigin = state.root.getBoundingClientRect();
+        const origin = rootOrigin;
         // 共同根平移已经作用于装饰叶，viewport 测量须换算到该叶的本地坐标。
         // 只维护几何属性；cssText 会清掉联动持有的 clip-path，造成展开中漏底。
         const geometry = { left: (r.left - origin.left) + "px", top: (r.top - origin.top) + "px",
@@ -414,6 +421,8 @@ function weSurfaceRefresh(state) {
   // ⚠️ 只在真有 running/pending 的**有限**动画时才续帧；静止后立即停（守卫
   //    「静止不持续安排帧扫描」有断言），并有 MAX_FOLLOW_FRAMES 兜底防死循环。
   state.moving = moving;
+  // #485：本轮 refresh 的完成时刻（P2 的合并窗口 / P3 的大页面节流都读它）。
+  state.lastRefreshAt = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
   if (moving && state.followFrames < 600) {
     state.followFrames += 1;
     state.schedule();
@@ -482,11 +491,19 @@ function syncGlassSurfacesCore(selection) {
     for (const node of document.querySelectorAll('[data-we-solid-base]')) node.removeAttribute('data-we-solid-base');
     for (const node of document.querySelectorAll('[data-we-left-sidebar-solid]')) node.removeAttribute('data-we-left-sidebar-solid');
     for (const node of document.querySelectorAll('[data-we-layout-runtime]')) node.removeAttribute('data-we-layout-runtime');
-    state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null, frame: null, moving: false, followFrames: 0, listeners: [] };
+    state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null, frame: null, timer: 0, cosmeticTimer: 0, lastRefreshAt: 0, moving: false, followFrames: 0, listeners: [] };
     weSurfaceRuntime = state;
     try { document[WE_SURFACE_RUNTIME_KEY] = state; } catch { /* ignore */ }
     state.schedule = () => {
-      if (state !== weSurfaceRuntime || state.doc.hidden || state.frame !== null) return;
+      if (state !== weSurfaceRuntime || state.doc.hidden || state.frame !== null || state.timer) return;
+      // #485 P3：超大 DOM（>20k 节点）静止时，单次 refresh 本身就要几百 ms。把两次刷新的
+      // 间隔压到 ≥300ms（多余的调用并进同一个定时器），动画跟随与用户操作路径不受影响。
+      const huge = !state.moving && state.doc.getElementsByTagName("*").length > 20000;
+      const now = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+      if (huge && state.lastRefreshAt && now - state.lastRefreshAt < 300) {
+        state.timer = win.setTimeout(() => { state.timer = 0; state.schedule(); }, Math.max(16, 300 - (now - state.lastRefreshAt)));
+        return;
+      }
       state.frame = win.requestAnimationFrame(() => { state.frame = null; weSurfaceRefresh(state); });
     };
     state.resize = new win.ResizeObserver(state.schedule);
@@ -497,15 +514,30 @@ function syncGlassSurfacesCore(selection) {
       const relevant = node => node && node.nodeType === 1
         && (node.matches('[data-we-surface-root]') || (!weSurfaceOwnNode(node)
           && (node.matches(selectors) || node.querySelector(selectors))));
+      // #485 P4：流式输出会持续改 class/style。这些"化妆"变更 300ms 去抖，避免每帧排一次
+      // 全量 refresh；结构变更（增删节点 / 宿主锚点属性 / 记录目标本身）仍然立即排。
+      let hit = false, cosmetic = true;
       for (const change of changes) {
         if (weSurfaceOwnNode(change.target)) continue;
         if (change.type === "childList") {
-          if ([...change.addedNodes, ...change.removedNodes].some(relevant)) { state.schedule(); break; }
-        } else if (change.target === state.doc.body || change.target === state.doc.documentElement
+          if ([...change.addedNodes, ...change.removedNodes].some(relevant)) { hit = true; cosmetic = false; break; }
+          continue;
+        }
+        const structural = change.target === state.doc.body || change.target === state.doc.documentElement
           || change.attributeName === "data-we-surface-preserve" || change.attributeName === "data-we-surface-layout"
           || [...state.records.keys()].some(el => el === change.target || change.target.contains(el))
-          || change.target.matches(selectors)) { state.schedule(); break; }
+          || change.target.matches(selectors);
+        if (structural) { hit = true; cosmetic = false; break; }
+        if (change.attributeName === "class" || change.attributeName === "style") hit = true;
       }
+      if (!hit) return;
+      if (cosmetic) {
+        if (!state.cosmeticTimer) {
+          state.cosmeticTimer = win.setTimeout(() => { state.cosmeticTimer = 0; state.schedule(); }, 300);
+        }
+        return;
+      }
+      state.schedule();
     });
     state.mutations.observe(document.documentElement, { subtree: true, childList: true, attributes: true,
       attributeFilter: ["class", "style", "hidden", "open", "data-sidebar-right-open", "data-sidebar-right-panel",
@@ -519,10 +551,15 @@ function syncGlassSurfacesCore(selection) {
       if (document.hidden) {
         if (state.frame !== null) win.cancelAnimationFrame(state.frame);
         state.frame = null;
+        if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
+        if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
         for (const record of state.records.values()) weSurfaceUnmark(record);
         state.resize.disconnect(); state.observed.clear();
         if (state.root) { state.root.remove(); state.root = null; }
-      } else state.schedule();
+      } else {
+        state.visibleAt = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+        state.schedule();
+      }
     });
   }
   state.selection = selection || {};
@@ -531,6 +568,8 @@ function syncGlassSurfacesCore(selection) {
     try { document.querySelector(selector); return true; } catch { return false; }
   });
   if (state.frame !== null) { win.cancelAnimationFrame(state.frame); state.frame = null; }
+  if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
+  if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
   weSurfaceRefresh(state);
 }
 
@@ -555,6 +594,9 @@ function disposeGlassSurfaces() {
 
 function disposeSurfaceState(state) {
   if (!state) return;
+  try { if (state.timer) (state.win || window).clearTimeout(state.timer); } catch { /* ignore */ }
+  try { if (state.cosmeticTimer) (state.win || window).clearTimeout(state.cosmeticTimer); } catch { /* ignore */ }
+  state.timer = 0; state.cosmeticTimer = 0;
   try { if (state.doc[WE_SURFACE_RUNTIME_KEY] === state) delete state.doc[WE_SURFACE_RUNTIME_KEY]; } catch { /* ignore */ }
   if (state.frame !== null && state.win) state.win.cancelAnimationFrame(state.frame);
   try { state.mutations.disconnect(); } catch { /* ignore */ }
@@ -580,8 +622,35 @@ function weGlassSurfaceStatus() {
 
 // #270：把整段表面同步的耗时记进主包的相位记录（跨 bundle 走 globalThis）。
 // 表面同步是已知最贵的一段（getClientRects / 观察者重建），stall 行靠它二分。
-function syncGlassSurfaces(selection) {
+function syncGlassSurfaces(selection, opts) {
   const now = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
+  // #485 P2：emit 链上的同步调用按帧合并。回到前台那一秒里 play-state 会变 3 次
+  // （tab-visible → window-focus → occlusion-recheck），每次 emit 都跑一遍完整 refresh；
+  // 52k 节点 DOM 单次 0.8s ⇒ 2.3s 冻结。带 coalesce 的调用方（applyGlassLayer →
+  // syncExtraGlassCss）在"本帧已排队 / 刚跑过"时只排队，不再同步跑。
+  // 其余调用点（行切换、显式 resync）保持同步语义，不受影响。
+  if (opts && opts.coalesce) {
+    const state = weSurfaceRuntime;
+    // 只在"刚回到可见的头 1.5s"里合并 —— #485 的现场就是这一秒内 play-state 变 3 次。
+    // 其它时刻保持同步语义（大量判据与调用点都依赖"调用返回时表面已更新"，
+    // 实测把合并放宽到 120ms 窗口会让浏览器三态矩阵一片红）。
+    const storm = state && state.visibleAt && now() - state.visibleAt < 1500;
+    if (state && storm) {
+      if (state.frame !== null || (state.lastRefreshAt && now() - state.lastRefreshAt < 120)) {
+        // 延迟跑不等于不更新输入：先把 selection 与额外选择器写进 runtime，
+        // 否则下一帧那次 refresh 会拿旧设置（实测：切"逐面原生"后表面不撤销）。
+        state.selection = selection || {};
+        try {
+          const list = typeof sanitizeExtraGlassSelectors === "function" ? sanitizeExtraGlassSelectors(state.selection.extraGlassSelectors) : "";
+          state.selectors = (list ? list.split(", ") : []).filter(selector => {
+            try { document.querySelector(selector); return true; } catch { return false; }
+          });
+        } catch { /* 选择器清洗失败就沿用上一份，refresh 本身仍会跑 */ }
+        try { state.schedule(); } catch { /* 排队失败就按原路径同步跑 */ }
+        return;
+      }
+    }
+  }
   const t0 = now();
   try {
     return syncGlassSurfacesCore(selection);
