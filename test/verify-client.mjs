@@ -6364,5 +6364,20 @@ setTimeout(async () => {
     '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
 }
 
+// ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
+{
+  const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+  assert.ok(appSrc.includes('const glassColorLocked = betaOn && baseId !== "pure";'),
+    '#491：锁定判据必须同时要求 Beta 开启与非纯基底');
+  assert.ok(appSrc.includes('"aria-disabled": glassColorLocked ? "true" : undefined'),
+    '#491：锁定行必须暴露 aria-disabled');
+  assert.ok(appSrc.includes('disabled: glassColorLocked,'),
+    '#491：锁定态控件必须 disabled');
+  assert.equal((appSrc.match(/!glassColorLocked && onGlassColor\(/g) || []).length, 4,
+    '#491：两个取色 pill 的 onPick/onReset 共 4 处都必须在锁定态短路（不改已存参数）');
+  assert.ok(appSrc.includes('已由主题基底接管') && appSrc.includes('we-beta-lock-badge'),
+    '#491：锁定行必须给出「已由主题基底接管」的原因');
+}
+
 console.log('\nALL CLIENT CHECKS DONE');
 }, 50);

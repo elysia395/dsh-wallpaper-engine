@@ -274,6 +274,8 @@ const WE_I18N_EN_GLASS = {
   "主题模式": "Theme mode",
   "玻璃": "Glass",
   "主题基底": "Theme substrate",
+  "已由主题基底接管": "Managed by theme substrate",
+  "启用主题基底时玻璃底色由基底接管，切回「纯净官方」即可恢复自定义": "Glass base color is managed by the active theme substrate; switch back to Pure Official to customize",
   "{name} · 已启用": "{name} · Active",
   "Beta 玻璃模式下实时生效 · {note}": "Active in Beta Glass mode · {note}",
   "纯净官方": "Pure Official",

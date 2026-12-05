@@ -2977,6 +2977,27 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     /panel\.getClientRects\(\)/.test('panel.getClientRects()'));
 }
 
+// ── #491：非纯主题基底接管壳层底色（随滑杆变化，且不压过无霜回退）────────────────
+{
+  const css = styleText();
+  const takeover = /body\[data-we-glass-page\]\[data-we-theme-base\]:not\(\[data-we-theme-base="pure"\]\):not\(\[data-we-glass-fallback\]\) \[data-we-shell-backdrop="1"\]\s*\{\n([\s\S]*?)\n {4}\}/.exec(css);
+  const body = takeover ? takeover[1] : '';
+  check('#491 非纯基底接管：用基底实色按玻璃透明度混色，不再读手动玻璃色',
+    Boolean(takeover)
+    && /var\(--we-base-shell-solid/.test(body)
+    && /calc\(\(var\(--we-glass-alpha, 0\.25\) \+ 0\.30\) \* 100%\)/.test(body)
+    && !/--we-surface-tint/.test(body)
+    && !/--we-left-sidebar-alpha/.test(body)
+    && !/max\(/.test(body),
+    'rule=' + (body.replace(/\s+/g, ' ').slice(0, 120) || '(missing)'));
+  check('#491 接管规则只在有模糊内核时生效、并放行无霜回退',
+    /@supports \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\n {4}body\[data-we-glass-page\]\[data-we-theme-base\]:not\(\[data-we-theme-base="pure"\]\):not\(\[data-we-glass-fallback\]\)/.test(css));
+  const mutated = body.replace('calc((var(--we-glass-alpha, 0.25) + 0.30) * 100%)',
+    'calc(max(var(--we-left-sidebar-alpha), 0.4) * 100%)');
+  check('#491 负对照：把 max(--we-left-sidebar-alpha, 0.4) 写回去会被第一条判据抓到',
+    Boolean(takeover) && mutated !== body && /max\(/.test(mutated));
+}
+
 console.log('');
 if (failed) {
   console.log('GLASS SURFACE CHECKS FAILED — ' + failed + ' failed');
