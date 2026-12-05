@@ -663,8 +663,46 @@ writeFileSync(join(webDir, 'project.json'), JSON.stringify({
 writeFileSync(join(webDir, 'index.html'), [
   '<!doctype html><html><head><meta charset="utf-8"><title>fixture</title>',
   '<link rel="stylesheet" href="style.css"></head>',
-  '<body><div id="app"></div><script src="app.js"></script></body></html>',
+  // 入口里的静态分层图（**解析器创建**、相对路径）：宿主必须补 `crossorigin`，
+  // 否则不透明源下按 no-cors 取图 ⇒ 画布 taint ⇒ 壁纸的 texImage2D 抛 SecurityError。
+  '<body><div id="app"></div><img id="cors-entry" src="layer.png"><script src="app.js"></script></body></html>',
 ].join('\n'));
+// 媒体标签 CORS 武装的用例矩阵：同一张壁纸目录里的第二个 HTML —— 走的是同一个
+// `/scene-files` HTML 分支，但只让矩阵这一份文档承载边界用例，入口页保持可读。
+// 每个标签都有唯一 id，判据按 id 取回那枚开标签再判（不靠"输出里出现过某串"）。
+writeFileSync(join(webDir, 'crossorigin.html'), [
+  '<!doctype html><html><head><meta charset="utf-8"><title>cors matrix</title></head><body>',
+  '<img id="cors-rel" src="layer.png">',
+  '<img id="cors-srcset" srcset="layer.png 1x, layer2.png 2x">',
+  '<img id="cors-abs" src="https://cdn.example/a.png">',
+  '<img id="cors-proto" src="//cdn.example/a.png">',
+  // 根相对：落在**源的根**上，而媒体源只服务 /scene-files/* ⇒ 本来就不是它提供的资源，
+  // 补了也救不回来（还会把"能显示但画布脏"换成"显示不出来"）⇒ 一律不动。
+  '<img id="cors-root" src="/layer.png">',
+  // URL 解析把开头的反斜杠也归一成 `/` ⇒ 同样是根相对。
+  '<img id="cors-backslash" src="\\layer.png">',
+  '<img id="cors-data" src="data:image/png;base64,AAAA">',
+  '<img id="cors-keep" src="layer.png" crossorigin="use-credentials">',
+  '<img id="cors-srcset-mixed" src="layer.png" srcset="layer.png 1x, https://cdn.example/b.png 2x">',
+  '<video id="cors-video" src="loop.mp4" poster="poster.jpg"></video>',
+  '<video id="cors-video-poster" src="loop.mp4" poster="https://cdn.example/p.jpg"></video>',
+  '<video id="cors-video-source" autoplay><source src="loop.mp4"></video>',
+  '<video id="cors-video-source-abs" autoplay><source src="https://cdn.example/v.mp4"></video>',
+  // 下面两处的标签是**文本**，不是元素：脚本字符串字面量与注释里的 `<img>` 一律不动
+  '<script>window.__corsLiteral = \'<img id="cors-literal" src="layer.png">\';</script>',
+  '<!-- <img id="cors-comment" src="layer.png"> -->',
+  '</body></html>',
+].join('\n'));
+// 整份文档级的边界：`<base href>` 指向别处时相对路径已不落在媒体源上 ⇒ 一个标签都不补；
+// 相对 base 是安全的（渲染页会把它换成入口目录）⇒ 照常补。
+writeFileSync(join(webDir, 'base-foreign.html'), '<!doctype html><html><head><base href="https://cdn.example/"></head>'
+  + '<body><img id="cors-base" src="layer.png"></body></html>');
+writeFileSync(join(webDir, 'base-local.html'), '<!doctype html><html><head><base href="./"></head>'
+  + '<body><img id="cors-base" src="layer.png"></body></html>');
+writeFileSync(join(webDir, 'layer.png'), Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+));
 writeFileSync(join(webDir, 'style.css'), '#app{color:#fff}');
 writeFileSync(join(webDir, 'app.js'), 'window.__fixtureWeb=true;');
 writeFileSync(join(webDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
@@ -973,6 +1011,76 @@ let mediaEntry;   // C4 复用：C3 里从 inventory 拿到的那条入口 URL
     check('injection idempotence marker is a per-process random host attribute',
       /data-we-host-[0-9a-f]{16}="1"/.test(html),
       'marker=' + (/data-we-host-[0-9a-f]{16}/.test(html)));
+    // ── 解析器创建的媒体标签：`crossorigin` 武装 ──────────────────────────────
+    // 壁纸文档是不透明源：HTML 里由**解析器**创建的 `<img>` / `<video>` 不带 `crossorigin`
+    // 就是 no-cors 取图 ⇒ 响应 opaque ⇒ 画布 taint ⇒ 壁纸把它当 WebGL 纹理上传时
+    // `texImage2D` 抛 SecurityError ⇒ 分层立绘 / 视差 / 视频纹理整张退回静态帧（只有不吃
+    // 外部纹理的那一层还在动）。shim 只武装 JS 创建的 `new Image()` 与
+    // `setAttribute('src', …)`（都经过 DOM API），解析器创建的标签这两条路都不经过 ⇒
+    // 宿主要在**出站 HTML** 上补 `crossorigin="anonymous"`（见 lib/serve.js 的
+    // `withMediaCrossOrigin`）。
+    // 判据按唯一 id 取回那枚开标签再判 —— 不靠"输出里出现过某串"（那种断言会被别处的
+    // 同名文本顶成恒真）。边界用例在 `crossorigin.html` 里，入口页只钉一条主路径。
+    /** 取含 `id="<id>"` 的那枚开标签（自闭合与属性顺序都不影响；属性值内不含 `>`）。 */
+    const startTagOf = (text, id) => (new RegExp(`<[a-zA-Z][^>]*\\bid="${id}"[^>]*>`).exec(text) || [])[0] || '';
+    /** 该标签是否带 `crossorigin` 属性（任意大小写、空值都算带上）。 */
+    const carriesCors = (tag) => /\bcrossorigin(?=[\s=/>])/i.test(tag);
+    check('入口 HTML 里解析器创建的静态 <img> 补上 crossorigin',
+      carriesCors(startTagOf(html, 'cors-entry')), startTagOf(html, 'cors-entry'));
+    const corsHtml = (await runHandler(filesRoute, `${baseUrl}/crossorigin.html`)).__state.body.toString('utf8');
+    check('相对路径的 <img> 补上 crossorigin；srcset 全同源同样补',
+      carriesCors(startTagOf(corsHtml, 'cors-rel')) && carriesCors(startTagOf(corsHtml, 'cors-srcset')),
+      startTagOf(corsHtml, 'cors-rel') + ' / ' + startTagOf(corsHtml, 'cors-srcset'));
+    check('绝对 / 协议相对 / data: 引用的 <img> 一个都不补（补上去会让那一层加载失败）',
+      !carriesCors(startTagOf(corsHtml, 'cors-abs'))
+        && !carriesCors(startTagOf(corsHtml, 'cors-proto'))
+        && !carriesCors(startTagOf(corsHtml, 'cors-data')),
+      [startTagOf(corsHtml, 'cors-abs'), startTagOf(corsHtml, 'cors-proto'), startTagOf(corsHtml, 'cors-data')].join(' / '));
+    // 根相对不算"同源可得"：媒体源只服务 /scene-files/*，补上 crossorigin 只会把
+    // "能显示但画布脏"换成"直接显示不出来"。开头的反斜杠被 URL 解析归一成 `/`，同罪。
+    check('根相对（/x 与 \\x）引用不补（媒体源不提供源的根）',
+      !carriesCors(startTagOf(corsHtml, 'cors-root')) && !carriesCors(startTagOf(corsHtml, 'cors-backslash')),
+      startTagOf(corsHtml, 'cors-root') + ' / ' + startTagOf(corsHtml, 'cors-backslash'));
+    check('作者写过的 crossorigin 原样保留（不被改写成 anonymous）',
+      /crossorigin\s*=\s*"use-credentials"/i.test(startTagOf(corsHtml, 'cors-keep')), startTagOf(corsHtml, 'cors-keep'));
+    check('混合来源的 srcset 整枚标签不动（补上去会让绝对 URL 那几个走 CORS）',
+      !carriesCors(startTagOf(corsHtml, 'cors-srcset-mixed')), startTagOf(corsHtml, 'cors-srcset-mixed'));
+    check('<video> 的 src 与 poster 都同源才补',
+      carriesCors(startTagOf(corsHtml, 'cors-video')) && !carriesCors(startTagOf(corsHtml, 'cors-video-poster')),
+      startTagOf(corsHtml, 'cors-video') + ' / ' + startTagOf(corsHtml, 'cors-video-poster'));
+    check('<video> 靠子元素 <source> 选源时按候选判：全同源才补',
+      carriesCors(startTagOf(corsHtml, 'cors-video-source'))
+        && !carriesCors(startTagOf(corsHtml, 'cors-video-source-abs')),
+      startTagOf(corsHtml, 'cors-video-source') + ' / ' + startTagOf(corsHtml, 'cors-video-source-abs'));
+    check('脚本字符串字面量与注释里的标签不被改写（它们不是元素）',
+      corsHtml.indexOf('<img id="cors-literal" src="layer.png">') !== -1
+        && corsHtml.indexOf('<img id="cors-comment" src="layer.png">') !== -1,
+      'literal=' + (corsHtml.indexOf('<img id="cors-literal" src="layer.png">') !== -1)
+        + ' comment=' + (corsHtml.indexOf('<img id="cors-comment" src="layer.png">') !== -1));
+    // 整份文档级的边界：`<base href>` 指向别处时相对路径已不落在媒体源上 ⇒ 一个都不补；
+    // 相对 base 是安全的（渲染页会把它换成入口目录）⇒ 照常补。
+    const foreignBaseHtml = (await runHandler(filesRoute, `${baseUrl}/base-foreign.html`)).__state.body.toString('utf8');
+    const localBaseHtml = (await runHandler(filesRoute, `${baseUrl}/base-local.html`)).__state.body.toString('utf8');
+    check('别处 <base href> ⇒ 整份文档一个标签都不补',
+      !carriesCors(startTagOf(foreignBaseHtml, 'cors-base')), startTagOf(foreignBaseHtml, 'cors-base'));
+    check('相对 <base href> 照常补',
+      carriesCors(startTagOf(localBaseHtml, 'cors-base')), startTagOf(localBaseHtml, 'cors-base'));
+    // 判据自检：**同一具名判据**喂变异输入（不另写一份正则）。把补上的抹掉必须判「没补」，
+    // 把不该补的补上必须判「补了」—— 否则上面那组只是"输出里出现过某串"。
+    {
+      const stripped = corsHtml.replace(/\scrossorigin="anonymous"/gi, '');
+      const forged = corsHtml.replace('<img id="cors-abs"', '<img crossorigin="anonymous" id="cors-abs"');
+      check('对照：同一判据对「被抹掉」与「被补错」都翻转',
+        !carriesCors(startTagOf(stripped, 'cors-rel')) && carriesCors(startTagOf(forged, 'cors-abs')),
+        '抹掉后 rel=' + carriesCors(startTagOf(stripped, 'cors-rel'))
+          + '，补错后 abs=' + carriesCors(startTagOf(forged, 'cors-abs'))
+          + '（期望 false / true；真输出里 abs=' + carriesCors(startTagOf(corsHtml, 'cors-abs')) + '）');
+    }
+    // 幂等：改写排在 shim 早退之前 ⇒ 同一次响应里可能被走两遍（shim 不可用时也不跳过）。
+    // 已带 crossorigin 的标签不再动，所以输出里同一枚标签绝不能出现两个该属性。
+    check('同一枚标签不会出现重复的 crossorigin（改写幂等）',
+      !/crossorigin="anonymous"[^>]*crossorigin="anonymous"/.test(corsHtml),
+      'dup=' + /crossorigin="anonymous"[^>]*crossorigin="anonymous"/.test(corsHtml));
     // 围栏 403 的响应体带着用户可控 subpath：必须显式 text/plain + nosniff。
     const fenceRes = await runHandler(filesRoute, `${baseUrl}/..%2F..%2Fsecret.txt`);
     check('fenced 403 is text/plain + nosniff (no MIME sniffing of the reflected path)',
@@ -2917,6 +3025,35 @@ check('负对照：拿掉注入腿 ⇒ 同一条判据变假',
 check('focus guard module lives outside the renderer page dir (it is a host module, not page code)',
   existsSync(guardPath) && !existsSync(join(root, 'lib', 'webwallgl', 'we-focus-guard.js')));
 check('host sends CORS for opaque-origin fetches', /Access-Control-Allow-Origin', '\*'/.test(serveSrc));
+// 接线腿：CORS 改写必须排在 `if (!shim || html.indexOf(INJECT_MARK) !== -1) return html;` **之前**。
+// 理由：它修的是"解析器创建的标签在页面里没机会被武装"，与 shim 在不在无关；排在早退之后就等于
+// 在"shim 不可用"的部署形态下把 #475 留着（壁纸照样渲染、照样把静态图当纹理上传）。
+// 判据读**剥注释后**的宿主源码：函数上方那段注释里也写着 `withMediaCrossOrigin(html)`，
+// 不剥注释时从 injectEntryHtml 起点往后找仍会命中注释里的字面量（判据自己会假绿）。
+const corsWiredFirst = (s) => {
+  const fn = s.indexOf('function injectEntryHtml(');
+  if (fn < 0) return false;
+  const call = s.indexOf('withMediaCrossOrigin(html)', fn);
+  const gate = s.indexOf('html.indexOf(INJECT_MARK)', fn);
+  return call > fn && gate > fn && call < gate;
+};
+{
+  const corsCallLine = /^\s*try \{ html = withMediaCrossOrigin\(html\); \} catch \{[^\n]*$/m;
+  const line = (corsCallLine.exec(hostCode) || [])[0] || '';
+  const gateLine = /(\n[ \t]*if \(!shim \|\| html\.indexOf\(INJECT_MARK\) !== -1\) return html;)/;
+  const moved = line && gateLine.test(hostCode)
+    ? hostCode.replace(line, '').replace(gateLine, '$1' + line)
+    : null;
+  check('CORS 改写排在 shim / 注入标记的早退之前（shim 不可用时 #475 同样被修）',
+    corsWiredFirst(hostCode),
+    'callAt=' + hostCode.indexOf('withMediaCrossOrigin(html)', hostCode.indexOf('function injectEntryHtml('))
+      + ' gateAt=' + hostCode.indexOf('html.indexOf(INJECT_MARK)', hostCode.indexOf('function injectEntryHtml(')));
+  check('负对照：删掉改写腿 / 把改写挪到早退之后 ⇒ 同一条判据变假',
+    line !== '' && moved !== null && !corsWiredFirst(hostCode.replace(line, '')) && !corsWiredFirst(moved),
+    'line=' + (line !== '') + ' moved=' + (moved !== null)
+      + ' afterDelete=' + corsWiredFirst(hostCode.replace(line, ''))
+      + ' afterMove=' + (moved !== null && corsWiredFirst(moved)));
+}
 // ⚠️ 下面这条读**宿主半**：`buildInventory` 已搬进 `lib/inventory.js`（§★ W-B B1）。
 check('inventory derives webLive via webFieldsFor', /webFieldsFor\(w, hasMedia, webMediaBase\)/.test(hostHalfSrc));
 // 黑屏的**成因**：Desktop 的能力头栅栏（**外部宿主** `@deepseek-ai/dsh-host-webserver`
