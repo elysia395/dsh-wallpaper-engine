@@ -6,6 +6,30 @@
  * Visible surfaces share cached displacement maps. Pointer-only frames use CSSOM
  * and cached geometry so the native surface observer sees no style mutations.
  */
+// #479②：追光几何。wide 的基准值就是接线前的 280×150（面板）/ 180×65（行内代码胶囊），
+// circle / tall 只换基准半径；scale 统一缩放两个轴，brightness 只缩放 alpha（0 = 关）。
+const GLARE_BASE = {
+  wide: { panel: [280, 150], compact: [180, 65] },
+  circle: { panel: [190, 190], compact: [120, 120] },
+  tall: { panel: [140, 240], compact: [75, 160] },
+};
+
+function glassGlareGeometry(shape, scale, brightness) {
+  const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+  const base = GLARE_BASE[shape] || GLARE_BASE.wide;
+  const scaleFactor = Math.min(2, Math.max(0.4, num(scale, 100) / 100));
+  const brightnessFactor = Math.min(1, Math.max(0, num(brightness, 100) / 100));
+  const dim = ([w, h]) => [Math.round(w * scaleFactor), Math.round(h * scaleFactor)];
+  const [pw, ph] = dim(base.panel);
+  const [cw, ch] = dim(base.compact);
+  return {
+    panel: [pw, ph], compact: [cw, ch],
+    alpha: (0.16 * brightnessFactor).toFixed(3),
+    compactAlpha: (0.23 * brightnessFactor).toFixed(3),
+    enabled: brightnessFactor > 0,
+  };
+}
+
 // Measure the table itself: the breakout scroll wrapper can be much wider.
 const opticsChatTable = '[data-chat-flow] div > table:only-child';
 const opticsSubagentMaterial = '[data-subagent-panel][data-menu-material="translucent"] > [aria-hidden="true"][class*="_material_"]';
@@ -44,7 +68,7 @@ const allGlassOpticsTargets = glassOpticsSelector();
 // 两份选择器一旦漂移，就会变成「关掉设置窗折射、却还留着光圈」。
 const opticsStaticHighlightTargets = '[data-we-surface-runtime="settings-window"]';
 
-function installGlassOptics(initialSelector = glassOpticsSelector()) {
+function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
   const win = window, doc = document;
   if (!initialSelector) return;
   if (!doc.body || !win.CSS || !win.CSS.supports('backdrop-filter', 'url("#we-optics-probe")')) {
@@ -59,6 +83,27 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
   const leafProperties = ['--we-optics-left', '--we-optics-top', '--we-optics-width', '--we-optics-height'];
   const generation = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   let closed = false, scheduled = 0, serial = 0, assetSerial = 0, point = null, pointerReported = false;
+  let lightEnabled = true;
+  const lightVars = ['--we-optics-light-w', '--we-optics-light-h', '--we-optics-light-alpha',
+    '--we-optics-compact-w', '--we-optics-compact-h', '--we-optics-compact-alpha'];
+  function applyLight(next) {
+    if (!next) return;
+    try {
+      const s = doc.body.style;
+      s.setProperty('--we-optics-light-w', next.panel[0] + 'px');
+      s.setProperty('--we-optics-light-h', next.panel[1] + 'px');
+      s.setProperty('--we-optics-light-alpha', next.alpha);
+      s.setProperty('--we-optics-compact-w', next.compact[0] + 'px');
+      s.setProperty('--we-optics-compact-h', next.compact[1] + 'px');
+      s.setProperty('--we-optics-compact-alpha', next.compactAlpha);
+      // 亮度 0：光圈不再画，同时**停止坐标更新**（move 里早退、frame 跳过写）。
+      const nextEnabled = next.enabled !== false;
+      if (!nextEnabled) point = null;
+      lightEnabled = nextEnabled;
+      lightsDirty = true;
+      schedule();
+    } catch { /* body 不可写时保留 CSS 兜底值 */ }
+  }
   let rectsDirty = true, lightsDirty = false, cachePixels = 0;
   const status = { generation, surfaces: 0, maps: 0, updates: 0, pointer: false, errors: 0,
     pixels: 0, buildMs: 0, cacheHits: 0, layoutReads: 0, lightWrites: 0, scans: 0 };
@@ -103,6 +148,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
     for (const el of [...seats.keys()]) { try { detach(el); } catch {} }
     style?.remove(); svg?.remove(); compactRoot?.remove();
     if (win.__weGlassOptics === status) delete win.__weGlassOptics;
+    try { for (const name of lightVars) doc.body.style.removeProperty(name); } catch { /* ignore */ }
   }
   function fail(error) {
     status.errors++;
@@ -315,7 +361,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
       }
       // 设置窗（#479①）：不写 --we-optics-x/y ⇒ 光圈停在 CSS 兜底的 -1000px，
       // 固定边缘高光（box-shadow 那几层 inset）与折射滤镜照旧。
-      if (point && !seat.noLight && (lightsDirty || measured.length) && seat.sampled && seat.rect) {
+      if (lightEnabled && point && !seat.noLight && (lightsDirty || measured.length) && seat.sampled && seat.rect) {
         const rect = seat.rect;
         if (!rect.width || !rect.height) continue;
         const x = (point[0] - rect.left) * seat.w / rect.width, y = (point[1] - rect.top) * seat.h / rect.height;
@@ -367,6 +413,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
     selector = next;
     discover(false);
   });
+  applyLight(light);
   try {
     svg = node('svg', { width: 0, height: 0, 'aria-hidden': 'true' });
     svg.style.cssText = 'position:absolute;pointer-events:none';
@@ -376,7 +423,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
     const surfaceSelector = 'body[data-we-glass-page] [data-we-optics][data-we-optics][data-we-optics][data-we-optics]';
     style.textContent = `
       ${surfaceSelector}:not([data-we-optics="local"]):not([data-we-optics="compact-leaf"]),${surfaceSelector}[data-we-optics="local"]::before {
-        background-image:radial-gradient(ellipse 280px 150px at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,.16),transparent 78%),var(--we-optics-bg,none)!important;
+        background-image:radial-gradient(ellipse var(--we-optics-light-w,280px) var(--we-optics-light-h,150px) at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,var(--we-optics-light-alpha,.16)),transparent 78%),var(--we-optics-bg,none)!important;
         box-shadow:inset 0 1px .7px rgba(248,255,255,.66),inset 1px 0 .7px rgba(224,248,255,.25),inset 0 -1px .8px rgba(166,213,240,.24),var(--we-optics-shadow,0 0 0 transparent)!important;
       }
       ${surfaceSelector}:is([data-we-optics="direct"],[data-we-optics="compact-leaf"]),${surfaceSelector}:is([data-we-optics="pseudo"],[data-we-optics="local"])::before {
@@ -391,7 +438,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
       }
       ${surfaceSelector}[data-we-optics="compact"] {
         -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-        background-image:radial-gradient(ellipse 180px 65px at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,.23),transparent 78%),linear-gradient(180deg,rgba(255,255,255,.14),transparent 36%,rgba(44,100,145,.07) 76%,rgba(255,255,255,.11)),var(--we-optics-bg,none)!important;
+        background-image:radial-gradient(ellipse var(--we-optics-compact-w,180px) var(--we-optics-compact-h,65px) at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,var(--we-optics-compact-alpha,.23)),transparent 78%),linear-gradient(180deg,rgba(255,255,255,.14),transparent 36%,rgba(44,100,145,.07) 76%,rgba(255,255,255,.11)),var(--we-optics-bg,none)!important;
         box-shadow:inset 0 1px .7px rgba(255,255,255,.82),inset 0 -1px 1px rgba(22,58,91,.25),inset 1px 0 1px rgba(235,253,255,.35),var(--we-optics-shadow,0 0 0 transparent)!important;
       }
       [data-we-optics-root] {position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
@@ -441,6 +488,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
     mutation.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-we-glass-page', 'data-we-glass-chat', 'data-we-left-sidebar', 'data-we-glass-window', 'data-we-sidebar-glass', 'data-sidebar-right-open', 'data-ds-dark-theme', 'data-we-left-sidebar-radius', 'data-we-right-sidebar-radius', 'data-we-thinking-glass', 'data-we-table-readability', 'data-we-thinking-native', 'data-we-surface-runtime', 'data-we-surface-preserve'] });
     cleanup.push(() => { mutation.disconnect(); win.clearTimeout(mutationTimer); });
     const move = guard(event => {
+      if (!lightEnabled) return;
       if (event.pointerType === 'touch' || win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       point = [event.clientX, event.clientY]; status.pointer = true; lightsDirty = true; schedule();
       if (!pointerReported) { pointerReported = true; report('pointer', 'Global tracking active, including outside glass'); }
@@ -459,7 +507,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
     doc.addEventListener('visibilitychange', resumed); cleanup.push(() => doc.removeEventListener('visibilitychange', resumed));
     win.__weGlassOptics = status;
     discover(false);
-    return { dispose, updateSelector };
+    return { dispose, updateSelector, updateLight: applyLight };
   } catch (error) { fail(error); return undefined; }
 }
 
@@ -530,18 +578,20 @@ function syncGlassOptics() {
     disposeGlassOptics();
     return;
   }
+  const glare = glassGlareGeometry(selection.glassGlareShape, selection.glassGlareScale, selection.glassGlareBrightness);
   if (glassOpticsRuntime) {
     glassOpticsRuntime.updateSelector(glassOpticsActiveSelector);
+    glassOpticsRuntime.updateLight(glare);
     return;
   }
   if (glassOpticsTimer) return;
   glassOpticsTimer = window.setTimeout(() => {
     glassOpticsTimer = 0;
     if (!canMountGlassOptics()) return;
-    try { glassOpticsRuntime = installGlassOptics(glassOpticsActiveSelector) || null; }
+    try { glassOpticsRuntime = installGlassOptics(glassOpticsActiveSelector, glare) || null; }
     catch (error) { reportGlassOptics('local-lens-v2-boot-error', String(error?.stack || error)); }
   }, 150);
 }
 
 
-export { installGlassOptics, glassOpticsTargets, glassOpticsSelector, syncGlassOptics, disposeGlassOptics, glassOpticsGpuMode, glassOpticsEnabled, setGlassOpticsLocalOptIn };
+export { installGlassOptics, glassOpticsTargets, glassOpticsSelector, glassGlareGeometry, syncGlassOptics, disposeGlassOptics, glassOpticsGpuMode, glassOpticsEnabled, setGlassOpticsLocalOptIn };
