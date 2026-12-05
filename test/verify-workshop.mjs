@@ -41,6 +41,7 @@ import {
   __aclTestSeam,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage } from '../lib/routes/workshop.js';
+import { stripComments } from './tools/js-text.mjs';
 
 // 文本判据的取文面：扫码登录族已搬到 download-manager-qr.js ⇒ 两个文件拼起来读，
 // 否则「函数在哪个文件」一搬，判据就只剩一半源码（会静默变绿）。
@@ -700,7 +701,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
 //    `AbortSignal.timeout(` 两个字面量都还在，字符串判据照样绿。
 {
   const routesSrc = readFileSync(new URL('../lib/routes/workshop.js', import.meta.url), 'utf8');
-  const code = routesSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const code = stripComments(routesSrc);
 
   check('/preview 代理：调用的拒绝被接住（不产生 unhandled rejection）', () => {
     assert.ok(/proxyImage\(target, res\)\.catch\(/.test(code), '调用点没有 catch');
