@@ -1099,11 +1099,22 @@ const CSS_PRISMUX = `
     top: 3px;
     left: 3px;
     bottom: 3px;
+    /* 底色 / 描边 / 阴影在子元素 .we-tabs__pill-fill 上（父元素只管平移、形变由子元素承担，
+       见 src/styles/settings.js 的同名规则）。 */
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .we-qp .we-tabs__pill-fill,
+  .we-picker .we-tabs__pill-fill {
     border-radius: 8px;
     background: var(--we-pmx-pill-bg);
     border: 1px solid var(--we-pmx-pill-border);
     box-shadow: var(--we-pmx-pill-shadow);
-    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .we-qp .we-tabs__pill,
+    .we-picker .we-tabs__pill { transition: none; }
+    .we-qp .we-tabs__pill-fill,
+    .we-picker .we-tabs__pill-fill { animation: none; }
   }
   .we-qp .we-tabs__tab,
   .we-picker .we-tabs__tab {

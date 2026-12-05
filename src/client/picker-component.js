@@ -553,7 +553,14 @@ function WallpaperPicker() {
           width: "calc((100% - 6px) / " + visibleTabs.length + ")",
           transform: "translateX(" + tabIdx * 100 + "%)",
         },
-      }),
+      },
+        React.createElement("span", {
+          // key 跟着页签索引变 ⇒ 换页签时这个节点重建，CSS 形变动画随之重播
+          //（移动中拉伸、到位收拢）。父元素的平移过渡不受影响。
+          key: tabIdx,
+          className: "we-tabs__pill-fill",
+        }),
+      ),
       visibleTabs.map((t) => React.createElement("button", {
         key: t.id,
         type: "button",

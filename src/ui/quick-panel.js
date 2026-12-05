@@ -468,6 +468,7 @@
 
   function qpRenderTabs(qpTab, switchQpTab) {
     // ── ③ 页签栏（在「轮播」之下；当前壁纸与轮播三档都显示）──
+    const tabIdx = Math.max(0, QP_TABS.findIndex((t) => t.id === qpTab));
     return React.createElement("div", {
       className: "we-tabs we-qp__tabs", role: "tablist", "aria-label": weT("壁纸面板分区"),
     },
@@ -476,9 +477,15 @@
         "aria-hidden": "true",
         style: {
           width: "calc((100% - 6px) / " + QP_TABS.length + ")",
-          transform: "translateX(" + Math.max(0, QP_TABS.findIndex((t) => t.id === qpTab)) * 100 + "%)",
+          transform: "translateX(" + tabIdx * 100 + "%)",
         },
-      }),
+      },
+        React.createElement("span", {
+          // key 随页签索引变 ⇒ 换页签时节点重建，形变动画重播（移动中拉伸、到位收拢）。
+          key: tabIdx,
+          className: "we-tabs__pill-fill",
+        }),
+      ),
       QP_TABS.map((t) => React.createElement("button", {
         key: t.id,
         type: "button",
@@ -696,7 +703,13 @@
             width: "calc((100% - 6px) / 2)",
             transform: "translateX(" + (view === "cards" ? 100 : 0) + "%)",
           },
-        }),
+        },
+          React.createElement("span", {
+            // key 随视图变 ⇒ 切换时节点重建，形变动画重播（移动中拉伸、到位收拢）。
+            key: view === "cards" ? 1 : 0,
+            className: "we-tabs__pill-fill",
+          }),
+        ),
         React.createElement("button", {
           type: "button",
           // 自带挂钩类 we-qp__viewtab：把这两枚从 verify-scene-live 的
