@@ -1644,6 +1644,200 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     if (prevT1Policy === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prevT1Policy;
   }
 
+  // ── 任务 2：安装收尾（删除 + 拷贝）不再阻塞事件循环（行为判据）──────────────
+  // 为什么必须是行为判据：把 install / copyRecursive 换回同步、把 `await` 摘掉、把「先安检
+  // 后删旧目录」的顺序调换、把取消窗口的守护摘掉 —— 源码里的字面量（fs.promises / rm /
+  // copyFile / inspectWorkdirBeforeInstall）全都还在。所以下面只认外部可见的事实：
+  // close 回调返回那一刻任务是什么状态、拷贝期间事件循环转了几圈、有没有观察到「拷了一半」、
+  // 失败时旧安装还在不在、临时目录清没清。
+  const t2Env = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'we-ws-t2-'));
+    process.env.DSH_WE_DATA_DIR = dir;
+    process.env.LOCALAPPDATA = join(dir, 'local-empty');
+    writeCredentials('t2-user', 'pw', () => {});
+    return dir;
+  };
+  const t2MkDm = (fx, getUploadDir) => createDownloadManager({
+    detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+    spawnImpl: fx.spawnImpl,
+    log: () => {},
+    getUploadDir: getUploadDir || (() => join(process.env.DSH_WE_DATA_DIR, 'uploads')),
+  });
+  const t2Workdir = (id) => join(process.env.DSH_WE_DATA_DIR, 'workshop-work', 'task-' + id);
+  /** 铺一个能过安检的 WE 工程（`files` 个小文件）+ 两个必须被跳过的 DD 元数据条目。 */
+  const t2Fill = (workdir, files) => {
+    writeFileSync(join(workdir, 'project.json'), JSON.stringify({ type: 'scene', title: 't2' }), 'utf8');
+    mkdirSync(join(workdir, 'assets'), { recursive: true });
+    for (let i = 0; i < files; i++) {
+      writeFileSync(join(workdir, 'assets', 'f' + String(i).padStart(4, '0') + '.bin'), 'x'.repeat(48));
+    }
+    mkdirSync(join(workdir, '.DepotDownloader'), { recursive: true });
+    writeFileSync(join(workdir, '.DepotDownloader', 'state'), 'x');
+    writeFileSync(join(workdir, 'DepotDownloader.log'), 'log');
+  };
+  const T2_FILES = 400;
+
+  /**
+   * 判据窗口内接住未处理的拒绝：安装收尾被改成「不 await」时，那条 Promise 会变成
+   * unhandledRejection，而 Node 的默认行为是**整个宿主进程**崩掉（本仓有过 uncaughtException
+   * 带走 DSH NEXT 的实锤）。挂上监听把「崩进程」降级成「记一笔、判据判红」，最后在 finally 里摘掉。
+   */
+  const t2Unhandled = [];
+  const onT2Unhandled = (e) => { t2Unhandled.push(String((e && e.message) || e)); };
+  process.on('unhandledRejection', onT2Unhandled);
+
+  const prevT2Data = process.env.DSH_WE_DATA_DIR;
+  const prevT2Local = process.env.LOCALAPPDATA;
+  try {
+    await checkAsync('安装收尾是异步的：删除 + 拷贝期间事件循环照常转，拷贝不是一口气同步跑完', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const id = dm.enqueue('9001', 'T9001');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const workdir = t2Workdir(id);
+      t2Fill(workdir, T2_FILES);
+      const destAssets = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001', 'assets');
+      const probe = { ticks: 0, installing: 0, partial: 0, doneWithWorkdir: 0 };
+      const iv = setInterval(() => {
+        probe.ticks += 1;
+        const t = dm.list().find((x) => x.id === id);
+        if (t && t.status === 'installing') probe.installing += 1;
+        let n = -1;
+        try { n = readdirSync(destAssets).length; } catch { n = -1; }
+        if (n > 0 && n < T2_FILES) probe.partial += 1;
+        if (t && t.status === 'done' && existsSync(workdir)) probe.doneWithWorkdir += 1;
+      }, 1);
+      fx.finish(fx.spawned[0], 0);
+      // 同步版：close 回调一口气跑完安装，此刻任务已经是 done。
+      // ⚠️ 这条必须**当场**断言：后面一旦 await，「不 await install」的变异会先把进程带崩。
+      const rightAfter = dm.list().find((x) => x.id === id).status;
+      assert.equal(rightAfter, 'installing', 'close 回调没有让出事件循环（安装是同步一口气跑完的）');
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'done', 30000), '任务没有走到 done');
+      assert.ok(await until(() => !existsSync(workdir), 30000), '临时工作目录没有清掉');
+      clearInterval(iv);
+
+      assert.ok(probe.ticks > 0, '安装期间事件循环一次都没转（其它任务无法推进）');
+      assert.ok(probe.installing > 0, '安装期间从没观察到 installing 窗口');
+      assert.ok(probe.partial > 0, '拷贝是一口气同步跑完的（从没观察到「拷了一半」的状态）');
+      assert.ok(probe.doneWithWorkdir > 0, '收尾的临时目录清理也是同步的（任务 done 之后工作目录立刻就没了）');
+
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.status, 'done');
+      assert.equal(t.progress, 100);
+      assert.equal(t.errorCode, null);
+      assert.ok(t.finishedAt > 0);
+      const uploads = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001');
+      assert.ok(existsSync(join(uploads, 'project.json')), 'project.json 没拷进去');
+      assert.equal(readdirSync(destAssets).length, T2_FILES, '文件数不对');
+      assert.ok(!existsSync(join(uploads, '.DepotDownloader')), 'DD 元数据被拷进了壁纸库');
+      assert.ok(!existsSync(join(uploads, 'DepotDownloader.log')), 'DD 日志被拷进了壁纸库');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('安装失败回退与同步版一致：安检拦截 ⇒ 先安检后删旧目录（上一次完好副本仍在）+ errorCode install', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const old = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9002');
+      mkdirSync(old, { recursive: true });
+      writeFileSync(join(old, 'project.json'), '{}');
+      writeFileSync(join(old, 'keep.txt'), 'keep');
+      const id = dm.enqueue('9002', 'T9002');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const workdir = t2Workdir(id);
+      writeFileSync(join(workdir, 'project.json'), JSON.stringify({ type: 'scene' }), 'utf8');
+      writeFileSync(join(workdir, 'payload.exe'), 'MZ', 'utf8');
+      fx.finish(fx.spawned[0], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 30000), '拦截后任务没有失败');
+      assert.ok(await until(() => !existsSync(workdir), 30000), '失败后临时目录没有清掉');
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.errorCode, 'install');
+      assert.ok(/安全拦截/.test(t.errorMsg), '错误文案不是安检那一条：' + t.errorMsg);
+      assert.ok(existsSync(join(old, 'keep.txt')), '旧安装被删了 —— 安检与删除的顺序反了');
+      assert.ok(!existsSync(join(old, 'payload.exe')), '被拦截的载荷落进了壁纸库');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('安装失败回退与同步版一致：目标根建不出来 ⇒ errorCode install + 原始 fs 错误透传 + 清临时目录', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const blocked = join(process.env.DSH_WE_DATA_DIR, 'uploads-as-file');
+      writeFileSync(blocked, 'x');
+      const dm = t2MkDm(fx, () => blocked);
+      const id = dm.enqueue('9003', 'T9003');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const workdir = t2Workdir(id);
+      t2Fill(workdir, 4);
+      fx.finish(fx.spawned[0], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 30000), '任务没有失败');
+      assert.ok(await until(() => !existsSync(workdir), 30000), '失败后临时目录没有清掉');
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.errorCode, 'install');
+      assert.ok(/EEXIST|exist|ENOTDIR/i.test(t.errorMsg), '原始 fs 错误没有透传：' + t.errorMsg);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('下载失败不进安装：非零退出码与崩溃栈都是 download-failed，产物一个都不落、临时目录照清', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const uploads = join(process.env.DSH_WE_DATA_DIR, 'uploads');
+      const idA = dm.enqueue('9004', 'A');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务 A 没有启动');
+      const wdA = t2Workdir(idA);
+      t2Fill(wdA, 4);
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idA).status === 'failed', 30000), '任务 A 没有失败');
+      assert.ok(await until(() => !existsSync(wdA), 30000), '任务 A 失败后临时目录没有清掉');
+      let t = dm.list().find((x) => x.id === idA);
+      assert.equal(t.errorCode, 'download-failed');
+      assert.ok(!existsSync(join(uploads, '9004')), '下载失败却把产物装进了壁纸库');
+
+      // 崩溃栈：退出码 0 也不能当成功（否则半截下载会从个位数直接跳 100）。
+      const idB = dm.enqueue('9005', 'B');
+      assert.ok(await until(() => fx.spawned.length === 2), '任务 B 没有启动');
+      const wdB = t2Workdir(idB);
+      t2Fill(wdB, 4);
+      fx.spawned[1].child.stdout.emit('data', Buffer.from('Unhandled exception: boom\n'));
+      fx.finish(fx.spawned[1], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idB).status === 'failed', 30000), '任务 B 没有失败');
+      assert.ok(await until(() => !existsSync(wdB), 30000), '任务 B 失败后临时目录没有清掉');
+      t = dm.list().find((x) => x.id === idB);
+      assert.equal(t.errorCode, 'download-failed');
+      assert.ok(/崩溃/.test(t.errorMsg), '崩溃栈没有给出崩溃文案：' + t.errorMsg);
+      assert.ok(!existsSync(join(uploads, '9005')), '崩溃的下载却把产物装进了壁纸库');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('异步化新增的窗口：安装期间 cancel ⇒ 保持 cancelled（不会被安装结果改写成 done）', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const id = dm.enqueue('9006', 'T9006');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const workdir = t2Workdir(id);
+      t2Fill(workdir, T2_FILES);
+      fx.finish(fx.spawned[0], 0);
+      assert.equal(dm.list().find((x) => x.id === id).status, 'installing', '判据空转：close 之后没有 installing 窗口');
+      assert.equal(dm.cancel(id), true);
+      assert.ok(await until(() => !existsSync(workdir), 30000), '收尾没有结束');
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.status, 'failed', '取消被安装结果改写成了 ' + t.status);
+      assert.equal(t.errorCode, 'cancelled');
+      assert.equal(t.progress, 96, '取消后进度被安装结果改成了 ' + t.progress);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('安装收尾不留下没人接的 Promise 拒绝（那会带走整个宿主进程）', async () => {
+      assert.deepEqual(t2Unhandled, [], '出现了未处理的拒绝：' + t2Unhandled.join(' | '));
+    });
+  } finally {
+    process.off('unhandledRejection', onT2Unhandled);
+    if (prevT2Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT2Data;
+    if (prevT2Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT2Local;
+  }
+
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();
