@@ -1763,7 +1763,26 @@ for (const [name, ok] of clientChecks) check(name, ok);
   check('#270 guard: 玻璃关分支在开窗之前 return（对照组不降帧、不写 liveGuardUntil）',
     stallBody.indexOf('glass=off') > 0
     && stallBody.indexOf('glass=off') < stallBody.indexOf('liveGuardStep(liveGuardUntil')
-    && /glass=off" \+ merged\);\n\s*return;/.test(stallBody));
+    && /glass=off" \+ merged \+ livePerfSuffix\(\)\);\n\s*return;/.test(stallBody));
+  // #270：stall 行必须带"最后一段够得上成本的相位"，否则又一次只能停在"有停顿、不知道是谁"。
+  check('#270 归因：stall 行带最后相位（无记录写 last=none）',
+    /livePerfSuffix\(\)/.test(stallBody)
+    && /globalThis\.__wePerf/.test(liveSrc)
+    && /last=none/.test(liveSrc));
+  const mainClientSrc = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  check('#270 归因：主包给 emit 打点、并暴露 __wePerfMark（只记 ≥4ms 的相位）',
+    /function wePerfMark\(name, ms\)/.test(mainClientSrc)
+    && /globalThis\.__wePerfMark = wePerfMark/.test(mainClientSrc)
+    && /wePerfMark\("emit"/.test(mainClientSrc)
+    && /ms >= 4/.test(mainClientSrc));
+  const glassSurfaceSrc = readFileSync(new URL('../packages/glass/src/glass-surfaces.js', import.meta.url), 'utf8');
+  check('#270 归因：表面同步经 __wePerfMark 记 glass-surfaces',
+    /function syncGlassSurfacesCore\(/.test(glassSurfaceSrc)
+    && /mark\("glass-surfaces"/.test(glassSurfaceSrc));
+  const rendererSrc = readFileSync(new URL('../lib/webwallgl/renderer.js', import.meta.url), 'utf8');
+  check('#270 归因：渲染页上报 rAF 间隔（framegap，页面隐藏不记）',
+    /framegap=/.test(rendererSrc) && /watchFrameGap/.test(rendererSrc)
+    && /visibilityState === "hidden"/.test(rendererSrc));
   const target = new Function('LIVE_GUARD_FPS', 'selection',
     braceBody(liveSrc, 'liveGuardTargetFps'));
   check('#248 guard: 目标帧率取用户档位与 15 的较小值（用户选 15 时不反向拉高）',
