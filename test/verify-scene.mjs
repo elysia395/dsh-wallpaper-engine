@@ -54,11 +54,9 @@ const readHostHalf = () => [
   ...readdirSync(resolve(root, 'lib', 'media')).filter((f) => f.endsWith('.js')).map((f) => 'lib/media/' + f),
 ]
   .map((f) => { try { return readFileSync(resolve(root, f), 'utf8'); } catch { return ''; } }).join('\n');
-const readKeyDerivationSurface = () => ['lib/index.js', 'lib/scene-probe.js',
-  ...routeFamilyFiles(),
-  ...readdirSync(resolve(root, 'lib', 'kernel')).filter((f) => f.endsWith('.js')).map((f) => 'lib/kernel/' + f),
-  ...readdirSync(resolve(root, 'lib', 'media')).filter((f) => f.endsWith('.js')).map((f) => 'lib/media/' + f)]
-  .map((f) => { try { return readFileSync(resolve(root, f), 'utf8'); } catch { return ''; } }).join('\n');
+// ⚠️ 「键派生点计数面」在 Level E 里按需重建（要剔掉回收器那个消费方）——
+//    因此这里不再留一个「全量」的 `readKeyDerivationSurface()`：留一个没人调的全量版本
+//    等于两处口径，之后必然漂成"改了一处另一处没改"。
 // Point the cache **root** at a workspace-relative dir so the suite passes under
 // sandboxes that cannot write outside the workspace (the real host has no
 // such restriction). ⚠️ `DSH_WE_CACHE_DIR` 是缓存**根**（帧缓存落在 `<root>/frames`）——
@@ -908,12 +906,27 @@ if (token) {
   //    搬进 `lib/routes/scene-media.js`。本判据守的是"每种缓存各只有一个派生点"这个
   //    **宿主级**不变量，不是"三个派生点都在主文件里"（本文件头 30–31 行的约定）。
   const hostSrc = readHostHalf();
-  /** 共享判据：阳性（宿主半）与阴性对照（宿主半 + 一条合成派生）共用同一计数函数。
+  /**
+   * 共享判据：阳性（宿主半）与阴性对照（宿主半 + 一条合成派生）共用同一计数函数。
    *  #208 起键里不放 base64url(abs)，三种缓存统一调用 lib/cache-keys.js 的 cacheKeyFor；
-   *  因此"每个命名空间恰好一处派生"= cacheKeyFor( 出现 3 次，且旧拼法 0 次。 */
+   *  因此"每个命名空间恰好一处派生"= cacheKeyFor( 出现 3 次，且旧拼法 0 次。
+   *
+   * ⚠️ 例外只有一处且**有据**：`lib/media/frames-orphan-sweep.js` 里那一次调用是**消费方**，
+   * 不是派生点 —— 它对三族命名空间**循环**调用唯一入口现算「仍可命中集合」，自己**不定义**
+   * 任何命名空间（判据见本段末尾「回收器不自造键」）。把它算进派生点会把这条棘轮误报成
+   * "新增了第 4 种缓存"。剔除方式按**文件**而非按行，避免日后在别处新增派生被顺手排除。
+   */
+  const SWEEP_CONSUMER = 'lib/media/frames-orphan-sweep.js';
+  const derivationFiles = ['lib/index.js', 'lib/scene-probe.js',
+    ...routeFamilyFiles(),
+    ...readdirSync(resolve(root, 'lib', 'kernel')).filter((f) => f.endsWith('.js')).map((f) => 'lib/kernel/' + f),
+    ...readdirSync(resolve(root, 'lib', 'media')).filter((f) => f.endsWith('.js')).map((f) => 'lib/media/' + f)]
+    .filter((f) => f !== SWEEP_CONSUMER);
   const cacheKeyDerivations = (t) => (t.match(/cacheKeyFor\(/g) || []).length;
   const base64UrlDerivations = (t) => (t.match(/Buffer\.from\(abs, 'utf8'\)\.toString\('base64url'\)/g) || []).length;
-  const derivationSurface = readKeyDerivationSurface();
+  /** 计数面：与历史口径一致，但**不含**回收器那个消费方。 */
+  const derivationSurface = derivationFiles
+    .map((f) => { try { return readFileSync(resolve(root, f), 'utf8'); } catch { return ''; } }).join('\n');
   const derivations = cacheKeyDerivations(derivationSurface);
   /**
    * 取一个顶层函数的函数体：起点锚 `function <name>(`，终点锚 `function <nextName>(`。
@@ -945,6 +958,26 @@ if (token) {
     'reuse=' + (slotBody !== null && slotBody.includes('sceneFrameCacheKey(abs, mtime)')) + ' versionInSlot=' + (slotBody !== null && slotBody.includes('LIVE_FRAME_KEY_VERSION')));
   check('P1-6 negative control: 再写一份派生会被同一计数判据数出来',
     cacheKeyDerivations(derivationSurface + "\nconst x = cacheKeyFor('x', abs, 0);") === derivations + 1);
+  // ⚠️ 上面把回收器从计数面里剔除了 ⇒ 必须有一条判据钉住"它确实只是消费方"，
+  //    否则日后有人在那个文件里新增一个命名空间的派生就会被这条剔除静默放过。
+  {
+    let sweepSrc = '';
+    try { sweepSrc = readFileSync(resolve(root, SWEEP_CONSUMER), 'utf8'); } catch { /* 缺文件 ⇒ 下面判红 */ }
+    // ⚠️ 先剥注释再判：文件头用散文解释了键的形态（含 `sha256` 字样），那是说明不是实现。
+    //    判「有没有自造键体」必须只看**代码**——否则注释里提一句算法名就会被误判成派生点。
+    const sweepCode = stripComments(sweepSrc);
+    /** 回收器有没有自己拼键体（= 变成真正的派生点）。 */
+    const mintsOwnKey = (t) => /createHash\s*\(/.test(t) || /sha256/.test(t);
+    check('P1-6 回收器是**消费方**而非派生点：只调唯一入口、且不自己拼键体',
+      sweepSrc !== '' && cacheKeyDerivations(sweepCode) === 1 && !mintsOwnKey(sweepCode),
+      'calls=' + cacheKeyDerivations(sweepCode) + ' · 自造摘要=' + mintsOwnKey(sweepCode));
+    // 负对照：同一个谓词对「回收器代码 + 一条自造摘要」必须翻成 true —— 证明上面那条不是恒真。
+    const withMint = sweepCode + "\nconst d = createHash('sha256').update(abs).digest('hex');";
+    const withExtraNs = sweepCode + "\nconst k = cacheKeyFor('lf9', abs, 0);";
+    check('P1-6 negative control: 回收器里自造摘要 / 新增命名空间都会被同一谓词判红',
+      mintsOwnKey(withMint) === true && cacheKeyDerivations(withExtraNs) === 2,
+      'hasher=' + mintsOwnKey(withMint) + ' · calls=' + cacheKeyDerivations(withExtraNs));
+  }
 
   // ── 槽位只给唯一产物（反向探针：删掉的死字段不许爬回来）─────────────────────
   // `sceneFrameSlot` 曾返回 `pngPath` / `jpgPath` / `gifPath` / `dir` 与一个 `_vN` 档位后缀，

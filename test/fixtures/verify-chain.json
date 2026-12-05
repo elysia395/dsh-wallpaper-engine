@@ -569,6 +569,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-token-walk-async.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-picker-props.mjs",
           "args": [],
           "tier": "hard",
@@ -682,6 +690,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-image-preview-warm.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-frames-orphan-sweep.mjs",
           "args": [],
           "tier": "hard",
           "probe": false
@@ -1654,6 +1670,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-token-walk-async.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-picker-props.mjs",
           "args": [],
           "tier": "hard",
@@ -1767,6 +1791,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-image-preview-warm.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-frames-orphan-sweep.mjs",
           "args": [],
           "tier": "hard",
           "probe": false
