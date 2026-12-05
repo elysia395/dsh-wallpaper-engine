@@ -54,6 +54,22 @@ const check = (name, fn) => {
   try { fn(); console.log('  ✓ ' + name); }
   catch (e) { console.log('  ✗ ' + name + ' — ' + (e && e.message)); failed += 1; }
 };
+/**
+ * 异步版判据（凭据状态接口改成 Promise 之后用）。
+ *
+ * ⚠️ **串行**执行，不并发：这些判据共用进程级 env（`DSH_WE_DATA_DIR` / `LOCALAPPDATA` /
+ * `DSH_WE_PASSWORD_POLICY`），一 yield 就可能被下一个块改掉 —— 原来的同步 `check` 不还控制权
+ * 所以没有这个问题，改成 async 之后必须排队跑。
+ * 调用点写 `await checkAsync(...)` 即是排队；**不要**改成 Promise.all 并发。
+ */
+let _asyncChain = Promise.resolve();
+const checkAsync = (name, fn) => {
+  _asyncChain = _asyncChain.then(async () => {
+    try { await fn(); console.log('  ✓ ' + name); }
+    catch (e) { console.log('  ✗ ' + name + ' — ' + (e && e.message)); failed += 1; }
+  });
+  return _asyncChain;
+};
 
 // 造一个最小 zip（Store/Deflate 两种都够用；读取侧不校验 CRC，这里也不填）。
 function buildZip(entries) {
@@ -284,12 +300,12 @@ check('常量与状态：许可 GPL-2.0 / 来源 / 体积', () => {
 });
 
 console.log('③ download-manager.js：凭据与任务');
-check('凭据存取/清除（临时数据目录，0600）', () => {
+await checkAsync('凭据存取/清除（临时数据目录，0600）', async () => {
   process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
   clearCredentials();
-  assert.equal(credentialsStatus().configured, false);
+  assert.equal((await credentialsStatus()).configured, false);
   writeCredentials('user', 'pass');
-  const st = credentialsStatus();
+  const st = await credentialsStatus();
   assert.ok(st.configured);
   assert.equal(st.username, 'user');
   assert.equal(st.password, undefined); // 永不回传密码
@@ -302,7 +318,7 @@ check('凭据存取/清除（临时数据目录，0600）', () => {
   if (raw.passwordEnc) assert.equal(round.password, 'pass', '密文解不回明文');
   assert.ok(credentialsPath().includes('workshop-credentials.json'));
   clearCredentials();
-  assert.equal(credentialsStatus().configured, false);
+  assert.equal((await credentialsStatus()).configured, false);
 });
 check('缺工具时入队任务直接失败（tool-missing）', async () => {
   process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
@@ -486,7 +502,7 @@ check('文件级收紧拒绝目录（真机行为：目录 ACL 不变）', () =>
   } finally { rmSync(base, { recursive: true, force: true }); }
 });
 
-check('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', () => {
+await checkAsync('登录态如实区分「已保存」与「已验证」：保存后未验证、失败带错误、密码不外传', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-cred-'));
   const prev = process.env.DSH_WE_DATA_DIR;
   const prevLocal = process.env.LOCALAPPDATA;
@@ -496,15 +512,15 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
   process.env.LOCALAPPDATA = join(dir, 'LocalAppData');
   try {
     writeCredentials('alice', 'secret', () => {});
-    let s = credentialsStatus();
+    let s = await credentialsStatus();
     assert.equal(s.configured, true);
     assert.equal(s.verified, false, '刚保存不该显示已登录');
     assert.ok(!('password' in s));
     markAuthResult(true);
-    s = credentialsStatus();
+    s = await credentialsStatus();
     assert.equal(s.verified, true);
     markAuthResult(false, 'Steam 账号或密码不正确');
-    s = credentialsStatus();
+    s = await credentialsStatus();
     assert.equal(s.verified, true, '一次失败不清掉上次成功时间');
     assert.equal(s.lastError, 'Steam 账号或密码不正确');
     const raw = JSON.parse(readFileSync(join(dir, 'workshop-credentials.json'), 'utf8'));
@@ -516,18 +532,18 @@ check('登录态如实区分「已保存」与「已验证」：保存后未验�
     }
     assert.ok(raw.verifiedAt > 0);
     writeTokenCredentials('alice', () => {});
-    s = credentialsStatus();
+    s = await credentialsStatus();
     assert.equal(s.token, true, '扫码凭据应标 token');
     assert.equal(s.password, undefined);
   } finally {
-    if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;
-    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
+    if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
+    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
   }
 });
 // 扫码登录只存 token、不存密码：不能再提示「下载时会再次要求输入」——那是「密码登录 + DPAPI
 // 不可用 + token 没留下」的场景。判据用**真实状态**（临时数据目录 + 伪造 LOCALAPPDATA 里的
 // account.config），不靠 mock 字段；模型层是纯函数，用 new Function 取出直测。
-check('扫码登录（只存 token）不提示「下载会再次要求输入」', () => {
+await checkAsync('扫码登录（只存 token）不提示「下载会再次要求输入」', async () => {
   const base = mkdtempSync(join(tmpdir(), 'dsh-cred-token-'));
   const prevData = process.env.DSH_WE_DATA_DIR;
   const prevLocal = process.env.LOCALAPPDATA;
@@ -545,15 +561,15 @@ check('扫码登录（只存 token）不提示「下载会再次要求输入」'
   writeFileSync(join(homeA, 'account.config'), '{}');
   process.env.DSH_WE_DATA_DIR = dataA;
   writeTokenCredentials('alice', () => {});
-  const a = credentialsStatus();
+  const a = await credentialsStatus();
   assert.equal(a.passwordSaved, false, '扫码凭据本来就不存密码');
   assert.equal(a.tokenFile, true, '宿主没把 home 里真实存在的 account.config 报出来');
   assert.equal(needsPasswordHint(a), false, '有 token 仍会提示「下载时会再次要求输入」');
 
   // ② 没有 token 文件（换一个数据目录绕开 3s 的 token 存在性缓存）：才该提示
-  process.env.DSH_WE_DATA_DIR = join(base, 'data-b');
+  process.env.DSH_WE_DATA_DIR = join(base, 'data-b');   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
   writeTokenCredentials('alice', () => {});
-  const b = credentialsStatus();
+  const b = await credentialsStatus();
   assert.equal(b.tokenFile, false, '没有 token 文件却报 true');
   assert.equal(needsPasswordHint(b), true, '既没密码也没 token，却不提示');
     // 旧宿主（无 tokenFile 字段）的兼容：按 hasToken 回落，避免刷新后仍显示矛盾提示。
@@ -562,8 +578,8 @@ check('扫码登录（只存 token）不提示「下载会再次要求输入」'
     assert.equal(needsPasswordHint({ configured: true, passwordSaved: false, hasToken: false }), true,
       '旧宿主 hasToken=false 却不提示');
   } finally {
-    if (prevData === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevData;
-    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
+    if (prevData === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevData;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
+    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
     rmSync(base, { recursive: true, force: true });
   }
 });
@@ -1522,8 +1538,8 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       assert.equal(c.password, 'cipher-pw', 'auto 下盘上密文没有被解出来用');
       assert.equal(be.calls.unprotect, 1, 'auto 下没有发起解密');
       assert.equal(c.passwordSaved, true, 'auto 下盘上有密码，passwordSaved 必须是 true');
-      assert.equal(m.credentialsStatus().passwordSaved, true);
-      assert.equal(m.credentialsStatus().password, undefined, '状态接口回传了密码');
+      assert.equal((await m.credentialsStatus()).passwordSaved, true);
+      assert.equal((await m.credentialsStatus()).password, undefined, '状态接口回传了密码');
       // ② 明文形态（旧格式）
       t1WriteRaw(m, { username: 'alice', password: 'plain-pw', token: false, verifiedAt: 0, lastAuthError: '' });
       c = m.readCredentials();
@@ -1560,7 +1576,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       const raw = t1ReadRaw(m);
       assert.ok(!raw.password && !raw.passwordEnc, 'memory-only 把密码写盘了');
       assert.equal(c.passwordSaved, false);
-      assert.equal(m.credentialsStatus().passwordPolicy, 'memory-only');
+      assert.equal((await m.credentialsStatus()).passwordPolicy, 'memory-only');
     });
 
     await checkAsync('策略 never：不用盘上密码 + 主动清除盘上密文（含系统密钥库条目）+ 留痕 + passwordSaved 诚实 + 幂等', async () => {
@@ -1589,7 +1605,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       assert.equal(raw.verifiedAt, 7);
       assert.equal(raw.lastAuthError, 'x');
       // 面板路径（credentialsStatus）看到的必须是同一份事实
-      const st = m.credentialsStatus();
+      const st = await m.credentialsStatus();
       assert.equal(st.passwordSaved, false);
       assert.equal(st.password, undefined);
       assert.equal(st.passwordPolicy, 'never');
@@ -1636,7 +1652,7 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       const c = m.readCredentials();
       assert.equal(c.password, 'cipher-pw', '非法策略值被当成了「不读盘」');
       assert.equal(be.calls.unprotect, 1);
-      assert.equal(m.credentialsStatus().passwordPolicy, 'auto');
+      assert.equal((await m.credentialsStatus()).passwordPolicy, 'auto');
     });
   } finally {
     if (prevT1Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT1Data;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
@@ -1838,6 +1854,9 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     if (prevT2Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT2Local;
   }
 
+  // 异步判据已串行排队（checkAsync 返回的 promise 链），等链尾落地再算退出码 ——
+  // 否则它们的失败会被漏记成「通过」。
+  await _asyncChain;
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();

@@ -5,7 +5,7 @@
 > 口径：只统计守卫**代码**里真正碰到的模块（先剥注释），并区分"直接读源文件"与"隔着产物 `lib/client.js`"。
 > 写法：字面量路径 / `join(...)` 拼接 / 唯一 basename / 产物配方 / **前缀族读法** `scopeFiles|scopeText(<前缀>)` / **经共享族助手读**（`import { panelText } from './tools/src-scope.mjs'` + 真调用；族口径封在那个库里，见 `docs/CODE-STRUCTURE.md` §12「同时是守卫的库」）/ **真源定位读**（`locate('符号')` / `locateFile('文件名')`，`test/tools/source-locator.mjs`：符号唯一声明在哪就是读了哪个模块）。
 
-模块面 267 个 · 守卫 149 个
+模块面 267 个 · 守卫 150 个
 
 ## 守卫 → 模块
 
@@ -145,6 +145,7 @@
 | `verify-titlebar-anchor.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-layer.js` `src/effects.js` |  |
 | `verify-token-contract.mjs` | `src/styles.js` `src/styles/base.js` `src/styles/chrome.js` `src/styles/ext.js` `src/styles/panel.js` `src/styles/prismux.js` `src/styles/quick.js` `src/styles/settings.js` `src/styles/shell.js` |  |
 | `verify-token-domain.mjs` | `lib/index.js` `lib/kernel/host-session.js` `lib/subpackage-boot.js` `packages/media-bridge/lib/index.js` |  |
+| `verify-token-walk-async.mjs` | `lib/download-manager.js` |  |
 | `verify-tolerant-register.mjs` | `lib/host-boot.js` `lib/index.js` `lib/subpackage-boot.js` |  |
 | `verify-transcode-state.mjs` | `lib/index.js` `lib/media/transcode.js` `packages/media-bridge/lib/index.js` `packages/media-bridge/lib/routes/media-derived.js` `src/client.js` `src/client/audio-playback.js` `src/client/confirm-rows.js` `src/client/handlers/assistant-bubble-handlers.js` `src/client/handlers/avatar-ext-handlers.js` `src/client/handlers/color-handlers.js` `src/client/handlers/dir-settings.js` `src/client/handlers/glass-preset-handlers.js` `src/client/handlers/image-assets.js` `src/client/handlers/library-handlers.js` `src/client/handlers/library-tab-handlers.js` `src/client/handlers/media-prep-handlers.js` `src/client/handlers/playback-handlers.js` `src/client/handlers/props-panel.js` `src/client/handlers/reset-and-accent-handlers.js` `src/client/handlers/rotation-crud.js` `src/client/handlers/selection-filters.js` `src/client/handlers/settings-toggle-handlers.js` `src/client/handlers/star-count.js` `src/client/handlers/transition-handlers.js` `src/client/handlers/upload-handlers.js` `src/client/handlers/url-source.js` `src/client/handlers/workshop-handlers.js` `src/client/media-frame.js` `src/client/pet-link-facade.js` `src/client/picker-component.js` `src/client/picker-tabs.js` `src/client/plugin-apply.js` `src/client/rope-dock.js` `src/client/rotation.js` `src/client/skin-interop.js` `src/client/update-notice.js` `src/media-prep.js` `src/wallpaper/video-layer.js` | ✅ |
 | `verify-types.mjs` | `lib/index.js` `lib/inventory.js` `src/client.js` | ✅ |
@@ -172,7 +173,7 @@
 | `lib/depotdl.js` | 1 | `verify-workshop` |
 | `lib/diag-trace.js` | 2 | `verify-host-diag` `verify-scene-live` |
 | `lib/download-manager-qr.js` | 1 | `verify-workshop` |
-| `lib/download-manager.js` | 2 | `verify-upload-remove` `verify-workshop` |
+| `lib/download-manager.js` | 3 | `verify-token-walk-async` `verify-upload-remove` `verify-workshop` |
 | `lib/faststart.js` | 3 | `verify-cache-dir` `verify-mp4-vfs` `verify-scene-live` |
 | `lib/fs-paths.js` | 6 | `verify-avatar-interval-and-rotation` `verify-scene-live` `verify-slides` `verify-upload-remove` `verify-upload-store` `verify-wallpaper-scan` |
 | `lib/glass-presets-store.js` | 2 | `verify-inject-contracts` `verify-presets` |

@@ -209,6 +209,10 @@ const VERIFY_STEPS = [
   step('test/verify-picker-upload.mjs'),
   step('test/verify-picker-model.mjs'),
   step('test/verify-workshop.mjs'),
+  // 令牌目录扫描不阻塞宿主事件循环：登录过的机器上 .NET IsolatedStorage 会摊开上万个文件，
+  // 同步全树 readdir 实测卡住宿主 167ms（异步版期间定时器照常触发）。判据量的是
+  // 「扫描期间事件循环还能不能转」这个外部事实，不是源码里用了 readdir 还是 readdirSync。
+  step('test/verify-token-walk-async.mjs'),
   step('test/verify-picker-props.mjs'),
   step('test/verify-about.mjs'),
   step('test/verify-token-contract.mjs'),

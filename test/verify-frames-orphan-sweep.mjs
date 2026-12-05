@@ -26,10 +26,6 @@ import { cacheKeyFor } from '../lib/cache-keys.js';
 
 let failed = 0;
 let passed = 0;
-const check = (name, fn) => {
-  try { fn(); passed++; console.log('  ✓ ' + name); }
-  catch (e) { failed++; console.log('  ✗ ' + name + ' — ' + (e && e.message)); }
-};
 const checkAsync = async (name, fn) => {
   try { await fn(); passed++; console.log('  ✓ ' + name); }
   catch (e) { failed++; console.log('  ✗ ' + name + ' — ' + (e && e.message)); }
