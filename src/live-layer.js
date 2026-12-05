@@ -187,6 +187,20 @@ function webLiveSrcFor(webEntry) {
   if (/^https?:\/\//i.test(webEntry)) return entry;   // 本机 / 非 loopback 的绝对 URL：原样
   return apiUrl(entry);                              // 旧 host 的回退形态（BASE 下的相对路径）
 }
+/**
+ * #250：native 画质档要传给引擎的 `renderDpr`。
+ * 取设备像素比（"按屏幕实际像素渲染"）；引擎自己再按物理最长边 4096 回收，
+ * 这里只防 0 / NaN / 离谱超采样把画布撑爆。
+ */
+function liveRenderDpr(selLike) {
+  const raw = typeof window !== "undefined" && window ? Number(window.devicePixelRatio) : 1;
+  const device = Number.isFinite(raw) && raw > 0 ? raw : 1;
+  // 上限只认 schema 的三个档（0.75 / 1 / 1.5）；缺省 1 = 按 CSS 像素渲染。
+  // 实际 DPR = min(设备 DPR, 上限) —— 1.5 只在 HiDPI 屏上生效，4K@100% 下仍是 1×。
+  const capRaw = Number(selLike && selLike.sceneRenderDpr);
+  const cap = [0.75, 1, 1.5].includes(capRaw) ? capRaw : 1;
+  return Math.min(device, cap);
+}
 function liveRenderUrl(selLike) {
   const isWeb = selLike.type === "web";
   // scene：src 是 mediaBase 下的 token（渲染页用它拼 httpSource）。
@@ -230,6 +244,11 @@ function liveRenderUrl(selLike) {
     // 音频可视化 / 光晕 —— 弱 GPU 上帧率压不住上限时它会一路降到 postProcessing=off，
     // 视觉上就是"动态效果全没了"，而用户往往要的是效果，不是那几帧。
     + (selLike.sceneAutoQuality === false ? "&autoq=0" : "")
+    // #250 场景画质档：native 用引擎已支持的两个 URL 覆盖恢复原始分辨率
+    //（软渲染默认把画布 DPR 压到 0.5、贴图降到 0.6 档 —— 4K 上就是明显模糊）。
+    // resources 由引擎自己从 location.search 读，renderDpr 由渲染页转给 createScene。
+    + (!isWeb && selLike.sceneRenderQuality === "native"
+      ? "&resources=native&renderDpr=" + liveRenderDpr(selLike) : "")
     // WE 官方素材（local-assets）：host 报告素材目录可用时才打开渲染页的
     // 本地素材通路（探测 /api/local-assets，按名取官方像素）；否则渲染页
     // 静默走程序化复刻，连探测请求都不发。
@@ -314,6 +333,9 @@ function layerWantKey(layerLive) {
           // 少了这一格 ⇒ 切换「自动画质」时 wantKey 不变 ⇒ syncLayers 判定「不重建」
           // ⇒ 旧渲染页继续按默认（自动画质开）跑，开关看起来完全失效。
           + "\u0000" + (selection.sceneAutoQuality === false ? "aq0" : "aq1")
+          // #250：画质档改 iframe query（resources / renderDpr）⇒ 必须进 key，
+          // 否则切档时 wantKey 不变、旧渲染页继续按 auto 跑，「原始画质」看着完全没反应。
+          + "\u0000" + (selection.sceneRenderQuality === "native" ? "rqN" + (selection.sceneRenderDpr || 1) : "rqA")
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
           + "\u0000" + ((selection.inventory && selection.inventory.sceneMediaBase) || "")
         : "nolive")

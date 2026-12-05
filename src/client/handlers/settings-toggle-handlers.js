@@ -44,6 +44,14 @@ function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit()
 function onSceneAutoQuality(e) { setSetting("sceneAutoQuality", e.target.checked === true); syncLayers(); emit(); }
 // 软件渲染兜底：关掉即恢复「软渲染也照跑实时」，下次 sync 会把暂停态解除。
 function onSceneSoftRenderPause(e) { setSetting("sceneSoftRenderPause", e.target.checked === true); syncLayers(); emit(); }
+// #250：场景画质档（auto / native）决定 iframe URL 里的 resources / renderDpr ⇒ 必须重建层。
+function onSceneRenderQuality(v) { setSetting("sceneRenderQuality", v === "native" ? "native" : "auto"); syncLayers(); emit(); }
+// #250：原始画质档的 DPR 上限（0.75 / 1 / 1.5），同样决定 iframe URL ⇒ 重建层。
+function onSceneRenderDpr(v) {
+  const n = Number(v);
+  setSetting("sceneRenderDpr", [0.75, 1, 1.5].includes(n) ? n : 1);
+  syncLayers(); emit();
+}
 function onPlaybackRate(rate) { setSetting("playbackRate", rate); emit(); }
 function onFpsCap(cap) {
   // 用户主动改上限：这一轮抽帧升级允许当场换源（自动触发的那一轮不允许，见 upgradeByUser）。
