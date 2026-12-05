@@ -6222,5 +6222,80 @@ setTimeout(async () => {
   assert.notEqual(toPropClass(crlfNav), crlfNav, '装置自检：CRLF 检出上负对照②的变异也必须落地');
 }
 
+// ── 调色板 Dashboard 自触发 pill 展开（模式 f：控件打开面板）────────────────────
+// 改造前：`.we-cp-dashboard` 零 transition，`open &&` 条件渲染硬切 —— 面板凭空出现、
+// 凭空消失，用户会以为点错了。改造后：面板自 pill 所在的那一角缩放展开，关闭有退场。
+//
+// 判据针对**代码**（剥注释）：文件头与实现注释里会写这些类名的来历，字面量匹配会误伤。
+{
+  const popSrc = readFileSync(new URL('../src/ui/color-popover.js', import.meta.url), 'utf8');
+  const cssSrc = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const popCode = stripComments(popSrc);
+  const cssCode = stripComments(cssSrc);
+
+  // ① 展开原点跟着面板相对 pill 的方位翻面（默认右上；被挤到上方/左侧时取反）。
+  assert.ok(/transformOrigin: origin\.x \+ " " \+ origin\.y/.test(popCode),
+    '面板没有按 pill 方位设置 transform-origin（会从离 pill 最远的一角长出来）');
+  assert.ok(/flippedX \? "left" : "right"/.test(popCode) && /flippedY \? "bottom" : "top"/.test(popCode),
+    '展开原点没有随面板翻面（被挤到上方/左侧时仍从原角长出来）');
+
+  // ② 关闭走退场，不是条件渲染硬切：DOM 要留一拍，退场播完才卸载。
+  assert.ok(/\(open \|\| leaving\) && React\.createElement/.test(popCode),
+    '面板仍是条件渲染硬切（open &&）—— 关闭时凭空消失');
+  assert.ok(/const beginClose = \(\) => \{\s*\n\s*setOpen\(false\);\s*\n\s*setLeaving\(true\);/.test(popCode),
+    '关闭没有先播退场再卸载');
+  // 所有关闭路径都必须走 beginClose，否则退场只在按钮点击时生效。
+  const closeCalls = (popCode.match(/beginClose\(\)/g) || []).length;
+  assert.ok(closeCalls >= 4,
+    '关闭路径没有全部走 beginClose（点外部 / Esc / 别的面板打开 / 按钮本身），实际 ' + closeCalls + ' 处');
+  // 兜底定时器：reduced-motion 下没有位移过渡，transitionend 可能不来，面板会永远留在 DOM 上。
+  assert.ok(/setTimeout\(done, WE_CP_EXIT_MS \+ 60\)/.test(popCode),
+    '退场没有兜底定时器（reduced-motion 下 transitionend 不来，面板会永远挡住下面的元素）');
+
+  // ③ 样式：只动 transform / opacity（不碰 width / height / top / left，避免布局重排）。
+  const dashRule = (cssCode.match(/\.we-cp-dashboard \{[\s\S]*?\n  \}/) || [''])[0];
+  assert.ok(/transform: scale\(0\.92\)/.test(dashRule) && /opacity: 0;/.test(dashRule),
+    '起点态不是"缩在原点 + 透明"');
+  assert.ok(/\.we-cp-dashboard\.is-open \{[\s\S]{0,120}?transform: scale\(1\)/.test(cssCode),
+    '终态没有放回 scale(1)');
+  assert.ok(!/(transition|animation)[^;]*\b(width|height|top|left|margin|padding)\b/.test(dashRule),
+    '过渡里出现了触发布局重排的属性（只许 transform / opacity）');
+  assert.ok(/transition:\s*\n\s*transform 230ms cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(dashRule),
+    '展开曲线 / 时长不是 230ms cubic-bezier(.32,.72,0,1)');
+
+  // ④ 减弱动态效果：去掉位移与缩放，只留约 150ms 的淡入淡出（状态切换本身不能丢）。
+  // ⚠️ 样式表里有**多个** prefers-reduced-motion 块（别的组件也有），必须找
+  //    `.we-cp-dashboard` 规则**之后**的那一个 —— 用 indexOf 从文件头找会命中无关的那个。
+  const dashAt = cssCode.indexOf('.we-cp-dashboard {');
+  assert.ok(dashAt > 0, '样式里没有 .we-cp-dashboard 规则');
+  const reducedAt = cssCode.indexOf('@media (prefers-reduced-motion: reduce)', dashAt);
+  assert.ok(reducedAt > dashAt, '.we-cp-dashboard 之后没有 prefers-reduced-motion 分支');
+  // 取该 media 块**之后**的一段（块尾由嵌套花括号决定，正则贪婪匹配不可靠）。
+  const reduced = cssCode.slice(reducedAt, reducedAt + 400);
+  assert.ok(/\.we-cp-dashboard \{[\s\S]{0,80}?transform: none;/.test(reduced),
+    'reduced-motion 下没有去掉位移/缩放（transform 应为 none）');
+  assert.ok(/transition: opacity 150ms ease;/.test(reduced),
+    'reduced-motion 下没有只留 150ms 淡入淡出');
+
+  // ⑤ 负对照：把 beginClose 换回 setOpen(false)（退回硬切），判据必须判红。
+  const hardCut = popCode.replace(/const beginClose = \(\) => \{\s*\n\s*setOpen\(false\);\s*\n\s*setLeaving\(true\);\s*\n\s*\};/,
+    'const beginClose = () => { setOpen(false); };');
+  assert.notEqual(hardCut, popCode, '装置自检：负对照的变异必须真的落在源码上');
+  assert.equal(/const beginClose = \(\) => \{\s*\n\s*setOpen\(false\);\s*\n\s*setLeaving\(true\);/.test(hardCut), false,
+    'negative control：退回硬切后判据必须判红');
+  // 负对照②：去掉 transform-origin（面板从中心长出来，不再自 pill 展开）。
+  const noOrigin = popCode.replace(/transformOrigin: origin\.x \+ " " \+ origin\.y,/, '');
+  assert.notEqual(noOrigin, popCode, '装置自检：负对照②的变异必须真的落在源码上');
+  assert.equal(/transformOrigin: origin\.x \+ " " \+ origin\.y/.test(noOrigin), false,
+    'negative control②：去掉 transform-origin 后判据必须判红');
+  // 负对照③：过渡里混入 width（触发布局重排），判据必须判红。
+  const layoutAnim = dashRule.replace('transform 230ms cubic-bezier(0.32, 0.72, 0, 1),', 'transform 230ms cubic-bezier(0.32, 0.72, 0, 1), width 230ms ease,');
+  assert.notEqual(layoutAnim, dashRule, '装置自检：负对照③的变异必须真的落在源码上');
+  assert.ok(/(transition|animation)[^;]*\b(width|height|top|left|margin|padding)\b/.test(layoutAnim),
+    'negative control③：过渡里混入 width 时判据必须判红');
+
+  console.log('调色板 Dashboard 自 pill 展开（原点翻面 / 退场 / 只动 transform+opacity / reduced-motion）: ok');
+}
+
 console.log('\nALL CLIENT CHECKS DONE');
 }, 50);

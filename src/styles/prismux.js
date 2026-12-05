@@ -2035,6 +2035,30 @@ const CSS_PRISMUX = `
     gap: 10px;
     user-select: none;
     box-sizing: border-box;
+    /* 自触发 pill 的那一角长出来（模式 f —— 控件打开面板）：原点由 JS 按面板相对 pill 的
+       方位写进 transform-origin（默认右上；被挤到上方/左侧时翻面）。
+       起点态 = 缩在原点的 0.92 倍 + 透明；is-open 类把它放到终态。
+       只动 transform / opacity —— 不碰 width / height / top / left，避免布局重排。 */
+    transform: scale(0.92);
+    opacity: 0;
+    transition:
+      transform 230ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
+    /* 过渡期间不接收指针事件：面板还在缩放时点上去会命中错位的控件。 */
+    pointer-events: none;
+  }
+  .we-cp-dashboard.is-open {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* 减弱动态效果：去掉位移与缩放，只留约 150ms 的淡入淡出（状态切换本身不能丢）。 */
+  @media (prefers-reduced-motion: reduce) {
+    .we-cp-dashboard {
+      transform: none;
+      transition: opacity 150ms ease;
+    }
+    .we-cp-dashboard.is-open { transform: none; }
   }
   body[data-ds-dark-theme] .we-cp-dashboard {
     background: rgba(20, 24, 34, 0.96);

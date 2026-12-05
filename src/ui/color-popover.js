@@ -12,6 +12,12 @@
 
 const WE_COLOR_POPOVER_EVT = "we-color-popover-open";
 let weColorPopoverSeq = 0;
+/**
+ * 退场时长（ms）：与 src/styles/prismux.js 里 `.we-cp-dashboard` 的 transition 同值。
+ * 兜底定时器按它 + 60ms 收口 —— 少 60ms 会让定时器抢在 transitionend 之前卸载面板，
+ * 退场就白播了；多太多则面板在 DOM 上多留一拍（挡住下面的元素）。
+ */
+const WE_CP_EXIT_MS = 230;
 
 function weColorClamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
@@ -98,7 +104,15 @@ function WeColorPopoverPill(props) {
   const hueRef = React.useRef(null);
 
   const [open, setOpen] = React.useState(false);
+  // 关闭退场用：`open` 变 false 后面板还要在 DOM 上留一拍把缩放收回 pill，
+  // 不能立刻卸载（条件渲染硬切 = 面板凭空消失，用户会以为点错了）。
+  // `leaving` 只在退场那一拍为真；退场结束（transitionend / 兜底定时器）才卸载。
+  const [leaving, setLeaving] = React.useState(false);
   const [pos, setPos] = React.useState({ left: 16, top: 16 });
+  // 展开原点：面板自触发 pill 所在的那一角长出来（模式 f —— 控件打开面板）。
+  // 由 computePosition 已经算好的方位推出：面板在 pill 下方 ⇒ 原点在上边；被挤到上方 ⇒ 下边。
+  // 横向同理（右对齐 pill 的右沿 / 翻到左侧时贴左沿）。
+  const [origin, setOrigin] = React.useState({ x: "right", y: "top" });
   const [hsv, setHsv] = React.useState(() => weHexToHsv(displayColor));
   const [hexDraft, setHexDraft] = React.useState(() => weNormalizeHex(value) || displayColor);
 
@@ -123,31 +137,54 @@ function WeColorPopoverPill(props) {
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 800;
     let left = rect.right - popW;
-    if (left < 10) left = Math.min(rect.left, vw - popW - 10);
+    // 记下"面板是否被挤到 pill 上方 / 左侧" —— 展开原点要跟着翻面，
+    // 否则面板会从离 pill 最远的那一角长出来（看起来像凭空出现）。
+    let flippedX = false;
+    let flippedY = false;
+    if (left < 10) { flippedX = true; left = Math.min(rect.left, vw - popW - 10); }
     left = weColorClamp(left, 10, Math.max(10, vw - popW - 10));
     let top = rect.bottom + 8;
     if (top + popH > vh - 10 && rect.top - popH - 8 >= 10) {
+      flippedY = true;
       top = rect.top - popH - 8;
     } else {
       top = weColorClamp(top, 10, Math.max(10, vh - popH - 10));
     }
     setPos({ left: Math.round(left), top: Math.round(top) });
+    // 原点 = 面板上最靠近 pill 的那个角：默认右对齐（面板右沿贴 pill 右沿）、在 pill 下方；
+    // 翻面后取反。origin 只在方位真的变了时才写，避免每次 resize 都重渲染。
+    const nextOrigin = {
+      x: flippedX ? "left" : "right",
+      y: flippedY ? "bottom" : "top",
+    };
+    setOrigin((prev) => (prev.x === nextOrigin.x && prev.y === nextOrigin.y ? prev : nextOrigin));
+  };
+
+  /**
+   * 关闭 = 先播退场（面板缩回 pill），播完再卸载。
+   * 条件渲染硬切会让面板凭空消失，用户会以为点错了。
+   * ⚠️ 必须定义在下面那个 effect **之前**：effect 回调里引用它，而 const 有 TDZ ——
+   * 定义在后会抛 ReferenceError（effect 在 commit 后才跑，但闭包捕获的是同一个绑定）。
+   */
+  const beginClose = () => {
+    setOpen(false);
+    setLeaving(true);
   };
 
   React.useEffect(() => {
     if (!open || typeof window === "undefined" || typeof document === "undefined") return undefined;
     computePosition();
     const onOtherOpen = (ev) => {
-      if (ev && ev.detail !== idRef.current) setOpen(false);
+      if (ev && ev.detail !== idRef.current) beginClose();
     };
     const onDocDown = (ev) => {
       const t = ev && ev.target;
       if (popRef.current && popRef.current.contains(t)) return;
       if (triggerRef.current && triggerRef.current.contains(t)) return;
-      setOpen(false);
+      beginClose();
     };
     const onKey = (ev) => {
-      if (ev && ev.key === "Escape") setOpen(false);
+      if (ev && ev.key === "Escape") beginClose();
     };
     const onViewport = () => computePosition();
     window.addEventListener(WE_COLOR_POPOVER_EVT, onOtherOpen);
@@ -169,8 +206,20 @@ function WeColorPopoverPill(props) {
     if (!open && typeof window !== "undefined" && typeof CustomEvent === "function") {
       try { window.dispatchEvent(new CustomEvent(WE_COLOR_POPOVER_EVT, { detail: idRef.current })); } catch { /* ignore */ }
     }
-    setOpen((prev) => !prev);
+    if (open) { beginClose(); return; }
+    // 重开时先清掉退场标记：上一轮退场还没收口就被再次点开，面板要直接回到"展开"态。
+    setLeaving(false);
+    setOpen(true);
   };
+
+  // 退场收口：transitionend 是正路；定时器是兜底 —— reduced-motion 下没有位移/缩放过渡，
+  // transitionend 可能不来，面板会永远留在 DOM 上（挡住下面的元素）。
+  React.useEffect(() => {
+    if (!leaving) return undefined;
+    const done = () => setLeaving(false);
+    const timer = setTimeout(done, WE_CP_EXIT_MS + 60);
+    return () => { clearTimeout(timer); };
+  }, [leaving]);
 
   const commitHsv = (nextH, nextS, nextV, live) => {
     const clean = { h: ((nextH % 360) + 360) % 360, s: weColorClamp(nextS, 0, 1), v: weColorClamp(nextV, 0, 1) };
@@ -282,12 +331,23 @@ function WeColorPopoverPill(props) {
       onInput: (e) => onPick(e.target.value, true),
       onChange: (e) => onPick(e.target.value, false),
     }),
-    open && React.createElement("div", {
+    // `open || leaving`：关闭后还要在 DOM 上留一拍播退场（缩回 pill），不能条件渲染硬切。
+    // `is-open` / `is-leaving` 两个类由样式层决定过渡的起点与终点，JS 不做逐帧动画。
+    (open || leaving) && React.createElement("div", {
       ref: popRef,
-      className: "we-cp-dashboard",
+      className: "we-cp-dashboard" + (open && !leaving ? " is-open" : "") + (leaving ? " is-leaving" : ""),
       role: "dialog",
       "aria-label": inputTitle,
-      style: { left: pos.left + "px", top: pos.top + "px" },
+      style: {
+        left: pos.left + "px",
+        top: pos.top + "px",
+        transformOrigin: origin.x + " " + origin.y,
+      },
+      onTransitionEnd: (e) => {
+        // 只认面板自身的过渡：内部子元素（色相条光标、SV 光标）也会冒泡 transitionend，
+        // 不过滤的话退场会被提前收口。
+        if (e && e.target === popRef.current && leaving) setLeaving(false);
+      },
     },
       // ① 2D 饱和度/明度圆角画布
       React.createElement("div", {
