@@ -452,7 +452,7 @@ function pruneGlassSurfaces() {
   }
 }
 
-function syncGlassSurfaces(selection) {
+function syncGlassSurfacesCore(selection) {
   if (typeof document === "undefined" || !document.body || !document.defaultView) return;
   const win = document.defaultView;
   // 缺少可验证的几何能力就保留原生，不走定时轮询。
@@ -576,6 +576,21 @@ function disposeSurfaceState(state) {
 /** 高级兼容信息的数据源：不含宿主文本、DOM 引用或任意样式值。 */
 function weGlassSurfaceStatus() {
   return weSurfaceRuntime ? [...weSurfaceRuntime.records.values()].map(({ id, mode, reason }) => ({ id, mode, reason })) : [];
+}
+
+// #270：把整段表面同步的耗时记进主包的相位记录（跨 bundle 走 globalThis）。
+// 表面同步是已知最贵的一段（getClientRects / 观察者重建），stall 行靠它二分。
+function syncGlassSurfaces(selection) {
+  const now = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
+  const t0 = now();
+  try {
+    return syncGlassSurfacesCore(selection);
+  } finally {
+    try {
+      const mark = globalThis.__wePerfMark;
+      if (typeof mark === "function") mark("glass-surfaces", now() - t0);
+    } catch { /* 打点是增强，失败不影响表面同步 */ }
+  }
 }
 
 export { weResolveSurface, syncGlassSurfaces, disposeGlassSurfaces, pruneGlassSurfaces, weGlassSurfaceStatus };

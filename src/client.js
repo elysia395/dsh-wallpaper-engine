@@ -516,7 +516,28 @@ const selection = {
 };
 
 const listeners = new Set();
-function emit() { for (const fn of [...listeners]) fn(); }
+// #270：主线程相位打点（**只做归因，不参与任何渲染决策**）。
+// 全局单对象、不打数组、不建新对象 ⇒ 流式输出期每 token 一次 emit 也不带来可测开销。
+// 只记 ≥4ms 的相位：避免一串 1ms 的小 emit 把"卡顿时最后在跑什么"顶掉。
+// 玻璃子包（独立 bundle）与渲染页经 globalThis.__wePerfMark 写进同一份记录。
+const WE_PERF_LAST = { name: "", ms: 0, at: 0 };
+function wePerfMark(name, ms) {
+  try {
+    if (!(ms >= 4)) return;
+    WE_PERF_LAST.name = name;
+    WE_PERF_LAST.ms = Math.round(ms);
+    WE_PERF_LAST.at = Date.now();
+    globalThis.__wePerf = WE_PERF_LAST;
+  } catch { /* 打点失败绝不影响主路径 */ }
+}
+try { globalThis.__wePerfMark = wePerfMark; } catch { /* ignore */ }
+function emit() {
+  const t0 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+  try { for (const fn of [...listeners]) fn(); }
+  finally {
+    wePerfMark("emit", (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()) - t0);
+  }
+}
 function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 // ── 皮肤中心（dsh-skins）互操作已按族搬出 ───────────────────────────────────

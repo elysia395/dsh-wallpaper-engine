@@ -100,6 +100,17 @@ function applyLiveGuardFps(frame, until, now) {
   } catch { /* 渲染页内部异常：下一拍再试 */ }
 }
 
+// #270：把主包记的"最后一段够得上成本的相位"拼进 stall 行。没有记录时写 last=none ——
+// 这一格本身就是结论：长任务不在我们自己的同步路径里（宿主 DOM / React 提交）。
+function livePerfSuffix() {
+  try {
+    const last = globalThis.__wePerf;
+    if (!last || !last.name) return " last=none";
+    const age = Math.max(0, Date.now() - Number(last.at || 0));
+    return " last=" + last.name + ":" + last.ms + "ms@" + Math.round(age) + "ms";
+  } catch { return " last=none"; }
+}
+
 // 记录一次主线程停顿：进入/续期降帧窗口。只在**新进入**时写一行诊断，续期不刷屏。
 // #270 起分两态：玻璃开 ⇒ 照旧开窗降帧；玻璃关 ⇒ 只留证据、不降帧（对照组）。
 function noteLiveStall(ms, frame) {
@@ -115,14 +126,14 @@ function noteLiveStall(ms, frame) {
     const merged = liveGuardOffSuppressed ? " (+" + liveGuardOffSuppressed + ")" : "";
     liveGuardOffLoggedAt = now;
     liveGuardOffSuppressed = 0;
-    reportClientDiag("live-guard", "stall=" + Math.round(ms) + "ms glass=off" + merged);
+    reportClientDiag("live-guard", "stall=" + Math.round(ms) + "ms glass=off" + merged + livePerfSuffix());
     return;
   }
   const step = liveGuardStep(liveGuardUntil, now, true);
   liveGuardUntil = step.until;
   if (step.start) {
     reportClientDiag("live-guard",
-      "stall=" + Math.round(ms) + "ms glass=on → fps=" + liveGuardTargetFps() + " hold=" + (LIVE_GUARD_HOLD_MS / 1000) + "s");
+      "stall=" + Math.round(ms) + "ms glass=on → fps=" + liveGuardTargetFps() + " hold=" + (LIVE_GUARD_HOLD_MS / 1000) + "s" + livePerfSuffix());
   }
   applyLiveGuardFps(frame, step.until, now);
 }
