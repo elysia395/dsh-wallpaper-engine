@@ -862,6 +862,70 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   } catch (e) {
     console.log('  ✗ 详情降级判据 — ' + (e && e.message)); failed += 1;
   }
+
+  try {
+    // 降级结果**不许**吃满 5 分钟长缓存：一次网络抖动会让整页条目退化成
+    // tags=[] / type='unknown' 并卡满 5 分钟，期间按类型/标签筛选全部漏空。
+    // 判据（行为面）：降级结果在 degradedTtlMs 之后必须重新取数；正常结果仍走长 TTL。
+    const html = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://x/p.jpg"></a>'
+      + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123">Hello &amp; World</a> total_count\\":33952';
+    let browseCalls = 0;
+    const svc = createWorkshopService({
+      ttlMs: 5000,            // 正常结果的长 TTL
+      degradedTtlMs: 40,      // 降级结果的短 TTL
+      fetchImpl: async (url) => {
+        if (String(url).includes('GetPublishedFileDetails')) {
+          const err = new Error('boom'); err.name = 'AbortError'; throw err;
+        }
+        browseCalls += 1;
+        return { ok: true, status: 200, text: async () => html };
+      },
+    });
+    const a = await svc.search({ sort: 'trend', page: 1 });
+    assert.equal(a.degraded, true, '夹具应产生降级结果');
+    const afterFirst = browseCalls;
+    // 短 TTL 内：命中缓存（防同一瞬间的重复请求打爆上游）。
+    await svc.search({ sort: 'trend', page: 1 });
+    assert.equal(browseCalls, afterFirst, '短 TTL 内应当命中缓存');
+    // 短 TTL 过：必须重新取数（这正是修复点 —— 旧实现会卡满 ttlMs）。
+    await new Promise((r) => { setTimeout(r, 70); });
+    await svc.search({ sort: 'trend', page: 1 });
+    assert.ok(browseCalls > afterFirst, '降级结果过了短 TTL 仍命中长缓存（卡在 5 分钟档）');
+    console.log('  ✓ 异步：降级结果只吃短 TTL（' + browseCalls + ' 次取数），不会卡满长缓存');
+  } catch (e) {
+    console.log('  ✗ 降级缓存 TTL 判据 — ' + (e && e.message)); failed += 1;
+  }
+
+  try {
+    // 反向对照：正常（非降级）结果仍然走长 TTL —— 短 TTL 只作用于降级那一档。
+    const html = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://x/p.jpg"></a>'
+      + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123">Hello &amp; World</a> total_count\\":33952';
+    let browseCalls = 0;
+    const svc = createWorkshopService({
+      ttlMs: 5000,
+      degradedTtlMs: 40,
+      fetchImpl: async (url) => {
+        if (String(url).includes('GetPublishedFileDetails')) {
+          // 详情夹具：必须带 result: 1（fetchDetails 靠它判成功）且用 .json()（不是 .text()）。
+          return { ok: true, status: 200, json: async () => ({ response: { publishedfiledetails: [
+            { result: 1, publishedfileid: '123', title: 'Hello', tags: [{ tag: 'Anime' }], preview_url: 'https://x/p.jpg' },
+          ] } }) };
+        }
+        browseCalls += 1;
+        return { ok: true, status: 200, text: async () => html };
+      },
+    });
+    const a = await svc.search({ sort: 'trend', page: 1 });
+    assert.equal(a.degraded, false, '夹具应产生正常结果');
+    const afterFirst = browseCalls;
+    await new Promise((r) => { setTimeout(r, 70); });
+    await svc.search({ sort: 'trend', page: 1 });
+    assert.equal(browseCalls, afterFirst, '正常结果过了短 TTL 就被淘汰（短 TTL 误伤了正常档）');
+    console.log('  ✓ 异步：正常结果仍走长 TTL（短 TTL 只作用于降级档）');
+  } catch (e) {
+    console.log('  ✗ 正常结果 TTL 判据 — ' + (e && e.message)); failed += 1;
+  }
+
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();
