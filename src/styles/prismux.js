@@ -517,7 +517,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(147, 112, 219, 0.44);
     --we-base-top-rim: rgba(255, 255, 255, 0.88);
     --we-base-shell-solid: #efe6fc;
-    --we-base-overlay-tint: rgba(239, 230, 252, 0.44);
+    --we-base-overlay-tint: rgba(243, 237, 252, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cpath d='M174 36 L175.2 41 L180.2 42.2 L175.2 43.4 L174 48.4 L172.8 43.4 L167.8 42.2 L172.8 41 Z' fill='%237c3aed' fill-opacity='0.38'/%3E%3Cpath d='M52 146 L52.9 149.8 L56.7 150.7 L52.9 151.6 L52 155.4 L51.1 151.6 L47.3 150.7 L51.1 149.8 Z' fill='%23a855f7' fill-opacity='0.34'/%3E%3Ccircle cx='38' cy='48' r='1.2' fill='%237c3aed' fill-opacity='0.38'/%3E%3Ccircle cx='116' cy='28' r='0.9' fill='%236366f1' fill-opacity='0.34'/%3E%3Ccircle cx='196' cy='116' r='1.1' fill='%23a855f7' fill-opacity='0.36'/%3E%3Ccircle cx='82' cy='132' r='0.85' fill='%238b5cf6' fill-opacity='0.34'/%3E%3Ccircle cx='30' cy='186' r='1.05' fill='%23c026d3' fill-opacity='0.32'/%3E%3Ccircle cx='152' cy='188' r='0.95' fill='%237c3aed' fill-opacity='0.35'/%3E%3C/svg%3E"),
       radial-gradient(ellipse at 0 0, rgba(168, 142, 229, 0.32), transparent 65%),
@@ -539,7 +539,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(196, 166, 250, 0.48);
     --we-base-top-rim: rgba(226, 206, 255, 0.4);
     --we-base-shell-solid: #171228;
-    --we-base-overlay-tint: rgba(25, 19, 44, 0.46);
+    --we-base-overlay-tint: rgba(21, 18, 33, 0.26);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cpath d='M174 36 L175.2 41 L180.2 42.2 L175.2 43.4 L174 48.4 L172.8 43.4 L167.8 42.2 L172.8 41 Z' fill='%23f0c5ff' fill-opacity='0.52'/%3E%3Cpath d='M52 146 L52.9 149.8 L56.7 150.7 L52.9 151.6 L52 155.4 L51.1 151.6 L47.3 150.7 L51.1 149.8 Z' fill='%23c4b5fd' fill-opacity='0.44'/%3E%3Ccircle cx='38' cy='48' r='1.15' fill='%23f0c5ff' fill-opacity='0.52'/%3E%3Ccircle cx='116' cy='28' r='0.9' fill='%23c4b5fd' fill-opacity='0.46'/%3E%3Ccircle cx='196' cy='116' r='1.1' fill='%23e9d5ff' fill-opacity='0.44'/%3E%3Ccircle cx='82' cy='132' r='0.85' fill='%23a5b4fc' fill-opacity='0.44'/%3E%3Ccircle cx='30' cy='186' r='1.05' fill='%23f5d0fe' fill-opacity='0.46'/%3E%3Ccircle cx='152' cy='188' r='0.95' fill='%23c4b5fd' fill-opacity='0.48'/%3E%3Ccircle cx='132' cy='96' r='0.8' fill='%23ffffff' fill-opacity='0.36'/%3E%3C/svg%3E"),
       radial-gradient(ellipse at 0 0, rgba(168, 142, 229, 0.34), transparent 64%),
@@ -560,7 +560,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(16, 148, 108, 0.44);
     --we-base-top-rim: rgba(255, 255, 255, 0.88);
     --we-base-shell-solid: #e6f5ee;
-    --we-base-overlay-tint: rgba(230, 245, 238, 0.44);
+    --we-base-overlay-tint: rgba(238, 247, 243, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M52 44 L53.3 49.5 L58.8 50.8 L53.3 52.1 L52 57.6 L50.7 52.1 L45.2 50.8 L50.7 49.5 Z' fill='%23059669' fill-opacity='0.38'/%3E%3Cpath d='M184 152 L185 156.2 L189.2 157.2 L185 158.2 L184 162.4 L183 158.2 L178.8 157.2 L183 156.2 Z' fill='%230d9488' fill-opacity='0.36'/%3E%3Ccircle cx='152' cy='50' r='4.4' fill='%2310b981' fill-opacity='0.14'/%3E%3Ccircle cx='152' cy='50' r='1.2' fill='%23059669' fill-opacity='0.4'/%3E%3Ccircle cx='96' cy='128' r='3.8' fill='%2314b8a6' fill-opacity='0.13'/%3E%3Ccircle cx='96' cy='128' r='1.1' fill='%230d9488' fill-opacity='0.38'/%3E%3Ccircle cx='36' cy='192' r='1.05' fill='%23059669' fill-opacity='0.36'/%3E%3Ccircle cx='208' cy='76' r='0.95' fill='%2310b981' fill-opacity='0.34'/%3E%3Ccircle cx='138' cy='206' r='1' fill='%230d9488' fill-opacity='0.34'/%3E%3C/svg%3E"),
       linear-gradient(128deg, rgba(16, 185, 129, 0.24) 0%, rgba(20, 184, 166, 0.14) 38%, transparent 66%),
@@ -582,7 +582,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(74, 222, 168, 0.46);
     --we-base-top-rim: rgba(167, 243, 208, 0.38);
     --we-base-shell-solid: #0d1d1a;
-    --we-base-overlay-tint: rgba(11, 30, 26, 0.48);
+    --we-base-overlay-tint: rgba(13, 25, 23, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M52 44 L53.3 49.5 L58.8 50.8 L53.3 52.1 L52 57.6 L50.7 52.1 L45.2 50.8 L50.7 49.5 Z' fill='%23a7f3d0' fill-opacity='0.54'/%3E%3Cpath d='M184 152 L185 156.2 L189.2 157.2 L185 158.2 L184 162.4 L183 158.2 L178.8 157.2 L183 156.2 Z' fill='%236ee7b7' fill-opacity='0.46'/%3E%3Ccircle cx='152' cy='50' r='4.4' fill='%2334d399' fill-opacity='0.16'/%3E%3Ccircle cx='152' cy='50' r='1.2' fill='%23a7f3d0' fill-opacity='0.54'/%3E%3Ccircle cx='96' cy='128' r='3.8' fill='%232dd4bf' fill-opacity='0.15'/%3E%3Ccircle cx='96' cy='128' r='1.1' fill='%2399f6e4' fill-opacity='0.48'/%3E%3Ccircle cx='36' cy='192' r='3.4' fill='%2334d399' fill-opacity='0.14'/%3E%3Ccircle cx='36' cy='192' r='1.05' fill='%23a7f3d0' fill-opacity='0.46'/%3E%3Ccircle cx='208' cy='76' r='0.95' fill='%236ee7b7' fill-opacity='0.42'/%3E%3Ccircle cx='138' cy='206' r='1' fill='%235eead4' fill-opacity='0.44'/%3E%3C/svg%3E"),
       linear-gradient(128deg, rgba(16, 185, 129, 0.28) 0%, rgba(45, 212, 191, 0.16) 36%, transparent 64%),
@@ -603,7 +603,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(212, 108, 156, 0.44);
     --we-base-top-rim: rgba(255, 255, 255, 0.88);
     --we-base-shell-solid: #faecf3;
-    --we-base-overlay-tint: rgba(250, 236, 243, 0.44);
+    --we-base-overlay-tint: rgba(251, 241, 245, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M56 46 C62.5 47.8 63.8 55 56.8 60.2 C51 55.6 50.5 49.2 56 46 Z' fill='%23db2777' fill-opacity='0.27'/%3E%3Cpath d='M180 116 C185.2 117.6 186 123.4 180.5 127.6 C175.8 123.8 175.5 118.6 180 116 Z' fill='%23ec4899' fill-opacity='0.26'/%3E%3Cpath d='M96 186 C100.8 187.4 101.6 192.8 96.6 196.6 C92.4 193.2 92 188.4 96 186 Z' fill='%23e11d48' fill-opacity='0.25'/%3E%3Cpath d='M144 58 L145.1 62.5 L149.6 63.6 L145.1 64.7 L144 69.2 L142.9 64.7 L138.4 63.6 L142.9 62.5 Z' fill='%23be185d' fill-opacity='0.34'/%3E%3Cpath d='M48 148 L48.8 151.6 L52.4 152.4 L48.8 153.2 L48 156.8 L47.2 153.2 L43.6 152.4 L47.2 151.6 Z' fill='%230284c7' fill-opacity='0.28'/%3E%3Ccircle cx='208' cy='46' r='1.05' fill='%23db2777' fill-opacity='0.32'/%3E%3Ccircle cx='118' cy='114' r='0.9' fill='%23ec4899' fill-opacity='0.3'/%3E%3Ccircle cx='202' cy='200' r='1.05' fill='%23db2777' fill-opacity='0.3'/%3E%3C/svg%3E"),
       linear-gradient(132deg, rgba(244, 114, 182, 0.24) 0%, rgba(192, 132, 252, 0.14) 40%, transparent 68%),
@@ -625,7 +625,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(244, 165, 206, 0.48);
     --we-base-top-rim: rgba(253, 218, 236, 0.38);
     --we-base-shell-solid: #1e121c;
-    --we-base-overlay-tint: rgba(34, 18, 32, 0.48);
+    --we-base-overlay-tint: rgba(26, 17, 25, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M56 46 C62.5 47.8 63.8 55 56.8 60.2 C51 55.6 50.5 49.2 56 46 Z' fill='%23f9a8d4' fill-opacity='0.36'/%3E%3Cpath d='M180 116 C185.2 117.6 186 123.4 180.5 127.6 C175.8 123.8 175.5 118.6 180 116 Z' fill='%23fbcfe8' fill-opacity='0.34'/%3E%3Cpath d='M96 186 C100.8 187.4 101.6 192.8 96.6 196.6 C92.4 193.2 92 188.4 96 186 Z' fill='%23f472b6' fill-opacity='0.34'/%3E%3Cpath d='M144 58 L145.1 62.5 L149.6 63.6 L145.1 64.7 L144 69.2 L142.9 64.7 L138.4 63.6 L142.9 62.5 Z' fill='%23fce7f3' fill-opacity='0.48'/%3E%3Cpath d='M48 148 L48.8 151.6 L52.4 152.4 L48.8 153.2 L48 156.8 L47.2 153.2 L43.6 152.4 L47.2 151.6 Z' fill='%23e0f2fe' fill-opacity='0.44'/%3E%3Ccircle cx='208' cy='46' r='1.05' fill='%23fce7f3' fill-opacity='0.46'/%3E%3Ccircle cx='118' cy='114' r='0.9' fill='%23fbcfe8' fill-opacity='0.42'/%3E%3Ccircle cx='202' cy='200' r='1.05' fill='%23f9a8d4' fill-opacity='0.42'/%3E%3C/svg%3E"),
       linear-gradient(132deg, rgba(244, 114, 182, 0.28) 0%, rgba(251, 146, 178, 0.14) 38%, transparent 66%),
@@ -646,7 +646,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(24, 134, 196, 0.44);
     --we-base-top-rim: rgba(255, 255, 255, 0.88);
     --we-base-shell-solid: #e4f3fc;
-    --we-base-overlay-tint: rgba(228, 243, 252, 0.44);
+    --we-base-overlay-tint: rgba(237, 246, 252, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cpath d='M0 64 C52 30 100 88 156 58 C196 36 230 52 260 64' fill='none' stroke='%230284c7' stroke-width='1' stroke-opacity='0.28'/%3E%3Cpath d='M0 84 C64 112 118 50 178 82 C214 100 240 92 260 84' fill='none' stroke='%230891b2' stroke-width='0.9' stroke-opacity='0.24'/%3E%3Cpath d='M0 192 C56 164 112 214 168 184 C206 164 236 180 260 192' fill='none' stroke='%230ea5e9' stroke-width='0.95' stroke-opacity='0.26'/%3E%3Cpath d='M0 212 C68 234 128 178 192 206 C224 220 244 216 260 212' fill='none' stroke='%230284c7' stroke-width='0.85' stroke-opacity='0.22'/%3E%3Ccircle cx='92' cy='72' r='1.2' fill='%230284c7' fill-opacity='0.36'/%3E%3Ccircle cx='172' cy='66' r='1' fill='%230891b2' fill-opacity='0.34'/%3E%3Ccircle cx='132' cy='194' r='1.15' fill='%230284c7' fill-opacity='0.35'/%3E%3C/svg%3E"),
       linear-gradient(126deg, rgba(56, 189, 248, 0.24) 0%, rgba(6, 182, 212, 0.14) 38%, transparent 66%),
@@ -668,7 +668,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(96, 196, 252, 0.48);
     --we-base-top-rim: rgba(186, 230, 253, 0.38);
     --we-base-shell-solid: #0a192c;
-    --we-base-overlay-tint: rgba(10, 28, 50, 0.48);
+    --we-base-overlay-tint: rgba(12, 23, 36, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cpath d='M0 64 C52 30 100 88 156 58 C196 36 230 52 260 64' fill='none' stroke='%237dd3fc' stroke-width='1.05' stroke-opacity='0.36'/%3E%3Cpath d='M0 84 C64 112 118 50 178 82 C214 100 240 92 260 84' fill='none' stroke='%2338bdf8' stroke-width='0.9' stroke-opacity='0.3'/%3E%3Cpath d='M0 192 C56 164 112 214 168 184 C206 164 236 180 260 192' fill='none' stroke='%2322d3ee' stroke-width='0.95' stroke-opacity='0.32'/%3E%3Cpath d='M0 212 C68 234 128 178 192 206 C224 220 244 216 260 212' fill='none' stroke='%237dd3fc' stroke-width='0.85' stroke-opacity='0.26'/%3E%3Ccircle cx='92' cy='72' r='1.25' fill='%23e0f2fe' fill-opacity='0.52'/%3E%3Ccircle cx='172' cy='66' r='1' fill='%23bae6fd' fill-opacity='0.46'/%3E%3Ccircle cx='132' cy='194' r='1.2' fill='%23e0f2fe' fill-opacity='0.48'/%3E%3Ccircle cx='220' cy='132' r='0.9' fill='%2367e8f9' fill-opacity='0.44'/%3E%3C/svg%3E"),
       linear-gradient(126deg, rgba(14, 165, 233, 0.3) 0%, rgba(6, 182, 212, 0.16) 36%, transparent 64%),
@@ -689,7 +689,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(180, 118, 36, 0.44);
     --we-base-top-rim: rgba(255, 255, 255, 0.88);
     --we-base-shell-solid: #f7f0e2;
-    --we-base-overlay-tint: rgba(247, 240, 226, 0.44);
+    --we-base-overlay-tint: rgba(248, 244, 235, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cpath d='M18 202 A166 166 0 0 1 208 28' fill='none' stroke='%23b45309' stroke-width='0.9' stroke-opacity='0.3'/%3E%3Cpath d='M62 238 A142 142 0 0 1 236 82' fill='none' stroke='%23d97706' stroke-width='0.8' stroke-opacity='0.24' stroke-dasharray='36 12 6 10'/%3E%3Cpath d='M198 42 A5.8 5.8 0 1 0 203.2 51.2 A4.5 4.5 0 1 1 198 42 Z' fill='%23b45309' fill-opacity='0.36'/%3E%3Cpath d='M68 72 L69.1 76.4 L73.5 77.5 L69.1 78.6 L68 83 L66.9 78.6 L62.5 77.5 L66.9 76.4 Z' fill='%23b45309' fill-opacity='0.36'/%3E%3Ccircle cx='138' cy='114' r='1.1' fill='%23b45309' fill-opacity='0.34'/%3E%3Ccircle cx='44' cy='160' r='0.95' fill='%23d97706' fill-opacity='0.32'/%3E%3Ccircle cx='184' cy='192' r='1.15' fill='%23b45309' fill-opacity='0.34'/%3E%3C/svg%3E"),
       radial-gradient(440px 250px at 88% -2%, rgba(245, 180, 76, 0.28), transparent 62%),
@@ -710,7 +710,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(245, 200, 118, 0.48);
     --we-base-top-rim: rgba(254, 236, 186, 0.38);
     --we-base-shell-solid: #1a1621;
-    --we-base-overlay-tint: rgba(28, 22, 34, 0.48);
+    --we-base-overlay-tint: rgba(23, 20, 29, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cpath d='M18 202 A166 166 0 0 1 208 28' fill='none' stroke='%23f5c876' stroke-width='0.95' stroke-opacity='0.38'/%3E%3Cpath d='M62 238 A142 142 0 0 1 236 82' fill='none' stroke='%23eab308' stroke-width='0.8' stroke-opacity='0.3' stroke-dasharray='36 12 6 10'/%3E%3Cpath d='M198 42 A5.8 5.8 0 1 0 203.2 51.2 A4.5 4.5 0 1 1 198 42 Z' fill='%23fde68a' fill-opacity='0.46'/%3E%3Cpath d='M68 72 L69.1 76.4 L73.5 77.5 L69.1 78.6 L68 83 L66.9 78.6 L62.5 77.5 L66.9 76.4 Z' fill='%23fef08a' fill-opacity='0.48'/%3E%3Ccircle cx='138' cy='114' r='1.1' fill='%23fde68a' fill-opacity='0.48'/%3E%3Ccircle cx='44' cy='160' r='0.95' fill='%23fcd34d' fill-opacity='0.44'/%3E%3Ccircle cx='184' cy='192' r='1.15' fill='%23fde68a' fill-opacity='0.46'/%3E%3Ccircle cx='226' cy='128' r='0.85' fill='%23fef3c7' fill-opacity='0.42'/%3E%3C/svg%3E"),
       radial-gradient(440px 250px at 88% -2%, rgba(245, 190, 96, 0.32), transparent 62%),
@@ -730,7 +730,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(114, 98, 186, 0.4);
     --we-base-top-rim: rgba(255, 255, 255, 0.94);
     --we-base-shell-solid: #ece9f5;
-    --we-base-overlay-tint: rgba(236, 233, 245, 0.46);
+    --we-base-overlay-tint: rgba(240, 237, 247, 0.3);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 420'%3E%3Cdefs%3E%3ClinearGradient id='ovsL' x1='0' y1='0' x2='0.8' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.52'/%3E%3Cstop offset='42%25' stop-color='%237864c8' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%234c3d94' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-24 96 C64 42 152 156 296 74 L296 122 C156 196 66 94 -24 146 Z' fill='url(%23ovsL)'/%3E%3Cpath d='M-24 96 C64 42 152 156 296 74' fill='none' stroke='%236d5ab8' stroke-width='0.75' stroke-opacity='0.22'/%3E%3Cpath d='M206 58 L207 62.2 L211.2 63.2 L207 64.2 L206 68.4 L205 64.2 L200.8 63.2 L205 62.2 Z' fill='%236d5ab8' fill-opacity='0.28'/%3E%3Ccircle cx='58' cy='286' r='0.95' fill='%235b4aa3' fill-opacity='0.24'/%3E%3Ccircle cx='216' cy='342' r='0.8' fill='%236d5ab8' fill-opacity='0.22'/%3E%3C/svg%3E"),
       radial-gradient(480px 300px at 8% -4%, rgba(124, 108, 202, 0.2), transparent 64%),
@@ -749,7 +749,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(182, 168, 242, 0.44);
     --we-base-top-rim: rgba(236, 232, 255, 0.38);
     --we-base-shell-solid: #090712;
-    --we-base-overlay-tint: rgba(9, 7, 18, 0.56);
+    --we-base-overlay-tint: rgba(13, 10, 22, 0.34);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 420'%3E%3Cdefs%3E%3ClinearGradient id='ovsD' x1='0' y1='0' x2='0.85' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e8e4ff' stop-opacity='0.14'/%3E%3Cstop offset='40%25' stop-color='%239b87f5' stop-opacity='0.11'/%3E%3Cstop offset='100%25' stop-color='%232e2459' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='ovsD2' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23c4b5fd' stop-opacity='0.09'/%3E%3Cstop offset='100%25' stop-color='%231e183b' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-24 92 C66 36 154 152 296 68 L296 134 C156 208 66 102 -24 158 Z' fill='url(%23ovsD)'/%3E%3Cpath d='M-24 92 C66 36 154 152 296 68' fill='none' stroke='%23e6e1ff' stroke-width='0.7' stroke-opacity='0.24'/%3E%3Cpath d='M-24 278 C82 228 176 318 296 254 L296 306 C174 364 80 282 -24 330 Z' fill='url(%23ovsD2)'/%3E%3Cpath d='M206 58 L207 62.2 L211.2 63.2 L207 64.2 L206 68.4 L205 64.2 L200.8 63.2 L205 62.2 Z' fill='%23ede9ff' fill-opacity='0.44'/%3E%3Ccircle cx='58' cy='286' r='1' fill='%23dcd6ff' fill-opacity='0.34'/%3E%3Ccircle cx='216' cy='342' r='0.8' fill='%23b8a6f7' fill-opacity='0.3'/%3E%3C/svg%3E"),
       radial-gradient(500px 300px at 8% -6%, rgba(132, 114, 218, 0.24), transparent 62%),
@@ -771,7 +771,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(56, 174, 224, 0.46);
     --we-base-top-rim: rgba(255, 255, 255, 0.92);
     --we-base-shell-solid: #e4f5fd;
-    --we-base-overlay-tint: rgba(228, 245, 253, 0.44);
+    --we-base-overlay-tint: rgba(237, 248, 253, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M58 40 L59.4 46.2 L65.6 47.6 L59.4 49 L58 55.2 L56.6 49 L50.4 47.6 L56.6 46.2 Z' fill='%230284c7' fill-opacity='0.38'/%3E%3Cpath d='M186 142 L187.1 146.8 L191.9 147.9 L187.1 149 L186 153.8 L184.9 149 L180.1 147.9 L184.9 146.8 Z' fill='%230891b2' fill-opacity='0.36'/%3E%3Cpath d='M126 84 L126.9 87.8 L130.7 88.7 L126.9 89.6 L126 93.4 L125.1 89.6 L121.3 88.7 L125.1 87.8 Z' fill='%230ea5e9' fill-opacity='0.34'/%3E%3Cpath d='M16 196 L112 148 M128 96 L224 48' stroke='%230891b2' stroke-width='0.75' stroke-opacity='0.22'/%3E%3Ccircle cx='162' cy='38' r='1.1' fill='%230284c7' fill-opacity='0.34'/%3E%3Ccircle cx='88' cy='178' r='1.15' fill='%230891b2' fill-opacity='0.34'/%3E%3Ccircle cx='212' cy='204' r='1' fill='%230284c7' fill-opacity='0.32'/%3E%3C/svg%3E"),
       linear-gradient(116deg, rgba(125, 226, 255, 0.32) 0%, rgba(186, 244, 255, 0.2) 38%, transparent 66%),
@@ -791,7 +791,7 @@ const CSS_PRISMUX = `
     --we-base-rim: rgba(165, 238, 255, 0.52);
     --we-base-top-rim: rgba(224, 249, 255, 0.44);
     --we-base-shell-solid: #0a1a2a;
-    --we-base-overlay-tint: rgba(11, 30, 46, 0.48);
+    --we-base-overlay-tint: rgba(11, 22, 34, 0.28);
     --we-base-overlay-bg:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cpath d='M58 40 L59.4 46.2 L65.6 47.6 L59.4 49 L58 55.2 L56.6 49 L50.4 47.6 L56.6 46.2 Z' fill='%23e0f7ff' fill-opacity='0.54'/%3E%3Cpath d='M186 142 L187.1 146.8 L191.9 147.9 L187.1 149 L186 153.8 L184.9 149 L180.1 147.9 L184.9 146.8 Z' fill='%23bae6fd' fill-opacity='0.48'/%3E%3Cpath d='M126 84 L126.9 87.8 L130.7 88.7 L126.9 89.6 L126 93.4 L125.1 89.6 L121.3 88.7 L125.1 87.8 Z' fill='%23cffafe' fill-opacity='0.46'/%3E%3Cpath d='M16 196 L112 148 M128 96 L224 48' stroke='%23a5f3fc' stroke-width='0.8' stroke-opacity='0.3'/%3E%3Ccircle cx='162' cy='38' r='1.2' fill='%23f0fdff' fill-opacity='0.54'/%3E%3Ccircle cx='88' cy='178' r='1.15' fill='%23a5f3fc' fill-opacity='0.46'/%3E%3Ccircle cx='212' cy='204' r='1' fill='%23e0f7ff' fill-opacity='0.44'/%3E%3C/svg%3E"),
       linear-gradient(116deg, rgba(165, 243, 252, 0.32) 0%, rgba(125, 226, 255, 0.2) 38%, transparent 66%),
@@ -927,12 +927,18 @@ const CSS_PRISMUX = `
       var(--we-readability-base, #0d1524) calc(var(--we-readability-floor, 0.59) * 100%),
       color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-left-sidebar-alpha) * 100%), transparent) calc((1 - var(--we-readability-floor, 0.59)) * 100%));
   }
-  /* Non-pure Theme Substrate owns the shell glass base color (bypasses manual glassColor so substrate hue & optical craft stay crisp and unmuddied) */
-  body[data-we-glass-page][data-we-theme-base]:not([data-we-theme-base="pure"]) [data-we-shell-backdrop="1"],
-  body[data-ds-dark-theme][data-we-glass-page][data-we-theme-base]:not([data-we-theme-base="pure"]) [data-we-shell-backdrop="1"] {
-    background-color: color-mix(in srgb,
-      var(--we-base-shell-solid, #0c0d11) calc(max(var(--we-left-sidebar-alpha), 0.4) * 100%),
-      transparent);
+  /* #491 Non-pure Theme Substrate owns the shell glass base color: bypass manual glassColor so the
+     substrate hue & optical craft stay crisp, but keep the 玻璃透明度 slider meaningful —
+     --we-glass-alpha is 0.25 (slider 0%, most solid) → 0.10 (100%, most transparent); +0.30 gives
+     0.55 → 0.40, monotone, floor 0.40 preserved. The old max(--we-left-sidebar-alpha, 0.4) never
+     varied (that variable tops out at 0.25). Gated on backdrop-filter support + the no-blur fallback
+     so the 92%-opaque fallback still wins on engines without a blur kernel. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body[data-we-glass-page][data-we-theme-base]:not([data-we-theme-base="pure"]):not([data-we-glass-fallback]) [data-we-shell-backdrop="1"] {
+      background-color: color-mix(in srgb,
+        var(--we-base-shell-solid, #0c0d11) calc((var(--we-glass-alpha, 0.25) + 0.30) * 100%),
+        transparent);
+    }
   }
   body[data-we-glass-fallback] [data-we-shell-backdrop="1"] {
     background-color: color-mix(in srgb, var(--we-readability-base, #ffffff) 92%, transparent);
