@@ -146,6 +146,7 @@
     "themeMode": "glass",
     "glassThemeBase": "emerald-stars",
     "glassInnerCornersBeta": true,
+    "glassBetaStatusDock": true,
     "thinkingIndicatorEnabled": true,
     "thinkingIndicatorMode": "default",
     "thinkingIndicatorSize": 36,
