@@ -39,7 +39,7 @@ import {
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
   __aclTestSeam,
 } from '../lib/download-manager.js';
-import { WORKSHOP_MAX_BYTES } from '../lib/routes/workshop.js';
+import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage } from '../lib/routes/workshop.js';
 
 // 文本判据的取文面：扫码登录族已搬到 download-manager-qr.js ⇒ 两个文件拼起来读，
 // 否则「函数在哪个文件」一搬，判据就只剩一半源码（会静默变绿）。
@@ -686,8 +686,144 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   assert.ok(h.includes('function onWorkshopQrConsole'), '缺少 onWorkshopQrConsole 处理器');
 });
 
+// ── ⑤ /workshop/preview 封面代理的三条边界 ────────────────────────────────
+// 这个端点此前零守卫覆盖。旧实现有三处可被利用的面：
+//   ① 无超时 ⇒ 上游挂住时永久占 socket；
+//   ② 8 MiB 上限在 `await resp.arrayBuffer()` **之后**才判 ⇒ chunked 响应先把堆撑爆；
+//   ③ 主机白名单只看后缀 `steamusercontent.com`，DNS 可把该域名解析到 127.0.0.1
+//      （DNS rebinding）⇒ 宿主回吐本机响应字节。
+//
+// ⚠️ 为什么用**行为**判据而不是只读源码字符串：变异实测证明，字符串判据咬不住
+//    「字面量还在、但执行路径被改掉」的变异 —— 把 `resp.body` 换成 null（逼主路径
+//    回落 arrayBuffer）或把 signal 从 init 里删掉，源码里 `body.getReader()` 与
+//    `AbortSignal.timeout(` 两个字面量都还在，字符串判据照样绿。
+{
+  const routesSrc = readFileSync(new URL('../lib/routes/workshop.js', import.meta.url), 'utf8');
+  const code = routesSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+  check('/preview 代理：调用的拒绝被接住（不产生 unhandled rejection）', () => {
+    assert.ok(/proxyImage\(target, res\)\.catch\(/.test(code), '调用点没有 catch');
+  });
+  check('isPreviewPrivateHost 行为：私网/环回全判真，公网与普通域名判假', () => {
+    for (const bad of ['127.0.0.1', '10.1.2.3', '0.0.0.0', '192.168.1.1', '169.254.169.254',
+      '172.16.0.1', '172.31.255.255', '100.64.0.1', '::1', '::', 'fd00::1', 'fe80::1',
+      '::ffff:127.0.0.1', '::127.0.0.1']) {
+      assert.equal(isPreviewPrivateHost(bad), true, '应为私网：' + bad);
+    }
+    for (const ok of ['8.8.8.8', '1.1.1.1', '172.15.0.1', '172.32.0.1', '100.63.255.255',
+      '2001:4860:4860::8888', 'images.steamusercontent.com', 'steamusercontent.com']) {
+      assert.equal(isPreviewPrivateHost(ok), false, '不应判私网：' + ok);
+    }
+    assert.equal(isPreviewPrivateHost(''), true, '空主机名应判真（拒绝）');
+  });
+}
+
 // 异步那一项单独收尾（check 是同步的，async fn 会返回 Promise ⇒ 手动跑一遍）
 (async () => {
+  // ── /preview 代理的三条边界（**行为**判据，注入 fetch / lookup）──────────────
+  // 最小应答夹具：记状态码、头与 body。
+  const mkPreviewRes = () => {
+    const out = { statusCode: 200, headers: {}, body: '', ended: false };
+    out.setHeader = (k, v) => { out.headers[k.toLowerCase()] = v; };
+    out.end = (text) => { out.body = text == null ? '' : String(text); out.ended = true; };
+    return out;
+  };
+  const publicLookup = async () => [{ address: '104.18.0.1', family: 4 }];
+  const TARGET = new URL('https://images.steamusercontent.com/ugc/1/2.jpg');
+  /** 造一个带流式 body 的假 Response（chunked：不给 content-length）。 */
+  const streamingResp = (chunks, { status = 200, headers = {} } = {}) => {
+    const out = {
+      cancels: 0,
+      ok: status >= 200 && status < 300,
+      status,
+      headers: { get: (k) => (k.toLowerCase() in headers ? headers[k.toLowerCase()] : null) },
+      body: null,
+      // 旧实现走的那条路：只要它被调用就说明主路径回落了（判据据此判红）。
+      async arrayBuffer() { throw new Error('arrayBuffer 被调用了 —— 主路径没有走流式计闸'); },
+    };
+    out.body = {
+      getReader() {
+        let i = 0;
+        let cancelled = false;
+        return {
+          async read() {
+            if (cancelled || i >= chunks.length) return { done: true, value: undefined };
+            const value = chunks[i]; i += 1;
+            return { done: false, value };
+          },
+          async cancel() { cancelled = true; out.cancels += 1; },
+        };
+      },
+    };
+    return out;
+  };
+
+  try {
+    // ① 超时：注入的 fetch 必须收到一个 signal。
+    let seenInit = null;
+    const res1 = mkPreviewRes();
+    await proxyImage(TARGET, res1, {
+      lookupImpl: publicLookup,
+      fetchImpl: async (_u, init) => { seenInit = init; return streamingResp([new Uint8Array([1, 2, 3])]); },
+    });
+    assert.ok(seenInit && seenInit.signal, 'fetch 没有收到 signal（无整体超时）');
+    assert.equal(seenInit.redirect, 'manual', '丢了 redirect: manual');
+    assert.equal(res1.body, '', '正常小响应没有原样回吐');
+    console.log('  ✓ /preview：fetch 收到超时 signal，且不跟随重定向');
+  } catch (e) { console.log('  ✗ /preview 超时判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ② 流式计闸：超限必须**边读边拒**，且不许回落 arrayBuffer。
+    const big = 9 * 1024 * 1024;   // > 8 MiB
+    const chunk = new Uint8Array(1024 * 1024);
+    const chunks = Array.from({ length: Math.ceil(big / chunk.length) }, () => chunk);
+    let reads = 0;
+    const resp = streamingResp(chunks);
+    const origGetReader = resp.body.getReader.bind(resp.body);
+    resp.body.getReader = () => {
+      const r = origGetReader();
+      const origRead = r.read.bind(r);
+      r.read = async () => { reads += 1; return origRead(); };
+      return r;
+    };
+    const res2 = mkPreviewRes();
+    await proxyImage(TARGET, res2, { lookupImpl: publicLookup, fetchImpl: async () => resp });
+    assert.equal(res2.statusCode, 502, '超限没有回 502');
+    assert.equal(res2.body, 'too large');
+    // 读满 8 MiB 就该停：9 次 1MiB 分片里，第 9 次读到即超限 ⇒ 远小于"读完整包"。
+    assert.ok(reads <= 9, `没有边读边拒（读了 ${reads} 个分片）`);
+    // 超限后必须 cancel 读取器：不 cancel 的话上游还在往这条连接灌字节，
+    // 宿主侧的 socket 与缓冲继续被占（"已拒"与"已停"是两件事）。
+    assert.equal(resp.cancels, 1, `超限后没有 cancel 读取器（cancels=${resp.cancels}）`);
+    console.log('  ✓ /preview：超限在流式读取中途就拒（' + reads + ' 个分片）并 cancel，未回落 arrayBuffer');
+  } catch (e) { console.log('  ✗ /preview 流式计闸判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ③ 私网校验：DNS 解析到环回 ⇒ 拒绝，且**不发起** fetch。
+    let fetched = false;
+    const res3 = mkPreviewRes();
+    await proxyImage(TARGET, res3, {
+      lookupImpl: async () => [{ address: '127.0.0.1', family: 4 }],
+      fetchImpl: async () => { fetched = true; return streamingResp([]); },
+    });
+    assert.equal(res3.statusCode, 502, '私网地址没有回 502');
+    assert.equal(fetched, false, '私网地址仍然发起了 fetch（DNS rebinding 可用）');
+    console.log('  ✓ /preview：DNS 解析到环回即拒，且不发起 fetch');
+  } catch (e) { console.log('  ✗ /preview 私网校验判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ③b 多个答案里只要有一个是私网就拒（rebinding 常用"混合答案"绕过单点校验）。
+    let fetched = false;
+    const res4 = mkPreviewRes();
+    await proxyImage(TARGET, res4, {
+      lookupImpl: async () => [{ address: '104.18.0.1', family: 4 }, { address: '169.254.169.254', family: 4 }],
+      fetchImpl: async () => { fetched = true; return streamingResp([]); },
+    });
+    assert.equal(res4.statusCode, 502, '混合答案里的私网项没有被拒');
+    assert.equal(fetched, false, '混合答案仍然发起了 fetch');
+    console.log('  ✓ /preview：混合 DNS 答案里任一私网即拒');
+  } catch (e) { console.log('  ✗ /preview 混合答案判据 — ' + (e && e.message)); failed += 1; }
+
   try {
     process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
     const dm = createDownloadManager({ detectBin: () => null });
