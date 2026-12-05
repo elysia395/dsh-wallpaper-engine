@@ -32,15 +32,15 @@ import {
   DEPOTDL_VERSION, EXPECTED_DOWNLOAD_BYTES, LICENSE, SOURCE,
   platformAsset, downloadUrl, resolveDownloadUrl, withPrefix, GH_PROXY_PREFIXES, binFileName, installDir, managedBinPath, homeDir,
   ASSET_SHA256, sha256Hex, assertAssetDigest,
-  whichOnPath, probeVersion, detectDepotDownloader, unzipEntries,
-  installDepotDownloader, detectCached, invalidateDetectCache, toolStatus,
+  whichOnPath, whichOnPathAsync, probeVersion, detectDepotDownloader, detectDepotDownloaderAsync, unzipEntries,
+  installDepotDownloader, detectCached, detectCachedAsync, invalidateDetectCache, toolStatus, __detectTestSeam,
 } from '../lib/depotdl.js';
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
   __aclTestSeam,
 } from '../lib/download-manager.js';
-import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage } from '../lib/routes/workshop.js';
+import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage, registerWorkshopRoutes } from '../lib/routes/workshop.js';
 import { stripComments } from './tools/js-text.mjs';
 
 // 文本判据的取文面：扫码登录族已搬到 download-manager-qr.js ⇒ 两个文件拼起来读，
@@ -1179,6 +1179,289 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   } finally {
     if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;
     if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;
+  }
+
+  // ── A10：下载工具状态接口的异步探测链（**行为**判据）─────────────────────────
+  // 为什么必须是行为判据：这一轮改的是「探测怎么跑」——把异步换回同步、去掉 in-flight 去重、
+  // 去掉 TTL、给两条链各开一份缓存，源码里的字面量（execFile / DETECT_TTL_MS / _detectCache）
+  // 全都还在。所以下面只认外部可见的事实：探测被调了几次、是哪条链调的、探测挂起时事件循环
+  // 有没有转、应答长什么样。
+  const realNow = Date.now;
+  /** 手动闸门：夹具把探测挂在这上面，直到 release()。 */
+  const mkGate = () => {
+    let release;
+    const p = new Promise((r) => { release = r; });
+    return { p, release: () => release() };
+  };
+  /**
+   * 装一对探测夹具并返回计数器（sync / async 各计各的）。
+   * 同步夹具形状同 defaultRunCmd（{ status, stdout }），异步夹具形状同 defaultRunCmdAsync
+   * （resolve { stdout } / reject）；缺省 = 未命中。
+   */
+  const a10Probe = (syncImpl, asyncImpl) => {
+    const calls = { sync: 0, async: 0 };
+    __detectTestSeam.setRunCmd((cmd, args, opts) => {
+      calls.sync += 1;
+      return syncImpl ? syncImpl(cmd, args, opts) : { status: 1, stdout: '' };
+    });
+    __detectTestSeam.setRunCmdAsync((cmd, args, opts) => {
+      calls.async += 1;
+      return asyncImpl ? asyncImpl(cmd, args, opts) : Promise.resolve({ stdout: '' });
+    });
+    return calls;
+  };
+  /** 探测环境隔离：数据目录 / LOCALAPPDATA 指到空目录，摘掉 DSH_DEPOTDL_PATH（否则本机状态掺进来）。 */
+  const a10Env = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'we-ws-a10-'));
+    process.env.DSH_WE_DATA_DIR = dir;
+    process.env.LOCALAPPDATA = join(dir, 'local-empty');
+    delete process.env.DSH_DEPOTDL_PATH;
+    return dir;
+  };
+  /** 假 webServer：把 registerWorkshopRoutes 注册的 prefix handler 抓出来直接调用。 */
+  const a10Handler = (statusImpl) => {
+    let handler = null;
+    registerWorkshopRoutes({ register: (def) => { handler = def.handler; return () => {}; } }, {
+      disposers: [], base: '/api', log: () => {}, armBodyIdleTimeout: () => {},
+      workshop: {}, downloads: {}, credentials: {},
+      // 与 lib/index.js 的接线逐字一致：status 就是 toolStatus() 的返回值。
+      tools: { status: statusImpl || (() => toolStatus()), install: () => Promise.resolve({}), rememberMode: () => {} },
+    });
+    return handler;
+  };
+  const a10Res = () => {
+    const out = { statusCode: 0, headers: {}, body: '', ended: false };
+    out.setHeader = (k, v) => { out.headers[String(k).toLowerCase()] = v; };
+    out.end = (b) => { out.body = b == null ? '' : String(b); out.ended = true; };
+    return out;
+  };
+  const a10Req = () => ({ url: '/api/workshop/download-tool', method: 'GET', headers: {}, on() {} });
+  /**
+   * 判据窗口内接住未处理的拒绝：路由漏接 reject 时，那条 Promise 会变成 unhandledRejection，
+   * 而 Node 的默认行为是**整个宿主进程**崩掉（本仓有过 uncaughtException 带走 DSH NEXT 的实锤）。
+   * 挂上监听把「崩进程」降级成「记一笔、判据判红」，最后在 finally 里摘掉。
+   */
+  const unhandled = [];
+  const onUnhandled = (e) => { unhandled.push(String((e && e.message) || e)); };
+  process.on('unhandledRejection', onUnhandled);
+
+  const prevA10Data = process.env.DSH_WE_DATA_DIR;
+  const prevA10Local = process.env.LOCALAPPDATA;
+  const prevA10Depot = process.env.DSH_DEPOTDL_PATH;
+  try {
+    await checkAsync('状态接口：探测挂起时不阻塞事件循环（走异步链、同步链一次都没碰）', async () => {
+      a10Env();
+      invalidateDetectCache();
+      const g = mkGate();
+      const calls = a10Probe(
+        // 同步夹具：真 spawnSync 就是这样把事件循环钉死的 —— 实现若退回同步链，这里如实复现。
+        () => { const t0 = realNow(); while (realNow() - t0 < 60) { /* 忙等 = 阻塞 */ } return { status: 1, stdout: '' }; },
+        () => g.p.then(() => ({ stdout: '' })),
+      );
+      const handler = a10Handler();
+      const res = a10Res();
+      const order = [];
+      handler(a10Req(), res);
+      order.push('handler-returned');
+      // 探测还挂着：事件循环必须照常转（这个 sleep 能回来就是证据），且应答还没发出。
+      await sleep(40);
+      order.push('loop-turned');
+      assert.equal(res.ended, false, '探测还挂起时应答已经发出 —— 探测没被等待（或压根没探）');
+      setImmediate(() => { order.push('immediate'); g.release(); });
+      assert.ok(await until(() => res.ended, 3000), '探测放行后一直没有应答');
+      order.push('responded');
+      assert.deepEqual(order, ['handler-returned', 'loop-turned', 'immediate', 'responded'],
+        '事件循环在探测期间没有推进：' + order.join(' → '));
+      assert.equal(res.statusCode, 200);
+      assert.equal(calls.async, 1, '状态接口没有走异步探测链');
+      assert.equal(calls.sync, 0, '状态接口碰了同步探测链（它会把事件循环钉死）');
+    });
+
+    await checkAsync('状态接口：并发请求只探测一次（in-flight 去重），且拿到同一份答案', async () => {
+      a10Env();
+      invalidateDetectCache();
+      const g = mkGate();
+      const calls = a10Probe(null, () => g.p.then(() => ({ stdout: '/fake/DepotDownloader\n' })));
+      const handler = a10Handler();
+      const all = [a10Res(), a10Res(), a10Res()];
+      for (const res of all) handler(a10Req(), res);
+      await sleep(30);
+      assert.equal(calls.async, 1, '并发请求各探了一次：' + calls.async);
+      assert.equal(calls.sync, 0);
+      assert.ok(all.every((r) => !r.ended), '探测挂起期间不应答');
+      g.release();
+      assert.ok(await until(() => all.every((r) => r.ended), 3000), '并发请求没有全部应答');
+      const bodies = all.map((r) => r.body);
+      assert.equal(new Set(bodies).size, 1, '并发请求拿到了不同答案');
+      assert.equal(JSON.parse(bodies[0]).detectSource, 'path');
+      // 去重只针对「在飞」那一次：探测落地后缓存接管，再来一个请求不该再探。
+      const again = a10Res();
+      handler(a10Req(), again);
+      assert.ok(await until(() => again.ended, 3000));
+      assert.equal(calls.async, 1, '探测落地后仍重复探测');
+    });
+
+    await checkAsync('探测缓存：TTL 内不重复探测，过期后重新探测（两条链同一个 TTL）', async () => {
+      a10Env();
+      invalidateDetectCache();
+      const calls = a10Probe();
+      const first = await detectCachedAsync();
+      assert.equal(calls.async, 1, '首次请求没有探测');
+      await detectCachedAsync();
+      assert.equal(calls.async, 1, 'TTL 内重复探测了');
+      // 同步链直接读异步链刚写下的缓存：既不重复探测，答案也必须同形。
+      assert.deepEqual(detectCached(), first);
+      assert.equal(calls.sync, 0, '同步链没有复用异步链写的缓存');
+      // 拨快时钟越过 60s TTL：必须重新探测（in-flight 槽位也必须已经释放，否则会并进旧 Promise）。
+      const t0 = realNow();
+      Date.now = () => t0 + 61 * 1000;
+      let afterExpiry;
+      try { afterExpiry = await detectCachedAsync(); } finally { Date.now = realNow; }
+      assert.equal(calls.async, 2, 'TTL 过期后没有重新探测');
+      assert.deepEqual(afterExpiry, first);
+      assert.deepEqual(detectCached(), first);
+      assert.equal(calls.sync, 0, '同步链在 TTL 内又探了一次');
+      // 同步链自己的 TTL 语义不变：过期后重探。
+      invalidateDetectCache();
+      detectCached();
+      assert.equal(calls.sync, 1);
+      detectCached();
+      assert.equal(calls.sync, 1, '同步链 TTL 内重复探测了');
+      const t1 = realNow();
+      Date.now = () => t1 + 61 * 1000;
+      try { detectCached(); } finally { Date.now = realNow; }
+      assert.equal(calls.sync, 2, '同步链 TTL 过期后没有重新探测');
+    });
+
+    await checkAsync('两条链共用一份缓存：谁先探到谁写，另一条不重复探（两个方向）', async () => {
+      a10Env();
+      // 方向 A：同步链先探 → 异步链直接读
+      invalidateDetectCache();
+      let calls = a10Probe(() => ({ status: 0, stdout: '/sync/DepotDownloader\n' }), null);
+      const s = detectCached();
+      const a = await detectCachedAsync();
+      assert.deepEqual(a, s, '异步链给出的答案与同步链不同');
+      assert.equal(calls.sync, 1);
+      assert.equal(calls.async, 0, '异步链没有复用同步链写的缓存（各探了一次）');
+      // 方向 B：异步链先探 → 同步链直接读
+      invalidateDetectCache();
+      calls = a10Probe(null, () => Promise.resolve({ stdout: '/async/DepotDownloader\n' }));
+      const a2 = await detectCachedAsync();
+      const s2 = detectCached();
+      assert.deepEqual(s2, a2, '同步链给出的答案与异步链不同');
+      assert.equal(calls.async, 1);
+      assert.equal(calls.sync, 0, '同步链没有复用异步链写的缓存（各探了一次）');
+      // 两条链的返回形状必须完全一致（字段名 / 顺序 / 类型）
+      assert.deepEqual(Object.keys(a2), Object.keys(a));
+      assert.equal(a.source, 'path');
+      assert.equal(a2.source, 'path');
+      assert.equal(a.path, '/sync/DepotDownloader');
+      assert.equal(a2.path, '/async/DepotDownloader');
+    });
+
+    await checkAsync('探测失败 / 超时的回退与同步链逐字同口径（命中 / 非零退出 / 抛异常 / 超时 / 空输出）', async () => {
+      a10Env();
+      const HIT = '/usr/bin/DepotDownloader';
+      const cases = [
+        ['命中', () => ({ status: 0, stdout: HIT + '\n' }), () => Promise.resolve({ stdout: HIT + '\n' }), HIT],
+        ['非零退出', () => ({ status: 1, stdout: HIT + '\n' }),
+          () => Promise.reject(Object.assign(new Error('Command failed'), { code: 1 })), null],
+        ['抛异常 / 拒绝', () => { throw new Error('boom'); }, () => Promise.reject(new Error('boom')), null],
+        ['5s 超时被杀', () => ({ status: null, signal: 'SIGTERM', error: new Error('spawnSync ETIMEDOUT') }),
+          () => Promise.reject(Object.assign(new Error('Command failed'), { killed: true, signal: 'SIGTERM', code: null })), null],
+        ['空输出', () => ({ status: 0, stdout: '' }), () => Promise.resolve({ stdout: '' }), null],
+        ['同形状夹具给了非零 status', () => ({ status: 1, stdout: HIT + '\n' }),
+          () => Promise.resolve({ status: 1, stdout: HIT + '\n' }), null],
+      ];
+      for (const [label, syncImpl, asyncImpl, expect] of cases) {
+        const sv = whichOnPath('DepotDownloader', 'linux', syncImpl);
+        const av = await whichOnPathAsync('DepotDownloader', 'linux', asyncImpl);
+        assert.equal(sv, expect, label + '（同步链）');
+        assert.equal(av, expect, label + '（异步链）');
+        assert.equal(av, sv, label + '：两条链口径不一致');
+      }
+      // detect 层：探测失败时两条链都不许把 PATH 当命中，且整体答案必须一致。
+      invalidateDetectCache();
+      const calls = a10Probe(() => { throw new Error('探测炸了'); }, () => Promise.reject(new Error('探测炸了')));
+      const ds = detectCached();
+      invalidateDetectCache();
+      const da = await detectCachedAsync();
+      assert.deepEqual(da, ds, '探测失败时两条链的 detect 结果不一致');
+      assert.notEqual(ds.source, 'path', '探测失败却被当成 PATH 命中');
+      assert.equal(calls.sync, 1);
+      assert.equal(calls.async, 1);
+      // 真跑一遍两条默认执行器（spawnSync vs execFile）：本机环境的答案必须一致。
+      __detectTestSeam.reset();
+      const name = binFileName(process.platform);
+      assert.equal(await whichOnPathAsync(name, process.platform), whichOnPath(name, process.platform),
+        '真执行器两条链给出不同答案');
+    });
+
+    await checkAsync('对外 JSON 契约逐字不变（成功 200 的字段 / 顺序 / 头；失败 500 { error }）', async () => {
+      a10Env();
+      invalidateDetectCache();
+      a10Probe(null, () => Promise.resolve({ stdout: '/fake/DepotDownloader\n' }));
+      const handler = a10Handler();
+      const res = a10Res();
+      handler(a10Req(), res);
+      assert.ok(await until(() => res.ended, 3000), '状态接口没有应答');
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.headers['content-type'], 'application/json; charset=utf-8');
+      assert.equal(res.headers['cache-control'], 'no-store');
+      // 逐字比对：键集合、键顺序、默认值一个都不能变（path 未装时整个键消失，见下一个用例）。
+      assert.equal(res.body, JSON.stringify({
+        supported: platformAsset() !== null,
+        installed: true,
+        path: '/fake/DepotDownloader',
+        version: null,
+        detectSource: 'path',
+        license: 'GPL-2.0',
+        source: 'https://github.com/SteamRE/DepotDownloader',
+        upstreamVersion: DEPOTDL_VERSION,
+        expectedDownloadBytes: EXPECTED_DOWNLOAD_BYTES,
+        lastMode: null,
+      }), '成功应答的 JSON 逐字变了');
+
+      // 未安装：`path` 键必须整个消失（undefined 被 JSON.stringify 丢掉），detectSource 回落 null。
+      invalidateDetectCache();
+      a10Probe(null, () => Promise.resolve({ stdout: '' }));
+      const miss = a10Res();
+      handler(a10Req(), miss);
+      assert.ok(await until(() => miss.ended, 3000));
+      assert.equal(miss.statusCode, 200);
+      const parsed = JSON.parse(miss.body);
+      assert.deepEqual(Object.keys(parsed), parsed.installed
+        ? ['supported', 'installed', 'path', 'version', 'detectSource', 'license', 'source', 'upstreamVersion', 'expectedDownloadBytes', 'lastMode']
+        : ['supported', 'installed', 'version', 'detectSource', 'license', 'source', 'upstreamVersion', 'expectedDownloadBytes', 'lastMode']);
+      assert.equal(parsed.installed, parsed.detectSource !== null);
+      assert.equal(parsed.version, null);
+      assert.equal(parsed.lastMode, null);
+
+      // 失败语义：拒绝与同步抛都是 500 + { error: <message> }（与旧同步版本同口径）。
+      const unhandledBefore = unhandled.length;
+      const rejected = a10Res();
+      a10Handler(() => Promise.reject(new Error('探测炸了')))(a10Req(), rejected);
+      assert.ok(await until(() => rejected.ended, 3000), '拒绝时没有应答');
+      assert.equal(rejected.statusCode, 500);
+      assert.deepEqual(JSON.parse(rejected.body), { error: '探测炸了' });
+
+      const thrown = a10Res();
+      a10Handler(() => { throw new Error('同步炸了'); })(a10Req(), thrown);
+      assert.ok(await until(() => thrown.ended, 3000), '同步抛时没有应答');
+      assert.equal(thrown.statusCode, 500);
+      assert.deepEqual(JSON.parse(thrown.body), { error: '同步炸了' });
+
+      // 失败路径必须**应答**，不能把拒绝晾在事件循环上（那会带走整个宿主进程）。
+      await sleep(30);
+      assert.equal(unhandled.length, unhandledBefore, '出现了没人接的 Promise 拒绝：' + unhandled.join(' | '));
+    });
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+    __detectTestSeam.reset();
+    Date.now = realNow;
+    if (prevA10Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA10Data;
+    if (prevA10Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA10Local;
+    if (prevA10Depot === undefined) delete process.env.DSH_DEPOTDL_PATH; else process.env.DSH_DEPOTDL_PATH = prevA10Depot;
   }
 
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
