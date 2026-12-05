@@ -139,4 +139,12 @@ assert.equal(installs, 3, 'Changing a surface keeps the running runtime');
 assert.ok(mountedSelector.includes(glassOpticsTargets.composer));
 ctx.selection.glassOpticsSurfaces = allDisabled;
 sync(); assert.equal(releases, 3, 'Turning off the final area shuts down the runtime');
+// #479①：设置窗只保留固定边缘高光，不跟指针画动态光圈。
+// 判据钉的是"哪块面被排除"与"排除发生在写坐标那一步"——只断言常量存在抓不到回归。
+assert.ok(source.includes('[data-we-surface-runtime="settings-window"]'), '设置窗锚点必须在光学目标表里');
+assert.match(source, /seat\.noLight = el\.matches\(opticsStaticHighlightTargets\) \|\| Boolean\(el\.closest\?\.\(opticsStaticHighlightTargets\)\)/,
+  '设置窗自身与其内部的 picker 都必须进入静态高光档');
+assert.match(source, /if \(point && !seat\.noLight && /, '写追光坐标的循环必须跳过静态高光面');
+assert.ok(!/if \(point && \(lightsDirty/.test(source), '负对照：去掉 !seat.noLight 后同一判据必须能抓到');
+
 console.log('PASS | glass optics: opt-in schema, per-area selectors, GPU gate, reset/preset ownership, mount cancellation and disposal');

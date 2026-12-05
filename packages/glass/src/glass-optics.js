@@ -38,6 +38,12 @@ function glassOpticsSelector(preferences) {
 }
 const allGlassOpticsTargets = glassOpticsSelector();
 
+// #479①：设置窗只保留**固定边缘高光**，不跟指针画动态光圈 —— 它整块都是设置正文，
+// 鼠标在里面移动时大面积追光既没有信息量、又正好压在滚动/输入操作上。
+// 判据复用光学目标表里的 settings 面（同一个宿主锚点），不另写一份选择器：
+// 两份选择器一旦漂移，就会变成「关掉设置窗折射、却还留着光圈」。
+const opticsStaticHighlightTargets = '[data-we-surface-runtime="settings-window"]';
+
 function installGlassOptics(initialSelector = glassOpticsSelector()) {
   const win = window, doc = document;
   if (!initialSelector) return;
@@ -307,7 +313,9 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
         if (inset !== previous?.inset) seat.vars.setProperty('--we-optics-clip', `inset(${inset})`);
         seat.leafGeometry = { rect, geometry, inset };
       }
-      if (point && (lightsDirty || measured.length) && seat.sampled && seat.rect) {
+      // 设置窗（#479①）：不写 --we-optics-x/y ⇒ 光圈停在 CSS 兜底的 -1000px，
+      // 固定边缘高光（box-shadow 那几层 inset）与折射滤镜照旧。
+      if (point && !seat.noLight && (lightsDirty || measured.length) && seat.sampled && seat.rect) {
         const rect = seat.rect;
         if (!rect.width || !rect.height) continue;
         const x = (point[0] - rect.left) * seat.w / rect.width, y = (point[1] - rect.top) * seat.h / rect.height;
@@ -343,6 +351,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector()) {
       if (!seats.has(el)) {
         const seat = { id: serial++, mode: el.hasAttribute('data-we-surface-runtime') ? 'local' : el.matches('[data-composer-card]') ? 'pseudo' : 'direct', saved: new Map() };
         seat.subagent = el.matches(opticsSubagentMaterial);
+        seat.noLight = el.matches(opticsStaticHighlightTargets) || Boolean(el.closest?.(opticsStaticHighlightTargets));
         seat.wideEdge = seat.subagent || el.matches(opticsChatTable);
         variableNames.forEach(name => seat.saved.set(name, { value: el.style.getPropertyValue(name), priority: el.style.getPropertyPriority(name) }));
         seats.set(el, seat); dirty.add(el);
