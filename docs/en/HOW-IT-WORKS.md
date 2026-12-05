@@ -93,6 +93,15 @@ inherit the DSH origin (it cannot call host APIs or read host storage as the app
 and pointer injection go through the renderer page's `postMessage` channel. On load failure or a stalled
 runtime the wallpaper is remembered and degrades to the legacy plain iframe (no WE API).
 
+**Clean canvases for layered images**: the host adds `crossorigin="anonymous"` to the `<img>` /
+`<video>` tags the **parser** creates in the entry HTML (the ones an author writes literally, not the
+ones JS builds), and only for relative / media-origin references. The wallpaper document is an opaque
+origin: without the attribute the image arrives as a no-cors response, the canvas is tainted, and the
+wallpaper's `texImage2D` upload throws `SecurityError` — layered art, parallax and video-texture
+wallpapers drop to a static frame while the one layer that uploads no external texture keeps moving.
+JS-created `new Image()` elements are armed separately by the injected shim. Criteria and boundaries
+live in `withMediaCrossOrigin` in `lib/serve.js`.
+
 > **Payload origin (separate media origin)**: a web wallpaper's entry HTML plus all of its subresources,
 > and a scene wallpaper's `scene.pkg`, are served by a **dedicated loopback media origin** the host opens
 > itself (`GET /wallpaper-engine/media-origin`) — *not* by the plugin's HTTP routes (the app origin stays
