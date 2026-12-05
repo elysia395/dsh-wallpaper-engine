@@ -228,17 +228,25 @@ function scheduleUnderlaySample(node) {
  */
 function probeWallpaperOnScreen(source) {
   try {
-    const node = document.getElementById(LAYER_ID);
-    liveLog("onscreen", source + " · " + onScreenBrief(node));
-    const v = node && node.querySelector ? node.querySelector("video.we-media") : null;
-    if (!v || typeof v.requestVideoFrameCallback !== "function") return;
-    const t0 = Date.now();
-    v.requestVideoFrameCallback(() => {
+    const report = () => {
       try {
-        liveLog("onscreen", source + " · 画面呈现于 +" + Math.round(Date.now() - t0) + "ms · "
-          + onScreenBrief(document.getElementById(LAYER_ID)));
+        const node = document.getElementById(LAYER_ID);
+        liveLog("onscreen", source + " · " + onScreenBrief(node));
+        const v = node && node.querySelector ? node.querySelector("video.we-media") : null;
+        if (!v || typeof v.requestVideoFrameCallback !== "function") return;
+        const t0 = Date.now();
+        v.requestVideoFrameCallback(() => {
+          try {
+            liveLog("onscreen", source + " · 画面呈现于 +" + Math.round(Date.now() - t0) + "ms · "
+              + onScreenBrief(document.getElementById(LAYER_ID)));
+          } catch { /* ignore */ }
+        });
       } catch { /* ignore */ }
-    });
+    };
+    // #485 P5：几何摘要（getBoundingClientRect + 叶子实际盒）原来跟在可见性恢复的同一条
+    // 长任务里；诊断不要求同帧，挪到空闲帧（最多 500ms）分担主线程。
+    if (typeof requestIdleCallback === "function") requestIdleCallback(report, { timeout: 500 });
+    else report();
   } catch { /* 诊断是增强：失败不影响壁纸 */ }
 }
 
