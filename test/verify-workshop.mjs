@@ -18,6 +18,7 @@ import { strict as assert } from 'node:assert';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, chmodSync, statSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { getCACertificates } from 'node:tls';
@@ -924,6 +925,259 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     console.log('  ✓ 异步：正常结果仍走长 TTL（短 TTL 只作用于降级档）');
   } catch (e) {
     console.log('  ✗ 正常结果 TTL 判据 — ' + (e && e.message)); failed += 1;
+  }
+
+  // ── A9：工坊下载并发闸（**行为**判据）───────────────────────────────────────
+  // 为什么必须是行为判据：闸管的是「同时在跑几个子进程」，而源码里 `maxConcurrent` 字面量还在
+  // ≠ 调度路径没被改坏 —— 去掉 while 条件、把闸值写死成大数、取消后仍被调度，字面量都留着。
+  // 这里注入假 detectBin / 假子进程，真跑 run() 的全流程（读凭据 → 建工作目录 → spawn →
+  // close），只拿「spawn 了几个 / 谁在跑 / 定时器还在不在」这些外部可见的事实下判。
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  const sleep = (ms) => new Promise((r) => { realSetTimeout(r, ms); });
+  /** 轮询到条件成立（最多 ms 毫秒）；不成立返回 false，由调用方断言。 */
+  const until = async (pred, ms = 5000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      if (pred()) return true;
+      await sleep(5);
+    }
+    return pred();
+  };
+  /** 异步判据：与同步 check 同一套输出口径。 */
+  const checkAsync = async (name, fn) => {
+    try { await fn(); console.log('  ✓ ' + name); }
+    catch (e) { console.log('  ✗ ' + name + ' — ' + (e && e.message)); failed += 1; }
+  };
+  /**
+   * 假子进程：spawn 时登记一条记录，close 之前一直占着「在跑」名额。
+   * `started()` 按 spawn 顺序给出 itemId —— 调度顺序与并发峰值都从这里读，不看源码。
+   */
+  const mkFakeSpawn = () => {
+    const spawned = [];
+    let live = 0;
+    let peak = 0;
+    const spawnImpl = (bin, args) => {
+      const child = new EventEmitter();
+      child.pid = 4242 + spawned.length;
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.stdin = { writable: true, destroyed: false, write() { return true; } };
+      child.kills = [];
+      child.kill = (sig) => { child.kills.push(sig); return true; };
+      const rec = { bin, args, child, itemId: args[args.indexOf('-pubfile') + 1], closed: false };
+      live += 1;
+      peak = Math.max(peak, live);
+      spawned.push(rec);
+      child.on('close', () => { live -= 1; rec.closed = true; });
+      return child;
+    };
+    return {
+      spawnImpl,
+      spawned,
+      live: () => live,
+      peak: () => peak,
+      started: () => spawned.map((r) => r.itemId),
+      // 退出码给 1：走 fail() 那条路，不碰 install（判据只关心调度，不管落盘）。
+      finish: (rec, code = 1) => { rec.child.emit('close', code); },
+    };
+  };
+  /** 每个用例一套干净的凭据 + 数据目录；LOCALAPPDATA 指到空目录，别让本机 Steam 登录态掺进来。 */
+  const a9Env = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'we-ws-a9-'));
+    process.env.DSH_WE_DATA_DIR = dir;
+    process.env.LOCALAPPDATA = join(dir, 'local-empty');
+    writeCredentials('a9-user', 'pw', () => {});
+    return dir;
+  };
+  const mkDm = (fx, extra) => createDownloadManager({
+    detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+    spawnImpl: fx.spawnImpl,
+    log: () => {},
+    getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+    ...(extra || {}),
+  });
+  const teardown = (dm, fx) => {
+    try { dm.dispose(); } catch { /* ignore */ }
+    for (const r of fx.spawned) { if (!r.closed) { try { fx.finish(r); } catch { /* ignore */ } } }
+  };
+  /**
+   * 只在判据窗口内接管 setTimeout / clearTimeout：用来数「管理器留下的悬空定时器」。
+   * 只算**保活**事件循环的那些（`hasRef()`）：killChild 的 SIGKILL 兜底本来就是 unref 的，
+   * 它不算悬空；排队的启动定时器是 ref 的，正是要抓的对象。
+   */
+  const withTimerProbe = async (fn) => {
+    const pending = new Set();
+    globalThis.setTimeout = function trackedSetTimeout(cb, ms, ...rest) {
+      const h = realSetTimeout(function () { pending.delete(h); return cb(...rest); }, ms);
+      pending.add(h);
+      return h;
+    };
+    globalThis.clearTimeout = function trackedClearTimeout(h) { pending.delete(h); return realClearTimeout(h); };
+    const refed = () => [...pending].filter((h) => typeof h.hasRef === 'function' && h.hasRef());
+    try { return await fn(refed); } finally {
+      globalThis.setTimeout = realSetTimeout;
+      globalThis.clearTimeout = realClearTimeout;
+    }
+  };
+
+  const prevA9Data = process.env.DSH_WE_DATA_DIR;
+  const prevA9Local = process.env.LOCALAPPDATA;
+  try {
+    await checkAsync('并发闸：默认同时最多 2 个在跑，其余停在 queued（list() 字段与排序不变）', async () => {
+      a9Env();
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx);
+      const ids = ['1001', '1002', '1003'].map((it) => dm.enqueue(it, 'T' + it));
+      assert.equal(ids.length, 3);
+      assert.ok(await until(() => fx.spawned.length >= 2), '迟迟没有任务启动');
+      await sleep(80); // 给「本不该启动的」留足时间窗
+      assert.equal(fx.spawned.length, 2, '超出并发上限的任务被启动了：' + fx.started().join(','));
+      assert.equal(fx.live(), 2);
+      const snap = dm.list();
+      assert.deepEqual(snap.map((t) => t.id), ids, 'list() 排序变了');
+      assert.deepEqual(snap.map((t) => t.status), ['authenticating', 'authenticating', 'queued']);
+      assert.equal(snap[2].startedAt, null, '排队任务不该有 startedAt');
+      assert.deepEqual(Object.keys(snap[0]).sort(), ['createdAt', 'errorCode', 'errorMsg', 'finishedAt',
+        'guard', 'id', 'itemId', 'progress', 'startedAt', 'status', 'title'], 'list() 字段变了');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('并发闸：排队任务在前一个结束后才启动（按入队顺序补位，全程不超上限）', async () => {
+      a9Env();
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx, { maxConcurrent: 2 });
+      for (const it of ['2001', '2002', '2003', '2004', '2005']) dm.enqueue(it, 'T');
+      assert.ok(await until(() => fx.spawned.length === 2), '前两个任务没有启动');
+      assert.deepEqual(fx.started(), ['2001', '2002']);
+      // 结束 1 个 → 只补 1 个，且补的是队首
+      fx.finish(fx.spawned[0]);
+      assert.ok(await until(() => fx.spawned.length === 3), '前一个结束后没有补位');
+      await sleep(80);
+      assert.equal(fx.spawned.length, 3, '腾出 1 个名额却补了不止 1 个');
+      assert.deepEqual(fx.started(), ['2001', '2002', '2003']);
+      fx.finish(fx.spawned[1]);
+      assert.ok(await until(() => fx.spawned.length === 4), '第二次补位没发生');
+      fx.finish(fx.spawned[2]);
+      assert.ok(await until(() => fx.spawned.length === 5), '第三次补位没发生');
+      assert.deepEqual(fx.started(), ['2001', '2002', '2003', '2004', '2005']);
+      assert.ok(fx.peak() <= 2, '同时在跑的子进程超过上限：' + fx.peak());
+      teardown(dm, fx);
+    });
+
+    await checkAsync('并发闸：排队中的任务被 cancel 后不会被启动，队列照常往下走', async () => {
+      a9Env();
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx, { maxConcurrent: 1 });
+      const ids = ['3001', '3002', '3003'].map((it) => dm.enqueue(it, 'T'));
+      assert.ok(await until(() => fx.spawned.length === 1), '第一个任务没有启动');
+      assert.equal(dm.cancel(ids[1]), true, '排队任务取消失败');
+      const cancelled = dm.list().find((t) => t.id === ids[1]);
+      assert.equal(cancelled.status, 'failed');
+      assert.equal(cancelled.errorCode, 'cancelled');
+      // 腾出名额：第 3 个必须补位，被取消的第 2 个绝不能启动
+      fx.finish(fx.spawned[0]);
+      assert.ok(await until(() => fx.spawned.length === 2), '排队任务没有补位');
+      await sleep(120);
+      assert.deepEqual(fx.started(), ['3001', '3003'], '被取消的排队任务被启动了');
+      assert.equal(dm.list().find((t) => t.id === ids[1]).status, 'failed', '已取消的任务状态被改写');
+      assert.equal(dm.cancel(ids[1]), false, '已失败的任务还能再取消一次');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('并发闸：dispose 后排队任务不再启动，且不留悬空定时器', async () => {
+      a9Env();
+      // ① 闸满时 dispose：在跑的子进程随 close 收尾时不得再把排队的拉起来
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx, { maxConcurrent: 1 });
+      for (const it of ['4001', '4002', '4003']) dm.enqueue(it, 'T');
+      assert.ok(await until(() => fx.spawned.length === 1), '第一个任务没有启动');
+      await withTimerProbe(async (refed) => {
+        dm.dispose();
+        assert.equal(refed().length, 0, 'dispose 之后还留着保活事件循环的定时器');
+        fx.finish(fx.spawned[0]);
+        await sleep(150);
+        assert.equal(refed().length, 0, 'dispose 之后又排了新的定时器');
+      });
+      assert.deepEqual(fx.started(), ['4001'], 'dispose 之后排队任务被启动了');
+      assert.deepEqual(dm.list(), [], 'dispose 之后任务表没清空');
+      // ② 入队后立刻 dispose（启动定时器还没触发）：定时器必须被清掉
+      const fx2 = mkFakeSpawn();
+      const dm2 = mkDm(fx2, { maxConcurrent: 2 });
+      await withTimerProbe(async (refed) => {
+        dm2.enqueue('4011', 'T');
+        dm2.enqueue('4012', 'T');
+        assert.ok(refed().length >= 1, '判据空转：入队没有排启动定时器');
+        dm2.dispose();
+        assert.equal(refed().length, 0, 'dispose 没有清掉已排的启动定时器');
+        await sleep(120);
+        assert.equal(fx2.spawned.length, 0, 'dispose 之后还起了子进程');
+      });
+    });
+
+    await checkAsync('并发闸：run 抛异常（detectBin / spawn 同步抛）不卡死队列', async () => {
+      a9Env();
+      const fx = mkFakeSpawn();
+      let detectCalls = 0;
+      const dm = createDownloadManager({
+        // 第 1 个任务在 detectBin 就炸：run 直接 reject，调度器必须还名额
+        detectBin: () => { detectCalls += 1; if (detectCalls === 1) throw new Error('detectBin 炸了'); return 'C:\\fake\\DepotDownloader.exe'; },
+        // 第 2 个任务在 spawn 同步抛：run 内部 fail()，名额同样要还
+        spawnImpl: (bin, args) => {
+          if (args[args.indexOf('-pubfile') + 1] === '5002') throw new Error('spawn 炸了');
+          return fx.spawnImpl(bin, args);
+        },
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        maxConcurrent: 1,
+      });
+      const ids = ['5001', '5002', '5003'].map((it) => dm.enqueue(it, 'T'));
+      assert.ok(await until(() => fx.spawned.length === 1), '异常之后队列没有继续往下走');
+      await sleep(120);
+      assert.deepEqual(fx.started(), ['5003'], '异常路径把队列顺序 / 补位弄乱了');
+      assert.equal(fx.peak(), 1, '异常路径让并发越界了：' + fx.peak());
+      const t2 = dm.list().find((t) => t.id === ids[1]);
+      assert.equal(t2.status, 'failed');
+      assert.equal(t2.errorCode, 'spawn');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('并发闸：retry 重新排队也过闸（不会顶穿上限）', async () => {
+      a9Env();
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx, { maxConcurrent: 1 });
+      const ids = ['6001', '6002'].map((it) => dm.enqueue(it, 'T'));
+      assert.ok(await until(() => fx.spawned.length === 1), '第一个任务没有启动');
+      assert.equal(dm.cancel(ids[0]), true);
+      fx.finish(fx.spawned[0]);
+      assert.ok(await until(() => fx.spawned.length === 2), '取消后排队任务没有补位');
+      assert.equal(dm.retry(ids[1]), false, '在跑的任务不该能重试');
+      assert.equal(dm.retry(ids[0]), true, '失败的任务重试失败');
+      await sleep(120);
+      assert.equal(fx.spawned.length, 2, 'retry 绕过了并发闸');
+      assert.equal(fx.peak(), 1, 'retry 顶穿了并发上限：' + fx.peak());
+      fx.finish(fx.spawned[1]);
+      assert.ok(await until(() => fx.spawned.length === 3), '重试的任务没有在腾出名额后启动');
+      assert.deepEqual(fx.started(), ['6001', '6002', '6001']);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('并发闸：maxConcurrent 可注入，非法值回落默认 2', async () => {
+      a9Env();
+      for (const [max, expect] of [[1, 1], [3, 3], [0, 2], [-1, 2], [NaN, 2]]) {
+        const fx = mkFakeSpawn();
+        const dm = mkDm(fx, { maxConcurrent: max });
+        for (const it of ['7001', '7002', '7003', '7004']) dm.enqueue(it, 'T');
+        assert.ok(await until(() => fx.spawned.length === expect),
+          'maxConcurrent=' + String(max) + ' 时没有起到 ' + expect + ' 个');
+        await sleep(60);
+        assert.equal(fx.spawned.length, expect, 'maxConcurrent=' + String(max) + ' 时并发不对：' + fx.started().join(','));
+        teardown(dm, fx);
+      }
+    });
+  } finally {
+    if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;
+    if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;
   }
 
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
