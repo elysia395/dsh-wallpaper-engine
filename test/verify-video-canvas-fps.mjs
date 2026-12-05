@@ -234,6 +234,45 @@ function runRaf(harness, seconds, fps = 60) {
   h.api.weStopDraw();
 }
 
+// ── A6b. RO 回调带 contentRect 时**不许再读 clientWidth**（强制同步布局）──────
+// 读 clientWidth/clientHeight 会强制 style+layout flush；30fps 档下就是每秒 15–30 次
+// 强制布局，面板动画叠加时最贵。RO 的 entry.contentRect 是浏览器已算好的矩形，
+// 优先用它；只有非 RO 来源（首绘 / loadeddata / 无参回调）才回落直接读。
+// 夹具做法：把 clientWidth/clientHeight 换成**会记账的 getter**，再喂一个与它
+// **故意不同**的 contentRect —— 画布位图尺寸必须跟着 contentRect 走，且 getter 零命中。
+{
+  const h = loadFrame(SRC);
+  let reads = 0;
+  Object.defineProperty(h.canvas, 'clientWidth', { get() { reads += 1; return 1280; }, configurable: true });
+  Object.defineProperty(h.canvas, 'clientHeight', { get() { reads += 1; return 720; }, configurable: true });
+  h.api.weStartDraw(h.canvas, h.video);
+  const afterStart = reads;              // 首绘必须读一次（RO 还没回调过），这是必需的
+  const before = h.draws;
+  // 夹具 dpr = 2、源 1920x1080 ⇒ contentRect 640x360 → 位图 1280x720（未超源宽）；
+  // 若实现错读 clientWidth（1280x720 CSS）则位图会被钳到源宽 1920x1080 —— 两者可区分。
+  for (const cb of h.resizeCbs) cb([{ contentRect: { width: 640, height: 360 } }]);
+  check('A6b RO 带 contentRect 时不再读 clientWidth/Height',
+    reads === afterStart, `首绘读 ${afterStart} 次，RO 回调后共 ${reads} 次`);
+  check('A6b 位图尺寸跟着 contentRect 走（不是 clientWidth）',
+    h.canvas.width === 1280 && h.canvas.height === 720,
+    `canvas=${h.canvas.width}x${h.canvas.height}（期望 1280x720 = 640x360 × dpr2）`);
+  check('A6b 仍然立即重画一次', h.draws === before + 1, `draws=${before} → ${h.draws}`);
+  h.api.weStopDraw();
+}
+
+// ── A6c. 无参 RO 回调（老宿主 / 既有夹具）仍回落直接读，且立即重画 ───────────
+{
+  const h = loadFrame(SRC);
+  h.api.weStartDraw(h.canvas, h.video);
+  const before = h.draws;
+  for (const cb of h.resizeCbs) cb();
+  // 回落读 clientWidth=1280（×dpr2 = 2560），但位图被钳到源宽 1920 / 源高 1080。
+  check('A6c 无参回调仍回落读 clientWidth 并立即重画',
+    h.draws === before + 1 && h.canvas.width === 1920 && h.canvas.height === 1080,
+    `draws=${before} → ${h.draws}，canvas=${h.canvas.width}x${h.canvas.height}`);
+  h.api.weStopDraw();
+}
+
 // ── A7. 软渲染档（#411）：探测为真时压到 15fps ─────────────────────────────
 {
   const h = loadFrame(SRC, { softRender: true });
