@@ -57,6 +57,17 @@ check('composer 玻璃规则全部带门控（含软件渲染回退）', () => {
     '存在未带门控的 composer 玻璃规则：\n' + lines.filter((l) => !l.includes(GATE)).join('\n'));
 });
 
+check('移动布局让路（#480）：composer 自动退回原生，且不改写用户设置', () => {
+  // dsh-mobile 只给中心列打标记、不重组 composer DOM ⇒ 卡片不再建立层叠上下文，
+  // ::before 霜层沉到面板背后。判据钉住：探测标记真读、让路条件与用户开关共用同一条
+  // 写入通道（不是另起一套属性），且设置值不被改写。
+  assert.ok(layer.includes("[data-dsh-mobile-center]"), '移动布局探测必须认 dsh-mobile 的公开标记');
+  assert.ok(layer.includes("selection.composerNative === true || mobileLayoutActive()"),
+    '让路条件 = 用户开关 或 移动布局');
+  assert.ok(layer.includes("syncComposerNativeGate(selection);"),
+    'applyGlassLayer 必须经唯一写入口落下门控');
+});
+
 check('面板开关与文案接线', () => {
   assert.match(panel, /switchRow\(weT\("输入框保留原生"\)/);
   assert.match(panel, /onComposerNative/);

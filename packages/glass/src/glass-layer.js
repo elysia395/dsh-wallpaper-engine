@@ -100,6 +100,59 @@ function detectSoftwareRender() {
   return (softRenderFallback = probeGlassRenderer().software);
 }
 
+// ── 移动布局（dsh-mobile）让路：composer 退回原生实底 ───────────────────────
+// dsh-mobile 不重组 composer 的 DOM：它仍按 [data-composer-card] 寻址，只给中心列打标记
+// 并重排层叠（.dshm-main { z-index: 1 }）。而玻璃配方里「输入卡只留 --we-glass-alpha
+// （默认 15%）透明板 + 霜层搬到 [data-composer-card]::before(z-index:-1)」的前提是
+// **卡片自己建立层叠上下文** —— 移动布局下这个前提不成立，霜层沉到不透明面板背后，
+// 输入框整块不可见（#480）。软渲染回退也兜不住：手机 GPU 报的是硬件 renderer，
+// SOFT_RENDER_RE 永远不命中。
+// 判据只认 dsh-mobile 自己写下的公开标记（不猜 CSS 模块哈希、不看 UA / pointer）：
+// 命中即把 composer 走与 composerNative 同一条 CSS 通道退回原生实底，**不改写**设置值
+// （面板开关仍是用户自己那一份，桌面端行为逐字节不变）。
+const MOBILE_LAYOUT_SELECTOR = "[data-dsh-mobile-center],[data-dsh-mobile],.dshm-main";
+function mobileLayoutActive() {
+  try {
+    if (typeof document === "undefined" || !document
+        || typeof document.querySelector !== "function") return false;
+    return document.querySelector(MOBILE_LAYOUT_SELECTOR) !== null;
+  } catch { return false; }
+}
+
+// 最近一次 sync 的 selection：移动布局可能在玻璃首次 sync 之后才搭好（dsh-mobile 是
+// 另一个插件，启动次序不保证），复查命中时用它重写同一道门，不必重跑整条玻璃管线。
+let glassComposerSelection = null;
+let mobileLayoutProbeScheduled = false;
+
+/** 输入框原生挡的唯一写入口：用户开关（#435）与移动布局让路（#480）共用。 */
+function syncComposerNativeGate(selection) {
+  glassComposerSelection = selection;
+  const yieldComposer = !!(selection && (selection.composerNative === true || mobileLayoutActive()));
+  const skinYield = typeof skinYieldActive === "function" && skinYieldActive();
+  if (yieldComposer && !skinYield) document.body.setAttribute("data-we-composer-native", "on");
+  else document.body.removeAttribute("data-we-composer-native");
+  // 短时限复查：只在"还没让路"时排一次（最多三次，间隔 900ms），命中 / 用尽即停。
+  if (yieldComposer || mobileLayoutProbeScheduled
+      || typeof window === "undefined" || typeof window.setTimeout !== "function") return;
+  mobileLayoutProbeScheduled = true;
+  const recheck = (left) => () => {
+    // 主题切到浅 / 深（非玻璃态）后 applyGlass 已摘掉 data-we-glass-page；复查到此为止，
+    // 否则用户开着移动布局、切回浅色主题时会被迟到的复查重新挂上门控属性。
+    if (!document.body || !document.body.hasAttribute("data-we-glass-page")) {
+      mobileLayoutProbeScheduled = false;
+      return;
+    }
+    if (mobileLayoutActive()) {
+      mobileLayoutProbeScheduled = false;
+      syncComposerNativeGate(glassComposerSelection);
+      return;
+    }
+    if (left > 1) window.setTimeout(recheck(left - 1), 900);
+    else mobileLayoutProbeScheduled = false;
+  };
+  try { window.setTimeout(recheck(3), 600); } catch { mobileLayoutProbeScheduled = false; }
+}
+
 // ── 标题栏容器锚点：运行时探针，不写死宿主构建哈希─────────────────────
 // 宿主 AppFrame 是那条整页 grid 容器的类名（随机哈希前缀 + 固定 local 名 frame），前缀是
 // CSS-module 的构建哈希：宿主每换一次构建就可能变一次。写进选择器 ⇒ 宿主一升级，标题栏
@@ -339,8 +392,9 @@ function applyGlassLayer() {
   // 原生挡的 CSS 语义见样式表「正文原生挡」块：正文子树（气泡 / markdown 家族）
   // 令牌退回宿主原生值，画布与输入框不碰。
   // 输入框原生挡（#435）：与 thinkingNative 独立 —— 这一挡只把 composer 退回原生。
-  if (selection.composerNative && !skinYield) document.body.setAttribute("data-we-composer-native", "on");
-  else document.body.removeAttribute("data-we-composer-native");
+  // #480：dsh-mobile 移动布局下 composer 自动走同一条通道（卡片在移动层叠里不再建立
+  // 层叠上下文，::before 霜层沉到不透明面板背后 ⇒ 输入框整块不可见），设置值不动。
+  syncComposerNativeGate(selection);
   // 代码块吸顶条两挡（默认关）：与 composerNative 同形 —— 只写门控属性，CSS 在 glass-css.js。
   if (selection.codeBannerNative && !skinYield) document.body.setAttribute("data-we-code-banner-native", "on");
   else document.body.removeAttribute("data-we-code-banner-native");
