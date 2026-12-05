@@ -83,6 +83,8 @@ const GLASS_RESIDUE_ATTRS = [
   // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
   // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
   "data-we-composer-native",
+  "data-we-code-banner-native",
+  "data-we-code-banner-unstick",
 ];
 // 挂在**宿主元素**（非 body）上的玻璃属性：用 querySelectorAll 逐个摘。单列一张是判据所需 ——
 // 回收函数的「整页已干净」早退必须把这一族算进去，否则页面上只剩它时不会被清。
@@ -514,7 +516,28 @@ const selection = {
 };
 
 const listeners = new Set();
-function emit() { for (const fn of [...listeners]) fn(); }
+// #270：主线程相位打点（**只做归因，不参与任何渲染决策**）。
+// 全局单对象、不打数组、不建新对象 ⇒ 流式输出期每 token 一次 emit 也不带来可测开销。
+// 只记 ≥4ms 的相位：避免一串 1ms 的小 emit 把"卡顿时最后在跑什么"顶掉。
+// 玻璃子包（独立 bundle）与渲染页经 globalThis.__wePerfMark 写进同一份记录。
+const WE_PERF_LAST = { name: "", ms: 0, at: 0 };
+function wePerfMark(name, ms) {
+  try {
+    if (!(ms >= 4)) return;
+    WE_PERF_LAST.name = name;
+    WE_PERF_LAST.ms = Math.round(ms);
+    WE_PERF_LAST.at = Date.now();
+    globalThis.__wePerf = WE_PERF_LAST;
+  } catch { /* 打点失败绝不影响主路径 */ }
+}
+try { globalThis.__wePerfMark = wePerfMark; } catch { /* ignore */ }
+function emit() {
+  const t0 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+  try { for (const fn of [...listeners]) fn(); }
+  finally {
+    wePerfMark("emit", (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()) - t0);
+  }
+}
 function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 // ── 皮肤中心（dsh-skins）互操作已按族搬出 ───────────────────────────────────
@@ -1688,11 +1711,21 @@ function onGlassOpticsSurface(id, enabled) {
   setSetting("glassOpticsSurfaces", preferences);
   emit();
 }
+// #479②：追光三键（形状 / 大小 / 亮度）。亮度 0 的"停止坐标更新"在玻璃包的运行时里
+// （pointermove 早退），这里只翻存储键。
+function onGlassGlareShape(shape) { setSetting("glassGlareShape", shape); emit(); }
+function onGlassGlareScale(pct) { setSetting("glassGlareScale", pct); emit(); }
+function onGlassGlareBrightness(pct) { setSetting("glassGlareBrightness", pct); emit(); }
 // 标题栏液态玻璃（titlebarGlass）：与左侧栏同一形状的**乙类**总开关 —— 门控属性挂在
 // 玻璃后端（现 packages/glass/src/glass.js，ADR-0016 第三刀出户；本文件只翻存储键，切换不重建任何东西）。
 function onTitlebarGlass(e) { setSetting("titlebarGlass", e.target.checked); emit(); }
 // #435：输入框原生挡（只影响 composer，其余玻璃不变）。
 function onComposerNative(e) { setSetting("composerNative", e.target.checked); emit(); }
+// 代码块吸顶条原生实底：只把滚动贴顶的那条标题条退回宿主原生（不透明底 / 无霜 / 无滚动裁切），
+// 代码块正文与其余玻璃不变。门控属性由 packages/glass/src/glass-layer.js 写/撤。
+function onCodeBannerNative(e) { setSetting("codeBannerNative", e.target.checked); emit(); }
+// 代码块标题条不吸顶：把宿主 .bannerWrap 的 sticky 按回 static，标题条随内容滚走。
+function onCodeBannerUnstick(e) { setSetting("codeBannerUnstick", e.target.checked); emit(); }
 // #435 开屏不接管：启动阶段先不挂玻璃门（门控属性由 packages/glass/src/glass-layer.js 扣留），
 // 首次交互或 10s 上限任一先到即放行 —— 只翻存储键，接线与放行探针在玻璃包里。
 function onGlassBootHold(e) { setSetting("glassBootHold", e.target.checked); emit(); }

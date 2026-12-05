@@ -269,8 +269,14 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__card-shell { display: block; }
   .we-picker__card-head {
     display: flex; align-items: center; gap: 10px;
-    padding: 2px 2px 12px;
-    border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    padding: 10px 12px;
+    /* #479③：设置页右侧「壁纸引擎」标题条 = 透明底 + 12px 圆角描边。
+       原来只有一条 1px 底边线（v1.5.0–1.5.2 一直是这个形状），压在玻璃上时
+       读成一条悬空的分隔线；改成整圈描边后它自己是一块"条"，与下面的卡片
+       分组（同样 12px 圆角）对齐。 */
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    border-radius: var(--we-radius-card, 12px);
+    background: transparent;
   }
   .we-picker__card-name {
     font-size: var(--we-fs-title, 15px); font-weight: 700; letter-spacing: -0.01em;

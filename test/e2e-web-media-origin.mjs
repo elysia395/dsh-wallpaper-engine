@@ -67,6 +67,13 @@ writeFileSync(join(webDir, 'project.json'), JSON.stringify({
   general: { properties: { color0: { order: 0, type: 'color', value: '0.2 0.7 0.4' } } },
 }));
 writeFileSync(join(webDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+// 1x1 PNG：壁纸里**由解析器创建**的静态 <img> 层的素材。它必须真能解码（texImage2D
+// 只接受已解码的位图），所以不能像 preview 那样随便塞两个字节。
+const LAYER_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+writeFileSync(join(webDir, 'layer.png'), LAYER_PNG);
 
 // ── 迷你 host：实现 DSH 的 webServer 契约（exact / prefix）───────────────────
 const routes = [];
@@ -213,15 +220,43 @@ const FPS_METRIC_JS = [
 writeFileSync(join(webDir, 'index.html'), [
   '<!doctype html><html><head><meta charset="utf-8"><title>e2e</title>',
   '<style>html,body{margin:0;background:#123}</style></head><body>',
+  // 静态分层图：**由解析器创建**、相对路径 ⇒ 与壁纸文档不同源（文档是不透明源）。
+  // 壁纸把它当 WebGL 纹理上传 —— 缺 `crossorigin` 时浏览器按 no-cors 取图 ⇒ 画布
+  // taint ⇒ texImage2D 抛 SecurityError。这一段就是用户报障的最小形态。
+  '<img id="e2e-tex" src="layer.png" alt="">',
   '<script>',
   '  window.__e2e = { propsCalls: 0, fps: null, vol: null, keys: [], frames: 0,',
   '                  mediaTitle: "", mediaThumb: "", mediaImg: "none", mediaState: null,',
-  '                  mediaAA: "", mtlPos: null, mtlDur: null, ls: "?" };',
+  '                  mediaAA: "", mtlPos: null, mtlDur: null, ls: "?", tex: "pending" };',
   // 不透明源（严格沙箱）里 window.localStorage 的**读取本身**抛 SecurityError，而工坊
   // 应用常在 useState 初始化里直读 → 首屏渲染崩 → 整页白屏（2905017768 Bocchi 实测）。
   // shim 在作者脚本前换成内存实现，这条断言就是它的真浏览器闸门。
   '  try { window.localStorage.setItem("e2e", "1"); window.__e2e.ls = "ok:" + window.localStorage.getItem("e2e"); }',
   '  catch (e) { window.__e2e.ls = "throw:" + (e && e.name); }',
+  // 真纹理上传：`texImage2D` 接受的是已解码位图。判据只认「上传成功」——
+  // 画布 taint 会在这一次调用上抛 SecurityError（错误文案与用户报障一致）。
+  '  var texLayer = document.getElementById("e2e-tex");',
+  '  function probeTexLayer() {',
+  '    var e = window.__e2e;',
+  '    if (!texLayer || !texLayer.naturalWidth) { e.tex = "no-image"; return; }',
+  '    try {',
+  '      var cv = document.createElement("canvas");',
+  '      cv.width = 1; cv.height = 1;',
+  '      var gl = cv.getContext("webgl") || cv.getContext("experimental-webgl");',
+  '      if (!gl) { e.tex = "no-webgl"; return; }',
+  '      var tex = gl.createTexture();',
+  '      gl.bindTexture(gl.TEXTURE_2D, tex);',
+  '      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texLayer);',
+  '      e.tex = "ok";',
+  '    } catch (err) { e.tex = (err && err.name) || "error"; }',
+  '  }',
+  '  if (texLayer) {',
+  '    if (texLayer.complete && texLayer.naturalWidth) probeTexLayer();',
+  '    else {',
+  '      texLayer.addEventListener("load", probeTexLayer);',
+  '      texLayer.addEventListener("error", function () { window.__e2e.tex = "imgload-error"; });',
+  '    }',
+  '  }',
   // 媒体三件套（WE 官方 API）：属性 / 封面 / 播放态。封面不仅看字符串，
   // 还真的 new Image() 加载一次 —— 「data URL 到位」与「能显示」是两回事。
   '  if (window.wallpaperRegisterMediaPropertiesListener) {',
@@ -291,6 +326,9 @@ writeFileSync(join(webDir, 'index.html'), [
   '      + " aa=" + e.mediaAA + " mtl=" + e.mtlPos + "," + e.mtlDur',
   '      + " img=" + e.mediaImg + " mstate=" + e.mediaState',
   '      + " ls=" + e.ls',
+  // `tex`=纹理上传结果（SecurityError 就是画布 taint）；`co`=解析器建出来的标签上
+  // 实际带到的 crossorigin 值（`-` = 没有）—— 它让失败时说得出「是没补上」还是「补了没用」。
+  '      + " tex=" + e.tex + " co=" + (texLayer ? String(texLayer.getAttribute("crossorigin")) : "-")',
   '      + " prop0=" + (e.color0 || ""));',
   '  }',
   '  window.addEventListener("load", function () {',
@@ -749,6 +787,14 @@ check('自带 <base href="./"> 的壁纸同样挂载成功（相对 base 被改�
   gb('ran') === '1' && String(gb('base') || '').indexOf('/scene-files/') !== -1,
   baseMsg ? baseMsg.slice(0, 130) : '无信标：脚本没跑 = base 解析错（整页白屏）');
 check('宿主注入的 shim 在位（shim=1）', g('shim') === '1', 'shim=' + (g('shim') || '?'));
+// 静态分层图当 WebGL 纹理：壁纸文档是不透明源，解析器创建的 `<img>` 若不带
+// `crossorigin` 就是 no-cors 取图 ⇒ 画布 taint ⇒ `texImage2D` 抛 SecurityError ⇒
+// 分层立绘 / 视差 / 视频纹理退回静态帧（只有不吃外部纹理的那层还在动）。
+// 判据只认「上传成功」：`no-webgl` 这类环境问题也算红（它说明这条路径没被真正验证，
+// 与「通过」不是一回事）。`co` 只作诊断输出，用来分辨「没补上」与「补了没用」。
+check('解析器创建的静态 <img> 能当 WebGL 纹理上传（画布未被 taint）',
+  g('tex') === 'ok',
+  'tex=' + (g('tex') || '（无信标）') + ' crossorigin=' + (g('co') || '-'));
 check('属性种子到达作者（propsCalls≥1，含 color0）',
   Number(g('propsCalls') || 0) >= 1 && String(g('keys') || '').indexOf('color0') !== -1,
   'propsCalls=' + (g('propsCalls') || '?') + ' keys=' + (g('keys') || '?'));

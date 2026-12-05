@@ -1698,6 +1698,39 @@ setTimeout(async () => {
     assert.ok(treeText.includes('需先开启内圆角'), 'Beta 关闭时主题基底卡必须显示锁定门控状态');
     assert.equal(bodyEl.attributes['data-we-theme-base'], undefined,
       'Beta 内圆角关闭时 body 绝不得挂 data-we-theme-base（避免无挖孔内圆角时基底诡异）');
+    // ── #477 回归：开启 Beta 内圆角后，两套新增冷色基底（玄紫夜阑 / 冰蓝极光）可渲染并生效 ──
+    const betaSwitch = findCtlInput(tree, '启用 Prismux 内圆角玻璃（Beta）');
+    assert.ok(betaSwitch, 'Beta 内圆角主开关在场');
+    betaSwitch.props.onChange({ target: { checked: true } });
+    tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('玄紫夜阑') && treeText.includes('冰蓝极光'),
+      '#477：Beta 开启后主题基底必须展示新增两套冷色（玄紫夜阑 + 冰蓝极光）');
+    assert.equal((treeText.match(/"className":"we-theme-base-swatch"/g) || []).length, 8,
+      '#477：主题基底缩略色块应为 8 套');
+    const findBaseBtn = (root, labelText) => {
+      let hit = null;
+      (function walk(node) {
+        if (hit || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'button' && String(node.props?.className || '').includes('we-theme-base-pill')
+            && JSON.stringify(node.children || []).includes(labelText)) { hit = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(root);
+      return hit;
+    };
+    const obsBtn = findBaseBtn(tree, '玄紫夜阑');
+    const iceBtn = findBaseBtn(tree, '冰蓝极光');
+    assert.ok(obsBtn && iceBtn, '#477：玄紫夜阑与冰蓝极光按钮节点均存在');
+    obsBtn.props.onClick();
+    assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet',
+      '#477：点击玄紫夜阑后 body[data-we-theme-base] 切换为 obsidian-violet');
+    iceBtn.props.onClick();
+    assert.equal(bodyEl.attributes['data-we-theme-base'], 'ice-blue-aurora',
+      '#477：点击冰蓝极光后 body[data-we-theme-base] 切换为 ice-blue-aurora');
+    // 还原 Beta 开关以免影响后续非 Beta 玻璃色测试
+    findBaseBtn(renderPicker(), '纯净官方').props.onClick();
+    findCtlInput(renderPicker(), '启用 Prismux 内圆角玻璃（Beta）').props.onChange({ target: { checked: false } });
     // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
     setAppearanceSubTab('glass');
     tree = renderPicker();
@@ -6382,6 +6415,130 @@ setTimeout(async () => {
     'negative control③：末帧不回到 scale(1,1) 时判据必须判红');
 
   console.log('页签指示胶囊：移动中拉伸 / 到位收拢（3 处渲染点 / 关键帧首末帧重合 / reduced-motion）: ok');
+}
+
+// ── #478 回归：新会话空态（无对话流）下 Beta 内圆角玻璃挖孔仍须命中主画窗 ──────
+{
+  const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const makeNode = (opts = {}) => {
+    const attrs = new Map(Object.entries(opts.attrs || {}));
+    const node = {
+      nodeType: 1,
+      parentElement: null,
+      children: [],
+      _display: opts.display || 'flex',
+      _rect: opts.rect || { left: 260, top: 40, width: 960, height: 760 },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      getBoundingClientRect() { return this._rect; },
+      appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+      matchesSingle(sel) {
+        const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+        if (!m) return false;
+        const val = attrs.get(m[1]);
+        return m[2] === undefined ? attrs.has(m[1]) : val === m[2];
+      },
+      querySelector(selector) {
+        const parts = selector.split(',').map((s) => s.trim()).filter(Boolean);
+        const queue = [...this.children];
+        while (queue.length) {
+          const cur = queue.shift();
+          if (parts.some((p) => cur.matchesSingle(p))) return cur;
+          queue.push(...cur.children);
+        }
+        return null;
+      },
+    };
+    return node;
+  };
+
+  const loadCutout = (getComputedStyleFn) => {
+    const scope = new Proxy({
+      getComputedStyle: getComputedStyleFn,
+    }, {
+      has: (t, k) => (k in t) || !(k in globalThis),
+      get: (t, k) => (k in t ? t[k] : () => undefined),
+      set: () => true,
+    });
+    return new Function('__scope',
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc) + '\nreturn { findWeStageFrameElement }; }')(scope);
+  };
+
+  const { findWeStageFrameElement } = loadCutout((el) => ({ display: el._display, visibility: 'visible' }));
+
+  const buildShell = (buildStage) => {
+    const body = makeNode({ rect: { left: 0, top: 0, width: 1280, height: 800 } });
+    const frameRoot = makeNode({ attrs: { 'data-we-titlebar-anchor': '1' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
+    const appRow = makeNode({ rect: { left: 0, top: 40, width: 1280, height: 760 } });
+    const sidebar = makeNode({ attrs: { 'data-slot': 'sidebar' }, rect: { left: 0, top: 40, width: 260, height: 760 } });
+    const stageCol = makeNode({ rect: { left: 260, top: 40, width: 1020, height: 760 } });
+    buildStage(stageCol);
+    appRow.appendChild(sidebar);
+    appRow.appendChild(stageCol);
+    frameRoot.appendChild(appRow);
+    body.appendChild(frameRoot);
+    return {
+      body,
+      documentElement: body,
+      stageCol,
+      querySelector: (sel) => body.querySelector(sel),
+    };
+  };
+
+  // 场景 1：新会话空态，[data-slot="main.conversation"] 为 display: contents，内部仅有 [data-composer-seat]
+  const emptyDoc = buildShell((stageCol) => {
+    const mainConv = makeNode({
+      attrs: { 'data-slot': 'main.conversation' },
+      display: 'contents',
+      rect: { left: 0, top: 0, width: 0, height: 0 },
+    });
+    const composer = makeNode({
+      attrs: { 'data-composer-seat': '1' },
+      rect: { left: 360, top: 420, width: 720, height: 120 },
+    });
+    mainConv.appendChild(composer);
+    stageCol.appendChild(mainConv);
+  });
+  assert.equal(findWeStageFrameElement(emptyDoc), emptyDoc.stageCol,
+    '#478：新会话空态（main.conversation 为 display: contents 且无对话流）仍须精准回溯到主画窗列');
+
+  // 场景 2：仅有 [data-composer-seat]（无 main.conversation 包裹）也能回溯到主画窗列
+  const composerOnlyDoc = buildShell((stageCol) => {
+    const composer = makeNode({
+      attrs: { 'data-composer-seat': '1' },
+      rect: { left: 360, top: 420, width: 720, height: 120 },
+    });
+    stageCol.appendChild(composer);
+  });
+  assert.equal(findWeStageFrameElement(composerOnlyDoc), composerOnlyDoc.stageCol,
+    '#478：仅存在 [data-composer-seat] 时仍须命中主画窗列且不吞并左侧栏');
+
+  // 场景 3：活跃对话态（[data-chat-flow]）保持原有命中结果
+  const activeDoc = buildShell((stageCol) => {
+    const chatFlow = makeNode({
+      attrs: { 'data-chat-flow': '1' },
+      rect: { left: 260, top: 40, width: 1020, height: 640 },
+    });
+    stageCol.appendChild(chatFlow);
+  });
+  assert.equal(findWeStageFrameElement(activeDoc), activeDoc.stageCol,
+    '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
+}
+
+// ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
+{
+  const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+  assert.ok(appSrc.includes('const glassColorLocked = betaOn && baseId !== "pure";'),
+    '#491：锁定判据必须同时要求 Beta 开启与非纯基底');
+  assert.ok(appSrc.includes('"aria-disabled": glassColorLocked ? "true" : undefined'),
+    '#491：锁定行必须暴露 aria-disabled');
+  assert.ok(appSrc.includes('disabled: glassColorLocked,'),
+    '#491：锁定态控件必须 disabled');
+  assert.equal((appSrc.match(/!glassColorLocked && onGlassColor\(/g) || []).length, 4,
+    '#491：两个取色 pill 的 onPick/onReset 共 4 处都必须在锁定态短路（不改已存参数）');
+  assert.ok(appSrc.includes('已由主题基底接管') && appSrc.includes('we-beta-lock-badge'),
+    '#491：锁定行必须给出「已由主题基底接管」的原因');
 }
 
 console.log('\nALL CLIENT CHECKS DONE');

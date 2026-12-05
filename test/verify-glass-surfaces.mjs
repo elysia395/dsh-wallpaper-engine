@@ -2958,6 +2958,46 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     && SCHEMA.RESET_TABS.appearance.includes('glassSheenStrength'));
 }
 
+// ── #485：玻璃面同步不得再触发同步全量重排（52k 节点 DOM 单次 0.6–0.9s）──────────
+{
+  const surfacesSrc = readFileSync(new URL('../packages/glass/src/glass-surfaces.js', import.meta.url), 'utf8');
+  const extraSrc = readFileSync(new URL('../packages/glass/src/glass-extra.js', import.meta.url), 'utf8');
+  check('#485 面板存活判据不再用 getClientRects',
+    !/rightLive[^\n]*getClientRects/.test(surfacesSrc) && !/panel\.getClientRects\(\)/.test(surfacesSrc));
+  check('#485 根叶矩形每轮只读一次（读写分相）',
+    /let rootOrigin = state\.root \? state\.root\.getBoundingClientRect\(\) : null;/.test(surfacesSrc)
+    && /if \(!rootOrigin\) rootOrigin = state\.root\.getBoundingClientRect\(\);/.test(surfacesSrc));
+  check('#485 emit 链按帧合并 + 大 DOM 节流 + class/style 去抖',
+    /coalesce: true/.test(extraSrc)
+    && /lastRefreshAt/.test(surfacesSrc)
+    && /> 20000/.test(surfacesSrc)
+    && /cosmeticTimer/.test(surfacesSrc)
+    && /state\.visibleAt/.test(surfacesSrc));
+  check('#485 负对照：把 getClientRects 判据写回去会被同一条判据抓到',
+    /panel\.getClientRects\(\)/.test('panel.getClientRects()'));
+}
+
+// ── #491：非纯主题基底接管壳层底色（随滑杆变化，且不压过无霜回退）────────────────
+{
+  const css = styleText();
+  const takeover = /body\[data-we-glass-page\]\[data-we-theme-base\]:not\(\[data-we-theme-base="pure"\]\):not\(\[data-we-glass-fallback\]\) \[data-we-shell-backdrop="1"\]\s*\{\n([\s\S]*?)\n {4}\}/.exec(css);
+  const body = takeover ? takeover[1] : '';
+  check('#491 非纯基底接管：用基底实色按玻璃透明度混色，不再读手动玻璃色',
+    Boolean(takeover)
+    && /var\(--we-base-shell-solid/.test(body)
+    && /calc\(\(var\(--we-glass-alpha, 0\.25\) \+ 0\.30\) \* 100%\)/.test(body)
+    && !/--we-surface-tint/.test(body)
+    && !/--we-left-sidebar-alpha/.test(body)
+    && !/max\(/.test(body),
+    'rule=' + (body.replace(/\s+/g, ' ').slice(0, 120) || '(missing)'));
+  check('#491 接管规则只在有模糊内核时生效、并放行无霜回退',
+    /@supports \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\n {4}body\[data-we-glass-page\]\[data-we-theme-base\]:not\(\[data-we-theme-base="pure"\]\):not\(\[data-we-glass-fallback\]\)/.test(css));
+  const mutated = body.replace('calc((var(--we-glass-alpha, 0.25) + 0.30) * 100%)',
+    'calc(max(var(--we-left-sidebar-alpha), 0.4) * 100%)');
+  check('#491 负对照：把 max(--we-left-sidebar-alpha, 0.4) 写回去会被第一条判据抓到',
+    Boolean(takeover) && mutated !== body && /max\(/.test(mutated));
+}
+
 console.log('');
 if (failed) {
   console.log('GLASS SURFACE CHECKS FAILED — ' + failed + ' failed');

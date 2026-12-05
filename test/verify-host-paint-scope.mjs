@@ -190,6 +190,29 @@ console.log('INFO | H2 其它被上色的宿主容器（需各自核对"关闭�
     ` · 负对照 值改成 none 被抓到 ${negValue ? 1 : 0}/1 · 去掉 !important 被抓到 ${negImportant ? 1 : 0}/1`);
 }
 
+// ── H3b：拉绳（.we-rope）必须能从窗口拖拽区里接指针（#471）─────────────────────
+// 背景：桌面壳顶栏是 -webkit-app-region: drag 的拖拽区，Electron 对 drag 的语义是**几何挖除**
+// —— 叠在那块矩形里的元素收不到任何指针事件（hover / 拖动 / 点击全无），且与 z-index、
+// pointer-events 无关。拉绳的停靠位正是顶部内缩 8px ⇒ 只有收起右侧工具栏（顶栏那条 drag
+// 行消失）时才暴露，行为断言的浏览器矩阵里也看不见。
+// 判据：.we-rope 规则体必须声明 no-drag（**不是 initial**：拉绳本来就要接指针）；负对照
+// 换成 initial 必须判红。
+{
+  const ropeRuleOf = () => {
+    const i = CSS.indexOf('.we-rope {');
+    if (i < 0) return '';
+    const open = CSS.indexOf('{', i);
+    const close = CSS.indexOf('}', open);
+    return open < 0 || close < 0 ? '' : CSS.slice(i, close + 1);
+  };
+  const ROPE = ropeRuleOf();
+  const okNoDrag = (r) => /-webkit-app-region\s*:\s*no-drag/.test(r);
+  const negRope = ROPE.length > 0 && !okNoDrag(ROPE.replace('no-drag', 'initial'));
+  check('H3b 拉绳能从窗口拖拽区接指针（.we-rope no-drag）',
+    ROPE.length > 0 && okNoDrag(ROPE) && negRope,
+    `.we-rope ${okNoDrag(ROPE) ? '已放行' : '未放行'} · 负对照 换成 initial 被抓到 ${negRope ? 1 : 0}/1`);
+}
+
 // ── H4：右栏面板的玻璃规则必须把面板抬回 dockkit dock 层（#150）─────────────────
 // 背景：宿主 0.2.0-rc.x 的 dockkit 层级体系是「面板内部的 dock 单元消费
 // --dsh-dockkit-dock-layer（常态 10 / 右栏全屏 40）」拿到 z-index，从而盖住会话列

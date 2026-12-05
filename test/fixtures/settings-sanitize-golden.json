@@ -212,7 +212,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -416,7 +423,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -638,7 +652,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -861,7 +882,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -1084,7 +1112,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -1299,7 +1334,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -1503,7 +1545,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -1774,7 +1823,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -1978,7 +2034,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -2294,7 +2357,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -2498,7 +2568,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -2713,7 +2790,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -2917,7 +3001,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -3146,7 +3237,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -3350,7 +3448,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -3579,7 +3684,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -3783,7 +3895,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -3999,7 +4118,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -4203,7 +4329,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -4424,7 +4557,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -4628,7 +4768,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -4846,7 +4993,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -5050,7 +5204,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -5275,7 +5436,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -5479,7 +5647,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -5769,7 +5944,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -5998,7 +6180,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -6212,7 +6401,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -6416,7 +6612,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -6630,7 +6833,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "wallpaper-42",
@@ -6834,7 +7044,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -7049,7 +7266,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -7253,7 +7477,14 @@
         "assistantBubblePadX": 18,
         "assistantBubbleBorder": true,
         "assistantBubbleShadow": true,
-        "assistantBubbleMaxWidth": 0
+        "assistantBubbleMaxWidth": 0,
+        "codeBannerNative": false,
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     }
   ]
