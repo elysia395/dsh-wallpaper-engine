@@ -72,8 +72,11 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onToggleSceneLive, sel } = ctx;
+    const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, sel } = ctx;
     if (sel.type !== "scene" && sel.type !== "web") return null;
+    // #250：只用来改写这一行的 hint —— 检测到软渲染时说明「自动档压了什么」。
+    // 面板可能在隔离台架里渲染（那里没有实时管线），所以按 typeof 兜底而不是直接调。
+    const softRender = typeof liveSoftRenderProbeNow === "function" ? liveSoftRenderProbeNow() === true : false;
     const hasLiveSrc = Boolean(sel.sceneLiveSrc || sel.webLiveSrc);
     return React.createElement("div", { className: "we-picker__section", key: "fx-live" },
       React.createElement("div", { className: "we-picker__section-head" },
@@ -123,6 +126,32 @@
             hint: weT("帧率不足时自动降画质"),
             tooltip: weT("帧率达不到上限的 85% 时，引擎会逐级降低后处理（发光 / 音频可视化 / 光晕）与粒子、关掉抗锯齿来保帧率 —— 弱 GPU 或高分辨率下可能一路降到「后处理全关」，看起来就像动态效果消失了。关掉本开关则保留全部效果、接受可能掉帧；默认开启"),
           }),
+          sel.sceneLive !== false && hasLiveSrc && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-quality" },
+            ctlText(weT("渲染画质"),
+              softRender
+                ? weT("检测到软件渲染：自动档会把画布 DPR 压到 0.5、贴图降到 0.6 档，4K 下看起来就是模糊；原始画质按设备像素渲染，代价是帧率（软渲染 4K 实测约 14fps）")
+                : weT("自动 = 引擎按显卡与帧率自适应；原始 = 原始贴图 + 按设备像素渲染，更清晰也更吃性能")),
+            React.createElement("select", {
+              className: "we-picker__select",
+              value: sel.sceneRenderQuality === "native" ? "native" : "auto",
+              onChange: (e) => typeof onSceneRenderQuality === "function" && onSceneRenderQuality(e.target.value),
+            },
+              React.createElement("option", { value: "auto" }, weT("自动（推荐）")),
+              React.createElement("option", { value: "native" }, weT("原始画质")),
+            ),
+          ),
+          sel.sceneLive !== false && hasLiveSrc && sel.sceneRenderQuality === "native" && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-dpr" },
+            ctlText(weT("渲染 DPR 上限"), weT("实际 DPR = min(设备 DPR, 上限)：1× = 按 CSS 像素（4K@100% 即原生分辨率）；0.75× 更省显存与帧率；1.5× 只在 HiDPI 屏生效，4K@100% 下仍是 1×")),
+            React.createElement("select", {
+              className: "we-picker__select",
+              value: String(sel.sceneRenderDpr ?? 1),
+              onChange: (e) => typeof onSceneRenderDpr === "function" && onSceneRenderDpr(e.target.value),
+            },
+              React.createElement("option", { value: "0.75" }, "0.75×"),
+              React.createElement("option", { value: "1" }, "1×"),
+              React.createElement("option", { value: "1.5" }, "1.5×"),
+            ),
+          ),
           sel.sceneLive !== false && hasLiveSrc && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, onSceneSoftRenderPause, {
             key: "scene-soft-render-pause",
             hint: weT("无 GPU 加速时留住最后一帧"),

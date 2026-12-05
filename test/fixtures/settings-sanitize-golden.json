@@ -217,7 +217,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -426,7 +428,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -653,7 +657,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -881,7 +887,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -1109,7 +1117,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": "__null__"
     },
@@ -1329,7 +1339,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -1538,7 +1550,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -1814,7 +1828,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -2023,7 +2039,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -2344,7 +2362,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -2553,7 +2573,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -2773,7 +2795,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -2982,7 +3006,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -3216,7 +3242,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -3425,7 +3453,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -3659,7 +3689,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -3868,7 +3900,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -4089,7 +4123,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -4298,7 +4334,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -4524,7 +4562,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -4733,7 +4773,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -4956,7 +4998,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -5165,7 +5209,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -5395,7 +5441,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -5604,7 +5652,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -5899,7 +5949,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -6133,7 +6185,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -6352,7 +6406,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -6561,7 +6617,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -6780,7 +6838,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "wallpaper-42",
@@ -6989,7 +7049,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     },
     {
@@ -7209,7 +7271,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       },
       "host": {
         "id": "",
@@ -7418,7 +7482,9 @@
         "codeBannerUnstick": false,
         "glassGlareShape": "wide",
         "glassGlareScale": 100,
-        "glassGlareBrightness": 100
+        "glassGlareBrightness": 100,
+        "sceneRenderQuality": "auto",
+        "sceneRenderDpr": 1
       }
     }
   ]

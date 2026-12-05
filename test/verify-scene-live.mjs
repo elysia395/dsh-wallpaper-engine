@@ -1650,6 +1650,17 @@ for (const [name, ok] of clientChecks) check(name, ok);
   // #409：渲染页 iframe 自身也是站点根下的插件路由 ⇒ 必须带挂载前缀。
   check('#409 渲染页 iframe URL 经 apiUrl（带挂载前缀）',
     liveSrc.includes('return apiUrl("/wallpaper-engine/scene-live/index.html?type="'));
+  // #250：原始画质档必须把引擎已支持的 resources / renderDpr 覆盖带进 URL，并进 wantKey
+  //（不进 key ⇒ 切档不重建渲染页 ⇒ 开关看起来完全没反应，与 autoq 同一个坑）。
+  const qualityOk = (s) => s.includes('&resources=native&renderDpr=')
+    && s.includes('sceneRenderQuality === "native"')
+    && s.includes('"rqN" + (selection.sceneRenderDpr')
+    && s.includes('Math.min(device, cap)')
+    && s.includes('[0.75, 1, 1.5].includes(capRaw)');
+  check('#250 原始画质档：URL 带 resources=native + renderDpr，且进 wantKey',
+    qualityOk(liveSrc));
+  check('#250 负对照：把 URL 覆盖摘掉会被判红',
+    qualityOk(liveSrc) && !qualityOk(liveSrc.replace('&resources=native&renderDpr=', '')));
   // #409：场景载荷基址的两支必须分开 —— 宿主媒体源的路由就在 BASE 下（**不带**挂载前缀），
   // 应用源回落是相对路径（**必须**带挂载前缀）。
   const sceneBase = (liveSrc.match(/function resolveSceneMediaBase\(\) \{[\s\S]{0,900}?\n\}/) || [''])[0];
@@ -4166,7 +4177,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 子 UI 登记表：renderAppearanceGlassSection 按它逐项渲染。替身必须给**与 schema 同源**
     // 的那份（不能手抄），否则夹具渲染的项数与真实面板不同，等于假绿。
     'GLASS_CHILDREN', 'childGlassKey',
-    'onToggleSceneLive', 'onLiveBootDelay', 'onSceneLiveFps', 'onSceneAutoQuality', 'onSceneSoftRenderPause',
+    'onToggleSceneLive', 'onLiveBootDelay', 'onSceneLiveFps', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
@@ -4227,7 +4238,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       // 运行期：`fontSet.open` 若被读到就是布尔而不是 undefined 属性错）。
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
       officialColorOf: () => '#ffffff',
-      onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop,
+      onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,
       userPropsPanelOpen: () => SEL.userPropsPanelOpen === true,
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },
