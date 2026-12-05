@@ -89,7 +89,7 @@
       onGlassInnerCornersBeta, onGlassThemeBase,
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
       onAccent, onGlassColor, onGlassDarkSeparate,
-      onGlassOptics,
+      onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness,
     } = ctx;
     const isSidebar = surface === "sidebar";
     const betaOn = sel.glassInnerCornersBeta === true;
@@ -292,6 +292,25 @@
             ? weT("当前使用软件渲染，无法开启折射与追光。")
             : weT("增强圆角折射、薄边高光与鼠标追光；会增加渲染开销，卡顿时可关闭。"),
         }),
+        // #479②：追光形态 / 大小 / 亮度。只在总开关打开时出现，默认值与接线前一致。
+        opticsEnabled && React.createElement(React.Fragment, null,
+          React.createElement("label", { className: "we-picker__ctl", key: "beta-glare-shape" },
+            React.createElement("span", null, weT("追光形状")),
+            React.createElement("select", {
+              className: "we-picker__select",
+              value: sel.glassGlareShape || "wide",
+              onChange: (e) => typeof onGlassGlareShape === "function" && onGlassGlareShape(e.target.value),
+            },
+              React.createElement("option", { value: "wide" }, weT("横向椭圆")),
+              React.createElement("option", { value: "circle" }, weT("正圆")),
+              React.createElement("option", { value: "tall" }, weT("竖向椭圆")),
+            ),
+          ),
+          typeof onGlassGlareScale === "function" && SliderRow(weT("追光大小"), 40, 200, 10, sel.glassGlareScale ?? 100, onGlassGlareScale, "%", "beta-glare-scale"),
+          typeof onGlassGlareBrightness === "function" && SliderRow(weT("追光亮度"), 0, 100, 5, sel.glassGlareBrightness ?? 100, onGlassGlareBrightness, "%", "beta-glare-brightness", {
+            tooltip: weT("设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。"),
+          }),
+        ),
       ),
     );
   }

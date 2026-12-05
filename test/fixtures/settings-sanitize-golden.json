@@ -214,7 +214,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -420,7 +423,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -644,7 +650,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": "__null__"
     },
@@ -869,7 +878,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": "__null__"
     },
@@ -1094,7 +1106,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": "__null__"
     },
@@ -1311,7 +1326,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -1517,7 +1535,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -1790,7 +1811,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -1996,7 +2020,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -2314,7 +2341,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -2520,7 +2550,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -2737,7 +2770,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -2943,7 +2979,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -3174,7 +3213,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -3380,7 +3422,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -3611,7 +3656,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -3817,7 +3865,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -4035,7 +4086,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -4241,7 +4295,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -4464,7 +4521,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -4670,7 +4730,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -4890,7 +4953,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -5096,7 +5162,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -5323,7 +5392,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -5529,7 +5601,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -5821,7 +5896,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -6052,7 +6130,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -6268,7 +6349,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -6474,7 +6558,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -6690,7 +6777,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "wallpaper-42",
@@ -6896,7 +6986,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     },
     {
@@ -7113,7 +7206,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       },
       "host": {
         "id": "",
@@ -7319,7 +7415,10 @@
         "assistantBubbleShadow": true,
         "assistantBubbleMaxWidth": 0,
         "codeBannerNative": false,
-        "codeBannerUnstick": false
+        "codeBannerUnstick": false,
+        "glassGlareShape": "wide",
+        "glassGlareScale": 100,
+        "glassGlareBrightness": 100
       }
     }
   ]
