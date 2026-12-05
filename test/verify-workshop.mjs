@@ -1464,6 +1464,186 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     if (prevA10Depot === undefined) delete process.env.DSH_DEPOTDL_PATH; else process.env.DSH_DEPOTDL_PATH = prevA10Depot;
   }
 
+  // ── 任务 1：DSH_WE_PASSWORD_POLICY 的**读取**语义（行为判据）─────────────────
+  // 为什么必须是行为判据：这一轮改的是「策略管不管读」—— 把 readCredentials 里的策略判断
+  // 删掉、把 `never` 的清除摘掉、把日志摘掉，源码里的字面量（DSH_WE_PASSWORD_POLICY /
+  // _sessionPassword / passwordEnc / passwordSaved）全都还在。所以下面只认外部可见的事实：
+  // 读出来的 password 是什么、有没有真的去解密、盘上的文件变成了什么样、有没有留痕。
+  //
+  // ⚠️ 为什么必须注入假加密后端：沙箱里 spawn 全是 EPERM（PowerShell / security /
+  //    secret-tool 一个都起不来），真后端下 unprotectSecret 一律返回 ''，`auto` 与
+  //    `memory-only` 从外面**看不出区别** —— 那种判据是恒真的，咬不住任何变异。
+  let t1Seq = 0;
+  /**
+   * 按策略加载一份**全新**的 download-manager 实例（策略在模块求值期读环境变量，
+   * 同一份实例换 env 没用；query 串让 Node 走另一个模块实例，天然隔离）。
+   */
+  const loadDmForPolicy = async (policy) => {
+    const prev = process.env.DSH_WE_PASSWORD_POLICY;
+    process.env.DSH_WE_PASSWORD_POLICY = policy;
+    t1Seq += 1;
+    try { return await import('../lib/download-manager.js?policy=' + policy + '&seq=' + t1Seq); }
+    finally { if (prev === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prev; }
+  };
+  /** 可观测的假加密后端：把「有没有读盘 / 有没有清系统密钥库」变成可数的事实。 */
+  const t1Backend = () => {
+    const calls = { protect: 0, unprotect: 0, forget: 0, unprotects: [], forgets: [] };
+    return {
+      calls,
+      impl: {
+        protect: (plain, username) => { calls.protect += 1; return plain ? { enc: 'fake', data: 'ENC:' + plain, account: username } : null; },
+        unprotect: (rec) => { calls.unprotect += 1; calls.unprotects.push(rec); return rec && typeof rec.data === 'string' ? rec.data.replace(/^ENC:/, '') : ''; },
+        forget: (rec) => { calls.forget += 1; calls.forgets.push(rec); },
+      },
+    };
+  };
+  const t1Env = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'we-ws-t1-'));
+    process.env.DSH_WE_DATA_DIR = dir;
+    process.env.LOCALAPPDATA = join(dir, 'local-empty');
+    return dir;
+  };
+  /** 直接把凭据文件写成我们要的形状（不经 writeCredentials，才能摆出「盘上已有旧密码」）。 */
+  const t1WriteRaw = (m, obj) => writeFileSync(m.credentialsPath(), JSON.stringify(obj), 'utf8');
+  const t1ReadRaw = (m) => JSON.parse(readFileSync(m.credentialsPath(), 'utf8'));
+
+  const prevT1Data = process.env.DSH_WE_DATA_DIR;
+  const prevT1Local = process.env.LOCALAPPDATA;
+  const prevT1Policy = process.env.DSH_WE_PASSWORD_POLICY;
+  try {
+    await checkAsync('策略 auto：盘上密文 / 明文照常可用（真的发起了解密），passwordSaved 如实', async () => {
+      const m = await loadDmForPolicy('auto');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      // ① 密文形态
+      t1WriteRaw(m, { username: 'alice', passwordEnc: { enc: 'fake', data: 'ENC:cipher-pw' }, token: false, verifiedAt: 0, lastAuthError: '' });
+      let c = m.readCredentials();
+      assert.equal(c.password, 'cipher-pw', 'auto 下盘上密文没有被解出来用');
+      assert.equal(be.calls.unprotect, 1, 'auto 下没有发起解密');
+      assert.equal(c.passwordSaved, true, 'auto 下盘上有密码，passwordSaved 必须是 true');
+      assert.equal(m.credentialsStatus().passwordSaved, true);
+      assert.equal(m.credentialsStatus().password, undefined, '状态接口回传了密码');
+      // ② 明文形态（旧格式）
+      t1WriteRaw(m, { username: 'alice', password: 'plain-pw', token: false, verifiedAt: 0, lastAuthError: '' });
+      c = m.readCredentials();
+      assert.equal(c.password, 'plain-pw', 'auto 下盘上明文没有被用上');
+      assert.equal(be.calls.protect, 1, '明文没有走「读到后原地加密重写」的迁移');
+      const raw = t1ReadRaw(m);
+      assert.ok(raw.passwordEnc, '迁移后盘上应当是密文');
+      assert.ok(!raw.password, '迁移后盘上还留着明文');
+      assert.equal(c.passwordSaved, true, '迁移后盘上仍有密码，passwordSaved 必须是 true');
+    });
+
+    await checkAsync('策略 memory-only：盘上密文 / 明文一律不用（连解密都不发起），会话内存里的密码照常用', async () => {
+      const m = await loadDmForPolicy('memory-only');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      // ① 盘上密文
+      t1WriteRaw(m, { username: 'alice', passwordEnc: { enc: 'fake', data: 'ENC:cipher-pw' }, token: false, verifiedAt: 0, lastAuthError: '' });
+      let c = m.readCredentials();
+      assert.equal(c.password, '', 'memory-only 仍把盘上密文解出来用了');
+      assert.equal(be.calls.unprotect, 0, 'memory-only 仍去解密盘上密文');
+      assert.equal(c.passwordSaved, true, 'memory-only 不该动盘上密码，passwordSaved 必须如实为 true');
+      assert.ok(t1ReadRaw(m).passwordEnc, 'memory-only 把盘上密文删了（清除是 never 的职责）');
+      // ② 盘上明文
+      t1WriteRaw(m, { username: 'alice', password: 'plain-pw', token: false, verifiedAt: 0, lastAuthError: '' });
+      c = m.readCredentials();
+      assert.equal(c.password, '', 'memory-only 仍用了盘上明文');
+      assert.equal(be.calls.unprotect, 0);
+      // ③ 正对照：会话内存里的密码照常用 —— 否则上面两条只是「永远为空」的恒真判据。
+      m.writeCredentials('alice', 'mem-pw', () => {});
+      c = m.readCredentials();
+      assert.equal(c.password, 'mem-pw', 'memory-only 没用上会话内存里的密码');
+      assert.equal(be.calls.unprotect, 0, 'memory-only 去解密了（此刻盘上不该有密文）');
+      const raw = t1ReadRaw(m);
+      assert.ok(!raw.password && !raw.passwordEnc, 'memory-only 把密码写盘了');
+      assert.equal(c.passwordSaved, false);
+      assert.equal(m.credentialsStatus().passwordPolicy, 'memory-only');
+    });
+
+    await checkAsync('策略 never：不用盘上密码 + 主动清除盘上密文（含系统密钥库条目）+ 留痕 + passwordSaved 诚实 + 幂等', async () => {
+      const m = await loadDmForPolicy('never');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      const logs = [];
+      // 日志出口按**生产接线**注入（createDownloadManager({ log })），不走判据专用 setter。
+      m.createDownloadManager({ detectBin: () => null, log: (msg, lv) => logs.push(String(lv) + '|' + String(msg)) }).dispose();
+      // ① 密文形态
+      t1WriteRaw(m, { username: 'alice', passwordEnc: { enc: 'fake', data: 'ENC:cipher-pw', account: 'alice' }, token: true, verifiedAt: 7, lastAuthError: 'x' });
+      let c = m.readCredentials();
+      assert.equal(c.password, '', 'never 仍把盘上密文解出来用了');
+      assert.equal(be.calls.unprotect, 0, 'never 仍去解密盘上密文');
+      const raw = t1ReadRaw(m);
+      assert.equal(raw.passwordEnc, undefined, 'never 没有清掉盘上密文');
+      assert.ok(!raw.password, 'never 没有清掉盘上明文');
+      assert.equal(be.calls.forget, 1, 'never 没有同步清掉系统密钥库条目（会留孤儿凭据）');
+      assert.equal(be.calls.forgets[0] && be.calls.forgets[0].enc, 'fake');
+      assert.ok(logs.some((l) => /never/.test(l) && /清除/.test(l)), '清除盘上密码没有留痕：' + JSON.stringify(logs));
+      assert.equal(c.passwordSaved, false, 'passwordSaved 不诚实（盘上已经没有了）');
+      // 其余字段一个都不能动
+      assert.equal(raw.username, 'alice');
+      assert.equal(raw.token, true);
+      assert.equal(raw.verifiedAt, 7);
+      assert.equal(raw.lastAuthError, 'x');
+      // 面板路径（credentialsStatus）看到的必须是同一份事实
+      const st = m.credentialsStatus();
+      assert.equal(st.passwordSaved, false);
+      assert.equal(st.password, undefined);
+      assert.equal(st.passwordPolicy, 'never');
+      // 幂等：再读不重复写、不重复记日志、不重复清密钥库
+      const logsBefore = logs.length;
+      m.readCredentials();
+      assert.equal(logs.length, logsBefore, '幂等性被破坏：重复清除 / 重复记日志');
+      assert.equal(be.calls.forget, 1, '幂等性被破坏：重复清系统密钥库');
+      // ② 明文形态同样要清
+      t1WriteRaw(m, { username: 'alice', password: 'plain-pw', token: false, verifiedAt: 0, lastAuthError: '' });
+      c = m.readCredentials();
+      assert.equal(c.password, '', 'never 仍用了盘上明文');
+      const raw2 = t1ReadRaw(m);
+      assert.ok(!raw2.password && !raw2.passwordEnc, 'never 没有清掉盘上明文');
+      assert.equal(c.passwordSaved, false);
+      // ③ never 下新写的密码也不许留在会话内存里
+      m.writeCredentials('alice', 'never-pw', () => {});
+      assert.equal(m.readCredentials().password, '', 'never 把密码留在了会话内存里');
+    });
+
+    await checkAsync('策略 never：清除失败时 passwordSaved 保持诚实（仍报 true）并留下失败日志', async () => {
+      const m = await loadDmForPolicy('never');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      const logs = [];
+      m.createDownloadManager({ detectBin: () => null, log: (msg, lv) => logs.push(String(lv) + '|' + String(msg)) }).dispose();
+      t1WriteRaw(m, { username: 'alice', passwordEnc: { enc: 'fake', data: 'ENC:cipher-pw' }, token: false, verifiedAt: 0, lastAuthError: '' });
+      // 把原子写的临时文件路径占成**目录** ⇒ writeFileSync 必失败 ⇒ 清除写不进去。
+      mkdirSync(m.credentialsPath() + '.' + process.pid + '.tmp', { recursive: true });
+      const c = m.readCredentials();
+      assert.equal(c.password, '', 'never 在清除失败时仍用了盘上密码');
+      assert.equal(c.passwordSaved, true, '清除失败却报「盘上没有密码」—— passwordSaved 不诚实');
+      assert.ok(logs.some((l) => /失败/.test(l)), '清除失败没有留痕：' + JSON.stringify(logs));
+      assert.ok(t1ReadRaw(m).passwordEnc, '盘上密文被动了（清除明明失败了）');
+    });
+
+    await checkAsync('策略非法值按 auto 处理（不会静默变成「不读盘」）', async () => {
+      const m = await loadDmForPolicy('bogus');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      t1WriteRaw(m, { username: 'alice', passwordEnc: { enc: 'fake', data: 'ENC:cipher-pw' }, token: false, verifiedAt: 0, lastAuthError: '' });
+      const c = m.readCredentials();
+      assert.equal(c.password, 'cipher-pw', '非法策略值被当成了「不读盘」');
+      assert.equal(be.calls.unprotect, 1);
+      assert.equal(m.credentialsStatus().passwordPolicy, 'auto');
+    });
+  } finally {
+    if (prevT1Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT1Data;
+    if (prevT1Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT1Local;
+    if (prevT1Policy === undefined) delete process.env.DSH_WE_PASSWORD_POLICY; else process.env.DSH_WE_PASSWORD_POLICY = prevT1Policy;
+  }
+
   console.log(failed ? `\nWORKSHOP CHECKS FAILED — ${failed} failed` : '\nALL WORKSHOP CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();
