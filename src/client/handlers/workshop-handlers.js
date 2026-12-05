@@ -31,7 +31,6 @@
  */
 
 const WORKSHOP_SEARCH_URL = "/workshop/search";
-const WORKSHOP_ITEM_URL = "/workshop/item";
 const WORKSHOP_TOOL_URL = "/workshop/download-tool";
 const WORKSHOP_TOOL_INSTALL_URL = "/workshop/download-tool/install";
 const WORKSHOP_TOOL_PROGRESS_URL = "/workshop/download-tool/progress";
@@ -46,10 +45,6 @@ const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 let _wsPollTimer = null;
 let _wsPollIntervalMs = 0;
 let _wsSearchTimer = null;
-
-function wsIsZh() {
-  return String(weLocaleId() || "").toLowerCase().startsWith("zh");
-}
 
 /** 进入创意工坊视图时调用一次：读工具状态 + 凭据状态 + 拉一次搜索 + 起轮询。 */
 async function onEnterWorkshopView() {

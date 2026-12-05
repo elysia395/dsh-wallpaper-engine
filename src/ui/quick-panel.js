@@ -163,11 +163,6 @@
       { id: "image", label: weT("图片") },
     ];
   }
-  /** 类型档 id → 面板文案（上游提示用；值域与设置页的 typeFilter 是同一套 id）。 */
-  function qpTypeLabelOf(id) {
-    const hit = qpTypes().find((t) => t.id === id);
-    return hit ? hit.label : String(id || "");
-  }
   /** 类型档的规范顺序（消毒与落盘都用它；与 settings-schema 的 TYPE_TIER_VALUES 同序）。 */
   const QP_TYPE_TIERS = ["scene", "web", "video", "image"];
   // 面板的内容分级勾选档（**紧凑纯文字**，与类型档同一风格；值域与设置页

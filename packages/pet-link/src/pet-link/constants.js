@@ -131,9 +131,6 @@ const PETLINK_MIN_LINK_VERSION = 4;
 /** 独占租约 TTL（ms）：必须长于任何一段素材（最长 ~10.1s），到点兜底解冻。 */
 const PETLINK_LOCK_TTL_MS = 60000;
 
-/** 自绘气泡「允许展示」窗口默认宽度（ms），盖住宿主 /state 轮询的 1s 延迟。 */
-const PETLINK_BUBBLE_WINDOW_MS = 4000;
-
 /** 逐帧轮询间隔（ms）：读 getPlayback 是页面内读，不是 HTTP。 */
 const PETLINK_POLL_MS = 32;
 /** 走位插值步长（ms）：每步只写 adoptPosition，页面内、无请求。 */

@@ -28,17 +28,15 @@
  */
 
 /**
- * 吉祥物站位的手位锚点（原片像素比例）—— **不是**侧栏的 `handRightRatio`。
- * 蓝本 `petLinkMascotStand`：640×360 原片约 1.3s 双手最高处「中点 x=312、指尖 y=36」，
- * 换算成画布比例即 312/640 与 36/360；侧栏贴边用的是另一套手口径（handRightRatio），二者不可混用。
- */
-const MASCOT_HAND_X_RATIO = 312 / 640; // 0.4875
-
-/**
  * 站位换算（逐字对齐蓝本 `petLinkMascotStand`）：
  *   手点 = 画布中心 + size × (ratio − 0.5)
  *   ⇒ 要让手点落在 `anchor`（绳子参考点），画布中心 = anchor − size × (ratio − 0.5)。
  * 用固定手位锚点，绝不复用 `handRightRatio`（那是侧栏的手）。
+ *
+ * 手位锚点（**固定**原片像素比例，不是侧栏的 `handRightRatio`）：蓝本 640×360 原片
+ * 约 1.3s 双手最高处「中点 x=312、指尖 y=36」⇒ 画布比例 312/640 与 36/360。
+ * 这两个比例只在本函数体内联使用（下方 handXInBox / handYInBox），不另设模块级常量 ——
+ * 留一份拷贝就够了，两份会漂。
  * @param {{width:number,height:number}} petRect - 宠物根节点 rect（蓝本里是 `.dsh-pet-stage`/根画布）。
  * @param {{x:number,y:number}} anchor - 绳子参考点（中心 x + 参考 y）。
  * @returns {{x:number,y:number}} 宠物画布中心目标（px）。
