@@ -72,6 +72,20 @@ function makeProject(id) {
 }
 let entries = [];
 let sig = 'sig-1';
+/** scene.pkg 的桩体积：scenePkgBytes 由它给出（一次 stat 同时拿 mtime + size）。 */
+const SCENE_PKG_BYTES = 123456789;
+/** 一个 scene 项目：主文件是 scene.pkg（走 scene 分支，会发 stat）。 */
+function makeSceneProject(id) {
+  const dir = join(installDir, 'projects', 'defaultprojects', id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'project.json'), '{}');
+  writeFileSync(join(dir, 'scene.pkg'), '');
+  writeFileSync(join(dir, 'preview.jpg'), '');
+  return {
+    id, title: id, type: 'scene', contentrating: 'Everyone', schemeColor: null,
+    fileAbs: join(dir, 'scene.pkg'), previewAbs: join(dir, 'preview.jpg'), dirAbs: dir,
+  };
+}
 /** 桩里的目录 mtime 表：**只有这里改过**的条目才该被重探。 */
 const dirMtime = new Map();
 
@@ -95,6 +109,14 @@ function makeBuilder() {
       probes.statPaths.push(String(p));
       if (dirMtime.has(p)) return dirMtime.get(p);
       return existsSync(p) ? 1 : null;
+    },
+    // scene 探测走这一条（一次 stat 同时给 mtime + size）；与 mtimeOrNullP 一样记进
+    // probes.stat，这样「每张 scene 只发一次 stat」就能被数出来。
+    statOrNullP: async (p) => {
+      probes.stat += 1;
+      probes.statPaths.push(String(p));
+      if (!existsSync(p)) return null;
+      return { mtimeMs: dirMtime.has(p) ? dirMtime.get(p) : 1, size: SCENE_PKG_BYTES };
     },
     extOf: (p) => String(p).split('.').pop().toLowerCase(),
     ensureUploadDir: () => UPLOADS,
@@ -170,6 +192,31 @@ check('alpha / gamma 没有被重探（负对照：记忆按条目失效，不�
   probes.statPaths.filter((p) => p.includes('alpha')).length === 1
     && probes.statPaths.filter((p) => p.includes('gamma')).length === 1,
   'stat=' + probes.stat);
+
+// ── ④b scene 条目：一次 stat 同时给 mtime 与 scenePkgBytes ──────────────────
+// 旧实现在 sceneFieldsFor 里另外发一次**同步** statSync 取体积，而同一个文件在上游
+// 刚被异步 stat 取过 mtime —— 每次 /inventory 对每张 scene 多一次阻塞 syscall。
+// 判据（行为面）：scene 条目只发一次 stat，且体积真的进了载荷。
+// ⚠️ 本段独占一份 entries / sig，跑完**必须还原** —— 后面 ⑤ 段依赖"4 条 video"的状态。
+section('④b scene 条目：一次 stat 拿 mtime + scenePkgBytes');
+{
+  const savedEntries = entries;
+  const savedSig = sig;
+  entries = [makeSceneProject('sc1')];
+  sig = 'sig-scene-1';
+  rmSync(INDEX_FILE, { force: true });        // 冷启动：记忆表为空 ⇒ 一定会真的 stat
+  resetIoCalls();
+  const ps = await buildFresh();
+  const sc = ps.wallpapers.find((w) => w.id === 'sc1');
+  check('scene 条目出现在载荷里', !!sc);
+  check('scenePkgBytes 由同一次 stat 给出（不是 0）',
+    sc && sc.scenePkgBytes === SCENE_PKG_BYTES, 'bytes=' + (sc && sc.scenePkgBytes));
+  // 该 scene.pkg 只被 stat 一次（存在性探测走 pathExistsP，不算 stat）。
+  const pkgStats = probes.statPaths.filter((p) => p.endsWith('scene.pkg')).length;
+  check('scene.pkg 只发一次 stat（mtime 与 size 同源）', pkgStats === 1, 'stat=' + pkgStats);
+  entries = savedEntries;
+  sig = savedSig;
+}
 
 // ── ⑤ 索引容错 ─────────────────────────────────────────────────────────────
 section('⑤ 索引坏了 / 版本不符 ⇒ 当成没有索引，不抛');

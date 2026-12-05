@@ -409,7 +409,9 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
     })) check('图片预览：' + label, actual[key] === true, actual.detail);
 
     const source = read('lib/inventory.js');
-    let oldInventory = replaceOnce(source, "import { statSync } from 'node:fs';", "import { existsSync, statSync } from 'node:fs';");
+    // 负对照的构造只需要**一处文本锚点**来插桩（与 statSync 本身无关）；
+    // 锚点跟着 import 行走 —— 清单改用异步 statOrNullP 后，node:fs 的同步 import 已移除。
+    let oldInventory = replaceOnce(source, "import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';", "import { existsSync } from 'node:fs';\nimport { mkdir, readFile, rename, writeFile } from 'node:fs/promises';");
     oldInventory = replaceOnce(oldInventory, 'export function createInventoryBuilder(c) {', `export function createInventoryBuilder(c) {
   function previewSourceAbs(w) {
     if (!w || w.type !== 'image') return w ? w.previewAbs : null;
