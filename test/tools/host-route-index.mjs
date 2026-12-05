@@ -221,7 +221,11 @@ function routeModules() {
   const out = [];
   for (const rel of routeModuleFiles()) {
     const raw = readFileSync(join(ROOT, rel), 'utf8');
-    for (const m of raw.matchAll(/export\s+function\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
+    // 只认**注册入口**（与 ROUTE_ENTRY_RE 同一口径）：文件面里还可能住着纯辅助导出
+    // （如 `isPreviewPrivateHost` 这类给守卫测行为用的纯函数），它们不是路由族、
+    // 没有 `c` 契约 —— 当成路由族解析会凭空多出一个「字段为空」的模块条目，让
+    // verify-route-index 的「解构不得静默变空」下限判据假红。
+    for (const m of raw.matchAll(/export\s+function\s+(register[A-Za-z_$][\w$]*Routes)\s*\(\s*webServer\b/g)) {
       out.push(parseRouteModuleText(raw, rel, m[1]));
     }
   }
