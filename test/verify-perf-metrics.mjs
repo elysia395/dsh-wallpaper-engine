@@ -15,6 +15,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { clientText as clientFamilyText } from './tools/src-scope.mjs';
+import { stripComments } from './tools/js-text.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -45,6 +46,29 @@ check('忙循环后 CPU% > 0 且有限',
   Number.isFinite(warm.cpu) && warm.cpu > 0, 'cpu=' + warm.cpu);
 resetPerfMetrics();
 check('重置后回到无基线状态', snapshot().cpu === 0);
+
+// 墙上钟回拨 / 休眠唤醒 / NTP 校时会把读数带偏：分母必须是单调时钟
+// （process.hrtime.bigint），不能是 Date.now()。
+// ⚠️ 判据针对**代码**：先剥注释（本仓纪律，见 adr/0007），否则源码里那句
+//    "为什么不能用 Date.now()" 的说明本身就会让这条判红。
+{
+  const perfCode = stripComments(read('lib/perf-metrics.js'));
+  check('CPU 分母用单调时钟（代码里不含 Date.now()）',
+    !/Date\.now\(\)/.test(perfCode) && /hrtime\.bigint\(\)/.test(perfCode));
+  check('读数有下限钳制（负数不可达）', /Math\.max\(\s*0\s*,/.test(perfCode));
+  // 行为面：连采多拍（跨过可能的毫秒边界），每一拍都必须是有限非负数。
+  resetPerfMetrics();
+  const beats = [];
+  for (let i = 0; i < 5; i += 1) {
+    snapshot();
+    const until = Date.now() + 12;
+    while (Date.now() < until) { /* 忙循环 */ }
+    beats.push(snapshot().cpu);
+  }
+  check('连采 5 拍：每一拍都是有限非负数',
+    beats.every((v) => Number.isFinite(v) && v >= 0), 'beats=' + beats.map((v) => v.toFixed(1)).join(','));
+}
+resetPerfMetrics();
 
 // ── 2. 路由：/diag-log?perf= 回 CPU 快照，普通诊断不受影响 ─────────────────
 {
