@@ -1698,6 +1698,39 @@ setTimeout(async () => {
     assert.ok(treeText.includes('需先开启内圆角'), 'Beta 关闭时主题基底卡必须显示锁定门控状态');
     assert.equal(bodyEl.attributes['data-we-theme-base'], undefined,
       'Beta 内圆角关闭时 body 绝不得挂 data-we-theme-base（避免无挖孔内圆角时基底诡异）');
+    // ── #477 回归：开启 Beta 内圆角后，两套新增冷色基底（玄紫夜阑 / 冰蓝极光）可渲染并生效 ──
+    const betaSwitch = findCtlInput(tree, '启用 Prismux 内圆角玻璃（Beta）');
+    assert.ok(betaSwitch, 'Beta 内圆角主开关在场');
+    betaSwitch.props.onChange({ target: { checked: true } });
+    tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('玄紫夜阑') && treeText.includes('冰蓝极光'),
+      '#477：Beta 开启后主题基底必须展示新增两套冷色（玄紫夜阑 + 冰蓝极光）');
+    assert.equal((treeText.match(/"className":"we-theme-base-swatch"/g) || []).length, 8,
+      '#477：主题基底缩略色块应为 8 套');
+    const findBaseBtn = (root, labelText) => {
+      let hit = null;
+      (function walk(node) {
+        if (hit || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'button' && String(node.props?.className || '').includes('we-theme-base-pill')
+            && JSON.stringify(node.children || []).includes(labelText)) { hit = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(root);
+      return hit;
+    };
+    const obsBtn = findBaseBtn(tree, '玄紫夜阑');
+    const iceBtn = findBaseBtn(tree, '冰蓝极光');
+    assert.ok(obsBtn && iceBtn, '#477：玄紫夜阑与冰蓝极光按钮节点均存在');
+    obsBtn.props.onClick();
+    assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet',
+      '#477：点击玄紫夜阑后 body[data-we-theme-base] 切换为 obsidian-violet');
+    iceBtn.props.onClick();
+    assert.equal(bodyEl.attributes['data-we-theme-base'], 'ice-blue-aurora',
+      '#477：点击冰蓝极光后 body[data-we-theme-base] 切换为 ice-blue-aurora');
+    // 还原 Beta 开关以免影响后续非 Beta 玻璃色测试
+    findBaseBtn(renderPicker(), '纯净官方').props.onClick();
+    findCtlInput(renderPicker(), '启用 Prismux 内圆角玻璃（Beta）').props.onChange({ target: { checked: false } });
     // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
     setAppearanceSubTab('glass');
     tree = renderPicker();

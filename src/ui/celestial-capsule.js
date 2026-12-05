@@ -459,7 +459,7 @@ function CelestialThemeCapsule(props) {
   );
 }
 
-/** 六大主题基底元数据（1:1 对标 Prismux GLASS_THEME_BASE_META）。 */
+/** 八大主题基底元数据（1:1 对标 Prismux GLASS_THEME_BASE_META + 冷色双基底扩展）。 */
 const WE_THEME_BASES = [
   { id: "pure", get label() { return weT("纯净官方"); }, get note() { return weT("保留官方原生纯色与纯净液态玻璃质感，不额外叠加氛围光场与光学纹理"); } },
   { id: "starry-violet", get label() { return weT("星语紫夜"); }, get note() { return weT("深紫夜幕、薰衣草顶边高光、135° 纤细流光丝纹与微星光晕"); } },
@@ -467,4 +467,6 @@ const WE_THEME_BASES = [
   { id: "sakura-drift", get label() { return weT("樱雪浮岚"); }, get note() { return weT("夜樱绯紫雾晕与晨樱云霞暖白，轻盈柔焦落樱薄岚光带与细腻冰晶微芒"); } },
   { id: "ocean-caustics", get label() { return weT("沧海浮光"); }, get note() { return weT("深海渊蓝极光与冰川天青，丝滑光学折射水波焦散弧光与微透深海光晕"); } },
   { id: "gilded-lunar", get label() { return weT("鎏金织月"); }, get note() { return weT("黑曜玄夜暖金与宣纸淡金底韵，纤细天文星轨弧线、柔光月晕与细腻金砂微尘"); } },
+  { id: "obsidian-violet", get label() { return weT("玄紫夜阑"); }, get note() { return weT("近黑深紫纯色沉底与克制冷紫微亮轮廓，无粉色薄雾与斜纹干扰，适配暗色冷调壁纸"); } },
+  { id: "ice-blue-aurora", get label() { return weT("冰蓝极光"); }, get note() { return weT("高纬冷青冰白极光幔带与细腻霜晶微芒，清冽通透，与深海蓝沧海浮光清晰区隔"); } },
 ];
