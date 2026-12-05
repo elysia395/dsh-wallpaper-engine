@@ -86,7 +86,7 @@
   function renderAppearanceBetaSection(ctx, betaZonesCard) {
     const {
       sel, surface,
-      onGlassInnerCornersBeta, onGlassThemeBase,
+      onGlassInnerCornersBeta, onGlassBetaStatusDock, onGlassThemeBase,
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
       onAccent, onGlassColor, onGlassDarkSeparate,
       onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness,
@@ -152,6 +152,15 @@
             key: "glass-inner-corners-beta",
             hint: weT("全视口单层 SVG mask 挖孔架构，居中 14px 内圆角画窗与 1px 连续外框，零拼接色差"),
             tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即恢复默认形态。"),
+          },
+        ),
+        betaOn && switchRow(
+          weT("底栏状态数据纳入玻璃"),
+          sel.glassBetaStatusDock !== false,
+          (e) => typeof onGlassBetaStatusDock === "function" && onGlassBetaStatusDock(e),
+          {
+            key: "glass-beta-status-dock",
+            hint: weT("将输入框下方的轮次、速率与上下文占用条纳入 Beta 底部连续玻璃外框（开启 Beta 时默认开）"),
           },
         ),
       ),

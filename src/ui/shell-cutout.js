@@ -202,7 +202,15 @@ function syncWeStageFrameAttr(doc, active) {
     if (existing[i] !== target) {
       existing[i].removeAttribute(WE_STAGE_FRAME_ATTR);
       existing[i].removeAttribute("data-we-right-open");
+      existing[i].removeAttribute("data-we-has-bottom-dock");
+      if (existing[i].style && typeof existing[i].style.removeProperty === "function") {
+        existing[i].style.removeProperty("--we-stage-bottom-dock");
+      }
     }
+  }
+  if (!target) {
+    const oldDocks = doc.querySelectorAll("[data-we-beta-status-dock-bar]");
+    for (let i = 0; i < oldDocks.length; i++) oldDocks[i].removeAttribute("data-we-beta-status-dock-bar");
   }
   if (target) {
     if (target.getAttribute(WE_STAGE_FRAME_ATTR) !== "1") target.setAttribute(WE_STAGE_FRAME_ATTR, "1");
@@ -341,6 +349,89 @@ function installWeShellCutout(doc) {
     }
   }
 
+/**
+ * 探测主画窗底部的状态统计条（轮次 / 速率 / token / 上下文占用环）：
+ * 仅在开启 `data-we-beta-status-dock="on"` 时收起底部挖孔高度，让该条自然落入
+ * Beta 单层连续玻璃底框（零额外 backdrop-filter，零布局抖动）。
+ */
+function measureWeStageBottomDock(doc, stageEl, stageRect) {
+  if (!doc || !stageEl || !stageRect) return { seatEl: null, dockEl: null, trimPx: 0 };
+  const body = doc.body;
+  if (!body || typeof body.getAttribute !== "function" || body.getAttribute("data-we-beta-status-dock") !== "on") {
+    return { seatEl: null, dockEl: null, trimPx: 0 };
+  }
+  const seatEl = typeof stageEl.querySelector === "function"
+    ? stageEl.querySelector("[data-composer-seat]")
+    : null;
+  if (!seatEl) return { seatEl: null, dockEl: null, trimPx: 0 };
+  const cardEl = typeof seatEl.querySelector === "function"
+    ? seatEl.querySelector("[data-composer-card]")
+    : null;
+  const cardRect = cardEl && typeof cardEl.getBoundingClientRect === "function"
+    ? cardEl.getBoundingClientRect()
+    : null;
+
+  let dockEl = null;
+  const trackEl = typeof seatEl.querySelector === "function"
+    ? seatEl.querySelector('circle[class*="_track"]')
+    : null;
+  if (trackEl) {
+    let cur = trackEl.parentElement;
+    while (cur && cur !== seatEl && cur !== stageEl) {
+      if (cardEl && typeof cur.contains === "function" && cur.contains(cardEl)) break;
+      dockEl = cur;
+      cur = cur.parentElement;
+    }
+  }
+  if (!dockEl && cardRect && seatEl.children && seatEl.children.length) {
+    for (let i = seatEl.children.length - 1; i >= 0; i--) {
+      const ch = seatEl.children[i];
+      if (!ch || ch === cardEl) continue;
+      if (cardEl && typeof ch.contains === "function" && ch.contains(cardEl)) continue;
+      const r = typeof ch.getBoundingClientRect === "function" ? ch.getBoundingClientRect() : null;
+      if (!r || r.height < 14 || r.height > 64) continue;
+      if (r.top >= cardRect.bottom - 2 && String(ch.textContent || "").trim()) {
+        dockEl = ch;
+        break;
+      }
+    }
+  }
+  if (!dockEl || typeof dockEl.getBoundingClientRect !== "function") {
+    return { seatEl, dockEl: null, trimPx: 0 };
+  }
+  const dockRect = dockEl.getBoundingClientRect();
+  if (!dockRect || dockRect.height < 6 || dockRect.height > 64) {
+    return { seatEl, dockEl, trimPx: 0 };
+  }
+  if (dockRect.top <= stageRect.top + 160 || dockRect.bottom > stageRect.bottom + 8) {
+    return { seatEl, dockEl, trimPx: 0 };
+  }
+  let cutY = Math.round(dockRect.top - 1);
+  if (cardRect && cutY < cardRect.bottom) {
+    cutY = Math.round(dockRect.top);
+  }
+  const trimPx = Math.max(0, Math.round(stageRect.bottom - cutY));
+  if (trimPx < 8 || trimPx > 68 || (stageRect.height - trimPx) < 180) {
+    return { seatEl, dockEl, trimPx: 0 };
+  }
+  return { seatEl, dockEl, trimPx };
+}
+
+  function syncBetaStatusDockAttrs(stageEl, dockEl, active) {
+    if (typeof targetDoc.querySelectorAll === "function") {
+      const prev = targetDoc.querySelectorAll("[data-we-beta-status-dock-bar]");
+      for (let i = 0; i < prev.length; i++) {
+        if (!active || prev[i] !== dockEl) prev[i].removeAttribute("data-we-beta-status-dock-bar");
+      }
+    }
+    if (active && stageEl && dockEl) {
+      if (stageEl.getAttribute("data-we-has-bottom-dock") !== "1") stageEl.setAttribute("data-we-has-bottom-dock", "1");
+      if (dockEl.getAttribute("data-we-beta-status-dock-bar") !== "1") dockEl.setAttribute("data-we-beta-status-dock-bar", "1");
+    } else if (stageEl) {
+      stageEl.removeAttribute("data-we-has-bottom-dock");
+    }
+  }
+
   function syncNow() {
     if (disposed) return null;
     const stageEl = syncWeStageFrameAttr(targetDoc, true);
@@ -353,7 +444,16 @@ function installWeShellCutout(doc) {
     const stageRects = [];
     if (stageEl && typeof stageEl.getBoundingClientRect === "function") {
       const b = stageEl.getBoundingClientRect();
-      stageRects.push({ x: b.left, y: b.top, width: b.width, height: b.height });
+      const dockInfo = measureWeStageBottomDock(targetDoc, stageEl, b);
+      if (dockInfo.seatEl) ensureObserved(dockInfo.seatEl);
+      if (dockInfo.dockEl) ensureObserved(dockInfo.dockEl);
+      const bottomDockPx = dockInfo.trimPx;
+      syncBetaStatusDockAttrs(stageEl, dockInfo.dockEl, bottomDockPx > 0);
+      stageRects.push({ x: b.left, y: b.top, width: b.width, height: Math.max(0, b.height - bottomDockPx) });
+      if (stageEl.style && typeof stageEl.style.setProperty === "function") {
+        if (bottomDockPx > 0) stageEl.style.setProperty("--we-stage-bottom-dock", bottomDockPx + "px");
+        else stageEl.style.removeProperty("--we-stage-bottom-dock");
+      }
     }
 
     const rightSidebarRects = [];
@@ -486,7 +586,7 @@ function installWeShellCutout(doc) {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page", "data-we-theme-mode", "data-we-inner-corners-beta"],
+        attributeFilter: ["data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page", "data-we-theme-mode", "data-we-inner-corners-beta", "data-we-beta-status-dock"],
       });
     } catch { /* ignore */ }
   }

@@ -1728,9 +1728,25 @@ setTimeout(async () => {
     iceBtn.props.onClick();
     assert.equal(bodyEl.attributes['data-we-theme-base'], 'ice-blue-aurora',
       '#477：点击冰蓝极光后 body[data-we-theme-base] 切换为 ice-blue-aurora');
+    // ── Beta 底栏状态数据纳入玻璃：开启 Beta 默认开、可单独开关、关 Beta 随主开关收起 ──
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
+      '开启 Beta 内圆角时底栏状态条纳入玻璃必须默认生效（data-we-beta-status-dock=on）');
+    const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
+    assert.ok(statusDockSwitch && statusDockSwitch.props.checked === true,
+      'Beta 开启时「底栏状态数据纳入玻璃」子开关在场且默认勾选');
+    statusDockSwitch.props.onChange({ target: { checked: false } });
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined,
+      '关闭「底栏状态数据纳入玻璃」后必须移除 data-we-beta-status-dock');
+    findCtlInput(renderPicker(), '底栏状态数据纳入玻璃').props.onChange({ target: { checked: true } });
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
+      '重新开启「底栏状态数据纳入玻璃」后恢复 data-we-beta-status-dock=on');
     // 还原 Beta 开关以免影响后续非 Beta 玻璃色测试
     findBaseBtn(renderPicker(), '纯净官方').props.onClick();
     findCtlInput(renderPicker(), '启用 Prismux 内圆角玻璃（Beta）').props.onChange({ target: { checked: false } });
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined,
+      '关闭 Beta 内圆角主开关后底栏状态条门控属性一并摘除');
+    assert.equal(findCtlInput(renderPicker(), '底栏状态数据纳入玻璃'), null,
+      '关闭 Beta 内圆角主开关后子开关收起不展示');
     // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
     setAppearanceSubTab('glass');
     tree = renderPicker();

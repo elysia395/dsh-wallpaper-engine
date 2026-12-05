@@ -298,6 +298,8 @@ const WE_I18N_EN_GLASS = {
   "切换为 Prismux 内圆角设计语言（居中圆角画窗与连续玻璃外框）": "Switch to Prismux inner-corner design language (centered rounded stage and seamless glass frame)",
   "Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 内圆角画窗设计语言；关闭即恢复默认形态。": "Beta: enables Prismux inner-corner rounded stage layout for the main content and chat canvas; turn off to restore default.",
   "Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即恢复默认形态。": "Beta: switches the main content and chat canvas to Prismux single-layer cutout inner-corner glass; turn off to restore default.",
+  "底栏状态数据纳入玻璃": "Include bottom status bar in glass frame",
+  "将输入框下方的轮次、速率与上下文占用条纳入 Beta 底部连续玻璃外框（开启 Beta 时默认开）": "Brings the turn, token speed, and context usage strip below the composer into the continuous Beta bottom glass frame (on by default in Beta)",
   "Beta 实验室": "Beta Lab",
   "外观子分区": "Appearance sections",
   "主题与配色": "Theme & Colors",
