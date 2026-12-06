@@ -370,45 +370,11 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     background: color-mix(in srgb, var(--we-accent, #4f8cff) 86%, var(--we-accent-ink, #000));
     color: var(--we-accent-ink, #fff);
   }
-  /* 壁纸属性入口：页签栏下方独占整行、文字居中、字号与页签标签一致。
-     边框显式写在这里：宿主的中性描边令牌在这套玻璃面板上近乎不可见；
-     颜色取该主题下的文字色（--we-ink：深色主题是浅字、浅色主题是深字）再混 40% 透明，
-     于是两套主题都看得见，且始终与文字同色系而不是另一块灰。
-     不认识 color-mix 时退回宿主那条中性描边。 */
-  /* 高度：固定高 30px + 零纵向内边距会让文字贴边、整枚看着被压扁 ——
-     这里改成由内容与 7px 上下内边距长出来，并显式解掉基类的 height。
-     字号 12px = .we-tabs__tab 的字号（两处要一起改）。 */
-  .we-qp__propsbtn {
-    display: flex; width: 100%; box-sizing: border-box;
-    justify-content: center; padding: 7px 12px;
-    height: auto; line-height: 1.2;
-    font-size: 12px; font-weight: 500;
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 36%, transparent);
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
-  }
-  @supports (border-color: color-mix(in srgb, currentColor 40%, transparent)) {
-    .we-qp__propsbtn {
-      border-color: color-mix(in srgb, var(--we-ink, currentColor) 40%, transparent);
-    }
-  }
-  /* 「壁纸属性」 + 「创意工坊」并排一行：两个等宽按钮各占一半。 */
-  .we-qp__entryrow { display: flex; gap: 8px; box-sizing: border-box; }
-  .we-qp__entryrow > .we-qp__propsbtn,
-  .we-qp__entryrow > .we-qp__workshopbtn { flex: 1 1 0; width: auto; min-width: 0; }
-  .we-qp__workshopbtn {
-    display: flex; box-sizing: border-box;
-    justify-content: center; padding: 7px 12px;
-    height: auto; line-height: 1.2; font-size: 12px; font-weight: 500;
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 36%, transparent);
-    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
-  }
-  .we-qp__workshopbtn.is-on {
-    border-color: var(--we-accent, #4f8cff);
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
-    color: var(--we-ink, inherit);
-    font-weight: 600;
-  }
+  /* 壁纸页的二级分段 bar（#503：与「外观与玻璃」页同一个构件 wePmxSubBar）。
+     它不参与弹性分配 —— 壁纸档的滚动链里**唯一**的弹性子节点必须是列表（见上面那段警告）。 */
+  .we-qp__subbar { flex: 0 0 auto; }
+  /* 属性档的空态（图片 / 视频壁纸没有作者属性）：一张小卡 + 一句解释，别让这一档变空。 */
+  .we-qp__propsempty { flex: 0 0 auto; }
   /* 侧栏创意工坊：.we-qp__section 是 flex 列，通用 .we-workshop__search 的 flex:1 1 160px
      在列方向会把搜索框撑成一整块高框（用户实测）。这里收回成固定高的单行输入。 */
   .we-qp__workshop .we-workshop__search {
@@ -433,15 +399,8 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     position: absolute; right: 4px; bottom: 4px; z-index: 3;
     background: rgba(79, 140, 255, 0.92); color: #fff; border: 0; border-radius: 5px;
   }
-  .we-qp__propsbtn.is-on {
-    border-color: var(--we-accent, #4f8cff);
-    background: color-mix(in srgb, var(--we-accent, #4f8cff) 14%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--we-accent, #4f8cff) 24%, transparent);
-    color: var(--we-ink, inherit);
-    font-weight: 600;
-  }
-  /* 下钻打开时：面板直接占满内容区（**不再有返回按钮那一行** —— 用户口径：
-     那一行多余；同一枚「收起壁纸属性」就在页签下面，收起路径并没有丢）。 */
+  /* 属性档：面板直接占满内容区（#503 之后这档就是二级 bar 的第三档，
+     "收起"由 bar 切回别的档完成 —— 不再有独立的收起按钮那一行）。 */
   .we-qp__propsview { display: flex; flex-direction: column; min-width: 0; }
   .we-qp__propsview--drill { flex: 1 1 auto; min-height: 0; }
   /* 属性下钻的滚动：官方档的页签内容区是「固定高 + overflow:hidden」（宿主契约，见上面

@@ -1442,8 +1442,10 @@ const CSS_PRISMUX = `
     overflow-x: auto;
   }
   .we-pmx-subbar.is-compact .we-pmx-subtabs {
+    /* 列数由**档数**决定（外观 4 / 壁纸 3）：组件把档数写进自定义属性 --we-pmx-subtabs-cols，
+       缺省仍 4 列 —— 写死 4 会让三档的 bar 空出半格。 */
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--we-pmx-subtabs-cols, 4), minmax(0, 1fr));
     width: 100%;
     border-radius: 11px;
   }

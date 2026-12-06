@@ -23,10 +23,28 @@ installWeTShim();
 // 与其余测试同一条口径（`new URL('../', import.meta.url)`）。
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replace(/[/\\]+$/, '');
 
+// ── React 替身（**带可写 state**）──────────────────────────────────────────────
+// #503 之后「壁纸属性」是二级 bar 的第三档：点档 ⇒ `setQpWallpaperSub` ⇒ 档位 effect 打开
+// 面板开关。旧版替身的 setter 是空函数（状态永远不变），这样本台就永远看不到那条链 ——
+// 于是按"跨轮持久的 state 单元"实现（单元按调用序对齐，与 React 的 hook 顺序同一条约束）。
+// ⚠️ `renderState` 必须在**每次渲染前**清空（见 render()），否则下一轮的 index 会接着涨。
+const reactState = [];
+let renderState = [];
+const resetRenderState = () => { renderState = []; };
 const React = {
   Fragment: 'Fragment',
-  useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
-  useEffect: () => {}, useRef: (v) => ({ current: v }),
+  useState: (init) => {
+    const i = renderState.length;
+    renderState.push(1);
+    if (reactState[i] === undefined) reactState[i] = typeof init === 'function' ? init() : init;
+    return [reactState[i], (v) => {
+      reactState[i] = typeof v === 'function' ? v(reactState[i]) : v;
+    }];
+  },
+  // 真机里 effect 在提交之后跑；本台没有提交阶段 ⇒ 就地跑（不跑就看不到"点档 ⇒ 开面板"）。
+  // 抛错吞掉：本台只判"渲染有没有炸"，副作用里的环境缺失（窗口/动画）不该算在这里。
+  useEffect: (fn) => { try { fn(); } catch { /* ignore */ } },
+  useRef: (v) => ({ current: v }),
   createElement: (type, props, ...children) =>
     (typeof type === 'function' ? type(props || {}) : ({ type, props: props || null, children })),
 };
@@ -102,7 +120,9 @@ const findBtn = (root, label) => {
     if (Array.isArray(n)) { n.forEach(walk); return; }
     if (!n || typeof n !== 'object') return;
     const cls = String((n.props && n.props.className) || '');
-    if (n.type === 'button' && cls.includes('we-picker__btn') && JSON.stringify(n.children).includes(label)) { hit = n; return; }
+    // 二级 bar 的档（#503）：类名 we-pmx-subtab，文案就是档名。
+    if (n.type === 'button' && cls.split(/\s+/).includes('we-pmx-subtab')
+      && JSON.stringify(n.children || '').includes(label)) { hit = n; return; }
     if (Array.isArray(n.children)) n.children.forEach(walk);
   })(root);
   return hit;
@@ -112,8 +132,10 @@ const textOf = (n) => (Array.isArray(n) ? n.map(textOf).join(' ') : (!n || typeo
 const findAll = (root, pred) => { const out = [];
   (function walk(n) { if (Array.isArray(n)) return n.forEach(walk); if (!n || typeof n !== 'object') return;
     if (pred(n)) out.push(n); if (Array.isArray(n.children)) n.children.forEach(walk); })(root); return out; };
+/** 一次渲染：先清空本轮的 hook 槽位（与 React 的 hook 顺序约束同一件事）。 */
+const render = () => { resetRenderState(); return bodyRender(); };
 try {
-  let tree = bodyRender();
+  let tree = render();
   // 先真的"选一张"：点快切列表里的卡片（选择态由此进入 store）。
   const cards = findAll(tree, (n) => String((n.props && n.props.className) || '').includes('we-qp__card') && String((n.props && n.props.className) || '').includes('we-qp__card--current') === false);
   console.log('① 侧栏面板渲染 OK；可点卡片数:', cards.length);
@@ -121,13 +143,14 @@ try {
   const classes = []; (function w(n){ if(Array.isArray(n)) return n.forEach(w); if(!n||typeof n!=='object')return;
     if(n.props&&n.props.className) classes.push(String(n.props.className)); if(Array.isArray(n.children)) n.children.forEach(w); })(tree);
   console.log('   class 序列:', classes.join(' | ').slice(0, 500));
-  if (cards.length) { cards[0].props.onClick(); await pump(8); tree = bodyRender(); }
-  console.log('   选中后入口在吗:', !!findBtn(tree, '壁纸属性'));
-  const btn = findBtn(tree, '壁纸属性');
-  if (!btn) { console.log('没有入口 —— 选择未落定或这张壁纸没有 propsUrl'); process.exit(2); }
-  btn.props.onClick();
-  console.log('② 点了入口（openUserPropsPanel 已跑）');
-  const tree2 = bodyRender();
+  if (cards.length) { cards[0].props.onClick(); await pump(8); tree = render(); }
+  // #503：入口是二级 bar 的第三档「壁纸属性」（不再是页内下钻按钮）。
+  console.log('   二级 bar 三档在吗:', ['壁纸库', '创意工坊', '壁纸属性'].map((x) => Boolean(findBtn(tree, x))).join(','));
+  const tab = findBtn(tree, '壁纸属性');
+  if (!tab) { console.log('没有「壁纸属性」档 —— 选择未落定或这张壁纸没有 propsUrl'); process.exit(2); }
+  tab.props.onClick();
+  console.log('② 点了「壁纸属性」档（switchQpWallpaperSub → 档位 effect 开面板）');
+  const tree2 = render();
   console.log('③ 展开后渲染 OK');
   console.log('   文本:', JSON.stringify(textOf(tree2)).slice(0, 300));
   // 只有抛异常才算失败：这里的观测必须真的能失败（打印完就丢的布尔等于没有断言）。

@@ -196,6 +196,30 @@
     return "wallpaper";
   }
 
+  // ── 壁纸页的二级档（#503）──────────────────────────────────────────────────
+  // 侧栏「外观与玻璃」页有一排二级分段 bar（主题配色 / 玻璃圆角 / 字体排版 / Beta），壁纸页以前**没有**：
+  // 「创意工坊」与「壁纸属性」是两枚页内下钻按钮（点开把内容区整块换掉、再点同一枚退出）——
+  // 没有导航位置感，而且 Steam 与创意工坊的设置（下载工具 / 扫码登录 / 凭据）藏在工坊按钮后面。
+  // 三档 = 三件不同性质的事，各占一档；只有「壁纸库」是常驻浏览面。
+  const QP_WALLPAPER_SUBS = [
+    { id: "library", get label() { return weT("壁纸库"); } },
+    { id: "workshop", get label() { return weT("创意工坊"); } },
+    { id: "props", get label() { return weT("壁纸属性"); } },
+  ];
+  const QP_WALLPAPER_SUB_KEY = "dsh-wallpaper-engine:qp-wallpaper-subtab";
+  /**
+   * 读壁纸页二级档。缺失 / 非法回落「壁纸库」；**属性面板开着**时落「壁纸属性」——
+   * 迁移口径：升级前唯一可见的"第二层状态"就是属性面板开着（工坊开关本来就不落盘），
+   * 别让正开着面板的用户回来发现面板不见了。
+   */
+  function readQpWallpaperSub() {
+    try {
+      const v = localStorage.getItem(QP_WALLPAPER_SUB_KEY);
+      if (v && QP_WALLPAPER_SUBS.some((s) => s.id === v)) return v;
+    } catch { /* ignore */ }
+    return userPropsPanelOpen() ? "props" : "library";
+  }
+
   // ── 侧栏档的渲染 ctx（与设置页共用同一批渲染器）────────────────────────────
   // 侧栏「外观」画**简化配置**（全局材质旋钮与各面的**总开关**）+ 两块**默认收起的折叠块**
   // （全局字体节、「详细玻璃调节」门后的高级行）。分档见 ADR-0008 **D4**（三次修订）。
@@ -497,26 +521,52 @@
     );
   }
 
-  function qpRenderPropsButton(qpTab, switchQpTab) {
-    // ── ③b 壁纸属性入口（页签栏**下方**、独占整行、无背景）──
-    // 用户口径：入口固定在页签栏下方这一行、**三档都看得见**，不随下钻状态消失 —— 下钻开着时
-    // 它就地当"收起"用（同一行、同一位置，打开态用 is-on 高亮）。点开走**页内下钻**（内容区
-    // 整区换成面板）；面板本体只在壁纸档画，所以在别的档点它时先把档切回壁纸，
-    // 否则用户会觉得"点了没反应"。
-    return React.createElement("button", {
-      className: "we-picker__btn we-qp__propsbtn" + (userPropsPanelOpen() ? " is-on" : ""),
-      type: "button",
-      "aria-expanded": userPropsPanelOpen() ? "true" : "false",
-      title: weT("壁纸作者提供的可调属性（改动立即生效）"),
-      onClick: () => {
-        if (qpTab === "wallpaper") {
-          if (userPropsPanelOpen()) closeUserPropsPanel(); else openUserPropsPanel();
-          return;
-        }
-        switchQpTab("wallpaper");
-        openUserPropsPanel();
-      },
-    }, userPropsPanelOpen() ? weT("收起壁纸属性") : weT("壁纸属性"));
+  // ── 壁纸档：二级 bar + 三档内容（#503）──────────────────────────────────────
+  // 三档与「装什么」写在 QP_WALLPAPER_SUBS / 装配处；这里只按档画内容。
+  // 不变量：**内容区永远有东西**（空档会被当成"功能没了"）——
+  //   · 库档：搜索栏 + 视图切换 + 列表/卡片；
+  //   · 工坊档：账号与下载工具状态条（= Steam 与创意工坊设置）+ 搜索 + 结果；
+  //   · 属性档：面板本体（与设置页共用）／"这张没有可调属性"的说明／"正在读取…"。
+  function qpRenderWallpaperPane(sel, ui) {
+    const sub = QP_WALLPAPER_SUBS.some((s) => s.id === ui.sub) ? ui.sub : "library";
+    let body;
+    if (sub === "workshop") {
+      body = qpRenderWorkshopPane(sel, true);
+    } else if (sub === "props") {
+      if (!ui.propsAvailable) {
+        // 图片 / 视频壁纸没有作者属性。这一档照常存在、**说清为什么空** —— 档直接消失会让人
+        // 以为"属性功能没了"，而真相是这张壁纸本来就没有可调的。
+        body = React.createElement("div", { className: "we-qp__section we-qp__propsempty", key: "props-empty" },
+          React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, weT("当前壁纸属性")),
+          ),
+          React.createElement("div", { className: "we-picker__hint" },
+            weT("这张壁纸没有可调属性：只有场景 / 网页壁纸带作者属性。")),
+        );
+      } else {
+        const panel = typeof renderUserPropsPanel === "function" ? renderUserPropsPanel() : null;
+        body = panel
+          ? React.createElement("div", { className: "we-qp__propsview we-qp__propsview--drill", key: "props-drill" }, panel)
+          : React.createElement("div", { className: "we-qp__section we-qp__propsempty", key: "props-loading" },
+            React.createElement("div", { className: "we-picker__hint" }, weT("正在读取这张壁纸的属性…")));
+      }
+    } else {
+      body = qpRenderLibrarySection(sel, ui.view, ui.typeAllow, ui.ratingAllow, ui.listRef,
+        ui.rows, ui.cardsView, ui.vTopH, ui.vBtmH, ui.q, ui.switchView, ui.attachListRef);
+    }
+    return React.createElement(React.Fragment, null,
+      // 二级 bar 与「外观与玻璃」页**同一个构件**（wePmxSubBar）：三档等分、紧凑形态。
+      React.createElement("div", { className: "we-qp__subbar", key: "wallpaper-subbar" },
+        wePmxSubBar({
+          ariaLabel: weT("壁纸分区"),
+          tabs: QP_WALLPAPER_SUBS.map((s) => ({ id: s.id, label: s.label })),
+          active: sub,
+          isSidebar: true,
+          onSelect: (id) => ui.onSub(id),
+        }),
+      ),
+      body,
+    );
   }
 
   function qpRenderAppearancePane(sel, ui) {
@@ -1040,8 +1090,13 @@
         }
       } catch { /* ignore */ }
     };
-    // 侧栏「创意工坊」页内下钻开关（与「壁纸属性」下钻互斥；纯 UI 本地态，不落盘）。
-    const [qpWorkshopOpen, setQpWorkshopOpen] = React.useState(false);
+    // ── 壁纸页的二级档（#503：把「外观与玻璃」那套分段 bar 推广到壁纸页）──────────
+    // 三档 = 三件不同性质的事，以前是两枚"点开把内容区整块替换掉"的按钮：
+    //   library  壁纸库（浏览 / 搜索 / 筛选 / 视图切换 / 快切）
+    //   workshop 创意工坊（**Steam 与创意工坊设置**在顶部：下载工具 / 登录 / 凭据；下面是搜索与结果）
+    //   props    当前壁纸属性（作者提供的可调属性；面板本体与设置页共用同一个开关与渲染器）
+    // 记忆口径与 qp-tab / qp-view 一致：只记 UI 状态、进 localStorage、不进 config.json。
+    const [qpWallpaperSub, setQpWallpaperSub] = React.useState(readQpWallpaperSub);
     const toggleFontSection = () => {
       setFontOpen((prev) => { const next = !prev; writeQpOpen(QP_FONT_OPEN_KEY, next); return next; });
     };
@@ -1202,28 +1257,28 @@
       setView(v);
       try { localStorage.setItem(QP_VIEW_KEY, v); } catch { /* ignore */ }
     };
-    // 「创意工坊」入口：切到壁纸档并打开页内下钻；同时收起「壁纸属性」下钻（互斥）。
-    // 首次打开拉第一页（工具/凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
-    const toggleWorkshop = (open) => {
-      const next = open === true;
-      // 进/出创意工坊 ⇒ 收起删除问句：列表整区换掉，留着它只会指向上一次那张。
+    // 壁纸页二级档的切换（#503）：档就是导航，不再有"两枚按钮争一个内容区"。
+    // 与属性面板开关的同步走下面那条 effect（渲染期不写状态）；这里只做三件事：
+    // 收起删除问句、进工坊档拉第一页、落 localStorage。
+    const switchQpWallpaperSub = (id) => {
+      if (!QP_WALLPAPER_SUBS.some((s) => s.id === id) || id === qpWallpaperSub) return;
+      // 换档 ⇒ 收起删除问句：内容区整块换掉，留着它只会指向上一次那张。
       clearDeleteTarget();
-      if (next && qpTab !== "wallpaper") { setQpTab("wallpaper"); try { localStorage.setItem(QP_TAB_KEY, "wallpaper"); } catch { /* ignore */ } }
-      if (next) {
-        if (userPropsPanelOpen()) closeUserPropsPanel();
+      if (id === "workshop") {
+        // 首次进工坊拉第一页（工具 / 凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
         onEnterWorkshopView();
         // 侧栏下钻不该把「设置页壁纸库」也钉到创意工坊子视图 —— 复位回普通列表。
         setTransient("modalView", "normal");
       }
-      setQpWorkshopOpen(next);
+      setQpWallpaperSub(id);
+      try { localStorage.setItem(QP_WALLPAPER_SUB_KEY, id); } catch { /* ignore */ }
       emit(); // 写 store（modalView/…）后必须通知；React state 也一并触发重渲染
     };
     const switchQpTab = (id) => {
       if (!QP_TABS.some((t) => t.id === id) || id === qpTab) return;
       // 切页签 ⇒ 收起上一处的删除问句（与 picker 的「不变量 3」同口径）。
       clearDeleteTarget();
-      // 属性下钻状态跟着页签走：切到别的档时**只是不画**（面板与「返回」都在壁纸档分支里），
-      // 切回壁纸档它还在原地。入口那一行三档都可见，所以不存在"找不到入口"的困惑。
+      // 壁纸页的二级档跟着页签走：切到别的页签时**只是不画**，切回来还是原来那一档。
       setQpTab(id);
       try { localStorage.setItem(QP_TAB_KEY, id); } catch { /* ignore */ }
     };
@@ -1244,12 +1299,26 @@
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
     const playbackLive = playbackIsVideoLike(sel) ? sel.videoPlaying : sel.playing;
-    // ── 壁纸属性（**页内下钻**：内容区整区换成面板）──────────────────────────────
+    // ── 壁纸属性（#503 之后是**二级档**里的第三档）──────────────────────────────
     // 开关与设置页共用**同一份**（client.js 的 `propsPanelOpen`，经 `userPropsPanelOpen()`
     // 读；侧栏不另存一份，否则两个壳会分叉）。面板渲染器也是设置页那一份 ——
-    // 这里只决定"什么时候画它"（见下面内容区那三个分支：打开时列表/搜索栏让位）。
+    // 这里只决定"什么时候画它"（属性档画，其余两档让位给库 / 工坊）。
     // 本档有没有属性可调：与设置页入口同一条判据（仅场景/网页 + 有 propsUrl）。
     const propsAvailable = Boolean(current && (current.type === "scene" || current.type === "web") && sel.propsUrl);
+    // 二级档 ↔ 属性面板开关同步（#503）：**档就是开关** —— 停在「壁纸属性」档 ⇒ 面板开着；
+    // 离开 ⇒ 收起。放 effect 里（不在渲染期写状态）才盖得住"上次退出时停在属性档"的恢复路径。
+    // `propsAvailable` 为假时不打这个开关（没可调的就不必去要一次定义）。
+    React.useEffect(() => {
+      if (qpTab !== "wallpaper") return;
+      if (qpWallpaperSub === "props") {
+        if (propsAvailable && !userPropsPanelOpen()) openUserPropsPanel();
+        // 当前壁纸**没有可调属性**（图片 / 视频，或自动轮播切走了）⇒ 面板开关也要一起收：
+        // 否则侧栏说「这张壁纸没有可调属性」、设置页那边开关还是开着的，两个壳读到两个事实。
+        else if (!propsAvailable && userPropsPanelOpen()) closeUserPropsPanel();
+      } else if (userPropsPanelOpen()) {
+        closeUserPropsPanel();
+      }
+    }, [qpTab, qpWallpaperSub, propsAvailable]);
     // 快切列表：与库视图同一过滤口径（分级 / 类型 / 隐藏），再叠面板自己的搜索词。
     // 类型档（全部 / 场景 / 网页 / 视频 / 图片）**与设置页是同一个键** `typeFilter`
     //（用户口径：类型变动两处同步、不做单独的档）。持久化 ⇒ 同时管设置页列表与轮播候选；
@@ -1338,22 +1407,9 @@
     },
       qpRenderCurrent(sel, current, playbackLive),
       qpRenderTabs(qpTab, switchQpTab),
-      // 「壁纸属性」与「创意工坊」仅在「壁纸」页展示，让「外观与玻璃」「播放」专注实时调参（1:1 对标 Prismux）。
-      qpTab === "wallpaper" && React.createElement("div", { className: "we-qp__entryrow" },
-        propsAvailable ? qpRenderPropsButton(qpTab, switchQpTab) : null,
-        React.createElement("button", {
-          className: "we-picker__btn we-qp__workshopbtn" + (qpWorkshopOpen ? " is-on" : ""),
-          type: "button",
-          "aria-expanded": qpWorkshopOpen ? "true" : "false",
-          title: weT("搜索 / 下载 Steam 创意工坊壁纸"),
-          onClick: () => toggleWorkshop(!qpWorkshopOpen),
-        }, qpWorkshopOpen ? weT("收起创意工坊") : weT("创意工坊")),
-      ),
       renderDeleteRow(sel),
       React.createElement("div", { className: tabBodyClass, ref: qpPaneRef },
-        qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable
-          && React.createElement("div", { className: "we-qp__propsview we-qp__propsview--drill" }, renderUserPropsPanel()),
-        !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && (qpTab === "appearance"
+        qpTab === "appearance"
           ? qpRenderAppearancePane(sel, {
             fontOpen, onToggleFontSection: toggleFontSection,
             uiColorOpen, onToggleUiColorSection: toggleUiColorSection,
@@ -1371,12 +1427,11 @@
           })
           : qpTab === "playback"
             ? qpRenderPlaybackPane(sel, groups, playable, switchQpTab)
-            : null),
-        !(qpTab === "wallpaper" && userPropsPanelOpen() && propsAvailable) && qpTab === "wallpaper" && (
-          qpWorkshopOpen
-            ? qpRenderWorkshopPane(sel, true)
-            : qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachListRef)
-        ),
+            : qpRenderWallpaperPane(sel, {
+              sub: qpWallpaperSub, onSub: switchQpWallpaperSub,
+              propsAvailable,
+              view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachListRef,
+            }),
       ),
       qpRenderFoot(foot),
     );
