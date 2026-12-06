@@ -10,7 +10,11 @@
  *   4) 当右侧栏处于独立全透或独立自定义玻璃态时，SVG `<mask>` 同步为右侧栏挖出矩形洞，避免
  *      双层模糊叠加；
  *   5) 经 ResizeObserver + MutationObserver + CSS transition 60fps rAF 追踪，侧栏展开/折叠/
- *      拖拽与窗口缩放时挖孔零撕裂紧跟。
+ *      拖拽与窗口缩放时挖孔零撕裂紧跟；
+ *   6) Beta 底栏状态条模式（`data-we-beta-status-dock="on"`）下，按宿主语义锚点
+ *      `[data-composer-dock]`（缺失时 `[data-composer-stat]`，再退纯几何）定位输入卡下方
+ *      的统计行，把底部挖孔按它的顶沿收窄（`--we-stage-bottom-dock`），让该行落进底部
+ *      连续玻璃外框。**不写死构建哈希类名**（同 `findWeStageFrameElement` 的不变量）。
  *
  * 契约：浏览器安全（无 import / require / Node API），顶层无宿主读取副作用。
  */
@@ -371,31 +375,13 @@ function measureWeStageBottomDock(doc, stageEl, stageRect) {
     ? cardEl.getBoundingClientRect()
     : null;
 
-  let dockEl = null;
-  const trackEl = typeof seatEl.querySelector === "function"
-    ? seatEl.querySelector('circle[class*="_track"]')
-    : null;
-  if (trackEl) {
-    let cur = trackEl.parentElement;
-    while (cur && cur !== seatEl && cur !== stageEl) {
-      if (cardEl && typeof cur.contains === "function" && cur.contains(cardEl)) break;
-      dockEl = cur;
-      cur = cur.parentElement;
-    }
-  }
-  if (!dockEl && cardRect && seatEl.children && seatEl.children.length) {
-    for (let i = seatEl.children.length - 1; i >= 0; i--) {
-      const ch = seatEl.children[i];
-      if (!ch || ch === cardEl) continue;
-      if (cardEl && typeof ch.contains === "function" && ch.contains(cardEl)) continue;
-      const r = typeof ch.getBoundingClientRect === "function" ? ch.getBoundingClientRect() : null;
-      if (!r || r.height < 14 || r.height > 64) continue;
-      if (r.top >= cardRect.bottom - 2 && String(ch.textContent || "").trim()) {
-        dockEl = ch;
-        break;
-      }
-    }
-  }
+  // 找 dock：先认宿主**语义锚点**（不写死构建哈希类名 —— 见文件头 findWeStageFrameElement
+  // 的不变量）。`[data-composer-dock]` 是宿主 InputBar 里包住 renderSlot 与 ContextMeter 的
+  // 那一行（DSH 0.2.x 实测存在）；`[data-composer-stat]` 是行内的统计控件，锚点消失时可以
+  // 从它向上取一行。最后才退到纯几何扫描（后代、排除输入卡子树、取卡下方高度 14–64 的一行）。
+  let dockEl = findComposerDockByAnchor(seatEl, cardEl, stageEl);
+  if (!dockEl) dockEl = findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect);
+
   if (!dockEl || typeof dockEl.getBoundingClientRect !== "function") {
     return { seatEl, dockEl: null, trimPx: 0 };
   }
@@ -415,6 +401,69 @@ function measureWeStageBottomDock(doc, stageEl, stageRect) {
     return { seatEl, dockEl, trimPx: 0 };
   }
   return { seatEl, dockEl, trimPx };
+}
+
+/** dock 的语义锚点（宿主 data-* 契约，见 measureWeStageBottomDock 上方注释）。 */
+const WE_BOTTOM_DOCK_ANCHOR_SELECTORS = ["[data-composer-dock]", "[data-composer-stat]"];
+
+/**
+ * 用宿主语义锚点找底部 dock 行；找不到返回 null。
+ * 优先级：`[data-composer-dock]`（整行容器）> `[data-composer-stat]`（行内控件，向上取一行）。
+ * 排除输入卡本身及其祖先，避免把 composer 卡当成 dock。
+ */
+function findComposerDockByAnchor(seatEl, cardEl, stageEl) {
+  if (!seatEl || typeof seatEl.querySelector !== "function") return null;
+  const containsCard = (el) => Boolean(
+    cardEl && el && typeof el.contains === "function" && el.contains(cardEl));
+  for (let i = 0; i < WE_BOTTOM_DOCK_ANCHOR_SELECTORS.length; i++) {
+    const anchor = seatEl.querySelector(WE_BOTTOM_DOCK_ANCHOR_SELECTORS[i]);
+    if (!anchor || anchor === cardEl || containsCard(anchor)) continue;
+    if (i === 0) return anchor;
+    // `[data-composer-stat]` 是行内控件：向上取第一个「卡下方一行」（高度 6–64）的祖先。
+    let cur = anchor.parentElement;
+    let row = null;
+    while (cur && cur !== seatEl && cur !== stageEl) {
+      if (containsCard(cur)) break;
+      const r = typeof cur.getBoundingClientRect === "function" ? cur.getBoundingClientRect() : null;
+      if (r && r.height >= 6 && r.height <= 64) row = cur;
+      cur = cur.parentElement;
+    }
+    if (row) return row;
+  }
+  return null;
+}
+
+/**
+ * 几何回退：遍历座位后代（排除输入卡子树），取输入卡下方、高度 14–64、带文字的最上一行。
+ * 只在语义锚点缺失时走这条；有锚点时不要宽扫，避免每次 rAF 都多付一次 DOM 遍历。
+ */
+function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect) {
+  if (!seatEl || !seatEl.children) return null;
+  const maxNodes = 400;
+  const stack = [seatEl];
+  let best = null;
+  let seen = 0;
+  while (stack.length && seen < maxNodes) {
+    const node = stack.pop();
+    const kids = node && node.children;
+    if (!kids) continue;
+    for (let i = 0; i < kids.length; i++) {
+      const el = kids[i];
+      if (!el || el === cardEl || el === stageEl) continue;
+      if (cardEl && typeof el.contains === "function" && el.contains(cardEl)) continue;
+      seen += 1;
+      if (seen > maxNodes) break;
+      const r = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
+      if (r && r.height >= 14 && r.height <= 64
+        && String(el.textContent || "").trim()
+        && (!cardRect || r.top >= cardRect.bottom - 2)
+        && r.top > stageRect.top + 160 && r.bottom <= stageRect.bottom + 8) {
+        if (!best || r.top < best.top) best = { el, top: r.top };
+      }
+      if (el.children) stack.push(el);
+    }
+  }
+  return best ? best.el : null;
 }
 
   function syncBetaStatusDockAttrs(stageEl, dockEl, active) {

@@ -2452,17 +2452,18 @@ console.log('\n⑯ 输入座位不铺底板（#156③ 已撤回）');
       : '座位相关规则 ' + bodies.length + ' 块，零 background / 零 backdrop-filter');
   // 域非空地板：`bodies.length` 只进 detail 串 ⇒ 扫描域被清空（0 块）时上面那条**恒真**
   //（"扫了个空"与"扫过、真的是零"长得一模一样）。
-  // ⚠️ 但**当前的合法状态就是 0 块**：样式表里只剩注释提及，没有任何 `[data-composer-seat] { … }`
-  //    真规则，所以地板**不能**写成 `bodies.length > 0`（那会恒红）。
+  // ⚠️ 但"合法状态"只剩**定位类**真规则：Beta 底栏状态条把输入座位底部的 padding/margin
+  //    归零（2 块），它们不铺底板、也不挂霜 ⇒ 上面的违规判据仍应零命中。
+  //    所以地板**不能**写成 `bodies.length > 0`（撤回后合规态可以是 0），也不能写成别的硬数字。
   //    改写成"证明扫描器是活的"：同一族函数对合成真规则必须数出 1 块、对只有注释的文本必须数出 0 块，
-  //    且 块 → 违规 这条链路对真声明确实产 1 个违规。⇒ `bodies.length === 0` 从此是"扫过了、真是零"，
+  //    且 块 → 违规 这条链路对真声明确实产 1 个违规。⇒ `bodies.length` 从此是"扫过了、真是这个数"，
   //    而不是"`seatBodiesOf` 坏了、恒返回空数组"。
   check('座位面扫描域非空（零域 ⇒ 恒过）：扫描器必须能数出真规则块、且不把注释算成规则',
     seatBodiesOf('x[data-composer-seat]{z-index: 7}').length === 1
       && seatBodiesOf('/* 座位 [data-composer-seat] 不再写 background-image（#156③ 已撤回） */').length === 0
       && seatPlateOffenders('x[data-composer-seat]{z-index: 7;}').length === 0
       && seatPlateOffenders('x[data-composer-seat]{background-color: rgba(0, 0, 0, 0.5)}').length === 1,
-    '样式表命中 ' + bodies.length + ' 块（当前合法值 = 0：#156③ 撤回后只剩注释）'
+    '样式表命中 ' + bodies.length + ' 块（合法值 = 只含定位/间距声明，零底板：Beta 底栏状态条 2 块 + #156③ 撤回后无其它）'
       + ' · 扫描器对合成真规则给出 1 块 / 合成底板给出 1 个违规');
   // 负对照：喂**同一个**判据函数，三种旧形态（渐变底衬 / 实色底衬 / 挂霜）都必须判出；
   // 正对照：座位规则只剩定位声明（真规则）与"只在注释里提到"两种形态**不许**误报。
