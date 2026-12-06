@@ -340,7 +340,11 @@ function weSurfaceRefresh(state, opts) {
   // 那次 0.6–0.8s 的全文档布局。变脏（隐藏期间真被改过 / 窗口尺寸变了）才走完整一轮。
   // 「隐藏前还没来得及跑完的变更」只做一次**结构核对**（候选面集合，不读几何）：
   // 集合没变就跳过，变了才实测 —— 这一路覆盖"改完立刻切走"的时序。
-  if (opts && opts.resume && !state.geomDirty) {
+  // #485 v2.1：`lastRefreshAt` 是「这个 runtime 至少完整跑过一轮」的证据。没有它时跳过
+  // 会把「首次加载就在隐藏标签页、从未装饰过」当成干净状态 ⇒ 回到可见后一个面都没有。
+  // `resumeForce` 是隐藏瞬间还没跑完的**结构**变更（geomDirty），它可能只改尺寸、不改
+  // 候选面集合，不能降级成候选集核对。
+  if (opts && opts.resume && !state.geomDirty && !state.resumeForce && state.lastRefreshAt) {
     if (!state.needsVerify || weSurfaceSameCandidates(state)) {
       state.needsVerify = false;
       state.dirty = false;
@@ -467,6 +471,7 @@ function weSurfaceRefresh(state, opts) {
   // 不再每次调度都走一遍 getElementsByTagName("*")）。
   state.dirty = false;
   state.geomDirty = false;
+  state.resumeForce = false;
   // 静态 DOM 桩（守卫/兼容 harness）不一定实现 getElementsByTagName ⇒ 拿不到就记 0，
   // 判据退回"不是超大 DOM"，行为与旧写法一致但不抛错。
   state.nodeCount = typeof state.doc.getElementsByTagName === "function"
@@ -562,7 +567,7 @@ function syncGlassSurfacesCore(selection) {
     for (const node of document.querySelectorAll('[data-we-layout-runtime]')) node.removeAttribute('data-we-layout-runtime');
     state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null,
       frame: null, timer: 0, cosmeticTimer: 0, gateTimer: 0, idleHandle: 0, gateDone: false, dirty: false,
-      geomDirty: false, needsVerify: false, resumeSkipped: 0,
+      geomDirty: false, needsVerify: false, resumeForce: false, resumeSkipped: 0,
       nodeCount: 0, viewport: null, surfaceSignature: "", lastRefreshAt: 0, visibleAt: 0,
       moving: false, followFrames: 0, listeners: [] };
     weSurfaceRuntime = state;
@@ -710,6 +715,7 @@ function syncGlassSurfacesCore(selection) {
         // 留着这些节点不产生 GPU 开销。真正需要重测时由闸内那一轮兜底。
         // 隐藏前还没跑完的变更 ⇒ 回到前台时先做结构核对（见 weSurfaceRefresh 的 resume 分支）。
         state.needsVerify = state.dirty;
+        state.resumeForce = state.geomDirty;
         state.dirty = false;
         state.geomDirty = false;
         state.viewport = { w: win.innerWidth, h: win.innerHeight };
@@ -721,7 +727,14 @@ function syncGlassSurfacesCore(selection) {
     });
   }
   state.selection = selection || {};
-  state.surfaceSignature = weSurfaceSignature(state.selection);
+  const nextSignature = weSurfaceSignature(state.selection);
+  // #485 v2.1：隐藏期间表面输入变了（策略 / 侧栏开关 / 额外选择器）。这些输入不进候选面
+  // 集合，只做候选集核对会把变化当成"干净"跳过；这里直接记脏，恢复时跑完整一轮。
+  if (state.doc.hidden && nextSignature !== state.surfaceSignature) {
+    state.dirty = true;
+    state.geomDirty = true;
+  }
+  state.surfaceSignature = nextSignature;
   const list = typeof sanitizeExtraGlassSelectors === "function" ? sanitizeExtraGlassSelectors(state.selection.extraGlassSelectors) : "";
   state.selectors = (list ? list.split(", ") : []).filter(selector => {
     try { document.querySelector(selector); return true; } catch { return false; }
@@ -808,7 +821,10 @@ function syncGlassSurfaces(selection, opts) {
         });
       } catch { /* 选择器清洗失败就沿用上一份，闸内那一轮仍会跑 */ }
       state.dirty = true;
-      try { state.scheduleGatedRound(); return; } catch { /* 排队失败就按原路径同步跑 */ }
+      // #485 v2.1：闸内那一轮如果已经跑过，`scheduleGatedRound()` 会因为 gateDone 直接
+      // 返回 ⇒ 这次输入变化被吞到下一次外部事件。交给 `schedule()`：gateDone 时会补尾轮，
+      // 没跑过时仍排闸内那一轮。
+      try { state.schedule(); return; } catch { /* 排队失败就按原路径同步跑 */ }
     }
   }
   const t0 = now();

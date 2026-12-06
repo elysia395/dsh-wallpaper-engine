@@ -2908,11 +2908,17 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     check('㉚c 闸内所有入口共用一轮（gateDone / 尾轮），且干净时整轮跳过',
       /if \(state\.gateDone\) state\.scheduleTrailingRound\(\);/.test(gateSrc)
       && /else state\.scheduleGatedRound\(\);/.test(gateSrc)
-      && /if \(opts && opts\.resume && !state\.geomDirty\) \{/.test(gateSrc)
+      && /if \(opts && opts\.resume && !state\.geomDirty && !state\.resumeForce && state\.lastRefreshAt\) \{/.test(gateSrc)
       && /weSurfaceSameCandidates\(state\)/.test(gateSrc)
       && /state\.geomDirty = true;/.test(gateSrc)
       // 化妆变更（class/style）不得单独把几何判脏 —— 否则每次切回都要付一次全量布局。
       && /if \(!cosmetic\) state\.geomDirty = true;/.test(gateSrc));
+    check('㉚f 首次 refresh 前 / 隐藏加载不把"从未装饰"当干净；隐藏前未跑完的结构变更保留为 resumeForce',
+      /!state\.geomDirty && !state\.resumeForce && state\.lastRefreshAt/.test(gateSrc)
+      && /state\.resumeForce = state\.geomDirty;/.test(hidePart)
+      && /state\.resumeForce = false;/.test(gateSrc));
+    check('㉚g 闸内那轮跑过后的输入变化 ⇒ 走 schedule() 补尾轮（不再被 gateDone 吞掉）',
+      /state\.dirty = true;[\s\S]{0,400}?try \{ state\.schedule\(\); return; \}/.test(gateSrc));
 
     // 运行级：真的造一个"已装饰好"的状态，然后隐藏 → 回到可见，数几何读次数。
     const gateRun = runSurfaces(SURF_SRC);
@@ -2934,6 +2940,18 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     gateRun.dispatch('visibilitychange');
     check('㉚e 回到可见且隐藏期间没变化 ⇒ 闸内那一轮整轮跳过（0 次几何读）',
       reads === 0, '几何读=' + reads);
+    // 运行级：首次加载就处于隐藏标签页。旧写法把"从未装饰"当成干净 ⇒ 首次回到可见整轮跳过，
+    // 一个玻璃面都不会建；这里必须补建。
+    {
+      const coldHidden = runSurfaces(SURF_SRC);
+      coldHidden.doc.hidden = true;
+      coldHidden.sync({ extraGlassSelectors: '#plugin-card' });
+      coldHidden.doc.hidden = false;
+      coldHidden.dispatch('visibilitychange');
+      check('㉚h 首次加载即隐藏 ⇒ 首次回到可见时补建装饰（不是"从未装饰=干净"）',
+        coldHidden.el.getAttribute('data-we-surface-runtime') === 'extra',
+        'marker=' + String(coldHidden.el.getAttribute('data-we-surface-runtime')));
+    }
     // 负对照：把隐藏分支改回旧写法（摘标记 + 拆根），㉚d 必须判红 —— 证明判据有牙。
     const legacyHide = '        for (const record of state.records.values()) weSurfaceUnmark(record);\n'
       + '        state.resize.disconnect(); state.observed.clear();\n'
