@@ -1159,8 +1159,18 @@ setTimeout(async () => {
         'D-6(b) ⑥ picker recomputes visibleTabs once per render (no cached snapshot)');
       assert.ok(code.includes('const owner = TAB_SECTION_OWNER[t.id];'),
         'D-6(b) ⑥ emitted bundle keeps the single-source owner map');
-      assert.ok(code.includes('React.useState(() => resolvePickerTab(readSavedPickerTab()))'),
-        'D-6(b) ⑥ initial activeTab goes through resolvePickerTab (never a gated tab)');
+      // #496 第一刀：初始页签改走 pickerInitialTab()（先结算「上次挂载有没有画完」再 resolve）。
+      //   判据保留原来的意图 —— **初始值必须经过 resolvePickerTab**，不能直接吃存档：
+      //   直接 `readSavedPickerTab()` 会把被 gate 的页签（甚至上次卡死的那一页）塞成首帧激活页。
+      assert.ok(code.includes('React.useState(() => pickerInitialTab())'),
+        'D-6(b) ⑥ initial activeTab is wired through pickerInitialTab()');
+      assert.ok(!code.includes('React.useState(() => readSavedPickerTab())'),
+        'D-6(b) ⑥ initial activeTab must not bypass resolvePickerTab (raw saved tab)');
+      const initBody = bodyOf('pickerInitialTab');
+      assert.ok(initBody.includes('resolvePickerTab('),
+        'D-6(b) ⑥ pickerInitialTab still resolves through resolvePickerTab (never a gated tab)');
+      assert.ok(initBody.includes('readSavedPickerTab()'),
+        'D-6(b) ⑥ pickerInitialTab still honors the saved tab (the fallback is a repair, not a reset)');
       assert.ok(/visibleTabs\.map\(\(t\) => React\.createElement\("button"/.test(code),
         'D-6(b) ⑥ tab buttons render from the visible table (gated tab has no button)');
       assert.ok(code.includes('"calc((100% - 6px) / " + visibleTabs.length'),
@@ -1171,6 +1181,118 @@ setTimeout(async () => {
         'D-6(b) ⑥ tabIdx is derived from visibleTabs');
       console.log('D-6(b) tab gate: empty-registry tabs = ' + idsOf(empty).join('/')
         + ' · with-library tabs = ' + idsOf(present).join('/'));
+    }
+
+    // ── #496 第一刀：加载看门狗（src/client/picker-tabs.js）──────────────────────────
+    //    守的是"卡死一次之后再也进不去设置"这条闭环：卡死页被记忆下来 ⇒ 每次启动都撞同一面墙。
+    //    判据直接跑实现函数体（braceBody 切片），不是在断言里重写一遍语义 —— 实现改口径会当场红。
+    //    三条负对照各对应一条口径：
+    //      ③ 同一轮里另一份实例刚写的标记不算崩溃（否则用户被无端踹回壁纸库）；
+    //      ① 标记必须落 localStorage（写 sessionStorage 的变异体在重启后收不到标记）；
+    //      ⑤ 回落必须改写入档（只回落不落盘 ⇒ 下次启动照旧撞墙）。
+    {
+      const src = clientText().replace(/\r\n/g, '\n');
+      const bodyOf = (name) => {
+        const b = braceBody(src, name);
+        assert.ok(typeof b === 'string' && b.length > 0, '看门狗装置自检：' + name + ' 的函数体切出来了');
+        return b;
+      };
+      const MOUNT_KEY = 'dsh-wallpaper-engine:picker-mount';
+      const TAB_KEY = 'dsh-wallpaper-engine:picker-tab';
+      // 慢挂载门槛从**实现**里取（不在判据里重写一遍数值）：改门槛就改一处，判据跟着走。
+      const slowLit = (() => {
+        const m = src.match(/const PICKER_MOUNT_SLOW_MS = (\d+);/);
+        assert.ok(m, '看门狗装置自检：src 里切得出 PICKER_MOUNT_SLOW_MS');
+        return m[1];
+      })();
+      const makeGuard = (startedAt) => new Function('localStorage', 'reportClientDiag',
+        'const PICKER_TAB_KEY = ' + JSON.stringify(TAB_KEY) + ';\n'
+        + 'const PICKER_MOUNT_KEY = ' + JSON.stringify(MOUNT_KEY) + ';\n'
+        + 'const PICKER_PAGE_STARTED_AT = ' + startedAt + ';\n'
+        + 'const PICKER_MOUNT_SLOW_MS = ' + slowLit + ';\n'
+        + 'const PICKER_TABS = [{ id: "library" }, { id: "appearance" }, { id: "playback" }];\n'
+        + 'const PICKER_TAB_LEGACY = {};\n'
+        + 'function visiblePickerTabs() { return PICKER_TABS; }\n'
+        + 'function resolvePickerTab(id) { return PICKER_TABS.some((t) => t.id === id) ? id : PICKER_TABS[0].id; }\n'
+        + 'function readSavedPickerTab() {' + bodyOf('readSavedPickerTab') + '}\n'
+        + 'function readPickerJson(key) {' + bodyOf('readPickerJson') + '}\n'
+        + 'function writePickerJson(key, value) {' + bodyOf('writePickerJson') + '}\n'
+        + 'function dropPickerJson(key) {' + bodyOf('dropPickerJson') + '}\n'
+        + 'function beginPickerTabMount(tab) {' + bodyOf('beginPickerTabMount') + '}\n'
+        + 'function endPickerTabMount(tab) {' + bodyOf('endPickerTabMount') + '}\n'
+        + 'function consumeCrashedPickerTabMounts() {' + bodyOf('consumeCrashedPickerTabMounts') + '}\n'
+        + 'function pickerInitialTab() {' + bodyOf('pickerInitialTab') + '}\n'
+        + 'return { beginPickerTabMount, endPickerTabMount, consumeCrashedPickerTabMounts, pickerInitialTab };');
+      const NOW = 1000000000000;
+      const store = (seed) => {
+        const m = new Map(Object.entries(seed || {}));
+        return {
+          getItem: (k) => (m.has(k) ? m.get(k) : null),
+          setItem: (k, v) => { m.set(k, String(v)); },
+          removeItem: (k) => { m.delete(k); },
+        };
+      };
+      const diag = [];
+
+      // ① 正路：挂载开始写标记，首帧画完摘掉（不留现场）。
+      let s = store();
+      let g = makeGuard(NOW)(s, (e) => diag.push(e));
+      g.beginPickerTabMount('appearance');
+      assert.ok(s.getItem(MOUNT_KEY), '看门狗 ①：挂载开始必须落标记（否则卡死无从判定）');
+      g.endPickerTabMount('appearance');
+      assert.equal(s.getItem(MOUNT_KEY), null, '看门狗 ①：正常画完必须摘掉标记，不留假阳性');
+
+      // ①b 「画出来了但很慢」：标记照样摘掉（不算崩溃），但必须留一条取证行 ——
+      //    #496 要回答"是慢还是死"，两种失败形态不能挤在同一条日志里。
+      s = store({ [MOUNT_KEY]: JSON.stringify({ appearance: Date.now() - 4000 }) });
+      const slowDiag = [];
+      makeGuard(NOW)(s, (e, d) => slowDiag.push(e + ':' + d)).endPickerTabMount('appearance');
+      assert.ok(slowDiag.some((x) => x.startsWith('picker-mount-slow:')),
+        '看门狗 ①b：慢挂载必须留取证行（tab + 毫秒）');
+      assert.equal(s.getItem(MOUNT_KEY), null, '看门狗 ①b：慢挂载仍算"画完了"，标记要摘掉');
+
+      // ② 上一轮留下的标记 = 崩溃页；结算返回它，并且当场清掉（否则每次启动都判一次）。
+      s = store({ [MOUNT_KEY]: JSON.stringify({ appearance: NOW - 5000 }) });
+      g = makeGuard(NOW)(s, (e) => diag.push(e));
+      assert.deepEqual(g.consumeCrashedPickerTabMounts(), ['appearance'],
+        '看门狗 ②：本页加载之前写下、一直没摘掉的页签判为"上次没画完"');
+      assert.equal(s.getItem(MOUNT_KEY), null, '看门狗 ②：结算后必须清空，否则用户永远回不到自己的页签');
+
+      // ③ 负对照：同一轮里另一份实例刚写的标记不算崩溃（设置页与侧栏抽屉同时挂载）。
+      s = store({ [MOUNT_KEY]: JSON.stringify({ library: NOW + 10 }) });
+      assert.deepEqual(makeGuard(NOW)(s, (e) => diag.push(e)).consumeCrashedPickerTabMounts(), [],
+        '看门狗 ③ 负对照：本页加载之后写的标记 = 正在挂载，不是崩溃证据');
+      assert.ok(s.getItem(MOUNT_KEY), '看门狗 ③：不能顺手擦掉另一份实例的挂号');
+
+      // ④ 多页记账：只有旧的算崩溃，新的原样留着。
+      s = store({ [MOUNT_KEY]: JSON.stringify({ appearance: NOW - 5000, library: NOW + 10 }) });
+      assert.deepEqual(makeGuard(NOW)(s, (e) => diag.push(e)).consumeCrashedPickerTabMounts(), ['appearance'],
+        '看门狗 ④：按页签记账，只有旧标记算崩溃');
+      assert.deepEqual(JSON.parse(s.getItem(MOUNT_KEY)), { library: NOW + 10 },
+        '看门狗 ④：新标记必须留在表里（它还在挂载）');
+
+      // ⑤ 初始页签：存档页正是崩溃页 ⇒ 回落到首个可见页签，并把回落值写回记忆。
+      s = store({ [TAB_KEY]: 'appearance', [MOUNT_KEY]: JSON.stringify({ appearance: NOW - 5000 }) });
+      g = makeGuard(NOW)(s, (e) => diag.push(e));
+      assert.equal(g.pickerInitialTab(), 'library', '看门狗 ⑤：卡死页不得自动恢复（否则无限卡死闭环还在）');
+      assert.equal(s.getItem(TAB_KEY), 'library',
+        '看门狗 ⑤ 负对照：回落值必须落盘（只回落不落盘 ⇒ 下次启动照旧撞墙）');
+
+      // ⑥ 正对照：没有崩溃标记时，存档照旧生效（这条是"修复不是重置"的对照组）。
+      s = store({ [TAB_KEY]: 'appearance' });
+      assert.equal(makeGuard(NOW)(s, (e) => diag.push(e)).pickerInitialTab(), 'appearance',
+        '看门狗 ⑥ 正对照：没有崩溃现场时，用户记住的页签照旧生效');
+
+      // ⑦ 口径①：标记必须落 localStorage。写 sessionStorage 的变异体在桌面端重启后收不到标记，
+      //    看门狗会静默失效 —— 这正是最容易写错、也最难在测试里看见的一处。
+      const codeOnly = src.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n');
+      assert.ok(codeOnly.includes('localStorage.setItem(key'),
+        '看门狗 ⑦：记账表必须走 localStorage（读/写都经 readPickerJson / writePickerJson）');
+      assert.ok(codeOnly.includes('writePickerJson(PICKER_MOUNT_KEY'),
+        '看门狗 ⑦：挂载标记必须写进记账表（PICKER_MOUNT_KEY）');
+      assert.ok(!codeOnly.includes('sessionStorage'),
+        '看门狗 ⑦ 负对照：不得用 sessionStorage（重启即清空，看门狗永远等不到标记）');
+      console.log('看门狗（#496 第一刀）：begin/end/consume/回落 六条判据全过');
     }
 
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──
