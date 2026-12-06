@@ -1767,7 +1767,12 @@ const CSS_GLASS = `
   }
   /* #508：仅在液态玻璃接管壁纸引擎设置页且开启「透明设置窗底色」时，去掉设置窗玻璃底色、
      渐变薄纱与宿主 Modal 遮罩；玻璃雾化、折射（glassOptics）与卡片底色仍按各自设置生效，
-     切到 DSH 通用设置时 .we-picker 卸载，:has() 立即停止匹配并恢复原玻璃。 */
+     切到 DSH 通用设置时 .we-picker 卸载，:has() 立即停止匹配并恢复原玻璃。
+     ⚠️ 遮罩令牌只能挂 body：宿主 Modal 遮罩节点没有稳定类名，也不是对话框的后代，挂不到
+     单个节点上。代价是开关期间从设置页再弹出的其它 role="dialog" 也会继承透明遮罩 —— 已知
+     边界；宿主若提供遮罩锚点，应收窄到那个节点。
+     ⚠️ 性能：两条 body 级 :has() 会进入样式失效传播；匹配只在设置页挂载/卸载、开关翻转与
+     壁纸引擎分区切换时变化（设置窗打开期间内容基本静态）。后续若样式重算回归，优先复测这里。 */
   body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]):has([role="dialog"][data-we-surface-runtime="settings-window"] [data-slot="settings.section"] .we-picker[data-we-settings-window-clear]) {
     --dsw-alias-bg-mask-1: transparent;
   }
@@ -1775,6 +1780,8 @@ const CSS_GLASS = `
     --dsw-alias-bg-layer-1: transparent;
     --dsw-alias-bg-layer-2: transparent;
     --dsw-alias-bg-layer-3: transparent;
+    /* optics 会用 !important 重绘 ::before 的 background-image，并把本变量排在最后一段；
+       不置 none 的话，采样到的白色渐变会被重新画回来。折射走 --we-optics-native，不受影响。 */
     --we-optics-bg: none;
   }
   body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])::before {

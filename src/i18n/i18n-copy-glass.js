@@ -35,7 +35,7 @@ const WE_I18N_EN_GLASS = {
   "透明设置卡片": "Transparent settings cards",
   "去掉设置分组卡片的底色，透出设置窗口的玻璃。": "Show the settings window glass through the settings cards.",
   "透明设置窗底色": "Transparent settings window",
-  "仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。": "Clear the settings window background and modal mask only on the Wallpaper Engine settings page; blur, refraction, and card background keep following their own settings.",
+  "仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。": "Clear the settings window background and modal mask only on the Wallpaper Engine settings page; blur, refraction, and card background keep following their own settings. Very bright wallpapers may reduce text contrast.",
   "设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。": "At 0% the glow disappears and pointer coordinates stop updating (almost no extra cost).",
   "总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。": "These choices apply when the main switch is on. Turn off an area to keep its basic glass and disable its refraction and pointer light.",
   "输入框折射": "Composer refraction",

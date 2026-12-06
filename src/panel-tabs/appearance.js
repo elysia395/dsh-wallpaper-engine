@@ -23,18 +23,23 @@
       || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
     const betaGlassLocked = themeMode === "glass" && sel.glassInnerCornersBeta === true;
     const glassUnavailable = typeof glassComponentAvailable === "function" && !glassComponentAvailable();
+    // #508：设置窗口逐面策略为「保留原生」时，新开关的两条 CSS 规则都不会匹配
+    //（对话框没有 data-we-surface-runtime）⇒ 不画这一行，避免留下点了没反应的死开关。
+    const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
+    const canClearCards = typeof onGlassSettingsCardsClear === "function";
+    const canClearWindow = typeof onGlassSettingsWindowClear === "function" && !settingsWindowNative;
     const chatVeilLocked = themeMode === "glass";
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
     showMode && !isSidebar && !glassUnavailable && themeMode === "glass"
-      && (typeof onGlassSettingsCardsClear === "function" || typeof onGlassSettingsWindowClear === "function")
+      && (canClearCards || canClearWindow)
       && React.createElement("div", { className: "we-picker__section", key: "clear-settings-cards" },
-        typeof onGlassSettingsCardsClear === "function" && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+        canClearCards && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
           hint: weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。"),
         }),
-        typeof onGlassSettingsWindowClear === "function" && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
-          hint: weT("仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。"),
+        canClearWindow && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+          hint: weT("仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。"),
         }),
       ),
     // ── 卡 1：主题模式（Beta 玻璃态整卡红框打 × 封禁；普通玻璃态仅封禁对话区薄纱；参数原样保留）──

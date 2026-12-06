@@ -7105,6 +7105,48 @@ setTimeout(async () => {
     && glassCss.includes('background-color: transparent;')
     && glassCss.includes('background-image: none;'),
     '#508：设置窗清除规则必须清零底色层、optics 遮纱与 ::before 渐变，同时保留雾化与折射');
+
+  // 判据要有牙：真正让功能成立的是新规则（0,7,1）顺序无关地压过基础浅/深两条
+  //（0,3,1）/（0,4,1）。基础规则哪天加一个 :has()/:not()，功能会静默失效，
+  // 上面的字符串判据仍会全绿 —— 所以这里直接算特异性，并配一条负对照。
+  const baseLightHeader = 'body[data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])';
+  const baseDarkHeader = 'body[data-ds-dark-theme][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])';
+  assert.ok(glassCss.includes(baseLightHeader + ' {') && glassCss.includes(baseDarkHeader + ' {'),
+    '#508：基础浅/深设置窗规则必须仍在（特异性对照的锚点）');
+
+  const specCmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  const specificityOf = (selector) => {
+    let s = String(selector).replace(/:where\([^()]*\)/g, '');
+    let ids = 0, classes = 0, elements = 0;
+    // :has / :not / :is 取参数里最高的一条（与 CSS 规范一致）。
+    s = s.replace(/:(has|not|is)\(([^()]*)\)/gi, (m, kind, arg) => {
+      const best = arg.split(',').map(specificityOf).sort(specCmp).pop() || [0, 0, 0];
+      ids += best[0]; classes += best[1]; elements += best[2];
+      return '';
+    });
+    ids += (s.match(/#[\w-]+/g) || []).length;
+    classes += (s.match(/\[[^\]]*\]/g) || []).length;
+    s = s.replace(/\[[^\]]*\]/g, '');
+    classes += (s.match(/\.[\w-]+/g) || []).length;
+    classes += (s.match(/:(?!:)[a-z-]+/gi) || []).length;
+    elements += (s.match(/(?:^|[\s>+~])([a-z][\w-]*)/gi) || []).length;
+    return [ids, classes, elements];
+  };
+  const newSpec = specificityOf(dlgHeader);
+  const lightSpec = specificityOf(baseLightHeader);
+  const darkSpec = specificityOf(baseDarkHeader);
+  assert.ok(specCmp(newSpec, lightSpec) > 0 && specCmp(newSpec, darkSpec) > 0,
+    '#508：新规则特异性必须严格大于基础浅/深两条（否则底色清不掉，且无任何报错）');
+
+  const weakenedHeader = dlgHeader
+    .replace(':has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear])', ':has([data-slot="settings.section"])')
+    .replace(':not([data-we-glass-fallback])', '');
+  assert.ok(!(specCmp(specificityOf(weakenedHeader), darkSpec) > 0),
+    '#508 负对照：把选择器削弱后（去掉类/属性判据与回退排除）特异性判据必须判红');
+
+  assert.ok(/settingsWindowNative[\s\S]{0,160}glassSurfacePolicy/.test(appSrc)
+    && /canClearWindow\s*&&\s*switchRow\(weT\("透明设置窗底色"\)/.test(appSrc),
+    '#508：设置窗口策略为「保留原生」时不得画该开关（避免死开关）');
   console.log('#508 液态玻璃设置窗透明底色与遮罩契约: ok');
 }
 
