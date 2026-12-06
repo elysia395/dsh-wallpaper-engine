@@ -208,7 +208,10 @@ function WallpaperPicker() {
   // ── 页签状态：调节面板分六个页签（壁纸库/外观/播放/系统/扩展/关于 —— 前四个由原六域
   //    合并，「扩展」「关于」后加），每份实例独立记忆（设置页与仓库抽屉互不影响）；只存
   //    localStorage，不进 config.json。useState 必须在下方早退分支之前调用（Rules of Hooks）。 ──
-  const [activeTab, setActiveTab] = React.useState(() => resolvePickerTab(readSavedPickerTab()));
+  // #496 第一刀：初始页签不再直接读记忆，走 src/client/picker-tabs.js 的 pickerInitialTab() ——
+  //   它在返回前结算「上次挂载有没有画完」，没画完的页这一轮不自动进（并把记忆改写过去），
+  //   否则每次启动都会撞同一面墙（#496 的无限卡死）。逻辑住那个文件，这里只留接线。
+  const [activeTab, setActiveTab] = React.useState(() => pickerInitialTab());
   const switchTab = (id) => {
     // 校验走**可见页签表**（不是 PICKER_TABS）：子包浏览器半边缺席时被 gate 掉的页签不该再能被
     // 切进去（那正是"点进一块空面板"的来源）。
@@ -220,6 +223,9 @@ function WallpaperPicker() {
     setTransient("pickerDraft", false);
     // 「关于」页才去问 star 数（TTL 内是空操作）：别的页签一次网络都不发。
     if (id === "about") loadStarCount(false);
+    // 标记要在 setActiveTab 之前写：这一次渲染就是"挂载开始"，写晚了（放到 effect 里）
+    // 等于等页面先卡死再说 —— 那时主线程已经没法执行这句话了。
+    beginPickerTabMount(id);
     setActiveTab(id);
     try { localStorage.setItem(PICKER_TAB_KEY, id); } catch { /* ignore */ }
   };
@@ -238,6 +244,29 @@ function WallpaperPicker() {
     if (!visibleTabs.length || visibleTabs.some((t) => t.id === activeTab)) return;
     switchTab(visibleTabs[0].id);
   }, [activeTab, components]);
+
+  // #496 第一刀：首帧真的画出来之后才清「挂载中」标记（双 rAF = 等这一帧提交并上屏）。
+  //   主线程若在这一帧里被卡死，这个 effect 永远跑不到 ⇒ 标记留下 ⇒ 下次启动结算成「没画完」。
+  //   没有 rAF（隔离测试 / 非常规环境）时直接清：看门狗不能因为环境不同就永远报警。
+  React.useEffect(() => {
+    let first = 0;
+    let second = 0;
+    const done = () => endPickerTabMount(activeTab);
+    if (typeof requestAnimationFrame === "function") {
+      first = requestAnimationFrame(() => { second = requestAnimationFrame(done); });
+    } else {
+      done();
+    }
+    return () => {
+      if (first && typeof cancelAnimationFrame === "function") cancelAnimationFrame(first);
+      if (second && typeof cancelAnimationFrame === "function") cancelAnimationFrame(second);
+      // 切页签 / 卸载时把**这一页**的挂号补摘一次：正常路径上它早被双 rAF 摘掉了，这里只兜
+      // 「两次切页签间隔不到两帧」和「面板卸载在首帧之前」两种窄情况 —— 不补的话它们会留成
+      // 假阳性（下次启动误判"上次没画完"）。摘的是当前页签，不是新页签：新页签的标记刚由
+      // switchTab 写入，清它等于看门狗没上班。
+      endPickerTabMount(activeTab);
+    };
+  }, [activeTab]);
 
   // ── 外观页各节的折叠态（本档 = 设置页）──────────────────────────────────────────
   //    用户口径（二次修订）：「设置页则是**全部开启**但也支持隐藏」⇒

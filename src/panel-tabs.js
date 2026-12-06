@@ -197,6 +197,11 @@ function weComponentVisibleOf(components, name) {
         fontOpen: true,
       })
       : ctx;
+    // ⚠️ 这里**不**给 section.render 套 try/catch（#496 第一刀撤回过一版）：
+    //   缺键（如 ctx 少 themeColors）是契约错误，本仓的口径是「缺键大声抛」（ADR-0014 S5.1）——
+    //   套一层降级会把它变成一句安静的「这一节加载失败」，而 test/verify-fontset 的配对项正是
+    //   靠"缺 themeColors 必须抛"来证明上一条正断言不空转。卡死不是异常，兜也兜不住，
+    //   那种情况由 src/client/picker-tabs.js 的挂载看门狗负责「下一次别再自动进这一页」。
     const registered = wePanelSectionsOf("appearance")
       .filter((section) => section.id !== "glass")
       .map((section) => (
