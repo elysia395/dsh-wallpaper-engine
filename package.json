@@ -162,7 +162,46 @@
       ],
       "platform": "web",
       "immediately": true
-    }
+    },
+    "dataDirsVersion": 1,
+    "dataDirs": [
+      {
+        "path": ".dsh-wallpaper-engine",
+        "id": "main",
+        "label": "壁纸引擎",
+        "role": "config",
+        "env": ["DSH_WE_DATA_DIR"],
+        "allowOutsideHome": true,
+        "include": ["config.json"],
+        "children": [
+          { "path": "fontsets", "label": "字体集", "role": "assets" },
+          { "path": "glass-presets", "label": "玻璃预设", "role": "assets" },
+          { "path": "avatars", "label": "会话头像", "role": "assets" },
+          { "path": "mascot", "label": "吉祥物", "role": "assets" },
+          { "path": "overrides", "label": "首帧覆盖", "role": "assets" },
+          { "path": "live-frames", "label": "实时帧", "role": "assets" },
+          { "path": "thinking", "label": "思考态动图", "role": "assets" },
+          {
+            "path": "uploads",
+            "id": "uploads",
+            "label": "上传素材",
+            "role": "assets",
+            "env": ["DSH_WE_UPLOAD_DIR"],
+            "resolve": { "from": ".dsh-wallpaper-engine/config.json", "key": "uploadDir" },
+            "allowOutsideHome": true
+          },
+          {
+            "path": "cache",
+            "id": "cache",
+            "label": "缓存",
+            "role": "cache",
+            "env": ["DSH_WE_CACHE_DIR"],
+            "resolve": { "from": ".dsh-wallpaper-engine/config.json", "key": "cacheDir" },
+            "allowOutsideHome": true
+          }
+        ]
+      }
+    ]
   },
   "license": "MIT",
   "scripts": {
