@@ -12,7 +12,8 @@
 let weVfHandle = 0;     // requestVideoFrameCallback handle
 let weRafId = 0;        // requestAnimationFrame fallback handle
 let weResizeObs = null; // ResizeObserver (canvas size / DPR changes)
-let weDrawCtx = null;   // { canvas, video, fit }
+// { canvas, video, fit, cssW, cssH } —— cssW/cssH 是画布的 CSS 尺寸缓存（见 weDrawFrame）。
+let weDrawCtx = null;
 
 // 绘制帧率上限：「Edge 兼容」下 <video> 被藏到屏外、改由 canvas 逐帧
 // drawImage 上屏（见 buildVideoMedia 的 Edge 镜像分支），每帧都是一次纹理回读 +
@@ -114,15 +115,27 @@ function weDrawFrame(cssSize) {
   //
   // CSS 尺寸的来源（**为什么不能每帧读 canvas.clientWidth**）：
   //   读 clientWidth/clientHeight 会强制 style+layout flush。面板动画、React 重渲染
-  //   已经把布局弄脏时，这一读就把「本来能合并的样式重算」变成同步布局；30fps 档
-  //   下就是每秒 15–30 次强制布局。
-  //   ⇒ ResizeObserver 的回调自带 entry.contentRect（浏览器已算好、不触发强制布局），
-  //     优先用它；只有非 RO 来源（首绘 / loadeddata / 无参 RO 回调）才回落直接读。
-  //   ⚠️ 回落**必须**保留：尺寸只在 RO 回调时才被缓存，而 weStartDraw 首绘时 RO
-  //     还没回调过 —— 那一次读是必需的，不是浪费。
-  const size = cssSize || { width: canvas.clientWidth, height: canvas.clientHeight };
-  const cw = Math.max(1, Math.min(vw, Math.round(size.width * dpr)));
-  const ch = Math.max(1, Math.min(vh, Math.round(size.height * dpr)));
+  //   已经把布局弄脏时，这一读就把「本来能合并的样式重算」变成同步布局；30fps 档下
+  //   每画一笔读一次（60Hz 输入 1 秒 31 笔 ≈ 60 次强制布局），正是本次优化要消掉的代价。
+  //   ⇒ 把 CSS 尺寸缓进 weDrawCtx 的 cssW/cssH：
+  //     · ResizeObserver 回调自带 entry.contentRect（浏览器已算好、不触发强制布局）⇒ 写缓存；
+  //     · 首绘 / loadeddata / 无参 RO 回调 ⇒ 只读缓存；
+  //     · 缓存尚未就绪（首绘时 RO 还没回调过）才回落读一次 clientWidth/clientHeight 并写回。
+  //   ⇒ weDrawTick 的热路径（无参 weDrawFrame()）从此只读缓存，**不再触发布局读取**。
+  //   ⚠️ 回落**必须**保留：首绘时缓存是空的，那一次读是必需的，不是浪费。
+  if (cssSize) {
+    // 隐藏态（display:none / 面板还没布局）contentRect 可能给 0；不拿 0 覆盖缓存，
+    // 否则恢复显示之前每笔 tick 又会回落读布局（读一次就写回正值缓存）。
+    if (cssSize.width > 0 && cssSize.height > 0) {
+      ctx.cssW = cssSize.width;
+      ctx.cssH = cssSize.height;
+    }
+  } else if (!(ctx.cssW > 0) || !(ctx.cssH > 0)) {
+    ctx.cssW = canvas.clientWidth;
+    ctx.cssH = canvas.clientHeight;
+  }
+  const cw = Math.max(1, Math.min(vw, Math.round(ctx.cssW * dpr)));
+  const ch = Math.max(1, Math.min(vh, Math.round(ctx.cssH * dpr)));
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   // 2D 上下文句柄随 ctx 缓存（getContext 每次是一次哈希查找；同一 canvas 的
   // "2d" 上下文永远是同一个对象）。
@@ -187,6 +200,9 @@ function weStartDraw(canvas, video, customFit) {
     fit: customFit
       ? (getComputedStyle(document.body).getPropertyValue("--we-object-fit").trim() || "cover")
       : "cover",
+    // CSS 尺寸缓存：首绘时 RO 还没回调过 ⇒ 先由首绘读一次并写回（见 weDrawFrame）。
+    cssW: 0,
+    cssH: 0,
   };
   weDrawFrame(); // first paint (a paused wallpaper never presents new frames)
   // If the video is still loading while paused, neither the paint above nor
@@ -197,9 +213,10 @@ function weStartDraw(canvas, video, customFit) {
   }
   if (video.requestVideoFrameCallback) weVfHandle = video.requestVideoFrameCallback(weDrawTick);
   else weRafId = requestAnimationFrame(weDrawTick);
-  // 尺寸变化立即重画（A6：不受绘制节流影响）。回调把 entry.contentRect 直接交给
-  // weDrawFrame —— 浏览器已经算好这个矩形，再去读 clientWidth 就是白付一次强制布局。
-  // ⚠️ 无参回调（旧宿主 / 测试夹具）仍然照旧回落直接读，见 weDrawFrame 里的 cssSize 说明。
+  // 尺寸变化立即重画（A6：不受绘制节流影响）。回调把 entry.contentRect 写进尺寸缓存
+  // —— 浏览器已经算好这个矩形，再去读 clientWidth 就是白付一次强制布局；tick 热路径
+  // 之后也读这份缓存，不再每帧碰布局。
+  // ⚠️ 无参回调（旧宿主 / 测试夹具）沿用缓存；只有缓存还没就绪时才由 weDrawFrame 回落读一次。
   weResizeObs = new ResizeObserver((entries) => {
     const entry = entries && entries[0];
     weDrawFrame(entry && entry.contentRect

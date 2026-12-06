@@ -2179,6 +2179,12 @@ const CSS_PRISMUX = `
     opacity: 1;
     pointer-events: auto;
   }
+  /* 退场态：is-open 已移除 ⇒ 回到上面的起点态（缩回 + 透明），transition 负责播完。
+     这里只把「退场期间不接收指针」写实 —— 不重复写 transform / opacity，否则会盖掉
+     下面 prefers-reduced-motion 分支里的 transform: none（specificity 更高，不是靠顺序）。 */
+  .we-cp-dashboard.is-leaving {
+    pointer-events: none;
+  }
   /* 减弱动态效果：去掉位移与缩放，只留约 150ms 的淡入淡出（状态切换本身不能丢）。 */
   @media (prefers-reduced-motion: reduce) {
     .we-cp-dashboard {

@@ -17,6 +17,11 @@
 //   A4 rAF 回退路径同样被节流；暂停时不重挂下一帧（原语义保留）。
 //   A5 换壁纸（weStopDraw → weStartDraw）后首绘仍然立即发生（时间戳被重置）。
 //   A6 画布尺寸变化（ResizeObserver）立即重画，不受节流影响。
+//   A6b RO 回调带 contentRect 时**不许**再读 clientWidth（强制同步布局），位图跟着 contentRect 走。
+//   A6c 无参 RO 回调 / 首绘：缓存就绪时只读缓存；缓存未就绪（首绘时 RO 还没回调过）
+//       只回落读一次并写回 —— 这是唯一允许的布局读取。
+//   A6d tick 热路径（真正贵的那条）：首绘后 60Hz 跑 1 秒，clientWidth/Height getter 命中 0 次；
+//       负对照把缓存回落改回"每笔无参绘制都读" ⇒ 同一探头 1 秒命中 ≈2×draws 次（判据有牙）。
 //   A7 软渲染档（#411）：探测为真时同一 1 秒压到 ≈ 15 次。
 //   A8 负对照：把软渲染判定改成恒 false，同样 1 秒回到 ≈ 30 次（证明 15 档由探测决定，不是写死）。
 //   A9 软渲染降档只留一条诊断（带渲染器名），不是每帧一条。
@@ -61,6 +66,14 @@ check('S1 软渲染档常量 15 与它自己的最小间隔都在',
   && /const SOFT_RENDER_MIN_INTERVAL_MS = 1000 \/ SOFT_RENDER_DRAW_FPS - 0\.5;/.test(SRC));
 check('S1 weStopDraw 重置 weLastDrawAt = 0',
   /weDrawCtx = null;\s*\n\s*\/\/[^\n]*\n\s*weLastDrawAt = 0;/.test(SRC));
+// 画布 CSS 尺寸缓存（评审 M1）：热路径的代价是「每画一笔读一次 clientWidth」，
+// 所以在源码层先钉住「RO/首绘写缓存、tick 无参调用只读缓存」这条形态；行为面由 A6d 覆盖。
+check('S1 画布 CSS 尺寸缓存进 weDrawCtx（RO/首绘写入，tick 读缓存）',
+  /cssW: 0,/.test(SRC) && /cssH: 0,/.test(SRC)
+  && /ctx\.cssW = cssSize\.width;/.test(SRC)
+  && /ctx\.cssW = canvas\.clientWidth;/.test(SRC)
+  && !/const size = cssSize \|\| \{ width: canvas\.clientWidth/.test(SRC),
+  'weDrawFrame 仍每帧直接读 clientWidth（或缓存没落进 weDrawCtx）');
 
 // ── 沙箱：直接执行 src/client/media-frame.js（内联模块，无 import） ────────
 function loadFrame(source, { useRvfc = true, softRender = false } = {}) {
@@ -235,9 +248,9 @@ function runRaf(harness, seconds, fps = 60) {
 }
 
 // ── A6b. RO 回调带 contentRect 时**不许再读 clientWidth**（强制同步布局）──────
-// 读 clientWidth/clientHeight 会强制 style+layout flush；30fps 档下就是每秒 15–30 次
-// 强制布局，面板动画叠加时最贵。RO 的 entry.contentRect 是浏览器已算好的矩形，
-// 优先用它；只有非 RO 来源（首绘 / loadeddata / 无参回调）才回落直接读。
+// 读 clientWidth/clientHeight 会强制 style+layout flush；热路径每画一笔读一次时，
+// 30fps 档下就是每秒 15–30 次强制布局（60Hz 输入实测 60 次），面板动画叠加时最贵。
+// RO 的 entry.contentRect 是浏览器已算好的矩形，先写进 CSS 尺寸缓存；之后再画都读缓存。
 // 夹具做法：把 clientWidth/clientHeight 换成**会记账的 getter**，再喂一个与它
 // **故意不同**的 contentRect —— 画布位图尺寸必须跟着 contentRect 走，且 getter 零命中。
 {
@@ -246,7 +259,7 @@ function runRaf(harness, seconds, fps = 60) {
   Object.defineProperty(h.canvas, 'clientWidth', { get() { reads += 1; return 1280; }, configurable: true });
   Object.defineProperty(h.canvas, 'clientHeight', { get() { reads += 1; return 720; }, configurable: true });
   h.api.weStartDraw(h.canvas, h.video);
-  const afterStart = reads;              // 首绘必须读一次（RO 还没回调过），这是必需的
+  const afterStart = reads;              // 首绘必须读一次（缓存未就绪，RO 还没回调过），这是必需的
   const before = h.draws;
   // 夹具 dpr = 2、源 1920x1080 ⇒ contentRect 640x360 → 位图 1280x720（未超源宽）；
   // 若实现错读 clientWidth（1280x720 CSS）则位图会被钳到源宽 1920x1080 —— 两者可区分。
@@ -257,20 +270,101 @@ function runRaf(harness, seconds, fps = 60) {
     h.canvas.width === 1280 && h.canvas.height === 720,
     `canvas=${h.canvas.width}x${h.canvas.height}（期望 1280x720 = 640x360 × dpr2）`);
   check('A6b 仍然立即重画一次', h.draws === before + 1, `draws=${before} → ${h.draws}`);
+  // RO 写入缓存后，热路径也必须沿用 contentRect 的尺寸（而不是回头读 clientWidth）。
+  const drawsAfterRo = h.draws;
+  runRvfc(h, 1.0, 60);
+  check('A6b RO 更新缓存后 tick 一秒仍不读 clientWidth/Height',
+    reads === afterStart, `RO 回调后 1 秒共读 ${reads} 次`);
+  check('A6b 热路径位图仍跟着 contentRect（缓存没被回落覆盖）',
+    h.canvas.width === 1280 && h.canvas.height === 720 && h.draws > drawsAfterRo,
+    `canvas=${h.canvas.width}x${h.canvas.height}，draws=${drawsAfterRo} → ${h.draws}`);
   h.api.weStopDraw();
 }
 
-// ── A6c. 无参 RO 回调（老宿主 / 既有夹具）仍回落直接读，且立即重画 ───────────
+// ── A6c. 缓存就绪时无参 RO 回调只读缓存；缓存未就绪时只回落读一次 ─────────────
+// 首绘（weStartDraw）时 RO 还没回调过，那一次 clientWidth 读取是**唯一**允许的回落；
+// loadeddata / 无参 RO 回调 / tick 都不得再读布局。
 {
   const h = loadFrame(SRC);
+  let reads = 0;
+  Object.defineProperty(h.canvas, 'clientWidth', { get() { reads += 1; return 1280; }, configurable: true });
+  Object.defineProperty(h.canvas, 'clientHeight', { get() { reads += 1; return 720; }, configurable: true });
   h.api.weStartDraw(h.canvas, h.video);
+  const firstPaintReads = reads;
   const before = h.draws;
+  check('A6c 首绘只回落读一次 clientWidth/Height（缓存未就绪的唯一读取）',
+    firstPaintReads === 2, 'reads=' + firstPaintReads);
+  // 无参 RO 回调（老宿主 / 既有夹具）：缓存已就绪 ⇒ 不许再读。
   for (const cb of h.resizeCbs) cb();
-  // 回落读 clientWidth=1280（×dpr2 = 2560），但位图被钳到源宽 1920 / 源高 1080。
-  check('A6c 无参回调仍回落读 clientWidth 并立即重画',
-    h.draws === before + 1 && h.canvas.width === 1920 && h.canvas.height === 1080,
-    `draws=${before} → ${h.draws}，canvas=${h.canvas.width}x${h.canvas.height}`);
+  check('A6c 无参 RO 回调沿用缓存、不再读 clientWidth/Height',
+    reads === firstPaintReads && h.draws === before + 1,
+    `reads=${firstPaintReads} → ${reads}，draws=${before} → ${h.draws}`);
+  check('A6c 无参回调位图按缓存尺寸（clientWidth 1280×dpr2=2560 钳到源宽 1920）',
+    h.canvas.width === 1920 && h.canvas.height === 1080,
+    `canvas=${h.canvas.width}x${h.canvas.height}`);
   h.api.weStopDraw();
+}
+// 缓存未就绪的路径：首绘时视频还没有画面帧（videoWidth/Height = 0）⇒ weDrawFrame 早退、
+// 缓存写不进去。等画面到了之后的第一次无参绘制必须**只读一次**并写回缓存，之后不再读。
+{
+  const h = loadFrame(SRC);
+  let reads = 0;
+  Object.defineProperty(h.canvas, 'clientWidth', { get() { reads += 1; return 1280; }, configurable: true });
+  Object.defineProperty(h.canvas, 'clientHeight', { get() { reads += 1; return 720; }, configurable: true });
+  h.video.videoWidth = 0;
+  h.video.videoHeight = 0;
+  h.api.weStartDraw(h.canvas, h.video);
+  check('A6c 前提：无画面帧时首绘不读尺寸也不写缓存', reads === 0 && h.draws === 0,
+    `reads=${reads}，draws=${h.draws}`);
+  h.video.videoWidth = 1920;
+  h.video.videoHeight = 1080;
+  h.api.weDrawFrame();  // 第一次无参绘制：缓存未就绪 ⇒ 回落读一次并写回
+  const fallbackReads = reads;
+  h.api.weDrawFrame();  // 第二次：命中缓存
+  check('A6c 缓存未就绪时无参绘制只回落读一次，随后走缓存',
+    fallbackReads === 2 && reads === 2,
+    `首次 reads=${fallbackReads}，第二次后共 ${reads} 次`);
+  h.api.weStopDraw();
+}
+
+// ── A6d. tick 热路径探针：首绘后 1 秒内 clientWidth/Height getter 命中 0 次 ──────
+// A6b/A6c 只盯 RO 回调 —— 而真正贵的是 weDrawTick 每画一笔都无参调 weDrawFrame()。
+// 评审实测：改动前 60Hz 输入 1 秒读 60 次（31 笔 × 2 个 getter），新守卫只测 RO 回调
+// 会「假绿」。探针直接装在画布 getter 上，跑 1 秒 60Hz 回调后必须 0 次；负对照把缓存
+// 回落改回"每笔无参绘制都读"，同一探头必须看到 ≈2×draws 次命中（证明判据能抓到回归）。
+{
+  const h = loadFrame(SRC);
+  let reads = 0;
+  Object.defineProperty(h.canvas, 'clientWidth', { get() { reads += 1; return 1280; }, configurable: true });
+  Object.defineProperty(h.canvas, 'clientHeight', { get() { reads += 1; return 720; }, configurable: true });
+  h.api.weStartDraw(h.canvas, h.video);
+  const firstPaintReads = reads;         // 首绘：缓存未就绪，只允许这一次
+  const firstDraws = h.draws;
+  runRvfc(h, 1.0, 60);
+  const tickDraws = h.draws - firstDraws;
+  check('A6d 首绘后 60Hz 满 1 秒的 tick 热路径 clientWidth/Height 读取 0 次',
+    reads === firstPaintReads,
+    `首绘读 ${firstPaintReads} 次，1 秒 tick 后共 ${reads} 次，draws=${tickDraws}`);
+  check('A6d 零读取不是「没画」—— 同一秒仍按 30fps 档画了 ≈30 次',
+    tickDraws >= 28 && tickDraws <= 33, 'draws=' + tickDraws);
+  h.api.weStopDraw();
+
+  // 负对照：把「缓存未就绪才回落」改成「每笔无参绘制都回落」（= 改动前的行为）。
+  const perFrameRead = SRC.replace(
+    '} else if (!(ctx.cssW > 0) || !(ctx.cssH > 0)) {',
+    '} else {'
+  );
+  check('A6d 负对照源码替换成功（每笔无参绘制都读 clientWidth）', perFrameRead !== SRC);
+  const m = loadFrame(perFrameRead);
+  let mReads = 0;
+  Object.defineProperty(m.canvas, 'clientWidth', { get() { mReads += 1; return 1280; }, configurable: true });
+  Object.defineProperty(m.canvas, 'clientHeight', { get() { mReads += 1; return 720; }, configurable: true });
+  m.api.weStartDraw(m.canvas, m.video);
+  const mFirst = mReads;
+  runRvfc(m, 1.0, 60);
+  check('A6d 负对照：恢复每笔读 clientWidth 时 getter 每秒命中 > 0（判据有牙）',
+    mReads - mFirst >= 50, `1 秒多读 ${mReads - mFirst} 次`);
+  m.api.weStopDraw();
 }
 
 // ── A7. 软渲染档（#411）：探测为真时压到 15fps ─────────────────────────────
