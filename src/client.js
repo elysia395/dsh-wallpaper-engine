@@ -1765,6 +1765,10 @@ function onGlassOpticsSurface(id, enabled) {
 // #479②：追光三键（形状 / 大小 / 亮度）。亮度 0 的"停止坐标更新"在玻璃包的运行时里
 // （pointermove 早退），这里只翻存储键。
 function onGlassGlareShape(shape) { setSetting("glassGlareShape", shape); emit(); }
+function onGlassSettingsCardsClear(event) {
+  setSetting("glassSettingsCardsClear", event.target.checked);
+  emit();
+}
 function onGlassGlareScale(pct) { setSetting("glassGlareScale", pct); emit(); }
 function onGlassGlareBrightness(pct) { setSetting("glassGlareBrightness", pct); emit(); }
 // 标题栏液态玻璃（titlebarGlass）：与左侧栏同一形状的**乙类**总开关 —— 门控属性挂在

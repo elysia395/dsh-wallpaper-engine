@@ -220,7 +220,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -432,7 +433,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -662,7 +664,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": "__null__"
     },
@@ -893,7 +896,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": "__null__"
     },
@@ -1124,7 +1128,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": "__null__"
     },
@@ -1347,7 +1352,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -1559,7 +1565,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -1838,7 +1845,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -2050,7 +2058,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -2374,7 +2383,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -2586,7 +2596,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -2809,7 +2820,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -3021,7 +3033,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -3258,7 +3271,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -3470,7 +3484,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -3707,7 +3722,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -3919,7 +3935,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -4143,7 +4160,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -4355,7 +4373,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -4584,7 +4603,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -4796,7 +4816,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -5022,7 +5043,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -5234,7 +5256,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -5467,7 +5490,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -5679,7 +5703,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -5977,7 +6002,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -6214,7 +6240,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -6436,7 +6463,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -6648,7 +6676,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -6870,7 +6899,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "wallpaper-42",
@@ -7082,7 +7112,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     },
     {
@@ -7305,7 +7336,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       },
       "host": {
         "id": "",
@@ -7517,7 +7549,8 @@
         "glassGlareBrightness": 100,
         "sceneRenderQuality": "auto",
         "sceneRenderDpr": 1,
-        "glassBetaStatusDock": true
+        "glassBetaStatusDock": true,
+        "glassSettingsCardsClear": false
       }
     }
   ]

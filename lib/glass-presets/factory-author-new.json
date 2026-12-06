@@ -68,6 +68,7 @@
     "glassGlareShape": "wide",
     "glassGlareScale": 100,
     "glassGlareBrightness": 100,
+    "glassSettingsCardsClear": false,
     "glassOptics": false,
     "glassOpticsSurfaces": {},
     "glassSheenStrength": 0,

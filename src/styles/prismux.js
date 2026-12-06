@@ -1197,6 +1197,9 @@ const CSS_PRISMUX = `
     background: var(--we-pmx-card-bg);
     box-shadow: inset 0 1px 0 var(--we-pmx-rim-top);
   }
+  body[data-we-glass-page] .we-picker[data-we-settings-cards-clear] .we-picker__section {
+    background-color: transparent;
+  }
   /* Keep library card elevated & structured like Prismux WallpaperQuickPanel */
   .we-qp .we-qp__library {
     padding: 10px;
