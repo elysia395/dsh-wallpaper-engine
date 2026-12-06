@@ -380,12 +380,13 @@
             onLoad: (e) => { e.target.style.opacity = "1"; },
           })
         : React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
-      React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
-      // 来源角标：与设置页卡片同一位置（类型角标下方、左端对齐）。
-      React.createElement("span", {
-        className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
-      }, wallpaperSourceLabel(w)),
-      w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
+      React.createElement("span", { className: "we-qp__card-tags" },
+        React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+        React.createElement("span", {
+          className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
+        }, wallpaperSourceLabel(w)),
+        w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
+      ),
       React.createElement("span", { className: "we-qp__card-title" }, w.title),
       w.own === true && React.createElement("button", {
         className: "we-qp__card-del", type: "button",

@@ -635,40 +635,57 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
      作用域钉在**缩略图卡片**里：卡头的可播放计数徽标（.we-picker__card-head 下）
      同名，不能被这条 absolute 角标规则盖掉（那一枚走 .we-picker__card-badge 的基样式，行内计数）。 */
   .we-picker__card .we-picker__card-badge {
-    position: absolute; top: 4px; right: 4px; z-index: 1;
-    padding: 1px 6px; font-size: 10px; line-height: 1.5;
-    border: 0; border-radius: 4px; color: #fff;
-    background: rgba(30, 90, 160, 0.85);
+    position: absolute; top: 5px; right: 5px; z-index: 1;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; font-weight: 500; line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 4px; color: #fff;
+    background: rgba(30, 90, 160, 0.88); white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
   .we-picker__card-placeholder {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     font-size: var(--we-fs-caption, 11px); opacity: 0.6;
   }
-  /* Per-card wallpaper-type badge (视频 / 网页 / 图片 / 场景) — top-left
-     overlay, always visible (the type filter's own labels). In batch mode the
-     selection checkbox (.we-picker__card-check) owns the same corner, so the
-     badge is not rendered at all then. */
-  .we-picker__card-type {
-    position: absolute; top: 4px; left: 4px; z-index: 2;
-    padding: 2px 7px; font-size: 10px; line-height: 1.45;
-    border-radius: 4px; color: #fff;
-    background: rgba(0, 0, 0, 0.6);
+  /* 卡片顶部角标横向排列容器：类型 + 来源并排靠左、运行态靠右，窄卡自动折行不叠字；
+     不再把两枚角标上下硬堆占掉半张卡，也保证黑色封面下类型徽标边框清晰可读。 */
+  .we-picker__card-tags {
+    position: absolute; top: 5px; left: 5px; right: 5px; z-index: 2;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
     pointer-events: none;
   }
-  /* Per-card source badge — 紧贴类型徽标的**下方**、左端对齐；同一门控（勾选态让位）。
-     比类型徽标轻一档：半透明底 + 略小字号，避免两枚实心角标抢视线。
-     四种来源的色相只差一点（steam 偏蓝、下载偏绿、本地导入/WE 保持中性）：
-     它是"从哪来的"提示，不是状态灯，不跟着主题深浅走（压在缩略图上）。 */
-  .we-picker__card-source {
-    position: absolute; top: 27px; left: 4px; z-index: 2;
-    padding: 1px 6px; font-size: 9.5px; line-height: 1.45;
-    border-radius: 4px; color: #fff;
-    /* 近不透明实心底 + 一圈细描边：压在任意壁纸上都读得清；描边只做边缘定义，
-       不再承担"可不可删"的语义（那件事改由删除键与颜色之外的文案表达）。 */
-    border: 1px solid rgba(255, 255, 255, 0.28);
+  .we-picker__card-type {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; font-weight: 500; line-height: 1;
+    border-radius: 4px; color: #fff; white-space: nowrap;
+    background: rgba(18, 22, 30, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
     pointer-events: none;
+  }
+  .we-picker__card-source {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; font-weight: 500; line-height: 1;
+    border-radius: 4px; color: #fff; white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .we-picker__card-tags > .we-picker__card-type,
+  .we-picker__card-tags > .we-picker__card-source,
+  .we-picker__card-tags > .we-picker__card-badge {
+    position: static;
+  }
+  .we-picker__card-tags > .we-picker__card-badge {
+    margin-left: auto;
+  }
+  .we-picker__card:hover .we-picker__card-tags > .we-picker__card-badge,
+  .we-picker__card:focus-within .we-picker__card-tags > .we-picker__card-badge {
+    visibility: hidden;
   }
   /* 四类来源各给一个实心底色（白字对比度均 ≥ 4.5:1）：
      本地文件=蓝灰、工坊·本插件=绿、工坊·Steam=蓝、WE 内置=琥珀。 */
