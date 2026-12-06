@@ -471,44 +471,57 @@ section('⑤ 客户端通道：登记进产物 / 浏览器安全 / 只碰自己�
     String((tabs.match(/familyOptions\(sel, \{[^}]*current:/g) || []).length));
 }
 
-// ── ⑥ 本浏览器能否匹配那道筛（合成"浏览器"判它：同一判据三种输入）────────────
-section('⑥ 过滤"本浏览器取不到的族名"：合成浏览器判它（量不到时必须原样放行）');
+// ── ⑥ 本浏览器能否匹配那道筛：渲染期只读缓存，测量在分批空闲里跑（#496）──────
+section('⑥ 过滤"本浏览器取不到的族名"：渲染期只读缓存 + 分批空闲探测（量不到时必须原样放行）');
 {
   const mod = await import(new URL('../src/settings/system-fonts.js', import.meta.url).href);
   const { filterUsableSystemFonts } = mod;
   /**
-   * 合成一个"浏览器"：给每个族名一个宽度（`null` = 这个族名匹配不上 ⇒ 走后面的兜底字体，
+   * 合成一个"浏览器"：给每个族名一个宽度（缺项 = 这个族名匹配不上 ⇒ 走后面的兜底字体，
    * 于是配 monospace 与配 serif 的宽度不同）。**测的是同一段判据**，只是 DOM 是假的。
+   * 额外记账（#496 要看"分了几批 / 每批几个 / 盒子摘没摘"）：
+   *   · `boxes`：探测挂上去的盒子（绝对定位，按创建顺序）；
+   *   · `stats.spans / stats.rects`：建了几个 span、读了几次 rect。
+   * `remove()` 真的摘下来（不再像旧版那样空实现）—— 否则"读完就摘"这条判据无从断言。
    * @param widths `{ [族名]: {mono, serif} }`；缺项 = 量不到（0）
    */
   const fakeBrowser = (widths) => {
-    const el = (css) => ({
+    const boxes = [];
+    const stats = { spans: 0, rects: 0 };
+    const el = () => ({
       style: { fontFamily: '', fontSize: '', position: '', left: '', top: '', visibility: '', whiteSpace: '' },
-      textContent: '', children: [],
-      appendChild(c) { this.children.push(c); return c; },
-      remove() {},
-      getBoundingClientRect() { return { width: widths[css] === undefined ? 0 : widths[css] }; },
+      textContent: '', children: [], _parent: null,
+      appendChild(c) { c._parent = this; this.children.push(c); return c; },
+      remove() {
+        const p = this._parent;
+        if (p) { const i = p.children.indexOf(this); if (i >= 0) p.children.splice(i, 1); }
+        this._parent = null;
+      },
+      getBoundingClientRect() { return { width: 0 }; },
     });
     const body = el('');
-    return {
-      createElement: () => {
-        const node = el('');
-        // `style.fontFamily` 被赋值后记下来，`getBoundingClientRect` 按它取宽度。
-        Object.defineProperty(node.style, 'fontFamily', {
-          set(v) { this._fam = v; }, get() { return this._fam || ''; },
-        });
-        node.getBoundingClientRect = function () {
-          const m = /^"([^"]*)", (monospace|serif)$/.exec(this.style.fontFamily || '');
-          if (!m) return { width: 0 };
-          const spec = widths[m[1]];
-          if (!spec) return { width: 0 };
-          return { width: m[2] === 'monospace' ? spec.mono : spec.serif };
-        };
-        return node;
-      },
-      body,
-      documentElement: body,
-    };
+    return { body, boxes, stats, doc: { createElement, body, documentElement: body } };
+
+    function createElement() {
+      const node = el();
+      // `style.fontFamily` 被赋值后记下来，`getBoundingClientRect` 按它取宽度（span 才赋值）。
+      Object.defineProperty(node.style, 'fontFamily', {
+        set(v) { this._fam = v; if (v) stats.spans++; }, get() { return this._fam || ''; },
+      });
+      // 盒子（绝对定位）按创建顺序记账 —— "分了几批"就是它。
+      Object.defineProperty(node.style, 'position', {
+        set(v) { this._pos = v; if (v === 'absolute') boxes.push(node); }, get() { return this._pos || ''; },
+      });
+      node.getBoundingClientRect = function () {
+        stats.rects++;
+        const m = /^"([^"]*)", (monospace|serif)$/.exec(this.style.fontFamily || '');
+        if (!m) return { width: 0 };
+        const spec = widths[m[1]];
+        if (!spec) return { width: 0 };
+        return { width: m[2] === 'monospace' ? spec.mono : spec.serif };
+      };
+      return node;
+    }
   };
   const withDocument = (doc, fn) => {
     const had = Object.prototype.hasOwnProperty.call(globalThis, 'document');
@@ -516,42 +529,212 @@ section('⑥ 过滤"本浏览器取不到的族名"：合成浏览器判它（�
     globalThis.document = doc;
     try { return fn(); } finally { if (had) globalThis.document = prev; else delete globalThis.document; }
   };
+  /**
+   * 等探测把结论跑出来（分批 ⇒ 每批一次 `setTimeout(0)`）：**只等结论**，不等固定时长。
+   * 超时也返回最后一次读数 —— 让判据以可读的红收场，而不是把守卫挂死。
+   */
+  const settleProbe = async (read) => {
+    for (let waited = 0; waited <= 5000; waited += 2) {
+      const got = read();
+      if (got.pending !== true) return got;
+      await new Promise((r) => { setTimeout(r, 2); });
+    }
+    return read();
+  };
+  /** 取 `function <name>(…) { … }` 的函数体（按花括号配平；先剥注释）。 */
+  const fnBody = (src, name) => {
+    const code = stripComments(src);
+    const at = code.indexOf('function ' + name + '(');
+    if (at < 0) return null;
+    const open = code.indexOf('{', at);
+    if (open < 0) return null;
+    let depth = 0;
+    for (let i = open; i < code.length; i++) {
+      if (code[i] === '{') depth++;
+      else if (code[i] === '}' && --depth === 0) return code.slice(open + 1, i);
+    }
+    return null;
+  };
+  // 批大小的**真值从源码里读**（不抄数字）：下面的行为判据全部按它算。
+  const modSrc = readFileSync(join(root, 'src/settings/system-fonts.js'), 'utf8');
+  const PROBE_BATCH = Number((/FONT_PROBE_BATCH\s*=\s*(\d+)/.exec(modSrc) || [])[1]);
 
-  // ① 真浏览器形状：匹配得上的名字两种兜底宽度相同；匹配不上的不同 ⇒ 只留前者。
-  const doc = fakeBrowser({
+  // ① 渲染期只读缓存：第一次调用**立即返回**（全量 + pending），一个 rect 都还没读。
+  const NAMES = ['PingFang SC', 'Apple Color Emoji', '苹方-繁', 'MesloLGL Nerd Font Mono'];
+  const first = fakeBrowser({
     'PingFang SC': { mono: 300, serif: 300 },      // 匹配得上
     'Apple Color Emoji': { mono: 300, serif: 291 }, // 匹配不上（系统保留字体）
     '苹方-繁': { mono: 300, serif: 288 },           // 匹配不上（同一字体的另一种写法）
     'MesloLGL Nerd Font Mono': { mono: 300, serif: 300 },
   });
-  const got = withDocument(doc, () => filterUsableSystemFonts(
-    ['PingFang SC', 'Apple Color Emoji', '苹方-繁', 'MesloLGL Nerd Font Mono']));
-  check('只留下**本浏览器能匹配**的名字，并如实报出略过几个',
+  const pending = withDocument(first.doc, () => filterUsableSystemFonts(NAMES));
+  check('渲染期不再同步测量：第一次调用立即返回**全量 + pending**，一个 rect 都没读',
+    pending.pending === true && pending.measured === false && pending.skipped === 0
+    && JSON.stringify(pending.fonts) === JSON.stringify(NAMES) && first.stats.rects === 0,
+    JSON.stringify({ pending: pending.pending, rects: first.stats.rects }));
+
+  const got = await settleProbe(() => withDocument(first.doc, () => filterUsableSystemFonts(NAMES)));
+  check('测完 ⇒ 只留下**本浏览器能匹配**的名字，并如实报出略过几个',
     JSON.stringify(got.fonts) === JSON.stringify(['PingFang SC', 'MesloLGL Nerd Font Mono'])
     && got.skipped === 2 && got.measured === true,
     JSON.stringify(got));
-  check('按清单**身份**记忆：同一份清单第二次不再重测（面板每帧重渲不会反复量布局）',
-    withDocument(doc, () => {
-      const same = filterUsableSystemFonts(got.fonts.length ? ['PingFang SC', 'Apple Color Emoji', '苹方-繁', 'MesloLGL Nerd Font Mono'] : []);
-      return same === got || JSON.stringify(same.fonts) === JSON.stringify(got.fonts);
-    }));
+  check('每个名字两个 span（判据本体没变：同名字分别配 monospace / serif 比宽度）',
+    first.stats.spans === NAMES.length * 2 && first.stats.rects === NAMES.length * 2,
+    'spans=' + first.stats.spans + ' rects=' + first.stats.rects);
+  check('按清单**身份**记忆：同一份清单第二次**不再重测**（返回同一份结论、不再建 DOM）',
+    (() => {
+      const before = { spans: first.stats.spans, rects: first.stats.rects };
+      const again = withDocument(first.doc, () => filterUsableSystemFonts(NAMES));
+      return again === got && first.stats.spans === before.spans && first.stats.rects === before.rects;
+    })(),
+    'spans=' + first.stats.spans);
+  check('盒子读完就摘掉（DOM 上不留测量残留）', first.body.children.length === 0,
+    first.body.children.length + ' 个残留');
 
-  // ② 量不到（替身 DOM / 无布局）⇒ **原样放行**：绝不因为"测不出来"把用户的字体名丢掉。
+  // ② 批大小有上限：喂 200 个名字 ⇒ 分 ≥ ⌈200/32⌉ 批，且每批 ≤ 32 个族。
+  const BIG = Array.from({ length: 200 }, (_, i) => 'Fam ' + i);
+  const bigWidths = {};
+  BIG.forEach((n, i) => { bigWidths[n] = i % 10 === 0 ? { mono: 300, serif: 280 } : { mono: 300, serif: 300 }; });
+  const big = fakeBrowser(bigWidths);
+  const bigPending = withDocument(big.doc, () => filterUsableSystemFonts(BIG));
+  check('200 个名字：渲染期照样立即返回（pending + 全量），不阻塞',
+    bigPending.pending === true && bigPending.fonts.length === 200 && big.stats.rects === 0,
+    'rects=' + big.stats.rects);
+  const bigDone = await settleProbe(() => withDocument(big.doc, () => filterUsableSystemFonts(BIG)));
+  const batchOk = (boxes) => boxes.length > 0 && boxes.every((b) => b.children.length > 0
+    && b.children.length <= PROBE_BATCH
+    && b.children.every((r) => r.style.whiteSpace === 'nowrap' && r.children.length === 2));
+  check('批大小有上限：200 个名字恰好分 ⌈200/FONT_PROBE_BATCH⌉ 批（不再"一次全量量完"）',
+    PROBE_BATCH > 0 && big.boxes.length === Math.ceil(200 / PROBE_BATCH),
+    'batch=' + PROBE_BATCH + ' batches=' + big.boxes.length);
+  check('每批 ≤ FONT_PROBE_BATCH 个族、每行**一个族**且 `nowrap`（不再有 217,643px 的巨型单行）',
+    batchOk(big.boxes), big.boxes.map((b) => b.children.length).join(','));
+  check('总量守恒：200 个名字都量过、结论与输入一一对应（kept 180 / skipped 20）',
+    big.stats.spans === 400 && bigDone.fonts.length === 180 && bigDone.skipped === 20 && bigDone.measured === true,
+    'spans=' + big.stats.spans + ' kept=' + bigDone.fonts.length + ' skipped=' + bigDone.skipped);
+  check('所有盒子读完都摘掉（否则下一次强制布局越来越大）', big.body.children.length === 0,
+    big.body.children.length + ' 个残留');
+  // 负对照：**同步内核的老形态**（一次全量塞进一个盒子）在同一判据下必须判假。
+  const flat = fakeBrowser(bigWidths);
+  const flatOut = (() => {
+    const saved = globalThis.setTimeout;
+    globalThis.setTimeout = undefined;
+    try { return withDocument(flat.doc, () => filterUsableSystemFonts(BIG.slice())); }
+    finally { globalThis.setTimeout = saved; }
+  })();
+  check('负对照：同一判据对"一次全量"的老形态判假（判据不是恒真）',
+    flatOut.measured === true && !batchOk(flat.boxes),
+    '老形态每盒=' + flat.boxes.map((b) => b.children.length).join(','));
+
+  // ③ 清单换身份 ⇒ 重测；在飞的那次**取消**、且不写缓存。
+  const OTHER = ['Other A', 'Other B'];
+  const other = fakeBrowser({ 'Other A': { mono: 300, serif: 300 }, 'Other B': { mono: 300, serif: 297 } });
+  const otherPending = withDocument(other.doc, () => filterUsableSystemFonts(OTHER));
+  check('清单换身份 ⇒ 立即 pending（旧结论不会套在新清单上）',
+    otherPending.pending === true && JSON.stringify(otherPending.fonts) === JSON.stringify(OTHER));
+  const otherDone = await settleProbe(() => withDocument(other.doc, () => filterUsableSystemFonts(OTHER)));
+  check('换身份之后重测出了新结论',
+    JSON.stringify(otherDone.fonts) === JSON.stringify(['Other A'])
+    && otherDone.skipped === 1 && otherDone.measured === true, JSON.stringify(otherDone));
+
+  const CANCEL = Array.from({ length: 200 }, (_, i) => 'Cancel ' + i);
+  const cancelWidths = {};
+  CANCEL.forEach((n) => { cancelWidths[n] = { mono: 300, serif: 300 }; });
+  const inflight = fakeBrowser(cancelWidths);
+  const switched = fakeBrowser(cancelWidths);
+  withDocument(inflight.doc, () => filterUsableSystemFonts(CANCEL));
+  const boxesAtCancel = inflight.boxes.length;
+  const SWITCH = ['Switch A', 'Switch B'];
+  withDocument(switched.doc, () => filterUsableSystemFonts(SWITCH));
+  await settleProbe(() => withDocument(switched.doc, () => filterUsableSystemFonts(SWITCH)));
+  await new Promise((r) => { setTimeout(r, 40); });   // 给"取消没生效"留出暴露窗口
+  check('清单换身份 ⇒ 在飞的那次被取消（不再继续建盒子）',
+    boxesAtCancel === 0 && inflight.boxes.length === 0, 'A 的盒子=' + inflight.boxes.length);
+  check('取消之后**不写缓存**：再问那份清单 ⇒ 重新 pending（不是"已测完"）',
+    withDocument(inflight.doc, () => filterUsableSystemFonts(CANCEL)).pending === true);
+
+  // ④ 退化：量不到（替身 DOM / 无布局）⇒ **原样放行**，绝不因为"测不出来"丢掉名字。
   const blind = fakeBrowser({});
-  const blindGot = withDocument(blind, () => filterUsableSystemFonts(['A', 'B']));
+  const BLIND = ['A', 'B'];
+  withDocument(blind.doc, () => filterUsableSystemFonts(BLIND));
+  const blindGot = await settleProbe(() => withDocument(blind.doc, () => filterUsableSystemFonts(BLIND)));
   check('量不到（宽度恒为 0）⇒ 原样放行、skipped=0、measured=false',
-    JSON.stringify(blindGot.fonts) === JSON.stringify(['A', 'B'])
+    JSON.stringify(blindGot.fonts) === JSON.stringify(BLIND)
     && blindGot.skipped === 0 && blindGot.measured === false, JSON.stringify(blindGot));
-  // ③ 根本没有 document（守卫/SSR 形态）⇒ 同样原样放行，且不抛。
+  // ⑤ 根本没有 document（守卫/SSR 形态）⇒ 原样放行、不抛、也不留 pending。
   const noDoc = (() => {
     const had = Object.prototype.hasOwnProperty.call(globalThis, 'document');
     const prev = globalThis.document;
     delete globalThis.document;
     try { return filterUsableSystemFonts(['A']); } finally { if (had) globalThis.document = prev; }
   })();
-  check('没有 document ⇒ 原样放行且不抛（守卫的替身环境就是这种）',
-    JSON.stringify(noDoc.fonts) === JSON.stringify(['A']) && noDoc.measured === false);
+  check('没有 document ⇒ 原样放行、不抛、不留 pending（守卫的替身环境就是这种）',
+    JSON.stringify(noDoc.fonts) === JSON.stringify(['A']) && noDoc.measured === false
+    && noDoc.pending === undefined, JSON.stringify(noDoc));
+  // ⑥ 一个计时器都没有（守卫的 vm 沙箱）⇒ 退回**同步内核**一次跑完（保持老语义）。
+  const sync = fakeBrowser({ 'Sync A': { mono: 300, serif: 300 }, 'Sync B': { mono: 300, serif: 285 } });
+  const SYNC = ['Sync A', 'Sync B'];
+  const noTimer = (() => {
+    const saved = globalThis.setTimeout;
+    globalThis.setTimeout = undefined;
+    try { return withDocument(sync.doc, () => filterUsableSystemFonts(SYNC)); }
+    finally { globalThis.setTimeout = saved; }
+  })();
+  check('没有计时器（守卫沙箱）⇒ 同步内核一次跑完（不挂 pending，老语义照旧）',
+    noTimer.pending === undefined && noTimer.measured === true
+    && JSON.stringify(noTimer.fonts) === JSON.stringify(['Sync A']) && noTimer.skipped === 1,
+    JSON.stringify(noTimer));
   check('空清单 / 非数组输入不抛', filterUsableSystemFonts(undefined).fonts.length === 0);
+
+  // ⑦ 静态：**渲染路径的同步测量必须是 0**（#496 的判据本体）+ 常量有界。
+  const filterBody = fnBody(modSrc, 'filterUsableSystemFonts');
+  check('渲染路径同步测量 = 0：`filterUsableSystemFonts` 函数体里没有 `probeUsableFamilies(` 调用',
+    Boolean(filterBody) && !/probeUsableFamilies\s*\(/.test(filterBody),
+    filterBody ? filterBody.trim().split('\n')[0] : '（没找到函数体）');
+  check('负对照：函数体里真调了它 ⇒ 同一条判据判红',
+    /probeUsableFamilies\s*\(/.test(String(
+      fnBody('function filterUsableSystemFonts(n) { return probeUsableFamilies(document, n); }', 'filterUsableSystemFonts'))));
+  check('同步内核没被铲掉：只要求它**不在渲染路径上**（批探测的退化腿仍用它）',
+    /function probeUsableFamilies\(doc, list\)/.test(modSrc)
+    && /probeUsableFamilies\(doc, list\)/.test(String(fnBody(modSrc, 'startFontProbe'))));
+  const batchDef = /FONT_PROBE_BATCH\s*=\s*(\d+)/.exec(modSrc);
+  const idleDef = /FONT_PROBE_IDLE_TIMEOUT_MS\s*=\s*(\d+)/.exec(modSrc);
+  // 上界不是审美：真机实测"每族字体匹配 10–20ms"，一批 24 个 = 一帧 250–470ms。
+  // 所以批大小必须落在"一帧撑不过 ~160ms"的量级（≤ 16），下界留给"别把批切到 1 族"。
+  check('常量有界：批大小 4–16、空闲兜底 1–500ms（真值从源码里读，不抄数字）',
+    Boolean(batchDef) && Boolean(idleDef)
+    && Number(batchDef[1]) >= 4 && Number(batchDef[1]) <= 16
+    && Number(idleDef[1]) > 0 && Number(idleDef[1]) <= 500,
+    (batchDef ? batchDef[1] : '?') + ' / ' + (idleDef ? idleDef[1] + 'ms' : '?'));
+  check('调度三条腿都在：主腿 setTimeout（可带隐藏重试间隔）、退 requestIdleCallback、都没有才走同步内核',
+    /setTimeout\(fn, wait\)/.test(modSrc) && /typeof window.requestIdleCallback === "function"/.test(modSrc)
+    && /return null;/.test(modSrc));
+
+  // ⑧ 页面不可见 ⇒ 一拍都不量（#496 复核建议 ①的一半）；可见后自动续上、进度不丢。
+  const HIDDEN = Array.from({ length: 40 }, (_, i) => 'Hidden ' + i);
+  const hiddenWidths = {};
+  HIDDEN.forEach((n) => { hiddenWidths[n] = { mono: 300, serif: 300 }; });
+  const hid = fakeBrowser(hiddenWidths);
+  hid.doc.hidden = true;
+  withDocument(hid.doc, () => filterUsableSystemFonts(HIDDEN));
+  await new Promise((r) => { setTimeout(r, 60); });
+  check('页面隐藏（document.hidden）⇒ 一批都不量、不建盒子（后台不再强制布局）',
+    hid.stats.rects === 0 && hid.boxes.length === 0 && hid.stats.spans === 0,
+    'rects=' + hid.stats.rects + ' boxes=' + hid.boxes.length);
+  hid.doc.hidden = false;
+  const hidDone = await settleProbe(() => withDocument(hid.doc, () => filterUsableSystemFonts(HIDDEN)));
+  check('恢复可见后自动续上并测完（不需要用户再操作、进度不丢）',
+    hidDone.measured === true && hidDone.fonts.length === HIDDEN.length && hidDone.skipped === 0,
+    JSON.stringify({ n: hidDone.fonts.length, measured: hidDone.measured }));
+
+  // ⑨ 取证：每批 / 每次运行在 performance 上留 `we-font-probe*` 标记 —— 上一轮没归因出来的
+  //    400–700ms 帧，现在能在 trace 里按名字切开（探测 vs 257 个 option 重画）。
+  const perf = typeof performance !== 'undefined' ? performance : null;
+  const marksOk = !!(perf && typeof perf.getEntriesByName === 'function'
+    && perf.getEntriesByName('we-font-probe:batch-start').length > 0
+    && perf.getEntriesByName('we-font-probe:run-start').length > 0);
+  check('分批探测在 performance 时间线上留痕（`we-font-probe*`，trace 可按名字归因）',
+    marksOk, marksOk ? '' : '没有标记（performance 缺席或没打）');
 }
 
 // ── ⑦ 全局字族那两条腿（纯计算：typography.js）───────────────────────────────
@@ -804,6 +987,9 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
       JSON.stringify(sysOptions));
     check('宿主回话后**取代**了本地缓存那份（缓存只是首帧起点）',
       !valuesOf(globalSel).includes('sys:Cached Only') && !JSON.stringify(tree).includes('Cached Only'));
+    // #496：探测是**分批空闲**跑的 ⇒ 真渲染路径上第一帧必然还在测，状态行要如实说。
+    check('探测没测完时状态行写「正在校验本机字体…」（渲染期只读缓存，不在这一帧测量）',
+      JSON.stringify(tree).includes('正在校验本机字体'), '（没有 pending 文案）');
     check('选中的值按**族键**反查回来（全局 = 字体集里那个 sys: 键）',
       (globalSel.props || {}).value === 'sys:PingFang SC', String((globalSel.props || {}).value));
     check('终端那一行反查的是 `componentFonts.terminal.family`（同一个键、两处入口）',
