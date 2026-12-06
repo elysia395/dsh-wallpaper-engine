@@ -501,14 +501,37 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-tabs__pill {
     position: absolute; top: 3px; left: 3px; bottom: 3px;
+    /* 底色 / 描边 / 阴影都搬到子元素 .we-tabs__pill-fill 上：父元素只管**平移**
+       （合成器属性，不引发布局），子元素管**形变**（移动中拉伸、到位收拢）。
+       两件事分开，才能在不碰平移节奏的前提下加上"液态"形变。 */
+    transition: transform 280ms var(--we-ease-out, cubic-bezier(0.32, 0.72, 0, 1));
+    will-change: transform;
+  }
+  .we-tabs__pill-fill {
+    position: absolute; inset: 0;
     border-radius: 7px;
     background: var(--dsw-alias-bg-layer-3, rgba(255, 255, 255, 0.18));
     box-shadow:
       0 1px 4px rgba(0, 0, 0, 0.16),
       inset 0 1px 0 rgba(255, 255, 255, 0.18),
       0 0 0 1px color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25)) 60%, transparent);
-    transition: transform 220ms var(--we-ease, cubic-bezier(0.16, 1, 0.3, 1));
-    will-change: transform;
+    /* 形变随页签切换重播（React key 换页签 ⇒ 节点重建 ⇒ 动画从头跑）。
+       起点与终点都是 scale(1,1) ⇒ 首帧与末帧重合，切换前后静止时胶囊形状不变。
+       原点居中（对称形变）：不依赖 JS 知道移动方向 —— 指示器往哪边走都是
+       "整体鼓一下再收拢"，这是液态指示器的标准形态，且不必为此在渲染函数里
+       引入组件级 ref（QuickPanel 的子渲染器必须是纯派生 + 装配，见 verify-client）。 */
+    transform-origin: center center;
+    animation: we-pill-morph 280ms var(--we-ease-out, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  @keyframes we-pill-morph {
+    0%   { transform: scale(1, 1); }
+    42%  { transform: scale(1.14, 0.86); }
+    100% { transform: scale(1, 1); }
+  }
+  /* 减弱动态效果：指示器直接到位（去掉平移与形变），只保留状态切换本身。 */
+  @media (prefers-reduced-motion: reduce) {
+    .we-tabs__pill { transition: none; }
+    .we-tabs__pill-fill { animation: none; }
   }
   .we-tabs__tab {
     position: relative; z-index: 1; flex: 1 1 0; min-width: 0;

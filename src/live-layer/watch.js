@@ -319,7 +319,9 @@ function startLiveWatch(frame, wid) {
         watch.firstFrame = true;
         selection.sceneLiveActive = true;
         frame.classList.add("we-live-on");
-        startUiFpsProbe();
+        // UI fps 探针按需开窗（见 probe.js 的 sampleUiFps）：这里不再起常驻 rAF 链，
+        // 采样窗由 reportLiveFps 那一拍自己开。stopLiveWatch 仍调 stopUiFpsProbe
+        // 收掉在途窗口。
         // live 真的出首帧 → 清掉准备期超时冷却。手动选择壁纸走的是建层路径、不经过
         // 准备链，所以不在这里清的话，一张「准备期超时过、实际跑得动 live」的壁纸会被
         // 轮换降级成 sceneVideo/静态帧直到页面关闭，而用户手动点开它却是活的。

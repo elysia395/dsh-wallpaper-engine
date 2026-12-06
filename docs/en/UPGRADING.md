@@ -52,10 +52,26 @@ The plugin shows a one-time in-app notice per release; missing it is harmless.
 - **The frame cache is invalidated once**: cache keys are prefixed with a pipeline version (currently
   `LIVE_FRAME_KEY_VERSION = 'lf2'`; source of truth: `lib/media/frame-store.js`), and any change to the
   capture / live-render logic bumps it — after a bump nothing under `~/.dsh-wallpaper-engine/cache/frames/`
-  hits any more, and each scene wallpaper is captured afresh. **This is expected, not a regression**; old
-  files are not deleted automatically (clear `cache/frames/` by hand to reclaim the space). The same
-  directory also holds the scene's embedded video (`sv1_*.mp4`) and packaged audio (`sa1_*`), each with its
-  own prefix.
+  hits any more, and each scene wallpaper is captured afresh. **This is expected, not a regression**. The
+  same directory also holds the scene's embedded video (`sv1_*.mp4`) and packaged audio (`sa1_*`), each
+  with its own prefix.
+- **Stale products are reclaimed automatically on the next start**: three seconds after startup an orphan
+  sweep runs (`lib/media/frames-orphan-sweep.js`). It enumerates every scene source (the Steam library and
+  the storage-location directory), recomputes the cache keys and deletes only products that can **never be
+  hit again** (source deleted, source mtime changed, or key-version prefix expired). The sweep is
+  **conservative**:
+  - if any source cannot be read (enumeration / stat failure) ⇒ **the whole round is skipped**, leaving the
+    garbage rather than deleting something in use; the same applies when a Steam library or the
+    storage-location directory is **offline / the drive is unplugged / temporarily unreadable**
+    (cleanup is only delayed — the next round after it comes back will collect it);
+  - each round has a **deletion cap** (2 GiB by default): it stops once the cap is used up and the
+    remaining orphans are reclaimed on a later start, so a huge directory cannot stall startup by
+    deleting tens of thousands of files at once;
+  - `cache/live-frames/` (the start-up placeholder for web wallpapers) is **never touched** — its keys carry
+    no mtime and it is overwritten in place, so sorting by "least recently re-captured" would delete exactly
+    the copy most likely still in use;
+  - files you put into `cache/frames/` yourself, and products under a future version prefix, are **left
+    alone**.
 - **Live rendering needs WebGL2**: after upgrading, scene / web wallpapers render live through WebWallGL by
   default (「场景实时渲染」/「网页实时渲染」, on by default). Without WebGL2, or with a broken GPU driver, once
   the renderer page's first-frame budget runs out it **degrades silently** to the

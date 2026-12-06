@@ -6271,6 +6271,484 @@ setTimeout(async () => {
   assert.notEqual(toPropClass(crlfNav), crlfNav, '装置自检：CRLF 检出上负对照②的变异也必须落地');
 }
 
+// ── 调色板 Dashboard 自触发 pill 展开（模式 f：控件打开面板）────────────────────
+// 改造前：`.we-cp-dashboard` 零 transition，`open &&` 条件渲染硬切 —— 面板凭空出现、
+// 凭空消失，用户会以为点错了。改造后：面板自 pill 所在的那一角缩放展开，关闭有退场；
+// 入场必须**两段式**（插入时只有起点态，下一帧才加 is-open）—— 插入即终态的元素不会对
+// 初始样式起 CSS Transition，入场会静默不播（评审 M3）。
+//
+// 判据分两层：① 代码 / 样式静态判据（剥注释：文件头与实现注释里会写这些类名的来历，
+// 字面量匹配会误伤）；② 行为判据：迷你 React 跑**真组件源码**，点按钮 / 走 rAF /
+// 造 transitionend，断言「完成」走退场、入场两段式、关闭清理在途定时器。
+{
+  const popSrc = readFileSync(new URL('../src/ui/color-popover.js', import.meta.url), 'utf8');
+  const cssSrc = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const popCode = stripComments(popSrc);
+  const cssCode = stripComments(cssSrc);
+
+  // ① 展开原点跟着面板相对 pill 的方位翻面（默认右上；被挤到上方/左侧时取反）。
+  assert.ok(/transformOrigin: origin\.x \+ " " \+ origin\.y/.test(popCode),
+    '面板没有按 pill 方位设置 transform-origin（会从离 pill 最远的一角长出来）');
+  assert.ok(/flippedX \? "left" : "right"/.test(popCode) && /flippedY \? "bottom" : "top"/.test(popCode),
+    '展开原点没有随面板翻面（被挤到上方/左侧时仍从原角长出来）');
+
+  // ② 关闭走退场，不是条件渲染硬切：DOM 要留一拍，退场播完才卸载。
+  assert.ok(/\(open \|\| leaving\) && React\.createElement/.test(popCode),
+    '面板仍是条件渲染硬切（open &&）—— 关闭时凭空消失');
+  assert.ok(/const beginClose = \(\) => \{\s*\n\s*setOpen\(false\);\s*\n\s*setLeaving\(true\);/.test(popCode),
+    '关闭没有先播退场再卸载');
+  // 「完成」是最高频的关闭方式：必须与点外部 / Esc / 别的面板打开同走 beginClose。
+  // 旧写法 `onClick: () => setOpen(false)` 会绕过退场立即卸载（评审 M2）—— 行为面由
+  // 下面的迷你 React 判据覆盖，这里先钉住接线，避免被改回去。
+  const footOnClick = (popCode.match(/className: "we-cp-foot-btn is-done",\s*onClick: ([^,\n]+),/) || [])[1];
+  assert.equal(footOnClick, 'beginClose',
+    '「完成」按钮没有走 beginClose（会绕过退场、硬切卸载）');
+  // 兜底定时器：reduced-motion 下没有位移过渡，transitionend 可能不来，面板会永远留在 DOM 上。
+  assert.ok(/setTimeout\(done, WE_CP_EXIT_MS \+ 60\)/.test(popCode),
+    '退场没有兜底定时器（reduced-motion 下 transitionend 不来，面板会永远挡住下面的元素）');
+
+  // ③ 样式：只动 transform / opacity（不碰 width / height / top / left，避免布局重排）。
+  const dashRule = (cssCode.match(/\.we-cp-dashboard \{[\s\S]*?\n {2}\}/) || [''])[0];
+  assert.ok(/transform: scale\(0\.92\)/.test(dashRule) && /opacity: 0;/.test(dashRule),
+    '起点态不是"缩在原点 + 透明"');
+  assert.ok(/\.we-cp-dashboard\.is-open \{[\s\S]{0,120}?transform: scale\(1\)/.test(cssCode),
+    '终态没有放回 scale(1)');
+  assert.ok(!/(transition|animation)[^;]*\b(width|height|top|left|margin|padding)\b/.test(dashRule),
+    '过渡里出现了触发布局重排的属性（只许 transform / opacity）');
+  assert.ok(/transition:\s*\n\s*transform 230ms cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(dashRule),
+    '展开曲线 / 时长不是 230ms cubic-bezier(.32,.72,0,1)');
+
+  // ④ 减弱动态效果：去掉位移与缩放，只留约 150ms 的淡入淡出（状态切换本身不能丢）。
+  // ⚠️ 样式表里有**多个** prefers-reduced-motion 块（别的组件也有），必须找
+  //    `.we-cp-dashboard` 规则**之后**的那一个 —— 用 indexOf 从文件头找会命中无关的那个。
+  const dashAt = cssCode.indexOf('.we-cp-dashboard {');
+  assert.ok(dashAt > 0, '样式里没有 .we-cp-dashboard 规则');
+  const reducedAt = cssCode.indexOf('@media (prefers-reduced-motion: reduce)', dashAt);
+  assert.ok(reducedAt > dashAt, '.we-cp-dashboard 之后没有 prefers-reduced-motion 分支');
+  // 取该 media 块**之后**的一段（块尾由嵌套花括号决定，正则贪婪匹配不可靠）。
+  const reduced = cssCode.slice(reducedAt, reducedAt + 400);
+  assert.ok(/\.we-cp-dashboard \{[\s\S]{0,80}?transform: none;/.test(reduced),
+    'reduced-motion 下没有去掉位移/缩放（transform 应为 none）');
+  assert.ok(/transition: opacity 150ms ease;/.test(reduced),
+    'reduced-motion 下没有只留 150ms 淡入淡出');
+  // 退场类 is-leaving 必须有样式落点（否则注释里「两个类由样式层决定过渡」就是说谎；
+  // 评审 2.3 记了这条）。只许写不参与几何的声明：写 transform/opacity 会盖掉
+  // reduced-motion 分支的 `transform: none`（specificity 高于顺序）。
+  const leavingRule = (cssCode.match(/\.we-cp-dashboard\.is-leaving \{[\s\S]*?\n {2}\}/) || [''])[0];
+  assert.ok(/pointer-events: none;/.test(leavingRule),
+    '退场态 is-leaving 在样式里没有落点（类名只由 JS 加、CSS 无规则）');
+  assert.ok(!/transform\s*:/.test(leavingRule) && !/opacity\s*:/.test(leavingRule),
+    'is-leaving 规则里重复写了 transform / opacity（会盖掉 reduced-motion 分支）');
+
+  // ⑤ 负对照：把 beginClose 换回 setOpen(false)（退回硬切），判据必须判红。
+  const hardCut = popCode.replace(/const beginClose = \(\) => \{[\s\S]*?\n[ ]{2}\};/,
+    'const beginClose = () => { setOpen(false); };');
+  assert.notEqual(hardCut, popCode, '装置自检：负对照的变异必须真的落在源码上');
+  assert.equal(/const beginClose = \(\) => \{\s*\n\s*setOpen\(false\);\s*\n\s*setLeaving\(true\);/.test(hardCut), false,
+    'negative control：退回硬切后判据必须判红');
+  // 负对照②：去掉 transform-origin（面板从中心长出来，不再自 pill 展开）。
+  const noOrigin = popCode.replace(/transformOrigin: origin\.x \+ " " \+ origin\.y,/, '');
+  assert.notEqual(noOrigin, popCode, '装置自检：负对照②的变异必须真的落在源码上');
+  assert.equal(/transformOrigin: origin\.x \+ " " \+ origin\.y/.test(noOrigin), false,
+    'negative control②：去掉 transform-origin 后判据必须判红');
+  // 负对照③：过渡里混入 width（触发布局重排），判据必须判红。
+  const layoutAnim = dashRule.replace('transform 230ms cubic-bezier(0.32, 0.72, 0, 1),', 'transform 230ms cubic-bezier(0.32, 0.72, 0, 1), width 230ms ease,');
+  assert.notEqual(layoutAnim, dashRule, '装置自检：负对照③的变异必须真的落在源码上');
+  assert.ok(/(transition|animation)[^;]*\b(width|height|top|left|margin|padding)\b/.test(layoutAnim),
+    'negative control③：过渡里混入 width 时判据必须判红');
+
+  // ── ② 行为判据：迷你 React 跑**真组件源码** ────────────────────────────────
+  // 本文件顶部的 React 桩 `useState: (init) => [init, () => {}]` 不重渲染，只能验首帧；
+  // 而 M2/M3 都是**状态机**问题（点「完成」后是否留一拍退场、插入后下一帧才挂终态类）。
+  // 所以这里自带一个极简但真会重渲染的 hook 实现：useState / useRef / useEffect（依赖比较 +
+  // cleanup）+ 手动 flush，rAF / setTimeout / 事件监听全部可控。它跑的是 readFileSync 读到的
+  // **同一份源码**（with 作用域注入 React / DOM / 定时器），不是另抄一遍组件。
+  const makePopoverHarness = (srcText, opts = {}) => {
+    const hooks = [];
+    let hookPos = 0;
+    let dirty = false;
+    let pendingEffects = [];
+    let tree = null;
+    const timers = new Map();      // id -> { fn, ms }
+    let timerSeq = 0;
+    const rafs = new Map();        // id -> fn
+    let rafSeq = 0;
+    const winListeners = new Map();
+    const docListeners = new Map();
+    const addL = (bag, type, fn) => { const s = bag.get(type) || new Set(); s.add(fn); bag.set(type, s); };
+    const rm = (bag, type, fn) => { const s = bag.get(type); if (s) s.delete(fn); };
+    const emit = (bag, type, ev) => { const s = bag.get(type); if (s) [...s].forEach((fn) => fn(ev)); };
+    const React = {
+      Fragment: 'Fragment',
+      createElement(type, props, ...children) {
+        if (typeof type === 'function') return type({ ...(props || {}), children });
+        return { type, props: props || {}, children };
+      },
+      useState(init) {
+        const i = hookPos++;
+        if (!(i in hooks)) hooks[i] = { value: typeof init === 'function' ? init() : init };
+        const slot = hooks[i];
+        return [slot.value, (updater) => {
+          const next = typeof updater === 'function' ? updater(slot.value) : updater;
+          if (!Object.is(next, slot.value)) { slot.value = next; dirty = true; }
+        }];
+      },
+      useRef(init) {
+        const i = hookPos++;
+        if (!(i in hooks)) hooks[i] = { ref: { current: init } };
+        return hooks[i].ref;
+      },
+      useEffect(fn, deps) {
+        const i = hookPos++;
+        const slot = hooks[i] || (hooks[i] = { deps: undefined, cleanup: undefined });
+        const prev = slot.deps;
+        const changed = !prev || !deps || deps.length !== prev.length
+          || deps.some((d, k) => !Object.is(d, prev[k]));
+        if (changed) pendingEffects.push({ i, fn, deps });
+      },
+    };
+    let mod = null;
+    const render = () => {
+      do {
+        dirty = false;
+        hookPos = 0;
+        pendingEffects = [];
+        tree = mod.WeColorPopoverPill({ value: '#4f8cff', label: '颜色', presets: ['#ffffff', '#000000'] });
+        // 先清后建（与 React 的 effect 顺序一致）。
+        for (const eff of pendingEffects) {
+          const slot = hooks[eff.i];
+          if (slot && typeof slot.cleanup === 'function') {
+            const cleanup = slot.cleanup;
+            slot.cleanup = undefined;
+            cleanup();
+          }
+        }
+        for (const eff of pendingEffects) {
+          const slot = hooks[eff.i] || (hooks[eff.i] = { deps: undefined, cleanup: undefined });
+          slot.deps = eff.deps;
+          const cleanup = eff.fn();
+          slot.cleanup = typeof cleanup === 'function' ? cleanup : undefined;
+        }
+      } while (dirty);
+      return tree;
+    };
+    const scope = new Proxy({
+      React,
+      document: {
+        addEventListener: (type, fn) => addL(docListeners, type, fn),
+        removeEventListener: (type, fn) => rm(docListeners, type, fn),
+        body: {},
+      },
+      window: {
+        innerWidth: 1280,
+        innerHeight: 800,
+        addEventListener: (type, fn) => addL(winListeners, type, fn),
+        removeEventListener: (type, fn) => rm(winListeners, type, fn),
+        dispatchEvent: (ev) => emit(winListeners, ev && ev.type, ev),
+      },
+      CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
+      setTimeout: (fn, ms) => { const id = ++timerSeq; timers.set(id, { fn, ms }); return id; },
+      clearTimeout: (id) => { timers.delete(id); },
+      requestAnimationFrame: opts.noRaf ? undefined : (fn) => { const id = ++rafSeq; rafs.set(id, fn); return id; },
+      cancelAnimationFrame: (id) => { rafs.delete(id); },
+      weT: (s) => s,
+      performance: { now: () => 0 },
+      getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    }, {
+      has: (target, key) => (key in target) || !(key in globalThis),
+      get: (target, key) => (key in target ? target[key] : () => undefined),
+      set: () => true,
+    });
+    mod = new Function('__scope',
+      'with (__scope) {\n' + stripExportBlocks(srcText) + '\nreturn { WeColorPopoverPill }; }')(scope);
+    const walk = (node, out = []) => {
+      if (!node || typeof node !== 'object') return out;
+      out.push(node);
+      const kids = Array.isArray(node.children) ? node.children : [];
+      for (const child of kids) walk(child, out);
+      return out;
+    };
+    const leaf = (re) => walk(tree).find((c) => c && c.props && re.test(String(c.props.className || '')));
+    const panel = () => leaf(/we-cp-dashboard/);
+    const trigger = () => leaf(/we-picker__swatch-custom/);
+    const doneBtn = () => leaf(/we-cp-foot-btn is-done/);
+    const flush = () => { if (dirty) render(); };
+    const mount = () => { render(); };
+    const openByTrigger = () => {
+      const btn = trigger();
+      if (!btn.props.ref.current) {
+        // pill 的假元素：只被 computePosition 读一次 rect。
+        btn.props.ref.current = {
+          getBoundingClientRect: () => ({ left: 100, right: 140, top: 100, bottom: 124, width: 40, height: 24 }),
+        };
+      }
+      btn.props.onClick();
+      flush();
+    };
+    const closeByEscape = () => { emit(docListeners, 'keydown', { key: 'Escape' }); flush(); };
+    const clickDone = () => { doneBtn().props.onClick(); flush(); };
+    const hasClass = (cls) => {
+      const p = panel();
+      return !!p && String(p.props.className || '').split(/\s+/).includes(cls);
+    };
+    const fireTransition = (propertyName) => {
+      const p = panel();
+      if (!p) throw new Error('面板已不在树上，无法投递 transitionend');
+      if (!p.props.ref.current) p.props.ref.current = {};
+      p.props.onTransitionEnd({ target: p.props.ref.current, propertyName });
+      flush();
+    };
+    const flushRaf = () => {
+      const q = [...rafs.values()];
+      rafs.clear();
+      q.forEach((fn) => fn());
+      flush();
+    };
+    const flushTimers = (onlyMs) => {
+      const q = [...timers.entries()].filter(([, t]) => onlyMs === undefined || t.ms === onlyMs);
+      q.forEach(([id, t]) => { timers.delete(id); t.fn(); });
+      flush();
+    };
+    const timerCount = (ms) => [...timers.values()].filter((t) => t.ms === ms).length;
+    return {
+      mount, flush, flushRaf, flushTimers, timerCount, openByTrigger, closeByEscape, clickDone,
+      fireTransition, panel, trigger, doneBtn, hasClass, rafs, timers,
+    };
+  };
+
+  // 正对照 + M2/M3 行为断言（跑真源码）。
+  const popH = makePopoverHarness(popSrc);
+  popH.mount();
+  assert.equal(popH.panel(), undefined, '前提自检：未打开时面板不挂载');
+  // M3：打开那一拍只能有起点态，下一帧才挂终态类。
+  popH.openByTrigger();
+  const panelAtMount = popH.panel();
+  assert.ok(panelAtMount, 'M3：打开后面板必须已插入（两段式第一段）');
+  assert.ok(!/is-open/.test(String(panelAtMount.props.className || '')),
+    'M3：面板插入时已带 is-open 终态类 —— 入场动画不会播（CSS Transition 不对初始样式起过渡）');
+  assert.equal(popH.rafs.size, 1, 'M3：插入后必须排队一拍 rAF 去挂终态类');
+  popH.flushRaf();
+  assert.ok(popH.hasClass('is-open'), 'M3：下一帧后必须挂上 is-open 终态类');
+  // M2：点「完成」必须走退场，而不是硬切卸载。
+  popH.clickDone();
+  assert.ok(popH.panel(), 'M2：点「完成」后面板必须留在 DOM 上播退场（旧写法会立即卸载）');
+  assert.ok(popH.hasClass('is-leaving'), 'M2：点「完成」后必须置 is-leaving 退场态');
+  assert.ok(!popH.hasClass('is-open'), 'M2：退场时必须移除 is-open（回到起点态）');
+  // 子元素冒泡的 transitionend（target 不是面板）不得收口退场。
+  const panelLeaving = popH.panel();
+  panelLeaving.props.ref.current = panelLeaving.props.ref.current || {};
+  panelLeaving.props.onTransitionEnd({ target: {}, propertyName: 'transform' });
+  popH.flush();
+  assert.ok(popH.panel(), '子元素冒泡的 transitionend 不得提前收口退场');
+  // opacity 的 160ms 过渡先到：不得卸载（230ms 的缩放退场会被拦腰截断）。
+  popH.fireTransition('opacity');
+  assert.ok(popH.panel(), 'opacity 的 transitionend 不得提前收口退场（230ms 缩放会被截断）');
+  popH.fireTransition('transform');
+  assert.equal(popH.panel(), undefined, '退场结束（transform transitionend）后面板必须卸载');
+  assert.equal(popH.timers.size, 0, 'transitionend 收口后必须清掉兜底定时器');
+  // 关闭打断：在途入场 rAF 必须被取消，不能「关了又冒出来」。
+  popH.openByTrigger();
+  assert.equal(popH.rafs.size, 1, '前提自检：重开后又排队一拍 rAF');
+  popH.closeByEscape();
+  assert.equal(popH.rafs.size, 0, '关闭时必须取消在途的入场 rAF（否则 is-open 会后补到退场面板上）');
+  popH.flushRaf();
+  assert.ok(!popH.hasClass('is-open'), '关闭后不得冒出 is-open');
+  popH.flushTimers();
+  assert.equal(popH.panel(), undefined, '没有 transitionend 时兜底定时器必须卸载面板');
+  // 快速关-开打断：不能卡死在半路。
+  popH.openByTrigger();
+  popH.flushRaf();
+  popH.openByTrigger();   // 关闭
+  popH.openByTrigger();   // 立即重开
+  popH.flushRaf();
+  assert.ok(popH.panel() && popH.hasClass('is-open'), '快速关-开打断后必须回到展开态（不卡死）');
+  // 重复点「完成」：不重复计时、不卡死，仍能正常收口。
+  popH.clickDone();
+  popH.clickDone();
+  assert.ok(popH.panel() && popH.hasClass('is-leaving'), '重复点「完成」不得把退场状态卡坏');
+  popH.fireTransition('transform');
+  assert.equal(popH.panel(), undefined, '重复点「完成」后仍能正常收口卸载');
+
+  // 无 rAF 环境：入场用 setTimeout(…,0) 兜底；关闭时在途定时器必须清掉。
+  const noRafH = makePopoverHarness(popSrc, { noRaf: true });
+  noRafH.mount();
+  noRafH.openByTrigger();
+  assert.ok(noRafH.panel() && !noRafH.hasClass('is-open'), '无 rAF 环境：插入时同样只有起点态');
+  assert.equal(noRafH.timerCount(0), 1, '无 rAF 环境：应排队一拍 setTimeout(…,0) 去挂终态类');
+  noRafH.flushTimers(0);
+  assert.ok(noRafH.hasClass('is-open'), '无 rAF 环境：下一拍后必须挂上 is-open');
+  noRafH.openByTrigger();   // 关闭
+  noRafH.openByTrigger();   // 重开（入场定时器在途）
+  assert.equal(noRafH.timerCount(0), 1, '前提自检：重开后入场定时器已排队');
+  noRafH.closeByEscape();
+  assert.equal(noRafH.timerCount(0), 0, '关闭必须清掉在途的入场定时器（无 rAF 环境）');
+
+  // ── 负对照：行为判据必须能抓住 M2/M3 的回归 ────────────────────────────────
+  const judgeDoneExit = (srcText) => {
+    try {
+      const hh = makePopoverHarness(srcText);
+      hh.mount();
+      hh.openByTrigger();
+      hh.flushRaf();
+      assert.ok(hh.hasClass('is-open'), '前提：面板已展开');
+      hh.clickDone();
+      assert.ok(hh.panel(), '点「完成」后面板必须留在 DOM 上播退场');
+      assert.ok(hh.hasClass('is-leaving'), '点「完成」后必须置 is-leaving');
+      hh.fireTransition('opacity');
+      assert.ok(hh.panel(), 'opacity transitionend 不得提前收口');
+      return true;
+    } catch { return false; }
+  };
+  const judgeEntrance = (srcText) => {
+    try {
+      const hh = makePopoverHarness(srcText);
+      hh.mount();
+      // 第一段：还没到下一拍就关闭 ⇒ 在途 rAF 必须被取消（否则退场面板会被补上终态类）。
+      hh.openByTrigger();
+      assert.ok(hh.panel(), '前提：面板已插入');
+      assert.ok(!hh.hasClass('is-open'), '插入时不得带 is-open 终态类');
+      assert.equal(hh.rafs.size, 1, '插入后应排队一拍 rAF');
+      hh.openByTrigger();   // 立即关闭
+      assert.equal(hh.rafs.size, 0, '关闭后不得留下在途 rAF（会「关了又冒出来」）');
+      hh.flushRaf();
+      hh.flush();
+      assert.ok(!hh.hasClass('is-open'), '关闭后不得冒出 is-open');
+      // 第二段：正常走完两段式。
+      hh.openByTrigger();
+      assert.equal(hh.rafs.size, 1, '重开后应排队一拍 rAF');
+      hh.flushRaf();
+      assert.ok(hh.hasClass('is-open'), '下一帧后应挂 is-open');
+      // 无 rAF 兜底：开场排队 setTimeout(…,0)，关闭时在途定时器必须清掉。
+      const nn = makePopoverHarness(srcText, { noRaf: true });
+      nn.mount();
+      nn.openByTrigger();
+      assert.ok(!nn.hasClass('is-open'), '无 rAF：插入时不得带 is-open');
+      assert.equal(nn.timerCount(0), 1, '无 rAF：应排队 setTimeout(…,0)');
+      nn.closeByEscape();
+      assert.equal(nn.timerCount(0), 0, '关闭必须清掉在途的入场定时器');
+      // 无 rAF：正常走完，确认兜底真的会挂终态类。
+      nn.openByTrigger();
+      assert.equal(nn.timerCount(0), 1, '无 rAF：重开应重新排队');
+      nn.flushTimers(0);
+      assert.ok(nn.hasClass('is-open'), '无 rAF：下一拍后应挂 is-open');
+      return true;
+    } catch { return false; }
+  };
+  assert.ok(judgeDoneExit(popSrc), '正对照：真源码必须通过「完成走退场」行为判据');
+  assert.ok(judgeEntrance(popSrc), '正对照：真源码必须通过入场两段式行为判据');
+  const hardCutDone = popSrc.replace('onClick: beginClose,', 'onClick: () => setOpen(false),');
+  assert.notEqual(hardCutDone, popSrc, '装置自检：负对照①的变异必须真的落在源码上');
+  assert.equal(judgeDoneExit(hardCutDone), false,
+    'negative control①：「完成」绕过 beginClose（硬切卸载）时行为判据必须判红');
+  const instantOpen = popSrc.replace(
+    '(open && !leaving && entered ? " is-open" : "")',
+    '(open && !leaving ? " is-open" : "")'
+  );
+  assert.notEqual(instantOpen, popSrc, '装置自检：负对照②的变异必须真的落在源码上');
+  assert.equal(judgeEntrance(instantOpen), false,
+    'negative control②：插入即终态（入场不播）时行为判据必须判红');
+  const noCancelRaf = popSrc.replace(
+    'if (enterRafRef.current && typeof cancelAnimationFrame === "function") cancelAnimationFrame(enterRafRef.current);',
+    ''
+  );
+  assert.notEqual(noCancelRaf, popSrc, '装置自检：负对照③的变异必须真的落在源码上');
+  assert.equal(judgeEntrance(noCancelRaf), false,
+    'negative control③：关闭不取消在途 rAF 时行为判据必须判红（「关了又冒出来」）');
+  const noPropFilter = popSrc.replace('e.propertyName === "transform" && ', '');
+  assert.notEqual(noPropFilter, popSrc, '装置自检：负对照④的变异必须真的落在源码上');
+  assert.equal(judgeDoneExit(noPropFilter), false,
+    'negative control④：不辨 transition 属性时行为判据必须判红（opacity 先到会截断退场）');
+
+  console.log('调色板 Dashboard 自 pill 展开（原点翻面 / 「完成」走退场 / 入场两段式 / reduced-motion / 关闭清在途定时器）: ok');
+}
+
+// ── 页签指示胶囊：移动中拉伸、到位收拢（模式 g：拖动与吸附）────────────────────
+// 改造前：胶囊只做平移（translateX），形状全程不变 —— 像一块滑块被推过去。
+// 改造后：平移仍由父元素管（合成器属性），形变由子元素 .we-tabs__pill-fill 承担，
+// 换页签时 React key 变化 ⇒ 子节点重建 ⇒ 形变动画重播。
+//
+// ⚠️ 为什么形变原点居中、不按移动方向分左右：指示器往哪边走都是"整体鼓一下再收拢"
+//    （液态指示器的标准形态）。按方向分左右需要在渲染函数里引入组件级 ref 记上一帧
+//    索引 —— 而 QuickPanel 的子渲染器必须是纯派生 + 装配（见上面那条结构性判据），
+//    verify-scene-live 还会用真渲染器在隔离环境里跑，那里的组件级 ref 不存在。
+{
+  const pickerSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
+  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  const setCss = readFileSync(new URL('../src/styles/settings.js', import.meta.url), 'utf8');
+  const pmxCss = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const pickerCode = stripComments(pickerSrc);
+  const qpCode = stripComments(qpSrc);
+  const setCode = stripComments(setCss);
+  const pmxCode = stripComments(pmxCss);
+
+  // ① 三处渲染点都要带子元素，且 key 跟着索引变（否则动画不重播）。
+  for (const [label, code] of [['picker-component', pickerCode], ['quick-panel', qpCode]]) {
+    assert.ok(/className: "we-tabs__pill-fill"/.test(code),
+      label + '：指示胶囊没有形变子元素');
+    assert.ok(/key: tabIdx,[\s\S]{0,80}?className: "we-tabs__pill-fill"/.test(code),
+      label + '：形变子元素没有用 key 绑定索引（换页签时动画不会重播）');
+  }
+  // 视图切换那一处用的是 0/1 布尔索引，单独核。
+  assert.ok(/key: view === "cards" \? 1 : 0,[\s\S]{0,80}?className: "we-tabs__pill-fill"/.test(qpCode),
+    'quick-panel：视图切换的胶囊没有用 key 绑定索引');
+  // 三处渲染点一个都不能漏（picker 1 处 + quick-panel 2 处）。
+  const fillCount = (pickerCode.match(/className: "we-tabs__pill-fill"/g) || []).length
+    + (qpCode.match(/className: "we-tabs__pill-fill"/g) || []).length;
+  assert.equal(fillCount, 3, '形变子元素应恰有 3 处（picker 1 + quick-panel 2），实际 ' + fillCount);
+
+  // ② 父元素只管平移：底色 / 描边 / 阴影必须搬到子元素上（否则形变拉不动底色）。
+  const pillRule = (setCode.match(/\.we-tabs__pill \{[\s\S]*?\n {2}\}/) || [''])[0];
+  assert.ok(pillRule && !/background:/.test(pillRule) && !/box-shadow:/.test(pillRule),
+    '父元素上仍有底色 / 阴影 —— 形变拉不动它们（应搬到 .we-tabs__pill-fill）');
+  assert.ok(/transition: transform 280ms/.test(pillRule),
+    '父元素平移不是 280ms（与形变时长不一致 ⇒ 两段动画不同步）');
+  const fillRule = (setCode.match(/\.we-tabs__pill-fill \{[\s\S]*?\n {2}\}/) || [''])[0];
+  assert.ok(/background:/.test(fillRule) && /box-shadow:/.test(fillRule),
+    '形变子元素没有承接底色 / 阴影');
+  assert.ok(/animation: we-pill-morph 280ms/.test(fillRule),
+    '形变子元素没有挂 we-pill-morph 动画');
+
+  // ③ 关键帧首末帧必须重合（静止时胶囊形状不变，否则切换前后会有跳变）。
+  const kf = (setCode.match(/@keyframes we-pill-morph \{[\s\S]*?\n {2}\}/) || [''])[0];
+  assert.ok(kf, '缺 we-pill-morph 关键帧');
+  const firstFrame = (kf.match(/0%\s*\{([^}]*)\}/) || ['', ''])[1];
+  const lastFrame = (kf.match(/100%\s*\{([^}]*)\}/) || ['', ''])[1];
+  assert.ok(/scale\(1, 1\)/.test(firstFrame) && /scale\(1, 1\)/.test(lastFrame),
+    '关键帧首末帧不是 scale(1,1) —— 切换前后静止时形状会跳变');
+  assert.ok(/scale\(1\.14, 0\.86\)/.test(kf), '中段没有"横向拉长、纵向压扁"的形变');
+
+  // ④ 主题覆盖那条也要跟着搬（否则玻璃主题下底色还挂在父元素上、形变拉不动）。
+  assert.ok(/\.we-qp \.we-tabs__pill-fill,[\s\S]{0,40}?\.we-picker \.we-tabs__pill-fill \{/.test(pmxCode),
+    'prismux 的主题覆盖没有跟着搬到 .we-tabs__pill-fill');
+
+  // ⑤ 减弱动态效果：指示器直接到位，去掉平移与形变。
+  const reducedAt = setCode.indexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(reducedAt > 0, 'settings.js 缺 prefers-reduced-motion 分支');
+  const reduced = setCode.slice(reducedAt, reducedAt + 400);
+  assert.ok(/\.we-tabs__pill \{ transition: none; \}/.test(reduced)
+    && /\.we-tabs__pill-fill \{ animation: none; \}/.test(reduced),
+    'reduced-motion 下没有同时关掉平移与形变');
+
+  // ⑥ 负对照：去掉 key（动画不重播）⇒ 判据必须判红。
+  const noKey = pickerCode.replace(/key: tabIdx,[\s\S]{0,80}?className: "we-tabs__pill-fill"/,
+    'className: "we-tabs__pill-fill"');
+  assert.notEqual(noKey, pickerCode, '装置自检：负对照①的变异必须真的落在源码上');
+  assert.equal(/key: tabIdx,[\s\S]{0,80}?className: "we-tabs__pill-fill"/.test(noKey), false,
+    'negative control①：去掉 key 后判据必须判红');
+  // 负对照②：把底色搬回父元素（形变拉不动）⇒ 判据必须判红。
+  const bgOnParent = pillRule.replace('will-change: transform;', 'will-change: transform;\n    background: red;');
+  assert.notEqual(bgOnParent, pillRule, '装置自检：负对照②的变异必须真的落在源码上');
+  assert.ok(/background:/.test(bgOnParent),
+    'negative control②：底色搬回父元素时判据必须判红');
+  // 负对照③：关键帧首末帧不重合 ⇒ 判据必须判红。
+  const badKf = kf.replace('100% { transform: scale(1, 1); }', '100% { transform: scale(1.2, 1); }');
+  assert.notEqual(badKf, kf, '装置自检：负对照③的变异必须真的落在源码上');
+  assert.equal(/scale\(1, 1\)/.test((badKf.match(/100%\s*\{([^}]*)\}/) || ['', ''])[1]), false,
+    'negative control③：末帧不回到 scale(1,1) 时判据必须判红');
+
+  console.log('页签指示胶囊：移动中拉伸 / 到位收拢（3 处渲染点 / 关键帧首末帧重合 / reduced-motion）: ok');
+}
+
 // ── #478 回归：新会话空态（无对话流）下 Beta 内圆角玻璃挖孔仍须命中主画窗 ──────
 {
   const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');

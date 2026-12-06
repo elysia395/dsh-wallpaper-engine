@@ -59,7 +59,6 @@ const THEME_SIZE_MIN = 8;
 const THEME_SIZE_MAX = 48;
 
 const DELTA = 'var(--dsh-content-font-delta)';
-const DELTA_2 = 'var(--dsh-content-font-delta-secondary)';
 const BODY_SIZE = 'var(--dsh-content-font-size,14px)';
 const BODY_SIZE_2 = 'var(--dsh-content-font-size-secondary,13px)';
 

@@ -12,10 +12,16 @@
  *   ① **内核分级面机械复算**：`KERNEL_STABLE_FACE`（`lib/kernel/host-kernel.js` 导出的 15 项）
  *      与**实跑内核**的 `Object.keys()` 对账。**合同数字的唯一真源 = 本行**（改一次 =
  *      一次可见的决策：同时把下面这行改掉）：
- *      「合计 115 / 稳定面 15 / 稳定面 ∩ 内核 7 / 内部面 108」
+ *      「合计 117 / 稳定面 15 / 稳定面 ∩ 内核 7 / 内部面 110」
  *      （110/103 → 114/107 是 Prismux 外观体系新增的思考态自定义动图与主题资产内部面键。）
  *      （114/107 → 115/108 是 issue #469 的缩略图闲时预热：`warmImagePreviews` ——
  *        只被清单族（`lib/inventory.js` 的 rescan 收尾）消费，同属内部面。）
+ *      （115/108 → 116/109 是清单组装去掉每张 scene 的同步 stat：新增一个并行 stat 入口，
+ *        在**同一次 stat** 里同时取 mtime 与体积 —— 只被清单族（`lib/inventory.js`）与
+ *        会话段（`lib/kernel/host-session.js`）消费，按分级口径属内部面。之所以不改
+ *        `mtimeOrNullP` 的形状：它的返回值是记忆表 `v` 数组的元素、会随索引落盘。）
+ *      （116/109 → 117/110 是帧缓存孤儿回收：`frameCacheDir` —— 只被会话段（`host-session.js`
+ *        给启动清扫的第 9 条建回收套件）消费，按分级口径属内部面。）
  *      （99/92 → 104/97 是 issue #240 的图片缩略图族：`imageThumbDir` / `imageThumbPath` /
  *        `ensureImagePreview` / `pruneImagePreviewCache` / `IMAGE_PREVIEW_WIDTH` ——
  *        只被清单族与 /preview 路由消费，按分级口径属内部面。

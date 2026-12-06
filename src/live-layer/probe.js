@@ -207,57 +207,88 @@ function liveStateOf(frame) {
 // 「整页卡不卡」与「壁纸自己卡不卡」是两回事：网页壁纸跑在跨源沙箱 iframe
 //（独立渲染进程），它内部掉帧＝壁纸自己的开销；整页同时掉帧＝合成/模糊这类
 // 全页代价（例如液态玻璃的 backdrop-filter 每帧重采样壁纸）。判读「限了 30
-// 还是卡」必须先分清是哪一种，所以这里用一条**只做计数**的 rAF 链量 UI 帧率，
-// 与渲染页上报的壁纸自身帧率（getState().webFps）一起写进诊断。
+// 还是卡」必须先分清是哪一种，所以这里量 UI 帧率，与渲染页上报的壁纸自身帧率
+//（getState().webFps）一起写进诊断。
+//
+// **按需开窗，不常驻**：诊断每 5 秒才发一条，其余时间不需要任何 rAF。
+// 旧实现是一条常驻 rAF 链（每帧只做 `frames += 1`），代价是 live 期间主线程
+// 永不进入长 idle；更浪费的是 takeUiFps() 每拍都把计数与起点清零，而真正发诊断的
+// 只有 reportLiveFps 那一拍 —— 中间 4 拍的计数攒了又清，白付。
+// 现在：sampleUiFps() 只在**要发诊断的那一拍**开一个约 250ms 的采样窗，
+// 窗内用 rAF 记帧、窗满即 cancel，其余约 4.75 秒零 rAF。
+// 读数口径不变：frames / 实际窗口秒数；窗口太短（< 0.2s）仍返回 -1（无有效读数）。
 let uiFpsFrames = 0;
 let uiFpsRaf = 0;
 let uiFpsSince = 0;
-let uiFpsLast = 0;
+let uiFpsTimer = 0;
+let uiFpsResolve = null;
+// 采样窗宽（ms）：够算出稳定帧率，又短到几乎不占主线程。
+const UI_FPS_WINDOW_MS = 250;
 // 计时全局按环境取：UI fps 是诊断探针，不该因为宿主没有 performance / rAF
 // 就抛异常、打断实时渲染链（真浏览器恒有这两者，测试宿主可能只给部分 DOM）。
 const uiNow = () => (typeof performance !== "undefined" && performance && typeof performance.now === "function")
   ? performance.now() : 0;
-function startUiFpsProbe() {
-  if (uiFpsRaf || typeof requestAnimationFrame !== "function") return;
-  uiFpsFrames = 0;
-  uiFpsSince = uiNow();
-  uiFpsLast = uiNow();
-  const tick = () => {
-    uiFpsFrames += 1;
-    const now = uiNow();
-    uiFpsLast = now;
-    uiFpsRaf = requestAnimationFrame(tick);
-  };
-  uiFpsRaf = requestAnimationFrame(tick);
-}
-function stopUiFpsProbe() {
+/** 收口采样窗并把读数交给等待者（幂等：窗满 / 被 stop / 连点抢窗都走这里）。 */
+function uiFpsFinish() {
   if (uiFpsRaf) { try { cancelAnimationFrame(uiFpsRaf); } catch { /* ignore */ } }
+  if (uiFpsTimer) { try { clearTimeout(uiFpsTimer); } catch { /* ignore */ } }
   uiFpsRaf = 0;
-  uiFpsFrames = 0;
-  uiFpsSince = 0;
-  uiFpsLast = 0;
-}
-function takeUiFps() {
+  uiFpsTimer = 0;
   const now = uiNow();
   const seconds = uiFpsSince > 0 ? (now - uiFpsSince) / 1000 : 0;
   const frames = uiFpsFrames;
   uiFpsFrames = 0;
-  uiFpsSince = now;
-  return seconds > 0.2 ? Math.round(frames / seconds) : -1;
+  uiFpsSince = 0;
+  const resolve = uiFpsResolve;
+  uiFpsResolve = null;
+  if (resolve) resolve(seconds > 0.2 ? Math.round(frames / seconds) : -1);
+}
+/**
+ * 开一个短采样窗量 UI 帧率，窗满后 resolve 读数（-1 = 无有效读数）。
+ * 没有 rAF 的宿主直接 resolve -1，不抛异常。
+ * @returns {Promise<number>}
+ */
+function sampleUiFps() {
+  if (typeof requestAnimationFrame !== "function") return Promise.resolve(-1);
+  // 上一个窗还没收口（连点等极端情况）就先收掉，旧窗按它自己的实测值结清。
+  if (uiFpsResolve) uiFpsFinish();
+  return new Promise((resolve) => {
+    uiFpsResolve = resolve;
+    uiFpsFrames = 0;
+    uiFpsSince = uiNow();
+    const tick = () => {
+      uiFpsFrames += 1;
+      // 收口后 uiFpsResolve 已置 null ⇒ 不再重挂，链自然终止（不靠 cancel 兜底）。
+      if (uiFpsResolve) uiFpsRaf = requestAnimationFrame(tick);
+    };
+    uiFpsRaf = requestAnimationFrame(tick);
+    // 窗满收口。用 setTimeout 而不是数帧：整页卡死时 rAF 根本不触发，
+    // 数帧会永远等下去 —— 而那正是最需要这条诊断的场景。
+    uiFpsTimer = setTimeout(uiFpsFinish, UI_FPS_WINDOW_MS);
+  });
+}
+/** 探针整体停表（stopLiveWatch 调）：收掉在途窗口并释放等待者。 */
+function stopUiFpsProbe() {
+  if (uiFpsResolve || uiFpsRaf || uiFpsTimer) uiFpsFinish();
 }
 
 // 运行时帧率上报：每 5 秒一条，落进 host 的 diag 文件（DSH Desktop 拿不到
 // console，只能靠这条通道）。`cap` 是当前上限设置，`web` 是壁纸自身帧率
 //（-1 = 渲染页没给，例如纯 CSS 动画的壁纸不靠 rAF），`rnd` 是渲染页线程帧率。
+// ⚠️ `ui` 现在是**异步**量出来的（采样窗 250ms），而调用点在 1s 心跳里同步返回，
+//    所以诊断行改由采样完成后补发。诊断是环形账、按到达时间记，顺序不受影响；
+//    上报间隔仍由 watch.fpsAt 决定，采样窗不会让它变密。
 function reportLiveFps(watch, frame, stats, wstate) {
   const secs = Math.max(1, Math.round((Date.now() - (watch.fpsAt || watch.startedAt)) / 1000));
   watch.fpsAt = Date.now();
-  const ui = takeUiFps();
   const web = wstate && typeof wstate.webFps === "number" ? wstate.webFps : -1;
   const rnd = stats && typeof stats.fps === "number" ? Math.round(stats.fps) : -1;
-  reportClientDiag("live-fps",
-    `ui=${ui} web=${web} rnd=${rnd} cap=${selection.sceneLiveFps || "-"}`
-    + ` win=${secs}s playing=${isEffectivelyPlaying() ? 1 : 0}`);
+  const playing = isEffectivelyPlaying() ? 1 : 0;
+  sampleUiFps().then((ui) => {
+    reportClientDiag("live-fps",
+      `ui=${ui} web=${web} rnd=${rnd} cap=${selection.sceneLiveFps || "-"}`
+      + ` win=${secs}s playing=${playing}`);
+  }).catch(() => { /* 诊断失败不许打断心跳 */ });
 }
 
 export { liveStats, liveFirstFrameBudget, liveFailCauseOf };

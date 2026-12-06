@@ -12,6 +12,12 @@
 
 const WE_COLOR_POPOVER_EVT = "we-color-popover-open";
 let weColorPopoverSeq = 0;
+/**
+ * 退场时长（ms）：与 src/styles/prismux.js 里 `.we-cp-dashboard` 的 transition 同值。
+ * 兜底定时器按它 + 60ms 收口 —— 少 60ms 会让定时器抢在 transitionend 之前卸载面板，
+ * 退场就白播了；多太多则面板在 DOM 上多留一拍（挡住下面的元素）。
+ */
+const WE_CP_EXIT_MS = 230;
 
 function weColorClamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
@@ -96,9 +102,23 @@ function WeColorPopoverPill(props) {
   const popRef = React.useRef(null);
   const svRef = React.useRef(null);
   const hueRef = React.useRef(null);
+  // 入场两段式的在途那一拍（rAF id）；关闭 / 重开时要取消，见下方的入场 effect。
+  const enterRafRef = React.useRef(0);
 
   const [open, setOpen] = React.useState(false);
+  // 关闭退场用：`open` 变 false 后面板还要在 DOM 上留一拍把缩放收回 pill，
+  // 不能立刻卸载（条件渲染硬切 = 面板凭空消失，用户会以为点错了）。
+  // `leaving` 只在退场那一拍为真；退场结束（transitionend / 兜底定时器）才卸载。
+  const [leaving, setLeaving] = React.useState(false);
+  // 入场两段式（评审 M3）：面板插入时先只有起点态（无 `is-open`），下一帧才加终态类。
+  // 若插入的同一次 render 就带 `is-open`，元素「初始样式」即终态 —— CSS Transitions
+  // 不会对初始样式起过渡，入场会静默不播（只剩退场能动）。`entered` 只管入场这一拍。
+  const [entered, setEntered] = React.useState(false);
   const [pos, setPos] = React.useState({ left: 16, top: 16 });
+  // 展开原点：面板自触发 pill 所在的那一角长出来（模式 f —— 控件打开面板）。
+  // 由 computePosition 已经算好的方位推出：面板在 pill 下方 ⇒ 原点在上边；被挤到上方 ⇒ 下边。
+  // 横向同理（右对齐 pill 的右沿 / 翻到左侧时贴左沿）。
+  const [origin, setOrigin] = React.useState({ x: "right", y: "top" });
   const [hsv, setHsv] = React.useState(() => weHexToHsv(displayColor));
   const [hexDraft, setHexDraft] = React.useState(() => weNormalizeHex(value) || displayColor);
 
@@ -123,31 +143,57 @@ function WeColorPopoverPill(props) {
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 800;
     let left = rect.right - popW;
-    if (left < 10) left = Math.min(rect.left, vw - popW - 10);
+    // 记下"面板是否被挤到 pill 上方 / 左侧" —— 展开原点要跟着翻面，
+    // 否则面板会从离 pill 最远的那一角长出来（看起来像凭空出现）。
+    let flippedX = false;
+    let flippedY = false;
+    if (left < 10) { flippedX = true; left = Math.min(rect.left, vw - popW - 10); }
     left = weColorClamp(left, 10, Math.max(10, vw - popW - 10));
     let top = rect.bottom + 8;
     if (top + popH > vh - 10 && rect.top - popH - 8 >= 10) {
+      flippedY = true;
       top = rect.top - popH - 8;
     } else {
       top = weColorClamp(top, 10, Math.max(10, vh - popH - 10));
     }
     setPos({ left: Math.round(left), top: Math.round(top) });
+    // 原点 = 面板上最靠近 pill 的那个角：默认右对齐（面板右沿贴 pill 右沿）、在 pill 下方；
+    // 翻面后取反。origin 只在方位真的变了时才写，避免每次 resize 都重渲染。
+    const nextOrigin = {
+      x: flippedX ? "left" : "right",
+      y: flippedY ? "bottom" : "top",
+    };
+    setOrigin((prev) => (prev.x === nextOrigin.x && prev.y === nextOrigin.y ? prev : nextOrigin));
+  };
+
+  /**
+   * 关闭 = 先播退场（面板缩回 pill），播完再卸载。
+   * 条件渲染硬切会让面板凭空消失，用户会以为点错了。
+   * ⚠️ 必须定义在下面那个 effect **之前**：effect 回调里引用它，而 const 有 TDZ ——
+   * 定义在后会抛 ReferenceError（effect 在 commit 后才跑，但闭包捕获的是同一个绑定）。
+   */
+  const beginClose = () => {
+    setOpen(false);
+    setLeaving(true);
+    // 清掉入场标记：退场期间 / 下一次打开都从起点态重新两段式（否则重开时插入即终态，
+    // 入场又不播 —— 与 M3 同一个病因）。
+    setEntered(false);
   };
 
   React.useEffect(() => {
     if (!open || typeof window === "undefined" || typeof document === "undefined") return undefined;
     computePosition();
     const onOtherOpen = (ev) => {
-      if (ev && ev.detail !== idRef.current) setOpen(false);
+      if (ev && ev.detail !== idRef.current) beginClose();
     };
     const onDocDown = (ev) => {
       const t = ev && ev.target;
       if (popRef.current && popRef.current.contains(t)) return;
       if (triggerRef.current && triggerRef.current.contains(t)) return;
-      setOpen(false);
+      beginClose();
     };
     const onKey = (ev) => {
-      if (ev && ev.key === "Escape") setOpen(false);
+      if (ev && ev.key === "Escape") beginClose();
     };
     const onViewport = () => computePosition();
     window.addEventListener(WE_COLOR_POPOVER_EVT, onOtherOpen);
@@ -164,13 +210,48 @@ function WeColorPopoverPill(props) {
     };
   }, [open]);
 
+  // 入场两段式（评审 M3）：`(open || leaving)` 条件挂载会在 open 变 true 的同一次 render
+  // 里就带上 `is-open` 终态类 ⇒ 元素插入时的计算样式即终态，CSS Transitions 不对「初始样式」
+  // 起过渡 ⇒ 入场是硬出现（只有退场能动，造成"只会缩回、不会长出"）。
+  // 修法：插入时只带起点态，下一帧再加 `is-open`。rAF 是正路；无 rAF 的环境（老宿主 /
+  // 测试夹具）退化成 setTimeout(…,0)，同样给出一帧差。reduced-motion 下 CSS 已把位移换
+  // 成淡入淡出，两段式同样让那 150ms 淡入真的生效（不再是硬出现）。
+  // cleanup 必须取消在途那一拍：快速关闭 / 重开时不能让它把 `is-open` 补到一个已经退场的面板上。
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const arm = () => setEntered(true);
+    if (typeof requestAnimationFrame === "function") {
+      enterRafRef.current = requestAnimationFrame(arm);
+      return () => {
+        if (enterRafRef.current && typeof cancelAnimationFrame === "function") cancelAnimationFrame(enterRafRef.current);
+        enterRafRef.current = 0;
+      };
+    }
+    const timer = setTimeout(arm, 0);
+    return () => { clearTimeout(timer); };
+  }, [open]);
+
   const toggleOpen = () => {
     if (disabled) return;
     if (!open && typeof window !== "undefined" && typeof CustomEvent === "function") {
       try { window.dispatchEvent(new CustomEvent(WE_COLOR_POPOVER_EVT, { detail: idRef.current })); } catch { /* ignore */ }
     }
-    setOpen((prev) => !prev);
+    if (open) { beginClose(); return; }
+    // 重开时先清掉退场 / 入场标记：上一轮退场还没收口就被再次点开，面板要直接回到"展开"态，
+    // 但入场仍要从起点态重播（见上方的两段式 effect）。
+    setLeaving(false);
+    setEntered(false);
+    setOpen(true);
   };
+
+  // 退场收口：transitionend 是正路；定时器是兜底 —— reduced-motion 下没有位移/缩放过渡，
+  // transitionend 可能不来，面板会永远留在 DOM 上（挡住下面的元素）。
+  React.useEffect(() => {
+    if (!leaving) return undefined;
+    const done = () => setLeaving(false);
+    const timer = setTimeout(done, WE_CP_EXIT_MS + 60);
+    return () => { clearTimeout(timer); };
+  }, [leaving]);
 
   const commitHsv = (nextH, nextS, nextV, live) => {
     const clean = { h: ((nextH % 360) + 360) % 360, s: weColorClamp(nextS, 0, 1), v: weColorClamp(nextV, 0, 1) };
@@ -282,12 +363,29 @@ function WeColorPopoverPill(props) {
       onInput: (e) => onPick(e.target.value, true),
       onChange: (e) => onPick(e.target.value, false),
     }),
-    open && React.createElement("div", {
+    // `open || leaving`：关闭后还要在 DOM 上留一拍播退场（缩回 pill），不能条件渲染硬切。
+    // 面板的三个状态由类与样式层决定：插入时只有起点态（无 `is-open`，见上面的两段式 effect）
+    // → 下一帧 `is-open` 终态（CSS Transition 才会对这次变化起过渡）→ 退场 `is-leaving`
+    // （移除 `is-open` 回起点态，播完由 transitionend / 兜底定时器卸载）。JS 不做逐帧动画。
+    (open || leaving) && React.createElement("div", {
       ref: popRef,
-      className: "we-cp-dashboard",
+      className: "we-cp-dashboard"
+        + (open && !leaving && entered ? " is-open" : "")
+        + (leaving ? " is-leaving" : ""),
       role: "dialog",
       "aria-label": inputTitle,
-      style: { left: pos.left + "px", top: pos.top + "px" },
+      style: {
+        left: pos.left + "px",
+        top: pos.top + "px",
+        transformOrigin: origin.x + " " + origin.y,
+      },
+      onTransitionEnd: (e) => {
+        // 只认面板自身的 **transform** 过渡：① 内部子元素（色相条光标、SV 光标）也会冒泡
+        // transitionend，不过滤 target 的话退场会被提前收口；② 面板自身还有一条 160ms 的
+        // opacity 过渡，它比 230ms 的缩放先到 —— 不辨属性就会把退场拦腰截断。
+        // reduced-motion 下没有 transform 过渡，由 WE_CP_EXIT_MS + 60 的兜底定时器收口。
+        if (e && e.target === popRef.current && e.propertyName === "transform" && leaving) setLeaving(false);
+      },
     },
       // ① 2D 饱和度/明度圆角画布
       React.createElement("div", {
@@ -397,7 +495,9 @@ function WeColorPopoverPill(props) {
         React.createElement("button", {
           type: "button",
           className: "we-cp-foot-btn is-done",
-          onClick: () => setOpen(false),
+          // 「完成」是最常用的关闭方式，必须与点外部 / Esc / 别的面板打开同走 beginClose：
+          // 旧写法直接 setOpen(false) 会立即卸载，退场动画根本不播（评审 M2）。
+          onClick: beginClose,
         }, weT("完成")),
       ),
     ),

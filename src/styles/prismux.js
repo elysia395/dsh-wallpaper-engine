@@ -1242,11 +1242,22 @@ const CSS_PRISMUX = `
     top: 3px;
     left: 3px;
     bottom: 3px;
+    /* 底色 / 描边 / 阴影在子元素 .we-tabs__pill-fill 上（父元素只管平移、形变由子元素承担，
+       见 src/styles/settings.js 的同名规则）。 */
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .we-qp .we-tabs__pill-fill,
+  .we-picker .we-tabs__pill-fill {
     border-radius: 8px;
     background: var(--we-pmx-pill-bg);
     border: 1px solid var(--we-pmx-pill-border);
     box-shadow: var(--we-pmx-pill-shadow);
-    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .we-qp .we-tabs__pill,
+    .we-picker .we-tabs__pill { transition: none; }
+    .we-qp .we-tabs__pill-fill,
+    .we-picker .we-tabs__pill-fill { animation: none; }
   }
   .we-qp .we-tabs__tab,
   .we-picker .we-tabs__tab {
@@ -2178,6 +2189,36 @@ const CSS_PRISMUX = `
     gap: 10px;
     user-select: none;
     box-sizing: border-box;
+    /* 自触发 pill 的那一角长出来（模式 f —— 控件打开面板）：原点由 JS 按面板相对 pill 的
+       方位写进 transform-origin（默认右上；被挤到上方/左侧时翻面）。
+       起点态 = 缩在原点的 0.92 倍 + 透明；is-open 类把它放到终态。
+       只动 transform / opacity —— 不碰 width / height / top / left，避免布局重排。 */
+    transform: scale(0.92);
+    opacity: 0;
+    transition:
+      transform 230ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
+    /* 过渡期间不接收指针事件：面板还在缩放时点上去会命中错位的控件。 */
+    pointer-events: none;
+  }
+  .we-cp-dashboard.is-open {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* 退场态：is-open 已移除 ⇒ 回到上面的起点态（缩回 + 透明），transition 负责播完。
+     这里只把「退场期间不接收指针」写实 —— 不重复写 transform / opacity，否则会盖掉
+     下面 prefers-reduced-motion 分支里的 transform: none（specificity 更高，不是靠顺序）。 */
+  .we-cp-dashboard.is-leaving {
+    pointer-events: none;
+  }
+  /* 减弱动态效果：去掉位移与缩放，只留约 150ms 的淡入淡出（状态切换本身不能丢）。 */
+  @media (prefers-reduced-motion: reduce) {
+    .we-cp-dashboard {
+      transform: none;
+      transition: opacity 150ms ease;
+    }
+    .we-cp-dashboard.is-open { transform: none; }
   }
   body[data-ds-dark-theme] .we-cp-dashboard {
     background: rgba(20, 24, 34, 0.96);

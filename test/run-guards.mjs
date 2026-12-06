@@ -211,6 +211,10 @@ const VERIFY_STEPS = [
   step('test/verify-picker-upload.mjs'),
   step('test/verify-picker-model.mjs'),
   step('test/verify-workshop.mjs'),
+  // 令牌目录扫描不阻塞宿主事件循环：登录过的机器上 .NET IsolatedStorage 会摊开上万个文件，
+  // 同步全树 readdir 实测卡住宿主 167ms（异步版期间定时器照常触发）。判据量的是
+  // 「扫描期间事件循环还能不能转」这个外部事实，不是源码里用了 readdir 还是 readdirSync。
+  step('test/verify-token-walk-async.mjs'),
   step('test/verify-picker-props.mjs'),
   step('test/verify-about.mjs'),
   step('test/verify-token-contract.mjs'),
@@ -231,6 +235,10 @@ const VERIFY_STEPS = [
   step('test/verify-media-size.mjs'),  step('test/verify-video-preview.mjs'),
   // #469 图片缩略图闲时预热：双队列让路 / 串行呼吸 / 冷却 / env 逃生口 / 接线（同 image-preview 语义相邻）。
   step('test/verify-image-preview-warm.mjs'),
+  // 帧缓存 `frames/` 的孤儿回收：键不可逆 ⇒ 只能枚举全部 scene 源现算键。
+  // 硬档依据：误删在用产物 = `/scene-frame` 404，只有实时渲染重新抓帧才自愈
+  // （关掉实时渲染的用户就是可见降级）—— 所以「枚举/stat 失败 ⇒ 整轮不清」这条底线必须钉死。
+  step('test/verify-frames-orphan-sweep.mjs'),
   step('test/verify-asset-paths.mjs'),
   step('test/verify-settings-schema-exports.mjs'),
   // ADR-0014 S3/S5 的四条新判据（P2-5b）。全部 hard：
