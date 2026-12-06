@@ -137,6 +137,7 @@ const VERIFY_STEPS = [
   step('test/verify-scene-probe.mjs'),
   step('test/verify-occlusion-hub.mjs'),
   step('test/verify-occlusion-client.mjs'),
+  step('test/verify-settings-yield.mjs'),
   step('test/verify-adapter.mjs'),
   step('test/verify-theme-follow.mjs'),
   step('test/verify-logging.mjs'),

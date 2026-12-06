@@ -527,13 +527,14 @@ async function main() {
     //     双队列让路 / 串行呼吸 / 冷却 / env 逃生口 / 失败静默 / 同键合流 + kernel→session→inventory 接线，硬档）。
     // verify 119→120 / all 133→134：新增 test/verify-glass-code-banner.mjs（代码块吸顶条两挡：
     //     原生实底 + 取消吸顶；含「两个 ctx 都必须提供处理器」这条防"点不动"的硬项）。
-    // verify 120→122 / all 134→136：新增两条硬档 —— `test/verify-frames-orphan-sweep.mjs`
-    //     （帧缓存孤儿回收：误删在用产物 = `/scene-frame` 404，只有实时渲染重抓才自愈）与
+    // verify 120→123 / all 134→137：合流后新增三条硬档 —— `test/verify-settings-yield.mjs`
+    //     （#476 设置窗让路：判据 / 暂停恢复 / 遮罩降霜 / 负对照）、
     //     `test/verify-token-walk-async.mjs`（令牌目录扫描不阻塞宿主事件循环：实测 2 万条目
-    //     同步遍历卡住宿主 167ms）。
-    // ⚠️ 两条分支各自在 119 的基础上加守卫，合流后是 **119 + 1 + 2 = 122**（不是 121）：
-    //    数字以 `node test/run-guards.mjs <组> --list-json` 现算为准，别照抄任一侧的历史值。
-    const CHAIN_FLOOR = { verify: 122, docs: 6, smoke: 7, all: 136 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    //     同步遍历卡住宿主 167ms）与 `test/verify-frames-orphan-sweep.mjs`
+    //     （帧缓存孤儿回收：误删在用产物 = `/scene-frame` 404，只有实时渲染重抓才自愈）。
+    // ⚠️ 各分支都在 119/120 的基础上加守卫，合流后以 `node test/run-guards.mjs <组> --list-json`
+    //    现算为准（当前实测 verify 123 / all 137），别照抄任一侧的历史值。
+    const CHAIN_FLOOR = { verify: 123, docs: 6, smoke: 7, all: 137 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');
