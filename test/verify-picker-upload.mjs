@@ -589,6 +589,49 @@ console.log('3. 批量导入：多选图片与 MP4 视频（含进度、去重�
     && noteLines(batchDoneTree).includes('批量导入完成：新增 1 个，复用已有 1 个')
     && errorLines(batchDoneTree).some((t) => t.startsWith('1 个文件导入失败：notes.txt:')),
     noteLines(batchDoneTree).join(' | ') + ' || ' + errorLines(batchDoneTree).join(' | '));
+
+  // 3-b 回归：批量分支 await loadInventory() 失败（reject）时必须在 try/finally 内兜底，
+  // 不得向外抛出未捕获异常、不得锁死 uploading=true，且应保留成功摘要并报刷新失败原因。
+  const handlerSrc = readFileSync(new URL('../src/client/handlers/upload-handlers.js', import.meta.url), 'utf8');
+  const transientState = { uploading: false, uploadError: '', uploadNote: '' };
+  let emitCount = 0;
+  const handlerSandbox = {
+    selection: { id: '' },
+    setTransient: (k, v) => { transientState[k] = v; },
+    emit: () => { emitCount += 1; },
+    weT: (k, vars) => {
+      let s = String(k || '');
+      if (vars && typeof vars === 'object') {
+        for (const [vk, vv] of Object.entries(vars)) s = s.replaceAll('{' + vk + '}', String(vv));
+      }
+      return s;
+    },
+    apiFetch: async () => ({ ok: true, status: 200, data: { id: 'up-err-inv', duplicate: false } }),
+    apiPostJson: async () => ({ ok: true, status: 200, data: {} }),
+    hostFailureReason: () => 'host error',
+    loadInventory: async () => { throw new Error('inventory boom'); },
+    applySelection: () => {},
+    persistSelection: () => {},
+    syncRotationTimer: () => {},
+  };
+  vm.createContext(handlerSandbox);
+  new vm.Script(handlerSrc, { filename: 'upload-handlers.js' }).runInContext(handlerSandbox);
+  let batchRejected = false;
+  try {
+    await handlerSandbox.uploadWallpaperFile([
+      { name: 'a.png', type: 'image/png' },
+      { name: 'b.mp4', type: 'video/mp4' },
+    ]);
+  } catch {
+    batchRejected = true;
+  }
+  check('批量导入：await loadInventory() 异常被 try/catch 兜住，不向外抛异常且复位 uploading',
+    batchRejected === false
+    && transientState.uploading === false
+    && transientState.uploadNote === '已批量导入 2 个壁纸'
+    && transientState.uploadError === '刷新失败：inventory boom'
+    && emitCount > 0,
+    JSON.stringify(transientState));
 }
 
 console.log('');

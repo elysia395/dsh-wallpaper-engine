@@ -105,50 +105,61 @@ async function uploadWallpaperFile(file) {
   let addedCount = 0;
   let dupCount = 0;
   const failures = [];
-  for (let i = 0; i < files.length; i++) {
-    const item = files[i];
-    const name = (item && item.name) || ("#" + (i + 1));
-    setTransient("uploadNote", weT("正在批量导入（{done}/{total}）：{name}", {
-      done: i + 1,
-      total: files.length,
-      name,
-    }));
+  let refreshError = "";
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const item = files[i];
+      const name = (item && item.name) || ("#" + (i + 1));
+      setTransient("uploadNote", weT("正在批量导入（{done}/{total}）：{name}", {
+        done: i + 1,
+        total: files.length,
+        name,
+      }));
+      emit();
+      const spec = resolveUploadSpec(item);
+      if (!spec.ok) {
+        failures.push({ name, reason: spec.error });
+        continue;
+      }
+      try {
+        const data = await postSingleWallpaperFile(item, spec);
+        if (data && data.id) succeededIds.push(data.id);
+        if (data && data.duplicate) dupCount += 1;
+        else addedCount += 1;
+      } catch (err) {
+        failures.push({ name, reason: weT(err && err.message ? err.message : err) });
+      }
+    }
+    if (succeededIds.length > 0) {
+      try {
+        await loadInventory();
+        applySelection(succeededIds[succeededIds.length - 1]);
+      } catch (err) {
+        refreshError = weT("刷新失败：{error}", { error: weT(err && err.message ? err.message : err) });
+      }
+    }
+    if (addedCount > 0 && dupCount > 0) {
+      setTransient("uploadNote", weT("批量导入完成：新增 {added} 个，复用已有 {dup} 个", { added: addedCount, dup: dupCount }));
+    } else if (addedCount > 0) {
+      setTransient("uploadNote", weT("已批量导入 {n} 个壁纸", { n: addedCount }));
+    } else if (dupCount > 0) {
+      setTransient("uploadNote", weT("所选 {n} 个壁纸均已存在，已跳过重复存储", { n: dupCount }));
+    } else {
+      setTransient("uploadNote", "");
+    }
+    if (failures.length > 0) {
+      const detail = failures.slice(0, 2).map((f) => f.name + ": " + f.reason).join("; ");
+      const uploadErrMsg = failures.length === files.length
+        ? weT("上传失败：{error}", { error: detail })
+        : weT("{n} 个文件导入失败：{detail}", { n: failures.length, detail });
+      setTransient("uploadError", refreshError ? uploadErrMsg + "; " + refreshError : uploadErrMsg);
+    } else if (refreshError) {
+      setTransient("uploadError", refreshError);
+    }
+  } finally {
+    setTransient("uploading", false);
     emit();
-    const spec = resolveUploadSpec(item);
-    if (!spec.ok) {
-      failures.push({ name, reason: spec.error });
-      continue;
-    }
-    try {
-      const data = await postSingleWallpaperFile(item, spec);
-      if (data && data.id) succeededIds.push(data.id);
-      if (data && data.duplicate) dupCount += 1;
-      else addedCount += 1;
-    } catch (err) {
-      failures.push({ name, reason: weT(err && err.message ? err.message : err) });
-    }
   }
-  if (succeededIds.length > 0) {
-    await loadInventory();
-    applySelection(succeededIds[succeededIds.length - 1]);
-  }
-  if (addedCount > 0 && dupCount > 0) {
-    setTransient("uploadNote", weT("批量导入完成：新增 {added} 个，复用已有 {dup} 个", { added: addedCount, dup: dupCount }));
-  } else if (addedCount > 0) {
-    setTransient("uploadNote", weT("已批量导入 {n} 个壁纸", { n: addedCount }));
-  } else if (dupCount > 0) {
-    setTransient("uploadNote", weT("所选 {n} 个壁纸均已存在，已跳过重复存储", { n: dupCount }));
-  } else {
-    setTransient("uploadNote", "");
-  }
-  if (failures.length > 0) {
-    const detail = failures.slice(0, 2).map((f) => f.name + ": " + f.reason).join("; ");
-    setTransient("uploadError", failures.length === files.length
-      ? weT("上传失败：{error}", { error: detail })
-      : weT("{n} 个文件导入失败：{detail}", { n: failures.length, detail }));
-  }
-  setTransient("uploading", false);
-  emit();
 }
 
 async function removeUploadWallpaper(id) {
