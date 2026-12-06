@@ -531,6 +531,7 @@ function WallpaperPicker() {
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
       onGlassOpticsSurface,
       onChatVeil, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
+      onGlassSettingsCardsClear,
       onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
       officialColorOf, onAccent, onScrim, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onTextShadow, onToggleFontCustom, sel,
@@ -587,7 +588,12 @@ function WallpaperPicker() {
   };
   const tabIdx = Math.max(0, visibleTabs.findIndex((t) => t.id === activeTab));
 
-  return React.createElement("div", { className: "we-picker", "data-we-cards": sel.pickerLayout, ref: pickerRootRef },
+  return React.createElement("div", {
+    className: "we-picker",
+    "data-we-cards": sel.pickerLayout,
+    "data-we-settings-cards-clear": sel.glassSettingsCardsClear === true ? "" : undefined,
+    ref: pickerRootRef,
+  },
     // ── Card header (mirrors the skin-center's pluginCard header): plugin
     //    name + live wallpaper count badge + description. ──
     React.createElement("div", { className: "we-picker__card-head" },

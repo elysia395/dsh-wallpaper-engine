@@ -10,6 +10,7 @@
       onResetModule, sel, surface,
       onChatVeil,
       onThemeMode,
+      onGlassSettingsCardsClear,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
@@ -26,6 +27,13 @@
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
+    showMode && !isSidebar && !glassUnavailable && themeMode === "glass"
+      && typeof onGlassSettingsCardsClear === "function"
+      && React.createElement("div", { className: "we-picker__section", key: "clear-settings-cards" },
+        switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+          hint: weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。"),
+        }),
+      ),
     // ── 卡 1：主题模式（Beta 玻璃态整卡红框打 × 封禁；普通玻璃态仅封禁对话区薄纱；参数原样保留）──
     showMode && React.createElement("div", {
       className: "we-picker__section we-theme-mode-card" + (betaGlassLocked ? " is-beta-card-locked" : ""),
