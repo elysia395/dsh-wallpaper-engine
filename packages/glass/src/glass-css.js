@@ -523,6 +523,13 @@ const CSS_GLASS = `
     --dsw-alias-scrollbar-hover-l1: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
     --dsw-alias-scrollbar-hover-l2: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
   }
+  /* #476 设置窗打开 ⇒ 壁纸让路（body[data-we-settings-yield]，见 src/wallpaper/settings-yield.js）：
+     主力是"暂停播放 ⇒ 遮罩背后变静态帧"，这条规则是兜底 —— 万一壁纸还在动（图片 / 网页 /
+     场景壁纸，或用户手动恢复了播放），1912×909 的全屏遮罩也别再按全尺寸深霜逐帧重采样。
+     2px 仍是一条霜（遮罩本身还压着半透明黑度），差异只在"霜有多深"。 */
+  body[data-we-glass-page][data-we-settings-yield] {
+    --dsw-mask-blur: blur(2px) saturate(var(--we-saturate, 1.8));
+  }
   body[data-ds-dark-theme][data-we-glass-page] {
     --we-chat-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), var(--we-glass-alpha, 0.15));
     --we-tool-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), calc(var(--we-glass-alpha, 0.15) + 0.06));

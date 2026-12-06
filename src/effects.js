@@ -376,6 +376,12 @@ function applyEffects(opts) {
   //   · scrim 的强制回流（拖动期每格都在重写，回流留给抬手那一次）
   // 语义仍是同一个函数、同一份真源：样式变量照旧**全量**写，只是不重跑无关的重活。
   const live = Boolean(opts && opts.live);
+  // #476：宿主设置窗打开 ⇒ 壁纸让路（暂停播放 + 降遮罩霜，见 src/wallpaper/settings-yield.js）。
+  // 装观察者幂等；复核状态变化时会自己 emit 一次（与其它设置同一条链）。
+  try {
+    installSettingsYieldWatch();
+    refreshSettingsYield();
+  } catch { /* 让路逻辑失败不影响样式写入 */ }
   // 玻璃行停用后的残留回收：挂在每次设置变动上（**零网络请求**，只读 store 里已有的
   // components 快照）。见 client.js 的 reclaimGlassResidue —— 幂等，行活着时一次
   // 字符串比较就返回。拖动期（live）也跑：纯读，且玻璃行中途停用时越早收回越好。
