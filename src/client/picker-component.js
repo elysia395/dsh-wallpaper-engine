@@ -652,7 +652,7 @@ function WallpaperPicker() {
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
       onGlassOpticsSurface,
       onChatVeil, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
-      onGlassSettingsCardsClear,
+      onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
       officialColorOf, onAccent, onScrim, onCapsuleBlur, onCapsuleColor, onBlur, onBorder, onCaretColor, onChatGlassFidelity, onComponentFamily, onComponentFont, onExtraGlassSelectors, onFontAdvanced, onFontResetAll, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness, onGlassSheenStrength, onGlobalFamily, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onRefreshSystemFonts, onSidebarAlpha, onSidebarBlur, onSidebarColor, onSidebarContentAlpha, onSidebarContentColor, onSidebarCornerRadius, onSidebarCornerSquare, onSidebarFollowGlobal, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade, onThemeColor, onThemeColorClear, onThemeDarkSeparate, onThemeFamily, onThemeSize, onThemeTypeOnly, onThemeWeight, onThinkingMode, onTableReadability, onTextShadow, onToggleFontCustom, sel,
@@ -713,6 +713,7 @@ function WallpaperPicker() {
     className: "we-picker",
     "data-we-cards": sel.pickerLayout,
     "data-we-settings-cards-clear": sel.glassSettingsCardsClear === true ? "" : undefined,
+    "data-we-settings-window-clear": sel.glassSettingsWindowClear === true ? "" : undefined,
     ref: pickerRootRef,
   },
     // ── Card header (mirrors the skin-center's pluginCard header): plugin

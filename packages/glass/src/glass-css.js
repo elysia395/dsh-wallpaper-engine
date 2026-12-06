@@ -1765,6 +1765,22 @@ const CSS_GLASS = `
       rgba(255, 255, 255, 0.03) 100%
     );
   }
+  /* #508：仅在液态玻璃接管壁纸引擎设置页且开启「透明设置窗底色」时，去掉设置窗玻璃底色、
+     渐变薄纱与宿主 Modal 遮罩；玻璃雾化、折射（glassOptics）与卡片底色仍按各自设置生效，
+     切到 DSH 通用设置时 .we-picker 卸载，:has() 立即停止匹配并恢复原玻璃。 */
+  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]):has([role="dialog"][data-we-surface-runtime="settings-window"] [data-slot="settings.section"] .we-picker[data-we-settings-window-clear]) {
+    --dsw-alias-bg-mask-1: transparent;
+  }
+  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"]) {
+    --dsw-alias-bg-layer-1: transparent;
+    --dsw-alias-bg-layer-2: transparent;
+    --dsw-alias-bg-layer-3: transparent;
+    --we-optics-bg: none;
+  }
+  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])::before {
+    background-color: transparent;
+    background-image: none;
+  }
   /* No backdrop-filter support: fall back to near-opaque glass so text stays
      readable (same policy as the skin's patches.css). */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

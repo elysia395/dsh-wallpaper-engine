@@ -1769,6 +1769,10 @@ function onGlassSettingsCardsClear(event) {
   setSetting("glassSettingsCardsClear", event.target.checked);
   emit();
 }
+function onGlassSettingsWindowClear(event) {
+  setSetting("glassSettingsWindowClear", event.target.checked);
+  emit();
+}
 function onGlassGlareScale(pct) { setSetting("glassGlareScale", pct); emit(); }
 function onGlassGlareBrightness(pct) { setSetting("glassGlareBrightness", pct); emit(); }
 // 标题栏液态玻璃（titlebarGlass）：与左侧栏同一形状的**乙类**总开关 —— 门控属性挂在

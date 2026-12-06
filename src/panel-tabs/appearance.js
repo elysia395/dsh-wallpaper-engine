@@ -10,7 +10,7 @@
       onResetModule, sel, surface,
       onChatVeil,
       onThemeMode,
-      onGlassSettingsCardsClear,
+      onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
@@ -28,10 +28,13 @@
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
     showMode && !isSidebar && !glassUnavailable && themeMode === "glass"
-      && typeof onGlassSettingsCardsClear === "function"
+      && (typeof onGlassSettingsCardsClear === "function" || typeof onGlassSettingsWindowClear === "function")
       && React.createElement("div", { className: "we-picker__section", key: "clear-settings-cards" },
-        switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+        typeof onGlassSettingsCardsClear === "function" && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
           hint: weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。"),
+        }),
+        typeof onGlassSettingsWindowClear === "function" && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+          hint: weT("仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。"),
         }),
       ),
     // ── 卡 1：主题模式（Beta 玻璃态整卡红框打 × 封禁；普通玻璃态仅封禁对话区薄纱；参数原样保留）──

@@ -7073,5 +7073,40 @@ setTimeout(async () => {
   console.log('壁纸卡片角标横向布局与样式契约: ok');
 }
 
+// ── #508：液态玻璃设置窗独立关闭底色与遮罩 ────────────────────────────────────
+{
+  const schemaSrc = readFileSync(new URL('../lib/settings-schema.js', import.meta.url), 'utf8');
+  assert.match(schemaSrc, /glassSettingsWindowClear:\s*false,/, '#508：glassSettingsWindowClear 默认必须为 false');
+  assert.match(schemaSrc, /glassSettingsWindowClear:\s*\{\s*kind:\s*'boolFalse'\s*\}/, '#508：kind 必须为 boolFalse');
+
+  const pickerCompSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
+  assert.ok(pickerCompSrc.includes('"data-we-settings-window-clear": sel.glassSettingsWindowClear === true ? "" : undefined')
+    && pickerCompSrc.includes('onGlassSettingsWindowClear'),
+    '#508：WallpaperPicker 必须独立挂出 data-we-settings-window-clear 与传递 onGlassSettingsWindowClear');
+
+  const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+  assert.ok(/showMode\s*&&\s*!isSidebar\s*&&\s*!glassUnavailable\s*&&\s*themeMode\s*===\s*"glass"[\s\S]*weT\("透明设置窗底色"\)/.test(appSrc),
+    '#508：「透明设置窗底色」必须只在玻璃模式设置页挂载');
+
+  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  assert.ok(qpSrc.includes('"onGlassSettingsWindowClear"'), '#508：侧栏档 ctx 占位表必须包含 onGlassSettingsWindowClear');
+
+  const glassCss = readFileSync(new URL('../packages/glass/src/glass-css.js', import.meta.url), 'utf8');
+  const maskHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]):has([role="dialog"][data-we-surface-runtime="settings-window"] [data-slot="settings.section"] .we-picker[data-we-settings-window-clear])';
+  const dlgHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])';
+  assert.ok(glassCss.includes(maskHeader) && glassCss.includes('--dsw-alias-bg-mask-1: transparent;'),
+    '#508：遮罩清零规则必须门控到壁纸引擎设置页且置 --dsw-alias-bg-mask-1: transparent');
+  assert.ok(glassCss.includes(dlgHeader + ' {')
+    && glassCss.includes('--dsw-alias-bg-layer-1: transparent;')
+    && glassCss.includes('--dsw-alias-bg-layer-2: transparent;')
+    && glassCss.includes('--dsw-alias-bg-layer-3: transparent;')
+    && glassCss.includes('--we-optics-bg: none;')
+    && glassCss.includes(dlgHeader + '::before {')
+    && glassCss.includes('background-color: transparent;')
+    && glassCss.includes('background-image: none;'),
+    '#508：设置窗清除规则必须清零底色层、optics 遮纱与 ::before 渐变，同时保留雾化与折射');
+  console.log('#508 液态玻璃设置窗透明底色与遮罩契约: ok');
+}
+
 console.log('\nALL CLIENT CHECKS DONE');
 }, 50);
