@@ -548,6 +548,12 @@ const INLINE_MODULES = [
     markers: ['var OCCLUSION_POLL_MS = ', 'function startOcclusionPolling(', 'function stopOcclusionPolling(',
       'function occlusionTick(', 'function deliverOcclusionSnapshot('],
   },
+  {
+    file: 'src/wallpaper/settings-yield.js',
+    why: '#476 设置窗让路：宿主设置对话框在场时暂停壁纸播放（遮罩背后变静态帧），并提供 body 标记给玻璃 CSS 降遮罩霜',
+    markers: ['var SETTINGS_YIELD_ATTR = ', 'function settingsYieldActive(', 'function syncSettingsYield(',
+      'function installSettingsYieldWatch(', 'function refreshSettingsYield('],
+  },
   // ── ADR-0016 第三刀：玻璃**运行时**（现 packages/glass/src/glass.js / glass-surfaces.js /
   //    glass-extra.js + effects.js 的玻璃段 + detectSoftwareRender）**已迁出主 bundle**，
   //    住 packages/glass/src/，由该包的 client.build.json 出产物，经 registerLayerHooks('glass')
