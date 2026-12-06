@@ -270,7 +270,7 @@ function noticeSuccessSilent(src) {
 // 宿主就退回"靠文案猜"。
 /** 上报自带级别：`/diag` 上报模板带 `lvl=`，且三档字面量齐（宿主按这三个值认档）。 */
 function rendererDeclaresLevel(src) {
-  return src.includes('/diag?msg=') && /&lvl=\$\{[A-Za-z_$][\w$]*\}/.test(src)
+  return src.includes('?msg=') && /&lvl=\$\{[A-Za-z_$][\w$]*\}/.test(src)
     && LEVEL_NAMES.every((l) => src.includes('"' + l + '"'));
 }
 {
@@ -284,6 +284,32 @@ function rendererDeclaresLevel(src) {
     rendererDeclaresLevel('/diag?msg=x' + THREE) === false
     && rendererDeclaresLevel(HAS_LVL + THREE.slice(0, THREE.lastIndexOf(' "info"'))) === false
     && rendererDeclaresLevel(HAS_LVL + THREE) === true);
+}
+
+// ── N8 诊断发送端走插件自己的前缀，不再打根 `/diag`（issue #507）────────────
+// 根 `/diag` 太通用：别的插件先注册时，本插件的注册面容错会把撞名当成「1.3.3 残留」
+// 吞掉，诊断就悄悄落到对方处理器里。现在渲染页从自己的模块 URL 退一级取 `${BASE}/diag`，
+// 客户端 liveLog 走 `apiUrl('/diag')` —— 两条都落在本插件命名空间内。
+/** 渲染页上报目标：`../diag` + `import.meta.url`（跟着挂载前缀走），且不再用 mediaBase 的 origin。 */
+function rendererTargetsPrefix(src) {
+  return /new URL\(\s*"\.\.\/diag"\s*,\s*import\.meta\.url\s*\)/.test(src)
+    && !src.includes('${origin}/diag?msg=');
+}
+/** 客户端上报目标：`apiUrl("/diag")`，不再写死根路径。 */
+function clientTargetsPrefix(src) {
+  return /img\.src\s*=\s*apiUrl\("\/diag"\)/.test(src)
+    && !/img\.src\s*=\s*"\/diag\?msg="/.test(src);
+}
+{
+  const renderer = stripComments(read('lib/webwallgl/renderer.js'));
+  const client = stripComments(read('src/live-layer/diag.js'));
+  check('N8 渲染页从自己的模块 URL 退一级取 `${BASE}/diag`，不再跟 mediaBase 打根路径',
+    rendererTargetsPrefix(renderer), 'lib/webwallgl/renderer.js');
+  check('N8 客户端 liveLog 走 `apiUrl("/diag")`（= `${BASE}/diag`），不再写死根路径',
+    clientTargetsPrefix(client), 'src/live-layer/diag.js');
+  check('N8 negative control: 旧的「mediaBase origin + 根 /diag」「写死 "/diag?msg="」两种形态都会被判出',
+    rendererTargetsPrefix('new Image().src = `${origin}/diag?msg=${x}${lvl}`') === false
+      && clientTargetsPrefix('img.src = "/diag?msg=" + x') === false);
 }
 
 // ── N7③ 客户端请求的渲染页 URL / 宿主注册前缀 / 渲染页的资源引用，三者必须对齐 ──────
@@ -570,9 +596,9 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       return res;
     };
     const getDiag = (query) => {
-      const route = routes.find((r) => r.path === '/diag');
+      const route = routes.find((r) => r.path === '/wallpaper-engine/diag');
       getDiagRes = mkRes();
-      route.handler({ method: 'GET', url: '/diag?' + query, headers: {} }, getDiagRes);
+      route.handler({ method: 'GET', url: '/wallpaper-engine/diag?' + query, headers: {} }, getDiagRes);
     };
     let getDiagRes = null;
     const postClientDiag = (body, size = 0) => {

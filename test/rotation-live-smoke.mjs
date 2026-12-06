@@ -135,7 +135,7 @@ const code = readFileSync(new URL('../lib/client.js', import.meta.url),'utf8');
 // 不用同步改这里的硬编码。
 const FADE_GRACE_MS = Number(code.match(/ROTATION_FADE_MS = (\d+)/)[1]) + 100;
 const cap = { handoff:null };
-// 诊断留痕：`liveLog` 走的是 `new Image().src = "/diag?msg=…"`（同源像素请求），
+// 诊断留痕：`liveLog` 走的是 `new Image().src = apiUrl('/diag') + "?msg=…"`（同源像素请求），
 // 沙箱里没有 Image 就会静默跳过 ⇒ 补一个只记录 src 的替身。
 class RecordingImage { set src(v) { diagPosts.push(String(v)); } }
 // setInterval 也要登记：遮挡判定的**低频复核**（OCCLUSION_RECHECK_MS）靠它自愈。

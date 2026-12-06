@@ -183,7 +183,7 @@ function serve() {
         return json({ ok: true, token: PROPS_TOKEN, props: PROPS, overrides: {}, hasProject: true });
       }
       if (p === '/wallpaper-engine/settings') return json({ ok: true });
-      if (p === '/diag' || p === '/wallpaper-engine/client-diag') { r.statusCode = 204; r.end(); return; }
+      if (p === '/wallpaper-engine/client-diag') { r.statusCode = 204; r.end(); return; }
       r.statusCode = 404; r.end('nope');
     });
     s.listen(PORT, '127.0.0.1', () => res(s));
