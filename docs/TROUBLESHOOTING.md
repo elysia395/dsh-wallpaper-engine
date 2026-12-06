@@ -231,11 +231,12 @@ desktop update: Host did not complete graceful task teardown
 
 - `auto`（默认）：能用系统能力加密就存密文 —— Windows 走 DPAPI（当前用户作用域）、macOS 走 Keychain、Linux 走 Secret Service，密文写进上面那个凭据文件；**加密不可用时直接丢弃密码**（只留用户名与 token 标记，下次要重新输入），绝不退回明文。
 - `memory-only`：密码**不落盘**，只在本次宿主进程内记住（下载时由宿主喂给 DD），宿主重启或清除账号即丢。
-- `never`：密码**既不落盘、也不留在内存里**。DD 的 refresh token 还在时下载照常免密；token 失效、DD 回头要密码时宿主没得喂，任务判失败并提示重新扫码或输入密码。
+- `never`：密码**既不落盘、也不留在内存里**。DD 的 refresh token 还在时下载照常免密；token 失效、DD 回头要密码时宿主没得喂，任务判失败并提示重新扫码或输入密码。⚠️ 启用后**第一次读凭据就会清掉**以前保存的密码（盘上密文 / 旧明文 + 系统密钥库条目），不可撤销 —— 详见下面的边界。
 
-两条边界（都按源码）：
+三条边界（都按源码）：
 
-- `never` / `memory-only` 只拦**写入**。盘上若已有存过密码的凭据文件，读出来照样会被解密使用（`readCredentials()` 不按策略过滤），面板也不会出现「本机未保存密码，下载时会再次要求输入」那行提示。要彻底禁止，先在面板的 Steam 账号那一行点「**清除账号**」（删掉 `workshop-credentials.json`，并同步清掉 Keychain / Secret Service 里的条目），再启用 `never`。
+- `never` / `memory-only` 都**不读盘、也不解密**：只有 `auto` 会调系统能力解密凭据文件里的密码（`never` / `memory-only` 连 `unprotectSecret` 都不发起），盘上已有的密文或旧明文不会被解出来使用。
+- `never` 还会在**读凭据路径主动清除**盘上已保存的密码（密文与旧明文）以及 macOS Keychain / Linux Secret Service 里的对应条目，并记一条 warn 日志。这是**不可撤销**的破坏性动作，而且可能发生在一次 `/credentials` 轮询里；清除后 `passwordSaved=false`，面板会显示「本机未保存密码，下载时会再次要求输入」那行提示。不想动盘上已有的密码就别用 `never`（`memory-only` 只忽略、不删除）。
 - 它管不到 DepotDownloader 自己那份登录态：扫码与密码登录成功后，DD 都会把 **refresh token** 写进它的隔离存储（`<插件数据目录>/depotdl-home`，Windows 上还会落到 `%LOCALAPPDATA%\IsolatedStorage`）。token 不是密码，但拿着它就能免密下载。
 
 **登录提示分型**：`Steam 账号或密码不正确`（InvalidPassword）/ `Steam 暂时拒绝了登录（限流）`（AccountLoginDeniedThrottle、RateLimitExceeded，等 30–60 分钟或改用扫码）/ `二维码已过期（FileNotFound）` / `登录后无法保存登录态（.NET IsolatedStorage）`，各不相同。失败时 DD 原始输出尾部会落到 `<插件数据目录>/workshop-dd-debug.log`（上限 200KB 自动轮转）便于排查。

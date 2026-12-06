@@ -38,7 +38,7 @@ import {
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
-  __aclTestSeam,
+  __aclTestSeam, __tokenWalkTestSeam,
 } from '../lib/download-manager.js';
 import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage, registerWorkshopRoutes } from '../lib/routes/workshop.js';
 import { stripComments } from './tools/js-text.mjs';
@@ -1038,6 +1038,37 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     }
   };
 
+  /**
+   * M1 判据专用环境：`depotdl-home` 里铺一棵 ~1.5k 目录的树，让 `run()` 的登录态体检
+   * （`tokenStorePresentP`）真的跨很多个事件循环 tick（实测数百毫秒）—— 只有体检还在
+   * await 中，cancel / dispose 才测得到本次异步化新开出的那个窗口。
+   * 树只造一棵，两个判据共用（每次进入前清掉 3s 的 token 存在性缓存）。
+   */
+  let tokenTreeDir = null;
+  const tokenTreeEnv = () => {
+    if (!tokenTreeDir) {
+      tokenTreeDir = a9Env();
+      const home = join(tokenTreeDir, 'depotdl-home');
+      for (let i = 0; i < 1500; i++) {
+        const d = join(home, 'iso' + Math.floor(i / 100), 'sub' + (i % 100));
+        mkdirSync(d, { recursive: true });
+        writeFileSync(join(d, 'f.dat'), 'x');
+      }
+    }
+    process.env.DSH_WE_DATA_DIR = tokenTreeDir;
+    process.env.LOCALAPPDATA = join(tokenTreeDir, 'local-empty');
+    __tokenWalkTestSeam.resetTokenPresenceCache();
+    return tokenTreeDir;
+  };
+  /**
+   * 等「这一轮体检」真的走完：再扫一遍同一棵树（第二次扫描起点晚于 run 里那次），
+   * 它回来时 run 的 await 必然已经落地；再多让一个 tick 给 continuation。
+   */
+  const drainTokenScan = async () => {
+    try { await __tokenWalkTestSeam.tokenStorePresentP(join(process.env.DSH_WE_DATA_DIR, 'depotdl-home')); } catch { /* ignore */ }
+    await sleep(80);
+  };
+
   const prevA9Data = process.env.DSH_WE_DATA_DIR;
   const prevA9Local = process.env.LOCALAPPDATA;
   try {
@@ -1132,6 +1163,64 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       });
     });
 
+    await checkAsync('体检 await 期间 cancel ⇒ 之后不再 spawn，状态保持 cancelled（不出现 done + errorCode:cancelled）', async () => {
+      tokenTreeEnv();
+      const fx = mkFakeSpawn();
+      let runStarted = false;
+      const dm = createDownloadManager({
+        detectBin: () => { runStarted = true; return 'C:\\fake\\DepotDownloader.exe'; },
+        spawnImpl: fx.spawnImpl,
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+      });
+      try {
+        const id = dm.enqueue('8001', 'T8001');
+        assert.ok(await until(() => runStarted, 5000), '任务没有进入 run');
+        // 大树让体检跨 tick：这里醒来时 run 还停在 `await tokenStorePresentP` 上。
+        // 先钉住这个窗口事实，否则判据会在「体检已经结束」时变成空转。
+        assert.equal(fx.spawned.length, 0, '判据空转：体检在 cancel 之前就结束并 spawn 了');
+        assert.equal(dm.list().find((t) => t.id === id).status, 'queued', '体检期间任务状态不该已被改写');
+        assert.equal(dm.cancel(id), true, '取消体检中的任务失败');
+        await drainTokenScan();
+        assert.equal(fx.spawned.length, 0, 'cancel 之后体检回来仍 spawn 了子进程');
+        const t = dm.list().find((x) => x.id === id);
+        assert.equal(t.status, 'failed', 'cancel 之后状态被改写成 ' + t.status);
+        assert.equal(t.errorCode, 'cancelled');
+        // 自相矛盾快照会直接进 /downloads 轮询响应：done 与 cancelled 不能同时成立。
+        assert.ok(!(t.status === 'done' && t.errorCode === 'cancelled'), '出现 done + errorCode:cancelled 的自相矛盾快照');
+        assert.equal(t.progress, 0, '取消后进度被后续步骤改成了 ' + t.progress);
+      } finally {
+        teardown(dm, fx);
+      }
+    });
+
+    await checkAsync('体检 await 期间 dispose ⇒ 之后不再 spawn、无 ref 定时器残留', async () => {
+      tokenTreeEnv();
+      const fx = mkFakeSpawn();
+      await withTimerProbe(async (refed) => {
+        let runStarted = false;
+        const dm = createDownloadManager({
+          detectBin: () => { runStarted = true; return 'C:\\fake\\DepotDownloader.exe'; },
+          spawnImpl: fx.spawnImpl,
+          log: () => {},
+          getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        });
+        try {
+          dm.enqueue('8002', 'T8002');
+          assert.ok(await until(() => runStarted, 5000), '任务没有进入 run');
+          assert.equal(fx.spawned.length, 0, '判据空转：体检在 dispose 之前就结束并 spawn 了');
+          dm.dispose();
+          assert.equal(refed().length, 0, 'dispose 之后还留着保活事件循环的定时器');
+          await drainTokenScan();
+          assert.equal(fx.spawned.length, 0, 'dispose 之后体检回来仍 spawn 了子进程');
+          assert.equal(refed().length, 0, 'dispose 之后又排了新的保活定时器');
+          assert.deepEqual(dm.list(), [], 'dispose 之后任务表没清空');
+        } finally {
+          teardown(dm, fx);
+        }
+      });
+    });
+
     await checkAsync('并发闸：run 抛异常（detectBin / spawn 同步抛）不卡死队列', async () => {
       a9Env();
       const fx = mkFakeSpawn();
@@ -1195,6 +1284,8 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   } finally {
     if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
     if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
+    // 体检大树（1.5k 目录）不留给 tmp 目录：A9 的其它小目录维持原有行为，这棵单独清掉。
+    if (tokenTreeDir) { try { rmSync(tokenTreeDir, { recursive: true, force: true }); } catch { /* ignore */ } }
   }
 
   // ── A10：下载工具状态接口的异步探测链（**行为**判据）─────────────────────────
@@ -1842,6 +1933,57 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
       assert.equal(t.status, 'failed', '取消被安装结果改写成了 ' + t.status);
       assert.equal(t.errorCode, 'cancelled');
       assert.equal(t.progress, 96, '取消后进度被安装结果改成了 ' + t.progress);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('run 代次：安装期间 cancel 后 retry，旧 run 的收尾不删新 run 的工作目录、不杀新子进程', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const id = dm.enqueue('9007', 'T9007');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const wd1 = t2Workdir(id);
+      t2Fill(wd1, T2_FILES);
+      fx.finish(fx.spawned[0], 0);
+      assert.equal(dm.list().find((x) => x.id === id).status, 'installing', '判据空转：close 之后没有 installing 窗口');
+      // 安装跨 await：此时 cancel 让任务可 retry；旧 run 的安装 I/O 还在跑。
+      assert.equal(dm.cancel(id), true);
+      assert.equal(dm.retry(id), true, '取消后重试失败');
+      assert.ok(await until(() => fx.spawned.length === 2, 30000), '重试后的新 run 没有启动');
+      const wd2 = fx.spawned[1].args[fx.spawned[1].args.indexOf('-dir') + 1];
+      assert.notEqual(wd2, wd1, '重试复用了旧 run 的工作目录 —— 旧 run 收尾会把它删掉');
+      // 等**旧 run** 收尾（它自己那一代目录被清掉）；之后才是「它有没有碰新 run」的检验点。
+      assert.ok(await until(() => !existsSync(wd1), 30000), '旧 run 的收尾没有结束');
+      assert.ok(existsSync(wd2), '旧 run 的收尾删掉了新 run 正在下载的工作目录');
+      assert.deepEqual(fx.spawned[1].child.kills, [], '旧 run 的收尾杀了新 run 的子进程');
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.status, 'authenticating', '旧 run 的收尾改写了新 run 的状态：' + t.status);
+      assert.equal(t.errorCode, null, '旧 run 的收尾给新 run 留下了 cancelled 快照');
+      // 让新 run 以失败结束，别把子进程 / 定时器留给后面的判据。
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 30000), '新 run 没有结束');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('run 代次：旧 run 的子进程 close 迟到 ⇒ 不杀新 run 的子进程、不覆盖新 run 状态', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const id = dm.enqueue('9008', 'T9008');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      // 下载中 cancel（旧子进程被 SIGTERM），马上 retry 起新 run / 新子进程。
+      assert.equal(dm.cancel(id), true);
+      assert.equal(dm.retry(id), true, '取消后重试失败');
+      assert.ok(await until(() => fx.spawned.length === 2, 30000), '重试后的新 run 没有启动');
+      // 旧子进程的 close 现在才到 —— 真实 DD 被 SIGTERM 后异步退出，完全可能晚于新 run spawn。
+      fx.finish(fx.spawned[0], 1);
+      await sleep(120);
+      assert.deepEqual(fx.spawned[1].child.kills, [], '旧 run 的收尾杀了新 run 的子进程');
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.status, 'authenticating', '旧 run 的迟到 close 覆盖了新 run 的状态：' + t.status);
+      assert.equal(t.errorCode, null, '旧 run 的迟到 close 给新 run 写入了失败码：' + t.errorCode);
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 30000), '新 run 没有结束');
       teardown(dm, fx);
     });
 
