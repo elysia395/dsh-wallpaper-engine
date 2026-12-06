@@ -26,10 +26,28 @@ function selectionBlockedNote(w) {
   return "";
 }
 
+// 单槽缓存：`playableInventory()` 是设置页/侧栏每帧过滤的
+// 第一级输入（O(库存 2600)），而输入侧全是"整体替换"的引用（loadInventory 换 wallpapers、
+// setSetting 换过滤数组）；`hiddenIds` 有原地 push 的写路径 ⇒ 长度也纳入键。
+let playableInventoryCache = null;
 function playableInventory() {
-  return playableWallpapers(
-    selection.inventory.wallpapers, selection.contentRatingFilter, selection.typeFilter, selection.hiddenIds,
-  );
+  const list = selection.inventory.wallpapers;
+  const rating = selection.contentRatingFilter;
+  const type = selection.typeFilter;
+  const hidden = selection.hiddenIds;
+  const hiddenLen = hidden ? hidden.length : 0;
+  const c = playableInventoryCache;
+  if (c
+    && c.list === list
+    && c.rating === rating
+    && c.type === type
+    && c.hidden === hidden
+    && c.hiddenLen === hiddenLen) {
+    return c.value;
+  }
+  const value = playableWallpapers(list, rating, type, hidden);
+  playableInventoryCache = { list, rating, type, hidden, hiddenLen, value };
+  return value;
 }
 
 /**

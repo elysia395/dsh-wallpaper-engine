@@ -39,33 +39,67 @@ function livePointerSample(e, buttons) {
   };
   if (!livePointerRaf) livePointerRaf = requestAnimationFrame(livePointerFlush);
 }
+// 装/卸成对：这四条是 **window capture** 监听，必须由 fiber 生命周期收尾。
+// 旧实现用函数对象属性 `ensureLivePointer.attached` 自守 —— 宿主每次 revision 变化都会
+// 重跑一遍模块体，函数对象是新的 ⇒ 守卫失效，每次重载叠 4 条监听，且旧闭包一直持有
+// `livePointerFrame`（已摘除的 iframe ⇒ 渲染页文档 / GL 上下文 / 解码器不能回收）。
+// 现在由 `disposeLivePointer`（经 client/plugin-apply.js 的 ctx.effect 挂在 fiber 上）一次注销。
+let livePointerUninstall = null;
 function ensureLivePointer(frame) {
   livePointerFrame = frame;
-  if (ensureLivePointer.attached) return;
-  ensureLivePointer.attached = true;
+  if (typeof livePointerUninstall === "function") return;
+  if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
   const opts = { capture: true, passive: true };
-  window.addEventListener("mousemove", (e) => {
-    // e.buttons 实时位掩码；只取 bit0（渲染器也只消费左键语义）。
-    livePointerSample(e, e.buttons & 1);
-  }, opts);
-  window.addEventListener("mousedown", (e) => {
-    livePointerDownAt = Date.now();
-    livePointerSample(e, 1);
-  }, opts);
-  window.addEventListener("mouseup", (e) => {
-    // 快速点击边缘保持：down→up < 16ms 时延后一拍再抬，保住一次完整
-    // down→up 边缘（否则按帧采样会整段漏掉这次点击）。
-    if (Date.now() - livePointerDownAt < 16) setTimeout(() => livePointerSample(e, 0), 20);
-    else livePointerSample(e, 0);
-  }, opts);
-  window.addEventListener("blur", () => {
-    const f = livePointerFrame;
-    if (!f || !f.isConnected || !selection.sceneLiveActive) return;
+  const bind = (name, handler) => {
     try {
-      const wp = f.contentWindow && f.contentWindow.__wp;
-      if (wp && typeof wp.pointerLeave === "function") wp.pointerLeave();
-    } catch { /* ignore */ }
-  }, opts);
+      window.addEventListener(name, handler, opts);
+      return () => { try { window.removeEventListener(name, handler, opts); } catch { /* ignore */ } };
+    } catch { return null; }
+  };
+  const offs = [
+    bind("mousemove", (e) => {
+      // e.buttons 实时位掩码；只取 bit0（渲染器也只消费左键语义）。
+      livePointerSample(e, e.buttons & 1);
+    }),
+    bind("mousedown", (e) => {
+      livePointerDownAt = Date.now();
+      livePointerSample(e, 1);
+    }),
+    bind("mouseup", (e) => {
+      // 快速点击边缘保持：down→up < 16ms 时延后一拍再抬，保住一次完整
+      // down→up 边缘（否则按帧采样会整段漏掉这次点击）。
+      if (Date.now() - livePointerDownAt < 16) setTimeout(() => livePointerSample(e, 0), 20);
+      else livePointerSample(e, 0);
+    }),
+    bind("blur", () => {
+      const f = livePointerFrame;
+      if (!f || !f.isConnected || !selection.sceneLiveActive) return;
+      try {
+        const wp = f.contentWindow && f.contentWindow.__wp;
+        if (wp && typeof wp.pointerLeave === "function") wp.pointerLeave();
+      } catch { /* ignore */ }
+    }),
+  ].filter(Boolean);
+  livePointerUninstall = () => {
+    for (const off of offs) {
+      try { off(); } catch { /* ignore */ }
+    }
+    livePointerUninstall = null;
+    // 不留下帧引用与待发样本：它们会沿闭包链钉住整棵渲染页文档。
+    livePointerFrame = null;
+    livePointerPending = null;
+    if (livePointerRaf && typeof cancelAnimationFrame === "function") {
+      try { cancelAnimationFrame(livePointerRaf); } catch { /* ignore */ }
+    }
+    livePointerRaf = 0;
+  };
+}
+/** fiber 卸载 / 禁用时调用（幂等）：注销 window 监听 + 丢掉帧引用。 */
+function disposeLivePointer() {
+  if (typeof livePointerUninstall === "function") {
+    try { livePointerUninstall(); } catch { /* ignore */ }
+  }
+  livePointerUninstall = null;
 }
 function liveFrameEl() {
   try {
@@ -472,4 +506,4 @@ function maybeCaptureLiveFrame(frame, sel) {
 }
 
 
-export { liveFrameEl, buildLivePoster, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore };
+export { liveFrameEl, buildLivePoster, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore, disposeLivePointer };

@@ -32,9 +32,9 @@
  *   · 未带 token / token 未知 ⇒ 400 / 404，不抛。
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { readWeConfigValues } from '../we-wproperties.js';
+import { readProjectJsonCached, readDirEntriesCached } from '../props-cache.js';
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'mediaMap', 'userPropsFor', 'parseUserPropDefs', 'entryDirPrefix', 'filterKnownOverrides', 'http'];
@@ -63,20 +63,21 @@ export function registerPropsRoutes(webServer, c) {
       const abs = token ? mediaMap.get(token) : null;
       if (!abs) { json(404, { ok: false, error: 'unknown-token' }); return; }
       const dir = dirname(abs);
-      let pj = null;
-      try { pj = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8')); } catch { /* 无 project.json：仍回空列表 */ }
+      // 无 project.json / 坏 JSON 都按空处理（回落文本输入），不因它让整条路由失败。
+      const pj = readProjectJsonCached(dir);
       // 覆盖值只认 project.json 里还声明着的属性名（作者删掉的属性，陈旧覆盖忽略）
       const overrides = filterKnownOverrides(pj, userPropsFor(token));
       // 候选文件 / 子目录：面板把 file / directory 渲染成下拉，比手打相对路径可靠
       const files = [];
       const dirs = [];
-      try {
-        for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const entries = readDirEntriesCached(dir);
+      if (entries) {
+        for (const ent of entries) {
           if (ent.name.startsWith('.')) continue;
           if (ent.isDirectory()) { if (dirs.length < 60) dirs.push(`${ent.name}/`); }
           else if (files.length < 400) files.push(ent.name);
         }
-      } catch { /* 读不到就退回文本输入 */ }
+      }
       const props = parseUserPropDefs(pj, overrides, {
         filePrefix: entryDirPrefix(String((pj && pj.file) || '')),
         listFiles: files,

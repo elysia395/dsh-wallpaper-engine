@@ -54,13 +54,30 @@ function apply(ctx) {
         layerUnsubs.set(layerId, subscribe(hooks.sync));
       };
       // 迟到注册（子包产物在挂载之后才求值）：补订阅 + 立刻对时 + emit 一次让面板把新模块画上。
+      // ⚠️ 启动链上这类注册是**成串**发生的（6 个子包陆续求值；每个层钩子既走 attacher、
+      // 又触发 registry 回调 ⇒ 旧写法每次注册各 emit 一次，实测启动期 17 次同步 emit，
+      // 每次都要跑完整 applyEffects 管线）。emit 的语义只是"通知订阅者重画/对时"，
+      // 同一微任务内的多次完全可以合并成一次（微任务在绘制之前）⇒ 这里只排队。
+      // 注意：**直接调用方的 emit 语义（同步）不变**，只合并注册表触发的这一族。
+      let registryEmitQueued = false;
+      const queueRegistryEmit = () => {
+        if (registryEmitQueued) return;
+        registryEmitQueued = true;
+        const flush = () => {
+          registryEmitQueued = false;
+          if (disposed) return;
+          try { emit(); } catch { /* 合并后的那次重画失败不许带崩注册链 */ }
+        };
+        if (typeof queueMicrotask === "function") queueMicrotask(flush);
+        else setTimeout(flush, 0);
+      };
       weSetLayerAttacher((layerId, hooks) => {
         attachLayer(layerId, hooks);
         try { hooks.sync(); } catch { /* 单层启动失败不许带崩挂载 */ }
-        emit();
+        queueRegistryEmit();
       });
       // 注册表本身变了也要重画（迟到登记的扩展模块描述符 —— 与层钩子同一次 bundle 求值）。
-      weSetRegistryListener(() => emit());
+      weSetRegistryListener(() => queueRegistryEmit());
       for (const [layerId, hooks] of weLayerHooks()) attachLayer(layerId, hooks);
       // 启动对时：挂载后的第一次 emit 由 applySelection 触发，但「轮播开关 / 场景实时
       // 渲染 / 帧率档 / 播放倍速」这族键不在 emit 订阅链里（syncRotationTimer /
@@ -503,6 +520,10 @@ function apply(ctx) {
     ctx.effect(() => installLiveBootRestore() || undefined);
     ctx.effect(() => installRotationResumeListeners() || undefined);
     ctx.effect(() => installFocusHandback() || undefined);
+    // 指针注入的 window capture 监听按需装在 ensureLivePointer() 里（第一条 live 帧出现时）。
+    // 注册点不在这里，但**收尾必须挂 fiber**：否则每次模块重载都多 4 条监听，旧闭包还钉着
+    // 已摘除的渲染页 iframe（见 src/live-layer/pointer.js ensureLivePointer 的注释）。
+    ctx.effect(() => () => { try { disposeLivePointer(); } catch { /* ignore */ } });
   }
 
   // 3b. 皮肤中心互操作（皮肤在台上 ⇒ 我方整族退场）：只读对方两条公开信号，

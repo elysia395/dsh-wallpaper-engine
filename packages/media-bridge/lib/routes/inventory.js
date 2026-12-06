@@ -111,7 +111,14 @@ export function registerInventoryRoutes(webServer, c) {
         // 组件行状态（只读，形状与失效口径见文件头「组件行状态」）：探针不可用时**不写**该字段 ——
         // 消费方据此按"可用"渲染，而不是把"探测失败"渲染成"组件都没了"。
         const components = rowStatusOf(componentsProbe);
-        const body = Buffer.from(JSON.stringify(components ? { ...payload, components } : payload), 'utf8');
+        // 行状态是每请求现算的小对象 ⇒ 用它的 JSON 当廉价指纹一起进缓存键（MB 级的
+        // payload 才是要避免重复序列化的那部分）。
+        const compSig = components ? JSON.stringify(components) : "";
+        if (!serialized || serialized.payload !== payload || serialized.compSig !== compSig) {
+          const json = components ? { ...payload, components } : payload;
+          serialized = { payload, compSig, body: Buffer.from(JSON.stringify(json), 'utf8'), gz: null };
+        }
+        const body = serialized.body;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         // ── 协商式 gzip（回归）────────────────────────────────────────────────
@@ -126,8 +133,9 @@ export function registerInventoryRoutes(webServer, c) {
         if (body.length >= GZIP_MIN_BYTES && req.method !== 'HEAD') {
           res.setHeader('Vary', 'Accept-Encoding');
           if (acceptsGzip(req)) {
+            if (!serialized.gz) serialized.gz = gzipSync(body, { level: GZIP_LEVEL });
             res.setHeader('Content-Encoding', 'gzip');
-            res.end(gzipSync(body, { level: GZIP_LEVEL }));
+            res.end(serialized.gz);
             return;
           }
         }
@@ -139,4 +147,11 @@ export function registerInventoryRoutes(webServer, c) {
       }
     },
   }));
+
+  // 序列化字节缓存（按 payload 引用 + 组件行状态指纹失效）：
+  // `buildInventory` 在 3s TTL 内返回**同一个 payload 引用**，但旧实现每次请求都重新
+  // `JSON.stringify`（MB 级）+ `gzipSync`（实测合计 ~8.4ms/请求）。payload 换引用就失效，
+  // 不存在跨请求的陈旧风险；gzip 按需生成并一起缓存（客户端不声明 gzip 就不付压缩）。
+  /** @type {{ payload: any, compSig: string, body: Buffer, gz: Buffer | null } | null} */
+  let serialized = null;
 }
