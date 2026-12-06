@@ -1174,9 +1174,7 @@ function occlusionReason() {
   if (adapterCaps().blurPause && selection.pauseOnBlur && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
   if (selection.pauseOnBattery && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
-  // #476：宿主设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）。
-  // 那层 1912×909 的全屏遮罩带 backdrop-filter，背后持续供帧的 4K 视频会让它每帧整屏重采样
-  //（issue 实测 GPU 51.8% → 92.3%）；停掉播放后遮罩背后是静态帧，用户在看设置面板，观感无感。
+  // #476：设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）。
   if (settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
   return "";
 }
