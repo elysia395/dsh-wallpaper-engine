@@ -103,6 +103,11 @@ function onGlassInnerCornersBeta(e) {
   applyEffects();
   emit();
 }
+function onGlassBetaStatusDock(e) {
+  setSetting("glassBetaStatusDock", e.target.checked === true);
+  applyEffects();
+  emit();
+}
 function onToggleThinkingIndicator(enabled) {
   setSetting("thinkingIndicatorEnabled", enabled === true);
   // 关 ⇒ applyEffects 会走到 syncThinkingIndicatorRuntime 的 dispose 分支，立刻撤掉注入节点、还原原生。

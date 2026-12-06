@@ -634,6 +634,11 @@ function applyEffects(opts) {
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
+  if (innerBetaOn && selection.glassBetaStatusDock !== false) {
+    document.body.setAttribute("data-we-beta-status-dock", "on");
+  } else {
+    document.body.removeAttribute("data-we-beta-status-dock");
+  }
   // 主题基底门控在 Beta 内圆角开启时生效：玻璃态叠光影层，浅色/深色态完全退场。
   const tb = innerBetaOn && typeof selection.glassThemeBase === "string"
     && selection.glassThemeBase && selection.glassThemeBase !== "pure"
@@ -707,6 +712,7 @@ function clearEffects() {
   document.body.removeAttribute("data-we-theme-mode");
   document.body.removeAttribute("data-we-theme-base");
   document.body.removeAttribute("data-we-inner-corners-beta");
+  document.body.removeAttribute("data-we-beta-status-dock");
   document.body.removeAttribute("data-we-thinking-crisp");
   if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
   if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();

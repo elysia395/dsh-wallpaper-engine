@@ -6,6 +6,7 @@
     "themeMode": "glass",
     "glassThemeBase": "pure",
     "glassInnerCornersBeta": false,
+    "glassBetaStatusDock": true,
     "thinkingIndicatorEnabled": true,
     "thinkingIndicatorMode": "default",
     "thinkingIndicatorSize": 36,
