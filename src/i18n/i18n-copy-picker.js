@@ -315,6 +315,9 @@ const WE_I18N_EN_PICKER = {
   "删除中…": "Deleting…",
   "「{name}」在 Wallpaper Engine 的库里，插件不会删除它。请到 Wallpaper Engine 里取消订阅或删除。": "\u201c{name}\u201d lives in your Wallpaper Engine library; the plugin will not delete it. Remove or unsubscribe it in Wallpaper Engine.",
   "删除失败：{error}": "Delete failed: {error}",
+  // #500：设置页下方存在未显示设置时的下滚提示
+  "↓ 还有更多设置，向下滚动": "↓ More settings below — scroll down",
+  "点击向下滚动查看下方隐藏的设置分组": "Click to scroll down to see more settings below",
 };
 
 export { WE_I18N_EN_PICKER };

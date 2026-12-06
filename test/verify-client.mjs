@@ -7011,5 +7011,77 @@ setTimeout(async () => {
     '#491：锁定行必须给出「已由主题基底接管」的原因');
 }
 
+// ── #500：设置页内容比窗口高时显示可见滚动条 + 底部下滚提示条 ──────────────────
+{
+  const settingsCss = readFileSync(new URL('../src/styles/settings.js', import.meta.url), 'utf8');
+  assert.ok(settingsCss.includes('[data-we-settings-scroller="1"]')
+    && settingsCss.includes('[data-we-settings-scroller="1"]::-webkit-scrollbar-thumb'),
+    '#500：设置页滚动容器必须声明可见滚动条样式');
+  assert.ok(settingsCss.includes('.we-picker__scroll-cue') && settingsCss.includes('.we-picker__scroll-cue-btn'),
+    '#500：必须包含粘性底部下滚提示条样式');
+
+  const pickerCompSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
+  assert.ok(pickerCompSrc.includes('data-we-settings-scroller')
+    && pickerCompSrc.includes('we-picker__scroll-cue-btn')
+    && pickerCompSrc.includes('onScrollDownCue'),
+    '#500：WallpaperPicker 必须绑定滚动容器探测与底部下滚提示按钮');
+
+  // 行为级测试：模拟一个溢出的设置弹窗滚动容器，验证标记、提示显隐与点击下滚
+  const scrollerListeners = {};
+  const scrollerAttrs = {};
+  const scroller = {
+    scrollTop: 0,
+    clientHeight: 400,
+    scrollHeight: 960,
+    scrollBy({ top }) { this.scrollTop += top; },
+    setAttribute(k, v) { scrollerAttrs[k] = v; },
+    removeAttribute(k) { delete scrollerAttrs[k]; },
+    getAttribute(k) { return scrollerAttrs[k] || null; },
+    addEventListener(ev, fn) { scrollerListeners[ev] = fn; },
+    removeEventListener(ev) { delete scrollerListeners[ev]; },
+    parentElement: null,
+  };
+  const rootEl = { parentElement: scroller };
+  let scrollCueState = false;
+  let cleanupEffect = null;
+  const withWinDoc = (cb) => {
+    const savedWin = globalThis.window;
+    const savedDoc = globalThis.document;
+    globalThis.window = {
+      getComputedStyle: (n) => (n === scroller ? { overflowY: 'auto' } : { overflowY: 'visible' }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    globalThis.document = { body: {}, documentElement: {} };
+    try { return cb(); } finally {
+      if (savedWin === undefined) delete globalThis.window; else globalThis.window = savedWin;
+      if (savedDoc === undefined) delete globalThis.document; else globalThis.document = savedDoc;
+    }
+  };
+  withWinDoc(() => {
+    const m = /const \[canScrollDown, setCanScrollDown\] = React\.useState\(false\);\s*[\s\S]*?(React\.useEffect\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\);)\s*const onScrollDownCue = \(\) => \{([\s\S]*?)\};/.exec(pickerCompSrc);
+    assert.ok(m, '#500：找不到滚动探测 effect 与 onScrollDownCue');
+    const fn = new Function('React', 'pickerRootRef', 'settingsScrollerRef', 'setCanScrollDown',
+      'sel', 'activeTab', 'pickerAppearanceSubTab', 'pickerFontOpen', 'pickerUiColorOpen', 'pickerDetailOpen', 'pickerGlassUiOpen', 'pickerGlassZonesOpen', 'pickerCornersOpen', 'pickerPresetsOpen',
+      'let effectCleanup; const r = Object.assign({}, React, { useEffect: (cb) => { effectCleanup = cb(); } }); '
+      + m[1].replace(/React\.useEffect/g, 'r.useEffect')
+      + '\nreturn { effectCleanup, onScrollDownCue: () => {' + m[2] + '} };');
+    const out = fn(React, { current: rootEl }, { current: null }, (updater) => {
+      scrollCueState = typeof updater === 'function' ? updater(scrollCueState) : updater;
+    }, { loaded: true, inventory: {}, pickerOpen: false }, 'system', 'theme', true, true, false, true, true, false, true);
+    cleanupEffect = out.effectCleanup;
+    assert.equal(scrollerAttrs['data-we-settings-scroller'], '1', '#500：溢出时必须在滚动容器上标记 data-we-settings-scroller="1"');
+    assert.equal(scrollCueState, true, '#500：内容超出可视高度时必须显示下滚提示');
+    out.onScrollDownCue();
+    assert.ok(scroller.scrollTop > 0, '#500：点击下滚提示按钮必须推动滚动容器向下滚动');
+    scroller.scrollTop = 560;
+    scrollerListeners.scroll();
+    assert.equal(scrollCueState, false, '#500：滚动到底部后下滚提示必须自动隐藏');
+    if (typeof cleanupEffect === 'function') cleanupEffect();
+    assert.equal(scrollerAttrs['data-we-settings-scroller'], undefined, '#500：卸载清理时必须移除滚动标记');
+  });
+  console.log('#500 设置页可见滚动条与底部下滚提示: ok');
+}
+
 console.log('\nALL CLIENT CHECKS DONE');
 }, 50);
