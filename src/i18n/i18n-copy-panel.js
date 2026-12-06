@@ -133,7 +133,7 @@ const WE_I18N_EN_PANEL = {
   "未配置时场景壁纸的 WE 内置字体（fonts/ 等）也会回落系统字体，文字会变样": "Without this, WE built-in fonts used by scene wallpapers (fonts/ etc.) fall back to system fonts and text looks different",
   "上传中…": "Uploading…",
   "已上传 {count} 个": "Uploaded {count} item(s)",
-  "支持 JPG / PNG / WebP / MP4，及含 project.json 的 WE 壁纸目录": "Supports JPG / PNG / WebP / MP4, and WE wallpaper folders containing project.json",
+  "支持多选批量导入 JPG / PNG / WebP / MP4，及含 project.json 的 WE 壁纸目录": "Supports multi-select batch import for JPG / PNG / WebP / MP4, and WE wallpaper folders containing project.json",
   "从 URL 添加": "Add from URL",
   "图片直链（http / https）": "Direct image URL (http / https)",
   "抓取中…": "Fetching…",

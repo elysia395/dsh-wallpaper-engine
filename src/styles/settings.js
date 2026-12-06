@@ -761,6 +761,62 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__qr-canvas { display: block; margin: 0 auto; width: min(260px, 100%); height: auto; image-rendering: pixelated; background: #fff; border-radius: 8px; }
   .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: var(--we-fs-body, 12px); }
 
+  /* #500：设置页滚动容器显式展示可见滚动条 + 底部「还有更多设置」提示条 */
+  [data-we-settings-scroller="1"] {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, rgba(128, 128, 128, 0.5)) transparent;
+  }
+  [data-we-settings-scroller="1"]::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  [data-we-settings-scroller="1"]::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  [data-we-settings-scroller="1"]::-webkit-scrollbar-thumb {
+    background-color: var(--dsw-alias-scrollbar-bg-l2, rgba(128, 128, 128, 0.5));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  [data-we-settings-scroller="1"]::-webkit-scrollbar-thumb:hover {
+    background-color: var(--dsw-alias-scrollbar-hover-l2, rgba(128, 128, 128, 0.72));
+  }
+  .we-picker__scroll-cue {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    padding: 14px 0 4px;
+    margin-top: -8px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--we-pmx-surface-2, rgba(20, 24, 34, 0.85)) 72%, transparent) 100%);
+  }
+  .we-picker__scroll-cue-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--we-accent, #4f8cff) 52%, var(--we-pmx-border, rgba(128, 128, 128, 0.35)));
+    background: var(--we-pmx-surface-2, rgba(30, 36, 50, 0.92));
+    color: var(--we-pmx-ink, inherit);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  }
+  .we-picker__scroll-cue-btn:hover {
+    border-color: var(--we-accent, #4f8cff);
+    background: color-mix(in srgb, var(--we-accent, #4f8cff) 18%, var(--we-pmx-surface-2, rgba(30, 36, 50, 0.96)));
+  }
+
 `;
 
 export { CSS_SETTINGS };

@@ -3093,10 +3093,9 @@ setTimeout(async () => {
       if (i >= 0) out[i] = '4:' + out[i].slice(2);
       return out;
     };
-    // 2026-12-01：卡片新增「来源」徽标（.we-picker__card-source）⇒ 三份 golden 按
-    // WE_SEQ_DUMP 重新录制（NORMAL +2 令牌/张；BATCH 勾选态不渲染两枚角标，保持不变；
-    // HIDDEN 只含少数条目）。结构判据本身没变，仍是逐项相等 + 层级敏感。
-    const EXPECTED_NORMAL = [
+    // 2026-12-06：卡片顶部「类型 + 来源 + 运行态」收进横向并排容器（.we-picker__card-tags）⇒ NORMAL 按
+    // WE_SEQ_DUMP 重新录制（+1 容器令牌/张、子角标层级 4→5；BATCH/HIDDEN 保持不变）。
+    const EXPECTED_NORMAL_HEAD = [
       "0:we-picker__modal 1:we-picker__modal-head 2:we-picker__modal-head-left 3:we-vinyl 3:we-vinyl--playing 3:we-vinyl--sm",
       "4:we-vinyl__cover 5:we-vinyl__empty 4:we-vinyl__hole 3:we-picker__modal-title 2:we-picker__btn 1:we-picker__modal-tabs",
       "2:we-picker__btn 2:we-picker__tab 2:we-picker__tab--active 2:we-picker__btn 2:we-picker__tab 2:we-picker__btn",
@@ -3109,47 +3108,18 @@ setTimeout(async () => {
       "6:we-picker__rating-check 5:we-picker__rating-toggle 5:we-picker__rating-toggle--on 6:we-picker__rating-check 3:we-picker__orientation-menu 3:we-picker__type-menu",
       "4:we-picker__type-btn 5:we-picker__rating-text 5:we-picker__rating-caret 4:we-picker__rating-list 5:we-picker__rating-toggle 5:we-picker__rating-toggle--on",
       "6:we-picker__rating-check 5:we-picker__rating-toggle 6:we-picker__rating-check 5:we-picker__rating-toggle 6:we-picker__rating-check 2:we-picker__grid",
-      "3:we-picker__card 4:we-picker__card-close 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title",
-      "4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder 4:we-picker__card-type 4:we-picker__card-source",
-      "4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide 3:we-picker__card 4:we-picker__card-placeholder",
-      "4:we-picker__card-type 4:we-picker__card-source 4:we-picker__card-source--import 4:we-picker__card-title 4:we-picker__card-del 4:we-picker__card-hide",
-      "1:we-picker__modal-foot 2:we-picker__hint",
+      "3:we-picker__card 4:we-picker__card-close",
     ].join(' ').split(' ');
+    const EXPECTED_NORMAL_CARD = [
+      "3:we-picker__card", "4:we-picker__card-placeholder", "4:we-picker__card-tags",
+      "5:we-picker__card-type", "5:we-picker__card-source", "5:we-picker__card-source--import",
+      "4:we-picker__card-title", "4:we-picker__card-del", "4:we-picker__card-hide",
+    ];
+    const EXPECTED_NORMAL = [
+      ...EXPECTED_NORMAL_HEAD,
+      ...Array.from({ length: 29 }, () => EXPECTED_NORMAL_CARD).flat(),
+      "1:we-picker__modal-foot", "2:we-picker__hint",
+    ];
     const EXPECTED_BATCH = [
       "0:we-picker__modal 1:we-picker__modal-head 2:we-picker__modal-head-left 3:we-vinyl 3:we-vinyl--playing 3:we-vinyl--sm",
       "4:we-vinyl__cover 5:we-vinyl__empty 4:we-vinyl__hole 3:we-picker__modal-title 2:we-picker__btn 1:we-picker__modal-tabs",
@@ -3198,7 +3168,7 @@ setTimeout(async () => {
     if (process.env.WE_SEQ_DUMP) console.log('SEQ_NORMAL_JSON=' + JSON.stringify(seqNormal));
     // 绝对锚点（不读 golden）：否则"两边都空"也算相等。
     if (!process.env.WE_SEQ_DUMP) {
-      assert.equal(seqNormal.length, 308, '绝对锚点：普通视图的 class 令牌数（空序列不得算通过）');
+      assert.equal(seqNormal.length, 337, '绝对锚点：普通视图的 class 令牌数（空序列不得算通过）');
       assert.ok(collectCards(modalRoot).length >= 25, '绝对锚点：模态框里的卡片数 ≥ 25（关闭卡 + 首窗 29 张）');
       assert.ok(classSequenceMatches(seqNormal, EXPECTED_NORMAL), '普通视图：模态框标记序列与下钻改版后逐字一致（golden 录自虚拟窗口形态）');
     }
@@ -7009,6 +6979,98 @@ setTimeout(async () => {
     '#491：两个取色 pill 的 onPick/onReset 共 4 处都必须在锁定态短路（不改已存参数）');
   assert.ok(appSrc.includes('已由主题基底接管') && appSrc.includes('we-beta-lock-badge'),
     '#491：锁定行必须给出「已由主题基底接管」的原因');
+}
+
+// ── #500：设置页内容比窗口高时显示可见滚动条 + 底部下滚提示条 ──────────────────
+{
+  const settingsCss = readFileSync(new URL('../src/styles/settings.js', import.meta.url), 'utf8');
+  assert.ok(settingsCss.includes('[data-we-settings-scroller="1"]')
+    && settingsCss.includes('[data-we-settings-scroller="1"]::-webkit-scrollbar-thumb'),
+    '#500：设置页滚动容器必须声明可见滚动条样式');
+  assert.ok(settingsCss.includes('.we-picker__scroll-cue') && settingsCss.includes('.we-picker__scroll-cue-btn'),
+    '#500：必须包含粘性底部下滚提示条样式');
+
+  const pickerCompSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
+  assert.ok(pickerCompSrc.includes('data-we-settings-scroller')
+    && pickerCompSrc.includes('we-picker__scroll-cue-btn')
+    && pickerCompSrc.includes('onScrollDownCue'),
+    '#500：WallpaperPicker 必须绑定滚动容器探测与底部下滚提示按钮');
+
+  // 行为级测试：模拟一个溢出的设置弹窗滚动容器，验证标记、提示显隐与点击下滚
+  const scrollerListeners = {};
+  const scrollerAttrs = {};
+  const scroller = {
+    scrollTop: 0,
+    clientHeight: 400,
+    scrollHeight: 960,
+    scrollBy({ top }) { this.scrollTop += top; },
+    setAttribute(k, v) { scrollerAttrs[k] = v; },
+    removeAttribute(k) { delete scrollerAttrs[k]; },
+    getAttribute(k) { return scrollerAttrs[k] || null; },
+    addEventListener(ev, fn) { scrollerListeners[ev] = fn; },
+    removeEventListener(ev) { delete scrollerListeners[ev]; },
+    parentElement: null,
+  };
+  const rootEl = { parentElement: scroller };
+  let scrollCueState = false;
+  let cleanupEffect = null;
+  const withWinDoc = (cb) => {
+    const savedWin = globalThis.window;
+    const savedDoc = globalThis.document;
+    globalThis.window = {
+      getComputedStyle: (n) => (n === scroller ? { overflowY: 'auto' } : { overflowY: 'visible' }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    globalThis.document = { body: {}, documentElement: {} };
+    try { return cb(); } finally {
+      if (savedWin === undefined) delete globalThis.window; else globalThis.window = savedWin;
+      if (savedDoc === undefined) delete globalThis.document; else globalThis.document = savedDoc;
+    }
+  };
+  withWinDoc(() => {
+    const m = /const \[canScrollDown, setCanScrollDown\] = React\.useState\(false\);\s*[\s\S]*?(React\.useEffect\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\);)\s*const onScrollDownCue = \(\) => \{([\s\S]*?)\};/.exec(pickerCompSrc);
+    assert.ok(m, '#500：找不到滚动探测 effect 与 onScrollDownCue');
+    const fn = new Function('React', 'pickerRootRef', 'settingsScrollerRef', 'setCanScrollDown',
+      'sel', 'activeTab', 'pickerAppearanceSubTab', 'pickerFontOpen', 'pickerUiColorOpen', 'pickerDetailOpen', 'pickerGlassUiOpen', 'pickerGlassZonesOpen', 'pickerCornersOpen', 'pickerPresetsOpen',
+      'let effectCleanup; const r = Object.assign({}, React, { useEffect: (cb) => { effectCleanup = cb(); } }); '
+      + m[1].replace(/React\.useEffect/g, 'r.useEffect')
+      + '\nreturn { effectCleanup, onScrollDownCue: () => {' + m[2] + '} };');
+    const out = fn(React, { current: rootEl }, { current: null }, (updater) => {
+      scrollCueState = typeof updater === 'function' ? updater(scrollCueState) : updater;
+    }, { loaded: true, inventory: {}, pickerOpen: false }, 'system', 'theme', true, true, false, true, true, false, true);
+    cleanupEffect = out.effectCleanup;
+    assert.equal(scrollerAttrs['data-we-settings-scroller'], '1', '#500：溢出时必须在滚动容器上标记 data-we-settings-scroller="1"');
+    assert.equal(scrollCueState, true, '#500：内容超出可视高度时必须显示下滚提示');
+    out.onScrollDownCue();
+    assert.ok(scroller.scrollTop > 0, '#500：点击下滚提示按钮必须推动滚动容器向下滚动');
+    scroller.scrollTop = 560;
+    scrollerListeners.scroll();
+    assert.equal(scrollCueState, false, '#500：滚动到底部后下滚提示必须自动隐藏');
+    if (typeof cleanupEffect === 'function') cleanupEffect();
+    assert.equal(scrollerAttrs['data-we-settings-scroller'], undefined, '#500：卸载清理时必须移除滚动标记');
+  });
+  console.log('#500 设置页可见滚动条与底部下滚提示: ok');
+}
+
+// ── 壁纸卡片角标横向并排容器与统一样式契约 ────────────────────────────────────
+{
+  const panelCss = readFileSync(new URL('../src/styles/panel.js', import.meta.url), 'utf8');
+  const quickCss = readFileSync(new URL('../src/styles/quick.js', import.meta.url), 'utf8');
+  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  assert.ok(panelCss.includes('.we-picker__card-tags')
+    && panelCss.includes('.we-picker__card-tags > .we-picker__card-type')
+    && panelCss.includes('.we-picker__card-tags > .we-picker__card-source')
+    && panelCss.includes('position: static;'),
+    '设置页壁纸卡片必须提供横向并排角标容器（.we-picker__card-tags）');
+  assert.ok(quickCss.includes('.we-qp__card-tags')
+    && quickCss.includes('.we-qp__card-tags > .we-qp__card-type')
+    && quickCss.includes('.we-qp__card-tags > .we-qp__card-source')
+    && qpSrc.includes('we-qp__card-tags'),
+    '快捷面板壁纸卡片必须提供横向并排角标容器（.we-qp__card-tags）');
+  assert.ok(panelCss.includes('rgba(18, 22, 30, 0.84)') && quickCss.includes('rgba(18, 22, 30, 0.84)'),
+    '类型角标必须带显式边框与深色半透底衬，避免黑色封面下背景消失');
+  console.log('壁纸卡片角标横向布局与样式契约: ok');
 }
 
 console.log('\nALL CLIENT CHECKS DONE');

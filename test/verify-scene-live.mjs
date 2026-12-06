@@ -4310,7 +4310,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // ── 全局字体节（迁入侧栏）：渲染器与 ctx 构造器都是 quick-panel 的
     //    自由变量 —— 与上面同一条纪律。`ensureSystemFonts` 是清单触发点随迁带来的
     //    （effect 在 QuickPanel 里调它）。
-    'fontSetCtx', 'officialColorOf', 'ensureSystemFonts',
+    'fontSetCtx', 'officialColorOf', 'ensureSystemFonts', 'acquireFontProbeLease',
     'onComponentFamily', 'onComponentFont', 'onFontAdvanced', 'onFontResetAll',
     'onGlobalFamily', 'onRefreshSystemFonts', 'onToggleFontCustom',
     'onThemeColor', 'onThemeColorClear', 'onThemeDarkSeparate', 'onThemeFamily',
@@ -4426,6 +4426,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       // qpRenderAppearancePane 无条件调用（noop 返回 undefined 也不炸，但给真形状更接近
       // 运行期：`fontSet.open` 若被读到就是布尔而不是 undefined 属性错）。
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
+      acquireFontProbeLease: () => noop,
       officialColorOf: () => '#ffffff',
       onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,

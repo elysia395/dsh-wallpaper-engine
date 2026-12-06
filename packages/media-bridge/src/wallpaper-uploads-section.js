@@ -131,11 +131,13 @@
         React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("自定义")),
         React.createElement("input", {
           className: "we-picker__file", type: "file",
+          multiple: true,
           accept: ".jpg,.jpeg,.png,.webp,.mp4",
           disabled: sel.uploading,
           onChange: (e) => {
-            const f = e.target.files && e.target.files[0];
-            if (f) uploadWallpaperFile(f);
+            const files = e.target.files ? Array.from(e.target.files) : [];
+            if (files.length === 1) uploadWallpaperFile(files[0]);
+            else if (files.length > 1) uploadWallpaperFile(files);
             e.target.value = "";
           },
         }),
@@ -174,7 +176,7 @@
       sel.urlNote && React.createElement("div", { className: "we-picker__note" }, sel.urlNote),
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("span", { className: "we-picker__hint" }, weT("已上传 {count} 个", { count: uploadedList.length })),
-        React.createElement("span", { className: "we-picker__hint" }, weT("支持 JPG / PNG / WebP / MP4，及含 project.json 的 WE 壁纸目录")),
+        React.createElement("span", { className: "we-picker__hint" }, weT("支持多选批量导入 JPG / PNG / WebP / MP4，及含 project.json 的 WE 壁纸目录")),
       ),
       uploadedList.length > 0 && React.createElement("div", { className: "we-picker__uploads-list" },
         uploadedList.map((w) => React.createElement(React.Fragment, { key: w.id },

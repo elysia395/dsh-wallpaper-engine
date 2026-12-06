@@ -48,6 +48,11 @@
 
 /** 清单的本地缓存键（与设置/字体集的缓存分开：三者真源不同，混在一起会互相顶掉）。 */
 const SYSTEM_FONTS_CACHE_KEY = "we-system-fonts";
+/** 探测结论的浏览器 profile 持久缓存键（#506）：同一份系统字体清单 + 同浏览器内核只付一次测量成本。
+ *  没有 TTL：签名 = 清单逐字内容 + UA，只有两者之一变化才失效；显式 `?refresh=1` 会清掉它。
+ *  已知取舍（不改行为，只记口径）：族名列表不变、字体文件本身被卸载/损坏时会沿用到下一次刷新 ——
+ *  属于极少数场景，真排查时点一次「重新扫描」即可。 */
+const FONT_PROBE_CACHE_KEY = "we-font-probe-cache-v1";
 /** 客户端侧的"别每次开面板都问"窗口：宿主那边有更长的 TTL，这里只是省一次请求。 */
 const SYSTEM_FONTS_TTL_MS = 10 * 60 * 1000;
 
@@ -111,6 +116,7 @@ async function ensureSystemFonts(force) {
     const res = await apiFetch(systemFontsUrl() + (force ? "?refresh=1" : ""), { parse: "always" });
     if (res.ok && res.data && Array.isArray(res.data.fonts)) {
       const fonts = systemFontKeyList(res.data.fonts);
+      if (force) clearFontProbeCache();
       selection.systemFonts = fonts;
       selection.systemFontsAt = Date.now();
       selection.systemFontsApproximate = res.data.approximate === true;
@@ -135,15 +141,11 @@ async function ensureSystemFonts(force) {
 
 /** 探针量文字：只有拉丁字母与数字（**必须**这样 —— 见 `probeUsableFamilies` 的手法）。 */
 const FONT_PROBE_TEXT = 'Hamburgefonstiv 0123456789';
-/** 一批量多少个族：**8**（不是 24–32 —— 实测改的）。
- *  本机实测（Edge 158 / Win11 / 257 族、设置窗开着、文档 5,399 节点）：
- *   · 24 个一批：265 / 381 / 473ms 一帧（`bench-ab.js`，同一时刻交替量、名字互不重叠）；
- *   · 8 个一批：冷 213–275ms、热 124–134ms 一帧（`bench-contain.js`）；
- *   · 而**零字体**的空盒子"建→强制布局→摘"本身就要 124–178ms（`bench-fixed-each.js`）——
- *     也就是说一帧的地板是"这个页面自己的强制布局价"，与量几个族无关，减少批大小只能省下
- *     字体匹配那部分（约 10–20ms/族）。
- *  两头的账：24/批 ⇒ 压不住「不得出现 >300ms 单帧」；8/批 ⇒ 一帧约 0.2s、总量（257×~15ms）不变。 */
-const FONT_PROBE_BATCH = 8;
+/** 一批量多少个族：**4**（#506：从 8 降到 4，配合严密 containment 压低 52k 节点重页的单帧与总窗口）。 */
+const FONT_PROBE_BATCH = 4;
+/** 重页退让：单批耗时超过阈值时多让出一帧（16ms），给输入与绘制留出窗口，避免连续长帧。 */
+const FONT_PROBE_HEAVY_BATCH_MS = 40;
+const FONT_PROBE_HEAVY_YIELD_MS = 16;
 /** `requestIdleCallback` 的兜底上限（只在没有 setTimeout 的宿主上用到）。 */
 const FONT_PROBE_IDLE_TIMEOUT_MS = 300;
 /** 页面不可见时的重排间隔：不做测量，只等可见性恢复（可见后最迟这么久续上）。 */
@@ -155,6 +157,56 @@ let sysFontProbeDone = false;
 let sysFontProbeResult = { fonts: [], skipped: 0, measured: false };
 /** 在飞的那次分批探测（null = 没有）。同一份清单只允许一个。 */
 let sysFontProbeRun = null;
+/** UI 侧显式暂停标记 + 活跃租约计数（#506：面板/字体节卸载时暂停保留进度，重开续跑）。 */
+let sysFontProbePaused = false;
+let fontProbeActiveLeases = 0;
+
+function fontProbeListSignature(list) {
+  const joined = (Array.isArray(list) ? list : []).join("\n");
+  let h = 2166136261;
+  for (let i = 0; i < joined.length; i++) {
+    h ^= joined.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const ua = typeof navigator !== "undefined" && navigator && typeof navigator.userAgent === "string"
+    ? navigator.userAgent : "";
+  return list.length + ":" + (h >>> 0).toString(36) + ":" + ua;
+}
+
+function readCachedFontProbe(list) {
+  try {
+    if (typeof localStorage === "undefined" || !localStorage || typeof localStorage.getItem !== "function") return null;
+    const raw = localStorage.getItem(FONT_PROBE_CACHE_KEY);
+    if (!raw) return null;
+    const doc = JSON.parse(raw);
+    if (!doc || doc.measured !== true || !Array.isArray(doc.fonts)) return null;
+    if (doc.sig !== fontProbeListSignature(list)) return null;
+    return { fonts: doc.fonts.slice(), skipped: Number(doc.skipped) || 0, measured: true };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedFontProbe(list, result) {
+  try {
+    if (!result || result.measured !== true) return;
+    if (typeof localStorage === "undefined" || !localStorage || typeof localStorage.setItem !== "function") return;
+    localStorage.setItem(FONT_PROBE_CACHE_KEY, JSON.stringify({
+      sig: fontProbeListSignature(list),
+      fonts: result.fonts,
+      skipped: Number(result.skipped) || 0,
+      measured: true,
+    }));
+  } catch { /* ignore */ }
+}
+
+function clearFontProbeCache() {
+  try {
+    if (typeof localStorage !== "undefined" && localStorage && typeof localStorage.removeItem === "function") {
+      localStorage.removeItem(FONT_PROBE_CACHE_KEY);
+    }
+  } catch { /* ignore */ }
+}
 
 /**
  * 本浏览器**能不能匹配**这个族名 —— 匹配不上时，选它等于什么都没发生。
@@ -243,6 +295,14 @@ function measureFontBatch(doc, names) {
   box.style.left = '-99999px';
   box.style.top = '0';
   box.style.visibility = 'hidden';   // 仍然参与布局（`display:none` 量不出宽度）
+  // #506：严格隔离盒内样式与布局重排，防止在 52k 节点重页上每次探测都触发整页布局。
+  // 固定 2000×1000 是 `contain: strict` 的尺寸 containment 要求的（不能靠内容撑开）；
+  // 盒子里的行是 `white-space: nowrap`，量的是每个 span 的 getBoundingClientRect().width，
+  // 所以这个宽度不会改变测量结果，只保证布局在盒内完成。
+  box.style.contain = 'strict';
+  box.style.width = '2000px';
+  box.style.height = '1000px';
+  box.style.pointerEvents = 'none';
   box.style.fontSize = '32px';
   const rows = [];
   for (const name of names) {
@@ -346,6 +406,7 @@ function finishFontProbe(run, aborted) {
   sysFontProbeResult = aborted
     ? { fonts: run.list, skipped: 0, measured: false }          // 中断 ⇒ 原样放行整份清单
     : { fonts: run.fonts, skipped: run.skipped, measured: run.measured };
+  if (!aborted) writeCachedFontProbe(run.list, sysFontProbeResult);
   // 守卫直接 import 本文件时没有 emit 面 ⇒ 有才通知（否则异步回调里 ReferenceError 把守卫打红）。
   if (typeof emit === "function") emit();
 }
@@ -354,9 +415,10 @@ function finishFontProbe(run, aborted) {
 function tickFontProbe(run) {
   run.cancelTick = null;
   if (run.cancelled) { finishFontProbe(run); return; }
-  // 不可见就让路（#496 复核建议 ①的一半）：33 批 × 每批一次强制布局，页面在后台时**一拍都不该量**。
+  // #506：UI 侧显式暂停（面板关闭 / 字体节卸载）⇒ 原地停住并保留进度，不排下一拍。
+  if (run.paused || sysFontProbePaused) { run.paused = true; return; }
+  // 不可见就让路（#496 复核建议 ①的一半）：页面在后台时**一拍都不该量**。
   // 只重排下一拍（这个 tick 本身零 DOM 操作），可见性恢复后自己续上 —— 不需要额外监听，也不丢进度。
-  // ⚠️ 它只覆盖"页面不可见"；"面板关了但页面还看得见"要靠 UI 侧显式暂停，本 PR 没做（见 PR 讨论）。
   if (fontProbeHidden(run.doc)) {
     const retry = scheduleFontProbeTick(() => tickFontProbe(run), FONT_PROBE_HIDDEN_RETRY_MS);
     if (!retry) { finishFontProbe(run, true); return; }          // 没有计时器 ⇒ 等不到可见性，按中断收尾
@@ -365,20 +427,73 @@ function tickFontProbe(run) {
   }
   const slice = run.list.slice(run.index, run.index + FONT_PROBE_BATCH);
   run.index += slice.length;
+  const batchStartMs = (typeof performance !== "undefined" && performance && typeof performance.now === "function")
+    ? performance.now() : Date.now();
   markFontProbe("batch-start");
   let batch = null;
   try { batch = measureFontBatch(run.doc, slice); } catch { /* 挂不上盒子 ⇒ 下面按 null 中断 */ }
   markFontProbe("batch-end");
   measureFontProbeSpan("we-font-probe:batch", "we-font-probe:batch-start", "we-font-probe:batch-end");
+  const batchElapsedMs = ((typeof performance !== "undefined" && performance && typeof performance.now === "function")
+    ? performance.now() : Date.now()) - batchStartMs;
   if (!batch) { finishFontProbe(run, true); return; }           // 连盒子都挂不上 ⇒ 中断、原样放行
   for (const name of batch.fonts) run.fonts.push(name);
   run.skipped += batch.skipped;
   if (batch.measured) run.measured = true;
   if (run.cancelled) { finishFontProbe(run); return; }
   if (run.index >= run.list.length) { finishFontProbe(run); return; }
-  const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
+  if (run.paused || sysFontProbePaused) { run.paused = true; return; }
+  const nextDelay = batchElapsedMs >= FONT_PROBE_HEAVY_BATCH_MS ? FONT_PROBE_HEAVY_YIELD_MS : 0;
+  const cancel = scheduleFontProbeTick(() => tickFontProbe(run), nextDelay);
   if (!cancel) { finishFontProbe(run, true); return; }          // 计时器没了 ⇒ 原样放行
   run.cancelTick = cancel;
+}
+
+/**
+ * 暂停在飞的那次探测（#506：面板关闭 / 字体节卸载时调用）：
+ * 同步取消已排队的下一拍，保留 `run.index` 与已测片段，重开时从断点续跑。
+ */
+function pauseFontProbe() {
+  sysFontProbePaused = true;
+  const run = sysFontProbeRun;
+  if (!run || run.cancelled) return;
+  if (run.cancelTick) { run.cancelTick(); run.cancelTick = null; }
+  if (!run.paused) {
+    run.paused = true;
+    markFontProbe("run-pause");
+  }
+}
+
+/**
+ * 恢复之前被暂停的探测（#506：面板/字体节重新打开时调用）：从 `run.index` 续跑。
+ */
+function resumeFontProbe() {
+  sysFontProbePaused = false;
+  const run = sysFontProbeRun;
+  if (!run || run.cancelled || !run.paused) return;
+  run.paused = false;
+  markFontProbe("run-resume");
+  if (run.index >= run.list.length) { finishFontProbe(run); return; }
+  if (run.cancelTick) return;
+  const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
+  if (!cancel) { finishFontProbe(run, true); return; }
+  run.cancelTick = cancel;
+}
+
+/**
+ * 字体界面租约（#506）：多处（设置页 / 侧栏快捷面板）共享同一后台探测。
+ * 只要至少一处字体节处于打开可见态就继续/恢复探测；全部关闭即暂停并保留进度。
+ */
+function acquireFontProbeLease() {
+  fontProbeActiveLeases += 1;
+  if (fontProbeActiveLeases === 1) resumeFontProbe();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (fontProbeActiveLeases > 0) fontProbeActiveLeases -= 1;
+    if (fontProbeActiveLeases === 0) pauseFontProbe();
+  };
 }
 
 /**
@@ -402,19 +517,30 @@ function startFontProbe(list) {
   if (sysFontProbeFor === list && (sysFontProbeDone || sysFontProbeRun)) return;
   cancelFontProbe();
   sysFontProbeFor = list;
+  const cached = readCachedFontProbe(list);
+  if (cached) {
+    sysFontProbeResult = cached;
+    sysFontProbeDone = true;
+    return;
+  }
   sysFontProbeDone = false;
   sysFontProbeResult = { fonts: list, skipped: 0, measured: false };
   const doc = typeof document !== "undefined" ? document : null;
   if (!doc || typeof doc.createElement !== 'function') { sysFontProbeDone = true; return; }
-  const run = { cancelled: false, doc, list, index: 0, fonts: [], skipped: 0, measured: false, cancelTick: null };
+  const run = { cancelled: false, paused: sysFontProbePaused, doc, list, index: 0, fonts: [], skipped: 0, measured: false, cancelTick: null };
   sysFontProbeRun = run;
   markFontProbe("run-start");
+  if (sysFontProbePaused) {
+    markFontProbe("run-pause");
+    return;
+  }
   const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
   if (!cancel) {
     // 守卫的 vm 沙箱（没有 idle / 计时器）：退回同步内核，保持"量不到就原样放行"的老语义。
     sysFontProbeRun = null;
     sysFontProbeResult = probeUsableFamilies(doc, list);
     sysFontProbeDone = true;
+    writeCachedFontProbe(list, sysFontProbeResult);
     return;
   }
   run.cancelTick = cancel;
@@ -440,4 +566,5 @@ function filterUsableSystemFonts(names) {
 export {
   readCachedSystemFonts, ensureSystemFonts,
   filterUsableSystemFonts,
+  pauseFontProbe, resumeFontProbe, acquireFontProbeLease,
 };

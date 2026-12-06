@@ -541,6 +541,99 @@ console.log('2. 目录编辑器（官方资源路径）：保存 ⇒ 恰好一�
     !weAssetsEditorOpen(savedTree) && weAssetsDraftOf(savedTree) === null);
 }
 
+console.log('3. 批量导入：多选图片与 MP4 视频（含进度、去重、失败汇总与单次刷新）');
+{
+  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  const fileInput = pickFileInput(render());
+  check('批量导入：设置页 file input 支持 multiple 多选',
+    Boolean(fileInput && fileInput.props && fileInput.props.multiple === true));
+  check('批量导入：快捷面板 file input 同样支持 multiple 多选',
+    /ref:\s*importInputRef[\s\S]{0,120}?multiple:\s*true/.test(qpSrc));
+
+  const batchFiles = [
+    { name: 'scenery.webp', type: 'image/webp' },
+    { name: 'loop.mp4', type: 'video/mp4' },
+    { name: 'notes.txt', type: 'text/plain' },
+  ];
+  const callsBeforeBatch = uploadCalls.length;
+  const invBeforeBatch = inventoryCalls.length;
+  pickFileInput(render()).props.onChange({ target: { files: batchFiles, value: '' } });
+
+  const batchTree1 = render();
+  const noteLines = (root) => stringsUnder(root, 'we-picker__note');
+  check('批量导入：开始后进入上传中态，且提示当前正在导入第 1 个文件',
+    uploadInFlight(batchTree1) && noteLines(batchTree1).some((t) => t.includes('正在批量导入（1/3）：scenery.webp')));
+  check('批量导入：第 1 个请求携带 scenery.webp 与 image/webp',
+    uploadCalls.length === callsBeforeBatch + 1
+    && uploadRequestCarries(uploadCalls[callsBeforeBatch], batchFiles[0]));
+
+  settleUpload(200, { id: 'up-batch-1' });
+  await sleep(10);
+  const batchTree2 = render();
+  check('批量导入：第 1 个完成后串行发起第 2 个 MP4 请求（进度切到 2/3）',
+    uploadCalls.length === callsBeforeBatch + 2
+    && uploadRequestCarries(uploadCalls[callsBeforeBatch + 1], batchFiles[1])
+    && noteLines(batchTree2).some((t) => t.includes('正在批量导入（2/3）：loop.mp4')));
+
+  settleUpload(200, { id: 'up-batch-2', duplicate: true });
+  await sleep(30);
+  const batchDoneTree = render();
+  check('批量导入：不支持的 notes.txt 在客户端拦截，不发第 3 次上传请求',
+    uploadCalls.length === callsBeforeBatch + 2);
+  check('批量导入：整批结束后恰好触发一次 /inventory 重拉',
+    exactlyOneInventoryRefetch(invBeforeBatch, inventoryCalls.length),
+    'delta=' + inventoryRefetchDelta(invBeforeBatch, inventoryCalls.length));
+  check('批量导入：总结新增与复用计数，并报告失败文件原因，且恢复空闲态',
+    !uploadInFlight(batchDoneTree)
+    && uploadInputDisabled(batchDoneTree) === false
+    && noteLines(batchDoneTree).includes('批量导入完成：新增 1 个，复用已有 1 个')
+    && errorLines(batchDoneTree).some((t) => t.startsWith('1 个文件导入失败：notes.txt:')),
+    noteLines(batchDoneTree).join(' | ') + ' || ' + errorLines(batchDoneTree).join(' | '));
+
+  // 3-b 回归：批量分支 await loadInventory() 失败（reject）时必须在 try/finally 内兜底，
+  // 不得向外抛出未捕获异常、不得锁死 uploading=true，且应保留成功摘要并报刷新失败原因。
+  const handlerSrc = readFileSync(new URL('../src/client/handlers/upload-handlers.js', import.meta.url), 'utf8');
+  const transientState = { uploading: false, uploadError: '', uploadNote: '' };
+  let emitCount = 0;
+  const handlerSandbox = {
+    selection: { id: '' },
+    setTransient: (k, v) => { transientState[k] = v; },
+    emit: () => { emitCount += 1; },
+    weT: (k, vars) => {
+      let s = String(k || '');
+      if (vars && typeof vars === 'object') {
+        for (const [vk, vv] of Object.entries(vars)) s = s.replaceAll('{' + vk + '}', String(vv));
+      }
+      return s;
+    },
+    apiFetch: async () => ({ ok: true, status: 200, data: { id: 'up-err-inv', duplicate: false } }),
+    apiPostJson: async () => ({ ok: true, status: 200, data: {} }),
+    hostFailureReason: () => 'host error',
+    loadInventory: async () => { throw new Error('inventory boom'); },
+    applySelection: () => {},
+    persistSelection: () => {},
+    syncRotationTimer: () => {},
+  };
+  vm.createContext(handlerSandbox);
+  new vm.Script(handlerSrc, { filename: 'upload-handlers.js' }).runInContext(handlerSandbox);
+  let batchRejected = false;
+  try {
+    await handlerSandbox.uploadWallpaperFile([
+      { name: 'a.png', type: 'image/png' },
+      { name: 'b.mp4', type: 'video/mp4' },
+    ]);
+  } catch {
+    batchRejected = true;
+  }
+  check('批量导入：await loadInventory() 异常被 try/catch 兜住，不向外抛异常且复位 uploading',
+    batchRejected === false
+    && transientState.uploading === false
+    && transientState.uploadNote === '已批量导入 2 个壁纸'
+    && transientState.uploadError === '刷新失败：inventory boom'
+    && emitCount > 0,
+    JSON.stringify(transientState));
+}
+
 console.log('');
 console.log(failures === 0 ? 'ALL PICKER UPLOAD CHECKS PASSED' : failures + ' CHECK(S) FAILED');
 process.exit(failures === 0 ? 0 : 1);

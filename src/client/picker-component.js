@@ -349,11 +349,18 @@ function WallpaperPicker() {
   }, [pickerCodeWrap]);
 
   // 本机字体清单的触发点**两处都有**（三次修订）：切到「字体与排版」子页签或展开字体节即预拉系统字体清单。
+  const pickerFontUiActive = activeTab === "appearance"
+    && (pickerAppearanceSubTab === "typography" || (pickerFontOpen && sel.fontCustom));
   React.useEffect(() => {
-    if (activeTab === "appearance" && (pickerAppearanceSubTab === "typography" || (pickerFontOpen && sel.fontCustom))) {
+    if (pickerFontUiActive) {
       ensureSystemFonts(false);
     }
-  }, [activeTab, pickerAppearanceSubTab, pickerFontOpen, sel.fontCustom]);
+  }, [pickerFontUiActive]);
+  // #506：字体节卸载或设置窗关闭时显式暂停字体可用性探测（保留已测进度，重开时从断点续跑）。
+  React.useEffect(() => {
+    if (!pickerFontUiActive || typeof acquireFontProbeLease !== "function") return undefined;
+    return acquireFontProbeLease();
+  }, [pickerFontUiActive]);
 
   // 侧栏深链（快捷播放面板底栏的「更多外观设置 ›」/「更多播放设置 ›」）：请求"打开
   // 设置页后停在哪一页"。打开对话框由 src/ui/sidebar-right.js 的 DOM 路径负责，这里只管
@@ -380,6 +387,120 @@ function WallpaperPicker() {
   // （首窗 + 零占位），测量 effect 随 tag 进 deps 立刻跟上。
   const pickerGridRef = React.useRef(null);
   const pickerRootRef = React.useRef(null);
+  const settingsScrollerRef = React.useRef(null);
+  const [canScrollDown, setCanScrollDown] = React.useState(false);
+  // #500：设置窗口内容比可视区域高时，宿主滚动容器常不显滚动条且无下滚提示，
+  // 导致下方分组（如「系统 → 省电 → 启动时暂停」）完全不可见。
+  // 这里沿 .we-picker 向上寻找真实滚动容器，打上 data-we-settings-scroller="1"
+  // 让可见滚动条样式生效，并在还有下方内容时展示可点击的底部下滚提示条。
+  React.useEffect(() => {
+    const root = pickerRootRef.current;
+    if (!root || typeof window === "undefined") {
+      setCanScrollDown(false);
+      return undefined;
+    }
+    const isScrollableNode = (node) => {
+      if (!node || node === document.documentElement) return false;
+      try {
+        const cs = typeof window.getComputedStyle === "function" ? window.getComputedStyle(node) : null;
+        const oy = cs && cs.overflowY ? cs.overflowY : "";
+        if (oy === "auto" || oy === "scroll" || oy === "overlay") return true;
+        return typeof node.scrollHeight === "number" && typeof node.clientHeight === "number"
+          && node.clientHeight > 0 && node.scrollHeight > node.clientHeight + 2;
+      } catch { return false; }
+    };
+    const findScroller = () => {
+      let node = root.parentElement;
+      let fallback = null;
+      while (node && node !== document.body) {
+        if (!fallback && node.getAttribute && node.getAttribute("data-slot") === "settings.section") fallback = node;
+        if (isScrollableNode(node)) return node;
+        if (node.getAttribute && node.getAttribute("role") === "dialog") break;
+        node = node.parentElement;
+      }
+      return fallback || root.parentElement || null;
+    };
+    let activeScroller = null;
+    let scrollRaf = 0;
+    // 滚动热路径只算几何：不再每个 scroll 事件都走一遍祖先链 + getComputedStyle
+    //（那等于每帧一次强制样式解析）。容器本身很稳定，只在初始化 / resize / RO 时重找。
+    const applyHasMore = () => {
+      const hasMore = Boolean(activeScroller
+        && typeof activeScroller.scrollHeight === "number"
+        && typeof activeScroller.clientHeight === "number"
+        && activeScroller.clientHeight > 0
+        && (activeScroller.scrollHeight - (activeScroller.scrollTop || 0) - activeScroller.clientHeight > 12));
+      setCanScrollDown((prev) => (prev === hasMore ? prev : hasMore));
+    };
+    const onScroll = () => {
+      if (scrollRaf) return;
+      if (typeof requestAnimationFrame !== "function") { applyHasMore(); return; }
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        applyHasMore();
+      });
+    };
+    /** 重找滚动容器（只在初始化 / resize / ResizeObserver 时调用；滚动事件不调用它）。 */
+    const measureScroll = () => {
+      const sc = findScroller();
+      if (sc !== activeScroller) {
+        if (activeScroller) {
+          try {
+            activeScroller.removeEventListener("scroll", onScroll);
+            if (activeScroller.removeAttribute) activeScroller.removeAttribute("data-we-settings-scroller");
+          } catch { /* ignore */ }
+        }
+        activeScroller = sc;
+        settingsScrollerRef.current = sc;
+        if (activeScroller) {
+          try {
+            if (activeScroller.setAttribute) activeScroller.setAttribute("data-we-settings-scroller", "1");
+            activeScroller.addEventListener("scroll", onScroll, { passive: true });
+          } catch { /* ignore */ }
+        }
+      }
+      applyHasMore();
+    };
+    measureScroll();
+    let rafId = 0;
+    if (typeof requestAnimationFrame === "function") {
+      rafId = requestAnimationFrame(measureScroll);
+    }
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measureScroll) : null;
+    if (ro) {
+      ro.observe(root);
+      if (activeScroller) ro.observe(activeScroller);
+    }
+    window.addEventListener("resize", measureScroll);
+    return () => {
+      if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+      if (scrollRaf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(scrollRaf);
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", measureScroll);
+      if (activeScroller) {
+        try {
+          activeScroller.removeEventListener("scroll", onScroll);
+          if (activeScroller.removeAttribute) activeScroller.removeAttribute("data-we-settings-scroller");
+        } catch { /* ignore */ }
+      }
+      if (settingsScrollerRef.current === activeScroller) settingsScrollerRef.current = null;
+    };
+  }, [
+    sel.loaded, Boolean(sel.inventory && sel.inventory.error), activeTab, pickerAppearanceSubTab,
+    sel.pickerOpen, pickerFontOpen, pickerUiColorOpen, pickerDetailOpen,
+    pickerGlassUiOpen, pickerGlassZonesOpen, pickerCornersOpen, pickerPresetsOpen,
+  ]);
+  const onScrollDownCue = () => {
+    const sc = settingsScrollerRef.current;
+    if (!sc) return;
+    const step = Math.max(160, Math.round((sc.clientHeight || 320) * 0.65));
+    try {
+      if (typeof sc.scrollBy === "function") sc.scrollBy({ top: step, behavior: "smooth" });
+      else sc.scrollTop = (sc.scrollTop || 0) + step;
+    } catch {
+      try { sc.scrollTop = (sc.scrollTop || 0) + step; } catch { /* ignore */ }
+    }
+  };
   // ── 吉祥物 3D 环的「面板宽度」（「左右拉宽、顶格」）──────────────────────
   // 环要随可用宽度等比放大才填得满，而**渲染器是纯函数、拿不到宽度** ⇒ 在这里量一次、
   // 经 ctx 的 `paneWidth` 传下去（渲染器量不到时退回 scale=1，见 panel-tabs 的 SCALE）。
@@ -680,5 +801,13 @@ function WallpaperPicker() {
             })
           : null,
       )),
+    canScrollDown && React.createElement("div", { className: "we-picker__scroll-cue" },
+      React.createElement("button", {
+        type: "button",
+        className: "we-picker__scroll-cue-btn",
+        onClick: onScrollDownCue,
+        title: weT("点击向下滚动查看下方隐藏的设置分组"),
+      }, weT("↓ 还有更多设置，向下滚动")),
+    ),
   );
 }

@@ -531,18 +531,32 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .we-qp__card-type {
-    position: absolute; top: 4px; left: 4px; padding: 1px 5px;
-    font-size: 10px; line-height: 1.45; border-radius: 4px;
-    color: #fff; background: rgba(0, 0, 0, 0.58);
+  .we-qp__card-tags {
+    position: absolute; top: 5px; left: 5px; right: 5px; z-index: 2;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+    pointer-events: none;
   }
-  /* 来源：卡片形态与设置页同形（类型角标下方），行形态退成一行更淡的小字。 */
-  .we-qp__card-source {
-    position: absolute; top: 26px; left: 4px; padding: 1px 5px;
-    font-size: 9px; line-height: 1.4; border-radius: 4px;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.28);
+  .we-qp__card-type {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; font-weight: 500; line-height: 1;
+    border-radius: 4px; color: #fff; white-space: nowrap;
+    background: rgba(18, 22, 30, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  /* 来源：与类型胶囊同高同框并排靠左，解决竖向堆叠占高且纯黑封面上类型角标隐形的问题。 */
+  .we-qp__card-source {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; font-weight: 500; line-height: 1;
+    border-radius: 4px; color: #fff; white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
   }
   /* 与设置页同一套实心底色（四类来源各一色）。 */
   .we-qp__card-source--import { background: rgba(61, 74, 92, 0.95); }
@@ -550,9 +564,21 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__card-source--steam { background: rgba(42, 86, 143, 0.95); }
   .we-qp__card-source--we { background: rgba(125, 82, 38, 0.95); }
   .we-qp__card-badge {
-    position: absolute; top: 4px; right: 4px; padding: 1px 5px;
-    font-size: 10px; line-height: 1.45; border-radius: 4px; font-weight: 600;
+    position: absolute; top: 5px; right: 5px; z-index: 2;
+    display: inline-flex; align-items: center; box-sizing: border-box;
+    height: 17px; padding: 0 5px; font-size: 9.5px; line-height: 1;
+    border-radius: 4px; font-weight: 600; white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: var(--we-accent-ink, #fff); background: color-mix(in srgb, var(--we-accent, #4f8cff) 88%, transparent);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .we-qp__card-tags > .we-qp__card-type,
+  .we-qp__card-tags > .we-qp__card-source,
+  .we-qp__card-tags > .we-qp__card-badge {
+    position: static;
+  }
+  .we-qp__card-tags > .we-qp__card-badge {
+    margin-left: auto;
   }
   .we-qp__card-empty {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

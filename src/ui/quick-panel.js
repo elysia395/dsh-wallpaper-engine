@@ -380,12 +380,13 @@
             onLoad: (e) => { e.target.style.opacity = "1"; },
           })
         : React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
-      React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
-      // 来源角标：与设置页卡片同一位置（类型角标下方、左端对齐）。
-      React.createElement("span", {
-        className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
-      }, wallpaperSourceLabel(w)),
-      w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
+      React.createElement("span", { className: "we-qp__card-tags" },
+        React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
+        React.createElement("span", {
+          className: "we-qp__card-source we-qp__card-source--" + wallpaperSourceOf(w),
+        }, wallpaperSourceLabel(w)),
+        w.id === sel.id && React.createElement("span", { className: "we-qp__card-badge" }, weT("当前")),
+      ),
       React.createElement("span", { className: "we-qp__card-title" }, w.title),
       w.own === true && React.createElement("button", {
         className: "we-qp__card-del", type: "button",
@@ -986,18 +987,20 @@
         React.createElement("button", {
           className: "we-picker__btn we-qp__importbtn", type: "button",
           disabled: uploading,
-          title: weT("导入本地图片或 MP4 视频作为自定义壁纸"),
+          title: weT("导入本地图片或 MP4 视频作为自定义壁纸（支持多选批量导入）"),
           onClick: () => importInputRef && importInputRef.current && importInputRef.current.click(),
         }, uploading ? weT("导入中…") : weT("导入壁纸")),
         React.createElement("input", {
           ref: importInputRef,
           type: "file",
+          multiple: true,
           accept: "image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4",
           style: { display: "none" },
           onChange: (e) => {
-            const f = e.target.files && e.target.files[0];
+            const files = e.target.files ? Array.from(e.target.files) : [];
             try { e.target.value = ""; } catch { /* ignore */ }
-            if (f) void uploadWallpaperFile(f);
+            if (files.length === 1) void uploadWallpaperFile(files[0]);
+            else if (files.length > 1) void uploadWallpaperFile(files);
           },
         }),
         React.createElement("button", {
@@ -1177,6 +1180,22 @@
     //   ② 复量按 [120,320,640] 三拍覆盖动画尾巴（本壳收起实测 ~200ms 级）；若将来动画 >640ms
     //      且不产生 transitionend/animationend（如 WAAPI element.animate），要延长最后一拍。
     const ecoRootRef = React.useRef(null);
+    const qpFontTabActive = qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom));
+    const qpVisibleRef = React.useRef(false);
+    const qpFontTabActiveRef = React.useRef(false);
+    qpFontTabActiveRef.current = qpFontTabActive;
+    const qpFontLeaseRef = React.useRef(null);
+    const syncQpFontProbeLease = () => {
+      const shouldRun = qpVisibleRef.current && qpFontTabActiveRef.current;
+      if (shouldRun) {
+        if (!qpFontLeaseRef.current && typeof acquireFontProbeLease === "function") {
+          qpFontLeaseRef.current = acquireFontProbeLease();
+        }
+      } else if (qpFontLeaseRef.current) {
+        try { qpFontLeaseRef.current(); } catch { /* ignore */ }
+        qpFontLeaseRef.current = null;
+      }
+    };
     React.useEffect(() => {
       const root = ecoRootRef.current;
       if (!root) return undefined;
@@ -1197,7 +1216,11 @@
           return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
         } catch { return false; }
       };
-      const apply = () => { weSetEcoDraw(onScreen() && shown()); };
+      const apply = () => {
+        weSetEcoDraw(onScreen() && shown());
+        qpVisibleRef.current = onScreen() && shown();
+        syncQpFontProbeLease();
+      };
       // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
       // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
       const timers = new Set();
@@ -1241,6 +1264,8 @@
         } catch { /* ignore */ }
         for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
         timers.clear();
+        qpVisibleRef.current = false;
+        syncQpFontProbeLease();
         weSetEcoDraw(false);
       };
     }, []);
@@ -1249,10 +1274,11 @@
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
     // macOS 实测 ~10s，收起态下拉根本不可见，不付）。TTL 内是空操作。
     React.useEffect(() => {
-      if (qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom))) {
+      if (qpFontTabActive) {
         ensureSystemFonts(false);
       }
-    }, [qpTab, qpAppearanceSubTab, fontOpen, sel.fontCustom]);
+      syncQpFontProbeLease();
+    }, [qpFontTabActive]);
     const switchView = (v) => {
       if (v === view) return;
       setView(v);
