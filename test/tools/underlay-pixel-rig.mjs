@@ -152,7 +152,6 @@ function serve() {
       }
       if (p === '/wallpaper-engine/inventory') return json(INVENTORY);
       if (p === '/wallpaper-engine/settings') return json({ ok: true });
-      if (p === '/diag') { window_counter(); r.statusCode = 204; r.end(); return; }
       if (p === '/wallpaper-engine/client-diag') { window_counter(); r.statusCode = 204; r.end(); return; }
       r.statusCode = 404; r.end('nope');
     });

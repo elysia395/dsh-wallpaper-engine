@@ -808,10 +808,10 @@ await runScenario('I. 领养后处于暂停/失焦：首帧看护必须暂停计
   t.flushPersist();                             // 失败记忆只有落库后才可见（200ms 定时器）
   check('暂停期间不得记入 sceneLiveFailures（那一刻写 timeout 会导致永久降级）',
     !t.failureMemory()['s1'], JSON.stringify(t.failureMemory()));
-  // 诊断日志默认档（无需任何开关）：关键事件直接进宿主 /diag 环形缓冲 —— 这台机器上
-  // 打不开 DevTools，事后唯一的取证通道就是它，所以「默认有没有在记」必须被锁住。
+  // 诊断日志默认档（无需任何开关）：关键事件直接进宿主诊断环形缓冲（`${BASE}/diag`）——
+  // 这台机器上打不开 DevTools，事后唯一的取证通道就是它，所以「默认有没有在记」必须被锁住。
   const beacons = () => t.imageEls.map((e) => String(e.src || ''))
-    .filter((s) => s.indexOf('/diag?msg=') === 0).map((s) => decodeURIComponent(s));
+    .filter((s) => s.indexOf('/diag?msg=') !== -1).map((s) => decodeURIComponent(s));
   check('默认就向宿主诊断缓冲上报关键事件（watch-start / adopt-live，无需开关）',
     beacons().some((s) => s.indexOf('watch-start') !== -1) && beacons().some((s) => s.indexOf('adopt-live') !== -1),
     'beacons=' + beacons().length);

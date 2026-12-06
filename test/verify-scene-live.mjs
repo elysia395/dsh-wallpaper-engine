@@ -414,7 +414,7 @@ check('host can reveal a ready fallback without a live heartbeat',
     frameElement: { classList: { add: (name) => frameClasses.add(name), remove: (name) => frameClasses.delete(name) } },
   };
   const host = { appendChild: (frame) => frames.add(frame) };
-  runInNewContext(pageJs.replace('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)), {
+  runInNewContext(pageJs.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)), {
     WebWallGL: { createScene: () => inst, httpSource: (url) => url },
     location: { search: '?src=first&mediaBase=http://fixture', href: 'http://fixture/' },
     document: {
@@ -1145,12 +1145,12 @@ console.log('Level C4 — 壁纸媒体源（真实 loopback 监听）');
         'status=' + fenced.status + ' body=' + fencedBody.slice(0, 32));
       const off = await fetch(base + '/wallpaper-engine/media-status', { cache: 'no-store' });
       check('媒体源只服务 /scene-files（其它路径 404）', off.status === 404, 'status=' + off.status);
-      // ── 隐藏耦合：**mediaBase 同时是诊断信标的 origin** ─────────────────────────
-      // 渲染页的 reportDiag() 打的是 `{mediaBase origin}/diag`（根路径，见 routes/diag.js
-      // 引的 Kg()）。场景壁纸的 mediaBase 改成指向本媒体源之后，这个根路径若不在媒体源上
-      // 也有落点，"大场景 pkg 首帧超时"时渲染页的告警会以 404 **静默丢掉** —— 而那正是
-      // 排查现场唯一的内窗。所以这里对**真实 socket** 打一发信标，并要求它出现在
-      // `/diag-log` 的**同一份**环形缓冲里（不是另起一份）。
+      // ── 兼容通道：**媒体源根路径 `/diag`** ──────────────────────────────────
+      // 新渲染页已经改打 `${BASE}/diag`（应用源，issue #507）；但升级瞬间还挂着的
+      // 旧渲染页仍按 `{mediaBase origin}/diag`（根路径）上报，场景壁纸的 mediaBase 又
+      // 曾指向本媒体源 —— 这个根路径若不在媒体源上也有落点，"大场景 pkg 首帧超时"时
+      // 旧页面的告警会以 404 **静默丢掉**。所以这里对**真实 socket** 打一发信标，并要求
+      // 它出现在 `/diag-log` 的**同一份**环形缓冲里（不是另起一份）。
       const beaconMsg = 'verify-scene-live: media-origin diag sink';
       const beacon = await fetch(base + '/diag?msg=' + encodeURIComponent(beaconMsg) + '&lvl=warn', { cache: 'no-store' });
       check('媒体源根路径 /diag 可达并收下信标（204）', beacon.status === 204, 'status=' + beacon.status);
@@ -4730,10 +4730,10 @@ check('封面链路带落盘诊断（media-art*，每曲最多一条）+ 慢拍�
 // 行为断言（上面的 Level E 405/413）走 mock webServer，搬去哪个文件都照样有效；这里钉的是
 // "这一族只在那个文件里注册"—— 两边各留一份会让同一路径被重复挂载，而卸载只放掉一份。
 const diagSrc = readFileSync(join(root, 'lib', 'routes', 'diag.js'), 'utf8');
-check('renderer diagnostics sink registered at /diag', /path: '\/diag'/.test(diagSrc) && /diag-log/.test(diagSrc));
-// **实测**：同一份渲染页产物里还有一条走 ${BASE}/diag 的告警通道，只挂根路径会让
-// 「壁纸黑屏」时最关键的渲染页告警全部 404 静默丢掉。
-check('renderer diagnostics also accepted at ${BASE}/diag', diagSrc.includes('path: `${BASE}/diag`'));
+check('renderer diagnostics sink registered at ${BASE}/diag', diagSrc.includes('path: `${BASE}/diag`') && /diag-log/.test(diagSrc));
+// 根路径 `/diag` 太通用：别的插件先注册时会被注册面容错当成「1.3.3 残留」吞掉，
+// 诊断就悄悄落到对方处理器里（issue #507）。应用源不再注册它，两个发送端都走前缀。
+check('root /diag is no longer registered on the app origin (issue #507)', !/path: '\/diag'/.test(diagSrc));
 check('诊断族只在 lib/routes/diag.js 注册（lib/index.js 只留一次调用）',
   !/path: '\/diag'/.test(hostSrc) && !/path: `\$\{BASE\}\/diag/.test(hostSrc)
   && !/const diagLog = \[\]/.test(hostSrc) && !/const handleDiag = /.test(hostSrc)

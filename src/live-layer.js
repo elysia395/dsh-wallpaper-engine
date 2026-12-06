@@ -135,8 +135,9 @@ function originIsRemoteHttp(origin) {
 /**
  * 场景载荷该从哪个 origin 取（不含路径；网页壁纸不问这个，见 liveRenderUrl）。
  * 宿主媒体源只有本机可达 ⇒ 页面自己就是远程的（location.origin 是代理 origin）时
- * 必须回落页面自身 origin —— 载荷与渲染页诊断信标（{mediaBase origin}/diag）都经
- * 代理转发才能活。本机页面维持宿主媒体源（带宽主路径，见 ensureSceneMediaOrigin）。
+ * 必须回落页面自身 origin —— 载荷要经代理转发才能活；诊断信标不在此列，它固定打
+ * 页面自己的 `${BASE}/diag`（见 src/live-layer/diag.js，issue #507）。
+ * 本机页面维持宿主媒体源（带宽主路径，见 ensureSceneMediaOrigin）。
  */
 function resolveSceneMediaBase() {
   const hostSceneBase = selection.inventory && selection.inventory.sceneMediaBase;

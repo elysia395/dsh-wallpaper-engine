@@ -45,13 +45,15 @@ function liveLog(tag, detail, level, verboseOnly) {
   const lvl = LIVE_LEVELS.indexOf(level) >= 0 ? level : "info";
   const line = "[we-live " + LIVE_DIAG_BUILD + "\u00b7p" + LIVE_PAGE_ID + "] " + tag + (text ? " · " + text : "");
   try { if (typeof console !== "undefined" && console.info) console.info(line); } catch { /* ignore */ }
-  // 同源像素请求 → host /diag 环形缓冲（与渲染页 reportDiag 同一条通路；`lvl` 让宿主
-  // 不必靠文案猜档位，字节前缀仍是 `/diag?msg=`；无 host（单测 sandbox）时 Image
-  // 不存在，静默跳过）。
+  // 同源像素请求 → host 诊断环形缓冲（与渲染页 reportDiag 同一条通路；`lvl` 让宿主
+  // 不必靠文案猜档位）。目标走 `apiUrl('/diag')` = 本插件自己的 `${BASE}/diag`：
+  // 根路径 `/diag` 太通用，别的插件先注册时会被注册面容错当成「1.3.3 残留」吞掉，
+  // 这一行就悄悄落到对方处理器里（issue #507）。无 host（单测 sandbox）时 Image
+  // 不存在，静默跳过。
   try {
     if (typeof Image === "function") {
       const img = new Image();
-      img.src = "/diag?msg=" + encodeURIComponent(line) + "&lvl=" + lvl;
+      img.src = apiUrl("/diag") + "?msg=" + encodeURIComponent(line) + "&lvl=" + lvl;
     }
   } catch { /* ignore */ }
 }
