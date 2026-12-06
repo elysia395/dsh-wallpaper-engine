@@ -6,8 +6,8 @@
  * 被测对象：`lib/host-boot.js` 的 `tolerantWebServer(webServer, onStale)`。
  * 语义只允许窄口子：
  *   · 本插件命名空间内的冲突 ⇒ 跳过该条注册（返回 no-op），其余路由照常激活，并回调 onStale。
- *     命名空间 = `BASE` 路径段 + 两条**不带 BASE 前缀**的自有根路径（`/diag`、`/api/local-assets`；
- *     二者 1.3.3 就注册了，原地升级残留同样会撞 duplicate）；白名单是逐字路径，不是宽匹配。
+ *     命名空间 = `BASE` 路径段 + 一条**不带 BASE 前缀**的自有根路径（`/api/local-assets`；
+ *     1.3.3 就注册了，原地升级残留同样会撞 duplicate）；白名单是逐字路径，不是宽匹配。
  *   · 其它任何错误（含命名空间外的路由冲突）⇒ 原样抛出，不吞真缺陷；形近路径的负对照
  *     （`/other-plugin/diag`、`/api/local-assets-x`、`/wallpaper-engine-foo/...`）必须判红。
  *   · 代理对非 register 属性透明（方法仍以原对象为 this）。
@@ -84,12 +84,11 @@ function makeServer({ throwOn }) {
 }
 
 // ③b 本插件**不带 BASE 前缀**的自有根路径：1.3.3 原地升级时同样会留下残留路由，只按
-// `startsWith(BASE)` 判会漏掉这两条 ⇒ 旧实现整条 apply 在 duplicate 上失败（issue #267）。
+// `startsWith(BASE)` 判会漏掉它 ⇒ 旧实现整条 apply 在 duplicate 上失败（issue #267）。
 // 必须真被吞掉，且必须留下 stale 告警 —— 只“不抛”不算数（那等于把真冲突也吞了）。
+// （根 `/diag` 已不在白名单里：应用源不再注册它，见 issue #507。）
 {
   for (const c of [
-    { route: { kind: 'exact', path: '/diag' }, key: 'exact /diag',
-      label: 'T5 own root route `/diag` (diag panel reports to the media-origin root; 1.3.3 registered it too) is skipped as stale' },
     { route: { kind: 'prefix', path: '/api/local-assets' }, key: 'prefix /api/local-assets',
       label: 'T6 own root route `/api/local-assets` (media-bridge local-assets contract; 1.3.3 registered it too) is skipped as stale' },
   ]) {
