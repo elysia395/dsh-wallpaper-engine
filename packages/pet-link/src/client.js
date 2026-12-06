@@ -32,14 +32,31 @@ const petLinkMemeUrls = new Map();
 const petLinkMemeWarned = new Set();
 const PETLINK_MEME_COUNT = 5;
 
+// ── 懒预取 / 生命周期 ──────────────────────────────────────────────────────
+// 旧写法：`apply()` 里无条件预取 5 张气泡配图（6.58MB）+ 3 张安装引导图，页面一加载就付满
+// 带宽；且 dispose 与 fetch 竞态时，晚到的 blob 仍会 createObjectURL ⇒ 没人再 revoke。
+// 现在：气泡配图**第一次真要显示配图时**才拉（`ensurePetLinkMemes`），引导图由扩展卡片
+// 展开时拉（`ensurePetLinkGuideShots`）；两条都带 AbortSignal，dispose 时中止，晚到的
+// 结果直接丢弃、不再建 objectURL。
+let petLinkDisposed = false;
+let petLinkPrefetchAbort = null;
+let petLinkMemePrefetchStarted = false;
+let petLinkGuidePrefetchStarted = false;
+
 async function prefetchPetLinkMemes() {
   for (let index = 0; index < PETLINK_MEME_COUNT; index += 1) {
+    if (petLinkDisposed) return;   // 页面已卸载：不再发起新请求
     if (petLinkMemeUrls.has(index)) continue;
     try {
-      const response = await apiFetch(apiUrl('/pet-link/official/meme?i=' + index), { parse: false });
+      const response = await apiFetch(apiUrl('/pet-link/official/meme?i=' + index), {
+        parse: false,
+        signal: petLinkPrefetchAbort ? petLinkPrefetchAbort.signal : undefined,
+      });
       const blob = response && response.ok && response.response && typeof response.response.blob === 'function'
         ? await response.response.blob()
         : null;
+      // 卸载后才回来的结果：不建 objectURL（建了没人 revoke ⇒ 真泄漏），直接丢弃。
+      if (petLinkDisposed) return;
       if (blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
         petLinkMemeUrls.set(index, URL.createObjectURL(blob));
         reportPetLinkDiag({ kind: 'meme', index, ok: true, bytes: blob.size });
@@ -50,6 +67,7 @@ async function prefetchPetLinkMemes() {
         console.warn('[wallpaper-engine-pet-link] 气泡配图 m' + index + ' 取不到（气泡将只显示文字）：' + why);
       }
     } catch (error) {
+      if (petLinkDisposed) return;
       if (!petLinkMemeWarned.has(index)) {
         petLinkMemeWarned.add(index);
         console.warn('[wallpaper-engine-pet-link] 气泡配图 m' + index + ' 预取异常（气泡将只显示文字）：'
@@ -57,6 +75,13 @@ async function prefetchPetLinkMemes() {
       }
     }
   }
+}
+
+/** 首次要用气泡配图时再预取全套（幂等；卸载后不再拉起）。 */
+function ensurePetLinkMemes() {
+  if (petLinkMemePrefetchStarted || petLinkDisposed) return;
+  petLinkMemePrefetchStarted = true;
+  void prefetchPetLinkMemes();
 }
 
 const petLinkGuideUrls = new Map();
@@ -73,12 +98,17 @@ const PETLINK_GUIDE_COUNT = 3;
  */
 async function prefetchPetLinkGuideShots() {
   for (let step = 1; step <= PETLINK_GUIDE_COUNT; step += 1) {
+    if (petLinkDisposed) return;
     if (petLinkGuideUrls.has(step)) continue;
     try {
-      const response = await apiFetch(apiUrl('/pet-link/official/guide-step?n=' + step), { parse: false });
+      const response = await apiFetch(apiUrl('/pet-link/official/guide-step?n=' + step), {
+        parse: false,
+        signal: petLinkPrefetchAbort ? petLinkPrefetchAbort.signal : undefined,
+      });
       const blob = response && response.ok && response.response && typeof response.response.blob === 'function'
         ? await response.response.blob()
         : null;
+      if (petLinkDisposed) return;   // 卸载后才回来：不建 objectURL
       if (blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
         petLinkGuideUrls.set(step, URL.createObjectURL(blob));
         reportPetLinkDiag({ kind: 'guide-shot', step, ok: true, bytes: blob.size });
@@ -89,6 +119,7 @@ async function prefetchPetLinkGuideShots() {
         console.warn('[wallpaper-engine-pet-link] 引导图 step' + step + ' 取不到（卡片将不显示该图）：' + why);
       }
     } catch (error) {
+      if (petLinkDisposed) return;
       if (!petLinkGuideWarned.has(step)) {
         petLinkGuideWarned.add(step);
         console.warn('[wallpaper-engine-pet-link] 引导图 step' + step + ' 预取异常：'
@@ -96,6 +127,13 @@ async function prefetchPetLinkGuideShots() {
       }
     }
   }
+}
+
+/** 扩展卡片展开时再预取引导图（幂等；卸载后不再拉起）。 */
+function ensurePetLinkGuideShots() {
+  if (petLinkGuidePrefetchStarted || petLinkDisposed) return;
+  petLinkGuidePrefetchStarted = true;
+  void prefetchPetLinkGuideShots();
 }
 
 /** 卸载时释放预取得到的 objectURL（blob 常驻内存，不 revoke 会随热重载累积）。 */
@@ -261,7 +299,12 @@ const petLink = createPetLink({
   getApi: probePetApi,
   viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
   document,
-  bubbleUrl: index => petLinkMemeUrls.get(index) || '',
+  bubbleUrl: index => {
+    // 气泡真的要显示配图时才预取全套（首次气泡之前一个字节都不拉）；
+    // 未就绪返回空串 ⇒ 气泡按契约退化为纯文字。
+    ensurePetLinkMemes();
+    return petLinkMemeUrls.get(index) || '';
+  },
   /**
    * 发一段动作：POST fork 的 `/anim?pet=<id>&surface=<petLinkSurface()>`，成功即踢一下该宠物的
    * `/state` 轮询（不新增通道）。
@@ -392,7 +435,7 @@ if (typeof hostRegisterExtensionModule === 'function' && ReactRef && typeof Reac
       isLinkEnabled: () => linkEnabledFlag,
       // 引导截图 URL（blob objectURL）；未就绪时返回空串，卡片不渲染 img（避免破图）
       guideImageUrl: step => petLinkGuideUrls.get(step) || '',
-      ensureGuideShots: () => { void prefetchPetLinkGuideShots(); },
+      ensureGuideShots: () => { ensurePetLinkGuideShots(); },
     });
     hostRegisterExtensionModule('pet-link', petLinkExtensionCard.descriptor);
   } catch (error) {
@@ -404,9 +447,14 @@ if (typeof hostRegisterExtensionModule === 'function' && ReactRef && typeof Reac
 exports.inject = [];
 exports.apply = ctx => {
   petLinkContext = ctx;
-  // 气泡配图预取（blob → objectURL）：`<img src>` 走不了带令牌的 fetch，会 403 破图。
-  void prefetchPetLinkMemes();
-  void prefetchPetLinkGuideShots();
+  // 生命周期复位：同一模块实例可能经历 apply → dispose → apply（宿主重载）。
+  petLinkDisposed = false;
+  petLinkMemePrefetchStarted = false;
+  petLinkGuidePrefetchStarted = false;
+  petLinkPrefetchAbort = typeof AbortController === 'function' ? new AbortController() : null;
+  // 气泡配图**不在启动时**预取：改为第一次显示气泡配图时按需拉（`ensurePetLinkMemes`，
+  // 经 bubbleUrl 触发）；安装引导图由扩展卡片展开时按需拉（`ensurePetLinkGuideShots`）。
+  // 旧写法在这里无条件拉 5 张表情（6.58MB）+ 3 张引导图，页面一加载就白付启动带宽。
   petLink.warmup();
   petLinkPanel.install();
   if (petLinkExtensionCard) {
@@ -422,6 +470,11 @@ exports.apply = ctx => {
   }
   ctx.effect(() => () => {
     if (petLinkContext === ctx) {
+      petLinkDisposed = true;
+      if (petLinkPrefetchAbort && typeof petLinkPrefetchAbort.abort === 'function') {
+        try { petLinkPrefetchAbort.abort(); } catch { /* ignore */ }
+      }
+      petLinkPrefetchAbort = null;
       if (petLinkCardTimer !== null && typeof clearInterval === 'function') { clearInterval(petLinkCardTimer); petLinkCardTimer = null; }
       petLinkDesktopPosition.cancel();
       if (petLinkExtensionCard && typeof petLinkExtensionCard.dispose === 'function') petLinkExtensionCard.dispose();
