@@ -12,6 +12,30 @@
  *   4) hooks 仍长在组件里（不使用任何模块级可变状态以外的捕获）—— 搬家不改变渲染身份：
  *      每次渲染仍是同一个函数对象（不在渲染里重建）。
  */
+// ── 纯派生单槽缓存 ─────────────────────────────────────────────────────────
+// 组件体每次 emit（改设置 / 搜索每键 / 切壁纸 / 2s 工坊轮询 / applySelection 风暴）都会
+// 重跑下面这几个 O(库存) 派生，而它们只依赖 inventory 的数组引用（loadInventory 是整体替换
+// 数组，不是原地改）与当前筛选值 ⇒ 按引用缓存一次即可。单槽：两个调用方交替传不同输入时
+// 退化为不缓存，正确性不受影响。
+let folderOptionsCache = null;
+function folderOptionsOf(folders) {
+  const c = folderOptionsCache;
+  const len = folders ? folders.length : 0;
+  if (c && c.folders === folders && c.len === len) return c.value;
+  const value = flattenWallpaperFolders(folders, 0, []);
+  folderOptionsCache = { folders, len, value };
+  return value;
+}
+let uploadedListCache = null;
+function uploadedListOf(list) {
+  const c = uploadedListCache;
+  const len = list ? list.length : 0;
+  if (c && c.list === list && c.len === len) return c.value;
+  const value = list.filter((w) => isUploadedWallpaper(w) && !isDirWallpaper(w));
+  uploadedListCache = { list, len, value };
+  return value;
+}
+
 function WallpaperPicker() {
   useWeLocale(); // 设置页壁纸库：语言切换 → 整棵选择器（含 render* 渲染器）重渲染
   const sel = useStore();
@@ -379,7 +403,7 @@ function WallpaperPicker() {
   // WE「已安装」文件夹：摊平成一维选项（层级用 depth 表达），并取当前选中夹子的成员集。
   // 选中的夹子**已经不在**宿主清单里（用户在 WE 里删了/改名了）⇒ 按「全部」处理 ——
   // 否则下拉会停在一个不存在的 id 上、网格永远空着，而用户看不出是为什么。
-  const folderOptions = flattenWallpaperFolders(sel.inventory.folders, 0, []);
+  const folderOptions = folderOptionsOf(sel.inventory.folders);
   const activeFolder = folderOptions.find((folder) => folder.id === sel.folderFilter) || null;
   const folderFilter = activeFolder ? activeFolder.id : "all";
   const folderWallpaperIds = activeFolder ? activeFolder.wallpaperIds : null;
@@ -405,7 +429,7 @@ function WallpaperPicker() {
   // aspect-ratio cards with overlapping rows don't fit the fixed-pitch model).
   const cdMode = sel.pickerLayout === "classic";
   const current = list.find((w) => w.id === sel.id) || null;
-  const uploadedList = list.filter((w) => isUploadedWallpaper(w) && !isDirWallpaper(w));
+  const uploadedList = uploadedListOf(list);
   const groups = sel.rotationGroups;
   const group = activeRotationGroup();
   const candidates = rotationCandidates();

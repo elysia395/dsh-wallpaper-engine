@@ -237,7 +237,7 @@ function hiddenWallpapers(wallpapers, hiddenIds) {
   return wallpapers.filter((w) => isHiddenWallpaper(w.id, hiddenIds));
 }
 
-function pickerModel(input) {
+function pickerModelCompute(input) {
   const list = input.wallpapers || [];
   const hiddenIds = input.hiddenIds || [];
   const ratingFilter = input.ratingFilter;
@@ -279,6 +279,52 @@ function pickerModel(input) {
     hiddenPageView: pageSlice(hiddenList, input.hiddenPage),
     editorPageView: pageSlice(editorList, input.editorPage),
   };
+}
+
+/**
+ * `pickerModel` 的单槽记忆化。
+ *
+ * 为什么：`pickerModel` 跑在设置页组件体里，每次 emit（改设置 / 搜索每键 / 切壁纸 /
+ * 2s 工坊轮询 / applySelection 风暴）都会重算 4 遍 O(库存 2600) filter + 1 遍分档循环，
+ * **且与当前页签无关**。它本身是纯函数（只读 input），所以按"输入引用 + 数组长度"缓存
+ * 一次就够；`inventory.wallpapers` / 过滤数组在 `loadInventory` / `setSetting` 时是**整体
+ * 替换**（不是原地改），`hiddenIds` 则有原地 push 的写路径 ⇒ 长度也纳入键。
+ *
+ * ⚠️ 单槽：两个调用方交替传不同 input 时退化为不缓存（正确性不受影响）。
+ * ⚠️ 新增 input 字段时必须同步加进键；漏一个的失效形态是"面板读到旧值"。
+ */
+let pickerModelCache = null;
+
+function pickerModel(input) {
+  const hiddenIds = input.hiddenIds;
+  const folderIds = input.folderWallpaperIds;
+  const c = pickerModelCache;
+  if (c
+    && c.wallpapers === input.wallpapers
+    && c.hiddenIds === hiddenIds
+    && c.hiddenLen === (hiddenIds ? hiddenIds.length : 0)
+    && c.search === input.search
+    && c.ratingFilter === input.ratingFilter
+    && c.typeFilter === input.typeFilter
+    && c.folderFilter === input.folderFilter
+    && c.folderIds === folderIds
+    && c.folderLen === (folderIds ? folderIds.length : 0)
+    && c.orientationFilter === input.orientationFilter
+    && c.page === input.page
+    && c.hiddenPage === input.hiddenPage
+    && c.editorPage === input.editorPage) {
+    return c.value;
+  }
+  const value = pickerModelCompute(input);
+  pickerModelCache = {
+    wallpapers: input.wallpapers, hiddenIds, hiddenLen: hiddenIds ? hiddenIds.length : 0,
+    search: input.search, ratingFilter: input.ratingFilter, typeFilter: input.typeFilter,
+    folderFilter: input.folderFilter, folderIds, folderLen: folderIds ? folderIds.length : 0,
+    orientationFilter: input.orientationFilter,
+    page: input.page, hiddenPage: input.hiddenPage, editorPage: input.editorPage,
+    value,
+  };
+  return value;
 }
 
 export {

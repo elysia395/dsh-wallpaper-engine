@@ -922,8 +922,33 @@ function groupWallpapers(group) {
       && !isHiddenWallpaper(w.id, selection.hiddenIds));
 }
 
+// 单槽缓存：rotationCandidates 在设置页渲染体、轮播排期、
+// 首张可用组与准备链里都会被调用；groupWallpapers 本身带 byId 缓存，但每个 id 仍要过
+// 分级/隐藏两个判据。输入侧全是"整体替换"的引用（loadInventory 换 wallpapers 数组、
+// setSetting 换过滤数组）；`hiddenIds` 有原地 push 的写路径 ⇒ 长度也纳入键；
+// 轮播组的 wallpaperIds 用 `group.wallpaperIds = next` 替换 ⇒ 它的引用也纳入键。
+let rotationCandidatesCache = null;
 function rotationCandidates() {
-  return groupWallpapers(activeRotationGroup());
+  const group = activeRotationGroup();
+  const list = selection.inventory.wallpapers;
+  const rating = selection.contentRatingFilter;
+  const hidden = selection.hiddenIds;
+  const groupIds = group && Array.isArray(group.wallpaperIds) ? group.wallpaperIds : null;
+  const c = rotationCandidatesCache;
+  if (c
+    && c.group === group
+    && c.groupIds === groupIds
+    && c.list === list
+    && c.rating === rating
+    && c.hidden === hidden
+    && c.hiddenLen === (hidden ? hidden.length : 0)) {
+    return c.value;
+  }
+  const value = groupWallpapers(group);
+  rotationCandidatesCache = {
+    group, groupIds, list, rating, hidden, hiddenLen: hidden ? hidden.length : 0, value,
+  };
+  return value;
 }
 
 function firstUsableGroup() {
