@@ -735,6 +735,90 @@ section('⑥ 过滤"本浏览器取不到的族名"：渲染期只读缓存 + �
     && perf.getEntriesByName('we-font-probe:run-start').length > 0);
   check('分批探测在 performance 时间线上留痕（`we-font-probe*`，trace 可按名字归因）',
     marksOk, marksOk ? '' : '没有标记（performance 缺席或没打）');
+
+  // ⑩ #506：严格隔离盒 + 显式暂停/恢复（保留进度，不重头跑）+ 面板关闭停止批标记
+  const { pauseFontProbe, resumeFontProbe, acquireFontProbeLease } = mod;
+  const PAUSE_LIST = Array.from({ length: 24 }, (_, i) => 'PauseFam ' + i);
+  const pauseWidths = {};
+  PAUSE_LIST.forEach((n, i) => { pauseWidths[n] = i % 3 === 0 ? { mono: 300, serif: 270 } : { mono: 300, serif: 300 }; });
+  const pbr = fakeBrowser(pauseWidths);
+  // 首批跑完前先放行一小步，再显式暂停
+  const releaseA = acquireFontProbeLease();
+  withDocument(pbr.doc, () => filterUsableSystemFonts(PAUSE_LIST));
+  await new Promise((r) => { setTimeout(r, 5); });
+  const boxesBeforePause = pbr.boxes.length;
+  releaseA(); // 租约归零 ⇒ 显式暂停
+  const marksAtPause = perf && perf.getEntriesByName ? perf.getEntriesByName('we-font-probe:batch-start').length : 0;
+  const spansAtPause = pbr.stats.spans;
+  await new Promise((r) => { setTimeout(r, 80); });
+  const marksAfterPauseWait = perf && perf.getEntriesByName ? perf.getEntriesByName('we-font-probe:batch-start').length : 0;
+  check('#506 暂停生效：面板关闭（租约归零）后不再产生新的 `we-font-probe:batch-start` 与 DOM 测量',
+    boxesBeforePause >= 1 && boxesBeforePause < Math.ceil(PAUSE_LIST.length / PROBE_BATCH)
+    && pbr.stats.spans === spansAtPause && marksAfterPauseWait === marksAtPause,
+    'before=' + boxesBeforePause + ' spans=' + spansAtPause + '->' + pbr.stats.spans);
+  check('#506 暂停不丢进度，且盒子启用 strict containment（隔绝重页整树重排）',
+    pbr.boxes[0] && pbr.boxes[0].style.contain === 'strict'
+    && withDocument(pbr.doc, () => filterUsableSystemFonts(PAUSE_LIST)).pending === true,
+    'contain=' + (pbr.boxes[0] && pbr.boxes[0].style.contain));
+  // 重开面板（再拿一次租约）：从断点续跑，总量守恒（不从 0 重跑！）
+  const releaseB = acquireFontProbeLease();
+  const pauseDone = await settleProbe(() => withDocument(pbr.doc, () => filterUsableSystemFonts(PAUSE_LIST)));
+  releaseB();
+  check('#506 重开后从断点续跑并测完：总 span 数恰好 = 24×2，不重头跑',
+    pauseDone.measured === true && pauseDone.fonts.length === 16 && pauseDone.skipped === 8
+    && pbr.stats.spans === PAUSE_LIST.length * 2,
+    'spans=' + pbr.stats.spans + ' kept=' + pauseDone.fonts.length);
+  // 负对照：若先 pauseFontProbe 再 resumeFontProbe，多租约下关闭其中一个不暂停另一个
+  const r1 = acquireFontProbeLease();
+  const r2 = acquireFontProbeLease();
+  const MULTI = Array.from({ length: 16 }, (_, i) => 'Multi ' + i);
+  const multiWidths = {};
+  MULTI.forEach((n) => { multiWidths[n] = { mono: 300, serif: 300 }; });
+  const mbr = fakeBrowser(multiWidths);
+  withDocument(mbr.doc, () => filterUsableSystemFonts(MULTI));
+  r1(); // 仍有 r2 活跃，不能暂停
+  const multiDone = await settleProbe(() => withDocument(mbr.doc, () => filterUsableSystemFonts(MULTI)));
+  r2();
+  check('#506 多租约共存：只关掉一个界面时探测继续完成',
+    multiDone.measured === true && multiDone.fonts.length === MULTI.length,
+    'kept=' + multiDone.fonts.length);
+  // 显式 pauseFontProbe / resumeFontProbe 自检，并恢复未暂停态以免污染后续独立沙箱测试
+  const DIRECT_PAUSE = ['DirectA', 'DirectB', 'DirectC', 'DirectD', 'DirectE'];
+  const dpWidths = {};
+  DIRECT_PAUSE.forEach((n) => { dpWidths[n] = { mono: 300, serif: 300 }; });
+  const dbr = fakeBrowser(dpWidths);
+  resumeFontProbe();
+  withDocument(dbr.doc, () => filterUsableSystemFonts(DIRECT_PAUSE));
+  pauseFontProbe();
+  const dpAfterPause = withDocument(dbr.doc, () => filterUsableSystemFonts(DIRECT_PAUSE));
+  resumeFontProbe();
+  const dpDone = await settleProbe(() => withDocument(dbr.doc, () => filterUsableSystemFonts(DIRECT_PAUSE)));
+  check('#506 显式 pauseFontProbe / resumeFontProbe 往返可恢复并完成探测',
+    dpAfterPause.pending === true && dpDone.measured === true && dpDone.fonts.length === DIRECT_PAUSE.length);
+
+  // ⑪ #506：浏览器 profile 持久缓存（第二次同清单零测量）
+  const savedLS = globalThis.localStorage;
+  const lsMap = {};
+  globalThis.localStorage = {
+    getItem: (k) => (k in lsMap ? lsMap[k] : null),
+    setItem: (k, v) => { lsMap[k] = String(v); },
+    removeItem: (k) => { delete lsMap[k]; },
+  };
+  try {
+    const CACHE_LIST = ['CacheFontA', 'CacheFontB'];
+    const cbr1 = fakeBrowser({ CacheFontA: { mono: 300, serif: 300 }, CacheFontB: { mono: 300, serif: 280 } });
+    withDocument(cbr1.doc, () => filterUsableSystemFonts(CACHE_LIST));
+    const c1 = await settleProbe(() => withDocument(cbr1.doc, () => filterUsableSystemFonts(CACHE_LIST)));
+    const cbr2 = fakeBrowser({ CacheFontA: { mono: 300, serif: 300 }, CacheFontB: { mono: 300, serif: 280 } });
+    // 传新数组实例（模拟刷新页面后重新从宿主拉回同清单）
+    const c2 = withDocument(cbr2.doc, () => filterUsableSystemFonts(CACHE_LIST.slice()));
+    check('#506 profile 持久缓存命中：同清单新实例零测量直接返回已筛结论',
+      c1.measured === true && c2.pending === undefined && c2.measured === true
+      && JSON.stringify(c2.fonts) === JSON.stringify(['CacheFontA']) && cbr2.stats.rects === 0,
+      'rects=' + cbr2.stats.rects);
+  } finally {
+    if (savedLS === undefined) delete globalThis.localStorage; else globalThis.localStorage = savedLS;
+  }
 }
 
 // ── ⑦ 全局字族那两条腿（纯计算：typography.js）───────────────────────────────

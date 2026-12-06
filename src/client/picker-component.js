@@ -349,11 +349,18 @@ function WallpaperPicker() {
   }, [pickerCodeWrap]);
 
   // 本机字体清单的触发点**两处都有**（三次修订）：切到「字体与排版」子页签或展开字体节即预拉系统字体清单。
+  const pickerFontUiActive = activeTab === "appearance"
+    && (pickerAppearanceSubTab === "typography" || (pickerFontOpen && sel.fontCustom));
   React.useEffect(() => {
-    if (activeTab === "appearance" && (pickerAppearanceSubTab === "typography" || (pickerFontOpen && sel.fontCustom))) {
+    if (pickerFontUiActive) {
       ensureSystemFonts(false);
     }
-  }, [activeTab, pickerAppearanceSubTab, pickerFontOpen, sel.fontCustom]);
+  }, [pickerFontUiActive]);
+  // #506：字体节卸载或设置窗关闭时显式暂停字体可用性探测（保留已测进度，重开时从断点续跑）。
+  React.useEffect(() => {
+    if (!pickerFontUiActive || typeof acquireFontProbeLease !== "function") return undefined;
+    return acquireFontProbeLease();
+  }, [pickerFontUiActive]);
 
   // 侧栏深链（快捷播放面板底栏的「更多外观设置 ›」/「更多播放设置 ›」）：请求"打开
   // 设置页后停在哪一页"。打开对话框由 src/ui/sidebar-right.js 的 DOM 路径负责，这里只管

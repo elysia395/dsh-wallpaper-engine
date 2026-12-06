@@ -1177,6 +1177,22 @@
     //   ② 复量按 [120,320,640] 三拍覆盖动画尾巴（本壳收起实测 ~200ms 级）；若将来动画 >640ms
     //      且不产生 transitionend/animationend（如 WAAPI element.animate），要延长最后一拍。
     const ecoRootRef = React.useRef(null);
+    const qpFontTabActive = qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom));
+    const qpVisibleRef = React.useRef(false);
+    const qpFontTabActiveRef = React.useRef(false);
+    qpFontTabActiveRef.current = qpFontTabActive;
+    const qpFontLeaseRef = React.useRef(null);
+    const syncQpFontProbeLease = () => {
+      const shouldRun = qpVisibleRef.current && qpFontTabActiveRef.current;
+      if (shouldRun) {
+        if (!qpFontLeaseRef.current && typeof acquireFontProbeLease === "function") {
+          qpFontLeaseRef.current = acquireFontProbeLease();
+        }
+      } else if (qpFontLeaseRef.current) {
+        try { qpFontLeaseRef.current(); } catch { /* ignore */ }
+        qpFontLeaseRef.current = null;
+      }
+    };
     React.useEffect(() => {
       const root = ecoRootRef.current;
       if (!root) return undefined;
@@ -1197,7 +1213,11 @@
           return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
         } catch { return false; }
       };
-      const apply = () => { weSetEcoDraw(onScreen() && shown()); };
+      const apply = () => {
+        weSetEcoDraw(onScreen() && shown());
+        qpVisibleRef.current = onScreen() && shown();
+        syncQpFontProbeLease();
+      };
       // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
       // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
       const timers = new Set();
@@ -1241,6 +1261,8 @@
         } catch { /* ignore */ }
         for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
         timers.clear();
+        qpVisibleRef.current = false;
+        syncQpFontProbeLease();
         weSetEcoDraw(false);
       };
     }, []);
@@ -1249,10 +1271,11 @@
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
     // macOS 实测 ~10s，收起态下拉根本不可见，不付）。TTL 内是空操作。
     React.useEffect(() => {
-      if (qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom))) {
+      if (qpFontTabActive) {
         ensureSystemFonts(false);
       }
-    }, [qpTab, qpAppearanceSubTab, fontOpen, sel.fontCustom]);
+      syncQpFontProbeLease();
+    }, [qpFontTabActive]);
     const switchView = (v) => {
       if (v === view) return;
       setView(v);
