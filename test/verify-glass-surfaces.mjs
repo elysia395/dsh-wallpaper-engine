@@ -2563,13 +2563,26 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       overflow: 'visible', overflowX: 'visible', overflowY: 'visible',
       position: 'relative', zIndex: '5', borderRadius: '0px',
     });
+    const listeners = new Map();
+    const addListener = (name, cb) => {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(cb);
+    };
     const win = {
       innerWidth: 1000, innerHeight: 1000,
       CSS: { supports: () => true },
       ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
       MutationObserver: class { observe() {} disconnect() {} },
-      requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
-      addEventListener: () => {}, removeEventListener: () => {},
+      // 桩里的 rAF 同步执行并返回 null：真浏览器的 id 是在回调之后才被赋值的，
+      // 同步桩若返回 0/1 会把回调里清掉的 state.frame 又写成"有事在排队"，闸判据会被误挡。
+      requestAnimationFrame: (cb) => { if (typeof cb === 'function') cb(0); return null; },
+      cancelAnimationFrame: () => {},
+      // #485 v2：闸内那一轮走 requestIdleCallback → rAF，桩里都同步执行，便于断言"整轮跳过"。
+      requestIdleCallback: (cb) => { if (typeof cb === 'function') cb(); return 1; },
+      cancelIdleCallback: () => {},
+      // 桩里定时器一律不执行：闸的兜底定时器不该在断言里偷偷再跑一轮。
+      setTimeout: () => 0, clearTimeout: () => {},
+      addEventListener: addListener, removeEventListener: () => {},
       getComputedStyle: (target, pseudo) => (pseudo ? { content: 'normal' } : (opts.unsafeExtra ? { ...elStyle(), position: 'static' } : elStyle())),
     };
     const el = {
@@ -2615,7 +2628,7 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       documentElement: { nodeType: 1, closest: () => null },
       querySelector: (sel) => (sel === '#plugin-card' ? el : sel === SETTINGS_SEL ? dialog : null),
       querySelectorAll: (sel) => (sel === '#plugin-card' ? [el] : sel === SETTINGS_SEL ? [dialog] : []),
-      addEventListener: () => {}, removeEventListener: () => {},
+      addEventListener: addListener, removeEventListener: () => {},
     };
     el.ownerDocument = doc;
     dialog.ownerDocument = doc;
@@ -2631,7 +2644,8 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       + '\nreturn { syncGlassSurfaces, disposeGlassSurfaces, weGlassSurfaceStatus }; }')(scope);
     const selection = {};
     return {
-      el, body, dialog, status: mod.weGlassSurfaceStatus,
+      el, body, dialog, doc, status: mod.weGlassSurfaceStatus,
+      dispatch: (name) => { for (const cb of listeners.get(name) || []) cb(); },
       sync: (patch) => { Object.assign(selection, patch); mod.syncGlassSurfaces(selection); },
       dispose: mod.disposeGlassSurfaces,
     };
@@ -2865,6 +2879,77 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       && /--dsw-alias-bg-layer-1:/.test(r.body)));
   const synthPlain = { body: 'background-color: transparent;' };
   check('negative control: 透明底的合成规则会被 ㉖a 判红', !/background-color:\s*rgb\(/.test(synthPlain.body));
+
+  // ── ㉚ #485 v2：隐藏不拆、回到可见只跑一轮、干净时一轮都不跑 ─────────────────
+  // 上一轮的 #487 只砍掉了 `getClientRects` 候选判据，实测每轮仍有 0.6–0.78s 的强制布局，
+  // 而且一次切回要跑 3–4 轮（visibilitychange / ResizeObserver / mutation / emit 链各排一轮），
+  // 叠出 1.5–3.5s 冻结。这一组钉三件事，缺一条都会回到老症状：
+  //   a  隐藏时**不再**摘标记 / 拆装饰根 / 断开 ResizeObserver —— 那些写让布局变脏，
+  //      回到前台的第一笔几何读就得为整份 52k 节点文档补一次布局；
+  //   b  回到可见后的那一轮是**延后**的（空闲/窗口结束），第一帧不做同步几何测量；
+  //   c  隐藏期间没变脏时，那一轮整轮跳过（零几何读、零 DOM 写）。
+  console.log('\n㉚ #485 v2 隐藏不拆 / 回到可见单轮 / 干净时零几何读');
+  {
+    const gateSrc = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-surfaces.js'), 'utf8');
+    const hideBranch = (/listen\(document, "visibilitychange", \(\) => \{([\s\S]*?)\n {4}\}\);\n {2}\}/.exec(gateSrc) || ['', ''])[1];
+    const hidePart = hideBranch.split('} else {')[0];
+    check('㉚a 隐藏分支不再摘标记 / 拆根 / 断观察者（旧写法会让布局变脏）',
+      hidePart.length > 0
+      && !/weSurfaceUnmark\(record\)/.test(hidePart)
+      && !/state\.root\.remove\(\)/.test(hidePart)
+      && !/state\.resize\.disconnect\(\)/.test(hidePart)
+      && /state\.viewport = \{ w: win\.innerWidth/.test(hidePart),
+      hidePart.length ? hidePart.replace(/\s+/g, ' ').slice(0, 120) : '隐藏分支没匹配到（锚点漂移）');
+    check('㉚b 回到可见先排"闸内那一轮"（空闲/窗口结束），不在第一帧同步测几何',
+      /state\.visibleAt = nowMs\(\);/.test(gateSrc)
+      && /state\.scheduleGatedRound\(\);/.test(gateSrc)
+      && /requestIdleCallback\(run, \{ timeout: WE_VISIBLE_IDLE_MS \}\)/.test(gateSrc)
+      && !/state\.visibleAt = [\s\S]{0,200}?\n\s+state\.schedule\(\);/.test(gateSrc));
+    check('㉚c 闸内所有入口共用一轮（gateDone / 尾轮），且干净时整轮跳过',
+      /if \(state\.gateDone\) state\.scheduleTrailingRound\(\);/.test(gateSrc)
+      && /else state\.scheduleGatedRound\(\);/.test(gateSrc)
+      && /if \(opts && opts\.resume && !state\.geomDirty\) \{/.test(gateSrc)
+      && /weSurfaceSameCandidates\(state\)/.test(gateSrc)
+      && /state\.geomDirty = true;/.test(gateSrc)
+      // 化妆变更（class/style）不得单独把几何判脏 —— 否则每次切回都要付一次全量布局。
+      && /if \(!cosmetic\) state\.geomDirty = true;/.test(gateSrc));
+
+    // 运行级：真的造一个"已装饰好"的状态，然后隐藏 → 回到可见，数几何读次数。
+    const gateRun = runSurfaces(SURF_SRC);
+    gateRun.sync({ extraGlassSelectors: '#plugin-card' });
+    const markedBefore = gateRun.el.getAttribute('data-we-surface-runtime');
+    let reads = 0;
+    const countRect = (node) => {
+      const orig = node.getBoundingClientRect.bind(node);
+      node.getBoundingClientRect = () => { reads += 1; return orig(); };
+    };
+    countRect(gateRun.el); countRect(gateRun.dialog); countRect(gateRun.body);
+    gateRun.doc.hidden = true;
+    gateRun.dispatch('visibilitychange');
+    check('㉚d 隐藏时标记留在原位（不再摘掉，这是"回来不用重建"的前提）',
+      markedBefore === 'extra' && gateRun.el.getAttribute('data-we-surface-runtime') === 'extra',
+      '实际=' + String(gateRun.el.getAttribute('data-we-surface-runtime')));
+    gateRun.doc.hidden = false;
+    reads = 0;
+    gateRun.dispatch('visibilitychange');
+    check('㉚e 回到可见且隐藏期间没变化 ⇒ 闸内那一轮整轮跳过（0 次几何读）',
+      reads === 0, '几何读=' + reads);
+    // 负对照：把隐藏分支改回旧写法（摘标记 + 拆根），㉚d 必须判红 —— 证明判据有牙。
+    const legacyHide = '        for (const record of state.records.values()) weSurfaceUnmark(record);\n'
+      + '        state.resize.disconnect(); state.observed.clear();\n'
+      + '        if (state.root) { state.root.remove(); state.root = null; }\n';
+    const legacyGate = SURF_SRC.replace(
+      '        clearGate();\n        state.gateDone = false;',
+      '        clearGate();\n        state.gateDone = false;\n' + legacyHide,
+    );
+    const legacyRun = runSurfaces(legacyGate);
+    legacyRun.sync({ extraGlassSelectors: '#plugin-card' });
+    legacyRun.doc.hidden = true;
+    legacyRun.dispatch('visibilitychange');
+    check('negative control: 隐藏分支写回旧的"摘标记 + 拆根"会被㉚d 判红（判据不是恒真）',
+      legacyGate !== SURF_SRC
+      && legacyRun.el.getAttribute('data-we-surface-runtime') === null);
+  }
 
   // ── ㉗ HoverCard 玻璃只认唯一的直接子 div ───────────────────────────────────
   // 回归：> div 会把宿主 TurnUsagePanel（title / titleRule 两个 div）和第三方弹层
