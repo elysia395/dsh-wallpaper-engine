@@ -48,7 +48,10 @@
 
 /** 清单的本地缓存键（与设置/字体集的缓存分开：三者真源不同，混在一起会互相顶掉）。 */
 const SYSTEM_FONTS_CACHE_KEY = "we-system-fonts";
-/** 探测结论的浏览器 profile 持久缓存键（#506）：同一份系统字体清单 + 同浏览器内核只付一次测量成本。 */
+/** 探测结论的浏览器 profile 持久缓存键（#506）：同一份系统字体清单 + 同浏览器内核只付一次测量成本。
+ *  没有 TTL：签名 = 清单逐字内容 + UA，只有两者之一变化才失效；显式 `?refresh=1` 会清掉它。
+ *  已知取舍（不改行为，只记口径）：族名列表不变、字体文件本身被卸载/损坏时会沿用到下一次刷新 ——
+ *  属于极少数场景，真排查时点一次「重新扫描」即可。 */
 const FONT_PROBE_CACHE_KEY = "we-font-probe-cache-v1";
 /** 客户端侧的"别每次开面板都问"窗口：宿主那边有更长的 TTL，这里只是省一次请求。 */
 const SYSTEM_FONTS_TTL_MS = 10 * 60 * 1000;
@@ -293,6 +296,9 @@ function measureFontBatch(doc, names) {
   box.style.top = '0';
   box.style.visibility = 'hidden';   // 仍然参与布局（`display:none` 量不出宽度）
   // #506：严格隔离盒内样式与布局重排，防止在 52k 节点重页上每次探测都触发整页布局。
+  // 固定 2000×1000 是 `contain: strict` 的尺寸 containment 要求的（不能靠内容撑开）；
+  // 盒子里的行是 `white-space: nowrap`，量的是每个 span 的 getBoundingClientRect().width，
+  // 所以这个宽度不会改变测量结果，只保证布局在盒内完成。
   box.style.contain = 'strict';
   box.style.width = '2000px';
   box.style.height = '1000px';

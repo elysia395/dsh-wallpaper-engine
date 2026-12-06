@@ -421,12 +421,32 @@ function WallpaperPicker() {
       return fallback || root.parentElement || null;
     };
     let activeScroller = null;
+    let scrollRaf = 0;
+    // 滚动热路径只算几何：不再每个 scroll 事件都走一遍祖先链 + getComputedStyle
+    //（那等于每帧一次强制样式解析）。容器本身很稳定，只在初始化 / resize / RO 时重找。
+    const applyHasMore = () => {
+      const hasMore = Boolean(activeScroller
+        && typeof activeScroller.scrollHeight === "number"
+        && typeof activeScroller.clientHeight === "number"
+        && activeScroller.clientHeight > 0
+        && (activeScroller.scrollHeight - (activeScroller.scrollTop || 0) - activeScroller.clientHeight > 12));
+      setCanScrollDown((prev) => (prev === hasMore ? prev : hasMore));
+    };
+    const onScroll = () => {
+      if (scrollRaf) return;
+      if (typeof requestAnimationFrame !== "function") { applyHasMore(); return; }
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        applyHasMore();
+      });
+    };
+    /** 重找滚动容器（只在初始化 / resize / ResizeObserver 时调用；滚动事件不调用它）。 */
     const measureScroll = () => {
       const sc = findScroller();
       if (sc !== activeScroller) {
         if (activeScroller) {
           try {
-            activeScroller.removeEventListener("scroll", measureScroll);
+            activeScroller.removeEventListener("scroll", onScroll);
             if (activeScroller.removeAttribute) activeScroller.removeAttribute("data-we-settings-scroller");
           } catch { /* ignore */ }
         }
@@ -435,16 +455,11 @@ function WallpaperPicker() {
         if (activeScroller) {
           try {
             if (activeScroller.setAttribute) activeScroller.setAttribute("data-we-settings-scroller", "1");
-            activeScroller.addEventListener("scroll", measureScroll, { passive: true });
+            activeScroller.addEventListener("scroll", onScroll, { passive: true });
           } catch { /* ignore */ }
         }
       }
-      const hasMore = Boolean(activeScroller
-        && typeof activeScroller.scrollHeight === "number"
-        && typeof activeScroller.clientHeight === "number"
-        && activeScroller.clientHeight > 0
-        && (activeScroller.scrollHeight - (activeScroller.scrollTop || 0) - activeScroller.clientHeight > 12));
-      setCanScrollDown((prev) => (prev === hasMore ? prev : hasMore));
+      applyHasMore();
     };
     measureScroll();
     let rafId = 0;
@@ -459,11 +474,12 @@ function WallpaperPicker() {
     window.addEventListener("resize", measureScroll);
     return () => {
       if (rafId && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+      if (scrollRaf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(scrollRaf);
       if (ro) ro.disconnect();
       window.removeEventListener("resize", measureScroll);
       if (activeScroller) {
         try {
-          activeScroller.removeEventListener("scroll", measureScroll);
+          activeScroller.removeEventListener("scroll", onScroll);
           if (activeScroller.removeAttribute) activeScroller.removeAttribute("data-we-settings-scroller");
         } catch { /* ignore */ }
       }
