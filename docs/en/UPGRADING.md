@@ -61,7 +61,12 @@ The plugin shows a one-time in-app notice per release; missing it is harmless.
   hit again** (source deleted, source mtime changed, or key-version prefix expired). The sweep is
   **conservative**:
   - if any source cannot be read (enumeration / stat failure) ⇒ **the whole round is skipped**, leaving the
-    garbage rather than deleting something in use;
+    garbage rather than deleting something in use; the same applies when a Steam library or the
+    storage-location directory is **offline / the drive is unplugged / temporarily unreadable**
+    (cleanup is only delayed — the next round after it comes back will collect it);
+  - each round has a **deletion cap** (2 GiB by default): it stops once the cap is used up and the
+    remaining orphans are reclaimed on a later start, so a huge directory cannot stall startup by
+    deleting tens of thousands of files at once;
   - `cache/live-frames/` (the start-up placeholder for web wallpapers) is **never touched** — its keys carry
     no mtime and it is overwritten in place, so sorting by "least recently re-captured" would delete exactly
     the copy most likely still in use;
