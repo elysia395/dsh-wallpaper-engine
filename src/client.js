@@ -716,6 +716,22 @@ function prefetchInventoryOnce() {
   try { inventoryBootPrefetch = apiJson(INVENTORY_URL); } catch { inventoryBootPrefetch = null; }
   return inventoryBootPrefetch;
 }
+// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值**。
+// 为什么不能只看 id：宿主对场景内嵌 MP4 的探测是后台异步的（首次 `/inventory` 返回
+// `sceneVideo: null` = "还没探完"），探测完成后重拉清单**只改字段、不改 id** —— 只按 id
+// 判"没变"会让静默补拉把晚到的 video URL 吞掉；把真值纳入签名才能既让静默路径不漏更新、
+// 又让"确实没变"的补拉一次 emit 都不发。
+function inventorySignature(inv) {
+  const list = (inv && inv.wallpapers) || [];
+  let sig = "";
+  for (const w of list) {
+    sig += String(w.id || "") + "\u0002";
+    if (w.type === "scene") sig += w.sceneVideo ? "1" : "0";
+    sig += "\u0001";
+  }
+  return sig;
+}
+
 async function loadInventory(opts) {
   // silent = 后台轮询：不亮 loading、清单没变就一个 emit 都不发（见 invWatch 的调用点）。
   // 手动刷新 / 上传完成 / 设置页重拉仍走默认路径，loading 与重渲染照旧。
@@ -822,10 +838,15 @@ async function loadInventory(opts) {
     setTransient("_invIds", nextIds);
     setTransient("editorPage", 0);
   }
+  // 静默路径要判"内容真变没变"：id 集合之外还要看**晚到字段**（场景 sceneVideo 探测结果），
+  // 否则补拉把 video URL 带回来时会被下面的早退吞掉（见 inventorySignature 的注释）。
+  const prevSig = selection._invSig || "";
+  const nextSig = inventorySignature(next);
+  if (prevSig !== nextSig) setTransient("_invSig", nextSig);
   // 轮询（silent）且清单没变 ⇒ 到此为止：不重算选择、不 emit。
   // revalidateSelection → applySelection 会 cancelRotationPrepare() + disposePreparedMedia()，
   // 每 30s 一次会把正在准备的轮播过场掐掉；面板也会跟着重渲染（评审）。
-  if (silent && prevIds === nextIds) return;
+  if (silent && prevIds === nextIds && prevSig === nextSig) return;
 
   // Rotation groups: validate the active one and seed a first group from a
   // playable Wallpaper Engine playlist when the user has none yet (so the
@@ -884,7 +905,10 @@ function scheduleSceneVideoResync() {
   sceneVideoResyncTimer = window.setTimeout(() => {
     sceneVideoResyncTimer = null;
     sceneVideoResyncedKey = key; // 先记账：这次补拉不会再排一个定时器
-    loadInventory().catch(() => { /* 失败保持现状，用户仍可手动刷新 */ });
+    // 补拉走**静默**：它只补"晚到的 sceneVideo 真值"，不该亮加载态、也不该在没补到东西时
+    // 惊动面板；silent 的"没变就早退"已把 sceneVideo 真值纳入签名（inventorySignature），
+    // 所以真有晚到结果时依旧会更新（见 loadInventory 末尾的同名签名判定）。
+    loadInventory({ silent: true }).catch(() => { /* 失败保持现状，用户仍可手动刷新 */ });
   }, SCENE_VIDEO_RESYNC_MS);
 }
 
