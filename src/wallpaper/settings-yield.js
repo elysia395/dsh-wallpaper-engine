@@ -60,7 +60,7 @@ function syncSettingsYield() {
   if (typeof document === "undefined" || !document.body) return false;
   var body = document.body;
   if (typeof body.hasAttribute !== "function" || typeof body.setAttribute !== "function") return false;
-  var should = false;
+  var should;
   try {
     should = body.hasAttribute("data-we-glass-page")
       && document.querySelector(SETTINGS_DIALOG_SELECTOR) !== null;
