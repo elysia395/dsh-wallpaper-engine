@@ -3767,6 +3767,11 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
         /const switchQpWallpaperSub = \(id\) =>/.test(qpCode)
           && /localStorage\.setItem\(QP_WALLPAPER_SUB_KEY, id\)/.test(qpCode)
           && /switchQpWallpaperSub/.test(qpCode));
+      // 属性档 ↔ 面板开关的同步必须**双向**：只在"有属性"时开、不在"没属性"时收，
+      // 会让侧栏说「这张壁纸没有可调属性」而设置页那边开关仍开着 —— 两个壳读到两个事实。
+      // （自动轮播切到视频壁纸时就会走到这条，不需要用户主动操作。）
+      check('属性档在「这张壁纸没有可调属性」时把面板开关一起收掉（两个壳不打架）',
+        qpCode.includes('else if (!propsAvailable && userPropsPanelOpen()) closeUserPropsPanel();'));
     }
     // ⚠️ 血泪判据：**面板渲染器必须是模块级声明**，不能是 `apply()` 里的闭包。
     //    `src/ui/sidebar-right.js` 是 prelude（在 `apply()` **之前**求值），它注册的渲染回调

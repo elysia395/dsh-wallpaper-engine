@@ -1312,6 +1312,9 @@
       if (qpTab !== "wallpaper") return;
       if (qpWallpaperSub === "props") {
         if (propsAvailable && !userPropsPanelOpen()) openUserPropsPanel();
+        // 当前壁纸**没有可调属性**（图片 / 视频，或自动轮播切走了）⇒ 面板开关也要一起收：
+        // 否则侧栏说「这张壁纸没有可调属性」、设置页那边开关还是开着的，两个壳读到两个事实。
+        else if (!propsAvailable && userPropsPanelOpen()) closeUserPropsPanel();
       } else if (userPropsPanelOpen()) {
         closeUserPropsPanel();
       }
