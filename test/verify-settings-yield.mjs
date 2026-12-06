@@ -41,6 +41,7 @@ const check = (name, fn) => {
 };
 
 const YIELD_SRC = readFileSync(join(ROOT, 'src', 'wallpaper', 'settings-yield.js'), 'utf8');
+const EFFECTS = readFileSync(join(ROOT, 'src', 'effects.js'), 'utf8');
 const CLIENT = clientText();
 const I18N = readFileSync(join(ROOT, 'src', 'i18n', 'i18n-copy-core.js'), 'utf8');
 const GLASS_CSS = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-css.js'), 'utf8');
@@ -129,6 +130,12 @@ check('6. dispose 摘标记（否则卸载/停用后壁纸永远暂停）', () =
   assert.equal(s.attrs.has('data-we-settings-yield'), false);
 });
 
+check('6b. clearEffects 真的调用 disposeSettingsYield（否则停用/HMR 后 observer 与 focusin 监听不注销）', () => {
+  const clear = /function clearEffects\(\)[\s\S]*?\n\}/.exec(EFFECTS);
+  assert.ok(clear, 'clearEffects 没匹配到');
+  assert.match(clear[0], /if \(typeof disposeSettingsYield === "function"\) disposeSettingsYield\(\);/);
+});
+
 // ── 接线：标记被谁读、CSS 是否真有降霜规则 ──────────────────────────────────
 check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/恢复的唯一通路）', () => {
   assert.match(CLIENT, /if \(settingsYieldActive\(\)\) return weT\("设置窗口打开\(壁纸让路\)"\);/);
@@ -148,6 +155,15 @@ check('9. 让路判据不读玻璃恒挂门控 data-we-glass-window', () => {
   assert.ok(fn, 'syncSettingsYield 没匹配到');
   assert.match(fn[0], /data-we-glass-page/);
   assert.doesNotMatch(fn[0], /data-we-glass-window/);
+});
+
+check('10. applyEffects 装 observer、且拖动期不再每次全文档查 :has()', () => {
+  assert.match(EFFECTS, /installSettingsYieldWatch\(\);/);
+  assert.match(EFFECTS, /if \(!live\) refreshSettingsYield\(\{ throttle: true \}\);/);
+});
+
+check('11. applyEffects 的兜底复核带 500ms 节流（observer 仍即时）', () => {
+  assert.match(YIELD_SRC, /if \(opts && opts\.throttle && now - settingsYieldProbeAt < 500\) return;/);
 });
 
 check('negative control: 判据写成数据恒挂的 data-we-glass-window 时，"玻璃关着也让路"会判红', () => {

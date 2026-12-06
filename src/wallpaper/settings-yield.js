@@ -39,6 +39,8 @@ var SETTINGS_DIALOG_SELECTOR = '[role="dialog"]:has([data-slot="settings.section
 
 var settingsYieldObserver = null;
 var settingsYieldInstalled = false;
+var settingsYieldProbeAt = 0;
+var settingsYieldFocusBound = false;
 
 /** 当前是否处于"设置窗让路"状态。热路径只读一个属性，不做选择器查询。
  *  静态 DOM 桩（守卫/兼容 harness）的 body 不一定有 hasAttribute ⇒ 取不到就按"不在让路"。 */
@@ -75,12 +77,24 @@ function syncSettingsYield() {
   return true;
 }
 
-/** 复核并在状态变化时 emit（emit → applyEffects/同步播放态，与其它设置的路径一致）。 */
-function refreshSettingsYield() {
+/** 复核并在状态变化时 emit（emit → applyEffects/同步播放态，与其它设置的路径一致）。
+ *  `throttle` 只给 applyEffects 的高频兜底用：observer / 首次安装必须立即复核；applyEffects
+ *  在拖动与流式 emit 上很密，500ms 一次足够兜住 observer 漏掉的挂载，又不会每次 emit 都
+ *  对 52k 节点文档跑一遍 `:has()`。 */
+function refreshSettingsYield(opts) {
+  var now = Date.now();
+  if (opts && opts.throttle && now - settingsYieldProbeAt < 500) return;
+  settingsYieldProbeAt = now;
   if (!syncSettingsYield()) return;
   try {
     if (typeof emit === "function") emit();
   } catch (e) { /* emit 失败不影响下一次复核 */ }
+}
+
+/** 焦点进入页面时低频补一次：宿主若把设置窗放在常驻 portal 根里（只切 hidden/open），
+ *  body 的 childList 不会响；focusin 是这类挂载最便宜的外部信号。 */
+function settingsYieldOnFocus() {
+  refreshSettingsYield({ throttle: true });
 }
 
 /**
@@ -103,6 +117,12 @@ function installSettingsYieldWatch() {
   } catch (e) {
     settingsYieldObserver = null;
   }
+  try {
+    if (typeof document.addEventListener === "function" && !settingsYieldFocusBound) {
+      document.addEventListener("focusin", settingsYieldOnFocus, true);
+      settingsYieldFocusBound = true;
+    }
+  } catch (e) { /* 老引擎没有 focusin ⇒ 只靠 observer + applyEffects 兜底 */ }
   refreshSettingsYield();
 }
 
@@ -112,7 +132,14 @@ function disposeSettingsYield() {
     try { settingsYieldObserver.disconnect(); } catch (e) { /* ignore */ }
     settingsYieldObserver = null;
   }
+  if (settingsYieldFocusBound) {
+    try {
+      if (typeof document.removeEventListener === "function") document.removeEventListener("focusin", settingsYieldOnFocus, true);
+    } catch (e) { /* ignore */ }
+    settingsYieldFocusBound = false;
+  }
   settingsYieldInstalled = false;
+  settingsYieldProbeAt = 0;
   try {
     if (typeof document !== "undefined" && document.body) document.body.removeAttribute(SETTINGS_YIELD_ATTR);
   } catch (e) { /* ignore */ }
