@@ -56,6 +56,13 @@ let thinkingObserver = null;
 let thinkingQuoteTimer = null;
 let thinkingQuoteIdx = 0;
 let thinkingPatching = false;
+// 合帧句柄（0 = 当前没有排队）与「上一次修补时页面上有没有运行行」。
+// 后者让 3.6s 轮播在没有任何运行行时直接返回，不做全文档查询。
+let thinkingAdornFrame = 0;
+let thinkingRowsSeen = false;
+// 上一次同步修补时的「思考态相关设置」指纹：emit 很频繁，但只有这些字段变了才需要
+// 重做一次全文档修补（其余 emit 交给观察者/轮播定时器）。
+let thinkingSettingsSig = "";
 const thinkingOrigTextMap = typeof WeakMap === "function" ? new WeakMap() : null;
 const thinkingOrigShimmerMap = typeof WeakMap === "function" ? new WeakMap() : null;
 
@@ -245,7 +252,11 @@ function adornRunningStatuses(root) {
   const scope = root || (typeof document !== "undefined" ? document : null);
   if (!scope || typeof scope.querySelectorAll !== "function") return;
   const rows = scope.querySelectorAll(THINKING_ROW_SELECTOR);
-  if (!rows || !rows.length) return;
+  // 「整页有没有运行行」只由整页口径更新（调用方都传 document）：
+  // 轮播定时器靠它早退；按子树调用的未来场景不会误清。
+  const wholePage = !root || root === (typeof document !== "undefined" ? document : null);
+  if (!rows || !rows.length) { if (wholePage) thinkingRowsSeen = false; return; }
+  if (wholePage) thinkingRowsSeen = true;
   const iconInfo = resolveActiveThinkingIcon();
   if (!iconInfo) return;
   const quotes = getThinkingWhaleQuotes();
@@ -304,6 +315,72 @@ function restoreRunningStatuses() {
   }
 }
 
+// ── 变更相关性判据 + 合帧（性能）────────────────────────────────────────────
+// 旧实现：观察 `documentElement` 全子树（childList + characterData + attributes），
+// 每个变更批次都同步 `adornRunningStatuses(document)` —— 先全文档
+// `querySelectorAll("[data-chat-running]")`，命中行再 TreeWalker 全文替换。
+// 流式输出期间正文每帧都在变（characterData 批次 20–60Hz），于是「每个 token 一批」
+// 都要一次全文档查询；输入框打字（attributes/characterData）同理。
+//
+// 现在：① 先用**变更记录本身**做廉价判据（记录目标是否在运行行内 / 增删节点里有没有运行行），
+// 正文流式（不在运行行内）直接返回；② 命中的批次用 rAF 合帧，一帧最多修补一次；
+// ③ 页隐藏时不修补（rAF 本就不跑，回前台由轮播定时器/下一次变更补齐）。
+// 判据只看记录、不做全文档查询 —— 修补的**语义不变**：标签/图标该何时更新还何时更新。
+function thinkingTargetInRow(target) {
+  if (!target) return false;
+  const el = target.nodeType === 1 ? target : target.parentElement;
+  if (!el) return false;
+  try {
+    if (el.matches && el.matches(THINKING_ROW_SELECTOR)) return true;
+    return !!(el.closest && el.closest(THINKING_ROW_SELECTOR));
+  } catch { return false; }
+}
+function thinkingNodeBearsRow(node, deep) {
+  if (!node || node.nodeType !== 1) return false;
+  try {
+    if (node.matches && node.matches(THINKING_ROW_SELECTOR)) return true;
+    return !!(deep && node.querySelector && node.querySelector(THINKING_ROW_SELECTOR));
+  } catch { return false; }
+}
+function thinkingMutationsRelevant(records) {
+  if (!records || !records.length) return false;
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    if (thinkingTargetInRow(rec.target)) return true;
+    if (rec.type !== "childList") continue;
+    const added = rec.addedNodes, removed = rec.removedNodes;
+    // 新增子树里可能带着新出现的运行行（行是整体挂载的）⇒ 需要修补。
+    for (let j = 0; added && j < added.length; j++) if (thinkingNodeBearsRow(added[j], true)) return true;
+    // 被移除的节点可能已断连 ⇒ 只按节点自身判，不深入子树。
+    for (let j = 0; removed && j < removed.length; j++) if (thinkingNodeBearsRow(removed[j], false)) return true;
+  }
+  return false;
+}
+function scheduleThinkingAdorn() {
+  if (thinkingPatching) return;
+  if (typeof requestAnimationFrame !== "function") { adornRunningStatuses(document); return; }
+  if (thinkingAdornFrame) return;
+  thinkingAdornFrame = requestAnimationFrame(() => {
+    thinkingAdornFrame = 0;
+    if (thinkingPatching) return;
+    try { adornRunningStatuses(document); } catch { /* ignore */ }
+  });
+}
+
+/** 思考态相关设置的廉价指纹（只读 selection，不做 DOM 查询）。 */
+function thinkingSettingsSigOf() {
+  try {
+    const s = (typeof selection !== "undefined" && selection) || {};
+    return [
+      s.thinkingIndicatorEnabled === false ? "0" : "1",
+      String(s.thinkingIndicatorMode || ""),
+      String(s.thinkingIndicatorFile || ""),
+      String(Number(s.thinkingIndicatorSize) || 36),
+      s.thinkingIndicatorPixelCrisp === true ? "1" : "0",
+    ].join("|");
+  } catch { return ""; }
+}
+
 function syncThinkingIndicatorRuntime() {
   if (typeof document === "undefined" || !document.documentElement) return;
   // 显式切到「官方原生」（false）⇒ 不观察、不轮播、不留注入节点：直接走 dispose 把原生思考态还回去。
@@ -311,11 +388,23 @@ function syncThinkingIndicatorRuntime() {
     disposeThinkingIndicatorRuntime();
     return;
   }
-  adornRunningStatuses(document);
+  // 设置变动（emit 链）需要**同步**反映（图标尺寸/自定义图/停用），保留同步语义；
+  // 但 emit 很频繁（播放态/库存/切换/流式），而这里是全文档查询 ⇒ 只在「观察者刚装上」
+  // 或「思考态相关字段真的变了」时同步修一次。其余 emit 交给观察者与轮播定时器。
+  // （观察者装不上时 thinkingObserver 恒 null ⇒ 退回旧的"每次 emit 都修"行为，不影响正确性。）
+  const settingsSig = thinkingSettingsSigOf();
+  if (!thinkingObserver || settingsSig !== thinkingSettingsSig) {
+    thinkingSettingsSig = settingsSig;
+    adornRunningStatuses(document);
+  }
   if (!thinkingObserver && typeof MutationObserver === "function") {
     try {
-      thinkingObserver = new MutationObserver(() => {
-        if (!thinkingPatching) adornRunningStatuses(document);
+      thinkingObserver = new MutationObserver((records) => {
+        if (thinkingPatching) return;
+        if (!thinkingMutationsRelevant(records)) return;
+        // 隐藏页不额外判断：合帧用的是 rAF，页隐藏时它本来就不跑，
+        // 回到前台时排队的这一帧会补上（不会像旧实现那样在后台每批全扫一遍）。
+        scheduleThinkingAdorn();
       });
       thinkingObserver.observe(document.documentElement, {
         subtree: true,
@@ -328,14 +417,22 @@ function syncThinkingIndicatorRuntime() {
   }
   if (!thinkingQuoteTimer && typeof setInterval === "function") {
     thinkingQuoteTimer = setInterval(() => {
+      // 没有运行行就没什么可轮播：跳过本轮（省一次全文档查询）。
+      if (!thinkingRowsSeen) return;
+      if (typeof document !== "undefined" && document.hidden) return;
       const quotes = getThinkingWhaleQuotes();
       thinkingQuoteIdx = (thinkingQuoteIdx + 1) % Math.max(1, quotes.length);
-      adornRunningStatuses(document);
+      scheduleThinkingAdorn();
     }, THINKING_QUOTE_INTERVAL_MS);
   }
 }
 
 function disposeThinkingIndicatorRuntime() {
+  // 已排队但还没跑的合帧修补一并取消（否则停用后还会跑一次旧的修补）。
+  if (thinkingAdornFrame) {
+    try { if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(thinkingAdornFrame); } catch { /* ignore */ }
+    thinkingAdornFrame = 0;
+  }
   if (thinkingQuoteTimer && typeof clearInterval === "function") {
     clearInterval(thinkingQuoteTimer);
     thinkingQuoteTimer = null;
@@ -345,6 +442,8 @@ function disposeThinkingIndicatorRuntime() {
     thinkingObserver = null;
   }
   restoreRunningStatuses();
+  thinkingRowsSeen = false;
+  thinkingSettingsSig = "";   // 下次挂载必须同步修一次（新行可能已存在）
 }
 
 function ThinkingIndicatorCard(props) {
