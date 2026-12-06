@@ -383,7 +383,7 @@ const WE_I18N_EN_GLASS = {
   "已导入并启用思考态动图": "Thinking indicator GIF imported and enabled",
   "导入失败": "Import failed",
   "导入壁纸": "Import wallpaper",
-  "导入本地图片或 MP4 视频作为自定义壁纸": "Import a local image or MP4 video as a custom wallpaper",
+  "导入本地图片或 MP4 视频作为自定义壁纸（支持多选批量导入）": "Import local images or MP4 videos as custom wallpapers (supports multi-select batch import)",
   "外观与玻璃": "Appearance & Glass",
   "UI 配色实时预览": "Live UI Color Preview",
   "轨迹": "Trace",

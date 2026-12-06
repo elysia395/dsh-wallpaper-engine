@@ -986,18 +986,20 @@
         React.createElement("button", {
           className: "we-picker__btn we-qp__importbtn", type: "button",
           disabled: uploading,
-          title: weT("导入本地图片或 MP4 视频作为自定义壁纸"),
+          title: weT("导入本地图片或 MP4 视频作为自定义壁纸（支持多选批量导入）"),
           onClick: () => importInputRef && importInputRef.current && importInputRef.current.click(),
         }, uploading ? weT("导入中…") : weT("导入壁纸")),
         React.createElement("input", {
           ref: importInputRef,
           type: "file",
+          multiple: true,
           accept: "image/jpeg,image/png,image/webp,video/mp4,.jpg,.jpeg,.png,.webp,.mp4",
           style: { display: "none" },
           onChange: (e) => {
-            const f = e.target.files && e.target.files[0];
+            const files = e.target.files ? Array.from(e.target.files) : [];
             try { e.target.value = ""; } catch { /* ignore */ }
-            if (f) void uploadWallpaperFile(f);
+            if (files.length === 1) void uploadWallpaperFile(files[0]);
+            else if (files.length > 1) void uploadWallpaperFile(files);
           },
         }),
         React.createElement("button", {
