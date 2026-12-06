@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { createInventoryBuilder } from '../lib/inventory.js';
+import { createInventoryBuilder, readIndexSceneSourceCount } from '../lib/inventory.js';
 import { registerInventoryRoutes } from '../packages/media-bridge/lib/routes/inventory.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -214,6 +214,34 @@ section('④b scene 条目：一次 stat 拿 mtime + scenePkgBytes');
   // 该 scene.pkg 只被 stat 一次（存在性探测走 pathExistsP，不算 stat）。
   const pkgStats = probes.statPaths.filter((p) => p.endsWith('scene.pkg')).length;
   check('scene.pkg 只发一次 stat（mtime 与 size 同源）', pkgStats === 1, 'stat=' + pkgStats);
+
+  // ── B3 回归：模拟重启（只留磁盘索引 ⇒ 签名命中快路径）────────────────────────
+  // 旧实现命中记忆表时 `scenePkgBytes` 恒为 0（记忆表 v[2] 是数字 mtime，拿不到 size）⇒
+  // “宿主重启 + 磁盘索引命中”的常规请求里大包首帧预算退回基准，v1.2 修过的
+  // “100–336MB 大包首帧误判”会在重启后复发。现在 size 与 mtime 一起进记忆表（v3 的 v[3]）：
+  // 快路径必须仍给真实值，且**零 stat**（否则又回到“每次 /inventory 多一次 I/O”）。
+  resetIoCalls();
+  const ps2 = await buildFresh();
+  const sc2 = ps2.wallpapers.find((w) => w.id === 'sc1');
+  check('B3 回归：重启后签名命中快路径，scenePkgBytes 仍为真实值（不是 0）',
+    !!sc2 && sc2.scenePkgBytes === SCENE_PKG_BYTES, 'bytes=' + (sc2 && sc2.scenePkgBytes));
+  check('B3 回归：快路径零 stat（体积直接来自记忆表 v[3]，不补一次 stat）',
+    probes.stat === 0, 'stat=' + probes.stat);
+  const idxScene = readIndex();
+  check('B3：索引记忆表带 scenePkgBytes 列（每条 v 是 4 列）',
+    !!idxScene && Object.values(idxScene.probes || {}).every((p) => Array.isArray(p.v) && p.v.length === 4),
+    'v=' + JSON.stringify(Object.values(idxScene?.probes || {})[0]?.v ?? null));
+
+  // ── B2 接线：readIndexSceneSourceCount 从同一份索引取“上次扫描的 scene 源数”────
+  const expectedCount = await readIndexSceneSourceCount(() => CACHE);
+  check('B2 接线：readIndexSceneSourceCount 读到 1 个 WE scene 源', expectedCount === 1,
+    'count=' + expectedCount);
+  const savedIndexText = readFileSync(INDEX_FILE, 'utf8');
+  rmSync(INDEX_FILE, { force: true });
+  check('B2 接线：没有索引 ⇒ null（首次运行不设期望，而不是期望 0 个源）',
+    (await readIndexSceneSourceCount(() => CACHE)) === null);
+  writeFileSync(INDEX_FILE, savedIndexText);
+
   entries = savedEntries;
   sig = savedSig;
 }
