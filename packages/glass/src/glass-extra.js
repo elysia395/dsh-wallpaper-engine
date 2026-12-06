@@ -98,8 +98,8 @@ function weExtraGlassCss(selection) {
 
 /** 把生成结果同步进本通道自己的 <style>（清单为空 ⇒ 撤掉那个标签）。 */
 function syncExtraGlassCss(selection) {
-  // #485 P2：这条调用在每次 emit 的玻璃同步链上（applyGlassLayer → 这里），按帧合并。
-  // #485 P2：这条调用在每次 emit 的玻璃同步链上（applyGlassLayer → 这里），按帧合并。
+  // #485：这条调用在每次 emit 的玻璃同步链上（applyGlassLayer → 这里）。回到可见后的闸窗口内
+  // syncGlassSurfaces 只登记输入、不再同步测几何（见 glass-surfaces.js 的 syncGlassSurfaces）。
   if (typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection, { coalesce: true });
   if (typeof document === "undefined") return;
   const css = weExtraGlassCss(selection);

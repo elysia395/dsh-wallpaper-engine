@@ -376,6 +376,14 @@ function applyEffects(opts) {
   //   · scrim 的强制回流（拖动期每格都在重写，回流留给抬手那一次）
   // 语义仍是同一个函数、同一份真源：样式变量照旧**全量**写，只是不重跑无关的重活。
   const live = Boolean(opts && opts.live);
+  // #476：宿主设置窗打开 ⇒ 壁纸让路（暂停播放 + 降遮罩霜，见 src/wallpaper/settings-yield.js）。
+  // 装观察者幂等；复核状态变化时会自己 emit 一次（与其它设置同一条链）。
+  try {
+    installSettingsYieldWatch();
+    // 拖动期每格都跑 applyEffects：设置窗开合已由 observer / focusin 即时兜住，
+    // 这里再对 52k 节点文档跑一遍 `:has()` 没有收益；非拖动 emit 的兜底也限 500ms 一次。
+    if (!live) refreshSettingsYield({ throttle: true });
+  } catch { /* 让路逻辑失败不影响样式写入 */ }
   // 玻璃行停用后的残留回收：挂在每次设置变动上（**零网络请求**，只读 store 里已有的
   // components 快照）。见 client.js 的 reclaimGlassResidue —— 幂等，行活着时一次
   // 字符串比较就返回。拖动期（live）也跑：纯读，且玻璃行中途停用时越早收回越好。
@@ -708,6 +716,9 @@ function clearEffects() {
   document.body.removeAttribute("data-we-thinking-crisp");
   if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
   if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
+  // #476：设置窗让路的 observer / focusin 监听必须随 fiber 注销，否则停用或 HMR 后
+  // 旧实例还在用旧 emit 复查（dispose 自会摘 body 标记）。
+  if (typeof disposeSettingsYield === "function") disposeSettingsYield();
   if (typeof glassThemeDispose === "function") glassThemeDispose(); // 注销玻璃主题 id，宿主回落持久化偏好
   // 画布兜底色写在根元素上（见 src/live-layer.js 的 refreshUnderlayColor）：它不在
   // body 的变量表里，必须显式撤掉 —— 否则禁用插件后根元素会一直带着上一张壁纸的颜色。
