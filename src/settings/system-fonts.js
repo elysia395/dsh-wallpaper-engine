@@ -20,6 +20,8 @@
  *   readCachedSystemFonts()   同步读本地缓存（**client.js 的 store 初始化要用**）
  *   ensureSystemFonts(force)  拉一次清单（TTL 内是空操作；force = 面板上的「重新扫描」）
  *   systemFontKeyList()       当前清单 → `sys:` 族键数组（面板的选项由 client.js 拼）
+ *   filterUsableSystemFonts(names)  清单 → 只留**本浏览器能匹配**的名字（只读缓存；没测完就
+ *                             全量放行 + `pending:true`，顺手起/续一次分批探测）
  *
  * 不变量：
  *   · **扫描是宿主的活，本文件不猜**：只信宿主回的 `fonts`；`approximate` 原样透传
@@ -34,6 +36,11 @@
  *     不需要计数器（与字体集那条通道的差别正在这里）。
  *   · 本文件必须浏览器安全（无 import / Node API），且**不得有顶层可执行语句**读外层 const
  *     （会被内联到 bundle 顶部，撞 TDZ）—— 因此 BASE 只在函数体里读。
+ *   · **渲染期不做任何同步测量**（#496）：`filterUsableSystemFonts` 只读缓存、未测完就全量放行，
+ *     真正的测量在**分批空闲探测**里跑（每批 `FONT_PROBE_BATCH` 个族，批间让出主线程）。
+ *     现场：渲染期一次性量 257 个族 ⇒ 一次全文档强制布局 2,092ms（真页面 1,997ms 单帧），
+ *     用户看到的是"打开外观页整窗冻死"。原因有两层：所有族挤在**一行** 217,643px 的盒子里，
+ *     且**首次**会真的打开每个族字体文件；两者都随"一次跑完"而放大。
  */
 
 /** 清单的本地缓存键（与设置/字体集的缓存分开：三者真源不同，混在一起会互相顶掉）。 */
@@ -106,6 +113,9 @@ async function ensureSystemFonts(force) {
       selection.systemFontsApproximate = res.data.approximate === true;
       selection.systemFontsError = "";
       writeSystemFontsCache(fonts, res.data.approximate === true);
+      // 落库就顺手起一次分批探测（#496）：别等用户展开字体节才开跑 —— 面板打开时多半已经测完，
+      // 那段「正在校验本机字体…」用户根本看不到。这里**不 await**（不拖慢这次扫描的回话）。
+      filterUsableSystemFonts(fonts);
     } else {
       // 宿主说"一个都没读到"也是一种结果（不是故障）：清单留空，但原因照说。
       selection.systemFontsError = res.ok
@@ -122,9 +132,24 @@ async function ensureSystemFonts(force) {
 
 /** 探针量文字：只有拉丁字母与数字（**必须**这样 —— 见 `probeUsableFamilies` 的手法）。 */
 const FONT_PROBE_TEXT = 'Hamburgefonstiv 0123456789';
+/** 一批量多少个族：**8**（不是 24–32 —— 实测改的）。
+ *  本机实测（Edge 158 / Win11 / 257 族、设置窗开着、文档 5,399 节点）：
+ *   · 24 个一批：265 / 381 / 473ms 一帧（`bench-ab.js`，同一时刻交替量、名字互不重叠）；
+ *   · 8 个一批：冷 213–275ms、热 124–134ms 一帧（`bench-contain.js`）；
+ *   · 而**零字体**的空盒子"建→强制布局→摘"本身就要 124–178ms（`bench-fixed-each.js`）——
+ *     也就是说一帧的地板是"这个页面自己的强制布局价"，与量几个族无关，减少批大小只能省下
+ *     字体匹配那部分（约 10–20ms/族）。
+ *  两头的账：24/批 ⇒ 压不住「不得出现 >300ms 单帧」；8/批 ⇒ 一帧约 0.2s、总量（257×~15ms）不变。 */
+const FONT_PROBE_BATCH = 8;
+/** `requestIdleCallback` 的兜底上限（只在没有 setTimeout 的宿主上用到）。 */
+const FONT_PROBE_IDLE_TIMEOUT_MS = 300;
 /** 探针结果的记忆位（按清单数组的**身份**）：清单整体替换时重量一次。 */
 let sysFontProbeFor = null;
+/** 这份清单**测完了没有**（false = 还没轮到 / 正在分批跑；它与"量不到"是两件事）。 */
+let sysFontProbeDone = false;
 let sysFontProbeResult = { fonts: [], skipped: 0, measured: false };
+/** 在飞的那次分批探测（null = 没有）。同一份清单只允许一个。 */
+let sysFontProbeRun = null;
 
 /**
  * 本浏览器**能不能匹配**这个族名 —— 匹配不上时，选它等于什么都没发生。
@@ -142,6 +167,12 @@ let sysFontProbeResult = { fonts: [], skipped: 0, measured: false };
  * 名字生效时两次都用它（宽度必然相同）；名字不生效时一次走 monospace、一次走 serif（宽度不同）。
  * 一次布局量完所有名字（每个两个 span，读完宽度再统一取走）—— 逐个
  * `getBoundingClientRect()` 会强制 309 次同步布局。
+ *
+ * ⚠️ 这是**同步测量内核**：它一次量完整份清单，代价是"一次全文档强制布局"（本机 257 族 ≈ 2s）。
+ * 因此它**只**给两类调用方用（#496 之后）：
+ *   · 守卫：`test/verify-system-fonts.mjs` ⑥ 用替身 DOM 直接驱动它，判"同一判据"本身；
+ *   · 没有计时器的环境（守卫的 vm 沙箱）：分批探测排不出下一拍 ⇒ 退回这里一次跑完（保持老语义）。
+ * 界面路径一律走 `startFontProbe` 的**分批**版本，渲染期一个 rect 都不读。
  *
  * 退化是**刻意**的：量不到（没有 document / 没有布局 / 宽度为 0 —— 守卫的替身 DOM 就是这种）
  * 就**原样返回**，绝不因为"测不出来"把用户的字体名丢掉。
@@ -191,16 +222,172 @@ function probeUsableFamilies(doc, list) {
 }
 
 /**
- * 清单 → 只留**本浏览器能匹配**的名字（按数组**身份**记忆：清单整体替换时才重量一次）。
- * 调用点：面板渲染（`src/panel-tabs.js` 的 `familyOptions` / `sysFontNote`）—— 那是"用户真的要挑
- * 字体"的时刻，首帧不付这笔测量钱。
+ * 量**一批**族名（分批探测的计量单位）：只建这一批的 span，读完宽度**立刻**把盒子摘掉。
+ * 与同步内核 `probeUsableFamilies` 的两处差别正是 #496 的修法：
+ *   · 每个名字**自己一行**（`white-space: nowrap`）⇒ 盒子最宽 = 这一批里最宽的那行，
+ *     不再是"所有族挤一行"的 **217,643px 巨型行**（那才是"一次全文档强制布局"的规模来源）；
+ *   · 只量这一批 ⇒ 单次强制布局的族数有上限（`FONT_PROBE_BATCH`），批间让出主线程。
+ * 量不到的（替身 DOM / 没有布局）照样**原样放行**，只有 `measured` 如实为 false。
+ * 返回 null = 连盒子都挂不上去（调用方据此中断并原样放行，绝不半份清单往外给）。
+ */
+function measureFontBatch(doc, names) {
+  const host = doc.body || doc.documentElement;
+  if (!host || typeof host.appendChild !== 'function') return null;
+  const box = doc.createElement('div');
+  box.style.position = 'absolute';
+  box.style.left = '-99999px';
+  box.style.top = '0';
+  box.style.visibility = 'hidden';   // 仍然参与布局（`display:none` 量不出宽度）
+  box.style.fontSize = '32px';
+  const rows = [];
+  for (const name of names) {
+    const row = doc.createElement('div');
+    row.style.whiteSpace = 'nowrap';
+    const a = doc.createElement('span');
+    a.style.fontFamily = '"' + name + '", monospace';
+    a.textContent = FONT_PROBE_TEXT;
+    const b = doc.createElement('span');
+    b.style.fontFamily = '"' + name + '", serif';
+    b.textContent = FONT_PROBE_TEXT;
+    row.appendChild(a);
+    row.appendChild(b);
+    box.appendChild(row);
+    rows.push([name, a, b]);
+  }
+  host.appendChild(box);
+  try {
+    const fonts = [];
+    let skipped = 0;
+    let measured = false;
+    for (const [name, a, b] of rows) {
+      const wa = a.getBoundingClientRect ? a.getBoundingClientRect().width : 0;
+      const wb = b.getBoundingClientRect ? b.getBoundingClientRect().width : 0;
+      if (!(wa > 0) || !(wb > 0)) { fonts.push(name); continue; } // 量不到 ⇒ 不筛
+      measured = true;
+      if (Math.abs(wa - wb) < 0.01) fonts.push(name); else skipped++;
+    }
+    return { fonts, skipped, measured };
+  } finally {
+    // 不管量成什么样都立刻摘掉：盒子留在 DOM 里只会让下一次强制布局更大。
+    if (typeof box.remove === 'function') box.remove();
+    else if (typeof host.removeChild === 'function') host.removeChild(box);
+  }
+}
+
+/**
+ * 把下一批排到"下一个让出主线程的时刻"。
+ *
+ * 为什么主腿是 `setTimeout(fn, 0)` 而**不是** `requestIdleCallback`（与最初的设想相反）：
+ *   · 本仓/本插件的前一版空转教训（`packages/glass/src/glass-surfaces.js` 的那条注释）已经写过：
+ *     `requestIdleCallback` 在没有渲染机会 / 一直有动画的页面上**不保证来**，`timeout` 只是兜底；
+ *     这一页正是"壁纸在放 + 玻璃在动"的形态，等空闲等不到就等于把「正在校验本机字体…」挂在那儿。
+ *   · `setTimeout(0)` 同样**让出主线程**（每批之间浏览器有机会出帧），但总时长**有界**
+ *     （≈ 全部测量成本，实测前台两次批间隔 250–400ms）。
+ *   · 后台 / 被遮挡的标签页里两者都会被节流到 ~1Hz（实测），那属于浏览器策略，不是这里的取舍。
+ * 没有 `setTimeout` 的宿主（守卫的 vm 沙箱）退 `requestIdleCallback`，一个都没有才返回 null
+ * （调用方据此改用同步内核）。返回 `cancel()` 句柄（取消在飞的那次用）。
+ */
+function scheduleFontProbeTick(fn) {
+  if (typeof setTimeout === "function") {
+    const id = setTimeout(fn, 0);
+    return () => { if (typeof clearTimeout === "function") clearTimeout(id); };
+  }
+  if (typeof window !== "undefined" && window && typeof window.requestIdleCallback === "function") {
+    const win = window;
+    const id = win.requestIdleCallback(fn, { timeout: FONT_PROBE_IDLE_TIMEOUT_MS });
+    return () => { if (typeof win.cancelIdleCallback === "function") win.cancelIdleCallback(id); };
+  }
+  return null;
+}
+
+/**
+ * 收尾：把结论写进缓存（**只写当前这份清单的**）并通知一次重渲染。
+ * 取消 / 中断 / 清单已经被换掉 ⇒ **一个字节都不写** —— 半份结论比没有结论更坏
+ * （没量到的名字会被当成"本浏览器取不到"而永久藏起来）。
+ */
+function finishFontProbe(run, aborted) {
+  if (run.cancelTick) { run.cancelTick(); run.cancelTick = null; }
+  if (sysFontProbeRun === run) sysFontProbeRun = null;
+  if (run.cancelled || sysFontProbeFor !== run.list) return;   // 结论不再属于任何活着的清单
+  sysFontProbeDone = true;
+  sysFontProbeResult = aborted
+    ? { fonts: run.list, skipped: 0, measured: false }          // 中断 ⇒ 原样放行整份清单
+    : { fonts: run.fonts, skipped: run.skipped, measured: run.measured };
+  // 守卫直接 import 本文件时没有 emit 面 ⇒ 有才通知（否则异步回调里 ReferenceError 把守卫打红）。
+  if (typeof emit === "function") emit();
+}
+
+/** 跑一批；返回 false = 不再排下一趟。 */
+function tickFontProbe(run) {
+  run.cancelTick = null;
+  if (run.cancelled) { finishFontProbe(run); return; }
+  const slice = run.list.slice(run.index, run.index + FONT_PROBE_BATCH);
+  run.index += slice.length;
+  let batch = null;
+  try { batch = measureFontBatch(run.doc, slice); } catch { /* 挂不上盒子 ⇒ 下面按 null 中断 */ }
+  if (!batch) { finishFontProbe(run, true); return; }           // 连盒子都挂不上 ⇒ 中断、原样放行
+  for (const name of batch.fonts) run.fonts.push(name);
+  run.skipped += batch.skipped;
+  if (batch.measured) run.measured = true;
+  if (run.cancelled) { finishFontProbe(run); return; }
+  if (run.index >= run.list.length) { finishFontProbe(run); return; }
+  const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
+  if (!cancel) { finishFontProbe(run, true); return; }          // 计时器没了 ⇒ 原样放行
+  run.cancelTick = cancel;
+}
+
+/**
+ * 取消在飞的那次探测（清单换身份 / 面板不再需要它）：批间检查，**不写缓存**。
+ * 同步取消掉已排队的那一拍 ⇒ 取消之后不会再有 DOM 写入。
+ */
+function cancelFontProbe() {
+  const run = sysFontProbeRun;
+  if (!run) return;
+  run.cancelled = true;
+  if (run.cancelTick) { run.cancelTick(); run.cancelTick = null; }
+  sysFontProbeRun = null;
+}
+
+/**
+ * 起一次分批探测（幂等：同一份清单已测完 / 在飞时什么都不做）。
+ * 没有 document ⇒ 直接判"测不到"（不做无意义的 pending）；没有计时器 ⇒ 同步内核一次跑完。
+ */
+function startFontProbe(list) {
+  if (sysFontProbeFor === list && (sysFontProbeDone || sysFontProbeRun)) return;
+  cancelFontProbe();
+  sysFontProbeFor = list;
+  sysFontProbeDone = false;
+  sysFontProbeResult = { fonts: list, skipped: 0, measured: false };
+  const doc = typeof document !== "undefined" ? document : null;
+  if (!doc || typeof doc.createElement !== 'function') { sysFontProbeDone = true; return; }
+  const run = { cancelled: false, doc, list, index: 0, fonts: [], skipped: 0, measured: false, cancelTick: null };
+  sysFontProbeRun = run;
+  const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
+  if (!cancel) {
+    // 守卫的 vm 沙箱（没有 idle / 计时器）：退回同步内核，保持"量不到就原样放行"的老语义。
+    sysFontProbeRun = null;
+    sysFontProbeResult = probeUsableFamilies(doc, list);
+    sysFontProbeDone = true;
+    return;
+  }
+  run.cancelTick = cancel;
+}
+
+/**
+ * 清单 → 只留**本浏览器能匹配**的名字。
+ *
+ * ⚠️ **渲染期这里一个 rect 都不读**（#496 的根因就是它在渲染里同步量了 2s）：
+ *   · 已测完（同一份清单**身份**）⇒ 返回筛过的 `{ fonts, skipped, measured: true }`；
+ *   · 没测完 ⇒ 返回**全量** + `pending:true`，顺手起/续分批探测（幂等）。
+ *     宁可先摆出"可能选不生效"的名字，也不在渲染期把主线程占满；测完 emit 一次自动换成筛过的。
+ * 调用点：面板渲染（`packages/fonts/src/appearance-font-section.js` 的 `familyOptions` / `sysFontNote`）。
  */
 function filterUsableSystemFonts(names) {
   const list = Array.isArray(names) ? names : [];
-  if (sysFontProbeFor === list) return sysFontProbeResult;
-  sysFontProbeResult = probeUsableFamilies(typeof document !== "undefined" ? document : null, list);
-  sysFontProbeFor = list;
-  return sysFontProbeResult;
+  if (!list.length) return { fonts: list, skipped: 0, measured: false };
+  if (sysFontProbeFor !== list) startFontProbe(list);
+  if (sysFontProbeDone) return sysFontProbeResult;
+  return { fonts: list, skipped: 0, measured: false, pending: true };
 }
 
 export {

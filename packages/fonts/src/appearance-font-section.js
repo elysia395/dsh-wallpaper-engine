@@ -22,6 +22,8 @@
   //    系统列出的族名里有相当一部分（系统保留字体、同一字体的另一种写法）浏览器压根取不到，
   //    摆出来就是"选了没反应"（现场缺陷："控制台切换了字体，特殊文字还是显示成口"）。
   //    量不到时（替身 DOM / 无布局）它原样返回 ⇒ 这里不会因为"测不出来"而少给。
+  //    ⚠️ 探测是**分批空闲**跑的（#496）：没测完时它返回**全量** + `pending:true`，这里照旧画全部 ——
+  //    渲染期等测量（旧形态 2s 同步块）正是"打开外观页整窗冻死"的根因，宁可先列全也不阻塞。
   // 本机那一组可能为空（清单还在路上 / 取不到）—— 空组**不渲染** optgroup
   //（给一个拉不动的分组比没有这个分组更让人困惑），状态由 sysFontNote 那一行说。
   // `skipInherit`：全局字体那一行不要「默认」项（它在那里等于"不覆盖"，与「跟随 DSH」同义）。
@@ -58,10 +60,13 @@
   function sysFontNote(sel) {
     if (sel.systemFontsLoading) return weT("正在读取本机字体…");
     if (sel.systemFontsError) return weT("本机字体读不到：{why}", { why: sel.systemFontsError });
+    const probe = filterUsableSystemFonts(sel.systemFonts);
+    // 探测是**分批空闲**跑的（#496：渲染期同步量 257 个族 = 2s 冻死整窗）⇒ 没测完时先摆全部名字，
+    // 这一行照实说"还在校验"。测完 emit 一次，这里自动换成"已略过 N 个"或空串。
+    if (probe.pending) return weT("正在校验本机字体…");
     if (sel.systemFontsApproximate && (sel.systemFonts || []).length) {
       return weT("本机字体是按文件名推测的（没拿到系统字体清单）");
     }
-    const probe = filterUsableSystemFonts(sel.systemFonts);
     if (probe.skipped > 0) {
       return weT("已略过 {count} 个本浏览器取不到的字体名（选了也不会生效）", { count: probe.skipped });
     }

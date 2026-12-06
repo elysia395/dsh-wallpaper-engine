@@ -153,6 +153,7 @@ const WE_I18N_EN_GLASS = {
   "终端字体：① 对话里的终端块（走官方 --dsl-terminal-font 钩子）② 侧栏 / SSH 终端面板（走 dsh-ssh 给皮肤留的 --dsh-ssh-terminal-font 钩子）；「跟随」= 都不覆盖，各用它们自己的默认。⚠️ 若在 dsh-ssh 的设置里填过 terminalFontFamily，那个值优先级更高": "Terminal font: (1) the terminal block in the conversation (via the official --dsl-terminal-font hook); (2) the sidebar / SSH terminal panel (via the --dsh-ssh-terminal-font hook dsh-ssh leaves for skins). “Inherit” = override neither, leaving each with its own default. ⚠️ If terminalFontFamily is set in dsh-ssh's own settings, that value wins.",
   "本机字体": "Installed fonts",
   "正在读取本机字体…": "Reading installed fonts…",
+  "正在校验本机字体…": "Verifying installed fonts…",
   "本机字体读不到：{why}": "Installed fonts unavailable: {why}",
   "已略过 {count} 个本浏览器取不到的字体名（选了也不会生效）": "Skipped {count} font names this browser cannot resolve (selecting them would do nothing)",
   "本机字体是按文件名推测的（没拿到系统字体清单）": "Installed fonts were guessed from file names (the system font list was unavailable)",
