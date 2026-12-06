@@ -28,7 +28,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)).replace(/[/\\]+$/, '
 // 面板开关。旧版替身的 setter 是空函数（状态永远不变），这样本台就永远看不到那条链 ——
 // 于是按"跨轮持久的 state 单元"实现（单元按调用序对齐，与 React 的 hook 顺序同一条约束）。
 // ⚠️ `renderState` 必须在**每次渲染前**清空（见 render()），否则下一轮的 index 会接着涨。
-let reactState = [];
+const reactState = [];
 let renderState = [];
 const resetRenderState = () => { renderState = []; };
 const React = {
