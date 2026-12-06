@@ -4843,7 +4843,7 @@ setTimeout(async () => {
     return src.slice(i, j === -1 ? src.indexOf('\n  export {', i) : j);
   };
   const SUB_RENDERERS = ['qpRenderRow', 'qpRenderCard', 'qpRenderSpacer', 'qpRenderCurrent',
-    'qpRenderRotation', 'qpRenderTabs', 'qpRenderPropsButton', 'qpRenderAppearancePane',
+    'qpRenderRotation', 'qpRenderTabs', 'qpRenderWallpaperPane', 'qpRenderAppearancePane',
     'qpRenderPlaybackPane', 'qpRenderViewBar', 'qpRenderList', 'qpRenderFoot',
     'qpRenderLibrarySection'];
   const qpStart = src.indexOf('function QuickPanel(');
@@ -4857,7 +4857,10 @@ setTimeout(async () => {
   assert.ok(assy.includes('qpRenderCurrent(sel, current, playbackLive)')
     && bodyOf('qpRenderPlaybackPane').includes('qpRenderRotation(sel, groups, playable)')
     && assy.includes('qpRenderTabs(qpTab, switchQpTab)')
-    && assy.includes('qpRenderLibrarySection(') && assy.includes('qpRenderFoot(foot)'),
+    // 壁纸档的装配挪进 qpRenderWallpaperPane（二级 bar + 三档内容，见 #503）：
+    // 装配点调它、它再调库那一节 —— 两级都在工厂作用域里。
+    && assy.includes('qpRenderWallpaperPane(') && bodyOf('qpRenderWallpaperPane').includes('qpRenderLibrarySection(')
+    && assy.includes('qpRenderFoot(foot)'),
     'QuickPanel 必须是"派生 + 装配"：直接调子渲染器');
   assert.ok(!assy.includes('we-qp__item') && !assy.includes('we-qp__card') && !assy.includes('we-qp__current')
     && !assy.includes('we-qp__viewbar') && !assy.includes('we-qp__foot') && !assy.includes('we-qp__library'),

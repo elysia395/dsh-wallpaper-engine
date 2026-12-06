@@ -81,7 +81,6 @@ const WE_I18N_EN_PICKER = {
 
   // ── src/picker/picker-props-panel.js ──
   "读取中…": "Loading…",
-  "收起壁纸属性": "Collapse wallpaper properties",
   "等待壁纸属性…（宿主尚未答复）": "Waiting for wallpaper properties… (host has not answered yet)",
   "正在取这张壁纸的属性…": "Fetching this wallpaper's properties…",
   "读取失败": "Failed to read",
@@ -267,9 +266,7 @@ const WE_I18N_EN_PICKER = {
   "半年": "6 months",
   "一年": "1 year",
   "创意工坊": "Workshop",
-  "搜索 / 下载 Steam 创意工坊壁纸": "Search / download Steam Workshop wallpapers",
   "当前平台没有 DepotDownloader 官方构建，无法下载。": "No official DepotDownloader build for this platform, so downloads are unavailable.",
-  "收起创意工坊": "Hide Workshop",
   "已下载": "Downloaded",
   "已在本地壁纸库中": "Already in your local library",
   "点击启用此壁纸": "Click to apply this wallpaper",

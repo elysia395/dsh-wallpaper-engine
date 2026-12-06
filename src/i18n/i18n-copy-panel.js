@@ -29,6 +29,11 @@ const WE_I18N_EN_PANEL = {
   "选择壁纸": "Choose wallpaper",
   "壁纸作者提供的可调属性（改动立即生效）": "Adjustable properties provided by the wallpaper author (changes apply immediately)",
   "壁纸属性": "Wallpaper properties",
+  // ── 壁纸页的二级分段导航（#503：壁纸库 / 创意工坊 / 壁纸属性）──
+  "壁纸分区": "Wallpaper panes",
+  "当前壁纸属性": "Current wallpaper properties",
+  "这张壁纸没有可调属性：只有场景 / 网页壁纸带作者属性。": "This wallpaper has no adjustable properties — only scene / web wallpapers expose author properties.",
+  "正在读取这张壁纸的属性…": "Reading this wallpaper's properties…",
   "平均帧时间": "Average frame time",
   "本进程 CPU": "This process CPU",
   "暂停": "Pause",
