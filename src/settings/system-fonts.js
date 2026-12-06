@@ -41,6 +41,9 @@
  *     现场：渲染期一次性量 257 个族 ⇒ 一次全文档强制布局 2,092ms（真页面 1,997ms 单帧），
  *     用户看到的是"打开外观页整窗冻死"。原因有两层：所有族挤在**一行** 217,643px 的盒子里，
  *     且**首次**会真的打开每个族字体文件；两者都随"一次跑完"而放大。
+ *   · **页面不可见就让路**：`document.hidden` 时一拍都不量（只重排下一拍），可见后自己续上；
+ *     每批 / 每次运行在 `performance` 上留 `we-font-probe*` mark + measure，便于 trace 归因。
+ *     ⚠️ 它只覆盖"页面不可见"；"面板关了但页面还看得见"要靠 UI 侧显式暂停（未做）。
  */
 
 /** 清单的本地缓存键（与设置/字体集的缓存分开：三者真源不同，混在一起会互相顶掉）。 */
@@ -143,6 +146,8 @@ const FONT_PROBE_TEXT = 'Hamburgefonstiv 0123456789';
 const FONT_PROBE_BATCH = 8;
 /** `requestIdleCallback` 的兜底上限（只在没有 setTimeout 的宿主上用到）。 */
 const FONT_PROBE_IDLE_TIMEOUT_MS = 300;
+/** 页面不可见时的重排间隔：不做测量，只等可见性恢复（可见后最迟这么久续上）。 */
+const FONT_PROBE_HIDDEN_RETRY_MS = 500;
 /** 探针结果的记忆位（按清单数组的**身份**）：清单整体替换时重量一次。 */
 let sysFontProbeFor = null;
 /** 这份清单**测完了没有**（false = 还没轮到 / 正在分批跑；它与"量不到"是两件事）。 */
@@ -287,9 +292,10 @@ function measureFontBatch(doc, names) {
  * 没有 `setTimeout` 的宿主（守卫的 vm 沙箱）退 `requestIdleCallback`，一个都没有才返回 null
  * （调用方据此改用同步内核）。返回 `cancel()` 句柄（取消在飞的那次用）。
  */
-function scheduleFontProbeTick(fn) {
+function scheduleFontProbeTick(fn, delayMs) {
+  const wait = typeof delayMs === "number" && delayMs > 0 ? delayMs : 0;
   if (typeof setTimeout === "function") {
-    const id = setTimeout(fn, 0);
+    const id = setTimeout(fn, wait);
     return () => { if (typeof clearTimeout === "function") clearTimeout(id); };
   }
   if (typeof window !== "undefined" && window && typeof window.requestIdleCallback === "function") {
@@ -301,12 +307,39 @@ function scheduleFontProbeTick(fn) {
 }
 
 /**
+ * 这份清单所在的页面是不是不可见了（`document.hidden`）。
+ * 用 `run.doc` 而不是全局 `document`：探测从启动起就绑死自己那份 document，
+ * 中途全局换了（多窗口 / 守卫的临时替身）不该改变"这次探测该不该让路"的判断。
+ */
+function fontProbeHidden(doc) {
+  return !!(doc && doc.hidden === true);
+}
+
+/**
+ * 取证留痕（#496 复核建议 ③）：每批、每次运行在 performance 时间线上各落一对 mark + 一次 measure。
+ * 没有 performance（守卫的 vm 沙箱 / 老宿主）就当没这回事 —— 取证是附加物，不许影响探测本身。
+ * 名字统一前缀 `we-font-probe`：trace 里按它过滤，就能把"探测这一帧"和"257 个 option 重画 /
+ * 宿主回话"分开归因（这正是上一轮 400–700ms 帧没能归因的那一项）。
+ */
+function markFontProbe(phase) {
+  if (typeof performance === "undefined" || !performance || typeof performance.mark !== "function") return;
+  try { performance.mark("we-font-probe:" + phase); } catch { /* ignore */ }
+}
+function measureFontProbeSpan(name, startMark, endMark) {
+  if (typeof performance === "undefined" || !performance || typeof performance.measure !== "function") return;
+  try { performance.measure(name, startMark, endMark); } catch { /* ignore */ }
+}
+
+
+/**
  * 收尾：把结论写进缓存（**只写当前这份清单的**）并通知一次重渲染。
  * 取消 / 中断 / 清单已经被换掉 ⇒ **一个字节都不写** —— 半份结论比没有结论更坏
  * （没量到的名字会被当成"本浏览器取不到"而永久藏起来）。
  */
 function finishFontProbe(run, aborted) {
   if (run.cancelTick) { run.cancelTick(); run.cancelTick = null; }
+  markFontProbe("run-end");
+  measureFontProbeSpan("we-font-probe:run", "we-font-probe:run-start", "we-font-probe:run-end");
   if (sysFontProbeRun === run) sysFontProbeRun = null;
   if (run.cancelled || sysFontProbeFor !== run.list) return;   // 结论不再属于任何活着的清单
   sysFontProbeDone = true;
@@ -321,10 +354,22 @@ function finishFontProbe(run, aborted) {
 function tickFontProbe(run) {
   run.cancelTick = null;
   if (run.cancelled) { finishFontProbe(run); return; }
+  // 不可见就让路（#496 复核建议 ①的一半）：33 批 × 每批一次强制布局，页面在后台时**一拍都不该量**。
+  // 只重排下一拍（这个 tick 本身零 DOM 操作），可见性恢复后自己续上 —— 不需要额外监听，也不丢进度。
+  // ⚠️ 它只覆盖"页面不可见"；"面板关了但页面还看得见"要靠 UI 侧显式暂停，本 PR 没做（见 PR 讨论）。
+  if (fontProbeHidden(run.doc)) {
+    const retry = scheduleFontProbeTick(() => tickFontProbe(run), FONT_PROBE_HIDDEN_RETRY_MS);
+    if (!retry) { finishFontProbe(run, true); return; }          // 没有计时器 ⇒ 等不到可见性，按中断收尾
+    run.cancelTick = retry;
+    return;
+  }
   const slice = run.list.slice(run.index, run.index + FONT_PROBE_BATCH);
   run.index += slice.length;
+  markFontProbe("batch-start");
   let batch = null;
   try { batch = measureFontBatch(run.doc, slice); } catch { /* 挂不上盒子 ⇒ 下面按 null 中断 */ }
+  markFontProbe("batch-end");
+  measureFontProbeSpan("we-font-probe:batch", "we-font-probe:batch-start", "we-font-probe:batch-end");
   if (!batch) { finishFontProbe(run, true); return; }           // 连盒子都挂不上 ⇒ 中断、原样放行
   for (const name of batch.fonts) run.fonts.push(name);
   run.skipped += batch.skipped;
@@ -345,6 +390,7 @@ function cancelFontProbe() {
   if (!run) return;
   run.cancelled = true;
   if (run.cancelTick) { run.cancelTick(); run.cancelTick = null; }
+  markFontProbe("run-cancel");
   sysFontProbeRun = null;
 }
 
@@ -362,6 +408,7 @@ function startFontProbe(list) {
   if (!doc || typeof doc.createElement !== 'function') { sysFontProbeDone = true; return; }
   const run = { cancelled: false, doc, list, index: 0, fonts: [], skipped: 0, measured: false, cancelTick: null };
   sysFontProbeRun = run;
+  markFontProbe("run-start");
   const cancel = scheduleFontProbeTick(() => tickFontProbe(run));
   if (!cancel) {
     // 守卫的 vm 沙箱（没有 idle / 计时器）：退回同步内核，保持"量不到就原样放行"的老语义。

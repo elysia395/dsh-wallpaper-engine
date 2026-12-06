@@ -706,9 +706,35 @@ section('⑥ 过滤"本浏览器取不到的族名"：渲染期只读缓存 + �
     && Number(batchDef[1]) >= 4 && Number(batchDef[1]) <= 16
     && Number(idleDef[1]) > 0 && Number(idleDef[1]) <= 500,
     (batchDef ? batchDef[1] : '?') + ' / ' + (idleDef ? idleDef[1] + 'ms' : '?'));
-  check('调度三条腿都在：主腿 setTimeout(0)、退 requestIdleCallback、都没有才走同步内核',
-    /setTimeout\(fn, 0\)/.test(modSrc) && /typeof window.requestIdleCallback === "function"/.test(modSrc)
+  check('调度三条腿都在：主腿 setTimeout（可带隐藏重试间隔）、退 requestIdleCallback、都没有才走同步内核',
+    /setTimeout\(fn, wait\)/.test(modSrc) && /typeof window.requestIdleCallback === "function"/.test(modSrc)
     && /return null;/.test(modSrc));
+
+  // ⑧ 页面不可见 ⇒ 一拍都不量（#496 复核建议 ①的一半）；可见后自动续上、进度不丢。
+  const HIDDEN = Array.from({ length: 40 }, (_, i) => 'Hidden ' + i);
+  const hiddenWidths = {};
+  HIDDEN.forEach((n) => { hiddenWidths[n] = { mono: 300, serif: 300 }; });
+  const hid = fakeBrowser(hiddenWidths);
+  hid.doc.hidden = true;
+  withDocument(hid.doc, () => filterUsableSystemFonts(HIDDEN));
+  await new Promise((r) => { setTimeout(r, 60); });
+  check('页面隐藏（document.hidden）⇒ 一批都不量、不建盒子（后台不再强制布局）',
+    hid.stats.rects === 0 && hid.boxes.length === 0 && hid.stats.spans === 0,
+    'rects=' + hid.stats.rects + ' boxes=' + hid.boxes.length);
+  hid.doc.hidden = false;
+  const hidDone = await settleProbe(() => withDocument(hid.doc, () => filterUsableSystemFonts(HIDDEN)));
+  check('恢复可见后自动续上并测完（不需要用户再操作、进度不丢）',
+    hidDone.measured === true && hidDone.fonts.length === HIDDEN.length && hidDone.skipped === 0,
+    JSON.stringify({ n: hidDone.fonts.length, measured: hidDone.measured }));
+
+  // ⑨ 取证：每批 / 每次运行在 performance 上留 `we-font-probe*` 标记 —— 上一轮没归因出来的
+  //    400–700ms 帧，现在能在 trace 里按名字切开（探测 vs 257 个 option 重画）。
+  const perf = typeof performance !== 'undefined' ? performance : null;
+  const marksOk = !!(perf && typeof perf.getEntriesByName === 'function'
+    && perf.getEntriesByName('we-font-probe:batch-start').length > 0
+    && perf.getEntriesByName('we-font-probe:run-start').length > 0);
+  check('分批探测在 performance 时间线上留痕（`we-font-probe*`，trace 可按名字归因）',
+    marksOk, marksOk ? '' : '没有标记（performance 缺席或没打）');
 }
 
 // ── ⑦ 全局字族那两条腿（纯计算：typography.js）───────────────────────────────
