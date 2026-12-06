@@ -75,13 +75,17 @@ const PICKER_PAGE_STARTED_AT = Date.now();
 /** 「画出来了但很慢」的取证门槛（毫秒）：超过它就记一条 diag，与"卡死"分开统计。 */
 const PICKER_MOUNT_SLOW_MS = 1500;
 
-/** 读一个 JSON 形态的 UI 状态；坏值 / 读不到一律当"没有"，绝不因为存储异常卡住面板。 */
+/**
+ * 读一个 JSON 形态的 UI 状态；坏值 / 读不到一律当"没有"，绝不因为存储异常卡住面板。
+ * ⚠️ 数组**不算**记账表：`typeof [] === "object"` 会让 `book[tab] = …` 挂成非索引属性，
+ *    而 `JSON.stringify` 只序列化索引属性 ⇒ 标记会静默消失（同 `upload-store` 记过的坑）。
+ */
 function readPickerJson(key) {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     const v = JSON.parse(raw);
-    return v && typeof v === "object" ? v : null;
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   } catch { return null; }
 }
 

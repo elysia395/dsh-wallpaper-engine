@@ -1251,6 +1251,14 @@ setTimeout(async () => {
         '看门狗 ①b：慢挂载必须留取证行（tab + 毫秒）');
       assert.equal(s.getItem(MOUNT_KEY), null, '看门狗 ①b：慢挂载仍算"画完了"，标记要摘掉');
 
+      // ①c 记账表被写成数组：不得让标记静默消失（`typeof [] === "object"` ⇒ `book[tab]` 会挂成
+      //    非索引属性，`JSON.stringify` 时被丢掉），必须按"没有"重建一张对象表。
+      s = store({ [MOUNT_KEY]: '[]' });
+      makeGuard(NOW)(s, (e) => diag.push(e)).beginPickerTabMount('appearance');
+      const rebuilt = JSON.parse(s.getItem(MOUNT_KEY));
+      assert.ok(rebuilt && !Array.isArray(rebuilt) && rebuilt.appearance > 0,
+        '看门狗 ①c：数组形态的旧值不能把记账表吃掉（标记会静默失效）');
+
       // ② 上一轮留下的标记 = 崩溃页；结算返回它，并且当场清掉（否则每次启动都判一次）。
       s = store({ [MOUNT_KEY]: JSON.stringify({ appearance: NOW - 5000 }) });
       g = makeGuard(NOW)(s, (e) => diag.push(e));
@@ -1292,7 +1300,12 @@ setTimeout(async () => {
         '看门狗 ⑦：挂载标记必须写进记账表（PICKER_MOUNT_KEY）');
       assert.ok(!codeOnly.includes('sessionStorage'),
         '看门狗 ⑦ 负对照：不得用 sessionStorage（重启即清空，看门狗永远等不到标记）');
-      console.log('看门狗（#496 第一刀）：begin/end/consume/回落 六条判据全过');
+
+      // ⑧ 接线：首帧 effect 的 cleanup 也要补摘一次挂号 —— 兜「两次切页签间隔 <2 帧」与
+      //    「面板在首帧之前卸载」。只写不摘的话这两种窄情况会留成假阳性（下次启动误回落）。
+      assert.ok(src.includes('endPickerTabMount(activeTab);'),
+        '看门狗 ⑧：首帧 effect 的 cleanup 必须补摘一次挂号');
+      console.log('看门狗（#496 第一刀）：记账/结算/回落/清理 十条判据全过');
     }
 
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──

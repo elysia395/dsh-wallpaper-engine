@@ -260,6 +260,11 @@ function WallpaperPicker() {
     return () => {
       if (first && typeof cancelAnimationFrame === "function") cancelAnimationFrame(first);
       if (second && typeof cancelAnimationFrame === "function") cancelAnimationFrame(second);
+      // 切页签 / 卸载时把**这一页**的挂号补摘一次：正常路径上它早被双 rAF 摘掉了，这里只兜
+      // 「两次切页签间隔不到两帧」和「面板卸载在首帧之前」两种窄情况 —— 不补的话它们会留成
+      // 假阳性（下次启动误判"上次没画完"）。摘的是当前页签，不是新页签：新页签的标记刚由
+      // switchTab 写入，清它等于看门狗没上班。
+      endPickerTabMount(activeTab);
     };
   }, [activeTab]);
 
