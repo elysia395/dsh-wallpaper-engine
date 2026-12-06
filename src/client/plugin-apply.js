@@ -503,6 +503,10 @@ function apply(ctx) {
     ctx.effect(() => installLiveBootRestore() || undefined);
     ctx.effect(() => installRotationResumeListeners() || undefined);
     ctx.effect(() => installFocusHandback() || undefined);
+    // 指针注入的 window capture 监听按需装在 ensureLivePointer() 里（第一条 live 帧出现时）。
+    // 注册点不在这里，但**收尾必须挂 fiber**：否则每次模块重载都多 4 条监听，旧闭包还钉着
+    // 已摘除的渲染页 iframe（见 src/live-layer/pointer.js ensureLivePointer 的注释）。
+    ctx.effect(() => () => { try { disposeLivePointer(); } catch { /* ignore */ } });
   }
 
   // 3b. 皮肤中心互操作（皮肤在台上 ⇒ 我方整族退场）：只读对方两条公开信号，
