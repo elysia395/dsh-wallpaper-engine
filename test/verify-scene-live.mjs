@@ -1842,13 +1842,14 @@ for (const [name, ok] of clientChecks) check(name, ok);
   const applyBody = braceBody(liveSrc, 'applyLiveGuardFps');
   check('#248 guard: 心跳迟到与 longtask 两条信号都接进看护循环',
     /armLiveGuardLongTasks\(\);/.test(guardBody)
-    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, frame\);/.test(guardBody)
+    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, frame, \{ via: "heartbeat"/.test(guardBody)
     && /liveGuardTick\(frame\);/.test(guardBody)
     && /new PerformanceObserver/.test(liveSrc)
     && /entryTypes: \["longtask"\]/.test(liveSrc));
   check('#248 guard: 看护停时摘掉观察者并清状态（不留孤儿）',
     /disarmLiveGuard\(\);/.test(stopBody)
-    && /liveGuardObserver\.disconnect\(\)/.test(liveSrc)
+    && /for \(const observer of \[liveGuardObserver, liveGuardLoafObserver\]\)/.test(liveSrc)
+    && /observer\.disconnect\(\)/.test(liveSrc)
     && /liveGuardUntil = 0;/.test(liveSrc));
   check('#248 guard: 标签页切回时不把节流误判成卡死',
     /visibilitychange/.test(guardBody)
@@ -1882,7 +1883,25 @@ for (const [name, ok] of clientChecks) check(name, ok);
   check('#270 guard: 玻璃关分支在开窗之前 return（对照组不降帧、不写 liveGuardUntil）',
     stallBody.indexOf('glass=off') > 0
     && stallBody.indexOf('glass=off') < stallBody.indexOf('liveGuardStep(liveGuardUntil')
-    && /glass=off" \+ merged \+ livePerfSuffix\(\)\);\n\s*return;/.test(stallBody));
+    && /glass=off" \+ merged \+ livePerfSuffix\(\) \+ liveStallMetaSuffix\(meta\)\);\n\s*return;/.test(stallBody));
+  // #270：45 天卡在「主线程被占，但不知道被谁占」。归因必须是**数据**，不是推断：
+  //   via= 心跳迟到 / longtask / loaf，attr= iframe / window。
+  check('#270 归因：stall 行带 via=（heartbeat|longtask|loaf）与 attr=（iframe|window）',
+    /via=/.test(liveSrc) && /attr=/.test(liveSrc)
+    && /via: "heartbeat"/.test(liveSrc) && /via: "longtask"/.test(liveSrc)
+    && /containerType/.test(liveSrc));
+  // 报告人 12-01 指出：旧实现把「页面隐藏 / 壁纸未播放」直接 return，仪表在最该记的
+  // 那一刻缺席。现在这两条改为 record-only（只留证据、不降帧、不碰 liveGuardUntil）。
+  check('#270 门控：隐藏 / 未播放时 record-only 留证据，且分支在降帧之前',
+    /record-only hidden=/.test(stallBody)
+    && /liveGuardMutedLoggedAt/.test(stallBody)
+    && /liveGuardMutedSuppressed/.test(stallBody)
+    && stallBody.indexOf('record-only') > 0
+    && stallBody.indexOf('record-only') < stallBody.indexOf('liveGuardStep(liveGuardUntil'));
+  // LoAF 比 trace 省事：脚本级函数名 + style/layout 时长，不用开调试端口。
+  check('#270 归因：LoAF 观察器（long-animation-frame）给出脚本级归因',
+    /long-animation-frame/.test(liveSrc) && /blockingDuration/.test(liveSrc)
+    && /liveLoafDetail/.test(liveSrc) && /sourceFunctionName/.test(liveSrc));
   // #270：stall 行必须带"最后一段够得上成本的相位"，否则又一次只能停在"有停顿、不知道是谁"。
   check('#270 归因：stall 行带最后相位（无记录写 last=none）',
     /livePerfSuffix\(\)/.test(stallBody)

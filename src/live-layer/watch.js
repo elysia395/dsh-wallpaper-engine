@@ -39,11 +39,19 @@ const LIVE_GUARD_LONG_TASK_MS = 1200; // PerformanceObserver longtask 门槛
 // 「关玻璃做对照，看 diag 里还有没有 stall」必然得到假阴性 —— 报告者 2026-12-01 指出。
 // 每行诊断 = 一个 /diag 像素请求 ⇒ 这条通路节流，被并掉的用 (+N) 带着计数。
 const LIVE_GUARD_OFF_LOG_MS = 2000;
+// #270：LoAF（long-animation-frame）的门槛与 longtask 同量级 —— 两者都会进同一条 stall
+// 行（`via=longtask|loaf`），靠 `liveGuardLastStallAt` 去重，避免一次停顿记两行。
+const LIVE_GUARD_LOAF_MS = 1200;
 let liveGuardOffLoggedAt = 0;
 let liveGuardOffSuppressed = 0;
+let liveGuardMutedLoggedAt = 0;      // record-only（隐藏 / 未播放）的节流时钟
+let liveGuardMutedSuppressed = 0;
+let liveGuardLastStallAt = 0;        // 最近一条 stall 行的时间戳（longtask / LoAF 去重）
+let liveGuardLoafLast = null;        // { at, detail } —— 供随后的 longtask 行拼尾巴
 let liveGuardUntil = 0;
 let liveGuardApplied = 0;             // 0 = 本帧还没下发过；否则最近下发的 fps
 let liveGuardObserver = null;
+let liveGuardLoafObserver = null;
 let liveGuardDisabled;                // undefined = 未解析
 
 function liveGuardIsDisabled() {
@@ -111,13 +119,75 @@ function livePerfSuffix() {
   } catch { return " last=none"; }
 }
 
+// 停顿的归因尾巴：这一行是**心跳迟到**还是 **longtask / LoAF**，以及长任务长在
+// iframe 还是宿主窗口。#270 卡了 45 天就是卡在这一格 —— 没有它，1.2s+ 的停顿只能停在
+// 「共享渲染线程」这个定位上，分不出「往帧循环修」还是「往宿主 DOM 修」。
+function liveStallMetaSuffix(meta) {
+  try {
+    if (!meta) return "";
+    let s = "";
+    if (meta.via) s += " via=" + meta.via;
+    if (meta.attr) s += " attr=" + meta.attr;
+    if (meta.lt) s += " lt=" + Math.round(Number(meta.lt) || 0);
+    if (meta.loaf) s += " " + meta.loaf;
+    return s;
+  } catch { return ""; }
+}
+
+// longtask / LoAF 的 iframe-vs-window 归因。`containerType` 是规范里唯一直接的判据：
+// 子文档里的长任务带 `containerType: "iframe"`（帧循环那一半），其余取值原样带出。
+// **没有 attribution 时不写 attr**：那可能是顶层窗口的长任务，也可能是这个浏览器版本
+// 拿不到归因 —— 两者分不开，就不硬判成 window（宁可缺一格，也不造一个假结论）。
+function liveStallAttr(containerType) {
+  const t = String(containerType || "");
+  if (t === "iframe") return "iframe";
+  if (t === "window" || t === "frame") return "window";
+  return "";
+}
+
+// LoAF（long-animation-frame）比 trace 更省事：entry 自带「哪个脚本 / 函数」与
+// style+layout 时长，不用装工具、不用开调试端口。只在 ≥ 门槛时才拼进尾巴。
+function liveLoafDetail(entry) {
+  try {
+    const parts = [];
+    const script = entry.scripts && entry.scripts[0];
+    if (script) {
+      const file = String(script.sourceURL || "").split("/").pop() || "";
+      const fn = String(script.sourceFunctionName || "");
+      if (file || fn) parts.push("fn=" + (file || "?") + (fn ? ":" + fn : ""));
+      if (script.invoker) parts.push("inv=" + String(script.invoker));
+    }
+    const sl = entry.styleAndLayoutStart
+      ? Math.round(Number(entry.startTime || 0) + Number(entry.duration || 0) - Number(entry.styleAndLayoutStart))
+      : 0;
+    if (sl > 0) parts.push("sl=" + sl + "ms");
+    return parts.length ? "loaf=" + parts.join(" ") : "";
+  } catch { return ""; }
+}
+
 // 记录一次主线程停顿：进入/续期降帧窗口。只在**新进入**时写一行诊断，续期不刷屏。
-// #270 起分两态：玻璃开 ⇒ 照旧开窗降帧；玻璃关 ⇒ 只留证据、不降帧（对照组）。
-function noteLiveStall(ms, frame) {
-  // 停用 / 未在播放 / 页面不可见这三条与「玻璃开没开」无关，对照组也照旧不记。
-  if (liveGuardIsDisabled() || !isEffectivelyPlaying()) return;
-  if (typeof document !== "undefined" && document.hidden) return;
+// #270 起分三态：可见 + 在播 + 玻璃开 ⇒ 照旧开窗降帧；其余（玻璃关 / 页面隐藏 /
+// 壁纸未播放）⇒ **只留证据、不降帧**。后两条来自报告人 12-01 的指正：旧实现让仪表
+// 在最该记的那一刻缺席，而「关玻璃做对照」在旧实现里必然得到假阴性。
+function noteLiveStall(ms, frame, meta) {
+  if (liveGuardIsDisabled()) return;
   const now = Date.now();
+  const hidden = typeof document !== "undefined" && document.hidden === true;
+  const playing = isEffectivelyPlaying();
+  if (hidden || !playing) {
+    // 只留证据：不碰 liveGuardUntil、不下发 fps。节流与玻璃关同规格，但计数分开 ——
+    // 两种 record-only 现场是两组独立对照，混用计数会让其中一组被另一组吃掉。
+    if (now - liveGuardMutedLoggedAt < LIVE_GUARD_OFF_LOG_MS) { liveGuardMutedSuppressed += 1; return; }
+    const mergedMuted = liveGuardMutedSuppressed ? " (+" + liveGuardMutedSuppressed + ")" : "";
+    liveGuardMutedLoggedAt = now;
+    liveGuardMutedSuppressed = 0;
+    liveGuardLastStallAt = now;
+    reportClientDiag("live-guard",
+      "stall=" + Math.round(ms) + "ms record-only hidden=" + (hidden ? 1 : 0)
+      + " playing=" + (playing ? 1 : 0) + " glass=" + (liveGuardGlassOn() ? "on" : "off")
+      + mergedMuted + livePerfSuffix() + liveStallMetaSuffix(meta));
+    return;
+  }
   if (!liveGuardGlassOn()) {
     // 玻璃关：这笔 backdrop-filter 的账不存在 ⇒ 不降帧、不动 liveGuardUntil；
     // 但**必须留一行**，否则「关玻璃做对照」永远得到假阴性（#270 的归因就卡在这格）。
@@ -126,14 +196,16 @@ function noteLiveStall(ms, frame) {
     const merged = liveGuardOffSuppressed ? " (+" + liveGuardOffSuppressed + ")" : "";
     liveGuardOffLoggedAt = now;
     liveGuardOffSuppressed = 0;
-    reportClientDiag("live-guard", "stall=" + Math.round(ms) + "ms glass=off" + merged + livePerfSuffix());
+    liveGuardLastStallAt = now;
+    reportClientDiag("live-guard", "stall=" + Math.round(ms) + "ms glass=off" + merged + livePerfSuffix() + liveStallMetaSuffix(meta));
     return;
   }
   const step = liveGuardStep(liveGuardUntil, now, true);
   liveGuardUntil = step.until;
   if (step.start) {
+    liveGuardLastStallAt = now;
     reportClientDiag("live-guard",
-      "stall=" + Math.round(ms) + "ms glass=on → fps=" + liveGuardTargetFps() + " hold=" + (LIVE_GUARD_HOLD_MS / 1000) + "s" + livePerfSuffix());
+      "stall=" + Math.round(ms) + "ms glass=on → fps=" + liveGuardTargetFps() + " hold=" + (LIVE_GUARD_HOLD_MS / 1000) + "s" + livePerfSuffix() + liveStallMetaSuffix(meta));
   }
   applyLiveGuardFps(frame, step.until, now);
 }
@@ -149,14 +221,22 @@ function liveGuardTick(frame) {
 
 // longtask 补一条更早的信号：只靠 1s 心跳，短暂停顿要等下一拍才知道；能拿到
 // PerformanceObserver 时把 ≥1.2s 的任务也记上（拿不到就静默退化，不影响主路径）。
+// #270：entry 自带 `attribution[].containerType` —— 这是唯一能**不用 trace** 就把停顿
+// 分到「iframe 帧循环」还是「宿主窗口 DOM」的字段；旧实现只取了 duration 就扔掉。
 function armLiveGuardLongTasks() {
   if (liveGuardObserver || liveGuardIsDisabled() || typeof PerformanceObserver !== "function") return;
   try {
     liveGuardObserver = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (entry && entry.duration >= LIVE_GUARD_LONG_TASK_MS) {
-          noteLiveStall(entry.duration, liveWatch && liveWatch.frame);
-        }
+        if (!entry || entry.duration < LIVE_GUARD_LONG_TASK_MS) continue;
+        const attribution = (entry.attribution && entry.attribution[0]) || null;
+        const loaf = liveGuardLoafLast && Date.now() - liveGuardLoafLast.at < 1000 ? liveGuardLoafLast.detail : "";
+        noteLiveStall(entry.duration, liveWatch && liveWatch.frame, {
+          via: "longtask",
+          lt: entry.duration,
+          attr: liveStallAttr(attribution && attribution.containerType),
+          loaf,
+        });
       }
     });
     liveGuardObserver.observe({ entryTypes: ["longtask"] });
@@ -166,11 +246,39 @@ function armLiveGuardLongTasks() {
   }
 }
 
-function disarmLiveGuard() {
-  if (liveGuardObserver) {
-    try { liveGuardObserver.disconnect(); } catch { /* ignore */ }
-    liveGuardObserver = null;
+// LoAF（long-animation-frame）比 longtask 多给「哪个脚本 / 函数」与 style+layout 时长。
+// 同一次停顿若已被 longtask 记过（1s 内）就只当它的尾巴，不再单独成行 —— 否则一次
+// 停顿会在 diag 里出现两行，读的人反而分不清是几次。
+function armLiveGuardLoaf() {
+  if (liveGuardLoafObserver || liveGuardIsDisabled() || typeof PerformanceObserver !== "function") return;
+  try {
+    liveGuardLoafObserver = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const blocking = Number(entry && entry.blockingDuration ? entry.blockingDuration : 0);
+        if (!blocking || blocking < LIVE_GUARD_LOAF_MS) continue;
+        const detail = liveLoafDetail(entry);
+        liveGuardLoafLast = { at: Date.now(), detail };
+        if (Date.now() - liveGuardLastStallAt < 1000) continue;
+        noteLiveStall(blocking, liveWatch && liveWatch.frame, {
+          via: "loaf", lt: blocking, attr: liveStallAttr(entry.containerType), loaf: detail,
+        });
+      }
+    });
+    liveGuardLoafObserver.observe({ type: "long-animation-frame" });
+  } catch {
+    try { if (liveGuardLoafObserver) liveGuardLoafObserver.disconnect(); } catch { /* ignore */ }
+    liveGuardLoafObserver = null;
   }
+}
+
+function disarmLiveGuard() {
+  for (const observer of [liveGuardObserver, liveGuardLoafObserver]) {
+    if (!observer) continue;
+    try { observer.disconnect(); } catch { /* ignore */ }
+  }
+  liveGuardObserver = null;
+  liveGuardLoafObserver = null;
+  liveGuardLoafLast = null;
   liveGuardUntil = 0;
   liveGuardApplied = 0;
 }
@@ -268,6 +376,7 @@ function startLiveWatch(frame, wid) {
   };
   liveLog("watch-start", "wid=" + watch.wid + " 预算=" + watch.budget + "ms " + liveStateBrief());
   armLiveGuardLongTasks();
+  armLiveGuardLoaf();
   watch.lastTick = Date.now();
   // 切回标签页时 setInterval 可能被节流了几分钟：这一跳算「刚醒」而不是「卡死」，
   // 否则回前台会白降 30s 帧率（回调执行时 document.hidden 已经是 false，拦不住）。
@@ -279,7 +388,7 @@ function startLiveWatch(frame, wid) {
     const tickAt = Date.now();
     const tickGap = tickAt - (watch.lastTick || tickAt);
     watch.lastTick = tickAt;
-    if (tickGap >= LIVE_GUARD_TICK_MS) noteLiveStall(tickGap, frame);
+    if (tickGap >= LIVE_GUARD_TICK_MS) noteLiveStall(tickGap, frame, { via: "heartbeat", lt: tickGap });
     // 先读统计、后下发控制：虽然 applyLiveControls 已去重（只在变化时
     // resume/pause），保持这个顺序让读数不受任何控制调用的副作用影响。
     const stats = liveStats(frame);
