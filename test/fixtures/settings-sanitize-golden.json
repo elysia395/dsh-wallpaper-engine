@@ -222,7 +222,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -436,7 +437,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -668,7 +670,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": "__null__"
     },
@@ -901,7 +904,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": "__null__"
     },
@@ -1134,7 +1138,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": "__null__"
     },
@@ -1359,7 +1364,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -1573,7 +1579,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -1854,7 +1861,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -2068,7 +2076,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -2394,7 +2403,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -2608,7 +2618,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -2833,7 +2844,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -3047,7 +3059,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -3286,7 +3299,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -3500,7 +3514,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -3739,7 +3754,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -3953,7 +3969,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -4179,7 +4196,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -4393,7 +4411,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -4624,7 +4643,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -4838,7 +4858,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -5066,7 +5087,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -5280,7 +5302,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -5515,7 +5538,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -5729,7 +5753,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -6029,7 +6054,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -6268,7 +6294,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -6492,7 +6519,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -6706,7 +6734,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -6930,7 +6959,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "wallpaper-42",
@@ -7144,7 +7174,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     },
     {
@@ -7369,7 +7400,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       },
       "host": {
         "id": "",
@@ -7583,7 +7615,8 @@
         "sceneRenderDpr": 1,
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
-        "glassSettingsWindowClear": false
+        "glassSettingsWindowClear": false,
+        "glassScheme": "dark"
       }
     }
   ]

@@ -27,7 +27,8 @@ const theme = {
   register: (def) => { calls.register.push(def); return () => { calls.dispose++; }; },
   setTheme: (id) => {
     calls.setTheme.push(id);
-    snapshot = { active: { id: id === 'wallpaper-glass' ? 'wallpaper-glass' : id, colorScheme: id === 'dark' ? 'dark' : 'light' } };
+    const scheme = id === 'dark' || id === 'wallpaper-glass' ? 'dark' : 'light';
+    snapshot = { active: { id, colorScheme: scheme } };
     if (onTheme) onTheme(snapshot);
   },
   getTheme: () => snapshot,
@@ -36,20 +37,24 @@ const ctx = { on: (name, cb) => { if (name === 'theme/change') onTheme = cb; ret
 const external = [];
 const attached = glassThemeAttach(theme, ctx, { onExternal: (m) => external.push(m) });
 
-// A：注册一次 + token 只有一条静态安全项
+// A：一次注册深/浅两个 id，token 都只有一条静态安全项
 assert.equal(attached, true, 'attach 必须成功');
-assert.equal(calls.register.length, 1, '注册一次');
+assert.equal(calls.register.length, 2, '深/浅两档各注册一次（同 id 二次注册会抛）');
 assert.equal(calls.register[0].id, 'wallpaper-glass');
-assert.equal(calls.register[0].colorScheme, 'dark', '必须显式声明 dark：缺 colorScheme 时宿主按未定义处理 ⇒ 深色令牌与 dark 属性全丢（整片面板不透明浅底）');
-assert.deepEqual(Object.keys(calls.register[0].tokens), ['--dsw-alias-bg-base']);
-assert.equal(calls.register[0].tokens['--dsw-alias-bg-base'], 'transparent', 'token 必须是扁平字符串（嵌套 {light,dark} 会被写成 [object Object]）');
+assert.equal(calls.register[0].colorScheme, 'dark', '深色档必须显式声明 dark：缺 colorScheme 时宿主按未定义处理 ⇒ 深色令牌与 dark 属性全丢（整片面板不透明浅底）');
+assert.equal(calls.register[1].id, 'wallpaper-glass-light');
+assert.equal(calls.register[1].colorScheme, 'light', '浅色档必须声明 light：宿主按它摘掉 data-ds-dark-theme 并改用浅色令牌');
+for (const reg of calls.register) {
+  assert.deepEqual(Object.keys(reg.tokens), ['--dsw-alias-bg-base']);
+  assert.equal(reg.tokens['--dsw-alias-bg-base'], 'transparent', 'token 必须是扁平字符串（嵌套 {light,dark} 会被写成 [object Object]）');
+}
 
-// B：显式选择
+// B：显式选择（默认档 = dark，老配置零迁移）
 assert.equal(glassThemeApply('glass', { explicit: true }), true);
 assert.deepEqual(calls.setTheme, ['wallpaper-glass']);
 assert.equal(attrs['data-we-theme-mode'], 'glass', '属性按快照回写');
 
-// C：外部改主题 ⇒ 追平 + 回写，且不再写回宿主
+// C：外部改主题 ⇒ 追平 + 回写，且不再写回宿主（此段尚无 selection ⇒ 自愈不启动，模拟让位）
 external.length = 0;
 snapshot = { active: { id: 'dark', colorScheme: 'dark' } };
 onTheme(snapshot);
@@ -57,13 +62,19 @@ assert.deepEqual(external, ['dark'], '外部接管必须通知');
 assert.equal(attrs['data-we-theme-mode'], 'dark', '属性跟随快照');
 assert.deepEqual(calls.setTheme, ['wallpaper-glass'], '外部变化不得反向写回');
 
+// B2：设置切到浅色档 ⇒ 同一次 apply 换到第二个 id
+selection = { glassScheme: 'light', themeMode: 'glass', hostLoaded: true, textShadow: false };
+assert.equal(glassThemeApply('glass', { explicit: true }), true);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light'], '浅色档必须 setTheme 到第二个 id');
+assert.equal(attrs['data-we-theme-mode'], 'glass', '浅色玻璃仍是 glass 模式（三态不为它加第四态）');
+
 // 非显式调用只回显，不写宿主
 assert.equal(glassThemeApply('light', { explicit: false }), true);
-assert.deepEqual(calls.setTheme, ['wallpaper-glass']);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light']);
 
-// D：卸载
+// D：卸载（两个 id 各注销一次）
 glassThemeDispose();
-assert.equal(calls.dispose, 1, 'dispose 必须注销主题');
+assert.equal(calls.dispose, 2, 'dispose 必须注销两个玻璃主题');
 assert.equal(onTheme, null, 'dispose 必须解订阅');
 `;
 

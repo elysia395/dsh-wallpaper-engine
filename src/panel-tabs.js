@@ -246,6 +246,14 @@ function weComponentVisibleOf(components, name) {
       .map((section) => (
         React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
+    // #514：玻璃的明暗档是隐藏高级项 —— 玻璃节需要知道「当前生效的三态模式」与
+    // 「宿主 theme 服务在不在」，据此决定那一行显不显示（非玻璃主题 / 无主题服务都隐藏）。
+    const glassCtxBase = {
+      themeMode: (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+        || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
+          ? effectiveCtx.sel.themeMode : "glass"),
+      glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
+    };
     if (tabbed) {
       // 浅/深色模式下统一锁定「玻璃圆角」与「Beta」页签；玻璃态开启 Beta 时锁定「玻璃圆角」页签；
       // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
@@ -258,14 +266,14 @@ function weComponentVisibleOf(components, name) {
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
-          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "presets" })),
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" })),
           renderAppearanceUiColorSection(effectiveCtx),
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (effectiveSubTab === "glass") {
         // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
         body = React.createElement(React.Fragment, null,
-          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "glass" })),
+          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "glass" })),
           renderAppearanceSidebarCornersSection(effectiveCtx),
         );
       } else if (effectiveSubTab === "typography") {
@@ -279,7 +287,7 @@ function weComponentVisibleOf(components, name) {
                 weT("字体排版需要「字体」子包；当前子包未启用或未加载。")),
             );
       } else if (effectiveSubTab === "beta") {
-        const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, { glassPart: "betaZones" }));
+        const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "betaZones" }));
         body = typeof renderAppearanceBetaSection === "function"
           ? renderAppearanceBetaSection(effectiveCtx, betaZonesCard)
           : null;
@@ -291,7 +299,7 @@ function weComponentVisibleOf(components, name) {
     }
     return React.createElement(React.Fragment, null,
       renderAppearanceThemeSection(ctx),
-      renderAppearanceGlassSection(ctx),
+      renderAppearanceGlassSection(Object.assign({}, ctx, glassCtxBase)),
       renderAppearanceDetailSection(ctx),
       renderAppearanceSidebarCornersSection(ctx),
       renderAppearanceUiColorSection(ctx),

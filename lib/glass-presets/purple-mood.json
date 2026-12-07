@@ -5,6 +5,7 @@
   "values": {
     "themeMode": "glass",
     "glassThemeBase": "pure",
+    "glassScheme": "dark",
     "glassInnerCornersBeta": false,
     "glassBetaStatusDock": true,
     "thinkingIndicatorEnabled": true,
