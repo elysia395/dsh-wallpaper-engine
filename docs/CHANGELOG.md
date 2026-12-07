@@ -30,7 +30,7 @@
 - **新增：LoAF（`long-animation-frame`）观察器**。比录 trace 省事：entry 直接给「哪个脚本 / 函数」（`fn=`）、`invoker` 与 style+layout 时长（`sl=`），不用装工具、不用开调试端口。与 longtask 在 1 s 内去重 —— 同一次停顿不会在档案里变两行。
 - **改：页面隐藏 / 壁纸未播放时的停顿改为 record-only**（`stall=…ms record-only hidden=0 playing=1 glass=on`）。旧实现第一行就 `return`，仪表恰好在最该记的那一刻缺席（报告人 2026-12-01 指出）。只留证据：不降帧、不写 `liveGuardUntil`，节流与玻璃关同规格但计数分开。
 - **改：诊断轮转从 1 代改为 3 代**（`http.jsonl` + `.1` + `.2`，目录硬上界 24 MB）。单代 8 MB 几小时就翻，冻结前后那几分钟会被下一批 `live-fps` 采样直接冲掉。
-- **新增：进入一次 stall 时另存现场切片** `~/.dsh-wallpaper-engine/diag/stall-<ts>.jsonl`。写的是宿主环形缓冲里最近 400 行（含请求记录、渲染页告警、客户端上报），10 s 节流、最多保留 10 份 —— 冻结那一刻主线程什么都写不出来，能保住的是它倒下之前的上下文。
+- **新增：进入一次 stall 时另存现场切片** `~/.dsh-wallpaper-engine/diag/stall-<ts>.jsonl`。写的是宿主环形缓冲里最近 400 行（含请求记录、渲染页告警、客户端上报），10 s 节流、最多保留 10 份 —— 冻结那一刻主线程什么都写不出来，能保住的是它倒下之前的上下文。同一毫秒撞名时文件名追加 `-<n>`，绝不覆盖前一份现场。
 - **新增：宿主侧「客户端心跳沉默」检测**。整页冻结在档案里的形状是「什么都没写」，所以只能反过来记：`live-fps` 心跳若在上一条指示 `playing=1` 之后断流 ≥15 s（且 ≤5 min），下一条到达时先补一行 `client-silent gap=<ms>`。超过 5 分钟按关页 / 休眠 / 换壁纸处理，**不记** —— 宁愿漏也不要制造假现场。窗口门控在纯函数 `clientSilenceGap()` 里，判据可直接喂边界值。
 - **判据**：`verify-host-diag` 新增 S1–S4（触发 / 节流 / 只认 stall 行 / 份数上界，各配一个变异体）与 B5（多代轮转，`.2` 丢弃、`.1`→`.2`、base→`.1`）；`verify-scene-live` 新增三条（`via=`/`attr=`、record-only 在降帧之前、LoAF）；`verify-logging` 新增 R6（沉默窗口的 15 s / 5 min 边界 + 两条负对照）。
 

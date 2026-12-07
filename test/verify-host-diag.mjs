@@ -57,9 +57,9 @@ const cfgIn = (d) => () => join(d, 'config.json');
 const readLines = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter((s) => s.length > 0) : []);
 const diagEntries = (d) => (existsSync(diagDir(d))
   ? readdirSync(diagDir(d)).filter((n) => n.startsWith('http.jsonl')).sort() : []);
-/** `diag/stall-<ts>.jsonl` 切片（#270 现场留档），按文件名排序。 */
+/** `diag/stall-<ts>.jsonl` 切片（#270 现场留档），按文件名排序；同毫秒撞名带 `-<n>` 后缀。 */
 const diagSlices = (d) => (existsSync(diagDir(d))
-  ? readdirSync(diagDir(d)).filter((n) => /^stall-\d+\.jsonl$/.test(n)).sort() : []);
+  ? readdirSync(diagDir(d)).filter((n) => /^stall-\d+(?:-\d+)?\.jsonl$/.test(n)).sort() : []);
 
 /** 假 `res`：记录挂了哪些 finish 监听，`emit('finish')` 手动触发。 */
 function fakeRes({ statusCode = 200, dest, hasReq = true } = {}) {
@@ -344,6 +344,19 @@ pair('S4 切片份数有硬上界（超界按文件名时间戳淘汰最旧）',
       detail: '切片数=' + names.length + ' 最旧=' + names[0],
     };
   });
+
+// S5 是**源码形态**判据（不是行为判据）：同毫秒撞名没法在测试里稳定构造（这也正是
+// Ubuntu CI 上变异体测不出来的原因），但形态是可钉的 —— 撞名就必须追加后缀，绝不覆盖。
+{
+  const diagSrc = stripComments(readFileSync(SRC, 'utf8'));
+  const sliceNamesUnique = (src) => src.includes('for (let bump = 1; existsSync(file); bump += 1)')
+    && src.includes("'stall-' + now + '-' + bump + '.jsonl'")
+    && src.includes('/^stall-\\d+(?:-\\d+)?\\.jsonl$/');
+  check('S5 切片文件名撞名不覆盖：同毫秒追加 `-<n>`，prune 的过滤正则认这个后缀',
+    sliceNamesUnique(diagSrc));
+  check('S5 negative control: 只拼 `stall-<now>.jsonl` 的旧形态判为不合格（writeFileSync 会静默覆盖）',
+    sliceNamesUnique("const file = join(dir, 'stall-' + now + '.jsonl');\nwriteFileSync(file, x);") === false);
+}
 
 // ---------------------------------------------------------------- C. I1' 失败隔离
 section('C. 诊断失败绝不影响服务（整条路径吞异常）');
