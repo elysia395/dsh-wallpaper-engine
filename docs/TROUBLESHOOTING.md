@@ -168,7 +168,14 @@ DSH_WE_LOG_LEVEL=info dsh web
 排障仍首选**档案**通道（不受终端闸门影响、也不随终端关闭而消失）：
 
 - `~/.dsh-wallpaper-engine/diag/http.jsonl` —— 请求记录、路径围栏、渲染页与客户端上报；到上限即轮转为
-  `http.jsonl.1`（只留一代，目录占用有硬上界；阈值与行形状见 `lib/diag-trace.js` 的文件头）；
+  `http.jsonl.1` → `.2`（**保留 3 代**，目录占用有硬上界 24 MB；阈值与行形状见 `lib/diag-trace.js` 的文件头）；
+- `~/.dsh-wallpaper-engine/diag/stall-<ts>.jsonl` —— 进入一次主线程停顿时的**现场切片**（最近 400 行 + 一行
+  `slice` 头，10 s 节流、最多 10 份）。整页冻结的那一刻主线程什么都写不出来，要看的是**它倒下之前**那段上下文；
+- `live-guard` 的 stall 行带归因尾巴：`via=heartbeat|longtask|loaf` + `attr=iframe|window`。
+  `attr=iframe` ⇒ 长任务落在渲染页（帧循环被饿死），`attr=window` ⇒ 落在宿主窗口（DOM / 玻璃 / React 提交），
+  `via=heartbeat` ⇒ 只有心跳迟到、没有 longtask 记录；`last=` 是停顿前最后一段够得上成本的相位；
+- 心跳**沉默**：`client-silent gap=<ms>` 表示上一条 `playing=1` 的心跳之后断流 ≥15 s（≤5 min）——
+  这是整页冻结在档案里唯一的形状（客户端与渲染页同线程，卡住时谁也写不出东西）；
 - `GET http://127.0.0.1:<端口>/wallpaper-engine/diag-log` —— 最近一批渲染页 / 客户端上报（环形上限与返回窗口见 `lib/routes/diag.js`）。
 
 成功提示（「壁纸媒体源已监听」「场景壁纸已就绪」）走**另一条通道**：终端上的一行
