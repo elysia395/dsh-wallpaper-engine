@@ -4284,7 +4284,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 的**自由变量** ⇒ 必须在这里当形参给（漏一个就是 ReferenceError，这正是本判据的设计）。
     // 与 QP_CTX_SETTINGS_ONLY 的分工：**侧栏档真的会画到的**由这里给真值（替身），
     // 设置页专属的（如 onFpsCap —— 帧率上限那行带 `!sidebarSurface` 门）才进占位器名单。
-    'onLeftSidebarGlass', 'onTitlebarGlass', 'onComposerNative', 'onGlassBootHold', 'onSidebarGlass',
+    'onLeftSidebarGlass', 'onTitlebarGlass', 'onComposerNative', 'onGlassBootHold', 'onGlassScheme', 'onSidebarGlass',
     // 代码块吸顶条两挡（codeBannerNative / codeBannerUnstick）：侧栏「外观 → 对话区」也画这两行 ⇒
     // 它们是 quick-panel.js 的自由变量，必须在这里当形参给（漏一个 = vm 求值 ReferenceError）。
     'onCodeBannerNative', 'onCodeBannerUnstick',
@@ -4417,7 +4417,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       onToggleThemeFollow: noop, onScrim: noop, onWallpaperBlur: noop, onWallpaperOpacity: noop, onChatVeil: noop,
       onBackgroundBrightness: noop, onBackgroundContrast: noop, onBackgroundSaturate: noop,
       onLayerPositionX: noop, onLayerPositionY: noop, onLayerScale: noop, onLayerReset: noop,
-      onLeftSidebarGlass: noop, onTitlebarGlass: noop, onComposerNative: noop, onGlassBootHold: noop, onSidebarGlass: noop,
+      onLeftSidebarGlass: noop, onTitlebarGlass: noop, onComposerNative: noop, onGlassBootHold: noop, onGlassScheme: noop, onSidebarGlass: noop,
       // 子项「独立配置」及其参数处理器；登记表与键名生成器给**真值**
       //（与 schema 同源，来自被内联的 panel 模块作用域）—— 手抄一份就会漂。
       onToggleChildIndependent: noop,

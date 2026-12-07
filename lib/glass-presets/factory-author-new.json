@@ -147,6 +147,7 @@
     "uiColorDeepDiving": "",
     "themeMode": "glass",
     "glassThemeBase": "emerald-stars",
+    "glassScheme": "dark",
     "glassInnerCornersBeta": true,
     "glassBetaStatusDock": true,
     "thinkingIndicatorEnabled": true,

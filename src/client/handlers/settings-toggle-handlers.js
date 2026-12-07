@@ -98,6 +98,25 @@ function onGlassThemeBase(baseId) {
   applyEffects();
   emit();
 }
+/**
+ * #514：玻璃主题的明暗档（隐藏高级项，默认 dark）。
+ * 两档在宿主里是两个 theme id（wallpaper-glass / wallpaper-glass-light），切档 = 换 setTheme 的目标 id；
+ * 同时把文字阴影记到旧档、按新档的默认/记忆恢复一次（浅色玻璃是深字，黑阴影会糊）。
+ */
+function onGlassScheme(next) {
+  const scheme = next === "light" ? "light" : "dark";
+  if (selection && selection.glassScheme === scheme) return;
+  const from = typeof glassThemeCurrentScheme === "function" ? glassThemeCurrentScheme() : scheme;
+  setSetting("glassScheme", scheme);
+  if (typeof glassThemeSwapTextShadow === "function") glassThemeSwapTextShadow(from, scheme);
+  try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
+  const applied = (typeof glassThemeApply === "function") ? glassThemeApply("glass", { explicit: true }) : false;
+  if (!applied && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", "glass");
+  }
+  applyEffects();
+  emit();
+}
 function onGlassInnerCornersBeta(e) {
   setSetting("glassInnerCornersBeta", e.target.checked === true);
   applyEffects();
