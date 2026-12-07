@@ -32,6 +32,7 @@ const SELF = fileURLToPath(import.meta.url);
 const SRC = join(ROOT, 'lib', 'diag-trace.js');
 const ISO = join(ROOT, '.test-cache', 'host-diag-guard');
 const MAX_BYTES = 8 * 1024 * 1024;   // = lib/diag-trace.js 的 DIAG_MAX_BYTES
+const GENERATIONS = 3;               // = lib/diag-trace.js 的 DIAG_GENERATIONS（#270：多留两代）
 const SEEN_MAX = 2000;               // = lib/diag-trace.js 的 REQ_LOG_SEEN_MAX
 
 let passed = 0;
@@ -56,6 +57,9 @@ const cfgIn = (d) => () => join(d, 'config.json');
 const readLines = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter((s) => s.length > 0) : []);
 const diagEntries = (d) => (existsSync(diagDir(d))
   ? readdirSync(diagDir(d)).filter((n) => n.startsWith('http.jsonl')).sort() : []);
+/** `diag/stall-<ts>.jsonl` 切片（#270 现场留档），按文件名排序。 */
+const diagSlices = (d) => (existsSync(diagDir(d))
+  ? readdirSync(diagDir(d)).filter((n) => /^stall-\d+\.jsonl$/.test(n)).sort() : []);
 
 /** 假 `res`：记录挂了哪些 finish 监听，`emit('finish')` 手动触发。 */
 function fakeRes({ statusCode = 200, dest, hasReq = true } = {}) {
@@ -99,13 +103,33 @@ const MUTANT_SPECS = [
       'diagBytes = existsSync(file) ? statSync(file).size : 0;'],
   ]],
   ['rotate-after-write', [
-    ["renameSync(file, file + '.1');",
+    ['renameSync(from, to);',
       "appendFileSync(file, JSON.stringify({ t: Date.now(), kind, ...obj }) + '\\n');"],
   ]],
   ['race-unguarded', [
-    ['if (existsSync(file)) {', 'if (true) {'],
-    ['          try {\n            renameSync(file, file + \'.1\');\n          } catch {\n            /* 被并行实例抢先 ⇒ 本次不轮转，现有文件继续追加 */\n          }',
-      "          renameSync(file, file + '.1');"],
+    ['      if (!existsSync(from)) continue;\n      try {\n        if (existsSync(to)) rmSync(to, { force: true });\n        renameSync(from, to);\n      } catch {\n        /* 被并行实例抢先 ⇒ 这一代跳过，现有文件继续追加 */\n      }',
+      '      {\n        if (existsSync(to)) rmSync(to, { force: true });\n        renameSync(from, to);\n      }'],
+  ]],
+  ['one-generation', [
+    ['for (let gen = DIAG_GENERATIONS - 1; gen >= 1; gen -= 1) {',
+      'for (let gen = 1; gen >= 1; gen -= 1) {'],
+  ]],
+  // #270 现场切片：触发、节流、保留份数三条各自一个变异体
+  ['slice-off', [
+    ["      if (kind === 'client' && obj && obj.event === 'live-guard'",
+      "      if (false && obj && obj.event === 'live-guard'"],
+  ]],
+  ['slice-nothrottle', [
+    ['      if (now - lastSliceAt < DIAG_SLICE_MIN_GAP_MS) return;',
+      '      if (false) return;'],
+  ]],
+  ['slice-always', [
+    ["        && typeof obj.detail === 'string' && obj.detail.indexOf('stall=') === 0) {",
+      "        && typeof obj.detail === 'string') {"],
+  ]],
+  ['slice-unbounded', [
+    ['      while (names.length > DIAG_SLICE_MAX) {',
+      '      while (false && names.length > DIAG_SLICE_MAX) {'],
   ]],
   // I1' 失败隔离
   ['errors-throw', [['} catch { /* 诊断失败不影响服务 */ }', '} catch (e) { throw e; }']]],
@@ -198,7 +222,7 @@ pair('A3 中间目录不存在时递归建（configPath 指向多层不存在的
   });
 
 // ---------------------------------------------------------------- B. I3 轮转
-section('B. I3 轮转只发生在写入之前、只留一代、当次不丢');
+section('B. I3 轮转只发生在写入之前、保留多代、当次不丢');
 
 pair('B1 盘上已 ≥ 上限 + 全新 kit ⇒ 旧文件改名 .1（大小不变），新文件恰 1 行，目录里 http.jsonl* 恰 2 份',
   'no-probe', (makeKit, d) => {
@@ -252,6 +276,73 @@ pair('B4 rename 竞态（旧文件已被并行实例轮转走 ⇒ ENOENT）⇒ �
     kit.appendDiagLine('req', { route: '/race' });
     const lines = readLines(diagFile(d));
     return { ok: lines.length === 1 && JSON.parse(lines[0]).route === '/race', detail: '行数=' + lines.length };
+  });
+
+pair('B5 多代轮转：.2 丢弃、.1 → .2、base → .1（目录里 http.jsonl* 恰 GENERATIONS 份，最老的被覆盖）',
+  'one-generation', (makeKit, d) => {
+    mkdirSync(diagDir(d), { recursive: true });
+    writeFileSync(diagFile(d), Buffer.alloc(MAX_BYTES + 1024, 0x61));   // 当前一代
+    writeFileSync(join(diagDir(d), 'http.jsonl.1'), 'GEN1\n');         // 上一代
+    writeFileSync(join(diagDir(d), 'http.jsonl.2'), 'GEN2\n');         // 最老一代（应被丢弃）
+    const kit = makeKit(cfgIn(d));
+    kit.appendDiagLine('req', { route: '/gen' });
+    const entries = diagEntries(d);
+    const g2 = existsSync(join(diagDir(d), 'http.jsonl.2'))
+      ? readFileSync(join(diagDir(d), 'http.jsonl.2'), 'utf8') : '';
+    return {
+      ok: entries.length === GENERATIONS && entries.includes('http.jsonl.2')
+        && g2 === 'GEN1\n' && !g2.includes('GEN2'),
+      detail: '目录=' + JSON.stringify(entries) + ' .2内容=' + JSON.stringify(g2.slice(0, 12)),
+    };
+  });
+
+// ---------------------------------------------------------------- S. 现场切片（#270）
+section('S. 进入 stall 时把环形缓冲另存 diag/stall-<ts>.jsonl（#270）');
+
+pair('S1 live-guard 的 stall 行 ⇒ 生成一份切片：首行是 slice 头，正文含该行与此前上下文',
+  'slice-off', (makeKit, d) => {
+    const kit = makeKit(cfgIn(d));
+    kit.appendDiagLine('req', { route: '/before' });
+    kit.appendDiagLine('client', { event: 'live-guard', detail: 'stall=1200ms glass=on via=longtask' });
+    const names = diagSlices(d);
+    if (names.length !== 1) return { ok: false, detail: '切片数=' + names.length };
+    const text = readFileSync(join(diagDir(d), names[0]), 'utf8').trim().split('\n');
+    const head = JSON.parse(text[0]);
+    return {
+      ok: head.kind === 'slice' && head.reason === 'live-guard' && text.length === 3
+        && text.some((l) => l.includes('/before')) && text.some((l) => l.includes('stall=1200ms')),
+      detail: '切片行数=' + text.length,
+    };
+  });
+
+pair('S2 10s 内第二次 stall 不再切片（一次主线程风暴只留第一份现场）',
+  'slice-nothrottle', (makeKit, d) => {
+    const kit = makeKit(cfgIn(d));
+    kit.appendDiagLine('client', { event: 'live-guard', detail: 'stall=1200ms' });
+    kit.appendDiagLine('client', { event: 'live-guard', detail: 'stall=1500ms' });
+    return { ok: diagSlices(d).length === 1, detail: '切片数=' + diagSlices(d).length };
+  });
+
+pair('S3 非 stall 行（fps= 降档/恢复、live-fps、req）一律不切片',
+  'slice-always', (makeKit, d) => {
+    const kit = makeKit(cfgIn(d));
+    kit.appendDiagLine('client', { event: 'live-guard', detail: 'fps=15 hold=30s reason=ui-stall' });
+    kit.appendDiagLine('client', { event: 'live-fps', detail: 'ui=60' });
+    kit.appendDiagLine('req', { route: '/x' });
+    return { ok: diagSlices(d).length === 0, detail: '切片数=' + diagSlices(d).length };
+  });
+
+pair('S4 切片份数有硬上界（超界按文件名时间戳淘汰最旧）',
+  'slice-unbounded', (makeKit, d) => {
+    mkdirSync(diagDir(d), { recursive: true });
+    for (let i = 0; i < 15; i += 1) writeFileSync(join(diagDir(d), 'stall-' + (1000 + i) + '.jsonl'), 'x\n');
+    const kit = makeKit(cfgIn(d));
+    kit.appendDiagLine('client', { event: 'live-guard', detail: 'stall=1200ms' });
+    const names = diagSlices(d);
+    return {
+      ok: names.length === 10 && !names.includes('stall-1000.jsonl') && names.includes('stall-1014.jsonl'),
+      detail: '切片数=' + names.length + ' 最旧=' + names[0],
+    };
   });
 
 // ---------------------------------------------------------------- C. I1' 失败隔离
