@@ -672,6 +672,22 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       badMethod === 405 && tooBig === 413 && notices.length === 1,
       '405=' + badMethod + ' 413=' + tooBig + ' 提示仍为 ' + notices.length);
   }
+
+  // ── R6 #270：客户端心跳的沉默判定（整页冻结在档案里的形状是「什么都没写」）──────
+  {
+    const { clientSilenceGap, CLIENT_SILENT_MIN_MS, CLIENT_SILENT_MAX_MS } =
+      await import('../lib/routes/diag.js');
+    check('R6 #270 沉默窗口 [15s, 5min]：14 999ms 不记、15 000ms 记、5min 记、5min+1 不记',
+      clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MIN_MS - 1) === 0
+      && clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MIN_MS) === CLIENT_SILENT_MIN_MS
+      && clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MAX_MS) === CLIENT_SILENT_MAX_MS
+      && clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MAX_MS + 1) === 0,
+      'min=' + CLIENT_SILENT_MIN_MS + ' max=' + CLIENT_SILENT_MAX_MS);
+    check('R6 negative control: 上拍未在播放 / 没有上拍 ⇒ 一律不记（关页、换壁纸、暂停都不是卡顿）',
+      clientSilenceGap(1000, 0, 1000 + 20000) === 0
+      && clientSilenceGap(0, 1, 1000 + 20000) === 0
+      && clientSilenceGap(0, 0, 1000 + 20000) === 0);
+  }
 }
 
 const failed = results.filter((r) => !r).length;
