@@ -524,11 +524,12 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
       narrowed.length ? narrowed.map(([k, v]) => k + '=' + v).join(',') : JSON.stringify(types));
     check('  └ 负对照（同一条判据，喂被改窄的合成输入）：判得出 —— 判据有牙',
       narrowedOf({ ...types, author: ['image'] }).length === 1, '合成 author=image');
-    // ★ 出厂预设的壁纸填充一律 `cover`（铺满）：`contain` 在壁纸宽高比与窗口不一致时会留出
-    //   上下（或左右）空白带 —— 「浅色壁纸专用」初版快照带进了本机当时的 `contain`，套用后
-    //   壁纸上下各一条空白。填充方式属于"这张壁纸怎么铺"，与类型档同口径：外观预设不替用户改。
+    // ★ 出厂预设的壁纸填充一律**钉** `cover`（铺满）：`contain` 在壁纸宽高比与窗口不一致时会
+    //   留出上下（或左右）空白带 —— 「浅色壁纸专用」初版快照带进了本机当时的 `contain`，套用后
+    //   壁纸上下各一条空白。注意这是"钉值"而不是"不碰"：预设是整套覆盖，套用确实会把用户的
+    //   `contain` 改成 `cover`。与类型档同口径 —— 出厂预设只允许落在"不制造可见缺陷"的那一档。
     const badFit = Object.entries(fits).filter(([, v]) => v !== 'cover');
-    check('★ 八套出厂预设的壁纸填充一律 cover（contain 会留空白带；预设不得改变填充方式）',
+    check('★ 八套出厂预设的壁纸填充一律钉为 cover（contain 会在宽高比不一致时留空白带）',
       files.length === 8 && badFit.length === 0,
       badFit.length ? badFit.map(([k, v]) => k + '=' + v).join(',') : JSON.stringify(fits));
     check('  └ 负对照（同一条判据，喂 contain 的合成输入）：判得出 —— 判据有牙',
