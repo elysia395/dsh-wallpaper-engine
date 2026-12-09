@@ -463,7 +463,7 @@ function runRaf(harness, seconds, fps = 60) {
     // ④ visibility 兜底：keepMounted 的官方 tab 可能被宿主用 visibility:hidden 藏起来。
     // ⑤ cleanup：复位 + 摘监听 + 清在途定时器（只复位不摘监听，每次重挂就叠一份监听）。
     const visGate = /checkVisibility\(\{ visibilityProperty: true \}\)/.test(text)
-      && /weSetEcoDraw\(onScreen\(\) && shown\(\)\)/.test(text);
+      && /const visible = onScreen\(\) && shown\(\);[\s\S]{0,160}weSetEcoDraw\(visible\)/.test(text);
     const cleanup = /return \(\) => \{[\s\S]{0,900}obs\.disconnect\(\);[\s\S]{0,900}removeEventListener\("transitionend", onAnim, true\)[\s\S]{0,900}removeEventListener\("animationend", onAnim, true\)[\s\S]{0,900}clearTimeout\(t\)[\s\S]{0,300}weSetEcoDraw\(false\);/.test(text);
     const refAttached = /ref: ecoRootRef/.test(text);
     return {
@@ -476,7 +476,7 @@ function runRaf(harness, seconds, fps = 60) {
   check('A12 面板接线：几何真相判定 + 触发器（事件按 target 过滤）+ visibility 兜底 + cleanup 复位/摘监听/清定时器 + 两模块同属 INLINE_MODULES', pos.ok, pos.detail);
   // 负对照：每条变异都喂**同一个 judgePanel**，必须由组合判据判红。
   const mutants = [
-    ['去掉几何判定', 'weSetEcoDraw(onScreen() && shown())', 'weSetEcoDraw(shown())'],
+    ['去掉几何判定', 'const visible = onScreen() && shown();', 'const visible = shown();'],
     ['cleanup 不复位', 'weSetEcoDraw(false);\n', ''],
     ['cleanup 不摘监听', 'window.removeEventListener("transitionend", onAnim, true);\n          ', ''],
     ['事件不过滤来源', 'if (related(e && e.target)) schedule();', 'schedule();'],
