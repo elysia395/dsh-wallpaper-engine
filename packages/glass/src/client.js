@@ -427,6 +427,9 @@ function startGlassRowPolling() {
   // 但没必要继续每 3s 探一次 —— 停用档退到 30s，启用档回到 3s。调度放在上一拍
   // settle 之后，慢请求（2.5s 超时）不会叠出并行探测。
   const scheduleGlassRowProbe = () => {
+    // 单测/软渲染沙箱可能没有 setTimeout（只装了 setInterval 时代的替身）：
+    // 探测退化为「只跑首拍」，功能判断仍由 applyGlassRowState 的首拍负责。
+    if (typeof setTimeout !== "function") return;
     setTimeout(() => {
       Promise.resolve(probeGlassRowState()).catch(() => { /* 下一拍再试 */ }).then(scheduleGlassRowProbe);
     }, glassRowDisabled ? 30000 : 3000);
