@@ -6,7 +6,7 @@
     "scrim": 0,
     "border": 0.9,
     "blur": 21,
-    "wallpaperBlur": 3,
+    "wallpaperBlur": 0,
     "backgroundBrightness": 95,
     "backgroundContrast": 100,
     "backgroundSaturate": 100,
