@@ -192,6 +192,7 @@ const WE_I18N_EN_GLASS = {
   "以后不再提醒，并照样应用「{name}」": "Do not remind me again, and still apply “{name}”",
   "作者自用": "Author's preset",
   "翠色晨纱(beta新外观)": "Emerald Morning Veil (beta look)",
+  "翠色晨纱": "Emerald Morning Veil",
   "浅色壁纸专用": "For light wallpapers",
   "恢复": "Restore",
   "行内代码胶囊、新会话按钮、导航按钮与聊天滚动条拇指的雾底色相 —— 默认白（原观感）。只在这些胶囊吃玻璃（思考块液态玻璃开着）时生效；浓度档不变（10%）。": "Tint of the inline-code capsules, new-session button, navigation buttons and chat scrollbar thumb — white by default (the original look). Only takes effect while those capsules are glassed (thinking-block liquid glass is on); the opacity step stays at 10%.",

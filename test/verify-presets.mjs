@@ -438,7 +438,7 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   check('清单 200：八套出厂预设、origin=builtin，且按既定顺序返回，响应无 hidden 字段',
     builtinRows.length === 8 && !('hidden' in list)
     && builtinRows[0] && builtinRows[0].name === '作者自用'
-    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱(beta新外观)')
+    && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱')
     && JSON.stringify(builtinRows.map((r) => r.id)) === JSON.stringify(FACTORY_ORDER),
     builtinRows.map((r) => r.id).join(','));
   check('清单回传 userMax（客户端据它画槽位/文案，不写死数字）',
@@ -1527,7 +1527,7 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
     /读不出这个文件/.test(storeCode) && /这不是 JSON 文件/.test(storeCode)
     && /这不是预设文件/.test(storeCode) && /PROFILE_PRESET_SCHEMA_TAG/.test(storeCode));
   check('出厂预设名字走 weT 词表（就地字面量，不是数据直出）',
-    /"factory-default": weT\("黑客绿"\)/.test(panelSrc) && /"factory-author-new": weT\("翠色晨纱\(beta新外观\)"\)/.test(panelSrc));
+    /"factory-default": weT\("黑客绿"\)/.test(panelSrc) && /"factory-author-new": weT\("翠色晨纱"\)/.test(panelSrc));
   check('删除按钮文案按 origin 分语义（出厂=隐藏可恢复 / 用户=真删）',
     /隐藏这个出厂预设（可恢复：之后从「已隐藏」区放回来）/.test(panelSrc) && /删除这个预设（会再问一次）/.test(panelSrc));
   // ADR-0011 D6 连带要求：broken 文案必须**点明版本作废**并给出重存出路，按 origin 分口径。
