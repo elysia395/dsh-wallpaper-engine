@@ -44,10 +44,17 @@ const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
 let _wsPollTimer = null;
 let _wsPollIntervalMs = 0;
+let _wsPollOwner = "";
+// 进入/离开的代次：进工坊的初始化链有 await（工具 / 凭据 / 首屏搜索），期间用户可能
+// 已经切走。离开时 +1，迟到的进入链看到代次变了就不再起轮询（否则 P1-1 会在这里复发）。
+let _wsEnterSeq = 0;
 let _wsSearchTimer = null;
 
-/** 进入创意工坊视图时调用一次：读工具状态 + 凭据状态 + 拉一次搜索 + 起轮询。 */
-async function onEnterWorkshopView() {
+/** 进入创意工坊视图时调用一次：读工具状态 + 凭据状态 + 拉一次搜索 + 起轮询。
+ *  `owner` 让侧栏档与设置页档各自认领同一条轮询（缺省 = 设置页）：某一方收起时
+ *  只停自己那一路，不把另一方正在看的下载进度停掉。 */
+async function onEnterWorkshopView(owner) {
+  const seq = ++_wsEnterSeq;
   setTransient("modalView", "workshop");
   setTransient("batchMode", false);
   setTransient("batchSelected", []);
@@ -58,17 +65,20 @@ async function onEnterWorkshopView() {
       ? workshopParseTags(selection.workshopTags) : {});
   }
   await Promise.all([wsRefreshTool(), wsRefreshCredentials()]);
+  if (seq !== _wsEnterSeq) return; // 初始化期间已离开：不要再用迟到的结果改状态
   if (!Array.isArray(selection.wsResults)) setTransient("wsResults", []);
   if (!Array.isArray(selection.wsTasks)) setTransient("wsTasks", []);
   // 有结果就沿用，否则拉第一页
   if (selection.wsResults.length === 0) await wsSearch(true);
-  wsStartPolling();
+  if (seq !== _wsEnterSeq) return; // 搜索期间已离开：迟到的那次启动会把轮询又漏在后台
+  wsStartPolling(owner);
   emit();
 }
 
 /** 离开创意工坊视图（回到本地列表）时停轮询（任务轮询 + 扫码轮询都停，避免后台空转）。 */
-function onLeaveWorkshopView() {
-  wsStopPolling();
+function onLeaveWorkshopView(owner) {
+  _wsEnterSeq += 1; // 作废仍在 await 的进入链
+  wsStopPolling(owner);
   _wsStopQrPoll();
 }
 
@@ -443,10 +453,20 @@ async function wsPollTasks() {
   }
 }
 
-function wsStartPolling() {
+function wsStartPolling(owner) {
   wsStopPolling();
+  _wsPollOwner = owner || "settings";
   _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, 2000);
   wsPollTasks().catch(() => {});
+}
+/**
+ * 幂等恢复轮询：面板重新可见、或从别的页签切回工坊档时用。
+ * 与 `wsStartPolling` 的区别是**已在轮询就不重启** —— 可见性判定会连续触发几拍，
+ * 每拍重启都会立刻打一次 `/downloads`，恢复动作不该变成一串请求。
+ */
+function wsEnsurePolling(owner) {
+  if (_wsPollTimer) return;
+  wsStartPolling(owner);
 }
 /** 依据当前是否有进行中的任务，自适应轮询节奏：下载中 700ms（让卡片中央进度条实时），空闲 2000ms。 */
 function wsRetunePolling() {
@@ -458,7 +478,10 @@ function wsRetunePolling() {
   clearInterval(_wsPollTimer);
   _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, want);
 }
-function wsStopPolling() {
+function wsStopPolling(owner) {
+  // 带 owner = 只停自己认领的那一路；不带 = 强制停（卸载 / 设置页离开）。
+  if (owner && _wsPollOwner && _wsPollOwner !== owner) return;
   if (_wsPollTimer) { clearInterval(_wsPollTimer); _wsPollTimer = null; }
   _wsPollIntervalMs = 0;
+  _wsPollOwner = "";
 }

@@ -347,6 +347,9 @@ function apply(ctx) {
         cancelPendingPersist(); // 模块级 persistTimer 不属于 fiber：不取消则 200ms 后仍会写一次
         cancelPendingFontSet(); // 字体集那条通道的 timer 同理（各自一个模块级 timer）
         cancelUserPropsCommit(); // 「壁纸属性」拖动期的尾部提交也是模块级 timer（同上）
+        // 创意工坊任务轮询与扫码轮询是模块级 interval：卸载/禁用后不主动停就会继续
+        // 每 0.7–2s 打一次 `/downloads` 并 emit。强制停（不带 owner）。
+        try { onLeaveWorkshopView(); } catch { /* 未内联时也不许带崩拆卸 */ }
         // media-info 探测的 AbortController 也要断开 (token 可能永远不再变化)
         abortMediaInfoProbe();
         // sceneVideo 时序补拉: 卸载后不该再拉 inventory (也不该钉住本次求值的闭包)

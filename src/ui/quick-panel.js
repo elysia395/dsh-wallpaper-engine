@@ -1183,6 +1183,9 @@
     const ecoRootRef = React.useRef(null);
     const qpFontTabActive = qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom));
     const qpVisibleRef = React.useRef(false);
+    // 面板是否真的在屏上（可见性 effect 量完几何后回写）。工坊轮询要用它做「收起即停」，
+    // 不能只看页签/二级档 —— keepMounted 的侧栏收起后组件仍然挂载。
+    const [qpOnScreen, setQpOnScreen] = React.useState(false);
     const qpFontTabActiveRef = React.useRef(false);
     qpFontTabActiveRef.current = qpFontTabActive;
     const qpFontLeaseRef = React.useRef(null);
@@ -1218,8 +1221,11 @@
         } catch { return false; }
       };
       const apply = () => {
-        weSetEcoDraw(onScreen() && shown());
-        qpVisibleRef.current = onScreen() && shown();
+        const visible = onScreen() && shown();
+        weSetEcoDraw(visible);
+        qpVisibleRef.current = visible;
+        // 收起/打开只翻转这个布尔；同值 setState 由 React 自行跳过。
+        setQpOnScreen(visible);
         syncQpFontProbeLease();
       };
       // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
@@ -1270,6 +1276,26 @@
         weSetEcoDraw(false);
       };
     }, []);
+    // 创意工坊任务轮询只在「面板真的在屏上 + 停在工坊档」时运行。侧栏是 keepMounted，
+    // 收起后组件仍挂载：不按可见性停表的话，用户点过一次工坊之后，此后永久每 0.7–2s
+    // 一次 `/downloads` + 一次全量 `emit()`（整棵面板重渲染 + `applyEffects`）。
+    // owner = "quick"：设置页那一档也在用同一条轮询，谁的视图收起只停谁那一路。
+    const qpWorkshopPollingRef = React.useRef(false);
+    React.useEffect(() => {
+      const active = qpOnScreen && qpTab === "wallpaper" && qpWallpaperSub === "workshop";
+      if (active) {
+        qpWorkshopPollingRef.current = true;
+        if (typeof wsEnsurePolling === "function") wsEnsurePolling("quick");
+      } else if (qpWorkshopPollingRef.current) {
+        qpWorkshopPollingRef.current = false;
+        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+      }
+      return () => {
+        if (!qpWorkshopPollingRef.current) return;
+        qpWorkshopPollingRef.current = false;
+        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+      };
+    }, [qpOnScreen, qpTab, qpWallpaperSub]);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧
     //    也有一条同形 effect，见 src/client.js 的 pickerFontOpen 那段）──
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
@@ -1292,9 +1318,11 @@
       if (!QP_WALLPAPER_SUBS.some((s) => s.id === id) || id === qpWallpaperSub) return;
       // 换档 ⇒ 收起删除问句：内容区整块换掉，留着它只会指向上一次那张。
       clearDeleteTarget();
+      // 离开工坊档：停掉任务轮询与扫码轮询（与设置页的 onShowNormalView 同一条收口）。
+      if (qpWallpaperSub === "workshop" && id !== "workshop") onLeaveWorkshopView("quick");
       if (id === "workshop") {
         // 首次进工坊拉第一页（工具 / 凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
-        onEnterWorkshopView();
+        onEnterWorkshopView("quick");
         // 侧栏下钻不该把「设置页壁纸库」也钉到创意工坊子视图 —— 复位回普通列表。
         setTransient("modalView", "normal");
       }
