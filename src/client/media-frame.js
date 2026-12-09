@@ -646,13 +646,17 @@ function startMediaSync(frame) {
         .catch(() => { /* 静默 */ });
     }
     } finally {
-      if (gen !== mediaSyncGen) return;
-      if (!frame.isConnected) { mediaTimer = 0; return; }
-      // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
-      // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转（#416 只挡了请求，没挡定时器）。
-      const active = selection.sceneLiveActive && isEffectivelyPlaying()
-        && !(typeof document !== "undefined" && document.hidden);
-      mediaTimer = setTimeout(tick, active ? 50 : 1000);
+      if (gen === mediaSyncGen) {
+        if (!frame.isConnected) {
+          mediaTimer = 0;
+        } else {
+          // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
+          // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转（#416 只挡了请求，没挡定时器）。
+          const active = selection.sceneLiveActive && isEffectivelyPlaying()
+            && !(typeof document !== "undefined" && document.hidden);
+          mediaTimer = setTimeout(tick, active ? 50 : 1000);
+        }
+      }
     }
   };
   mediaTimer = setTimeout(tick, 50);
