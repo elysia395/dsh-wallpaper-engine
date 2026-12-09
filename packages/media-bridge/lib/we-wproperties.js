@@ -203,6 +203,9 @@ export function candidateConfigPaths(absWallpaperDir, env = {}, reader = readTex
 
 /** config.json 的按 (mtime, size) 缓存：同一文件反复请求不重复解析（大文件实测 ~1MB）。 */
 const CONFIG_CACHE = new Map();
+// 键是 config.json 的绝对路径：正常只有「安装根 × 显示器配置」的少数几份，但配置文件
+// 被用户/WE 重建出不同路径时不设上限会一直留。只保留最近 32 份。
+const CONFIG_CACHE_MAX = 32;
 
 function readJsonCached(path) {
   let st;
@@ -213,6 +216,11 @@ function readJsonCached(path) {
   let value;
   try { value = JSON.parse(readFileSync(path, 'utf8')); } catch { return null; }
   CONFIG_CACHE.set(path, { mtimeMs: st.mtimeMs, size: st.size, value });
+  while (CONFIG_CACHE.size > CONFIG_CACHE_MAX) {
+    const oldest = CONFIG_CACHE.keys().next().value;
+    if (oldest === undefined) break;
+    CONFIG_CACHE.delete(oldest);
+  }
   return value;
 }
 
