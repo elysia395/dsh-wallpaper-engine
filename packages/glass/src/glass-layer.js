@@ -296,11 +296,16 @@ function weDedupedStyle(raw) {
   return {
     setProperty(name, value, priority) {
       const next = String(value);
+      const wantPriority = priority === undefined ? "" : String(priority);
       let current = "";
+      let currentPriority = "";
       try { current = raw.getPropertyValue(name); } catch { /* 读不到就按没写过处理 */ }
-      if (current === next) return;
-      if (priority === undefined) raw.setProperty(name, next);
-      else raw.setProperty(name, next, priority);
+      try {
+        if (typeof raw.getPropertyPriority === "function") currentPriority = raw.getPropertyPriority(name) || "";
+      } catch { /* 读不到 priority 时只比值 */ }
+      if (current === next && currentPriority === wantPriority) return;
+      if (wantPriority) raw.setProperty(name, next, wantPriority);
+      else raw.setProperty(name, next);
     },
     removeProperty(name) {
       try { if (raw.getPropertyValue(name) === "") return ""; } catch { /* 读不到就照常删 */ }
