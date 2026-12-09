@@ -808,12 +808,14 @@
   // 与设置页创意工坊共用同一组处理器（onWorkshop*）与同一份状态（selection.ws*），两处永远同步。
   // 列表/卡片样式复用 `.we-qp__item` / `.we-qp__card`（不另造一套皮肤）。结果卡点「下载」入队
   // （不切换当前壁纸）；已入队/进行中的卡片置灰。工具未装 / 未登录时顶部给引导。
-  function qpRenderWorkshopItemRow(it, sel, cardsView) {
+  function qpRenderWorkshopItemRow(it, sel, cardsView, downloadedSet) {
     const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
     const mine = tasks.find((t) => String(t.itemId) === String(it.id));
     const pending = Boolean(mine && mine.status !== "done" && mine.status !== "failed");
     // 已下载（库存 up-dir-<itemId>）：打「已下载」标 + 禁用下载，防重复下载。
-    const downloaded = workshopIsDownloaded(it, workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers));
+    // 库存索引由调用方每轮建一次（见 qpRenderWorkshopPane）：逐条目重建会变成
+    // O(结果数 × 库存) 的 Set + 正则分配，大库时每拍 emit 都被放大。
+    const downloaded = workshopIsDownloaded(it, downloadedSet);
     const statusOf = mine
       ? ({ queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
         installing: weT("安装中"), done: weT("已完成"), failed: weT("失败") }[mine.status] || "")
@@ -910,6 +912,8 @@
   function qpRenderWorkshopPane(sel, cardsView) {
     const zh = weIsZhWorkshop();
     const items = Array.isArray(sel.wsResults) ? sel.wsResults : [];
+    // 库存 → 已下载 id 集合只建一次：下面每个结果卡都要查它（2600 张库存 × 30+ 结果）。
+    const downloadedSet = workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers);
     const filterCount = Object.keys(sel.wsTagSel || {}).length;
     // 账号 / 下载工具状态条（搜索框上方常驻，未装工具 / 未登录也能就地操作）。复用设置页同一渲染器。
     const accountBar = renderWorkshopAccountBar({
@@ -961,7 +965,7 @@
       ),
       React.createElement("div", { className: "we-qp__list we-qp__list--cards" },
         items.length
-          ? items.map((it) => qpRenderWorkshopItemRow(it, sel, cardsView))
+          ? items.map((it) => qpRenderWorkshopItemRow(it, sel, cardsView, downloadedSet))
           : React.createElement("span", { className: "we-picker__hint" }, sel.wsLoading ? weT("搜索中…") : weT("没有结果")),
         sel.wsHasMore
           ? React.createElement("button", { className: "we-picker__btn we-workshop__more", type: "button", onClick: () => onWorkshopLoadMore() }, weT("加载更多"))
