@@ -464,6 +464,9 @@ exports.apply = ctx => {
       // 页面不可见时（最小化/切到后台）跳过本轮：state 探测要读盘，没必要在后台空转。
       petLinkCardTimer = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;
+        // 卡片没被宿主渲染（扩展页没打开 / 已切走）时没有订阅者，这轮探测纯属白读盘。
+        if (petLinkExtensionCard && typeof petLinkExtensionCard.hasSubscribers === 'function'
+            && !petLinkExtensionCard.hasSubscribers()) return;
         if (petLinkExtensionCard) petLinkExtensionCard.refresh();
       }, 5000);
     }
