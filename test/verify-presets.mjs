@@ -434,9 +434,9 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   let list = await getList();
   const rows = Array.isArray(list.presets) ? list.presets : [];
   const builtinRows = rows.filter((r) => r.origin === 'builtin');
-  const FACTORY_ORDER = ['factory-author', 'factory-author-new', 'factory-default', 'purple-mood', 'factory-frosted', 'factory-night', 'factory-readable', 'factory-vivid', 'factory-light-wallpaper'];
-  check('清单 200：九套出厂预设、origin=builtin，且按既定顺序返回，响应无 hidden 字段',
-    builtinRows.length === 9 && !('hidden' in list)
+  const FACTORY_ORDER = ['factory-author', 'factory-author-new', 'factory-default', 'purple-mood', 'factory-frosted', 'factory-night', 'factory-light-wallpaper', 'factory-vivid'];
+  check('清单 200：八套出厂预设、origin=builtin，且按既定顺序返回，响应无 hidden 字段',
+    builtinRows.length === 8 && !('hidden' in list)
     && builtinRows[0] && builtinRows[0].name === '作者自用'
     && builtinRows.some((r) => r.id === 'factory-author-new' && r.name === '翠色晨纱(beta新外观)')
     && JSON.stringify(builtinRows.map((r) => r.id)) === JSON.stringify(FACTORY_ORDER),
@@ -459,8 +459,8 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
       else if ('assets' in d
         && JSON.stringify(schema.sanitizePresetAssets(d.assets)) !== JSON.stringify(d.assets)) bad.push(f + ':assets非规范形');
     }
-    check('九套出厂正文都是新 tag + 完整 settings 段（资产段允许，须为消毒后规范形）',
-      files.length === 9 && bad.length === 0, files.length + ' 套' + (bad.length ? ' 不合格:' + bad.join(',') : ''));
+    check('八套出厂正文都是新 tag + 完整 settings 段（资产段允许，须为消毒后规范形）',
+      files.length === 8 && bad.length === 0, files.length + ' 套' + (bad.length ? ' 不合格:' + bad.join(',') : ''));
     const author = JSON.parse(readFileSync(join(BUILTIN, 'factory-default.json'), 'utf8'));
     check('「黑客绿」按本机现配置抄写（glassColor 摊成一对且两侧同值，非默认白釉）',
       author.name === '黑客绿' && author.values.glassColor
@@ -474,11 +474,11 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     check('「黑客绿」的 mascot 指向内置 `deepseek`（字符串态 = 零字节，不再内嵌立绘副本）',
       author.assets && 'font' in author.assets && author.assets.mascot === 'deepseek',
       JSON.stringify(author.assets ? author.assets.mascot : null));
-    // ★ 四态回归钉子：九套出厂预设**每套都必须显式声明吉祥物指向**（不留缺席）
+    // ★ 四态回归钉子：七套出厂预设**每套都必须显式声明吉祥物指向**（不留缺席）
     //   —— 缺席就是本次缺陷的载体：A（不携带立绘）→ B（携带立绘）→ A 之后，屏上留着 B 的图
     //   （A 的 110 键 settings 快照里根本没有 mascotImage 这两个键）。指向按维护者口径分配：
     //   「作者自用」→ **携带内嵌自定义立绘**（彩蛋：原内置「小女仆」，从出厂形态除名
-    //   后搬进这份预设）；「紫色心情」→ 携带自定义图片；其余六套（含「黑客绿」—— 它内嵌的
+    //   后搬进这份预设）；「紫色心情」→ 携带自定义图片；其余五套（含「黑客绿」—— 它内嵌的
     //   那张立绘认出就属内置 GLM）→ 内置 DeepSeek（`deepseek`，也是出厂默认）。
     //   头像族一律不声明（出厂预设都不携带头像，声明 `null` 只会删掉用户自己上传的头像文件）。
     const undeclared = [];
@@ -496,30 +496,29 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     }
     const wantPtr = {
       author: 'object', 'author-new': 'object', default: 'deepseek', frosted: 'deepseek', night: 'deepseek',
-      readable: 'deepseek', vivid: 'deepseek', 'purple-mood': 'object', 'light-wallpaper': 'deepseek',
+      'light-wallpaper': 'deepseek', vivid: 'deepseek', 'purple-mood': 'object',
     };
-    check('★ 九套出厂预设每套都显式声明吉祥物指向（6 套字符串指向内置 + 3 套携带对象；缺席即缺陷）',
-      files.length === 9 && undeclared.length === 0
+    check('★ 八套出厂预设每套都显式声明吉祥物指向（5 套字符串指向内置 + 3 套携带对象；缺席即缺陷）',
+      files.length === 8 && undeclared.length === 0
       && JSON.stringify(Object.entries(ptr).sort()) === JSON.stringify(Object.entries(wantPtr).sort()),
       undeclared.length ? '缺席:' + undeclared.join(',') : JSON.stringify(ptr));
     // 「两处值保持一致」：资产段的字符串指向与 settings 段的 ropeForm 不许打架 —— 应用时
     //   installAssets 在 settings 合并**之后**跑，资产段会覆盖 ropeForm；两处不一致 =
     //   用户看到的那只与「预设自称的那只」不同。
-    check('★ 指向与 settings 段的 ropeForm 一致（6 套字符串指向 = 各自的 ropeForm；三套携带图的自报 ropeForm）',
+    check('★ 指向与 settings 段的 ropeForm 一致（5 套字符串指向 = 各自的 ropeForm；三套携带图的自报 ropeForm）',
       ptr.default === form.default && ptr.frosted === form.frosted
-      && ptr.night === form.night && ptr.readable === form.readable && ptr.vivid === form.vivid
-      && ptr['light-wallpaper'] === form['light-wallpaper']
+      && ptr.night === form.night && ptr['light-wallpaper'] === form['light-wallpaper'] && ptr.vivid === form.vivid
       && form.author === 'deepseek' && form['author-new'] === 'deepseek' && form['purple-mood'] === 'phoebe',
       JSON.stringify(form));
     // ★ 出厂预设不得替用户收窄**类型档**：套用一份外观预设不该顺手把壁纸库 / 轮播候选池切到
     //   单一分支（「作者自用」曾误设 `image` —— 用户看到的是"切个主题，壁纸列表突然只剩图片"）。
-    //   值域同一套 id（`all` / `video` / `web` / `image` / `scene`），这里钉的是九套一律 `all`。
+    //   值域同一套 id（`all` / `video` / `web` / `image` / `scene`），这里钉的是七套一律 `all`。
     // v8 起类型档是勾选集合：「不窄」= 勾满四档（顺序即规范顺序）。
     const FULL_TYPES = ['video', 'web', 'image', 'scene'];
     const narrowedOf = (m) => Object.entries(m).filter(([, v]) => JSON.stringify(v) !== JSON.stringify(FULL_TYPES));
     const narrowed = narrowedOf(types);
-    check('★ 九套出厂预设的类型档一律勾满四档（=「不限类型」；外观预设不得替用户收窄壁纸分类）',
-      files.length === 9 && narrowed.length === 0,
+    check('★ 八套出厂预设的类型档一律勾满四档（=「不限类型」；外观预设不得替用户收窄壁纸分类）',
+      files.length === 8 && narrowed.length === 0,
       narrowed.length ? narrowed.map(([k, v]) => k + '=' + v).join(',') : JSON.stringify(types));
     check('  └ 负对照（同一条判据，喂被改窄的合成输入）：判得出 —— 判据有牙',
       narrowedOf({ ...types, author: ['image'] }).length === 1, '合成 author=image');
@@ -546,11 +545,11 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     [dup.__state.status, dupVariant.__state.status, dupBuiltin.__state.status].join('/'));
   check('409 带 error 信封（客户端显示处要原话）', typeof (bodyJson(dup) || {}).error === 'string');
 
-  // #219：上限只按**用户层**算 —— 九套出厂预设不占名额，清单也不再被截到 8 行。
+  // #219：上限只按**用户层**算 —— 七套出厂预设不占名额，清单也不再被截到 8 行。
   // 此时用户层 1 个（preset-test-1）；把它和后面造的填充预设一起算。
   const userCountOf = async () => ((await getList()).presets || []).filter((r) => r.origin === 'user').length;
-  check('上限拆分：9 套出厂 + 1 个用户都在清单里（用户名额 = 8，不是 8 - 8）',
-    (await userCountOf()) === 1 && (await getList()).presets.length === 10,
+  check('上限拆分：8 套出厂 + 1 个用户都在清单里（用户名额 = 8，不是 8 - 8）',
+    (await userCountOf()) === 1 && (await getList()).presets.length === 9,
     'users=' + (await userCountOf()));
   const fillerIds = [];
   for (let i = 2; i <= 8; i++) {
@@ -560,8 +559,8 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   }
   list = await getList();
   const userRowsFull = (list.presets || []).filter((r) => r.origin === 'user');
-  check('前置：用户层填满 8 个，清单 17 行（9 出厂 + 8 用户；出厂行不再挤占/触发截断）',
-    userRowsFull.length === 8 && list.presets.length === 17,
+  check('前置：用户层填满 8 个，清单 16 行（8 出厂 + 8 用户；出厂行不再挤占/触发截断）',
+    userRowsFull.length === 8 && list.presets.length === 16,
     'users=' + userRowsFull.length + ' presets=' + list.presets.length);
 
   // 第 9 个用户预设 ⇒ 409（文案点明"你自己的"，且不再叫"预设数量已达上限"）。
@@ -579,7 +578,7 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   const hiddenBody = bodyJson(hiddenRes) || {};
   check('出厂删除 200 ⇒ 隐藏：清单少一行、默认响应仍无 hidden 字段、`?hidden=1` 列出它、包内字节不变',
     hide.__state.status === 200 && (bodyJson(hide) || {}).origin === 'builtin'
-    && list.presets.length === 16 && !list.presets.some((r) => r.id === 'factory-frosted')
+    && list.presets.length === 15 && !list.presets.some((r) => r.id === 'factory-frosted')
     && !('hidden' in list)
     && Array.isArray(hiddenBody.hidden) && hiddenBody.hidden.some((r) => r.id === 'factory-frosted')
     && dirDigest(BUILTIN) === digestBefore,
@@ -595,10 +594,10 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   const restoredBody = bodyJson(restored) || {};
   list = await getList();
   const hiddenAfter = bodyJson(await callRoute(route, fakeReq('/wallpaper-engine/glass-presets?hidden=1', 'GET'))) || {};
-  check('restore 200：{ ok, restored, origin=builtin }，清单回到 17 行，墓碑文件被删、hidden 清空',
+  check('restore 200：{ ok, restored, origin=builtin }，清单回到 16 行，墓碑文件被删、hidden 清空',
     restored.__state.status === 200 && restoredBody.ok === true
     && restoredBody.restored === 'factory-frosted' && restoredBody.origin === 'builtin'
-    && list.presets.some((r) => r.id === 'factory-frosted') && list.presets.length === 17
+    && list.presets.some((r) => r.id === 'factory-frosted') && list.presets.length === 16
     && !existsSync(userFilePath('factory-frosted'))
     && !(hiddenAfter.hidden || []).some((r) => r.id === 'factory-frosted'),
     'status=' + restored.__state.status);
@@ -630,7 +629,7 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
   list = await getList();
   check('同一份出厂二次删除 ⇒ 404（已是墓碑），清单仍没有它',
     hideAgain.__state.status === 404
-    && list.presets.length === 15 && !list.presets.some((r) => r.id === 'factory-frosted'),
+    && list.presets.length === 14 && !list.presets.some((r) => r.id === 'factory-frosted'),
     'status=' + hideAgain.__state.status + ' presets=' + list.presets.length);
   // 墓碑的 tag 值永不许改（改了会让删过的出厂预设复活）—— 值 + 落盘文件双向核对。
   check('墓碑 tag 值原样不动（D6 连带约束）',
@@ -1634,16 +1633,16 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
       themeSanitize(schemaSrc));
 
     // ⑤ 预设有声明：factory-author 携带 `preference: "dark"`，其余出厂预设**不携带**
-    //   （缺席 = 不动对方主题；八套全声明会让"套紫色心情"也强行改深浅）。
+    //   （缺席 = 不动对方主题；七套全声明会让"套紫色心情"也强行改深浅）。
     const author = JSON.parse(readFileSync(join(root, 'lib', 'glass-presets', 'factory-author.json'), 'utf8'));
     check('factory-author 声明 assets.theme.preference = "dark"',
       author && author.assets && author.assets.theme && author.assets.theme.preference === 'dark',
       JSON.stringify(author && author.assets && author.assets.theme));
-    const others = ['factory-default', 'factory-frosted', 'factory-night', 'factory-readable', 'factory-vivid', 'purple-mood', 'factory-author-new', 'factory-light-wallpaper']
+    const others = ['factory-default', 'factory-frosted', 'factory-night', 'factory-light-wallpaper', 'factory-vivid', 'purple-mood', 'factory-author-new']
       .map((id) => ({ id, json: JSON.parse(readFileSync(join(root, 'lib', 'glass-presets', id + '.json'), 'utf8')) }))
       .filter((x) => x.json && x.json.assets && x.json.assets.theme);
-    check('其余八套出厂预设不携带 theme 段（缺席 = 不动对方主题）',
-      others.length === 0, others.map((x) => x.id).join(' ') || '八套均未携带');
+    check('其余七套出厂预设不携带 theme 段（缺席 = 不动对方主题）',
+      others.length === 0, others.map((x) => x.id).join(' ') || '七套均未携带');
 
     // ⑥ **宿主 GET 的白名单必须放行 theme 段**（实测事故：作者自用声明了 dark，
     //    但 `publicAssets()` 只白名单 font/mascot/avatar ⇒ theme 在宿主侧被整个丢掉，

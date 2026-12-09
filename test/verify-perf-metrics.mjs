@@ -307,7 +307,7 @@ check('浮窗在玻璃门内用中性霜面 + 浮层模糊（不常驻 backdrop-
   && /var\(--we-panel-color/.test(extCss.slice(extCss.indexOf('body[data-we-glass-floaters] .we-perf-float'))));
 
 const presetFiles = ['factory-author', 'factory-author-new', 'factory-default', 'factory-frosted', 'factory-night',
-  'factory-readable', 'factory-vivid', 'purple-mood', 'factory-light-wallpaper'];
+  'factory-light-wallpaper', 'factory-vivid', 'purple-mood'];
 const missingPreset = presetFiles.filter((n) => {
   try {
     const values = JSON.parse(read('lib/glass-presets/' + n + '.json')).values;
