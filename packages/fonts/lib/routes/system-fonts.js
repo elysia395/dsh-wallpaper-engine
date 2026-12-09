@@ -70,6 +70,12 @@ import { join } from 'node:path';
 /** 权威扫描的成功结果新鲜期：字体装/删不频繁，一次扫描（macOS ~10s）摊到一周可接受。 */
 const SYSTEM_FONTS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /**
+ * 扫描**失败**的负缓存期：失败结果 `scannedAt=0`，若不单独记一笔，`fresh()` 永远判它不新鲜 ⇒
+ * 每次打开外观页 / 点重新扫描都重新起 powershell / system_profiler（单次最长 25–50s）。
+ * 5 分钟内直接回 `ok:false`，`?refresh=1` 仍可强制重试。
+ */
+const SYSTEM_FONTS_FAIL_TTL_MS = 5 * 60 * 1000;
+/**
  * **落盘缓存的口径版本**：`readDisk` 只认这个版本，别的（含没有这个字段的老缓存）一律当"没有缓存"
  * ⇒ 立刻重扫。
  *
@@ -483,7 +489,7 @@ export function registerSystemFontsRoutes(webServer, c) {
       }).catch((err) => {
         const why = String((err && err.message) || err);
         try { log('system-fonts 扫描失败：' + why); } catch { /* ignore */ }
-        return { fonts: [], source: 'none', approximate: false, scannedAt: 0, error: why };
+        return { fonts: [], source: 'none', approximate: false, scannedAt: 0, failedAt: Date.now(), error: why };
       }).finally(() => { inflight = null; });
     }
     return inflight;
@@ -505,6 +511,17 @@ export function registerSystemFontsRoutes(webServer, c) {
       if (cached) mem = cached;
       if (!force && fresh(cached)) {
         reply({ ok: true, fonts: cached.fonts, approximate: cached.approximate === true, source: cached.source || '', scannedAt: cached.scannedAt, stale: false });
+        return;
+      }
+      // 失败负缓存：失败结果 `scannedAt=0`，不单独拦就会在 5 分钟冷却期外**每次请求**都重扫。
+      // `?refresh=1` 是用户的显式重试入口，绕过它。
+      if (!force && cached && Number.isFinite(cached.failedAt)
+          && Date.now() - cached.failedAt < SYSTEM_FONTS_FAIL_TTL_MS) {
+        reply({
+          ok: false, fonts: [], approximate: false, source: 'none', scannedAt: 0, stale: false,
+          error: cached.error || 'scan-failed',
+          retryAfterMs: Math.max(0, SYSTEM_FONTS_FAIL_TTL_MS - (Date.now() - cached.failedAt)),
+        });
         return;
       }
       // 过期但手里有旧值：**先回旧值**（标 stale），同时后台重扫 —— 面板不因一次 10s 扫描卡住。
@@ -531,5 +548,5 @@ export {
   collectSystemFonts, normalizeFamilies, familyFromFileName, defaultRun,
   parseMacFonts, parseFcList, parseLineFamilies, parseWindowsFontRegistry, parseFontFileNames,
   authoritativeSources,
-  SYSTEM_FONTS_TTL_MS, SYSTEM_FONTS_CACHE_VERSION, FONT_SCAN_TIMEOUT_MS,
+  SYSTEM_FONTS_TTL_MS, SYSTEM_FONTS_FAIL_TTL_MS, SYSTEM_FONTS_CACHE_VERSION, FONT_SCAN_TIMEOUT_MS,
 };
