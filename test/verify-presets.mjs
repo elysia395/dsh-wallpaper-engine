@@ -485,11 +485,13 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
     const ptr = {};
     const form = {};
     const types = {};
+    const fits = {};
     for (const f of files) {
       const d = JSON.parse(readFileSync(join(BUILTIN, f), 'utf8'));
       const key = f.replace(/^factory-|\.json$/g, '');
       form[key] = d.values.ropeForm;
       types[key] = d.values.typeFilter;
+      fits[key] = d.values.objectFit;
       if (!d.assets || !('mascot' in d.assets)) undeclared.push(f);
       else ptr[key] = typeof d.assets.mascot === 'string' ? d.assets.mascot
         : d.assets.mascot === null ? null : 'object';
@@ -522,6 +524,16 @@ const OLD_TAG = 'dsh-we/glass-preset@1';
       narrowed.length ? narrowed.map(([k, v]) => k + '=' + v).join(',') : JSON.stringify(types));
     check('  └ 负对照（同一条判据，喂被改窄的合成输入）：判得出 —— 判据有牙',
       narrowedOf({ ...types, author: ['image'] }).length === 1, '合成 author=image');
+    // ★ 出厂预设的壁纸填充一律 `cover`（铺满）：`contain` 在壁纸宽高比与窗口不一致时会留出
+    //   上下（或左右）空白带 —— 「浅色壁纸专用」初版快照带进了本机当时的 `contain`，套用后
+    //   壁纸上下各一条空白。填充方式属于"这张壁纸怎么铺"，与类型档同口径：外观预设不替用户改。
+    const badFit = Object.entries(fits).filter(([, v]) => v !== 'cover');
+    check('★ 八套出厂预设的壁纸填充一律 cover（contain 会留空白带；预设不得改变填充方式）',
+      files.length === 8 && badFit.length === 0,
+      badFit.length ? badFit.map(([k, v]) => k + '=' + v).join(',') : JSON.stringify(fits));
+    check('  └ 负对照（同一条判据，喂 contain 的合成输入）：判得出 —— 判据有牙',
+      Object.entries({ ...fits, 'light-wallpaper': 'contain' }).filter(([, v]) => v !== 'cover').length === 1,
+      '合成 light-wallpaper=contain');
   }
 
   // 创建用户预设：settings 段补齐成完整快照（100 键）

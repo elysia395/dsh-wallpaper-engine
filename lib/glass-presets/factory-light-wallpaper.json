@@ -40,7 +40,7 @@
     "pauseOnBattery": false,
     "startPaused": false,
     "flip": false,
-    "objectFit": "contain",
+    "objectFit": "cover",
     "contentRatingFilter": [
       "everyone",
       "pg13",
