@@ -3258,7 +3258,7 @@ const winHideSites = [
     // 而 spawn 字面形态留在 supervisor.js —— 按「supervisor + protocol」拼接面判。
     extra: ['supervisor-protocol.js'] },
   { file: 'lib/transcode.js', spawn: /spawn\(a\.file[\s\S]{0,80}\.\.\.a\.opts/, minFlags: 2 },
-  { file: 'lib/media/legacy.js', spawn: /spawnSync\('ffmpeg'[\s\S]{0,220}windowsHide: true/, minFlags: 1 },
+  { file: 'lib/media/legacy.js', spawn: /execFileAsync\('ffmpeg'[\s\S]{0,220}windowsHide: true/, minFlags: 1 },
 ];
 const winHideBad = [];
 for (const site of winHideSites) {
