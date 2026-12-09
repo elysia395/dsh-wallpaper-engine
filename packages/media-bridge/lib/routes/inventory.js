@@ -151,7 +151,7 @@ export function registerInventoryRoutes(webServer, c) {
                     res.end(body); // 压缩失败回落 identity，别让请求挂住
                   }
                 } catch { /* 连接已断 */ }
-                resolve();
+                resolve(undefined);
               });
             });
             return;
