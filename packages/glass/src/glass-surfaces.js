@@ -382,6 +382,13 @@ function weSurfaceRefresh(state, opts) {
       record = { ...entry, before: target.getAttribute(WE_SURFACE_MARKER), marked: false, plate: null };
       state.records.set(target, record);
     }
+    // 未启用的面（多会话保留的隐藏右栏、非当前侧栏等）：resolver 第一条就回 native，
+    // 不必量几何。weSurfaceGeometry 要沿祖先链做 getComputedStyle + getBoundingClientRect
+    // + getAnimations，成本随「保留的会话数」线性增长 —— 这些面每轮都在付却什么都不影响。
+    if (!entry.enabled) {
+      factsByTarget.set(target, { enabled: false, preserve: false });
+      continue;
+    }
     factsByTarget.set(target, weSurfaceGeometry(target, entry.id, record.marked));
   }
   const observed = new Set();
