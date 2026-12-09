@@ -254,6 +254,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
   }
 
   function spawnTap(bin) {
+    if (stopped) return; // await 编译期间已被 stop()：别再拉起无人跟踪的子进程
     let acc = Buffer.alloc(0);
     audioProc = spawn(bin, [], { stdio: ['ignore', 'pipe', 'pipe'] });
     audioProc.stdout.on('data', (c) => {
@@ -288,6 +289,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
 
   // ── Linux/Windows：ffmpeg + monitor/虚拟设备 ───────────────────────────────
   function spawnFfmpeg(spec) {
+    if (stopped) return; // 探测 await 期间已被 stop()：别在停用后拉起采集
     let carry = Buffer.alloc(0);
     const N = 1024; // 16k 采样 → 64ms 窗口（bin ≈ 15.6Hz）
     audioProc = spawn('ffmpeg', spec.args, {
@@ -329,12 +331,13 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
       const platform = process.platform;
       if (platform === 'darwin') {
         const bin = await ensureTapBinary();
-        if (!bin) return;
+        if (stopped || !bin) return;
         spawnTap(bin);
         return;
       }
       if (platform === 'linux' || platform === 'win32') {
         const spec = await detectFfmpegSource(platform);
+        if (stopped) return;
         if (!spec || !spec.args) {
           setAudio('unavailable', spec ? spec.hint : '当前平台不支持系统音频采集，回落模拟频谱');
           return;
