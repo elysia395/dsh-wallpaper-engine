@@ -649,7 +649,7 @@ function parallaxGroupNodes(el) {
   if (!nodes) return null;
   const n = nodes.length;
   if (parallaxGroupSizes) {
-    try { parallaxGroupSizes.set(el, { n: n, at: now, big: n > PARALLAX_GROUP_SCAN_MAX }); }
+    try { parallaxGroupSizes.set(el, { ...(slot || {}), n: n, at: now, big: n > PARALLAX_GROUP_SCAN_MAX }); }
     catch (e) { /* 只读宿主 / 不是对象键 */ }
   }
   return nodes;
@@ -675,14 +675,29 @@ function parallaxGroupNodes(el) {
 function parallaxGroupBlocked(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return false;
   if (typeof getComputedStyle !== 'function') return false;
-  const nodes = parallaxGroupNodes(el);
-  if (!nodes || nodes.length > PARALLAX_GROUP_SCAN_MAX) return false;
-  for (let i = 0; i < nodes.length; i += 1) {
-    let cs;
-    try { cs = getComputedStyle(nodes[i]); } catch (e) { cs = null; }
-    if (cs && cs.position === 'fixed') return true;
+  // 结论按 PARALLAX_GROUP_SCAN_COOLDOWN_MS（1s）缓存：组里挂上/撤走 fixed 座位最长晚 1s
+  // 被认到（观感延迟可接受），换来的是 250ms 一轮重扫不再对每个节点做 getComputedStyle。
+  const now = weNow();
+  const slot = parallaxGroupSizes ? parallaxGroupSizes.get(el) : null;
+  if (slot && slot.blockedAt !== undefined && now - slot.blockedAt < PARALLAX_GROUP_SCAN_COOLDOWN_MS) {
+    return slot.blocked;
   }
-  return false;
+  let blocked = false;
+  const nodes = parallaxGroupNodes(el);
+  if (nodes && nodes.length <= PARALLAX_GROUP_SCAN_MAX) {
+    for (let i = 0; i < nodes.length; i += 1) {
+      let cs;
+      try { cs = getComputedStyle(nodes[i]); } catch (e) { cs = null; }
+      if (cs && cs.position === 'fixed') { blocked = true; break; }
+    }
+  }
+  if (parallaxGroupSizes) {
+    try {
+      const cur = parallaxGroupSizes.get(el) || {};
+      parallaxGroupSizes.set(el, { ...cur, blocked: blocked, blockedAt: now });
+    } catch (e) { /* ignore */ }
+  }
+  return blocked;
 }
 
 /** 各层这一帧的系数（**带符号**）：壁纸恒为 `parallaxBg`；吉祥物跟随（`parallaxMascot` 关掉时为 0）；
@@ -791,7 +806,8 @@ function parallaxTargetAdd(next, prev, el, group, inFrame, kind, slot) {
   if (rec) {
     rec.kept = true;
     if (slot) rec.slot = String(slot);
-    // 判定会随时间变（第三方座位挂上来 / 撤走、宿主换容器实现）⇒ 每次帧外重扫都重验一遍。
+    // 判定会随时间变（第三方座位挂上来 / 撤走、宿主换容器实现）⇒ 重扫时会重验，
+    // 但结论本身有 1s 缓存（见 parallaxGroupBlocked），避免 250ms 一轮全量 getComputedStyle。
     if (group && !inFrame) {
       if (parallaxGroupOffsets(rec.kind)) {
         rec.blocked = false;
