@@ -44,7 +44,7 @@
  * 单一真源：三本账（loaded / started / failed）都在 `lib/host-boot.js`；
  * 本文件只做**派生**（把三本账折叠成上面这张状态表），不持有任何组件状态。
  */
-import { gzipSync } from 'node:zlib';
+import { gzip } from 'node:zlib';
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'mediaOriginApi', 'buildInventory', 'componentsProbe'];
@@ -133,9 +133,27 @@ export function registerInventoryRoutes(webServer, c) {
         if (body.length >= GZIP_MIN_BYTES && req.method !== 'HEAD') {
           res.setHeader('Vary', 'Accept-Encoding');
           if (acceptsGzip(req)) {
-            if (!serialized.gz) serialized.gz = gzipSync(body, { level: GZIP_LEVEL });
-            res.setHeader('Content-Encoding', 'gzip');
-            res.end(serialized.gz);
+            // 首次压缩走异步 zlib：MB 级 JSON 的 gzipSync 会卡住事件循环 ~8ms，
+            // 正好压在首屏的 /inventory 上。压缩结果仍按 payload 引用缓存，后续请求直接复用。
+            if (serialized.gz) {
+              res.setHeader('Content-Encoding', 'gzip');
+              res.end(serialized.gz);
+              return;
+            }
+            await new Promise((resolve) => {
+              gzip(body, { level: GZIP_LEVEL }, (err, out) => {
+                try {
+                  if (!err && out) {
+                    serialized.gz = out;
+                    res.setHeader('Content-Encoding', 'gzip');
+                    res.end(out);
+                  } else {
+                    res.end(body); // 压缩失败回落 identity，别让请求挂住
+                  }
+                } catch { /* 连接已断 */ }
+                resolve();
+              });
+            });
             return;
           }
         }
