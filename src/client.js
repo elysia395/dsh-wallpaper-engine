@@ -2466,7 +2466,7 @@ const pagerRow = (count, page, pages, onPrev, onNext) =>
 // 契约：渲染器（`src/picker/picker-modal.js`）**不写 `selection`、不自己发通知** ⇒
 // 「改状态 + 发通知」的动作一律留在这里（模块级），经 `ctx` 交给渲染器；标记里只剩
 // `onClick: onShowNormalView` 这样的引用。判据是接缝那几条（同 `panel-tabs` / 属性面板口径）。
-const onShowNormalView = () => { if (typeof onLeaveWorkshopView === 'function') onLeaveWorkshopView(); disarmConfirm(); clearDeleteTarget(); setTransient("modalView", "normal"); emit(); };
+const onShowNormalView = () => { if (typeof onLeaveWorkshopView === 'function') onLeaveWorkshopView('settings'); disarmConfirm(); clearDeleteTarget(); setTransient("modalView", "normal"); emit(); };
 const onShowHiddenView = () => { disarmConfirm(); clearDeleteTarget(); setTransient("modalView", "hidden"); setTransient("batchMode", false); setTransient("batchSelected", []); emit(); };
 // 创意工坊视图：进入时读工具/凭据状态并拉第一页（异步处理器住 src/client/handlers/workshop-handlers.js），
 // 离开（切回本地列表）时停下载轮询。`onShowWorkshopView` 的同步切换部分先置视图，再由处理器接管。

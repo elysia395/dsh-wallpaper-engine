@@ -44,17 +44,31 @@ const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
 let _wsPollTimer = null;
 let _wsPollIntervalMs = 0;
-let _wsPollOwner = "";
+// 同一条任务轮询可以被两个视图同时认领（设置页工坊 + 侧栏工坊）。用集合而不是单个
+// owner 字符串：后开的那一方不会因为前一方离开而被误停；只有集合空了才真正停表。
+const _wsPollOwners = new Set();
 // 进入/离开的代次：进工坊的初始化链有 await（工具 / 凭据 / 首屏搜索），期间用户可能
-// 已经切走。离开时 +1，迟到的进入链看到代次变了就不再起轮询（否则 P1-1 会在这里复发）。
-let _wsEnterSeq = 0;
+// 已经切走。离开时只 +1 自己 owner 的代次，别把另一个视图的进入流程一起作废。
+const _wsEnterSeq = new Map();
 let _wsSearchTimer = null;
+
+function wsOwnerId(owner) {
+  return owner || "settings";
+}
+
+function bumpWsEnterSeq(owner) {
+  const id = wsOwnerId(owner);
+  const next = (_wsEnterSeq.get(id) || 0) + 1;
+  _wsEnterSeq.set(id, next);
+  return next;
+}
 
 /** 进入创意工坊视图时调用一次：读工具状态 + 凭据状态 + 拉一次搜索 + 起轮询。
  *  `owner` 让侧栏档与设置页档各自认领同一条轮询（缺省 = 设置页）：某一方收起时
- *  只停自己那一路，不把另一方正在看的下载进度停掉。 */
+ *  只撤销自己的认领，不把另一方正在看的下载进度停掉。 */
 async function onEnterWorkshopView(owner) {
-  const seq = ++_wsEnterSeq;
+  const ownerId = wsOwnerId(owner);
+  const seq = bumpWsEnterSeq(ownerId);
   setTransient("modalView", "workshop");
   setTransient("batchMode", false);
   setTransient("batchSelected", []);
@@ -65,20 +79,28 @@ async function onEnterWorkshopView(owner) {
       ? workshopParseTags(selection.workshopTags) : {});
   }
   await Promise.all([wsRefreshTool(), wsRefreshCredentials()]);
-  if (seq !== _wsEnterSeq) return; // 初始化期间已离开：不要再用迟到的结果改状态
+  if (seq !== _wsEnterSeq.get(ownerId)) return; // 初始化期间已离开：不要再用迟到的结果改状态
   if (!Array.isArray(selection.wsResults)) setTransient("wsResults", []);
   if (!Array.isArray(selection.wsTasks)) setTransient("wsTasks", []);
   // 有结果就沿用，否则拉第一页
   if (selection.wsResults.length === 0) await wsSearch(true);
-  if (seq !== _wsEnterSeq) return; // 搜索期间已离开：迟到的那次启动会把轮询又漏在后台
-  wsStartPolling(owner);
+  if (seq !== _wsEnterSeq.get(ownerId)) return; // 搜索期间已离开：迟到的那次启动会把轮询又漏在后台
+  wsStartPolling(ownerId);
   emit();
 }
 
-/** 离开创意工坊视图（回到本地列表）时停轮询（任务轮询 + 扫码轮询都停，避免后台空转）。 */
+/** 离开创意工坊视图（回到本地列表）时停轮询（任务轮询 + 扫码轮询都停，避免后台空转）。
+ *  带 owner = 只撤销自己那一路；不带 owner = 强制全停（仅卸载使用）。 */
 function onLeaveWorkshopView(owner) {
-  _wsEnterSeq += 1; // 作废仍在 await 的进入链
-  wsStopPolling(owner);
+  if (owner) {
+    bumpWsEnterSeq(owner);
+    wsStopPolling(owner);
+    // 扫码轮询是单例：还有另一个工坊视图开着时不要替它停掉。
+    if (_wsPollOwners.size === 0) _wsStopQrPoll();
+    return;
+  }
+  _wsEnterSeq.clear();
+  wsStopPolling();
   _wsStopQrPoll();
 }
 
@@ -454,8 +476,11 @@ async function wsPollTasks() {
 }
 
 function wsStartPolling(owner) {
-  wsStopPolling();
-  _wsPollOwner = owner || "settings";
+  const id = wsOwnerId(owner);
+  _wsPollOwners.add(id);
+  // 已有轮询时只登记认领，不重启、不补首拍：进工坊的 useEffect 与 onEnter 完成
+  // 都会走到这里，重启会让刚进工坊那一刻多打一次 /downloads。
+  if (_wsPollTimer) return;
   _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, 2000);
   wsPollTasks().catch(() => {});
 }
@@ -465,7 +490,10 @@ function wsStartPolling(owner) {
  * 每拍重启都会立刻打一次 `/downloads`，恢复动作不该变成一串请求。
  */
 function wsEnsurePolling(owner) {
-  if (_wsPollTimer) return;
+  if (_wsPollTimer) {
+    _wsPollOwners.add(wsOwnerId(owner));
+    return;
+  }
   wsStartPolling(owner);
 }
 /** 依据当前是否有进行中的任务，自适应轮询节奏：下载中 700ms（让卡片中央进度条实时），空闲 2000ms。 */
@@ -479,9 +507,13 @@ function wsRetunePolling() {
   _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, want);
 }
 function wsStopPolling(owner) {
-  // 带 owner = 只停自己认领的那一路；不带 = 强制停（卸载 / 设置页离开）。
-  if (owner && _wsPollOwner && _wsPollOwner !== owner) return;
+  if (!owner) {
+    _wsPollOwners.clear();
+  } else {
+    _wsPollOwners.delete(owner);
+    // 另一个视图还在看：保留定时器，不要替它停。
+    if (_wsPollOwners.size > 0) return;
+  }
   if (_wsPollTimer) { clearInterval(_wsPollTimer); _wsPollTimer = null; }
   _wsPollIntervalMs = 0;
-  _wsPollOwner = "";
 }
