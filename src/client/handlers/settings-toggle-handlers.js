@@ -139,11 +139,12 @@ function onThinkingIndicatorMode(mode) {
   applyEffects();
   emit();
 }
-function onThinkingIndicatorSize(px) {
+function onThinkingIndicatorSize(px, live) {
   const clamped = Math.max(28, Math.min(48, Math.round(Number(px) || 36)));
-  setSetting("thinkingIndicatorSize", clamped);
-  applyEffects();
-  emit();
+  // 滑块拖动档（第二参 live=true）只写值 + 应用样式，不 emit：否则每格都跑一遍
+  // 字体探针 / 样式表 / scrim 回流 + 整棵面板重渲染（见 client.js 的 commitLiveSetting）。
+  // 抬手那一次（onChange）仍走完整路径，面板与思考态图标在放手时对齐。
+  commitLiveSetting("thinkingIndicatorSize", clamped, live === true);
 }
 function onThinkingIndicatorPixelCrisp(on) {
   setSetting("thinkingIndicatorPixelCrisp", on === true);
