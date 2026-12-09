@@ -298,6 +298,9 @@ function markGpuFramePin(token, pinned) {
 // 控制：同一族还有**反向**一路 —— 壁纸里的播放按钮经 __wp.setMediaControl 回到
 // 宿主 POST /media-control（见 syncMediaControl）；它随数据面一起装、一起卸。
 let mediaTimer = 0;
+// 媒体同步的「代次」：stop/restart 后旧的自调度 tick 必须失效（自调度用 setTimeout，
+// 不能像 setInterval 那样靠一个 id 停掉所有已排队的回调）。
+let mediaSyncGen = 0;
 let mediaSpectrum = null;
 let mediaAudioInstalled = false;   // 音频桥当前是否已装进渲染页
 let mediaNpKey = "";
@@ -547,7 +550,8 @@ function scheduleArtworkFetch(frame, m, artKey, hasArt) {
   }, slow ? MEDIA_ART_SLOW_MS : Math.min(700 * mediaArtTries, 4000));
 }
 function stopMediaSync(frame) {
-  if (mediaTimer) { try { clearInterval(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
+  mediaSyncGen += 1;
+  if (mediaTimer) { try { clearTimeout(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
   if (mediaArtTimer) { try { clearTimeout(mediaArtTimer); } catch { /* ignore */ } mediaArtTimer = 0; }
   mediaArtTimerSlow = false;
   mediaNpKey = "";
@@ -578,7 +582,10 @@ function startMediaSync(frame) {
   if (selection.audioSource === "off" && selection.mediaIntegration === false) return;
   const wantSpectrum = selection.audioSource !== "off";
   const wantNp = selection.mediaIntegration !== false;
-  mediaTimer = setInterval(() => {
+  const gen = ++mediaSyncGen;
+  const tick = () => {
+    if (gen !== mediaSyncGen) return;
+    try {
     if (!frame.isConnected || !selection.sceneLiveActive) return;
     // 控制面与「有没有在播」无关（见 syncMediaControl），但和数据面同一道设置闸：
     // 关掉「媒体信息」= 不接系统媒体，壁纸按钮便回落渲染页自己的模拟源。
@@ -638,7 +645,17 @@ function startMediaSync(frame) {
         })
         .catch(() => { /* 静默 */ });
     }
-  }, 50);
+    } finally {
+      if (gen !== mediaSyncGen) return;
+      if (!frame.isConnected) { mediaTimer = 0; return; }
+      // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
+      // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转（#416 只挡了请求，没挡定时器）。
+      const active = selection.sceneLiveActive && isEffectivelyPlaying()
+        && !(typeof document !== "undefined" && document.hidden);
+      mediaTimer = setTimeout(tick, active ? 50 : 1000);
+    }
+  };
+  mediaTimer = setTimeout(tick, 50);
 }
 
 // ── GPU 抓帧主帧（单主帧 + 面积升级制）──────────────────────────────────────
