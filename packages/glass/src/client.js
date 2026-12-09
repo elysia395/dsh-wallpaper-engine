@@ -379,7 +379,13 @@ async function probeGlassRowState() {
           // 让当前实例重建（refresh 会作废指向断开节点的 plate）。
           const missingLayers = !document.querySelector('[data-we-surface-root]')
             || !document.querySelector('[data-we-surface-plate="right-sidebar"]');
-          if (right && (!right.hasAttribute('data-we-surface-runtime') || missingLayers)
+          // 「保留原生」档（策略点名 native，或右栏玻璃总开关关着）本来就不会挂 marker；
+          // 不区分的话这里会每 3s 全量 sync 一次，而结果永远是 native。用户重新打开
+          // 右栏玻璃后，下一拍探测自然回到 sync。
+          const rightPolicyNative = Boolean(selection && (
+            (selection.glassSurfacePolicy && selection.glassSurfacePolicy["right-sidebar"] === "native")
+            || selection.sidebarGlass !== true));
+          if (right && !rightPolicyNative && (!right.hasAttribute("data-we-surface-runtime") || missingLayers)
               && typeof syncGlassSurfaces === 'function') syncGlassSurfaces(selection);
           nudgePendingRightPanel();
         } catch { /* 下一轮探测重试 */ }
