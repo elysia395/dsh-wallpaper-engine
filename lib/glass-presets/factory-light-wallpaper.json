@@ -227,11 +227,27 @@
           }
         },
         "themeDarkSeparate": false,
-        "themeSize": {},
+        "themeSize": {
+          "markdown-base": 15
+        },
         "themeWeight": {},
         "themeFamily": {},
         "globalFamily": "",
-        "componentFonts": {}
+        "componentFonts": {
+          "markdown": {
+            "weight": 600
+          },
+          "codeBlock": {
+            "size": 13,
+            "weight": 600
+          },
+          "terminal": {
+            "size": 13
+          },
+          "table": {
+            "weight": 600
+          }
+        }
       }
     },
     "mascot": "deepseek"
