@@ -81,7 +81,7 @@
     let items;
     if (withClose) {
       items = start === 0
-        ? [PICKER_CLOSE_ITEM].concat(gridItems.slice(0, Math.max(0, end - 1)))
+        ? (end > 0 ? [PICKER_CLOSE_ITEM].concat(gridItems.slice(0, end - 1)) : [])
         : gridItems.slice(start - 1, end - 1);
     } else {
       items = gridItems.slice(start, end);
