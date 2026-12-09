@@ -21,14 +21,14 @@ const attrs = Object.create(null);
 const body = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
 const document = { body };
 const calls = { register: [], setTheme: [], dispose: 0 };
-let snapshot = { active: { id: 'light', colorScheme: 'light' } };
+let snapshot = { preference: 'light', active: { id: 'light', colorScheme: 'light' } };
 let onTheme = null;
 const theme = {
   register: (def) => { calls.register.push(def); return () => { calls.dispose++; }; },
   setTheme: (id) => {
     calls.setTheme.push(id);
     const scheme = id === 'dark' || id === 'wallpaper-glass' ? 'dark' : 'light';
-    snapshot = { active: { id, colorScheme: scheme } };
+    snapshot = { preference: id, active: { id, colorScheme: scheme } };
     if (onTheme) onTheme(snapshot);
   },
   getTheme: () => snapshot,
@@ -68,9 +68,22 @@ assert.equal(glassThemeApply('glass', { explicit: true }), true);
 assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light'], '浅色档必须 setTheme 到第二个 id');
 assert.equal(attrs['data-we-theme-mode'], 'glass', '浅色玻璃仍是 glass 模式（三态不为它加第四态）');
 
+// B3（#520）：auto 跟随宿主**内建**偏好。玻璃在台时宿主把 preference 记成自定义 id，
+// 所以 auto 解析要用「最后一次读到的内建偏好」（由快照喂进来），而不是永远回落 dark。
+selection = { glassScheme: 'auto', themeMode: 'glass', hostLoaded: true, textShadow: false };
+snapshot = { preference: 'dark', active: { id: 'dark', colorScheme: 'dark' } };
+assert.equal(glassThemeApply('glass', { explicit: true }), true);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light', 'wallpaper-glass'],
+  'auto + 宿主深色偏好 ⇒ 落回深色档');
+snapshot = { preference: 'light', active: { id: 'light', colorScheme: 'light' } };
+assert.equal(glassThemeApply('glass', { explicit: true }), true);
+assert.equal(calls.setTheme[calls.setTheme.length - 1], 'wallpaper-glass-light',
+  'auto + 宿主浅色偏好 ⇒ 换成浅色档');
+assert.equal(attrs['data-we-theme-mode'], 'glass', 'auto 仍是 glass 模式（不为它加第四态）');
+
 // 非显式调用只回显，不写宿主
 assert.equal(glassThemeApply('light', { explicit: false }), true);
-assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light']);
+assert.deepEqual(calls.setTheme, ['wallpaper-glass', 'wallpaper-glass-light', 'wallpaper-glass', 'wallpaper-glass-light']);
 
 // D：卸载（两个 id 各注销一次）
 glassThemeDispose();

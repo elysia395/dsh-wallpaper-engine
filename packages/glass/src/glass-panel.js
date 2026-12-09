@@ -71,7 +71,6 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 function renderAppearanceGlassSection(ctx) {
   const {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
-    onGlassScheme, themeMode, glassSchemeSupported,
     onBorder, onMarketStickyClip, onMarketStickyFade,
     onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
@@ -84,12 +83,8 @@ function renderAppearanceGlassSection(ctx) {
     presetsOpen, onTogglePresetsSection,
   } = ctx;
   const sidebarSurface = surface === "sidebar";
-  // #514：玻璃的明暗档是**隐藏高级项** —— 只在玻璃主题下出现。分段界面里「液态玻璃与圆角」
-  // 页签在浅/深模式下本来就被锁；这一道闸同时兜住非分段（all）渲染路径与侧栏。
-  // 宿主主题服务缺席（glassSchemeSupported === false）时整行隐藏：没有 theme 服务就切不了 id。
-  const glassThemeOn = (themeMode || (sel && sel.themeMode)) === "glass";
-  const showGlassSchemeRow = glassThemeOn && glassSchemeSupported !== false
-    && typeof onGlassScheme === "function";
+  // #520：玻璃明暗档已从本文件撤出 —— 三档（跟随外观 / 深色 / 浅色）的控件移进「外观 → 主题模式」
+  // 卡（src/panel-tabs/appearance.js）。这里只留一个「玻璃在台」的判据给别处用。
   const opticsBlocked = ctx.opticsMode === "software";
   const opticsEnabled = ctx.opticsEnabled ?? (sel.glassOptics === true);
   let opticsHint;
@@ -220,14 +215,6 @@ function renderAppearanceGlassSection(ctx) {
         key: prefix + "-glass-boot-hold",
         hint: weT("开屏动画结束后再启用玻璃"),
       }),
-    ),
-    showGlassSchemeRow && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-glass-scheme" },
-      switchRow(weT("浅色玻璃（实验）"), sel.glassScheme === "light",
-        (e) => onGlassScheme(e.target.checked ? "light" : "dark"), {
-          key: prefix + "-glass-scheme-row",
-          hint: weT("玻璃主题改用浅色底与深色字"),
-          tooltip: weT("只改玻璃主题继承的明暗配色：打开后整站玻璃面变成浅色底，正文变深色字，壁纸仍透出；浅色下默认不叠黑色文字阴影。切到浅色 / 深色主题时这一项隐藏，取值保留。"),
-        }),
     ),
     typeof onMarketStickyClip === "function" && React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-sticky" },
       switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip !== false, onMarketStickyClip, {
@@ -1141,12 +1128,6 @@ function renderAppearanceGlassSection(ctx) {
             tabbed
               ? renderCompactAdvRows("tab")
               : React.createElement(React.Fragment, null,
-                  showGlassSchemeRow && switchRow(weT("浅色玻璃（实验）"), sel.glassScheme === "light",
-                    (e) => onGlassScheme(e.target.checked ? "light" : "dark"), {
-                      key: "glass-scheme",
-                      hint: weT("玻璃主题改用浅色底与深色字"),
-                      tooltip: weT("只改玻璃主题继承的明暗配色：打开后整站玻璃面变成浅色底，正文变深色字，壁纸仍透出；浅色下默认不叠黑色文字阴影。切到浅色 / 深色主题时这一项隐藏，取值保留。"),
-                    }),
                   switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
                     key: "floater-solid-base",
                     hint: weT("给第三方插件的弹窗补实底"),
