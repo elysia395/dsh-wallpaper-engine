@@ -237,8 +237,13 @@ const gpuFramePinInflight = new Map(); // token -> Promise<boolean>
 function probeGpuFramePin(token, force) {
   const key = String(token || "");
   if (!key) return Promise.resolve(false);
-  const hit = gpuFramePins.get(key);
-  if (!force && hit && Date.now() - hit.at < GPU_FRAME_PIN_TTL_MS) return Promise.resolve(hit.pinned);
+  let hit = gpuFramePins.get(key);
+  // 过期条目当场删：只在命中时判 TTL 而不淘汰，表会随「本次会话看过的场景数」无界增长。
+  if (hit && Date.now() - hit.at >= GPU_FRAME_PIN_TTL_MS) {
+    gpuFramePins.delete(key);
+    hit = undefined;
+  }
+  if (!force && hit) return Promise.resolve(hit.pinned);
   const flying = gpuFramePinInflight.get(key);
   if (flying && !force) return flying;
   const req = apiHead("/scene-frame/" + encodeURIComponent(key))
