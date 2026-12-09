@@ -40,6 +40,7 @@ var SETTINGS_DIALOG_SELECTOR = '[role="dialog"]:has([data-slot="settings.section
 var settingsYieldObserver = null;
 var settingsYieldInstalled = false;
 var settingsYieldProbeAt = 0;
+var settingsYieldFrame = 0;
 var settingsYieldFocusBound = false;
 
 /** 当前是否处于"设置窗让路"状态。热路径只读一个属性，不做选择器查询。
@@ -98,6 +99,25 @@ function settingsYieldOnFocus() {
 }
 
 /**
+ * observer 用的一帧合并：host 在流式输出/弹层挂载时会在同一帧里连续改 body 的直接子节点，
+ * 每批都跑一遍全文档 `:has()` 是纯重复。合并到下一帧仍然「即时」（同一帧内不会漏掉开合），
+ * 但不改 `refreshSettingsYield` 本身的同步语义（focusin / 首次安装仍直接调它）。
+ */
+function scheduleSettingsYieldRefresh() {
+  if (settingsYieldFrame) return;
+  if (typeof requestAnimationFrame === "function") {
+    try {
+      settingsYieldFrame = requestAnimationFrame(function () {
+        settingsYieldFrame = 0;
+        refreshSettingsYield();
+      });
+      return;
+    } catch (e) { settingsYieldFrame = 0; /* 回落到同步 */ }
+  }
+  refreshSettingsYield();
+}
+
+/**
  * 装观察者（幂等）。只看 body 的**直接子节点**与几个玻璃锚点属性：
  * 设置对话框是宿主 portal 到 body 的，子树级别的观察在 52k 节点页面上太贵。
  * 万一宿主改成更深层的挂载，`applyEffects` 那一侧还有一次复核兜底。
@@ -107,7 +127,7 @@ function installSettingsYieldWatch() {
   settingsYieldInstalled = true;
   try {
     if (typeof MutationObserver === "function") {
-      settingsYieldObserver = new MutationObserver(function () { refreshSettingsYield(); });
+      settingsYieldObserver = new MutationObserver(function () { scheduleSettingsYieldRefresh(); });
       settingsYieldObserver.observe(document.body, {
         childList: true,
         attributes: true,
@@ -140,6 +160,10 @@ function disposeSettingsYield() {
   }
   settingsYieldInstalled = false;
   settingsYieldProbeAt = 0;
+  if (settingsYieldFrame) {
+    try { if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(settingsYieldFrame); } catch (e) { /* ignore */ }
+    settingsYieldFrame = 0;
+  }
   try {
     if (typeof document !== "undefined" && document.body) document.body.removeAttribute(SETTINGS_YIELD_ATTR);
   } catch (e) { /* ignore */ }
