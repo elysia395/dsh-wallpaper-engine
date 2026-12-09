@@ -537,6 +537,9 @@ function buildMedia(sel) {
 // 多挂两张透明 img 只是白占内存。
 const SLIDE_FADE_MS = 600;
 const IMAGE_SLIDES_CACHE = new Map(); // `${id}@${intervalMs}` → { images, intervalMs }
+// 图集清单很小，但键含「周期」⇒ 用户反复调幻灯片秒数会为同一张壁纸攒出多条。
+// 只保留最近 64 条（按插入序 FIFO），不设上限的话浏览器侧会随浏览/调参无界增长。
+const IMAGE_SLIDES_CACHE_MAX = 64;
 // 当前挂着过场层的那一次安装（周期改了要能原地重装，不必重建整层：图片档的层键
 // 只含 type+url，不会因为 `pictureSlideSeconds` 变化而重建）。
 let activeImageSlideshow = null;
@@ -570,6 +573,11 @@ function scheduleImageSlideshow(media, sel) {
     if (images.length < 2) return;
     const entry = { images, intervalMs };
     IMAGE_SLIDES_CACHE.set(cacheKey, entry);
+    while (IMAGE_SLIDES_CACHE.size > IMAGE_SLIDES_CACHE_MAX) {
+      const oldest = IMAGE_SLIDES_CACHE.keys().next().value;
+      if (oldest === undefined) break;
+      IMAGE_SLIDES_CACHE.delete(oldest);
+    }
     if (media.isConnected) installImageSlideshow(media, entry);
   }).catch(() => { /* 图集不可用 ⇒ 保持单图（封面） */ });
 }
