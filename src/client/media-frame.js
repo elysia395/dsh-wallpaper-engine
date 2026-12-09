@@ -408,10 +408,11 @@ function pushMediaSnapshot(frame, m) {
  * 刻意不按「所有合成层」一刀切 —— 不碰任何别的层（水面 / 反射 / 粒子 / 时钟都不受影响）。
  *
  * **可逆**：只改渲染页内存里的 `visible`，并把改过的层记在集合里；恢复采集时逐层还原，
- * 不写盘、不动场景文件。层对象在场景重建后会换新，集合里留的是旧引用 —— 旧对象被回收
- * 即自动失效，新场景会在下一次同步时重新收集（每次同步都会重跑一遍收集）。
+ * 不写盘、不动场景文件。层对象在场景重建后会换新 ⇒ 集合必须用 **WeakSet**：强 Set 会
+ * 把旧场景的 layer（以及它背后的渲染页对象图）钉在父窗口里，而恢复分支只认同一个对象，
+ * 旧条目永远不会被删。弱引用下旧图层随场景一起回收，新场景在下一次同步时重新收集。
  */
-const audioReactiveHidden = new Set();
+const audioReactiveHidden = new WeakSet();
 function syncAudioReactiveLayers(frame, running) {
   try {
     const win = frame && frame.contentWindow;
