@@ -325,6 +325,21 @@ function installWeShellCutout(doc) {
     } catch { /* ignore */ }
   }
 
+  /**
+   * 摘掉已经从文档里移除的观察目标。宿主若在切会话时重建 stage / 底栏节点，
+   * 旧节点会被 ResizeObserver 强引用到插件 dispose；这里按 isConnected 收口，
+   * 对稳定复用的节点是 no-op（测试替身没有 isConnected 时也不动）。
+   */
+  function pruneObserved() {
+    if (!resizeObserver || !observedTargets) return;
+    for (const el of observedTargets) {
+      if (el && el.isConnected === false) {
+        try { resizeObserver.unobserve(el); } catch { /* ignore */ }
+        observedTargets.delete(el);
+      }
+    }
+  }
+
   function applyHolePool(pool, holes, withRadius) {
     while (pool.length < holes.length) {
       const r = weCreateSvgEl(targetDoc, "rect");
@@ -517,6 +532,8 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
 
     const leftEl = targetDoc.querySelector('div:has(> [data-slot="sidebar"])');
     if (leftEl) ensureObserved(leftEl);
+    // 每次同步都收口一次：几何没变（下面会早退）也要把断开的旧节点摘掉。
+    pruneObserved();
 
     let radiusPx = WE_SHELL_CUTOUT_RADIUS_PX;
     try {
