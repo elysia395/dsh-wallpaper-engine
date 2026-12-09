@@ -107,12 +107,7 @@
       "filePreview": "inherit",
       "hoverCard": "inherit"
     },
-    "glassSurfacePolicy": {
-      "settings-window": "auto",
-      "content": "auto",
-      "declared": "auto",
-      "extra": "auto"
-    },
+    "glassSurfacePolicy": {},
     "floaterSolidBase": true,
     "marketStickyClip": true,
     "marketStickyFade": 26,
@@ -212,23 +207,23 @@
         "themeColors": {
           "primary": {
             "light": "#2b211c",
-            "dark": "#2b211c"
+            "dark": "#f3e8da"
           },
           "secondary": {
             "light": "#6e5a4e",
-            "dark": "#6e5a4e"
+            "dark": "#d6c6b4"
           },
           "tertiary": {
             "light": "#75614f",
-            "dark": "#75614f"
+            "dark": "#c2b1a0"
           },
           "caption": {
             "light": "#7a6656",
-            "dark": "#7a6656"
+            "dark": "#bba998"
           },
           "dimmed": {
             "light": "#7e6a59",
-            "dark": "#7e6a59"
+            "dark": "#b0a091"
           }
         },
         "themeDarkSeparate": false,
