@@ -85,7 +85,7 @@ function renderGlassPresetsBlock(gp) {
   // i18n 判据是文本扫描，只认 weT("…") 字面量；数据里的名字扫描看不见）。
   // 两侧靠 id 对齐；漏了的出厂 id 回落显示文件里的原名（渐进式，不炸）。
   const FACTORY_PRESET_CN = {
-    "factory-author": weT("作者自用"), "factory-author-new": weT("翠色晨纱(beta新外观)"), "factory-default": weT("黑客绿"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-readable": weT("可读优先"), "factory-vivid": weT("原色直出"),
+    "factory-author": weT("作者自用"), "factory-author-new": weT("翠色晨纱"), "factory-default": weT("黑客绿"), "purple-mood": weT("紫色心情"), "factory-frosted": weT("重磨砂"), "factory-night": weT("暗夜釉色"), "factory-light-wallpaper": weT("浅色壁纸专用"), "factory-vivid": weT("原色直出"),
   };
   const labelOf = (row) => (row.origin === "builtin" && FACTORY_PRESET_CN[row.id])
     ? FACTORY_PRESET_CN[row.id]

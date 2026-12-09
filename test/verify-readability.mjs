@@ -1400,6 +1400,39 @@ function main() {
       legacy.every((r) => r < 4.5), legacy.map((r) => r.toFixed(2) + ':1').join(' / '));
   }
 
+  // ── F11b 内置预设的 themeColors（dark）必须在深色面板上达到 AA（#276 的另一半）──
+  // themeColors 是**成对**注册给宿主 `overrideTokens({ light, dark })` 的：宿主按当前
+  // colorScheme 取哪一套，`themeDarkSeparate` 只决定面板能否单独编辑深色列。所以
+  // 「浅色档预设把 dark 列原样抄成深字」不会被面板挡住，但用户切回深色 / 跟随外观后
+  // 正文会压在深底上 —— 实测 primary 在 #14161a 上只有 1.15:1，正是 #520 的反向。
+  {
+    const PANEL_BG_DARK = '#14161a';
+    const dir = new URL('../lib/glass-presets/', import.meta.url);
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+    const bad = [];
+    let seenPresets = 0;
+    for (const name of files) {
+      let doc;
+      try { doc = JSON.parse(readFileSync(new URL(name, dir), 'utf8')); } catch { continue; }
+      const colors = doc && doc.assets && doc.assets.font && doc.assets.font.values
+        && doc.assets.font.values.themeColors;
+      if (!colors || typeof colors !== 'object') continue;
+      seenPresets += 1;
+      for (const [role, pair] of Object.entries(colors)) {
+        if (!pair || typeof pair.dark !== 'string' || !/^#[0-9a-f]{6}$/i.test(pair.dark)) continue;
+        const r = contrast(hex2rgb(pair.dark), hex2rgb(PANEL_BG_DARK));
+        if (r < 4.5) bad.push(name + ':' + role + '=' + pair.dark + ' (' + r.toFixed(2) + ':1)');
+      }
+    }
+    check('F11b 内置预设的 themeColors.dark 在深色面板上达到 AA 4.5:1（#276 的另一半）',
+      seenPresets >= 2 && bad.length === 0,
+      'presets=' + seenPresets + (bad.length ? ' · ' + bad.join('; ') : ' · 全部达标'));
+    // 负对照：把浅色档的深字原样填进 dark 列必须判红（证明判据有牙）。
+    const legacyDark = ['#2b211c', '#6e5a4e'].map((v) => contrast(hex2rgb(v), hex2rgb(PANEL_BG_DARK)));
+    check('F11b negative control: 深字填进 dark 列会被同一条阈值判红',
+      legacyDark.every((r) => r < 4.5), legacyDark.map((r) => r.toFixed(2) + ':1').join(' / '));
+  }
+
   // ── I: 对话区薄纱（chatVeil）：常驻可调的整列承载面，0 = 现状 ─────────────
   // 两条失败路线（描边糊 / 按需开关边缘突兀）之后选的第三条：不是"失败时才出现"的
   // 补丁，而是用户自己调的常驻薄纱。0 时权重为 0 ⇒ 与接线前逐字节一致。
