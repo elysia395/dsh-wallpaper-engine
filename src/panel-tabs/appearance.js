@@ -10,6 +10,7 @@
       onResetModule, sel, surface,
       onChatVeil,
       onThemeMode,
+      onGlassScheme,
       onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
@@ -29,6 +30,12 @@
     const canClearCards = typeof onGlassSettingsCardsClear === "function";
     const canClearWindow = typeof onGlassSettingsWindowClear === "function" && !settingsWindowNative;
     const chatVeilLocked = themeMode === "glass";
+    // #520：玻璃明暗档从「液态玻璃与圆角 → 高级与兼容」提到主题模式卡内。三个取值（跟随外观 /
+    // 深色 / 浅色）用开关表达不了 —— 旧预设缺键落 'auto' 时，开关的「关」会被读成 dark。
+    // 宿主没有 theme 服务时整行不画：没有服务就没有 id 可切，画出来是个点了没反应的死控件。
+    const glassScheme = (sel.glassScheme === "light" || sel.glassScheme === "auto") ? sel.glassScheme : "dark";
+    const showGlassScheme = themeMode === "glass" && typeof onGlassScheme === "function"
+      && (typeof glassThemeAvailable !== "function" || glassThemeAvailable());
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
@@ -63,6 +70,27 @@
         disabled: betaGlassLocked,
         onChange: betaGlassLocked ? () => {} : onThemeMode,
       }),
+      // #520：玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
+      // #514 的源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
+      // 但旧配置迁移 / 旧预设会落 auto，用户得能看见当前档、也能改回来 ⇒ 给折叠 + 一句警示。
+      showGlassScheme && React.createElement("details", { className: "we-picker__adv-fold", key: "glass-scheme-fold" },
+        React.createElement("summary", null, weT("高级")),
+        React.createElement("div", { className: "we-picker__adv-fold-body" },
+          React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
+            ctlText(weT("玻璃明暗"), weT("浅色玻璃很难处理可读性，不建议改用除非你知道自己在干什么")),
+            React.createElement("div", { className: "we-picker__seg" },
+              [["auto", weT("跟随外观")], ["dark", weT("深色")], ["light", weT("浅色")]].map(([id, label]) =>
+                React.createElement("button", {
+                  key: id,
+                  type: "button",
+                  className: "we-picker__btn we-picker__rate" + (glassScheme === id ? " we-picker__rate--active" : ""),
+                  "aria-pressed": glassScheme === id ? "true" : "false",
+                  onClick: () => onGlassScheme(id),
+                }, label)),
+            ),
+          ),
+        ),
+      ),
       glassUnavailable && React.createElement("div", { className: "we-picker__hint", key: "glass-row-off" },
         weT("玻璃子包未启用，玻璃主题不可用；当前按宿主浅色 / 深色偏好显示。")),
       typeof SliderRow === "function" && SliderRow(

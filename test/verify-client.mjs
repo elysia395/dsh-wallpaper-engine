@@ -4497,7 +4497,8 @@ setTimeout(async () => {
       const migratedV5 = sanitizeFromSchema({ settingsVersion: 5, glassColor: '#0d1524' }, 'host') || {};
       assert.deepEqual(migratedV5.glassColor, { light: '#0d1524', dark: '#0d1524' },
         'v5 老存档 ⇒ 迁移后玻璃色是一对');
-      assert.equal(migratedV5.settingsVersion, 8, '规范化后版本号盖成当前值');
+      assert.equal(migratedV5.settingsVersion, sanitizeFromSchema({}, 'host').settingsVersion,
+        '规范化后版本号盖成当前值（对照同一入口规范化空档的版本，不写死数字：抬版本时这条不该红）');
       // 读容忍的**真实入口**：带当前版本的档**不过迁移** ⇒ 标量只能由 `readGlassColors` 自己认。
       // ⚠️ 来路（ADR-0011 D6 之后）：**手改的 config.json**（本机那份就是标量 + 旧版本号，绕过迁移直传）、
       //    **作废后仍留在盘上的用户层旧预设**、以及测试台架自造的输入。

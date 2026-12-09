@@ -1002,6 +1002,41 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
     check(`⑨ 负对照：不补守卫时 v6 存档的 ${victim}=55 会被二次缩放（≠ 55，证明防线有效）`,
       naiveGot !== 55, '无守卫版得到=' + JSON.stringify(naiveGot));
   }
+
+  // ── ⑩ v8 → v9：玻璃明暗档的历史用户迁移（#520）
+  //    1.5.1 及更早的玻璃跟随宿主令牌，用户实际用过浅色玻璃；旧档没有 glassScheme（#514 才引入）
+  //    ⇒ 补 auto 把观感还回来。新装没有存档 ⇒ 仍是 DEFAULTS 的 dark（新用户默认深色玻璃）。
+  {
+    const legacy = schema.sanitizeFromSchema({ settingsVersion: 8, blur: 16 }, 'host');
+    const freshHost = schema.sanitizeFromSchema(null, 'host');
+    const freshClient = schema.sanitizeFromSchema(null, 'client');
+    const emptyBlob = schema.sanitizeFromSchema({}, 'host');
+    const explicitLight = schema.sanitizeFromSchema({ settingsVersion: 8, glassScheme: 'light' }, 'host');
+    const explicitDark = schema.sanitizeFromSchema({ settingsVersion: 8, glassScheme: 'dark' }, 'host');
+    check('⑩ 旧存档（v8，缺 glassScheme）⇒ auto，其余键照旧',
+      legacy.glassScheme === 'auto' && legacy.blur === 16,
+      'glassScheme=' + legacy.glassScheme + ' blur=' + legacy.blur);
+    check('⑩ 新装（没有存档 / 空壳）⇒ 仍是 dark：新用户默认深色玻璃',
+      freshHost === null && freshClient && freshClient.glassScheme === 'dark'
+        && emptyBlob.glassScheme === 'dark' && schema.DEFAULTS.glassScheme === 'dark',
+      'host=' + freshHost + ' client=' + (freshClient && freshClient.glassScheme)
+        + ' empty=' + emptyBlob.glassScheme + ' default=' + schema.DEFAULTS.glassScheme);
+    check('⑩ 显式选过浅色 / 深色的存档一个都不动',
+      explicitLight.glassScheme === 'light' && explicitDark.glassScheme === 'dark',
+      'light=' + explicitLight.glassScheme + ' dark=' + explicitDark.glassScheme);
+    // 负对照：把 SETTINGS_VERSION 抬回 8（= 迁移不覆盖这一档）的形态，同一份旧档不会拿到 auto
+    // ⇒ 证明上面第一条吃的就是「v8 → v9」这一档，不是消毒的别处顺带补的。
+    const src = readFileSync(join(ROOT, 'lib', 'settings-schema.js'), 'utf8');
+    const staleSrc = src.replace(/const SETTINGS_VERSION = \d+;/, 'const SETTINGS_VERSION = 8;');
+    check('⑩ 负对照装配：源码里 SETTINGS_VERSION 那行被成功替换（否则下面的自检恒真）',
+      staleSrc !== src && /const SETTINGS_VERSION = 8;/.test(staleSrc));
+    const stalePath = join(ISO, 'settings-schema-v8.mjs');
+    writeFileSync(stalePath, staleSrc);
+    const stale = await import(pathToFileURL(stalePath).href);
+    const staleGot = stale.sanitizeFromSchema({ settingsVersion: 8, blur: 16 }, 'host').glassScheme;
+    check('⑩ 负对照：版本还停在 8 时同一份旧档拿不到 auto（判据依赖版本分档）',
+      staleGot === 'dark', '无迁移版得到=' + JSON.stringify(staleGot));
+  }
 }
 
 if (typeof dispose === 'function') { try { dispose(); } catch { /* 清理失败不影响判定 */ } }

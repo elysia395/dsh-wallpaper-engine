@@ -104,11 +104,12 @@ function onGlassThemeBase(baseId) {
  * 同时把文字阴影记到旧档、按新档的默认/记忆恢复一次（浅色玻璃是深字，黑阴影会糊）。
  */
 function onGlassScheme(next) {
-  const scheme = next === "light" ? "light" : "dark";
+  // #520：'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 schema 默认同口径。
+  const scheme = (next === "light" || next === "auto") ? next : "dark";
   if (selection && selection.glassScheme === scheme) return;
-  const from = typeof glassThemeCurrentScheme === "function" ? glassThemeCurrentScheme() : scheme;
+  // 文字阴影记忆的搬家**不在这里做**：glassThemeApply 会按「上一次落的档 → 目标档」搬一次。
+  // 两处都搬会把旧档的记忆覆盖成新档的值（swap 是「先记旧档、再取新档」）。
   setSetting("glassScheme", scheme);
-  if (typeof glassThemeSwapTextShadow === "function") glassThemeSwapTextShadow(from, scheme);
   try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
   const applied = (typeof glassThemeApply === "function") ? glassThemeApply("glass", { explicit: true }) : false;
   if (!applied && typeof document !== "undefined" && document.body) {

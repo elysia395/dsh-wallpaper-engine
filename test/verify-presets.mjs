@@ -261,6 +261,20 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
   check('glassMode 整键在快照里且默认全 inherit',
     Boolean(noVersion.glassMode) && Object.values(noVersion.glassMode).every((m) => m === 'inherit'));
 
+  // #520：只有**预设通道**把「缺 glassScheme」读作 auto。1.5.2 之前导出的预设没有这个键
+  //（它是 #514 才加的），补默认值 dark 会让浅色设计的老预设变成「浅字压亮玻璃」；
+  // 持久化设置自己缺键仍补 DEFAULTS.glassScheme（默认 dark），老用户观感不变。
+  const legacyScheme = sanitizePresetValues({ glassAlpha: 55 });
+  const explicitDark = sanitizePresetValues({ glassScheme: 'dark' });
+  const explicitLight = sanitizePresetValues({ glassScheme: 'light' });
+  check('#520：旧预设缺 glassScheme ⇒ auto，显式档位原样保留，默认值仍是 dark',
+    legacyScheme.glassScheme === 'auto'
+      && explicitDark.glassScheme === 'dark'
+      && explicitLight.glassScheme === 'light'
+      && DEFAULTS.glassScheme === 'dark',
+    'legacy=' + legacyScheme.glassScheme + ' dark=' + explicitDark.glassScheme
+      + ' light=' + explicitLight.glassScheme + ' default=' + DEFAULTS.glassScheme);
+
   // ②-b 两条语义**互不污染**：settings 段产物里不得出现资产键或排除键。
   const polluted = sanitizePresetValues({
     glassAlpha: 55, notAKey: 'x',
