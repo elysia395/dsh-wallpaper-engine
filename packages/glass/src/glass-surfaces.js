@@ -673,10 +673,15 @@ function syncGlassSurfacesCore(selection) {
           if ([...change.addedNodes, ...change.removedNodes].some(relevant)) { hit = true; cosmetic = false; break; }
           continue;
         }
-        const structural = change.target === state.doc.body || change.target === state.doc.documentElement
+        // body / documentElement 的 style 变更多数是本插件自己写 CSS 变量（applyGlass 每次
+        // emit 全量重写）。它们不改变表面归属或几何，按化妆变更 300ms 去抖；否则每次 emit
+        // 都会「同步测一遍 + observer 再排一遍」，第二遍纯属自激。
+        const bodyStyleOnly = change.attributeName === "style"
+          && (change.target === state.doc.body || change.target === state.doc.documentElement);
+        const structural = !bodyStyleOnly && (change.target === state.doc.body || change.target === state.doc.documentElement
           || change.attributeName === "data-we-surface-preserve" || change.attributeName === "data-we-surface-layout"
           || [...state.records.keys()].some(el => el === change.target || change.target.contains(el))
-          || change.target.matches(selectors);
+          || change.target.matches(selectors));
         if (structural) { hit = true; cosmetic = false; break; }
         if (change.attributeName === "class" || change.attributeName === "style") hit = true;
       }

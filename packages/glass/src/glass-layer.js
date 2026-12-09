@@ -281,8 +281,36 @@ function glassBootHoldActive(selection) {
  * 主包 emit ⇒ 本函数重跑：全局玻璃量 → 染色地板 → applyGlass 逐面釉层 → 额外补雾化 →
  * 思考块门控 → 胶囊 → 侧栏跟随 → 软渲染钩子。
  */
+/**
+ * 给 `document.body.style` 套一层「值没变就不写」的薄包装。
+ *
+ * 为什么需要：applyGlassLayer + applyGlass 每次 emit 都会按当前 selection 全量重算并写出
+ * 约 50 个 `--we-*` 变量。即使值没变，`setProperty` 也会改写 style 属性 ⇒ 产生
+ * MutationRecord ⇒ 玻璃表面观察者再排一轮（同步一遍 + 观察者一遍）。包装后只有真正变化的
+ * 变量落盘，静止 emit 不再产生任何 style 变更。
+ *
+ * 判据桩 / 老引擎的 style 没有 `getPropertyValue` ⇒ 原样返回，行为与接线前逐字一致。
+ */
+function weDedupedStyle(raw) {
+  if (!raw || typeof raw.getPropertyValue !== "function") return raw;
+  return {
+    setProperty(name, value, priority) {
+      const next = String(value);
+      let current = "";
+      try { current = raw.getPropertyValue(name); } catch { /* 读不到就按没写过处理 */ }
+      if (current === next) return;
+      if (priority === undefined) raw.setProperty(name, next);
+      else raw.setProperty(name, next, priority);
+    },
+    removeProperty(name) {
+      try { if (raw.getPropertyValue(name) === "") return ""; } catch { /* 读不到就照常删 */ }
+      return raw.removeProperty(name);
+    },
+  };
+}
+
 function applyGlassLayer() {
-  const s = document.body.style;
+  const s = weDedupedStyle(document.body.style);
   // Glass blur strength in px (0 disables the frosted-glass effect).
   s.setProperty("--we-blur", selection.blur + "px");
   // iOS liquid glass: the backdrop "colour melt" (saturation) is a CONSTANT
