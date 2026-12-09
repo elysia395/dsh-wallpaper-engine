@@ -794,6 +794,7 @@ function disposeSurfaceState(state) {
   if (!state) return;
   try { if (state.timer) (state.win || window).clearTimeout(state.timer); } catch { /* ignore */ }
   try { if (state.cosmeticTimer) (state.win || window).clearTimeout(state.cosmeticTimer); } catch { /* ignore */ }
+  try { if (state.scrollTimer) (state.win || window).clearTimeout(state.scrollTimer); } catch { /* ignore */ }
   clearGateTimers(state);
   state.timer = 0; state.cosmeticTimer = 0; state.scrollTimer = 0;
   try { if (state.doc[WE_SURFACE_RUNTIME_KEY] === state) delete state.doc[WE_SURFACE_RUNTIME_KEY]; } catch { /* ignore */ }
