@@ -657,7 +657,7 @@ const INLINE_MODULES = [
   {
     file: 'src/client/handlers/workshop-handlers.js',
     why: 'src/client.js 正文的「创意工坊」视图处理器（进/出视图、搜索/筛选/分页、工具安装、凭据、下载入队与任务轮询、Steam Guard 回填）—— 渲染器只读值 + 调这些；构建期内联在正文之前，同处一个扁平作用域',
-    markers: ['async function onEnterWorkshopView()', 'function onWorkshopSearchCommit(q)',
+    markers: ['async function onEnterWorkshopView(owner)', 'function onWorkshopSearchCommit(q)',
       'function onWorkshopTagToggle(tagName)', 'async function wsSearch(reset)',
       'async function onWorkshopInstallTool(mode, opts)', 'async function onWorkshopDownload(item)',
       'async function onWorkshopSubmitGuard(id, code)'],

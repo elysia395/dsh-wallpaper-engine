@@ -25,7 +25,7 @@
  *   - Linux / Windows 未安装依赖时**回落模拟源**（status=unavailable + 安装引导），
  *     符合「有则用、无则回落」的产品约定。
  */
-import { spawn, execFile, spawnSync } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, statSync, renameSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -124,12 +124,29 @@ function bandsFromPcm(samples, out) {
   return out;
 }
 
+/**
+ * `execFile` 的 Promise 版：命令不存在 / 超时都收成一个 { err } 结果，不抛。
+ * 本文件的探测命令（pactl / ffmpeg / swiftc）以前用 spawnSync，最坏会把宿主事件循环
+ * 钉住 5–180s；改成异步后探测期间 /audio-spectrum 等路由照常应答。
+ */
+function execFileAsync(cmd, args, opts) {
+  return new Promise((resolve) => {
+    try {
+      execFile(cmd, args, { ...opts, encoding: 'utf8' }, (err, stdout, stderr) => {
+        resolve({ err, stdout: stdout || '', stderr: stderr || '', status: err ? (typeof err.code === 'number' ? err.code : 1) : 0 });
+      });
+    } catch (err) {
+      resolve({ err, stdout: '', stderr: '', status: 1 });
+    }
+  });
+}
+
 /** 平台默认的系统音频采集方式（Linux/Windows）。返回 { args, hint } 或 null。 */
-function detectFfmpegSource(platform) {
+async function detectFfmpegSource(platform) {
   if (platform === 'linux') {
     let monitor = '@DEFAULT_MONITOR@'; // PipeWire / PA 的 ffmpeg pulse 后端支持该别名
     try {
-      const r = spawnSync('pactl', ['info'], { encoding: 'utf8', timeout: 3000, windowsHide: true });
+      const r = await execFileAsync('pactl', ['info'], { timeout: 3000, windowsHide: true });
       const sink = r.status === 0 ? (/Default Sink:\s*(\S+)/.exec(r.stdout || '') || [])[1] : null;
       if (sink) monitor = sink + '.monitor';
     } catch { /* 用别名兜底 */ }
@@ -142,9 +159,9 @@ function detectFfmpegSource(platform) {
   if (platform === 'win32') {
     let dev = null;
     try {
-      const r = spawnSync('ffmpeg', ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'],
+      const r = await execFileAsync('ffmpeg', ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'],
         // windowsHide：GUI 宿主（Electron / DSH Desktop）里 spawn 控制台子进程会闪黑框
-        { encoding: 'utf8', timeout: 5000, windowsHide: true });
+        { timeout: 5000, windowsHide: true });
       const text = (r.stdout || '') + (r.stderr || '');
       const m = /"([^"]*(?:Stereo Mix|立体声混音|CABLE Output|VB-Audio)[^"]*)"/i.exec(text);
       if (m) dev = m[1];
@@ -218,15 +235,17 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
   const setAudio = (status, hint = '') => { state.audio = { status, hint }; };
 
   // ── macOS：Swift 工具（编译缓存 + 64 字节帧解析）────────────────────────────
-  function ensureTapBinary() {
+  async function ensureTapBinary() {
     const src = TAP_SWIFT;
     const bin = join(dataDir, 'bin', 'we-audio-tap');
     try {
       if (existsSync(bin) && statSync(bin).mtimeMs >= statSync(src).mtimeMs) return bin;
     } catch { /* 继续编译 */ }
+    setAudio('compiling');
     mkdirSync(dirname(bin), { recursive: true });
-    const r = spawnSync('swiftc', ['-O', src, '-o', bin + '.tmp'], { timeout: 180000, windowsHide: true });
-    if (r.error || r.status !== 0) {
+    // swiftc -O 首次可能跑几十秒：异步执行，期间宿主事件循环照常转（旧 spawnSync 会钉死 180s）。
+    const r = await execFileAsync('swiftc', ['-O', src, '-o', bin + '.tmp'], { timeout: 180000, windowsHide: true });
+    if (r.err || r.status !== 0) {
       setAudio('unavailable', '未找到 Swift 编译器（Xcode Command Line Tools）—— 安装后重试；当前回落模拟频谱');
       return null;
     }
@@ -235,6 +254,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
   }
 
   function spawnTap(bin) {
+    if (stopped) return; // await 编译期间已被 stop()：别再拉起无人跟踪的子进程
     let acc = Buffer.alloc(0);
     audioProc = spawn(bin, [], { stdio: ['ignore', 'pipe', 'pipe'] });
     audioProc.stdout.on('data', (c) => {
@@ -269,6 +289,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
 
   // ── Linux/Windows：ffmpeg + monitor/虚拟设备 ───────────────────────────────
   function spawnFfmpeg(spec) {
+    if (stopped) return; // 探测 await 期间已被 stop()：别在停用后拉起采集
     let carry = Buffer.alloc(0);
     const N = 1024; // 16k 采样 → 64ms 窗口（bin ≈ 15.6Hz）
     audioProc = spawn('ffmpeg', spec.args, {
@@ -305,25 +326,30 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     });
   }
 
-  function startAudio() {
-    const platform = process.platform;
-    if (platform === 'darwin') {
-      const bin = ensureTapBinary();
-      if (!bin) return;
-      setAudio('compiling');
-      spawnTap(bin);
-      return;
-    }
-    if (platform === 'linux' || platform === 'win32') {
-      const spec = detectFfmpegSource(platform);
-      if (!spec || !spec.args) {
-        setAudio('unavailable', spec ? spec.hint : '当前平台不支持系统音频采集，回落模拟频谱');
+  async function startAudio() {
+    try {
+      const platform = process.platform;
+      if (platform === 'darwin') {
+        const bin = await ensureTapBinary();
+        if (stopped || !bin) return;
+        spawnTap(bin);
         return;
       }
-      spawnFfmpeg(spec);
-      return;
+      if (platform === 'linux' || platform === 'win32') {
+        const spec = await detectFfmpegSource(platform);
+        if (stopped) return;
+        if (!spec || !spec.args) {
+          setAudio('unavailable', spec ? spec.hint : '当前平台不支持系统音频采集，回落模拟频谱');
+          return;
+        }
+        spawnFfmpeg(spec);
+        return;
+      }
+      setAudio('unavailable', '当前平台不支持系统音频采集，回落模拟频谱');
+    } catch (err) {
+      // 异步探测/编译失败只改 status，绝不让异常变成 unhandled rejection 带走宿主。
+      setAudio('unavailable', String((err && err.message) || err));
     }
-    setAudio('unavailable', '当前平台不支持系统音频采集，回落模拟频谱');
   }
 
   // ── Now Playing ────────────────────────────────────────────────────────────

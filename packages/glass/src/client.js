@@ -379,7 +379,13 @@ async function probeGlassRowState() {
           // 让当前实例重建（refresh 会作废指向断开节点的 plate）。
           const missingLayers = !document.querySelector('[data-we-surface-root]')
             || !document.querySelector('[data-we-surface-plate="right-sidebar"]');
-          if (right && (!right.hasAttribute('data-we-surface-runtime') || missingLayers)
+          // 「保留原生」档（策略点名 native，或右栏玻璃总开关关着）本来就不会挂 marker；
+          // 不区分的话这里会每 3s 全量 sync 一次，而结果永远是 native。用户重新打开
+          // 右栏玻璃后，下一拍探测自然回到 sync。
+          const rightPolicyNative = Boolean(selection && (
+            (selection.glassSurfacePolicy && selection.glassSurfacePolicy["right-sidebar"] === "native")
+            || selection.sidebarGlass !== true));
+          if (right && !rightPolicyNative && (!right.hasAttribute("data-we-surface-runtime") || missingLayers)
               && typeof syncGlassSurfaces === 'function') syncGlassSurfaces(selection);
           nudgePendingRightPanel();
         } catch { /* 下一轮探测重试 */ }
@@ -417,7 +423,18 @@ function startGlassRowPolling() {
     }
   } catch { /* 取不到 globalThis 时退回普通安装 */ }
   probeGlassRowState();
-  setInterval(probeGlassRowState, 3000);
+  // 自调度而不是 setInterval：行停用后仍要能发现「又被启用」（不刷新页面的热重开），
+  // 但没必要继续每 3s 探一次 —— 停用档退到 30s，启用档回到 3s。调度放在上一拍
+  // settle 之后，慢请求（2.5s 超时）不会叠出并行探测。
+  const scheduleGlassRowProbe = () => {
+    // 单测/软渲染沙箱可能没有 setTimeout（只装了 setInterval 时代的替身）：
+    // 探测退化为「只跑首拍」，功能判断仍由 applyGlassRowState 的首拍负责。
+    if (typeof setTimeout !== "function") return;
+    setTimeout(() => {
+      Promise.resolve(probeGlassRowState()).catch(() => { /* 下一拍再试 */ }).then(scheduleGlassRowProbe);
+    }, glassRowDisabled ? 30000 : 3000);
+  };
+  scheduleGlassRowProbe();
   // 整包「关闭 → 再开启」时宿主可能直接重新求值本 bundle（不一定走 applyGlassRowState
   // 的 disabled→enabled 分支）；首帧补一次与行开关同款的合成层重建，覆盖这条路径。
   if (typeof requestAnimationFrame === 'function') {

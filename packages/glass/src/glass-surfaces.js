@@ -382,6 +382,13 @@ function weSurfaceRefresh(state, opts) {
       record = { ...entry, before: target.getAttribute(WE_SURFACE_MARKER), marked: false, plate: null };
       state.records.set(target, record);
     }
+    // 未启用的面（多会话保留的隐藏右栏、非当前侧栏等）：resolver 第一条就回 native，
+    // 不必量几何。weSurfaceGeometry 要沿祖先链做 getComputedStyle + getBoundingClientRect
+    // + getAnimations，成本随「保留的会话数」线性增长 —— 这些面每轮都在付却什么都不影响。
+    if (!entry.enabled) {
+      factsByTarget.set(target, { enabled: false, preserve: false });
+      continue;
+    }
     factsByTarget.set(target, weSurfaceGeometry(target, entry.id, record.marked));
   }
   const observed = new Set();
@@ -566,7 +573,7 @@ function syncGlassSurfacesCore(selection) {
     for (const node of document.querySelectorAll('[data-we-left-sidebar-solid]')) node.removeAttribute('data-we-left-sidebar-solid');
     for (const node of document.querySelectorAll('[data-we-layout-runtime]')) node.removeAttribute('data-we-layout-runtime');
     state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null,
-      frame: null, timer: 0, cosmeticTimer: 0, gateTimer: 0, idleHandle: 0, gateDone: false, dirty: false,
+      frame: null, timer: 0, cosmeticTimer: 0, scrollTimer: 0, gateTimer: 0, idleHandle: 0, gateDone: false, dirty: false,
       geomDirty: false, needsVerify: false, resumeForce: false, resumeSkipped: 0,
       nodeCount: 0, viewport: null, surfaceSignature: "", lastRefreshAt: 0, visibleAt: 0,
       moving: false, followFrames: 0, listeners: [] };
@@ -666,10 +673,15 @@ function syncGlassSurfacesCore(selection) {
           if ([...change.addedNodes, ...change.removedNodes].some(relevant)) { hit = true; cosmetic = false; break; }
           continue;
         }
-        const structural = change.target === state.doc.body || change.target === state.doc.documentElement
+        // body / documentElement 的 style 变更多数是本插件自己写 CSS 变量（applyGlass 每次
+        // emit 全量重写）。它们不改变表面归属或几何，按化妆变更 300ms 去抖；否则每次 emit
+        // 都会「同步测一遍 + observer 再排一遍」，第二遍纯属自激。
+        const bodyStyleOnly = change.attributeName === "style"
+          && (change.target === state.doc.body || change.target === state.doc.documentElement);
+        const structural = !bodyStyleOnly && (change.target === state.doc.body || change.target === state.doc.documentElement
           || change.attributeName === "data-we-surface-preserve" || change.attributeName === "data-we-surface-layout"
           || [...state.records.keys()].some(el => el === change.target || change.target.contains(el))
-          || change.target.matches(selectors);
+          || change.target.matches(selectors));
         if (structural) { hit = true; cosmetic = false; break; }
         if (change.attributeName === "class" || change.attributeName === "style") hit = true;
       }
@@ -696,8 +708,19 @@ function syncGlassSurfacesCore(selection) {
     };
     // resize / scroll 是几何真相变了 ⇒ 记脏（闸内那一轮必须实测）；
     // transition / animation 的起落只是"有限动画在跑"的信号 ⇒ 只排帧，不记脏。
-    for (const event of ["resize", "scroll"])
-      listen(win, event, state.markDirtyAndSchedule, { capture: true, passive: true });
+    // scroll 单独走 trailing 节流：window capture 会收到**所有**滚动容器（对话流、代码块、
+    // 右栏列表）。内层滚动通常不改变固定面板的几何，而 refresh 要跑整文档 :has + 逐面几何；
+    // 逐帧刷新会让长对话滚动持续掉帧。150ms 的尾随节流已经远快于肉眼可感的错位。
+    listen(win, "resize", state.markDirtyAndSchedule, { capture: true, passive: true });
+    listen(win, "scroll", () => {
+      state.dirty = true;
+      state.geomDirty = true;
+      if (state.scrollTimer) return;
+      state.scrollTimer = win.setTimeout(() => {
+        state.scrollTimer = 0;
+        state.schedule();
+      }, 150);
+    }, { capture: true, passive: true });
     for (const event of ["transitionrun", "transitionend", "animationstart", "animationend"])
       listen(win, event, state.schedule, { capture: true, passive: true });
     listen(document, "visibilitychange", () => {
@@ -706,6 +729,7 @@ function syncGlassSurfacesCore(selection) {
         state.frame = null;
         if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
         if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
+        if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
         clearGate();
         state.gateDone = false;
         // #485 v2：隐藏时**不再拆装饰根、不摘标记、不断开 ResizeObserver**。
@@ -742,6 +766,7 @@ function syncGlassSurfacesCore(selection) {
   if (state.frame !== null) { win.cancelAnimationFrame(state.frame); state.frame = null; }
   if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
   if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
+  if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
   clearGateTimers(state);
   weSurfaceRefresh(state);
 }
@@ -769,8 +794,9 @@ function disposeSurfaceState(state) {
   if (!state) return;
   try { if (state.timer) (state.win || window).clearTimeout(state.timer); } catch { /* ignore */ }
   try { if (state.cosmeticTimer) (state.win || window).clearTimeout(state.cosmeticTimer); } catch { /* ignore */ }
+  try { if (state.scrollTimer) (state.win || window).clearTimeout(state.scrollTimer); } catch { /* ignore */ }
   clearGateTimers(state);
-  state.timer = 0; state.cosmeticTimer = 0;
+  state.timer = 0; state.cosmeticTimer = 0; state.scrollTimer = 0;
   try { if (state.doc[WE_SURFACE_RUNTIME_KEY] === state) delete state.doc[WE_SURFACE_RUNTIME_KEY]; } catch { /* ignore */ }
   if (state.frame !== null && state.win) state.win.cancelAnimationFrame(state.frame);
   try { state.mutations.disconnect(); } catch { /* ignore */ }

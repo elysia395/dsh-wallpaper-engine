@@ -100,6 +100,10 @@ function disposeLivePointer() {
     try { livePointerUninstall(); } catch { /* ignore */ }
   }
   livePointerUninstall = null;
+  // 卸载/禁用时连同帧字节表一起收：表里每条是一份已解码的全分辨率位图 +
+  // 一个 object URL，留着会活到页面关闭（上限 8 条，但这是纯浪费）。
+  for (const entry of liveFrameBytes.values()) revokeFrameBytes(entry);
+  liveFrameBytes.clear();
 }
 function liveFrameEl() {
   try {

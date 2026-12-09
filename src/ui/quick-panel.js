@@ -808,12 +808,14 @@
   // 与设置页创意工坊共用同一组处理器（onWorkshop*）与同一份状态（selection.ws*），两处永远同步。
   // 列表/卡片样式复用 `.we-qp__item` / `.we-qp__card`（不另造一套皮肤）。结果卡点「下载」入队
   // （不切换当前壁纸）；已入队/进行中的卡片置灰。工具未装 / 未登录时顶部给引导。
-  function qpRenderWorkshopItemRow(it, sel, cardsView) {
+  function qpRenderWorkshopItemRow(it, sel, cardsView, downloadedSet) {
     const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
     const mine = tasks.find((t) => String(t.itemId) === String(it.id));
     const pending = Boolean(mine && mine.status !== "done" && mine.status !== "failed");
     // 已下载（库存 up-dir-<itemId>）：打「已下载」标 + 禁用下载，防重复下载。
-    const downloaded = workshopIsDownloaded(it, workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers));
+    // 库存索引由调用方每轮建一次（见 qpRenderWorkshopPane）：逐条目重建会变成
+    // O(结果数 × 库存) 的 Set + 正则分配，大库时每拍 emit 都被放大。
+    const downloaded = workshopIsDownloaded(it, downloadedSet);
     const statusOf = mine
       ? ({ queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
         installing: weT("安装中"), done: weT("已完成"), failed: weT("失败") }[mine.status] || "")
@@ -910,6 +912,8 @@
   function qpRenderWorkshopPane(sel, cardsView) {
     const zh = weIsZhWorkshop();
     const items = Array.isArray(sel.wsResults) ? sel.wsResults : [];
+    // 库存 → 已下载 id 集合只建一次：下面每个结果卡都要查它（2600 张库存 × 30+ 结果）。
+    const downloadedSet = workshopDownloadedSet(sel.inventory && sel.inventory.wallpapers);
     const filterCount = Object.keys(sel.wsTagSel || {}).length;
     // 账号 / 下载工具状态条（搜索框上方常驻，未装工具 / 未登录也能就地操作）。复用设置页同一渲染器。
     const accountBar = renderWorkshopAccountBar({
@@ -961,7 +965,7 @@
       ),
       React.createElement("div", { className: "we-qp__list we-qp__list--cards" },
         items.length
-          ? items.map((it) => qpRenderWorkshopItemRow(it, sel, cardsView))
+          ? items.map((it) => qpRenderWorkshopItemRow(it, sel, cardsView, downloadedSet))
           : React.createElement("span", { className: "we-picker__hint" }, sel.wsLoading ? weT("搜索中…") : weT("没有结果")),
         sel.wsHasMore
           ? React.createElement("button", { className: "we-picker__btn we-workshop__more", type: "button", onClick: () => onWorkshopLoadMore() }, weT("加载更多"))
@@ -1183,6 +1187,9 @@
     const ecoRootRef = React.useRef(null);
     const qpFontTabActive = qpTab === "appearance" && (qpAppearanceSubTab === "typography" || (fontOpen && sel.fontCustom));
     const qpVisibleRef = React.useRef(false);
+    // 面板是否真的在屏上（可见性 effect 量完几何后回写）。工坊轮询要用它做「收起即停」，
+    // 不能只看页签/二级档 —— keepMounted 的侧栏收起后组件仍然挂载。
+    const [qpOnScreen, setQpOnScreen] = React.useState(false);
     const qpFontTabActiveRef = React.useRef(false);
     qpFontTabActiveRef.current = qpFontTabActive;
     const qpFontLeaseRef = React.useRef(null);
@@ -1218,8 +1225,11 @@
         } catch { return false; }
       };
       const apply = () => {
-        weSetEcoDraw(onScreen() && shown());
-        qpVisibleRef.current = onScreen() && shown();
+        const visible = onScreen() && shown();
+        weSetEcoDraw(visible);
+        qpVisibleRef.current = visible;
+        // 收起/打开只翻转这个布尔；同值 setState 由 React 自行跳过。
+        setQpOnScreen(visible);
         syncQpFontProbeLease();
       };
       // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
@@ -1270,6 +1280,26 @@
         weSetEcoDraw(false);
       };
     }, []);
+    // 创意工坊任务轮询只在「面板真的在屏上 + 停在工坊档」时运行。侧栏是 keepMounted，
+    // 收起后组件仍挂载：不按可见性停表的话，用户点过一次工坊之后，此后永久每 0.7–2s
+    // 一次 `/downloads` + 一次全量 `emit()`（整棵面板重渲染 + `applyEffects`）。
+    // owner = "quick"：设置页那一档也在用同一条轮询，谁的视图收起只停谁那一路。
+    const qpWorkshopPollingRef = React.useRef(false);
+    React.useEffect(() => {
+      const active = qpOnScreen && qpTab === "wallpaper" && qpWallpaperSub === "workshop";
+      if (active) {
+        qpWorkshopPollingRef.current = true;
+        if (typeof wsEnsurePolling === "function") wsEnsurePolling("quick");
+      } else if (qpWorkshopPollingRef.current) {
+        qpWorkshopPollingRef.current = false;
+        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+      }
+      return () => {
+        if (!qpWorkshopPollingRef.current) return;
+        qpWorkshopPollingRef.current = false;
+        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+      };
+    }, [qpOnScreen, qpTab, qpWallpaperSub]);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧
     //    也有一条同形 effect，见 src/client.js 的 pickerFontOpen 那段）──
     // 停在外观页 + 字体节**展开** + 「字体自定义」开着 ⇒ 才去要一次（宿主那次扫描
@@ -1292,9 +1322,11 @@
       if (!QP_WALLPAPER_SUBS.some((s) => s.id === id) || id === qpWallpaperSub) return;
       // 换档 ⇒ 收起删除问句：内容区整块换掉，留着它只会指向上一次那张。
       clearDeleteTarget();
+      // 离开工坊档：停掉任务轮询与扫码轮询（与设置页的 onShowNormalView 同一条收口）。
+      if (qpWallpaperSub === "workshop" && id !== "workshop") onLeaveWorkshopView("quick");
       if (id === "workshop") {
         // 首次进工坊拉第一页（工具 / 凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
-        onEnterWorkshopView();
+        onEnterWorkshopView("quick");
         // 侧栏下钻不该把「设置页壁纸库」也钉到创意工坊子视图 —— 复位回普通列表。
         setTransient("modalView", "normal");
       }

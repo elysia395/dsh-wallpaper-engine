@@ -447,7 +447,7 @@ function teardownViolations(cleanupBody) {
     rotationAudioGate: null, retireFadingLayer() {}, stopSceneAudioEl() {},
     cancelLiveFrameBackfill() {}, stopLiveWatch() {}, cancelLiveMount() {},
     abortTranscodeUpgrade() {}, cancelPendingPersist() {}, cancelPendingFontSet() {},
-    cancelUserPropsCommit() {},
+    cancelUserPropsCommit() {}, onLeaveWorkshopView() {},
     // #288：暂停持续期防抖的状态面（cleanup 会成对撤定时器 / 摘标志）。
     applyHiddenHold() {}, hiddenDebounce: 0, hiddenHoldBound: false,
     abortMediaInfoProbe() {}, sceneVideoResyncTimer: null, weStopDraw() {},

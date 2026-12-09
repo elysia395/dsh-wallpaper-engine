@@ -68,8 +68,8 @@ const WE_HOST_FAMILY_SOURCE = "--dsw-font-family";
  *   · 命中靠**启动自探测**（结果缓存；打包器改名 ⇒ 整条降级，不误伤）；
  *   · 字体来自后代 `font:` 简写的组件（代码块 / 终端）**只有官方 `--dsl-*` 钩子这条腿有效**；
  *   · 空配置 = 不生成任何规则（**官方值作初始值**）。
- * 探测结果缓存，但**可重试**：命中集不全时（组件后来才出现在页面上）超过 2s 就重探一次 ——
- * 既不必刷新页面，也不会每次输入都去读 computed 样式（那是布局抖动）。
+ * 探测结果缓存，但**可重试**：命中集不全时（组件后来才出现在页面上）超过 10s 就重探一次 ——
+ * 既不必刷新页面，也不会每次 emit 都去读 computed 样式（那是布局抖动）。
  * UI 显示（componentFontDefaults）与 CSS 生成（applyComponentFonts）走同一份结果。
  */
 let componentFontProbe = null;
@@ -77,7 +77,10 @@ let componentFontProbeAt = 0;
 function componentFontAvailability() {
   const stale = componentFontProbe !== null
     && componentFontProbe.ids.length < COMPONENT_FONT_TARGETS.length
-    && Date.now() - componentFontProbeAt > 2000;
+    // 重探要扫整份 CSSOM + 逐组件读 computed；从 2s 放宽到 10s，仍能在组件迟到时
+    // 自动补上。页面隐藏时不重探（没有渲染机会，等回前台那次 emit 再说）。
+    && Date.now() - componentFontProbeAt > 10000
+    && !(typeof document !== "undefined" && document.hidden);
   if (componentFontProbe === null || stale) {
     const ids = probeComponentTargets(document);
     // hooks 通道的作用域不靠模块名，而靠**钩子定义点**（扫样式表 ⇒ 精确到文件级哈希）。

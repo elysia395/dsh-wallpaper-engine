@@ -68,14 +68,25 @@
   // 占位高 = **网格行数** × 行距 − 一个 gap（spacer 自己与相邻行之间还各隔一个 gap）；
   // 上占位向下取整、下占位向上取整（末行不满也占一行）—— 测量回来的窗口本就按 cols
   // 对齐，这里只是防御。
-  const pickerWindow = (gridItems) => {
+  const pickerWindow = (gridItems, withClose) => {
+    // close 卡在**总索引 0**，数据卡从总索引 1 开始。以前为了插它先把整个
+    // playableList concat 一份（2600 张库 = 每次渲染一次 2600 元素拷贝），
+    // 现在只在窗口切片上补一张。
+    const total = gridItems.length + (withClose ? 1 : 0);
     const meas = !cdMode && vwin && vwin.tag === viewTag && vwin.cols > 0;
-    const start = meas ? Math.min(vwin.start, gridItems.length) : 0;
+    const start = meas ? Math.min(vwin.start, total) : 0;
     const end = meas
-      ? Math.max(start, Math.min(vwin.end, gridItems.length))
-      : (cdMode ? gridItems.length : Math.min(PICKER_VP_FIRST, gridItems.length));
-    const items = gridItems.slice(start, end);
-    const after = gridItems.length - start - items.length;
+      ? Math.max(start, Math.min(vwin.end, total))
+      : (cdMode ? total : Math.min(PICKER_VP_FIRST, total));
+    let items;
+    if (withClose) {
+      items = start === 0
+        ? (end > 0 ? [PICKER_CLOSE_ITEM].concat(gridItems.slice(0, end - 1)) : [])
+        : gridItems.slice(start - 1, end - 1);
+    } else {
+      items = gridItems.slice(start, end);
+    }
+    const after = total - end;
     const pitch = PICKER_CARD_H + PICKER_CARD_GAP;
     return {
       items,
@@ -83,10 +94,9 @@
       btmH: meas && after > 0 ? Math.ceil(after / vwin.cols) * pitch - PICKER_CARD_GAP : 0,
     };
   };
-  // 两份窗口现算（切片是 O(窗口) 的浅拷贝，每渲染一次的开销可以忽略）：
-  const closePlus = draft ? playableList : [PICKER_CLOSE_ITEM].concat(playableList);
-  const normalWin = pickerWindow(closePlus);
-  const hiddenWin = pickerWindow(hiddenList);
+  // 两份窗口现算（切片是 O(窗口) 的浅拷贝）：
+  const normalWin = pickerWindow(playableList, !draft);
+  const hiddenWin = pickerWindow(hiddenList, false);
   // 这棵子树的所有渲染器（head / tabs / 两个 body 分支 / 批量条 / 过滤行 / 关闭卡 / 数据卡）
   // 都在下方的「子渲染器」段 —— 本函数只留"派生 + 装配"。
 

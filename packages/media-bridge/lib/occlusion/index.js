@@ -213,6 +213,9 @@ export function createOcclusionHub({
       retryTimer = null;
       start().catch(() => { /* start 内部已降级并记录，不外抛 */ });
     }, retryStartMs);
+    // 与 pollTimer 同一条 #241 纪律：宿主优雅退出时不靠这些定时器保活。
+    // 非 X11 平台（Windows/macOS）这条链会每 30s 自续一次，unref 后不拖住 Exit。
+    try { retryTimer.unref?.(); } catch { /* ignore */ }
   }
 
   async function start() {

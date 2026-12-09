@@ -537,6 +537,9 @@ function createPetLinkExtensionCard(deps = {}) {
     descriptor,
     snapshot,
     subscribe,
+    // 卡片当前有没有挂载中的 React 订阅者：宿主把这张卡收起/切走时订阅会退订，
+    // 客户端据此停掉 5s 轮询（宿主 state 探测每次都要同步读盘）。
+    hasSubscribers: () => listeners.size > 0,
     refresh,
     toggleEnabled,
     openPanel,

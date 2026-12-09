@@ -26,6 +26,15 @@ const toRgbTriple = (hex) => {
   return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).join(", ") : "255, 255, 255";
 };
 
+/**
+ * 门控属性是否已经是目标值。只在**真浏览器**上省掉同值 setAttribute（同值写同样会
+ * 产生 MutationRecord，把玻璃表面观察者再排一轮）；判据桩/老引擎没有 getAttribute 时
+ * 一律当作"没写过"，仍然照常写 —— 不改变任何一档的最终 DOM 状态。
+ */
+function glassBodyAttrIs(attr, value) {
+  try { return document.body.getAttribute(attr) === value; } catch { return false; }
+}
+
 /** 每次 applyEffects 调用一次：把每个玻璃面的值算出来并写出，再挂/摘门控属性。 */
 function applyGlass(selection, s, options) {
   // ── 「皮肤在台上」的让路态：整族门控摘掉、本函数一概不挂（互操作块见 src/client.js）──
@@ -109,7 +118,7 @@ function applyGlass(selection, s, options) {
   // 页面让开）**正交**：壁纸只是玻璃的背景来源之一，不是玻璃的前提 —— 否则不设壁纸时
   // 玻璃参数全是死旋钮（用户报障：「页面玻璃效果只有设置壁纸后才生效」）。卸载路径在
   // 玻璃行为层的 disposeGlassLayer 成对撤除（与 -chat / -window / -floaters 同批）。
-  document.body.setAttribute("data-we-glass-page", "on");
+  if (!glassBodyAttrIs("data-we-glass-page", "on")) document.body.setAttribute("data-we-glass-page", "on");
   // ── 玻璃面 × 参数的取值解析（**两态**，由 `glassMode` 说读谁）────────────────────
   //
   // 模型：每个玻璃面的每个参数只有**一个**取值来源 ——
@@ -217,12 +226,12 @@ function applyGlass(selection, s, options) {
   // ⇒ 本面**恒挂**门控属性；每个子面唯一的开关是「独立配置」（读自己 vs 跟全局）。
   //   属性保留是因为 CSS 侧的门控是**证书式**的（守卫 ⑨/⑬ 靠它判断"哪些规则画玻璃"），
   //   删属性要动几十条选择器并把两条判据的前提改掉。
-  document.body.setAttribute("data-we-glass-chat", "on");
+  if (!glassBodyAttrIs("data-we-glass-chat", "on")) document.body.setAttribute("data-we-glass-chat", "on");
 
   // 「设置窗口液态玻璃」这个**显示开关**同样不提供（用户口径）：功能由「设置窗口玻璃·独立配置」
   // 接管，行为与开启时逐位一致（本面恒挂门控属性）—— "...都能到原生"的语义重叠随之消失。
   // ── 同 `data-we-glass-chat`：本面**恒挂**门控属性 ──────────────────────────────
-  document.body.setAttribute("data-we-glass-window", "on");
+  if (!glassBodyAttrIs("data-we-glass-window", "on")) document.body.setAttribute("data-we-glass-window", "on");
 
   // 左侧栏液态玻璃：原生左栏（会话列表 / 工作区那一列）默认只是"透明的洞"——壁纸原样
   // 透出，没有霜、也不吃玻璃参数。打开后 CSS 给那一列刷上与其余面板同一张配方表
@@ -376,7 +385,7 @@ function applyGlass(selection, s, options) {
   // ⚠️ 只写**两项**（模糊 / 透明度）：`--we-saturate` / `--we-glass-brightness` 不是可配置
   //    参数（常量）、`--we-surface-tint-*` 是 E2 配方文本、`--we-readability-*` 被判据锁定
   //    ⇒ 其余项逐面独立在"判据不变"下不可达。
-  document.body.setAttribute("data-we-glass-floaters", "on");
+  if (!glassBodyAttrIs("data-we-glass-floaters", "on")) document.body.setAttribute("data-we-glass-floaters", "on");
   // ── **无条件写入** ───────────────────────────────────────────────────────────
   {
     const pct = Number(glassValue("floaters", "transparency", selection.floatersTransparency, selection.glassAlpha)) || 0;

@@ -66,6 +66,9 @@ function stopOcclusionPolling() {
   }
   occlusionFrame = null;
   occlusionInflight = false;
+  // 遮挡暂停的镜像也要复位：上一张壁纸若处于全遮挡，换壁纸后新视频会按这个旧 true
+  // 被判「被遮挡」而暂停，直到下一次遮挡轮询（最多约 1–2s，含看门狗）才纠正。
+  occlusionRendererPause = false;
   // op 基线一并复位：否则换壁纸后首拍 op 与上一会话终态相同 ⇒ 不留日志，
   // QA 对账在轮换场景丢首条证据。
   occlusionLastOp = null;

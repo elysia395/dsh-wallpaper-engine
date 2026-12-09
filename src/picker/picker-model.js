@@ -226,9 +226,18 @@ function pageSlice(list, page) {
 }
 
 /** 可轮换列表：可播放类型 ∧ 命中两级过滤 ∧ 未隐藏（网格与轮换编辑器共用的那份）。 */
-function playableWallpapers(wallpapers, ratingFilter, typeFilter, hiddenIds) {
+/**
+ * 可轮换列表。
+ * `ratingSet` / `typeSet` 是可选预计算集合：`pickerModelCompute` 一次算好传进来，
+ * 避免每张壁纸都 `ratingAllowSet()` 一次（大库一次搜索 = 数千个 Set 分配）。
+ * 不传时按原语义现场换算（公开调用点逐字不变）。
+ */
+function playableWallpapers(wallpapers, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet) {
+  const rSet = ratingSet !== undefined ? ratingSet : ratingAllowSet(ratingFilter);
+  const tSet = typeSet !== undefined ? typeSet : typeAllowSet(typeFilter);
   return wallpapers.filter(
-    (w) => isRotatableWallpaper(w, ratingFilter, typeFilter) && !isHiddenWallpaper(w.id, hiddenIds),
+    (w) => isPlayableType(w) && rSet && rSet.has(ratingOf(w)) && tSet && tSet.has(w.type)
+      && !isHiddenWallpaper(w.id, hiddenIds),
   );
 }
 
@@ -243,12 +252,17 @@ function pickerModelCompute(input) {
   const ratingFilter = input.ratingFilter;
   const typeFilter = input.typeFilter;
   const orientationFilter = input.orientationFilter;
+  // 两个过滤档的允许集合只算一次：下面每张壁纸都要查它们（2600 张库 × 每次搜索）。
+  const ratingSet = ratingAllowSet(ratingFilter);
+  const typeSet = typeAllowSet(typeFilter);
+  const isRotatable = (w) => isPlayableType(w) && ratingSet && ratingSet.has(ratingOf(w))
+    && typeSet && typeSet.has(w.type);
   // 标题搜索（选择器模态框）：在两级过滤之上再收窄可播放网格。大小写不敏感的**子串**匹配。
   const query = (input.search || "").trim().toLowerCase();
   // 只有可播放的 Video/Web/Image 才进网格 —— Scene/Application 不能嵌进 web UI，
   // 隐掉它们网格才有用。已隐藏（软删除）的壁纸离开这里去「已隐藏」区；两级过滤再收窄。
   const playableList = list.filter((w) =>
-    isRotatableWallpaper(w, ratingFilter, typeFilter) && !isHiddenWallpaper(w.id, hiddenIds)
+    isRotatable(w) && !isHiddenWallpaper(w.id, hiddenIds)
     && matchesFolderFilter(w, input.folderFilter, input.folderWallpaperIds)
     && matchesOrientationFilter(w, orientationFilter)
     && (!query || String(w.title || "").toLowerCase().indexOf(query) !== -1));
@@ -264,7 +278,7 @@ function pickerModelCompute(input) {
     typeCounts[w.type] = (typeCounts[w.type] || 0) + 1;
     orientationCounts[orientationOf(w) || "unknown"] += 1;
   }
-  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds);
+  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet);
   const hiddenList = hiddenWallpapers(list, hiddenIds);
   return {
     query,

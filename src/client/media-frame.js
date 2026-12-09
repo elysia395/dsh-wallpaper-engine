@@ -237,8 +237,13 @@ const gpuFramePinInflight = new Map(); // token -> Promise<boolean>
 function probeGpuFramePin(token, force) {
   const key = String(token || "");
   if (!key) return Promise.resolve(false);
-  const hit = gpuFramePins.get(key);
-  if (!force && hit && Date.now() - hit.at < GPU_FRAME_PIN_TTL_MS) return Promise.resolve(hit.pinned);
+  let hit = gpuFramePins.get(key);
+  // 过期条目当场删：只在命中时判 TTL 而不淘汰，表会随「本次会话看过的场景数」无界增长。
+  if (hit && Date.now() - hit.at >= GPU_FRAME_PIN_TTL_MS) {
+    gpuFramePins.delete(key);
+    hit = undefined;
+  }
+  if (!force && hit) return Promise.resolve(hit.pinned);
   const flying = gpuFramePinInflight.get(key);
   if (flying && !force) return flying;
   const req = apiHead("/scene-frame/" + encodeURIComponent(key))
@@ -298,6 +303,9 @@ function markGpuFramePin(token, pinned) {
 // 控制：同一族还有**反向**一路 —— 壁纸里的播放按钮经 __wp.setMediaControl 回到
 // 宿主 POST /media-control（见 syncMediaControl）；它随数据面一起装、一起卸。
 let mediaTimer = 0;
+// 媒体同步的「代次」：stop/restart 后旧的自调度 tick 必须失效（自调度用 setTimeout，
+// 不能像 setInterval 那样靠一个 id 停掉所有已排队的回调）。
+let mediaSyncGen = 0;
 let mediaSpectrum = null;
 let mediaAudioInstalled = false;   // 音频桥当前是否已装进渲染页
 let mediaNpKey = "";
@@ -408,10 +416,11 @@ function pushMediaSnapshot(frame, m) {
  * 刻意不按「所有合成层」一刀切 —— 不碰任何别的层（水面 / 反射 / 粒子 / 时钟都不受影响）。
  *
  * **可逆**：只改渲染页内存里的 `visible`，并把改过的层记在集合里；恢复采集时逐层还原，
- * 不写盘、不动场景文件。层对象在场景重建后会换新，集合里留的是旧引用 —— 旧对象被回收
- * 即自动失效，新场景会在下一次同步时重新收集（每次同步都会重跑一遍收集）。
+ * 不写盘、不动场景文件。层对象在场景重建后会换新 ⇒ 集合必须用 **WeakSet**：强 Set 会
+ * 把旧场景的 layer（以及它背后的渲染页对象图）钉在父窗口里，而恢复分支只认同一个对象，
+ * 旧条目永远不会被删。弱引用下旧图层随场景一起回收，新场景在下一次同步时重新收集。
  */
-const audioReactiveHidden = new Set();
+const audioReactiveHidden = new WeakSet();
 function syncAudioReactiveLayers(frame, running) {
   try {
     const win = frame && frame.contentWindow;
@@ -546,7 +555,8 @@ function scheduleArtworkFetch(frame, m, artKey, hasArt) {
   }, slow ? MEDIA_ART_SLOW_MS : Math.min(700 * mediaArtTries, 4000));
 }
 function stopMediaSync(frame) {
-  if (mediaTimer) { try { clearInterval(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
+  mediaSyncGen += 1;
+  if (mediaTimer) { try { clearTimeout(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
   if (mediaArtTimer) { try { clearTimeout(mediaArtTimer); } catch { /* ignore */ } mediaArtTimer = 0; }
   mediaArtTimerSlow = false;
   mediaNpKey = "";
@@ -577,7 +587,10 @@ function startMediaSync(frame) {
   if (selection.audioSource === "off" && selection.mediaIntegration === false) return;
   const wantSpectrum = selection.audioSource !== "off";
   const wantNp = selection.mediaIntegration !== false;
-  mediaTimer = setInterval(() => {
+  const gen = ++mediaSyncGen;
+  const tick = () => {
+    if (gen !== mediaSyncGen) return;
+    try {
     if (!frame.isConnected || !selection.sceneLiveActive) return;
     // 控制面与「有没有在播」无关（见 syncMediaControl），但和数据面同一道设置闸：
     // 关掉「媒体信息」= 不接系统媒体，壁纸按钮便回落渲染页自己的模拟源。
@@ -637,7 +650,21 @@ function startMediaSync(frame) {
         })
         .catch(() => { /* 静默 */ });
     }
-  }, 50);
+    } finally {
+      if (gen === mediaSyncGen) {
+        if (!frame.isConnected) {
+          mediaTimer = 0;
+        } else {
+          // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
+          // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转（#416 只挡了请求，没挡定时器）。
+          const active = selection.sceneLiveActive && isEffectivelyPlaying()
+            && !(typeof document !== "undefined" && document.hidden);
+          mediaTimer = setTimeout(tick, active ? 50 : 1000);
+        }
+      }
+    }
+  };
+  mediaTimer = setTimeout(tick, 50);
 }
 
 // ── GPU 抓帧主帧（单主帧 + 面积升级制）──────────────────────────────────────
