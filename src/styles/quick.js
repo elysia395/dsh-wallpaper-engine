@@ -513,8 +513,10 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   }
   @keyframes we-qp-prog-slide {
-    0% { left: -40%; }
-    100% { left: 100%; }
+    /* left 是布局属性，多张排队卡同时动会持续触发布局；transform 走合成器。
+       元素宽 40%：-100% 自身 = -40% 容器、+250% 自身 = +100% 容器，位移与旧 left 等价。 */
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
   }
   .we-qp__card img {
     position: absolute; inset: 0; width: 100%; height: 100%;
