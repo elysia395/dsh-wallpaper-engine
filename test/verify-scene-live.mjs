@@ -3405,7 +3405,8 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
       AbortSignal,
       setInterval: (fn) => { tick = fn; return 1; },
       clearInterval: () => {},
-      setTimeout: () => 1,
+      // 媒体同步已改成自调度 setTimeout（暂停 1s / 播放 50ms）：把这两个周期的回调记为 tick。
+      setTimeout: (fn, ms) => { if (ms === 50 || ms === 1000) tick = fn; return 1; },
       clearTimeout: () => {},
       requestAnimationFrame: () => 1,
       cancelAnimationFrame: () => {},
@@ -4346,7 +4347,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
     'userPropsPanelOpen', 'openUserPropsPanel', 'closeUserPropsPanel', 'renderUserPropsPanel',
     // 壁纸页的二级档（#503）：bar 构件来自 panel-tabs 那件真实现；进工坊档会拉第一页。
-    'wePmxSubBar', 'onEnterWorkshopView',
+    'wePmxSubBar', 'onEnterWorkshopView', 'onLeaveWorkshopView', 'wsEnsurePolling', 'wsStopPolling',
     // ── 侧栏「创意工坊」档（#503 起这一档常驻，会被真渲染到）─────────────────
     // 它的渲染器住在 src/picker/workshop-view.js / workshop-model.js 与 handlers/workshop-handlers.js
     // （同样是 INLINE_MODULES ⇒ 打包后同作用域）。本台按文件 import 时它们是裸标识符 ⇒
@@ -4397,6 +4398,10 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       localStorage: { getItem: () => null, setItem(k, v) { STORAGE.push([k, v]); } },
       // 进工坊档时要拉第一页（工具 / 凭据状态一并刷新）—— 记账即可，本台不真的发请求。
       onEnterWorkshopView: () => { ENTER_WS.push(1); },
+      // 离开工坊档只停轮询（本台没有定时器），不记账 —— 否则「只翻档」那条会看到长度 1。
+      onLeaveWorkshopView: () => {},
+      wsEnsurePolling: () => {},
+      wsStopPolling: () => {},
       // 二级 bar 的构件是 panel-tabs 里那件**真实现**（壁纸档与外观档共用同一个）。
       wePmxSubBar: panelMod.wePmxSubBar,
       // 工坊档装什么由 verify-workshop / e2e 判；本台只判"这一档有那一块" ⇒ 形状正确的替身。
