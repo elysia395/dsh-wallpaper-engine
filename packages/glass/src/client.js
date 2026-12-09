@@ -417,7 +417,15 @@ function startGlassRowPolling() {
     }
   } catch { /* 取不到 globalThis 时退回普通安装 */ }
   probeGlassRowState();
-  setInterval(probeGlassRowState, 3000);
+  // 自调度而不是 setInterval：行停用后仍要能发现「又被启用」（不刷新页面的热重开），
+  // 但没必要继续每 3s 探一次 —— 停用档退到 30s，启用档回到 3s。调度放在上一拍
+  // settle 之后，慢请求（2.5s 超时）不会叠出并行探测。
+  const scheduleGlassRowProbe = () => {
+    setTimeout(() => {
+      Promise.resolve(probeGlassRowState()).catch(() => { /* 下一拍再试 */ }).then(scheduleGlassRowProbe);
+    }, glassRowDisabled ? 30000 : 3000);
+  };
+  scheduleGlassRowProbe();
   // 整包「关闭 → 再开启」时宿主可能直接重新求值本 bundle（不一定走 applyGlassRowState
   // 的 disabled→enabled 分支）；首帧补一次与行开关同款的合成层重建，覆盖这条路径。
   if (typeof requestAnimationFrame === 'function') {
