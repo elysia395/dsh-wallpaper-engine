@@ -589,9 +589,22 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
     }
   }
 
+  function isShellLevelTransitionTarget(target) {
+    // 只有壳级元素（stage 自身或它的祖先）的 transform 才可能移动挖孔。
+    // 叶子级别的 hover 缩放 / 页签胶囊平移也会发 transitionrun，但它们不会改变
+    // stage 的几何 —— 为它们起 650ms 的逐帧 sync 纯属白跑。
+    if (!target || !cachedStageEl) return true;
+    try {
+      if (target === cachedStageEl) return true;
+      return typeof target.contains === "function" && target.contains(cachedStageEl);
+    } catch { return true; }
+  }
+
   function isLayoutTransition(ev) {
     const prop = ev && typeof ev.propertyName === "string" ? ev.propertyName.toLowerCase() : "";
-    return !prop || WE_SHELL_LAYOUT_TRANSITION_PROPS.has(prop);
+    if (!prop) return true;
+    if (prop === "transform") return isShellLevelTransitionTarget(ev && ev.target);
+    return WE_SHELL_LAYOUT_TRANSITION_PROPS.has(prop);
   }
 
   const onTransitionStart = (ev) => {
