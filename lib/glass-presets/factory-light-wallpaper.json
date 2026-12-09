@@ -5,7 +5,7 @@
   "values": {
     "scrim": 0,
     "border": 0.9,
-    "blur": 21,
+    "blur": 5,
     "wallpaperBlur": 0,
     "backgroundBrightness": 95,
     "backgroundContrast": 100,
@@ -57,7 +57,7 @@
     "pickerLayout": "fixed",
     "edgeCompat": true,
     "accent": "#551200",
-    "glassAlpha": 25,
+    "glassAlpha": 60,
     "settingsMaskStrength": 100,
     "glassColor": {
       "light": "#fffdf8",
