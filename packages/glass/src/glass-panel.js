@@ -166,19 +166,21 @@ function renderAppearanceGlassSection(ctx) {
     solid: weT("实底去霜"),
     defrost: weT("仅去雾化"),
   };
-  const ZONE_META = {
-    sidebarContent: { group: "workbench", capability: "native", statusId: "content", hint: weT("阅读文件页 / 编辑器 / 终端的底色") },
-    conversation: { group: "chat", capability: "body-native", hint: weT("输入卡片 / 消息气泡 / 工具弹卡") },
-    capsule: { group: "chat", capability: "defrost", hint: weT("行内代码、新会话与导航按钮的雾底") },
-    thinkingTrigger: { group: "chat", capability: "solid", hint: weT("对话里「思考过程」那一行的入口条") },
-    settingsWindow: { group: "overlay", capability: "native", statusId: "settings-window", hint: weT("整个设置窗口（含全部原生分区）") },
-    floaters: { group: "overlay", capability: "solid", hint: weT("插件自己的更新提示 / 壁纸仓库抽屉") },
-    hoverCard: { group: "overlay", capability: "solid", hint: weT("鼠标悬停时宿主弹出的信息卡") },
-    filePreview: { group: "overlay", capability: "solid", hint: weT("编辑文件悬停时的改动预览浮层") },
+  // 每个面的分组 / 能力 / 状态查询 id 由描述符派生（P4：登记表是上游，面板只补文案）。
+  // 文案优先取 CHILD_CN 的 hint；既有面与胶囊的说明住下面这张小表。
+  const ZONE_HINT = {
+    sidebarContent: weT("阅读文件页 / 编辑器 / 终端的底色"),
+    capsule: weT("行内代码、新会话与导航按钮的雾底"),
   };
   const zoneMetaOf = (id, cn) => {
-    const meta = ZONE_META[id] || { group: "overlay", capability: "solid" };
-    return Object.assign({}, meta, cn && cn.hint ? { hint: cn.hint } : {});
+    const s = (typeof GLASS_SURFACES !== "undefined" ? GLASS_SURFACES : []).find((x) => x.id === id);
+    const z = (s && s.zone) || { group: "overlay", capability: "solid" };
+    return {
+      group: z.group,
+      capability: z.capability,
+      statusId: z.statusId,
+      hint: (cn && cn.hint) || ZONE_HINT[id] || "",
+    };
   };
   // 运行时状态（只对已登记进 surfaceStatus 的 6 个面有值）：回答"为什么调了没反应"。
   const zoneStatus = (statusId) => {

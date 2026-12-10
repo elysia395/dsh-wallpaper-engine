@@ -511,7 +511,6 @@ const WE_I18N_EN_GLASS = {
   "透明度": "Opacity",
   "保真度": "Fidelity",
   "底色": "Base color",
-  "鼠标悬停时宿主弹出的信息卡": "Info card the host shows on hover",
   "行内代码、新会话与导航按钮的雾底": "Fog base for inline code, new-session and nav buttons",
 };
 

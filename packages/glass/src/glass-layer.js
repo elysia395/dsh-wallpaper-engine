@@ -455,25 +455,12 @@ function applyGlassLayer() {
   s.setProperty("--we-capsule-tint-rgb", toRgbTriple(
     /^#[0-9a-f]{6}$/i.test(String(selection.capsuleColor)) ? selection.capsuleColor : "#ffffff"));
 
-  // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（侧栏模糊 /
-  // 侧栏透明度 / 侧栏玻璃颜色 + 总开关）。变量只作用于 [data-dsh-better-sidebar]
-  // 子树（CSS 见样式表），关闭总开关时侧栏恢复原生外观。
-  // 跟随全局（sidebarFollowGlobal，默认开）：把侧栏那一套变量**指向**全局玻璃三件套。
-  // var() 是惰性替换 ⇒ 这里写进去的是引用而不是拷贝：改「玻璃 / 玻璃透明度」两侧栏一起变。
-  // 色相那一份走样式表里的 --we-follow-tint（按主题取钳制后的玻璃色）—— 不能在这里写死，
-  // 内联值会盖掉"按主题"这件事。
-  // ⚠️ 合并 #132 口径：跟随关着时**不覆盖** —— 按面值由 applyGlass 的 glassValue 单一
-  //    取值路径供给（inherit→全局键 / custom→「独立配置」自己的键）；/200 刻度这类旧曲线
-  //    早已随规范刻度退役，不许再回来。UI 上跟随开着时「独立配置」收起，
-  //    两套机制不会同时生效。
-  if (selection.sidebarFollowGlobal) {
-    s.setProperty("--we-sidebar-blur", "var(--we-blur)");
-    s.setProperty("--we-sidebar-saturate", "var(--we-saturate)");
-    s.setProperty("--we-sidebar-tint", "calc(var(--we-glass-alpha) * 100%)");
-    s.setProperty("--we-sidebar-color", "var(--we-follow-tint)");
-    s.setProperty("--we-sidebar-sheen", "var(--we-sheen-scale, 1)");
-  }
-  // 跟随态另挂一个属性：样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
+  // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（总开关 + 三个参数）。
+  // 变量只作用于 [data-dsh-better-sidebar] 子树（CSS 见样式表）。
+  // 跟随态（sidebarFollowGlobal，默认开）的五条变量由 `applyGlass` 的 sidebar 块
+  // **唯一写出**（P4c：这里原先在 applyGlass 之后又写一遍同一批变量，两个写者各按
+  // 一个键判断 ⇒ 顺序一换就静默改语义）。本层只挂下面这个属性：
+  // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
   if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
 

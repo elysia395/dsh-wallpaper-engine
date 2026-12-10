@@ -3238,39 +3238,19 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
 }
 
 // ═══ P1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）══════════════════════
-// 这张 CANON 是**当前真值**的显式快照，不是理想形态：它就是 P4 描述符的草稿。
-// P4 会把它搬进 lib/settings-schema.js，本组随之改成"从描述符派生"；在那之前，
-// 它负责挡住"六个落点各改各的"——任何一个落点漏了/多了，都在这里红。
+// P4 起身份表住在 `lib/settings-schema.js` 的 `GLASS_SURFACES`：本组不再维护第二份清单，
+// 而是拿描述符分别对账六个落点（注册表 / 键 / writer / CSS / 面板 / 门控）。
+// 描述符自己漏一个落点，这里当场红 —— 这正是"新增一个面 = 加一条描述符"的验收。
 console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）');
 {
-  const SPECIAL_KEYS = {
-    leftSidebar: { transparency: 'leftSidebarTransparency', blur: 'leftSidebarBlur' },
-    titlebar: { transparency: 'titlebarTransparency', blur: 'titlebarBlur' },
-    sidebar: { transparency: 'sidebarAlpha', blur: 'sidebarBlur', color: 'sidebarColor' },
-    sidebarContent: { transparency: 'sidebarContentAlpha', color: 'sidebarContentColor' },
-  };
-  // 一个玻璃面的**全部身份**：参数（含量程）、写入变量前缀、门控属性。
-  const CANON = [
-    { id: 'settingsWindow', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-window', prefix: '--we-settings-window-' },
-    { id: 'conversation', params: { color: 0, fidelity: 100 }, gate: 'data-we-glass-chat', prefix: '--we-chat-' },
-    { id: 'thinkingTrigger', params: { transparency: 100, blur: 60 }, gate: 'data-we-thinking-glass', prefix: '--we-thinking-trigger-' },
-    { id: 'floaters', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-floaters', prefix: '--we-floaters-' },
-    { id: 'filePreview', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-page', prefix: '--we-file-preview-' },
-    { id: 'hoverCard', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-floaters', prefix: '--we-hovercard-' },
-    { id: 'leftSidebar', params: { transparency: 100, blur: 60 }, gate: 'data-we-left-sidebar', prefix: '--we-left-sidebar-' },
-    { id: 'titlebar', params: { transparency: 100, blur: 60 }, gate: 'data-we-titlebar-glass', prefix: '--we-titlebar-' },
-    { id: 'sidebar', params: { transparency: 100, blur: 60, color: 0 }, gate: 'data-we-sidebar-glass', prefix: '--we-sidebar-' },
-    { id: 'sidebarContent', params: { transparency: 100, color: 0 }, gate: 'data-we-sidebar-glass', prefix: '--we-content-surface-' },
-  ];
-  const canonKey = (c, p) => (SPECIAL_KEYS[c.id] && SPECIAL_KEYS[c.id][p])
-    ? SPECIAL_KEYS[c.id][p]
-    : SCHEMA.childGlassKey(c.id, p);
+  const CANON = SCHEMA.GLASS_SURFACES;
+  const canonKey = (c, p) => c.params[p].key;
   const canonPairs = (canon) => {
     const out = new Set();
     for (const c of canon) for (const p of Object.keys(c.params)) out.add(c.id + '.' + p);
     return out;
   };
-  // ── ① 注册表 params ↔ CANON：注册表子项的声明必须与身份表逐面逐参数相等 ──
+  // ── ① 注册表 params ↔ 描述符：登记表子项的声明必须与描述符逐面逐参数相等 ──
   const regById = new Map(SCHEMA.GLASS_CHILDREN.map((c) => [c.id, c]));
   const paramDrift = [];
   for (const c of CANON) {
@@ -3280,21 +3260,22 @@ console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门
       paramDrift.push(c.id + '（参数集不同）');
     }
     for (const p of Object.keys(c.params)) {
-      if (reg.params[p] !== c.params[p]) paramDrift.push(c.id + '.' + p + '（量程不同）');
+      if (reg.params[p] !== c.params[p].max) paramDrift.push(c.id + '.' + p + '（量程不同）');
     }
   }
-  check('① 注册表 params ↔ 身份表逐面逐参数相等（登记了就一定在身份表里，反之亦然）',
+  check('① 注册表 params ↔ 描述符逐面逐参数相等（登记了就一定在描述符里，反之亦然）',
     paramDrift.length === 0 && CANON.length === 10,
     paramDrift.length ? paramDrift.join(', ') : CANON.length + ' 个面的参数集与量程全部一致');
-  // ── ② 键：身份表里每个「面 × 参数」都必须有 KINDS + DEFAULTS，且量程同源 ──
+  // ── ② 键：描述符里每个「面 × 参数」都必须有 KINDS + DEFAULTS，且量程同源 ──
   const keyDrift = (canon, kinds, defaults) => {
     const bad = [];
     for (const c of canon) for (const p of Object.keys(c.params)) {
       const k = canonKey(c, p);
+      const max = c.params[p].max;
       if (!(k in kinds)) bad.push(k + '（KINDS 缺）');
       if (!(k in defaults)) bad.push(k + '（DEFAULTS 缺）');
-      if (c.params[p] > 0 && kinds[k] && kinds[k].max !== c.params[p]) {
-        bad.push(k + '（KINDS.max=' + kinds[k].max + ' ≠ ' + c.params[p] + '）');
+      if (max > 0 && kinds[k] && kinds[k].max !== max) {
+        bad.push(k + '（KINDS.max=' + kinds[k].max + ' ≠ ' + max + '）');
       }
     }
     return bad;
@@ -3354,6 +3335,17 @@ console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门
   check('⑦ glassMode 默认表 = 注册表可见子项 + 既有两个面；默认表外的面恰为已知欠账',
     JSON.stringify(modeIds) === JSON.stringify(expectedMode) && JSON.stringify(gap) === JSON.stringify(KNOWN_GAP),
     '默认表 ' + modeIds.length + ' 项；表外面 ' + (gap.join(', ') || '无'));
+  // ── ⑧ 映射不悬空：描述符里的 policyId / opticsId 必须真在 KINDS 名单里 ──
+  // 名单顺序是既有契约（verify-glass-optics 逐项钉死）⇒ 这里只核对成员，不要求派生顺序。
+  const policyIds = new Set(SCHEMA.KINDS.glassSurfacePolicy.ids);
+  const opticsIds = new Set(SCHEMA.KINDS.glassOpticsSurfaces.ids);
+  const idMapBad = [];
+  for (const c of CANON) {
+    if (c.policyId && !policyIds.has(c.policyId)) idMapBad.push(c.id + '.policyId=' + c.policyId);
+    if (c.opticsId && !opticsIds.has(c.opticsId)) idMapBad.push(c.id + '.opticsId=' + c.opticsId);
+  }
+  check('⑧ 描述符的 policyId / opticsId 都在 KINDS 名单里（映射不悬空）',
+    idMapBad.length === 0, idMapBad.length ? idMapBad.join(', ') : '策略 / 折射映射全部命中');
   // ── 负对照：同一批谓词喂变异输入必须判出（防"六个落点都空也全绿"）──
   const mutKinds = Object.assign({}, SCHEMA.KINDS);
   delete mutKinds[canonKey(CANON[0], 'blur')];

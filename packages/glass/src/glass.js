@@ -372,6 +372,18 @@ function applyGlass(selection, s, options) {
   // 因此随透明度滑杆线性映射 20%–48%：最透档也有可感知色染，往实调颜色越来越浓。
   const sidebarTint = 20 + (100 - Math.min(Math.max(sidebarAlphaPct, 0), 100)) / 100 * 28;
   s.setProperty("--we-sidebar-tint", sidebarTint.toFixed(1) + "%");
+  // 侧栏「跟随全局」：把侧栏那套变量**指向**全局三件套（var() 惰性替换 ⇒ 改「玻璃 /
+  // 玻璃透明度」两侧栏一起变；色相走 --we-follow-tint，按主题取钳制后的玻璃色）。
+  // P4c：这段原先住在玻璃行为层、在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按
+  // 一个键判断，调用顺序一换就静默改语义。现在只有一个写者，`data-we-sidebar-follow`
+  // 属性仍由行为层挂（样式表用它决定釉取哪一份）。
+  if (selection.sidebarFollowGlobal) {
+    s.setProperty("--we-sidebar-blur", "var(--we-blur)");
+    s.setProperty("--we-sidebar-saturate", "var(--we-saturate)");
+    s.setProperty("--we-sidebar-tint", "calc(var(--we-glass-alpha) * 100%)");
+    s.setProperty("--we-sidebar-color", "var(--we-follow-tint)");
+    s.setProperty("--we-sidebar-sheen", "var(--we-sheen-scale, 1)");
+  }
   if (selection.sidebarGlass) document.body.setAttribute("data-we-sidebar-glass", "on");
   else document.body.removeAttribute("data-we-sidebar-glass");
   // 侧栏全透明：独立于「要不要玻璃」的第三态门控 —— 玻璃开着时它把
