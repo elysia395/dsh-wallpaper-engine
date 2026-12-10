@@ -541,10 +541,11 @@ function switchSemantics(srcText) {
     if (!/custom/.test(tb[0])) problems.push("onToggleChildIndependent 没写 'custom'");
     if (/glassChildren/.test(tb[0])) problems.push('onToggleChildIndependent 写到了 glassChildren（会覆盖"要不要玻璃"）');
   }
-  // ③ 取值：只看模式。取 `const glassValue = …;` 到该语句结束（箭头体可能跨行）。
+  // ③ 取值：只看模式（v10 起是三态：custom 读自己 / off 取最实无霜 / 其余读全局）。
+  //    取 `const glassValue = …;` 到该语句结束（箭头体可能跨行）。
   const gv = /const\s+glassValue\s*=[\s\S]*?;\s*\n/.exec(src);
   if (!gv) problems.push('找不到 glassValue');
-  else if (!/glassModeOn\(/.test(gv[0])) problems.push('glassValue 没看模式');
+  else if (!/glassMode(?:On|Of)\(/.test(gv[0])) problems.push('glassValue 没看模式');
   else if (/glassChildren/.test(gv[0])) problems.push('glassValue 又去看了"要不要玻璃"（那是门控的事，不是取值的事）');
   return problems;
 }
@@ -3104,6 +3105,18 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     Boolean(takeover) && mutated !== body && /max\(/.test(mutated));
 }
 
+/** 玻璃写入的行为快照（P0 与 P3 共用）：只收玻璃变量与 `data-we-*` 属性，键排序后返回。 */
+const GLASS_SNAP_VAR_RE = /^--we-(?:glass|blur|saturate|sheen|surface-tint|mask|sidebar|left-sidebar|titlebar|settings-window|floaters|hovercard|file-preview|content-surface|chat-|thinking-trigger|capsule|inline-code)/;
+const glassSnapOf = (box) => {
+  const style = {};
+  [...box.wrote.keys()].filter((k) => GLASS_SNAP_VAR_RE.test(k)).sort()
+    .forEach((k) => { style[k] = box.wrote.get(k); });
+  const attrs = {};
+  [...box.attrs.keys()].filter((k) => k.startsWith('data-we-')).sort()
+    .forEach((k) => { attrs[k] = box.attrs.get(k); });
+  return { style, attrs };
+};
+
 // ═══ P0 行为快照矩阵（重构的等价性证据）══════════════════════════════════════════
 // 目的：把 applyGlass / applyGlassLayer 对 body.style 与 body 属性的**玻璃写入**钉成一份
 // 可逐字节比对的快照。重构期间每一刀先证明"不改行为"；确需改行为时，在**同一个 commit**
@@ -3122,8 +3135,6 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
 {
   const SNAP_FILE = join(ROOT, 'test', 'fixtures', 'glass-style-snapshot.json');
   const SNAP_UPDATE = process.argv.includes('--update-snapshot');
-  const SNAP_VAR_RE = /^--we-(?:glass|blur|saturate|sheen|surface-tint|mask|sidebar|left-sidebar|titlebar|settings-window|floaters|hovercard|file-preview|content-surface|chat-|thinking-trigger|capsule|inline-code)/;
-  const SNAP_ATTR_RE = /^data-we-/;
   const SNAP_ALL = {
     settingsWindow: 'custom', conversation: 'custom', thinkingTrigger: 'custom', floaters: 'custom',
     filePreview: 'custom', hoverCard: 'custom', leftSidebar: 'custom', titlebar: 'custom',
@@ -3180,18 +3191,9 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
       rightSidebarCornerRadius: '20', rightSidebarSquareBR: false,
     },
   };
-  const snapOf = (box) => {
-    const style = {};
-    [...box.wrote.keys()].filter((k) => SNAP_VAR_RE.test(k)).sort()
-      .forEach((k) => { style[k] = box.wrote.get(k); });
-    const attrs = {};
-    [...box.attrs.keys()].filter((k) => SNAP_ATTR_RE.test(k)).sort()
-      .forEach((k) => { attrs[k] = box.attrs.get(k); });
-    return { style, attrs };
-  };
   const actual = { cases: {} };
   for (const [name, patch] of Object.entries(SNAP_CASES)) {
-    actual.cases[name] = snapOf(run(effectsBody, patch));
+    actual.cases[name] = glassSnapOf(run(effectsBody, patch));
   }
   actual._note = '玻璃写入行为快照（P0）。有意改行为时用 --update-snapshot 重录，并让 diff 进 commit。';
   const text = JSON.stringify(actual, null, 2) + '\n';
@@ -3385,20 +3387,19 @@ console.log('\nP2 面级三态：一次写盘 + 一次 emit');
     return { mod, writes, get emits() { return emits; }, sel };
   };
   const writeOf = (writes, key) => (writes.find(([k]) => k === key) || [])[1];
-  // ① 无真门控的面：off = 独立配置 + 参数归零（与旧面板逐字一致）
+  // ① 无真门控的面：off = glassMode 第三态，参数**不动**（v10 起）
   {
     const box = mk({ glassMode: {}, hoverCardTransparency: 39, hoverCardBlur: 16, glassAlpha: 60, blur: 0 });
     box.mod.onGlassZoneMode('hoverCard', 'off');
-    check('① 无门控面 · 关闭：一次 emit，写 custom + 两个参数归零',
-      box.emits === 1 && box.writes.length === 3
-        && writeOf(box.writes, 'hoverCardTransparency') === 0
-        && writeOf(box.writes, 'hoverCardBlur') === 0
-        && box.writes.some(([k, v]) => k === 'glassMode' && v.hoverCard === 'custom'),
+    check('① 无门控面 · 关闭：一次 emit，只写 glassMode=off，参数原样保留',
+      box.emits === 1 && box.writes.length === 1
+        && writeOf(box.writes, 'glassMode').hoverCard === 'off'
+        && box.sel.hoverCardTransparency === 39 && box.sel.hoverCardBlur === 16,
       box.emits + ' 次 emit / ' + box.writes.length + ' 次写');
   }
-  // ② 从归零态切回自定义：参数给回可见起点（全局值，全局为 0 时用兜底 40/12）
+  // ② 从旧档的归零态切回自定义：参数给回可见起点（全局值，全局为 0 时用兜底 40/12）
   {
-    const box = mk({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 0, glassAlpha: 60, blur: 0 });
+    const box = mk({ glassMode: { hoverCard: 'off' }, hoverCardTransparency: 0, hoverCardBlur: 0, glassAlpha: 60, blur: 0 });
     box.mod.onGlassZoneMode('hoverCard', 'custom');
     check('② 归零态 → 自定义：一次 emit，参数恢复为全局值（blur 全局为 0 时用 12 兜底）',
       box.emits === 1
@@ -3450,6 +3451,53 @@ console.log('\nP2 面级三态：一次写盘 + 一次 emit');
     check('⑥ 不在表里的面名是空操作（写错 id 不会静默改别的设置）',
       box.emits === 0 && box.writes.length === 0);
   }
+}
+
+// ═══ P3 off 显式化：第三态 / 与旧"值归零"逐字节等价 / 迁移口径 ═════════════════════
+// v9 及更早，无门控面的「关」= `glassMode[id]='custom'` + 该面参数全为 0。这条表达
+// ① 不可区分（和用户把滑杆拖到底一样）② 不可逆（切回自定义会写死 40/12）。
+// v10 起它是 glassMode 的第三态；本组钉两件事：观感不变（等价性）与迁移只认旧形态。
+console.log('\nP3 off 显式化：第三态 / 等价性 / 迁移');
+{
+  const OFF_FACES = [
+    ['hoverCard', 'hoverCardTransparency', 'hoverCardBlur'],
+    ['filePreview', 'filePreviewTransparency', 'filePreviewBlur'],
+    ['thinkingTrigger', 'thinkingTriggerTransparency', 'thinkingTriggerBlur'],
+    ['floaters', 'floatersTransparency', 'floatersBlur'],
+  ];
+  // ① 等价性：off（参数任意）与 v9 的 custom + 参数全 0，对 body.style 必须逐字节相同
+  const diffs = [];
+  for (const [id, aKey, bKey] of OFF_FACES) {
+    const off = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'off' }, [aKey]: 77, [bKey]: 55 }));
+    const zero = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'custom' }, [aKey]: 0, [bKey]: 0 }));
+    if (JSON.stringify(off) !== JSON.stringify(zero)) diffs.push(id);
+  }
+  check('① off 与 v9 的「custom + 参数归零」对 body.style 逐字节等价（第三态不改观感）',
+    diffs.length === 0, diffs.length ? '不等价：' + diffs.join(', ') : OFF_FACES.length + ' 个面全部等价');
+  // ② off 真的忽略参数：同一面 0/0 与 100/60 必须写出同一份值（参数留着只为切回自定义）
+  {
+    const lo = glassSnapOf(run(effectsBody, { glassMode: { hoverCard: 'off' }, hoverCardTransparency: 0, hoverCardBlur: 0 }));
+    const hi = glassSnapOf(run(effectsBody, { glassMode: { hoverCard: 'off' }, hoverCardTransparency: 100, hoverCardBlur: 60 }));
+    check('② off 档忽略参数（0/0 与 100/60 同值）—— 参数原样保留，切回自定义即恢复',
+      JSON.stringify(lo) === JSON.stringify(hi));
+  }
+  // ③ 迁移：只把「旧面板写出来的形态」翻成 off；非全零 / 策略面 / 已是 off 的都不动
+  const mig = (raw) => SCHEMA.sanitizeFromSchema(Object.assign({ settingsVersion: 9 }, raw), 'client');
+  const mOff = mig({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 0 });
+  const mKeep = mig({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 16 });
+  const mWin = mig({ glassMode: { settingsWindow: 'custom' }, settingsWindowTransparency: 0, settingsWindowBlur: 0 });
+  const mNew = mig({ glassMode: { hoverCard: 'off' } });
+  check('③ 迁移：旧档 custom+全零 ⇒ off；非全零 / 策略面（设置窗） / 已是 off 的都不动',
+    mOff.glassMode.hoverCard === 'off'
+      && mKeep.glassMode.hoverCard === 'custom'
+      && mWin.glassMode.settingsWindow === 'custom'
+      && mNew.glassMode.hoverCard === 'off',
+    'off=' + mOff.glassMode.hoverCard + ' keep=' + mKeep.glassMode.hoverCard
+      + ' window=' + mWin.glassMode.settingsWindow + ' new=' + mNew.glassMode.hoverCard);
+  // ④ 负对照：把迁移条件写成"任一参数为 0"会误迁非全零档（与真迁移不同 ⇒ ③ 不是恒真）
+  const buggyAllZero = (ps) => ps.some((n) => Number(n) === 0);
+  check('negative control: 「任一为 0」的实现会把 blur=16 的档误迁，与真迁移结果不同',
+    buggyAllZero([0, 16]) === true && mKeep.glassMode.hoverCard === 'custom');
 }
 
 console.log('');

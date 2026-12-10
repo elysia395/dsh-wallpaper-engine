@@ -138,20 +138,33 @@ function applyGlass(selection, s, options) {
   // ⚠️ `param` 仍然要传：它是**声明**而非运行期分支 —— 守卫第 ④ 组拿这些调用点与注册表的
   //   `params` 逐参数对账（"注册表声明了却没接线"= 死旋钮）。能力由这条对账 + 第 ⑬ 组
   //   "写了必须被 CSS 读到"共同保证，不靠手抄的能力表。
-  const glassModeOn = (surface) => {
+  const glassModeOf = (surface) => {
     const rec = selection.glassMode;
-    return !!(rec && typeof rec === 'object' && rec[surface] === 'custom');
+    if (!rec || typeof rec !== 'object') return 'inherit';
+    const v = rec[surface];
+    return (v === 'custom' || v === 'off') ? v : 'inherit';
   };
-  /** 面 × 参数 → 取值：**模式是 custom** 读 profile，否则读全局。
+  /** 面 × 参数 → 取值：**模式是 custom** 读 profile，**off** 取"最实无霜"，否则读全局。
    *
    *  ⚠️ custom 档上**没设过值**（undefined / null / 空串）时仍回落全局：
    *  `conversationColor` 这类键在 schema 里没有默认值，用户只翻开关、没点色板时它
    *  是 undefined；旧写法直接把它交给 `weClampSurfaceColor`，颜色一缺就掉到主题常量
    *  （深色 #0d1524 / 浅色 #ffffff），面板上看着"跟随全局"、实际画的是另一块板。
-   *  回落判据按"有没有值"而不是真假：0 / false 都是合法取值。 */
+   *  回落判据按"有没有值"而不是真假：0 / false 都是合法取值。
+   *
+   *  ⚠️ **off 不改参数**（v10 起）：它只回答"这一面现在用哪套值"，参数留在存档里
+   *  ⇒ 面板从 off 切回自定义时用户原值还在（旧面板的"写死 40/12"已随之退役）。
+   *  off 的目标值是"最实、无霜"：透明度 0 / 模糊 0 —— 与 v9 面板把它写成参数 0
+   *  之后的计算结果逐字节相同（P0 快照与 P3 等价性判据钉住这件事）。 */
   const hasOwnValue = (v) => v !== undefined && v !== null && v !== '';
-  const glassValue = (surface, param, profileValue, globalValue) =>
-    (glassModeOn(surface) && hasOwnValue(profileValue) ? profileValue : globalValue);
+  const glassValue = (surface, param, profileValue, globalValue) => {
+    const mode = glassModeOf(surface);
+    if (mode === 'off') {
+      if (param === 'transparency' || param === 'blur') return 0;
+      return hasOwnValue(profileValue) ? profileValue : globalValue;
+    }
+    return (mode === 'custom' && hasOwnValue(profileValue) ? profileValue : globalValue);
+  };
 
   // ── 设置窗口这个玻璃面的**按面**釉层变量 ────────────────────────────────────────
   // 该面的 CSS 现在读 `var(--we-settings-window-<x>, <原全局表达式>)`（见 glass-css.js 的
@@ -405,7 +418,7 @@ function applyGlass(selection, s, options) {
   //     与用户实测认可的那版 62% 实底对齐）；
   //   · 独立配置：与其余面同语义（越大越透）⇒ alpha = 1 − pct/100，下限 0.45。
   {
-    const custom = glassModeOn("hoverCard");
+    const custom = glassModeOf("hoverCard") !== 'inherit';
     const pct = Number(glassValue("hoverCard", "transparency", selection.hoverCardTransparency, selection.glassAlpha)) || 0;
     const globalAlpha = Math.min(0.65, Math.max(0.45, 0.45 + (1 - (Number(selection.glassAlpha) || 0) / 100) * 0.2));
     s.setProperty("--we-hovercard-alpha", String(custom ? Math.max(0.45, 1 - pct / 100) : globalAlpha));
@@ -420,7 +433,7 @@ function applyGlass(selection, s, options) {
   // 打开「独立配置」后，滑杆语义与其它面一致（越大越透）⇒ alpha = 1 − pct/100。
   // 模糊照常走 glassValue，默认值 24px（比全局更糊一档，保证预览里的等宽文字可读）。
   {
-    const custom = glassModeOn("filePreview");
+    const custom = glassModeOf("filePreview") !== 'inherit';
     const pct = Number(glassValue("filePreview", "transparency", selection.filePreviewTransparency, selection.glassAlpha)) || 0;
     const globalAlpha = Math.min(1, Math.max(0.25, (Number(selection.glassAlpha) || 0) / 100 || 0.8));
     s.setProperty("--we-file-preview-alpha", String(custom ? Math.max(0.25, 1 - pct / 100) : globalAlpha));

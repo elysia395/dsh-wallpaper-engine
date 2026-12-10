@@ -49,10 +49,11 @@ function glassZoneSpec(id) {
  * 要写 2–3 个键、发 2–3 次 emit —— 每次 emit 都跑全量 applyEffects + 整棵面板重渲染，
  * 中间还会闪现"mode 已改、参数未改"的半态。这里一次算好补丁、一次落盘、一次 emit。
  *
- * 语义（P2 阶段与旧面板逐字一致；P3 把 off 升格成 glassMode 第三态时只改这里）：
+ * 语义：
  *   · 有策略的面：off = policy native，其余 = auto；参数不动（可逆）
  *   · 对话框：off = thinkingNative，其余 = false（「正文原生」是它的关法）
- *   · 其余面：off = 独立配置 + 参数归零；custom 若当前是归零态，给回可见起点
+ *   · 其余面：off = `glassMode[id]='off'`（第三态），参数不动 ⇒ 切回自定义即恢复原值；
+ *     从旧档的"归零态"切回 custom 时给回可见起点
  */
 function onGlassZoneMode(id, mode) {
   const z = glassZoneSpec(id);
@@ -66,22 +67,20 @@ function onGlassZoneMode(id, mode) {
   }
   if (z.native) patch[z.native] = m === "off";
   if (z.mode) {
-    // 无门控面的 off 仍是"独立配置 + 归零"（P2 存储语义不变）⇒ off 也要保留 custom，
-    // 否则 isZeroOff 看不到它、卡片会显示成"跟随"。
-    const wantCustom = m === "custom" || (m === "off" && !!z.params);
-    if (wantCustom) nextMode[id] = "custom"; else delete nextMode[id];
+    // v10：无门控面的 off 是 glassMode 的**第三种值**（参数不动 ⇒ 切回自定义即恢复原值）。
+    // 设置窗 / 内容面 / 对话框的"关"不靠值（策略 / 原生挡），它们的 mode 一律收回。
+    if (m === "custom") nextMode[id] = "custom";
+    else if (m === "off" && z.params) nextMode[id] = "off";
+    else delete nextMode[id];
   }
-  if (z.params) {
-    if (m === "off") {
-      for (const p of z.params) patch[childGlassKey(id, p)] = 0;
-    } else if (m === "custom") {
-      const zero = z.params.every((p) => Number(selection[childGlassKey(id, p)]) === 0);
-      if (zero) {
-        const gA = Number(selection.glassAlpha) || 0;
-        const gB = Number(selection.blur) || 0;
-        for (const p of z.params) {
-          patch[childGlassKey(id, p)] = p === "blur" ? (gB > 0 ? gB : 12) : (gA > 0 ? gA : 40);
-        }
+  if (z.params && m === "custom") {
+    // 从旧档的"归零态"切回自定义：给回可见起点（全局值；全局为 0 时用 40/12 兜底）。
+    const zero = z.params.every((p) => Number(selection[childGlassKey(id, p)]) === 0);
+    if (zero) {
+      const gA = Number(selection.glassAlpha) || 0;
+      const gB = Number(selection.blur) || 0;
+      for (const p of z.params) {
+        patch[childGlassKey(id, p)] = p === "blur" ? (gB > 0 ? gB : 12) : (gA > 0 ? gA : 40);
       }
     }
   }

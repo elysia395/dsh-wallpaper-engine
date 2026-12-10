@@ -802,8 +802,10 @@ function renderAppearanceGlassSection(ctx) {
           ? weT("已关闭 · 保留原生外观")
           : (zMode === "custom" ? weT("独立自定义 · 保真 {a}%", { a: sel[P("fidelity")] }) : globalBrief);
       } else {
-        const isZeroOff = indep && hasAlpha && hasBlur && cA === 0 && cB === 0;
-        zMode = isZeroOff ? "off" : (indep ? "custom" : "follow");
+        // v10：off 是 glassMode 的第三态（不再从"两个参数都为 0"反推 —— 那会把
+        // 用户自己拖到底误显示成"已关闭"，而且关掉后再切自定义会丢原值）。
+        const gMode = (sel.glassMode && sel.glassMode[c.id]) || "inherit";
+        zMode = gMode === "off" ? "off" : (indep ? "custom" : "follow");
         zSummary = zMode === "off"
           ? weT("已关闭 · 保持实底")
           : (zMode === "custom" ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief);
