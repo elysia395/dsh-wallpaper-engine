@@ -757,7 +757,7 @@ function renderAppearanceGlassSection(ctx) {
         hint: capMeta.hint,
         capability: capMeta.capability,
         summary: capMode === "off"
-          ? weT("已关闭 · 无雾化")
+          ? weT("已关闭 · 保留原生外观")
           : (capMode === "follow" ? weT("跟随默认 · 8px") : weT("独立自定义 · 雾化 {b}px", { b: capBlur })),
         onSelectMode: (m) => {
           if (typeof onGlassZoneMode === "function") onGlassZoneMode("capsule", m);
@@ -782,19 +782,22 @@ function renderAppearanceGlassSection(ctx) {
       const hasBlur = c.params.blur !== undefined;
       const cA = hasAlpha ? Number(sel[P("transparency")] || 0) : gAlpha;
       const cB = hasBlur ? Number(sel[P("blur")] || 0) : gBlur;
+      const zMeta = zoneMetaOf(c.id, cn);
+      // 关闭文案按能力分：有真原生门控的面说「保留原生外观」，只有实底的说「保持实底」。
+      const offSummary = zMeta.capability === "solid" ? weT("已关闭 · 保持实底") : weT("已关闭 · 保留原生外观");
       let zMode = indep ? "custom" : "follow";
       let zSummary = indep ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief;
       if (c.id === "settingsWindow") {
         const swNative = policyOf("settings-window") === "native";
         zMode = swNative ? "off" : (indep ? "custom" : "follow");
         zSummary = zMode === "off"
-          ? weT("已关闭 · 保留原生外观")
+          ? offSummary
           : (zMode === "custom" ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief);
       } else if (c.id === "conversation") {
         const convOff = sel.thinkingNative === true;
         zMode = convOff ? "off" : (indep ? "custom" : "follow");
         zSummary = zMode === "off"
-          ? weT("已关闭 · 保留原生外观")
+          ? offSummary
           : (zMode === "custom" ? weT("独立自定义 · 保真 {a}%", { a: sel[P("fidelity")] }) : globalBrief);
       } else {
         // v10：off 是 glassMode 的第三态（不再从"两个参数都为 0"反推 —— 那会把
@@ -802,14 +805,13 @@ function renderAppearanceGlassSection(ctx) {
         const gMode = (sel.glassMode && sel.glassMode[c.id]) || "inherit";
         zMode = gMode === "off" ? "off" : (indep ? "custom" : "follow");
         zSummary = zMode === "off"
-          ? weT("已关闭 · 保持实底")
+          ? offSummary
           : (zMode === "custom" ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief);
       }
       // 三态切换统一交给原子处理器（一次写盘 + 一次 emit）；面板不再各自拼 mode/参数/策略。
       const onSelectMode = (m) => {
         if (typeof onGlassZoneMode === "function") onGlassZoneMode(c.id, m);
       };
-      const zMeta = zoneMetaOf(c.id, cn);
       prismuxExtraZones.push({
         id: c.id,
         short: cn.short,

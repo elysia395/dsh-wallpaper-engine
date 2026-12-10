@@ -450,7 +450,6 @@ const WE_I18N_EN_GLASS = {
   "按需展开": "Expand as needed",
   "已关闭 · 保留原生外观": "Off · Native appearance",
   "已关闭 · 保持实底": "Off · Solid base",
-  "已关闭 · 无雾化": "Off · No blur",
   "独立自定义 · 全透明模式": "Custom · Full clear",
   "独立自定义 · 雾化 {b}px": "Custom · Blur {b}px",
   "独立自定义 · 保真 {a}%": "Custom · Fidelity {a}%",

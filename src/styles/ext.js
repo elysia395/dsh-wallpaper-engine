@@ -159,7 +159,7 @@ const CSS_EXT = `
      读数反而糊掉。这里用面板色做中性霜面：基础 62% 不透明度，并跟着「浮层
      玻璃」滑块抬到最多 80%；再叠一条很薄的白色釉光。玻璃行停用 ⇒ 门失效
      ⇒ 上面基础层的面板色兜住。 */
-  body[data-we-glass-floaters] .we-perf-float {
+  body:not([data-we-off-floaters])[data-we-glass-floaters] .we-perf-float {
     background-color: color-mix(in srgb, var(--we-panel-color, #ffffff) calc(50% + var(--we-floaters-alpha) * 120%), transparent);
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.01));
     -webkit-backdrop-filter: blur(calc(var(--we-floaters-blur) * 1.6)) saturate(1.25);

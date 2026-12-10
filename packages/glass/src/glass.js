@@ -483,6 +483,18 @@ function applyGlass(selection, s, options) {
       /^#[0-9a-f]{6}$/i.test(String(capColorRaw)) ? capColorRaw : "#ffffff"));
   }
 
+  // ── 真原生门控（区域层 v10）──────────────────────────────────────────────────
+  // 三个「值关」面在 off 档摘掉这里的属性，对应 CSS 规则整组不匹配 ⇒ 回到宿主 / 插件
+  // 原生外观。它们与「要不要玻璃」的总门控正交：总门控照旧恒挂（证书式），
+  // 这里的属性只表达"这一面被用户关掉了"。
+  for (const [id, attr] of [
+    ["floaters", "data-we-off-floaters"],
+    ["thinkingTrigger", "data-we-off-thinking-trigger"],
+    ["capsule", "data-we-off-capsule"],
+  ]) {
+    if (glassModeOf(id) === "off") document.body.setAttribute(attr, "on");
+    else document.body.removeAttribute(attr);
+  }
 
 }
 

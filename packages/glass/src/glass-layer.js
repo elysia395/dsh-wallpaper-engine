@@ -520,6 +520,9 @@ function disposeGlassLayer() {
   //    表现为"插件已卸载，但玻璃还在"。这类残留只有卸载路径才暴露，日常切换看不出来。
   document.body.removeAttribute("data-we-glass-chat");
   document.body.removeAttribute("data-we-glass-floaters");
+  document.body.removeAttribute("data-we-off-floaters");
+  document.body.removeAttribute("data-we-off-thinking-trigger");
+  document.body.removeAttribute("data-we-off-capsule");
   document.body.removeAttribute("data-we-sidebar-follow");
   s.removeProperty("--we-sidebar-blur");
   s.removeProperty("--we-sidebar-saturate");

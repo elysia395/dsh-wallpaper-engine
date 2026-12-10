@@ -3162,6 +3162,10 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
       composerNative: true, codeBannerNative: true, codeBannerUnstick: true,
       sidebarFullClear: true, floaterSolidBase: false,
     },
+    // 区域真原生门控：off 档必须挂 data-we-off-*（CSS 整组不匹配）
+    'off-floaters': { glassMode: { floaters: 'off' } },
+    'off-thinking-trigger': { glassMode: { thinkingTrigger: 'off' } },
+    'off-capsule': { glassMode: { capsule: 'off' } },
     'sidebar-follow': { sidebarFollowGlobal: true, sidebarGlass: true },
     'sidebar-follow-off': { sidebarFollowGlobal: false, sidebarGlass: true },
     'sidebar-fullclear': { sidebarFullClear: true, sidebarGlass: true },
@@ -3483,7 +3487,8 @@ console.log('\nP3 off 显式化：第三态 / 等价性 / 迁移');
   for (const [id, aKey, bKey] of OFF_FACES) {
     const off = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'off' }, [aKey]: 77, [bKey]: 55 }));
     const zero = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'custom' }, [aKey]: 0, [bKey]: 0 }));
-    if (JSON.stringify(off) !== JSON.stringify(zero)) diffs.push(id);
+    // 只比 style：off 现在还会挂 data-we-off-* 真原生门控（v10），属性差异是预期的。
+    if (JSON.stringify(off.style) !== JSON.stringify(zero.style)) diffs.push(id);
   }
   check('① off 与 v9 的「custom + 参数归零」对 body.style 逐字节等价（第三态不改观感）',
     diffs.length === 0, diffs.length ? '不等价：' + diffs.join(', ') : OFF_FACES.length + ' 个面全部等价');
@@ -3519,6 +3524,32 @@ console.log('\nP3 off 显式化：第三态 / 等价性 / 迁移');
   const buggyAllZero = (ps) => ps.some((n) => Number(n) === 0);
   check('negative control: 「任一为 0」的实现会把 blur=16 的档误迁，与真迁移结果不同',
     buggyAllZero([0, 16]) === true && mKeep.glassMode.hoverCard === 'custom');
+}
+
+// ═══ 区域真原生门控（v10）：off 档必须让该面的整组规则不匹配 ══════════════════════
+// 三个值关面（浮层 / 思考触发条 / 胶囊）在 off 档挂 `data-we-off-*`；对应规则必须带
+// `:not([data-we-off-*])`，否则"关闭"只是把 alpha 调到最小，仍然是半透明玻璃。
+console.log('\n区域真原生门控（floaters / thinking-trigger / capsule）');
+{
+  const rules = rulesOf(STYLES_TEXT);
+  const CASES = [
+    { zone: 'floaters', anchor: /\.we-(update-notice|repo-panel)|\[data-install-registry\]|\.we-perf-float(?![)])/, main: /data-we-glass-floaters/ },
+    { zone: 'thinking-trigger', anchor: /\[data-turn-trigger\]|turn-trigger/, main: /data-we-thinking-glass/ },
+    { zone: 'capsule', anchor: /_newSession|\[data-vlln-load-older\]|button\[class\*="_toBottom"\]|data-conversation-scroll.*scrollbar-thumb/, main: /data-we-thinking-glass/ },
+  ];
+  const missing = (list, c) => list
+    .filter((r) => c.anchor.test(r.header) && c.main.test(r.header) && !r.header.includes(':not([data-we-off-' + c.zone + '])'))
+    .map((r) => r.header.replace(/\s+/g, ' ').slice(0, 90));
+  const bad = CASES.flatMap((c) => missing(rules, c).map((h) => c.zone + ': ' + h));
+  check('每个值关面的规则都带 :not([data-we-off-*])：off ⇒ 整组不匹配（真原生）',
+    bad.length === 0, bad.length ? bad.join(' | ') : CASES.length + ' 个面全部有排他门');
+  const gatedCount = rules.filter((r) => /:not\(\[data-we-off-(floaters|thinking-trigger|capsule)\]\)/.test(r.header)).length;
+  check('门控覆盖面地板：至少 12 条规则被排他门覆盖（防判据空转）', gatedCount >= 12, gatedCount + ' 条');
+  // 负对照：从一条真实规则里摘掉排他门 ⇒ 同一个谓词必须判出
+  const victim = rules.filter((r) => /:not\(\[data-we-off-floaters\]\)/.test(r.header) && /\.we-(update-notice|repo-panel)/.test(r.header))[0];
+  const mutant = victim ? [{ header: victim.header.replace(':not([data-we-off-floaters])', ''), body: victim.body }] : [];
+  check('negative control: 摘掉真实规则上的排他门会被同一条判据判出',
+    Boolean(victim) && missing(mutant, CASES[0]).length === 1);
 }
 
 console.log('');

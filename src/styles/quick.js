@@ -99,7 +99,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   /* 玻璃皮（data-we-glass-floaters 门内）：底色换玻璃配方、加雾化与玻璃描边。
      依赖的按面变量（--we-floaters-*）由玻璃包行为层写出（ADR-0016 第三刀），
      门在则变量必在（零兜底契约不变）；玻璃行停用 ⇒ 门失效 ⇒ 上面那条基础层兜住。 */
-  body[data-we-glass-floaters] .we-update-notice {
+  body:not([data-we-off-floaters])[data-we-glass-floaters] .we-update-notice {
     background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-floaters-alpha) * 90%), var(--we-readability-base) calc(max(var(--we-readability-floor), 0.82) * 100%));
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.01));
     -webkit-backdrop-filter: blur(var(--we-floaters-blur)) saturate(1.2);
@@ -192,7 +192,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
       visibility 0s;
   }
   /* 玻璃皮（门内）：可读性下限配方 + 雾化 + 玻璃描边（变量由玻璃包行为层写出）。 */
-  body[data-we-glass-floaters] .we-repo-panel--open {
+  body:not([data-we-off-floaters])[data-we-glass-floaters] .we-repo-panel--open {
     /* 插件自己的抽屉同样是文字面 → 同一层可读性下限。 */
     background-color: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
@@ -666,7 +666,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   /* No backdrop-filter support: near-opaque tinted surface, same policy as the
      settings-window/sidebar fallbacks, so panel text stays readable. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-body[data-we-glass-floaters] .we-repo-panel {
+body:not([data-we-off-floaters])[data-we-glass-floaters] .we-repo-panel {
       background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent);
       backdrop-filter: none; -webkit-backdrop-filter: none;
     }
