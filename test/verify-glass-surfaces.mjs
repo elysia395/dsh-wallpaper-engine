@@ -3363,6 +3363,95 @@ console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门
         .filter((c) => !STYLES_TEXT.includes('var(' + c.prefix)).map((c) => c.id).includes('ghost'));
 }
 
+// ═══ P2 面级三态：一次写盘 + 一次 emit（「其他区域玻璃」的原子动作）══════════════════
+// 背景：卡片原先为每张卡各拼一遍 mode/参数/策略，点一次「关闭」写 2–3 个键、发 2–3 次
+// emit（每次全量 applyEffects + 整棵面板重渲染）。P2 把"从 A 态到 B 态改哪些键"收进
+// 主包的具名处理器；本组直接执行那个处理器（真源码 + 桩 setSetting/emit）判三件事：
+//   ① 语义：off/follow/custom 各改哪些键（逐字对照旧面板）
+//   ② 原子：一次调用只有一趟 emit（写盘次数 = 补丁键数，不是 emit 次数）
+//   ③ 封闭：不在表里的面名是空操作（防面板拼错 id 却没反应）
+console.log('\nP2 面级三态：一次写盘 + 一次 emit');
+{
+  const HANDLERS = readFileSync(join(ROOT, 'src', 'client', 'handlers', 'settings-toggle-handlers.js'), 'utf8');
+  const mk = (sel) => {
+    const writes = [];
+    let emits = 0;
+    const mod = new Function('selection', 'setSetting', 'emit', 'childGlassKey',
+      HANDLERS + '\nreturn { onGlassZoneMode, onGlassZonesFollowAll };')(
+      sel,
+      (k, v) => { writes.push([k, v]); },
+      () => { emits++; },
+      (id, p) => id + p.charAt(0).toUpperCase() + p.slice(1));
+    return { mod, writes, get emits() { return emits; }, sel };
+  };
+  const writeOf = (writes, key) => (writes.find(([k]) => k === key) || [])[1];
+  // ① 无真门控的面：off = 独立配置 + 参数归零（与旧面板逐字一致）
+  {
+    const box = mk({ glassMode: {}, hoverCardTransparency: 39, hoverCardBlur: 16, glassAlpha: 60, blur: 0 });
+    box.mod.onGlassZoneMode('hoverCard', 'off');
+    check('① 无门控面 · 关闭：一次 emit，写 custom + 两个参数归零',
+      box.emits === 1 && box.writes.length === 3
+        && writeOf(box.writes, 'hoverCardTransparency') === 0
+        && writeOf(box.writes, 'hoverCardBlur') === 0
+        && box.writes.some(([k, v]) => k === 'glassMode' && v.hoverCard === 'custom'),
+      box.emits + ' 次 emit / ' + box.writes.length + ' 次写');
+  }
+  // ② 从归零态切回自定义：参数给回可见起点（全局值，全局为 0 时用兜底 40/12）
+  {
+    const box = mk({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 0, glassAlpha: 60, blur: 0 });
+    box.mod.onGlassZoneMode('hoverCard', 'custom');
+    check('② 归零态 → 自定义：一次 emit，参数恢复为全局值（blur 全局为 0 时用 12 兜底）',
+      box.emits === 1
+        && writeOf(box.writes, 'hoverCardTransparency') === 60
+        && writeOf(box.writes, 'hoverCardBlur') === 12,
+      'a=' + writeOf(box.writes, 'hoverCardTransparency') + ' b=' + writeOf(box.writes, 'hoverCardBlur'));
+  }
+  // ③ 真原生面（策略）：off = policy native，参数不动（可逆）
+  {
+    const box = mk({ glassMode: { settingsWindow: 'custom' }, glassSurfacePolicy: {}, settingsWindowTransparency: 60, settingsWindowBlur: 60 });
+    box.mod.onGlassZoneMode('settingsWindow', 'off');
+    check('③ 策略面 · 关闭：一次 emit，只改 policy 与 mode，不动参数',
+      box.emits === 1 && box.writes.length === 2
+        && writeOf(box.writes, 'glassSurfacePolicy')['settings-window'] === 'native'
+        && writeOf(box.writes, 'glassMode').settingsWindow === undefined
+        && !box.writes.some(([k]) => k === 'settingsWindowTransparency'),
+      box.emits + ' 次 emit / ' + box.writes.length + ' 次写');
+  }
+  // ④ 对话框：off = thinkingNative（「正文原生」是它的关法）
+  {
+    const box = mk({ glassMode: { conversation: 'custom' }, thinkingNative: false });
+    box.mod.onGlassZoneMode('conversation', 'off');
+    check('④ 对话框 · 关闭：一次 emit，thinkingNative=true 且独立模式收回',
+      box.emits === 1 && box.writes.length === 2
+        && writeOf(box.writes, 'thinkingNative') === true
+        && writeOf(box.writes, 'glassMode').conversation === undefined);
+  }
+  // ⑤ 全部跟随：一批面收回跟随态，仍然只发一次 emit
+  {
+    const box = mk({
+      glassMode: { settingsWindow: 'custom', conversation: 'custom', hoverCard: 'custom' },
+      glassSurfacePolicy: { 'settings-window': 'native', content: 'native' },
+      thinkingNative: true,
+    });
+    box.mod.onGlassZonesFollowAll(['settingsWindow', 'sidebarContent', 'conversation', 'hoverCard']);
+    const mode = writeOf(box.writes, 'glassMode');
+    const policy = writeOf(box.writes, 'glassSurfacePolicy');
+    check('⑤ 全部跟随：一次 emit，策略回 auto、原生挡回 false、独立模式全收回',
+      box.emits === 1
+        && policy['settings-window'] === 'auto' && policy.content === 'auto'
+        && writeOf(box.writes, 'thinkingNative') === false
+        && Object.keys(mode).length === 0,
+      'emit=' + box.emits + ' mode=' + JSON.stringify(mode));
+  }
+  // ⑥ 封闭：拼错的面名是空操作（不写、不发）
+  {
+    const box = mk({ glassMode: {} });
+    box.mod.onGlassZoneMode('ghostSurface', 'off');
+    check('⑥ 不在表里的面名是空操作（写错 id 不会静默改别的设置）',
+      box.emits === 0 && box.writes.length === 0);
+  }
+}
+
 console.log('');
 if (failed) {
   console.log('GLASS SURFACE CHECKS FAILED — ' + failed + ' failed');

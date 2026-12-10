@@ -609,6 +609,7 @@
       // ── 玻璃高级行（「详细玻璃调节」折叠块，同批迁出占位器）──
       glassDetailOpen: ui.glassDetailOpen, onToggleGlassDetail: ui.onToggleGlassDetail,
       onToggleChildIndependent, onGlassChildParam, childIndependentOn,
+      onGlassZoneMode, onGlassZonesFollowAll,
       onSidebarAlpha, onSidebarBlur, onSidebarColor,
       onSidebarContentAlpha, onSidebarContentColor, onCapsuleBlur, onCapsuleColor,
       // ── Prismux 对标：三态主题 / 六大主题基底 / 思考态动图 / Beta 内圆角态 / 4 分段子页签 ──

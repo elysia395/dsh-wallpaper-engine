@@ -4327,6 +4327,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 「要不要玻璃」整层退役，已清掉（src 里零出现 = 死数据）。
     'onToggleChildIndependent',
     'onGlassChildParam', 'childIndependentOn',
+    // 「其他区域玻璃」的原子三态 / 全部跟随（P2 新增；同样是 quick-panel 的裸标识符）
+    'onGlassZoneMode', 'onGlassZonesFollowAll',
     // ── 全局字体节（迁入侧栏）：渲染器与 ctx 构造器都是 quick-panel 的
     //    自由变量 —— 与上面同一条纪律。`ensureSystemFonts` 是清单触发点随迁带来的
     //    （effect 在 QuickPanel 里调它）。
@@ -4446,6 +4448,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       //（与 schema 同源，来自被内联的 panel 模块作用域）—— 手抄一份就会漂。
       onToggleChildIndependent: noop,
       onGlassChildParam: noop, childIndependentOn: () => false,
+      onGlassZoneMode: noop, onGlassZonesFollowAll: noop,
       // 字体节（迁入侧栏）：ctx 构造器给真形状的替身 —— `fontSetCtx` 会被
       // qpRenderAppearancePane 无条件调用（noop 返回 undefined 也不炸，但给真形状更接近
       // 运行期：`fontSet.open` 若被读到就是布尔而不是 undefined 属性错）。

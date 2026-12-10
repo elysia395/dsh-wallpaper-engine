@@ -22,7 +22,93 @@ function childIndependentOn(id) {
   return !!(selection.glassMode && selection.glassMode[id] === "custom");
 }
 // 子 UI 独立参数：直接写它自己的键（键名由 childGlassKey 生成，与 schema 同源）。
-function onGlassChildParam(id, param, value) { setSetting(childGlassKey(id, param), value); emit(); }
+// ⚠️ 必须把 SliderRow 的第二参 `live` 透传下去：拖动期只写值 + applyEffects，不 emit；
+//    否则卡片滑杆每格都全量重渲染 + 落盘去抖，和全局滑杆手感完全不同（实测）。
+function onGlassChildParam(id, param, value, live) {
+  commitLiveSetting(childGlassKey(id, param), value, live === true);
+}
+
+// ── 面级三态切换（「其他区域玻璃」卡片用）────────────────────────────────────
+/**
+ * 一个玻璃面的身份：它用哪套「关」法、有哪些独立参数。
+ * ⚠️ 这张表是 P2 的临时落点（P4 会搬进 schema 描述符）；面板不再各自拼三态逻辑。
+ */
+function glassZoneSpec(id) {
+  if (id === "settingsWindow") return { policy: "settings-window", mode: true };
+  if (id === "sidebarContent") return { policy: "content", mode: true };
+  if (id === "conversation") return { native: "thinkingNative", mode: true };
+  if (id === "thinkingTrigger" || id === "floaters" || id === "filePreview" || id === "hoverCard") {
+    return { mode: true, params: ["transparency", "blur"] };
+  }
+  return null;
+}
+/**
+ * 「这个面用谁的参数」三态：off / follow / custom。
+ *
+ * 为什么收成一个处理器：面板原先为每张卡各拼一遍（mode + 参数 + 策略），一次点「关闭」
+ * 要写 2–3 个键、发 2–3 次 emit —— 每次 emit 都跑全量 applyEffects + 整棵面板重渲染，
+ * 中间还会闪现"mode 已改、参数未改"的半态。这里一次算好补丁、一次落盘、一次 emit。
+ *
+ * 语义（P2 阶段与旧面板逐字一致；P3 把 off 升格成 glassMode 第三态时只改这里）：
+ *   · 有策略的面：off = policy native，其余 = auto；参数不动（可逆）
+ *   · 对话框：off = thinkingNative，其余 = false（「正文原生」是它的关法）
+ *   · 其余面：off = 独立配置 + 参数归零；custom 若当前是归零态，给回可见起点
+ */
+function onGlassZoneMode(id, mode) {
+  const z = glassZoneSpec(id);
+  if (!z) return;
+  const m = mode === "custom" ? "custom" : (mode === "off" ? "off" : "inherit");
+  const nextMode = Object.assign({}, selection.glassMode);
+  const patch = {};
+  if (z.policy) {
+    patch.glassSurfacePolicy = Object.assign({}, selection.glassSurfacePolicy,
+      { [z.policy]: m === "off" ? "native" : "auto" });
+  }
+  if (z.native) patch[z.native] = m === "off";
+  if (z.mode) {
+    // 无门控面的 off 仍是"独立配置 + 归零"（P2 存储语义不变）⇒ off 也要保留 custom，
+    // 否则 isZeroOff 看不到它、卡片会显示成"跟随"。
+    const wantCustom = m === "custom" || (m === "off" && !!z.params);
+    if (wantCustom) nextMode[id] = "custom"; else delete nextMode[id];
+  }
+  if (z.params) {
+    if (m === "off") {
+      for (const p of z.params) patch[childGlassKey(id, p)] = 0;
+    } else if (m === "custom") {
+      const zero = z.params.every((p) => Number(selection[childGlassKey(id, p)]) === 0);
+      if (zero) {
+        const gA = Number(selection.glassAlpha) || 0;
+        const gB = Number(selection.blur) || 0;
+        for (const p of z.params) {
+          patch[childGlassKey(id, p)] = p === "blur" ? (gB > 0 ? gB : 12) : (gA > 0 ? gA : 40);
+        }
+      }
+    }
+  }
+  patch.glassMode = nextMode;
+  for (const k of Object.keys(patch)) setSetting(k, patch[k]);
+  emit();
+}
+
+/** 「全部跟随全局」：把一批面的策略 / 原生挡 / 独立模式一次收回跟随态（同样只发一次 emit）。 */
+function onGlassZonesFollowAll(ids) {
+  const list = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  if (!list.length) return;
+  const nextMode = Object.assign({}, selection.glassMode);
+  const policy = Object.assign({}, selection.glassSurfacePolicy);
+  const patch = {};
+  for (const id of list) {
+    const z = glassZoneSpec(id);
+    if (!z) continue;
+    if (z.policy) policy[z.policy] = "auto";
+    if (z.native) patch[z.native] = false;
+    if (z.mode) delete nextMode[id];
+  }
+  patch.glassMode = nextMode;
+  patch.glassSurfacePolicy = policy;
+  for (const k of Object.keys(patch)) setSetting(k, patch[k]);
+  emit();
+}
 // 场景 / 网页实时渲染的总开关就是**显式重试入口**：除写设置外还要清空全部失败记忆
 //（含**会话内**的传输类软失败 —— 它不在设置里），并重建层与音频互斥态。
 // 五件事必须一起发生，所以它是一个处理器，而不是渲染器里的五行。

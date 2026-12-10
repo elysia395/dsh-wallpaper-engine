@@ -2103,6 +2103,23 @@ setTimeout(async () => {
     assert.equal(findSliderRow(tree, '侧栏模糊'), null, '重新切回跟随 ⇒ 侧栏滑块收起');
     assert.equal(findSliderRow(tree, '内容面透明度'), null, '重新切回跟随 ⇒ 内容面滑块收起');
 
+    // ── 「其他区域玻璃」（P2）：分组 / 说明 / 能力标签 / 三态一次落地 ────────────
+    // 原名「更多工作台分区」：8 项里只有内容面是工作台分区，其余混在一起且没有说明。
+    treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('其他区域玻璃'), '分区头已改名「其他区域玻璃」');
+    assert.ok(treeText.includes('工作台') && treeText.includes('对话与正文') && treeText.includes('浮层与卡片'),
+      '按「工作台 / 对话与正文 / 浮层与卡片」分组渲染');
+    assert.ok(treeText.includes('实底去霜'), '浮层类卡片带能力标签「实底去霜」');
+    assert.ok(treeText.includes('鼠标悬停时宿主弹出的信息卡'), '卡片带「这是什么面」的说明（hint）');
+    // 三态一次落地：关闭 ⇒ 卡片显示已关闭；跟随 ⇒ 回跟随全局（处理器由 P2 组单测覆盖）
+    clickZoneMode(tree, '悬停卡', '关闭');
+    tree = renderSidePane();
+    assert.ok(JSON.stringify(tree).includes('已关闭 · 保持实底'), '关闭悬停卡 ⇒ 卡片显示已关闭');
+    clickZoneMode(tree, '悬停卡', '跟随');
+    tree = renderSidePane();
+    assert.ok(JSON.stringify(tree).includes('跟随全局'), '悬停卡切回跟随 ⇒ 卡片回「跟随全局」');
+    assert.ok(treeText.includes('全部跟随全局'), '「其他区域玻璃」头上有「全部跟随全局」入口');
+
     // ── 「字体」已并入「外观」：老的 localStorage 页签值必须迁移过去（不能把用户甩回「壁纸」）。──
     setTab('font');
     setAppearanceSubTab('glass');
