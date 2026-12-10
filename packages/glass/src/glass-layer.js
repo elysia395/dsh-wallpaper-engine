@@ -444,16 +444,8 @@ function applyGlassLayer() {
   // 构建哈希 —— 探针判据与理由见本文件 findTitlebarFrame 的注释。关掉标题栏玻璃 / 皮肤让路
   // = 这一面整组不生效，标记也一并摘掉（`&& !skinYield` 正是让路早退路径的摘锚点）。
   syncTitlebarAnchor(selection.titlebarGlass === true && !skinYield);
-  // 文字胶囊一族的雾化（新会话 / 「加载更早历史」「回到底部」；行内代码胶囊已不带霜）：
-  // #134 落地时是写死的 8px CSS 兜底（--we-inline-code-blur 无生产者 ⇒ 用户实测"调不了"），
-  // 现在接成旋钮（capsuleBlur，默认 8 = 原观感）。与上面的门控属性同处声明 ——
-  // 这族变量只被 data-we-thinking-glass 门下的规则消费（样式表 ⑥ 条）。
-  const capBlurNum = Number(selection.capsuleBlur);
-  s.setProperty("--we-inline-code-blur", String(Number.isFinite(capBlurNum) ? capBlurNum : 8) + "px");
-  // 胶囊釉色：三元组形式给 rgba() 槽位（fill 令牌 + 滚动条拇指）。刻意不过
-  // weClampSurfaceColor —— 10% 雾底不是正文面，不进可读性下限（理由见 schema）。
-  s.setProperty("--we-capsule-tint-rgb", toRgbTriple(
-    /^#[0-9a-f]{6}$/i.test(String(selection.capsuleColor)) ? selection.capsuleColor : "#ffffff"));
+  // 文字胶囊的两个变量（--we-inline-code-blur / --we-capsule-tint-rgb）已随 v10 三态
+  // 搬进 `applyGlass` 的胶囊块（值要按 glassMode.capsule 解析，见 glass.js）。
 
   // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（总开关 + 三个参数）。
   // 变量只作用于 [data-dsh-better-sidebar] 子树（CSS 见样式表）。

@@ -469,6 +469,20 @@ function applyGlass(selection, s, options) {
   if (contentColor) s.setProperty("--we-content-surface-color", contentColor);
   else s.removeProperty("--we-content-surface-color");
 
+  // ── 文字胶囊（行内代码 / 新会话 / 导航按钮 / 滚动条拇指）────────────────────
+  // v10 起和其它面同一套三态：inherit ⇒ followValues（8px / 白）、custom ⇒ 自己的键、
+  // off ⇒ 去雾（0px）。原先"值即状态"从参数反推，导致「全部跟随」漏掉它、分组落 fallback。
+  {
+    const capBlurRaw = glassValue("capsule", "blur", selection.capsuleBlur, 8);
+    const capBlur = Number(capBlurRaw);
+    s.setProperty("--we-inline-code-blur", String(Number.isFinite(capBlur) ? capBlur : 8) + "px");
+    // 胶囊釉色：三元组形式给 rgba() 槽位（fill 令牌 + 滚动条拇指）。刻意不过
+    // weClampSurfaceColor —— 10% 雾底不是正文面，不进可读性下限（理由见 schema）。
+    const capColorRaw = glassValue("capsule", "color", selection.capsuleColor, "#ffffff");
+    s.setProperty("--we-capsule-tint-rgb", toRgbTriple(
+      /^#[0-9a-f]{6}$/i.test(String(capColorRaw)) ? capColorRaw : "#ffffff"));
+  }
+
 
 }
 

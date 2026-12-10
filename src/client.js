@@ -80,6 +80,8 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
   "data-we-floater-solid", "data-we-glass-fallback",
+  // 区域层 v10：三个"值关面"的真原生门控（disposeGlassLayer 成对撤除）
+  "data-we-off-floaters", "data-we-off-thinking-trigger", "data-we-off-capsule",
   // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
   // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
   "data-we-composer-native",

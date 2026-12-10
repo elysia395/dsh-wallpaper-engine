@@ -72,6 +72,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -290,6 +291,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -507,6 +509,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -741,6 +744,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -975,6 +979,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -1214,6 +1219,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -1432,6 +1438,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -1711,6 +1718,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -1929,6 +1937,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -2253,6 +2262,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -2471,6 +2481,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -2694,6 +2705,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -2912,6 +2924,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -3149,6 +3162,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -3367,6 +3381,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -3604,6 +3619,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -3822,6 +3838,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -4046,6 +4063,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -4264,6 +4282,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -4493,6 +4512,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -4711,6 +4731,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -4937,6 +4958,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -5155,6 +5177,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -5388,6 +5411,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -5606,6 +5630,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -5896,6 +5921,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -6143,6 +6169,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -6369,6 +6396,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -6587,6 +6615,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -6809,6 +6838,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -7027,6 +7057,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -7250,6 +7281,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",
@@ -7468,6 +7500,7 @@
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
+          "capsule": "inherit",
           "settingsWindow": "inherit",
           "conversation": "inherit",
           "thinkingTrigger": "inherit",

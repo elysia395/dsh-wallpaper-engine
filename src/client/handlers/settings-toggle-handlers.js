@@ -21,26 +21,66 @@ function onToggleChildIndependent(id, on) {
 function childIndependentOn(id) {
   return !!(selection.glassMode && selection.glassMode[id] === "custom");
 }
-// 子 UI 独立参数：直接写它自己的键（键名由 childGlassKey 生成，与 schema 同源）。
+// 子 UI 独立参数：写它自己的键。键名优先取描述符 `params[p].key`（既有面的键不是
+// 派生名，如 sidebarContentAlpha），没有描述符时才回落到 childGlassKey。
 // ⚠️ 必须把 SliderRow 的第二参 `live` 透传下去：拖动期只写值 + applyEffects，不 emit；
 //    否则卡片滑杆每格都全量重渲染 + 落盘去抖，和全局滑杆手感完全不同（实测）。
 function onGlassChildParam(id, param, value, live) {
-  commitLiveSetting(childGlassKey(id, param), value, live === true);
+  const s = typeof GLASS_SURFACES !== "undefined"
+    ? GLASS_SURFACES.find((x) => x.id === id)
+    : null;
+  const key = (s && s.params && s.params[param] && s.params[param].key) || childGlassKey(id, param);
+  commitLiveSetting(key, value, live === true);
 }
 
 // ── 面级三态切换（「其他区域玻璃」卡片用）────────────────────────────────────
 /**
- * 一个玻璃面的身份：它用哪套「关」法、有哪些独立参数。
- * ⚠️ 这张表是 P2 的临时落点（P4 会搬进 schema 描述符）；面板不再各自拼三态逻辑。
+ * 一个玻璃面的身份：从 schema 描述符派生（不再手写第二张表）。
+ * `GLASS_SURFACES` 随 schema 内联在同一作用域；策略 / 原生挡 / 参数 / seed 都写在描述符里。
  */
 function glassZoneSpec(id) {
-  if (id === "settingsWindow") return { policy: "settings-window", mode: true };
-  if (id === "sidebarContent") return { policy: "content", mode: true };
-  if (id === "conversation") return { native: "thinkingNative", mode: true };
-  if (id === "thinkingTrigger" || id === "floaters" || id === "filePreview" || id === "hoverCard") {
-    return { mode: true, params: ["transparency", "blur"] };
+  const s = typeof GLASS_SURFACES !== "undefined"
+    ? GLASS_SURFACES.find((x) => x.id === id)
+    : null;
+  if (!s) return null;
+  return {
+    policy: s.policyId || null,
+    native: id === "conversation" ? "thinkingNative" : null,
+    params: Object.keys(s.params || {}),
+    keys: Object.fromEntries(Object.entries(s.params || {}).map(([p, v]) => [p, v.key])),
+    follow: s.followValues || null,
+    seed: s.seed || null,
+  };
+}
+/** 该面当前的有效模式（把「策略原生 / 原生挡」也折算成 off）。 */
+function glassZoneModeOf(spec, id) {
+  const rec = selection.glassMode;
+  const stored = rec && rec[id];
+  if (stored === "off" || stored === "custom") return stored;
+  if (spec.policy && selection.glassSurfacePolicy
+    && selection.glassSurfacePolicy[spec.policy] === "native") return "off";
+  if (spec.native && selection[spec.native] === true) return "off";
+  return "inherit";
+}
+/** 首次进入「自定义」的 seed：从当前跟随的有效值反算（与 writer 曲线同源，见 P2 等价性判据）。 */
+function glassZoneSeed(id, spec) {
+  if (spec.follow) return Object.assign({}, spec.follow);
+  const gA = Number(selection.glassAlpha) || 0;
+  const gB = Number(selection.blur) || 0;
+  const out = {};
+  if (spec.seed === "panel") { out.transparency = gA; out.blur = gB; }
+  else if (spec.seed === "content") { out.transparency = gA; }
+  else if (spec.seed === "overlay-hover") {
+    const a = Math.min(0.65, Math.max(0.45, 0.45 + (1 - gA / 100) * 0.2));
+    out.transparency = Math.round((1 - a) * 100); out.blur = gB;
+  } else if (spec.seed === "overlay-file") {
+    const a = Math.min(1, Math.max(0.25, gA / 100 || 0.8));
+    out.transparency = Math.round((1 - a) * 100); out.blur = gB;
+  } else if (spec.seed === "chat") {
+    out.fidelity = Number(selection.glassFidelity);
+    out.color = (typeof panelGlassPair === "function" && panelGlassPair(selection).light) || "#ffffff";
   }
-  return null;
+  return out;
 }
 /**
  * 「这个面用谁的参数」三态：off / follow / custom。
@@ -52,12 +92,13 @@ function glassZoneSpec(id) {
  * 语义：
  *   · 有策略的面：off = policy native，其余 = auto；参数不动（可逆）
  *   · 对话框：off = thinkingNative，其余 = false（「正文原生」是它的关法）
- *   · 其余面：off = `glassMode[id]='off'`（第三态），参数不动 ⇒ 切回自定义即恢复原值；
- *     从旧档的"归零态"切回 custom 时给回可见起点
+ *   · 其余面（含胶囊）：off = `glassMode[id]='off'`（第三态），参数不动
+ *   · **首次** 进入 custom：从跟随的有效值 seed 一次，避免"点自定义就跳变"
  */
 function onGlassZoneMode(id, mode) {
   const z = glassZoneSpec(id);
   if (!z) return;
+  const prev = glassZoneModeOf(z, id);
   const m = mode === "custom" ? "custom" : (mode === "off" ? "off" : "inherit");
   const nextMode = Object.assign({}, selection.glassMode);
   const patch = {};
@@ -66,22 +107,18 @@ function onGlassZoneMode(id, mode) {
       { [z.policy]: m === "off" ? "native" : "auto" });
   }
   if (z.native) patch[z.native] = m === "off";
-  if (z.mode) {
-    // v10：无门控面的 off 是 glassMode 的**第三种值**（参数不动 ⇒ 切回自定义即恢复原值）。
-    // 设置窗 / 内容面 / 对话框的"关"不靠值（策略 / 原生挡），它们的 mode 一律收回。
-    if (m === "custom") nextMode[id] = "custom";
-    else if (m === "off" && z.params) nextMode[id] = "off";
-    else delete nextMode[id];
-  }
-  if (z.params && m === "custom") {
-    // 从旧档的"归零态"切回自定义：给回可见起点（全局值；全局为 0 时用 40/12 兜底）。
-    const zero = z.params.every((p) => Number(selection[childGlassKey(id, p)]) === 0);
-    if (zero) {
-      const gA = Number(selection.glassAlpha) || 0;
-      const gB = Number(selection.blur) || 0;
-      for (const p of z.params) {
-        patch[childGlassKey(id, p)] = p === "blur" ? (gB > 0 ? gB : 12) : (gA > 0 ? gA : 40);
-      }
+  if (m === "custom") nextMode[id] = "custom";
+  else if (m === "off" && z.params.length && !z.policy && !z.native) nextMode[id] = "off";
+  else delete nextMode[id];
+  // 首次从「跟随」进入自定义（或旧档里 off 的参数全为 0）⇒ 按跟随的有效值 seed。
+  const numericZero = z.params.length > 0 && z.params.every((p) => {
+    const v = selection[z.keys[p]];
+    return v === undefined || v === null || v === "" || Number(v) === 0;
+  });
+  if (m === "custom" && (prev === "inherit" || (prev === "off" && numericZero))) {
+    const seed = glassZoneSeed(id, z);
+    for (const p of Object.keys(seed)) {
+      if (z.params.includes(p)) patch[z.keys[p]] = seed[p];
     }
   }
   patch.glassMode = nextMode;
@@ -101,7 +138,7 @@ function onGlassZonesFollowAll(ids) {
     if (!z) continue;
     if (z.policy) policy[z.policy] = "auto";
     if (z.native) patch[z.native] = false;
-    if (z.mode) delete nextMode[id];
+    delete nextMode[id];
   }
   patch.glassMode = nextMode;
   patch.glassSurfacePolicy = policy;

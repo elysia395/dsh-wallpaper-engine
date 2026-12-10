@@ -743,9 +743,9 @@ function renderAppearanceGlassSection(ctx) {
     }
     if (sel.thinkingGlass === true && sel.thinkingNative !== true) {
       const capBlur = Number(sel.capsuleBlur) || 0;
-      const capCol = String(sel.capsuleColor || "").trim().toLowerCase();
-      const capIsDefault = capBlur === 8 && (!capCol || capCol === "#ffffff");
-      const capMode = capBlur === 0 ? "off" : (capIsDefault ? "follow" : "custom");
+      // v10：胶囊的状态也住在 glassMode（不再从"blur 是不是 0 / 8"反推）。
+      const capStored = (sel.glassMode && sel.glassMode.capsule) || "inherit";
+      const capMode = capStored === "off" ? "off" : (capStored === "custom" ? "custom" : "follow");
       const capMeta = zoneMetaOf("capsule");
       prismuxExtraZones.push({
         id: "capsule",
@@ -760,14 +760,7 @@ function renderAppearanceGlassSection(ctx) {
           ? weT("已关闭 · 无雾化")
           : (capMode === "follow" ? weT("跟随默认 · 8px") : weT("独立自定义 · 雾化 {b}px", { b: capBlur })),
         onSelectMode: (m) => {
-          if (m === "off") {
-            if (typeof onCapsuleBlur === "function") onCapsuleBlur(0);
-          } else if (m === "follow") {
-            if (typeof onCapsuleBlur === "function") onCapsuleBlur(8);
-            if (typeof onCapsuleColor === "function") onCapsuleColor("#ffffff");
-          } else if (m === "custom") {
-            if (typeof onCapsuleBlur === "function" && (capBlur === 0 || capIsDefault)) onCapsuleBlur(12);
-          }
+          if (typeof onGlassZoneMode === "function") onGlassZoneMode("capsule", m);
         },
         controls: [
           SliderRow(weT("胶囊雾化"), 0, 60, 1, sel.capsuleBlur, onCapsuleBlur, "px", "pmx-capsule-blur"),
