@@ -222,18 +222,20 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
-  "🎉 更新：外观与玻璃重做 · 安全加固 · 助手气泡 · 第 8 套预设": "🎉 Update: appearance & glass rebuilt · security hardening · assistant bubble · 8th preset",
-  "外观焕新": "Appearance refresh",
-  "：设置页与侧栏「外观」改为四段式（主题配色 / 玻璃圆角 / 字体排版 / Beta）；玻璃成为独立主题，Beta 新增单层挖孔内圆角与六大主题基底，全站更紧凑。": ": the Appearance tab is now four sections (theme colours / glass corners / typography / Beta); glass is a standalone theme, Beta adds single-layer inner-rounded glass and six theme bases, and the whole UI is tighter.",
-  "大肥鱼思考态": "Whale thinking indicator",
-  "：思考态动图默认开启，143 帧大肥鱼 + 热词轮播；可切官方原生 / 大肥鱼 / 自定义 GIF·PNG·WebP，28–48px，随时可关。": ": the thinking animation is on by default — 143-frame whale plus rotating hotwords; switch between DSH native, the whale, or your own GIF/PNG/WebP, 28–48px, and turn it off anytime.",
-  "：扩展页签新增「助手回复气泡」，默认关；颜色 / 透明度 / 雾化 / 圆角 / 内边距 / 宽度 / 边框 / 阴影都能单独调，只在有壁纸时生效。": ": Extensions gains an off-by-default assistant bubble; tune colour, opacity, blur, radius, padding, width, border and shadow — it only applies while a wallpaper is showing.",
-  "：浅色主题配深色壁纸时，给正文一层可调薄纱（0–90%，默认 0）；位置在「外观 → 主题配色」，壁纸仍按比例透出。": ": for the light theme on a dark wallpaper, add an adjustable veil (0–90%, default 0) under Appearance → Theme colours; the wallpaper still shows through.",
-  "安全加固": "Security hardening",
-  "：不可信壁纸包不再能读宿主文件、夹带可执行文件或调用宿主接口；上传会校验文件魔数；application 类型壁纸不再显示。": ": untrusted wallpaper packs can no longer read host files, carry executables or call host APIs; uploads check magic bytes; application wallpapers are no longer listed.",
+  "🎉 更新：浅色玻璃与预设 · 卡顿大修 · 批量导入 · 侧栏分段导航": "🎉 Update: light glass & presets · stutter overhaul · batch import · sidebar sections",
+  "外观更自由": "A more adjustable look",
+  "：追光可调形状 / 大小 / 亮度；主题基底新增「玄紫夜阑」与「冰蓝极光」共八套，启用时自动接管玻璃底色；设置卡片与设置窗的底色都能单独关掉，调参数时看清后方画面。": ": tune the glare's shape / size / brightness; two new cool theme bases (Obsidian Violet and Ice-Blue Aurora) bring the set to eight and take over the glass tint when enabled; settings cards and the settings window can each drop their background so you can see what is behind them.",
+  "卡顿大修": "Stutter overhaul",
+  "：长会话切回标签页不再冻 1.5–3.5 秒；「设置 → 外观」不再整窗冻死；卡死过的设置页下次启动自动回到壁纸库；后台轮询与重复读盘一并收敛。": ": returning to a long conversation no longer freezes for 1.5–3.5s; Settings → Appearance no longer locks the whole window; a settings tab that froze once falls back to the wallpaper library on the next launch; background polling and repeated disk reads are reduced.",
+  "批量导入": "Batch import",
+  "：图片与 MP4 壁纸可以一次多选导入，逐个进度、末尾汇总新增 / 去重 / 失败；壁纸卡片角标改为横向排布，设置页底部补了滚动提示。": ": pick several images or MP4 wallpapers at once — per-file progress, then a summary of added / skipped / failed; card badges are laid out in a row and the settings page gains a scroll cue.",
+  "侧栏分段导航": "Sidebar sections",
+  "：侧栏「壁纸」页分成壁纸库 / 创意工坊 / 壁纸属性三档，Steam 与创意工坊设置不用再点按钮找；场景实时渲染新增「原始画质」，软渲染下也能按原分辨率出图。": ": the sidebar's Wallpaper page splits into Library / Workshop / Properties, so Steam and Workshop settings no longer hide behind a button; live scene rendering gains a raw-quality mode that keeps the native resolution even under software rendering.",
+  "老预设不再变深色": "Old presets stay light",
+  "：1.5.2 之前导出的浅色预设和老存档不再被强制套成深色玻璃，缺键按「跟随外观」处理；显式写过深色 / 浅色的一个都不动。": ": presets and saves exported before 1.5.2 are no longer forced into dark glass — a missing tone follows your appearance; anything that spells out dark or light is untouched.",
   "另修一批": "Also fixed",
-  "：右栏全屏切会话误隐藏、删壁纸后轮播「已选」多算、停用玻璃行后的残留需刷新，均已处理。": ": the right-panel fullscreen hiding the wrong conversation, stale rotation counts after deleting a wallpaper, and glass residue needing a refresh after disabling the glass row.",
-  "：这是新增的第 8 套出厂预设，在预设区一键套用就能直接看到这次的新外观，不用自己一项项调。": ": this is the newly added 8th factory preset — apply it in one click from the presets section to see this release's new look without tuning anything yourself.",
+  "：手机输入框消失、桌面 App 拉绳点不动、网页壁纸分层立绘退回静态帧、新会话空态玻璃消失、工坊下载卡住宿主、打开设置窗时 4K 视频占满显卡，均已处理。": ": the mobile composer disappearing, the desktop app's rope handle not responding, web wallpapers falling back to a static frame, glass vanishing in an empty new session, Workshop downloads stalling the host, and a 4K video wallpaper saturating the GPU while the settings window is open.",
+  "：出厂预设换成这一套（顶替重复的「可读优先」），一键套用就是浅色壁纸 + 浅色玻璃，还带了正文 15px 与加粗字重。玻璃明暗也放开成三档，收在「外观 → 主题模式 → 高级」里。": ": the factory set swaps in this preset (replacing the duplicate “Readability first”) — one click gives you a light wallpaper with light glass, plus 15px body text and heavier weights. The glass tone is now three-way (follow appearance / dark / light), tucked under Appearance → Theme mode → Advanced.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。

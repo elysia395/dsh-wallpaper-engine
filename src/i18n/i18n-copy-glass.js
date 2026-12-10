@@ -191,7 +191,6 @@ const WE_I18N_EN_GLASS = {
   "不保存，直接应用「{name}」": "Skip saving and apply “{name}”",
   "以后不再提醒，并照样应用「{name}」": "Do not remind me again, and still apply “{name}”",
   "作者自用": "Author's preset",
-  "翠色晨纱(beta新外观)": "Emerald Morning Veil (beta look)",
   "翠色晨纱": "Emerald Morning Veil",
   "浅色壁纸专用": "For light wallpapers",
   "恢复": "Restore",

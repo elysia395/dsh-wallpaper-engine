@@ -31,6 +31,17 @@ Bringing the kernel to the `engines.dsh` floor and dsh-better-sidebar to the lat
 
 The plugin shows a one-time in-app notice per release; missing it is harmless.
 
+### 1.5.3: what changes after upgrading
+
+- **Glass tone for old presets and saves**: presets exported before 1.5.2 without a `glassScheme` key read as "follow appearance"; v8-and-earlier stored blobs that carry a version get `auto` from the migration. Anything that spells out dark / light is untouched, and new users keep dark glass. The three options live under Appearance → Theme mode → Advanced.
+- **One factory preset was swapped**: "For light wallpapers" replaces "Readability first" (the factory set stays at eight), and "翠色晨纱(beta新外观)" is renamed "翠色晨纱"; anyone who applied the old one keeps their settings.
+- **The default settings tab may change**: if a tab ever froze, it is no longer restored on the next launch — the picker falls back to the wallpaper library (clicking it manually still works).
+- **Video wallpapers pause while the settings window is open**: playback resumes the moment it closes; image / web / scene wallpapers keep playing but the full-screen mask drops to `blur(2px)`.
+- **Theme bases take over the glass tint**: with a non-"pure official" base the "glass colour" row becomes disabled; saved values are kept and restored when switching back to "pure official".
+- **Workshop download history keeps only the latest 50** finished / failed tasks (running / queued tasks are untouched).
+- **New switches, off by default**: transparent settings cards (`glassSettingsCardsClear`), transparent settings-window background (`glassSettingsWindowClear`), code-block banner native surface / no stick (`codeBannerNative` / `codeBannerUnstick`). The Beta bottom status strip (`glassBetaStatusDock`) is on by default and only applies with Beta inner-rounded glass.
+- **Raw scene quality is an explicit opt-in**: the default `auto` is byte-identical to before; choosing raw quality costs real frames at 4K under software rendering (the reporter measured ~14fps).
+
 ### 1.5.2: what changes after upgrading
 
 - **Appearance entries are reorganised**: the Appearance tab (settings page and sidebar) now has four sections (Theme colours / Glass corners / Typography / Beta); glass becomes a standalone theme, and Beta adds single-layer inner-rounded glass plus six theme bases.
