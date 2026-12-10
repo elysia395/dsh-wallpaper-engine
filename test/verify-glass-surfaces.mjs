@@ -40,7 +40,7 @@
  * Usage: node test/verify-glass-surfaces.mjs [path-to-client-bundle]
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // 共享实现（`new Function` 装入源码文本前必须先剥掉 `export { … }`）——别在这里再抄一份正则。
@@ -51,7 +51,9 @@ import { styleText, cssBodyOf, cssPartsOf, panelText, liveText, parseInlineModul
 import { readabilityFloors } from './tools/readability-floors.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CLIENT = process.argv[2] || join(ROOT, 'lib', 'client.js');
+const CLIENT = (process.argv[2] && !process.argv[2].startsWith('--'))
+  ? process.argv[2]
+  : join(ROOT, 'lib', 'client.js');
 
 let failed = 0;
 import { checkWithFail } from './tools/assert-harness.mjs';
@@ -3100,6 +3102,137 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     'calc(max(var(--we-left-sidebar-alpha), 0.4) * 100%)');
   check('#491 负对照：把 max(--we-left-sidebar-alpha, 0.4) 写回去会被第一条判据抓到',
     Boolean(takeover) && mutated !== body && /max\(/.test(mutated));
+}
+
+// ═══ P0 行为快照矩阵（重构的等价性证据）══════════════════════════════════════════
+// 目的：把 applyGlass / applyGlassLayer 对 body.style 与 body 属性的**玻璃写入**钉成一份
+// 可逐字节比对的快照。重构期间每一刀先证明"不改行为"；确需改行为时，在**同一个 commit**
+// 里用 `--update-snapshot` 重录，快照 diff 就是变更说明。
+//
+// 口径：
+//   · 只收玻璃相关变量（`--we-glass*` / 各面前缀 / 全局量）与 `data-we-*` 属性；壁纸与
+//     字体写入各有自己的守卫，不在这里重复钉。
+//   · 每个用例一个新沙箱（`run` 每次 new），避免上一档的残留污染下一档。
+//   · 键排序后序列化 ⇒ diff 只反映值的变化，不反映 Map 插入顺序。
+//   · 矩阵只覆盖玻璃 JS 的两个写入面；`bootHold` 在沙箱里没有 window、会直接放行，
+//     由 verify-glass-boot-hold 单独负责，故不放进矩阵。
+//
+// Usage: node test/verify-glass-surfaces.mjs --update-snapshot   # 仅限有意改行为时
+console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入）');
+{
+  const SNAP_FILE = join(ROOT, 'test', 'fixtures', 'glass-style-snapshot.json');
+  const SNAP_UPDATE = process.argv.includes('--update-snapshot');
+  const SNAP_VAR_RE = /^--we-(?:glass|blur|saturate|sheen|surface-tint|mask|sidebar|left-sidebar|titlebar|settings-window|floaters|hovercard|file-preview|content-surface|chat-|thinking-trigger|capsule|inline-code)/;
+  const SNAP_ATTR_RE = /^data-we-/;
+  const SNAP_ALL = {
+    settingsWindow: 'custom', conversation: 'custom', thinkingTrigger: 'custom', floaters: 'custom',
+    filePreview: 'custom', hoverCard: 'custom', leftSidebar: 'custom', titlebar: 'custom',
+    sidebar: 'custom', sidebarContent: 'custom',
+  };
+  const SNAP_CASES = {
+    // 两态基线
+    'base': {},
+    'inherit': { glassMode: {} },
+    'custom-all': { glassMode: SNAP_ALL },
+    // 逐面独立：自己的值与全局值必须真的不同，否则用例证明不了"读的是谁"
+    'custom-settingsWindow': { glassMode: { settingsWindow: 'custom' }, settingsWindowTransparency: 35, settingsWindowBlur: 8 },
+    'custom-conversation': { glassMode: { conversation: 'custom' }, conversationColor: '#123456', chatGlassFidelity: 70 },
+    'custom-thinkingTrigger': { glassMode: { thinkingTrigger: 'custom' }, thinkingTriggerTransparency: 35, thinkingTriggerBlur: 8 },
+    'custom-floaters': { glassMode: { floaters: 'custom' }, floatersTransparency: 35, floatersBlur: 8 },
+    'custom-filePreview': { glassMode: { filePreview: 'custom' }, filePreviewTransparency: 35, filePreviewBlur: 8 },
+    'custom-hoverCard': { glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 35, hoverCardBlur: 8 },
+    'custom-leftSidebar': { glassMode: { leftSidebar: 'custom' }, leftSidebarTransparency: 35, leftSidebarBlur: 8 },
+    'custom-titlebar': { glassMode: { titlebar: 'custom' }, titlebarTransparency: 35, titlebarBlur: 8 },
+    'custom-sidebar': { glassMode: { sidebar: 'custom' }, sidebarBlur: 8, sidebarAlpha: 35, sidebarColor: '#123456' },
+    'custom-sidebarContent': { glassMode: { sidebarContent: 'custom' }, sidebarContentAlpha: 35, sidebarContentColor: '#123456' },
+    // 门控与侧栏态
+    'gates-off': {
+      leftSidebarGlass: false, titlebarGlass: false, sidebarGlass: false, thinkingGlass: false,
+      composerNative: true, codeBannerNative: true, codeBannerUnstick: true,
+      sidebarFullClear: true, floaterSolidBase: false,
+    },
+    'sidebar-follow': { sidebarFollowGlobal: true, sidebarGlass: true },
+    'sidebar-follow-off': { sidebarFollowGlobal: false, sidebarGlass: true },
+    'sidebar-fullclear': { sidebarFullClear: true, sidebarGlass: true },
+    // 主题三态（light/dark 走 applyGlass 的整族早退）
+    'theme-light': { themeMode: 'light' },
+    'theme-dark': { themeMode: 'dark' },
+    'theme-glass': { themeMode: 'glass' },
+    // 刻度两端 + 胶囊 + Beta 圆角
+    'zero-values': {
+      glassAlpha: 0, blur: 0, glassFidelity: 0, glassSheenStrength: 0, settingsMaskStrength: 0,
+      sidebarBlur: 0, sidebarAlpha: 0, sidebarContentAlpha: 0,
+      leftSidebarTransparency: 0, leftSidebarBlur: 0, titlebarTransparency: 0, titlebarBlur: 0,
+      hoverCardTransparency: 0, hoverCardBlur: 0, filePreviewTransparency: 0, filePreviewBlur: 0,
+      thinkingTriggerTransparency: 0, thinkingTriggerBlur: 0, floatersTransparency: 0, floatersBlur: 0,
+      capsuleBlur: 0, capsuleColor: '',
+    },
+    'max-values': {
+      glassAlpha: 100, blur: 60, glassFidelity: 100, glassSheenStrength: 100, settingsMaskStrength: 100,
+      sidebarBlur: 60, sidebarAlpha: 100, sidebarContentAlpha: 100,
+      leftSidebarTransparency: 100, leftSidebarBlur: 60, titlebarTransparency: 100, titlebarBlur: 60,
+      hoverCardTransparency: 100, hoverCardBlur: 60, filePreviewTransparency: 100, filePreviewBlur: 60,
+      thinkingTriggerTransparency: 100, thinkingTriggerBlur: 60, floatersTransparency: 100, floatersBlur: 60,
+      capsuleBlur: 60, capsuleColor: '#ff00ff',
+    },
+    'beta-corners': {
+      glassInnerCornersBeta: true, leftSidebarCornerRadius: '12', leftSidebarSquareTL: false,
+      rightSidebarCornerRadius: '20', rightSidebarSquareBR: false,
+    },
+  };
+  const snapOf = (box) => {
+    const style = {};
+    [...box.wrote.keys()].filter((k) => SNAP_VAR_RE.test(k)).sort()
+      .forEach((k) => { style[k] = box.wrote.get(k); });
+    const attrs = {};
+    [...box.attrs.keys()].filter((k) => SNAP_ATTR_RE.test(k)).sort()
+      .forEach((k) => { attrs[k] = box.attrs.get(k); });
+    return { style, attrs };
+  };
+  const actual = { cases: {} };
+  for (const [name, patch] of Object.entries(SNAP_CASES)) {
+    actual.cases[name] = snapOf(run(effectsBody, patch));
+  }
+  actual._note = '玻璃写入行为快照（P0）。有意改行为时用 --update-snapshot 重录，并让 diff 进 commit。';
+  const text = JSON.stringify(actual, null, 2) + '\n';
+  if (SNAP_UPDATE) writeFileSync(SNAP_FILE, text);
+  let expected = null;
+  try { expected = JSON.parse(readFileSync(SNAP_FILE, 'utf8')); } catch { /* 文件缺失/损坏 ⇒ 保持 null（下面按"未建基线"处理） */ }
+  const same = expected !== null && JSON.stringify(expected) === JSON.stringify(actual);
+  // 首个差异的**可读定位**：用例 → 键 → 旧值/新值。没有它，快照失败只剩"整份 JSON 不同"。
+  const firstDiff = (a, b) => {
+    if (!a || !b) return '快照文件不存在（先跑一次 --update-snapshot）';
+    for (const name of Object.keys(b.cases)) {
+      const ac = a.cases && a.cases[name];
+      const bc = b.cases[name];
+      if (!ac) return '缺少用例 ' + name;
+      for (const kind of ['style', 'attrs']) {
+        const keys = new Set([...Object.keys(ac[kind] || {}), ...Object.keys(bc[kind] || {})]);
+        for (const k of keys) {
+          const av = ac[kind] && ac[kind][k];
+          const bv = bc[kind] && bc[kind][k];
+          if (av !== bv) return name + ' · ' + k + '：' + String(av) + ' → ' + String(bv);
+        }
+      }
+    }
+    return '用例集合不同';
+  };
+  const caseCount = Object.keys(actual.cases).length;
+  const maxKeys = Math.max(...Object.values(actual.cases).map((c) => Object.keys(c.style).length));
+  check('快照覆盖：至少 18 个用例，每个用例至少 8 个玻璃写入',
+    caseCount >= 18 && Object.values(actual.cases).every((c) => Object.keys(c.style).length >= 8),
+    caseCount + ' 个用例；最少写入 ' + Math.min(...Object.values(actual.cases).map((c) => Object.keys(c.style).length)));
+  check('快照非空：至少一个用例写满 20+ 变量（防沙箱静默返回空表）', maxKeys >= 20, '最多写入 ' + maxKeys + ' 个');
+  check('行为快照与入库基准逐字节一致（重构等价性证据）', same,
+    same ? '与 ' + SNAP_FILE + ' 一致' : firstDiff(expected, actual)
+      + '（确属有意改行为时跑 node test/verify-glass-surfaces.mjs --update-snapshot）');
+  // 负对照：改一个真实值必须被同一条比较判出（否则"快照相等"可能只是两边都空/都没比较）。
+  const mutated = JSON.parse(JSON.stringify(actual));
+  const victimCase = Object.keys(mutated.cases).find((n) => Object.keys(mutated.cases[n].style).length > 0);
+  const victimKey = victimCase && Object.keys(mutated.cases[victimCase].style)[0];
+  if (victimKey) mutated.cases[victimCase].style[victimKey] = 'mutated';
+  check('negative control: 改动快照里一个真实值会被同一条比较判出',
+    victimKey !== undefined && JSON.stringify(mutated) !== JSON.stringify(actual));
 }
 
 console.log('');
