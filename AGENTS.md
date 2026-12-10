@@ -1,42 +1,30 @@
 # Agent instructions / 给 AI 助手的说明
 
-本文件只放一条硬规则：**创建 PR 时，标题必须讲人话。** 其余贡献规则见 `CONTRIBUTING.md`。
+> 本文件只放 AI 助手开工前必守的硬边界；完整贡献细则见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)，文档体系与目录约定见 [`docs/README.md`](./docs/README.md)。
+>
+> Hard boundaries for AI assistants; full contributor rules live in [`CONTRIBUTING.md`](./CONTRIBUTING.md) and doc conventions in [`docs/README.md`](./docs/README.md).
 
-This file carries one hard rule for AI assistants: **when you open a pull request, the title must be plain language.** All other contribution rules live in `CONTRIBUTING.md`.
+## 1. PR 标题讲人话，正文专业 / Plain-language PR title, professional body
 
-## PR 标题讲人话，正文专业 / Plain-language title, professional body
+标题是评审第一眼信息：**说清改哪里、做了什么、解决什么问题**；实现细节、术语与验证说明放正文（详规与正反例见 `CONTRIBUTING.md`「PR titles」及 [#323](https://github.com/elysia395/dsh-wallpaper-engine/issues/323)）。
 
-标题是评审第一眼看到的信息。请让**不熟悉这段代码的人**也能从标题看出：
+- 推荐结构：`类型：范围/功能，做了什么，解决什么问题`（如 `修复 / 新增 / 优化 / 重构`）。
+- 禁止只写空泛结果（如 `优化性能`、`提升体验`、`增强稳定性`、`重构抽象层`、`enhance maintainability`），也不要原样照搬 commit message 或计划标题。
+- 外部贡献者需先在 issue 获 `status:accepted` → `/assign` → `/approve`，并在 PR 正文独立行写明 `Fixes #N` / `Refs #N`（见 `CONTRIBUTING.md`「Approval before opening a PR」）。
 
-- 改哪里（模块 / 功能 / 页面）
-- 做了什么
-- 解决什么问题
+Make the PR title readable to someone unfamiliar with the code: **what changed, where, and what problem it solves** (`type: scope/feature — change & problem`). Put implementation details and test notes in the body. Never pass bare vague phrases or raw commit/plan headings as the title. External contributors must complete the issue claim gate first and include standalone `Fixes #N` / `Refs #N` lines in the PR body.
 
-实现方案、术语、原理和测试说明写进 **PR 正文**，不要塞进标题。
+## 2. 唯一源码与构建产物 / Canonical source & build artifacts
 
-Titles are the reviewer's first signal. Make them readable to someone who does not know this codebase: say **what changed, where, and what problem it solves**. Implementation details, jargon and test notes belong in the **PR body**.
+- 浏览器端唯一源码为 `src/client.js` 与 `src/**`（`INLINE_MODULES` 定义于 `scripts/build-client.mjs`）；`lib/client.js` 为构建产物，**严禁手改或提交入库**（`docs/images` 同样不入库）。
+- 改动 `src/**` 后，在运行 `verify` 或打包前必须先执行 `npm run build`（`test/verify-client-sync.mjs` 会校验逐字节同步）。
+- `src/styles.js` 注释禁止出现反引号或字面样式声明；宿主端改动位于 `lib/*.js`，改后需重启目标 DSH 宿主；本地源码套件安装使用 `scripts/install-source.mjs`（勿只链接主包）。
 
-### 硬性要求 / Hard requirements
+`src/client.js` + `src/**` are the canonical browser sources; **never hand-edit or commit `lib/client.js`** (or `docs/images`). Run `npm run build` after any `src/**` edit before verification. Avoid backticks in `src/styles.js` comments. Host edits in `lib/*.js` require restarting DSH; use `scripts/install-source.mjs` for full local dev installs.
 
-1. 不要只写空泛结果：`优化性能`、`提升体验`、`增强稳定性`、`改进代码质量`、`优化架构`、`重构抽象层`、`提升可维护性`。
-2. 不要直接使用 commit message、计划标题或工具自动生成的标题；**提交前必须重写成人话**。
-3. 推荐结构：`类型：范围/功能，做了什么，解决什么问题`（类型如 修复 / 新增 / 优化 / 重构）。
-4. 技术深度放正文，标题保持一眼能懂。
+## 3. 验证分级与文档边界 / Verification & ADR-0017
 
-1. Never a bare result phrase such as “optimize performance”, “improve UX”, “enhance maintainability”, “refactor the abstraction layer”.
-2. Do not reuse a commit message, plan heading or tool-generated title as-is — **rewrite it before opening the PR**.
-3. Recommended shape: `type: scope/feature — what changed, what problem it solves`.
-4. Keep the technical depth in the body; the title stays instantly understandable.
+- 按本次 PR **完整差异**选路径：纯文档白名单改动走 `node scripts/ci-routing.mjs docs`；任何代码、依赖、CI 或生成契约改动走 `npm run verify:all`（硬档 `npm run verify` 必全绿）。改动局部模块时先查 [`docs/GUARD-MAP.md`](./docs/GUARD-MAP.md)。
+- 遵循 [ADR-0017](./docs/adr/0017-code-is-truth-docs-reference-source.md)：实现机制写在源码文件头注释；文档只引用 `路径:符号` 或复算命令，不复制会漂的清单、默认值或行数；**禁止手改生成物**（`docs/ROUTE-INDEX.md`、`docs/GUARD-MAP.md`、`docs/TOKEN-CONTRACT.md`）。
 
-### 正反例 / Examples
-
-| 不要 / Don't | 要 / Do |
-| --- | --- |
-| `refactor: optimize data flow abstraction` | `重构：把订单数据同步逻辑拆成独立模块，方便以后改` |
-| `feat: implement idempotent retry mechanism` | `新增：提交失败后自动重试，避免重复创建订单` |
-| `perf: improve rendering pipeline` | `优化：减少列表页重复渲染，滚动更流畅` |
-| `chore: enhance maintainability` | `整理：拆分工具函数，降低后续修改难度` |
-
-规则原文与更多背景：`CONTRIBUTING.md` 的「PR titles」一节；issue [#323](https://github.com/elysia395/dsh-wallpaper-engine/issues/323) 保持 open，作为给真人用户的视觉提示。
-
-Source of truth and rationale: the “PR titles” section in `CONTRIBUTING.md`; issue [#323](https://github.com/elysia395/dsh-wallpaper-engine/issues/323) is intentionally kept open as a human-facing reminder.
+Route checks by the full PR diff: use `node scripts/ci-routing.mjs docs` for doc-only allowlisted edits, and `npm run verify:all` (hard gate `npm run verify`) whenever code, deps, CI, or generated contracts change; check [`docs/GUARD-MAP.md`](./docs/GUARD-MAP.md) for targeted guards. Follow [ADR-0017](./docs/adr/0017-code-is-truth-docs-reference-source.md): keep mechanisms in source header comments, reference `path:symbol` instead of copying drifting counts/lists, and never hand-edit generated contracts (`ROUTE-INDEX.md`, `GUARD-MAP.md`, `TOKEN-CONTRACT.md`).
