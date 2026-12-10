@@ -16,11 +16,11 @@ Make the PR title readable to someone unfamiliar with the code: **what changed, 
 
 ## 2. 唯一源码与构建产物 / Canonical source & build artifacts
 
-- 浏览器端唯一源码为 `src/client.js` 与 `src/**`（`INLINE_MODULES` 定义于 `scripts/build-client.mjs`）；`lib/client.js` 为构建产物，**严禁手改或提交入库**（`docs/images` 同样不入库）。
-- 改动 `src/**` 后，在运行 `verify` 或打包前必须先执行 `npm run build`（`test/verify-client-sync.mjs` 会校验逐字节同步）。
+- 浏览器端源码分两处：主包 `src/client.js` + `src/**`（`INLINE_MODULES` 见 `scripts/build-client.mjs`），以及声明了浏览器半边的 standalone 子包各自的 `packages/<pkg>/src/**`（配方见 `packages/<pkg>/client.build.json`）。
+- 产物**严禁手改或提交入库**：主包 `lib/client.js`、子包产物（配方里的 `artifact`）、`docs/images` 都不入库；改动上述任一处源码后，在运行 `verify` 或打包前必须先执行 `npm run build`（`test/verify-client-sync.mjs` 会逐份产物校验逐字节同步）。
 - `src/styles.js` 注释禁止出现反引号或字面样式声明；宿主端改动位于 `lib/*.js`，改后需重启目标 DSH 宿主；本地源码套件安装使用 `scripts/install-source.mjs`（勿只链接主包）。
 
-`src/client.js` + `src/**` are the canonical browser sources; **never hand-edit or commit `lib/client.js`** (or `docs/images`). Run `npm run build` after any `src/**` edit before verification. Avoid backticks in `src/styles.js` comments. Host edits in `lib/*.js` require restarting DSH; use `scripts/install-source.mjs` for full local dev installs.
+Browser sources live in two places: the main package's `src/client.js` + `src/**` (`INLINE_MODULES` in `scripts/build-client.mjs`) and each standalone package's `packages/<pkg>/src/**` (recipe: `packages/<pkg>/client.build.json`). **Never hand-edit or commit build artifacts** — `lib/client.js`, the sub-package artifacts, `docs/images` — and run `npm run build` after editing any of those sources, before verification. Avoid backticks in `src/styles.js` comments. Host edits in `lib/*.js` require restarting DSH; use `scripts/install-source.mjs` for full local dev installs.
 
 ## 3. 验证分级与文档边界 / Verification & ADR-0017
 
