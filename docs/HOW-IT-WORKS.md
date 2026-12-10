@@ -95,6 +95,15 @@ HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 中
 > 「限了 30 还是卡」时先看这条：只有 `web` 低＝壁纸自己的开销；`ui` 也低＝整页代价（例如侧栏液态玻璃的
 > `backdrop-filter` 每帧重采样壁纸，可先把模糊调小验证）。
 
+**壁纸自身状态的持久化（Web Storage）**：严格沙箱下的 iframe 是不透明源，浏览器拒绝 `localStorage`，
+注入的 WE shim 只能退化成**纯内存**对象 —— 于是壁纸自己记住的布局 / 沉浸 / 衣橱 / 收藏等状态一重开
+（或层重建）就回到初始。宿主为此提供一条**受控持久化通道**（issue #528）：注入的桥把该壁纸目录
+（`/scene-files/<token>/` 的 token）对应的快照**同步**装进 `localStorage`，之后的写入经**同一文档源**的
+`POST …/__we-storage` 落盘到 `<插件数据目录>/web-storage/<token>.json`（键数 / 键长 / 值长 / 总字节都有
+上限，超限整份拒写）。**沙箱语义不变**（仍是 `allow-scripts`，没有 `allow-same-origin`）；只持久化
+`localStorage`，`sessionStorage` 仍按会话内存处理。机制与边界见 `lib/web-storage-store.js` 与
+`lib/web-storage-shim.js` 的文件头注释。
+
 > **已知边界**：作者脚本的 `fetch`/`XHR` 在 opaque origin 下携带 `Origin: null`（宿主已返回
 > `Access-Control-Allow-Origin: *`，常规资源可用）；`wallpaperMediaIntegration`（系统 Now Playing /
 > 歌曲封面）已提供数据源；CSS `:hover` 等由浏览器 hit-test 驱动的交互不受外部指针注入影响（与上游文档一致）。

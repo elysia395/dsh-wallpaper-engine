@@ -61,6 +61,8 @@
     "lib/component-visibility.js",
     "lib/client.js",
     "lib/http-body.js",
+    "lib/web-storage-shim.js",
+    "lib/web-storage-store.js",
     "lib/json-response.js",
     "lib/pkg-read.js",
     "lib/scene-manifest.js",
