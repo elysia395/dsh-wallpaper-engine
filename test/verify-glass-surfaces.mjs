@@ -3427,17 +3427,17 @@ console.log('\nP2 面级三态：一次写盘 + 一次 emit');
         && writeOf(box.writes, 'thinkingNative') === true
         && writeOf(box.writes, 'glassMode').conversation === undefined);
   }
-  // ⑤ 全部跟随：一批面收回跟随态，仍然只发一次 emit
+  // ⑤ 全部跟随：一批面收回跟随态，仍然只发一次 emit（含胶囊 —— 它以前被漏掉）
   {
     const box = mk({
-      glassMode: { settingsWindow: 'custom', conversation: 'custom', hoverCard: 'custom' },
+      glassMode: { settingsWindow: 'custom', conversation: 'custom', hoverCard: 'custom', capsule: 'custom' },
       glassSurfacePolicy: { 'settings-window': 'native', content: 'native' },
       thinkingNative: true,
     });
-    box.mod.onGlassZonesFollowAll(['settingsWindow', 'sidebarContent', 'conversation', 'hoverCard']);
+    box.mod.onGlassZonesFollowAll(['settingsWindow', 'sidebarContent', 'conversation', 'hoverCard', 'capsule']);
     const mode = writeOf(box.writes, 'glassMode');
     const policy = writeOf(box.writes, 'glassSurfacePolicy');
-    check('⑤ 全部跟随：一次 emit，策略回 auto、原生挡回 false、独立模式全收回',
+    check('⑤ 全部跟随：一次 emit，策略回 auto、原生挡回 false、独立模式全收回（含胶囊）',
       box.emits === 1
         && policy['settings-window'] === 'auto' && policy.content === 'auto'
         && writeOf(box.writes, 'thinkingNative') === false
