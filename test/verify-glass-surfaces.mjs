@@ -3235,6 +3235,134 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
     victimKey !== undefined && JSON.stringify(mutated) !== JSON.stringify(actual));
 }
 
+// ═══ P1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）══════════════════════
+// 这张 CANON 是**当前真值**的显式快照，不是理想形态：它就是 P4 描述符的草稿。
+// P4 会把它搬进 lib/settings-schema.js，本组随之改成"从描述符派生"；在那之前，
+// 它负责挡住"六个落点各改各的"——任何一个落点漏了/多了，都在这里红。
+console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）');
+{
+  const SPECIAL_KEYS = {
+    leftSidebar: { transparency: 'leftSidebarTransparency', blur: 'leftSidebarBlur' },
+    titlebar: { transparency: 'titlebarTransparency', blur: 'titlebarBlur' },
+    sidebar: { transparency: 'sidebarAlpha', blur: 'sidebarBlur', color: 'sidebarColor' },
+    sidebarContent: { transparency: 'sidebarContentAlpha', color: 'sidebarContentColor' },
+  };
+  // 一个玻璃面的**全部身份**：参数（含量程）、写入变量前缀、门控属性。
+  const CANON = [
+    { id: 'settingsWindow', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-window', prefix: '--we-settings-window-' },
+    { id: 'conversation', params: { color: 0, fidelity: 100 }, gate: 'data-we-glass-chat', prefix: '--we-chat-' },
+    { id: 'thinkingTrigger', params: { transparency: 100, blur: 60 }, gate: 'data-we-thinking-glass', prefix: '--we-thinking-trigger-' },
+    { id: 'floaters', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-floaters', prefix: '--we-floaters-' },
+    { id: 'filePreview', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-page', prefix: '--we-file-preview-' },
+    { id: 'hoverCard', params: { transparency: 100, blur: 60 }, gate: 'data-we-glass-floaters', prefix: '--we-hovercard-' },
+    { id: 'leftSidebar', params: { transparency: 100, blur: 60 }, gate: 'data-we-left-sidebar', prefix: '--we-left-sidebar-' },
+    { id: 'titlebar', params: { transparency: 100, blur: 60 }, gate: 'data-we-titlebar-glass', prefix: '--we-titlebar-' },
+    { id: 'sidebar', params: { transparency: 100, blur: 60, color: 0 }, gate: 'data-we-sidebar-glass', prefix: '--we-sidebar-' },
+    { id: 'sidebarContent', params: { transparency: 100, color: 0 }, gate: 'data-we-sidebar-glass', prefix: '--we-content-surface-' },
+  ];
+  const canonKey = (c, p) => (SPECIAL_KEYS[c.id] && SPECIAL_KEYS[c.id][p])
+    ? SPECIAL_KEYS[c.id][p]
+    : SCHEMA.childGlassKey(c.id, p);
+  const canonPairs = (canon) => {
+    const out = new Set();
+    for (const c of canon) for (const p of Object.keys(c.params)) out.add(c.id + '.' + p);
+    return out;
+  };
+  // ── ① 注册表 params ↔ CANON：注册表子项的声明必须与身份表逐面逐参数相等 ──
+  const regById = new Map(SCHEMA.GLASS_CHILDREN.map((c) => [c.id, c]));
+  const paramDrift = [];
+  for (const c of CANON) {
+    const reg = regById.get(c.id);
+    if (!reg) continue;
+    if (Object.keys(reg.params).sort().join(',') !== Object.keys(c.params).sort().join(',')) {
+      paramDrift.push(c.id + '（参数集不同）');
+    }
+    for (const p of Object.keys(c.params)) {
+      if (reg.params[p] !== c.params[p]) paramDrift.push(c.id + '.' + p + '（量程不同）');
+    }
+  }
+  check('① 注册表 params ↔ 身份表逐面逐参数相等（登记了就一定在身份表里，反之亦然）',
+    paramDrift.length === 0 && CANON.length === 10,
+    paramDrift.length ? paramDrift.join(', ') : CANON.length + ' 个面的参数集与量程全部一致');
+  // ── ② 键：身份表里每个「面 × 参数」都必须有 KINDS + DEFAULTS，且量程同源 ──
+  const keyDrift = (canon, kinds, defaults) => {
+    const bad = [];
+    for (const c of canon) for (const p of Object.keys(c.params)) {
+      const k = canonKey(c, p);
+      if (!(k in kinds)) bad.push(k + '（KINDS 缺）');
+      if (!(k in defaults)) bad.push(k + '（DEFAULTS 缺）');
+      if (c.params[p] > 0 && kinds[k] && kinds[k].max !== c.params[p]) {
+        bad.push(k + '（KINDS.max=' + kinds[k].max + ' ≠ ' + c.params[p] + '）');
+      }
+    }
+    return bad;
+  };
+  const keyBad = keyDrift(CANON, SCHEMA.KINDS, SCHEMA.DEFAULTS);
+  check('② 每个「面 × 参数」的设置键在 KINDS / DEFAULTS 都在，且量程与身份表同源',
+    keyBad.length === 0, keyBad.length ? keyBad.join(', ') : '键与量程全部对上');
+  // ── ③ writer：glassValue 调用点的「面 × 参数」集合必须与身份表**双向相等** ──
+  const wired = wiredOverrides(GLASS_SRC);
+  const writerDrift = (canon, wiredMap) => {
+    const want = canonPairs(canon);
+    const got = new Set();
+    for (const [id, ps] of wiredMap) for (const p of ps) got.add(id + '.' + p);
+    const out = [];
+    for (const w of want) if (!got.has(w)) out.push(w + '（声明了、没接线）');
+    for (const g of got) if (!want.has(g)) out.push(g + '（接线了、没声明）');
+    return out.sort();
+  };
+  const writerBad = writerDrift(CANON, wired);
+  check('③ glassValue 的「面 × 参数」与身份表双向相等（写了一个没人登记的面 = 死配置）',
+    writerBad.length === 0,
+    writerBad.length ? writerBad.join(', ') : canonPairs(CANON).size + ' 对全部对上');
+  // ── ④ CSS：每个面的变量前缀都必须真的被样式表 var() 消费 ──
+  const cssBad = CANON.filter((c) => !STYLES_TEXT.includes('var(' + c.prefix)).map((c) => c.id + '（' + c.prefix + '）');
+  check('④ 身份表里每个面的变量前缀都在玻璃 CSS 里被 var() 消费（防"写了没人读"）',
+    cssBad.length === 0, cssBad.length ? cssBad.join(', ') : CANON.length + ' 个前缀全部有消费者');
+  // ── ⑤ 面板：每个面都必须在渲染器里出现；注册表子项必须有 CHILD_CN 文案 ──
+  const panelBad = CANON.filter((c) => !new RegExp('\\b' + c.id + '\\b').test(GLASS_PANEL_SRC)).map((c) => c.id);
+  const cnBad = SCHEMA.GLASS_CHILDREN
+    .filter((c) => !c.panelOff)
+    .filter((c) => !new RegExp('\\n\\s{2,6}' + c.id + '\\s*:\\s*\\{').test(GLASS_PANEL_SRC))
+    .map((c) => c.id);
+  check('⑤ 每个面都在面板渲染器里出现，且每个面板可见子项都有 CHILD_CN 文案（防"登记了却没有入口/文案"）',
+    panelBad.length === 0 && cnBad.length === 0,
+    panelBad.length || cnBad.length
+      ? '缺入口：' + (panelBad.join(', ') || '无') + '；缺文案：' + (cnBad.join(', ') || '无')
+      : CANON.length + ' 个面有入口 · '
+        + SCHEMA.GLASS_CHILDREN.filter((c) => !c.panelOff).length + ' 个面板可见子项有文案');
+  // ── ⑥ 门控：身份表声明的 gate 必须在 writer 里被写出、在 CSS 里被选择器引用 ──
+  const writerSrc = uncommented(GLASS_SRC + '\n' + GLASS_LAYER_SRC);
+  const cssSrc = uncommented(STYLES_TEXT);
+  const gateBad = [];
+  for (const c of CANON) {
+    if (!c.gate) continue;
+    if (!writerSrc.includes('"' + c.gate + '"')) gateBad.push(c.id + '（writer 没写 ' + c.gate + '）');
+    if (!cssSrc.includes('[' + c.gate)) gateBad.push(c.id + '（CSS 没引用 ' + c.gate + '）');
+  }
+  check('⑥ 每个面的门控属性都在 writer 里写出、在 CSS 里被引用（门与规则不脱节）',
+    gateBad.length === 0, gateBad.length ? gateBad.join(', ') : CANON.length + ' 个门控成对');
+  // ── ⑦ id 命名空间闭环：glassMode 默认表 = 注册表可见子项 + 既有两个面 ──
+  const modeIds = Object.keys(SCHEMA.GLASS_MODE_DEFAULTS).sort();
+  const expectedMode = SCHEMA.GLASS_CHILDREN.filter((c) => !c.panelOff).map((c) => c.id)
+    .concat(['sidebar', 'sidebarContent']).sort();
+  // 已知欠账：这两个面有 glassMode 读写，但默认表里没有（靠各自的总开关出现）。P4 收。
+  const KNOWN_GAP = ['leftSidebar', 'titlebar'];
+  const gap = CANON.map((c) => c.id).filter((id) => !modeIds.includes(id)).sort();
+  check('⑦ glassMode 默认表 = 注册表可见子项 + 既有两个面；默认表外的面恰为已知欠账',
+    JSON.stringify(modeIds) === JSON.stringify(expectedMode) && JSON.stringify(gap) === JSON.stringify(KNOWN_GAP),
+    '默认表 ' + modeIds.length + ' 项；表外面 ' + (gap.join(', ') || '无'));
+  // ── 负对照：同一批谓词喂变异输入必须判出（防"六个落点都空也全绿"）──
+  const mutKinds = Object.assign({}, SCHEMA.KINDS);
+  delete mutKinds[canonKey(CANON[0], 'blur')];
+  const ghost = new Map([['ghostSurface', new Set(['blur'])]]);
+  check('negative control: 缺一个设置键 / 多一个未登记的面 / 缺一个 CSS 前缀 都会被同一条谓词判出',
+    keyDrift(CANON, mutKinds, SCHEMA.DEFAULTS).length > 0
+      && writerDrift(CANON, ghost).length > 0
+      && CANON.concat([{ id: 'ghost', params: { blur: 60 }, prefix: '--we-ghost-' }])
+        .filter((c) => !STYLES_TEXT.includes('var(' + c.prefix)).map((c) => c.id).includes('ghost'));
+}
+
 console.log('');
 if (failed) {
   console.log('GLASS SURFACE CHECKS FAILED — ' + failed + ' failed');
