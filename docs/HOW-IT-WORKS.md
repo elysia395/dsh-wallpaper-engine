@@ -99,9 +99,11 @@ HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 中
 注入的 WE shim 只能退化成**纯内存**对象 —— 于是壁纸自己记住的布局 / 沉浸 / 衣橱 / 收藏等状态一重开
 （或层重建）就回到初始。宿主为此提供一条**受控持久化通道**（issue #528）：注入的桥把该壁纸目录
 （`/scene-files/<token>/` 的 token）对应的快照**同步**装进 `localStorage`，之后的写入经**同一文档源**的
-`POST …/__we-storage` 落盘到 `<插件数据目录>/web-storage/<token>.json`（键数 / 键长 / 值长 / 总字节都有
-上限，超限整份拒写）。**沙箱语义不变**（仍是 `allow-scripts`，没有 `allow-same-origin`）；只持久化
-`localStorage`，`sessionStorage` 仍按会话内存处理。机制与边界见 `lib/web-storage-store.js` 与
+`POST …/__we-storage` 落盘到 `<插件数据目录>/web-storage/<token>.json`（键数 / 键长 / 值长 / 能落盘的
+总字节都有上限，按序列化后的 JSON 计；超限整份拒写，写入另按 token 限速 20 次/秒、超出返回 429）。
+**沙箱语义不变**（仍是 `allow-scripts`，没有 `allow-same-origin`）；只持久化
+`localStorage`，`sessionStorage` 仍按会话内存处理。超限或限速时注入桥会在壁纸控制台告警一次
+（失败不再静默）。机制与边界见 `lib/web-storage-store.js` 与
 `lib/web-storage-shim.js` 的文件头注释。
 
 > **已知边界**：作者脚本的 `fetch`/`XHR` 在 opaque origin 下携带 `Origin: null`（宿主已返回

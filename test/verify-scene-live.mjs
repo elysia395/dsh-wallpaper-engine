@@ -1185,6 +1185,40 @@ console.log('Level C3b — web wallpaper state persistence (host-controlled)');
   const getStorage = await runHandler(filesRoute, storageUrl);
   check('GET 保留子路径按普通文件处理（无同名文件 ⇒ 404，不误当写通道）',
     getStorage.__state.status === 404, 'status=' + getStorage.__state.status);
+
+  // `__proto__` 键：普通 `{}` 上它是原型 setter，赋值会被静默吞掉 —— 两侧都必须是 null 原型。
+  const protoPost = await postStorage(storageUrl, JSON.parse('{"storage":{"__proto__":"p","alpha":"a"}}'));
+  check('POST 的 "__proto__" 键不被吞（落盘后读得到）',
+    protoPost.__state.status === 200
+      && storeMod.readWebStorage(token).alpha === 'a'
+      && storeMod.readWebStorage(token)['__proto__'] === 'p',
+    'status=' + protoPost.__state.status);
+
+  // 读侧与写侧同一套上限：手改大的旧文件只丢尾部，既不整份清空，也不把大种子注进 HTML。
+  const manyKeys = {};
+  for (let i = 0; i < 200; i++) manyKeys['key' + i] = 'v';
+  storeMod.writeWebStorage(token, manyKeys);
+  const trimmed = storeMod.readWebStorage(token);
+  check('读侧按同一上限裁剪（≤ 64 键，其余丢弃而不是整份清空）',
+    Object.keys(trimmed).length === storeMod.WEB_STORAGE_MAX_KEYS && trimmed.key0 === 'v',
+    'keys=' + Object.keys(trimmed).length);
+  await postStorage(storageUrl, { storage: {} });   // 复原，C4 还要读这张表
+
+  // 写通道每 token 每秒上限：正常路径 200ms 合并 ≈5 次/秒，20 次/秒是止损线。
+  let throttled = 0;
+  for (let i = 0; i < 30; i += 1) {
+    const r = await postStorage(storageUrl, { storage: { ['k' + i]: 'v' } });
+    if (r.__state.status === 429) throttled += 1;
+  }
+  check('同一 token 高频写入被节流（429）', throttled > 0, '429=' + throttled);
+  await new Promise((resolve) => { setTimeout(resolve, 1100); });   // 让限速窗口过去，别把后面的写入判成 429
+
+  // 数据目录声明：备份/导出按 package.json 的 children 收，漏了 web-storage 就等于丢状态。
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const dataDirChildren = (pkg.dsh && Array.isArray(pkg.dsh.dataDirs) && pkg.dsh.dataDirs[0]
+    && Array.isArray(pkg.dsh.dataDirs[0].children)) ? pkg.dsh.dataDirs[0].children : [];
+  check('package.json dsh.dataDirs 声明 web-storage（备份/导出带得走壁纸状态）',
+    dataDirChildren.some((c) => c && c.path === 'web-storage'));
 }
 
 // ── Level C4: wallpaper media origin (real loopback listener) ───────────────
