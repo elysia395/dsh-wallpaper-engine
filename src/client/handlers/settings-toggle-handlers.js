@@ -25,11 +25,20 @@ function childIndependentOn(id) {
 // 派生名，如 sidebarContentAlpha），没有描述符时才回落到 childGlassKey。
 // ⚠️ 必须把 SliderRow 的第二参 `live` 透传下去：拖动期只写值 + applyEffects，不 emit；
 //    否则卡片滑杆每格都全量重渲染 + 落盘去抖，和全局滑杆手感完全不同（实测）。
+// ⚠️ **参数只在 custom 档生效**（v10 的 `glassValue`：inherit 读全局 / off 读最实）。
+//    侧栏「详细玻璃调节」的胶囊行是**旧"值即状态"时代**留下的，没有独立配置开关 ⇒ 一调
+//    参数就必须把该面推进 custom，否则写进去的值被 inherit 档忽略、控件变成死旋钮
+//    （实测：侧栏拖「胶囊雾化」30px，画面仍是 8px）。其余调用点（卡片 / 独立配置行）
+//    本来就只在 custom 档渲染；已经是 custom 时不写第二次。
 function onGlassChildParam(id, param, value, live) {
   const s = typeof GLASS_SURFACES !== "undefined"
     ? GLASS_SURFACES.find((x) => x.id === id)
     : null;
   const key = (s && s.params && s.params[param] && s.params[param].key) || childGlassKey(id, param);
+  const mode = selection.glassMode;
+  if (s && s.params && s.params[param] && (!mode || mode[id] !== "custom")) {
+    setSetting("glassMode", Object.assign({}, mode, { [id]: "custom" }));
+  }
   commitLiveSetting(key, value, live === true);
 }
 
@@ -78,7 +87,10 @@ function glassZoneSeed(id, spec) {
     out.transparency = Math.round((1 - a) * 100); out.blur = gB;
   } else if (spec.seed === "chat") {
     out.fidelity = Number(selection.glassFidelity);
-    out.color = (typeof panelGlassPair === "function" && panelGlassPair(selection).light) || "#ffffff";
+    // ⚠️ 底色**故意不 seed**：`conversationColor` 是**单值**（同一色喂给浅/深两支），而
+    // 跟随态是按主题分取的 `glassColor` 对。取 light 侧写进去 ⇒ 深色主题下点「自定义」
+    // 会把 dark 支从深色玻璃色改成浅色（实测 #0d1524 → #ffffff，正是本 PR 想消灭的跳变）。
+    // 留空 = 自定义仍跟随主题对（`hasOwnValue("") === false`），用户自己点色板才分叉。
   }
   return out;
 }
@@ -93,7 +105,11 @@ function glassZoneSeed(id, spec) {
  *   · 有策略的面：off = policy native，其余 = auto；参数不动（可逆）
  *   · 对话框：off = thinkingNative，其余 = false（「正文原生」是它的关法）
  *   · 其余面（含胶囊）：off = `glassMode[id]='off'`（第三态），参数不动
- *   · **首次** 进入 custom：从跟随的有效值 seed 一次，避免"点自定义就跳变"
+ *   · 进入 custom：从跟随的有效值 seed，避免"点自定义就跳变"。
+ *     ⚠️ 这是**每次**从跟随回来都会发生（不是"只有第一次"）：跟随 → 自定义会把上次存下的
+ *     自定义参数覆盖成当前跟随值。取舍是刻意的 —— 保证"点自定义那一刻画面不跳"优先于
+ *     "保留上次调参"；与 off → custom 的"参数原样保留"（只在参数全为零的旧归零态才 seed）
+ *     是两条不同的语义，别把这里的「每次」当成笔误。
  */
 function onGlassZoneMode(id, mode) {
   const z = glassZoneSpec(id);

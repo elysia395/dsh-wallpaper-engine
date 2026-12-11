@@ -1616,6 +1616,8 @@ const mode = (on) => ({
   },
 });
 const run = (body, patch) => { const b = makeSandbox(body); b.call(Object.assign({}, BASE, patch)); return b; };
+/** 同 `run`，但换一份基准 selection（用于「深浅玻璃色不同」这类必须另起基准的判据）。 */
+const runOn = (body, patch, base) => { const b = makeSandbox(body); b.call(Object.assign({}, base || BASE, patch)); return b; };
 // CSS 内层兜底的**单层链**解析：`var(--we-<面>-x, var(--we-global, lit))` ⇒ 没被 JS 写出的
 // 变量实际取到哪个值。这是第 ⑫ 组"与管道形状解耦"的关键：R2 把这些兜底删掉之后该组不用改。
 const FALLBACK = new Map();
@@ -3386,14 +3388,25 @@ console.log('\nP2 面级三态：一次写盘 + 一次 emit');
   const mk = (sel) => {
     const writes = [];
     let emits = 0;
-    const mod = new Function('selection', 'setSetting', 'emit', 'childGlassKey', 'GLASS_SURFACES', 'panelGlassPair',
-      HANDLERS + '\nreturn { onGlassZoneMode, onGlassZonesFollowAll };')(
+    // `panelGlassPair` 按 schema 的口径从 selection 派生（light/dark 可不同）—— 固定返回同色
+    // 会把"跟随按主题分取 / 自定义单值"这条差异测没（chat 底色种子的 P0 判据因此漏过）。
+    const pairOf = (s) => {
+      const raw = s && s.glassColor;
+      if (typeof raw === 'string') return { light: raw, dark: raw };
+      if (!raw || typeof raw !== 'object') return { light: '', dark: '' };
+      const light = typeof raw.light === 'string' ? raw.light : '';
+      const dark = typeof raw.dark === 'string' ? raw.dark : '';
+      return { light: light || dark, dark: dark || light };
+    };
+    const mod = new Function('selection', 'setSetting', 'emit', 'childGlassKey', 'GLASS_SURFACES', 'panelGlassPair', 'commitLiveSetting',
+      HANDLERS + '\nreturn { onGlassZoneMode, onGlassZonesFollowAll, onGlassChildParam };')(
       sel,
       (k, v) => { writes.push([k, v]); },
       () => { emits++; },
       SCHEMA.childGlassKey,
       SCHEMA.GLASS_SURFACES,
-      () => ({ light: '#ffffff', dark: '#ffffff' }));
+      (s) => pairOf(s || sel),
+      (k, v, live) => { writes.push([k, v]); if (live !== true) emits++; });
     return { mod, writes, get emits() { return emits; }, sel };
   };
   const writeOf = (writes, key) => (writes.find(([k]) => k === key) || [])[1];
@@ -3463,20 +3476,44 @@ console.log('\nP2 面级三态：一次写盘 + 一次 emit');
   }
   // ⑦ seed 等价性：首次「自定义」写进去的值，必须让 writer 输出与「跟随」逐字节相同
   //（否则用户点自定义就会看到画面跳一下 —— 这正是这次审计的 P0 问题）。
+  // ⚠️ 基准必须用**深浅不同的玻璃色** + 空的 conversationColor：跟随态按主题分取
+  // （light/dark 两支），自定义色是单值 —— 旧实现把 light 侧写进种子，深色档就会跳色；
+  // 用标量同色（BASE 原样）这条判据在结构上测不出来。
   {
     const faces = ['settingsWindow', 'conversation', 'thinkingTrigger', 'floaters', 'filePreview', 'hoverCard', 'sidebarContent', 'capsule'];
+    const ASYM = Object.assign({}, BASE, {
+      glassColor: { light: '#ffffff', dark: '#0d1524' },
+      conversationColor: '',
+    });
     const diffs = [];
-    const follow = glassSnapOf(run(effectsBody, {}));
+    const follow = glassSnapOf(runOn(effectsBody, {}, ASYM));
     for (const id of faces) {
-      const box = mk(JSON.parse(JSON.stringify(BASE)));
+      const box = mk(JSON.parse(JSON.stringify(ASYM)));
       box.mod.onGlassZoneMode(id, 'custom');
       const patch = {};
       for (const [k, v] of box.writes) patch[k] = v;
-      const custom = glassSnapOf(run(effectsBody, patch));
+      const custom = glassSnapOf(runOn(effectsBody, patch, ASYM));
       if (JSON.stringify(follow) !== JSON.stringify(custom)) diffs.push(id);
     }
-    check('⑦ 首次自定义 = 跟随（seed 等价性，含胶囊）',
+    check('⑦ 首次自定义 = 跟随（seed 等价性，含胶囊；含深浅分档的玻璃色）',
       diffs.length === 0, diffs.length ? '跳变：' + diffs.join(', ') : faces.length + ' 个面 seed 后与跟随逐字节相同');
+  }
+  // ⑧ 侧栏「详细玻璃调节」的胶囊行：旧"值即状态"时代留下的两行没有独立配置开关，
+  // 参数只在 custom 档被 writer 读取 ⇒ 调参必须先把该面推进 custom，否则是死旋钮。
+  {
+    const box = mk({ glassMode: {}, capsuleBlur: 8, capsuleColor: '#ffffff', glassAlpha: 60, blur: 0 });
+    box.mod.onGlassChildParam('capsule', 'blur', 12, false);
+    const mode = writeOf(box.writes, 'glassMode');
+    check('⑧ 侧栏胶囊调参自动进入 custom（否则参数被 inherit 档忽略、控件无效）',
+      box.emits === 1 && writeOf(box.writes, 'capsuleBlur') === 12
+        && mode && mode.capsule === 'custom',
+      'emit=' + box.emits + ' writes=' + JSON.stringify(box.writes));
+    // 已经是 custom 时不再重复写 glassMode（一次交互只落两个键：值 + 必要时模式）。
+    const box2 = mk({ glassMode: { capsule: 'custom' }, capsuleBlur: 8, capsuleColor: '#ffffff' });
+    box2.mod.onGlassChildParam('capsule', 'blur', 20, false);
+    check('⑧b 已是 custom 时调参不重复写模式（只写值 + 一次 emit）',
+      box2.emits === 1 && box2.writes.length === 1 && writeOf(box2.writes, 'capsuleBlur') === 20,
+      'emit=' + box2.emits + ' writes=' + JSON.stringify(box2.writes));
   }
 }
 

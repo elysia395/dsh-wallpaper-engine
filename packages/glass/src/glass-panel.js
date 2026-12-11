@@ -304,12 +304,15 @@ function renderAppearanceGlassSection(ctx) {
         short: weT("胶囊"),
         customized: true,
         rows: [
+          // v10：胶囊参数只在 `glassMode.capsule === 'custom'` 档生效。这行是侧栏「详细玻璃
+          // 调节」的遗留（没有独立配置开关）⇒ 走 onGlassChildParam，它在写值前把该面推进
+          // custom（见 src/client/handlers/settings-toggle-handlers.js 的注释），否则滑杆是死旋钮。
           SliderRow(weT("胶囊雾化"), 0, 60, 1,
-            sel.capsuleBlur, onCapsuleBlur, "px", "capsule-blur", {
+            sel.capsuleBlur, (v, live) => onGlassChildParam("capsule", "blur", v, live), "px", "capsule-blur", {
             tooltip: weT("正文里新会话按钮、导航按钮的模糊半径 —— 越大越像磨砂玻璃。只在这些胶囊吃玻璃（思考块液态玻璃开着）时生效；0 = 关掉雾化。"),
           }),
           swatchRow(weT("胶囊颜色"), GLASS_COLOR_PRESETS,
-            sel.capsuleColor, onCapsuleColor, {
+            sel.capsuleColor, (v, live) => onGlassChildParam("capsule", "color", v, live), {
             key: "capsule-color",
             resetValue: "#ffffff",
             resetLabel: weT("重置"),

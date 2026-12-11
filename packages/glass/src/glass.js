@@ -492,8 +492,13 @@ function applyGlass(selection, s, options) {
     ["thinkingTrigger", "data-we-off-thinking-trigger"],
     ["capsule", "data-we-off-capsule"],
   ]) {
-    if (glassModeOf(id) === "off") document.body.setAttribute(attr, "on");
-    else document.body.removeAttribute(attr);
+    // 同值 `setAttribute` 也会产生 MutationRecord（玻璃表面观察者会因此再排一轮）——
+    // 与上面几条门控同一个 `glassBodyAttrIs` 判据；`removeAttribute` 对不存在的属性是空操作。
+    if (glassModeOf(id) === "off") {
+      if (!glassBodyAttrIs(attr, "on")) document.body.setAttribute(attr, "on");
+    } else {
+      document.body.removeAttribute(attr);
+    }
   }
 
 }
