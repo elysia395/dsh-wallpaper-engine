@@ -537,43 +537,62 @@ function renderAppearanceGlassSection(ctx) {
     );
   };
 
-  // 分组渲染：展开态按「工作台 / 对话与正文 / 浮层与卡片」分段；单卡态也保留组名，
-  // 让用户在侧栏切换分区时知道自己落在了哪一组。
-  const renderZoneGroups = (zones) => {
+  // 分组渲染：展开态按「工作台 / 对话与正文 / 浮层与卡片」分段；单卡态的组名已经由
+  // 上方 tab 行承担，不能再画一次（否则同一组名出现两遍）。
+  const renderZoneGroups = (zones, withTitles) => {
     const out = [];
     for (const g of ZONE_GROUPS) {
       const list = zones.filter((z) => z.group === g.id);
       if (!list.length) continue;
-      out.push(React.createElement("div", { className: "we-pmx-subgroup-title", key: "zg-" + g.id }, g.label));
+      if (withTitles) out.push(React.createElement("div", { className: "we-pmx-subgroup-title", key: "zg-" + g.id }, g.label));
       for (const z of list) out.push(buildPrismuxZoneCard(z));
     }
     return out;
   };
-  // 分组 tab 条：分组不只作用于卡片，也作用于**导航**（否则单区模式下仍是 8 个平铺标签）。
-  const renderZoneTabs = (zones, activeId, onPick) => ZONE_GROUPS.flatMap((g) => {
-    const list = zones.filter((z) => z.group === g.id);
-    if (!list.length) return [];
-    return [
-      React.createElement("span", { className: "we-pmx-zones-more-lbl", key: "tab-g-" + g.id }, g.label),
-      ...list.map((z) => React.createElement("button", {
-        key: z.id,
-        type: "button",
-        role: "tab",
-        "aria-selected": z.id === activeId ? "true" : "false",
-        className: "we-pmx-zone-tab"
-          + (z.id === activeId ? " is-active" : "")
-          + (z.customized ? " is-custom" : ""),
-        title: z.hint || z.short,
-        onClick: () => onPick(z.id),
+  // 所有分区按钮统一成「本组最宽标签」的宽度：中文下最宽是「触发回执」（4 字）。
+  // 用 em 估算（CJK=1em，西文≈0.56em）而不是量 DOM —— 面板渲染函数不跑 effect，
+  // 这样 SSR / 测试挂载台也能得到同一份宽度；`+34px` 留给圆点、间距、内边距和边框。
+  const zoneTabWidth = (zones) => {
+    const widthEm = (text) => Array.from(String(text || "")).reduce((n, ch) =>
+      n + (/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 1 : 0.56), 0);
+    const maxEm = zones.reduce((n, z) => Math.max(n, widthEm(z.short)), 2);
+    return "calc(" + maxEm.toFixed(2) + "em + 34px)";
+  };
+  // 分组 tab 条：每个分组一行，组名靠左、该组的面靠右（单区模式下也保持三行结构）。
+  const renderZoneTabs = (zones, activeId, onPick) => {
+    const tabWidth = zoneTabWidth(zones);
+    return ZONE_GROUPS.flatMap((g) => {
+      const list = zones.filter((z) => z.group === g.id);
+      if (!list.length) return [];
+      return React.createElement("div", {
+        className: "we-pmx-zone-row",
+        key: "tab-g-" + g.id,
+        role: "presentation",
       },
-        React.createElement("span", {
-          className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
-          "aria-hidden": "true",
-        }),
-        React.createElement("span", null, z.short),
-      )),
-    ];
-  });
+        React.createElement("span", { className: "we-pmx-zone-row-label" }, g.label),
+        React.createElement("div", { className: "we-pmx-zone-row-tabs", role: "presentation" },
+          list.map((z) => React.createElement("button", {
+            key: z.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": z.id === activeId ? "true" : "false",
+            className: "we-pmx-zone-tab"
+              + (z.id === activeId ? " is-active" : "")
+              + (z.customized ? " is-custom" : ""),
+            title: z.hint || z.short,
+            style: { width: tabWidth },
+            onClick: () => onPick(z.id),
+          },
+            React.createElement("span", {
+              className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
+              "aria-hidden": "true",
+            }),
+            React.createElement("span", null, z.short),
+          )),
+        ),
+      );
+    });
+  };
 
   const prismuxPinnedZones = [];
   const prismuxExtraZones = [];
@@ -912,7 +931,7 @@ function renderAppearanceGlassSection(ctx) {
               },
                 renderZoneTabs(betaMore, betaActiveId, onSelectGlassZone),
               ),
-              renderZoneGroups(betaVisibleMore),
+              renderZoneGroups(betaVisibleMore, expandAllZones),
             ),
             React.createElement("details", { className: "we-picker__adv-fold", key: "beta-glass-adv-fold" },
               React.createElement("summary", null, weT("对话区与高级兼容")),
@@ -1051,19 +1070,22 @@ function renderAppearanceGlassSection(ctx) {
               prismuxExtraZones.length > 0 && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "we-pmx-zones-more-head" },
                   React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("其他区域玻璃")),
-                  typeof onGlassZonesFollowAll === "function"
-                    && React.createElement("button", {
-                      type: "button",
-                      className: "we-pmx-zones-expand-btn",
-                      onClick: () => onGlassZonesFollowAll(prismuxExtraZones.map((z) => z.id)),
-                    }, weT("全部跟随全局")),
-                  interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
-                    && React.createElement("button", {
-                      type: "button",
-                      className: "we-pmx-zones-expand-btn",
-                      "aria-expanded": expandAllZones ? "true" : "false",
-                      onClick: () => onToggleGlassZonesExpandAll(),
-                    }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: prismuxExtraZones.length })),
+                  // 两个动作收进右侧容器：标签占左，按钮彼此贴近（不再被 space-between 拉开）。
+                  React.createElement("div", { className: "we-pmx-zones-more-actions" },
+                    typeof onGlassZonesFollowAll === "function"
+                      && React.createElement("button", {
+                        type: "button",
+                        className: "we-pmx-zones-expand-btn",
+                        onClick: () => onGlassZonesFollowAll(prismuxExtraZones.map((z) => z.id)),
+                      }, weT("全部跟随全局")),
+                    interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
+                      && React.createElement("button", {
+                        type: "button",
+                        className: "we-pmx-zones-expand-btn",
+                        "aria-expanded": expandAllZones ? "true" : "false",
+                        onClick: () => onToggleGlassZonesExpandAll(),
+                      }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: prismuxExtraZones.length })),
+                  ),
                 ),
                 !expandAllZones && React.createElement("div", {
                   className: "we-pmx-zones-grid" + (sidebarSurface ? " is-compact" : ""),
@@ -1072,7 +1094,7 @@ function renderAppearanceGlassSection(ctx) {
                 },
                 renderZoneTabs(prismuxExtraZones, activeExtraId, onSelectGlassZone),
                 ),
-                renderZoneGroups(visibleExtraZones),
+                renderZoneGroups(visibleExtraZones, expandAllZones),
               ),
             )
           : (contentOverrideRows.length > 0 || sidebarSurface) && React.createElement("div", { className: "we-pmx-subgroup", key: "gz-override-group" },
