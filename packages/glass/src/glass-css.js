@@ -674,7 +674,7 @@ const CSS_GLASS = `
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
       0 12px 40px rgba(0, 0, 0, var(--we-glass-shadow, 0.12));
   }
-  /* ── 思考触发条（TurnTriggerNodeView，DOM 锚点 section[data-turn-trigger]）──────────
+  /* ── 轮次触发回执（TurnTriggerNodeView，DOM 锚点 section[data-turn-trigger]）──────────
      ⚠️ 门 = 上游的「思考块液态玻璃」（属性 data-we-thinking-glass，默认关）：这一面是它
      **门下的**一员 —— 开关关着时下面整组不生效（宿主令牌不被接管、模糊不挂）⇒ 「关 = 逐字节
      现状」。与推理面不同：推理面「清底 + 无霜」（见上面那组），触发条**不清底、吃玻璃**
@@ -806,11 +806,11 @@ const CSS_GLASS = `
 
   /* Reasoning and file bars are fully clear; message fences and tool
      results use glass plates. Inner bodies never stack another background. */
-  body[data-we-glass-page][data-we-thinking-glass] {
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] {
     --dsw-alias-markdown-inline-code: var(--we-capsule-glass-fill);
   }
-  /* ⚠️ [data-turn-trigger]（思考触发条）**不在本组**：本仓把它做成了一个吃玻璃、可独立配置的
-     面（见上面「思考触发条」那一节 —— 接管宿主专属令牌 + 模糊载体，同在 data-we-thinking-glass
+  /* ⚠️ [data-turn-trigger]（轮次触发回执）**不在本组**：本仓把它做成了一个吃玻璃、可独立配置的
+     面（见上面「轮次触发回执」那一节 —— 接管宿主专属令牌 + 模糊载体，同在 data-we-thinking-glass
      门下）。两者"门共用、这面例外" ⇒ 推理面清底、触发条吃玻璃。 */
   body[data-we-glass-page][data-we-thinking-glass] [data-vcp-reasoning],
   body[data-we-glass-page][data-we-thinking-glass] [data-changed-files],
@@ -915,7 +915,9 @@ const CSS_GLASS = `
   /* The two chat navigation buttons reuse capsule mist and frost.
      Local fill tokens preserve native hover/disabled states and hit areas. */
   body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-dsh-navbar] > button[data-vlln-load-older],
-  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="conversation.view"] button[class*="_toBottom"] {
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-conversation-scroll] [class*="_older"] button,
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="conversation.view"] button[class*="_toBottom"],
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-conversation-scroll] button[class*="_toBottom"] {
     --dsw-alias-bg-layer-2: var(--we-capsule-glass-fill);
     --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--we-capsule-glass-fill) 96%, white);
     --dsw-alias-button-floating-fill: var(--we-capsule-glass-fill);
@@ -925,18 +927,23 @@ const CSS_GLASS = `
   }
   /* The sidebar's new-session button uses the same thin capsule glass.
      Scope the expanded button; keep its label, shortcut and collapsed state. */
-  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] :not([class*="_collapsed"]) > button[class*="_newSession"] {
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] :not([class*="_collapsed"]) > button[class*="_newSession"],
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] [class*="_newSessionRow"] button[class*="_newSession"] {
     background: var(--we-capsule-glass-fill) !important;
     border-color: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.14)) !important;
     -webkit-backdrop-filter: blur(var(--we-inline-code-blur, 8px)) saturate(var(--we-saturate, 1.3)) brightness(var(--we-glass-brightness, 1.04));
     backdrop-filter: blur(var(--we-inline-code-blur, 8px)) saturate(var(--we-saturate, 1.3)) brightness(var(--we-glass-brightness, 1.04));
   }
-  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] :not([class*="_collapsed"]) > button[class*="_newSession"]:hover {
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] :not([class*="_collapsed"]) > button[class*="_newSession"]:hover,
+  body:not([data-we-off-capsule])[data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] [class*="_newSessionRow"] button[class*="_newSession"]:hover {
     background: color-mix(in srgb, var(--we-capsule-glass-fill) 96%, white) !important;
   }
   body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] :not([class*="_collapsed"]) > button[class*="_newSession"],
+  body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-slot="sidebar"] [class*="_newSessionRow"] button[class*="_newSession"],
   body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-dsh-navbar] > button[data-vlln-load-older],
-  body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-slot="conversation.view"] button[class*="_toBottom"] {
+  body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-conversation-scroll] [class*="_older"] button,
+  body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-slot="conversation.view"] button[class*="_toBottom"],
+  body:not([data-we-off-capsule])[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-conversation-scroll] button[class*="_toBottom"] {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
@@ -1999,7 +2006,7 @@ const CSS_GLASS = `
     --dsw-alias-button-elevated-fill: var(--we-panel-color, #ffffff);
     --dsw-specific-selector: var(--we-panel-color, #ffffff);
   }
-  /* 思考触发条（本仓新增面，见上面「思考触发条」那一节）：它的底色**本来就**由宿主读那个
+  /* 轮次触发回执（本仓新增面，见上面「轮次触发回执」那一节）：它的底色**本来就**由宿主读那个
      专属令牌 ⇒ 回退档把令牌钉回不透明面板色（--we-panel-color 是主题感知的：浅 #ffffff /
      深 #1e1f26），模糊没了也不会"过透"。hover 档一并钉回同色 —— 与上面三个 layer 令牌在
      回退档统一成同一色的口径一致（降级档不保留悬停反馈，优先保可读）。

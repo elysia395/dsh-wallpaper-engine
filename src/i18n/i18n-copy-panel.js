@@ -248,7 +248,7 @@ const WE_I18N_EN_PANEL = {
   "原生": "Native",
   "对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）": "Keep the conversation area translucent: the wallpaper shows through panels and code blocks (no frost)",
   "思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸": "Clear thinking/file backgrounds, glass inline capsules and seven tool-result types; code blocks follow glass opacity",
-  "消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用": "Message content (bubbles, code blocks, thinking areas) returns to DSH’s native opaque surfaces; the composer and canvas keep their glass with the wallpaper showing through; capsule and thinking-trigger fine-tuning is suspended in this gear",
+  "消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用": "Message content (bubbles, code blocks, thinking areas) returns to DSH’s native opaque surfaces; the composer and canvas keep their glass with the wallpaper showing through; capsule and turn-trigger fine-tuning is suspended in this gear",
   "侧栏液态玻璃": "Sidebar liquid glass",
   "dsh-better-sidebar 侧栏毛玻璃适配": "Frosted-glass adaptation for the dsh-better-sidebar sidebar",
   "dsh-better-sidebar 侧栏（文件 / 终端 / Git 等面板）的毛玻璃适配；关闭则恢复其原生外观": "Frosted-glass adaptation for the dsh-better-sidebar sidebar (Files, Terminal, Git and other panels); turn off to restore its native look",

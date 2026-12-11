@@ -23,7 +23,7 @@ const WE_I18N_EN_GLASS = {
   "浮层": "Floaters",
   "文件预览": "File preview",
   "悬停卡": "Hover card",
-  "思考条": "Thinking bar",
+  "触发回执": "Turn trigger",
   "透镜折射与追光（实验）": "Lens refraction and pointer light (experimental)",
   "按区域设置折射与追光": "Refraction and pointer light by area",
   "追光形状": "Pointer light shape",
@@ -136,10 +136,10 @@ const WE_I18N_EN_GLASS = {
   "悬停卡玻璃·玻璃透明度": "Hover card glass · glass opacity",
   "悬停卡玻璃·雾化": "Hover card glass · blur",
   "鼠标悬停时宿主弹出的信息卡（提交行详情等）": "The info card the host pops up on hover (commit row details and the like)",
-  "思考触发条玻璃·独立配置": "Thinking trigger glass · independent config",
-  "思考触发条玻璃·玻璃透明度": "Thinking trigger glass · glass opacity",
-  "思考触发条玻璃·雾化": "Thinking trigger glass · blur",
-  "对话里「思考过程」那一行的入口条": "The entry row for the thinking-process line in a conversation",
+  "触发回执玻璃·独立配置": "Turn trigger glass · independent config",
+  "触发回执玻璃·玻璃透明度": "Turn trigger glass · glass opacity",
+  "触发回执玻璃·雾化": "Turn trigger glass · blur",
+  "自动继续 / 定时任务 / 子代理 / Webhook 等非人工发起的轮次上方那一条；普通对话没有": "The receipt row above a turn started by auto-continue, schedule, subagent, webhook, etc.; absent in ordinary chats",
   "内部错误：这个子界面缺少文案": "Internal error: this sub-UI has no copy",
   "打开后**紧接在本行下方**出现这一项自己的独立配置，**完全覆盖**上面的全局配置；关闭则回到继承全局": "When on, this item’s own independent config appears **directly below this row** and **fully overrides** the global config above; when off it goes back to inheriting the global one.",
   "打开后**紧接在本行下方**出现左侧栏自己的两项（玻璃透明度 / 雾化），**完全覆盖**「玻璃 UI」里的全局配置；关闭则回到继承全局。": "When on, the left sidebar’s own two controls (glass opacity / blur) appear **directly below this row** and **fully override** the global config in Glass UI; when off it goes back to inheriting the global one.",
@@ -510,7 +510,7 @@ const WE_I18N_EN_GLASS = {
   "透明度": "Opacity",
   "保真度": "Fidelity",
   "底色": "Base color",
-  "行内代码、新会话与导航按钮的雾底": "Fog base for inline code, new-session and nav buttons",
+  "底色：行内代码 / 滚动条；雾化：新会话 / 加载更早 / 回到底部": "Tint: inline code / scrollbar; blur: new session / load older / back to bottom",
 };
 
 export { WE_I18N_EN_GLASS };

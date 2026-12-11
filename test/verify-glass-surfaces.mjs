@@ -114,17 +114,25 @@ const SURFACES = [
     anchors: ['[data-question-key]', '[data-plan-review-key]', '[data-approval-key]'], tier: 'global',
   },
   {
-    id: 'conversation-thinking-trigger', label: '思考触发条',
+    id: 'conversation-thinking-trigger', label: '轮次触发回执',
     anchors: ['[data-turn-trigger]'], tier: 'private',
     why: '宿主把它画成不透明代码块底色（锚点已核实：DSH 的 TurnTriggerNodeView 渲染 `section[data-turn-trigger]`，'
       + '且给它**专属底色令牌** `--dsw-alias-turn-trigger-bg` / `-hover`）。本仓的接法 = **接管那两个令牌**'
-      + '（含 hover 档）+ 在锚点元素上加模糊载体，见 styles.js「思考触发条」那一节。'
-      + '⚠️ 它现在是**可独立配置的面**：「思考触发条玻璃·独立配置」（注册表 id `thinkingTrigger`，'
+      + '（含 hover 档）+ 在锚点元素上加模糊载体，见 styles.js「轮次触发回执」那一节。'
+      + '⚠️ 它现在是**可独立配置的面**：「触发回执玻璃·独立配置」（注册表 id `thinkingTrigger`，'
       + '参数 transparency / blur）⇒ `glass.js` 写 `--we-thinking-trigger-blur` / `-alpha` 两个私有变量 ⇒ 档位 private。'
       + '⚠️ v1.3.0 追版收敛（本面**兑现了上游登记的 pending 面**）：上游 #134 给同一锚点的口径是'
       + '「与推理面一起清底 + 无霜」，门是 `data-we-thinking-glass`（默认关）。本次两条线合并为'
       + '**共用同一道门、本面从"清底"那一组里摘出来**（它吃玻璃而不是变透明）⇒ 关着开关时本面的'
       + '令牌接管与模糊都不生效（= 逐字节现状），开着时才吃玻璃。面板行也随之只在开关打开时渲染。',
+  },
+  {
+    id: 'conversation-capsule-bars', label: '胶囊按钮与微条',
+    anchors: ['[data-conversation-scroll]'], tier: 'private',
+    why: '胶囊玻璃作用在滚动条拇指、新会话按钮、加载更早、回到底部。当前宿主的「加载更早」不再有'
+      + ' `data-vlln-load-older`，实际锚点是 `[data-conversation-scroll] [class*="_older"] button`；'
+      + '「回到底部」也以 `[data-conversation-scroll]` 为稳定祖先（`[data-slot="conversation.view"]` 仅作兼容）。'
+      + '新会话按钮在侧栏 `[data-slot="sidebar"]` 的 `_newSessionRow` 内。',
   },
   {
     id: 'left-sidebar-override', label: '左侧栏液态玻璃',
@@ -197,7 +205,7 @@ const SURFACES = [
     // 认领 `[data-turn-trigger]`（那一条改由上面的 conversation-thinking-trigger 认领 ——
     // 触发条吃玻璃，本面只管推理区/文件卡/工具结果等的清底与玻璃）。
     // 它没有按面私有变量 —— 直接吃全局釉层变量 ⇒ tier global，不进 ④ 组接线对账。
-    why: '思考触发条 / 推理面的玻璃化（默认关，保持黑底可读性）；合并 #132 时随登记表'
+    why: '轮次触发回执 / 推理面的玻璃化（默认关，保持黑底可读性）；合并 #132 时随登记表'
       + ' 补入，因为它的两个 vcp 锚点在 CSS 里已被玻璃声明引用而无人认领。',
   },
 ];
@@ -221,7 +229,7 @@ const PRIVATE_VARS = {
     '--we-sidebar-saturate', '--we-sidebar-tint'],
   'official-right-panel': ['--we-sidebar-blur', '--we-sidebar-color', '--we-sidebar-sheen',
     '--we-sidebar-saturate', '--we-sidebar-tint'],
-  // ── W2/W3/W4/§10.27 起逐面独立的三个"玻璃 UI 子项"与新增的思考触发条 ──────────
+  // ── W2/W3/W4/§10.27 起逐面独立的三个"玻璃 UI 子项"与新增的轮次触发回执 ──────────
   // ⚠️ 这四组**曾经漏登记**：它们早就有了私有变量（`glass.js` 写、样式表读），
   //    但档位一直写着 `global`/`why` 写着"接线未完成" ⇒ 第 ③ 组当时**看不见**这种
   //    不一致（旧判据只查"标了 private 的面必须有组"，没有反向的"标了 global 的面
@@ -234,6 +242,8 @@ const PRIVATE_VARS = {
   // 标题栏：与左栏完全同构的一组按面变量（glass.js 写、CSS 读）。
   'titlebar-override': ['--we-titlebar-blur', '--we-titlebar-alpha'],
   'conversation-thinking-trigger': ['--we-thinking-trigger-blur', '--we-thinking-trigger-alpha'],
+  // 胶囊：底色（行内代码 / 滚动条）与雾化（三个按钮）两组私有变量。
+  'conversation-capsule-bars': ['--we-capsule-tint-rgb', '--we-inline-code-blur'],
 };
 
 /** 枚举时排除的标记：它们标记**状态**（开/关态、主题、平台），不是"一个面"。 */
@@ -3527,7 +3537,7 @@ console.log('\nP3 off 显式化：第三态 / 等价性 / 迁移');
 }
 
 // ═══ 区域真原生门控（v10）：off 档必须让该面的整组规则不匹配 ══════════════════════
-// 三个值关面（浮层 / 思考触发条 / 胶囊）在 off 档挂 `data-we-off-*`；对应规则必须带
+// 三个值关面（浮层 / 轮次触发回执 / 胶囊）在 off 档挂 `data-we-off-*`；对应规则必须带
 // `:not([data-we-off-*])`，否则"关闭"只是把 alpha 调到最小，仍然是半透明玻璃。
 console.log('\n区域真原生门控（floaters / thinking-trigger / capsule）');
 {
@@ -3535,7 +3545,7 @@ console.log('\n区域真原生门控（floaters / thinking-trigger / capsule）'
   const CASES = [
     { zone: 'floaters', anchor: /\.we-(update-notice|repo-panel)|\[data-install-registry\]|\.we-perf-float(?![)])/, main: /data-we-glass-floaters/ },
     { zone: 'thinking-trigger', anchor: /\[data-turn-trigger\]|turn-trigger/, main: /data-we-thinking-glass/ },
-    { zone: 'capsule', anchor: /_newSession|\[data-vlln-load-older\]|button\[class\*="_toBottom"\]|data-conversation-scroll.*scrollbar-thumb/, main: /data-we-thinking-glass/ },
+    { zone: 'capsule', anchor: /_newSession|_older|\[data-vlln-load-older\]|button\[class\*="_toBottom"\]|data-conversation-scroll.*scrollbar-thumb/, main: /data-we-thinking-glass/ },
   ];
   const missing = (list, c) => list
     .filter((r) => c.anchor.test(r.header) && c.main.test(r.header) && !r.header.includes(':not([data-we-off-' + c.zone + '])'))
@@ -3545,6 +3555,11 @@ console.log('\n区域真原生门控（floaters / thinking-trigger / capsule）'
     bad.length === 0, bad.length ? bad.join(' | ') : CASES.length + ' 个面全部有排他门');
   const gatedCount = rules.filter((r) => /:not\(\[data-we-off-(floaters|thinking-trigger|capsule)\]\)/.test(r.header)).length;
   check('门控覆盖面地板：至少 12 条规则被排他门覆盖（防判据空转）', gatedCount >= 12, gatedCount + ' 条');
+  // 行内代码只借胶囊的底色令牌，没有元素级规则 ⇒ 这条 body 令牌必须单独带排他门，
+  // 否则「胶囊关闭」后行内代码仍然带淡色（不是真原生）。
+  const inlineToken = rules.find((r) => r.body.includes('--dsw-alias-markdown-inline-code: var(--we-capsule-glass-fill)'));
+  check('胶囊 off 时行内代码令牌也回退（body 令牌带 :not([data-we-off-capsule])）',
+    Boolean(inlineToken) && inlineToken.header.includes(':not([data-we-off-capsule])'));
   // 负对照：从一条真实规则里摘掉排他门 ⇒ 同一个谓词必须判出
   const victim = rules.filter((r) => /:not\(\[data-we-off-floaters\]\)/.test(r.header) && /\.we-(update-notice|repo-panel)/.test(r.header))[0];
   const mutant = victim ? [{ header: victim.header.replace(':not([data-we-off-floaters])', ''), body: victim.body }] : [];

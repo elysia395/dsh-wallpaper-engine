@@ -143,10 +143,12 @@ function renderAppearanceGlassSection(ctx) {
       alpha: weT("悬停卡玻璃·玻璃透明度"), blur: weT("悬停卡玻璃·雾化"),
     },
     thinkingTrigger: {
-      short: weT("思考条"),
-      hint: weT("对话里「思考过程」那一行的入口条"),
-      indep: weT("思考触发条玻璃·独立配置"),
-      alpha: weT("思考触发条玻璃·玻璃透明度"), blur: weT("思考触发条玻璃·雾化"),
+      short: weT("触发回执"),
+      // 宿主口径：TurnTriggerNodeView 是「这一轮由什么触发」的回执（自动继续 / 定时任务 /
+      // 子代理 / Webhook…），不是「思考过程」那一行；普通人类发起的轮次根本没有这个节点。
+      hint: weT("自动继续 / 定时任务 / 子代理 / Webhook 等非人工发起的轮次上方那一条；普通对话没有"),
+      indep: weT("触发回执玻璃·独立配置"),
+      alpha: weT("触发回执玻璃·玻璃透明度"), blur: weT("触发回执玻璃·雾化"),
     },
   };
 
@@ -170,7 +172,7 @@ function renderAppearanceGlassSection(ctx) {
   // 文案优先取 CHILD_CN 的 hint；既有面与胶囊的说明住下面这张小表。
   const ZONE_HINT = {
     sidebarContent: weT("阅读文件页 / 编辑器 / 终端的底色"),
-    capsule: weT("行内代码、新会话与导航按钮的雾底"),
+    capsule: weT("底色：行内代码 / 滚动条；雾化：新会话 / 加载更早 / 回到底部"),
   };
   const zoneMetaOf = (id, cn) => {
     const s = (typeof GLASS_SURFACES !== "undefined" ? GLASS_SURFACES : []).find((x) => x.id === id);
@@ -222,7 +224,7 @@ function renderAppearanceGlassSection(ctx) {
       React.createElement("div", { className: "we-pmx-zone-seg", role: "group", "aria-label": weT("对话正文") },
         thinkSegPill("off", weT("关闭"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
         thinkSegPill("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-        thinkSegPill("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+        thinkSegPill("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
       ),
     ),
     thinkMode === "glass" ? React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-table-read" },
@@ -736,7 +738,7 @@ function renderAppearanceGlassSection(ctx) {
     // ── 单一面板构建器：除三个置顶面（左栏 / 右栏 / 标题栏，各有总开关）外，
     // 其余面全部从描述符生成；不再有 content / capsule / children 三段特判。──
     const ZONE_SHORT = {
-      settingsWindow: weT("设置窗"), conversation: weT("对话框"), thinkingTrigger: weT("思考条"),
+      settingsWindow: weT("设置窗"), conversation: weT("对话框"), thinkingTrigger: weT("触发回执"),
       floaters: weT("浮层"), filePreview: weT("文件预览"), hoverCard: weT("悬停卡"),
       sidebarContent: weT("内容面"), capsule: weT("胶囊"),
     };
@@ -755,7 +757,10 @@ function renderAppearanceGlassSection(ctx) {
     };
     const zoneVisible = (s) => {
       if (s.id === "sidebarContent") return sel.sidebarGlass === true;
-      if (s.id === "capsule") return sel.thinkingGlass === true && sel.thinkingNative !== true;
+      // 这两个面的效果都挂在 thinking 门内：原生挡下门被摘，卡片留着只会变成死滑杆。
+      if (s.id === "capsule" || s.id === "thinkingTrigger") {
+        return sel.thinkingGlass === true && sel.thinkingNative !== true;
+      }
       return !s.master || sel[s.master] === true;
     };
     for (const s of GLASS_SURFACES) {
@@ -976,7 +981,7 @@ function renderAppearanceGlassSection(ctx) {
                   React.createElement("div", { className: "we-picker__seg" },
                     thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
                     thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
                   ),
                 ),
                 thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
