@@ -123,6 +123,20 @@ in `withMediaCrossOrigin` in `lib/serve.js`.
 > e.g. the sidebar's `backdrop-filter` re-sampling the wallpaper every frame; try lowering the blur to
 > confirm).
 
+**Persisting the wallpaper's own state (Web Storage)**: under the strict sandbox the iframe is an opaque
+origin, so the browser denies `localStorage`; the injected WE shim can only fall back to an **in-memory**
+object, which means the layout / immersion / wardrobe / favourites a wallpaper remembers for itself resets
+on every reopen (or layer rebuild). The host therefore provides a **controlled persistence channel**
+(issue #528): an injected bridge **synchronously** seeds `localStorage` from the snapshot for that
+wallpaper directory (the `/scene-files/<token>/` token), and later writes go through the **same document
+origin** as `POST …/__we-storage` into `<plugin data dir>/web-storage/<token>.json` (key count / key
+length / value length / serialized total bytes are all capped; an over-limit snapshot is rejected
+wholesale, and writes are throttled per token at 20/s → `429`).
+**Sandbox semantics are unchanged** (still `allow-scripts`, no `allow-same-origin`); only `localStorage` is
+persisted, `sessionStorage` remains session-only in memory. When the host rejects a write (over-limit or
+throttled) the bridge logs one warning in the wallpaper console instead of failing silently. Mechanism and
+limits live in the header comments of `lib/web-storage-store.js` and `lib/web-storage-shim.js`.
+
 > **Known limits**: author `fetch`/`XHR` carries `Origin: null` under the opaque origin (the host answers
 > with `Access-Control-Allow-Origin: *`, so ordinary resources load); `wallpaperMediaIntegration` (system
 > Now Playing / cover art) **is** supplied by the host; CSS `:hover` interaction driven by the browser's

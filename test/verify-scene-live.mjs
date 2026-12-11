@@ -1099,6 +1099,128 @@ let mediaEntry;   // C4 复用：C3 里从 inventory 拿到的那条入口 URL
   }
 }
 
+// ── Level C3b: 网页壁纸自身 Web Storage 的受控持久化（issue #528） ─────────────
+// 严格沙箱下 iframe 是不透明源，localStorage 不可用；宿主在 HTML 注入「快照种子 + 持久化
+// localStorage 桥」，写入经 `POST /scene-files/<token>/__we-storage` 落盘（按 token 分文件）。
+// 这里把「注入 → 读种子 → POST 写 → 再注入读到值」整条链在应用源挂载上走一遍，并钉上限。
+console.log('Level C3b — web wallpaper state persistence (host-controlled)');
+{
+  const storeMod = await import(pathToFileURL(join(root, 'lib', 'web-storage-store.js')).href);
+  const shimMod = await import(pathToFileURL(join(root, 'lib', 'web-storage-shim.js')).href);
+
+  // 纯函数层：上限裁决（键数 / 值长 / 类型 / 合法）。
+  check('store: 正常快照（字符串键值）通过',
+    storeMod.sanitizeWebStorage({ alpha: 'one', beta: 'two' }).ok === true);
+  check('store: 非字符串值被拒',
+    storeMod.sanitizeWebStorage({ alpha: 1 }).ok === false);
+  check('store: 超出键数上限被拒',
+    (() => {
+      const many = {};
+      for (let i = 0; i <= storeMod.WEB_STORAGE_MAX_KEYS; i++) many['k' + i] = 'v';
+      return storeMod.sanitizeWebStorage(many).ok === false;
+    })());
+  check('store: 超出值长上限被拒',
+    storeMod.sanitizeWebStorage({ big: 'x'.repeat(storeMod.WEB_STORAGE_MAX_VALUE_LEN + 1) }).ok === false);
+  check('store: 非法 token 不能生成落盘路径',
+    storeMod.webStoragePath('../escape') === '' && storeMod.webStoragePath('good-token_1') !== '');
+
+  // 注入体：种子 + 持久化 localStorage 桥；`</script` 必须被注入点的转义覆盖。
+  const evilSrc = shimMod.webStorageBootstrapSource({ evil: '</script><script>alert(1)</script>' });
+  const escLikeServe = (x) => x.replace(/<\/script/gi, '<\\/script');
+  check('shim: 注入体带种子与 localStorage 覆盖、且不自带未转义的 </script',
+    shimMod.webStorageBootstrapSource({ a: '1' }).indexOf('__weStorageSeed') !== -1
+      && /localStorage/.test(evilSrc) && /__we-storage/.test(evilSrc)
+      && !/<\/script/i.test(escLikeServe(evilSrc)),
+    'escapedClose=' + /<\/script/i.test(escLikeServe(evilSrc)));
+
+  // 集成层：从 inventory 入口 URL 取 token，走应用源挂载。
+  const entryPath = mediaEntry.replace(/^http:\/\/127\.0\.0\.1:\d+/, '');
+  const dirPath = entryPath.replace(/\/[^/]*$/, '');
+  const token = mediaEntry.split('/scene-files/')[1].split('/')[0];
+  const storageUrl = `${dirPath}/__we-storage`;
+  const postStorage = async (url, obj) => {
+    const res = fakeRes();
+    const req = fakeReqBody(url, 'POST', obj);
+    const ret = filesRoute.handler(req, res);
+    if (ret && typeof ret.then === 'function') await ret;
+    await waitRes(res);
+    return res;
+  };
+
+  // 注入段存在且排在 shim 之后（shim 先装内存版，随后被持久化版覆盖）。
+  const preHtml = (await runHandler(filesRoute, entryPath)).__state.body.toString('utf8');
+  check('HTML 注入持久化存储桥（种子 + 覆盖 localStorage，排在 shim 之后）',
+    preHtml.indexOf('data-we-storage="host"') !== -1
+      && preHtml.indexOf('__weStorageSeed') !== -1
+      && preHtml.indexOf('data-we-storage') > preHtml.indexOf('data-we-shim'),
+    'storage=' + (preHtml.indexOf('data-we-storage') !== -1));
+
+  // 写入 → 再取 HTML，种子应带上刚才的键值（跨「重开 / 层重建」的等价物 = 重新请求 HTML）。
+  const w1 = await postStorage(storageUrl, { storage: { layout: 'grid', favorites: 'a,b' } });
+  check('POST __we-storage 落盘（200 + ok）',
+    w1.__state.status === 200 && /"ok":true/.test(w1.__state.body.toString('utf8')),
+    'status=' + w1.__state.status + ' body=' + w1.__state.body.toString('utf8').slice(0, 60));
+  check('落盘内容可经 store 读回（按 token 分文件）',
+    storeMod.readWebStorage(token).layout === 'grid'
+      && storeMod.readWebStorage(token).favorites === 'a,b');
+  const seeded = (await runHandler(filesRoute, entryPath)).__state.body.toString('utf8');
+  check('重新请求入口 HTML：种子带上持久化的 localStorage 值',
+    seeded.indexOf('__weStorageSeed') !== -1
+      && seeded.indexOf('"layout":"grid"') !== -1
+      && seeded.indexOf('"favorites":"a,b"') !== -1);
+
+  // 覆盖写（同一键更新）应生效，不做追加式膨胀。
+  await postStorage(storageUrl, { storage: { layout: 'list' } });
+  check('再次写入为整份替换（旧键不再残留）',
+    storeMod.readWebStorage(token).layout === 'list'
+      && !Object.prototype.hasOwnProperty.call(storeMod.readWebStorage(token), 'favorites'));
+
+  // 拒绝面：非对象 / 值非字符串 / 未知 token / GET。
+  const badShape = await postStorage(storageUrl, { storage: 'nope' });
+  check('POST 非对象 storage ⇒ 400', badShape.__state.status === 400, 'status=' + badShape.__state.status);
+  const badValue = await postStorage(storageUrl, { storage: { k: 123 } });
+  check('POST 值非字符串 ⇒ 400', badValue.__state.status === 400, 'status=' + badValue.__state.status);
+  const unknown = await postStorage('/wallpaper-engine/scene-files/bm90LWEtdG9rZW4/__we-storage', { storage: { k: 'v' } });
+  check('POST 未知 token ⇒ 404（不发到任意路径）', unknown.__state.status === 404, 'status=' + unknown.__state.status);
+  const getStorage = await runHandler(filesRoute, storageUrl);
+  check('GET 保留子路径按普通文件处理（无同名文件 ⇒ 404，不误当写通道）',
+    getStorage.__state.status === 404, 'status=' + getStorage.__state.status);
+
+  // `__proto__` 键：普通 `{}` 上它是原型 setter，赋值会被静默吞掉 —— 两侧都必须是 null 原型。
+  const protoPost = await postStorage(storageUrl, JSON.parse('{"storage":{"__proto__":"p","alpha":"a"}}'));
+  check('POST 的 "__proto__" 键不被吞（落盘后读得到）',
+    protoPost.__state.status === 200
+      && storeMod.readWebStorage(token).alpha === 'a'
+      && storeMod.readWebStorage(token)['__proto__'] === 'p',
+    'status=' + protoPost.__state.status);
+
+  // 读侧与写侧同一套上限：手改大的旧文件只丢尾部，既不整份清空，也不把大种子注进 HTML。
+  const manyKeys = {};
+  for (let i = 0; i < 200; i++) manyKeys['key' + i] = 'v';
+  storeMod.writeWebStorage(token, manyKeys);
+  const trimmed = storeMod.readWebStorage(token);
+  check('读侧按同一上限裁剪（≤ 64 键，其余丢弃而不是整份清空）',
+    Object.keys(trimmed).length === storeMod.WEB_STORAGE_MAX_KEYS && trimmed.key0 === 'v',
+    'keys=' + Object.keys(trimmed).length);
+  await postStorage(storageUrl, { storage: {} });   // 复原，C4 还要读这张表
+
+  // 写通道每 token 每秒上限：正常路径 200ms 合并 ≈5 次/秒，20 次/秒是止损线。
+  let throttled = 0;
+  for (let i = 0; i < 30; i += 1) {
+    const r = await postStorage(storageUrl, { storage: { ['k' + i]: 'v' } });
+    if (r.__state.status === 429) throttled += 1;
+  }
+  check('同一 token 高频写入被节流（429）', throttled > 0, '429=' + throttled);
+  await new Promise((resolve) => { setTimeout(resolve, 1100); });   // 让限速窗口过去，别把后面的写入判成 429
+
+  // 数据目录声明：备份/导出按 package.json 的 children 收，漏了 web-storage 就等于丢状态。
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const dataDirChildren = (pkg.dsh && Array.isArray(pkg.dsh.dataDirs) && pkg.dsh.dataDirs[0]
+    && Array.isArray(pkg.dsh.dataDirs[0].children)) ? pkg.dsh.dataDirs[0].children : [];
+  check('package.json dsh.dataDirs 声明 web-storage（备份/导出带得走壁纸状态）',
+    dataDirChildren.some((c) => c && c.path === 'web-storage'));
+}
+
 // ── Level C4: wallpaper media origin (real loopback listener) ───────────────
 // C3 打的是 mock 出来的「应用源挂载」；这一层对**真实 socket** 打一轮：不透明源
 //（Origin: null）能否取到入口、子资源 MIME、OPTIONS 预检、目录围栏、非本路由
@@ -1138,6 +1260,24 @@ console.log('Level C4 — 壁纸媒体源（真实 loopback 监听）');
       check('OPTIONS 预检放行（204 + ACAO *）',
         pre.status === 204 && pre.headers.get('access-control-allow-origin') === '*',
         'status=' + pre.status + ' acao=' + pre.headers.get('access-control-allow-origin'));
+      // 网页壁纸状态写通道：不透明源经真实 socket POST（text/plain 简单请求，无预检），
+      // 落盘后下一次取入口 HTML 应带上刚写入的种子 —— 这条覆盖 Desktop 真正走的媒体源路径。
+      const storeUrl = base + dirPath + '/__we-storage';
+      const wres = await fetch(storeUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain;charset=UTF-8', Origin: 'null' },
+        body: JSON.stringify({ storage: { fromMedia: 'yes' } }),
+        cache: 'no-store',
+      });
+      let wjson = {};
+      try { wjson = await wres.json(); } catch { /* 判据按状态与种子各自判 */ }
+      check('媒体源：不透明源 POST __we-storage 落盘（200 + ACAO *）',
+        wres.status === 200 && wres.headers.get('access-control-allow-origin') === '*' && wjson.ok === true,
+        'status=' + wres.status + ' acao=' + wres.headers.get('access-control-allow-origin'));
+      const afterHtml = await (await fetch(base + entryPath, { cache: 'no-store' })).text();
+      check('媒体源：重新取入口 HTML 带上刚写入的状态种子',
+        afterHtml.indexOf('"fromMedia":"yes"') !== -1,
+        'seeded=' + (afterHtml.indexOf('"fromMedia":"yes"') !== -1));
       const fenced = await fetch(base + dirPath + '/%2e%2e%2f%2e%2e%2fsecret.txt', { cache: 'no-store' });
       const fencedBody = await fenced.text();
       check('媒体源同样受目录围栏保护（403 + 自解释体）',

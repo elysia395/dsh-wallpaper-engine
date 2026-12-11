@@ -61,6 +61,8 @@
     "lib/component-visibility.js",
     "lib/client.js",
     "lib/http-body.js",
+    "lib/web-storage-shim.js",
+    "lib/web-storage-store.js",
     "lib/json-response.js",
     "lib/pkg-read.js",
     "lib/scene-manifest.js",
@@ -181,6 +183,7 @@
           { "path": "overrides", "label": "首帧覆盖", "role": "assets" },
           { "path": "live-frames", "label": "实时帧", "role": "assets" },
           { "path": "thinking", "label": "思考态动图", "role": "assets" },
+          { "path": "web-storage", "label": "网页壁纸状态", "role": "assets" },
           {
             "path": "uploads",
             "id": "uploads",
