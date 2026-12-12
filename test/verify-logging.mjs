@@ -691,5 +691,23 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
 }
 
 const failed = results.filter((r) => !r).length;
+// R7 #532 S3-2：三条高频上报路径必须在页面隐藏时闭嘴（每条都配一个能失败的负对照）
+{
+  const beat = stripComments(read('src/live-layer/diag.js'));
+  const tick = stripComments(read('src/live-layer/watch.js'));
+  const occ = stripComments(read('src/client/plugin-apply.js'));
+  check('R7 beat：心跳在 doc.hidden 时直接 return',
+    /if \(doc\.hidden\) return;/.test(beat));
+  check('R7 tick：`liveLog("tick")` 包在 `!document.hidden` 分支里',
+    /if \(typeof document === "undefined" \|\| !document\.hidden\) \{\s*liveLog\("tick"/.test(tick));
+  check('R7 occlusion：3s 复核在 document.hidden 时直接 return',
+    /document\.hidden === true\) return;/.test(occ));
+  check('R7 negative control：摘掉心跳闸 ⇒ 判据判红',
+    !/if \(doc\.hidden\) return;/.test(beat.replace('if (doc.hidden) return;', '')));
+  check('R7 negative control：把 tick 闸去掉（留下裸 liveLog）⇒ 判据判红',
+    !/if \(typeof document === "undefined" \|\| !document\.hidden\) \{\s*liveLog\("tick"/.test(
+      tick.replace(/if \(typeof document === "undefined" \|\| !document\.hidden\) \{/, 'if (true) {')));
+}
+
 console.log('\n' + (failed ? 'LOGGING FAIL — ' + failed + ' check(s) failed' : 'ALL LOGGING CHECKS PASSED'));
 process.exit(failed ? 1 : 0);

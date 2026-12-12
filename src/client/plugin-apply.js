@@ -175,6 +175,9 @@ function apply(ctx) {
       let ocWatch = 0;
       if (typeof setInterval === "function") {
         ocWatch = setInterval(() => {
+          // #532 S3-2：页面隐藏时不做复核 —— 后台标签页里壁纸本来就不画，`occlusionReason()`
+          // 也只是白算一遍 DOM 几何；回前台由 visibilitychange 那条事件立即补一次判定。
+          if (typeof document !== "undefined" && document.hidden === true) return;
           const now = occlusionReason();
           if (now === lastOcclusion) return;
           lastOcclusion = now;
