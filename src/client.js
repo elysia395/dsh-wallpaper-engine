@@ -1227,9 +1227,7 @@ let idleAwayActive = false;
 // 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格**可见**画面，见 adapterCaps）。
 function occlusionReason() {
   if (selection.pauseOnHidden && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
-  // #525：人离开（空闲到熄屏阈值 / 锁屏）与窗口是否可见无关 —— 桌面壳下这是唯一能命中的
-  // 判据；它让 `isEffectivelyPlaying()` 为假 ⇒ 视频 `pause()`、场景渲染页 `pause()`、
-  // 场景 BGM 停播，Chromium 的 power blocker 才会真正释放（系统才睡得着）。
+  // #525：人离开（空闲到熄屏阈值 / 锁屏）；让 isEffectivelyPlaying() 为假 ⇒ 媒体真的停。
   if (idleAwayActive) return weT("人离开(空闲)");
   if (adapterCaps().blurPause && selection.pauseOnBlur && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
