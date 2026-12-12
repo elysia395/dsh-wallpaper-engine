@@ -16,6 +16,14 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased ("someone left" is now handled on the desktop shell too: idle / lock yields, #525, 2026-12-12)
+
+- **Problem**: in the desktop shell `blurPause` is always false, `pauseOnHidden` only knows minimise/tab switching, and the occlusion recheck only knows "window covered" — "person left, window still in front" had no pause signal. Meanwhile the Edge-compat path keeps a `<video>` in the DOM as a decoder and the scene BGM is a resident `<audio>`: any playing media element makes Chromium hold a `PowerSaveBlocker` (on Windows `SetThreadExecutionState(ES_DISPLAY_REQUIRED)`, which implies `ES_SYSTEM_REQUIRED`), so the idle timer keeps resetting and **the machine never sleeps**. The page cannot know "seconds since last input"; only the host can.
+- **Host**: `GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`. Windows uses `GetLastInputInfo` (P/Invoke shell passed via `-EncodedCommand`, no shipped script) plus the `powercfg /q … VIDEOIDLE` hex index (locale-independent); `powerMonitor` is preferred when available; non-Windows reports `supported:false`; unreadable values are `-1` / `false`, never a 500. Only the prefixed route is registered (a root `/idle` collides with other plugins).
+- **Client**: polls `/idle` every 15 s (skipped while the page is hidden, stopped after one `supported:false`); "idle ≥ display-off threshold" or "locked" makes `occlusionReason()` report «person away (idle)», **reusing the existing occlusion chain**: live rendering falls back to the static frame, the video really `pause()`s, the scene BGM stops, and everything resumes on return. No new defaults, no new settings; the threshold follows the power plan.
+- **Guards**: `verify-idle-route` (shape / 405 / non-win32 / zero spawn at registration / negative control) plus six `verify-logging` R8 checks (two of them "remove the gate ⇒ must go red").
+- **Boundaries**: non-Windows does not enable this signal (no guessing, no fabricated idle seconds); a failing `/idle` only means "unavailable this tick" and never affects the wallpaper itself.
+
 ### Unreleased (performance: four remaining costs in the library and glass UI, #532, 2026-12-12)
 
 > This batch covers the costs nonentity303 located line-by-line against the published build. The two cheapest with zero visual change plus two gates land here; the rest (first-frame full render, animation-event coalescing, inventory fingerprinting, right-sidebar glass plate) follow separately.

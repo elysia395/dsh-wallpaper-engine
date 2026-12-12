@@ -14,6 +14,14 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（桌面壳下「人离开」也有人管：空闲 / 锁屏让路，#525，2026-12-12）
+
+- **问题**：桌面壳里 `blurPause` 恒为 false（失焦不暂停），`pauseOnHidden` 只认最小化 / 切页，遮挡复核只看「窗口被盖住」——「人离开但窗口还在前台」没有任何暂停判据。而 1.5.0 起的 Edge 兼容模式刻意把 `<video>` 留在 DOM 里当解码器、场景 BGM 也是常驻 `<audio>`：只要有正在播放的媒体元素，Chromium 就挂 `PowerSaveBlocker`（Windows 侧 `SetThreadExecutionState(ES_DISPLAY_REQUIRED)`，隐含 `ES_SYSTEM_REQUIRED`），系统空闲计时器被持续重置 ⇒ **整机不睡**。网页侧拿不到「最后一次输入距今多久」，只有宿主能取。
+- **宿主**：`GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`。Windows 走 `GetLastInputInfo`（`-EncodedCommand` 传 P/Invoke 外壳，不随包发脚本）+ `powercfg /q … VIDEOIDLE` 的十六进制索引（不依赖系统语言）；`powerMonitor` 取得到就优先用；非 Windows 明确 `supported:false`；取不到一律 `-1` / `false`，绝不 500。只注册带前缀那条（根 `/idle` 会和别的插件撞车）。
+- **客户端**：每 15s 打一次 `/idle`（页面隐藏不拍、宿主说不支持一次即停）；「空闲 ≥ 关闭显示器阈值」或「锁屏」⇒ `occlusionReason()` 给出「人离开(空闲)」，**复用既有遮挡链**：实时渲染退回静态帧、视频真的 `pause()`、场景 BGM 停播，回来立刻恢复。不改默认值、不加设置项，阈值跟随电源计划。
+- **判据**：`verify-idle-route`（形状 / 405 / 非 win32 / 注册期零 spawn / 负对照）+ `verify-logging` R8 六条（含两条「摘掉闸必须判红」）。
+- **边界**：非 Windows 不启用这条判据（不猜、不伪造空闲秒数）；`/idle` 取不到只是这一拍不可用，不影响壁纸本身。
+
 ### 未发布（性能：壁纸库与玻璃侧的四笔残余开销，#532，2026-12-12）
 
 > 这一批是 nonentity303 在 #532 里按发布物逐行定位的四笔开销，先做成本最低、观感零变化的两笔加两条闸，其余（首帧全量渲染、动画事件合并、inventory 指纹、右栏玻璃 plate）留待后续。
