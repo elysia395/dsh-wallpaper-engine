@@ -67,6 +67,7 @@
     "lib/pkg-read.js",
     "lib/scene-manifest.js",
     "lib/settings-schema.js",
+    "lib/token-secret.js",
     "lib/subpackage-boot.js",
     "lib/media/",
     "lib/media/transcode.js",
