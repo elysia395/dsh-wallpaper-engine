@@ -354,8 +354,8 @@ const expectToken = Buffer.from(mediaAbs).toString('base64url').replace(/=+$/, '
 check('C1 合成库里两张视频壁纸都拿到 /media token（端到端的前置条件）',
   Boolean(vfsItem && brokenItem && tokenOf(vfsItem) && tokenOf(brokenItem)),
   vfsItem ? tokenOf(vfsItem) : 'no-inventory-item');
-check('C2 token 就是源文件的 base64url（客户端凭 URL 找不回扩展名，宿主不能改成随机串）',
-  tokenOf(vfsItem).replace(/=+$/, '') === expectToken, tokenOf(vfsItem));
+check('C2 token 不再是源文件路径的 base64url（#533：外面算不出媒体地址）',
+  Boolean(tokenOf(vfsItem)) && tokenOf(vfsItem).replace(/=+$/, '') !== expectToken, tokenOf(vfsItem));
 
 const mediaRoute = routeFor('/wallpaper-engine/media');
 const previewRoute = routeFor('/wallpaper-engine/preview');
