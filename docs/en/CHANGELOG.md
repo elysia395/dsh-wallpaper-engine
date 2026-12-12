@@ -16,6 +16,16 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased (web wallpaper first-frame cache, #429, 2026-12-12)
+
+- **New: web wallpapers can finally cache a real first frame.** Until now the `/live-frame` chain never wrote a file — the page lives in a `sandbox` iframe the renderer cannot read, so `__wp.capture()` always returned `null`: every cold start began black and `themeFollowOnFrameImage` never ran. Upstream `webwallgl` **3.2.0** ([#30](https://github.com/oneincase/webwallgl/pull/30)) moves capture into the iframe shim: it grabs the largest visible canvas at the moment the author finishes drawing and returns a JPEG data URL.
+- **Dependency**: `webwallgl` `^3.1.1` → `^3.2.0` (lock updated too).
+- **Adapter** (`lib/webwallgl/renderer.js` `capture`): prefers `inst.captureAsync(maxWidth)`; when the engine lacks it, falls back to the old canvas-only path. Both paths return promises.
+- **Caller** (`src/live-layer/pointer.js` `maybeCaptureLiveFrame`): re-checks identity after the await (a frame that lands after the switch is dropped); `null` is a normal boundary (keep the author poster, not a failure); **no capture while paused** — capture happens on the last drawn frame, so pausing yields a black image.
+- **Coverage** (product semantics, not a bug): pure DOM/CSS pages have no bitmap, multi-canvas pages only expose the largest visible canvas, and cross-origin-tainted canvases return `null` — all keep the author poster. The `/live-frame` route and its `mtime` freshness rule are unchanged.
+- **Checks**: `verify-scene-live` gained six cases (async-first / promise-returning / paused skip / null-before-side-effects / identity-after-await / negative controls).
+- **New: web wallpapers now share the exact same "Frame source" panel as scene wallpapers** (live-frame preview / Recapture / Clear / Frame source / Custom frame). The web actions map onto `live-frame` (which gained `DELETE` to drop the cache) and the shared `overrides` custom-frame store; `inventory` now reports `hasCustomFrame` for web wallpapers too, and `buildLivePoster` honours "variant 4 = custom frame", matching the scene semantics. On pure DOM/CSS pages Recapture says clearly that no frame can be captured (a normal boundary) instead of being a button that appears to do nothing.
+
 ### v1.5.3 (light glass & the "For light wallpapers" preset · theme bases grow to eight · adjustable glare · stutter and freeze overhaul · batch import · sidebar sections · raw scene quality · stall diagnostics, 2026-12-10)
 
 > This is the **closing release** after the 1.5.2 appearance rebuild: glass goes from "dark only" to three tones, a light factory sample arrives, and a round of long-session freezes / settings-page lockups / caches that only ever grew is fixed. Every default still sits on the "looks identical after upgrading" side.

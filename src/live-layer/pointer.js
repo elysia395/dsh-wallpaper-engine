@@ -235,7 +235,14 @@ function buildLivePoster(sel) {
   //   · 预览图是**作者随包发布的那张**，不是本插件合成的"猜图"（与 buildMedia 里 scene 静态
   //     img 的 onerror 回落同源）⇒ 不破「要么给真画面、要么诚实留空」那条裁定。
   // 顺序不能反：抓帧才是当前视口的真实构图，它一到就被顶掉；预览图只是"还没来得及出帧"的占位。
-  const mediaFrame = sel.type === "web" ? (sel.liveFrame || "") : sel.url;
+  // 网页壁纸的「出图来源」与场景同构：档 4 = 自定义画面（用户手导的截图），其余 = 实时抓帧。
+  // 自定义档只在**真的有文件**时生效（没导过 ⇒ 仍走实时帧），避免用户切了档却看到空态。
+  const wid = String(sel.id || "");
+  const webCustom = sel.type === "web" && Number((sel.frameVariants || {})[wid]) === 4
+    && Boolean((sel.customFrames || {})[wid]);
+  const mediaFrame = sel.type === "web"
+    ? (webCustom ? "/custom-frame/" + encodeURIComponent(wid) : (sel.liveFrame || ""))
+    : sel.url;
   const frameSrc = mediaFrame === sel.previewUrl ? null : mediaFrame;
   const candidates = [frameSrc, sel.previewUrl]
     .filter((s) => typeof s === "string" && s);
@@ -469,28 +476,35 @@ function createLiveFrame(sel) {
   return frame;
 }
 
-// 网页壁纸：live 就绪 3 秒后抽一帧（等动画进入稳定画面）存到 host，
-// 之后每次加载/重启先用它占位。抽帧失败静默（占位逻辑不受影响）。
+// 网页壁纸：抽一帧存到 host（`/live-frame/<token>`），之后每次加载/重启先用它占位。
+// 两个入口：live 就绪 3 秒后的自动回填（maybeCaptureLiveFrame），与面板上的「重新截」
+// （captureLiveFrameNow）。抓不到一律静默（占位逻辑不受影响）。
 let liveFrameCapturedFor = "";
-function maybeCaptureLiveFrame(frame, sel) {
-  if (sel.type !== "web" || !sel.liveFrame) return;
-  if (liveFrameCapturedFor === String(sel.id)) return;
-  liveFrameCapturedFor = String(sel.id);
-  setTimeout(() => {
-    if (!frame.isConnected || selection.id !== sel.id) return;
-    let dataUrl;
-    try {
-      const wp = frame.contentWindow && frame.contentWindow.__wp;
-      dataUrl = wp && typeof wp.capture === "function" ? wp.capture(1920) : null;
-    } catch { return; }
-    if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return;
+function uploadLiveFrame(frame, sel) {
+  if (!frame || !frame.isConnected) return Promise.resolve(false);
+  // 暂停 / 未开始播放时抓到的是一张黑帧（引擎按「作者刚画完那一拍」取像）⇒ 宁可没有帧，
+  // 让作者预览图继续顶着；重启后下一次播放会重新走这条链路。
+  if (selection.playing === false) return Promise.resolve(false);
+  let pending;
+  try {
+    const wp = frame.contentWindow && frame.contentWindow.__wp;
+    pending = wp && typeof wp.capture === "function" ? wp.capture(1920) : null;
+  } catch (e) { reportClientDiag("live-capture-fail", String(e && e.message || e)); return Promise.resolve(false); }
+  // #429：网页抓帧自 webwallgl 3.2.0 起改走 iframe 内的 shim，是**异步**的（旧引擎返回字符串，
+  // 场景壁纸也还是同步兑现）⇒ 用 Promise.resolve 抹平两种形态，落地后再判一次身份。
+  return Promise.resolve(pending).then((dataUrl) => {
+    // 没有位图可取（纯 DOM/CSS 排版页、画布被跨源内容污染、shim 超时）：保持作者预览图。
+    // 这是**正常边界**，不是故障 —— 不上报失败，也不影响占位逻辑。
+    if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return false;
+    // 异步落地时壁纸可能已经切走：身份校验必须在 await 之后再判一次。
+    if (!frame.isConnected || selection.id !== sel.id) return false;
     // 网页壁纸的真实帧同样是比作者预览图更好的证据：交给「主题随壁纸」重判一次
     //（排名 2；作者配色在场时它自己会让路）。
     themeFollowOnFrameImage(dataUrl);
     // 两跳都走统一出入口：`data:` URL 是**本地字节转换**（apiUrl 原样放行），POST 才是宿主 API。
     // ⚠️ 第一跳必须 `parse: false`：默认路径在 2xx 上 `response.json()` 会先吃掉 body 流，
     // 随后的 `response.blob()` 必抛 —— 帧上传链路会整条静默断掉（同封面那条）。
-    apiFetch(dataUrl, { parse: false }).then((r) => r.response.blob()).then((blob) => apiFetch(sel.liveFrame, {
+    return apiFetch(dataUrl, { parse: false }).then((r) => r.response.blob()).then((blob) => apiFetch(sel.liveFrame, {
       method: "POST",
       headers: { "Content-Type": "image/jpeg" },
       body: blob,
@@ -504,10 +518,48 @@ function maybeCaptureLiveFrame(frame, sel) {
         poster.dataset.weFrameApplied = "1";
         poster.style.backgroundImage = "url(" + sel.liveFrame + "?t=" + Date.now() + ")";
       }
+      liveFramePreviewStamp = Date.now();
       reportClientDiag("live-capture", "uploaded");
-    }).catch((e) => { reportClientDiag("live-capture-fail", String(e && e.message || e)); });
-  }, 3000);
+      return true;
+    });
+  }).catch((e) => { reportClientDiag("live-capture-fail", String(e && e.message || e)); return false; });
+}
+
+function maybeCaptureLiveFrame(frame, sel) {
+  if (sel.type !== "web" || !sel.liveFrame) return;
+  if (liveFrameCapturedFor === String(sel.id)) return;
+  liveFrameCapturedFor = String(sel.id);
+  setTimeout(() => { uploadLiveFrame(frame, sel); }, 3000);
+}
+
+/**
+ * 面板「重新截」：立刻抽一帧（不等 3 秒、也不受「每张只抓一次」的限制）。
+ * 返回 true = 抓到并上传；false = 没有可取位图 / 当前不在播放。
+ */
+function captureLiveFrameNow(sel) {
+  if (!sel || sel.type !== "web") return Promise.resolve(false);
+  return uploadLiveFrame(liveFrameEl(), sel);
 }
 
 
-export { liveFrameEl, buildLivePoster, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore, disposeLivePointer };
+
+// 面板预览用的实时帧地址：**只在**抓帧 / 清除时换时间戳，而不是每次 render 都换 ——
+// 后者会在每个 emit（拖滑杆）上触发一次 no-store 的网络取图 + 解码。
+let liveFramePreviewStamp = Date.now();
+function liveFramePreviewSrc(sel) {
+  if (!sel || sel.type !== "web" || !sel.liveFrame) return "";
+  const wid = String(sel.id || "");
+  const custom = Number((sel.frameVariants || {})[wid]) === 4
+    && Boolean((sel.customFrames || {})[wid]);
+  const base = custom ? "/custom-frame/" + encodeURIComponent(wid) : sel.liveFrame;
+  return base + (base.indexOf("?") === -1 ? "?" : "&") + "t=" + liveFramePreviewStamp;
+}
+
+/** 「清除实时帧」之后调用：丢掉内存里那份字节 + 允许下一次进这张壁纸时重新自动抓一帧。 */
+function forgetLiveFrame(sel) {
+  try { releaseFrameBytes(sel && sel.liveFrame ? sel.liveFrame : ""); } catch { /* ignore */ }
+  if (sel && String(liveFrameCapturedFor) === String(sel.id)) liveFrameCapturedFor = "";
+  liveFramePreviewStamp = Date.now();
+}
+
+export { liveFrameEl, buildLivePoster, captureLiveFrameNow, liveFramePreviewSrc, forgetLiveFrame, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore, disposeLivePointer };

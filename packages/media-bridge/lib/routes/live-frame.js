@@ -23,7 +23,7 @@
  *   · 写盘走原子替换；`done` 旗标保证任何一条失败腿都只应答一次。
  */
 
-import { statSync } from 'node:fs';
+import { statSync, unlinkSync } from 'node:fs';
 // 收 body 的共享实现经调用点显式给的 `http` 面拿（`http.bodyReader`）；本文件不再 import 主包。
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
@@ -61,6 +61,16 @@ export function registerLiveFrameRoutes(webServer, c) {
         res.setHeader('Cache-Control', 'no-store');
         if (!fresh) { res.statusCode = 204; res.end(); return; }
         serveFile(file, req, res, method === 'HEAD');
+        return;
+      }
+      // #429 后续：网页壁纸面板的「清除实时帧」—— 只删 live-frames 里那份缓存，
+      // 不动壁纸本体；下一次抓帧点（或用户点「重新截」）会按当前画面重抓。
+      if (method === 'DELETE') {
+        let removed = false;
+        try { unlinkSync(liveFrameFile(abs)); removed = true; } catch { /* 本来就没有 */ }
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ ok: true, removed }));
         return;
       }
       if (method !== 'POST') { res.statusCode = 405; res.end('method not allowed'); return; }
