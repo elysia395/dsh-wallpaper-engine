@@ -292,8 +292,8 @@ check('这 9 族在 `lib/routes/` 里零残留', stillInMain.length === 0, still
   const idx = buildIndex();
   const total = idx.routes.length;
   const owned = idx.routes.filter((r) => TOKEN_FAMILY_FILES.includes(r.src));
-  // 53 → 54：`GET /idle`（#525）新增一条；这条只是索引快照，随新增路由同步。
-  check('路由索引总条目 = 54（根 `/diag` 撤销后；9 族只换模块不换路径集合；#525 新增 /idle）', total === 54, '实测 ' + total + ' 条');
+  // 53 → 54：空闲阈值那条只读路由（#525）新增一条；这里只是索引快照，随新增路由同步。
+  check('路由索引总条目 = 54（根 `/diag` 撤销后；9 族只换模块不换路径集合；#525 新增空闲阈值路由）', total === 54, '实测 ' + total + ' 条');
   check('9 族的 22 条路由全部挂在包内（索引 src = packages/…；`slides` 复用媒体 token 表）', owned.length === 22, '实测 ' + owned.length + ' 条');
 }
 
