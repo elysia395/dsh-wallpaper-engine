@@ -16,6 +16,14 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased (security: wallpaper token is now an HMAC under an install-level secret, #533, 2026-12-12)
+
+- **Fixed**: the `/scene-files` token used to be `base64url(entry absolute path)` — the default Steam path is fixed, workshop ids are numeric and `index.html` is the usual entry name, so **any site** could compute it: enumerate installed wallpapers via `200/404`, read the HTML cross-origin (responses carry `ACAO: *` and embed the injected `userProps` seed plus #530's Web Storage snapshot), and write the wallpaper's persisted state through `POST …/__we-storage`. The token is now `v2_` + the first 32 base64url chars of `HMAC-SHA256(secret, absPath)`, with the secret in `<plugin data dir>/secret` (32 bytes, backed up with the data dir) — unguessable, so enumeration / reads / writes all close.
+- **One-time migration (no dual read)**: on startup, `settings.userProps` and `web-storage/<token>.json` keys are re-keyed through "old token → path → new token". Keys that fail to decode or do not decode to an absolute path are **kept as-is** (a dead key is better than lost user data), and the migration is idempotent. After it runs, old-shape keys are accepted by no route.
+- **Secret corruption**: a secret file that is not 32 bytes is rebuilt with a warning in the host log (property values are untouched and re-associate by path); concurrent first starts take the **on-disk** secret, so two processes cannot invalidate each other's tokens.
+- **Guards**: `verify-token-domain` gains 9 checks (mint via `mintToken` with no `base64url` direct output / stable secret / fixed-length prefixed token / deterministic per path and secret-dependent / not the path's base64url / legacy decode plus three rejections / re-keying keeps dead keys / storage rename leaves no stale file / idempotency).
+- **Boundaries**: the token stays `[A-Za-z0-9_-]`; routes, cache keys and client URL building are unchanged, and `mediaMap` remains the only mint → consume ledger.
+
 ### Unreleased (web wallpaper first-frame cache, #429, 2026-12-12)
 
 - **New: web wallpapers can finally cache a real first frame.** Until now the `/live-frame` chain never wrote a file — the page lives in a `sandbox` iframe the renderer cannot read, so `__wp.capture()` always returned `null`: every cold start began black and `themeFollowOnFrameImage` never ran. Upstream `webwallgl` **3.2.0** ([#30](https://github.com/oneincase/webwallgl/pull/30)) moves capture into the iframe shim: it grabs the largest visible canvas at the moment the author finishes drawing and returns a JPEG data URL.
