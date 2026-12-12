@@ -68,9 +68,12 @@ function WallpaperPicker() {
   // 只有一档可切（没导入自定义画面）时**不动** —— 避免"点了没反应"。
   const onRefreshFrame = () => {
     // #429 后续：网页壁纸也有「出图来源」—— 实时抓帧 ⇄ 自定义画面，按壁纸记忆。
+    // ⚠️ web 侧**不要**再要求 `sel.liveFrame`：自定义画面与「切回实时档」都不依赖它
+    //（buildLivePoster 的档 4 读 /custom-frame，档 0 没有实时帧就回作者预览图）。
+    // 多这一道门只会让「有自定义画面、但没有 live 帧」的形状出现点了没反应的按钮。
     if (sel.type !== "scene" && sel.type !== "web") return;
+    if (!sel.id) return;
     if (sel.type === "scene" && !sel.sceneFrameUrl) return;
-    if (sel.type === "web" && !sel.liveFrame) return;
     const wid = String(sel.id);
     const total = frameVariantCount(sel, wid);
     if (total < 2) return;

@@ -5084,7 +5084,18 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   check('#429 pointer：异步落地先判空 —— 没有位图可取时保持作者预览图，且不算故障',
     /Promise\.resolve\(pending\)\.then\(\(dataUrl\) => \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!dataUrl \|\| dataUrl\.indexOf\("data:image\/"\) !== 0\) return false;/.test(pointerSrc));
   check('#429 pointer：await 之后再判一次身份（切走后不回填到新壁纸）',
-    /if \(!frame\.isConnected \|\| selection\.id !== sel\.id\) return false;\s*\n(?:\s*\/\/[^\n]*\n)+\s*themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+    /if \(!frame\.isConnected \|\| selection\.id !== sel\.id\) return false;/.test(pointerSrc));
+  const pickerSrc = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');
+  check('#429 pointer：清除实时帧会作废在途抓帧，并取消已排的 3s 自动回填',
+    /if \(id\) bumpLiveFrameEpoch\(id\);/.test(pointerSrc)
+      && /clearTimeout\(pending\)/.test(pointerSrc));
+  check('#429 pointer：取像落地前比对 epoch；POST 途中被清除则补删一次',
+    /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return false;/.test(pointerSrc)
+      && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => false, \(\) => false\)/.test(pointerSrc));
+  check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
+    /\}\)\).then\(\(\) => \{[\s\S]{0,400}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+  check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
+    !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
   check('#429 negative control：摘掉暂停门禁 / 删除异步落地判空都会被判出',
     !pausedSkip(pointerSrc.replace('if (selection.playing === false) return Promise.resolve(false);', ''))
       && !/Promise\.resolve\(pending\)\.then\(\(dataUrl\) => \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!dataUrl/.test(
