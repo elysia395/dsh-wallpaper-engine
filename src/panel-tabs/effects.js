@@ -189,7 +189,9 @@
       ((isScene && sel.sceneFrameUrl && !liveRenderEnabled(sel)) || (isWeb && customExists))
         && React.createElement("div", { className: "we-picker__ctl" },
         ctlText(weT("出图来源"), weT("这张画面从哪来"),
-          weT("场景壁纸「这张画面从哪来」。两档：**实时画面**（有抓帧就用它，没有则留空）与**自定义画面**（手动导入的截图）。点一次切换一次，选择记忆在当前壁纸上。实时渲染生效时本行不显示（那时画面来自实时渲染，切这里不会生效）")),
+          isWeb
+            ? weT("网页壁纸「这张画面从哪来」：实时画面（实时抓帧缓存，没有就回作者预览图）与自定义画面（手动导入的截图）两档。点一次切换一次，选择记忆在当前壁纸上。")
+            : weT("场景壁纸「这张画面从哪来」。两档：**实时画面**（有抓帧就用它，没有则留空）与**自定义画面**（手动导入的截图）。点一次切换一次，选择记忆在当前壁纸上。实时渲染生效时本行不显示（那时画面来自实时渲染，切这里不会生效）")),
         React.createElement("button", {
           className: "we-picker__btn", type: "button",
           onClick: onRefreshFrame, "aria-label": weT("切换出图来源"),
@@ -204,7 +206,7 @@
       showRealtime && React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
         ctlText(weT("实时帧"),
           isWeb
-            ? weT("实时渲染中 · 可随时抓一张")
+            ? (liveRenderEnabled(sel) ? weT("实时渲染中 · 可随时抓一张") : weT("实时渲染已关闭：打开后再抓帧"))
             : gpuPinnedHere
               ? weT("已抓帧 · 优先于全部画面档位")
               : weT("实时渲染中 · 可随时抓一张"),
@@ -213,10 +215,15 @@
             : weT("实时渲染成功后会自动抓帧缓存这一帧（<key>_gpu.png），它优先于「出图来源」的自动档；切换壁纸途中、以及 live 首帧出来之前，屏幕上显示的就是它。「重新截」会按**当前**画面重抓一张（已存在的缓存会被替换，抓不到则原样保留）；「清除 GPU 帧」删掉缓存、回到「自动」：没有实时画面时是空态（不再**合成**任何「猜」出来的图）；唯一的例外是该帧连**加载都失败**、而壁纸有工程预览图时，退到预览图垫底（作者随包发布的图）。")),
         isWeb
           ? (webPreview && React.createElement("img", {
+            // key 跟地址走：没有它时 React 复用同一 DOM 节点、只换 src，
+            // 而 onError 写下的内联 display:none 不会自己消失 ⇒ 一次 204 之后
+            // 缩略图永久隐身（重新截 / 换壁纸都救不回来）。
+            key: webPreview,
             className: "we-picker__frame-shot",
             src: webPreview,
             alt: weT("当前壁纸实时帧预览"),
             title: weT("当前壁纸的实时帧（就是切换途中 / live 首帧前显示的那张静帧）"),
+            onLoad: (e) => { try { e.currentTarget.style.display = ""; } catch { /* ignore */ } },
             onError: (e) => { try { e.currentTarget.style.display = "none"; } catch { /* ignore */ } },
           }))
           : (gpuPinnedHere && React.createElement("img", {

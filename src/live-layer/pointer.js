@@ -224,6 +224,17 @@ function paintFrame(poster, src) {
   poster.dataset.weFrameSrc = src;
   return true;
 }
+/**
+ * 自定义画面的地址。**必须经 `apiUrl`**：宿主把这一族挂在 `${BASE}/custom-frame`
+ *（BASE = /wallpaper-engine），反代子路径部署还要再加挂载前缀；裸路径会被浏览器
+ * 打到站点根，网页壁纸的档 4 与预览会整条 404。
+ * 兼容未注入 apiUrl 的单测：回落 BASE 前缀。
+ */
+function customFrameSrc(wid) {
+  const path = "/custom-frame/" + encodeURIComponent(String(wid || ""));
+  return typeof apiUrl === "function" ? apiUrl(path) : "/wallpaper-engine" + path;
+}
+
 function buildLivePoster(sel) {
   const poster = document.createElement("div");
   poster.className = "we-media we-live-poster";
@@ -243,7 +254,7 @@ function buildLivePoster(sel) {
   const webCustom = sel.type === "web" && Number((sel.frameVariants || {})[wid]) === 4
     && Boolean((sel.customFrames || {})[wid]);
   const mediaFrame = sel.type === "web"
-    ? (webCustom ? "/custom-frame/" + encodeURIComponent(wid) : (sel.liveFrame || ""))
+    ? (webCustom ? customFrameSrc(wid) : (sel.liveFrame || ""))
     : sel.url;
   const frameSrc = mediaFrame === sel.previewUrl ? null : mediaFrame;
   const candidates = [frameSrc, sel.previewUrl]
@@ -494,57 +505,72 @@ function bumpLiveFrameEpoch(id) {
   return next;
 }
 function uploadLiveFrame(frame, sel, epochAtStart) {
-  if (!frame || !frame.isConnected) return Promise.resolve(false);
+  if (!frame || !frame.isConnected) return Promise.resolve("aborted");
   // 暂停 / 未开始播放时抓到的是一张黑帧（引擎按「作者刚画完那一拍」取像）⇒ 宁可没有帧，
   // 让作者预览图继续顶着；重启后下一次播放会重新走这条链路。
-  if (selection.playing === false) return Promise.resolve(false);
+  if (selection.playing === false) return Promise.resolve("paused");
   let pending;
   try {
     const wp = frame.contentWindow && frame.contentWindow.__wp;
     pending = wp && typeof wp.capture === "function" ? wp.capture(1920) : null;
-  } catch (e) { reportClientDiag("live-capture-fail", String(e && e.message || e)); return Promise.resolve(false); }
+  } catch (e) { reportClientDiag("live-capture-fail", String(e && e.message || e)); return Promise.resolve("failed:0"); }
   // #429：网页抓帧自 webwallgl 3.2.0 起改走 iframe 内的 shim，是**异步**的（旧引擎返回字符串，
   // 场景壁纸也还是同步兑现）⇒ 用 Promise.resolve 抹平两种形态，落地后再判一次身份。
+  // 返回值用**原因字符串**而不是布尔：面板要能区分「没有画布」「被清除作废」「上传失败」，
+  // 否则后两种都会被误报成第一种。
   const epoch = epochAtStart === undefined ? liveFrameEpochOf(sel.id) : epochAtStart;
   return Promise.resolve(pending).then((dataUrl) => {
     // 没有位图可取（纯 DOM/CSS 排版页、画布被跨源内容污染、shim 超时）：保持作者预览图。
     // 这是**正常边界**，不是故障 —— 不上报失败，也不影响占位逻辑。
-    if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return false;
+    if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return "no-frame";
     // 异步落地时壁纸可能已经切走：身份校验必须在 await 之后再判一次。
-    if (!frame.isConnected || selection.id !== sel.id) return false;
+    if (!frame.isConnected || selection.id !== sel.id) return "aborted";
     // 取像期间用户点了「清除实时帧」：这一帧已经作废（不写盘、不改主题色）。
-    if (epoch !== liveFrameEpochOf(sel.id)) return false;
+    if (epoch !== liveFrameEpochOf(sel.id)) return "aborted";
     // 两跳都走统一出入口：`data:` URL 是**本地字节转换**（apiUrl 原样放行），POST 才是宿主 API。
     // ⚠️ 第一跳必须 `parse: false`：默认路径在 2xx 上 `response.json()` 会先吃掉 body 流，
     // 随后的 `response.blob()` 必抛 —— 帧上传链路会整条静默断掉（同封面那条）。
-    return apiFetch(dataUrl, { parse: false }).then((r) => r.response.blob()).then((blob) => apiFetch(sel.liveFrame, {
-      method: "POST",
-      headers: { "Content-Type": "image/jpeg" },
-      body: blob,
-    })).then(() => {
-      // 清除发生在 POST **途中**：把刚写回来的那份再删掉，保证「清除」是终态
-      //（否则用户会看到刚清掉的帧又冒出来）。
-      if (epoch !== liveFrameEpochOf(sel.id)) {
-        return apiDelete(sel.liveFrame, { parse: true }).then(() => false, () => false);
+    // ⚠️ `apiFetch` 对非 2xx / 断网**不 reject**（resolve `{ ok:false }`）⇒ 两跳都必须判 ok，
+    // 否则 4xx 也会被当成「已上传」，面板与诊断一起说谎。
+    return apiFetch(dataUrl, { parse: false }).then((r) => {
+      if (!r || !r.ok || !r.response || typeof r.response.blob !== "function") {
+        return "failed:" + (r ? r.status : 0);
       }
-      // 网页壁纸的真实帧同样是比作者预览图更好的证据：交给「主题随壁纸」重判一次
-      //（排名 2；作者配色在场时它自己会让路）。放在 POST 成功之后 —— 被清除作废的那一帧
-      // 不该再改主题色。
-      themeFollowOnFrameImage(dataUrl);
-      // 帧被换掉了：留存里那份字节属于正被替换掉的那一帧，撤掉（下一次建层按新帧重新留）。
-      releaseFrameBytes(sel.liveFrame);
-      // 就地换上刚抽的帧（当前会话立刻可见；下次加载由 host 缓存直接提供）
-      const layer = document.getElementById(LAYER_ID);
-      const poster = layer && layer.querySelector(".we-live-poster");
-      if (poster && poster.style && !poster.dataset.weFrameApplied) {
-        poster.dataset.weFrameApplied = "1";
-        poster.style.backgroundImage = "url(" + sel.liveFrame + "?t=" + Date.now() + ")";
-      }
-      liveFramePreviewStamp = Date.now();
-      reportClientDiag("live-capture", "uploaded");
-      return true;
+      return r.response.blob().then((blob) => (blob ? blob : "failed:blob"));
+    }).then((blob) => {
+      if (typeof blob === "string") return blob;
+      return apiFetch(sel.liveFrame, {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: blob,
+      }).then((res) => {
+        if (!res || !res.ok) return "failed:" + (res ? res.status : 0);
+        // 清除发生在 POST **途中**：把刚写回来的那份再删掉，保证「清除」是终态
+        //（否则用户会看到刚清掉的帧又冒出来）。
+        if (epoch !== liveFrameEpochOf(sel.id)) {
+          return apiDelete(sel.liveFrame, { parse: true }).then(() => "aborted", () => "aborted");
+        }
+        // 网页壁纸的真实帧同样是比作者预览图更好的证据：交给「主题随壁纸」重判一次
+        //（排名 2；作者配色在场时它自己会让路）。放在 POST 成功之后 —— 被清除作废的那一帧
+        // 不该再改主题色。
+        themeFollowOnFrameImage(dataUrl);
+        // 帧被换掉了：留存里那份字节属于正被替换掉的那一帧，撤掉（下一次建层按新帧重新留）。
+        releaseFrameBytes(sel.liveFrame);
+        // 就地换上刚抽的帧（当前会话立刻可见；下次加载由 host 缓存直接提供）。
+        // 只在「实时画面」档写：档 4 是用户的自定义画面，抓帧不该把它盖掉。
+        const variant = Number((selection.frameVariants || {})[String(sel.id)]) || 0;
+        const layer = document.getElementById(LAYER_ID);
+        const poster = layer && layer.querySelector(".we-live-poster");
+        if (variant === 0 && poster && poster.style) {
+          poster.dataset.weFrameApplied = "1";
+          poster.style.backgroundImage = "url(" + sel.liveFrame + "?t=" + Date.now() + ")";
+        }
+        liveFramePreviewStamp = Date.now();
+        reportClientDiag("live-capture", "uploaded");
+        return "ok";
+      });
     });
-  }).catch((e) => { reportClientDiag("live-capture-fail", String(e && e.message || e)); return false; });
+  }).catch((e) => { reportClientDiag("live-capture-fail", String(e && e.message || e)); return "failed:0"; });
 }
 
 function maybeCaptureLiveFrame(frame, sel) {
@@ -555,16 +581,20 @@ function maybeCaptureLiveFrame(frame, sel) {
   const epoch = liveFrameEpochOf(captureId);
   liveFrameTimers.set(captureId, setTimeout(() => {
     liveFrameTimers.delete(captureId);
-    uploadLiveFrame(frame, sel, epoch);
+    uploadLiveFrame(frame, sel, epoch).then((reason) => {
+      // 定时器到点时在暂停：这张壁纸的「本次会话内已抓过」标记必须放开，
+      // 否则用户恢复播放后同会话里再也不会自动补抓。
+      if (reason === "paused" && liveFrameCapturedFor === captureId) liveFrameCapturedFor = "";
+    });
   }, 3000));
 }
 
 /**
  * 面板「重新截」：立刻抽一帧（不等 3 秒、也不受「每张只抓一次」的限制）。
- * 返回 true = 抓到并上传；false = 没有可取位图 / 当前不在播放。
+ * 返回原因：ok / no-frame / paused / aborted / failed:<status>（面板据此给准确文案）。
  */
 function captureLiveFrameNow(sel) {
-  if (!sel || sel.type !== "web") return Promise.resolve(false);
+  if (!sel || sel.type !== "web") return Promise.resolve("aborted");
   return uploadLiveFrame(liveFrameEl(), sel, liveFrameEpochOf(sel.id));
 }
 
@@ -578,8 +608,14 @@ function liveFramePreviewSrc(sel) {
   const wid = String(sel.id || "");
   const custom = Number((sel.frameVariants || {})[wid]) === 4
     && Boolean((sel.customFrames || {})[wid]);
-  const base = custom ? "/custom-frame/" + encodeURIComponent(wid) : sel.liveFrame;
+  const base = custom ? customFrameSrc(wid) : sel.liveFrame;
   return base + (base.indexOf("?") === -1 ? "?" : "&") + "t=" + liveFramePreviewStamp;
+}
+
+/** 导入 / 替换 / 清除自定义画面之后调用：同名 URL 的旧字节与预览戳都要作废。 */
+function forgetCustomFrame(wid) {
+  try { releaseFrameBytes(customFrameSrc(wid)); } catch { /* ignore */ }
+  liveFramePreviewStamp = Date.now();
 }
 
 /** 「清除实时帧」之后调用：丢掉内存里那份字节 + 允许下一次进这张壁纸时重新自动抓一帧。 */
@@ -596,4 +632,4 @@ function forgetLiveFrame(sel) {
   liveFramePreviewStamp = Date.now();
 }
 
-export { liveFrameEl, buildLivePoster, captureLiveFrameNow, liveFramePreviewSrc, forgetLiveFrame, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore, disposeLivePointer };
+export { liveFrameEl, buildLivePoster, captureLiveFrameNow, liveFramePreviewSrc, forgetLiveFrame, forgetCustomFrame, scheduleLiveMount, cancelLiveMount, createLiveFrame, installLiveBootRestore, livePointerFrame, bootRestore, disposeLivePointer };

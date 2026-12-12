@@ -170,15 +170,33 @@ function WallpaperPicker() {
         emit();
         return;
       }
+      // 实时渲染没在跑 / 渲染页还没挂上：先说实话，别让下面的 no-frame 背锅。
+      if (typeof liveRenderEnabled === "function" && !liveRenderEnabled(sel)) {
+        gpuFrameUi.error = weT("实时渲染已关闭：先打开「网页实时渲染」再抓帧");
+        emit();
+        return;
+      }
+      if (typeof liveFrameEl === "function" && !liveFrameEl()) {
+        gpuFrameUi.error = weT("实时渲染还没起来：等画面出来后再重新截");
+        emit();
+        return;
+      }
       const webId = String(sel.id || "");
       gpuFrameUi.wid = webId; gpuFrameUi.recapturing = true; gpuFrameUi.error = "";
       emit();
-      captureLiveFrameNow(sel).then((ok) => {
+      captureLiveFrameNow(sel).then((reason) => {
         gpuFrameUi.recapturing = false;
-        if (!ok && String(selection.id || "") === webId) {
-          gpuFrameUi.error = weT("没抓到画面：这张网页壁纸没有可取的主画布（纯 DOM 排版页 / 画布被跨源污染）");
+        if (String(selection.id || "") === webId) {
+          if (reason === "no-frame") {
+            gpuFrameUi.error = weT("没抓到画面：这张网页壁纸没有可取的主画布（纯 DOM 排版页 / 画布被跨源污染）");
+          } else if (typeof reason === "string" && reason.indexOf("failed:") === 0) {
+            const status = reason.slice("failed:".length) || "0";
+            gpuFrameUi.error = weT("抓帧失败：宿主返回 {status}", { status });
+          } else {
+            gpuFrameUi.error = "";
+          }
+          if (reason === "ok") { persistSelection(); syncLayers(); }
         }
-        if (String(selection.id || "") === webId) { persistSelection(); syncLayers(); }
         emit();
       }).catch(() => { gpuFrameUi.recapturing = false; emit(); });
       return;
@@ -221,6 +239,9 @@ function WallpaperPicker() {
       // —— 漏掉 persist 就是"导入的自定义画面刷新后不见了"（同族缺陷的另一头）。
       if (sel.sceneFrameUrl) setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, 4));
       else persistSelection();
+      // 同名 URL 换了内容：内存里那份已解码字节与预览戳都要作废，否则缩略图 / 下一次
+      // 建层还会命中旧图（buildLivePoster 会把档 4 的字节留在 liveFrameBytes 里）。
+      if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
       syncLayers(); emit();
     }).catch(() => { /* 导入失败保持现状 */ });
   };
@@ -236,6 +257,7 @@ function WallpaperPicker() {
         if (cur === 4) map[wid] = 0;
         selection.frameVariants = map;
         if (String(selection.id || "") !== wid) { persistSelection(); emit(); return; }
+        if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
         if (cur === 4 && (sel.sceneFrameUrl || sel.type === "web")) {
           if (sel.sceneFrameUrl) setTransient("url", frameUrlWithVariant(sel.sceneFrameUrl, 0));
           syncLayers();
