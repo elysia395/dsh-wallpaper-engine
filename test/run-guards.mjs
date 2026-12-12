@@ -180,6 +180,8 @@ const VERIFY_STEPS = [
   step('test/verify-host-paint-scope.mjs'),
   step('test/verify-route-index.mjs'),
   step('test/verify-route-families.mjs'),
+  // #525：`GET /idle` 的宿主侧契约（只挂带前缀那条、回包形状、取不到是 -1、注册期零 spawn）。
+  step('test/verify-idle-route.mjs'),
   step('test/verify-inject-contracts.mjs'),   // ← 还原（旧链位：route-families 之后、cache-dir 之前）
   // S5c 刀2：token 域单主权（R1，P-D S5.3）。9 族整簇同侧 + 只经 `...keys` 的 apply 面取实例 +
   // 键表交出的 mediaMap/tokenFor/serveFile… 与服务面 `apply` **同一引用** + 门面 applyView 键集

@@ -14,6 +14,32 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（桌面壳下「人离开」也有人管：空闲 / 锁屏让路，#525，2026-12-12）
+
+- **问题**：桌面壳里 `blurPause` 恒为 false（失焦不暂停），`pauseOnHidden` 只认最小化 / 切页，遮挡复核只看「窗口被盖住」——「人离开但窗口还在前台」没有任何暂停判据。而 1.5.0 起的 Edge 兼容模式刻意把 `<video>` 留在 DOM 里当解码器、场景 BGM 也是常驻 `<audio>`：只要有正在播放的媒体元素，Chromium 就挂 `PowerSaveBlocker`（Windows 侧 `SetThreadExecutionState(ES_DISPLAY_REQUIRED)`，隐含 `ES_SYSTEM_REQUIRED`），系统空闲计时器被持续重置 ⇒ **整机不睡**。网页侧拿不到「最后一次输入距今多久」，只有宿主能取。
+- **宿主**：`GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`。Windows 走 `GetLastInputInfo`（`-EncodedCommand` 传 P/Invoke 外壳，不随包发脚本）+ `powercfg /q … VIDEOIDLE` 的十六进制索引（不依赖系统语言）；`powerMonitor` 取得到就优先用；非 Windows 明确 `supported:false`；取不到一律 `-1` / `false`，绝不 500。只注册带前缀那条（根 `/idle` 会和别的插件撞车）。
+- **客户端**：每 15s 打一次 `/idle`（页面隐藏不拍、宿主说不支持一次即停）；「空闲 ≥ 关闭显示器阈值」或「锁屏」⇒ `occlusionReason()` 给出「人离开(空闲)」，**复用既有遮挡链**：实时渲染退回静态帧、视频真的 `pause()`、场景 BGM 停播，回来立刻恢复。不改默认值、不加设置项，阈值跟随电源计划。
+- **判据**：`verify-idle-route`（形状 / 405 / 非 win32 / 注册期零 spawn / 负对照）+ `verify-logging` R8 六条（含两条「摘掉闸必须判红」）。
+- **边界**：非 Windows 不启用这条判据（不猜、不伪造空闲秒数）；`/idle` 取不到只是这一拍不可用，不影响壁纸本身。
+
+### 未发布（性能：壁纸库与玻璃侧的四笔残余开销，#532，2026-12-12）
+
+> 这一批是 nonentity303 在 #532 里按发布物逐行定位的四笔开销，先做成本最低、观感零变化的两笔加两条闸，其余（首帧全量渲染、动画事件合并、inventory 指纹、右栏玻璃 plate）留待后续。
+
+- **缩略图并发生成闸默认 2 → 1**（S1-1）：同一份注释里早写着「双并发才是 90% CPU 尖峰的来源」，而 #469 的验收线是「冷缓存滚动 CPU 峰值 < 50%」；代价只有冷缓存首批略慢，`DSH_WE_PREVIEW_CONCURRENCY` 仍可放大（clamp 1–8）。
+- **卡片缩略图改异步解码**（S1-3）：壁纸库 / 选择器 / 创意工坊的 7 处卡片 `<img>` 加 `decoding="async"`，「当前壁纸」那张保留默认，避免首屏反而被推迟。
+- **三条高频后台轮询在页面隐藏时停手**（S3-2）：60s 心跳、scene 每秒 tick、3s 遮挡复核都补 `document.hidden` 闸 —— 后台标签页不再每小时发几千次 `/diag` 像素请求，看护逻辑与回前台的补判不变。
+- **缩略图生成失败不再回落原图**（S4-1）：`/preview` 失败时默认回 404（`no-store`），客户端收掉图片、卡片保留占位；不再为一张卡片解码 8064×5376（≈173MB RGBA）的原图。想回到旧的「慢一点但可用」设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1`。
+- **判据**：`verify-image-preview-warm` 的两条负对照补「同时把闸放大」的变异；`verify-logging` 新增 R7 三条 + 两条负对照；`verify-avatar-interval-and-rotation` 的预览矩阵把「缺 ffmpeg 回原图」拆成「默认 404」与「开关下 200」两条判据。
+
+### 未发布（安全：壁纸 token 改为安装级 secret 的 HMAC，#533，2026-12-12）
+
+- **修复**：`/scene-files` 的 token 此前是 `base64url(入口绝对路径)` —— 默认 Steam 路径固定、工坊 id 是纯数字、入口名常见为 `index.html`，浏览器里的**任意站点**都能把它算出来：按 `200/404` 枚举用户装了哪些壁纸、跨源读走 HTML（响应整体带 `ACAO: *`，含注入的 `userProps` 种子与 #530 的 Web Storage 快照），并经 `POST …/__we-storage` 跨源写壁纸自身的持久状态。现在 token = `v2_` + `HMAC-SHA256(secret, absPath)` 的前 32 个 base64url 字符，secret 落在 `<插件数据目录>/secret`（32 字节，随数据目录一起备份），外部算不出 ⇒ 枚举 / 读 / 写三条一起关掉。
+- **迁移（一次性，不留双读）**：启动时把 `settings.userProps` 与 `web-storage/<token>.json` 的旧键按「旧 token → 路径 → 新 token」重键；反解失败 / 解出来不像绝对路径的键**原样保留不删**（宁可留一条死键，也不丢用户数据）；迁移幂等（第二次零改动）。迁移完成后旧形态的键不再被任何路由接受 —— 它们本来也只是 `mediaMap` 查不到的死键。
+- **secret 损坏**：文件不是 32 字节 ⇒ 重建并在宿主日志记一条 warn（属性值本身不删，重建后仍按路径重新对上）；并发首次启动以**落盘的那份**为准，不会两个进程各用一份、互相把对方的 token 作废。
+- **判据**：`verify-token-domain` 新增 9 条（铸造面改为 `mintToken` 且无 `base64url` 直出 / secret 跨调用稳定 / token 定长与前缀 / 同路径恒等、换 secret 必变 / 不再是路径的 base64url / 旧 token 反解与三类拒绝 / 迁移改键且保留死键 / web-storage 改名不残留 / 迁移幂等）。
+- **边界**：token 仍是 `[A-Za-z0-9_-]`，路由、缓存键、客户端 URL 拼接零回归；`mediaMap` 仍是唯一的「铸造 → 消费」账本（`tokenFor` / 六族 `mediaMap.get` 的单实例判据不变）。
+
 ### 未发布（网页壁纸首帧缓存，#429，2026-12-12）
 
 - **新增：网页壁纸也能缓存真正的首帧**。此前 `/live-frame` 这条链从来没写入过文件 —— 网页画面在 `sandbox` iframe 里，渲染页读不到它的 canvas，`__wp.capture()` 恒返回 `null`：每次冷启动先黑屏，`themeFollowOnFrameImage` 也永不执行。上游 `webwallgl` **3.2.0**（[#30](https://github.com/oneincase/webwallgl/pull/30)）把抓帧搬进 iframe 内的 shim，在「作者刚画完那一拍」取可见面积最大的画布，回传 JPEG dataURL。

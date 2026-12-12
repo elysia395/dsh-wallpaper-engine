@@ -401,6 +401,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-idle-route.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-inject-contracts.mjs",
           "args": [],
           "tier": "hard",
@@ -1511,6 +1519,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-route-families.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-idle-route.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

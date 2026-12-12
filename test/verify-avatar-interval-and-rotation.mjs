@@ -329,8 +329,14 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
       ffmpegAvailable = false;
       const resolvesBefore = resolutions;
       const fallback = await send(origin, savedUrl);
-      const missingFfmpeg = fallback.status === 200 && fallback.body.equals(original)
+      // #532 S4-1：默认不回落原图（43MP 解码会顶穿显存），只回 404 让卡片空着。
+      const noOriginalFallback = fallback.status === 404 && !fallback.body.equals(original)
         && resolutions === resolvesBefore + 1 && !existsSync(thumb);
+      // 逃生开关：设了 DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1 才回到旧的「200 回原图」。
+      process.env.DSH_WE_PREVIEW_FALLBACK_ORIGINAL = '1';
+      let escaped;
+      try { escaped = await send(origin, savedUrl); } finally { delete process.env.DSH_WE_PREVIEW_FALLBACK_ORIGINAL; }
+      const envFallback = escaped.status === 200 && escaped.body.equals(original) && !existsSync(thumb);
       const rawAfter = await send(origin, rebuilt.item.media);
       const mediaUnchanged = rawBefore.status === 200 && rawBefore.body.equals(original)
         && rawAfter.status === 200 && rawAfter.body.equals(original)
@@ -362,7 +368,7 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
         && readdirSync(kit.imageThumbDir()).every((n) => !n.includes('.tmp'));
       return {
         coldInventory, fullPreview, generated, stableInventory, cached, revalidate, evicted, regenerated,
-        stableAfterPrune, missingFfmpeg, mediaUnchanged, noNestedThumbnail, routeSemantics, cacheKeys,
+        stableAfterPrune, noOriginalFallback, envFallback, mediaUnchanged, noNestedThumbnail, routeSemantics, cacheKeys,
         detail: `before=${before.status} evicted=${evicted} after=${after.status} fallback=${fallback.status} source=${existsSync(source)}`,
       };
     } finally {
@@ -401,7 +407,8 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
       evicted: '真实 mtime-LRU 确实淘汰目标，源图仍在',
       regenerated: '不重拉清单，旧 URL 在 LRU 后仍 HTTP 200 并从原图重建',
       stableAfterPrune: 'LRU 后重建清单的 preview / media 地址不变',
-      missingFfmpeg: '缺 ffmpeg 时同一预览 URL HTTP 200 回原图字节',
+      noOriginalFallback: '缺 ffmpeg 时预览 404（不回落 43MP 原图，卡片空着而不是拖垮解码）',
+      envFallback: 'DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1 时恢复「200 回原图」的旧行为',
       mediaUnchanged: '/media 始终原图，Range 字节与默认不缓存语义不变',
       noNestedThumbnail: '源图请求和历史缓存 token 均不生成缩略图的缩略图',
       routeSemantics: '未知 token 仍 404 no-store，非 GET / HEAD 仍 405',
@@ -431,10 +438,18 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
       && broken.detail.includes('after=404'), broken.detail);
 
     const bytes = read('packages/media-bridge/lib/routes/media-bytes.js');
-    const noFallback = await loadMutant('no-fallback', replaceOnce(bytes, 'serveFile(thumb || abs,', 'serveFile(thumb,'));
-    const brokenFallback = await judgePreview(createInventoryBuilder, noFallback.registerMediaBytesRoutes);
-    check('负对照：删除原图 fallback，缺 ffmpeg 的同一 HTTP 判据必须红',
-      brokenFallback.regenerated && !brokenFallback.missingFfmpeg, brokenFallback.detail);
+    // 负对照 ①：把「默认 404」改回「永远回原图」⇒ noOriginalFallback 必须红
+    const alwaysOriginal = await loadMutant('always-original', replaceOnce(bytes,
+      "if (process.env.DSH_WE_PREVIEW_FALLBACK_ORIGINAL === '1') {", 'if (true) {'));
+    const brokenFallback = await judgePreview(createInventoryBuilder, alwaysOriginal.registerMediaBytesRoutes);
+    check('负对照：把失败分支改回「永远回原图」⇒ noOriginalFallback 判红',
+      brokenFallback.regenerated && !brokenFallback.noOriginalFallback, brokenFallback.detail);
+    // 负对照 ②：把逃生开关的判定值改坏 ⇒ envFallback 必须红
+    const brokenEscape = await loadMutant('no-env-escape', replaceOnce(bytes,
+      "process.env.DSH_WE_PREVIEW_FALLBACK_ORIGINAL === '1'", "process.env.DSH_WE_PREVIEW_FALLBACK_ORIGINAL === '0'"));
+    const brokenEnv = await judgePreview(createInventoryBuilder, brokenEscape.registerMediaBytesRoutes);
+    check('负对照：逃生开关判定值改坏 ⇒ envFallback 判红',
+      brokenEnv.regenerated && !brokenEnv.envFallback, brokenEnv.detail);
     const noThumbGuard = await loadMutant('no-thumb-guard', replaceOnce(bytes,
       'if (/[\\\\/]thumbs[\\\\/]ip_[0-9a-f]+\\.jpg$/i.test(String(abs || \'\'))) {', 'if (false) {'));
     const brokenNested = await judgePreview(createInventoryBuilder, noThumbGuard.registerMediaBytesRoutes);

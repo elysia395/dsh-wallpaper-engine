@@ -761,11 +761,14 @@ if (invRoute) {
   check('松散目录场景也标 sceneLive=true + sceneLiveSrc（pkg-only 旧门会把这两项关死）',
     Boolean(looseFixture && looseFixture.sceneLive === true && typeof looseFixture.sceneLiveSrc === 'string' && looseFixture.sceneLiveSrc),
     looseFixture ? 'sceneLive=' + looseFixture.sceneLive : '-');
-  check('松散 token 解开 = 入口 json 绝对路径（token 契约：站点根 = 其所在目录，渲染器据此拉 project.json）',
+  // #533：token 不再与路径同构（旧实现是 base64url(入口绝对路径)，外面算得出站点根）。
+  // 这里判的是**新契约**：token 由宿主铸造、只作为不透明段拼进 `${sceneLiveSrc}/…`，路径解析
+  // 在宿主侧（`mediaMap`）—— 下面的 scene.pkg / project.json 两条判据负责证明它仍能取到文件。
+  check('松散场景的 live token 不与路径同构（#533：外面算不出站点根）',
     Boolean(looseFixture && looseFixture.sceneLiveSrc)
-      && Buffer.from(looseFixture.sceneLiveSrc, 'base64url').toString('utf8').endsWith(sep + 'scene.json'),
+      && !Buffer.from(looseFixture.sceneLiveSrc, 'base64url').toString('utf8').endsWith(sep + 'scene.json'),
     looseFixture && looseFixture.sceneLiveSrc
-      ? 'token→' + Buffer.from(looseFixture.sceneLiveSrc, 'base64url').toString('utf8') : '-');
+      ? 'token 长度=' + looseFixture.sceneLiveSrc.length : '-');
 }
 if (filesRoute && fixture && fixture.sceneLiveSrc) {
   const token = fixture.sceneLiveSrc;
