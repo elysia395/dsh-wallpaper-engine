@@ -17,13 +17,15 @@
  * 收体的 `bodyReader` 由本模块**自己 import**（不经 `c`，见 verify-body-caps 的逐文件断言）。
  *
  * 不变量：
+ *   · **DELETE 只删缓存**：删 `live-frames/` 里那一份，不动壁纸本体；`ENOENT` 幂等 200，
+ *     其它失败（EBUSY / EPERM）回 500 + code，绝不把「没删掉」报成成功（#429 后续）。
  *   · **只接受 JPEG**：体首两字节必须是 `FF D8`，否则 415 —— 别把 PNG/WebP 塞进这个 `.jpg`。
  *   · **有上限**：4MB（`bodyReader.maxBytes`）超限即 413，未超限也**一次性解码**。
  *   · 新鲜度判据是 `缓存 mtime >= 入口 mtime`，不新鲜即 **204 空响应**（`<img>` 仍 onerror 回落；404 会刷控制台红字，#426）。
  *   · 写盘走原子替换；`done` 旗标保证任何一条失败腿都只应答一次。
  */
 
-import { statSync } from 'node:fs';
+import { statSync, unlinkSync } from 'node:fs';
 // 收 body 的共享实现经调用点显式给的 `http` 面拿（`http.bodyReader`）；本文件不再 import 主包。
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
@@ -61,6 +63,25 @@ export function registerLiveFrameRoutes(webServer, c) {
         res.setHeader('Cache-Control', 'no-store');
         if (!fresh) { res.statusCode = 204; res.end(); return; }
         serveFile(file, req, res, method === 'HEAD');
+        return;
+      }
+      // #429 后续：网页壁纸面板的「清除实时帧」—— 只删 live-frames 里那份缓存，
+      // 不动壁纸本体；下一次抓帧点（或用户点「重新截」）会按当前画面重抓。
+      if (method === 'DELETE') {
+        let removed = false;
+        try { unlinkSync(liveFrameFile(abs)); removed = true; } catch (e) {
+          // ENOENT = 本来就没有（幂等成功）。其余（Windows 的 EBUSY / EPERM 等）**不能吞**：
+          // 吞成 `removed:false` 会让前端以为已清除，而盘上旧帧还在。
+          if (!(e && e.code === 'ENOENT')) {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'unlink-failed', code: String((e && e.code) || '') }));
+            return;
+          }
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ ok: true, removed }));
         return;
       }
       if (method !== 'POST') { res.statusCode = 405; res.end('method not allowed'); return; }

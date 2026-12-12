@@ -57,7 +57,7 @@
 | 38 | `/media-origin` | packages/media-bridge/lib/routes/scene-serve.js:167 | 箭头 | disposers base mediaOriginInfo | 2 |
 | 39 | `/scene-payload-progress` | packages/media-bridge/lib/routes/scene-serve.js:187 | 箭头 | disposers base payloadProgress | 1 |
 | 40 | `/props` | packages/media-bridge/lib/routes/props.js:52 | 箭头 | disposers base mediaMap userPropsFor parseUserPropDefs entryDirPrefix …(+2) | 11 |
-| 41 | `/live-frame` | packages/media-bridge/lib/routes/live-frame.js:44 | 箭头 | disposers base mediaMap serveFile traceRequests liveFrameFile …(+3) | 4 |
+| 41 | `/live-frame` | packages/media-bridge/lib/routes/live-frame.js:46 | 箭头 | disposers base mediaMap serveFile traceRequests liveFrameFile …(+3) | 5 |
 | 42 | `/scene-video` | packages/media-bridge/lib/routes/scene-media.js:57 | 箭头 | disposers base mediaMap serveFile ensureFrameCacheDir sceneVideoProbeKey …(+6) | 3 |
 | 43 | `/scene-audio` | packages/media-bridge/lib/routes/scene-media.js:141 | 箭头 | disposers base mediaMap serveFile ensureSceneAudio | 4 |
 | 44 | `/upload` | packages/media-bridge/lib/routes/upload.js:102 | 箭头 | disposers base tokenFor UPLOAD_EXT UPLOAD_MAX_BYTES ensureUploadDir …(+7) | 8 |

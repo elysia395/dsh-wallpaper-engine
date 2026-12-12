@@ -1840,11 +1840,11 @@ const clientChecks = [
   //   同样显示** —— 那张静帧正是切换途中与 live 首帧前给用户看的画面，构图不对时
   //   必须能立刻重抓，而不是先关掉实时渲染；导入截图与 live 也互不干扰。
   ['CPU frame-variant row shows only while live is not effective',
-    /sel\.type === "scene" && sel\.sceneFrameUrl && !liveRenderEnabled\(sel\)/.test(tabsSrc)],
+    /\(isScene && sel\.sceneFrameUrl && !liveRenderEnabled\(sel\)\) \|\| \(isWeb && customExists\)/.test(tabsSrc)],
   ['live-frame (GPU capture) row is NOT gated on the live switch',
     /sceneWithFrame && \(gpuPinnedHere \|\| liveRenderEnabled\(sel\)\)/.test(tabsSrc)],
   ['custom-frame row is NOT gated on the live switch',
-    /sel\.type === "scene" && React\.createElement\("div", \{ className: "we-picker__ctl" \}/.test(tabsSrc)],
+    /\(isScene \|\| isWeb\) && React\.createElement\("div", \{ className: "we-picker__ctl" \}/.test(tabsSrc)],
   // 「重新截」= force 重抓：必须走「先抓帧 + 内容门禁 → 成功后才清旧帧」的安全顺序，
   // 抓不到时不许把原来那张删掉（面板上给失败原因）。
   ['manual re-capture forces a fresh capture through the safe path',
@@ -1935,10 +1935,15 @@ for (const [name, ok] of clientChecks) check(name, ok);
   const prep = readFileSync(new URL('../src/media-prep.js', import.meta.url), 'utf8');
   check('#419 降级：web 的 previewUrl 走 scenePreviewUrl（full=1 原图）',
     prep.includes('selection.previewUrl = (w.type === "scene" || w.type === "web")'));
-  check('#419 降级：web 且 live 不可用时按静态图建层（不再是裸 iframe）',
-    prep.includes('|| (sel.type === "web" && !isLive)'));
-  check('#419 负对照：把 web 从 isStill 里去掉，同一条判据为假',
-    !prep.replace('|| (sel.type === "web" && !isLive)', '').includes('|| (sel.type === "web" && !isLive)'));
+  // #429 后续：web 且 live 不可用时不再落 isStill（那里的 <img src=sel.url> 会把入口 HTML
+  // 当图片），改为走 buildLivePoster —— 档 4 自定义画面 / 档 0 实时帧→作者预览图。
+  check('#419 降级：web 且 live 不可用时走 buildLivePoster（不再是裸 iframe / 入口 HTML 的 <img>）',
+    prep.includes('if (sel.type === "web") return buildLivePoster(sel);')
+      && !prep.includes('|| (sel.type === "web" && !isLive)'));
+  const webStaysOnPoster = (src) => src.includes('if (sel.type === "web") return buildLivePoster(sel);')
+    && !src.includes('sel.type === "web" && !isLive');
+  check('#419 负对照：把 web 加回 isStill（哪怕 poster 行还在）⇒ 同一条判据为假',
+    !webStaysOnPoster(prep.replace('const isStill =', 'const isStill = (sel.type === "web" && !isLive) ||')));
 
   // 行为级（结构判据看不出"远程才剥、本机不剥"）：把两个纯函数抠进 vm，各喂一遍环境。
   // 抽取面 = originIsRemoteHttp … webLiveSrcFor（到 liveRenderUrl 之前），不含 selection 读取。
@@ -3225,7 +3230,7 @@ const corsWiredFirst = (s) => {
       + ' afterMove=' + (moved !== null && corsWiredFirst(moved)));
 }
 // ⚠️ 下面这条读**宿主半**：`buildInventory` 已搬进 `lib/inventory.js`（§★ W-B B1）。
-check('inventory derives webLive via webFieldsFor', /webFieldsFor\(w, hasMedia, webMediaBase\)/.test(hostHalfSrc));
+check('inventory derives webLive via webFieldsFor', /webFieldsFor\(w, hasMedia, webMediaBase, customIds\)/.test(hostHalfSrc));
 // 黑屏的**成因**：Desktop 的能力头栅栏（**外部宿主** `@deepseek-ai/dsh-host-webserver`
 // 的 decideDesktopBrowserAccess —— 本仓没有该文件）只放行同源 frame，不透明源的沙箱 iframe 永远拿不到
 // x-dsh-desktop-renderer → 插件路由一律 403。网页壁纸载荷因此必须走 host 自建的
@@ -3871,7 +3876,9 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       && tabsSrcWithFontSection.includes('open && switchRow(weT("字体自定义"')
       && !gated(tabsSrcWithFontSection, '输入光标'));
   check('播放页的准备与诊断行（出图来源 / 实时帧 / 自定义画面 / 帧率上限 / 源信息 / 转码进度）只在设置页档渲染',
-    ['出图来源', '实时帧', '自定义画面', '帧率上限'].every((label) => gated(effectsSrcAll, label))
+    // #429 后续：出图与抓帧整节由 section 开头的 `sidebarSurface` 早退挡掉（原先逐行 `!sidebarSurface &&`）。
+    /if \(sidebarSurface \|\| \(!isScene && !isWeb\)\) return null;/.test(effectsSrcAll)
+      && ['出图来源', '实时帧', '自定义画面', '帧率上限'].every((label) => effectsSrcAll.includes('weT("' + label + '"'))
       && effectsSrcAll.includes('!sidebarSurface && sel.type === "video" && sel.mediaInfo')
       && effectsSrcAll.includes('!sidebarSurface && sel.type === "video" && sel.transcodeState === "working"'));
   // 负对照只测**判据本身的牙**（喂合成文本），不断产品状态 —— 产品的"两档都画"由上面那条
@@ -5065,6 +5072,63 @@ check('we-assets 族已搬进 packages/media-bridge/lib/routes/we-assets.js（�
     && /path: `\$\{BASE\}\/we-assets-dir`/.test(weAssetsFamSrc));
 check('negative control: 门面里重新出现被搬走的路由体会被同一条判据拒掉',
   movedOut(hostSrc + '\n  jsonOut(404, { error: `未知素材源：${id}` });'));
+
+// ── #429：网页壁纸首帧缓存（iframe 内 shim 抓帧；webwallgl 3.2.0 起是异步的）──────────
+{
+  const pointerSrc = readFileSync(join(root, 'src', 'live-layer', 'pointer.js'), 'utf8');
+  const rendererSrc = readFileSync(join(root, 'lib', 'webwallgl', 'renderer.js'), 'utf8');
+  const usesAsyncCapture = (s) => /typeof inst\.captureAsync === "function"/.test(s)
+    && /return Promise\.resolve\(inst\.captureAsync\(limit\)\)/.test(s);
+  check('#429 renderer：capture 优先走 captureAsync（网页壁纸经 shim 取像），旧引擎仍回落画布路径',
+    usesAsyncCapture(rendererSrc) && /src\.toDataURL\("image\/jpeg"/.test(rendererSrc));
+  check('#429 renderer：两条路径都兑现 Promise（调用方按异步落地处理）',
+    !/^\s*return (src|off)\.toDataURL/m.test(rendererSrc.replace(/\r/g, ''))
+      && (rendererSrc.match(/return Promise\.resolve\(/g) || []).length >= 4);
+  const pausedSkip = (s) => /if \(selection\.playing === false\) return Promise\.resolve\("paused"\);/.test(s);
+  check('#429 pointer：暂停时不抓帧（引擎按「作者画完那一拍」取像，抓到的是黑帧）', pausedSkip(pointerSrc));
+  check('#429 pointer：异步落地先判空 —— 没有位图可取时保持作者预览图，且不算故障',
+    /Promise\.resolve\(pending\)\.then\(\(dataUrl\) => \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!dataUrl \|\| dataUrl\.indexOf\("data:image\/"\) !== 0\) return "no-frame";/.test(pointerSrc));
+  check('#429 pointer：await 之后再判一次身份（切走后不回填到新壁纸）',
+    /if \(!frame\.isConnected \|\| selection\.id !== sel\.id\) return "aborted";/.test(pointerSrc));
+  const pickerSrc = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');
+  check('#429 pointer：清除实时帧会作废在途抓帧，并取消已排的 3s 自动回填',
+    /if \(id\) bumpLiveFrameEpoch\(id\);/.test(pointerSrc)
+      && /clearTimeout\(pending\)/.test(pointerSrc));
+  check('#429 pointer：取像落地前比对 epoch；POST 途中被清除则补删一次',
+    /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return "aborted";/.test(pointerSrc)
+      && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => "aborted", \(\) => "aborted"\)/.test(pointerSrc));
+  check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
+    /\.then\(\(res\) => \{[\s\S]{0,700}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+  check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
+    !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
+  const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');
+  const effectsSrc = readFileSync(join(root, 'src', 'panel-tabs', 'effects.js'), 'utf8');
+  const routeSrc = readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'routes', 'live-frame.js'), 'utf8');
+  const prepSrc = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+  check('#429 后续：自定义画面地址经 apiUrl（裸路径在 BASE/挂载前缀下必 404）',
+    /function customFrameSrc\(wid\) \{[\s\S]{0,240}?apiUrl\(path\)/.test(pointerSrc)
+      && (pointerSrc.match(/customFrameSrc\(wid\)/g) || []).length >= 2);
+  check('#429 后续：网页档位与自定义画面进 layerWantKey（否则切档不重建层）',
+    /selection\.type === "web"[\s\S]{0,160}?"wf" \+/.test(layerSrc));
+  check('#429 后续：web 非 live 走 buildLivePoster（不把入口 HTML 塞进 <img src>）',
+    /if \(sel\.type === "web"\) return buildLivePoster\(sel\);/.test(prepSrc)
+      && !/\|\| \(sel\.type === "web" && !isLive\)/.test(prepSrc));
+  check('#429 后续：预览图 key 跟地址走（否则 onError 的 display:none 会粘住）',
+    /key: webPreview/.test(effectsSrc) && /onLoad:/.test(effectsSrc));
+  check('#429 后续：两跳都判 r.ok（apiFetch 对 4xx/断网只会 resolve ok:false）',
+    /if \(!r \|\| !r\.ok \|\| !r\.response/.test(pointerSrc)
+      && /if \(!res \|\| !res\.ok\)/.test(pointerSrc));
+  check('#429 后续：DELETE 只对 ENOENT 幂等，其它失败回 500（不把没删掉报成成功）',
+    /e\.code === 'ENOENT'/.test(routeSrc) && /statusCode = 500/.test(routeSrc));
+  check('#429 后续 negative control：去掉 apiUrl 归一化 / 去掉 web 的 poster 早退都会被判出',
+    !/apiUrl\(path\)/.test(pointerSrc.replace('apiUrl(path)', 'path'))
+      && !(prepSrc.replace('if (sel.type === "web") return buildLivePoster(sel);', ';')
+        .includes('if (sel.type === "web") return buildLivePoster(sel);')));
+  check('#429 negative control：摘掉暂停门禁 / 删除异步落地判空都会被判出',
+    !pausedSkip(pointerSrc.replace('if (selection.playing === false) return Promise.resolve("paused");', ''))
+      && !/Promise\.resolve\(pending\)\.then\(\(dataUrl\) => \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!dataUrl/.test(
+        pointerSrc.replace('if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return "no-frame";', '')));
+}
 
 // ── teardown ────────────────────────────────────────────────────────────────
 for (const d of componentDisposers) { try { if (typeof d === 'function') d(); } catch { /* 收尾失败不影响判定 */ } }

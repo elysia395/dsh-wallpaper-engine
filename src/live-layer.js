@@ -340,6 +340,12 @@ function layerWantKey(layerLive) {
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
           + "\u0000" + ((selection.inventory && selection.inventory.sceneMediaBase) || "")
         : "nolive")
+      : "")
+    // Web 壁纸的「出图来源」与「自定义画面」都不改 `selection.url` ⇒ 必须自己进 key，
+    // 否则切档 / 导入 / 清除时 wantKey 不变，syncLayers 直接复用旧层，海报与档位都不动。
+    + "\u0000" + (selection.type === "web"
+      ? "wf" + (Number((selection.frameVariants || {})[String(selection.id)]) || 0)
+        + "/" + ((selection.customFrames || {})[String(selection.id)] ? "c1" : "c0")
       : "");
 }
 

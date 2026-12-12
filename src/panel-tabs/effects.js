@@ -165,65 +165,99 @@
   function renderEffectsSourceSection(ctx) {
     const { onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onRecaptureGpuFrame, onRefreshFrame, sel, surface } = ctx;
     const sidebarSurface = surface === "sidebar";
-    const sceneWithFrame = sel.type === "scene" && Boolean(sel.sceneFrameUrl);
-    const gpuPinnedHere = gpuFrameUi.wid === String(sel.id) && gpuFrameUi.pinned;
-    if (sidebarSurface || sel.type !== "scene") return null;
+    const isScene = sel.type === "scene";
+    const isWeb = sel.type === "web";
+    // #429 后续：网页壁纸与场景壁纸共用**同一份**「静态帧」界面 —— 实时帧 / 出图来源 /
+    // 自定义画面三行只在各自的适用条件下显示，行序与控件与场景逐字对齐。
+    if (sidebarSurface || (!isScene && !isWeb)) return null;
+    const wid = String(sel.id || "");
+    const sceneWithFrame = isScene && Boolean(sel.sceneFrameUrl);
+    const webWithFrame = isWeb && Boolean(sel.liveFrame);
+    const gpuPinnedHere = gpuFrameUi.wid === wid && gpuFrameUi.pinned;
+    const customExists = frameVariantCount(sel, wid) === FRAME_VARIANTS.length;
+    const variantNow = Number(sel.frameVariants && sel.frameVariants[wid]) || 0;
+    // web 的实时帧预览：自定义档显示自定义画面，其余显示 live 抓帧。时间戳只在
+    // 抓帧 / 清除时换（liveFramePreviewSrc 维护），不在每次 render 上换 —— 否则拖滑杆
+    // 的每个 emit 都会重新取一次 no-store 的图。
+    const webPreview = typeof liveFramePreviewSrc === "function" ? liveFramePreviewSrc(sel) : "";
+    const showRealtime = webWithFrame || (sceneWithFrame && (gpuPinnedHere || liveRenderEnabled(sel)));
     return React.createElement("div", { className: "we-picker__section", key: "fx-source" },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("出图与抓帧")),
       ),
-      !sidebarSurface && sel.type === "scene" && sel.sceneFrameUrl && !liveRenderEnabled(sel)
+      // 出图来源：场景在有自定义画面且实时渲染没开时可切；web 有自定义画面时可切（实时帧 ⇄ 自定义画面）。
+      ((isScene && sel.sceneFrameUrl && !liveRenderEnabled(sel)) || (isWeb && customExists))
         && React.createElement("div", { className: "we-picker__ctl" },
         ctlText(weT("出图来源"), weT("这张画面从哪来"),
-          weT("场景壁纸「这张画面从哪来」。两档：**实时画面**（有抓帧就用它，没有则留空）与**自定义画面**（手动导入的截图）。点一次切换一次，选择记忆在当前壁纸上。实时渲染生效时本行不显示（那时画面来自实时渲染，切这里不会生效）")),
+          isWeb
+            ? weT("网页壁纸「这张画面从哪来」：实时画面（实时抓帧缓存，没有就回作者预览图）与自定义画面（手动导入的截图）两档。点一次切换一次，选择记忆在当前壁纸上。")
+            : weT("场景壁纸「这张画面从哪来」。两档：**实时画面**（有抓帧就用它，没有则留空）与**自定义画面**（手动导入的截图）。点一次切换一次，选择记忆在当前壁纸上。实时渲染生效时本行不显示（那时画面来自实时渲染，切这里不会生效）")),
         React.createElement("button", {
           className: "we-picker__btn", type: "button",
           onClick: onRefreshFrame, "aria-label": weT("切换出图来源"),
         }, weT("切换")),
         React.createElement("span", { className: "we-picker__hint we-picker__value" },
           (() => {
-            const v = Number(sel.frameVariants && sel.frameVariants[String(sel.id)]) || 0;
+            const v = Number(sel.frameVariants && sel.frameVariants[wid]) || 0;
             const i = Math.max(0, FRAME_VARIANTS.findIndex((f) => f.id === v));
-            return weT("第 {n}/{total} 档 · {label}", { n: i + 1, total: frameVariantCount(sel, String(sel.id)), label: weT(FRAME_VARIANTS[i].label) });
+            return weT("第 {n}/{total} 档 · {label}", { n: i + 1, total: frameVariantCount(sel, wid), label: weT(FRAME_VARIANTS[i].label) });
           })()),
       ),
-      !sidebarSurface && sceneWithFrame && (gpuPinnedHere || liveRenderEnabled(sel))
-        && React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
+      showRealtime && React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
         ctlText(weT("实时帧"),
-          gpuPinnedHere
-            ? weT("已抓帧 · 优先于全部画面档位")
-            : weT("实时渲染中 · 可随时抓一张"),
-          weT("实时渲染成功后会自动抓帧缓存这一帧（<key>_gpu.png），它优先于「出图来源」的自动档；切换壁纸途中、以及 live 首帧出来之前，屏幕上显示的就是它。「重新截」会按**当前**画面重抓一张（已存在的缓存会被替换，抓不到则原样保留）；「清除 GPU 帧」删掉缓存、回到「自动」：没有实时画面时是空态（不再**合成**任何「猜」出来的图）；唯一的例外是该帧连**加载都失败**、而壁纸有工程预览图时，退到预览图垫底（作者随包发布的图）。")),
-        gpuPinnedHere && React.createElement("img", {
-          className: "we-picker__frame-shot",
-          src: framePreviewSrc(sel),
-          alt: weT("当前壁纸实时帧预览"),
-          title: weT("当前壁纸的实时帧（就是切换途中 / live 首帧前显示的那张静帧）{size}", { size: gpuFrameUi.w > 0 && gpuFrameUi.h > 0 ? " · " + gpuFrameUi.w + "×" + gpuFrameUi.h : "" }),
-        }),
+          isWeb
+            ? (liveRenderEnabled(sel) ? weT("实时渲染中 · 可随时抓一张") : weT("实时渲染已关闭：打开后再抓帧"))
+            : gpuPinnedHere
+              ? weT("已抓帧 · 优先于全部画面档位")
+              : weT("实时渲染中 · 可随时抓一张"),
+          isWeb
+            ? weT("网页壁纸的实时帧：实时渲染起来后自动抓一张存到 `live-frames/`，重启 / 切换途中先用它占位；切到自定义画面档时不再使用。「重新截」立刻按**当前**画面重抓一张（抓不到时原样保留）；「清除实时帧」删掉缓存、回到作者预览图垫底。纯 DOM / CSS 排版页没有主画布，抓不到属于正常边界。")
+            : weT("实时渲染成功后会自动抓帧缓存这一帧（<key>_gpu.png），它优先于「出图来源」的自动档；切换壁纸途中、以及 live 首帧出来之前，屏幕上显示的就是它。「重新截」会按**当前**画面重抓一张（已存在的缓存会被替换，抓不到则原样保留）；「清除 GPU 帧」删掉缓存、回到「自动」：没有实时画面时是空态（不再**合成**任何「猜」出来的图）；唯一的例外是该帧连**加载都失败**、而壁纸有工程预览图时，退到预览图垫底（作者随包发布的图）。")),
+        isWeb
+          ? (webPreview && React.createElement("img", {
+            // key 跟地址走：没有它时 React 复用同一 DOM 节点、只换 src，
+            // 而 onError 写下的内联 display:none 不会自己消失 ⇒ 一次 204 之后
+            // 缩略图永久隐身（重新截 / 换壁纸都救不回来）。
+            key: webPreview,
+            className: "we-picker__frame-shot",
+            src: webPreview,
+            alt: weT("当前壁纸实时帧预览"),
+            title: weT("当前壁纸的实时帧（就是切换途中 / live 首帧前显示的那张静帧）"),
+            onLoad: (e) => { try { e.currentTarget.style.display = ""; } catch { /* ignore */ } },
+            onError: (e) => { try { e.currentTarget.style.display = "none"; } catch { /* ignore */ } },
+          }))
+          : (gpuPinnedHere && React.createElement("img", {
+            className: "we-picker__frame-shot",
+            src: framePreviewSrc(sel),
+            alt: weT("当前壁纸实时帧预览"),
+            title: weT("当前壁纸的实时帧（就是切换途中 / live 首帧前显示的那张静帧）{size}", { size: gpuFrameUi.w > 0 && gpuFrameUi.h > 0 ? " · " + gpuFrameUi.w + "×" + gpuFrameUi.h : "" }),
+          })),
         React.createElement("button", {
           className: "we-picker__btn", type: "button",
           onClick: onRecaptureGpuFrame,
           disabled: gpuFrameUi.recapturing, "aria-label": weT("重新截取当前壁纸实时帧"),
         }, gpuFrameUi.recapturing ? weT("抓帧中…") : weT("重新截")),
-        gpuPinnedHere && React.createElement("button", {
+        React.createElement("button", {
           className: "we-picker__btn", type: "button",
-          onClick: onClearGpuFrame, "aria-label": weT("清除 GPU 实时帧缓存"),
-        }, gpuFrameUi.busy ? weT("清除中…") : weT("清除 GPU 帧")),
-        gpuPinnedHere && gpuFrameUi.w > 0
+          onClick: onClearGpuFrame, "aria-label": isWeb ? weT("清除网页壁纸实时帧缓存") : weT("清除 GPU 实时帧缓存"),
+        }, isWeb
+          ? (gpuFrameUi.busy ? weT("清除中…") : weT("清除实时帧"))
+          : (gpuFrameUi.busy ? weT("清除中…") : weT("清除 GPU 帧"))),
+        !isWeb && gpuPinnedHere && gpuFrameUi.w > 0
           && React.createElement("span", { className: "we-picker__hint we-picker__value" },
             gpuFrameUi.w + "×" + gpuFrameUi.h),
         gpuFrameUi.error
           && React.createElement("div", { className: "we-picker__hint" }, gpuFrameUi.error),
       ),
-      !sidebarSurface && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl" },
+      (isScene || isWeb) && React.createElement("div", { className: "we-picker__ctl" },
         ctlText(weT("自定义画面"),
           weT("手动给电脑桌面截图，导入截图解决错误壁纸"),
           weT("手动对电脑桌面截图（壁纸显示效果的分辨率即最终展示画质），再回来点「导入画面…」选中该截图；导入后自动切换为该图，可随时切回「实时画面」档。实时渲染生效时它仍会作为「出图来源」的自定义档")),
         React.createElement("button", {
           className: "we-picker__btn", type: "button",
           onClick: () => { if (customFrameInput) customFrameInput.click(); },
-        }, frameVariantCount(sel, String(sel.id)) === FRAME_VARIANTS.length ? weT("替换图片…") : weT("导入画面…")),
-        frameVariantCount(sel, String(sel.id)) === FRAME_VARIANTS.length && React.createElement("button", {
+        }, frameVariantCount(sel, wid) === FRAME_VARIANTS.length ? weT("替换图片…") : weT("导入画面…")),
+        frameVariantCount(sel, wid) === FRAME_VARIANTS.length && React.createElement("button", {
           className: "we-picker__btn", type: "button",
           onClick: onClearCustomFrame,
         }, weT("清除")),
