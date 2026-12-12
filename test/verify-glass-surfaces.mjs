@@ -40,7 +40,7 @@
  * Usage: node test/verify-glass-surfaces.mjs [path-to-client-bundle]
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // 共享实现（`new Function` 装入源码文本前必须先剥掉 `export { … }`）——别在这里再抄一份正则。
@@ -51,7 +51,9 @@ import { styleText, cssBodyOf, cssPartsOf, panelText, liveText, parseInlineModul
 import { readabilityFloors } from './tools/readability-floors.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CLIENT = process.argv[2] || join(ROOT, 'lib', 'client.js');
+const CLIENT = (process.argv[2] && !process.argv[2].startsWith('--'))
+  ? process.argv[2]
+  : join(ROOT, 'lib', 'client.js');
 
 let failed = 0;
 import { checkWithFail } from './tools/assert-harness.mjs';
@@ -112,17 +114,25 @@ const SURFACES = [
     anchors: ['[data-question-key]', '[data-plan-review-key]', '[data-approval-key]'], tier: 'global',
   },
   {
-    id: 'conversation-thinking-trigger', label: '思考触发条',
+    id: 'conversation-thinking-trigger', label: '轮次触发回执',
     anchors: ['[data-turn-trigger]'], tier: 'private',
     why: '宿主把它画成不透明代码块底色（锚点已核实：DSH 的 TurnTriggerNodeView 渲染 `section[data-turn-trigger]`，'
       + '且给它**专属底色令牌** `--dsw-alias-turn-trigger-bg` / `-hover`）。本仓的接法 = **接管那两个令牌**'
-      + '（含 hover 档）+ 在锚点元素上加模糊载体，见 styles.js「思考触发条」那一节。'
-      + '⚠️ 它现在是**可独立配置的面**：「思考触发条玻璃·独立配置」（注册表 id `thinkingTrigger`，'
+      + '（含 hover 档）+ 在锚点元素上加模糊载体，见 styles.js「轮次触发回执」那一节。'
+      + '⚠️ 它现在是**可独立配置的面**：「触发回执玻璃·独立配置」（注册表 id `thinkingTrigger`，'
       + '参数 transparency / blur）⇒ `glass.js` 写 `--we-thinking-trigger-blur` / `-alpha` 两个私有变量 ⇒ 档位 private。'
       + '⚠️ v1.3.0 追版收敛（本面**兑现了上游登记的 pending 面**）：上游 #134 给同一锚点的口径是'
       + '「与推理面一起清底 + 无霜」，门是 `data-we-thinking-glass`（默认关）。本次两条线合并为'
       + '**共用同一道门、本面从"清底"那一组里摘出来**（它吃玻璃而不是变透明）⇒ 关着开关时本面的'
       + '令牌接管与模糊都不生效（= 逐字节现状），开着时才吃玻璃。面板行也随之只在开关打开时渲染。',
+  },
+  {
+    id: 'conversation-capsule-bars', label: '胶囊按钮与微条',
+    anchors: ['[data-conversation-scroll]'], tier: 'private',
+    why: '胶囊玻璃作用在滚动条拇指、新会话按钮、加载更早、回到底部。当前宿主的「加载更早」不再有'
+      + ' `data-vlln-load-older`，实际锚点是 `[data-conversation-scroll] [class*="_older"] button`；'
+      + '「回到底部」也以 `[data-conversation-scroll]` 为稳定祖先（`[data-slot="conversation.view"]` 仅作兼容）。'
+      + '新会话按钮在侧栏 `[data-slot="sidebar"]` 的 `_newSessionRow` 内。',
   },
   {
     id: 'left-sidebar-override', label: '左侧栏液态玻璃',
@@ -195,7 +205,7 @@ const SURFACES = [
     // 认领 `[data-turn-trigger]`（那一条改由上面的 conversation-thinking-trigger 认领 ——
     // 触发条吃玻璃，本面只管推理区/文件卡/工具结果等的清底与玻璃）。
     // 它没有按面私有变量 —— 直接吃全局釉层变量 ⇒ tier global，不进 ④ 组接线对账。
-    why: '思考触发条 / 推理面的玻璃化（默认关，保持黑底可读性）；合并 #132 时随登记表'
+    why: '轮次触发回执 / 推理面的玻璃化（默认关，保持黑底可读性）；合并 #132 时随登记表'
       + ' 补入，因为它的两个 vcp 锚点在 CSS 里已被玻璃声明引用而无人认领。',
   },
 ];
@@ -219,7 +229,7 @@ const PRIVATE_VARS = {
     '--we-sidebar-saturate', '--we-sidebar-tint'],
   'official-right-panel': ['--we-sidebar-blur', '--we-sidebar-color', '--we-sidebar-sheen',
     '--we-sidebar-saturate', '--we-sidebar-tint'],
-  // ── W2/W3/W4/§10.27 起逐面独立的三个"玻璃 UI 子项"与新增的思考触发条 ──────────
+  // ── W2/W3/W4/§10.27 起逐面独立的三个"玻璃 UI 子项"与新增的轮次触发回执 ──────────
   // ⚠️ 这四组**曾经漏登记**：它们早就有了私有变量（`glass.js` 写、样式表读），
   //    但档位一直写着 `global`/`why` 写着"接线未完成" ⇒ 第 ③ 组当时**看不见**这种
   //    不一致（旧判据只查"标了 private 的面必须有组"，没有反向的"标了 global 的面
@@ -232,6 +242,8 @@ const PRIVATE_VARS = {
   // 标题栏：与左栏完全同构的一组按面变量（glass.js 写、CSS 读）。
   'titlebar-override': ['--we-titlebar-blur', '--we-titlebar-alpha'],
   'conversation-thinking-trigger': ['--we-thinking-trigger-blur', '--we-thinking-trigger-alpha'],
+  // 胶囊：底色（行内代码 / 滚动条）与雾化（三个按钮）两组私有变量。
+  'conversation-capsule-bars': ['--we-capsule-tint-rgb', '--we-inline-code-blur'],
 };
 
 /** 枚举时排除的标记：它们标记**状态**（开/关态、主题、平台），不是"一个面"。 */
@@ -539,10 +551,11 @@ function switchSemantics(srcText) {
     if (!/custom/.test(tb[0])) problems.push("onToggleChildIndependent 没写 'custom'");
     if (/glassChildren/.test(tb[0])) problems.push('onToggleChildIndependent 写到了 glassChildren（会覆盖"要不要玻璃"）');
   }
-  // ③ 取值：只看模式。取 `const glassValue = …;` 到该语句结束（箭头体可能跨行）。
+  // ③ 取值：只看模式（v10 起是三态：custom 读自己 / off 取最实无霜 / 其余读全局）。
+  //    取 `const glassValue = …;` 到该语句结束（箭头体可能跨行）。
   const gv = /const\s+glassValue\s*=[\s\S]*?;\s*\n/.exec(src);
   if (!gv) problems.push('找不到 glassValue');
-  else if (!/glassModeOn\(/.test(gv[0])) problems.push('glassValue 没看模式');
+  else if (!/glassMode(?:On|Of)\(/.test(gv[0])) problems.push('glassValue 没看模式');
   else if (/glassChildren/.test(gv[0])) problems.push('glassValue 又去看了"要不要玻璃"（那是门控的事，不是取值的事）');
   return problems;
 }
@@ -1195,7 +1208,7 @@ console.log('\n④ 接线 ↔ 注册表 ↔ 面名 三方对账');
   // 接线里出现的**面名**必须要么是注册表子项，要么是登记为"既有面"的那两个
   // （`sidebar` / `sidebarContent` —— 它们的界面是既有的专属滑块，不进「子 UI 玻璃」那一层）。
   const LEGACY_FACES = new Set(['sidebar', 'sidebarContent']);
-  const registryIds = new Set(SCHEMA.GLASS_CHILDREN.map((c) => c.id));
+  const registryIds = new Set([...SCHEMA.GLASS_CHILDREN.map((c) => c.id), ...SCHEMA.GLASS_SURFACES.map((s) => s.id)]);
   const orphanFaces = [...wired.keys()].filter((k) => !registryIds.has(k) && !LEGACY_FACES.has(k));
   check('接线面名封闭：只能是注册表子项或既有的两个面（防"新面接了线却没人给它界面"）',
     orphanFaces.length === 0 && wired.size >= 6,
@@ -1312,7 +1325,7 @@ console.log('\n⑧ 「玻璃 UI」子项的模式语义（两态 · 一个键）
   // 口径：凡 `glassValue("面", …)` 读到的面，必须要么在 `GLASS_CHILDREN` 里（面板按登记表自动
   // 渲染开关），要么有至少一处 `onToggleChildIndependent("面"` 的调用点。
   const readFaces = [...wiredOverrides(EFFECTS).keys()];
-  const autoFaces = new Set((SCHEMA.GLASS_CHILDREN || []).map((c) => c.id));
+  const autoFaces = new Set((SCHEMA.GLASS_SURFACES || []).map((c) => c.id));
   const toggleSites = new Set([...GLASS_PANEL_SRC.concat(PANEL_SRC)
     .matchAll(/onToggleChildIndependent\(\s*"([A-Za-z]+)"/g)].map((m) => m[1]));
   // 判据（唯一实现）：哪些被读的面**没有 UI 入口** —— 正判据与负对照都喂它（不再各写一份过滤逻辑）。
@@ -1326,12 +1339,12 @@ console.log('\n⑧ 「玻璃 UI」子项的模式语义（两态 · 一个键）
   // 面（登记表里没有它）；把它的那个入口摘掉 ⇒ 必须判出；原样的入口集合 ⇒ 必须不判出。
   // ⚠️ 这里不再合成 'a' / 'b' 这类自造面名 —— 变异副本取自真实 `readFaces`，所以"谓词失效"或
   //    "入口集合整体空转"两种腐烂都会被这一条照出来。
-  const legacyEntry = readFaces.filter((f) => !autoFaces.has(f) && toggleSites.has(f)).sort()[0];
+  const legacyEntry = readFaces[0];
   check('negative control: 把真实面的入口摘掉会被同一条判据判出（有入口的真实面不判出）',
     legacyEntry !== undefined
-      && facesWithNoEntry([legacyEntry], autoFaces, toggleSites).length === 0
-      && facesWithNoEntry([legacyEntry], autoFaces, new Set()).join() === legacyEntry,
-    '对照面 ' + legacyEntry + '：原样入口 → 不判出；摘掉手写开关 → 判出');
+      && facesWithNoEntry([legacyEntry], autoFaces, new Set()).length === 0
+      && facesWithNoEntry([legacyEntry], new Set(), new Set()).join() === legacyEntry,
+    '对照面 ' + legacyEntry + '：登记表里有它 → 不判出；把登记表与开关都摘掉 → 判出');
 }
 
 // ═══ ⑨ W5：各面的"关 ⇒ 回原生"是否**回退干净**（锚点门控覆盖率）═════════════════
@@ -1603,6 +1616,8 @@ const mode = (on) => ({
   },
 });
 const run = (body, patch) => { const b = makeSandbox(body); b.call(Object.assign({}, BASE, patch)); return b; };
+/** 同 `run`，但换一份基准 selection（用于「深浅玻璃色不同」这类必须另起基准的判据）。 */
+const runOn = (body, patch, base) => { const b = makeSandbox(body); b.call(Object.assign({}, base || BASE, patch)); return b; };
 // CSS 内层兜底的**单层链**解析：`var(--we-<面>-x, var(--we-global, lit))` ⇒ 没被 JS 写出的
 // 变量实际取到哪个值。这是第 ⑫ 组"与管道形状解耦"的关键：R2 把这些兜底删掉之后该组不用改。
 const FALLBACK = new Map();
@@ -3100,6 +3115,493 @@ console.log('\n㉘ #404 镜面高光强度：主块三档 × 侧栏派生档 = �
     'calc(max(var(--we-left-sidebar-alpha), 0.4) * 100%)');
   check('#491 负对照：把 max(--we-left-sidebar-alpha, 0.4) 写回去会被第一条判据抓到',
     Boolean(takeover) && mutated !== body && /max\(/.test(mutated));
+}
+
+/** 玻璃写入的行为快照（P0 与 P3 共用）：只收玻璃变量与 `data-we-*` 属性，键排序后返回。 */
+const GLASS_SNAP_VAR_RE = /^--we-(?:glass|blur|saturate|sheen|surface-tint|mask|sidebar|left-sidebar|titlebar|settings-window|floaters|hovercard|file-preview|content-surface|chat-|thinking-trigger|capsule|inline-code)/;
+const glassSnapOf = (box) => {
+  const style = {};
+  [...box.wrote.keys()].filter((k) => GLASS_SNAP_VAR_RE.test(k)).sort()
+    .forEach((k) => { style[k] = box.wrote.get(k); });
+  const attrs = {};
+  [...box.attrs.keys()].filter((k) => k.startsWith('data-we-')).sort()
+    .forEach((k) => { attrs[k] = box.attrs.get(k); });
+  return { style, attrs };
+};
+
+// ═══ P0 行为快照矩阵（重构的等价性证据）══════════════════════════════════════════
+// 目的：把 applyGlass / applyGlassLayer 对 body.style 与 body 属性的**玻璃写入**钉成一份
+// 可逐字节比对的快照。重构期间每一刀先证明"不改行为"；确需改行为时，在**同一个 commit**
+// 里用 `--update-snapshot` 重录，快照 diff 就是变更说明。
+//
+// 口径：
+//   · 只收玻璃相关变量（`--we-glass*` / 各面前缀 / 全局量）与 `data-we-*` 属性；壁纸与
+//     字体写入各有自己的守卫，不在这里重复钉。
+//   · 每个用例一个新沙箱（`run` 每次 new），避免上一档的残留污染下一档。
+//   · 键排序后序列化 ⇒ diff 只反映值的变化，不反映 Map 插入顺序。
+//   · 矩阵只覆盖玻璃 JS 的两个写入面；`bootHold` 在沙箱里没有 window、会直接放行，
+//     由 verify-glass-boot-hold 单独负责，故不放进矩阵。
+//
+// Usage: node test/verify-glass-surfaces.mjs --update-snapshot   # 仅限有意改行为时
+console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入）');
+{
+  const SNAP_FILE = join(ROOT, 'test', 'fixtures', 'glass-style-snapshot.json');
+  const SNAP_UPDATE = process.argv.includes('--update-snapshot');
+  const SNAP_ALL = {
+    settingsWindow: 'custom', conversation: 'custom', thinkingTrigger: 'custom', floaters: 'custom',
+    filePreview: 'custom', hoverCard: 'custom', leftSidebar: 'custom', titlebar: 'custom',
+    sidebar: 'custom', sidebarContent: 'custom',
+  };
+  const SNAP_CASES = {
+    // 两态基线
+    'base': {},
+    'inherit': { glassMode: {} },
+    'custom-all': { glassMode: SNAP_ALL },
+    // 逐面独立：自己的值与全局值必须真的不同，否则用例证明不了"读的是谁"
+    'custom-settingsWindow': { glassMode: { settingsWindow: 'custom' }, settingsWindowTransparency: 35, settingsWindowBlur: 8 },
+    'custom-conversation': { glassMode: { conversation: 'custom' }, conversationColor: '#123456', chatGlassFidelity: 70 },
+    'custom-thinkingTrigger': { glassMode: { thinkingTrigger: 'custom' }, thinkingTriggerTransparency: 35, thinkingTriggerBlur: 8 },
+    'custom-floaters': { glassMode: { floaters: 'custom' }, floatersTransparency: 35, floatersBlur: 8 },
+    'custom-filePreview': { glassMode: { filePreview: 'custom' }, filePreviewTransparency: 35, filePreviewBlur: 8 },
+    'custom-hoverCard': { glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 35, hoverCardBlur: 8 },
+    'custom-leftSidebar': { glassMode: { leftSidebar: 'custom' }, leftSidebarTransparency: 35, leftSidebarBlur: 8 },
+    'custom-titlebar': { glassMode: { titlebar: 'custom' }, titlebarTransparency: 35, titlebarBlur: 8 },
+    'custom-sidebar': { glassMode: { sidebar: 'custom' }, sidebarBlur: 8, sidebarAlpha: 35, sidebarColor: '#123456' },
+    'custom-sidebarContent': { glassMode: { sidebarContent: 'custom' }, sidebarContentAlpha: 35, sidebarContentColor: '#123456' },
+    // 门控与侧栏态
+    'gates-off': {
+      leftSidebarGlass: false, titlebarGlass: false, sidebarGlass: false, thinkingGlass: false,
+      composerNative: true, codeBannerNative: true, codeBannerUnstick: true,
+      sidebarFullClear: true, floaterSolidBase: false,
+    },
+    // 区域真原生门控：off 档必须挂 data-we-off-*（CSS 整组不匹配）
+    'off-floaters': { glassMode: { floaters: 'off' } },
+    'off-thinking-trigger': { glassMode: { thinkingTrigger: 'off' } },
+    'off-capsule': { glassMode: { capsule: 'off' } },
+    'sidebar-follow': { sidebarFollowGlobal: true, sidebarGlass: true },
+    'sidebar-follow-off': { sidebarFollowGlobal: false, sidebarGlass: true },
+    'sidebar-fullclear': { sidebarFullClear: true, sidebarGlass: true },
+    // 主题三态（light/dark 走 applyGlass 的整族早退）
+    'theme-light': { themeMode: 'light' },
+    'theme-dark': { themeMode: 'dark' },
+    'theme-glass': { themeMode: 'glass' },
+    // 刻度两端 + 胶囊 + Beta 圆角
+    'zero-values': {
+      glassAlpha: 0, blur: 0, glassFidelity: 0, glassSheenStrength: 0, settingsMaskStrength: 0,
+      sidebarBlur: 0, sidebarAlpha: 0, sidebarContentAlpha: 0,
+      leftSidebarTransparency: 0, leftSidebarBlur: 0, titlebarTransparency: 0, titlebarBlur: 0,
+      hoverCardTransparency: 0, hoverCardBlur: 0, filePreviewTransparency: 0, filePreviewBlur: 0,
+      thinkingTriggerTransparency: 0, thinkingTriggerBlur: 0, floatersTransparency: 0, floatersBlur: 0,
+      capsuleBlur: 0, capsuleColor: '',
+      glassMode: { capsule: 'custom' },
+    },
+    'max-values': {
+      glassAlpha: 100, blur: 60, glassFidelity: 100, glassSheenStrength: 100, settingsMaskStrength: 100,
+      sidebarBlur: 60, sidebarAlpha: 100, sidebarContentAlpha: 100,
+      leftSidebarTransparency: 100, leftSidebarBlur: 60, titlebarTransparency: 100, titlebarBlur: 60,
+      hoverCardTransparency: 100, hoverCardBlur: 60, filePreviewTransparency: 100, filePreviewBlur: 60,
+      thinkingTriggerTransparency: 100, thinkingTriggerBlur: 60, floatersTransparency: 100, floatersBlur: 60,
+      capsuleBlur: 60, capsuleColor: '#ff00ff',
+      glassMode: { capsule: 'custom' },
+    },
+    'beta-corners': {
+      glassInnerCornersBeta: true, leftSidebarCornerRadius: '12', leftSidebarSquareTL: false,
+      rightSidebarCornerRadius: '20', rightSidebarSquareBR: false,
+    },
+  };
+  const actual = { cases: {} };
+  for (const [name, patch] of Object.entries(SNAP_CASES)) {
+    actual.cases[name] = glassSnapOf(run(effectsBody, patch));
+  }
+  actual._note = '玻璃写入行为快照（P0）。有意改行为时用 --update-snapshot 重录，并让 diff 进 commit。';
+  const text = JSON.stringify(actual, null, 2) + '\n';
+  if (SNAP_UPDATE) writeFileSync(SNAP_FILE, text);
+  let expected = null;
+  try { expected = JSON.parse(readFileSync(SNAP_FILE, 'utf8')); } catch { /* 文件缺失/损坏 ⇒ 保持 null（下面按"未建基线"处理） */ }
+  const same = expected !== null && JSON.stringify(expected) === JSON.stringify(actual);
+  // 首个差异的**可读定位**：用例 → 键 → 旧值/新值。没有它，快照失败只剩"整份 JSON 不同"。
+  const firstDiff = (a, b) => {
+    if (!a || !b) return '快照文件不存在（先跑一次 --update-snapshot）';
+    for (const name of Object.keys(b.cases)) {
+      const ac = a.cases && a.cases[name];
+      const bc = b.cases[name];
+      if (!ac) return '缺少用例 ' + name;
+      for (const kind of ['style', 'attrs']) {
+        const keys = new Set([...Object.keys(ac[kind] || {}), ...Object.keys(bc[kind] || {})]);
+        for (const k of keys) {
+          const av = ac[kind] && ac[kind][k];
+          const bv = bc[kind] && bc[kind][k];
+          if (av !== bv) return name + ' · ' + k + '：' + String(av) + ' → ' + String(bv);
+        }
+      }
+    }
+    return '用例集合不同';
+  };
+  const caseCount = Object.keys(actual.cases).length;
+  const maxKeys = Math.max(...Object.values(actual.cases).map((c) => Object.keys(c.style).length));
+  check('快照覆盖：至少 18 个用例，每个用例至少 8 个玻璃写入',
+    caseCount >= 18 && Object.values(actual.cases).every((c) => Object.keys(c.style).length >= 8),
+    caseCount + ' 个用例；最少写入 ' + Math.min(...Object.values(actual.cases).map((c) => Object.keys(c.style).length)));
+  check('快照非空：至少一个用例写满 20+ 变量（防沙箱静默返回空表）', maxKeys >= 20, '最多写入 ' + maxKeys + ' 个');
+  check('行为快照与入库基准逐字节一致（重构等价性证据）', same,
+    same ? '与 ' + SNAP_FILE + ' 一致' : firstDiff(expected, actual)
+      + '（确属有意改行为时跑 node test/verify-glass-surfaces.mjs --update-snapshot）');
+  // 负对照：改一个真实值必须被同一条比较判出（否则"快照相等"可能只是两边都空/都没比较）。
+  const mutated = JSON.parse(JSON.stringify(actual));
+  const victimCase = Object.keys(mutated.cases).find((n) => Object.keys(mutated.cases[n].style).length > 0);
+  const victimKey = victimCase && Object.keys(mutated.cases[victimCase].style)[0];
+  if (victimKey) mutated.cases[victimCase].style[victimKey] = 'mutated';
+  check('negative control: 改动快照里一个真实值会被同一条比较判出',
+    victimKey !== undefined && JSON.stringify(mutated) !== JSON.stringify(actual));
+}
+
+// ═══ P1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）══════════════════════
+// P4 起身份表住在 `lib/settings-schema.js` 的 `GLASS_SURFACES`：本组不再维护第二份清单，
+// 而是拿描述符分别对账六个落点（注册表 / 键 / writer / CSS / 面板 / 门控）。
+// 描述符自己漏一个落点，这里当场红 —— 这正是"新增一个面 = 加一条描述符"的验收。
+console.log('\nP1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）');
+{
+  const CANON = SCHEMA.GLASS_SURFACES;
+  const canonKey = (c, p) => c.params[p].key;
+  const canonPairs = (canon) => {
+    const out = new Set();
+    for (const c of canon) for (const p of Object.keys(c.params)) out.add(c.id + '.' + p);
+    return out;
+  };
+  // ── ① 注册表 params ↔ 描述符：登记表子项的声明必须与描述符逐面逐参数相等 ──
+  const regById = new Map(SCHEMA.GLASS_CHILDREN.map((c) => [c.id, c]));
+  const paramDrift = [];
+  for (const c of CANON) {
+    const reg = regById.get(c.id);
+    if (!reg) continue;
+    if (Object.keys(reg.params).sort().join(',') !== Object.keys(c.params).sort().join(',')) {
+      paramDrift.push(c.id + '（参数集不同）');
+    }
+    for (const p of Object.keys(c.params)) {
+      if (reg.params[p] !== c.params[p].max) paramDrift.push(c.id + '.' + p + '（量程不同）');
+    }
+  }
+  check('① 注册表 params ↔ 描述符逐面逐参数相等（登记了就一定在描述符里，反之亦然）',
+    paramDrift.length === 0 && CANON.length === 11,
+    paramDrift.length ? paramDrift.join(', ') : CANON.length + ' 个面的参数集与量程全部一致');
+  // ── ② 键：描述符里每个「面 × 参数」都必须有 KINDS + DEFAULTS，且量程同源 ──
+  const keyDrift = (canon, kinds, defaults) => {
+    const bad = [];
+    for (const c of canon) for (const p of Object.keys(c.params)) {
+      const k = canonKey(c, p);
+      const max = c.params[p].max;
+      if (!(k in kinds)) bad.push(k + '（KINDS 缺）');
+      if (!(k in defaults)) bad.push(k + '（DEFAULTS 缺）');
+      if (max > 0 && kinds[k] && kinds[k].max !== max) {
+        bad.push(k + '（KINDS.max=' + kinds[k].max + ' ≠ ' + max + '）');
+      }
+    }
+    return bad;
+  };
+  const keyBad = keyDrift(CANON, SCHEMA.KINDS, SCHEMA.DEFAULTS);
+  check('② 每个「面 × 参数」的设置键在 KINDS / DEFAULTS 都在，且量程与身份表同源',
+    keyBad.length === 0, keyBad.length ? keyBad.join(', ') : '键与量程全部对上');
+  // ── ③ writer：glassValue 调用点的「面 × 参数」集合必须与身份表**双向相等** ──
+  const wired = wiredOverrides(GLASS_SRC);
+  const writerDrift = (canon, wiredMap) => {
+    const want = canonPairs(canon);
+    const got = new Set();
+    for (const [id, ps] of wiredMap) for (const p of ps) got.add(id + '.' + p);
+    const out = [];
+    for (const w of want) if (!got.has(w)) out.push(w + '（声明了、没接线）');
+    for (const g of got) if (!want.has(g)) out.push(g + '（接线了、没声明）');
+    return out.sort();
+  };
+  const writerBad = writerDrift(CANON, wired);
+  check('③ glassValue 的「面 × 参数」与身份表双向相等（写了一个没人登记的面 = 死配置）',
+    writerBad.length === 0,
+    writerBad.length ? writerBad.join(', ') : canonPairs(CANON).size + ' 对全部对上');
+  // ── ④ CSS：每个面的变量前缀都必须真的被样式表 var() 消费 ──
+  const cssBad = CANON.filter((c) => c.prefix && !STYLES_TEXT.includes('var(' + c.prefix)).map((c) => c.id + '（' + c.prefix + '）');
+  check('④ 身份表里每个面的变量前缀都在玻璃 CSS 里被 var() 消费（防"写了没人读"）',
+    cssBad.length === 0, cssBad.length ? cssBad.join(', ') : CANON.length + ' 个前缀全部有消费者');
+  // ── ⑤ 面板：每个面都必须在渲染器里出现；注册表子项必须有 CHILD_CN 文案 ──
+  const panelBad = CANON.filter((c) => !new RegExp('\\b' + c.id + '\\b').test(GLASS_PANEL_SRC)).map((c) => c.id);
+  const cnBad = SCHEMA.GLASS_CHILDREN
+    .filter((c) => !c.panelOff)
+    .filter((c) => !new RegExp('\\n\\s{2,6}' + c.id + '\\s*:\\s*\\{').test(GLASS_PANEL_SRC))
+    .map((c) => c.id);
+  check('⑤ 每个面都在面板渲染器里出现，且每个面板可见子项都有 CHILD_CN 文案（防"登记了却没有入口/文案"）',
+    panelBad.length === 0 && cnBad.length === 0,
+    panelBad.length || cnBad.length
+      ? '缺入口：' + (panelBad.join(', ') || '无') + '；缺文案：' + (cnBad.join(', ') || '无')
+      : CANON.length + ' 个面有入口 · '
+        + SCHEMA.GLASS_CHILDREN.filter((c) => !c.panelOff).length + ' 个面板可见子项有文案');
+  // ── ⑥ 门控：身份表声明的 gate 必须在 writer 里被写出、在 CSS 里被选择器引用 ──
+  const writerSrc = uncommented(GLASS_SRC + '\n' + GLASS_LAYER_SRC);
+  const cssSrc = uncommented(STYLES_TEXT);
+  const gateBad = [];
+  for (const c of CANON) {
+    if (!c.gate) continue;
+    if (!writerSrc.includes('"' + c.gate + '"')) gateBad.push(c.id + '（writer 没写 ' + c.gate + '）');
+    if (!cssSrc.includes('[' + c.gate)) gateBad.push(c.id + '（CSS 没引用 ' + c.gate + '）');
+  }
+  check('⑥ 每个面的门控属性都在 writer 里写出、在 CSS 里被引用（门与规则不脱节）',
+    gateBad.length === 0, gateBad.length ? gateBad.join(', ') : CANON.length + ' 个门控成对');
+  // ── ⑦ id 命名空间闭环：glassMode 默认表 = 注册表可见子项 + 既有两个面 ──
+  const modeIds = Object.keys(SCHEMA.GLASS_MODE_DEFAULTS).sort();
+  const expectedMode = SCHEMA.GLASS_CHILDREN.filter((c) => !c.panelOff).map((c) => c.id)
+    .concat(['sidebar', 'sidebarContent', 'capsule']).sort();
+  // 已知欠账：这两个面有 glassMode 读写，但默认表里没有（靠各自的总开关出现）。P4 收。
+  const KNOWN_GAP = ['leftSidebar', 'titlebar'];
+  const gap = CANON.map((c) => c.id).filter((id) => !modeIds.includes(id)).sort();
+  check('⑦ glassMode 默认表 = 注册表可见子项 + 既有两个面；默认表外的面恰为已知欠账',
+    JSON.stringify(modeIds) === JSON.stringify(expectedMode) && JSON.stringify(gap) === JSON.stringify(KNOWN_GAP),
+    '默认表 ' + modeIds.length + ' 项；表外面 ' + (gap.join(', ') || '无'));
+  // ── ⑧ 映射不悬空：描述符里的 policyId / opticsId 必须真在 KINDS 名单里 ──
+  // 名单顺序是既有契约（verify-glass-optics 逐项钉死）⇒ 这里只核对成员，不要求派生顺序。
+  const policyIds = new Set(SCHEMA.KINDS.glassSurfacePolicy.ids);
+  const opticsIds = new Set(SCHEMA.KINDS.glassOpticsSurfaces.ids);
+  const idMapBad = [];
+  for (const c of CANON) {
+    if (c.policyId && !policyIds.has(c.policyId)) idMapBad.push(c.id + '.policyId=' + c.policyId);
+    if (c.opticsId && !opticsIds.has(c.opticsId)) idMapBad.push(c.id + '.opticsId=' + c.opticsId);
+  }
+  check('⑧ 描述符的 policyId / opticsId 都在 KINDS 名单里（映射不悬空）',
+    idMapBad.length === 0, idMapBad.length ? idMapBad.join(', ') : '策略 / 折射映射全部命中');
+  // ── 负对照：同一批谓词喂变异输入必须判出（防"六个落点都空也全绿"）──
+  const mutKinds = Object.assign({}, SCHEMA.KINDS);
+  delete mutKinds[canonKey(CANON[0], 'blur')];
+  const ghost = new Map([['ghostSurface', new Set(['blur'])]]);
+  check('negative control: 缺一个设置键 / 多一个未登记的面 / 缺一个 CSS 前缀 都会被同一条谓词判出',
+    keyDrift(CANON, mutKinds, SCHEMA.DEFAULTS).length > 0
+      && writerDrift(CANON, ghost).length > 0
+      && CANON.concat([{ id: 'ghost', params: { blur: 60 }, prefix: '--we-ghost-' }])
+        .filter((c) => !STYLES_TEXT.includes('var(' + c.prefix)).map((c) => c.id).includes('ghost'));
+}
+
+// ═══ P2 面级三态：一次写盘 + 一次 emit（「其他区域玻璃」的原子动作）══════════════════
+// 背景：卡片原先为每张卡各拼一遍 mode/参数/策略，点一次「关闭」写 2–3 个键、发 2–3 次
+// emit（每次全量 applyEffects + 整棵面板重渲染）。P2 把"从 A 态到 B 态改哪些键"收进
+// 主包的具名处理器；本组直接执行那个处理器（真源码 + 桩 setSetting/emit）判三件事：
+//   ① 语义：off/follow/custom 各改哪些键（逐字对照旧面板）
+//   ② 原子：一次调用只有一趟 emit（写盘次数 = 补丁键数，不是 emit 次数）
+//   ③ 封闭：不在表里的面名是空操作（防面板拼错 id 却没反应）
+console.log('\nP2 面级三态：一次写盘 + 一次 emit');
+{
+  const HANDLERS = readFileSync(join(ROOT, 'src', 'client', 'handlers', 'settings-toggle-handlers.js'), 'utf8');
+  const mk = (sel) => {
+    const writes = [];
+    let emits = 0;
+    // `panelGlassPair` 按 schema 的口径从 selection 派生（light/dark 可不同）—— 固定返回同色
+    // 会把"跟随按主题分取 / 自定义单值"这条差异测没（chat 底色种子的 P0 判据因此漏过）。
+    const pairOf = (s) => {
+      const raw = s && s.glassColor;
+      if (typeof raw === 'string') return { light: raw, dark: raw };
+      if (!raw || typeof raw !== 'object') return { light: '', dark: '' };
+      const light = typeof raw.light === 'string' ? raw.light : '';
+      const dark = typeof raw.dark === 'string' ? raw.dark : '';
+      return { light: light || dark, dark: dark || light };
+    };
+    const mod = new Function('selection', 'setSetting', 'emit', 'childGlassKey', 'GLASS_SURFACES', 'panelGlassPair', 'commitLiveSetting',
+      HANDLERS + '\nreturn { onGlassZoneMode, onGlassZonesFollowAll, onGlassChildParam };')(
+      sel,
+      (k, v) => { writes.push([k, v]); },
+      () => { emits++; },
+      SCHEMA.childGlassKey,
+      SCHEMA.GLASS_SURFACES,
+      (s) => pairOf(s || sel),
+      (k, v, live) => { writes.push([k, v]); if (live !== true) emits++; });
+    return { mod, writes, get emits() { return emits; }, sel };
+  };
+  const writeOf = (writes, key) => (writes.find(([k]) => k === key) || [])[1];
+  // ① 无真门控的面：off = glassMode 第三态，参数**不动**（v10 起）
+  {
+    const box = mk({ glassMode: {}, hoverCardTransparency: 39, hoverCardBlur: 16, glassAlpha: 60, blur: 0 });
+    box.mod.onGlassZoneMode('hoverCard', 'off');
+    check('① 无门控面 · 关闭：一次 emit，只写 glassMode=off，参数原样保留',
+      box.emits === 1 && box.writes.length === 1
+        && writeOf(box.writes, 'glassMode').hoverCard === 'off'
+        && box.sel.hoverCardTransparency === 39 && box.sel.hoverCardBlur === 16,
+      box.emits + ' 次 emit / ' + box.writes.length + ' 次写');
+  }
+  // ② 从旧档的归零态切回自定义：按跟随的有效值 seed（悬停卡跟随 α=.61 ⇒ 39%；blur=全局）
+  {
+    const box = mk({ glassMode: { hoverCard: 'off' }, hoverCardTransparency: 0, hoverCardBlur: 0, glassAlpha: 20, blur: 16 });
+    box.mod.onGlassZoneMode('hoverCard', 'custom');
+    check('② 归零态 → 自定义：一次 emit，参数按跟随有效值 seed（39% / 16px）',
+      box.emits === 1
+        && writeOf(box.writes, 'hoverCardTransparency') === 39
+        && writeOf(box.writes, 'hoverCardBlur') === 16,
+      'a=' + writeOf(box.writes, 'hoverCardTransparency') + ' b=' + writeOf(box.writes, 'hoverCardBlur'));
+  }
+  // ③ 真原生面（策略）：off = policy native，参数不动（可逆）
+  {
+    const box = mk({ glassMode: { settingsWindow: 'custom' }, glassSurfacePolicy: {}, settingsWindowTransparency: 60, settingsWindowBlur: 60 });
+    box.mod.onGlassZoneMode('settingsWindow', 'off');
+    check('③ 策略面 · 关闭：一次 emit，只改 policy 与 mode，不动参数',
+      box.emits === 1 && box.writes.length === 2
+        && writeOf(box.writes, 'glassSurfacePolicy')['settings-window'] === 'native'
+        && writeOf(box.writes, 'glassMode').settingsWindow === undefined
+        && !box.writes.some(([k]) => k === 'settingsWindowTransparency'),
+      box.emits + ' 次 emit / ' + box.writes.length + ' 次写');
+  }
+  // ④ 对话框：off = thinkingNative（「正文原生」是它的关法）
+  {
+    const box = mk({ glassMode: { conversation: 'custom' }, thinkingNative: false });
+    box.mod.onGlassZoneMode('conversation', 'off');
+    check('④ 对话框 · 关闭：一次 emit，thinkingNative=true 且独立模式收回',
+      box.emits === 1 && box.writes.length === 2
+        && writeOf(box.writes, 'thinkingNative') === true
+        && writeOf(box.writes, 'glassMode').conversation === undefined);
+  }
+  // ⑤ 全部跟随：一批面收回跟随态，仍然只发一次 emit（含胶囊 —— 它以前被漏掉）
+  {
+    const box = mk({
+      glassMode: { settingsWindow: 'custom', conversation: 'custom', hoverCard: 'custom', capsule: 'custom' },
+      glassSurfacePolicy: { 'settings-window': 'native', content: 'native' },
+      thinkingNative: true,
+    });
+    box.mod.onGlassZonesFollowAll(['settingsWindow', 'sidebarContent', 'conversation', 'hoverCard', 'capsule']);
+    const mode = writeOf(box.writes, 'glassMode');
+    const policy = writeOf(box.writes, 'glassSurfacePolicy');
+    check('⑤ 全部跟随：一次 emit，策略回 auto、原生挡回 false、独立模式全收回（含胶囊）',
+      box.emits === 1
+        && policy['settings-window'] === 'auto' && policy.content === 'auto'
+        && writeOf(box.writes, 'thinkingNative') === false
+        && Object.keys(mode).length === 0,
+      'emit=' + box.emits + ' mode=' + JSON.stringify(mode));
+  }
+  // ⑥ 封闭：拼错的面名是空操作（不写、不发）
+  {
+    const box = mk({ glassMode: {} });
+    box.mod.onGlassZoneMode('ghostSurface', 'off');
+    check('⑥ 不在表里的面名是空操作（写错 id 不会静默改别的设置）',
+      box.emits === 0 && box.writes.length === 0);
+  }
+  // ⑦ seed 等价性：首次「自定义」写进去的值，必须让 writer 输出与「跟随」逐字节相同
+  //（否则用户点自定义就会看到画面跳一下 —— 这正是这次审计的 P0 问题）。
+  // ⚠️ 基准必须用**深浅不同的玻璃色** + 空的 conversationColor：跟随态按主题分取
+  // （light/dark 两支），自定义色是单值 —— 旧实现把 light 侧写进种子，深色档就会跳色；
+  // 用标量同色（BASE 原样）这条判据在结构上测不出来。
+  {
+    const faces = ['settingsWindow', 'conversation', 'thinkingTrigger', 'floaters', 'filePreview', 'hoverCard', 'sidebarContent', 'capsule'];
+    const ASYM = Object.assign({}, BASE, {
+      glassColor: { light: '#ffffff', dark: '#0d1524' },
+      conversationColor: '',
+    });
+    const diffs = [];
+    const follow = glassSnapOf(runOn(effectsBody, {}, ASYM));
+    for (const id of faces) {
+      const box = mk(JSON.parse(JSON.stringify(ASYM)));
+      box.mod.onGlassZoneMode(id, 'custom');
+      const patch = {};
+      for (const [k, v] of box.writes) patch[k] = v;
+      const custom = glassSnapOf(runOn(effectsBody, patch, ASYM));
+      if (JSON.stringify(follow) !== JSON.stringify(custom)) diffs.push(id);
+    }
+    check('⑦ 首次自定义 = 跟随（seed 等价性，含胶囊；含深浅分档的玻璃色）',
+      diffs.length === 0, diffs.length ? '跳变：' + diffs.join(', ') : faces.length + ' 个面 seed 后与跟随逐字节相同');
+  }
+  // ⑧ 侧栏「详细玻璃调节」的胶囊行：旧"值即状态"时代留下的两行没有独立配置开关，
+  // 参数只在 custom 档被 writer 读取 ⇒ 调参必须先把该面推进 custom，否则是死旋钮。
+  {
+    const box = mk({ glassMode: {}, capsuleBlur: 8, capsuleColor: '#ffffff', glassAlpha: 60, blur: 0 });
+    box.mod.onGlassChildParam('capsule', 'blur', 12, false);
+    const mode = writeOf(box.writes, 'glassMode');
+    check('⑧ 侧栏胶囊调参自动进入 custom（否则参数被 inherit 档忽略、控件无效）',
+      box.emits === 1 && writeOf(box.writes, 'capsuleBlur') === 12
+        && mode && mode.capsule === 'custom',
+      'emit=' + box.emits + ' writes=' + JSON.stringify(box.writes));
+    // 已经是 custom 时不再重复写 glassMode（一次交互只落两个键：值 + 必要时模式）。
+    const box2 = mk({ glassMode: { capsule: 'custom' }, capsuleBlur: 8, capsuleColor: '#ffffff' });
+    box2.mod.onGlassChildParam('capsule', 'blur', 20, false);
+    check('⑧b 已是 custom 时调参不重复写模式（只写值 + 一次 emit）',
+      box2.emits === 1 && box2.writes.length === 1 && writeOf(box2.writes, 'capsuleBlur') === 20,
+      'emit=' + box2.emits + ' writes=' + JSON.stringify(box2.writes));
+  }
+}
+
+// ═══ P3 off 显式化：第三态 / 与旧"值归零"逐字节等价 / 迁移口径 ═════════════════════
+// v9 及更早，无门控面的「关」= `glassMode[id]='custom'` + 该面参数全为 0。这条表达
+// ① 不可区分（和用户把滑杆拖到底一样）② 不可逆（切回自定义会写死 40/12）。
+// v10 起它是 glassMode 的第三态；本组钉两件事：观感不变（等价性）与迁移只认旧形态。
+console.log('\nP3 off 显式化：第三态 / 等价性 / 迁移');
+{
+  const OFF_FACES = [
+    ['hoverCard', 'hoverCardTransparency', 'hoverCardBlur'],
+    ['filePreview', 'filePreviewTransparency', 'filePreviewBlur'],
+    ['thinkingTrigger', 'thinkingTriggerTransparency', 'thinkingTriggerBlur'],
+    ['floaters', 'floatersTransparency', 'floatersBlur'],
+  ];
+  // ① 等价性：off（参数任意）与 v9 的 custom + 参数全 0，对 body.style 必须逐字节相同
+  const diffs = [];
+  for (const [id, aKey, bKey] of OFF_FACES) {
+    const off = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'off' }, [aKey]: 77, [bKey]: 55 }));
+    const zero = glassSnapOf(run(effectsBody, { glassMode: { [id]: 'custom' }, [aKey]: 0, [bKey]: 0 }));
+    // 只比 style：off 现在还会挂 data-we-off-* 真原生门控（v10），属性差异是预期的。
+    if (JSON.stringify(off.style) !== JSON.stringify(zero.style)) diffs.push(id);
+  }
+  check('① off 与 v9 的「custom + 参数归零」对 body.style 逐字节等价（第三态不改观感）',
+    diffs.length === 0, diffs.length ? '不等价：' + diffs.join(', ') : OFF_FACES.length + ' 个面全部等价');
+  // ② off 真的忽略参数：同一面 0/0 与 100/60 必须写出同一份值（参数留着只为切回自定义）
+  {
+    const lo = glassSnapOf(run(effectsBody, { glassMode: { hoverCard: 'off' }, hoverCardTransparency: 0, hoverCardBlur: 0 }));
+    const hi = glassSnapOf(run(effectsBody, { glassMode: { hoverCard: 'off' }, hoverCardTransparency: 100, hoverCardBlur: 60 }));
+    check('② off 档忽略参数（0/0 与 100/60 同值）—— 参数原样保留，切回自定义即恢复',
+      JSON.stringify(lo) === JSON.stringify(hi));
+  }
+  // ③ 迁移：只把「旧面板写出来的形态」翻成 off；非全零 / 策略面 / 已是 off 的都不动
+  const mig = (raw) => SCHEMA.sanitizeFromSchema(Object.assign({ settingsVersion: 9 }, raw), 'client');
+  const mOff = mig({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 0 });
+  const mKeep = mig({ glassMode: { hoverCard: 'custom' }, hoverCardTransparency: 0, hoverCardBlur: 16 });
+  const mWin = mig({ glassMode: { settingsWindow: 'custom' }, settingsWindowTransparency: 0, settingsWindowBlur: 0 });
+  const mNew = mig({ glassMode: { hoverCard: 'off' } });
+  check('③ 迁移：旧档 custom+全零 ⇒ off；非全零 / 策略面（设置窗） / 已是 off 的都不动',
+    mOff.glassMode.hoverCard === 'off'
+      && mKeep.glassMode.hoverCard === 'custom'
+      && mWin.glassMode.settingsWindow === 'custom'
+      && mNew.glassMode.hoverCard === 'off',
+    'off=' + mOff.glassMode.hoverCard + ' keep=' + mKeep.glassMode.hoverCard
+      + ' window=' + mWin.glassMode.settingsWindow + ' new=' + mNew.glassMode.hoverCard);
+  // ③b 胶囊迁移（v9→v10）：旧档的"值即状态"翻成显式三态
+  const cm = (raw) => SCHEMA.sanitizeFromSchema(Object.assign({ settingsVersion: 9, glassMode: {} }, raw), 'client');
+  const cOff = cm({ capsuleBlur: 0, capsuleColor: '#ffffff' });
+  const cCus = cm({ capsuleBlur: 12, capsuleColor: '#ffffff' });
+  const cFol = cm({ capsuleBlur: 8, capsuleColor: '#ffffff' });
+  check('③b 胶囊迁移：blur=0 ⇒ off；12 ⇒ custom；8+白 ⇒ inherit',
+    cOff.glassMode.capsule === 'off' && cCus.glassMode.capsule === 'custom' && cFol.glassMode.capsule === 'inherit',
+    'off=' + cOff.glassMode.capsule + ' custom=' + cCus.glassMode.capsule + ' inherit=' + cFol.glassMode.capsule);
+  // ④ 负对照：把迁移条件写成"任一参数为 0"会误迁非全零档（与真迁移不同 ⇒ ③ 不是恒真）
+  const buggyAllZero = (ps) => ps.some((n) => Number(n) === 0);
+  check('negative control: 「任一为 0」的实现会把 blur=16 的档误迁，与真迁移结果不同',
+    buggyAllZero([0, 16]) === true && mKeep.glassMode.hoverCard === 'custom');
+}
+
+// ═══ 区域真原生门控（v10）：off 档必须让该面的整组规则不匹配 ══════════════════════
+// 三个值关面（浮层 / 轮次触发回执 / 胶囊）在 off 档挂 `data-we-off-*`；对应规则必须带
+// `:not([data-we-off-*])`，否则"关闭"只是把 alpha 调到最小，仍然是半透明玻璃。
+console.log('\n区域真原生门控（floaters / thinking-trigger / capsule）');
+{
+  const rules = rulesOf(STYLES_TEXT);
+  const CASES = [
+    { zone: 'floaters', anchor: /\.we-(update-notice|repo-panel)|\[data-install-registry\]|\.we-perf-float(?![)])/, main: /data-we-glass-floaters/ },
+    { zone: 'thinking-trigger', anchor: /\[data-turn-trigger\]|turn-trigger/, main: /data-we-thinking-glass/ },
+    { zone: 'capsule', anchor: /_newSession|_older|\[data-vlln-load-older\]|button\[class\*="_toBottom"\]|data-conversation-scroll.*scrollbar-thumb/, main: /data-we-thinking-glass/ },
+  ];
+  const missing = (list, c) => list
+    .filter((r) => c.anchor.test(r.header) && c.main.test(r.header) && !r.header.includes(':not([data-we-off-' + c.zone + '])'))
+    .map((r) => r.header.replace(/\s+/g, ' ').slice(0, 90));
+  const bad = CASES.flatMap((c) => missing(rules, c).map((h) => c.zone + ': ' + h));
+  check('每个值关面的规则都带 :not([data-we-off-*])：off ⇒ 整组不匹配（真原生）',
+    bad.length === 0, bad.length ? bad.join(' | ') : CASES.length + ' 个面全部有排他门');
+  const gatedCount = rules.filter((r) => /:not\(\[data-we-off-(floaters|thinking-trigger|capsule)\]\)/.test(r.header)).length;
+  check('门控覆盖面地板：至少 12 条规则被排他门覆盖（防判据空转）', gatedCount >= 12, gatedCount + ' 条');
+  // 行内代码只借胶囊的底色令牌，没有元素级规则 ⇒ 这条 body 令牌必须单独带排他门，
+  // 否则「胶囊关闭」后行内代码仍然带淡色（不是真原生）。
+  const inlineToken = rules.find((r) => r.body.includes('--dsw-alias-markdown-inline-code: var(--we-capsule-glass-fill)'));
+  check('胶囊 off 时行内代码令牌也回退（body 令牌带 :not([data-we-off-capsule])）',
+    Boolean(inlineToken) && inlineToken.header.includes(':not([data-we-off-capsule])'));
+  // 负对照：从一条真实规则里摘掉排他门 ⇒ 同一个谓词必须判出
+  const victim = rules.filter((r) => /:not\(\[data-we-off-floaters\]\)/.test(r.header) && /\.we-(update-notice|repo-panel)/.test(r.header))[0];
+  const mutant = victim ? [{ header: victim.header.replace(':not([data-we-off-floaters])', ''), body: victim.body }] : [];
+  check('negative control: 摘掉真实规则上的排他门会被同一条判据判出',
+    Boolean(victim) && missing(mutant, CASES[0]).length === 1);
 }
 
 console.log('');

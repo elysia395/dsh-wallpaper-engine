@@ -303,8 +303,10 @@ check('英文词条覆盖性能监控模块与悬浮窗的新文案', missingI18
 
 const extCss = read('src/styles/ext.js');
 check('浮窗在玻璃门内用中性霜面 + 浮层模糊（不常驻 backdrop-filter）',
-  /body\[data-we-glass-floaters\] \.we-perf-float \{[\s\S]{0,900}backdrop-filter: blur\(calc\(var\(--we-floaters-blur\) \* 1\.6\)\) saturate\(1\.25\)/.test(extCss)
-  && /var\(--we-panel-color/.test(extCss.slice(extCss.indexOf('body[data-we-glass-floaters] .we-perf-float'))));
+  // v10：浮窗规则带 `:not([data-we-off-floaters])` 排他门（关闭 = 回原生），
+  // 判据同时接受带门与不带门两种形态。
+  /body(?::not\(\[data-we-off-floaters\]\))?\[data-we-glass-floaters\] \.we-perf-float \{[\s\S]{0,900}backdrop-filter: blur\(calc\(var\(--we-floaters-blur\) \* 1\.6\)\) saturate\(1\.25\)/.test(extCss)
+  && /var\(--we-panel-color/.test(extCss.slice(extCss.search(/body(?::not\(\[data-we-off-floaters\]\))?\[data-we-glass-floaters\] \.we-perf-float/))));
 
 const presetFiles = ['factory-author', 'factory-author-new', 'factory-default', 'factory-frosted', 'factory-night',
   'factory-light-wallpaper', 'factory-vivid', 'purple-mood'];

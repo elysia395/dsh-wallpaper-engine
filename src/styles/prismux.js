@@ -3269,6 +3269,12 @@ const CSS_PRISMUX = `
     justify-content: space-between;
     gap: 8px;
   }
+  .we-pmx-zones-more-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
   .we-pmx-zones-status,
   .we-pmx-zones-expand-btn {
     height: 24px;
@@ -3308,14 +3314,40 @@ const CSS_PRISMUX = `
   }
   .we-pmx-zones-grid {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
   .we-pmx-zones-grid.is-compact {
     gap: 4px;
   }
+  /* 单区导航：一行一个分组 —— 组名靠左、该组的面靠右（对齐用户的“三行”草图）。 */
+  .we-pmx-zone-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .we-pmx-zone-row-label {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--we-pmx-ink-3);
+  }
+  .we-pmx-zone-row-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .we-pmx-zones-grid.is-compact .we-pmx-zone-row-tabs {
+    gap: 4px;
+  }
   .we-pmx-zone-tab {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;

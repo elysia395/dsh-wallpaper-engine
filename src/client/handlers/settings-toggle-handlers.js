@@ -21,8 +21,146 @@ function onToggleChildIndependent(id, on) {
 function childIndependentOn(id) {
   return !!(selection.glassMode && selection.glassMode[id] === "custom");
 }
-// 子 UI 独立参数：直接写它自己的键（键名由 childGlassKey 生成，与 schema 同源）。
-function onGlassChildParam(id, param, value) { setSetting(childGlassKey(id, param), value); emit(); }
+// 子 UI 独立参数：写它自己的键。键名优先取描述符 `params[p].key`（既有面的键不是
+// 派生名，如 sidebarContentAlpha），没有描述符时才回落到 childGlassKey。
+// ⚠️ 必须把 SliderRow 的第二参 `live` 透传下去：拖动期只写值 + applyEffects，不 emit；
+//    否则卡片滑杆每格都全量重渲染 + 落盘去抖，和全局滑杆手感完全不同（实测）。
+// ⚠️ **参数只在 custom 档生效**（v10 的 `glassValue`：inherit 读全局 / off 读最实）。
+//    侧栏「详细玻璃调节」的胶囊行是**旧"值即状态"时代**留下的，没有独立配置开关 ⇒ 一调
+//    参数就必须把该面推进 custom，否则写进去的值被 inherit 档忽略、控件变成死旋钮
+//    （实测：侧栏拖「胶囊雾化」30px，画面仍是 8px）。其余调用点（卡片 / 独立配置行）
+//    本来就只在 custom 档渲染；已经是 custom 时不写第二次。
+function onGlassChildParam(id, param, value, live) {
+  const s = typeof GLASS_SURFACES !== "undefined"
+    ? GLASS_SURFACES.find((x) => x.id === id)
+    : null;
+  const key = (s && s.params && s.params[param] && s.params[param].key) || childGlassKey(id, param);
+  const mode = selection.glassMode;
+  if (s && s.params && s.params[param] && (!mode || mode[id] !== "custom")) {
+    setSetting("glassMode", Object.assign({}, mode, { [id]: "custom" }));
+  }
+  commitLiveSetting(key, value, live === true);
+}
+
+// ── 面级三态切换（「其他区域玻璃」卡片用）────────────────────────────────────
+/**
+ * 一个玻璃面的身份：从 schema 描述符派生（不再手写第二张表）。
+ * `GLASS_SURFACES` 随 schema 内联在同一作用域；策略 / 原生挡 / 参数 / seed 都写在描述符里。
+ */
+function glassZoneSpec(id) {
+  const s = typeof GLASS_SURFACES !== "undefined"
+    ? GLASS_SURFACES.find((x) => x.id === id)
+    : null;
+  if (!s) return null;
+  return {
+    policy: s.policyId || null,
+    native: id === "conversation" ? "thinkingNative" : null,
+    params: Object.keys(s.params || {}),
+    keys: Object.fromEntries(Object.entries(s.params || {}).map(([p, v]) => [p, v.key])),
+    follow: s.followValues || null,
+    seed: s.seed || null,
+  };
+}
+/** 该面当前的有效模式（把「策略原生 / 原生挡」也折算成 off）。 */
+function glassZoneModeOf(spec, id) {
+  const rec = selection.glassMode;
+  const stored = rec && rec[id];
+  if (stored === "off" || stored === "custom") return stored;
+  if (spec.policy && selection.glassSurfacePolicy
+    && selection.glassSurfacePolicy[spec.policy] === "native") return "off";
+  if (spec.native && selection[spec.native] === true) return "off";
+  return "inherit";
+}
+/** 首次进入「自定义」的 seed：从当前跟随的有效值反算（与 writer 曲线同源，见 P2 等价性判据）。 */
+function glassZoneSeed(id, spec) {
+  if (spec.follow) return Object.assign({}, spec.follow);
+  const gA = Number(selection.glassAlpha) || 0;
+  const gB = Number(selection.blur) || 0;
+  const out = {};
+  if (spec.seed === "panel") { out.transparency = gA; out.blur = gB; }
+  else if (spec.seed === "content") { out.transparency = gA; }
+  else if (spec.seed === "overlay-hover") {
+    const a = Math.min(0.65, Math.max(0.45, 0.45 + (1 - gA / 100) * 0.2));
+    out.transparency = Math.round((1 - a) * 100); out.blur = gB;
+  } else if (spec.seed === "overlay-file") {
+    const a = Math.min(1, Math.max(0.25, gA / 100 || 0.8));
+    out.transparency = Math.round((1 - a) * 100); out.blur = gB;
+  } else if (spec.seed === "chat") {
+    out.fidelity = Number(selection.glassFidelity);
+    // ⚠️ 底色**故意不 seed**：`conversationColor` 是**单值**（同一色喂给浅/深两支），而
+    // 跟随态是按主题分取的 `glassColor` 对。取 light 侧写进去 ⇒ 深色主题下点「自定义」
+    // 会把 dark 支从深色玻璃色改成浅色（实测 #0d1524 → #ffffff，正是本 PR 想消灭的跳变）。
+    // 留空 = 自定义仍跟随主题对（`hasOwnValue("") === false`），用户自己点色板才分叉。
+  }
+  return out;
+}
+/**
+ * 「这个面用谁的参数」三态：off / follow / custom。
+ *
+ * 为什么收成一个处理器：面板原先为每张卡各拼一遍（mode + 参数 + 策略），一次点「关闭」
+ * 要写 2–3 个键、发 2–3 次 emit —— 每次 emit 都跑全量 applyEffects + 整棵面板重渲染，
+ * 中间还会闪现"mode 已改、参数未改"的半态。这里一次算好补丁、一次落盘、一次 emit。
+ *
+ * 语义：
+ *   · 有策略的面：off = policy native，其余 = auto；参数不动（可逆）
+ *   · 对话框：off = thinkingNative，其余 = false（「正文原生」是它的关法）
+ *   · 其余面（含胶囊）：off = `glassMode[id]='off'`（第三态），参数不动
+ *   · 进入 custom：从跟随的有效值 seed，避免"点自定义就跳变"。
+ *     ⚠️ 这是**每次**从跟随回来都会发生（不是"只有第一次"）：跟随 → 自定义会把上次存下的
+ *     自定义参数覆盖成当前跟随值。取舍是刻意的 —— 保证"点自定义那一刻画面不跳"优先于
+ *     "保留上次调参"；与 off → custom 的"参数原样保留"（只在参数全为零的旧归零态才 seed）
+ *     是两条不同的语义，别把这里的「每次」当成笔误。
+ */
+function onGlassZoneMode(id, mode) {
+  const z = glassZoneSpec(id);
+  if (!z) return;
+  const prev = glassZoneModeOf(z, id);
+  const m = mode === "custom" ? "custom" : (mode === "off" ? "off" : "inherit");
+  const nextMode = Object.assign({}, selection.glassMode);
+  const patch = {};
+  if (z.policy) {
+    patch.glassSurfacePolicy = Object.assign({}, selection.glassSurfacePolicy,
+      { [z.policy]: m === "off" ? "native" : "auto" });
+  }
+  if (z.native) patch[z.native] = m === "off";
+  if (m === "custom") nextMode[id] = "custom";
+  else if (m === "off" && z.params.length && !z.policy && !z.native) nextMode[id] = "off";
+  else delete nextMode[id];
+  // 首次从「跟随」进入自定义（或旧档里 off 的参数全为 0）⇒ 按跟随的有效值 seed。
+  const numericZero = z.params.length > 0 && z.params.every((p) => {
+    const v = selection[z.keys[p]];
+    return v === undefined || v === null || v === "" || Number(v) === 0;
+  });
+  if (m === "custom" && (prev === "inherit" || (prev === "off" && numericZero))) {
+    const seed = glassZoneSeed(id, z);
+    for (const p of Object.keys(seed)) {
+      if (z.params.includes(p)) patch[z.keys[p]] = seed[p];
+    }
+  }
+  patch.glassMode = nextMode;
+  for (const k of Object.keys(patch)) setSetting(k, patch[k]);
+  emit();
+}
+
+/** 「全部跟随全局」：把一批面的策略 / 原生挡 / 独立模式一次收回跟随态（同样只发一次 emit）。 */
+function onGlassZonesFollowAll(ids) {
+  const list = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  if (!list.length) return;
+  const nextMode = Object.assign({}, selection.glassMode);
+  const policy = Object.assign({}, selection.glassSurfacePolicy);
+  const patch = {};
+  for (const id of list) {
+    const z = glassZoneSpec(id);
+    if (!z) continue;
+    if (z.policy) policy[z.policy] = "auto";
+    if (z.native) patch[z.native] = false;
+    delete nextMode[id];
+  }
+  patch.glassMode = nextMode;
+  patch.glassSurfacePolicy = policy;
+  for (const k of Object.keys(patch)) setSetting(k, patch[k]);
+  emit();
+}
 // 场景 / 网页实时渲染的总开关就是**显式重试入口**：除写设置外还要清空全部失败记忆
 //（含**会话内**的传输类软失败 —— 它不在设置里），并重建层与音频互斥态。
 // 五件事必须一起发生，所以它是一个处理器，而不是渲染器里的五行。

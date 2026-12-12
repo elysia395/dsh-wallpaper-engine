@@ -3344,7 +3344,7 @@ export async function runPanelHarness(c) {
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassDetailOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['玻璃明暗', '对话区薄纱', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '思考触发条玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '触发回执玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '左侧栏 · 统一圆角', '左侧栏 · 四角单独', '右侧栏 · 统一圆角', '右侧栏 · 四角单独'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 字体节展开 · 字体自定义开）', surface: 'sidebar',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
       ctxOver: { fontOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, fontSet: FONTSET_STUB },

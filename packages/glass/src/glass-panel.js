@@ -72,7 +72,7 @@ function renderAppearanceGlassSection(ctx) {
   const {
     onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
     onBorder, onMarketStickyClip, onMarketStickyFade,
-    onToggleChildIndependent, childIndependentOn, sel, surface, onResetModule,
+    onToggleChildIndependent, childIndependentOn, onGlassZoneMode, onGlassZonesFollowAll, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
     onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onSidebarAlpha, onSidebarBlur, onSidebarColor,
     onSidebarContentAlpha, onSidebarContentColor, onSidebarGlass,
@@ -143,14 +143,58 @@ function renderAppearanceGlassSection(ctx) {
       alpha: weT("悬停卡玻璃·玻璃透明度"), blur: weT("悬停卡玻璃·雾化"),
     },
     thinkingTrigger: {
-      short: weT("思考条"),
-      hint: weT("对话里「思考过程」那一行的入口条"),
-      indep: weT("思考触发条玻璃·独立配置"),
-      alpha: weT("思考触发条玻璃·玻璃透明度"), blur: weT("思考触发条玻璃·雾化"),
+      short: weT("触发回执"),
+      // 宿主口径：TurnTriggerNodeView 是「这一轮由什么触发」的回执（自动继续 / 定时任务 /
+      // 子代理 / Webhook…），不是「思考过程」那一行；普通人类发起的轮次根本没有这个节点。
+      hint: weT("自动继续 / 定时任务 / 子代理 / Webhook 等非人工发起的轮次上方那一条；普通对话没有"),
+      indep: weT("触发回执玻璃·独立配置"),
+      alpha: weT("触发回执玻璃·玻璃透明度"), blur: weT("触发回执玻璃·雾化"),
     },
   };
 
   const detailOpen = sidebarSurface && glassDetailOpen === true;
+  // ── 「其他区域玻璃」的分组 / 能力 / 可见性（P2）──────────────────────────────
+  // 这些面原先混在「更多工作台分区」一个平铺列表里：8 项里只有内容面是工作台分区，
+  // 其余是对话、浮层与卡片。分组 + 说明 + 能力标签让用户先知道"这是什么、能关到什么程度"。
+  // 文案只在这里出现一次：分组头与卡片共用（注册表子项优先用 CHILD_CN 的 hint）。
+  const ZONE_GROUPS = [
+    { id: "workbench", label: weT("工作台") },
+    { id: "chat", label: weT("对话与正文") },
+    { id: "overlay", label: weT("浮层与卡片") },
+  ];
+  const ZONE_CAPABILITY = {
+    native: weT("可回原生"),
+    "body-native": weT("正文原生"),
+    solid: weT("实底去霜"),
+    defrost: weT("仅去雾化"),
+  };
+  // 每个面的分组 / 能力 / 状态查询 id 由描述符派生（P4：登记表是上游，面板只补文案）。
+  // 文案优先取 CHILD_CN 的 hint；既有面与胶囊的说明住下面这张小表。
+  const ZONE_HINT = {
+    sidebarContent: weT("阅读文件页 / 编辑器 / 终端的底色"),
+    capsule: weT("底色：行内代码 / 滚动条；雾化：新会话 / 加载更早 / 回到底部"),
+  };
+  const zoneMetaOf = (id, cn) => {
+    const s = (typeof GLASS_SURFACES !== "undefined" ? GLASS_SURFACES : []).find((x) => x.id === id);
+    const z = (s && s.zone) || { group: "overlay", capability: "solid" };
+    return {
+      group: z.group,
+      capability: z.capability,
+      statusId: z.statusId,
+      hint: (cn && cn.hint) || ZONE_HINT[id] || "",
+    };
+  };
+  // 运行时状态（只对已登记进 surfaceStatus 的 6 个面有值）：回答"为什么调了没反应"。
+  const zoneStatus = (statusId) => {
+    if (!statusId) return "";
+    const st = (ctx.surfaceStatus || []).find((s) => s.id === statusId);
+    if (!st) return "";
+    return st.mode === "native" ? weT("当前保留原生") : weT("当前自动接管");
+  };
+  // 悬停卡 / 文件预览的 alpha 曲线带地板（0.45 / 0.25）⇒ 滑块后半段完全无效果
+  //（实测 55–100 / 75–100 全是地板值）。把**滑块量程**收到地板点：观感不变、死行程消失；
+  // 存储量程仍是 KINDS 的 100（老档不迁移）。
+  const ZONE_SLIDER_MAX = { hoverCard: 55, filePreview: 75 };
   const tabbed = ctx.tabbedAppearance === true;
   const open = tabbed || glassUiOpen === true;
   // 区域玻璃独立折叠门：未显式传入 glassZonesOpen 时跟随 glassUiOpen，保持向后兼容。
@@ -180,7 +224,7 @@ function renderAppearanceGlassSection(ctx) {
       React.createElement("div", { className: "we-pmx-zone-seg", role: "group", "aria-label": weT("对话正文") },
         thinkSegPill("off", weT("关闭"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
         thinkSegPill("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-        thinkSegPill("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+        thinkSegPill("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
       ),
     ),
     thinkMode === "glass" ? React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-table-read" },
@@ -260,12 +304,15 @@ function renderAppearanceGlassSection(ctx) {
         short: weT("胶囊"),
         customized: true,
         rows: [
+          // v10：胶囊参数只在 `glassMode.capsule === 'custom'` 档生效。这行是侧栏「详细玻璃
+          // 调节」的遗留（没有独立配置开关）⇒ 走 onGlassChildParam，它在写值前把该面推进
+          // custom（见 src/client/handlers/settings-toggle-handlers.js 的注释），否则滑杆是死旋钮。
           SliderRow(weT("胶囊雾化"), 0, 60, 1,
-            sel.capsuleBlur, onCapsuleBlur, "px", "capsule-blur", {
+            sel.capsuleBlur, (v, live) => onGlassChildParam("capsule", "blur", v, live), "px", "capsule-blur", {
             tooltip: weT("正文里新会话按钮、导航按钮的模糊半径 —— 越大越像磨砂玻璃。只在这些胶囊吃玻璃（思考块液态玻璃开着）时生效；0 = 关掉雾化。"),
           }),
           swatchRow(weT("胶囊颜色"), GLASS_COLOR_PRESETS,
-            sel.capsuleColor, onCapsuleColor, {
+            sel.capsuleColor, (v, live) => onGlassChildParam("capsule", "color", v, live), {
             key: "capsule-color",
             resetValue: "#ffffff",
             resetLabel: weT("重置"),
@@ -287,11 +334,11 @@ function renderAppearanceGlassSection(ctx) {
       if (indep) {
         rows.push(
           SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5,
-            sel.leftSidebarTransparency, (v) => onGlassChildParam("leftSidebar", "transparency", v), "%", "ls-alpha", {
+            sel.leftSidebarTransparency, (v, live) => onGlassChildParam("leftSidebar", "transparency", v, live), "%", "ls-alpha", {
             tooltip: weT("0–80% 仍受正文可读性地板（4.5:1）限制，实际变化很小；80–100% 地板线性放开，100% 时归零 —— 整列只剩玻璃色，文字对比度可能下降。"),
           }),
           SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1,
-            sel.leftSidebarBlur, (v) => onGlassChildParam("leftSidebar", "blur", v), "px", "ls-blur"),
+            sel.leftSidebarBlur, (v, live) => onGlassChildParam("leftSidebar", "blur", v, live), "px", "ls-blur"),
         );
       }
       detailZones.push({ id: "leftSidebar", short: weT("左侧栏"), customized: indep, rows });
@@ -309,9 +356,9 @@ function renderAppearanceGlassSection(ctx) {
       if (indep) {
         rows.push(
           SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5,
-            sel.titlebarTransparency, (v) => onGlassChildParam("titlebar", "transparency", v), "%", "tb-alpha"),
+            sel.titlebarTransparency, (v, live) => onGlassChildParam("titlebar", "transparency", v, live), "%", "tb-alpha"),
           SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1,
-            sel.titlebarBlur, (v) => onGlassChildParam("titlebar", "blur", v), "px", "tb-blur"),
+            sel.titlebarBlur, (v, live) => onGlassChildParam("titlebar", "blur", v, live), "px", "tb-blur"),
         );
       }
       detailZones.push({ id: "titlebar", short: weT("标题栏"), customized: indep, rows });
@@ -363,19 +410,19 @@ function renderAppearanceGlassSection(ctx) {
         const P = (param) => childGlassKey(c.id, param);
         if (c.params.blur !== undefined) {
           rows.push(SliderRow(cn.blur, 0, 60, 1,
-            sel[P("blur")], (v) => onGlassChildParam(c.id, "blur", v), "px", "gc-blur-" + c.id));
+            sel[P("blur")], (v, live) => onGlassChildParam(c.id, "blur", v, live), "px", "gc-blur-" + c.id));
         }
         if (c.params.transparency !== undefined) {
           rows.push(SliderRow(cn.alpha, 0, 100, 5,
-            sel[P("transparency")], (v) => onGlassChildParam(c.id, "transparency", v), "%", "gc-alpha-" + c.id));
+            sel[P("transparency")], (v, live) => onGlassChildParam(c.id, "transparency", v, live), "%", "gc-alpha-" + c.id));
         }
         if (c.params.fidelity !== undefined) {
           rows.push(SliderRow(cn.fidelity, 0, 100, 5,
-            sel[P("fidelity")], (v) => onGlassChildParam(c.id, "fidelity", v), "%", "gc-fid-" + c.id));
+            sel[P("fidelity")], (v, live) => onGlassChildParam(c.id, "fidelity", v, live), "%", "gc-fid-" + c.id));
         }
         if (c.params.color !== undefined) {
           rows.push(swatchRow(cn.color, GLASS_COLOR_PRESETS,
-            sel[P("color")], (v) => onGlassChildParam(c.id, "color", v), {
+            sel[P("color")], (v, live) => onGlassChildParam(c.id, "color", v, live), {
               key: "gc-color-" + c.id,
               resetValue: "",
               resetLabel: weT("跟随"),
@@ -468,6 +515,11 @@ function renderAppearanceGlassSection(ctx) {
             React.createElement("span", null, zone.title),
           ),
           React.createElement("div", { className: "we-pmx-zone-summary" }, zone.summary),
+          (zone.hint || zone.capability || zone.statusText) && React.createElement("div", { className: "we-pmx-zone-summary" },
+            (zone.hint || ""),
+            zone.capability ? (zone.hint ? " · " : "") + (ZONE_CAPABILITY[zone.capability] || "") : "",
+            zone.statusText ? " · " + zone.statusText : "",
+          ),
         ),
         React.createElement("div", { className: "we-pmx-zone-seg", role: "group", "aria-label": zone.title },
           options.map((opt) => React.createElement("button", {
@@ -488,6 +540,63 @@ function renderAppearanceGlassSection(ctx) {
     );
   };
 
+  // 分组渲染：展开态按「工作台 / 对话与正文 / 浮层与卡片」分段；单卡态的组名已经由
+  // 上方 tab 行承担，不能再画一次（否则同一组名出现两遍）。
+  const renderZoneGroups = (zones, withTitles) => {
+    const out = [];
+    for (const g of ZONE_GROUPS) {
+      const list = zones.filter((z) => z.group === g.id);
+      if (!list.length) continue;
+      if (withTitles) out.push(React.createElement("div", { className: "we-pmx-subgroup-title", key: "zg-" + g.id }, g.label));
+      for (const z of list) out.push(buildPrismuxZoneCard(z));
+    }
+    return out;
+  };
+  // 所有分区按钮统一成「本组最宽标签」的宽度：中文下最宽是「触发回执」（4 字）。
+  // 用 em 估算（CJK=1em，西文≈0.56em）而不是量 DOM —— 面板渲染函数不跑 effect，
+  // 这样 SSR / 测试挂载台也能得到同一份宽度；`+34px` 留给圆点、间距、内边距和边框。
+  const zoneTabWidth = (zones) => {
+    const widthEm = (text) => Array.from(String(text || "")).reduce((n, ch) =>
+      n + (/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 1 : 0.56), 0);
+    const maxEm = zones.reduce((n, z) => Math.max(n, widthEm(z.short)), 2);
+    return "calc(" + maxEm.toFixed(2) + "em + 34px)";
+  };
+  // 分组 tab 条：每个分组一行，组名靠左、该组的面靠右（单区模式下也保持三行结构）。
+  const renderZoneTabs = (zones, activeId, onPick) => {
+    const tabWidth = zoneTabWidth(zones);
+    return ZONE_GROUPS.flatMap((g) => {
+      const list = zones.filter((z) => z.group === g.id);
+      if (!list.length) return [];
+      return React.createElement("div", {
+        className: "we-pmx-zone-row",
+        key: "tab-g-" + g.id,
+        role: "presentation",
+      },
+        React.createElement("span", { className: "we-pmx-zone-row-label" }, g.label),
+        React.createElement("div", { className: "we-pmx-zone-row-tabs", role: "presentation" },
+          list.map((z) => React.createElement("button", {
+            key: z.id,
+            type: "button",
+            role: "tab",
+            "aria-selected": z.id === activeId ? "true" : "false",
+            className: "we-pmx-zone-tab"
+              + (z.id === activeId ? " is-active" : "")
+              + (z.customized ? " is-custom" : ""),
+            title: z.hint || z.short,
+            style: { width: tabWidth },
+            onClick: () => onPick(z.id),
+          },
+            React.createElement("span", {
+              className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
+              "aria-hidden": "true",
+            }),
+            React.createElement("span", null, z.short),
+          )),
+        ),
+      );
+    });
+  };
+
   const prismuxPinnedZones = [];
   const prismuxExtraZones = [];
   if (tabbed) {
@@ -495,28 +604,46 @@ function renderAppearanceGlassSection(ctx) {
     const gBlur = Number(sel.blur) || 0;
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
     const policyOf = (id) => (sel.glassSurfacePolicy && sel.glassSurfacePolicy[id]) || "auto";
-    const setPolicy = (id, v) => {
-      if (typeof ctx.onGlassSurfacePolicy === "function" && policyOf(id) !== v) ctx.onGlassSurfacePolicy(id, v);
-    };
-    const makeZoneControls = (c, cn) => {
-      const P = (param) => childGlassKey(c.id, param);
+    const makeZoneControls = (c, cn, ui) => {
+      ui = ui || {};
+      const P = (param) => (ui.keys && ui.keys[param]) || childGlassKey(c.id, param);
+      // 量程取注册表（`params` 的值就是上限），不再在面板里手写 60 / 100；
+      // 两个带地板的 alpha 面把滑块收到地板点（见 ZONE_SLIDER_MAX）。
+      const maxOf = (param) => (param === "transparency" && ZONE_SLIDER_MAX[c.id])
+        ? ZONE_SLIDER_MAX[c.id] : c.params[param];
+      const valueOf = (param) => Math.min(Number(sel[P(param)]) || 0, maxOf(param));
+      // 卡片头已经写了面名 ⇒ 行标签不再重复「XX玻璃·」；既有面（内容面 / 胶囊）用 ui.labels 保留原词。
+      const LBL = {
+        transparency: (ui.labels && ui.labels.transparency) || (cn.short + " · " + weT("透明度")),
+        blur: (ui.labels && ui.labels.blur) || (cn.short + " · " + weT("雾化")),
+        fidelity: (ui.labels && ui.labels.fidelity) || (cn.short + " · " + weT("保真度")),
+        color: (ui.labels && ui.labels.color) || (cn.short + " · " + weT("底色")),
+      };
       const list = [];
       if (c.params.blur !== undefined) {
-        list.push(SliderRow(cn.blur, 0, 60, 1, sel[P("blur")], (v) => onGlassChildParam(c.id, "blur", v), "px", "pmx-blur-" + c.id));
+        list.push(SliderRow(LBL.blur, 0, maxOf("blur"), 1, valueOf("blur"), (v, live) => onGlassChildParam(c.id, "blur", v, live), "px", "pmx-blur-" + c.id));
       }
       if (c.params.transparency !== undefined) {
-        list.push(SliderRow(cn.alpha, 0, 100, 5, sel[P("transparency")], (v) => onGlassChildParam(c.id, "transparency", v), "%", "pmx-alpha-" + c.id));
+        list.push(SliderRow(LBL.transparency, 0, maxOf("transparency"), 5, valueOf("transparency"), (v, live) => onGlassChildParam(c.id, "transparency", v, live), "%", "pmx-alpha-" + c.id));
       }
       if (c.params.fidelity !== undefined) {
-        list.push(SliderRow(cn.fidelity, 0, 100, 5, sel[P("fidelity")], (v) => onGlassChildParam(c.id, "fidelity", v), "%", "pmx-fid-" + c.id));
+        list.push(SliderRow(LBL.fidelity, 0, 100, 5, valueOf("fidelity"), (v, live) => onGlassChildParam(c.id, "fidelity", v, live), "%", "pmx-fid-" + c.id));
       }
       if (c.params.color !== undefined) {
-        list.push(swatchRow(cn.color, GLASS_COLOR_PRESETS, sel[P("color")], (v) => onGlassChildParam(c.id, "color", v), {
+        list.push(swatchRow(LBL.color, GLASS_COLOR_PRESETS, sel[P("color")], (v, live) => onGlassChildParam(c.id, "color", v, live), {
           key: "pmx-color-" + c.id,
           resetValue: "",
           resetLabel: weT("跟随"),
-          emptyLabel: weT("跟随"),
+          emptyLabel: ui.colorAuto ? weT("主题") : weT("跟随"),
           colorValue: glassPair.light || "#ffffff",
+          auto: ui.colorAuto ? React.createElement("button", {
+            key: "auto",
+            className: "we-picker__swatch we-picker__swatch--auto" + (sel[P("color")] === "" ? " we-picker__swatch--active" : ""),
+            type: "button",
+            disabled: sel[P("color")] === "",
+            title: weT("跟随主题面板色"),
+            onClick: () => onGlassChildParam(c.id, "color", "", false), "aria-label": weT("跟随主题面板色"),
+          }, weT("跟随")) : undefined,
         }));
       }
       return list;
@@ -548,8 +675,8 @@ function renderAppearanceGlassSection(ctx) {
         if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("leftSidebar", m === "custom");
       },
       controls: [
-        SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5, sel.leftSidebarTransparency, (v) => onGlassChildParam("leftSidebar", "transparency", v), "%", "pmx-ls-alpha"),
-        SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1, sel.leftSidebarBlur, (v) => onGlassChildParam("leftSidebar", "blur", v), "px", "pmx-ls-blur"),
+        SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5, sel.leftSidebarTransparency, (v, live) => onGlassChildParam("leftSidebar", "transparency", v, live), "%", "pmx-ls-alpha"),
+        SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1, sel.leftSidebarBlur, (v, live) => onGlassChildParam("leftSidebar", "blur", v, live), "px", "pmx-ls-blur"),
       ],
     });
     // 置顶常用区 ②：右侧功能边栏（统一关闭 / 跟随 / 自定义；全透开关收进自定义展开项）
@@ -626,161 +753,82 @@ function renderAppearanceGlassSection(ctx) {
         if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("titlebar", m === "custom");
       },
       controls: [
-        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v) => onGlassChildParam("titlebar", "transparency", v), "%", "pmx-tb-alpha"),
-        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v) => onGlassChildParam("titlebar", "blur", v), "px", "pmx-tb-blur"),
+        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v, live) => onGlassChildParam("titlebar", "transparency", v, live), "%", "pmx-tb-alpha"),
+        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v, live) => onGlassChildParam("titlebar", "blur", v, live), "px", "pmx-tb-blur"),
       ],
     });
-    // 更多工作台分区 ①：内容面（文件 / 编辑器 / 终端，落入下方分区卡片，与 Beta 口径对齐）
-    if (sel.sidebarGlass === true) {
-      const contentNative = policyOf("content") === "native";
-      const contentCustom = !contentNative && !!(childIndependentOn && childIndependentOn("sidebarContent"));
-      const contentMode = contentNative ? "off" : (contentCustom ? "custom" : "follow");
-      prismuxExtraZones.push({
-        id: "sidebarContent",
-        short: weT("内容面"),
+    // ── 单一面板构建器：除三个置顶面（左栏 / 右栏 / 标题栏，各有总开关）外，
+    // 其余面全部从描述符生成；不再有 content / capsule / children 三段特判。──
+    const ZONE_SHORT = {
+      settingsWindow: weT("设置窗"), conversation: weT("对话框"), thinkingTrigger: weT("触发回执"),
+      floaters: weT("浮层"), filePreview: weT("文件预览"), hoverCard: weT("悬停卡"),
+      sidebarContent: weT("内容面"), capsule: weT("胶囊"),
+    };
+    // 这两个面的控件文案 / 颜色语义是既有契约（内容面底色 = 跟随主题、胶囊 = 雾化 + 釉色），
+    // 用一张 UI 小表保留；其余面用「短名 · 参数」的统一形态。
+    const ZONE_UI = {
+      sidebarContent: {
         title: weT("内容面（文件 / 编辑器 / 终端）"),
-        mode: contentMode,
-        customized: contentCustom,
-        summary: contentMode === "off"
-          ? weT("已关闭 · 保留原生外观")
-          : (contentMode === "custom"
-            ? weT("独立自定义 · 透明 {a}%", { a: sel.sidebarContentAlpha })
-            : globalBrief),
-        onSelectMode: (m) => {
-          if (m === "off") {
-            setPolicy("content", "native");
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebarContent", false);
-            return;
-          }
-          setPolicy("content", "auto");
-          if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebarContent", m === "custom");
-        },
-        controls: [
-          SliderRow(weT("内容面透明度"), 0, 100, 5, sel.sidebarContentAlpha, onSidebarContentAlpha, "%", "pmx-content-alpha"),
-          swatchRow(weT("内容面底色"), GLASS_COLOR_PRESETS, sel.sidebarContentColor, onSidebarContentColor, {
-            key: "pmx-content-color",
-            emptyLabel: weT("主题"),
-            auto: React.createElement("button", {
-              key: "auto",
-              className: "we-picker__swatch we-picker__swatch--auto" + (sel.sidebarContentColor === "" ? " we-picker__swatch--active" : ""),
-              type: "button",
-              disabled: sel.sidebarContentColor === "",
-              title: weT("跟随主题面板色"),
-              onClick: () => onSidebarContentColor(""), "aria-label": weT("内容面底色 跟随主题"),
-            }, weT("跟随")),
-            colorValue: sel.sidebarContentColor || "#1e1f26",
-          }),
-        ],
-      });
-    }
-    if (sel.thinkingGlass === true && sel.thinkingNative !== true) {
-      const capBlur = Number(sel.capsuleBlur) || 0;
-      const capCol = String(sel.capsuleColor || "").trim().toLowerCase();
-      const capIsDefault = capBlur === 8 && (!capCol || capCol === "#ffffff");
-      const capMode = capBlur === 0 ? "off" : (capIsDefault ? "follow" : "custom");
-      prismuxExtraZones.push({
-        id: "capsule",
-        short: weT("胶囊"),
+        labels: { transparency: weT("内容面透明度"), color: weT("内容面底色") },
+        colorAuto: true,
+      },
+      capsule: {
         title: weT("胶囊按钮与微条"),
-        mode: capMode,
-        customized: capMode === "custom",
-        summary: capMode === "off"
-          ? weT("已关闭 · 无雾化")
-          : (capMode === "follow" ? weT("跟随默认 · 8px") : weT("独立自定义 · 雾化 {b}px", { b: capBlur })),
-        onSelectMode: (m) => {
-          if (m === "off") {
-            if (typeof onCapsuleBlur === "function") onCapsuleBlur(0);
-          } else if (m === "follow") {
-            if (typeof onCapsuleBlur === "function") onCapsuleBlur(8);
-            if (typeof onCapsuleColor === "function") onCapsuleColor("#ffffff");
-          } else if (m === "custom") {
-            if (typeof onCapsuleBlur === "function" && (capBlur === 0 || capIsDefault)) onCapsuleBlur(12);
-          }
-        },
-        controls: [
-          SliderRow(weT("胶囊雾化"), 0, 60, 1, sel.capsuleBlur, onCapsuleBlur, "px", "pmx-capsule-blur"),
-          swatchRow(weT("胶囊颜色"), GLASS_COLOR_PRESETS, sel.capsuleColor, onCapsuleColor, {
-            key: "pmx-capsule-color",
-            resetValue: "#ffffff",
-            resetLabel: weT("重置"),
-          }),
-        ],
-      });
-    }
-    for (const c of children) {
-      const cn = CHILD_CN[c.id];
-      if (!cn || c.id === "leftSidebar") continue;
-      if (c.master && sel[c.master] !== true) continue;
-      const indep = !!(childIndependentOn && childIndependentOn(c.id));
-      const P = (param) => childGlassKey(c.id, param);
-      const hasAlpha = c.params.transparency !== undefined;
-      const hasBlur = c.params.blur !== undefined;
-      const cA = hasAlpha ? Number(sel[P("transparency")] || 0) : gAlpha;
-      const cB = hasBlur ? Number(sel[P("blur")] || 0) : gBlur;
-      let zMode = indep ? "custom" : "follow";
-      let zSummary = indep ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief;
-      let onSelectMode = null;
-      if (c.id === "settingsWindow") {
-        const swNative = policyOf("settings-window") === "native";
-        zMode = swNative ? "off" : (indep ? "custom" : "follow");
-        zSummary = zMode === "off"
-          ? weT("已关闭 · 保留原生外观")
-          : (zMode === "custom" ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief);
-        onSelectMode = (m) => {
-          if (m === "off") {
-            setPolicy("settings-window", "native");
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent(c.id, false);
-          } else {
-            setPolicy("settings-window", "auto");
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent(c.id, m === "custom");
-          }
-        };
-      } else if (c.id === "conversation") {
-        const convOff = sel.thinkingNative === true;
-        zMode = convOff ? "off" : (indep ? "custom" : "follow");
-        zSummary = zMode === "off"
-          ? weT("已关闭 · 保留原生外观")
-          : (zMode === "custom" ? weT("独立自定义 · 保真 {a}%", { a: sel[P("fidelity")] }) : globalBrief);
-        onSelectMode = (m) => {
-          if (m === "off") {
-            if (typeof onThinkingMode === "function") onThinkingMode("native");
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent(c.id, false);
-          } else {
-            if (sel.thinkingNative === true && typeof onThinkingMode === "function") onThinkingMode("glass");
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent(c.id, m === "custom");
-          }
-        };
-      } else {
-        const isZeroOff = indep && hasAlpha && hasBlur && cA === 0 && cB === 0;
-        zMode = isZeroOff ? "off" : (indep ? "custom" : "follow");
-        zSummary = zMode === "off"
-          ? weT("已关闭 · 保持实底")
-          : (zMode === "custom" ? weT("独立自定义 · {a}% / {b}px", { a: cA, b: cB }) : globalBrief);
-        onSelectMode = (m) => {
-          if (m === "off") {
-            if (typeof onToggleChildIndependent === "function" && !indep) onToggleChildIndependent(c.id, true);
-            if (hasAlpha) onGlassChildParam(c.id, "transparency", 0);
-            if (hasBlur) onGlassChildParam(c.id, "blur", 0);
-          } else if (m === "follow") {
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent(c.id, false);
-          } else if (m === "custom") {
-            if (typeof onToggleChildIndependent === "function" && !indep) onToggleChildIndependent(c.id, true);
-            if (isZeroOff) {
-              if (hasAlpha) onGlassChildParam(c.id, "transparency", gAlpha > 0 ? gAlpha : 40);
-              if (hasBlur) onGlassChildParam(c.id, "blur", gBlur > 0 ? gBlur : 12);
-            }
-          }
-        };
+        labels: { blur: weT("胶囊雾化"), color: weT("胶囊颜色") },
+      },
+    };
+    const zoneVisible = (s) => {
+      if (s.id === "sidebarContent") return sel.sidebarGlass === true;
+      // 这两个面的效果都挂在 thinking 门内：原生挡下门被摘，卡片留着只会变成死滑杆。
+      if (s.id === "capsule" || s.id === "thinkingTrigger") {
+        return sel.thinkingGlass === true && sel.thinkingNative !== true;
       }
+      return !s.master || sel[s.master] === true;
+    };
+    for (const s of GLASS_SURFACES) {
+      if (!s.zone || s.id === "leftSidebar" || s.id === "titlebar" || s.id === "sidebar") continue;
+      if (!zoneVisible(s)) continue;
+      const ui = ZONE_UI[s.id] || {};
+      const childUi = CHILD_CN[s.id];
+      const cn = {
+        short: (childUi && childUi.short) || ZONE_SHORT[s.id] || s.id,
+        hint: (childUi && childUi.hint) || ZONE_HINT[s.id] || "",
+      };
+      const keys = Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.key]));
+      const c = { id: s.id, params: Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.max])) };
+      const zMeta = zoneMetaOf(s.id, cn);
+      const offSummary = zMeta.capability === "solid" ? weT("已关闭 · 保持实底") : weT("已关闭 · 保留原生外观");
+      const stored = (sel.glassMode && sel.glassMode[s.id]) || "inherit";
+      const policyNative = !!(s.policyId && policyOf(s.policyId) === "native");
+      const nativeOff = s.id === "conversation" && sel.thinkingNative === true;
+      const effMode = (stored === "off" || stored === "custom") ? stored
+        : ((policyNative || nativeOff) ? "off" : "inherit");
+      const zMode = effMode === "off" ? "off" : (effMode === "custom" ? "custom" : "follow");
+      const val = (p) => Number(sel[keys[p]] ?? 0);
+      let followText = s.id === "capsule" ? weT("跟随默认 · 8px") : globalBrief;
+      let customText;
+      if (s.id === "sidebarContent") customText = weT("独立自定义 · 透明 {a}%", { a: val("transparency") });
+      else if (s.id === "capsule") customText = weT("独立自定义 · 雾化 {b}px", { b: val("blur") });
+      else if (s.params.fidelity) customText = weT("独立自定义 · 保真 {a}%", { a: val("fidelity") });
+      else customText = weT("独立自定义 · {a}% / {b}px", {
+        a: s.params.transparency ? val("transparency") : gAlpha,
+        b: s.params.blur ? val("blur") : gBlur,
+      });
       prismuxExtraZones.push({
-        id: c.id,
+        id: s.id,
         short: cn.short,
-        title: cn.short,
+        title: ui.title || cn.short,
         mode: zMode,
         customized: zMode === "custom",
-        summary: zSummary,
-        onSelectMode,
-        controls: makeZoneControls(c, cn),
+        summary: zMode === "off" ? offSummary : (zMode === "custom" ? customText : followText),
+        group: zMeta.group,
+        hint: zMeta.hint,
+        capability: zMeta.capability,
+        statusText: zoneStatus(zMeta.statusId),
+        onSelectMode: (m) => {
+          if (typeof onGlassZoneMode === "function") onGlassZoneMode(s.id, m);
+        },
+        controls: makeZoneControls(c, cn, { keys, labels: ui.labels, colorAuto: ui.colorAuto }),
       });
     }
   }
@@ -870,7 +918,7 @@ function renderAppearanceGlassSection(ctx) {
             betaPinned.map(buildPrismuxZoneCard),
             betaMore.length > 0 && React.createElement(React.Fragment, null,
               React.createElement("div", { className: "we-pmx-zones-more-head" },
-                React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("更多工作台分区")),
+                React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("其他区域玻璃")),
                 interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
                   && React.createElement("button", {
                     type: "button",
@@ -884,24 +932,9 @@ function renderAppearanceGlassSection(ctx) {
                 role: "tablist",
                 "aria-label": weT("选择要调节的玻璃分区"),
               },
-                betaMore.map((z) => React.createElement("button", {
-                  key: z.id,
-                  type: "button",
-                  role: "tab",
-                  "aria-selected": z.id === betaActiveId ? "true" : "false",
-                  className: "we-pmx-zone-tab"
-                    + (z.id === betaActiveId ? " is-active" : "")
-                    + (z.customized ? " is-custom" : ""),
-                  onClick: () => onSelectGlassZone(z.id),
-                },
-                  React.createElement("span", {
-                    className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
-                    "aria-hidden": "true",
-                  }),
-                  React.createElement("span", null, z.short),
-                )),
+                renderZoneTabs(betaMore, betaActiveId, onSelectGlassZone),
               ),
-              betaVisibleMore.map(buildPrismuxZoneCard),
+              renderZoneGroups(betaVisibleMore, expandAllZones),
             ),
             React.createElement("details", { className: "we-picker__adv-fold", key: "beta-glass-adv-fold" },
               React.createElement("summary", null, weT("对话区与高级兼容")),
@@ -970,7 +1003,7 @@ function renderAppearanceGlassSection(ctx) {
                   React.createElement("div", { className: "we-picker__seg" },
                     thinkGear("off", weT("关"), weT("对话区保持半透明：壁纸透过面板与代码块显出来（无磨砂）")),
                     thinkGear("glass", weT("液态玻璃"), weT("思考区与文件卡清底，文字胶囊与七类工具内容玻璃；代码块随玻璃透明度透出壁纸")),
-                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与思考条的玻璃细调在本挡停用")),
+                    thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
                   ),
                 ),
                 thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
@@ -1039,38 +1072,32 @@ function renderAppearanceGlassSection(ctx) {
               prismuxPinnedZones.map(buildPrismuxZoneCard),
               prismuxExtraZones.length > 0 && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "we-pmx-zones-more-head" },
-                  React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("更多工作台分区")),
-                  interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
-                    && React.createElement("button", {
-                      type: "button",
-                      className: "we-pmx-zones-expand-btn",
-                      "aria-expanded": expandAllZones ? "true" : "false",
-                      onClick: () => onToggleGlassZonesExpandAll(),
-                    }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: prismuxExtraZones.length })),
+                  React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("其他区域玻璃")),
+                  // 两个动作收进右侧容器：标签占左，按钮彼此贴近（不再被 space-between 拉开）。
+                  React.createElement("div", { className: "we-pmx-zones-more-actions" },
+                    typeof onGlassZonesFollowAll === "function"
+                      && React.createElement("button", {
+                        type: "button",
+                        className: "we-pmx-zones-expand-btn",
+                        onClick: () => onGlassZonesFollowAll(prismuxExtraZones.map((z) => z.id)),
+                      }, weT("全部跟随全局")),
+                    interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
+                      && React.createElement("button", {
+                        type: "button",
+                        className: "we-pmx-zones-expand-btn",
+                        "aria-expanded": expandAllZones ? "true" : "false",
+                        onClick: () => onToggleGlassZonesExpandAll(),
+                      }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: prismuxExtraZones.length })),
+                  ),
                 ),
                 !expandAllZones && React.createElement("div", {
                   className: "we-pmx-zones-grid" + (sidebarSurface ? " is-compact" : ""),
                   role: "tablist",
                   "aria-label": weT("选择要调节的玻璃分区"),
                 },
-                  prismuxExtraZones.map((z) => React.createElement("button", {
-                    key: z.id,
-                    type: "button",
-                    role: "tab",
-                    "aria-selected": z.id === activeExtraId ? "true" : "false",
-                    className: "we-pmx-zone-tab"
-                      + (z.id === activeExtraId ? " is-active" : "")
-                      + (z.customized ? " is-custom" : ""),
-                    onClick: () => onSelectGlassZone(z.id),
-                  },
-                    React.createElement("span", {
-                      className: "we-pmx-zone-dot" + (z.customized ? " is-custom" : "") + (z.mode === "off" ? " is-off" : ""),
-                      "aria-hidden": "true",
-                    }),
-                    React.createElement("span", null, z.short),
-                  )),
+                renderZoneTabs(prismuxExtraZones, activeExtraId, onSelectGlassZone),
                 ),
-                visibleExtraZones.map(buildPrismuxZoneCard),
+                renderZoneGroups(visibleExtraZones, expandAllZones),
               ),
             )
           : (contentOverrideRows.length > 0 || sidebarSurface) && React.createElement("div", { className: "we-pmx-subgroup", key: "gz-override-group" },

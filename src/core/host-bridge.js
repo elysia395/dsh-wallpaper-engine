@@ -115,6 +115,7 @@ const HOST_BRIDGE_BINDINGS = {
   // 反面同样严格：多一个键就是多一条没人维护的隐式契约（多一个都不给）。
   moduleResetButtonNode: () => moduleResetButtonNode,
   GLASS_CHILDREN: () => GLASS_CHILDREN,
+  GLASS_SURFACES: () => GLASS_SURFACES,
   childGlassKey: () => childGlassKey,
   GLASS_COLOR_PRESETS: () => GLASS_COLOR_PRESETS,
   ROPE_FORMS: () => ROPE_FORMS,

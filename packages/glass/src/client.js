@@ -57,7 +57,7 @@ for (const key of GLASS_HOST_REQUIRED) {
 const {
   React, weT, SliderRow, switchRow, swatchRow, ctlText, sectionHead,
   moduleResetButtonNode, renderConfirmRow,
-  GLASS_CHILDREN, childGlassKey, GLASS_COLOR_PRESETS, panelGlassPair,
+  GLASS_CHILDREN, GLASS_SURFACES, childGlassKey, GLASS_COLOR_PRESETS, panelGlassPair,
   ROPE_FORMS, ROPE_FORM_VALUES,
   selection, skinYieldActive, weClampSurfaceColor, glassColorOf,
   sanitizeExtraGlassSelectors, GLASS_SATURATE, useLegacySaturateCoupling, apiUrl,

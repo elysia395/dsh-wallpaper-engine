@@ -520,13 +520,13 @@ function main() {
     check('F2d2 reasoning and both file-card roots have no tint or backdrop blur',
       ['[data-vcp-reasoning]', '[data-changed-files]', '[data-presented-file]']
         .every((anchor) => normal.some((r) => r.header.includes(anchor) && clear(r.body))));
-    // ⚠️ v1.3.0 追版（本仓「思考触发条」面与上游 #134 的收敛口径）：`[data-turn-trigger]` **刻意
-    //   不在上面那一组** —— 上游原稿把思考触发条与推理面一起做成"清底 + 无霜"，本仓把它做成
+    // ⚠️ v1.3.0 追版（本仓「轮次触发回执」面与上游 #134 的收敛口径）：`[data-turn-trigger]` **刻意
+    //   不在上面那一组** —— 上游原稿把轮次触发回执与推理面一起做成"清底 + 无霜"，本仓把它做成
     //   "吃玻璃、可独立配置"的面（接管宿主专属令牌 `--dsw-alias-turn-trigger-bg` / `-hover`
     //   + 在锚点元素上挂模糊载体），门与那一组**相同**（`data-we-thinking-glass`，默认关）。
     //   两头都钉：① 它不得落进"清底 + 无霜"那组（否则我们的玻璃整组被 !important 压掉）；
     //   ② 它必须真的接了玻璃（令牌 + 模糊），而不是"摘出清底组之后什么都不剩"。
-    check('F2d2b 思考触发条刻意不在清底组，且真的接了玻璃（令牌 + 模糊载体，门同为 thinking-glass）',
+    check('F2d2b 轮次触发回执刻意不在清底组，且真的接了玻璃（令牌 + 模糊载体，门同为 thinking-glass）',
       !normal.some((r) => r.header.includes('[data-turn-trigger]') && clear(r.body))
       && normal.some((r) => r.header.includes('[data-we-thinking-glass]')
         && r.header.includes('[data-turn-trigger]')
@@ -540,7 +540,7 @@ function main() {
     const chip = normal.find((r) => r.header.includes('[data-chat-flow] :not(pre) > code')
       && r.header.includes('[data-vcp-rawhtml] :not(pre) > code'));
     check('F2d3 inline capsules keep the ten-percent mist and carry no backdrop carrier',
-      normal.some((r) => r.header === 'body[data-we-glass-page][data-we-thinking-glass]'
+      normal.some((r) => /^body(?::not\(\[data-we-off-capsule\]\))?\[data-we-glass-page\]\[data-we-thinking-glass\]$/.test(r.header)
         && declValue(r.body, '--dsw-alias-markdown-inline-code') === 'var(--we-capsule-glass-fill)')
       && normal.some((r) => r.header === 'body[data-we-glass-page]'
         && declValue(r.body, '--we-capsule-glass-fill') === 'rgba(var(--we-capsule-tint-rgb, 255, 255, 255), var(--we-inline-code-alpha, 0.10))')
