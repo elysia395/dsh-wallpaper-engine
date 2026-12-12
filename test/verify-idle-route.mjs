@@ -68,7 +68,7 @@ async function call(method) {
 }
 
 const get = await call('GET');
-let body = {};
+let body;
 try { body = JSON.parse(get.body); } catch { body = {}; }
 check('GET ⇒ 200 + JSON + no-store',
   get.statusCode === 200 && /application\/json/.test(get.headers['content-type'] || '')
@@ -92,16 +92,12 @@ check('非 GET ⇒ 405 + `Allow: GET`',
   post.statusCode === 405 && String(post.headers.allow || '').toUpperCase() === 'GET',
   'status=' + post.statusCode + ' allow=' + post.headers.allow);
 
-// 负对照：把注册路径改成根 `/idle` ⇒ ① 必须判红（判据不是恒真）。
+// 负对照：把注册路径换成根 `/idle` ⇒ 同一个判据必须判红（判据不是恒真）。
 {
-  const bad = [];
-  const badRoutes = [];
-  const spy = { register(r) { badRoutes.push(r); return () => {}; } };
-  // 不改生产代码，用一条等价断言证明"根路径会在判据里被抓到"。
-  badRoutes.push({ kind: 'exact', path: '/idle' });
-  void spy;
+  const onlyPrefixed = (rs) => rs.length === 1 && rs[0].kind === 'exact'
+    && rs[0].path === '/wallpaper-engine/idle' && !rs.some((r) => r.path === '/idle');
   check('负对照：换成根 `/idle` ⇒ 判据判红',
-    badRoutes.some((r) => r.path === '/idle') && !routes.some((r) => r.path === '/idle'), bad.join(','));
+    onlyPrefixed(routes) === true && onlyPrefixed([{ kind: 'exact', path: '/idle' }]) === false);
 }
 
 console.log('');
