@@ -1218,10 +1218,19 @@ let weBattery = null; // BatteryManager from navigator.getBattery (if available)
 const HIDDEN_PAUSE_DEBOUNCE_MS = 1200;
 // eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `hiddenHoldActive`
 let hiddenHoldActive = false;
+// #525「人离开」：系统空闲到熄屏阈值 / 会话锁屏。由 `src/client/plugin-apply.js` 的 `/idle`
+// 轮询写入（宿主侧才有这两个值）；读它的是 `occlusionReason()` —— 走既有遮挡链，这样
+// `isEffectivelyPlaying()` / 看护 / 视频与音频的播放态同步全都自动跟上，不新增第二套暂停状态机。
+// eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `/idle` 轮询
+let idleAwayActive = false;
 // 遮挡原因（可读文案；空串 = 没被遮挡）。occlusionActive 由它派生，保证「是谁把
 // 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格**可见**画面，见 adapterCaps）。
 function occlusionReason() {
   if (selection.pauseOnHidden && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
+  // #525：人离开（空闲到熄屏阈值 / 锁屏）与窗口是否可见无关 —— 桌面壳下这是唯一能命中的
+  // 判据；它让 `isEffectivelyPlaying()` 为假 ⇒ 视频 `pause()`、场景渲染页 `pause()`、
+  // 场景 BGM 停播，Chromium 的 power blocker 才会真正释放（系统才睡得着）。
+  if (idleAwayActive) return weT("人离开(空闲)");
   if (adapterCaps().blurPause && selection.pauseOnBlur && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
   if (selection.pauseOnBattery && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
