@@ -533,8 +533,8 @@ async function main() {
     //     同步遍历卡住宿主 167ms）与 `test/verify-frames-orphan-sweep.mjs`
     //     （帧缓存孤儿回收：误删在用产物 = `/scene-frame` 404，只有实时渲染重抓才自愈）。
     // ⚠️ 各分支都在 119/120 的基础上加守卫，合流后以 `node test/run-guards.mjs <组> --list-json`
-    //    现算为准（当前实测 verify 123 / all 137），别照抄任一侧的历史值。
-    const CHAIN_FLOOR = { verify: 123, docs: 6, smoke: 7, all: 137 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    //    现算为准（当前实测 verify 124 / all 138），别照抄任一侧的历史值。
+    const CHAIN_FLOOR = { verify: 124, docs: 6, smoke: 7, all: 138 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');
