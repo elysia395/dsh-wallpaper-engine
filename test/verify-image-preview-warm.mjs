@@ -379,6 +379,9 @@ section('B. 预热串行 + 张间呼吸');
 // 串行由循环体**两个 await** 共同保证（await ensureImagePreview + await GAP sleep），
 // 只拆一个另一个仍会把节奏错开（峰值仍 1）——变异体必须同时拆掉两个才是真"连发"。
 await pair('B 单轮预热并发峰值 = 1 且张间隔 ≥ 60ms', judgeWarmSerial, 'parallel-warm', [
+  // #532：默认并发 2 → 1 之后，"去掉呼吸"不再能让预热并发起来 ⇒ 变异体必须同时把闸放大，
+  // 否则负对照会假绿（判据测的是"串行 + 呼吸"两个条件，缺一个都不算变异）。
+  ['if (!Number.isFinite(n)) return 1;', 'if (!Number.isFinite(n)) return 8;'],
   ['const out = await ensureImagePreview(abs, { warm: true }).catch(() => null);', 'const out = ensureImagePreview(abs, { warm: true }).catch(() => null);'],
   [`if (!hot && out && i < total && IMAGE_PREVIEW_WARM_GAP_MS > 0) {\n            await new Promise((resolve) => { setTimeout(resolve, IMAGE_PREVIEW_WARM_GAP_MS); });\n          }`, ''],
 ]);
@@ -416,8 +419,11 @@ await pair('G 预热完成日志（warmed N/M thumbnails）', judgeWarmLog, 'log
   [['[image-preview] warmed ${generated}/${total} thumbnails', '[image-preview] done']]);
 
 section('H. 同键合流');
-await pair('H 预热与用户请求同键只 spawn 一次', judgeWarmInflightMerge, 'no-merge',
-  [['const pending = INFLIGHT.get(out);\n    if (pending) return pending;\n', '']]);
+await pair('H 预热与用户请求同键只 spawn 一次', judgeWarmInflightMerge, 'no-merge', [
+  // 同上：默认串行后，去掉 in-flight 合并也不会真的 spawn 两次 ⇒ 必须把闸放大才判得出来。
+  ['if (!Number.isFinite(n)) return 1;', 'if (!Number.isFinite(n)) return 8;'],
+  ['const pending = INFLIGHT.get(out);\n    if (pending) return pending;\n', ''],
+]);
 
 section('K. 单飞');
 await pair('K 上一轮在跑时第二轮直接返回 0（不叠跑）', judgeWarmSingleFlight, 'no-single-flight',
