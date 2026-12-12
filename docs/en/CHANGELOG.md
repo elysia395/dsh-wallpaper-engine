@@ -16,6 +16,16 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased (performance: four remaining costs in the library and glass UI, #532, 2026-12-12)
+
+> This batch covers the costs nonentity303 located line-by-line against the published build. The two cheapest with zero visual change plus two gates land here; the rest (first-frame full render, animation-event coalescing, inventory fingerprinting, right-sidebar glass plate) follow separately.
+
+- **Thumbnail concurrency default 2 → 1** (S1-1): the same comment already said "dual concurrency is the source of the 90% CPU spike", while #469's acceptance line is "cold-scroll CPU peak < 50%". The only cost is a slower first cold batch; `DSH_WE_PREVIEW_CONCURRENCY` still scales it (clamped 1–8).
+- **Async decode for card thumbnails** (S1-3): seven card `<img>` sites in the library, picker and workshop get `decoding="async"`; the current-wallpaper image keeps the default so the first screen is not delayed.
+- **Three high-frequency background polls stop while the page is hidden** (S3-2): the 60 s heartbeat, the per-second scene tick and the 3 s occlusion recheck now check `document.hidden` — a background tab no longer fires thousands of `/diag` pixel requests per hour, while the watch logic and the on-return recheck stay unchanged.
+- **Thumbnail failures no longer fall back to the original image** (S4-1): `/preview` returns 404 (`no-store`) by default on failure, the client drops the image and the card keeps its placeholder — no more decoding an 8064×5376 (≈173 MB RGBA) original for one card. Set `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1` for the old "slower but usable" behaviour.
+- **Guards**: two negative controls in `verify-image-preview-warm` now also widen the gate; `verify-logging` gains three R7 checks plus two negative controls; the preview matrix in `verify-avatar-interval-and-rotation` splits "no ffmpeg" into "404 by default" and "200 under the switch".
+
 ### Unreleased (security: wallpaper token is now an HMAC under an install-level secret, #533, 2026-12-12)
 
 - **Fixed**: the `/scene-files` token used to be `base64url(entry absolute path)` — the default Steam path is fixed, workshop ids are numeric and `index.html` is the usual entry name, so **any site** could compute it: enumerate installed wallpapers via `200/404`, read the HTML cross-origin (responses carry `ACAO: *` and embed the injected `userProps` seed plus #530's Web Storage snapshot), and write the wallpaper's persisted state through `POST …/__we-storage`. The token is now `v2_` + the first 32 base64url chars of `HMAC-SHA256(secret, absPath)`, with the secret in `<plugin data dir>/secret` (32 bytes, backed up with the data dir) — unguessable, so enumeration / reads / writes all close.

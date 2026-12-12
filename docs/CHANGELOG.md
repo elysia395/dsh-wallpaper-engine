@@ -14,6 +14,16 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布（性能：壁纸库与玻璃侧的四笔残余开销，#532，2026-12-12）
+
+> 这一批是 nonentity303 在 #532 里按发布物逐行定位的四笔开销，先做成本最低、观感零变化的两笔加两条闸，其余（首帧全量渲染、动画事件合并、inventory 指纹、右栏玻璃 plate）留待后续。
+
+- **缩略图并发生成闸默认 2 → 1**（S1-1）：同一份注释里早写着「双并发才是 90% CPU 尖峰的来源」，而 #469 的验收线是「冷缓存滚动 CPU 峰值 < 50%」；代价只有冷缓存首批略慢，`DSH_WE_PREVIEW_CONCURRENCY` 仍可放大（clamp 1–8）。
+- **卡片缩略图改异步解码**（S1-3）：壁纸库 / 选择器 / 创意工坊的 7 处卡片 `<img>` 加 `decoding="async"`，「当前壁纸」那张保留默认，避免首屏反而被推迟。
+- **三条高频后台轮询在页面隐藏时停手**（S3-2）：60s 心跳、scene 每秒 tick、3s 遮挡复核都补 `document.hidden` 闸 —— 后台标签页不再每小时发几千次 `/diag` 像素请求，看护逻辑与回前台的补判不变。
+- **缩略图生成失败不再回落原图**（S4-1）：`/preview` 失败时默认回 404（`no-store`），客户端收掉图片、卡片保留占位；不再为一张卡片解码 8064×5376（≈173MB RGBA）的原图。想回到旧的「慢一点但可用」设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1`。
+- **判据**：`verify-image-preview-warm` 的两条负对照补「同时把闸放大」的变异；`verify-logging` 新增 R7 三条 + 两条负对照；`verify-avatar-interval-and-rotation` 的预览矩阵把「缺 ffmpeg 回原图」拆成「默认 404」与「开关下 200」两条判据。
+
 ### 未发布（安全：壁纸 token 改为安装级 secret 的 HMAC，#533，2026-12-12）
 
 - **修复**：`/scene-files` 的 token 此前是 `base64url(入口绝对路径)` —— 默认 Steam 路径固定、工坊 id 是纯数字、入口名常见为 `index.html`，浏览器里的**任意站点**都能把它算出来：按 `200/404` 枚举用户装了哪些壁纸、跨源读走 HTML（响应整体带 `ACAO: *`，含注入的 `userProps` 种子与 #530 的 Web Storage 快照），并经 `POST …/__we-storage` 跨源写壁纸自身的持久状态。现在 token = `v2_` + `HMAC-SHA256(secret, absPath)` 的前 32 个 base64url 字符，secret 落在 `<插件数据目录>/secret`（32 字节，随数据目录一起备份），外部算不出 ⇒ 枚举 / 读 / 写三条一起关掉。

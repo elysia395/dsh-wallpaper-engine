@@ -291,6 +291,7 @@ starts, `DSH_WE_PREVIEW_WARM` is re-read on every call):
 | `DSH_WE_PREVIEW_WARM=0` | Turn background thumbnail warming off | on |
 | `DSH_WE_PREVIEW_WARM_GAP_MS` | Breathing gap after each **generated** thumbnail (0–5000 ms) | 100 |
 | `DSH_WE_PREVIEW_WARM_MAX` | Per-round entry cap (0 = no cap) | 512 |
+| `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1` | Serve the original image when thumbnail generation fails (off by default: 404, card stays empty) | off |
 
 To clear a cold cache faster, raise `DSH_WE_PREVIEW_CONCURRENCY` to 4–8 (the default of 1 keeps cold-scroll CPU spikes under 50%, at the cost of a slower first batch); to keep the background away from
 ffmpeg entirely, set `DSH_WE_PREVIEW_WARM=0`. Thumbnails live in `<plugin data dir>/thumbs`; deleting that
