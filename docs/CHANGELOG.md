@@ -20,6 +20,7 @@
 - **宿主**：`GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`。Windows 走 `GetLastInputInfo`（`-EncodedCommand` 传 P/Invoke 外壳，不随包发脚本）+ `powercfg /q … VIDEOIDLE` 的十六进制索引（不依赖系统语言）；`powerMonitor` 取得到就优先用；非 Windows 明确 `supported:false`；取不到一律 `-1` / `false`，绝不 500。只注册带前缀那条（根 `/idle` 会和别的插件撞车）。
 - **客户端**：每 15s 打一次 `/idle`（页面隐藏不拍、宿主说不支持一次即停）；「空闲 ≥ 关闭显示器阈值」或「锁屏」⇒ `occlusionReason()` 给出「人离开(空闲)」，**复用既有遮挡链**：实时渲染退回静态帧、视频真的 `pause()`、场景 BGM 停播，回来立刻恢复。不改默认值、不加设置项，阈值跟随电源计划。
 - **判据**：`verify-idle-route`（形状 / 405 / 非 win32 / 注册期零 spawn / 负对照）+ `verify-logging` R8 六条（含两条「摘掉闸必须判红」）。
+- **按评审（@Fish-under-sea）返工**：空闲探针改成**一条长驻 PowerShell**（`Add-Type` 只编一次，之后按行读 stdin/stdout），不再每 15s 现起 powershell + `csc.exe` 编译（那会跟 #532 的降 CPU 尖峰打架）；熄屏阈值同时取交流 / 直流两支（0 = 永不熄屏的那支不参与，笔记本电池常比交流短）；人回来时（可见性 / 焦点 / 键鼠）立即复查一拍，不必干等 15s；fiber 注销时把模块级 `idleAwayActive` 一并复位；`locked` 在独立 Node 宿主下恒为 `false` 这条边界写进注释。
 - **边界**：非 Windows 不启用这条判据（不猜、不伪造空闲秒数）；`/idle` 取不到只是这一拍不可用，不影响壁纸本身。
 
 ### 未发布（性能：壁纸库与玻璃侧的四笔残余开销，#532，2026-12-12）
@@ -39,6 +40,7 @@
 - **secret 损坏**：文件不是 32 字节 ⇒ 重建并在宿主日志记一条 warn（属性值本身不删，重建后仍按路径重新对上）；并发首次启动以**落盘的那份**为准，不会两个进程各用一份、互相把对方的 token 作废。
 - **判据**：`verify-token-domain` 新增 9 条（铸造面改为 `mintToken` 且无 `base64url` 直出 / secret 跨调用稳定 / token 定长与前缀 / 同路径恒等、换 secret 必变 / 不再是路径的 base64url / 旧 token 反解与三类拒绝 / 迁移改键且保留死键 / web-storage 改名不残留 / 迁移幂等）。
 - **边界**：token 仍是 `[A-Za-z0-9_-]`，路由、缓存键、客户端 URL 拼接零回归；`mediaMap` 仍是唯一的「铸造 → 消费」账本（`tokenFor` / 六族 `mediaMap.get` 的单实例判据不变）。
+- **按评审（@Fish-under-sea）返工**：① 只读目录（`ephemeral` secret，重启即失效）**跳过迁移**，避免把持久化的 `userProps` 改成一批作废键；② 迁移的铸造改用**纯 mint**，不再走会写 `mediaMap` 的 `tokenFor`（否则已卸载 / 未过扫描的旧路径也会被塞进可访问路径表）；③ `web-storage` 的同步改名挪到 `await mergeSettings` **之前**，升级后首屏不会按新 token 读到尚未改名的空快照。
 
 ### v1.5.4（DSH 0.3 兼容 · 网页壁纸首帧缓存与出图面板，2026-12-13）
 

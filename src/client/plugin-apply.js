@@ -215,6 +215,26 @@ function apply(ctx) {
         idleWatch = setInterval(() => { pollIdle().catch(() => { /* 这一拍取不到：下一拍再来 */ }); }, IDLE_POLL_MS);
         pollIdle().catch(() => { /* ignore */ });
       }
+      // 人回来时**立刻**复查一拍，别干等 15 秒：鼠标/键盘、窗口聚焦、从后台切回都算。
+      // 节流 1s（拖拽/连击不会打出请求风暴）；只在「当前判在离开」时才真的发。
+      let idleWakeAt = 0;
+      const onIdleWake = () => {
+        if (disposed || !idleAwayActive) return;
+        const now = Date.now();
+        if (now - idleWakeAt < 1000) return;
+        idleWakeAt = now;
+        pollIdle().catch(() => { /* ignore */ });
+      };
+      const idleWakeEvents = [];
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        for (const t of ["focus", "pointerdown", "keydown"]) {
+          window.addEventListener(t, onIdleWake, t === "pointerdown" ? { capture: true, passive: true } : { capture: true });
+          idleWakeEvents.push(t);
+        }
+      }
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", onIdleWake);
+      }
       // 图片 URL 源（Bing 每日一图）由宿主每天换图：客户端在**存在这类源**时低频重拉清单，
       // 让正在显示的壁纸跟着换（宿主把 lastFetchedAt 带进 media URL 当版本号 ⇒ 层键变化）。
       // ⚠️ 只有**正在显示**的那张是 URL 源时才重拉：轮询只为拿到版本号，不该让大库每半小时
@@ -312,10 +332,14 @@ function apply(ctx) {
         layerUnsubs.clear();
         if (ocWatch) { try { clearInterval(ocWatch); } catch { /* ignore */ } ocWatch = 0; }
         if (idleWatch) { try { clearInterval(idleWatch); } catch { /* ignore */ } idleWatch = 0; }
+        // 模块级的「人离开」状态必须一起复位：停用/热重载时若正处在离开态，下一次挂载在
+        // `/idle` 回包前会继续卡在暂停链里（审计意见，#535）。
+        idleAwayActive = false;
         if (urlWatch) { try { clearInterval(urlWatch); } catch { /* ignore */ } urlWatch = 0; }
         if (invWatch) { try { clearInterval(invWatch); } catch { /* ignore */ } invWatch = 0; }
         if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
           for (const t of ocListeners) window.removeEventListener(t, onOcclusionChange);
+          for (const t of idleWakeEvents) window.removeEventListener(t, onIdleWake, { capture: true });
           if (pageShowBound) window.removeEventListener("pageshow", onBackVisible);
           window.removeEventListener("error", onClientError);
           window.removeEventListener("unhandledrejection", onClientError);
@@ -324,6 +348,9 @@ function apply(ctx) {
         }
         if (backVisBound && typeof document !== "undefined" && typeof document.removeEventListener === "function") {
           document.removeEventListener("visibilitychange", onBackVisible);
+        }
+        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+          document.removeEventListener("visibilitychange", onIdleWake);
         }
         if (warmBound && typeof document !== "undefined" && typeof document.removeEventListener === "function") {
           document.removeEventListener("pointerdown", onWarmPointerDown, { capture: true });

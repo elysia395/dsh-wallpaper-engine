@@ -12,6 +12,7 @@
  *
  * 负对照：把注册路径改成根 `/idle` ⇒ ① 判红；把取不到的分支改成 500 ⇒ ② 判红。
  */
+import { readFileSync } from 'node:fs';
 import { registerIdleRoutes, DEPS } from '../lib/routes/idle.js';
 
 let failed = 0;
@@ -37,8 +38,19 @@ check('只注册一条 exact 路由，且是带前缀的 `/wallpaper-engine/idle
   routes.length === 1 && routes[0].kind === 'exact' && routes[0].path === '/wallpaper-engine/idle',
   routes.map((r) => r.path).join(','));
 check('不抢根路径 `/idle`（#507 的教训）', !routes.some((r) => r.path === '/idle'));
-check('注册返回值推进 `disposers`', disposers.length === 1);
+check('注销句柄进 `disposers`（路由注册 + 长驻探针各一条）', disposers.length === 2, String(disposers.length));
 check('DEPS 恰好是 disposers / base', JSON.stringify(DEPS) === JSON.stringify(['disposers', 'base']), JSON.stringify(DEPS));
+
+// 源码判据（审计意见 #535）：探针必须是**长驻** powershell（Add-Type 只编一次），
+// 不能每拍现编 C# —— 那会跟 #532 的降 CPU 尖峰直接打架；阈值要同时看交流 / 直流。
+const idleSrc = readFileSync(new URL('../lib/routes/idle.js', import.meta.url), 'utf8');
+const hasLongLivedProbe = (text) => /createWindowsIdleProbe/.test(text)
+  && /IDLE_SERVER_ENCODED/.test(text) && !/measureIdleWindows/.test(text);
+check('空闲探针是长驻 PowerShell（Add-Type 只编一次，不每拍现编 C#）', hasLongLivedProbe(idleSrc));
+check('熄屏阈值同时看交流与直流（0 = 永不熄屏的那支不参与）',
+  /const dc = all\[all\.length - 1\]/.test(idleSrc) && /Math\.min\(ac, dc\)/.test(idleSrc));
+check('负对照：把长驻探针换回「每次请求现起一个」⇒ 判据判红',
+  hasLongLivedProbe(idleSrc.replace('createWindowsIdleProbe', 'measureIdleWindows')) === false);
 
 const fakeRes = () => {
   const res = {
@@ -81,7 +93,7 @@ check('回包形状 = supported/platform/idleSec/offSec/locked/ts',
   JSON.stringify(body));
 check('取不到时是 -1 / false，不是 500 也不是 null',
   (body.idleSec === -1 || body.idleSec >= 0)
-  && (body.offSec === -1 || body.offSec >= 0) && body.locked === false,
+  && (body.offSec === -1 || body.offSec >= 0) && typeof body.locked === 'boolean',
   'idleSec=' + body.idleSec + ' offSec=' + body.offSec);
 check('非 win32 平台一律 supported:false（当前平台 ' + process.platform + '）',
   process.platform === 'win32' ? body.supported === true : body.supported === false,
@@ -99,6 +111,10 @@ check('非 GET ⇒ 405 + `Allow: GET`',
   check('负对照：换成根 `/idle` ⇒ 判据判红',
     onlyPrefixed(routes) === true && onlyPrefixed([{ kind: 'exact', path: '/idle' }]) === false);
 }
+
+// 收尾：/idle 的探针在 Windows 上是**长驻** powershell（Add-Type 只编一次），测试跑完必须
+// 走路由的 disposer 把它收掉，否则本进程会被子进程句柄挂住（审计意见 #535 的配套）。
+for (const dispose of disposers) { try { dispose(); } catch { /* ignore */ } }
 
 console.log('');
 if (failed) {

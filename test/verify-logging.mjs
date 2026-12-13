@@ -690,7 +690,6 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
   }
 }
 
-const failed = results.filter((r) => !r).length;
 // R7 #532 S3-2：三条高频上报路径必须在页面隐藏时闭嘴（每条都配一个能失败的负对照）
 {
   const beat = stripComments(read('src/live-layer/diag.js'));
@@ -717,17 +716,23 @@ const failed = results.filter((r) => !r).length;
   const reasonIdle = /if \(idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client);
   const polls = /apiFetch\("\/idle"\)/.test(apply) && /IDLE_POLL_MS/.test(apply)
     && /document\.hidden === true\) return;/.test(apply) && /idleSupported === false\) return;/.test(apply);
-  const cleans = /clearInterval\(idleWatch\)/.test(apply);
+  const cleans = /clearInterval\(idleWatch\)/.test(apply) && /idleAwayActive = false;/.test(apply);
+  const wakes = /visibilitychange", onIdleWake\)/.test(apply) && /onIdleWake/.test(apply);
   const pausesBgm = /if \(idleAwayActive\) \{\s*try \{ sceneAudioEl\.pause\(\); \}/.test(audio);
   check('R8 occlusionReason 有「人离开」档（走既有遮挡链，不新增状态机）', reasonIdle);
   check('R8 /idle 轮询：15s 一拍、隐藏不拍、宿主说不支持就停', polls);
-  check('R8 轮询定时器随 fiber 注销清掉', cleans);
+  check('R8 轮询定时器随 fiber 注销清掉，且模块级 idleAwayActive 复位', cleans);
+  check('R8 人回来时立刻复查一拍（可见性/焦点/输入，不必干等 15s）', wakes);
   check('R8 人离开时场景 BGM 真的 pause（只停 rAF 释放不了 power blocker）', pausesBgm);
   check('R8 negative control：摘掉 occlusionReason 的空闲档 ⇒ 判据判红',
     !/if \(idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client.replace('if (idleAwayActive) return weT("人离开(空闲)");', '')));
   check('R8 negative control：摘掉 BGM 的 pause 分支 ⇒ 判据判红',
     !/if \(idleAwayActive\) \{\s*try \{ sceneAudioEl\.pause\(\); \}/.test(audio.replace('if (idleAwayActive) {', 'if (false) {')));
 }
+
+// ⚠️ 计数必须放在**所有** check 之后：R7/R8 曾写在它下面，导致这 11 条无论红绿都返回 0
+// （审计意见 #535 抓到的假绿）。新增判据一律加在这行**上面**。
+const failed = results.filter((r) => !r).length;
 
 console.log('\n' + (failed ? 'LOGGING FAIL — ' + failed + ' check(s) failed' : 'ALL LOGGING CHECKS PASSED'));
 process.exit(failed ? 1 : 0);

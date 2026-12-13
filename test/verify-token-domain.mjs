@@ -389,6 +389,32 @@ check('这 9 族在 `lib/routes/` 里零残留', stillInMain.length === 0, still
       readdirSync(ws).join(','));
     const again = await ts.migrateLegacyTokens({ ...deps, readSettings: () => ({ userProps: patched ? patched.userProps : {} }) });
     check('迁移幂等：第二次零改动', again.settingsKeys === 0 && again.storageFiles === 0, JSON.stringify(again));
+
+    // 顺序判据（审计意见 #535）：文件改名必须在 `await mergeSettings` **之前**完成，
+    // 否则升级后首屏加载网页壁纸会按新 token 读到尚未改名的空快照。
+    const wsOrder = join(dir, 'web-storage-order');
+    mkdirSync(wsOrder, { recursive: true });
+    writeFileSync(join(wsOrder, `${legacy}.json`), JSON.stringify({ order: 'x' }));
+    let releaseGate;
+    const gate = new Promise((resolve) => { releaseGate = resolve; });
+    const pendingRun = ts.migrateLegacyTokens({
+      readSettings: () => ({ userProps: { [legacy]: { a: '1' } } }),
+      mergeSettings: () => gate,
+      tokenFor: (p) => ts.mintToken(first.secret, p),
+      webStorageDir: () => wsOrder,
+    });
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    const renamedWhilePending = readdirSync(wsOrder).includes(`${token}.json`);
+    releaseGate();
+    await pendingRun;
+    check('迁移顺序：web-storage 改名先于 `await mergeSettings`（升级首屏不读空快照）', renamedWhilePending);
+
+    // 接线判据（审计意见 #535）：只读目录不迁移；迁移用纯 mint，不往 mediaMap 里塞旧路径。
+    const hostSession = read('lib/kernel/host-session.js');
+    check('只读目录（ephemeral secret）跳过 token 迁移', /if \(!tokenSecretState\.ephemeral\) \{/.test(hostSession));
+    check('迁移的铸造函数是纯 mint（不走会写 mediaMap 的 tokenFor）',
+      /mintOnly = \(absPath\) => mintToken\(tokenSecret, absPath\)/.test(hostSession)
+      && /tokenFor: mintOnly/.test(hostSession));
   }
 }
 
