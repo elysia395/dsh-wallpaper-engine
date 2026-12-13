@@ -222,21 +222,21 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
-  "🎉 更新：DSH 0.3 兼容 · 网页首帧缓存 · 出图面板": "🎉 Update: DSH 0.3 support · web first-frame cache · frame panel",
+  "🎉 更新：安全加固 · 更省 CPU · 人离开让路 · 网页壁纸补全": "🎉 Update: security hardening · lower CPU · idle yield · web wallpapers completed",
   "DSH 0.3 兼容": "DSH 0.3 support",
   "：安装门禁不再拒绝 0.3；React 19 下拉绳、性能悬浮窗、右栏 tab 与设置页均已恢复。": ": the install gate no longer rejects 0.3; the rope dock, performance floaters, right-bar tab and Settings are restored under React 19.",
   "0.2 继续支持": "DSH 0.2 stays supported",
   "：React 18 与 19 都在支持范围内，老宿主不用为了插件升级。": ": both React 18 and 19 are supported, so older hosts do not need to upgrade just for this plugin.",
-  "网页首帧缓存": "Web first-frame cache",
-  "：网页壁纸冷启动不再先黑屏，真实首帧会落地缓存，主题取色也能执行。": ": web wallpapers no longer start with a black frame — the real first frame is cached and theme sampling can run.",
-  "网页出图面板": "Web frame panel",
-  "：实时帧预览、重新截、清除、出图来源与自定义画面，现在与场景壁纸共用同一套。": ": live preview, recapture, clear, frame source and custom frames now share the same panel as scene wallpapers.",
-  "抓帧竞态修复": "Capture race fixed",
-  "：清除实时帧不会再被在途抓帧写回，暂停时也不会抓黑帧。": ": clearing a live frame can no longer be undone by an in-flight capture, and pausing no longer captures a black frame.",
-  "网页出图来源修复": "Web frame sources fixed",
-  "：自定义画面与切回实时档不再被实时帧挡住，缺帧时回作者预览图。": ": custom frames and switching back to live are no longer blocked by a missing live frame; the author poster is used instead.",
-  "升级更安心": "Safer upgrade",
-  "：DSH 0.2.0-rc.1 与 0.3.0-rc.1 的安装、页面、槽位与玻璃回归均已通过。": ": install, page, slot and glass checks pass on both DSH 0.2.0-rc.1 and 0.3.0-rc.1.",
+  "安全加固": "Security hardening",
+  "：壁纸地址改成算不出的哈希，任意网页不再能枚举或读写本机壁纸；升级会自动迁移旧属性与网页状态。": ": wallpaper addresses are now unguessable hashes, so no web page can enumerate or read/write local wallpapers; old properties and web state are migrated on upgrade.",
+  "更省 CPU": "Lower CPU",
+  "：缩略图改为单并发、卡片异步解码，后台轮询在页面隐藏时停手，缩略图生成失败也不再解码超大原图。": ": thumbnails generate one at a time, cards decode asynchronously, background polls stop while the page is hidden, and a failed thumbnail no longer decodes a huge original.",
+  "人离开让路": "Idle yield",
+  "：到熄屏阈值或锁屏时，实时渲染、视频与场景 BGM 自动暂停，回来立刻恢复（Windows）。": ": at the display-off threshold or on lock, live rendering, video and scene BGM pause automatically and resume when you return (Windows).",
+  "网页壁纸补全": "Web wallpapers completed",
+  "：冷启动不再先黑屏，布局与收藏能跨重启保留，出图面板与场景壁纸并齐。": ": no more black first frame, layout and favourites survive restarts, and the frame panel matches scene wallpapers.",
+  "对话区裁切": "Conversation cut",
+  "：消息不再穿到输入框背后或压住底栏状态条，滚到底自动还原。": ": messages no longer bleed behind the composer or over the bottom status bar, and the cut is lifted when scrolled to the bottom.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。
