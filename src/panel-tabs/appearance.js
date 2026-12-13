@@ -1,6 +1,6 @@
 /**
  * 「外观」页签的节渲染器（从 src/panel-tabs.js 按域拆出）：主题 / 细节 /
- * 侧边栏圆角 / 全局 UI 配色，含 sidebarCornerGroup 一族。本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改。
+ * 侧边栏圆角 / 全局 UI 配色，含 sidebarCornerScene 一族。本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改。
  * ⚠️ P-C 之后第六节「全局字体」**不在本文件**：它住在 packages/fonts/src/appearance-font-section.js，
  *    由子包把渲染器登记进面板节注册表（src/extensions/extension-registry.js），节顺序见 src/panel-tabs.js。
  * 内联顺序见 scripts/build-client.mjs：本模块排在组装点之前（打包后同一工厂作用域）。
@@ -415,63 +415,92 @@
     );
   }
 
-  // ── 「侧边栏圆角」节（外观页签）：左右两条侧栏各自一套 —— 统一档 + 四角单独直角 ──
-  // 统一档写 border-radius 简写，四角开关写 border-*-radius 长属性覆盖它（CSS 见 styles.js
-  // 同名块，顺序即语义）；真源 lib/settings-schema.js 的 leftSidebarCornerRadius /
-  // rightSidebarCornerRadius 与两族 Square* 键。
-  // ⚠️ 宿主原生左栏与右栏面板**都不带圆角** ⇒「圆角」要靠统一档选 6 / 12 / 20px 才看得见，
-  //    「直角」是把某一角按回 0 的覆盖档；默认「跟随原生」= 一个属性都不挂（逐字节现状）。
-  // 四角按几何排（左上 / 右上 / 右下 / 左下），与用户看到的形状同构。
-  function sidebarCornerGroup(side, sideLabel, sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth) {
-    // 设置页面板宽：两行各四枚按钮钉**等宽**（CSS 见 styles.js 的 `--corners-eq` 规则）。
-    // 侧栏档（ctx.surface === "sidebar"）壳窄，仍走「按内容宽」的旧口径 —— 英文标签
-    // （`Top-left corner: Round`）若也钉等宽会把四列撑出容器。
-    const segClass = "we-picker__seg" + (equalWidth === true ? " we-picker__seg--corners-eq" : "");
+  // ── 「侧边栏圆角」示意图：三栏与真实 AppFrame 同构（左栏 / 对话列 / 右栏），
+  //    两侧矩形的 border-radius 由**状态直接推出来**（与 glass-css.js 的应用面同一套键），
+  //    8 个角热点浮在四个角上，点一下切圆角 / 直角；曲率选择器放在两侧矩形的中心。
+  //    ⚠️ 设置窗与侧栏面板**同一套**（同一张图、同一套键），不为窄壳另做一套控件。
+  function sidebarCornerScene(sel, onSidebarCornerRadius, onSidebarCornerSquare) {
     const radiusLabels = { native: weT("跟随原生"), 6: weT("小 6px"), 12: weT("中 12px"), 20: weT("大 20px") };
-    const corners = [["tl", weT("左上")], ["tr", weT("右上")], ["br", weT("右下")], ["bl", weT("左下")]];
-    const radiusKey = side + "SidebarCornerRadius";
-    const isSquare = (c) => sel[side + "SidebarSquare" + c.toUpperCase()] === true;
-    // ⚠️ 四角单独开关的**视觉口径** = 「实色/深色底 = 这一角是圆角（跟随统一档），
-    //    透明/描边 = 这一角被按成直角（0px 覆盖）」。与全仓「实色 = 开/被选中」一致；
-    //    实色 = 直角、描边 = 圆角（别画反）。
-    const isRound = (c) => !isSquare(c);
-    return React.createElement(React.Fragment, null,
-      React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
-        ctlText(weT("{side} · 统一圆角", { side: sideLabel })),
-        React.createElement("div", { className: segClass },
-          SIDEBAR_CORNER_RADIUS_VALUES.map((v) =>
-            React.createElement("button", {
-              key: v,
-              className: "we-picker__btn we-picker__rate" + (sel[radiusKey] === v ? " we-picker__rate--active" : ""),
+    const cornerOrder = ["tl", "tr", "br", "bl"];
+    const cornerLabels = { tl: weT("左上"), tr: weT("右上"), br: weT("右下"), bl: weT("左下") };
+    const sideLabels = { left: weT("左侧栏"), right: weT("右侧栏") };
+    const radiusOf = (side) => sel[side + "SidebarCornerRadius"] || "native";
+    const squareOf = (side, corner) => sel[side + "SidebarSquare" + corner.toUpperCase()] === true;
+    const nativeOf = (side) => radiusOf(side) === "native";
+    // 统一档 = 整个矩形的圆角；某一角「直角」= 该角单独压成 0。
+    // 顺序即 border-radius 的 左上 / 右上 / 右下 / 左下 —— 与用户看到的形状同构。
+    const radiusCss = (side) => {
+      const base = radiusOf(side) === "native" ? 0 : Number(radiusOf(side));
+      return cornerOrder.map((corner) => `${squareOf(side, corner) ? 0 : base}px`).join(" ");
+    };
+    const sideNode = (side) => React.createElement("div", {
+      className: "we-corner-scene__side we-corner-scene__side--" + side,
+      style: { borderRadius: radiusCss(side) },
+    },
+      cornerOrder.map((corner) => {
+        // 「跟随原生」= 一个属性都不挂 ⇒ 视觉上四角本来就是方的，热点也一并禁用。
+        const square = nativeOf(side) || squareOf(side, corner);
+        const state = weT(square ? "直角" : "圆角");
+        const label = weT("{side}{corner}：{state}", {
+          side: sideLabels[side], corner: cornerLabels[corner], state,
+        });
+        return React.createElement("button", {
+          key: corner,
+          type: "button",
+          className: "we-corner-scene__hit we-corner-scene__hit--" + corner + (square ? " is-square" : " is-round"),
+          // 这一角真实生效的圆角：直角 / 原生 ⇒ 0；圆角 ⇒ 曲率本身（角热点自己画出这段弧）。
+          style: { "--we-corner-r": `${square ? 0 : Math.min(20, Number(radiusOf(side)) || 0)}px` },
+          disabled: nativeOf(side),
+          "aria-pressed": square ? "false" : "true",
+          "aria-label": label,
+          title: label,
+          onClick: () => onSidebarCornerSquare(side, corner, !square),
+        });
+      }),
+      React.createElement("div", { className: "we-corner-scene__radius" },
+        React.createElement("span", { className: "we-corner-scene__radius-label" }, sideLabels[side]),
+        // 曲率下拉用 <details>/<summary>：原生 <select> 的箭头画在控件内部，窄宽度下会被
+        // 中文标签盖住，而且没法做「收起指右 → 展开转下」的过渡。这里用同一套菜单约定，
+        // 文本省略 + 箭头 flex:none，宽度再窄也不会压住箭头。
+        React.createElement("details", { className: "we-corner-scene__menu" },
+          React.createElement("summary", {
+            className: "we-corner-scene__select",
+            "aria-label": weT("{side}统一圆角 {value}", { side: sideLabels[side], value: radiusLabels[radiusOf(side)] }),
+          },
+            React.createElement("span", { className: "we-corner-scene__select-text" }, radiusLabels[radiusOf(side)]),
+            React.createElement("span", { className: "we-corner-scene__caret", "aria-hidden": "true" }),
+          ),
+          React.createElement("div", { className: "we-corner-scene__options" },
+            SIDEBAR_CORNER_RADIUS_VALUES.map((value) => React.createElement("button", {
+              key: value,
               type: "button",
-              onClick: () => onSidebarCornerRadius(side, v), "aria-pressed": sel[radiusKey] === v ? "true" : "false", "aria-label": weT("{side}统一圆角 {value}", { side: sideLabel, value: radiusLabels[v] }),
-            }, radiusLabels[v]),
+              className: "we-corner-scene__option" + (radiusOf(side) === value ? " is-active" : ""),
+              "aria-pressed": radiusOf(side) === value ? "true" : "false",
+              onClick: (e) => {
+                onSidebarCornerRadius(side, value);
+                const details = e.currentTarget.closest("details");
+                if (details) details.open = false;
+              },
+            }, radiusLabels[value])),
           ),
         ),
       ),
-      React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
-        ctlText(weT("{side} · 四角单独", { side: sideLabel })),
-        React.createElement("div", { className: segClass },
-          corners.map(([c, cornerLabel]) =>
-            React.createElement("button", {
-              key: c,
-              className: "we-picker__btn we-picker__rate" + (isRound(c) ? " we-picker__rate--active" : ""),
-              type: "button",
-              onClick: () => onSidebarCornerSquare(side, c, isRound(c)), "aria-pressed": isRound(c) ? "true" : "false", "aria-label": weT("{side}{corner}：{state}", { side: sideLabel, corner: cornerLabel, state: weT(isSquare(c) ? "直角" : "圆角") }),
-            }, weT("{corner}角 {state}", { corner: cornerLabel, state: weT(isSquare(c) ? "直角" : "圆角") })),
-          ),
-        ),
-      ),
+    );
+    return React.createElement("div", { className: "we-corner-scene" },
+      sideNode("left"),
+      React.createElement("div", { className: "we-corner-scene__center", "aria-hidden": "true" }),
+      sideNode("right"),
     );
   }
 
   function renderAppearanceSidebarCornersSection(ctx) {
     const { onResetModule, onSidebarCornerRadius, onSidebarCornerSquare, sel, cornersOpen, onToggleCornersSection, tabbedAppearance } = ctx;
     const open = tabbedAppearance === true || cornersOpen === true;
-    const equalWidth = ctx.surface !== "sidebar";
+    const anyNative = ["left", "right"].some((side) => (sel[side + "SidebarCornerRadius"] || "native") === "native");
     const body = open && React.createElement(React.Fragment, null,
-      sidebarCornerGroup("left", weT("左侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
-      sidebarCornerGroup("right", weT("右侧栏"), sel, onSidebarCornerRadius, onSidebarCornerSquare, equalWidth),
+      sidebarCornerScene(sel, onSidebarCornerRadius, onSidebarCornerSquare),
+      anyNative && React.createElement("p", { className: "we-corner-scene__hint" },
+        weT("统一圆角选「跟随原生」时四角都是方的；想单独改某一角，先选 6 / 12 / 20px 的曲率。")),
     );
     return React.createElement(React.Fragment, null,
       React.createElement("div", {

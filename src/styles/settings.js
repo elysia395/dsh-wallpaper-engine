@@ -574,14 +574,186 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__ctl--wrap > .we-picker__seg.we-picker__seg--chips > .we-picker__rate {
     flex: 0 0 auto; max-width: 176px;
   }
-  /* 「侧边栏圆角」节（设置页）：两行各四枚按钮**等宽**。上面 1fr 列的下限是 auto（即
-     min-content）—— 标签长短不一（「跟随原生」/「大 20px」，英文「Top-left corner: Round」
-     更长）时列宽就跟着内容参差；minmax(max-content, 1fr) 让四列都取最宽标签的宽度，
-     既真等宽、又不裁文案，也不用钉魔法像素宽。
-     ⚠️ 只作用于设置页（--corners-eq 由 appearance.js 按 ctx.surface 决定是否加）：
-     侧栏档壳窄，仍走上面的「按内容宽」口径，免得四列挤到互相压字。 */
-  .we-picker__ctl--wrap > .we-picker__seg.we-picker__seg--corners-eq {
-    grid-auto-columns: minmax(max-content, 1fr);
+  /* 「侧边栏圆角」示意图：三栏与真实 AppFrame 同构（左栏 / 对话列 / 右栏），设置窗与
+     侧栏面板**同一套**。两侧矩形的 border-radius 由 appearance.js 按状态写进 style，
+     这里只给形状与命中区样式；角热点贴在矩形角内（top/left: 0），不外溢、不被裁。 */
+  .we-corner-scene {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 14px;
+    margin: 6px 0 2px;
+  }
+  .we-corner-scene__side {
+    position: relative;
+    min-height: 132px;
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 85%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 32%, transparent);
+    transition: border-radius 0.18s var(--we-ease-out, ease-out);
+  }
+  .we-corner-scene__center {
+    align-self: stretch;
+    border: 1px dashed color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 70%, transparent);
+    border-radius: 10px;
+    opacity: 0.55;
+  }
+  /* 角热点就是**这段角弧本身**：只留该角的两条外边框 + 单角圆角，点击时 0 → 曲率真的弯过去。
+     热点贴在矩形角内（top/left: 0），弧与矩形自身的 border-radius 重叠成同一条线。
+     ⚠️ --we-corner-r 必须用 @property 注册成 <length> 才能参与过渡；不注册只是没有动画，
+     形状仍然正确（老引擎降级）。 */
+  @property --we-corner-r {
+    syntax: "<length>";
+    /* 必须 inherits: true —— ::before 要继承按钮上的这个长度才能把弧画出来；
+       不继承的话伪元素只会拿到 initial-value（0px），四个角永远是直角。 */
+    inherits: true;
+    initial-value: 0px;
+  }
+  .we-corner-scene__hit {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition: --we-corner-r 0.18s var(--we-ease-out, ease-out);
+  }
+  .we-corner-scene__hit::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 0 solid transparent;
+    border-color: var(--we-accent, #4f8cff);
+    opacity: 0.85;
+  }
+  .we-corner-scene__hit.is-square::before {
+    border-color: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.55));
+    opacity: 0.6;
+  }
+  .we-corner-scene__hit:hover::before { opacity: 1; }
+  .we-corner-scene__hit:focus-visible { outline: 2px solid var(--we-accent, #4f8cff); outline-offset: 2px; }
+  .we-corner-scene__hit[disabled] { cursor: default; }
+  .we-corner-scene__hit[disabled]::before { opacity: 0.3; }
+  .we-corner-scene__hit--tl { top: 0; left: 0; }
+  .we-corner-scene__hit--tl::before {
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--tr { top: 0; right: 0; }
+  .we-corner-scene__hit--tr::before {
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--br { bottom: 0; right: 0; }
+  .we-corner-scene__hit--br::before {
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    border-bottom-right-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--bl { bottom: 0; left: 0; }
+  .we-corner-scene__hit--bl::before {
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-bottom-left-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__radius {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .we-corner-scene__radius-label {
+    font-size: var(--we-fs-caption, 11px);
+    opacity: 0.75;
+  }
+  .we-corner-scene__menu { position: relative; pointer-events: auto; max-width: min(112px, 100%); }
+  /* 曲率下拉的摘要：文本可省略、箭头 flex:none —— 窄宽度下箭头不会被中文标签盖住。 */
+  .we-corner-scene__select {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
+    border-radius: 8px;
+    background-color: var(--we-popup-row-bg, #ffffff);
+    color: var(--we-popup-row-ink, #1f2328);
+    font-size: 11px;
+  }
+  .we-corner-scene__select::-webkit-details-marker { display: none; }
+  .we-corner-scene__select-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 收起时指右（三角形），展开时转 90° 指下；过渡跟随开合。 */
+  .we-corner-scene__caret {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 5px solid currentColor;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: transform 0.16s var(--we-ease-out, ease-out);
+    transform-origin: 25% 50%;
+  }
+  .we-corner-scene__menu[open] > .we-corner-scene__select .we-corner-scene__caret {
+    transform: rotate(90deg);
+  }
+  .we-corner-scene__options {
+    position: absolute;
+    z-index: 6;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    padding: 3px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-radius: 10px;
+    background-color: var(--we-popup-row-bg, #ffffff);
+    color: var(--we-popup-row-ink, #1f2328);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+  .we-corner-scene__option {
+    text-align: left;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .we-corner-scene__option:hover {
+    background-color: var(--we-popup-row-hover-bg, rgba(128, 128, 128, 0.14));
+  }
+  .we-corner-scene__option.is-active {
+    color: var(--we-accent, #4f8cff);
+    font-weight: 600;
+  }
+  .we-corner-scene__hint {
+    margin: 0;
+    font-size: var(--we-fs-caption, 11px);
+    line-height: 1.45;
+    opacity: 0.7;
   }
   /* 色板行独占整行、行内左对齐：与说明同排时短说明会把色板推到右端、长说明又把它
      挤到下一行；右侧「自定义」在 564px 内容宽下会顶出面板。 */

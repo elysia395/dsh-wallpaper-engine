@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cssPartsOf } from './tools/src-scope.mjs';
-import { stripExportBlocks } from './tools/js-text.mjs';
+import { stripComments, stripExportBlocks } from './tools/js-text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
@@ -36,7 +36,8 @@ const check = (name, ok, detail) => {
 };
 
 // ── ① 静态面：从模板里抽出规则（与 verify-glass-surfaces 同一套朴素花括号扫描）────────
-const stripCssComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
+// 剥注释统一走 test/tools/js-text.mjs 的字符串感知实现（仓库口径：禁止朴素块注释正则）。
+const stripCssComments = (s) => stripComments(s);
 function rulesOf(cssText) {
   const rules = [];
   const stack = [];
