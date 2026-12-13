@@ -25,7 +25,7 @@
 
 // 面板状态：token 变了就重新拉一次（换壁纸/换目录）。
 let propsPanelOpen = false;
-let propsState = { token: "", loading: false, error: "", props: [], remote: false, we: null };
+let propsState = { token: "", loading: false, error: "", props: [], remote: false, we: null, wePresets: null };
 
 /** 打开发送（侧栏下钻的入口）：先落状态再拉定义 —— 判据是"该有属性了"。 */
 function openUserPropsPanel() {
@@ -86,7 +86,7 @@ function loadUserPropDefs(token, force) {
   if (!token) return;
   if (!force && (propsState.token === token && (propsState.props.length || propsState.loading))) return;
   const url = PROPS_URL + "/" + encodeURIComponent(token);
-  propsState = { token, loading: true, error: "", props: propsState.token === token ? propsState.props : [], remote: true, we: propsState.token === token ? propsState.we : null };
+  propsState = { token, loading: true, error: "", props: propsState.token === token ? propsState.props : [], remote: true, we: propsState.token === token ? propsState.we : null, wePresets: propsState.token === token ? propsState.wePresets : null };
   apiJson(url)
     .then((res) => {
       const d = res.data;
@@ -112,12 +112,19 @@ function loadUserPropDefs(token, force) {
       const we = d.we && d.we.ok && d.we.values && typeof d.we.values === "object"
         ? { values: d.we.values, monitor: String(d.we.monitor || ""), profile: String(d.we.profile || "") }
         : null;
-      propsState = { token, loading: false, error: "", props, remote: false, we };
+      // 宿主只读带出的 WE 命名预设（`general.wpresets.<主文件>.presets`）。只保留
+      // name + properties；空表按 null 存 —— 面板据此**整块不渲染**（不是空下拉）。
+      const wePresets = d.wePresets && d.wePresets.ok && Array.isArray(d.wePresets.presets)
+        ? d.wePresets.presets
+          .filter((p) => p && typeof p.name === "string" && p.properties && typeof p.properties === "object" && !Array.isArray(p.properties))
+          .map((p) => ({ name: p.name, properties: { ...p.properties } }))
+        : null;
+      propsState = { token, loading: false, error: "", props, remote: false, we, wePresets: wePresets && wePresets.length ? wePresets : null };
       emit();
     })
     .catch((e) => {
       if (propsState.token !== token) return;
-      propsState = { token, loading: false, error: String((e && e.message) || e), props: [], remote: false, we: null };
+      propsState = { token, loading: false, error: String((e && e.message) || e), props: [], remote: false, we: null, wePresets: null };
       emit();
     });
 }
@@ -239,15 +246,14 @@ function userPropsWeImport() {
 }
 
 /**
- * 从 WE 当前值导入：把与面板当前显示不同的值写成用户覆盖值。
+ * 把一份 WE 属性表（当前值，或某个命名预设的 `properties`）导入成用户覆盖值。
  *
- * 只做用户**显式**动作（面板按钮）：不自动应用 —— WE `config.json` 是外部状态，静默
- * 覆盖会让"我在插件里调的值"凭空消失。导入后与手工改值同一条落盘路径
+ * 只做用户**显式**动作（面板按钮 / 下拉）：不自动应用 —— WE `config.json` 是外部状态，
+ * 静默覆盖会让"我在插件里调的值"凭空消失。导入后与手工改值同一条落盘路径
  * （`settings.userProps`），所以刷新/重启后仍然生效。
  */
-function importUserPropsFromWe() {
+function applyUserPropsFromWeValues(we) {
   const token = propsState.token;
-  const we = propsState.we && propsState.we.values ? propsState.we.values : null;
   if (!token || !we) return false;
   cancelUserPropsCommit();
   const wire = {};
@@ -278,6 +284,19 @@ function importUserPropsFromWe() {
   setSetting("userProps", all);
   emit();
   return true;
+}
+
+/** 「从 WE 导入当前值」：显式按钮。 */
+function importUserPropsFromWe() {
+  return applyUserPropsFromWeValues(propsState.we && propsState.we.values ? propsState.we.values : null);
+}
+
+/** 「从 WE 预设加载」：下拉选中某个命名预设后，把它那份 `properties` 当作用户覆盖值导入。 */
+function importUserPropsFromWePreset(preset) {
+  const props = preset && preset.properties && typeof preset.properties === "object" && !Array.isArray(preset.properties)
+    ? preset.properties
+    : null;
+  return applyUserPropsFromWeValues(props);
 }
 
 /** 就绪后回放覆盖值：网页壁纸由 host 并进 HTML 种子，场景壁纸没有种子通道。 */

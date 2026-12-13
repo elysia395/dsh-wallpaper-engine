@@ -737,6 +737,8 @@ function userPropsStateOf() {
     heard: !propsState.loading && !propsState.remote,
     // WE 里这张壁纸的当前值与本机覆盖值的差异摘要（null = 没有可导入项/没读到）。
     we: userPropsWeImport(),
+    // WE 里这张壁纸保存的命名预设（null = 没保存过 / 没读到）—— 面板据此出下拉。
+    wePresets: propsState.wePresets,
   };
 }
 
@@ -745,7 +747,7 @@ function userPropsStateOf() {
  *  （在 `apply()` 之前求值），它注册的渲染回调引用不到 apply 的作用域：写成闭包时真机上
  *  抛 `ReferenceError: renderUserPropsPanel is not defined`，React 随即卸载整棵树 ⇒
  *  **整个页面空白**（实测复现；不是"这里不画"那种局部问题）。
- *  它只读模块级的 `propsState` 与三个模块级函数，选中态从 `selection` 现取。 */
+ *  它只读模块级的 `propsState` 与四个模块级函数，选中态从 `selection` 现取。 */
 function renderUserPropsPanel() {
   const st = userPropsStateOf();
   const sel = selection;
@@ -768,5 +770,8 @@ function renderUserPropsPanel() {
     // WE 当前值导入（只读；显式按钮触发）
     we: st.we,
     onImportWe: importUserPropsFromWe,
+    // WE 命名预设导入（只读；下拉选中触发）
+    wePresets: st.wePresets,
+    onImportWePreset: importUserPropsFromWePreset,
   });
 }
