@@ -5,7 +5,7 @@
 > 口径：只统计守卫**代码**里真正碰到的模块（先剥注释），并区分"直接读源文件"与"隔着产物 `lib/client.js`"。
 > 写法：字面量路径 / `join(...)` 拼接 / 唯一 basename / 产物配方 / **前缀族读法** `scopeFiles|scopeText(<前缀>)` / **经共享族助手读**（`import { panelText } from './tools/src-scope.mjs'` + 真调用；族口径封在那个库里，见 `docs/CODE-STRUCTURE.md` §12「同时是守卫的库」）/ **真源定位读**（`locate('符号')` / `locateFile('文件名')`，`test/tools/source-locator.mjs`：符号唯一声明在哪就是读了哪个模块）。
 
-模块面 273 个 · 守卫 153 个
+模块面 274 个 · 守卫 154 个
 
 ## 守卫 → 模块
 
@@ -55,6 +55,7 @@
 | `verify-glass-compat.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-panel.js` |  |
 | `verify-glass-composer-native.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-css.js` `packages/glass/src/glass-layer.js` `packages/glass/src/glass-panel.js` `src/i18n/i18n-copy-glass.js` |  |
 | `verify-glass-compositing.mjs` | — | ✅ |
+| `verify-glass-hot-path.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-hot-dom.js` `src/styles/base.js` `src/styles/prismux.js` |  |
 | `verify-glass-optics-browser.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-optics.js` |  |
 | `verify-glass-optics.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-optics.js` `packages/glass/src/glass-panel.js` `src/panel-tabs/appearance.js` |  |
 | `verify-glass-residue.mjs` | `packages/glass/src/glass-layer.js` `src/client.js` | ✅ |
@@ -255,8 +256,9 @@
 | `packages/glass/lib/index.js` | 0 | **（无）** |
 | `packages/glass/lib/routes/glass-row.js` | 0 | **（无）** |
 | `packages/glass/src/client.js` | 1 | `verify-glass-runtime` |
-| `packages/glass/src/glass-css.js` | 10 | `verify-adapter` `verify-client` `verify-glass-code-banner` `verify-glass-composer-native` `verify-glass-optics-browser` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-settings-yield` `verify-titlebar-anchor` |
+| `packages/glass/src/glass-css.js` | 11 | `verify-adapter` `verify-client` `verify-glass-code-banner` `verify-glass-composer-native` `verify-glass-hot-path` `verify-glass-optics-browser` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-settings-yield` `verify-titlebar-anchor` |
 | `packages/glass/src/glass-extra.js` | 2 | `verify-extra-glass` `verify-glass-surfaces` |
+| `packages/glass/src/glass-hot-dom.js` | 1 | `verify-glass-hot-path` |
 | `packages/glass/src/glass-layer.js` | 8 | `verify-client` `verify-extra-glass` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-composer-native` `verify-glass-residue` `verify-glass-surfaces` `verify-titlebar-anchor` |
 | `packages/glass/src/glass-optics.js` | 2 | `verify-glass-optics-browser` `verify-glass-optics` |
 | `packages/glass/src/glass-panel.js` | 11 | `verify-client` `verify-extra-glass` `verify-fontset` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-compat` `verify-glass-composer-native` `verify-glass-optics` `verify-glass-surfaces` `verify-presets` `verify-scene-live` |
@@ -417,11 +419,11 @@
 | `src/settings/preset-store.js` | 2 | `verify-client` `verify-presets` |
 | `src/settings/system-fonts.js` | 4 | `verify-client` `verify-fontset` `verify-scene-live` `verify-system-fonts` |
 | `src/styles.js` | 9 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
-| `src/styles/base.js` | 10 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-slideshow-client` `verify-token-contract` |
+| `src/styles/base.js` | 11 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-hot-path` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-slideshow-client` `verify-token-contract` |
 | `src/styles/chrome.js` | 9 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
 | `src/styles/ext.js` | 10 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-perf-metrics` `verify-readability` `verify-scene-live` `verify-token-contract` |
 | `src/styles/panel.js` | 10 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-perf-metrics` `verify-readability` `verify-scene-live` `verify-token-contract` |
-| `src/styles/prismux.js` | 10 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-glass-theme` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
+| `src/styles/prismux.js` | 11 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-hot-path` `verify-glass-surfaces` `verify-glass-theme` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
 | `src/styles/quick.js` | 9 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
 | `src/styles/settings.js` | 9 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |
 | `src/styles/shell.js` | 9 | `e2e-web-media-origin` `verify-adapter` `verify-client` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-readability` `verify-scene-live` `verify-token-contract` |

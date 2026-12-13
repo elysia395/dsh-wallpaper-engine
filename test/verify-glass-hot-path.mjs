@@ -1,0 +1,341 @@
+#!/usr/bin/env node
+/**
+ * verify-glass-hot-path.mjs —— issue #531：消息热路径不得再用 `:has()`，且运行时镜像真的工作。
+ *
+ * ## 为什么必须有这条守卫
+ * 性能问题不会让任何现有守卫变红：`:has()` 规则少一条多一条，CSS 都能正常解析、视觉也能对。
+ * 真正坏掉时只表现为长会话流式输出时 `Recalculate Style` 40–51 ms（issue #531 的实测）。
+ * 所以这里把两件事钉死：
+ *   ① **样式表静态面**：`[data-chat-flow]` / `[data-slot="conversation.view"]` /
+ *      `[data-conversation-scroll]` 作用域内的规则不得出现 `:has(`，`body:has(...)`
+ *      这类 subject 为 body 的规则也不得出现（它们是整页子树失效的来源）。
+ *   ② **运行时镜像面**：`packages/glass/src/glass-hot-dom.js` 必须真的把宿主锚点镜像成
+ *      CSS 消费的 `data-we-*` 属性，并在增删节点后更新、dispose 时清干净。
+ * ②用一棵最小假 DOM 驱动真模块（不是抄一遍逻辑），同时带负对照：非 only-child 表格、
+ * 无 prompt 的 preview 都不得被打标。
+ *
+ * 判据文件本身只读源码（不依赖构建产物）；`verify-client-sync` 会先重建产物。
+ */
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cssPartsOf } from './tools/src-scope.mjs';
+import { stripExportBlocks } from './tools/js-text.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+let failed = 0;
+const check = (name, ok, detail) => {
+  console.log((ok ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : ''));
+  if (!ok) failed += 1;
+};
+
+// ── ① 静态面：从模板里抽出规则（与 verify-glass-surfaces 同一套朴素花括号扫描）────────
+const stripCssComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
+function rulesOf(cssText) {
+  const rules = [];
+  const stack = [];
+  let buf = '';
+  for (const ch of stripCssComments(cssText)) {
+    if (ch === '{') { stack.push({ header: buf.replace(/\s+/g, ' ').trim(), body: '' }); buf = ''; }
+    else if (ch === '}') { const rule = stack.pop(); if (rule) rules.push(rule); buf = ''; }
+    else { buf += ch; if (stack.length) stack[stack.length - 1].body += ch; }
+  }
+  return rules.filter((rule) => rule.header && !rule.header.startsWith('@'));
+}
+
+const readCss = (rel) => cssPartsOf(readFileSync(join(ROOT, rel), 'utf8')).join('\n');
+const GLASS_CSS = readCss('packages/glass/src/glass-css.js');
+const MAIN_CSS = readCss('src/styles/base.js') + '\n' + readCss('src/styles/prismux.js');
+
+const HOT_SCOPE = /\[data-chat-flow\]|\[data-slot="conversation\.view"\]|\[data-conversation-scroll\]/;
+const hotRulesWithHas = (cssText) => rulesOf(cssText)
+  .filter((rule) => HOT_SCOPE.test(rule.header) && rule.header.includes(':has('))
+  .map((rule) => rule.header.slice(0, 180));
+
+const glassHot = hotRulesWithHas(GLASS_CSS);
+const mainHot = hotRulesWithHas(MAIN_CSS);
+check('① 玻璃样式表：消息热路径作用域内零 :has()',
+  glassHot.length === 0, glassHot.length ? glassHot.join(' | ') : '0 条');
+check('① 主包样式表：消息热路径作用域内零 :has()',
+  mainHot.length === 0, mainHot.length ? mainHot.join(' | ') : '0 条');
+
+// `body:has(...)`：subject 是 body 的 :has() 会让每次 DOM 变更都重算整页候选集。
+// 只匹配「body 后直接（只隔属性/类/伪类）就是 :has(」的形态，不误伤 body 后代里的 :has()。
+const bodyHasRules = (cssText) => rulesOf(cssText)
+  .filter((rule) => /(^|,)\s*body(?:[^\s,{]*?):has\(/.test(rule.header))
+  .map((rule) => rule.header.slice(0, 180));
+const bodyHas = [...bodyHasRules(GLASS_CSS), ...bodyHasRules(MAIN_CSS)];
+check('① 全仓样式表：没有 subject 为 body 的 :has()（body:has(...)）',
+  bodyHas.length === 0, bodyHas.length ? bodyHas.join(' | ') : '0 条');
+
+// 负对照：同一判据必须能抓住旧的 `[data-chat-flow] .x:has(...)` 与 `body:has(...)` 形态。
+check('① negative control: 旧形态 `[data-chat-flow] .x:has(...)` / `body:has(...)` 会被判出',
+  hotRulesWithHas('body[data-we-glass-page] [data-chat-flow] .md-code-block:has(> [data-code-block-banner]) { color: red }').length === 1
+    && hotRulesWithHas('body[data-we-glass-page] [data-chat-flow] .x { color: red }').length === 0
+    && bodyHasRules('body:has([data-rightbar-fullscreen]) [data-slot="main.conversation"] { visibility: hidden }').length === 1
+    && bodyHasRules('body [data-rightbar-fullscreen] [data-slot="main.conversation"] { visibility: hidden }').length === 0);
+
+// ── ② 运行时镜像面：CSS 必须消费这些属性，模块必须写出并清理它们 ───────────────────
+const HOT_MODULE = readFileSync(join(ROOT, 'packages/glass/src/glass-hot-dom.js'), 'utf8');
+const MARKERS = [
+  'data-we-code-banner-wrap',
+  'data-we-code-banner-block',
+  'data-we-table-wrap',
+  'data-we-tool-bash',
+  'data-we-vcp-code',
+  'data-we-preview-prompt',
+  'data-we-settings-window-mask-clear',
+];
+const cssMissing = MARKERS.filter((attr) => !GLASS_CSS.includes('[' + attr + ']'));
+const jsMissing = MARKERS.filter((attr) => !HOT_MODULE.includes('"' + attr + '"'));
+check('② 七个镜像属性同时出现在 CSS 与 glass-hot-dom.js',
+  cssMissing.length === 0 && jsMissing.length === 0,
+  (cssMissing.length ? 'CSS 缺 ' + cssMissing.join(', ') : 'CSS 全在')
+    + ' · ' + (jsMissing.length ? 'JS 缺 ' + jsMissing.join(', ') : 'JS 全在'));
+
+const recipe = JSON.parse(readFileSync(join(ROOT, 'packages/glass/client.build.json'), 'utf8'));
+const inlineFiles = (recipe.inline || []).map((entry) => entry.file);
+check('② glass-hot-dom.js 已登记进玻璃包构建配方（不会静默不进产物）',
+  inlineFiles.includes('src/glass-hot-dom.js'),
+  inlineFiles.includes('src/glass-hot-dom.js') ? '已登记' : '缺失');
+
+// ── ③ 行为面：最小假 DOM 驱动真模块 ────────────────────────────────────────────────
+// 元素只实现模块真正用到的能力：tagName / className / children / attrs / matches /
+// querySelector(All) / closest / firstElementChild。选择器只覆盖本模块写死的那几种。
+function matchesSimple(el, selector) {
+  let s = selector.trim();
+  if (!s) return false;
+  const tag = /^[a-zA-Z][\w-]*/.exec(s);
+  if (tag) {
+    if (String(el.tagName).toLowerCase() !== tag[0].toLowerCase()) return false;
+    s = s.slice(tag[0].length);
+  }
+  const re = /(?:\.([\w-]+))|(?:\[([\w-]+)(?:([*^$~|]?=)["']?([^"'\]]*)["']?)?\])/g;
+  let consumed = 0;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    if (m.index !== consumed) return false;
+    consumed = re.lastIndex;
+    if (m[1]) {
+      if (!el.classList.includes(m[1])) return false;
+    } else {
+      const actual = el.attrs.get(m[2]);
+      if (actual === undefined) return false;
+      if (m[3] === '*=') { if (!String(actual).includes(m[4])) return false; }
+      else if (m[3] === '=') { if (String(actual) !== m[4]) return false; }
+      else if (m[3]) return false;
+    }
+  }
+  return consumed === s.length;
+}
+const matchesSelector = (el, selector) => selector.split(',').some((part) => matchesSimple(el, part));
+
+class FakeElement {
+  constructor(tag, attrs = {}, className = '') {
+    this.nodeType = 1;
+    this.tagName = String(tag).toUpperCase();
+    this.parentElement = null;
+    this.children = [];
+    this.attrs = new Map(Object.entries(attrs));
+    if (className) this.attrs.set('class', className);
+  }
+  get className() { return this.attrs.get('class') || ''; }
+  get classList() { return this.className.split(/\s+/).filter(Boolean); }
+  get firstElementChild() { return this.children[0] || null; }
+  getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
+  setAttribute(name, value) { this.attrs.set(name, String(value)); }
+  removeAttribute(name) { this.attrs.delete(name); }
+  hasAttribute(name) { return this.attrs.has(name); }
+  appendChild(child) { child.parentElement = this; this.children.push(child); return child; }
+  removeChild(child) {
+    const at = this.children.indexOf(child);
+    if (at >= 0) this.children.splice(at, 1);
+    child.parentElement = null;
+    return child;
+  }
+  contains(target) { return target === this || this.children.some((child) => child.contains(target)); }
+  matches(selector) { return matchesSelector(this, selector); }
+  closest(selector) {
+    for (let node = this; node; node = node.parentElement) if (matchesSelector(node, selector)) return node;
+    return null;
+  }
+  querySelectorAll(selector) {
+    const out = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (matchesSelector(child, selector)) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+}
+
+const root = new FakeElement('html');
+const body = new FakeElement('body');
+root.appendChild(body);
+const documentStub = {
+  nodeType: 9,
+  documentElement: root,
+  body,
+  querySelectorAll: (selector) => root.querySelectorAll(selector),
+  querySelector: (selector) => root.querySelector(selector),
+};
+let observer = null;
+class FakeMutationObserver {
+  constructor(callback) { this.callback = callback; this.disconnected = false; observer = this; }
+  observe() { /* 只记录实例 */ }
+  disconnect() { this.disconnected = true; }
+}
+
+const moduleScope = new Proxy({
+  document: documentStub,
+  MutationObserver: FakeMutationObserver,
+}, {
+  has: (target, key) => (key in target) || !(key in globalThis),
+  get: (target, key) => (key in target ? target[key] : () => undefined),
+  set: () => true,
+});
+const mod = new Function('__scope',
+  'with (__scope) { ' + stripExportBlocks(HOT_MODULE)
+  + '\nreturn { syncGlassHotDom, disposeGlassHotDom }; }')(moduleScope);
+
+// 宿主结构（与真机同形的最小切片）：
+//   conversation.view > conversation-scroll > chat-flow > row
+//   row > .md-code-block > .bannerWrap > [data-code-block-banner]
+//   row > tableWrap > table；row > toolview > card > ([data-sample=bash], terminal)
+//   row > [data-vcp-rawhtml] > div > div(box) > (pre>code, div>button[title=复制代码])
+//   conversation.view > preview > previewPrompt
+function buildFixture() {
+  const conversation = new FakeElement('div', { 'data-slot': 'conversation.view' });
+  const scroll = new FakeElement('div', { 'data-conversation-scroll': '' });
+  const flow = new FakeElement('div', { 'data-chat-flow': '' });
+  const row = new FakeElement('div', { 'data-chat-flow-kind': 'assistant-step' });
+  body.appendChild(conversation);
+  conversation.appendChild(scroll);
+  scroll.appendChild(flow);
+  flow.appendChild(row);
+
+  const block = new FakeElement('div', {}, 'P_block md-code-block');
+  const bannerWrap = new FakeElement('div', {}, 'P_bannerWrap');
+  const banner = new FakeElement('div', { 'data-code-block-banner': '' });
+  bannerWrap.appendChild(banner);
+  block.appendChild(bannerWrap);
+  const pre = new FakeElement('pre');
+  pre.appendChild(new FakeElement('code'));
+  block.appendChild(pre);
+  row.appendChild(block);
+
+  const tableWrap = new FakeElement('div', {}, 'P_tableScroll');
+  tableWrap.appendChild(new FakeElement('table'));
+  row.appendChild(tableWrap);
+
+  const toolview = new FakeElement('div', { 'data-slot': 'tool.call.toolview' });
+  const card = new FakeElement('div');
+  card.appendChild(new FakeElement('div', { 'data-sample': 'bash' }));
+  const bodyWrap = new FakeElement('div');
+  bodyWrap.appendChild(new FakeElement('div', { 'data-terminal': '' }));
+  card.appendChild(bodyWrap);
+  toolview.appendChild(card);
+  row.appendChild(toolview);
+
+  const vcp = new FakeElement('div', { 'data-vcp-rawhtml': '' });
+  const outer = new FakeElement('div');
+  const box = new FakeElement('div');
+  const vcpPre = new FakeElement('pre');
+  vcpPre.appendChild(new FakeElement('code'));
+  box.appendChild(vcpPre);
+  const action = new FakeElement('div');
+  action.appendChild(new FakeElement('button', { title: '复制代码' }));
+  box.appendChild(action);
+  outer.appendChild(box);
+  vcp.appendChild(outer);
+  row.appendChild(vcp);
+
+  const preview = new FakeElement('div', {}, 'P_preview');
+  preview.appendChild(new FakeElement('div', {}, 'P_previewPrompt'));
+  conversation.appendChild(preview);
+
+  const settingsDialog = new FakeElement('div', { role: 'dialog', 'data-we-surface-runtime': 'settings-window' });
+  const settingsSection = new FakeElement('div', { 'data-slot': 'settings.section' });
+  const settingsPicker = new FakeElement('div', { 'data-we-settings-window-clear': '' }, 'we-picker');
+  settingsSection.appendChild(settingsPicker);
+  settingsDialog.appendChild(settingsSection);
+  body.appendChild(settingsDialog);
+
+  return { conversation, scroll, flow, row, block, bannerWrap, banner, tableWrap, toolview, box, preview, settingsSection, settingsPicker };
+}
+
+const fixture = buildFixture();
+mod.syncGlassHotDom();
+const has = (el, attr) => el.hasAttribute(attr);
+check('③ 首轮全量扫描：代码块吸顶条 / 表格 / Bash / VCP / preview 均打上镜像属性',
+  has(fixture.bannerWrap, 'data-we-code-banner-wrap')
+    && has(fixture.block, 'data-we-code-banner-block')
+    && has(fixture.tableWrap, 'data-we-table-wrap')
+    && has(fixture.toolview, 'data-we-tool-bash')
+    && has(fixture.box, 'data-we-vcp-code')
+    && has(fixture.preview, 'data-we-preview-prompt'),
+  'banner=' + has(fixture.bannerWrap, 'data-we-code-banner-wrap')
+    + ' block=' + has(fixture.block, 'data-we-code-banner-block')
+    + ' table=' + has(fixture.tableWrap, 'data-we-table-wrap')
+    + ' bash=' + has(fixture.toolview, 'data-we-tool-bash')
+    + ' vcp=' + has(fixture.box, 'data-we-vcp-code')
+    + ' preview=' + has(fixture.preview, 'data-we-preview-prompt'));
+
+check('③ #508：设置窗里的透明底色 picker 把遮罩清零镜像到 body',
+  body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+
+// 负对照：结构不满足的不能打标。
+const tableWrap2 = new FakeElement('div');
+tableWrap2.appendChild(new FakeElement('table'));
+tableWrap2.appendChild(new FakeElement('span'));
+fixture.row.appendChild(tableWrap2);
+const preview2 = new FakeElement('div', {}, 'P_preview');
+fixture.conversation.appendChild(preview2);
+mod.syncGlassHotDom();
+check('③ negative control: 表格有兄弟元素 / preview 无 prompt 时不得打标',
+  !has(tableWrap2, 'data-we-table-wrap') && !has(preview2, 'data-we-preview-prompt'),
+  'table2=' + has(tableWrap2, 'data-we-table-wrap') + ' preview2=' + has(preview2, 'data-we-preview-prompt'));
+
+// 新增消息行：MutationObserver 批次里只处理新增子树。
+const block2 = new FakeElement('div', {}, 'P_block md-code-block');
+const wrap2 = new FakeElement('div', {}, 'P_bannerWrap');
+wrap2.appendChild(new FakeElement('div', { 'data-code-block-banner': '' }));
+block2.appendChild(wrap2);
+fixture.row.appendChild(block2);
+observer.callback([{ type: 'childList', target: fixture.row, addedNodes: [block2], removedNodes: [] }]);
+check('③ 新增代码块后观察者补打标记（流式输出路径）',
+  has(wrap2, 'data-we-code-banner-wrap') && has(block2, 'data-we-code-banner-block'),
+  'wrap2=' + has(wrap2, 'data-we-code-banner-wrap') + ' block2=' + has(block2, 'data-we-code-banner-block'));
+
+// 子锚点被移除：祖先上的旧标记必须被清掉。
+fixture.bannerWrap.removeChild(fixture.banner);
+observer.callback([{ type: 'childList', target: fixture.bannerWrap, addedNodes: [], removedNodes: [fixture.banner] }]);
+check('③ 吸顶条被移除后祖先上的旧标记同步清除（不留失效选择器）',
+  !has(fixture.bannerWrap, 'data-we-code-banner-wrap') && !has(fixture.block, 'data-we-code-banner-block'),
+  'wrap=' + has(fixture.bannerWrap, 'data-we-code-banner-wrap') + ' block=' + has(fixture.block, 'data-we-code-banner-block'));
+
+fixture.settingsSection.removeChild(fixture.settingsPicker);
+observer.callback([{ type: 'childList', target: fixture.settingsSection, addedNodes: [], removedNodes: [fixture.settingsPicker] }]);
+check('③ #508：picker 卸载后 body 上的遮罩清零标记同步摘除',
+  !body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+
+// dispose：观察者断开 + 全页标记清空。
+mod.disposeGlassHotDom();
+const leftover = MARKERS.filter((attr) => documentStub.querySelectorAll('[' + attr + ']').length > 0);
+check('③ dispose：观察者断开且七个镜像属性零残留',
+  observer && observer.disconnected === true && leftover.length === 0,
+  'disconnected=' + (observer && observer.disconnected) + ' leftover=' + (leftover.join(', ') || '0'));
+
+check('④ 模块无顶层可执行语句 / 浏览器安全（构建脚本同口径的静态前提）',
+  !/^(?:if|for|while|switch|try)\b/m.test(HOT_MODULE)
+    && !/\brequire\s*\(|\bprocess\.\w/.test(HOT_MODULE),
+  '无 import/require/process、无顶层控制流');
+
+console.log(failed === 0 ? '\nverify-glass-hot-path: OK' : `\n${failed} CHECK(S) FAILED`);
+process.exit(failed === 0 ? 0 : 1);

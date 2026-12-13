@@ -51,7 +51,7 @@ check('行停用残留回收：两个门控都登记进主包回收表', () => {
 });
 
 check('CSS 原生挡：浅 / 深两套宿主静态值 + 摘霜', () => {
-  assert.match(css, /body\[data-we-code-banner-native\]\[data-we-glass-page\][^{]*:has\(> \[data-code-block-banner\]\) \{/);
+  assert.match(css, /body\[data-we-code-banner-native\]\[data-we-glass-page\][^{]*> \[data-we-code-banner-wrap\] \{/);
   assert.match(css, /--dsw-static-neutral-bluish-50, #f9fafb\) !important;/);
   assert.match(css, /body\[data-ds-dark-theme\]\[data-we-code-banner-native\]/);
   assert.match(css, /--dsw-static-neutral-bluish-850, #2c2c2e\) !important;/);

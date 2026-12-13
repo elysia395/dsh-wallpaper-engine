@@ -7410,7 +7410,7 @@ setTimeout(async () => {
   assert.ok(qpSrc.includes('"onGlassSettingsWindowClear"'), '#508：侧栏档 ctx 占位表必须包含 onGlassSettingsWindowClear');
 
   const glassCss = readFileSync(new URL('../packages/glass/src/glass-css.js', import.meta.url), 'utf8');
-  const maskHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]):has([role="dialog"][data-we-surface-runtime="settings-window"] [data-slot="settings.section"] .we-picker[data-we-settings-window-clear])';
+  const maskHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear]';
   const dlgHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])';
   assert.ok(glassCss.includes(maskHeader) && glassCss.includes('--dsw-alias-bg-mask-1: transparent;'),
     '#508：遮罩清零规则必须门控到壁纸引擎设置页且置 --dsw-alias-bg-mask-1: transparent');

@@ -200,7 +200,10 @@ const SURFACES = [
     // ⚠️ 合并 #134（扩展思考玻璃）：新增一批只在 `[data-we-thinking-glass]` 下生效的宿主锚点
     //（思考区/文件卡/工具结果/代码块/导航按钮…）—— 全部归本面认领；锚点清单取自
     // 合并后物化 CSS 的枚举输出（认领判据会双向核对）。
-    anchors: ['[data-vcp-reasoning]', '[data-vcp-reasoning-body]', '[data-changed-files]', '[data-presented-file]', '[data-plan-card]', '[data-changes-hover-preview]', '[data-changes-preview-path]', '[data-chat-flow]', '[data-chat-flow-kind="context"]', '[data-vcp-rawhtml]', '[data-code-block-banner]', '[data-context-injection-body]', '[data-diff]', '[data-dsh-navbar]', '[data-vlln-load-older]', '[data-vlln-preview]', '[data-read]', '[data-terminal]', '[data-sample="bash"]', '[data-search="matches"]', '[data-search="paths"]', '[data-slot="conversation.view"]', '[data-slot="tool.call.toolview"]', '[data-tool="glob"]', '[data-tool="grep"]', '[data-tool="read"]', '[data-tool="write"]', '[data-variant="others"]'], tier: 'global',
+    anchors: ['[data-vcp-reasoning]', '[data-vcp-reasoning-body]', '[data-changed-files]', '[data-presented-file]', '[data-plan-card]', '[data-changes-hover-preview]', '[data-changes-preview-path]', '[data-chat-flow]', '[data-chat-flow-kind="context"]', '[data-vcp-rawhtml]', '[data-code-block-banner]', '[data-context-injection-body]', '[data-diff]', '[data-dsh-navbar]', '[data-vlln-load-older]', '[data-vlln-preview]', '[data-read]', '[data-terminal]', '[data-we-tool-bash]', '[data-search="matches"]', '[data-search="paths"]', '[data-slot="conversation.view"]', '[data-slot="tool.call.toolview"]', '[data-tool="glob"]', '[data-tool="grep"]', '[data-tool="read"]', '[data-tool="write"]', '[data-variant="others"]'], tier: 'global',
+    // #531：`[data-sample="bash"]` 不再直接出现在 CSS 选择器里（`:has([data-sample="bash"])` 会
+    // 让消息热路径整页子树失效）；它由 glass-hot-dom.js 镜像成 `[data-we-tool-bash]` 后匹配。
+    // 这里登记镜像属性作为该面的规则锚点，宿主锚点仍在 glass-hot-dom.js 的扫描清单里。
     // PR #130 的面：门是 `data-we-thinking-glass`（默认关）。⚠️ v1.3.0 追版收敛后它**不再**
     // 认领 `[data-turn-trigger]`（那一条改由上面的 conversation-thinking-trigger 认领 ——
     // 触发条吃玻璃，本面只管推理区/文件卡/工具结果等的清底与玻璃）。
@@ -2511,10 +2514,10 @@ console.log('\n⑰ 新登记面的有效声明（A1-2：锚点在场 ≠ 效果�
   check('#156② 注册表浮层的霜真在（[data-install-registry] 的玻璃门内、backdrop-filter 非 none）',
     ruleWith(CSS, '[data-install-registry]', /data-we-glass-floaters/, [FROST]),
     'anchor+门内 ' + rulesOf(CSS).filter((r) => r.header.includes('[data-install-registry]')).length + ' 条规则');
-  check('#156④ 吸顶条浅色重绘真在（[data-code-block-banner] 门内 + 浅色釉 + !important）',
-    ruleWith(CSS, '[data-code-block-banner]', /data-we-thinking-glass/, [REAL_BG, /--we-surface-tint-light/]));
+  check('#156④ 吸顶条浅色重绘真在（[data-we-code-banner-wrap] 门内 + 浅色釉 + !important）',
+    ruleWith(CSS, '[data-we-code-banner-wrap]', /data-we-thinking-glass/, [REAL_BG, /--we-surface-tint-light/]));
   check('#156④ 吸顶条深色重绘真在（同门 + 深色釉 + !important）',
-    ruleWith(CSS, '[data-code-block-banner]', /data-we-thinking-glass/, [REAL_BG, /--we-surface-tint-dark/]));
+    ruleWith(CSS, '[data-we-code-banner-wrap]', /data-we-thinking-glass/, [REAL_BG, /--we-surface-tint-dark/]));
   // 负/正对照：喂**同一个** ruleWith —— 只留 fallback 的 `none`、只有清底的简写 transparent、
   // 只有近不透明板（无釉色）都必须判 false；补上真声明才成立。
   check('negative control: 只留 fallback 的 `backdrop-filter: none` 不算霜',

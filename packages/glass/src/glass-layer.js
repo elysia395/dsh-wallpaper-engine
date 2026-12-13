@@ -411,6 +411,9 @@ function applyGlassLayer() {
     syncTitlebarAnchor(false);
     disposeExtraGlassCss();
     disposeGlassOptics();
+    // 非玻璃模式（浅色 / 深色）下玻璃 CSS 整组不生效，热路径镜像也没有消费者 ⇒ 连观察者
+    // 一起收掉，避免停在宿主页面上空转。
+    disposeGlassHotDom();
     return;
   }
   // 额外补雾化的选择器（上游 #200）：玻璃面算完之后同步这条**运行期**样式通道。
@@ -463,6 +466,8 @@ function applyGlassLayer() {
   if (detectSoftwareRender()) document.body.setAttribute("data-we-glass-fallback", "1");
   else document.body.removeAttribute("data-we-glass-fallback");
   syncGlassOptics();
+  // 消息热路径 :has() 的状态镜像（issue #531）：观察者只装一个，首轮全量扫描一次。
+  syncGlassHotDom();
 }
 
 /**
@@ -471,6 +476,9 @@ function applyGlassLayer() {
  */
 function disposeGlassLayer() {
   disposeGlassOptics();
+  // 热路径状态镜像随玻璃层一起退役：断开观察者并摘掉所有 data-we-* 标记，
+  // 否则停用行 / HMR 卸载后宿主 DOM 上会留下没人再维护的属性。
+  disposeGlassHotDom();
   const s = document.body.style;
   s.removeProperty("--we-blur");
   s.removeProperty("--we-saturate");
