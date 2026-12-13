@@ -31,6 +31,14 @@ Bringing the kernel to the `engines.dsh` floor and dsh-better-sidebar to the lat
 
 The plugin shows a one-time in-app notice per release; missing it is harmless.
 
+### 1.5.4: what changes after upgrading
+
+- **DSH 0.3 installs**: `engines.dsh` accepts the 0.2/0.3 lines; 0.3.0-rc.1 is no longer rejected by the install gate. 0.4/1.0 remain explicitly blocked instead of being allowed untested.
+- **DSH 0.2 is unaffected**: the React peer accepts both 18 and 19, covering React 18.3.1 on 0.2.0-rc.1 and React 19 on 0.3.
+- **Rope dock and performance floaters are restored**: DSH 0.3 moved `createRoot` to `react-dom/client`; wallpaper layers, glass, the right-bar tab and Settings all passed live regression.
+- **Web wallpapers no longer start black**: the real first frame is cached and theme sampling can run; pure DOM/CSS pages still report that no frame can be captured.
+- **Web wallpapers share the frame panel**: live preview, recapture, clear, frame source and custom frames now match scene wallpapers; clear-versus-in-flight-capture races are fixed.
+
 ### 1.5.3: what changes after upgrading
 
 - **Glass tone for old presets and saves**: presets exported before 1.5.2 without a `glassScheme` key read as "follow appearance"; v8-and-earlier stored blobs that carry a version get `auto` from the migration. Anything that spells out dark / light is untouched, and new users keep dark glass. The three options live under Appearance → Theme mode → Advanced.

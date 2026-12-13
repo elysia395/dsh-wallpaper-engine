@@ -5,13 +5,13 @@
     "version": "0.3.0-rc.1"
   },
   "plugin": {
-    "commit": "a1b91b444a8be24d52ac75ab8be89878d54f52fd",
-    "version": "1.5.3",
-    "revision": "309c4c29dc72ff81"
+    "commit": "97abf9f7d765505759c5cc6d7ab5fc55d91f49b1",
+    "version": "1.5.4",
+    "revision": "023611de096c07d8"
   },
   "node": "v26.15.0",
   "runner": "Windows",
   "runId": "",
   "status": "pass",
-  "passedAt": "2026-12-13T07:06:57Z"
+  "passedAt": "2026-12-13T07:42:37Z"
 }
