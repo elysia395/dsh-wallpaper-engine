@@ -158,7 +158,9 @@ check('perf 岛以组件方式挂载（hooks 不落到外层页签组件上）',
   && !/render:\s*renderPerfIsland\b/.test(extPerf));
 check('悬浮窗有独立的 body 宿主与 React root（与 RopeDock 同款）',
   /const PERF_FLOAT_HOST_ID = "dsh-wallpaper-engine-perf-float"/.test(extPerf)
-  && clientText.includes('ReactDOM.createRoot(host)')
+  && clientText.includes('ReactDOMClient.createRoot(host)')
+  && clientText.includes('require("react-dom/client")')
+  && clientText.includes('catch { return ReactDOM; }')
   && clientText.includes('React.createElement(PerfFloat, null)')
   && clientText.includes('document.getElementById(PERF_FLOAT_HOST_ID)'));
 check('关掉监控总开关时顺手关掉悬浮窗（不留空壳）',
