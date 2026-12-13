@@ -673,53 +673,90 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       '405=' + badMethod + ' 413=' + tooBig + ' 提示仍为 ' + notices.length);
   }
 
-  // ── R6c #270：路由级验证 —— 视频壁纸（只有 beat）冻结后真的落一行 client-silent ──
-  // 纯函数测完还不够：`appendDiagLine` 是否被调到、字段名对不对，只有驱动真处理器才看得见。
+  // ── R6c #270：路由级验证 —— 走**真实发送路径**（liveLog 的 GET /diag 文本行）──────
+  // `beat` / `play-state` 并不走 `/client-diag` 的 JSON 体；只驱动那个假 POST 会让判据
+  // 绿而线上空转（评审指出这一条）。这里用 liveLog 的原样报文驱动真 handleDiag。
   {
-    const { registerDiagRoutes } = await import('../lib/routes/diag.js');
+    const { registerDiagRoutes, parseLiveLogLine } = await import('../lib/routes/diag.js');
     const { EventEmitter } = await import('node:events');
-    const routes = [];
-    const diagLines = [];
-    const log = createLog({ error: () => {}, warn: () => {}, info: () => {} }, 'wallpaper-engine');
-    registerDiagRoutes(
-      { register: (entry) => { routes.push(entry); return () => {}; } },
-      {
-        disposers: [],
-        appendDiagLine: (kind, obj) => diagLines.push(kind + ':' + JSON.stringify(obj)),
-        base: '/wallpaper-engine',
-        log,
-        notice: () => {},
-      },
-    );
-    const route = routes.find((r) => r.path === '/wallpaper-engine/client-diag');
-    const post = (body) => {
-      const req = new EventEmitter();
-      req.method = 'POST';
-      req.url = '/wallpaper-engine/client-diag';
-      req.headers = {};
-      const res = new EventEmitter();
-      res.setHeader = () => {};
-      res.end = () => {};
-      res.statusCode = 200;
-      route.handler(req, res);
-      req.emit('data', Buffer.from(JSON.stringify(body)));
-      req.emit('end');
+    const mkHarness = () => {
+      const routes = [];
+      const diagLines = [];
+      const log = createLog({ error: () => {}, warn: () => {}, info: () => {} }, 'wallpaper-engine');
+      registerDiagRoutes(
+        { register: (entry) => { routes.push(entry); return () => {}; } },
+        {
+          disposers: [],
+          appendDiagLine: (kind, obj) => diagLines.push(kind + ':' + JSON.stringify(obj)),
+          base: '/wallpaper-engine',
+          log,
+          notice: () => {},
+        },
+      );
+      const route = routes.find((r) => r.path === '/wallpaper-engine/diag');
+      const postMsg = (line) => {
+        const req = new EventEmitter();
+        req.method = 'GET';
+        req.url = '/wallpaper-engine/diag?msg=' + encodeURIComponent(line) + '&lvl=info';
+        req.headers = {};
+        const res = new EventEmitter();
+        res.setHeader = () => {};
+        res.end = () => {};
+        res.statusCode = 200;
+        route.handler(req, res);
+      };
+      return { diagLines, postMsg };
     };
-    const beatLine = 'playing=true hidden=0 liveOn=0 watch=- fails=1';
-    const realNow = Date.now;
-    let clock = 1000;
-    Date.now = () => clock;
-    try {
-      post({ event: 'beat', detail: beatLine });
-      clock += 60000;
-      post({ event: 'beat', detail: beatLine });
-      clock += 90000; // 视频壁纸整窗冻结 90s 后恢复
-      post({ event: 'beat', detail: beatLine });
-    } finally { Date.now = realNow; }
-    const silent = diagLines.filter((line) => line.startsWith('client-silent:'));
-    check('R6c #270 路由级：视频壁纸冻结 90s 后，`/client-diag` 真的落一行 client-silent{gap,via=beat}',
-      silent.length === 1 && /"gap":90000/.test(silent[0]) && /"via":"beat"/.test(silent[0]),
-      'silent=' + JSON.stringify(silent));
+    const beatLine = (page) => '[we-live d8\u00b7p' + page + '] beat \u00b7 playing=true hidden=0 liveOn=0 watch=- fails=1';
+    const hiddenLine = (page) => '[we-live d8\u00b7p' + page + '] play-state \u00b7 playing=false hold=标签页隐藏 hidden=1 focus=0 tab-hidden';
+
+    check('R6c #270 parseLiveLogLine 认 liveLog 报文（page / event / detail），不认渲染页告警',
+      JSON.stringify(parseLiveLogLine(beatLine('A1')))
+        === JSON.stringify({ page: 'A1', event: 'beat', detail: 'playing=true hidden=0 liveOn=0 watch=- fails=1' })
+      && parseLiveLogLine('shim 注入失败 / fallback') === null);
+
+    {
+      const { diagLines, postMsg } = mkHarness();
+      const realNow = Date.now;
+      let clock = 1000;
+      Date.now = () => clock;
+      try {
+        postMsg(beatLine('A1'));
+        clock += 60000;
+        postMsg(beatLine('A1'));
+        clock += 90000; // 视频壁纸整窗冻结 90s 后恢复
+        postMsg(beatLine('A1'));
+      } finally { Date.now = realNow; }
+      const silent = diagLines.filter((line) => line.startsWith('client-silent:'));
+      check('R6c #270 路由级：liveLog 的 beat 行走 /diag，冻结 90s 后落 client-silent{gap,via=beat,page}',
+        silent.length === 1 && /"gap":90000/.test(silent[0])
+          && /"via":"beat"/.test(silent[0]) && /"page":"A1"/.test(silent[0]),
+        'silent=' + JSON.stringify(silent));
+    }
+
+    {
+      const { diagLines, postMsg } = mkHarness();
+      const realNow = Date.now;
+      let clock = 1000;
+      Date.now = () => clock;
+      try {
+        postMsg(beatLine('A'));
+        postMsg(beatLine('B'));
+        clock += 60000;
+        postMsg(beatLine('A'));
+        postMsg(beatLine('B'));
+        clock += 1;
+        postMsg(hiddenLine('B'));   // B 切后台：只清 B 的账
+        clock += 89999;
+        postMsg(beatLine('A'));     // A 沉默 90s ⇒ 记 A
+        clock += 1;
+        postMsg(beatLine('B'));     // B 已被清账 ⇒ 不记
+      } finally { Date.now = realNow; }
+      const silent = diagLines.filter((line) => line.startsWith('client-silent:'));
+      check('R6c #270 多页面隔离：B 切后台不清 A 的账，A 的冻结也只记在 A 上',
+        silent.length === 1 && /"page":"A"/.test(silent[0]),
+        'silent=' + JSON.stringify(silent));
+    }
   }
 
   // ── R6 #270：客户端心跳的沉默判定（整页冻结在档案里的形状是「什么都没写」）──────
@@ -783,7 +820,7 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       clientSilenceStep(state, 'live-fps', 'playing=1', 1000);
       const fps = clientSilenceStep(state, 'live-fps', 'playing=1', 21000);
       const beat = clientSilenceStep(state, 'beat', 'hidden=0', 61000);
-      check('R6 #270 同一段沉默不重复记账：live-fps 记过之后 beat 的下一拍不再记',
+      check('R6 #270（函数性质）同一份 state 内两条通道不重复记账 —— 生产上各通道各一份 state，见 R6c',
         fps.gap === 20000 && fps.via === 'live-fps' && beat.gap === 0,
         'fps=' + fps.gap + ' via=' + JSON.stringify(fps.via) + ' beat=' + beat.gap);
     }
