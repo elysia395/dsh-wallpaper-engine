@@ -786,9 +786,9 @@ function weElementContains(ancestor, node) {
  */
 function findWeConversationCutoffEntry(scrollerEl) {
   if (!scrollerEl || typeof scrollerEl.querySelector !== "function") return null;
-  const contentEl = typeof scrollerEl.closest === "function"
-    ? scrollerEl.closest("[data-conversation-content]")
-    : null;
+  const contentEl = (typeof scrollerEl.closest === "function" && scrollerEl.closest("[data-conversation-content]"))
+    || scrollerEl.querySelector("[data-conversation-content]")
+    || null;
   if (contentEl && typeof contentEl.getAttribute === "function") {
     const phase = contentEl.getAttribute("data-content-phase");
     if (phase === "hero" || phase === "settling") return null;
@@ -823,7 +823,7 @@ function findWeConversationCutoffEntry(scrollerEl) {
       targetEl = cand;
     }
   }
-  if (!targetEl) return null;
+  if (!targetEl || weElementContains(targetEl, seatEl) || weElementContains(seatEl, targetEl)) return null;
   return { scrollerEl, targetEl, seatEl };
 }
 
@@ -1000,16 +1000,34 @@ function installWeConversationCutoff(doc) {
   const onScroll = (ev) => {
     if (disposed) return;
     const t = ev && ev.target;
-    if (!t || t.nodeType !== 1 || typeof t.hasAttribute !== "function" || !t.hasAttribute("data-conversation-scroll")) {
+    if (!t || t.nodeType !== 1) return;
+    if (typeof t.hasAttribute === "function" && t.hasAttribute("data-conversation-scroll")) {
+      if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+        restoreAll();
+        return;
+      }
+      const entry = findWeConversationCutoffEntry(t);
+      if (entry) applyEntry(entry);
+      else syncNow();
       return;
     }
-    if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
-      restoreAll();
-      return;
+    // 兼容内层滚动容器（如 0.2 的 [data-conversation-composer-overlay] 或嵌套滚动包装）：
+    // 排除输入座位内部的草稿滚动，且仅当事件目标确实包着对话流或覆盖视图时同步。
+    if (typeof t.closest === "function" && !t.closest("[data-composer-seat]")) {
+      const outerScroller = t.closest("[data-conversation-scroll]");
+      if (outerScroller && (
+        (typeof t.hasAttribute === "function" && t.hasAttribute("data-conversation-composer-overlay"))
+        || (typeof t.querySelector === "function" && t.querySelector("[data-chat-flow], [data-conversation-composer-overlay]"))
+      )) {
+        if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+          restoreAll();
+          return;
+        }
+        const entry = findWeConversationCutoffEntry(outerScroller);
+        if (entry) applyEntry(entry);
+        else scheduleSync();
+      }
     }
-    const entry = findWeConversationCutoffEntry(t);
-    if (entry) applyEntry(entry);
-    else syncNow();
   };
 
   const onResize = () => scheduleSync();
@@ -1047,10 +1065,10 @@ function installWeConversationCutoff(doc) {
   }
 
   syncNow();
-  scheduleSync();
 
   return {
     syncNow,
+    scheduleSync,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -1074,10 +1092,10 @@ function syncWeConversationCutoffRuntime(enabled) {
     return;
   }
   if (typeof document === "undefined" || !document.body) return;
+  // 状态未变时早退：emit() 链路（滑杆拖动 / 开关切换 / 轮换）会反复触发 setWallpaperActive(true)，
+  // 运行时已由 scroll / ResizeObserver / MutationObserver 驱动，不许在 emit() 上做同步全量布局。
   if (!weConversationCutoffHandle) {
     weConversationCutoffHandle = installWeConversationCutoff(document);
-  } else {
-    weConversationCutoffHandle.syncNow();
   }
 }
 
