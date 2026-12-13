@@ -14,7 +14,12 @@
  *   6) Beta 底栏状态条模式（`data-we-beta-status-dock="on"`）下，按宿主语义锚点
  *      `[data-composer-dock]`（缺失时 `[data-composer-stat]`，再退纯几何）定位输入卡下方
  *      的统计行，把底部挖孔按它的顶沿收窄（`--we-stage-bottom-dock`），让该行落进底部
- *      连续玻璃外框。**不写死构建哈希类名**（同 `findWeStageFrameElement` 的不变量）。
+ *      连续玻璃外框。**不写死构建哈希类名**（同 `findWeStageFrameElement` 的不变量）；
+ *   7) 对话区底部截断（`syncWeConversationCutoffRuntime`）：壁纸开启透底（`data-we-wallpaper`）
+ *      导致宿主 `[data-composer-seat]` 渐变失效时，将消息流（`[data-conversation-overscroll]` /
+ *      `[data-chat-flow]` 或 `[data-conversation-composer-overlay]`）底部通过 `clip-path`
+ *      精确截断在 `[data-composer-seat]` 顶沿（输入框之上），防止会话内容飘入输入卡背后
+ *      或压住底栏状态条，同时保留气泡 `backdrop-filter` 与流外按钮。
  *
  * 契约：浏览器安全（无 import / require / Node API），顶层无宿主读取副作用。
  */
@@ -727,4 +732,357 @@ function disposeWeShellCutoutRuntime() {
   if (!weShellCutoutHandle) return;
   try { weShellCutoutHandle.dispose(); } catch { /* ignore */ }
   weShellCutoutHandle = null;
+}
+
+// ── 对话区底部截断（壁纸透底时把消息流的底部裁切线抬高到输入框之上）───────────
+// 背景：宿主把 [data-composer-seat]（输入卡 + 底部状态行）作为 position:sticky; bottom:0
+// 放在 [data-conversation-scroll] 内部，并用「透明 → --dsw-alias-bg-base」渐变遮盖滚到
+// 输入框背后的历史消息；壁纸开启后 --dsw-alias-bg-base 置为 transparent（且座位禁止铺
+// 灰条底板），消息流于是会一路渲染到输入卡背后甚至穿透底栏状态条重叠显示。
+// 这里按宿主语义锚点定位消息流容器（[data-conversation-overscroll] / [data-chat-flow] 或
+// [data-conversation-composer-overlay]），用 clip-path 精确裁掉超出 [data-composer-seat]
+// 顶沿的部分：不新建 Backdrop Root（不破坏消息气泡 / 代码块的 backdrop-filter 模糊），
+// 也不影响位于消息流之外的回到底部按钮与 TurnNavigator。
+let weConversationCutoffHandle = null;
+
+function weReadInlineProp(el, prop) {
+  try {
+    if (el && el.style && typeof el.style.getPropertyValue === "function") {
+      return el.style.getPropertyValue(prop) || "";
+    }
+  } catch { /* ignore */ }
+  return "";
+}
+
+function weReadInlinePriority(el, prop) {
+  try {
+    if (el && el.style && typeof el.style.getPropertyPriority === "function") {
+      return el.style.getPropertyPriority(prop) || "";
+    }
+  } catch { /* ignore */ }
+  return "";
+}
+
+function weIsVisibleRect(el, rect) {
+  if (!el || !rect) return false;
+  if (!Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)
+    || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) return false;
+  if (rect.width <= 1 || rect.height <= 1) return false;
+  try {
+    const st = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+    if (st && (st.display === "none" || st.visibility === "hidden")) return false;
+  } catch { /* ignore */ }
+  return true;
+}
+
+function weElementContains(ancestor, node) {
+  if (!ancestor || !node) return false;
+  if (ancestor === node) return true;
+  return typeof ancestor.contains === "function" && ancestor.contains(node);
+}
+
+/**
+ * 在单个 [data-conversation-scroll] 内查找需要底部截断的内容容器与 [data-composer-seat]。
+ */
+function findWeConversationCutoffEntry(scrollerEl) {
+  if (!scrollerEl || typeof scrollerEl.querySelector !== "function") return null;
+  const contentEl = typeof scrollerEl.closest === "function"
+    ? scrollerEl.closest("[data-conversation-content]")
+    : null;
+  if (contentEl && typeof contentEl.getAttribute === "function") {
+    const phase = contentEl.getAttribute("data-content-phase");
+    if (phase === "hero" || phase === "settling") return null;
+  }
+  const seatEl = scrollerEl.querySelector("[data-composer-seat]");
+  if (!seatEl) return null;
+
+  let targetEl = null;
+  const flowEl = scrollerEl.querySelector("[data-chat-flow]");
+  if (flowEl && !weElementContains(seatEl, flowEl)) {
+    const overscrollEl = typeof flowEl.closest === "function"
+      ? flowEl.closest("[data-conversation-overscroll]")
+      : null;
+    if (overscrollEl && weElementContains(scrollerEl, overscrollEl) && !weElementContains(overscrollEl, seatEl)) {
+      targetEl = overscrollEl;
+    } else if (flowEl.parentElement && flowEl.parentElement !== scrollerEl
+      && weElementContains(scrollerEl, flowEl.parentElement) && !weElementContains(flowEl.parentElement, seatEl)) {
+      targetEl = flowEl.parentElement;
+    } else {
+      targetEl = flowEl;
+    }
+  } else {
+    const overlayEl = scrollerEl.querySelector("[data-conversation-composer-overlay]");
+    if (overlayEl && !weElementContains(seatEl, overlayEl) && !weElementContains(overlayEl, seatEl)) {
+      let cand = overlayEl;
+      for (let p = overlayEl.parentElement; p && p !== scrollerEl; p = p.parentElement) {
+        if (weElementContains(p, seatEl)) break;
+        let disp = "";
+        try { disp = typeof getComputedStyle === "function" ? getComputedStyle(p).display : ""; } catch { /* ignore */ }
+        if (disp !== "contents") cand = p;
+      }
+      targetEl = cand;
+    }
+  }
+  if (!targetEl) return null;
+  return { scrollerEl, targetEl, seatEl };
+}
+
+function findWeConversationCutoffTargets(doc) {
+  if (!doc || typeof doc.querySelectorAll !== "function") return [];
+  const scrollers = doc.querySelectorAll("[data-conversation-scroll]");
+  const out = [];
+  for (let i = 0; i < scrollers.length; i++) {
+    const entry = findWeConversationCutoffEntry(scrollers[i]);
+    if (entry) out.push(entry);
+  }
+  return out;
+}
+
+/**
+ * 计算内容容器底边相对输入座位（[data-composer-seat]）顶沿超出的像素数；
+ * 返回 0 表示无需裁切。
+ */
+function computeWeConversationBottomCutPx(scrollerRect, targetRect, seatRect) {
+  if (!scrollerRect || !targetRect || !seatRect) return 0;
+  if (!Number.isFinite(scrollerRect.top) || !Number.isFinite(scrollerRect.height)
+    || !Number.isFinite(targetRect.bottom) || !Number.isFinite(targetRect.height)
+    || !Number.isFinite(seatRect.top) || !Number.isFinite(seatRect.height)) {
+    return 0;
+  }
+  if (scrollerRect.height <= 1 || targetRect.height <= 1 || seatRect.height <= 1) return 0;
+  if (seatRect.top <= scrollerRect.top + 40) return 0;
+  const cutoffY = Math.floor(seatRect.top);
+  const cutPx = Math.ceil(targetRect.bottom - cutoffY);
+  return cutPx > 0 ? cutPx : 0;
+}
+
+function installWeConversationCutoff(doc) {
+  const targetDoc = doc || (typeof document !== "undefined" ? document : null);
+  if (!targetDoc || !targetDoc.documentElement || !targetDoc.body) {
+    return { syncNow: () => {}, dispose: () => {} };
+  }
+  const body = targetDoc.body;
+  const win = targetDoc.defaultView || (typeof window !== "undefined" ? window : null);
+
+  let disposed = false;
+  let pendingRaf = 0;
+  const writtenTargets = typeof WeakMap === "function" ? new WeakMap() : null;
+  const activeTargets = typeof Set === "function" ? new Set() : null;
+  const observedTargets = typeof Set === "function" ? new Set() : null;
+  let resizeObserver = null;
+  let bodyObserver = null;
+
+  const scheduleFrame = (cb) => {
+    if (win && typeof win.requestAnimationFrame === "function") return win.requestAnimationFrame(cb);
+    if (typeof requestAnimationFrame === "function") return requestAnimationFrame(cb);
+    return setTimeout(cb, 16);
+  };
+  const cancelFrame = (id) => {
+    if (!id) return;
+    if (win && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
+    else if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(id);
+    else clearTimeout(id);
+  };
+
+  function ensureObserved(el) {
+    if (!resizeObserver || !observedTargets || !el || observedTargets.has(el)) return;
+    try {
+      resizeObserver.observe(el);
+      observedTargets.add(el);
+    } catch { /* ignore */ }
+  }
+
+  function pruneObserved() {
+    if (!resizeObserver || !observedTargets) return;
+    for (const el of observedTargets) {
+      if (el && el.isConnected === false) {
+        try { resizeObserver.unobserve(el); } catch { /* ignore */ }
+        observedTargets.delete(el);
+      }
+    }
+  }
+
+  function restoreOne(el) {
+    if (!el || !el.style || !writtenTargets) return;
+    const rec = writtenTargets.get(el);
+    if (!rec) return;
+    const cur = weReadInlineProp(el, "clip-path");
+    if (cur === rec.written) {
+      try {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty("clip-path");
+        if (rec.beforeClip && typeof el.style.setProperty === "function") {
+          el.style.setProperty("clip-path", rec.beforeClip, rec.beforeClipPriority);
+        }
+      } catch { /* ignore */ }
+    }
+    writtenTargets.delete(el);
+    if (activeTargets) activeTargets.delete(el);
+  }
+
+  function restoreAll() {
+    if (!activeTargets) return;
+    for (const el of Array.from(activeTargets)) restoreOne(el);
+    activeTargets.clear();
+  }
+
+  function applyEntry(entry) {
+    const { scrollerEl, targetEl, seatEl } = entry;
+    ensureObserved(scrollerEl);
+    ensureObserved(targetEl);
+    ensureObserved(seatEl);
+    if (typeof scrollerEl.getBoundingClientRect !== "function"
+      || typeof targetEl.getBoundingClientRect !== "function"
+      || typeof seatEl.getBoundingClientRect !== "function") {
+      restoreOne(targetEl);
+      return false;
+    }
+    const scrollerRect = scrollerEl.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    const seatRect = seatEl.getBoundingClientRect();
+    if (!weIsVisibleRect(scrollerEl, scrollerRect)
+      || !weIsVisibleRect(targetEl, targetRect)
+      || !weIsVisibleRect(seatEl, seatRect)) {
+      restoreOne(targetEl);
+      return false;
+    }
+    const cutPx = computeWeConversationBottomCutPx(scrollerRect, targetRect, seatRect);
+    if (cutPx <= 0) {
+      restoreOne(targetEl);
+      return false;
+    }
+    const clipVal = "inset(-9999px -9999px " + cutPx + "px -9999px)";
+    if (!targetEl.style || typeof targetEl.style.setProperty !== "function") return false;
+    let rec = writtenTargets ? writtenTargets.get(targetEl) : null;
+    if (!rec) {
+      rec = {
+        beforeClip: weReadInlineProp(targetEl, "clip-path"),
+        beforeClipPriority: weReadInlinePriority(targetEl, "clip-path"),
+        written: "",
+      };
+      if (writtenTargets) writtenTargets.set(targetEl, rec);
+    }
+    if (activeTargets) activeTargets.add(targetEl);
+    if (rec.written !== clipVal || weReadInlineProp(targetEl, "clip-path") !== rec.written) {
+      targetEl.style.setProperty("clip-path", clipVal);
+      rec.written = weReadInlineProp(targetEl, "clip-path") || clipVal;
+    }
+    return true;
+  }
+
+  function syncNow() {
+    if (disposed) return;
+    pruneObserved();
+    if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+      restoreAll();
+      return;
+    }
+    const entries = findWeConversationCutoffTargets(targetDoc);
+    const seen = typeof Set === "function" ? new Set() : null;
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (applyEntry(entry) && seen) seen.add(entry.targetEl);
+    }
+    if (activeTargets && seen) {
+      for (const el of Array.from(activeTargets)) {
+        if (!seen.has(el)) restoreOne(el);
+      }
+    }
+  }
+
+  function scheduleSync() {
+    if (disposed || pendingRaf) return;
+    pendingRaf = scheduleFrame(() => {
+      pendingRaf = 0;
+      syncNow();
+    });
+  }
+
+  const onScroll = (ev) => {
+    if (disposed) return;
+    const t = ev && ev.target;
+    if (!t || t.nodeType !== 1 || typeof t.hasAttribute !== "function" || !t.hasAttribute("data-conversation-scroll")) {
+      return;
+    }
+    if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+      restoreAll();
+      return;
+    }
+    const entry = findWeConversationCutoffEntry(t);
+    if (entry) applyEntry(entry);
+    else syncNow();
+  };
+
+  const onResize = () => scheduleSync();
+
+  if (typeof ResizeObserver === "function") {
+    resizeObserver = new ResizeObserver(() => scheduleSync());
+    ensureObserved(targetDoc.documentElement);
+  }
+
+  if (typeof MutationObserver === "function") {
+    bodyObserver = new MutationObserver((mutations) => {
+      if (disposed) return;
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        const t = m && m.target;
+        // 忽略对话消息流内部的高频流式 DOM 更新（长度变化由 ResizeObserver 捕获）
+        if (t && t.nodeType === 1 && typeof t.closest === "function" && t.closest("[data-chat-flow]")) continue;
+        scheduleSync();
+        return;
+      }
+    });
+    try {
+      bodyObserver.observe(body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-content-phase", "data-we-wallpaper"],
+      });
+    } catch { /* ignore */ }
+  }
+
+  if (win && typeof win.addEventListener === "function") {
+    win.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    win.addEventListener("resize", onResize, { passive: true });
+  }
+
+  syncNow();
+  scheduleSync();
+
+  return {
+    syncNow,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelFrame(pendingRaf);
+      pendingRaf = 0;
+      if (resizeObserver) { try { resizeObserver.disconnect(); } catch { /* ignore */ } resizeObserver = null; }
+      if (observedTargets) observedTargets.clear();
+      if (bodyObserver) { try { bodyObserver.disconnect(); } catch { /* ignore */ } bodyObserver = null; }
+      if (win && typeof win.removeEventListener === "function") {
+        win.removeEventListener("scroll", onScroll, { capture: true });
+        win.removeEventListener("resize", onResize);
+      }
+      restoreAll();
+    },
+  };
+}
+
+function syncWeConversationCutoffRuntime(enabled) {
+  if (!enabled) {
+    disposeWeConversationCutoffRuntime();
+    return;
+  }
+  if (typeof document === "undefined" || !document.body) return;
+  if (!weConversationCutoffHandle) {
+    weConversationCutoffHandle = installWeConversationCutoff(document);
+  } else {
+    weConversationCutoffHandle.syncNow();
+  }
+}
+
+function disposeWeConversationCutoffRuntime() {
+  if (!weConversationCutoffHandle) return;
+  try { weConversationCutoffHandle.dispose(); } catch { /* ignore */ }
+  weConversationCutoffHandle = null;
 }

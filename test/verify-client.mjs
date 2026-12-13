@@ -6986,6 +6986,186 @@ setTimeout(async () => {
     '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
 }
 
+// ── 对话区底部截断：壁纸透底时把消息流底沿精确裁切到输入框（[data-composer-seat]）之上 ──
+{
+  const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const underlaySrc = readFileSync(new URL('../src/live-layer/underlay.js', import.meta.url), 'utf8');
+  const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
+  assert.ok(underlaySrc.includes('syncWeConversationCutoffRuntime(Boolean(active))'),
+    'setWallpaperActive 必须同步启停对话区底部截断运行时');
+  assert.ok(effectsSrc.includes('disposeWeConversationCutoffRuntime()'),
+    'clearEffects 必须卸载对话区底部截断运行时');
+
+  const makeCutoffNode = (opts = {}) => {
+    const attrs = new Map(Object.entries(opts.attrs || {}));
+    const props = new Map();
+    const prio = new Map();
+    const node = {
+      nodeType: 1,
+      parentElement: null,
+      children: [],
+      isConnected: true,
+      _display: opts.display || 'flex',
+      _rect: opts.rect || { left: 0, top: 0, width: 800, height: 600, bottom: 600 },
+      style: {
+        getPropertyValue(k) { return props.get(k) || ''; },
+        getPropertyPriority(k) { return prio.get(k) || ''; },
+        setProperty(k, v, p = '') { props.set(k, String(v)); prio.set(k, p || ''); },
+        removeProperty(k) { props.delete(k); prio.delete(k); },
+      },
+      hasAttribute(k) { return attrs.has(k); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      getBoundingClientRect() {
+        const r = this._rect;
+        return {
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+          bottom: r.bottom !== undefined ? r.bottom : (r.top + r.height),
+        };
+      },
+      appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+      contains(target) {
+        if (target === this) return true;
+        return this.children.some((c) => c.contains(target));
+      },
+      matchesSingle(sel) {
+        const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+        if (!m) return false;
+        const val = attrs.get(m[1]);
+        return m[2] === undefined ? attrs.has(m[1]) : val === m[2];
+      },
+      closest(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        for (let cur = this; cur; cur = cur.parentElement) {
+          if (parts.some((p) => cur.matchesSingle(p))) return cur;
+        }
+        return null;
+      },
+      querySelector(sel) {
+        const all = this.querySelectorAll(sel);
+        return all.length ? all[0] : null;
+      },
+      querySelectorAll(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        const out = [];
+        const walk = (root) => {
+          for (const c of root.children) {
+            if (parts.some((p) => c.matchesSingle(p))) out.push(c);
+            walk(c);
+          }
+        };
+        walk(this);
+        return out;
+      },
+    };
+    return node;
+  };
+
+  const listeners = new Map();
+  const fakeWin = {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      if (listeners.has(type)) listeners.get(type).delete(fn);
+    },
+    requestAnimationFrame(cb) { cb(0); return 1; },
+    cancelAnimationFrame() {},
+  };
+
+  const loadCutoff = () => {
+    const scope = new Proxy({
+      getComputedStyle: (el) => ({ display: el._display, visibility: 'visible' }),
+      window: fakeWin,
+      ResizeObserver: undefined,
+      MutationObserver: undefined,
+    }, {
+      has: (t, k) => (k in t) || !(k in globalThis),
+      get: (t, k) => (k in t ? t[k] : () => undefined),
+      set: () => true,
+    });
+    return new Function('__scope',
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc)
+      + '\nreturn { computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff }; }')(scope);
+  };
+
+  const { computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff } = loadCutoff();
+
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 670, height: 594 },
+    { top: 670, height: 130 },
+  ), 0, '未超出输入座位顶沿时裁切量必须为 0');
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 920, height: 1600 },
+    { top: 670.4, height: 130 },
+  ), 250, '超出输入座位顶沿时必须按 Math.floor(seatTop) 向上取整计算裁切像素');
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 920, height: 1600 },
+    { top: 90, height: 130 },
+  ), 0, '过窄视口或未就位座位（seatTop <= scrollerTop + 40）不得误裁');
+
+  const body = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
+  const content = makeCutoffNode({ attrs: { 'data-conversation-content': '', 'data-content-phase': 'active' }, rect: { left: 260, top: 76, width: 1020, height: 724 } });
+  const scroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 260, top: 76, width: 1020, height: 724 } });
+  const overscroll = makeCutoffNode({ attrs: { 'data-conversation-overscroll': 'none' }, rect: { left: 260, top: -400, width: 1020, height: 1400, bottom: 1000 } });
+  const flow = makeCutoffNode({ attrs: { 'data-chat-flow': '' }, rect: { left: 320, top: -400, width: 880, height: 1400, bottom: 1000 } });
+  const seat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 260, top: 670, width: 1020, height: 130 } });
+  overscroll.appendChild(flow);
+  scroller.appendChild(overscroll);
+  scroller.appendChild(seat);
+  content.appendChild(scroller);
+  body.appendChild(content);
+
+  const fakeDoc = {
+    body,
+    documentElement: body,
+    defaultView: fakeWin,
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    querySelector: (s) => body.querySelector(s),
+  };
+
+  assert.equal(findWeConversationCutoffTargets(fakeDoc).length, 1, 'active 态必须定位到消息流裁切目标');
+  content.setAttribute('data-content-phase', 'hero');
+  assert.equal(findWeConversationCutoffTargets(fakeDoc).length, 0, 'hero 空态不得参与底部截断');
+  content.setAttribute('data-content-phase', 'active');
+
+  const handle = installWeConversationCutoff(fakeDoc);
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 330px -9999px)',
+    '挂载后必须将消息流底部精确裁切到 [data-composer-seat] 顶沿');
+
+  // 滚动到底部：targetRect.bottom <= seatRect.top ⇒ 自动还原 clip-path
+  overscroll._rect = { left: 260, top: -730, width: 1020, height: 1400, bottom: 670 };
+  for (const fn of listeners.get('scroll') || []) fn({ target: scroller });
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
+    '滚到底部后消息流不再超出输入框顶沿时必须自动移除 clip-path');
+
+  // 向上回滚：重新生效；摘掉 data-we-wallpaper 后自动恢复
+  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  for (const fn of listeners.get('scroll') || []) fn({ target: scroller });
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 230px -9999px)');
+  body.removeAttribute('data-we-wallpaper');
+  handle.syncNow();
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
+    '壁纸门摘除后必须自动清除 clip-path');
+
+  // 负对照：若外部改写了 clip-path，dispose 不得覆盖外部值
+  body.setAttribute('data-we-wallpaper', 'on');
+  handle.syncNow();
+  overscroll.style.setProperty('clip-path', 'inset(0px 0px 10px 0px)');
+  handle.dispose();
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(0px 0px 10px 0px)',
+    '负对照：外部改写 clip-path 时 dispose 不得误删外部样式');
+  console.log('对话区底部截断（输入框之上）契约与生命周期: ok');
+}
+
 // ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
 {
   const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');

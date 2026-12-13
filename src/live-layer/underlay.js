@@ -257,6 +257,9 @@ function setWallpaperActive(active) {
   const body = document.body;
   if (active) body.setAttribute(ACTIVE_ATTR, "on");
   else body.removeAttribute(ACTIVE_ATTR);
+  if (typeof syncWeConversationCutoffRuntime === "function") {
+    syncWeConversationCutoffRuntime(Boolean(active));
+  }
   if (document.documentElement?.dataset?.windowsTitlebar === undefined) return;
   const marker = "--we-caption-active";
   if (active) {
