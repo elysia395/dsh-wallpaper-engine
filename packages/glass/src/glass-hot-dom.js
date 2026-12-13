@@ -8,14 +8,30 @@
  * 对照实验：删掉全部 `:has(` 规则后降到 1.6–4.2 ms）。
  *
  * 这里把「消息热路径上的结构事实」在插件侧维护成 `data-we-*` 属性，`glass-css.js`
- * 改用普通属性选择器匹配。属性只在锚点被加入/移除时写一次；流式 token 更新只
- * 命中 `childList` 里的文本节点，不触发任何属性写入，也不再让样式引擎做子树求值。
+ * 改用普通属性选择器匹配。属性只在判据真正翻转时写一次；流式 token 更新只新增
+ * 文本节点，连观察者回调都会在元素判定那一步直接返回。
+ *
+ * ## 判据写法（`weHotWant*`）
+ * 每条判据**只向下看**这个元素自己的子树/直接子元素，因此可以单独重判：
+ * `weHotRecheck(el)` 只决定 `el` 该不该带某个标记，`weHotMark(root)` 在新增子树里
+ * 找锚点后一律交给它，`weHotClear(root)` 只负责把子树里的旧标记摘干净。
+ *
+ * ## 变更处理（#531 评审后续）
+ * 观察者按记录类型分流：
+ *   · 纯文本 `childList`（流式 token）⇒ 直接跳过，零工作；
+ *   · 新增元素 ⇒ 扫新增子树（`weHotScan`）＋ 目标元素 2 层祖先定点重判；
+ *   · 移除元素 ⇒ 目标元素 6 层祖先定点重判（**不扫任何子树**：被删节点连同标记一起
+ *     消失，只有祖先上的标记可能过期）。旧实现把祖先爬到最高一层再整棵重扫 ——
+ *     一次吸顶条卸载就会重扫整个会话容器；
+ *   · `attributes`（只观察 picker 的 `data-we-settings-window-clear`）⇒ 只重判 body
+ *     上的遮罩清零标记。该属性由 React 在同一节点上 set/remove，**不产生 childList**；
+ *     不观察它 #508 的开关翻转不会生效，关窗后还会停在「透明遮罩」上。
  *
  * ## 覆盖范围（只收消息热路径 + body 级判据）
  *   · `[data-chat-flow]` / `[data-slot="conversation.view"]` 内的代码块吸顶条、
  *     表格包装、Bash 工具卡、VCP 代码块、会话预览行；
- *   · #508「透明设置窗底色」的遮罩清零原来是 `body:has(设置窗里的 picker)` ——
- *     subject 同样是 body，这里把同一事实镜像成 `body[data-we-settings-window-mask-clear]`。
+ *   · #508「透明设置窗底色」的遮罩清零 —— 原判据是 `body:has(设置窗里的 picker)`，
+ *     subject 同样是 body，这里镜像成 `body[data-we-settings-window-mask-clear]`。
  *
  * ## 刻意不处理的 :has()
  * 设置窗口（`[role="dialog"]:has([data-slot="settings.section"])`）、改动预览
@@ -44,6 +60,10 @@ const WE_HOT_PREVIEW_PROMPT = "data-we-preview-prompt";
 // #508 的遮罩清零规则原本是 `body:has(设置窗里的 .we-picker[data-we-settings-window-clear])` ——
 // subject 是 body，同样落进 #531 的整页失效面。这里把「设置窗里存在该 picker」镜像到 body。
 const WE_HOT_SETTINGS_MASK_CLEAR = "data-we-settings-window-mask-clear";
+// picker 自己的属性（不是本模块写的标记）：它一变，body 上的遮罩清零标记就要重判。
+// ⚠️ 它只能出现在 attributeFilter 里 —— 我们从不写它，不会自激。
+const WE_HOT_SETTINGS_PICKER_ATTR = "data-we-settings-window-clear";
+const WE_HOT_SETTINGS_PICKER_SEL = ".we-picker[" + WE_HOT_SETTINGS_PICKER_ATTR + "]";
 
 const WE_HOT_MARKER_ATTRS = [
   WE_HOT_CODE_BANNER_WRAP,
@@ -55,18 +75,21 @@ const WE_HOT_MARKER_ATTRS = [
   WE_HOT_SETTINGS_MASK_CLEAR,
 ];
 
-// 只有这些锚点出现/消失时才需要重扫；普通文本节点与无关元素直接跳过。
+// 只有这些锚点出现/消失时才需要重扫**新增**子树；普通文本节点与无关元素直接跳过。
 const WE_HOT_ANCHOR_SELECTOR = [
   "[data-code-block-banner]",
   "table",
   "[data-sample='bash']",
   "[data-vcp-rawhtml]",
   "[class*='_preview']",
-  "[data-we-settings-window-clear]",
+  "[" + WE_HOT_SETTINGS_PICKER_ATTR + "]",
 ].join(",");
 
 let weHotObserver = null;
 let weHotScanPending = true;
+// 装过标记才需要摘：玻璃整行关闭时 applyGlassLayer 每轮 emit 都会走 dispose，
+// 没装过就直接返回，别每次都做 7 趟全文档查询。
+let weHotArmed = false;
 
 /** 写/摘一个标记（同值不重复写：重复写同样会产生 MutationRecord）。 */
 function weHotAttr(el, name, on) {
@@ -85,6 +108,11 @@ function weHotMatches(el, selector) {
 
 function weHotClosest(el, selector) {
   try { return el && typeof el.closest === "function" ? el.closest(selector) : null; }
+  catch { return null; }
+}
+
+function weHotQuery(root, selector) {
+  try { return root && typeof root.querySelector === "function" ? root.querySelector(selector) : null; }
   catch { return null; }
 }
 
@@ -119,12 +147,41 @@ function weHotClear(root) {
   } catch { /* 清理失败下一轮重扫再收 */ }
 }
 
+// ── 判据（每一条只看 el 自己的子树/直接子元素，可以单独重判）─────────────────────
+
+/** 代码块吸顶条载体：`.md-code-block` 的直接子元素，且直接子元素里有 banner。 */
+function weHotWantBannerWrap(el) {
+  if (!weHotMatches(el.parentElement, ".md-code-block")) return false;
+  return weHotChildren(el).some((child) => weHotMatches(child, "[data-code-block-banner]"));
+}
+
+/** `.md-code-block` 自己：直接子元素里有「装着 banner 的载体」（@supports 裁切动画用）。 */
+function weHotWantBannerBlock(el) {
+  if (!weHotMatches(el, ".md-code-block")) return false;
+  return weHotChildren(el).some((child) => weHotWantBannerWrap(child));
+}
+
+/** Markdown 表格包装：等价于 `div:has(> table:only-child)`（`:only-child` 只看元素兄弟）。 */
+function weHotWantTableWrap(el) {
+  if (!weHotMatches(el, "div")) return false;
+  const children = weHotChildren(el);
+  if (children.length !== 1 || !weHotMatches(children[0], "table")) return false;
+  return !!weHotClosest(el, "[data-chat-flow]");
+}
+
+/** Bash 工具卡：`[data-sample="bash"]` 与 TerminalBlock 是同一个 .card 下的兄弟。 */
+function weHotWantToolBash(el) {
+  if (!weHotMatches(el, "[data-slot='tool.call.toolview']")) return false;
+  return !!weHotQuery(el, "[data-sample='bash']");
+}
+
 /** VCP 代码块的结构判据：div > pre > code 且有 div > button[title="复制代码"]。 */
 function weHotIsVcpCodeBox(box) {
   let hasPreCode = false;
   let hasCopyButton = false;
   for (const child of weHotChildren(box)) {
-    if (weHotMatches(child, "pre") && weHotMatches(child.firstElementChild, "code")) hasPreCode = true;
+    if (weHotMatches(child, "pre")
+      && weHotChildren(child).some((node) => weHotMatches(node, "code"))) hasPreCode = true;
     if (weHotMatches(child, "div")) {
       for (const button of weHotChildren(child)) {
         if (weHotMatches(button, "button[title='\u590D\u5236\u4EE3\u7801']")) hasCopyButton = true;
@@ -132,6 +189,53 @@ function weHotIsVcpCodeBox(box) {
     }
   }
   return hasPreCode && hasCopyButton;
+}
+
+/** VCP 直出代码块：`[data-vcp-rawhtml] > div > div` 且结构满足上面的组合判据。 */
+function weHotWantVcpCode(el) {
+  if (!weHotMatches(el, "div")) return false;
+  const outer = el.parentElement;
+  if (!weHotMatches(outer, "div") || !weHotMatches(outer.parentElement, "[data-vcp-rawhtml]")) return false;
+  return weHotIsVcpCodeBox(el);
+}
+
+/** 会话预览行：`[class*="_preview"]:has(> [class*="_previewPrompt"])`。 */
+function weHotWantPreviewPrompt(el) {
+  if (!weHotMatches(el, "[class*='_preview']")) return false;
+  if (!weHotClosest(el, "[data-slot='conversation.view']")) return false;
+  return weHotChildren(el).some((child) => weHotMatches(child, "[class*='_previewPrompt']"));
+}
+
+/** #508：设置窗里挂着带清零属性的 picker（且它确实在 dialog 的 settings.section 里）。 */
+function weHotSettingsMaskOn() {
+  const picker = weHotQuery(typeof document !== "undefined" ? document : null, WE_HOT_SETTINGS_PICKER_SEL);
+  if (!picker) return false;
+  return !!weHotClosest(picker, "[role='dialog']") && !!weHotClosest(picker, "[data-slot='settings.section']");
+}
+
+/**
+ * 只重判 `el` 自己该带哪些标记（O(el 的直接子元素)，不扫子树、不动上下级）。
+ * 每个判据的第一道门都是一次 `matches`，绝大多数元素在第一条就返回。
+ */
+function weHotRecheck(el) {
+  if (!el || el.nodeType !== 1) return;
+  weHotAttr(el, WE_HOT_CODE_BANNER_WRAP, weHotWantBannerWrap(el));
+  weHotAttr(el, WE_HOT_CODE_BANNER_BLOCK, weHotWantBannerBlock(el));
+  weHotAttr(el, WE_HOT_TABLE_WRAP, weHotWantTableWrap(el));
+  weHotAttr(el, WE_HOT_TOOL_BASH, weHotWantToolBash(el));
+  weHotAttr(el, WE_HOT_VCP_CODE, weHotWantVcpCode(el));
+  weHotAttr(el, WE_HOT_PREVIEW_PROMPT, weHotWantPreviewPrompt(el));
+  if (typeof document !== "undefined" && el === document.body) {
+    weHotAttr(el, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
+  }
+}
+
+/** 沿祖先链定点重判：删除/新增会让**祖先**身上的标记过期，但不需要重扫它们。 */
+function weHotRecheckChain(node, depth) {
+  let el = node;
+  for (let i = 0; el && i < depth; i += 1, el = el.parentElement) {
+    if (el.nodeType === 1) weHotRecheck(el);
+  }
 }
 
 /**
@@ -145,26 +249,17 @@ function weHotMark(root) {
   // 它里面才是 `[data-code-block-banner]`。标记直接打在载体上，不依赖类名哈希。
   for (const banner of weHotElements(root, "[data-code-block-banner]")) {
     const wrap = banner.parentElement;
-    if (!wrap || !weHotMatches(wrap.parentElement, ".md-code-block")) continue;
-    weHotAttr(wrap, WE_HOT_CODE_BANNER_WRAP, true);
-    weHotAttr(wrap.parentElement, WE_HOT_CODE_BANNER_BLOCK, true);
+    if (!wrap) continue;
+    weHotRecheck(wrap);
+    weHotRecheck(wrap.parentElement);
   }
 
-  // Markdown 表格包装：等价于 `div:has(> table:only-child)`（`:only-child` 只看元素兄弟）。
-  for (const table of weHotElements(root, "table")) {
-    const wrap = table.parentElement;
-    if (!weHotMatches(wrap, "div")) continue;
-    if (wrap.children && wrap.children.length === 1 && wrap.firstElementChild === table
-      && weHotClosest(wrap, "[data-chat-flow]")) {
-      weHotAttr(wrap, WE_HOT_TABLE_WRAP, true);
-    }
-  }
+  for (const table of weHotElements(root, "table")) weHotRecheck(table.parentElement);
 
-  // Bash 工具卡：`[data-sample="bash"]` 与 TerminalBlock 是同一个 .card 下的兄弟，
-  // 不能写成后代选择器 ⇒ 在工具卡根元素上做镜像。
+  // Bash 工具卡：判据是「toolview 的后代里有 bash sample」，从 sample 往上认领工具卡根。
   for (const sample of weHotElements(root, "[data-sample='bash']")) {
     const toolview = weHotClosest(sample, "[data-slot='tool.call.toolview']");
-    if (toolview) weHotAttr(toolview, WE_HOT_TOOL_BASH, true);
+    if (toolview) weHotRecheck(toolview);
   }
 
   // VCP 直出代码块：结构 = [data-vcp-rawhtml] > div > div（两个 :has 的组合）。
@@ -175,32 +270,19 @@ function weHotMark(root) {
     for (const outer of weHotChildren(vcp)) {
       if (!weHotMatches(outer, "div")) continue;
       for (const box of weHotChildren(outer)) {
-        if (weHotMatches(box, "div") && weHotIsVcpCodeBox(box)) weHotAttr(box, WE_HOT_VCP_CODE, true);
+        if (weHotMatches(box, "div")) weHotRecheck(box);
       }
     }
   }
 
-  // 会话预览行：`[class*="_preview"]:has(> [class*="_previewPrompt"])`。
-  // 锚点可能新增在 preview 内部（prompt 直接子元素），也可能整棵 preview 新增。
-  const previewCandidates = weHotElements(root, "[class*='_preview'], [class*='_previewPrompt']");
-  for (const candidate of previewCandidates) {
+  // 会话预览行：锚点可能新增在 preview 内部（prompt 直接子元素），也可能整棵 preview 新增。
+  for (const candidate of weHotElements(root, "[class*='_preview'], [class*='_previewPrompt']")) {
     const preview = weHotMatches(candidate, "[class*='_previewPrompt']") ? candidate.parentElement : candidate;
-    if (!weHotMatches(preview, "[class*='_preview']")) continue;
-    if (!weHotClosest(preview, "[data-slot='conversation.view']")) continue;
-    if (weHotChildren(preview).some((child) => weHotMatches(child, "[class*='_previewPrompt']"))) {
-      weHotAttr(preview, WE_HOT_PREVIEW_PROMPT, true);
-    }
+    if (preview) weHotRecheck(preview);
   }
 
-  // #508 透明设置窗底色：body 级遮罩清零判据。宿主设置窗里挂着插件 picker 且它带
-  // `data-we-settings-window-clear` 时，把同一事实镜像到 body（CSS 用普通属性选择器）。
-  const maskClearPickers = weHotElements(root, ".we-picker[data-we-settings-window-clear]");
-  for (const picker of maskClearPickers) {
-    const dialog = weHotClosest(picker, "[role='dialog']");
-    if (!dialog) continue;
-    if (!weHotClosest(picker, "[data-slot='settings.section']")) continue;
-    weHotAttr(document.body, WE_HOT_SETTINGS_MASK_CLEAR, true);
-    break;
+  if (weHotElements(root, WE_HOT_SETTINGS_PICKER_SEL).length) {
+    weHotAttr(typeof document !== "undefined" ? document.body : null, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
   }
 }
 
@@ -219,45 +301,18 @@ function weHotSubtreeMayMatter(node) {
   } catch { return false; }
 }
 
-/** 同一批 MutationRecord 里的 scope 去重：祖先 scope 覆盖后代，避免重复扫描。 */
-function weHotScopesFromChanges(changes) {
-  const scopes = [];
-  const add = (scope) => {
-    if (!scope || scope.nodeType !== 1) return;
-    for (const existing of scopes) {
-      try {
-        if (existing === scope || (existing.contains && existing.contains(scope))) return;
-      } catch { /* ignore */ }
-    }
-    for (let i = scopes.length - 1; i >= 0; i -= 1) {
-      try {
-        if (scope.contains && scope.contains(scopes[i])) scopes.splice(i, 1);
-      } catch { /* ignore */ }
-    }
-    scopes.push(scope);
-  };
-  for (const change of changes || []) {
-    if (!change || change.type !== "childList") continue;
-    const added = change.addedNodes || [];
-    for (let i = 0; i < added.length; i += 1) {
-      if (weHotSubtreeMayMatter(added[i])) add(added[i]);
-    }
-    const removed = change.removedNodes || [];
-    let removedMatters = false;
-    for (let i = 0; i < removed.length; i += 1) {
-      if (weHotSubtreeMayMatter(removed[i])) { removedMatters = true; break; }
-    }
-    if (removedMatters) {
-      // 标记可能挂在被删节点的**祖先**上（code-banner-block 在 .md-code-block、
-      // preview-prompt 在 preview 根）⇒ 把 target 和最近几层祖先都纳入重扫，
-      // 否则子锚点消失后祖先上的旧标记会留在 DOM 上。
-      let node = change.target;
-      for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement) {
-        if (node.nodeType === 1) add(node);
-      }
-    }
-  }
-  return scopes;
+/** 被增删的子树里是否可能含设置窗 picker（它的属性翻转要重判 body 标记）。 */
+function weHotContainsPicker(node) {
+  if (!node || node.nodeType !== 1) return false;
+  try {
+    return weHotMatches(node, ".we-picker") || !!weHotQuery(node, ".we-picker");
+  } catch { return false; }
+}
+
+/** 记录里只要全是文本节点，就说明这次是流式输出 —— 直接跳过，不碰 DOM。 */
+function weHotHasElementNodes(nodes) {
+  for (const node of nodes || []) if (node && node.nodeType === 1) return true;
+  return false;
 }
 
 /** 安装观察者并做首轮全量扫描（幂等；每轮 emit 都会调用）。 */
@@ -267,15 +322,43 @@ function syncGlassHotDom() {
     weHotScanPending = false;
     weHotScan(document);
   }
+  weHotArmed = true;
   if (weHotObserver || typeof MutationObserver !== "function") return;
   try {
     weHotObserver = new MutationObserver((changes) => {
-      const scopes = weHotScopesFromChanges(changes);
+      let settingsDirty = false;
+      const scopes = [];
+      for (const change of changes || []) {
+        if (!change) continue;
+        // picker 的属性翻转不产生 childList（React 就地 set/remove）⇒ 单独观察、单独重判。
+        if (change.type === "attributes") { settingsDirty = true; continue; }
+        if (change.type !== "childList") continue;
+        const added = change.addedNodes || [];
+        const removed = change.removedNodes || [];
+        // 纯文本变化（流式 token）不产生任何标记，直接返回。
+        if (!weHotHasElementNodes(added) && !weHotHasElementNodes(removed)) continue;
+        for (const node of added) if (weHotContainsPicker(node)) settingsDirty = true;
+        for (const node of removed) if (weHotContainsPicker(node)) settingsDirty = true;
+        // 祖先上的标记（吸顶条载体 / 代码块 / 工具卡 / 预览 / body）只做定点重判：
+        // 新增的子树会被 weHotScan 扫到，所以 2 层就够；删除时子树已经没了，要靠祖先链收标记。
+        weHotRecheckChain(change.target, removed.length ? 6 : 2);
+        for (const node of added) {
+          if (weHotSubtreeMayMatter(node) && !scopes.some((scope) => scope !== node && scope.contains(node))) {
+            scopes.push(node);
+          }
+        }
+      }
+      if (settingsDirty) weHotRecheck(document.body);
       for (const scope of scopes) weHotScan(scope);
     });
-    // 只观察结构变化；不观察 class/style —— 流式输出的文本更新不产生属性写入，
-    // 也不该让这个镜像层参与每一帧的样式抖动。
-    weHotObserver.observe(document.documentElement, { childList: true, subtree: true });
+    // childList：结构镜像；attributes 只盯 picker 那一个属性（我们从不写它，不会自激）。
+    // 不观察 class/style —— 流式输出的文本更新不产生属性写入。
+    weHotObserver.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [WE_HOT_SETTINGS_PICKER_ATTR],
+    });
   } catch {
     try { if (weHotObserver) weHotObserver.disconnect(); } catch { /* ignore */ }
     weHotObserver = null;
@@ -284,9 +367,13 @@ function syncGlassHotDom() {
 
 /** 断开观察者并摘掉全部热路径标记（行停用 / 插件卸载 / HMR 重挂共用）。 */
 function disposeGlassHotDom() {
+  const hadObserver = !!weHotObserver;
   try { if (weHotObserver) weHotObserver.disconnect(); } catch { /* ignore */ }
   weHotObserver = null;
   weHotScanPending = true;
+  // 没装过标记（玻璃整行没启用过）就没有可摘的东西 —— 别每轮 emit 都跑 7 趟全文档查询。
+  if (!hadObserver && !weHotArmed) return;
+  weHotArmed = false;
   if (typeof document === "undefined" || !document.body) return;
   for (const attr of WE_HOT_MARKER_ATTRS) {
     try {

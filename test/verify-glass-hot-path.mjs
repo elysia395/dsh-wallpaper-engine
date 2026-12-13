@@ -14,6 +14,12 @@
  * ②用一棵最小假 DOM 驱动真模块（不是抄一遍逻辑），同时带负对照：非 only-child 表格、
  * 无 prompt 的 preview 都不得被打标。
  *
+ * #531 评审后续又钉了三条「只有真实 mutation 形态才会踩」的边界：
+ *   · picker 的 `data-we-settings-window-clear` 由 React 就地增删同一个属性（不重建节点），
+ *     因而**不产生 childList** ⇒ 观察者必须单独观察它，否则 #508 的开关翻转不生效、关窗后停在透明遮罩；
+ *   · 表格标记的判据含「兄弟数量」，而新兄弟不是锚点 ⇒ 目标元素必须定点重判；
+ *   · 删除只做祖先定点重判，**不得重扫会话容器**（否则一次吸顶条卸载 = 整棵会话重扫）。
+ *
  * 判据文件本身只读源码（不依赖构建产物）；`verify-client-sync` 会先重建产物。
  */
 import { readFileSync } from 'node:fs';
@@ -160,6 +166,7 @@ class FakeElement {
     return null;
   }
   querySelectorAll(selector) {
+    scanRoots.push(this);
     const out = [];
     const walk = (node) => {
       for (const child of node.children) {
@@ -173,6 +180,9 @@ class FakeElement {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
 }
 
+// 记录每次 querySelectorAll 的 root —— 用来断言「删除不重扫会话容器」。
+const scanRoots = [];
+
 const root = new FakeElement('html');
 const body = new FakeElement('body');
 root.appendChild(body);
@@ -185,8 +195,8 @@ const documentStub = {
 };
 let observer = null;
 class FakeMutationObserver {
-  constructor(callback) { this.callback = callback; this.disconnected = false; observer = this; }
-  observe() { /* 只记录实例 */ }
+  constructor(callback) { this.callback = callback; this.disconnected = false; this.options = null; this.target = null; observer = this; }
+  observe(target, options) { this.target = target; this.options = options; }
   disconnect() { this.disconnected = true; }
 }
 
@@ -265,12 +275,18 @@ function buildFixture() {
   settingsDialog.appendChild(settingsSection);
   body.appendChild(settingsDialog);
 
-  return { conversation, scroll, flow, row, block, bannerWrap, banner, tableWrap, toolview, box, preview, settingsSection, settingsPicker };
+  return { conversation, scroll, flow, row, block, bannerWrap, banner, tableWrap, toolview, box, preview, settingsDialog, settingsSection, settingsPicker };
 }
 
 const fixture = buildFixture();
 mod.syncGlassHotDom();
 const has = (el, attr) => el.hasAttribute(attr);
+check('③ 观察者为 picker 属性单独开了 attributes 通道（该属性翻转不产生 childList）',
+  !!observer && !!observer.options
+    && observer.options.attributes === true
+    && Array.isArray(observer.options.attributeFilter)
+    && observer.options.attributeFilter.includes('data-we-settings-window-clear'),
+  'options=' + JSON.stringify(observer && observer.options));
 check('③ 首轮全量扫描：代码块吸顶条 / 表格 / Bash / VCP / preview 均打上镜像属性',
   has(fixture.bannerWrap, 'data-we-code-banner-wrap')
     && has(fixture.block, 'data-we-code-banner-block')
@@ -312,18 +328,60 @@ check('③ 新增代码块后观察者补打标记（流式输出路径）',
   has(wrap2, 'data-we-code-banner-wrap') && has(block2, 'data-we-code-banner-block'),
   'wrap2=' + has(wrap2, 'data-we-code-banner-wrap') + ' block2=' + has(block2, 'data-we-code-banner-block'));
 
-// 子锚点被移除：祖先上的旧标记必须被清掉。
+// 子锚点被移除：祖先上的旧标记必须被清掉，且**不许**把会话容器整棵重扫。
+scanRoots.length = 0;
 fixture.bannerWrap.removeChild(fixture.banner);
 observer.callback([{ type: 'childList', target: fixture.bannerWrap, addedNodes: [], removedNodes: [fixture.banner] }]);
 check('③ 吸顶条被移除后祖先上的旧标记同步清除（不留失效选择器）',
   !has(fixture.bannerWrap, 'data-we-code-banner-wrap') && !has(fixture.block, 'data-we-code-banner-block'),
   'wrap=' + has(fixture.bannerWrap, 'data-we-code-banner-wrap') + ' block=' + has(fixture.block, 'data-we-code-banner-block'));
+check('③ 删除只重判祖先，不重扫会话容器（#531 的性能目标）',
+  !scanRoots.includes(fixture.flow) && !scanRoots.includes(fixture.conversation) && !scanRoots.includes(fixture.row),
+  'scanned=' + scanRoots.length + '（flow/conversation/row 均不得作为扫描 root）');
 
-fixture.settingsSection.removeChild(fixture.settingsPicker);
-observer.callback([{ type: 'childList', target: fixture.settingsSection, addedNodes: [], removedNodes: [fixture.settingsPicker] }]);
-check('③ #508：picker 卸载后 body 上的遮罩清零标记同步摘除',
+// 表格标记的判据含「兄弟数量」，而新增的兄弟元素不是锚点 ⇒ 目标元素必须定点重判。
+const tableWrap3 = new FakeElement('div');
+tableWrap3.appendChild(new FakeElement('table'));
+fixture.row.appendChild(tableWrap3);
+observer.callback([{ type: 'childList', target: fixture.row, addedNodes: [tableWrap3], removedNodes: [] }]);
+const tableWrap3Marked = has(tableWrap3, 'data-we-table-wrap');
+const tableSibling = new FakeElement('span');
+tableWrap3.appendChild(tableSibling);
+observer.callback([{ type: 'childList', target: tableWrap3, addedNodes: [tableSibling], removedNodes: [] }]);
+check('③ 表格包装多出兄弟元素后标记同步摘除（新兄弟不是锚点也要重判 target）',
+  tableWrap3Marked && !has(tableWrap3, 'data-we-table-wrap'),
+  'marked-before=' + tableWrap3Marked + ' marked-after=' + has(tableWrap3, 'data-we-table-wrap'));
+
+// —— #508：picker 的属性翻转是 attributes 记录，不是 childList ——
+const togglePicker = (on) => {
+  if (on) fixture.settingsPicker.setAttribute('data-we-settings-window-clear', '');
+  else fixture.settingsPicker.removeAttribute('data-we-settings-window-clear');
+  observer.callback([{ type: 'attributes', target: fixture.settingsPicker, attributeName: 'data-we-settings-window-clear', addedNodes: [], removedNodes: [] }]);
+};
+togglePicker(false);
+check('③ #508：只翻属性（不增删节点）也要摘掉 body 上的遮罩清零标记',
   !body.hasAttribute('data-we-settings-window-mask-clear'),
   'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+togglePicker(true);
+check('③ #508：属性翻回开时 body 标记随之恢复',
+  body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+
+// 关窗：被删的 dialog 子树里还带着 picker ⇒ body 标记必须回到 false（不残留透明遮罩）。
+body.removeChild(fixture.settingsDialog);
+observer.callback([{ type: 'childList', target: body, addedNodes: [], removedNodes: [fixture.settingsDialog] }]);
+check('③ #508：设置窗关闭后 body 上的遮罩清零标记同步摘除',
+  !body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+
+// 重开（开关仍是开）⇒ 标记恢复；紧接着关掉开关，必须立刻回到不透明。
+body.appendChild(fixture.settingsDialog);
+observer.callback([{ type: 'childList', target: body, addedNodes: [fixture.settingsDialog], removedNodes: [] }]);
+const reopenedMask = body.hasAttribute('data-we-settings-window-mask-clear');
+togglePicker(false);
+check('③ #508：重开设置窗后再关开关能立刻回到不透明（旧实现在这里卡在 true）',
+  reopenedMask && !body.hasAttribute('data-we-settings-window-mask-clear'),
+  'reopened=' + reopenedMask + ' after-toggle=' + body.hasAttribute('data-we-settings-window-mask-clear'));
 
 // dispose：观察者断开 + 全页标记清空。
 mod.disposeGlassHotDom();
