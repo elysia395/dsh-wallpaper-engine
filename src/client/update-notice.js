@@ -11,11 +11,16 @@
 // The notice carries six user-facing stories (1.5.4):
 //   ① DSH 0.3 compatibility — the install gate accepts 0.3, React 19 is
 //      supported, and the rope dock / performance floaters are restored,
-//   ② web wallpapers cache a real first frame instead of starting black,
-//   ③ web wallpapers gain the shared frame-source panel,
-//   ④ clearing a frame can no longer be undone by an in-flight capture,
-//   ⑤ web frame sources and custom-frame switching are fixed,
-//   ⑥ DSH 0.2 / React 18 remains supported alongside 0.3 / React 19.
+//   ② security — wallpaper addresses are now unguessable HMACs, so no web
+//      page can enumerate or read/write local wallpapers,
+//   ③ cheaper CPU — serial thumbnails, async card decoding, hidden-tab polls
+//      stop, and thumbnail failures no longer decode a 43 MP original,
+//   ④ idle yield — live rendering, video and scene BGM stop at display-off
+//      or on lock, and resume on return,
+//   ⑤ web wallpapers completed — first frame cached, own state survives
+//      restarts, frame panel matches scenes,
+//   ⑥ conversation bottom cut — messages no longer bleed behind the composer.
+// The accent line below ① keeps the "DSH 0.2 / React 18 stays supported" note.
 // The notice art (GitHub star plea, shipped as lib/about/update-notice.jpg and
 // served by the /about-qr whitelist route — same family as the contact QRs,
 // NOT inlined: see src/about-assets.js) sits at the top with a caption
@@ -43,7 +48,8 @@
 // 看不到新说明。
 // 1.5.2：外观/玻璃重构 + 安全加固；公告正文换成 1.5.2 六条，哨兵同步升到 "1.5.2"。
 // 1.5.3：浅色玻璃与「浅色壁纸专用」预设 + 卡顿大修；公告正文换成 1.5.3 六条。
-// 1.5.4：DSH 0.3 兼容 + 网页首帧缓存 / 出图面板；正文换成 1.5.4 六条，哨兵升到 "1.5.4"。
+// 1.5.4：DSH 0.3 兼容 + 安全加固 + 卡顿/CPU 收口 + 人离开让路 + 网页壁纸补全 + 对话区裁切；
+// 正文换成 1.5.4 六条，哨兵升到 "1.5.4"。
 const NOTICE_VERSION = "1.5.4";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
@@ -181,7 +187,7 @@ function UpdateNotice() {
   // ⚠️ 不要在这里写注释以外的逻辑：注释会被骨架判据剥掉（所以写注释是安全的），
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
-    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：DSH 0.3 兼容 · 网页首帧缓存 · 出图面板")),
+    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：安全加固 · 更省 CPU · 人离开让路 · 网页壁纸补全")),
     // 只有 ready 才渲染配图与说明行（timeout 降级态无图弹出，正文信息自足）。
     // 图下那行是**求星入口**（见下面的说明），所以它随配图同一条门控：无图降级态没有它，
     // 但求星入口另有「关于」页那枚常驻按钮兜住，不是唯一命脉。
@@ -224,20 +230,20 @@ function UpdateNotice() {
         React.createElement("strong", null, weT("0.2 继续支持")),
         weT("：React 18 与 19 都在支持范围内，老宿主不用为了插件升级。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "② ", noticeEx(2), React.createElement("strong", null, weT("网页首帧缓存")),
-        weT("：网页壁纸冷启动不再先黑屏，真实首帧会落地缓存，主题取色也能执行。")),
+        "② ", noticeEx(2), React.createElement("strong", null, weT("安全加固")),
+        weT("：壁纸地址改成算不出的哈希，任意网页不再能枚举或读写本机壁纸；升级会自动迁移旧属性与网页状态。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "③ ", noticeEx(2), React.createElement("strong", null, weT("网页出图面板")),
-        weT("：实时帧预览、重新截、清除、出图来源与自定义画面，现在与场景壁纸共用同一套。")),
+        "③ ", noticeEx(2), React.createElement("strong", null, weT("更省 CPU")),
+        weT("：缩略图改为单并发、卡片异步解码，后台轮询在页面隐藏时停手，缩略图生成失败也不再解码超大原图。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "④ ", noticeEx(2), React.createElement("strong", null, weT("抓帧竞态修复")),
-        weT("：清除实时帧不会再被在途抓帧写回，暂停时也不会抓黑帧。")),
+        "④ ", noticeEx(2), React.createElement("strong", null, weT("人离开让路")),
+        weT("：到熄屏阈值或锁屏时，实时渲染、视频与场景 BGM 自动暂停，回来立刻恢复（Windows）。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("网页出图来源修复")),
-        weT("：自定义画面与切回实时档不再被实时帧挡住，缺帧时回作者预览图。")),
+        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("网页壁纸补全")),
+        weT("：冷启动不再先黑屏，布局与收藏能跨重启保留，出图面板与场景壁纸并齐。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("升级更安心")),
-        weT("：DSH 0.2.0-rc.1 与 0.3.0-rc.1 的安装、页面、槽位与玻璃回归均已通过。")),
+        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("对话区裁切")),
+        weT("：消息不再穿到输入框背后或压住底栏状态条，滚到底自动还原。")),
       React.createElement("p", { className: "we-update-notice__hint" },
         weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),
