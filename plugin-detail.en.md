@@ -13,7 +13,7 @@ Bring your local **Wallpaper Engine** Scene, Web and video wallpapers into the D
 
 ## Getting started
 
-Requirements: a **DSH 0.2 kernel**, **Node.js ≥ 22.12.0**, and Wallpaper Engine installed (only needed for WE wallpapers).
+Requirements: a **DSH 0.2 / 0.3 kernel** (including `0.2.0-rc.1+` and `0.3.0-rc.1+`), **Node.js ≥ 22.12.0**, and Wallpaper Engine installed (only needed for WE wallpapers).
 
 ```sh
 dsh plugin --profile web add dsh-plugin-wallpaper-engine
