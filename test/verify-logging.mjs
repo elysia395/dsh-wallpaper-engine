@@ -673,11 +673,63 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       '405=' + badMethod + ' 413=' + tooBig + ' 提示仍为 ' + notices.length);
   }
 
+  // ── R6c #270：路由级验证 —— 视频壁纸（只有 beat）冻结后真的落一行 client-silent ──
+  // 纯函数测完还不够：`appendDiagLine` 是否被调到、字段名对不对，只有驱动真处理器才看得见。
+  {
+    const { registerDiagRoutes } = await import('../lib/routes/diag.js');
+    const { EventEmitter } = await import('node:events');
+    const routes = [];
+    const diagLines = [];
+    const log = createLog({ error: () => {}, warn: () => {}, info: () => {} }, 'wallpaper-engine');
+    registerDiagRoutes(
+      { register: (entry) => { routes.push(entry); return () => {}; } },
+      {
+        disposers: [],
+        appendDiagLine: (kind, obj) => diagLines.push(kind + ':' + JSON.stringify(obj)),
+        base: '/wallpaper-engine',
+        log,
+        notice: () => {},
+      },
+    );
+    const route = routes.find((r) => r.path === '/wallpaper-engine/client-diag');
+    const post = (body) => {
+      const req = new EventEmitter();
+      req.method = 'POST';
+      req.url = '/wallpaper-engine/client-diag';
+      req.headers = {};
+      const res = new EventEmitter();
+      res.setHeader = () => {};
+      res.end = () => {};
+      res.statusCode = 200;
+      route.handler(req, res);
+      req.emit('data', Buffer.from(JSON.stringify(body)));
+      req.emit('end');
+    };
+    const beatLine = 'playing=true hidden=0 liveOn=0 watch=- fails=1';
+    const realNow = Date.now;
+    let clock = 1000;
+    Date.now = () => clock;
+    try {
+      post({ event: 'beat', detail: beatLine });
+      clock += 60000;
+      post({ event: 'beat', detail: beatLine });
+      clock += 90000; // 视频壁纸整窗冻结 90s 后恢复
+      post({ event: 'beat', detail: beatLine });
+    } finally { Date.now = realNow; }
+    const silent = diagLines.filter((line) => line.startsWith('client-silent:'));
+    check('R6c #270 路由级：视频壁纸冻结 90s 后，`/client-diag` 真的落一行 client-silent{gap,via=beat}',
+      silent.length === 1 && /"gap":90000/.test(silent[0]) && /"via":"beat"/.test(silent[0]),
+      'silent=' + JSON.stringify(silent));
+  }
+
   // ── R6 #270：客户端心跳的沉默判定（整页冻结在档案里的形状是「什么都没写」）──────
   {
-    const { clientSilenceGap, CLIENT_SILENT_MIN_MS, CLIENT_SILENT_MAX_MS } =
-      await import('../lib/routes/diag.js');
-    check('R6 #270 沉默窗口 [15s, 5min]：14 999ms 不记、15 000ms 记、5min 记、5min+1 不记',
+    const {
+      clientSilenceGap, clientSilenceEligible, clientSilenceStep,
+      CLIENT_SILENT_MIN_MS, CLIENT_SILENT_MAX_MS,
+      CLIENT_SILENT_BEAT_MIN_MS, CLIENT_SILENT_BEAT_MAX_MS,
+    } = await import('../lib/routes/diag.js');
+    check('R6 #270 live-fps 沉默窗口 [15s, 5min]：14 999ms 不记、15 000ms 记、5min 记、5min+1 不记',
       clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MIN_MS - 1) === 0
       && clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MIN_MS) === CLIENT_SILENT_MIN_MS
       && clientSilenceGap(1000, 1, 1000 + CLIENT_SILENT_MAX_MS) === CLIENT_SILENT_MAX_MS
@@ -687,6 +739,70 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
       clientSilenceGap(1000, 0, 1000 + 20000) === 0
       && clientSilenceGap(0, 1, 1000 + 20000) === 0
       && clientSilenceGap(0, 0, 1000 + 20000) === 0);
+
+    // #270 评审后续：视频 / 静态壁纸没有 live-fps，只能靠 60s 的 beat —— 独立窗口。
+    const gapBeat = (prevAt, now) => clientSilenceGap(prevAt, 1, now, CLIENT_SILENT_BEAT_MIN_MS, CLIENT_SILENT_BEAT_MAX_MS);
+    check('R6 #270 beat 通道 [90s, 10min]：89 999ms 不记、90 000ms 记、10min 记、10min+1 不记',
+      gapBeat(1000, 1000 + CLIENT_SILENT_BEAT_MIN_MS - 1) === 0
+      && gapBeat(1000, 1000 + CLIENT_SILENT_BEAT_MIN_MS) === CLIENT_SILENT_BEAT_MIN_MS
+      && gapBeat(1000, 1000 + CLIENT_SILENT_BEAT_MAX_MS) === CLIENT_SILENT_BEAT_MAX_MS
+      && gapBeat(1000, 1000 + CLIENT_SILENT_BEAT_MAX_MS + 1) === 0,
+      'min=' + CLIENT_SILENT_BEAT_MIN_MS + ' max=' + CLIENT_SILENT_BEAT_MAX_MS);
+
+    check('R6 #270 上拍资格按通道各自的字段判：beat 看 hidden=0、live-fps 看 playing=1',
+      clientSilenceEligible('beat', 'playing=true hidden=0 liveOn=0') === true
+      && clientSilenceEligible('beat', 'playing=false hold=标签页隐藏 hidden=1') === false
+      && clientSilenceEligible('live-fps', 'ui=60 rnd=60 cap=60 playing=1') === true
+      && clientSilenceEligible('live-fps', 'ui=-1 playing=0') === false
+      && clientSilenceEligible('beat', '') === false);
+
+    // 视频壁纸现场：只有 beat，冻结 90s 恢复后必须补一行 via=beat（旧实现是 0 行）。
+    {
+      const state = { 'live-fps': { at: 0, ok: 0 }, beat: { at: 0, ok: 0 } };
+      const first = clientSilenceStep(state, 'beat', 'playing=true hidden=0 liveOn=0', 1000);
+      const quiet = clientSilenceStep(state, 'beat', 'playing=true hidden=0 liveOn=0', 61000);
+      const frozen = clientSilenceStep(state, 'beat', 'playing=true hidden=0 liveOn=0', 151000);
+      check('R6 #270 视频壁纸冻结 90s：恢复后的第一拍补一行 client-silent via=beat',
+        first.gap === 0 && quiet.gap === 0 && frozen.gap === 90000 && frozen.via === 'beat',
+        'first=' + first.gap + ' quiet=' + quiet.gap + ' frozen=' + frozen.gap + ' via=' + JSON.stringify(frozen.via));
+    }
+
+    // 隐藏 4 分钟再回来：预期沉默，不许算成冻结。
+    {
+      const state = { 'live-fps': { at: 0, ok: 0 }, beat: { at: 0, ok: 0 } };
+      clientSilenceStep(state, 'beat', 'playing=true hidden=0', 0);
+      clientSilenceStep(state, 'play-state', 'tab-hidden', 30000);
+      const back = clientSilenceStep(state, 'beat', 'playing=true hidden=0', 270000);
+      check('R6 #270 negative control: tab-hidden 之后的长时间静默不算冻结（切走 4 分钟）',
+        back.gap === 0, 'gap=' + back.gap);
+    }
+
+    // 同一段沉默只记一次：live-fps 记过之后，紧接着的 beat 不许再记一遍。
+    {
+      const state = { 'live-fps': { at: 0, ok: 0 }, beat: { at: 0, ok: 0 } };
+      clientSilenceStep(state, 'live-fps', 'playing=1', 1000);
+      const fps = clientSilenceStep(state, 'live-fps', 'playing=1', 21000);
+      const beat = clientSilenceStep(state, 'beat', 'hidden=0', 61000);
+      check('R6 #270 同一段沉默不重复记账：live-fps 记过之后 beat 的下一拍不再记',
+        fps.gap === 20000 && fps.via === 'live-fps' && beat.gap === 0,
+        'fps=' + fps.gap + ' via=' + JSON.stringify(fps.via) + ' beat=' + beat.gap);
+    }
+
+    // 取证工具必须随 npm 包走：报告人没有 clone 仓库，只靠 raw URL 会在"下个版本才有"
+    // 这一点上反复踩坑（#270 评论 27 记录的正是这种来回）。
+    {
+      const pkg = JSON.parse(read('package.json'));
+      const files = Array.isArray(pkg.files) ? pkg.files : [];
+      const tool = 'tools/trace-freeze.mjs';
+      const src = read(tool);
+      check('R6b #270 trace-freeze.mjs 在 package.json 的 files 白名单里，且是可直接运行的脚本',
+        files.includes(tool) && src.startsWith('#!/usr/bin/env node'),
+        'tools/ 命中=' + files.filter((f) => /^tools\//.test(f)).join(',') + ' bytes=' + src.length);
+      check('R6b #270 trace-freeze.mjs 零依赖：只 import node: 内置模块、不用 require',
+        /^import \{[^}]*\} from "node:fs";/m.test(src)
+        && !/\brequire\s*\(/.test(src)
+        && !/from\s+"(?!node:)/.test(src));
+    }
   }
 }
 
