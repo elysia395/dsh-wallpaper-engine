@@ -175,7 +175,7 @@
     },
     w.preview
       ? React.createElement("img", {
-          src: w.preview, alt: w.title, loading: "lazy",
+          src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
           onError: (e) => { e.target.style.display = "none"; },
           onLoad: (e) => { e.target.style.opacity = "1"; },
         })
@@ -258,7 +258,7 @@
                 },
                 w.preview
                   ? React.createElement("img", {
-                      src: w.preview, alt: w.title, loading: "lazy",
+                      src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
                       onError: (e) => { e.target.style.display = "none"; },
                       onLoad: (e) => { e.target.style.opacity = "1"; },
                     })

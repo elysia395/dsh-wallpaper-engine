@@ -435,7 +435,9 @@ function teardownViolations(cleanupBody) {
     petLink: { dispose() {} },
     unsub() {}, unsubEffects() {},
     weSetLayerAttacher() {}, weSetRegistryListener() {},
-    layerUnsubs: new Map(), ocWatch: 0, urlWatch: 0, invWatch: 0, ocListeners: [],
+    layerUnsubs: new Map(), ocWatch: 0, urlWatch: 0, invWatch: 0, idleWatch: 0, ocListeners: [],
+    // #525：/idle 轮询的唤醒监听（cleanup 会逐条摘掉）与模块级「人离开」标志的复位。
+    idleWakeEvents: [], onIdleWake() {}, idleAwayActive: false,
     pageShowBound: false, pageHideBound: false, fontPageHideBound: false,
     backVisBound: false, warmBound: false, visBound: false, fontVisBound: false,
     onOcclusionChange() {}, onBackVisible() {}, onClientError() {}, onPageHideFlush() {},

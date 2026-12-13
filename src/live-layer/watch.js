@@ -415,11 +415,15 @@ function startLiveWatch(frame, wid) {
       liveFail("load");
       return;
     }
-    liveLog("tick", () => liveStateBrief("fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
-      + " running=" + (stats ? stats.running : "null") + " alive=" + alive
-      + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
-      + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?"))
-      , "info", true);
+    // #532 S3-2：隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
+    // （stall / 首帧 / 失联）照旧跑，只是不上报 —— 前台切回时 onVisible 会重置窗口。
+    if (typeof document === "undefined" || !document.hidden) {
+      liveLog("tick", () => liveStateBrief("fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
+        + " running=" + (stats ? stats.running : "null") + " alive=" + alive
+        + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
+        + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?"))
+        , "info", true);
+    }
     if (!watch.firstFrame) {
       if (liveFrameHasContent(frame)) {
         noteLayerContent(frame.parentNode?.querySelector("div.we-live-poster"));

@@ -38,7 +38,8 @@ function violations(src) {
   if (!/if\s*\(\s*selection\.pauseOnHidden\s*&&\s*hiddenHoldActive\s*\)/.test(src)) {
     out.push('occlusionReason 的 pauseOnHidden 分支没有读 hiddenHoldActive');
   }
-  const reasonBody = /function\s+occlusionReason\s*\(\s*\)\s*\{([\s\S]{0,600}?)\n\}/.exec(src);
+  // 窗口 900：函数体随 #525 多了一条「人离开」分支（651 字符），仍是「一屏内能定位到函数尾」的上界。
+  const reasonBody = /function\s+occlusionReason\s*\(\s*\)\s*\{([\s\S]{0,900}?)\n\}/.exec(src);
   if (!reasonBody) out.push('定位不到 occlusionReason 函数体');
   else if (/document\.hidden/.test(reasonBody[1])) {
     out.push('occlusionReason 仍直接读 document.hidden（防抖被绕过）');

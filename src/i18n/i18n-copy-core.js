@@ -75,6 +75,7 @@ const WE_I18N_EN_CORE = {
   "更改失败：{error}": "Change failed: {error}",
   "保存失败：{error}": "Save failed: {error}",
   "标签页隐藏(pauseOnHidden)": "Tab hidden (pauseOnHidden)",
+  "人离开(空闲)": "Away (idle)",
   "窗口失焦(pauseOnBlur)": "Window unfocused (pauseOnBlur)",
   "窗口被完全遮挡(pauseOnOcclusion)": "Window fully occluded (pauseOnOcclusion)",
   "电池供电(pauseOnBattery)": "On battery (pauseOnBattery)",

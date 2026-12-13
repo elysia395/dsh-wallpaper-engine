@@ -337,7 +337,7 @@
       React.createElement("span", { className: "we-qp__item-thumb" },
         w.preview
           ? React.createElement("img", {
-              src: w.preview, alt: "", loading: "lazy",
+              src: w.preview, alt: "", loading: "lazy", decoding: "async",
               onError: (e) => { e.target.style.display = "none"; },
               onLoad: (e) => { e.target.style.opacity = "1"; },
             })
@@ -376,7 +376,7 @@
     },
       w.preview
         ? React.createElement("img", {
-            src: w.preview, alt: "", loading: "lazy",
+            src: w.preview, alt: "", loading: "lazy", decoding: "async",
             onError: (e) => { e.target.style.display = "none"; },
             onLoad: (e) => { e.target.style.opacity = "1"; },
           })
@@ -825,7 +825,7 @@
       ? React.createElement("img", {
           // 封面经宿主同源代理（CSP 只放行同源 img）。
           src: apiUrl("/workshop/preview?u=" + encodeURIComponent(it.previewUrl)),
-          alt: "", loading: "lazy",
+          alt: "", loading: "lazy", decoding: "async",
           // 默认 opacity:0，靠 onLoad 置 1 淡入（漏了会永远空白）。
           onLoad: (e) => { e.target.style.opacity = "1"; },
           onError: (e) => { e.target.style.display = "none"; },

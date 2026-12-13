@@ -123,6 +123,10 @@ function installLiveDiagnostics() {
   try {
     if (typeof setInterval === "function") {
       const beatTimer = setInterval(function () {
+        // #532 S3-2：页面隐藏时不再打心跳 —— 后台标签页里这条只换来每小时 60 次
+        // `/diag` 像素请求（每次 `new Image()`），对"事后回看现场"没有增量信息：
+        // 隐藏期的 play-state 行已经由上面的 visibilitychange 留痕。
+        if (doc.hidden) return;
         const w = liveWatch;
         liveLog("beat", liveStateBrief("id=" + (selection.id || "-")
           + " liveOn=" + (selection.sceneLiveActive ? 1 : 0)

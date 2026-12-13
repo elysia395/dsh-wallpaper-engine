@@ -435,7 +435,7 @@ function renderWorkshopResults(ctx, zh) {
         ? React.createElement("img", {
             // 封面经宿主同源代理：DSH GUI 的 CSP 只放行同源 img，Steam CDN 直链会被拦。
             src: apiUrl("/workshop/preview?u=" + encodeURIComponent(it.previewUrl)),
-            alt: it.title, loading: "lazy",
+            alt: it.title, loading: "lazy", decoding: "async",
             // `.we-picker__card img` 默认 opacity:0，靠 onLoad 置 1 淡入 —— 漏了它图片
             // 即使加载成功也永远不可见（空白卡）。onError 隐藏坏图。
             onLoad: (e) => { e.target.style.opacity = "1"; },

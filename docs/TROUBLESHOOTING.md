@@ -285,12 +285,13 @@ Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
 
 | 环境变量 | 作用 | 默认 |
 | --- | --- | --- |
-| `DSH_WE_PREVIEW_CONCURRENCY` | 缩略图并发生成闸（clamp 1–8） | 2 |
+| `DSH_WE_PREVIEW_CONCURRENCY` | 缩略图并发生成闸（clamp 1–8） | 1 |
 | `DSH_WE_PREVIEW_WARM=0` | 关掉后台缩略图预热 | 开启 |
 | `DSH_WE_PREVIEW_WARM_GAP_MS` | 预热每张**真生成**后的呼吸间隔（0–5000 ms） | 100 |
 | `DSH_WE_PREVIEW_WARM_MAX` | 单轮预热条目上限（0 = 不设限） | 512 |
+| `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1` | 缩略图生成失败时回原图（默认关闭：回 404，卡片空着） | 关闭 |
 
-想更快清完冷缓存，把 `DSH_WE_PREVIEW_CONCURRENCY` 调到 4–8；想彻底不让后台碰 ffmpeg，用
+想更快清完冷缓存，把 `DSH_WE_PREVIEW_CONCURRENCY` 调到 4–8（默认 1 是为了把冷缓存滚动时的 CPU 峰值压在 50% 以下，代价只是首批略慢）；想彻底不让后台碰 ffmpeg，用
 `DSH_WE_PREVIEW_WARM=0`。缩略图缓存在 `<插件数据目录>/thumbs`，删掉它只会让缩略图下次重新生成。
 
 ## 帧率上限与媒体桥：ffmpeg 供给、转码超时与调试开关
