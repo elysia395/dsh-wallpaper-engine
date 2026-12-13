@@ -5,7 +5,7 @@
 
 ### Current version requirements
 
-The suite requires **Node.js >=22.12.0 and DSH 0.2 (including 0.2.0-rc.1/rc.2)** and no longer contains a bundled pet or Electron. DSH 0.1 is outside the supported range. **Version floors are governed by `engines` in `package.json`** (`engines.node` / `engines.dsh`).
+The suite requires **Node.js >=22.12.0 and DSH 0.2/0.3 (including 0.2.0-rc.1+ and 0.3.0-rc.1+)** and no longer contains a bundled pet or Electron. DSH 0.1 is outside the supported range. **Version floors are governed by `engines` in `package.json`** (`engines.node` / `engines.dsh`).
 
 Close the host, update the entire checkout, and rerun the [source installer](../../README.en.md#quick-start). Registry package-name commands cannot fetch unpublished changes. The npm channel only applies after all nine release packages have been published.
 
@@ -15,7 +15,7 @@ Older upgrade steps are in [`CHANGELOG.md`](./CHANGELOG.md); installation and up
 
 ### The correct update order
 
-1. **Bring the DSH kernel to the `engines.dsh` floor in `package.json` first** (currently the DSH 0.2 kernel, including 0.2.0-rc.1/rc.2): on the official desktop (DeepSeek Harness) check for updates via the top-bar version info, or grab the installer from [GitHub Releases](https://github.com/anywhere-labs/dsh-desktop/releases);
+1. **Bring the DSH kernel to the `engines.dsh` floor in `package.json` first** (currently the DSH 0.2/0.3 kernel, including 0.2.0-rc.1+ and 0.3.0-rc.1+): on the official desktop (DeepSeek Harness) check for updates via the top-bar version info, or grab the installer from [GitHub Releases](https://github.com/anywhere-labs/dsh-desktop/releases);
 2. **Then update this plugin**: `dsh plugin --profile web add dsh-plugin-wallpaper-engine` (or click update in the plugin market);
 3. **dsh-better-sidebar has no version requirement**: if installed, bringing it to the latest (`dsh plugin --profile web add dsh-better-sidebar@latest`) is still a good idea.
 

@@ -24,7 +24,7 @@
 ### 安装前准备
 
 - Windows、macOS 或 Linux 上能正常运行的 DSH。
-- **DSH 内核**：安装门槛看 `package.json` 的 `engines.dsh`（0.2 线可装；桌面应用版本号与内核版本号不是一回事）。
+- **DSH 内核**：安装门槛看 `package.json` 的 `engines.dsh`（0.2 线与 0.3 线均可装；桌面应用版本号与内核版本号不是一回事）。
 - **Node.js（下限见 `package.json` 的 `engines.node`）、pnpm 和目标宿主的 DSH CLI**。
 - 目标 DSH 的**数据目录**和 **profile**。网页版通常是 `web`；桌面版为 `desktop`。数据目录从目标应用确认，不要照猜 `~/.dsh`。
 - 下载并解压本仓库的完整源码，不要只下载主包、某个子目录或临时链接。
