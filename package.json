@@ -153,6 +153,7 @@
     "README.beginner.md",
     "plugin-detail.zh.md",
     "plugin-detail.en.md",
+    "tools/trace-freeze.mjs",
     "locale/"
   ],
   "dsh": {
