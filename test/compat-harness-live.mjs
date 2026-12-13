@@ -23,6 +23,8 @@
  *   ⑤ harness 日志无 `plugin tree failed to load`，且探活后进程仍存活。
  *   ⑥ **通道自证**（`--channel tarball`）：装进去的入口是**真目录**（不是软链）⇒ 跑的是发布产物；
  *      且安装输出里**没有** `peer validation failed` / `does not resolve from the installation closure`。
+ *   ⑦ **版本门禁**（tarball）：用安装闭包里的真实 semver 验证 `engines.dsh` 接受 0.2/0.3 rc、
+ *      拒绝 0.4 rc，且 React peer 同时接受 18.3.1 与 19.3.1。
  *
  * ── 两条安装通道（`--channel link|tarball`，默认 `link`）──────────────────────────
  *   · `link:`（默认，历史通道）：把**工作区**软链进 profile ⇒ 跑的是工作区里的文件。
@@ -265,6 +267,24 @@ async function main() {
       peerFail ? tail(add.out) : undefined);
     check('安装输出无"不在安装闭包里"的未解析依赖', !unresolved,
       unresolved ? tail(add.out) : undefined);
+
+    // 版本门禁与 React peer 必须用真实 semver 求值；这里不复刻 semver，避免测试与宿主分叉。
+    let semver;
+    try { semver = hostRequire('semver'); } catch { /* 下方给出可读失败 */ }
+    if (!check('安装闭包内可解析 semver（版本门禁判据可用）', Boolean(semver))) return;
+    const installedManifest = JSON.parse(readFileSync(join(profileNm, 'package.json'), 'utf8'));
+    const dshRange = installedManifest.engines?.dsh;
+    const reactRange = installedManifest.peerDependencies?.react;
+    check('engines.dsh 接受 DSH 0.2.0-rc.1',
+      typeof dshRange === 'string' && semver.satisfies('0.2.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 接受 DSH 0.3.0-rc.1',
+      typeof dshRange === 'string' && semver.satisfies('0.3.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 拒绝未支持的 DSH 0.4.0-rc.1',
+      typeof dshRange === 'string' && !semver.satisfies('0.4.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('React peer 同时接受 18.3.1 与 19.3.1',
+      typeof reactRange === 'string'
+        && semver.satisfies('18.3.1', reactRange, { includePrerelease: true })
+        && semver.satisfies('19.3.1', reactRange, { includePrerelease: true }), reactRange);
   } else {
     // link 通道：入口应当**就是**工作区那一份（软链 / junction 都算）。
     check('通道自证：link 通道装的就是工作区那一份（realpath 相同）',

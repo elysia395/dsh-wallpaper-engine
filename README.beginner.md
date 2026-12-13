@@ -130,7 +130,7 @@ This guide covers a **source deployment**, not the published npm version. The cu
 
 ### Prepare and install
 
-You need a working **DSH kernel** within the ranges declared in `package.json`'s `engines` (the 0.2 line qualifies), plus **Node.js** (range: `engines.node`), pnpm, the target host's CLI, and its actual data-directory / profile identifiers. Wallpaper Engine is optional if you use custom images / videos. Application wallpapers are unsupported.
+You need a working **DSH kernel** within the ranges declared in `package.json`'s `engines` (the 0.2 and 0.3 lines qualify), plus **Node.js** (range: `engines.node`), pnpm, the target host's CLI, and its actual data-directory / profile identifiers. Wallpaper Engine is optional if you use custom images / videos. Application wallpapers are unsupported.
 
 1. Download and extract the complete repository source; do not use only the main package, a subpackage or temporary links.
 2. Fully close the target DSH host. Open a terminal in the folder containing `package.json`.

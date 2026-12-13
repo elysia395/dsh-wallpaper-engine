@@ -10,7 +10,7 @@
  *   ① 首页（引导弹窗消完、会话未开）：插件 client 活着（主样式标签在场、内容是当前
  *      CSS）、body 玻璃锚点与 --we-* 变量落位、我们自己的 UI 入口（拉绳）在场；
  *   ② 会话页：点得到「新建会话」且 `main.conversation` / `rightbar` slot 真的挂出来
- *      （第二页可达），插件样式与错误卫生在换页后仍成立；
+ *      （第二页可达），插件自己的 `sidebar.right.pane.tab` 槽位也已注册，插件样式与错误卫生在换页后仍成立；
  *   ③ 设置页（**核心探针**）：设置 dialog 的 `:has([data-slot="settings.section"])`
  *      锚点在场，且它身上的**计算样式是我们的** —— backdrop blur、独有 sheen 渐变、
  *      `--dsw-alias-bg-layer-1` 被我们替换成 --we-glass-color 的值。harness 改了
@@ -450,6 +450,11 @@ async function main() {
       const slots = new Set([...document.querySelectorAll('[data-slot]')].map((el) => el.getAttribute('data-slot')));
       return slots.has('main.conversation') && slots.has('rightbar') ? 1 : 0;
     })()`, 12000, 400));
+    flow.wallpaperTabSlot = Boolean(await waitEv(`(() => {
+      const slots = new Set([...document.querySelectorAll('[data-slot]')].map((el) => el.getAttribute('data-slot')));
+      return slots.has('sidebar.right.pane.tab') ? 1 : 0;
+    })()`, 8000, 400));
+    check('壁纸右栏 tab 的 sidebar.right.pane.tab 槽位注册成功', flow.wallpaperTabSlot);
     flow.blockersAfterSession = await dismissBlockers(2);
 
     // 右栏 panel（在场才判）：harness 内部状态门控，缺席只记信息。

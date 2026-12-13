@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {
     "node": ">=22.12.0",
-    "dsh": ">=0.2.0-rc.1"
+    "dsh": "^0.2.0-rc.1 || ^0.3.0-rc.1"
   },
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -234,7 +234,7 @@
     "@deepseek-ai/dsh-client-runtime": ">=0.1.5-rc.1",
     "@deepseek-ai/dsh-client-ui-slots": ">=0.1.5-rc.1",
     "@deepseek-ai/dsh-host-webserver": ">=0.1.5-rc.1",
-    "react": "^19.3.1"
+    "react": "^18.2.0 || ^19.3.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-client-runtime": {
