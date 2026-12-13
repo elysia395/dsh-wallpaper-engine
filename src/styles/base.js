@@ -237,11 +237,13 @@ const CSS_BASE = `
      ⚠️ 只挂这一个：它已经包住整段消息流；再加祖先会按 alpha 叠层（同一档会显得更重）。 */
   /* 对话列的两块可见面：消息滚动容器 + 会话头（含页签条）。头部类名带哈希，不能钉；
      用 header:has([data-conversation-tabs]) 锁定「带页签条的那个 header」。
-     两块是兄弟关系，不会叠 alpha。 */
-  body[data-we-wallpaper] :is(
-    [data-conversation-scroll],
-    header:has([data-conversation-tabs])
-  ) {
+     两块是兄弟关系，不会叠 alpha。
+     #531：拆成两条独立规则 —— 会话头那条的 subject 是 header，聊天流更新不在它的
+     后代里；拆开后它也不会被热路径守卫误判成「消息流作用域内的 :has()」。 */
+  body[data-we-wallpaper] [data-conversation-scroll] {
+    background-color: color-mix(in srgb, var(--we-chat-veil-base) calc(var(--we-chat-veil, 0) * 100%), transparent);
+  }
+  body[data-we-wallpaper] header:has([data-conversation-tabs]) {
     background-color: color-mix(in srgb, var(--we-chat-veil-base) calc(var(--we-chat-veil, 0) * 100%), transparent);
   }
   /* 玻璃行**关掉**时右栏回宿主原生底（ADR-0010 D2）。
@@ -317,8 +319,10 @@ const CSS_BASE = `
      （#459）：:has() 只看存在、不看可见性，而宿主把**每个已挂载会话**的右栏面板都留在 DOM 里
      （非当前会话只是被祖先 hidden）。切到别的会话后，旧会话那份仍带 -open ⇒ 当前会话的
      对话列被一起隐藏。全屏是**当前会话的呈现态**，唯一可靠信号是宿主 AppFrame 上的
-     data-rightbar-fullscreen（src/client/rope-dock.js 也用它判「全屏中不做过渡」）。 */
-  body:has([data-rightbar-fullscreen]) [data-slot="main.conversation"] {
+     data-rightbar-fullscreen（src/client/rope-dock.js 也用它判「全屏中不做过渡」）。
+     #531：AppFrame 是对话列的祖先 ⇒ 直接写普通后代选择器；旧写法 body:has([data-rightbar-fullscreen])
+     的 subject 是 body，消息流每帧都在重算整页的 :has() 子树失效。 */
+  body [data-rightbar-fullscreen] [data-slot="main.conversation"] {
     visibility: hidden !important;
   }
 

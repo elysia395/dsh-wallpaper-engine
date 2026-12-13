@@ -233,6 +233,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-glass-hot-path.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-glass-boot-hold.mjs",
           "args": [],
           "tier": "hard",
@@ -1351,6 +1359,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-glass-code-banner.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-glass-hot-path.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

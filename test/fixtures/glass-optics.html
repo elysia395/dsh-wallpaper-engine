@@ -196,6 +196,7 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  document.body.setAttribute('data-we-thinking-glass','');
  document.body.setAttribute('data-we-table-readability','');
  const tableWrap=document.createElement('div');
+ tableWrap.setAttribute('data-we-table-wrap',''); // #531：glass-hot-dom 的运行时镜像在夹具里手工给出
  tableWrap.style.cssText='position:fixed;left:560px;top:350px;width:340px;overflow-x:auto;overscroll-behavior-x:contain';
  tableWrap.tabIndex=0;
  tableWrap.innerHTML='<table style="width:240px;margin-inline-start:38px;max-width:none;border-collapse:collapse"><thead><tr><th>Title</th><th>Details</th></tr></thead><tbody><tr><td><code>table code</code></td><td>Body</td></tr></tbody></table>';
@@ -277,6 +278,9 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  document.body.append(codeScroll);
  const codeBlock=codeScroll.querySelector('.md-code-block');
  const banner=codeBlock.firstElementChild;
+ // #531：吸顶条的 :has() 已改为 glass-hot-dom 维护的运行时镜像；夹具手写同形标记。
+ banner.setAttribute('data-we-code-banner-wrap','');
+ codeBlock.setAttribute('data-we-code-banner-block','');
  const insideCode=(x,y)=>codeBlock.contains(document.elementFromPoint(x,y));
  function checkRoundedCorners(top, mode) {
    const {left,right}=codeBlock.getBoundingClientRect();

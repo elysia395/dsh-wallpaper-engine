@@ -267,9 +267,11 @@ console.log('INFO | H2 其它被上色的宿主容器（需各自核对"关闭�
 // 右栏全屏时必须 `visibility: hidden !important`，且该规则不依赖本插件门控属性（玻璃行关掉也要成立）。
 // ⚠️ #459：判据的锚点必须是**当前会话的呈现态**（宿主 AppFrame 的 data-rightbar-fullscreen），
 //    不能用 per-session 面板的 -open —— 宿主保留每个已挂载会话的面板，切会话后会误伤当前会话。
+//    #531：AppFrame 是对话列的祖先 ⇒ 规则写成普通后代选择器（body [data-rightbar-fullscreen]
+//    [data-slot="main.conversation"]），不再用 subject 为 body 的 :has() 触发整页子树失效。
 // 两条负对照：删掉规则 / 把属性名改错 都必须判红。
 {
-  const SCOPE = /body:has\(\[data-rightbar-fullscreen\]\)/;
+  const SCOPE = /body \[data-rightbar-fullscreen\] \[data-slot="main\.conversation"\]/;
   const ruleRe = /([^{}]*\[data-slot="main\.conversation"\][^{}]*)\{([^}]*)\}/g;
   const collect = (css) => {
     const out = [];

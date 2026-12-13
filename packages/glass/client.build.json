@@ -49,6 +49,16 @@
       ]
     },
     {
+      "file": "src/glass-hot-dom.js",
+      "why": "消息热路径 :has() 状态镜像（issue #531）：把代码块吸顶条 / 表格包装 / Bash 工具卡 / VCP 代码块 / 会话预览行与设置窗遮罩清零判据在插件侧维护成 data-we-* 属性，供玻璃 CSS 用普通属性选择器匹配，避免流式输出期间整页子树失效",
+      "markers": [
+        "const WE_HOT_CODE_BANNER_WRAP = \"data-we-code-banner-wrap\";",
+        "function weHotScan(root) {",
+        "function syncGlassHotDom() {",
+        "function disposeGlassHotDom() {"
+      ]
+    },
+    {
       "file": "src/glass-layer.js",
       "why": "玻璃行为层（ADR-0016 第三刀新落点）：主包 src/effects.js 的玻璃段（全局玻璃量 / 染色地板写入 / 思考块门控 / 胶囊 / 侧栏跟随 / 软渲染钩子）+ clearEffects 的玻璃摘除清单逐字迁入，组成 registerLayerHooks('glass') 的 sync/dispose；detectSoftwareRender 随之从主包 src/client.js 迁入",
       "markers": [
