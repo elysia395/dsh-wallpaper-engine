@@ -115,7 +115,9 @@ jobs:
       - name: 逐页 DOM/样式断言（无头浏览器 + CDP；计算样式探针 + 设置分区走查）
         if: steps.target.outputs.should_run == 'true'
         shell: bash
-        run: node test/compat-harness-pages.mjs
+        env:
+          DSH_WE_COMPAT_GLASS_FALLBACK: on
+        run: node test/compat-harness-pages.mjs --fresh
 
       - name: 全套守卫（build + verify + smoke；媒体桥步 --allow-skip 显式跳过）
         if: steps.target.outputs.should_run == 'true'

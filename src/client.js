@@ -26,6 +26,12 @@ const React = require("react");
 // client module loader (see @deepseek-ai/dsh-client-web), so out-of-tree client
 // bundles can require it just like "react".
 const ReactDOM = require("react-dom");
+// DSH 0.3 将 createRoot 拆到 react-dom/client；0.2 的共享 react-dom 仍直接暴露它。
+// 新入口优先，旧宿主保持回退，避免一次升级把拉绳与悬浮窗整族静默关掉。
+const ReactDOMClient = (() => {
+  try { return require("react-dom/client"); }
+  catch { return ReactDOM; }
+})();
 
 const SETTINGS_KEY = "dsh-wallpaper-engine:selection";
 // Host-sourced settings: the same-origin route the browser half uses to read

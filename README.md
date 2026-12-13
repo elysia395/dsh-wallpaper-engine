@@ -85,7 +85,7 @@ Application（应用）类壁纸需要启动第三方程序，**不支持**，�
 
 <h2 id="快速开始"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-start-dark.png"><img src="assets/readme/section-start-light.png" alt="快速开始" width="1440"></picture></h2>
 
-前置：**Node.js >= 22.12.0**、**DSH 0.2 内核**（含 `0.2.0-rc.1/rc.2`）与 **pnpm**。安装前完全退出 DSH。
+前置：**Node.js >= 22.12.0**、**DSH 0.2/0.3 内核**（含 `0.2.0-rc.1+` 与 `0.3.0-rc.1+`）与 **pnpm**。安装前完全退出 DSH。
 
 **npm（推荐）**
 

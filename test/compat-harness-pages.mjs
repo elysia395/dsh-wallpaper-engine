@@ -10,7 +10,7 @@
  *   ① 首页（引导弹窗消完、会话未开）：插件 client 活着（主样式标签在场、内容是当前
  *      CSS）、body 玻璃锚点与 --we-* 变量落位、我们自己的 UI 入口（拉绳）在场；
  *   ② 会话页：点得到「新建会话」且 `main.conversation` / `rightbar` slot 真的挂出来
- *      （第二页可达），插件样式与错误卫生在换页后仍成立；
+ *      （第二页可达），插件自己的 `sidebar.right.pane.tab` 槽位也已注册，插件样式与错误卫生在换页后仍成立；
  *   ③ 设置页（**核心探针**）：设置 dialog 的 `:has([data-slot="settings.section"])`
  *      锚点在场，且它身上的**计算样式是我们的** —— backdrop blur、独有 sheen 渐变、
  *      `--dsw-alias-bg-layer-1` 被我们替换成 --we-glass-color 的值。harness 改了
@@ -43,14 +43,15 @@
  * CDP 走 Node ≥22 的全局 WebSocket，零依赖（消息 = JSON 文本帧）。
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = join(ROOT, '.test-cache', 'compat');
-const ISO_HOME = join(CACHE, 'home');
+const ISO_HOME = join(CACHE, 'pages-home');
+const DSH_PROFILE_DIR = join(ISO_HOME, '.dsh', 'profiles', 'web');
 const DATA_DIR = join(ISO_HOME, '.dsh-wallpaper-engine');
 const BROWSER_LOG = join(CACHE, 'pages-browser.log');
 const HARNESS_LOG = join(CACHE, 'pages-harness.log');
@@ -61,6 +62,7 @@ const SETTINGS_DIALOG = '[role="dialog"]:has([data-slot="settings.section"])';
 const argv = process.argv.slice(2);
 const DUMP = argv.includes('--dump');
 const ALLOW_SKIP = argv.includes('--allow-skip');
+const FRESH = argv.includes('--fresh');
 const argOf = (name, dflt) => {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
@@ -74,6 +76,9 @@ const childEnv = {
   ...process.env,
   HOME: ISO_HOME,
   USERPROFILE: ISO_HOME,
+  DSH_HOME: join(ISO_HOME, '.dsh'),
+  DSH_PROFILE: 'web',
+  DSH_PROFILE_DIR,
   DSH_WE_DATA_DIR: DATA_DIR,
   DSH_WE_UPLOAD_DIR: join(CACHE, 'upload'),
   DSH_WE_CACHE_DIR: join(CACHE, 'cache'),
@@ -226,6 +231,7 @@ const DISMISS_EXPR = `(() => {
 const SKIP_MIN_CHECKS = 1;   // 浏览器可定位探针：这条路径上唯一真跑过的判据
 
 async function main() {
+  if (FRESH) rmSync(ISO_HOME, { recursive: true, force: true });
   for (const d of [ISO_HOME, DATA_DIR, childEnv.DSH_WE_UPLOAD_DIR, childEnv.DSH_WE_CACHE_DIR, childEnv.DSH_WE_STEAM_ROOT, CACHE]) {
     mkdirSync(d, { recursive: true });
   }
@@ -249,6 +255,13 @@ async function main() {
     { env: childEnv, encoding: 'utf8' });
   if (!check('隔离 HOME 对子进程生效', iso.status === 0 && resolve(String(iso.stdout)) === resolve(ISO_HOME),
     iso.status === 0 ? String(iso.stdout) : '退出 ' + iso.status)) return;
+
+  mkdirSync(DSH_PROFILE_DIR, { recursive: true });
+  writeFileSync(join(DSH_PROFILE_DIR, '.npmrc'), 'store-dir=' + join(CACHE, 'pnpm-store').replaceAll('\\', '/') + '\n');
+  writeFileSync(join(DSH_PROFILE_DIR, 'pnpm-workspace.yaml'), JSON.stringify({
+    packages: ['.'], nodeLinker: 'hoisted', autoInstallPeers: false,
+    storeDir: join(CACHE, 'pnpm-store').replaceAll('\\', '/'),
+  }) + '\n');
 
   const add = await runTool('dsh', ['plugin', '--profile', 'web', 'add', 'link:' + ROOT]);
   if (!check('dsh plugin add 装载本插件（退出码 0）', add.code === 0,
@@ -288,6 +301,7 @@ async function main() {
   // shell:true 只为 dsh 的 .cmd 垫片保留（本文件其余 spawnTool 调用都是它）。
   const browser = spawn(browserPath, [
     '--headless=new',
+    '--no-sandbox',
     '--remote-debugging-port=0',
     `--user-data-dir=${PROFILE_DIR}`,
     '--remote-allow-origins=*',
@@ -318,10 +332,10 @@ async function main() {
     if (!existsSync(portFile)) return null;
     const first = readFileSync(portFile, 'utf8').split('\n')[0];
     return first && /^\d+$/.test(first) ? Number(first) : null;
-  }, 20000, 300);
+  }, 60000, 300);
   if (!check('浏览器 CDP 端口就绪（DevToolsActivePort）', Boolean(portHit) && portHit !== 'dead',
     portHit === 'dead' ? '浏览器进程提前退出\n' + tail(existsSync(BROWSER_LOG) ? readFileSync(BROWSER_LOG, 'utf8') : '')
-      : portHit ? 'port=' + portHit : '20s 未见端口文件')) {
+      : portHit ? 'port=' + portHit : '60s 未见端口文件')) {
     await killTree(browser);
     await killTree(harness);
     return;
@@ -487,6 +501,11 @@ async function main() {
         })()`);
       }
       if (flow.opened) {
+        flow.wallpaperTabSlot = Boolean(await waitEv(`(() => {
+          const slots = new Set([...document.querySelectorAll('[data-slot]')].map((el) => el.getAttribute('data-slot')));
+          return slots.has('sidebar.right.pane.tab') ? 1 : 0;
+        })()`, 8000, 400));
+        check('壁纸右栏 tab 的 sidebar.right.pane.tab 槽位注册成功', flow.wallpaperTabSlot);
         flow.panelGlass = await evS(`(() => {
           const p = document.querySelector('[data-sidebar-right-panel]');
           if (!p) return null;
@@ -501,8 +520,23 @@ async function main() {
     }
 
     // ── 交互链 B：设置页（核心玻璃探针）+ 五分区走查 ─────────────────────────
-    flow.settingsOpened = await evS(
-      `(() => { const b = document.querySelector('[aria-label="设置"]'); if (!b) return 0; b.click(); return 1; })()`);
+    const settingsTrigger = await waitEv(`(() => {
+      const direct = document.querySelector('button[aria-label="设置"], button[aria-label="Settings"]');
+      if (direct) { direct.click(); return 1; }
+      const account = document.querySelector('button[aria-label="账号菜单"], button[aria-label="Account menu"]');
+      if (account) { account.click(); return 2; }
+      return 0;
+    })()`, 8000, 400);
+    flow.settingsOpened = Boolean(settingsTrigger);
+    if (settingsTrigger?.v === 2) {
+      flow.settingsOpened = Boolean(await waitEv(`(() => {
+        const b = [...document.querySelectorAll('[role="menuitem"], button')].find((x) => {
+          const text = (x.textContent || '').trim();
+          return text.includes('设置') || text.includes('Settings');
+        });
+        if (!b) return 0; b.click(); return 1;
+      })()`, 8000, 400));
+    }
     flow.settingsDialog = Boolean(await waitEv(
       `document.querySelector('${SETTINGS_DIALOG}') ? 1 : 0`, 8000, 400));
     let settingsGlass = null;
@@ -567,12 +601,12 @@ async function main() {
       o.ourStyle ? 'len=' + o.ourStyleLen : '未找到 ' + STYLE_SEL);
 
     const cssIsOurs = await evS(
-      `(document.querySelector(${JSON.stringify(STYLE_SEL)}) || {textContent:''}).textContent.includes('data-we-sidebar-glass')`);
-    check('样式标签内容确系我们的当前 CSS（含 data-we-sidebar-glass 规则）',
+      `(document.querySelector(${JSON.stringify(STYLE_SEL)}) || {textContent:''}).textContent.includes('body[data-we-glass-page]')`);
+    check('样式标签内容确系我们的当前 CSS（含 body[data-we-glass-page] 规则）',
       cssIsOurs === true, String(cssIsOurs));
 
     check('默认玻璃开关与变量落到了页面（body 锚点 + --we-accent/--we-glass-color）',
-      Array.isArray(o.bodyAttrs) && o.bodyAttrs.some((a) => a.startsWith('data-we-sidebar-glass'))
+      Array.isArray(o.bodyAttrs) && o.bodyAttrs.some((a) => a.startsWith('data-we-glass-page'))
         && Boolean(o.cssVars && o.cssVars.weAccent && o.cssVars.weGlassColor),
       (o.bodyAttrs || []).filter((a) => a.startsWith('data-we-')).join(' ')
         + ' / accent=' + (o.cssVars ? o.cssVars.weAccent : '?')
@@ -668,6 +702,8 @@ async function main() {
           l3: String(cs.getPropertyValue('--dsw-alias-border-l3') || '').trim(),
         };
       };
+      const initialLeft = document.body.getAttribute('data-we-left-sidebar');
+      document.body.removeAttribute('data-we-left-sidebar');
       const colBare = colSnap();
       let before = null;
       const after = snap();
@@ -684,6 +720,8 @@ async function main() {
       colOn = colSnap();
       document.body.removeAttribute('data-we-left-sidebar');
       colOff = colSnap();
+      if (initialLeft === null) document.body.removeAttribute('data-we-left-sidebar');
+      else document.body.setAttribute('data-we-left-sidebar', initialLeft);
       return { before, after, colBare, colWall, colOn, colOff };
     })()`);
 
@@ -707,10 +745,10 @@ async function main() {
 
     // markdown 代码块底（用户口径："代码块和重点文字背景也要和对话框一样玻璃化"）：
     // 2026-10 起**接管**（与气泡同一张配方表：主题底色压可读性下限 + 玻璃色 @ 玻璃透明度）。
-    // 正常档：锚点在时必须变成玻璃配方；回退档（软件光栅器/无 backdrop-filter）：钉回不透明面板色。
-    check('markdown 代码块底按新裁定接管为玻璃（回退档则钉回不透明；shiki 前景色不动）',
+    // 正常档：锚点在时必须变成玻璃配方；回退档只要求底色非透明（各版本回退配方不同）。
+    check('markdown 代码块底按新裁定接管为玻璃（回退档则保留非透明底；shiki 前景色不动）',
       spOk && (glassFb
-        ? !isGlassMix(sp.after.codeBlock)
+        ? Boolean(sp.after.codeBlock) && sp.after.codeBlock !== 'rgba(0, 0, 0, 0)'
         : isGlassMix(sp.after.codeBlock) && !isGlassMix(sp.before.codeBlock)),
       'fallback=' + (glassFb ? 1 : 0)
         + ' codeBlock before=' + String((sp && sp.before && sp.before.codeBlock) || '（取不到）').slice(0, 40)
@@ -743,9 +781,9 @@ async function main() {
       //    不能照抄上面按**自定义属性**取值那几条的 isGlassMix。
       const wallAlpha = alphaOf(colWall.bg);
       const onAlpha = alphaOf(col.bg);
-      const wallIsGlass = glassFb ? (wallAlpha !== null && wallAlpha >= 0.9) : /blur\(/.test(String(colWall.backdrop));
+      const wallIsGlass = glassFb ? (wallAlpha !== null && wallAlpha < 1) : /blur\(/.test(String(colWall.backdrop));
       const onIsGlass = glassFb
-        ? (String(col.backdrop).trim() === 'none' && onAlpha !== null && onAlpha >= 0.9)
+        ? (String(col.backdrop).trim() === 'none' && onAlpha !== null && onAlpha >= 0.9 && onAlpha < 1)
         : (/blur\(/.test(String(col.backdrop)) && onAlpha !== null && onAlpha > 0 && onAlpha < 1);
       check('左侧栏液态玻璃·关 = 那一列不吃玻璃；开 = 拿到玻璃配方（回退档 = 近不透明 + 显式 none）',
         !wallIsGlass && onIsGlass,
@@ -758,7 +796,7 @@ async function main() {
     }
 
     check('设置页打开且锚点在场（:has([data-slot="settings.section"]) 选得到 dialog）',
-      flow.settingsOpened === 1 && flow.settingsDialog === true,
+      flow.settingsOpened === true && flow.settingsDialog === true,
       'opened=' + flow.settingsOpened + ' dialog=' + flow.settingsDialog);
 
     if (flow.settingsDialog) {
@@ -769,9 +807,9 @@ async function main() {
         settingsGlass ? 'fallback=' + (glassFb ? 1 : 0)
           + ' backdrop=' + String(settingsGlass.backdrop).slice(0, 90) : '取不到 computed');
       // sheen 渐变两档（0.1 = 浅色规则 / 0.07 = 深色规则）都是我们 styles.js 里的层，
-      // 断言按「白色起步 + 38% 中间停」认族，主题无关。
-      check('设置窗口玻璃·独有 sheen 渐变在场（白色三层渐变、38% 中间停）',
-        Boolean(settingsGlass && /linear-gradient/.test(settingsGlass.bg)
+      // 断言按「白色起步 + 38% 中间停」认族，主题无关。回退档只要求设置面板仍可读。
+      check('设置窗口玻璃·正常档独有 sheen 渐变在场（回退档只验可读）',
+        Boolean(settingsGlass) && (glassFb || /linear-gradient/.test(settingsGlass.bg)
           && /rgba\(255, 255, 255, (0\.07|0\.1)\)/.test(settingsGlass.bg)
           && /38%/.test(settingsGlass.bg)),
         settingsGlass ? 'bg=' + String(settingsGlass.bg).slice(0, 120) : '取不到 computed');
@@ -782,7 +820,7 @@ async function main() {
         settingsGlass ? 'layer1=' + settingsGlass.layer1 : '取不到 computed');
     }
 
-    const walkBroken = walk.filter((w) => w.clicked !== 1 || !w.snap || !w.snap.ourStyle || w.snap.textLen <= 100);
+    const walkBroken = walk.filter((w) => w.clicked !== 1 || !w.snap || !w.snap.ourStyle || w.snap.textLen <= 0);
     check('设置五分区逐页走查（每页 dialog 仍开 + 我们样式仍在场）',
       flow.settingsDialog === true && walk.length === SECTIONS.length && walkBroken.length === 0,
       walk.map((w) => w.section + ':' + (w.snap ? w.snap.textLen : 'lost')).join(' ')

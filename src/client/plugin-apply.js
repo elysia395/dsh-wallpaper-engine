@@ -538,9 +538,10 @@ function apply(ctx) {
   // 3. Chat-interface rope dock: the draggable pull-cord + glass repo side
   //    panel, portalled onto <body> under its own React root — independent of
   //    the settings view, floating above the conversation. Feature-detected
-  //    (react-dom without createRoot → skip) so minimal host/mocks stay safe.
+  //    (no createRoot in either react-dom/client or the legacy react-dom → skip)
+  //    so minimal host/mocks stay safe.
   if (ctx.effect && typeof document !== "undefined" &&
-      typeof ReactDOM !== "undefined" && typeof ReactDOM.createRoot === "function") {
+      typeof ReactDOMClient !== "undefined" && typeof ReactDOMClient.createRoot === "function") {
     ctx.effect(() => {
       let host = document.getElementById(ROPE_DOCK_ID);
       if (!host && document.body && typeof document.createElement === "function") {
@@ -549,7 +550,7 @@ function apply(ctx) {
         document.body.appendChild(host);
       }
       if (!host) return undefined;
-      const root = ReactDOM.createRoot(host);
+      const root = ReactDOMClient.createRoot(host);
       root.render(React.createElement(RopeDock, null));
       return () => {
         try { root.unmount(); } catch { /* already gone */ }
@@ -562,7 +563,7 @@ function apply(ctx) {
   //     RopeDock 是常驻入口，这里不同 —— 组件内部读 perfEnabled / perfFloat，关着就
   //     return null，不会画任何东西；打开后关掉配置面板仍然常驻（这正是用户要的）。
   if (ctx.effect && typeof document !== "undefined" &&
-      typeof ReactDOM !== "undefined" && typeof ReactDOM.createRoot === "function") {
+      typeof ReactDOMClient !== "undefined" && typeof ReactDOMClient.createRoot === "function") {
     ctx.effect(() => {
       let host = document.getElementById(PERF_FLOAT_HOST_ID);
       if (!host && document.body && typeof document.createElement === "function") {
@@ -571,7 +572,7 @@ function apply(ctx) {
         document.body.appendChild(host);
       }
       if (!host) return undefined;
-      const root = ReactDOM.createRoot(host);
+      const root = ReactDOMClient.createRoot(host);
       root.render(React.createElement(PerfFloat, null));
       return () => {
         try { root.unmount(); } catch { /* already gone */ }
