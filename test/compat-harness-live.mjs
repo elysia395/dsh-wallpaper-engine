@@ -23,6 +23,8 @@
  *   ⑤ harness 日志无 `plugin tree failed to load`，且探活后进程仍存活。
  *   ⑥ **通道自证**（`--channel tarball`）：装进去的入口是**真目录**（不是软链）⇒ 跑的是发布产物；
  *      且安装输出里**没有** `peer validation failed` / `does not resolve from the installation closure`。
+ *   ⑦ **版本门禁**（tarball）：用安装闭包里的真实 semver 验证 `engines.dsh` 接受 0.2/0.3 rc、
+ *      拒绝 0.4 rc，且 React peer 同时接受 18.3.1 与 19.3.1。
  *
  * ── 两条安装通道（`--channel link|tarball`，默认 `link`）──────────────────────────
  *   · `link:`（默认，历史通道）：把**工作区**软链进 profile ⇒ 跑的是工作区里的文件。
@@ -213,8 +215,10 @@ async function main() {
     for (const spec of specs) if (!check('tarball 非空：' + spec, lstatSync(spec).size > 0)) return;
     // 灰测子包尚未发布：仅在隔离夹具中覆盖解析源，不改 tarball 的正式版本依赖。
     mkdirSync(plan.profileDir, { recursive: true });
+    writeFileSync(join(plan.profileDir, '.npmrc'), 'store-dir=' + join(CACHE, 'pnpm-store').replaceAll('\\', '/') + '\n');
     writeFileSync(join(plan.profileDir, 'pnpm-workspace.yaml'), JSON.stringify({
       packages: ['.'], nodeLinker: 'hoisted', autoInstallPeers: false,
+      storeDir: join(CACHE, 'pnpm-store').replaceAll('\\', '/'),
       overrides: Object.fromEntries(release.packages.filter((pkg) => pkg.name !== PLUGIN)
         .map((pkg) => [pkg.name, 'file:' + join(release.dir, pkg.file).replaceAll('\\', '/')])) }, null, 2) + '\n');
     add = await runTool('dsh', ['plugin', '--profile', 'web', 'add', specs.at(-1)], { env: childEnv });
@@ -265,6 +269,25 @@ async function main() {
       peerFail ? tail(add.out) : undefined);
     check('安装输出无"不在安装闭包里"的未解析依赖', !unresolved,
       unresolved ? tail(add.out) : undefined);
+
+    // 版本门禁与 React peer 必须用真实 semver 求值；这里不复刻 semver，避免测试与宿主分叉。
+    const dshLaunch = toolLaunch('dsh', [], { cli: DSH_CLI, env: childEnv });
+    let semver;
+    try { semver = createRequire(dshLaunch.args[0])('semver'); } catch { /* 下方给出可读失败 */ }
+    if (!check('DSH CLI 安装闭包内可解析 semver（版本门禁判据可用）', Boolean(semver))) return;
+    const installedManifest = JSON.parse(readFileSync(join(profileNm, 'package.json'), 'utf8'));
+    const dshRange = installedManifest.engines?.dsh;
+    const reactRange = installedManifest.peerDependencies?.react;
+    check('engines.dsh 接受 DSH 0.2.0-rc.1',
+      typeof dshRange === 'string' && semver.satisfies('0.2.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 接受 DSH 0.3.0-rc.1',
+      typeof dshRange === 'string' && semver.satisfies('0.3.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 拒绝未支持的 DSH 0.4.0-rc.1',
+      typeof dshRange === 'string' && !semver.satisfies('0.4.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
+    check('React peer 同时接受 18.3.1 与 19.3.1',
+      typeof reactRange === 'string'
+        && semver.satisfies('18.3.1', reactRange, { includePrerelease: true })
+        && semver.satisfies('19.3.1', reactRange, { includePrerelease: true }), reactRange);
   } else {
     // link 通道：入口应当**就是**工作区那一份（软链 / junction 都算）。
     check('通道自证：link 通道装的就是工作区那一份（realpath 相同）',
@@ -300,14 +323,15 @@ async function main() {
   check('harness 启动并输出 token URL', true, 'port=' + tokenHit[1]);
 
   // dsh web 的鉴权形态：token URL 回 303 + Set-Cookie 换会话，随后**带 Cookie** 的 GET / 才是应用
-  //（裸 GET / 是 401「authentication required」）。插件路由（diag 族）不走这层围栏，探活另测。
+  //（裸 GET / 是 401「authentication required」）。0.3 起 diag 族也可能走同一层围栏，探活必须带会话 Cookie。
   const ready = await waitUntil(async () => {
     if (h.child.exitCode !== null || h.child.signalCode !== null) return 'dead';
     const auth = await get(PORT, '/?token=' + token);
-    if (auth.status === 200) return { how: 'token URL 直接 200' };
+    if (auth.status === 200) return { how: 'token URL 直接 200', cookie: auth.setCookie.join('; ') };
     if (auth.status >= 300 && auth.status < 400 && auth.setCookie.length) {
-      const app = await get(PORT, '/', { Cookie: auth.setCookie.join('; ') });
-      if (app.status === 200) return { how: auth.status + ' + 会话 Cookie → 200' };
+      const cookie = auth.setCookie.join('; ');
+      const app = await get(PORT, '/', { Cookie: cookie });
+      if (app.status === 200) return { how: auth.status + ' + 会话 Cookie → 200', cookie };
     }
     return null;
   }, 60000, 1000);
@@ -317,14 +341,15 @@ async function main() {
   if (ready && ready !== 'dead') {
     const marker = `compat-${process.pid}-${Date.now()}`;
     const attempts = [];
+    const headers = ready.cookie ? { Cookie: ready.cookie } : {};
     const probe = async (pathAndQuery) => {
-      let r = await get(PORT, pathAndQuery);
+      let r = await get(PORT, pathAndQuery, headers);
       attempts.push(pathAndQuery.split('?')[0] + '@token=' + r.status);
       if (r.status !== 204) {
         // 围栏语义按 harness 版本可能不同：handler 自身不认 token，两条腿任一 204 都算注册可达。
         const noTok = new URL(pathAndQuery, 'http://127.0.0.1');
         noTok.searchParams.delete('token');
-        r = await get(PORT, noTok.pathname + noTok.search);
+        r = await get(PORT, noTok.pathname + noTok.search, headers);
         attempts.push(pathAndQuery.split('?')[0] + '@noToken=' + r.status);
       }
       return r.status;
@@ -337,8 +362,8 @@ async function main() {
     check('落盘诊断出现同一标记（handler 真的执行过，不只是一条应答）',
       diagFileHasMarker(diagFile, marker), diagFile);
 
-    let logStatus = await get(PORT, `${BASE}/diag-log?token=${token}`);
-    if (logStatus.status !== 200) logStatus = await get(PORT, `${BASE}/diag-log`);
+    let logStatus = await get(PORT, `${BASE}/diag-log?token=${token}`, headers);
+    if (logStatus.status !== 200) logStatus = await get(PORT, `${BASE}/diag-log`, headers);
     let markerInRing;
     try {
       const entries = JSON.parse(logStatus.body).entries || [];

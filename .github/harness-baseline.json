@@ -2,15 +2,16 @@
   "harness": {
     "package": "@deepseek-ai/dsh",
     "distTag": "latest",
-    "version": "0.1.7-rc.2"
+    "version": "0.3.0-rc.1"
   },
   "plugin": {
-    "commit": "679c41baabf936d586d792bf4c7a1893daa96009",
-    "version": "1.0.1"
+    "commit": "97abf9f7d765505759c5cc6d7ab5fc55d91f49b1",
+    "version": "1.5.4",
+    "revision": "023611de096c07d8"
   },
-  "node": "v22.23.2",
+  "node": "v26.15.0",
   "runner": "Windows",
-  "runId": "36522531349",
+  "runId": "",
   "status": "pass",
-  "passedAt": "2026-09-29T04:43:54Z"
+  "passedAt": "2026-12-13T07:42:37Z"
 }

@@ -85,7 +85,7 @@ Application wallpapers require launching third-party executables and are **not s
 
 <h2 id="quick-start">Quick start</h2>
 
-Requires **Node.js >= 22.12.0**, a **DSH 0.2 kernel** (including `0.2.0-rc.1/rc.2`) and **pnpm**. Close DSH completely before installing.
+Requires **Node.js >= 22.12.0**, a **DSH 0.2/0.3 kernel** (including `0.2.0-rc.1+` and `0.3.0-rc.1+`) and **pnpm**. Close DSH completely before installing.
 
 **npm (recommended)**
 

@@ -9,7 +9,7 @@
 > **Version numbers, issue numbers and performance figures live here**, not on the front page
 > (`README.md` / `README.en.md` keep only version-independent highlights).
 >
-> **Current released version: `v1.5.3`** (2026-12-10; 1.4.x archived as a volume).
+> **Current released version: `v1.5.4`** (2026-12-13; 1.4.x archived as a volume).
 >
 > **Older versions are archived**: v1.4.x and older (v1.4.0 – v1.4.3, v1.3.0 – v1.3.3, v1.2.0, v1.1.0, v1.0.1, v0.x) moved to
 > [`changelog/`](./changelog/); the index is at the end of this file. This file keeps **v1.5.x** only.
@@ -42,7 +42,18 @@
 - **Guards**: `verify-token-domain` gains 9 checks (mint via `mintToken` with no `base64url` direct output / stable secret / fixed-length prefixed token / deterministic per path and secret-dependent / not the path's base64url / legacy decode plus three rejections / re-keying keeps dead keys / storage rename leaves no stale file / idempotency).
 - **Boundaries**: the token stays `[A-Za-z0-9_-]`; routes, cache keys and client URL building are unchanged, and `mediaMap` remains the only mint → consume ledger.
 
-### Unreleased (web wallpaper first-frame cache, #429, 2026-12-12)
+### v1.5.4 (DSH 0.3 compatibility · web first-frame cache and frame panel, 2026-12-13)
+
+> This release completes DSH 0.3 installation and React 19 runtime compatibility, and closes out web-wallpaper first-frame caching plus the shared frame panel. DSH 0.2 remains supported and defaults are unchanged.
+
+**Highlights**
+
+- **DSH 0.3 compatibility**: `engines.dsh` now accepts exactly the 0.2/0.3 lines; the React peer accepts both 18 and 19; `createRoot` comes from `react-dom/client` first, fixing the rope dock and performance floaters being silently skipped on 0.3 (#536 / PR #539).
+- **Web first-frame cache**: web wallpapers no longer start with a black frame — the real first frame is cached and theme sampling can run (#429).
+- **Web frame panel**: web wallpapers share the live-frame preview, recapture, clear, frame-source and custom-frame controls with scene wallpapers (#429).
+- **Regression**: tarball install, page, slot and glass checks are green on both DSH 0.2.0-rc.1 and 0.3.0-rc.1; the 0.3 live baseline is recorded.
+
+#### Web first-frame cache and frame panel (#429, 2026-12-12)
 
 - **New: web wallpapers can finally cache a real first frame.** Until now the `/live-frame` chain never wrote a file — the page lives in a `sandbox` iframe the renderer cannot read, so `__wp.capture()` always returned `null`: every cold start began black and `themeFollowOnFrameImage` never ran. Upstream `webwallgl` **3.2.0** ([#30](https://github.com/oneincase/webwallgl/pull/30)) moves capture into the iframe shim: it grabs the largest visible canvas at the moment the author finishes drawing and returns a JPEG data URL.
 - **Dependency**: `webwallgl` `^3.1.1` → `^3.2.0` (lock updated too).
@@ -54,6 +65,15 @@
 - **Audit fix**: the web "Frame source" row is no longer gated on `liveFrame` — neither custom frames nor switching back to the live variant need it (variant 0 falls back to the author poster), and the extra gate only produced a button that did nothing.
 - **Reworked after the PR audit (@Fish-under-sea)**: (1) custom-frame URLs go through `apiUrl` (a bare path 404s under `${BASE}` and reverse-proxy mounts); (2) with live rendering off, web wallpapers build `buildLivePoster` instead of shoving the entry HTML into `<img src>`; (3) `layerWantKey` now includes the web variant and custom-frame state so switching tiers rebuilds the layer; (4) the preview `<img>` is keyed by its URL so an `onError` `display:none` no longer sticks; (5) both capture hops check `r.ok` and report the reason (no canvas / superseded by a clear / host status) separately; (6) replacing or clearing a custom frame releases the matching decoded bytes and preview stamp; (7) `DELETE /live-frame` is idempotent only for `ENOENT` and returns 500 otherwise; (8) the subtitle and Recapture pre-checks now say when live rendering is off; (9) a paused skip resets the auto-capture marker, and capturing no longer overwrites the poster while variant 4 is selected.
 - **New: web wallpapers now share the exact same "Frame source" panel as scene wallpapers** (live-frame preview / Recapture / Clear / Frame source / Custom frame). The web actions map onto `live-frame` (which gained `DELETE` to drop the cache) and the shared `overrides` custom-frame store; `inventory` now reports `hasCustomFrame` for web wallpapers too, and `buildLivePoster` honours "variant 4 = custom frame", matching the scene semantics. On pure DOM/CSS pages Recapture says clearly that no frame can be captured (a normal boundary) instead of being a button that appears to do nothing.
+
+#### DSH 0.3 compatibility and React 19 entry migration (#536 / PR #539)
+
+- **Fix: DSH 0.3.0-rc.1 was rejected by the install gate.** 1.5.3 declared `engines.dsh: ^0.2.0-rc.1`, so 0.3 was rejected before runtime. It is now `^0.2.0-rc.1 || ^0.3.0-rc.1`, accepting only the verified 0.2/0.3 lines instead of accidentally allowing 0.4/1.0.
+- **React peer accepts both 18 and 19**: `^18.2.0 || ^19.3.1`. DSH 0.2.0-rc.1 locks React 18.3.1, while 0.2.3-alpha.3 and 0.3 use React 19; PR #537's `^19.3.1` alone broke older 0.2 metadata compatibility.
+- **Fix: the rope dock and performance floaters were missing on DSH 0.3.** 0.3 moved `createRoot` from the shared `react-dom` entry to `react-dom/client`; the plugin now prefers the new entry and falls back to `react-dom` on older hosts.
+- **Test adaptation**: tarball installs assert the semver gate and React peer; diagnostic probes carry the 0.3 session Cookie; page tests adapt to the account-menu Settings entry, right-bar tab slot and an isolated profile.
+- **Verification**: `npm run verify:all` 137/137; DSH 0.3.0-rc.1 tarball 31/31 + pages 29/29; DSH 0.2.0-rc.1 tarball 31/31 + pages 29/29; the 0.3 baseline is recorded in `.github/harness-baseline.json`.
+- **Update notice**: the sentinel goes to `1.5.4`, with six stories for DSH 0.3 compatibility, web first-frame caching, the frame panel, capture races, web frame sources and older-host regression.
 
 ### v1.5.3 (light glass & the "For light wallpapers" preset · theme bases grow to eight · adjustable glare · stutter and freeze overhaul · batch import · sidebar sections · raw scene quality · stall diagnostics, 2026-12-10)
 

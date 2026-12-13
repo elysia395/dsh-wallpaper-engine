@@ -8,21 +8,14 @@
  *   3) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
 // ── One-time "what's new" notice ─────────────────────────────────────────────
-// The notice carries six user-facing stories (1.5.3):
-//   ① the look got more adjustable — glare shape / size / brightness, two new
-//      cool theme bases (eight in total) that take over the glass tint, and
-//      transparent settings cards / settings window,
-//   ② a stutter overhaul — long conversations no longer freeze on return, the
-//      Appearance tab no longer locks the window, a frozen settings tab falls
-//      back to the wallpaper library, background polling and disk reads reduced,
-//   ③ batch import — pick several images / MP4 wallpapers at once, badges in a
-//      row, scroll cue on the settings page,
-//   ④ sidebar sections — Library / Workshop / Properties, plus raw quality for
-//      live scene rendering under software rendering,
-//   ⑤ legacy presets and saves are no longer forced into dark glass,
-//   ⑥ a batch of fixes — mobile composer, desktop rope handle, web-wallpaper
-//      sprites, empty new session, Workshop downloads stalling the host, 4K
-//      video saturating the GPU while the settings window is open.
+// The notice carries six user-facing stories (1.5.4):
+//   ① DSH 0.3 compatibility — the install gate accepts 0.3, React 19 is
+//      supported, and the rope dock / performance floaters are restored,
+//   ② web wallpapers cache a real first frame instead of starting black,
+//   ③ web wallpapers gain the shared frame-source panel,
+//   ④ clearing a frame can no longer be undone by an in-flight capture,
+//   ⑤ web frame sources and custom-frame switching are fixed,
+//   ⑥ DSH 0.2 / React 18 remains supported alongside 0.3 / React 19.
 // The notice art (GitHub star plea, shipped as lib/about/update-notice.jpg and
 // served by the /about-qr whitelist route — same family as the contact QRs,
 // NOT inlined: see src/about-assets.js) sits at the top with a caption
@@ -38,7 +31,7 @@
 // 的 /about-qr 白名单还没有 update-notice.jpg ⇒ 图 404。若照旧立刻弹窗，用户看到
 // 裂图，而「知道了」一关整版公告永久退场，配图等于永远没人看到。
 // ⚠️ 公告正文与配图是**随版本换血**的：改内容就要升哨兵（否则看过旧版的用户永远看不到
-// 新说明，改了等于没改 ⇒ 重弹一次是设计意图）。配图下方那行是**求星跳转** —— 与正文四条
+// 新说明，改了等于没改 ⇒ 重弹一次是设计意图）。配图下方那行是**求星跳转** —— 与正文六条
 // 各管一件事，同守 `art === "ready"` 的门控。
 // ⚠️ 1.4.2 是**纯缺陷修复版**（拖动吉祥物导致右侧栏按帧开合），公告正文一个字没改
 // ⇒ 哨兵**故意**停在 "1.4.1"：为一次 bugfix 再弹一遍同样的六条，是在消费用户的注意力。
@@ -49,9 +42,9 @@
 // 是 "1.4.1" 没错，但 1.5.1 用户写下去的会是这个值 —— 下次改公告必须再升，否则他们永远
 // 看不到新说明。
 // 1.5.2：外观/玻璃重构 + 安全加固；公告正文换成 1.5.2 六条，哨兵同步升到 "1.5.2"。
-// 1.5.3：浅色玻璃与「浅色壁纸专用」预设 + 卡顿大修；正文换成 1.5.3 六条（结构仍是
-// 6 条 callout + 1 条强调行），哨兵升到 "1.5.3"。
-const NOTICE_VERSION = "1.5.3";
+// 1.5.3：浅色玻璃与「浅色壁纸专用」预设 + 卡顿大修；公告正文换成 1.5.3 六条。
+// 1.5.4：DSH 0.3 兼容 + 网页首帧缓存 / 出图面板；正文换成 1.5.4 六条，哨兵升到 "1.5.4"。
+const NOTICE_VERSION = "1.5.4";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
 // 与它的重看按钮，不靠弹窗这一条命）。探针打在 /about-qr 上是自清洁的：404 响应 no-store、200
@@ -188,7 +181,7 @@ function UpdateNotice() {
   // ⚠️ 不要在这里写注释以外的逻辑：注释会被骨架判据剥掉（所以写注释是安全的），
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
-    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：浅色玻璃与预设 · 卡顿大修 · 批量导入 · 侧栏分段导航")),
+    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：DSH 0.3 兼容 · 网页首帧缓存 · 出图面板")),
     // 只有 ready 才渲染配图与说明行（timeout 降级态无图弹出，正文信息自足）。
     // 图下那行是**求星入口**（见下面的说明），所以它随配图同一条门控：无图降级态没有它，
     // 但求星入口另有「关于」页那枚常驻按钮兜住，不是唯一命脉。
@@ -219,40 +212,32 @@ function UpdateNotice() {
         title: weT("在浏览器里打开项目仓库"),
       }, weT("⭐ 去 GitHub 点亮 Star"))) : null,
     React.createElement("div", { className: "we-update-notice__body" },
-      // 行文体例（用户口径：简单公告）：简洁 + 大字 —— 只讲五件事，
+      // 行文体例（用户口径：简单公告）：简洁 + 大字 —— 只讲六件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
-        "① ", noticeEx(2), React.createElement("strong", null, weT("外观更自由")),
-        weT("：追光可调形状 / 大小 / 亮度；主题基底新增「玄紫夜阑」与「冰蓝极光」共八套，启用时自动接管玻璃底色；设置卡片与设置窗的底色都能单独关掉，调参数时看清后方画面。")),
-      // ① 下面挂一条**不编号的缩进强调行**（用户口径：它从属于「外观焕新」，不单列第七条）：
-      // 外观重做是这版主线，但用户看完不知道从哪下手 ⇒ 用强调色 + 左侧色条 + 缩进指路
-      // 「套一下第 8 套出厂预设就能直接看到新外观」。DOM 仍是 callout + strong，只多一个
-      // 修饰类（样式见 styles/quick.js）。强调色走**内联**而不是写进样式表：`--we-accent`
-      // 是全局 UI 令牌（关玻璃也照旧生效），一旦出现在 `.we-update-notice*` 的规则体里，
-      // 就会被「浮层规则必须带玻璃锚点」的棘轮当成釉层变量（verify-glass-surfaces 的
-      // anchorGateCoverageGlaze 只按 `var(--we-` 粗判）。这一条与玻璃层无关，用内联绑运行时
-      // 令牌是本文件既有的做法（见上面 noticeEx 的 emoji 字体）。
+        "① ", noticeEx(2), React.createElement("strong", null, weT("DSH 0.3 兼容")),
+        weT("：安装门禁不再拒绝 0.3；React 19 下拉绳、性能悬浮窗、右栏 tab 与设置页均已恢复。")),
       React.createElement("p", {
         className: "we-update-notice__callout we-update-notice__callout--accent",
         style: { color: "var(--we-accent, #4f8cff)" },
       },
-        React.createElement("strong", null, weT("浅色壁纸专用")),
-        weT("：出厂预设换成这一套（顶替重复的「可读优先」），一键套用就是浅色壁纸 + 浅色玻璃，还带了正文 15px 与加粗字重。玻璃明暗也放开成三档，收在「外观 → 主题模式 → 高级」里。")),
+        React.createElement("strong", null, weT("0.2 继续支持")),
+        weT("：React 18 与 19 都在支持范围内，老宿主不用为了插件升级。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "② ", noticeEx(2), React.createElement("strong", null, weT("卡顿大修")),
-        weT("：长会话切回标签页不再冻 1.5–3.5 秒；「设置 → 外观」不再整窗冻死；卡死过的设置页下次启动自动回到壁纸库；后台轮询与重复读盘一并收敛。")),
+        "② ", noticeEx(2), React.createElement("strong", null, weT("网页首帧缓存")),
+        weT("：网页壁纸冷启动不再先黑屏，真实首帧会落地缓存，主题取色也能执行。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "③ ", noticeEx(2), React.createElement("strong", null, weT("批量导入")),
-        weT("：图片与 MP4 壁纸可以一次多选导入，逐个进度、末尾汇总新增 / 去重 / 失败；壁纸卡片角标改为横向排布，设置页底部补了滚动提示。")),
+        "③ ", noticeEx(2), React.createElement("strong", null, weT("网页出图面板")),
+        weT("：实时帧预览、重新截、清除、出图来源与自定义画面，现在与场景壁纸共用同一套。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "④ ", noticeEx(2), React.createElement("strong", null, weT("侧栏分段导航")),
-        weT("：侧栏「壁纸」页分成壁纸库 / 创意工坊 / 壁纸属性三档，Steam 与创意工坊设置不用再点按钮找；场景实时渲染新增「原始画质」，软渲染下也能按原分辨率出图。")),
+        "④ ", noticeEx(2), React.createElement("strong", null, weT("抓帧竞态修复")),
+        weT("：清除实时帧不会再被在途抓帧写回，暂停时也不会抓黑帧。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("老预设不再变深色")),
-        weT("：1.5.2 之前导出的浅色预设和老存档不再被强制套成深色玻璃，缺键按「跟随外观」处理；显式写过深色 / 浅色的一个都不动。")),
+        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("网页出图来源修复")),
+        weT("：自定义画面与切回实时档不再被实时帧挡住，缺帧时回作者预览图。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("另修一批")),
-        weT("：手机输入框消失、桌面 App 拉绳点不动、网页壁纸分层立绘退回静态帧、新会话空态玻璃消失、工坊下载卡住宿主、打开设置窗时 4K 视频占满显卡，均已处理。")),
+        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("升级更安心")),
+        weT("：DSH 0.2.0-rc.1 与 0.3.0-rc.1 的安装、页面、槽位与玻璃回归均已通过。")),
       React.createElement("p", { className: "we-update-notice__hint" },
         weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),
