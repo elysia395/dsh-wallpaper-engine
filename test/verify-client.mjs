@@ -6986,6 +6986,304 @@ setTimeout(async () => {
     '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
 }
 
+// ── 对话区底部截断：壁纸透底时把消息流底沿精确裁切到输入框（[data-composer-seat]）之上 ──
+{
+  const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const underlaySrc = readFileSync(new URL('../src/live-layer/underlay.js', import.meta.url), 'utf8');
+  const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
+  assert.ok(underlaySrc.includes('syncWeConversationCutoffRuntime(Boolean(active))'),
+    'setWallpaperActive 必须同步启停对话区底部截断运行时');
+  assert.ok(effectsSrc.includes('disposeWeConversationCutoffRuntime()'),
+    'clearEffects 必须卸载对话区底部截断运行时');
+
+  const makeCutoffNode = (opts = {}) => {
+    const attrs = new Map(Object.entries(opts.attrs || {}));
+    const props = new Map();
+    const prio = new Map();
+    const node = {
+      nodeType: 1,
+      parentElement: null,
+      children: [],
+      isConnected: true,
+      _display: opts.display || 'flex',
+      _rect: opts.rect || { left: 0, top: 0, width: 800, height: 600, bottom: 600 },
+      style: {
+        getPropertyValue(k) { return props.get(k) || ''; },
+        getPropertyPriority(k) { return prio.get(k) || ''; },
+        setProperty(k, v, p = '') { props.set(k, String(v)); prio.set(k, p || ''); },
+        removeProperty(k) { props.delete(k); prio.delete(k); },
+      },
+      hasAttribute(k) { return attrs.has(k); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      getBoundingClientRect() {
+        const r = this._rect;
+        return {
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+          bottom: r.bottom !== undefined ? r.bottom : (r.top + r.height),
+        };
+      },
+      appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+      contains(target) {
+        if (target === this) return true;
+        return this.children.some((c) => c.contains(target));
+      },
+      matchesSingle(sel) {
+        const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+        if (!m) return false;
+        const val = attrs.get(m[1]);
+        return m[2] === undefined ? attrs.has(m[1]) : val === m[2];
+      },
+      closest(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        for (let cur = this; cur; cur = cur.parentElement) {
+          if (parts.some((p) => cur.matchesSingle(p))) return cur;
+        }
+        return null;
+      },
+      querySelector(sel) {
+        const all = this.querySelectorAll(sel);
+        return all.length ? all[0] : null;
+      },
+      querySelectorAll(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        const out = [];
+        const walk = (root) => {
+          for (const c of root.children) {
+            if (parts.some((p) => c.matchesSingle(p))) out.push(c);
+            walk(c);
+          }
+        };
+        walk(this);
+        return out;
+      },
+    };
+    return node;
+  };
+
+  const listeners = new Map();
+  const fakeWin = {
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      if (listeners.has(type)) listeners.get(type).delete(fn);
+    },
+    requestAnimationFrame(cb) { cb(0); return 1; },
+    cancelAnimationFrame() {},
+  };
+
+  let rectReads = 0;
+  let styleReads = 0;
+  let resizeCbs = [];
+  let mutationCbs = [];
+  class FakeResizeObserver {
+    constructor(cb) { this.cb = cb; resizeCbs.push(cb); }
+    observe() {}
+    unobserve() {}
+    disconnect() { resizeCbs = resizeCbs.filter((fn) => fn !== this.cb); }
+  }
+  class FakeMutationObserver {
+    constructor(cb) { this.cb = cb; mutationCbs.push(cb); }
+    observe() {}
+    disconnect() { mutationCbs = mutationCbs.filter((fn) => fn !== this.cb); }
+  }
+
+  const loadCutoff = (docRef) => {
+    const scope = new Proxy({
+      document: docRef,
+      getComputedStyle: (el) => {
+        styleReads += 1;
+        return { display: el._display, visibility: 'visible' };
+      },
+      window: fakeWin,
+      ResizeObserver: FakeResizeObserver,
+      MutationObserver: FakeMutationObserver,
+    }, {
+      has: (t, k) => (k in t) || !(k in globalThis),
+      get: (t, k) => (k in t ? t[k] : () => undefined),
+      set: () => true,
+    });
+    return new Function('__scope',
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc)
+      + '\nreturn { computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime }; }')(scope);
+  };
+
+  const body = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
+  const content = makeCutoffNode({ attrs: { 'data-conversation-content': '', 'data-content-phase': 'active' }, rect: { left: 260, top: 76, width: 1020, height: 724 } });
+  const scroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 260, top: 76, width: 1020, height: 724 } });
+  const overscroll = makeCutoffNode({ attrs: { 'data-conversation-overscroll': 'none' }, rect: { left: 260, top: -400, width: 1020, height: 1400, bottom: 1000 } });
+  const flow = makeCutoffNode({ attrs: { 'data-chat-flow': '' }, rect: { left: 320, top: -400, width: 880, height: 1400, bottom: 1000 } });
+  const seat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 260, top: 670, width: 1020, height: 130 } });
+  overscroll.appendChild(flow);
+  scroller.appendChild(overscroll);
+  scroller.appendChild(seat);
+  content.appendChild(scroller);
+  body.appendChild(content);
+
+  const countRect = (node) => {
+    const orig = node.getBoundingClientRect.bind(node);
+    node.getBoundingClientRect = () => { rectReads += 1; return orig(); };
+  };
+  [scroller, overscroll, flow, seat].forEach(countRect);
+
+  const fakeDoc = {
+    body,
+    documentElement: body,
+    defaultView: fakeWin,
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    querySelector: (s) => body.querySelector(s),
+  };
+
+  const {
+    computeWeConversationBottomCutPx,
+    findWeConversationCutoffTargets,
+    installWeConversationCutoff,
+    syncWeConversationCutoffRuntime,
+    disposeWeConversationCutoffRuntime,
+  } = loadCutoff(fakeDoc);
+
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 670, height: 594 },
+    { top: 670, height: 130 },
+  ), 0, '未超出输入座位顶沿时裁切量必须为 0');
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 920, height: 1600 },
+    { top: 670.4, height: 130 },
+  ), 250, '超出输入座位顶沿时必须按 Math.floor(seatTop) 向上取整计算裁切像素');
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 920, height: 1600 },
+    { top: 90, height: 130 },
+  ), 0, '过窄视口或未就位座位（seatTop <= scrollerTop + 40）不得误裁');
+
+  assert.equal(findWeConversationCutoffTargets(fakeDoc).length, 1, 'active 态必须定位到消息流裁切目标');
+  content.setAttribute('data-content-phase', 'hero');
+  assert.equal(findWeConversationCutoffTargets(fakeDoc).length, 0, 'hero 空态不得参与底部截断');
+  content.setAttribute('data-content-phase', 'active');
+
+  // 对话内容容器在 scroller 内侧且处于 hero 态时也必须跳过
+  const nestedDocBody = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' } });
+  const nestedScroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' } });
+  const nestedContent = makeCutoffNode({ attrs: { 'data-conversation-content': '', 'data-content-phase': 'hero' } });
+  const nestedFlow = makeCutoffNode({ attrs: { 'data-chat-flow': '' } });
+  const nestedSeat = makeCutoffNode({ attrs: { 'data-composer-seat': '' } });
+  nestedContent.appendChild(nestedFlow);
+  nestedScroller.appendChild(nestedContent);
+  nestedScroller.appendChild(nestedSeat);
+  nestedDocBody.appendChild(nestedScroller);
+  assert.equal(findWeConversationCutoffTargets({
+    body: nestedDocBody,
+    documentElement: nestedDocBody,
+    querySelectorAll: (s) => nestedDocBody.querySelectorAll(s),
+    querySelector: (s) => nestedDocBody.querySelector(s),
+  }).length, 0, '[data-conversation-content] 作为 scroller 子孙处于 hero 态时也必须跳过');
+
+  // 0.2.2 宿主无 [data-conversation-overscroll] 时回退到 flow.parentElement，且禁止目标包含座位
+  const legacyBody = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' } });
+  const legacyScroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 0, top: 76, width: 1020, height: 724 } });
+  const legacyScrollWrap = makeCutoffNode({ rect: { left: 0, top: -200, width: 1020, height: 1100, bottom: 900 } });
+  const legacyFlow = makeCutoffNode({ attrs: { 'data-chat-flow': '' }, rect: { left: 0, top: -200, width: 880, height: 1100, bottom: 900 } });
+  const legacySeat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 0, top: 670, width: 1020, height: 130 } });
+  legacyScrollWrap.appendChild(legacyFlow);
+  legacyScroller.appendChild(legacyScrollWrap);
+  legacyScroller.appendChild(legacySeat);
+  legacyBody.appendChild(legacyScroller);
+  const legacyTargets = findWeConversationCutoffTargets({
+    body: legacyBody,
+    documentElement: legacyBody,
+    querySelectorAll: (s) => legacyBody.querySelectorAll(s),
+    querySelector: (s) => legacyBody.querySelector(s),
+  });
+  assert.equal(legacyTargets.length, 1);
+  assert.equal(legacyTargets[0].targetEl, legacyScrollWrap, '0.2.2 无 data-conversation-overscroll 时必须回退到 flow.parentElement');
+
+  // 双向包含守卫：若 seat 意外落在 flow 内部，绝不允许把包含座位的元素当裁切目标
+  legacyFlow.appendChild(legacySeat);
+  assert.equal(findWeConversationCutoffTargets({
+    body: legacyBody,
+    documentElement: legacyBody,
+    querySelectorAll: (s) => legacyBody.querySelectorAll(s),
+    querySelector: (s) => legacyBody.querySelector(s),
+  }).length, 0, '目标与座位存在包含关系时必须跳过，防止把输入框一起裁掉');
+
+  const handle = installWeConversationCutoff(fakeDoc);
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 330px -9999px)',
+    '挂载后必须将消息流底部精确裁切到 [data-composer-seat] 顶沿');
+
+  // 内层滚动容器 + ResizeObserver + MutationObserver 覆盖
+  overscroll._rect = { left: 260, top: -730, width: 1020, height: 1400, bottom: 670 };
+  for (const fn of listeners.get('scroll') || []) fn({ target: overscroll });
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
+    '内层容器滚到底部不再超出输入框顶沿时必须自动移除 clip-path');
+
+  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  for (const fn of resizeCbs) fn([]);
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 230px -9999px)',
+    'ResizeObserver 回调必须重新计算底部裁切');
+
+  // 忽略 [data-chat-flow] 内部高频文本变异，避免流式输出时多余重排
+  const readsBeforeFlowMut = rectReads;
+  for (const fn of mutationCbs) fn([{ target: flow }]);
+  assert.equal(rectReads, readsBeforeFlowMut, '流式消息内部 DOM 变更不得触发重排');
+
+  // 向上回滚：重新生效；摘掉 data-we-wallpaper 后自动恢复
+  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  for (const fn of listeners.get('scroll') || []) fn({ target: scroller });
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 230px -9999px)');
+  body.removeAttribute('data-we-wallpaper');
+  handle.syncNow();
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
+    '壁纸门摘除后必须自动清除 clip-path');
+
+  // 负对照：若外部改写了 clip-path，dispose 不得覆盖外部值
+  body.setAttribute('data-we-wallpaper', 'on');
+  handle.syncNow();
+  overscroll.style.setProperty('clip-path', 'inset(0px 0px 10px 0px)');
+  handle.dispose();
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(0px 0px 10px 0px)',
+    '负对照：外部改写 clip-path 时 dispose 不得误删外部样式');
+
+  // 连续 emit 防重排：已挂载时重复调用 syncWeConversationCutoffRuntime(true) 必须 0 次布局读取
+  overscroll.style.removeProperty('clip-path');
+  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  syncWeConversationCutoffRuntime(true);
+  const readsAfterInstall = rectReads;
+  const stylesAfterInstall = styleReads;
+  for (let i = 0; i < 30; i++) syncWeConversationCutoffRuntime(true);
+  assert.equal(rectReads, readsAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getBoundingClientRect');
+  assert.equal(styleReads, stylesAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getComputedStyle');
+  disposeWeConversationCutoffRuntime();
+  assert.equal(overscroll.style.getPropertyValue('clip-path'), '', 'runtime 卸载必须清掉裁切样式');
+
+  // overlay 视图分支（Trajectory 等）
+  const overlayBody = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' } });
+  const overlayScroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 0, top: 76, width: 1020, height: 724 } });
+  const overlayView = makeCutoffNode({ attrs: { 'data-conversation-composer-overlay': '' }, rect: { left: 0, top: 76, width: 1020, height: 724, bottom: 800 } });
+  const overlaySeat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 0, top: 670, width: 1020, height: 130 } });
+  overlayScroller.appendChild(overlayView);
+  overlayScroller.appendChild(overlaySeat);
+  overlayBody.appendChild(overlayScroller);
+  const overlayHandle = installWeConversationCutoff({
+    body: overlayBody,
+    documentElement: overlayBody,
+    defaultView: fakeWin,
+    querySelectorAll: (s) => overlayBody.querySelectorAll(s),
+    querySelector: (s) => overlayBody.querySelector(s),
+  });
+  assert.equal(overlayView.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 130px -9999px)',
+    'overlay 视图同样必须在输入框顶沿截断');
+  overlayHandle.dispose();
+  console.log('对话区底部截断（输入框之上）契约与生命周期: ok');
+}
+
 // ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
 {
   const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');

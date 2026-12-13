@@ -186,8 +186,8 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/ui/shell-cutout.js',
-    why: '1:1 还原 Prismux 单层连续视口 SVG mask 挖孔内圆角玻璃（Beta）运行时',
-    markers: ['function computeWeShellCutoutGeometry(', 'function syncWeShellCutoutRuntime(', 'function disposeWeShellCutoutRuntime('],
+    why: '1:1 还原 Prismux 单层连续视口 SVG mask 挖孔内圆角玻璃（Beta）运行时与对话区底部截断保护',
+    markers: ['function computeWeShellCutoutGeometry(', 'function syncWeShellCutoutRuntime(', 'function disposeWeShellCutoutRuntime(', 'function syncWeConversationCutoffRuntime(', 'function disposeWeConversationCutoffRuntime('],
   },
   {
     file: 'src/ui/nav-icon.js',
