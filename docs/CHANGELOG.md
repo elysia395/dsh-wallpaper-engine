@@ -14,43 +14,18 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
-### 未发布（桌面壳下「人离开」也有人管：空闲 / 锁屏让路，#525，2026-12-12）
+### v1.5.4（DSH 0.3 兼容 · 安全加固 · 卡顿与 CPU 收口 · 人离开让路 · 网页壁纸补全 · 对话区裁切，2026-12-13）
 
-- **问题**：桌面壳里 `blurPause` 恒为 false（失焦不暂停），`pauseOnHidden` 只认最小化 / 切页，遮挡复核只看「窗口被盖住」——「人离开但窗口还在前台」没有任何暂停判据。而 1.5.0 起的 Edge 兼容模式刻意把 `<video>` 留在 DOM 里当解码器、场景 BGM 也是常驻 `<audio>`：只要有正在播放的媒体元素，Chromium 就挂 `PowerSaveBlocker`（Windows 侧 `SetThreadExecutionState(ES_DISPLAY_REQUIRED)`，隐含 `ES_SYSTEM_REQUIRED`），系统空闲计时器被持续重置 ⇒ **整机不睡**。网页侧拿不到「最后一次输入距今多久」，只有宿主能取。
-- **宿主**：`GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`。Windows 走 `GetLastInputInfo`（`-EncodedCommand` 传 P/Invoke 外壳，不随包发脚本）+ `powercfg /q … VIDEOIDLE` 的十六进制索引（不依赖系统语言）；`powerMonitor` 取得到就优先用；非 Windows 明确 `supported:false`；取不到一律 `-1` / `false`，绝不 500。只注册带前缀那条（根 `/idle` 会和别的插件撞车）。
-- **客户端**：每 15s 打一次 `/idle`（页面隐藏不拍、宿主说不支持一次即停）；「空闲 ≥ 关闭显示器阈值」或「锁屏」⇒ `occlusionReason()` 给出「人离开(空闲)」，**复用既有遮挡链**：实时渲染退回静态帧、视频真的 `pause()`、场景 BGM 停播，回来立刻恢复。不改默认值、不加设置项，阈值跟随电源计划。
-- **判据**：`verify-idle-route`（形状 / 405 / 非 win32 / 注册期零 spawn / 负对照）+ `verify-logging` R8 六条（含两条「摘掉闸必须判红」）。
-- **按评审（@Fish-under-sea）返工**：空闲探针改成**一条长驻 PowerShell**（`Add-Type` 只编一次，之后按行读 stdin/stdout），不再每 15s 现起 powershell + `csc.exe` 编译（那会跟 #532 的降 CPU 尖峰打架）；熄屏阈值同时取交流 / 直流两支（0 = 永不熄屏的那支不参与，笔记本电池常比交流短）；人回来时（可见性 / 焦点 / 键鼠）立即复查一拍，不必干等 15s；fiber 注销时把模块级 `idleAwayActive` 一并复位；`locked` 在独立 Node 宿主下恒为 `false` 这条边界写进注释。
-- **边界**：非 Windows 不启用这条判据（不猜、不伪造空闲秒数）；`/idle` 取不到只是这一拍不可用，不影响壁纸本身。
-
-### 未发布（性能：壁纸库与玻璃侧的四笔残余开销，#532，2026-12-12）
-
-> 这一批是 nonentity303 在 #532 里按发布物逐行定位的四笔开销，先做成本最低、观感零变化的两笔加两条闸，其余（首帧全量渲染、动画事件合并、inventory 指纹、右栏玻璃 plate）留待后续。
-
-- **缩略图并发生成闸默认 2 → 1**（S1-1）：同一份注释里早写着「双并发才是 90% CPU 尖峰的来源」，而 #469 的验收线是「冷缓存滚动 CPU 峰值 < 50%」；代价只有冷缓存首批略慢，`DSH_WE_PREVIEW_CONCURRENCY` 仍可放大（clamp 1–8）。
-- **卡片缩略图改异步解码**（S1-3）：壁纸库 / 选择器 / 创意工坊的 7 处卡片 `<img>` 加 `decoding="async"`，「当前壁纸」那张保留默认，避免首屏反而被推迟。
-- **三条高频后台轮询在页面隐藏时停手**（S3-2）：60s 心跳、scene 每秒 tick、3s 遮挡复核都补 `document.hidden` 闸 —— 后台标签页不再每小时发几千次 `/diag` 像素请求，看护逻辑与回前台的补判不变。
-- **缩略图生成失败不再回落原图**（S4-1）：`/preview` 失败时默认回 404（`no-store`），客户端收掉图片、卡片保留占位；不再为一张卡片解码 8064×5376（≈173MB RGBA）的原图。想回到旧的「慢一点但可用」设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1`。
-- **判据**：`verify-image-preview-warm` 的两条负对照补「同时把闸放大」的变异；`verify-logging` 新增 R7 三条 + 两条负对照；`verify-avatar-interval-and-rotation` 的预览矩阵把「缺 ffmpeg 回原图」拆成「默认 404」与「开关下 200」两条判据。
-
-### 未发布（安全：壁纸 token 改为安装级 secret 的 HMAC，#533，2026-12-12）
-
-- **修复**：`/scene-files` 的 token 此前是 `base64url(入口绝对路径)` —— 默认 Steam 路径固定、工坊 id 是纯数字、入口名常见为 `index.html`，浏览器里的**任意站点**都能把它算出来：按 `200/404` 枚举用户装了哪些壁纸、跨源读走 HTML（响应整体带 `ACAO: *`，含注入的 `userProps` 种子与 #530 的 Web Storage 快照），并经 `POST …/__we-storage` 跨源写壁纸自身的持久状态。现在 token = `v2_` + `HMAC-SHA256(secret, absPath)` 的前 32 个 base64url 字符，secret 落在 `<插件数据目录>/secret`（32 字节，随数据目录一起备份），外部算不出 ⇒ 枚举 / 读 / 写三条一起关掉。
-- **迁移（一次性，不留双读）**：启动时把 `settings.userProps` 与 `web-storage/<token>.json` 的旧键按「旧 token → 路径 → 新 token」重键；反解失败 / 解出来不像绝对路径的键**原样保留不删**（宁可留一条死键，也不丢用户数据）；迁移幂等（第二次零改动）。迁移完成后旧形态的键不再被任何路由接受 —— 它们本来也只是 `mediaMap` 查不到的死键。
-- **secret 损坏**：文件不是 32 字节 ⇒ 重建并在宿主日志记一条 warn（属性值本身不删，重建后仍按路径重新对上）；并发首次启动以**落盘的那份**为准，不会两个进程各用一份、互相把对方的 token 作废。
-- **判据**：`verify-token-domain` 新增 9 条（铸造面改为 `mintToken` 且无 `base64url` 直出 / secret 跨调用稳定 / token 定长与前缀 / 同路径恒等、换 secret 必变 / 不再是路径的 base64url / 旧 token 反解与三类拒绝 / 迁移改键且保留死键 / web-storage 改名不残留 / 迁移幂等）。
-- **边界**：token 仍是 `[A-Za-z0-9_-]`，路由、缓存键、客户端 URL 拼接零回归；`mediaMap` 仍是唯一的「铸造 → 消费」账本（`tokenFor` / 六族 `mediaMap.get` 的单实例判据不变）。
-- **按评审（@Fish-under-sea）返工**：① 只读目录（`ephemeral` secret，重启即失效）**跳过迁移**，避免把持久化的 `userProps` 改成一批作废键；② 迁移的铸造改用**纯 mint**，不再走会写 `mediaMap` 的 `tokenFor`（否则已卸载 / 未过扫描的旧路径也会被塞进可访问路径表）；③ `web-storage` 的同步改名挪到 `await mergeSettings` **之前**，升级后首屏不会按新 token 读到尚未改名的空快照。
-
-### v1.5.4（DSH 0.3 兼容 · 网页壁纸首帧缓存与出图面板，2026-12-13）
-
-> 本版补齐 DSH 0.3 的安装与 React 19 运行时兼容，同时把网页壁纸的首帧缓存和「出图与抓帧」面板收口。DSH 0.2 老宿主继续支持，默认行为不变。
+> 本版把 DSH 0.3 兼容、网页壁纸首帧与自身状态持久化、壁纸 token 安全加固、一轮卡顿与后台轮询收口、桌面壳「人离开」让路，以及对话区底部裁切一起收口。DSH 0.2 老宿主继续支持；需要知道的行为变化见 [`UPGRADING.md`](./UPGRADING.md) 的 1.5.4 一节。
 
 **本版重点**
 
 - **DSH 0.3 兼容**：放宽并收紧 `engines.dsh` 为 0.2/0.3 两支；React peer 同时接受 18/19；运行时优先从 `react-dom/client` 取 `createRoot`，修复拉绳与性能悬浮窗在 0.3 下被静默跳过的问题（#536 / PR #539）。
-- **网页首帧缓存**：网页壁纸冷启动不再先黑屏，真实首帧会落地缓存，主题取色也能执行（#429）。
-- **网页出图面板**：网页壁纸与场景壁纸共用实时帧预览、重新截、清除、出图来源与自定义画面（#429）。
+- **安全：壁纸地址不再可猜**：`/scene-files` 的 token 从 `base64url(路径)` 改成安装级 secret 的 HMAC，任意网页不再能枚举 / 读 / 写本机壁纸；升级时一次性迁移，解不出的旧键保留不删（#533）。
+- **网页壁纸补全**：冷启动不再先黑屏（首帧缓存），自身布局 / 收藏等 `localStorage` 状态跨重启保留，出图面板与场景并齐（#429 / #528 / #530）。
+- **卡顿与 CPU 收口**：缩略图生成闸默认 1、卡片缩略图异步解码、三条后台轮询隐藏即停、缩略图失败不再回落到 43MP 原图；对话区裁切的测量也移出了 `emit` 链（#532 / #541）。
+- **桌面壳「人离开」让路**：新增 `GET /idle`，空闲到熄屏阈值或锁屏时停实时渲染、视频与场景 BGM，回来立刻恢复（#525）。
+- **外观**：玻璃每个面的配置收进描述符表，「关闭」回原生、「自定义」不再跳变（#527）。
 - **回归**：DSH 0.2.0-rc.1 与 0.3.0-rc.1 的 tarball 安装、页面、槽位与玻璃回归均为全绿；0.3 真机基线已记录。
 
 #### 网页壁纸首帧缓存与出图面板（#429，2026-12-12）
@@ -73,7 +48,53 @@
 - **修复：DSH 0.3 下拉绳与性能悬浮窗不显示**。0.3 把 `createRoot` 从共享 `react-dom` 入口移到 `react-dom/client`；插件现优先加载新入口，旧宿主回退 `react-dom`，壁纸层、玻璃、拉绳和悬浮窗均恢复。
 - **测试适配**：真机 tarball 安装新增 semver 门禁与 React peer 断言；诊断探针适配 0.3 的会话 Cookie 鉴权；页面测试适配账号菜单中的设置入口、右栏 tab 槽位与独立隔离 profile。
 - **验证**：`npm run verify:all` 137/137；DSH 0.3.0-rc.1 tarball 31/31 + 页面 29/29；DSH 0.2.0-rc.1 tarball 31/31 + 页面 29/29；0.3 基线记录于 `.github/harness-baseline.json`。
-- **更新公告**：哨兵升到 `1.5.4`，六条换成本版的 DSH 0.3 兼容、网页首帧缓存、出图面板、抓帧竞态、网页出图来源与老宿主回归。
+- **更新公告**：哨兵升到 `1.5.4`，六条换成本版的 DSH 0.3 兼容、安全加固、更省 CPU、人离开让路、网页壁纸补全与对话区裁切（强调行保留「0.2 继续支持」）。
+
+#### 安全：壁纸 token 改为安装级 secret 的 HMAC（#533，2026-12-12）
+
+- **修复**：`/scene-files` 的 token 此前是 `base64url(入口绝对路径)` —— 默认 Steam 路径固定、工坊 id 是纯数字、入口名常见为 `index.html`，浏览器里的**任意站点**都能把它算出来：按 `200/404` 枚举用户装了哪些壁纸、跨源读走 HTML（响应整体带 `ACAO: *`，含注入的 `userProps` 种子与 #530 的 Web Storage 快照），并经 `POST …/__we-storage` 跨源写壁纸自身的持久状态。现在 token = `v2_` + `HMAC-SHA256(secret, absPath)` 的前 32 个 base64url 字符，secret 落在 `<插件数据目录>/secret`（32 字节，随数据目录一起备份），外部算不出 ⇒ 枚举 / 读 / 写三条一起关掉。
+- **迁移（一次性，不留双读）**：启动时把 `settings.userProps` 与 `web-storage/<token>.json` 的旧键按「旧 token → 路径 → 新 token」重键；反解失败 / 解出来不像绝对路径的键**原样保留不删**（宁可留一条死键，也不丢用户数据）；迁移幂等（第二次零改动）。迁移完成后旧形态的键不再被任何路由接受 —— 它们本来也只是 `mediaMap` 查不到的死键。
+- **secret 损坏**：文件不是 32 字节 ⇒ 重建并在宿主日志记一条 warn（属性值本身不删，重建后仍按路径重新对上）；并发首次启动以**落盘的那份**为准，不会两个进程各用一份、互相把对方的 token 作废。
+- **判据**：`verify-token-domain` 新增 9 条（铸造面改为 `mintToken` 且无 `base64url` 直出 / secret 跨调用稳定 / token 定长与前缀 / 同路径恒等、换 secret 必变 / 不再是路径的 base64url / 旧 token 反解与三类拒绝 / 迁移改键且保留死键 / web-storage 改名不残留 / 迁移幂等）。
+- **边界**：token 仍是 `[A-Za-z0-9_-]`，路由、缓存键、客户端 URL 拼接零回归；`mediaMap` 仍是唯一的「铸造 → 消费」账本（`tokenFor` / 六族 `mediaMap.get` 的单实例判据不变）。
+- **按评审（@Fish-under-sea）返工**：① 只读目录（`ephemeral` secret，重启即失效）**跳过迁移**，避免把持久化的 `userProps` 改成一批作废键；② 迁移的铸造改用**纯 mint**，不再走会写 `mediaMap` 的 `tokenFor`（否则已卸载 / 未过扫描的旧路径也会被塞进可访问路径表）；③ `web-storage` 的同步改名挪到 `await mergeSettings` **之前**，升级后首屏不会按新 token 读到尚未改名的空快照。
+
+#### 性能：壁纸库与后台轮询的四笔残余开销（#532，2026-12-12）
+
+> 这一批是 nonentity303 在 #532 里按发布物逐行定位的四笔开销，先做成本最低、观感零变化的两笔加两条闸，其余（首帧全量渲染、动画事件合并、inventory 指纹、右栏玻璃 plate）留待后续。
+
+- **缩略图并发生成闸默认 2 → 1**（S1-1）：同一份注释里早写着「双并发才是 90% CPU 尖峰的来源」，而 #469 的验收线是「冷缓存滚动 CPU 峰值 < 50%」；代价只有冷缓存首批略慢，`DSH_WE_PREVIEW_CONCURRENCY` 仍可放大（clamp 1–8）。
+- **卡片缩略图改异步解码**（S1-3）：壁纸库 / 选择器 / 创意工坊的 7 处卡片 `<img>` 加 `decoding="async"`，「当前壁纸」那张保留默认，避免首屏反而被推迟。
+- **三条高频后台轮询在页面隐藏时停手**（S3-2）：60s 心跳、scene 每秒 tick、3s 遮挡复核都补 `document.hidden` 闸 —— 后台标签页不再每小时发几千次 `/diag` 像素请求，看护逻辑与回前台的补判不变。
+- **缩略图生成失败不再回落原图**（S4-1）：`/preview` 失败时默认回 404（`no-store`），客户端收掉图片、卡片保留占位；不再为一张卡片解码 8064×5376（≈173MB RGBA）的原图。想回到旧的「慢一点但可用」设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1`。
+- **判据**：`verify-image-preview-warm` 的两条负对照补「同时把闸放大」的变异；`verify-logging` 新增 R7 三条 + 两条负对照；`verify-avatar-interval-and-rotation` 的预览矩阵把「缺 ffmpeg 回原图」拆成「默认 404」与「开关下 200」两条判据。
+
+#### 桌面壳下的「人离开」让路：空闲 / 锁屏时停壁纸与声音（#525，2026-12-13）
+
+- **问题**：桌面壳里 `blurPause` 恒为 false（失焦不暂停），`pauseOnHidden` 只认最小化 / 切页，遮挡复核只看「窗口被盖住」——「人离开但窗口还在前台」没有任何暂停判据。而 1.5.0 起的 Edge 兼容模式刻意把 `<video>` 留在 DOM 里当解码器、场景 BGM 也是常驻 `<audio>`：只要有正在播放的媒体元素，Chromium 就挂 `PowerSaveBlocker`（Windows 侧 `SetThreadExecutionState(ES_DISPLAY_REQUIRED)`，隐含 `ES_SYSTEM_REQUIRED`），系统空闲计时器被持续重置 ⇒ **整机不睡**。网页侧拿不到「最后一次输入距今多久」，只有宿主能取。
+- **宿主**：`GET /wallpaper-engine/idle` → `{ supported, platform, idleSec, offSec, locked, ts }`。Windows 走 `GetLastInputInfo`（`-EncodedCommand` 传 P/Invoke 外壳，不随包发脚本）+ `powercfg /q … VIDEOIDLE` 的十六进制索引（不依赖系统语言）；`powerMonitor` 取得到就优先用；非 Windows 明确 `supported:false`；取不到一律 `-1` / `false`，绝不 500。只注册带前缀那条（根 `/idle` 会和别的插件撞车）。
+- **客户端**：每 15s 打一次 `/idle`（页面隐藏不拍、宿主说不支持一次即停）；「空闲 ≥ 关闭显示器阈值」或「锁屏」⇒ `occlusionReason()` 给出「人离开(空闲)」，**复用既有遮挡链**：实时渲染退回静态帧、视频真的 `pause()`、场景 BGM 停播，回来立刻恢复。不改默认值、不加设置项，阈值跟随电源计划。
+- **判据**：`verify-idle-route`（形状 / 405 / 非 win32 / 注册期零 spawn / 负对照）+ `verify-logging` R8 六条（含两条「摘掉闸必须判红」）。
+- **按评审（@Fish-under-sea）返工**：空闲探针改成**一条长驻 PowerShell**（`Add-Type` 只编一次，之后按行读 stdin/stdout），不再每 15s 现起 powershell + `csc.exe` 编译（那会跟 #532 的降 CPU 尖峰打架）；熄屏阈值同时取交流 / 直流两支（0 = 永不熄屏的那支不参与，笔记本电池常比交流短）；人回来时（可见性 / 焦点 / 键鼠）立即复查一拍，不必干等 15s；fiber 注销时把模块级 `idleAwayActive` 一并复位；`locked` 在独立 Node 宿主下恒为 `false` 这条边界写进注释。
+- **边界**：非 Windows 不启用这条判据（不猜、不伪造空闲秒数）；`/idle` 取不到只是这一拍不可用，不影响壁纸本身。
+
+#### 网页壁纸自身状态跨重启（#528 / #530，2026-12-11）
+
+- **新增**：网页壁纸的 `localStorage`（布局、收藏、沉浸状态等）由宿主受控持久化 —— 按壁纸 token 落在 `<数据目录>/web-storage/<token>.json`，HTML 注入时**同步**装配快照（首帧即命中，不会先读空再跳变）；写入经同源 `POST …/__we-storage`（200ms 合并 + `pagehide` 冲刷）。
+- **边界**：严格沙箱不变（仍 `sandbox="allow-scripts"`，**不加** `allow-same-origin`）；只持久化 `localStorage`，`sessionStorage` 仍按会话；64 键 / 键 ≤128 / 值 ≤8192 / 合计 32 KiB，超限**整份拒写**；写失败控制台告警一次（静默失败会让作者以为"重启后又没了"）。
+- **与 #533 的关系**：这条写通道落地后暴露了「token 可猜 ⇒ 任意网页可跨源写」的问题，本版一并把 token 改成 HMAC，并让迁移把 `web-storage` 的旧键按「旧 token → 路径 → 新 token」重键（见上节）。
+
+#### 对话消息底部裁切到输入框之上（#541，2026-12-13）
+
+- **问题**：宿主把输入座位 `[data-composer-seat]`（输入卡 + 底栏状态条）做成 `position: sticky`，靠底座渐变遮住滚到输入框背后的消息；壁纸开启后 `--dsw-alias-bg-base` 被置成 transparent，渐变失效 ⇒ 历史消息会穿到输入卡背后，甚至压住底栏状态条。
+- **做法**：按宿主语义锚点（`[data-conversation-overscroll]` / `[data-chat-flow]` / `[data-conversation-composer-overlay]`）定位消息流，用 `clip-path: inset(-9999px -9999px <cut>px -9999px)` 把底沿精确裁到 `[data-composer-seat]` 顶沿。**不用 `mask-image`**：那会引入 Backdrop Root，破坏消息气泡 / 代码块的 `backdrop-filter`。滚到底、hero / settling 空态、关壁纸与卸载时自动无痕还原；流外的回到底部按钮与 TurnNavigator 不受影响。
+- **按评审返工**：初版在 `emit` 链上同步测量（正是 #485 / #487 修过的那类重排），且选目标只查了单侧包含关系。现改为「状态变化才测 + 滚动路径 rAF 合并」，并补双向 `contains` 守卫与对应单测。
+
+#### 玻璃「区域配置」收进一张描述符表（#527，2026-12-12）
+
+- **重构**：每个玻璃面收进一条描述符（id / 键 / writer / CSS 消费 / 面板入口 / 门控，六向对账），新增一个面从「7 个文件约 340 行」降到「1 条描述符 + 一条 CSS」；仍是 body 上的 CSS 变量 + `data-we-*` 门控，没有新运行时机制。
+- **行为**：「关闭」变成**真原生**（浮层 / 触发回执 / 胶囊在 off 档挂 `data-we-off-*`，整组规则不匹配，不再只是变半透明）；「自定义」首次从当前跟随的有效值 seed，8 个面 seed 后与跟随逐字节相同；胶囊并入三态；「其他区域玻璃」按工作台 / 对话与正文 / 浮层与卡片三行分组、按钮等宽；卡片滑杆走 live 通道，不再每格全量重渲染。
+- **迁移**：`glassMode` 第三态 `off`（关闭可逆、参数保留），`settingsVersion` 仍为 v10（迁移并入 v9→v10）。
 
 ### v1.5.3（浅色玻璃与「浅色壁纸专用」预设 · 主题基底扩到八套 · 追光可调 · 卡顿与冻结大修 · 批量导入 · 侧栏分段导航 · 原始画质 · 卡顿诊断，2026-12-10）
 

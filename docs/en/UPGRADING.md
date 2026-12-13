@@ -38,6 +38,11 @@ The plugin shows a one-time in-app notice per release; missing it is harmless.
 - **Rope dock and performance floaters are restored**: DSH 0.3 moved `createRoot` to `react-dom/client`; wallpaper layers, glass, the right-bar tab and Settings all passed live regression.
 - **Web wallpapers no longer start black**: the real first frame is cached and theme sampling can run; pure DOM/CSS pages still report that no frame can be captured.
 - **Web wallpapers share the frame panel**: live preview, recapture, clear, frame source and custom frames now match scene wallpapers; clear-versus-in-flight-capture races are fixed.
+- **Wallpaper tokens are now unguessable hashes (back up the data directory)**: the `/scene-files` token moves from `base64url(path)` to an HMAC under `<data dir>/secret`, so no web page can enumerate, read or write local wallpapers. The first start after upgrading migrates the old `userProps` and `web-storage` keys; **include `<data dir>/secret` in your backups** — losing it only breaks key association for old properties / web state (data is not deleted).
+- **Thumbnail failures now return 404**: on machines without ffmpeg, cards stay empty instead of falling back to the original image (one 43 MP decode ≈173 MB RGBA). Set `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1` for the old "slower but usable" behaviour; cold-cache thumbnails run one at a time by default (`DSH_WE_PREVIEW_CONCURRENCY` scales it).
+- **Desktop-shell idle yield (Windows only)**: a new `GET /idle` stops live rendering, video and scene BGM at the power plan's display-off threshold or on lock, and resumes on return. Not enabled on non-Windows (`supported:false`); on the standalone Node host `locked` is always false, so locking waits for the idle threshold.
+- **Conversation bottom cut**: with a wallpaper active, the message flow's bottom edge is clipped above the composer top (`clip-path`); it is restored when scrolled to the bottom or when the wallpaper is off. This replaces the host gradient that the wallpaper makes transparent.
+- **Web-wallpaper state survives restarts**: layout / favourites in `localStorage` are persisted by the host under `<data dir>/web-storage/`; the strict sandbox is unchanged and `sessionStorage` stays per session.
 
 ### 1.5.3: what changes after upgrading
 
