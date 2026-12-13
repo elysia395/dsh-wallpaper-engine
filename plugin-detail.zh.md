@@ -13,7 +13,7 @@
 
 ## 开始使用
 
-前置：**DSH 0.2 内核**、**Node.js ≥ 22.12.0**，以及已安装的 Wallpaper Engine（只有 WE 壁纸需要）。
+前置：**DSH 0.2/0.3 内核**（含 `0.2.0-rc.1+` 与 `0.3.0-rc.1+`）、**Node.js ≥ 22.12.0**，以及已安装的 Wallpaper Engine（只有 WE 壁纸需要）。
 
 ```sh
 dsh plugin --profile web add dsh-plugin-wallpaper-engine
