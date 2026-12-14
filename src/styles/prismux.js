@@ -927,7 +927,7 @@ const CSS_PRISMUX = `
       var(--we-readability-base, #0d1524) calc(var(--we-readability-floor, 0.59) * 100%),
       color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-left-sidebar-alpha) * 100%), transparent) calc((1 - var(--we-readability-floor, 0.59)) * 100%));
   }
-  /* #491 Non-pure Theme Substrate owns the shell glass base color: bypass manual glassColor so the
+  /* Non-pure Theme Substrate owns the shell glass base color: bypass manual glassColor so the
      substrate hue & optical craft stay crisp, but keep the 玻璃透明度 slider meaningful —
      --we-glass-alpha is 0.25 (slider 0%, most solid) → 0.10 (100%, most transparent); +0.30 gives
      0.55 → 0.40, monotone, floor 0.40 preserved. The old max(--we-left-sidebar-alpha, 0.4) never

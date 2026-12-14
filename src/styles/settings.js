@@ -18,7 +18,7 @@
  * 契约：需要的外界**无**；对外提供本域的样式表常量。不变量：浏览器安全（无 import / require / Node API）、
  * 不得有顶层可执行语句去读宿主状态（内联位置早于 client.js 正文）、整体是**纯数据**。
  */
-const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（用户口径）──────────────────────────────
+const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格──────────────────────────────
      容器 = 圆角描边"表格"；每格 = 预设名（点击应用，占满）+ 右侧固定删除键。
      空位画成虚框占位 —— 上限 8（2×4）直接看得见。纯布局规则，不碰玻璃令牌。 */
   .we-picker__preset-grid {
@@ -89,8 +89,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__playlist-select { flex: 1; min-width: 0; }
   .we-picker__filter-row { flex-wrap: wrap; flex-shrink: 0; }
   .we-picker__filter-row .we-picker__playlist-select { flex: 1 1 130px; }
-  /* 内容分级：下拉 + 多档勾选（contentRatingFilter 是数组）。用户口径：
-     四枚胶囊铺在筛选行里观感差 ⇒ 收进下拉。summary 去掉原生三角；勾选行复用「弹层行」
+  /* 内容分级：下拉 + 多档勾选（contentRatingFilter 是数组）。summary 去掉原生三角；勾选行复用「弹层行」
      的两枚令牌（--we-popup-row-bg / -ink，深色档由 effects.js 按主题挑）。 */
   .we-picker__rating-menu, .we-picker__type-menu, .we-picker__folder-menu { position: relative; flex: 0 1 auto; min-width: 0; }
   .we-picker__rating-btn, .we-picker__type-btn, .we-picker__folder-btn {
@@ -184,8 +183,8 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-picker select:hover { background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
   .we-picker select:disabled { opacity: 0.45; cursor: default; }
-  /* ── #164：原生下拉的弹层选项行必须显式上「不透明底 + 与底成对比的墨」（用户报告：
-     下拉全是「底色与字同色」）──Chromium 的弹层是一份独立文档：画布只在 select 自身
+  /* 原生下拉的弹层选项行必须显式上「不透明底 + 与底成对比的墨」──Chromium 的弹层是一份独立文档：
+     画布只在 select 自身
      背景**不透明**时才取它的底色，而我们的 select 是透明玻璃底 ⇒ 弹层落到默认**浅色**
      画布；选项文字却继承 select 的墨色 ⇒ 深色主题（浅字）落浅底、用户把"正文"角色设成
      浅色时同样白字白底。Chromium 弹层按 option 的**已解析**计算样式逐行绘制（var 在
@@ -270,7 +269,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__card-head {
     display: flex; align-items: center; gap: 10px;
     padding: 10px 12px;
-    /* #479③：设置页右侧「壁纸引擎」标题条 = 透明底 + 12px 圆角描边。
+    /* 设置页右侧「壁纸引擎」标题条 = 透明底 + 12px 圆角描边。
        原来只有一条 1px 底边线（v1.5.0–1.5.2 一直是这个形状），压在玻璃上时
        读成一条悬空的分隔线；改成整圈描边后它自己是一块"条"，与下面的卡片
        分组（同样 12px 圆角）对齐。 */
@@ -759,8 +758,8 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
      挤到下一行；右侧「自定义」在 564px 内容宽下会顶出面板。 */
   .we-picker__ctl--wrap > .we-picker__swatches { flex: 1 0 100%; }
   /* 禁用态的一整行（「全局 UI 配色」的「全局配色」行：开了「UI 配色自定义」后不由它说了算）。
-     ⚠️ 只做「看得出失效 + 点不动」，**不隐藏** —— 用户口径是"禁用"，且留着这一行才读得懂
-     "此刻是谁在决定颜色"。pointer-events:none 同时挡掉色板与取色器；渲染器那边也给了空
+     ⚠️ 只做「看得出失效 + 点不动」，**不隐藏**。
+     pointer-events:none 同时挡掉色板与取色器；渲染器那边也给了空
      处理器 —— 两道都有，样式万一挂了也不至于写脏配置。 */
   .we-picker__ctl--disabled { opacity: 0.45; pointer-events: none; }
   .we-picker__ctl-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -933,7 +932,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__qr-canvas { display: block; margin: 0 auto; width: min(260px, 100%); height: auto; image-rendering: pixelated; background: #fff; border-radius: 8px; }
   .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: var(--we-fs-body, 12px); }
 
-  /* #500：设置页滚动容器显式展示可见滚动条 + 底部「还有更多设置」提示条 */
+  /* 设置页滚动容器显式展示可见滚动条 + 底部「还有更多设置」提示条 */
   [data-we-settings-scroller="1"] {
     scrollbar-width: thin;
     scrollbar-gutter: stable;

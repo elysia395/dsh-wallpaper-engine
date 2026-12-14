@@ -23,8 +23,8 @@
  *   ⑤ harness 日志无 `plugin tree failed to load`，且探活后进程仍存活。
  *   ⑥ **通道自证**（`--channel tarball`）：装进去的入口是**真目录**（不是软链）⇒ 跑的是发布产物；
  *      且安装输出里**没有** `peer validation failed` / `does not resolve from the installation closure`。
- *   ⑦ **版本门禁**（tarball）：用安装闭包里的真实 semver 验证 `engines.dsh` 接受 0.2/0.3 rc、
- *      拒绝 0.4 rc，且 React peer 同时接受 18.3.1 与 19.3.1。
+ *   ⑦ **版本门禁**（tarball）：用安装闭包里的真实 semver 验证 `engines.dsh` 接受 0.1.0-rc.2 ~ 0.1.7-rc.2
+ *      整条 0.1 线与 0.2/0.3 rc、拒绝 0.0.1 rc 与 0.4 rc，且 React peer 同时接受 18.3.1 与 19.3.1。
  *
  * ── 两条安装通道（`--channel link|tarball`，默认 `link`）──────────────────────────
  *   · `link:`（默认，历史通道）：把**工作区**软链进 profile ⇒ 跑的是工作区里的文件。
@@ -278,6 +278,12 @@ async function main() {
     const installedManifest = JSON.parse(readFileSync(join(profileNm, 'package.json'), 'utf8'));
     const dshRange = installedManifest.engines?.dsh;
     const reactRange = installedManifest.peerDependencies?.react;
+    check('engines.dsh 接受 DSH 0.1.0-rc.2（0.1 线下限）',
+      typeof dshRange === 'string' && semver.satisfies('0.1.0-rc.2', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 接受 DSH 0.1.7-rc.2（同一条 0.1 线，无需逐个列 rc）',
+      typeof dshRange === 'string' && semver.satisfies('0.1.7-rc.2', dshRange, { includePrerelease: true }), dshRange);
+    check('engines.dsh 拒绝低于下限的 DSH 0.0.1-rc.5',
+      typeof dshRange === 'string' && !semver.satisfies('0.0.1-rc.5', dshRange, { includePrerelease: true }), dshRange);
     check('engines.dsh 接受 DSH 0.2.0-rc.1',
       typeof dshRange === 'string' && semver.satisfies('0.2.0-rc.1', dshRange, { includePrerelease: true }), dshRange);
     check('engines.dsh 接受 DSH 0.3.0-rc.1',

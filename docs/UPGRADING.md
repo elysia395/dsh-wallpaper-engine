@@ -1,123 +1,62 @@
 # 升级指南
 
 > **English**: [`en/UPGRADING.md`](./en/UPGRADING.md)（与本文同源：改一处请同步另一处）
+>
+> 本文只回答「升级前后要做什么」：每个版本改了什么见 [`CHANGELOG.md`](./CHANGELOG.md)，
+> 渲染 / 缓存等机制见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md)，安装失败排查见 [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)。
 
+## 适用范围
 
-> 本文件收录**升级前置条件与版本兼容说明**。README 只保留一行提示 + 链接。
-> 各版本修了什么见 [`CHANGELOG.md`](./CHANGELOG.md)；安装失败报错见 [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)。
+- **内核**：支持 DSH 0.1 / 0.2 / 0.3 三支。0.1 线自 `0.1.0-rc.2` 起、到 `0.1.7` 全线均已真机实测；0.4 / 1.0 明确不支持（安装门禁会拒绝）。**精确下限始终以 `package.json` 的 `engines.dsh` 为准**，本文不复制版本号。
+- **Node.js**：`>= 22.12.0`（`engines.node`）。
+- 不依赖内置 pet 或 Electron；官方 pet 是独立插件。
+- 数据都在 `~/.dsh-wallpaper-engine/`（Windows：`C:\Users\<你>\.dsh-wallpaper-engine\`），各子目录分工见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md)。
 
+## 升级前
 
-### 当前版本的要求
+1. **完全退出宿主**（托盘 / 后台进程也要退）。
+2. **备份数据目录**，至少：`config.json`、`secret`（1.5.4 起的壁纸 token 密钥）、`fontsets/`、`glass-presets/`；上传与缓存目录按需。
+3. **老用户先清内置 pet**：停用 / 移除旧 `dsh-we-pet-builtin`；官方 pet 需单独安装带 `petApi7340` 的版本。安装器不会自动删除旧 profile 的依赖或数据。
 
-当前套件要求 **Node.js >=22.12.0、DSH 0.2/0.3 内核（包括 0.2.0-rc.1+ 与 0.3.0-rc.1+）**，不包含内置 pet 或 Electron。旧 DSH 0.1 内核不在当前支持范围。**版本下限以 `package.json` 的 `engines` 为准**（`engines.node` / `engines.dsh`）。
+## 升级步骤
 
-更新前请先完全退出宿主，更新整个源码目录，再按 [源码部署步骤](../README.md#快速开始) 重跑安装器。不要用 npm 包名命令获取尚未发布的改动。正式 npm 通道仅适用于九包完整发布之后。
+1. **升内核**：把 DSH 升到 `engines.dsh` 下限 —— 桌面端在「顶部导航栏 → 版本信息」检查更新，或到 [GitHub Releases](https://github.com/anywhere-labs/dsh-desktop/releases) 下载。
+2. **更新插件**：`dsh plugin --profile web add dsh-plugin-wallpaper-engine`（桌面端把 `web` 换成 `desktop`），或在插件市场里点更新。
+3. **其它插件一并更新**：旧插件在新内核下可能直接加载失败；`dsh-better-sidebar` 无版本要求，但建议更到最新。
+4. **重启后检查**：设置页能打开、顶部拉绳在、壁纸能出图。
 
-旧版用户需先停用内置 pet bundle。安装器不自动移除旧 profile 的派生依赖或数据；通过目标宿主的包管理入口显式移除旧 `dsh-we-pet-builtin`。官方 pet 需另装具备 `petApi7340` 和公开控制接口的版本，旧文件补丁须恢复备份或重装官方包。未装官方 pet 不影响壁纸。
+> 源码安装不走 npm：完全退出宿主后更新整个源码目录，再按 [源码部署步骤](../README.md) 重跑安装器。
 
-更老版本的升级台阶见 [`CHANGELOG.md`](./CHANGELOG.md)；当前版本的安装与升级只以本节的要求为准。
+## 升级后会发生什么
 
-### 正确的更新顺序
+| 版本 | 一句话 | 详情 |
+|---|---|---|
+| 1.5.4 | DSH 0.3 可装；拉绳与性能悬浮窗恢复；壁纸 token 改为 HMAC（**备份 `secret`**）；缩略图失败改 404；「人离开」让路；对话区底部裁切 | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.4 |
+| 1.5.3 | 玻璃明暗三档、出厂预设换血、设置窗打开时视频暂停、原始画质改为 opt-in | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.3 |
+| 1.5.2 | 外观四段式重构、移除「主题随壁纸」、`application` 壁纸不再显示 | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.2 |
+| 1.5.0 | 创意工坊（Steam 扫码登录、DepotDownloader 自动安装）、可删除自己的壁纸 | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.0 |
 
-1. **先把 DSH 内核更新到 `package.json` 的 `engines.dsh` 下限**（当前为 DSH 0.2/0.3 内核，含 0.2.0-rc.1+ 与 0.3.0-rc.1+）：官方桌面端在「顶部导航栏 → 版本信息」检查更新，或到 [GitHub Releases](https://github.com/anywhere-labs/dsh-desktop/releases) 下载对应平台安装包；
-2. **再更新本插件**：`dsh plugin --profile web add dsh-plugin-wallpaper-engine`（或插件市场里点更新）；
-3. **dsh-better-sidebar 无版本要求**：装了的话建议顺手更到最新（`dsh plugin --profile web add dsh-better-sidebar@latest`）。
+**帧缓存会重建一次**：实时帧缓存键带管线版本（`lib/media/frame-store.js` 的 `LIVE_FRAME_KEY_VERSION`），抓帧 / 渲染逻辑一改就升版，旧产物全部不命中、每张场景壁纸重新抓一次 —— **预期行为，不是回归**。过期孤儿会在启动后自动回收（`lib/media/frames-orphan-sweep.js`）：单轮最多删 2 GiB，读不到源时整轮跳过，宁可留着也不错删。
 
-> 💡 同时建议把**其它 DSH 插件也一并更新**：旧版插件在新内核下可能直接加载失败
-> （例如旧版 dsh-better-sidebar 会因 API 变更异常）。
+## 出问题怎么办
 
-### 更新后异常怎么办
+| 症状 | 先看哪里 / 怎么恢复 |
+|---|---|
+| 安装被版本门禁拒绝 | 先把内核升到 `engines.dsh` 下限。确认要冒险时，按宿主报错给出的 exact-version 豁免方式授权 —— 未验证的宿主可能崩溃或只坏一半，不建议 |
+| 拉绳 / 性能悬浮窗不出现 | DSH 0.3 需要 1.5.4+（`createRoot` 入口迁移）；先确认插件版本，再在 DevTools 查 `#dsh-wallpaper-engine-rope-dock` 是否为 `null` |
+| 壁纸黑屏 / 不出图 | 出图来源链与失败记忆见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md) |
+| 设置页空白 / 卡死 | 1.5.3 起会自动放弃卡死的默认页签、回落到壁纸库；手动仍可进入 |
+| 掉帧 / CPU 偏高 | 缩略图并发（`DSH_WE_PREVIEW_CONCURRENCY`）、「原始画质」、实时渲染开关；细节见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md) |
+| 缩略图空着 | 没装 ffmpeg 时默认返回 404；要旧的「慢一点但可用」行为，设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1` |
 
-把内核更到 `engines.dsh` 下限、dsh-better-sidebar 更新到最新即可恢复；**无需回滚本插件**。
+**总原则**：把内核升到下限、把插件更新到最新即可恢复；**不需要回滚插件**。
 
-### 升级提示
+## 兼容性与验证
 
-插件更新后会在界面里弹一次提示（每个新版本仅出现一次），漏看也没关系。
+- 守卫链由哪些步骤组成，以 `test/run-guards.mjs` 的 `MANIFEST` 为准；`package.json` 的 `scripts` 只是入口。
+- 当前版本以 `package.json` 的 `version` 为准；已发布版本见 npm 包页 / GitHub Releases。
+- 真机基线记录在 `.github/harness-baseline.json`，由 `harness-compat` 工作流生成。
 
-### 1.5.4：升级后会发生什么
+## 更早的升级台阶
 
-- **DSH 0.3 可安装**：`engines.dsh` 接受 0.2/0.3 两支；0.3.0-rc.1 不再被安装门禁拒绝。0.4/1.0 仍会被明确挡住，避免未经测试的宿主被误放行。
-- **DSH 0.2 不受影响**：React peer 同时接受 18/19，0.2.0-rc.1 的 React 18.3.1 与 0.3 的 React 19 都在支持范围内。
-- **拉绳与性能悬浮窗恢复**：DSH 0.3 把 `createRoot` 移到了 `react-dom/client`，插件已适配；壁纸层、玻璃、右栏 tab 与设置页均完成真机回归。
-- **网页壁纸冷启动不再先黑屏**：真实首帧会缓存，主题取色可执行；纯 DOM / CSS 页仍明确提示抓不到帧。
-- **网页壁纸共用出图面板**：实时帧预览、重新截、清除、出图来源与自定义画面与场景壁纸并齐；清除与在途抓帧的竞态已修。
-- **壁纸 token 改成计算不出的哈希（要备份数据目录）**：`/scene-files` 的 token 从 `base64url(路径)` 改成 `<数据目录>/secret` 的 HMAC，任意网页不再能枚举 / 读 / 写本机壁纸。升级首次启动会自动迁移 `userProps` 与 `web-storage` 的旧键；**请把 `<数据目录>/secret` 纳入备份**，它丢了只影响旧属性 / 网页状态的对应关系（数据不删，但键会对不上）。
-- **缩略图生成失败改为 404**：没装 ffmpeg 的机器上，卡片缩略图会空着而不是回落原图（一张 43MP 解码 ≈173MB RGBA）。想回到旧的「慢一点但可用」设 `DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1`；冷缓存缩略图默认单并发（`DSH_WE_PREVIEW_CONCURRENCY` 可放大）。
-- **桌面壳「人离开」让路（仅 Windows）**：新增 `GET /idle`，空闲到电源计划的「关闭显示器」阈值或锁屏时，实时渲染退静态帧、视频与场景 BGM 暂停，回来自动恢复。非 Windows 不启用（`supported:false`）；独立 Node 宿主下 `locked` 恒为 false，锁屏后要等空闲阈值才停。
-- **对话消息底部裁切**：壁纸开启时，消息流底沿会裁到输入框顶沿之上（`clip-path`），滚到底 / 切回无壁纸自动还原；这是为了替代被壁纸置透明的宿主渐变。
-- **网页壁纸自身状态跨重启**：布局 / 收藏等 `localStorage` 由宿主存到 `<数据目录>/web-storage/`；严格沙箱不变，`sessionStorage` 仍按会话。
-
-### 1.5.3：升级后会发生什么
-
-- **老预设与老存档的玻璃明暗**：1.5.2 之前导出、没有 `glassScheme` 键的预设按「跟随外观」处理；v8 及更早的带版本号存档由迁移补 `auto`。显式写过深色 / 浅色的不动，新用户仍是深色玻璃。三档入口在「外观 → 主题模式 → 高级」。
-- **出厂预设换了一套**：「浅色壁纸专用」顶替「可读优先」（出厂仍是 8 套），「翠色晨纱(beta新外观)」改名「翠色晨纱」；套过「可读优先」的人设置不变。
-- **设置页默认页签可能变化**：某个页签卡死过的话，下次启动不再自动恢复它，回落到壁纸库（手动点仍可进）。
-- **打开设置窗时视频壁纸暂停**：关窗立即恢复；图片 / 网页 / 场景壁纸继续播放，但全屏遮罩降到 `blur(2px)`。
-- **主题基底接管玻璃底色**：启用非「纯净官方」基底时「玻璃底色」行变为禁用态，已保存的参数不改，切回「纯净官方」恢复。
-- **工坊下载历史只保留最近 50 条**已完成 / 失败任务（进行中 / 排队中不动）。
-- **默认关的新开关**：透明设置卡片（`glassSettingsCardsClear`）、透明设置窗底色（`glassSettingsWindowClear`）、代码块标题条原生实底 / 不吸顶（`codeBannerNative` / `codeBannerUnstick`）。Beta 底栏状态数据条（`glassBetaStatusDock`）默认开，仅在 Beta 内圆角下生效。
-- **场景原始画质是显式 opt-in**：默认 `auto` 时行为与升级前逐字节一致；选「原始画质」后 4K 软渲染下会明显吃帧（提报人实测约 14fps）。
-
-### 1.5.2：升级后会发生什么
-
-- **外观入口重排**：设置页与侧栏的「外观」改为四段式（主题配色 / 玻璃圆角 / 字体排版 / Beta）；玻璃成为独立主题，Beta 新增单层挖孔内圆角与六大主题基底。
-- **「主题随壁纸」移除**：旧配置里的该键不再生效；玻璃主题由插件在宿主设置加载后幂等恢复。
-- **入口锁定（参数保留）**：浅 / 深色模式下「玻璃圆角」「Beta」不可点；玻璃态下「对话区薄纱」锁定；Beta 开启后「主题模式」整卡封禁。切回对应状态即恢复原值。
-- **默认变化**：思考态动图默认开启（可在外观里关闭并还原 DSH 原生）；助手回复气泡默认关；对话区薄纱默认 0。
-- **不再显示 `application` 类型壁纸**：这是安全加固的一部分；不可信壁纸包会在落盘前被拒绝，上传也会校验真实文件类型。
-- **Beta 依赖较新的 Electron / Chromium**（`color-mix`、`:has`、SVG `<mask>`）；旧宿主可能无法呈现内圆角 / 主题基底效果。
-
-### 1.5.0：第一次用创意工坊要准备什么
-
-- **需要 Steam 登录**：首次下载任意工坊壁纸会先要求扫码（也可在终端窗口扫）；登录一次后下载免密，凭据存在插件数据目录里。
-- **下载工具自动识别 / 安装**：本机已有 DepotDownloader 就直接用（`DSH_DEPOTDL_PATH` 可指定路径）；没有会引导安装，安装包按登记表校验 sha256，装失败不要绕过校验。
-- **不必关加速器**：插件出网前会加载系统根证书；若仍报 `fetch failed`，可用 `DSH_WE_SYSTEM_CA=0` 对照判断是不是证书适配导致的。
-- **数据目录不再被收紧**：保存 Steam 凭据只收紧凭据文件本身与专用私有目录，不再触碰插件数据目录（那次改坏权限的回归没有进入任何发布版）。
-
-### 升级后会发生什么（帧缓存 / 实时渲染）
-
-- **帧缓存会整体失效一次**：缓存键以管线版本打头（当前 `LIVE_FRAME_KEY_VERSION = 'lf2'`，真源见
-  `lib/media/frame-store.js`），源码里抓帧 / 实时渲染逻辑一改就会升版 —— 升版后
-  `~/.dsh-wallpaper-engine/cache/frames/` 里的旧产物**全部不再命中**，每张场景壁纸需要重新抓一次
-  实时帧。**这是预期行为，不是回归**。该目录同时还存场景内嵌视频（`sv1_*.mp4`）与场景包内音频
-  （`sa1_*`），各有自己的版本前缀。
-- **旧产物会在下次启动时自动回收**：启动 3 秒后跑一次孤儿回收（`lib/media/frames-orphan-sweep.js`）——
-  枚举全部场景壁纸源（Steam 库 + 存储位置目录）现算缓存键，只删**再也不可能被命中**的产物
-  （源已删除、或源 mtime 变了、或键版本前缀已过期）。回收是**保守**的：
-  - 读不到任何源（枚举 / stat 失败）⇒ **整轮不删**，宁可留着垃圾也不错删；Steam 库与存储位置
-    目录**离线 / 盘符被拔 / 权限临时不可读**时本轮同样跳过（清理延后，盘回来后的下一轮再收）；
-  - 单轮有**删除量上限**（默认 2 GiB）：一轮删到上限即停，没删完的孤儿下次启动继续，
-    避免超大目录一次删上万个文件卡住启动；
-  - `cache/live-frames/`（网页壁纸的启动垫底图）**不动** —— 它的键不含 mtime，原地覆盖写，
-    按「最久没重抓」排序恰恰会删掉最可能仍在用的那一份；
-  - 用户自己放进 `cache/frames/` 的文件、未来版本前缀的产物**不动**。
-- **新增实时渲染需要 WebGL2**：升级后场景 / 网页壁纸**默认走 WebWallGL 实时渲染**（「场景实时渲染」/
-  「网页实时渲染」开关，默认开）。浏览器不支持 WebGL2、或显卡驱动异常时，渲染页首帧预算用尽后会
-  **静默降级**回「内嵌 MP4 → 实时抓帧 → 自定义画面 → 空态」这条链（首帧之前垫的是**作者的预览图**，
-  连它都取不到才诚实留空 —— 不会黑屏卡住）。（**松散 `scene.json` 目录也走实时渲染**：渲染器按
-  `project.json` 的 `file` 后缀自判形态，不再需要整包 `scene.pkg`。）
-- **实时渲染默认开**（`sceneLive`），升级后无需任何操作。
-
-### 兼容性验证
-
-- 实时渲染链路有离线验收（`test/verify-scene-live.mjs` 等，跑 `npm run verify`）。
-- **守卫链由哪些步骤组成以 `test/run-guards.mjs` 的 `MANIFEST` 为准**（`package.json` 的 `verify` / `verify:docs` / `smoke` 只是指向该 runner 的衬套，`package.json` 的 `scripts` 不构成清单）。本文不列条数。
-- **当前版本以 `package.json` 的 `version` 为准，已发布版本见 npm 包页 / GitHub Releases**。
-
----
-
-### 设置持久化：改存宿主端文件（v0.4.0）
-
-**你的全部设置（已选壁纸、配色、透明度、布局、轮播、隐藏、倍速/翻转等）从 v0.4.0 起保存在宿主端文件里，不再依赖浏览器 localStorage。**
-
-- **存在哪里**：`~/.dsh-wallpaper-engine/config.json`（与「上传目录」「缓存位置」的配置是同一个文件）。
-  Windows：`C:\Users\<你的用户名>\.dsh-wallpaper-engine\config.json`；WSL / Linux / macOS：`~/.dsh-wallpaper-engine/config.json`。
-- **为什么改**：localStorage 按「地址 + 端口」隔离，而 **DSH Desktop 每次启动用随机端口** ⇒ 每次都是全新的存储空间，配置全部恢复默认（Web 端固定端口无此问题）。改存宿主端文件后与端口无关。
-- **好处**：重启 / 换端口 / 清浏览器数据 / 换浏览器 / 无痕模式都不再丢失配置。
-- **旧数据迁移**：老版本存在 localStorage 里的配置会在**首次启动时自动迁移**，无需手动操作。
-- **行为变化**：同一台电脑上多个浏览器（如 Chrome 与 Edge）访问同一个 dsh 时**共享同一份配置**（此前各存各的）；回滚到旧版本仍会读 localStorage 里的缓存副本，配置不会丢。
-- **读写**：每次修改自动写入（带防抖合并）；文件损坏时回退默认值且**不会覆盖**你的文件。
-
----
-
-更早版本（≤ 1.3.x）的行为变化见 [`CHANGELOG.md`](./CHANGELOG.md)；本文只描述当前版本的升级要求。
+更早的升级台阶（含设置持久化改造）见 [`CHANGELOG.md`](./CHANGELOG.md) 与 [`changelog/`](./changelog/) 分卷。

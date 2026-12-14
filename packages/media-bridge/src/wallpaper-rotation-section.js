@@ -25,7 +25,7 @@
     const pictureSlideOptions = PICTURE_SLIDE_INTERVALS.includes(rawPictureSlideSeconds)
       ? PICTURE_SLIDE_INTERVALS
       : PICTURE_SLIDE_INTERVALS.concat([rawPictureSlideSeconds]).sort((a, b) => a - b);
-    // #254：实时覆盖（0 = 跟随列表预设）。只写这一次运行的节奏，不写回 group.interval；
+    // 实时覆盖（0 = 跟随列表预设）。只写这一次运行的节奏，不写回 group.interval；
     // 下拉只显示实时值，列表预设值仍由列表编辑器维护。
     const rawLiveInterval = Math.max(0, Math.min(1440, Math.round(Number(sel.rotationLiveInterval) || 0)));
     const liveInterval = rawLiveInterval > 0 ? rawLiveInterval : 0;
@@ -185,7 +185,7 @@
         )),
       ),
     ),
-    // #255②：「自动轮转」是**列表的**开关 —— 没选列表 / 列表编辑器展开时整行不渲染。
+    // 「自动轮转」是**列表的**开关 —— 没选列表 / 列表编辑器展开时整行不渲染。
     // 旧实现让这一行常驻，没列表时只能显示一句「请先选择或新建一个轮播列表」，
     // 相当于在设置页里放了一行永远点不动的控件。
     (sel.rotationGroupId && !editing) && React.createElement("div", { className: "we-picker__ctl" },

@@ -74,7 +74,7 @@ needs to execute build scripts but is not in the "allowBuilds" allowlist.
 ```
 
 **说明你用了 `github:` 形式的安装命令**（例如 `dsh plugin --profile web add github:elysia395/dsh-wallpaper-engine`）。
-从 v1.4 起，客户端产物 `lib/client.js` **不入库**、安装期也**不跑任何构建脚本**（pnpm 11 出于供应链
+客户端产物 `lib/client.js` **不入库**、安装期也**不跑任何构建脚本**（pnpm 11 出于供应链
 安全默认拒绝 git 依赖的构建脚本）——因此 `github:` 直装拿不到客户端半边，不受支持。请改用
 **npm 包名**安装（发布包在打包时已构建好产物，无需安装时编译）：
 
@@ -82,7 +82,7 @@ needs to execute build scripts but is not in the "allowBuilds" allowlist.
 dsh plugin --profile web add dsh-plugin-wallpaper-engine
 ```
 
-> 如果你的插件中心（dsh-plugin-hub）生成的是 `github:` 命令，请把它升级到 **v1.4.1+**——新版会自动反查
+> 如果你的插件中心（dsh-plugin-hub）生成的是 `github:` 命令，请把它升级到**最新版本**——新版会自动反查
 > npm 包名并切到 npm 通道。
 
 ### 安装失败：`generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve`
@@ -256,7 +256,7 @@ desktop update: Host did not complete graceful task teardown
 **症状**：插件列表里一张 `up-*`（已下载 / 自定义上传）都没有，创意工坊的下载工具显示未安装、
 上传报错；但 `%USERPROFILE%\.dsh-wallpaper-engine\uploads` 里文件还在，`config.json` 与设置完好。
 
-**原因（PR #437 引入的未发版回归，已修）**：保存 Steam 凭据时曾对**整个数据目录**执行
+**原因（已修）**：保存 Steam 凭据时曾对**整个数据目录**执行
 `icacls <数据目录> /inheritance:r /grant:r <用户>:F`。根目录被改成只有当前用户、授权又没带
 `(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … 子目录全部丢掉继承来的访问权，
 宿主读自己的目录得到 `EPERM`（库存扫描与工具探测都把这类失败当成"没有"）。**文件本身没丢。**
@@ -349,7 +349,7 @@ Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
 - **`…/wallpaper-engine/live-frame/<token>`** —— 网页壁纸的**首帧缓存**只在这张壁纸 live 渲染起来、
   客户端回填之后才存在。在那之前这条请求必然落空，poster 会自动回落到作者预览图（功能正常，
   只是浏览器把 ≥400 记成控制台红字）。该路由现为 **204 空响应**：不产生红字，`<img>` 仍触发
-  `onerror` 回落，行为一个字没变（见 [#426](https://github.com/elysia395/dsh-wallpaper-engine/issues/426)）。
+  `onerror` 回落，行为一个字没变。
 - **`…/wallpaper-engine/scene-files/<token>/scene.json`** —— 引擎对「`project.json` 声明 `scene.json`、
   盘上只有 `scene.pkg`」的那批壁纸做的**松散工程探测**；取不到就回退 pkg，这是它们能挂的前提，
   不是缺文件。

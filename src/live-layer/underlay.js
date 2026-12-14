@@ -243,7 +243,7 @@ function probeWallpaperOnScreen(source) {
         });
       } catch { /* ignore */ }
     };
-    // #485 P5：几何摘要（getBoundingClientRect + 叶子实际盒）原来跟在可见性恢复的同一条
+    // 几何摘要（getBoundingClientRect + 叶子实际盒）原来跟在可见性恢复的同一条
     // 长任务里；诊断不要求同帧，挪到空闲帧（最多 500ms）分担主线程。
     if (typeof requestIdleCallback === "function") requestIdleCallback(report, { timeout: 500 });
     else report();

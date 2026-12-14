@@ -1,5 +1,5 @@
 /**
- * assistant-bubble-layer.js — 「扩展」页签「助手回复气泡」模块的装饰层（#456）。
+ * assistant-bubble-layer.js — 「扩展」页签「助手回复气泡」模块的装饰层。
  *
  * 做什么：壁纸在台时，给助手回复的 markdown 根垫一层半透明气泡（宽度随内容收缩），
  * 让亮色壁纸上的正文有可读底。开关与参数来自 lib/settings-schema.js 的 assistantBubble* 键；
@@ -10,7 +10,7 @@
  *     补节点会改变排布；纯 CSS 只改绘制，关掉即逐字节还原；
  *   · 失败方向必须是「没有底」，不是「错位」—— 选择器不命中时页面与现在完全一致。
  *
- * 选择器取自 #456 的实测（报告者在本机验证过）：
+ * 选择器取自实测：
  *   · 中间必须写 > * > * > * > 绕三层 display: contents，否则够不到 markdown 根；
  *   · 属性值不加引号（与 extraGlassSelectors 白名单同口径，也便于守卫钉形状）；
  *   · 用 div[class*=markdown] 抗构建哈希；几何靠 fit-content + align-self: flex-start。

@@ -19,7 +19,7 @@
  *   └─ 子 UI 独立配置（不进简化配置）
  *      └─ 每个子面一个开关：[独立配置] ⇒ 打开后展开它自己的参数行
  *
- * ⚠️ **没有"要不要玻璃"的开关**（用户口径）：玻璃是恒要的 —— 实测一个"关"并**不能**如愿恢复
+ * ⚠️ **没有"要不要玻璃"的开关**：玻璃是恒要的 —— 实测一个"关"并**不能**如愿恢复
  *    原生黑/白纯色（那些面上还有一批不挂门控的令牌改写，见本包 `glass.js` 的退役说明）⇒ 这一节
  *    剩下的**唯一**问题就是"读自己 还是 跟全局"。
  * ⚠️ 「左侧栏液态玻璃」**不在**本节的子项里：它的"关"是**恢复背景**（那列回到壁纸原样），
@@ -38,10 +38,10 @@
  *     用户预设显示原名 —— 随包文件里的 name 是数据，扫描看不见，所以映射表必须是字面量；
  *   · **破坏性动作两步确认**且不用原生对话框（复用 client.js 的 armConfirm / renderConfirmRow）；
  *   · **出厂预设的删除 = 隐藏**（两步确认；宿主落墓碑遮蔽，可从「已隐藏的出厂预设」区
- *     `restore` 回来 —— #219 改写了初版的「永久删除」口径）；用户预设的删除仍是真删；
+ *     `restore` 回来 —— 改写了初版的「永久删除」口径）；用户预设的删除仍是真删；
  *   · **读不懂的预设禁用但保留删除**（删掉坏文件是唯一出路）：「禁用」指**应用键**
  *     （`disabled: Boolean(broken)`）；「保留删除」指删除键与**两步确认行对坏行照常渲染**
- *     （此前的 `!armedRow.broken` 把确认行挡掉 ⇒ 坏行点了 `×` 没反应、永远删不掉，t7 配套修复）。
+ *     （`!armedRow.broken` 会把确认行挡掉 ⇒ 坏行点了 `×` 没反应、永远删不掉，t7 配套修复）。
  *     `broken` 的文案按 origin 分：出厂 = **版本作废**口径（旧 tag 已作废，出路是"从预设栏
  *     重新保存一份"），用户层 = 文件坏了/被清空了；不能只给笼统的"读不出来"（ADR-0011 D6）；
  *   · 失败态给**可判定原因**（selection.glassPresetError，宿主原话 + weT 查英文表）。
@@ -72,7 +72,7 @@ function renderGlassPresetsBlock(gp) {
     onApply, onOpenSave, onOpenExport, onExportTargetChange, onDraftName, onSaveCommit, onCancelSave,
     onArmDelete, onDisarm, onDelete,
     onImportFile,
-    // #219：首次应用引导 + 出厂预设的「已隐藏」恢复区（都是真值门控，默认 ctx 缺席不渲染）。
+    // 首次应用引导 + 出厂预设的「已隐藏」恢复区（都是真值门控，默认 ctx 缺席不渲染）。
     guideTargetId, hiddenBuiltin, onGuideSaveAndApply, onGuideApplyAnyway, onGuideDismiss,
     onRestoreHidden,
   } = gp || {};
@@ -95,13 +95,13 @@ function renderGlassPresetsBlock(gp) {
   // ── 资产勾选对话框的行（保存与导出共用同一组勾选项与后果说明；非模态、就地展开）──
   // 每行 = 胶囊开关（复用 switchRow）+ 一行**三态后果**（D4）。
   // 口径：**勾上 = 按本机现状声明这一族**（有就带上；没有就**显式声明「无」**），
-  // **不勾 = 不动对方的这一族**。所以开关**不再按 available 禁用** —— 旧版禁用导致"本机没有
+  // **不勾 = 不动对方的这一族**。所以开关**不再按 available 禁用** —— 按 available 禁用会导致"本机没有
   // 自定义立绘"的用户永远无法声明「无」，那一族只能靠出厂预设的 null 来清（本次缺陷的客户端半边）。
   // available 只决定提示文案（说清"勾上会存成无"还是"勾上会把这张带过去"）。
   const fontAvailable = checks.fontAvailable === true;
   const mascotAvailable = checks.mascotAvailable === true;
   const avatarAvailable = checks.avatarAvailable === true;
-  // 吉祥物族的**指向**（第四态，用户口径）：`""` = 按本机现状（老行为），任一形态
+  // 吉祥物族的**指向**（第四态）：`""` = 按本机现状（老行为），任一形态
   // id（`ROPE_FORM_VALUES`，10 只）= 这一段只存"指向出厂自带的那一只"（零字节）。
   const mascotPoint = typeof checks.mascotPoint === "string" ? checks.mascotPoint : "";
   const assetRows = React.createElement(React.Fragment, null,
@@ -119,11 +119,11 @@ function renderGlassPresetsBlock(gp) {
         : weT("本机没有自定义立绘 —— 勾着存 = 声明「无」，套用它的人回到内置立绘（Deepseek_Pro / 菲比啾比）；不勾 = 不动对方的立绘"),
       tooltip: weT("把自定义吉祥物立绘的图片与显示盒一并存进预设（默认勾选）"),
     }),
-    // ── 吉祥物族的**指向**（ADR-0011 D4 第四态，用户口径）──────────────────
+    // ── 吉祥物族的**指向**（ADR-0011 D4 第四态）──────────────────
     // 勾上这一族才有意义（不勾 = 不动对方那一族，指向无处可落）。两种选择：
     //   ·「本机现状」= 老行为：有自定义立绘就带上它（内嵌字节），没有就声明「无」；
     //   · 选一只出厂自带 = 正文里只存**指向**（`assets.mascot` 字符串，零字节），套用它的人
-    //     换回那一只 —— 这是"自己存的预设也能指定出厂自带"的唯一入口（旧版只能存"我的图"
+    //     换回那一只 —— 这是"自己存的预设也能指定出厂自带"的唯一入口（旧入口只能存"我的图"
     //     或"无"两态，想让人换回内置那一只只能用出厂预设）。
     has("mascot") && React.createElement("div", {
       className: "we-picker__ctl we-picker__ctl--wrap", key: "pa-mascot-point",
@@ -131,9 +131,9 @@ function renderGlassPresetsBlock(gp) {
       ctlText(weT("吉祥物 · 指向"), mascotAvailable
         ? weT("「本机现状」= 把这台的自定义立绘带进预设；选一只出厂自带 = 只存「指向它」（不占体积），套用它的人换回那一只")
         : weT("本机没有自定义立绘 —— 「本机现状」会存成「无」；也可以直接选一只出厂自带，让套用它的人换回那一只")),
-      // （并入 #180 后形态 3 → 11，「小女仆」除名后为 10）：最多 1 + 10 = 11 个键。段控件的基样式
+      // （最多 1 + 10 = 11 个键。段控件的基样式
       // 是「等分、不换行」，11 个键在 564px 内容宽下会被压成同样的窄格、标签互相截断 ⇒ 走 chips 变体
-      // （换行 + 每键取内容宽，见 src/styles/settings.js 里 .we-picker__seg--chips 的注释，#253）。
+      // （换行 + 每键取内容宽，见 src/styles/settings.js 里 .we-picker__seg--chips 的注释）。
       React.createElement("div", { className: "we-picker__seg we-picker__seg--chips", role: "group", "aria-label": weT("吉祥物 · 指向") },
         React.createElement("button", {
           key: "own",
@@ -161,17 +161,17 @@ function renderGlassPresetsBlock(gp) {
     React.createElement("div", { className: "we-picker__hint", key: "pa-note" },
       weT("数值配置（开关 / 尺寸 / 圆角 / 颜色等）总是完整保存，不受勾选影响 —— 勾选只决定图片与字体要不要一并带走；不勾的那一族一个字都不动对方，勾了而本机没有 = 声明「无」（对方回到内置）。")),
   );
-  // 圆角网格（用户口径）：每格 = 预设名（点击应用，占满）
+  // 圆角网格：每格 = 预设名（点击应用，占满）
   // + 右侧固定删除键；出厂行在前（不占用户名额），用户槽数取宿主清单的 userMax，空位画虚框 ——
   // 「你自己最多 N 套」直接看得见（把上限从"总量"拆成"用户层"）。
   // ⚠️ armedId 是 **裸 id**（armedIdOf("gpreset") 已把族前缀剥掉，与 fontset-editor
   //    同一口径）—— 拿它和带前缀的令牌串比较永远不等 ⇒ 确认行永远不渲染
   //    （实测："点删除没反应"就是这个）。行为守卫：verify-presets ④。
-  // #219：槽位 = **出厂行（实际几套画几格，不占名额）** + **用户槽**（数量由宿主 userMax 给出，空位画虚框）。
+  // 槽位 = **出厂行（实际几套画几格，不占名额）** + **用户槽**（数量由宿主 userMax 给出，空位画虚框）。
   // 上限由宿主按用户层单独计（PRESET_USER_MAX），客户端不再写死格数。
   const builtinRows = rows.filter((r) => r.origin === "builtin");
   const userRows = rows.filter((r) => r.origin !== "builtin");
-  // 旧宿主没有 userMax 字段时按历史上限退回；新宿主由 PRESET_USER_MAX 提供。
+  // 旧宿主没有 userMax 字段时按固定上限退回；新宿主由 PRESET_USER_MAX 提供。
   const LEGACY_USER_MAX = 8;
   const userMax = Number.isInteger(gp.userMax) && gp.userMax > 0 ? gp.userMax : LEGACY_USER_MAX;
   const slots = builtinRows.concat(Array.from({ length: userMax }, (_, i) => userRows[i] || null));
@@ -207,11 +207,11 @@ function renderGlassPresetsBlock(gp) {
           : weT("应用「{name}」：整机配置快照立即生效（观感 / 行为 / 勾选的字体与图片），之后可以继续微调", { name: labelOf(row) }),
         onClick: () => onApply(row.id),
       }, labelOf(row)),
-      // ⚠️ 这里**没有**导出的格子键（用户口径）：导出已独立成网格下方的
+      // ⚠️ 这里**没有**导出的格子键：导出已独立成网格下方的
       //    「导出预设…」入口 —— 导出是**对"哪一份"**的动作，逐格挂一排同名键既挤格子
       //    又和"导出自己想要的那份"重复；独立入口 + 对话框里选目标，一处就够。
-      // ⚠️ 删除键对**所有格**都有（用户口径：用户预设真删；出厂预设的删除 =
-      //    **隐藏**，可从下面的「已隐藏的出厂预设」区恢复 —— #219），统一固定在每格
+      // ⚠️ 删除键对**所有格**都有（用户预设真删；出厂预设的删除 =
+      //    **隐藏**，可从下面的「已隐藏的出厂预设」区恢复），统一固定在每格
       //    最右侧；文案按 origin 分。
       React.createElement("button", {
         className: "we-picker__btn we-picker__preset-del", type: "button",
@@ -227,8 +227,8 @@ function renderGlassPresetsBlock(gp) {
   }
   const chipRow = React.createElement("div", { className: "we-picker__preset-grid", key: "gp-grid" }, cells);
   // 网格下方的**动作行**（不在格子里 —— 格子属于预设本身）：保存 / 导出 / 导入。
-  //   · 保存：**你自己的**预设满额才禁用并指路（出厂预设不占名额 —— #219）；
-  //   · 导出：**独立入口**（用户口径）—— 对话框里再选"导出哪一份"；
+  //   · 保存：**你自己的**预设满额才禁用并指路（出厂预设不占名额）；
+  //   · 导出：**独立入口** —— 对话框里再选"导出哪一份"；
   //   · 导入：隐藏 file input + 按钮。
   const openSaveRow = saving
     ? null
@@ -271,13 +271,13 @@ function renderGlassPresetsBlock(gp) {
     );
   // 删除的两步确认行（令牌族 "gpreset:"；`!token` 退化不渲染 —— renderConfirmRow 的不变量）。
   // ⚠️ **坏行也要渲染**（t7 配套修复）：文件头的「读不懂的预设禁用但保留删除 —— 删掉坏文件是
-  //    唯一出路」指的正是这条确认行。此前的 `!armedRow.broken` 把它挡掉，用户点 `×` 的观感是
+  //    唯一出路」指的正是这条确认行。`!armedRow.broken` 会把它挡掉，用户点 `×` 的观感是
   //    "点了没反应"（令牌置了、确认行不来），坏预设从界面上永远删不掉；ADR-0011 D6 让旧 tag
   //    统一作废后每份旧预设都命中这条。禁用的只是**应用键**（上面的 `disabled: Boolean(broken)`），
   //    删除键与确认行对所有行（含 broken）同形。令牌判据仍由 renderConfirmRow 自己守
   //   （armedId 找不到对应行 ⇒ armedRow 为 null ⇒ 不渲染）。
   const armedRow = armedId ? rows.find((r) => r.id === armedId) : null;
-  // 出厂 = **隐藏**（可恢复，#219）：问句要说清"它会从预设栏消失、之后能放回来"，
+  // 出厂 = **隐藏**（可恢复）：问句要说清"它会从预设栏消失、之后能放回来"，
   //    不能再说"不可恢复"（那是旧口径）。
   const armedQuestion = armedRow && (armedRow.origin === "user"
     ? weT("删除预设「{name}」？此操作不可恢复。", { name: labelOf(armedRow) })
@@ -285,7 +285,7 @@ function renderGlassPresetsBlock(gp) {
   const confirmRow = armedRow
     ? renderConfirmRow(armedId, armedId, armedQuestion, () => onDelete(armedRow.id), () => onDisarm())
     : null;
-  // ── #219 首次应用的引导（独立行，**不复用** renderConfirmRow 的 gpreset 令牌）────
+  // ── 首次应用的引导（独立行，**不复用** renderConfirmRow 的 gpreset 令牌）────
   // 触发在 client.js 的 onApply：清单已加载 + 你还没存过自己的预设 + 没点过「不再提示」。
   // 它只是"先备份再动整机配置"的提醒：三个出口都通，不挡路。
   const guideTarget = guideTargetId ? (rows.find((r) => r.id === guideTargetId) || null) : null;
@@ -328,7 +328,7 @@ function renderGlassPresetsBlock(gp) {
   // ── 保存 / 导出对话框（非模态，同一组资产勾选项；ADR 修订版第③条：两处都先问）────
   //   · saveTarget === "save"   → 名字行 + 勾选 + 「保存预设」（真正落盘）；
   //   · saveTarget === "export" → **选目标** + 勾选 + 「下载 .json」。导出是"对某一份"的
-  //     动作，而入口已独立成一行（用户口径）⇒ 目标由这里的下拉选，值经
+  //     动作，而入口已独立成一行⇒ 目标由这里的下拉选，值经
   //     `onExportTargetChange` 落进 `glassPresetTargetId`。下载走普通链接导航（宿主带
   //     Content-Disposition 应答），导出**不走**改名/正文路径 —— 正文由宿主读到的值重建。
   //   取消把对话框与名字行一起收起。

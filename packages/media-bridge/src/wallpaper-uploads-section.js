@@ -78,7 +78,7 @@
         React.createElement("span", {
           className: "we-picker__uploads-path",
         }, sel.inventory.weAssetsDir || "—"),
-        // #386：自动从探测到的 WE 安装目录带出的值要标注，否则用户没填过却看到路径，
+        // 自动从探测到的 WE 安装目录带出的值要标注，否则用户没填过却看到路径，
         // 会误以为是插件写错 / 遗留配置。
         sel.inventory.weAssetsSource === "auto" && React.createElement("span", {
           className: "we-picker__hint",
@@ -118,7 +118,7 @@
         React.createElement("span", { className: "we-picker__hint" },
           weT("指向 Wallpaper Engine 安装目录的 assets（或其拷贝）")),
       ),
-      // #386：字体这一句必须可见 —— 只是贴图失真时用户以为是画质问题，文字变细体却容易被
+      // 字体这一句必须可见 —— 只是贴图失真时用户以为是画质问题，文字变细体却容易被
       // 当成"插件渲染有 bug"（issue 原话：更该提前说清的后置后果）。
       !sel.inventory.weAssetsAvailable && React.createElement("div", { className: "we-picker__row" },
         React.createElement("span", { className: "we-picker__hint" },

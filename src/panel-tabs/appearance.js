@@ -24,13 +24,13 @@
       || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
     const betaGlassLocked = themeMode === "glass" && sel.glassInnerCornersBeta === true;
     const glassUnavailable = typeof glassComponentAvailable === "function" && !glassComponentAvailable();
-    // #508：设置窗口逐面策略为「保留原生」时，新开关的两条 CSS 规则都不会匹配
+    // 设置窗口逐面策略为「保留原生」时，新开关的两条 CSS 规则都不会匹配
     //（对话框没有 data-we-surface-runtime）⇒ 不画这一行，避免留下点了没反应的死开关。
     const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
     const canClearCards = typeof onGlassSettingsCardsClear === "function";
     const canClearWindow = typeof onGlassSettingsWindowClear === "function" && !settingsWindowNative;
     const chatVeilLocked = themeMode === "glass";
-    // #520：玻璃明暗档从「液态玻璃与圆角 → 高级与兼容」提到主题模式卡内。三个取值（跟随外观 /
+    // 玻璃明暗档从「液态玻璃与圆角 → 高级与兼容」提到主题模式卡内。三个取值（跟随外观 /
     // 深色 / 浅色）用开关表达不了 —— 旧预设缺键落 'auto' 时，开关的「关」会被读成 dark。
     // 宿主没有 theme 服务时整行不画：没有服务就没有 id 可切，画出来是个点了没反应的死控件。
     const glassScheme = (sel.glassScheme === "light" || sel.glassScheme === "auto") ? sel.glassScheme : "dark";
@@ -70,8 +70,8 @@
         disabled: betaGlassLocked,
         onChange: betaGlassLocked ? () => {} : onThemeMode,
       }),
-      // #520：玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
-      // #514 的源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
+      // 玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
+      // 源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
       // 但旧配置迁移 / 旧预设会落 auto，用户得能看见当前档、也能改回来 ⇒ 给折叠 + 一句警示。
       showGlassScheme && React.createElement("details", { className: "we-picker__adv-fold", key: "glass-scheme-fold" },
         React.createElement("summary", null, weT("高级")),
@@ -360,7 +360,7 @@
             ? weT("当前使用软件渲染，无法开启折射与追光。")
             : weT("增强圆角折射、薄边高光与鼠标追光；会增加渲染开销，卡顿时可关闭。"),
         }),
-        // #479②：追光形态 / 大小 / 亮度。只在总开关打开时出现，默认值与接线前一致。
+        // 追光形态 / 大小 / 亮度。只在总开关打开时出现，默认值与接线前一致。
         opticsEnabled && React.createElement(React.Fragment, null,
           React.createElement("label", { className: "we-picker__ctl", key: "beta-glare-shape" },
             React.createElement("span", null, weT("追光形状")),
@@ -517,11 +517,11 @@
     );
   }
 
-  // ── 「全局 UI 配色」节（用户口径）：配色成为独立大项 + 五处"蓝色元素"可单独调 ──
+  // ── 「全局 UI 配色」节：配色成为独立大项 + 五处"蓝色元素"可单独调 ──
   //    结构按用户原话：「做成 <全局 UI 配色> 下挂 <全局配色> 和 <UI 配色自定义>」——
   //      · **全局配色**（accent，原住「主题」节）＝ "用于直接调整全部"；
   //      · **UI 配色自定义**（开关，**默认关**，与 fontCustom 同形）＝ 开启后下面五项各自可调，
-  //        此时「全局配色」整行**禁用**（用户口径：「开启后<全局配色>禁用，采用<UI配色自定义>」）。
+  //        此时「全局配色」整行**禁用**（「开启后<全局配色>禁用，采用<UI配色自定义>」）。
   //    ⚠️ 五项的空值语义 = **跟随「全局配色」**（effects.js 里 `selection[k] || accent`）⇒
   //       开启那一刻观感零变化，随后逐项微调；不是"清空成宿主原生"。
   //    ⚠️ 折叠门与字体节同形（`uiColorOpen`，默认收起，两档各记各的 localStorage 键）。

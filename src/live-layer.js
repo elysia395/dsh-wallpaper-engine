@@ -136,7 +136,7 @@ function originIsRemoteHttp(origin) {
  * 场景载荷该从哪个 origin 取（不含路径；网页壁纸不问这个，见 liveRenderUrl）。
  * 宿主媒体源只有本机可达 ⇒ 页面自己就是远程的（location.origin 是代理 origin）时
  * 必须回落页面自身 origin —— 载荷要经代理转发才能活；诊断信标不在此列，它固定打
- * 页面自己的 `${BASE}/diag`（见 src/live-layer/diag.js，issue #507）。
+ * 页面自己的 `${BASE}/diag`（见 src/live-layer/diag.js）。
  * 本机页面维持宿主媒体源（带宽主路径，见 ensureSceneMediaOrigin）。
  */
 function resolveSceneMediaBase() {
@@ -189,7 +189,7 @@ function webLiveSrcFor(webEntry) {
   return apiUrl(entry);                              // 旧 host 的回退形态（BASE 下的相对路径）
 }
 /**
- * #250：native 画质档要传给引擎的 `renderDpr`。
+ * native 画质档要传给引擎的 `renderDpr`。
  * 取设备像素比（"按屏幕实际像素渲染"）；引擎自己再按物理最长边 4096 回收，
  * 这里只防 0 / NaN / 离谱超采样把画布撑爆。
  */
@@ -245,7 +245,7 @@ function liveRenderUrl(selLike) {
     // 音频可视化 / 光晕 —— 弱 GPU 上帧率压不住上限时它会一路降到 postProcessing=off，
     // 视觉上就是"动态效果全没了"，而用户往往要的是效果，不是那几帧。
     + (selLike.sceneAutoQuality === false ? "&autoq=0" : "")
-    // #250 场景画质档：native 用引擎已支持的两个 URL 覆盖恢复原始分辨率
+    // 场景画质档：native 用引擎已支持的两个 URL 覆盖恢复原始分辨率
     //（软渲染默认把画布 DPR 压到 0.5、贴图降到 0.6 档 —— 4K 上就是明显模糊）。
     // resources 由引擎自己从 location.search 读，renderDpr 由渲染页转给 createScene。
     + (!isWeb && selLike.sceneRenderQuality === "native"
@@ -334,7 +334,7 @@ function layerWantKey(layerLive) {
           // 少了这一格 ⇒ 切换「自动画质」时 wantKey 不变 ⇒ syncLayers 判定「不重建」
           // ⇒ 旧渲染页继续按默认（自动画质开）跑，开关看起来完全失效。
           + "\u0000" + (selection.sceneAutoQuality === false ? "aq0" : "aq1")
-          // #250：画质档改 iframe query（resources / renderDpr）⇒ 必须进 key，
+          // 画质档改 iframe query（resources / renderDpr）⇒ 必须进 key，
           // 否则切档时 wantKey 不变、旧渲染页继续按 auto 跑，「原始画质」看着完全没反应。
           + "\u0000" + (selection.sceneRenderQuality === "native" ? "rqN" + (selection.sceneRenderDpr || 1) : "rqA")
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
@@ -466,7 +466,7 @@ function syncLayers() {
     // live 是否生效只需算一次：它同时决定「media 种类看不看 sceneVideo」与 live 段本身。
     const layerLive = (selection.type === "scene" || selection.type === "web") && liveRenderEnabled(selection);
     // 本次切换用的过场（类型 + 方向 + 毫秒）也只算一次：startFade 判定与两处调用点共用。
-    // #254：真正换层那一跳才抽随机过场（同一次 emit 里类型/方向/时长只算这一次）。
+    // 真正换层那一跳才抽随机过场（同一次 emit 里类型/方向/时长只算这一次）。
     const switchTr = switchTransitionOf(selection, true);
     const wantKey = layerWantKey(layerLive);
     let gotKey = existing && existing.dataset.weKey;

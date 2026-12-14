@@ -213,7 +213,7 @@ export function createOcclusionHub({
       retryTimer = null;
       start().catch(() => { /* start 内部已降级并记录，不外抛 */ });
     }, retryStartMs);
-    // 与 pollTimer 同一条 #241 纪律：宿主优雅退出时不靠这些定时器保活。
+    // 与 pollTimer 同一条纪律：宿主优雅退出时不靠这些定时器保活。
     // 非 X11 平台（Windows/macOS）这条链会每 30s 自续一次，unref 后不拖住 Exit。
     try { retryTimer.unref?.(); } catch { /* ignore */ }
   }
@@ -239,7 +239,7 @@ export function createOcclusionHub({
       pollTimer = setInterval(() => {
         recompute().catch(() => { /* recompute 不外抛；这里兜底防 unhandled */ });
       }, pollMs);
-      // #241：宿主优雅退出不等插件 unload ⇒ 轮询定时器必须 unref，否则事件循环永远撑住。
+      // 宿主优雅退出不等插件 unload ⇒ 轮询定时器必须 unref，否则事件循环永远撑住。
       try { pollTimer.unref?.(); } catch { /* ignore */ }
     } catch (err) {
       snapshot = degradedSnapshot(snapshot.gen + 1, now());

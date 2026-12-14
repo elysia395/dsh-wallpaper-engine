@@ -27,7 +27,7 @@
  *     直接调 `syncLayers()` 是同一口径：模块级工具可以直呼，组件状态只能经 ctx。
  *   · 虚拟滚动的窗口（vwin）与网格 ref（gridRef）也走 ctx：hooks 长在 WallpaperPicker
  *     里（本渲染器是纯函数），测量由 src/ui/quick-panel.js 的 qpVirtWindow 负责 ——
- *     库视图**不分页**（用户口径），classic CD 架除外（见下）。
+ *     库视图**不分页**，classic CD 架除外（见下）。
  *   · 模块级依赖（React / VinylRecord / cardKeyDown /
  *     modalInitialFocus / CARD_TYPE_LABELS / vinylSpinVisible / restoreWallpapers /
  *     hideWallpapers / applySelection）直接读，不经过 ctx —— 它们是常量、纯组件与模块级工具。
@@ -46,7 +46,7 @@
 
   function renderPickerModal(ctx) {
     const { sel, playableList, hiddenList, cdMode, vwin } = ctx;
-  // ── 库视图虚拟滚动（用户口径：**不要分页**）────────────────────
+  // ── 库视图虚拟滚动（**不要分页**）────────────────────
   // 网格按"占位 spacer + 可视窗口"渲染，与侧栏（quick-panel）同一套机制：窗口由
   // `qpVirtWindow` 在 WallpaperPicker（组件）里量，经 ctx（vwin / gridRef）传进来 ——
   // 本渲染器是纯函数，hooks 不能长在它身上。classic CD 架**不虚拟化**（卡片是
@@ -135,7 +135,7 @@
 
   function renderPickerCloseCard(ctx) {
     const { sel, onClear, onTogglePlay, closePicker } = ctx;
-    // #255③：库视图第一张卡是「当前壁纸」的快捷动作，**不是**清空开关。
+    // 库视图第一张卡是「当前壁纸」的快捷动作，**不是**清空开关。
     // 有壁纸时 = 暂停 / 继续（壁纸保持当前画面）；没有壁纸时才退化成关闭库视图。
     // 清空仍走「当前壁纸」卡上的「清除」（有二次确认）——关一张卡就黑屏是用户报障的那条。
     const hasWallpaper = Boolean(sel.id);
@@ -196,7 +196,7 @@
           (draft ? draftIdSet.has(w.id) : sel.batchSelected.indexOf(w.id) >= 0) ? "✓" : "")
       : React.createElement(React.Fragment, null,
           // 删除（真删）：只给插件自己的条目（inventory 的 `own`）。WE 库 / Steam 订阅的
-          // 条目不是我们的文件，不给删除入口 —— 只删自己拥有的（#446 结论）。
+          // 条目不是我们的文件，不给删除入口 —— 只删自己拥有的。
           // 这里只置 deleteTarget，真正的 rm 由问句行的「确认删除」触发。
           w.own === true && React.createElement("button", {
             className: "we-picker__card-del", type: "button",

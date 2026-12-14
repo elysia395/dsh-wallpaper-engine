@@ -83,7 +83,7 @@ function renderAppearanceGlassSection(ctx) {
     presetsOpen, onTogglePresetsSection,
   } = ctx;
   const sidebarSurface = surface === "sidebar";
-  // #520：玻璃明暗档已从本文件撤出 —— 三档（跟随外观 / 深色 / 浅色）的控件移进「外观 → 主题模式」
+  // 玻璃明暗档已从本文件撤出 —— 三档（跟随外观 / 深色 / 浅色）的控件移进「外观 → 主题模式」
   // 卡（src/panel-tabs/appearance.js）。这里只留一个「玻璃在台」的判据给别处用。
   const opticsBlocked = ctx.opticsMode === "software";
   const opticsEnabled = ctx.opticsEnabled ?? (sel.glassOptics === true);
@@ -154,7 +154,7 @@ function renderAppearanceGlassSection(ctx) {
 
   const detailOpen = sidebarSurface && glassDetailOpen === true;
   // ── 「其他区域玻璃」的分组 / 能力 / 可见性（P2）──────────────────────────────
-  // 这些面原先混在「更多工作台分区」一个平铺列表里：8 项里只有内容面是工作台分区，
+  // 这些面若混在「更多工作台分区」一个平铺列表里：8 项里只有内容面是工作台分区，
   // 其余是对话、浮层与卡片。分组 + 说明 + 能力标签让用户先知道"这是什么、能关到什么程度"。
   // 文案只在这里出现一次：分组头与卡片共用（注册表子项优先用 CHILD_CN 的 hint）。
   const ZONE_GROUPS = [
@@ -992,7 +992,7 @@ function renderAppearanceGlassSection(ctx) {
         ),
       );
   const zonesBody = zonesOpen && React.createElement(React.Fragment, null,
-        // ── 分区 ①：对话区玻璃（分段模式精简扁平化，非分段保留旧版完整文案供兼容）──
+        // ── 分区 ①：对话区玻璃（分段模式精简扁平化，非分段保留旧文案供兼容）──
         React.createElement("div", { className: "we-pmx-subgroup", key: "gz-chat-group" },
           React.createElement("div", { className: "we-pmx-subgroup-title" }, weT("对话区")),
           tabbed

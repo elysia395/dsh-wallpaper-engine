@@ -1,7 +1,7 @@
 # ADR-0006: 注释与文档纪律改为纯写作约定，撤除文档类机器守卫（Comment discipline as a written convention）
 
 - **Date**: 2026-09-30
-- **Status**: Superseded by [ADR-0017](./0017-code-is-truth-docs-reference-source.md)（2026-10-27：文档不再作为代码的第二份副本，取消文档审阅约定）
+- **Status**: Superseded by [ADR-0017](./0017-code-is-truth-docs-reference-source.md)
 - **Deciders**: YV3507
 - **Implementation**: 纪律条文与 ADR 已落地；**文档类守卫文件已物理下线**
   （`verify-comment-discipline` / `verify-ledger` 已从 `test/` 删除、并移出 `npm run verify:docs` 链；

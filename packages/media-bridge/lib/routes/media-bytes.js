@@ -66,7 +66,7 @@ export function registerMediaBytesRoutes(webServer, c) {
         // ── /preview：**图片走缩略图**，缺失/生成失败默认 404 ──────────
         // 卡片只有 92px 高，此前让浏览器下载并解码整张原图（8064×5376 = 43 MP × 24 张/页）
         // ⇒ 整个渲染进程被解码/内存带宽拖住（翻页卡死数秒）。这里按需把源图缩到 320px 再发。
-        // #532 S4-1 起生成失败**不回落原图**（一张 43MP 解码 ≈ 173MB RGBA，大库滚动会顶穿显存），
+        // S4-1 起生成失败**不回落原图**（一张 43MP 解码 ≈ 173MB RGBA，大库滚动会顶穿显存），
         // 只回 404 让这张卡片空着；要旧的「慢一点但可用」设 DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1。
         // 同时开 `{ revalidate: true }`：内容由 size+mtime 唯一确定，可安全走 304 ——
         // 重开面板 / 翻页 / 换筛选不该把同样的字节重新下一遍（原响应既无 ETag 也无 Cache-Control）。
@@ -89,7 +89,7 @@ export function registerMediaBytesRoutes(webServer, c) {
             serveFile(thumb, req, res, method === 'HEAD', { revalidate: true });
             return;
           }
-          // #532 S4-1：生成失败（没装 ffmpeg / 抽帧失败）**不再回落原图**。8064×5376 一张
+          // S4-1：生成失败（没装 ffmpeg / 抽帧失败）**不再回落原图**。8064×5376 一张
           // 解码 ≈ 173MB RGBA，大库连续滚动会把显存/内存顶穿，而 404 只会让这一张卡片空着。
           // 客户端 onError 会把 `<img>` 收掉（卡片保留占位），不会留下破图。
           // 想回到旧的「慢一点但可用」，设 DSH_WE_PREVIEW_FALLBACK_ORIGINAL=1。

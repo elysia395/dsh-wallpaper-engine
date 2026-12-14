@@ -4,11 +4,10 @@
  * 契约：
  *   1) 本文件不 import —— 构建期由 scripts/build-client.mjs 内联在正文之前，与正文同处一个扁平作用域；
  *      函数体引用的 selection / setSetting / setTransient / emit / weT / React 等自由名由正文与其它内联模块提供。
- *   2) 搬移只改了"声明住哪"：正文与拆前 src/client.js 的 3535–3763 行逐字节相同。
- *   3) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
+ *   2) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
 // ── One-time "what's new" notice ─────────────────────────────────────────────
-// The notice carries six user-facing stories (1.5.4):
+// The notice carries six user-facing stories:
 //   ① DSH 0.3 compatibility — the install gate accepts 0.3, React 19 is
 //      supported, and the rope dock / performance floaters are restored,
 //   ② security — wallpaper addresses are now unguessable HMACs, so no web
@@ -35,21 +34,12 @@
 // 都从磁盘现读，而后端路由只在 DSH 重启时换血 —— 更新后未重启的窗口期里，旧后端
 // 的 /about-qr 白名单还没有 update-notice.jpg ⇒ 图 404。若照旧立刻弹窗，用户看到
 // 裂图，而「知道了」一关整版公告永久退场，配图等于永远没人看到。
-// ⚠️ 公告正文与配图是**随版本换血**的：改内容就要升哨兵（否则看过旧版的用户永远看不到
+// ⚠️ 公告正文与配图是**随版本换血**的：改内容就要升哨兵（否则看过旧公告的用户永远看不到
 // 新说明，改了等于没改 ⇒ 重弹一次是设计意图）。配图下方那行是**求星跳转** —— 与正文六条
 // 各管一件事，同守 `art === "ready"` 的门控。
-// ⚠️ 1.4.2 是**纯缺陷修复版**（拖动吉祥物导致右侧栏按帧开合），公告正文一个字没改
-// ⇒ 哨兵**故意**停在 "1.4.1"：为一次 bugfix 再弹一遍同样的六条，是在消费用户的注意力。
-// 下一个有用户可见新内容的版本才动这个值。
-// ⚠️ 1.5.0 发到 npm 时公告没跟上（哨兵仍是 "1.4.1"、正文还是 1.4.1 那版），工坊下载 /
-// 扫码登录 / 来源标记三个大功能一条都没讲。1.5.1 是**纯文案版**：正文换血成工坊公告
-// （PR #452）+ 哨兵升到 "1.5.1"。哨兵不能停在 "1.5.0"：1.5.0 的用户点「知道了」写下去的
-// 是 "1.4.1" 没错，但 1.5.1 用户写下去的会是这个值 —— 下次改公告必须再升，否则他们永远
-// 看不到新说明。
-// 1.5.2：外观/玻璃重构 + 安全加固；公告正文换成 1.5.2 六条，哨兵同步升到 "1.5.2"。
-// 1.5.3：浅色玻璃与「浅色壁纸专用」预设 + 卡顿大修；公告正文换成 1.5.3 六条。
-// 1.5.4：DSH 0.3 兼容 + 安全加固 + 卡顿/CPU 收口 + 人离开让路 + 网页壁纸补全 + 对话区裁切；
-// 正文换成 1.5.4 六条，哨兵升到 "1.5.4"。
+// ⚠️ 哨兵只在**用户可见内容变化**时升：纯缺陷修复版不升（为一次 bugfix 重弹同样的六条，
+// 是在消费用户的注意力）；正文换血时必须升，否则点过「知道了」的用户永远看不到新说明。
+// 哨兵不能停在发版号上：用户写下的是当时的哨兵值，所以下次改公告必须再升。
 const NOTICE_VERSION = "1.5.4";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
@@ -101,8 +91,8 @@ function noticeArtSchedule(waits, backoff) {
   return out;
 }
 
-// ❗ 的字体强制：U+2757 在正文字体栈里落到细杆字形（实测渲染成细红竖线，用户口径
-// 是"红色感叹号"）—— 单包一层 span 强制走 Segoe UI Emoji，出来的才是胖红感叹号。
+// ❗ 的字体强制：U+2757 在正文字体栈里落到细杆字形（实测渲染成细红竖线）
+// —— 单包一层 span 强制走 Segoe UI Emoji，出来的才是胖红感叹号。
 const noticeEx = (n) => React.createElement("span",
   { style: { fontFamily: '"Segoe UI Emoji", "Noto Color Emoji", sans-serif' } }, "❗".repeat(n) + " ");
 
@@ -218,7 +208,7 @@ function UpdateNotice() {
         title: weT("在浏览器里打开项目仓库"),
       }, weT("⭐ 去 GitHub 点亮 Star"))) : null,
     React.createElement("div", { className: "we-update-notice__body" },
-      // 行文体例（用户口径：简单公告）：简洁 + 大字 —— 只讲六件事，
+      // 行文体例：简洁 + 大字 —— 只讲六件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
         "① ", noticeEx(2), React.createElement("strong", null, weT("DSH 0.3 兼容")),

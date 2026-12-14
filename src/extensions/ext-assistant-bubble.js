@@ -1,11 +1,11 @@
 /**
- * ext-assistant-bubble.js — 「扩展」页签「助手回复气泡」模块（#456 的完整配置版）。
+ * ext-assistant-bubble.js — 「扩展」页签「助手回复气泡」模块。
  *
  * 契约与 ext-avatar / ext-perf 同形：描述符 { id, title, desc, order, resetGroup, render }，
  * 控件与文案住在本文件，动作一律经 ctx 里的具名 on* 处理器（本文件不写设置、不存状态）。
  * 装饰本体在 src/extensions/assistant-bubble-layer.js（CSS 注入 + 一组 body 变量）。
  *
- * 参数表（#456 的「期望的功能」）：
+ * 参数表：
  *   开关 → 自定义背景色（色板）→ 不透明度 → 背景雾化 → 圆角 / 左下角圆角
  *        → 内边距（上下 / 左右）→ 最大宽度 → 边框 → 阴影。
  * 默认值全部来自 lib/settings-schema.js（唯一真源），这里只画控件。

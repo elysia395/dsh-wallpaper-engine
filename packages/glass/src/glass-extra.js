@@ -40,7 +40,7 @@ const EXTRA_GLASS_TAG_ID = "dsh-wallpaper-engine/extra-glass";
  *   · `data-we-glass-page`：与其余玻璃规则同一道"玻璃在算值"闸门（皮肤让路态下整族摘属性，
  *     本通道跟着一起失效 —— 不留"别人让路了、这层还在画"的半截状态）；
  *   · 正常档 `:not([data-we-glass-fallback])` / 软渲档 `[data-we-glass-fallback]`：
- *     与 #95 同政策 —— 不会生效的 backdrop-filter 不留在软渲环境里白付合成代价，
+ *     不会生效的 backdrop-filter 不留在软渲环境里白付合成代价，
  *     但底色可读性仍由 extra-fallback 规则兜住（不是整组裸奔）；
  *   · `body[data-ds-dark-theme]`：深色配方分叉（tint/base/floor 全套换深色值）。
  */
@@ -98,7 +98,7 @@ function weExtraGlassCss(selection) {
 
 /** 把生成结果同步进本通道自己的 <style>（清单为空 ⇒ 撤掉那个标签）。 */
 function syncExtraGlassCss(selection) {
-  // #485：这条调用在每次 emit 的玻璃同步链上（applyGlassLayer → 这里）。回到可见后的闸窗口内
+  // 这条调用在每次 emit 的玻璃同步链上（applyGlassLayer → 这里）。回到可见后的闸窗口内
   // syncGlassSurfaces 只登记输入、不再同步测几何（见 glass-surfaces.js 的 syncGlassSurfaces）。
   if (typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection, { coalesce: true });
   if (typeof document === "undefined") return;

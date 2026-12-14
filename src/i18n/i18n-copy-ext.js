@@ -66,7 +66,7 @@ const WE_I18N_EN_EXT = {
   //    （插件槽位那一档的缺省值是 packages/parallax/src/parallax-layer.js 的 PARALLAX_PLUGIN_DEFAULT）。
   //    这一节刻意不登记 `%`（SliderRow 的单位后缀是代码里的字面量，不进词表），
   //    也没有与另两个模块共用的键 —— 文案都是这一个模块自己的。
-  //    距离的口径只有一条（用户口径 m02697-①）：**最大位移 = 屏幕最长对角线的百分比**。
+  //    距离的口径只有一条：**最大位移 = 屏幕最长对角线的百分比**。
   "3D 效果": "3D effect",
   "光标移动时，壁纸与吉祥物沿屏幕中心的对称方向轻轻偏移，界面整块则与壁纸同向轻挪（视差纵深）": "Shifts the wallpaper and the mascot gently along the direction mirrored about the screen center as the cursor moves, while the whole interface drifts the same way as the wallpaper (parallax depth)",
   "启用 3D 效果": "Enable 3D effect",
@@ -96,8 +96,8 @@ const WE_I18N_EN_EXT = {
   "缓动平滑": "Easing smoothness",
   "0 = 立刻跟手，越大越柔和（跟得越慢、停下后还会飘一小段才归位）": "0 = follows the cursor instantly; higher values are softer (it trails behind and keeps drifting a little after the cursor stops)",
 
-  // ── src/extensions/ext-perf.js · 「扩展」页签四号模块（性能监控，#263 重做版）──
-  //    四项读数的标签里，`平均帧时间` / `本进程 CPU` 与属性面板旧版共用，登记在
+  // ── src/extensions/ext-perf.js · 「扩展」页签四号模块（性能监控）──
+  //    四项读数的标签里，`平均帧时间` / `本进程 CPU` 与属性面板共用，登记在
   //    i18n-copy-panel.js 那一段；`视频` / `实时渲染` 也是既有词条。这里只登记新键。
   "性能监控": "Performance monitor",
   "查看当前壁纸的渲染帧率、界面帧率与本进程 CPU；静态图没有渲染帧（默认关）": "Shows the wallpaper's render frame rate, the interface frame rate and this process's CPU; still images have no render frames (off by default)",
@@ -135,7 +135,7 @@ const WE_I18N_EN_EXT = {
   "每过这么多条可见的思考 / 工具调用 / 回复，就在下一条助手消息前再显示一次头像。1 = 每条都显示，越大越稀。": "Every this many visible thinking / tool-call / reply rows, show the avatar again before the next assistant message. 1 = every message, larger = sparser.",
   "100% = 正圆（默认），50% = 大圆角方块，0% = 直角方形": "100% = a full circle (default), 50% = a rounded square, 0% = sharp corners",
 
-  // ── src/extensions/ext-assistant-bubble.js · 「扩展」页签「助手回复气泡」模块（#456）──
+  // ── src/extensions/ext-assistant-bubble.js · 「扩展」页签「助手回复气泡」模块──
   "助手回复气泡": "Assistant reply bubble",
   "给助手回复垫一层可调气泡，壁纸上的正文更好读（默认关）": "Put a tunable bubble behind assistant replies so the text stays readable over a wallpaper (off by default)",
   "壁纸垫底时，DSH 的助手回复是纯正文、没有卡片底，亮色壁纸下读起来吃力。打开后助手回复会收成一条随内容变宽的气泡（带边框与阴影），只在有壁纸时生效；关闭即逐字节恢复原样。默认关。": "With a wallpaper behind it, DSH's assistant reply is plain body text with no card background, which is hard to read over a bright wallpaper. Once on, each assistant reply shrinks into a bubble that grows with its content (with border and shadow), and only applies while a wallpaper is showing. Turning it off restores the original rendering byte for byte. Off by default.",

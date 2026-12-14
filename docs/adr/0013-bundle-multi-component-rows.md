@@ -1,34 +1,28 @@
 # ADR-0013: 插件拆分 —— 多包终态（起点 = 单包多行）· 三件核心目标 · 行级界面开关（plugin split: multi-package target, beginning from one bundle with per-component rows; three core goals; row-scoped UI toggling）
 
-- **Date**: 2026-10-13（立）· 2026-10-14（本文合并重写）
+- **Date**: 2026-10-13
 - **Status**: Accepted
 - **Deciders**: 用户（产品口径）+ 实现（本仓）
-- **Renumbered**: **0012 → 0013**。本文原先占用编号 0012，与上游同期的
-  [`0012-artifact-untracking`](./0012-artifact-untracking.md)（构建产物出库）相撞；按"上游编号胜出"
-  让位并顺延一位。下一条 `Supersedes` 里的 `0012` 指**本文的旧编号与旧版正文**，不是那份上游 ADR。
-- **Supersedes**: **0012（本页旧版）· 旧 0013 · 旧 0014 · 旧 0015 · 旧 0016**
-  —— 本页 **合并重写**了拆分子插件重构的全部决策；被它取代的那四份原件连同旧版 0012 都已归档到
-  （旧 0012–0016 已归档；归档件各带**旧编号 → 本文 `D*` 编号**的映射，见 [`adr/README.md`](./README.md)）。
-  **归档件只作历史记录，不反映现行实现**；本文是这套决策的唯一现行版本。
+- **Supersedes**: 旧 0012–0016（归档于 [`archive/adr/`](../archive/adr/)，旧编号 → 本文 `D*` 的映射见该目录 README）
+- **Numbering**: 原编号 0012；与上游 [`0012-artifact-untracking`](./0012-artifact-untracking.md) 撞号后顺延为 0013。
 - **Revises（就地改写，2026-10-14）**: **D6 与 D8**（终态从「单包多行」改为「**多包**」）与 **D17 的理由**
 - **追加（2026-10-16，用户口径）**: **D20 / D21 / D22** —— 配置项归属 = **A 代码归属**；**面板结构与包结构解耦**；
   主包停用时不自动撤子包行。原 D6 / D8 / D17 的正文不动。
   （结论不变）。**按用户口径就地改写正文、不新开 ADR**；原决定的两条理由与代价**全部保留在新正文里**
-  （不粉饰：发布面 ×N、踩 `dsh.client.*`、构建/守卫/生成物重写）。实施计划见
-  [`BUNDLE-SPLIT.md`](../archive/wip/BUNDLE-SPLIT.md)（其 §14 D-1 / D-8 / D-10 与本节同步）。
+  （不粉饰：发布面 ×N、踩 `dsh.client.*`、构建/守卫/生成物重写）。实施阶段与验收见本页
+  §实施与验收（D1 / D8 / D10 的最终取值即本页 Decision）。
 - **Related**: [ADR-0002](./0002-settings-schema-single-source.md)（设置的单一真源）、
   [ADR-0003](./0003-build-time-module-inlining.md)（浏览器半边靠构建期内联）、
   [ADR-0004](./0004-two-tier-guard-verification.md)（守卫分两档）、
   [ADR-0006](./0006-comment-discipline-as-written-convention.md)（注释与文档纪律）、
   [ADR-0007](./0007-machine-checks-target-code-not-prose.md)（机器判据只针对代码与磁盘）
-- **实施计划**: [`docs/archive/wip/BUNDLE-SPLIT.md`](../archive/wip/BUNDLE-SPLIT.md) —— **重构手册**（目标架构 / 机制约束 / 包边界 /
-  通讯纪律 / 阶段计划 / 判据改造 / 发布流程）；度量 M1–M10 的定义与复算命令在它的**附录 E**，每阶段验收命令在**附录 C**。
+- **实施阶段**: P-A 三个小子包（fx / parallax / fonts）→ P-B 基础设施（内核公开面 / 行清单 / 判据改造）→
+  P-C UI 子插件 → P-D 壁纸子插件（最大一块）→ P-E 收尾；P-F 组件行统一（`lib/components/<c>/` → `packages/<pkg>/`）
+  已并在 P-D 前后落地。各阶段结论已进本页 D* 与 `CHANGELOG.md`；阶段流水不再留在现行文档里。
   开关语义的机械判据是 `test/verify-component-visibility.mjs`（可见面声明 ↔ 实现**双向对账**：
   声明了没 gate、gate 了没声明都红）。
 
 > **本文为什么不写数值**：条数 / 行数 / 体积 / 键数一律给**复算命令**或**符号引用**（[`docs/adr/README.md`](./README.md) §不写数值）。
-> **本文为什么也不再保留"谁修订了谁"**：目标在 2026-10-13 → 10-14 之间改口三次，改口链本身成了阅读噪声
-> —— 见 §重新考虑的触发线第 5 条。**当前有效的决定只有本页这一份。**
 
 ## Context
 
@@ -95,7 +89,7 @@
   「一个功能族 → 哪些文件」的唯一性）、**锚定模块边界**（落点唯一 **且** 边界**可声明、可核对**）、
   **解耦合**（模块之间只通过公开契约通讯：显式注入面 + 内核分级面，隐式共享清零）。
   只有目录变了而没有可声明的边界，**不算锚定**。
-- **D2 判据口径 = 度量 M1–M10**（定义与复算命令见 [`BUNDLE-SPLIT.md`](../archive/wip/BUNDLE-SPLIT.md) **附录 E**）：
+- **D2 判据口径 = 度量 M1–M10**（定义与复算入口见本文 §度量口径 M1–M10）：
   复杂度 = M1 / M2 / M3 / M6 / M7；锚定边界 = M8 / M10；解耦合 = M9；守卫负担 = M4 / M5。
   **不改善任何一项的工作一律不做** —— 哪怕它能变成一个可独立开关的行；**"可开关本身不加分"**。
   **唯一例外见 D3**。
@@ -226,7 +220,7 @@
 - 包体积随组件数增长（每个组件各带一份图标，且图标不能共享）。
 - 上游同时演进时的冲突面（缓解：先纯搬移、面窄、每步独立提交可单独 revert）。
 
-### 验收（每阶段通用，命令见 [`BUNDLE-SPLIT.md`](../archive/wip/BUNDLE-SPLIT.md) **附录 C**）
+### 验收（每阶段通用，命令见本文 §验收命令）
 
 1. `npm run verify:all` 全绿；`lib/client.js` 除本阶段有意的改动外**逐字节不变**。
 2. **M8**：路由族 / 组件入口的声明面与实现面**逐键相等**（目标 100%）；**M9**：跨模块隐式共享面**归零**；
@@ -235,6 +229,37 @@
    同一判据在"行在"时判绿；反向对账（gate 了没声明 / 声明了没 gate 都红）；
    状态面失效 ⇒ 按可用渲染（正对照）；`components.failed` 非空必须有可区分形态。
 4. **生效时机可见**：`cordis.patch.yml` 改动需重启/重载这一条，必须写进面向用户的文档。
+
+### 度量口径 M1–M10（现行契约）
+
+**度量（成功判据）**：M1 门面体量 · M2 门面非装配占比 · M3 浏览器半边体量 ·
+M4 跨组件共享读改写路径的设置键数（目标 0）· M5 守卫硬编码路径 / 清单条数（**加一个组件行不改工具**）·
+M6 一族的文件归属唯一性 · M7 新人定位成本 · **M8 边界可声明率**（目标 100%）·
+**M9 跨模块隐式共享面**（目标 0）· **M10 实现归属唯一性**（目标 0）——
+**目标值是契约；"当时是多少"属历史**（见 `CHANGELOG.md` 与 git 历史）。
+
+**复算入口**：M1 / M2 = `node test/tools/m2-facade-code-share.mjs`；M5 = `test/verify-bundle-rows.mjs`；
+M8 = `test/verify-inject-contracts.mjs`；M9 = `test/verify-component-face.mjs`；M10 = `test/verify-route-ownership.mjs`；
+M3 = 构建产物 `lib/client.js` 的体积（`npm run build` 后量）。
+
+### 验收命令
+
+```powershell
+npm run build                      # 重建产物（多包后：多个产物）
+npm run verify:all                 # 硬档 + 软档 + docs + smoke；必须 exit 0
+node test/run-guards.mjs all       # 上面那条的真源（分组与步数以 test/run-guards.mjs 为准）
+node test/run-guards.mjs docs      # 文档档单独跑（全部 soft，红不拦 PR，必须自己看输出）
+node test/verify-component-visibility.mjs    # D3 的可见面双向对账
+node test/verify-bundle-rows.mjs   # 脱链判据：行命名空间 / 路由账对账（CI 不跑，必须手动）
+node test/tools/host-route-index.mjs         # 路由与行清单（现算）
+node test/tools/guard-targets.mjs --write    # 生成物重算（禁手改）
+node test/verify-subpackage-client-half.mjs  # 字体 / fx / parallax 的客户端半边覆盖
+git status --porcelain             # 期望：只剩本阶段预期改动
+```
+
+> 开关往返 / 停用零残留的**手工**部分：在插件管理器里对某一行做关→开→再关，再复算该行在 profile 覆盖项里的落点
+> （`<profile>/cordis.patch.yml` 里出现 `- id: <行 id>` + `disabled: true|false`）。它只证明"行开关生效"，
+> 证明不了需要重启才生效的那些动作。
 
 ## 重新考虑的触发线
 

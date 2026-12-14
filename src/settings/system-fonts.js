@@ -36,7 +36,7 @@
  *     不需要计数器（与字体集那条通道的差别正在这里）。
  *   · 本文件必须浏览器安全（无 import / Node API），且**不得有顶层可执行语句**读外层 const
  *     （会被内联到 bundle 顶部，撞 TDZ）—— 因此 BASE 只在函数体里读。
- *   · **渲染期不做任何同步测量**（#496）：`filterUsableSystemFonts` 只读缓存、未测完就全量放行，
+ *   · **渲染期不做任何同步测量**：`filterUsableSystemFonts` 只读缓存、未测完就全量放行，
  *     真正的测量在**分批空闲探测**里跑（每批 `FONT_PROBE_BATCH` 个族，批间让出主线程）。
  *     现场：渲染期一次性量 257 个族 ⇒ 一次全文档强制布局 2,092ms（真页面 1,997ms 单帧），
  *     用户看到的是"打开外观页整窗冻死"。原因有两层：所有族挤在**一行** 217,643px 的盒子里，
@@ -48,7 +48,7 @@
 
 /** 清单的本地缓存键（与设置/字体集的缓存分开：三者真源不同，混在一起会互相顶掉）。 */
 const SYSTEM_FONTS_CACHE_KEY = "we-system-fonts";
-/** 探测结论的浏览器 profile 持久缓存键（#506）：同一份系统字体清单 + 同浏览器内核只付一次测量成本。
+/** 探测结论的浏览器 profile 持久缓存键：同一份系统字体清单 + 同浏览器内核只付一次测量成本。
  *  没有 TTL：签名 = 清单逐字内容 + UA，只有两者之一变化才失效；显式 `?refresh=1` 会清掉它。
  *  已知取舍（不改行为，只记口径）：族名列表不变、字体文件本身被卸载/损坏时会沿用到下一次刷新 ——
  *  属于极少数场景，真排查时点一次「重新扫描」即可。 */
@@ -122,7 +122,7 @@ async function ensureSystemFonts(force) {
       selection.systemFontsApproximate = res.data.approximate === true;
       selection.systemFontsError = "";
       writeSystemFontsCache(fonts, res.data.approximate === true);
-      // 落库就顺手起一次分批探测（#496）：别等用户展开字体节才开跑 —— 面板打开时多半已经测完，
+      // 落库就顺手起一次分批探测：别等用户展开字体节才开跑 —— 面板打开时多半已经测完，
       // 那段「正在校验本机字体…」用户根本看不到。这里**不 await**（不拖慢这次扫描的回话）。
       filterUsableSystemFonts(fonts);
     } else {
@@ -141,7 +141,7 @@ async function ensureSystemFonts(force) {
 
 /** 探针量文字：只有拉丁字母与数字（**必须**这样 —— 见 `probeUsableFamilies` 的手法）。 */
 const FONT_PROBE_TEXT = 'Hamburgefonstiv 0123456789';
-/** 一批量多少个族：**4**（#506：从 8 降到 4，配合严密 containment 压低 52k 节点重页的单帧与总窗口）。 */
+/** 一批量多少个族：**4**（配合严密 containment 压低 52k 节点重页的单帧与总窗口）。 */
 const FONT_PROBE_BATCH = 4;
 /** 重页退让：单批耗时超过阈值时多让出一帧（16ms），给输入与绘制留出窗口，避免连续长帧。 */
 const FONT_PROBE_HEAVY_BATCH_MS = 40;
@@ -157,7 +157,7 @@ let sysFontProbeDone = false;
 let sysFontProbeResult = { fonts: [], skipped: 0, measured: false };
 /** 在飞的那次分批探测（null = 没有）。同一份清单只允许一个。 */
 let sysFontProbeRun = null;
-/** UI 侧显式暂停标记 + 活跃租约计数（#506：面板/字体节卸载时暂停保留进度，重开续跑）。 */
+/** UI 侧显式暂停标记 + 活跃租约计数（面板/字体节卸载时暂停保留进度，重开续跑）。 */
 let sysFontProbePaused = false;
 let fontProbeActiveLeases = 0;
 
@@ -226,7 +226,7 @@ function clearFontProbeCache() {
  * `getBoundingClientRect()` 会强制 309 次同步布局。
  *
  * ⚠️ 这是**同步测量内核**：它一次量完整份清单，代价是"一次全文档强制布局"（本机 257 族 ≈ 2s）。
- * 因此它**只**给两类调用方用（#496 之后）：
+ * 因此它**只**给两类调用方用：
  *   · 守卫：`test/verify-system-fonts.mjs` ⑥ 用替身 DOM 直接驱动它，判"同一判据"本身；
  *   · 没有计时器的环境（守卫的 vm 沙箱）：分批探测排不出下一拍 ⇒ 退回这里一次跑完（保持老语义）。
  * 界面路径一律走 `startFontProbe` 的**分批**版本，渲染期一个 rect 都不读。
@@ -280,7 +280,7 @@ function probeUsableFamilies(doc, list) {
 
 /**
  * 量**一批**族名（分批探测的计量单位）：只建这一批的 span，读完宽度**立刻**把盒子摘掉。
- * 与同步内核 `probeUsableFamilies` 的两处差别正是 #496 的修法：
+ * 与同步内核 `probeUsableFamilies` 的两处差别正是这套做法：
  *   · 每个名字**自己一行**（`white-space: nowrap`）⇒ 盒子最宽 = 这一批里最宽的那行，
  *     不再是"所有族挤一行"的 **217,643px 巨型行**（那才是"一次全文档强制布局"的规模来源）；
  *   · 只量这一批 ⇒ 单次强制布局的族数有上限（`FONT_PROBE_BATCH`），批间让出主线程。
@@ -295,9 +295,9 @@ function measureFontBatch(doc, names) {
   box.style.left = '-99999px';
   box.style.top = '0';
   box.style.visibility = 'hidden';   // 仍然参与布局（`display:none` 量不出宽度）
-  // #506：严格隔离盒内样式与布局重排，防止在 52k 节点重页上每次探测都触发整页布局。
+  // 严格隔离盒内样式与布局重排，防止在 52k 节点重页上每次探测都触发整页布局。
   // 固定 2000×1000 是 `contain: strict` 的尺寸 containment 要求的（不能靠内容撑开）；
-  // 盒子里的行是 `white-space: nowrap`，量的是每个 span 的 getBoundingClientRect().width，
+  // 盒子里的行是 `white-space: nowrap`，量的是每个 span 的 getBoundingClientRect.width，
   // 所以这个宽度不会改变测量结果，只保证布局在盒内完成。
   box.style.contain = 'strict';
   box.style.width = '2000px';
@@ -376,7 +376,7 @@ function fontProbeHidden(doc) {
 }
 
 /**
- * 取证留痕（#496 复核建议 ③）：每批、每次运行在 performance 时间线上各落一对 mark + 一次 measure。
+ * 取证留痕：每批、每次运行在 performance 时间线上各落一对 mark + 一次 measure。
  * 没有 performance（守卫的 vm 沙箱 / 老宿主）就当没这回事 —— 取证是附加物，不许影响探测本身。
  * 名字统一前缀 `we-font-probe`：trace 里按它过滤，就能把"探测这一帧"和"257 个 option 重画 /
  * 宿主回话"分开归因（这正是上一轮 400–700ms 帧没能归因的那一项）。
@@ -415,9 +415,9 @@ function finishFontProbe(run, aborted) {
 function tickFontProbe(run) {
   run.cancelTick = null;
   if (run.cancelled) { finishFontProbe(run); return; }
-  // #506：UI 侧显式暂停（面板关闭 / 字体节卸载）⇒ 原地停住并保留进度，不排下一拍。
+  // UI 侧显式暂停（面板关闭 / 字体节卸载）⇒ 原地停住并保留进度，不排下一拍。
   if (run.paused || sysFontProbePaused) { run.paused = true; return; }
-  // 不可见就让路（#496 复核建议 ①的一半）：页面在后台时**一拍都不该量**。
+  // 不可见就让路（页面在后台时不量）：页面在后台时**一拍都不该量**。
   // 只重排下一拍（这个 tick 本身零 DOM 操作），可见性恢复后自己续上 —— 不需要额外监听，也不丢进度。
   if (fontProbeHidden(run.doc)) {
     const retry = scheduleFontProbeTick(() => tickFontProbe(run), FONT_PROBE_HIDDEN_RETRY_MS);
@@ -450,7 +450,7 @@ function tickFontProbe(run) {
 }
 
 /**
- * 暂停在飞的那次探测（#506：面板关闭 / 字体节卸载时调用）：
+ * 暂停在飞的那次探测（面板关闭 / 字体节卸载时调用）：
  * 同步取消已排队的下一拍，保留 `run.index` 与已测片段，重开时从断点续跑。
  */
 function pauseFontProbe() {
@@ -465,7 +465,7 @@ function pauseFontProbe() {
 }
 
 /**
- * 恢复之前被暂停的探测（#506：面板/字体节重新打开时调用）：从 `run.index` 续跑。
+ * 恢复之前被暂停的探测（面板/字体节重新打开时调用）：从 `run.index` 续跑。
  */
 function resumeFontProbe() {
   sysFontProbePaused = false;
@@ -481,7 +481,7 @@ function resumeFontProbe() {
 }
 
 /**
- * 字体界面租约（#506）：多处（设置页 / 侧栏快捷面板）共享同一后台探测。
+ * 字体界面租约：多处（设置页 / 侧栏快捷面板）共享同一后台探测。
  * 只要至少一处字体节处于打开可见态就继续/恢复探测；全部关闭即暂停并保留进度。
  */
 function acquireFontProbeLease() {
@@ -549,7 +549,7 @@ function startFontProbe(list) {
 /**
  * 清单 → 只留**本浏览器能匹配**的名字。
  *
- * ⚠️ **渲染期这里一个 rect 都不读**（#496 的根因就是它在渲染里同步量了 2s）：
+ * ⚠️ **渲染期这里一个 rect 都不读**（在渲染里同步量 2s 正是卡顿根因）：
  *   · 已测完（同一份清单**身份**）⇒ 返回筛过的 `{ fonts, skipped, measured: true }`；
  *   · 没测完 ⇒ 返回**全量** + `pending:true`，顺手起/续分批探测（幂等）。
  *     宁可先摆出"可能选不生效"的名字，也不在渲染期把主线程占满；测完 emit 一次自动换成筛过的。

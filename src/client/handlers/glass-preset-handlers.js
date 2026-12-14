@@ -91,7 +91,7 @@ function glassPresetCtx() {
       setTransient("glassPresetAssetChecks", next);
       emit();
     },
-    // #219 首次应用的引导：**只在"清单已加载 + 还没存过自己的预设 + 没点过不再提示"**
+    // 首次应用的引导：**只在"清单已加载 + 还没存过自己的预设 + 没点过不再提示"**
     // 三条同时成立时拦一次。自动路径（firstRunAdopt 直接调 applyPreset）不经过这里，
     // 所以首装自动采用不受影响。
     guideTargetId: selection.glassPresetGuideTargetId,
@@ -158,7 +158,7 @@ function glassPresetCtx() {
       disarmConfirm();
       emit();
     },
-    // 导出（ADR-0011 D7 + 用户口径）：入口**独立成一行**（网格下方与
+    // 导出（ADR-0011 D7）：入口**独立成一行**（网格下方与
     // 保存 / 导入并列），不再逐格挂键 —— 所以这里不再收 id，默认选中清单里
     // **第一份读得出来的**（broken 的没有可导出的正文，宿主对它 422）。
     // 仍是"先弹同一组资产勾选对话框，确认后才发起下载"。

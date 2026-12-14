@@ -1,10 +1,10 @@
 /**
- * glass-hot-dom.js —— 消息热路径的 :has() 状态镜像（issue #531）。
+ * glass-hot-dom.js —— 消息热路径的 :has() 状态镜像。
  *
  * ## 为什么要有这个文件
  * 玻璃样式表里有一批规则只能写成 `X:has(> 锚点)` / `X:has(锚点)`。Chromium 对
  * `:has()` 采用子树失效（subtree invalidation）：长会话流式输出时，每一帧的 DOM
- * 变更都会沿祖先链重新求值这些规则，实测一次样式重算 40–51 ms（issue #531 的
+ * 变更都会沿祖先链重新求值这些规则，实测一次样式重算 40–51 ms（
  * 对照实验：删掉全部 `:has(` 规则后降到 1.6–4.2 ms）。
  *
  * 这里把「消息热路径上的结构事实」在插件侧维护成 `data-we-*` 属性，`glass-css.js`
@@ -16,7 +16,7 @@
  * `weHotRecheck(el)` 只决定 `el` 该不该带某个标记，`weHotMark(root)` 在新增子树里
  * 找锚点后一律交给它，`weHotClear(root)` 只负责把子树里的旧标记摘干净。
  *
- * ## 变更处理（#531 评审后续）
+ * ## 变更处理
  * 观察者按记录类型分流：
  *   · 纯文本 `childList`（流式 token）⇒ 直接跳过，零工作；
  *   · 新增元素 ⇒ 扫新增子树（`weHotScan`）＋ 目标元素 2 层祖先定点重判；
@@ -25,12 +25,12 @@
  *     一次吸顶条卸载就会重扫整个会话容器；
  *   · `attributes`（只观察 picker 的 `data-we-settings-window-clear`）⇒ 只重判 body
  *     上的遮罩清零标记。该属性由 React 在同一节点上 set/remove，**不产生 childList**；
- *     不观察它 #508 的开关翻转不会生效，关窗后还会停在「透明遮罩」上。
+ *     不观察它的开关翻转不会生效，关窗后还会停在「透明遮罩」上。
  *
  * ## 覆盖范围（只收消息热路径 + body 级判据）
  *   · `[data-chat-flow]` / `[data-slot="conversation.view"]` 内的代码块吸顶条、
  *     表格包装、Bash 工具卡、VCP 代码块、会话预览行；
- *   · #508「透明设置窗底色」的遮罩清零 —— 原判据是 `body:has(设置窗里的 picker)`，
+ *   · 「透明设置窗底色」的遮罩清零 —— 不要用 `body:has(设置窗里的 picker)` 判据 ——
  *     subject 同样是 body，这里镜像成 `body[data-we-settings-window-mask-clear]`。
  *
  * ## 刻意不处理的 :has()
@@ -39,7 +39,7 @@
  * （`div:has(> [data-slot="sidebar"])`）与 `.we-layer:has(...)` 不在消息更新的
  * 祖先链上：它们的 subject 是对话框 / portal / 左栏父元素 / 壁纸层，聊天流里的
  * 节点变更不是它们的后代。把它们一并改写成运行时标记只会扩大生命周期面，换不来
- * 这条热路径的收益（取舍依据见 issue #531 的「建议修复」与本次 PR 说明）。
+ * 这条热路径的收益。
  *
  * ## 生命周期
  * `applyGlassLayer()` 每轮 emit 调用一次 `syncGlassHotDom()`（幂等：观察者只装
@@ -57,8 +57,8 @@ const WE_HOT_TABLE_WRAP = "data-we-table-wrap";
 const WE_HOT_TOOL_BASH = "data-we-tool-bash";
 const WE_HOT_VCP_CODE = "data-we-vcp-code";
 const WE_HOT_PREVIEW_PROMPT = "data-we-preview-prompt";
-// #508 的遮罩清零规则原本是 `body:has(设置窗里的 .we-picker[data-we-settings-window-clear])` ——
-// subject 是 body，同样落进 #531 的整页失效面。这里把「设置窗里存在该 picker」镜像到 body。
+// 遮罩清零不要用 `body:has(设置窗里的 .we-picker[data-we-settings-window-clear])` ——
+// subject 是 body，同样落进整页失效面。这里把「设置窗里存在该 picker」镜像到 body。
 const WE_HOT_SETTINGS_MASK_CLEAR = "data-we-settings-window-mask-clear";
 // picker 自己的属性（不是本模块写的标记）：它一变，body 上的遮罩清零标记就要重判。
 // ⚠️ 它只能出现在 attributeFilter 里 —— 我们从不写它，不会自激。
@@ -206,7 +206,7 @@ function weHotWantPreviewPrompt(el) {
   return weHotChildren(el).some((child) => weHotMatches(child, "[class*='_previewPrompt']"));
 }
 
-/** #508：设置窗里挂着带清零属性的 picker（且它确实在 dialog 的 settings.section 里）。 */
+/** 设置窗里挂着带清零属性的 picker（且它确实在 dialog 的 settings.section 里）。 */
 function weHotSettingsMaskOn() {
   const picker = weHotQuery(typeof document !== "undefined" ? document : null, WE_HOT_SETTINGS_PICKER_SEL);
   if (!picker) return false;

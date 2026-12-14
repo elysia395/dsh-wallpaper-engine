@@ -231,7 +231,7 @@ function syncWeStageFrameAttr(doc, active) {
 }
 
 function isWeRightSidebarSeparate() {
-  // Beta 单层挖孔模式下右侧栏始终统一并入单层外框，不单独拆分（旧版侧栏独立参数保留但 Beta 下不生效）。
+  // Beta 单层挖孔模式下右侧栏始终统一并入单层外框，不单独拆分（侧栏独立参数保留但 Beta 下不生效）。
   return false;
 }
 
