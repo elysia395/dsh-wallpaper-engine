@@ -48,8 +48,7 @@
  *                                  无"，**不拦** —— 见本函数注释）
  *   exportGlassPresetUrl(id, embeds) 导出链接（普通 <a> 导航；宿主带附件头）
  *   importGlassPreset(file)        导入一份导出文件（成功后回读清单，**不自动应用**）
- *   deleteGlassPreset(id)          删预设（用户层 = 真删；出厂 = 写墓碑**隐藏**，
- *                                  可从面板「已隐藏」区恢复 —— #219）
+ *   deleteGlassPreset(id)          删预设（用户层 = 真删；出厂 = 写墓碑**隐藏**，可从面板「已隐藏」区恢复）
  *
  * 不变量：
  *   · **整套采用或整套不动**：应用预设只有拿到宿主那份完整正文（消毒产物）才写进
@@ -93,7 +92,7 @@ function glassPresetFailureReason(res) {
   // **因果两分**（的后续）：新宿主会把这个 404 的**原因**写进 body 的 `reason`
   //    —— `missing`（真的没有这份预设）/ `tombstone`（出厂预设已被删除）—— 这两种
   //    情况下路由是在的，重启 DSH 一点用都没有 ⇒ 各给一条能走下去的出路；只有
-  //    **没有 reason**（旧宿主，或 #199 之前的宿主）才归"重启 DSH"：那一刻通常是
+  //    **没有 reason**（旧宿主）才归"重启 DSH"：那一刻通常是
   //    升级窗口期（新客户端 + 旧后端），卡片/弹窗的动作必然失败，出路就是重启，
   //    不是"该重存"（那是 422 version-obsolete 的语义）。
   if (res.status === 404 && res.data && res.data.error === "unknown preset") {
@@ -159,7 +158,7 @@ async function loadGlassPresets() {
     const data = res.data || {};
     selection.glassPresets = Array.isArray(data.presets) ? data.presets : [];
     setTransient("glassPresetsUserMax", Number.isInteger(data.userMax) ? data.userMax : 0);
-    // #219：清单**真正**从宿主读成功过 ⇒ 首次应用引导的判据才可信。
+    // 清单**真正**从宿主读成功过 ⇒ 首次应用引导的判据才可信。
     // 失败分支不置回 false（旧清单仍在用，重读失败不该让引导复活）。
     setTransient("glassPresetsLoaded", true);
     setPresetError("");
@@ -551,7 +550,7 @@ function gpReadFileText(file) {
   });
 }
 
-/** 删预设：用户层 = 真删；出厂 = 宿主落墓碑**隐藏**（可从「已隐藏」区恢复，#219）；界面上两步确认。 */
+/** 删预设：用户层 = 真删；出厂 = 宿主落墓碑**隐藏**（可从「已隐藏」区恢复，）；界面上两步确认。 */
 async function deleteGlassPreset(id) {
   if (!isGlassPresetId(id)) return false;
   try {

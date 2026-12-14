@@ -126,8 +126,8 @@ in `withMediaCrossOrigin` in `lib/serve.js`.
 **Persisting the wallpaper's own state (Web Storage)**: under the strict sandbox the iframe is an opaque
 origin, so the browser denies `localStorage`; the injected WE shim can only fall back to an **in-memory**
 object, which means the layout / immersion / wardrobe / favourites a wallpaper remembers for itself resets
-on every reopen (or layer rebuild). The host therefore provides a **controlled persistence channel**
-(issue #528): an injected bridge **synchronously** seeds `localStorage` from the snapshot for that
+on every reopen (or layer rebuild). The host therefore provides a **controlled persistence channel**:
+an injected bridge **synchronously** seeds `localStorage` from the snapshot for that
 wallpaper directory (the `/scene-files/<token>/` token), and later writes go through the **same document
 origin** as `POST …/__we-storage` into `<plugin data dir>/web-storage/<token>.json` (key count / key
 length / value length / serialized total bytes are all capped; an over-limit snapshot is rejected
@@ -258,7 +258,7 @@ The main setting is `glassOptics`; expand **Refraction and pointer light by area
 
 The glass child owns the runtime and releases observers, timers, CSSOM rules, decoration leaves and SVG filters when disabled, unloaded, yielding to a skin or falling back to software rendering. It adds no network diagnostics. The toggle is disabled in software-rendering mode; on lower-tier GPUs the panel shows a load warning and asks for a manual per-device opt-in, kept in local storage so an imported preset cannot enable it on a device that never opted in. Unknown renderer names take the ordinary default-off path.
 
-Existing material tint and blur stay in place. Short single-line code uses a clearer lens profile on an independent background leaf (glyphs are neither filtered nor duplicated); wrapped inline code keeps the native line boxes and gets no rectangular backdrop over neighbouring prose (#197). Nested surfaces and explicit native-preserve regions are excluded.
+Existing material tint and blur stay in place. Short single-line code uses a clearer lens profile on an independent background leaf (glyphs are neither filtered nor duplicated); wrapped inline code keeps the native line boxes and gets no rectangular backdrop over neighbouring prose. Nested surfaces and explicit native-preserve regions are excluded.
 
 Maps are shared by geometry and kept in a bounded cache (the cap lives in `packages/glass/src/glass-optics.js`); surfaces near a scrollport edge are prepared ahead of view across frames; nested scroll refreshes only affected surfaces; pointer-only frames reuse cached rectangles and update coordinates through CSSOM; refraction stays on while scrolling. Dense inline code and animated wallpapers still pay backdrop compositing cost.
 
@@ -269,7 +269,7 @@ node test/verify-glass-optics-browser.mjs   # needs Chromium / Chrome / Edge; ou
 
 The browser test builds an isolated profile and synthetic content and checks carriers, wrapping fallback, native-preserve, dynamic content, visibility, lifecycle cleanup, injected allocation failure, steady pointer movement and refraction-layer alignment during nested scroll. A computed filter URL does not prove visible refraction — inspect it by eye. The comparison image contrasts the earlier local profile with the new compact one; it is not a comparison against a released build and contains no user wallpaper or chat content.
 
-![Earlier local profile and clearer small lenses](../glass-optics-comparison.png)
+![Earlier local profile and clearer small lenses](../images/guide/glass/optics-comparison.png)
 ### Coexistence: glass surfaces vs. other UI plugins
 
 #### Ownership Boundaries

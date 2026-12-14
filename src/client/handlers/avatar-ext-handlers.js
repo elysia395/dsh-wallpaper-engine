@@ -29,7 +29,7 @@ function onAvatarAiRepeatRows(v, live) {
   commitLiveSetting("avatarAiRepeatRows", clampNum(Math.round(Number(v)), ...schemaRange("avatarAiRepeatRows"), DEFAULTS.avatarAiRepeatRows), live);
   if (live) syncAvatarLayer();
 }
-// 上传裁切：用户口径是"上传非正方形、或主体不在中央时效果很差"。
+// 上传裁切：因为上传非正方形、或主体不在中央时效果很差。
 // 做法是**导入时先裁再传**（而不是存裁切参数第二次渲染）：
 //   · 盘上那张就是裁完的方形图 ⇒ 预览、会话里、以及"以后任何读到它的地方"天然一致，
 //     不存在"存了参数但某处忘了应用"的漏网点；
@@ -46,7 +46,7 @@ function onAvatarPick(side) {
   pickImageFile((file) => onAvatarFileChosen(side, file), AVATAR_PICK_ACCEPT);
 }
 /**
- * 选好图之后的**第一站**：先过两道闸，再进裁切弹窗（`#185` 后续，用户口径）。
+ * 选好图之后的**第一站**：先过两道闸，再进裁切弹窗。
  *
  * 顺序就是这道闸的全部价值 —— `avatarImportLimit` 只读文件头，**一次都不解码**；
  * 超限则当场拦下并记住这张图（`avatarOverflowPending`），让面板画一行提示 + 一枚

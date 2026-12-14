@@ -23,7 +23,7 @@ const onUiColorElement = (field, hex, live) => {
   if (UI_COLOR_KEYS.indexOf(field) < 0) return; // 只认那五个键（渲染器传错名字时不静默写脏）
   commitLiveSetting(field, hex, live);
 };
-// #159②：玻璃颜色**内部永远是一对** `{light, dark}`（见 lib/settings-schema.js 的 readGlassColors）。
+// 玻璃颜色**内部永远是一对** `{light, dark}`（见 lib/settings-schema.js 的 readGlassColors）。
 // 色板行只写"当前在设的那一侧"；开关关着时两侧写同一个色 —— 与颜色角色的 onThemeColor 同构。
 // 读那一对用 `panelGlassPair`（家在 lib/settings-schema.js，ADR-0016 第二刀归位；**自带归一、不引用工厂作用域里的兄弟**，
 // 因为 test/verify-scene-live.mjs 把 glass-panel.js 当真模块 import；这里不另存一份口径，

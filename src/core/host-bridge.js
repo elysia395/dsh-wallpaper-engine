@@ -124,7 +124,7 @@ const HOST_BRIDGE_BINDINGS = {
   // 第三刀（运行时随包走）新增六键 + registerGlassStatus 一个登记入口（registerLayerHooks 是早已登记的键）：
   //   · skinYieldActive —— 让路态判定（applyGlass 门控与思考块/侧栏跟随共用）；
   //   · weClampSurfaceColor / glassColorOf —— 染色地板钳制与分主题取色（家留主包，子包经此共享）；
-  //   · sanitizeExtraGlassSelectors —— #200 选择器消毒（settings-schema 具名导出）；
+  //   · sanitizeExtraGlassSelectors —— 选择器消毒（settings-schema 具名导出）；
   //   · GLASS_SATURATE / useLegacySaturateCoupling —— 饱和耦合常量与 A/B 旧斜坡；
   //   · registerGlassStatus —— 表面状态投影登记（src/client.js 的 glassStatusRegister 门面）。
   skinYieldActive: () => skinYieldActive,

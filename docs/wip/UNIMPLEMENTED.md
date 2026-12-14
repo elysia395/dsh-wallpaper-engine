@@ -2,7 +2,7 @@
 
 > 状态：`wip/` 工作清单（依据 ADR-0017 D2/D5；寿命规则见 [`../README.md`](../README.md)「目录的寿命规则」）。
 > 只登记「设计过 / 答应过、但还没做成事实」的东西；机制、判据、取舍分别住在实现文件头注释、`test/`、`adr/`。
-> 完成一项就删一项（结论落到该住的地方）；整件收口后本文件移入 `docs/archive/wip/`。
+> 完成一项就删一项（结论落到该住的地方）；整件收口后本文件移入 `docs/archive/`。
 
 ## Linux 壳窗遮挡
 
@@ -36,7 +36,7 @@
 2. **S4 共存自诊断 + 一键降级到「仅壁纸」**：无入口。
 3. **S6 / S7 未核对**：包含块预检常开（不依赖视差开关）、卸载健壮性（逐步 try/catch + 幂等 + 单一属性表）—— 审计表里标「未核对」，需逐条过。
 
-真源：[`adr/0010`](../adr/0010-glass-off-revisit-four-states.md) D3（剩余项）、[`adr/0016`](../adr/0016-glass-subpackage.md) D2（S1 的落点）；审计证据 [`archive/wip/COEXISTENCE-AUDIT.md`](../archive/wip/COEXISTENCE-AUDIT.md)（历史记录，数字不作准）。
+真源：[`adr/0010`](../adr/0010-glass-off-revisit-four-states.md) D3（剩余项）、[`adr/0016`](../adr/0016-glass-subpackage.md) D2（S1 的落点）；审计证据见 ADR-0010 的 Consequences（原始记录已归 git 历史，数字不作准）。
 
 ## 媒体切层
 

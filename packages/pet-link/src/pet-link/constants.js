@@ -31,7 +31,7 @@ const PETLINK_HOLD = {
   eggHiss: 5167,
 };
 
-/** 缺素材时的顶替（空串 = 跳过该步）；同旧版降级纪律：保流程不断。 */
+/** 缺素材时的顶替（空串 = 跳过该步）；同旧接口降级纪律：保流程不断。 */
 const PETLINK_FALLBACK = {
   walkRight: '通用-左侧螃蟹步-dshwe',
   walkLeft: '通用-右侧螃蟹步-dshwe',
@@ -45,9 +45,9 @@ const PETLINK_FALLBACK = {
 };
 
 /**
- * 参数默认值（沿用旧版调参面板默认；面板本身属 M6，这里只留排播要用的这一份）。
+ * 参数默认值（沿用旧接口调参面板默认；面板本身属 M6，这里只留排播要用的这一份）。
  *
- * `egg1FlingPx / egg1FlingMs` 只用于把「弹飞」换算成原生抛掷初速度（旧版同口径），
+ * `egg1FlingPx / egg1FlingMs` 只用于把「弹飞」换算成原生抛掷初速度（旧接口同口径），
  * `egg1FlingPower` 保留为旧面板的力度倍数，取 1 时不改变换算结果。
  */
 const PETLINK_DEFAULTS = {
@@ -68,7 +68,7 @@ const PETLINK_DEFAULTS = {
   //    拿它给走位用就会差 10~29px —— 这也是"调参数方向反了、越大越不贴"的原因：
   //    center = W − size×(hand−0.5)，hand 越大中心越靠左。
   handRightRatio: 0.597,
-  // 后退跟随（旧版逐帧贴边参数；蓝本 followSpeed=3200 / grace=200 / still=140）
+  // 后退跟随（旧接口逐帧贴边参数；蓝本 followSpeed=3200 / grace=200 / still=140）
   followGraceMs: 200, followSpeed: 3200, followStillMs: 140, followStillEps: 0.5,
   // ── 气泡 ──────────────────────────────────────────────────────────
   bubbleMs: 3000, bubbleWindowMs: 4000, bubbleDurationMs: 3000,
@@ -87,10 +87,10 @@ const PETLINK_DEFAULTS = {
   egg1EdgeGapPx: 0, egg1WalkMs: 0, egg1LeadMs: 600,
   egg1KickMs: 5167, egg1FlungMs: 10125, egg1LandMs: 5167,
   // ── 弹飞位移 ──────────────────────────────────────────────────────
-  // 「弹飞启动延迟」：蓝本 petLinkEggRebound 用 `delay = tune('egg1FlingStartDelayMs','egg1')`（L1425），
+  // 「弹飞启动延迟」：蓝本 petLinkEggRebound 用 `delay = tune('egg1FlingStartDelayMs','egg1')`，
   // 默认 0；之前 t16 当死参数误删，T11 恢复并真接进三阶段回弹的起手等待。
   egg1FlingStartDelayMs: 0,
-  // egg1FlingPower 是新面板的力度倍数（旧版无此键），默认 1 时换算结果与旧版逐字相同。
+  // egg1FlingPower 是新面板的力度倍数（旧接口无此键），默认 1 时换算结果与旧接口逐字相同。
   egg1FlingPx: 420, egg1FlingMs: 520, egg1FlingPower: 1,
   // ── 落地恢复 ──────────────────────────────────────────────────────
   egg1PostLandMs: 600,
@@ -102,7 +102,7 @@ const PETLINK_DEFAULTS = {
   walkMinMs: 420, walkMaxMs: 2600,
 };
 
-/** 可调逻辑集合（与旧版四个分组一致）。 */
+/** 可调逻辑集合（与旧接口四个分组一致）。 */
 const PETLINK_TUNER_LOGICS = ['sidebar', 'mascot', 'egg1', 'egg2'];
 
 /** 自绘气泡规格：逻辑 → 气泡文案与表情图下标（图在 assets/m{0..4}.png）。 */

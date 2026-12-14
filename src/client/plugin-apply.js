@@ -55,7 +55,7 @@ function apply(ctx) {
       };
       // 迟到注册（子包产物在挂载之后才求值）：补订阅 + 立刻对时 + emit 一次让面板把新模块画上。
       // ⚠️ 启动链上这类注册是**成串**发生的（6 个子包陆续求值；每个层钩子既走 attacher、
-      // 又触发 registry 回调 ⇒ 旧写法每次注册各 emit 一次，实测启动期 17 次同步 emit，
+      // 又触发 registry 回调 ⇒ 每次注册各 emit 一次会在启动期产生十几次同步 emit（实测 17 次），
       // 每次都要跑完整 applyEffects 管线）。emit 的语义只是"通知订阅者重画/对时"，
       // 同一微任务内的多次完全可以合并成一次（微任务在绘制之前）⇒ 这里只排队。
       // 注意：**直接调用方的 emit 语义（同步）不变**，只合并注册表触发的这一族。
@@ -88,7 +88,7 @@ function apply(ctx) {
       // page hides/shows or the window loses/gains focus (see occlusionActive).
       // Fires syncLayers → play/pause on the video; decode drops to 0 while
       // minimized / covered by another app, exactly like desktop WE.
-      // #288：pauseOnHidden 的持续期防抖。瞬时 hidden（虚拟桌面切换 / 焦点竞态）直接忽略，
+      // pauseOnHidden 的持续期防抖。瞬时 hidden（虚拟桌面切换 / 焦点竞态）直接忽略，
       // 只有持续 ≥ HIDDEN_PAUSE_DEBOUNCE_MS 才置 hiddenHoldActive 并 emit（走正常暂停管线）；
       // 回来时立刻清状态并 emit。绑定随 fiber 注销（下面的 cleanup）。
       let hiddenDebounce = 0;
@@ -175,7 +175,7 @@ function apply(ctx) {
       let ocWatch = 0;
       if (typeof setInterval === "function") {
         ocWatch = setInterval(() => {
-          // #532 S3-2：页面隐藏时不做复核 —— 后台标签页里壁纸本来就不画，`occlusionReason()`
+          // 页面隐藏时不做复核 —— 后台标签页里壁纸本来就不画，`occlusionReason()`
           // 也只是白算一遍 DOM 几何；回前台由 visibilitychange 那条事件立即补一次判定。
           if (typeof document !== "undefined" && document.hidden === true) return;
           const now = occlusionReason();
@@ -186,7 +186,7 @@ function apply(ctx) {
           emit();
         }, OCCLUSION_RECHECK_MS);
       }
-      // #525：「人离开」判定。宿主 `GET /idle` 给出「最后一次输入距今多久」与「关闭显示器
+      // 「人离开」判定。宿主 `GET /idle` 给出「最后一次输入距今多久」与「关闭显示器
       // 阈值」—— 页面侧拿不到这两个值（没有系统空闲 API），只有宿主能取。15s 一拍、页面隐藏
       // 时不拍；宿主说这个平台不支持就一次即停，不打无用的请求。判定进 `occlusionReason()`
       // （见 src/client.js 的 `idleAwayActive`），复用既有暂停链，不新增状态机。
@@ -333,7 +333,7 @@ function apply(ctx) {
         if (ocWatch) { try { clearInterval(ocWatch); } catch { /* ignore */ } ocWatch = 0; }
         if (idleWatch) { try { clearInterval(idleWatch); } catch { /* ignore */ } idleWatch = 0; }
         // 模块级的「人离开」状态必须一起复位：停用/热重载时若正处在离开态，下一次挂载在
-        // `/idle` 回包前会继续卡在暂停链里（审计意见，#535）。
+        // `/idle` 回包前会继续卡在暂停链里。
         idleAwayActive = false;
         if (urlWatch) { try { clearInterval(urlWatch); } catch { /* ignore */ } urlWatch = 0; }
         if (invWatch) { try { clearInterval(invWatch); } catch { /* ignore */ } invWatch = 0; }
@@ -359,7 +359,7 @@ function apply(ctx) {
         if (visBound && typeof document !== "undefined" && typeof document.removeEventListener === "function") {
           document.removeEventListener("visibilitychange", onVisibilityResyncPersist);
         }
-        // #288：防抖状态与监听随 fiber 一起收（模块级 hiddenHoldActive 必须复位，
+        // 防抖状态与监听随 fiber 一起收（模块级 hiddenHoldActive 必须复位，
         // 否则禁用期间页面若是隐藏的，重挂后会带着旧态直接暂停）。
         if (hiddenHoldBound && typeof document !== "undefined" && typeof document.removeEventListener === "function") {
           document.removeEventListener("visibilitychange", applyHiddenHold);
@@ -662,7 +662,7 @@ function apply(ctx) {
   // ⚠️ 终止 `.catch` 是**必须**的：这条链上任何一步 reject，后面的 `loadInventory` 就永不执行 ——
   // 选择器永久停在「扫描 Wallpaper Engine…」，一次性提示也不收敛（用户只能靠刷新或禁用插件自救）。
   // 各步内部已各自消化可预期的失败（宿主不可达 / 存储被拒 / 坏 JSON），这一条兜的是"没预料到的那次抛"。
-  // #158：库存这一腿排在**首帧之后**再跑（`afterFirstPaint` 见上）。大库上它要等一轮全盘
+  // 库存这一腿排在**首帧之后**再跑（`afterFirstPaint` 见上）。大库上它要等一轮全盘
   // 扫描，而首帧之前没有任何界面等它 ⇒ 没必要在宿主启动那几百毫秒里跟它抢 I/O。
   // 与 settings / fontset 分离不影响正确性：链尾的 `revalidateSelection()` 只依赖库存本身。
   loadPersisted()
@@ -682,7 +682,7 @@ function apply(ctx) {
 
 // ── 首帧后空闲门（从 src/client.js 搬到调用点旁）──────────────────────────────
 // 口径：宿主 `ClientEntries.start()` 对**每个**插件都 `create` + `loader.await()`，
-// 插件没法把自己摘出启动关键路径（#158 复核的更正 ①）；
+// 插件没法把自己摘出启动关键路径；
 // 能减的只有"启动期别让宿主干重活"。inventory 的冷路径在大库上要等整轮扫描
 // （实测总延迟 1.6–2.0 s），而**首帧之前没有任何界面在等它** —— 所以这一腿排到首帧画完后
 // 的空闲时段：双 rAF 保证已经上屏，再 requestIdleCallback（1 s 兜底，躲开长任务）。

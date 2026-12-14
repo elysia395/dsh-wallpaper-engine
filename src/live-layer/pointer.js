@@ -514,7 +514,7 @@ function uploadLiveFrame(frame, sel, epochAtStart) {
     const wp = frame.contentWindow && frame.contentWindow.__wp;
     pending = wp && typeof wp.capture === "function" ? wp.capture(1920) : null;
   } catch (e) { reportClientDiag("live-capture-fail", String(e && e.message || e)); return Promise.resolve("failed:0"); }
-  // #429：网页抓帧自 webwallgl 3.2.0 起改走 iframe 内的 shim，是**异步**的（旧引擎返回字符串，
+  // 网页抓帧自 webwallgl 3.2.0 起改走 iframe 内的 shim，是**异步**的（旧引擎返回字符串，
   // 场景壁纸也还是同步兑现）⇒ 用 Promise.resolve 抹平两种形态，落地后再判一次身份。
   // 返回值用**原因字符串**而不是布尔：面板要能区分「没有画布」「被清除作废」「上传失败」，
   // 否则后两种都会被误报成第一种。

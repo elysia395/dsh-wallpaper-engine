@@ -18,7 +18,7 @@
  *      都可能恒真 ⇒ 先钉住这条；地板与负对照**共用同一个函数**）。
  *   ② **新鲜度**（**逐份产物**）：把当前产物读进内存 → 跑**一次**构建 → 逐字节比对 → 把原内容写回。
  *      任一份产物与重建结果不同 ⇒ 红，且判词**点名是哪一份**。
- *   ③ **不入库**：`git ls-files` 不得列出任何一份产物 / `docs/images/**`
+ *   ③ **不入库**：`git ls-files` 不得列出任何一份产物 / `docs/images/local/**`
  *      （artifact-untracking 的机器判定；文件仍在磁盘上由构建生成）。
  *
  * 做法：把当前产物读进内存 → 跑一次构建 → 逐字节比对 → **把原内容写回**。
@@ -191,8 +191,9 @@ for (const a of ARTIFACTS) {
     staleByLf(changed, lfBefore) === true, 'a\\nb\\n vs a\\nB\\n ⇒ stale=' + staleByLf(changed, lfBefore));
 }
 
-// ── 产物不入库（v1.4 起）：**每一份**产物与 `docs/images/**` 不得被 git 跟踪 ────────────
-// 这是"产物出库"策略的机器判定：构建产物与展示图（现由媒体 Release 分发，见 README）都不入库。
+// ── 产物不入库（v1.4 起）：**每一份**产物与 `docs/images/local/**` 不得被 git 跟踪 ────────────
+// 这是"产物出库"策略的机器判定：构建产物与本地草稿图都不入库；`docs/images/guide/` 是正文插图，正常跟踪
+// （根 README 的门面图仍在 `assets/readme/`，它要随包发布）。
 // 判据口径：`git ls-files` 列出即红（不比对内容 —— 跟踪本就是错的那件事）。
 /**
  * 跑一次 `git ls-files` 并读回 stdout。stdout **不能走管道**（受限环境 EPERM），所以重定向到
@@ -219,14 +220,14 @@ const lsFiles = (args) => {
 
 {
   // pathspec 取「需要出库的那批」；prebuilt 产物**刻意不在里面**（它必须入库，见上）。
-  const ls = lsFiles([...trackedOkRel, 'docs/images']);
+  const ls = lsFiles([...trackedOkRel, 'docs/images/local']);
   if (!ls.ok) {
     console.log('  ⚠ git 跑不起来（不是 git 工作树 / 没装 git）⇒ 跳过「产物不入库」判据：' + ls.err);
   } else {
-    check('产物不入库：' + trackedOkRel.length + ' 份产物与 docs/images/** 均未被 git 跟踪',
+    check('产物不入库：' + trackedOkRel.length + ' 份产物与 docs/images/local/** 均未被 git 跟踪',
       ls.tracked.length === 0,
       ls.tracked.length === 0
-        ? 'ls-files 空（pathspec: ' + trackedOkRel.join(' ') + ' docs/images'
+          ? 'ls-files 空（pathspec: ' + trackedOkRel.join(' ') + ' docs/images/local'
           + (prebuiltRels.size ? '；prebuilt 豁免 ' + prebuiltRels.size + ' 份' : '') + '）'
         : '被跟踪 ' + ls.tracked.length + ' 条：' + ls.tracked.slice(0, 5).join(', ') + (ls.tracked.length > 5 ? ' …' : ''));
     // 负对照：给一个**确定被跟踪**的路径（仓库根自己的守卫脚本），同一判据必须能列出它。

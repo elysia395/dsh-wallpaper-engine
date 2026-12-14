@@ -1,7 +1,7 @@
 /**
  * 桌宠联动 · 共享排播骨架（linked provider 的"能力层"）。
  *
- * 旧内置版把四条排播、常量、跟随/贴边、气泡、调参全塞在一个 138 KB 文件里；新版按
+ * 旧内置实现把四条排播、常量、跟随/贴边、气泡、调参全塞在一个 138 KB 文件里；新协议按
  * 「分区 + 共享骨架」拆开：本文件只放**四条排播都会用到**的能力，四个逻辑分区
  * （linked-sidebar / linked-mascot / linked-egg1 / linked-egg2）各自只写自己的时序。
  *
@@ -18,13 +18,13 @@
  */
 
 /**
- * 跟随期间「宠物基准中心」的刷新间隔（ms），对齐旧蓝本 `PET_FOLLOW_MEASURE_MS`。
- * 旧版注释：每帧 `getBoundingClientRect()` 会强制同步布局、实测掉到 20fps；边缘（edgeX）
- * 仍逐帧读，但**宠物 rect 基准**按 250ms 节流刷新。这不是面板旋钮（旧版也不是），故用常量。
+ * 跟随期间「宠物基准中心」的刷新间隔（ms），对齐旧接口 `PET_FOLLOW_MEASURE_MS`。
+ * 旧接口注释：每帧 `getBoundingClientRect()` 会强制同步布局、实测掉到 20fps；边缘（edgeX）
+ * 仍逐帧读，但**宠物 rect 基准**按 250ms 节流刷新。这不是面板旋钮（它本来也不是），故用常量。
  */
 const PETLINK_FOLLOW_MEASURE_MS = 250;
 
-/** 缓动：easeInOutQuad（旧蓝本 `petLinkGlide` 的位移曲线）。t∈[0,1] → k∈[0,1]。 */
+/** 缓动：easeInOutQuad（旧接口 `petLinkGlide` 的位移曲线）。t∈[0,1] → k∈[0,1]。 */
 function petLinkEaseInOutQuad(t) {
   return t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
 }
@@ -45,9 +45,9 @@ const PETLINK_MEME_POOL = Object.freeze([
 ]);
 
 /**
- * 气泡时间节点「工厂默认」（旧蓝本 `PET_BUBBLE_DEFAULTS` legacy:1824-1840）。
+ * 气泡时间节点「工厂默认」（旧接口 `PET_BUBBLE_DEFAULTS`）。
  *
- * 规则语义（旧蓝本 `petLinkCreateBubbleTimeline` legacy:1841-2012，逐字对齐）：
+ * 规则语义（旧接口 `petLinkCreateBubbleTimeline` ，逐字对齐）：
  *   · 每个 `PETLINK_BUBBLE_SPECS` 一条 track，独立 show/hide 规则；
  *   · rule = { action, edge:'start'|'end', offsetMs }；`action` 是**段键**（PETLINK_ANIM key），
  *     锚点 `edge` 取该段**开始/结束**时刻，`offsetMs` 可正可负（相对该锚点的毫秒偏移）；
@@ -159,7 +159,7 @@ function measurePetAlphaBounds(det, rt) {
  */
 function createPetLinkLeaseSuite({ rt, tune, waitUntil }) {
   // ── 页面内租约 + 心跳续期（`lockHeartbeatMs` 真消费）────────────────────────
-  // 旧版租约 TTL 固定 60s；新版把「续期间隔」变成面板可调：心跳按 `lockHeartbeatMs`
+  // 旧接口租约 TTL 固定 60s；新协议把「续期间隔」变成面板可调：心跳按 `lockHeartbeatMs`
   // 周期用**同名** `lock()` 续期（同名续期只顺延 expiresAt，不清我方已展示的气泡），
   // TTL 取 2×心跳 —— 保证「漏一拍」仍不掉锁，又不会因续期远密于租约而抖动。
   let lease = null; // { det, ttl, lastRenewAt }
@@ -186,11 +186,11 @@ function createPetLinkLeaseSuite({ rt, tune, waitUntil }) {
     return true;
   };
   /**
-   * 把「白名单动画名」**立刻**写进租约（旧版 `petLinkAnimLock(name, ttl)` 的语义）。
+   * 把「白名单动画名」**立刻**写进租约（旧接口 `petLinkAnimLock(name, ttl)` 的语义）。
    *
    * 为什么不能靠 `renewLease`：它有 `lockHeartbeatMs`（默认 20s）节流，跟不上逐段切换；
    * 而这一段必须在**发 /anim 之前**就位，运行时才会放行这个名字、拦掉其它动画
-   * （碎碎念 / 随机链 / 右键菜单 —— 旧版注释称之为"三条平行通道"）。
+   * （碎碎念 / 随机链 / 右键菜单 —— 旧接口注释称之为"三条平行通道"）。
    * @param name - 允许播放的素材名。
    */
   const allowOnly = name => {
@@ -235,7 +235,7 @@ function createPetLinkLeaseSuite({ rt, tune, waitUntil }) {
 /**
  * 气泡时间线套件（`bubbleTiming` 真消费）：每逻辑一份时间线，每 spec 一条 track。
  *
- * 旧蓝本 `petLinkCreateBubbleTimeline`(L1870-2012) 的等价实现：在**段播放推进 / 显式 default
+ * 旧接口 `petLinkCreateBubbleTimeline`的等价实现：在**段播放推进 / 显式 default
  * 触发 / 主动 pump** 时评估 `{action,edge,offsetMs}` 节点，触发真实 show/hide —— 而不是
  * "段末统一弹一次"。规则默认值见 `PETLINK_BUBBLE_DEFAULTS`。
  *
@@ -244,7 +244,7 @@ function createPetLinkLeaseSuite({ rt, tune, waitUntil }) {
  */
 function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
   // ── 气泡时间节点（bubbleTiming）真消费 ─────────────────────────────────────
-  // 旧蓝本 `petLinkCreateBubbleTimeline`(L1870-2012) 的等价实现：每逻辑一份时间线，
+  // 旧接口 `petLinkCreateBubbleTimeline`的等价实现：每逻辑一份时间线，
   // 每个气泡 spec 各一条 track（show/hide 规则），在**段播放推进 / 显式 default 触发 /
   // 主动 pump** 时评估 `{action,edge,offsetMs}` 节点，触发真实 show/hide——
   // 而不是"段末统一弹一次"。规则默认值见 `PETLINK_BUBBLE_DEFAULTS`。
@@ -260,7 +260,7 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
   const createBubbleRun = (logic, det, alive) => {
     const specs = PETLINK_BUBBLE_SPECS.filter(item => item.logic === logic);
     const tracks = specs.map(spec => ({ spec, rules: bubbleRules(spec.id), shown: false, closed: false, at: 0 }));
-    /** action(段键) → { startWall, endWall, started, finished }（墙钟，旧版 nodes 同构）。 */
+    /** action(段键) → { startWall, endWall, started, finished }（墙钟，旧接口 nodes 同构）。 */
     const nodes = new Map();
     let cancelled = false;
     const isCurrent = () => !cancelled && alive();
@@ -325,7 +325,7 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
       track.closed = true;
       if (rt.bubble) rt.bubble.hide();
     };
-    /** 规则的「墙钟目标时刻」；不可预测返回 null（正偏移须等真实锚点通知——旧版同）。 */
+    /** 规则的「墙钟目标时刻」；不可预测返回 null（正偏移须等真实锚点通知——旧接口同）。 */
     const timeOf = (rule, track) => {
       if (!rule || rule.action === 'default') return null;
       if (rule.action === 'duration') {
@@ -333,7 +333,7 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
       }
       const node = nodes.get(rule.action);
       if (!node) return null;
-      // 正偏移等真实锚点通知；负偏移可用已知锚点预测（旧版 L1922-1925）。
+      // 正偏移等真实锚点通知；负偏移可用已知锚点预测。
       if (rule.offsetMs >= 0 && !(rule.edge === 'end' ? node.finished : node.started)) return null;
       const base = rule.edge === 'end' ? node.endWall : node.startWall;
       return Number.isFinite(base) ? base + (Number.isFinite(rule.offsetMs) ? rule.offsetMs : 0) : null;
@@ -407,7 +407,7 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
     if (bubbleRun) { bubbleRun.showDefault(specId); return true; }
     const spec = PETLINK_BUBBLE_SPECS.find(item => item.id === specId);
     if (!spec || !rt.bubble) return false;
-    // 气泡放行窗口（`bubbleWindowMs`，旧版 PET_BUBBLE_WINDOW_MS）：
+    // 气泡放行窗口（`bubbleWindowMs`，旧接口 PET_BUBBLE_WINDOW_MS）：
     // 先在 link 上开一个「允许弹气泡」窗口，再自绘气泡；窗口失效（canBubble() 为假）不弹。
     const windowMs = Math.max(0, tune('bubbleWindowMs'));
     try {
@@ -418,7 +418,7 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
       if (det && det.link && typeof det.link.canBubble === 'function') allowed = det.link.canBubble() !== false;
     } catch { allowed = true; }
     if (!allowed) return false;
-    // ① 优先让**宠物自己**说话（旧版 `petLinkSay` → `POST /broadcast`）：
+    // ① 优先让**宠物自己**说话（旧接口 `petLinkSay` → `POST /broadcast`）：
     //    气泡由 dsh-pet 渲染，样式/位置/配图与宠物本体一致；我们自绘的 div 会被
     //    一眼看出"不是原版气泡"，而且锚点算错就飘到不相干的位置。
     //    成功即返回，不阻塞排播；失败（无 say 能力 / 被拒）才走 ② 的自绘兜底。
@@ -475,9 +475,9 @@ function createPetLinkBubbleSuite({ rt, state, tune, rectOf }) {
  */
 function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, centerOf, writePosition, renewLease }) {
   /** 位置插值：每帧只写 adoptPosition（页面内），不发请求。
-   *  缓动对齐旧蓝本 `petLinkGlide` 的 easeInOutQuad（起步与收尾都软，避免瞬移/线性生硬）。
-   *  ⚠️ 旧版写 `transform` 偏移、新版写 `adoptPosition` 绝对中心——这是**有意替换**：
-   *  dsh-pet 拥有 inset，旧版只能叠 transform；新 `link.adoptPosition` 是协议认可的写位入口。 */
+   *  缓动对齐旧接口 `petLinkGlide` 的 easeInOutQuad（起步与收尾都软，避免瞬移/线性生硬）。
+   *  ⚠️ 旧接口写 `transform` 偏移、新协议写 `adoptPosition` 绝对中心——这是**有意替换**：
+   *  dsh-pet 拥有 inset，旧接口只能叠 transform；新 `link.adoptPosition` 是协议认可的写位入口。 */
   /**
    * 位置插值：每帧 `adoptPosition`（页面内），不发请求。
    *
@@ -486,7 +486,7 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
    * `commitRatio` → 状态提交），但 transform 与运行时自身的定位/物理叠加后会产生
    * **反复抽搐**，而且在无浏览器可用的环境里无法自证修好了没有。
    * 结论：先要"不抽搐"，卡顿作为已知成本接受（后续再用可验证的方式优化）。
-   * 缓动对齐旧蓝本 `petLinkGlide` 的 easeInOutQuad。
+   * 缓动对齐旧接口 `petLinkGlide` 的 easeInOutQuad。
    */
   const moveTo = async (det, target, ms, alive) => {
     const rect = rectOf(det);
@@ -547,14 +547,14 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
   /**
    * 贴边目标（px 中心）：**手右边缘**落在侧栏左边缘（`edgeX`）减去 `edgeGapPx` 处。
    *
-   * 旧版比例常量是核心信号（用户口径「一定要让 pet 手对上侧边栏边缘」）：
+   * 旧接口比例常量是核心信号：
    *   手右边缘 = 画布中心 + size × (handRightRatio − 0.5)
    *   ⇒ 画布中心 = (edgeX − edgeGapPx) − size × (handRightRatio − 0.5)
    * 这里量的是根节点真 rect（getRoot），不是归一化坐标。
    *
    * `gapPxOverride`：调用方专属间距（彩蛋一传 `egg1EdgeGapPx`）。
-   * `anchorRatio`：可选锚点比例（旧蓝本彩蛋一踢腿用 `375/640≈0.586` 附近、脚接触点 425/640≈0.664，
-   *   见 L2028-2029）。传了就替代通用 `handRightRatio`——侧栏（逻辑一）不传，仍用手口径。
+   * `anchorRatio`：可选锚点比例（旧接口彩蛋一踢腿用 `375/640≈0.586` 附近、脚接触点 425/640≈0.664，
+   *）。传了就替代通用 `handRightRatio`——侧栏（逻辑一）不传，仍用手口径。
    */
   const edgeTarget = (det, logic, gapPxOverride, anchorRatio) => {
     const rect = rectOf(det);
@@ -565,13 +565,13 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
     // 实测 `panelLeft` 量的是「右侧整列容器」的宽度（2560−1408=1152，不是侧栏宽度），
     // 会把宠物甩到屏幕中间（用户反馈"走位反了"）。侧栏收起时 edgeX 退化为视口右边缘，
     // 这让"走到右边"距离很小 —— 那是**宠物初始位置在右上**造成的观感问题，
-    // 正确的解法是初始位置（旧版数据根是 bottom-left），不是在这里篡改边缘语义。
+    // 正确的解法是初始位置（旧接口数据根是 bottom-left），不是在这里篡改边缘语义。
     const edge = sidebarCall('edgeX');
     const liveEdge = Number.isFinite(edge) ? edge : width;
     // 允许调用方（彩蛋一）用专属间距覆盖通用 `edgeGapPx`（egg1EdgeGapPx）。
     const edgeGapPx = Number.isFinite(gapPxOverride) ? gapPxOverride : tune('edgeGapPx', logic);
     const handRatio = Number.isFinite(anchorRatio) ? anchorRatio : tune('handRightRatio', logic);
-    // 蓝本口径（legacy L1601-1606）：手右边缘落在 `rightTarget` 时的画布中心
+    // 蓝本口径：手右边缘落在 `rightTarget` 时的画布中心
 //   centerForBodyRight(edge) = edge − size × bodyRightRatio
 //   centerForHandRight(edge) = centerForBodyRight + size × (bodyRightRatio − handRightRatio)
 //                            = edge − size × handRightRatio          ← 展开后是这个
@@ -587,7 +587,7 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
     const rightTarget = liveEdge - edgeGapPx;
     const wantX = rightTarget - rect.width * (handRatio - 0.5);
     // ⚠️ **不做 clamp**：蓝本 `petLinkCenterForHandRight` 直接返回 `edge − size × handRatio`
-    // （legacy L840-845），没有任何「中心不出视口」的限制。我先前加了
+    // 没有任何「中心不出视口」的限制。不要加
     // `Math.min(width − half, …)`，结果 `edgeGapPx` 往负方向调时目标全撞在同一堵墙上
     // （日志实证：-15 / -60 / -1000 三次都是 targetX=2329），用户看到的就是
     // "无论怎么改间距都不生效"。间距是**手**的口径，允许本体略出界才叫"手贴边"。
@@ -632,16 +632,16 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
   };
 
   /**
-   * 逐帧贴边跟随（逻辑一「拉」的观感核心）。**逐字对齐旧蓝本 follow 循环**（lines 2128–2185）。
+   * 逐帧贴边跟随（逻辑一「拉」的观感核心）。**逐字对齐旧接口 follow 循环**（lines 2128–2185）。
    *
-   * 收尾判据（旧版三条，缺一即早退/空转；新版 T1 曾漏掉 `openSettled` 门，本 T5 补回）：
+   * 收尾判据（旧接口三条，缺一即早退/空转；新协议 T1 曾漏掉 `openSettled` 门，本 T5 补回）：
    *   ① `openSettled`：**侧栏展开流程结束**之前一律不判静止（首帧 `!openSettled` ⇒ 每帧重置
    *      `stillSince`）。否则面板还没动就先"静止"⇒ 跟随瞬间退出（用户报的"没有往后同步位移"）。
    *   ② `followGraceMs`：从 t0 起手的宽限期，起手阶段不判静止。
    *   ③ 累计静止 `followStillMs`：边缘在 `followStillEps` 内**持续**不动 ⇒ 认为拉完；
    *      并且必须先追上目标（`|wantX − baseX| ≤ eps`），否则限速时提前停在半路。
    *
-   * 性能纪律（对齐旧版 `PET_FOLLOW_MEASURE_MS`）：边缘 `edgeX` 每帧读；**宠物 rect 基准**
+   * 性能纪律（对齐旧接口 `PET_FOLLOW_MEASURE_MS`）：边缘 `edgeX` 每帧读；**宠物 rect 基准**
    * 按 `PETLINK_FOLLOW_MEASURE_MS`(250ms) 节流重测，其余帧用我们自己的写位量推进 baseX，
    * 避免每帧 `getBoundingClientRect()` 强制同步布局（实测会掉到 20fps）。
    * 位移上限按 **dt**（`followSpeed px/s × 秒`）换算，与帧率解耦。
@@ -650,7 +650,7 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
    *
    * `options.openState`：`{ opened:boolean, at:number, ms:number }` 由侧栏分区共享，用来判
    * `openSettled`（`opened && now − at ≥ ms`）。不传则视为已 settled（向后兼容）。
-   * `options.maxMs`：硬上限；默认 = slowOpenMs + openLeadMs + openDelayMs + 2500（旧版口径，
+   * `options.maxMs`：硬上限；默认 = slowOpenMs + openLeadMs + openDelayMs + 2500（旧接口口径，
    * **不含 pullMs**——T1 多加了 pullMs，本 T5 去掉）。
    */
   const followEdge = async (det, alive, logic, options = {}) => {
@@ -740,20 +740,20 @@ function createPetLinkMotionSuite({ rt, state, tune, sidebarCall, rectOf, center
  * 绳段几何：把「下拉 / 脱手回弹 / 落点」换算成位移像素与时间线。
  *
  * 纯函数（只读 `rt.rope` / `rt.viewport()`），不碰租约、气泡与运动状态；
- * 拆分自 createLinkedKit 的绳段，语义与旧蓝本 `petLinkMascotPlaybackMotion` 对齐
+ * 拆分自 createLinkedKit 的绳段，语义与旧接口 `petLinkMascotPlaybackMotion` 对齐
  * （见 ropeSegmentAt 注释里的夹紧语义）。
  * @param deps - { rt }
  */
 function createPetLinkRopeKit({ rt }) {
   /**
-   * 绳子按下拉/回弹分段求位移像素（对齐旧蓝本 `petLinkMascotPlaybackMotion` lines 1277–1307）。
+   * 绳子按下拉/回弹分段求位移像素（对齐旧接口 `petLinkMascotPlaybackMotion` lines 1277–1307）。
    *
-   * **分段边界（旧版核心，T1 移植时漏了夹紧）**：
-   *   `releaseAt = max(grabAtMs + pullMs, mascotReleaseAtMs)` —— 旧版保证「下拉一定先走满
-   *   pullMs」再脱手回弹；若面板把 `mascotReleaseAtMs` 设得比 `grabAt+pullMs` 还小，旧版**夹紧**
-   *   到 `grabAt+pullMs`，新版 linked-mascot.js 的内联 `ropeAt` 直接用 releaseAtMs，会「拉一半就回弹」。
+   * **分段边界（旧接口核心，T1 移植时漏了夹紧）**：
+   *   `releaseAt = max(grabAtMs + pullMs, mascotReleaseAtMs)` —— 旧接口保证「下拉一定先走满
+   *   pullMs」再脱手回弹；若面板把 `mascotReleaseAtMs` 设得比 `grabAt+pullMs` 还小，旧接口**夹紧**
+   *   到 `grabAt+pullMs`，新协议 linked-mascot.js 的内联 `ropeAt` 直接用 releaseAtMs，会「拉一半就回弹」。
    *   本函数给出**夹紧语义**的规范实现，供 mascot 侧（B/C 所有者）切换（本 T5 硬约束不改 mascot）。
-   * 缓动：旧版下拉用 `mascotRopePullEase`、回弹用 `mascotRopeBackEase`（0/1/2 三选一），
+   * 缓动：旧接口下拉用 `mascotRopePullEase`、回弹用 `mascotRopeBackEase`（0/1/2 三选一），
    *   **没有** `PET_ROPE_PULL_EASE` 这个常量名——名字别硬套，缓动是面板 ease 索引。
    *
    * @param ms  - 从整段动画开始算的播放时间（ms，clip 时钟）。
@@ -778,7 +778,7 @@ function createPetLinkRopeKit({ rt }) {
     return downPx * (1 - backEase(p));
   };
 
-  /** 绳子分段的时间线（夹紧后的 releaseAt 与整段结束 endAt），对齐旧版 `endAt` 计算。 */
+  /** 绳子分段的时间线（夹紧后的 releaseAt 与整段结束 endAt），对齐旧接口 `endAt` 计算。 */
   const ropeTimeline = (cfg = {}) => {
     const grabAt = Math.max(0, Number.isFinite(cfg.grabAtMs) ? cfg.grabAtMs : 0);
     const pullMs = Math.max(0, Number.isFinite(cfg.pullMs) ? cfg.pullMs : 0);
@@ -797,7 +797,7 @@ function createPetLinkRopeKit({ rt }) {
     const point = rt.rope && typeof rt.rope.point === 'function' ? rt.rope.point() : null;
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
     const view = rt.viewport();
-    // `top` 供逻辑二站位使用（手指尖对准绳子顶部，见蓝本 L1251-1255）；
+    // `top` 供逻辑二站位使用（手指尖对准绳子顶部）；
     // 老运行时没有该字段时退回下沿，行为与之前一致。
     const top = Number.isFinite(point.top) ? point.top * view.height : point.y * view.height;
     return { x: point.x * view.width, y: point.y * view.height, top };
@@ -833,7 +833,7 @@ function createPetLinkActionKit({ rt, tune, facing, animNameOf, bubbles, renewLe
     // 动作名是右向、朝向却是左 ⇒ 渲染端播成左向动画（用户："往右走却调用左走动效"）。
     const pose = typeof facingOverride === 'string' ? facingOverride : facing(det);
     let reasserts = 0; // 段被运行时的自主动画顶替时，最多重发几次接上（见下方分支）
-    // 段开始时刻：结束时用它补足到 `hold`（旧版 readyAt 口径，见函数末尾）。
+    // 段开始时刻：结束时用它补足到 `hold`（旧接口 readyAt 口径，见函数末尾）。
     const segStartAt = rt.now();
     let ok = false;
     // ⚠️ 白名单锁**暂不启用**（保留实现与单测，只停用调用）。
@@ -847,8 +847,8 @@ function createPetLinkActionKit({ rt, tune, facing, animNameOf, bubbles, renewLe
     // 气泡时间线：登记本段锚点（startWall=现在；endWall 由 clip 时长补齐）。
     bubbles.currentRun()?.segmentBegin(key);
     try {
-      // ── 段时长 = **固定 hold**（旧版口径，蓝本 petLinkDrain: readyAt = now + hold）──
-      // 旧版从不看素材进度：发完 /anim 就按 hold 掐表，到点发下一段。
+      // ── 段时长 = **固定 hold**（旧接口口径，蓝本 petLinkDrain: readyAt = now + hold）──
+      // 旧接口从不看素材进度：发完 /anim 就按 hold 掐表，到点发下一段。
       // 早先用 currentTime >= duration - 0.045 判"播完"，在 pet 的**双缓冲**
       // （videoA/videoB 交替）下读到的不一定是当前段进度，条件可能永不满足 ⇒
       // 段要等到 30s deadline 才结束（用户："动作时间也是错误"）。
@@ -871,7 +871,7 @@ function createPetLinkActionKit({ rt, tune, facing, animNameOf, bubbles, renewLe
           await onTick(Math.min(elapsed, hold), hold);
           if (!alive()) return false;
         }
-        if (elapsed >= hold) return true; // 到点即收口，与旧版 readyAt 等价
+        if (elapsed >= hold) return true; // 到点即收口，与旧接口 readyAt 等价
         if (started && p && p.anim && p.anim !== name) {
           // 段播到一半被运行时自己的动画顶替（自主走动 / 碎碎念 / 转向等）。
           if (reasserts < 3) {
@@ -914,7 +914,7 @@ function createPetLinkActionKit({ rt, tune, facing, animNameOf, bubbles, renewLe
   /**
    * 返回原位：横移超过 `returnWalkMinPx` 才播走路段（否则原地滑回），
    * 否则"一小步也播整段螃蟹步"会显得拖着走。方向由 walkTo 按目标左右自动选。
-   * `msOverride`：调用方专属回程时长（旧蓝本彩蛋一 `petLinkEggReturnHome(600,…)` L2303
+   * `msOverride`：调用方专属回程时长（旧接口彩蛋一 `petLinkEggReturnHome(600,…)`
    * 固定 600ms，而非逻辑一的 `sidebarWalkMs`）。不传则用 `sidebarWalkMs`。
    */
   const returnHome = async (det, home, alive, msOverride) => {
@@ -923,7 +923,7 @@ function createPetLinkActionKit({ rt, tune, facing, animNameOf, bubbles, renewLe
     const cur = centerOf(rect);
     const minPx = Math.max(0, tune('returnWalkMinPx'));
     // 回程时长：给了 `msOverride` 也**按距离兜底**（约 2.2ms/px，下限 600ms）。
-    // 旧蓝本的 600ms 是它自己离原位近；新版一旦距离几百像素，600ms 就是"瞬移"。
+    // 旧接口的 600ms 是它自己离原位近；新协议一旦距离几百像素，600ms 就是"瞬移"。
     const distance = Math.abs(home.x - cur.x);
     const walkMs = Number.isFinite(msOverride) && msOverride > 0
       ? Math.max(msOverride, distance * 2.2)

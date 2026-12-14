@@ -46,7 +46,7 @@ let lastScrimCss = "";
 // 壁纸淡出底色的**缓存**（拖动期用；见 applyEffects 的 live 说明）。空串 = 还没算过 /
 // 已失效（壁纸透明度归零时清掉）。
 let lastFadeBg = "";
-// #159①：让上面那份缓存在宿主切深浅主题时失效的观察者（见 armFadeBgThemeWatch）。
+// ①：让上面那份缓存在宿主切深浅主题时失效的观察者（见 armFadeBgThemeWatch）。
 let fadeBgThemeWatch = null;
 
 // ── 输入光标颜色注入──────────────────────────────────────────────────
@@ -112,21 +112,21 @@ function writeWallpaperFadeBg() {
   return lastFadeBg;
 }
 
-// ── #159① + #194②：宿主切深浅主题 ⇒ 失效缓存**并当场重算** ─────────────────────
+// ── 宿主切深浅主题 ⇒ 失效缓存**并当场重算** ─────────────────────
 // 事故：`lastFadeBg` 只在 applyEffects 里重算，而宿主切主题（翻转 body 的
 // `data-ds-dark-theme`）**不会**调用我们；本仓唯一的主题订阅在 src/theme-follow.js，
 // 由 `themeFollow` 开关门控、默认关 ⇒ 缓存会一直停在旧主题的底色上。它的消费者是
 // `.we-layer` 那块 z-index −2 的衬底（给 backdrop-filter 提供底色）⇒ 过期值会给
 // **每一面玻璃**上色（浅色主题配深色衬底 = 整页发灰）。
-// ⚠️ **#194② 起这里改成"失效 + 当场重算"**。只失效是 #159① 当时的取舍（"把重算留给
-//    下一次 applyEffects"），而用户实测的口径正是它的症状：切深浅色后**只有插件自己的
+// ⚠️ 这里必须"失效 + 当场重算"，不能只失效（"把重算留给下一次 applyEffects"）——
+//    只失效的症状正是用户实测的口径：切深浅色后**只有插件自己的
 //    浮层**（我们的 React 面板 / 设置窗口，取色全走 CSS 的深浅孪生 ⇒ 随class翻转即时生效）
 //    跟上，**主页面不动** —— 因为主页面那层玻璃等的是 `.we-layer` 的底色，而它要等到
 //    用户"点进设置随便切一个项目"（⇒ 一次 applyEffects）才重算。
 //    根因是**职责错位**而不是性能：这条通道的值是本插件里**唯一**由 JS 写出、且随主题变的
 //    标量（其余随主题变的东西在 styles.js 里都有 `body[data-ds-dark-theme]` 孪生，浏览器
 //    自己换），所以"等下一次 applyEffects"在语义上就是"等用户想起来动一下设置"。
-// 与 theme-follow 的分工不变（沿用 #159① 的边界）：theme-follow 决定**用哪一套主题**
+// 与 theme-follow 的分工不变（沿用既有边界）：theme-follow 决定**用哪一套主题**
 //   （写 theme 服务），这里只负责**主题已经变了之后跟上**，不回写主题、也不审批主题。
 //   ⇒ 不调用整个 applyEffects：它含与主题无关的重活（字体样式表 / 场景音频 / 强制样式
 //   计算），而本通道只需要那一个变量。
@@ -180,8 +180,8 @@ function weAccentInk(hex) {
   return lum > 0.45 ? "#0f1115" : "#ffffff";
 }
 
-// ── #334：深色孪生块的「保留比例」───────────────────────────────────────────
-// #239 为了让暗 accent 在深色底上可读，把深色块的三处令牌**一律**往白里掺 45%。方向对，
+// ── 深色孪生块的「保留比例」───────────────────────────────────────────
+// 为了让暗 accent 在深色底上可读，把深色块的三处令牌**一律**往白里掺 45%。方向对，
 // 但一刀切把本来就够亮的 accent 也洗淡了（现场 #F1717F → ≈#F7B1B9，饱和度掉一半）。
 // 这里按 WCAG 相对亮度分流：亮于阈值 ⇒ 100%（原色直出），否则 55% —— 55% 色 + 45% 白
 // 正是 现状，所以默认 accent #4f8cff 与 现场（#2050a0 / #242424）逐位不变。
@@ -202,7 +202,7 @@ function weUiDarkShimmerKeep(hex) {
   return weUiDarkKeep(hex) === "100%" ? "82%" : "70%";
 }
 
-// ── #164：选中行的墨（accent 填充 × 与填充成对比的墨）────────────────────────
+// ── ：选中行的墨（accent 填充 × 与填充成对比的墨）────────────────────────
 // 选中行不能吃 --we-popup-row-* 那一对（那对是"行底 vs 正文墨"，语义不同），也**不能
 // 直接吃 --we-accent-ink**：后者的 0.45 阈值是宿主按钮沿用下来的口径，在**中亮度**
 // accent 上会选到白字 —— 相对亮度 0.1783–0.45 区间白字只有 2.1–4.58:1，而同区间黑字
@@ -223,7 +223,7 @@ function weCheckedRowInk(hex) {
   return contrast(1, accLum) >= contrast(0, accLum) ? "#ffffff" : "#000000";
 }
 
-// ── #164：原生 <select> 弹层的行配对（不透明底 × 与底成对比的墨）───────────────
+// ── 原生 <select> 弹层的行配对（不透明底 × 与底成对比的墨）───────────────
 // Chromium 的原生下拉弹层是**独立文档**：画布只在 select 自身背景不透明时才取它的
 // 底色，否则落回默认浅色画布；而选项文字**继承** select 的 color。本插件把宿主底色
 // 改成玻璃、又允许用户把 `--dsw-alias-label-primary`（"正文"角色）改成任意色 ⇒
@@ -281,7 +281,7 @@ function wePopupRowPair(inkHex) {
 
 // ── 染色地板：可读性底色 = 玻璃色经亮度钳制（色相跟随用户） ──────────────────
 // 地板色是**玻璃色经亮度钳制后的版本** —— 深色主题过亮就压暗、浅色主题过暗就提亮，
-// 色相交给用户；对比度判据与 #82 同一条网格（正文 vs 表面合成到最坏背衬 ≥4.5:1）。
+// 色相交给用户（正文 vs 表面合成到最坏背衬 ≥4.5:1）。
 // 主题白/黑（浅 #ffffff / 深 #0d1524）只在**用户没给玻璃色**时当地板缺省值用。
 // 钳制口径与 verify-readability 同款、**不含层权重**：
 //   深色最坏 = color·(F + 0.10·0.4·(1−F)) + 白·(1 − (F + 0.10·0.4·(1−F)))  （白背衬、最透档，
@@ -376,7 +376,7 @@ function applyEffects(opts) {
   //   · scrim 的强制回流（拖动期每格都在重写，回流留给抬手那一次）
   // 语义仍是同一个函数、同一份真源：样式变量照旧**全量**写，只是不重跑无关的重活。
   const live = Boolean(opts && opts.live);
-  // #476：宿主设置窗打开 ⇒ 壁纸让路（暂停播放 + 降遮罩霜，见 src/wallpaper/settings-yield.js）。
+  // 宿主设置窗打开 ⇒ 壁纸让路（暂停播放 + 降遮罩霜，见 src/wallpaper/settings-yield.js）。
   // 装观察者幂等；复核状态变化时会自己 emit 一次（与其它设置同一条链）。
   try {
     installSettingsYieldWatch();
@@ -459,8 +459,8 @@ function applyEffects(opts) {
     s.setProperty("--we-wallpaper-opacity", String((100 - selection.wallpaperOpacity) / 100));
     // 拖动期沿用缓存（见函数头的 live 说明）：resolveWallpaperFadeBg 里那次
     // getComputedStyle 是**强制同步样式计算**，每格一次会把拖动拖垮。
-    // 缓存会在宿主切深浅主题时由 armFadeBgThemeWatch 的观察者**当场刷新**（+
-    // #194②）；观察者只挂一次，挂在"这个变量真的在用"的分支里。
+    // 缓存会在宿主切深浅主题时由 armFadeBgThemeWatch 的观察者**当场刷新**
+    // 观察者只挂一次，挂在"这个变量真的在用"的分支里。
     armFadeBgThemeWatch();
     if (live && lastFadeBg) s.setProperty("--we-wallpaper-fade-bg", lastFadeBg);
     else writeWallpaperFadeBg();
@@ -489,10 +489,10 @@ function applyEffects(opts) {
   //   用户配色后，主题静态墨色不再保证可读（浅色配色 × 浅色主题墨 = 白底黄钮）。
   //   .we-picker__btn--primary 与整窗映射消费它。
   s.setProperty("--we-accent-ink", weAccentInk(selection.accent));
-  // ── 全局 UI 配色（用户口径）：把宿主界面里那几处「蓝色元素」接进调色板 ──
+  // ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 ──
   // 空串 = 跟随「全局配色」（accent）⇒ 打开「UI 配色自定义」那一刻观感零变化，随后逐项微调。
-  // ⚠️ 这五个变量**恒定义**（不随总开关消失）：关着自定义时这几处照样跟 accent —— 用户口径
-  //    是「全局配色用于直接调整全部」。总开关只决定**面板显示哪几行**与「全局配色」可否点击。
+  // ⚠️ 这五个变量**恒定义**（不随总开关消失）：关着自定义时这几处照样跟 accent。
+  //    总开关只决定**面板显示哪几行**与「全局配色」可否点击。
   // 令牌 → 宿主消费者的实证（DSH 产物 CSS，不是推断）见 lib/settings-schema.js 的 DEFAULTS
   // 注释与 src/styles.js 的「全局 UI 配色」段。
   const uiColor = (key) => selection[key] || selection.accent;
@@ -507,7 +507,7 @@ function applyEffects(opts) {
   s.setProperty("--we-ui-file-icon", uiColor("uiColorFileIcon"));
   s.setProperty("--we-ui-tab", uiColor("uiColorTab"));
   s.setProperty("--we-ui-deep-diving", uiColor("uiColorDeepDiving"));
-  // - #334：深色孪生块的掺白比例改为按相对亮度分流（见 weUiDarkKeep 的注释与
+  //   深色孪生块的掺白比例改为按相对亮度分流（见 weUiDarkKeep 的注释与
   //   styles/base.js 深色块）。亮 accent 写 100%（原色直出）、暗 accent 写 55%
   //   （=掺白 45% 逐位不变）。这四条**恒定义**，由样式表只在深色块消费；
   //   浅色块不读，所以关掉/换主题都不会留下半份派生值。
@@ -515,7 +515,7 @@ function applyEffects(opts) {
   s.setProperty("--we-ui-keep-deep-diving", weUiDarkKeep(uiColor("uiColorDeepDiving")));
   s.setProperty("--we-ui-keep-deep-diving-shimmer", weUiDarkShimmerKeep(uiColor("uiColorDeepDiving")));
   s.setProperty("--we-ui-keep-tab", weUiDarkKeep(uiColor("uiColorTab")));
-  // - #164：原生 <select> 弹层的行配对。**只在用户自定义了「正文」墨色时写**：
+  //   原生 <select> 弹层的行配对。**只在用户自定义了「正文」墨色时写**：
   //   没自定义时样式表的缺省就是主题默认配对（逐位还原现状），不写比写更不容易漂。
   //   两档同时写、由样式表按主题挑 —— 与上面的 --we-surface-tint-* 同法，省掉一个
   //   主题观察者（宿主翻 data-ds-dark-theme 不会调我们，见 armFadeBgThemeWatch 的注释）。
@@ -535,7 +535,7 @@ function applyEffects(opts) {
       s.removeProperty("--we-popup-row-ink" + suffix);
     }
   }
-  // - #164：选中行的墨（单档，accent 不随主题分叉）。**刻意不进门控**：它修的是
+  //   选中行的墨（单档，accent 不随主题分叉）。**刻意不进门控**：它修的是
   //   "accent 填充上的字能不能读"，与用户有没有自定义正文墨色无关；而且 issue 的复现
   //   入口（设置 → 模型 → 提供商）恰在**设置窗**内 —— 那个作用域块末尾把 --we-accent
   //   主动掐成 initial，块内既有消费一律改读 --we-accent-src（见 styles.js 设置窗块
@@ -576,7 +576,7 @@ function applyEffects(opts) {
       removeFontStyles();
       removeComponentFonts();
     }
-    // 正文文字阴影（#403）：与 fontCustom **解耦** —— 放在分支之外，关掉字体自定义时它照旧生效。
+    // 正文文字阴影：与 fontCustom **解耦** —— 放在分支之外，关掉字体自定义时它照旧生效。
     // 同一处只算一次；live 档（拖动中）跳过，开关是抬手动作，不需要每格重算。
     applyTextShadow();
   }
@@ -617,9 +617,9 @@ function applyEffects(opts) {
   if (tm === "glass" && selection && selection.hostLoaded === true
     && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
-  // 玻璃态（含旧版玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
+  // 玻璃态（含普通玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
   if (liveMode === "glass") s.removeProperty("--we-chat-veil");
-  // 浅色/深色模式下纵深兜底撤除所有旧版侧栏圆角属性，防止子包尚未同步前出现圆角残留（原参数保留）。
+  // 浅色/深色模式下纵深兜底撤除旧的侧栏圆角属性，防止子包尚未同步前出现圆角残留（原参数保留）。
   if (liveMode === "light" || liveMode === "dark") {
     document.body.removeAttribute("data-we-left-sidebar-radius");
     document.body.removeAttribute("data-we-right-sidebar-radius");
@@ -646,7 +646,7 @@ function applyEffects(opts) {
   if (tb) document.body.setAttribute("data-we-theme-base", tb);
   else document.body.removeAttribute("data-we-theme-base");
   if (typeof syncWeShellCutoutRuntime === "function" && (!live || !innerBetaOn)) syncWeShellCutoutRuntime(innerBetaOn);
-  // Beta ↔ 旧版切换时同步重算玻璃表面底板，确保关掉 Beta 后旧版侧栏底板与圆角立刻恢复无残留。
+  // Beta 开/关切换时同步重算玻璃表面底板，确保关掉 Beta 后普通侧栏底板与圆角立刻恢复无残留。
   if (!live && wasInnerBetaOn !== innerBetaOn && liveMode === "glass"
     && typeof syncGlassSurfaces === "function") syncGlassSurfaces(selection);
   // 尺寸不再经 --we-thinking-size 传（没有任何 CSS 读它，写而无人读会被 verify-glass-surfaces 判红）：
@@ -676,7 +676,7 @@ function applyEffects(opts) {
 
 function clearEffects() {
   const s = document.body.style;
-  // #159①：主题观察者与缓存同生共死（与下面的内联属性成对清理）。
+  // 主题观察者与缓存同生共死（与下面的内联属性成对清理）。
   disarmFadeBgThemeWatch();
   lastFadeBg = "";
   s.removeProperty("--we-scrim-color");
@@ -717,7 +717,7 @@ function clearEffects() {
   if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
   if (typeof disposeWeConversationCutoffRuntime === "function") disposeWeConversationCutoffRuntime();
   if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
-  // #476：设置窗让路的 observer / focusin 监听必须随 fiber 注销，否则停用或 HMR 后
+  // 设置窗让路的 observer / focusin 监听必须随 fiber 注销，否则停用或 HMR 后
   // 旧实例还在用旧 emit 复查（dispose 自会摘 body 标记）。
   if (typeof disposeSettingsYield === "function") disposeSettingsYield();
   if (typeof glassThemeDispose === "function") glassThemeDispose(); // 注销玻璃主题 id，宿主回落持久化偏好

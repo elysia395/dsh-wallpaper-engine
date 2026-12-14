@@ -22,7 +22,7 @@
   //    系统列出的族名里有相当一部分（系统保留字体、同一字体的另一种写法）浏览器压根取不到，
   //    摆出来就是"选了没反应"（现场缺陷："控制台切换了字体，特殊文字还是显示成口"）。
   //    量不到时（替身 DOM / 无布局）它原样返回 ⇒ 这里不会因为"测不出来"而少给。
-  //    ⚠️ 探测是**分批空闲**跑的（#496）：没测完时它返回**全量** + `pending:true`，这里照旧画全部 ——
+  //    ⚠️ 探测是**分批空闲**跑的：没测完时它返回**全量** + `pending:true`，这里照旧画全部 ——
   //    渲染期等测量（旧形态 2s 同步块）正是"打开外观页整窗冻死"的根因，宁可先列全也不阻塞。
   // 本机那一组可能为空（清单还在路上 / 取不到）—— 空组**不渲染** optgroup
   //（给一个拉不动的分组比没有这个分组更让人困惑），状态由 sysFontNote 那一行说。
@@ -61,7 +61,7 @@
     if (sel.systemFontsLoading) return weT("正在读取本机字体…");
     if (sel.systemFontsError) return weT("本机字体读不到：{why}", { why: sel.systemFontsError });
     const probe = filterUsableSystemFonts(sel.systemFonts);
-    // 探测是**分批空闲**跑的（#496：渲染期同步量 257 个族 = 2s 冻死整窗）⇒ 没测完时先摆全部名字，
+    // 探测是**分批空闲**跑的（渲染期同步量 257 个族 = 2s 冻死整窗）⇒ 没测完时先摆全部名字，
     // 这一行照实说"还在校验"。测完 emit 一次，这里自动换成"已略过 N 个"或空串。
     if (probe.pending) return weT("正在校验本机字体…");
     if (sel.systemFontsApproximate && (sel.systemFonts || []).length) {
@@ -199,7 +199,7 @@
   // ── 排版角色（F2/G4）：字号 / 字重 / 字族表 ──
   function renderFontTypeRoles(sel, typeRoles, onThemeTypeOnly, onThemeSize, onThemeWeight, onThemeFamily) {
     return React.createElement(React.Fragment, null,
-    // F2/G4：排版角色（**绝对字号**）。用户口径：字号用绝对值、默认值可见 ——
+    // F2/G4：排版角色（**绝对字号**）。字号用绝对值、默认值可见 ——
     // 未填时输入框显示 DSH 官方字号（角色表的 defaultPx），清空即回它。
     // 已确认接受的副作用：设过绝对值的角色不再随 DSH「通用 → 字号」缩放（未设的照旧跟随）；
     // 行高一律沿用 DSH 的令牌，不随绝对值缩放。我们始终**不写** --dsh-content-font-size（红线 3）。
@@ -463,7 +463,7 @@
         hint: weT("开启后浅色与深色分别保存 5 级字色，关闭时共用同一组"),
         tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
       }),
-      // ── 紧凑单行色阶实时预览条（替代旧版冗长嵌套大预览盒）──
+      // ── 紧凑单行色阶实时预览条──
       React.createElement("div", { className: "we-typo-color-strip", "data-preview-polarity": pol },
         rows.map((r) => React.createElement("span", {
           key: "sample-" + r.id,

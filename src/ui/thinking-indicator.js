@@ -279,7 +279,7 @@ function restoreRunningStatuses() {
   if (typeof document === "undefined" || !document) return;
   thinkingPatching = true;
   try {
-    // 清理旧版残留或当前注入图标
+    // 清理残留或当前注入图标
     const icons = document.querySelectorAll("img[" + THINKING_ICON_ATTR + '], [data-we-thinking-live="1"], [data-we-thinking-quote="1"]');
     for (let i = 0; i < icons.length; i++) icons[i].remove();
     // 恢复原生 svg 容器显示

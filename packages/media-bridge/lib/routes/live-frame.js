@@ -18,10 +18,10 @@
  *
  * 不变量：
  *   · **DELETE 只删缓存**：删 `live-frames/` 里那一份，不动壁纸本体；`ENOENT` 幂等 200，
- *     其它失败（EBUSY / EPERM）回 500 + code，绝不把「没删掉」报成成功（#429 后续）。
+ *     其它失败（EBUSY / EPERM）回 500 + code，绝不把「没删掉」报成成功。
  *   · **只接受 JPEG**：体首两字节必须是 `FF D8`，否则 415 —— 别把 PNG/WebP 塞进这个 `.jpg`。
  *   · **有上限**：4MB（`bodyReader.maxBytes`）超限即 413，未超限也**一次性解码**。
- *   · 新鲜度判据是 `缓存 mtime >= 入口 mtime`，不新鲜即 **204 空响应**（`<img>` 仍 onerror 回落；404 会刷控制台红字，#426）。
+ *   · 新鲜度判据是 `缓存 mtime >= 入口 mtime`，不新鲜即 **204 空响应**（`<img>` 仍 onerror 回落；404 会刷控制台红字）。
  *   · 写盘走原子替换；`done` 旗标保证任何一条失败腿都只应答一次。
  */
 
@@ -65,7 +65,7 @@ export function registerLiveFrameRoutes(webServer, c) {
         serveFile(file, req, res, method === 'HEAD');
         return;
       }
-      // #429 后续：网页壁纸面板的「清除实时帧」—— 只删 live-frames 里那份缓存，
+      // 后续：网页壁纸面板的「清除实时帧」—— 只删 live-frames 里那份缓存，
       // 不动壁纸本体；下一次抓帧点（或用户点「重新截」）会按当前画面重抓。
       if (method === 'DELETE') {
         let removed = false;

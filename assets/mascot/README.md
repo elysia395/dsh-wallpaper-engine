@@ -6,20 +6,15 @@
   [`../rope/`](../rope/README.md)**（`assets/rope/<名>.png`，随 npm 包发布），由宿主只读路由
   `/wallpaper-engine/rope-art/<名>.png` 按需直出；`src/client.js` 里只有
   `const ROPE_IMG_<NAME> = BASE + "/rope-art/<名>.png";` 声明（见常量注释）。
-  ⚠️ 2026-10-30 起不再在构建期把字节拼进 `lib/client.js`（启动性能：那 2.37MB 曾占主产物
-  56%）；`scripts/build-client.mjs` 的 `checkRopeArtDeclarations()` 只对账「声明 ↔ 文件」。
-  2026-10-13 之前这些字节甚至是**内联在 `src/client.js`** 的 10 条巨型常量；本 README 下文凡提到
-  「转 base64 内联 / 替换对应常量」的步骤，载荷落点一律改读
-  [`../rope/README.md`](../rope/README.md)：写 `<名>.png` 到 `assets/rope/`，源码写 URL 声明。
+  ⚠️ **不要把字节拼进产物**：那会让主产物多背约 2.4 MB（启动下载与 `v8.compile` 都更慢）。
+  载荷落点见 [`../rope/README.md`](../rope/README.md)：写 `<名>.png` 到 `assets/rope/`，源码写 URL 声明；
+  `scripts/build-client.mjs` 的 `checkRopeArtDeclarations()` 只对账「声明 ↔ 文件」。
 - 因此本目录**不进 npm 包**（不在 `package.json` 的 `files` 白名单内），只随仓库源码分发。
-- 原本散落在**仓库根目录**（三个 `ChatGPT Image …png` + 一个 hash 名 `.svg`），P0-2 归入此处并
-  改成可读名。`git mv` 完成，历史可追。
-
 ## 文件与用途
 
 | 文件 | 尺寸 | 用途 / 判定依据 |
 |---|---|---|
-| `rope-maid-source-1192x1320.png` | 1192×1320 | **原形态 `maid`（小女仆）源图**（该形态 2026-10-13 已从出厂列表除名、见下文；派生图 256×283 现在只作「作者自用」预设的彩蛋素材，内联常量 `ROPE_IMG` 已删）。1192∶1320 与 256∶283 长宽比一致（0.903 vs 0.905） |
+| `rope-maid-source-1192x1320.png` | 1192×1320 | **原形态 `maid`（小女仆）源图**（出厂列表已不含该形态；派生图 256×283 只作「作者自用」预设的彩蛋素材）。1192∶1320 与 256∶283 长宽比一致（0.903 vs 0.905） |
 | `rope-whale-source-1024x1536.png` | 1024×1536 | **形态 `whale`（Deepseek_Pro）源图**。`ROPE_IMG_WHALE` 注释明确写 *source 1024×1536*，缩小到 384×576（2:3 精确对应） |
 | `alternate-portrait-937x1679.png` | 937×1679 | **未被代码引用**的另一版竖幅立绘（疑为早期迭代或候选稿）。保留待作者认领 |
 | `vector-960x1024.svg` | 960×1024（14 条 path，纯矢量） | **未被代码引用**的矢量素材（无内嵌位图、无文字）。保留待作者认领 |
@@ -28,7 +23,7 @@
 > 若作者能确认，请把上表两行"判定依据"改成直接结论；`alternate-*` 与 `vector-*` 若确认无用，
 > 再单独决定去留 —— **不要因为"没被引用"就删掉源资产**。
 
-## 2026-10-11：八只「模型娘」+ 菲比啾比换图
+## 八只「模型娘」与菲比啾比的入库判定
 
 用户提供了 8 个模型各**两张**图（`<名>.png` 与 `<名>_transparent.png`，各 2048×2048）。
 **入库的是 `_transparent` 那一版**，判据不是文件名而是**实测 alpha**：
@@ -44,7 +39,7 @@
 ### 这 9 张的派生参数（可复现）
 
 源图四周有 **19.8–29.8%** 是透明留白 ⇒ 流程是**先裁到 alpha 紧致包围盒，再按面积平均缩放**，
-统一**高 384**（与Deepseek_Pro同档），转 base64 内联：
+统一**高 384**（与 Deepseek_Pro 同档），编码成 PNG 写入 `assets/rope/`：
 
 | 形态 | 源（`_transparent`） | 裁边后 | 内联像素 | 显示盒 |
 |---|---|---|---|---|
@@ -70,10 +65,10 @@
 按上表 + 上面三条坑即可从原件复现。**若作者希望把原件也归档进仓库，请明说** —— 那是一次
 21 MB 的提交，值不值得由作者定，不由我替他决定。
 
-## 2026-10-13：#180 内嵌的那张立绘就是 `glm`（不是新形态）
+## 旧预设里的内嵌立绘就是 `glm`（不是新形态）
 
-整合 PR #180 时发现：`factory-default` 预设的 `assets.mascot` 里塞着一张**内嵌立绘**
-（`mascot-mv3l8ylw9s9f.webp`，512×512、62,672 B）。它已被**认出就是内置 `glm` 的立绘**：
+旧 `factory-default` 预设的 `assets.mascot` 里曾塞着一张**内嵌立绘**
+（`mascot-mv3l8ylw9s9f.webp`，512×512）。它是内置 `glm` 的立绘，不是新形态：
 
 | 对照（白底 alpha 合成后逐像素，都缩到 308×384） | MAE |
 |---|---|
@@ -84,16 +79,16 @@
 透明包围盒的宽高比也一致（webp 400×499 = 0.8016，`glm` 308×384 = 0.8021），而它的 alpha 更
 "软"（平均 0.4606 vs 0.6051）⇒ 是同一张画的**重采样放大版**。
 
-口径（作者定，2026-10-13）：**不新增形态、不归档重复素材** —— 预设的资产段改为零字节指向
-`"glm"`（`values.ropeForm` 同步），那张 512×512 的 webp **不进仓库**（要复原时从 #180 的
-`e3a2091` 取：它就在 `lib/glass-presets/factory-default.json` 的 `assets.mascot` 里）。
+口径（作者定）：**不新增形态、不归档重复素材** —— 预设的资产段零字节指向
+`"glm"`（`values.ropeForm` 同步），那张 512×512 的 webp **不进仓库**（要复原时从旧预设的归档提交取：
+它就在 `lib/glass-presets/factory-default.json` 的 `assets.mascot` 里）。
 
 > ⚠️ 教训（判据没牙）：本次一开始用「非透明包围盒裁剪 + 灰度 48×48 MAE」判定"它与当时 11 只
 > 内置都不是同一张画（最小 41.98）"，而**同一算法给出的不同角色之间基线也是 39–52** —— 它根本
 > 分不开同画与异画（同画被判成异画）。换成**白底 alpha 合成 + 宽高比对齐**后，同画 4.22 /
 > 异画 79–80 一目了然。下次比图先用这条。
 
-## 2026-10-13（其二）：`maid`（小女仆）从出厂形态除名 → 改当「作者自用」的彩蛋
+## `maid`（小女仆）不是出厂形态，只作「作者自用」的彩蛋
 
 上游口径（群里定，用户转达）：**「烧香的」（= `maid` 那张）默认不可见，塞进「作者自用」里当彩蛋；
 其它预设一律改指 `DeepSeek`，刚下载未改配置的用户看到的也是 `DeepSeek`。**
@@ -102,10 +97,10 @@
 
 | 项 | 改动 |
 |---|---|
-| `lib/settings-schema.js` | `ROPE_FORM_VALUES` 由 11 只 → **10 只**（`maid` 除名）；`DEFAULTS.ropeForm` 由 `"maid"` → **`"deepseek"`** |
-| `src/client.js` | 删掉内联常量 `ROPE_IMG`（113,771 B / 256×283 / base64 151,696 chars）与 `ROPE_FORMS.maid` 条目；`ropeArtOf` 的兜底改为 `ROPE_FORMS.deepseek` |
+| `lib/settings-schema.js` | `ROPE_FORM_VALUES` 10 只（不含 `maid`）；`DEFAULTS.ropeForm` = **`"deepseek"`** |
+| `src/client.js` | 无 `ROPE_IMG` 内联常量、无 `ROPE_FORMS.maid`；`ropeArtOf` 的兜底 = `ROPE_FORMS.deepseek` |
 | `lib/glass-presets/factory-author.json` | `assets.mascot` = **对象**（`file: mascot-maidart001.png`、`box: 52x57`、`data: <那张 256×283 的 base64>`）⇒ 立绘随预设走，出厂列表里不再有它 |
-| 其余五套预设 | `assets.mascot` / `values.ropeForm` 一律 → `"deepseek"`（`purple-mood` 仍携带自定义图片、指向 `phoebe`） |
+| 其余五套预设 | `assets.mascot` / `values.ropeForm` 一律指向 `"deepseek"`（`purple-mood` 携带自定义图片、指向 `phoebe`） |
 | `src/i18n/i18n-copy.js` | 删掉「小女仆」词条（`maid` 除名后成孤儿） |
 
 > 老配置里存着 `ropeForm: "maid"` 的机器会被 sanitize **折成新默认 `deepseek`**（不是崩、也不是留空）；

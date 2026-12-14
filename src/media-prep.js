@@ -342,7 +342,7 @@ function applySelection(id, opts) {
   selection.mediaExt = w.mediaExt || null;
   // 图片 / 幻灯片壁纸的图集入口（宿主 inventory 的 slidesUrl = `/slides/<token>`；只有
   // 图集 ≥2 张时才给）。它只是「这张图之上还有几张可以淡入淡出」的附加层，底层首图仍走
-  // url/mediaExt 那条原链 —— 接不到就退化成单图，与图片壁纸在 1.4.0 的行为一致。
+  // url/mediaExt 那条原链 —— 接不到就退化成单图，与图片壁纸的现有行为一致。
   selection.slidesUrl = w.type === "image" && w.slidesUrl ? w.slidesUrl : null;
   selection.slideIntervalMs = w.type === "image" && typeof w.slideIntervalMs === "number" ? w.slideIntervalMs : null;
   selection.blockedNote = "";

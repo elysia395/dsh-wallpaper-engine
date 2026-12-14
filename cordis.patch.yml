@@ -7,7 +7,7 @@
 #     the two session avatars, and the `media-bridge` component row that owns the
 #     system media integration;
 #   - five owned by `packages/{fx,parallax,fonts,glass,pet-link}`: the subpackages
-#     this main package depends on (BUNDLE-SPLIT §7.1). Semantics A (§2.3) — the
+#     this main package depends on (ADR-0013 D6). Semantics A (install = the main patch references its subpackages) — the
 #     main package owns these rows, each `name` is the subpackage's REAL package
 #     name, and this patch is the single source of truth for the row set; a
 #     subpackage's own cordis.patch.yml only takes effect when that subpackage is
@@ -61,7 +61,7 @@
       # webServer is a hard dependency (`inject = ['webServer']` in lib/index.js):
       # the Loader waits for the HTTP server to mount, so a headless/TUI profile
       # without one does not load this bundle at all.
-    # ── P-A 子包行（BUNDLE-SPLIT §7.1）────────────────────────────────────────────
+    # ── P-A 子包行（ADR-0013 D6）─────────────────────────────────────────────────
     # 行的 name 是**子包的真名**（不是主包的子路径）：开发期解析靠
     # `scripts/dev-link-subpackages.mjs` 在 <profile>/node_modules 下建的目录 junction，
     # 与发布期 pnpm hoist 布局同形（§8.1 spike 结论）。主包 apply 会先 resolve 这三行，

@@ -88,7 +88,7 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-floater-solid", "data-we-glass-fallback",
   // 区域层 v10：三个"值关面"的真原生门控（disposeGlassLayer 成对撤除）
   "data-we-off-floaters", "data-we-off-thinking-trigger", "data-we-off-capsule",
-  // disposeGlassLayer 撤它、本表此前没有 ⇒ 行被停用后对话区仍被钉在原生挡。
+  // disposeGlassLayer 撤它、本表没有它 ⇒ 行被停用后对话区仍被钉在原生挡。
   // （同批缺的另一个是 data-we-titlebar-anchor，它挂在宿主元素上，走下面的 scoped 表。）
   "data-we-composer-native",
   "data-we-code-banner-native",
@@ -114,7 +114,7 @@ const GLASS_RESIDUE_VARS = [
   "--we-floaters-blur", "--we-floaters-alpha",
   "--we-chat-glass-fidelity", "--we-chat-surface-tint-light", "--we-chat-surface-tint-dark",
   "--we-chat-surface-tint-rgb-light", "--we-chat-surface-tint-rgb-dark",
-  // 同批对账补上的四个（W2–W4 / #277 批次新增到 teardown、本表当年没跟）：
+  // 同批对账的四个（W2–W4，teardown 已撤、本表必须跟）：
   "--we-mask-strength", "--we-left-sidebar-fidelity",
   "--we-hovercard-blur", "--we-hovercard-alpha",
 ];
@@ -376,7 +376,7 @@ const selection = {
   glassPresetSaveTarget: "",
   glassPresetTargetId: "",
   glassPresetAssetChecks: { font: true, mascot: true, avatar: false, fontAvailable: false, mascotAvailable: false, avatarAvailable: false },
-  // #219 首用引导：清单是否已真正从宿主加载成功（初始 false —— 判据不能把"还没加载"
+  // 首用引导：清单是否已真正从宿主加载成功（初始 false —— 判据不能把"还没加载"
   // 误当成"用户没存过"），以及引导当前挂着的目标 id（空串 = 不显示引导）。
   glassPresetsLoaded: false,
   glassPresetGuideTargetId: "",
@@ -466,7 +466,7 @@ const selection = {
   // Transient: picker-modal title search (not persisted).
   search: "",
   // Transient: 快捷播放面板自己的搜索词（与库视图互不影响；不落盘）。
-  // 类型筛选与设置页共用持久化键 `typeFilter`（"两处同步、不做单独的"是用户口径）。
+  // 类型筛选与设置页共用持久化键 `typeFilter`。
   qpSearch: "",
   // Transient: 侧栏底栏的深链请求 —— "打开设置页后停在哪一页"（`""` = 无请求）。
   // 由 WallpaperPicker 的一个 effect 消费一次即清（见 src/ui/sidebar-right.js 的
@@ -524,7 +524,7 @@ const selection = {
 };
 
 const listeners = new Set();
-// #270：主线程相位打点（**只做归因，不参与任何渲染决策**）。
+// 主线程相位打点（**只做归因，不参与任何渲染决策**）。
 // 全局单对象、不打数组、不建新对象 ⇒ 流式输出期每 token 一次 emit 也不带来可测开销。
 // 只记 ≥4ms 的相位：避免一串 1ms 的小 emit 把"卡顿时最后在跑什么"顶掉。
 // 玻璃子包（独立 bundle）与渲染页经 globalThis.__wePerfMark 写进同一份记录。
@@ -1077,7 +1077,7 @@ function syncRotationTimer() {
     return;
   }
   if (typeof window === "undefined" || typeof window.setTimeout !== "function") return;
-  // #254：实时覆盖只改这一次运行的节奏（不写回 group.interval / 列表预设）。
+  // 实时覆盖只改这一次运行的节奏（不写回 group.interval / 列表预设）。
   const liveInterval = clampNum(Number(selection.rotationLiveInterval), ...schemaRange("rotationLiveInterval"), DEFAULTS.rotationLiveInterval);
   const minutes = liveInterval > 0 ? liveInterval : (group ? group.interval : DEFAULTS.rotationInterval);
   // 开发/测试覆盖钩子：localStorage.weRotationTestSec（秒）可临时缩短轮换
@@ -1224,7 +1224,7 @@ let weBattery = null; // BatteryManager from navigator.getBattery (if available)
 const HIDDEN_PAUSE_DEBOUNCE_MS = 1200;
 // eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `hiddenHoldActive`
 let hiddenHoldActive = false;
-// #525「人离开」：系统空闲到熄屏阈值 / 会话锁屏。由 `src/client/plugin-apply.js` 的 `/idle`
+// 「人离开」：系统空闲到熄屏阈值 / 会话锁屏。由 `src/client/plugin-apply.js` 的 `/idle`
 // 轮询写入（宿主侧才有这两个值）；读它的是 `occlusionReason()` —— 走既有遮挡链，这样
 // `isEffectivelyPlaying()` / 看护 / 视频与音频的播放态同步全都自动跟上，不新增第二套暂停状态机。
 // eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `/idle` 轮询
@@ -1233,12 +1233,12 @@ let idleAwayActive = false;
 // 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格**可见**画面，见 adapterCaps）。
 function occlusionReason() {
   if (selection.pauseOnHidden && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
-  // #525：人离开（空闲到熄屏阈值 / 锁屏）；让 isEffectivelyPlaying() 为假 ⇒ 媒体真的停。
+  // 人离开（空闲到熄屏阈值 / 锁屏）；让 isEffectivelyPlaying() 为假 ⇒ 媒体真的停。
   if (idleAwayActive) return weT("人离开(空闲)");
   if (adapterCaps().blurPause && selection.pauseOnBlur && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
   if (selection.pauseOnBattery && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
-  // #476：设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）。
+  // 设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）。
   if (settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
   return "";
 }
@@ -1282,7 +1282,7 @@ function isEffectivelyPlaying() {
   // 完成证据"时会归成渲染侧并**落盘**（实测事故：一张 29.7MB 的场景壁纸
   // 在隐藏期被判 timeout 写进 sceneLiveFailures，此后六天多每次启动都直接降级静态帧，
   // 直到下一次管线变更才被 migrateStaleLiveFailures 清掉）。
-  // 运行期 stall 规则此前已有同款守卫（看护心跳的 `!isEffectivelyPlaying()` 分支），
+  // 运行期 stall 规则已有同款守卫（看护心跳的 `!isEffectivelyPlaying()` 分支），
   // 首帧预算这一侧必须与其对称 —— 否则"隐藏"在两个判据里有两种语义。
   if (typeof document !== "undefined" && document.hidden) return false;
   return selection.playing && !occlusionActive() && !occlusionRendererPaused();
@@ -1418,7 +1418,7 @@ const PICKER_TAB_LEGACY = {
 // 那个节**两档都画**（侧栏 + 设置页），但两档各有自己的开合状态 —— 与 `qp-tab` /
 // `picker-tab` 同一条"每档各自的 UI 状态"口径。只存 localStorage，**不进 config.json**
 // （它不是设置，是视图状态）。
-// ⚠️ 二次修订：设置页**默认全展开**（用户口径「设置页则是全部开启但也支持隐藏」）。
+// ⚠️ 二次修订：设置页**默认全展开**。
 //    存储语义：只在用户真的点过时才写 "1"/"0" ⇒ 读到 "0" 必定是"他主动收起过"，必须尊重；
 //    读到 null（从没点过）才用默认值 —— 这样改默认值不会覆盖用户的选择。
 const PICKER_FONT_OPEN_KEY = "dsh-wallpaper-engine:picker-font-open";
@@ -1476,7 +1476,7 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
   opts = opts || {};
   const unit = suffix == null ? "" : String(suffix);
   // ⚠️ 两种调用口径必须并存：
-  //   · **裸单位**（"px" / "%" / "s" / "ms"…，#135 新滑杆的口径）⇒ 回显 = 值 + 单位；
+  //   · **裸单位**（"px" / "%" / "s" / "ms"…，新滑杆的口径）⇒ 回显 = 值 + 单位；
   //   · **预格式化整串**（如 `sel.glassAlpha + "%"`）⇒ 整串**原样**显示，
   //     绝不能再去拼值（否则 35 显示成 "3535%"、拖动期还会叠出陈旧单位）。
   // 判别看串里有没有数字：预格式化口径传的一定含值，裸单位一定不含。
@@ -1487,7 +1487,7 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
   // `opts.numberEdit`：右侧数值区改成**可取数**的输入框（数值 + 单位同处一个胶囊）。
   // 与滑块走同一个处理器：键入即时生效，回车 / 失焦提交并夹取到本控件的 min..max；
   // 打字中途的空串**不写值**（`Number("") === 0` 会让退格那一下把画面弹到最小值）。
-  // #255⑤：**默认可输入**（只有显式传 false 或预格式化口径才退回只读回显）——「滑杆右侧
+  // **默认可输入**（只有显式传 false 或预格式化口径才退回只读回显）——「滑杆右侧
   // 那格数字只能看不能改」是用户报障的那条；预格式化口径（整串含数字）仍保持只读，
   // 因为那种调用点传的已经是「值+单位」的完整串，拆不出裸值。
   const numberEdit = opts.numberEdit !== false && !preformatted;
@@ -1500,7 +1500,7 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
       const pct = hi > lo ? Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100)) : 0;
       el.style.setProperty("--we-fill", pct + "%");
       const row = el.parentNode;
-      // #255⑤：numberEdit 行的右侧是 <input>（.we-picker__value-input）——拖动期必须**只改
+      // numberEdit 行的右侧是 <input>（.we-picker__value-input）——拖动期必须**只改
       // input.value**；写父级 .we-picker__value 的 textContent 会把 React 的输入框子树抹掉，
       // 下一次 emit 就崩（用户报障的「拖动几下输入框没了」）。
       const input = row && typeof row.querySelector === "function" ? row.querySelector(".we-picker__value-input") : null;
@@ -1544,7 +1544,7 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
       // on release); onInput above is what makes the knob feedback instant.
       onChange: (e) => onInput(Number(e.target.value), false),
     }),
-    // 右侧数值 = 当前值 + 单位（用户口径："滑动条右侧显示数值"）。它是**回显**，
+    // 右侧数值 = 当前值 + 单位。它是**回显**，
     // 真值永远在设置里；liveFill 在拖动中就地把这行文本换成同一个格式
     //（仅裸单位口径；预格式化口径见上面 readout 的说明）。
     numberEdit
@@ -1777,7 +1777,7 @@ function onGlassOpticsSurface(id, enabled) {
   setSetting("glassOpticsSurfaces", preferences);
   emit();
 }
-// #479②：追光三键（形状 / 大小 / 亮度）。亮度 0 的"停止坐标更新"在玻璃包的运行时里
+// 追光三键（形状 / 大小 / 亮度）。亮度 0 的"停止坐标更新"在玻璃包的运行时里
 // （pointermove 早退），这里只翻存储键。
 function onGlassGlareShape(shape) { setSetting("glassGlareShape", shape); emit(); }
 function onGlassSettingsCardsClear(event) {
@@ -1793,14 +1793,14 @@ function onGlassGlareBrightness(pct) { setSetting("glassGlareBrightness", pct); 
 // 标题栏液态玻璃（titlebarGlass）：与左侧栏同一形状的**乙类**总开关 —— 门控属性挂在
 // 玻璃后端（现 packages/glass/src/glass.js，ADR-0016 第三刀出户；本文件只翻存储键，切换不重建任何东西）。
 function onTitlebarGlass(e) { setSetting("titlebarGlass", e.target.checked); emit(); }
-// #435：输入框原生挡（只影响 composer，其余玻璃不变）。
+// 输入框原生挡（只影响 composer，其余玻璃不变）。
 function onComposerNative(e) { setSetting("composerNative", e.target.checked); emit(); }
 // 代码块吸顶条原生实底：只把滚动贴顶的那条标题条退回宿主原生（不透明底 / 无霜 / 无滚动裁切），
 // 代码块正文与其余玻璃不变。门控属性由 packages/glass/src/glass-layer.js 写/撤。
 function onCodeBannerNative(e) { setSetting("codeBannerNative", e.target.checked); emit(); }
 // 代码块标题条不吸顶：把宿主 .bannerWrap 的 sticky 按回 static，标题条随内容滚走。
 function onCodeBannerUnstick(e) { setSetting("codeBannerUnstick", e.target.checked); emit(); }
-// #435 开屏不接管：启动阶段先不挂玻璃门（门控属性由 packages/glass/src/glass-layer.js 扣留），
+// 开屏不接管：启动阶段先不挂玻璃门（门控属性由 packages/glass/src/glass-layer.js 扣留），
 // 首次交互或 10s 上限任一先到即放行 —— 只翻存储键，接线与放行探针在玻璃包里。
 function onGlassBootHold(e) { setSetting("glassBootHold", e.target.checked); emit(); }
 // 「思考块液态玻璃」三挡分段（关 / 液态玻璃 / 原生）：一次写两键 —— 原生挡赢过玻璃挡的
@@ -1876,7 +1876,7 @@ function onSidebarGlass(e) { setSetting("sidebarGlass", e.target.checked); emit(
 //（data-we-sidebar-fullclear）由 applyGlass 挂/摘，CSS 那组规则只认属性。
 function onSidebarFullClear(e) { setSetting("sidebarFullClear", e.target.checked); emit(); }
 
-// #277：第三方表面实底底板（默认开）。与上面同形 —— 门控属性 data-we-floater-solid
+// 第三方表面实底底板（默认开）。与上面同形 —— 门控属性 data-we-floater-solid
 // 由玻璃包的 applyGlass 挂/摘（值与门正交），玻璃包的 CSS 那组规则只认属性。
 function onFloaterSolidBase(e) { setSetting("floaterSolidBase", e.target.checked); emit(); }
 
@@ -1933,13 +1933,13 @@ function onParallaxUi(e) { setSetting("parallaxUi", e.target.checked); emit(); }
 // 而是连扫都不扫（见 packages/parallax/src/parallax-layer.js 的 parallaxTargetsRefresh），表里的距离原样留着。
 function onParallaxPlugin(e) { setSetting("parallaxPlugin", e.target.checked); emit(); }
 function onParallaxBg(v, live) { commitLiveSetting("parallaxBg", v, live); }
-// 四个区域距离（用户口径 m02697-①③）：每行都是**那一组自己的最大位移百分比**，0 = 该组不缓动。
+// 四个区域距离：每行都是**那一组自己的最大位移百分比**，0 = 该组不缓动。
 // 存档与面板是同一个单位 —— 面板百分比直接就是存的位移百分比，无总倍率换算。
 function onParallaxUiChatDepth(v, live) { commitLiveSetting("parallaxUiChatDepth", v, live); }
 function onParallaxUiComposerDepth(v, live) { commitLiveSetting("parallaxUiComposerDepth", v, live); }
 function onParallaxUiSidebarDepth(v, live) { commitLiveSetting("parallaxUiSidebarDepth", v, live); }
 function onParallaxUiBubbleDepth(v, live) { commitLiveSetting("parallaxUiBubbleDepth", v, live); }
-// 别的插件注册的前端元素组（用户口径 m02697-②）：一行一个槽，值是那个槽的最大位移百分比。
+// 别的插件注册的前端元素组：一行一个槽，值是那个槽的最大位移百分比。
 // 存档是一张 slot → 百分比 的表（lib/settings-schema.js 的 map 档，浅拷贝、不校验值），所以每次都
 // 整张克隆再改一个键 —— 就地改就等于把只读的选择对象当草稿纸，别的读者会看到半成品。
 // 0 也照存：0% = 该组不缓动，与"没这一行"（缺键 ⇒ 层的 PARALLAX_PLUGIN_DEFAULT）是两件事。
@@ -2022,7 +2022,7 @@ async function downscaleImageBlob(blob, maxEdge) {
 }
 /** 缩放 + 重编码的**唯一实现**（两个入口共用；`fallback` 是编码全失败时原样交出去的那份）。
  *  `losslessFirst` = 先试 PNG（**像素级无损**）再退 WebP —— 只有头像的「自动压缩后导入」
- *  走这一档（用户口径："保证原图信息不丢失"）；其余导入档仍按"WebP 优先、体积优先"编。 */
+ *  走这一档；其余导入档仍按"WebP 优先、体积优先"编。 */
 async function downscaleDecoded(src, maxEdge, fallback, losslessFirst) {
   const w = Number(src.width) || 0;
   const h = Number(src.height) || 0;
@@ -2398,7 +2398,7 @@ const onToggleFontCustom = (v) => {
   if (v) ensureSystemFonts(false);
 };
 
-// 正文文字阴影（#403，默认关）：与「字体自定义」**并列**而不是从属 —— 关掉字体自定义时它照旧
+// 正文文字阴影（默认关）：与「字体自定义」**并列**而不是从属 —— 关掉字体自定义时它照旧
 // 生效（它的用途是壁纸上的可读性兜底，不是替换字体）。落地在 src/font/apply.js 的
 // applyTextShadow：开态建 <style id="we-text-shadow">，关态把标签整块移除（不是写 text-shadow:none）。
 const onTextShadow = (v) => {
@@ -2434,7 +2434,7 @@ const onComponentFamily = (prefix, key) => {
 
 // 「恢复默认」：所有字体自定义项清回 DSH 默认值（空 = 不覆盖；字体族回跟随）。
 // 这些容器 + themeDarkSeparate + globalFamily 是**字体集正文**的键 ⇒ 整批赋值后走
-// persistFontSet()（它们已不在 settings 白名单里，`setSetting` 那条通道不会把它们写出去）。
+// persistFontSet（它们已不在 settings 白名单里，`setSetting` 那条通道不会把它们写出去）。
 // ⚠️ 这是字体键**唯一**允许出现字面直写的地方（逐键走 `setFontValues` 会发一整串 PUT）；
 //    判据：`verify-fontset` ⑦ 的字面直写棘轮 —— 别处的直写会让它变红。
 const onFontResetAll = () => {
@@ -2669,7 +2669,7 @@ function readRopePos(size) {
 // 哨兵版本、配图探针节奏、UpdateNotice 组件与整套文案住 src/client/update-notice.js；
 // 构建期内联回本作用域（CONST 里 UPDATE NOTICE COPY 标记随组件一起走）。
 
-// ── 首次安装：自动套用「深色 + 作者自用」（用户口径，取代原来的推广弹窗）──────
+// ── 首次安装：自动套用「深色 + 作者自用」──────
 // 口径：新装默认就是作者在用的那套观感，不再弹窗问"要不要试试"。
 // 触发点只有一个 —— `src/settings/persistence.js` 的 `loadPersisted()` 发现**宿主没有存档
 // 且本机也没有本地存档**（真正第一次）。升级用户、重装宿主但本地存档还在的用户，
@@ -2815,7 +2815,7 @@ function useLegacySaturateCoupling() {
 //    子包产物可能**在本组件挂载之后**才求值（loader 按需）⇒ 挂载期还要装一个 attacher
 //    让迟到的层立刻补接（见 ctx.effect 里的 weSetLayerAttacher）。
 // ── 插件市场吸顶条裁切（「细节」项，默认开）────────────────────────────────
-// #405 之后归属从玻璃包搬到主包：它服务的是「吸顶条半透明」，与玻璃配方无关。
+// 归属在主包：它服务的是「吸顶条半透明」，与玻璃配方无关。
 // 本层写门控属性 data-we-market-sticky（值 = 渐隐带宽度 px，0 = 硬切口，仍是有效值），
 // DOM 行为住 src/market-sticky.js。效果仍只在玻璃页（data-we-glass-page）生效 ——
 // 见该文件「谁在驱动」；原生主题下不凭空出现渐隐带。
@@ -2857,7 +2857,7 @@ weRegisterLayerHooks("market-sticky", { sync: syncMarketStickyLayer, dispose: di
 weRegisterExtensionModule("avatar", AVATAR_EXTENSION_MODULE);
 weRegisterLayerHooks("avatar", { sync: syncAvatarLayer, dispose: disposeAvatarLayer });
 weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
-// #456 助手回复气泡：扩展模块 + 装饰层（只读 selection，CSS 注入，关掉即无痕）。
+// 助手回复气泡：扩展模块 + 装饰层（只读 selection，CSS 注入，关掉即无痕）。
 weRegisterExtensionModule("assistant-bubble", ASSISTANT_BUBBLE_EXTENSION_MODULE);
 weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispose: disposeAssistantBubbleLayer });
 

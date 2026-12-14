@@ -31,7 +31,7 @@
  *     读 client.js 的 const（会被内联到 bundle 顶部，撞 TDZ）；React 只在渲染期读。
  */
 
-  // ── 列表虚拟滚动（用户口径：**全量加载、不隐藏**）──────────────────────────
+  // ── 列表虚拟滚动（**全量加载、不隐藏**）──────────────────────────
   // 库可以上千张 ⇒ 用"占位 spacer + 只画可视窗口"兜住性能 —— scrollHeight 由 spacer
   // 撑出全集的高度，滚动/搜索/筛选的语义与全量 DOM 完全一致。窗口按**网格行**计（列表
   // 一行 1 张；卡片一行 = cols 张、列数自适应必须实测），再换算成条目下标 —— 按条目直算的话，
@@ -152,7 +152,7 @@
     return win;
   }
   // 面板的类型筛选档（全部 / 场景 / 网页 / 视频 / 图片）：**与设置页同一个键**
-  // `typeFilter`（用户口径：类型变动两处同步，不做单独的档；持久化 ⇒ 同时管设置页列表与轮播候选）。
+  // `typeFilter`（类型变动两处同步，不做单独的档；持久化 ⇒ 同时管设置页列表与轮播候选）。
   function qpTypes() {
     // v8 起类型是**勾选集合**（与设置页共用同一个键 `typeFilter`）：面板这里不再有
     // 独立的「全部」档 —— 「不限类型」就是勾满这四个。
@@ -196,7 +196,7 @@
     return "wallpaper";
   }
 
-  // ── 壁纸页的二级档（#503）──────────────────────────────────────────────────
+  // ── 壁纸页的二级档 ──────────────────────────────────────────────────
   // 侧栏「外观与玻璃」页有一排二级分段 bar（主题配色 / 玻璃圆角 / 字体排版 / Beta），壁纸页以前**没有**：
   // 「创意工坊」与「壁纸属性」是两枚页内下钻按钮（点开把内容区整块换掉、再点同一枚退出）——
   // 没有导航位置感，而且 Steam 与创意工坊的设置（下载工具 / 扫码登录 / 凭据）藏在工坊按钮后面。
@@ -238,7 +238,7 @@
     return new Proxy(function () {}, { get: boom, apply: boom });
   }
   const QP_CTX_SETTINGS_ONLY = [
-    // ── #159② 玻璃颜色的「分套设置」（门在 packages/glass/src/glass-panel.js 的 `!sidebarSurface`）──
+    // ──  玻璃颜色的「分套设置」（门在 packages/glass/src/glass-panel.js 的 `!sidebarSurface`）──
     //    「深色单独设置」开关与「玻璃颜色 · 深色」那一行都只在设置页画；侧栏档只画
     //    "写当前配色那一侧"的一个色板（`onGlassColor` 走真值，不在这里）。列这个处理器
     //    进来是给那道门上牙：哪天它在侧栏档被取用 = 渲染时当场抛错，而不是静默冒出深色行。
@@ -275,7 +275,7 @@
   }
 
   // ── 外观页各节的折叠态（同 qp-view 口径：仅 UI 状态，localStorage，不进 config.json）。
-  //    用户口径（**二次修订**）：**后面三节默认隐藏**、前面两节默认展开；
+  //    **后面三节默认隐藏**、前面两节默认展开；
   //    每节各自独立、各自记忆（显式操作过的用户永远以他自己的选择为准）。
   //    「之后三节」= 侧边栏圆角 / 全局 UI 配色 / 全局字体 —— 与设置页同序的最后三节。
   const QP_FONT_OPEN_KEY = "dsh-wallpaper-engine:qp-font-open";
@@ -351,7 +351,7 @@
         className: "we-qp__item-source we-qp__item-source--" + wallpaperSourceOf(w),
       }, wallpaperSourceLabel(w)),
       // 删除（hover 浮现）：与设置页壁纸库同一套两段式 —— 只给插件自己的条目；
-      // WE 库 / Steam 订阅不是我们的文件，不给删除入口（#446 结论）。
+      // WE 库 / Steam 订阅不是我们的文件，不给删除入口。
       w.own === true && React.createElement("button", {
         className: "we-qp__item-del", type: "button",
         title: weT("删除这个壁纸（会再问一次，且删除本地文件）"),
@@ -442,7 +442,7 @@
           className: "we-picker__btn we-qp__btn-play", type: "button",
           onClick: onTogglePlay, disabled: !sel.url,
         }, playbackLive ? weT("暂停") : weT("播放", null, "play")),
-        // 「刷新」（用户口径）：总有人找不到设置页里的刷新键 ⇒ 在顶栏
+        // 「刷新」总有人找不到设置页里的刷新键 ⇒ 在顶栏
         // 「暂停」旁边给一份同款（与设置页同一动作 loadInventory、同一在途态
         // 「刷新中…」）。列表的「重试」只在不扫描失败时出现，这里是常态入口。
         React.createElement("button", {
@@ -524,7 +524,7 @@
     );
   }
 
-  // ── 壁纸档：二级 bar + 三档内容（#503）──────────────────────────────────────
+  // ── 壁纸档：二级 bar + 三档内容 ──────────────────────────────────────
   // 三档与「装什么」写在 QP_WALLPAPER_SUBS / 装配处；这里只按档画内容。
   // 不变量：**内容区永远有东西**（空档会被当成"功能没了"）——
   //   · 库档：搜索栏 + 视图切换 + 列表/卡片；
@@ -589,7 +589,7 @@
       uiColorOpen: ui.uiColorOpen, onToggleUiColorSection: ui.onToggleUiColorSection,
       onToggleUiColorCustom, onUiColorElement,
       // ── 整节折叠（「细节 / 玻璃 UI / 侧边栏圆角」三节默认收起）──
-      //    ⚠️ 只有本档传这三对 —— 设置页那三节恒展开（用户口径），渲染器那边 `collapsible`
+      //    ⚠️ 只有本档传这三对 —— 设置页那三节恒展开，渲染器那边 `collapsible`
       //    为假时**短路**、根本不读它们（所以设置页不传也不会 ReferenceError）。
       detailOpen: ui.detailOpen, onToggleDetailSection: ui.onToggleDetailSection,
       glassUiOpen: ui.glassUiOpen, onToggleGlassUiSection: ui.onToggleGlassUiSection,
@@ -1100,7 +1100,7 @@
         }
       } catch { /* ignore */ }
     };
-    // ── 壁纸页的二级档（#503：把「外观与玻璃」那套分段 bar 推广到壁纸页）──────────
+    // ── 壁纸页的二级档（把「外观与玻璃」那套分段 bar 推广到壁纸页）──────────
     // 三档 = 三件不同性质的事，以前是两枚"点开把内容区整块替换掉"的按钮：
     //   library  壁纸库（浏览 / 搜索 / 筛选 / 视图切换 / 快切）
     //   workshop 创意工坊（**Steam 与创意工坊设置**在顶部：下载工具 / 登录 / 凭据；下面是搜索与结果）
@@ -1158,9 +1158,9 @@
         window.removeEventListener("resize", measure);
       };
     }, [qpTab]);
-    // ── 面板可见时的节能绘制档（#469）────────────────────────────────────────
+    // ── 面板可见时的节能绘制档 ────────────────────────────────────────
     // 视频壁纸的画布绘制仍按 30fps 全速吃 GPU（4K60 源 3D 已 85%+），面板自己的
-    // 玻璃模糊 + 缩略图解码再叠上来，rAF 从 44 掉到 32（用户口径"开面板整页卡"）。
+    // 玻璃模糊 + 缩略图解码再叠上来，rAF 从 44 掉到 32。
     // 这里把画布绘制闸降到 15fps（media-frame 的 weSetEcoDraw —— 同一 bundle 扁平作用域
     // 直呼，与播放控制处理器同一调用风格），面板收起/卸载立即恢复。
     //
@@ -1316,7 +1316,7 @@
       setView(v);
       try { localStorage.setItem(QP_VIEW_KEY, v); } catch { /* ignore */ }
     };
-    // 壁纸页二级档的切换（#503）：档就是导航，不再有"两枚按钮争一个内容区"。
+    // 壁纸页二级档的切换：档就是导航，不再有"两枚按钮争一个内容区"。
     // 与属性面板开关的同步走下面那条 effect（渲染期不写状态）；这里只做三件事：
     // 收起删除问句、进工坊档拉第一页、落 localStorage。
     const switchQpWallpaperSub = (id) => {
@@ -1347,7 +1347,7 @@
     // 渲染期只借 useRef 的壳）。hook 顺序必须稳定 —— 排在 view / qpTab 两个 useState 之后。
     const listRef = React.useRef(null);
     // 回调 ref：el 迟到（列表在 !sel.loaded 分支之后才挂）时也要重测窗口 ——
-    // 只靠 count 变化的话，首帧 el 为 null 的这次机会丢掉后就再无第二次（#340 同族）。
+    // 只靠 count 变化的话，首帧 el 为 null 的这次机会丢掉后就再无第二次。
     const [listNode, setListNode] = React.useState(null);
     // 稳定引用用 ref 懒初始化（守卫里的 React stub 只有 useState/useRef/useEffect，不提供 useCallback）。
     const attachRefHolder = React.useRef(null);
@@ -1360,13 +1360,13 @@
     const list = sel.inventory.wallpapers;
     const current = list.find((w) => w.id === sel.id) || null;
     const playbackLive = playbackIsVideoLike(sel) ? sel.videoPlaying : sel.playing;
-    // ── 壁纸属性（#503 之后是**二级档**里的第三档）──────────────────────────────
+    // ── 壁纸属性（现在是**二级档**里的第三档）──────────────────────────────
     // 开关与设置页共用**同一份**（client.js 的 `propsPanelOpen`，经 `userPropsPanelOpen()`
     // 读；侧栏不另存一份，否则两个壳会分叉）。面板渲染器也是设置页那一份 ——
     // 这里只决定"什么时候画它"（属性档画，其余两档让位给库 / 工坊）。
     // 本档有没有属性可调：与设置页入口同一条判据（仅场景/网页 + 有 propsUrl）。
     const propsAvailable = Boolean(current && (current.type === "scene" || current.type === "web") && sel.propsUrl);
-    // 二级档 ↔ 属性面板开关同步（#503）：**档就是开关** —— 停在「壁纸属性」档 ⇒ 面板开着；
+    // 二级档 ↔ 属性面板开关同步：**档就是开关** —— 停在「壁纸属性」档 ⇒ 面板开着；
     // 离开 ⇒ 收起。放 effect 里（不在渲染期写状态）才盖得住"上次退出时停在属性档"的恢复路径。
     // `propsAvailable` 为假时不打这个开关（没可调的就不必去要一次定义）。
     React.useEffect(() => {
@@ -1382,7 +1382,7 @@
     }, [qpTab, qpWallpaperSub, propsAvailable]);
     // 快切列表：与库视图同一过滤口径（分级 / 类型 / 隐藏），再叠面板自己的搜索词。
     // 类型档（全部 / 场景 / 网页 / 视频 / 图片）**与设置页是同一个键** `typeFilter`
-    //（用户口径：类型变动两处同步、不做单独的档）。持久化 ⇒ 同时管设置页列表与轮播候选；
+    //（类型变动两处同步、不做单独的档）。持久化 ⇒ 同时管设置页列表与轮播候选；
     // 两处同值，设置页切档这边立刻跟着变，反之亦然。
     const q = String(sel.qpSearch || "").trim().toLowerCase();
     // 类型勾选集合：旧档 / 坏值一律按「勾满四档」读（v8 起值是数组；只喂列表过滤与勾选框

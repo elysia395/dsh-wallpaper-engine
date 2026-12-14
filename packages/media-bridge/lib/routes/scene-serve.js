@@ -100,7 +100,7 @@ export function registerSceneServeRoutes(webServer, c) {
       rest = rest.replace(/^\/+/, '');
       if (!rest || rest.endsWith('/')) rest += 'index.html';
       const isEngine = rest.startsWith(ENGINE_PREFIX);
-      // #218：按请求现解析（依赖可能在宿主启动后才装上；加载期快照会让“刚装上”一直 404）。
+      // 按请求现解析（依赖可能在宿主启动后才装上；加载期快照会让“刚装上”一直 404）。
       const pkgDir = typeof webwallglPkgDir === 'function' ? webwallglPkgDir() : webwallglPkgDir;
       if (isEngine && !pkgDir) {
         log.warn('scene-live engine missing: npm dependency `webwallgl` is not installed');

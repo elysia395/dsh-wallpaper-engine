@@ -65,7 +65,7 @@ export const DOC_DIRS = ['docs/'];
  * 因此这里只认**两类**：图片后缀（`ASSET_EXT`）与逐个列出的排版源稿（`ASSET_TEXT_FILES`）。
  * "随 npm 包发布" ≠ "运行期资源"，判据按**用途**分类，不按打包清单分类。
  */
-export const ASSET_DIRS = ['assets/readme/'];
+export const ASSET_DIRS = ['assets/readme/', 'docs/images/guide/'];
 
 /** `assets/readme/` 里逐个人工确认过的**文本**源稿（可做 UTF-8 / 结构检查）。 */
 export const ASSET_TEXT_FILES = [
@@ -104,7 +104,7 @@ export function isDocFile(p) {
   return startsIn(path, DOC_DIRS);
 }
 
-/** 文档展示素材（白名单内：`assets/readme/**` 里的**图片**与**逐个列出的文本源稿**）。 */
+/** 文档展示素材（白名单内：`assets/readme/**` 与 `docs/images/guide/**` 的**图片**，以及逐个列出的文本源稿）。 */
 export function isDocAsset(p) {
   const path = norm(p);
   if (!startsIn(path, ASSET_DIRS)) return false;

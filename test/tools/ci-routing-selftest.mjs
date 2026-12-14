@@ -47,12 +47,13 @@ const CLASSIFY_CASES = [
   { name: 'docs/ 子目录 Markdown ⇒ docs', entries: [E('M', 'docs/DEV-GUIDE.md')], mode: MODE_DOCS },
   { name: '展示素材图片 ⇒ docs-assets', entries: [E('M', 'assets/readme/hero-dark.png')], mode: MODE_DOCS_ASSETS },
   { name: 'docs + 展示素材 ⇒ docs-assets', entries: [E('M', 'docs/README.md'), E('M', 'assets/readme/hero-dark.png')], mode: MODE_DOCS_ASSETS },
+  { name: '正文插图 docs/images/guide ⇒ docs-assets', entries: [E('M', 'docs/images/guide/glass/optics-comparison.png')], mode: MODE_DOCS_ASSETS },
   { name: '排版源稿 SOURCES.md ⇒ docs-assets', entries: [E('M', 'assets/readme/SOURCES.md')], mode: MODE_DOCS_ASSETS },
   { name: 'layout 源稿 hero.html ⇒ docs-assets', entries: [E('M', 'assets/readme/hero.html')], mode: MODE_DOCS_ASSETS },
   { name: 'metadata.json ⇒ docs-assets', entries: [E('M', 'assets/readme/metadata.json')], mode: MODE_DOCS_ASSETS },
   { name: 'assets/readme 里的字体 ⇒ full（二进制，不是展示素材）', entries: [E('M', 'assets/readme/Jersey20-Regular.ttf')], mode: MODE_FULL, reason: '白名单外' },
   { name: 'assets/readme 里的未知后缀 ⇒ full（不按前缀放行）', entries: [E('M', 'assets/readme/notes.xyz')], mode: MODE_FULL, reason: '白名单外' },
-  { name: 'assets/about 的图片 ⇒ full（不是文档素材）', entries: [E('M', 'assets/about/sponsor-fish.png')], mode: MODE_FULL, reason: '白名单外' },
+  { name: 'assets/about 的源图 ⇒ full（不是文档素材）', entries: [E('M', 'assets/about/qq-group-dshwe-2-748x748.png')], mode: MODE_FULL, reason: '白名单外' },
   { name: '代码改动 ⇒ full', entries: [E('M', 'lib/index.js')], mode: MODE_FULL, reason: '白名单外' },
   { name: 'docs 里的 .mjs（文档目录不是代码豁免）⇒ full', entries: [E('M', 'docs/tool.mjs')], mode: MODE_FULL, reason: '白名单外' },
   { name: '删除 ⇒ full（路径边界不可信）', entries: [E('D', 'docs/OLD.md')], mode: MODE_FULL, reason: '非新增/修改' },
@@ -141,13 +142,13 @@ const fakeFs = (files) => ({
 {
   // 二进制素材不按 UTF-8 扫：PNG 的尾随空白/替换字符都是噪声。
   const png = '\uFFFD\uFFFD  \n\uFFFD';
-  const fs3 = fakeFs({ 'assets/readme/x.png': png });
-  const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs3 });
+const fs3 = fakeFs({ 'assets/readme/x.png': png });
+const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs3 });
   check('图片不按文本扫描（零 trailing-ws / 零 conflict）', r.findings.length === 0, JSON.stringify(r.findings));
 }
 {
-  const fs4 = fakeFs({ 'assets/readme/x.png': '' });
-  const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs4 });
+const fs4 = fakeFs({ 'assets/readme/x.png': '' });
+const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs4 });
   check('0 字节展示素材 ⇒ asset-empty', r.findings.some((f) => f.kind === 'asset-empty'), JSON.stringify(r.findings));
 }
 {
@@ -182,7 +183,7 @@ const fakeFs = (files) => ({
 {
   // 图片素材读不到文本不受影响：素材走"存在与大小"检查（asset-missing / asset-empty）。
   const fs10 = fakeFs({});
-  const r = auditDocs({ entries: [E('A', 'assets/readme/new.png')], ...fs10 });
+const r = auditDocs({ entries: [E('A', 'assets/readme/new.png')], ...fs10 });
   check('新增图片不在盘上 ⇒ asset-missing（unreadable 不误伤图片通道）',
     r.findings.some((f) => f.kind === 'asset-missing')
     && !r.findings.some((f) => f.kind === 'unreadable'), JSON.stringify(r.findings));

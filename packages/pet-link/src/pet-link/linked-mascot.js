@@ -2,7 +2,7 @@
  * 桌宠联动 · 逻辑二：抓绳互动（linked provider 分区模块）。
  *
  * ── 真蓝本对照（`_reference/legacy-pet-link-138k.js`，逻辑二「抓绳互动」）──────────
- * 旧版主路径是 `petLinkMascotPlaybackMotion`（有视频回执时）：按 `getPlayback().currentTime`
+ * 旧接口主路径是 `petLinkMascotPlaybackMotion`（有视频回执时）：按 `getPlayback().currentTime`
  * 逐帧求绳子位移 + 逐帧写 pet 偏移；无回执才回落到 `petLinkPullRopeDown`（CSS transition）
  * + `petLinkMascotDrop`（`petLinkGlide`）。本模块按**有回执主路径**对齐：
  *

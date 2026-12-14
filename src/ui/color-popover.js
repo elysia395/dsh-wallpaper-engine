@@ -496,7 +496,7 @@ function WeColorPopoverPill(props) {
           type: "button",
           className: "we-cp-foot-btn is-done",
           // 「完成」是最常用的关闭方式，必须与点外部 / Esc / 别的面板打开同走 beginClose：
-          // 旧写法直接 setOpen(false) 会立即卸载，退场动画根本不播（评审 M2）。
+          // 直接 setOpen(false) 会立即卸载，退场动画根本不播。
           onClick: beginClose,
         }, weT("完成")),
       ),

@@ -209,7 +209,7 @@ function layerStillPending() {
  * 返回 `media`；Edge 那条腿（镜像画布）返回 `[media, canvas]`，由调用点用 `Array.isArray`
  * 识别。`fitClass` 是调用点所在函数的局部量 ⇒ 作为参数传入。
  */
-// #363：<video> 上的右键菜单是浏览器原生命令（画中画 / 另存为 / 投屏…）。壁纸层不是
+// <video> 上的右键菜单是浏览器原生命令（画中画 / 另存为 / 投屏…）。壁纸层不是
 // 文档内容，右键落在壁纸上不该弹出任何菜单。preventDefault 只作用于这个元素、不
 // stopPropagation —— 宿主 / 插件上层照常收到事件。prepared / warmed 元素会被复用，
 // 所以用元素上的标记保证只挂一次监听（重复 addEventListener 会让同一个事件跑 N 次）。
