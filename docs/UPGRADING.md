@@ -7,7 +7,7 @@
 
 ## 适用范围
 
-- **内核**：支持 DSH 0.1 / 0.2 / 0.3 三支。0.1 线自 `0.1.0-rc.2` 起、到 `0.1.7` 全线均已真机实测；0.4 / 1.0 明确不支持（安装门禁会拒绝）。**精确下限始终以 `package.json` 的 `engines.dsh` 为准**，本文不复制版本号。
+- **内核**：支持 DSH 0.1 / 0.2 / 0.3 三支。0.1 线自 `0.1.0-rc.2` 起；抽查实测到 `0.1.7-rc.2`（`0.1.3-alpha.2` 因 `fs-ext` 原生编译缺 VS C++ 工作负载未验成）；0.4 / 1.0 明确不支持（安装门禁会拒绝）。**精确下限始终以 `package.json` 的 `engines.dsh` 为准**，本文不复制版本号。
 - **Node.js**：`>= 22.12.0`（`engines.node`）。
 - 不依赖内置 pet 或 Electron；官方 pet 是独立插件。
 - 数据都在 `~/.dsh-wallpaper-engine/`（Windows：`C:\Users\<你>\.dsh-wallpaper-engine\`），各子目录分工见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md)。
