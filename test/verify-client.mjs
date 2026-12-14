@@ -6986,7 +6986,7 @@ setTimeout(async () => {
     '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
 }
 
-// ── 对话区底部截断：壁纸透底时把消息流底沿精确裁切到输入框（[data-composer-seat]）之上 ──
+// ── 对话区底部截断：优先贴齐输入卡（[data-composer-card]）顶沿并做元素级渐进隐藏（#560）──
 {
   const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');
   const underlaySrc = readFileSync(new URL('../src/live-layer/underlay.js', import.meta.url), 'utf8');
@@ -7000,17 +7000,30 @@ setTimeout(async () => {
     const attrs = new Map(Object.entries(opts.attrs || {}));
     const props = new Map();
     const prio = new Map();
+    const normalizeMask = (val) => String(val)
+      .replace(/\bto bottom,\s*/g, '')
+      .replace(/rgba\(0,\s*0,\s*0,\s*1\)/g, 'rgb(0, 0, 0)');
     const node = {
       nodeType: 1,
+      tagName: opts.tagName || 'DIV',
+      className: opts.className || '',
       parentElement: null,
       children: [],
+      childNodes: [],
       isConnected: true,
       _display: opts.display || 'flex',
+      _computed: opts.computed || null,
       _rect: opts.rect || { left: 0, top: 0, width: 800, height: 600, bottom: 600 },
       style: {
         getPropertyValue(k) { return props.get(k) || ''; },
         getPropertyPriority(k) { return prio.get(k) || ''; },
-        setProperty(k, v, p = '') { props.set(k, String(v)); prio.set(k, p || ''); },
+        setProperty(k, v, p = '') {
+          const val = (k === 'mask-image' || k === '-webkit-mask-image') && opts.normalizeMask
+            ? normalizeMask(v)
+            : String(v);
+          props.set(k, val);
+          prio.set(k, p || '');
+        },
         removeProperty(k) { props.delete(k); prio.delete(k); },
       },
       hasAttribute(k) { return attrs.has(k); },
@@ -7027,7 +7040,14 @@ setTimeout(async () => {
           bottom: r.bottom !== undefined ? r.bottom : (r.top + r.height),
         };
       },
-      appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+      appendChild(child) {
+        if (child.nodeType === 1) {
+          child.parentElement = this;
+          this.children.push(child);
+        }
+        this.childNodes.push(child);
+        return child;
+      },
       contains(target) {
         if (target === this) return true;
         return this.children.some((c) => c.contains(target));
@@ -7099,7 +7119,7 @@ setTimeout(async () => {
       document: docRef,
       getComputedStyle: (el) => {
         styleReads += 1;
-        return { display: el._display, visibility: 'visible' };
+        return { display: el._display, visibility: 'visible', ...(el._computed || {}) };
       },
       window: fakeWin,
       ResizeObserver: FakeResizeObserver,
@@ -7111,7 +7131,7 @@ setTimeout(async () => {
     });
     return new Function('__scope',
       'with (__scope) { ' + stripExportBlocks(cutoutSrc)
-      + '\nreturn { computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime }; }')(scope);
+      + '\nreturn { computeWeConversationCutoffBand, computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime }; }')(scope);
   };
 
   const body = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
@@ -7119,7 +7139,51 @@ setTimeout(async () => {
   const scroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 260, top: 76, width: 1020, height: 724 } });
   const overscroll = makeCutoffNode({ attrs: { 'data-conversation-overscroll': 'none' }, rect: { left: 260, top: -400, width: 1020, height: 1400, bottom: 1000 } });
   const flow = makeCutoffNode({ attrs: { 'data-chat-flow': '' }, rect: { left: 320, top: -400, width: 880, height: 1400, bottom: 1000 } });
-  const seat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 260, top: 670, width: 1020, height: 130 } });
+  // 模拟真实消息行结构：上方代码块 + 助手回复（含 display:contents 包装与多个段落）+ 卡下段落
+  const upperBubble = makeCutoffNode({
+    className: 'md-code-block',
+    normalizeMask: true,
+    rect: { left: 320, top: 200, width: 840, height: 180, bottom: 380 },
+  });
+  const assistantRow = makeCutoffNode({
+    attrs: { 'data-chat-flow-kind': 'assistant-step' },
+    rect: { left: 320, top: 400, width: 840, height: 420, bottom: 820 },
+  });
+  const contentsWrap = makeCutoffNode({
+    display: 'contents',
+    rect: { left: 0, top: 0, width: 0, height: 0, bottom: 0 },
+  });
+  const markdownRoot = makeCutoffNode({
+    className: 'abc_markdown',
+    rect: { left: 320, top: 400, width: 840, height: 420, bottom: 820 },
+  });
+  const pAbove = makeCutoffNode({
+    tagName: 'P',
+    normalizeMask: true,
+    rect: { left: 320, top: 400, width: 840, height: 220, bottom: 620 },
+  });
+  const pStraddle = makeCutoffNode({
+    tagName: 'P',
+    normalizeMask: true,
+    rect: { left: 320, top: 680, width: 840, height: 60, bottom: 740 },
+  });
+  const pBelow = makeCutoffNode({
+    tagName: 'P',
+    normalizeMask: true,
+    rect: { left: 320, top: 750, width: 840, height: 40, bottom: 790 },
+  });
+  markdownRoot.appendChild(pAbove);
+  markdownRoot.appendChild(pStraddle);
+  markdownRoot.appendChild(pBelow);
+  contentsWrap.appendChild(markdownRoot);
+  assistantRow.appendChild(contentsWrap);
+  flow.appendChild(upperBubble);
+  flow.appendChild(assistantRow);
+
+  // 真实 DSH 结构：[data-composer-seat] 顶沿 670，内部留 24px 透明缓冲后才是 [data-composer-card]（top: 694）
+  const seat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 260, top: 670, width: 1020, height: 130, bottom: 800 } });
+  const card = makeCutoffNode({ attrs: { 'data-composer-card': '' }, rect: { left: 320, top: 694, width: 880, height: 80, bottom: 774 } });
+  seat.appendChild(card);
   overscroll.appendChild(flow);
   scroller.appendChild(overscroll);
   scroller.appendChild(seat);
@@ -7130,7 +7194,7 @@ setTimeout(async () => {
     const orig = node.getBoundingClientRect.bind(node);
     node.getBoundingClientRect = () => { rectReads += 1; return orig(); };
   };
-  [scroller, overscroll, flow, seat].forEach(countRect);
+  [scroller, overscroll, flow, seat, card].forEach(countRect);
 
   const fakeDoc = {
     body,
@@ -7141,6 +7205,7 @@ setTimeout(async () => {
   };
 
   const {
+    computeWeConversationCutoffBand,
     computeWeConversationBottomCutPx,
     findWeConversationCutoffTargets,
     installWeConversationCutoff,
@@ -7152,17 +7217,32 @@ setTimeout(async () => {
     { top: 76, height: 724 },
     { bottom: 670, height: 594 },
     { top: 670, height: 130 },
-  ), 0, '未超出输入座位顶沿时裁切量必须为 0');
+  ), 0, '无 card 且未超出输入座位顶沿时裁切量必须为 0');
   assert.equal(computeWeConversationBottomCutPx(
     { top: 76, height: 724 },
     { bottom: 920, height: 1600 },
     { top: 670.4, height: 130 },
-  ), 250, '超出输入座位顶沿时必须按 Math.floor(seatTop) 向上取整计算裁切像素');
+  ), 250, '无 card 回退到座位顶沿时必须按 Math.floor(seatTop) 向上取整计算');
   assert.equal(computeWeConversationBottomCutPx(
     { top: 76, height: 724 },
     { bottom: 920, height: 1600 },
     { top: 90, height: 130 },
-  ), 0, '过窄视口或未就位座位（seatTop <= scrollerTop + 40）不得误裁');
+  ), 0, '过窄视口或未就位座位（anchorTop <= scrollerTop + 40）不得误裁');
+  // #560 核心：存在 [data-composer-card] 时，裁切点位必须贴齐 cardTop（694）而非 seatTop（670）
+  assert.equal(computeWeConversationBottomCutPx(
+    { top: 76, height: 724 },
+    { bottom: 690, height: 614 },
+    { top: 670, height: 130, bottom: 800 },
+    { top: 694, height: 80, bottom: 774 },
+  ), 0, '#560：消息在座位透明顶距区（670..694）内未触及 [data-composer-card] 时不得裁切');
+  const bandSample = computeWeConversationCutoffBand(
+    { top: 76, height: 724 },
+    { bottom: 760, height: 684 },
+    { top: 670, height: 130, bottom: 800 },
+    { top: 694, height: 80, bottom: 774 },
+  );
+  assert.deepEqual(bandSample, { cutPx: 66, fadeStartY: 694, fadeEndY: 726, fadePx: 32 },
+    '#560：渐进带必须以 cardTop=694 为起点、向输入卡内延展 32px');
 
   assert.equal(findWeConversationCutoffTargets(fakeDoc).length, 1, 'active 态必须定位到消息流裁切目标');
   content.setAttribute('data-content-phase', 'hero');
@@ -7215,45 +7295,75 @@ setTimeout(async () => {
   }).length, 0, '目标与座位存在包含关系时必须跳过，防止把输入框一起裁掉');
 
   const handle = installWeConversationCutoff(fakeDoc);
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 330px -9999px)',
-    '挂载后必须将消息流底部精确裁切到 [data-composer-seat] 顶沿');
-
-  // 内层滚动容器 + ResizeObserver + MutationObserver 覆盖
-  overscroll._rect = { left: 260, top: -730, width: 1020, height: 1400, bottom: 670 };
-  for (const fn of listeners.get('scroll') || []) fn({ target: overscroll });
+  // 1) 外层容器与上方代码块/段落绝不挂 clip-path 或 mask-image，保住 backdrop-filter
   assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
-    '内层容器滚到底部不再超出输入框顶沿时必须自动移除 clip-path');
+    '外层 overscroll 容器不得再挂 clip-path');
+  assert.equal(overscroll.style.getPropertyValue('mask-image'), '',
+    '外层 overscroll 容器不得挂 mask-image（防止生成全局 Backdrop Root）');
+  assert.equal(flow.style.getPropertyValue('mask-image'), '',
+    '[data-chat-flow] 不得挂 mask-image');
+  assert.equal(upperBubble.style.getPropertyValue('mask-image'), '',
+    '输入卡上方的代码块必须保持零 mask-image，完整保留 backdrop-filter');
+  assert.equal(pAbove.style.getPropertyValue('mask-image'), '',
+    '输入卡上方的段落必须保持完全可见（零 mask-image）');
+  // 2) 跨越 [694, 726] 的段落获得渐进线性渐隐，落入 726 以下的段落完全隐去
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'),
+    'linear-gradient(rgb(0, 0, 0) 14px, rgba(0, 0, 0, 0) 46px)',
+    '跨越 cardTop(694)..726 的段落必须按相对局部坐标渐进淡出');
+  assert.equal(pBelow.style.getPropertyValue('mask-image'),
+    'linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 100%)',
+    '完全落入 fadeEndY(726) 之下的段落必须完全隐去');
 
-  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  // 滚动进入透明缓冲带（670 < bottom <= 694）：在到达 [data-composer-card] 前不得提前裁切，且 Chrome 规范化读回值可干净还原
+  overscroll._rect = { left: 260, top: -710, width: 1020, height: 1400, bottom: 690 };
+  pStraddle._rect = { left: 320, top: 620, width: 840, height: 60, bottom: 680 };
+  pBelow._rect = { left: 320, top: 682, width: 840, height: 8, bottom: 690 };
+  for (const fn of listeners.get('scroll') || []) fn({ target: overscroll });
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '滚动至未触及 [data-composer-card] 顶沿（694）时，Chrome 规范化读回值也必须无痕还原 mask-image');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
+    '还原时必须同步移除 -webkit-mask-image');
+  assert.equal(pBelow.style.getPropertyValue('mask-image'), '');
+
+  // 向上回滚触发 ResizeObserver 重新渐隐；摘掉 data-we-wallpaper 后自动恢复
+  overscroll._rect = { left: 260, top: -400, width: 1020, height: 1400, bottom: 1000 };
+  pStraddle._rect = { left: 320, top: 680, width: 840, height: 60, bottom: 740 };
+  pBelow._rect = { left: 320, top: 750, width: 840, height: 40, bottom: 790 };
   for (const fn of resizeCbs) fn([]);
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 230px -9999px)',
-    'ResizeObserver 回调必须重新计算底部裁切');
+  assert.ok(pStraddle.style.getPropertyValue('mask-image').includes('rgba(0, 0, 0, 0) 46px'),
+    'ResizeObserver 回调必须重新计算渐进淡出');
+
+  // 助手气泡（有自身背景）跨越渐隐带时停在气泡容器本身，保证气泡底框与正文同步淡出
+  markdownRoot._computed = { backgroundColor: 'rgba(255, 255, 255, 0.58)' };
+  handle.syncNow();
+  assert.ok(markdownRoot.style.getPropertyValue('mask-image').includes('rgb(0, 0, 0) 294px, rgba(0, 0, 0, 0) 326px'),
+    '带自身背景的助手气泡跨越渐隐带时必须在气泡容器自身渐隐，防止底框残留');
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '改由气泡容器接管渐隐后，子段落原有 mask 必须立即归还');
+  markdownRoot._computed = null;
+  handle.syncNow();
 
   // 忽略 [data-chat-flow] 内部高频文本变异，避免流式输出时多余重排
   const readsBeforeFlowMut = rectReads;
   for (const fn of mutationCbs) fn([{ target: flow }]);
   assert.equal(rectReads, readsBeforeFlowMut, '流式消息内部 DOM 变更不得触发重排');
 
-  // 向上回滚：重新生效；摘掉 data-we-wallpaper 后自动恢复
-  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
-  for (const fn of listeners.get('scroll') || []) fn({ target: scroller });
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 230px -9999px)');
   body.removeAttribute('data-we-wallpaper');
   handle.syncNow();
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), '',
-    '壁纸门摘除后必须自动清除 clip-path');
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '壁纸门摘除后必须自动清除 mask-image');
 
-  // 负对照：若外部改写了 clip-path，dispose 不得覆盖外部值
+  // 负对照：若外部改写了 mask-image，dispose 不得覆盖外部值
   body.setAttribute('data-we-wallpaper', 'on');
   handle.syncNow();
-  overscroll.style.setProperty('clip-path', 'inset(0px 0px 10px 0px)');
+  pStraddle.style.setProperty('mask-image', 'linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255))');
   handle.dispose();
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), 'inset(0px 0px 10px 0px)',
-    '负对照：外部改写 clip-path 时 dispose 不得误删外部样式');
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), 'linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255))',
+    '负对照：外部改写 mask-image 时 dispose 不得误删外部样式');
 
   // 连续 emit 防重排：已挂载时重复调用 syncWeConversationCutoffRuntime(true) 必须 0 次布局读取
-  overscroll.style.removeProperty('clip-path');
-  overscroll._rect = { left: 260, top: -500, width: 1020, height: 1400, bottom: 900 };
+  pStraddle.style.removeProperty('mask-image');
+  pStraddle.style.removeProperty('-webkit-mask-image');
   syncWeConversationCutoffRuntime(true);
   const readsAfterInstall = rectReads;
   const stylesAfterInstall = styleReads;
@@ -7261,13 +7371,19 @@ setTimeout(async () => {
   assert.equal(rectReads, readsAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getBoundingClientRect');
   assert.equal(styleReads, stylesAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getComputedStyle');
   disposeWeConversationCutoffRuntime();
-  assert.equal(overscroll.style.getPropertyValue('clip-path'), '', 'runtime 卸载必须清掉裁切样式');
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '', 'runtime 卸载必须清掉渐进裁切样式');
 
-  // overlay 视图分支（Trajectory 等）
+  // overlay 视图分支（Trajectory 等，无子节点时直接对视图容器做渐进裁切）
   const overlayBody = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' } });
   const overlayScroller = makeCutoffNode({ attrs: { 'data-conversation-scroll': '' }, rect: { left: 0, top: 76, width: 1020, height: 724 } });
-  const overlayView = makeCutoffNode({ attrs: { 'data-conversation-composer-overlay': '' }, rect: { left: 0, top: 76, width: 1020, height: 724, bottom: 800 } });
-  const overlaySeat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 0, top: 670, width: 1020, height: 130 } });
+  const overlayView = makeCutoffNode({
+    attrs: { 'data-conversation-composer-overlay': '' },
+    normalizeMask: true,
+    rect: { left: 0, top: 76, width: 1020, height: 724, bottom: 800 },
+  });
+  const overlaySeat = makeCutoffNode({ attrs: { 'data-composer-seat': '' }, rect: { left: 0, top: 670, width: 1020, height: 130, bottom: 800 } });
+  const overlayCard = makeCutoffNode({ attrs: { 'data-composer-card': '' }, rect: { left: 40, top: 694, width: 940, height: 80, bottom: 774 } });
+  overlaySeat.appendChild(overlayCard);
   overlayScroller.appendChild(overlayView);
   overlayScroller.appendChild(overlaySeat);
   overlayBody.appendChild(overlayScroller);
@@ -7278,10 +7394,11 @@ setTimeout(async () => {
     querySelectorAll: (s) => overlayBody.querySelectorAll(s),
     querySelector: (s) => overlayBody.querySelector(s),
   });
-  assert.equal(overlayView.style.getPropertyValue('clip-path'), 'inset(-9999px -9999px 130px -9999px)',
-    'overlay 视图同样必须在输入框顶沿截断');
+  assert.equal(overlayView.style.getPropertyValue('mask-image'),
+    'linear-gradient(rgb(0, 0, 0) 618px, rgba(0, 0, 0, 0) 650px)',
+    'overlay 视图同样必须在 [data-composer-card] 顶沿渐进淡出');
   overlayHandle.dispose();
-  console.log('对话区底部截断（输入框之上）契约与生命周期: ok');
+  console.log('对话区底部截断（输入卡顶沿渐进隐藏）契约与生命周期: ok');
 }
 
 // ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
