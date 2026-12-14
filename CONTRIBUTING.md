@@ -213,9 +213,9 @@ All changes target `main`. The plugin is **one natively cross-platform tree** (W
 
 ### 2. Install the complete source set / 安装完整源码套件
 
-Requires Node.js and a DSH kernel within the ranges declared in `package.json`'s `engines` (the 0.2 and 0.3 lines qualify), plus pnpm. Enter the checkout directory and completely close the target application. Use the target host's actual DSH data directory, not an assumed `~/.dsh`.
+Requires Node.js and a DSH kernel within the ranges declared in `package.json`'s `engines` (the 0.1 line from `0.1.0-rc.2`, plus the 0.2 and 0.3 lines qualify), plus pnpm. Enter the checkout directory and completely close the target application. Use the target host's actual DSH data directory, not an assumed `~/.dsh`.
 
-要求 Node.js 与 DSH 内核都落在 `package.json` 的 `engines` 声明内（0.2 线与 0.3 线可装），另需 pnpm。进入插件目录，先完全退出目标宿主，并确认该宿主实际使用的 DSH 数据目录。
+要求 Node.js 与 DSH 内核都落在 `package.json` 的 `engines` 声明内（0.1 线自 `0.1.0-rc.2` 起，0.2 线与 0.3 线可装），另需 pnpm。进入插件目录，先完全退出目标宿主，并确认该宿主实际使用的 DSH 数据目录。
 
 ```sh
 node scripts/install-source.mjs --profile desktop --dsh-home "<目标 DSH 数据目录>" --app-closed
