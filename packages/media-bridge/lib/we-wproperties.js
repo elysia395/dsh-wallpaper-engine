@@ -1,6 +1,7 @@
 /**
  * we-wproperties.js — 只读导入 Wallpaper Engine 安装目录 `config.json` 里的
- * **用户当前属性值**（`wproperties.<壁纸路径>.<MonitorN>.<属性名>`）。
+ * **用户当前属性值**（`wproperties.<壁纸路径>.<MonitorN>.<属性名>`）与
+ * **用户命名预设**（`<profile>.general.wpresets.<壁纸主文件>.presets`）。
  *
  * 与 `project.json` 的 `general.properties` 的区别（这也是 的全部动机）：
  *   · `project.json` 存作者导出的**默认值**；
@@ -13,7 +14,11 @@
  *     （返回 `{ ok:false, reason }`，绝不抛）；
  *   · 壁纸路径按归一化后比较（小写 + 正斜杠 + 去尾斜杠），容忍 `\\?\` 前缀与相对后缀；
  *   · Monitor 选择：`Monitor0` 优先，其次按数字最小的 `MonitorN`；
- *   · 返回值只含标量（数字 / 字符串 / 布尔），对象/数组值跳过（WE 里不是属性值）。
+ *   · 返回值只含标量（数字 / 字符串 / 布尔），对象/数组值跳过（WE 里不是属性值）；
+ *   · 预设：`<profile>.general.wpresets.<壁纸主文件>.presets`，值是
+ *     `[{ name, properties }]`；键是**壁纸主文件的绝对路径**（不是壁纸目录），
+ *     数组顺序即 WE 里的预设顺序；`general.wpresets` 在第一次保存预设前整个键不存在。
+ *     返回的 `name` 是展示名（同名项追加序号、空名回退 `Preset N`），不改 WE 数据。
  *
  * 为什么自足实现而不复用主包 `lib/steam-discovery.js`：本文件在
  * `packages/media-bridge/`（S5c 出户之后子包不得 import 主包），而路由自己本来就在
@@ -119,6 +124,92 @@ export function extractWProperties(config, absWallpaperDir) {
       values[propName] = raw;
     }
     return { ok: true, values, monitor, profile, matchedKey: key, monitors };
+  }
+  return { ok: false, reason: 'no-match' };
+}
+
+/**
+ * 在 `{壁纸主文件: {presets: [...]}}` 里找这张壁纸的键（精确优先，其次路径后缀）。
+ * 与 `findWallpaperKey` 的区别：这里的目标通常是**主文件**，而 `wpresets` 的键也是主文件；
+ * 仍保留后缀比较，兼容相对路径 / 不同大小写 / 斜杠方向的配置。
+ */
+function findPresetKey(map, absWallpaperFile) {
+  const want = normPath(absWallpaperFile);
+  if (!want || !map || typeof map !== 'object') return null;
+  let suffixHit = null;
+  for (const key of Object.keys(map)) {
+    const k = normPath(key);
+    if (!k) continue;
+    if (k === want) return key;
+    if (suffixHit === null && (want.endsWith('/' + k) || k.endsWith('/' + want))) suffixHit = key;
+  }
+  return suffixHit;
+}
+
+/**
+ * 从已解析的 WE `config.json` 里取这张壁纸的命名预设（只读）。
+ *
+ * @param config WE `config.json` 解析后的对象
+ * @param absWallpaperFile 壁纸主文件绝对路径（`/props` 路由里 `mediaMap.get(token)` 的值）
+ * @returns {{ok:boolean, presets?:Array<{name:string, properties:object}>, profile?:string, matchedKey?:string, reason?:string}}
+ */
+export function extractWPresets(config, absWallpaperFile) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return { ok: false, reason: 'no-config' };
+  const maps = [];
+  // 形态 3（旧 / 扁平）：顶层直接 wpresets
+  if (config.wpresets && typeof config.wpresets === 'object') {
+    maps.push({ profile: '', map: config.wpresets });
+  }
+  // 形态 1 / 2：每个 profile 下 wpresets（或在 general.wpresets 里）
+  for (const [name, profile] of Object.entries(config)) {
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) continue;
+    if (name === 'wpresets') continue;
+    if (profile.wpresets && typeof profile.wpresets === 'object') {
+      maps.push({ profile: name, map: profile.wpresets });
+    }
+    const general = profile.general;
+    if (general && typeof general === 'object' && general.wpresets && typeof general.wpresets === 'object') {
+      maps.push({ profile: name, map: general.wpresets });
+    }
+  }
+  if (maps.length === 0) return { ok: false, reason: 'no-wpresets' };
+  for (const { profile, map } of maps) {
+    const key = findPresetKey(map, absWallpaperFile);
+    if (!key) continue;
+    const entry = map[key];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !Array.isArray(entry.presets)) continue;
+    const entries = [];
+    for (const raw of entry.presets) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+      const props = raw.properties;
+      if (!props || typeof props !== 'object' || Array.isArray(props)) continue;
+      const properties = {};
+      for (const [propName, value] of Object.entries(props)) {
+        if (value === null || value === undefined) continue;
+        const t = typeof value;
+        if (t !== 'string' && t !== 'number' && t !== 'boolean') continue;
+        properties[propName] = value;
+      }
+      const rawName = typeof raw.name === 'string' ? raw.name.trim() : '';
+      entries.push({ rawName, properties });
+    }
+    // 同名预设只靠名字分不清（issue #402）：同名项显示成「名字 + 序号」；只改展示名，
+    // 不写回 WE。空名继续用 `Preset N` 兜底（与既有行为一致）。
+    const nameCounts = new Map();
+    for (const { rawName } of entries) {
+      if (rawName) nameCounts.set(rawName, (nameCounts.get(rawName) || 0) + 1);
+    }
+    const seen = new Map();
+    const presets = entries.map(({ rawName, properties }, i) => {
+      if (!rawName) return { name: `Preset ${i + 1}`, properties };
+      if (nameCounts.get(rawName) > 1) {
+        const n = (seen.get(rawName) || 0) + 1;
+        seen.set(rawName, n);
+        return { name: `${rawName} (${n})`, properties };
+      }
+      return { name: rawName, properties };
+    });
+    return { ok: true, presets, profile, matchedKey: key };
   }
   return { ok: false, reason: 'no-match' };
 }
@@ -247,4 +338,39 @@ export function readWeConfigValues(absWallpaperDir, opts = {}) {
     return { ...picked, path: p };
   }
   return { ok: false, reason: sawBad ? 'unreadable' : 'no-match' };
+}
+
+/**
+ * 读这张壁纸在 WE 里的命名预设（只读）。
+ *
+ * @param absWallpaperFile 壁纸主文件绝对路径（不是壁纸目录：`wpresets` 的键是主文件）
+ * @param {{env?: {DSH_WE_STEAM_ROOT?: string}, configPaths?: string[]}} [opts] `{ env, configPaths }`（测试注入；`configPaths` 给了就不再探测安装根）
+ * @returns {{ok:boolean, presets?:Array<{name:string, properties:object}>, profile?:string, matchedKey?:string, reason?:string, path?:string}}
+ */
+export function readWePresets(absWallpaperFile, opts = {}) {
+  const env = opts.env || (typeof process !== 'undefined' ? process.env : {});
+  const paths = Array.isArray(opts.configPaths)
+    ? opts.configPaths.slice()
+    : candidateConfigPaths(absWallpaperFile, env);
+  if (paths.length === 0) return { ok: false, reason: 'no-install' };
+  let sawBad = false;
+  let sawNoPresets = false;
+  let emptyHit = null;
+  for (const p of paths) {
+    const config = readJsonCached(p);
+    if (config === null) { sawBad = true; continue; }
+    const picked = extractWPresets(config, absWallpaperFile);
+    if (picked.ok) {
+      if (picked.presets.length > 0) return { ...picked, path: p };
+      if (emptyHit === null) emptyHit = { ...picked, path: p };
+      continue;
+    }
+    if (picked.reason === 'no-match') continue;
+    if (picked.reason === 'no-wpresets') { sawNoPresets = true; continue; }
+    return { ...picked, path: p };
+  }
+  if (emptyHit) return emptyHit;
+  if (sawBad) return { ok: false, reason: 'unreadable' };
+  if (sawNoPresets) return { ok: false, reason: 'no-wpresets' };
+  return { ok: false, reason: 'no-match' };
 }

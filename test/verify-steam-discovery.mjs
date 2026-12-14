@@ -23,10 +23,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createSteamDiscoveryKit } from '../lib/steam-discovery.js';
 import {
   candidateConfigPaths,
+  extractWPresets,
   extractWProperties,
   libraryFoldersFromVdf,
   normPath,
   readWeConfigValues,
+  readWePresets,
 } from '../packages/media-bridge/lib/we-wproperties.js';
 import { freshDir } from './tools/fresh-dir.mjs';
 
@@ -579,6 +581,97 @@ section('G. #341 we-wproperties（WE 安装根 config.json 的只读提取）');
     !gReadMiss.ok && gReadMiss.reason === 'no-match'
     && !gReadNoFile.ok && gReadNoFile.reason === 'unreadable',
     (gReadMiss.ok ? 'ok' : gReadMiss.reason) + ' · ' + (gReadNoFile.ok ? 'ok' : gReadNoFile.reason));
+
+  // ── G11–G13：#402 WE「您的预设」只读提取 ─────────────────────────────────────
+  // 实测落点（WE 2.8.42）：`<profile>.general.wpresets.<壁纸主文件>.presets` 是
+  // `[{ name, properties }]`；键是主文件、不是目录。这里同时钉住扁平形态与负对照。
+  const gFile = join(gWallDir, 'scene.pkg');
+  const gPresetCfg = {
+    profile: {
+      general: {
+        wpresets: {
+          [normPath(gFile)]: {
+            presets: [
+              { name: 'A', properties: { clock: true, size: 'large', nested: { a: 1 }, list: [1] } },
+              { name: '  ', properties: { clock: false } },
+            ],
+          },
+        },
+      },
+    },
+  };
+  const gPreset = extractWPresets(gPresetCfg, gFile);
+  check('G11 预设提取：`general.wpresets.<主文件>.presets` 按序返回 name/properties；只留标量；空名回退',
+    gPreset.ok && gPreset.profile === 'profile' && gPreset.presets.length === 2
+    && gPreset.presets[0].name === 'A' && gPreset.presets[0].properties.clock === true
+    && gPreset.presets[0].properties.size === 'large'
+    && !('nested' in gPreset.presets[0].properties) && !('list' in gPreset.presets[0].properties)
+    && gPreset.presets[1].name === 'Preset 2' && gPreset.presets[1].properties.clock === false,
+    JSON.stringify(gPreset));
+
+  const gFlatPreset = extractWPresets({ wpresets: { [gFile]: { presets: [{ name: 'flat', properties: { a: 1 } }] } } }, gFile);
+  check('G11b 扁平 `wpresets` 形态（旧 / 便携安装）也能读',
+    gFlatPreset.ok && gFlatPreset.profile === '' && gFlatPreset.presets[0].name === 'flat',
+    JSON.stringify(gFlatPreset));
+
+  // 同名 / 空名（issue #402）：重名必须给「名字 + 序号」，否则下拉里分不清选的是哪一份。
+  const gDupPreset = extractWPresets({
+    profile: {
+      general: {
+        wpresets: {
+          [gFile]: {
+            presets: [
+              { name: '夜读', properties: { a: 1 } },
+              { name: '夜读', properties: { a: 2 } },
+              { name: '白天', properties: { a: 3 } },
+              { name: '  ', properties: { a: 4 } },
+            ],
+          },
+        },
+      },
+    },
+  }, gFile);
+  check('G11c 同名预设显示成「名字 + 序号」；唯一名和空名兜底不受影响，数组顺序不变',
+    gDupPreset.ok && gDupPreset.presets.map((p) => p.name).join('|') === '夜读 (1)|夜读 (2)|白天|Preset 4'
+    && gDupPreset.presets[1].properties.a === 2,
+    gDupPreset.ok ? gDupPreset.presets.map((p) => p.name).join('|') : JSON.stringify(gDupPreset));
+
+  const gPresetNegs = [
+    ['config 无 wpresets', extractWPresets({ p1: { general: {} } }, gFile), 'no-wpresets'],
+    ['无这张壁纸', extractWPresets({ p1: { general: { wpresets: { 'C:/other/999': { presets: [] } } } } }, gFile), 'no-match'],
+    ['config 非对象', extractWPresets([1, 2], gFile), 'no-config'],
+  ];
+  check('G12 负对照：无 wpresets / 无匹配 / 坏结构给出可区分原因，绝不抛',
+    gPresetNegs.every(([, r, want]) => !r.ok && r.reason === want),
+    gPresetNegs.map(([n, r]) => n + '=' + (r.ok ? 'ok' : r.reason)).join(' · '));
+
+  const gPresetConfig = join(gTmp, 'preset-config.json');
+  const gPresetBody = JSON.stringify({
+    profile: { general: { wpresets: { [normPath(gFile)]: { presets: [{ name: 'P1', properties: { clock: true } }] } } } },
+  });
+  writeFileSync(gPresetConfig, gPresetBody, 'utf8');
+  const gReadPresets = readWePresets(gFile, { configPaths: [gPresetConfig] });
+  check('G13 端到端：`readWePresets` 读主文件键、返回预设；读不写 WE 文件',
+    gReadPresets.ok && gReadPresets.presets.length === 1
+    && gReadPresets.presets[0].name === 'P1' && gReadPresets.presets[0].properties.clock === true
+    && readFileSync(gPresetConfig, 'utf8') === gPresetBody,
+    JSON.stringify(gReadPresets));
+
+  // 多候选 config：前一份存在但没有 wpresets / 只命中空数组，不得遮住后面真正有预设的那份。
+  const gNoPresetConfig = join(gTmp, 'preset-config-no-field.json');
+  writeFileSync(gNoPresetConfig, JSON.stringify({ profile: { general: {} } }), 'utf8');
+  const gEmptyPresetConfig = join(gTmp, 'preset-config-empty-array.json');
+  writeFileSync(gEmptyPresetConfig, JSON.stringify({
+    profile: { general: { wpresets: { [normPath(gFile)]: { presets: [] } } } },
+  }), 'utf8');
+  const gReadSkipNoField = readWePresets(gFile, { configPaths: [gNoPresetConfig, gPresetConfig] });
+  const gReadSkipEmpty = readWePresets(gFile, { configPaths: [gEmptyPresetConfig, gPresetConfig] });
+  const gReadNoFieldOnly = readWePresets(gFile, { configPaths: [gNoPresetConfig] });
+  check('G13b 候选回退：前一份没有 wpresets 或只命中空数组 ⇒ 继续读后面的预设；只有空配置 ⇒ no-wpresets',
+    gReadSkipNoField.ok && gReadSkipNoField.presets[0].name === 'P1'
+    && gReadSkipEmpty.ok && gReadSkipEmpty.presets[0].name === 'P1'
+    && !gReadNoFieldOnly.ok && gReadNoFieldOnly.reason === 'no-wpresets',
+    [gReadSkipNoField, gReadSkipEmpty, gReadNoFieldOnly].map((r) => r.ok ? 'ok' : r.reason).join(' · '));
 }
 
 section('F. 覆盖面地板');

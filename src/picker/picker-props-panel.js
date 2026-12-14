@@ -9,11 +9,12 @@
  * 契约（构建期由 scripts/build-client.mjs 内联进 bundle 的工厂作用域，"外部作用域" =
  * 同一 prelude / src/client.js 的顶层）：
  *   · 渲染器**只从一个参数取外界**：`(ctx)` —— 解构出 `open/token/loading/error/props/…`
- *     （对应组件侧的 `propsState.props/loading/error`）与三个回调
- *     （`ensureDefs` / `onPropInput` / `onReset`，对应 `loadUserPropDefs` / `onUserPropInput`
- *     / `resetUserProps`）。
+ *     （对应组件侧的 `propsState.props/loading/error`）与五个回调
+ *     （`ensureDefs` / `onPropInput` / `onReset` / `onImportWe` / `onImportWePreset`，
+ *     对应 `loadUserPropDefs` / `onUserPropInput` / `resetUserProps` /
+ *     `importUserPropsFromWe` / `importUserPropsFromWePreset`）。
  *   · ctx 由 src/client.js 在**调用点**就地组装（见那里那次 `renderPickerPropsPanel({...})`）：
- *     面板状态（开关 / token / 加载态 / 错误 / 属性表 / 实时渲染是否接管）+ 三个回调。
+ *     面板状态（开关 / token / 加载态 / 错误 / 属性表 / 实时渲染是否接管）+ 五个回调。
  *     **多传字段无害，漏传会当场 ReferenceError**（守卫会抓住）—— 刻意选的失败方式：
  *     响亮且可定位。
  *   · 面板状态与「改一个属性」的动作仍住在 src/client.js（属处理器层）：本渲染器**不写
@@ -30,7 +31,7 @@
  */
 
   function renderPickerPropsPanel(ctx) {
-    const { open, token, loading, error, props, sceneLiveActive, source, we, ensureDefs, onPropInput, onReset, onImportWe } = ctx;
+    const { open, token, loading, error, props, sceneLiveActive, source, we, wePresets, ensureDefs, onPropInput, onReset, onImportWe, onImportWePreset } = ctx;
     if (!open) return null;
     // 没有 token ⇒ 不画。两个壳都不存在"开关开着却没有 token"的常态：侧栏那支由调用点的
     // 门保证（`userPropsPanelOpen() && propsAvailable`），而清掉壁纸时 `onClear` 会把开关
@@ -75,6 +76,9 @@
       : we.labels.length > 6
         ? weT("将导入：{list} 等 {count} 项", { list: weList, count: we.count })
         : weT("将导入：{list}", { list: weList });
+    // WE 里保存的命名预设：空表整块不渲染（不是空下拉）；stale（换壁纸途中，
+    // propsState 还是上一张的）时也不渲染 —— 否则会把上一张的预设写进上一张的 token。
+    const canPreset = Boolean(!stale && wePresets && wePresets.length && onImportWePreset);
     return React.createElement("div", { className: "we-picker__props" },
       React.createElement("div", { className: "we-picker__props-head" },
         React.createElement("span", { className: "we-picker__props-title" }, weT("壁纸属性")),
@@ -90,6 +94,19 @@
           disabled: !props.some((p) => p.overridden),
         }, weT("恢复默认")),
       ),
+      // WE 里保存的命名预设：只在真的有预设时出现（空表整块不渲染，避免空下拉）。
+      canPreset && React.createElement("select", {
+        className: "we-picker__props-select we-picker__props-preset",
+        value: "",
+        title: weT("从 WE 预设加载"),
+        onChange: (e) => {
+          const raw = e && e.target ? String(e.target.value) : "";
+          const i = raw === "" ? -1 : Number(raw);
+          if (Number.isInteger(i) && i >= 0 && i < wePresets.length) onImportWePreset(wePresets[i]);
+        },
+      },
+      React.createElement("option", { value: "" }, weT("从 WE 预设加载…")),
+      wePresets.map((p, i) => React.createElement("option", { key: p.name + ":" + i, value: String(i) }, p.name))),
       // 实时渲染没接管时改动不会立刻可见 —— 明说，免得以为面板坏了
       !sceneLiveActive && React.createElement("div", { className: "we-picker__props-hint" },
         weT("实时渲染当前未接管（静态帧 / 兼容模式），改动会在下次实时渲染时生效。")),
@@ -192,6 +209,11 @@
         .map((o, i) => React.createElement("option", { key: i, value: o.value }, o.label)));
     } else {
       control = React.createElement("input", {
+        // 这是非受控输入（defaultValue）：用户编辑过之后，只改 defaultValue 不会刷新
+        // DOM 的 value。外部导入（WE 当前值 / 命名预设 / 恢复默认）会改 p.value ——
+        // 让 key 跟随值，外部值变化时重挂载输入框，避免界面还显示旧文本、失焦又把它
+        // 写回覆盖掉刚导入的值。输入过程中 p.value 不变，所以不会打断打字。
+        key: "text:" + (typeof p.value === "string" ? p.value : ""),
         type: "text", className: "we-picker__props-text",
         defaultValue: typeof p.value === "string" ? p.value : "",
         // 文本类不做逐键热更新（每敲一下都跑一遍壁纸的属性处理太重），也**不能**拿 React

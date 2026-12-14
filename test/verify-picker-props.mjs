@@ -978,6 +978,69 @@ console.log('\n9. WE 当前值只读导入（issue #341）');
   check('负对照：WE 值与面板一致 ⇒ 不出按钮', !importButton(tree));
 }
 
+console.log('\n9b. WE 命名预设只读导入（issue #402）');
+{
+  // 回到 A，并强制重拉一次（与上一节同一手法：关再开）。
+  openModal(tree); tree = render();
+  pickCard(tree, '网页壁纸 A');
+  tree = render();
+  closeModal(tree); tree = render();
+  const toggle = () => { propsEntry(tree).props.onClick(); tree = render(); };
+  const presetSelect = (t) => findByClass(t, 'we-picker__props-preset');
+  const PRESET_DEFS = [
+    { name: 'bgcolor', ptype: 'color', text: '背景颜色', order: 0, value: '0.1 0.2 0.3', default: '0 0 0', overridden: false },
+    { name: 'speed', ptype: 'slider', text: '速度', order: 1, value: 1.5, default: 1, overridden: false, min: 0, max: 4, step: 0.1, precision: 1 },
+    { name: 'glow', ptype: 'bool', text: '发光', order: 2, value: false, default: false, overridden: false },
+    { name: 'mode', ptype: 'combo', text: '模式', order: 3, value: 2, default: 1, overridden: false,
+      options: [{ label: '慢', value: 1 }, { label: '快', value: 2 }] },
+    { name: 'note', ptype: 'textinput', text: '备注', order: 4, value: '旧文本', default: '', overridden: false },
+  ];
+  propsBody = {
+    ok: true, token: PROPS_TOKEN, props: PRESET_DEFS, overrides: {}, hasProject: true,
+    wePresets: {
+      ok: true,
+      presets: [
+        { name: '夜读', properties: { bgcolor: '0 0 1', speed: '3', glow: 'true', mode: 1, note: '夜读文本' } },
+        { name: '白天', properties: { bgcolor: '1 1 1' } },
+      ],
+    },
+  };
+  toggle(); toggle();
+  await sleep(0);
+  tree = render();
+  const sel = presetSelect(tree);
+  check('有预设时出现「从 WE 预设加载」下拉，选项 = 预设名',
+    Boolean(sel) && String(textUnder(sel)).includes('夜读'),
+    sel ? String(textUnder(sel)) : 'missing');
+  // 前置：先像用户那样手改一次文本属性 —— 非受控输入此时已有用户草稿（DOM 已 dirty）。
+  let noteInput = controlIn(rowByLabel(tree, '备注'), 'we-picker__props-text');
+  if (noteInput) noteInput.props.onBlur({ target: { value: '手改旧文本' } });
+  flushPersist();
+  tree = render();
+  check('前置：文本框手改已落盘（随后选预设必须覆盖这份草稿）',
+    (persistedUserProps()[PROPS_TOKEN] || {}).note === '手改旧文本');
+  const selAfterEdit = presetSelect(tree);
+  if (selAfterEdit) selAfterEdit.props.onChange({ target: { value: '0' } });
+  flushPersist();
+  tree = render();
+  const saved = (persistedUserProps()[PROPS_TOKEN] || {});
+  check('选中预设后落盘：预设 properties 写进 userProps（slider 字符串→数字；与默认同值的不写；文本覆盖手改值）',
+    saved.bgcolor === '0 0 1' && saved.speed === 3 && saved.glow === true && saved.note === '夜读文本'
+    && !('mode' in saved),
+    JSON.stringify(saved));
+  noteInput = controlIn(rowByLabel(tree, '备注'), 'we-picker__props-text');
+  check('选预设后文本输入框按新值重挂载（key 跟随值），不会继续显示/回写手改旧文本',
+    !!noteInput && noteInput.props.defaultValue === '夜读文本' && noteInput.props.key === 'text:夜读文本',
+    noteInput ? JSON.stringify({ key: noteInput.props.key, defaultValue: noteInput.props.defaultValue }) : 'missing');
+
+  // 负对照：一个预设都没有 ⇒ 整块不渲染（不是空下拉）。
+  propsBody = { ok: true, token: PROPS_TOKEN, props: PRESET_DEFS, overrides: {}, hasProject: true, wePresets: { ok: true, presets: [] } };
+  toggle(); toggle();
+  await sleep(0);
+  tree = render();
+  check('负对照：没有预设 ⇒ 下拉整块不渲染（不是空下拉）', !presetSelect(tree));
+}
+
 console.log('\n10. 清掉壁纸 ⇒ 面板收起（不留一个挂在开关上的空面板）');
 {
   // 内联设计下的对应不变量：清掉当前壁纸后，`sel.propsUrl` 随之消失 —— 面板必须跟着

@@ -288,6 +288,8 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
     background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.18)); color: inherit;
   }
+  /* WE 命名预设下拉（#402）：面板级一行，不在属性行里 —— 撑满宽度、与标题拉开一点。 */
+  .we-picker__props-preset { display: block; width: 100%; margin: 6px 0 2px; }
 
   /* Refined range sliders: thin track + circular brand ring thumb. */
   .we-picker__slider {

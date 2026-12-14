@@ -5,10 +5,13 @@
  * `general.properties`），当前生效值是多少（默认值 ⊎ 本机覆盖值），以及
  * `file` / `directory` 类属性可选的候选文件。
  *
- * 另带一份**只读**的 `we`：WE 安装根 `config.json` 里这张壁纸的用户
- * 当前值（`wproperties.<路径>.<MonitorN>.*`），供面板「从 WE 导入当前值」。它**不参与**
- * 上面的默认值/覆盖值合并 —— 导入是用户的显式动作，落进 `userProps` 后才生效。
- * 读不到（没装 WE / 没这张壁纸 / 坏 JSON）就给 `{ ok:false, reason }`，不影响本族其余部分。
+ * 另带两份**只读**的 WE 数据（都不参与上面的默认值/覆盖值合并 —— 导入是用户的
+ * 显式动作，落进 `userProps` 后才生效）：
+ *   · `we`：这张壁纸的用户当前值（`wproperties.<路径>.<MonitorN>.*`），供「从 WE 导入当前值」；
+ *   · `wePresets`：这张壁纸在 WE 里保存的命名预设
+ *     （`<profile>.general.wpresets.<壁纸主文件>.presets`），供「从 WE 预设加载」。
+ * 读不到（没装 WE / 没这张壁纸 / 没保存过预设 / 坏 JSON）就给 `{ ok:false, reason }`，
+ * 不影响本族其余部分。
  *
  * **写入不在这一族** —— 覆盖值随设置一起 `PUT /settings`（`userProps` 键，按 token 存标量），
  * 与其它设置共用同一套持久化与白名单校验；刷新 / 重启后依旧生效。把这层"读在这里、写在那里"
@@ -33,7 +36,7 @@
  */
 
 import { dirname } from 'node:path';
-import { readWeConfigValues } from '../we-wproperties.js';
+import { readWeConfigValues, readWePresets } from '../we-wproperties.js';
 import { readProjectJsonCached, readDirEntriesCached } from '../props-cache.js';
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
@@ -86,7 +89,11 @@ export function registerPropsRoutes(webServer, c) {
       // 读不到只是这一项缺席：绝不因此让面板/路由失败。
       let we;
       try { we = readWeConfigValues(dir); } catch { we = { ok: false, reason: 'unexpected' }; }
-      json(200, { ok: true, token, props, overrides, hasProject: Boolean(pj), we });
+      // 同一份 config.json 里这张壁纸的命名预设（`general.wpresets.<主文件>.presets`）。
+      // 键是主文件绝对路径，正好是 mediaMap 的 token 对应值（abs），不是 dir。
+      let wePresets;
+      try { wePresets = readWePresets(abs); } catch { wePresets = { ok: false, reason: 'unexpected' }; }
+      json(200, { ok: true, token, props, overrides, hasProject: Boolean(pj), we, wePresets });
     },
   }));
 }

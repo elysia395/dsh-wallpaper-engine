@@ -715,6 +715,13 @@ writeFileSync(join(fixtureRoot, 'config.json'), JSON.stringify({
       wproperties: {
         [webDir.toUpperCase()]: { Monitor0: { color0: '0 0 1', fpslock: 'false', size: 1.75 } },
       },
+      // issue #402：同一份 config.json 里的命名预设。键是**壁纸主文件**（index.html），
+      // 不是壁纸目录；路由用 mediaMap 的绝对文件路径去匹配。
+      wpresets: {
+        [join(webDir, 'index.html').toUpperCase()]: {
+          presets: [{ name: '夜读', properties: { color0: '0 0 1', fpslock: 'false', size: 1.75 } }],
+        },
+      },
     },
   },
 }), 'utf8');
@@ -1352,6 +1359,13 @@ console.log('Level C5 — 壁纸属性解析 / 覆盖值 → HTML 种子');
   check('`we` 不参与默认值/覆盖值合并（覆盖表仍然为空，面板值仍是 project.json 默认值）',
     Object.keys(pdata.overrides || {}).length === 0 && byName.color0.value === '1 0 0',
     'overrides=' + JSON.stringify(pdata.overrides || {}));
+  // issue #402：命名预设同样只读带出；键是主文件（index.html），按路径归一匹配。
+  check('`wePresets`：只读带出 WE 里这张壁纸保存的命名预设（键=主文件、按路径归一匹配）',
+    Boolean(pdata.wePresets) && pdata.wePresets.ok === true
+    && Array.isArray(pdata.wePresets.presets) && pdata.wePresets.presets.length === 1
+    && pdata.wePresets.presets[0].name === '夜读'
+    && pdata.wePresets.presets[0].properties.color0 === '0 0 1',
+    pdata.wePresets ? JSON.stringify(pdata.wePresets) : 'missing');
   check('slider 带 min/max/step/precision',
     byName.size && byName.size.min === 0 && byName.size.max === 2 && byName.size.step === 0.05 && byName.size.precision === 2);
   check('combo 选项保留声明类型（数字 / 字符串混用）',
