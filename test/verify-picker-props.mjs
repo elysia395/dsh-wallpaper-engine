@@ -993,13 +993,14 @@ console.log('\n9b. WE 命名预设只读导入（issue #402）');
     { name: 'glow', ptype: 'bool', text: '发光', order: 2, value: false, default: false, overridden: false },
     { name: 'mode', ptype: 'combo', text: '模式', order: 3, value: 2, default: 1, overridden: false,
       options: [{ label: '慢', value: 1 }, { label: '快', value: 2 }] },
+    { name: 'note', ptype: 'textinput', text: '备注', order: 4, value: '旧文本', default: '', overridden: false },
   ];
   propsBody = {
     ok: true, token: PROPS_TOKEN, props: PRESET_DEFS, overrides: {}, hasProject: true,
     wePresets: {
       ok: true,
       presets: [
-        { name: '夜读', properties: { bgcolor: '0 0 1', speed: '3', glow: 'true', mode: 1 } },
+        { name: '夜读', properties: { bgcolor: '0 0 1', speed: '3', glow: 'true', mode: 1, note: '夜读文本' } },
         { name: '白天', properties: { bgcolor: '1 1 1' } },
       ],
     },
@@ -1011,13 +1012,26 @@ console.log('\n9b. WE 命名预设只读导入（issue #402）');
   check('有预设时出现「从 WE 预设加载」下拉，选项 = 预设名',
     Boolean(sel) && String(textUnder(sel)).includes('夜读'),
     sel ? String(textUnder(sel)) : 'missing');
-  if (sel) sel.props.onChange({ target: { value: '0' } });
+  // 前置：先像用户那样手改一次文本属性 —— 非受控输入此时已有用户草稿（DOM 已 dirty）。
+  let noteInput = controlIn(rowByLabel(tree, '备注'), 'we-picker__props-text');
+  if (noteInput) noteInput.props.onBlur({ target: { value: '手改旧文本' } });
+  flushPersist();
+  tree = render();
+  check('前置：文本框手改已落盘（随后选预设必须覆盖这份草稿）',
+    (persistedUserProps()[PROPS_TOKEN] || {}).note === '手改旧文本');
+  const selAfterEdit = presetSelect(tree);
+  if (selAfterEdit) selAfterEdit.props.onChange({ target: { value: '0' } });
   flushPersist();
   tree = render();
   const saved = (persistedUserProps()[PROPS_TOKEN] || {});
-  check('选中预设后落盘：预设 properties 写进 userProps（slider 字符串→数字；与默认同值的不写）',
-    saved.bgcolor === '0 0 1' && saved.speed === 3 && saved.glow === true && !('mode' in saved),
+  check('选中预设后落盘：预设 properties 写进 userProps（slider 字符串→数字；与默认同值的不写；文本覆盖手改值）',
+    saved.bgcolor === '0 0 1' && saved.speed === 3 && saved.glow === true && saved.note === '夜读文本'
+    && !('mode' in saved),
     JSON.stringify(saved));
+  noteInput = controlIn(rowByLabel(tree, '备注'), 'we-picker__props-text');
+  check('选预设后文本输入框按新值重挂载（key 跟随值），不会继续显示/回写手改旧文本',
+    !!noteInput && noteInput.props.defaultValue === '夜读文本' && noteInput.props.key === 'text:夜读文本',
+    noteInput ? JSON.stringify({ key: noteInput.props.key, defaultValue: noteInput.props.defaultValue }) : 'missing');
 
   // 负对照：一个预设都没有 ⇒ 整块不渲染（不是空下拉）。
   propsBody = { ok: true, token: PROPS_TOKEN, props: PRESET_DEFS, overrides: {}, hasProject: true, wePresets: { ok: true, presets: [] } };

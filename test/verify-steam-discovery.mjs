@@ -614,6 +614,28 @@ section('G. #341 we-wproperties（WE 安装根 config.json 的只读提取）');
     gFlatPreset.ok && gFlatPreset.profile === '' && gFlatPreset.presets[0].name === 'flat',
     JSON.stringify(gFlatPreset));
 
+  // 同名 / 空名（issue #402）：重名必须给「名字 + 序号」，否则下拉里分不清选的是哪一份。
+  const gDupPreset = extractWPresets({
+    profile: {
+      general: {
+        wpresets: {
+          [gFile]: {
+            presets: [
+              { name: '夜读', properties: { a: 1 } },
+              { name: '夜读', properties: { a: 2 } },
+              { name: '白天', properties: { a: 3 } },
+              { name: '  ', properties: { a: 4 } },
+            ],
+          },
+        },
+      },
+    },
+  }, gFile);
+  check('G11c 同名预设显示成「名字 + 序号」；唯一名和空名兜底不受影响，数组顺序不变',
+    gDupPreset.ok && gDupPreset.presets.map((p) => p.name).join('|') === '夜读 (1)|夜读 (2)|白天|Preset 4'
+    && gDupPreset.presets[1].properties.a === 2,
+    gDupPreset.ok ? gDupPreset.presets.map((p) => p.name).join('|') : JSON.stringify(gDupPreset));
+
   const gPresetNegs = [
     ['config 无 wpresets', extractWPresets({ p1: { general: {} } }, gFile), 'no-wpresets'],
     ['无这张壁纸', extractWPresets({ p1: { general: { wpresets: { 'C:/other/999': { presets: [] } } } } }, gFile), 'no-match'],
@@ -634,6 +656,22 @@ section('G. #341 we-wproperties（WE 安装根 config.json 的只读提取）');
     && gReadPresets.presets[0].name === 'P1' && gReadPresets.presets[0].properties.clock === true
     && readFileSync(gPresetConfig, 'utf8') === gPresetBody,
     JSON.stringify(gReadPresets));
+
+  // 多候选 config：前一份存在但没有 wpresets / 只命中空数组，不得遮住后面真正有预设的那份。
+  const gNoPresetConfig = join(gTmp, 'preset-config-no-field.json');
+  writeFileSync(gNoPresetConfig, JSON.stringify({ profile: { general: {} } }), 'utf8');
+  const gEmptyPresetConfig = join(gTmp, 'preset-config-empty-array.json');
+  writeFileSync(gEmptyPresetConfig, JSON.stringify({
+    profile: { general: { wpresets: { [normPath(gFile)]: { presets: [] } } } },
+  }), 'utf8');
+  const gReadSkipNoField = readWePresets(gFile, { configPaths: [gNoPresetConfig, gPresetConfig] });
+  const gReadSkipEmpty = readWePresets(gFile, { configPaths: [gEmptyPresetConfig, gPresetConfig] });
+  const gReadNoFieldOnly = readWePresets(gFile, { configPaths: [gNoPresetConfig] });
+  check('G13b 候选回退：前一份没有 wpresets 或只命中空数组 ⇒ 继续读后面的预设；只有空配置 ⇒ no-wpresets',
+    gReadSkipNoField.ok && gReadSkipNoField.presets[0].name === 'P1'
+    && gReadSkipEmpty.ok && gReadSkipEmpty.presets[0].name === 'P1'
+    && !gReadNoFieldOnly.ok && gReadNoFieldOnly.reason === 'no-wpresets',
+    [gReadSkipNoField, gReadSkipEmpty, gReadNoFieldOnly].map((r) => r.ok ? 'ok' : r.reason).join(' · '));
 }
 
 section('F. 覆盖面地板');

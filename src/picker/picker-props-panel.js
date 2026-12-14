@@ -209,6 +209,11 @@
         .map((o, i) => React.createElement("option", { key: i, value: o.value }, o.label)));
     } else {
       control = React.createElement("input", {
+        // 这是非受控输入（defaultValue）：用户编辑过之后，只改 defaultValue 不会刷新
+        // DOM 的 value。外部导入（WE 当前值 / 命名预设 / 恢复默认）会改 p.value ——
+        // 让 key 跟随值，外部值变化时重挂载输入框，避免界面还显示旧文本、失焦又把它
+        // 写回覆盖掉刚导入的值。输入过程中 p.value 不变，所以不会打断打字。
+        key: "text:" + (typeof p.value === "string" ? p.value : ""),
         type: "text", className: "we-picker__props-text",
         defaultValue: typeof p.value === "string" ? p.value : "",
         // 文本类不做逐键热更新（每敲一下都跑一遍壁纸的属性处理太重），也**不能**拿 React
