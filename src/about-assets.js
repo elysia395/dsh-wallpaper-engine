@@ -21,7 +21,7 @@ const ABOUT_REPO_URL = "https://github.com/elysia395/dsh-wallpaper-engine";
 const ABOUT_QR_QQ_PATH = "/about-qr/qq-group.png";
 const ABOUT_QR_DOUYIN_PATH = "/about-qr/douyin-group.png";
 
-// 「更新公告」一次弹窗的配图（v1.3.0 起：GitHub 求星插画，JPEG 720×720）：
+// 「更新公告」一次弹窗的配图（GitHub 求星插画，JPEG 720×720）：
 //   · 派生自 assets/about/update-notice-star-1254x1254.png（缩到 720px、JPEG q88）
 //   · 随包发布 lib/about/update-notice.jpg，由 /about-qr 路由族直出（同一白名单）
 //   · 版本换图 = 替换 lib/about/update-notice.jpg 的字节，路径与产物都不动（ETag 会变）。

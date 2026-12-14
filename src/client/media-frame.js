@@ -28,7 +28,7 @@ const WE_DRAW_MIN_INTERVAL_MS = 1000 / WE_DRAW_FPS_CAP - 0.5;
 /** 上一笔 drawImage 的时间戳；0 = 还没有首绘（首绘不许被节流吃掉）。 */
 let weLastDrawAt = 0;
 
-// ── 面板可见时的节能绘制档（#469）────────────────────────────────────────────
+// ── 面板可见时的节能绘制档────────────────────────────────────────────
 // 现场实测（Iris Xe 核显）：4K60 视频壁纸经本画布路径播放时 GPU 3D 已到 85%+
 // （VideoDecode 另有 ~40%），此时打开壁纸选择面板，面板的玻璃实时模糊合成 +
 // 缩略图解码把页面 rAF 从 44fps 再压到 32fps —— 用户感知"打开面板整页卡、FPS 暴跌"。
@@ -170,8 +170,8 @@ function weDrawTick() {
   const now = performance.now();
   // 首绘直接画；之后只画「距上一笔够一帧」的那些，其余帧只重挂回调。
   // 节流只决定「这一帧画不画」，rVFC / rAF 的重挂节奏不变（视频照常解码）。
-  // #411：软渲染再降一档（15fps）；硬件路径仍是 30fps 上限。
-  // #469：硬件路径上再按面板可见性取闸 —— 面板可见走 15fps 节能档（软渲染本就 15fps，
+  // 软渲染再降一档（15fps）；硬件路径仍是 30fps 上限。
+  // 硬件路径上再按面板可见性取闸 —— 面板可见走 15fps 节能档（软渲染本就 15fps，
   //   不叠加）。档位只影响「这一帧画不画」，见上方 WE_ECO_DRAW_FPS_CAP 的注释。
   const softRender = isSoftRenderThrottled();
   if (softRender) noteSoftRenderThrottle();
@@ -311,7 +311,7 @@ let mediaAudioInstalled = false;   // 音频桥当前是否已装进渲染页
 let mediaNpKey = "";
 let mediaFetchBusy = false;
 let mediaNpTick = 0;
-// #416：这条链路原来只有「帧还在不在」一个判据 —— 暂停 / 隐藏 / 被遮挡时照打 20Hz，
+// 这条链路不能只有「帧还在不在」一个判据 —— 暂停 / 隐藏 / 被遮挡时照打 20Hz，
 // 每拍都 touch() 给 media-bridge 续命，15 分钟的 idle-stop 于是永远到不了期。
 // 现在三样状态：消费者还在不在（早退）、宿主有没有可用采集（running=false 时降 1Hz）、
 // 以及桥态 / 场景身份（音频反应层只在翻转或换场景时收敛，不再每拍遍历整层）。
@@ -457,7 +457,7 @@ function syncAudioBridge(frame, running) {
       mediaAudioInstalled = false;
     }
     // 采集不可用时收起那些「没有频谱就只是一块空矩形」的层（见上）。
-    // #416：只在**桥态翻转**或**场景换新**时收敛 —— 20Hz 重跑整层遍历是纯浪费。
+    // 只在**桥态翻转**或**场景换新**时收敛 —— 20Hz 重跑整层遍历是纯浪费。
     // 场景重建（live-frame-rebuilt）与换包都会换掉渲染页的 __scene 对象，靠它的身份变化
     // 在这里补一次收集，与原「每次同步都重跑」等价（层对象换新后旧集合自动失效）。
     const scene = frame.contentWindow && frame.contentWindow.__scene;
@@ -597,7 +597,7 @@ function startMediaSync(frame) {
     // **放在早退之前**：控制面是一次性安装（装成功后每拍只做一次身份比较，不发请求），
     // 「启动即暂停」或暂停中换壁纸时也得在位，否则壁纸里的播放按钮会掉回渲染页的模拟源。
     if (wantNp) syncMediaControl(frame);
-    // #416：暂停 / 隐藏 / 被遮挡时这条 20Hz 链路没有消费者 —— 早退。
+    // 暂停 / 隐藏 / 被遮挡时这条 20Hz 链路没有消费者 —— 早退。
     // 不停的话每一拍都会 touch() 刷新 media-bridge 的 lastUsedAt，15 分钟的 idle-stop 永不到期。
     if (document.hidden || !isEffectivelyPlaying()) return;
     // 宿主回 running=false（没有可用采集，例如 Windows 回落 legacy 的 audio.status=unavailable）
@@ -656,7 +656,7 @@ function startMediaSync(frame) {
           mediaTimer = 0;
         } else {
           // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
-          // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转（#416 只挡了请求，没挡定时器）。
+          // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转。
           const active = selection.sceneLiveActive && isEffectivelyPlaying()
             && !(typeof document !== "undefined" && document.hidden);
           mediaTimer = setTimeout(tick, active ? 50 : 1000);

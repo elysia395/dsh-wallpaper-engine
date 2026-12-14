@@ -16,7 +16,7 @@
  *
  * 配色契约：玻璃主题注册成**两个**宿主 theme id —— `wallpaper-glass`（colorScheme: 'dark'，
  * 深色底 + 浅字，默认档）与 `wallpaper-glass-light`（colorScheme: 'light'，浅色底 + 深字，
- * #514 的隐藏高级档）。两者都不是自造第三套配色，而是**继承**宿主对应明暗档的底色与文字令牌；
+ * 隐藏高级档）。两者都不是自造第三套配色，而是**继承**宿主对应明暗档的底色与文字令牌；
  * 明暗只由注册时的 colorScheme 决定（宿主按它写 documentElement 的 color-scheme、body 的
  * data-ds-dark-theme 与整族令牌），缺这个字段时宿主按 undefined 处理 ⇒ 整片面板不透明浅底。
  * 玻璃的渲染配方由 CSS 的明暗孪生接管（浅色为基、[data-ds-dark-theme] 为深色档），所以
@@ -29,7 +29,7 @@
  * 只用浏览器全局时带 typeof 守卫；顶层只有 const / 函数声明。
  */
 const GLASS_THEME_ID = "wallpaper-glass";
-/** 浅色档的第二个 id（#514）：colorScheme: 'light'，与深色档同一套 token/门控，只是继承浅色令牌。 */
+/** 浅色档的第二个 id：colorScheme: 'light'，与深色档同一套 token/门控，只是继承浅色令牌。 */
 const GLASS_THEME_LIGHT_ID = "wallpaper-glass-light";
 /** 两个玻璃 id 与各自继承的宿主配色档（注册顺序无关；ensure 一次注册两个）。 */
 const GLASS_THEME_DEFS = [
@@ -61,7 +61,7 @@ let glassThemeExternalCb = null;
 // 原生「外观」行的最近一次点击时刻：只有用户真的点了那三档才允许让位（否则视作宿主 adopt 回退，重新抢回玻璃）。
 let glassThemeNativeClickAt = 0;
 let glassThemeNativeClickOff = null;
-// #520：auto 跟随系统时挂的媒体查询解绑句柄（dispose 时必须摘掉，否则重载会叠监听）。
+// auto 跟随系统时挂的媒体查询解绑句柄（dispose 时必须摘掉，否则重载会叠监听）。
 let glassThemeSystemOff = null;
 const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
 
@@ -84,7 +84,7 @@ function glassThemeSystemScheme() {
 
 /**
  * 'auto' 的解析顺序：宿主内建偏好 → 最近一次读到的内建偏好 → 系统外观。
- * 宿主主题服务缺席时回落 dark（与 #514 之前逐字节一致：没有服务就没有 id 可切，
+ * 宿主主题服务缺席时回落 dark（没有服务就没有 id 可切，
  * 这条只影响文字阴影默认值等旁路）。
  */
 function glassThemeAutoScheme() {
@@ -98,7 +98,7 @@ function glassThemeAutoScheme() {
 }
 
 /**
- * 设置里的玻璃明暗档：#514 的 'light' / 'dark'，外加 #520 的 'auto'（旧预设缺键时落这一档）。
+ * 设置里的玻璃明暗档
  * 未知值 / 未加载一律回 dark —— 与「默认 dark、老配置零迁移」同一条口径。
  */
 function glassThemeSchemeOfSelection() {
@@ -353,7 +353,7 @@ function glassThemeBindNativeClick() {
 }
 
 /**
- * #520：'auto' 跟随系统外观时，宿主**不会**替我们 publish —— 它的 `prefers-color-scheme`
+ * 'auto' 跟随系统外观时，宿主**不会**替我们 publish —— 它的 `prefers-color-scheme`
  * 监听只在 `preference === "system"` 时动作，而玻璃在台时 preference 已是自定义 id。
  * 所以自己挂一条媒体查询：只在本插件设置是 auto、且玻璃在台时重算目标 id 并切过去。
  * 解析仍走 glassThemeAutoScheme（内建偏好优先），媒体查询只负责「系统变了，重算一次」。

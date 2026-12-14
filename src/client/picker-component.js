@@ -67,7 +67,7 @@ function WallpaperPicker() {
   // 出图来源：当前场景壁纸在「自动 ⇄ 自定义画面」之间切换（按壁纸记忆）。
   // 只有一档可切（没导入自定义画面）时**不动** —— 避免"点了没反应"。
   const onRefreshFrame = () => {
-    // #429 后续：网页壁纸也有「出图来源」—— 实时抓帧 ⇄ 自定义画面，按壁纸记忆。
+    // 后续：网页壁纸也有「出图来源」—— 实时抓帧 ⇄ 自定义画面，按壁纸记忆。
     // ⚠️ web 侧**不要**再要求 `sel.liveFrame`：自定义画面与「切回实时档」都不依赖它
     //（buildLivePoster 的档 4 读 /custom-frame，档 0 没有实时帧就回作者预览图）。
     // 多这一道门只会让「有自定义画面、但没有 live 帧」的形状出现点了没反应的按钮。
@@ -285,9 +285,9 @@ function WallpaperPicker() {
   // ── 页签状态：调节面板分六个页签（壁纸库/外观/播放/系统/扩展/关于 —— 前四个由原六域
   //    合并，「扩展」「关于」后加），每份实例独立记忆（设置页与仓库抽屉互不影响）；只存
   //    localStorage，不进 config.json。useState 必须在下方早退分支之前调用（Rules of Hooks）。 ──
-  // #496 第一刀：初始页签不再直接读记忆，走 src/client/picker-tabs.js 的 pickerInitialTab() ——
+  // 第一刀：初始页签不再直接读记忆，走 src/client/picker-tabs.js 的 pickerInitialTab() ——
   //   它在返回前结算「上次挂载有没有画完」，没画完的页这一轮不自动进（并把记忆改写过去），
-  //   否则每次启动都会撞同一面墙（#496 的无限卡死）。逻辑住那个文件，这里只留接线。
+  //   否则每次启动都会撞同一面墙（无限卡死）。逻辑住那个文件，这里只留接线。
   const [activeTab, setActiveTab] = React.useState(() => pickerInitialTab());
   const switchTab = (id) => {
     // 校验走**可见页签表**（不是 PICKER_TABS）：子包浏览器半边缺席时被 gate 掉的页签不该再能被
@@ -322,7 +322,7 @@ function WallpaperPicker() {
     switchTab(visibleTabs[0].id);
   }, [activeTab, components]);
 
-  // #496 第一刀：首帧真的画出来之后才清「挂载中」标记（双 rAF = 等这一帧提交并上屏）。
+  // 第一刀：首帧真的画出来之后才清「挂载中」标记（双 rAF = 等这一帧提交并上屏）。
   //   主线程若在这一帧里被卡死，这个 effect 永远跑不到 ⇒ 标记留下 ⇒ 下次启动结算成「没画完」。
   //   没有 rAF（隔离测试 / 非常规环境）时直接清：看门狗不能因为环境不同就永远报警。
   React.useEffect(() => {
@@ -346,7 +346,7 @@ function WallpaperPicker() {
   }, [activeTab]);
 
   // ── 外观页各节的折叠态（本档 = 设置页）──────────────────────────────────────────
-  //    用户口径（二次修订）：「设置页则是**全部开启**但也支持隐藏」⇒
+  //    「设置页则是**全部开启**但也支持隐藏」⇒
   //    下面五个门在本档**默认都展开**，但每个都能点节头收起（与侧边栏同一套构件）。
   //    与侧边栏那一侧同序：细节 / 玻璃 UI / 侧边栏圆角 / 全局 UI 配色 / 全局字体。
   //    hook 必须在早退分支之前调用（Rules of Hooks），与 activeTab 相邻。
@@ -433,7 +433,7 @@ function WallpaperPicker() {
       ensureSystemFonts(false);
     }
   }, [pickerFontUiActive]);
-  // #506：字体节卸载或设置窗关闭时显式暂停字体可用性探测（保留已测进度，重开时从断点续跑）。
+  // 字体节卸载或设置窗关闭时显式暂停字体可用性探测（保留已测进度，重开时从断点续跑）。
   React.useEffect(() => {
     if (!pickerFontUiActive || typeof acquireFontProbeLease !== "function") return undefined;
     return acquireFontProbeLease();
@@ -466,7 +466,7 @@ function WallpaperPicker() {
   const pickerRootRef = React.useRef(null);
   const settingsScrollerRef = React.useRef(null);
   const [canScrollDown, setCanScrollDown] = React.useState(false);
-  // #500：设置窗口内容比可视区域高时，宿主滚动容器常不显滚动条且无下滚提示，
+  // 设置窗口内容比可视区域高时，宿主滚动容器常不显滚动条且无下滚提示，
   // 导致下方分组（如「系统 → 省电 → 启动时暂停」）完全不可见。
   // 这里沿 .we-picker 向上寻找真实滚动容器，打上 data-we-settings-scroller="1"
   // 让可见滚动条样式生效，并在还有下方内容时展示可点击的底部下滚提示条。
@@ -688,7 +688,7 @@ function WallpaperPicker() {
     onParallaxPlugin,
     onParallaxUiChatDepth, onParallaxUiComposerDepth, onParallaxUiSidebarDepth, onParallaxUiBubbleDepth,
     onParallaxPluginDepth,
-    // 认到的插件槽位（用户口径 m02697-②）：只给**槽键字符串**（画一行一个）。发现逻辑在
+    // 认到的插件槽位：只给**槽键字符串**（画一行一个）。发现逻辑在
     // packages/parallax/src/parallax-layer.js（与层自己每帧扫的是同一份名单），这里只是转交；
     // P-A 起问的是**注册表**（`weDiscoveredGroupsOf`）—— 那一层住在自己的包里，本 bundle 的
     // 作用域里既没有它的函数名也不该有（没有这层 / 没声明就是空数组，不是 undefined）。
@@ -867,7 +867,7 @@ function WallpaperPicker() {
         onQrCancel: onWorkshopQrCancel,
         onQrConsole: onWorkshopQrConsole,
       }) : React.createElement(React.Fragment, null,
-        // 页签内容 → **每个页签末尾一个重置**（用户口径：重置指定选项卡）→
+        // 页签内容 → **每个页签末尾一个重置**（重置指定选项卡）→
         // 全局重置（只在「系统」页签末尾，即设置页里最接近"最底部"的位置）。
         renderActiveTab(),
         renderTabReset({

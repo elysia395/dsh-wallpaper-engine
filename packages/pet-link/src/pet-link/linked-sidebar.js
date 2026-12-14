@@ -1,7 +1,7 @@
 /**
  * 桌宠联动 · 逻辑一：拉动侧边栏（linked provider 分区模块）。
  *
- * 时序（对照旧版 `petLinkRun` 的 sidebar 分支）：
+ * 时序（对照旧接口 `petLinkRun` 的 sidebar 分支）：
  *   走位（sidebarWalkMs）→ 预备（braceMs）→ 后拉（pullMs）＋侧栏慢展开（slowOpenMs）
  *   → 逐帧贴边跟随（followSpeed / followGraceMs / followStillMs / followStillEps）
  *   → 提交（commit）→ 气泡。
@@ -86,7 +86,7 @@ function createLinkedSidebarLogic(kit) {
         await openIt();
       })();
       const followP = kit.followEdge(det, alive, logic, {
-        // 旧版口径：slowOpenMs + openLead + openDelay + 2500（**不含** pullMs）。
+        // 旧接口口径：slowOpenMs + openLead + openDelay + 2500（**不含** pullMs）。
         maxMs: slowOpenMs + openLead + openDelay + 2500,
         openState,
       });

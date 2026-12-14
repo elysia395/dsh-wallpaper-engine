@@ -80,14 +80,14 @@ function weComponentVisibleOf(components, name) {
   // 这一层只**按顺序组装**各节（"有哪几节、什么顺序"一眼可读；
   // 判据按真渲染的节序列钉住，见 verify-scene-live 的节顺序一节）。
   // ⚠️ 这个顺序是**两个界面共用的**（侧边栏的 `qpRenderAppearancePane` 调的也是本函数）
-  //    ⇒ 改这里等于同时改设置页与侧边栏 —— 这正是用户口径要的"两边同序"。
-  // 用户口径：主题 → 细节 → 玻璃 UI → 侧边栏圆角 → 全局 UI 配色 → 全局字体。
+  //    ⇒ 改这里等于同时改设置页与侧边栏 —— "两边同序"。
+  // 主题 → 细节 → 玻璃 UI → 侧边栏圆角 → 全局 UI 配色 → 全局字体。
   // 与上一版的差别只有一处：**「玻璃 UI」与「侧边栏圆角」对调**（前者上移到细节之后）。
   // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
   // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
   // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
-  // 保持全量可达校验同时让真实界面彻底告别旧版 6 条折叠长墙。
+  // 保持全量可达校验同时让真实界面彻底告别旧的 6 条折叠长墙。
   function weAppearanceTabLocks(sel) {
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
@@ -236,7 +236,7 @@ function weComponentVisibleOf(components, name) {
         fontOpen: true,
       })
       : ctx;
-    // ⚠️ 这里**不**给 section.render 套 try/catch（#496 第一刀撤回过一版）：
+    // ⚠️ 这里**不**给 section.render 套 try/catch（曾撤回过一版）：
     //   缺键（如 ctx 少 themeColors）是契约错误，本仓的口径是「缺键大声抛」（ADR-0014 S5.1）——
     //   套一层降级会把它变成一句安静的「这一节加载失败」，而 test/verify-fontset 的配对项正是
     //   靠"缺 themeColors 必须抛"来证明上一条正断言不空转。卡死不是异常，兜也兜不住，
@@ -246,7 +246,7 @@ function weComponentVisibleOf(components, name) {
       .map((section) => (
         React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
       ));
-    // #514：玻璃的明暗档是隐藏高级项 —— 玻璃节需要知道「当前生效的三态模式」与
+    // 玻璃的明暗档是隐藏高级项 —— 玻璃节需要知道「当前生效的三态模式」与
     // 「宿主 theme 服务在不在」，据此决定那一行显不显示（非玻璃主题 / 无主题服务都隐藏）。
     const glassCtxBase = {
       themeMode: (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
@@ -365,7 +365,7 @@ function weComponentVisibleOf(components, name) {
     const previewArt = ropeArtOf(sel);
     const customArt = previewArt.custom;
     // 自定义立绘卡片的舞台盒 = 内置卡里最高的那张（Deepseek_Pro 64×96）的盒 ——
-    // "同样的卡片大小和样式"（用户口径）在这条链上就落到这两个数上。
+    // "同样的卡片大小和样式"在这条链上就落到这两个数上。
     const boxW = 64, boxH = 96;
     // 卡面舞台：把当前立绘等比缩进 64×96（与最高的内置卡「Deepseek_Pro」同一个盒）——
     // 保持宽高比，直接夹住某一边会把长竖图压成方的，看到的就不是那只吉祥物的形状了。
@@ -384,11 +384,11 @@ function weComponentVisibleOf(components, name) {
           hint: weT("关闭后隐藏吉祥物与壁纸仓库抽屉"),
           tooltip: weT("关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启"),
         }),
-        // ── 自定义立绘（用户口径：可导入，已导入时下一次导入覆盖上一次）──────────
-        // 它是**转盘（3D 环）上的最后一项**（用户口径：与内置立绘同样的卡片大小和样式）——
+        // ── 自定义立绘（可导入，已导入时下一次导入覆盖上一次）──────────
+        // 它是**转盘（3D 环）上的最后一项**（与内置立绘同样的卡片大小和样式）——
         // 点它导入 / 替换（再导入即覆盖），正在用时是 `--active` 那一项；内置项**不因**自定义
-        // 生效而禁用（并入 #180 之后：点内置项 = 两步确认换回出厂自带，见
-        // `onMascotFormConfirm`），只有导入进行中才禁用（`disabled: mascotBusy`）。
+        // 生效而禁用（点内置项 = 两步确认换回出厂自带，见 `onMascotFormConfirm`），
+        // 只有导入进行中才禁用（`disabled: mascotBusy`）。
         // 卡面尺寸口径与内置项一致（固定，不随「吉祥物大小」缩放）：图片按自己的宽高比
         // contain 进 64×96 的小舞台（那是最高的内置项「Deepseek_Pro」的盒）。清除入口排在最后。
         renderMascotFormCards(sel, previewArt, previewW, previewH, onRopeFormChange, onMascotPick, onMascotClear, onMascotFormConfirm, onDisarmConfirm, paneWidth),
@@ -691,7 +691,7 @@ function weComponentVisibleOf(components, name) {
           )),
         ),
       ),
-      // ── ④ 贡献者致谢（**压尾**：用户口径——先讲清"这是什么、去哪支持、怎么找我们"，
+      // ── ④ 贡献者致谢（**压尾**：讲清"这是什么、去哪支持、怎么找我们"，
       //    最后再把功劳簿摆出来。💌 那句收尾也并进这一段，页面结束在"谢谢"上。）──
       React.createElement("div", { className: "we-picker__section" },
         React.createElement("div", { className: "we-picker__section-head" },
@@ -709,11 +709,11 @@ function weComponentVisibleOf(components, name) {
   }
 
 
-  // ── 页签级重置（用户口径：「每个选项卡后面加重置，重置指定选项卡」）──────────
+  // ── 页签级重置（每个选项卡后面加重置，重置指定选项卡）──────────
   // 压在**每个页签内容的最末尾**，由 client.js 的渲染点在 renderActiveTab() 之后统一挂 ——
   // 六处渲染器各挂一遍必然漏一个，挂一处才是结构性的。
   // 走两步确认：整页设置量不小（外观页就有 60 个键）且不可撤销 ⇒ 与模块级 ↺ 分档
-  //（那是单模块、用户口径明确"无需确认"）。令牌按页签区分，因为 `armedConfirm` 是单值。
+  // 无需确认。令牌按页签区分，因为 `armedConfirm` 是单值。
   function renderTabReset(ctx, tabId) {
     const { armedConfirm, onArmConfirm, onDisarmConfirm, onResetTab } = ctx;
     // 「关于」页签没有任何设置（纯静态文案）⇒ 不给它画一个点了没反应的按钮。

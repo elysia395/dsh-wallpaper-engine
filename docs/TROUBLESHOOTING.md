@@ -74,7 +74,7 @@ needs to execute build scripts but is not in the "allowBuilds" allowlist.
 ```
 
 **说明你用了 `github:` 形式的安装命令**（例如 `dsh plugin --profile web add github:elysia395/dsh-wallpaper-engine`）。
-从 v1.4 起，客户端产物 `lib/client.js` **不入库**、安装期也**不跑任何构建脚本**（pnpm 11 出于供应链
+客户端产物 `lib/client.js` **不入库**、安装期也**不跑任何构建脚本**（pnpm 11 出于供应链
 安全默认拒绝 git 依赖的构建脚本）——因此 `github:` 直装拿不到客户端半边，不受支持。请改用
 **npm 包名**安装（发布包在打包时已构建好产物，无需安装时编译）：
 
@@ -82,7 +82,7 @@ needs to execute build scripts but is not in the "allowBuilds" allowlist.
 dsh plugin --profile web add dsh-plugin-wallpaper-engine
 ```
 
-> 如果你的插件中心（dsh-plugin-hub）生成的是 `github:` 命令，请把它升级到 **v1.4.1+**——新版会自动反查
+> 如果你的插件中心（dsh-plugin-hub）生成的是 `github:` 命令，请把它升级到**最新版本**——新版会自动反查
 > npm 包名并切到 npm 通道。
 
 ### 安装失败：`generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve`
@@ -118,6 +118,7 @@ dsh plugin --profile web add dsh-plugin-wallpaper-engine
 
 | 症状 | 先检查 |
 |---|---|
+| 整页冻结（主窗口无响应，刷新或杀进程才恢复） | 这类现场在日志里的形状是**沉默**。先查 `~/.dsh-wallpaper-engine/diag/http.jsonl`：`client-silent`（`gap=` + `via=beat\|live-fps`，恢复后补记的沉默窗口；视频 / 静态壁纸只有 60s 的 `beat` 通道）与 `live-guard`（`via=` / `attr=iframe\|window` / `lt=`）。要归因到具体一侧就录 trace：以 `--remote-debugging-port=9222` 启动 DSH，另开终端跑包内脚本 `node <插件安装目录>/tools/trace-freeze.mjs --port 9222 --seconds 90`（零依赖，Node ≥ 22），把生成的 `trace-*.json` 拖进 <https://ui.perfetto.dev> 看 MainThread 长任务 —— 落在 iframe 的渲染 / WebGL 提交是帧循环，落在宿主 DOM / 玻璃 / React 提交是 UI 侧。没有本地包时也可从 GitHub raw 取同名脚本 |
 | 面板上出现「宿主里没有字体集路由…」「宿主里没有本机字体路由…」或「宿主返回 404 / 405」 | 宿主是旧的：**宿主端代码只在启动时加载**，刷新页面只换前端 bundle。**重启 DSH**（`dsh web` 重开 / 桌面端退出再进）即可。自查两步：① `~/.dsh-wallpaper-engine/build-stamp.json` 的 `at` 必须晚于 `lib/index.js` 的 mtime；② `diag/http.jsonl` 里搜 `fontsets` / `system-fonts` —— **0 命中**说明请求根本没到插件（那种"裸状态码"只可能来自别的层） |
 | 选了「默认字体 / 终端字体」里的某个本机字体，**一点变化都没有**（特殊文字照旧是口） | 先看那一行的状态说明：写着「已略过 N 个本浏览器取不到的字体名」说明有名字被筛掉了 —— **系统列出的族名不等于浏览器能匹配的族名**（`Apple Color Emoji` / `Symbol` / `Zapf Dingbats` / `Apple Braille` 这类系统保留字体，以及 `苹方-繁` / `黑体-繁` 这种「同一字体的另一种写法」）。TC/HK 那些变体请用**规范名**选（`PingFang TC` / `Heiti TC` 都在）。若换成能匹配的名字后**个别字符**仍是口：那是**没有任何已装字体覆盖那个码位**（换字体解决不了），把具体字符贴出来即可定位（Nerd Font 图标另有一类成因：字体是 v3 码位、内容写的是 v2 码位） |
 | 侧栏那个"控制台 / 终端面板"的字体改不动（图标还是口） | 那个面板是 `dsh-ssh` 的 **xterm**，字体**只从选项来**，普通 CSS 规则改不动它 —— 我们通过它给皮肤留的 `--dsh-ssh-terminal-font` 钩子投递（「终端字体」那一行一处管两个终端：对话里的终端块 + 这个面板）。自查：① 刷新页面后**重开一次终端面板**（它在构造 / 重挂时才重新解析字体）；② 若在 `dsh-ssh` 自己的设置里填过 `terminalFontFamily`，**那个值优先级更高**，清掉它我们的钩子才生效；③ 打开 DevTools 看 `body` 上有没有 `--dsh-ssh-terminal-font`（没有说明字体自定义总开关关着，或那一行选的是「跟随」） |
@@ -255,7 +256,7 @@ desktop update: Host did not complete graceful task teardown
 **症状**：插件列表里一张 `up-*`（已下载 / 自定义上传）都没有，创意工坊的下载工具显示未安装、
 上传报错；但 `%USERPROFILE%\.dsh-wallpaper-engine\uploads` 里文件还在，`config.json` 与设置完好。
 
-**原因（PR #437 引入的未发版回归，已修）**：保存 Steam 凭据时曾对**整个数据目录**执行
+**原因（已修）**：保存 Steam 凭据时曾对**整个数据目录**执行
 `icacls <数据目录> /inheritance:r /grant:r <用户>:F`。根目录被改成只有当前用户、授权又没带
 `(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … 子目录全部丢掉继承来的访问权，
 宿主读自己的目录得到 `EPERM`（库存扫描与工具探测都把这类失败当成"没有"）。**文件本身没丢。**
@@ -348,7 +349,7 @@ Get-ChildItem -LiteralPath $root -Directory | ForEach-Object {
 - **`…/wallpaper-engine/live-frame/<token>`** —— 网页壁纸的**首帧缓存**只在这张壁纸 live 渲染起来、
   客户端回填之后才存在。在那之前这条请求必然落空，poster 会自动回落到作者预览图（功能正常，
   只是浏览器把 ≥400 记成控制台红字）。该路由现为 **204 空响应**：不产生红字，`<img>` 仍触发
-  `onerror` 回落，行为一个字没变（见 [#426](https://github.com/elysia395/dsh-wallpaper-engine/issues/426)）。
+  `onerror` 回落，行为一个字没变。
 - **`…/wallpaper-engine/scene-files/<token>/scene.json`** —— 引擎对「`project.json` 声明 `scene.json`、
   盘上只有 `scene.pkg`」的那批壁纸做的**松散工程探测**；取不到就回退 pkg，这是它们能挂的前提，
   不是缺文件。

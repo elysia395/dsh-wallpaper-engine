@@ -13,7 +13,7 @@
  *   selection                    ← 设置 store（活绑定）
  *   skinYieldActive()            ← 皮肤让路态（src/client.js）
  *   weClampSurfaceColor(...)     ← 染色地板钳制（src/effects.js 顶层共享，与 verify-readability 同源）
- *   glassColorOf(...)            ← #159② 分主题取色（src/effects.js）
+ *   glassColorOf(...)            ← 分主题取色（src/effects.js）
  *   GLASS_SATURATE / useLegacySaturateCoupling() ← 饱和耦合常量与 A/B 旧斜坡（src/client.js）
  * 兄弟文件（同工厂作用域，本包 client.build.json 的 inline[]）：
  *   glass.js（applyGlass / toRgbTriple）· glass-surfaces.js（经 glass-extra 间接）
@@ -105,7 +105,7 @@ function detectSoftwareRender() {
 // 并重排层叠（.dshm-main { z-index: 1 }）。而玻璃配方里「输入卡只留 --we-glass-alpha
 // （默认 15%）透明板 + 霜层搬到 [data-composer-card]::before(z-index:-1)」的前提是
 // **卡片自己建立层叠上下文** —— 移动布局下这个前提不成立，霜层沉到不透明面板背后，
-// 输入框整块不可见（#480）。软渲染回退也兜不住：手机 GPU 报的是硬件 renderer，
+// 输入框整块不可见。软渲染回退也兜不住：手机 GPU 报的是硬件 renderer，
 // SOFT_RENDER_RE 永远不命中。
 // 判据只认 dsh-mobile 自己写下的公开标记（不猜 CSS 模块哈希、不看 UA / pointer）：
 // 命中即把 composer 走与 composerNative 同一条 CSS 通道退回原生实底，**不改写**设置值
@@ -124,7 +124,7 @@ function mobileLayoutActive() {
 let glassComposerSelection = null;
 let mobileLayoutProbeScheduled = false;
 
-/** 输入框原生挡的唯一写入口：用户开关（#435）与移动布局让路（#480）共用。 */
+/** 输入框原生挡的唯一写入口：用户开关与移动布局让路共用。 */
 function syncComposerNativeGate(selection) {
   glassComposerSelection = selection;
   const yieldComposer = !!(selection && (selection.composerNative === true || mobileLayoutActive()));
@@ -213,7 +213,7 @@ function syncTitlebarAnchor(on) {
   }
 }
 
-// ── 开屏不接管（#435 glassBootHold）──────────────────────────────────────────
+// ── 开屏不接管（glassBootHold）──────────────────────────────────────────
 // 语义：启用后，启动的「开屏阶段」**不挂页面玻璃门**（交给 applyGlass 的 bootHold 选项），
 // 让宿主开屏 / 第三方 boot 动画按原生亮度播完再上玻璃。放行条件二选一，先到先放：
 //   ① 首次交互（pointerdown / keydown / touchstart）—— 用户动了就说明开屏已进入使用态；
@@ -277,7 +277,7 @@ function glassBootHoldActive(selection) {
 }
 
 /**
- * 玻璃层 sync（ADR-0016 迁移）。
+ * 玻璃层 sync。
  * 主包 emit ⇒ 本函数重跑：全局玻璃量 → 染色地板 → applyGlass 逐面釉层 → 额外补雾化 →
  * 思考块门控 → 胶囊 → 侧栏跟随 → 软渲染钩子。
  */
@@ -376,7 +376,7 @@ function applyGlassLayer() {
   //   --we-readability-base（地板层）与全部 frost 槽位消费 —— 对话框/侧栏等
   //   宿主表面由此拿到**用户的色相**而非主题白/黑，正文对比度判据不变。
   //   保真度 < 100 时釉色向原色线性回退（见 weClampSurfaceColor 第三参）。
-  //   #159②：两侧各取自己那一半（glassColorOf），于是「深色单独设置」一开，
+  //   两侧各取自己那一半（glassColorOf），于是「深色单独设置」一开，
   //   同一份 settings 在浅/深两套配色下给出两个不同的釉色 —— 这正是本项的交付。
   const glassTintLight = glassColorOf(selection, "light");
   const glassTintDark = glassColorOf(selection, "dark");
@@ -397,7 +397,7 @@ function applyGlassLayer() {
     ? domThemeMode
     : selection.themeMode;
   const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
-  // #435：开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
+  // 开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
   applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
   if (nonGlassMode) {
     document.body.removeAttribute("data-we-composer-native");
@@ -416,7 +416,7 @@ function applyGlassLayer() {
     disposeGlassHotDom();
     return;
   }
-  // 额外补雾化的选择器（上游 #200）：玻璃面算完之后同步这条**运行期**样式通道。
+  // 额外补雾化的选择器：玻璃面算完之后同步这条**运行期**样式通道。
   // 静态样式表是构建期常量（styles.js），而这份规则由设置拼出来 ⇒ 单独一个 <style>
   // 标签（见 glass-extra.js；空清单时它一条规则都不生成、标签也撤掉）。
   syncExtraGlassCss(selection);
@@ -427,8 +427,8 @@ function applyGlassLayer() {
   // data-we-thinking-glass（互斥在门控层保证，UI 的三挡分段只是维持两键一致）。
   // 原生挡的 CSS 语义见样式表「正文原生挡」块：正文子树（气泡 / markdown 家族）
   // 令牌退回宿主原生值，画布与输入框不碰。
-  // 输入框原生挡（#435）：与 thinkingNative 独立 —— 这一挡只把 composer 退回原生。
-  // #480：dsh-mobile 移动布局下 composer 自动走同一条通道（卡片在移动层叠里不再建立
+  // 输入框原生挡：与 thinkingNative 独立 —— 这一挡只把 composer 退回原生。
+  // dsh-mobile 移动布局下 composer 自动走同一条通道（卡片在移动层叠里不再建立
   // 层叠上下文，::before 霜层沉到不透明面板背后 ⇒ 输入框整块不可见），设置值不动。
   syncComposerNativeGate(selection);
   // 代码块吸顶条两挡（默认关）：与 composerNative 同形 —— 只写门控属性，CSS 在 glass-css.js。
@@ -453,8 +453,7 @@ function applyGlassLayer() {
   // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（总开关 + 三个参数）。
   // 变量只作用于 [data-dsh-better-sidebar] 子树（CSS 见样式表）。
   // 跟随态（sidebarFollowGlobal，默认开）的五条变量由 `applyGlass` 的 sidebar 块
-  // **唯一写出**（P4c：这里原先在 applyGlass 之后又写一遍同一批变量，两个写者各按
-  // 一个键判断 ⇒ 顺序一换就静默改语义）。本层只挂下面这个属性：
+  // **唯一写出**（不要在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按一个键判断，顺序一换就静默改语义）。本层只挂下面这个属性：
   // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
   if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
@@ -466,12 +465,12 @@ function applyGlassLayer() {
   if (detectSoftwareRender()) document.body.setAttribute("data-we-glass-fallback", "1");
   else document.body.removeAttribute("data-we-glass-fallback");
   syncGlassOptics();
-  // 消息热路径 :has() 的状态镜像（issue #531）：观察者只装一个，首轮全量扫描一次。
+  // 消息热路径 :has() 的状态镜像：观察者只装一个，首轮全量扫描一次。
   syncGlassHotDom();
 }
 
 /**
- * 玻璃层 dispose（ADR-0016 迁移）。
+ * 玻璃层 dispose。
  * 主包拆卸期对本层调用（attachLayer 的 unsubscribe 对面），卸载 / 禁用后 DOM 上不留玻璃态。
  */
 function disposeGlassLayer() {
@@ -514,7 +513,7 @@ function disposeGlassLayer() {
     for (const el of document.querySelectorAll("[data-we-titlebar-anchor]")) el.removeAttribute("data-we-titlebar-anchor");
   }
   // 思考块液态玻璃门（引入）：同批的卸载残留口径 —— 漏撤 ⇒ 插件卸载后
-  // 宿主思考条的规则组照旧生效。合并 #132 时补上（第 ⑨ 组清理对称判据的要求）。
+  // 宿主思考条的规则组照旧生效。
   // 三挡的另一半（对话区原生挡）同批：漏撤 ⇒ 卸载后对话区令牌仍被钉回原生值。
   document.body.removeAttribute("data-we-thinking-glass");
   document.body.removeAttribute("data-we-thinking-native");
@@ -539,7 +538,7 @@ function disposeGlassLayer() {
   s.removeProperty("--we-sidebar-tint");
   document.body.removeAttribute("data-we-sidebar-glass");
   document.body.removeAttribute("data-we-sidebar-fullclear");
-  // #277：第三方表面实底底板门（与 glass.js 的 applyGlass 成对；漏撤 ⇒ 插件卸载后
+  // 第三方表面实底底板门（与 glass.js 的 applyGlass 成对；漏撤 ⇒ 插件卸载后
   // 第三方插件的弹窗 / 框架层 / 吸顶条仍被拍成实底，宿主原生观感回不去）。
   document.body.removeAttribute("data-we-floater-solid");
   document.body.removeAttribute("data-we-glass-fallback"); // #95 软件渲染回退钩子随层注销
@@ -563,7 +562,7 @@ function disposeGlassLayer() {
   // 额外补雾化通道：这一份是**运行期生成的** <style>，不在静态样式表里 ⇒
   // 必须显式撤标签（与上面那批 body 属性 / 变量成对，理由同"清理对称性"）。
   disposeExtraGlassCss();
-  // #435：开屏不接管的探针 / 定时器同批撤除（插件禁用或 HMR 重挂后才重新计一轮）。
+  // 开屏不接管的探针 / 定时器同批撤除（插件禁用或 HMR 重挂后才重新计一轮）。
   detachGlassBootHold();
   glassBootHoldReleased = false;
 }

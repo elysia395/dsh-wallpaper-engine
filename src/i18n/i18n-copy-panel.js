@@ -29,7 +29,7 @@ const WE_I18N_EN_PANEL = {
   "选择壁纸": "Choose wallpaper",
   "壁纸作者提供的可调属性（改动立即生效）": "Adjustable properties provided by the wallpaper author (changes apply immediately)",
   "壁纸属性": "Wallpaper properties",
-  // ── 壁纸页的二级分段导航（#503：壁纸库 / 创意工坊 / 壁纸属性）──
+  // ── 壁纸页的二级分段导航（壁纸库 / 创意工坊 / 壁纸属性）──
   "壁纸分区": "Wallpaper panes",
   "当前壁纸属性": "Current wallpaper properties",
   "这张壁纸没有可调属性：只有场景 / 网页壁纸带作者属性。": "This wallpaper has no adjustable properties — only scene / web wallpapers expose author properties.",
@@ -175,7 +175,7 @@ const WE_I18N_EN_PANEL = {
   "雾化": "Frost",
   "边框": "Border",
   "提高边框 / 分割线的对比度（浅色与深色主题通用）": "Increases the contrast of borders / dividers (applies to both light and dark themes).",
-  // ── 市场吸顶条裁切（#405 归属调整：从「玻璃 UI」搬到「细节」）──
+  // ── 市场吸顶条裁切（归属调整：从「玻璃 UI」搬到「细节」）──
   "市场吸顶条裁掉下层内容": "Clip the content under the market\u2019s sticky row",
   "吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）": "Cards no longer bleed through under the sticky search / category row (only while Glass UI is on)",
   "打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。": "On (default): in the plugin market, the sticky search box and category row stay translucent, but the card wall scrolling under them is clipped at the row\u2019s lower edge (fading out) \u2014 card text no longer sits on top of the translucent search box. Off: restore the original behaviour. Only takes effect while Glass UI is on (no clipping on the native theme).",
@@ -270,12 +270,6 @@ const WE_I18N_EN_PANEL = {
   "关闭后隐藏吉祥物与壁纸仓库抽屉": "Hides the mascot and the wallpaper-library drawer when off",
   "关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启": "Hides the mascot and the wallpaper-library drawer when off; turn it back on here anytime",
   "吉祥物形态": "Mascot form",
-  // ⚠️ 删掉四条**只服务已删 UI 的**词条（不改文案、直接删）：
-  //    · 「自定义立绘生效中：…点其他立绘可换…」与「拖一拖、按 ‹ ›、…」—— 两句都是**提示行**
-  //      的文案，而提示行按用户口径「上面文案去掉」整行删了（它还写着按 ‹ ›，而 ‹ › 同一轮
-  //      被删 —— 留着等于指导用户去点不存在的东西）；
-  //    · 「上一个形态 / 下一个形态」—— 两个箭头的 aria-label / title，箭头已删。
-  //    词表判据（零孤儿键）会立刻抓出留着不删的：实测留下时一次红 4 条。
   "改用「{name}」（会先清除自定义立绘）": "Switch to “{name}” (clears the custom artwork first)",
   "改用「{name}」需要先清除自定义立绘（清除不可恢复），继续吗？": "Switching to “{name}” requires clearing the custom artwork first (clearing cannot be undone). Continue?",
   // 圆点（3D 环）：10 只内置时一只一只翻太笨，圆点给直接跳任意一只的路。

@@ -87,7 +87,7 @@ const WE_I18N_EN_GLASS = {
   "各面独立配置、胶囊细调等进阶旋钮（默认收起）": "Advanced knobs: per-surface independent config, capsule fine-tuning, etc. (collapsed by default)",
   "展开后出现每个面自己的「独立配置」与细调行（胶囊雾化 / 胶囊颜色、侧栏族参数等）——调完立刻能看到实时效果；收起只留本节的简化配置": "Expanding reveals each surface’s own “independent config” and fine-tuning rows (capsule frost / capsule color, sidebar-family parameters, etc.) — you see the live result right away; collapsed keeps only this section’s simplified config",
   "玻璃面板（对话栏卡片、左侧栏、设置窗口、插件浮层）的模糊半径 —— 越大越像磨砂玻璃；色彩饱和度不随本滑块变化。侧栏有自己的「侧栏模糊」，不受本项影响": "Blur radius of the glass panels (conversation cards, left sidebar, settings window, plugin popovers) — higher looks more frosted; color saturation does not change with this slider. The sidebar has its own “sidebar blur” control and is not affected by this one.",
-  // ── 额外补雾化的选择器（上游 #200；控件在 packages/glass/src/glass-panel.js 外观·玻璃节）──
+  // ── 额外补雾化的选择器（控件在 packages/glass/src/glass-panel.js 外观·玻璃节）──
   "额外补雾化的选择器": "Extra frost targets",
   "给第三方插件自己的面板补上毛玻璃（它们自身没有模糊，全局「雾化」对它们无效）": "Give third-party plugin panels their own frost — they have no blur of their own, so the global Frost slider never reaches them",
   "写这些面板的 CSS 选择器，逗号或换行分隔，最多 8 条、每条最多 120 字；超长的单条或超出 8 条的整条丢弃（不是截断，存活下来的前 8 条全量生效）。属性值可以带引号（如 [data-x=\"y\"]），引号必须成对且不能有反斜杠，否则该条作废。目标需已有定位和非 auto 层级，且 ::before 空闲；无法安全接管时保留原生。留空 = 关。": "CSS selectors for those panels, separated by commas or newlines — up to 8 entries, each at most 120 characters; an over-long entry or anything beyond the 8th is dropped whole (never truncated, and everything that survives applies). Attribute values may be quoted (e.g. [data-x=\"y\"]); quotes must pair up and backslashes are rejected, or that entry is dropped. Targets need existing positioning, a non-auto z-index and an unused ::before. Unsafe targets keep their native appearance. Empty = off.",
@@ -127,7 +127,7 @@ const WE_I18N_EN_GLASS = {
   "文件预览玻璃·独立配置": "File preview glass · independent config",
   "文件预览玻璃·玻璃透明度": "File preview glass · glass opacity",
   "文件预览玻璃·雾化": "File preview glass · blur",
-  // ── #277：第三方插件浮层的实底底板（射程只到 ARIA 浮层）──
+  // ── 第三方插件浮层的实底底板（射程只到 ARIA 浮层）──
   "第三方弹窗不透明底": "Opaque base for third-party dialogs",
   "给第三方插件的弹窗补实底": "Give third-party plugin dialogs a solid base",
   "打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感": "On (default): dialogs and confirm boxes from third-party plugins (task boards and the like) get an opaque base, so the page behind them and sibling dialogs no longer bleed through; the host's own settings window, composer and menus stay as they are, while the host's own confirm / approval cards also become opaque (they were leaking too). Off: restore the host's native translucent look",
@@ -259,21 +259,19 @@ const WE_I18N_EN_GLASS = {
   "侧边栏圆角": "Sidebar corners",
   "左侧栏": "Left sidebar",
   "右侧栏": "Right sidebar",
-  "{side} · 统一圆角": "{side} - uniform radius",
   "跟随原生": "Native",
   "小 6px": "S 6px",
   "中 12px": "M 12px",
   "大 20px": "L 20px",
-  "{side} · 四角单独": "{side} - per-corner",
   "左上": "Top-left",
   "右上": "Top-right",
   "右下": "Bottom-right",
   "左下": "Bottom-left",
   "圆角": "Round",
   "直角": "Square",
-  "{corner}角 {state}": "{corner} corner: {state}",
   "{side}{corner}：{state}": "{side} {corner}: {state}",
   "{side}统一圆角 {value}": "{side} uniform radius {value}",
+  "统一圆角选「跟随原生」时四角都是方的；想单独改某一角，先选 6 / 12 / 20px 的曲率。": "With Native selected all four corners are square; pick 6 / 12 / 20px first to edit a single corner.",
 
   // ── Prismux 对标：三态天体胶囊 / 六大主题基底 / 思考态动图 / Beta 内圆角 / 侧栏导入 ──
   "主题模式": "Theme mode",

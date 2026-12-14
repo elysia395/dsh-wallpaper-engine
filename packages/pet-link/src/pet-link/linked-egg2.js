@@ -1,9 +1,9 @@
 /**
  * 桌宠联动 · 彩蛋二：站立哈气（linked provider 分区模块）。
  *
- * 时序（与旧版 138KB `petLinkRunInner` 的 egg2 分支 + `petLinkEggHissMotion` 逐段对齐）：
+ * 时序（与旧接口 138KB `petLinkRunInner` 的 egg2 分支 + `petLinkEggHissMotion` 逐段对齐）：
  *   原地弹气泡 → egg2LeadMs 留白 → 哈气（eggHiss，只演 egg2HissMs）
- *     · **全屏抖动**（旧版既有能力，非新增）：egg2ShakeAtMs 起，对 `document.documentElement`
+ *     · **全屏抖动**（旧接口既有能力，非新增）：egg2ShakeAtMs 起，对 `document.documentElement`
  *       施加 WAAPI `translate` 抖动——6 帧关键帧（±strength、∓strength*.625…）、
  *       0.625 的纵向分量、`iterations:Infinity` + `easing:'linear'`，再按
  *       `currentTime = (播放毫秒 − shakeAt) * egg2ShakeHz` 控频；抖动期间把根的
@@ -16,7 +16,7 @@
  * @returns {{ run: (det: object, ctx: { rect: object, home: object, alive: Function }) => Promise<void> }}
  */
 
-/** 展开缓动三选一（对齐旧版：0 匀速 / 1 t²(3−2t) / 2 1−(1−t)³）。 */
+/** 展开缓动三选一（对齐旧接口：0 匀速 / 1 t²(3−2t) / 2 1−(1−t)³）。 */
 function egg2OpenEaseFn(index) {
   const mode = Number.isFinite(index) ? Math.round(index) : 1;
   if (mode === 1) return t => t * t * (3 - 2 * t);
@@ -44,7 +44,7 @@ function createLinkedEgg2Logic(kit) {
       await kit.rt.wait(leadMs);
       if (!alive()) return;
 
-      // ── 全屏抖动（对齐旧版 petLinkEggHissMotion）───────────────────────
+      // ── 全屏抖动（对齐旧接口 petLinkEggHissMotion）───────────────────────
       const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const rootEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -76,7 +76,7 @@ function createLinkedEgg2Logic(kit) {
         clipped.length = 0;
       };
 
-      // ── 侧栏按播放进度 + 缓动展开（对齐旧版 syncOpen()/seek()）─────────
+      // ── 侧栏按播放进度 + 缓动展开（对齐旧接口 syncOpen()/seek()）─────────
       let sidebar = null;
       let opened = false;
       const beginSidebar = () => {

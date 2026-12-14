@@ -47,7 +47,7 @@ function applyGlass(selection, s, options) {
     }
     return;
   }
-  // ── 「开屏不接管」让路态（#435 glassBootHold）─────────────────────────────────
+  // ── 「开屏不接管」让路态（glassBootHold）─────────────────────────────────
   // 首屏 / 开屏阶段整族门控先不挂：宿主与第三方 boot 动画都按原生亮度播完，不被
   // 玻璃的令牌映射压暗、也不吃雾罩。放行由玻璃行为层（glass-layer.js 的
   // glassBootHoldActive）负责 —— 首次交互或 10s 上限任一先到，放行后它重跑 sync。
@@ -74,7 +74,7 @@ function applyGlass(selection, s, options) {
   const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
 
   // 侧边栏四角圆角 / 直角与浅深色非玻璃态、Beta 内圆角均互斥：
-  // 浅/深模式或 Beta 开启时统一撤除旧版侧边栏外圆角属性，确保「玻璃圆角」整组设置完全失效；
+  // 浅/深模式或 Beta 开启时统一撤除旧的侧边栏外圆角属性，确保「玻璃圆角」整组设置完全失效；
   // 仅在玻璃模式且关闭 Beta 时按设置写入。
   const syncLegacySidebarCorners = () => {
     if (nonGlassMode || selection.glassInnerCornersBeta === true) {
@@ -148,7 +148,7 @@ function applyGlass(selection, s, options) {
    *
    *  ⚠️ custom 档上**没设过值**（undefined / null / 空串）时仍回落全局：
    *  `conversationColor` 这类键在 schema 里没有默认值，用户只翻开关、没点色板时它
-   *  是 undefined；旧写法直接把它交给 `weClampSurfaceColor`，颜色一缺就掉到主题常量
+   *  是 undefined；不要把这段直接交给 `weClampSurfaceColor`，颜色一缺就掉到主题常量
    *  （深色 #0d1524 / 浅色 #ffffff），面板上看着"跟随全局"、实际画的是另一块板。
    *  回落判据按"有没有值"而不是真假：0 / false 都是合法取值。
    *
@@ -198,20 +198,20 @@ function applyGlass(selection, s, options) {
     s.setProperty("--we-settings-window-alpha", String(Math.max(0.10, 0.25 - pct / 100 * 0.15)));
   }
 
-  // - 对话栏玻璃保真度：并入「对话框玻璃·独立配置」—— 两个旋钮控同一件事，只留一个（用户口径）。
+  // - 对话栏玻璃保真度：并入「对话框玻璃·独立配置」—— 两个旋钮控同一件事，只留一个。
   //   存储键**复用** `chatGlassFidelity`（不新建平行键），所以老配置的值不丢。
   //   ⚠️ 取值的"读谁"判定经 `glassValue`：开了「对话框玻璃·独立配置」才读它自己的键，
   //   否则**继承全局**的 `glassFidelity`。
   //   只喂对话栏的**框架**玻璃面（气泡 / 输入卡片含工具弹卡 —— glass-css.js 里消费
   //   --we-chat-readability-* 的那批声明）。正文里的 markdown 内容面（代码块 / 行内代码 /
-  //   引用等）刻意**不**跟本档：内容渲染面与侧边栏一起跟全局保真度（用户口径：代码块不和
+  //   引用等）刻意**不**跟本档：内容渲染面与侧边栏一起跟全局保真度（代码块不和
   //   输入框一起）。tint 钳制与地板权重都按本档单独算（同源不变量）。
   const chatFidRaw = glassValue("conversation", "fidelity", selection.chatGlassFidelity, selection.glassFidelity);
   const chatFidNum = Number(chatFidRaw);
   const chatGlassFidelity = Number.isFinite(chatFidNum) ? Math.min(1, Math.max(0, chatFidNum / 100)) : 1;
   s.setProperty("--we-chat-glass-fidelity", String(chatGlassFidelity));
   // 釉色也按同一判定：开了独立配置就用它**自己**的颜色，否则用全局玻璃色。
-  // #159②：全局那一侧**分主题取** —— 「玻璃颜色」存的是 `{light, dark}` 一对（见
+  // 全局那一侧**分主题取** —— 「玻璃颜色」存的是 `{light, dark}` 一对（见
   // lib/settings-schema.js 的 readGlassColors），这里按主题各取一半；`conversationColor`
   // 是「对话栏玻璃·独立配置」的单值，不分主题（与保真度那条同构）。
   const chatColorLight = glassValue("conversation", "color", selection.conversationColor, glassColorOf(selection, "light"));
@@ -233,7 +233,7 @@ function applyGlass(selection, s, options) {
       String(glassValue("thinkingTrigger", "blur", selection.thinkingTriggerBlur, selection.blur)) + "px");
     s.setProperty("--we-thinking-trigger-alpha", String(Math.max(0.10, 0.25 - pct / 100 * 0.15)));
   }
-  // ── 没有「要不要玻璃」这个选项（用户口径）────────────────────────────────────
+  // ── 没有「要不要玻璃」这个选项 ────────────────────────────────────
   // 不能靠"关掉就摘属性"回到原生：这些面上还有一批**不挂门控**的令牌改写（壁纸激活即生效），
   // 关掉只得到半玻璃而非原生纯色，要做到"关得像样"得连令牌层一起回退，复杂度远超收益。
   // ⇒ 本面**恒挂**门控属性；每个子面唯一的开关是「独立配置」（读自己 vs 跟全局）。
@@ -241,7 +241,7 @@ function applyGlass(selection, s, options) {
   //   删属性要动几十条选择器并把两条判据的前提改掉。
   if (!glassBodyAttrIs("data-we-glass-chat", "on")) document.body.setAttribute("data-we-glass-chat", "on");
 
-  // 「设置窗口液态玻璃」这个**显示开关**同样不提供（用户口径）：功能由「设置窗口玻璃·独立配置」
+  // 「设置窗口液态玻璃」这个**显示开关**同样不提供：功能由「设置窗口玻璃·独立配置」
   // 接管，行为与开启时逐位一致（本面恒挂门控属性）—— "...都能到原生"的语义重叠随之消失。
   // ── 同 `data-we-glass-chat`：本面**恒挂**门控属性 ──────────────────────────────
   if (!glassBodyAttrIs("data-we-glass-window", "on")) document.body.setAttribute("data-we-glass-window", "on");
@@ -269,7 +269,7 @@ function applyGlass(selection, s, options) {
   //
   // ⚠️ 可配置的只有**两项**（模糊 / 透明度）：`--we-saturate` / `--we-glass-brightness` 不是可配置
   //    参数（常量）、`--we-surface-tint-*` 是 E2 配方文本；`--we-readability-*` 仍由全局判据锁定，
-  //    唯一例外是 #405 的本面保真度（`--we-left-sidebar-fidelity` = 全局保真度 × 地板系数）：
+  //    唯一例外是本面保真度（`--we-left-sidebar-fidelity` = 全局保真度 × 地板系数）：
   //    80–100% 段放开本面地板，
   //    属于"用户显式选择" ⇒ 其余项逐面独立在"判据不变"下仍不可达。
   // ── 同上，**无条件写入** ────────────────────────────────────────────────────
@@ -280,7 +280,7 @@ function applyGlass(selection, s, options) {
     s.setProperty("--we-left-sidebar-blur",
       String(glassValue("leftSidebar", "blur", selection.leftSidebarBlur, selection.blur)) + "px");
     s.setProperty("--we-left-sidebar-alpha", String(Math.max(0.10, 0.25 - pct / 100 * 0.15)));
-    // #405：0–80% 仍按全局判据（正文 4.5:1）守死本面地板，80–100% 线性放开，100% 归零。
+    // 0–80% 仍按全局判据（正文 4.5:1）守死本面地板，80–100% 线性放开，100% 归零。
     // 只缩放**本面**：左栏规则就地重声明 --we-glass-fidelity（= 全局保真度 × 本系数）
     // 与地板组合式，于是地板在本面重算成 base × 全局保真度 × 系数；
     // 全局那一对、其他面与判据常量都不动。
@@ -340,7 +340,7 @@ function applyGlass(selection, s, options) {
   //   · 透明度 **0–100 %**             —— 位置量，各面用自己的**表达曲线**映到观感
   // 于是"继承"就是"读另一个键的那个数字"，**不需要归一化**（没有 `norm` / `denorm` 这对工具）。
   //
-  // ⚠️ 这是一次**有意的存储刻度迁移**（用户已授权）：旧档由 `settingsVersion` 4 换算到新刻度
+  // ⚠️ 这是一次**有意的存储刻度迁移**：旧档由 `settingsVersion` 4 换算到新刻度
   //   （见 settings-schema.js 的 migrateSettings），使观感**逐点不变**。换算分两类，别搞混：
   //   位置量按**占比**换算；**模糊类是直接量，只钳制不换算**（对它换算等于改观感）。
   // ⚠️ 曲线的分母必须与 KINDS 的上界一致 —— 那是"同一个数字 = 同一个位置"的唯一保证。
@@ -356,13 +356,13 @@ function applyGlass(selection, s, options) {
   //   精确出现 1 次、且那次在注释里，没有任何 CSS 消费者）。真正接线的是它的两个下游
   //   派生物 —— `--we-sidebar-sheen`（釉光，12 处消费）与 `--we-sidebar-tint`
   //   （染色权重，6 处）—— 两者都在下面写出。
-  // ⚠️ #404：釉光强度（--we-sheen-scale）在**写入点**乘进这条派生通道，而不是
+  // ⚠️ 釉光强度（--we-sheen-scale）在**写入点**乘进这条派生通道，而不是
   //    改下面那三档系数 —— 它是侧栏釉光的唯一源头，乘在这里就能一次覆盖
   //    `--we-sidebar-sheen-a/b/c` 的全部消费者（含「侧栏全透明」以外的所有档）。
   //    100% ⇒ 系数 1，与接线前的数值逐位相同。
   s.setProperty("--we-sidebar-sheen",
     "calc(" + String(Math.min(1, sidebarAlpha / 0.2236)) + " * var(--we-sheen-scale, 1))");
-  // #159②：这里**只取浅色那一侧**，侧栏不做深浅分离（有意取舍）——
+  // 这里**只取浅色那一侧**，侧栏不做深浅分离（有意取舍）——
   // 侧栏的消费者把颜色混进**主题解析出来的底**上（color-mix … var(--we-readability-base)），
   // 规则里没有 data-ds-dark-theme 孪生；要分两套得给那批声明加暗色孪生，而 --we-sidebar-color
   // 是 body 行内样式、样式表重声明压不过它。等侧栏有了暗色孪生再把这一半也分主题。
@@ -374,7 +374,7 @@ function applyGlass(selection, s, options) {
   s.setProperty("--we-sidebar-tint", sidebarTint.toFixed(1) + "%");
   // 侧栏「跟随全局」：把侧栏那套变量**指向**全局三件套（var() 惰性替换 ⇒ 改「玻璃 /
   // 玻璃透明度」两侧栏一起变；色相走 --we-follow-tint，按主题取钳制后的玻璃色）。
-  // P4c：这段原先住在玻璃行为层、在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按
+  // 这段不要在玻璃行为层再写一遍同一批变量 —— 两个写者各按
   // 一个键判断，调用顺序一换就静默改语义。现在只有一个写者，`data-we-sidebar-follow`
   // 属性仍由行为层挂（样式表用它决定釉取哪一份）。
   if (selection.sidebarFollowGlobal) {
@@ -393,7 +393,7 @@ function applyGlass(selection, s, options) {
   if (selection.sidebarFullClear) document.body.setAttribute("data-we-sidebar-fullclear", "on");
   else document.body.removeAttribute("data-we-sidebar-fullclear");
 
-  // ── #277：第三方插件表面的实底底板（设置键 floaterSolidBase，默认开）────────────
+  // ── 第三方插件表面的实底底板（设置键 floaterSolidBase，默认开）────────────
   // 与上一行同形：值与门正交的属性；配对的卸载撤除在 disposeGlassLayer（漏撤 ⇒
   // 插件卸载后第三方弹窗仍被拍成实底，宿主原生观感回不去）。
   // 规则本体在 glass-css.js 的「第三方插件表面的实底底板」段，只做 ARIA 这一层
@@ -434,7 +434,7 @@ function applyGlass(selection, s, options) {
     const pct = Number(glassValue("hoverCard", "transparency", selection.hoverCardTransparency, selection.glassAlpha)) || 0;
     const globalAlpha = Math.min(0.65, Math.max(0.45, 0.45 + (1 - (Number(selection.glassAlpha) || 0) / 100) * 0.2));
     s.setProperty("--we-hovercard-alpha", String(custom ? Math.max(0.45, 1 - pct / 100) : globalAlpha));
-    // ⚠️ 不能写 `Number(...) || 16`：滑杆调 0（「完全不要模糊」）会被 `||` 咽回 16，#377 审查抓过。
+    // ⚠️ 不能写 `Number(...) || 16`：滑杆调 0（「完全不要模糊」）会被 `||` 咽回 16，审查抓过。
     const hcBlurRaw = glassValue("hoverCard", "blur", selection.hoverCardBlur, selection.blur);
     const hcBlur = Number(hcBlurRaw);
     s.setProperty("--we-hovercard-blur", String(Number.isFinite(hcBlur) && hcBlurRaw !== "" && hcBlurRaw !== null ? Math.max(0, hcBlur) : 16) + "px");
@@ -449,7 +449,7 @@ function applyGlass(selection, s, options) {
     const pct = Number(glassValue("filePreview", "transparency", selection.filePreviewTransparency, selection.glassAlpha)) || 0;
     const globalAlpha = Math.min(1, Math.max(0.25, (Number(selection.glassAlpha) || 0) / 100 || 0.8));
     s.setProperty("--we-file-preview-alpha", String(custom ? Math.max(0.25, 1 - pct / 100) : globalAlpha));
-    // 同上：`|| 24` 会让「调 0」失效（既有同类瑕疵，随 #377 一并收口）。读不到值才落回 24。
+    // 同上：`|| 24` 会让「调 0」失效。读不到值才落回 24。
     const fpBlurRaw = glassValue("filePreview", "blur", selection.filePreviewBlur, selection.blur);
     const fpBlur = Number(fpBlurRaw);
     s.setProperty("--we-file-preview-blur", String(Number.isFinite(fpBlur) && fpBlur >= 0 && fpBlurRaw !== "" && fpBlurRaw !== null ? fpBlur : 24) + "px");
@@ -471,7 +471,7 @@ function applyGlass(selection, s, options) {
 
   // ── 文字胶囊（行内代码 / 新会话 / 导航按钮 / 滚动条拇指）────────────────────
   // v10 起和其它面同一套三态：inherit ⇒ followValues（8px / 白）、custom ⇒ 自己的键、
-  // off ⇒ 去雾（0px）。原先"值即状态"从参数反推，导致「全部跟随」漏掉它、分组落 fallback。
+  // off ⇒ 去雾（0px）。不用"值即状态"从参数反推 —— 会导致「全部跟随」漏掉它、分组落 fallback。
   {
     const capBlurRaw = glassValue("capsule", "blur", selection.capsuleBlur, 8);
     const capBlur = Number(capBlurRaw);

@@ -14,11 +14,11 @@ function nudgeWallpaperRepaint() {
     if (typeof document === "undefined" || !document) return;
     const node = document.getElementById(LAYER_ID);
     if (!node || !node.classList) return;
-    // #274：上一次的微推可能**没收干净** —— 遮挡期间 rAF 停摆 ⇒ drop 永不执行，层会带着
+    // 上一次的微推可能**没收干净** —— 遮挡期间 rAF 停摆 ⇒ drop 永不执行，层会带着
     // translateZ(0) 停一整个遮挡期。先摘类再加，保证这一次的合成微推真的发生。
     try { node.classList.remove("we-layer--repaint"); } catch { /* ignore */ }
     node.classList.add("we-layer--repaint");
-    // #274：只给层微推不够 —— 媒体叶子没有任何重新布局/提交。用与现值相同的内联 object-fit
+    // 只给层微推不够 —— 媒体叶子没有任何重新布局/提交。用与现值相同的内联 object-fit
     // 触发一次指定值变化 + 强制读一次几何，两帧后撤回（最终样式不变）。
     try {
       const leaf = node.querySelector ? node.querySelector(".we-media") : null;
@@ -63,7 +63,7 @@ function onScreenBrief(node) {
       const px = kind === "VIDEO" ? dim(el.videoWidth, el.videoHeight)
         : kind === "IMG" ? dim(el.naturalWidth, el.naturalHeight)
           : dim(el.clientWidth, el.clientHeight);
-      // #274：videoWidth × videoHeight 是**固有尺寸**（永远 1920×1080），回答不了"层满屏、
+      // videoWidth × videoHeight 是**固有尺寸**（永远 1920×1080），回答不了"层满屏、
       // 但画面只画了一截 / 一帧都没出来"。补一个**实际盒**，让 onscreen 行能区分几何问题与出帧问题。
       let box = "-";
       try {
@@ -151,7 +151,7 @@ function layerKeyDiff(oldKey, nextKey) {
   return out.join(" | ") || weT("(同 key)");
 }
 function switchTransitionOf(selLike, draw) {
-  // #254：draw === true 是**真正换层**那一跳 —— 'random' 在这里才抽成具体值；面板侧
+  // draw === true 是**真正换层**那一跳 —— 'random' 在这里才抽成具体值；面板侧
   // 不抽（否则每次 emit 都变），返回代表值：方向行照常显示、时长取池内最长。
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const want = selLike && SWITCH_TRANSITION_VALUES.includes(selLike.switchTransition)

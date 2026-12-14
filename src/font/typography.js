@@ -54,7 +54,7 @@ const THEME_TYPE_SOURCE = 'wallpaper-engine-typography';
  */
 const GLOBAL_FAMILY_TOKEN = '--dsw-font-family';
 
-/** 绝对字号范围（px）。用户口径：字号用**绝对值**，默认值可见（角色表的 defaultPx）。 */
+/** 绝对字号范围（px）。字号用**绝对值**，默认值可见（角色表的 defaultPx）。 */
 const THEME_SIZE_MIN = 8;
 const THEME_SIZE_MAX = 48;
 
@@ -66,7 +66,7 @@ const BODY_SIZE_2 = 'var(--dsh-content-font-size-secondary,13px)';
  * 角色表：`id` = DSH 的令牌角色名（令牌名由它派生），表达式**照抄 DSH 原文**。
  * prefix 是 shorthand 里字号之前的那一段（字重/斜体），同样照抄。
  * **行高不在此表**：一律沿用 DSH 令牌 `--dsw-font-<角色>-line-height`（组装 shorthand 时读，见
- * `buildTypePayload`）⇒ 表里不再保存 lh 值（此前有 12 个纯数据 `lh` 字段，零消费者，已删）。
+ * `buildTypePayload`）⇒ 表里不再保存 lh 值（纯数据 `lh` 字段无人消费，别加回来）。
  */
 const THEME_TYPE_ROLES = [
   // —— 对话区 markdown（MarkdownText.module.css 消费）——
@@ -162,11 +162,11 @@ function buildTypePayload(sizes, isAvailable, weights, families, resolveFamily, 
       // 覆盖 DSH 的字族令牌（两侧同值）：这样"按角色的字体"能落到用 `font:` 简写的元素上。
       payload[t.family] = { light: famStack, dark: famStack };
     }
-    // 字号：**绝对值**（用户口径）—— 设了就写该角色的字号令牌，组合式直接用这个 px。
+    // 字号：**绝对值** —— 设了就写该角色的字号令牌，组合式直接用这个 px。
     // 副作用（已确认接受）：设过的角色不再随 DSH「通用 → 字号」缩放；未设的照旧跟随。
     if (useSize) payload[t.size] = { light: sz + 'px', dark: sz + 'px' };
     const sizeExpr = useSize ? sz + 'px' : `var(${t.size})`;
-    // 行高一律沿用 DSH 的令牌（用户口径：行高保持 DSH 的，不随绝对值缩放）。
+    // 行高一律沿用 DSH 的令牌（行高保持 DSH 的，不随绝对值缩放）。
     const shorthand = `${prefix}${sizeExpr} / var(${t.lineHeight}) var(${t.family})`;
     payload[t.shorthand] = { light: shorthand, dark: shorthand };
     roles.push(role.id);

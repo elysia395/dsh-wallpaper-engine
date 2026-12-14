@@ -74,7 +74,7 @@ needs to execute build scripts but is not in the "allowBuilds" allowlist.
 ```
 
 **You used a `github:` install form** (e.g. `dsh plugin --profile web add github:elysia395/dsh-wallpaper-engine`).
-Since v1.4 the client artifact `lib/client.js` is **not committed**, and no build script runs at install
+The client artifact `lib/client.js` is **not committed**, and no build script runs at install
 time (pnpm 11 blocks build scripts of git-hosted packages by default for supply-chain safety) — so a
 `github:` direct install ships no client half and is not supported. Use the **npm package name**
 instead (the published tarball is built at packaging time; no compile-time build is needed):
@@ -83,7 +83,7 @@ instead (the published tarball is built at packaging time; no compile-time build
 dsh plugin --profile web add dsh-plugin-wallpaper-engine
 ```
 
-> If your plugin hub (dsh-plugin-hub) generated a `github:` command, upgrade it to **v1.4.1+** — the
+> If your plugin hub (dsh-plugin-hub) generated a `github:` command, upgrade it to the **latest version** — the
 > new version auto-resolves the npm package name and switches to the npm channel.
 
 ### Install failure: `generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve`
@@ -258,7 +258,7 @@ Three boundaries (all as per the source):
 
 **Symptoms**: the plugin lists no `up-*` entries (downloaded / custom uploads), the Workshop download tool shows as not installed and uploads error out; yet the files are still in `%USERPROFILE%\.dsh-wallpaper-engine\uploads`, and `config.json` and the settings are intact.
 
-**Cause (an unreleased regression introduced by PR #437, already fixed)**: saving Steam credentials used to run `icacls <data dir> /inheritance:r /grant:r <user>:F` on the **entire data directory**. The root became current-user-only and the grant carried no `(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … all lost their inherited access, and the host got `EPERM` reading its own directory (both the inventory scan and tool detection treat such failures as "nothing there"). **No files were lost.**
+**Cause (already fixed)**: saving Steam credentials used to run `icacls <data dir> /inheritance:r /grant:r <user>:F` on the **entire data directory**. The root became current-user-only and the grant carried no `(OI)(CI)` ⇒ `uploads` / `depotdownloader` / `cache` / `thumbs` … all lost their inherited access, and the host got `EPERM` reading its own directory (both the inventory scan and tool detection treat such failures as "nothing there"). **No files were lost.**
 
 **Recovery** (folder permissions only, file contents untouched; admin PowerShell):
 

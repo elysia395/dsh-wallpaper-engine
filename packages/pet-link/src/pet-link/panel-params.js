@@ -4,14 +4,14 @@
  * 这是「面板上到底出现哪些旋钮」的**唯一真源**：分组、顺序、单位/步长、缓动选项全在这里。
  * 数据与渲染分离——panel.js 只负责把这些定义画成 DOM 并接线，不再散落一份参数表。
  *
- * 继承旧版约 50 个参数的分组（逻辑一 / 抓绳 / 绳子位移 / 脱手下落 / 弹飞位移 / 落地恢复 /
+ * 继承旧接口约 50 个参数的分组（逻辑一 / 抓绳 / 绳子位移 / 脱手下落 / 弹飞位移 / 落地恢复 /
  * 彩蛋二 / 气泡 / 占用 / 返回原位）。分组只是排版，不影响语义；同一个 `key` 在四个逻辑下
  * 各存一份覆盖（`state.tuning[logic][key]`）。
  *
  * ⚠️ 与 M5 非目标「不改排播算法」的关系：面板是**调试/调参工具**，值落到排播覆盖层。
  * M5 排播实际消费其中一部分键（如 sidebarWalkMs / openDelayMs / mascotOpenAtMs /
- * egg1FlingPx…）；其余键（逐帧跟随、抖动等旧版细化参数）照样可调、可持久化、可导出，
- * 供维护者据导出的 JSON 调整算法常量 —— 与旧版面板「导出贴回聊天」的定位一致。
+ * egg1FlingPx…）；其余键（逐帧跟随、抖动等旧接口细化参数）照样可调、可持久化、可导出，
+ * 供维护者据导出的 JSON 调整算法常量 —— 与旧接口面板「导出贴回聊天」的定位一致。
  */
 
 /** 四个可调逻辑（与排播一致）。 */
@@ -22,7 +22,7 @@ const PETLINK_PANEL_LOGICS = [
   { logic: 'egg2', name: '彩蛋二', label: '站立哈气' },
 ];
 
-/** 缓动三选一（索引 0/1/2 存进覆盖层，与旧版下拉取值一致）。 */
+/** 缓动三选一（索引 0/1/2 存进覆盖层，与旧接口下拉取值一致）。 */
 const PETLINK_PANEL_EASES = ['匀速', '缓入缓出', '缓出'];
 
 /**
@@ -41,7 +41,7 @@ const PETLINK_PANEL_FIELDS = [
   { group: '逻辑一 · 侧栏拉动', key: 'openDelayMs', label: '侧栏展开延迟（毫秒）', step: 50, scope: 'sidebar' },
   { group: '逻辑一 · 侧栏拉动', key: 'segGapMs', label: '动作间隔（毫秒）', step: 10, scope: 'all' },
   { group: '逻辑一 · 侧栏拉动', key: 'handRightRatio', label: '右手横向位置（比例）', step: 0.0001, scope: 'sidebar' },
-  // ── 后退跟随（旧版逐帧贴边）──
+  // ── 后退跟随（旧接口逐帧贴边）──
   { group: '后退跟随（逻辑一）', key: 'followGraceMs', label: '跟随起步宽限（毫秒）', step: 50, scope: 'sidebar' },
   { group: '后退跟随（逻辑一）', key: 'followSpeed', label: '最大跟随速度（像素/秒）', step: 10, scope: 'sidebar' },
   { group: '后退跟随（逻辑一）', key: 'followStillMs', label: '静止确认时长（毫秒）', step: 10, scope: 'sidebar' },
@@ -79,7 +79,7 @@ const PETLINK_PANEL_FIELDS = [
   { group: '彩蛋一 · 踢开并弹飞', key: 'egg1FlungMs', label: '被弹飞动作时长（毫秒）', step: 100, scope: 'egg1' },
   { group: '彩蛋一 · 踢开并弹飞', key: 'egg1LandMs', label: '落地动作时长（毫秒）', step: 100, scope: 'egg1' },
   // ── 弹飞位移 ──
-  // 「弹飞启动延迟」：蓝本 petLinkEggRebound 真消费（L1425），T11 从 t16 误删中恢复。
+  // 「弹飞启动延迟」：蓝本 petLinkEggRebound 真消费，T11 从 t16 误删中恢复。
   { group: '弹飞位移', key: 'egg1FlingStartDelayMs', label: '弹飞启动延迟（毫秒）', step: 50, scope: 'egg1' },
   { group: '弹飞位移', key: 'egg1FlingPx', label: '向左弹飞强度（参考像素）', step: 5, scope: 'egg1' },
   { group: '弹飞位移', key: 'egg1FlingMs', label: '弹飞发力时间（毫秒）', step: 50, scope: 'egg1' },

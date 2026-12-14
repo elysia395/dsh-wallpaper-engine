@@ -18,7 +18,7 @@
  * 契约：需要的外界**无**；对外提供本域的样式表常量。不变量：浏览器安全（无 import / require / Node API）、
  * 不得有顶层可执行语句去读宿主状态（内联位置早于 client.js 正文）、整体是**纯数据**。
  */
-const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（用户口径）──────────────────────────────
+const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格──────────────────────────────
      容器 = 圆角描边"表格"；每格 = 预设名（点击应用，占满）+ 右侧固定删除键。
      空位画成虚框占位 —— 上限 8（2×4）直接看得见。纯布局规则，不碰玻璃令牌。 */
   .we-picker__preset-grid {
@@ -89,8 +89,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__playlist-select { flex: 1; min-width: 0; }
   .we-picker__filter-row { flex-wrap: wrap; flex-shrink: 0; }
   .we-picker__filter-row .we-picker__playlist-select { flex: 1 1 130px; }
-  /* 内容分级：下拉 + 多档勾选（contentRatingFilter 是数组）。用户口径：
-     四枚胶囊铺在筛选行里观感差 ⇒ 收进下拉。summary 去掉原生三角；勾选行复用「弹层行」
+  /* 内容分级：下拉 + 多档勾选（contentRatingFilter 是数组）。summary 去掉原生三角；勾选行复用「弹层行」
      的两枚令牌（--we-popup-row-bg / -ink，深色档由 effects.js 按主题挑）。 */
   .we-picker__rating-menu, .we-picker__type-menu, .we-picker__folder-menu { position: relative; flex: 0 1 auto; min-width: 0; }
   .we-picker__rating-btn, .we-picker__type-btn, .we-picker__folder-btn {
@@ -184,8 +183,8 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   }
   .we-picker select:hover { background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12)); }
   .we-picker select:disabled { opacity: 0.45; cursor: default; }
-  /* ── #164：原生下拉的弹层选项行必须显式上「不透明底 + 与底成对比的墨」（用户报告：
-     下拉全是「底色与字同色」）──Chromium 的弹层是一份独立文档：画布只在 select 自身
+  /* 原生下拉的弹层选项行必须显式上「不透明底 + 与底成对比的墨」──Chromium 的弹层是一份独立文档：
+     画布只在 select 自身
      背景**不透明**时才取它的底色，而我们的 select 是透明玻璃底 ⇒ 弹层落到默认**浅色**
      画布；选项文字却继承 select 的墨色 ⇒ 深色主题（浅字）落浅底、用户把"正文"角色设成
      浅色时同样白字白底。Chromium 弹层按 option 的**已解析**计算样式逐行绘制（var 在
@@ -270,7 +269,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__card-head {
     display: flex; align-items: center; gap: 10px;
     padding: 10px 12px;
-    /* #479③：设置页右侧「壁纸引擎」标题条 = 透明底 + 12px 圆角描边。
+    /* 设置页右侧「壁纸引擎」标题条 = 透明底 + 12px 圆角描边。
        原来只有一条 1px 底边线（v1.5.0–1.5.2 一直是这个形状），压在玻璃上时
        读成一条悬空的分隔线；改成整圈描边后它自己是一块"条"，与下面的卡片
        分组（同样 12px 圆角）对齐。 */
@@ -574,21 +573,193 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-picker__ctl--wrap > .we-picker__seg.we-picker__seg--chips > .we-picker__rate {
     flex: 0 0 auto; max-width: 176px;
   }
-  /* 「侧边栏圆角」节（设置页）：两行各四枚按钮**等宽**。上面 1fr 列的下限是 auto（即
-     min-content）—— 标签长短不一（「跟随原生」/「大 20px」，英文「Top-left corner: Round」
-     更长）时列宽就跟着内容参差；minmax(max-content, 1fr) 让四列都取最宽标签的宽度，
-     既真等宽、又不裁文案，也不用钉魔法像素宽。
-     ⚠️ 只作用于设置页（--corners-eq 由 appearance.js 按 ctx.surface 决定是否加）：
-     侧栏档壳窄，仍走上面的「按内容宽」口径，免得四列挤到互相压字。 */
-  .we-picker__ctl--wrap > .we-picker__seg.we-picker__seg--corners-eq {
-    grid-auto-columns: minmax(max-content, 1fr);
+  /* 「侧边栏圆角」示意图：三栏与真实 AppFrame 同构（左栏 / 对话列 / 右栏），设置窗与
+     侧栏面板**同一套**。两侧矩形的 border-radius 由 appearance.js 按状态写进 style，
+     这里只给形状与命中区样式；角热点贴在矩形角内（top/left: 0），不外溢、不被裁。 */
+  .we-corner-scene {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 14px;
+    margin: 6px 0 2px;
+  }
+  .we-corner-scene__side {
+    position: relative;
+    min-height: 132px;
+    border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 85%, transparent);
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 32%, transparent);
+    transition: border-radius 0.18s var(--we-ease-out, ease-out);
+  }
+  .we-corner-scene__center {
+    align-self: stretch;
+    border: 1px dashed color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.24)) 70%, transparent);
+    border-radius: 10px;
+    opacity: 0.55;
+  }
+  /* 角热点就是**这段角弧本身**：只留该角的两条外边框 + 单角圆角，点击时 0 → 曲率真的弯过去。
+     热点贴在矩形角内（top/left: 0），弧与矩形自身的 border-radius 重叠成同一条线。
+     ⚠️ --we-corner-r 必须用 @property 注册成 <length> 才能参与过渡；不注册只是没有动画，
+     形状仍然正确（老引擎降级）。 */
+  @property --we-corner-r {
+    syntax: "<length>";
+    /* 必须 inherits: true —— ::before 要继承按钮上的这个长度才能把弧画出来；
+       不继承的话伪元素只会拿到 initial-value（0px），四个角永远是直角。 */
+    inherits: true;
+    initial-value: 0px;
+  }
+  .we-corner-scene__hit {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition: --we-corner-r 0.18s var(--we-ease-out, ease-out);
+  }
+  .we-corner-scene__hit::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 0 solid transparent;
+    border-color: var(--we-accent, #4f8cff);
+    opacity: 0.85;
+  }
+  .we-corner-scene__hit.is-square::before {
+    border-color: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.55));
+    opacity: 0.6;
+  }
+  .we-corner-scene__hit:hover::before { opacity: 1; }
+  .we-corner-scene__hit:focus-visible { outline: 2px solid var(--we-accent, #4f8cff); outline-offset: 2px; }
+  .we-corner-scene__hit[disabled] { cursor: default; }
+  .we-corner-scene__hit[disabled]::before { opacity: 0.3; }
+  .we-corner-scene__hit--tl { top: 0; left: 0; }
+  .we-corner-scene__hit--tl::before {
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--tr { top: 0; right: 0; }
+  .we-corner-scene__hit--tr::before {
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--br { bottom: 0; right: 0; }
+  .we-corner-scene__hit--br::before {
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    border-bottom-right-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__hit--bl { bottom: 0; left: 0; }
+  .we-corner-scene__hit--bl::before {
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-bottom-left-radius: var(--we-corner-r);
+  }
+  .we-corner-scene__radius {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .we-corner-scene__radius-label {
+    font-size: var(--we-fs-caption, 11px);
+    opacity: 0.75;
+  }
+  .we-corner-scene__menu { position: relative; pointer-events: auto; max-width: min(112px, 100%); }
+  /* 曲率下拉的摘要：文本可省略、箭头 flex:none —— 窄宽度下箭头不会被中文标签盖住。 */
+  .we-corner-scene__select {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35));
+    border-radius: 8px;
+    background-color: var(--we-popup-row-bg, #ffffff);
+    color: var(--we-popup-row-ink, #1f2328);
+    font-size: 11px;
+  }
+  .we-corner-scene__select::-webkit-details-marker { display: none; }
+  .we-corner-scene__select-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 收起时指右（三角形），展开时转 90° 指下；过渡跟随开合。 */
+  .we-corner-scene__caret {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 5px solid currentColor;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: transform 0.16s var(--we-ease-out, ease-out);
+    transform-origin: 25% 50%;
+  }
+  .we-corner-scene__menu[open] > .we-corner-scene__select .we-corner-scene__caret {
+    transform: rotate(90deg);
+  }
+  .we-corner-scene__options {
+    position: absolute;
+    z-index: 6;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    padding: 3px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-radius: 10px;
+    background-color: var(--we-popup-row-bg, #ffffff);
+    color: var(--we-popup-row-ink, #1f2328);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+  .we-corner-scene__option {
+    text-align: left;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .we-corner-scene__option:hover {
+    background-color: var(--we-popup-row-hover-bg, rgba(128, 128, 128, 0.14));
+  }
+  .we-corner-scene__option.is-active {
+    color: var(--we-accent, #4f8cff);
+    font-weight: 600;
+  }
+  .we-corner-scene__hint {
+    margin: 0;
+    font-size: var(--we-fs-caption, 11px);
+    line-height: 1.45;
+    opacity: 0.7;
   }
   /* 色板行独占整行、行内左对齐：与说明同排时短说明会把色板推到右端、长说明又把它
      挤到下一行；右侧「自定义」在 564px 内容宽下会顶出面板。 */
   .we-picker__ctl--wrap > .we-picker__swatches { flex: 1 0 100%; }
   /* 禁用态的一整行（「全局 UI 配色」的「全局配色」行：开了「UI 配色自定义」后不由它说了算）。
-     ⚠️ 只做「看得出失效 + 点不动」，**不隐藏** —— 用户口径是"禁用"，且留着这一行才读得懂
-     "此刻是谁在决定颜色"。pointer-events:none 同时挡掉色板与取色器；渲染器那边也给了空
+     ⚠️ 只做「看得出失效 + 点不动」，**不隐藏**。
+     pointer-events:none 同时挡掉色板与取色器；渲染器那边也给了空
      处理器 —— 两道都有，样式万一挂了也不至于写脏配置。 */
   .we-picker__ctl--disabled { opacity: 0.45; pointer-events: none; }
   .we-picker__ctl-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -761,7 +932,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格（�
   .we-workshop__qr-canvas { display: block; margin: 0 auto; width: min(260px, 100%); height: auto; image-rendering: pixelated; background: #fff; border-radius: 8px; }
   .we-workshop__qr-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: var(--we-fs-body, 12px); }
 
-  /* #500：设置页滚动容器显式展示可见滚动条 + 底部「还有更多设置」提示条 */
+  /* 设置页滚动容器显式展示可见滚动条 + 底部「还有更多设置」提示条 */
   [data-we-settings-scroller="1"] {
     scrollbar-width: thin;
     scrollbar-gutter: stable;

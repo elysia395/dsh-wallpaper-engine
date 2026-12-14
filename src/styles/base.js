@@ -32,7 +32,7 @@ const CSS_BASE = `
   /* 垫底画面（.we-layer .we-live-poster，见 src/live-layer.js 的 buildLivePoster）用
      --dsw-alias-bg-layer-1 打底，且垫底必须是「一层安静的颜色」、不能透明；壁纸激活时
      该别名已被改写成玻璃配方 ⇒ 在壁纸层根上钉回插件自己的面板色，垫底语义不变。 */
-  /* ⚠️ 拖拽区（upstream #120）：本层是**整屏**且直接挂在 body 上，而宿主前端在 darwin 下有一条
+  /* ⚠️ 拖拽区（upstream）：本层是**整屏**且直接挂在 body 上，而宿主前端在 darwin 下有一条
      把 body 下非 #root 直接子元素一律设成 no-drag 的规则 ⇒ Electron 会把这块矩形从窗口可拖区里
      **几何挖除**（与绘制顺序、z-index、pointer-events 都无关）。macOS 桌面壳没有原生标题栏，可拖
      几何全靠 Web 侧的 drag 行，于是顶栏整片失去可拖性。
@@ -179,7 +179,7 @@ const CSS_BASE = `
   .we-scrim {
     position: fixed; inset: 0; z-index: -1;
     pointer-events: none;
-    /* 同 .we-layer：整屏 body 级浮层会把窗口可拖区整片挖掉（upstream #120）。
+    /* 同 .we-layer：整屏 body 级浮层会把窗口可拖区整片挖掉。
        必须 initial（不是 none）—— 见 .we-layer 上方那段注释。 */
     -webkit-app-region: initial !important;
     background: var(--we-scrim-color, rgba(0, 0, 0, 0.25));
@@ -328,7 +328,7 @@ const CSS_BASE = `
 
 
 
-  /* ── #374：壁纸模式下会话滚动条与壁纸融合 ───────────────────────────────────
+  /* ── 壁纸模式下会话滚动条与壁纸融合 ───────────────────────────────────
      [data-conversation-scroll] 是宿主会话骨架里的滚动容器（_scrollBody，overflow-y:auto），
      宿主给它配了 scrollbar-gutter: stable ⇒ 滚动条**常驻**窗口右缘那一条，正好压在壁纸上。
      宿主滚动条走主题色（槽底近白、拇指主题蓝），与壁纸是两张皮 —— 用户看到的就是
@@ -359,8 +359,7 @@ const CSS_BASE = `
      is already near-black; we still pin it to pure black for max legibility.
      (Dark mode is untouched: its white-on-dark text already reads fine.) */
   /* ADR-0016 第四刀勘误：文字提亮也是「壁纸让位」的一部分（为了在壁纸上读清），
-     改挂壁纸+玻璃页双门——停玻璃行时全部文字令牌回宿主原生值（用户口径：除内容区壁纸外
-     其他所有还原为原生主题）。
+     改挂壁纸+玻璃页双门——停玻璃行时全部文字令牌回宿主原生值。
      #431：判据不许再用「深色标记缺席」反推浅色——宿主重建主题时会先摘掉 body 上的深色
      标记、过一会儿才写回（官方 ThemePresenter 的 dispose 就这样），那段空窗里我们这条
      会把灰阶刷成纯黑，压在深色壁纸上等于隐形。
@@ -380,7 +379,7 @@ const CSS_BASE = `
     --dsw-alias-label-dimmed: rgb(50, 52, 56);
   }
 
-  /* ── #431：宿主深色标记的空窗期，左栏文字不该跟着官方浅色分支变暗 ─────────────
+  /* ── 宿主深色标记的空窗期，左栏文字不该跟着官方浅色分支变暗 ─────────────
      宿主 ThemePresenter 重建时会先摘掉 body 上的深色标记、再写回；空窗里官方浅色分支
      把正文灰阶刷成暗色，而壁纸已把左栏填充清成透明 ⇒ 深色壁纸 + 深色字 = 左栏文字整段
      不可见（右键菜单共用同一枚令牌，但它的底板自带 --dsw-menu-surface-fill、不读 bg-base
@@ -401,7 +400,7 @@ const CSS_BASE = `
     --dsw-alias-label-dimmed: #cdd1d6;
   }
 
-  /* ── #431② 的结论（2026-12-01，实机读数）：这里**不需要**菜单补底，故不写规则 ──────
+  /* ── 这里**不需要**菜单补底，故不写规则 ──────
      宿主右键菜单根是 [data-context-menu]（29 个 [data-context-menu-trigger] 佐证锚点成立），
      它自己 bg 是 transparent；真正画底的是子节点 _material_，底色 rgba(48,49,54,.64)
      —— 也就是 --dsw-menu-surface-fill，**不读** --dsw-alias-bg-base。
@@ -410,9 +409,7 @@ const CSS_BASE = `
      结论：不补底。若日后某版宿主把菜单改成读 bg-base，再按这条注释重新评估 —— 别在
      没有读数的情况下加回去。 */
 
-  /* ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 ────────────────────
-     用户口径：「我给你图片里面这些蓝色的东西也要加入配色修改」——
-     症状是它们**从来不跟着「配色」变**。
+  /* ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 —— 症状是它们**从来不跟着「配色」变**。
 
      根因（在 DSH 产物 CSS 里实证，不是推断）：本插件此前**一处都没改过**这几个令牌 ——
      button-info-fill / link / label-deep-diving 各 0 处；而 state-business-primary 虽有
@@ -432,7 +429,7 @@ const CSS_BASE = `
        · 「深度求索中…」文字　label-deep-diving（-shimmer 是它的微光伴生）
 
      ⚠️ 变量**恒定义**（effects.js 里空值即 accent）⇒ 关着「UI 配色自定义」时这几处照样
-        跟「全局配色」走 —— 那正是用户口径「全局配色用于直接调整全部」。不存在"关掉就不染"
+        跟「全局配色」走 ——「全局配色用于直接调整全部」。不存在"关掉就不染"
         的档位，只有"这些行显不显示"。
      ⚠️ 页签那一项设在 body 级：state-business-primary 的消费者不止页签（还有焦点环与几处
         状态标记），它们一起跟色才自洽 —— 面板里的标签如实写作「页签 / 焦点环」。
@@ -496,7 +493,7 @@ const CSS_BASE = `
      （浅色 neutral-bluish-00 / 深色 neutral-bluish-875），静态令牌缺席时退回字面量。 */
   body {
     --we-panel-color: var(--dsw-static-neutral-bluish-00, #ffffff);
-    /* ── #164：原生 select 弹层的行配对（不透明底 + 与底成对比的墨）────────────
+    /* ── 原生 select 弹层的行配对（不透明底 + 与底成对比的墨）────────────
        Chromium 的弹层是一份**独立文档**：画布只在 select 自身背景**不透明**时才取
        它的底色，否则落回默认浅色画布；而选项文字**继承** select 的墨色 —— 我们的
        select 是透明玻璃底、墨色又可以是用户自定义的任意色，于是"浅字浅底"。这两条
@@ -509,7 +506,7 @@ const CSS_BASE = `
   }
   body[data-ds-dark-theme] {
     --we-panel-color: var(--dsw-static-neutral-bluish-875, #1e1f26);
-    /* #164 深色档：见浅色块的说明。缺省墨用深色主题惯用的浅字，未自定义时逐位还原现状。 */
+    /* 深色档：见浅色块的说明。缺省墨用深色主题惯用的浅字，未自定义时逐位还原现状。 */
     --we-popup-row-bg: var(--we-popup-row-bg-dark, var(--we-panel-color, #1e1f26));
     --we-popup-row-ink: var(--we-popup-row-ink-dark, var(--dsw-alias-label-primary, #e6e8eb));
   }

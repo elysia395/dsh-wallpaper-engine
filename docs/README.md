@@ -25,9 +25,10 @@
 | **历史** —— 已退役 / 已完成 | `docs/archive/` | 只作为记录存在，**不反映现行实现**；顶部必须有状态横幅 |
 
 **`docs/wip/` 的门槛**：它只放**还没做成事实的东西**；
-完成即移入 `docs/archive/wip/`，并且**不许出现"唯一的进度真源"这类台账** —— 需要看守的东西一律写成守卫
+完成即移入 `docs/archive/`，并且**不许出现"唯一的进度真源"这类台账** —— 需要看守的东西一律写成守卫
 （判据边界见 [`adr/0007`](./adr/0007-machine-checks-target-code-not-prose.md)，文档原则见 [`adr/0017`](./adr/0017-code-is-truth-docs-reference-source.md)），账本自己会漂、且漂了不会变红。
 过程记录**先把结论写进它该住的地方**（机制 → 实现文件的头注释；判据 → `test/`；取舍 → `adr/`），写不进去的才留在 `wip/`。
+**现行 ADR 需要的度量 / 验收证据直接写进 ADR**，不再保留"被 ADR 引用的归档文件"。
 
 ## 写作原则（ADR-0017：代码即真相）
 
@@ -87,7 +88,6 @@
 | 目录 | 是什么 |
 |---|---|
 | [`archive/adr/`](./archive/adr/README.md) | 拆分子插件重构的旧编号决策档案（旧件带旧编号 → 现行 `D*` 映射） |
-| [`archive/wip/`](./archive/wip/) | 仍被现行 ADR 引用的过程记录：`BUNDLE-SPLIT.md`（ADR-0013 的度量定义与验收命令）、`COEXISTENCE-AUDIT.md`（ADR-0010 的审计证据） |
 
 > ⚠️ **别把归档物和现行实现混起来**：场景 / 网页壁纸走本仓**内置且在用**的 WebWallGL 实时渲染器
 > （`lib/webwallgl/`）—— 分工见 [`CODE-STRUCTURE.md`](./CODE-STRUCTURE.md)，行为见 [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md)。

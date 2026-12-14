@@ -77,3 +77,10 @@ _t4logs/
 
 # 本地调研缓存与一次性脚本（gh 数据快照、asar 读取工具、守卫步骤清单等，不入库）
 /.research/
+
+# 本地旧版 DSH 兼容性测试安装（npm/pnpm 解出的宿主副本与 profile，不入库）
+/.compat-*/
+# pnpm 在仓内建的内容寻址存储
+/.pnpm-store/
+# 一次性测试脚本与日志
+/.tmp-*

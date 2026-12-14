@@ -2,11 +2,11 @@
  * Optional rounded refraction, rim highlights and pointer light for existing glass.
  * Owns decoration leaves only; never changes content, fonts or containing blocks.
  * Single-line inline code uses a separate background leaf; wrapped code stays native
- * (the #197 rectangular-backdrop regression must not return).
+ * (the rectangular-backdrop regression must not return).
  * Visible surfaces share cached displacement maps. Pointer-only frames use CSSOM
  * and cached geometry so the native surface observer sees no style mutations.
  */
-// #479②：追光几何。wide 的基准值就是接线前的 280×150（面板）/ 180×65（行内代码胶囊），
+// 追光几何。wide 的基准值就是接线前的 280×150（面板）/ 180×65（行内代码胶囊），
 // circle / tall 只换基准半径；scale 统一缩放两个轴，brightness 只缩放 alpha（0 = 关）。
 const GLARE_BASE = {
   wide: { panel: [280, 150], compact: [180, 65] },
@@ -62,7 +62,7 @@ function glassOpticsSelector(preferences) {
 }
 const allGlassOpticsTargets = glassOpticsSelector();
 
-// #479①：设置窗只保留**固定边缘高光**，不跟指针画动态光圈 —— 它整块都是设置正文，
+// 设置窗只保留**固定边缘高光**，不跟指针画动态光圈 —— 它整块都是设置正文，
 // 鼠标在里面移动时大面积追光既没有信息量、又正好压在滚动/输入操作上。
 // 判据复用光学目标表里的 settings 面（同一个宿主锚点），不另写一份选择器：
 // 两份选择器一旦漂移，就会变成「关掉设置窗折射、却还留着光圈」。
@@ -359,7 +359,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
         if (inset !== previous?.inset) seat.vars.setProperty('--we-optics-clip', `inset(${inset})`);
         seat.leafGeometry = { rect, geometry, inset };
       }
-      // 设置窗（#479①）：不写 --we-optics-x/y ⇒ 光圈停在 CSS 兜底的 -1000px，
+      // 设置窗：不写 --we-optics-x/y ⇒ 光圈停在 CSS 兜底的 -1000px，
       // 固定边缘高光（box-shadow 那几层 inset）与折射滤镜照旧。
       if (lightEnabled && point && !seat.noLight && (lightsDirty || measured.length) && seat.sampled && seat.rect) {
         const rect = seat.rect;

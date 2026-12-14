@@ -52,7 +52,7 @@ const CLASSIFY_CASES = [
   { name: 'metadata.json ⇒ docs-assets', entries: [E('M', 'assets/readme/metadata.json')], mode: MODE_DOCS_ASSETS },
   { name: 'assets/readme 里的字体 ⇒ full（二进制，不是展示素材）', entries: [E('M', 'assets/readme/Jersey20-Regular.ttf')], mode: MODE_FULL, reason: '白名单外' },
   { name: 'assets/readme 里的未知后缀 ⇒ full（不按前缀放行）', entries: [E('M', 'assets/readme/notes.xyz')], mode: MODE_FULL, reason: '白名单外' },
-  { name: 'assets/about 的图片 ⇒ full（不是文档素材）', entries: [E('M', 'assets/about/sponsor-fish.png')], mode: MODE_FULL, reason: '白名单外' },
+  { name: 'assets/about 的源图 ⇒ full（不是文档素材）', entries: [E('M', 'assets/about/qq-group-dshwe-2-748x748.png')], mode: MODE_FULL, reason: '白名单外' },
   { name: '代码改动 ⇒ full', entries: [E('M', 'lib/index.js')], mode: MODE_FULL, reason: '白名单外' },
   { name: 'docs 里的 .mjs（文档目录不是代码豁免）⇒ full', entries: [E('M', 'docs/tool.mjs')], mode: MODE_FULL, reason: '白名单外' },
   { name: '删除 ⇒ full（路径边界不可信）', entries: [E('D', 'docs/OLD.md')], mode: MODE_FULL, reason: '非新增/修改' },

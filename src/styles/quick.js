@@ -1,7 +1,7 @@
 /**
  * styles-quick.js —— 样式域模块 **QUICK**。
  *
- * 内容：Rope dock 与快捷播放面板 QuickPanel（含软件渲染回退，upstream #95）。
+ * 内容：Rope dock 与快捷播放面板 QuickPanel（含软件渲染回退）。
  *
  * 拼装契约（样式族 7 个域模块共享，组装点见 src/styles.js）：
  *   · 构建期按 INLINE_MODULES 顺序把族内文件**原样内联进同一工厂作用域**，模块之间不 import，靠扁平符号协作
@@ -117,7 +117,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-update-notice__hint { font-size: 10.5px; opacity: 0.65; }
   .we-update-notice__btn { align-self: flex-end; }
   /* 公告配图：随包 JPEG，/about-qr 路由直出。方图不能全宽吃满 600px 面板（正文条目加起来
-     已经很高，小窗口会顶出视口）——限高 26vh、宽度跟随、居中（用户口径：38vh 在 1080p 下
+     已经很高，小窗口会顶出视口）——限高 26vh、宽度跟随、居中（38vh 在 1080p 下
      ≈410px，几乎独占半屏，压到 26vh 给正文让位）。发丝边 + 投影让它贴着玻璃面板的既有语言，
      而不是一块浮贴的截图。 */
   .we-update-notice__art { display: block; margin: 0 auto; width: auto; max-width: 100%; max-height: 26vh; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22)); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
@@ -125,7 +125,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
        img 的固有尺寸会当 min-content，不给 0 就永远不缩）；正文区随后才滚动。 */
     flex: 0 1 auto; min-height: 0; }
   .we-update-notice__art-cap { font-weight: 600; font-size: 12px; text-align: center; flex: 0 0 auto; }
-  /* 字号（用户口径修订）：条目随版本越来越多，16pt（≈21px）会把面板顶得很高 ⇒ 降到
+  /* 字号：条目随版本越来越多，16pt（≈21px）会把面板顶得很高 ⇒ 降到
      11pt（≈15px，仍略大于正文），行高给 1.5 免得密排发闷。pt 是绝对单位，不吃正文
      0.82em 的缩放，也不会被宿主的字号设置二次放大。 */
   .we-update-notice__callout { font-size: 11pt; line-height: 1.5; }
@@ -305,7 +305,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26)) 90%, transparent);
     background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.08)) 42%, transparent);
   }
-  /* 当前壁纸缩略图 = 一枚旋转圆盘（用户口径：圆形图片旋转、中心空心小圆）：预览图
+  /* 当前壁纸缩略图 = 一枚旋转圆盘（圆形图片旋转、中心空心小圆）：预览图
      裁成整圆，播放时匀速自转、暂停停在原角度（复用设置页黑胶的 we-vinyl-spin 关键帧
      与 play-state 口径，--playing 由组件按 playbackLive 挂）。中心的孔用 radial mask
      **真挖穿**而不是叠色块 —— 面板是玻璃，只有镂空才能在深浅主题下都透出底色；孔缘
@@ -370,7 +370,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     background: color-mix(in srgb, var(--we-accent, #4f8cff) 86%, var(--we-accent-ink, #000));
     color: var(--we-accent-ink, #fff);
   }
-  /* 壁纸页的二级分段 bar（#503：与「外观与玻璃」页同一个构件 wePmxSubBar）。
+  /* 壁纸页的二级分段 bar（与「外观与玻璃」页同一个构件 wePmxSubBar）。
      它不参与弹性分配 —— 壁纸档的滚动链里**唯一**的弹性子节点必须是列表（见上面那段警告）。 */
   .we-qp__subbar { flex: 0 0 auto; }
   /* 属性档的空态（图片 / 视频壁纸没有作者属性）：一张小卡 + 一句解释，别让这一档变空。 */
@@ -399,7 +399,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     position: absolute; right: 4px; bottom: 4px; z-index: 3;
     background: rgba(79, 140, 255, 0.92); color: #fff; border: 0; border-radius: 5px;
   }
-  /* 属性档：面板直接占满内容区（#503 之后这档就是二级 bar 的第三档，
+  /* 属性档：面板直接占满内容区（现在这档就是二级 bar 的第三档，
      "收起"由 bar 切回别的档完成 —— 不再有独立的收起按钮那一行）。 */
   .we-qp__propsview { display: flex; flex-direction: column; min-width: 0; }
   .we-qp__propsview--drill { flex: 1 1 auto; min-height: 0; }
@@ -431,8 +431,8 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__list { display: flex; flex-direction: column; gap: 2px; }
   /* 视图切换：搜索 + 分级勾选 + 类型筛选 + 列表/卡片，**确定性两行**。一行排下不可行 ——
      最窄官方右栏里第四个控件在结构上放不下，而依赖 flex-wrap 假想尺寸的折行在中间宽度会
-     碎出"只有页签折下去"的行。故搜索框独占首行（**封顶 300px**：用户口径，太长的搜索框
-     没用还占地方；basis 钉 100% 强制换行），分级下拉/类型/视图三个控件右对齐成第二行
+     碎出"只有页签折下去"的行。故搜索框独占首行（**封顶 300px**：太长的搜索框没用还占地方；
+     basis 钉 100% 强制换行），分级下拉/类型/视图三个控件右对齐成第二行
      （分级下拉的 margin-left:auto 恰是第二行首项，把它推到右侧）。 */
   .we-qp__viewbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .we-qp__viewbar .we-qp__search { flex: 1 1 100%; min-width: 0; max-width: 300px; width: auto; }
@@ -444,7 +444,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
      控件字号与框高不一致；宽度仍各自不同（摘要字数不同）。
      ⚠️ 模板字符串里禁止出现裸反引号（会把 CSS 模板提前终止；verify-glass-surfaces 有判据）。 */
   .we-qp__rating-menu { margin-left: auto; max-width: 210px; }
-  /* 宽度按用户口径收到 ~60%：108px→70px、96px→54px；同时把内距
+  /* 宽度收到 ~60%：108px→70px、96px→54px；同时把内距
      与图标间距压紧，「内容分级」四字（11px×4=44px）在 70px 里仍能完整显示（已算：
      10px 内距 ×2 + 44 + 4 间距 + 9 图标 + 2 边框 = 69px ≤ 70px），不触发省略号。 */
   .we-qp__rating-btn,
@@ -454,7 +454,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__viewbar .we-picker__rating-caret { font-size: 9px; }
   .we-qp__viewbar .we-qp__type-menu { flex: none; }
   /* 列表 / 卡片：标签式切换 —— 复用 .we-tabs 的滑动胶囊做激活指示，但去掉分段底与
-     描边（用户口径：不要默认背景）；页签收成内容宽（两枚都是两字，等宽成立，
+     描边（不要默认背景）；页签收成内容宽（两枚都是两字，等宽成立，
      胶囊 (100%-6px)/2 的等分算式与 3px 内衬原样沿用）。 */
   .we-qp__viewtabs { flex: none; width: auto; background: transparent; border: 0; }
   .we-qp__viewtabs .we-tabs__tab { flex: 0 0 auto; padding: 0 10px; }

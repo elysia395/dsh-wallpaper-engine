@@ -1,5 +1,5 @@
 /**
- * 桌宠联动 · linked provider 编排层：用 `petApiDshwe.link` 直控复刻旧版四条排播。
+ * 桌宠联动 · linked provider 编排层：用 `petApiDshwe.link` 直控复刻旧接口四条排播。
  *
  * 本文件只做**状态机 + 分区调度**，具体时序已拆到四个分区模块 + 共享骨架：
  *   · `linked-shared.js`    —— tune 取值 / 租约 / 段播放 / 走路 / 贴边跟随 / 抛掷 / 气泡（能力层）；
@@ -8,7 +8,7 @@
  *   · `linked-egg1.js`      —— 彩蛋一：踢开并弹飞；
  *   · `linked-egg2.js`      —— 彩蛋二：站立哈气。
  *
- * 运行时契约同旧版实现：`run()` 永不抛、Promise 恒 resolve；任何失败返回
+ * 运行时契约同旧接口实现：`run()` 永不抛、Promise 恒 resolve；任何失败返回
  * `{phase:'cancelled', reason}`。与 M2 的 sleep/wake 竞争由共享骨架的 `ensureAwake` 处理。
  *
  * 参数读取统一走 `kit.tune('<key>', logic)`（判据只认 `tune('<key>')`）。
@@ -38,7 +38,7 @@ function createLinkedPetProvider(rt) {
       // 手势段（grab / pull）是**拖动过程中的逐帧通知**，不是一次交互的提交点：
       // 主包那条原生拖动路径自己在抬手时 commit 开/关（src/client.js 的 finishDrag）。
       // 这里若也回落 fallback（生产端 = wallSidebarToggle），一次拖动就会按 pointermove
-      // 的次数反复开关右侧栏 —— 1.4.1 线上的「拖吉祥物 ⇒ 右侧栏高频弹出又收回」正是它。
+      // 的次数反复开关右侧栏 —— 线上曾出现的「拖吉祥物 ⇒ 右侧栏高频弹出又收回」正是它。
       // 非手势（tap 选路进来的 run）仍保留回落：那是真正的一次「点击」。
       if (gesture) return { logic: 'disabled', phase: 'done', busy: false, fallback: false, reason: det.reason };
       let handled = false;

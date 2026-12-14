@@ -35,11 +35,11 @@ const LIVE_GUARD_FPS = 15;
 const LIVE_GUARD_HOLD_MS = 30000;
 const LIVE_GUARD_TICK_MS = 1500;      // 1s 心跳迟到 0.5s 以上 ⇒ 主线程被占
 const LIVE_GUARD_LONG_TASK_MS = 1200; // PerformanceObserver longtask 门槛
-// #270：玻璃关掉时也要留 stall 证据（对照实验）。原实现「glass=on 才记」让
-// 「关玻璃做对照，看 diag 里还有没有 stall」必然得到假阴性 —— 报告者 2026-12-01 指出。
+// 玻璃关掉时也要留 stall 证据（对照实验）。不要只在 glass=on 时记 —— 否则
+// 「关玻璃做对照，看 diag 里还有没有 stall」必然得到假阴性。
 // 每行诊断 = 一个 /diag 像素请求 ⇒ 这条通路节流，被并掉的用 (+N) 带着计数。
 const LIVE_GUARD_OFF_LOG_MS = 2000;
-// #270：LoAF（long-animation-frame）的门槛与 longtask 同量级 —— 两者都会进同一条 stall
+// LoAF（long-animation-frame）的门槛与 longtask 同量级 —— 两者都会进同一条 stall
 // 行（`via=longtask|loaf`），靠 `liveGuardLastStallAt` 去重，避免一次停顿记两行。
 const LIVE_GUARD_LOAF_MS = 1200;
 let liveGuardOffLoggedAt = 0;
@@ -108,7 +108,7 @@ function applyLiveGuardFps(frame, until, now) {
   } catch { /* 渲染页内部异常：下一拍再试 */ }
 }
 
-// #270：把主包记的"最后一段够得上成本的相位"拼进 stall 行。没有记录时写 last=none ——
+// 把主包记的"最后一段够得上成本的相位"拼进 stall 行。没有记录时写 last=none ——
 // 这一格本身就是结论：长任务不在我们自己的同步路径里（宿主 DOM / React 提交）。
 function livePerfSuffix() {
   try {
@@ -120,7 +120,7 @@ function livePerfSuffix() {
 }
 
 // 停顿的归因尾巴：这一行是**心跳迟到**还是 **longtask / LoAF**，以及长任务长在
-// iframe 还是宿主窗口。#270 卡了 45 天就是卡在这一格 —— 没有它，1.2s+ 的停顿只能停在
+// iframe 还是宿主窗口。没有这一格，1.2s+ 的停顿只能停在
 // 「共享渲染线程」这个定位上，分不出「往帧循环修」还是「往宿主 DOM 修」。
 function liveStallMetaSuffix(meta) {
   try {
@@ -190,7 +190,7 @@ function noteLiveStall(ms, frame, meta) {
   }
   if (!liveGuardGlassOn()) {
     // 玻璃关：这笔 backdrop-filter 的账不存在 ⇒ 不降帧、不动 liveGuardUntil；
-    // 但**必须留一行**，否则「关玻璃做对照」永远得到假阴性（#270 的归因就卡在这格）。
+    // 但**必须留一行**，否则「关玻璃做对照」永远得到假阴性。
     // 节流 + (+N) 计数：既保住次数证据，又不让一次主线程风暴把诊断环形缓冲刷满。
     if (now - liveGuardOffLoggedAt < LIVE_GUARD_OFF_LOG_MS) { liveGuardOffSuppressed += 1; return; }
     const merged = liveGuardOffSuppressed ? " (+" + liveGuardOffSuppressed + ")" : "";
@@ -221,7 +221,7 @@ function liveGuardTick(frame) {
 
 // longtask 补一条更早的信号：只靠 1s 心跳，短暂停顿要等下一拍才知道；能拿到
 // PerformanceObserver 时把 ≥1.2s 的任务也记上（拿不到就静默退化，不影响主路径）。
-// #270：entry 自带 `attribution[].containerType` —— 这是唯一能**不用 trace** 就把停顿
+// entry 自带 `attribution[].containerType` —— 这是唯一能**不用 trace** 就把停顿
 // 分到「iframe 帧循环」还是「宿主窗口 DOM」的字段；旧实现只取了 duration 就扔掉。
 function armLiveGuardLongTasks() {
   if (liveGuardObserver || liveGuardIsDisabled() || typeof PerformanceObserver !== "function") return;
@@ -415,7 +415,7 @@ function startLiveWatch(frame, wid) {
       liveFail("load");
       return;
     }
-    // #532 S3-2：隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
+    // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
     // （stall / 首帧 / 失联）照旧跑，只是不上报 —— 前台切回时 onVisible 会重置窗口。
     if (typeof document === "undefined" || !document.hidden) {
       liveLog("tick", () => liveStateBrief("fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")

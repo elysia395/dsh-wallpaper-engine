@@ -133,7 +133,7 @@ function installFocusHandback() {
     if (!state.lastEl || e.target !== state.lastEl) return;
     // `document.activeElement` 在 focusout 之后才更新，所以挪到下一拍再判。
     // 每个 focusout 排一个 0ms 任务（既有语义：每次跳过都要记账），但**句柄全部入账**：
-    // 拆除时必须能清掉它们（§3；此前不记名，dispose 只清 retryTimer ⇒ 拆完仍会醒来）。
+    // 拆除时必须能清掉它们（§3；不记名时 dispose 只清 retryTimer ⇒ 拆完仍会醒来）。
     const timer = setTimeout(() => { handbackTimers.delete(timer); handBack(); }, 0);
     handbackTimers.add(timer);
   };

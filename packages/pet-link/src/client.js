@@ -33,7 +33,7 @@ const petLinkMemeWarned = new Set();
 const PETLINK_MEME_COUNT = 5;
 
 // ── 懒预取 / 生命周期 ──────────────────────────────────────────────────────
-// 旧写法：`apply()` 里无条件预取 5 张气泡配图（6.58MB）+ 3 张安装引导图，页面一加载就付满
+// 不要在 `apply()` 里无条件预取 5 张气泡配图（6.58MB）+ 3 张安装引导图 —— 页面一加载就付满
 // 带宽；且 dispose 与 fetch 竞态时，晚到的 blob 仍会 createObjectURL ⇒ 没人再 revoke。
 // 现在：气泡配图**第一次真要显示配图时**才拉（`ensurePetLinkMemes`），引导图由扩展卡片
 // 展开时拉（`ensurePetLinkGuideShots`）；两条都带 AbortSignal，dispose 时中止，晚到的
@@ -337,7 +337,7 @@ const petLink = createPetLink({
   /**
    * 让**宠物自己**说话：`POST /broadcast?pet=<id>&surface=<petLinkSurface()>`。
    *
-   * 这是旧版 `petLinkSay` 的同一条路（蓝本 L740-760）：气泡由 dsh-pet 的渲染端绘制，
+   * 这是旧接口 `petLinkSay` 的同一条路：气泡由 dsh-pet 的渲染端绘制，
    * 因此样式、位置、配图都跟宠物本体一致——而不是我们在页面上另画一个 div
    * （那样会"不是原版气泡"且位置对不上宠物）。
    *
@@ -365,7 +365,7 @@ const petLink = createPetLink({
       const box = rope && typeof rope.getBoundingClientRect === 'function' ? rope.getBoundingClientRect() : null;
       if (!box) return null;
       // 除中心/下沿外额外给出**上沿**：逻辑二站位口径是"手指尖对准绳子顶部"
-      // （蓝本 L1251-1255：handY = stage.top + stage.height*36/360，y = … + rope.top - handY）。
+      // （蓝本：handY = stage.top + stage.height*36/360，y = … + rope.top - handY）。
       return {
         x: (box.left + box.width / 2) / window.innerWidth,
         y: box.bottom / window.innerHeight,
@@ -378,7 +378,7 @@ const petLink = createPetLink({
      * ⚠️ 必须写 `transform`，不能写 CSS 变量：`.we-rope` 的样式里**没有**任何
      * `--we-rope-pull` 的消费者（主包扫过 162 个文件，命中 0），写进去等于石沉大海
      * —— 这就是"吉祥物不会被下拉移动"的直接原因。
-     * 旧版内置实现（蓝本 L1220-1234 `petLinkPullRopeDown`）也是改 `el.style.transform =
+     * 旧接口内置实现也是改 `el.style.transform =
      * 'translate(0px,Npx)'`，这里与之对齐；原 transform 先存起来，恢复时原样写回。
      * @param px - 下移量（px），0 表示回到原位。
      */
@@ -454,7 +454,7 @@ exports.apply = ctx => {
   petLinkPrefetchAbort = typeof AbortController === 'function' ? new AbortController() : null;
   // 气泡配图**不在启动时**预取：改为第一次显示气泡配图时按需拉（`ensurePetLinkMemes`，
   // 经 bubbleUrl 触发）；安装引导图由扩展卡片展开时按需拉（`ensurePetLinkGuideShots`）。
-  // 旧写法在这里无条件拉 5 张表情（6.58MB）+ 3 张引导图，页面一加载就白付启动带宽。
+  // 不要在这里无条件拉 5 张表情（6.58MB）+ 3 张引导图 —— 页面一加载就白付启动带宽。
   petLink.warmup();
   petLinkPanel.install();
   if (petLinkExtensionCard) {

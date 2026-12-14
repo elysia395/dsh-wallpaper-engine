@@ -1,7 +1,7 @@
 /**
  * 桌宠联动 · 彩蛋一：踢开并弹飞（linked provider 分区模块）。
  *
- * 时序（对照旧版 `petLinkRunInner` 的 egg1 分支 + `petLinkEggRebound` L1422-1468）：
+ * 时序（对照旧接口 `petLinkRunInner` 的 egg1 分支 + `petLinkEggRebound`）：
  *   走位到「踢腿位」（egg1WalkMs；与侧栏间距吃 egg1EdgeGapPx；锚点用蓝本 425/640）→ 愤怒气泡
  *   → egg1LeadMs 留白 → 踢腿（eggKick，只演 egg1KickMs）→ 回收气泡 → 120ms 段间留白
  *   → 被弹飞（eggFlung，只演 egg1FlungMs）＋**三阶段回弹**（并发驱动）：
@@ -32,9 +32,9 @@ function createLinkedEgg1Logic(kit) {
       const postLandMs = Math.max(0, kit.tune('egg1PostLandMs', logic));
       const flingDelayMs = Math.max(0, kit.tune('egg1FlingStartDelayMs', logic)); // 蓝本「弹飞启动延迟」
 
-      // ── 回弹三阶段（对齐旧版 petLinkEggRebound）───────────────────────
+      // ── 回弹三阶段（对齐旧接口 petLinkEggRebound）───────────────────────
       // 边沿读数可用时按「边沿 ≤ 接触锚点(370/640)+1」驱动起飞；读数缺失/久未接触则按阶段时长兜底，
-      // 绝不空转（旧版遇不到接触会直接 return false，这里改为兜底继续，保证流程完整）。
+      // 绝不空转（旧接口遇不到接触会直接 return false，这里改为兜底继续，保证流程完整）。
       const edgeNow = () => {
         try { const v = kit.sidebarCall('edgeX'); return Number.isFinite(v) ? v : null; } catch { return null; }
       };
@@ -97,7 +97,7 @@ function createLinkedEgg1Logic(kit) {
       kit.hideBubble();
       if (!alive()) return;
 
-      // ③' 段间留白（旧版 plan 的 `eggPause` = 120ms，踢腿与弹飞之间）。
+      // ③' 段间留白（旧接口 plan 的 `eggPause` = 120ms，踢腿与弹飞之间）。
       await kit.rt.wait(120);
       if (!alive()) return;
 

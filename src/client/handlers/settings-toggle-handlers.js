@@ -97,7 +97,7 @@ function glassZoneSeed(id, spec) {
 /**
  * 「这个面用谁的参数」三态：off / follow / custom。
  *
- * 为什么收成一个处理器：面板原先为每张卡各拼一遍（mode + 参数 + 策略），一次点「关闭」
+ * 为什么收成一个处理器：若每张卡各拼一遍（mode + 参数 + 策略），一次点「关闭」
  * 要写 2–3 个键、发 2–3 次 emit —— 每次 emit 都跑全量 applyEffects + 整棵面板重渲染，
  * 中间还会闪现"mode 已改、参数未改"的半态。这里一次算好补丁、一次落盘、一次 emit。
  *
@@ -176,15 +176,15 @@ function onToggleSceneLive(e) {
 function onLiveBootDelay(secs) { setSetting("liveBootDelay", secs); emit(); }
 function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit(); }
 // 自动画质开关：值进渲染页 URL（autoq=0）⇒ 必须重建层（syncLayers）。
-// ⚠️ #371：switchRow 走 React 委托，onChange 收到的是**合成事件**——这里若写 `v === true`
+// ⚠️ switchRow 走 React 委托，onChange 收到的是**合成事件**——这里若写 `v === true`
 // （v 是事件对象）恒为 false ⇒ 开关只能写 false（"能关不能开"）。与 onTitlebarGlass /
 // onPauseOnHidden 等同款，取 e.target.checked。
 function onSceneAutoQuality(e) { setSetting("sceneAutoQuality", e.target.checked === true); syncLayers(); emit(); }
 // 软件渲染兜底：关掉即恢复「软渲染也照跑实时」，下次 sync 会把暂停态解除。
 function onSceneSoftRenderPause(e) { setSetting("sceneSoftRenderPause", e.target.checked === true); syncLayers(); emit(); }
-// #250：场景画质档（auto / native）决定 iframe URL 里的 resources / renderDpr ⇒ 必须重建层。
+// 场景画质档（auto / native）决定 iframe URL 里的 resources / renderDpr ⇒ 必须重建层。
 function onSceneRenderQuality(v) { setSetting("sceneRenderQuality", v === "native" ? "native" : "auto"); syncLayers(); emit(); }
-// #250：原始画质档的 DPR 上限（0.75 / 1 / 1.5），同样决定 iframe URL ⇒ 重建层。
+// 原始画质档的 DPR 上限（0.75 / 1 / 1.5），同样决定 iframe URL ⇒ 重建层。
 function onSceneRenderDpr(v) {
   const n = Number(v);
   setSetting("sceneRenderDpr", [0.75, 1, 1.5].includes(n) ? n : 1);
@@ -237,12 +237,12 @@ function onGlassThemeBase(baseId) {
   emit();
 }
 /**
- * #514：玻璃主题的明暗档（隐藏高级项，默认 dark）。
+ * 玻璃主题的明暗档（隐藏高级项，默认 dark）。
  * 两档在宿主里是两个 theme id（wallpaper-glass / wallpaper-glass-light），切档 = 换 setTheme 的目标 id；
  * 同时把文字阴影记到旧档、按新档的默认/记忆恢复一次（浅色玻璃是深字，黑阴影会糊）。
  */
 function onGlassScheme(next) {
-  // #520：'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 schema 默认同口径。
+  // 'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 schema 默认同口径。
   const scheme = (next === "light" || next === "auto") ? next : "dark";
   if (selection && selection.glassScheme === scheme) return;
   // 文字阴影记忆的搬家**不在这里做**：glassThemeApply 会按「上一次落的档 → 目标档」搬一次。

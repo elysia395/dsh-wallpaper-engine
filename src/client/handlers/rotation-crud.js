@@ -9,7 +9,7 @@
  */
 // ── Rotation group CRUD (draft-based editor) ────────────────────────────────
 /**
- * 只保留「库存里仍然存在」的壁纸 id，并去重（#462）。
+ * 只保留「库存里仍然存在」的壁纸 id，并去重。
  *
  * 为什么只查存在性、不查 isRotationEligible / isHiddenWallpaper：那两个是**浏览筛选**，
  * 不是删除 —— 用它们清洗会把被筛选/隐藏的合法成员一起丢掉（用户改回筛选后会发现成员少了）。
@@ -30,7 +30,7 @@ function existingWallpaperIds(ids) {
 }
 
 /**
- * 壁纸被删除后，把它从所有轮播组与当前草稿里摘掉（#462：脏 id 的源头）。
+ * 壁纸被删除后，把它从所有轮播组与当前草稿里摘掉（脏 id 的源头）。
  * 返回是否真的改过；调用方负责 persistSelection / 重排轮换。
  */
 function dropWallpaperFromRotationGroups(id) {
@@ -81,7 +81,7 @@ function saveEditingGroup() {
     interval: clampNum(draft.interval, ROTATION_INTERVAL_MIN, ROTATION_INTERVAL_MAX, DEFAULTS.rotationInterval),
     trigger: draft.trigger === "videoEnd" ? "videoEnd" : "interval",
     order: draft.order === "random" ? "random" : "sequence",
-    // 落盘前再对一次账：覆盖「编辑期间壁纸被删」与「从播放列表导入带脏 id」两条路（#462）。
+    // 落盘前再对一次账：覆盖「编辑期间壁纸被删」与「从播放列表导入带脏 id」两条路。
     wallpaperIds: existingWallpaperIds(draft.wallpaperIds),
   };
   if (idx >= 0) selection.rotationGroups[idx] = cleaned;
@@ -129,7 +129,7 @@ function deleteGroup(id) {
 
 function importPlaylistIntoDraft(playlist) {
   if (!selection.editing || !playlist || !Array.isArray(playlist.wallpaperIds)) return;
-  // 播放列表也可能引用已不存在的壁纸（#462）：导入草稿时同样对账。
+  // 播放列表也可能引用已不存在的壁纸：导入草稿时同样对账。
   selection.editing.wallpaperIds = existingWallpaperIds(playlist.wallpaperIds);
   emit();
 }

@@ -74,7 +74,7 @@
   function renderEffectsLiveSection(ctx) {
     const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, sel } = ctx;
     if (sel.type !== "scene" && sel.type !== "web") return null;
-    // #250：只用来改写这一行的 hint —— 检测到软渲染时说明「自动档压了什么」。
+    // 只用来改写这一行的 hint —— 检测到软渲染时说明「自动档压了什么」。
     // 面板可能在隔离台架里渲染（那里没有实时管线），所以按 typeof 兜底而不是直接调。
     const softRender = typeof liveSoftRenderProbeNow === "function" ? liveSoftRenderProbeNow() === true : false;
     const hasLiveSrc = Boolean(sel.sceneLiveSrc || sel.webLiveSrc);
@@ -167,7 +167,7 @@
     const sidebarSurface = surface === "sidebar";
     const isScene = sel.type === "scene";
     const isWeb = sel.type === "web";
-    // #429 后续：网页壁纸与场景壁纸共用**同一份**「静态帧」界面 —— 实时帧 / 出图来源 /
+    // 网页壁纸与场景壁纸共用**同一份**「静态帧」界面 —— 实时帧 / 出图来源 /
     // 自定义画面三行只在各自的适用条件下显示，行序与控件与场景逐字对齐。
     if (sidebarSurface || (!isScene && !isWeb)) return null;
     const wid = String(sel.id || "");

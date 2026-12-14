@@ -59,7 +59,7 @@
  *     浮层，DOM 序由 `fxPlace()` 每帧核对（与暗化层 `.we-scrim` 同为 `-1`，同层靠文档序
  *     分上下）⇒ 恒为 壁纸 → **本层** → 暗化层 → 界面。
  *     `-webkit-app-region: initial !important` 与 `pointer-events: none` 是整屏浮层的硬要求
- *     （不得挖掉窗口拖拽区，见 src/styles.js 的 .we-layer 注释与 upstream #120）。
+ *     （不得挖掉窗口拖拽区，见 src/styles.js 的 .we-layer 注释）。
  */
 
 const FX_HOST_ID = 'we-fx-layer';
@@ -295,9 +295,9 @@ function fxOnPointerMove(e) {
   if (!fxOn) return;
   const st = fxSettings();
   if (!st.on || !st.trail) return;
-  // #278：快速划动时浏览器会把多个采样点合并进一个 pointermove（事件频率低于屏幕刷新），
+  // 快速划动时浏览器会把多个采样点合并进一个 pointermove（事件频率低于屏幕刷新），
   // 只取 `e.clientX/Y` 会让轨迹在相邻采样之间连成折线。有 `getCoalescedEvents` 就把
-  // 被合并掉的中间采样逐点补回（没有该 API 的宿主退化为单点，行为与旧版一致）。
+  // 被合并掉的中间采样逐点补回（没有该 API 的宿主退化为单点，行为与单点路径一致）。
   const coalesced = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
   const points = coalesced && coalesced.length ? coalesced : [e];
   for (const p of points) fxPushTrail(p.clientX, p.clientY);

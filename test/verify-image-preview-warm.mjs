@@ -298,9 +298,9 @@ async function judgeWarmInflightMerge({ factory } = {}) {
 function judgeKernelFace({ text } = {}) {
   // 工厂解构行（多行形态）带 warmImagePreviews。
   const hasDestructure = /const \{[^}]*imageThumbDir, imageThumbPath, ensureImagePreview, warmImagePreviews, pruneImagePreviewCache,[\s\S]{0,40}\} = imagePreviewKit;/.test(text);
-  // 返回面键与**台账注释**成对出现（防止"顺手加键不留账"）：注释点名 #469 预热，紧跟的
+  // 返回面键与**台账注释**成对出现（防止"顺手加键不留账"）：注释点名预热，紧跟的
   // 返回面代码行含该键。
-  const hasLedger = /图片缩略图族（#469 加后台预热）\n\s*imageThumbDir, imageThumbPath, ensureImagePreview, warmImagePreviews, pruneImagePreviewCache,/.test(text);
+  const hasLedger = /图片缩略图族（后台预热）\n\s*imageThumbDir, imageThumbPath, ensureImagePreview, warmImagePreviews, pruneImagePreviewCache,/.test(text);
   return { ok: hasDestructure && hasLedger, detail: `解构=${hasDestructure} 返回面+台账=${hasLedger}` };
 }
 

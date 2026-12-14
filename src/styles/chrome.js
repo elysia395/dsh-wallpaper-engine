@@ -20,7 +20,7 @@
  */
 const CSS_CHROME = `  /* Picker chrome. */
   .we-picker {
-    /* ：设置窗整窗规则把 --we-accent 掐成 initial（不泄漏给窗内第三方
+    /* 设置窗整窗规则把 --we-accent 掐成 initial（不泄漏给窗内第三方
        分区）—— 我们的 picker 子树在这里从 body 的原件重新别名，消费面不变。 */
     --we-accent: var(--we-accent-src, #4f8cff);
     /* ── 统一控件 token：一套高度/圆角/字阶/墨色词汇贯穿设置页与侧边栏 ──
@@ -93,7 +93,7 @@ const CSS_CHROME = `  /* Picker chrome. */
   body[data-we-glass-page] :where([data-we-surface-runtime="settings-window"],[data-we-surface-runtime="declared"],[data-we-layout-runtime]) {
     background: transparent !important;
   }
-  /* ── DSH harness corner-shape 兼容（Issue #74）─────────────────────────────
+  /* ── DSH harness corner-shape 兼容 ─────────────────────────────
      harness 的主题层给 * / ::before / ::after 统一加了
      corner-shape: superellipse(1.5)（方圆形角，@supports 包裹）。任何
      border-radius 圆形都会被渲染成圆角矩形——色板、黑胶唱片、滑杆圆点、

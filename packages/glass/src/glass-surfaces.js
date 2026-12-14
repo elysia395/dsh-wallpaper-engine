@@ -30,7 +30,7 @@ function weResolveSurface(id, selection, facts) {
 
 let weSurfaceRuntime = null;
 const WE_SURFACE_MARKER = "data-we-surface-runtime";
-// #277：浮层实底底板**不得命中**的宿主面标记。与 WE_SURFACE_MARKER 分开是为了覆盖
+// 浮层实底底板**不得命中**的宿主面标记。与 WE_SURFACE_MARKER 分开是为了覆盖
 // 「保留原生」档 —— 那一档 weSurfaceUnmark 会把 data-we-surface-runtime 摘掉，
 // 于是仅靠 :not([data-we-surface-runtime]) 挡不住设置窗（实测：底色被从宿主面板色
 // rgb(30,31,38) 改成插件的 --we-readability-base）。本标记只在**本插件认领的宿主面
@@ -38,22 +38,22 @@ const WE_SURFACE_MARKER = "data-we-surface-runtime";
 // 不是第三方浮层"，与玻璃开不开无关。
 const WE_HOST_FLOATER_MARKER = "data-we-host-dialog";
 // 不随模块实例重置的页面级登记：HMR / 行重挂后的新实例靠它找到并拆掉旧实例
-// 的观察者与装饰根，避免同一 target 被多份 backdrop-filter 同时认领。
+// 观察者与装饰根，避免同一 target 被多份 backdrop-filter 同时认领。
 const WE_SURFACE_RUNTIME_KEY = "__dshWallpaperGlassSurfaceRuntime";
-// #485 v2：回到可见后的"单轮闸"。窗口内的所有刷新入口（visibilitychange / resize 回调 /
+// 回到可见后的"单轮闸"。窗口内的所有刷新入口（visibilitychange / resize 回调 /
 // ResizeObserver / mutation / emit 链）共用**一轮**，而且这一轮延后到空闲执行 ——
-// 回到前台的第一帧不做同步几何测量。52k 节点 DOM 上一轮强制布局 0.6–0.78s，
-// 旧写法每次切回要跑 3–4 轮，那 1.5–3.5s 的冻结就是它们叠加出来的。
+// 回到前台的第一帧不做同步几何测量。每次切回都重跑 3–4 轮会叠加出秒级冻结
+// （52k 节点 DOM 上一轮强制布局就要 0.6–0.78s）。
 const WE_VISIBLE_GATE_MS = 1500;
 // 闸内那一轮的延迟上限：requestIdleCallback 拿不到空闲就按这个超时兜底，
 // 再由窗口结束时的定时器（WE_VISIBLE_GATE_MS）补最后一个保险。
 const WE_VISIBLE_IDLE_MS = 500;
-// #315：无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
+// 无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
 // 生效：resolver 判这块面无法安全玻璃化（退回原生）时，给它一个本插件自己的稳定
 // 锚点，CSS 侧据此补实底 —— 否则这类面是「半透明且没有霜」，背后内容直接透上来。
 // 刻意不按类名/结构猜第三方面：锚点由声明产生，没声明的面继续维持原生观感。
 const WE_SOLID_MARKER = "data-we-solid-base";
-// #272 的近不透明兜底原挂「视口宽度 < 1100px」，宽度不是「模糊能不能用」的判据
+//  的近不透明兜底原挂「视口宽度 < 1100px」，宽度不是「模糊能不能用」的判据
 // （实测 840px 展开态仍是普通 grid 列、底板 blur 正常，却被刷成不透明板）。
 // 现在只在这一列**可见、但 resolver 判 unsafe-root-geometry**（抽屉 transform / 祖先裁剪 /
 // fixed 覆盖层：根级装饰叶的 backdrop-filter 采样不到内容）时打这个标记，CSS 侧
@@ -82,7 +82,7 @@ function weSurfaceUnmark(record) {
   record.marked = false;
   // 左栏可读底标记同样随记录退役/换面一起摘（不能只靠下一轮 refresh 的条件分支）。
   weSurfaceLeftUnsolid(record);
-  // #315：实底锚点与 markValue 同生命周期 —— 退回原生/退出枚举/重挂时必须还原，
+  // 实底锚点与 markValue 同生命周期 —— 退回原生/退出枚举/重挂时必须还原，
   // 否则用户把选择器删掉后那块面仍带着实底（且下次声明会读到错的 before 值）。
   if (record.solidBefore !== undefined) {
     if (record.solidBefore === null) record.target.removeAttribute(WE_SOLID_MARKER);
@@ -152,8 +152,8 @@ function weSurfaceGeometry(target, id, owned) {
   // （用户原话："侧边栏弹出时会出现丢失左右两侧的玻璃效果…只出现在过程中"）。
   // 口径改为：**有限**的动画/过渡 ⇒ 记录 moving，逐帧跟住载体几何（见 weSurfaceRefresh
   // 末尾的 follow 调度）；无限动画不跟（防常驻 rAF）、静态 transform 仍不安全。
-  // 这条通用口径取代了本基线原先只认「该侧栏直接所属网格的列宽过渡 + html 纯 translate」
-  // 的窄豁免：窄豁免只管放行，不管几何，过渡期间底板会停在起点；现在统一由 moving
+  // 这条通用口径覆盖「该侧栏直接所属网格的列宽过渡 + html 纯 translate」
+  // 窄豁免：窄豁免只管放行，不管几何，过渡期间底板会停在起点；统一由 moving
   // 驱动 follow 循环，左栏（没有 data-rightbar-col 锚）也能一并覆盖。
   let moving = false;
   for (let el = target; el; el = el.parentElement) {
@@ -195,7 +195,7 @@ function weSurfaceGeometry(target, id, owned) {
     // 1281.5999755859375、右栏面板右边缘 = 1281.6000366210938，相差 0.000061px；
     // 严格 `>` 于是把右栏判成"被祖先裁掉" ⇒ safeRoot 恒假 ⇒ 永不认领 ⇒ 右栏退回
     // `--we-panel-color` 实色（非全屏下玻璃丢失，且是确定性的、不会自愈）。
-    // 视口边界那一条早就带了 +1 的同款容差；裁剪这一条此前漏了。取 0.5 CSS px：
+  // 视口边界那一条带 +1 的同款容差；裁剪这一条也要带。取 0.5 CSS px：
     // 真被裁掉半像素以上才判不安全，浮点/取整噪声一律放过。
     const CLIP_EPSILON = 0.5;
     if (el !== target && /hidden|clip/.test(cs.overflow + cs.overflowX + cs.overflowY)
@@ -243,13 +243,13 @@ function weSurfaceCandidates(state) {
   //    右侧栏整块退回原生不透明底（"我的右侧侧边栏玻璃效果被改没了"）。
   //    判据改成"在布局里的面板中，**展开的**恰好一份"：hidden 子树的兄弟不参与，
   //    可见但未展开的其他面板（fullscreen/push 或旧会话残留）也不否定当前展开的那份。
-  // #485：**不要用 getClientRects() 判"是否在布局里"** —— 每个面板一次全文档强制重排，
+  // **不要用 getClientRects() 判"是否在布局里"** —— 每个面板一次全文档强制重排，
   // 52k 节点 DOM 实测 0.6–0.9s（回到前台时一轮里跑 4–6 次 ⇒ 整页冻 2s+）。
   // 宿主对"真正展开"的那份打 data-sidebar-right-open，保留的旧会话整棵在 [hidden] 里；
   // 两条都是 O(1) 的属性/树判据，不触发布局。收起但仍可见的面板本来就不在 rightOpen 里。
   const rightLive = [...right].filter((panel) => !panel.closest("[hidden]"));
   const rightOpen = rightLive.filter((panel) => panel.hasAttribute("data-sidebar-right-open"));
-  // #382：fullscreen 与 push **可能同时展开**（宿主在 fullscreen 下保留 push 面板，两份都带
+  // fullscreen 与 push **可能同时展开**（宿主在 fullscreen 下保留 push 面板，两份都带
   // open）⇒ 旧判据「恰好一份」直接落空，fullscreen 面板一块玻璃都拿不到（plate/runtime 都
   // 不生成）。改成「从展开的面板里挑出前景那一份」：fullscreen 优先，其次唯一 push；多份同
   // 模式展开仍判不出前景 ⇒ 保守退回原生。认领后 CSS 侧的 [data-we-surface-runtime=
@@ -260,17 +260,17 @@ function weSurfaceCandidates(state) {
   }
   for (const target of doc.querySelectorAll('[role="dialog"]:has([data-slot="settings.section"])')) {
     add(target, "settings-window", doc.body.hasAttribute("data-we-glass-window"));
-    // #277：这是**宿主自己的**对话框，不是第三方浮层 ⇒ 浮层实底底板规则必须让路。
+    // 这是**宿主自己的**对话框，不是第三方浮层 ⇒ 浮层实底底板规则必须让路。
     // 用独立标记而不是 data-we-surface-runtime：后者在「保留原生」档会被摘掉
     // （见 WE_HOST_FLOATER_MARKER 处的说明），而这条排除在全部档位下都要成立。
-    // #485：值已经是对的就不再 setAttribute —— 重复写同一个属性同样会让样式失效，
+    // 值已经是对的就不再 setAttribute —— 重复写同一个属性同样会让样式失效，
     // 而这段在几何读相之前（每轮都会跑到）。
     if (target.getAttribute(WE_HOST_FLOATER_MARKER) !== "settings-window") target.setAttribute(WE_HOST_FLOATER_MARKER, "settings-window");
   }
   for (const target of doc.querySelectorAll('[data-we-surface="v1"]')) add(target, "declared", true);
   // ⚠️ 阅读文件页（`[data-document-preview]`，宿主 dsh-client-ui-sidebar-documentpreview 的
-  // TextPreview 根节点）也是**内容面**：它此前不在这一组里 ⇒ 「内容面透明度 / 内容面底色」
-  // 在那一页从来不生效（用户以为设置被删了）。
+  // TextPreview 根节点）也是**内容面**：它必须在这一组里 ⇒ 否则「内容面透明度 / 内容面底色」
+  // 在那一页不生效（用户以为设置被删了）。
   // 与上面同一条纪律：只认在布局里的面板，hidden 子树里保留的旧会话不参与。
   for (const panel of rightLive) {
     if (!panel.hasAttribute("data-sidebar-right-open")) continue;
@@ -287,7 +287,7 @@ function weSurfaceCandidates(state) {
 }
 
 /**
- * #485：候选面集合与当前记录是否完全一致（只看 target / id / enabled，**不读几何**）。
+ * 候选面集合与当前记录是否完全一致（只看 target / id / enabled，**不读几何**）。
  * 回到可见后的"验证轮"用它决定能不能整轮跳过：集合没变 ⇒ 上一轮的结论仍然成立。
  */
 function weSurfaceSameCandidates(state) {
@@ -335,12 +335,12 @@ function weSurfaceModalState(state) {
 function weSurfaceRefresh(state, opts) {
   if (state !== weSurfaceRuntime || state.doc.hidden) return;
   if (!state.doc.body.hasAttribute("data-we-glass-page")) { disposeGlassSurfaces(); return; }
-  // #485 v2：回到可见后的那一轮先看隐藏期间页面到底变没变。干净 ⇒ 装饰根、标记、底板
+  // 回到可见后的那一轮先看隐藏期间页面到底变没变。干净 ⇒ 装饰根、标记、底板
   // 都还在原位（隐藏时不再拆），这一轮无事可做：**不读几何、不写 DOM**，因此不会触发
   // 那次 0.6–0.8s 的全文档布局。变脏（隐藏期间真被改过 / 窗口尺寸变了）才走完整一轮。
   // 「隐藏前还没来得及跑完的变更」只做一次**结构核对**（候选面集合，不读几何）：
   // 集合没变就跳过，变了才实测 —— 这一路覆盖"改完立刻切走"的时序。
-  // #485 v2.1：`lastRefreshAt` 是「这个 runtime 至少完整跑过一轮」的证据。没有它时跳过
+  // `lastRefreshAt` 是「这个 runtime 至少完整跑过一轮」的证据。没有它时跳过
   // 会把「首次加载就在隐藏标签页、从未装饰过」当成干净状态 ⇒ 回到可见后一个面都没有。
   // `resumeForce` 是隐藏瞬间还没跑完的**结构**变更（geomDirty），它可能只改尺寸、不改
   // 候选面集合，不能降级成候选集核对。
@@ -393,8 +393,8 @@ function weSurfaceRefresh(state, opts) {
   }
   const observed = new Set();
   let moving = false;
-  // #485 P1：根叶的矩形每轮只读一次。原写法在**逐面写 plate 样式的循环里**读
-  // getBoundingClientRect ⇒ 上一面的写把下一面的读逼成一次全文档重排（读-写-读抖动）。
+  // 根叶的矩形每轮只读一次。不要在**逐面写 plate 样式的循环里**读
+  // getBoundingClientRect —— 上一面的写会把下一面的读逼成一次全文档重排（读-写-读抖动）。
   // 根叶是固定整页节点，几何只在 resize / 页面滚动时变；缓存到本轮结束即可。
   let rootOrigin = state.root ? state.root.getBoundingClientRect() : null;
   for (const [target, entry] of entries) {
@@ -409,9 +409,9 @@ function weSurfaceRefresh(state, opts) {
     Object.assign(record, resolved);
     if (resolved.mode === "native") {
       weSurfaceUnmark(record);
-      // #315：显式声明过的额外面若只能退回原生，至少要可读 —— 打实底锚点让 CSS 补底。
+      // 显式声明过的额外面若只能退回原生，至少要可读 —— 打实底锚点让 CSS 补底。
       if (entry.id === "extra") weSurfaceSolid(record);
-      // 左栏：几何不安全 ⇒ 玻璃画不出来，但这一列仍然可见 ⇒ 补近不透明可读底（#95 政策）。
+      // 左栏：几何不安全 ⇒ 玻璃画不出来，但这一列仍然可见 ⇒ 补近不透明可读底（沿用既有政策）。
       // 其余 native 理由（hidden / disabled / native-blur / carrier-busy / policy-native）
       // 各有自己的归宿，不能统一刷底色。
       if (entry.id === "left-sidebar" && resolved.reason === "unsafe-root-geometry") weSurfaceLeftSolid(record);
@@ -472,7 +472,7 @@ function weSurfaceRefresh(state, opts) {
   // ⚠️ 只在真有 running/pending 的**有限**动画时才续帧；静止后立即停（守卫
   //    「静止不持续安排帧扫描」有断言），并有 MAX_FOLLOW_FRAMES 兜底防死循环。
   state.moving = moving;
-  // #485：本轮 refresh 的完成时刻（P2 的合并窗口 / P3 的大页面节流都读它）。
+  // 本轮 refresh 的完成时刻（P2 的合并窗口 / P3 的大页面节流都读它）。
   state.lastRefreshAt = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
   // 本轮已经实测过 ⇒ 脏标记清零，同时把节点数记下来（schedule 的大 DOM 判据读它，
   // 不再每次调度都走一遍 getElementsByTagName("*")）。
@@ -480,7 +480,7 @@ function weSurfaceRefresh(state, opts) {
   state.geomDirty = false;
   state.resumeForce = false;
   // 静态 DOM 桩（守卫/兼容 harness）不一定实现 getElementsByTagName ⇒ 拿不到就记 0，
-  // 判据退回"不是超大 DOM"，行为与旧写法一致但不抛错。
+  // 判据退回"不是超大 DOM"，且不抛错。
   state.nodeCount = typeof state.doc.getElementsByTagName === "function"
     ? state.doc.getElementsByTagName("*").length : 0;
   if (moving && state.followFrames < 600) {
@@ -522,7 +522,7 @@ function pruneGlassSurfaces() {
 }
 
 /**
- * #485：只挑出**影响表面解析结果**的那几个输入。
+ * 只挑出**影响表面解析结果**的那几个输入。
  * 其余设置（颜色 / 模糊 / 透明度 / 滑杆）只改 CSS 变量，不改变哪块面被认领、用哪一档，
  * 因此 emit 链上重复推同样的表面输入时，闸内那一轮可以整轮跳过（连几何都不读）。
  */
@@ -532,7 +532,7 @@ function weSurfaceSignature(selection) {
     s.leftSidebarGlass === true, s.extraGlassSelectors || ""]);
 }
 
-/** #485：清掉闸的两种定时器（状态对象复用 / 卸载 / 隐藏时都要清，否则会跑死轮）。 */
+/** 清掉闸的两种定时器（状态对象复用 / 卸载 / 隐藏时都要清，否则会跑死轮）。 */
 function clearGateTimers(state) {
   if (!state) return;
   try { if (state.gateTimer) state.win.clearTimeout(state.gateTimer); } catch { /* ignore */ }
@@ -587,7 +587,7 @@ function syncGlassSurfacesCore(selection) {
         state.idleHandle = 0;
       }
     };
-    // #485 v2：闸内**唯一**的那一轮。延后到空闲跑（最迟 WE_VISIBLE_IDLE_MS）；
+    // 闸内**唯一**的那一轮。延后到空闲跑（最迟 WE_VISIBLE_IDLE_MS）；
     // requestIdleCallback 在没有渲染机会时不保证触发，所以再加一个窗口结束时的兜底定时器
     // —— 两个入口靠 clearGate + gateDone 保证只真正开跑一次。
     state.scheduleGatedRound = () => {
@@ -611,7 +611,7 @@ function syncGlassSurfacesCore(selection) {
       const wait = Math.max(16, WE_VISIBLE_GATE_MS - (nowMs() - state.visibleAt));
       state.timer = win.setTimeout(() => { state.timer = 0; state.schedule(); }, wait);
     };
-    // #485 v2：回到可见的"早到"入口。第一个渲染步里 ResizeObserver / 滚动 / mutation 的回调
+    // 回到可见的"早到"入口。第一个渲染步里 ResizeObserver / 滚动 / mutation 的回调
     // 可能**早于** visibilitychange 事件到达（实测：RO 先回调 ⇒ 触发一次未受闸的同步刷新，
     // 单次 625ms）。所以用 doc.hidden + suspended 判"刚回来"，不等事件。
     state.noteVisible = () => {
@@ -632,18 +632,18 @@ function syncGlassSurfacesCore(selection) {
       if (state !== weSurfaceRuntime || state.doc.hidden || state.frame !== null || state.timer) return;
       state.noteVisible();
       const now = nowMs();
-      // #485 v2：回到可见后的单轮闸。旧写法里 visibilitychange / resize 回调 /
+      // 回到可见后的单轮闸。若 visibilitychange / resize 回调 /
       // ResizeObserver / mutation 各自排一整轮，每轮都要为上一轮的写补一次全文档布局
-      // （52k 节点 0.6–0.78s）⇒ 3–4 轮叠出 1.5–3.5s 冻结。现在它们并到同一轮，
+      // （52k 节点 0.6–0.78s）⇒ 3–4 轮叠出 1.5–3.5s 冻结。所以它们并到同一轮，
       // 而这一轮延后到空闲执行，第一帧不做同步几何测量。
       if (state.visibleAt && now - state.visibleAt < WE_VISIBLE_GATE_MS) {
         if (state.gateDone) state.scheduleTrailingRound();
         else state.scheduleGatedRound();
         return;
       }
-      // #485 P3：超大 DOM（>20k 节点）静止时，单次 refresh 本身就要几百 ms。把两次刷新的
+      // 超大 DOM（>20k 节点）静止时，单次 refresh 本身就要几百 ms。把两次刷新的
       // 间隔压到 ≥300ms（多余的调用并进同一个定时器），动画跟随与用户操作路径不受影响。
-      // 节点数用上一轮算好的 state.nodeCount —— 旧写法每次 schedule 都走一遍
+      // 节点数用上一轮算好的 state.nodeCount —— 不要在每次 schedule 都重算
       // getElementsByTagName("*")，在 52k 节点上本身就是笔可观的同步开销。
       const huge = !state.moving && state.nodeCount > 20000;
       if (huge && state.lastRefreshAt && now - state.lastRefreshAt < 300) {
@@ -664,7 +664,7 @@ function syncGlassSurfacesCore(selection) {
       const relevant = node => node && node.nodeType === 1
         && (node.matches('[data-we-surface-root]') || (!weSurfaceOwnNode(node)
           && (node.matches(selectors) || node.querySelector(selectors))));
-      // #485 P4：流式输出会持续改 class/style。这些"化妆"变更 300ms 去抖，避免每帧排一次
+      // 流式输出会持续改 class/style。这些"化妆"变更 300ms 去抖，避免每帧排一次
       // 全量 refresh；结构变更（增删节点 / 宿主锚点属性 / 记录目标本身）仍然立即排。
       let hit = false, cosmetic = true;
       for (const change of changes) {
@@ -732,9 +732,9 @@ function syncGlassSurfacesCore(selection) {
         if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
         clearGate();
         state.gateDone = false;
-        // #485 v2：隐藏时**不再拆装饰根、不摘标记、不断开 ResizeObserver**。
-        // 旧写法在这里摘掉 18 个面的标记并 remove() 装饰根 —— 这些 DOM 改动让布局变脏，
-        // 回到前台的第一笔几何读必须为整份 52k 节点的文档补一次布局（实测 0.6–0.78s/轮）。
+        // 隐藏时**不再拆装饰根、不摘标记、不断开 ResizeObserver**。
+        // 不要在这里摘掉 18 个面的标记并 remove() 装饰根 —— 这些 DOM 改动让布局变脏，
+        // 回到前台的第一笔几何读必须为整份 52k 节点的文档补一次布局（0.6–0.78s/轮）。
         // 保留原状 ⇒ 回到前台这一帧只做合成、零布局；隐藏期间本来就不渲染，
         // 留着这些节点不产生 GPU 开销。真正需要重测时由闸内那一轮兜底。
         // 隐藏前还没跑完的变更 ⇒ 回到前台时先做结构核对（见 weSurfaceRefresh 的 resume 分支）。
@@ -752,7 +752,7 @@ function syncGlassSurfacesCore(selection) {
   }
   state.selection = selection || {};
   const nextSignature = weSurfaceSignature(state.selection);
-  // #485 v2.1：隐藏期间表面输入变了（策略 / 侧栏开关 / 额外选择器）。这些输入不进候选面
+  // 隐藏期间表面输入变了（策略 / 侧栏开关 / 额外选择器）。这些输入不进候选面
   // 集合，只做候选集核对会把变化当成"干净"跳过；这里直接记脏，恢复时跑完整一轮。
   if (state.doc.hidden && nextSignature !== state.surfaceSignature) {
     state.dirty = true;
@@ -820,11 +820,11 @@ function weGlassSurfaceStatus() {
   return weSurfaceRuntime ? [...weSurfaceRuntime.records.values()].map(({ id, mode, reason }) => ({ id, mode, reason })) : [];
 }
 
-// #270：把整段表面同步的耗时记进主包的相位记录（跨 bundle 走 globalThis）。
+// 把整段表面同步的耗时记进主包的相位记录（跨 bundle 走 globalThis）。
 // 表面同步是已知最贵的一段（getClientRects / 观察者重建），stall 行靠它二分。
 function syncGlassSurfaces(selection, opts) {
   const now = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
-  // #485 v2：回到可见后的闸窗口内，**所有**入口都不做同步 refresh（不只是 emit 链）：
+  // 回到可见后的闸窗口内，**所有**入口都不做同步 refresh（不只是 emit 链）：
   //   · 表面输入没变 ⇒ 表面本来就是对的（装饰根与标记在隐藏时也不再被拆），连一轮都不排；
   //   · 表面输入变了 ⇒ 只把新输入写进 runtime，交给闸内那一轮（不在这里同步测几何）。
   // 窗口外保持原来的同步语义 —— 行切换、显式 resync 等调用点都依赖"函数返回时表面已更新"。
@@ -847,7 +847,7 @@ function syncGlassSurfaces(selection, opts) {
         });
       } catch { /* 选择器清洗失败就沿用上一份，闸内那一轮仍会跑 */ }
       state.dirty = true;
-      // #485 v2.1：闸内那一轮如果已经跑过，`scheduleGatedRound()` 会因为 gateDone 直接
+      // 闸内那一轮如果已经跑过，`scheduleGatedRound()` 会因为 gateDone 直接
       // 返回 ⇒ 这次输入变化被吞到下一次外部事件。交给 `schedule()`：gateDone 时会补尾轮，
       // 没跑过时仍排闸内那一轮。
       try { state.schedule(); return; } catch { /* 排队失败就按原路径同步跑 */ }

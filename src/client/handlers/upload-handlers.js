@@ -172,7 +172,7 @@ async function removeUploadWallpaper(id) {
     if (!res.ok) throw new Error(hostFailureReason(res));
     if (selection.id === id) applySelection("");
     await loadInventory();
-    // #462：删除后把 id 从轮播组 / 草稿里摘掉，否则「已选」会一直比实际多。
+    // 删除后把 id 从轮播组 / 草稿里摘掉，否则「已选」会一直比实际多。
     if (typeof dropWallpaperFromRotationGroups === "function" && dropWallpaperFromRotationGroups(id)) {
       persistSelection();
       if (typeof cancelRotationPrepare === "function") cancelRotationPrepare();
@@ -225,7 +225,7 @@ async function confirmDeleteWallpaper() {
     if (!res.ok) throw new Error(hostFailureReason(res));
     if (selection.id === target.id) applySelection("");
     await loadInventory();
-    // #462：同上，真删路径也要回收轮播组里的 id。
+    // 同上，真删路径也要回收轮播组里的 id。
     if (typeof dropWallpaperFromRotationGroups === "function" && dropWallpaperFromRotationGroups(target.id)) {
       persistSelection();
       if (typeof cancelRotationPrepare === "function") cancelRotationPrepare();

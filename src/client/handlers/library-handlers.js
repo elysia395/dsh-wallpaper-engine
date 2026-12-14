@@ -125,8 +125,7 @@ const onRopeVisibilityChange = (e) => {
   setSetting("ropeShown", e.target.checked); emit();
 };
 /**
- * 点吉祥物环上的内置项 = **换成出厂自带**（用户口径：内置项不再禁用；
- * 并入 #180 后，平铺卡片换成 3D 环、单击换成两步确认）：
+ * 点吉祥物环上的内置项 = **换成出厂自带**（内置项不再禁用；3D 环、两步确认）：
  *   · 本机没有自定义立绘 ⇒ 纯档位切换（写一个键、零网络，与旧行为一字不差）；
  *   · 本机有自定义立绘 ⇒ 这里只**上膛**（`mascotPendingForm` + `armedConfirm`），真正的动作在
  *     `onMascotFormConfirm`：走与「清除」按钮**同一条路**（宿主删同族文件），成功后才摘引用 + 钉 form
@@ -136,7 +135,7 @@ const onRopeVisibilityChange = (e) => {
  */
 const onRopeFormChange = (form) => {
   if (!ROPE_FORM_VALUES.includes(form)) return;
-  // ── 自定义立绘生效时不能直接改形态（用户口径：「按钮要可点击」）──────────
+  // ── 自定义立绘生效时不能直接改形态 ──────────
   // `ropeArtOf` 的优先序是「有自定义立绘就用它」⇒ 只写 ropeForm 对屏上那只**毫无影响**。
   // **禁用内置项与 ‹ › 这条路不能留**：用户实测的反馈正是"按钮都没办法点"。
   // 现在把它做成一条**真能生效**的动作：代价是清除那张自定义立绘，
