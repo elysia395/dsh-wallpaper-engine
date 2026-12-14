@@ -17,9 +17,9 @@ scene-layers-out/
 
 /_refs/
 
-# 正文插图：`docs/images/guide/`（跟踪）。只有 `docs/images/local/` 是本地源图 / 工作截图，不入库。
-# 根 README 的门面图不在 docs/：`assets/readme/` 随 npm 包发布（发布面不许指向 docs/）。
-/docs/images/local/
+# README 展示图已迁至 GitHub Release 资产（media-v1，CDN 外链）；仓库与历史不再保留展示图。
+# 本地 docs/images/ 仅存源图 / 工作截图，一律不入库。
+/docs/images/*
 
 # 构建产物出库（v1.4）：lib/client.js 由 `npm run build` 现场生成（开发者 / CI / prepack 三条路径），
 # 不再入库。安装 npm 包与 Release tgz 时由打包期的 prepack 构建。

@@ -269,7 +269,7 @@ node test/verify-glass-optics-browser.mjs   # needs Chromium / Chrome / Edge; ou
 
 The browser test builds an isolated profile and synthetic content and checks carriers, wrapping fallback, native-preserve, dynamic content, visibility, lifecycle cleanup, injected allocation failure, steady pointer movement and refraction-layer alignment during nested scroll. A computed filter URL does not prove visible refraction — inspect it by eye. The comparison image contrasts the earlier local profile with the new compact one; it is not a comparison against a released build and contains no user wallpaper or chat content.
 
-![Earlier local profile and clearer small lenses](../images/guide/glass/optics-comparison.png)
+![Earlier local profile and clearer small lenses](../glass-optics-comparison.png)
 ### Coexistence: glass surfaces vs. other UI plugins
 
 #### Ownership Boundaries

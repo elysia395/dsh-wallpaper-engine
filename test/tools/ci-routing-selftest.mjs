@@ -47,7 +47,6 @@ const CLASSIFY_CASES = [
   { name: 'docs/ 子目录 Markdown ⇒ docs', entries: [E('M', 'docs/DEV-GUIDE.md')], mode: MODE_DOCS },
   { name: '展示素材图片 ⇒ docs-assets', entries: [E('M', 'assets/readme/hero-dark.png')], mode: MODE_DOCS_ASSETS },
   { name: 'docs + 展示素材 ⇒ docs-assets', entries: [E('M', 'docs/README.md'), E('M', 'assets/readme/hero-dark.png')], mode: MODE_DOCS_ASSETS },
-  { name: '正文插图 docs/images/guide ⇒ docs-assets', entries: [E('M', 'docs/images/guide/glass/optics-comparison.png')], mode: MODE_DOCS_ASSETS },
   { name: '排版源稿 SOURCES.md ⇒ docs-assets', entries: [E('M', 'assets/readme/SOURCES.md')], mode: MODE_DOCS_ASSETS },
   { name: 'layout 源稿 hero.html ⇒ docs-assets', entries: [E('M', 'assets/readme/hero.html')], mode: MODE_DOCS_ASSETS },
   { name: 'metadata.json ⇒ docs-assets', entries: [E('M', 'assets/readme/metadata.json')], mode: MODE_DOCS_ASSETS },
@@ -142,13 +141,13 @@ const fakeFs = (files) => ({
 {
   // 二进制素材不按 UTF-8 扫：PNG 的尾随空白/替换字符都是噪声。
   const png = '\uFFFD\uFFFD  \n\uFFFD';
-const fs3 = fakeFs({ 'assets/readme/x.png': png });
-const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs3 });
+  const fs3 = fakeFs({ 'assets/readme/x.png': png });
+  const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs3 });
   check('图片不按文本扫描（零 trailing-ws / 零 conflict）', r.findings.length === 0, JSON.stringify(r.findings));
 }
 {
-const fs4 = fakeFs({ 'assets/readme/x.png': '' });
-const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs4 });
+  const fs4 = fakeFs({ 'assets/readme/x.png': '' });
+  const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs4 });
   check('0 字节展示素材 ⇒ asset-empty', r.findings.some((f) => f.kind === 'asset-empty'), JSON.stringify(r.findings));
 }
 {
@@ -183,7 +182,7 @@ const r = auditDocs({ entries: [E('M', 'assets/readme/x.png')], ...fs4 });
 {
   // 图片素材读不到文本不受影响：素材走"存在与大小"检查（asset-missing / asset-empty）。
   const fs10 = fakeFs({});
-const r = auditDocs({ entries: [E('A', 'assets/readme/new.png')], ...fs10 });
+  const r = auditDocs({ entries: [E('A', 'assets/readme/new.png')], ...fs10 });
   check('新增图片不在盘上 ⇒ asset-missing（unreadable 不误伤图片通道）',
     r.findings.some((f) => f.kind === 'asset-missing')
     && !r.findings.some((f) => f.kind === 'unreadable'), JSON.stringify(r.findings));

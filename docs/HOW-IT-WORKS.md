@@ -215,7 +215,7 @@ node test/verify-glass-optics-browser.mjs   # 需 Chromium / Chrome / Edge；结
 
 浏览器用例建独立 profile 与合成内容，检查材质载体、换行回退、native-preserve、动态内容、可见性、生命周期清理、注入的分配失败、稳定指针移动与嵌套滚动时的折射层对齐。计算出的 filter URL 不等于肉眼可见的折射，仍需目视。下面的对比图是「早先本机剖面 vs 新的紧凑剖面」的合成图，不是与正式版的对比，也不含任何用户壁纸或聊天内容。
 
-![早先本机剖面与更清晰的小透镜对比](images/guide/glass/optics-comparison.png)
+![早先本机剖面与更清晰的小透镜对比](glass-optics-comparison.png)
 ### 共存：玻璃表面与其他 UI 插件
 
 #### 接管边界
