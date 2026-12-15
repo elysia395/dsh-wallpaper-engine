@@ -250,12 +250,33 @@ function liveRenderUrl(selLike) {
     // resources 由引擎自己从 location.search 读，renderDpr 由渲染页转给 createScene。
     + (!isWeb && selLike.sceneRenderQuality === "native"
       ? "&resources=native&renderDpr=" + liveRenderDpr(selLike) : "")
+    // 抗锯齿档（#550）：值域与引擎的 AntiAliasingMode 同集（见 SCENE_ANTIALIASING_VALUES）。
+    // 只在**场景**壁纸带这个参数：网页壁纸走 iframe，引擎的 AA 对它没有意义。
+    // off 是引擎默认 ⇒ **不追加参数**，升级后旧引擎（不认识 aa）看到的 URL 与之前逐字节相同。
+    + (!isWeb && liveAntiAliasing(selLike) !== "off"
+      ? "&aa=" + liveAntiAliasing(selLike) : "")
     // WE 官方素材（local-assets）：host 报告素材目录可用时才打开渲染页的
     // 本地素材通路（探测 /api/local-assets，按名取官方像素）；否则渲染页
     // 静默走程序化复刻，连探测请求都不发。
     + (selection.inventory && selection.inventory.weAssetsAvailable ? "&localAssets=1" : "")
     + "&src=" + encodeURIComponent(src)
     + "&mediaBase=" + encodeURIComponent(mediaBase));
+}
+/**
+ * 抗锯齿档（`sceneAntiAliasing`）→ 渲染页 URL / `createScene` 认的字面量。
+ *
+ * 值域只有 `SCENE_ANTIALIASING_VALUES`（settings-schema.js 的单一真源，与 webwallgl 的
+ * `AntiAliasingMode` 逐字同集）；缺键 / 未知值一律回落 `off` —— 与引擎默认一致，
+ * 于是老存档与老引擎都保持升级前的画面。默认 `off` 时调用方**不往 URL 追加 `aa`**。
+ *
+ * 声明在 `liveRenderUrl` **之后**是刻意的：`test/verify-scene-live.mjs` 的 #419 行为用例
+ * 把 `originIsRemoteHttp … liveRenderUrl` 那段切进 vm 求值，本函数引用模块内的
+ * `SCENE_ANTIALIASING_VALUES`，留在切片外才不会让那段判据多背一个隐式依赖
+ *（函数声明会提升，位置不影响调用）。
+ */
+function liveAntiAliasing(selLike) {
+  const raw = selLike && selLike.sceneAntiAliasing;
+  return SCENE_ANTIALIASING_VALUES.includes(raw) ? raw : "off";
 }
 // 向 live iframe 的 __wp 控制面收敛播放态/音量/fit。每次 emit 驱动的
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
@@ -337,6 +358,10 @@ function layerWantKey(layerLive) {
           // 画质档改 iframe query（resources / renderDpr）⇒ 必须进 key，
           // 否则切档时 wantKey 不变、旧渲染页继续按 auto 跑，「原始画质」看着完全没反应。
           + "\u0000" + (selection.sceneRenderQuality === "native" ? "rqN" + (selection.sceneRenderDpr || 1) : "rqA")
+          // 抗锯齿档同样改 iframe query（`aa=`）⇒ 必须进 key，否则切档不重建渲染页、
+          // 开关静默失效（与 autoq / 画质档同一个坑）。只有场景壁纸带这个参数 ⇒ 只有场景进 key
+          //（网页壁纸的 live 页不看它，写进去只会白白重建）。
+          + "\u0000" + (selection.type === "scene" ? "aa:" + liveAntiAliasing(selection) : "")
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
           + "\u0000" + ((selection.inventory && selection.inventory.sceneMediaBase) || "")
         : "nolive")

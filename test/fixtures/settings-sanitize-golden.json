@@ -225,7 +225,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -442,7 +443,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -677,7 +679,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": "__null__"
     },
@@ -913,7 +916,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": "__null__"
     },
@@ -1149,7 +1153,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": "__null__"
     },
@@ -1377,7 +1382,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -1594,7 +1600,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -1878,7 +1885,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -2095,7 +2103,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -2424,7 +2433,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -2641,7 +2651,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -2869,7 +2880,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -3086,7 +3098,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -3328,7 +3341,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -3545,7 +3559,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -3787,7 +3802,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -4004,7 +4020,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -4233,7 +4250,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -4450,7 +4468,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -4684,7 +4703,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -4901,7 +4921,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -5132,7 +5153,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -5349,7 +5371,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -5587,7 +5610,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -5804,7 +5828,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -6107,7 +6132,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -6349,7 +6375,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -6576,7 +6603,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -6793,7 +6821,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -7020,7 +7049,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "wallpaper-42",
@@ -7237,7 +7267,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     },
     {
@@ -7465,7 +7496,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       },
       "host": {
         "id": "",
@@ -7682,7 +7714,8 @@
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
         "glassScheme": "dark",
-        "chatBottomClip": true
+        "chatBottomClip": true,
+        "sceneAntiAliasing": "off"
       }
     }
   ]

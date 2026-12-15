@@ -479,6 +479,91 @@ check('host can reveal a ready fallback without a live heartbeat',
     'frames=' + frames.size + ' releases=' + releases);
 }
 
+// ── #550：抗锯齿档必须真的传到 createScene（行为级，不是"文件里有 aa 字样"）────────
+// 渲染页是**独立求值**的经典脚本：它读不到 settings-schema，白名单只能自己再写一次。
+// 所以这里把**真的 pageJs** 逐档喂进 vm，抓 createScene 收到的第二个实参：只有这样才能
+// 证明"四种模式分别传到 createScene"，以及"不认识 / 缺省时回落 off"（旧引擎的升级行为）。
+{
+  /** 用给定的 search 跑一遍渲染页，返回 createScene 收到的 options。 */
+  const sceneContext = (search, seen) => {
+    const inst = {
+      load: () => new Promise(() => {}), on() {}, release() {}, restore() {}, setVolume() {},
+    };
+    const host = { appendChild() {}, querySelector: () => null };
+    return {
+      WebWallGL: {
+        createScene: (_el, opts) => { seen.push(opts); return inst; },
+        httpSource: (url) => url,
+      },
+      location: { search, href: 'http://fixture/' },
+      document: {
+        getElementById: () => host,
+        addEventListener() {},
+        // 兜底页路径会 createElement + appendChild：给形状正确的空实现，判据只关心建场参数。
+        createElement: () => ({ className: '', dataset: {}, setAttribute() {}, addEventListener() {}, remove() {} }),
+        visibilityState: 'visible',
+      },
+      MutationObserver: class { observe() {} },
+      URL, URLSearchParams,
+      window: { addEventListener() {}, frameElement: null },
+      setTimeout: () => 0, clearTimeout() {},
+    };
+  };
+  const sceneOptionsFor = (search) => {
+    const seen = [];
+    runInNewContext(pageJs.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)),
+      sceneContext(search, seen));
+    return seen[0] || null;
+  };
+  // 缺省与非法值都必须是"没有 quality 段"（= 引擎缺省 off，升级后建场参数逐字节不变）。
+  const offOpts = sceneOptionsFor('?type=scene&src=tok&mediaBase=http://fixture');
+  check('#550 缺省（URL 无 aa）不传 quality 段 —— 引擎默认 off，升级后建场参数不变',
+    Boolean(offOpts) && !('quality' in offOpts));
+  const explicitOff = sceneOptionsFor('?type=scene&src=tok&aa=off');
+  check('#550 aa=off 同样不传 quality 段（显式关与缺省逐字节同形）',
+    Boolean(explicitOff) && !('quality' in explicitOff));
+  const unknownOpts = sceneOptionsFor('?type=scene&src=tok&aa=msaa8');
+  check('#550 未知档（旧引擎 / 脏 URL）回落 off —— 不把引擎不认的串塞进 quality',
+    Boolean(unknownOpts) && !('quality' in unknownOpts));
+  // 四种模式各自到位，且**单选**：quality 段里只有 antiAliasing 一个键（不叠加粒子 / 后处理）。
+  const modes = ['fxaa', 'msaa2', 'msaa4'];
+  const gotModes = modes.map((m) => {
+    const o = sceneOptionsFor('?type=scene&src=tok&aa=' + m);
+    return o && o.quality && o.quality.antiAliasing === m && Object.keys(o.quality).length === 1 ? m : '';
+  });
+  check('#550 fxaa / msaa2 / msaa4 分别传到 createScene（且 quality 段只有 antiAliasing，单选不叠加）',
+    gotModes.every(Boolean), modes.join('/') + ' → ' + gotModes.map((m) => m || '✗').join('/'));
+  // 负对照：把白名单改成"透传任意串"（= 回到"旧引擎可能收到不认识的档"），同一条判据必须判红。
+  const permissive = pageJs.replace('const antiAliasingOf = (v) => (ANTI_ALIASING_MODES.has(v) ? v : "off");',
+    'const antiAliasingOf = (v) => v || "off";');
+  const permissiveOk = (() => {
+    if (permissive === pageJs) return false; // 锚点漂了就不算"判据有牙"
+    const seen = [];
+    runInNewContext(permissive.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)),
+      sceneContext('?type=scene&src=tok&aa=msaa8', seen));
+    return Boolean(seen[0] && !('quality' in seen[0]));
+  })();
+  check('#550 negative control: 白名单改成透传任意串 ⇒ 未知档回落判据变红（判据不是恒真）',
+    permissiveOk === false);
+  // 渲染页的白名单必须与引擎类型声明的值域**同集**（真源现算，不手抄一份名单）：
+  // 引擎将来加/删一档，这里会红，逼人回来看渲染页与设置 schema。
+  const engineTypes = readFileSync(join(enginePkgDir, 'types.d.ts'), 'utf8');
+  const aaTypeLine = engineTypes.match(/export type AntiAliasingMode = ([^;]+);/);
+  const engineModes = aaTypeLine ? [...aaTypeLine[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+  const pageModes = (pageJs.match(/const ANTI_ALIASING_MODES = new Set\(\[([^\]]*)\]\)/) || [])[1];
+  const pageModeList = pageModes ? [...pageModes.matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+  // 正判据与负对照**共用同一个比较口径**（少一档 / 多一档都必须判坏）。
+  const sameModeSet = (want, got) => want.length >= 4 && got.length === want.length
+    && want.every((m) => got.includes(m));
+  check('#550 渲染页白名单 == 引擎 AntiAliasingMode 值域（顺序无关，逐项相等）',
+    sameModeSet(engineModes, pageModeList),
+    'engine=[' + engineModes.join(',') + '] page=[' + pageModeList.join(',') + ']');
+  check('#550 negative control: 同一条比较口径对「少一档 / 多一档」都判坏（不是恒真）',
+    !sameModeSet(engineModes, pageModeList.slice(1))
+    && !sameModeSet(engineModes, [...pageModeList, 'msaa8'])
+    && !sameModeSet([], pageModeList));
+}
+
 {
   const gate = readFileSync(join(root, 'src', 'live-layer', 'gate.js'), 'utf8');
   const ready = runInNewContext(`${gate}\nlayerContentReady;`);
@@ -1937,6 +2022,32 @@ for (const [name, ok] of clientChecks) check(name, ok);
     qualityOk(liveSrc));
   check('#250 负对照：把 URL 覆盖摘掉会被判红',
     qualityOk(liveSrc) && !qualityOk(liveSrc.replace('&resources=native&renderDpr=', '')));
+  // #550：抗锯齿档（`sceneAntiAliasing`）→ 渲染页 URL 的 `aa=` → `createScene({quality})`。
+  // 判据盯三处**必须同时成立**的东西，少一处开关就会以某种方式静默失效：
+  //   ① URL 只在**场景**、且只在非 off 时追加 `aa=`（off 是引擎默认 ⇒ 旧 URL 逐字节不变）；
+  //   ② 该键进 `layerWantKey`，否则切档不重建渲染页（与 autoq / 画质档同一个坑）；
+  //   ③ 预热 / 探测用的 selection 副本也要带上它 —— 那些 iframe 会被**整节点领养**、
+  //      不重载，漏拷就会「预热的按 off 跑、冷建的按用户档跑」。
+  const aaOk = (s) => s.includes('!isWeb && liveAntiAliasing(selLike) !== "off"')
+    && s.includes('"&aa=" + liveAntiAliasing(selLike)')
+    && s.includes('selection.type === "scene" ? "aa:" + liveAntiAliasing(selection)')
+    && s.includes('SCENE_ANTIALIASING_VALUES.includes(raw) ? raw : "off"');
+  check('#550 抗锯齿：URL 只对场景追加 aa=、只进场景 wantKey、未知值回落 off',
+    aaOk(liveSrc));
+  check('#550 negative control: 把「非 off 才追加」的开关摘掉（无条件追加 aa=off）会被判红',
+    !aaOk(liveSrc.replace('!isWeb && liveAntiAliasing(selLike) !== "off"', '!isWeb')));
+  check('#550 negative control: 把 wantKey 那一格摘掉（切档不重建渲染页）会被判红',
+    !aaOk(liveSrc.replace('selection.type === "scene" ? "aa:" + liveAntiAliasing(selection) : ""', '""')));
+  {
+    const prepMain = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+    const prepStage = readFileSync(join(root, 'src', 'media-prep', 'prepare.js'), 'utf8');
+    // 探测副本（media-prep 的 probeSel / prepare 的 liveSel）必须带同一格。
+    const copiesOk = (text) => (text.match(/sceneAntiAliasing: selection\.sceneAntiAliasing/g) || []).length >= 1;
+    check('#550 预热 / 探测的 selection 副本也带 sceneAntiAliasing（领养不重载，漏拷会按 off 跑）',
+      copiesOk(prepMain) && copiesOk(prepStage));
+    check('#550 negative control: 从副本里删掉这一格会被同一条判据判出',
+      !copiesOk(prepMain.replace('sceneAntiAliasing: selection.sceneAntiAliasing,', '')));
+  }
   // #409：场景载荷基址的两支必须分开 —— 宿主媒体源的路由就在 BASE 下（**不带**挂载前缀），
   // 应用源回落是相对路径（**必须**带挂载前缀）。
   const sceneBase = (liveSrc.match(/function resolveSceneMediaBase\(\) \{[\s\S]{0,900}?\n\}/) || [''])[0];
@@ -4507,7 +4618,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 子 UI 登记表：renderAppearanceGlassSection 按它逐项渲染。替身必须给**与 schema 同源**
     // 的那份（不能手抄），否则夹具渲染的项数与真实面板不同，等于假绿。
     'GLASS_CHILDREN', 'childGlassKey',
-    'onToggleSceneLive', 'onLiveBootDelay', 'onSceneLiveFps', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
+    'onToggleSceneLive', 'onLiveBootDelay', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
@@ -4619,7 +4730,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
       acquireFontProbeLease: () => noop,
       officialColorOf: () => '#ffffff',
-      onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
+      onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,
       userPropsPanelOpen: () => SEL.userPropsPanelOpen === true,
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },
