@@ -258,7 +258,9 @@ function setWallpaperActive(active) {
   if (active) body.setAttribute(ACTIVE_ATTR, "on");
   else body.removeAttribute(ACTIVE_ATTR);
   if (typeof syncWeConversationCutoffRuntime === "function") {
-    syncWeConversationCutoffRuntime(Boolean(active));
+    // 用户可手动关闭对话底部裁切（默认开，保持 #541 的行为）。关掉时传 false 让运行时
+    // 走完整的 dispose/restore，而不是把裁切量算成 0 而留下观察者空转。
+    syncWeConversationCutoffRuntime(Boolean(active) && selection.chatBottomClip !== false);
   }
   if (document.documentElement?.dataset?.windowsTitlebar === undefined) return;
   const marker = "--we-caption-active";

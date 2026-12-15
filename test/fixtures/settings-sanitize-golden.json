@@ -224,7 +224,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -440,7 +441,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -674,7 +676,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": "__null__"
     },
@@ -909,7 +912,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": "__null__"
     },
@@ -1144,7 +1148,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": "__null__"
     },
@@ -1371,7 +1376,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -1587,7 +1593,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -1870,7 +1877,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -2086,7 +2094,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -2414,7 +2423,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -2630,7 +2640,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -2857,7 +2868,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -3073,7 +3085,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -3314,7 +3327,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -3530,7 +3544,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -3771,7 +3786,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -3987,7 +4003,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -4215,7 +4232,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -4431,7 +4449,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -4664,7 +4683,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -4880,7 +4900,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -5110,7 +5131,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -5326,7 +5348,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -5563,7 +5586,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -5779,7 +5803,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -6081,7 +6106,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -6322,7 +6348,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -6548,7 +6575,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -6764,7 +6792,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -6990,7 +7019,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -7206,7 +7236,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     },
     {
@@ -7433,7 +7464,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       },
       "host": {
         "id": "",
@@ -7649,7 +7681,8 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true
       }
     }
   ]

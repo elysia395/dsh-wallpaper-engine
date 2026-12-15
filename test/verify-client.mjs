@@ -12,7 +12,7 @@ import { stripComments, stripExportBlocks } from './tools/js-text.mjs';
 // 刀3：样式族取文（8 个域模块 + 组装点，构建序拼接）——别再自己 readFileSync 单文件。
 import { styleText, panelText, scopeText, clientText } from './tools/src-scope.mjs';
 // P-D S3b：窄键 `rotationIntervalDefault` 必须与设置 schema 的默认值**同源**（下面有判据）。
-import { DEFAULTS as SCHEMA_DEFAULTS, FPS_CAP_VALUES as SCHEMA_FPS_CAP_VALUES } from '../lib/settings-schema.js';
+import { DEFAULTS as SCHEMA_DEFAULTS, KINDS as SCHEMA_KINDS, FPS_CAP_VALUES as SCHEMA_FPS_CAP_VALUES } from '../lib/settings-schema.js';
 // 分支级"改了 store 却没通知"的分析与审计工具**同源**（避免两份判据分叉）；
 // `DEF`/`defName` 也从工具导入 —— 定义形态只有一份，形态补齐时两处一起动。
 import { pathNotifications, definitionsOf, DEF, defName } from './tools/branch-notify.mjs';
@@ -6991,10 +6991,25 @@ setTimeout(async () => {
   const cutoutSrc = readFileSync(new URL('../src/ui/shell-cutout.js', import.meta.url), 'utf8');
   const underlaySrc = readFileSync(new URL('../src/live-layer/underlay.js', import.meta.url), 'utf8');
   const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
-  assert.ok(underlaySrc.includes('syncWeConversationCutoffRuntime(Boolean(active))'),
-    'setWallpaperActive 必须同步启停对话区底部截断运行时');
+  const clientSrc = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+  const appearanceSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+  const pickerSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
+  const quickPanelSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  assert.ok(underlaySrc.includes('syncWeConversationCutoffRuntime(Boolean(active) && selection.chatBottomClip !== false)'),
+    'setWallpaperActive 必须按 chatBottomClip（默认开）同步启停对话区底部截断运行时');
   assert.ok(effectsSrc.includes('disposeWeConversationCutoffRuntime()'),
     'clearEffects 必须卸载对话区底部截断运行时');
+  assert.equal(SCHEMA_DEFAULTS.chatBottomClip, true, 'chatBottomClip 默认必须为 true（保持 #541 的现有行为）');
+  assert.equal(SCHEMA_KINDS.chatBottomClip && SCHEMA_KINDS.chatBottomClip.kind, 'boolTrue',
+    'chatBottomClip 的缺键语义必须是 true（旧配置与旧预设缺键不改行为）');
+  assert.ok(clientSrc.includes('function onChatBottomClip(e)')
+    && clientSrc.includes('setSetting("chatBottomClip", e.target.checked)'),
+    'onChatBottomClip 必须走唯一的 setSetting 入口写回新键');
+  assert.ok(appearanceSrc.includes('onChatBottomClip')
+    && appearanceSrc.includes('sel.chatBottomClip !== false'),
+    '外观主题页必须渲染 chatBottomClip 开关并按 !== false 读取（缺键视为开）');
+  assert.ok(pickerSrc.includes('onChatBottomClip') && quickPanelSrc.includes('onChatBottomClip'),
+    '设置页与侧栏快捷面板的 ctx 都必须把 onChatBottomClip 接到同一份处理器');
 
   const makeCutoffNode = (opts = {}) => {
     const attrs = new Map(Object.entries(opts.attrs || {}));
@@ -7370,6 +7385,21 @@ setTimeout(async () => {
   for (let i = 0; i < 30; i++) syncWeConversationCutoffRuntime(true);
   assert.equal(rectReads, readsAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getBoundingClientRect');
   assert.equal(styleReads, stylesAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getComputedStyle');
+  const maskBeforeClipOff = pStraddle.style.getPropertyValue('mask-image');
+  assert.ok(maskBeforeClipOff.includes('linear-gradient'),
+    '前置：chatBottomClip 开启时跨渐隐带的段落必须先有元素级 mask');
+  const readsBeforeOff = rectReads;
+  syncWeConversationCutoffRuntime(false);
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    'chatBottomClip 关闭（runtime false）必须卸载并清掉元素级 mask，回到无裁切行为');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
+    'chatBottomClip 关闭时必须同步清掉 -webkit-mask-image，不留残留');
+  assert.equal(rectReads, readsBeforeOff, '关闭裁切不得触发同步布局读取');
+  syncWeConversationCutoffRuntime(true);
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), maskBeforeClipOff,
+    '重新打开 chatBottomClip 必须恢复同一段元素级渐隐 mask');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), maskBeforeClipOff,
+    '重新打开 chatBottomClip 必须同时恢复 -webkit-mask-image');
   disposeWeConversationCutoffRuntime();
   assert.equal(pStraddle.style.getPropertyValue('mask-image'), '', 'runtime 卸载必须清掉渐进裁切样式');
 

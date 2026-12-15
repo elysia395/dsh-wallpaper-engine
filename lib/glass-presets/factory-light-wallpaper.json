@@ -97,6 +97,7 @@
     "codeBannerUnstick": false,
     "glassBootHold": false,
     "tableReadability": true,
+    "chatBottomClip": true,
     "glassMode": {
       "sidebar": "inherit",
       "sidebarContent": "custom",

@@ -509,6 +509,9 @@ const WE_I18N_EN_GLASS = {
   "保真度": "Fidelity",
   "底色": "Base color",
   "底色：行内代码 / 滚动条；雾化：新会话 / 加载更早 / 回到底部": "Tint: inline code / scrollbar; blur: new session / load older / back to bottom",
+  "对话底部裁切": "Clip conversation at composer",
+  "壁纸开启时，滚动正文在输入框上方截断": "With a wallpaper active, clip scrolling chat content above the composer",
+  "开启（默认）：把对话正文的底边裁到输入框顶沿，历史消息不会盖住输入卡与底栏。关闭：不做底部裁切，正文可能滚到输入框背后显示。": "On (default): clip the conversation bottom at the composer top so history cannot cover the input card or status dock. Off: no bottom clipping; messages may scroll behind the composer.",
 };
 
 export { WE_I18N_EN_GLASS };

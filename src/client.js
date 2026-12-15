@@ -1815,6 +1815,12 @@ function onTableReadability(e) {
   setSetting("tableReadability", e.target.checked);
   emit();
 }
+// 对话正文底部裁切（#541；默认开）：关闭会卸载裁切运行时并恢复原内联 clip-path，
+// 正文因此可能重新滚到输入卡与底栏背后。与玻璃/主题模式无关，壁纸开启时都生效。
+function onChatBottomClip(e) {
+  setSetting("chatBottomClip", e.target.checked);
+  emit();
+}
 // 胶囊雾化（行内代码 / 新会话 / 导航按钮）：与 thinkingGlass 同族 —— 消费它的规则
 // 全部挂在 data-we-thinking-glass 门下，所以滑杆也只在该开关打开时渲染（glass-panel）。
 const onCapsuleBlur = (px, live) =>
