@@ -1081,6 +1081,7 @@ function installWeConversationCutoff(doc) {
   const observedTargets = typeof Set === "function" ? new Set() : null;
   let resizeObserver = null;
   let bodyObserver = null;
+  const subtreeObservers = [];
 
   const scheduleFrame = (cb) => {
     if (win && typeof win.requestAnimationFrame === "function") return win.requestAnimationFrame(cb);
@@ -1112,25 +1113,64 @@ function installWeConversationCutoff(doc) {
     }
   }
 
+  function ensureSubtreeObserved(rootEl) {
+    if (!rootEl || typeof MutationObserver !== "function") return;
+    for (let i = 0; i < subtreeObservers.length; i++) {
+      if (subtreeObservers[i].rootEl === rootEl) return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!disposed) scheduleSync();
+    });
+    try {
+      // mask 已细到叶级：类型/背景/结构变化可能不改外层尺寸，不能只看四个外层的 RO。
+      observer.observe(rootEl, { childList: true, subtree: true, attributes: true });
+      subtreeObservers.push({ rootEl, observer });
+    } catch { /* ignore */ }
+  }
+
+  function pruneSubtreeObservers() {
+    for (let i = subtreeObservers.length - 1; i >= 0; i--) {
+      const item = subtreeObservers[i];
+      if (item.rootEl && item.rootEl.isConnected === false) {
+        try { item.observer.disconnect(); } catch { /* ignore */ }
+        subtreeObservers.splice(i, 1);
+      }
+    }
+  }
+
+  function drainSubtreeObservations() {
+    // 本轮 syncNow 自己写入的 inline style 也属于 subtree mutation：同步结束后丢弃已消费的记录，
+    // 避免每次写字都再排一个下一帧的重复重算。真实 MutationObserver 才有 takeRecords。
+    for (let i = 0; i < subtreeObservers.length; i++) {
+      try {
+        if (typeof subtreeObservers[i].observer.takeRecords === "function") {
+          subtreeObservers[i].observer.takeRecords();
+        }
+      } catch { /* ignore */ }
+    }
+  }
+
   function restoreOne(el) {
     if (!el || !el.style || !writtenTargets) return;
     const rec = writtenTargets.get(el);
     if (!rec) return;
     const curMask = weReadInlineProp(el, "mask-image");
-    if (curMask === rec.writtenMask) {
-      try {
-        if (typeof el.style.removeProperty === "function") {
-          el.style.removeProperty("mask-image");
-          el.style.removeProperty("-webkit-mask-image");
-        }
+    const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
+    try {
+      // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
+      if (curMask === rec.writtenMask) {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
         if (rec.beforeMask && typeof el.style.setProperty === "function") {
           el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
         }
+      }
+      if (curWebkitMask === rec.writtenWebkitMask) {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
         if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
           el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
         }
-      } catch { /* ignore */ }
-    }
+      }
+    } catch { /* ignore */ }
     writtenTargets.delete(el);
     if (activeTargets) activeTargets.delete(el);
   }
@@ -1161,16 +1201,22 @@ function installWeConversationCutoff(doc) {
         beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
         beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
         writtenMask: "",
+        writtenWebkitMask: "",
         writtenMaskRaw: "",
+        writtenWebkitMaskRaw: "",
       };
       if (writtenTargets) writtenTargets.set(el, rec);
     }
     if (activeTargets) activeTargets.add(el);
-    if (rec.writtenMaskRaw !== mask || weReadInlineProp(el, "mask-image") !== rec.writtenMask) {
+    if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
+      || weReadInlineProp(el, "mask-image") !== rec.writtenMask
+      || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
       el.style.setProperty("-webkit-mask-image", mask);
       el.style.setProperty("mask-image", mask);
       rec.writtenMaskRaw = mask;
+      rec.writtenWebkitMaskRaw = mask;
       rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
+      rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
     }
     return true;
   }
@@ -1181,6 +1227,7 @@ function installWeConversationCutoff(doc) {
     ensureObserved(targetEl);
     ensureObserved(seatEl);
     if (cardEl) ensureObserved(cardEl);
+    ensureSubtreeObserved(targetEl);
     if (typeof scrollerEl.getBoundingClientRect !== "function"
       || typeof targetEl.getBoundingClientRect !== "function"
       || typeof seatEl.getBoundingClientRect !== "function") {
@@ -1235,8 +1282,10 @@ function installWeConversationCutoff(doc) {
   function syncNow() {
     if (disposed) return;
     pruneObserved();
+    pruneSubtreeObservers();
     if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
       restoreAll();
+      drainSubtreeObservations();
       return;
     }
     const entries = findWeConversationCutoffTargets(targetDoc);
@@ -1249,6 +1298,7 @@ function installWeConversationCutoff(doc) {
         if (!seen.has(el)) restoreOne(el);
       }
     }
+    drainSubtreeObservations();
   }
 
   function scheduleSync() {
@@ -1268,9 +1318,7 @@ function installWeConversationCutoff(doc) {
         restoreAll();
         return;
       }
-      const entry = findWeConversationCutoffEntry(t);
-      if (entry) applyEntry(entry);
-      else syncNow();
+      scheduleSync();
       return;
     }
     // 兼容内层滚动容器（如 0.2 的 [data-conversation-composer-overlay] 或嵌套滚动包装）：
@@ -1285,9 +1333,7 @@ function installWeConversationCutoff(doc) {
           restoreAll();
           return;
         }
-        const entry = findWeConversationCutoffEntry(outerScroller);
-        if (entry) applyEntry(entry);
-        else scheduleSync();
+        scheduleSync();
       }
     }
   };
@@ -1305,7 +1351,8 @@ function installWeConversationCutoff(doc) {
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
         const t = m && m.target;
-        // 忽略对话消息流内部的高频流式 DOM 更新（长度变化由 ResizeObserver 捕获）
+        // 消息流内部的细粒度变更由 applyEntry 注册的 target 子树 observer 接住（rAF 合帧）；
+        // 这里继续跳过，避免同一条记录被 body 级与子树级两条链路各排一次。
         if (t && t.nodeType === 1 && typeof t.closest === "function" && t.closest("[data-chat-flow]")) continue;
         scheduleSync();
         return;
@@ -1339,6 +1386,10 @@ function installWeConversationCutoff(doc) {
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch { /* ignore */ } resizeObserver = null; }
       if (observedTargets) observedTargets.clear();
       if (bodyObserver) { try { bodyObserver.disconnect(); } catch { /* ignore */ } bodyObserver = null; }
+      while (subtreeObservers.length > 0) {
+        const item = subtreeObservers.pop();
+        try { item.observer.disconnect(); } catch { /* ignore */ }
+      }
       if (win && typeof win.removeEventListener === "function") {
         win.removeEventListener("scroll", onScroll, { capture: true });
         win.removeEventListener("resize", onResize);
@@ -1354,10 +1405,12 @@ function syncWeConversationCutoffRuntime(enabled) {
     return;
   }
   if (typeof document === "undefined" || !document.body) return;
-  // 状态未变时早退：emit() 链路（滑杆拖动 / 开关切换 / 轮换）会反复触发 setWallpaperActive(true)，
-  // 运行时已由 scroll / ResizeObserver / MutationObserver 驱动，不许在 emit() 上做同步全量布局。
   if (!weConversationCutoffHandle) {
     weConversationCutoffHandle = installWeConversationCutoff(document);
+  } else if (typeof weConversationCutoffHandle.scheduleSync === "function") {
+    // emit() 链路（滑杆拖动 / 开关切换 / 样式变换）会反复触发 setWallpaperActive(true)；
+    // 这里只排下一帧的 rAF（同帧多次调用合并成一次），不在 emit 调用栈里做同步布局读取。
+    weConversationCutoffHandle.scheduleSync();
   }
 }
 

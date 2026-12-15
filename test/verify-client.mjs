@@ -7101,6 +7101,8 @@ setTimeout(async () => {
   };
 
   const listeners = new Map();
+  let rafSeq = 0;
+  const rafQueue = [];
   const fakeWin = {
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, new Set());
@@ -7109,8 +7111,22 @@ setTimeout(async () => {
     removeEventListener(type, fn) {
       if (listeners.has(type)) listeners.get(type).delete(fn);
     },
-    requestAnimationFrame(cb) { cb(0); return 1; },
-    cancelAnimationFrame() {},
+    requestAnimationFrame(cb) {
+      const id = ++rafSeq;
+      rafQueue.push({ id, cb });
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      const at = rafQueue.findIndex((item) => item.id === id);
+      if (at >= 0) rafQueue.splice(at, 1);
+    },
+  };
+  const flushRaf = () => {
+    let guard = 0;
+    while (rafQueue.length > 0 && guard++ < 20) {
+      const item = rafQueue.shift();
+      item.cb(0);
+    }
   };
 
   let rectReads = 0;
@@ -7333,7 +7349,10 @@ setTimeout(async () => {
   overscroll._rect = { left: 260, top: -710, width: 1020, height: 1400, bottom: 690 };
   pStraddle._rect = { left: 320, top: 620, width: 840, height: 60, bottom: 680 };
   pBelow._rect = { left: 320, top: 682, width: 840, height: 8, bottom: 690 };
+  const readsBeforeScroll = rectReads;
   for (const fn of listeners.get('scroll') || []) fn({ target: overscroll });
+  assert.equal(rectReads, readsBeforeScroll, '滚动事件只能排下一帧 rAF，不得在事件处理器里同步读布局');
+  flushRaf();
   assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
     '滚动至未触及 [data-composer-card] 顶沿（694）时，Chrome 规范化读回值也必须无痕还原 mask-image');
   assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
@@ -7345,6 +7364,7 @@ setTimeout(async () => {
   pStraddle._rect = { left: 320, top: 680, width: 840, height: 60, bottom: 740 };
   pBelow._rect = { left: 320, top: 750, width: 840, height: 40, bottom: 790 };
   for (const fn of resizeCbs) fn([]);
+  flushRaf();
   assert.ok(pStraddle.style.getPropertyValue('mask-image').includes('rgba(0, 0, 0, 0) 46px'),
     'ResizeObserver 回调必须重新计算渐进淡出');
 
@@ -7358,10 +7378,32 @@ setTimeout(async () => {
   markdownRoot._computed = null;
   handle.syncNow();
 
-  // 忽略 [data-chat-flow] 内部高频文本变异，避免流式输出时多余重排
-  const readsBeforeFlowMut = rectReads;
-  for (const fn of mutationCbs) fn([{ target: flow }]);
-  assert.equal(rectReads, readsBeforeFlowMut, '流式消息内部 DOM 变更不得触发重排');
+  // 叶级 mask 依赖消息内部结构/样式，不能继续把 [data-chat-flow] 内部变化一律忽略。
+  // 用 rAF 合并：回调本身不读布局；下一帧才恢复正确 mask。
+  const readsBeforeFlowAttrMut = rectReads;
+  markdownRoot._computed = { backgroundColor: 'rgba(255, 255, 255, 0.58)' };
+  for (const fn of mutationCbs) fn([{ type: 'attributes', attributeName: 'style', target: markdownRoot }]);
+  assert.equal(rectReads, readsBeforeFlowAttrMut, '消息内部样式变化只能排 rAF，不能在 MutationObserver 回调里同步读布局');
+  flushRaf();
+  assert.ok(markdownRoot.style.getPropertyValue('mask-image').includes('rgb(0, 0, 0) 294px'),
+    '消息内部样式变化后，下一帧必须重算并改由带底色的气泡容器渐隐');
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '改由气泡容器接管后，子段落原 mask 必须在异步重算中归还');
+  markdownRoot._computed = null;
+  handle.syncNow();
+
+  const lateParagraph = makeCutoffNode({
+    tagName: 'P',
+    normalizeMask: true,
+    rect: { left: 320, top: 690, width: 840, height: 30, bottom: 720 },
+  });
+  markdownRoot.appendChild(lateParagraph);
+  const readsBeforeFlowChildMut = rectReads;
+  for (const fn of mutationCbs) fn([{ type: 'childList', target: markdownRoot, addedNodes: [lateParagraph], removedNodes: [] }]);
+  assert.equal(rectReads, readsBeforeFlowChildMut, '消息内部子节点新增也只能排 rAF，不能在 observer 回调里同步读布局');
+  flushRaf();
+  assert.ok(lateParagraph.style.getPropertyValue('mask-image').includes('linear-gradient'),
+    '消息内部新增的渐隐带内段落必须在下一帧获得 mask');
 
   body.removeAttribute('data-we-wallpaper');
   handle.syncNow();
@@ -7375,6 +7417,8 @@ setTimeout(async () => {
   handle.dispose();
   assert.equal(pStraddle.style.getPropertyValue('mask-image'), 'linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255))',
     '负对照：外部改写 mask-image 时 dispose 不得误删外部样式');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
+    '外部只改 mask-image 时，仍必须回收本插件写的 -webkit-mask-image');
 
   // 连续 emit 防重排：已挂载时重复调用 syncWeConversationCutoffRuntime(true) 必须 0 次布局读取
   pStraddle.style.removeProperty('mask-image');
@@ -7385,6 +7429,9 @@ setTimeout(async () => {
   for (let i = 0; i < 30; i++) syncWeConversationCutoffRuntime(true);
   assert.equal(rectReads, readsAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getBoundingClientRect');
   assert.equal(styleReads, stylesAfterInstall, 'P1：连续 30 次 syncWeConversationCutoffRuntime(true) 不得触发同步 getComputedStyle');
+  flushRaf();
+  assert.ok(pStraddle.style.getPropertyValue('mask-image').includes('linear-gradient'),
+    'emit 链路排的异步重算必须在下一帧保留/恢复正确 mask');
   const maskBeforeClipOff = pStraddle.style.getPropertyValue('mask-image');
   assert.ok(maskBeforeClipOff.includes('linear-gradient'),
     '前置：chatBottomClip 开启时跨渐隐带的段落必须先有元素级 mask');
