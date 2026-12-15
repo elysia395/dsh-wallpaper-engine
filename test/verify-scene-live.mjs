@@ -4459,7 +4459,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'onToggleRotation', 'onToggleAudio', 'onVideoVolume', 'loadInventory', 'openSettingsSection',
     'renderAppearanceTab', 'renderEffectsTab', 'renderAudioTab',
     'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
-    'onScrim', 'onWallpaperBlur', 'onWallpaperOpacity', 'onChatVeil',
+    'onScrim', 'onWallpaperBlur', 'onWallpaperOpacity', 'onChatVeil', 'onChatBottomClip',
     'onBackgroundBrightness', 'onBackgroundContrast', 'onBackgroundSaturate',
     // 壁纸层取景（位置 / 缩放）：侧栏「播放」档同样画这三行 ⇒ 它们也是 quick-panel.js 的
     // 自由变量（与上面同一纪律：漏一个就是渲染期 ReferenceError）。
@@ -4604,7 +4604,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       renderAudioTab: panelMod.renderAudioTab,
       onAccent: noop, onBlur: noop, onBorder: noop, onGlassAlpha: noop, onGlassMaskStrength: noop, onGlassColor: noop, onGlassFidelity: noop, onGlassOptics: noop, onGlassSheenStrength: noop, onTextShadow: noop, onChatGlassFidelity: noop,
       onExtraGlassSelectors: noop,
-      onToggleThemeFollow: noop, onScrim: noop, onWallpaperBlur: noop, onWallpaperOpacity: noop, onChatVeil: noop,
+      onToggleThemeFollow: noop, onScrim: noop, onWallpaperBlur: noop, onWallpaperOpacity: noop, onChatVeil: noop, onChatBottomClip: noop,
       onBackgroundBrightness: noop, onBackgroundContrast: noop, onBackgroundSaturate: noop,
       onLayerPositionX: noop, onLayerPositionY: noop, onLayerScale: noop, onLayerReset: noop,
       onLeftSidebarGlass: noop, onTitlebarGlass: noop, onComposerNative: noop, onGlassBootHold: noop, onGlassScheme: noop, onSidebarGlass: noop,

@@ -16,10 +16,11 @@
  *      的统计行，把底部挖孔按它的顶沿收窄（`--we-stage-bottom-dock`），让该行落进底部
  *      连续玻璃外框。**不写死构建哈希类名**（同 `findWeStageFrameElement` 的不变量）；
  *   7) 对话区底部截断（`syncWeConversationCutoffRuntime`）：壁纸开启透底（`data-we-wallpaper`）
- *      导致宿主 `[data-composer-seat]` 渐变失效时，将消息流（`[data-conversation-overscroll]` /
- *      `[data-chat-flow]` 或 `[data-conversation-composer-overlay]`）底部通过 `clip-path`
- *      精确截断在 `[data-composer-seat]` 顶沿（输入框之上），防止会话内容飘入输入卡背后
- *      或压住底栏状态条，同时保留气泡 `backdrop-filter` 与流外按钮。
+ *      导致宿主 `[data-composer-seat]` 渐变失效时，优先以输入卡 `[data-composer-card]`
+ *      顶沿（缺失时回退 `[data-composer-seat]` 顶沿）为裁切起止点，避免输入区上方透明
+ *      留白区误切最后一行文字；并在卡顶沿下方以元素级渐进 `mask-image` 淡出 + 隐去
+ *      落入卡内/卡下的消息块（不把 `mask-image` 或 `clip-path` 挂在整条消息流祖先上，
+ *      从而不建全局 Backdrop Root，完整保留上方气泡与代码块的 `backdrop-filter` 模糊）。
  *
  * 契约：浏览器安全（无 import / require / Node API），顶层无宿主读取副作用。
  */
@@ -734,15 +735,45 @@ function disposeWeShellCutoutRuntime() {
   weShellCutoutHandle = null;
 }
 
-// ── 对话区底部截断（壁纸透底时把消息流的底部裁切线抬高到输入框之上）───────────
-// 背景：宿主把 [data-composer-seat]（输入卡 + 底部状态行）作为 position:sticky; bottom:0
-// 放在 [data-conversation-scroll] 内部，并用「透明 → --dsw-alias-bg-base」渐变遮盖滚到
-// 输入框背后的历史消息；壁纸开启后 --dsw-alias-bg-base 置为 transparent（且座位禁止铺
-// 灰条底板），消息流于是会一路渲染到输入卡背后甚至穿透底栏状态条重叠显示。
-// 这里按宿主语义锚点定位消息流容器（[data-conversation-overscroll] / [data-chat-flow] 或
-// [data-conversation-composer-overlay]），用 clip-path 精确裁掉超出 [data-composer-seat]
-// 顶沿的部分：不新建 Backdrop Root（不破坏消息气泡 / 代码块的 backdrop-filter 模糊），
-// 也不影响位于消息流之外的回到底部按钮与 TurnNavigator。
+// ── 对话区底部截断（壁纸透底时把消息流底沿裁切点贴齐输入卡顶沿并渐进淡出）─────────
+// 背景：宿主把 [data-composer-seat]（透明顶距 + [data-composer-card] + 底栏状态行）作为
+// position:sticky; bottom:0 放在 [data-conversation-scroll] 内部，并用「透明 →
+// --dsw-alias-bg-base」渐变遮盖滚到输入框背后的历史消息；壁纸开启后 --dsw-alias-bg-base
+// 置为 transparent（且座位禁止铺灰条底板），消息流会一路渲染到输入卡背后并压住底栏状态条。
+// 此前用 [data-composer-seat] 顶沿作硬 clip-path 存在两处问题（#560）：
+//   1) 座位顶部在 [data-composer-card] 上方留有 ~16–32px 透明缓冲带，按座位顶沿裁切会在
+//      输入框上方悬空硬切，导致最后一行文字在输入卡之上被截断或凭空消失；
+//   2) 把整条 clip-path / mask-image 挂在消息流外层容器上会让外层成为 Backdrop Root，
+//      破坏内部气泡与代码块的 backdrop-filter 模糊，且硬切线观感生硬。
+// 现在的方案：
+//   · 裁切点位：优先取 [data-composer-seat] 内可见的 [data-composer-card] 顶沿（缺失或
+//     不可见时回退 [data-composer-seat] 顶沿），保证输入卡上方可见区域 100% 完整不被误切；
+//   · 渐进隐藏：在卡顶沿起算 WE_CONVERSATION_CUTOFF_FADE_PX（默认 32px，按卡高收窄）内，
+//     只递归下行穿过透明布局壳，对实际跨越渐隐带/落入其下的叶块或气泡面施加元素级
+//     mask-image 线性渐隐与全遮；上方其余气泡/代码块完全不带 mask，backdrop-filter 零损失，
+//     且滚到底、hero/settling 空态、关壁纸与卸载时按浏览器规范化读回值无痕还原。
+const WE_CONVERSATION_CUTOFF_FADE_PX = 32;
+const WE_CONVERSATION_CUTOFF_FULLY_HIDDEN_MASK =
+  "linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 100%)";
+const WE_CONVERSATION_CUTOFF_ATOMIC_TAGS = new Set([
+  "P", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "PRE", "CODE",
+  "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD",
+  "BLOCKQUOTE", "HR", "IMG", "SVG", "VIDEO", "CANVAS", "IFRAME",
+  "BUTTON", "INPUT", "TEXTAREA", "SELECT", "A", "SPAN", "STRONG", "EM",
+]);
+const WE_CONVERSATION_CUTOFF_ATOMIC_ATTRS = [
+  "data-vcp-reasoning",
+  "data-changed-files",
+  "data-presented-file",
+  "data-plan-card",
+  "data-turn-trigger",
+  "data-vcp-rawhtml",
+  "data-terminal",
+  "data-diff",
+  "data-read",
+  "data-composer-card",
+];
+
 let weConversationCutoffHandle = null;
 
 function weReadInlineProp(el, prop) {
@@ -763,15 +794,21 @@ function weReadInlinePriority(el, prop) {
   return "";
 }
 
-function weIsVisibleRect(el, rect) {
+function weSafeComputedStyle(el) {
+  try {
+    return el && typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+  } catch {
+    return null;
+  }
+}
+
+function weIsVisibleRect(el, rect, computedStyle) {
   if (!el || !rect) return false;
   if (!Number.isFinite(rect.top) || !Number.isFinite(rect.bottom)
     || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) return false;
   if (rect.width <= 1 || rect.height <= 1) return false;
-  try {
-    const st = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
-    if (st && (st.display === "none" || st.visibility === "hidden")) return false;
-  } catch { /* ignore */ }
+  const st = computedStyle !== undefined ? computedStyle : weSafeComputedStyle(el);
+  if (st && (st.display === "none" || st.visibility === "hidden")) return false;
   return true;
 }
 
@@ -781,8 +818,64 @@ function weElementContains(ancestor, node) {
   return typeof ancestor.contains === "function" && ancestor.contains(node);
 }
 
+function weCutoffRound1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function weCutoffRound3(value) {
+  return Math.round(value * 1000) / 1000;
+}
+
+function weIsCutoffAtomicSurface(el) {
+  if (!el) return true;
+  if (el.tagName && WE_CONVERSATION_CUTOFF_ATOMIC_TAGS.has(String(el.tagName).toUpperCase())) {
+    return true;
+  }
+  const cls = typeof el.className === "string" ? el.className : "";
+  if (cls && (cls.indexOf("md-code-block") >= 0 || cls.indexOf("_bubble_") >= 0)) return true;
+  if (typeof el.getAttribute === "function" && el.getAttribute("data-slot") === "tool.call.toolview") {
+    return true;
+  }
+  if (typeof el.hasAttribute === "function") {
+    for (let i = 0; i < WE_CONVERSATION_CUTOFF_ATOMIC_ATTRS.length; i++) {
+      if (el.hasAttribute(WE_CONVERSATION_CUTOFF_ATOMIC_ATTRS[i])) return true;
+    }
+  }
+  return false;
+}
+
+function weCutoffHasDirectText(el) {
+  const nodes = el && el.childNodes;
+  if (!nodes || !nodes.length) return false;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n && n.nodeType === 3 && String(n.textContent || "").trim().length > 0) return true;
+  }
+  return false;
+}
+
+function weCutoffHasOwnPaint(st) {
+  if (!st) return false;
+  const bf = st.backdropFilter || st.webkitBackdropFilter || "";
+  if (bf && bf !== "none") return true;
+  const bi = st.backgroundImage || "";
+  if (bi && bi !== "none") return true;
+  const bg = st.backgroundColor || "";
+  if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") return true;
+  const sides = ["Top", "Bottom", "Left", "Right"];
+  for (let i = 0; i < sides.length; i++) {
+    const side = sides[i];
+    const bStyle = st["border" + side + "Style"];
+    if (bStyle && bStyle !== "none") {
+      const bw = parseFloat(st["border" + side + "Width"]);
+      if (Number.isFinite(bw) && bw > 0) return true;
+    }
+  }
+  return false;
+}
+
 /**
- * 在单个 [data-conversation-scroll] 内查找需要底部截断的内容容器与 [data-composer-seat]。
+ * 在单个 [data-conversation-scroll] 内查找需要底部截断的内容容器、[data-composer-seat] 与 [data-composer-card]。
  */
 function findWeConversationCutoffEntry(scrollerEl) {
   if (!scrollerEl || typeof scrollerEl.querySelector !== "function") return null;
@@ -816,15 +909,21 @@ function findWeConversationCutoffEntry(scrollerEl) {
       let cand = overlayEl;
       for (let p = overlayEl.parentElement; p && p !== scrollerEl; p = p.parentElement) {
         if (weElementContains(p, seatEl)) break;
-        let disp = "";
-        try { disp = typeof getComputedStyle === "function" ? getComputedStyle(p).display : ""; } catch { /* ignore */ }
+        const st = weSafeComputedStyle(p);
+        const disp = st ? st.display : "";
         if (disp !== "contents") cand = p;
       }
       targetEl = cand;
     }
   }
   if (!targetEl || weElementContains(targetEl, seatEl) || weElementContains(seatEl, targetEl)) return null;
-  return { scrollerEl, targetEl, seatEl };
+  const cardCandidate = typeof seatEl.querySelector === "function"
+    ? seatEl.querySelector("[data-composer-card]")
+    : null;
+  const cardEl = (cardCandidate && !weElementContains(cardCandidate, targetEl) && !weElementContains(targetEl, cardCandidate))
+    ? cardCandidate
+    : null;
+  return { scrollerEl, targetEl, seatEl, cardEl, flowEl };
 }
 
 function findWeConversationCutoffTargets(doc) {
@@ -839,21 +938,131 @@ function findWeConversationCutoffTargets(doc) {
 }
 
 /**
- * 计算内容容器底边相对输入座位（[data-composer-seat]）顶沿超出的像素数；
- * 返回 0 表示无需裁切。
+ * 计算对话区底部渐进裁切带（优先以可见的 [data-composer-card] 顶沿为起点，
+ * 缺省时回退 [data-composer-seat] 顶沿）。
+ * 返回 { cutPx, fadeStartY, fadeEndY, fadePx }；cutPx === 0 表示无需裁切。
  */
-function computeWeConversationBottomCutPx(scrollerRect, targetRect, seatRect) {
-  if (!scrollerRect || !targetRect || !seatRect) return 0;
+function computeWeConversationCutoffBand(scrollerRect, targetRect, seatRect, cardRect) {
+  const empty = { cutPx: 0, fadeStartY: 0, fadeEndY: 0, fadePx: 0 };
+  if (!scrollerRect || !targetRect || !seatRect) return empty;
   if (!Number.isFinite(scrollerRect.top) || !Number.isFinite(scrollerRect.height)
     || !Number.isFinite(targetRect.bottom) || !Number.isFinite(targetRect.height)
     || !Number.isFinite(seatRect.top) || !Number.isFinite(seatRect.height)) {
-    return 0;
+    return empty;
   }
-  if (scrollerRect.height <= 1 || targetRect.height <= 1 || seatRect.height <= 1) return 0;
-  if (seatRect.top <= scrollerRect.top + 40) return 0;
-  const cutoffY = Math.floor(seatRect.top);
-  const cutPx = Math.ceil(targetRect.bottom - cutoffY);
-  return cutPx > 0 ? cutPx : 0;
+  const hasCard = Boolean(
+    cardRect
+    && Number.isFinite(cardRect.top)
+    && Number.isFinite(cardRect.bottom)
+    && Number.isFinite(cardRect.height)
+    && cardRect.height > 1
+    && cardRect.top >= seatRect.top - 4
+    && cardRect.top < (Number.isFinite(seatRect.bottom) ? seatRect.bottom : seatRect.top + seatRect.height)
+  );
+  const anchorRect = hasCard ? cardRect : seatRect;
+  if (scrollerRect.height <= 1 || targetRect.height <= 1 || anchorRect.height <= 1) return empty;
+  if (anchorRect.top <= scrollerRect.top + 40) return empty;
+  const fadeStartY = Math.floor(anchorRect.top);
+  const cutPx = Math.ceil(targetRect.bottom - fadeStartY);
+  if (cutPx <= 0) return { cutPx: 0, fadeStartY, fadeEndY: fadeStartY, fadePx: 0 };
+  const maxFade = Math.max(8, Math.floor(anchorRect.height * 0.55));
+  const fadePx = Math.min(WE_CONVERSATION_CUTOFF_FADE_PX, maxFade);
+  return { cutPx, fadeStartY, fadeEndY: fadeStartY + fadePx, fadePx };
+}
+
+/**
+ * 计算内容容器底边相对裁切锚点顶沿超出的像素数；返回 0 表示无需裁切。
+ */
+function computeWeConversationBottomCutPx(scrollerRect, targetRect, seatRect, cardRect) {
+  return computeWeConversationCutoffBand(scrollerRect, targetRect, seatRect, cardRect).cutPx;
+}
+
+function computeWeConversationCutoffMask(rect, fadeStartY, fadeEndY) {
+  if (!rect || rect.top >= fadeEndY - 0.5) return WE_CONVERSATION_CUTOFF_FULLY_HIDDEN_MASK;
+  const startLocal = weCutoffRound1(fadeStartY - rect.top);
+  const endLocal = weCutoffRound1(Math.max(0.5, fadeEndY - rect.top));
+  if (startLocal > 0) {
+    return "linear-gradient(to bottom, rgb(0, 0, 0) " + startLocal + "px, rgba(0, 0, 0, 0) " + endLocal + "px)";
+  }
+  const span = Math.max(1, fadeEndY - fadeStartY);
+  const a0 = weCutoffRound3(Math.max(0, Math.min(1, 1 - (rect.top - fadeStartY) / span)));
+  if (a0 <= 0.005) return WE_CONVERSATION_CUTOFF_FULLY_HIDDEN_MASK;
+  return "linear-gradient(to bottom, rgba(0, 0, 0, " + a0 + ") 0px, rgba(0, 0, 0, 0) " + endLocal + "px)";
+}
+
+function findWeCutoffChildIndices(children, fadeStartY) {
+  const len = children ? children.length : 0;
+  if (len === 0) return null;
+  if (len <= 48) return { start: 0, end: len, linear: true };
+  let lo = 0;
+  let hi = len - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const node = children[mid];
+    const r = node && typeof node.getBoundingClientRect === "function"
+      ? node.getBoundingClientRect()
+      : null;
+    if (!r || !Number.isFinite(r.bottom) || !Number.isFinite(r.height) || r.height <= 1) {
+      return { start: 0, end: len, linear: true };
+    }
+    if (r.bottom <= fadeStartY + 0.5) lo = mid + 1;
+    else hi = mid;
+  }
+  return { start: Math.max(0, lo - 2), end: len, linear: false };
+}
+
+function collectWeCutoffPaintOps(el, seatEl, fadeStartY, fadeEndY, limitBottomY, seen, ops) {
+  if (!el || el.nodeType !== 1 || el === seatEl || weElementContains(el, seatEl) || weElementContains(seatEl, el)) {
+    return;
+  }
+  const st = weSafeComputedStyle(el);
+  if (st && (st.display === "none" || st.visibility === "hidden")) return;
+  if (st && st.display === "contents") {
+    const kids = el.children;
+    if (!kids || !kids.length) return;
+    for (let i = 0; i < kids.length; i++) {
+      collectWeCutoffPaintOps(kids[i], seatEl, fadeStartY, fadeEndY, limitBottomY, seen, ops);
+    }
+    return;
+  }
+  if (typeof el.getBoundingClientRect !== "function") return;
+  const rect = el.getBoundingClientRect();
+  if (!weIsVisibleRect(el, rect, st)) return;
+  if (rect.bottom <= fadeStartY + 0.5) return;
+  if (rect.top >= limitBottomY) return;
+  if (rect.top >= fadeEndY - 0.5) {
+    ops.push({ el, mask: WE_CONVERSATION_CUTOFF_FULLY_HIDDEN_MASK });
+    if (seen) seen.add(el);
+    return;
+  }
+  const kids = el.children;
+  const canDescend = Boolean(
+    kids && kids.length > 0
+    && !weIsCutoffAtomicSurface(el)
+    && !weCutoffHasDirectText(el)
+    && !weCutoffHasOwnPaint(st)
+  );
+  if (canDescend) {
+    const range = findWeCutoffChildIndices(kids, fadeStartY);
+    if (!range) return;
+    let consecutiveAfter = 0;
+    for (let i = range.start; i < range.end; i++) {
+      const child = kids[i];
+      if (!range.linear && child && typeof child.getBoundingClientRect === "function") {
+        const cr = child.getBoundingClientRect();
+        if (cr && Number.isFinite(cr.top) && cr.height > 1 && cr.top >= limitBottomY) {
+          consecutiveAfter += 1;
+          if (consecutiveAfter >= 2) break;
+          continue;
+        }
+        consecutiveAfter = 0;
+      }
+      collectWeCutoffPaintOps(child, seatEl, fadeStartY, fadeEndY, limitBottomY, seen, ops);
+    }
+    return;
+  }
+  ops.push({ el, mask: computeWeConversationCutoffMask(rect, fadeStartY, fadeEndY) });
+  if (seen) seen.add(el);
 }
 
 function installWeConversationCutoff(doc) {
@@ -867,10 +1076,12 @@ function installWeConversationCutoff(doc) {
   let disposed = false;
   let pendingRaf = 0;
   const writtenTargets = typeof WeakMap === "function" ? new WeakMap() : null;
+  let entryTargets = typeof WeakMap === "function" ? new WeakMap() : null;
   const activeTargets = typeof Set === "function" ? new Set() : null;
   const observedTargets = typeof Set === "function" ? new Set() : null;
   let resizeObserver = null;
   let bodyObserver = null;
+  const subtreeObservers = [];
 
   const scheduleFrame = (cb) => {
     if (win && typeof win.requestAnimationFrame === "function") return win.requestAnimationFrame(cb);
@@ -902,38 +1113,125 @@ function installWeConversationCutoff(doc) {
     }
   }
 
+  function ensureSubtreeObserved(rootEl) {
+    if (!rootEl || typeof MutationObserver !== "function") return;
+    for (let i = 0; i < subtreeObservers.length; i++) {
+      if (subtreeObservers[i].rootEl === rootEl) return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!disposed) scheduleSync();
+    });
+    try {
+      // mask 已细到叶级：类型/背景/结构变化可能不改外层尺寸，不能只看四个外层的 RO。
+      observer.observe(rootEl, { childList: true, subtree: true, attributes: true });
+      subtreeObservers.push({ rootEl, observer });
+    } catch { /* ignore */ }
+  }
+
+  function pruneSubtreeObservers() {
+    for (let i = subtreeObservers.length - 1; i >= 0; i--) {
+      const item = subtreeObservers[i];
+      if (item.rootEl && item.rootEl.isConnected === false) {
+        try { item.observer.disconnect(); } catch { /* ignore */ }
+        subtreeObservers.splice(i, 1);
+      }
+    }
+  }
+
+  function drainSubtreeObservations() {
+    // 本轮 syncNow 自己写入的 inline style 也属于 subtree mutation：同步结束后丢弃已消费的记录，
+    // 避免每次写字都再排一个下一帧的重复重算。真实 MutationObserver 才有 takeRecords。
+    for (let i = 0; i < subtreeObservers.length; i++) {
+      try {
+        if (typeof subtreeObservers[i].observer.takeRecords === "function") {
+          subtreeObservers[i].observer.takeRecords();
+        }
+      } catch { /* ignore */ }
+    }
+  }
+
   function restoreOne(el) {
     if (!el || !el.style || !writtenTargets) return;
     const rec = writtenTargets.get(el);
     if (!rec) return;
-    const cur = weReadInlineProp(el, "clip-path");
-    if (cur === rec.written) {
-      try {
-        if (typeof el.style.removeProperty === "function") el.style.removeProperty("clip-path");
-        if (rec.beforeClip && typeof el.style.setProperty === "function") {
-          el.style.setProperty("clip-path", rec.beforeClip, rec.beforeClipPriority);
+    const curMask = weReadInlineProp(el, "mask-image");
+    const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
+    try {
+      // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
+      if (curMask === rec.writtenMask) {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
+        if (rec.beforeMask && typeof el.style.setProperty === "function") {
+          el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
         }
-      } catch { /* ignore */ }
-    }
+      }
+      if (curWebkitMask === rec.writtenWebkitMask) {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
+        if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
+          el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
+        }
+      }
+    } catch { /* ignore */ }
     writtenTargets.delete(el);
     if (activeTargets) activeTargets.delete(el);
   }
 
   function restoreAll() {
-    if (!activeTargets) return;
-    for (const el of Array.from(activeTargets)) restoreOne(el);
-    activeTargets.clear();
+    if (activeTargets) {
+      for (const el of Array.from(activeTargets)) restoreOne(el);
+      activeTargets.clear();
+    }
+    if (typeof WeakMap === "function") entryTargets = new WeakMap();
   }
 
-  function applyEntry(entry) {
-    const { scrollerEl, targetEl, seatEl } = entry;
+  function restoreEntryTargets(targetEl) {
+    if (!entryTargets || !targetEl) return;
+    const prevSet = entryTargets.get(targetEl);
+    if (!prevSet) return;
+    for (const el of prevSet) restoreOne(el);
+    entryTargets.delete(targetEl);
+  }
+
+  function applyMaskPaint(el, mask) {
+    if (!el || !el.style || typeof el.style.setProperty !== "function") return false;
+    let rec = writtenTargets ? writtenTargets.get(el) : null;
+    if (!rec) {
+      rec = {
+        beforeMask: weReadInlineProp(el, "mask-image"),
+        beforeMaskPriority: weReadInlinePriority(el, "mask-image"),
+        beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
+        beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
+        writtenMask: "",
+        writtenWebkitMask: "",
+        writtenMaskRaw: "",
+        writtenWebkitMaskRaw: "",
+      };
+      if (writtenTargets) writtenTargets.set(el, rec);
+    }
+    if (activeTargets) activeTargets.add(el);
+    if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
+      || weReadInlineProp(el, "mask-image") !== rec.writtenMask
+      || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
+      el.style.setProperty("-webkit-mask-image", mask);
+      el.style.setProperty("mask-image", mask);
+      rec.writtenMaskRaw = mask;
+      rec.writtenWebkitMaskRaw = mask;
+      rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
+      rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
+    }
+    return true;
+  }
+
+  function applyEntry(entry, globalSeen) {
+    const { scrollerEl, targetEl, seatEl, cardEl } = entry;
     ensureObserved(scrollerEl);
     ensureObserved(targetEl);
     ensureObserved(seatEl);
+    if (cardEl) ensureObserved(cardEl);
+    ensureSubtreeObserved(targetEl);
     if (typeof scrollerEl.getBoundingClientRect !== "function"
       || typeof targetEl.getBoundingClientRect !== "function"
       || typeof seatEl.getBoundingClientRect !== "function") {
-      restoreOne(targetEl);
+      restoreEntryTargets(targetEl);
       return false;
     }
     const scrollerRect = scrollerEl.getBoundingClientRect();
@@ -942,51 +1240,65 @@ function installWeConversationCutoff(doc) {
     if (!weIsVisibleRect(scrollerEl, scrollerRect)
       || !weIsVisibleRect(targetEl, targetRect)
       || !weIsVisibleRect(seatEl, seatRect)) {
-      restoreOne(targetEl);
+      restoreEntryTargets(targetEl);
       return false;
     }
-    const cutPx = computeWeConversationBottomCutPx(scrollerRect, targetRect, seatRect);
-    if (cutPx <= 0) {
-      restoreOne(targetEl);
+    let cardRect = null;
+    if (cardEl && typeof cardEl.getBoundingClientRect === "function") {
+      const cr = cardEl.getBoundingClientRect();
+      if (weIsVisibleRect(cardEl, cr)) cardRect = cr;
+    }
+    const band = computeWeConversationCutoffBand(scrollerRect, targetRect, seatRect, cardRect);
+    if (band.cutPx <= 0) {
+      restoreEntryTargets(targetEl);
       return false;
     }
-    const clipVal = "inset(-9999px -9999px " + cutPx + "px -9999px)";
-    if (!targetEl.style || typeof targetEl.style.setProperty !== "function") return false;
-    let rec = writtenTargets ? writtenTargets.get(targetEl) : null;
-    if (!rec) {
-      rec = {
-        beforeClip: weReadInlineProp(targetEl, "clip-path"),
-        beforeClipPriority: weReadInlinePriority(targetEl, "clip-path"),
-        written: "",
-      };
-      if (writtenTargets) writtenTargets.set(targetEl, rec);
+    const scrollerBottom = Number.isFinite(scrollerRect.bottom)
+      ? scrollerRect.bottom
+      : (scrollerRect.top + scrollerRect.height);
+    const seatBottom = Number.isFinite(seatRect.bottom)
+      ? seatRect.bottom
+      : (seatRect.top + seatRect.height);
+    const limitBottomY = Math.max(scrollerBottom, seatBottom, band.fadeEndY + 1);
+    const localSeen = typeof Set === "function" ? new Set() : null;
+    const ops = [];
+    collectWeCutoffPaintOps(targetEl, seatEl, band.fadeStartY, band.fadeEndY, limitBottomY, localSeen, ops);
+    for (let i = 0; i < ops.length; i++) {
+      if (applyMaskPaint(ops[i].el, ops[i].mask) && globalSeen) globalSeen.add(ops[i].el);
     }
-    if (activeTargets) activeTargets.add(targetEl);
-    if (rec.written !== clipVal || weReadInlineProp(targetEl, "clip-path") !== rec.written) {
-      targetEl.style.setProperty("clip-path", clipVal);
-      rec.written = weReadInlineProp(targetEl, "clip-path") || clipVal;
+    if (entryTargets) {
+      const prevSet = entryTargets.get(targetEl);
+      if (prevSet && localSeen) {
+        for (const oldEl of prevSet) {
+          if (!localSeen.has(oldEl)) restoreOne(oldEl);
+        }
+      }
+      if (localSeen && localSeen.size > 0) entryTargets.set(targetEl, localSeen);
+      else entryTargets.delete(targetEl);
     }
-    return true;
+    return ops.length > 0;
   }
 
   function syncNow() {
     if (disposed) return;
     pruneObserved();
+    pruneSubtreeObservers();
     if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
       restoreAll();
+      drainSubtreeObservations();
       return;
     }
     const entries = findWeConversationCutoffTargets(targetDoc);
     const seen = typeof Set === "function" ? new Set() : null;
     for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i];
-      if (applyEntry(entry) && seen) seen.add(entry.targetEl);
+      applyEntry(entries[i], seen);
     }
     if (activeTargets && seen) {
       for (const el of Array.from(activeTargets)) {
         if (!seen.has(el)) restoreOne(el);
       }
     }
+    drainSubtreeObservations();
   }
 
   function scheduleSync() {
@@ -1006,9 +1318,7 @@ function installWeConversationCutoff(doc) {
         restoreAll();
         return;
       }
-      const entry = findWeConversationCutoffEntry(t);
-      if (entry) applyEntry(entry);
-      else syncNow();
+      scheduleSync();
       return;
     }
     // 兼容内层滚动容器（如 0.2 的 [data-conversation-composer-overlay] 或嵌套滚动包装）：
@@ -1023,9 +1333,7 @@ function installWeConversationCutoff(doc) {
           restoreAll();
           return;
         }
-        const entry = findWeConversationCutoffEntry(outerScroller);
-        if (entry) applyEntry(entry);
-        else scheduleSync();
+        scheduleSync();
       }
     }
   };
@@ -1043,7 +1351,8 @@ function installWeConversationCutoff(doc) {
       for (let i = 0; i < mutations.length; i++) {
         const m = mutations[i];
         const t = m && m.target;
-        // 忽略对话消息流内部的高频流式 DOM 更新（长度变化由 ResizeObserver 捕获）
+        // 消息流内部的细粒度变更由 applyEntry 注册的 target 子树 observer 接住（rAF 合帧）；
+        // 这里继续跳过，避免同一条记录被 body 级与子树级两条链路各排一次。
         if (t && t.nodeType === 1 && typeof t.closest === "function" && t.closest("[data-chat-flow]")) continue;
         scheduleSync();
         return;
@@ -1077,6 +1386,10 @@ function installWeConversationCutoff(doc) {
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch { /* ignore */ } resizeObserver = null; }
       if (observedTargets) observedTargets.clear();
       if (bodyObserver) { try { bodyObserver.disconnect(); } catch { /* ignore */ } bodyObserver = null; }
+      while (subtreeObservers.length > 0) {
+        const item = subtreeObservers.pop();
+        try { item.observer.disconnect(); } catch { /* ignore */ }
+      }
       if (win && typeof win.removeEventListener === "function") {
         win.removeEventListener("scroll", onScroll, { capture: true });
         win.removeEventListener("resize", onResize);
@@ -1092,10 +1405,12 @@ function syncWeConversationCutoffRuntime(enabled) {
     return;
   }
   if (typeof document === "undefined" || !document.body) return;
-  // 状态未变时早退：emit() 链路（滑杆拖动 / 开关切换 / 轮换）会反复触发 setWallpaperActive(true)，
-  // 运行时已由 scroll / ResizeObserver / MutationObserver 驱动，不许在 emit() 上做同步全量布局。
   if (!weConversationCutoffHandle) {
     weConversationCutoffHandle = installWeConversationCutoff(document);
+  } else if (typeof weConversationCutoffHandle.scheduleSync === "function") {
+    // emit() 链路（滑杆拖动 / 开关切换 / 样式变换）会反复触发 setWallpaperActive(true)；
+    // 这里只排下一帧的 rAF（同帧多次调用合并成一次），不在 emit 调用栈里做同步布局读取。
+    weConversationCutoffHandle.scheduleSync();
   }
 }
 

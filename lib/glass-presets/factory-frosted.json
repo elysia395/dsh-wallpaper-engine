@@ -119,6 +119,7 @@
     "assistantBubbleShadow": true,
     "assistantBubbleMaxWidth": 0,
     "tableReadability": true,
+    "chatBottomClip": true,
     "glassMode": {
       "sidebar": "inherit",
       "sidebarContent": "inherit",
