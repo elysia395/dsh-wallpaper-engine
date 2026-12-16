@@ -250,7 +250,8 @@ function onThemeMode(mode) {
   const nextInner = mode === "inner" ? true : (mode === "outer" ? false : null);
   // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
   if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
-  const wasGlass = selection.themeMode === "glass";
+  const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
+  const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
   // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
   if (wasGlass && next !== "glass" && typeof glassThemeRememberTextShadow === "function") {
     glassThemeRememberTextShadow(selection.textShadow === true);
@@ -258,6 +259,12 @@ function onThemeMode(mode) {
   setSetting("themeMode", next);
   if (nextInner !== null) {
     setSetting("glassInnerCornersBeta", nextInner);
+  }
+  // 从浅色切到外圆/内圆玻璃时：若玻璃明暗还是旧迁移遗留的 'auto'（跟随宿主偏好），
+  // 浅色写入宿主的 preference='light' 会把玻璃一起拉成白底（wallpaper-glass-light）；
+  // 收口回用户已有玻璃默认档 'dark'（仅当用户未显式选中浅色玻璃 'light'），恢复原有玻璃设置。
+  if (!wasGlass && next === "glass" && selection.glassScheme === "auto" && livePrevMode === "light") {
+    setSetting("glassScheme", "dark");
   }
   // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
   if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {

@@ -237,4 +237,58 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
 }
 
+// 回归：从浅色切回外圆/内圆玻璃（含旧迁移 glassScheme='auto'）不得落回浅色白底 wallpaper-glass-light
+{
+  const handlersSrc = readFileSync(new URL('../src/client/handlers/settings-toggle-handlers.js', import.meta.url), 'utf8');
+  const handlerCtx = vm.createContext({
+    console,
+    assert,
+    selection: null,
+    setSetting: (k, v) => { handlerCtx.selection[k] = v; },
+    applyEffects: () => {},
+    emit: () => {},
+    glassComponentAvailable: () => true,
+  });
+  vm.runInContext(src + '\n' + handlersSrc, handlerCtx, { filename: 'glass-theme.onThemeMode.js' });
+  const res = vm.runInContext(`
+    const attrs = Object.create(null);
+    const document = { body: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] ?? null } };
+    let snapshot = { preference: 'dark', active: { id: 'wallpaper-glass', colorScheme: 'dark' } };
+    const setThemeCalls = [];
+    const theme = {
+      register: () => () => {},
+      setTheme: (id) => {
+        setThemeCalls.push(id);
+        const scheme = id === 'dark' || id === 'wallpaper-glass' ? 'dark' : 'light';
+        snapshot = { preference: id, active: { id, colorScheme: scheme } };
+      },
+      getTheme: () => snapshot,
+    };
+    selection = { themeMode: 'glass', glassScheme: 'auto', glassInnerCornersBeta: false, hostLoaded: true, textShadow: false };
+    glassThemeAttach(theme, { on: () => () => {} }, {});
+    // 1) 从外圆切到浅色，再切回外圆、内圆：不得落入 wallpaper-glass-light
+    onThemeMode('light');
+    onThemeMode('outer');
+    const afterOuter = { activeId: snapshot.active.id, glassScheme: selection.glassScheme, inner: selection.glassInnerCornersBeta, attr: attrs['data-we-theme-mode'] };
+    onThemeMode('light');
+    onThemeMode('inner');
+    const afterInner = { activeId: snapshot.active.id, glassScheme: selection.glassScheme, inner: selection.glassInnerCornersBeta, attr: attrs['data-we-theme-mode'] };
+    // 2) 显式选择浅色玻璃（glassScheme='light'）仍按用户显式档位保留
+    selection.glassScheme = 'light';
+    onThemeMode('light');
+    onThemeMode('outer');
+    const explicitLight = { activeId: snapshot.active.id, glassScheme: selection.glassScheme };
+    ({ setThemeCalls, afterOuter, afterInner, explicitLight });
+  `, handlerCtx, { filename: 'glass-theme.onThemeMode.scenario.js' });
+  assert.deepEqual({ ...res.afterOuter }, { activeId: 'wallpaper-glass', glassScheme: 'dark', inner: false, attr: 'glass' },
+    'auto 迁移用户从浅色切回外圆必须落到深色玻璃 wallpaper-glass（不得变白）');
+  assert.deepEqual({ ...res.afterInner }, { activeId: 'wallpaper-glass', glassScheme: 'dark', inner: true, attr: 'glass' },
+    'auto 迁移用户从浅色切回内圆必须落到深色玻璃 wallpaper-glass（不得变白）');
+  assert.ok(!res.setThemeCalls.slice(0, 4).includes('wallpaper-glass-light'),
+    'auto 迁移用户在浅色 ↔ 外圆/内圆切换全程不得触发 wallpaper-glass-light');
+  assert.deepEqual({ ...res.explicitLight }, { activeId: 'wallpaper-glass-light', glassScheme: 'light' },
+    '显式选择浅色玻璃（glassScheme=light）从浅色切回外圆时仍尊重其显式设置');
+  console.log('PASS | 从浅色切换外圆/内圆：恢复用户玻璃设置，不再落入浅色白底');
+}
+
 console.log('ALL GLASS THEME CHECKS PASSED');
