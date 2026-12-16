@@ -88,6 +88,9 @@ export async function runPanelHarness(c) {
     // `false` = 实时渲染未生效 ⇒ 「出图来源」那一行也画出来（覆盖更宽的那一支）。
     liveRenderEnabled: () => false, customFrameInput: null,
     SCENE_LIVE_FPS_VALUES: [0, 24, 30, 60],
+    // 抗锯齿档位表（#550）：面板下拉按它校验「当前值是否在值域内」⇒ 给**真源**，
+    // 手抄一份会在 schema 增删档位时静默漂移（回显落回 off 而真面板不是）。
+    SCENE_ANTIALIASING_VALUES: schemaMod.SCENE_ANTIALIASING_VALUES,
     // ⚠️ 挂载台原先把 `FRAME_VARIANTS` 设成**空数组** ⇒ 场景档那一行读 `FRAME_VARIANTS[i].label`
     // 直接抛（"从没渲染过"的又一处：空替身让整条分支不可达）。给成有内容的表，分支才可达。
     FRAME_VARIANTS: [{ id: 0, label: '默认' }, { id: 1, label: '档 1' }, { id: 2, label: '档 2' }],
@@ -3362,7 +3365,7 @@ export async function runPanelHarness(c) {
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '软件渲染时暂停实时渲染', '出图来源', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '软件渲染时暂停实时渲染', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 网页壁纸：实时渲染组出现）', surface: 'settings',
       selOver: { type: 'web', webLive: true, webLiveSrc: '/x' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
@@ -3383,12 +3386,12 @@ export async function runPanelHarness(c) {
       globals: { gpuFrameUi: { wid: 'w1', pinned: true, w: 1920, h: 1080, busy: false, recapturing: false, error: '' } },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '软件渲染时暂停实时渲染', '出图来源', '实时帧', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '软件渲染时暂停实时渲染', '出图来源', '实时帧', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸 · 原始画质：DPR 上限行出现）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', sceneRenderQuality: 'native' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '渲染 DPR 上限', '软件渲染时暂停实时渲染', '出图来源', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '渲染 DPR 上限', '抗锯齿', '软件渲染时暂停实时渲染', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 done）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'done', percent: 100 } },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],

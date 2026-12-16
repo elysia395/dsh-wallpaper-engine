@@ -756,7 +756,7 @@ function WallpaperPicker() {
     if (activeTab === "playback") return React.createElement(React.Fragment, null,
       renderEffectsTab({
         setSetting, setTransient,
-        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, sel, setPickerOpener,
+        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, sel, setPickerOpener,
       }),
       renderAudioTab({
         setSetting, setTransient,

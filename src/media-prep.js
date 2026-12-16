@@ -65,6 +65,9 @@ function prepareSceneLiveStage(w, prep, onReady, onFail) {
     sceneLiveFps: selection.sceneLiveFps,
     sceneLive: selection.sceneLive,
     sceneLiveFailures: selection.sceneLiveFailures, sceneAutoQuality: selection.sceneAutoQuality,
+    // 抗锯齿档同样要带（#550）：探测页会被**整节点领养**进新层、不重载 ⇒ 少这一格就会
+    // 「预热的渲染页按 off 跑、冷建的按用户档跑」，表现为开关有时生效有时不生效。
+    sceneAntiAliasing: selection.sceneAntiAliasing,
   };
   if (!liveRenderEnabled(probeSel)) { onFail(); return; }
   const div = document.createElement("div");
