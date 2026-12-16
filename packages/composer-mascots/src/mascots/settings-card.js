@@ -1,8 +1,7 @@
 /**
  * packages/composer-mascots/src/mascots/settings-card.js
  *
- * 1) 外观页签卡片（`registerPanelSection('appearance', ...)`，默认开启替代旧吉祥物，可与旧版并存）
- * 2) 扩展页签模块（`registerExtensionModule('composer-mascots', ...)`）
+ * Beta 拓展页签卡片（`registerPanelSection('appearance', ...)`，默认开启替代旧吉祥物，可与旧版并存）
  */
 
 function MascotsSettingsCard() {
@@ -23,7 +22,7 @@ function MascotsSettingsCard() {
       React.createElement("div", { className: "we-pmx-mascot-settings-copy" },
         React.createElement("div", { className: "we-pmx-mascot-settings-title" }, mascotT("屋檐像素灵宠")),
         React.createElement("div", { className: "we-pmx-mascot-settings-desc" },
-          mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击呼出壁纸侧边栏，右键切换形象/姿态/体型，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动。"))
+          mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击摸头贴贴，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动，可在下方切换形象、姿态与体型。"))
       ),
       React.createElement("span", {
         className: "we-pmx-mascot-settings-badge" + (cfg.enabled ? " is-on" : ""),
@@ -39,7 +38,7 @@ function MascotsSettingsCard() {
 
     cfg.enabled ? React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-pmx-mascot-settings-hint" },
-        mascotT("单击伴宠切换壁纸侧边栏 · 右键打开快捷菜单 · 拖拽移动位置")
+        mascotT("单击伴宠摸头互动 · 五连击点亮彩蛋 · 拖拽移动位置 · 下方切换形象与姿态")
       ),
 
       React.createElement("div", { className: "we-pmx-mascot-settings-block" },
@@ -47,21 +46,28 @@ function MascotsSettingsCard() {
           React.createElement("span", { className: "we-pmx-mascot-ctl-label" }, mascotT("伴宠形象")),
           React.createElement("button", {
             type: "button",
-            className: "we-picker__btn" + (activeId === "auto" ? " we-picker__btn--primary" : ""),
+            className: "we-picker__btn we-pmx-mascot-auto-chip" + (activeId === "auto" ? " is-active" : ""),
             onClick: () => patch({ overrideHarnessId: null }),
-          }, mascotT("Auto · 跟随模型"))
+          }, mascotSparkleSvg(), React.createElement("span", null, mascotT("Auto · 跟随模型")))
         ),
-        React.createElement("div", { className: "we-pmx-mascot-settings-grid" },
+        React.createElement("div", {
+          className: "we-pmx-mascot-settings-grid",
+          "data-composer-mascot-picker-grid": "true",
+        },
           catalog.map((entry) => {
             const label = resolveMascotDisplayLabel(entry.harnessId, catalog);
             const active = activeId === entry.harnessId;
             return React.createElement("button", {
               key: entry.harnessId,
               type: "button",
+              "aria-pressed": active,
+              "data-mascot-brand-id": entry.harnessId,
               className: "we-pmx-mascot-picker-item" + (active ? " is-pinned" : ""),
               onClick: () => patch({ overrideHarnessId: entry.harnessId }),
             },
-              mascotBrandDot(entry.harnessId, 8),
+              React.createElement("span", { className: "we-pmx-mascot-picker-icon" },
+                React.createElement(MascotBrandLogo, { harnessId: entry.harnessId, size: 15 })
+              ),
               React.createElement("span", { className: "we-pmx-mascot-picker-name" }, label)
             );
           })
@@ -108,9 +114,9 @@ function MascotsSettingsCard() {
       React.createElement("div", { className: "we-pmx-mascot-settings-actions" },
         React.createElement("button", {
           type: "button",
-          className: "we-picker__btn",
+          className: "we-picker__btn we-pmx-mascot-reset-btn",
           onClick: () => patch({ positionXRatio: MASCOT_DEFAULT_POSITION_RATIO }),
-        }, mascotT("重置位置"))
+        }, mascotResetSvg(), React.createElement("span", null, mascotT("重置位置")))
       )
     ) : null
   );

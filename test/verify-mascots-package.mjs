@@ -110,11 +110,17 @@ assert.ok(assetsRouteSrc.includes('resolveInsideDir') && assetsRouteSrc.includes
 const atlasLoaderSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/atlas-loader.js', import.meta.url), 'utf8');
 assert.ok(atlasLoaderSrc.includes('revokeObjectURL') && atlasLoaderSrc.includes('apiFetch('), 'atlas-loader 必须经 apiFetch 鉴权拉取并释放 objectURL');
 const cssSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/css.js', import.meta.url), 'utf8');
-assert.ok(cssSrc.includes('.we-pmx-mascot-stage') && cssSrc.includes('.we-pmx-mascot-menu'), 'mascots css 必须包含舞台与菜单样式');
+assert.ok(cssSrc.includes('.we-pmx-mascot-stage') && cssSrc.includes('.we-pmx-mascot-picker-item'), 'mascots css 必须包含舞台与品牌胶囊网格样式');
+assert.ok(!cssSrc.includes('.we-pmx-mascot-menu'), 'mascots css 不得再保留已移除的右键快捷菜单样式');
+const harnessSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/harness.js', import.meta.url), 'utf8');
+assert.ok(harnessSrc.includes('function MascotBrandLogo('), 'harness.js 必须包含 12 家官方品牌矢量 SVG 组件');
+const settingsCardSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/settings-card.js', import.meta.url), 'utf8');
+assert.ok(settingsCardSrc.includes('MascotBrandLogo') && settingsCardSrc.includes('data-composer-mascot-picker-grid'), 'settings-card 必须渲染品牌图标胶囊网格');
 
-// 3. 验证构建产物注册到 __ModuleLoader__
+// 3. 验证构建产物注册到 __ModuleLoader__ 且无右键菜单面板残留
 const built = readFileSync(new URL('../packages/composer-mascots/lib/client.composer-mascots.js', import.meta.url), 'utf8');
 assert.ok(!built.includes('petLink'), 'composer-mascots 产物不得引用已移除的 petLink');
+assert.ok(!built.includes('ComposerMascotQuickMenu'), 'composer-mascots 产物不得包含已移除的右键 pet 面板');
 let registration;
 const noop = () => {};
 const mockWindow = {
@@ -132,6 +138,7 @@ const mockDoc = {
 new Function('window', 'document', built)(mockWindow, mockDoc);
 assert.equal(registration?.id, 'dsh-plugin-wallpaper-engine-composer-mascots');
 const hooks = [];
+let panelRender;
 registration.factory(() => ({
   React: { createElement: () => ({}), Fragment: 'F', useState: (v) => [typeof v === 'function' ? v() : v, noop], useEffect: noop, useRef: (v) => ({ current: v }), useCallback: (fn) => fn },
   ReactDOM: { render: noop, unmountComponentAtNode: noop },
@@ -141,7 +148,7 @@ registration.factory(() => ({
   weLocaleId: () => 'zh',
   weOnLocaleChange: () => noop,
   switchRow: () => null,
-  registerPanelSection: noop,
+  registerPanelSection: (_tab, _id, sec) => { panelRender = sec.render; },
   registerExtensionModule: noop,
   registerLayerHooks: (id, h) => hooks.push({ id, h }),
   wallSidebarToggle: noop,
@@ -149,6 +156,116 @@ registration.factory(() => ({
 }));
 assert.equal(hooks.length, 1);
 assert.equal(hooks[0].id, 'composer-mascots');
+assert.equal(typeof panelRender, 'function');
+
+// 4. 回归保护：MascotsSettingsCard + 12 品牌 MascotBrandLogo 两次连续渲染不得出现条件 Hook（防 React #300）
+{
+  const mounted = new Map();
+  let curStack = null;
+  let curCursor = 0;
+  function createHookedReact() {
+    const recordHook = (kind, initFn) => {
+      assert.ok(curStack, 'Hook 只能在组件渲染中调用');
+      const idx = curCursor++;
+      if (!curStack.initialized) {
+        const val = initFn();
+        curStack.slots.push({ kind, val });
+        return val;
+      }
+      assert.ok(idx < curStack.slots.length, `渲染次数间 Hook 增多 (${idx + 1} > ${curStack.slots.length})`);
+      assert.equal(curStack.slots[idx].kind, kind, `第 ${idx} 个 Hook 类型漂移: ${curStack.slots[idx].kind} -> ${kind}`);
+      return curStack.slots[idx].val;
+    };
+    return {
+      Fragment: 'F',
+      createElement(type, props, ...children) {
+        if (typeof type === 'function') {
+          const key = (props && props.key) || `${type.name || 'anon'}:${JSON.stringify(props || {})}`;
+          return { __comp: type, props: { ...(props || {}), children }, __key: key };
+        }
+        return { type, props, children };
+      },
+      useRef: (init) => recordHook('useRef', () => ({ current: init })),
+      useState: (init) => recordHook('useState', () => [typeof init === 'function' ? init() : init, noop]),
+      useEffect: (fn) => recordHook('useEffect', () => fn),
+      useCallback: (fn) => recordHook('useCallback', () => fn),
+      useId: () => recordHook('useId', () => ':r' + curCursor + ':'),
+      useSyncExternalStore: (_sub, snap) => recordHook('useSyncExternalStore', () => snap()),
+    };
+  }
+  const hookedReact = createHookedReact();
+  function renderTree(node, path = 'root') {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach((child, i) => renderTree(child, `${path}[${i}]`));
+      return;
+    }
+    if (typeof node.__comp === 'function') {
+      const slotKey = `${path}:${node.__key}`;
+      let state = mounted.get(slotKey);
+      if (!state) {
+        state = { initialized: false, slots: [] };
+        mounted.set(slotKey, state);
+      }
+      curStack = state;
+      curCursor = 0;
+      const out = node.__comp(node.props);
+      if (state.initialized) {
+        assert.equal(curCursor, state.slots.length, `${node.__comp.name} 渲染 Hook 数量减少 (${curCursor} < ${state.slots.length})，将触发 React #300`);
+      }
+      state.initialized = true;
+      curStack = null;
+      renderTree(out, slotKey);
+      return;
+    }
+    if (node.children) renderTree(node.children, path);
+  }
+  const BRANDS_12 = ['claude', 'gemini', 'gpt', 'deepseek', 'glm', 'qwen', 'grok', 'minimax', 'kimi', 'hunyuan', 'muse', 'mimo'];
+  let reg2;
+  new Function('window', 'document', built)({
+    __ModuleLoader__: { load(r) { reg2 = r; } },
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  }, mockDoc);
+  let cardRender;
+  const hooks2 = [];
+  reg2.factory(() => ({
+    React: hookedReact,
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async (url) => {
+      if (String(url).includes('manifest')) {
+        return {
+          ok: true,
+          data: {
+            ok: true,
+            manifest: {
+              defaultHarnessId: 'deepseek',
+              mascots: BRANDS_12.map((h) => ({ harnessId: h, displayName: h, hasAtlas: true, hasSeasonalAtlas: true })),
+            },
+          },
+        };
+      }
+      return { ok: true, data: { ok: true, config: { enabled: true } } };
+    },
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: (_t, _i, s) => { cardRender = s.render; },
+    registerExtensionModule: noop,
+    registerLayerHooks: (id, h) => hooks2.push({ id, h }),
+    wallSidebarToggle: noop,
+    ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
+  }));
+  // 等待异步 manifest/config 拉取落入 store，再连续两次渲染 MascotsSettingsCard + 全部 12 品牌 MascotBrandLogo
+  await new Promise((r) => { setTimeout(r, 20); });
+  renderTree(cardRender());
+  renderTree(cardRender());
+  assert.ok(mounted.size >= 13, `应当挂载 MascotsSettingsCard 与全部 12 个 MascotBrandLogo，实测 ${mounted.size}`);
+  hooks2[0].h.dispose();
+}
+
 hooks[0].h.dispose();
 
 console.log('PASS composer-mascots 24 PNG 资产 / 宿主默认开启路由 / 构建产物注册及零残留通过');

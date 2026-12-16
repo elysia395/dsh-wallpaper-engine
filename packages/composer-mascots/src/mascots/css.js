@@ -40,9 +40,17 @@ const CSS_COMPOSER_MASCOTS = `
   .we-pmx-mascot-anchor {
     position: absolute;
     bottom: 0;
+    will-change: transform, left;
   }
   .we-pmx-mascot-anchor.is-animated {
     transition: left 0.7s ease-out;
+  }
+  .we-pmx-mascot-anchor.is-dragging,
+  .we-pmx-mascot-anchor.is-dragging .we-pmx-mascot-btn {
+    transition: none !important;
+  }
+  .we-pmx-mascot-anchor.is-dragging .we-pmx-mascot-btn {
+    cursor: grabbing;
   }
   .we-pmx-mascot-clip {
     width: 100%;
@@ -57,7 +65,9 @@ const CSS_COMPOSER_MASCOTS = `
     padding: 0;
     border: 0;
     background: transparent;
-    cursor: pointer;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .we-pmx-mascot-btn:active {
@@ -187,129 +197,88 @@ const CSS_COMPOSER_MASCOTS = `
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
-  .we-pmx-mascot-menu {
-    pointer-events: auto;
-    position: absolute;
-    bottom: 100%;
-    margin-bottom: 8px;
-    width: 316px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(20, 24, 33, 0.96);
-    color: #f8fafc;
-    padding: 12px;
-    font-size: 12px;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(18px);
-    z-index: 35;
-  }
-  .we-pmx-mascot-menu.is-light {
-    border-color: rgba(15, 23, 42, 0.1);
-    background: rgba(255, 255, 255, 0.97);
-    color: #0f172a;
-    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
-  }
-  .we-pmx-mascot-menu.is-align-right { right: 0; }
-  .we-pmx-mascot-menu.is-align-left { left: 0; }
-  .we-pmx-mascot-menu-head {
-    display: flex;
+  .we-pmx-mascot-brand-logo {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 9px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-  }
-  .we-pmx-mascot-menu-title-group { display: flex; align-items: center; gap: 7px; min-width: 0; }
-  .we-pmx-mascot-menu-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .we-pmx-mascot-menu-pill {
-    font-size: 10px;
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.16);
-    color: inherit;
-    opacity: 0.85;
-  }
-  .we-pmx-mascot-menu-pill.is-pinned {
-    background: rgba(59, 130, 246, 0.18);
-    color: #60a5fa;
-    opacity: 1;
-  }
-  .we-pmx-mascot-menu-count { font-size: 10.5px; opacity: 0.68; font-variant-numeric: tabular-nums; }
-  .we-pmx-mascot-menu-body { display: flex; flex-direction: column; gap: 10px; }
-
-  .we-pmx-mascot-brand-dot {
-    display: inline-block;
+    justify-content: center;
     flex-shrink: 0;
-    border-radius: 999px;
   }
-  .we-pmx-mascot-auto-btn {
-    display: flex;
-    width: 100%;
+  .we-pmx-mascot-auto-chip {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(148, 163, 184, 0.18);
+    gap: 5px;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
     background: rgba(148, 163, 184, 0.08);
     color: inherit;
-    font-size: 11.5px;
     cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .we-pmx-mascot-auto-btn.is-active {
-    border-color: rgba(59, 130, 246, 0.5);
-    background: rgba(59, 130, 246, 0.16);
+  .we-pmx-mascot-auto-chip:hover {
+    background: rgba(148, 163, 184, 0.16);
   }
-  .we-pmx-mascot-auto-left, .we-pmx-mascot-auto-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .we-pmx-mascot-auto-chip.is-active {
+    border-color: color-mix(in srgb, var(--we-accent, #22c55e) 72%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #22c55e) 18%, transparent);
+    font-weight: 600;
   }
-  .we-pmx-mascot-auto-right { font-size: 10.5px; opacity: 0.9; }
 
-  .we-pmx-mascot-picker-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    max-height: 176px;
-    overflow-y: auto;
-  }
   .we-pmx-mascot-picker-item {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
-    padding: 6px 7px;
-    border-radius: 9px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(148, 163, 184, 0.07);
-    color: inherit;
-    font-size: 11px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(241, 245, 249, 0.78);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
     cursor: pointer;
     text-align: left;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .we-pmx-mascot-picker-item:hover { background: rgba(148, 163, 184, 0.16); }
+  .we-pmx-mascot-picker-item:hover {
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: rgba(248, 250, 252, 0.96);
+  }
   .we-pmx-mascot-picker-item.is-pinned {
-    border-color: rgba(59, 130, 246, 0.55);
-    background: rgba(59, 130, 246, 0.18);
+    border-color: color-mix(in srgb, var(--we-accent, #22c55e) 76%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #22c55e) 18%, transparent);
+    color: #f8fafc;
     font-weight: 600;
   }
-  .we-pmx-mascot-picker-item.is-auto-match {
-    border-color: rgba(59, 130, 246, 0.35);
-    background: rgba(59, 130, 246, 0.1);
+  body[data-we-theme-mode="light"] .we-pmx-mascot-picker-item {
+    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(15, 23, 42, 0.035);
+    color: rgba(15, 23, 42, 0.76);
+  }
+  body[data-we-theme-mode="light"] .we-pmx-mascot-picker-item:hover {
+    background: rgba(15, 23, 42, 0.075);
+    border-color: rgba(15, 23, 42, 0.22);
+    color: #0f172a;
+  }
+  body[data-we-theme-mode="light"] .we-pmx-mascot-picker-item.is-pinned {
+    border-color: color-mix(in srgb, var(--we-accent, #16a34a) 72%, transparent);
+    background: color-mix(in srgb, var(--we-accent, #16a34a) 15%, transparent);
+    color: #0f172a;
+    font-weight: 600;
+  }
+  .we-pmx-mascot-picker-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
   .we-pmx-mascot-picker-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .we-pmx-mascot-menu-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 10px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    background: rgba(148, 163, 184, 0.06);
-  }
   .we-pmx-mascot-ctl-row {
     display: flex;
     align-items: center;
@@ -341,62 +310,6 @@ const CSS_COMPOSER_MASCOTS = `
     opacity: 1;
     font-weight: 600;
   }
-
-  .we-pmx-mascot-menu-seasonal {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(148, 163, 184, 0.18);
-  }
-  .we-pmx-mascot-toggle-pill {
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 10.5px;
-    background: rgba(148, 163, 184, 0.12);
-    color: inherit;
-    cursor: pointer;
-  }
-  .we-pmx-mascot-toggle-pill.is-on {
-    border-color: rgba(59, 130, 246, 0.5);
-    background: rgba(59, 130, 246, 0.18);
-  }
-  .we-pmx-mascot-play-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(59, 130, 246, 0.4);
-    background: rgba(59, 130, 246, 0.14);
-    color: inherit;
-    font-size: 11px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .we-pmx-mascot-menu-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 7px;
-    border-top: 1px solid rgba(148, 163, 184, 0.18);
-  }
-  .we-pmx-mascot-foot-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: inherit;
-    font-size: 11px;
-    opacity: 0.82;
-    cursor: pointer;
-  }
-  .we-pmx-mascot-foot-btn:hover { background: rgba(148, 163, 184, 0.14); opacity: 1; }
 
   .we-pmx-mascot-settings-card {
     display: flex;
@@ -440,8 +353,13 @@ const CSS_COMPOSER_MASCOTS = `
   .we-pmx-mascot-settings-block { display: flex; flex-direction: column; gap: 7px; }
   .we-pmx-mascot-settings-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
   .we-pmx-mascot-settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .we-pmx-mascot-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
 `;

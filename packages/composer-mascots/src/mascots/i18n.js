@@ -4,15 +4,12 @@
 
 const MASCOT_I18N_EN = {
   "屋檐像素灵宠": "Composer Roof Mascots",
-  "输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击呼出壁纸侧边栏，右键切换形象/姿态/体型，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动。": "12 HiDPI pixel AI mascots on the composer roof (enabled by default in place of the legacy hanging rope mascot): click to toggle wallpaper sidebar, right-click for quick settings, drag to reposition, 5-tap easter egg to star us on GitHub, and interact with seasonal props.",
+  "输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击摸头贴贴，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动，可在下方切换形象、姿态与体型。": "12 HiDPI pixel AI mascots on the composer roof (enabled by default in place of the legacy hanging rope mascot): click for head-pat reaction, drag to reposition, 5-tap easter egg to star us on GitHub, interact with seasonal props, and switch persona/posture/size below.",
   "启用屋檐像素灵宠": "Enable composer roof mascot",
   "开启后在输入框屋檐渲染 12 位可跟随模型的像素伴宠；可与旧版悬挂吉祥物同时开启": "Render 12 model-aware pixel mascots on the composer roof (can coexist with legacy rope mascot)",
   "已关闭": "Disabled",
   "Auto · 跟随模型": "Auto · Follow Model",
   "伴宠形象": "Mascot persona",
-  "自动": "Auto",
-  "固定": "Pinned",
-  "款模型": "models",
   "栖息姿态": "Posture",
   "探头优先": "Peek first",
   "常驻站立": "Always stand",
@@ -33,7 +30,7 @@ const MASCOT_I18N_EN = {
   "玩耍中": "Playing",
   "在屋檐陪你": "Standing by",
   "✨ 求求啦！去 GitHub 点颗小星星 Star 一下吧～": "✨ Star us on GitHub!",
-  "单击伴宠切换壁纸侧边栏 · 右键打开快捷菜单 · 拖拽移动位置": "Click mascot to toggle sidebar · Right-click for quick menu · Drag to move",
+  "单击伴宠摸头互动 · 五连击点亮彩蛋 · 拖拽移动位置 · 下方切换形象与姿态": "Click mascot for head-pat · 5-tap easter egg · Drag to move · Switch persona & posture below",
 };
 
 function mascotIsZh() {
