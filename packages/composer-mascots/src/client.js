@@ -266,7 +266,7 @@ registerPanelSection("appearance", "composer-mascots", {
   get title() { return mascotT("屋檐像素灵宠"); },
   render() {
     if (mascotsRowDisabled) return null;
-    return renderMascotsSettingsCard();
+    return React.createElement(MascotsSettingsCard, null);
   },
 });
 

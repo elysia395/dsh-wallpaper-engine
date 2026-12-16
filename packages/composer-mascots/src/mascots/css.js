@@ -13,6 +13,9 @@ const CSS_COMPOSER_MASCOTS = `
     50% { opacity: 0.45; transform: scale(0.84); }
   }
 
+  [data-composer-card]:has(> [data-pmx-mascot-host="1"]) {
+    overflow: visible !important;
+  }
   .we-pmx-mascot-host-overlay {
     position: absolute;
     inset: 0;

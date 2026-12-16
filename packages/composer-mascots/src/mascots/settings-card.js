@@ -5,7 +5,7 @@
  * 2) 扩展页签模块（`registerExtensionModule('composer-mascots', ...)`）
  */
 
-function renderMascotsSettingsCard() {
+function MascotsSettingsCard() {
   const store = mascotUseSyncStore(subscribeMascotStore, getMascotStoreSnapshot);
   const seasonalExchange = mascotUseSyncStore(subscribeSeasonalExchange, getSeasonalExchangeState);
   const cfg = store.config;
@@ -34,7 +34,7 @@ function renderMascotsSettingsCard() {
       mascotT("启用屋檐像素灵宠"),
       Boolean(cfg.enabled),
       (e) => patch({ enabled: Boolean(e.target.checked) }),
-      mascotT("开启后在输入框屋檐渲染 12 位可跟随模型的像素伴宠；可与旧版悬挂吉祥物同时开启")
+      { hint: mascotT("开启后在输入框屋檐渲染 12 位可跟随模型的像素伴宠；可与旧版悬挂吉祥物同时开启") }
     ),
 
     cfg.enabled ? React.createElement(React.Fragment, null,
@@ -102,7 +102,7 @@ function renderMascotsSettingsCard() {
           : mascotT("节气互动"),
         Boolean(cfg.seasonalInteractionEnabled),
         (e) => patch({ seasonalInteractionEnabled: Boolean(e.target.checked) }),
-        mascotT("开启后灵宠会散步并互动屋檐季节道具")
+        { hint: mascotT("开启后灵宠会散步并互动屋檐季节道具") }
       ),
 
       React.createElement("div", { className: "we-pmx-mascot-settings-actions" },
@@ -116,12 +116,16 @@ function renderMascotsSettingsCard() {
   );
 }
 
+function renderMascotsSettingsCard() {
+  return React.createElement(MascotsSettingsCard, null);
+}
+
 const MASCOTS_EXTENSION_MODULE = {
   id: "composer-mascots",
   order: 7,
   get title() { return mascotT("屋檐像素灵宠"); },
   get desc() { return mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击呼出壁纸侧边栏，右键切换形象/姿态/体型，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动。"); },
   render() {
-    return renderMascotsSettingsCard();
+    return React.createElement(MascotsSettingsCard, null);
   },
 };

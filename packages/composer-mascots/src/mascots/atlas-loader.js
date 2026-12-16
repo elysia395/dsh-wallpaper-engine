@@ -34,8 +34,10 @@ async function loadMascotAtlasImage(harnessId, pack, signal) {
         parse: false,
         signal,
       });
-      if (!res || !res.ok || !res.data || typeof res.data.blob !== "function") return null;
-      const blob = await res.data.blob();
+      const blob = res && res.ok && res.response && typeof res.response.blob === "function"
+        ? await res.response.blob()
+        : null;
+      if (!blob) return null;
       if (epochAtStart !== mascotAtlasEpoch || (signal && signal.aborted)) return null;
       if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return null;
       const objUrl = URL.createObjectURL(blob);
