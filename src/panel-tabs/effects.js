@@ -156,7 +156,7 @@
           // 四档单选不叠加（引擎语义），逐档说明写在选项文字里；off 是引擎默认，升级后画面不变。
           sel.sceneLive !== false && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-anti-aliasing" },
             ctlText(weT("抗锯齿"),
-              weT("FXAA 平滑所有边缘（含纹理 alpha 边）；MSAA 只平滑几何边缘，与 WE 的 MSAA 语义一致；单选不叠加"),
+              weT("FXAA 平滑所有边缘（含纹理 alpha 边）；MSAA 只平滑几何边缘，与 WE 的 MSAA 语义一致；HDR 场景或驱动不支持所选 MSAA 时自动回退 FXAA；单选不叠加"),
               weT("默认关闭，与引擎默认一致。弱 GPU 上 FXAA 最省；MSAA 2× / 4× 的采样数更高、边缘更干净，代价是显存与填充率。显式选定的档不会被「自动画质」改掉，关掉「自动画质」可保住它与其他效果")),
             React.createElement("select", {
               className: "we-picker__select",

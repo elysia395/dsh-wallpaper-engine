@@ -485,17 +485,25 @@ check('host can reveal a ready fallback without a live heartbeat',
 // 证明"四种模式分别传到 createScene"，以及"不认识 / 缺省时回落 off"（旧引擎的升级行为）。
 {
   /** 用给定的 search 跑一遍渲染页，返回 createScene 收到的 options。 */
-  const sceneContext = (search, seen) => {
+  const sceneContext = (search, seen, diags = []) => {
+    const quality = { antiAliasing: 'off', particles: 'high', postProcessing: 'high' };
     const inst = {
       load: () => new Promise(() => {}), on() {}, release() {}, restore() {}, setVolume() {},
+      getQuality: () => ({ ...quality }),
+      setQuality(patch) { Object.assign(quality, patch || {}); },
     };
     const host = { appendChild() {}, querySelector: () => null };
-    return {
+    const ctx = {
       WebWallGL: {
-        createScene: (_el, opts) => { seen.push(opts); return inst; },
+        createScene: (_el, opts) => {
+          seen.push(opts);
+          quality.antiAliasing = (opts.quality && opts.quality.antiAliasing) || 'off';
+          return inst;
+        },
         httpSource: (url) => url,
       },
       location: { search, href: 'http://fixture/' },
+      Image: class { set src(v) { diags.push(String(v)); } },
       document: {
         getElementById: () => host,
         addEventListener() {},
@@ -508,6 +516,8 @@ check('host can reveal a ready fallback without a live heartbeat',
       window: { addEventListener() {}, frameElement: null },
       setTimeout: () => 0, clearTimeout() {},
     };
+    ctx.inst = inst;
+    return ctx;
   };
   const sceneOptionsFor = (search) => {
     const seen = [];
@@ -533,6 +543,60 @@ check('host can reveal a ready fallback without a live heartbeat',
   });
   check('#550 fxaa / msaa2 / msaa4 分别传到 createScene（且 quality 段只有 antiAliasing，单选不叠加）',
     gotModes.every(Boolean), modes.join('/') + ' → ' + gotModes.map((m) => m || '✗').join('/'));
+  // 引擎实测：HDR 场景走 hdrSceneFbo 时不会建 MSAA 目标，驱动也可能拒绝采样数。
+  // 插件不改引擎，但必须实际启用 FXAA 回退，而不是只显示 msaa 档却没有抗锯齿。
+  const bootRenderer = (search) => {
+    const seen = [], diags = [];
+    const ctx = sceneContext(search, seen, diags);
+    runInNewContext(pageJs.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)), ctx);
+    return { seen, diags, ctx, wp: ctx.window.__wp };
+  };
+  {
+    const h = bootRenderer('?type=scene&src=tok&aa=msaa4');
+    h.seen[0].onDiagnostic('hdr scene target: RGBA16F 1920x1080', 'info');
+    await Promise.resolve();
+    const st = h.wp.getAntiAliasingStatus();
+    check('#550 HDR 场景选 MSAA 时热回退到 FXAA（不改用户 requested，并拒绝继续挂着无抗锯齿的 msaa4）',
+      st.requested === 'msaa4' && st.effective === 'fxaa' && st.fallback === 'hdr'
+        && h.ctx.inst.getQuality().antiAliasing === 'fxaa'
+        && h.diags.some((s) => s.includes('antiAliasing') && s.includes('fxaa')),
+      JSON.stringify({ status: st, diag: h.diags.filter((s) => s.includes('antiAliasing')) }));
+  }
+  {
+    const h = bootRenderer('?type=scene&src=tok&aa=msaa2');
+    h.seen[0].onDiagnostic('msaa: 驱动不支持 2x 多重采样，回退 off', 'warn');
+    await Promise.resolve();
+    const st = h.wp.getAntiAliasingStatus();
+    check('#550 驱动 / FBO 拒绝 MSAA 时回退 FXAA，并回报 fallback=driver',
+      st.requested === 'msaa2' && st.effective === 'fxaa' && st.fallback === 'driver'
+        && h.ctx.inst.getQuality().antiAliasing === 'fxaa',
+      JSON.stringify(st));
+  }
+  {
+    const h = bootRenderer('?type=scene&src=tok&aa=off');
+    h.wp.setAntiAliasing('fxaa');
+    check('#550 运行时可热切 AA，不重载 iframe 也写入引擎 effective quality',
+      h.wp.getAntiAliasingStatus().effective === 'fxaa' && h.ctx.inst.getQuality().antiAliasing === 'fxaa');
+    h.ctx.inst.setQuality({ postProcessing: 'low' });
+    h.wp.setAntiAliasing('msaa2');
+    check('#550 热切保留自动画质已经降下来的后处理档，不把 postProcessing 顶回 high',
+      h.ctx.inst.getQuality().postProcessing === 'low' && h.ctx.inst.getQuality().antiAliasing === 'msaa2');
+    h.seen[0].onDiagnostic('hdr scene target: RGBA16F 1920x1080', 'info');
+    await Promise.resolve();
+    check('#550 HDR 诊断之后热选 MSAA 也必须立即落到 FXAA 回退',
+      h.wp.getAntiAliasingStatus().effective === 'fxaa' && h.ctx.inst.getQuality().antiAliasing === 'fxaa');
+    h.wp.setAntiAliasing('off');
+    check('#550 用户关回关闭档后撤销回退并真正关闭 AA',
+      h.wp.getAntiAliasingStatus().effective === 'off' && !h.wp.getAntiAliasingStatus().fallback
+        && h.ctx.inst.getQuality().antiAliasing === 'off');
+  }
+  {
+    const h = bootRenderer('?type=scene&src=tok&aa=fxaa');
+    h.seen[0].onDiagnostic('hdr scene target: RGBA16F 1920x1080', 'info');
+    await Promise.resolve();
+    check('#550 HDR 场景显式选 FXAA 不触发回退（FXAA 在 tonemap 后仍有效）',
+      h.wp.getAntiAliasingStatus().effective === 'fxaa' && !h.wp.getAntiAliasingStatus().fallback);
+  }
   // 负对照：把白名单改成"透传任意串"（= 回到"旧引擎可能收到不认识的档"），同一条判据必须判红。
   const permissive = pageJs.replace('const antiAliasingOf = (v) => (ANTI_ALIASING_MODES.has(v) ? v : "off");',
     'const antiAliasingOf = (v) => v || "off";');
@@ -2023,21 +2087,30 @@ for (const [name, ok] of clientChecks) check(name, ok);
   check('#250 负对照：把 URL 覆盖摘掉会被判红',
     qualityOk(liveSrc) && !qualityOk(liveSrc.replace('&resources=native&renderDpr=', '')));
   // #550：抗锯齿档（`sceneAntiAliasing`）→ 渲染页 URL 的 `aa=` → `createScene({quality})`。
-  // 判据盯三处**必须同时成立**的东西，少一处开关就会以某种方式静默失效：
+  // 判据盯这几处**必须同时成立**的东西，少一处开关就会以某种方式静默失效：
   //   ① URL 只在**场景**、且只在非 off 时追加 `aa=`（off 是引擎默认 ⇒ 旧 URL 逐字节不变）；
-  //   ② 该键进 `layerWantKey`，否则切档不重建渲染页（与 autoq / 画质档同一个坑）；
+  //   ② 切换档位走 __wp.setAntiAliasing 热更，**不能**进 wantKey 重载整包；新帧只读
+  //      渲染页回报的 requested 初始化账本，避免把自动画质的初始状态钉成显式值；
   //   ③ 预热 / 探测用的 selection 副本也要带上它 —— 那些 iframe 会被**整节点领养**、
   //      不重载，漏拷就会「预热的按 off 跑、冷建的按用户档跑」。
-  const aaOk = (s) => s.includes('!isWeb && liveAntiAliasing(selLike) !== "off"')
+  const aaUrlOk = (s) => s.includes('!isWeb && liveAntiAliasing(selLike) !== "off"')
     && s.includes('"&aa=" + liveAntiAliasing(selLike)')
-    && s.includes('selection.type === "scene" ? "aa:" + liveAntiAliasing(selection)')
     && s.includes('SCENE_ANTIALIASING_VALUES.includes(raw) ? raw : "off"');
-  check('#550 抗锯齿：URL 只对场景追加 aa=、只进场景 wantKey、未知值回落 off',
-    aaOk(liveSrc));
+  check('#550 抗锯齿：初始 URL 只对场景追加 aa=，未知值回落 off',
+    aaUrlOk(liveSrc));
   check('#550 negative control: 把「非 off 才追加」的开关摘掉（无条件追加 aa=off）会被判红',
-    !aaOk(liveSrc.replace('!isWeb && liveAntiAliasing(selLike) !== "off"', '!isWeb')));
-  check('#550 negative control: 把 wantKey 那一格摘掉（切档不重建渲染页）会被判红',
-    !aaOk(liveSrc.replace('selection.type === "scene" ? "aa:" + liveAntiAliasing(selection) : ""', '""')));
+    !aaUrlOk(liveSrc.replace('!isWeb && liveAntiAliasing(selLike) !== "off"', '!isWeb')));
+  const aaHotOk = (s) => s.includes('liveApplied.antiAliasing !== wantAntiAliasing')
+    && s.includes('wp.setAntiAliasing(wantAntiAliasing)')
+    && s.includes('const wantAntiAliasing = selection.type === "scene" ? liveAntiAliasing(selection) : "off"')
+    && s.includes('typeof wp.getAntiAliasingStatus === "function"');
+  check('#550 抗锯齿热更：走 __wp.setAntiAliasing，并读渲染页 requested 初始化去重账本',
+    aaHotOk(liveSrc));
+  check('#550 negative control: 把热更调用摘掉会被判红', !aaHotOk(liveSrc.replace('wp.setAntiAliasing(wantAntiAliasing);', '')));
+  const wantKeyBody = liveSrc.slice(liveSrc.indexOf('function layerWantKey('), liveSrc.indexOf('function obtainLayerNode('));
+  check('#550 抗锯齿档不进入 layerWantKey（否则热更前会先重载整包）',
+    !/"aa:"\s*\+\s*liveAntiAliasing\(selection\)/.test(liveSrc)
+      && wantKeyBody.length > 0 && !wantKeyBody.includes('liveAntiAliasing(selection)'));
   {
     const prepMain = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
     const prepStage = readFileSync(join(root, 'src', 'media-prep', 'prepare.js'), 'utf8');

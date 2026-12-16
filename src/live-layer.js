@@ -282,7 +282,7 @@ function liveAntiAliasing(selLike) {
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
 // 渲染页的 resume() 会重置帧计量器（resetFrameMeter），若每秒无条件 resume，
 // 紧随其后的心跳读数永远是 fps=0 → 首帧判定永不通过 → 15s 误降级（实测：首帧就绪前那次 in-flight 探针会打断心跳，读数恒为 0）。setVolume/setFit 同理省掉每秒无谓的跨文档调用。
-const liveApplied = { frame: null, playing: null, volume: null, fit: null };
+const liveApplied = { frame: null, playing: null, volume: null, fit: null, antiAliasing: null };
 function applyLiveControls(frame) {
   if (!frame) return;
   let wp;
@@ -294,6 +294,7 @@ function applyLiveControls(frame) {
     liveApplied.playing = null;
     liveApplied.volume = null;
     liveApplied.fit = null;
+    liveApplied.antiAliasing = null;
   }
   try {
     // 软渲染兜底：探测到软后端且用户没关开关时，把播放意图钉在暂停，
@@ -314,6 +315,18 @@ function applyLiveControls(frame) {
     if (liveApplied.fit !== fit && typeof wp.setFit === "function") {
       wp.setFit(fit);
       liveApplied.fit = fit;
+    }
+    // 抗锯齿档热更（#550）：不再塞进 layerWantKey 触发整个场景包重载，直接写当前
+    // 渲染页。新 iframe 的 URL 已带初始 aa；先用渲染页回报的 requested 初始化账本，
+    // 避免对刚建好的页多调一次 setQuality 把自动画质的初始状态固定成显式值。
+    if (liveApplied.antiAliasing === null && typeof wp.getAntiAliasingStatus === "function") {
+      const aaState = wp.getAntiAliasingStatus();
+      if (aaState && typeof aaState.requested === "string") liveApplied.antiAliasing = aaState.requested;
+    }
+    const wantAntiAliasing = selection.type === "scene" ? liveAntiAliasing(selection) : "off";
+    if (liveApplied.antiAliasing !== wantAntiAliasing && typeof wp.setAntiAliasing === "function") {
+      wp.setAntiAliasing(wantAntiAliasing);
+      liveApplied.antiAliasing = wantAntiAliasing;
     }
   } catch { /* 渲染页内部异常：下一 tick 重试 */ }
 }
@@ -358,10 +371,9 @@ function layerWantKey(layerLive) {
           // 画质档改 iframe query（resources / renderDpr）⇒ 必须进 key，
           // 否则切档时 wantKey 不变、旧渲染页继续按 auto 跑，「原始画质」看着完全没反应。
           + "\u0000" + (selection.sceneRenderQuality === "native" ? "rqN" + (selection.sceneRenderDpr || 1) : "rqA")
-          // 抗锯齿档同样改 iframe query（`aa=`）⇒ 必须进 key，否则切档不重建渲染页、
-          // 开关静默失效（与 autoq / 画质档同一个坑）。只有场景壁纸带这个参数 ⇒ 只有场景进 key
-          //（网页壁纸的 live 页不看它，写进去只会白白重建）。
-          + "\u0000" + (selection.type === "scene" ? "aa:" + liveAntiAliasing(selection) : "")
+          // 抗锯齿档**故意不进 wantKey**：它由 applyLiveControls 经 __wp.setAntiAliasing
+          // 热更（与 fit / volume 同路），切档不重载整个场景包。URL 的初始 aa 只负责
+          // 冷建 / 预热那一份；预热页被领养后若档位已变，同一热更路径会补齐。
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
           + "\u0000" + ((selection.inventory && selection.inventory.sceneMediaBase) || "")
         : "nolive")
@@ -685,4 +697,3 @@ function toggleLiveDiag() {
 export {
   liveRenderEnabled, liveRenderUrl, liveFailReasonOf, applyLiveControls, liveApplied, LIVE_FIRST_FRAME_MS, syncLayers, toggleLiveDiag,
 };
-
