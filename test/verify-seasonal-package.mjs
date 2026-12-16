@@ -97,10 +97,23 @@ try {
   const cfgGet = await callRoute('GET', '/wallpaper-engine/seasonal/config');
   assert.equal(cfgGet.status, 200);
   const cfgGetJson = JSON.parse(cfgGet.body.toString('utf8')).config;
-  assert.equal(cfgGetJson.previewOverride, 'festival:mid-autumn');
+  assert.equal(cfgGetJson.previewOverride, null, '旧 solar-only→off 后越界的中秋预览必须清除');
   assert.equal(cfgGetJson.festivalScope, 'off', '旧 solar-only 配置必须在宿主读取时迁移为 off');
   assert.equal(JSON.parse(readFileSync(join(dataDir, 'seasonal-config.json'), 'utf8')).festivalScope, 'off',
     '迁移后的 festivalScope=off 必须落盘且不再保留 solar-only');
+
+  const cfgPutChinese = await callRoute('PUT', '/wallpaper-engine/seasonal/config', JSON.stringify({
+    festivalScope: 'chinese',
+    previewOverride: 'festival:mid-autumn',
+  }));
+  assert.equal(cfgPutChinese.status, 200);
+  const cfgChinese = JSON.parse(cfgPutChinese.body.toString('utf8')).config;
+  assert.equal(cfgChinese.festivalScope, 'chinese');
+  assert.equal(cfgChinese.previewOverride, 'festival:mid-autumn', 'chinese 范围必须保留范围允许的中秋预览');
+  const cfgPutOutOfScope = await callRoute('PUT', '/wallpaper-engine/seasonal/config', JSON.stringify({ previewOverride: 'festival:christmas' }));
+  assert.equal(cfgPutOutOfScope.status, 200);
+  assert.equal(JSON.parse(cfgPutOutOfScope.body.toString('utf8')).config.previewOverride, null,
+    'chinese 范围不得接受越界的圣诞节预览');
 
   // 白名单资产命中 + 路径穿越拒绝
   const assetOk = await callRoute('HEAD', '/wallpaper-engine/seasonal/assets/frames/winter-frost-tr.webp');
@@ -364,6 +377,39 @@ assert.equal(typeof seasonalPanelRender, 'function');
   const cardJson5 = JSON.stringify(cardTree5);
   assert.ok(!/呈现强度|完整氛围与堆积|仅屋檐彩蛋/.test(cardJson5), '设置卡不得再提供已移除的呈现强度选项');
   assert.ok(!/呈现强度|效果强度|完整氛围与堆积|仅屋檐彩蛋/.test(built), '构建产物不得残留已移除的强度切换 UI 或文案');
+  assert.ok(cardJson5.includes('festival:christmas') && cardJson5.includes('festival:mid-autumn') && cardJson5.includes('festival:new-year'),
+    'festivalScope=all 的实时场景预览必须同时展示中西节日与竖排新年快乐');
+  const findBtn5 = (node, label) => {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) { for (const child of node) { const hit = findBtn5(child, label); if (hit) return hit; } return null; }
+    if (node.type === 'button' && JSON.stringify(node.children || []).includes(label)) return node;
+    return node.children ? findBtn5(node.children, label) : null;
+  };
+  const pickScope5 = (tree, label) => {
+    const btn = findBtn5(tree, label);
+    assert.ok(btn, `设置卡必须存在节日范围选项：${label}`);
+    btn.props.onClick();
+    return render5(settingsRender5({ surface: 'settings' }));
+  };
+  const westernTree5 = pickScope5(cardTree5, '仅西方节日');
+  const westernJson5 = JSON.stringify(westernTree5);
+  assert.ok(westernJson5.includes('is-single-group') && westernJson5.includes('we-pmx-seasonal-universal-inner')
+    && westernJson5.includes('festival:christmas') && westernJson5.includes('festival:new-year')
+    && !westernJson5.includes('festival:mid-autumn') && !westernJson5.includes('中国传统节日'),
+    '切到 western 后实时预览只保留四季、西方节日与新年快乐，并保留可自适应高度的竖排胶囊内容层');
+  const chineseTree5 = pickScope5(westernTree5, '仅中国传统');
+  const chineseJson5 = JSON.stringify(chineseTree5);
+  assert.ok(chineseJson5.includes('is-single-group') && chineseJson5.includes('festival:mid-autumn') && chineseJson5.includes('festival:new-year')
+    && !chineseJson5.includes('festival:christmas') && !chineseJson5.includes('西方经典节日'),
+    '切到 chinese 后实时预览只保留四季、中国传统节日与新年快乐');
+  const offTree5 = pickScope5(chineseTree5, '关闭');
+  const offJson5 = JSON.stringify(offTree5);
+  assert.ok(!offJson5.includes('we-pmx-seasonal-festivals-row') && !offJson5.includes('we-pmx-seasonal-universal-capsule')
+    && !offJson5.includes('"data-pmx-seasonal-preview":"festival:') && offJson5.includes('season:winter'),
+    '切到 off 后实时预览完全不展示节日，只保留四季常态');
+  const restoredTree5 = pickScope5(offTree5, '中西双开');
+  assert.ok(JSON.stringify(restoredTree5).includes('festival:christmas') && JSON.stringify(restoredTree5).includes('festival:mid-autumn'),
+    '范围切回 all 后中西节日预览全部恢复');
   hooks6[0].h.sync();
   const overlayTrees = renderedOverlays6.map((n) => JSON.stringify(render5(n)));
   const combinedOverlay = overlayTrees.join('');
@@ -383,6 +429,14 @@ assert.equal(typeof seasonalPanelRender, 'function');
   assert.ok(cardChildRule, '必须保留 [data-composer-card] 子节点层叠规则');
   assert.ok(!/position\s*:\s*relative/.test(cardChildRule[0]) && cardChildRule[0].includes(':not([data-composer-overlay])'),
     'seasonal 规则不得强制设置 position: relative 或命中 [data-composer-overlay]，避免将 height:0 绝对定位锚点拉入 flex 流撑高对话框');
+  const festivalRowRule = (seasonalCss.match(/\.we-pmx-seasonal-festivals-row\s*\{[^}]*\}/) || [''])[0];
+  const universalRule = (seasonalCss.match(/\.we-pmx-seasonal-universal-capsule\s*\{[^}]*\}/) || [''])[0];
+  assert.ok(festivalRowRule.includes('position: relative') && festivalRowRule.includes('align-items: stretch') && festivalRowRule.includes('padding-right: calc(var(--pmx-universal-width)'),
+    '节日行必须只由左侧节日集合决定高度，并为绝对定位的新年胶囊预留右侧轨道');
+  assert.ok(universalRule.includes('position: absolute') && universalRule.includes('top: 0') && universalRule.includes('bottom: 0') && universalRule.includes('container-type: size'),
+    '新年胶囊必须通过绝对定位 inset 纵向跟随左侧节日集合高度，不能凭自身内容或等分高度撑大行');
+  assert.ok(seasonalCss.includes('.we-pmx-seasonal-universal-inner') && seasonalCss.includes('@container (max-height: 128px)') && seasonalCss.includes('@container (max-height: 82px)'),
+    '胶囊内容必须按可用高度自适应压缩，兼容数量更少的分组与后续新增节日');
 }
 
 hooks[0].h.dispose();

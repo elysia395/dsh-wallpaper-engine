@@ -14,10 +14,13 @@ function SeasonalSettingsCard(props) {
   const isZh = seasonalIsZh();
   const patch = (p) => updateSeasonalAtmosphereConfig({ ...config, ...p });
 
-  const seasonPresets = SEASONAL_PREVIEW_PRESETS.filter((p) => p.group === "season");
-  const chinesePresets = SEASONAL_PREVIEW_PRESETS.filter((p) => p.group === "chinese");
-  const universalPresets = SEASONAL_PREVIEW_PRESETS.filter((p) => p.group === "universal");
-  const westernPresets = SEASONAL_PREVIEW_PRESETS.filter((p) => p.group === "western");
+  const previewPresets = seasonalPreviewPresetsForScope(config.festivalScope);
+  const seasonPresets = previewPresets.filter((p) => p.group === "season");
+  const chinesePresets = previewPresets.filter((p) => p.group === "chinese");
+  const universalPresets = previewPresets.filter((p) => p.group === "universal");
+  const westernPresets = previewPresets.filter((p) => p.group === "western");
+  const hasFestivalPreviews = chinesePresets.length > 0 || westernPresets.length > 0 || universalPresets.length > 0;
+  const hasSingleFestivalGroup = (chinesePresets.length > 0) !== (westernPresets.length > 0);
   const isAutoDate = config.previewOverride === null;
   const accentHex = snapshot.accentHex || "#60a5fa";
   const effectiveCtxPct = Math.round(
@@ -142,22 +145,24 @@ function SeasonalSettingsCard(props) {
           React.createElement("div", { className: "we-pmx-seasonal-grid-4" }, seasonPresets.map(renderPresetTile))
         ),
 
-        React.createElement("div", { className: "we-pmx-seasonal-festivals-row" },
+        hasFestivalPreviews ? React.createElement("div", {
+          className: "we-pmx-seasonal-festivals-row" + (hasSingleFestivalGroup ? " is-single-group" : ""),
+        },
           React.createElement("div", { className: "we-pmx-seasonal-festivals-main" },
-            React.createElement("div", { className: "we-pmx-seasonal-section" },
+            chinesePresets.length > 0 ? React.createElement("div", { className: "we-pmx-seasonal-section" },
               React.createElement("div", { className: "we-pmx-seasonal-section-head" },
                 React.createElement("span", { className: "we-pmx-seasonal-section-title" }, seasonalT("中国传统节日")),
                 React.createElement("span", { className: "we-pmx-seasonal-section-count" }, chinesePresets.length)
               ),
               React.createElement("div", { className: "we-pmx-seasonal-grid-cn" }, chinesePresets.map(renderPresetTile))
-            ),
-            React.createElement("div", { className: "we-pmx-seasonal-section" },
+            ) : null,
+            westernPresets.length > 0 ? React.createElement("div", { className: "we-pmx-seasonal-section" },
               React.createElement("div", { className: "we-pmx-seasonal-section-head" },
                 React.createElement("span", { className: "we-pmx-seasonal-section-title" }, seasonalT("西方经典节日")),
                 React.createElement("span", { className: "we-pmx-seasonal-section-count" }, westernPresets.length)
               ),
               React.createElement("div", { className: "we-pmx-seasonal-grid-west" }, westernPresets.map(renderPresetTile))
-            )
+            ) : null
           ),
           universalPresets.map((item) => {
             const active = config.previewOverride === item.id;
@@ -171,18 +176,20 @@ function SeasonalSettingsCard(props) {
               style: { "--pmx-tile-accent": item.accentHex },
               onClick: () => patch({ enabled: true, previewOverride: active ? null : item.id }),
             },
-              React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
-              isZh
-                ? React.createElement("span", { className: "we-pmx-seasonal-universal-zh" }, seasonalT("新年快乐"))
-                : null,
-              React.createElement("span", { className: "we-pmx-seasonal-universal-en" },
-                React.createElement("span", null, "Happy"),
-                React.createElement("span", null, "New"),
-                React.createElement("span", null, isZh ? "Year" : "Year!")
+              React.createElement("span", { className: "we-pmx-seasonal-universal-inner" },
+                React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
+                isZh
+                  ? React.createElement("span", { className: "we-pmx-seasonal-universal-zh" }, seasonalT("新年快乐"))
+                  : null,
+                React.createElement("span", { className: "we-pmx-seasonal-universal-en" },
+                  React.createElement("span", null, "Happy"),
+                  React.createElement("span", null, "New"),
+                  React.createElement("span", null, isZh ? "Year" : "Year!")
+                )
               )
             );
           })
-        )
+        ) : null
       ),
 
       React.createElement("div", { className: "we-pmx-seasonal-buildup-surface" },

@@ -13,7 +13,7 @@ const files = [
 ];
 const code = files.map((f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
 const api = new Function(
-  code + ';return { SOLAR_TERMS, FESTIVALS_CATALOG, CANONICAL_PET_MASCOT_IDS, PET_FESTIVAL_QUOTES, PET_SOLAR_TERM_QUOTES, normalizeSeasonalAtmosphereConfig, resolveSeasonalSnapshot, resolveSeasonalInteractionCopy };'
+  code + ';return { SOLAR_TERMS, FESTIVALS_CATALOG, SEASONAL_PREVIEW_PRESETS, CANONICAL_PET_MASCOT_IDS, PET_FESTIVAL_QUOTES, PET_SOLAR_TERM_QUOTES, normalizeSeasonalAtmosphereConfig, seasonalPreviewPresetsForScope, resolveSeasonalSnapshot, resolveSeasonalInteractionCopy };'
 )();
 
 const festivals = Object.values(api.FESTIVALS_CATALOG);
@@ -210,15 +210,56 @@ for (const iso of ['2026-01-01T04:00:00Z', '2026-02-17T04:00:00Z', '2026-04-05T0
 const legacyScope = api.normalizeSeasonalAtmosphereConfig({ enabled: true, festivalScope: 'solar-only' });
 assert.equal(legacyScope.festivalScope, 'off', '旧 solar-only 必须迁移为 off');
 
-// 手动预览覆盖 + 互动语录解析
+// 实时场景预览按 festivalScope 过滤；四个常态季节始终可选
+const previewIdsFor = (scope) => api.seasonalPreviewPresetsForScope(scope).map((item) => item.id);
+const expectedPreviewIds = (allowedGroups) => api.SEASONAL_PREVIEW_PRESETS
+  .filter((item) => allowedGroups.includes(item.group)).map((item) => item.id);
+assert.deepEqual(new Set(previewIdsFor('all')), new Set(expectedPreviewIds(['season', 'chinese', 'western', 'universal'])),
+  'all 必须展示全部常态季节、中西节日与独立跨文化节日');
+assert.deepEqual(new Set(previewIdsFor('chinese')), new Set(expectedPreviewIds(['season', 'chinese', 'universal'])),
+  'chinese 只展示四季、中国传统节日与仍会自动触发的跨文化节日');
+assert.deepEqual(new Set(previewIdsFor('western')), new Set(expectedPreviewIds(['season', 'western', 'universal'])),
+  'western 只展示四季、西方节日与仍会自动触发的跨文化节日');
+assert.deepEqual(new Set(previewIdsFor('off')), new Set(expectedPreviewIds(['season'])),
+  'off 仅展示四个常态季节，不展示任何节日预览');
+// 防未来扩展回归：中西方节日数量本来就不等；无论未来往哪一组新增，只要登记 group 就会自动进入对应范围的预览。
+assert.notEqual(api.SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === 'chinese').length, api.SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === 'western').length,
+  '当前中西节日数量并不相等，预览与布局不得依赖等量或对半假设');
+const addedChinesePreset = { id: 'festival:test-future-chinese', group: 'chinese' };
+const addedWesternPreset = { id: 'festival:test-future-western', group: 'western' };
+api.SEASONAL_PREVIEW_PRESETS.push(addedChinesePreset, addedWesternPreset);
+try {
+  assert.ok(previewIdsFor('all').includes(addedChinesePreset.id) && previewIdsFor('all').includes(addedWesternPreset.id), '未来新增节日应自动进入 all 预览');
+  assert.ok(previewIdsFor('chinese').includes(addedChinesePreset.id) && !previewIdsFor('chinese').includes(addedWesternPreset.id), '未来新增中式节日应自动进入 chinese 预览');
+  assert.ok(previewIdsFor('western').includes(addedWesternPreset.id) && !previewIdsFor('western').includes(addedChinesePreset.id), '未来新增西式节日应自动进入 western 预览');
+  assert.ok(!previewIdsFor('off').some((id) => id === addedChinesePreset.id || id === addedWesternPreset.id), 'off 不得暴露未来新增的节日预览');
+} finally {
+  api.SEASONAL_PREVIEW_PRESETS.splice(-2, 2);
+}
+
+// 手动预览覆盖必须与当前 festivalScope 相容，切换范围后越界预览自动退回真实日期
 const previewSnap = api.resolveSeasonalSnapshot({
   now: new Date(2026, 5, 1, 12, 0, 0),
-  config: { enabled: true, festivalScope: 'off', hemisphere: 'auto', previewOverride: 'festival:christmas' },
+  config: { enabled: true, festivalScope: 'western', hemisphere: 'auto', previewOverride: 'festival:christmas' },
 });
-assert.equal(previewSnap.festival?.id, 'christmas', '手动节日预览不受 festivalScope=off 限制');
+assert.equal(previewSnap.festival?.id, 'christmas', 'western 范围允许手动预览圣诞节');
 const copy = api.resolveSeasonalInteractionCopy({ snapshot: previewSnap, actor: 'pet', petHarnessId: 'deepseek', cursor: 0 });
 assert.equal(copy.resolvedPetId, 'deepseek');
 assert.ok(copy.messageZh.length > 0 && copy.messageEn.length > 0 && copy.actionLabelZh && copy.actionLabelEn);
+const blockedFestivalPreview = api.resolveSeasonalSnapshot({
+  now: new Date(2026, 5, 1, 12, 0, 0),
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'auto', previewOverride: 'festival:christmas' },
+});
+assert.equal(blockedFestivalPreview.festival, null, '范围切到 chinese 后越界的圣诞节预览必须失效');
+assert.equal(blockedFestivalPreview.isPreview, false, '越界节日预览清除后应回到真实日期自动模式');
+const blockedByOff = api.normalizeSeasonalAtmosphereConfig({ enabled: true, festivalScope: 'off', previewOverride: 'festival:new-year' });
+assert.equal(blockedByOff.previewOverride, null, 'off 不得保留任何节日预览，包括新年快乐');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'chinese', previewOverride: 'festival:christmas' }).previewOverride, null, 'chinese 必须清除西方节日预览');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'western', previewOverride: 'festival:mid-autumn' }).previewOverride, null, 'western 必须清除中式节日预览');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'chinese', previewOverride: 'festival:mid-autumn' }).previewOverride, 'festival:mid-autumn', '范围允许的节日预览必须保留');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'western', previewOverride: 'festival:new-year' }).previewOverride, 'festival:new-year', '非 off 范围允许跨文化新年预览');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'off', previewOverride: 'solar-term:dahan' }).previewOverride, 'solar-term:dahan', 'off 仍允许节气手动预览');
+assert.equal(api.normalizeSeasonalAtmosphereConfig({ festivalScope: 'off', previewOverride: 'season:winter' }).previewOverride, 'season:winter', 'off 仍允许季节手动预览');
 
 // 配置规范化负数防御；已移除的呈现强度字段不再进入规范化结果
 const sanitized = api.normalizeSeasonalAtmosphereConfig({ enabled: 'nope', festivalScope: 'invalid', intensity: 'invalid', previewOverride: 'bad/val' });

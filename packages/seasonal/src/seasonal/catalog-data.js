@@ -1316,6 +1316,27 @@ const VALID_PREVIEW_PRESET_IDS = new Set([
 function isValidSeasonalPreviewPresetId(value) {
     return typeof value === "string" && VALID_PREVIEW_PRESET_IDS.has(value);
 }
+function isSeasonalPreviewAllowedInScope(previewId, festivalScope) {
+    if (typeof previewId !== "string" || !previewId.startsWith("festival:"))
+        return true;
+    if (festivalScope === "off")
+        return false;
+    const preset = SEASONAL_PREVIEW_PRESETS.find((item) => item.id === previewId);
+    if (!preset)
+        return false;
+    if (preset.group === "universal")
+        return true;
+    if (preset.group === "chinese")
+        return festivalScope === "all" || festivalScope === "chinese";
+    if (preset.group === "western")
+        return festivalScope === "all" || festivalScope === "western";
+    return false;
+}
+function seasonalPreviewPresetsForScope(festivalScope) {
+    // 数据驱动：按条目的 group 与当前范围过滤，不假设中西方节日数量相等或固定；
+    // 以后往 SEASONAL_PREVIEW_PRESETS 增加节日会自动进入所属范围和对应布局。
+    return SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "season" || isSeasonalPreviewAllowedInScope(item.id, festivalScope));
+}
 function normalizeSeasonalAtmosphereConfig(raw, fallback = DEFAULT_SEASONAL_ATMOSPHERE_CONFIG) {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
         return { ...fallback };
@@ -1332,11 +1353,13 @@ function normalizeSeasonalAtmosphereConfig(raw, fallback = DEFAULT_SEASONAL_ATMO
     const hemisphere = src.hemisphere === "auto" || src.hemisphere === "north" || src.hemisphere === "south"
         ? src.hemisphere
         : fallback.hemisphere;
-    const previewOverride = src.previewOverride === null
+    let previewOverride = src.previewOverride === null
         ? null
         : isValidSeasonalPreviewPresetId(src.previewOverride)
             ? src.previewOverride
             : fallback.previewOverride;
+    if (previewOverride !== null && !isSeasonalPreviewAllowedInScope(previewOverride, festivalScope))
+        previewOverride = null;
     return {
         enabled,
         festivalScope,

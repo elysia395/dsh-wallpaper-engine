@@ -20,6 +20,20 @@ const SEASONAL_DEFAULT_CONFIG = Object.freeze({
 const VALID_SCOPES = new Set(['all', 'chinese', 'western', 'off']);
 const VALID_HEMISPHERES = new Set(['auto', 'north', 'south']);
 const PREVIEW_RE = /^(?:season:(?:spring|summer|autumn|winter)|solar-term:[a-z]{4,12}|festival:[a-z-]{3,20})$/;
+const CHINESE_FESTIVAL_PREVIEWS = new Set([
+  'spring-festival', 'lantern-festival', 'qingming', 'dragon-boat', 'qixi', 'mid-autumn', 'double-ninth',
+]);
+const WESTERN_FESTIVAL_PREVIEWS = new Set(['valentines', 'easter', 'halloween', 'christmas']);
+
+function isPreviewAllowedInScope(previewOverride, festivalScope) {
+  if (typeof previewOverride !== 'string' || !previewOverride.startsWith('festival:')) return true;
+  if (festivalScope === 'off') return false;
+  const id = previewOverride.slice('festival:'.length);
+  if (id === 'new-year') return true;
+  if (CHINESE_FESTIVAL_PREVIEWS.has(id)) return festivalScope === 'all' || festivalScope === 'chinese';
+  if (WESTERN_FESTIVAL_PREVIEWS.has(id)) return festivalScope === 'all' || festivalScope === 'western';
+  return false;
+}
 
 function sanitizeSeasonalConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -33,6 +47,7 @@ function sanitizeSeasonalConfig(raw) {
   } else if (typeof raw.previewOverride === 'string' && PREVIEW_RE.test(raw.previewOverride)) {
     out.previewOverride = raw.previewOverride;
   }
+  if (!isPreviewAllowedInScope(out.previewOverride, out.festivalScope)) out.previewOverride = null;
   return out;
 }
 

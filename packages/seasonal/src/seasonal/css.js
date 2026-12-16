@@ -313,10 +313,14 @@ const CSS_SEASONAL = `
   .we-pmx-seasonal-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .we-pmx-seasonal-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .we-pmx-seasonal-festivals-row {
+    --pmx-universal-width: 54px;
+    --pmx-universal-gap: 8px;
+    position: relative;
     display: flex;
     align-items: stretch;
-    gap: 8px;
+    gap: 0;
     min-width: 0;
+    padding-right: calc(var(--pmx-universal-width) + var(--pmx-universal-gap));
   }
   .we-pmx-seasonal-festivals-main {
     flex: 1 1 auto;
@@ -327,14 +331,15 @@ const CSS_SEASONAL = `
   }
   .we-pmx-seasonal-universal-capsule {
     appearance: none;
-    flex: 0 0 auto;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 54px;
-    padding: 12px 6px;
+    width: var(--pmx-universal-width);
+    padding: 0;
+    overflow: hidden;
+    container-type: size;
     border-radius: 999px;
     border: 0;
     color: inherit;
@@ -342,6 +347,19 @@ const CSS_SEASONAL = `
     box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.24);
     cursor: pointer;
     transition: background-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+  }
+  .we-pmx-seasonal-universal-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 6px;
+    box-sizing: border-box;
   }
   .we-pmx-seasonal-universal-capsule:hover:not(.is-active) {
     background: linear-gradient(180deg, rgba(250, 204, 21, 0.15), rgba(56, 189, 248, 0.11));
@@ -381,8 +399,10 @@ const CSS_SEASONAL = `
     letter-spacing: 0.01em;
     opacity: 0.88;
   }
-  .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-capsule {
-    width: 48px;
+  .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-festivals-row {
+    --pmx-universal-width: 48px;
+  }
+  .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-inner {
     padding: 10px 4px;
     gap: 8px;
   }
@@ -391,6 +411,57 @@ const CSS_SEASONAL = `
   }
   .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-en {
     font-size: 9.5px;
+  }
+  /* Content-driven rail sizing: the row height comes only from the festival grids;
+     the New Year capsule spans that height and its contents compact below thresholds. */
+  @container (max-height: 128px) {
+    .we-pmx-seasonal-universal-inner,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-inner {
+      gap: 4px;
+      padding: 6px 4px;
+    }
+    .we-pmx-seasonal-universal-zh,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-zh {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+    .we-pmx-seasonal-universal-en,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-en {
+      gap: 1px;
+      padding-top: 3px;
+      font-size: 8.5px;
+    }
+    .we-pmx-seasonal-universal-inner .we-pmx-seasonal-dot {
+      width: 5px;
+      height: 5px;
+    }
+  }
+  @container (max-height: 82px) {
+    .we-pmx-seasonal-universal-inner,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-inner {
+      flex-direction: row;
+      gap: 3px;
+      padding: 4px 2px;
+    }
+    .we-pmx-seasonal-universal-zh,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-zh {
+      font-size: 9px;
+      letter-spacing: 0;
+      line-height: 1.05;
+    }
+    .we-pmx-seasonal-universal-en,
+    .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-universal-en {
+      gap: 1px;
+      padding-top: 0;
+      padding-left: 3px;
+      border-top: 0;
+      border-left: 1px solid rgba(250, 204, 21, 0.25);
+      font-size: 7.5px;
+      line-height: 1.05;
+    }
+    .we-pmx-seasonal-universal-inner .we-pmx-seasonal-dot {
+      display: none;
+    }
   }
   @media (max-width: 680px) {
     .we-pmx-seasonal-grid-cn,

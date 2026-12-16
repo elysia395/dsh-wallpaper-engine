@@ -115,10 +115,13 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
     patch({ enabled: true, previewOverride: presetId });
   };
 
-  const seasonPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "season");
-  const chinesePresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "chinese");
-  const universalPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "universal");
-  const westernPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "western");
+  const previewPresets = seasonalPreviewPresetsForScope(normalized.festivalScope);
+  const seasonPresets = previewPresets.filter((item) => item.group === "season");
+  const chinesePresets = previewPresets.filter((item) => item.group === "chinese");
+  const universalPresets = previewPresets.filter((item) => item.group === "universal");
+  const westernPresets = previewPresets.filter((item) => item.group === "western");
+  const hasFestivalPreviews = chinesePresets.length > 0 || westernPresets.length > 0 || universalPresets.length > 0;
+  const hasSingleFestivalGroup = (chinesePresets.length > 0) !== (westernPresets.length > 0);
 
   const effectiveCtxPct = Math.round(
     previewContextPct !== null
@@ -226,9 +229,11 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
                 })
               )
             ),
-            React.createElement("div", { className: "we-pmx-seasonal-festivals-row" },
+            hasFestivalPreviews ? React.createElement("div", {
+              className: "we-pmx-seasonal-festivals-row" + (hasSingleFestivalGroup ? " is-single-group" : ""),
+            },
               React.createElement("div", { className: "we-pmx-seasonal-festivals-main" },
-                React.createElement("div", { className: "we-pmx-seasonal-group" },
+                chinesePresets.length > 0 ? React.createElement("div", { className: "we-pmx-seasonal-group" },
                   React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("中国传统节日")),
                   React.createElement("div", { className: "we-pmx-seasonal-grid-3", "data-pmx-seasonal-chinese-grid": "3" },
                     chinesePresets.map((item) => {
@@ -250,8 +255,8 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
                       );
                     })
                   )
-                ),
-                React.createElement("div", { className: "we-pmx-seasonal-group" },
+                ) : null,
+                westernPresets.length > 0 ? React.createElement("div", { className: "we-pmx-seasonal-group" },
                   React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("西方经典节日")),
                   React.createElement("div", { className: "we-pmx-seasonal-grid-2", "data-pmx-seasonal-western-grid": "2" },
                     westernPresets.map((item) => {
@@ -273,7 +278,7 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
                       );
                     })
                   )
-                )
+                ) : null
               ),
               universalPresets.map((item) => {
                 const active = normalized.previewOverride === item.id;
@@ -286,18 +291,20 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
                   style: { "--pmx-tile-accent": item.accentHex },
                   onClick: () => selectPreset(active ? null : item.id),
                 },
-                  React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
-                  isZh
-                    ? React.createElement("span", { className: "we-pmx-seasonal-universal-zh" }, seasonalT("新年快乐"))
-                    : null,
-                  React.createElement("span", { className: "we-pmx-seasonal-universal-en" },
-                    React.createElement("span", null, "Happy"),
-                    React.createElement("span", null, "New"),
-                    React.createElement("span", null, isZh ? "Year" : "Year!")
+                  React.createElement("span", { className: "we-pmx-seasonal-universal-inner" },
+                    React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
+                    isZh
+                      ? React.createElement("span", { className: "we-pmx-seasonal-universal-zh" }, seasonalT("新年快乐"))
+                      : null,
+                    React.createElement("span", { className: "we-pmx-seasonal-universal-en" },
+                      React.createElement("span", null, "Happy"),
+                      React.createElement("span", null, "New"),
+                      React.createElement("span", null, isZh ? "Year" : "Year!")
+                    )
                   )
                 );
               })
-            )
+            ) : null
           )
         : React.createElement("div", { className: "we-pmx-seasonal-terms-wrap" },
             SEASONAL_TERM_GROUPS.map((grp) => {
