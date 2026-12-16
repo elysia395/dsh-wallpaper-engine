@@ -1,0 +1,131 @@
+/**
+ * seasonal-state 路由族：
+ *   · GET  <base>/seasonal-row-state  → 行存活自观测信号（停用被 prune 后自然 404）
+ *   · GET  <base>/seasonal/config     → 读取持久化的季节/节气配置（<pluginDataDir>/seasonal-config.json）
+ *   · PUT  <base>/seasonal/config     → 白名单校验后原子落盘季节配置
+ *
+ * 纪律（ADR-0014 S5.1/S5.2）：零主包说明符，读写体统一经 `ctx.wallpaperEngineHost` 注入视图。
+ */
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SEASONAL_DEFAULT_CONFIG = Object.freeze({
+  enabled: true,
+  intensity: 'full',
+  festivalScope: 'all',
+  hemisphere: 'auto',
+  previewOverride: null,
+});
+
+const VALID_INTENSITIES = new Set(['full', 'props-only', 'badge-only']);
+const VALID_SCOPES = new Set(['all', 'chinese', 'western', 'solar-only']);
+const VALID_HEMISPHERES = new Set(['auto', 'north', 'south']);
+const PREVIEW_RE = /^(?:season:(?:spring|summer|autumn|winter)|solar-term:[a-z]{4,12}|festival:[a-z-]{3,20})$/;
+
+function sanitizeSeasonalConfig(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = { ...SEASONAL_DEFAULT_CONFIG };
+  if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
+  if (typeof raw.intensity === 'string' && VALID_INTENSITIES.has(raw.intensity)) out.intensity = raw.intensity;
+  if (typeof raw.festivalScope === 'string' && VALID_SCOPES.has(raw.festivalScope)) out.festivalScope = raw.festivalScope;
+  if (typeof raw.hemisphere === 'string' && VALID_HEMISPHERES.has(raw.hemisphere)) out.hemisphere = raw.hemisphere;
+  if (raw.previewOverride === null || raw.previewOverride === '') {
+    out.previewOverride = null;
+  } else if (typeof raw.previewOverride === 'string' && PREVIEW_RE.test(raw.previewOverride)) {
+    out.previewOverride = raw.previewOverride;
+  }
+  return out;
+}
+
+function readSeasonalConfigFile(file) {
+  if (!existsSync(file)) return { ...SEASONAL_DEFAULT_CONFIG };
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return sanitizeSeasonalConfig(parsed) || { ...SEASONAL_DEFAULT_CONFIG };
+  } catch {
+    return { ...SEASONAL_DEFAULT_CONFIG };
+  }
+}
+
+export const DEPS = ['disposers', 'base', 'http', 'pluginDataDir', 'ensureDirOnce', 'atomicWriteFileP'];
+
+export function registerSeasonalStateRoutes(webServer, c) {
+  const { disposers, base: BASE, http, pluginDataDir, ensureDirOnce, atomicWriteFileP } = c;
+  const configFile = () => join(pluginDataDir(), 'seasonal-config.json');
+
+  disposers.push(webServer.register({
+    kind: 'exact',
+    path: `${BASE}/seasonal-row-state`,
+    handler: async (req, res) => {
+      if ((req.method || 'GET').toUpperCase() !== 'GET') {
+        res.statusCode = 405;
+        res.end();
+        return;
+      }
+      http.sendJson(res, 200, { row: 'seasonal', enabled: true });
+    },
+  }));
+
+  disposers.push(webServer.register({
+    kind: 'exact',
+    path: `${BASE}/seasonal/config`,
+    handler: (req, res) => {
+      const method = (req.method || 'GET').toUpperCase();
+      if (method === 'GET') {
+        http.sendJson(res, 200, { ok: true, config: readSeasonalConfigFile(configFile()) });
+        return;
+      }
+      if (method !== 'PUT') {
+        res.statusCode = 405;
+        res.end();
+        return;
+      }
+      let finished = false;
+      const doneError = (code, msg) => {
+        if (finished) return;
+        finished = true;
+        http.sendJson(res, code, { ok: false, error: msg });
+      };
+      const timer = setTimeout(() => doneError(408, 'request timeout'), 60_000);
+      timer.unref?.();
+      const reader = http.bodyReader(req, {
+        maxBytes: http.CONTROL_JSON_MAX_BYTES,
+        shouldStop: () => finished,
+        onOverflow: () => {
+          clearTimeout(timer);
+          doneError(413, 'seasonal config payload too large');
+        },
+      });
+      req.on('data', reader.onData);
+      req.on('end', () => {
+        clearTimeout(timer);
+        if (finished) return;
+        finished = true;
+        let parsed;
+        try {
+          parsed = JSON.parse(reader.text() || '{}');
+        } catch {
+          http.sendJson(res, 400, { ok: false, error: 'invalid JSON body' });
+          return;
+        }
+        const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...(parsed && typeof parsed === 'object' ? parsed : {}) });
+        if (!merged) {
+          http.sendJson(res, 400, { ok: false, error: 'config body must be a JSON object' });
+          return;
+        }
+        Promise.resolve()
+          .then(() => {
+            ensureDirOnce(pluginDataDir());
+            return atomicWriteFileP(configFile(), JSON.stringify(merged, null, 2) + '\n');
+          })
+          .then(() => http.sendJson(res, 200, { ok: true, config: merged }))
+          .catch((err) => http.sendJson(res, 500, { ok: false, error: String((err && err.message) || err) }));
+      });
+      req.on('error', () => {
+        clearTimeout(timer);
+        doneError(400, 'request error');
+      });
+    },
+  }));
+}
