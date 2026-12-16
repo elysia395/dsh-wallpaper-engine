@@ -76,17 +76,12 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 
 控件直接显示当前范围与数值。文字不清楚时先调整暗化、边框与玻璃底色；不要为了透明而让所有表面都不可读。**主题随壁纸默认关闭**，只有主动打开后才会自动切深浅色；本张壁纸下的手动主题选择优先。
 
-### 可选：与官方 dsh-pet 联动
+### 灵檐伴宠与季节氛围（可选扩展）
 
-不需要桌宠也能完整使用壁纸。联动另装 [官方 dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，Wallpaper **不捆绑、不自动安装，也不改写它的文件**。
+插件内置两个零耦合扩展子包，可在「外观 → Beta 拓展实验室」按需开关（均可在宿主独立启停）：
 
-1. 官方版本需提供同页位置 / 播放进度和公开控制接口，不能只看 `0.3.7` 版本号。
-2. 将目标宠物设置为网页显示，并把 Wallpaper 吉祥物设为官方侧栏模式。
-3. 按 **Ctrl+Shift+D** 打开调参面板，刷新并选择实际 petId，再试四条联动逻辑。
-
-同一宠物在网页 / 桌面的动作按官方共享状态同步；联动气泡只在发起网页自绘，不会出现在桌面透明窗口，也不会清除官方气泡。未找到目标时原生侧栏操作仍可使用。位置采用官方原生运动，不保证视频缓冲时逐帧同步。完整官方宠物及桌面演出的真机视觉验收仍待补齐，详见 [联动说明](packages/pet-link/README.md)。
-
-从旧内置版升级时，先退出宿主并停用旧内置行；旧依赖、数据与历史补丁不会自动清理。不要为了联动再次安装旧补丁工具。
+- **屋檐像素灵宠（`composer-mascots`）**：在输入卡顶檐渲染 12 位 AI 品牌像素伴宠，自动跟随当前对话模型并支持手动切换、单击切换壁纸侧边栏与摸头互动、右键直达侧边栏「Beta 拓展」、拖拽调整横向位置以及五连击彩蛋。
+- **季节与节气氛围（`seasonal`）**：按时区/半球感应二十四节气、农历与中西节日，随上下文占用率在输入卡边缘与屋檐堆积花瓣/落叶/积雪，支持 `Ctrl+Alt+S` 场景预览与与灵宠双向互动。
 
 ### 更新与数据
 
@@ -153,13 +148,12 @@ Use JPG / PNG / MP4 uploads without Wallpaper Engine. macOS has no official WE c
 
 **Theme-following is off by default.** Readability matters more than maximum transparency. Glass uses per-surface fallback rather than guaranteed compatibility with every third-party skin. System audio capture is output loopback, not the microphone.
 
-### Optional official pet integration
+### Optional extensions: Roof Mascots & Seasonal Atmosphere
 
-Install official [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) separately, with same-page pose / playback-progress services and public control APIs. Version `0.3.7` alone does not identify those capabilities. Set the target to web display and Wallpaper's mascot to official-sidebar mode; open **Ctrl+Shift+D** to choose the actual petId and try the four routines.
+The suite includes two isolated subpackages under **Appearance → Beta Extensions Lab**:
 
-The bridge does not modify official files. Pet actions follow the official shared state across displays; bridge bubbles appear **only in the initiating page** and never clear official bubbles. Missing targets fall back to the ordinary sidebar action. Native motion is not guaranteed to follow buffered video frame by frame. Full official-renderer and desktop visual acceptance is still outstanding. See the [integration guide](packages/pet-link/README.md).
-
-Before upgrading a former bundled-pet setup, close DSH and disable its old bundled row. Old dependencies, data and patches are not automatically removed.
+- **Composer Roof Mascots (`composer-mascots`)**: 12 HiDPI pixel AI personas perched on the composer roof that follow the active model, toggle the wallpaper sidebar & react on left-click, jump straight to **Beta Extensions** in the sidebar on right-click, drag horizontally, and interact with seasonal props.
+- **Seasonal & Solar Terms (`seasonal`)**: Timezone-aware 24 solar terms, Chinese lunar calendar, and festivals with context-linked roof buildup, `Ctrl+Alt+S` live scene preview, and mascot interactions.
 
 ### Settings and troubleshooting
 

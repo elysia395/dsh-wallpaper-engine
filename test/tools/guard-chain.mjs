@@ -148,8 +148,8 @@ export const OFF_CHAIN_WHY = {
   'verify-static.mjs': '静态棘轮入口（ESLint / tsc 都是 devDependencies）⇒ CI 独立步骤 `npm run verify:static`；链上零裸依赖容不下它。',
 };
 
-/** 守卫面地板（防"面变空 ⇒ 脱链判据永真"）。实测约 107。 */
-export const OFF_CHAIN_FLOOR = 100;
+/** 守卫面地板（防"面变空 ⇒ 脱链判据永真"）。实测 143。 */
+export const OFF_CHAIN_FLOOR = 130;
 
 /**
  * 判据：守卫面上每个文件「要么在链上、要么有非空脱链理由」，且豁免表里没有过期/悬空条目。

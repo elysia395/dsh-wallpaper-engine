@@ -15,15 +15,15 @@
 1. **方案 B 零 `import` 纯交换协作**：
    - `packages/seasonal` 与 `packages/composer-mascots` 作为两个完全独立的 `client-half-assets` 子包交付，彼此 `lib/**` 与 `src/**` **绝对零互相 `import`、零引用、零主包说明符**；
    - 两子包宿主半边仅消费主包 Cordis 服务 `ctx.wallpaperEngineHost` 的显式冻结键视图；
-   - 浏览器半边仅通过主包构建期绑定的 `HOST_BRIDGE_BINDINGS` 获取公共能力（React、ReactDOM、i18n、`apiUrl`/`apiFetch`、`wallSidebarToggle`、仓库 URL、扩展/面板/层钩子注册等），两子包之间的全部业务联动完全通过浏览器全局交换协议 `window.__prismuxSeasonalSceneBridge` + 自定义生命周期事件动态完成。
+   - 浏览器半边仅通过主包构建期绑定的 `HOST_BRIDGE_BINDINGS` 获取公共能力（React、ReactDOM、i18n、`apiUrl`/`apiFetch`、`wallSidebarToggle`、`wallSidebarOpenTab`、仓库 URL、扩展/面板/层钩子注册等），两子包之间的全部业务联动完全通过浏览器全局交换协议 `window.__prismuxSeasonalSceneBridge` + 自定义生命周期事件动态完成。
 2. **新 Pet 作为新版默认吉祥物（支持新旧双开）**：
    - **定位**：底部输入框屋檐上方的新版像素伴宠（`packages/composer-mascots`）替换旧版悬垂拉绳吉祥物成为**默认开箱体验**（默认 `enabled: true`）；
    - **新旧可同时开启**：旧版拉绳吉祥物（`RopeDock`）保留全部能力与外观设置（仍可在设置中选择/同时开启），仅将其出厂默认值 `lib/settings-schema.js` 的 `ropeShown` 由 `true` 改为 **`false`**（用户随时可按需双开）；
    - **抽屉保底不随拉绳隐藏而失效**：当 `ropeShown === false` 时，`RopeDock` 仅隐藏浮空拉绳按钮（`.we-rope`），当处于抽屉回退态时 `.we-repo-panel` 抽屉及 `ropeDrawerControl` 注册保持在线，保障单开新版 Pet 时也能平滑弹出壁纸库。
 3. **点击与连击交互语义重构**：
-   - **单击新 Pet 本体**（点击位移 `< 6px`，区别于横向拖拽调整位置）：行为与旧拉绳吉祥物等价 —— 直接调用主包交换来的 `wallSidebarToggle()` **打开/切换壁纸库侧边栏**（官方侧栏优先，无官方栏时切换抽屉），同时触发柔和轻拍动画反馈；
+   - **单击新 Pet 本体**（点击位移 `< 6px`，区别于横向拖拽调整位置）：触发柔和摸头动画反馈与 5 连击 GitHub 求 Star 彩蛋（不抖动切换侧边栏；壁纸侧边栏由右键 Pet 直达 Beta 拓展或单击季节屋檐道具切换）；
    - **横向拖拽新 Pet**：沿输入框屋檐水平移动并持久化 `positionXRatio`；若直接拖拽到季节道具上方松手且季节子包在线，则交换触发 `drag_to_prop` 季节联动玩耍；
-   - **右键新 Pet**：弹出便携设置菜单（12 位模型伴宠 3 列切换、自动跟随当前模型 / 固定钉选、`peek-first` / 始终站起、48/64/80px 尺寸、季节互动开关、重置横向位置）；
+   - **右键新 Pet**：直接调用 `wallSidebarOpenTab("appearance", "betaExt")` 打开壁纸库侧边栏并切入「Beta 拓展」界面（不再弹出悬浮右键菜单）；
    - **多连击彩蛋（连续 5 次快速点击 Pet）**：放弃 Prismux 原有的 `Simple!` / `simple.ai` 彩蛋，替换为**本项目 GitHub 求 Star 彩蛋**：伴宠播放 `celebrate` 欢呼动作、头顶弹出中英双语卖萌求 Star 气泡，并调用 `window.open(ABOUT_REPO_URL, '_blank', 'noopener,noreferrer')` 跳转打开本项目仓库主页（`https://github.com/elysia395/dsh-wallpaper-engine`）。
 4. **彻底移除旧版 `pet-link`**：
    - 不再支持外部 `dsh-pet-dshwe` / `dsh-pet` 桌宠联动，**全仓删除旧版 `pet-link` 的全部前后端定义、路由、安装/调参脚本、样式、词表、门面以及专测与守卫条目**，全面轻装升级为内生双子包架构。
@@ -34,10 +34,10 @@
 
 ### 2.1 `packages/seasonal`（`dsh-plugin-wallpaper-engine-seasonal`）
 
-- **天文与中西历法引擎**：24 节气太阳黄经 UTC+8 近似计算、1900–2100 中国农历与传统节日（春节、元宵、清明、端午、七夕、中秋、重阳）、西方节日（元旦、情人节、复活节 Computus 算法、万圣节、圣诞节）、南北半球季节反转；清明节保持 `solemn` 克制风格。
+- **天文与中西历法引擎**：24 节气太阳黄经精确计算、1900–2100 中国农历与传统节日（春节、元宵、清明、端午、七夕、中秋、重阳）、西方节日（新年快乐 1 月 1 日跨文化独立触发、情人节、复活节 Computus 算法、万圣节、圣诞节）、南北半球季节反转；清明节保持 `solemn` 克制风格。
 - **HiDPI Canvas2D 屋檐上下文堆积物理引擎**：1D 元胞 `SeasonalHeightfield` 与安息角松弛、四季（冬雪山脊与冰棱/秋枫堆/春樱花瓣堆/夏露苔藓高光）与 12 大节日专属屋檐堆积、边缘玻璃折射 `renderProceduralRimGlassEffect`，以及上下文占比骤降（≥ `12%`）时的 `compaction` 瞬间物理抖落爆裂。
 - **112px 三景深环境粒子与 16 种互动道具**：≤ 22 粒子、30fps 上限、粒子落地实时向高度场沉积、34 张角标 WebP 叠层与 84 张欢迎页顶部节日贴纸（共 134 个 WebP，2.83 MB）；支持隐藏/遮挡/失焦/低功耗/减弱动画时 0 FPS 全休眠。
-- **UI 控制面**：外观/扩展页签集成设置卡、输入框底部 `[data-composer-dock]` 节气微标、`Ctrl+Alt+S` / `⌥⌘S` 非阻塞浮窗控制面板（含 4 季 + 中西节日 + 24 节气即时预览切换、强度三档、节日范围、半球开关、0%–100% 实时堆积滑杆与一键抖落演练）。
+- **UI 控制面**：外观「Beta 拓展实验室」子页签集成设置卡、`Ctrl+Alt+S` / `⌥⌘S` 非阻塞浮窗控制面板（含 4 季 + 中西节日 + 右侧正立竖排新年快乐胶囊 + 24 节气即时预览切换、强度三档、节日范围、半球开关、上下文堆料试看滑杆与模拟压缩抖落/触发屋檐互动）。
 
 ### 2.2 `packages/composer-mascots`（`dsh-plugin-wallpaper-engine-composer-mascots`）
 

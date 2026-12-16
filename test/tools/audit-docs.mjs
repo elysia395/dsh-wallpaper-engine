@@ -94,7 +94,6 @@ const IGNORE = [
   { file: 'packages/media-bridge/lib/index.js', line: 3, path: 'lib/components/media-bridge', why: '迁移历史：`旧 → 新` 的对照' },
   { file: 'packages/fx/lib/index.js', line: 16, path: 'lib/components', why: '描述子包入口形状时引用的旧目录名（同族包现在都在 packages/<pkg>/lib/）' },
   { file: 'packages/parallax/lib/index.js', line: 17, path: 'lib/components', why: '同上' },
-  { file: 'packages/pet-link/lib/index.js', line: 98, path: 'assets/config.jsonc', why: '指的是第三方包 dsh-pet-dshwe 自带的 assets（同句已点名该包），不是本仓文件' },
   { file: 'CONTRIBUTING.md', path: 'lib/bin.js', why: '指的是 DSH CLI 自己的入口文件（`<DSH CLI lib/bin.js 路径>`），不是本仓文件' },
   // —— ADR 里的**历史类**引用：正文明确写出“旧址→新址/已删除”，属决策当时的锚点，按方针不动 ——
   { file: 'docs/adr/0013-bundle-multi-component-rows.md', line: 166, path: 'lib/components', why: '决策正文里的“旧址 → packages/<pkg>/lib/”（同句已写明 P-F 起统一到新址）' },

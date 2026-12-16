@@ -6,7 +6,7 @@
 #     two routes, the `mascot-avatar` component row that owns the mascot image +
 #     the two session avatars, and the `media-bridge` component row that owns the
 #     system media integration;
-#   - five owned by `packages/{fx,parallax,fonts,glass,pet-link}`: the subpackages
+#   - six owned by `packages/{fx,parallax,fonts,glass,seasonal,composer-mascots}`: the subpackages
 #     this main package depends on (ADR-0013 D6). Semantics A (install = the main patch references its subpackages) — the
 #     main package owns these rows, each `name` is the subpackage's REAL package
 #     name, and this patch is the single source of truth for the row set; a
@@ -98,9 +98,6 @@
     # 消毒与持久化仍在主包 lib/settings-schema.js（预设全档案快照也依赖单一 schema）。
     - id: wallpaper-engine-glass
       name: 'dsh-plugin-wallpaper-engine-glass'
-    # ── 内置桌宠本体：已解耦（2026-10-20）────────────────────────────────────────
-    # `packages/pet`（`dsh-we-pet-builtin`）与它的 `wallpaper-engine-pet` 行**已从本包移除**：
-    # 它把 `electron`（optional）带进安装树，而 electron 42+ 在缺少 `dist/` 时会在
-    # `require('electron')` 里**同步**下载约 140MB 二进制 ⇒ 宿主启动被堵到 60 秒超时，
-    # 整个 profile 起不来。桌宠本体的正式接入等上游 dsh-pet 提供联动接口后，由 pet-link 对接
-    # **外部** provider；在那之前 pet-link 的就绪面如实返回 unavailable（不静默假装可用）。
+    # ── 内置桌宠本体：已由 packages/composer-mascots 接管 ──────────────────────
+    # 旧版 `packages/pet` / `packages/pet-link` 均已从本包移除；新版默认灵宠与季节氛围
+    # 已拆为下方独立子包行 `wallpaper-engine-composer-mascots` 与 `wallpaper-engine-seasonal`。
