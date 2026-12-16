@@ -1,9 +1,7 @@
 /**
  * packages/seasonal/src/seasonal/control-panel.js
  *
- * 1) `SeasonalControlPanelDialog` —— 非阻塞悬浮控制台（快捷键 `Ctrl+Alt+S` / `⌥⌘S`，支持 `Escape` 关闭）
- * 2) `SeasonalStatusBarBadge`      —— 底栏/状态条紧凑节气微标（点击触发屋檐道具彩蛋）
- * 3) `SeasonalWelcomeTopper`       —— 空会话欢迎页顶部节日装饰贴纸（经 `useSeasonalBlobUrl` 鉴权加载）
+ * `SeasonalControlPanelDialog` —— 非阻塞悬浮控制台（快捷键 `Ctrl+Alt+S` / `⌥⌘S`，支持 `Escape` 关闭）
  */
 
 function seasonalSvgIcon(kind) {
@@ -114,19 +112,12 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
   const patch = (partial) => updateSeasonalAtmosphereConfig({ ...normalized, ...partial });
 
   const selectPreset = (presetId) => {
-    const activeFest = snapshot.festival ? ("festival:" + snapshot.festival.id) : null;
-    const activeTerm = snapshot.isSolarTermDay && !snapshot.festival ? ("solar-term:" + snapshot.solarTerm.id) : null;
-    const shouldCycle = presetId !== null && (
-      normalized.previewOverride === presetId ||
-      (activeFest && presetId === activeFest) ||
-      (activeTerm && presetId === activeTerm)
-    );
     patch({ enabled: true, previewOverride: presetId });
-    if (shouldCycle) cycleSeasonalGreeting();
   };
 
   const seasonPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "season");
   const chinesePresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "chinese");
+  const universalPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "universal");
   const westernPresets = SEASONAL_PREVIEW_PRESETS.filter((item) => item.group === "western");
 
   const effectiveCtxPct = Math.round(
@@ -235,51 +226,77 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
                 })
               )
             ),
-            React.createElement("div", { className: "we-pmx-seasonal-group" },
-              React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("中国传统节日")),
-              React.createElement("div", { className: "we-pmx-seasonal-grid-3", "data-pmx-seasonal-chinese-grid": "3" },
-                chinesePresets.map((item) => {
-                  const active = normalized.previewOverride === item.id;
-                  const parsed = seasonalSplitPresetLabel(isZh ? item.labelZh : item.labelEn);
-                  return React.createElement("button", {
-                    key: item.id,
-                    type: "button",
-                    "data-pmx-seasonal-preset": item.id,
-                    className: "we-pmx-seasonal-tile" + (active ? " is-active" : ""),
-                    style: active ? { backgroundColor: item.accentHex + "20", boxShadow: "inset 0 0 0 1px " + item.accentHex + "70" } : undefined,
-                    onClick: () => selectPreset(item.id),
-                  },
-                    React.createElement("span", { className: "we-pmx-seasonal-tile-top" },
-                      React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
-                      React.createElement("span", { className: "we-pmx-seasonal-tile-name" }, parsed.title)
-                    ),
-                    parsed.motif ? React.createElement("span", { className: "we-pmx-seasonal-tile-motif" }, parsed.motif) : null
-                  );
-                })
-              )
-            ),
-            React.createElement("div", { className: "we-pmx-seasonal-group" },
-              React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("西方经典节日")),
-              React.createElement("div", { className: "we-pmx-seasonal-grid-3", "data-pmx-seasonal-western-grid": "3" },
-                westernPresets.map((item) => {
-                  const active = normalized.previewOverride === item.id;
-                  const parsed = seasonalSplitPresetLabel(isZh ? item.labelZh : item.labelEn);
-                  return React.createElement("button", {
-                    key: item.id,
-                    type: "button",
-                    "data-pmx-seasonal-preset": item.id,
-                    className: "we-pmx-seasonal-tile" + (active ? " is-active" : ""),
-                    style: active ? { backgroundColor: item.accentHex + "20", boxShadow: "inset 0 0 0 1px " + item.accentHex + "70" } : undefined,
-                    onClick: () => selectPreset(item.id),
-                  },
-                    React.createElement("span", { className: "we-pmx-seasonal-tile-top" },
-                      React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
-                      React.createElement("span", { className: "we-pmx-seasonal-tile-name" }, parsed.title)
-                    ),
-                    parsed.motif ? React.createElement("span", { className: "we-pmx-seasonal-tile-motif" }, parsed.motif) : null
-                  );
-                })
-              )
+            React.createElement("div", { className: "we-pmx-seasonal-festivals-row" },
+              React.createElement("div", { className: "we-pmx-seasonal-festivals-main" },
+                React.createElement("div", { className: "we-pmx-seasonal-group" },
+                  React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("中国传统节日")),
+                  React.createElement("div", { className: "we-pmx-seasonal-grid-3", "data-pmx-seasonal-chinese-grid": "3" },
+                    chinesePresets.map((item) => {
+                      const active = normalized.previewOverride === item.id;
+                      const parsed = seasonalSplitPresetLabel(isZh ? item.labelZh : item.labelEn);
+                      return React.createElement("button", {
+                        key: item.id,
+                        type: "button",
+                        "data-pmx-seasonal-preset": item.id,
+                        className: "we-pmx-seasonal-tile" + (active ? " is-active" : ""),
+                        style: active ? { backgroundColor: item.accentHex + "20", boxShadow: "inset 0 0 0 1px " + item.accentHex + "70" } : undefined,
+                        onClick: () => selectPreset(item.id),
+                      },
+                        React.createElement("span", { className: "we-pmx-seasonal-tile-top" },
+                          React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
+                          React.createElement("span", { className: "we-pmx-seasonal-tile-name" }, parsed.title)
+                        ),
+                        parsed.motif ? React.createElement("span", { className: "we-pmx-seasonal-tile-motif" }, parsed.motif) : null
+                      );
+                    })
+                  )
+                ),
+                React.createElement("div", { className: "we-pmx-seasonal-group" },
+                  React.createElement("div", { className: "we-pmx-seasonal-group-title" }, seasonalT("西方经典节日")),
+                  React.createElement("div", { className: "we-pmx-seasonal-grid-2", "data-pmx-seasonal-western-grid": "2" },
+                    westernPresets.map((item) => {
+                      const active = normalized.previewOverride === item.id;
+                      const parsed = seasonalSplitPresetLabel(isZh ? item.labelZh : item.labelEn);
+                      return React.createElement("button", {
+                        key: item.id,
+                        type: "button",
+                        "data-pmx-seasonal-preset": item.id,
+                        className: "we-pmx-seasonal-tile" + (active ? " is-active" : ""),
+                        style: active ? { backgroundColor: item.accentHex + "20", boxShadow: "inset 0 0 0 1px " + item.accentHex + "70" } : undefined,
+                        onClick: () => selectPreset(item.id),
+                      },
+                        React.createElement("span", { className: "we-pmx-seasonal-tile-top" },
+                          React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
+                          React.createElement("span", { className: "we-pmx-seasonal-tile-name" }, parsed.title)
+                        ),
+                        parsed.motif ? React.createElement("span", { className: "we-pmx-seasonal-tile-motif" }, parsed.motif) : null
+                      );
+                    })
+                  )
+                )
+              ),
+              universalPresets.map((item) => {
+                const active = normalized.previewOverride === item.id;
+                return React.createElement("button", {
+                  key: item.id,
+                  type: "button",
+                  "aria-label": seasonalT("新年快乐！Happy New Year"),
+                  "data-pmx-seasonal-preset": item.id,
+                  className: "we-pmx-seasonal-universal-capsule" + (active ? " is-active" : ""),
+                  style: { "--pmx-tile-accent": item.accentHex },
+                  onClick: () => selectPreset(active ? null : item.id),
+                },
+                  React.createElement("span", { className: "we-pmx-seasonal-dot", style: { backgroundColor: item.accentHex } }),
+                  isZh
+                    ? React.createElement("span", { className: "we-pmx-seasonal-universal-zh" }, seasonalT("新年快乐"))
+                    : null,
+                  React.createElement("span", { className: "we-pmx-seasonal-universal-en" },
+                    React.createElement("span", null, "Happy"),
+                    React.createElement("span", null, "New"),
+                    React.createElement("span", null, isZh ? "Year" : "Year!")
+                  )
+                );
+              })
             )
           )
         : React.createElement("div", { className: "we-pmx-seasonal-terms-wrap" },
@@ -318,7 +335,6 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
             [
               { id: "full", label: seasonalT("完整氛围与堆积") },
               { id: "props-only", label: seasonalT("仅屋檐彩蛋") },
-              { id: "badge-only", label: seasonalT("仅节气微标") },
             ].map((opt) => React.createElement("button", {
               key: opt.id,
               type: "button",
@@ -378,19 +394,7 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
             setSeasonalPreviewContextPercent(v);
           },
         }),
-        React.createElement("div", { className: "we-pmx-seasonal-actions-3" },
-          React.createElement("button", {
-            type: "button",
-            "data-pmx-seasonal-refresh-slogan": "1",
-            className: "we-pmx-seasonal-act-btn",
-            onClick: () => {
-              if (previewContextPct !== null) {
-                setSeasonalPreviewContextPercent(null);
-                setPreviewContextPct(null);
-              }
-              cycleSeasonalGreeting();
-            },
-          }, seasonalSvgIcon("refresh"), React.createElement("span", null, previewContextPct !== null ? seasonalT("恢复跟随实时日期") : seasonalT("点击道具"))),
+        React.createElement("div", { className: "we-pmx-seasonal-actions-2" },
           React.createElement("button", {
             type: "button",
             className: "we-pmx-seasonal-act-btn",
@@ -398,84 +402,24 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
               setPreviewContextPct(18);
               setSeasonalPreviewContextPercent(18, { forceCompactionPulse: true });
             },
-          }, seasonalSvgIcon("wind"), React.createElement("span", null, seasonalT("触发压缩抖落"))),
+          }, seasonalSvgIcon("wind"), React.createElement("span", null, seasonalT("模拟压缩抖落"))),
           React.createElement("button", {
             type: "button",
             className: "we-pmx-seasonal-act-btn",
             onClick: () => triggerSeasonalPropInteraction({ actor: "user", action: "panel-test" }),
           }, seasonalSvgIcon("sparkles"), React.createElement("span", null, seasonalT("触发屋檐互动")))
-        )
+        ),
+        previewContextPct !== null
+          ? React.createElement("button", {
+              type: "button",
+              className: "we-pmx-seasonal-act-btn",
+              onClick: () => {
+                setSeasonalPreviewContextPercent(null);
+                setPreviewContextPct(null);
+              },
+            }, seasonalSvgIcon("refresh"), React.createElement("span", null, seasonalT("恢复实时上下文")))
+          : null
       )
     )
-  );
-}
-
-function SeasonalStatusBarBadge() {
-  const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);
-  const { snapshot, contextBuildup } = bridge;
-  if (!snapshot.active) return null;
-  const isZh = seasonalIsZh();
-  const label = isZh ? snapshot.badgeZh : snapshot.badgeEn;
-  const greeting = isZh ? snapshot.greetingZh : snapshot.greetingEn;
-  const pctHint = contextBuildup.contextPercent !== null
-    ? (" · " + Math.round(contextBuildup.contextPercent) + "%")
-    : "";
-  const titleText = label + "\n" + greeting + pctHint + "\n" + seasonalT("点击触发屋檐互动彩蛋");
-
-  return React.createElement("button", {
-    type: "button",
-    "data-testid": "status-bar-seasonal-badge",
-    "data-pmx-seasonal-badge": "1",
-    title: titleText,
-    className: "we-pmx-seasonal-status-badge",
-    onPointerDown: (e) => { e.stopPropagation(); },
-    onMouseDown: (e) => { e.stopPropagation(); },
-    onClick: (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      triggerSeasonalPropInteraction({ actor: "user", action: "status-bar-tap" });
-    },
-    onContextMenu: (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      requestToggleSeasonalControlPanel("toggle");
-    },
-  },
-    React.createElement("span", {
-      "aria-hidden": "true",
-      className: "we-pmx-seasonal-status-dot",
-      style: { backgroundColor: snapshot.accentHex, boxShadow: "0 0 6px " + snapshot.accentHex },
-    }),
-    React.createElement("span", { className: "we-pmx-seasonal-status-label" }, label)
-  );
-}
-
-function SeasonalWelcomeTopper({ brandKey = "dsh" }) {
-  const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);
-  const { snapshot, config } = bridge;
-  const festivalId = snapshot.active && config.intensity !== "badge-only" && snapshot.festival
-    ? snapshot.festival.id
-    : null;
-  const relPath = festivalId ? getSeasonalWelcomeTopperPath(festivalId, brandKey) : null;
-  const blobUrl = useSeasonalBlobUrl(relPath);
-  if (!festivalId || !blobUrl) return null;
-  const isZh = seasonalIsZh();
-
-  return React.createElement("div", {
-    className: "we-pmx-seasonal-welcome-topper",
-    "data-pmx-welcome-festival": festivalId,
-    onClick: () => cycleSeasonalGreeting(),
-    title: isZh ? snapshot.greetingZh : snapshot.greetingEn,
-  },
-    React.createElement("img", {
-      src: blobUrl,
-      alt: isZh ? snapshot.badgeZh : snapshot.badgeEn,
-      className: "we-pmx-seasonal-welcome-img",
-      draggable: false,
-    }),
-    React.createElement("span", {
-      className: "we-pmx-seasonal-welcome-pill",
-      style: { borderColor: snapshot.accentHex + "55", color: snapshot.accentHex },
-    }, isZh ? snapshot.badgeZh : snapshot.badgeEn)
   );
 }

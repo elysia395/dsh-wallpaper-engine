@@ -79,13 +79,13 @@
     },
     {
       "file": "src/seasonal/control-panel.js",
-      "why": "Ctrl+Alt+S 非阻塞控制台浮窗、状态栏紧凑微标与欢迎页顶部贴纸",
-      "markers": ["function SeasonalControlPanelDialog(", "function SeasonalStatusBarBadge(", "function SeasonalWelcomeTopper("]
+      "why": "Ctrl+Alt+S 非阻塞控制台浮窗",
+      "markers": ["function SeasonalControlPanelDialog("]
     },
     {
       "file": "src/seasonal/settings-panels.js",
-      "why": "外观与扩展页签设置卡片",
-      "markers": ["function renderSeasonalSettingsCard(", "const SEASONAL_EXTENSION_MODULE = {"]
+      "why": "Beta 拓展页签设置卡片",
+      "markers": ["function renderSeasonalSettingsCard("]
     },
     {
       "file": "src/seasonal/css.js",

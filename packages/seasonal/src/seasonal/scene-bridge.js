@@ -108,9 +108,13 @@ function updateSeasonalAtmosphereConfig(nextConfig, now, opts) {
     seasonalSnapshot.solarTerm.id === nextSnapshot.solarTerm.id &&
     (seasonalSnapshot.festival && seasonalSnapshot.festival.id) === (nextSnapshot.festival && nextSnapshot.festival.id);
   if (unchanged) return buildSeasonalBridgeState();
+  const enabledChanged = seasonalConfig.enabled !== normalized.enabled;
   seasonalConfig = normalized;
   seasonalSnapshot = nextSnapshot;
   emitSeasonalBridge();
+  if (enabledChanged && typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
+  }
   if (!opts || !opts.skipPersist) {
     persistSeasonalConfigDebounced(normalized);
   }

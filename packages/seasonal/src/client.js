@@ -16,7 +16,8 @@ const {
   apiUrl, apiFetch,
   weLocaleId, weOnLocaleChange,
   switchRow,
-  registerPanelSection, registerExtensionModule, registerLayerHooks,
+  registerPanelSection, registerLayerHooks,
+  wallSidebarToggle,
 } = host;
 
 const SEASONAL_STYLE_TAG = "dsh-wallpaper-engine/seasonal";
@@ -54,13 +55,6 @@ function parseComposerContextPercent(cardOrSeat) {
   return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
 }
 
-function findWelcomeBrandTarget() {
-  if (typeof document === "undefined") return null;
-  return document.querySelector(
-    "[data-welcome-brand], [data-welcome-hero] [data-brand-logo], [data-slot='conversation.welcome'] svg"
-  );
-}
-
 let seasonalMounted = false;
 let seasonalRowDisabled = false;
 let seasonalProbeBusy = false;
@@ -72,16 +66,10 @@ let seasonalScanRaf = 0;
 let seasonalPanelRoot = null;
 let seasonalPanelContainer = null;
 let seasonalActiveCard = null;
-let seasonalActiveSidebarAnchor = null;
-let seasonalActiveWelcome = null;
 let seasonalFrameHost = null;
 let seasonalFrameRoot = null;
 let seasonalOverlayHost = null;
 let seasonalOverlayRoot = null;
-let seasonalBadgeHost = null;
-let seasonalBadgeRoot = null;
-let seasonalWelcomeHost = null;
-let seasonalWelcomeRoot = null;
 
 function createReactRootSafe(container) {
   if (!container) return null;
@@ -117,31 +105,12 @@ function isSeasonalParentAlive(el) {
 }
 
 function sweepStaleSeasonalNodes(selectors, exceptEl) {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
   const list = document.querySelectorAll(selectors);
   for (const el of list) {
     if (exceptEl && el === exceptEl) continue;
     try { el.remove(); } catch { /* ignore */ }
   }
-}
-
-function findSidebarSettingsAnchor() {
-  if (typeof document === "undefined") return null;
-  const sidebar = document.querySelector("[data-slot='sidebar']");
-  if (!sidebar) return null;
-  const settingsSlot = sidebar.querySelector("[data-slot='sidebar.settings']");
-  if (settingsSlot) {
-    const area = settingsSlot.closest("[class*='settingsArea']") || settingsSlot.parentElement;
-    if (area && area.parentElement) return area;
-  }
-  const settingsBtn = sidebar.querySelector(
-    "button[aria-label*='设置'], button[aria-label*='Settings' i], button[title*='设置'], button[title*='Settings' i]"
-  );
-  if (settingsBtn) {
-    const area = settingsBtn.closest("[class*='settingsArea'], [class*='footArea'] > div") || settingsBtn.parentElement;
-    if (area && area.parentElement) return area;
-  }
-  return null;
 }
 
 function syncSeasonalDomMounts() {
@@ -212,59 +181,9 @@ function syncSeasonalDomMounts() {
     seasonalActiveCard = null;
   }
 
-  // 3. Context usage percentage live scrape
+  // 3. Context usage percentage live scrape & sweep any legacy badge / welcome-topper hosts
   publishActiveContextPercent(parseComposerContextPercent(seat || card));
-
-  // 4. Left sidebar bottom settings-button-top seasonal status pill (sibling above settingsArea, strict click isolation)
-  const sidebarAnchor = findSidebarSettingsAnchor();
-  if (sidebarAnchor && isSeasonalParentAlive(sidebarAnchor.parentElement)) {
-    if (seasonalActiveSidebarAnchor !== sidebarAnchor || !isSeasonalDomConnected(seasonalBadgeHost)) {
-      unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
-      sweepStaleSeasonalNodes("[data-pmx-seasonal-badge-host='1']", null);
-      seasonalActiveSidebarAnchor = sidebarAnchor;
-      seasonalBadgeHost = document.createElement("div");
-      seasonalBadgeHost.className = "we-pmx-seasonal-sidebar-badge-row";
-      seasonalBadgeHost.setAttribute("data-pmx-seasonal-badge-host", "1");
-      sidebarAnchor.parentElement.insertBefore(seasonalBadgeHost, sidebarAnchor);
-      seasonalBadgeRoot = createReactRootSafe(seasonalBadgeHost);
-    } else {
-      sweepStaleSeasonalNodes("[data-pmx-seasonal-badge-host='1']", seasonalBadgeHost);
-    }
-    if (seasonalBadgeRoot) {
-      seasonalBadgeRoot.render(React.createElement(SeasonalStatusBarBadge, null));
-    }
-  } else if (seasonalBadgeHost) {
-    unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
-    sweepStaleSeasonalNodes("[data-pmx-seasonal-badge-host='1']", null);
-    seasonalBadgeHost = seasonalBadgeRoot = null;
-    seasonalActiveSidebarAnchor = null;
-  }
-
-  // 5. Welcome hero topper
-  const welcomeLogo = findWelcomeBrandTarget();
-  const welcomeParent = welcomeLogo && welcomeLogo.parentElement;
-  if (welcomeParent && (typeof welcomeParent.isConnected !== "boolean" || welcomeParent.isConnected)) {
-    if (seasonalActiveWelcome !== welcomeParent || !isSeasonalDomConnected(seasonalWelcomeHost)) {
-      unmountSlot(seasonalWelcomeHost, seasonalWelcomeRoot);
-      sweepStaleSeasonalNodes("[data-pmx-welcome-topper-host='1']", null);
-      seasonalActiveWelcome = welcomeParent;
-      seasonalWelcomeHost = document.createElement("div");
-      seasonalWelcomeHost.setAttribute("data-pmx-welcome-topper-host", "1");
-      welcomeParent.insertBefore(seasonalWelcomeHost, welcomeLogo);
-      seasonalWelcomeRoot = createReactRootSafe(seasonalWelcomeHost);
-    } else {
-      sweepStaleSeasonalNodes("[data-pmx-welcome-topper-host='1']", seasonalWelcomeHost);
-    }
-    if (seasonalWelcomeRoot) {
-      seasonalWelcomeRoot.render(React.createElement(SeasonalWelcomeTopper, { brandKey: "dsh" }));
-    }
-  } else if (seasonalWelcomeHost) {
-    unmountSlot(seasonalWelcomeHost, seasonalWelcomeRoot);
-    sweepStaleSeasonalNodes("[data-pmx-welcome-topper-host='1']", null);
-    seasonalWelcomeHost = null;
-    seasonalWelcomeRoot = null;
-    seasonalActiveWelcome = null;
-  }
+  sweepStaleSeasonalNodes("[data-pmx-seasonal-badge-host='1'], .we-pmx-seasonal-composer-badge-anchor, [data-pmx-seasonal-badge='1'], [data-pmx-welcome-topper-host='1']", null);
 }
 
 function scheduleSeasonalDomSync() {
@@ -276,6 +195,12 @@ function scheduleSeasonalDomSync() {
     });
   } else {
     syncSeasonalDomMounts();
+  }
+}
+
+function notifySeasonalBetaExtChanged() {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
   }
 }
 
@@ -301,6 +226,7 @@ function startSeasonalRuntime() {
       if (!seasonalRowDisabled) refreshSeasonalClock(new Date());
     }, SEASONAL_CLOCK_POLL_MS);
   }
+  notifySeasonalBetaExtChanged();
 }
 
 function stopSeasonalRuntime() {
@@ -319,21 +245,18 @@ function stopSeasonalRuntime() {
   }
   unmountSlot(seasonalFrameHost, seasonalFrameRoot);
   unmountSlot(seasonalOverlayHost, seasonalOverlayRoot);
-  unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
-  unmountSlot(seasonalWelcomeHost, seasonalWelcomeRoot);
   unmountSlot(seasonalPanelContainer, seasonalPanelRoot);
   sweepStaleSeasonalNodes(
-    "[data-pmx-seasonal-frame-host='1'], [data-pmx-seasonal-host='1'], [data-pmx-seasonal-badge-host='1'], [data-pmx-welcome-topper-host='1'], #we-pmx-seasonal-dialog-root",
+    "[data-pmx-seasonal-frame-host='1'], [data-pmx-seasonal-host='1'], [data-pmx-seasonal-badge-host='1'], .we-pmx-seasonal-composer-badge-anchor, [data-pmx-seasonal-badge='1'], [data-pmx-welcome-topper-host='1'], #we-pmx-seasonal-dialog-root",
     null
   );
   seasonalFrameHost = seasonalFrameRoot = null;
   seasonalOverlayHost = seasonalOverlayRoot = seasonalActiveCard = null;
-  seasonalBadgeHost = seasonalBadgeRoot = seasonalActiveSidebarAnchor = null;
-  seasonalWelcomeHost = seasonalWelcomeRoot = seasonalActiveWelcome = null;
   seasonalPanelContainer = seasonalPanelRoot = null;
   uninstallGlobalSeasonalBridge();
   disposeSeasonalAssets();
   removeSeasonalCss();
+  notifySeasonalBetaExtChanged();
 }
 
 async function probeSeasonalRowState() {
@@ -391,13 +314,16 @@ if (typeof setInterval === "function") {
 
 registerPanelSection("appearance", "seasonal-atmosphere", {
   id: "seasonal-atmosphere",
+  subTab: "betaExt",
   order: 120,
   get title() { return seasonalT("季节与节气氛围"); },
-  render() {
+  isActive() {
+    return !seasonalRowDisabled && Boolean(getSeasonalBridgeState().config.enabled);
+  },
+  render(ctx) {
     if (seasonalRowDisabled) return null;
-    return React.createElement(SeasonalSettingsCard, null);
+    return React.createElement(SeasonalSettingsCard, { compact: Boolean(ctx && ctx.surface === "sidebar") });
   },
 });
 
-registerExtensionModule("seasonal", SEASONAL_EXTENSION_MODULE);
 registerLayerHooks("seasonal", { sync: syncSeasonalLayer, dispose: disposeSeasonalLayer });

@@ -117,9 +117,10 @@ assert.ok(manifestLoaderSrc.includes('revokeObjectURL') && manifestLoaderSrc.inc
 const cssSrc = readFileSync(new URL('../packages/seasonal/src/seasonal/css.js', import.meta.url), 'utf8');
 assert.ok(cssSrc.includes('.we-pmx-seasonal-roof') && !cssSrc.slice(cssSrc.indexOf('const CSS_SEASONAL')).includes('``'), 'seasonal css 不得含空模板或失效');
 
-// 4. 验证构建产物注册到 __ModuleLoader__ 且无残留 petLink 引用
+// 4. 验证构建产物注册到 __ModuleLoader__ 且无残留 petLink / 已移除节气微标挂载
 const built = readFileSync(new URL('../packages/seasonal/lib/client.seasonal.js', import.meta.url), 'utf8');
 assert.ok(!built.includes('petLink'), 'seasonal 产物不得引用已移除的 petLink');
+assert.ok(!built.includes('SeasonalStatusBarBadge') && !built.includes('data-pmx-seasonal-badge="1"'), 'seasonal 产物不得再渲染已移除的节气微标');
 let registration;
 const noop = () => {};
 const mockWindow = {
@@ -137,6 +138,7 @@ const mockDoc = {
 new Function('window', 'document', built)(mockWindow, mockDoc);
 assert.equal(registration?.id, 'dsh-plugin-wallpaper-engine-seasonal');
 const hooks = [];
+let seasonalPanelRender;
 registration.factory(() => ({
   React: { createElement: () => ({}), Fragment: 'F', useState: (v) => [typeof v === 'function' ? v() : v, noop], useEffect: noop, useRef: (v) => ({ current: v }), useCallback: (fn) => fn },
   ReactDOM: { render: noop, unmountComponentAtNode: noop },
@@ -146,12 +148,109 @@ registration.factory(() => ({
   weLocaleId: () => 'zh',
   weOnLocaleChange: () => noop,
   switchRow: () => null,
-  registerPanelSection: noop,
+  registerPanelSection: (_tab, _id, sec) => { seasonalPanelRender = sec.render; },
   registerExtensionModule: noop,
   registerLayerHooks: (id, h) => hooks.push({ id, h }),
+  wallSidebarToggle: noop,
 }));
 assert.equal(hooks.length, 1);
 assert.equal(hooks[0].id, 'seasonal');
+assert.equal(typeof seasonalPanelRender, 'function');
+
+// 5. 验证 SeasonalSettingsCard 含实时场景预览、上下文堆料试看与双轮渲染 Hook 稳定性
+{
+  const mounted = new Map();
+  let curStack = null;
+  let curCursor = 0;
+  const hookedReact = {
+    Fragment: 'F',
+    createElement(type, props, ...children) {
+      if (typeof type === 'function') {
+        const key = (props && props.key) || `${type.name || 'anon'}:${JSON.stringify(props || {})}`;
+        return { __comp: type, props: { ...(props || {}), children }, __key: key };
+      }
+      return { type, props, children };
+    },
+    useRef: (init) => {
+      const idx = curCursor++;
+      if (!curStack.initialized) curStack.slots.push({ kind: 'useRef', val: { current: init } });
+      else assert.equal(curStack.slots[idx].kind, 'useRef');
+      return curStack.slots[idx].val;
+    },
+    useState: (init) => {
+      const idx = curCursor++;
+      if (!curStack.initialized) curStack.slots.push({ kind: 'useState', val: [typeof init === 'function' ? init() : init, noop] });
+      else assert.equal(curStack.slots[idx].kind, 'useState');
+      return curStack.slots[idx].val;
+    },
+    useEffect: (fn) => {
+      const idx = curCursor++;
+      if (!curStack.initialized) curStack.slots.push({ kind: 'useEffect', val: fn });
+      else assert.equal(curStack.slots[idx].kind, 'useEffect');
+    },
+    useCallback: (fn) => {
+      const idx = curCursor++;
+      if (!curStack.initialized) curStack.slots.push({ kind: 'useCallback', val: fn });
+      else assert.equal(curStack.slots[idx].kind, 'useCallback');
+      return curStack.slots[idx].val;
+    },
+    useSyncExternalStore: (_sub, snap) => {
+      const idx = curCursor++;
+      if (!curStack.initialized) curStack.slots.push({ kind: 'useSyncExternalStore', val: snap() });
+      else assert.equal(curStack.slots[idx].kind, 'useSyncExternalStore');
+      return curStack.slots[idx].val;
+    },
+  };
+  const renderedTexts = [];
+  function renderTree(node, path = 'root') {
+    if (typeof node === 'string' || typeof node === 'number') { renderedTexts.push(String(node)); return; }
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach((c, i) => renderTree(c, `${path}[${i}]`)); return; }
+    if (typeof node.__comp === 'function') {
+      const slotKey = `${path}:${node.__key}`;
+      let state = mounted.get(slotKey);
+      if (!state) { state = { initialized: false, slots: [] }; mounted.set(slotKey, state); }
+      curStack = state;
+      curCursor = 0;
+      const out = node.__comp(node.props);
+      if (state.initialized) assert.equal(curCursor, state.slots.length, `${node.__comp.name} Hook 数量变化`);
+      state.initialized = true;
+      curStack = null;
+      renderTree(out, slotKey);
+      return;
+    }
+    if (node.children) renderTree(node.children, path);
+  }
+  let reg2;
+  new Function('window', 'document', built)({
+    __ModuleLoader__: { load(r) { reg2 = r; } },
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  }, mockDoc);
+  let cardFn;
+  const hooks2 = [];
+  reg2.factory(() => ({
+    React: hookedReact,
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async () => ({ ok: true, data: {} }),
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: (_t, _i, s) => { cardFn = s.render; },
+    registerExtensionModule: noop,
+    registerLayerHooks: (id, h) => hooks2.push({ id, h }),
+    wallSidebarToggle: noop,
+  }));
+  renderTree(cardFn({ surface: 'settings' }));
+  renderTree(cardFn({ surface: 'sidebar' }));
+  const joined = renderedTexts.join('|');
+  assert.ok(joined.includes('时区节气、自然堆积与中西节日彩蛋') && joined.includes('上下文堆料试看') && joined.includes('模拟压缩抖落') && joined.includes('触发屋檐互动') && joined.includes('Happy') && joined.includes('New') && joined.includes('Year') && !joined.includes('元旦') && !joined.includes('刷新语录'),
+    'SeasonalSettingsCard 必须渲染图一+图二重构区块与竖排正立新年快乐胶囊且不含元旦/刷新语录');
+  hooks2[0].h.dispose();
+}
+
 hooks[0].h.dispose();
 
 console.log('PASS seasonal 子包 134 WebP 资产 / 宿主路由与持久化 / 构建产物注册及零残留通过');
