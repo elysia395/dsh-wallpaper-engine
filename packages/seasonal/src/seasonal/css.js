@@ -19,8 +19,22 @@ const CSS_SEASONAL = `
   }
   .pmx-pet-bubble-pop { animation: pmx-pet-bubble-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-  [data-composer-card]:has(> [data-pmx-seasonal-host="1"]) {
+  [data-composer-card]:has(> [data-pmx-seasonal-host="1"]),
+  [data-composer-card]:has(> [data-pmx-seasonal-frame-host="1"]) {
     overflow: visible !important;
+    isolation: isolate;
+  }
+  [data-composer-card]:has(> [data-pmx-seasonal-frame-host="1"]) > :not([data-pmx-seasonal-frame-host="1"]):not([data-pmx-seasonal-host="1"]):not([data-pmx-mascot-host="1"]):not(.dsh-browser-seat-wrap) {
+    position: relative;
+    z-index: 1;
+  }
+  .we-pmx-seasonal-frame-host {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+    z-index: 0;
   }
   .we-pmx-seasonal-host-overlay {
     position: absolute;
@@ -28,7 +42,7 @@ const CSS_SEASONAL = `
     pointer-events: none;
     overflow: visible;
     border-radius: inherit;
-    z-index: 18;
+    z-index: 19;
   }
   .we-pmx-seasonal-roof {
     pointer-events: none;
@@ -142,16 +156,34 @@ const CSS_SEASONAL = `
     border-bottom: 1px solid var(--we-border, rgba(255, 255, 255, 0.14));
   }
 
-  .we-pmx-seasonal-badge-float {
-    position: absolute;
-    top: calc(100% + 5px);
-    right: 8px;
-    z-index: 24;
-    pointer-events: auto;
-    display: inline-flex;
+  .we-pmx-seasonal-sidebar-badge-row {
+    display: flex;
     align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 4px 2px 5px;
+    pointer-events: none;
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+  }
+  [data-sidebar-collapsed="true"] .we-pmx-seasonal-sidebar-badge-row,
+  [class*="_collapsed"] .we-pmx-seasonal-sidebar-badge-row {
+    justify-content: center;
+    padding: 4px 0;
+  }
+  [data-sidebar-collapsed="true"] .we-pmx-seasonal-sidebar-badge-row .we-pmx-seasonal-status-label,
+  [class*="_collapsed"] .we-pmx-seasonal-sidebar-badge-row .we-pmx-seasonal-status-label {
+    display: none;
+  }
+  [data-sidebar-collapsed="true"] .we-pmx-seasonal-sidebar-badge-row .we-pmx-seasonal-status-badge,
+  [class*="_collapsed"] .we-pmx-seasonal-sidebar-badge-row .we-pmx-seasonal-status-badge {
+    width: 24px;
+    padding: 0;
+    justify-content: center;
   }
   .we-pmx-seasonal-status-badge {
+    pointer-events: auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;

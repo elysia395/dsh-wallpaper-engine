@@ -428,9 +428,16 @@ function SeasonalStatusBarBadge() {
     "data-pmx-seasonal-badge": "1",
     title: titleText,
     className: "we-pmx-seasonal-status-badge",
-    onClick: () => triggerSeasonalPropInteraction({ actor: "user", action: "status-bar-tap" }),
+    onPointerDown: (e) => { e.stopPropagation(); },
+    onMouseDown: (e) => { e.stopPropagation(); },
+    onClick: (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerSeasonalPropInteraction({ actor: "user", action: "status-bar-tap" });
+    },
     onContextMenu: (e) => {
       e.preventDefault();
+      e.stopPropagation();
       requestToggleSeasonalControlPanel("toggle");
     },
   },

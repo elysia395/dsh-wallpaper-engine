@@ -119,6 +119,15 @@ function isMascotDomConnected(el) {
   return Boolean(el.parentNode) || true;
 }
 
+function sweepStaleMascotHosts(exceptEl) {
+  if (typeof document === "undefined") return;
+  const stale = document.querySelectorAll("[data-pmx-mascot-host='1']");
+  for (const el of stale) {
+    if (exceptEl && el === exceptEl) continue;
+    try { el.remove(); } catch { /* ignore */ }
+  }
+}
+
 function syncMascotsDomMounts() {
   if (!mascotsMounted || mascotsRowDisabled || typeof document === "undefined" || !document.body) return;
   const seat = document.querySelector("[data-composer-seat]");
@@ -126,6 +135,7 @@ function syncMascotsDomMounts() {
   if (card && (typeof card.isConnected !== "boolean" || card.isConnected)) {
     if (mascotsActiveCard !== card || !isMascotDomConnected(mascotsOverlayHost)) {
       unmountMascotSlot(mascotsOverlayHost, mascotsOverlayRoot);
+      sweepStaleMascotHosts(null);
       mascotsActiveCard = card;
       if (typeof getComputedStyle === "function" && getComputedStyle(card).position === "static") {
         card.style.position = "relative";
@@ -135,6 +145,8 @@ function syncMascotsDomMounts() {
       mascotsOverlayHost.setAttribute("data-pmx-mascot-host", "1");
       card.appendChild(mascotsOverlayHost);
       mascotsOverlayRoot = createMascotReactRootSafe(mascotsOverlayHost);
+    } else {
+      sweepStaleMascotHosts(mascotsOverlayHost);
     }
     const inputEl = (seat || card).querySelector("textarea, [data-composer-input], [contenteditable='true']");
     if (inputEl !== mascotsBoundInput) {
@@ -211,6 +223,7 @@ function stopMascotsRuntime() {
   }
   detachMascotInputListener();
   unmountMascotSlot(mascotsOverlayHost, mascotsOverlayRoot);
+  sweepStaleMascotHosts(null);
   mascotsOverlayHost = mascotsOverlayRoot = mascotsActiveCard = null;
   disposeMascotAtlasAssets();
   removeMascotsCss();
@@ -252,8 +265,17 @@ function disposeMascotsLayer() {
     mascotsRowTimer = 0;
   }
   stopMascotsRuntime();
+  if (typeof window !== "undefined" && window.__weMascotsTeardown === disposeMascotsLayer) {
+    try { delete window.__weMascotsTeardown; } catch { window.__weMascotsTeardown = undefined; }
+  }
 }
 
+if (typeof window !== "undefined") {
+  if (typeof window.__weMascotsTeardown === "function") {
+    try { window.__weMascotsTeardown(); } catch { /* ignore */ }
+  }
+  window.__weMascotsTeardown = disposeMascotsLayer;
+}
 ensureMascotsCss();
 startMascotsRuntime();
 if (typeof setInterval === "function") {
