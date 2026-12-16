@@ -68,6 +68,15 @@ const southWinter = api.resolveSeasonalSnapshot({
 assert.equal(southWinter.season.id, 'winter', '南半球 7 月必须反转判定为冬季');
 assert.equal(southWinter.festival, null, 'solar-only 不触发节日');
 
+// 元旦独立于中西范围与 solar-only，1 月 1 日始终默认触发
+for (const scope of ['all', 'chinese', 'western', 'solar-only']) {
+  const jan1 = api.resolveSeasonalSnapshot({
+    now: new Date(2026, 0, 1, 12, 0, 0),
+    config: { enabled: true, intensity: 'full', festivalScope: scope, hemisphere: 'north', previewOverride: null },
+  });
+  assert.equal(jan1.festival?.id, 'new-year', `元旦必须在 festivalScope=${scope} 下默认触发`);
+}
+
 // 手动预览覆盖 + 互动语录解析
 const previewSnap = api.resolveSeasonalSnapshot({
   now: new Date(2026, 5, 1, 12, 0, 0),

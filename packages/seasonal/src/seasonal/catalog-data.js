@@ -975,10 +975,10 @@ const FESTIVALS_CATALOG = {
     },
     "new-year": {
         id: "new-year",
-        culture: "western",
+        culture: "universal",
         tone: "festive",
-        nameZh: "元旦",
-        nameEn: "New Year's Day",
+        nameZh: "新年快乐",
+        nameEn: "New Year",
         badgeZh: "新年快乐",
         badgeEn: "Happy New Year",
         accentHex: "#facc15",
@@ -1276,9 +1276,9 @@ const SEASONAL_PREVIEW_PRESETS = [
     },
     {
         id: "festival:new-year",
-        group: "western",
-        labelZh: "元旦 · 香槟礼花",
-        labelEn: "New Year",
+        group: "universal",
+        labelZh: "新年快乐！Happy New Year",
+        labelEn: "Happy New Year!",
         accentHex: FESTIVALS_CATALOG["new-year"].accentHex,
     },
     {

@@ -306,12 +306,16 @@ function resolveEasterMonthDay(year) {
     return { month, day };
 }
 function resolveFestivalForDate(input) {
+    const { year, month, day } = input.localDate;
+    const lunar = input.lunarDate;
+    // 0. Universal New Year's Day (Jan 1) — independent of Chinese/Western scope and enabled by default
+    if (month === 1 && day === 1) {
+        return FESTIVALS_CATALOG["new-year"];
+    }
     if (input.scope === "solar-only")
         return null;
     const allowChinese = input.scope === "all" || input.scope === "chinese";
     const allowWestern = input.scope === "all" || input.scope === "western";
-    const { year, month, day } = input.localDate;
-    const lunar = input.lunarDate;
     // 1. Chinese traditional festivals (lunar + Qingming)
     if (allowChinese) {
         if (lunar &&
@@ -340,9 +344,6 @@ function resolveFestivalForDate(input) {
     }
     // 2. Western festivals
     if (allowWestern) {
-        if (month === 1 && day === 1) {
-            return FESTIVALS_CATALOG["new-year"];
-        }
         if (month === 2 && day === 14) {
             return FESTIVALS_CATALOG.valentines;
         }
