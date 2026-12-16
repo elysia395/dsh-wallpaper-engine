@@ -178,31 +178,16 @@ function RopeDock() {
     // 补进依赖数组只会让这个 effect 每次渲染都白跑一遍 setPos。
   }, [box.w, box.h]);
 
-  // 仅当组件行整体被停用时彻底关停抽屉；用户关闭旧拉绳（ropeShown=false）而新版 Pet 开启时，
-  // 仍保留抽屉状态管理以支持非官方侧栏回退模式下通过新 Pet 点击打开壁纸库。
+  // 抽屉壳与注册不依赖立绘子包（mascot-avatar 停用时只隐藏 .we-rope 挂件本身，
+  // 非官方侧栏/抽屉回退模式下新版 Pet 与快捷键依然可通过抽屉打开壁纸库与 Beta 拓展）。
   React.useEffect(() => {
-    if (!componentOn) setOpen(false);
-  }, [componentOn]);
-
-  // 模块桥（src/ui/sidebar-right.js 的 ropeDrawerControl）：抽屉的三个动作注册给
-  // 快捷键与点击开关（新版 Pet / 拉绳共用）。组件行卸载或被关时撤销注册。
-  React.useEffect(() => {
-    if (!componentOn) { ropeDrawerControl = null; return undefined; }
     ropeDrawerControl = {
       toggle: () => setOpen((o) => !o),
       open: () => setOpen(true),
       close: () => setOpen(false),
     };
     return () => { ropeDrawerControl = null; };
-  }, [componentOn]);
-
-  // 旧拉绳隐藏时：不渲染 `.we-rope` 拉绳图标；但当 `!componentOn` 时整只退场（只留 UpdateNotice）；
-  // 当 `componentOn && !sel.ropeShown` 且 `open` 或非官方回退需要抽屉时，仍渲染空壳抽屉 `.we-repo-panel`。
-  if (!componentOn) {
-    return React.createElement(React.Fragment, null,
-      React.createElement(UpdateNotice, null),
-    );
-  }
+  }, []);
 
   // Rope style: only emit an explicit box size when it differs from the
   // stylesheet's default (52×57 at 1× — the box the retired chibi maid used). At the default the rope is

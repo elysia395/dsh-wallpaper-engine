@@ -152,7 +152,7 @@
     "sidebarColor": "#0d1524",
     "sidebarContentAlpha": 38,
     "sidebarContentColor": "",
-    "ropeShown": true,
+    "ropeShown": false,
     "ropeForm": "deepseek",
     "ropeScale": 1,
     "fontCustom": false,

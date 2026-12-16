@@ -1088,6 +1088,26 @@
       setQpAppearanceSubTab(id);
       try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", id); } catch { /* ignore */ }
     };
+    React.useEffect(() => {
+      if (typeof window === "undefined" || typeof window.addEventListener !== "function") return undefined;
+      const onQpNavigate = (ev) => {
+        const detail = ev && ev.detail;
+        if (!detail || typeof detail !== "object") return;
+        if (typeof detail.tab === "string" && QP_TABS.some((t) => t.id === detail.tab)) {
+          setQpTab(detail.tab);
+          try { localStorage.setItem(QP_TAB_KEY, detail.tab); } catch { /* ignore */ }
+        }
+        if (typeof detail.appearanceSubTab === "string") {
+          const sub = detail.appearanceSubTab;
+          if (sub === "theme" || sub === "glass" || sub === "typography" || sub === "beta" || sub === "betaExt") {
+            setQpAppearanceSubTab(sub);
+            try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", sub); } catch { /* ignore */ }
+          }
+        }
+      };
+      window.addEventListener("we-qp-navigate", onQpNavigate);
+      return () => window.removeEventListener("we-qp-navigate", onQpNavigate);
+    }, []);
     const [qpTypoPolarity, setQpTypoPolarity] = React.useState(() => {
       try { return document.body && document.body.hasAttribute("data-ds-dark-theme") ? "dark" : "light"; } catch { return "dark"; }
     });

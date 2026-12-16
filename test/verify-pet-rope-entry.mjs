@@ -81,10 +81,65 @@ await test('拖动越过阈值只提交一次 open，cancel 不补触发', () =>
   assert.deepEqual(c.calls, [], 'cancel 不补触发开关');
 });
 
-await test('默认隐藏拉绳时仍维持抽屉注册与保底开关可用', () => {
+await test('默认隐藏拉绳且 mascot-avatar 停用时仍维持抽屉注册与保底开关可用', () => {
   assert.ok(source.includes('const hidden = !sel.ropeShown || !componentOn;'), 'hidden 判定保留 ropeShown 与组件行开关');
   assert.ok(source.includes('ropeDrawerControl = {'), 'ropeDrawerControl 保底暴露');
+  assert.ok(!source.includes('if (!componentOn)'), 'mascot-avatar 停用时不得提前 return 阻断抽屉注册与 .we-repo-panel 挂载');
   assert.ok(!source.includes('if (hidden) return null;'), '隐藏旧拉绳时不得阻断非官方态 .we-repo-panel 抽屉挂载');
+
+  // 运行真实 RopeDock 组件体：验证 mascot-avatar 关闭 + ropeShown=false + 抽屉模式下 toggle/open 可正常打开 .we-repo-panel--open
+  let openState = false;
+  let ctrl = null;
+  let panelMountedCount = 0;
+  const rEnv = {
+    useWeLocale: () => {},
+    useStore: () => ({ ropeShown: false, ropeScale: 1, inventory: { components: { 'mascot-avatar': false } } }),
+    weComponentVisible: (comps, name) => !(comps && comps[name] === false),
+    ropeArtOf: () => ({ img: '/mascot', w: 52, h: 57, custom: false }),
+    clampNum: (v, min, max, d) => (typeof v === 'number' ? Math.min(max, Math.max(min, v)) : d),
+    ROPE_SCALE_MIN: 0.5,
+    ROPE_SCALE_MAX: 2,
+    ROPE_PREVIEW_START: 10,
+    ROPE_OPEN_THRESHOLD: 40,
+    ROPE_EDGE_INSET: 10,
+    ROPE_POS_KEY: 'rope',
+    readRopePos: () => ({ x: 100, y: 10 }),
+    ropeClamp: (v, a, b) => Math.min(b, Math.max(a, v)),
+    selection: { pickerOpen: false },
+    sidebarRightMode: () => 'drawer',
+    wallSidebarToggle: () => { if (ctrl) ctrl.toggle(); },
+    wallSidebarOpen: () => { if (ctrl) ctrl.open(); },
+    wallSidebarClose: () => { if (ctrl) ctrl.close(); },
+    weT: (s) => s,
+    localStorage: { setItem() {}, getItem() { return null; } },
+    UpdateNotice: () => null,
+    QuickPanel: (p) => { panelMountedCount += 1; return { __qp: true, props: p }; },
+    get ropeDrawerControl() { return ctrl; },
+    set ropeDrawerControl(v) { ctrl = v; },
+    React: {
+      Fragment: 'F',
+      createElement: (type, props, ...children) => {
+        if (typeof type === 'function') return type(props || {});
+        return { type, props, children };
+      },
+      useState: (init) => {
+        const val = typeof init === 'function' ? init() : init;
+        if (typeof val === 'boolean') return [openState, (nv) => { openState = typeof nv === 'function' ? nv(openState) : nv; }];
+        return [val, () => {}];
+      },
+      useRef: (v) => ({ current: v }),
+      useEffect: (fn) => { fn(); },
+    },
+  };
+  const RopeDockFn = new Function('env', 'with(env){' + source + '; return RopeDock;}')(rEnv);
+  const treeClosed = JSON.stringify(RopeDockFn());
+  assert.ok(!treeClosed.includes('we-rope__art'), 'mascot-avatar 停用 + ropeShown=false 时不得渲染旧拉绳立绘');
+  assert.ok(ctrl && typeof ctrl.toggle === 'function', 'mascot-avatar 停用时仍必须注册 ropeDrawerControl');
+  ctrl.toggle();
+  assert.equal(openState, true, '抽屉模式下 toggle 必须打开抽屉');
+  const treeOpen = JSON.stringify(RopeDockFn());
+  assert.ok(treeOpen.includes('we-repo-panel--open'), '打开抽屉后必须渲染 .we-repo-panel--open');
+  assert.ok(panelMountedCount >= 1, '打开抽屉后必须懒挂载 QuickPanel');
 });
 
 if (fail) process.exitCode = 1;

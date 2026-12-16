@@ -96,6 +96,30 @@ function wallSidebarOpen() {
   if (ropeDrawerControl) { ropeDrawerControl.open(); return true; }
   return false;
 }
+/** 打开壁纸侧栏并直达指定页签/外观子页签（如 `wallSidebarOpenTab("appearance", "betaExt")`）。 */
+function wallSidebarOpenTab(tabId, appearanceSubTab) {
+  try {
+    if (typeof localStorage !== "undefined") {
+      if (typeof tabId === "string" && tabId) {
+        localStorage.setItem("dsh-wallpaper-engine:qp-tab", tabId);
+      }
+      if (typeof appearanceSubTab === "string" && appearanceSubTab) {
+        localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", appearanceSubTab);
+      }
+    }
+  } catch { /* ignore */ }
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    try {
+      window.dispatchEvent(new CustomEvent("we-qp-navigate", {
+        detail: {
+          tab: typeof tabId === "string" ? tabId : undefined,
+          appearanceSubTab: typeof appearanceSubTab === "string" ? appearanceSubTab : undefined,
+        },
+      }));
+    } catch { /* ignore */ }
+  }
+  return wallSidebarOpen();
+}
 /** 关：官方态按「正显示本 tab 才收」收；抽屉态关抽屉。 */
 function wallSidebarClose() {
   if (sidebarRightClose()) return true;
@@ -484,6 +508,7 @@ export {
   sidebarRightMode,
   ropeDrawerControl,
   wallSidebarOpen,
+  wallSidebarOpenTab,
   wallSidebarClose,
   wallSidebarToggle,
   scheduleWeTimeout,

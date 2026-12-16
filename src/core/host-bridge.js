@@ -74,6 +74,7 @@ const HOST_BRIDGE_BINDINGS = {
   weLocaleId: () => weLocaleId,
   weOnLocaleChange: () => weOnLocaleChange,
   wallSidebarToggle: () => wallSidebarToggle,
+  wallSidebarOpenTab: () => wallSidebarOpenTab,
   ABOUT_REPO_URL: () => ABOUT_REPO_URL,
   // ── 壁纸子包浏览器半边（packages/media-bridge）的显式键集 ────────────────────────────
   // 来源 = 被搬渲染器（packages/media-bridge/src/*.js）里的**自由标识符**逐个点名。
