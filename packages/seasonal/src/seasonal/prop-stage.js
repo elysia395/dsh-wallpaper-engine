@@ -959,7 +959,7 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
             activeBubble ? (React.createElement("div", { role: "status", "data-pmx-seasonal-bubble": "1", className: "we-pmx-seasonal-bubble pmx-pet-bubble-pop" },
                 React.createElement("span", null, activeBubble),
                 React.createElement("span", { "aria-hidden": "true", className: "we-pmx-seasonal-bubble-tail" }))) : null,
-            React.createElement("button", { type: "button", "data-pmx-seasonal-prop-button": snapshot.propKind, 
+            React.createElement("button", { type: "button", "data-pmx-seasonal-prop-button": snapshot.propKind,
                 // oxlint-disable-next-line prismux/no-native-title-tooltip -- roof easter egg button provides compact hover hint without mounting a tooltip portal over the composer
                 title: `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn} · ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn} · ${seasonalT("点击切换壁纸侧边栏")}`, "aria-label": `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn}: ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn}`, onClick: () => {
                     if (typeof wallSidebarToggle === "function") {
