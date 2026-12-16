@@ -4,9 +4,7 @@
 
 const MASCOT_I18N_EN = {
   "屋檐像素灵宠": "Composer Roof Mascots",
-  "输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：左键摸头贴贴与五连击 GitHub 求 Star 彩蛋，右键打开侧边栏直达 Beta 拓展，左右拖拽自由停靠，并与季节节气道具双向互动。": "12 HiDPI pixel AI mascots on the composer roof (enabled by default in place of the legacy hanging rope mascot): left-click for head-pat & 5-tap GitHub Star easter egg, right-click to open Beta Extensions in the sidebar, drag to reposition, and interact with seasonal props.",
   "启用屋檐像素灵宠": "Enable composer roof mascot",
-  "开启后在输入框屋檐渲染 12 位可跟随模型的像素伴宠；可与旧版悬挂吉祥物同时开启": "Render 12 model-aware pixel mascots on the composer roof (can coexist with legacy rope mascot)",
   "已关闭": "Disabled",
   "Auto · 跟随模型": "Auto · Follow Model",
   "伴宠形象": "Mascot persona",
@@ -16,7 +14,6 @@ const MASCOT_I18N_EN = {
   "体型尺寸": "Size",
   "节气互动": "Seasonal play",
   "节气互动 · {badge}": "Seasonal · {badge}",
-  "开启后灵宠会散步并互动屋檐季节道具": "Let mascot stroll over and interact with seasonal roof props",
   "已开启": "On",
   "重置位置": "Reset spot",
   "工作中": "Working",
@@ -30,7 +27,6 @@ const MASCOT_I18N_EN = {
   "玩耍中": "Playing",
   "在屋檐陪你": "Standing by",
   "✨ 求求啦！去 GitHub 点颗小星星 Star 一下吧～": "✨ Star us on GitHub!",
-  "左键摸头与五连击彩蛋 · 右键直达侧边栏 Beta 拓展 · 拖拽移动位置 · 单击季节道具切换侧边栏": "Left-click head-pat & 5-tap easter egg · Right-click to open Beta Extensions · Drag to move · Click seasonal prop for sidebar",
 };
 
 function mascotIsZh() {

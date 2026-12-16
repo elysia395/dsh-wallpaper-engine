@@ -5,7 +5,6 @@
 const SEASONAL_I18N_EN = {
   "季节与节气氛围": "Seasonal & Solar Terms",
   "时区节气、自然堆积与中西节日彩蛋": "Timezone Solar Terms, Buildup & Festivals",
-  "按所在时区自动感应二十四节气与四季：平日随上下文占用率在输入框顶檐自然堆积落樱 / 清露 / 落叶 / 积雪（压缩时同步抖落重置）；中西传统节日解锁精细互动小景，无伴宠插件也可独立畅玩，安装灵檐伴宠后自动联动。": "Automatically senses 24 solar terms and seasons in your timezone: composer roof builds petals/dew/leaves/snow with context usage (and shakes off on compaction); unlocks interactive festival scenes standalone or paired with Composer Mascots.",
   " · 预览中": " · Preview",
   "节气「{term}」": "Solar term \"{term}\"",
   "触发屋檐互动": "Trigger roof prop",

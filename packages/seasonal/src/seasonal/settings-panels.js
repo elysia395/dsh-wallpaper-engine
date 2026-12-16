@@ -58,8 +58,6 @@ function SeasonalSettingsCard(props) {
     React.createElement("div", { className: "we-pmx-seasonal-card-head" },
       React.createElement("div", { className: "we-pmx-seasonal-card-copy" },
         React.createElement("div", { className: "we-pmx-seasonal-card-title" }, seasonalT("时区节气、自然堆积与中西节日彩蛋")),
-        React.createElement("div", { className: "we-pmx-seasonal-card-desc" },
-          seasonalT("按所在时区自动感应二十四节气与四季：平日随上下文占用率在输入框顶檐自然堆积落樱 / 清露 / 落叶 / 积雪（压缩时同步抖落重置）；中西传统节日解锁精细互动小景，无伴宠插件也可独立畅玩，安装灵檐伴宠后自动联动。")),
         React.createElement("div", { className: "we-pmx-seasonal-meta-row" },
           React.createElement("span", { className: "we-pmx-seasonal-meta-pill" },
             snapshot.timeZone + " · " + (snapshot.hemisphere === "south" ? seasonalT("南半球") : seasonalT("北半球"))

@@ -20,9 +20,7 @@ function MascotsSettingsCard() {
   },
     React.createElement("div", { className: "we-pmx-mascot-settings-head" },
       React.createElement("div", { className: "we-pmx-mascot-settings-copy" },
-        React.createElement("div", { className: "we-pmx-mascot-settings-title" }, mascotT("屋檐像素灵宠")),
-        React.createElement("div", { className: "we-pmx-mascot-settings-desc" },
-          mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：左键摸头贴贴与五连击 GitHub 求 Star 彩蛋，右键打开侧边栏直达 Beta 拓展，左右拖拽自由停靠，并与季节节气道具双向互动。"))
+        React.createElement("div", { className: "we-pmx-mascot-settings-title" }, mascotT("屋檐像素灵宠"))
       ),
       React.createElement("span", {
         className: "we-pmx-mascot-settings-badge" + (cfg.enabled ? " is-on" : ""),
@@ -32,15 +30,10 @@ function MascotsSettingsCard() {
     switchRow(
       mascotT("启用屋檐像素灵宠"),
       Boolean(cfg.enabled),
-      (e) => patch({ enabled: Boolean(e.target.checked) }),
-      { hint: mascotT("开启后在输入框屋檐渲染 12 位可跟随模型的像素伴宠；可与旧版悬挂吉祥物同时开启") }
+      (e) => patch({ enabled: Boolean(e.target.checked) })
     ),
 
     cfg.enabled ? React.createElement(React.Fragment, null,
-      React.createElement("div", { className: "we-pmx-mascot-settings-hint" },
-        mascotT("左键摸头与五连击彩蛋 · 右键直达侧边栏 Beta 拓展 · 拖拽移动位置 · 单击季节道具切换侧边栏")
-      ),
-
       React.createElement("div", { className: "we-pmx-mascot-settings-block" },
         React.createElement("div", { className: "we-pmx-mascot-ctl-row" },
           React.createElement("span", { className: "we-pmx-mascot-ctl-label" }, mascotT("伴宠形象")),
@@ -107,8 +100,7 @@ function MascotsSettingsCard() {
           ? mascotT("节气互动 · {badge}", { badge: isZh ? seasonalSnap.badgeZh : seasonalSnap.badgeEn })
           : mascotT("节气互动"),
         Boolean(cfg.seasonalInteractionEnabled),
-        (e) => patch({ seasonalInteractionEnabled: Boolean(e.target.checked) }),
-        { hint: mascotT("开启后灵宠会散步并互动屋檐季节道具") }
+        (e) => patch({ seasonalInteractionEnabled: Boolean(e.target.checked) })
       ),
 
       React.createElement("div", { className: "we-pmx-mascot-settings-actions" },

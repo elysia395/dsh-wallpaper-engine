@@ -347,7 +347,6 @@ const CSS_COMPOSER_MASCOTS = `
   }
   .we-pmx-mascot-settings-copy { flex: 1; min-width: 0; }
   .we-pmx-mascot-settings-title { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
-  .we-pmx-mascot-settings-desc { font-size: 11.5px; opacity: 0.78; line-height: 1.45; }
   .we-pmx-mascot-settings-badge {
     flex-shrink: 0;
     font-size: 11px;
@@ -361,13 +360,6 @@ const CSS_COMPOSER_MASCOTS = `
     background: rgba(34, 197, 94, 0.14);
     color: #22c55e;
     opacity: 1;
-  }
-  .we-pmx-mascot-settings-hint {
-    font-size: 11px;
-    opacity: 0.72;
-    padding: 4px 8px;
-    border-radius: 7px;
-    background: rgba(148, 163, 184, 0.08);
   }
   .we-pmx-mascot-settings-block { display: flex; flex-direction: column; gap: 7px; }
   .we-pmx-mascot-settings-grid {

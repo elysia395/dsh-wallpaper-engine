@@ -492,7 +492,6 @@ const CSS_SEASONAL = `
   .we-pmx-seasonal-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
   .we-pmx-seasonal-card-copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
   .we-pmx-seasonal-card-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
-  .we-pmx-seasonal-card-desc { font-size: 11px; line-height: 1.48; opacity: 0.72; }
   .we-pmx-seasonal-card-badge {
     flex: none;
     display: inline-flex;
