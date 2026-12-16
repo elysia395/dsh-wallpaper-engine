@@ -6,7 +6,7 @@
  * 全部中文文案经 `seasonalT(...)` 与 `SEASONAL_I18N_EN` 对账。
  */
 
-function renderSeasonalSettingsCard() {
+function SeasonalSettingsCard() {
   const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);
   const { config, snapshot } = bridge;
   const isZh = seasonalIsZh();
@@ -38,7 +38,7 @@ function renderSeasonalSettingsCard() {
       seasonalT("启用季节与节日氛围"),
       Boolean(config.enabled),
       (e) => patch({ enabled: Boolean(e.target.checked) }),
-      seasonalT("开启后在输入框屋檐渲染季节堆积、飘落粒子与节日互动道具")
+      { hint: seasonalT("开启后在输入框屋檐渲染季节堆积、飘落粒子与节日互动道具") }
     ),
     config.enabled ? React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-pmx-seasonal-ctl-row" },
@@ -142,12 +142,16 @@ function renderSeasonalSettingsCard() {
   );
 }
 
+function renderSeasonalSettingsCard() {
+  return React.createElement(SeasonalSettingsCard, null);
+}
+
 const SEASONAL_EXTENSION_MODULE = {
   id: "seasonal",
   order: 6,
   get title() { return seasonalT("季节与节气氛围"); },
   get desc() { return seasonalT("时区自动检测二十四节气、农历与中西 12 大节日：输入框屋檐随上下文占比自然堆积、压缩触发抖落爆发，点击屋檐小景可触发灵檐伴宠互动（Ctrl+Alt+S 随时切换）。"); },
   render() {
-    return renderSeasonalSettingsCard();
+    return React.createElement(SeasonalSettingsCard, null);
   },
 };

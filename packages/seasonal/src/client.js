@@ -72,12 +72,9 @@ let seasonalScanRaf = 0;
 let seasonalPanelRoot = null;
 let seasonalPanelContainer = null;
 let seasonalActiveCard = null;
-let seasonalActiveDock = null;
 let seasonalActiveWelcome = null;
 let seasonalOverlayHost = null;
 let seasonalOverlayRoot = null;
-let seasonalBadgeHost = null;
-let seasonalBadgeRoot = null;
 let seasonalWelcomeHost = null;
 let seasonalWelcomeRoot = null;
 
@@ -148,7 +145,11 @@ function syncSeasonalDomMounts() {
       seasonalOverlayRoot.render(
         React.createElement(React.Fragment, null,
           React.createElement(ComposerSeasonalFrameOverlay, { layer: "all" }),
-          React.createElement(ComposerSeasonalPropStage, null)
+          React.createElement(ComposerSeasonalPropStage, null),
+          React.createElement("div", {
+            className: "we-pmx-seasonal-badge-float",
+            "data-pmx-seasonal-badge-host": "1",
+          }, React.createElement(SeasonalStatusBarBadge, null))
         )
       );
     }
@@ -162,28 +163,7 @@ function syncSeasonalDomMounts() {
   // 3. Context usage percentage live scrape
   publishActiveContextPercent(parseComposerContextPercent(seat || card));
 
-  // 4. Bottom dock seasonal status badge
-  const dock = (seat && seat.querySelector("[data-composer-dock]")) || document.querySelector("[data-composer-dock]");
-  if (dock && (typeof dock.isConnected !== "boolean" || dock.isConnected)) {
-    if (seasonalActiveDock !== dock || !isSeasonalDomConnected(seasonalBadgeHost)) {
-      unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
-      seasonalActiveDock = dock;
-      seasonalBadgeHost = document.createElement("span");
-      seasonalBadgeHost.setAttribute("data-pmx-seasonal-badge-host", "1");
-      dock.appendChild(seasonalBadgeHost);
-      seasonalBadgeRoot = createReactRootSafe(seasonalBadgeHost);
-    }
-    if (seasonalBadgeRoot) {
-      seasonalBadgeRoot.render(React.createElement(SeasonalStatusBarBadge, null));
-    }
-  } else if (seasonalBadgeHost) {
-    unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
-    seasonalBadgeHost = null;
-    seasonalBadgeRoot = null;
-    seasonalActiveDock = null;
-  }
-
-  // 5. Welcome hero topper
+  // 4. Welcome hero topper
   const welcomeLogo = findWelcomeBrandTarget();
   const welcomeParent = welcomeLogo && welcomeLogo.parentElement;
   if (welcomeParent && (typeof welcomeParent.isConnected !== "boolean" || welcomeParent.isConnected)) {
@@ -257,11 +237,9 @@ function stopSeasonalRuntime() {
     seasonalDomObserver = null;
   }
   unmountSlot(seasonalOverlayHost, seasonalOverlayRoot);
-  unmountSlot(seasonalBadgeHost, seasonalBadgeRoot);
   unmountSlot(seasonalWelcomeHost, seasonalWelcomeRoot);
   unmountSlot(seasonalPanelContainer, seasonalPanelRoot);
   seasonalOverlayHost = seasonalOverlayRoot = seasonalActiveCard = null;
-  seasonalBadgeHost = seasonalBadgeRoot = seasonalActiveDock = null;
   seasonalWelcomeHost = seasonalWelcomeRoot = seasonalActiveWelcome = null;
   seasonalPanelContainer = seasonalPanelRoot = null;
   uninstallGlobalSeasonalBridge();
@@ -319,7 +297,7 @@ registerPanelSection("appearance", "seasonal-atmosphere", {
   get title() { return seasonalT("季节与节气氛围"); },
   render() {
     if (seasonalRowDisabled) return null;
-    return renderSeasonalSettingsCard();
+    return React.createElement(SeasonalSettingsCard, null);
   },
 });
 

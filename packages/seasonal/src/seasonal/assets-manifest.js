@@ -44,6 +44,25 @@ const SEASONAL_FRAME_ASSET_PATHS = {
   "festival-christmas-corner-bl": "/seasonal/assets/frames/festival-christmas-corner-bl.webp",
 };
 
+const SEASONAL_PROP_ASSET_PATHS = {
+  "christmas-tree": "/seasonal/assets/props/christmas-tree.webp",
+  "spring-lantern": "/seasonal/assets/props/spring-lantern.webp",
+  "riddle-lantern": "/seasonal/assets/props/riddle-lantern.webp",
+  "qingming-kite": "/seasonal/assets/props/qingming-kite.webp",
+  "dragon-boat": "/seasonal/assets/props/dragon-boat.webp",
+  "qixi-bridge": "/seasonal/assets/props/qixi-bridge.webp",
+  "mid-autumn-moon": "/seasonal/assets/props/mid-autumn-moon.webp",
+  "chongyang-chrysanthemum": "/seasonal/assets/props/chongyang-chrysanthemum.webp",
+  "new-year-popper": "/seasonal/assets/props/new-year-popper.webp",
+  "valentine-letter": "/seasonal/assets/props/valentine-letter.webp",
+  "easter-basket": "/seasonal/assets/props/easter-basket.webp",
+  "halloween-pumpkin": "/seasonal/assets/props/halloween-pumpkin.webp",
+  "spring-chime": "/seasonal/assets/props/spring-chime.webp",
+  "summer-watermelon": "/seasonal/assets/props/summer-watermelon.webp",
+  "autumn-leaves-pile": "/seasonal/assets/props/autumn-leaves-pile.webp",
+  "winter-snowman": "/seasonal/assets/props/winter-snowman.webp",
+};
+
 const FESTIVAL_FRAME_CORNER_ASSETS = {
   "spring-festival": { tr: "festival-cny-corner-tr", bl: "festival-cny-corner-bl" },
   "lantern-festival": { tr: "festival-lantern-corner-tr", bl: "festival-lantern-corner-bl" },
@@ -128,6 +147,10 @@ async function fetchSeasonalAssetBlobUrl(relPath) {
 
 function getSeasonalFrameAssetPath(id) {
   return SEASONAL_FRAME_ASSET_PATHS[id] || null;
+}
+
+function getSeasonalPropAssetPath(kind) {
+  return SEASONAL_PROP_ASSET_PATHS[kind] || null;
 }
 
 function getSeasonalWelcomeTopperPath(festivalId, brandKey) {

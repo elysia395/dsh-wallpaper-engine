@@ -19,6 +19,9 @@ const CSS_SEASONAL = `
   }
   .pmx-pet-bubble-pop { animation: pmx-pet-bubble-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
+  [data-composer-card]:has(> [data-pmx-seasonal-host="1"]) {
+    overflow: visible !important;
+  }
   .we-pmx-seasonal-host-overlay {
     position: absolute;
     inset: 0;
@@ -139,23 +142,47 @@ const CSS_SEASONAL = `
     border-bottom: 1px solid var(--we-border, rgba(255, 255, 255, 0.14));
   }
 
+  .we-pmx-seasonal-badge-float {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 8px;
+    z-index: 24;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+  }
   .we-pmx-seasonal-status-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 20px;
-    padding: 0 7px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--we-ink-2, rgba(226, 232, 240, 0.84));
+    gap: 6px;
+    height: 22px;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: rgba(241, 245, 249, 0.9);
     font-size: 11px;
     font-weight: 500;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   }
   .we-pmx-seasonal-status-badge:hover {
-    background: rgba(128, 128, 128, 0.14);
+    background: rgba(15, 23, 42, 0.62);
+    border-color: rgba(255, 255, 255, 0.26);
+    transform: translateY(-0.5px);
+  }
+  body[data-we-theme-mode="light"] .we-pmx-seasonal-status-badge {
+    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.64);
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+  body[data-we-theme-mode="light"] .we-pmx-seasonal-status-badge:hover {
+    background: rgba(255, 255, 255, 0.84);
+    border-color: rgba(15, 23, 42, 0.22);
   }
   .we-pmx-seasonal-status-dot {
     width: 6px;
@@ -454,4 +481,265 @@ const CSS_SEASONAL = `
     cursor: pointer;
   }
   .we-pmx-seasonal-act-btn:hover { background: rgba(128, 128, 128, 0.24); }
+
+  /* Roof prop artwork layout & 16-prop animations (pure CSS, zero Tailwind dependency) */
+  .we-pmx-sprop-artwork {
+    position: relative;
+    display: inline-flex;
+    user-select: none;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: visible;
+  }
+  .we-pmx-sprop-shadow {
+    pointer-events: none;
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    z-index: 0;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    filter: blur(2px);
+    transition: transform 0.2s ease;
+  }
+  .we-pmx-seasonal-prop-btn:hover .we-pmx-sprop-shadow {
+    transform: translateX(-50%) scaleX(0.95);
+  }
+  .we-pmx-sprop-aura {
+    pointer-events: none;
+    position: absolute;
+    inset: 4px;
+    z-index: 0;
+    border-radius: 999px;
+    transition: all 0.3s ease;
+  }
+  .we-pmx-seasonal-prop-btn:hover .we-pmx-sprop-aura {
+    transform: scale(1.1);
+    opacity: 0.95;
+  }
+  .we-pmx-sprop-placeholder {
+    pointer-events: none;
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    z-index: 0;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    transition: opacity 0.2s ease;
+  }
+  .we-pmx-sprop-lift {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: flex-end;
+    justify-content: center;
+    transition: transform 0.2s ease-out;
+  }
+  .we-pmx-seasonal-prop-btn:hover .we-pmx-sprop-lift {
+    transform: translateY(-2px) rotate(-2.5deg) scale(1.03);
+  }
+  .we-pmx-sprop-inner {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .we-pmx-sprop-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22));
+  }
+  .we-pmx-sprop-fallback {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.78);
+    color: rgba(248, 250, 252, 0.92);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .we-pmx-sprop-burst {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    overflow: visible;
+  }
+  .we-pmx-sprop-burst-svg {
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin-top: -7px;
+    margin-left: -7px;
+    overflow: visible;
+  }
+
+  @keyframes pmx-sprop-breathe {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(0, -1.5px, 0) scale(1.02); }
+  }
+  @keyframes pmx-sprop-sway {
+    0%, 100% { transform: rotate(-2.4deg); }
+    50% { transform: rotate(2.4deg); }
+  }
+  @keyframes pmx-sprop-hop {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    35% { transform: translate3d(0, -4px, 0) scale(1.04); }
+    65% { transform: translate3d(0, 1px, 0) scale(0.98); }
+  }
+  @keyframes pmx-sprop-aura-pulse {
+    0%, 100% { transform: scale(1.1); opacity: 0.72; }
+    50% { transform: scale(1.32); opacity: 1; }
+  }
+  @keyframes pmx-sprop-rx-twinkle {
+    0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(1); }
+    20% { transform: rotate(-5.5deg) scale(1.06); filter: brightness(1.18); }
+    45% { transform: rotate(5.5deg) scale(1.08); filter: brightness(1.24); }
+    70% { transform: rotate(-3deg) scale(1.04); filter: brightness(1.12); }
+  }
+  @keyframes pmx-sprop-rx-snowman {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+    22% { transform: translate3d(0, 2px, 0) scale(1.08, 0.92); }
+    50% { transform: translate3d(0, -7px, 0) rotate(-4deg) scale(0.96, 1.08); }
+    78% { transform: translate3d(0, 1px, 0) rotate(3deg) scale(1.04, 0.96); }
+  }
+  @keyframes pmx-sprop-rx-drum {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    18% { transform: translate3d(-2px, -3px, 0) rotate(-6deg) scale(1.05); }
+    36% { transform: translate3d(3px, 0, 0) rotate(5deg) scale(1.02); }
+    55% { transform: translate3d(-2px, -3px, 0) rotate(-5deg) scale(1.06); }
+    76% { transform: translate3d(2px, 0, 0) rotate(4deg) scale(1.02); }
+  }
+  @keyframes pmx-sprop-rx-spooky {
+    0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(1); }
+    16% { transform: rotate(-6deg) translate3d(-1px, -2px, 0) scale(1.06); filter: brightness(1.26) drop-shadow(0 0 8px rgba(249, 115, 22, 0.55)); }
+    34% { transform: rotate(5deg) scale(1.02); filter: brightness(0.88); }
+    54% { transform: rotate(-4deg) translate3d(1px, -3px, 0) scale(1.07); filter: brightness(1.3) drop-shadow(0 0 10px rgba(168, 85, 247, 0.55)); }
+    76% { transform: rotate(3deg) scale(1.03); filter: brightness(1.1); }
+  }
+  @keyframes pmx-sprop-rx-popper {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    18% { transform: translate3d(-2px, 3px, 0) rotate(-10deg) scale(0.92, 0.9); }
+    38% { transform: translate3d(2px, -8px, 0) rotate(8deg) scale(1.12, 1.12); }
+    66% { transform: translate3d(0, -2px, 0) rotate(-3deg) scale(1.04); }
+  }
+  @keyframes pmx-sprop-rx-chime {
+    0%, 100% { transform: rotate(0deg); }
+    18% { transform: rotate(12deg); }
+    40% { transform: rotate(-10deg); }
+    62% { transform: rotate(6.5deg); }
+    82% { transform: rotate(-3.5deg); }
+  }
+  @keyframes pmx-sprop-rx-moon {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+    50% { transform: translate3d(0, -4.5px, 0) scale(1.06); filter: brightness(1.18) drop-shadow(0 0 10px rgba(254, 240, 138, 0.55)); }
+  }
+  @keyframes pmx-sprop-rx-kite {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(2px, -3.5px, 0) rotate(2.6deg); }
+  }
+  @keyframes pmx-sprop-rx-lantern {
+    0%, 100% { transform: rotate(0deg) scale(1); filter: brightness(1); }
+    20% { transform: rotate(-11deg) scale(1.05); filter: brightness(1.2); }
+    48% { transform: rotate(9.5deg) scale(1.06); filter: brightness(1.15); }
+    74% { transform: rotate(-5deg) scale(1.03); }
+  }
+  @keyframes pmx-sprop-rx-riddle {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    25% { transform: translate3d(0, -4px, 0) rotate(-7deg); }
+    55% { transform: translate3d(0, -2px, 0) rotate(7deg); }
+    80% { transform: translate3d(0, -3px, 0) rotate(-3deg); }
+  }
+  @keyframes pmx-sprop-rx-starlight {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); filter: brightness(1); }
+    50% { transform: translate3d(0, -5px, 0) scale(1.07); filter: brightness(1.22) drop-shadow(0 0 10px rgba(196, 181, 253, 0.6)); }
+  }
+  @keyframes pmx-sprop-rx-bloom {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    40% { transform: scale(1.09, 1.07) rotate(-4deg); }
+    72% { transform: scale(1.05) rotate(3deg); }
+  }
+  @keyframes pmx-sprop-rx-flutter {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    28% { transform: translate3d(0, -5px, 0) rotate(-5.5deg) scale(1.06); }
+    62% { transform: translate3d(0, -3px, 0) rotate(5deg) scale(1.05); }
+  }
+  @keyframes pmx-sprop-rx-egg-hop {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    24% { transform: translate3d(0, -6px, 0) rotate(-6deg) scale(1.06); }
+    48% { transform: translate3d(0, 1px, 0) rotate(4deg) scale(0.97); }
+    72% { transform: translate3d(0, -5px, 0) rotate(5deg) scale(1.05); }
+  }
+  @keyframes pmx-sprop-rx-crunch {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    20% { transform: scale(1.1, 0.92) rotate(-5deg); }
+    46% { transform: scale(0.95, 1.08) translate3d(0, -4px, 0) rotate(4deg); }
+    74% { transform: scale(1.04) rotate(-2deg); }
+  }
+  @keyframes pmx-sprop-rx-rustle {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    20% { transform: translate3d(-3px, -2px, 0) rotate(-8deg) scale(1.06); }
+    45% { transform: translate3d(3px, -3px, 0) rotate(7deg) scale(1.07); }
+    70% { transform: translate3d(-2px, -1px, 0) rotate(-4deg) scale(1.03); }
+  }
+  @keyframes pmx-sprop-burst-expand {
+    0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.35) rotate(0deg); }
+    18% { opacity: 1; transform: translate3d(calc(var(--pmx-bx, 0px) * 0.45), calc(var(--pmx-by, -20px) * 0.45), 0) scale(var(--pmx-bs, 1)) rotate(calc(var(--pmx-br, 20deg) * 0.45)); }
+    72% { opacity: 0.92; transform: translate3d(var(--pmx-bx, 0px), var(--pmx-by, -26px), 0) scale(calc(var(--pmx-bs, 1) * 0.95)) rotate(var(--pmx-br, 20deg)); }
+    100% { opacity: 0; transform: translate3d(calc(var(--pmx-bx, 0px) * 1.18), calc(var(--pmx-by, -26px) * 1.12 + 6px), 0) scale(0.3) rotate(calc(var(--pmx-br, 20deg) * 1.35)); }
+  }
+  @keyframes pmx-sprop-burst-rise {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.4) rotate(0deg); }
+    22% { opacity: 1; transform: translate3d(calc(var(--pmx-bx, 0px) * 0.5), calc(var(--pmx-by, -30px) * 0.48), 0) scale(var(--pmx-bs, 1)) rotate(calc(var(--pmx-br, 15deg) * 0.4)); }
+    100% { opacity: 0; transform: translate3d(calc(var(--pmx-bx, 0px) * 1.05), calc(var(--pmx-by, -34px) * 1.25), 0) scale(0.42) rotate(var(--pmx-br, 15deg)); }
+  }
+  @keyframes pmx-sprop-burst-breeze {
+    0% { opacity: 0; transform: translate3d(0, 2px, 0) scale(0.55) rotate(0deg); }
+    30% { opacity: 0.78; }
+    100% { opacity: 0; transform: translate3d(calc(var(--pmx-bx, 18px) * 1.15), calc(var(--pmx-by, -20px) * 1.1), 0) scale(0.65) rotate(var(--pmx-br, 12deg)); }
+  }
+  .pmx-sprop-breathe { animation: pmx-sprop-breathe 4.4s ease-in-out infinite; transform-origin: bottom center; }
+  .pmx-sprop-sway { animation: pmx-sprop-sway 4.2s ease-in-out infinite; transform-origin: top center; }
+  .pmx-sprop-hop { animation: pmx-sprop-hop 2.6s ease-in-out infinite; transform-origin: bottom center; }
+  .pmx-sprop-still { transform-origin: bottom center; }
+  .pmx-sprop-aura-pulse { animation: pmx-sprop-aura-pulse 1.15s ease-in-out 2; }
+  .pmx-sprop-rx-twinkle { animation: pmx-sprop-rx-twinkle 0.85s ease-in-out 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-snowman { animation: pmx-sprop-rx-snowman 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-drum { animation: pmx-sprop-rx-drum 0.88s ease-in-out 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-spooky { animation: pmx-sprop-rx-spooky 0.92s ease-in-out 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-popper { animation: pmx-sprop-rx-popper 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-chime { animation: pmx-sprop-rx-chime 0.95s ease-in-out 3; transform-origin: top center; }
+  .pmx-sprop-rx-moon { animation: pmx-sprop-rx-moon 1.35s ease-in-out 2; transform-origin: bottom center; }
+  .pmx-sprop-rx-kite { animation: pmx-sprop-rx-kite 2.6s ease-in-out 1; transform-origin: bottom center; }
+  .pmx-sprop-rx-lantern { animation: pmx-sprop-rx-lantern 0.92s ease-in-out 3; transform-origin: top center; }
+  .pmx-sprop-rx-riddle { animation: pmx-sprop-rx-riddle 0.9s ease-in-out 3; transform-origin: top center; }
+  .pmx-sprop-rx-starlight { animation: pmx-sprop-rx-starlight 1.35s ease-in-out 2; transform-origin: bottom center; }
+  .pmx-sprop-rx-bloom { animation: pmx-sprop-rx-bloom 1.15s ease-in-out 2; transform-origin: bottom center; }
+  .pmx-sprop-rx-flutter { animation: pmx-sprop-rx-flutter 0.95s ease-in-out 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-egg-hop { animation: pmx-sprop-rx-egg-hop 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-crunch { animation: pmx-sprop-rx-crunch 0.86s cubic-bezier(0.22, 1, 0.36, 1) 3; transform-origin: bottom center; }
+  .pmx-sprop-rx-rustle { animation: pmx-sprop-rx-rustle 0.88s ease-in-out 3; transform-origin: bottom center; }
+  .pmx-sprop-burst-particle { opacity: 0; animation: pmx-sprop-burst-expand 1.35s cubic-bezier(0.18, 0.82, 0.32, 1) 2 both; }
+  .pmx-sprop-burst-float-up,
+  .pmx-sprop-burst-orbit-float { animation-name: pmx-sprop-burst-rise; animation-duration: 1.45s; }
+  .pmx-sprop-burst-breeze { animation-name: pmx-sprop-burst-breeze; animation-duration: 2.2s; animation-iteration-count: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .pmx-sprop-breathe, .pmx-sprop-sway, .pmx-sprop-hop, .pmx-sprop-aura-pulse,
+    .pmx-sprop-rx-twinkle, .pmx-sprop-rx-snowman, .pmx-sprop-rx-drum, .pmx-sprop-rx-spooky,
+    .pmx-sprop-rx-popper, .pmx-sprop-rx-chime, .pmx-sprop-rx-moon, .pmx-sprop-rx-kite,
+    .pmx-sprop-rx-lantern, .pmx-sprop-rx-riddle, .pmx-sprop-rx-starlight, .pmx-sprop-rx-bloom,
+    .pmx-sprop-rx-flutter, .pmx-sprop-rx-egg-hop, .pmx-sprop-rx-crunch, .pmx-sprop-rx-rustle,
+    .pmx-sprop-burst-particle, .pmx-sbuildup-shake, .pmx-pet-bubble-pop {
+      animation: none !important;
+    }
+  }
 `;

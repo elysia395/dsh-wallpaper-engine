@@ -294,40 +294,40 @@ function BurstParticleGlyph({ shape, color, }) {
     }
 }
 function SeasonalPropArtwork({ kind, bursting = false, sizePx = 58, }) {
-    const src = SEASONAL_PROP_ASSETS[kind];
-    const meta = PROP_REACTION_SPECS[kind];
-    const imgRef = useRef(null);
-    const [loadedSrc, setLoadedSrc] = useState(null);
-    const [failedSrc, setFailedSrc] = useState(null);
-    // oxlint-disable-next-line prismux/no-unreasoned-state-sync -- syncs cached browser HTMLImageElement decode status on mount or src change so placeholder clears immediately without flicker
-    useEffect(() => {
+    const src = useSeasonalBlobUrl(getSeasonalPropAssetPath(kind));
+    const meta = PROP_REACTION_SPECS[kind] || PROP_REACTION_SPECS["winter-snowman"];
+    const imgRef = React.useRef(null);
+    const [loadedSrc, setLoadedSrc] = React.useState(null);
+    const [failedSrc, setFailedSrc] = React.useState(null);
+    // syncs cached browser HTMLImageElement decode status on mount or src change so placeholder clears immediately without flicker
+    React.useEffect(() => {
         const el = imgRef.current;
-        if (el && el.complete && el.naturalWidth > 0) {
+        if (src && el && el.complete && el.naturalWidth > 0) {
             setLoadedSrc(src);
         }
     }, [src]);
-    const isLoaded = loadedSrc === src;
-    const hasFailed = failedSrc === src;
-    const burstParticles = BURST_PARTICLES_BY_MOTION[meta.burstMotion];
-    return (React.createElement("span", { "aria-hidden": "true", "data-pmx-seasonal-prop-artwork": kind, "data-pmx-seasonal-prop-bursting": bursting ? "1" : "0", "data-pmx-seasonal-prop-reaction": meta.reactionClass, "data-pmx-seasonal-prop-burst-motion": meta.burstMotion, className: "relative inline-flex select-none items-end justify-center overflow-visible", style: { width: sizePx, height: sizePx } },
-        React.createElement("span", { className: "pointer-events-none absolute -bottom-0.5 left-1/2 z-0 -translate-x-1/2 rounded-full blur-xs transition-transform duration-200 group-hover:scale-x-95", style: {
+    const isLoaded = Boolean(src) && loadedSrc === src;
+    const hasFailed = Boolean(src) && failedSrc === src;
+    const burstParticles = BURST_PARTICLES_BY_MOTION[meta.burstMotion] || BURST_PARTICLES_BY_MOTION.puff;
+    return (React.createElement("span", { "aria-hidden": "true", "data-pmx-seasonal-prop-artwork": kind, "data-pmx-seasonal-prop-bursting": bursting ? "1" : "0", "data-pmx-seasonal-prop-reaction": meta.reactionClass, "data-pmx-seasonal-prop-burst-motion": meta.burstMotion, className: "we-pmx-sprop-artwork", style: { width: sizePx, height: sizePx } },
+        React.createElement("span", { className: "we-pmx-sprop-shadow", style: {
                 width: Math.round(sizePx * 0.78),
                 height: Math.max(6, Math.round(sizePx * 0.13)),
                 background: `radial-gradient(ellipse at center, ${meta.shadowColor} 0%, transparent 74%)`,
             } }),
-        React.createElement("span", { className: `pointer-events-none absolute inset-1 z-0 rounded-full transition-all duration-300 group-hover:scale-110 group-hover:opacity-95 ${bursting && !meta.solemn ? "pmx-sprop-aura-pulse" : ""}`, style: {
+        React.createElement("span", { className: `we-pmx-sprop-aura ${bursting && !meta.solemn ? "pmx-sprop-aura-pulse" : ""}`, style: {
                 opacity: bursting ? (meta.solemn ? 0.78 : 1) : 0.56,
                 transform: bursting ? (meta.solemn ? "scale(1.08)" : "scale(1.24)") : undefined,
                 background: `radial-gradient(circle at 50% 56%, ${meta.glowColor} 0%, transparent 72%)`,
             } }),
-        !isLoaded && !hasFailed ? (React.createElement("span", { "data-pmx-seasonal-prop-placeholder": "1", className: "pointer-events-none absolute bottom-1.5 left-1/2 z-0 -translate-x-1/2 rounded-full transition-opacity duration-200", style: {
+        !isLoaded && !hasFailed ? (React.createElement("span", { "data-pmx-seasonal-prop-placeholder": "1", className: "we-pmx-sprop-placeholder", style: {
                 width: Math.round(sizePx * 0.58),
                 height: Math.round(sizePx * 0.58),
                 background: `radial-gradient(circle at 50% 45%, ${meta.glowColor} 0%, rgba(255,255,255,0.06) 62%, transparent 78%)`,
             } })) : null,
-        React.createElement("span", { className: "relative z-10 flex h-full w-full items-end justify-center transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:-rotate-[2.5deg] group-hover:scale-[1.03]" },
-            React.createElement("span", { className: `flex h-full w-full items-end justify-center ${bursting ? meta.reactionClass : meta.idleClass}` }, !hasFailed ? (React.createElement("img", { ref: imgRef, src: src, width: sizePx, height: sizePx, alt: "", "aria-hidden": "true", draggable: false, decoding: "async", "data-pmx-seasonal-prop-img": kind, onLoad: () => setLoadedSrc(src), onError: () => setFailedSrc(src), className: "h-full w-full object-contain drop-shadow-xs dark:drop-shadow-sm" })) : (React.createElement("span", { "data-pmx-seasonal-prop-fallback": kind, className: "inline-flex size-9 items-center justify-center rounded-full border border-border/70 bg-popover/85 text-sm font-semibold text-foreground/90 shadow-xs backdrop-blur-xs", style: { boxShadow: `0 0 12px ${meta.glowColor}` } }, meta.glyph)))),
-        bursting ? (React.createElement("span", { "aria-hidden": "true", "data-pmx-seasonal-prop-burst": "1", className: "pointer-events-none absolute inset-0 z-20 overflow-visible" }, burstParticles.map((p) => {
+        React.createElement("span", { className: "we-pmx-sprop-lift" },
+            React.createElement("span", { className: `we-pmx-sprop-inner ${bursting ? meta.reactionClass : meta.idleClass}` }, src && !hasFailed ? (React.createElement("img", { ref: imgRef, src: src, width: sizePx, height: sizePx, alt: "", "aria-hidden": "true", draggable: false, decoding: "async", "data-pmx-seasonal-prop-img": kind, onLoad: () => setLoadedSrc(src), onError: () => setFailedSrc(src), className: "we-pmx-sprop-img" })) : hasFailed ? (React.createElement("span", { "data-pmx-seasonal-prop-fallback": kind, className: "we-pmx-sprop-fallback", style: { boxShadow: `0 0 12px ${meta.glowColor}` } }, meta.glyph)) : null)),
+        bursting ? (React.createElement("span", { "aria-hidden": "true", "data-pmx-seasonal-prop-burst": "1", className: "we-pmx-sprop-burst" }, burstParticles.map((p) => {
             const particleStyle = {
                 "--pmx-bx": `${p.dx}px`,
                 "--pmx-by": `${p.dy}px`,
@@ -335,7 +335,7 @@ function SeasonalPropArtwork({ kind, bursting = false, sizePx = 58, }) {
                 "--pmx-bs": String(p.scale),
                 animationDelay: `${p.delayMs}ms`,
             };
-            return (React.createElement("svg", { key: p.id, width: 14, height: 14, viewBox: "-7 -7 14 14", fill: "none", "aria-hidden": "true", className: `pmx-sprop-burst-particle pmx-sprop-burst-${meta.burstMotion} pointer-events-none absolute top-1/2 left-1/2 -mt-[7px] -ml-[7px] overflow-visible`, style: particleStyle },
+            return (React.createElement("svg", { key: p.id, width: 14, height: 14, viewBox: "-7 -7 14 14", fill: "none", "aria-hidden": "true", className: `we-pmx-sprop-burst-svg pmx-sprop-burst-particle pmx-sprop-burst-${meta.burstMotion}`, style: particleStyle },
                 React.createElement(BurstParticleGlyph, { shape: meta.burstShape, color: meta.burstColors[p.colorIdx] })));
         }))) : null));
 }
