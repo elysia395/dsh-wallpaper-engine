@@ -190,6 +190,13 @@ function onSceneRenderDpr(v) {
   setSetting("sceneRenderDpr", [0.75, 1, 1.5].includes(n) ? n : 1);
   syncLayers(); emit();
 }
+// 抗锯齿档（off / fxaa / msaa2 / msaa4）：值进渲染页 URL（`aa=`）⇒ 必须重建层。
+// 白名单来自 schema 的 SCENE_ANTIALIASING_VALUES（与引擎 AntiAliasingMode 同集）；
+// 未知值回落 off —— 与渲染页的回落口径一致，写脏值不会让画面停在一个引擎不认的档。
+function onSceneAntiAliasing(v) {
+  setSetting("sceneAntiAliasing", SCENE_ANTIALIASING_VALUES.includes(v) ? v : "off");
+  syncLayers(); emit();
+}
 function onPlaybackRate(rate) { setSetting("playbackRate", rate); emit(); }
 function onFpsCap(cap) {
   // 用户主动改上限：这一轮抽帧升级允许当场换源（自动触发的那一轮不允许，见 upgradeByUser）。

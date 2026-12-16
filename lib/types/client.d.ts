@@ -61,6 +61,8 @@ declare global {
       setSceneFps(fps: any): void;
       setQuality(patch: any): void;
       getQuality(): any;
+      setAntiAliasing(mode: any): { requested: string; effective: string; fallback: string };
+      getAntiAliasingStatus(): { requested: string; effective: string; fallback: string };
       setFilter(id: any): void;
       updateWebProps(wire: any): void;
       pushPointer(u: any, v: any, buttons: any, mods: any): void;

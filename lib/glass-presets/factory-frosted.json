@@ -41,6 +41,7 @@
     "sceneAutoQuality": true,
     "sceneRenderQuality": "auto",
     "sceneRenderDpr": 1,
+    "sceneAntiAliasing": "off",
     "sceneSoftRenderPause": true,
     "liveBootDelay": 3,
     "audioSource": "auto",
