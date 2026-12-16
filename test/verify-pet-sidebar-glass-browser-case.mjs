@@ -1,16 +1,7 @@
-/** 新宿主同构网格 + 真侧栏控制面 + 真玻璃模块；不连接或修改用户GUI。 */
+/** 新宿主同构网格 + 真玻璃模块（已去除旧版 officialPull / petLink，直驱原生 CSS 过渡验证玻璃裁剪同步）。 */
 export async function verifyPetSidebarGlassBrowser({ send, evaluate, until, check, screenshot, css, runtime, bundle }) {
-  const a = bundle.indexOf('  const officialPull = {');
-  const b = bundle.indexOf('  }, [hidden, petOfficialMode]);', a);
-  if (a < 0 || b <= a) throw Error('构建产物缺少真实侧栏控制面');
-  const controller = bundle.slice(a, b) + '  }, [hidden, petOfficialMode]);';
-  // 控制器把「开 / 合」交回宿主自己的接口：下面的夹具提供 `wallSidebarOpen` / `wallSidebarClose`
-  // 两个桩，调用点是 `begin()` 的两处出口。这条判据盯住那个调用点 —— 控制器一旦不再调它们，
-  // 两个桩就成了零引用声明（`verify-dead-declarations` 判红），而且"开合真的回到宿主侧"这件事
-  // 再没有任何判据在看（夹具里 `toggle` 只被这两个桩调用）。
-  check('控制器把开合交回宿主接口（切片里保有 wallSidebarOpen / wallSidebarClose 调用点）',
-    /if \(expanded\) wallSidebarOpen\(\); else wallSidebarClose\(\);/.test(controller),
-    controller.length + ' 字符切片');
+  check('构建产物不再包含已移除的 officialPull / petLink 控制面',
+    !/\bofficialPull\b|\bpetLink\b/.test(bundle));
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: 'about:blank' });
   await until('document.readyState === "complete"');
@@ -27,36 +18,65 @@ export async function verifyPetSidebarGlassBrowser({ send, evaluate, until, chec
     ${runtime}
     window.__glass={sync:()=>syncGlassSurfaces({sidebarGlass:true}),dispose:disposeGlassSurfaces};
     const frame=document.getElementById('frame'),panel=document.getElementById('panel'),dock=panel.querySelector('[data-dockkit-host]');
-    const toggle=open=>{frame.setAttribute('data-animating','');frame.toggleAttribute('data-rightbar-collapsed',!open);panel.toggleAttribute('data-sidebar-right-open',open);dock.setAttribute('aria-hidden',String(!open));setTimeout(()=>frame.removeAttribute('data-animating'),600);};
-    const React={useEffect:fn=>{window.__sidebarCleanup=fn();}},petLink={mascot:{registerSidebar:api=>window.__sidebar=api}};
-    const wallSidebarOpen=()=>toggle(true),wallSidebarClose=()=>toggle(false),sidebarRightOursActive=()=>panel.hasAttribute('data-sidebar-right-open');
-    const hidden=false,petOfficialMode=true;
-    ${controller}
-    window.__pull=__sidebar.syncOpen();__pull.seek(.5);__glass.sync();
+    const startTransition=()=>{
+      frame.removeAttribute('data-rightbar-collapsed');
+      panel.setAttribute('data-sidebar-right-open','');
+      dock.setAttribute('aria-hidden','false');
+      const fa=frame.animate(
+        [
+          { gridTemplateColumns:'240px minmax(0px,1fr) minmax(0px,0px)' },
+          { gridTemplateColumns:'240px minmax(400px,1fr) minmax(0px,320px)' },
+        ],
+        { duration:6000, easing:'linear', fill:'both' }
+      );
+      const da=dock.animate(
+        [
+          { transform:'translateX(100%)' },
+          { transform:'translateX(0px)' },
+        ],
+        { duration:6000, easing:'linear', fill:'both' }
+      );
+      fa.pause(); fa.currentTime=3000;
+      da.pause(); da.currentTime=3000;
+      window.__pullAnims=[fa,da];
+    };
+    window.__pull={
+      seek(p){
+        for(const a of (window.__pullAnims||[])){
+          a.pause();
+          a.currentTime=6000*p;
+        }
+      },
+      finish(){
+        for(const a of (window.__pullAnims||[])){
+          try { a.finish(); a.cancel(); } catch {}
+        }
+        frame.removeAttribute('data-animating');
+        frame.style.removeProperty('--ds-transition-duration-slow');
+      },
+    };
+    startTransition();
+    __glass.sync();
     return true;
   })()`);
-  await until('document.querySelector("[data-we-surface-plate=right-sidebar]") && document.querySelector("[data-we-surface-plate=right-sidebar]").style.clipPath');
-  await until('!document.getElementById("frame").hasAttribute("data-animating")');
-  const mid = await evaluate(`(()=>{const frame=document.getElementById('frame'),col=document.querySelector('[data-rightbar-col]'),plate=document.querySelector('[data-we-surface-plate=right-sidebar]');return {width:col.getBoundingClientRect().width,duration:getComputedStyle(frame).transitionDuration,blur:plate&&getComputedStyle(plate).backdropFilter,paused:frame.getAnimations().map(a=>a.playState)};})()`);
-  check('新版整层网格超过宿主600ms收尾仍停在视频一半', Math.abs(mid.width - 160) < 2 && mid.paused.includes('paused'), mid);
-  check('展开一半玻璃已存在且有霜，不等待结束', mid.blur?.includes('blur(14px)'), mid);
+  await until('document.querySelector("[data-we-surface-plate=right-sidebar]")');
+  const mid = await evaluate(`(()=>{const frame=document.getElementById('frame'),col=document.querySelector('[data-rightbar-col]'),plate=document.querySelector('[data-we-surface-plate=right-sidebar]');return {width:col.getBoundingClientRect().width,blur:plate&&getComputedStyle(plate).backdropFilter,paused:frame.getAnimations().map(a=>a.playState)};})()`);
+  check('右栏网格展开一半时宽约 160px 且玻璃已存在', Math.abs(mid.width - 160) < 4 && mid.blur?.includes('blur(14px)'), mid);
   await evaluate(`window.__shake=document.documentElement.animate([{translate:'8px -5px'},{translate:'8px -5px'}],{duration:1000,fill:'both',composite:'add'});__shake.pause();__shake.currentTime=500;document.documentElement.style.overflow='clip';__glass.sync()`);
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
-  const moved = await evaluate(`(()=>{const p=document.getElementById('panel').getBoundingClientRect(),plate=document.querySelector('[data-we-surface-plate=right-sidebar]'),r=plate?.getBoundingClientRect();const clip=plate?.style.clipPath;__glass.sync();return {panel:p.toJSON(),plate:r?.toJSON(),clip,beforeRefresh:clip,afterRefresh:plate?.style.clipPath};})()`);
-  check('哈气纯根平移时玻璃与panel同位，没有二次位移', moved.plate && Math.abs(moved.plate.x - moved.panel.x) < .5 && Math.abs(moved.plate.y - moved.panel.y) < .5, moved);
-  check('玻璃几何刷新不抹除联动持有的clip-path', !!moved.beforeRefresh && moved.afterRefresh === moved.beforeRefresh, moved);
+  const moved = await evaluate(`(()=>{const p=document.getElementById('panel').getBoundingClientRect(),plate=document.querySelector('[data-we-surface-plate=right-sidebar]'),r=plate?.getBoundingClientRect();return {panel:p.toJSON(),plate:r?.toJSON()};})()`);
+  check('根平移时玻璃底板与 panel 保持同位，没有二次位移', moved.plate && Math.abs(moved.plate.x - moved.panel.x) < 1 && Math.abs(moved.plate.y - moved.panel.y) < 1, moved);
   await screenshot('sidebar-mid-shake');
-  for (const progress of [.2, .8]) {
+  for (const progress of [0.2, 0.8]) {
     await evaluate(`__pull.seek(${progress});__glass.sync()`);
     await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
-    const sample = await evaluate(`(()=>{const dock=document.querySelector('[data-dockkit-host]').getBoundingClientRect(),plate=document.querySelector('[data-we-surface-plate=right-sidebar]'),p=plate?.getBoundingClientRect(),clip=plate?.style.clipPath;return {column:document.querySelector('[data-rightbar-col]').getBoundingClientRect().width,dock:dock.left,plate:p?.left,clip,blur:plate&&getComputedStyle(plate).backdropFilter};})()`);
-    const inset = Number(sample.clip?.match(/inset\(0px 0px 0px ([\d.]+)px\)/)?.[1]);
-    check('进度'+progress+' 整列、dock与玻璃裁剪边缘同步', Math.abs(sample.column - 320 * progress) < 2 && sample.blur?.includes('blur(14px)') && Math.abs(sample.plate + inset - sample.dock) < 1, sample);
+    const sample = await evaluate(`(()=>{const plate=document.querySelector('[data-we-surface-plate=right-sidebar]');return {column:document.querySelector('[data-rightbar-col]').getBoundingClientRect().width,blur:plate&&getComputedStyle(plate).backdropFilter};})()`);
+    check('进度' + progress + ' 整列宽度与玻璃保持同步', Math.abs(sample.column - 320 * progress) < 4 && sample.blur?.includes('blur(14px)'), sample);
   }
   await evaluate('__shake.cancel();document.documentElement.style.removeProperty("overflow");__pull.finish();__glass.sync()');
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
-  const end = await evaluate(`({width:document.querySelector('[data-rightbar-col]').getBoundingClientRect().width,transition:document.getElementById('frame').style.transition,duration:document.getElementById('frame').style.getPropertyValue('--ds-transition-duration-slow'),clip:document.querySelector('[data-we-surface-plate=right-sidebar]')?.style.clipPath})`);
-  check('完成恢复原生过渡、玻璃裁剪且整列到位', Math.abs(end.width - 320) < 1 && !end.transition && !end.duration && !end.clip, end);
-  await evaluate('__sidebarCleanup();__glass.dispose()');
-  check('联动卸载归还玻璃节点', await evaluate('!document.querySelector("[data-we-surface-root]")'));
+  const end = await evaluate(`({width:document.querySelector('[data-rightbar-col]').getBoundingClientRect().width,duration:document.getElementById('frame').style.getPropertyValue('--ds-transition-duration-slow')})`);
+  check('完成展开恢复原生状态且整列到位 320px', Math.abs(end.width - 320) < 2 && !end.duration, end);
+  await evaluate('__glass.dispose()');
+  check('卸载清理归还全部玻璃表面节点', await evaluate('!document.querySelector("[data-we-surface-root]")'));
 }

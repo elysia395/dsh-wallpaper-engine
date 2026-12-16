@@ -105,11 +105,6 @@ const INLINE_MODULES = [
     markers: ['const WE_I18N_EN_GLASS = {', '"思考块液态玻璃": "Thinking-block liquid glass",'],
   },
   {
-    file: 'src/i18n/i18n-copy-pet-link.js',
-    why: '英文词表域：桌宠联动（pet-link 的浏览器半边文字；源在包内时属"停在主 bundle"的域表，收口后按 fonts 惯例归主包 src/）',
-    markers: ['const WE_I18N_EN_PET_LINK = {'],
-  },
-  {
     file: 'src/i18n/i18n-copy.js',
     why: '英文词表的**组装点** + 宿主显示表（域模块在前，这里只展开组装；两张表的键集各由 verify-i18n 双向对账）',
     markers: ['const WE_I18N_EN = {', 'const WE_I18N_HOST_EN = {'],
@@ -683,11 +678,6 @@ const INLINE_MODULES = [
     file: 'src/client/handlers/star-count.js',
     why: 'src/client.js 正文的仓库 star 数取数（关于页签那行「⭐ 当前 N star」：缓存、陈旧标注、失败降级）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['const STAR_COUNT_TTL = 10 * 60 * 1000;', 'function loadStarCount(force)', 'function starCountLabel()'],
-  },
-  {
-    file: 'src/client/pet-link-facade.js',
-    why: 'src/client.js 正文的桌宠联动宿主侧门面（petLinkWiring：登记、补接线、warmup/dispose 转发与缺席语义）—— 构建期内联在正文之前，同处一个扁平作用域',
-    markers: ['const petLinkWiring = {', 'petLinkWireAttach', 'warmup() {', 'dispose() {'],
   },
   {
     file: 'src/client/handlers/upload-handlers.js',

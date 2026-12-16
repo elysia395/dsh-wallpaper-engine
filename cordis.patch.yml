@@ -64,11 +64,14 @@
     # ── P-A 子包行（ADR-0013 D6）─────────────────────────────────────────────────
     # 行的 name 是**子包的真名**（不是主包的子路径）：开发期解析靠
     # `scripts/dev-link-subpackages.mjs` 在 <profile>/node_modules 下建的目录 junction，
-    # 与发布期 pnpm hoist 布局同形（§8.1 spike 结论）。主包 apply 会先 resolve 这三行，
+    # 与发布期 pnpm hoist 布局同形（§8.1 spike 结论）。主包 apply 会先 resolve 这些行，
     # 解析不到就**大声抛错**（宿主对行级失败是静默的 —— §4.1 I5）。
-    # 可选桌宠联动；没有 dsh-pet 或首次准备未完成时保留吉祥物原生行为。
-    - id: wallpaper-engine-pet-link
-      name: 'dsh-plugin-wallpaper-engine-pet-link'
+    # 季节节气与中西节日系统（packages/seasonal）
+    - id: wallpaper-engine-seasonal
+      name: 'dsh-plugin-wallpaper-engine-seasonal'
+    # 灵檐像素伴宠系统（packages/composer-mascots；默认开启屋檐伴宠，与季节系统通过全局桥纯交换协作）
+    - id: wallpaper-engine-composer-mascots
+      name: 'dsh-plugin-wallpaper-engine-composer-mascots'
     # fx：点击拖尾 + 特效扩展（src/fx-layer.js、src/ext-fx.js），浏览器半边在本包自己的产物里。
     - id: wallpaper-engine-fx
       name: 'dsh-plugin-wallpaper-engine-fx'

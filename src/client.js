@@ -2871,19 +2871,16 @@ weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispo
 
 exports.apply = apply;
 exports.inject = inject;
-// ── 桌宠联动的宿主侧门面已按族搬出 ───────────────────────────────────────────
-// petLinkWiring（登记/补接线/warmup/dispose 转发与"缺席=抛错"语义）整段住
-// src/client/pet-link-facade.js；构建期内联回本作用域，9 处 petLink.* 调用点文本零改动。
 
 // ── 跨包浏览器半边通道（ADR-0014 S5.1 / S5.4「宿主注入显式键集」）────────────────────
 // 显式键集表已独立到 `src/core/host-bridge.js`（契约真源；构建期内联在本正文之前，同处一个
 // 扁平工厂作用域 ⇒ 正文里的活绑定照旧以 getter 形式给出去，产物行为逐字不变）。
-// 搬走的原因：这张表是跨包契约，改一个键要同时对账 6 处 `} = host;` 解构名单（判据见
-// test/verify-subpackage-client-half.mjs 的 D-7；产物里的申报表由构建期从解构派生），不该埋在 6,000+ 行正文深处。
+// 搬走的原因：这张表是跨包契约，改一个键要同时对账各子包 `} = host;` 解构名单，还要过
+// verify-client 的键面断言，不该埋在正文深处。
 // 窄键常量 `ROTATION_INTERVAL_DEFAULT` 只服务键表，随表一起搬走。
 // ── 玻璃运行时状态门面（ADR-0016 第三刀）────────────────────────────────────
 // weGlassSurfaceStatus（表面策略诊断投影）的真实现住 packages/glass 的 glass-surfaces.js ——
-// 本 bundle 的作用域里没有那个函数名。外观 ctx 的组装点要它 ⇒ 与 petLink 同款「门面 + 缓冲登记」：
+// 本 bundle 的作用域里没有那个函数名。外观 ctx 的组装点要它 ⇒ 「门面 + 缓冲登记」：
 // 真实现经桥键 registerGlassStatus 由玻璃包在求值期送进来；缺席（玻璃行没装 / 被关）时返回 []，
 // 面板的状态列表空着 —— 缺的是那一节的状态，不是页面。迟到登记由玻璃包同一次求值里的
 // registerLayerHooks 触发注册表 listener ⇒ emit() 重画，状态自然补上。

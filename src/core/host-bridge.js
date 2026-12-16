@@ -64,16 +64,17 @@ const HOST_BRIDGE_BINDINGS = {
   COMPONENT_FONT_TARGETS: () => COMPONENT_FONT_TARGETS,
   componentFontDefaults: () => componentFontDefaults,
   registerPanelSection: () => weRegisterPanelSection,
-  // ── 桌宠联动半边（packages/pet-link）的显式键集 ─────────────────────────────────────
-  // 来源 = 被搬文件里的**自由标识符**逐个点名（与 fonts 同一条纪律：只登记活绑定 getter）。
-  // 反向（主包要**调**子包）只有一个键：registerPetLink = 登记槽 + 缓冲补做（见正文的门面）。
-  // 反面同样严格：这里每多一个键就是多一条没人维护的隐式契约（多一个都不给）。
+  // ── 季节节气（packages/seasonal）与灵檐伴宠（packages/composer-mascots）显式键集 ────
+  // 两子包之间**禁止互相 import**（ADR-0014 S5.3）；跨包协作仅通过主包开放键 + 浏览器全局交换总线完成。
   apiUrl: () => apiUrl,
   apiFetch: () => apiFetch,
-  wallSidebarOpen: () => wallSidebarOpen,
-  wallSidebarClose: () => wallSidebarClose,
+  ReactDOM: () => ReactDOM,
+  ReactDOMClient: () => ReactDOMClient,
+  useWeLocale: () => useWeLocale,
+  weLocaleId: () => weLocaleId,
+  weOnLocaleChange: () => weOnLocaleChange,
   wallSidebarToggle: () => wallSidebarToggle,
-  registerPetLink: () => petLinkRegister,
+  ABOUT_REPO_URL: () => ABOUT_REPO_URL,
   // ── 壁纸子包浏览器半边（packages/media-bridge）的显式键集 ────────────────────────────
   // 来源 = 被搬渲染器（packages/media-bridge/src/*.js）里的**自由标识符**逐个点名。
   // 动作体全留主包（ADR-0013 D20）：这里给的是活绑定 getter，不是值拷贝。

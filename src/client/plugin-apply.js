@@ -297,7 +297,6 @@ function apply(ctx) {
       }
       // 样式标签也按 fiber 生命周期注入 (dispose 会移除, 见下方 cleanup)
       ensurePluginCss();
-      petLink.warmup();
       // Battery optimization (省电暂停): navigator.getBattery is deprecated but
       // still functional in Chromium; feature-detected so other engines just
       // no-op. 'chargingchange' covers plug/unplug; onOcclusionChange re-applies
@@ -323,7 +322,6 @@ function apply(ctx) {
       }
       return () => {
         disposed = true;
-        petLink.dispose();
         unsub();
         unsubEffects();
         weSetLayerAttacher(null);
