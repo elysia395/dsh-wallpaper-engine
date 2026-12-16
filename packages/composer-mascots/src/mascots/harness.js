@@ -98,7 +98,7 @@ function resolveMascotIdFromModel(selectedModel) {
   if (/(?:deepseek|\bdsh\b)/u.test(raw)) return pick("deepseek");
   if (/(?:minimax|abab)/u.test(raw)) return pick("minimax");
   if (/grok/u.test(raw)) return pick("grok");
-  if (/(?:chatglm|glm|zcode)/u.test(raw)) return pick("glm");
+  if (/(?:chatglm|glm|zcode|\bz-?ai\b)/u.test(raw)) return pick("glm");
   if (/(?:qwen|qwq|qoder)/u.test(raw)) return pick("qwen");
   if (/(?:^|[^a-z])kimi/u.test(raw)) return pick("kimi");
   if (/(?:hunyuan|混元|(?:^|[/:\s_.-])hy[0-9])/u.test(raw)) return pick("hunyuan");
@@ -127,9 +127,9 @@ function resolveComposerMascotHarness(input) {
       source: "model",
     };
   }
-  const canonicalFallback = resolveCanonicalMascotModelId(
-    (input && (input.canonicalHarnessId || input.driverKind || input.instanceId)) || ""
-  );
+  const canonicalRaw = (input && (input.canonicalHarnessId || input.driverKind || input.instanceId)) || "";
+  const canonicalFallback = resolveCanonicalMascotModelId(canonicalRaw)
+    || (resolveMascotIdFromModel(canonicalRaw) && resolveMascotIdFromModel(canonicalRaw).harnessId);
   if (canonicalFallback) {
     return {
       harnessId: canonicalFallback,

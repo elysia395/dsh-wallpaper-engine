@@ -22,7 +22,7 @@ function MascotsSettingsCard() {
       React.createElement("div", { className: "we-pmx-mascot-settings-copy" },
         React.createElement("div", { className: "we-pmx-mascot-settings-title" }, mascotT("屋檐像素灵宠")),
         React.createElement("div", { className: "we-pmx-mascot-settings-desc" },
-          mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击摸头贴贴，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动，可在下方切换形象、姿态与体型。"))
+          mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：左键摸头贴贴与五连击 GitHub 求 Star 彩蛋，右键打开侧边栏直达 Beta 拓展，左右拖拽自由停靠，并与季节节气道具双向互动。"))
       ),
       React.createElement("span", {
         className: "we-pmx-mascot-settings-badge" + (cfg.enabled ? " is-on" : ""),
@@ -38,7 +38,7 @@ function MascotsSettingsCard() {
 
     cfg.enabled ? React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-pmx-mascot-settings-hint" },
-        mascotT("单击伴宠摸头互动 · 五连击点亮彩蛋 · 拖拽移动位置 · 下方切换形象与姿态")
+        mascotT("左键摸头与五连击彩蛋 · 右键直达侧边栏 Beta 拓展 · 拖拽移动位置 · 单击季节道具切换侧边栏")
       ),
 
       React.createElement("div", { className: "we-pmx-mascot-settings-block" },

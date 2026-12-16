@@ -146,7 +146,7 @@ function getMascotRenderSpec(state, mode, reducedMotion, options) {
         frameCount,
         fps: reducedMotion ? 0 : 4.5,
         posture: peekFirst ? "peek" : "stand",
-        showTypingDots: true,
+        showTypingDots: !reducedMotion,
         showSleepZzz: false,
       };
     case "working":

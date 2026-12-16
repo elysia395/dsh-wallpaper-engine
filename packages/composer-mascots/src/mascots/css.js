@@ -8,6 +8,10 @@ const CSS_COMPOSER_MASCOTS = `
     0% { opacity: 0; transform: translateY(5px) scale(0.94); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
+  @keyframes pmx-mascot-bubble-pop-center {
+    0% { opacity: 0; transform: translate(-50%, 5px) scale(0.94); }
+    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
   @keyframes pmx-mascot-pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.45; transform: scale(0.84); }
@@ -141,7 +145,11 @@ const CSS_COMPOSER_MASCOTS = `
   }
   .we-pmx-mascot-bubble.is-left { left: 0; }
   .we-pmx-mascot-bubble.is-right { right: -8px; }
-  .we-pmx-mascot-bubble.is-center { left: 50%; transform: translateX(-50%); }
+  .we-pmx-mascot-bubble.is-center {
+    left: 50%;
+    transform: translateX(-50%);
+    animation-name: pmx-mascot-bubble-pop-center;
+  }
   .we-pmx-mascot-bubble-row { display: flex; align-items: flex-start; gap: 6px; }
   .we-pmx-mascot-bubble-dot { margin-top: 5px; width: 6px; height: 6px; flex-shrink: 0; border-radius: 999px; }
   .we-pmx-mascot-bubble-content { min-width: 0; flex: 1; }
@@ -184,6 +192,17 @@ const CSS_COMPOSER_MASCOTS = `
   }
   .we-pmx-mascot-tdot.is-d2 { animation-delay: 0.14s; opacity: 0.8; }
   .we-pmx-mascot-tdot.is-d3 { animation-delay: 0.28s; opacity: 0.6; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .we-pmx-mascot-anchor.is-animated,
+    .we-pmx-mascot-btn {
+      transition: none !important;
+    }
+    .we-pmx-mascot-bubble,
+    .we-pmx-mascot-tdot {
+      animation: none !important;
+    }
+  }
 
   .we-pmx-mascot-sleep-zzz {
     pointer-events: none;

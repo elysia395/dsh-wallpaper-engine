@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-wallpaper-engine-composer-mascots",
   "version": "1.5.4",
-  "description": "Composer roof pixel mascot companion subpackage for DSH Wallpaper Engine: 12 AI personas, 10-state FSM, HiDPI pixel atlas rendering, horizontal roof patrol, click-to-toggle sidebar, GitHub Star multi-tap easter egg, and seasonal scene interaction.",
+  "description": "Composer roof pixel mascot companion subpackage for DSH Wallpaper Engine: 12 AI personas, 10-state FSM, HiDPI pixel atlas rendering, horizontal roof patrol, left-click head-pat & GitHub Star multi-tap easter egg, right-click to open Beta Extensions sidebar, and seasonal scene interaction.",
   "icon": "./icon.png",
   "type": "module",
   "main": "./lib/index.js",

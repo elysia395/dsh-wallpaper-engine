@@ -17,6 +17,7 @@ const {
   weLocaleId, weOnLocaleChange,
   switchRow,
   registerPanelSection, registerLayerHooks,
+  wallSidebarOpenTab,
   ABOUT_REPO_URL,
 } = host;
 
@@ -65,21 +66,74 @@ function unmountMascotSlot(hostEl, rootObj) {
   }
 }
 
+function readComposerModelCandidate(scope) {
+  if (!scope) return { selectedModel: null, canonicalHarnessId: null };
+  let modelId = null;
+  let providerId = null;
+  let labelText = null;
+  let ariaText = null;
+  if (typeof scope.querySelectorAll === "function") {
+    const dshNodes = scope.querySelectorAll("[data-model-id], [data-provider-id]");
+    for (const el of dshNodes) {
+      if (el && typeof el.closest === "function" && el.closest("[data-model-menu]")) continue;
+      const mAttr = el.getAttribute("data-model-id");
+      const pAttr = el.getAttribute("data-provider-id");
+      const txt = el.textContent ? String(el.textContent).trim() : "";
+      if (mAttr || pAttr) {
+        modelId = mAttr ? String(mAttr).trim() : null;
+        providerId = pAttr ? String(pAttr).trim() : null;
+        labelText = txt || null;
+        break;
+      }
+    }
+  }
+  if (!modelId && !labelText && typeof scope.querySelector === "function") {
+    const pickerLabel = scope.querySelector("[data-chat-provider-model-picker-label], [data-chat-provider-model-picker]");
+    if (pickerLabel) {
+      modelId = pickerLabel.getAttribute("data-model-id") ? String(pickerLabel.getAttribute("data-model-id")).trim() : null;
+      providerId = pickerLabel.getAttribute("data-provider-id") ? String(pickerLabel.getAttribute("data-provider-id")).trim() : null;
+      labelText = pickerLabel.textContent ? String(pickerLabel.textContent).trim() : null;
+      ariaText = pickerLabel.getAttribute("aria-label") || pickerLabel.getAttribute("title") || null;
+    }
+  }
+  if (!modelId && !labelText && !ariaText && typeof scope.querySelector === "function") {
+    const fallbackBtn = scope.querySelector("[data-model-selector], [data-composer-model], button[aria-haspopup='listbox'], button[aria-haspopup='menu']");
+    if (fallbackBtn) {
+      modelId = fallbackBtn.getAttribute("data-model-id") ? String(fallbackBtn.getAttribute("data-model-id")).trim() : null;
+      providerId = fallbackBtn.getAttribute("data-provider-id") ? String(fallbackBtn.getAttribute("data-provider-id")).trim() : null;
+      labelText = fallbackBtn.textContent ? String(fallbackBtn.textContent).trim() : null;
+      ariaText = fallbackBtn.getAttribute("aria-label") || fallbackBtn.getAttribute("title") || null;
+    }
+  }
+  const candidates = [modelId, labelText, ariaText, providerId].filter(Boolean);
+  let matchedModel = null;
+  for (const cand of candidates) {
+    if (typeof resolveMascotIdFromModel === "function" && resolveMascotIdFromModel(cand)) {
+      matchedModel = cand;
+      break;
+    }
+  }
+  return {
+    selectedModel: matchedModel || modelId || labelText || ariaText || null,
+    canonicalHarnessId: providerId || null,
+  };
+}
+
 function readComposerLiveSignals(seat, card) {
   if (typeof document === "undefined") {
-    return { selectedModel: null, isWorking: false, isWaiting: false, hasTopDrawerOverlap: false, promptLength: 0, promptActive: false };
+    return { selectedModel: null, canonicalHarnessId: null, isWorking: false, isWaiting: false, hasTopDrawerOverlap: false, promptLength: 0, promptActive: false };
   }
   const scope = seat || card || document;
-  const modelBtn = scope.querySelector("[data-model-selector], [data-composer-model], button[aria-haspopup='listbox'], button[aria-haspopup='menu']");
-  const selectedModel = modelBtn ? String(modelBtn.getAttribute("data-model-id") || modelBtn.textContent || "").trim() : null;
-  const runningEl = document.querySelector("[data-chat-running='1'], [data-composer-running='1'], [data-testid='stop-button'], button[aria-label*='Stop'], button[aria-label*='\u505c\u6b62']");
-  const waitingEl = document.querySelector("[data-chat-waiting='1'], [data-permission-prompt='1']");
-  const openDrawer = document.querySelector(".we-repo-panel.is-open, [data-we-sidebar='open']");
+  const modelInfo = readComposerModelCandidate(scope);
+  const runningEl = document.querySelector("[data-chat-running]:not([data-chat-running='0']):not([data-chat-running='false']), [data-composer-running='1'], [data-composer-running='true'], [data-testid='stop-button'], button[aria-label*='Stop'], button[aria-label*='\u505c\u6b62']");
+  const waitingEl = document.querySelector("[data-chat-waiting]:not([data-chat-waiting='0']):not([data-chat-waiting='false']), [data-permission-prompt]:not([data-permission-prompt='0']):not([data-permission-prompt='false'])");
+  const openDrawer = document.querySelector(".we-repo-panel--open, .we-repo-panel.is-open, [data-we-sidebar='open']");
   const inputEl = scope.querySelector("textarea, [data-composer-input], [contenteditable='true']");
   const rawVal = inputEl ? String("value" in inputEl ? inputEl.value : inputEl.textContent || "") : "";
   const activeFocused = Boolean(inputEl && document.activeElement === inputEl);
   return {
-    selectedModel: selectedModel || null,
+    selectedModel: modelInfo.selectedModel,
+    canonicalHarnessId: modelInfo.canonicalHarnessId,
     isWorking: Boolean(runningEl),
     isWaiting: Boolean(waitingEl),
     hasTopDrawerOverlap: Boolean(openDrawer),
@@ -100,6 +154,7 @@ let mascotsOverlayHost = null;
 let mascotsOverlayRoot = null;
 let mascotsBoundInput = null;
 let mascotsInputListener = null;
+let mascotsLastRenderProps = null;
 
 function detachMascotInputListener() {
   if (mascotsBoundInput && mascotsInputListener) {
@@ -137,6 +192,7 @@ function syncMascotsDomMounts() {
       unmountMascotSlot(mascotsOverlayHost, mascotsOverlayRoot);
       sweepStaleMascotHosts(null);
       mascotsActiveCard = card;
+      mascotsLastRenderProps = null;
       if (typeof getComputedStyle === "function" && getComputedStyle(card).position === "static") {
         card.style.position = "relative";
       }
@@ -161,15 +217,28 @@ function syncMascotsDomMounts() {
     }
     if (mascotsOverlayRoot) {
       const live = readComposerLiveSignals(seat, card);
-      mascotsOverlayRoot.render(React.createElement(ComposerMascotRoofStage, {
-        selectedModel: live.selectedModel,
-        isWorking: live.isWorking,
-        isWaiting: live.isWaiting,
-        hasTopDrawerOverlap: live.hasTopDrawerOverlap,
-        promptLength: live.promptLength,
-        promptActive: live.promptActive,
-        hidden: false,
-      }));
+      const prev = mascotsLastRenderProps;
+      const changed = !prev
+        || prev.selectedModel !== live.selectedModel
+        || prev.canonicalHarnessId !== live.canonicalHarnessId
+        || prev.isWorking !== live.isWorking
+        || prev.isWaiting !== live.isWaiting
+        || prev.hasTopDrawerOverlap !== live.hasTopDrawerOverlap
+        || prev.promptLength !== live.promptLength
+        || prev.promptActive !== live.promptActive;
+      if (changed) {
+        mascotsLastRenderProps = live;
+        mascotsOverlayRoot.render(React.createElement(ComposerMascotRoofStage, {
+          selectedModel: live.selectedModel,
+          canonicalHarnessId: live.canonicalHarnessId,
+          isWorking: live.isWorking,
+          isWaiting: live.isWaiting,
+          hasTopDrawerOverlap: live.hasTopDrawerOverlap,
+          promptLength: live.promptLength,
+          promptActive: live.promptActive,
+          hidden: false,
+        }));
+      }
     }
   } else if (mascotsOverlayHost) {
     detachMascotInputListener();
@@ -177,7 +246,24 @@ function syncMascotsDomMounts() {
     mascotsOverlayHost = null;
     mascotsOverlayRoot = null;
     mascotsActiveCard = null;
+    mascotsLastRenderProps = null;
   }
+}
+
+function isIrrelevantMascotMutation(mutation) {
+  const target = mutation && mutation.target;
+  const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+  if (!el || typeof el.closest !== "function") return false;
+  if (el.closest("[data-pmx-mascot-host='1'], [data-pmx-seasonal-host='1'], [data-pmx-seasonal-frame-host='1']")) {
+    return true;
+  }
+  if (el.closest("[data-chat-flow]") && !el.closest("[data-composer-seat]")) {
+    return true;
+  }
+  if (mutation.type === "characterData" && !el.closest("[data-composer-seat], [data-composer-card]")) {
+    return true;
+  }
+  return false;
 }
 
 function scheduleMascotsDomSync() {
@@ -207,12 +293,18 @@ function startMascotsRuntime() {
 
   syncMascotsDomMounts();
   if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
-    mascotsDomObserver = new MutationObserver(() => scheduleMascotsDomSync());
+    mascotsDomObserver = new MutationObserver((mutations) => {
+      if (mascotsActiveCard && isMascotDomConnected(mascotsOverlayHost) && Array.isArray(mutations) && mutations.every(isIrrelevantMascotMutation)) {
+        return;
+      }
+      scheduleMascotsDomSync();
+    });
     mascotsDomObserver.observe(document.body, {
       childList: true,
       subtree: true,
+      characterData: true,
       attributes: true,
-      attributeFilter: ["class", "data-chat-running", "data-composer-running"],
+      attributeFilter: ["class", "data-chat-running", "data-composer-running", "data-chat-waiting", "data-permission-prompt", "data-model-id", "data-provider-id"],
     });
   }
   notifyMascotBetaExtChanged();
@@ -231,7 +323,7 @@ function stopMascotsRuntime() {
   detachMascotInputListener();
   unmountMascotSlot(mascotsOverlayHost, mascotsOverlayRoot);
   sweepStaleMascotHosts(null);
-  mascotsOverlayHost = mascotsOverlayRoot = mascotsActiveCard = null;
+  mascotsOverlayHost = mascotsOverlayRoot = mascotsActiveCard = mascotsLastRenderProps = null;
   disposeMascotAtlasAssets();
   removeMascotsCss();
   notifyMascotBetaExtChanged();

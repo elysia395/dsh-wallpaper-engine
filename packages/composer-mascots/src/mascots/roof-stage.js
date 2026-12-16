@@ -1,8 +1,8 @@
 /**
  * packages/composer-mascots/src/mascots/roof-stage.js
  *
- * 屋檐像素灵宠主舞台（80x80 最近邻 HiDPI 帧图循环、横移定位、单击切换壁纸侧边栏、
- * 5 连击 GitHub 求 Star 彩蛋、以及经全局交换总线协作季节道具互动）。
+ * 屋檐像素灵宠主舞台（80x80 最近邻 HiDPI 帧图循环、横移定位、单击摸头与 5 连击 GitHub 求 Star 彩蛋、
+ * 右键直达侧边栏 Beta 拓展、以及经全局交换总线协作季节道具互动）。
  */
 
 const MASCOT_PET_BUBBLE_DURATION_MS = 4_200;
@@ -178,6 +178,7 @@ function getWindowFocusedSnapshot() {
 function ComposerMascotRoofStage(props) {
   const {
     selectedModel,
+    canonicalHarnessId,
     isWorking,
     isWaiting,
     hasTopDrawerOverlap,
@@ -241,6 +242,7 @@ function ComposerMascotRoofStage(props) {
   const easterTapTimestampsRef = React.useRef([]);
   const lastEasterTriggeredAtRef = React.useRef(0);
   const dragStateRef = React.useRef(null);
+  const skipNextSyntheticClickRef = React.useRef(false);
 
   React.useEffect(() => {
     homePositionRatioRef.current = store.config.positionXRatio;
@@ -267,7 +269,7 @@ function ComposerMascotRoofStage(props) {
     setFacingDirection("right");
   }, [clearSeasonalTimers]);
 
-  const harnessResolution = resolveComposerMascotHarness({ selectedModel });
+  const harnessResolution = resolveComposerMascotHarness({ selectedModel, canonicalHarnessId });
   const detectedHarnessId = harnessResolution.harnessId;
   const detectedHarnessLabel = harnessResolution.source === "model"
     ? harnessResolution.displayLabel
@@ -287,9 +289,25 @@ function ComposerMascotRoofStage(props) {
 
   const stageEnabled = !hidden && store.ready && store.config.enabled && targetAtlasHarnessId !== null;
 
+  React.useEffect(() => {
+    if (stageEnabled) return;
+    setIsTyping(false);
+    setIsSleeping(false);
+    setPetActive(false);
+    setCelebrateActive(false);
+    setSwitchHopActive(false);
+    setShowHarnessBadge(false);
+    setEasterEggActive(false);
+    setSeasonalPhase("none");
+    setSeasonalVisitRatio(null);
+    setFacingDirection("right");
+    setPetBubble(null);
+  }, [stageEnabled]);
+
   // Base atlas fetch
   React.useEffect(() => {
     if (!stageEnabled || !targetAtlasHarnessId) return undefined;
+    setLoadedAtlas((prev) => (prev && prev.harnessId === targetAtlasHarnessId ? prev : null));
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
     void loadMascotAtlasImage(targetAtlasHarnessId, "base", ctrl ? ctrl.signal : undefined).then((img) => {
       if (!(ctrl && ctrl.signal.aborted) && img) {
@@ -308,6 +326,7 @@ function ComposerMascotRoofStage(props) {
 
   React.useEffect(() => {
     if (!seasonalAtlasRequested || !targetAtlasHarnessId) return undefined;
+    setLoadedSeasonalAtlas((prev) => (prev && prev.harnessId === targetAtlasHarnessId ? prev : null));
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
     void loadMascotAtlasImage(targetAtlasHarnessId, "seasonal", ctrl ? ctrl.signal : undefined).then((img) => {
       if (!(ctrl && ctrl.signal.aborted) && img) {
@@ -395,7 +414,7 @@ function ComposerMascotRoofStage(props) {
     hasSeasonalAtlas: hasLoadedSeasonalAtlas,
     seasonalRow,
   });
-  const loadedAtlasImage = loadedAtlas ? loadedAtlas.image : null;
+  const loadedAtlasImage = loadedAtlas && loadedAtlas.harnessId === targetAtlasHarnessId ? loadedAtlas.image : null;
   const hostGpuDisabled = typeof document !== "undefined" && (
     document.documentElement.getAttribute("data-pmx-gpu") === "0" ||
     document.documentElement.getAttribute("data-prismux-gpu") === "0"
@@ -727,6 +746,16 @@ function ComposerMascotRoofStage(props) {
     }
   };
 
+  const triggerMascotLeftClick = () => {
+    handleMascotClickReaction();
+  };
+
+  const openMascotBetaExtensionsSidebar = () => {
+    if (typeof wallSidebarOpenTab === "function") {
+      try { wallSidebarOpenTab("appearance", "betaExt"); return; } catch { /* ignore */ }
+    }
+  };
+
   const clearAnchorDragStyles = () => {
     if (dragRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
       window.cancelAnimationFrame(dragRafRef.current);
@@ -829,9 +858,11 @@ function ComposerMascotRoofStage(props) {
       ) {
         triggerSeasonalPlayWithProp("drag-play");
       }
+      skipNextSyntheticClickRef.current = true;
     } else {
       clearAnchorDragStyles();
-      handleMascotClickReaction();
+      skipNextSyntheticClickRef.current = true;
+      triggerMascotLeftClick();
     }
   };
 
@@ -896,7 +927,7 @@ function ComposerMascotRoofStage(props) {
             : activeHarnessLabel + " · " + statusLabel)
         : null,
 
-      renderSpec.showTypingDots && !hasTopDrawerOverlap && !showHarnessBadge && !petActive
+      !reducedMotion && renderSpec.showTypingDots && !hasTopDrawerOverlap && !showHarnessBadge && !petActive
         ? React.createElement("div", {
             "aria-hidden": "true",
             className: "we-pmx-mascot-typing-dots",
@@ -925,7 +956,28 @@ function ComposerMascotRoofStage(props) {
           onPointerMove: handlePointerMove,
           onPointerUp: handlePointerUp,
           onPointerCancel: () => { dragStateRef.current = null; clearAnchorDragStyles(); },
-          onContextMenu: (e) => { e.preventDefault(); },
+          onClick: (e) => {
+            if (skipNextSyntheticClickRef.current) {
+              skipNextSyntheticClickRef.current = false;
+              return;
+            }
+            if (e && typeof e.detail === "number" && e.detail > 0) return;
+            triggerMascotLeftClick();
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              skipNextSyntheticClickRef.current = true;
+              triggerMascotLeftClick();
+            } else if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+              e.preventDefault();
+              openMascotBetaExtensionsSidebar();
+            }
+          },
+          onContextMenu: (e) => {
+            e.preventDefault();
+            openMascotBetaExtensionsSidebar();
+          },
           className: "we-pmx-mascot-btn",
           style: { transform: "translateY(" + postureTranslatePercent + ")" },
         },

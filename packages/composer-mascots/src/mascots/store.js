@@ -117,6 +117,8 @@ async function loadMascotManifestAndConfig() {
   }
 }
 
+let mascotPersistQueue = Promise.resolve();
+
 async function persistMascotConfigPatch(patch) {
   const prevEnabled = Boolean(mascotStoreState.config && mascotStoreState.config.enabled);
   const nextCfg = normalizeMascotConfig(
@@ -132,13 +134,17 @@ async function persistMascotConfigPatch(patch) {
     try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
   }
   if (typeof apiFetch === "function" && typeof apiUrl === "function") {
-    try {
-      await apiFetch(apiUrl("/composer-mascots/config"), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch || {}),
-      });
-    } catch { /* optimistic store kept on transient write failure */ }
+    const payload = { ...nextCfg };
+    mascotPersistQueue = mascotPersistQueue.then(async () => {
+      try {
+        await apiFetch(apiUrl("/composer-mascots/config"), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch { /* optimistic store kept on transient write failure */ }
+    });
+    await mascotPersistQueue;
   }
   return nextCfg;
 }

@@ -152,6 +152,7 @@ registration.factory(() => ({
   registerExtensionModule: noop,
   registerLayerHooks: (id, h) => hooks.push({ id, h }),
   wallSidebarToggle: noop,
+  wallSidebarOpenTab: noop,
   ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
 }));
 assert.equal(hooks.length, 1);
@@ -256,6 +257,7 @@ assert.equal(typeof panelRender, 'function');
     registerExtensionModule: noop,
     registerLayerHooks: (id, h) => hooks2.push({ id, h }),
     wallSidebarToggle: noop,
+    wallSidebarOpenTab: noop,
     ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
   }));
   // 等待异步 manifest/config 拉取落入 store，再连续两次渲染 MascotsSettingsCard + 全部 12 品牌 MascotBrandLogo
@@ -264,6 +266,334 @@ assert.equal(typeof panelRender, 'function');
   renderTree(cardRender());
   assert.ok(mounted.size >= 13, `应当挂载 MascotsSettingsCard 与全部 12 个 MascotBrandLogo，实测 ${mounted.size}`);
   hooks2[0].h.dispose();
+}
+
+// 5. 回归保护：真实 DOM 模型跟随（DSH [data-model-id]/[data-provider-id]）+ 左键/键盘切侧栏 + 右键直达 Beta 拓展 + 抽屉遮挡选择器
+{
+  const BRANDS_12 = ['claude', 'gemini', 'gpt', 'deepseek', 'glm', 'qwen', 'grok', 'minimax', 'kimi', 'hunyuan', 'muse', 'mimo'];
+  let activeModelAttr = 'claude-opus-4-6';
+  let activeProviderAttr = 'anthropic';
+  let activeLabelText = 'Opus 4.6';
+  let drawerOpen = false;
+  const toggleCalls = [];
+  const openTabCalls = [];
+  const overlaysRendered = [];
+  const fakeModelNode = {
+    getAttribute: (k) => (k === 'data-model-id' ? activeModelAttr : k === 'data-provider-id' ? activeProviderAttr : null),
+    closest: () => null,
+    get textContent() { return activeLabelText; },
+  };
+  const fakeCard = {
+    isConnected: true,
+    style: { position: 'relative' },
+    appendChild: noop,
+    querySelector: () => null,
+    querySelectorAll: (sel) => (String(sel).includes('data-model-id') ? [fakeModelNode] : []),
+  };
+  const fakeSeat = {
+    querySelector: (sel) => (String(sel).includes('data-composer-card') ? fakeCard : null),
+    querySelectorAll: (sel) => (String(sel).includes('data-model-id') ? [fakeModelNode] : []),
+  };
+  const domMockDoc = {
+    hidden: false,
+    activeElement: null,
+    hasFocus: () => true,
+    documentElement: { getAttribute: () => null, classList: { contains: () => true }, appendChild: noop },
+    head: { appendChild: noop },
+    body: { appendChild: noop },
+    querySelector: (sel) => {
+      if (String(sel) === '[data-composer-seat]') return fakeSeat;
+      if (String(sel).includes('.we-repo-panel--open')) return drawerOpen ? {} : null;
+      return null;
+    },
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, dataset: {}, setAttribute: noop, remove: noop, isConnected: true }),
+    addEventListener: noop,
+    removeEventListener: noop,
+  };
+  let reg3;
+  new Function('window', 'document', built)({
+    __ModuleLoader__: { load(r) { reg3 = r; } },
+    addEventListener: noop,
+    removeEventListener: noop,
+    dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  }, domMockDoc);
+  const hooks3 = [];
+  const createElCalls = [];
+  const fakeReact3 = {
+    Fragment: 'F',
+    createElement(type, props, ...children) {
+      createElCalls.push({ type, props, children });
+      return { type, props, children };
+    },
+    useState: (v) => [typeof v === 'function' ? v() : v, noop],
+    useEffect: noop,
+    useRef: (v) => ({ current: v }),
+    useCallback: (fn) => fn,
+    useSyncExternalStore: (_sub, snap) => snap(),
+  };
+  reg3.factory(() => ({
+    React: fakeReact3,
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: (node) => overlaysRendered.push(node), unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async (url) => {
+      if (String(url).includes('manifest')) {
+        return {
+          ok: true,
+          data: {
+            ok: true,
+            manifest: {
+              defaultHarnessId: 'deepseek',
+              mascots: BRANDS_12.map((h) => ({ harnessId: h, displayName: h, hasAtlas: true, hasSeasonalAtlas: true })),
+            },
+          },
+        };
+      }
+      return { ok: true, data: { ok: true, config: { enabled: true } } };
+    },
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: noop,
+    registerLayerHooks: (id, h) => hooks3.push({ id, h }),
+    wallSidebarToggle: () => toggleCalls.push('toggle'),
+    wallSidebarOpenTab: (tab, sub) => openTabCalls.push([tab, sub]),
+    ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
+  }));
+  await new Promise((r) => { setTimeout(r, 20); });
+  hooks3[0].h.sync();
+  assert.ok(overlaysRendered.length >= 1, '首次 sync 必须渲染屋檐灵宠舞台');
+  assert.equal(overlaysRendered[overlaysRendered.length - 1].props.selectedModel, 'claude-opus-4-6');
+  assert.equal(overlaysRendered[overlaysRendered.length - 1].props.canonicalHarnessId, 'anthropic');
+
+  // 切换模型（仅含 providerId 也可识别：如仅有 data-provider-id=google，文本为 Pro）
+  activeModelAttr = 'pro-preview';
+  activeProviderAttr = 'google';
+  activeLabelText = 'Pro';
+  drawerOpen = true;
+  hooks3[0].h.sync();
+  const lastProps = overlaysRendered[overlaysRendered.length - 1].props;
+  assert.equal(lastProps.canonicalHarnessId, 'google');
+  assert.equal(lastProps.hasTopDrawerOverlap, true, '打开 .we-repo-panel--open 抽屉时必须命中 hasTopDrawerOverlap=true');
+
+  // 无变化再 sync 一次：跳过冗余 render
+  const beforeCount = overlaysRendered.length;
+  hooks3[0].h.sync();
+  assert.equal(overlaysRendered.length, beforeCount, '信号无变化时不得重复调用 root.render');
+
+  // 验证 ComposerMascotRoofStage 交互：左键单击/键盘/AT 切侧栏、拖动不切、右键直达 Beta 拓展
+  const stageSlots = [];
+  let sCursor = 0;
+  let rerenderCount = 0;
+  const pendingEffects = [];
+  const statefulReact = {
+    Fragment: 'F',
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    useRef: (v) => { const i = sCursor++; if (!stageSlots[i]) stageSlots[i] = { current: v }; return stageSlots[i]; },
+    useState: (v) => {
+      const i = sCursor++;
+      if (!stageSlots[i]) {
+        stageSlots[i] = [typeof v === 'function' ? v() : v, (nv) => {
+          stageSlots[i][0] = typeof nv === 'function' ? nv(stageSlots[i][0]) : nv;
+          rerenderCount += 1;
+        }];
+      }
+      return stageSlots[i];
+    },
+    useEffect: (fn) => { pendingEffects.push(fn); },
+    useCallback: (fn) => fn,
+    useSyncExternalStore: (_sub, snap) => snap(),
+  };
+  let reg4;
+  function MockImage() {
+    this.naturalWidth = 480;
+    this.naturalHeight = 720;
+    this.decoding = 'async';
+    setTimeout(() => { if (typeof this.onload === 'function') this.onload(); }, 0);
+  }
+  new Function('window', 'document', 'Image', 'URL', built)({
+    __ModuleLoader__: { load(r) { reg4 = r; } },
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+    requestAnimationFrame: (fn) => { fn(); return 1; },
+    cancelAnimationFrame: noop,
+    open: noop,
+    setTimeout, clearTimeout,
+    setInterval: () => 1, clearInterval: noop,
+  }, domMockDoc, MockImage, { createObjectURL: () => 'blob:mock/atlas', revokeObjectURL: noop });
+  let stageEl4;
+  const hooks4 = [];
+  reg4.factory(() => ({
+    React: statefulReact,
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: (node) => { stageEl4 = node; }, unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async (url) => {
+      if (String(url).includes('atlas')) {
+        return { ok: true, response: { blob: async () => ({ size: 16 }) } };
+      }
+      if (String(url).includes('manifest')) {
+        return { ok: true, data: { ok: true, manifest: { defaultHarnessId: 'deepseek', mascots: BRANDS_12.map((h) => ({ harnessId: h, displayName: h, hasAtlas: true, hasSeasonalAtlas: true })) } } };
+      }
+      return { ok: true, data: { ok: true, config: { enabled: true } } };
+    },
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: noop,
+    registerLayerHooks: (id, h) => hooks4.push({ id, h }),
+    wallSidebarToggle: () => toggleCalls.push('toggle'),
+    wallSidebarOpenTab: (tab, sub) => openTabCalls.push([tab, sub]),
+    ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
+  }));
+  await new Promise((r) => { setTimeout(r, 20); });
+  drawerOpen = false;
+  hooks4[0].h.sync();
+  const StageComponent = stageEl4.type;
+  function renderStageAndDrainEffects() {
+    sCursor = 0;
+    pendingEffects.length = 0;
+    const tree = StageComponent(stageEl4.props);
+    const cleanups = [];
+    for (const ef of pendingEffects.splice(0)) {
+      const c = ef();
+      if (typeof c === 'function') cleanups.push(c);
+    }
+    return { tree, cleanups };
+  }
+  function findNode(node, pred) {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const item of node) { const h = findNode(item, pred); if (h) return h; }
+      return null;
+    }
+    if (pred(node)) return node;
+    return node.children ? findNode(node.children, pred) : null;
+  }
+  // 首轮触发 atlas fetch effect，等待 MockImage onload 落入 state 后再渲染拿 button
+  const r1 = renderStageAndDrainEffects();
+  await new Promise((r) => { setTimeout(r, 20); });
+  r1.cleanups.forEach((fn) => fn());
+  const { tree: renderedStage, cleanups: stageCleanups } = renderStageAndDrainEffects();
+  const mascotBtn = findNode(renderedStage, (n) => n.props && n.props['data-composer-mascot-button'] === 'true');
+  assert.ok(mascotBtn, '图集就绪后必须渲染出 data-composer-mascot-button 按钮');
+
+  // 注入 stageRef.current.clientWidth 以允许模拟拖动
+  for (const slot of stageSlots) {
+    if (slot && typeof slot === 'object' && 'current' in slot && slot.current === null) {
+      // stageRef 是最先创建的 dom ref；确保 drag 计算有宽可用
+    }
+  }
+  const toggleBefore = toggleCalls.length;
+  // 1) 非拖动左键点击：只做摸头反应，不触发侧栏开关（避免 5 连击彩蛋闪烁）
+  mascotBtn.props.onPointerDown({ button: 0, pointerId: 1, clientX: 100, currentTarget: {} });
+  mascotBtn.props.onPointerUp({ pointerId: 1, clientX: 101, currentTarget: {} });
+  assert.equal(toggleCalls.length, toggleBefore, '非拖动左键单击伴宠不得误切换侧边栏');
+  // 紧跟而来的合成 click（detail: 1）同样不触发
+  mascotBtn.props.onClick({ detail: 1 });
+  assert.equal(toggleCalls.length, toggleBefore, 'pointerup 后的 click 不得切换侧边栏');
+
+  // 2) 横向拖动（> 4px）：不触发 wallSidebarToggle 或 openTab
+  const stageRefSlot = stageSlots.find((s) => s && typeof s === 'object' && 'current' in s && s.current === null);
+  if (stageRefSlot) stageRefSlot.current = { clientWidth: 600 };
+  mascotBtn.props.onPointerDown({ button: 0, pointerId: 2, clientX: 100, currentTarget: {} });
+  mascotBtn.props.onPointerMove({ pointerId: 2, clientX: 180 });
+  mascotBtn.props.onPointerUp({ pointerId: 2, clientX: 180, currentTarget: {} });
+  assert.equal(toggleCalls.length, toggleBefore, '拖动位移 > 4px 不得触发 wallSidebarToggle');
+  assert.equal(openTabCalls.length, 0, '拖动位移 > 4px 不得打开 Beta 拓展');
+
+  // 3) 键盘 Enter / Space 与 AT 合成 click（detail: 0）走摸头反应，不触发 openTab
+  mascotBtn.props.onClick({ detail: 0 });
+  mascotBtn.props.onClick({ detail: 0 });
+  mascotBtn.props.onKeyDown({ key: 'Enter', preventDefault: noop });
+  mascotBtn.props.onKeyDown({ key: ' ', preventDefault: noop });
+  assert.equal(toggleCalls.length, toggleBefore);
+  assert.equal(openTabCalls.length, 0);
+
+  // 4) 右键与 Shift+F10：直接打开侧边栏 Beta 拓展界面
+  let ctxDefaultPrevented = false;
+  mascotBtn.props.onContextMenu({ preventDefault: () => { ctxDefaultPrevented = true; } });
+  assert.equal(ctxDefaultPrevented, true, '右键伴宠必须阻止浏览器默认菜单');
+  assert.deepEqual(openTabCalls[openTabCalls.length - 1], ['appearance', 'betaExt'],
+    '右键伴宠必须调用 wallSidebarOpenTab("appearance", "betaExt") 直达侧边栏 Beta 拓展');
+  mascotBtn.props.onKeyDown({ key: 'F10', shiftKey: true, preventDefault: noop });
+  assert.equal(openTabCalls.length, 2, 'Shift+F10 必须直达侧边栏 Beta 拓展');
+  assert.ok(rerenderCount >= 0);
+
+  // 5) 并发配置写盘：连续调用两次 patch，两次 PUT 体都应包含完整合并配置，不丢字段
+  await hooks4[0].h.dispose();
+  const putPayloads = [];
+  let reg5;
+  new Function('window', 'document', 'Image', built)({
+    __ModuleLoader__: { load(r) { reg5 = r; } },
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+    setTimeout, clearTimeout,
+  }, domMockDoc, MockImage);
+  let cardRender5;
+  const hooks5 = [];
+  reg5.factory(() => ({
+    React: hookedReactForPut(),
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async (url, init) => {
+      if (init && init.method === 'PUT') {
+        putPayloads.push(JSON.parse(init.body));
+        return { ok: true, data: { ok: true, config: JSON.parse(init.body) } };
+      }
+      if (String(url).includes('manifest')) {
+        return { ok: true, data: { ok: true, manifest: { defaultHarnessId: 'deepseek', mascots: BRANDS_12.map((h) => ({ harnessId: h, displayName: h, hasAtlas: true, hasSeasonalAtlas: true })) } } };
+      }
+      return { ok: true, data: { ok: true, config: { enabled: true, mode: 'peek-first', sizePx: 64 } } };
+    },
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: (_t, _i, s) => { cardRender5 = s.render; },
+    registerLayerHooks: (id, h) => hooks5.push({ id, h }),
+    wallSidebarOpenTab: noop,
+    ABOUT_REPO_URL: 'https://github.com/elysia395/dsh-wallpaper-engine',
+  }));
+  function hookedReactForPut() {
+    return {
+      Fragment: 'F',
+      createElement: (type, props, ...children) => ({ type, props, children }),
+      useState: (v) => [typeof v === 'function' ? v() : v, noop],
+      useEffect: noop,
+      useRef: (v) => ({ current: v }),
+      useCallback: (fn) => fn,
+      useSyncExternalStore: (_sub, snap) => snap(),
+    };
+  }
+  await new Promise((r) => { setTimeout(r, 20); });
+  const cardNode5 = cardRender5();
+  const cardTree5 = cardNode5 && typeof cardNode5.type === 'function' ? cardNode5.type(cardNode5.props || {}) : cardNode5;
+  const findBtn = (n, text) => findNode(n, (x) => x.type === 'button' && JSON.stringify(x.children || '').includes(text));
+  const standBtn = findBtn(cardTree5, '常驻站立');
+  const size80Btn = findBtn(cardTree5, '80px');
+  assert.ok(standBtn && size80Btn, '设置卡必须渲染姿态与尺寸按钮');
+  standBtn.props.onClick();
+  size80Btn.props.onClick();
+  await new Promise((r) => { setTimeout(r, 30); });
+  assert.equal(putPayloads.length, 2, '两次并发设置修改必须发出两次 PUT');
+  assert.equal(putPayloads[1].mode, 'full', '第二次 PUT 必须保留第一次修改的 mode=full');
+  assert.equal(putPayloads[1].sizePx, 80, '第二次 PUT 必须保留新修改的 sizePx=80');
+  hooks5[0].h.dispose();
+
+  // 验证 resolveComposerMascotHarness 支持仅有 data-provider-id 时的模型跟随
+  const harnessSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/harness.js', import.meta.url), 'utf8');
+  const hApi = new Function(harnessSrc + '; return { resolveComposerMascotHarness, resolveMascotIdFromModel };')();
+  assert.equal(hApi.resolveComposerMascotHarness({ selectedModel: 'Pro', canonicalHarnessId: 'google' }).harnessId, 'gemini',
+    '仅 providerId=google 时自动跟随必须识别为 gemini');
+  assert.equal(hApi.resolveComposerMascotHarness({ selectedModel: 'claude-opus-4-6', canonicalHarnessId: 'dragonapi' }).harnessId, 'claude',
+    '多品牌代理下按 selectedModel 优先识别为 claude');
+
+  hooks3[0].h.dispose();
+  stageCleanups.forEach((fn) => fn());
+  hooks4[0].h.dispose();
 }
 
 hooks[0].h.dispose();
