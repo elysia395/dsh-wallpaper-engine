@@ -21,7 +21,9 @@
  * 提供的入口：
  *   persistSelection()      改动后调用（debounce 200ms；无定时器设施时立即写）
  *   loadPersisted()         启动加载：宿主优先 → 无存档时把本地迁移上去 → 宿主不可达时回落本地
- *   flushPersist()          立即写（绕过 debounce）
+ *   flushPersist()          立即写（绕过 debounce）；返回 Promise<boolean>，在途及排队的 PUT
+ *                           全部落定后 resolve（true = 宿主已接受最新快照）。需要保证后续宿主
+ *                           请求读到新设置的调用点必须 await，不能只发不等。
  *   onPageHideFlush()       pagehide 时把挂起的写落地（由 client 的 ctx.effect 注册）
  *   onVisibilityResyncPersist() 页面重新可见时重试失败的写（同上）
  *   cancelPendingPersist()  卸载时取消挂起的写（模块级 timer 不属于 fiber）
@@ -108,6 +110,8 @@ let pushedSnapshot = null;
 // 同时只跑一批 PUT；在途 flush 合并为一次后续写，等确认基线后再读取最新值。
 let persistInFlight = false;
 let persistQueued = false;
+// flushPersist() 的等待者：等本轮（含在途期间又排队的下一轮）全部落定才 resolve。
+let persistWaiters = [];
 function writeLocalCache() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(serializeSelection())); } catch { /* ignore */ }
 }
@@ -211,13 +215,24 @@ async function pushPersisted() {
   } finally {
     persistInFlight = false;
     // 仅处理在途时明确请求的 flush；失败本身不自旋，仍由后续改动/可见性重试。
-    if (persistQueued) pushPersisted();
+    if (persistQueued) {
+      pushPersisted().catch(() => { settlePersistWaiters(false); });
+    } else {
+      settlePersistWaiters(persistDirty === false);
+    }
   }
+}
+function settlePersistWaiters(ok) {
+  const waiters = persistWaiters;
+  persistWaiters = [];
+  for (const resolve of waiters) resolve(ok);
 }
 function flushPersist() {
   persistTimer = null;
   writeLocalCache();
-  pushPersisted();
+  const done = new Promise((resolve) => { persistWaiters.push(resolve); });
+  pushPersisted().catch(() => { settlePersistWaiters(false); });
+  return done;
 }
 function schedulePersist() {
   if (persistTimer) return;

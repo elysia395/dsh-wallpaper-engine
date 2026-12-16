@@ -64,7 +64,8 @@ check('行为层：首次交互 + 10s 上限两路放行，放行后重跑 sync'
 });
 
 check('接线：sync 传 bootHold；dispose 撤探针并复位 latch', () => {
-  assert.match(layer, /applyGlass\(selection, s, \{ bootHold: glassBootHoldActive\(selection\)/);
+  assert.match(layer, /const bootHold = glassBootHoldActive\(selection\) && !skinYield;/);
+  assert.match(layer, /applyGlass\(selection, s, \{ bootHold \}\);/);
   const dispose = layer.slice(layer.indexOf('function disposeGlassLayer'));
   assert.match(dispose, /detachGlassBootHold\(\)/);
   assert.match(dispose, /glassBootHoldReleased = false/);

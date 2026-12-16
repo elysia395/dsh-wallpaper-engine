@@ -254,7 +254,9 @@ const SCHEMA_KEYS = ['isFontSetId', 'sanitizeFontset', 'FONTSET_MIGRATED_ID', 'F
   'extractSceneVideoFromDir', 'extractSceneVideoFromPkgFile',
   // S5d 刀3：遮挡 hub 随包出户，平台适配器/会话判定留主包（x11 只是取数适配器，不是省电判据
   // 本身）⇒ 两个纯符号经这个视图注入。缺任一键 = hub 构造期无法拿到平台能力（大声抛）。
-  'isX11CandidateEnv', 'createX11Adapter'];
+  'isX11CandidateEnv', 'createX11Adapter',
+  // 长视频：上传路由按当前档位校验大小，媒体派生路由按档位停用抽帧转码。
+  'uploadLimitOf', 'uploadLimitIsDefault'];
 // P-F：`http` 面多了一个纯符号 —— 组件（wallpaper；P-D 阶段1 前名 media-bridge）读体的字节上限常量 `CONTROL_JSON_MAX_BYTES`
 // 不能静态 import 主包模块（§5.2 禁"直接 import 另一个包的模块级导出"）⇒ 同样从服务面取。
 const HTTP_KEYS = ['sendJson', 'bodyReader', 'CONTROL_JSON_MAX_BYTES'];
@@ -347,7 +349,7 @@ const synthHost = (over) => {
 const baseHostMod = synthHost();
 const baseHostValue = baseHostMod.createSubpackageHost();
 
-check('跨包服务面契约（HOST_SERVICE_NAME 字面量 / 7 键冻结 / schema 13 键 / http 3 键 / apply 惰性 15 键 / provide 真宿主+夹具两腿）',
+check('跨包服务面契约（HOST_SERVICE_NAME 字面量 / 7 键冻结 / schema 15 键 / http 3 键 / apply 惰性 15 键 / provide 真宿主+夹具两腿）',
   mod ? serviceViolations(mod, HOST_SERVICE_LITERAL).length === 0 : false,
   mod ? JSON.stringify(serviceViolations(mod, HOST_SERVICE_LITERAL)) : '契约模块没有加载成功');
 // P-F：组件行出户后，组件宿主半边**也只**能从这个服务面取键（零主包说明符）⇒ 把每个已登记 id 的

@@ -112,7 +112,7 @@ const results = [];
       return readOnlyAnswer(b) === false;
     })());
   check('客户端带着**当前上限**问 /media-info，并把"已缓存"记成 transcodeReady（唯一 URL 构造点）',
-    /\?fps=" \+ encodeURIComponent\(String\(selection\.fpsCap \|\| 0\)\)/.test(layer)
+    /\?fps=" \+ encodeURIComponent\(String\(videoTranscodeAllowed\(selection\) \? \(selection\.fpsCap \|\| 0\) : 0\)\)/.test(layer)
       && /data\.transcode\.cached === true/.test(layer)
       && /selection\.transcodeReady = \{ token, fps: selection\.fpsCap, url: transcodedUrlFor\(token, selection\.fpsCap\) \};/.test(layer)
       && /function transcodedUrlFor\(token, fps\)/.test(layer));
@@ -352,6 +352,12 @@ const localStorage = {
 // abort wiring lets us assert the stale request actually got cancelled.
 const transcodePending = []; // { fps, url, controller, resolve, reject }
 const transcodeResolved = []; // snapshots of completed requests (fps, aborted)
+const transcodeAttempts = []; // every /transcoded request (including a host-gate 409)
+const mediaInfoRequests = []; // fps query seen by /media-info
+const DEFAULT_UPLOAD_LIMIT_BYTES = 512 * 1024 * 1024;
+// 模拟真实宿主：路由读的是已落盘 setting；PUT 可由用例挂起，验证客户端不会抢跑。
+const settingsGate = { persistedUploadMaxBytes: DEFAULT_UPLOAD_LIMIT_BYTES, hold: false, held: [] };
+const setSettingsHold = (hold) => { settingsGate.hold = hold; };
 // 夹具**故意用原生可解的容器/编码**（mp4 里的 avc1 = H.264，浏览器直接能播）：这正是
 // 帧率上限必须仍然生效的那一类源。
 // 口径：上限的判据是"源帧率是否高于上限"，与容器能不能原生播无关（见 src/wallpaper/video-layer.js
@@ -370,6 +376,10 @@ const fetchMock = (url, opts) => {
   opts = opts || {};
   if (typeof url === 'string' && url.includes('/wallpaper-engine/transcoded/')) {
     const fps = Number(new URL(url, 'http://x').searchParams.get('fps'));
+    transcodeAttempts.push({ fps, persistedUploadMaxBytes: settingsGate.persistedUploadMaxBytes });
+    if (settingsGate.persistedUploadMaxBytes !== DEFAULT_UPLOAD_LIMIT_BYTES) {
+      return Promise.resolve({ ok: false, status: 409, json: () => Promise.resolve({ error: 'transcode-disabled-by-upload-limit' }) });
+    }
     return new Promise((resolve, reject) => {
       const detach = wireAbort(opts.signal, resolve, reject);
       transcodePending.push({ fps, url, signal: opts.signal || null, resolve, reject, detach });
@@ -382,6 +392,7 @@ const fetchMock = (url, opts) => {
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ phase: 'transcode', percent: 50, source: 'ffmpeg', finalizing: false, eta: 10 }) });
   }
   if (typeof url === 'string' && url.includes('/wallpaper-engine/media-info/')) {
+    mediaInfoRequests.push(Number(new URL(url, 'http://x').searchParams.get('fps')) || 0);
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, info: mediaInfo }) });
   }
   if (typeof url === 'string' && url.includes('/wallpaper-engine/inventory')) {
@@ -397,6 +408,19 @@ const fetchMock = (url, opts) => {
     });
   }
   if (typeof url === 'string' && url.includes('/wallpaper-engine/settings')) {
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (method === 'PUT') {
+      let body = null;
+      try { body = JSON.parse(opts.body || '{}'); } catch { body = null; }
+      const respond = () => {
+        if (body && Object.prototype.hasOwnProperty.call(body, 'uploadMaxBytes')) {
+          settingsGate.persistedUploadMaxBytes = body.uploadMaxBytes;
+        }
+        return { ok: true, status: 200, json: () => Promise.resolve({ ok: true }) };
+      };
+      if (settingsGate.hold) return new Promise((resolve) => { settingsGate.held.push(() => resolve(respond())); });
+      return Promise.resolve(respond());
+    }
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) });
   }
   return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
@@ -771,6 +795,135 @@ async function main() {
     !video.dataset.weTranscoded && video.src === '/wallpaper-engine/media/w1');
   check('failed transcode → UI reports fallback',
     JSON.stringify(renderTree()).includes('转码不可用，已回退原片'));
+
+  // ---- 长视频档：非 512MB 档停用整片抽帧转码，fpsCap 保留，切回默认后恢复 ----
+  // 直接调用面板同一个处理器（真 bundle）并验证 UI/请求/video.src 的结果。
+  const ONE_GB = 1024 * 1024 * 1024;
+  const FOUR_GB = 4 * ONE_GB;
+  const DEFAULT_LIMIT = 512 * 1024 * 1024;
+  // 通过真实渲染出来的「播放 → 实时渲染 → 渲染高级参数」select 驱动处理链（不依赖 closure 里的 selection）。
+  const selectUploadLimit = (bytes) => {
+    const playbackTab = findButton(renderTree(), 'we-tabs__tab', '播放');
+    assert(playbackTab && typeof playbackTab.props.onClick === 'function', 'playback tab button found');
+    playbackTab.props.onClick();
+    const playbackTree = renderTree();
+    let select = null;
+    walk(playbackTree, (n) => {
+      if (!select && n.type === 'select' && Array.isArray(n.children)
+          && n.children.flat(Infinity).some((o) => o && o.props && o.props.value === String(ONE_GB))) select = n;
+    });
+    assert(select && typeof select.props.onChange === 'function', 'upload limit select found');
+    select.props.onChange({ target: { value: String(bytes) } });
+  };
+  selectUploadLimit(ONE_GB);
+  await new Promise((r) => { setTimeout(r, 15); });
+  tree = renderTree();
+  const b30Disabled = findButton(tree, 'we-picker__rate', '30fps');
+  check('切到 1GB 档：帧率上限显示停用原因、按钮禁用，原 30fps 选择仍在且无在途转码',
+    JSON.stringify(tree).includes('大文件档已停用抽帧转码；切回 512MB 档后恢复原设置')
+      && b30Disabled && b30Disabled.props.disabled === true
+      && String(b30Disabled.props.className).includes('we-picker__rate--active')
+      && activePending().length === 0);
+  b30Disabled.props.onClick();
+  await new Promise((r) => { setTimeout(r, 10); });
+  check('大文件档：即使触发旧按钮的 onClick 也不发起转码、不改原选择',
+    activePending().length === 0
+      && String(findButton(renderTree(), 'we-picker__rate', '30fps').props.className).includes('we-picker__rate--active'));
+
+  // 真实宿主的写是异步 PUT，且路由每次读的是盘上已落盘的值：挂起这次 PUT，
+  // 切回 512MB 后不得提前发 /media-info 或 /transcoded（旧实现会抢跑撞 409 并锁存 fallback）。
+  setSettingsHold(true);
+  const attemptsBeforeRestore = transcodeAttempts.length;
+  const mediaInfoBeforeRestore = mediaInfoRequests.length;
+  selectUploadLimit(DEFAULT_LIMIT);
+  await new Promise((r) => { setTimeout(r, 20); });
+  check('切回 512MB 但设置 PUT 尚未落盘：不抢跑 /media-info、/transcoded，无转码请求',
+    settingsGate.held.length === 1 && activePending().length === 0
+      && transcodeAttempts.length === attemptsBeforeRestore
+      && mediaInfoRequests.length === mediaInfoBeforeRestore);
+  setSettingsHold(false);
+  for (const release of settingsGate.held.splice(0)) release();
+  await new Promise((r) => { setTimeout(r, 20); });
+  check('512MB 的 PUT 落盘完成：原 fpsCap=30 自动恢复，随后才发起 30fps 转码',
+    settingsGate.persistedUploadMaxBytes === DEFAULT_LIMIT
+      && activePending().length === 1 && activePending()[0].fps === 30
+      && mediaInfoRequests.length > mediaInfoBeforeRestore
+      && transcodeAttempts.length > attemptsBeforeRestore);
+  completeTranscode(activePending()[0], true);
+  await new Promise((r) => { setTimeout(r, 20); });
+  assert(video._handlers.loadedmetadata, 'loadedmetadata handler registered after restore swap');
+  video._handlers.loadedmetadata();
+  await new Promise((r) => { setTimeout(r, 10); });
+  check('切回默认后转码完成：视频重新切到 30fps 版且状态 ready',
+    video.dataset.weTranscoded === '30' && video.src.includes('fps=30')
+      && JSON.stringify(renderTree()).includes('已切换至 30fps 抽帧版'));
+
+  selectUploadLimit(FOUR_GB);
+  await new Promise((r) => { setTimeout(r, 15); });
+  check('播放中转码版时切到 4GB：撤回转码源回原片、状态 disabled、fpsCap 仍保留',
+    !video.dataset.weTranscoded && video.src === '/wallpaper-engine/media/w1'
+      && activePending().length === 0
+      && String(findButton(renderTree(), 'we-picker__rate', '30fps').props.className).includes('we-picker__rate--active')
+      && JSON.stringify(renderTree()).includes('大文件档已停用抽帧转码'));
+  // 再起一个转码，确认大文件档不仅不新起，还会中止已经在途的旧请求。
+  selectUploadLimit(DEFAULT_LIMIT);
+  await new Promise((r) => { setTimeout(r, 20); });
+  const restoredPending = activePending()[0];
+  assert(restoredPending && restoredPending.fps === 30, 'restored transcode request for teardown check');
+  selectUploadLimit(FOUR_GB);
+  await new Promise((r) => { setTimeout(r, 15); });
+  check('切到大文件档会中止在途 ffmpeg 请求，不留后台转码',
+    restoredPending.signal && restoredPending.signal.aborted === true && activePending().length === 0);
+  // 整页重置不是走 onUploadMaxBytes：控件归属播放页，重置本页会连 fpsCap 一起回默认。
+  // 设置同样先落盘再重走门控；恢复默认后的 fpsCap=0 不应再发起转码。
+  const playbackResetTab = findButton(renderTree(), 'we-tabs__tab', '播放');
+  assert(playbackResetTab, 'playback tab found for reset');
+  playbackResetTab.props.onClick();
+  const resetButton = findButton(renderTree(), 'we-picker__btn', '重置本页');
+  assert(resetButton && typeof resetButton.props.onClick === 'function', 'playback reset button found');
+  resetButton.props.onClick();
+  await new Promise((r) => { setTimeout(r, 10); });
+  const confirmReset = findButton(renderTree(), 'we-picker__btn', '确认');
+  assert(confirmReset && typeof confirmReset.props.onClick === 'function', 'playback reset confirm found');
+  const resetMediaInfoBefore = mediaInfoRequests.length;
+  setSettingsHold(true);
+  confirmReset.props.onClick();
+  await new Promise((r) => { setTimeout(r, 20); });
+  const resetWaitedForDisk = settingsGate.held.length >= 1 && mediaInfoRequests.length === resetMediaInfoBefore;
+  setSettingsHold(false);
+  for (const release of settingsGate.held.splice(0)) release();
+  await new Promise((r) => { setTimeout(r, 30); });
+  const afterResetTree = renderTree();
+  check('播放页「重置本页」同时回默认：uploadMaxBytes=512MB、fpsCap=0，不再发起转码',
+    settingsGate.persistedUploadMaxBytes === DEFAULT_LIMIT && activePending().length === 0
+      && String(findButton(afterResetTree, 'we-picker__rate', '无限制').props.className).includes('we-picker__rate--active'));
+  check('播放页重置同样先等设置 PUT 落盘再重走媒体探测（不抢跑 /media-info）',
+    resetWaitedForDisk && mediaInfoRequests.length > resetMediaInfoBefore);
+  // 反向对齐：库页签的重置不再暗地修改播放页的高级上传档位。
+  selectUploadLimit(ONE_GB);
+  await new Promise((r) => { setTimeout(r, 20); });
+  const libraryResetTab = findButton(renderTree(), 'we-tabs__tab', '壁纸库');
+  assert(libraryResetTab, 'library tab found for reset');
+  libraryResetTab.props.onClick();
+  const libraryResetButton = findButton(renderTree(), 'we-picker__btn', '重置本页');
+  assert(libraryResetButton && typeof libraryResetButton.props.onClick === 'function', 'library reset button found');
+  libraryResetButton.props.onClick();
+  await new Promise((r) => { setTimeout(r, 10); });
+  const confirmLibraryReset = findButton(renderTree(), 'we-picker__btn', '确认');
+  assert(confirmLibraryReset && typeof confirmLibraryReset.props.onClick === 'function', 'library reset confirm found');
+  confirmLibraryReset.props.onClick();
+  await new Promise((r) => { setTimeout(r, 25); });
+  const playbackAfterLibraryReset = findButton(renderTree(), 'we-tabs__tab', '播放');
+  assert(playbackAfterLibraryReset, 'playback tab found after library reset');
+  playbackAfterLibraryReset.props.onClick();
+  let uploadSelectAfterLibraryReset = null;
+  walk(renderTree(), (n) => {
+    if (!uploadSelectAfterLibraryReset && n.type === 'select' && Array.isArray(n.children)
+        && n.children.flat(Infinity).some((o) => o && o.props && o.props.value === String(ONE_GB))) uploadSelectAfterLibraryReset = n;
+  });
+  check('库页签「重置本页」不修改播放页的单文件上限（仍为 1GB）',
+    uploadSelectAfterLibraryReset && uploadSelectAfterLibraryReset.props.value === String(ONE_GB)
+      && settingsGate.persistedUploadMaxBytes === ONE_GB);
 
   // ---- 结构契约：转码字段的写入权（抽模块后钉住）----
   // 契约的可核对形式：

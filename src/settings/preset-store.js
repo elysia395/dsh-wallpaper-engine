@@ -341,9 +341,20 @@ async function applyPreset(id) {
       // 预设若带了 themeMode（玻璃 / 浅 / 深），套用后同样要落到宿主主题，否则只有属性变了。
       if (typeof glassThemeApply === "function") { try { glassThemeApply(selection.themeMode, { explicit: true }); } catch { /* 增强腿：不影响套用结果 */ } }
     }
+    const uploadLimitChanged = selection.uploadMaxBytes !== before.uploadMaxBytes;
     persistSelection(); // debounce 200ms 的 PUT + 本地缓存 —— 与滑块拖动同一条路
+    if (uploadLimitChanged) {
+      // 宿主 /media-info、/transcoded 读盘上的档位；必须等新值 PUT 落定后再 reapplyAll/emit，
+      // 否则从大文件档切回带 512MB 的预设时，恢复转码的请求会先撞到旧档位的 409。
+      try {
+        const persisted = typeof flushPersist === "function" ? flushPersist() : null;
+        if (persisted && typeof persisted.then === "function") await persisted;
+      } catch { /* 下一次写盘/可见性重试仍会带上新档位 */ }
+    }
     reapplyAll();       // emit() 订阅链之外的那几件：层重建 / 轮播定时器 / 场景音频
-    emit();
+    // 预设同样带 uploadMaxBytes：改了它要重走选择闸门（当前超限视频退出）与转码策略；
+    // revalidateSelection 自己会 emit，未改上限时保持原先单独 emit 的行为不变。
+    if (uploadLimitChanged) revalidateSelection(); else emit();
     return true;
   } catch {
     setPresetError(weT("宿主不可达（请求未完成）"));

@@ -541,7 +541,7 @@ console.log('\n⑦ 客户端差分：只发改动键、按 ns 分组、首启迁
     const mod = await import(moduleUrl + '#case=' + (++seq));
     return { mod, calls, store, saved, selection: globalThis.selection };
   }
-  // `flushPersist()` 里的 `pushPersisted()` 是即发即忘（不 await）⇒ 用一个宏任务排空在途微任务链再断言。
+  // `flushPersist()` 返回落定 Promise；下面也用一个宏任务排空在途微任务链，覆盖不 await 的旧调用点。
   // ⚠️ 执行器用**语句体**：`(r) => setImmediate(r)` 会把 `setImmediate` 的返回（Timeout）当执行器返回值
   //    返回出去，被 `no-promise-executor-return` 判红（返回值没人能读 = 静默的形态错误）。
   const drain = () => new Promise((r) => { setImmediate(r); });
@@ -687,7 +687,7 @@ console.log('\n⑦ 客户端差分：只发改动键、按 ns 分组、首启迁
   const persistCode = stripComments(persistSrc);
   check('⑦ 客户端仍零裸 fetch（apiFetch 是唯一出入口；注释里的 "fetch (" 不算）',
     !/(^|[^.\w])fetch\s*\(/m.test(persistCode));
-  // ⑦ g 在途写：flush 仍即发即忘；只排空已解决的微任务，不 await 挂起的 PUT。
+  // ⑦ g 在途写：flush 返回本轮（含排队下一轮）落定才 resolve 的 Promise；未 release PUT 前不得 resolve。
   const deferredPuts = () => {
     const pending = [];
     return {
@@ -733,9 +733,13 @@ console.log('\n⑦ 客户端差分：只发改动键、按 ns 分组、首启迁
     c.mod.onPageHideFlush();
     const cached = JSON.parse(c.store.get(CLIENT_KEY)).blur === finalBlur;
     const flushResult = c.mod.flushPersist();
+    let flushSettled = false;
+    const flushAwaited = Promise.resolve(flushResult).then((ok) => { flushSettled = true; return ok; });
     await drain();
+    const heldWhileInFlight = flushSettled === false;
     const serial = putsOf(c.calls).length === 1 && queue.pending.length === 1;
     for (let n = 0; n < 8 && queue.pending.length; n++) await queue.settle(true);
+    const flushOutcome = await flushAwaited;
     const puts = putsOf(c.calls);
     const final = c.saved.blur;
     const before = puts.length;
@@ -746,8 +750,8 @@ console.log('\n⑦ 客户端差分：只发改动键、按 ns 分组、首启迁
     for (let n = 0; n < 8 && queue.pending.length; n++) await queue.settle(true);
     delete globalThis.window;
     return {
-      serial, cached, final, noRepeat, puts,
-      contract: debounced && flushResult === undefined && clock.delays.length === 2
+      serial, cached, final, noRepeat, puts, heldWhileInFlight, flushOutcome,
+      contract: debounced && heldWhileInFlight && flushOutcome === true && clock.delays.length === 2
         && clock.delays.every((ms) => ms === 200) && puts.every((p) => p.keepalive),
     };
   }
@@ -755,7 +759,7 @@ console.log('\n⑦ 客户端差分：只发改动键、按 ns 分组、首启迁
   check('⑦ 在途 16→26→16：后一次 flush 不并发 PUT，完成后仍提交回退值 16',
     reverted.serial && reverted.final === 16 && same(reverted.puts.map((p) => p.body), [{ blur: 26 }, { blur: 16 }]),
     '宿主 blur=' + reverted.final + '，PUT=' + JSON.stringify(reverted.puts.map((p) => p.body)));
-  check('⑦ 在途回退保持 200ms debounce / pagehide / keepalive 与 void flush 契约、本地缓存为最终值',
+  check('⑦ 在途回退保持 200ms debounce / pagehide / keepalive 与可 await 的 flush 契约、本地缓存为最终值',
     reverted.contract && reverted.cached);
   check('⑦ 在途回退完成后，无变化 flush 不重复写', reverted.noRepeat);
   const advanced = await pendingBlur(36);

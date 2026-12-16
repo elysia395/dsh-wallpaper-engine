@@ -38,6 +38,10 @@ const WE_I18N_EN = {
 
 const WE_I18N_HOST_EN = {
   "文件过大（上限 512MB）": "File too large (limit 512MB)",
+  "文件过大（上限 1GB）": "File too large (limit 1GB)",
+  "文件过大（上限 4GB）": "File too large (limit 4GB)",
+  "文件过大（上限 16GB）": "File too large (limit 16GB)",
+  "磁盘空间不足，无法完成上传": "Not enough disk space to complete the upload",
   "请输入有效的绝对路径（如 D:\\MyWallpapers 或 /data/wallpapers）": "Enter a valid absolute path (e.g. D:\\MyWallpapers or /data/wallpapers)",
   "无法在该路径创建目录（权限不足或路径被占用）": "Cannot create a directory at that path (permission denied or path in use)",
   "字体集文件必须是一个 JSON 对象": "Font set file must be a JSON object",

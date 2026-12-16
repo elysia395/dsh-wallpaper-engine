@@ -234,6 +234,21 @@ try {
     })()`);
     check(tag + ' 模态命中与fixed包含块', state.hit === 'modal-close' && state.left.z === 'auto' && state.left.blur === 'none' && Math.abs(state.rect.x - (width * .38 + 12)) < 1 && state.focus === 'modal-close', state);
     check(tag + ' 左栏默认关：不认领所有权且仅右栏plate（玻璃开关关=原生外观）', state.plates === 1 && !await evaluate(`document.querySelector('#left').hasAttribute('data-we-surface-runtime')`), state);
+    // #532 S2-1：在真实 Chromium 合成样式上验证降霜门 —— 无门时右栏 plate 是磨砂，
+    // 门写上是 none，摘门后原样恢复；右栏面板自己的染色底不随门变化。
+    const rightBlurYieldState = await evaluate(`(() => {
+      const plate=document.querySelector('[data-we-surface-plate="right-sidebar"]'),panel=document.querySelector('#right');
+      const before=getComputedStyle(plate).backdropFilter,bgBefore=getComputedStyle(panel).backgroundColor;
+      document.body.setAttribute('data-we-right-blur-yield','on');
+      const during=getComputedStyle(plate).backdropFilter,bgDuring=getComputedStyle(panel).backgroundColor;
+      document.body.removeAttribute('data-we-right-blur-yield');
+      return {before,during,restored:getComputedStyle(plate).backdropFilter,bgBefore,bgDuring};
+    })()`);
+    check(tag + ' #532 S2-1 降霜门：右栏 plate blur → none → 摘门恢复，面板染色底不变',
+      /blur\(14px\)/.test(rightBlurYieldState.before) && rightBlurYieldState.during === 'none'
+        && rightBlurYieldState.restored === rightBlurYieldState.before
+        && rightBlurYieldState.bgBefore === rightBlurYieldState.bgDuring,
+      rightBlurYieldState);
     // 宿主可能同时保留另一份“在布局里但未展开”的右栏面板（fullscreen/push 或旧会话）；
     // 当前展开的那份仍必须被认领，不能被 rightLive.length !== 1 整体否掉。
     await evaluate(`(() => {

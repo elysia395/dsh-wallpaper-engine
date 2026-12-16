@@ -433,10 +433,11 @@ function weComponentVisibleOf(components, name) {
   // 这一层保留"空态提前返回 + 唯一的节外壳"，把**节里的内容**按块分给子渲染器；
   // "有哪几块、什么顺序"一眼可读（细锚按真渲染的**控件标签有序序列**钉住，见 verify-scene-live）。
   function renderEffectsTab(ctx) {
-    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface } = ctx;
+    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield } = ctx;
     const sidebarSurface = surface === "sidebar";
+    const transcodeDisabled = !uploadLimitIsDefault(sel.uploadMaxBytes);
     if (!sel.id) {
-      return React.createElement("div", { className: "we-picker__empty" },
+      const emptyNode = React.createElement("div", { className: "we-picker__empty" },
         React.createElement("span", { className: "we-picker__empty-title" }, weT("还没有启用壁纸")),
         React.createElement("span", { className: "we-picker__hint" },
           weT("选择一款壁纸后，可在这里调整模糊、亮度、适配、倍速等效果")),
@@ -446,6 +447,19 @@ function weComponentVisibleOf(components, name) {
           onClick: sidebarSurface ? onPickWallpaper : onOpenPicker,
         }, sidebarSurface ? weT("去挑一张 ›") : weT("选择壁纸")),
       );
+      // 上传上限不依赖当前壁纸：播放页空态仍把入口留在实时渲染的高级折叠里，
+      // 否则全新配置需要先放一张 ≤512MB 的壁纸才能调档，反而卡住首次长视频上传。
+      const uploadLimitFold = renderEffectsUploadLimitFold(ctx);
+      return uploadLimitFold
+        ? React.createElement(React.Fragment, null,
+          emptyNode,
+          React.createElement("div", { className: "we-picker__section", key: "fx-live" },
+            React.createElement("div", { className: "we-picker__section-head" },
+              React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
+            ),
+            uploadLimitFold,
+          ))
+        : emptyNode;
     }
     const playbackSections = wePanelSectionsOf("playback");
     const fitSec = playbackSections.find((s) => s.id === "wallpaper-fit");
@@ -470,15 +484,34 @@ function weComponentVisibleOf(components, name) {
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("播放与节能")),
         ),
-        rateSec && sel.type === "video" ? rateSec.render(ctx) : null,
+        rateSec && sel.type === "video" ? rateSec.render({ ...ctx, transcodeDisabled }) : null,
         typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
           key: "fx-pause-hidden",
           hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
         }),
-        typeof ctx.onPauseOnBlur === "function" && switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
-          key: "fx-pause-blur",
-          hint: weT("切到其他应用时暂停渲染"),
+        // 失焦档按适配目标显隐：原生浏览器目标才真的会被判定为遮挡暂停；桌面壳失焦
+        // 时壁纸通常仍整块可见，暂停会定格画面 ⇒ 只在能力矩阵允许时给出开关，否则说明原因。
+        typeof ctx.onPauseOnBlur === "function" && (adapterCaps().blurPause
+          ? switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
+            key: "fx-pause-blur",
+            hint: weT("切到其他应用时暂停渲染"),
+          })
+          : React.createElement("div", { className: "we-picker__hint", key: "fx-pause-blur-note" },
+            weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
+              note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
+            }))),
+        typeof ctx.onPauseOnBattery === "function" && switchRow(weT("使用电池时暂停"), sel.pauseOnBattery === true, ctx.onPauseOnBattery, {
+          key: "fx-pause-battery",
         }),
+        typeof onLiveGlassBlurYield === "function" && switchRow(
+          weT("实时壁纸播放时停用右栏模糊"),
+          sel.liveGlassBlurYield === true,
+          onLiveGlassBlurYield,
+          {
+            key: "fx-live-glass-blur-yield",
+            hint: weT("默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复"),
+          },
+        ),
       ),
       renderEffectsLiveSection(ctx),
       renderEffectsSourceSection(ctx),
@@ -491,7 +524,6 @@ function weComponentVisibleOf(components, name) {
   function renderAdvancedTab(ctx) {
     const { } = ctx;
     return React.createElement(React.Fragment, null,
-      renderAdvancedPowerSection(ctx),
       renderAdvancedCacheSection(ctx),
       // ── 界面与兼容卡片：常用布局开关置顶，低频的兼容/适配器/诊断收进默认折叠抽屉 ──
       React.createElement("div", { className: "we-picker__section", key: "adv-compat" },

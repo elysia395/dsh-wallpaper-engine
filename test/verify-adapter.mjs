@@ -381,7 +381,7 @@ check('失焦档按能力矩阵显隐（面板行被 blurPause 门控）',
   // 行文案走 weT（中文原文即键）—— 判据认"门控 + 该行仍在"的形态，不认裸字面量。
   // ⚠️ 此前还多一条 `includes('「窗口失焦时暂停」只在原生浏览器目标下提供')` —— 那是**提示文案**，
   //    属被撤除的散文判定（ADR-0007）；门控本身由上面这条钉住。
-  /blurPause\s*&&\s*switchRow\(\s*weT\("窗口失焦时暂停"\)/.test(stripComments(tabsSrc)),
+  /adapterCaps\(\)\.blurPause\s*\?\s*switchRow\(\s*weT\("窗口失焦时暂停"\)/.test(stripComments(tabsSrc)),
   'panel blur gate');
 check('渲染层：occlusion 的失焦档也走能力矩阵（面板隐藏 + 判定跳过两腿都在）',
   clientSrc.includes('adapterCaps().blurPause && selection.pauseOnBlur'));

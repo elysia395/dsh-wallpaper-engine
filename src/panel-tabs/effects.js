@@ -71,9 +71,71 @@
     );
   }
 
+  /**
+   * 长视频的「单文件上限」：低频设置，收进「播放 → 实时渲染 → 渲染高级参数」，
+   * 不再占据壁纸库的自定义壁纸区。只出现在设置页（侧栏档不画）；handler 由主包 ctx 注入。
+   * 哪怕当前没有启用壁纸也保留入口（见 renderEffectsTab 的空态），否则首次上传大文件会无处调档。
+   */
+  function renderEffectsUploadLimitSection(ctx) {
+    const { sel, onUploadMaxBytes, surface } = ctx;
+    if (surface === "sidebar" || typeof onUploadMaxBytes !== "function") return null;
+    const limits = UPLOAD_LIMIT_VALUES;
+    const currentBytes = uploadLimitOf(sel.uploadMaxBytes);
+    return React.createElement("div", { className: "we-picker__ctl", key: "upload-max-bytes" },
+      ctlText(weT("单文件上限"),
+        currentBytes === limits[0]
+          ? weT("抽帧转码可用；单个视频超过上限时会被拒绝")
+          : weT("大文件档已停用抽帧转码；切回 512MB 档后恢复原设置")),
+      React.createElement("select", {
+        className: "we-picker__select",
+        value: String(currentBytes),
+        disabled: sel.uploading === true,
+        title: weT("选择更大的档位会停用帧率上限的抽帧转码；超限文件不可选，但不会被删除"),
+        "aria-label": weT("单文件上限"),
+        onChange: (e) => {
+          const next = Number(e.target.value);
+          if (limits.includes(next)) onUploadMaxBytes(next);
+        },
+      }, limits.map((bytes) => React.createElement("option", { key: String(bytes), value: String(bytes) },
+        bytes === limits[0]
+          ? weT("{limit}（默认）", { limit: uploadLimitLabel(bytes) })
+          : uploadLimitLabel(bytes)))),
+    );
+  }
+
+  /** 只含上传上限的「渲染高级参数」折叠（无实时渲染参数时 / 空态仍可调档）。 */
+  function renderEffectsUploadLimitFold(ctx) {
+    const row = renderEffectsUploadLimitSection(ctx);
+    if (!row) return null;
+    return React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
+      React.createElement("summary", null, weT("渲染高级参数")),
+      React.createElement("div", { className: "we-picker__adv-fold-body" }, row),
+    );
+  }
+
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, sel } = ctx;
-    if (sel.type !== "scene" && sel.type !== "web") return null;
+    const { onLiveBootDelay, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
+    // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
+    // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
+    const startPausedRow = typeof onStartPaused === "function" && switchRow(weT("启动时暂停"), sel.startPaused === true, onStartPaused, {
+      key: "start-paused",
+      hint: weT("重启后从暂停开始"),
+      tooltip: weT("开启后每次重启 DSH 都从暂停状态开始（即使退出前正在播放）；已选壁纸与其他设置保留，点「播放」即可继续。关闭则维持启动即播放。"),
+    });
+    const liveCapable = sel.type === "scene" || sel.type === "web";
+    const uploadLimitRow = renderEffectsUploadLimitSection(ctx);
+    if (!liveCapable) {
+      const uploadLimitFold = renderEffectsUploadLimitFold(ctx);
+      if (!startPausedRow && !uploadLimitFold) return null;
+      return React.createElement("div", { className: "we-picker__section", key: "fx-live" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
+        ),
+        startPausedRow,
+        uploadLimitFold,
+      );
+    }
     // 只用来改写这一行的 hint —— 检测到软渲染时说明「自动档压了什么」。
     // 面板可能在隔离台架里渲染（那里没有实时管线），所以按 typeof 兜底而不是直接调。
     const softRender = typeof liveSoftRenderProbeNow === "function" ? liveSoftRenderProbeNow() === true : false;
@@ -105,10 +167,11 @@
           ),
         ),
       ),
-      sel.sceneLive !== false && React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
+      startPausedRow,
+      (sel.sceneLive !== false || uploadLimitRow) && React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
         React.createElement("summary", null, weT("渲染高级参数")),
         React.createElement("div", { className: "we-picker__adv-fold-body" },
-          React.createElement("div", { className: "we-picker__ctl", key: "live-boot-delay" },
+          sel.sceneLive !== false && React.createElement("div", { className: "we-picker__ctl", key: "live-boot-delay" },
             ctlText(weT("启动最长等待时间")),
             React.createElement("div", { className: "we-picker__seg" },
               [0, 3, 5, 10].map((secs) =>
@@ -152,11 +215,29 @@
               React.createElement("option", { value: "1.5" }, "1.5×"),
             ),
           ),
+          // 抗锯齿（#550）：只在场景壁纸出现 —— 网页壁纸的画面在 iframe 里，引擎的 AA 对它没有意义。
+          // 四档单选不叠加（引擎语义），逐档说明写在选项文字里；off 是引擎默认，升级后画面不变。
+          sel.sceneLive !== false && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-anti-aliasing" },
+            ctlText(weT("抗锯齿"),
+              weT("FXAA 平滑所有边缘（含纹理 alpha 边）；MSAA 只平滑几何边缘，与 WE 的 MSAA 语义一致；HDR 场景或驱动不支持所选 MSAA 时自动回退 FXAA；单选不叠加"),
+              weT("默认关闭，与引擎默认一致。弱 GPU 上 FXAA 最省；MSAA 2× / 4× 的采样数更高、边缘更干净，代价是显存与填充率。显式选定的档不会被「自动画质」改掉，关掉「自动画质」可保住它与其他效果")),
+            React.createElement("select", {
+              className: "we-picker__select",
+              value: SCENE_ANTIALIASING_VALUES.includes(sel.sceneAntiAliasing) ? sel.sceneAntiAliasing : "off",
+              onChange: (e) => typeof onSceneAntiAliasing === "function" && onSceneAntiAliasing(e.target.value),
+            },
+              React.createElement("option", { value: "off" }, weT("关闭")),
+              React.createElement("option", { value: "fxaa" }, "FXAA · " + weT("平滑所有边缘")),
+              React.createElement("option", { value: "msaa2" }, "MSAA 2× · " + weT("只平滑几何边缘")),
+              React.createElement("option", { value: "msaa4" }, "MSAA 4× · " + weT("只平滑几何边缘")),
+            ),
+          ),
           sel.sceneLive !== false && hasLiveSrc && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, onSceneSoftRenderPause, {
             key: "scene-soft-render-pause",
             hint: weT("无 GPU 加速时留住最后一帧"),
             tooltip: weT("检测到系统在用软件渲染（SwiftShader / llvmpipe / 无 WebGL）时，首帧出来后暂停实时渲染，只留最后一帧当静态画面 —— 无 GPU 时继续实时渲染会把整页一起拖死。关掉则恢复旧行为（软渲染也照跑）；手动覆盖：地址加 ?we-softrender=0/1"),
           }),
+          uploadLimitRow,
         ),
       ),
     );
@@ -276,6 +357,7 @@ export {
   renderEffectsSlidersSection,
   renderEffectsFramingControls,
   renderEffectsScrimSection,
+  renderEffectsUploadLimitFold,
   renderEffectsLiveSection,
   renderEffectsSourceSection,
 };

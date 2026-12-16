@@ -467,7 +467,7 @@ function WallpaperPicker() {
   const settingsScrollerRef = React.useRef(null);
   const [canScrollDown, setCanScrollDown] = React.useState(false);
   // 设置窗口内容比可视区域高时，宿主滚动容器常不显滚动条且无下滚提示，
-  // 导致下方分组（如「系统 → 省电 → 启动时暂停」）完全不可见。
+  // 导致靠下的设置分组完全不可见。
   // 这里沿 .we-picker 向上寻找真实滚动容器，打上 data-we-settings-scroller="1"
   // 让可见滚动条样式生效，并在还有下方内容时展示可点击的底部下滚提示条。
   React.useEffect(() => {
@@ -647,6 +647,7 @@ function WallpaperPicker() {
     search: sel.search,
     ratingFilter: sel.contentRatingFilter,
     typeFilter: sel.typeFilter,
+    uploadMaxBytes: sel.uploadMaxBytes,
     folderFilter,
     folderWallpaperIds,
     orientationFilter: sel.orientationFilter,
@@ -728,7 +729,7 @@ function WallpaperPicker() {
       onToggleUiColorCustom, onUiColorElement,
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
       onGlassOpticsSurface,
-      onChatVeil, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
+      onChatVeil, onChatBottomClip, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
       onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
@@ -756,7 +757,7 @@ function WallpaperPicker() {
     if (activeTab === "playback") return React.createElement(React.Fragment, null,
       renderEffectsTab({
         setSetting, setTransient,
-        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onObjectFit, onOpenPicker, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, sel, setPickerOpener,
+        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, onUploadMaxBytes, sel, setPickerOpener,
       }),
       renderAudioTab({
         setSetting, setTransient,
@@ -776,13 +777,13 @@ function WallpaperPicker() {
       }),
       renderAdvancedTab({
         setSetting, setTransient,
-        onAdapterTarget, onEdgeCompatChange, onLayoutChange, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onToggleLiveDiag, onStartPaused, sel,
+        onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, sel,
         onStartEditCacheDir, onCancelEditCacheDir, onCacheDirDraft,
         onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
       }),
     );
     return renderWallpaperTab({
-      setSetting, setTransient,
+      setSetting, setTransient, uploadLimitOf, uploadLimitLabel,
       INTERVALS, armedConfirm: sel.armedConfirm, cdMode, current, editing, editorPageView, group, groups, isLiveScene, onArmConfirm: armConfirm, onArmDeleteGroup, onCancelEditUploadDir, onCancelEditWeAssetsDir, onClear, onDeleteGroup, onDisarmConfirm: disarmConfirm, onEditInterval, onEditName, onEditOrder, onEditTrigger, onGroupChange, onGroupTrigger, onRotationLiveInterval, onPictureSlideSeconds, onOpenPicker, onOpenPickerDraft, onRefresh, onStartEditUploadDir, onStartEditWeAssetsDir, onSwitchTransition, onSwitchTransitionDir, onSwitchTransitionSpeed, onToggleAudio, onTogglePlay, onTogglePropsPanel, onToggleRotation, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, pagerRow, playableCount, playableList, playbackLive, propsPanelOpen, renderUserPropsPanel, sel, setPickerOpener, uploadedList,
     });
   };

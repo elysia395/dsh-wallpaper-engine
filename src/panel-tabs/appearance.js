@@ -9,6 +9,7 @@
     const {
       onResetModule, sel, surface,
       onChatVeil,
+      onChatBottomClip,
       onThemeMode,
       onGlassScheme,
       onGlassSettingsCardsClear, onGlassSettingsWindowClear,
@@ -104,6 +105,14 @@
           tooltip: weT("给对话区（含正文）铺一层主题底色的薄纱，壁纸只透出一部分：调高更清楚、颜色更均；0 = 完全透出壁纸（现状）。参考 Prismux 的做法——常驻一层可调的纱，比给文字加描边均匀，也不会出现整块突变的边缘。"),
         },
       ),
+    ),
+    // 对话正文底部裁切（#541）：与主题模式/玻璃门无关——只要壁纸开启就生效；单独成卡，
+    // 不放在会随 Beta 锁定而带红框的主题模式卡里，避免开关被误读成随主题失效。
+    showMode && React.createElement("div", { className: "we-picker__section", key: "chat-bottom-clip-section" },
+      switchRow(weT("对话底部裁切"), sel.chatBottomClip !== false, onChatBottomClip, {
+        hint: weT("壁纸开启时，滚动正文在输入框上方截断"),
+        tooltip: weT("开启（默认）：把对话正文的底边裁到输入框顶沿，历史消息不会盖住输入卡与底栏。关闭：不做底部裁切，正文可能滚到输入框背后显示。"),
+      }),
     ),
     // ── 卡 2：思考态动图（1:1 Prismux ThinkingIndicatorCard）──
     showThinking && typeof ThinkingIndicatorCard === "function" && React.createElement(ThinkingIndicatorCard, {

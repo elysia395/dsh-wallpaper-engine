@@ -85,6 +85,7 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-left-sidebar-square", "data-we-right-sidebar-square",
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
+  "data-we-right-blur-yield",
   "data-we-floater-solid", "data-we-glass-fallback",
   // 区域层 v10：三个"值关面"的真原生门控（disposeGlassLayer 成对撤除）
   "data-we-off-floaters", "data-we-off-thinking-trigger", "data-we-off-capsule",
@@ -950,7 +951,7 @@ function groupWallpapers(group) {
   return group.wallpaperIds
     .map((id) => byId.get(id))
     .filter((w) => w
-      && isRotationEligible(w, selection.contentRatingFilter)
+      && isRotationEligible(w, selection.contentRatingFilter, selection.uploadMaxBytes)
       && !isHiddenWallpaper(w.id, selection.hiddenIds));
 }
 
@@ -965,6 +966,7 @@ function rotationCandidates() {
   const list = selection.inventory.wallpapers;
   const rating = selection.contentRatingFilter;
   const hidden = selection.hiddenIds;
+  const uploadMaxBytes = selection.uploadMaxBytes;
   const groupIds = group && Array.isArray(group.wallpaperIds) ? group.wallpaperIds : null;
   const c = rotationCandidatesCache;
   if (c
@@ -973,12 +975,13 @@ function rotationCandidates() {
     && c.list === list
     && c.rating === rating
     && c.hidden === hidden
+    && c.uploadMaxBytes === uploadMaxBytes
     && c.hiddenLen === (hidden ? hidden.length : 0)) {
     return c.value;
   }
   const value = groupWallpapers(group);
   rotationCandidatesCache = {
-    group, groupIds, list, rating, hidden, hiddenLen: hidden ? hidden.length : 0, value,
+    group, groupIds, list, rating, hidden, uploadMaxBytes, hiddenLen: hidden ? hidden.length : 0, value,
   };
   return value;
 }
@@ -1813,6 +1816,12 @@ function onThinkingMode(mode) {
 }
 function onTableReadability(e) {
   setSetting("tableReadability", e.target.checked);
+  emit();
+}
+// 对话正文底部裁切（#541；默认开）：关闭会卸载裁切运行时并恢复原内联 clip-path，
+// 正文因此可能重新滚到输入卡与底栏背后。与玻璃/主题模式无关，壁纸开启时都生效。
+function onChatBottomClip(e) {
+  setSetting("chatBottomClip", e.target.checked);
   emit();
 }
 // 胶囊雾化（行内代码 / 新会话 / 导航按钮）：与 thinkingGlass 同族 —— 消费它的规则

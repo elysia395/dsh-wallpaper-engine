@@ -401,6 +401,8 @@ const WE_I18N_EN_GLASS = {
   "遮挡 / 最小化自动暂停": "Auto-pause when occluded or minimized",
   "窗口被遮挡或最小化时立即 0 FPS 挂起": "Immediately suspend to 0 FPS when window is hidden or minimized",
   "切到其他应用时暂停渲染": "Pause rendering when switching to another app",
+  "实时壁纸播放时停用右栏模糊": "Disable right-sidebar blur during live wallpaper playback",
+  "默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复": "Off by default to keep frosted glass. On trades frosting for GPU savings while a live wallpaper is actually playing; blur returns when paused or static.",
   "声音控制": "Audio Control",
   "关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%": "Off = mute (keeps volume) · raises 0% volume to 50% on enable",
   "恢复默认颜色": "Reset to default color",
@@ -505,6 +507,9 @@ const WE_I18N_EN_GLASS = {
   "保真度": "Fidelity",
   "底色": "Base color",
   "底色：行内代码 / 滚动条；雾化：新会话 / 加载更早 / 回到底部": "Tint: inline code / scrollbar; blur: new session / load older / back to bottom",
+  "对话底部裁切": "Clip conversation at composer",
+  "壁纸开启时，滚动正文在输入框上方截断": "With a wallpaper active, clip scrolling chat content above the composer",
+  "开启（默认）：把对话正文的底边裁到输入框顶沿，历史消息不会盖住输入卡与底栏。关闭：不做底部裁切，正文可能滚到输入框背后显示。": "On (default): clip the conversation bottom at the composer top so history cannot cover the input card or status dock. Off: no bottom clipping; messages may scroll behind the composer.",
 };
 
 export { WE_I18N_EN_GLASS };

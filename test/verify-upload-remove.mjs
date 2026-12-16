@@ -15,7 +15,7 @@
  *
  * Usage: node test/verify-upload-remove.mjs
  */
-import { existsSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statfsSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
@@ -26,6 +26,7 @@ import { resolveUploadFile, createUploadDirKit } from '../lib/upload-dir.js';
 import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
 import { extOf } from '../lib/fs-paths.js';
 import { inspectWorkdirBeforeInstall } from '../lib/download-manager.js';
+import { uploadLimitOf } from '../lib/settings-schema.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'upload-remove-guard');
@@ -36,6 +37,7 @@ function freshUploadDir() {
   seq += 1;
   const base = join(ISO, 'case-' + seq);
   const uploads = join(base, 'uploads');
+  rmSync(base, { recursive: true, force: true });
   mkdirSync(uploads, { recursive: true });
   return { base, uploads };
 }
@@ -161,8 +163,9 @@ const jsonOf = (r) => { try { return JSON.parse(r.body); } catch { return null; 
 // ── ④ 上传接口：首块魔数必须与声明的 Content-Type 一致（VULN-06）────────────────
 const UPLOAD_EXT = { 'video/mp4': 'mp4', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
-/** 起一份真 /upload 路由，返回 post(bytes, contentType) → { status, body }。 */
-function bootUploadRoute(uploads) {
+/** 起一份真 /upload 路由，返回 post(bytes, contentType, reqOpts?) → { status, body }。 */
+function bootUploadRoute(uploads, policy = {}) {
+  const settings = { uploadMaxBytes: policy.raw !== undefined ? policy.raw : (policy.max || 512 * 1024 * 1024) };
   const handlers = new Map();
   const webServer = {
     register(def) { handlers.set(def.path, def.handler); return () => handlers.delete(def.path); },
@@ -185,10 +188,12 @@ function bootUploadRoute(uploads) {
     armBodyIdleTimeout: () => {},
     lingerClose: () => {},
     http: { bodyReader },
+    readConfig: () => ({ settings }),
+    uploadLimitOf,
   });
   const handler = handlers.get('/wallpaper-engine/upload');
   if (typeof handler !== 'function') throw new Error('未注册 /upload 路由');
-  return (bytes, contentType) => new Promise((resolve) => {
+  return (bytes, contentType, reqOpts = {}) => new Promise((resolve) => {
     const res = {
       statusCode: 200,
       headers: {},
@@ -199,6 +204,7 @@ function bootUploadRoute(uploads) {
     req.method = 'POST';
     req.url = '/wallpaper-engine/upload?title=t';
     req.headers = { 'content-type': contentType };
+    if (reqOpts.declaredLength !== undefined) req.headers['content-length'] = String(reqOpts.declaredLength);
     handler(req, res);
   });
 }
@@ -231,6 +237,47 @@ const tmpLeftovers = (uploads) => readdirSync(uploads).filter((n) => n.endsWith(
   // 清理挂在写流的 'close' 上（Windows 上「打开中的文件」删不掉，必须等句柄释放）⇒ 等一拍再断言。
   await new Promise((r) => { setTimeout(r, 300); });
   check('被拒的上传不留 .tmp 残留', tmpLeftovers(uploads).length === 0, tmpLeftovers(uploads).join(','));
+}
+
+// ── ④b 单文件上限档位：默认 512MiB；1/4/16GiB 由设置动态放大，非合法值回落默认 ───────
+{
+  const { uploads } = freshUploadDir();
+  const png = Buffer.concat([PNG_HEAD, Buffer.alloc(16, 1)]);
+  const MiB = 1024 * 1024;
+  const G = 1024 * 1024 * 1024;
+  const atLimit = (max, declared) => bootUploadRoute(uploads, { max })(png, 'image/png', { declaredLength: declared });
+
+  const oldLimit = await atLimit(512 * MiB, 600 * MiB);
+  check('默认 512MiB 档：Content-Length 超限 ⇒ 413 旧文案，且在落盘前拒绝',
+    oldLimit.status === 413 && oldLimit.body.includes('文件过大（上限 512MB）')
+      && readdirSync(uploads).filter((n) => n.startsWith('up-') || n.endsWith('.tmp')).length === 0,
+    oldLimit.body);
+  const oneG = await atLimit(1 * G, 600 * MiB);
+  let freeBytes = null;
+  try {
+    const fsInfo = statfsSync(uploads);
+    freeBytes = Number(fsInfo.bavail ?? fsInfo.bfree) * Number(fsInfo.bsize);
+  } catch { /* 与路由同口径：读不到余量就不启用额外闸门 */ }
+  // 真盘余量在窄 CI 机器上可能不够「600MiB 声明量 + 256MiB 固定预留」：不把环境不足误报为功能失败。
+  // 走不同档位仍能确定性验证上限（上/下界断言与 512→1GiB 的文案都已由前置/超限用例覆盖）。
+  if (freeBytes === null || freeBytes >= 600 * MiB + 256 * MiB) {
+    check('1GiB 档：同一 600MiB 文件通过上限检查并允许写入', oneG.status === 200, oneG.body);
+  } else {
+    check('1GiB 档（窄磁盘前提）：同一样本按磁盘余量保护返回 507，而不是功能误判',
+      oneG.status === 507 && oneG.body.includes('磁盘空间不足'), oneG.body);
+  }
+  const oneGOver = await atLimit(1 * G, 1 * G + 1);
+  check('1GiB 档：超过 1GiB ⇒ 413 且文案写 1GB（不是写死 512MB）',
+    oneGOver.status === 413 && oneGOver.body.includes('文件过大（上限 1GB）'), oneGOver.body);
+  const fourGOver = await atLimit(4 * G, 4 * G + 1);
+  check('4GiB 档：超过 ⇒ 413 且文案写 4GB',
+    fourGOver.status === 413 && fourGOver.body.includes('文件过大（上限 4GB）'), fourGOver.body);
+  const sixteenGOver = await atLimit(16 * G, 16 * G + 1);
+  check('16GiB 档：超过 ⇒ 413 且文案写 16GB',
+    sixteenGOver.status === 413 && sixteenGOver.body.includes('文件过大（上限 16GB）'), sixteenGOver.body);
+  const invalid = await bootUploadRoute(uploads, { raw: 3 * G })(png, 'image/png', { declaredLength: 600 * MiB });
+  check('配置被篡改成非法档位：服务端按默认 512MiB 拒绝（不信任客户端设置）',
+    invalid.status === 413 && invalid.body.includes('文件过大（上限 512MB）'), invalid.body);
 }
 
 // ── ⑤ 工坊下载落盘前整包安检（VULN-03）──────────────────────────────────────
@@ -304,6 +351,8 @@ const tmpLeftovers = (uploads) => readdirSync(uploads).filter((n) => n.endsWith(
       && !listed.some((x) => x.previewAbs && String(x.previewAbs).includes('secret.txt')), ids);
   check('同目录内的合法工程照常登记',
     listed.some((x) => x.id === 'up-dir-103' && String(x.fileAbs).endsWith('clip.mp4')), ids);
+  check('上传目录枚举给视频带真实字节数（库存据此按当前上限禁选）',
+    listed.find((x) => x.id === 'up-dir-103').bytes === 64);
 }
 
 console.log('\n' + (stats.failed === 0 ? '✅ ' : '❌ ') + 'verify-upload-remove: ' + stats.passed + ' passed, ' + stats.failed + ' failed');

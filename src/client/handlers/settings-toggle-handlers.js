@@ -190,13 +190,49 @@ function onSceneRenderDpr(v) {
   setSetting("sceneRenderDpr", [0.75, 1, 1.5].includes(n) ? n : 1);
   syncLayers(); emit();
 }
+// 抗锯齿档（off / fxaa / msaa2 / msaa4）：值进渲染页 URL（`aa=`）⇒ 必须重建层。
+// 白名单来自 schema 的 SCENE_ANTIALIASING_VALUES（与引擎 AntiAliasingMode 同集）；
+// 未知值回落 off —— 与渲染页的回落口径一致，写脏值不会让画面停在一个引擎不认的档。
+function onSceneAntiAliasing(v) {
+  setSetting("sceneAntiAliasing", SCENE_ANTIALIASING_VALUES.includes(v) ? v : "off");
+  syncLayers(); emit();
+}
 function onPlaybackRate(rate) { setSetting("playbackRate", rate); emit(); }
 function onFpsCap(cap) {
+  // 大文件档停用抽帧转码：保留 fpsCap 原值供切回 512MB 后恢复，但不接受新请求。
+  if (!uploadLimitIsDefault(selection.uploadMaxBytes)) { emit(); return; }
   // 用户主动改上限：这一轮抽帧升级允许当场换源（自动触发的那一轮不允许，见 upgradeByUser）。
   try { noteFpsCapChange(); } catch { /* ignore */ }
   setSetting("fpsCap", cap);
   refreshMediaInfo(true);
   emit();
+}
+// 单文件上限：固定字节档位。大文件档放大上传入口并停用整片抽帧转码；
+// fpsCap 设置本身原样保留，切回 512MB 后自然恢复。降低档位只禁止超限壁纸选择，不删文件。
+async function onUploadMaxBytes(bytes) {
+  const next = Number(bytes);
+  if (!UPLOAD_LIMIT_VALUES.includes(next) || selection.uploadMaxBytes === next) return;
+  setSetting("uploadMaxBytes", next);
+  // 盘上的值才是宿主路由的判据：立即落盘并等这一轮（含已排队的下一轮）PUT 完成。
+  // 不能只发不等 —— 切回 512MB 时 /media-info、/transcoded 会抢在 PUT 前撞旧档位的 409 门控。
+  let persisted = null;
+  try { if (typeof flushPersist === "function") persisted = flushPersist(); } catch { /* 下一次写盘仍会带上新档位 */ }
+  if (!uploadLimitIsDefault(next)) {
+    try { abortTranscodeUpgrade(); } catch { /* ignore */ }
+    if (typeof disableVideoTranscodeState === "function") disableVideoTranscodeState();
+    try {
+      const layer = document.getElementById(LAYER_ID);
+      const video = layer && layer.querySelector && layer.querySelector("video");
+      if (video && video.dataset && video.dataset.weTranscoded) revertTranscodedVideo(video);
+    } catch { /* ignore */ }
+    // 收禁立即反映到 UI；恢复方向必须等盘上的档位也回到 512MB 才 emit，避免提前触发转码。
+    emit();
+  }
+  if (persisted && typeof persisted.then === "function") { try { await persisted; } catch { /* ignore */ } }
+  // 会重算选择：当前视频若超过新上限会被拦下并留下 blockedNote；同时 applyEffects/emit
+  // 让转码策略生效：禁用时取消在途 ffmpeg；切回默认时按保留的 fpsCap 重试（此时新档位已落盘）。
+  if (typeof revalidateSelection === "function") revalidateSelection();
+  else emit();
 }
 function onFlip(e) { setSetting("flip", e.target.checked); emit(); }
 function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(); }
@@ -204,6 +240,8 @@ function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emi
 function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
 function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
+// 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
+function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
 // ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──

@@ -255,6 +255,8 @@
     "onRecaptureGpuFrame", "onRefreshFrame",
     // 帧率上限（抽帧转码）那行带 `!sidebarSurface` 门 ⇒ 侧栏档不画它，处理器进占位器。
     "onFpsCap",
+    // 单文件上限同样只在设置页（播放 → 实时渲染 → 渲染高级参数）；侧栏档不画，处理器占位。
+    "onUploadMaxBytes",
   ];
   // 占位器只建一次（每帧重建 25 个 Proxy 纯属浪费；它们是常量、可跨渲染共用）。
   let qpSettingsOnlyCtx = null;
@@ -581,7 +583,7 @@
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
       onResetModule,
-      onAccent, onScrim, onChatVeil, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
+      onAccent, onScrim, onChatVeil, onChatBottomClip, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
       // 侧边栏圆角（外观 → 侧边栏圆角）：侧栏档也画这一节 ⇒ 处理器走真值（不是占位器）
       onSidebarCornerRadius, onSidebarCornerSquare,
       onCaretColor, onSidebarFollowGlobal, onThinkingMode, onTableReadability, onTextShadow,
@@ -631,9 +633,12 @@
           onScrim, onChatVeil, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
-          onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
+          onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
           onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
           onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
+          onLiveGlassBlurYield: typeof onLiveGlassBlurYield === "function" ? onLiveGlassBlurYield : undefined,
+          onPauseOnBattery: typeof onPauseOnBattery === "function" ? onPauseOnBattery : undefined,
+          onStartPaused: typeof onStartPaused === "function" ? onStartPaused : undefined,
           onOpenPicker, setPickerOpener,
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),

@@ -65,6 +65,9 @@ function prepareSceneLiveStage(w, prep, onReady, onFail) {
     sceneLiveFps: selection.sceneLiveFps,
     sceneLive: selection.sceneLive,
     sceneLiveFailures: selection.sceneLiveFailures, sceneAutoQuality: selection.sceneAutoQuality,
+    // 抗锯齿档同样要带（#550）：探测页会被**整节点领养**进新层、不重载 ⇒ 少这一格就会
+    // 「预热的渲染页按 off 跑、冷建的按用户档跑」，表现为开关有时生效有时不生效。
+    sceneAntiAliasing: selection.sceneAntiAliasing,
   };
   if (!liveRenderEnabled(probeSel)) { onFail(); return; }
   const div = document.createElement("div");
@@ -295,7 +298,7 @@ function applySelection(id, opts) {
   const w = selection.inventory.wallpapers.find((x) => x.id === selection.id);
   // 判定来自 src/picker/picker-model.js：过滤档与隐藏集合从调用点显式传入（模型不读 selection）。
   // 闸门是 keepPlayingWallpaper（分级拦播放；类型档只筛列表/轮播候选，不碰正在应用的壁纸）。
-  if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter)) {
+  if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter, selection.uploadMaxBytes)) {
     // 被过滤条件排除 / 条目消失时必须留下可读原因，见 selectionBlockedNote。
     selection.blockedNote = selectionBlockedNote(w);
     selection.url = null;

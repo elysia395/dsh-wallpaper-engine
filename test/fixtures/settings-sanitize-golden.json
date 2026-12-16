@@ -224,7 +224,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -440,7 +444,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -674,7 +682,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": "__null__"
     },
@@ -909,7 +921,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": "__null__"
     },
@@ -1144,7 +1160,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": "__null__"
     },
@@ -1371,7 +1391,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -1587,7 +1611,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -1870,7 +1898,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -2086,7 +2118,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -2414,7 +2450,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -2630,7 +2670,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -2857,7 +2901,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -3073,7 +3121,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -3314,7 +3366,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -3530,7 +3586,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -3771,7 +3831,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -3987,7 +4051,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -4215,7 +4283,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -4431,7 +4503,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -4664,7 +4740,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -4880,7 +4960,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -5110,7 +5194,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -5326,7 +5414,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -5563,7 +5655,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -5779,7 +5875,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -6081,7 +6181,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -6322,7 +6426,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -6548,7 +6656,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -6764,7 +6876,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -6990,7 +7106,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "wallpaper-42",
@@ -7206,7 +7326,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     },
     {
@@ -7433,7 +7557,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       },
       "host": {
         "id": "",
@@ -7649,7 +7777,11 @@
         "glassBetaStatusDock": true,
         "glassSettingsCardsClear": false,
         "glassSettingsWindowClear": false,
-        "glassScheme": "dark"
+        "glassScheme": "dark",
+        "chatBottomClip": true,
+        "liveGlassBlurYield": false,
+        "sceneAntiAliasing": "off",
+        "uploadMaxBytes": 536870912
       }
     }
   ]
