@@ -24,8 +24,7 @@ const CSS_SEASONAL = `
     overflow: visible !important;
     isolation: isolate;
   }
-  [data-composer-card]:has(> [data-pmx-seasonal-frame-host="1"]) > :not([data-pmx-seasonal-frame-host="1"]):not([data-pmx-seasonal-host="1"]):not([data-pmx-mascot-host="1"]):not(.dsh-browser-seat-wrap) {
-    position: relative;
+  [data-composer-card]:has(> [data-pmx-seasonal-frame-host="1"]) > :not([data-pmx-seasonal-frame-host="1"]):not([data-pmx-seasonal-host="1"]):not([data-pmx-mascot-host="1"]):not(.dsh-browser-seat-wrap):not([data-composer-overlay]) {
     z-index: 1;
   }
   .we-pmx-seasonal-frame-host {

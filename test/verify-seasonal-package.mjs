@@ -370,6 +370,13 @@ assert.equal(typeof seasonalPanelRender, 'function');
   assert.ok(combinedOverlay.includes('data-pmx-seasonal-prop-button'),
     'props-only 模式下仍必须渲染屋檐互动道具按钮');
   hooks6[0].h.dispose();
+
+  // 回归保护：seasonal CSS 不得覆盖 [data-composer-card] 内 position:absolute 子节点（如 [data-composer-overlay]）的定位，防止撑出额外 flex gap 顶高输入框
+  const seasonalCss = readFileSync(new URL('../packages/seasonal/src/seasonal/css.js', import.meta.url), 'utf8');
+  const cardChildRule = seasonalCss.match(/\[data-composer-card\]:has\([^)]*data-pmx-seasonal-frame-host="1"\]\)\s*>\s*:not[^}]*\}/);
+  assert.ok(cardChildRule, '必须保留 [data-composer-card] 子节点层叠规则');
+  assert.ok(!/position\s*:\s*relative/.test(cardChildRule[0]) && cardChildRule[0].includes(':not([data-composer-overlay])'),
+    'seasonal 规则不得强制设置 position: relative 或命中 [data-composer-overlay]，避免将 height:0 绝对定位锚点拉入 flex 流撑高对话框');
 }
 
 hooks[0].h.dispose();
