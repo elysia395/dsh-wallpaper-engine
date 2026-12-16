@@ -37,7 +37,7 @@
 | 18 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:255 | async 箭头 | disposers base readFontSetId | 4 |
 | 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:498 | async 箭头 | disposers base http | 3 |
 | 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
-| 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:50 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 4 |
+| 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:50 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
 | 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:54 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 6 |
 | 23 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:86 | 箭头 | disposers base | 2 |
 | 24 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:96 | 箭头 | disposers base | 2 |
