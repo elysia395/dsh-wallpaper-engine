@@ -204,6 +204,8 @@ function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emi
 function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
 function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
+// 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
+function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
 // ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──

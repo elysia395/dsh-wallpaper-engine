@@ -319,7 +319,8 @@ function weDedupedStyle(raw) {
  *
  * 右栏的模糊由独立装饰叶的 backdrop-filter 承担；#532 的隔离测量显示，只要它在
  * 播放中的 4K 视频上方，GPU 成本就会抬一个台阶，去掉滤镜后回落，且缩小模糊半径
- * 没有同等效果。只在「用户要播 + 当前画面真的在出帧」时成立：
+ * 没有同等效果。只在「设置显式开启 + 用户要播 + 当前画面真的在出帧」时成立：
+ *   · liveGlassBlurYield：播放页「播放与节能」的专门开关，默认关（保留原磨砂）；
  *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
  *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
  *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
@@ -329,6 +330,7 @@ function weDedupedStyle(raw) {
  */
 function weRightSidebarBlurYields(selection) {
   const s = selection || {};
+  if (s.liveGlassBlurYield !== true) return false;
   if (s.playing !== true || !s.url) return false;
   if (s.type === "video") return s.videoPlaying === true;
   if (s.type === "scene") {
@@ -425,7 +427,7 @@ function applyGlassLayer() {
   // 开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
   const bootHold = glassBootHoldActive(selection) && !skinYield;
   applyGlass(selection, s, { bootHold });
-  // #532 S2-1：实时壁纸在播时只摘右侧栏装饰叶的 backdrop-filter（见
+  // #532 S2-1：开启 liveGlassBlurYield 且实时壁纸在播时，只摘右侧栏装饰叶的 backdrop-filter（见
   // weRightSidebarBlurYields / glass-css 的同名门控）。它只影响右侧这一块霜：
   // 可读性地板与染色仍在宿主面板自身上，左栏、静态壁纸、暂停态和软渲回退都不动。
   // 门必须随每次 emit 对时（videoPlaying / sceneLiveActive / 用户暂停都是瞬态）；

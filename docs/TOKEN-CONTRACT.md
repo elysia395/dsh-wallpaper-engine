@@ -48,10 +48,10 @@
 | 令牌 | 条数 | 门控 | 行号 | 消费者注记 |
 |---|---|---|---|---|
 | `--dsw-alias-bg-base` | 3 | 玻璃(1) + 壁纸(2) | src/styles/base.js:211, src/styles/base.js:214, src/styles/prismux.js:1042 | 页面基底 —— 壁纸可见性的关键前提（transparent） |
-| `--dsw-alias-bg-layer-1` | 21 | 玻璃(20) + 无门控(1) | src/styles/base.js:61, src/styles/panel.js:392, src/styles/panel.js:405, src/styles/prismux.js:1043, packages/glass/src/glass-css.js:114, packages/glass/src/glass-css.js:210, packages/glass/src/glass-css.js:308, packages/glass/src/glass-css.js:1567, packages/glass/src/glass-css.js:1636, packages/glass/src/glass-css.js:1646, packages/glass/src/glass-css.js:1679, packages/glass/src/glass-css.js:1694, packages/glass/src/glass-css.js:1699, packages/glass/src/glass-css.js:1708, packages/glass/src/glass-css.js:1799, packages/glass/src/glass-css.js:1804, packages/glass/src/glass-css.js:1874, packages/glass/src/glass-css.js:1883, packages/glass/src/glass-css.js:1894, packages/glass/src/glass-css.js:2084, packages/glass/src/glass-css.js:2089 | 面板层次 1（宿主对话框/侧栏底）；better-sidebar 亦按它上色 |
-| `--dsw-alias-bg-layer-2` | 18 | 玻璃(18) | src/styles/panel.js:395, src/styles/panel.js:408, packages/glass/src/glass-css.js:117, packages/glass/src/glass-css.js:213, packages/glass/src/glass-css.js:309, packages/glass/src/glass-css.js:845, packages/glass/src/glass-css.js:1570, packages/glass/src/glass-css.js:1637, packages/glass/src/glass-css.js:1649, packages/glass/src/glass-css.js:1680, packages/glass/src/glass-css.js:1695, packages/glass/src/glass-css.js:1700, packages/glass/src/glass-css.js:1709, packages/glass/src/glass-css.js:1875, packages/glass/src/glass-css.js:1884, packages/glass/src/glass-css.js:1895, packages/glass/src/glass-css.js:2085, packages/glass/src/glass-css.js:2090 | 面板层次 2 |
-| `--dsw-alias-bg-layer-3` | 17 | 玻璃(17) | src/styles/panel.js:398, src/styles/panel.js:411, packages/glass/src/glass-css.js:120, packages/glass/src/glass-css.js:216, packages/glass/src/glass-css.js:310, packages/glass/src/glass-css.js:1573, packages/glass/src/glass-css.js:1638, packages/glass/src/glass-css.js:1652, packages/glass/src/glass-css.js:1681, packages/glass/src/glass-css.js:1696, packages/glass/src/glass-css.js:1701, packages/glass/src/glass-css.js:1710, packages/glass/src/glass-css.js:1876, packages/glass/src/glass-css.js:1885, packages/glass/src/glass-css.js:1896, packages/glass/src/glass-css.js:2086, packages/glass/src/glass-css.js:2091 | 面板层次 3 |
-| `--dsw-alias-bg-mask-1` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:209, packages/glass/src/glass-css.js:455, packages/glass/src/glass-css.js:1676 |  |
+| `--dsw-alias-bg-layer-1` | 21 | 玻璃(20) + 无门控(1) | src/styles/base.js:61, src/styles/panel.js:392, src/styles/panel.js:405, src/styles/prismux.js:1043, packages/glass/src/glass-css.js:114, packages/glass/src/glass-css.js:210, packages/glass/src/glass-css.js:308, packages/glass/src/glass-css.js:1569, packages/glass/src/glass-css.js:1638, packages/glass/src/glass-css.js:1648, packages/glass/src/glass-css.js:1681, packages/glass/src/glass-css.js:1696, packages/glass/src/glass-css.js:1701, packages/glass/src/glass-css.js:1710, packages/glass/src/glass-css.js:1801, packages/glass/src/glass-css.js:1806, packages/glass/src/glass-css.js:1876, packages/glass/src/glass-css.js:1885, packages/glass/src/glass-css.js:1896, packages/glass/src/glass-css.js:2086, packages/glass/src/glass-css.js:2091 | 面板层次 1（宿主对话框/侧栏底）；better-sidebar 亦按它上色 |
+| `--dsw-alias-bg-layer-2` | 18 | 玻璃(18) | src/styles/panel.js:395, src/styles/panel.js:408, packages/glass/src/glass-css.js:117, packages/glass/src/glass-css.js:213, packages/glass/src/glass-css.js:309, packages/glass/src/glass-css.js:845, packages/glass/src/glass-css.js:1572, packages/glass/src/glass-css.js:1639, packages/glass/src/glass-css.js:1651, packages/glass/src/glass-css.js:1682, packages/glass/src/glass-css.js:1697, packages/glass/src/glass-css.js:1702, packages/glass/src/glass-css.js:1711, packages/glass/src/glass-css.js:1877, packages/glass/src/glass-css.js:1886, packages/glass/src/glass-css.js:1897, packages/glass/src/glass-css.js:2087, packages/glass/src/glass-css.js:2092 | 面板层次 2 |
+| `--dsw-alias-bg-layer-3` | 17 | 玻璃(17) | src/styles/panel.js:398, src/styles/panel.js:411, packages/glass/src/glass-css.js:120, packages/glass/src/glass-css.js:216, packages/glass/src/glass-css.js:310, packages/glass/src/glass-css.js:1575, packages/glass/src/glass-css.js:1640, packages/glass/src/glass-css.js:1654, packages/glass/src/glass-css.js:1683, packages/glass/src/glass-css.js:1698, packages/glass/src/glass-css.js:1703, packages/glass/src/glass-css.js:1712, packages/glass/src/glass-css.js:1878, packages/glass/src/glass-css.js:1887, packages/glass/src/glass-css.js:1898, packages/glass/src/glass-css.js:2088, packages/glass/src/glass-css.js:2093 | 面板层次 3 |
+| `--dsw-alias-bg-mask-1` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:209, packages/glass/src/glass-css.js:455, packages/glass/src/glass-css.js:1678 |  |
 | `--dsw-alias-bg-module-platform` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:134, packages/glass/src/glass-css.js:226 |  |
 | `--dsw-alias-bg-multi-select` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:137, packages/glass/src/glass-css.js:229 |  |
 | `--dsw-alias-bg-overlay` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:131, packages/glass/src/glass-css.js:223 | 弹层/浮出层底（全表面玻璃） |
@@ -60,21 +60,21 @@
 | `--dsw-alias-border-l2-darkmode-thin` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:195, packages/glass/src/glass-css.js:277 | 深色细边框 |
 | `--dsw-alias-border-l3` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:197, packages/glass/src/glass-css.js:279, packages/glass/src/glass-css.js:1134 |  |
 | `--dsw-alias-border-l4` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:198, packages/glass/src/glass-css.js:280 |  |
-| `--dsw-alias-brand-primary` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1142, packages/glass/src/glass-css.js:1341, packages/glass/src/glass-css.js:1586 |  |
-| `--dsw-alias-brand-text` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1143, packages/glass/src/glass-css.js:1342, packages/glass/src/glass-css.js:1587 |  |
-| `--dsw-alias-button-elevated-fill` | 5 | 玻璃(5) | packages/glass/src/glass-css.js:123, packages/glass/src/glass-css.js:219, packages/glass/src/glass-css.js:1639, packages/glass/src/glass-css.js:1711, packages/glass/src/glass-css.js:1897 | 抬高按钮实色（侧栏「新建会话」等） |
+| `--dsw-alias-brand-primary` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1142, packages/glass/src/glass-css.js:1343, packages/glass/src/glass-css.js:1588 |  |
+| `--dsw-alias-brand-text` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1143, packages/glass/src/glass-css.js:1344, packages/glass/src/glass-css.js:1589 |  |
+| `--dsw-alias-button-elevated-fill` | 5 | 玻璃(5) | packages/glass/src/glass-css.js:123, packages/glass/src/glass-css.js:219, packages/glass/src/glass-css.js:1641, packages/glass/src/glass-css.js:1713, packages/glass/src/glass-css.js:1899 | 抬高按钮实色（侧栏「新建会话」等） |
 | `--dsw-alias-button-floating-fill` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:140, packages/glass/src/glass-css.js:232, packages/glass/src/glass-css.js:847 |  |
 | `--dsw-alias-button-floating-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:848 |  |
 | `--dsw-alias-button-ghost-active-fill` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:143, packages/glass/src/glass-css.js:235 |  |
 | `--dsw-alias-button-info-fill` | 1 | UI 配色(1) | src/styles/base.js:474 |  |
 | `--dsw-alias-button-info-hover` | 1 | UI 配色(1) | src/styles/base.js:475 |  |
-| `--dsw-alias-button-primary-dimmed` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1590 |  |
-| `--dsw-alias-button-primary-fill` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1588 |  |
-| `--dsw-alias-button-primary-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1589 |  |
+| `--dsw-alias-button-primary-dimmed` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1592 |  |
+| `--dsw-alias-button-primary-fill` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1590 |  |
+| `--dsw-alias-button-primary-hover` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1591 |  |
 | `--dsw-alias-button-tool-bar-fill` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:146, packages/glass/src/glass-css.js:238 |  |
 | `--dsw-alias-interactive-bg-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:149, packages/glass/src/glass-css.js:241 |  |
-| `--dsw-alias-interactive-bg-hover` | 6 | 玻璃(6) | packages/glass/src/glass-css.js:846, packages/glass/src/glass-css.js:1139, packages/glass/src/glass-css.js:1186, packages/glass/src/glass-css.js:1338, packages/glass/src/glass-css.js:1376, packages/glass/src/glass-css.js:1579 |  |
-| `--dsw-alias-interactive-bg-hover-accent` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1140, packages/glass/src/glass-css.js:1339, packages/glass/src/glass-css.js:1580 |  |
+| `--dsw-alias-interactive-bg-hover` | 6 | 玻璃(6) | packages/glass/src/glass-css.js:846, packages/glass/src/glass-css.js:1139, packages/glass/src/glass-css.js:1188, packages/glass/src/glass-css.js:1340, packages/glass/src/glass-css.js:1378, packages/glass/src/glass-css.js:1581 |  |
+| `--dsw-alias-interactive-bg-hover-accent` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:1140, packages/glass/src/glass-css.js:1341, packages/glass/src/glass-css.js:1582 |  |
 | `--dsw-alias-interactive-bg-hover-solid` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:152, packages/glass/src/glass-css.js:244 |  |
 | `--dsw-alias-label-caption` | 2 | 玻璃(2) | src/styles/base.js:378, src/styles/base.js:399 |  |
 | `--dsw-alias-label-deep-diving` | 2 | UI 配色(2) | src/styles/base.js:443, src/styles/base.js:461 |  |
@@ -82,29 +82,29 @@
 | `--dsw-alias-label-dimmed` | 2 | 玻璃(2) | src/styles/base.js:379, src/styles/base.js:400 |  |
 | `--dsw-alias-label-primary` | 2 | 玻璃(2) | src/styles/base.js:374, src/styles/base.js:395 | 正文灰阶（壁纸激活时压暗提对比） |
 | `--dsw-alias-label-primary-dimmed` | 2 | 玻璃(2) | src/styles/base.js:375, src/styles/base.js:396 |  |
-| `--dsw-alias-label-primary-foreground` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1597 |  |
+| `--dsw-alias-label-primary-foreground` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1599 |  |
 | `--dsw-alias-label-secondary` | 2 | 玻璃(2) | src/styles/base.js:376, src/styles/base.js:397 | 次要文字灰阶 |
 | `--dsw-alias-label-tertiary` | 2 | 玻璃(2) | src/styles/base.js:377, src/styles/base.js:398 |  |
 | `--dsw-alias-link` | 3 | UI 配色(3) | src/styles/base.js:442, src/styles/base.js:460, src/styles/base.js:480 |  |
 | `--dsw-alias-markdown-citation` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:155, packages/glass/src/glass-css.js:247, packages/glass/src/glass-css.js:1056, packages/glass/src/glass-css.js:1070 |  |
-| `--dsw-alias-markdown-code-block` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:172, packages/glass/src/glass-css.js:257, packages/glass/src/glass-css.js:882, packages/glass/src/glass-css.js:1050, packages/glass/src/glass-css.js:1064, packages/glass/src/glass-css.js:1714 | markdown 代码块底 |
-| `--dsw-alias-markdown-code-block-banner` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:175, packages/glass/src/glass-css.js:260, packages/glass/src/glass-css.js:883, packages/glass/src/glass-css.js:1051, packages/glass/src/glass-css.js:1065, packages/glass/src/glass-css.js:1715 | markdown 代码条幅底 |
-| `--dsw-alias-markdown-code-segment-selected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:189, packages/glass/src/glass-css.js:272, packages/glass/src/glass-css.js:1055, packages/glass/src/glass-css.js:1069, packages/glass/src/glass-css.js:1719 | 代码卡分段（选中） |
-| `--dsw-alias-markdown-code-segment-unselected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:184, packages/glass/src/glass-css.js:269, packages/glass/src/glass-css.js:1054, packages/glass/src/glass-css.js:1068, packages/glass/src/glass-css.js:1718 | 代码卡分段（未选中） |
-| `--dsw-alias-markdown-inline-code` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:178, packages/glass/src/glass-css.js:263, packages/glass/src/glass-css.js:737, packages/glass/src/glass-css.js:1052, packages/glass/src/glass-css.js:1066, packages/glass/src/glass-css.js:1716 | 行内代码底 |
+| `--dsw-alias-markdown-code-block` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:172, packages/glass/src/glass-css.js:257, packages/glass/src/glass-css.js:882, packages/glass/src/glass-css.js:1050, packages/glass/src/glass-css.js:1064, packages/glass/src/glass-css.js:1716 | markdown 代码块底 |
+| `--dsw-alias-markdown-code-block-banner` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:175, packages/glass/src/glass-css.js:260, packages/glass/src/glass-css.js:883, packages/glass/src/glass-css.js:1051, packages/glass/src/glass-css.js:1065, packages/glass/src/glass-css.js:1717 | markdown 代码条幅底 |
+| `--dsw-alias-markdown-code-segment-selected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:189, packages/glass/src/glass-css.js:272, packages/glass/src/glass-css.js:1055, packages/glass/src/glass-css.js:1069, packages/glass/src/glass-css.js:1721 | 代码卡分段（选中） |
+| `--dsw-alias-markdown-code-segment-unselected` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:184, packages/glass/src/glass-css.js:269, packages/glass/src/glass-css.js:1054, packages/glass/src/glass-css.js:1068, packages/glass/src/glass-css.js:1720 | 代码卡分段（未选中） |
+| `--dsw-alias-markdown-inline-code` | 6 | 玻璃(4) + 无门控(2) | packages/glass/src/glass-css.js:178, packages/glass/src/glass-css.js:263, packages/glass/src/glass-css.js:737, packages/glass/src/glass-css.js:1052, packages/glass/src/glass-css.js:1066, packages/glass/src/glass-css.js:1718 | 行内代码底 |
 | `--dsw-alias-markdown-placeholder` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:158, packages/glass/src/glass-css.js:250, packages/glass/src/glass-css.js:1057, packages/glass/src/glass-css.js:1071 |  |
-| `--dsw-alias-markdown-tag` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:181, packages/glass/src/glass-css.js:266, packages/glass/src/glass-css.js:1053, packages/glass/src/glass-css.js:1067, packages/glass/src/glass-css.js:1717 | markdown 标签底 |
+| `--dsw-alias-markdown-tag` | 5 | 玻璃(3) + 无门控(2) | packages/glass/src/glass-css.js:181, packages/glass/src/glass-css.js:266, packages/glass/src/glass-css.js:1053, packages/glass/src/glass-css.js:1067, packages/glass/src/glass-css.js:1719 | markdown 标签底 |
 | `--dsw-alias-scrollbar-bg-l1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:468, packages/glass/src/glass-css.js:486 |  |
 | `--dsw-alias-scrollbar-bg-l2` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:469, packages/glass/src/glass-css.js:487 |  |
 | `--dsw-alias-scrollbar-hover-l1` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:470, packages/glass/src/glass-css.js:488 |  |
 | `--dsw-alias-scrollbar-hover-l2` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:471, packages/glass/src/glass-css.js:489 |  |
-| `--dsw-alias-state-business-primary` | 5 | 玻璃(3) + UI 配色(2) | src/styles/base.js:446, src/styles/base.js:463, packages/glass/src/glass-css.js:1141, packages/glass/src/glass-css.js:1340, packages/glass/src/glass-css.js:1591 |  |
-| `--dsw-alias-turn-trigger-bg` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:630, packages/glass/src/glass-css.js:640, packages/glass/src/glass-css.js:1908 |  |
-| `--dsw-alias-turn-trigger-bg-hover` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:633, packages/glass/src/glass-css.js:643, packages/glass/src/glass-css.js:1909 |  |
+| `--dsw-alias-state-business-primary` | 5 | 玻璃(3) + UI 配色(2) | src/styles/base.js:446, src/styles/base.js:463, packages/glass/src/glass-css.js:1141, packages/glass/src/glass-css.js:1342, packages/glass/src/glass-css.js:1593 |  |
+| `--dsw-alias-turn-trigger-bg` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:630, packages/glass/src/glass-css.js:640, packages/glass/src/glass-css.js:1910 |  |
+| `--dsw-alias-turn-trigger-bg-hover` | 3 | 玻璃(3) | packages/glass/src/glass-css.js:633, packages/glass/src/glass-css.js:643, packages/glass/src/glass-css.js:1911 |  |
 | `--dsw-mask-blur` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:456, packages/glass/src/glass-css.js:478 |  |
 | `--dsw-specific-bubble` | 4 | 玻璃(2) + 无门控(2) | packages/glass/src/glass-css.js:427, packages/glass/src/glass-css.js:436, packages/glass/src/glass-css.js:1049, packages/glass/src/glass-css.js:1063 |  |
 | `--dsw-specific-input-major` | 4 | 玻璃(4) | packages/glass/src/glass-css.js:424, packages/glass/src/glass-css.js:433, packages/glass/src/glass-css.js:1082, packages/glass/src/glass-css.js:1085 |  |
-| `--dsw-specific-selector` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1898 |  |
+| `--dsw-specific-selector` | 1 | 玻璃(1) | packages/glass/src/glass-css.js:1900 |  |
 | `--dsw-specific-sidebar-fill` | 7 | 玻璃(5) + 壁纸(2) | src/styles/base.js:217, src/styles/base.js:220, src/styles/shell.js:40, src/styles/prismux.js:497, src/styles/prismux.js:502, src/styles/prismux.js:1044, packages/glass/src/glass-css.js:403 | 侧栏填充（宿主 Mica/深色主题各有一份） |
-| `--dsw-specific-sidebar-nav-item-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1577, packages/glass/src/glass-css.js:1655 |  |
-| `--dsw-specific-sidebar-nav-item-hover` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1578, packages/glass/src/glass-css.js:1656 |  |
+| `--dsw-specific-sidebar-nav-item-active` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1579, packages/glass/src/glass-css.js:1657 |  |
+| `--dsw-specific-sidebar-nav-item-hover` | 2 | 玻璃(2) | packages/glass/src/glass-css.js:1580, packages/glass/src/glass-css.js:1658 |  |

@@ -1641,10 +1641,10 @@ const eff = (box, name) => {
 // 之间切换时，body 属性必须成对写出/摘除，且不改右栏设置或可读性变量。
 console.log('\n#532 S2-1 右栏降霜门（执行型）');
 {
-  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true };
+  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true, liveGlassBlurYield: true };
   const box = makeSandbox(effectsBody);
   box.call({ ...BASE, ...live });
-  check('#532 S2-1 真实在播的视频会写出右栏降霜门（常量 + 玻璃在配）',
+  check('#532 S2-1 开关开启且视频真实在播时会写出右栏降霜门（常量 + 玻璃在配）',
     box.attrs.get('data-we-right-blur-yield') === 'on' && box.attrs.get('data-we-sidebar-glass') === 'on',
     'data-we-right-blur-yield=' + box.attrs.get('data-we-right-blur-yield'));
   box.call({ playing: false });
@@ -1657,6 +1657,15 @@ console.log('\n#532 S2-1 右栏降霜门（执行型）');
   box.call({ type: 'image' });
   check('#532 S2-1 切到静态图片后门立即摘掉，不留上一张壁纸的状态',
     !box.attrs.has('data-we-right-blur-yield'));
+
+  const offBox = makeSandbox(effectsBody);
+  offBox.call({ ...BASE, ...live, liveGlassBlurYield: false });
+  check('#532 S2-1 开关关闭时，即使视频真实在播也不得摘磨砂',
+    !offBox.attrs.has('data-we-right-blur-yield'));
+  const defaultBox = makeSandbox(effectsBody);
+  defaultBox.call({ ...BASE, ...live, liveGlassBlurYield: undefined });
+  check('#532 S2-1 老用户 / 未带新键时默认保留原磨砂（不是默认开启）',
+    !defaultBox.attrs.has('data-we-right-blur-yield'));
 
   const controls = run(effectsBody, live);
   check('#532 S2-1 降霜只摘右栏滤镜：右栏玻璃总开关和模糊/颜色变量仍照常写出',

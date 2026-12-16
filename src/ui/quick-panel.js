@@ -634,6 +634,7 @@
           onToggleSceneLive, onLiveBootDelay, onSceneLiveFps, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
           onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
           onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
+          onLiveGlassBlurYield: typeof onLiveGlassBlurYield === "function" ? onLiveGlassBlurYield : undefined,
           onOpenPicker, setPickerOpener,
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),

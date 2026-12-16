@@ -406,7 +406,7 @@ function weComponentVisibleOf(components, name) {
   // 这一层保留"空态提前返回 + 唯一的节外壳"，把**节里的内容**按块分给子渲染器；
   // "有哪几块、什么顺序"一眼可读（细锚按真渲染的**控件标签有序序列**钉住，见 verify-scene-live）。
   function renderEffectsTab(ctx) {
-    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface } = ctx;
+    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield } = ctx;
     const sidebarSurface = surface === "sidebar";
     if (!sel.id) {
       return React.createElement("div", { className: "we-picker__empty" },
@@ -452,6 +452,15 @@ function weComponentVisibleOf(components, name) {
           key: "fx-pause-blur",
           hint: weT("切到其他应用时暂停渲染"),
         }),
+        typeof onLiveGlassBlurYield === "function" && switchRow(
+          weT("实时壁纸播放时停用右栏模糊"),
+          sel.liveGlassBlurYield === true,
+          onLiveGlassBlurYield,
+          {
+            key: "fx-live-glass-blur-yield",
+            hint: weT("默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复"),
+          },
+        ),
       ),
       renderEffectsLiveSection(ctx),
       renderEffectsSourceSection(ctx),

@@ -32,23 +32,27 @@ assert.equal(weResolveSurface('extra', {}, { ...safe, safeLocal: true }).mode, '
 assert.equal(weResolveSurface('extra', {}, { ...safe, safeLocal: true, occupied: true }).reason, 'carrier-busy');
 assert.equal(weResolveSurface('left-sidebar', {}, { ...safe, software: true }).mode, 'plate');
 
-// #532 S2-1：右栏降霜只在「用户要播 + 当前画面确实在动」时成立。纯函数逐态判，
+// #532 S2-1：右栏降霜只在「开关显式开启 + 用户要播 + 当前画面确实在动」时成立。纯函数逐态判，
 // 不靠文本匹配：暂停 / 真实播放失败 / 静态场景 / 图片都不能误摘磨砂。
 {
   const url = 'blob:we-test-wallpaper';
   const yields = weRightSidebarBlurYields;
-  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true }), true, '真实在播的视频应让右栏霜');
-  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: false }), false, '视频真实暂停 / 自动播放被拒时不得误摘');
-  assert.equal(yields({ playing: false, url, type: 'video', videoPlaying: true }), false, '用户暂停意图必须让霜回来');
-  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true, themeMode: 'light' }), true, '纯函数只判播放态，主题门在调用方');
-  assert.equal(yields({ playing: true, url, type: 'scene', sceneLiveActive: true, videoPlaying: false }), true, '场景实时渲染出帧后应让路');
-  assert.equal(yields({ playing: true, url, type: 'scene', sceneLiveActive: false }), false, '静态帧 / 实时首帧前保持磨砂');
-  assert.equal(yields({ playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: true }), true, '场景内嵌 MP4 真实在播同样应让路');
-  assert.equal(yields({ playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: false }), false, '场景内嵌 MP4 实际暂停不摘');
-  assert.equal(yields({ playing: true, url, type: 'web', sceneLiveActive: true }), true, '网页实时壁纸出帧后同档');
-  assert.equal(yields({ playing: true, url, type: 'web', sceneLiveActive: false }), false, '网页兼容静态不摘');
-  assert.equal(yields({ playing: true, url, type: 'image', videoPlaying: true }), false, '图片即使带着视频残留瞬态也不摘');
-  assert.equal(yields({ playing: true, url: '', type: 'video', videoPlaying: true }), false, '没有当前画面 URL 时不摘');
+  const on = { liveGlassBlurYield: true };
+  const video = { ...on, playing: true, url, type: 'video', videoPlaying: true };
+  assert.equal(yields(video), true, '开关开启且视频真实在播时应让右栏霜');
+  assert.equal(yields({ ...video, liveGlassBlurYield: false }), false, '开关关闭时在播视频也必须保留磨砂');
+  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true }), false, '缺省（旧存档 / 默认）必须按关闭处理');
+  assert.equal(yields({ ...video, videoPlaying: false }), false, '视频真实暂停 / 自动播放被拒时不得误摘');
+  assert.equal(yields({ ...video, playing: false }), false, '用户暂停意图必须让霜回来');
+  assert.equal(yields({ ...video, themeMode: 'light' }), true, '纯函数只判开关与播放态，主题门在调用方');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneLiveActive: true, videoPlaying: false }), true, '场景实时渲染出帧后应让路');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneLiveActive: false }), false, '静态帧 / 实时首帧前保持磨砂');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: true }), true, '场景内嵌 MP4 真实在播同样应让路');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: false }), false, '场景内嵌 MP4 实际暂停不摘');
+  assert.equal(yields({ ...on, playing: true, url, type: 'web', sceneLiveActive: true }), true, '网页实时壁纸出帧后同档');
+  assert.equal(yields({ ...on, playing: true, url, type: 'web', sceneLiveActive: false }), false, '网页兼容静态不摘');
+  assert.equal(yields({ ...on, playing: true, url, type: 'image', videoPlaying: true }), false, '图片即使带着视频残留瞬态也不摘');
+  assert.equal(yields({ ...on, playing: true, url: '', type: 'video', videoPlaying: true }), false, '没有当前画面 URL 时不摘');
   assert.equal(yields(null), false, '空 selection 不抛错且不摘');
 }
 const rightBaseRule = css.match(/body\[data-we-glass-page\]\[data-we-sidebar-glass\] \[data-we-surface-plate="right-sidebar"\]\s*\{([^}]+)\}/)?.[1] || '';
@@ -65,6 +69,12 @@ const glassLayerSrc = readFileSync(resolve(root, 'packages/glass/src/glass-layer
 assert.ok(glassLayerSrc.includes('weRightSidebarBlurYields(selection)'), '运行时必须按真实播放态计算降霜门');
 assert.ok(glassLayerSrc.includes('setAttribute("data-we-right-blur-yield", "on")'), '运行时必须写出右栏降霜门');
 assert.ok(glassLayerSrc.includes('removeAttribute("data-we-right-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉右栏降霜门');
+const schemaSrc = readFileSync(resolve(root, 'lib/settings-schema.js'), 'utf8');
+const toggleSrc = readFileSync(resolve(root, 'src/client/handlers/settings-toggle-handlers.js'), 'utf8');
+assert.match(schemaSrc, /\bliveGlassBlurYield: false,/, '#532 S2-1：新开关必须默认关，保留原磨砂观感');
+assert.match(schemaSrc, /\bliveGlassBlurYield: \{ kind: 'boolFalse' \},/, '#532 S2-1：新开关必须走 boolFalse 消毒档');
+assert.match(toggleSrc, /function onLiveGlassBlurYield\(e\) \{ setSetting\("liveGlassBlurYield", e\.target\.checked === true\); emit\(\); \}/,
+  '#532 S2-1：播放与节能的开关必须把勾选写进 liveGlassBlurYield 并触发 emit');
 
 // 精确浮点残差与四边边界由真实几何函数验证，浏览器腿另验布局量化及分数 DPR。
 const surfacesSrc = readFileSync(path, 'utf8');

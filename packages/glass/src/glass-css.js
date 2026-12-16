@@ -1162,11 +1162,13 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: blur(var(--we-sidebar-blur)) saturate(var(--we-sidebar-saturate)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
     backdrop-filter: blur(var(--we-sidebar-blur)) saturate(var(--we-sidebar-saturate)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
   }
-  /* #532 S2-1：实时壁纸在播（视频 / 场景内嵌视频有真实出帧，或场景 / 网页实时渲染
-     已出首帧）时，右栏装饰叶不再挂滤镜。#532 的 A/B/C/D/E 对照证明这块成本来自
+  /* #532 S2-1：用户打开 liveGlassBlurYield 开关且实时壁纸在播（视频 / 场景内嵌视频
+     有真实出帧，或场景 / 网页实时渲染已出首帧）时，右栏装饰叶不再挂滤镜。#532 的
+     A/B/C/D/E 对照证明这块成本来自
      plate 存在本身，9px 与 16px、动态与静态背景都近乎无差，所以这里整个摘掉而不是
-     调小半径。门控由 applyGlassLayer 按实际播放态写出；面板自己的可读性地板、染色、
-     釉光与渐变不在本规则里，暂停 / 静态 / 仅选图片时门摘掉、原磨砂原样回来。 */
+     调小半径。默认关，保持原观感；门控由 applyGlassLayer 按开关与实际播放态写出。
+     面板自己的可读性地板、染色、釉光与渐变不在本规则里，暂停 / 静态 / 仅选图片时
+     门摘掉、原磨砂原样回来。 */
   body[data-we-glass-page][data-we-sidebar-glass][data-we-right-blur-yield="on"] [data-we-surface-plate="right-sidebar"] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
