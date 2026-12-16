@@ -72,8 +72,25 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, sel } = ctx;
-    if (sel.type !== "scene" && sel.type !== "web") return null;
+    const { onLiveBootDelay, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
+    // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
+    // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
+    const startPausedRow = typeof onStartPaused === "function" && switchRow(weT("启动时暂停"), sel.startPaused === true, onStartPaused, {
+      key: "start-paused",
+      hint: weT("重启后从暂停开始"),
+      tooltip: weT("开启后每次重启 DSH 都从暂停状态开始（即使退出前正在播放）；已选壁纸与其他设置保留，点「播放」即可继续。关闭则维持启动即播放。"),
+    });
+    const liveCapable = sel.type === "scene" || sel.type === "web";
+    if (!liveCapable) {
+      if (!startPausedRow) return null;
+      return React.createElement("div", { className: "we-picker__section", key: "fx-live" },
+        React.createElement("div", { className: "we-picker__section-head" },
+          React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
+        ),
+        startPausedRow,
+      );
+    }
     // 只用来改写这一行的 hint —— 检测到软渲染时说明「自动档压了什么」。
     // 面板可能在隔离台架里渲染（那里没有实时管线），所以按 typeof 兜底而不是直接调。
     const softRender = typeof liveSoftRenderProbeNow === "function" ? liveSoftRenderProbeNow() === true : false;
@@ -105,6 +122,7 @@
           ),
         ),
       ),
+      startPausedRow,
       sel.sceneLive !== false && React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
         React.createElement("summary", null, weT("渲染高级参数")),
         React.createElement("div", { className: "we-picker__adv-fold-body" },

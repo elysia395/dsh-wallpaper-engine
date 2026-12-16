@@ -1562,6 +1562,7 @@ const makeSandbox = (body) => {
     style,
     setAttribute: (k, v) => { attrs.set(k, String(v)); },
     removeAttribute: (k) => { attrs.delete(k); },
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
     hasAttribute: (k) => attrs.has(k),
     offsetHeight: 1,
   };
@@ -1635,6 +1636,44 @@ const eff = (box, name) => {
   if (inner) return box.wrote.has(inner[1]) ? box.wrote.get(inner[1]) : inner[2].trim();
   return fb;
 };
+
+// #532 S2-1：右栏降霜是执行型门控，不只判纯函数。真 applyGlassLayer 在四种播放态
+// 之间切换时，body 属性必须成对写出/摘除，且不改右栏设置或可读性变量。
+console.log('\n#532 S2-1 右栏降霜门（执行型）');
+{
+  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true, liveGlassBlurYield: true };
+  const box = makeSandbox(effectsBody);
+  box.call({ ...BASE, ...live });
+  check('#532 S2-1 开关开启且视频真实在播时会写出右栏降霜门（常量 + 玻璃在配）',
+    box.attrs.get('data-we-right-blur-yield') === 'on' && box.attrs.get('data-we-sidebar-glass') === 'on',
+    'data-we-right-blur-yield=' + box.attrs.get('data-we-right-blur-yield'));
+  box.call({ playing: false });
+  check('#532 S2-1 用户暂停后同一运行时立即摘门，原磨砂规则恢复',
+    !box.attrs.has('data-we-right-blur-yield'),
+    'data-we-right-blur-yield=' + box.attrs.get('data-we-right-blur-yield'));
+  box.call({ playing: true, type: 'scene', sceneLiveActive: true, videoPlaying: false });
+  check('#532 S2-1 切到实时场景后门重新写出',
+    box.attrs.get('data-we-right-blur-yield') === 'on');
+  box.call({ type: 'image' });
+  check('#532 S2-1 切到静态图片后门立即摘掉，不留上一张壁纸的状态',
+    !box.attrs.has('data-we-right-blur-yield'));
+
+  const offBox = makeSandbox(effectsBody);
+  offBox.call({ ...BASE, ...live, liveGlassBlurYield: false });
+  check('#532 S2-1 开关关闭时，即使视频真实在播也不得摘磨砂',
+    !offBox.attrs.has('data-we-right-blur-yield'));
+  const defaultBox = makeSandbox(effectsBody);
+  defaultBox.call({ ...BASE, ...live, liveGlassBlurYield: undefined });
+  check('#532 S2-1 老用户 / 未带新键时默认保留原磨砂（不是默认开启）',
+    !defaultBox.attrs.has('data-we-right-blur-yield'));
+
+  const controls = run(effectsBody, live);
+  check('#532 S2-1 降霜只摘右栏滤镜：右栏玻璃总开关和模糊/颜色变量仍照常写出',
+    controls.attrs.get('data-we-sidebar-glass') === 'on' && controls.wrote.has('--we-sidebar-blur')
+      && controls.wrote.has('--we-sidebar-color') && controls.attrs.get('data-we-right-blur-yield') === 'on',
+    'sidebar-glass=' + controls.attrs.get('data-we-sidebar-glass')
+      + ' blur=' + controls.wrote.get('--we-sidebar-blur') + ' color=' + controls.wrote.get('--we-sidebar-color'));
+}
 
 // ═══ ⑪ 按面变量必须**无条件写出**（"不写 ≠ 撤销"的正面形式；R1 起）════════════
 // 历史：这些变量原先走"**写 / 撤**两态" —— 独立档写、跟随档撤。
