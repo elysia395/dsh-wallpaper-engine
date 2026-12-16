@@ -18,6 +18,7 @@ assert.ok(!/(?:^|[;\s])backdrop-filter:\s*(?!none)[^;]+/.test(left), '共享内�
 const path = resolve(root, 'packages/glass/src/glass-surfaces.js');
 assert.ok(existsSync(path), '统一表面解析器必须存在，不能仅删除旧围栏');
 const { weResolveSurface } = await import(new URL('../packages/glass/src/glass-surfaces.js', import.meta.url));
+const { weRightSidebarBlurYields } = await import(new URL('../packages/glass/src/glass-layer.js', import.meta.url));
 const safe = { enabled: true, visible: true, safeRoot: true };
 assert.equal(weResolveSurface('left-sidebar', {}, safe).mode, 'root');
 assert.equal(weResolveSurface('left-sidebar', { glassSurfacePolicy: { 'left-sidebar': 'native' } }, safe).reason, 'policy-native');
@@ -30,6 +31,40 @@ assert.equal(weResolveSurface('extra', {}, { ...safe, safeLocal: false }).mode, 
 assert.equal(weResolveSurface('extra', {}, { ...safe, safeLocal: true }).mode, 'local');
 assert.equal(weResolveSurface('extra', {}, { ...safe, safeLocal: true, occupied: true }).reason, 'carrier-busy');
 assert.equal(weResolveSurface('left-sidebar', {}, { ...safe, software: true }).mode, 'plate');
+
+// #532 S2-1：右栏降霜只在「用户要播 + 当前画面确实在动」时成立。纯函数逐态判，
+// 不靠文本匹配：暂停 / 真实播放失败 / 静态场景 / 图片都不能误摘磨砂。
+{
+  const url = 'blob:we-test-wallpaper';
+  const yields = weRightSidebarBlurYields;
+  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true }), true, '真实在播的视频应让右栏霜');
+  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: false }), false, '视频真实暂停 / 自动播放被拒时不得误摘');
+  assert.equal(yields({ playing: false, url, type: 'video', videoPlaying: true }), false, '用户暂停意图必须让霜回来');
+  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true, themeMode: 'light' }), true, '纯函数只判播放态，主题门在调用方');
+  assert.equal(yields({ playing: true, url, type: 'scene', sceneLiveActive: true, videoPlaying: false }), true, '场景实时渲染出帧后应让路');
+  assert.equal(yields({ playing: true, url, type: 'scene', sceneLiveActive: false }), false, '静态帧 / 实时首帧前保持磨砂');
+  assert.equal(yields({ playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: true }), true, '场景内嵌 MP4 真实在播同样应让路');
+  assert.equal(yields({ playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: false }), false, '场景内嵌 MP4 实际暂停不摘');
+  assert.equal(yields({ playing: true, url, type: 'web', sceneLiveActive: true }), true, '网页实时壁纸出帧后同档');
+  assert.equal(yields({ playing: true, url, type: 'web', sceneLiveActive: false }), false, '网页兼容静态不摘');
+  assert.equal(yields({ playing: true, url, type: 'image', videoPlaying: true }), false, '图片即使带着视频残留瞬态也不摘');
+  assert.equal(yields({ playing: true, url: '', type: 'video', videoPlaying: true }), false, '没有当前画面 URL 时不摘');
+  assert.equal(yields(null), false, '空 selection 不抛错且不摘');
+}
+const rightBaseRule = css.match(/body\[data-we-glass-page\]\[data-we-sidebar-glass\] \[data-we-surface-plate="right-sidebar"\]\s*\{([^}]+)\}/)?.[1] || '';
+assert.match(rightBaseRule, /backdrop-filter:\s*blur\(/, '右栏底色装饰叶的原磨砂规则必须仍在');
+const rightYieldSelector = /body\[data-we-glass-page\]\[data-we-sidebar-glass\]\[data-we-right-blur-yield="on"\] \[data-we-surface-plate="right-sidebar"\]\s*\{([^}]+)\}/;
+const rightYieldRule = css.match(rightYieldSelector)?.[1] || '';
+assert.match(rightYieldRule, /-webkit-backdrop-filter:\s*none/, '右栏降霜门必须同时摘 WebKit 滤镜');
+assert.match(rightYieldRule, /(?:^|[;\s])backdrop-filter:\s*none/, '右栏降霜门必须同时摘标准滤镜');
+const syntheticRightYield = 'body[data-we-glass-page][data-we-sidebar-glass][data-we-right-blur-yield="on"] [data-we-surface-plate="right-sidebar"] { backdrop-filter: none; }';
+assert.match(syntheticRightYield, rightYieldSelector, '正对照：带门的右栏规则命中同一条判据');
+assert.doesNotMatch(syntheticRightYield.replace('[data-we-right-blur-yield="on"]', ''), rightYieldSelector,
+  '负对照：没有降霜门的右栏规则不得命中（不能把常态磨砂当降霜）');
+const glassLayerSrc = readFileSync(resolve(root, 'packages/glass/src/glass-layer.js'), 'utf8');
+assert.ok(glassLayerSrc.includes('weRightSidebarBlurYields(selection)'), '运行时必须按真实播放态计算降霜门');
+assert.ok(glassLayerSrc.includes('setAttribute("data-we-right-blur-yield", "on")'), '运行时必须写出右栏降霜门');
+assert.ok(glassLayerSrc.includes('removeAttribute("data-we-right-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉右栏降霜门');
 
 // 精确浮点残差与四边边界由真实几何函数验证，浏览器腿另验布局量化及分数 DPR。
 const surfacesSrc = readFileSync(path, 'utf8');

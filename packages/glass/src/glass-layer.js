@@ -314,6 +314,31 @@ function weDedupedStyle(raw) {
   };
 }
 
+/**
+ * #532 S2-1：实时壁纸确实在动时，右侧栏的霜要让路给整机 GPU。
+ *
+ * 右栏的模糊由独立装饰叶的 backdrop-filter 承担；#532 的隔离测量显示，只要它在
+ * 播放中的 4K 视频上方，GPU 成本就会抬一个台阶，去掉滤镜后回落，且缩小模糊半径
+ * 没有同等效果。只在「用户要播 + 当前画面真的在出帧」时成立：
+ *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
+ *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
+ *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
+ * 只读当前 selection，不碰设置：让路的 CSS 只摘右侧 plate 的滤镜，面板自己的
+ * 可读性地板、染色、渐变和左侧栏完全不动。由 applyGlassLayer 把它写成 body 门控，
+ * 播放态每次 emit 都重新对时；玻璃行注销时随 disposeGlassLayer 摘除。
+ */
+function weRightSidebarBlurYields(selection) {
+  const s = selection || {};
+  if (s.playing !== true || !s.url) return false;
+  if (s.type === "video") return s.videoPlaying === true;
+  if (s.type === "scene") {
+    return s.sceneLiveActive === true
+      || (Boolean(s.sceneVideo) && s.videoPlaying === true);
+  }
+  if (s.type === "web") return s.sceneLiveActive === true;
+  return false;
+}
+
 function applyGlassLayer() {
   const s = weDedupedStyle(document.body.style);
   // Glass blur strength in px (0 disables the frosted-glass effect).
@@ -398,7 +423,22 @@ function applyGlassLayer() {
     : selection.themeMode;
   const nonGlassMode = liveThemeMode === "light" || liveThemeMode === "dark";
   // 开屏不接管 —— 扣留期传 bootHold，让 applyGlass 整族门控先不挂（见上方机制注释）。
-  applyGlass(selection, s, { bootHold: glassBootHoldActive(selection) && !skinYield });
+  const bootHold = glassBootHoldActive(selection) && !skinYield;
+  applyGlass(selection, s, { bootHold });
+  // #532 S2-1：实时壁纸在播时只摘右侧栏装饰叶的 backdrop-filter（见
+  // weRightSidebarBlurYields / glass-css 的同名门控）。它只影响右侧这一块霜：
+  // 可读性地板与染色仍在宿主面板自身上，左栏、静态壁纸、暂停态和软渲回退都不动。
+  // 门必须随每次 emit 对时（videoPlaying / sceneLiveActive / 用户暂停都是瞬态）；
+  // 用 body 属性而不是重跑表面几何，才能让播放/暂停切换只触发一次合成而不再强制布局。
+  const rightBlurYields = !nonGlassMode && !skinYield && !bootHold
+    && weRightSidebarBlurYields(selection);
+  if (rightBlurYields) {
+    if (!glassBodyAttrIs("data-we-right-blur-yield", "on")) {
+      document.body.setAttribute("data-we-right-blur-yield", "on");
+    }
+  } else if (glassBodyAttrIs("data-we-right-blur-yield", "on")) {
+    document.body.removeAttribute("data-we-right-blur-yield");
+  }
   if (nonGlassMode) {
     document.body.removeAttribute("data-we-composer-native");
     document.body.removeAttribute("data-we-code-banner-native");
@@ -538,6 +578,9 @@ function disposeGlassLayer() {
   s.removeProperty("--we-sidebar-tint");
   document.body.removeAttribute("data-we-sidebar-glass");
   document.body.removeAttribute("data-we-sidebar-fullclear");
+  // #532 S2-1：实时壁纸的右栏降霜门与控制台的右栏状态同生共死；漏撤会让下一次
+  // 重新启用误以为壁纸仍在播，右侧栏永远没有霜。
+  document.body.removeAttribute("data-we-right-blur-yield");
   // 第三方表面实底底板门（与 glass.js 的 applyGlass 成对；漏撤 ⇒ 插件卸载后
   // 第三方插件的弹窗 / 框架层 / 吸顶条仍被拍成实底，宿主原生观感回不去）。
   document.body.removeAttribute("data-we-floater-solid");
@@ -567,4 +610,4 @@ function disposeGlassLayer() {
   glassBootHoldReleased = false;
 }
 
-export { applyGlassLayer, disposeGlassLayer, detectSoftwareRender };
+export { applyGlassLayer, disposeGlassLayer, detectSoftwareRender, weRightSidebarBlurYields };
