@@ -1,0 +1,51 @@
+{
+  "entry": "src/client.js",
+  "artifact": "lib/client.composer-mascots.js",
+  "inline": [
+    {
+      "file": "src/mascots/i18n.js",
+      "why": "伴宠子包自包含英汉词表、语言监听与轻量工具",
+      "markers": ["const MASCOT_I18N_EN = {", "function mascotT("]
+    },
+    {
+      "file": "src/mascots/fsm.js",
+      "why": "10 态伴宠状态机、6x9/6x17 图集行映射与季节访问定位公式",
+      "markers": ["const MASCOT_ATLAS_ROWS = {", "function deriveMascotFsmState("]
+    },
+    {
+      "file": "src/mascots/harness.js",
+      "why": "12 位 AI 伴宠识别、五连击 GitHub 求 Star 彩蛋检测与自包含 SVG 徽标",
+      "markers": ["const MODEL_MASCOT_DISPLAY_NAMES = {", "function recordMascotEasterTap("]
+    },
+    {
+      "file": "src/mascots/store.js",
+      "why": "伴宠配置/目录 Store 与 window.__prismuxSeasonalSceneBridge 零 import 交换适配器",
+      "markers": ["const DEFAULT_MASCOT_CONFIG = {", "function interactSeasonalPropViaExchange("]
+    },
+    {
+      "file": "src/mascots/atlas-loader.js",
+      "why": "DSH 鉴权 PNG 图集加载器（Blob objectURL 缓存与卸载全释放）",
+      "markers": ["async function loadMascotAtlasImage(", "function disposeMascotAtlasAssets("]
+    },
+    {
+      "file": "src/mascots/quick-menu.js",
+      "why": "右键弹出屋檐伴宠快捷设置菜单（12 模型网格、Auto、姿态、体型、节气联动）",
+      "markers": ["function ComposerMascotQuickMenu("]
+    },
+    {
+      "file": "src/mascots/roof-stage.js",
+      "why": "屋檐像素灵宠主舞台（HiDPI 帧循环、单击切换侧边栏、五连击彩蛋与季节道具编排）",
+      "markers": ["function ComposerMascotRoofStage("]
+    },
+    {
+      "file": "src/mascots/settings-card.js",
+      "why": "外观页签控制卡片与扩展页签模块注册对象",
+      "markers": ["function renderMascotsSettingsCard(", "const MASCOTS_EXTENSION_MODULE = {"]
+    },
+    {
+      "file": "src/mascots/css.js",
+      "why": "屋檐像素灵宠与快捷菜单样式表（零反引号）",
+      "markers": ["const CSS_COMPOSER_MASCOTS = "]
+    }
+  ]
+}
