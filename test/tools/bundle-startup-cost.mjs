@@ -43,7 +43,8 @@ const fullCompile = process.execArgv.includes('--no-lazy');
 const BUNDLES = [
   'lib/client.js',
   'packages/glass/lib/client.glass.js',
-  'packages/pet-link/lib/client.pet-link.js',
+  'packages/composer-mascots/lib/client.composer-mascots.js',
+  'packages/seasonal/lib/client.seasonal.js',
   'packages/parallax/lib/client.parallax.js',
   'packages/fonts/lib/client.fonts.js',
   'packages/media-bridge/lib/client.media-bridge.js',

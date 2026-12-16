@@ -63,33 +63,52 @@ const DATA_BLOCKS = [
 ];
 
 /**
- * 桌宠联动浏览器半的界面文件（panel-params / panel / extension-card）—— 文案经**注入式**
- * translator（`translate()` / `t()`）在运行时翻译。**不再做文件级豁免**：改为按 pet-link
- * 自带 EN 词表（`src/pet-link/i18n.js` 的 `PETLINK_I18N_EN`，键=中文原文）做**双向对账**
- * （零漏译 / 零孤儿 / EN 值无中文）。这是有机判据：漏一条译文就红，而不是整文件闭眼放行。
- * （t21：补齐词表后删除了 t16 遗留的三条整文件豁免。）
+ * 自包含双语词表的 standalone 子包清单（seasonal / composer-mascots）：
+ * 每个子包 UI 文件经自身 translator（`seasonalT` / `mascotT`）取词，词表模块中文原文即键，
+ * 由下方同源做双向对账（零漏译 / 零孤儿 / EN 值非空且无中文）。
+ * 配对 `{Zh, En}` 语录/日历数据文件由各自专属守卫（verify-seasonal-calendar / physics）全量核验。
  */
-const PETLINK_UI_FILES = [
-  'packages/pet-link/src/pet-link/panel-params.js',
-  'packages/pet-link/src/pet-link/panel.js',
-  'packages/pet-link/src/pet-link/extension-card.js',
+const SUBPACKAGE_SELF_I18N = [
+  {
+    pkg: 'seasonal',
+    callee: 'seasonalT',
+    dictFile: 'packages/seasonal/src/seasonal/i18n.js',
+    dictVar: 'SEASONAL_I18N_EN',
+    uiFiles: [
+      'packages/seasonal/src/client.js',
+      'packages/seasonal/src/seasonal/settings-panels.js',
+      'packages/seasonal/src/seasonal/control-panel.js',
+      'packages/seasonal/src/seasonal/prop-stage.js',
+      'packages/seasonal/src/seasonal/frame-overlay.js',
+    ],
+  },
+  {
+    pkg: 'composer-mascots',
+    callee: 'mascotT',
+    dictFile: 'packages/composer-mascots/src/mascots/i18n.js',
+    dictVar: 'MASCOT_I18N_EN',
+    uiFiles: [
+      'packages/composer-mascots/src/client.js',
+      'packages/composer-mascots/src/mascots/quick-menu.js',
+      'packages/composer-mascots/src/mascots/roof-stage.js',
+      'packages/composer-mascots/src/mascots/settings-card.js',
+    ],
+  },
 ];
-/** pet-link 自成词表模块：它的中文就是**键**（同主包 i18n-copy 的口径），在扫描面之外，
- * 由下方 pet-link 词表对账（零漏译/零孤儿/EN 值无中文）留牙。 */
-const PETLINK_I18N_MODULE = 'packages/pet-link/src/pet-link/i18n.js';
+const SELF_I18N_EXCLUDED = new Set([
+  ...SUBPACKAGE_SELF_I18N.flatMap((s) => [s.dictFile, ...s.uiFiles]),
+  'packages/seasonal/src/seasonal/calendar-engine.js',
+  'packages/seasonal/src/seasonal/catalog-data.js',
+  'packages/seasonal/src/seasonal/prop-artworks.js',
+  'packages/seasonal/src/seasonal/quotes-festival.js',
+  'packages/seasonal/src/seasonal/quotes-resolver.js',
+  'packages/seasonal/src/seasonal/quotes-term-a.js',
+  'packages/seasonal/src/seasonal/quotes-term-b.js',
+  'packages/seasonal/src/seasonal/quotes-types.js',
+]);
 
 /** 逐条精确值豁免（形如"是数据不是文案"的个别串）。每条都必须写明理由，且必须还在源码里。 */
 const VALUE_ALLOW = [
-  ...[
-    ...JSON.parse(readFileSync(join(ROOT, 'packages/pet-link/src/pet-link-actions.json'), 'utf8')).animations.events.DSHWE,
-  ].map(value => ({ value, why: '桌宠资源池的实际动画名；必须与文件名一致，不能翻译。' })),
-  ...[
-    '累瘫鲸鱼的两碗饭', '蓝发鲸尾女仆拒绝换壁纸', '暴怒鲸尾女仆贴纸', '吓哭了', '？！欺负一只肥鱼！？',
-  ].map(value => ({
-    value,
-    why: '桌宠 `memes` 池的**表情图名**：作为 `/broadcast` 的 `image` 参数与配置键逐字匹配，' +
-      '翻译后就取不到图（宿主回 unknown-image）。属于数据标识，不是 UI 文案。',
-  })),
   {
     value: '设置',
     why: '**宿主的**标签候选（src/ui/sidebar-right.js 的 settingsLabelCandidates）：' +
@@ -258,27 +277,23 @@ const srcHits = [];
 for (const file of srcFiles) {
   const rel = relative(ROOT, file).split(/[\\/]/).join('/');
   if (DICT_MODULES.has(rel)) continue;
-  if (rel === PETLINK_I18N_MODULE) continue; // pet-link 词表：中文即键，由 pet-link 词表对账留牙
-  if (PETLINK_UI_FILES.includes(rel)) continue; // 这三个文件的文案走 pet-link 自成词表对账（见 ① 的 pet-link 段）
+  if (SELF_I18N_EXCLUDED.has(rel)) continue; // 独立自包含词表/双语数据子包，由下方 SUBPACKAGE_SELF_I18N 对账
   for (const h of scanCjkStrings(readFileSync(file, 'utf8'))) srcHits.push({ file: rel, ...h });
 }
 const dictHits = DICT_FAMILY.flatMap((rel) => scanCjkStrings(readFileSync(join(ROOT, rel), 'utf8')));
-// ── pet-link 自成词表（path B）对账数据：三个 UI 文件的每个中文字面量都要有 EN 译文，且词表键都要被用到。
-const petLinkDict = (() => {
-  try { return new Function(readFileSync(join(ROOT, 'packages/pet-link/src/pet-link/i18n.js'), 'utf8') + ';return PETLINK_I18N_EN;')(); }
-  catch { return {}; }
-})();
-const petLinkUiHits = [];
-for (const plRel of PETLINK_UI_FILES) {
-  const abs = join(ROOT, plRel);
-  if (!existsSync(abs)) continue;
-  for (const h of scanCjkStrings(readFileSync(abs, 'utf8'))) petLinkUiHits.push({ file: plRel, ...h });
-}
-const petLinkValues = new Set(petLinkUiHits.map((h) => h.value));
 const HAS_CJK_RE = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef]/;
-const petLinkMissing = (values, dict) => [...values].filter((v) => !Object.prototype.hasOwnProperty.call(dict, v));
-const petLinkOrphan = (values, dict) => Object.keys(dict).filter((k) => !values.has(k));
-const petLinkBadValues = dict => Object.entries(dict).filter(([, v]) => typeof v !== 'string' || !v.trim() || HAS_CJK_RE.test(v));
+const selfDictMissing = (values, dict) => [...values].filter((v) => !Object.prototype.hasOwnProperty.call(dict, v));
+const selfDictOrphan = (values, dict) => Object.keys(dict).filter((k) => !values.has(k));
+const selfDictBadValues = (dict) => Object.entries(dict).filter(([, v]) => typeof v !== 'string' || !v.trim() || HAS_CJK_RE.test(v));
+const subpackageSelfResults = SUBPACKAGE_SELF_I18N.map((spec) => {
+  const dict = new Function(readFileSync(join(ROOT, spec.dictFile), 'utf8') + `;return ${spec.dictVar};`)();
+  const hits = spec.uiFiles.flatMap((f) =>
+    scanCjkStrings(readFileSync(join(ROOT, f), 'utf8'), { translateCallees: [spec.callee] })
+  );
+  const naked = hits.filter((h) => !h.wrapped || h.hasInterp || h.concatAdjacent);
+  const values = new Set(hits.map((h) => h.value));
+  return { spec, dict, naked, values };
+});
 // 宿主文案的取值面：`lib/` 下的全部 `.js`（排除**生成物**与 **vendored** —— 它们不是本仓文案）。
 // 路径一律先归一成 `/` 再判（CI 里 Windows 的分隔符会让 `includes('/vendor/')` 静默失效）。
 // 本文件里的 glob 不许写成「斜杠紧跟两个星号」：那三个字符会让**朴素剥注释**的实现
@@ -327,24 +342,21 @@ console.log('① 界面零裸中文（src/ 下，诊断串与纯数据块除外�
   check('允许清单不空转（精确值仍出现）', staleValues.length === 0,
     staleValues.length ? staleValues.map((v) => JSON.stringify(v.value).slice(0, 30)).join(' ') : VALUE_ALLOW.length + ' 条精确值在册');
 
-  // pet-link 面板/卡片自成词表（path B）对账：零漏译 / 零孤儿 / EN 值无中文；非空 + 负对照。
-  check('pet-link 词表非空（源码里确有中文字面量、词表确有译文）',
-    petLinkValues.size > 0 && Object.keys(petLinkDict).length > 0,
-    petLinkValues.size + ' 条中文 / ' + Object.keys(petLinkDict).length + ' 条译文');
-  const plMissing = petLinkMissing(petLinkValues, petLinkDict);
-  check('pet-link 面板/卡片中文 EN 词表零漏译（每句都有译文）', plMissing.length === 0,
-    plMissing.length ? plMissing.length + ' 条缺：' + plMissing.slice(0, 6).map((v) => JSON.stringify(v.slice(0, 30))).join(' ') : petLinkValues.size + ' 条对账');
-  const plOrphan = petLinkOrphan(petLinkValues, petLinkDict);
-  check('pet-link 面板/卡片 EN 词表零孤儿键（每条译文都被用到）', plOrphan.length === 0,
-    plOrphan.length ? plOrphan.length + ' 条多：' + plOrphan.slice(0, 6).map((k) => JSON.stringify(k.slice(0, 30))).join(' ') : '词表与源码一一对应');
-  const plBad = petLinkBadValues(petLinkDict);
-  check('pet-link EN 译文值非空 / 无中文残留', plBad.length === 0,
-    plBad.length ? plBad.slice(0, 6).map(([k]) => JSON.stringify(k.slice(0, 30))).join(' ') : Object.keys(petLinkDict).length + ' 条译文合规');
-  // 负对照：同一判据对"未登记中文 / 孤儿键 / 中文译文"分别判红（喂合成输入）。
-  check('negative control: pet-link 词表判据有牙（漏译/孤儿/中文译文各自判红）',
-    petLinkMissing(new Set(['一条没登记的合成中文']), petLinkDict).length === 1
-    && petLinkOrphan(new Set(['另一条']), { '孤儿键': 'Orphan' }).length === 1
-    && petLinkBadValues({ '合成键': '中' }).length === 1);
+  // standalone 子包自包含双语词表（seasonal / composer-mascots）双向对账：零裸中文 / 零漏译 / 零孤儿 / EN 值无中文 + 负对照
+  for (const { spec, dict, naked, values } of subpackageSelfResults) {
+    check(`${spec.pkg} UI 界面零裸中文 / 无碎片拼接（${spec.callee}）`, naked.length === 0,
+      naked.length ? JSON.stringify(naked.slice(0, 4)) : values.size + ' 条对账');
+    const missing = selfDictMissing(values, dict);
+    const orphan = selfDictOrphan(values, dict);
+    const bad = selfDictBadValues(dict);
+    check(`${spec.pkg} 词表非空且零漏译 / 零孤儿 / EN 值合规`,
+      values.size > 0 && Object.keys(dict).length > 0 && missing.length === 0 && orphan.length === 0 && bad.length === 0,
+      `missing=${JSON.stringify(missing)} orphan=${JSON.stringify(orphan)} bad=${JSON.stringify(bad)}`);
+  }
+  check('negative control: 子包自包含词表判据有牙（漏译/孤儿/中文译文各自判红）',
+    selfDictMissing(new Set(['一条没登记的合成中文']), subpackageSelfResults[0].dict).length === 1
+    && selfDictOrphan(new Set(['另一条']), { '孤儿键': 'Orphan' }).length === 1
+    && selfDictBadValues({ '合成键': '中' }).length === 1);
 
   // 词表模块的排除必须留牙：它里面必须**真的**还是"中文即键"（而不是被排除后空了）。
   check('词表族的排除不空转（' + DICT_MODULE + ' 族里仍有中文键）',

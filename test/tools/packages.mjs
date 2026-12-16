@@ -47,12 +47,12 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /**
- * 地板取当前实测值：主包 + 8 个独立子包，主 patch 共 9 行。
- * 浏览器半边产物 7 份：主包（src/client.js）、fx、parallax、fonts、pet-link、media-bridge、glass。
+ * 地板取当前实测值：主包 + 9 个独立子包，主 patch 共 10 行。
+ * 浏览器半边产物 8 份：主包（src/client.js）、fx、parallax、fonts、seasonal、composer-mascots、media-bridge、glass。
  * ⚠️ `clientArtifacts` 与 `test/verify-client-sync.mjs` 的产物面地板**共用这一个常量**（那边 import 它）
  * ⇒ 抬地板是**一处改动**，两边的正/负对照自动同批跟着走。
  */
-export const FLOORS = { packages: 8, clientArtifacts: 7, rows: 9 };
+export const FLOORS = { packages: 9, clientArtifacts: 8, rows: 10 };
 
 // ── 路径小工具（模型一律根相对 POSIX）─────────────────────────────────────────
 

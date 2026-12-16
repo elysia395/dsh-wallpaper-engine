@@ -481,7 +481,8 @@ check('判据②前置：场景成立（真的注册到一半被判重抛错、e
     ['packages/media-bridge/lib/legacy.js', [/npTimer\.unref\?\.\(\)/], 'Now Playing 轮询定时器'],
     ['packages/media-bridge/lib/occlusion/index.js', [/pollTimer\.unref\?\.\(\)/], '遮挡 hub 轮询定时器'],
     ['packages/media-bridge/lib/supervisor.js', [/idleTimer\.unref/], '中间件空闲回收定时器'],
-    ['packages/pet-link/lib/routes/official-pet.js', [/timer\.unref\?\.\(\)/], 'official pet 排播定时器'],
+    ['packages/seasonal/lib/routes/seasonal-state.js', [/timer\.unref\?\.\(\)/], 'seasonal config 读取定时器'],
+    ['packages/composer-mascots/lib/routes/mascots-state.js', [/timer\.unref\?\.\(\)/], 'composer-mascots config 读取定时器'],
   ];
   const collect = (read) => probes.flatMap(([file, needs, what]) => {
     const text = read(file);
@@ -489,7 +490,7 @@ check('判据②前置：场景成立（真的注册到一半被判重抛错、e
   });
   const violations = collect((rel) => readFileSync(join(ROOT, rel), 'utf8'));
   check('⑨ 长活句柄（HTTP 服务 / 轮询定时器）都 unref：宿主 shutdown 时事件循环能空下来（#241）',
-    violations.length === 0, violations.join('；') || '5 处全部 unref');
+    violations.length === 0, violations.join('；') || '6 处全部 unref');
   // 负对照：同一 detector 喂"缺 unref"的合成文本必须判红。
   const mutated = (rel) => readFileSync(join(ROOT, rel), 'utf8')
     .replace('server.unref?.();', '').replace('socket.unref?.();', '');

@@ -531,10 +531,9 @@ const SUBPACKAGE_CLIENT_ARTIFACTS = [
   // P-C 第一刀：字体节（「字体自定义」那一节）已随子包出产物 —— 设置页/外观页要看到它，
   // 挂载台就必须像真实 loader 那样把这份 bundle 也求值掉（它的 factory 会往面板节注册表注册）。
   ['../packages/fonts/lib/client.fonts.js', 'dsh-plugin-wallpaper-engine-fonts'],
-  // pet-link 收口：桌宠联动的浏览器半边也出产物了。它的 factory 会调
-  // 主 bundle 显式键集里的 registerPetLink 把服务登记回主包（门面缓冲 + 登记到达时补做）。
-  // 求值在 apply() **之前** ⇒ 这里正是"子包先到"那一半的真实形态。
-  ['../packages/pet-link/lib/client.pet-link.js', 'dsh-plugin-wallpaper-engine-pet-link'],
+  // P2 季节节气与屋檐像素灵宠双独立子包浏览器半边（零跨包 import，经全局交换总线协作）：
+  ['../packages/seasonal/lib/client.seasonal.js', 'dsh-plugin-wallpaper-engine-seasonal'],
+  ['../packages/composer-mascots/lib/client.composer-mascots.js', 'dsh-plugin-wallpaper-engine-composer-mascots'],
   // P-D S3a：「壁纸库」页签第四节「自定义壁纸」随壁纸子包出产物（packages/media-bridge/lib/
   // client.media-bridge.js）。它的 factory 会往面板节注册表登记 library 节（order 40）⇒ 与真实
   // loader 同形，求值在 apply() **之前**，否则：788 那条「library tab has 自定义壁纸」会红。
@@ -1310,21 +1309,18 @@ setTimeout(async () => {
 
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──
     //    它的价值在"容器还在、模块真的按注册表上架、且没跟别的页签串内容"：后续功能都只往
-    //    src/panel-tabs.js 的 extensionModules() 里加一项，页签本身不该再改。
-    //    现有六项（P-A 起由注册表按 order 排）：零号 = 桌宠联动（pet-link 子包，order:0 排第一）、
-    //    一号 = 自定义会话头像，二号 = 点击效果与拖尾效果，三号 = 3D 效果，
-    //    四号 = 性能监控（#263 重做版），五号 = 助手回复气泡（#456，六张卡共用本块）。
+    //    src/panel-tabs.js / 子包里加一项，页签本身不该再改。
+    //    现有七项（按 descriptor.order 排）：自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、
+    //    性能监控(4)、助手回复气泡(5)、季节与节气氛围(6)、屋檐像素灵宠(7)。
     {
       setTab('extensions');
       const extTree = renderPicker();
       const extText = JSON.stringify(extTree);
-      // 容器 + 四个模块的标题与总开关都得在。桌宠联动的「打开操控面板 / 测试一次联动」是
-      // **按运行时检测结果出现**的入口（检测不到 dsh-pet 时整组隐藏），不列进这份常驻锚点；
-      // 它两个方向的形态由 test/verify-pet-extension-card.mjs 分别钉住。
-      for (const anchorText of ['扩展模块', '桌宠联动', '启用桌宠联动',
+      for (const anchorText of ['扩展模块',
         '自定义会话头像', '启用自定义会话头像',
         '点击效果与拖尾效果', '启用点击与拖尾效果', '3D 效果', '启用 3D 效果',
-        '性能监控', '启用性能监控', '助手回复气泡']) {
+        '性能监控', '启用性能监控', '助手回复气泡',
+        '季节与节气氛围', '启用季节与节日氛围', '屋檐像素灵宠', '启用屋檐像素灵宠']) {
         assert.ok(extText.includes(anchorText), '「扩展」页签必须包含「' + anchorText + '」');
       }
       // 模块槽位的类名必须真的在树上（CSS 段与渲染器对不上是肉眼可见的回归）。
@@ -1332,17 +1328,15 @@ setTimeout(async () => {
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
       // 注册表**非空** ⇒ 空态不该再画（两者是互斥形态，留着会让用户以为没装上）。
       assert.ok(!extText.includes('还没有可用的扩展模块'), '注册表非空时不得再画空态');
-      // 六条注册表项 ⇒ 恰好六张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
-      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 6,
-        '注册表里六项 ⇒ 「扩展」页签必须画出六张模块卡');
-      // **顺序即屏上顺序**（P-A 起由 descriptor.order 决定）：零号 pet-link（order:0）排第一，
-      // 之后 avatar=1 / fx=2 / parallax=3 / perf=4。卡标题在渲染树里的首次出现下标必须严格递增 ——
-      // 只判"都在"会让"新模块被排到末尾 / order 写丢"这类回归悄悄通过。
+      // 七条注册表项 ⇒ 恰好七张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
+      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 7,
+        '注册表里七项 ⇒ 「扩展」页签必须画出七张模块卡');
+      // **顺序即屏上顺序**（由 descriptor.order 决定）：自定义会话头像(1)排第一、屋檐像素灵宠(7)排最后。
       {
-        const order = ['桌宠联动', '自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
+        const order = ['自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡', '季节与节气氛围', '屋檐像素灵宠']
           .map((t) => extText.indexOf('"' + t + '"'));
         assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
-          '六张模块卡必须按 order 排列（pet-link 第一、头像第二、助手回复气泡最后）：' + JSON.stringify(order));
+          '七张模块卡必须按 order 排列（头像第一、屋檐像素灵宠最后）：' + JSON.stringify(order));
       }
       //  用户口径：扩展模块的出厂开关**全部默认关、按需开启** ⇒ 各模块的
       // 参数控件默认一律不画，否则会给人"关着也生效"的错觉；同时钉住默认值没被误改成 true。
@@ -2201,15 +2195,16 @@ setTimeout(async () => {
     // 前置硬断言（同上：探测不是判据，缺了就红）。
     assert.ok(ropeToggle, '吉祥物页必须有「显示吉祥物」开关（缺则后续断言零覆盖）');
     if (ropeToggle) {
-      assert.ok(ropeToggle.props.checked === true, 'rope toggle checked by default:');
-      ropeToggle.props.onChange({ target: { checked: false } });
-      tree = renderPicker();
-      const ropeOff = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope (checkbox off):');
+      assert.ok(ropeToggle.props.checked === false, 'rope toggle unchecked by default (composer-mascots replaces legacy mascot by default):');
       ropeToggle.props.onChange({ target: { checked: true } });
       tree = renderPicker();
       const ropeOn = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOn && ropeOn.props.checked === true, 're-checking restores the rope (checkbox on):');
+      assert.ok(!!ropeOn && ropeOn.props.checked === true, 'checking shows the rope (checkbox on):');
+      ropeToggle.props.onChange({ target: { checked: false } });
+      tree = renderPicker();
+      const ropeOff = findCtlInput(tree, '显示吉祥物');
+      assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope again (checkbox off):');
+      ropeToggle.props.onChange({ target: { checked: true } });
     } else {
       console.log('mascot rope toggle: false (not found)');
     }
