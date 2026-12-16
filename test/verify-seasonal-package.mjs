@@ -89,6 +89,10 @@ try {
   }));
   assert.equal(cfgPut.status, 200);
   assert.equal(existsSync(join(dataDir, 'seasonal-config.json')), true);
+  assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(cfgPut.body.toString('utf8')).config, 'intensity'), false,
+    '已移除的 intensity 字段不得出现在配置回包中');
+  assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(readFileSync(join(dataDir, 'seasonal-config.json'), 'utf8')), 'intensity'), false,
+    '旧客户端提交的 intensity 字段不得落盘');
 
   const cfgGet = await callRoute('GET', '/wallpaper-engine/seasonal/config');
   assert.equal(cfgGet.status, 200);
@@ -253,7 +257,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
   hooks2[0].h.dispose();
 }
 
-// 5. 回归保护：props-only 下不得渲染屋檐堆积或 rim-glass，且跨午夜后快照日期与农历同步更新
+// 5. 回归保护：强度开关已整体移除，旧 intensity 配置不再生效，始终渲染完整氛围与堆积
 {
   const mounted5 = new Map();
   let curStack5 = null;
@@ -328,7 +332,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
   assert.equal(day2.snapshot.localDate.day, 17, '跨午夜后 snapshot.localDate.day 必须实时推进');
   assert.notEqual(day2.snapshot.lunarDate.labelZh, day1.snapshot.lunarDate.labelZh, '跨午夜后 snapshot.lunarDate.labelZh 必须更新');
 
-  // props-only 测试：通过设置卡切换「仅屋檐彩蛋」，frame-overlay 不渲染屋檐堆积与 rim-glass，prop-stage 仍渲染屋檐道具
+  // 设置卡与构建产物不得残留强度切换 UI；默认直接渲染完整氛围、堆积边框、环境粒子与屋檐道具
   let settingsRender5;
   const win6 = {
     __ModuleLoader__: { load(r) { win6.__reg = r; } },
@@ -353,22 +357,20 @@ assert.equal(typeof seasonalPanelRender, 'function');
     wallSidebarToggle: noop,
   }));
   const cardTree5 = render5(settingsRender5({ surface: 'settings' }));
-  const findBtn5 = (node, label) => {
-    if (!node || typeof node !== 'object') return null;
-    if (Array.isArray(node)) { for (const x of node) { const r = findBtn5(x, label); if (r) return r; } return null; }
-    if (node.type === 'button' && JSON.stringify(node.children || '').includes(label)) return node;
-    return node.children ? findBtn5(node.children, label) : null;
-  };
-  const propsOnlyBtn = findBtn5(cardTree5, '仅屋檐彩蛋');
-  assert.ok(propsOnlyBtn, '设置卡必须提供「仅屋檐彩蛋」按钮');
-  propsOnlyBtn.props.onClick();
+  const cardJson5 = JSON.stringify(cardTree5);
+  assert.ok(!/呈现强度|完整氛围与堆积|仅屋檐彩蛋/.test(cardJson5), '设置卡不得再提供已移除的呈现强度选项');
+  assert.ok(!/呈现强度|效果强度|完整氛围与堆积|仅屋檐彩蛋/.test(built), '构建产物不得残留已移除的强度切换 UI 或文案');
   hooks6[0].h.sync();
   const overlayTrees = renderedOverlays6.map((n) => JSON.stringify(render5(n)));
   const combinedOverlay = overlayTrees.join('');
-  assert.ok(!combinedOverlay.includes('data-pmx-composer-seasonal-roof') && !combinedOverlay.includes('data-pmx-composer-rim-glass'),
-    'props-only 模式下不得渲染屋檐堆积或 rim-glass 边框层');
+  assert.ok(combinedOverlay.includes('data-pmx-composer-seasonal-roof') && combinedOverlay.includes('data-pmx-composer-rim-glass'),
+    '完整氛围与堆积必须默认渲染屋檐堆积与 rim-glass 边框层');
   assert.ok(combinedOverlay.includes('data-pmx-seasonal-prop-button'),
-    'props-only 模式下仍必须渲染屋檐互动道具按钮');
+    '完整氛围下仍必须渲染屋檐互动道具按钮');
+  assert.ok(combinedOverlay.includes('data-pmx-ambient-canvas'), '完整氛围下必须渲染环境粒子画布');
+  const cleanedLegacy = sceneApi.updateSeasonalAtmosphereConfig({ enabled: true, intensity: 'props-only', festivalScope: 'all', hemisphere: 'north', previewOverride: null });
+  assert.equal(Object.prototype.hasOwnProperty.call(cleanedLegacy.config, 'intensity'), false,
+    '旧 intensity 字段不得保留在规范化后的季节配置中');
   hooks6[0].h.dispose();
 
   // 回归保护：seasonal CSS 不得覆盖 [data-composer-card] 内 position:absolute 子节点（如 [data-composer-overlay]）的定位，防止撑出额外 flex gap 顶高输入框

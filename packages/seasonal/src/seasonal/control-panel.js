@@ -330,20 +330,6 @@ function SeasonalControlPanelDialog({ defaultOpen = false }) {
           ),
       React.createElement("div", { className: "we-pmx-seasonal-box" },
         React.createElement("div", { className: "we-pmx-seasonal-box-row" },
-          React.createElement("span", { className: "we-pmx-seasonal-box-label" }, seasonalT("效果强度")),
-          React.createElement("div", { className: "we-pmx-seasonal-seg" },
-            [
-              { id: "full", label: seasonalT("完整氛围与堆积") },
-              { id: "props-only", label: seasonalT("仅屋檐彩蛋") },
-            ].map((opt) => React.createElement("button", {
-              key: opt.id,
-              type: "button",
-              className: "we-pmx-seasonal-seg-btn" + (normalized.intensity === opt.id ? " is-active" : ""),
-              onClick: () => patch({ intensity: opt.id }),
-            }, opt.label))
-          )
-        ),
-        React.createElement("div", { className: "we-pmx-seasonal-box-row" },
           React.createElement("span", { className: "we-pmx-seasonal-box-label" }, seasonalT("节日范围")),
           React.createElement("div", { className: "we-pmx-seasonal-seg" },
             [

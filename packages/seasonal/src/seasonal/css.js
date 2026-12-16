@@ -567,10 +567,6 @@ const CSS_SEASONAL = `
     gap: 2px;
     min-width: 0;
   }
-  .we-pmx-seasonal-control-divider {
-    height: 1px;
-    background: var(--pmx-seasonal-hairline);
-  }
   .we-pmx-seasonal-group-label {
     font-size: 12px;
     font-weight: 600;

@@ -4,7 +4,6 @@
  */
 const DEFAULT_SEASONAL_ATMOSPHERE_CONFIG = {
     enabled: true,
-    intensity: "full",
     festivalScope: "all",
     hemisphere: "auto",
     previewOverride: null,
@@ -1323,9 +1322,6 @@ function normalizeSeasonalAtmosphereConfig(raw, fallback = DEFAULT_SEASONAL_ATMO
     }
     const src = raw;
     const enabled = typeof src.enabled === "boolean" ? src.enabled : fallback.enabled;
-    const intensity = src.intensity === "full" || src.intensity === "props-only" || src.intensity === "badge-only"
-        ? src.intensity
-        : fallback.intensity;
     const festivalScope = src.festivalScope === "all" ||
         src.festivalScope === "chinese" ||
         src.festivalScope === "western" ||
@@ -1342,7 +1338,6 @@ function normalizeSeasonalAtmosphereConfig(raw, fallback = DEFAULT_SEASONAL_ATMO
             : fallback.previewOverride;
     return {
         enabled,
-        intensity,
         festivalScope,
         hemisphere,
         previewOverride,

@@ -772,8 +772,8 @@ function ComposerSeasonalFrameOverlay(props) {
         const timer = window.setTimeout(() => setDismissedCompactionSeq(compactionSeq), COMPACTION_BURST_DURATION_MS);
         return () => window.clearTimeout(timer);
     }, [compactionSeq]);
-    const { config, snapshot } = bridge;
-    if (!snapshot.active || config.intensity === "badge-only" || config.intensity === "props-only") {
+    const { snapshot } = bridge;
+    if (!snapshot.active) {
         return null;
     }
     const ratio = typeof contextRatioOverride === "number"

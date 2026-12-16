@@ -95,28 +95,6 @@ function SeasonalSettingsCard(props) {
       React.createElement("div", { className: "we-pmx-seasonal-controls-surface" },
         React.createElement("div", { className: "we-pmx-seasonal-control-row" },
           React.createElement("div", { className: "we-pmx-seasonal-control-label" },
-            React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("呈现强度")),
-            React.createElement("span", { className: "we-pmx-seasonal-group-hint" }, seasonalT("控制输入框堆料粒子与屋檐互动小景"))
-          ),
-          React.createElement("div", { className: "we-pmx-seasonal-seg", role: "radiogroup", "aria-label": seasonalT("呈现强度") },
-            [
-              { id: "full", label: seasonalT("完整氛围与堆积") },
-              { id: "props-only", label: seasonalT("仅屋檐彩蛋") },
-            ].map((opt) => React.createElement("button", {
-              key: opt.id,
-              type: "button",
-              role: "radio",
-              "aria-checked": config.intensity === opt.id,
-              className: "we-pmx-seasonal-seg-btn" + (config.intensity === opt.id ? " is-active" : ""),
-              onClick: () => patch({ intensity: opt.id }),
-            }, opt.label))
-          )
-        ),
-
-        React.createElement("div", { className: "we-pmx-seasonal-control-divider", "aria-hidden": "true" }),
-
-        React.createElement("div", { className: "we-pmx-seasonal-control-row" },
-          React.createElement("div", { className: "we-pmx-seasonal-control-label" },
             React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("节日彩蛋范围")),
             React.createElement("span", { className: "we-pmx-seasonal-group-hint" }, seasonalT("自定义自动触发的中国传统与西方节日"))
           ),

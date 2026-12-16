@@ -100,7 +100,6 @@ function updateSeasonalAtmosphereConfig(nextConfig, now, opts) {
   });
   const unchanged =
     seasonalConfig.enabled === normalized.enabled &&
-    seasonalConfig.intensity === normalized.intensity &&
     seasonalConfig.festivalScope === normalized.festivalScope &&
     seasonalConfig.hemisphere === normalized.hemisphere &&
     seasonalConfig.previewOverride === normalized.previewOverride &&

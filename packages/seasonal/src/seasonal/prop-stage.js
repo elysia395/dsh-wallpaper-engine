@@ -856,8 +856,7 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
     const [dismissedBurstSeq, setDismissedBurstSeq] = React.useState(0);
     const [dismissedBubbleSeq, setDismissedBubbleSeq] = React.useState(0);
     const snapshot = snapshotOverride ?? bridge.snapshot;
-    const intensity = bridge.config.intensity;
-    const shouldRender = !hidden && !hasTopDrawerOverlap && snapshot.active && intensity !== "badge-only";
+    const shouldRender = !hidden && !hasTopDrawerOverlap && snapshot.active;
     // oxlint-disable-next-line prismux/no-unreasoned-state-sync -- tracks live roof stage width for zero-overlap pet-to-prop arrival bounds
     React.useEffect(() => {
         const el = stageRef.current;
@@ -952,7 +951,7 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
             ? ((isZhLocale ? bridge.lastInteraction?.messageZh : bridge.lastInteraction?.messageEn) ??
                 null)
             : null;
-    const showAmbientParticles = intensity === "full" && !snapshotOverride;
+    const showAmbientParticles = !snapshotOverride;
     return (React.createElement("div", { ref: stageRef, "data-pmx-seasonal-roof-stage": "1", "data-pmx-seasonal-prop": snapshot.propKind, "data-pmx-seasonal-festival": snapshot.festival?.id ?? "none", className: "we-pmx-seasonal-prop-stage" },
         showAmbientParticles ? (React.createElement(AmbientSeasonalCanvas, { kind: snapshot.particleKind, seasonParticleKind: snapshot.season.particleKind, accumulationKind: snapshot.accumulationKind, festivalId: snapshot.festival?.id ?? null, suspended: suspended })) : null,
         React.createElement("div", { className: "we-pmx-seasonal-prop-anchor", style: { left: `${(DEFAULT_ROOF_PROP_ANCHOR_X_RATIO * 100).toFixed(1)}%` } },

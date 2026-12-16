@@ -43,14 +43,14 @@ for (const pet of api.CANONICAL_PET_MASCOT_IDS) {
 const cny = api.resolveSeasonalSnapshot({
   now: new Date('2026-02-17T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'all', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'all', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(cny.festival?.id, 'spring-festival', '2026-02-17 必须命中春节');
 
 const qm = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-05T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(qm.solarTerm.id, 'qingming');
 assert.equal(qm.isSolarTermDay, true);
@@ -60,7 +60,7 @@ assert.equal(qm.festival?.tone, 'solemn');
 const east = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-05T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'western', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'western', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(east.festival?.id, 'easter', '仅西方节日口径下 2026-04-05 必须命中复活节');
 
@@ -68,7 +68,7 @@ assert.equal(east.festival?.id, 'easter', '仅西方节日口径下 2026-04-05 �
 const utcApr4 = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-04T20:00:00Z'),
   timeZone: 'UTC',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(utcApr4.isSolarTermDay, true);
 assert.equal(utcApr4.festival?.id, 'qingming', 'UTC 2026-04-04 当天跨过 15° 交节，清明节与 isSolarTermDay 同源触发');
@@ -76,7 +76,7 @@ assert.equal(utcApr4.festival?.id, 'qingming', 'UTC 2026-04-04 当天跨过 15°
 const utcApr5 = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-05T12:00:00Z'),
   timeZone: 'UTC',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(utcApr5.isSolarTermDay, false);
 assert.equal(utcApr5.festival, null, 'UTC 2026-04-05 已过当地交节日，不得错位触发清明节');
@@ -84,7 +84,7 @@ assert.equal(utcApr5.festival, null, 'UTC 2026-04-05 已过当地交节日，不
 const laApr4 = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-04T19:00:00Z'),
   timeZone: 'America/Los_Angeles',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(laApr4.isSolarTermDay, true);
 assert.equal(laApr4.festival?.id, 'qingming', 'America/Los_Angeles 2026-04-04 中午命中当地清明交节日');
@@ -92,7 +92,7 @@ assert.equal(laApr4.festival?.id, 'qingming', 'America/Los_Angeles 2026-04-04 �
 const laApr5 = api.resolveSeasonalSnapshot({
   now: new Date('2026-04-05T19:00:00Z'),
   timeZone: 'America/Los_Angeles',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(laApr5.isSolarTermDay, false);
 assert.equal(laApr5.festival, null);
@@ -101,7 +101,7 @@ assert.equal(laApr5.festival, null);
 const kolkataHanlu = api.resolveSeasonalSnapshot({
   now: new Date('2028-10-07T06:30:00Z'),
   timeZone: 'Asia/Kolkata',
-  config: { enabled: true, intensity: 'full', festivalScope: 'solar-only', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(kolkataHanlu.solarTerm.id, 'hanlu', 'Asia/Kolkata 2028-10-07 必须命中寒露');
 assert.equal(kolkataHanlu.isSolarTermDay, true, 'Asia/Kolkata 半小时时区 2028-10-07 当夜交节必须判定为 isSolarTermDay=true');
@@ -109,7 +109,7 @@ assert.equal(kolkataHanlu.isSolarTermDay, true, 'Asia/Kolkata 半小时时区 20
 const nyDstFallBack = api.resolveSeasonalSnapshot({
   now: new Date('2026-11-01T16:00:00Z'),
   timeZone: 'America/New_York',
-  config: { enabled: true, intensity: 'full', festivalScope: 'all', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'all', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(nyDstFallBack.festival?.id, 'halloween', 'DST 25h 切换日 2026-11-01 必须正常识别万圣节');
 
@@ -117,7 +117,7 @@ assert.equal(nyDstFallBack.festival?.id, 'halloween', 'DST 25h 切换日 2026-11
 const leap6 = api.resolveSeasonalSnapshot({
   now: new Date('2025-07-25T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(leap6.lunarDate?.isLeapMonth, true, '2025-07-25 必须为闰六月初一');
 assert.equal(leap6.lunarDate?.month, 6);
@@ -127,7 +127,7 @@ assert.equal(leap6.festival, null, '闰六月不得触发非闰月节日');
 const midAutumn2025 = api.resolveSeasonalSnapshot({
   now: new Date('2025-10-06T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(midAutumn2025.lunarDate?.month, 8);
 assert.equal(midAutumn2025.lunarDate?.day, 15);
@@ -136,7 +136,7 @@ assert.equal(midAutumn2025.festival?.id, 'mid-autumn', '闰六月后的 2025-10-
 const doubleNinth2025 = api.resolveSeasonalSnapshot({
   now: new Date('2025-10-29T04:00:00Z'),
   timeZone: 'Asia/Shanghai',
-  config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(doubleNinth2025.lunarDate?.month, 9);
 assert.equal(doubleNinth2025.lunarDate?.day, 9);
@@ -146,7 +146,7 @@ for (const eveIso of ['2024-02-09T04:00:00Z', '2026-02-16T04:00:00Z']) {
   const eveSnap = api.resolveSeasonalSnapshot({
     now: new Date(eveIso),
     timeZone: 'Asia/Shanghai',
-    config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+    config: { enabled: true, festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
   });
   assert.equal(eveSnap.lunarDate?.isLunarNewYearEve, true, `${eveIso} 必须判定为除夕`);
   assert.equal(eveSnap.festival?.id, 'spring-festival', `${eveIso} 除夕必须命中春节氛围`);
@@ -165,7 +165,7 @@ for (const southTz of [
   const southAuto = api.resolveSeasonalSnapshot({
     now: new Date('2026-07-15T12:00:00Z'),
     timeZone: southTz,
-    config: { enabled: true, intensity: 'full', festivalScope: 'solar-only', hemisphere: 'auto', previewOverride: null },
+    config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'auto', previewOverride: null },
   });
   assert.equal(southAuto.hemisphere, 'south', `${southTz} 自动模式下必须识别为南半球`);
   assert.equal(southAuto.season.id, 'winter', `${southTz} 7 月必须判定为冬季`);
@@ -174,7 +174,7 @@ for (const southTz of [
 // 南半球四季反转与节日屏蔽作用域
 const southWinter = api.resolveSeasonalSnapshot({
   now: new Date(2026, 6, 15, 12, 0, 0),
-  config: { enabled: true, intensity: 'full', festivalScope: 'solar-only', hemisphere: 'south', previewOverride: null },
+  config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'south', previewOverride: null },
 });
 assert.equal(southWinter.season.id, 'winter', '南半球 7 月必须反转判定为冬季');
 assert.equal(southWinter.festival, null, 'solar-only 不触发节日');
@@ -183,7 +183,7 @@ assert.equal(southWinter.festival, null, 'solar-only 不触发节日');
 for (const scope of ['all', 'chinese', 'western', 'solar-only']) {
   const jan1 = api.resolveSeasonalSnapshot({
     now: new Date(2026, 0, 1, 12, 0, 0),
-    config: { enabled: true, intensity: 'full', festivalScope: scope, hemisphere: 'north', previewOverride: null },
+    config: { enabled: true, festivalScope: scope, hemisphere: 'north', previewOverride: null },
   });
   assert.equal(jan1.festival?.id, 'new-year', `新年快乐必须在 festivalScope=${scope} 下默认触发`);
 }
@@ -191,17 +191,19 @@ for (const scope of ['all', 'chinese', 'western', 'solar-only']) {
 // 手动预览覆盖 + 互动语录解析
 const previewSnap = api.resolveSeasonalSnapshot({
   now: new Date(2026, 5, 1, 12, 0, 0),
-  config: { enabled: true, intensity: 'full', festivalScope: 'all', hemisphere: 'auto', previewOverride: 'festival:christmas' },
+  config: { enabled: true, festivalScope: 'all', hemisphere: 'auto', previewOverride: 'festival:christmas' },
 });
 assert.equal(previewSnap.festival?.id, 'christmas');
 const copy = api.resolveSeasonalInteractionCopy({ snapshot: previewSnap, actor: 'pet', petHarnessId: 'deepseek', cursor: 0 });
 assert.equal(copy.resolvedPetId, 'deepseek');
 assert.ok(copy.messageZh.length > 0 && copy.messageEn.length > 0 && copy.actionLabelZh && copy.actionLabelEn);
 
-// 配置规范化负数防御
+// 配置规范化负数防御；已移除的呈现强度字段不再进入规范化结果
 const sanitized = api.normalizeSeasonalAtmosphereConfig({ enabled: 'nope', intensity: 'invalid', previewOverride: 'bad/val' });
 assert.equal(sanitized.enabled, true);
-assert.equal(sanitized.intensity, 'full');
 assert.equal(sanitized.previewOverride, null);
+assert.equal(Object.prototype.hasOwnProperty.call(sanitized, 'intensity'), false, '已移除的 intensity 字段必须被丢弃');
+const legacyIntensity = api.normalizeSeasonalAtmosphereConfig({ enabled: true, intensity: 'props-only' });
+assert.equal(Object.prototype.hasOwnProperty.call(legacyIntensity, 'intensity'), false, '旧 props-only 配置也不得保留强度字段');
 
 console.log('PASS seasonal 日历 / 24 节气 / 12 节日 / 432 组双语伴宠语录与南半球/范围规则全量通过');
