@@ -70,8 +70,8 @@
 | 51 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:418 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
 | 52 | `/url-import` | packages/media-bridge/lib/routes/url-import.js:262 | 箭头 | disposers base lingerClose http | 1 |
 | 53 | `/occlusion` | packages/media-bridge/lib/routes/occlusion.js:52 | async 箭头 | disposers base hub http | 4 |
-| 54 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:57 | async 箭头 | disposers base http | 1 |
-| 55 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:70 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
+| 54 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:70 | async 箭头 | disposers base http | 1 |
+| 55 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:83 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
 | 56 | `/seasonal/assets` | packages/seasonal/lib/routes/seasonal-assets.js:41 | 箭头 | disposers base assetsDir | 1 |
 
 **零提及（暂无守卫覆盖，建议补）**：`/glass-row-state`
