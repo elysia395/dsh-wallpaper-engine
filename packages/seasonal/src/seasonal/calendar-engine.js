@@ -81,30 +81,107 @@ const LUNAR_DAY_NAMES_ZH = [
 const SOUTHERN_TIMEZONE_PREFIXES = [
     "Australia/",
     "Antarctica/",
-    "Pacific/Auckland",
-    "Pacific/Chatham",
-    "Pacific/Fiji",
-    "Pacific/Tongatapu",
-    "Pacific/Apia",
-    "Pacific/Tahiti",
-    "Pacific/Noumea",
     "America/Argentina/",
-    "America/Buenos_Aires",
-    "America/Santiago",
-    "America/Sao_Paulo",
-    "America/Montevideo",
+    "Brazil/",
+    "Chile/",
+];
+const SOUTHERN_EXACT_TIMEZONES = new Set([
+    // Africa (south of equator)
+    "Africa/Blantyre",
+    "Africa/Brazzaville",
+    "Africa/Bujumbura",
+    "Africa/Dar_es_Salaam",
+    "Africa/Gaborone",
+    "Africa/Harare",
+    "Africa/Johannesburg",
+    "Africa/Kigali",
+    "Africa/Kinshasa",
+    "Africa/Luanda",
+    "Africa/Lubumbashi",
+    "Africa/Lusaka",
+    "Africa/Maputo",
+    "Africa/Maseru",
+    "Africa/Mbabane",
+    "Africa/Nairobi",
+    "Africa/Windhoek",
+    // South America (south of equator)
+    "America/Araguaina",
     "America/Asuncion",
+    "America/Bahia",
+    "America/Belem",
+    "America/Buenos_Aires",
+    "America/Campo_Grande",
+    "America/Catamarca",
+    "America/Cordoba",
+    "America/Coyhaique",
+    "America/Cuiaba",
+    "America/Eirunepe",
+    "America/Fortaleza",
+    "America/Guayaquil",
+    "America/Jujuy",
     "America/La_Paz",
     "America/Lima",
-    "Africa/Johannesburg",
-    "Africa/Harare",
-    "Africa/Maputo",
-    "Africa/Windhoek",
-    "Africa/Lusaka",
+    "America/Maceio",
+    "America/Manaus",
+    "America/Mendoza",
+    "America/Montevideo",
+    "America/Noronha",
+    "America/Porto_Velho",
+    "America/Punta_Arenas",
+    "America/Recife",
+    "America/Rio_Branco",
+    "America/Santarem",
+    "America/Santiago",
+    "America/Sao_Paulo",
+    // Asia (south of equator)
+    "Asia/Dili",
+    "Asia/Jakarta",
+    "Asia/Jayapura",
+    "Asia/Makassar",
+    "Asia/Pontianak",
+    // Atlantic / Indian / Pacific (south of equator)
+    "Atlantic/South_Georgia",
+    "Atlantic/St_Helena",
+    "Atlantic/Stanley",
     "Indian/Antananarivo",
+    "Indian/Chagos",
+    "Indian/Christmas",
+    "Indian/Cocos",
+    "Indian/Comoro",
+    "Indian/Kerguelen",
+    "Indian/Mahe",
     "Indian/Mauritius",
+    "Indian/Mayotte",
     "Indian/Reunion",
-];
+    "Pacific/Apia",
+    "Pacific/Auckland",
+    "Pacific/Bougainville",
+    "Pacific/Chatham",
+    "Pacific/Easter",
+    "Pacific/Efate",
+    "Pacific/Enderbury",
+    "Pacific/Fakaofo",
+    "Pacific/Fiji",
+    "Pacific/Funafuti",
+    "Pacific/Galapagos",
+    "Pacific/Gambier",
+    "Pacific/Guadalcanal",
+    "Pacific/Kanton",
+    "Pacific/Marquesas",
+    "Pacific/Nauru",
+    "Pacific/Niue",
+    "Pacific/Norfolk",
+    "Pacific/Noumea",
+    "Pacific/Pago_Pago",
+    "Pacific/Pitcairn",
+    "Pacific/Port_Moresby",
+    "Pacific/Rarotonga",
+    "Pacific/Tahiti",
+    "Pacific/Tongatapu",
+    "Pacific/Wallis",
+    "NZ",
+    "NZ-CHAT",
+]);
 function resolveHostTimeZone(override) {
     if (typeof override === "string" && override.trim().length > 0) {
         return override.trim();
@@ -118,8 +195,11 @@ function resolveHostTimeZone(override) {
 }
 function detectHemisphereFromTimeZone(timeZone) {
     const normalized = timeZone.trim();
+    if (SOUTHERN_EXACT_TIMEZONES.has(normalized)) {
+        return "south";
+    }
     for (const prefix of SOUTHERN_TIMEZONE_PREFIXES) {
-        if (normalized === prefix || normalized.startsWith(prefix)) {
+        if (normalized.startsWith(prefix)) {
             return "south";
         }
     }
@@ -190,12 +270,43 @@ function solarTermBucketAt(date) {
     const deg = computeSolarLongitudeDeg(date);
     return Math.floor(((((deg - 285) % 360) + 360) % 360) / 15) % 24;
 }
-function isChineseQingmingCalendarDay(year, month, day) {
-    // Chinese traditional Qingming Festival follows Beijing Time (UTC+8) 15° solar longitude crossing
-    const cstStartUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0) - 8 * 3_600_000);
-    const cstEndUtc = new Date(cstStartUtc.getTime() + 86_400_000 - 1_000);
-    const endBucket = solarTermBucketAt(cstEndUtc);
-    return solarTermBucketAt(cstStartUtc) !== endBucket && endBucket === 6;
+function resolveTzOffsetMsAt(utcMs, timeZone) {
+    try {
+        const formatter = new Intl.DateTimeFormat("en-US", {
+            timeZone,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
+        });
+        const parts = formatter.formatToParts(new Date(utcMs));
+        const getNum = (type, fallback) => {
+            const hit = parts.find((p) => p.type === type)?.value;
+            const parsed = hit ? Number.parseInt(hit, 10) : Number.NaN;
+            return Number.isFinite(parsed) ? parsed : fallback;
+        };
+        const y = getNum("year", 1970);
+        const m = getNum("month", 1);
+        const d = getNum("day", 1);
+        const rawH = getNum("hour", 0);
+        const h = rawH === 24 ? 0 : rawH;
+        const min = getNum("minute", 0);
+        const sec = getNum("second", 0);
+        const wallAsUtc = Date.UTC(y, m - 1, d, h, min, sec);
+        return wallAsUtc - Math.floor(utcMs / 1000) * 1000;
+    }
+    catch {
+        return 0;
+    }
+}
+function localWallToUtc(year, month, day, hour, minute, second, timeZone) {
+    const targetWallUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+    let utc = targetWallUtc - resolveTzOffsetMsAt(targetWallUtc, timeZone);
+    utc = targetWallUtc - resolveTzOffsetMsAt(utc, timeZone);
+    return new Date(utc);
 }
 /**
  * Resolve the active 24 Solar Term at the given timestamp, plus whether the local calendar day
@@ -203,18 +314,14 @@ function isChineseQingmingCalendarDay(year, month, day) {
  */
 function resolveSolarTerm(now, timeZone) {
     const local = resolveLocalCalendarDate(now, timeZone);
-    // Sample local noon to map the solar term stably for the entire local calendar day
-    const noonUtc = new Date(Date.UTC(local.year, local.month - 1, local.day, 12, 0, 0));
-    // Estimate timezone offset from `now` relative to `local`
-    const localAsUtcMs = Date.UTC(local.year, local.month - 1, local.day, local.hour, now.getUTCMinutes());
-    const approxTzOffsetMs = localAsUtcMs - now.getTime();
-    const localStartUtc = new Date(Date.UTC(local.year, local.month - 1, local.day, 0, 0, 0) - approxTzOffsetMs);
-    const localEndUtc = new Date(localStartUtc.getTime() + 86_400_000 - 1_000);
-    const lonMid = computeSolarLongitudeDeg(new Date(noonUtc.getTime() - approxTzOffsetMs));
+    const localStartUtc = localWallToUtc(local.year, local.month, local.day, 0, 0, 0, local.timeZone);
+    const localMidUtc = localWallToUtc(local.year, local.month, local.day, 12, 0, 0, local.timeZone);
+    const localEndUtc = localWallToUtc(local.year, local.month, local.day, 23, 59, 59, local.timeZone);
+    const lonMid = computeSolarLongitudeDeg(localMidUtc);
     const startBucket = solarTermBucketAt(localStartUtc);
     const endBucket = solarTermBucketAt(localEndUtc);
     const isExactDay = startBucket !== endBucket;
-    const activeBucket = isExactDay ? endBucket : solarTermBucketAt(new Date(noonUtc.getTime() - approxTzOffsetMs));
+    const activeBucket = isExactDay ? endBucket : solarTermBucketAt(localMidUtc);
     return {
         term: SOLAR_TERMS[activeBucket] ?? SOLAR_TERMS[0],
         isExactDay,
@@ -241,49 +348,107 @@ function lunarYearDays(year) {
     }
     return sum + lunarLeapMonthDays(year);
 }
+let chineseLunarFormatterCache;
+function getChineseLunarFormatter() {
+    if (chineseLunarFormatterCache !== undefined)
+        return chineseLunarFormatterCache;
+    try {
+        const fmt = new Intl.DateTimeFormat("en-u-ca-chinese", {
+            year: "numeric",
+            month: "numeric",
+            day: "numeric",
+            timeZone: "UTC",
+        });
+        const resolved = fmt.resolvedOptions();
+        chineseLunarFormatterCache = resolved && resolved.calendar === "chinese" ? fmt : null;
+    }
+    catch {
+        chineseLunarFormatterCache = null;
+    }
+    return chineseLunarFormatterCache;
+}
+function readIcuChineseLunarYmd(fmt, utcNoonMs) {
+    const parts = fmt.formatToParts(new Date(utcNoonMs));
+    const monthStr = parts.find((p) => p.type === "month")?.value || "";
+    const dayStr = parts.find((p) => p.type === "day")?.value || "";
+    const yearStr = parts.find((p) => p.type === "relatedYear" || p.type === "year")?.value || "";
+    const lunarMonth = Number.parseInt(monthStr, 10);
+    const lunarDay = Number.parseInt(dayStr, 10);
+    const lunarYear = Number.parseInt(yearStr, 10);
+    if (!Number.isFinite(lunarMonth) || !Number.isFinite(lunarDay) || !Number.isFinite(lunarYear)) {
+        return null;
+    }
+    return {
+        year: lunarYear,
+        month: lunarMonth,
+        day: lunarDay,
+        isLeapMonth: monthStr.endsWith("bis"),
+    };
+}
 /**
  * Convert a Gregorian calendar date (1900-01-31 through 2100-12-31) to Chinese Lunar date.
  */
 function solarToLunar(year, month, day) {
     if (year < 1900 || year > 2100)
         return null;
-    const baseUtc = Date.UTC(1900, 0, 31);
     const targetUtc = Date.UTC(year, month - 1, day);
-    let offset = Math.round((targetUtc - baseUtc) / 86_400_000);
-    if (offset < 0)
+    if (targetUtc < Date.UTC(1900, 0, 31))
         return null;
-    let lunarYear = 1900;
-    for (; lunarYear <= 2100 && offset > 0; lunarYear += 1) {
-        const daysInYear = lunarYearDays(lunarYear);
-        if (offset < daysInYear)
-            break;
-        offset -= daysInYear;
-    }
-    if (lunarYear > 2100)
-        return null;
-    const leap = lunarLeapMonth(lunarYear);
+    const fmt = getChineseLunarFormatter();
+    let lunarYear = 0;
+    let lunarMonth = 0;
+    let lunarDay = 0;
     let isLeapMonth = false;
-    let lunarMonth = 1;
-    for (; lunarMonth <= 12 && offset > 0; lunarMonth += 1) {
-        let daysInMonth;
-        if (leap > 0 && lunarMonth === leap + 1 && !isLeapMonth) {
-            lunarMonth -= 1;
-            isLeapMonth = true;
-            daysInMonth = lunarLeapMonthDays(lunarYear);
-        }
-        else {
-            daysInMonth = lunarMonthDays(lunarYear, lunarMonth);
-        }
-        if (offset < daysInMonth)
-            break;
-        offset -= daysInMonth;
-        if (isLeapMonth && lunarMonth === leap) {
-            isLeapMonth = false;
+    let isLunarNewYearEve = false;
+    if (fmt) {
+        const curNoon = targetUtc + 43_200_000;
+        const cur = readIcuChineseLunarYmd(fmt, curNoon);
+        if (cur) {
+            lunarYear = cur.year;
+            lunarMonth = cur.month;
+            lunarDay = cur.day;
+            isLeapMonth = cur.isLeapMonth;
+            if (!isLeapMonth && lunarMonth === 12 && lunarDay >= 29) {
+                const next = readIcuChineseLunarYmd(fmt, curNoon + 86_400_000);
+                isLunarNewYearEve = Boolean(next && !next.isLeapMonth && next.month === 1 && next.day === 1);
+            }
         }
     }
-    const lunarDay = offset + 1;
-    const twelfthMonthDays = lunarMonthDays(lunarYear, 12);
-    const isLunarNewYearEve = !isLeapMonth && lunarMonth === 12 && lunarDay === twelfthMonthDays;
+    if (lunarYear === 0) {
+        let offset = Math.round((targetUtc - Date.UTC(1900, 0, 31)) / 86_400_000);
+        if (offset < 0)
+            return null;
+        lunarYear = 1900;
+        for (; lunarYear <= 2100; lunarYear += 1) {
+            const daysInYear = lunarYearDays(lunarYear);
+            if (offset < daysInYear)
+                break;
+            offset -= daysInYear;
+        }
+        if (lunarYear > 2100)
+            return null;
+        const leap = lunarLeapMonth(lunarYear);
+        const months = [];
+        for (let mo = 1; mo <= 12; mo += 1) {
+            months.push({ month: mo, isLeap: false, days: lunarMonthDays(lunarYear, mo) });
+            if (leap === mo) {
+                months.push({ month: mo, isLeap: true, days: lunarLeapMonthDays(lunarYear) });
+            }
+        }
+        lunarMonth = 1;
+        isLeapMonth = false;
+        for (const entry of months) {
+            if (offset < entry.days) {
+                lunarMonth = entry.month;
+                isLeapMonth = entry.isLeap;
+                break;
+            }
+            offset -= entry.days;
+        }
+        lunarDay = offset + 1;
+        const twelfthMonthDays = lunarMonthDays(lunarYear, 12);
+        isLunarNewYearEve = !isLeapMonth && lunarMonth === 12 && lunarDay === twelfthMonthDays;
+    }
     const monthLabel = `${isLeapMonth ? "闰" : ""}${LUNAR_MONTH_NAMES_ZH[lunarMonth] ?? `${lunarMonth}月`}`;
     const dayLabel = LUNAR_DAY_NAMES_ZH[lunarDay] ?? `${lunarDay}`;
     return {
@@ -334,7 +499,7 @@ function resolveFestivalForDate(input) {
         if (lunar && !lunar.isLeapMonth && lunar.month === 1 && lunar.day === 15) {
             return FESTIVALS_CATALOG["lantern-festival"];
         }
-        if (isChineseQingmingCalendarDay(year, month, day)) {
+        if (input.solarTermId === "qingming" && input.isSolarTermDay) {
             return FESTIVALS_CATALOG.qingming;
         }
         if (lunar && !lunar.isLeapMonth && lunar.month === 5 && lunar.day === 5) {

@@ -104,6 +104,10 @@ function updateSeasonalAtmosphereConfig(nextConfig, now, opts) {
     seasonalConfig.festivalScope === normalized.festivalScope &&
     seasonalConfig.hemisphere === normalized.hemisphere &&
     seasonalConfig.previewOverride === normalized.previewOverride &&
+    seasonalSnapshot.localDate.year === nextSnapshot.localDate.year &&
+    seasonalSnapshot.localDate.month === nextSnapshot.localDate.month &&
+    seasonalSnapshot.localDate.day === nextSnapshot.localDate.day &&
+    (seasonalSnapshot.lunarDate && seasonalSnapshot.lunarDate.labelZh) === (nextSnapshot.lunarDate && nextSnapshot.lunarDate.labelZh) &&
     seasonalSnapshot.season.id === nextSnapshot.season.id &&
     seasonalSnapshot.solarTerm.id === nextSnapshot.solarTerm.id &&
     (seasonalSnapshot.festival && seasonalSnapshot.festival.id) === (nextSnapshot.festival && nextSnapshot.festival.id);
