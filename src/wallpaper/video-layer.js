@@ -235,7 +235,7 @@ function buildVideoMedia(sel, fitClass) {
   suppressVideoContextMenu(media);
   const tok = String(sel.url || "").split("/").pop();
   const rc = selection.transcodeReady;
-  const useCached = Boolean(rc && rc.url && rc.fps === selection.fpsCap && rc.token === tok);
+  const useCached = Boolean(videoTranscodeAllowed(sel) && rc && rc.url && rc.fps === selection.fpsCap && rc.token === tok);
   if ((!prepared && !warmed)
       || (useCached && media.dataset.weTranscoded !== String(rc.fps))) {
     // 已经转好的抽帧版（上一次在"已上屏"状态下就绪、刻意没换源的那一份）：
@@ -389,18 +389,28 @@ async function refreshMediaInfo(force) {
   mediaInfoAbort = ctrl;
   mediaInfoToken = token;
   mediaInfoInFlight = token;
+  if (!videoTranscodeAllowed(selection)) {
+    abortTranscodeUpgrade();
+    disableVideoTranscodeState();
+  }
   try {
     // 探测带 abort：`apiJson` 透传 signal，被取代的探测不写状态（下方 mediaInfoToken 校验）。
     // `?fps=` 是**当前上限**：宿主据此只读地回答"这个上限的抽帧版在不在盘上"（见下）。
     const res = await apiJson(
-      "/media-info/" + encodeURIComponent(token) + "?fps=" + encodeURIComponent(String(selection.fpsCap || 0)),
+      "/media-info/" + encodeURIComponent(token) + "?fps=" + encodeURIComponent(String(videoTranscodeAllowed(selection) ? (selection.fpsCap || 0) : 0)),
       { signal: ctrl ? ctrl.signal : undefined });
     const data = res.data || {};
     if (mediaInfoToken === token && !(ctrl && ctrl.signal.aborted)) {
       selection.mediaInfo = (data && data.info) || null;
       // 源帧率**不高于**上限 ⇒ 不需要抽帧；把在途的升级停掉。
       const mi = selection.mediaInfo;
-      if (capNeedsTranscode(mi, selection.fpsCap) === false) {
+      if (!videoTranscodeAllowed(selection)) {
+        abortTranscodeUpgrade();
+        const layer = document.getElementById(LAYER_ID);
+        const video = layer && layer.querySelector("video");
+        if (video && video.dataset && video.dataset.weTranscoded) revertTranscodedVideo(video);
+        disableVideoTranscodeState();
+      } else if (capNeedsTranscode(mi, selection.fpsCap) === false) {
         abortTranscodeUpgrade();
         // Also drop a swapped transcode from a previous LOWER cap, so the
         // panel hint matches what is actually playing (the original).
@@ -528,6 +538,17 @@ function capNeedsTranscode(mi, cap) {
   if (!src || !(cap > 0)) return null;
   return src > cap + FPS_CAP_TOLERANCE;
 }
+/** 大文件上传档（1/4/16GiB）停用整片抽帧转码；fpsCap 本身不改，切回 512MiB 后原值自然恢复。 */
+function videoTranscodeAllowed(selLike) {
+  try {
+    return typeof uploadLimitIsDefault === "function" ? uploadLimitIsDefault(selLike && selLike.uploadMaxBytes) : true;
+  } catch { return true; }
+}
+/** 大文件档禁用转码的唯一状态写点（留在视频通道内，handler 只调用）。 */
+function disableVideoTranscodeState() {
+  selection.transcodeReady = null;
+  selection.transcodeState = "disabled";
+}
 
 /**
  * ⑤ 视频通道的"建层之后"入口：**转码触发归视频通道**（视频档在实时管线里唯一的类型专属
@@ -591,6 +612,12 @@ function videoChannelAfterLayerBuild(video, sel) {
 
 function maybeUpgradeToTranscoded(video, token) {
   if (!video || !video.isConnected) return;
+  if (!videoTranscodeAllowed(selection)) {
+    abortTranscodeUpgrade();
+    if (video.dataset && video.dataset.weTranscoded) revertTranscodedVideo(video);
+    disableVideoTranscodeState();
+    return;
+  }
   const cap = selection.fpsCap;
   // Cap off / lowered to 0: revert any swapped video back to the original.
   if (!cap || cap <= 0) {

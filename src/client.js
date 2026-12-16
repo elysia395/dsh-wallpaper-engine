@@ -951,7 +951,7 @@ function groupWallpapers(group) {
   return group.wallpaperIds
     .map((id) => byId.get(id))
     .filter((w) => w
-      && isRotationEligible(w, selection.contentRatingFilter)
+      && isRotationEligible(w, selection.contentRatingFilter, selection.uploadMaxBytes)
       && !isHiddenWallpaper(w.id, selection.hiddenIds));
 }
 
@@ -966,6 +966,7 @@ function rotationCandidates() {
   const list = selection.inventory.wallpapers;
   const rating = selection.contentRatingFilter;
   const hidden = selection.hiddenIds;
+  const uploadMaxBytes = selection.uploadMaxBytes;
   const groupIds = group && Array.isArray(group.wallpaperIds) ? group.wallpaperIds : null;
   const c = rotationCandidatesCache;
   if (c
@@ -974,12 +975,13 @@ function rotationCandidates() {
     && c.list === list
     && c.rating === rating
     && c.hidden === hidden
+    && c.uploadMaxBytes === uploadMaxBytes
     && c.hiddenLen === (hidden ? hidden.length : 0)) {
     return c.value;
   }
   const value = groupWallpapers(group);
   rotationCandidatesCache = {
-    group, groupIds, list, rating, hidden, hiddenLen: hidden ? hidden.length : 0, value,
+    group, groupIds, list, rating, hidden, uploadMaxBytes, hiddenLen: hidden ? hidden.length : 0, value,
   };
   return value;
 }

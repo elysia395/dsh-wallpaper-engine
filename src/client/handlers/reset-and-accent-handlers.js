@@ -20,6 +20,7 @@
  */
 function resetKeysToDefault(keys) {
   let touched = 0;
+  const uploadLimitBefore = selection.uploadMaxBytes;
   for (let i = 0; i < keys.length; i += 1) {
     const k = keys[i];
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, k)) continue;
@@ -28,6 +29,17 @@ function resetKeysToDefault(keys) {
     touched += 1;
   }
   if (touched) persistSelection();
+  // 大文件档位改成默认/互换不只改输入框：重走选择闸门与转码策略（超限的正在播放项
+  // 同样要退出；切回 512MB 时保留的 fpsCap 在这里恢复转码）。盘上设置是宿主门控的判据，
+  // 因此先 flush 并等待本轮落定再重走闸门，不能拿 200ms debounce 的定时器去抢跑 PUT。
+  // 其它模块重置不触发；上传档位未变时保持原来的同步返回语义。
+  if (touched && selection.uploadMaxBytes !== uploadLimitBefore) {
+    let persisted = null;
+    try { if (typeof flushPersist === "function") persisted = flushPersist(); } catch { /* 下一次写盘仍会带上新档位 */ }
+    const revalidate = () => { revalidateSelection(); return touched; };
+    if (persisted && typeof persisted.then === "function") return persisted.then(revalidate, revalidate);
+    revalidateSelection();
+  }
   return touched;
 }
 /**
@@ -38,7 +50,8 @@ function resetKeysToDefault(keys) {
 const onResetModule = (groupName) => {
   const keys = (typeof RESET_MODULES === "object" && RESET_MODULES && RESET_MODULES[groupName]) || [];
   if (!keys.length) return;
-  resetKeysToDefault(keys);
+  const outcome = resetKeysToDefault(keys);
+  if (outcome && typeof outcome.then === "function") { outcome.then(() => emit()); return; }
   emit();
 };
 /**
@@ -48,7 +61,9 @@ const onResetModule = (groupName) => {
  */
 const onResetTab = (tabId) => {
   const keys = (typeof RESET_TABS === "object" && RESET_TABS && RESET_TABS[tabId]) || [];
-  resetKeysToDefault(keys);
+  const outcome = resetKeysToDefault(keys);
+  // 上传档位重置需等新档位落盘后再 emit/收起确认行；其它页签仍走原来的同步路径。
+  if (outcome && typeof outcome.then === "function") { outcome.then(() => disarmConfirm()); return; }
   disarmConfirm(); // 确认行自己收掉（它内部会 emit）
 };
 /**
@@ -59,7 +74,8 @@ const onResetTab = (tabId) => {
  * （头像图 / 吉祥物立绘 / 字体集住各自的目录，删不删是另一件事 —— 重置设置不该顺手删用户的图）。
  */
 const onResetAll = () => {
-  resetKeysToDefault(PROFILE_PRESET_KEYS);
+  const outcome = resetKeysToDefault(PROFILE_PRESET_KEYS);
+  if (outcome && typeof outcome.then === "function") { outcome.then(() => disarmConfirm()); return; }
   disarmConfirm(); // 确认行自己收掉（它内部会 emit）
 };
 // 配色 (accent color) + 玻璃透明度 (glass transparency) + 玻璃颜色 (glass base

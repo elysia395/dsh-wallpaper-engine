@@ -183,7 +183,7 @@ export function applyImpl(root, _rawConfig, c) {
 
     // 2/3a. 派生媒体族（源元信息 / 抽帧转码 + 进度 / 视频缩略图）→ 本包 `./routes/media-derived.js`。
     registerMediaDerivedRoutes(webServer, {
-      ...keys, disposers,
+      ...keys, disposers, readConfig,
     });
 
     // 2/3. 媒体 + 预览原始字节（`/media`、`/preview`）→ 本包 `./routes/media-bytes.js`。
@@ -218,7 +218,7 @@ export function applyImpl(root, _rawConfig, c) {
 
     // 4/5/6. 上传资产族（导入 / 删除 / 切换上传目录）→ 本包 `./routes/upload.js`。
     registerUploadRoutes(webServer, {
-      ...keys, disposers, http: keys.http,
+      ...keys, disposers, readConfig, http: keys.http,
     });
 
     // 6b. 图片 URL 导入 / 刷新（Bing 每日一图内置源）→ 本包 `./routes/url-import.js`。

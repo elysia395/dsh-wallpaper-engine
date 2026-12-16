@@ -1456,8 +1456,23 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
   })();
   check('应用 = 整快照一次合并（Object.assign(selection, values)，不逐键 setSetting）',
     /Object\.assign\(selection, values\);/.test(applyBody), applyBody ? 'applyPreset 体已定位' : '未找到 applyPreset');
-  check('落效链：persistSelection() → reapplyAll() → emit() 依次在场（D3 的新编排）',
-    /persistSelection\(\);[\s\S]{0,120}reapplyAll\(\);[\s\S]{0,120}emit\(\);/.test(applyBody));
+  check('落效链：persistSelection() → reapplyAll() → emit()/revalidateSelection() 依次在场（D3 的新编排）',
+    applyBody.indexOf('persistSelection();') >= 0
+      && applyBody.indexOf('persistSelection();') < applyBody.indexOf('reapplyAll();')
+      && applyBody.indexOf('reapplyAll();') < applyBody.indexOf('revalidateSelection(); else emit();'));
+  // #568 review：宿主转码路由读的是盘上档位；改上传上限时必须先等 PUT 落定再 apply/emit。
+  const uploadLimitPersistedBeforeApply = (body) => {
+    const persistAt = body.indexOf('persistSelection();');
+    const flushAt = body.indexOf('flushPersist()');
+    const awaitAt = body.indexOf('await persisted;');
+    const applyAt = body.indexOf('reapplyAll();');
+    return persistAt >= 0 && persistAt < flushAt && flushAt < awaitAt && awaitAt < applyAt
+      && body.includes('if (uploadLimitChanged)');
+  };
+  check('改 uploadMaxBytes：先 flush 并 await 设置落盘，再 reapplyAll/emit（不抢跑宿主 409）',
+    uploadLimitPersistedBeforeApply(applyBody));
+  check('negative control: 删掉 await 的同形落效链会被同一条判据拒绝',
+    !uploadLimitPersistedBeforeApply(applyBody.replace('await persisted;', 'persisted;')));
   check('reapplyAll 做 emit 订阅链之外的三件事（syncLayers / syncRotationTimer / syncSceneAudio）',
     /function reapplyAll\(\)\s*\{[\s\S]*?syncLayers\(\);[\s\S]*?syncRotationTimer\(\);[\s\S]*?syncSceneAudio\(selection\);/.test(storeCode));
   check('资产步失败 ⇒ settings 段按合并前快照**逐键滚回**（新增保护：整套采用或整套不动）',

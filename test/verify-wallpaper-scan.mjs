@@ -327,6 +327,8 @@ await (async () => {
   check('B7 没有 preview ⇒ previewAbs 为 null（不编路径）', byId.get('dp1').previewAbs === null);
   check('B8 每个条目都带 dirAbs（清单逐条目复核的失效键）',
     got.every((p) => typeof p.dirAbs === 'string' && p.dirAbs.length > 0));
+  check('B9 视频条目附带主文件字节数（供当前上传上限禁选）；非视频不多付这项扫描',
+    byId.get('222').bytes === 1 && byId.get('mp1').bytes === undefined);
 
   // 分块边界：SCAN_CHUNK 是 24 ⇒ 25 个项目必须全过（正好跨一个 chunk）。
   const env2 = makeEnv('b-chunk');

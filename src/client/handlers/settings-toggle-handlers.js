@@ -199,11 +199,40 @@ function onSceneAntiAliasing(v) {
 }
 function onPlaybackRate(rate) { setSetting("playbackRate", rate); emit(); }
 function onFpsCap(cap) {
+  // 大文件档停用抽帧转码：保留 fpsCap 原值供切回 512MB 后恢复，但不接受新请求。
+  if (!uploadLimitIsDefault(selection.uploadMaxBytes)) { emit(); return; }
   // 用户主动改上限：这一轮抽帧升级允许当场换源（自动触发的那一轮不允许，见 upgradeByUser）。
   try { noteFpsCapChange(); } catch { /* ignore */ }
   setSetting("fpsCap", cap);
   refreshMediaInfo(true);
   emit();
+}
+// 单文件上限：固定字节档位。大文件档放大上传入口并停用整片抽帧转码；
+// fpsCap 设置本身原样保留，切回 512MB 后自然恢复。降低档位只禁止超限壁纸选择，不删文件。
+async function onUploadMaxBytes(bytes) {
+  const next = Number(bytes);
+  if (!UPLOAD_LIMIT_VALUES.includes(next) || selection.uploadMaxBytes === next) return;
+  setSetting("uploadMaxBytes", next);
+  // 盘上的值才是宿主路由的判据：立即落盘并等这一轮（含已排队的下一轮）PUT 完成。
+  // 不能只发不等 —— 切回 512MB 时 /media-info、/transcoded 会抢在 PUT 前撞旧档位的 409 门控。
+  let persisted = null;
+  try { if (typeof flushPersist === "function") persisted = flushPersist(); } catch { /* 下一次写盘仍会带上新档位 */ }
+  if (!uploadLimitIsDefault(next)) {
+    try { abortTranscodeUpgrade(); } catch { /* ignore */ }
+    if (typeof disableVideoTranscodeState === "function") disableVideoTranscodeState();
+    try {
+      const layer = document.getElementById(LAYER_ID);
+      const video = layer && layer.querySelector && layer.querySelector("video");
+      if (video && video.dataset && video.dataset.weTranscoded) revertTranscodedVideo(video);
+    } catch { /* ignore */ }
+    // 收禁立即反映到 UI；恢复方向必须等盘上的档位也回到 512MB 才 emit，避免提前触发转码。
+    emit();
+  }
+  if (persisted && typeof persisted.then === "function") { try { await persisted; } catch { /* ignore */ } }
+  // 会重算选择：当前视频若超过新上限会被拦下并留下 blockedNote；同时 applyEffects/emit
+  // 让转码策略生效：禁用时取消在途 ffmpeg；切回默认时按保留的 fpsCap 重试（此时新档位已落盘）。
+  if (typeof revalidateSelection === "function") revalidateSelection();
+  else emit();
 }
 function onFlip(e) { setSetting("flip", e.target.checked); emit(); }
 function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(); }

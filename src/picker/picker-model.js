@@ -193,23 +193,37 @@ function isPlayableType(w) {
   return w.type === "scene" && Boolean(w.frameUrl);
 }
 
-function isRotatableWallpaper(w, ratingFilter, typeFilter) {
-  return isPlayableType(w) && matchesRatingFilter(w, ratingFilter) && matchesTypeFilter(w, typeFilter);
+/**
+ * 现有视频是否超过当前「单文件上限」：只拦视频（上传路由的限额针对单文件，场景包不参与）。
+ * 旧库存没有 sizeBytes ⇒ 视为未知并放行；宿主新清单会给视频带真实字节数。
+ */
+function uploadOverLimit(w, maxUploadBytes) {
+  if (!w || w.type !== "video") return false;
+  if (w.sizeBytes === null || w.sizeBytes === undefined) return false;
+  const bytes = Number(w.sizeBytes);
+  const max = Number(maxUploadBytes);
+  return Number.isFinite(bytes) && Number.isFinite(max) && bytes > max;
+}
+
+function isRotatableWallpaper(w, ratingFilter, typeFilter, maxUploadBytes) {
+  return isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
+    && matchesRatingFilter(w, ratingFilter) && matchesTypeFilter(w, typeFilter);
 }
 
 // 「正在应用的壁纸可以继续播」判据：可播放 ∧ 分级闸门，**不过滤类型**。过滤档分两种
 // 效力 —— 分级是内容闸门（拦播放），类型档只筛列表与轮播候选（快捷面板与设置页**共用
 // 同一个 `typeFilter`**）；把类型档写进播放闸门就会出现「一切过滤档，正在播的壁纸被干掉」。
-function keepPlayingWallpaper(w, ratingFilter) {
-  return Boolean(w) && isPlayableType(w) && matchesRatingFilter(w, ratingFilter);
+function keepPlayingWallpaper(w, ratingFilter, maxUploadBytes) {
+  return Boolean(w) && isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
+    && matchesRatingFilter(w, ratingFilter);
 }
 
 // 轮播成员 / 「下一张」的入选判据：只认「内容安全 ∧ 可播放」，
 // **不认列表的类型档** —— 类型档只筛选择器网格的显示（切类型档不得改变
 // 轮播成员，也不得改变「下一张」的池）。与 keepPlayingWallpaper 共用同一份判定，
 // 免得轮播候选与播放闸门各长一个真源。
-function isRotationEligible(w, ratingFilter) {
-  return keepPlayingWallpaper(w, ratingFilter);
+function isRotationEligible(w, ratingFilter, maxUploadBytes) {
+  return keepPlayingWallpaper(w, ratingFilter, maxUploadBytes);
 }
 
 function isHiddenWallpaper(id, hiddenIds) {
@@ -232,11 +246,12 @@ function pageSlice(list, page) {
  * 避免每张壁纸都 `ratingAllowSet()` 一次（大库一次搜索 = 数千个 Set 分配）。
  * 不传时按原语义现场换算（公开调用点逐字不变）。
  */
-function playableWallpapers(wallpapers, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet) {
+function playableWallpapers(wallpapers, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet, maxUploadBytes) {
   const rSet = ratingSet !== undefined ? ratingSet : ratingAllowSet(ratingFilter);
   const tSet = typeSet !== undefined ? typeSet : typeAllowSet(typeFilter);
   return wallpapers.filter(
-    (w) => isPlayableType(w) && rSet && rSet.has(ratingOf(w)) && tSet && tSet.has(w.type)
+    (w) => isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
+      && rSet && rSet.has(ratingOf(w)) && tSet && tSet.has(w.type)
       && !isHiddenWallpaper(w.id, hiddenIds),
   );
 }
@@ -255,7 +270,9 @@ function pickerModelCompute(input) {
   // 两个过滤档的允许集合只算一次：下面每张壁纸都要查它们（2600 张库 × 每次搜索）。
   const ratingSet = ratingAllowSet(ratingFilter);
   const typeSet = typeAllowSet(typeFilter);
-  const isRotatable = (w) => isPlayableType(w) && ratingSet && ratingSet.has(ratingOf(w))
+  const maxUploadBytes = input.uploadMaxBytes;
+  const isRotatable = (w) => isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
+    && ratingSet && ratingSet.has(ratingOf(w))
     && typeSet && typeSet.has(w.type);
   // 标题搜索（选择器模态框）：在两级过滤之上再收窄可播放网格。大小写不敏感的**子串**匹配。
   const query = (input.search || "").trim().toLowerCase();
@@ -267,7 +284,8 @@ function pickerModelCompute(input) {
     && matchesOrientationFilter(w, orientationFilter)
     && (!query || String(w.title || "").toLowerCase().indexOf(query) !== -1));
   // 两个过滤下拉的分档计数（可播放、未隐藏）：反映实际可用量，与当前生效的过滤无关。
-  const basePlayable = list.filter((w) => isPlayableType(w) && !isHiddenWallpaper(w.id, hiddenIds));
+  const basePlayable = list.filter((w) => isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
+    && !isHiddenWallpaper(w.id, hiddenIds));
   // 单遍聚合 —— 分档计数各刷一遍 basePlayable 是 10 次 O(n)（5 个分级档 + 5 个类型档）。
   const ratingCounts = { everyone: 0, pg13: 0, mature: 0, unrated: 0 };
   const typeCounts = { video: 0, web: 0, image: 0, scene: 0 };
@@ -278,7 +296,7 @@ function pickerModelCompute(input) {
     typeCounts[w.type] = (typeCounts[w.type] || 0) + 1;
     orientationCounts[orientationOf(w) || "unknown"] += 1;
   }
-  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet);
+  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet, maxUploadBytes);
   const hiddenList = hiddenWallpapers(list, hiddenIds);
   return {
     query,
@@ -320,6 +338,7 @@ function pickerModel(input) {
     && c.search === input.search
     && c.ratingFilter === input.ratingFilter
     && c.typeFilter === input.typeFilter
+    && c.uploadMaxBytes === input.uploadMaxBytes
     && c.folderFilter === input.folderFilter
     && c.folderIds === folderIds
     && c.folderLen === (folderIds ? folderIds.length : 0)
@@ -333,6 +352,7 @@ function pickerModel(input) {
   pickerModelCache = {
     wallpapers: input.wallpapers, hiddenIds, hiddenLen: hiddenIds ? hiddenIds.length : 0,
     search: input.search, ratingFilter: input.ratingFilter, typeFilter: input.typeFilter,
+    uploadMaxBytes: input.uploadMaxBytes,
     folderFilter: input.folderFilter, folderIds, folderLen: folderIds ? folderIds.length : 0,
     orientationFilter: input.orientationFilter,
     page: input.page, hiddenPage: input.hiddenPage, editorPage: input.editorPage,

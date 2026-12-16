@@ -650,8 +650,8 @@ console.log('\n3. 直调判定：六个谓词 + 两个过滤助手（负对照�
   check('负对照：不可播放类型 ⇒ false（不是只看分级）',
     callsTo(M.isRotationEligible, [W[7], RATING_ALL], false));
   check('负对照：null ⇒ false', callsTo(M.isRotationEligible, [null, RATING_ALL], false));
-  check('isRotationEligible 只收两个入参（类型档不得入内）',
-    M.isRotationEligible.length === 2);
+  check('isRotationEligible 只收分级与上传上限（类型档不得入内）',
+    M.isRotationEligible.length === 3);
   check('matchesTypeFilter：类型一致 ⇒ true', callsTo(M.matchesTypeFilter, [W[0], 'video'], true));
   check('负对照：换成别的类型档 ⇒ 不是 true',
     !callsTo(M.matchesTypeFilter, [W[0], 'web'], true));
@@ -665,6 +665,31 @@ console.log('\n3. 直调判定：六个谓词 + 两个过滤助手（负对照�
     !callsTo(M.keepPlayingWallpaper, [W[1], ['everyone']], true));
   check('keepPlayingWallpaper：不可播放的条目照旧拒（v4 playable:false）',
     !callsTo(M.keepPlayingWallpaper, [W[7], RATING_ALL], true));
+  // 视频 byte 大小超过当前上传档位时，现有库存也不得进入可播放/轮播/编辑池。
+  const ONE_GB = 1024 * 1024 * 1024;
+  const bigVideo = Object.assign({}, W[0], { sizeBytes: 600 * 1024 * 1024 });
+  const smallVideo = Object.assign({}, W[2], { sizeBytes: 70 * 1024 * 1024 });
+  const sizedOnly = [bigVideo, smallVideo];
+  check('上传上限：600MB 视频在 512MB 档被播放闸门/轮播判据拒绝，1GB 档放行',
+    callsTo(M.keepPlayingWallpaper, [bigVideo, RATING_ALL, 512 * 1024 * 1024], false)
+      && callsTo(M.keepPlayingWallpaper, [bigVideo, RATING_ALL, ONE_GB], true)
+      && callsTo(M.isRotationEligible, [bigVideo, RATING_ALL, 512 * 1024 * 1024], false)
+      && callsTo(M.isRotationEligible, [bigVideo, RATING_ALL, ONE_GB], true));
+  check('上传上限：小视频不受影响；大小缺失/为 null 的旧库存仍放行（不误伤）',
+    callsTo(M.keepPlayingWallpaper, [smallVideo, RATING_ALL, 512 * 1024 * 1024], true)
+      && callsTo(M.keepPlayingWallpaper, [W[1], RATING_ALL, 512 * 1024 * 1024], true)
+      && callsTo(M.keepPlayingWallpaper,
+        [Object.assign({}, W[0], { sizeBytes: null }), RATING_ALL, 512 * 1024 * 1024], true));
+  const model512 = M.pickerModel(modelInput({ wallpapers: sizedOnly, uploadMaxBytes: 512 * 1024 * 1024 }));
+  const model1G = M.pickerModel(modelInput({ wallpapers: sizedOnly, uploadMaxBytes: ONE_GB }));
+  check('上传上限：pickerModel 从可播放/编辑/计数里排除超限视频，且随档位失效缓存',
+    model512.playableList.map((w) => w.id).join() === 'v3'
+      && model1G.playableList.map((w) => w.id).join() === 'v1,v3'
+      && model512.basePlayable.length === 1,
+    JSON.stringify({ a: model512.playableList.map((w) => w.id), b: model1G.playableList.map((w) => w.id),
+      base: model512.basePlayable.map((w) => w.id), sizing: [bigVideo.sizeBytes, smallVideo.sizeBytes] }));
+  check('上传上限：非视频的大文件不受视频闸门影响', callsTo(M.keepPlayingWallpaper,
+    [Object.assign({}, W[3], { sizeBytes: 8 * ONE_GB }), RATING_ALL, 512 * 1024 * 1024], true));
   check('pageSlice：30 张 / 每页 24 ⇒ 第 1 页 24 张、共 2 页',
     slicesTo(M, EXTRA, 0, [24, 0, 2]));
   check('负对照：翻到第 2 页后同一条判据不再给出第 1 页的形状',

@@ -22,6 +22,11 @@
 function selectionBlockedNote(w) {
   if (!w) return weT("当前壁纸已不在列表里（可能已被移除或隐藏）");
   if (!isPlayableType(w)) return weT("这张壁纸没有可播放的媒体文件");
+  if (uploadOverLimit(w, selection.uploadMaxBytes)) {
+    return weT("这个视频超过当前单文件上限 {limit}，已禁止选择；可在「播放 → 实时渲染 → 渲染高级参数」提高上限或换用更小的文件", {
+      limit: uploadLimitLabel(selection.uploadMaxBytes),
+    });
+  }
   if (!matchesRatingFilter(w, selection.contentRatingFilter)) return weT("这张壁纸的内容分级不在勾选的分级里 —— 在「内容分级」里勾上它所在的档即可播放");
   return "";
 }
@@ -35,18 +40,20 @@ function playableInventory() {
   const rating = selection.contentRatingFilter;
   const type = selection.typeFilter;
   const hidden = selection.hiddenIds;
+  const uploadMaxBytes = selection.uploadMaxBytes;
   const hiddenLen = hidden ? hidden.length : 0;
   const c = playableInventoryCache;
   if (c
     && c.list === list
     && c.rating === rating
     && c.type === type
+    && c.uploadMaxBytes === uploadMaxBytes
     && c.hidden === hidden
     && c.hiddenLen === hiddenLen) {
     return c.value;
   }
-  const value = playableWallpapers(list, rating, type, hidden);
-  playableInventoryCache = { list, rating, type, hidden, hiddenLen, value };
+  const value = playableWallpapers(list, rating, type, hidden, undefined, undefined, uploadMaxBytes);
+  playableInventoryCache = { list, rating, type, hidden, hiddenLen, uploadMaxBytes, value };
   return value;
 }
 
@@ -85,7 +92,7 @@ function flattenWallpaperFolders(folders, depth, out) {
 // 免得「类型档只筛显示」这条口径在轮播关闭的分支里漏掉一处。
 function rotationPoolAll() {
   return selection.inventory.wallpapers.filter((w) =>
-    isRotationEligible(w, selection.contentRatingFilter)
+    isRotationEligible(w, selection.contentRatingFilter, selection.uploadMaxBytes)
     && !isHiddenWallpaper(w.id, selection.hiddenIds));
 }
 
@@ -99,10 +106,11 @@ function revalidateSelection() {
   // blockedNote，故在其之后写回 —— 否则用户改一次过滤条件，壁纸就无声变空白。
   let droppedNote = "";
   const cur = selection.id ? selection.inventory.wallpapers.find((w) => w.id === selection.id) : null;
-  const keepCurrent = keepPlayingWallpaper(cur, selection.contentRatingFilter);
+  const keepCurrent = keepPlayingWallpaper(cur, selection.contentRatingFilter, selection.uploadMaxBytes);
   // 「被勾选集合挡掉」这一支要区分于「壁纸被移除 / 已不在列表」：只有前者才自动换台。
   const droppedByRating = Boolean(cur) && isPlayableType(cur)
     && !matchesRatingFilter(cur, selection.contentRatingFilter);
+  const droppedByUploadLimit = uploadOverLimit(cur, selection.uploadMaxBytes);
   if (selection.id && !keepCurrent) {
     droppedNote = selectionBlockedNote(cur);
     setSetting("id", "");
@@ -120,7 +128,7 @@ function revalidateSelection() {
   }
   // 收窄分级档把当前壁纸挡掉 ⇒ 立即换到当前档内第一张可播候选（轮播分支上面已接手，
   // 这里兜「轮播关闭」与「轮播在场但候选为空」两种）；一张都找不到才留提示。
-  if (!selection.id && droppedByRating) {
+  if (!selection.id && (droppedByRating || droppedByUploadLimit)) {
     const first = playableInventory()[0];
     if (first) selection.id = first.id;
   }

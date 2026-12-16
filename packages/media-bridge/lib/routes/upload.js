@@ -56,7 +56,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { createWriteStream, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, statfsSync, unlinkSync } from 'node:fs';
 import { isAbsolute, join, normalize, relative } from 'node:path';
 // 图片魔数的**唯一真源**在本包 url-source.js（下载路径已在用它）；这里复用同一份，
 // 避免「/upload 只信 Content-Type、下载路径却嗅魔数」的两套标准。
@@ -88,15 +88,41 @@ function matchesUploadMagic(head, ext) {
 }
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
-export const DEPS = ['disposers', 'base', 'tokenFor', 'UPLOAD_EXT', 'UPLOAD_MAX_BYTES', 'CONTROL_JSON_MAX_BYTES', 'ensureUploadDir', 'readUploadMeta', 'metaEntry', 'setUploadMeta', 'removeUploadMeta', 'resolveUploadFile', 'setUploadDir', 'normalizeUserDir', 'armBodyIdleTimeout', 'lingerClose', 'http'];
+export const DEPS = ['disposers', 'base', 'tokenFor', 'UPLOAD_EXT', 'UPLOAD_MAX_BYTES', 'CONTROL_JSON_MAX_BYTES', 'ensureUploadDir', 'readUploadMeta', 'metaEntry', 'setUploadMeta', 'removeUploadMeta', 'resolveUploadFile', 'setUploadDir', 'normalizeUserDir', 'armBodyIdleTimeout', 'lingerClose', 'http', 'readConfig', 'uploadLimitOf'];
 
 export function registerUploadRoutes(webServer, c) {
   const {
     disposers, base: BASE, tokenFor, UPLOAD_EXT, UPLOAD_MAX_BYTES, CONTROL_JSON_MAX_BYTES,
     ensureUploadDir, readUploadMeta, metaEntry, setUploadMeta, removeUploadMeta,
     resolveUploadFile, setUploadDir, normalizeUserDir, armBodyIdleTimeout, lingerClose,
-    http,
+    http, readConfig, uploadLimitOf,
   } = c;
+  /** 当前单文件上限：每次上传现读设置；缺 / 坏设置回默认 512 MiB，不信任可手改的配置文件。 */
+  function currentUploadLimitBytes() {
+    try {
+      const cfg = typeof readConfig === 'function' ? readConfig() : null;
+      const raw = cfg && cfg.settings ? cfg.settings.uploadMaxBytes : undefined;
+      return typeof uploadLimitOf === 'function' ? uploadLimitOf(raw) : UPLOAD_MAX_BYTES;
+    } catch { return UPLOAD_MAX_BYTES; }
+  }
+  /** 这四条静态原文进 WE_I18N_HOST_EN；按实际 bytes 选择，不能由未知数字拼出未翻译文案。 */
+  function uploadTooLargeMessage(bytes) {
+    if (bytes === 16 * 1024 * 1024 * 1024) return '文件过大（上限 16GB）';
+    if (bytes === 4 * 1024 * 1024 * 1024) return '文件过大（上限 4GB）';
+    if (bytes === 1 * 1024 * 1024 * 1024) return '文件过大（上限 1GB）';
+    return '文件过大（上限 512MB）';
+  }
+  /** 有空余磁盘才开写：固定预留 256 MiB，避免一次大文件把系统盘写满。 */
+  const UPLOAD_DISK_HEADROOM_BYTES = 256 * 1024 * 1024;
+  function freeDiskBytes(dir) {
+    try {
+      const st = statfsSync(dir);
+      const avail = Number(st.bavail !== undefined ? st.bavail : st.bfree);
+      const bsize = Number(st.bsize);
+      if (!Number.isFinite(avail) || !Number.isFinite(bsize) || bsize <= 0) return null;
+      return Math.max(0, avail * bsize);
+    } catch { return null; }
+  }
   // 4. Custom upload (raw body; MIME whitelist; writes into the uploads dir).
   //    Returns the new wallpaper entry so the client can refresh the inventory.
   disposers.push(webServer.register({
@@ -119,10 +145,34 @@ export function registerUploadRoutes(webServer, c) {
         }));
         return;
       }
+      // 当前档位（每次现读）：默认 512 MiB；1/4/16 GiB 档只放大单文件入口。
+      const maxBytes = currentUploadLimitBytes();
+      const tooLargeMessage = uploadTooLargeMessage(maxBytes);
+      const declared = Number(req.headers['content-length']);
+      const hasDeclared = Number.isFinite(declared) && declared > 0;
       // 流式落盘：边收边写 .tmp 文件、边更新 sha256，完成后 rename 发布 —
-      // 不把最多 512MB 的文件整个缓冲在内存里。.tmp 在同目录，rename 为
-      // 同设备原子操作；失败路径（超限/超时/写错误）由 ws 'close' 清理临时文件。
+      // 不把整个文件缓冲在内存里。.tmp 在同目录，rename 为同设备原子操作；失败路径
+      //（超限/磁盘不足/超时/写错误）由 ws 'close' 清理临时文件。
       const dir = ensureUploadDir();
+      const free = freeDiskBytes(dir);
+      const diskLimit = free === null ? maxBytes : Math.max(0, free - UPLOAD_DISK_HEADROOM_BYTES);
+      const effectiveLimit = Math.min(maxBytes, diskLimit);
+      const rejectEarly = (code, error) => {
+        res.statusCode = code;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error }));
+        lingerClose(req, res);
+      };
+      // 信任不了客户端就不要先建大 .tmp：Content-Length 有值就在读第一个字节前拒绝。
+      // 无长度（分块）仍在下面的 data 回调里逐块计数，不能靠这个优化绕过上限。
+      if (hasDeclared && declared > maxBytes) {
+        rejectEarly(413, tooLargeMessage);
+        return;
+      }
+      if (hasDeclared && declared > effectiveLimit) {
+        rejectEarly(507, '磁盘空间不足，无法完成上传');
+        return;
+      }
       const id = 'up-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       const fileAbs = join(dir, id + '.' + ext);
       const tmpAbs = fileAbs + '.tmp';
@@ -165,8 +215,12 @@ export function registerUploadRoutes(webServer, c) {
       req.on('data', (c) => {
         if (failed) return;
         size += c.length;
-        if (size > UPLOAD_MAX_BYTES) {
-          fail(413, { error: '文件过大（上限 512MB）' });
+        if (size > maxBytes) {
+          fail(413, { error: tooLargeMessage });
+          return;
+        }
+        if (size > effectiveLimit) {
+          fail(507, { error: '磁盘空间不足，无法完成上传' });
           return;
         }
         if (!magicChecked) {

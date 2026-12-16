@@ -255,6 +255,8 @@
     "onRecaptureGpuFrame", "onRefreshFrame",
     // 帧率上限（抽帧转码）那行带 `!sidebarSurface` 门 ⇒ 侧栏档不画它，处理器进占位器。
     "onFpsCap",
+    // 单文件上限同样只在设置页（播放 → 实时渲染 → 渲染高级参数）；侧栏档不画，处理器占位。
+    "onUploadMaxBytes",
   ];
   // 占位器只建一次（每帧重建 25 个 Proxy 纯属浪费；它们是常量、可跨渲染共用）。
   let qpSettingsOnlyCtx = null;

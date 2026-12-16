@@ -1766,7 +1766,7 @@ const liveFlagChecks = (() => {
     clearsOnlyOnIdChange: (body) => {
       const decl = body.indexOf('const idChanged = selection.id !== (id || "")');
       const assign = body.indexOf('selection.id = id || ""');
-      const normal = body.slice(body.indexOf('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter))'));
+      const normal = body.slice(body.indexOf('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter, selection.uploadMaxBytes))'));
       const props = normal.indexOf('selection.propsUrl =');
       const live = normal.indexOf('selection.sceneLiveActive = false;');
       const indented = /(^|\n)[ \t]+selection\.sceneLiveActive = false;/.test(normal);
@@ -1775,7 +1775,7 @@ const liveFlagChecks = (() => {
     },
     prepDiagnostic: () => {
       const body = prepBody();
-      const normal = body.slice(body.indexOf('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter))'));
+      const normal = body.slice(body.indexOf('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter, selection.uploadMaxBytes))'));
       return 'decl@' + body.indexOf('const idChanged = selection.id !== (id || "")')
         + ' assign@' + body.indexOf('selection.id = id || ""')
         + ' normalBody=' + normal.length
@@ -2293,7 +2293,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
     + '  selection.id = id || "";\n'
     + '  if (!selection.id) { selection.sceneLiveActive = false; return; }\n'
     + '  const w = selection.inventory.wallpapers.find((x) => x.id === selection.id);\n'
-    + '  if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter)) {\n'
+    + '  if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter, selection.uploadMaxBytes)) {\n'
     + '    selection.propsUrl = null;\n'
     + '    selection.sceneLiveActive = false;\n'
     + '    return;\n'
@@ -3896,16 +3896,16 @@ check('host 侧 /media-control 只收 POST + 动作走 mediaBackend.control（�
 //     已退役）。分级闸门照旧干掉并解释 —— 那一半钉在 verify-playback-controls E 段。
 {
   const gateKeepsPlaying = (clientText, prepText) =>
-    clientText.includes('const keepCurrent = keepPlayingWallpaper(cur, selection.contentRatingFilter)')
+    clientText.includes('const keepCurrent = keepPlayingWallpaper(cur, selection.contentRatingFilter, selection.uploadMaxBytes)')
       && !clientText.includes('typeOnlyExcluded')
-      && clientText.includes('isRotationEligible(w, selection.contentRatingFilter)')
-      && prepText.includes('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter))');
+      && clientText.includes('isRotationEligible(w, selection.contentRatingFilter, selection.uploadMaxBytes)')
+      && prepText.includes('if (!w || !keepPlayingWallpaper(w, selection.contentRatingFilter, selection.uploadMaxBytes))');
   check('类型档只筛显示：播放闸门与轮播候选都不读类型档（typeOnlyExcluded 已退役）',
     gateKeepsPlaying(src, prepSrc));
   // 负对照：把轮播候选换回「读类型档」的旧形态（变异输入），同一条判据必须判否。
   check('negative control: 轮播候选改回读类型档的形态会被同一条判据点出',
-    !gateKeepsPlaying(src.split('isRotationEligible(w, selection.contentRatingFilter)')
-      .join('isRotatableWallpaper(w, selection.contentRatingFilter, selection.typeFilter)'), prepSrc)
+    !gateKeepsPlaying(src.split('isRotationEligible(w, selection.contentRatingFilter, selection.uploadMaxBytes)')
+      .join('isRotatableWallpaper(w, selection.contentRatingFilter, selection.typeFilter, selection.uploadMaxBytes)'), prepSrc)
       && gateKeepsPlaying(src, prepSrc));
 }
 // 场景/网页实时渲染**默认开** —— 这是用户可见的默认值，三处一起钉：DEFAULTS 的值、
@@ -4628,6 +4628,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     globalThis.ROPE_FORMS = forms;
   }
   globalThis.FRAME_VARIANTS = []; globalThis.FPS_CAP_VALUES = (schema.FPS_CAP_VALUES || [0, 24, 30, 60]);
+  globalThis.uploadLimitIsDefault = schema.uploadLimitIsDefault;
   // 侧边栏四角圆角的值域（panel-tabs 的「侧边栏圆角」节按自由变量读它）：给真值，别手抄。
   globalThis.SIDEBAR_CORNER_RADIUS_VALUES = schema.SIDEBAR_CORNER_RADIUS_VALUES;
   // 角色表要**真的**：`renderAppearanceTab` 一进门就 `THEME_TYPE_ROLES.filter(...)`（与画不画

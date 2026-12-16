@@ -15,7 +15,11 @@
  * renderConfirmRow 都会由构建期配方内联后的入口从 host 解构进**同一个工厂作用域**。
  */
   function renderWallpaperUploadsSection(ctx) {
-    const { armedConfirm, group, onArmConfirm, onCancelEditUploadDir, onCancelEditWeAssetsDir, onDisarmConfirm, onStartEditUploadDir, onStartEditWeAssetsDir, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, playableCount, playableList, sel, uploadedList } = ctx;
+    const { armedConfirm, group, onArmConfirm, onCancelEditUploadDir, onCancelEditWeAssetsDir, onDisarmConfirm, onStartEditUploadDir, onStartEditWeAssetsDir, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, playableCount, playableList, sel, uploadedList, uploadLimitOf, uploadLimitLabel } = ctx;
+    const currentUploadLimit = typeof uploadLimitOf === "function" ? uploadLimitOf(sel.uploadMaxBytes) : sel.uploadMaxBytes;
+    const limitLabel = (bytes) => typeof uploadLimitLabel === "function" ? uploadLimitLabel(bytes) : String(bytes);
+    const overLimitCount = ((sel.inventory && Array.isArray(sel.inventory.wallpapers)) ? sel.inventory.wallpapers : [])
+      .filter((w) => w && w.type === "video" && Number.isFinite(w.sizeBytes) && w.sizeBytes > currentUploadLimit).length;
     const uploadToken = (w) => "upload:" + w.id;
     return React.createElement(React.Fragment, null,
     // ── 自定义壁纸: local JPG/PNG/WebP/MP4 as wallpapers, plus image URL sources.
@@ -127,6 +131,10 @@
       sel.weAssetsError && React.createElement("div", { className: "we-picker__error" },
         sel.weAssetsError,
       ),
+      // 单文件上限的选择已移入「播放 → 实时渲染 → 渲染高级参数」（低频设置）；
+      // 上传区只保留与当前文件/库存直接相关的超限提示，不在这里重复放配置控件。
+      overLimitCount > 0 && React.createElement("div", { className: "we-picker__error", key: "upload-limit-over", role: "alert" },
+        weT("现有 {n} 个视频超过当前上限，已禁止选择（不会删除文件）；可在「播放 → 实时渲染 → 渲染高级参数」调整", { n: overLimitCount })),
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("自定义")),
         React.createElement("input", {
@@ -183,6 +191,9 @@
           React.createElement("div", { className: "we-picker__uploads-item" },
           React.createElement("span", { className: "we-picker__uploads-name", title: w.title }, w.title),
           React.createElement("span", { className: "we-picker__hint" }, w.type === "video" ? "MP4" : weT("图片")),
+          w.type === "video" && Number.isFinite(w.sizeBytes) && w.sizeBytes > currentUploadLimit
+            && React.createElement("span", { className: "we-picker__hint" },
+              weT("超过当前上限 {limit}", { limit: limitLabel(currentUploadLimit) })),
           w.urlSource && React.createElement("span", {
             className: "we-picker__hint",
             title: w.urlSource.lastError || w.urlSource.attribution || "",

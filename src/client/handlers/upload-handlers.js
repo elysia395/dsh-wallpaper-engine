@@ -34,6 +34,15 @@ function resolveUploadSpec(file) {
   if (!extMatch) {
     return { ok: false, error: weT("文件扩展名需为 .jpg / .png / .webp / .mp4") };
   }
+  const limit = typeof uploadLimitOf === "function" ? uploadLimitOf(selection && selection.uploadMaxBytes) : 512 * 1024 * 1024;
+  if (Number.isFinite(file.size) && file.size > limit) {
+    return {
+      ok: false,
+      error: weT("文件过大（当前上限 {limit}），请改选更小的文件或提高单文件上限", {
+        limit: typeof uploadLimitLabel === "function" ? uploadLimitLabel(limit) : "512MB",
+      }),
+    };
+  }
   return { ok: true, ctype, title: file.name.replace(/\.[^.]+$/, "").slice(0, 80) };
 }
 
