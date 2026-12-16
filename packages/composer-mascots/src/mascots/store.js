@@ -100,6 +100,7 @@ async function loadMascotManifestAndConfig() {
     if (rawCfg && Object.prototype.hasOwnProperty.call(rawCfg, "overrideHarnessId")) {
       writeLocalOverrideHarnessId(nextCfg.overrideHarnessId);
     }
+    const prevEnabled = Boolean(mascotStoreState.config && mascotStoreState.config.enabled);
     mascotStoreState = {
       ready: Boolean(manifest && Array.isArray(manifest.mascots)),
       defaultHarnessId: (manifest && manifest.defaultHarnessId) || "claude",
@@ -107,6 +108,9 @@ async function loadMascotManifestAndConfig() {
       config: nextCfg,
     };
     emitMascotStore();
+    if (prevEnabled !== Boolean(nextCfg.enabled) && typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+      try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
+    }
     return mascotStoreState;
   } catch {
     return null;
@@ -114,6 +118,7 @@ async function loadMascotManifestAndConfig() {
 }
 
 async function persistMascotConfigPatch(patch) {
+  const prevEnabled = Boolean(mascotStoreState.config && mascotStoreState.config.enabled);
   const nextCfg = normalizeMascotConfig(
     { ...mascotStoreState.config, ...patch },
     mascotStoreState.config.overrideHarnessId
@@ -123,6 +128,9 @@ async function persistMascotConfigPatch(patch) {
   }
   mascotStoreState = { ...mascotStoreState, config: nextCfg };
   emitMascotStore();
+  if (prevEnabled !== Boolean(nextCfg.enabled) && typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
+  }
   if (typeof apiFetch === "function" && typeof apiUrl === "function") {
     try {
       await apiFetch(apiUrl("/composer-mascots/config"), {

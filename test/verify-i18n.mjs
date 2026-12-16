@@ -89,7 +89,6 @@ const SUBPACKAGE_SELF_I18N = [
     dictVar: 'MASCOT_I18N_EN',
     uiFiles: [
       'packages/composer-mascots/src/client.js',
-      'packages/composer-mascots/src/mascots/quick-menu.js',
       'packages/composer-mascots/src/mascots/roof-stage.js',
       'packages/composer-mascots/src/mascots/settings-card.js',
     ],

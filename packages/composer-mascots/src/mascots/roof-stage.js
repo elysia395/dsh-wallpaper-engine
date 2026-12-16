@@ -186,10 +186,12 @@ function ComposerMascotRoofStage(props) {
     hidden,
   } = props;
 
-  if (typeof weOnLocaleChange === "function") {
-    const [, setLocTick] = React.useState(0);
-    React.useEffect(() => weOnLocaleChange(() => setLocTick((x) => x + 1)), []);
-  }
+  const [, setLocTick] = React.useState(0);
+  React.useEffect(() => (
+    typeof weOnLocaleChange === "function"
+      ? weOnLocaleChange(() => setLocTick((x) => x + 1))
+      : undefined
+  ), []);
   const isZh = mascotIsZh();
   const store = mascotUseSyncStore(subscribeMascotStore, getMascotStoreSnapshot);
   const seasonalExchange = mascotUseSyncStore(subscribeSeasonalExchange, getSeasonalExchangeState);
@@ -207,16 +209,18 @@ function ComposerMascotRoofStage(props) {
   const [switchHopActive, setSwitchHopActive] = React.useState(false);
   const [showHarnessBadge, setShowHarnessBadge] = React.useState(false);
   const [easterEggActive, setEasterEggActive] = React.useState(false);
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const [dragRatio, setDragRatio] = React.useState(null);
   const [seasonalVisitRatio, setSeasonalVisitRatio] = React.useState(null);
   const [seasonalPhase, setSeasonalPhase] = React.useState("none");
   const [facingDirection, setFacingDirection] = React.useState("right");
   const [petBubble, setPetBubble] = React.useState(null);
 
-  const mascotInstanceKey = React.useId ? React.useId() : "dsh-mascot";
+  const mascotInstanceRef = React.useRef(null);
+  if (!mascotInstanceRef.current) mascotInstanceRef.current = "dsh-mascot-" + Math.random().toString(36).slice(2, 8);
+  const mascotInstanceKey = mascotInstanceRef.current;
   const stageRef = React.useRef(null);
+  const anchorRef = React.useRef(null);
   const canvasRef = React.useRef(null);
+  const dragRafRef = React.useRef(null);
   const previousPromptLengthRef = React.useRef(promptLength);
   const previousWorkingRef = React.useRef(isWorking);
   const previousHarnessIdRef = React.useRef(null);
@@ -361,16 +365,6 @@ function ComposerMascotRoofStage(props) {
     const t2 = window.setTimeout(() => setShowHarnessBadge(false), MASCOT_HARNESS_BADGE_MS);
     return () => { window.clearTimeout(t0); window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [activeHarnessId, reducedMotion, stageEnabled]);
-
-  // Escape & outside pointer closes quick menu
-  React.useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
-    const onDown = (e) => { if (stageRef.current && !stageRef.current.contains(e.target)) setMenuOpen(false); };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onDown);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
-  }, [menuOpen]);
 
   const seasonalRow = resolveSeasonalAtlasActivityRow(seasonalExchange.snapshot);
   const activeSeasonalImage =
@@ -614,12 +608,12 @@ function ComposerMascotRoofStage(props) {
       return undefined;
     }
     const timer = window.setInterval(() => {
-      if (dragStateRef.current !== null || menuOpen) return;
+      if (dragStateRef.current !== null) return;
       triggerSeasonalPlayWithProp("autonomous-play");
     }, 95_000);
     return () => window.clearInterval(timer);
   }, [
-    animationSuspended, isSleeping, isWaiting, isWorking, menuOpen, reducedMotion,
+    animationSuspended, isSleeping, isWaiting, isWorking, reducedMotion,
     seasonalExchange.registeredProp, seasonalExchange.snapshot, stageEnabled,
     store.config.seasonalInteractionEnabled, triggerSeasonalPlayWithProp,
   ]);
@@ -635,7 +629,7 @@ function ComposerMascotRoofStage(props) {
       return undefined;
     }
     const triggerShowcase = () => {
-      if (dragStateRef.current !== null || menuOpen) return;
+      if (dragStateRef.current !== null) return;
       setSeasonalPhase((cur) => {
         if (cur !== "none") return cur;
         scheduleSeasonalTimer(() => {
@@ -657,7 +651,7 @@ function ComposerMascotRoofStage(props) {
     };
   }, [
     animationSuspended, hasLoadedSeasonalAtlas, isSleeping, isTyping, isWaiting, isWorking,
-    menuOpen, promptActive, reducedMotion, scheduleSeasonalTimer, seasonalRow, stageEnabled,
+    promptActive, reducedMotion, scheduleSeasonalTimer, seasonalRow, stageEnabled,
   ]);
 
   // Imperative 2D Canvas blit loop
@@ -682,6 +676,10 @@ function ComposerMascotRoofStage(props) {
   ]);
 
   React.useEffect(() => () => {
+    if (dragRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
     if (petTimerRef.current !== null) window.clearTimeout(petTimerRef.current);
     if (petBubbleTimerRef.current !== null) window.clearTimeout(petBubbleTimerRef.current);
     if (easterTimerRef.current !== null) window.clearTimeout(easterTimerRef.current);
@@ -690,11 +688,9 @@ function ComposerMascotRoofStage(props) {
 
   if (!stageEnabled || !loadedAtlasImage) return null;
 
-  const activePositionRatio = dragRatio !== null
-    ? dragRatio
-    : seasonalVisitRatio !== null
-      ? seasonalVisitRatio
-      : store.config.positionXRatio;
+  const activePositionRatio = seasonalVisitRatio !== null
+    ? seasonalVisitRatio
+    : store.config.positionXRatio;
   const displaySizePx = store.config.sizePx;
   const statusLabel = getMascotStatusText(fsmState);
   const postureTranslatePercent = switchHopActive
@@ -715,12 +711,7 @@ function ComposerMascotRoofStage(props) {
       setPetActive(false);
     }, MASCOT_PET_DURATION_MS);
 
-    // 1. 轻按单击等价旧版悬挂吉祥物：展开 / 收起壁纸侧边栏
-    if (typeof wallSidebarToggle === "function") {
-      try { wallSidebarToggle(); } catch { /* ignore */ }
-    }
-
-    // 2. 五连击彩蛋：打开本仓库 GitHub 页面并弹出「求 Star」气泡
+    // 五连击彩蛋：打开本仓库 GitHub 页面并弹出「求 Star」气泡
     const nowMs = Date.now();
     const tap = recordMascotEasterTap(easterTapTimestampsRef.current, nowMs);
     easterTapTimestampsRef.current = tap.timestamps;
@@ -736,15 +727,33 @@ function ComposerMascotRoofStage(props) {
     }
   };
 
+  const clearAnchorDragStyles = () => {
+    if (dragRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    const anchorEl = anchorRef.current;
+    if (!anchorEl) return;
+    anchorEl.style.transform = "";
+    if (anchorEl.classList) {
+      anchorEl.classList.remove("is-dragging");
+      if (!reducedMotion) anchorEl.classList.add("is-animated");
+    }
+  };
+
   const handlePointerDown = (e) => {
     if (e.button !== 0) return;
     if (e.currentTarget && typeof e.currentTarget.setPointerCapture === "function") {
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     }
+    const stageWidth = stageRef.current ? stageRef.current.clientWidth : 0;
     dragStateRef.current = {
       pointerId: e.pointerId,
       startClientX: e.clientX,
       startRatio: activePositionRatio,
+      stageWidth,
+      latestRatio: activePositionRatio,
+      latestDeltaPx: 0,
       moved: false,
     };
   };
@@ -752,16 +761,35 @@ function ComposerMascotRoofStage(props) {
   const handlePointerMove = (e) => {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
-    const stageWidth = stageRef.current ? stageRef.current.clientWidth : 0;
+    const stageWidth = drag.stageWidth || (stageRef.current ? stageRef.current.clientWidth : 0);
     if (stageWidth <= 0) return;
+    drag.stageWidth = stageWidth;
     const deltaX = e.clientX - drag.startClientX;
-    if (!drag.moved && Math.abs(deltaX) > 5) {
+    if (!drag.moved && Math.abs(deltaX) > 4) {
       drag.moved = true;
-      setMenuOpen(false);
       if (seasonalPhase !== "none") cancelSeasonalActivity();
+      const anchorEl = anchorRef.current;
+      if (anchorEl && anchorEl.classList) {
+        anchorEl.classList.remove("is-animated");
+        anchorEl.classList.add("is-dragging");
+      }
     }
     if (drag.moved) {
-      setDragRatio(clampMascotPositionRatio(drag.startRatio + deltaX / stageWidth));
+      const nextRatio = clampMascotPositionRatio(drag.startRatio + deltaX / stageWidth);
+      drag.latestRatio = nextRatio;
+      drag.latestDeltaPx = (nextRatio - drag.startRatio) * stageWidth;
+      if (dragRafRef.current === null) {
+        const scheduleRaf = typeof window.requestAnimationFrame === "function"
+          ? window.requestAnimationFrame
+          : (fn) => window.setTimeout(fn, 0);
+        dragRafRef.current = scheduleRaf(() => {
+          dragRafRef.current = null;
+          const activeDrag = dragStateRef.current;
+          const anchorEl = anchorRef.current;
+          if (!activeDrag || !anchorEl) return;
+          anchorEl.style.transform = "translate3d(" + activeDrag.latestDeltaPx.toFixed(1) + "px, 0, 0)";
+        });
+      }
     }
   };
 
@@ -769,15 +797,29 @@ function ComposerMascotRoofStage(props) {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     dragStateRef.current = null;
+    if (dragRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
     if (e.currentTarget && typeof e.currentTarget.hasPointerCapture === "function" && e.currentTarget.hasPointerCapture(e.pointerId)) {
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     }
     if (drag.moved) {
-      const committed = clampMascotPositionRatio(dragRatio !== null ? dragRatio : drag.startRatio);
-      setDragRatio(null);
+      const committed = clampMascotPositionRatio(drag.latestRatio);
+      const anchorEl = anchorRef.current;
+      if (anchorEl) {
+        anchorEl.style.left = (committed * 100).toFixed(2) + "%";
+        anchorEl.style.transform = "";
+      }
       void persistMascotConfigPatch({ positionXRatio: committed });
       const activeProp = seasonalExchange.registeredProp;
-      const stageW = (stageRef.current && stageRef.current.clientWidth) || (activeProp && activeProp.stageWidthPx) || 640;
+      const stageW = drag.stageWidth || (stageRef.current && stageRef.current.clientWidth) || (activeProp && activeProp.stageWidthPx) || 640;
+      const scheduleRaf = typeof window.requestAnimationFrame === "function"
+        ? window.requestAnimationFrame
+        : (fn) => window.setTimeout(fn, 0);
+      scheduleRaf(() => {
+        if (!dragStateRef.current) clearAnchorDragStyles();
+      });
       const petCenterRatio = committed + displaySizePx / (2 * Math.max(240, stageW));
       if (
         store.config.seasonalInteractionEnabled &&
@@ -788,11 +830,11 @@ function ComposerMascotRoofStage(props) {
         triggerSeasonalPlayWithProp("drag-play");
       }
     } else {
+      clearAnchorDragStyles();
       handleMascotClickReaction();
     }
   };
 
-  const menuAlignRight = activePositionRatio > 0.55;
   const isSolemnQingming = Boolean(
     seasonalExchange.snapshot && seasonalExchange.snapshot.festival && seasonalExchange.snapshot.festival.tone === "solemn"
   );
@@ -801,10 +843,8 @@ function ComposerMascotRoofStage(props) {
     petBubble.harnessId === activeHarnessId &&
     petBubble.sceneKey === seasonalSceneKey &&
     !hasTopDrawerOverlap &&
-    !menuOpen &&
     !easterEggActive;
 
-  const seasonalSnap = seasonalExchange.snapshot || {};
   const playModeAttr = seasonalPhase === "play_at_prop"
     ? "play_at_prop"
     : seasonalPhase === "idle_showcase"
@@ -826,7 +866,8 @@ function ComposerMascotRoofStage(props) {
     style: { height: displaySizePx + "px" },
   },
     React.createElement("div", {
-      className: "we-pmx-mascot-anchor" + (dragRatio === null && !reducedMotion ? " is-animated" : ""),
+      ref: anchorRef,
+      className: "we-pmx-mascot-anchor" + (!reducedMotion ? " is-animated" : ""),
       style: {
         left: (activePositionRatio * 100).toFixed(2) + "%",
         width: displaySizePx + "px",
@@ -883,8 +924,8 @@ function ComposerMascotRoofStage(props) {
           onPointerDown: handlePointerDown,
           onPointerMove: handlePointerMove,
           onPointerUp: handlePointerUp,
-          onPointerCancel: () => { dragStateRef.current = null; setDragRatio(null); },
-          onContextMenu: (e) => { e.preventDefault(); setMenuOpen((prev) => !prev); },
+          onPointerCancel: () => { dragStateRef.current = null; clearAnchorDragStyles(); },
+          onContextMenu: (e) => { e.preventDefault(); },
           className: "we-pmx-mascot-btn",
           style: { transform: "translateY(" + postureTranslatePercent + ")" },
         },
@@ -895,52 +936,7 @@ function ComposerMascotRoofStage(props) {
             className: "we-pmx-mascot-canvas",
           })
         )
-      ),
-
-      menuOpen && !hasTopDrawerOverlap ? React.createElement(ComposerMascotQuickMenu, {
-        menuAlignRight,
-        activeHarnessId,
-        activeHarnessLabel,
-        detectedHarnessLabel,
-        detectedHarnessId,
-        isMascotOverridden,
-        catalog: store.catalog,
-        config: store.config,
-        seasonalActive: Boolean(seasonalSnap.active),
-        seasonalBadgeZh: seasonalSnap.badgeZh || "",
-        seasonalBadgeEn: seasonalSnap.badgeEn || "",
-        seasonalPropNameZh: seasonalSnap.propNameZh || "",
-        seasonalPropNameEn: seasonalSnap.propNameEn || "",
-        registeredProp: seasonalExchange.registeredProp,
-        onSelectAuto: () => {
-          setIsSleeping(false);
-          void persistMascotConfigPatch({ overrideHarnessId: null });
-        },
-        onSelectMascot: (hid) => {
-          setIsSleeping(false);
-          void persistMascotConfigPatch({ overrideHarnessId: hid });
-        },
-        onSelectMode: (mode) => { void persistMascotConfigPatch({ mode }); },
-        onSelectSize: (sizePx) => { void persistMascotConfigPatch({ sizePx }); },
-        onToggleSeasonal: () => {
-          void persistMascotConfigPatch({ seasonalInteractionEnabled: !store.config.seasonalInteractionEnabled });
-        },
-        onPlayWithSeasonalProp: () => {
-          setMenuOpen(false);
-          triggerSeasonalPlayWithProp("manual-play");
-        },
-        onResetSpot: () => {
-          setMenuOpen(false);
-          cancelSeasonalActivity();
-          void persistMascotConfigPatch({ positionXRatio: MASCOT_DEFAULT_POSITION_RATIO });
-        },
-        onRest: () => {
-          setMenuOpen(false);
-          cancelSeasonalActivity();
-          setPetActive(false);
-          setIsSleeping(true);
-        },
-      }) : null
+      )
     )
   );
 }

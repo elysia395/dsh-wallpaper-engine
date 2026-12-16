@@ -16,8 +16,8 @@ const {
   apiUrl, apiFetch,
   weLocaleId, weOnLocaleChange,
   switchRow,
-  registerPanelSection, registerExtensionModule, registerLayerHooks,
-  wallSidebarToggle, ABOUT_REPO_URL,
+  registerPanelSection, registerLayerHooks,
+  ABOUT_REPO_URL,
 } = host;
 
 const MASCOTS_STYLE_TAG = "dsh-wallpaper-engine/composer-mascots";
@@ -120,7 +120,7 @@ function isMascotDomConnected(el) {
 }
 
 function sweepStaleMascotHosts(exceptEl) {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
   const stale = document.querySelectorAll("[data-pmx-mascot-host='1']");
   for (const el of stale) {
     if (exceptEl && el === exceptEl) continue;
@@ -192,6 +192,12 @@ function scheduleMascotsDomSync() {
   }
 }
 
+function notifyMascotBetaExtChanged() {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
+  }
+}
+
 function startMascotsRuntime() {
   if (mascotsMounted) return;
   mascotsMounted = true;
@@ -209,6 +215,7 @@ function startMascotsRuntime() {
       attributeFilter: ["class", "data-chat-running", "data-composer-running"],
     });
   }
+  notifyMascotBetaExtChanged();
 }
 
 function stopMascotsRuntime() {
@@ -227,6 +234,7 @@ function stopMascotsRuntime() {
   mascotsOverlayHost = mascotsOverlayRoot = mascotsActiveCard = null;
   disposeMascotAtlasAssets();
   removeMascotsCss();
+  notifyMascotBetaExtChanged();
 }
 
 async function probeMascotsRowState() {
@@ -284,13 +292,16 @@ if (typeof setInterval === "function") {
 
 registerPanelSection("appearance", "composer-mascots", {
   id: "composer-mascots",
+  subTab: "betaExt",
   order: 115,
   get title() { return mascotT("屋檐像素灵宠"); },
+  isActive() {
+    return !mascotsRowDisabled && Boolean(getMascotStoreSnapshot().config.enabled);
+  },
   render() {
     if (mascotsRowDisabled) return null;
     return React.createElement(MascotsSettingsCard, null);
   },
 });
 
-registerExtensionModule("composer-mascots", MASCOTS_EXTENSION_MODULE);
 registerLayerHooks("composer-mascots", { sync: syncMascotsLayer, dispose: disposeMascotsLayer });

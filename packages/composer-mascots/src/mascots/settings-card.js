@@ -119,13 +119,3 @@ function MascotsSettingsCard() {
 function renderMascotsSettingsCard() {
   return React.createElement(MascotsSettingsCard, null);
 }
-
-const MASCOTS_EXTENSION_MODULE = {
-  id: "composer-mascots",
-  order: 7,
-  get title() { return mascotT("屋檐像素灵宠"); },
-  get desc() { return mascotT("输入框屋檐上的 12 位 AI 形象像素伴宠（默认开启以替代旧版悬挂吉祥物）：单击呼出壁纸侧边栏，右键切换形象/姿态/体型，左右拖拽自由停靠，五连击彩蛋前往 GitHub 点亮 Star，并与季节节气道具双向互动。"); },
-  render() {
-    return React.createElement(MascotsSettingsCard, null);
-  },
-};
