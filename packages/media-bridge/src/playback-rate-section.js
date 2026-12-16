@@ -40,8 +40,9 @@
   }
 
   function renderEffectsPlaybackSection(ctx) {
-    const { onFpsCap, onPlaybackRate, sel, surface } = ctx;
+    const { onFpsCap, onPlaybackRate, sel, surface, transcodeDisabled } = ctx;
     const sidebarSurface = surface === "sidebar";
+    const transcodeOff = transcodeDisabled === true;
     return React.createElement(React.Fragment, null,
       // Playback speed — native playbackRate, instant, no media reload. Video
       // wallpapers only (web/iframe and scene wallpapers have no playbackRate).
@@ -65,14 +66,18 @@
       // 侧栏档不出现在这里（准备与诊断，见函数头）。──
       !sidebarSurface && sel.type === "video"
         && React.createElement("div", { className: "we-picker__ctl", key: "fps" },
-        ctlText(weT("帧率上限"), weT("抽帧转码 · 降低解码占用")),
+        ctlText(weT("帧率上限"),
+          transcodeOff
+            ? weT("大文件档已停用抽帧转码；切回 512MB 档后恢复原设置")
+            : weT("抽帧转码 · 降低解码占用")),
         React.createElement("div", { className: "we-picker__seg" },
           FPS_CAP_VALUES.map((cap) =>
             React.createElement("button", {
               key: cap,
               className: "we-picker__btn we-picker__rate" + (sel.fpsCap === cap ? " we-picker__rate--active" : ""),
               type: "button",
-              onClick: () => onFpsCap(cap),
+              disabled: transcodeOff,
+              onClick: () => { if (!transcodeOff) onFpsCap(cap); },
             }, cap === 0 ? weT("无限制") : cap + "fps"),
           ),
         ),
@@ -85,7 +90,8 @@
           height: sel.mediaInfo.height,
           fps: sel.mediaInfo.fps ? " · " + sel.mediaInfo.fps + "fps" : "",
           codec: sel.mediaInfo.codec ? " · " + weT(codecLabel(sel.mediaInfo.codec)) : "",
-          state: sel.transcodeState === "working" ? weT(" · 抽帧准备中…")
+          state: sel.transcodeState === "disabled" ? weT(" · 大文件档已停用抽帧转码")
+            : sel.transcodeState === "working" ? weT(" · 抽帧准备中…")
             : sel.transcodeState === "ready" ? weT(" · 已切换至 {fps}fps 抽帧版（正常速度，解码占用约减半）", { fps: sel.fpsCap })
             : sel.transcodeState === "cached" ? weT(" · 抽帧版已就绪（下次切换到这张时生效）")
             : sel.transcodeState === "native" ? weT(" · 源帧率未知，未抽帧")

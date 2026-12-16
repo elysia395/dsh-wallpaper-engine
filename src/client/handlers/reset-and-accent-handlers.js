@@ -20,6 +20,7 @@
  */
 function resetKeysToDefault(keys) {
   let touched = 0;
+  const uploadLimitBefore = selection.uploadMaxBytes;
   for (let i = 0; i < keys.length; i += 1) {
     const k = keys[i];
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, k)) continue;
@@ -28,6 +29,9 @@ function resetKeysToDefault(keys) {
     touched += 1;
   }
   if (touched) persistSelection();
+  // 大文件档位改成默认/互换不只改输入框：重走选择闸门与转码策略（超限的正在播放项
+  // 同样要退出；切回 512MB 时保留的 fpsCap 在这里恢复转码）。其它模块重置不触发。
+  if (touched && selection.uploadMaxBytes !== uploadLimitBefore) revalidateSelection();
   return touched;
 }
 /**

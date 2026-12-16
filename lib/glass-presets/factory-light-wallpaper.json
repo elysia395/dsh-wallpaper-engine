@@ -25,6 +25,7 @@
     "videoVolume": 0,
     "videoAudioEnabled": false,
     "fpsCap": 0,
+    "uploadMaxBytes": 536870912,
     "sceneLive": true,
     "sceneLiveFps": 30,
     "sceneAutoQuality": true,

@@ -590,6 +590,56 @@ console.log('3. 批量导入：多选图片与 MP4 视频（含进度、去重�
     && errorLines(batchDoneTree).some((t) => t.startsWith('1 个文件导入失败：notes.txt:')),
     noteLines(batchDoneTree).join(' | ') + ' || ' + errorLines(batchDoneTree).join(' | '));
 
+  // 3-c 单文件上限：客户端先查 file.size（不发请求）；切到大文件档后同尺寸放行，
+  // 帧率上限区域必须显示“已停用”，不能只是服务端在收完 600MB 后才拒绝。
+  {
+    const callCount = uploadCalls.length;
+    const big = { name: 'hour-long.mp4', type: 'video/mp4', size: 600 * 1024 * 1024 };
+    pickFileInput(render()).props.onChange({ target: { files: [big], value: '' } });
+    await sleep(20);
+    const rejectedTree = render();
+    const errs = errorLines(rejectedTree);
+    check('单文件预检：512MB 档选 600MB 视频，客户端立即拦截且不发 POST',
+      uploadCalls.length === callCount
+        && errs.some((t) => t.includes('文件过大（当前上限 512MB）')), errs.join(' | '));
+    check('壁纸库的自定义壁纸区不再放单文件上限选择器（低频设置已迁出）',
+      findRow(rejectedTree, '单文件上限') === null);
+    const tabOf = (tree, label) => findNode(tree, (n) => n.type === 'button'
+      && typeof (n.props && n.props.className) === 'string'
+      && n.props.className.split(' ').includes('we-tabs__tab')
+      && Array.isArray(n.children) && n.children.length === 1 && n.children[0] === label);
+    const playbackTab = tabOf(render(), '播放');
+    check('可从壁纸库切到播放页签检查高级参数', !!playbackTab);
+    playbackTab.props.onClick();
+    const effectsTree = render();
+    const limitSelect = findNode(effectsTree, (n) => n.type === 'select');
+    const limitOptions = limitSelect ? limitSelect.children.flat(Infinity).filter((n) => n && n.type === 'option') : [];
+    const uploadFold = findNode(effectsTree, (n) => n.type === 'details'
+      && n.props && n.props.className === 'we-picker__adv-fold'
+      && treeText(n).includes('渲染高级参数') && treeText(n).includes('单文件上限'));
+    check('「播放 → 实时渲染 → 渲染高级参数」折叠内渲染固定四档选择（512MB 默认 + 1GB/4GB/16GB）',
+      !!limitSelect && limitOptions.length === 4
+        && limitOptions.map((o) => o.props.value).join(',') === String(512 * 1024 * 1024) + ','
+          + [1024 ** 3, 4 * 1024 ** 3, 16 * 1024 ** 3].join(',')
+        && treeText(limitOptions[0]).includes('512MB（默认）') && !!uploadFold,
+      limitSelect ? JSON.stringify({ fold: !!uploadFold, options: limitOptions.map((o) => ({ v: o.props && o.props.value, c: o.children })) }) : 'no select');
+    limitSelect.props.onChange({ target: { value: String(1024 ** 3) } });
+    await sleep(20);
+    const raisedTree = render();
+    check('切到 1GB 档：播放页与上传区都明确提示抽帧转码已停用',
+      treeText(raisedTree).includes('大文件档已停用抽帧转码；切回 512MB 档后恢复原设置'));
+    const libraryTab = tabOf(raisedTree, '壁纸库');
+    check('切档后可返回壁纸库继续上传', !!libraryTab);
+    libraryTab.props.onClick();
+    pickFileInput(render()).props.onChange({ target: { files: [big], value: '' } });
+    await sleep(20);
+    check('1GB 档：同一个 600MB 视频通过客户端预检并真正 POST',
+      uploadCalls.length === callCount + 1
+        && uploadRequestCarries(uploadCalls[uploadCalls.length - 1], big));
+    settleUpload(200, { id: 'up-long' });
+    await sleep(30);
+  }
+
   // 3-b 回归：批量分支 await loadInventory() 失败（reject）时必须在 try/finally 内兜底，
   // 不得向外抛出未捕获异常、不得锁死 uploading=true，且应保留成功摘要并报刷新失败原因。
   const handlerSrc = readFileSync(new URL('../src/client/handlers/upload-handlers.js', import.meta.url), 'utf8');

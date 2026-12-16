@@ -45,15 +45,23 @@ import { statSync } from 'node:fs';
 // 的 `SCHEMA_VIEW`）；本文件不再 import 主包。
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
-export const DEPS = ['disposers', 'base', 'mediaMap', 'serveFile', 'log', 'getMediaInfo', 'faststartVariant', 'transcodeJobs', 'transcodeToFps', 'registerTranscodeWaiter', 'generateVideoPreview', 'transcodeCached', 'clampNum'];
+export const DEPS = ['disposers', 'base', 'mediaMap', 'serveFile', 'log', 'getMediaInfo', 'faststartVariant', 'transcodeJobs', 'transcodeToFps', 'registerTranscodeWaiter', 'generateVideoPreview', 'transcodeCached', 'clampNum', 'readConfig', 'uploadLimitIsDefault'];
 
 export function registerMediaDerivedRoutes(webServer, c) {
   const {
     disposers, base: BASE, mediaMap, serveFile, log,
     getMediaInfo, faststartVariant, transcodeJobs,
     transcodeToFps, registerTranscodeWaiter, generateVideoPreview,
-    transcodeCached, clampNum,
+    transcodeCached, clampNum, readConfig, uploadLimitIsDefault,
   } = c;
+  /** 默认 512MiB 档才允许抽帧转码；1/4/16GiB 大文件档一律停用。设置每次现读。 */
+  function transcodeAllowedByUploadLimit() {
+    try {
+      const cfg = typeof readConfig === 'function' ? readConfig() : null;
+      const raw = cfg && cfg.settings ? cfg.settings.uploadMaxBytes : undefined;
+      return typeof uploadLimitIsDefault === 'function' ? uploadLimitIsDefault(raw) : true;
+    } catch { return true; }
+  }
 
   // Media metadata (source resolution / codec / fps) — the picker hint and the
   // 帧率上限 skip-decision. Registered BEFORE the /media loop ("/media-info"
@@ -87,7 +95,7 @@ export function registerMediaDerivedRoutes(webServer, c) {
       let transcode = null;
       try {
         const rawFps = Number(new URL(req.url || '/', 'http://x').searchParams.get('fps')) || 0;
-        if (rawFps > 0 && typeof transcodeCached === 'function') {
+        if (rawFps > 0 && transcodeAllowedByUploadLimit() && typeof transcodeCached === 'function') {
           const fps = clampNum(rawFps, 1, 120, 60);
           transcode = { fps, cached: transcodeCached(abs, fps) === true };
         }
@@ -178,6 +186,12 @@ export function registerMediaDerivedRoutes(webServer, c) {
         res.statusCode = 422;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify({ error: 'not-a-video' }));
+        return;
+      }
+      if (!transcodeAllowedByUploadLimit()) {
+        res.statusCode = 409;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'transcode-disabled-by-upload-limit' }));
         return;
       }
       const fps = clampNum(Number(url.searchParams.get('fps')) || 0, 1, 120, 60);

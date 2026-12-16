@@ -647,6 +647,7 @@ function WallpaperPicker() {
     search: sel.search,
     ratingFilter: sel.contentRatingFilter,
     typeFilter: sel.typeFilter,
+    uploadMaxBytes: sel.uploadMaxBytes,
     folderFilter,
     folderWallpaperIds,
     orientationFilter: sel.orientationFilter,
@@ -756,7 +757,7 @@ function WallpaperPicker() {
     if (activeTab === "playback") return React.createElement(React.Fragment, null,
       renderEffectsTab({
         setSetting, setTransient,
-        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, sel, setPickerOpener,
+        onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, onUploadMaxBytes, sel, setPickerOpener,
       }),
       renderAudioTab({
         setSetting, setTransient,
@@ -782,7 +783,7 @@ function WallpaperPicker() {
       }),
     );
     return renderWallpaperTab({
-      setSetting, setTransient,
+      setSetting, setTransient, uploadLimitOf, uploadLimitLabel,
       INTERVALS, armedConfirm: sel.armedConfirm, cdMode, current, editing, editorPageView, group, groups, isLiveScene, onArmConfirm: armConfirm, onArmDeleteGroup, onCancelEditUploadDir, onCancelEditWeAssetsDir, onClear, onDeleteGroup, onDisarmConfirm: disarmConfirm, onEditInterval, onEditName, onEditOrder, onEditTrigger, onGroupChange, onGroupTrigger, onRotationLiveInterval, onPictureSlideSeconds, onOpenPicker, onOpenPickerDraft, onRefresh, onStartEditUploadDir, onStartEditWeAssetsDir, onSwitchTransition, onSwitchTransitionDir, onSwitchTransitionSpeed, onToggleAudio, onTogglePlay, onTogglePropsPanel, onToggleRotation, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, pagerRow, playableCount, playableList, playbackLive, propsPanelOpen, renderUserPropsPanel, sel, setPickerOpener, uploadedList,
     });
   };

@@ -408,8 +408,9 @@ function weComponentVisibleOf(components, name) {
   function renderEffectsTab(ctx) {
     const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield } = ctx;
     const sidebarSurface = surface === "sidebar";
+    const transcodeDisabled = !uploadLimitIsDefault(sel.uploadMaxBytes);
     if (!sel.id) {
-      return React.createElement("div", { className: "we-picker__empty" },
+      const emptyNode = React.createElement("div", { className: "we-picker__empty" },
         React.createElement("span", { className: "we-picker__empty-title" }, weT("还没有启用壁纸")),
         React.createElement("span", { className: "we-picker__hint" },
           weT("选择一款壁纸后，可在这里调整模糊、亮度、适配、倍速等效果")),
@@ -419,6 +420,19 @@ function weComponentVisibleOf(components, name) {
           onClick: sidebarSurface ? onPickWallpaper : onOpenPicker,
         }, sidebarSurface ? weT("去挑一张 ›") : weT("选择壁纸")),
       );
+      // 上传上限不依赖当前壁纸：播放页空态仍把入口留在实时渲染的高级折叠里，
+      // 否则全新配置需要先放一张 ≤512MB 的壁纸才能调档，反而卡住首次长视频上传。
+      const uploadLimitFold = renderEffectsUploadLimitFold(ctx);
+      return uploadLimitFold
+        ? React.createElement(React.Fragment, null,
+          emptyNode,
+          React.createElement("div", { className: "we-picker__section", key: "fx-live" },
+            React.createElement("div", { className: "we-picker__section-head" },
+              React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
+            ),
+            uploadLimitFold,
+          ))
+        : emptyNode;
     }
     const playbackSections = wePanelSectionsOf("playback");
     const fitSec = playbackSections.find((s) => s.id === "wallpaper-fit");
@@ -443,7 +457,7 @@ function weComponentVisibleOf(components, name) {
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("播放与节能")),
         ),
-        rateSec && sel.type === "video" ? rateSec.render(ctx) : null,
+        rateSec && sel.type === "video" ? rateSec.render({ ...ctx, transcodeDisabled }) : null,
         typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
           key: "fx-pause-hidden",
           hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
