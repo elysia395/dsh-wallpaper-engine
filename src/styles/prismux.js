@@ -1477,6 +1477,11 @@ const CSS_PRISMUX = `
     font-size: 11px;
     border-radius: 8px;
   }
+  .we-pmx-subbar.is-compact .we-pmx-subtabs[data-cols="5"] .we-pmx-subtab {
+    padding: 0 2px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
   .we-pmx-subtab:hover:not(:disabled) {
     color: var(--we-pmx-ink);
     background: var(--we-pmx-surface-1);

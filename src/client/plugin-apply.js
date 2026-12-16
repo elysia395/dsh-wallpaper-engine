@@ -78,6 +78,10 @@ function apply(ctx) {
       });
       // 注册表本身变了也要重画（迟到登记的扩展模块描述符 —— 与层钩子同一次 bundle 求值）。
       weSetRegistryListener(() => queueRegistryEmit());
+      const onBetaExtStateChanged = () => queueRegistryEmit();
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("we-beta-ext-state-changed", onBetaExtStateChanged);
+      }
       for (const [layerId, hooks] of weLayerHooks()) attachLayer(layerId, hooks);
       // 启动对时：挂载后的第一次 emit 由 applySelection 触发，但「轮播开关 / 场景实时
       // 渲染 / 帧率档 / 播放倍速」这族键不在 emit 订阅链里（syncRotationTimer /
@@ -341,6 +345,7 @@ function apply(ctx) {
           if (pageShowBound) window.removeEventListener("pageshow", onBackVisible);
           window.removeEventListener("error", onClientError);
           window.removeEventListener("unhandledrejection", onClientError);
+          window.removeEventListener("we-beta-ext-state-changed", onBetaExtStateChanged);
           if (pageHideBound) window.removeEventListener("pagehide", onPageHideFlush);
           if (fontPageHideBound) window.removeEventListener("pagehide", onPageHideFlushFontSet);
         }

@@ -1310,8 +1310,8 @@ setTimeout(async () => {
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──
     //    它的价值在"容器还在、模块真的按注册表上架、且没跟别的页签串内容"：后续功能都只往
     //    src/panel-tabs.js / 子包里加一项，页签本身不该再改。
-    //    现有七项（按 descriptor.order 排）：自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、
-    //    性能监控(4)、助手回复气泡(5)、季节与节气氛围(6)、屋檐像素灵宠(7)。
+    //    现有五项（按 descriptor.order 排）：自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、
+    //    性能监控(4)、助手回复气泡(5)（屋檐像素灵宠与季节与节气氛围已统一收口至「Beta 拓展实验室」）。
     {
       setTab('extensions');
       const extTree = renderPicker();
@@ -1319,24 +1319,25 @@ setTimeout(async () => {
       for (const anchorText of ['扩展模块',
         '自定义会话头像', '启用自定义会话头像',
         '点击效果与拖尾效果', '启用点击与拖尾效果', '3D 效果', '启用 3D 效果',
-        '性能监控', '启用性能监控', '助手回复气泡',
-        '季节与节气氛围', '启用季节与节日氛围', '屋檐像素灵宠', '启用屋檐像素灵宠']) {
+        '性能监控', '启用性能监控', '助手回复气泡']) {
         assert.ok(extText.includes(anchorText), '「扩展」页签必须包含「' + anchorText + '」');
       }
+      assert.ok(!extText.includes('屋檐像素灵宠') && !extText.includes('季节与节气氛围'),
+        '已归属 Beta 拓展的「屋檐像素灵宠」与「季节与节气氛围」不得重复出现在「扩展」页签');
       // 模块槽位的类名必须真的在树上（CSS 段与渲染器对不上是肉眼可见的回归）。
       assert.ok(extText.includes('"we-ext"') && extText.includes('"we-ext__module"'),
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
       // 注册表**非空** ⇒ 空态不该再画（两者是互斥形态，留着会让用户以为没装上）。
       assert.ok(!extText.includes('还没有可用的扩展模块'), '注册表非空时不得再画空态');
-      // 七条注册表项 ⇒ 恰好七张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
-      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 7,
-        '注册表里七项 ⇒ 「扩展」页签必须画出七张模块卡');
-      // **顺序即屏上顺序**（由 descriptor.order 决定）：自定义会话头像(1)排第一、屋檐像素灵宠(7)排最后。
+      // 五条注册表项 ⇒ 恰好五张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
+      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 5,
+        '注册表里五项 ⇒ 「扩展」页签必须画出五张模块卡');
+      // **顺序即屏上顺序**（由 descriptor.order 决定）：自定义会话头像(1)排第一、助手回复气泡(5)排最后。
       {
-        const order = ['自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡', '季节与节气氛围', '屋檐像素灵宠']
+        const order = ['自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
           .map((t) => extText.indexOf('"' + t + '"'));
         assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
-          '七张模块卡必须按 order 排列（头像第一、屋檐像素灵宠最后）：' + JSON.stringify(order));
+          '五张模块卡必须按 order 排列（头像第一、助手回复气泡最后）：' + JSON.stringify(order));
       }
       //  用户口径：扩展模块的出厂开关**全部默认关、按需开启** ⇒ 各模块的
       // 参数控件默认一律不画，否则会给人"关着也生效"的错觉；同时钉住默认值没被误改成 true。
@@ -1807,12 +1808,17 @@ setTimeout(async () => {
     tree = renderPicker();   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；tree 无并发读写
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('"we-tabs__tab we-tabs__tab--active"'), 'appearance tab active:');
-    assert.ok(treeText.includes('主题与配色') && treeText.includes('液态玻璃与圆角')
-      && treeText.includes('字体与排版') && treeText.includes('Beta 实验室'),
-      '1:1 Prismux 4 分段外观子页签栏必须在场');
-    assert.ok(treeText.includes('全局 UI 配色'), '设置页外观「主题与配色」必须画「全局 UI 配色」卡');
+    assert.ok(treeText.includes('主题配色') && treeText.includes('玻璃圆角')
+      && treeText.includes('字体排版') && treeText.includes('Beta 实验室') && treeText.includes('Beta 拓展实验室'),
+      '设置页 5 分段外观子页签栏必须在场（主题配色/玻璃圆角/字体排版/Beta 实验室/Beta 拓展实验室）');
+    assert.ok(!treeText.includes('主题与配色') && !treeText.includes('液态玻璃与圆角') && !treeText.includes('字体与排版'),
+      '设置页外观子页签文案不得保留旧版长标签');
+    const sideSubText = JSON.stringify(renderSidePane());
+    assert.ok(sideSubText.includes('"Beta"') && sideSubText.includes('"Beta 拓展"') && !sideSubText.includes('Beta 拓展实验室'),
+      '侧边栏外观子页签必须保持原短标签（Beta / Beta 拓展），不随设置页改写');
+    assert.ok(treeText.includes('全局 UI 配色'), '设置页外观「主题配色」必须画「全局 UI 配色」卡');
     assert.equal((treeText.match(/"aria-label":"全局配色 /g) || []).length, 6,
-      '分段「主题与配色」下 ⇒ 「全局配色」6 个色板直接进树（零冗余折叠条）');
+      '分段「主题配色」下 ⇒ 「全局配色」6 个色板直接进树（零冗余折叠条）');
     assert.equal((treeText.match(/"aria-label":"光标颜色 #[0-9a-f]{6}"/gi) || []).length, 6,
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
@@ -1979,6 +1985,16 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('字体与可读性') && treeText.includes('文字颜色'),
       '设置页「字体与排版」子页签必须画核心两卡（字体与可读性 / 文字颜色）');
+    assert.ok(!treeText.includes('屋檐像素灵宠') && !treeText.includes('季节与节气氛围'),
+      '「字体与排版」不得混入 Beta 拓展卡片');
+    setAppearanceSubTab('betaExt');
+    const betaExtText = JSON.stringify(renderPicker());
+    assert.ok(betaExtText.includes('Beta 拓展实验室') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('Beta 拓展需要')),
+      '「Beta 拓展实验室」独立子菜单可正常切换并渲染拓展位或降级提示');
+    assert.ok(betaExtText.includes('"className":"we-pmx-subtab-dot"'),
+      '启用屋檐像素灵宠或季节与节气氛围时，Beta 拓展子页签必须渲染同款状态绿点 we-pmx-subtab-dot');
+    setAppearanceSubTab('typography');
+    treeText = JSON.stringify(renderPicker());
     assert.ok(treeText.includes('默认字体') && treeText.includes('等宽与终端') && treeText.includes('正文实时预览'),
       '设置页「字体与排版」子页签必须画默认字体 / 等宽与终端 / 实时样本预览');
     assert.ok(findCtlInput(tree, '字体自定义') !== null,

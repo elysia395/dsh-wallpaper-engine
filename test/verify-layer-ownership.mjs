@@ -440,7 +440,7 @@ function teardownViolations(cleanupBody) {
     idleWakeEvents: [], onIdleWake() {}, idleAwayActive: false,
     pageShowBound: false, pageHideBound: false, fontPageHideBound: false,
     backVisBound: false, warmBound: false, visBound: false, fontVisBound: false,
-    onOcclusionChange() {}, onBackVisible() {}, onClientError() {}, onPageHideFlush() {},
+    onOcclusionChange() {}, onBackVisible() {}, onClientError() {}, onBetaExtStateChanged() {}, onPageHideFlush() {},
     onPageHideFlushFontSet() {}, onVisibilityResyncPersist() {}, onVisibilityResyncFontSet() {},
     onWarmPointerDown() {}, onWarmPointerOver() {},
     batteryCleanup: null, weBattery: null,

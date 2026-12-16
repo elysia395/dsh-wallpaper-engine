@@ -1070,16 +1070,16 @@
     const [activeGlassZone, setActiveGlassZone] = React.useState("");
     const [glassZonesExpandAll, setGlassZonesExpandAll] = React.useState(() => readQpOpen(QP_GLASS_ZONES_EXPAND_KEY, false));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
-    // 1:1 Prismux 外观 4 分段子页签（主题配色 / 玻璃圆角 / 字体排版 / Beta）+ 字体排版局部 UI 态
+    // 1:1 Prismux 外观 5 分段子页签（主题配色 / 玻璃圆角 / 字体排版 / Beta / Beta 拓展）+ 字体排版局部 UI 态
     const [qpAppearanceSubTab, setQpAppearanceSubTab] = React.useState(() => {
       try {
         const saved = localStorage.getItem("dsh-wallpaper-engine:qp-appearance-subtab");
-        if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
+        if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta" || saved === "betaExt") return saved;
       } catch { /* ignore */ }
       return "theme";
     });
     const switchQpAppearanceSubTab = (id) => {
-      if (id !== "theme" && id !== "glass" && id !== "typography" && id !== "beta") return;
+      if (id !== "theme" && id !== "glass" && id !== "typography" && id !== "beta" && id !== "betaExt") return;
       setQpAppearanceSubTab(id);
       try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", id); } catch { /* ignore */ }
     };
