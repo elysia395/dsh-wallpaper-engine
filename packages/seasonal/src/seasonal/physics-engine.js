@@ -1599,7 +1599,7 @@ function renderProceduralRimGlassEffect(ctx, width, height, kind, festivalId, ra
     ctx.clearRect(0, 0, width, height);
     if (width < 40 || height < 24)
         return;
-    const strength = 0.28 + clamp01(ratio) * 0.72;
+    const strength = 0.52 + clamp01(ratio) * 0.48;
     if (festivalId !== null) {
         switch (festivalId) {
             case "spring-festival":
@@ -1704,10 +1704,10 @@ function renderProceduralRimGlassEffect(ctx, width, height, kind, festivalId, ra
     }
     if (kind === "winter-snow") {
         const frostZones = [
-            { cx: width + 4, cy: 0, rx: 135 + ratio * 115, ry: height * 0.96, a: 0.22 * strength },
-            { cx: width + 4, cy: height, rx: 105 + ratio * 90, ry: height * 0.8, a: 0.16 * strength },
-            { cx: -2, cy: height + 2, rx: 72 + ratio * 56, ry: height * 0.62, a: 0.13 * strength },
-            { cx: -2, cy: -2, rx: 46 + ratio * 38, ry: height * 0.44, a: 0.06 * strength },
+            { cx: width + 4, cy: 0, rx: 145 + ratio * 115, ry: height * 0.98, a: 0.34 * strength },
+            { cx: width + 4, cy: height, rx: 115 + ratio * 90, ry: height * 0.84, a: 0.24 * strength },
+            { cx: -2, cy: height + 2, rx: 94 + ratio * 66, ry: height * 0.72, a: 0.26 * strength },
+            { cx: -2, cy: -2, rx: 56 + ratio * 42, ry: height * 0.5, a: 0.12 * strength },
         ];
         for (const z of frostZones) {
             ctx.save();
@@ -1745,7 +1745,7 @@ function renderProceduralRimGlassEffect(ctx, width, height, kind, festivalId, ra
                     : `rgba(147, 197, 253, ${(edgeA * 0.34).toFixed(3)})`);
                 lg.addColorStop(1, "rgba(224, 242, 254, 0)");
                 ctx.strokeStyle = lg;
-                ctx.lineWidth = 0.35 + hash1D(s + 11.3) * 0.32;
+                ctx.lineWidth = 0.55 + hash1D(s + 11.3) * 0.42;
                 ctx.beginPath();
                 ctx.moveTo(sx, sy);
                 ctx.lineTo(ex, ey);
@@ -1755,13 +1755,13 @@ function renderProceduralRimGlassEffect(ctx, width, height, kind, festivalId, ra
                     const frac = k / (barbs + 1.3);
                     const bx = sx + (ex - sx) * frac;
                     const by = sy + (ey - sy) * frac;
-                    const bLen = len * (0.24 - frac * 0.1) * (0.6 + 0.4 * hash1D(s + k * 9.3));
+                    const bLen = len * (0.28 - frac * 0.1) * (0.65 + 0.35 * hash1D(s + k * 9.3));
                     for (const dir of [-1, 1]) {
                         const bAng = ang + dir * (Math.PI / 3 + (hash1D(s + k * 5.1 + dir) - 0.5) * 0.22);
                         ctx.strokeStyle = isDark
-                            ? `rgba(232, 244, 255, ${(edgeA * (0.42 - frac * 0.25)).toFixed(3)})`
-                            : `rgba(125, 196, 248, ${(edgeA * (0.38 - frac * 0.22)).toFixed(3)})`;
-                        ctx.lineWidth = 0.32;
+                            ? `rgba(232, 244, 255, ${(edgeA * (0.56 - frac * 0.26)).toFixed(3)})`
+                            : `rgba(125, 196, 248, ${(edgeA * (0.52 - frac * 0.24)).toFixed(3)})`;
+                        ctx.lineWidth = 0.46;
                         ctx.beginPath();
                         ctx.moveTo(bx, by);
                         ctx.lineTo(bx + Math.cos(bAng) * bLen, by + Math.sin(bAng) * bLen);
@@ -1771,10 +1771,10 @@ function renderProceduralRimGlassEffect(ctx, width, height, kind, festivalId, ra
             }
             ctx.restore();
         };
-        drawDelicateIceNeedles(width - 1, 6, Math.PI * 0.78, 1.0, 56 + ratio * 34, Math.round(5 + ratio * 5), isDark ? 0.34 : 0.32, 101);
-        drawDelicateIceNeedles(width - 1, height * 0.52, Math.PI, 1.1, 44 + ratio * 24, Math.round(3 + ratio * 4), isDark ? 0.26 : 0.26, 307);
-        drawDelicateIceNeedles(width - 2, height - 4, -Math.PI * 0.78, 0.9, 42 + ratio * 22, Math.round(3 + ratio * 3), isDark ? 0.24 : 0.24, 509);
-        drawDelicateIceNeedles(2, height - 3, -Math.PI * 0.22, 0.85, 24 + ratio * 18, Math.round(2 + ratio * 3), isDark ? 0.22 : 0.22, 701);
+        drawDelicateIceNeedles(width - 1, 6, Math.PI * 0.78, 1.0, 62 + ratio * 36, Math.round(6 + ratio * 5), isDark ? 0.52 : 0.46, 101);
+        drawDelicateIceNeedles(width - 1, height * 0.52, Math.PI, 1.1, 48 + ratio * 26, Math.round(4 + ratio * 4), isDark ? 0.4 : 0.36, 307);
+        drawDelicateIceNeedles(width - 2, height - 4, -Math.PI * 0.78, 0.9, 46 + ratio * 24, Math.round(4 + ratio * 3), isDark ? 0.38 : 0.34, 509);
+        drawDelicateIceNeedles(2, height - 3, -Math.PI * 0.22, 0.85, 34 + ratio * 22, Math.round(4 + ratio * 3), isDark ? 0.42 : 0.38, 701);
         const speckCount = Math.round(240 + ratio * 320);
         for (let i = 0; i < speckCount; i += 1) {
             const s = i * 41.3 + 7.1;

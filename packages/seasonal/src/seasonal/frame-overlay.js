@@ -749,8 +749,8 @@ function ComposerSeasonalFrameOverlay(props) {
     const isSolemnQingming = festivalId === "qingming";
     const showRoof = !hideRoofBuildup && (layer === "all" || layer === "roof");
     const showFrame = layer === "all" || layer === "frame";
-    const cornerOpacity = Number((0.28 + level * 0.56).toFixed(3));
-    const cornerScale = Number((0.76 + level * 0.32).toFixed(3));
+    const cornerOpacity = Number((0.46 + level * 0.46).toFixed(3));
+    const cornerScale = Number((0.86 + level * 0.22).toFixed(3));
     const festivalCorners = festivalId ? FESTIVAL_FRAME_CORNER_ASSETS[festivalId] : null;
     const festivalStyle = festivalId ? FESTIVAL_FRAME_OVERLAY_STYLES[festivalId] : null;
     return (React.createElement(React.Fragment, null,
@@ -770,12 +770,12 @@ function ComposerSeasonalFrameOverlay(props) {
                 React.createElement(FrameCornerTexture, { assetId: festivalCorners.bl, corner: "bottom-left", widthPx: 142, heightPx: 100, opacity: Number(Math.min(festivalStyle.maxCornerOpacity ?? 0.8, cornerOpacity * 0.84).toFixed(3)), scale: cornerScale, filterCss: festivalStyle.blFilterCss }))) : null,
             festivalId === null && kind === "winter-snow" ? (React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "we-pmx-seasonal-corner-tint", style: {
-                        opacity: Number((cornerOpacity * 0.72).toFixed(3)),
-                        background: "radial-gradient(156px 96px at 100% 6%, rgba(186,230,253,0.22), rgba(125,211,252,0.06) 54%, transparent 78%), radial-gradient(132px 88px at 0% 96%, rgba(186,230,253,0.18), rgba(125,211,252,0.05) 52%, transparent 78%)",
-                        boxShadow: "inset 0 1px 0 rgba(224,242,254,0.34), inset -1px 0 0 rgba(186,230,253,0.24), inset 1px 0 0 rgba(186,230,253,0.16)",
+                        opacity: Number(Math.min(0.96, cornerOpacity * 0.92).toFixed(3)),
+                        background: "radial-gradient(180px 112px at 100% 4%, rgba(186,230,253,0.34), rgba(125,211,252,0.12) 54%, transparent 78%), radial-gradient(156px 104px at 0% 96%, rgba(186,230,253,0.3), rgba(125,211,252,0.1) 52%, transparent 78%)",
+                        boxShadow: "inset 0 1px 0 rgba(224,242,254,0.48), inset -1px 0 0 rgba(186,230,253,0.34), inset 1px 0 0 rgba(186,230,253,0.26), inset 0 -1px 0 rgba(186,230,253,0.22)",
                     } }),
-                React.createElement(FrameCornerTexture, { assetId: "winter-frost-tr", corner: "top-right", widthPx: 156, heightPx: 110, opacity: Number(Math.min(0.48, cornerOpacity * 0.56).toFixed(3)), scale: cornerScale }),
-                React.createElement(FrameCornerTexture, { assetId: "winter-frost-bl", corner: "bottom-left", widthPx: 132, heightPx: 93, opacity: Number(Math.min(0.42, cornerOpacity * 0.48).toFixed(3)), scale: cornerScale }))) : null,
+                React.createElement(FrameCornerTexture, { assetId: "winter-frost-tr", corner: "top-right", widthPx: 184, heightPx: 130, opacity: Number(Math.min(0.92, cornerOpacity + 0.08).toFixed(3)), scale: cornerScale, filterCss: "drop-shadow(0 0 8px rgba(186, 230, 253, 0.48)) drop-shadow(0 1px 3px rgba(15, 23, 42, 0.34))" }),
+                React.createElement(FrameCornerTexture, { assetId: "winter-frost-bl", corner: "bottom-left", widthPx: 158, heightPx: 112, opacity: Number(Math.min(0.86, cornerOpacity + 0.04).toFixed(3)), scale: cornerScale, filterCss: "drop-shadow(0 0 7px rgba(186, 230, 253, 0.44)) drop-shadow(0 1px 3px rgba(15, 23, 42, 0.3))" }))) : null,
             festivalId === null && kind === "autumn-leaves" ? (React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "we-pmx-seasonal-corner-tint", style: {
                         opacity: cornerOpacity,
