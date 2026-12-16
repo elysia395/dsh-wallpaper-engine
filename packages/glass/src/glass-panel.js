@@ -847,6 +847,7 @@ function renderAppearanceGlassSection(ctx) {
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
     const lsZone = prismuxPinnedZones.find((z) => z.id === "leftSidebar");
     const tbZone = prismuxPinnedZones.find((z) => z.id === "titlebar");
+    const sbZone = prismuxPinnedZones.find((z) => z.id === "sidebar");
     const frameOff = lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
     const frameCustom = !frameOff && ((lsZone && lsZone.mode === "custom") || (tbZone && tbZone.mode === "custom"));
     const frameMode = frameOff ? "off" : (frameCustom ? "custom" : "follow");
@@ -877,8 +878,10 @@ function renderAppearanceGlassSection(ctx) {
           }, "px", "beta-frame-blur"),
         ],
       },
-    ];
-    const betaMore = prismuxExtraZones.slice();
+      sbZone,
+    ].filter(Boolean);
+    const betaHiddenMoreIds = new Set(["sidebarContent", "thinkingTrigger", "capsule"]);
+    const betaMore = prismuxExtraZones.filter((z) => !betaHiddenMoreIds.has(z.id));
     const betaActiveId = betaMore.some((z) => z.id === activeGlassZone)
       ? activeGlassZone
       : (betaMore[0] ? betaMore[0].id : "");
@@ -935,13 +938,6 @@ function renderAppearanceGlassSection(ctx) {
                 renderZoneTabs(betaMore, betaActiveId, onSelectGlassZone),
               ),
               renderZoneGroups(betaVisibleMore, expandAllZones),
-            ),
-            React.createElement("details", { className: "we-picker__adv-fold", key: "beta-glass-adv-fold" },
-              React.createElement("summary", null, weT("对话区与高级兼容")),
-              React.createElement("div", { className: "we-picker__adv-fold-body" },
-                renderCompactChatRows("beta"),
-                renderCompactAdvRows("beta"),
-              ),
             ),
           ),
     );

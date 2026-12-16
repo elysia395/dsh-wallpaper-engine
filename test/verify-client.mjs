@@ -1857,6 +1857,14 @@ setTimeout(async () => {
     iceBtn.props.onClick();
     assert.equal(bodyEl.attributes['data-we-theme-base'], 'ice-blue-aurora',
       '#477：点击冰蓝极光后 body[data-we-theme-base] 切换为 ice-blue-aurora');
+    assert.ok(treeText.includes('全局玻璃预设') && treeText.includes('工作台分区独立玻璃'),
+      'Beta 开启后必须保留全局玻璃预设与工作台分区独立玻璃');
+    assert.ok(!treeText.includes('对话区与高级兼容') && !treeText.includes('"强调色"'),
+      'Beta 页签不得保留与主题配色重复的强调色和对话区/高级兼容长折叠');
+    assert.ok(treeText.includes('窗口外框') && treeText.includes('右侧栏'),
+      'Beta 工作台分区置顶窗口外框与右侧栏');
+    assert.ok(!treeText.includes('"触发回执"') && !treeText.includes('"胶囊"'),
+      'Beta 工作台分区应去掉细碎触发回执与胶囊微区');
     // ── Beta 底栏状态数据纳入玻璃：开启 Beta 默认开、可单独开关、关 Beta 随主开关收起 ──
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
       '开启 Beta 内圆角时底栏状态条纳入玻璃必须默认生效（data-we-beta-status-dock=on）');

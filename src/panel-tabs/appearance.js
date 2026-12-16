@@ -132,7 +132,7 @@
       sel, surface,
       onGlassInnerCornersBeta, onGlassBetaStatusDock, onGlassThemeBase,
       onGlassAlpha, onBlur, onGlassSheenStrength, onGlassFidelity, onBorder,
-      onAccent, onGlassColor, onGlassDarkSeparate,
+      onGlassColor, onGlassDarkSeparate,
       onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness,
     } = ctx;
     const isSidebar = surface === "sidebar";
@@ -172,10 +172,8 @@
       if (typeof onBlur === "function") onBlur(p.blur, false);
       if (typeof onGlassSheenStrength === "function") onGlassSheenStrength(p.sheen, false);
     };
-    const accentPresets = typeof ACCENT_PRESETS !== "undefined" ? ACCENT_PRESETS : [];
     const glassPresetsColors = typeof GLASS_COLOR_PRESETS !== "undefined" ? GLASS_COLOR_PRESETS : [];
     const glassSep = sel.glassDarkSeparate === true;
-    const effAccent = sel.accent || "#4f8cff";
 
     return React.createElement(React.Fragment, null,
       // ── Beta 卡 1：Prismux 单层挖孔内圆角玻璃主控 ──
@@ -242,25 +240,6 @@
                 typeof onBorder === "function" && SliderRow(weT("边框"), 0, 90, 5, Math.round((Number(sel.border) || 0) * 100), onBorder, "%", "beta-glass-border"),
               ),
               typeof onGlassFidelity === "function" && SliderRow(weT("保真下限"), 0, 100, 5, sel.glassFidelity, onGlassFidelity, "%", "beta-fidelity"),
-              typeof onAccent === "function" && React.createElement("div", { className: "we-beta-color-row", key: "beta-accent-row" },
-                React.createElement("span", { className: "we-picker__ctl-label" }, weT("强调色")),
-                React.createElement("div", { className: "we-beta-color-controls" },
-                  React.createElement("button", {
-                    type: "button",
-                    className: "we-picker__btn we-beta-sep-btn" + (effAccent.toLowerCase() === "#4f8cff" ? " is-active" : ""),
-                    onClick: () => onAccent("#4f8cff", false),
-                    title: weT("恢复系统默认强调色"),
-                  }, weT("跟随系统")),
-                  typeof WeColorPopoverPill === "function" && React.createElement(WeColorPopoverPill, {
-                    value: effAccent,
-                    displayColor: effAccent,
-                    label: weT("强调色"),
-                    presets: accentPresets,
-                    onPick: (hex, live) => onAccent(hex, live),
-                    onReset: () => onAccent("#4f8cff", false),
-                  }),
-                ),
-              ),
               typeof onGlassColor === "function" && (() => {
                 const glassColorLocked = betaOn && baseId !== "pure";
                 return React.createElement("div", {
