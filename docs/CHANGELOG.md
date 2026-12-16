@@ -14,6 +14,14 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
 
+### 未发布
+
+#### 引擎升级：文字层自定义文字与字号支持热更新（#524，2026-12-16）
+
+- **依赖**：`webwallgl` `^3.2.0` → `^3.3.0`（lock 同步）。上游 **3.3.0**（[release](https://github.com/oneincase/webwallgl/releases/tag/3.3.0) / [PR #34](https://github.com/oneincase/webwallgl/pull/34)）修复了 `applyLiveProps()` 只回写可见性 / 颜色 / 透明度 / 缩放等绑定、漏掉 `text` / `pointsize` 的问题：热更新时现在会按本次 `changed` 的值刷新 `layer.text` 与 `layer.textPointsize`，同时 `updateTexts()` 刷新的 `textLayerText` 让 SceneScript `getLayer(name).text` 跟随。对应上游 #33、本仓 #524。
+- **边界**：文字内容与字号会实时生效；字号改变会触发布局重排，但文字包围盒的 `boxW` / `boxH` 仍在挂载时由 `layer.size` 固定，不随热改字号重新推导（上游已知限制）。
+- **验证**：升级后的依赖树为 `webwallgl@3.3.0`；`npm run verify:all` 139/139 步通过，`verify-scene-live` 937 条通过（1 条既有环境跳过），`verify-package-files`、`verify-adapter` 见 CI。没有在本仓复制或修改引擎本体。
+
 ### v1.5.4（DSH 0.3 兼容 · 安全加固 · 卡顿与 CPU 收口 · 人离开让路 · 网页壁纸补全 · 对话区裁切，2026-12-13）
 
 > 本版把 DSH 0.3 兼容、网页壁纸首帧与自身状态持久化、壁纸 token 安全加固、一轮卡顿与后台轮询收口、桌面壳「人离开」让路，以及对话区底部裁切一起收口。DSH 0.2 老宿主继续支持；需要知道的行为变化见 [`UPGRADING.md`](./UPGRADING.md) 的 1.5.4 一节。

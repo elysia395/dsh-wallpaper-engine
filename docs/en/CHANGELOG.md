@@ -16,6 +16,14 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total (later entries push it up — it is 502 now); they are kept verbatim so each entry still matches its own commit.
 
+### Unreleased
+
+#### Engine upgrade: live text and font-size binding updates (#524, 2026-12-16)
+
+- **Dependency**: `webwallgl` `^3.2.0` → `^3.3.0` (lock updated). Upstream **3.3.0** ([release](https://github.com/oneincase/webwallgl/releases/tag/3.3.0) / [PR #34](https://github.com/oneincase/webwallgl/pull/34)) fixes `applyLiveProps()` writing back visibility / color / alpha / scale and other bindings while skipping `text` / `pointsize`: a live update now refreshes `layer.text` and `layer.textPointsize` when their bound property is in `changed`, and the `textLayerText` map refreshed by `updateTexts()` lets SceneScript `getLayer(name).text` follow. Upstream #33, this repo #524.
+- **Boundary**: text content and font size update live; changing the font size triggers text layout, but the text box's `boxW` / `boxH` are still fixed at mount from `layer.size` and are not re-derived on a live size change (known upstream limitation).
+- **Verification**: resolved dependency is `webwallgl@3.3.0`; `npm run verify:all` 139/139 steps pass, `verify-scene-live` 937 checks pass (1 existing environment skip), and `verify-package-files` / `verify-adapter` run in CI. The engine is not copied or edited in this repository.
+
 ### v1.5.4 (DSH 0.3 compatibility · security hardening · stutter/CPU cleanup · idle yield · web-wallpaper completion · conversation cut, 2026-12-13)
 
 > This release closes out DSH 0.3 compatibility, web-wallpaper first frames and persisted web-wallpaper state, the wallpaper-token security fix, a round of stutter and background-CPU cleanup, an idle "someone left" yield for the desktop shell, and the conversation-bottom cut. DSH 0.2 remains supported; the behaviour changes worth knowing are in `UPGRADING.md` under 1.5.4.
