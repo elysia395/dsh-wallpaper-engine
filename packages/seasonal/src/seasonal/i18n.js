@@ -15,7 +15,7 @@ const SEASONAL_I18N_EN = {
   "中西双开": "All festivals",
   "仅中国传统": "Chinese only",
   "仅西方节日": "Western only",
-  "仅二十四节气": "Solar terms only",
+  "关闭": "Off",
   "半球季节": "Hemisphere",
   "随系统时区": "Auto timezone",
   "北半球": "Northern",

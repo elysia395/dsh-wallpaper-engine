@@ -83,7 +83,7 @@ try {
   const cfgPut = await callRoute('PUT', '/wallpaper-engine/seasonal/config', JSON.stringify({
     enabled: false,
     intensity: 'props-only',
-    festivalScope: 'chinese',
+    festivalScope: 'solar-only',
     hemisphere: 'south',
     previewOverride: 'festival:mid-autumn',
   }));
@@ -96,7 +96,11 @@ try {
 
   const cfgGet = await callRoute('GET', '/wallpaper-engine/seasonal/config');
   assert.equal(cfgGet.status, 200);
-  assert.equal(JSON.parse(cfgGet.body.toString('utf8')).config.previewOverride, 'festival:mid-autumn');
+  const cfgGetJson = JSON.parse(cfgGet.body.toString('utf8')).config;
+  assert.equal(cfgGetJson.previewOverride, 'festival:mid-autumn');
+  assert.equal(cfgGetJson.festivalScope, 'off', '旧 solar-only 配置必须在宿主读取时迁移为 off');
+  assert.equal(JSON.parse(readFileSync(join(dataDir, 'seasonal-config.json'), 'utf8')).festivalScope, 'off',
+    '迁移后的 festivalScope=off 必须落盘且不再保留 solar-only');
 
   // 白名单资产命中 + 路径穿越拒绝
   const assetOk = await callRoute('HEAD', '/wallpaper-engine/seasonal/assets/frames/winter-frost-tr.webp');

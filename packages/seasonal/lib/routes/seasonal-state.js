@@ -17,7 +17,7 @@ const SEASONAL_DEFAULT_CONFIG = Object.freeze({
   previewOverride: null,
 });
 
-const VALID_SCOPES = new Set(['all', 'chinese', 'western', 'solar-only']);
+const VALID_SCOPES = new Set(['all', 'chinese', 'western', 'off']);
 const VALID_HEMISPHERES = new Set(['auto', 'north', 'south']);
 const PREVIEW_RE = /^(?:season:(?:spring|summer|autumn|winter)|solar-term:[a-z]{4,12}|festival:[a-z-]{3,20})$/;
 
@@ -25,7 +25,8 @@ function sanitizeSeasonalConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out = { ...SEASONAL_DEFAULT_CONFIG };
   if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
-  if (typeof raw.festivalScope === 'string' && VALID_SCOPES.has(raw.festivalScope)) out.festivalScope = raw.festivalScope;
+  if (raw.festivalScope === 'solar-only') out.festivalScope = 'off';
+  else if (typeof raw.festivalScope === 'string' && VALID_SCOPES.has(raw.festivalScope)) out.festivalScope = raw.festivalScope;
   if (typeof raw.hemisphere === 'string' && VALID_HEMISPHERES.has(raw.hemisphere)) out.hemisphere = raw.hemisphere;
   if (raw.previewOverride === null || raw.previewOverride === '') {
     out.previewOverride = null;

@@ -101,7 +101,7 @@ assert.equal(laApr5.festival, null);
 const kolkataHanlu = api.resolveSeasonalSnapshot({
   now: new Date('2028-10-07T06:30:00Z'),
   timeZone: 'Asia/Kolkata',
-  config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'north', previewOverride: null },
+  config: { enabled: true, festivalScope: 'off', hemisphere: 'north', previewOverride: null },
 });
 assert.equal(kolkataHanlu.solarTerm.id, 'hanlu', 'Asia/Kolkata 2028-10-07 必须命中寒露');
 assert.equal(kolkataHanlu.isSolarTermDay, true, 'Asia/Kolkata 半小时时区 2028-10-07 当夜交节必须判定为 isSolarTermDay=true');
@@ -165,7 +165,7 @@ for (const southTz of [
   const southAuto = api.resolveSeasonalSnapshot({
     now: new Date('2026-07-15T12:00:00Z'),
     timeZone: southTz,
-    config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'auto', previewOverride: null },
+    config: { enabled: true, festivalScope: 'off', hemisphere: 'auto', previewOverride: null },
   });
   assert.equal(southAuto.hemisphere, 'south', `${southTz} 自动模式下必须识别为南半球`);
   assert.equal(southAuto.season.id, 'winter', `${southTz} 7 月必须判定为冬季`);
@@ -174,34 +174,57 @@ for (const southTz of [
 // 南半球四季反转与节日屏蔽作用域
 const southWinter = api.resolveSeasonalSnapshot({
   now: new Date(2026, 6, 15, 12, 0, 0),
-  config: { enabled: true, festivalScope: 'solar-only', hemisphere: 'south', previewOverride: null },
+  config: { enabled: true, festivalScope: 'off', hemisphere: 'south', previewOverride: null },
 });
 assert.equal(southWinter.season.id, 'winter', '南半球 7 月必须反转判定为冬季');
-assert.equal(southWinter.festival, null, 'solar-only 不触发节日');
+assert.equal(southWinter.festival, null, 'off 不触发节日');
 
-// 新年快乐独立于中西范围与 solar-only，1 月 1 日始终默认触发
-for (const scope of ['all', 'chinese', 'western', 'solar-only']) {
+// 新年快乐独立于中西范围；festivalScope=off 时连元旦也不触发，只保留普通季节氛围
+for (const scope of ['all', 'chinese', 'western']) {
   const jan1 = api.resolveSeasonalSnapshot({
     now: new Date(2026, 0, 1, 12, 0, 0),
     config: { enabled: true, festivalScope: scope, hemisphere: 'north', previewOverride: null },
   });
   assert.equal(jan1.festival?.id, 'new-year', `新年快乐必须在 festivalScope=${scope} 下默认触发`);
 }
+for (const iso of ['2026-01-01T04:00:00Z', '2026-02-17T04:00:00Z', '2026-04-05T04:00:00Z', '2026-10-31T04:00:00Z', '2026-12-25T04:00:00Z']) {
+  const now = new Date(iso);
+  const offSnap = api.resolveSeasonalSnapshot({
+    now,
+    timeZone: 'Asia/Shanghai',
+    config: { enabled: true, festivalScope: 'off', hemisphere: 'north', previewOverride: null },
+  });
+  const reference = api.resolveSeasonalSnapshot({
+    now,
+    timeZone: 'Asia/Shanghai',
+    config: { enabled: true, festivalScope: 'all', hemisphere: 'north', previewOverride: null },
+  });
+  assert.equal(offSnap.festival, null, `festivalScope=off 在 ${iso.slice(0, 10)} 必须完全不触发节日`);
+  assert.equal(offSnap.season.id, reference.season.id, `festivalScope=off 仍保留普通四季氛围（${iso.slice(0, 10)}）`);
+  assert.equal(offSnap.solarTerm.id, reference.solarTerm.id, 'festivalScope=off 不改变节气基准');
+  assert.equal(offSnap.accumulationKind, reference.accumulationKind, 'festivalScope=off 仍保留四季堆积');
+  assert.equal(offSnap.active, true, 'festivalScope=off 不关闭季节氛围本体');
+}
+
+// 兼容旧配置：旧值 solar-only 规范化为 off（关闭全部自动节日）
+const legacyScope = api.normalizeSeasonalAtmosphereConfig({ enabled: true, festivalScope: 'solar-only' });
+assert.equal(legacyScope.festivalScope, 'off', '旧 solar-only 必须迁移为 off');
 
 // 手动预览覆盖 + 互动语录解析
 const previewSnap = api.resolveSeasonalSnapshot({
   now: new Date(2026, 5, 1, 12, 0, 0),
-  config: { enabled: true, festivalScope: 'all', hemisphere: 'auto', previewOverride: 'festival:christmas' },
+  config: { enabled: true, festivalScope: 'off', hemisphere: 'auto', previewOverride: 'festival:christmas' },
 });
-assert.equal(previewSnap.festival?.id, 'christmas');
+assert.equal(previewSnap.festival?.id, 'christmas', '手动节日预览不受 festivalScope=off 限制');
 const copy = api.resolveSeasonalInteractionCopy({ snapshot: previewSnap, actor: 'pet', petHarnessId: 'deepseek', cursor: 0 });
 assert.equal(copy.resolvedPetId, 'deepseek');
 assert.ok(copy.messageZh.length > 0 && copy.messageEn.length > 0 && copy.actionLabelZh && copy.actionLabelEn);
 
 // 配置规范化负数防御；已移除的呈现强度字段不再进入规范化结果
-const sanitized = api.normalizeSeasonalAtmosphereConfig({ enabled: 'nope', intensity: 'invalid', previewOverride: 'bad/val' });
+const sanitized = api.normalizeSeasonalAtmosphereConfig({ enabled: 'nope', festivalScope: 'invalid', intensity: 'invalid', previewOverride: 'bad/val' });
 assert.equal(sanitized.enabled, true);
 assert.equal(sanitized.previewOverride, null);
+assert.equal(sanitized.festivalScope, 'all', '非法 festivalScope 必须回落到默认 all');
 assert.equal(Object.prototype.hasOwnProperty.call(sanitized, 'intensity'), false, '已移除的 intensity 字段必须被丢弃');
 const legacyIntensity = api.normalizeSeasonalAtmosphereConfig({ enabled: true, intensity: 'props-only' });
 assert.equal(Object.prototype.hasOwnProperty.call(legacyIntensity, 'intensity'), false, '旧 props-only 配置也不得保留强度字段');

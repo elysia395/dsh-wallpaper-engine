@@ -103,7 +103,7 @@ function SeasonalSettingsCard(props) {
               { id: "all", label: seasonalT("中西双开") },
               { id: "chinese", label: seasonalT("仅中国传统") },
               { id: "western", label: seasonalT("仅西方节日") },
-              { id: "solar-only", label: seasonalT("仅二十四节气") },
+              { id: "off", label: seasonalT("关闭") },
             ].map((opt) => React.createElement("button", {
               key: opt.id,
               type: "button",

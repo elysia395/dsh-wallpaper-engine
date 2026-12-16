@@ -1322,11 +1322,12 @@ function normalizeSeasonalAtmosphereConfig(raw, fallback = DEFAULT_SEASONAL_ATMO
     }
     const src = raw;
     const enabled = typeof src.enabled === "boolean" ? src.enabled : fallback.enabled;
-    const festivalScope = src.festivalScope === "all" ||
-        src.festivalScope === "chinese" ||
-        src.festivalScope === "western" ||
-        src.festivalScope === "solar-only"
-        ? src.festivalScope
+    const requestedScope = src.festivalScope === "solar-only" ? "off" : src.festivalScope;
+    const festivalScope = requestedScope === "all" ||
+        requestedScope === "chinese" ||
+        requestedScope === "western" ||
+        requestedScope === "off"
+        ? requestedScope
         : fallback.festivalScope;
     const hemisphere = src.hemisphere === "auto" || src.hemisphere === "north" || src.hemisphere === "south"
         ? src.hemisphere
