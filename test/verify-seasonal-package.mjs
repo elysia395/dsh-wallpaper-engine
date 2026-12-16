@@ -244,11 +244,132 @@ assert.equal(typeof seasonalPanelRender, 'function');
     wallSidebarToggle: noop,
   }));
   renderTree(cardFn({ surface: 'settings' }));
+  renderTree(cardFn({ surface: 'settings' }));
+  renderTree(cardFn({ surface: 'sidebar' }));
   renderTree(cardFn({ surface: 'sidebar' }));
   const joined = renderedTexts.join('|');
   assert.ok(joined.includes('时区节气、自然堆积与中西节日彩蛋') && joined.includes('上下文堆料试看') && joined.includes('模拟压缩抖落') && joined.includes('触发屋檐互动') && joined.includes('Happy') && joined.includes('New') && joined.includes('Year') && !joined.includes('元旦') && !joined.includes('刷新语录'),
     'SeasonalSettingsCard 必须渲染图一+图二重构区块与竖排正立新年快乐胶囊且不含元旦/刷新语录');
   hooks2[0].h.dispose();
+}
+
+// 5. 回归保护：props-only 下不得渲染屋檐堆积或 rim-glass，且跨午夜后快照日期与农历同步更新
+{
+  const mounted5 = new Map();
+  let curStack5 = null;
+  let curCursor5 = 0;
+  const hookedReact5 = {
+    Fragment: 'F',
+    createElement(type, props, ...children) {
+      if (typeof type === 'function') {
+        const key = (props && props.key) || `${type.name || 'anon'}:${JSON.stringify(props || {})}`;
+        return { __comp: type, props: { ...(props || {}), children }, __key: key };
+      }
+      return { type, props, children };
+    },
+    useRef: (v) => { const idx = curCursor5++; if (!curStack5.initialized) curStack5.slots.push({ kind: 'useRef', val: { current: v } }); return curStack5.slots[idx].val; },
+    useState: (v) => { const idx = curCursor5++; if (!curStack5.initialized) curStack5.slots.push({ kind: 'useState', val: [typeof v === 'function' ? v() : v, noop] }); return curStack5.slots[idx].val; },
+    useEffect: noop,
+    useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
+    useSyncExternalStore: (_sub, snap) => { const idx = curCursor5++; if (!curStack5.initialized) curStack5.slots.push({ kind: 'useSyncExternalStore', val: snap() }); else curStack5.slots[idx].val = snap(); return curStack5.slots[idx].val; },
+  };
+  function render5(node, path = 'r5') {
+    if (!node || typeof node !== 'object') return node;
+    if (Array.isArray(node)) return node.map((c, i) => render5(c, `${path}[${i}]`));
+    if (typeof node.__comp === 'function') {
+      const slotKey = `${path}:${node.__key}`;
+      let st = mounted5.get(slotKey);
+      if (!st) { st = { initialized: false, slots: [] }; mounted5.set(slotKey, st); }
+      curStack5 = st;
+      curCursor5 = 0;
+      const out = node.__comp(node.props);
+      st.initialized = true;
+      curStack5 = null;
+      return render5(out, slotKey);
+    }
+    if (node.children) return { ...node, children: render5(node.children, path) };
+    return node;
+  }
+  const doc5 = {
+    hidden: false,
+    documentElement: { getAttribute: () => null, classList: { contains: () => true }, appendChild: noop },
+    head: { appendChild: noop },
+    body: { appendChild: noop },
+    querySelector: (sel) => (String(sel) === '[data-composer-seat]' ? {
+      querySelector: (s) => (String(s) === '[data-composer-card]' ? {
+        isConnected: true, style: { position: 'relative' }, firstChild: null,
+        insertBefore: noop, appendChild: noop, querySelector: () => null,
+      } : null),
+    } : null),
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, dataset: {}, setAttribute: noop, remove: noop, isConnected: true }),
+    addEventListener: noop, removeEventListener: noop,
+  };
+  const sceneFiles = [
+    'packages/seasonal/src/seasonal/i18n.js',
+    'packages/seasonal/src/seasonal/utils.js',
+    'packages/seasonal/src/seasonal/catalog-data.js',
+    'packages/seasonal/src/seasonal/quotes-types.js',
+    'packages/seasonal/src/seasonal/quotes-festival.js',
+    'packages/seasonal/src/seasonal/quotes-term-a.js',
+    'packages/seasonal/src/seasonal/quotes-term-b.js',
+    'packages/seasonal/src/seasonal/quotes-resolver.js',
+    'packages/seasonal/src/seasonal/calendar-engine.js',
+    'packages/seasonal/src/seasonal/scene-bridge.js',
+  ];
+  const sceneSrc = sceneFiles.map((f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  const sceneApi = new Function('window', 'apiUrl', 'apiFetch',
+    sceneSrc + '; return { refreshSeasonalClock, updateSeasonalAtmosphereConfig, getSeasonalBridgeState };'
+  )({ addEventListener: noop, removeEventListener: noop, dispatchEvent: noop }, null, null);
+  const day1 = sceneApi.refreshSeasonalClock(new Date('2026-12-16T04:00:00Z'));
+  const day2 = sceneApi.refreshSeasonalClock(new Date('2026-12-17T04:00:00Z'));
+  assert.equal(day1.snapshot.localDate.day, 16);
+  assert.equal(day2.snapshot.localDate.day, 17, '跨午夜后 snapshot.localDate.day 必须实时推进');
+  assert.notEqual(day2.snapshot.lunarDate.labelZh, day1.snapshot.lunarDate.labelZh, '跨午夜后 snapshot.lunarDate.labelZh 必须更新');
+
+  // props-only 测试：通过设置卡切换「仅屋檐彩蛋」，frame-overlay 不渲染屋檐堆积与 rim-glass，prop-stage 仍渲染屋檐道具
+  let settingsRender5;
+  const win6 = {
+    __ModuleLoader__: { load(r) { win6.__reg = r; } },
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
+    matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  };
+  const renderedOverlays6 = [];
+  new Function('window', 'document', built)(win6, doc5);
+  const hooks6 = [];
+  win6.__reg.factory(() => ({
+    React: hookedReact5,
+    ReactDOM: { render: noop, unmountComponentAtNode: noop },
+    ReactDOMClient: { createRoot: () => ({ render: (node) => renderedOverlays6.push(node), unmount: noop }) },
+    apiUrl: (p) => p,
+    apiFetch: async () => ({ ok: true, data: {} }),
+    weLocaleId: () => 'zh',
+    weOnLocaleChange: () => noop,
+    switchRow: () => null,
+    registerPanelSection: (_t, _i, sec) => { settingsRender5 = sec.render; },
+    registerExtensionModule: noop,
+    registerLayerHooks: (id, h) => hooks6.push({ id, h }),
+    wallSidebarToggle: noop,
+  }));
+  const cardTree5 = render5(settingsRender5({ surface: 'settings' }));
+  const findBtn5 = (node, label) => {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) { for (const x of node) { const r = findBtn5(x, label); if (r) return r; } return null; }
+    if (node.type === 'button' && JSON.stringify(node.children || '').includes(label)) return node;
+    return node.children ? findBtn5(node.children, label) : null;
+  };
+  const propsOnlyBtn = findBtn5(cardTree5, '仅屋檐彩蛋');
+  assert.ok(propsOnlyBtn, '设置卡必须提供「仅屋檐彩蛋」按钮');
+  propsOnlyBtn.props.onClick();
+  hooks6[0].h.sync();
+  const overlayTrees = renderedOverlays6.map((n) => JSON.stringify(render5(n)));
+  const combinedOverlay = overlayTrees.join('');
+  assert.ok(!combinedOverlay.includes('data-pmx-composer-seasonal-roof') && !combinedOverlay.includes('data-pmx-composer-rim-glass'),
+    'props-only 模式下不得渲染屋檐堆积或 rim-glass 边框层');
+  assert.ok(combinedOverlay.includes('data-pmx-seasonal-prop-button'),
+    'props-only 模式下仍必须渲染屋檐互动道具按钮');
+  hooks6[0].h.dispose();
 }
 
 hooks[0].h.dispose();

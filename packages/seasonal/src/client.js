@@ -123,11 +123,11 @@ function syncSeasonalDomMounts() {
     seasonalPanelContainer.id = "we-pmx-seasonal-dialog-root";
     document.body.appendChild(seasonalPanelContainer);
     seasonalPanelRoot = createReactRootSafe(seasonalPanelContainer);
+    if (seasonalPanelRoot) {
+      seasonalPanelRoot.render(React.createElement(SeasonalControlPanelDialog, null));
+    }
   } else {
     sweepStaleSeasonalNodes("#we-pmx-seasonal-dialog-root", seasonalPanelContainer);
-  }
-  if (seasonalPanelRoot) {
-    seasonalPanelRoot.render(React.createElement(SeasonalControlPanelDialog, null));
   }
 
   // 2. Composer card inner frame layer (z-index: 0, below composer buttons) + outer roof/prop layer
@@ -157,20 +157,21 @@ function syncSeasonalDomMounts() {
       seasonalOverlayHost.setAttribute("data-pmx-seasonal-host", "1");
       card.appendChild(seasonalOverlayHost);
       seasonalOverlayRoot = createReactRootSafe(seasonalOverlayHost);
+
+      if (seasonalFrameRoot) {
+        seasonalFrameRoot.render(React.createElement(ComposerSeasonalFrameOverlay, { layer: "frame" }));
+      }
+      if (seasonalOverlayRoot) {
+        seasonalOverlayRoot.render(
+          React.createElement(React.Fragment, null,
+            React.createElement(ComposerSeasonalFrameOverlay, { layer: "roof" }),
+            React.createElement(ComposerSeasonalPropStage, null)
+          )
+        );
+      }
     } else {
       sweepStaleSeasonalNodes("[data-pmx-seasonal-frame-host='1']", seasonalFrameHost);
       sweepStaleSeasonalNodes("[data-pmx-seasonal-host='1']", seasonalOverlayHost);
-    }
-    if (seasonalFrameRoot) {
-      seasonalFrameRoot.render(React.createElement(ComposerSeasonalFrameOverlay, { layer: "frame" }));
-    }
-    if (seasonalOverlayRoot) {
-      seasonalOverlayRoot.render(
-        React.createElement(React.Fragment, null,
-          React.createElement(ComposerSeasonalFrameOverlay, { layer: "roof" }),
-          React.createElement(ComposerSeasonalPropStage, null)
-        )
-      );
     }
   } else if (seasonalFrameHost || seasonalOverlayHost) {
     unmountSlot(seasonalFrameHost, seasonalFrameRoot);
@@ -184,6 +185,22 @@ function syncSeasonalDomMounts() {
   // 3. Context usage percentage live scrape & sweep any legacy badge / welcome-topper hosts
   publishActiveContextPercent(parseComposerContextPercent(seat || card));
   sweepStaleSeasonalNodes("[data-pmx-seasonal-badge-host='1'], .we-pmx-seasonal-composer-badge-anchor, [data-pmx-seasonal-badge='1'], [data-pmx-welcome-topper-host='1']", null);
+}
+
+function isIrrelevantSeasonalMutation(mutation) {
+  const target = mutation && mutation.target;
+  const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+  if (!el || typeof el.closest !== "function") return false;
+  if (el.closest("[data-pmx-seasonal-host='1'], [data-pmx-seasonal-frame-host='1'], [data-pmx-mascot-host='1'], #we-pmx-seasonal-dialog-root")) {
+    return true;
+  }
+  if (el.closest("[data-chat-flow]") && !el.closest("[data-composer-seat]")) {
+    return true;
+  }
+  if (mutation.type === "characterData" && !el.closest("[data-composer-seat], [data-composer-card], [data-composer-stat]")) {
+    return true;
+  }
+  return false;
 }
 
 function scheduleSeasonalDomSync() {
@@ -214,7 +231,12 @@ function startSeasonalRuntime() {
 
   syncSeasonalDomMounts();
   if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
-    seasonalDomObserver = new MutationObserver(() => scheduleSeasonalDomSync());
+    seasonalDomObserver = new MutationObserver((mutations) => {
+      if (seasonalActiveCard && isSeasonalDomConnected(seasonalFrameHost) && Array.isArray(mutations) && mutations.every(isIrrelevantSeasonalMutation)) {
+        return;
+      }
+      scheduleSeasonalDomSync();
+    });
     seasonalDomObserver.observe(document.body, {
       childList: true,
       subtree: true,

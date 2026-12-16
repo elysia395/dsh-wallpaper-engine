@@ -109,7 +109,11 @@ export function registerSeasonalStateRoutes(webServer, c) {
           http.sendJson(res, 400, { ok: false, error: 'invalid JSON body' });
           return;
         }
-        const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...(parsed && typeof parsed === 'object' ? parsed : {}) });
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          http.sendJson(res, 400, { ok: false, error: 'config body must be a JSON object' });
+          return;
+        }
+        const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...parsed });
         if (!merged) {
           http.sendJson(res, 400, { ok: false, error: 'config body must be a JSON object' });
           return;
