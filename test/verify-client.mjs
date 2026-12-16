@@ -1901,6 +1901,8 @@ setTimeout(async () => {
       const innerTabAfter = findTabBtn(tree, '内圆玻璃');
       assert.ok(outerTabAfter && outerTabAfter.props.disabled === true, '内圆模式下「外圆玻璃」子页签必须被禁用');
       assert.ok(innerTabAfter && innerTabAfter.props.disabled !== true, '内圆模式下「内圆玻璃」子页签必须可用');
+      assert.ok(!JSON.stringify(innerTabAfter).includes('we-pmx-subtab-dot'),
+        '内圆模式下「内圆玻璃」子页签不得再渲染绿点 we-pmx-subtab-dot');
     }
     // ── 内圆玻璃子页签：验证六大基底与实验性光学、全局预设、工作台分区 ──
     setAppearanceSubTab('beta');

@@ -202,7 +202,7 @@ function weComponentVisibleOf(components, name) {
       { id: "theme", label: weT("主题配色") },
       { id: "typography", label: weT("字体排版") },
       { id: "glass", label: weT("外圆玻璃"), locked: locks.glassLocked, lockReason: locks.glassReason },
-      { id: "beta", label: weT("内圆玻璃"), isBeta: true, dotOn: betaOn && !locks.betaLocked, locked: locks.betaLocked, lockReason: locks.betaReason },
+      { id: "beta", label: weT("内圆玻璃"), locked: locks.betaLocked, lockReason: locks.betaReason },
       { id: "betaExt", label: isSidebar ? weT("Beta 拓展") : weT("Beta 拓展实验室"), isBeta: true, dotOn: betaExtOn },
     ];
     return wePmxSubBar({
