@@ -59,24 +59,7 @@ function SeasonalSettingsCard(props) {
       React.createElement("div", { className: "we-pmx-seasonal-card-copy" },
         React.createElement("div", { className: "we-pmx-seasonal-card-title" }, seasonalT("时区节气、自然堆积与中西节日彩蛋")),
         React.createElement("div", { className: "we-pmx-seasonal-card-desc" },
-          seasonalT("按所在时区自动感应二十四节气与四季：平日随上下文占用率在输入框顶檐自然堆积落樱 / 清露 / 落叶 / 积雪（压缩时同步抖落重置）；中西传统节日解锁精细互动小景，无伴宠插件也可独立畅玩，安装灵檐伴宠后自动联动。"))
-      ),
-      React.createElement("span", {
-        className: "we-pmx-seasonal-card-badge" + (config.enabled ? " is-on" : ""),
-        style: config.enabled ? { "--pmx-seasonal-badge-accent": accentHex } : undefined,
-      },
-        React.createElement("span", {
-          "aria-hidden": "true",
-          className: "we-pmx-seasonal-dot",
-          style: { backgroundColor: config.enabled ? accentHex : "rgba(148, 163, 184, 0.7)" },
-        }),
-        React.createElement("span", null, badgeLabel)
-      )
-    ),
-
-    React.createElement("div", { className: "we-pmx-seasonal-master-strip" },
-      React.createElement("div", { className: "we-pmx-seasonal-master-meta" },
-        React.createElement("span", { className: "we-pmx-seasonal-master-title" }, seasonalT("启用季节与节日氛围")),
+          seasonalT("按所在时区自动感应二十四节气与四季：平日随上下文占用率在输入框顶檐自然堆积落樱 / 清露 / 落叶 / 积雪（压缩时同步抖落重置）；中西传统节日解锁精细互动小景，无伴宠插件也可独立畅玩，安装灵檐伴宠后自动联动。")),
         React.createElement("div", { className: "we-pmx-seasonal-meta-row" },
           React.createElement("span", { className: "we-pmx-seasonal-meta-pill" },
             snapshot.timeZone + " · " + (snapshot.hemisphere === "south" ? seasonalT("南半球") : seasonalT("北半球"))
@@ -91,16 +74,23 @@ function SeasonalSettingsCard(props) {
           )
         )
       ),
-      React.createElement("button", {
-        type: "button",
-        role: "switch",
-        "aria-checked": Boolean(config.enabled),
-        "aria-label": seasonalT("启用季节与节日氛围"),
-        "data-pmx-seasonal-toggle": "1",
-        "data-checked": config.enabled ? "1" : "0",
-        className: "we-pmx-seasonal-switch" + (config.enabled ? " is-checked" : ""),
-        onClick: () => patch({ enabled: !config.enabled }),
-      }, React.createElement("span", { className: "we-pmx-seasonal-switch-thumb", "aria-hidden": "true" }))
+      React.createElement("span", {
+        className: "we-pmx-seasonal-card-badge" + (config.enabled ? " is-on" : ""),
+        style: config.enabled ? { "--pmx-seasonal-badge-accent": accentHex } : undefined,
+      },
+        React.createElement("span", {
+          "aria-hidden": "true",
+          className: "we-pmx-seasonal-dot",
+          style: { backgroundColor: config.enabled ? accentHex : "rgba(148, 163, 184, 0.7)" },
+        }),
+        React.createElement("span", null, badgeLabel)
+      )
+    ),
+
+    switchRow(
+      seasonalT("启用季节与节日氛围"),
+      Boolean(config.enabled),
+      (e) => patch({ enabled: Boolean(e.target.checked) })
     ),
 
     config.enabled ? React.createElement(React.Fragment, null,

@@ -517,33 +517,6 @@ const CSS_SEASONAL = `
     color: color-mix(in srgb, var(--pmx-seasonal-badge-accent, #2563eb) 72%, #0f172a 28%);
   }
 
-  .we-pmx-seasonal-master-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 11px 14px;
-    border-radius: 12px;
-    background: var(--pmx-seasonal-surface);
-    box-shadow: inset 0 0 0 1px var(--pmx-seasonal-hairline);
-    min-width: 0;
-  }
-  .we-pmx-seasonal-card.is-compact .we-pmx-seasonal-master-strip {
-    padding: 9px 11px;
-    gap: 10px;
-  }
-  .we-pmx-seasonal-master-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .we-pmx-seasonal-master-title {
-    font-size: 12.5px;
-    font-weight: 600;
-    line-height: 1.35;
-  }
   .we-pmx-seasonal-meta-row {
     display: flex;
     align-items: center;
@@ -567,36 +540,6 @@ const CSS_SEASONAL = `
     line-height: 1.4;
     opacity: 0.72;
   }
-  .we-pmx-seasonal-switch {
-    position: relative;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    width: 38px;
-    height: 22px;
-    padding: 2px;
-    border: 0;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.28);
-    cursor: pointer;
-    transition: background-color 0.16s ease;
-  }
-  .we-pmx-seasonal-switch.is-checked {
-    background: var(--we-accent, #22c55e);
-  }
-  .we-pmx-seasonal-switch-thumb {
-    width: 18px;
-    height: 18px;
-    border-radius: 999px;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-    transform: translateX(0);
-    transition: transform 0.16s ease;
-  }
-  .we-pmx-seasonal-switch.is-checked .we-pmx-seasonal-switch-thumb {
-    transform: translateX(16px);
-  }
-
   .we-pmx-seasonal-controls-surface {
     display: flex;
     flex-direction: column;
