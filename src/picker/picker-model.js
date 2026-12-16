@@ -199,6 +199,7 @@ function isPlayableType(w) {
  */
 function uploadOverLimit(w, maxUploadBytes) {
   if (!w || w.type !== "video") return false;
+  if (w.sizeBytes === null || w.sizeBytes === undefined) return false;
   const bytes = Number(w.sizeBytes);
   const max = Number(maxUploadBytes);
   return Number.isFinite(bytes) && Number.isFinite(max) && bytes > max;

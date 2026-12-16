@@ -62,8 +62,8 @@
 | 43 | `/scene-video` | packages/media-bridge/lib/routes/scene-media.js:57 | 箭头 | disposers base mediaMap serveFile ensureFrameCacheDir sceneVideoProbeKey …(+6) | 3 |
 | 44 | `/scene-audio` | packages/media-bridge/lib/routes/scene-media.js:141 | 箭头 | disposers base mediaMap serveFile ensureSceneAudio | 4 |
 | 45 | `/upload` | packages/media-bridge/lib/routes/upload.js:128 | 箭头 | disposers base tokenFor UPLOAD_EXT ensureUploadDir readUploadMeta …(+6) | 8 |
-| 46 | `/remove` | packages/media-bridge/lib/routes/upload.js:325 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES ensureUploadDir removeUploadMeta resolveUploadFile …(+2) | 2 |
-| 47 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:419 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
+| 46 | `/remove` | packages/media-bridge/lib/routes/upload.js:324 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES ensureUploadDir removeUploadMeta resolveUploadFile …(+2) | 2 |
+| 47 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:418 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
 | 48 | `/url-import` | packages/media-bridge/lib/routes/url-import.js:262 | 箭头 | disposers base lingerClose http | 1 |
 | 49 | `/occlusion` | packages/media-bridge/lib/routes/occlusion.js:52 | async 箭头 | disposers base hub http | 4 |
 | 50 | `/pet-link/official` | packages/pet-link/lib/routes/official-pet.js:49 | async 箭头 | disposers http | 6 |

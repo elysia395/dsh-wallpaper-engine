@@ -675,9 +675,11 @@ console.log('\n3. 直调判定：六个谓词 + 两个过滤助手（负对照�
       && callsTo(M.keepPlayingWallpaper, [bigVideo, RATING_ALL, ONE_GB], true)
       && callsTo(M.isRotationEligible, [bigVideo, RATING_ALL, 512 * 1024 * 1024], false)
       && callsTo(M.isRotationEligible, [bigVideo, RATING_ALL, ONE_GB], true));
-  check('上传上限：小视频不受影响；大小未知的旧库存仍放行（不误伤）',
+  check('上传上限：小视频不受影响；大小缺失/为 null 的旧库存仍放行（不误伤）',
     callsTo(M.keepPlayingWallpaper, [smallVideo, RATING_ALL, 512 * 1024 * 1024], true)
-      && callsTo(M.keepPlayingWallpaper, [W[1], RATING_ALL, 512 * 1024 * 1024], true));
+      && callsTo(M.keepPlayingWallpaper, [W[1], RATING_ALL, 512 * 1024 * 1024], true)
+      && callsTo(M.keepPlayingWallpaper,
+        [Object.assign({}, W[0], { sizeBytes: null }), RATING_ALL, 512 * 1024 * 1024], true));
   const model512 = M.pickerModel(modelInput({ wallpapers: sizedOnly, uploadMaxBytes: 512 * 1024 * 1024 }));
   const model1G = M.pickerModel(modelInput({ wallpapers: sizedOnly, uploadMaxBytes: ONE_GB }));
   check('上传上限：pickerModel 从可播放/编辑/计数里排除超限视频，且随档位失效缓存',

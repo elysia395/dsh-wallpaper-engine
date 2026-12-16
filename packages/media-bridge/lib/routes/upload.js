@@ -112,8 +112,8 @@ export function registerUploadRoutes(webServer, c) {
     if (bytes === 1 * 1024 * 1024 * 1024) return '文件过大（上限 1GB）';
     return '文件过大（上限 512MB）';
   }
-  /** 有空余磁盘才开写：至少留 256 MiB 或上限的 1% 中较大者，避免一次大文件把系统盘写满。 */
-  const UPLOAD_DISK_HEADROOM_MIN = 256 * 1024 * 1024;
+  /** 有空余磁盘才开写：固定预留 256 MiB，避免一次大文件把系统盘写满。 */
+  const UPLOAD_DISK_HEADROOM_BYTES = 256 * 1024 * 1024;
   function freeDiskBytes(dir) {
     try {
       const st = statfsSync(dir);
@@ -155,8 +155,7 @@ export function registerUploadRoutes(webServer, c) {
       //（超限/磁盘不足/超时/写错误）由 ws 'close' 清理临时文件。
       const dir = ensureUploadDir();
       const free = freeDiskBytes(dir);
-      const reserve = Math.max(UPLOAD_DISK_HEADROOM_MIN, Math.ceil(maxBytes * 0.01));
-      const diskLimit = free === null ? maxBytes : Math.max(0, free - reserve);
+      const diskLimit = free === null ? maxBytes : Math.max(0, free - UPLOAD_DISK_HEADROOM_BYTES);
       const effectiveLimit = Math.min(maxBytes, diskLimit);
       const rejectEarly = (code, error) => {
         res.statusCode = code;
