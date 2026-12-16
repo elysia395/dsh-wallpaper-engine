@@ -85,8 +85,8 @@ function weComponentVisibleOf(components, name) {
   // 与上一版的差别只有一处：**「玻璃 UI」与「侧边栏圆角」对调**（前者上移到细节之后）。
   // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
-  // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
-  // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
+  // ── 1:1 Prismux 外观顶部分段导航栏（主题配色 / 字体排版 / 外圆玻璃 / 内圆玻璃 / Beta 拓展）──
+  // 设置页与侧边栏共用同一份分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
   // 保持全量可达校验同时让真实界面彻底告别旧的 6 条折叠长墙。
   function weAppearanceTabLocks(sel) {
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
@@ -95,10 +95,12 @@ function weComponentVisibleOf(components, name) {
     const nonGlass = themeNow !== "glass";
     const glassLocked = nonGlass || betaOn;
     const glassReason = nonGlass
-      ? weT("浅色 / 深色模式下已禁用玻璃圆角设置")
-      : (betaOn ? weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节") : "");
-    const betaLocked = nonGlass;
-    const betaReason = nonGlass ? weT("浅色 / 深色模式下已禁用 Beta 玻璃圆角") : "";
+      ? weT("浅色 / 深色模式下已禁用外圆玻璃设置")
+      : (betaOn ? weT("已开启内圆玻璃，外圆玻璃已禁用；请先切换为「外圆」") : "");
+    const betaLocked = nonGlass || !betaOn;
+    const betaReason = nonGlass
+      ? weT("浅色 / 深色模式下已禁用内圆玻璃设置")
+      : (!betaOn ? weT("已开启外圆玻璃，内圆玻璃已禁用；请先切换为「内圆」") : "");
     return { themeNow, betaOn, glassLocked, glassReason, betaLocked, betaReason };
   }
 
@@ -198,9 +200,9 @@ function weComponentVisibleOf(components, name) {
       : appearanceSubTab;
     const tabs = [
       { id: "theme", label: weT("主题配色") },
-      { id: "glass", label: weT("玻璃圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
       { id: "typography", label: weT("字体排版") },
-      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true, dotOn: betaOn && !locks.betaLocked, locked: locks.betaLocked, lockReason: locks.betaReason },
+      { id: "glass", label: weT("外圆玻璃"), locked: locks.glassLocked, lockReason: locks.glassReason },
+      { id: "beta", label: weT("内圆玻璃"), isBeta: true, dotOn: betaOn && !locks.betaLocked, locked: locks.betaLocked, lockReason: locks.betaReason },
       { id: "betaExt", label: isSidebar ? weT("Beta 拓展") : weT("Beta 拓展实验室"), isBeta: true, dotOn: betaExtOn },
     ];
     return wePmxSubBar({
@@ -267,7 +269,7 @@ function weComponentVisibleOf(components, name) {
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
     };
     if (tabbed) {
-      // 浅/深色模式下统一锁定「玻璃圆角」与「Beta」页签；玻璃态开启 Beta 时锁定「玻璃圆角」页签；
+      // 浅/深色模式下统一锁定「外圆玻璃」与「内圆玻璃」页签；玻璃态开启内圆玻璃（Beta）时锁定「外圆玻璃」页签；
       // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
       const locks = weAppearanceTabLocks(effectiveCtx.sel);
       const effectiveSubTab = ((subTab === "glass" && locks.glassLocked)

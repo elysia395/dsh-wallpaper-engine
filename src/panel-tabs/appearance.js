@@ -23,7 +23,9 @@
     // 快照拿不到（低版本宿主）才退回设置值。
     const themeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
-    const betaGlassLocked = themeMode === "glass" && sel.glassInnerCornersBeta === true;
+    const capsuleMode = themeMode === "glass"
+      ? (sel.glassInnerCornersBeta === true ? "inner" : "outer")
+      : themeMode;
     const glassUnavailable = typeof glassComponentAvailable === "function" && !glassComponentAvailable();
     // 设置窗口逐面策略为「保留原生」时，新开关的两条 CSS 规则都不会匹配
     //（对话框没有 data-we-surface-runtime）⇒ 不画这一行，避免留下点了没反应的死开关。
@@ -50,26 +52,19 @@
           hint: weT("仅在壁纸引擎设置页去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。"),
         }),
       ),
-    // ── 卡 1：主题模式（Beta 玻璃态整卡红框打 × 封禁；普通玻璃态仅封禁对话区薄纱；参数原样保留）──
+    // ── 卡 1：主题模式（四态：浅色 / 深色 / 外圆 / 内圆；自由切换不再锁定）──
     showMode && React.createElement("div", {
-      className: "we-picker__section we-theme-mode-card" + (betaGlassLocked ? " is-beta-card-locked" : ""),
+      className: "we-picker__section we-theme-mode-card",
       key: "theme-mode-section",
-      "aria-disabled": betaGlassLocked ? "true" : undefined,
-      title: betaGlassLocked ? weT("Beta 玻璃态已启用，请先在「Beta」关闭内圆角玻璃后再切换主题模式") : undefined,
     },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("主题模式")),
-        betaGlassLocked
-          ? React.createElement("span", { className: "we-beta-legacy-status" },
-              React.createElement("span", { className: "we-lock-x", "aria-hidden": "true" }, "×"),
-              weT("已由 Beta 接管"))
-          : moduleResetButton("theme", onResetModule),
+        moduleResetButton("theme", onResetModule),
       ),
       typeof CelestialThemeCapsule === "function" && React.createElement(CelestialThemeCapsule, {
-        mode: themeMode,
+        mode: capsuleMode,
         compact: isSidebar,
-        disabled: betaGlassLocked,
-        onChange: betaGlassLocked ? () => {} : onThemeMode,
+        onChange: onThemeMode,
       }),
       // 玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
       // 源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
@@ -185,24 +180,23 @@
     const glassSep = sel.glassDarkSeparate === true;
 
     return React.createElement(React.Fragment, null,
-      // ── Beta 卡 1：Prismux 单层挖孔内圆角玻璃主控 ──
+      // ── 内圆玻璃卡 1：Prismux 单层挖孔内圆角玻璃主控 ──
       React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-inner-corners-section" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },
-            weT("玻璃圆角态"),
-            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
+            weT("内圆玻璃态"),
           ),
           React.createElement("span", { className: "we-pmx-status-pill" + (betaOn ? " is-on" : "") },
             betaOn ? weT("已启用 · 单层挖孔") : weT("未启用")),
         ),
         switchRow(
-          weT("启用 Prismux 内圆角玻璃（Beta）"),
+          weT("启用 Prismux 内圆角玻璃"),
           betaOn,
           (e) => typeof onGlassInnerCornersBeta === "function" && onGlassInnerCornersBeta(e),
           {
             key: "glass-inner-corners-beta",
             hint: weT("全视口单层 SVG mask 挖孔架构，居中 14px 内圆角画窗与 1px 连续外框，零拼接色差"),
-            tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即恢复默认形态。"),
+            tooltip: weT("内圆玻璃：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即切回外圆玻璃。"),
           },
         ),
         betaOn && switchRow(
@@ -211,11 +205,11 @@
           (e) => typeof onGlassBetaStatusDock === "function" && onGlassBetaStatusDock(e),
           {
             key: "glass-beta-status-dock",
-            hint: weT("将输入框下方的轮次、速率与上下文占用条纳入 Beta 底部连续玻璃外框（开启 Beta 时默认开）"),
+            hint: weT("将输入框下方的轮次、速率与上下文占用条纳入内圆底部连续玻璃外框（开启内圆玻璃时默认开）"),
           },
         ),
       ),
-      // ── Beta 卡 2：全局玻璃预设（1:1 对标 Prismux：5 档预设 + 底图压暗 + 保真下限 + 强调色 + 玻璃底色）──
+      // ── 内圆玻璃卡 2：全局玻璃预设（1:1 对标 Prismux：5 档预设 + 底图压暗 + 保真下限 + 玻璃底色）──
       React.createElement("div", {
         className: "we-picker__section we-beta-card" + (betaOn ? "" : " is-locked"),
         key: "beta-global-glass-section",
@@ -223,15 +217,14 @@
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },
             weT("全局玻璃预设"),
-            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
           ),
           betaOn
             ? React.createElement("span", { className: "we-section-head-meta" }, weT("实时生效"))
-            : React.createElement("span", { className: "we-pmx-status-pill" }, weT("需先开启内圆角")),
+            : React.createElement("span", { className: "we-pmx-status-pill" }, weT("已由外圆玻璃接管")),
         ),
         !betaOn
           ? React.createElement("div", { className: "we-beta-gate-banner", role: "note" },
-              weT("开启上方「启用 Prismux 内圆角玻璃（Beta）」后解锁新版全局玻璃预设与分区设置。"))
+              weT("开启上方「启用 Prismux 内圆角玻璃」或切换主题模式为「内圆」后解锁新版全局玻璃预设与分区设置。"))
           : React.createElement(React.Fragment, null,
               React.createElement("div", { className: "we-beta-preset-seg", role: "group", "aria-label": weT("全局玻璃预设") },
                 betaPresetModes.map((p) => React.createElement("button", {
@@ -294,7 +287,7 @@
               })(),
             ),
       ),
-      // ── Beta 卡 3：六大主题基底（严格受 Beta 内圆角玻璃门控，紧跟全局玻璃预设）──
+      // ── 内圆玻璃卡 3：六大主题基底（受内圆玻璃门控，紧跟全局玻璃预设）──
       typeof WE_THEME_BASES !== "undefined" && React.createElement("div", {
         className: "we-picker__section we-beta-card" + (betaOn ? "" : " is-locked"),
         key: "theme-base-section",
@@ -302,17 +295,16 @@
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },
             weT("主题基底"),
-            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
           ),
           React.createElement("span", { className: "we-pmx-status-pill" + (betaOn && baseId !== "pure" ? " is-on" : "") },
-            betaOn ? weT("{name} · 已启用", { name: activeBase.label }) : weT("需先开启内圆角")),
+            betaOn ? weT("{name} · 已启用", { name: activeBase.label }) : weT("已由外圆玻璃接管")),
         ),
         !betaOn
           ? React.createElement("div", { className: "we-beta-gate-banner", role: "note" },
-              weT("主题基底依赖 Prismux 单层挖孔内圆角玻璃，请先开启上方「启用 Prismux 内圆角玻璃（Beta）」后再启用。"))
+              weT("主题基底依赖 Prismux 单层挖孔内圆角玻璃，请先开启上方「启用 Prismux 内圆角玻璃」或切换为「内圆」后再启用。"))
           : React.createElement(React.Fragment, null,
               React.createElement("div", { className: "we-theme-base-note" },
-                weT("Beta 玻璃模式下实时生效 · {note}", { note: activeBase.note })),
+                weT("内圆玻璃模式下实时生效 · {note}", { note: activeBase.note })),
               React.createElement("div", { className: "we-theme-base-grid" + (isSidebar ? " is-compact" : "") },
                 WE_THEME_BASES.map((b) => {
                   const on = baseId === b.id;
@@ -333,12 +325,11 @@
       ),
       // ── Beta 卡 4：工作台分区独立玻璃（紧跟主题基底，1:1 Prismux 排序）──
       betaZonesCard || null,
-      // ── Beta 卡 5：实验性光学（仅设置页）──
+      // ── 内圆玻璃卡 5：实验性光学（仅设置页）──
       !isSidebar && typeof onGlassOptics === "function" && React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" },
             weT("透镜折射与追光"),
-            React.createElement("span", { className: "we-beta-pill" }, "Beta"),
           ),
         ),
         switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {

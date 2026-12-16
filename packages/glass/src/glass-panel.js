@@ -903,7 +903,6 @@ function renderAppearanceGlassSection(ctx) {
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" },
           weT("工作台分区独立玻璃"),
-          React.createElement("span", { className: "we-beta-pill" }, "Beta"),
         ),
         betaOn
           ? React.createElement("button", {
@@ -912,11 +911,11 @@ function renderAppearanceGlassSection(ctx) {
               onClick: resetAllBetaZones,
               title: weT("把所有工作台分区恢复为跟随全局玻璃"),
             }, weT("全部跟随全局"))
-          : React.createElement("span", { className: "we-pmx-status-pill" }, weT("需先开启内圆角")),
+          : React.createElement("span", { className: "we-pmx-status-pill" }, weT("已由外圆玻璃接管")),
       ),
       !betaOn
         ? React.createElement("div", { className: "we-beta-gate-banner", role: "note" },
-            weT("开启上方「启用 Prismux 内圆角玻璃（Beta）」后解锁工作台分区独立玻璃。"))
+            weT("开启上方「启用 Prismux 内圆角玻璃」或切换主题模式为「内圆」后解锁工作台分区独立玻璃。"))
         : React.createElement(React.Fragment, null,
             betaPinned.map(buildPrismuxZoneCard),
             betaMore.length > 0 && React.createElement(React.Fragment, null,
@@ -977,13 +976,13 @@ function renderAppearanceGlassSection(ctx) {
           }),
         ),
         !tabbed && switchRow(
-          React.createElement(React.Fragment, null, weT("玻璃圆角态"), React.createElement("span", { className: "we-beta-pill" }, "Beta")),
+          React.createElement(React.Fragment, null, weT("内圆玻璃态")),
           sel.glassInnerCornersBeta === true,
           (e) => typeof onGlassInnerCornersBeta === "function" && onGlassInnerCornersBeta(e),
           {
             key: "glass-inner-corners-beta",
             hint: weT("切换为 Prismux 内圆角设计语言（居中圆角画窗与连续玻璃外框）"),
-            tooltip: weT("Beta 实验功能：开启后主内容区与对话画布切换为 Prismux 内圆角画窗设计语言；关闭即恢复默认形态。"),
+            tooltip: weT("内圆玻璃：开启后主内容区与对话画布切换为 Prismux 单层连续挖孔内圆角玻璃；关闭即切回外圆玻璃。"),
           },
         ),
       );

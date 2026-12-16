@@ -244,9 +244,10 @@ function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit();
 function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
-// ── Prismux 对标：三态主题模式 / 六大主题基底 / Beta 内圆角 / 思考态动图处理器 ──
+// ── Prismux 对标：四态主题模式（浅色/深色/外圆/内圆） / 六大主题基底 / 内圆玻璃 / 思考态动图处理器 ──
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  const nextInner = mode === "inner" ? true : (mode === "outer" ? false : null);
   // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
   if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
   const wasGlass = selection.themeMode === "glass";
@@ -255,6 +256,9 @@ function onThemeMode(mode) {
     glassThemeRememberTextShadow(selection.textShadow === true);
   }
   setSetting("themeMode", next);
+  if (nextInner !== null) {
+    setSetting("glassInnerCornersBeta", nextInner);
+  }
   // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
   if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {
     glassThemeEnterTextShadow();
