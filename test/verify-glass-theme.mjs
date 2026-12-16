@@ -101,6 +101,91 @@ try {
   process.exit(1);
 }
 
+// #562：外部主题插件也有自己的“恢复我的主题”逻辑。壁纸原先在每次 theme/change 后都抢回
+// wallpaper-glass，遇到同样自愈的第三方主题会互相 setTheme 形成微任务风暴。用假主题服务把
+// “外部接管”和“外部又抢回内建深色”两种形态做成可重复的回归，不能等冻结了才发现。
+async function runThemeConflict(competitor) {
+  const conflictCtx = vm.createContext({ console, setTimeout, clearTimeout });
+  vm.runInContext(src, conflictCtx, { filename: 'glass-theme.conflict.js' });
+  return vm.runInContext(`
+    (async () => {
+      const LIMIT = 24;
+      let snapshot = { preference: 'light', active: { id: 'light', colorScheme: 'light' } };
+      const listeners = [];
+      const calls = [];
+      const external = [];
+      let scheduled = false;
+      let stopped = false;
+      let takes = 0;
+      const schemeOf = (id) => id === 'light' || id === 'wallpaper-glass-light' ? 'light' : 'dark';
+      const theme = {
+        register: () => () => {},
+        setTheme: (id) => {
+          calls.push(id);
+          snapshot = { preference: id, active: { id, colorScheme: schemeOf(id) } };
+          if (calls.length >= LIMIT) { stopped = true; return; }
+          for (const cb of [...listeners]) cb(snapshot);
+        },
+        getTheme: () => snapshot,
+      };
+      selection = { themeMode: 'glass', glassScheme: 'dark', hostLoaded: true, textShadow: false };
+      const ctx = {
+        on: (name, cb) => {
+          listeners.push(cb);
+          return () => { const i = listeners.indexOf(cb); if (i >= 0) listeners.splice(i, 1); };
+        },
+      };
+      const externalCb = (mode) => {
+        external.push(mode);
+        if (selection.themeMode !== mode) selection.themeMode = mode;
+      };
+      glassThemeAttach(theme, ctx, { onExternal: externalCb });
+      // 模拟 dsh-catppuccin 0.7.6：看到壁纸主题就把自己的 flavor 在微任务里切回来。
+      listeners.push((snap) => {
+        if (!snap.active.id.startsWith('wallpaper-glass') || scheduled) return;
+        scheduled = true;
+        Promise.resolve().then(() => {
+          scheduled = false;
+          if (stopped) return;
+          takes++;
+          theme.setTheme(COMPETITOR);
+        });
+      });
+      glassThemeApply('glass', { explicit: true });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const first = { calls: [...calls], external: [...external], mode: selection.themeMode, takes, stopped };
+      // 外部主题已经稳定接管时，用户再点壁纸玻璃也不应立刻开启下一轮互切。
+      calls.length = 0;
+      external.length = 0;
+      selection.themeMode = 'glass';
+      glassThemeApply('glass', { explicit: true });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { first, second: { calls: [...calls], external: [...external], mode: selection.themeMode, stopped } };
+    })()
+  `.replace('COMPETITOR', JSON.stringify(competitor)), conflictCtx, { filename: 'glass-theme.conflict.scenario.js' });
+}
+
+{
+  const cat = await runThemeConflict('catppuccin-mocha');
+  assert.equal(cat.first.stopped, false, '遇到同样自愈的 Catppuccin 主题时不得进入 setTheme 风暴');
+  assert.deepEqual([...cat.first.calls], ['wallpaper-glass', 'catppuccin-mocha'],
+    '壁纸让路后由 Catppuccin 保持自己的主题，不再把 glass 抢回来');
+  assert.deepEqual([...cat.first.external], ['dark'], '外部主题接管必须通知设置层追平为宿主深浅模式');
+  assert.equal(cat.first.mode, 'dark', '外部主题接管后不能继续按 glass 给 UI 上色');
+  assert.equal(cat.first.takes, 1, '外部主题只应接管一次，不应被反复挑回来');
+  assert.deepEqual([...cat.second.calls], [], '外部主题接管期间，显式点壁纸玻璃不应重新写宿主主题');
+  assert.equal(cat.second.mode, 'dark', '无法取得主题所有权时仍追平到外部的深/浅模式');
+  console.log('PASS | 外部自定义主题接管：壁纸让路，Catppuccin 形态不再来回切主题');
+
+  const builtin = await runThemeConflict('dark');
+  assert.equal(builtin.first.stopped, false, '外部反复抢回内建深色时必须有限次自愈后熔断');
+  assert.equal(builtin.first.calls.filter((id) => id === 'wallpaper-glass').length, 4,
+    '启动/adopt 的自愈额度 = 首次显式选择 1 次 + 窗口内最多 3 次重试');
+  assert.equal(builtin.first.mode, 'dark', '自愈额度耗尽后必须让路并把主题模式追平为 dark');
+  assert.deepEqual([...builtin.first.external], ['dark'], '额度耗尽时只需通知一次追平');
+  console.log('PASS | 自愈有界：反复抢回内建主题的第三方最多被重试 3 次，随后让路');
+}
+
 // 负对照：register 抛错 ⇒ attach 后 glassThemeApply('glass') 必须拿不到成功
 const negCtx = vm.createContext({ console });
 vm.runInContext(src, negCtx, { filename: 'glass-theme.neg.js' });
@@ -132,9 +217,12 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   assert.ok(!fontApply.includes('glassActive'), '玻璃态不得再强制开启文字阴影（applyTextShadow 只看 #403 开关）');
   assert.ok(glassSrc.includes('function glassThemeEnterTextShadow(') && glassSrc.includes('function glassThemeLeaveTextShadow('), '进入/离开玻璃态必须各自维护文字阴影记忆');
   assert.ok(glassSrc.includes('glass-text-shadow-prev'), '离开玻璃态要恢复进入前的浅/深色值');
-  // 重启/宿主 adopt 不得把玻璃打回浅色：要有幂等自愈，且只有原生行点击才让位
+  // 重启/宿主 adopt 不得把玻璃打回浅色：要有幂等自愈，但外部自定义主题和持续抢回要能熔断
   assert.ok(glassSrc.includes('function glassThemeReassert('), '必须有幂等自愈：设置是 glass 时重新 setTheme');
   assert.ok(glassSrc.includes('glassThemeNativeClickAt') && glassSrc.includes('aria-pressed'), '只有原生「外观」行点击才让位（点击窗口检测）');
+  assert.ok(glassSrc.includes('function glassThemeYieldExternal(') && glassSrc.includes('function glassThemeIsForeignId('),
+    '必须能识别第三方自定义 theme id 并走统一的让路通知');
+  assert.ok(glassSrc.includes('GLASS_THEME_RECOVERY_MAX_ATTEMPTS'), '自愈必须有尝试次数上限');
   const effectsSrc = readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8');
   // 启动竞态：宿主设置合并前不得抢回玻璃（浅/深用户会闪一帧透明玻璃）
   const hostGates = (glassSrc.match(/hostLoaded !== true/g) || []).length;

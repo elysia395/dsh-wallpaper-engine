@@ -611,10 +611,13 @@ function applyEffects(opts) {
       document.body.setAttribute("data-we-theme-mode", glassRowOff ? fallbackMode : tm);
     } else document.body.removeAttribute("data-we-theme-mode");
   }
-  // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 重新写一次 setTheme。
-  if (typeof glassThemeReassert === "function") glassThemeReassert();
+  // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 有限次重写 setTheme。
+  // 自愈让路（第三方自定义主题接管、或重试熔断）时同步走统一追平：把 themeMode 改成实际
+  // 浅/深模式，否则每次 applyEffects 都会继续尝试按回 glass。
+  if (typeof glassThemeReassert === "function" && !glassThemeReassert() && tm === "glass"
+    && typeof glassThemeYieldExternal === "function") glassThemeYieldExternal();
   // 启动即玻璃态时按记忆恢复文字阴影（hostLoaded 之后才有可信的 themeMode；enter 幂等）。
-  if (tm === "glass" && selection && selection.hostLoaded === true
+  if (tm === "glass" && selection && selection.themeMode === "glass" && selection.hostLoaded === true
     && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
   // 玻璃态（含普通玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。

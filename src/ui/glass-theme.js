@@ -58,12 +58,17 @@ let glassThemeUnsub = null;
 let glassThemeDisposers = [];
 let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id（id 而不是模式串）
 let glassThemeExternalCb = null;
-// 原生「外观」行的最近一次点击时刻：只有用户真的点了那三档才允许让位（否则视作宿主 adopt 回退，重新抢回玻璃）。
+// 原生「外观」行的最近一次点击时刻：用户真的点了那三档就直接让位，不把它当宿主 adopt 回退。
 let glassThemeNativeClickAt = 0;
 let glassThemeNativeClickOff = null;
 // auto 跟随系统时挂的媒体查询解绑句柄（dispose 时必须摘掉，否则重载会叠监听）。
 let glassThemeSystemOff = null;
 const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
+// 自愈只处理「宿主把主题回退到内建 light/dark」这一种情况，而且必须有界：外部主题插件
+// 也可能持续抢回。同一个进程里 10s 内最多重试三次，之后把主题模式追平并让路。
+const GLASS_THEME_RECOVERY_WINDOW_MS = 10000;
+const GLASS_THEME_RECOVERY_MAX_ATTEMPTS = 3;
+let glassThemeRecoveryAt = [];
 
 /**
  * 最近一次读到的宿主**内建**偏好（'light' | 'dark' | 'system'）。
@@ -119,6 +124,17 @@ function glassThemeTargetId() {
 /** 这个 id 是不是玻璃主题（深/浅两档都算「玻璃」）。 */
 function glassThemeIsGlassId(id) {
   return id === GLASS_THEME_ID || id === GLASS_THEME_LIGHT_ID;
+}
+
+/** 既不是本插件的玻璃主题、也不是宿主内建浅/深色的 id：属于别的插件明确接管。 */
+function glassThemeIsForeignId(id) {
+  return Boolean(id) && !glassThemeIsGlassId(id) && id !== "light" && id !== "dark";
+}
+
+/** 当前快照的活动主题是不是别的插件注册的自定义主题。 */
+function glassThemeForeignActive(snap) {
+  const active = (snap || glassThemeSnapshot())?.active;
+  return Boolean(active && glassThemeIsForeignId(active.id));
 }
 
 /**
@@ -271,6 +287,28 @@ function glassThemePaint(snap) {
 }
 
 /**
+ * 主题被外部接管时让路：把按钮上的“已接管”提示撤掉，通知设置层把 themeMode 追平为
+ * light/dark（之后 applyEffects / reassert 都不会再把 glass 按回来）。宿主设置已合并、
+ * 且活动主题确实不是本插件时才动（无 selection 的纯事件夹具仍允许通知），返回是否真的让路。
+ */
+function glassThemeYieldExternal(snap) {
+  try {
+    if (typeof selection !== "undefined" && selection && selection.hostLoaded !== true) return false;
+    const currentSnap = snap || glassThemeSnapshot();
+    const activeId = currentSnap && currentSnap.active ? currentSnap.active.id : "";
+    if (!activeId || glassThemeIsGlassId(activeId)) return false;
+    glassThemeLastApplied = "";
+    try {
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.style.removeProperty("--we-theme-takeover-hint");
+      }
+    } catch { /* 纯提示，失败不影响让路 */ }
+    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(currentSnap));
+    return true;
+  } catch { return false; }
+}
+
+/**
  * 幂等注册玻璃主题。返回是否可用。
  * tokens 先留空：玻璃的材质由插件 CSS 负责，这里要的是「一个可被 setTheme / 快照识别的主题 id」；
  * tokens 是扁平表（ThemePresenter 直接 body.style.setProperty(name, value)）；要按明暗分档的
@@ -309,6 +347,13 @@ function glassThemeApply(mode, opts) {
   if (!explicit) { glassThemePaint(); return true; }
   try {
     if (next === "glass") {
+      // 另一个插件的自定义主题正在台上：不先抢一次，再把对方逼回来。服务仍可用 ⇒ 走
+      // 让路通知后返回 true，调用方不会把 data-we-theme-mode 错写成 glass。
+      if (glassThemeForeignActive() && glassThemeYieldExternal()) {
+        glassThemePaint();
+        return true;
+      }
+      if (!(opts && opts.fromReassert)) glassThemeRecoveryAt = [];
       if (!glassThemeEnsure()) return false;
       // 目标 id 由 glassScheme 决定（'auto' 在 glassThemeTargetId 里已解析成 light / dark）：
       // 深色档 = 历史 id（老配置零迁移），浅色档 = 第二个 id。
@@ -382,7 +427,9 @@ function glassThemeBindSystemScheme() {
 /**
  * 幂等自愈：插件设置是玻璃、但宿主快照不是玻璃（启动竞态 / 宿主 adopt 把偏好打回 light|dark）
  * **或停在另一个玻璃档**（设置换成浅色、宿主还在深色 id）时，重新 register+setTheme 一次。
- * 只在设置仍是 glass 时动作 ⇒ 用户点原生三档让位后不会被抢回。
+ * 只在设置仍是 glass 时动作 ⇒ 用户点原生三档让位后不会被抢回。外部插件注册的自定义
+ * 主题（如 catppuccin-*）明确接管时不自愈、直接让路；对宿主内建主题的回退也只在
+ * GLASS_THEME_RECOVERY_WINDOW_MS 内最多重试 GLASS_THEME_RECOVERY_MAX_ATTEMPTS 次。
  */
 function glassThemeReassert() {
   try {
@@ -395,9 +442,20 @@ function glassThemeReassert() {
     if (!glassThemeService) return false;
     const snap = glassThemeSnapshot();
     const activeId = snap && snap.active ? snap.active.id : "";
-    if (activeId === glassThemeTargetId()) return false;
+    const target = glassThemeTargetId();
+    if (activeId === target) return false;
+    if (glassThemeIsForeignId(activeId)) {
+      glassThemeLastApplied = "";
+      return false;
+    }
+    if (!glassThemeIsGlassId(activeId)) {
+      const now = Date.now();
+      glassThemeRecoveryAt = glassThemeRecoveryAt.filter((at) => now - at < GLASS_THEME_RECOVERY_WINDOW_MS);
+      if (glassThemeRecoveryAt.length >= GLASS_THEME_RECOVERY_MAX_ATTEMPTS) return false;
+      glassThemeRecoveryAt.push(now);
+    }
     glassThemeLastApplied = "";
-    return glassThemeApply("glass", { explicit: true });
+    return glassThemeApply("glass", { explicit: true, fromReassert: true });
   } catch { return false; }
 }
 
@@ -428,11 +486,12 @@ function glassThemeAttach(theme, ctx, opts) {
             glassThemePaint(snap);
             return;
           }
-          // 只有用户真的点了原生三档才让位；否则是宿主 adopt 回退（或启动竞态），重新抢回玻璃。
+          // 用户点了原生三档就直接让位；没点过时只对宿主内建浅/深色的回退有限自愈。
+          // 第三方自定义主题由 glassThemeReassert 判为让路，继续交给统一的追平入口。
           const userPickedNative = Date.now() - glassThemeNativeClickAt <= GLASS_NATIVE_CLICK_WINDOW_MS;
           if (!userPickedNative && glassThemeReassert()) { glassThemePaint(); return; }
           glassThemeLastApplied = "";
-          if (glassThemeExternalCb) { try { glassThemeExternalCb(mode); } catch { /* 追平失败不影响绘制 */ } }
+          glassThemeYieldExternal(snap);
         }
         glassThemePaint(snap);
       });
@@ -474,5 +533,6 @@ function glassThemeDispose() {
   glassThemeService = null;
   glassThemeLastApplied = "";
   glassThemeExternalCb = null;
+  glassThemeRecoveryAt = [];
   try { if (typeof document !== "undefined" && document.documentElement) document.documentElement.style.removeProperty("--we-theme-takeover-hint"); } catch { /* ignore */ }
 }
