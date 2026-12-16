@@ -186,6 +186,17 @@ function computeSolarLongitudeDeg(date) {
     const lambda = L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g);
     return ((lambda % 360) + 360) % 360;
 }
+function solarTermBucketAt(date) {
+    const deg = computeSolarLongitudeDeg(date);
+    return Math.floor(((((deg - 285) % 360) + 360) % 360) / 15) % 24;
+}
+function isChineseQingmingCalendarDay(year, month, day) {
+    // Chinese traditional Qingming Festival follows Beijing Time (UTC+8) 15° solar longitude crossing
+    const cstStartUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0) - 8 * 3_600_000);
+    const cstEndUtc = new Date(cstStartUtc.getTime() + 86_400_000 - 1_000);
+    const endBucket = solarTermBucketAt(cstEndUtc);
+    return solarTermBucketAt(cstStartUtc) !== endBucket && endBucket === 6;
+}
 /**
  * Resolve the active 24 Solar Term at the given timestamp, plus whether the local calendar day
  * crosses that term's exact 15° boundary.
@@ -199,14 +210,11 @@ function resolveSolarTerm(now, timeZone) {
     const approxTzOffsetMs = localAsUtcMs - now.getTime();
     const localStartUtc = new Date(Date.UTC(local.year, local.month - 1, local.day, 0, 0, 0) - approxTzOffsetMs);
     const localEndUtc = new Date(localStartUtc.getTime() + 86_400_000 - 1_000);
-    const lonStart = computeSolarLongitudeDeg(localStartUtc);
-    const lonEnd = computeSolarLongitudeDeg(localEndUtc);
     const lonMid = computeSolarLongitudeDeg(new Date(noonUtc.getTime() - approxTzOffsetMs));
-    const bucketOf = (deg) => Math.floor(((((deg - 285) % 360) + 360) % 360) / 15) % 24;
-    const startBucket = bucketOf(lonStart);
-    const endBucket = bucketOf(lonEnd);
+    const startBucket = solarTermBucketAt(localStartUtc);
+    const endBucket = solarTermBucketAt(localEndUtc);
     const isExactDay = startBucket !== endBucket;
-    const activeBucket = isExactDay ? endBucket : bucketOf(lonMid);
+    const activeBucket = isExactDay ? endBucket : solarTermBucketAt(new Date(noonUtc.getTime() - approxTzOffsetMs));
     return {
         term: SOLAR_TERMS[activeBucket] ?? SOLAR_TERMS[0],
         isExactDay,
@@ -326,7 +334,7 @@ function resolveFestivalForDate(input) {
         if (lunar && !lunar.isLeapMonth && lunar.month === 1 && lunar.day === 15) {
             return FESTIVALS_CATALOG["lantern-festival"];
         }
-        if (input.solarTermId === "qingming" && input.isSolarTermDay) {
+        if (isChineseQingmingCalendarDay(year, month, day)) {
             return FESTIVALS_CATALOG.qingming;
         }
         if (lunar && !lunar.isLeapMonth && lunar.month === 5 && lunar.day === 5) {

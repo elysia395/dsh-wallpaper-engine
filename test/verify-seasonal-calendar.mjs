@@ -60,6 +60,16 @@ const east = api.resolveSeasonalSnapshot({
 });
 assert.equal(east.festival?.id, 'easter', '仅西方节日口径下 2026-04-05 必须命中复活节');
 
+// UTC 与 Asia/Shanghai 时区对账：2026-04-05 清明节不因宿主机为 UTC 时区而漏判
+for (const tz of ['UTC', 'Asia/Shanghai', 'America/Los_Angeles']) {
+  const tzQm = api.resolveSeasonalSnapshot({
+    now: new Date('2026-04-05T12:00:00Z'),
+    timeZone: tz,
+    config: { enabled: true, intensity: 'full', festivalScope: 'chinese', hemisphere: 'north', previewOverride: null },
+  });
+  assert.equal(tzQm.festival?.id, 'qingming', `timeZone=${tz} 下 2026-04-05 必须稳定命中清明`);
+}
+
 // 南半球四季反转与节日屏蔽作用域
 const southWinter = api.resolveSeasonalSnapshot({
   now: new Date(2026, 6, 15, 12, 0, 0),
