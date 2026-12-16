@@ -448,9 +448,19 @@ function weComponentVisibleOf(components, name) {
           key: "fx-pause-hidden",
           hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
         }),
-        typeof ctx.onPauseOnBlur === "function" && switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
-          key: "fx-pause-blur",
-          hint: weT("切到其他应用时暂停渲染"),
+        // 失焦档按适配目标显隐：原生浏览器目标才真的会被判定为遮挡暂停；桌面壳失焦
+        // 时壁纸通常仍整块可见，暂停会定格画面 ⇒ 只在能力矩阵允许时给出开关，否则说明原因。
+        typeof ctx.onPauseOnBlur === "function" && (adapterCaps().blurPause
+          ? switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
+            key: "fx-pause-blur",
+            hint: weT("切到其他应用时暂停渲染"),
+          })
+          : React.createElement("div", { className: "we-picker__hint", key: "fx-pause-blur-note" },
+            weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
+              note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
+            }))),
+        typeof ctx.onPauseOnBattery === "function" && switchRow(weT("使用电池时暂停"), sel.pauseOnBattery === true, ctx.onPauseOnBattery, {
+          key: "fx-pause-battery",
         }),
         typeof onLiveGlassBlurYield === "function" && switchRow(
           weT("实时壁纸播放时停用右栏模糊"),
@@ -473,7 +483,6 @@ function weComponentVisibleOf(components, name) {
   function renderAdvancedTab(ctx) {
     const { } = ctx;
     return React.createElement(React.Fragment, null,
-      renderAdvancedPowerSection(ctx),
       renderAdvancedCacheSection(ctx),
       // ── 界面与兼容卡片：常用布局开关置顶，低频的兼容/适配器/诊断收进默认折叠抽屉 ──
       React.createElement("div", { className: "we-picker__section", key: "adv-compat" },

@@ -635,6 +635,8 @@
           onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
           onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
           onLiveGlassBlurYield: typeof onLiveGlassBlurYield === "function" ? onLiveGlassBlurYield : undefined,
+          onPauseOnBattery: typeof onPauseOnBattery === "function" ? onPauseOnBattery : undefined,
+          onStartPaused: typeof onStartPaused === "function" ? onStartPaused : undefined,
           onOpenPicker, setPickerOpener,
           onPickWallpaper: () => switchQpTab("wallpaper"),
         })),

@@ -1,6 +1,6 @@
 /**
  * 「系统」页签的节渲染器（从 src/panel-tabs.js 按域拆出）：浏览 / 兼容 / 适配器 /
- * 电源 / 缓存 / 诊断。renderAdvancedTab 仍在组装点，按顺序调这六节。
+ * 缓存 / 诊断。renderAdvancedTab 仍在组装点，按顺序调这五节。
  * 本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改；内联顺序见 scripts/build-client.mjs（排在组装点之前）。
  */
   function renderAdvancedBrowsingSection(ctx) {
@@ -58,38 +58,6 @@
         })),
       adapterMismatchWarning() && React.createElement("div", { className: "we-picker__hint", key: "adapter-warn" },
         adapterMismatchWarning()),
-    );
-  }
-
-  function renderAdvancedPowerSection(ctx) {
-    const { onPauseOnBattery, onPauseOnBlur, onPauseOnHidden, onStartPaused, sel } = ctx;
-    return React.createElement(React.Fragment, null,
-    // ── 省电：遮挡暂停（借鉴 Wallpaper Engine 的「被遮挡时暂停」）──
-    React.createElement("div", { className: "we-picker__section" },
-      React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", {
-          className: "we-picker__section-label",
-          title: weT("类似 WE 的遮挡暂停：最小化、切到其它应用或使用电池供电时视频暂停、GPU 解码归零；回到界面 / 接通电源自动继续（网页壁纸仅随页面隐藏被浏览器节流）"),
-        }, weT("省电")),
-      ),
-      switchRow(weT("最小化/切页时暂停"), sel.pauseOnHidden, onPauseOnHidden, { key: "pause-hidden" }),
-      // 失焦档按适配目标显隐：桌面壳失焦时壁纸多半仍整块可见，暂停会定格
-      // **可见**画面 ⇒ 本目标下不提供；值不删，切到浏览器目标即重新生效。
-      adapterCaps().blurPause
-        && switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur, onPauseOnBlur, { key: "pause-blur" }),
-      !adapterCaps().blurPause && React.createElement("div", { className: "we-picker__hint", key: "pause-blur-note" },
-        weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
-          note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
-        })),
-      switchRow(weT("使用电池时暂停"), sel.pauseOnBattery, onPauseOnBattery, { key: "pause-battery" }),
-      // 启动时暂停：每次重启都先停住，不动已选壁纸 —— 与上面的遮挡暂停不同，
-      // 它只在**启动**那一刻决定播放意图，运行中不停不碰（点「播放」本次会话照常播）。
-      switchRow(weT("启动时暂停"), sel.startPaused, onStartPaused, {
-        key: "start-paused",
-        hint: weT("重启后从暂停开始"),
-        tooltip: weT("开启后每次重启 DSH 都从暂停状态开始（即使退出前正在播放）；已选壁纸与其他设置保留，点「播放」即可继续。关闭则维持启动即播放。"),
-      }),
-    ),
     );
   }
 
@@ -246,4 +214,4 @@
     );
   }
 
-export { renderAdvancedBrowsingSection, renderAdvancedCompatSection, renderAdvancedAdapterSection, renderAdvancedPowerSection, renderAdvancedCacheSection, renderAdvancedDiagSection };
+export { renderAdvancedBrowsingSection, renderAdvancedCompatSection, renderAdvancedAdapterSection, renderAdvancedCacheSection, renderAdvancedDiagSection };
