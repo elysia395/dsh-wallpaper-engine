@@ -492,7 +492,12 @@ function buildMedia(sel) {
     media.setAttribute("playsinline", "");
     media.className = "we-media" + fitClass;
     // No embedded video (404) or codec failure → degrade to the static frame.
+    // 迟到的 error 可能来自已替换的旧 <video> / 旧壁纸：只认当前选择与当前 URL 的归属。
+    const ownedSceneVideoId = selection.id;
+    const ownedSceneVideoUrl = sel.sceneVideo;
     media.addEventListener("error", () => {
+      if (selection.id !== ownedSceneVideoId || selection.sceneVideo !== ownedSceneVideoUrl) return;
+      if (!media.isConnected) return;
       if (selection.sceneVideo) {
         selection.sceneVideo = null;
         try { syncLayers(); syncSceneAudio(selection); emit(); } catch { /* ignore */ }

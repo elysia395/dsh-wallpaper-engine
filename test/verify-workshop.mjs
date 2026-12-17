@@ -40,6 +40,7 @@ import {
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
   __aclTestSeam, __tokenWalkTestSeam, __credTestSeam,
 } from '../lib/download-manager.js';
+import { createQrLogin } from '../lib/download-manager-qr.js';
 import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage, registerWorkshopRoutes } from '../lib/routes/workshop.js';
 import { stripComments } from './tools/js-text.mjs';
 
@@ -627,7 +628,10 @@ check('扫码会话：过期会自愈，刷新不会复用陈旧的 pending 会�
   assert.ok(dm.includes('QR_TTL_MS'), '没有按时间兜底过期');
   assert.ok(dm.includes('Failed to poll status with result FileNotFound'), '没把 DD 的二维码失效当作过期');
   assert.ok(dm.includes('RateLimitExceeded'), '扫码限流没有单独文案');
-  assert.ok(/startedAt || 0\) < QR_TTL_MS/.test(dm), 'qrLoginStart 仍会复用陈旧 pending');
+  const freshGuardRe = /startedAt\s*\|\|\s*0\)\s*<\s*QR_TTL_MS/;
+  assert.ok(freshGuardRe.test(dm), 'qrLoginStart 仍会复用陈旧 pending');
+  assert.ok(!freshGuardRe.test(dm.replace(
+    'Date.now() - (_qr.startedAt || 0) < QR_TTL_MS', 'false')), '负对照：删掉陈旧会话判断后同一判据应判红');
 });
 
 check('扫码二维码：取最后一张、保留 quiet zone（否则手机扫不出来）', () => {
@@ -702,6 +706,53 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
   assert.ok(view.includes('onQrConsole'), '面板没有接 onQrConsole');
   const h = readFileSync(new URL('../src/client/handlers/workshop-handlers.js', import.meta.url), 'utf8');
   assert.ok(h.includes('function onWorkshopQrConsole'), '缺少 onWorkshopQrConsole 处理器');
+});
+
+await checkAsync('扫码登录：凭据写盘失败不得报 success；失败会转 error 并带可读原因', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'we-qr-cred-'));
+  const prevData = process.env.DSH_WE_DATA_DIR;
+  process.env.DSH_WE_DATA_DIR = base;
+  let qr = null;
+  try {
+    writeFileSync(join(base, 'account.config'), '{}');
+    let child = null;
+    const spawnImpl = () => {
+      child = new EventEmitter();
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.pid = 424242;
+      child.kill = () => true;
+      return child;
+    };
+    const deps = {
+      detectBin: () => join(base, 'fake-DepotDownloader'),
+      guessFailure: () => '', isolatedEnv: () => ({ env: {}, cwd: base }), log: () => {},
+      spawnImpl, clearTokenPresence: () => {}, APP_ID: '431960',
+      extractQrBlock: () => null, normalizeQrText: (x) => String(x),
+      findAccountConfig: () => join(base, 'account.config'), homeDir: () => base,
+      pluginDataDir: () => base, readAccountNameFromConfig: () => 'alice',
+      readConsoleUsername: () => '', usernameFromQrBuffer: () => '',
+      workRoot: () => base, writeTokenCredentials: () => { throw new Error('disk full'); },
+    };
+    qr = createQrLogin(deps);
+    assert.equal(qr.qrLoginStart().status, 'pending');
+    child.stdout.emit('data', Buffer.from('Got 1 licenses for account!\n', 'utf8'));
+    const after = qr.qrLoginStatus();
+    assert.equal(after.status, 'error', '凭据写盘失败后仍报 success');
+    assert.ok(/保存.*凭据失败/.test(after.error) && /disk full/.test(after.error), '错误文案没有说明保存凭据失败：' + after.error);
+    assert.equal(after.username, '');
+  } finally {
+    if (qr) { try { qr.qrLoginCancel(); } catch { /* ignore */ } }
+    if (prevData === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevData;
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+check('扫码登录源码：三处成功路径都先写凭据且失败走 error（含控制台空用户名也写 token-only）', () => {
+  const qrSrc = readFileSync(new URL('../lib/download-manager-qr.js', import.meta.url), 'utf8');
+  assert.ok(!/writeTokenCredentials\([^)]*\);\s*\}\s*catch\s*\{\s*\/\*\s*ignore\s*\*\/\s*\}/.test(qrSrc),
+    '仍有吞掉 writeTokenCredentials 异常后继续的路径');
+  assert.equal((qrSrc.match(/failCredentialSave\(/g) || []).length >= 4, true, '凭据失败没有统一转 error');
+  assert.ok(!/if \(uname\) \{ try \{ writeTokenCredentials\(/.test(qrSrc), '控制台空用户名路径仍跳过写凭据');
 });
 
 // ── ⑤ /workshop/preview 封面代理的三条边界 ────────────────────────────────
@@ -1583,6 +1634,61 @@ check('扫码兜底：终端窗口扫码链路存在（宿主动作 + 路由 + �
     if (prevA10Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA10Local;
     if (prevA10Depot === undefined) delete process.env.DSH_DEPOTDL_PATH; else process.env.DSH_DEPOTDL_PATH = prevA10Depot;
   }
+
+  await checkAsync('安装跳过：托管二进制必须通过版本探针；坏/截断副本不被 skipped，自动重走下载', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'we-depotdl-managed-'));
+    const prevData = process.env.DSH_WE_DATA_DIR;
+    const prevLocal = process.env.LOCALAPPDATA;
+    const prevDepot = process.env.DSH_DEPOTDL_PATH;
+    process.env.DSH_WE_DATA_DIR = dir;
+    process.env.LOCALAPPDATA = join(dir, 'local-empty');
+    delete process.env.DSH_DEPOTDL_PATH;
+    __detectTestSeam.reset();
+    try {
+      assert.ok(platformAsset(process.platform, process.arch), '当前平台无受测 asset');
+      const bin = managedBinPath(process.platform);
+      mkdirSync(join(dir, 'depotdownloader'), { recursive: true });
+      writeFileSync(bin, 'not-a-real-executable-but-nonempty');
+      const probes = [];
+      __detectTestSeam.setRunCmdAsync(async (cmd, args) => {
+        probes.push({ cmd, args });
+        return { stdout: 'DepotDownloader 3.4.0\n' };
+      });
+      invalidateDetectCache();
+      const good = await installDepotDownloader({ platform: process.platform, arch: process.arch });
+      assert.equal(good.skipped, true, '校验通过的托管副本应仍可跳过');
+      assert.equal(good.path, bin);
+      assert.ok(probes.some((p) => p.cmd === bin && p.args.includes('--version')), '跳过前没有对托管副本跑版本探针');
+
+      // 同一个 managed 文件已是坏副本：probeVersionAsync 两个 flag 都失败 ⇒ 必须继续下载（不返回 skipped）。
+      writeFileSync(bin, 'broken');
+      probes.length = 0;
+      __detectTestSeam.setRunCmdAsync(async (cmd, args) => {
+        probes.push({ cmd, args });
+        if (cmd === bin) throw Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' });
+        return { stdout: '' };
+      });
+      let fetchCalls = 0;
+      let err = null;
+      try {
+        await installDepotDownloader({
+          platform: process.platform, arch: process.arch, mode: 'direct',
+          fetchImpl: async () => { fetchCalls += 1; throw new Error('offline test'); },
+        });
+      } catch (e) { err = e; }
+      assert.ok(err, '坏托管二进制被当成已安装跳过（应进入下载并在此失败）');
+      assert.ok(/下载 DepotDownloader 失败/.test(err.message), '未进入重下路径：' + err.message);
+      assert.equal(fetchCalls, 1, '校验失败后没有发起重新下载，fetch 调用数=' + fetchCalls);
+      assert.ok(probes.length >= 1 && probes.some((p) => p.cmd === bin), '没有对坏托管副本执行校验');
+    } finally {
+      __detectTestSeam.reset();
+      invalidateDetectCache();
+      if (prevData === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevData;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
+      if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
+      if (prevDepot === undefined) delete process.env.DSH_DEPOTDL_PATH; else process.env.DSH_DEPOTDL_PATH = prevDepot;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   // ── 任务 1：DSH_WE_PASSWORD_POLICY 的**读取**语义（行为判据）─────────────────
   // 为什么必须是行为判据：这一轮改的是「策略管不管读」—— 把 readCredentials 里的策略判断

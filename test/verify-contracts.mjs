@@ -20,10 +20,11 @@
  * （集合必须非空 —— 否则"两个空集相等"会让相等断言恒真）。退出码 0/1。
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { panelText, clientText } from './tools/src-scope.mjs';
+import { stripComments } from './tools/js-text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -118,10 +119,14 @@ function acceptLists(src) {
 function acceptAssignments(src) {
   return [...src.matchAll(/input\.accept\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim());
 }
-/** 负对照用的变异体：把每个 `input.accept` 清单**砍掉最后一项**。 */
-function weakenedAcceptAssignments(src) {
-  return String(src).replace(/(input\.accept\s*=\s*)['"]([^'"]+)['"]/g,
-    (_, head, list) => head + '"' + list.split(',').slice(0, -1).join(',') + '"');
+/**
+ * 负对照用的变异体：把选图腿的 `input.accept` 赋值整体改写成少一种 MIME 的残缺清单。
+ * 右侧可能是常量引用（`accept || IMAGE_DIRECT_ACCEPT`）而不一定是带引号的字面量，
+ * 必须按整条赋值语句替换；只匹配带引号字面量会让变异体与原文逐字相同，负对照空转。
+ */
+function weakenedAcceptAssignments(src, directList) {
+  const weak = String(directList).split(',').slice(0, -1).join(',');
+  return String(src).replace(/input\.accept\s*=\s*[^;\n]+/g, 'input.accept = "' + weak + '"');
 }
 
 // ⚠️ BASE 的真源不在门面正文（P0 库化后由 lib/host-boot.js 定义、门面 import）
@@ -166,30 +171,72 @@ const tabsSrc = panelText();
     Boolean(hostFrame && hostFrame.length >= 3) && Boolean(match),
     'host=' + (hostFrame || []).join(',') + ' client=' + clientFrame.map((l) => l.join(',')).join(' | '));
 
-  // 自定义会话头像（「扩展」页签一号模块）与吉祥物立绘（「系统」页签 · 聊天吉祥物）走的是
-  // **同一条选图腿**（`src/client.js` 的 pickImageFile）。宿主那边是 lib/index.js 的
-  // AVATAR_EXT / MASCOT_EXT；不一致的失效模式同自定义画面：选择器收得下、宿主判 415（静默失败）。
-  //
-  // ⚠️ issue #185（头像支持 SVG 等格式）之后，accept **不再是"等于宿主表"**，而是分成两层：
-  //   · **直传格式**（`IMAGE_DIRECT_ACCEPT`）—— 客户端原样上传、宿主认、**原样落盘**。
-  //     这一层的键集必须与宿主表**逐个相等**（老契约，一个字都没松）。
-  //   · **仅光栅化格式**（`IMAGE_RASTER_ACCEPT`）—— 选择器收得下，但**绝不会原样落盘**：
-  //     它经 canvas 解码成像素、再由同一个编码器重编成直传格式。宿主**不认识也不该认识**
-  //     它们（`/avatar/<side>` 与页面同源，原样存一份 SVG 就是同源存储型 XSS）。
-  // 判据因此守三件事：① 直传层 == 宿主表（两侧都比）；② 仅光栅化层与宿主表**不相交**
-  //（加了 SVG 却没光栅化、直接落盘 ⇒ 这里当场红）；③ 选图腿真的把两层都挂上了（不是造了个
-  // 常量没人用）。
+  // 自定义会话头像与吉祥物立绘走同一条选图腿（`src/client.js` 的 pickImageFile）。
+  // 宿主表 AVATAR_EXT / MASCOT_EXT 的真源在 lib/media/media-dirs.js；不一致的失效模式同
+  // 自定义画面：选择器收得下、宿主判 415（静默失败）。accept 分为两层：
+  //   · **直传格式**（`IMAGE_DIRECT_ACCEPT`）—— 客户端原样上传、宿主认、原样落盘；
+  //     这一层的键集必须与宿主表逐个相等。
+  //   · **仅光栅化格式**（`IMAGE_RASTER_ACCEPT`）—— 选择器收得下，但绝不会原样落盘：
+  //     它经 canvas 解码成像素、再由同一个编码器重编成直传格式；宿主不该认识它们
+  //     （`/avatar/<side>` 与页面同源，原样存一份 SVG 就是同源存储型 XSS）。
+  // 判据守三件事：① 直传层 == 宿主表（头像与立绘都比）；② 仅光栅化层与宿主表不相交；
+  // ③ 选图腿真的把两层都挂上了，默认回退是直传层（不是造了个常量没人用）。
   const clientAccept = acceptAssignments(clientSrc);
-  /** 某个 accept 清单里是否存在与宿主表一致的列表（正判据与负对照共用这一条）。 */
+  const acceptSrc = read('src/extensions/avatar-import.js');
+  const acceptConst = (name) => {
+    const m = new RegExp('const\\s+' + name + '\\s*=\\s*[\'"]([^\'"]*)[\'"]\\s*;').exec(acceptSrc);
+    return m ? m[1] : null;
+  };
+  const mimeList = (s) => uniq(String(s).split(',').map((x) => x.trim()).filter(Boolean));
+  const imageDirectRaw = acceptConst('IMAGE_DIRECT_ACCEPT');
+  const imageRasterRaw = acceptConst('IMAGE_RASTER_ACCEPT');
+  const imageDirect = imageDirectRaw ? mimeList(imageDirectRaw) : null;
+  const imageRaster = imageRasterRaw ? mimeList(imageRasterRaw) : null;
+  const env = { IMAGE_DIRECT_ACCEPT: imageDirect, IMAGE_RASTER_ACCEPT: imageRaster, AVATAR_PICK_ACCEPT: null };
+  const resolveMimeToken = (token) => {
+    const lit = /^(['"])([^'"]*)\1$/.exec(token);
+    if (lit) return mimeList(lit[2]);
+    return env[token] ? env[token].slice() : null;
+  };
+  const pickExpr = /const\s+AVATAR_PICK_ACCEPT\s*=\s*([^;]+);/.exec(acceptSrc);
+  const pickTokens = pickExpr ? pickExpr[1].split('+').map((x) => x.trim()) : [];
+  env.AVATAR_PICK_ACCEPT = pickTokens.length && pickTokens.every((t) => resolveMimeToken(t) !== null)
+    ? uniq(pickTokens.flatMap((t) => resolveMimeToken(t))) : null;
+  const acceptFromRhs = (rhs) => {
+    const fallback = String(rhs).split('||').pop().trim().replace(/;$/, '');
+    const lit = /^(['"])(.*)\1$/.exec(fallback);
+    if (lit) return mimeList(lit[2]);
+    return env[fallback] ? env[fallback].slice() : null;
+  };
+  /** 某个已解析成 MIME 数组的清单是否与宿主表一致（正判据与负对照共用）。 */
   const acceptCovers = (lists, hostTable) =>
-    Boolean(hostTable && hostTable.length >= 3) && lists.some((l) => sameSet(l, hostTable));
+    Boolean(hostTable && hostTable.length >= 3)
+    && lists.some((l) => Array.isArray(l) && sameSet(l, hostTable));
   check('覆盖面：选图腿确实写下了 input.accept 赋值点（抽取器退化 ⇒ 当场红，不静默恒真）',
     clientAccept.length >= 1, '赋值点=' + (clientAccept.join(' | ') || '(没抽到)'));
 
-  const hostAvatar = hostMimeKeys(hostSrc, 'AVATAR_EXT');
-  const hostMascot = hostMimeKeys(hostSrc, 'MASCOT_EXT');
-  // ⚠️ 两层的**真源**住在 `src/extensions/avatar-import.js`（纯函数模块，与选图腿同一条链）。
-  // 判据必须读真源、不能读产物或抄一份：抄的那份漂了判据照样绿。
+  const hostAvatar = hostMimeKeys(hostAssetsSrc, 'AVATAR_EXT');
+  const hostMascot = hostMimeKeys(hostAssetsSrc, 'MASCOT_EXT');
+  check('头像/立绘 MIME：直传层与仅光栅化层都解析出非空集合（判据非空转）',
+    Boolean(imageDirect && imageDirect.length >= 3) && Boolean(imageRaster && imageRaster.length >= 1),
+    'direct=' + (imageDirect || []).join(',') + ' raster=' + (imageRaster || []).join(','));
+  check('头像与立绘：直传层与宿主表一致，仅光栅化层与宿主表不相交',
+    Boolean(imageDirect) && Boolean(imageRaster)
+    && acceptCovers([imageDirect], hostAvatar) && acceptCovers([imageDirect], hostMascot)
+    && imageRaster.every((m) => !hostAvatar.includes(m) && !hostMascot.includes(m)),
+    'direct=' + (imageDirect || []).join(',') + ' hostAvatar=' + (hostAvatar || []).join(',')
+      + ' hostMascot=' + (hostMascot || []).join(',') + ' raster=' + (imageRaster || []).join(','));
+  const resolvedDefaults = clientAccept.map(acceptFromRhs);
+  check('选图腿默认 accept：回退常量解析后与直传层一致（不是空串 / 未识别表达式）',
+    Boolean(imageDirect) && resolvedDefaults.some((l) => Array.isArray(l) && sameSet(l, imageDirect)),
+    'resolved=' + resolvedDefaults.map((l) => (l ? l.join(',') : '(未解析)')).join(' | '));
+  const avatarHandlerSrc = read('src/client/handlers/avatar-ext-handlers.js');
+  check('选图腿把两层都挂上：头像选图传 AVATAR_PICK_ACCEPT（= 直传 ∪ 光栅化），允许清单同源',
+    Boolean(env.AVATAR_PICK_ACCEPT) && Boolean(imageDirect) && Boolean(imageRaster)
+    && sameSet(env.AVATAR_PICK_ACCEPT, uniq([...imageDirect, ...imageRaster]))
+    && /pickImageFile\([^;]*\bAVATAR_PICK_ACCEPT\b/.test(avatarHandlerSrc)
+    && /IMAGE_DIRECT_ACCEPT\s*\+\s*","\s*\+\s*IMAGE_RASTER_ACCEPT/.test(avatarHandlerSrc),
+    'pick=' + (env.AVATAR_PICK_ACCEPT || []).join(','));
 
   // 吉祥物**显示盒上限**的单源契约：`MASCOT_BOX_MAX_W/H` 只住在 lib/settings-schema.js
   // （`mascotBox` 档用它限量级），客户端上传腿与 ropeArtOf 经构建期内联引用同一对 ——
@@ -211,13 +258,37 @@ const tabsSrc = panelText();
     !sameSet(['image/jpeg', 'image/png', 'video/mp4', 'image/webp'], ['image/jpeg', 'image/png', 'video/mp4']));
   check('negative control: 自定义画面 accept 少一种会被判出',
     !sameSet(['image/png', 'image/jpeg'], ['image/jpeg', 'image/png', 'image/webp']));
-  // 负对照：把**变异过的客户端源码**喂进同一条判据 —— 选图腿的 accept 各砍掉最后一项，
-  // 头像与立绘两条契约都必须判坏；空域同样必须判坏（否则判据可能只是"没有可比列表"恒真）。
-  const weakenedClient = weakenedAcceptAssignments(clientSrc);
-  check('negative control: 客户端选图腿少写一种 MIME（或域被抽空）会被判出',
-    !acceptCovers(acceptAssignments(weakenedClient), hostAvatar)
-    && !acceptCovers(acceptAssignments(weakenedClient), hostMascot)
-    && !acceptCovers([], hostAvatar));
+  // 负对照：把变异过的客户端源码喂进同一条判据 —— 选图腿的 accept 少写最后一项，
+  // 头像与立绘两条契约都必须判坏；空域同样必须判坏；同时证明变异体确实有别于原文。
+  const weakenedClient = weakenedAcceptAssignments(clientSrc, imageDirectRaw || '');
+  const weakenedAssignments = acceptAssignments(weakenedClient);
+  const weakenedResolved = weakenedAssignments.map(acceptFromRhs);
+  check('negative control: 客户端选图腿少写一种 MIME（变异生效，或域被抽空）会被判出',
+    Boolean(imageDirect) && imageDirect.length >= 3
+    && weakenedClient !== clientSrc
+    && JSON.stringify(weakenedAssignments) !== JSON.stringify(clientAccept)
+    && !acceptCovers(weakenedResolved, hostAvatar)
+    && !acceptCovers(weakenedResolved, hostMascot)
+    && !acceptCovers([], hostAvatar)
+    && !acceptCovers([], hostMascot),
+    'mutated=' + weakenedAssignments.join(' | '));
+
+  // SVG 尺寸闸：属性值里的 " width=1" 不是根属性；只有根起始标签的真实 width/height/viewBox 参与。
+  const { parseSvgSize, avatarImportLimit } = await import('../src/extensions/avatar-import.js');
+  const fakeAttrs = `<svg xmlns="http://www.w3.org/2000/svg" data-note=' width="1" height="1" ' width="20000" height="20000"></svg>`;
+  const rootSize = parseSvgSize(fakeAttrs);
+  check('SVG 尺寸闸：别的属性引号值里的假 width/height 不能改写根尺寸',
+    rootSize && rootSize.width === 20000 && rootSize.height === 20000
+      && avatarImportLimit({ size: 4096, type: 'image/svg+xml' }, rootSize).ok === false,
+    JSON.stringify(rootSize));
+  const quotedGt = `<svg title="a > b" width='512px' height="342"></svg>`;
+  const quotedSize = parseSvgSize(quotedGt);
+  check('SVG 尺寸闸正向：引号内 > 不截断标签，带 px 的根宽高正常解析',
+    quotedSize && quotedSize.width === 512 && quotedSize.height === 342, JSON.stringify(quotedSize));
+  const onlyViewBox = `<svg viewBox="0,0,4096,2160"><rect width="10" height="10"/></svg>`;
+  const vbSize = parseSvgSize(onlyViewBox);
+  check('SVG 尺寸闸：无根 width/height 时取根 viewBox，子元素 width/height 不参与',
+    vbSize && vbSize.width === 4096 && vbSize.height === 2160, JSON.stringify(vbSize));
 }
 
 {
@@ -246,9 +317,11 @@ const tabsSrc = panelText();
     /DEPS = \[[^\]]*'http'\]/.test(routeSrc) && /http\.bodyReader\(req, \{/.test(routeSrc)
     && /maxBytes: AVATAR_MAX_BYTES/.test(routeSrc)
     && /atomicWriteFileP\(join\(dir, name\), body\)/.test(routeSrc));
-  check('头像路由：换图即清兄弟（同 side 的旧文件先删，否则屏上还是旧图）',
+  check('头像路由：先写新、成功后才清同 side 旧文件（写失败不丢旧图；否则屏上还是旧图）',
     /name\.slice\(0, side\.length \+ 1\) !== side \+ '-'/.test(routeSrc)
-    && /unlinkSync\(join\(dir, name\)\)/.test(routeSrc));
+    && /unlinkSync\(join\(dir, name\)\)/.test(routeSrc)
+    && routeSrc.indexOf('removeOldAvatarFiles(dir, side, name)')
+      > routeSrc.indexOf('await atomicWriteFileP(join(dir, name), body)'));
   check('头像路由：文件名带时间戳 + 长缓存由文件名担保 · 未导入 404 且 no-store',
     /avatarStamp\(\)/.test(routeSrc)
     && /'Cache-Control', 'private, max-age=31536000, immutable'/.test(routeSrc)
@@ -322,19 +395,30 @@ const tabsSrc = panelText();
   // 为什么放硬档（它不是"用户会撞上"的那一类）：漏带只打断本地跑测的人，但后果是
   // 「真跑被系统弹窗打断」+「有人把这条红当成噪音去放宽别的判据」；修复成本是一个词，
   // 静态判据零抖动，所以宁可拦住。它不是守散文的判据（ADR-0006 的边界：这条读的是代码）。
-  const SCAN = ['test/compat-harness-pages.mjs', 'test/e2e-web-media-origin.mjs',
-    'test/tools/diagnose-web-blank.mjs', 'test/tools/underlay-pixel-rig.mjs',
-    'test/tools/sidebar-props-scroll-rig.mjs'];
-  /** 抠出每个 headless 启动点所在的参数数组文本（从该处到最近的 `]`）。 */
+  /** 递归枚举 test 下的 .mjs；排除本判据自身（它的负对照字符串里也有 `--headless=new`）。 */
+  const SCAN = (() => {
+    const out = [];
+    const walk = (dir) => {
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, ent.name);
+        if (ent.isDirectory()) walk(p);
+        else if (ent.isFile() && ent.name.endsWith('.mjs')) out.push(relative(ROOT, p).split(sep).join('/'));
+      }
+    };
+    walk(join(ROOT, 'test'));
+    return out.filter((f) => f !== 'test/verify-contracts.mjs').sort();
+  })();
+  /** 抠出每个 headless 启动点所在的参数数组文本（从该处到最近的 `]`；注释里的同名文本不算）。 */
   const launchSites = (src) => {
+    const code = stripComments(String(src));
     const out = [];
     let from = 0;
     for (;;) {
-      const at = src.indexOf('--headless=new', from);
+      const at = code.indexOf('--headless=new', from);
       if (at < 0) break;
       from = at + 1;
-      const end = src.indexOf(']', at);
-      out.push(src.slice(at, end < 0 ? src.length : end));
+      const end = code.indexOf(']', at);
+      out.push(code.slice(at, end < 0 ? code.length : end));
     }
     return out;
   };
@@ -346,8 +430,8 @@ const tabsSrc = panelText();
     for (const s of found) if (!s.includes('--use-mock-keychain')) missing.push(f + '(' + s.slice(0, 40).replace(/\s+/g, ' ') + '…)');
   }
   check('每个无头浏览器启动点都带 --use-mock-keychain（macOS 弹真钥匙串会打断跑测的人）',
-    sites > 0 && missing.length === 0,
-    sites + ' 处启动点 · 漏带=' + missing.length + (missing.length ? ' · ' + missing.join(' | ') : ''));
+    sites > 0 && SCAN.includes('test/verify-glass-runtime-browser.mjs') && missing.length === 0,
+    SCAN.length + ' 个测试文件 · ' + sites + ' 处启动点 · 漏带=' + missing.length + (missing.length ? ' · ' + missing.join(' | ') : ''));
   // 负对照：同一判据对"漏带"有牙（喂一段没有该开关的启动数组，必须判坏）。
   check('negative control: 漏带开关的启动数组会被判出',
     launchSites("spawn(b, ['--headless=new', '--enable-unsafe-swiftshader', '--no-ping']);")
@@ -370,20 +454,59 @@ console.log('\n④ CI 平台矩阵（平台条件分支的两半都要有覆盖�
 {
   const workflow = read('.github/workflows/verify.yml');
   /**
-   * 从 workflow 源码取出它**实际会跑**的 runner 集合。
-   * 两种形态都要认：`runs-on: <literal>` 与矩阵 `runs-on: ${{ matrix.os }}` + `os: [...]`
-   * —— 只认字面量会把矩阵形态误判成"没有 runner"（假红），只认矩阵则会漏掉字面量那种。
+   * 从 workflow 源码取出它**实际会跑**的 runner 集合：按行解析、跳过注释行/行尾注释，
+   * 矩阵轴同时支持 `os: [...]` 内联列表与块式 `os:\n  - ...` 列表，并收集全部轴定义。
    */
   const runnersOf = (text) => {
-    const out = new Set();
-    for (const m of text.matchAll(/runs-on:\s*([^\n#]+)/g)) {
-      const v = m[1].trim();
-      if (!v.includes('matrix.')) out.add(v.split(/\s+/)[0]);
+    const stripYamlComment = (line) => {
+      let quote = '';
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        if (quote) { if (ch === quote) quote = ''; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === '#') return line.slice(0, i);
+      }
+      return line;
+    };
+    const lines = String(text).split(/\r?\n/).map(stripYamlComment);
+    const matrix = new Map();
+    const addValue = (key, value) => {
+      const v = String(value).trim().replace(/^['"]|['"]$/g, '');
+      if (!v || v.includes('${{')) return;
+      if (!matrix.has(key)) matrix.set(key, new Set());
+      matrix.get(key).add(v);
+    };
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (!line.trim()) continue;
+      const inline = /^\s*([\w-]+)\s*:\s*\[([^\]]*)\]\s*$/.exec(line);
+      if (inline) {
+        for (const item of inline[2].split(',')) addValue(inline[1], item);
+        continue;
+      }
+      const block = /^\s*([\w-]+)\s*:\s*$/.exec(line);
+      if (!block) continue;
+      const indent = line.length - line.trimStart().length;
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const next = lines[j];
+        if (!next.trim()) continue;
+        if (next.length - next.trimStart().length <= indent) break;
+        const item = /^\s*-\s*(.+?)\s*$/.exec(next);
+        if (item) addValue(block[1], item[1]);
+      }
     }
-    const mu = /runs-on:\s*\$\{\{\s*matrix\.([\w-]+)\s*\}\}/.exec(text);
-    if (mu) {
-      const m = new RegExp('\\b' + mu[1] + ':\\s*\\[([^\\]]*)\\]').exec(text);
-      if (m) for (const x of m[1].split(',')) if (x.trim()) out.add(x.trim().replace(/['"]/g, ''));
+    const out = new Set();
+    for (const line of lines) {
+      const m = /^\s*runs-on\s*:\s*(.+?)\s*$/.exec(line);
+      if (!m) continue;
+      const value = m[1];
+      const matrixRef = /^\$\{\{\s*matrix\.([\w-]+)\s*\}\}$/.exec(value);
+      if (matrixRef) {
+        for (const v of matrix.get(matrixRef[1]) || []) out.add(v);
+      } else if (!value.includes('${{')) {
+        const literal = value.split(/\s+/)[0].replace(/^['"]|['"]$/g, '');
+        if (literal) out.add(literal);
+      }
     }
     return [...out];
   };
@@ -401,6 +524,14 @@ console.log('\n④ CI 平台矩阵（平台条件分支的两半都要有覆盖�
   check('negative control: 矩阵形态必须被解析出全部平台（否则上面的"两平台"会假绿）',
     JSON.stringify(runnersOf('runs-on: ${{ matrix.os }}\nos: [windows-latest, ubuntu-latest]\n').sort())
       === JSON.stringify(['ubuntu-latest', 'windows-latest']));
+  check('negative control: 注释里的 runs-on 不算，且块式矩阵列表同样被解析出全部平台',
+    JSON.stringify(runnersOf('jobs:\n  a:\n    # runs-on: windows-latest\n    runs-on: ubuntu-latest\n'))
+      === JSON.stringify(['ubuntu-latest'])
+    && JSON.stringify(runnersOf([
+      'jobs:', '  a:', '    strategy:', '      matrix:', '        os:',
+      '          - windows-latest', '          - ubuntu-latest',
+      '    runs-on: ${{ matrix.os }}', '',
+    ].join('\n')).sort()) === JSON.stringify(['ubuntu-latest', 'windows-latest']));
 }
 
 // ── ⑤ CI 工作流与 **GitHub 解析器**的契约：工作流级表达式不得引用作业作用域的上下文 ──

@@ -832,11 +832,11 @@
         ? React.createElement(React.Fragment, null,
             vTopH > 0 ? qpRenderSpacer("we-qp-vtop", vTopH) : null,
             // nearFrom/nearTo = rows 切片里的视口内核下标 [nearFrom, nearTo)（不含 overscan）：
-            // 只有内核内的行/卡挂图片 src，窗口外的缓冲行只画同布局骨架。第二参（sel）沿用
-            // 原先 map 直传渲染器时实际收到的 index（历史形态，行为不变），第三参才是 near。
+            // 只有内核内的行/卡挂图片 src，窗口外的缓冲行只画同布局骨架。第二参必须传
+            // 当前选中的 sel（不能沿用 Array.map 的历史 index）；第三参才是 near。
             rows.map((w, i) => {
               const near = i >= nearFrom && i < nearTo;
-              return cardsView ? qpRenderCard(w, i, near) : qpRenderRow(w, i, near);
+              return cardsView ? qpRenderCard(w, sel, near) : qpRenderRow(w, sel, near);
             }),
             vBtmH > 0 ? qpRenderSpacer("we-qp-vbtm", vBtmH) : null,
           )

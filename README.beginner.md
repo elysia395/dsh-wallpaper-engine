@@ -2,7 +2,7 @@
 
 [中文完整版](README.md) · [English README](README.en.md) · [English below](#english)
 
-> **版本说明**：本指南对应**源码部署**，不是 npm 上已发布的版本；npm 通道见 [README](README.md)。当前安装单位是**主包 + 八个子包，共九包**，不再内置 pet。
+> **版本说明**：本指南对应**源码部署**，不是 npm 上已发布的版本；npm 通道见 [README](README.md)。当前安装单位是**主包 + `packages/` 下的全部子包**，不再内置 pet。
 
 ## 中文
 
@@ -121,7 +121,7 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 
 ## English
 
-This guide covers a **source deployment**, not the published npm version. The current source suite is **one main package plus eight subpackages**, with no bundled pet.
+This guide covers a **source deployment**, not the published npm version. The current source suite is the main package plus every subpackage under `packages/`, with no bundled pet.
 
 ### Prepare and install
 
@@ -138,7 +138,7 @@ node scripts/install-source.mjs --profile web --dsh-home "<target DSH data direc
 
 Desktop profiles require `--profile desktop` **and the desktop carrier CLI**. A standalone npm `dsh` CLI refuses desktop management. Pass `--dsh-cli "<target CLI lib/bin.js>"` when needed; do not guess the data directory. See [installation details](README.en.md#install).
 
-The installer builds clients and registers all eight persistent links. Restart DSH afterward. **Keep the source directory in place.** For updates, close DSH, update the whole checkout and rerun the same command. A raw `github:` install, temporary links or installing only the main package does not deploy this branch. npm-name installation applies only after the complete release set is published.
+The installer builds clients and registers the main package plus every subpackage as persistent links. Restart DSH afterward. **Keep the source directory in place.** For updates, close DSH, update the whole checkout and rerun the same command. A raw `github:` install, temporary links or installing only the main package does not deploy this branch. npm-name installation applies only after the complete release set is published.
 
 ### Choose and adjust a wallpaper
 

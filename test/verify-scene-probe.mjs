@@ -54,6 +54,31 @@ function makeKit (name = 'kit') {
   return { kit, writes };
 }
 
+/** 最小合法 PKG（raw 条目），用于制造「先失败、修好后重探成功」的同一缓存键。 */
+function buildPkg (entries) {
+  const parts = [];
+  const index = [];
+  let offset = 0;
+  for (const { path, bytes } of entries) {
+    index.push({ path, offset, length: bytes.length });
+    parts.push(bytes);
+    offset += bytes.length;
+  }
+  const headerSize = 12 + 8 + index.reduce((n, e) => n + 4 + Buffer.byteLength(e.path, 'utf8') + 8, 0);
+  const header = Buffer.alloc(headerSize);
+  let p = 0;
+  header.writeInt32LE(8, p); p += 4;
+  header.write('PKGV0001', p, 'ascii'); p += 8;
+  header.writeInt32LE(index.length, p); p += 4;
+  for (const e of index) {
+    header.writeInt32LE(Buffer.byteLength(e.path, 'utf8'), p); p += 4;
+    header.write(e.path, p, 'utf8'); p += Buffer.byteLength(e.path, 'utf8');
+    header.writeUInt32LE(e.offset, p); p += 4;
+    header.writeUInt32LE(e.length, p); p += 4;
+  }
+  return Buffer.concat([header.subarray(0, p), ...parts]);
+}
+
 /** 把 `lib/media/scene-probe.js` 的源码改写成一个变异体，落到 `.test-cache/` 后 import 回来。
  *  相对 import 改写成绝对 file: URL —— 否则 tmp 目录里解析不到 `./scene-manifest.js`。 */
 let mutantSeq = 0;
@@ -196,7 +221,7 @@ await (async () => {
 
 // ═══ E. 后台探测泵 ══════════════════════════════════════════════════════════
 await (async () => {
-  section('E. 后台探测泵：探测失败记「否」，异常不冒泡');
+  section('E. 后台探测泵：只对确认无视频记 false；异常保持未知并可重试');
   const { kit } = makeKit('e');
 
   // 松散 scene 目录（`.json` 主文件）里没有内嵌 MP4 ⇒ 探到 false。
@@ -208,13 +233,45 @@ await (async () => {
   const loose = await waitFor(kit.sceneVideoProbeGet, kLoose);
   check('E1 无内嵌 MP4 的松散 scene 目录 ⇒ 后台探到 false（不是"永远未知"）', loose === false, String(loose));
 
-  // 坏 pkg：解析必然失败 ⇒ 必须落 false，且不许把异常冒到调用方。
+  // 坏 pkg：解析抛异常 ⇒ 不写否定缓存（保持未知），异常不许冒到调用方。
   const badPkg = join(ISO, 'broken.pkg');
   writeFileSync(badPkg, Buffer.from('NOT-A-PKG'.repeat(64)));
   const kBad = kit.sceneVideoProbeKey(badPkg, 1);
   kit.scheduleSceneVideoProbe(badPkg, kBad);
-  const bad = await waitFor(kit.sceneVideoProbeGet, kBad);
-  check('E2 坏 pkg 文件 ⇒ 记 false（坏包不许打断 inventory 的 map 回调）', bad === false, String(bad));
+  await sleep(150);
+  check('E2 坏 pkg 探测抛异常 ⇒ 账本仍是 undefined（不凭异常写 false），异常不冒到调用方',
+    kit.sceneVideoProbeGet(kBad) === undefined, String(kit.sceneVideoProbeGet(kBad)));
+
+  // 同一 key（把文件修好）再 schedule：因为失败没入缓存，必须能重探成功并记 true。
+  const tex = Buffer.alloc(600, 0xab);
+  tex.writeUInt32LE(600, 0); tex.write('ftyp', 4, 'ascii');
+  writeFileSync(badPkg, buildPkg([{ path: 'scene.json', bytes: Buffer.from('{}') }, { path: 'main.tex', bytes: tex }]));
+  kit.scheduleSceneVideoProbe(badPkg, kBad);
+  const retried = await waitFor(kit.sceneVideoProbeGet, kBad);
+  check('E2b 失败未写否定缓存：修正同一 pkg（同 key）后重新 schedule 能探到 true',
+    retried === true, String(retried));
+
+  // 单条 .tex 读取/解压失败不能被“其它 .tex 能读且不是视频”掩盖成确定 false。
+  const { probeSceneVideoFromPkgFile } = await import('../lib/scene-manifest.js');
+  const goodTex = Buffer.alloc(600, 0xab);
+  const badTex = Buffer.alloc(24);
+  badTex.writeUInt32LE(1000, 0); // originalSize，骗过 parsePkgHead 的长度预检
+  badTex.writeInt32LE(1000, 8);
+  badTex.writeInt32LE(8, 12);
+  badTex.fill(0xff, 16, 24);     // 真正解压时抛错
+  const mixedPkg = join(ISO, 'mixed-corrupt.pkg');
+  writeFileSync(mixedPkg, buildPkg([
+    { path: 'a/good.tex', bytes: goodTex },
+    { path: 'a/bad.tex', bytes: badTex },
+  ]));
+  let mixedThrew = false;
+  try { await probeSceneVideoFromPkgFile(mixedPkg); } catch { mixedThrew = true; }
+  check('E2c 可读非视频 .tex + 损坏 .tex ⇒ 探测抛“不完整”，不再返回确定 false', mixedThrew);
+  const kMixed = kit.sceneVideoProbeKey(mixedPkg, 1);
+  kit.scheduleSceneVideoProbe(mixedPkg, kMixed);
+  await sleep(150);
+  check('E2d 该混合包的后台探测也不写否定缓存（保持未知，允许以后重试）',
+    kit.sceneVideoProbeGet(kMixed) === undefined, String(kit.sceneVideoProbeGet(kMixed)));
 
   // 已有结果时不再排队/重探（幂等）。
   kit.sceneVideoProbeSet(kBad, true);
@@ -223,14 +280,16 @@ await (async () => {
   check('E3 已有结果 ⇒ schedule 不再覆盖它（真实路由回填的结果优先）',
     kit.sceneVideoProbeGet(kBad) === true);
 
-  // 负对照：让泵把异常抛出去（不落账）⇒ 同一条判据必须判红。
-  const thrower = await loadMutant('pump-throws', (s) => s.replace(
-    '        } catch { has = false; }', '        } catch (e) { throw e; }'));
-  const kT = thrower.kit.sceneVideoProbeKey(join(ISO, 'broken.pkg'), 1);
-  thrower.kit.scheduleSceneVideoProbe(join(ISO, 'broken.pkg'), kT);
-  const threw = await waitFor(thrower.kit.sceneVideoProbeGet, kT, 400);
-  check('E4 负对照：变异体让异常冒出而不落账 ⇒ 判据判红（"失败记否"不是白写的）',
-    threw !== false, '变异体得到 ' + String(threw));
+  // 负对照：把「异常保持未知」改回「异常记 false」⇒ E2 同一条判据必须判红。
+  const evil = await loadMutant('pump-exception-false', (s) => s.replace(
+    '        } catch { has = undefined; }', '        } catch { has = false; }'));
+  const brokenEvil = join(ISO, 'broken-evil.pkg');
+  writeFileSync(brokenEvil, Buffer.from('NOT-A-PKG'.repeat(64)));
+  const kT = evil.kit.sceneVideoProbeKey(brokenEvil, 1);
+  evil.kit.scheduleSceneVideoProbe(brokenEvil, kT);
+  const evilValue = await waitFor(evil.kit.sceneVideoProbeGet, kT, 1500);
+  check('E4 负对照：变异体把异常记成 false ⇒ 与 E2 同一条「保持未知」判据判红',
+    evil.kit.sceneVideoProbeGet(kT) === false && evilValue === false, '变异体得到 ' + String(evilValue));
 })();
 
 // ═══ F. 音轨抽取 ════════════════════════════════════════════════════════════
@@ -267,6 +326,66 @@ await (async () => {
     'if (!best || st.size > best.size) best = { path: p,', 'if (!best) best = { path: p,'));
   check('F6 负对照：变异体把"取最大音频"退化成"取第一个" ⇒ 判据判红（会挑到 1024B 的 .mp3）',
     await audioPickHolds(firstWins.kit, firstWins.writes, dir, 'ogg', 4096) === false);
+})();
+
+// ═══ H. /scene-video 路由：异常不写永久否定缓存 ═════════════════════════════
+await (async () => {
+  section('H. /scene-video 路由：异常不写永久否定缓存（只对"确实没有内嵌 MP4"记 false）');
+  const { registerSceneMediaRoutes } = await import('../packages/media-bridge/lib/routes/scene-media.js');
+  const { fakeRes, fakeReq } = await import('./tools/fake-http.mjs');
+
+  /** 走一次真实的 /scene-video handler（注入桩 deps），返回响应与 probeSet 调用记录。 */
+  async function hitSceneVideo ({ extract, atomicWrite } = {}) {
+    const probeSets = [];
+    const routes = [];
+    registerSceneMediaRoutes({ register(route) { routes.push(route); return () => {}; } }, {
+      disposers: [], base: '/wallpaper-engine',
+      mediaMap: new Map([['tok', join(ISO, 'fake', 'scene.pkg')]]),
+      serveFile: () => {},
+      ensureFrameCacheDir: () => join(ISO, 'scene-media-route'),
+      sceneVideoProbeKey: (abs, mtime) => 'probe:' + abs + '|' + mtime,
+      sceneVideoProbeSet: (key, has) => probeSets.push([key, has]),
+      atomicWriteFileP: atomicWrite || (async () => {}),
+      ensureSceneAudio: async () => null,
+      SCENE_VIDEO_INFLIGHT: new Map(),
+      extractSceneVideoFromDir: () => { throw new Error('dir extractor should not be used'); },
+      extractSceneVideoFromPkgFile: extract || (async () => { throw new Error('transient extract failure'); }),
+      cacheKeyFor: (...parts) => 'k-' + parts.join('-'),
+    });
+    const route = routes.find((r) => r.path === '/wallpaper-engine/scene-video');
+    const res = fakeRes();
+    route.handler(fakeReq('/wallpaper-engine/scene-video/tok'), res);
+    if (!res.__state.ended) {
+      await new Promise((resolveFn) => {
+        const t = setTimeout(resolveFn, 3000);
+        res.on('finish', () => { clearTimeout(t); resolveFn(); });
+      });
+    }
+    return { res, probeSets };
+  }
+
+  const thrown = await hitSceneVideo({ extract: async () => { throw new Error('EBUSY (transient)'); } });
+  check('H1 提取抛异常 ⇒ 500，且不写 probe=false（瞬时失败不会把视频永久藏起来）',
+    thrown.res.__state.status === 500 && thrown.probeSets.length === 0,
+    'status=' + thrown.res.__state.status + ' sets=' + JSON.stringify(thrown.probeSets));
+
+  const empty = await hitSceneVideo({ extract: async () => Buffer.alloc(0) });
+  check('H2 确实没有内嵌 MP4（提取返回空）⇒ 404 且仍记 probe=false（否定缓存的正当路径没被删）',
+    empty.res.__state.status === 404 && empty.probeSets.some(([, has]) => has === false),
+    'status=' + empty.res.__state.status + ' sets=' + JSON.stringify(empty.probeSets));
+
+  const writeFailed = await hitSceneVideo({
+    extract: async () => Buffer.from('fake-mp4-bytes'),
+    atomicWrite: async () => { throw new Error('ENOSPC (transient)'); },
+  });
+  check('H3 已提取到字节但落盘失败 ⇒ 500，且不写 probe=false（下一次仍可重试）',
+    writeFailed.res.__state.status === 500 && writeFailed.probeSets.length === 0,
+    'status=' + writeFailed.res.__state.status + ' sets=' + JSON.stringify(writeFailed.probeSets));
+
+  // 负对照（源级别名）：把 catch 里的「记否」加回去，同一形态必须被识别为会写否定缓存。
+  const routeSrcNow = readFileSync(join(ROOT, 'packages', 'media-bridge', 'lib', 'routes', 'scene-media.js'), 'utf8');
+  const negativeInCatch = /catch \(e\) \{\s*sceneVideoProbeSet\(probeKey, false\)/.test(routeSrcNow);
+  check('H4 源码形态：catch 分支不再调用 sceneVideoProbeSet(probeKey, false)', negativeInCatch === false);
 })();
 
 // ═══ G. 覆盖面地板 ══════════════════════════════════════════════════════════

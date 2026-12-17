@@ -608,7 +608,7 @@ function resolveOutcome({ failedCount, envOnly, probeVerdict, trustOk, blockedCo
   if (envOnly && trustOk === true && failedCount === 1) return { verdict: 'environment', code: 3 };
   return { verdict: 'regression', code: 1 };   // 探针缺失 / 自相矛盾 ⇒ fail-closed
 }
-const outcome = resolveOutcome({
+const currentOutcome = () => resolveOutcome({
   failedCount: failed, envOnly: Boolean(channelSkipped), probeVerdict,
   trustOk: artifactTrustOk, blockedCount: blocked, allowSkip: ALLOW_SKIP,
 });
@@ -649,7 +649,7 @@ const OUTCOME_ROWS = [
   check('退出码契约：四个判词的映射（合成输入钉住 ok / environment / regression / untrusted；'
     + '含"环境差异成立但探针判回归 ⇒ 必须回归"那格）',
     bad.length === 0,
-    bad.join('；') || `${OUTCOME_ROWS.length} 组输入全部相符 · 生产路径本次 = verdict ${outcome.verdict} / code ${outcome.code}`);
+    bad.join('；') || `${OUTCOME_ROWS.length} 组输入全部相符 · 生产路径本次 = verdict ${currentOutcome().verdict} / code ${currentOutcome().code}`);
   // 负对照 1：**键序**对调 ⇒ 结论不变（函数按名字解构，不许依赖对象的键序）
   const flipped = OUTCOME_ROWS.map(([input, v, c]) => {
     const reordered = {};
@@ -677,6 +677,7 @@ const OUTCOME_ROWS = [
 
 // 「环境跳过」那条判据按**新契约**改口径：它要防的仍是"跳过不与通过同形"（现在两者退出码不同：
 // 3 vs 0），但断言从「failed ≥ 1」升级成「退出码=3 **且** 仍有 ✗ 计数」—— 比原来更严。
+let outcome = currentOutcome();
 check('环境差异不与通过同形（唯一失败来源是环境差异 ⇒ 退出码 3，且仍有 ✗ 计数）',
   !channelSkipped || (outcome.code === 3 && outcome.verdict === 'environment' && failed >= 1),
   channelSkipped
@@ -688,6 +689,8 @@ check('环境差异不与通过同形（唯一失败来源是环境差异 ⇒ �
 // 就是**空域上的通过**，所以钉一个绝对下界（改离线判据条数时同步改这个数）。
 check('覆盖面地板：本次至少执行 19 条判据（否则汇总的"通过"是空域上的）', passed + failed >= 19,
   '已执行 ' + (passed + failed) + ' 条');
+// 以上所有 check() 都会改变 failed/passed ⇒ 在任何 verdict/exit 之前重新结算最终结论。
+outcome = currentOutcome();
 
 /** 机器可读判词行**恰好一次**（包装器 fail-closed：缺这行当红）。 */
 let verdictEmitted = false;

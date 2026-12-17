@@ -652,9 +652,9 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     position: absolute; right: 4px; bottom: 26px; z-index: 2;
     padding: 1px 6px; font-size: 10px; line-height: 1.45; border: 0; border-radius: 4px;
     background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer;
-    opacity: 0;
+    opacity: 0; pointer-events: none;
   }
-  .we-qp__card:hover .we-qp__card-del, .we-qp__card:focus-within .we-qp__card-del { opacity: 1; }
+  .we-qp__card:hover .we-qp__card-del, .we-qp__card:focus-within .we-qp__card-del { opacity: 1; pointer-events: auto; }
   .we-qp__card-del:hover { background: rgba(190, 50, 50, 0.9); }
   .we-qp__ws-del { margin-left: 6px; }
   .we-qp__foot {

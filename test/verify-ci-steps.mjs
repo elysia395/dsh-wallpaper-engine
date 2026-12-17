@@ -46,6 +46,7 @@ import {
   swapSteps,
   swapStepsNamed,
   topLevelPermissions,
+  unexpectedJobKeys,
   unexpectedStepKeys,
 } from './tools/ci-workflow.mjs';
 
@@ -160,6 +161,17 @@ control('full 漏掉 verify:bridge', dropStep(workflowText, 'verify:bridge'), 'f
 control('full 漏掉 smoke', dropStep(workflowText, 'smoke'), 'full-coverage');
 control('full 把安装放到第一次 npm run 之后', swapStepsNamed(workflowText, 'npm ci', 'verify:static'), 'full-coverage');
 control('给 verify 加 continue-on-error', setContinueOnError(workflowText, 'verify', true), 'soft-tier');
+// 作业级键白名单：这些键在步骤扫描视野之外，却能改变整条链的退出语义或注入进程环境。
+control('full 作业级 continue-on-error: true',
+  workflowText.replace('  full:\n', '  full:\n    continue-on-error: true\n'), 'job-keys');
+control('full 作业级 env 注入 NODE_OPTIONS',
+  workflowText.replace('  full:\n', '  full:\n    env:\n      NODE_OPTIONS: --require ./hack.cjs\n'), 'job-keys');
+control('full 作业级 defaults.run.shell 吞退出码',
+  workflowText.replace('  full:\n', '  full:\n    defaults:\n      run:\n        shell: bash {0} || true\n'), 'job-keys');
+control('full 作业级键加引号也不能绕过白名单',
+  workflowText.replace('  full:\n', '  full:\n    "continue-on-error": true\n'), 'job-keys');
+control('result 作业级 continue-on-error: true',
+  workflowText.replace('  result:\n', '  result:\n    continue-on-error: true\n'), 'job-keys');
 // 信任边界负对照：判定脚本不再从 base 树取（把 overlay 的 git show 全换成 true）⇒ trusted-gate 必须红。
 control('去掉 base 树判定脚本 overlay（判定器变回 PR 树）', workflowText.replace(/git show/g, 'true'), 'trusted-gate');
 // 二审 F01 P02：PR 分支的 BASE=FETCH_HEAD 换成 github.sha —— pull_request 事件下那是
@@ -235,6 +247,11 @@ check('unexpectedStepKeys：干净 CLI 步无多余键', unexpectedStepKeys({ ru
 check('unexpectedStepKeys：env / NODE_OPTIONS 被看见',
   JSON.stringify(unexpectedStepKeys({ run: 'node x', env: '', NODE_OPTIONS: 'y' })) === JSON.stringify(['env', 'NODE_OPTIONS']),
   JSON.stringify(unexpectedStepKeys({ run: 'node x', env: '', NODE_OPTIONS: 'y' })));
+check('unexpectedJobKeys：干净 full 作业无多余键', !!full && unexpectedJobKeys(full).length === 0,
+  full ? JSON.stringify(unexpectedJobKeys(full)) : '缺 full');
+check('unexpectedJobKeys：continue-on-error / env / defaults 被看见',
+  JSON.stringify(unexpectedJobKeys({ keys: ['continue-on-error', 'env', 'defaults'] }))
+    === JSON.stringify(['continue-on-error', 'env', 'defaults']));
 control('改用 pull_request_target', insertTopLevel(workflowText, 'pull_request_target:\n  branches: [main]'), 'fork-safety');
 control('顶层加 paths-ignore', insertTopLevel(workflowText, 'paths-ignore:\n  - "docs/**"'), 'fork-safety');
 control('checkout 不取全历史', removeLineMatching(workflowText, /fetch-depth: 0/), 'checkout-depth');

@@ -322,6 +322,21 @@ console.log('\n⑤ 两条腿合议：真实帧与预览图不一致时取深色�
     f.calls.length === 1, JSON.stringify(f.calls));
 }
 {
+  // 同 id 重评（库存重校验 / 筛选变化都会触发）不能把已采到的真实帧结论降级成预览图结论。
+  const m = await freshThemeFollow();
+  const f = makeFake('light');
+  m.themeFollowAttach(f.svc, f.ctx);
+  onWallpaper(m, wallpaper('w-same', null));
+  m.themeFollowAcceptImageVerdict([40, 45, 50], 2);           // 真实帧：深 ⇒ 写 dark
+  onWallpaper(m, wallpaper('w-same', null));                 // 同 id 重评
+  m.themeFollowAcceptImageVerdict([240, 240, 240], 1);        // 预览图：浅（更低质量）
+  check('同 id 重评保留真实帧 rank 2：迟到的 rank 1 预览结论不能把主题改回浅色',
+    JSON.stringify(f.calls) === JSON.stringify(['dark']), JSON.stringify(f.calls));
+  m.themeFollowAcceptImageVerdict([240, 240, 240], 2);        // 更新的真实帧仍可替换同档
+  check('同 id 新出现的真实帧（rank 2）仍可替换旧帧结论并更新主题',
+    JSON.stringify(f.calls) === JSON.stringify(['dark', 'light']), JSON.stringify(f.calls));
+}
+{
   // 两条腿都说是浅色 ⇒ 浅色（真的亮才切）
   const m = await freshThemeFollow();
   const f = makeFake('dark');

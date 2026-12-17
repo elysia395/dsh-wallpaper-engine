@@ -565,12 +565,13 @@ export function sliceNoticeBlock(src) {
 }
 
 /**
- * 把一段 JS 源码化成「骨架」：注释换空格、**字符串/模板字面量的内容换空格**
- * （引号保留、换行保留 ⇒ 行号与行数不变）。
+ * 把一段 JS 源码化成「骨架」：注释换空格、**字符串/模板字面量的内容归一化为空占位**
+ * （与文案长度无关；引号保留、换行保留 ⇒ 行数不变、列号只在文案之后的同一行有偏移）。
  *
  * 与 `test/tools/js-text.mjs` 的 `stripComments` / `blankStringLiterals` 同一套字符扫描
  * 语义（字符串感知：`https://x` 里的 `//`、正则里的 `[/*]` 都不当注释）。本文件保持零依赖，
- * 故就地实现；两条实现对同一批输入的逐字节一致性由 `test/verify-notice-routing.mjs` 的自检钉住。
+ * 故就地实现；与共享实现的注释/字符串扫描一致性由 `test/verify-notice-routing.mjs` 的自检钉住。
+ * 字符串内容不保留等长空格 —— 否则「只改引号里的字」会被限制成只能等长替换。
  *
  * ⚠️ 模板字面量的 `${…}` 里是**代码**不是文案：挖空整段会把"插值被改掉"也放过 ⇒
  * 只挖空静态段，`${…}` 原样保留（其内容不递归求骨架，但那是**更严**的方向：改了插值就判红）。
@@ -586,7 +587,7 @@ export function noticeSkeleton(src) {
   let prev = '';
   const isValueEnd = (ch) => ch !== '' && /[\w$)\]}'"`]/.test(ch);
   const blank = (ch) => out.push(ch === '\n' ? '\n' : ' ');
-  const blankKeepStructure = (s) => s.replace(/[^\n]/g, ' ');
+  const blankKeepLines = (s) => s.replace(/[^\n]/g, '');
   while (i < n) {
     const c = text[i];
     const c2 = text[i + 1];
@@ -617,7 +618,7 @@ export function noticeSkeleton(src) {
         // 模板只挖静态段：`${…}`（含嵌套花括号）原样保留。
         let k = 0;
         let seg = '';
-        const flush = () => { if (seg) { out.push(blankKeepStructure(seg)); seg = ''; } };
+        const flush = () => { if (seg) { out.push(blankKeepLines(seg)); seg = ''; } };
         while (k < inner.length) {
           if (inner[k] === '$' && inner[k + 1] === '{') {
             flush();
@@ -637,7 +638,7 @@ export function noticeSkeleton(src) {
         }
         flush();
       } else {
-        out.push(blankKeepStructure(inner));
+        out.push(blankKeepLines(inner));
       }
       if (closed) out.push(quote);
       prev = quote;

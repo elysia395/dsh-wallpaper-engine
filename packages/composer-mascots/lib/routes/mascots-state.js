@@ -28,6 +28,7 @@ const MASCOTS_MAX_POSITION_RATIO = 0.84;
 
 function sanitizeMascotsConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {{ enabled: boolean, mode: string, sizePx: number, positionXRatio: number, overrideHarnessId: string | null, seasonalInteractionEnabled: boolean }} */
   const out = { ...MASCOTS_DEFAULT_CONFIG };
   if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
   if (typeof raw.mode === 'string' && VALID_MODES.has(raw.mode)) out.mode = raw.mode;

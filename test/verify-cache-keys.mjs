@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { createCheck } from './tools/assert-harness.mjs';
 import { cacheKeyFor } from '../lib/cache-keys.js';
+import { stripComments } from './tools/js-text.mjs';
 
 const { check, stats } = createCheck();
 const DEEP = '/' + Array.from({ length: 40 }, (_, i) => 'wallpaper-scene-checkout-depth-' + i).join('/') + '/scene';
@@ -58,7 +59,9 @@ const LONGEST = (key) => `${key}_gpu.png.tmp${'1234567890'.slice(0, 5)}123456`.l
     if (!/cacheKeyFor\(LIVE_FRAME_KEY_VERSION, abs, mtime\)/.test(texts.frameStore)) out.push('抓帧键没走 cacheKeyFor');
     if (!/cacheKeyFor\('sa1', abs, mtime\)/.test(texts.sceneProbe)) out.push('场景音频键没走 cacheKeyFor');
     if (!/cacheKeyFor\('sv1', abs, mtime\)/.test(texts.sceneMedia)) out.push('场景视频键没走 cacheKeyFor');
-    if (/base64url/.test(texts.frameStore.replace(/^[\s\S]*?const LIVE_FRAME_KEY_VERSION = 'lf2';/, '').split('// <')[1] || '')) out.push('抓帧键仍出现 base64url');
+    const frameKeyCode = stripComments(
+      texts.frameStore.replace(/^[\s\S]*?const LIVE_FRAME_KEY_VERSION = 'lf2';/, ''));
+    if (/base64url/.test(frameKeyCode)) out.push('抓帧键仍出现 base64url');
     if (!/cacheKeyFor:\s*'boot:cacheKeyFor'/.test(texts.boot)) out.push('key 表未登记 boot:cacheKeyFor');
     return out;
   };
@@ -69,8 +72,9 @@ const LONGEST = (key) => `${key}_gpu.png.tmp${'1234567890'.slice(0, 5)}123456`.l
   const oldFrame = frameStore.replace(
     'return cacheKeyFor(LIVE_FRAME_KEY_VERSION, abs, mtime);',
     "return LIVE_FRAME_KEY_VERSION + '_' + Buffer.from(abs, 'utf8').toString('base64url') + '_' + Math.round(mtime);");
-  check('K5 negative control: the old base64url key construction is flagged',
-    violations({ ...texts, frameStore: oldFrame }).some((v) => /cacheKeyFor|base64url/.test(v)));
+  const oldViolations = violations({ ...texts, frameStore: oldFrame });
+  check('K5 negative control: the old base64url key construction is flagged as base64url',
+    oldViolations.some((v) => /base64url/.test(v)), oldViolations.join('；'));
 }
 
 // ⑤ 旧拼法在深路径下确实会超 NAME_MAX（证明这条守卫有牙，不是恒真）。

@@ -421,13 +421,20 @@
       onThemeColor(id, separate ? pol : "light", hex, separate);
     };
     const clearColor = (id) => {
-      if (separate && typeof onThemeColor === "function") onThemeColor(id, pol, "", true);
-      else if (typeof onThemeColorClear === "function") onThemeColorClear(id);
+      // 颜色角色在设置模型里是成对的；「重置」必须真正删掉这个角色，不能把静态
+      // fallback 色当自定义值写回（那会让按钮永远亮着、还固定住一套并非官方的颜色）。
+      // 分离模式下无法只删半对；整角色清除后由宿主官方令牌重新接管两侧。
+      if (typeof onThemeColorClear === "function") onThemeColorClear(id);
+      else if (separate && typeof onThemeColor === "function") onThemeColor(id, pol, "", true);
     };
     const resetGroup = () => {
       for (let i = 0; i < rows.length; i++) clearColor(rows[i].id);
     };
-    const hasAny = rows.some((r) => Boolean(readVal(r.id)));
+    const hasAny = rows.some((r) => {
+      const pair = sel.themeColors && sel.themeColors[r.id];
+      if (!pair) return false;
+      return (typeof pair.light === "string" && Boolean(pair.light)) || (typeof pair.dark === "string" && Boolean(pair.dark));
+    });
 
     return React.createElement("div", { className: "we-picker__section we-typo-card", key: "pmx-typo-colors" },
       React.createElement("div", { className: "we-picker__section-head" },

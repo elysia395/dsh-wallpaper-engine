@@ -305,7 +305,8 @@ function themeFollowOnWallpaper(sel, opts) {
   // 让位标记与排名只随**壁纸 id 变化**复位：同一张壁纸可能被重复评估（重挂 / 重校验 /
   // 设置变动），那种情况下若也复位，就等于在用户刚手动改完主题后立刻抢回来。
   const id = String((sel && sel.id) || "");
-  if (id !== themeFollowWallpaperId) {
+  const sameWallpaper = id === themeFollowWallpaperId;
+  if (!sameWallpaper) {
     themeFollowWallpaperId = id;
     if (!(opts && opts.fromSkinRestore)) {
       themeFollowYield = false;
@@ -314,8 +315,14 @@ function themeFollowOnWallpaper(sel, opts) {
   }
   const seq = ++themeFollowSeq;
   themeFollowPreviewVerdict = "";
-  themeFollowFrameVerdict = "";
   themeFollowLastLine = "";
+  // 同 id 重评只重新取预览色：已经采到的真实帧（rank 2）是更高质量的证据，不能被
+  // 初始化的 rank 1 预览覆盖。保留帧结论，只允许后续新的真实帧（rank 2）替换同档。
+  // 新壁纸或之前只有预览档时才清空排名，允许本张重新从预览开始。
+  if (!(sameWallpaper && themeFollowRank >= 2 && themeFollowFrameVerdict)) {
+    themeFollowFrameVerdict = "";
+    themeFollowRank = 0;
+  }
   const scheme = themeFollowSchemeColorOf(sel);
   if (scheme) {
     themeFollowSchemeProvided = true;           // 作者说了就用作者：图源结果一律不参与
@@ -385,7 +392,8 @@ function themeFollowAcceptImageVerdict(rgb, rank) {
   if (!themeFollowService || themeFollowYield || themeFollowSkinYielded()) return;
   if (themeFollowSchemeProvided) return;
   if (themeFollowWallpaperId !== String((typeof selection !== "undefined" && selection && selection.id) || "")) return;
-  if (rank <= themeFollowRank) return;
+  // 真实帧同档允许替换（更晚的帧可能已换画面）；预览 rank 1 永远不能降级覆盖帧 rank 2。
+  if (rank < themeFollowRank || (rank === themeFollowRank && rank < 2)) return;
   const verdict = themeFollowVerdict(rgb);
   if (!verdict) return;
   if (rank >= 2) themeFollowFrameVerdict = verdict; else themeFollowPreviewVerdict = verdict;

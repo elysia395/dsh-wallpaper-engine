@@ -48,17 +48,22 @@ function weNormalizeMount(prefix) {
  * @returns {string|null} null = 没有可用证据（交给下一个证据源）；
  *                        "" = 有证据但不可采信（明确按站点根处理）。
  */
-function weMountFromResources(resources) {
+function weMountFromResources(resources, origin) {
   if (!Array.isArray(resources)) return null;
   const found = new Set();
   for (const entry of resources) {
     const name = typeof entry === "string" ? entry : (entry && entry.name);
     if (!name) continue;
-    let pathname;
+    let parsed;
     try {
       // 相对名也要能解析：用一个不会被误认成真实主机的占位源。
-      pathname = new URL(String(name), "http://mount.invalid/").pathname;
+      const raw = String(name);
+      parsed = new URL(raw, "http://mount.invalid/");
+      // 绝对的跨源 CDN 资源也常带 /assets/ 或 /plugins/ 路径；它不是本应用挂载点的证据。
+      const absolute = /^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//");
+      if (origin && absolute && parsed.origin !== String(origin)) continue;
     } catch { continue; }
+    const pathname = parsed.pathname;
     const m = /^(.*)\/(?:assets|plugins)\/[^/]+$/.exec(pathname);
     if (m) found.add(weNormalizeMount(m[1]));
   }
@@ -125,7 +130,7 @@ function weAppMount(env) {
   const e = env || {};
   const forced = weMountOverride(e.search);
   if (forced !== null) return forced;
-  const fromResources = weMountFromResources(e.resources);
+  const fromResources = weMountFromResources(e.resources, e.origin);
   if (fromResources !== null) return fromResources;
   return weMountFromBaseURI(e.baseURI, e.origin);
 }

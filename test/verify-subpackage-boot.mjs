@@ -327,12 +327,12 @@ const synthHost = (over) => {
       schema: Object.freeze({
         isFontSetId: () => false, sanitizeFontset: (v) => v,
         FONTSET_MIGRATED_ID: 'migrated', FONTSET_SCHEMA_TAG: 'tag', systemFontKeyOf: () => 'k',
-        clampNum: (v) => v,
+        clampNum: (v) => v, uploadLimitOf: () => ({ maxBytes: 0 }), uploadLimitIsDefault: () => true,
         parseUserPropDefs: () => [], entryDirPrefix: () => '', filterKnownOverrides: () => ({}),
         extractSceneVideoFromDir: () => null, extractSceneVideoFromPkgFile: () => null,
         isX11CandidateEnv: () => false, createX11Adapter: () => ({ poll: async () => null, start: async () => {}, stop: () => {}, onChange: () => {} }),
       }),
-      http: Object.freeze({ sendJson: () => true, bodyReader: () => ({}) }),
+      http: Object.freeze({ sendJson: () => true, bodyReader: () => ({}), CONTROL_JSON_MAX_BYTES: 64 * 1024 }),
       get apply() { return Object.freeze(Object.fromEntries(APPLY_KEYS.map((k) => [k, { key: k }]))); },
     }),
     provideSubpackageHost: (ctx) => {

@@ -18,7 +18,7 @@
  */
 import { spawn } from 'node:child_process';
 import {
-  PROTOCOL_VERSION, BANDS, SPECTRUM_INTERVAL_MS, CALL_TIMEOUT_MS, BOOT_CALL_TIMEOUT_MS,
+  PROTOCOL_VERSION, BANDS, SPECTRUM_INTERVAL_MS, CALL_TIMEOUT_MS,
   SPAWN_TIMEOUT_MS, bootCallTimeoutMs, POSTURES, postureOrder, KILL_GRACE_MS, MAX_RESTARTS,
   RESTART_WINDOW_MS, STATUS_REFRESH_MS, IDLE_STOP_MS, stateCode, MEDIA_CONTROL_ACTIONS,
   CONTROL_TIMEOUT_MS, bootAttemptBudgets, bridgeServeArgs,
@@ -325,6 +325,13 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
           lastStderr = '';
           try {
             const p = await spawnChild(posture);
+            // stop() 可能落在等待 'spawn' 的窗口里：那时 hardStop 看不到 child，杀不到
+            // 尚未赋值的进程；返回后必须立刻复查并自行收掉，不能把这个子进程接活。
+            if (stopping || fatal) {
+              try { if (p.pid !== undefined) p.kill('SIGKILL'); } catch { /* ignore */ }
+              attempts.push({ posture, skipped: '等待 spawn 期间已停止' });
+              break;
+            }
             child = p;
             asleep = false;
             attach(p);
@@ -411,6 +418,15 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
           via: spawnVia || last.posture || '', stderr: lastStderr.slice(0, 200), stdout: lastStdout.slice(0, 200),
           attempts: attempts.map((a) => ({ posture: a.posture, ms: a.ms || 0, ok: Boolean(a.ok), alive: a.alive })),
         });
+        // 首次启动、崩溃后的定时重启、空闲后的 touch() 唤醒都会走这里。此前失败只返回 false：
+        // backend 在空闲失败后仍把 bridge 当 selected（useBridge=true/fatal 仍为空），而 asleep
+        // 已被 touch 清零，后续请求永远不再尝试启动，只会一直读旧快照。失败的启动必须终结
+        // 本次会话的 bridge 选择并通知上层回落 legacy，不能留下一个没有唤醒路径的死后端。
+        // booting 是单飞 Promise；失败只可能是首次启动/重启/唤醒的终态，fatal 只从空置一次。
+        // eslint-disable-next-line require-atomic-updates
+        fatal = `中间件启动失败（${lastError || '未知错误'}），本次会话改用内置实现`;
+        diag('media-fatal', { reason: fatal.slice(0, 200) });
+        if (typeof onFatal === 'function') { try { onFatal(fatal); } catch { /* ignore */ } }
         hardStop();
         return false;
       } finally {
@@ -486,8 +502,8 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
     /** 启动并握手。resolve(false) = 起不来（含 spawn 失败/协议不符/超时）。 */
     async start(opts = {}) {
       if (started) return booted;
+      if (stopping) return false;
       started = true;
-      stopping = false;
       Object.assign(optsRef, {
         audio: opts.audio !== false,
         mock: opts.mock === true || process.env.DSH_WE_MEDIA_PROVIDER === 'mock',
@@ -558,6 +574,10 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
       const mapped = MEDIA_CONTROL_ACTIONS[action];
       if (!mapped) return { ok: false, error: 'unknown-action' };
       touch();
+      if (booting) {
+        try { await booting; } catch { /* fall through to explicit not-ready */ }
+      }
+      if (!(child && booted && !fatal)) return { ok: false, error: lastError || '中间件未运行' };
       try {
         const report = await call('control', { action: mapped }, CONTROL_TIMEOUT_MS);
         if (report && report.now) applySnapshot(report.now, Date.now());

@@ -9,8 +9,10 @@
  *（它由 CI 的 build 幂等与 client-sync 守卫看着，见 test/verify-package-publish.mjs ⑦）。
  *
  * Runs the client build when the source is present (a dev checkout / publishing
- * workstation), and is a silent no-op otherwise (a published tarball, where `src/` is
- * excluded from `files` and `lib/client.js` is pre-built).
+ * workstation). Only the published-package shape (no `src/` tree or checkout marker,
+ * no build script, and the pre-built `lib/client.js` present) may skip the build;
+ * a partial source checkout or a missing pre-built artifact fails closed instead of
+ * silently succeeding.
  *
  * **只挂主包，不给子包各挂一份 `prepack`（ADR-0014（子包契约） §7.2 的决定）**：子包的浏览器半边
  * （`packages/<pkg>/lib/client.<pkg>.js`）由**同一个**构建器在根 `pack` 时一并产出，产物随
@@ -25,14 +27,30 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const hasSource = existsSync(resolve(root, 'src', 'client.js')) &&
-  existsSync(resolve(root, 'scripts', 'build-client.mjs'));
+const sourceEntry = resolve(root, 'src', 'client.js');
+const buildScript = resolve(root, 'scripts', 'build-client.mjs');
+const clientArtifact = resolve(root, 'lib', 'client.js');
+const hasSourceEntry = existsSync(sourceEntry);
+const hasBuildScript = existsSync(buildScript);
+const hasDevMarker = existsSync(resolve(root, 'src')) || existsSync(resolve(root, '.git'));
 
-if (hasSource) {
-  const r = spawnSync(process.execPath, [resolve(root, 'scripts', 'build-client.mjs')], {
+if (hasDevMarker || hasSourceEntry || hasBuildScript) {
+  if (!hasSourceEntry || !hasBuildScript) {
+    console.error('prepare: incomplete client source checkout — both src/client.js and scripts/build-client.mjs are required; refusing to skip the build');
+    process.exit(1);
+  }
+  const r = spawnSync(process.execPath, [buildScript], {
     cwd: root, stdio: 'inherit',
   });
+  if (r.status === 0 && !existsSync(clientArtifact)) {
+    console.error('prepare: build exited 0 but lib/client.js is missing');
+    process.exit(1);
+  }
   process.exit(r.status ?? 1);
+}
+if (!existsSync(clientArtifact)) {
+  console.error('prepare: no client source and no prebuilt lib/client.js — refusing to skip the build');
+  process.exit(1);
 }
 // 同样的理由（见 build-client.mjs 末尾）：这条信息会被带进 `npm pack` / `npm publish` 的 stdout，
 // 而 `--json` 要求那里只有 JSON。

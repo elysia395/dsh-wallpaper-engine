@@ -811,8 +811,8 @@ export async function runPanelHarness(c) {
         ? gate.ok === false && gate.overEdge === true && gate.overBytes === false : gate.ok === false;
     };
     const mdatMutText = aiText.replace(
-      'const AVATAR_AVIF_HEAD_BYTES = AVATAR_IMPORT_MAX_BYTES;',
-      'const AVATAR_AVIF_HEAD_BYTES = AVATAR_BITMAP_HEAD_BYTES;');
+      'const AVATAR_RELAXED_HEAD_BYTES = AVATAR_IMPORT_MAX_BYTES;',
+      'const AVATAR_RELAXED_HEAD_BYTES = AVATAR_BITMAP_HEAD_BYTES;');
     const mdatMutDir = join(root, '.test-cache', 'avif-mdat-mutant');
     mkdirSync(mdatMutDir, { recursive: true });
     const mdatMutFile = join(mdatMutDir, 'avatar-import-mutated.mjs');

@@ -4,7 +4,7 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path';
 /**
  * 安全的只读包内静态资源响应器（脱离主包 `apply:serveFile` 运行，确保单行独立启停时也可出图）。
  */
-export function servePackageAsset({ req, res, absPath, contentType, headOnly, cacheControl }) {
+export function servePackageAsset({ req, res, absPath, contentType, headOnly, cacheControl = undefined }) {
   let st;
   try {
     st = statSync(absPath);

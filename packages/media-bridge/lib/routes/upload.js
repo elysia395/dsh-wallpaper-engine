@@ -187,8 +187,7 @@ export function registerUploadRoutes(webServer, c) {
       let tmpCleaned = false; // 防重复清理
       const cleanupTmp = () => {
         if (tmpCleaned) return;
-        tmpCleaned = true;
-        try { unlinkSync(tmpAbs); } catch { /* ignore */ }
+        try { unlinkSync(tmpAbs); tmpCleaned = true; } catch (e) { if (e && e.code === 'ENOENT') tmpCleaned = true; }
       };
       const fail = (code, payload) => {
         if (failed) return;
@@ -208,7 +207,6 @@ export function registerUploadRoutes(webServer, c) {
         if (completed || failed) return;
         failed = true;
         try { ws.destroy(); } catch { /* ignore */ } // 'close' 里 cleanupTmp
-        cleanupTmp();
       });
       // 60s 无数据即超时（见 armBodyIdleTimeout）。
       armBodyIdleTimeout(req, () => fail(408, { error: 'request timeout' }));
@@ -481,7 +479,7 @@ export function registerUploadRoutes(webServer, c) {
             res.end(JSON.stringify(result));
           },
           (err) => {
-            res.statusCode = 500;
+            res.statusCode = Number.isInteger(err && err.statusCode) ? err.statusCode : 500;
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.end(JSON.stringify({ error: String(err && err.message ? err.message : err) }));
           },

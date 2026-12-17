@@ -118,7 +118,16 @@ function installFocusHandback() {
       return;
     }
     if (now - state.lastAt > STALE_MS) { state.skipped += 1; return; }
-    if (now - state.lastHandBackAt < MIN_GAP_MS) { state.skipped += 1; return; }
+    if (now - state.lastHandBackAt < MIN_GAP_MS) {
+      state.skipped += 1;
+      // 冷却期里再次被夺焦也要补交；不能直接返回让焦点永久留在壁纸 iframe。
+      if (retryTimer === null) {
+        state.retrying = true;
+        retryTimer = setTimeout(() => { retryTimer = null; state.retrying = false; handBack(); },
+          Math.max(state.lastHandBackAt + MIN_GAP_MS - now, 0) + 1);
+      }
+      return;
+    }
     if (!el.isConnected) { state.skipped += 1; return; }
     state.lastHandBackAt = now;
     state.handbacks += 1;

@@ -44,6 +44,7 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
   let booting = null;
   let sup = null;
   let legacy = null;
+  let stopped = false;
   const optsRef = { audio: true };
   const forceLegacy = String(process.env.DSH_WE_MEDIA_LEGACY || '').trim() === '1';
 
@@ -53,14 +54,19 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
     return legacy;
   }
 
-  /** 当前真正在供数的后端（中间件没就绪/已判死时都落到内置实现）。 */
+  /** 已选用中间件且未被判死；空闲休眠不算判死，由 supervisor 的取数 API 自动唤醒。 */
+  function bridgeSelected() {
+    return Boolean(!stopped && useBridge && sup && !sup.fatalReason());
+  }
+
+  /** 当前真正在供数的后端（中间件没选上/已判死时落到内置实现）。 */
   function active() {
-    if (useBridge && sup && sup.ready()) return sup;
+    if (bridgeSelected()) return sup;
     return legacyBackend();
   }
 
   function fallBackTo(reason) {
-    if (fallback) return;
+    if (stopped || fallback) return;
     fallback = reason || '中间件不可用';
     useBridge = false;
     note = '';
@@ -74,6 +80,7 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
     booting = (async () => {
       note = '正在准备系统媒体中间件…';
       const prov = await provisionMediaBridge({ dataDir, log });
+      if (stopped) return;
       if (!prov.path) { fallBackTo(prov.error || '中间件产物不可用'); return; }
       sup = createBridgeSupervisor({
         binPath: prov.path,
@@ -83,12 +90,13 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
         onFatal: (why) => fallBackTo(why),
       });
       const ok = await sup.start({ audio: optsRef.audio });
+      if (stopped) { try { sup.stop(); } catch { /* ignore */ } return; }
       if (!ok) { fallBackTo(sup.lastError() || '中间件启动失败'); return; }
       useBridge = true;
       note = '';
       log(`媒体数据源：系统媒体中间件（${prov.source}${prov.tag ? ', ' + prov.tag : ''}）`, 'info');
     })().catch((err) => {
-      fallBackTo('中间件准备出错：' + String(err && err.message ? err.message : err));
+      if (!stopped) fallBackTo('中间件准备出错：' + String(err && err.message ? err.message : err));
     }).finally(() => { booting = null; });
     return booting;
   }
@@ -96,7 +104,7 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
   return {
     /** 懒启动（由路由第一次被访问时触发；重复调用无副作用）。 */
     start(opts = {}) {
-      if (started) return;
+      if (started || stopped) return;
       started = true;
       Object.assign(optsRef, { audio: opts.audio !== false });
       if (forceLegacy) {
@@ -108,6 +116,7 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
       bootBridge();
     },
     stop() {
+      stopped = true;
       try { if (sup) sup.stop(); } catch { /* ignore */ }
       try { if (legacy) legacy.stop(); } catch { /* ignore */ }
     },
@@ -124,11 +133,11 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
      * 返回值一律是 `{ ok, … }`（不抛），路由按它决定状态码。
      */
     async control(action) {
-      if (useBridge && sup && sup.ready()) return sup.control(action);
+      if (bridgeSelected()) return sup.control(action);
       return { ok: false, error: fallback ? 'control-unsupported' : 'media-backend-not-ready' };
     },
     status() {
-      const live = useBridge && sup && sup.ready();
+      const live = bridgeSelected();
       const st = active().status();
       return {
         ...st,
@@ -138,7 +147,7 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
       };
     },
     /** 当前是否中间件在供数（自检与设置界面用）。 */
-    usingBridge: () => Boolean(useBridge && sup && sup.ready()),
+    usingBridge: () => bridgeSelected(),
     bridgeInfo: () => (sup ? sup.info() : null),
   };
 }

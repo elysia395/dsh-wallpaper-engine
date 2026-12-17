@@ -73,6 +73,9 @@ function freshFile(label, body = 'IMAGE') {
 
 function sleep(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
 
+/** 发布校验只认有内容、以 JPEG SOI 开头的文件；替身产出也必须是「像样的 JPEG」。 */
+const JPEG_BYTES = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+
 /** ffmpeg 替身：记录 spawn 时刻、源图路径与输出路径，可配置延迟/抛出。
  *  ⚠️ spawn 时 args 末位是 **tmp 输出路径**（成功后才 rename 成 imageThumbPath），
  *  所以"谁先派发"要从 `-i` 后面的源图路径认，不能拿 imageThumbPath 去比对。 */
@@ -83,7 +86,7 @@ function makeSpawn({ delayMs = 0, behavior = 'ok' } = {}) {
     if (behavior === 'throw-always') throw new Error('ffmpeg boom');
     if (behavior === 'throw-first' && calls.length === 1) throw new Error('ffmpeg boom');
     if (delayMs) await sleep(delayMs);
-    writeFileSync(args[args.length - 1], 'JPEG');
+    writeFileSync(args[args.length - 1], JPEG_BYTES);
   };
   return { spawnFfmpeg, calls };
 }
@@ -98,7 +101,7 @@ function makePeakSpawn(delayMs) {
     peak = Math.max(peak, active);
     calls.push({ out: args[args.length - 1], at: Date.now() });
     await sleep(delayMs);
-    writeFileSync(args[args.length - 1], 'JPEG');
+    writeFileSync(args[args.length - 1], JPEG_BYTES);
     active -= 1;
   };
   return { spawnFfmpeg, calls, peak: () => peak };
@@ -240,7 +243,7 @@ async function judgeWarmSkipsHot({ factory } = {}) {
   const kit = kitFor(dir, spawnFfmpeg, factory);
   const hot = freshFile('f-hot-src');
   const cold = freshFile('f-cold-src');
-  writeFileSync(kit.imageThumbPath(hot), 'JPEG'); // 手工造一张已热缩略图
+  writeFileSync(kit.imageThumbPath(hot), JPEG_BYTES); // 手工造一张已热缩略图
   const made = await kit.warmImagePreviews([hot, cold], () => {});
   // 返回值是**真生成**张数：已热那张 existsSync 短路（不 spawn、不计数），只有冷的那张进 ffmpeg。
   return { ok: made === 1 && calls.length === 1, detail: `generated=${made} spawn=${calls.length}（已热命中不占 ffmpeg、不计生成）` };
@@ -252,7 +255,7 @@ async function judgeWarmHotDoesNotSleep({ factory } = {}) {
   const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
   const kit = kitFor(dir, spawnFfmpeg, factory);
   const srcs = [1, 2, 3, 4].map((n) => freshFile(`f2-src${n}`));
-  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), 'JPEG'); // 全部已热
+  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), JPEG_BYTES); // 全部已热
   const t0 = Date.now();
   const made = await kit.warmImagePreviews(srcs, () => {});
   const ms = Date.now() - t0;
@@ -396,7 +399,7 @@ function thumbFiles(kit) {
 function makeHotInventory(kit, label) {
   const srcs = [];
   for (let i = 0; i < BIG_INVENTORY; i += 1) srcs.push(freshFile(`${label}-src${i}`));
-  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), 'JPEG');
+  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), JPEG_BYTES);
   return srcs;
 }
 
@@ -463,7 +466,7 @@ async function judgeProtectedBeatsLru({ factory } = {}) {
   const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
   const kit = kitFor(dir, spawnFfmpeg, factory);
   const srcs = [freshFile('l-protect-a'), freshFile('l-protect-b')];
-  for (const s of srcs) writeFileSync(kit.imageThumbPath(s), 'JPEG');
+  for (const s of srcs) writeFileSync(kit.imageThumbPath(s), JPEG_BYTES);
   const protectedName = basename(kit.imageThumbPath(srcs[0]));
   utimesSync(kit.imageThumbPath(srcs[0]), STALE_MTIME, STALE_MTIME); // 清单内最旧
   await kit.warmImagePreviews(srcs, () => {}); // 全热：只记录保护集合，0 spawn
@@ -610,14 +613,14 @@ section('E. 失败静默');
 // 只让内层 rethrow 时 warm 的 .catch 仍接住。两层都拆掉，"单张失败上抛打断整轮"才真正发生。
 await pair('E 单张失败不抛、不打断整轮', judgeWarmToleratesFailure, 'warm-throws', [
   ['const out = await ensureImagePreview(abs, { warm: true }).catch(() => null);', 'const out = await ensureImagePreview(abs, { warm: true });'],
-  ['      } catch {\n        try { unlinkSync(tmp); } catch { /* ignore */ }\n        return null;\n      } finally {',
+  ['      } catch {\n        if (ff !== undefined) markThumbFailure(out);\n        if (tmp) { try { unlinkSync(tmp); } catch { /* ignore */ } }\n        return null;\n      } finally {',
     '      } catch (e) {\n        throw e;\n      } finally {'],
 ]);
 
 section('F. 已热条目短路');
 await pair('F 已热缩略图不 spawn、不计生成（existsSync 短路）', judgeWarmSkipsHot, 'no-hot-skip',
-  [['if (existsSync(out)) return out;\n', ''],
-   ['if (existsSync(out)) return out; // 排队期间同键的兄弟已经产出\n', '']]);
+  [['if (existsSync(out) && isUsableThumbFile(out)) return out;\n', ''],
+   ['if (existsSync(out) && isUsableThumbFile(out)) return out;\n', '']]);
 
 section('F2. 全热一轮：0 生成、不呼吸（#473 评审修复）');
 await pair('F2 全热一轮不计数、不睡呼吸间隔', judgeWarmHotDoesNotSleep, 'hot-gap',
@@ -737,6 +740,60 @@ section('L-env. 显式 DSH_WE_PREVIEW_WARM_MAX 覆盖语义（N 截断 / 0 不�
   const unsetMade = await unsetKit.warmImagePreviews(unsetSrcs, () => {});
   check('L-env 未设置 DSH_WE_PREVIEW_WARM_MAX：默认不设限（与库存对齐），3 张全预热',
     unsetMade === 3 && unsetSpawn.calls.length === 3, `made=${unsetMade} spawn=${unsetSpawn.calls.length}`);
+}
+
+section('L. 发布前校验 / 唯一临时名 / 失败短 TTL 负缓存');
+{
+  const dir = freshDir('l-validation');
+  const calls = [];
+  let good = false;
+  const kit = kitFor(dir, async (ff, args) => {
+    const tmp = args[args.length - 1];
+    calls.push(tmp);
+    if (!good) writeFileSync(tmp, Buffer.alloc(0)); // ffmpeg 退出 0 但产出 0 字节
+    else writeFileSync(tmp, JPEG_BYTES);
+  });
+  const src = freshFile('l-src');
+  const out = kit.imageThumbPath(src);
+  const first = await kit.ensureImagePreview(src);
+  const second = await kit.ensureImagePreview(src);
+  const failedTmp = calls[0];
+  const noBadPublish = first === null && second === null && calls.length === 1
+    && !existsSync(out) && typeof failedTmp === 'string'
+    && failedTmp !== out + '.tmp' + process.pid
+    && readdirSync(dir).every((n) => !n.includes('.tmp'));
+  check('L1 无效/0 字节产出不发布；失败进短 TTL 负缓存（TTL 内不再 spawn），临时名非旧 pid 固定名',
+    noBadPublish, `first=${first} second=${second} calls=${calls.length} outExists=${existsSync(out)} tmp=${failedTmp}`);
+  const realNow = Date.now;
+  good = true;
+  let third;
+  try {
+    Date.now = () => realNow() + kit.IMAGE_PREVIEW_FAILURE_TTL_MS + 1;
+    third = await kit.ensureImagePreview(src);
+  } finally { Date.now = realNow; }
+  const fourth = await kit.ensureImagePreview(src);
+  check('L2 TTL 过期后重试成功并发布；随后命中缓存，两次临时名不同',
+    third === out && fourth === out && calls.length === 2 && existsSync(out)
+      && calls[0] !== calls[1] && isJpegPrefix(out),
+    `third=${third} fourth=${fourth} calls=${calls.length}`);
+  // 既有正式缓存若是 0 字节残片，同样不能走 existsSync 快路径永久命中；应重新生成并覆盖。
+  const src2 = freshFile('l-src2');
+  const out2 = kit.imageThumbPath(src2);
+  writeFileSync(out2, Buffer.alloc(0));
+  const repaired = await kit.ensureImagePreview(src2);
+  check('L3 已存在的 0 字节正式残片不被当热缓存；重新生成后内容有效',
+    repaired === out2 && calls.length === 3 && isJpegPrefix(out2), `repaired=${repaired} calls=${calls.length}`);
+  check('L4 单张任务预算已从 60s 缩短（默认 < 60s），失败 TTL 为非零短窗口',
+    kit.IMAGE_PREVIEW_JOB_TIMEOUT_MS > 0 && kit.IMAGE_PREVIEW_JOB_TIMEOUT_MS < 60000
+      && kit.IMAGE_PREVIEW_FAILURE_TTL_MS > 0 && kit.IMAGE_PREVIEW_FAILURE_TTL_MS <= 60000,
+    `timeout=${kit.IMAGE_PREVIEW_JOB_TIMEOUT_MS} ttl=${kit.IMAGE_PREVIEW_FAILURE_TTL_MS}`);
+}
+
+function isJpegPrefix(p) {
+  try {
+    const b = readFileSync(p);
+    return b.length >= 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  } catch { return false; }
 }
 
 console.log(`\nIMAGE PREVIEW WARM CHECKS ${stats.failed === 0 ? 'PASSED' : 'FAILED'} — ${stats.passed} passed, ${stats.failed} failed (变异体 ${mutants})`);

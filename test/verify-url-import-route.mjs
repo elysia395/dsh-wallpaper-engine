@@ -171,6 +171,7 @@ async function boot(remote, opts = {}) {
 
 /** 判据体：正/负共用。`boot` 可被换成变异体版本。 */
 async function judge(remote, bootFn = boot) {
+  remote.state.mode = 'ok';
   const app = await bootFn(remote);
   const out = {};
   try {
@@ -265,13 +266,17 @@ section('A–G. url-import 路由行为');
       return file;
     };
 
-    // 负对照 1：去掉「重复 add 复用既有条目」
-    const noDedupe = mutate(src,
+    // 负对照 1：去掉「重复 add 复用既有条目」—— 下载前后两处 findExisting 都必须中和，
+    // 否则下载后的 raced 复查仍会返回 duplicate:true，变异体只是空操作。
+    const noDedupe = mutate(mutate(src,
       '      const existing = findExisting(meta, kind, url);',
-      '      const existing = null;');
+      '      const existing = null;'),
+      '      const raced = findExisting(latest, kind, url);',
+      '      const raced = null;');
     const p1 = writeMutant('no-dedupe', noDedupe);
     const mut1 = await judge(remote, (r) => boot(r, { file: p1 }));
-    check('负对照（去掉重复 add 复用）必须判红', mut1.ok === false, '变异体读数：' + mut1.detail);
+    check('负对照（去掉重复 add 复用）必须判红，且 dedupe 字段翻红',
+      mut1.ok === false && JSON.parse(mut1.detail).dedupe === false, '变异体读数：' + mut1.detail);
 
     // 负对照 2：失败时也覆盖旧图（刷新前先写一张空图）
     const overwrite = mutate(src,
@@ -279,7 +284,8 @@ section('A–G. url-import 路由行为');
       "      writeImage(dir, id, 'png', Buffer.alloc(0));\n      const picked = await download(entry.source.kind, entry.source.url, entry.source.market);");
     const p2 = writeMutant('overwrite', overwrite);
     const mut2 = await judge(remote, (r) => boot(r, { file: p2 }));
-    check('负对照（失败也写盘）必须判红', mut2.ok === false, '变异体读数：' + mut2.detail);
+    check('负对照（失败也写盘）必须判红，且 keepOldOnFailure 字段翻红',
+      mut2.ok === false && JSON.parse(mut2.detail).keepOldOnFailure === false, '变异体读数：' + mut2.detail);
 
     // 负对照 3：并发不设 inflight 锁
     const noLock = mutate(src,
@@ -287,7 +293,8 @@ section('A–G. url-import 路由行为');
       '    // lock removed');
     const p3 = writeMutant('no-lock', noLock);
     const mut3 = await judge(remote, (r) => boot(r, { file: p3 }));
-    check('负对照（去掉 inflight 锁）必须判红', mut3.ok === false, '变异体读数：' + mut3.detail);
+    check('负对照（去掉 inflight 锁）必须判红，且 concurrent 字段翻红',
+      mut3.ok === false && JSON.parse(mut3.detail).concurrent === false, '变异体读数：' + mut3.detail);
   } finally {
     dns.promises.lookup = realLookup;
     remote.close();
