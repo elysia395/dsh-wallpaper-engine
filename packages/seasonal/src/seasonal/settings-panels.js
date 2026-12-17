@@ -10,6 +10,9 @@
 let seasonalSettingsCardMounts = 0;
 
 function SeasonalSettingsCard(props) {
+  // 关闭功能会停掉屋檐重型运行时；设置卡仍留在主 React 树里显示“已关闭”态，
+  // 必须像灵宠设置卡一样自行保证样式在场，否则运行时的 removeSeasonalCss 会把卡片底色一起带走。
+  if (typeof ensureSeasonalCss === "function") ensureSeasonalCss();
   seasonalUseLocaleRevision();
   const compact = Boolean(props && props.compact);
   const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);

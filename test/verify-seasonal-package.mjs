@@ -154,6 +154,9 @@ const seasonalSettingsSrc = readFileSync(new URL('../packages/seasonal/src/seaso
 const seasonalSettingsClasses = [...new Set([...seasonalSettingsSrc.matchAll(/(?<![\w-])we-pmx-seasonal-[a-z0-9-]+/g)].map((m) => m[0]))];
 assert.ok(seasonalSettingsClasses.length >= 40 && seasonalSettingsClasses.every((name) => cssSrc.includes('.' + name)),
   '清理快捷键浮窗专用 CSS 时不得误删仍被设置卡使用的共享样式（含节日彩蛋范围分段控件）');
+assert.ok(seasonalSettingsSrc.includes('if (typeof ensureSeasonalCss === "function") ensureSeasonalCss();')
+  && seasonalSettingsSrc.indexOf('ensureSeasonalCss') < seasonalSettingsSrc.indexOf('return React.createElement("section"'),
+  '季节设置卡渲染前必须自保 CSS：关闭功能停运行时移除样式后，“已关闭”态设置卡仍应保有分组底色');
 // 真实上下文占用来自宿主 ContextMeter 的纯百分比按钮，不是 composer.dock 的 activity / usage 统计药丸。
 {
   const parserStart = seasonalClientSrc.indexOf('function parseSeasonalContextPercentText');
