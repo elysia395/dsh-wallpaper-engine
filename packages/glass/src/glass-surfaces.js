@@ -48,6 +48,13 @@ const WE_VISIBLE_GATE_MS = 1500;
 // 闸内那一轮的延迟上限：requestIdleCallback 拿不到空闲就按这个超时兜底，
 // 再由窗口结束时的定时器（WE_VISIBLE_GATE_MS）补最后一个保险。
 const WE_VISIBLE_IDLE_MS = 500;
+// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）的合并窗口。
+// 这些事件全局 capture 监听，宿主里大量与玻璃面无关的过渡（消息淡入、悬停反馈）都会触发；
+// 每个事件都排一轮表面刷新（沿候选面祖先链量几何）会把挂机时的刷新频率抬到次/秒量级。
+// 窗口内首个事件仍立即排一轮（下一帧 refresh 能读到 getAnimations 的 running ⇒ 进入
+// moving 逐帧跟随，不牺牲侧栏开合等实时效果）；窗口内重复事件只留一个尾随定时器，
+// 到窗口结束合并补一轮（与已有 frame / timer 去重）。跟随循环的续帧不走这个入口。
+const WE_ANIMATION_COALESCE_MS = 500;
 // 无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
 // 生效：resolver 判这块面无法安全玻璃化（退回原生）时，给它一个本插件自己的稳定
 // 锚点，CSS 侧据此补实底 —— 否则这类面是「半透明且没有霜」，背后内容直接透上来。
@@ -573,7 +580,8 @@ function syncGlassSurfacesCore(selection) {
     for (const node of document.querySelectorAll('[data-we-left-sidebar-solid]')) node.removeAttribute('data-we-left-sidebar-solid');
     for (const node of document.querySelectorAll('[data-we-layout-runtime]')) node.removeAttribute('data-we-layout-runtime');
     state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null,
-      frame: null, timer: 0, cosmeticTimer: 0, scrollTimer: 0, gateTimer: 0, idleHandle: 0, gateDone: false, dirty: false,
+      frame: null, timer: 0, cosmeticTimer: 0, scrollTimer: 0, animationTimer: 0, gateTimer: 0, idleHandle: 0,
+      lastAnimationScheduleAt: Number.NEGATIVE_INFINITY, gateDone: false, dirty: false,
       geomDirty: false, needsVerify: false, resumeForce: false, resumeSkipped: 0,
       nodeCount: 0, viewport: null, surfaceSignature: "", lastRefreshAt: 0, visibleAt: 0,
       moving: false, followFrames: 0, listeners: [] };
@@ -652,6 +660,29 @@ function syncGlassSurfacesCore(selection) {
       }
       state.frame = win.requestAnimationFrame(() => { state.frame = null; weSurfaceRefresh(state); });
     };
+    // 动画 / 过渡事件入口：500ms 合并窗口（见 WE_ANIMATION_COALESCE_MS）。
+    // · 窗口外（含首次）⇒ 立即走 schedule()：下一帧 refresh 能读到 getAnimations 的
+    //   running，进而进入 moving 逐帧跟随（侧栏开合等实时效果不降级）。
+    // · 窗口内重复事件 ⇒ 不逐个排轮，只留一个尾随定时器；到窗口结束合并补一轮，
+    //   并把它作为下一个窗口的起点（持续事件流最多每 500ms 一轮）。
+    // 单个孤立事件没有窗口内重复 ⇒ 不会多出尾随刷新；跟随循环的续帧走 schedule()，不经过这里。
+    state.scheduleAnimation = () => {
+      if (state !== weSurfaceRuntime || state.doc.hidden) return;
+      const now = nowMs();
+      const since = now - state.lastAnimationScheduleAt;
+      if (since < WE_ANIMATION_COALESCE_MS) {
+        if (state.animationTimer) return;
+        state.animationTimer = win.setTimeout(() => {
+          state.animationTimer = 0;
+          if (state !== weSurfaceRuntime || state.doc.hidden) return;
+          state.lastAnimationScheduleAt = nowMs();
+          state.schedule();
+        }, WE_ANIMATION_COALESCE_MS - since);
+        return;
+      }
+      state.lastAnimationScheduleAt = now;
+      state.schedule();
+    };
     // 只有**真的改了几何/结构**的入口才记脏（resize / 滚动 / 观察者 / mutation）。
     // 动画起落只是"可能要跟帧"的信号，不记脏 —— 否则回到可见后页面里随便一个 CSS 过渡
     // 起落都会把闸内那一轮从"跳过"变成一次 0.6–0.8s 的全文档布局（实测就是这么回退的）。
@@ -722,7 +753,7 @@ function syncGlassSurfacesCore(selection) {
       }, 150);
     }, { capture: true, passive: true });
     for (const event of ["transitionrun", "transitionend", "animationstart", "animationend"])
-      listen(win, event, state.schedule, { capture: true, passive: true });
+      listen(win, event, state.scheduleAnimation, { capture: true, passive: true });
     listen(document, "visibilitychange", () => {
       if (document.hidden) {
         if (state.frame !== null) win.cancelAnimationFrame(state.frame);
@@ -730,6 +761,8 @@ function syncGlassSurfacesCore(selection) {
         if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
         if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
         if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
+        if (state.animationTimer) { win.clearTimeout(state.animationTimer); state.animationTimer = 0; }
+        state.lastAnimationScheduleAt = Number.NEGATIVE_INFINITY;
         clearGate();
         state.gateDone = false;
         // 隐藏时**不再拆装饰根、不摘标记、不断开 ResizeObserver**。
@@ -767,6 +800,7 @@ function syncGlassSurfacesCore(selection) {
   if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
   if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
   if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
+  if (state.animationTimer) { win.clearTimeout(state.animationTimer); state.animationTimer = 0; }
   clearGateTimers(state);
   weSurfaceRefresh(state);
 }
@@ -795,8 +829,10 @@ function disposeSurfaceState(state) {
   try { if (state.timer) (state.win || window).clearTimeout(state.timer); } catch { /* ignore */ }
   try { if (state.cosmeticTimer) (state.win || window).clearTimeout(state.cosmeticTimer); } catch { /* ignore */ }
   try { if (state.scrollTimer) (state.win || window).clearTimeout(state.scrollTimer); } catch { /* ignore */ }
+  try { if (state.animationTimer) (state.win || window).clearTimeout(state.animationTimer); } catch { /* ignore */ }
   clearGateTimers(state);
   state.timer = 0; state.cosmeticTimer = 0; state.scrollTimer = 0;
+  state.animationTimer = 0; state.lastAnimationScheduleAt = Number.NEGATIVE_INFINITY;
   try { if (state.doc[WE_SURFACE_RUNTIME_KEY] === state) delete state.doc[WE_SURFACE_RUNTIME_KEY]; } catch { /* ignore */ }
   if (state.frame !== null && state.win) state.win.cancelAnimationFrame(state.frame);
   try { state.mutations.disconnect(); } catch { /* ignore */ }

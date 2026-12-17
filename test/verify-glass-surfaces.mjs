@@ -2626,20 +2626,50 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       if (!listeners.has(name)) listeners.set(name, []);
       listeners.get(name).push(cb);
     };
+    // #532 S3-1：可控时钟 + 定时器队列（仅在 opts.clock 时启用，旧断言行为不变）。
+    // 动画合并窗口要在同一进程里"快进 500ms"来断言合并次数，不能真等。
+    const roObserved = [], roUnobserved = [];
+    let roDisconnected = 0, rafCount = 0, timerSeq = 0;
+    let now = 0;
+    const timers = new Map();
+    const clock = opts.clock ? {
+      now: () => now,
+      advance: (ms) => {
+        const target = now + Math.max(0, Number(ms) || 0);
+        for (let guard = 0; guard < 10000; guard += 1) {
+          let pick = 0, due = Infinity;
+          for (const [id, timer] of timers) if (timer.due <= target && timer.due < due) { due = timer.due; pick = id; }
+          if (!pick) break;
+          const timer = timers.get(pick);
+          timers.delete(pick);
+          now = Math.max(now, timer.due);
+          timer.cb();
+        }
+        now = target;
+      },
+    } : null;
     const win = {
       innerWidth: 1000, innerHeight: 1000,
       CSS: { supports: () => true },
-      ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+      ResizeObserver: class {
+        observe(target) { roObserved.push(target); }
+        unobserve(target) { roUnobserved.push(target); }
+        disconnect() { roDisconnected += 1; }
+      },
       MutationObserver: class { observe() {} disconnect() {} },
       // 桩里的 rAF 同步执行并返回 null：真浏览器的 id 是在回调之后才被赋值的，
       // 同步桩若返回 0/1 会把回调里清掉的 state.frame 又写成"有事在排队"，闸判据会被误挡。
-      requestAnimationFrame: (cb) => { if (typeof cb === 'function') cb(0); return null; },
+      requestAnimationFrame: (cb) => { rafCount += 1; if (typeof cb === 'function') cb(0); return null; },
       cancelAnimationFrame: () => {},
       // #485 v2：闸内那一轮走 requestIdleCallback → rAF，桩里都同步执行，便于断言"整轮跳过"。
       requestIdleCallback: (cb) => { if (typeof cb === 'function') cb(); return 1; },
       cancelIdleCallback: () => {},
       // 桩里定时器一律不执行：闸的兜底定时器不该在断言里偷偷再跑一轮。
-      setTimeout: () => 0, clearTimeout: () => {},
+      // opts.clock 时改成排队，由 clock.advance() 按到期时刻执行。
+      setTimeout: opts.clock
+        ? (cb, ms) => { const id = ++timerSeq; timers.set(id, { cb, due: now + Math.max(0, Number(ms) || 0) }); return id; }
+        : () => 0,
+      clearTimeout: opts.clock ? (id) => { timers.delete(id); } : () => {},
       addEventListener: addListener, removeEventListener: () => {},
       getComputedStyle: (target, pseudo) => (pseudo ? { content: 'normal' } : (opts.unsafeExtra ? { ...elStyle(), position: 'static' } : elStyle())),
     };
@@ -2690,10 +2720,12 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     };
     el.ownerDocument = doc;
     dialog.ownerDocument = doc;
-    const scope = new Proxy({
+    const scopeTarget = {
       document: doc,
       sanitizeExtraGlassSelectors: (v) => (typeof v === 'string' ? v : ''),
-    }, {
+    };
+    if (opts.clock) scopeTarget.performance = { now: () => now };
+    const scope = new Proxy(scopeTarget, {
       has: (t, k) => (k in t) || !(k in globalThis),
       get: (t, k) => (k in t ? t[k] : () => undefined),
       set: () => true,
@@ -2703,6 +2735,11 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     const selection = {};
     return {
       el, body, dialog, doc, status: mod.weGlassSurfaceStatus,
+      clock, timers: () => timers.size,
+      rafCount: () => rafCount,
+      roObserved: () => roObserved.slice(), roUnobserved: () => roUnobserved.slice(),
+      roDisconnected: () => roDisconnected,
+      listenerCount: (name) => (listeners.get(name) || []).length,
       dispatch: (name) => { for (const cb of listeners.get(name) || []) cb(); },
       sync: (patch) => { Object.assign(selection, patch); mod.syncGlassSurfaces(selection); },
       dispose: mod.disposeGlassSurfaces,
@@ -3025,6 +3062,212 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     check('negative control: 隐藏分支写回旧的"摘标记 + 拆根"会被㉚d 判红（判据不是恒真）',
       legacyGate !== SURF_SRC
       && legacyRun.el.getAttribute('data-we-surface-runtime') === null);
+  }
+
+  // ── ㉛ #532 S3-1：玻璃动画事件 500ms 合并 + observed 差异增删回归 ───────────
+  // 全局 capture 监听 transitionrun/transitionend/animationstart/animationend，宿主里任何
+  // 与玻璃无关的过渡都会触发；旧写法逐事件 state.schedule() 一轮（整文档 :has + 逐面几何，
+  // 52k 节点 0.6–0.78s/轮）。这里钉：
+  //   a  500ms 窗口：首个事件立即一轮（保 moving 逐帧 follow 的起手），窗口内重复事件
+  //      不逐事件刷新，窗口结束只补一轮；
+  //   b  持续事件风暴硬上限 ≤1 轮/500ms（1s 密集流总轮次 ≤3）；
+  //   c  单孤立事件只有 leading 一轮，不残留尾随定时器；
+  //   d  moving 逐帧 follow 仍逐帧（不走合并入口），既有 followFrames<600 守卫仍在；
+  //   e  observed 只做差异 observe/unobserve；隐藏 / dispose 清掉合并定时器；
+  //   f  监听只在 state 建立时注册一次。
+  console.log('\n㉛ #532 S3-1 玻璃动画事件 500ms 合并 / observed 差异增删');
+  {
+    const animGlassSrc = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-surfaces.js'), 'utf8');
+    const ANIM_EVENTS = ['transitionrun', 'transitionend', 'animationstart', 'animationend'];
+    check('㉛a 四个动画/过渡事件走合并入口（不再逐事件直连 state.schedule）',
+      ANIM_EVENTS.every((name) => animGlassSrc.includes(`"${name}"`))
+      && /listen\(win, event, state\.scheduleAnimation, \{ capture: true, passive: true \}\);/.test(animGlassSrc)
+      && /WE_ANIMATION_COALESCE_MS = 500;/.test(animGlassSrc));
+    check('㉛b moving 逐帧 follow 仍直接走 state.schedule()，且 followFrames<600 守卫保留',
+      /if \(moving && state\.followFrames < 600\) \{\s*\n\s*state\.followFrames \+= 1;\s*\n\s*state\.schedule\(\);/.test(animGlassSrc));
+
+    // 运行级 helper：建一个已 sync 好的实例，可控时钟从 0 开始。
+    const animApp = () => {
+      const app = runSurfaces(SURF_SRC, { clock: true });
+      app.sync({ extraGlassSelectors: '#plugin-card' });
+      return { app, base: app.rafCount() };
+    };
+
+    // a. 500ms 合并窗口：首事件立即一轮；窗口内 5 个重复事件不刷新；500ms 只补一轮。
+    {
+      const { app, base } = animApp();
+      app.dispatch('animationstart');
+      check('㉛c 首个动画事件立即刷新一轮（leading，保证 getAnimations 起手可见）',
+        app.rafCount() - base === 1, '轮次=' + (app.rafCount() - base));
+      for (const step of [30, 40, 40, 40, 40]) {
+        app.clock.advance(step);
+        app.dispatch('animationstart');
+      }
+      check('㉛d 窗口内重复动画事件不逐事件刷新（仍只有首轮，且只有一个尾随定时器）',
+        app.rafCount() - base === 1 && app.timers() === 1,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+      app.clock.advance(400); // 到 t=590，窗口（t=500）已结束
+      check('㉛e 500ms 窗口结束只补一轮合并刷新（重复事件并成一轮），定时器归零',
+        app.rafCount() - base === 2 && app.timers() === 0,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+      app.clock.advance(1000);
+      check('㉛f 合并刷新后无残留尾随（快进 1s 不再多刷）',
+        app.rafCount() - base === 2, '轮次=' + (app.rafCount() - base));
+    }
+
+    // b. 持续事件风暴：每 10ms 一个事件跑 1s，刷新必须 ≤1 次/500ms（t=0、500、1000 共 3 轮）。
+    {
+      const { app, base } = animApp();
+      let mid = 0, afterTrailingImmediate = 0;
+      for (let t = 0; t <= 990; t += 10) {
+        if (t > 0) app.clock.advance(10);
+        const before = app.rafCount() - base;
+        app.dispatch(t % 20 === 0 ? 'animationstart' : 'transitionrun');
+        if (t === 500) afterTrailingImmediate = app.rafCount() - base !== before ? 1 : 0;
+        if (t === 990) mid = app.rafCount() - base;
+      }
+      check('㉛g 1s 密集动画事件流：窗口内不逐事件刷新（t=990 时仅 2 轮）',
+        mid === 2, 't=990 轮次=' + mid);
+      app.clock.advance(10); // 到 t=1000，尾随到点
+      check('㉛h 1s 密集事件流总刷新 ≤3 次（t=0 首轮 + t=500 尾随 + t=1000 尾随），硬上限 1 轮/500ms',
+        app.rafCount() - base === 3, '轮次=' + (app.rafCount() - base));
+      check('㉛i 尾随补刷后窗口内事件不触发立即刷新（t=500 那一轮之后仍受同一 500ms 窗口约束）',
+        afterTrailingImmediate === 0, 'immediate=' + afterTrailingImmediate);
+    }
+
+    // c. 单孤立事件：只有 leading 一轮，不残留尾随定时器。
+    {
+      const { app, base } = animApp();
+      app.dispatch('transitionend');
+      app.clock.advance(2000);
+      check('㉛j 孤立事件只有一轮 leading，没有多余尾随刷新',
+        app.rafCount() - base === 1 && app.timers() === 0,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+    }
+
+    // d. moving 逐帧 follow 不受合并窗口限制：动画 running 期间每轮 refresh 续下一帧。
+    {
+      const follow = runSurfaces(SURF_SRC, { clock: true });
+      follow.el.getAnimations = () => [];
+      follow.sync({ extraGlassSelectors: '#plugin-card' });
+      let animCalls = 0;
+      const running = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+      follow.el.getAnimations = () => { animCalls += 1; return animCalls <= 6 ? running : []; };
+      const base = follow.rafCount();
+      follow.dispatch('animationstart');
+      check('㉛k moving 动画起手后逐帧 follow 走原 schedule()（不经 500ms 合并，同步桩内连跑 4 帧）',
+        follow.rafCount() - base === 4 && follow.timers() === 0,
+        '轮次=' + (follow.rafCount() - base) + ' timers=' + follow.timers());
+      follow.clock.advance(2000);
+      check('㉛l 动画停止后 follow 立即收手，无残留定时器/刷新',
+        follow.rafCount() - base === 4 && follow.timers() === 0,
+        '轮次=' + (follow.rafCount() - base));
+      // 负对照：若 follow 被误接到合并入口，animation 起手后窗口内续帧会被吞成尾随 ⇒ 不是 4 帧。
+      const mergedFollow = SURF_SRC.replace(
+        '    state.followFrames += 1;\n    state.schedule();',
+        '    state.followFrames += 1;\n    state.scheduleAnimation();',
+      );
+      const badFollow = runSurfaces(mergedFollow, { clock: true });
+      badFollow.el.getAnimations = () => [];
+      badFollow.sync({ extraGlassSelectors: '#plugin-card' });
+      let badCalls = 0;
+      badFollow.el.getAnimations = () => { badCalls += 1; return badCalls <= 6 ? running : []; };
+      const badBase = badFollow.rafCount();
+      badFollow.dispatch('animationstart');
+      check('negative control: follow 误接合并入口会被㉛k 判红（判据不是恒真）',
+        mergedFollow !== SURF_SRC && badFollow.rafCount() - badBase !== 4,
+        '轮次=' + (badFollow.rafCount() - badBase));
+    }
+
+    // e. observed 只做差异增删：同一集合不重 observe；祖先链变长/变短只补 observe/unobserve 差异项。
+    {
+      const obs = runSurfaces(SURF_SRC, { clock: true });
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      const firstObserved = obs.roObserved();
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛m 候选集合不变时不重新 observe（observed 无差异不碰 ResizeObserver）',
+        obs.roObserved().length === firstObserved.length && obs.roUnobserved().length === 0,
+        'observed=' + obs.roObserved().length + ' unobserve=' + obs.roUnobserved().length);
+      obs.el.parentElement = obs.body;
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛n 祖先链新增 body ⇒ 只为新增项补 observe（el 不重 observe）',
+        obs.roObserved().includes(obs.body)
+        && obs.roObserved().filter((x) => x === obs.el).length === 1
+        && obs.roUnobserved().length === 0,
+        'observe=' + obs.roObserved().length + ' unobserve=' + obs.roUnobserved().length);
+      obs.el.parentElement = null;
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛o 祖先链移除 body ⇒ 只为被移除项 unobserve（保留项不重装）',
+        obs.roUnobserved().includes(obs.body) && obs.roUnobserved().length === 1,
+        'unobserve=' + obs.roUnobserved().length);
+    }
+
+    // f. 合并定时器清理：隐藏 / dispose 时清掉待执行的尾随定时器，之后不再刷新。
+    {
+      const hideApp = animApp();
+      hideApp.app.dispatch('animationstart');
+      hideApp.app.dispatch('animationend'); // 窗口内 ⇒ 挂一个尾随定时器
+      const before = hideApp.app.rafCount() - hideApp.base;
+      check('㉛p 隐藏前：窗口内有待执行的尾随定时器', hideApp.app.timers() === 1 && before === 1,
+        'timers=' + hideApp.app.timers() + ' 轮次=' + before);
+      hideApp.app.doc.hidden = true;
+      hideApp.app.dispatch('visibilitychange');
+      check('㉛q 隐藏时清掉动画合并定时器（回到后台不再安排刷新）',
+        hideApp.app.timers() === 0 && hideApp.app.rafCount() - hideApp.base === before,
+        'timers=' + hideApp.app.timers());
+      hideApp.app.clock.advance(2000);
+      check('㉛r 隐藏后快进 2s 不再产生动画刷新', hideApp.app.rafCount() - hideApp.base === before,
+        '轮次=' + (hideApp.app.rafCount() - hideApp.base));
+
+      const disposed = animApp();
+      disposed.app.dispatch('animationstart');
+      disposed.app.dispatch('animationend');
+      const disposedBefore = disposed.app.rafCount() - disposed.base;
+      disposed.app.dispose();
+      check('㉛s dispose 清掉动画合并定时器并断开观察者',
+        disposed.app.timers() === 0 && disposed.app.roDisconnected() >= 1,
+        'timers=' + disposed.app.timers() + ' roDisconnected=' + disposed.app.roDisconnected());
+      disposed.app.clock.advance(2000);
+      disposed.app.dispatch('animationstart');
+      check('㉛t dispose 后快进 + 再收到动画事件都不再刷新（state 已作废）',
+        disposed.app.rafCount() - disposed.base === disposedBefore,
+        '轮次=' + (disposed.app.rafCount() - disposed.base));
+    }
+
+    // g. 监听只注册一次（state 建立时），不随 sync / 选择器变化重复挂载。
+    {
+      const once = runSurfaces(SURF_SRC, { clock: true });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛u 动画事件监听只注册一次（多次 sync/选择器更新不重复挂载）',
+        ANIM_EVENTS.every((name) => once.listenerCount(name) === 1),
+        ANIM_EVENTS.map((name) => name + '=' + once.listenerCount(name)).join(' '));
+    }
+
+    // 负对照：去掉合并入口（改回逐事件 state.schedule）⇒ 1s 密集流刷新次数远超 3。
+    {
+      const legacySrc = SURF_SRC.replace(
+        'listen(win, event, state.scheduleAnimation, { capture: true, passive: true });',
+        'listen(win, event, state.schedule, { capture: true, passive: true });',
+      );
+      const legacyAnim = runSurfaces(legacySrc, { clock: true });
+      legacyAnim.sync({ extraGlassSelectors: '#plugin-card' });
+      const legacyBase = legacyAnim.rafCount();
+      for (let t = 0; t <= 990; t += 10) {
+        if (t > 0) legacyAnim.clock.advance(10);
+        legacyAnim.dispatch(t % 20 === 0 ? 'animationstart' : 'transitionrun');
+      }
+      const stormy = animApp();
+      for (let t = 0; t <= 990; t += 10) {
+        if (t > 0) stormy.app.clock.advance(10);
+        stormy.app.dispatch(t % 20 === 0 ? 'animationstart' : 'transitionrun');
+      }
+      check('negative control: 去掉合并窗口（逐事件 schedule）在 1s 密集流下刷新远超 3 次 ⇒ ㉛g/h 有牙',
+        legacySrc !== SURF_SRC && legacyAnim.rafCount() - legacyBase > 3
+        && stormy.app.rafCount() - stormy.base === 2,
+        '旧=' + (legacyAnim.rafCount() - legacyBase) + ' 新=' + (stormy.app.rafCount() - stormy.base));
+    }
   }
 
   // ── ㉗ HoverCard 玻璃只认唯一的直接子 div ───────────────────────────────────
