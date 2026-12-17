@@ -34,6 +34,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripComments, blankStringLiterals } from './tools/js-text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(ROOT, 'lib');
@@ -90,16 +91,20 @@ const KINDS = ['static-import', 're-export', 'dynamic-import', 'require', 'worke
  * 边 = { kind, spec, to, at, line }；`at` 是**说明符自身**的字符偏移 —— 锚点按它做内容匹配。
  */
 function extractEdges(src, resolveSpec) {
+  // 注释与普通字符串/模板里的 import/require 是数据，不是边；只保留形如相对路径的字符串
+  // 说明符（掩码与原文等长，偏移可直接复用）。
+  const code = blankStringLiterals(stripComments(String(src)), (content) => !/^\.\.?\//.test(content));
   const out = [];
   for (const [kind, re] of EDGE_SPECS) {
     re.lastIndex = 0;
     let m;
-    while ((m = re.exec(src)) !== null) {
-      const to = resolveSpec(m[1]);
+    while ((m = re.exec(code)) !== null) {
+      const spec = m[1];
+      const specAt = m.index + m[0].lastIndexOf(spec);
+      const to = resolveSpec(spec);
       if (!to) continue;
       // 偏移必须取说明符自身：正则前缀 `(?:^|[^\w$])` 会吃掉上一行的换行，用 m.index 会算成上一行。
-      const at = m.index + m[0].lastIndexOf(m[1]);
-      out.push({ kind, spec: m[1], to, at, line: lineOf(src, at) });
+      out.push({ kind, spec, to, at: specAt, line: lineOf(src, specAt) });
     }
   }
   return out;
@@ -345,6 +350,15 @@ console.log('\nR4 边抽取器正/负对照（同一条 extractEdges）');
     'edges=0（只跟相对路径）');
   check('负对照：解析器返回 null 时抽出 0 条边（说明符不可解析 ⇒ 不是边）',
     extractEdges("import z from './syn-missing.js';", () => null).length === 0, 'edges=0');
+  const notCode = [
+    "// import a from './syn-comment.js';",
+    "/* require('./syn-block-comment.js'); */",
+    "const s = \"import b from './syn-string.js'\";",
+    "const t = `require('./syn-template.js')`;",
+  ].join('\n');
+  check('负对照：注释与字符串 / 模板里的 import/require 不算边',
+    extractEdges(notCode, fakeResolve).length === 0,
+    'edges=' + extractEdges(notCode, fakeResolve).length);
 }
 
 // ── R3 锚点校验：内容定位，行号只用于打印 ───────────────────────────────────

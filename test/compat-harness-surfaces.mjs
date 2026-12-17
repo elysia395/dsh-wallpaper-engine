@@ -49,10 +49,11 @@ const cssBlobsIn = (src) => {
   return blobs;
 };
 
-// 把 CSS 文本切成 { selector, body }（按 `{`/`}` 配平，兼容 @media 嵌套）。
+// 把 CSS 文本切成 { selector, body }（按 `{`/`}` 配平；递归展开 @media 等分组 at-rule）。
+const AT_RULE_GROUPS = /^@(?:media|supports|container|layer|scope|document|starting-style)\b/i;
 const cssRulesIn = (src) => {
   const rules = [];
-  for (const text of cssBlobsIn(src)) {
+  const parse = (text) => {
     let i = 0;
     while (i < text.length) {
       const open = text.indexOf('{', i);
@@ -61,10 +62,15 @@ const cssRulesIn = (src) => {
       const selector = prelude.slice(prelude.lastIndexOf(';') + 1).trim();
       let depth = 1, j = open + 1;
       while (j < text.length && depth > 0) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
-      if (selector) rules.push({ selector, body: text.slice(open + 1, j - 1) });
+      if (selector) {
+        const body = text.slice(open + 1, j - 1);
+        if (AT_RULE_GROUPS.test(selector)) parse(body);
+        else rules.push({ selector, body });
+      }
       i = j;
     }
-  }
+  };
+  for (const text of cssBlobsIn(src)) parse(text);
   return rules;
 };
 

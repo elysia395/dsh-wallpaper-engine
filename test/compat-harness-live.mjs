@@ -113,7 +113,7 @@ function runTool(cmd, args, { env, timeoutMs = 300000 } = {}) {
     child.stdout.on('data', (b) => { out += b; });
     child.stderr.on('data', (b) => { out += b; });
     child.on('error', (e) => { out += String(e.stack || e); done(127); });
-    child.on('exit', (code) => done(code ?? 1));
+    child.on('close', (code) => done(code ?? 1));
   });
 }
 

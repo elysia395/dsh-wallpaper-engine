@@ -64,7 +64,10 @@ const GENERATED_CLIENT_RE = /^client(\.[\w.-]+)?\.js$/;
  * 上限判据：一次把"字节/长度计数器"与某个限值/常量比大小的比较。
  * 认这些左值：`.length` / `size` / `bytes` / `len` / `count`（本仓既有的闸都用其中之一）。
  */
-const CAP_RE = /(?:\.length|\bsize\b|\bbytes\b|\blen\b|\bcount\b)\s*>\s*(?:[A-Za-z_$][\w$]*|\d)/;
+const CAP_RE = new RegExp(String.raw`(?:\.length|\bsize\b|\bbytes\b|\blen\b|\bcount\b)\s*>=?\s*(?:`
+  + String.raw`\d[\d_]*(?:\s*[*+]\s*\d[\d_]*)*`
+  + String.raw`|[A-Z][A-Z0-9_]*(?:\s*[*+]\s*[A-Z0-9_]+)*`
+  + String.raw`|[A-Za-z_$][\w$]*(?:Limit|Bytes|Max|Cap|Quota|Budget)\b)`);
 
 /** `req.on('data'` / `req.once('data'` —— 两种写法都算收 body 的站点。 */
 const SITE_RE = /req\.(?:on|once)\(\s*['"]data['"]\s*,\s*/g;
@@ -186,6 +189,11 @@ check('正对照：字节计上限被判合格',
   'snippet=size > CONTROL_JSON_MAX_BYTES');
 check('正对照：`.length` 形式的闸也被认',
   hasCap('{ body += c; if (body.length > SETTINGS_MAX_BYTES) fail(413); }') === true);
+check('负对照：非上限比较（count > i / size > prevSize）不得被误认成上限',
+  hasCap('{ body += c; for (let i = 0; count > i; i++) { } }') === false
+  && hasCap('{ body += c; if (size > prevSize) prevSize = size; }') === false);
+check('正对照：`>=` 常量上限也被认',
+  hasCap('{ size += c.length; if (size >= MAX_BYTES) fail(413); }') === true);
 
 // ── ② 抽取器的正/负对照 ─────────────────────────────────────────────────────
 {

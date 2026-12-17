@@ -41,7 +41,7 @@ body:
       options:
         - npm 包名（dsh plugin add dsh-plugin-wallpaper-engine）
         - GitHub Release 的 .tgz
-        - link: 本地源码
+        - "link: 本地源码"
         - 插件市场 / 插件中心
     validations:
       required: true

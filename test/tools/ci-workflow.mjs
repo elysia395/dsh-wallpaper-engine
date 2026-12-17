@@ -176,6 +176,20 @@ export function unexpectedStepKeys(step) {
   return Object.keys(step).filter((k) => !CLI_STEP_KEYS.includes(k));
 }
 
+/**
+ * 作业级允许出现的键（YAML 原名）。只放 verify.yml 当前真实使用的键：
+ * 作业级 continue-on-error / env / defaults / container / services / permissions 等
+ * 会改变整条链的退出语义或进程环境，却在步骤扫描的视野之外，因此按白名单拒绝。
+ * 当前工作流没有作业级 permissions；顶层最小权限判据不会审查作业级覆写，新增前应先显式评审。
+ */
+export const JOB_KEYS = ['name', 'runs-on', 'if', 'needs', 'outputs', 'steps', 'timeout-minutes', 'strategy', 'concurrency'];
+
+/** 这个作业多出来的 YAML 键（不在 JOB_KEYS 里）；空数组 = 形状干净。 */
+export function unexpectedJobKeys(job) {
+  if (!job) return ['缺作业'];
+  return (Array.isArray(job.keys) ? job.keys : []).filter((k) => !JOB_KEYS.includes(k));
+}
+
 const ITEM_RE = /^(\s*)-\s+(\S.*)$/;
 const KEY_RE = /^([A-Za-z_][\w-]*):\s*(.*)$/;
 
@@ -186,6 +200,19 @@ const isBlockScalar = (value) => value === '|' || value === '>' || /^[|>][-+]?\d
 function readKeyValue(text) {
   const m = KEY_RE.exec(String(text).trim());
   return m ? { key: m[1], value: m[2].trim() } : null;
+}
+
+/** 读一行映射的原始键名（支持引号与冒号前空白）；不是键行 ⇒ null。 */
+function mappingKeyOf(text) {
+  const s = String(text).trim();
+  let m = /^"((?:[^"\\]|\\.)*)"\s*:(?:\s|$)/.exec(s);
+  if (m) {
+    try { return JSON.parse('"' + m[1] + '"'); } catch { return m[1]; }
+  }
+  m = /^'((?:[^']|'')*)'\s*:(?:\s|$)/.exec(s);
+  if (m) return m[1].replace(/''/g, "'");
+  m = /^([^\s:#][^:]*?)\s*:(?:\s|$)/.exec(s);
+  return m ? m[1].trim() : null;
 }
 
 function applyKey(step, kv) {
@@ -265,7 +292,7 @@ function parseStepsBlock(lines, stepsAt, jobEnd) {
 
 /**
  * 行扫描整个 `jobs:` 段，返回**作业感知**的解析结果：
- * `{ jobs, steps, lines }`；`jobs` 每项 `{ id, name, needs, runsOn, if, steps }`，
+ * `{ jobs, steps, lines }`；`jobs` 每项 `{ id, name, needs, runsOn, if, outputs, keys, steps }`，
  * `steps` 是全部作业步骤的扁平拼接（`jobs` 声明顺序），供沿用旧消费形态的调用方使用。
  * 找不到 `jobs:` ⇒ 空（上游的作业齐全判据会因此判红，而不是静默通过）。
  */
@@ -287,7 +314,7 @@ export function parseWorkflow(text) {
   }
   const jobs = heads.map((h, idx) => {
     const end = idx + 1 < heads.length ? heads[idx + 1].line : lines.length;
-    return { id: h.id, line: h.line, end, name: '', needs: [], runsOn: '', if: '', outputs: {}, steps: [] };
+    return { id: h.id, line: h.line, end, name: '', needs: [], runsOn: '', if: '', outputs: {}, keys: [], steps: [] };
   });
   for (const job of jobs) {
     const jobIndent = lineIndent(lines[job.line]);
@@ -298,6 +325,8 @@ export function parseWorkflow(text) {
       const indent = lineIndent(line);
       if (indent <= jobIndent) break;
       if (indent !== jobIndent + 2) continue;
+      const rawKey = mappingKeyOf(line);
+      job.keys.push(rawKey == null ? '<unparsed:' + line.trim().slice(0, 60) + '>' : rawKey);
       const kv = readKeyValue(line);
       if (!kv) continue;
       if (kv.key === 'steps') stepsAt = i;
@@ -435,6 +464,18 @@ export function auditCiWorkflow(input) {
     '作业齐全（' + REQUIRED_JOBS.join(' / ') + '）：分流后每个作业都承担一段覆盖责任，缺一即假绿',
     missingJobs.length === 0,
     missingJobs.length ? '缺作业：' + missingJobs.join(' ') : 'ids=' + JSON.stringify(ids));
+
+  // ①-b 作业级键白名单：步骤级 allowlist 看不见作业级软失败/环境注入等整链旁路。
+  const jobKeyProblems = jobs
+    .map((job) => ({ id: job.id, extra: unexpectedJobKeys(job) }))
+    .filter((item) => item.extra.length > 0);
+  add('job-keys',
+    '作业级键白名单（只允许 ' + JOB_KEYS.join(' / ') + '）：continue-on-error / env / defaults 等'
+    + '能改动整条链退出语义或注入进程环境的键一律判红',
+    jobs.length > 0 && jobKeyProblems.length === 0,
+    jobs.length === 0 ? '缺作业'
+      : jobKeyProblems.length ? jobKeyProblems.map((item) => item.id + ': ' + item.extra.join(', ')).join(' · ')
+        : '全部作业仅使用允许键');
 
   // ② 非空转地板：full 作业的步骤数（解析器一旦空转，下面每条都会假绿 ⇒ 先钉住）。
   add('step-floor',

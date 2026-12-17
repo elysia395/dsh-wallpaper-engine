@@ -35,7 +35,7 @@ import { createMediaDirsKit } from '../lib/media/media-dirs.js';
 import { createWeAssetsKit } from '../lib/we-assets.js';
 import { createCheck } from './tools/assert-harness.mjs';
 import { makeMultiSourceMutants } from './tools/multi-source-mutants.mjs';
-import { stripComments } from './tools/js-text.mjs';
+import { stripComments, blankStringLiterals } from './tools/js-text.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ISO = join(ROOT, '.test-cache', 'asset-paths-guard');
@@ -502,10 +502,26 @@ await pair('F3 去掉排序 ⇒ 判红', judgeWeAssetList, 'list-unsorted', M_LI
 
 // ───────────────────────── G. 自检与地板 ─────────────────────────
 section('G. 自检与覆盖面地板');
-check('G1 本文件确实调用了**三处真源**的工厂（不是只 import）',
-  ['createUploadDirResolution(', 'createMediaDirsKit(', 'createWeAssetsKit(']
-    .every((call) => stripComments(OWN).includes(call)),
-  '剥注释后含三个工厂调用');
+// 三处真源工厂的实际接线：先作为 makeKit 的默认分支绑到局部工厂函数，再由该局部函数带依赖调用。
+// 先剥注释再屏蔽字符串内容，避免本判据自己的字面量把“只 import / 只提名字”自证成全绿。
+const WIRED_FACTORIES = [
+  ['createUploadDirResolution', 'mkUploadDir'],
+  ['createMediaDirsKit', 'mkMediaDirs'],
+  ['createWeAssetsKit', 'mkWeAssets'],
+];
+function sourcesWireFactories(code) {
+  const text = blankStringLiterals(stripComments(code), () => true);
+  return WIRED_FACTORIES.every(([factory, holder]) => {
+    const bound = new RegExp('\\b' + holder + '\\s*=\\s*mods\\.[A-Za-z_$][\\w$]*\\s*\\|\\|\\s*' + factory + '\\b');
+    const called = new RegExp('\\b' + holder + '\\s*\\(');
+    return bound.test(text) && called.test(text);
+  });
+}
+check('G1 本文件确实通过三处真源工厂的默认分支建了 kit（不是只 import 或在字符串里提名字）',
+  sourcesWireFactories(OWN), '剥注释并屏蔽字符串后能看到三处绑定与调用');
+check('G1 负对照：只 import / 只出现名字、没有默认绑定与调用的合成文本判红',
+  !sourcesWireFactories("import { createUploadDirResolution } from './x.js';\n"
+    + "const s = 'createUploadDirResolution(';\nconst mkUploadDir = mods.uploadDir;\n"));
 check('G2 三源合并文本（剥注释）不含 homedir( —— 写死家目录会让 DSH_WE_DATA_DIR 隔离失效',
   !stripComments(SOURCE).includes('homedir('),
   `剥注释后含 homedir( = ${stripComments(SOURCE).includes('homedir(')}`);

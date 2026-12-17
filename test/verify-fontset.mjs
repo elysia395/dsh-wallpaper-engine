@@ -316,17 +316,47 @@ function fakeReq(url, method = 'GET') {
 }
 /** 等响应 end/finish：PUT 的应答在写盘之后才发，等它就是等持久化完成。 */
 function waitRes(res) {
-  return new Promise((resolveFn) => {
+  return new Promise((resolveFn, rejectFn) => {
     if (res.__state.ended) { resolveFn(); return; }
-    const t = setTimeout(resolveFn, 5000);
-    res.on('finish', () => { clearTimeout(t); resolveFn(); });
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(t);
+      res.off('finish', onFinish);
+      res.off('close', onClose);
+      res.off('error', onError);
+    };
+    const onFinish = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolveFn();
+    };
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      rejectFn(error instanceof Error ? error : new Error(String(error)));
+    };
+    const onClose = () => {
+      if (!res.__state.ended) fail(new Error('响应在结束前被关闭（路由没有调用 res.end）'));
+    };
+    const onError = (error) => fail(new Error('响应流报错：' + (error && error.message ? error.message : String(error))));
+    const t = setTimeout(() => fail(new Error('等待响应超时（5000ms）：路由没有在期限内结束响应')), 5000);
+    res.on('finish', onFinish);
+    res.on('close', onClose);
+    res.on('error', onError);
   });
 }
 /** 发一个请求并等它结束（宿主处理可能是 async ⇒ 先把 promise 等掉）。 */
 async function callRoute(route, req) {
   const res = fakeRes();
-  const done = route.handler(req, res);
-  if (done && typeof done.then === 'function') await done;
+  try {
+    const done = route.handler(req, res);
+    if (done && typeof done.then === 'function') await done;
+  } catch (error) {
+    throw new Error('路由处理失败（' + (req.method || 'GET') + ' ' + req.url + '）：'
+      + (error && error.message ? error.message : String(error)), { cause: error });
+  }
   await waitRes(res);
   return res;
 }

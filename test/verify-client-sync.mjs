@@ -154,7 +154,7 @@ const firstDiffLine = (a, b) => {
 for (const a of ARTIFACTS) {
   const after = existsSync(a.abs) ? readFileSync(a.abs) : null;
   const b0 = before.get(a.rel);
-  if (after && !after.equals(b0)) writeFileSync(a.abs, b0);
+  if (!after || !after.equals(b0)) writeFileSync(a.abs, b0);
   const a0 = after ? lf(after) : null;
   const agree = after !== null && !staleByLf(after, b0);
   const eolOnly = after !== null && !after.equals(b0) && agree;
@@ -221,7 +221,7 @@ const lsFiles = (args) => {
   // pathspec 取「需要出库的那批」；prebuilt 产物**刻意不在里面**（它必须入库，见上）。
   const ls = lsFiles([...trackedOkRel, 'docs/images']);
   if (!ls.ok) {
-    console.log('  ⚠ git 跑不起来（不是 git 工作树 / 没装 git）⇒ 跳过「产物不入库」判据：' + ls.err);
+    check('git 可用来校验「产物不入库」判据（ls-files 失败不得静默跳过）', false, ls.err);
   } else {
     check('产物不入库：' + trackedOkRel.length + ' 份产物与 docs/images/** 均未被 git 跟踪',
       ls.tracked.length === 0,
@@ -240,7 +240,7 @@ const lsFiles = (args) => {
   for (const rel of prebuiltRels) {
     const one = lsFiles([rel]);
     check('prebuilt 产物必须入库：' + rel + ' 被 git 跟踪（构建期只核 sha256，不入库则 CI checkout 里没有它）',
-      !one.ok || one.tracked.length === 1,
+      one.ok && one.tracked.length === 1,
       one.ok ? 'ls-files=' + JSON.stringify(one.tracked) : 'git 跑不起来：' + one.err);
   }
 }

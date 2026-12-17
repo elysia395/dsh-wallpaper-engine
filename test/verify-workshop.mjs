@@ -627,7 +627,10 @@ check('扫码会话：过期会自愈，刷新不会复用陈旧的 pending 会�
   assert.ok(dm.includes('QR_TTL_MS'), '没有按时间兜底过期');
   assert.ok(dm.includes('Failed to poll status with result FileNotFound'), '没把 DD 的二维码失效当作过期');
   assert.ok(dm.includes('RateLimitExceeded'), '扫码限流没有单独文案');
-  assert.ok(/startedAt || 0\) < QR_TTL_MS/.test(dm), 'qrLoginStart 仍会复用陈旧 pending');
+  const freshGuardRe = /startedAt\s*\|\|\s*0\)\s*<\s*QR_TTL_MS/;
+  assert.ok(freshGuardRe.test(dm), 'qrLoginStart 仍会复用陈旧 pending');
+  assert.ok(!freshGuardRe.test(dm.replace(
+    'Date.now() - (_qr.startedAt || 0) < QR_TTL_MS', 'false')), '负对照：删掉陈旧会话判断后同一判据应判红');
 });
 
 check('扫码二维码：取最后一张、保留 quiet zone（否则手机扫不出来）', () => {

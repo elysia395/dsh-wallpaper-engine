@@ -53,11 +53,13 @@ jobs:
             # 名次解析：优先根元素 aria-label（"number 15"），
             # 回退正文 "#15 Rep..."；都不行就跳过。
             # 不能裸 grep '#[0-9]+'：会命中描边色 #4a0e99 和实体 &#183;
+            # grep 无匹配是正常的回退/跳过路径，两处赋值管道都要兜底，
+            # 否则 pipefail + set -e 会在赋值处直接终止整个步骤。
             rank=$(grep -oE 'aria-label="Trendshift: number [0-9]+' "$SNAP/$list.svg" \
-              | grep -oE '[0-9]+$' | head -1)
+              | grep -oE '[0-9]+$' | head -1 || true)
             if [ -z "$rank" ]; then
               rank=$(sed -E 's/<("[^"]*"|[^">])*>/\n/g' "$SNAP/$list.svg" \
-                | grep -oE '#[0-9]+ Rep' | head -1 | grep -oE '[0-9]+')
+                | grep -oE '#[0-9]+ Rep' | head -1 | grep -oE '[0-9]+' || true)
             fi
             case "$rank" in ''|*[!0-9]*) echo "$list: 名次解析失败，跳过"; continue;; esac
             if [ -z "$rank" ]; then

@@ -27,6 +27,8 @@ function moduleText(name) {
 }
 const runtime = moduleText('glass-surfaces');
 const extra = moduleText('glass-extra');
+assert.ok(runtime.length > 0, '没有从玻璃产物提取到 glass-surfaces 模块（检查内联 marker 与 build 产物）');
+assert.ok(extra.length > 0, '没有从玻璃产物提取到 glass-extra 模块（检查内联 marker 与 build 产物）');
 const out = resolve('.artifacts/glass-runtime');
 mkdirSync(out, { recursive: true });
 const browsers = process.platform === 'win32'
@@ -41,7 +43,7 @@ assert.ok(browser && existsSync(browser), '缺少 Chromium 浏览器；请用 WE
 // 浏览器进程活着、20 秒内却没写端口文件，一步就把整条链判红（`[27/103]` 短路）。
 // 管道模式下"没起来"= fd 4 立刻 EOF，不必等满一个超时；没有 TCP 端口也就没有端口冲突一类故障。
 const BROWSER_ARGS = [
-  '--headless=new', '--no-first-run', '--remote-debugging-pipe',
+  '--headless=new', '--no-first-run', '--use-mock-keychain', '--remote-debugging-pipe',
   // CI 的 /dev/shm 常常只有 64MB：共享内存不足时 Chrome 会卡在很早期（进程活着、CDP 一句话不说）。
   '--disable-dev-shm-usage',
   // headless 没有真 GPU，让它在受限容器里探测显卡驱动只会拖长启动。

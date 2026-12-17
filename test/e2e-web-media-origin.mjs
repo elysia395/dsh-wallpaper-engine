@@ -36,8 +36,9 @@ const STEAM_ROOT = join(TEST_ROOT, 'steamlib');
 process.env.DSH_WE_STEAM_ROOT = STEAM_ROOT;
 process.env.DSH_WE_CACHE_DIR = join(TEST_ROOT, 'cache');
 process.env.DSH_WE_UPLOAD_DIR = join(TEST_ROOT, 'uploads');
+process.env.DSH_WE_DATA_DIR = join(TEST_ROOT, 'data');
 
-const DIAG_FILE = join(process.env.HOME || '', '.dsh-wallpaper-engine', 'diag', 'http.jsonl');
+const DIAG_FILE = join(process.env.DSH_WE_DATA_DIR, 'diag', 'http.jsonl');
 const DEBUG = process.env.E2E_DEBUG === '1';   // 打印迷你 host 的每条请求与本次新增的全部诊断行
 const MARKER = 'E2E-WEB-' + process.pid;
 // 媒体后端用中间件自带的假播放器：**不需要真播放器、也不会弹「音频录制」授权**

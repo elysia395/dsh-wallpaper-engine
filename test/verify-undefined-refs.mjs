@@ -170,7 +170,7 @@ function walk (dir, out = []) {
   for (const n of names) {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) { if (!/webwallgl|vendor|node_modules/.test(p)) walk(p, out); }
-    else if (n.endsWith('.js')) out.push(p);
+    else if (/\.[cm]?js$/.test(n)) out.push(p);
   }
   return out;
 }
@@ -199,11 +199,10 @@ check('T6 负对照：字符串 / 模板 / 正则里的同名"调用"不是代�
 
 // ── 主判据：扫真仓 ─────────────────────────────────────────────────────────────
 section('U. 全仓普查（lib/** + src/** + scripts/**）');
-const FILES = [
-  ...walk(join(ROOT, 'lib')),
-  ...walk(join(ROOT, 'src')),
-  ...walk(join(ROOT, 'scripts')),
-];
+const LIB_FILES = walk(join(ROOT, 'lib'));
+const SRC_FILES = walk(join(ROOT, 'src'));
+const SCRIPT_FILES = walk(join(ROOT, 'scripts'));
+const FILES = [...LIB_FILES, ...SRC_FILES, ...SCRIPT_FILES];
 const hits = [];
 let scanned = 0;
 for (const file of FILES) {
@@ -214,6 +213,9 @@ for (const file of FILES) {
 }
 // 覆盖面地板（写在 if 之外）：扫描面静默退化（walk 失败 / 读不到文件）时必须显形
 check('U0 覆盖面地板：真仓扫描到的文件数 ≥ 80（零值/骤降必须显形）', scanned >= 80, '实测 ' + scanned + ' / 枚举到 ' + FILES.length);
+check('U0b 覆盖面：scripts/** 与 lib 下的 .mjs / .cjs 也被枚举（不能只收 .js）',
+  SCRIPT_FILES.length > 0 && LIB_FILES.some((f) => /\.[cm]js$/.test(f)),
+  `lib=${LIB_FILES.length}（含 cjs/mjs ${LIB_FILES.filter((f) => /\.[cm]js$/.test(f)).length}） src=${SRC_FILES.length} scripts=${SCRIPT_FILES.length}`);
 check('U1 没有"用了但没 import/声明"的非全局内置名', hits.length === 0,
   hits.length ? hits.length + ' 处：\n      ' + hits.join('\n      ') : '零命中（' + scanned + ' 个文件）');
 
