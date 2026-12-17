@@ -65,9 +65,14 @@
       时 scrollTop 归零 —— 旧行距下的位置在新几何里指向别处，还会先被临时高度钳一把，
       不如回顶重测，语义可预期（抽屉档是祖先在滚，不动它）。meta 走 ref 进闭包，
       滚动重测不因一次输入而重挂监听。滚动容器是每次 measure 现解析的：隐藏子树里预挂的
-      会话 tab 身体挂载时还量不到 sc，等它显示出来再补挂监听 / 观察器（见下方 bindScroller）。 */
+      会话 tab 身体挂载时还量不到 sc，等它显示出来再补挂监听 / 观察器（见下方 bindScroller）。
+      量不到尺寸（隐藏子树 / 未布局）时退回首窗 QP_VP_FIRST（cols 0 即"未测量"标记），
+      不再全量 —— 隐藏的列表照样装着全部条目，把全库挂进 DOM 首帧/收起时就白费了；
+      start/end 含视口上下 QP_VP_OVERSCAN 行缓冲；coreStart/coreEnd 是**不含缓冲**的
+      视口内核区间，渲染侧只给内核内的行挂图片 src，缓冲行只画同布局骨架（滚动重测
+      把它们算进内核后才发请求/解码），避免 3000 张一次把缩略图都解进显存。 */
   function qpVirtWindow(ref, count, itemH, gap, cards, tag, node) {
-    const [win, setWin] = React.useState(() => ({ start: 0, end: QP_VP_FIRST, cols: 0, cards: false, tag }));
+    const [win, setWin] = React.useState(() => ({ start: 0, end: QP_VP_FIRST, coreStart: 0, coreEnd: QP_VP_FIRST, cols: 0, cards: false, tag }));
     const metaRef = React.useRef(null);
     metaRef.current = { count, itemH, gap, cards };
     React.useEffect(() => {
@@ -104,10 +109,12 @@
         const pitch = meta.itemH + meta.gap;
         // 列数：卡片档取首张已渲染卡片的实际轨宽反推（1fr 等宽 ⇒ (W+gap)/(轨宽+gap) 恰为
         // 列数，天然吃进滚动条 / gutter 的宽度差）；一张都没画时退回 CSS 的 minmax 公式。
+        // picker 的网格用的也是 1fr 列轨、卡是 `.we-picker__card` —— 一并实测（它的 minmax
+        // 下限是 120 而非 QP_CARD_MIN=130，拿 QP_CARD_MIN 兜底算出的列数会偏少）。
         let cols = 1;
         if (meta.cards) {
           const W = el.clientWidth;
-          const card = el.querySelector(".we-qp__card");
+          const card = el.querySelector(".we-qp__card, .we-picker__card");
           const cw = card ? card.offsetWidth : 0;
           cols = cw > 0
             ? Math.max(1, Math.round((W + meta.gap) / (cw + meta.gap)))
@@ -115,23 +122,39 @@
         }
         const sc = qpFindScroller(el);
         bindScroller(sc);
+        // 量不到尺寸（隐藏子树 / 还没布局）：退回首窗 QP_VP_FIRST（cols 0 = 未测量标记），
+        // 别把"没有滚动容器"当成"全量渲染"——隐藏的列表照样装着全部条目。显示后 RO /
+        // 迟到的 sc 会触发重测并按实测收窄；无尺寸时也拿不到滚动位置，硬算只会算出垃圾。
+        const rect = el.getBoundingClientRect();
+        if (el.clientWidth <= 0 || rect.height <= 0) {
+          const firstEnd = Math.min(meta.count, QP_VP_FIRST);
+          setWin((w) => (w.start === 0 && w.end === firstEnd && w.coreStart === 0 && w.coreEnd === firstEnd
+            && w.cols === 0 && w.cards === meta.cards && w.tag === tag
+            ? w : { start: 0, end: firstEnd, coreStart: 0, coreEnd: firstEnd, cols: 0, cards: meta.cards, tag }));
+          return;
+        }
         let hidden = 0; let view = Infinity;
         if (sc === el) { hidden = el.scrollTop; view = el.clientHeight; }
         else if (sc) {
           const a = sc.getBoundingClientRect();
-          const b = el.getBoundingClientRect();
-          hidden = Math.max(0, a.top - b.top);
+          hidden = Math.max(0, a.top - rect.top);
           view = a.height;
         }
         const rowsTotal = Math.max(1, Math.ceil(meta.count / cols));
-        const r0 = Math.max(0, Math.floor(hidden / pitch) - QP_VP_OVERSCAN);
-        const r1 = view === Infinity
+        const firstRow = Math.max(0, Math.floor(hidden / pitch));
+        const coreRow0 = Math.min(rowsTotal, firstRow);
+        const coreRow1 = view === Infinity
           ? rowsTotal
-          : Math.min(rowsTotal, Math.ceil((hidden + view) / pitch) + QP_VP_OVERSCAN);
-        const start = r0 * cols;
-        const end = Math.min(meta.count, r1 * cols);
-        setWin((w) => (w.start === start && w.end === end && w.cols === cols && w.cards === meta.cards && w.tag === tag
-          ? w : { start, end, cols, cards: meta.cards, tag }));
+          : Math.max(coreRow0, Math.min(rowsTotal, Math.ceil((hidden + view) / pitch)));
+        const coreStart = Math.min(meta.count, coreRow0 * cols);
+        const coreEnd = Math.max(coreStart, Math.min(meta.count, coreRow1 * cols));
+        const r0 = Math.max(0, coreRow0 - QP_VP_OVERSCAN);
+        const r1 = Math.min(rowsTotal, coreRow1 + QP_VP_OVERSCAN);
+        const start = Math.min(meta.count, r0 * cols);
+        const end = Math.max(start, Math.min(meta.count, r1 * cols));
+        setWin((w) => (w.start === start && w.end === end && w.coreStart === coreStart && w.coreEnd === coreEnd
+          && w.cols === cols && w.cards === meta.cards && w.tag === tag
+          ? w : { start, end, coreStart, coreEnd, cols, cards: meta.cards, tag }));
       };
       el.scrollTop = 0;
       measure();
@@ -322,8 +345,12 @@
   // ⚠️ 建在**工厂作用域**（构建期与 client.js 同一 prelude）⇒ 名字必须全局唯一，故一律 `qp` 前缀；
   //    它们仍是"组件的一部分"，直呼模块级处理器，不是纯渲染器。
 
-  function qpRenderRow(w, sel) {
+  function qpRenderRow(w, sel, near) {
     // ── 行：一张可快切的壁纸 ──
+    // near = 该行在视口内核区间内（不含 overscan 缓冲）：缓冲行只画同布局的缩略图底块
+    // （.we-qp__item-thumb 自带底色），不挂 img src / 不触发解码；滚进内核后重测才挂图。
+    // 不给 near（其它调用点）按内核内处理。
+    const paint = near !== false;
     return React.createElement("div", {
       key: w.id,
       // 卡片自报身份：视频壁纸的提交前预热靠它（见 src/wallpaper/video-layer.js 的 warmVideoForPointer）。
@@ -336,8 +363,8 @@
       onClick: () => applySelection(w.id, { fromManual: true }),
       onKeyDown: cardKeyDown,
     },
-      React.createElement("span", { className: "we-qp__item-thumb" },
-        w.preview
+      React.createElement("span", { className: "we-qp__item-thumb" + (paint ? "" : " we-qp__item-thumb--skeleton") },
+        paint && w.preview
           ? React.createElement("img", {
               src: w.preview, alt: "", loading: "lazy", decoding: "async",
               onError: (e) => { e.target.style.display = "none"; },
@@ -362,8 +389,11 @@
     );
   }
 
-  function qpRenderCard(w, sel) {
+  function qpRenderCard(w, sel, near) {
     // ── 卡：缩略图网格形态（视图切换的「卡片」档；点击语义与列表行一致）──
+    // near = 视口内核内才挂图；窗口外的 overscan 卡只画同尺寸骨架（.we-qp__card-skeleton），
+    // 不挂 img src / 不触发解码与显存驻留；滚进内核后重测再挂图。不给 near 按内核内处理。
+    const paint = near !== false;
     return React.createElement("div", {
       key: w.id,
       // 同 renderRow：预热身份标记。
@@ -377,11 +407,13 @@
       onKeyDown: cardKeyDown,
     },
       w.preview
-        ? React.createElement("img", {
-            src: w.preview, alt: "", loading: "lazy", decoding: "async",
-            onError: (e) => { e.target.style.display = "none"; },
-            onLoad: (e) => { e.target.style.opacity = "1"; },
-          })
+        ? (paint
+            ? React.createElement("img", {
+                src: w.preview, alt: "", loading: "lazy", decoding: "async",
+                onError: (e) => { e.target.style.display = "none"; },
+                onLoad: (e) => { e.target.style.opacity = "1"; },
+              })
+            : React.createElement("span", { className: "we-qp__card-skeleton", "aria-hidden": "true" }))
         : React.createElement("span", { className: "we-qp__card-empty" }, weT("无预览")),
       React.createElement("span", { className: "we-qp__card-tags" },
         React.createElement("span", { className: "we-qp__card-type" }, CARD_TYPE_LABELS[w.type] || weT("壁纸")),
@@ -557,7 +589,8 @@
       }
     } else {
       body = qpRenderLibrarySection(sel, ui.view, ui.typeAllow, ui.ratingAllow, ui.listRef,
-        ui.rows, ui.cardsView, ui.vTopH, ui.vBtmH, ui.q, ui.switchView, ui.attachListRef);
+        ui.rows, ui.cardsView, ui.vTopH, ui.vBtmH, ui.q, ui.switchView, ui.attachListRef,
+        ui.nearFrom, ui.nearTo);
     }
     return React.createElement(React.Fragment, null,
       // 二级 bar 与「外观与玻璃」页**同一个构件**（wePmxSubBar）：三档等分、紧凑形态。
@@ -788,7 +821,8 @@
     );
   }
 
-  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef) {
+  function qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef,
+    nearFrom = 0, nearTo = rows.length) {
     return React.createElement("div", {
       ref: attachRef || listRef,
       className: "we-qp__list" + (view === "cards" ? " we-qp__list--cards" : ""),
@@ -797,7 +831,13 @@
       rows.length
         ? React.createElement(React.Fragment, null,
             vTopH > 0 ? qpRenderSpacer("we-qp-vtop", vTopH) : null,
-            rows.map(cardsView ? qpRenderCard : qpRenderRow),
+            // nearFrom/nearTo = rows 切片里的视口内核下标 [nearFrom, nearTo)（不含 overscan）：
+            // 只有内核内的行/卡挂图片 src，窗口外的缓冲行只画同布局骨架。第二参（sel）沿用
+            // 原先 map 直传渲染器时实际收到的 index（历史形态，行为不变），第三参才是 near。
+            rows.map((w, i) => {
+              const near = i >= nearFrom && i < nearTo;
+              return cardsView ? qpRenderCard(w, i, near) : qpRenderRow(w, i, near);
+            }),
             vBtmH > 0 ? qpRenderSpacer("we-qp-vbtm", vBtmH) : null,
           )
         : React.createElement(React.Fragment, null,
@@ -1026,7 +1066,8 @@
     );
   }
 
-  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachRef) {
+  function qpRenderLibrarySection(sel, view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachRef,
+    nearFrom, nearTo) {
     return React.createElement("div", { className: "we-qp__section we-qp__library" },
       !sel.loaded
         ? React.createElement("span", { className: "we-picker__hint" }, weT("扫描 Wallpaper Engine…"))
@@ -1041,7 +1082,7 @@
             )
           : React.createElement(React.Fragment, null,
       qpRenderViewBar(sel, view, typeAllow, ratingAllow, switchView),
-      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef),
+      qpRenderList(listRef, rows, view, cardsView, vTopH, vBtmH, q, ratingAllow, typeAllow, sel, attachRef, nearFrom, nearTo),
     ),
   );
   }
@@ -1438,29 +1479,42 @@
     });
     // 虚拟滚动：列表一行一张、卡片一行 cols 张（列数由测量 effect 实测回填）。搜索 /
     // 筛选把列表收窄后旧窗口可能越界 —— 渲染期先钳一道（测量 effect 随 count 变化跟上）；
-    // 换视图瞬间旧窗口是另一档的几何（cards 标记对不上）⇒ 按未测量处理：先画顶部
-    // QP_VP_FIRST 张、无占位，量完立刻收窄到正确窗口。
+    // 换视图瞬间旧窗口是另一档的几何（cards 标记对不上）⇒ 按未测量处理：先画首窗
+    // QP_VP_FIRST 条 + 下占位（量完下一帧按实测列数收窄）。未测量也不能全量渲染 ——
+    // 1000 张库首帧全挂进 DOM 就是本 issue 的起点；占位让滚动条先出现、尾部一直可达。
     const cardsView = view === "cards";
     const vGap = cardsView ? QP_CARD_GAP : QP_ROW_GAP;
     const vItemH = cardsView ? QP_CARD_H : QP_ROW_H;
     const vwin = qpVirtWindow(listRef, filtered.length, vItemH, vGap, cardsView, undefined, listNode);
     const vMeasured = vwin.cards === cardsView && vwin.cols > 0;
     const vStart = vMeasured ? Math.min(vwin.start, filtered.length) : 0;
-    // 未测量（首帧 / 刚切视图）不住静默截断：全量渲染，量完的下一帧立刻收窄。
-    // 以前这里退化成 QP_VP_FIRST=30 且不放 spacer ⇒ 尾部条目永远不可见、连滚动条都没有
-    // （工坊副本正好排在库存末尾，实测就是这么"消失"的）。
     const vEnd = vMeasured
       ? Math.max(vStart, Math.min(vwin.end, filtered.length))
-      : filtered.length;
+      : Math.min(QP_VP_FIRST, filtered.length);
     const rows = filtered.slice(vStart, vEnd);
     const rowsAfter = filtered.length - vStart - rows.length;
     // 占位行高按**网格行**折算：行数 × 行距 − 一个 gap（spacer 自己与相邻行之间还各隔
     // 一个 gap）。上占位向下取整、下占位向上取整（末行不满也占一行）—— 测量回来的窗口
-    // 本就按 cols 对齐，这里只是防御。
+    // 本就按 cols 对齐，这里只是防御。未测量时没有实测列数：列表档 1 列；卡片档按
+    // minmax 下限 QP_CARD_MIN 反推（量不到宽度就按 1 列 —— 占位偏高、滚动条偏长，但不会
+    // 把尾部藏起来），量完下一帧立刻换成实测列数。
+    const vCols = vMeasured
+      ? vwin.cols
+      : cardsView
+        ? Math.max(1, Math.floor(((listRef.current ? listRef.current.clientWidth : 0) + vGap) / (QP_CARD_MIN + vGap)))
+        : 1;
     const vTopH = vMeasured && vStart > 0
-      ? Math.floor(vStart / vwin.cols) * (vItemH + vGap) - vGap : 0;
-    const vBtmH = vMeasured && rowsAfter > 0
-      ? Math.ceil(rowsAfter / vwin.cols) * (vItemH + vGap) - vGap : 0;
+      ? Math.floor(vStart / vCols) * (vItemH + vGap) - vGap : 0;
+    const vBtmH = rowsAfter > 0
+      ? Math.ceil(rowsAfter / vCols) * (vItemH + vGap) - vGap : 0;
+    // 视口内核区间（不含 overscan）折成 rows 切片里的下标 [vNearFrom, vNearTo)：只有内核内的
+    // 行/卡挂图片 src，缓冲行只画同布局骨架。未测量首窗 ≤ QP_VP_FIRST 条，整窗按内核内处理。
+    const vCoreStart = vMeasured ? Math.min(vwin.coreStart, filtered.length) : 0;
+    const vCoreEnd = vMeasured
+      ? Math.max(vCoreStart, Math.min(vwin.coreEnd, filtered.length))
+      : vEnd;
+    const vNearFrom = Math.max(vCoreStart - vStart, 0);
+    const vNearTo = Math.min(Math.max(vCoreEnd - vStart, 0), rows.length);
     const groups = sel.rotationGroups;
 
     // 页签内容区（此区独立滚动；官方档下宿主 tab 身体是固定高 + overflow:hidden，
@@ -1519,6 +1573,7 @@
               sub: qpWallpaperSub, onSub: switchQpWallpaperSub,
               propsAvailable,
               view, typeAllow, ratingAllow, listRef, rows, cardsView, vTopH, vBtmH, q, switchView, attachListRef,
+              nearFrom: vNearFrom, nearTo: vNearTo,
             }),
       ),
       qpRenderFoot(foot),

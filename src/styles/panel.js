@@ -649,6 +649,12 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     display: flex; align-items: center; justify-content: center;
     font-size: var(--we-fs-caption, 11px); opacity: 0.6;
   }
+  /* 离屏骨架（虚拟滚动窗口外缓冲卡）：只画同尺寸底块、不挂 img src（不触发解码与显存），
+     滚进视口内核后重测再换成图片。 */
+  .we-picker__card-skeleton {
+    position: absolute; inset: 0;
+    background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.2));
+  }
   /* 卡片顶部角标横向排列容器：类型 + 来源并排靠左、运行态靠右，窄卡自动折行不叠字；
      不再把两枚角标上下硬堆占掉半张卡，也保证黑色封面下类型徽标边框清晰可读。 */
   .we-picker__card-tags {

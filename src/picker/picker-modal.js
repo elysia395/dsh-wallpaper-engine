@@ -88,10 +88,19 @@
     }
     const after = total - end;
     const pitch = PICKER_CARD_H + PICKER_CARD_GAP;
+    // 视口内核区间 [coreStart, coreEnd)（不含 overscan 缓冲）折进 items 切片的相对下标
+    // [nearFrom, nearTo)：只有内核内的卡挂图片 src，窗口外缓冲卡只画同尺寸骨架（不触发
+    // 解码 / 显存驻留）。未测量首窗 ≤ PICKER_VP_FIRST 条且 classic 不虚拟化 ⇒ 整窗按内核内。
+    const nearFrom = meas
+      ? Math.max(0, Math.min(end, Math.max(start, vwin.coreStart)) - start) : 0;
+    const nearTo = meas
+      ? Math.max(nearFrom, Math.min(end, Math.max(start, vwin.coreEnd)) - start) : items.length;
     return {
       items,
       topH: meas && start > 0 ? Math.floor(start / vwin.cols) * pitch - PICKER_CARD_GAP : 0,
       btmH: meas && after > 0 ? Math.ceil(after / vwin.cols) * pitch - PICKER_CARD_GAP : 0,
+      nearFrom,
+      nearTo,
     };
   };
   // 两份窗口现算（切片是 O(窗口) 的浅拷贝）：
@@ -155,8 +164,11 @@
     );
   }
 
-  function renderPickerPickCard(ctx, w, draft, draftIdSet) {
+  function renderPickerPickCard(ctx, w, draft, draftIdSet, near) {
     const { sel, onPickCard } = ctx;
+    // near = 该卡在视口内核区间内（不含 overscan 缓冲）：缓冲卡只画同尺寸骨架，不挂图片
+    // src（N 张缩略图同时解码 / 驻留显存）；滚进内核后重测再挂图。不给 near 按内核内处理。
+    const paint = near !== false;
     return React.createElement("div", {
       key: w.id,
       // 卡片自报身份：视频壁纸的提交前预热靠它（见 src/wallpaper/video-layer.js
@@ -174,11 +186,13 @@
       onKeyDown: cardKeyDown,
     },
     w.preview
-      ? React.createElement("img", {
-          src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
-          onError: (e) => { e.target.style.display = "none"; },
-          onLoad: (e) => { e.target.style.opacity = "1"; },
-        })
+      ? (paint
+          ? React.createElement("img", {
+              src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
+              onError: (e) => { e.target.style.display = "none"; },
+              onLoad: (e) => { e.target.style.opacity = "1"; },
+            })
+          : React.createElement("span", { className: "we-picker__card-skeleton", "aria-hidden": "true" }))
       : React.createElement("span", { className: "we-picker__card-placeholder" }, weT("无预览")),
     // 类型 + 来源 + 运行态徽标收进同一行顶栏容器（横向并排、不纵向叠两层遮挡画面；勾选态让位）。
     !sel.batchMode && !draft && React.createElement("span", { className: "we-picker__card-tags" },
@@ -241,7 +255,9 @@
                 () => restoreWallpapers(hiddenList.map((w) => w.id)), onDisarmConfirm),
               React.createElement("div", { ref: cdMode ? undefined : gridRef, className: "we-picker__grid" },
                 hiddenWin.topH > 0 ? renderPickerVSpacer("we-picker-vtop", hiddenWin.topH) : null,
-                hiddenWin.items.map((w) => React.createElement("div", {
+                // near = items 下标在视口内核 [nearFrom, nearTo) 内才挂图片；窗口外缓冲卡只画
+                // 同尺寸骨架（.we-picker__card-skeleton），不挂图片 src。
+                hiddenWin.items.map((w, i) => React.createElement("div", {
                   key: w.id,
                   className: "we-picker__card we-picker__card--hidden",
                   // 卡片自报身份：视频壁纸的提交前预热靠它（指针按下 → 预到元数据，
@@ -257,11 +273,13 @@
                   onKeyDown: cardKeyDown,
                 },
                 w.preview
-                  ? React.createElement("img", {
-                      src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
-                      onError: (e) => { e.target.style.display = "none"; },
-                      onLoad: (e) => { e.target.style.opacity = "1"; },
-                    })
+                  ? (i >= hiddenWin.nearFrom && i < hiddenWin.nearTo
+                      ? React.createElement("img", {
+                          src: w.preview, alt: w.title, loading: "lazy", decoding: "async",
+                          onError: (e) => { e.target.style.display = "none"; },
+                          onLoad: (e) => { e.target.style.opacity = "1"; },
+                        })
+                      : React.createElement("span", { className: "we-picker__card-skeleton", "aria-hidden": "true" }))
                   : React.createElement("span", { className: "we-picker__card-placeholder" }, weT("无预览")),
                 CARD_TYPE_LABELS[w.type]
                   && React.createElement("span", { className: "we-picker__card-type" }, CARD_TYPE_LABELS[w.type]),
@@ -331,7 +349,10 @@
               )
             : React.createElement(React.Fragment, null,
                 normalWin.topH > 0 ? renderPickerVSpacer("we-picker-vtop", normalWin.topH) : null,
-                normalWin.items.map((w) => (w && w.__closeCard) ? renderPickerCloseCard(ctx) : renderPickerPickCard(ctx, w, draft, draftIdSet)),
+                // near：items 下标在视口内核 [nearFrom, nearTo) 内才挂图片（见 pickerWindow）。
+                normalWin.items.map((w, i) => (w && w.__closeCard)
+                  ? renderPickerCloseCard(ctx)
+                  : renderPickerPickCard(ctx, w, draft, draftIdSet, i >= normalWin.nearFrom && i < normalWin.nearTo)),
                 normalWin.btmH > 0 ? renderPickerVSpacer("we-picker-vbtm", normalWin.btmH) : null,
               ),
         ),
