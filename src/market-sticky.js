@@ -191,11 +191,12 @@ function marketStickyPaint(el, cut, fade, height) {
 }
 
 /** 吸顶行的下沿（视口坐标里的 band）：取所有 sticky/fixed 候选里最靠下的那条。 */
-function marketStickyBand(root) {
+function marketStickyBand(root, stickyEls) {
   let band = -Infinity;
   for (const el of root.querySelectorAll(MARKET_STICKY_SELECTOR)) {
     const position = getComputedStyle(el).position;
     if (position !== "sticky" && position !== "fixed" && position !== "-webkit-sticky") continue;
+    if (stickyEls) stickyEls.add(el);
     const bottom = el.getBoundingClientRect().bottom;
     if (bottom > band) band = bottom;
   }
@@ -203,6 +204,7 @@ function marketStickyBand(root) {
   // 兜底：可读词没命中（宿主改了命名）⇒ 退到 stickyHead 本身；它不在视口内也没关系，
   // rect 照样给出它当前的位置（吸顶态就是贴在滚动容器顶部）。
   const head = root.querySelector('[class*="_stickyHead"]');
+  if (head && stickyEls) stickyEls.add(head);
   return head ? head.getBoundingClientRect().bottom : null;
 }
 
@@ -220,7 +222,8 @@ function marketStickySync() {
     return;
   }
   marketStickyStartPoll();
-  const band = marketStickyBand(root);
+  const stickyEls = new Set();
+  const band = marketStickyBand(root, stickyEls);
   if (band === null) {
     marketStickyRestoreAll();
     return;
@@ -229,7 +232,11 @@ function marketStickySync() {
   const seen = new Set();
   for (const el of root.querySelectorAll(MARKET_SCROLL_SELECTOR)) {
     // 吸顶行自己（或它的子树）永远不裁 —— 那正是要保住的那一层。
-    if (el.closest(MARKET_STICKY_SELECTOR) !== null) continue;
+    let insideSticky = false;
+    for (let up = el; up !== null; up = up.parentElement) {
+      if (stickyEls.has(up)) { insideSticky = true; break; }
+    }
+    if (insideSticky) continue;
     // 只裁最外层：_masonryCol 的类名同样含 _masonry、_recentRow 含在 _recentBlock 里，
     // 父元素已经 mask 过一遍，子元素再叠同位置的切口只会多一次离屏合成；更糟的是父元素
     // 先被还原后，子元素会留下一个独立的洞（用户看到的「缺一块」也可能来自这里）。

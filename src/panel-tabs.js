@@ -622,11 +622,11 @@ function weComponentVisibleOf(components, name) {
   //（"要什么"写在签名处），所以这里显式解构出那一个回调。
   // 四段的**顺序**是用户的明确口径（致谢压尾），判据按首次出现下标比大小钉住。
   function renderAboutTab(ctx) {
-    const { onReopenNotice } = ctx;
+    const { components, onReopenNotice } = ctx;
     // ── D3 可见面 gate（ADR-0013 D3①/D3③）：该组件行关掉 ⇒ **整块不渲染**（返回 null，
     // 界面不显示；配置项由调用方按同一判据隐藏）。判据：test/verify-component-visibility.mjs
     // 的"声明落点必须被 gate"双向对账。唯一实现在 src/client.js 的 weComponentVisible。
-    if (!weComponentVisibleOf(ctx.sel && ctx.sel.inventory && ctx.sel.inventory.components, 'about-notice')) return null;
+    if (!weComponentVisibleOf(components, 'about-notice')) return null;
     // star 数那一行（模块级：值 + 三态文案都在 client.js 的 starCountLabel 里；
     // 这里的"读"与 SliderRow 一类模块级助手同口径 —— 只读，不发请求）。
     const stars = starCountLabel();

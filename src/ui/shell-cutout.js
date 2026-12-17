@@ -658,8 +658,10 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
         const m = mutations[i];
         const t = m.target;
         if (t === svgEl || t === defsEl || t === maskEl || t === backdropEl) continue;
-        // 忽略主画窗内部消息流高频文本变化，保持 0 开销
-        if (cachedStageEl && t !== cachedStageEl && typeof cachedStageEl.contains === "function" && cachedStageEl.contains(t)) {
+        // 只忽略消息流内部的高频变化；不能跳过整个 stage，否则 composer seat/dock
+        // 的增删替换会被漏掉，底部挖孔尺寸停在旧值。
+        const targetEl = t && t.nodeType === 1 ? t : (t && t.parentElement);
+        if (targetEl && typeof targetEl.closest === "function" && targetEl.closest("[data-chat-flow]")) {
           continue;
         }
         scheduleSync();

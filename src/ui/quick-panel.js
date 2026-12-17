@@ -797,7 +797,7 @@
       rows.length
         ? React.createElement(React.Fragment, null,
             vTopH > 0 ? qpRenderSpacer("we-qp-vtop", vTopH) : null,
-            rows.map(cardsView ? qpRenderCard : qpRenderRow),
+            rows.map((w) => (cardsView ? qpRenderCard : qpRenderRow)(w, sel)),
             vBtmH > 0 ? qpRenderSpacer("we-qp-vbtm", vBtmH) : null,
           )
         : React.createElement(React.Fragment, null,

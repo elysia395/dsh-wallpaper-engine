@@ -316,6 +316,8 @@ function themeFollowOnWallpaper(sel, opts) {
   themeFollowPreviewVerdict = "";
   themeFollowFrameVerdict = "";
   themeFollowLastLine = "";
+  // 两腿结论已清空，排名必须回到起点；否则同 id 重评时新的 rank 1/2 结果都会被 rank 比较丢弃。
+  themeFollowRank = 0;
   const scheme = themeFollowSchemeColorOf(sel);
   if (scheme) {
     themeFollowSchemeProvided = true;           // 作者说了就用作者：图源结果一律不参与

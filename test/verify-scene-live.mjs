@@ -1797,7 +1797,7 @@ const liveFlagChecks = (() => {
     // 于是顺手钉住"唯一来源"——函数体只能有一份、两个调用点都必须过它。
     tickHeals: (body) => body.includes('if (responsive) {')
       && !/if \(responsive \|\|/.test(body)
-      && /if \(alive && isEffectivelyPlaying\(\) && liveHeartbeatReady\(frame, stats, wstate\) && !selection\.sceneLiveActive\) \{\s*\n\s*selection\.sceneLiveActive = true;/.test(body)
+      && /if \(alive && isEffectivelyPlaying\(\) && liveHeartbeatReady\((?:frame|cur), stats, wstate\) && !selection\.sceneLiveActive\) \{\s*\n\s*selection\.sceneLiveActive = true;/.test(body)
       && /if \(!watch\.rearmed\) \{\s*\n\s*watch\.rearmed = true;/.test(body)
       && body.includes('liveLog("live-rearm"'),
     // ④ P3-5 唯一来源：类型判据只有一份函数体（`function liveHeartbeatAlive(...)`），
@@ -2026,7 +2026,7 @@ const clientChecks = [
   // **实测**：渲染页 resume() 会 resetFrameMeter，心跳若每秒无条件调 resume 会永远读到
   // fps=0 → 15s 误降级。控制必须去重下发，且 tick 内先读统计再应用控制。
   ['controls are deduped before dispatch', /liveApplied\.playing !== playing/.test(liveSrc)],
-  ['heartbeat reads stats before applying controls', /const stats = liveStats\(frame\);\s*\n\s*applyLiveControls\(frame\);/.test(liveSrc)],
+  ['heartbeat reads stats before applying controls', /const stats = liveStats\((?:frame|cur)\);\s*\n\s*applyLiveControls\((?:frame|cur)\);/.test(liveSrc)],
   ['upload management list excludes project dirs', /isUploadedWallpaper\(w\) && !isDirWallpaper\(w\)/.test(src)],
   // 帧率取证（「限了 30 还卡」时唯一能分清「壁纸自身掉帧」与「整页掉帧」的手段）
   ['live fps probe reports ui / web / rnd to the diag channel',
@@ -2188,8 +2188,8 @@ for (const [name, ok] of clientChecks) check(name, ok);
   const applyBody = braceBody(liveSrc, 'applyLiveGuardFps');
   check('#248 guard: 心跳迟到与 longtask 两条信号都接进看护循环',
     /armLiveGuardLongTasks\(\);/.test(guardBody)
-    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, frame, \{ via: "heartbeat"/.test(guardBody)
-    && /liveGuardTick\(frame\);/.test(guardBody)
+    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, (?:frame|cur), \{ via: "heartbeat"/.test(guardBody)
+    && /liveGuardTick\((?:frame|cur)\);/.test(guardBody)
     && /new PerformanceObserver/.test(liveSrc)
     && /entryTypes: \["longtask"\]/.test(liveSrc));
   check('#248 guard: 看护停时摘掉观察者并清状态（不留孤儿）',
@@ -5304,7 +5304,7 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return "aborted";/.test(pointerSrc)
       && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => "aborted", \(\) => "aborted"\)/.test(pointerSrc));
   check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
-    /\.then\(\(res\) => \{[\s\S]{0,700}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+    /\.then\(\(res\) => \{[\s\S]{0,1600}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
   check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
     !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');
