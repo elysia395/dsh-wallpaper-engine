@@ -2097,6 +2097,48 @@ section('④c #199 失败文案：404 不再把宿主英文原句直落上屏，
   }
 }
 
+// ── 资产落盘：新图完整发布成功之后才清同族旧图 ───────────────────────────────
+{
+  const { installAssets } = await import(pathToFileURL(join(root, 'lib', 'glass-presets-store.js')).href);
+  const rootDir = join(ISO, 'land-image-order');
+  const mascotDir = join(rootDir, 'mascot');
+  const avatarDir = join(rootDir, 'avatars');
+  rmSync(rootDir, { recursive: true, force: true });
+  mkdirSync(mascotDir, { recursive: true });
+  mkdirSync(avatarDir, { recursive: true });
+  const oldFile = join(mascotDir, 'mascot-old0001.png');
+  writeFileSync(oldFile, 'OLD-IMAGE');
+  let failWrite = true;
+  let sawOldDuringWrite = null;
+  const c = {
+    mascotDir: () => mascotDir,
+    avatarDir: () => avatarDir,
+    atomicWriteFileP: async (filePath, data) => {
+      sawOldDuringWrite = existsSync(oldFile);
+      if (failWrite) throw new Error('disk full');
+      writeFileSync(filePath, data);
+    },
+  };
+  const asset = { mascot: { file: 'mascot-new0001.png', box: '', data: Buffer.from('NEW-IMAGE').toString('base64') } };
+  let threw = false;
+  try { await installAssets(c, asset); } catch { threw = true; }
+  check('资产落盘：atomicWrite 失败时旧立绘原样保留（不再先删旧再写新）',
+    threw && existsSync(oldFile) && readFileSync(oldFile, 'utf8') === 'OLD-IMAGE'
+      && readdirSync(mascotDir).length === 1 && sawOldDuringWrite === true,
+    `threw=${threw} files=${JSON.stringify(readdirSync(mascotDir))}`);
+  failWrite = false;
+  let applied;
+  try { applied = await installAssets(c, asset); } catch (e) { applied = { error: String(e && e.message) }; }
+  const newName = applied.mascot && applied.mascot.file;
+  check('资产落盘：新图写入时旧图仍在，成功后才清旧；最终只留新图且内容为新字节',
+    !applied.error && typeof newName === 'string' && newName !== 'mascot-old0001.png'
+      && existsSync(join(mascotDir, newName)) && readFileSync(join(mascotDir, newName), 'utf8') === 'NEW-IMAGE'
+      && !existsSync(oldFile) && sawOldDuringWrite === true
+      && readdirSync(mascotDir).length === 1,
+    `applied=${JSON.stringify(applied)} files=${JSON.stringify(readdirSync(mascotDir))} sawOldDuringWrite=${sawOldDuringWrite}`);
+  rmSync(rootDir, { recursive: true, force: true });
+}
+
 // ── 迁移说明（既有 40 项断言的去向；acceptance 第 9 条要求逐条交代）═══════════
 // ① 段（旧 3 项）：`GLASS_PRESET_KEYS` 已退役 ⇒ 三条判据整体换成"四段对账"（新 6 项 + 3 负对照
 //    + 1 正对照）。其中「keyOverrides 生效」与「登记表生成键自动跟随」两条**意图原样保留**，

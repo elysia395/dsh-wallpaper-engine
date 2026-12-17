@@ -10,10 +10,12 @@
 //   · 因此 `test/verify-static.mjs` 按**错误码**冻结基线，此后每个码只能减不能增；
 //   · 基线按**错误码**而不是按行/文件：拆文件会让行号全变，按码计数才能在重构中稳定。
 //
-// 覆盖面：宿主半边（`lib/**`，`lib/client.js` 是产物故排除）+ 构建脚本 + 类型声明文件。
+// 覆盖面：宿主半边（`lib/**` + `packages/*/lib/**`，构建产物 `lib/client.js` /
+// `packages/*/lib/client.*.js` 排除）+ 构建脚本 + 类型声明文件。
 // **不含 `test/**`**：那些是判据脚本，它们大量"故意"读畸形输入、把函数体当文本抠出来，
 // 形状错配是手法而不是缺陷 —— 报出来只会训练人忽略这门检查。也**不含 `src/**`**：
-// 那些是平铺作用域的片段，单文件看必然"名字都不存在"（见 eslint.config.mjs 文件头）。
+// 那些是平铺作用域的片段，单文件看必然"名字都不存在"（见 eslint.config.mjs 文件头）；子包的
+// `packages/*/src/**` 同样是扁平片段，由 ESLint 的对应配置覆盖，不按独立模块纳入本 tsconfig。
 {
   "compilerOptions": {
     "target": "ES2023",
@@ -31,6 +33,6 @@
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["lib/**/*.js", "scripts/**/*.mjs", "lib/types/**/*.d.ts"],
-  "exclude": ["node_modules", "lib/client.js"]
+  "include": ["lib/**/*.js", "packages/*/lib/**/*.js", "scripts/**/*.mjs", "lib/types/**/*.d.ts"],
+  "exclude": ["node_modules", "lib/client.js", "packages/*/lib/client.*.js"]
 }

@@ -24,9 +24,12 @@
  *     512px 缩过一轮），缓冲在内存里完全够用；内联流式落盘是给 512 MB / 30 MB 那两条腿留的
  *     结构性豁免（见 test/verify-body-caps.mjs 的棘轮：内联收集器只许**减**、共享读体器只许**增**）
  *     ⇒ 这一条走 `bodyReader` + `atomicWriteFileP`，两边棘轮都朝收敛方向动。
- *   · **换图即清兄弟**：同一 side 的旧文件（可能换了扩展名、也可能换了时间戳）先删 ——
- *     读取侧 `avatarPath` 是按前缀扫目录取第一个命中的，留着旧文件就是
- *     "新图导进去了、屏上还是旧图"（名字每次都变，所以这里按前缀清而不是按同名清）。
+ *   · **先写新、再清旧**：同一 side 的新文件原子写成功之后才清旧文件（可能换了扩展名、
+ *     也可能换了时间戳）—— 读取侧 `avatarPath` 是按前缀扫目录取第一个命中的，留着旧文件
+ *     就是"新图导进去了、屏上还是旧图"（名字每次都变，所以这里按前缀清而不是按同名清）。
+ *     写失败时旧文件原样保留，不能"新的没写成、旧的先没了"。
+ *   · **按 side 串行**：两个并发 POST 若交错"写新→清旧"，先写者的清理会删掉后写者的新图，
+ *     或两边的临时文件互相遮挡。同一 side 的发布/删除排队执行；不同 side 互不阻塞。
  *   · **Cache-Control 由文件名担保**：URL 上带的是文件名（`?v=<name>`），换图即换名 ⇒
  *     这一条可以给出长缓存（一屏头像会渲染多份 `<img>`，不给缓存就是每个气泡一次请求）。
  *     未导入 ⇒ 404 + `no-store`（错误响应绝不能被缓存，否则导入后仍显示上次的 404）。
@@ -41,6 +44,17 @@ function avatarStamp() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
+/** 新文件已成功落盘后，清掉同一 side 的旧头像（正式文件与陈旧 `.tmp`），保留 `keep`。 */
+function removeOldAvatarFiles(dir, side, keep) {
+  try {
+    for (const name of readdirSync(dir)) {
+      if (name === keep) continue;
+      if (name.slice(0, side.length + 1) !== side + '-') continue;
+      try { unlinkSync(join(dir, name)); } catch { /* ignore */ }
+    }
+  } catch { /* 空目录 / 读不到目录：没有旧文件可清 */ }
+}
+
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'serveFile', 'avatarDir', 'avatarPath', 'AVATAR_SIDES', 'AVATAR_EXT', 'AVATAR_MAX_BYTES', 'atomicWriteFileP', 'armBodyIdleTimeout', 'lingerClose', 'http'];
 
@@ -50,6 +64,16 @@ export function registerAvatarRoutes(webServer, c) {
     avatarDir, avatarPath, AVATAR_SIDES, AVATAR_EXT, AVATAR_MAX_BYTES,
     atomicWriteFileP, armBodyIdleTimeout, lingerClose,
   } = c;
+
+  // 同一 side 的发布/删除串行化：队列只包住「写新→清旧」/删除这段临界区，收 body 仍并行。
+  const sideQueues = new Map();
+  function serializeSide(side, task) {
+    const run = (sideQueues.get(side) || Promise.resolve()).then(task);
+    const tail = run.then(() => {}, () => {});
+    sideQueues.set(side, tail);
+    tail.then(() => { if (sideQueues.get(side) === tail) sideQueues.delete(side); });
+    return run;
+  }
 
   disposers.push(webServer.register({
     kind: 'prefix',
@@ -77,19 +101,25 @@ export function registerAvatarRoutes(webServer, c) {
       }
 
       if (method === 'DELETE') {
-        const p = avatarPath(side);
-        let removed = false;
-        if (p) {
-          try { unlinkSync(p); removed = true; } catch { /* ignore */ }
-        }
-        json(200, { ok: true, side, removed });
+        serializeSide(side, async () => {
+          const p = avatarPath(side);
+          let removed = false;
+          if (p) {
+            try { unlinkSync(p); removed = true; } catch { /* ignore */ }
+          }
+          return removed;
+        }).then(
+          (removed) => json(200, { ok: true, side, removed }),
+          () => json(200, { ok: true, side, removed: false }),
+        );
         return;
       }
 
       if (method !== 'POST') { json(405, { error: 'method not allowed' }); return; }
 
       const ctype = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-      const ext = AVATAR_EXT[ctype];
+      // 只认 AVATAR_EXT 的**自有**键：`constructor` / `__proto__` 之类的继承属性不是 MIME 类型。
+      const ext = Object.prototype.hasOwnProperty.call(AVATAR_EXT, ctype) ? AVATAR_EXT[ctype] : '';
       if (!ext) {
         json(415, { error: '不支持的格式：' + ctype + '（仅支持 JPG / PNG / WebP）' });
         return;
@@ -116,17 +146,20 @@ export function registerAvatarRoutes(webServer, c) {
         const body = reader.buf();
         // 空体当失败：一次 0 字节的导入只会让 `<img>` 静默裂开，不如当场报错。
         if (!body.length) { json(400, { error: 'empty body' }); return; }
-        // 换图即清兄弟（不变量 ③）：同 side 的旧正式文件与陈旧 `.tmp` 一并清掉，
-        // 再写这次的新名字 —— 读取侧只取第一个命中的正式文件。
-        try {
-          for (const name of readdirSync(dir)) {
-            if (name.slice(0, side.length + 1) !== side + '-') continue;
+        // 先写新、成功后才清同 side 的旧正式文件与陈旧 `.tmp`（不变量 ③）；写失败时旧图原样保留。
+        serializeSide(side, async () => {
+          const name = side + '-' + avatarStamp() + '.' + ext;
+          try {
+            await atomicWriteFileP(join(dir, name), body);
+          } catch (err) {
+            // 只清本次独有的半截新名（不碰旧文件），别让它遮住仍可用的旧图。
             try { unlinkSync(join(dir, name)); } catch { /* ignore */ }
+            throw err;
           }
-        } catch { /* 空目录 */ }
-        const name = side + '-' + avatarStamp() + '.' + ext;
-        atomicWriteFileP(join(dir, name), body).then(
-          () => json(200, { ok: true, side, name, bytes: body.length }),
+          removeOldAvatarFiles(dir, side, name);
+          return name;
+        }).then(
+          (name) => json(200, { ok: true, side, name, bytes: body.length }),
           () => {
             json(500, { error: 'write failed' });
             lingerClose(req, res);

@@ -176,7 +176,7 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
   const iso = mkdtempSync(join(parent, 'run-'));
   const BASE = '/wallpaper-engine';
   const original = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=', 'base64');
-  const thumbnail = Buffer.from('fixture-jpeg-preview');
+  const thumbnail = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('fixture-jpeg-preview')]);
   let sequence = 0;
 
   // node:http 直连 loopback，不走外网/代理；收完真实响应体才裁剪缓存。

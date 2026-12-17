@@ -479,7 +479,7 @@ export function registerUploadRoutes(webServer, c) {
             res.end(JSON.stringify(result));
           },
           (err) => {
-            res.statusCode = 500;
+            res.statusCode = Number.isInteger(err && err.statusCode) ? err.statusCode : 500;
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.end(JSON.stringify({ error: String(err && err.message ? err.message : err) }));
           },

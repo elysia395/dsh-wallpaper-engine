@@ -18,7 +18,7 @@
  *
  * 隔离：临时文件全在 `.test-cache/media-probe/`，全程不碰真实用户目录。
  */
-import { rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { rmSync, statSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -312,6 +312,20 @@ section('F. 拒绝面（每个畸形输入各自的理由）');
     bad.writeUInt32BE(bad.length + 4096, 0);
     return infoAt(writeCase('moov-size-lies', Buffer.concat([ftyp, bad, mdat(600)])));
   })());
+  rejection('F6b moov 自述长度恰好多出 EOF 8 字节 ⇒ null（不再接受 +8 容差）', (() => {
+    const bad = Buffer.from(moovBox());
+    bad.writeUInt32BE(bad.length + 8, 0);
+    return infoAt(writeCase('moov-size-eof-plus8', Buffer.concat([ftyp, bad])));
+  })());
+  {
+    const tooBigAbs = join(ISO, 'moov-size-over-max.mp4');
+    const huge = Buffer.from(moovBox());
+    const hugeSize = 64 * 1024 * 1024 + 1;
+    huge.writeUInt32BE(hugeSize, 0);
+    writeFileSync(tooBigAbs, Buffer.concat([ftyp, huge]));
+    truncateSync(tooBigAbs, ftyp.length + hugeSize);
+    rejection('F6c moov 自述 64MiB+1（同形有效 trak）⇒ null，不按近整文件大小分配/同步读', infoAt(tooBigAbs));
+  }
   // F7/F8 钉住的是**"缺什么就只缺什么"**：mdhd 缺失 / timescale=0 时，时长与帧率**没有**答案
   //（必须是 null，不许是 NaN/Infinity/0 这类"看起来像读数"的东西），但 stsd 里的尺寸仍然可用
   //（面板尺寸与转码决策是两件事 ⇒ 不该被一起打成 null）。这是取舍，写在判据里而不是散在注释里。

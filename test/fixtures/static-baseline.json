@@ -1,7 +1,15 @@
 {
   "eslint": {
-    "filesLinted": 225,
-    "byRule": {}
+    "filesLinted": 478,
+    "byRule": {
+      "no-extra-boolean-cast": 1,
+      "no-unused-vars": 5,
+      "no-useless-assignment": 6,
+      "no-void": 2,
+      "prefer-const": 1,
+      "preserve-caught-error": 1,
+      "require-atomic-updates": 1
+    }
   },
   "tsc": {
     "byCode": {}

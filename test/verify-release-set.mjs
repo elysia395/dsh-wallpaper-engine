@@ -20,7 +20,9 @@
  *   ① 发布集 = 主包 + 仓库里每个子包各一个 tarball，名字与版本与源码清单逐字相等；
  *   ② 主包 tarball 里 `dependencies` 的全部子包值 = 子包真实版本，且**不带范围前缀**；
  *   ③ 主包 tarball 不带开发面目录（`packages/` `src/` `test/` `scripts/` `docs/`）；
- *   ④ 每个子包 tarball 都有 `lib/index.js`、`cordis.patch.yml`，声明 `dsh.client` 的还必须有
+ *   ④ 主包 tarball 必须有 `lib/client.js` 与 `lib/types/client.d.ts`，主包清单 exports 的
+ *      非通配目标都要在 tarball 内可解析，`./client` 必须覆盖浏览器半边；
+ *   ⑤ 每个子包 tarball 都有 `lib/index.js`、`cordis.patch.yml`，声明 `dsh.client` 的还必须有
  *      `exports['./client']` 指向的那个文件。
  *
  * Usage:  node test/verify-release-set.mjs
@@ -59,6 +61,14 @@ function readTarball(file) {
 
 const entryOf = (target) => 'package/' + String(target).replace(/^\.\//, '');
 
+/** 展开 exports 条件对象的所有字符串目标（default/types/import/require/... 与数组）。 */
+function exportTargets(value) {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(exportTargets);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(exportTargets);
+  return [];
+}
+
 /** 判据本身：`release` = { packages, files, manifests }，返回违规说明数组（空 = 通过）。 */
 function violations(release) {
   const problems = [];
@@ -86,8 +96,34 @@ function violations(release) {
   if (mainManifest?.devDependencies !== undefined) problems.push('主包清单仍带 devDependencies');
   if (mainManifest?.scripts !== undefined) problems.push('主包清单仍带 scripts（安装期会跑仓库脚本）');
   const mainEntries = release.files.get(main.file) ?? new Map();
-  for (const needed of ['package.json', 'lib/index.js', 'lib/subpackage-boot.js', 'cordis.patch.yml']) {
+  for (const needed of ['package.json', 'lib/index.js', 'lib/subpackage-boot.js', 'lib/client.js',
+    'lib/types/client.d.ts', 'cordis.patch.yml']) {
     if (!mainEntries.has('package/' + needed)) problems.push('主包 tarball 缺少 ' + needed);
+  }
+  const mainExports = mainManifest?.exports;
+  if (!mainExports || typeof mainExports !== 'object') {
+    problems.push('主包清单缺少 exports');
+  } else {
+    for (const [subpath, value] of Object.entries(mainExports)) {
+      if (subpath.includes('*')) continue;
+      const targets = exportTargets(value);
+      if (!targets.length) {
+        problems.push('主包 exports[' + JSON.stringify(subpath) + '] 没有文件目标');
+        continue;
+      }
+      for (const target of targets) {
+        if (!mainEntries.has(entryOf(target))) {
+          problems.push('主包 exports[' + JSON.stringify(subpath) + '] 指向不存在的文件 ' + entryOf(target));
+        }
+      }
+    }
+  }
+  const mainClientTargets = exportTargets(mainExports?.['./client']);
+  if (mainManifest?.dsh?.client !== undefined && mainClientTargets.length === 0) {
+    problems.push('主包声明了 dsh.client 却没有 exports["./client"]');
+  }
+  if (mainClientTargets.length > 0 && !mainClientTargets.includes('./lib/client.js')) {
+    problems.push('主包 exports["./client"] 未指向 lib/client.js：' + mainClientTargets.join(', '));
   }
   for (const dir of ['packages/', 'src/', 'test/', 'scripts/', 'docs/', 'node_modules/']) {
     const leaked = [...mainEntries.keys()].filter((path) => path.startsWith('package/' + dir));
@@ -146,7 +182,7 @@ check('publishOrder 先把全部子包、最后主包',
   release.packages.at(-1).name === mainManifest.name
   && release.packages.slice(0, -1).every((pkg) => pkg.name.startsWith(mainManifest.name + '-')));
 
-section('发布集字节（判据与五条负对照共用 violations()）');
+section('发布集字节（判据与全部负对照共用 violations()）');
 const model = collect(release, expected);
 const real = violations(model);
 check('真发布集无违规', real.length === 0, real.join('; ') || '0 条');
@@ -176,6 +212,30 @@ const negatives = [
     const entries = new Map(m.files.get(mainFile));
     entries.set('package/packages/fx/package.json', Buffer.from('{}'));
     m.files.set(mainFile, entries);
+  }],
+  ['主包 tarball 缺 lib/client.js', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const entries = new Map(m.files.get(mainFile));
+    entries.delete('package/lib/client.js');
+    m.files.set(mainFile, entries);
+  }],
+  ['主包 tarball 缺 lib/types/client.d.ts', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const entries = new Map(m.files.get(mainFile));
+    entries.delete('package/lib/types/client.d.ts');
+    m.files.set(mainFile, entries);
+  }],
+  ['主包 exports["./client"] 指向不存在的文件', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const manifest = JSON.parse(JSON.stringify(m.manifests.get(mainFile)));
+    manifest.exports['./client'] = { types: './lib/types/client.d.ts', default: './lib/missing-client.js' };
+    m.manifests.set(mainFile, manifest);
+  }],
+  ['主包去掉 exports["./client"]', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const manifest = JSON.parse(JSON.stringify(m.manifests.get(mainFile)));
+    delete manifest.exports['./client'];
+    m.manifests.set(mainFile, manifest);
   }],
   ['发布集少一个 tarball', (m) => { m.packages = m.packages.slice(0, -1); }],
 ];

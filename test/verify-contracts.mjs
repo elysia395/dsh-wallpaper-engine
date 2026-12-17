@@ -300,9 +300,11 @@ const tabsSrc = panelText();
     /DEPS = \[[^\]]*'http'\]/.test(routeSrc) && /http\.bodyReader\(req, \{/.test(routeSrc)
     && /maxBytes: AVATAR_MAX_BYTES/.test(routeSrc)
     && /atomicWriteFileP\(join\(dir, name\), body\)/.test(routeSrc));
-  check('头像路由：换图即清兄弟（同 side 的旧文件先删，否则屏上还是旧图）',
+  check('头像路由：先写新、成功后才清同 side 旧文件（写失败不丢旧图；否则屏上还是旧图）',
     /name\.slice\(0, side\.length \+ 1\) !== side \+ '-'/.test(routeSrc)
-    && /unlinkSync\(join\(dir, name\)\)/.test(routeSrc));
+    && /unlinkSync\(join\(dir, name\)\)/.test(routeSrc)
+    && routeSrc.indexOf('removeOldAvatarFiles(dir, side, name)')
+      > routeSrc.indexOf('await atomicWriteFileP(join(dir, name), body)'));
   check('头像路由：文件名带时间戳 + 长缓存由文件名担保 · 未导入 404 且 no-store',
     /avatarStamp\(\)/.test(routeSrc)
     && /'Cache-Control', 'private, max-age=31536000, immutable'/.test(routeSrc)

@@ -25,6 +25,7 @@ const CHINESE_FESTIVAL_PREVIEWS = new Set([
 ]);
 const WESTERN_FESTIVAL_PREVIEWS = new Set(['valentines', 'easter', 'halloween', 'christmas']);
 // PUT 在「读旧配置→合并→原子写」期间必须独占，避免多个窗口/重试并发时后写者用旧快照覆盖先写者。
+/** @type {Promise<any>} */
 let seasonalConfigWriteQueue = Promise.resolve();
 
 function isPreviewAllowedInScope(previewOverride, festivalScope) {
@@ -39,6 +40,7 @@ function isPreviewAllowedInScope(previewOverride, festivalScope) {
 
 function sanitizeSeasonalConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  /** @type {{ enabled: boolean, festivalScope: string, hemisphere: string, previewOverride: string | null }} */
   const out = { ...SEASONAL_DEFAULT_CONFIG };
   if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
   if (raw.festivalScope === 'solar-only') out.festivalScope = 'off';
@@ -131,9 +133,7 @@ export function registerSeasonalStateRoutes(webServer, c) {
         seasonalConfigWriteQueue = seasonalConfigWriteQueue.catch(() => {}).then(async () => {
             const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...parsed });
             if (!merged) {
-              const err = new Error('config body must be a JSON object');
-              err.httpStatus = 400;
-              throw err;
+              throw Object.assign(new Error('config body must be a JSON object'), { httpStatus: 400 });
             }
             ensureDirOnce(pluginDataDir());
             await atomicWriteFileP(configFile(), JSON.stringify(merged, null, 2) + '\n');

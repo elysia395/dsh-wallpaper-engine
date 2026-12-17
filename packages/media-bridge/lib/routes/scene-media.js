@@ -94,24 +94,21 @@ export function registerSceneMediaRoutes(webServer, c) {
           let inflight = SCENE_VIDEO_INFLIGHT.get(key);
           if (!inflight) {
             inflight = (async () => {
-              try {
-                // 异步读盘：scene.pkg 可达几百 MB，readFileSync 会阻塞事件循环。
-                // pkg 走文件版提取（只读索引 + 前缀 + 命中条目，不再整包读）。
-                const bytes = abs.toLowerCase().endsWith('.json')
-                  ? extractSceneVideoFromDir(dirname(abs))
-                  : await extractSceneVideoFromPkgFile(abs);
-                // 确实没有内嵌 MP4（返回空）→ 记否：后续 inventory 不再为该 pkg
-                // 给 URL，后台也不再重复探测。
-                if (!bytes || bytes.length === 0) { sceneVideoProbeSet(probeKey, false); return null; }
-                // 异步原子发布（.tmp+rename）：写入中途崩溃不留半截缓存文件。
-                await atomicWriteFileP(mp4Path, bytes);
-                sceneVideoProbeSet(probeKey, true); // 产物已发布 → 正向回填
-                return mp4Path;
-              } catch (e) {
-                // 提取失败记否（客户端 404 从此教会缓存）。
-                sceneVideoProbeSet(probeKey, false);
-                throw e;
-              }
+              // 提取/落盘抛异常 ≠ 「确实没有内嵌 MP4」：不写永久否定缓存（否则一次瞬时
+              // EBUSY/EACCES/ENOSPC 就会让 inventory 从此不再给 sceneVideo，直到 mtime 变）。
+              // in-flight 仍由下面的 settle 清理，下一次请求会重新尝试。
+              // 异步读盘：scene.pkg 可达几百 MB，readFileSync 会阻塞事件循环。
+              // pkg 走文件版提取（只读索引 + 前缀 + 命中条目，不再整包读）。
+              const bytes = abs.toLowerCase().endsWith('.json')
+                ? extractSceneVideoFromDir(dirname(abs))
+                : await extractSceneVideoFromPkgFile(abs);
+              // 确实没有内嵌 MP4（返回空）→ 记否：后续 inventory 不再为该 pkg
+              // 给 URL，后台也不再重复探测。
+              if (!bytes || bytes.length === 0) { sceneVideoProbeSet(probeKey, false); return null; }
+              // 异步原子发布（.tmp+rename）：写入中途崩溃不留半截缓存文件。
+              await atomicWriteFileP(mp4Path, bytes);
+              sceneVideoProbeSet(probeKey, true); // 产物已发布 → 正向回填
+              return mp4Path;
             })();
             SCENE_VIDEO_INFLIGHT.set(key, inflight);
             // 无论成败都摘除（失败允许后续请求重试）。

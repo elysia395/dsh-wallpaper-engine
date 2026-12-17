@@ -29,6 +29,7 @@ function harness(source = SRC) {
     rotationGroupId: 'g1',
     rotationEnabled: false,
     id: '',
+    loaded: true,
     inventory: { wallpapers: [{ id: 'a' }] },
   };
   const scope = {

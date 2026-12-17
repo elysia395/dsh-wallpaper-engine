@@ -238,6 +238,30 @@ async function judgeAvatarPicker(make) {
   return { ok, detail: `user=${out.user} ai=${out.ai} 跨side=${out.cross} 非法side=${out.badSide}/${out.emptySide}/${out.undefSide} 立绘=${out.mascot} 只有杂文件时立绘=${out.mascotOther}` };
 }
 
+// ───────────────────────── D3. live-frame 缓存 id 不截断（custom-frame id 保持兼容） ──
+async function judgeLiveFrameIds(make) {
+  const dirRef = { value: freshDir('d-live') };
+  const { kit } = makeKit({ dirRef, factory: make.factory });
+  const a = join(dirRef.value, 'uploads', 'up-dir-a', 'index.html');
+  const b = join(dirRef.value, 'uploads', 'up-dir-b', 'index.html');
+  const wa = '/steamapps/workshop/content/431960/123456/index.html';
+  const wb = '/steamapps/workshop/content/431960/654321/index.html';
+  const fa = kit.liveFrameFile(a);
+  const fb = kit.liveFrameFile(b);
+  const fwa = kit.liveFrameFile(wa);
+  const fwb = kit.liveFrameFile(wb);
+  const legacyCustomId = Buffer.from(a, 'utf8').toString('base64url').slice(0, 48);
+  const ok = a.slice(0, 48) === b.slice(0, 48) // 公共前缀足够长，旧截断方案必然相撞
+    && fa !== fb
+    && /^[0-9a-f]{64}\.jpg$/.test(fa.split(/[\\/]/).pop())
+    && /^[0-9a-f]{64}\.jpg$/.test(fb.split(/[\\/]/).pop())
+    && fwa !== fwb && fwa.endsWith('123456.jpg') && fwb.endsWith('654321.jpg')
+    // custom-frame 的 id 形态不变：既有 overrides/<id>.png 继续可找。
+    && kit.customIdFromAbs(a) === legacyCustomId
+    && kit.customFramePath(legacyCustomId) === null;
+  return { ok, detail: `A=${fa} B=${fb} 工坊A=${fwa} 工坊B=${fwb} customId=${kit.customIdFromAbs(a)}` };
+}
+
 // ───────────────────────── E. WE 素材目录：解析 / 探测门 / setter（不变量 ③） ─────────────────────────
 async function judgeWeResolve(make) {
   const dirRef = { value: freshDir('e-resolve') };
@@ -392,6 +416,11 @@ const M_MASCOT_ANY = [[
   `      if (!MASCOT_FILE_RE.test(name)) continue;`,
   `      if (false) continue;`,
 ]];
+const M_LIVE_ID_TRUNCATED = [[
+  'mediaDirs',
+  `    return createHash('sha256').update(String(abs), 'utf8').digest('hex');`,
+  `    return Buffer.from(String(abs), 'utf8').toString('base64url').slice(0, 48);`,
+]];
 const M_PROBE_LOOSE = [[
   'weAssets',
   `    try { return statSync(join(dir, 'materials')).isDirectory(); } catch { return false; }`,
@@ -442,6 +471,8 @@ await pair('C1 常量表与上限逐字', judgeConstants, 'custom-frame-max', M_
 section('D. 头像按 side 前缀命中、立绘只认 mascot-*');
 await pair('D1 头像：形状/前缀/跨 side/非法 side 四类', judgeAvatarPicker, 'avatar-no-prefix', M_AVATAR_NO_PREFIX);
 await pair('D2 立绘：只有杂文件时必须 null', judgeAvatarPicker, 'mascot-any-file', M_MASCOT_ANY);
+await pair('D3 live-frame id：长公共前缀的 uploads 路径不相撞（完整 sha256）；工坊 id 与 custom-frame id 保持兼容',
+  judgeLiveFrameIds, 'live-id-truncated', M_LIVE_ID_TRUNCATED);
 
 section('E. WE 素材目录：解析顺序 / materials 探测门 / setter 串行与清字段');
 await pair('E1 resolveWeAssetsDir：env（normalize，不剥尾斜杠）> config（trim）> null', judgeWeResolve, 'we-env-ignored', M_WE_ENV_IGNORED);

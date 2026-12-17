@@ -74,8 +74,9 @@ const JUSTIFIED_OFF = {
 
 export default [
   {
-    // `lib/client.js` 是**构建产物**（`npm run build` 生成、不入库；新鲜度由 `test/verify-client-sync.mjs` 真跑构建逐字节判）。
-    // 对产物报违规没有任何可执行的含义 —— 要改就改 `src/**` 再重建。
+    // `lib/client.js` 与 `packages/*/lib/client.*.js` 是**构建产物**（`npm run build` 生成、不入库；
+    // 新鲜度由 `test/verify-client-sync.mjs` 真跑构建逐字节判）。对产物报违规没有任何可执行的含义
+    // —— 要改就改 `src/**` / `packages/*/src/**` 再重建。
     // `.integration-notes/**`：`.gitignore` 里的**本地移交/取证笔记**（含 scratch 脚本与**另一个 worktree**）。
     // 不忽略它会把本机 lint 面从 ~260 撑到 ~1470（其中还有 `(fatal) Parsing error` 的历史探针），
     // 于是 `verify-static` 的棘轮在本机量与 CI 量之间对不上 —— 与 `repo-face.mjs` 的"脏扫描面"
@@ -85,14 +86,15 @@ export default [
     // （含多份 8.5MB 扩展 bundle），实测完整扫描在 80s 后以 0xC0000005 原生崩溃 —— 与
     // `.integration-notes/**` 同族：**扫描面必须来自 git 视角**。CI 上没有该目录 ⇒ CI 结论不变。
     ignores: [
-      'lib/client.js', 'node_modules/**', '.npm-cache/**', '.test-cache/**', 'assets/**', 'lib/types/**',
+      'lib/client.js', 'packages/*/lib/client.*.js',
+      'node_modules/**', '.npm-cache/**', '.test-cache/**', 'assets/**', 'lib/types/**',
       '.integration-notes/**', '.artifacts/**',
     ],
   },
 
   // ── 宿主半边 + 工具链：真 ESM 模块 ──────────────────────────────────────────
   {
-    files: ['lib/**/*.js', 'scripts/**/*.mjs', 'test/**/*.mjs', 'eslint.config.mjs'],
+    files: ['lib/**/*.js', 'packages/*/lib/**/*.js', 'scripts/**/*.mjs', 'test/**/*.mjs', 'eslint.config.mjs'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
@@ -160,7 +162,7 @@ export default [
 
   // ── 客户端半边：扁平作用域片段（见文件头）────────────────────────────────────
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.js', 'packages/*/src/**/*.js'],
     languageOptions: {
       ecmaVersion: 2024,
       // 片段本身不是模块，但保留 module 语义以便 ESLint 正确解析 `export {}` 块。
