@@ -294,21 +294,16 @@ const VERIFY_STEPS = [
   step('test/verify-cache-keys.mjs'),
   // 标题栏玻璃的容器锚点必须是运行时探针（#235：不写死宿主 CSS-module 构建哈希）。
   step('test/verify-titlebar-anchor.mjs'),
-  // 可选桌宠联动的离线回归；安装和浏览器集成另走显式环境入口。
-  step('test/verify-pet-package.mjs'),
-  step('test/verify-pet-hotplug-host.mjs'),
-  step('test/verify-pet-hotplug-client.mjs'),
+  // 屋檐伴宠（RopeDock 点击/隐藏保底 + 侧栏玻璃）：
   step('test/verify-pet-rope-entry.mjs'),
-  step('test/verify-pet-tuner.mjs'),
-  // 「面板旋钮必须真消费」判据（performer-rebuild T4 收口）：M6 面板 48 个旋钮每个都必须
-  // 在排播源码里被 `tune('<key>')` 读一次。它属于发布面：链会短路，脱链时「死旋钮回归」
-  // 不会让任何东西变红，故挂 hard。同批把 verify-pet-linked / panel / extension-card /
-  // optional-probe 四条离线条目收进本汇总入口（含验收图路由冒烟与四件离线夹具）。
-  step('test/verify-pet-link.mjs'),
-  step('test/verify-pet-official.mjs'),
-  step('test/verify-pet-sidebar-rebound.mjs'),
-  step('test/verify-pet-sidebar-diag.mjs'),
   step('test/verify-pet-sidebar-glass.mjs'),
+  // 季节节气与节日系统 + 屋檐像素灵宠（方案 B 双独立子包 + 零 import 运行时交换闭环）：
+  step('test/verify-seasonal-calendar.mjs'),
+  step('test/verify-seasonal-physics.mjs'),
+  step('test/verify-seasonal-package.mjs'),
+  step('test/verify-mascots-fsm.mjs'),
+  step('test/verify-mascots-package.mjs'),
+  step('test/verify-seasonal-mascot-exchange.mjs'),
   // ⑥ 包发现层 `test/tools/packages.mjs` 的**自检**（P-B 基石）：上面这一批"包面"判据
   //    （client-sync 的产物集合 / bundle-rows 的行⇄包对账 / subpackage-manifests 的清单面 /
   //    host-route-index 一族的行·包解析）与 `scripts/build-client.mjs` 都读它 ⇒ 它自己坏了会

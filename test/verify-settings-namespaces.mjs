@@ -270,7 +270,7 @@ console.log('\n② /settings/<ns>：只写本簇键，段外键一字不动');
 {
   // 夹具基准：全部默认值 + 每簇一个"与默认不同"的标记值（供下面 other 对比）
   const baseline = schema.sanitizeFromSchema({
-    settingsVersion: 6, id: 'seed-core', noticeSeen: 'seed-seen', blur: 16, ropeShown: true,
+    settingsVersion: 11, id: 'seed-core', noticeSeen: 'seed-seen', blur: 16, ropeShown: true,
     fxEnabled: false, parallaxEnabled: false, textShadow: true, adapterTarget: 'auto',
   }, 'host');
   writeCfg(baseline);

@@ -857,30 +857,6 @@
         {
           "kind": "guard",
           "npm": null,
-          "file": "test/verify-pet-package.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-hotplug-host.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-hotplug-client.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
           "file": "test/verify-pet-rope-entry.mjs",
           "args": [],
           "tier": "hard",
@@ -889,47 +865,55 @@
         {
           "kind": "guard",
           "npm": null,
-          "file": "test/verify-pet-tuner.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-link.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-official.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-sidebar-rebound.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-sidebar-diag.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
           "file": "test/verify-pet-sidebar-glass.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-calendar.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-physics.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-package.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-mascots-fsm.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-mascots-package.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-mascot-exchange.mjs",
           "args": [],
           "tier": "hard",
           "probe": false
@@ -1990,30 +1974,6 @@
         {
           "kind": "guard",
           "npm": null,
-          "file": "test/verify-pet-package.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-hotplug-host.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-hotplug-client.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
           "file": "test/verify-pet-rope-entry.mjs",
           "args": [],
           "tier": "hard",
@@ -2022,47 +1982,55 @@
         {
           "kind": "guard",
           "npm": null,
-          "file": "test/verify-pet-tuner.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-link.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-official.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-sidebar-rebound.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
-          "file": "test/verify-pet-sidebar-diag.mjs",
-          "args": [],
-          "tier": "hard",
-          "probe": false
-        },
-        {
-          "kind": "guard",
-          "npm": null,
           "file": "test/verify-pet-sidebar-glass.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-calendar.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-physics.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-package.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-mascots-fsm.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-mascots-package.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-seasonal-mascot-exchange.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

@@ -133,7 +133,7 @@ if (routes.length) {
   // 负对照：同一 overFamilies 对合成**未模块化** 3 条必须判出；等价**已模块化**路由不得判出
   //（证明「排除已模块化」这条口径既不是恒真、也没把牙磨掉）。
   const probeUnsplit = [{ path: '/probe' }, { path: '/probe/x' }, { path: '/probe/y' }];
-  const probeModular = probeUnsplit.map((r) => ({ ...r, src: 'packages/pet-link/lib/routes/pet-install.js' }));
+  const probeModular = probeUnsplit.map((r) => ({ ...r, src: 'packages/seasonal/lib/routes/seasonal-state.js' }));
   check('负对照：同一条判据对合成**未模块化** 3 条能判出越线族，对等量**已模块化**路由不判出',
     overFamilies(probeUnsplit).some(([k]) => k === 'probe')
     && overFamilies(probeModular).every(([k]) => k !== 'probe'));

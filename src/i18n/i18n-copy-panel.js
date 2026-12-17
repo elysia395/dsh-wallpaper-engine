@@ -8,6 +8,7 @@
  */
 const WE_I18N_EN_PANEL = {
   // ── src/panel-tabs.js ──
+  "关闭": "Close",
   "画面滤镜": "Picture filters",
   "构图与适配": "Framing & fit",
   "渲染高级参数": "Advanced render options",

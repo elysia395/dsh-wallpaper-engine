@@ -1,0 +1,91 @@
+{
+  "entry": "src/client.js",
+  "artifact": "lib/client.seasonal.js",
+  "inline": [
+    {
+      "file": "src/seasonal/i18n.js",
+      "why": "季节子包自包含英汉词表与运行期取词器",
+      "markers": ["const SEASONAL_I18N_EN = {", "function seasonalT("]
+    },
+    {
+      "file": "src/seasonal/utils.js",
+      "why": "跨组件共享轻量助手（Store 订阅兼容、低功耗/遮挡判定、ResizeObserver 封装）",
+      "markers": ["function seasonalUseSyncStore(", "function seasonalIsLowPowerOrOccluded("]
+    },
+    {
+      "file": "src/seasonal/catalog-data.js",
+      "why": "4 季、24 节气、12 大中西节日目录与配置规范化",
+      "markers": ["const SOLAR_TERMS =", "const FESTIVALS_CATALOG =", "function normalizeSeasonalAtmosphereConfig("]
+    },
+    {
+      "file": "src/seasonal/quotes-types.js",
+      "why": "12 位像素伴宠性格档案与旧别名规范化",
+      "markers": ["const CANONICAL_PET_MASCOT_IDS =", "function normalizePetMascotId("]
+    },
+    {
+      "file": "src/seasonal/quotes-festival.js",
+      "why": "12 位伴宠 × 12 大节日 = 144 组专属双语互动台词数据",
+      "markers": ["const PET_FESTIVAL_QUOTES = {"]
+    },
+    {
+      "file": "src/seasonal/quotes-term-a.js",
+      "why": "前 6 位伴宠 × 24 节气专属双语台词数据",
+      "markers": ["const PET_SOLAR_TERM_QUOTES_A = {"]
+    },
+    {
+      "file": "src/seasonal/quotes-term-b.js",
+      "why": "后 6 位伴宠 × 24 节气专属双语台词数据",
+      "markers": ["const PET_SOLAR_TERM_QUOTES_B = {"]
+    },
+    {
+      "file": "src/seasonal/quotes-resolver.js",
+      "why": "合并 288 节气组与中性兜底表、按当前快照和伴宠 ID 求值语录",
+      "markers": ["const PET_SOLAR_TERM_QUOTES =", "function resolveSeasonalInteractionCopy("]
+    },
+    {
+      "file": "src/seasonal/calendar-engine.js",
+      "why": "二十四节气太阳黄经算法、1900–2100 农历编码表、复活节 Computus 与半球适配快照计算",
+      "markers": ["const LUNAR_INFO_1900_2100 =", "function resolveSeasonalSnapshot("]
+    },
+    {
+      "file": "src/seasonal/assets-manifest.js",
+      "why": "DSH 鉴权静态贴图加载器（apiFetch -> Blob objectURL，卸载全释放）",
+      "markers": ["const SEASONAL_FRAME_ASSET_PATHS = {", "function disposeSeasonalAssets("]
+    },
+    {
+      "file": "src/seasonal/scene-bridge.js",
+      "why": "全局交换总线 __prismuxSeasonalSceneBridge、配置持久化与上下文堆积序列器",
+      "markers": ["const PRISMUX_SEASONAL_BRIDGE_API = {", "function installGlobalSeasonalBridge("]
+    },
+    {
+      "file": "src/seasonal/physics-engine.js",
+      "why": "1D 元胞高度场物理沉积、安息角松弛、四季与 12 节日屋檐渲染与边缘玻璃折射",
+      "markers": ["class SeasonalHeightfield {", "function renderPhysicsFestivalRoofBuildup("]
+    },
+    {
+      "file": "src/seasonal/prop-artworks.js",
+      "why": "16 种屋檐交互彩蛋道具高精 SVG 矢量组件",
+      "markers": ["function SeasonalPropArtwork("]
+    },
+    {
+      "file": "src/seasonal/frame-overlay.js",
+      "why": "输入框屋檐堆积 HiDPI Canvas2D、压缩抖落物理粒子与角标 WebP 叠层",
+      "markers": ["const ROOF_CANVAS_HEIGHT_PX = 46;", "function ComposerSeasonalFrameOverlay("]
+    },
+    {
+      "file": "src/seasonal/prop-stage.js",
+      "why": "112px 三景深视差环境粒子画布、粒子落地沉积总线与屋檐交互道具舞台",
+      "markers": ["const AMBIENT_CANVAS_HEIGHT_PX = 112;", "function ComposerSeasonalPropStage("]
+    },
+    {
+      "file": "src/seasonal/settings-panels.js",
+      "why": "Beta 拓展页签设置卡片",
+      "markers": ["function renderSeasonalSettingsCard("]
+    },
+    {
+      "file": "src/seasonal/css.js",
+      "why": "季节子包独立样式表",
+      "markers": ["const CSS_SEASONAL = `"]
+    }
+  ]
+}

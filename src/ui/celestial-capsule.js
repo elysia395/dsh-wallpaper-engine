@@ -1,14 +1,14 @@
 /**
- * celestial-capsule.js — 1:1 复刻 Prismux 三态天体胶囊（浅色 / 深色 / 玻璃）
- * 包含 4-substep 二阶弹簧物理、拖拽惯性、太阳/三陨石坑月亮/折射水晶球、
- * 云朵/星野/六水珠、LED 弧光环与下方对齐三态标签。
+ * celestial-capsule.js — 四态天体主题胶囊（浅色 / 深色 / 外圆 / 内圆）
+ * 包含 4-substep 二阶弹簧物理、拖拽惯性、太阳 / 三陨石坑月亮 / 霜釉外圆晶球 / 挖孔内圆棱镜球、
+ * 云朵 / 星野 / 六水珠 / 挖孔框微景、LED 弧光环与下方精准对齐四态标签。
  *
  * 契约：浏览器安全（无 import / require），构建期内联至主包工厂作用域。
  */
 
-const CELESTIAL_MODES = ["light", "dark", "glass"];
-const CELESTIAL_STOPS = { light: 0, dark: 0.5, glass: 1 };
-const CELESTIAL_LED_ANGLES = { light: 58, dark: 180, glass: 302 };
+const CELESTIAL_MODES = ["light", "dark", "outer", "inner"];
+const CELESTIAL_STOPS = { light: 0, dark: 1 / 3, outer: 2 / 3, inner: 1 };
+const CELESTIAL_LED_ANGLES = { light: 58, dark: 158, outer: 242, inner: 318 };
 const CELESTIAL_SPRING = {
   kOrb: 560,
   cOrb: 2 * 0.8 * Math.sqrt(560),
@@ -27,6 +27,11 @@ const CELESTIAL_SPRING = {
   settleAuxEps: 0.004,
 };
 
+function celestialNormalizeMode(raw) {
+  if (raw === "glass") return "outer";
+  return CELESTIAL_MODES.includes(raw) ? raw : "outer";
+}
+
 function celestialClamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
@@ -36,21 +41,29 @@ function celestialLerp(a, b, t) {
 }
 
 function celestialModePos(mode) {
-  return Object.prototype.hasOwnProperty.call(CELESTIAL_STOPS, mode) ? CELESTIAL_STOPS[mode] : 1;
+  const m = celestialNormalizeMode(mode);
+  return Object.prototype.hasOwnProperty.call(CELESTIAL_STOPS, m) ? CELESTIAL_STOPS[m] : 2 / 3;
 }
 
 function celestialModeLed(mode) {
-  return Object.prototype.hasOwnProperty.call(CELESTIAL_LED_ANGLES, mode) ? CELESTIAL_LED_ANGLES[mode] : 302;
+  const m = celestialNormalizeMode(mode);
+  return Object.prototype.hasOwnProperty.call(CELESTIAL_LED_ANGLES, m) ? CELESTIAL_LED_ANGLES[m] : 242;
 }
 
 function celestialLedColor(p) {
   const c0 = [255, 174, 46];
   const c1 = [111, 134, 255];
-  const c2 = [92, 212, 255];
+  const c2 = [56, 189, 248];
+  const c3 = [192, 132, 252];
   const t = celestialClamp(p, 0, 1);
-  const a = t <= 0.5 ? c0 : c1;
-  const b = t <= 0.5 ? c1 : c2;
-  const f = t <= 0.5 ? t * 2 : (t - 0.5) * 2;
+  let a, b, f;
+  if (t <= 1 / 3) {
+    a = c0; b = c1; f = t * 3;
+  } else if (t <= 2 / 3) {
+    a = c1; b = c2; f = (t - 1 / 3) * 3;
+  } else {
+    a = c2; b = c3; f = (t - 2 / 3) * 3;
+  }
   return "rgb(" + Math.round(celestialLerp(a[0], b[0], f)) + ", "
     + Math.round(celestialLerp(a[1], b[1], f)) + ", "
     + Math.round(celestialLerp(a[2], b[2], f)) + ")";
@@ -63,9 +76,10 @@ function celestialRubberBand(rawP) {
 }
 
 function celestialNearestMode(p) {
-  if (p < 0.25) return "light";
-  if (p < 0.75) return "dark";
-  return "glass";
+  if (p < 1 / 6) return "light";
+  if (p < 0.5) return "dark";
+  if (p < 5 / 6) return "outer";
+  return "inner";
 }
 
 function createCelestialState(mode) {
@@ -107,7 +121,7 @@ function stepCelestialState(st, dtSeconds, reducedMotion) {
   const dt = celestialClamp(dtSeconds, 0.001, CELESTIAL_SPRING.maxDt);
   const targetP = celestialModePos(st.targetMode);
   const targetLed = st.dragging
-    ? celestialLerp(CELESTIAL_LED_ANGLES.light, CELESTIAL_LED_ANGLES.glass, celestialClamp(st.p, 0, 1))
+    ? celestialLerp(CELESTIAL_LED_ANGLES.light, CELESTIAL_LED_ANGLES.inner, celestialClamp(st.p, 0, 1))
     : celestialModeLed(st.targetMode);
   const sub = CELESTIAL_SPRING.substeps;
   const sdt = dt / sub;
@@ -148,9 +162,12 @@ function stepCelestialState(st, dtSeconds, reducedMotion) {
 function paintCelestialTrack(track, st) {
   if (!track || !track.style) return;
   const cp = celestialClamp(st.p, -0.06, 1.06);
-  const wLight = celestialClamp(1 - cp * 2, 0, 1);
-  const wDark = celestialClamp(1 - Math.abs(cp - 0.5) * 2, 0, 1);
-  const wGlass = celestialClamp((cp - 0.5) * 2, 0, 1);
+  const wLight = celestialClamp(1 - cp * 3, 0, 1);
+  const wDark = celestialClamp(1 - Math.abs(cp - 1 / 3) * 3, 0, 1);
+  const wOuter = celestialClamp(1 - Math.abs(cp - 2 / 3) * 3, 0, 1);
+  const wInner = celestialClamp((cp - 2 / 3) * 3, 0, 1);
+  // 与静态 [data-mode="outer"] 的 --dtp-w-glass:1 对齐：暗色段退场后，外圆与内圆都保持满强度。
+  const wGlass = celestialClamp((cp - 1 / 3) * 3, 0, 1);
   const over = st.p < 0 ? -st.p : st.p > 1 ? st.p - 1 : 0;
   const stretch = Math.min(Math.abs(st.v) * 0.085, 0.16);
   const pScale = 1 - 0.035 * st.press;
@@ -162,6 +179,8 @@ function paintCelestialTrack(track, st) {
   s.setProperty("--dtp-p", cp.toFixed(4));
   s.setProperty("--dtp-w-light", wLight.toFixed(4));
   s.setProperty("--dtp-w-dark", wDark.toFixed(4));
+  s.setProperty("--dtp-w-outer", wOuter.toFixed(4));
+  s.setProperty("--dtp-w-inner", wInner.toFixed(4));
   s.setProperty("--dtp-w-glass", wGlass.toFixed(4));
   s.setProperty("--dtp-led-deg", st.ledDeg.toFixed(2) + "deg");
   s.setProperty("--dtp-led-color", celestialLedColor(cp));
@@ -170,17 +189,18 @@ function paintCelestialTrack(track, st) {
   s.setProperty("--dtp-lift", lift.toFixed(4));
   s.setProperty("--dtp-boost", boost.toFixed(4));
   s.setProperty("--dtp-spin-sun", ((1 - wLight) * -105).toFixed(2) + "deg");
-  s.setProperty("--dtp-spin-moon", ((0.5 - cp) * 210).toFixed(2) + "deg");
-  s.setProperty("--dtp-spin-glass", ((1 - wGlass) * 105).toFixed(2) + "deg");
+  s.setProperty("--dtp-spin-moon", ((1 / 3 - cp) * 210).toFixed(2) + "deg");
+  s.setProperty("--dtp-spin-outer", ((2 / 3 - cp) * 210).toFixed(2) + "deg");
+  s.setProperty("--dtp-spin-inner", ((1 - wInner) * 105).toFixed(2) + "deg");
 }
 
 function CelestialThemeCapsule(props) {
-  const mode = CELESTIAL_MODES.includes(props.mode) ? props.mode : "glass";
+  const mode = celestialNormalizeMode(props.mode);
   const onChange = props.onChange;
   const compact = props.compact === true;
   const disabled = props.disabled === true;
   const trackRef = React.useRef(null);
-  const hitRefs = React.useRef([null, null, null]);
+  const hitRefs = React.useRef([null, null, null, null]);
   const physRef = React.useRef(null);
   if (!physRef.current) physRef.current = createCelestialState(mode);
   const rafRef = React.useRef(0);
@@ -197,7 +217,8 @@ function CelestialThemeCapsule(props) {
   const labels = {
     light: weT("浅色"),
     dark: weT("深色"),
-    glass: weT("玻璃"),
+    outer: weT("外圆"),
+    inner: weT("内圆"),
   };
 
   const paintNow = () => {
@@ -345,7 +366,7 @@ function CelestialThemeCapsule(props) {
     } else {
       const rect = track.getBoundingClientRect();
       const ratio = (e.clientX - rect.left) / (rect.width || 1);
-      chosen = ratio < 1 / 3 ? "light" : ratio < 2 / 3 ? "dark" : "glass";
+      chosen = ratio < 0.25 ? "light" : ratio < 0.5 ? "dark" : ratio < 0.75 ? "outer" : "inner";
     }
     commitMode(chosen);
   };
@@ -353,10 +374,10 @@ function CelestialThemeCapsule(props) {
   const onRadioKeyDown = (e, idx) => {
     if (disabled) return;
     let nextIdx = null;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % 3;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx + 2) % 3;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % 4;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx + 3) % 4;
     else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = 2;
+    else if (e.key === "End") nextIdx = 3;
     else if (e.key === " " || e.key === "Enter") { e.preventDefault(); commitMode(CELESTIAL_MODES[idx]); return; }
     if (nextIdx !== null) {
       e.preventDefault();
@@ -386,7 +407,8 @@ function CelestialThemeCapsule(props) {
     },
       React.createElement("span", { className: "dtp-sky dtp-sky-light", "aria-hidden": "true" }),
       React.createElement("span", { className: "dtp-sky dtp-sky-dark", "aria-hidden": "true" }),
-      React.createElement("span", { className: "dtp-sky dtp-sky-glass", "aria-hidden": "true" }),
+      React.createElement("span", { className: "dtp-sky dtp-sky-outer", "aria-hidden": "true" }),
+      React.createElement("span", { className: "dtp-sky dtp-sky-inner", "aria-hidden": "true" }),
       React.createElement("span", { className: "dtp-rings", "aria-hidden": "true" }, React.createElement("i")),
       React.createElement("span", { className: "dtp-clouds", "aria-hidden": "true" },
         React.createElement("i", { className: "dtp-cloud-back" }),
@@ -407,6 +429,9 @@ function CelestialThemeCapsule(props) {
         React.createElement("i", { className: "dtp-gb b5" }),
         React.createElement("i", { className: "dtp-gb b6" }),
       ),
+      React.createElement("span", { className: "dtp-inner-fx", "aria-hidden": "true" },
+        React.createElement("i", { className: "dtp-inner-frame" }),
+      ),
       React.createElement("span", { className: "dtp-wash", "aria-hidden": "true" }, React.createElement("i")),
       React.createElement("span", { className: "dtp-led-wrap", "aria-hidden": "true" },
         React.createElement("i", { className: "dtp-led-halo" }),
@@ -419,9 +444,14 @@ function CelestialThemeCapsule(props) {
           React.createElement("b", { className: "dtp-crater c2" }),
           React.createElement("b", { className: "dtp-crater c3" }),
         ),
-        React.createElement("i", { className: "dtp-face dtp-face-glass" },
+        React.createElement("i", { className: "dtp-face dtp-face-outer" },
+          React.createElement("b", { className: "dtp-outer-bevel" }),
           React.createElement("b", { className: "dtp-glass-glint" }),
           React.createElement("b", { className: "dtp-glass-caustic" }),
+        ),
+        React.createElement("i", { className: "dtp-face dtp-face-inner" },
+          React.createElement("b", { className: "dtp-inner-aperture" }),
+          React.createElement("b", { className: "dtp-glass-glint" }),
         ),
         React.createElement("i", { className: "dtp-orb-tir" }),
         React.createElement("i", { className: "dtp-orb-rim" }),

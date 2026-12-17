@@ -375,8 +375,8 @@ export async function runPanelHarness(c) {
     // `PROFILE_PRESET_KEYS` 当判据：头像文件名属预设的**资产段**、`parallaxPluginDepths`
     // 属排除段，但两者都该跟着模块一起重置（重置不该留着"上次导入的头像"）。
     const missingDefault = allKeys.filter((k) => !Object.prototype.hasOwnProperty.call(schemaMod.DEFAULTS, k));
-    check('#192 模块分组：扩展 5 + 外观 6 共十一组、非空、两两不相交、每键都有默认值可回写',
-      names.length === 11
+    check('#192 模块分组：扩展 5 + 外观 7 共十二组、非空、两两不相交、每键都有默认值可回写',
+      names.length === 12
       && names.every((n) => groups[n].length > 0)
       && uniq.size === allKeys.length
       && missingDefault.length === 0,

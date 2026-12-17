@@ -85,21 +85,17 @@ function weComponentVisibleOf(components, name) {
   // 与上一版的差别只有一处：**「玻璃 UI」与「侧边栏圆角」对调**（前者上移到细节之后）。
   // 首行的空解构是**契约**（test/verify-scene-live.mjs 的『每个页签首行都从 ctx 解构』）：
   // 本页签只把 ctx 转交给各节、自己不读字段 —— 所以那不是无操作声明，是"要什么写在签名处"。
-  // ── 1:1 Prismux 外观顶部分段导航栏（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）──
-  // 设置页与侧边栏共用同一份 4 档分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
+  // ── 1:1 Prismux 外观顶部分段导航栏（主题配色 / 字体排版 / 外圆玻璃 / 内圆玻璃 / Beta 拓展）──
+  // 设置页与侧边栏共用同一份分段导航；隔离单测未传 `appearanceSubTab` 时按 `"all"` 渲染，
   // 保持全量可达校验同时让真实界面彻底告别旧的 6 条折叠长墙。
   function weAppearanceTabLocks(sel) {
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
     const nonGlass = themeNow !== "glass";
-    const glassLocked = nonGlass || betaOn;
-    const glassReason = nonGlass
-      ? weT("浅色 / 深色模式下已禁用玻璃圆角设置")
-      : (betaOn ? weT("已开启「玻璃圆角态（Beta）」，请前往「Beta」页签调节") : "");
-    const betaLocked = nonGlass;
-    const betaReason = nonGlass ? weT("浅色 / 深色模式下已禁用 Beta 玻璃圆角") : "";
-    return { themeNow, betaOn, glassLocked, glassReason, betaLocked, betaReason };
+    const glassLocked = nonGlass;
+    const glassReason = nonGlass ? weT("浅色 / 深色模式下已禁用玻璃圆角设置") : "";
+    return { themeNow, betaOn, glassLocked, glassReason };
   }
 
   // ── 通用分段 bar（Prismux 玻璃分段导航）──────────────────────────────────────
@@ -134,11 +130,13 @@ function weComponentVisibleOf(components, name) {
         className: "we-pmx-subtabs",
         role: "tablist",
         "aria-label": o.ariaLabel || "",
+        "data-cols": cols > 0 ? String(cols) : undefined,
         style: gridStyle,
       },
         tabs.map((t) => {
           const locked = t.locked === true;
           const active = !locked && o.active === t.id;
+          const hasDot = (t.dotOn !== undefined ? t.dotOn : (t.isBeta && betaOn)) && !locked;
           return React.createElement("button", {
             key: t.id,
             type: "button",
@@ -151,7 +149,7 @@ function weComponentVisibleOf(components, name) {
               + (active ? " is-active" : "")
               + (locked ? " is-locked" : "")
               + (t.isBeta ? " is-beta" : "")
-              + (t.isBeta && betaOn && !locked ? " is-beta-on" : ""),
+              + (hasDot ? " is-beta-on" : ""),
             onClick: () => { if (!locked && onSelect) onSelect(t.id); },
           },
             locked && React.createElement("svg", {
@@ -170,7 +168,7 @@ function weComponentVisibleOf(components, name) {
               React.createElement("path", { d: "M5.2 7.2V5.1a2.8 2.8 0 0 1 5.6 0v2.1" }),
             ),
             React.createElement("span", null, t.label),
-            t.isBeta && betaOn && !locked && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
+            hasDot && React.createElement("span", { className: "we-pmx-subtab-dot", "aria-hidden": "true" }),
           );
         }),
       ),
@@ -184,15 +182,18 @@ function weComponentVisibleOf(components, name) {
     const isSidebar = surface === "sidebar";
     const locks = weAppearanceTabLocks(sel);
     const betaOn = locks.betaOn;
-    const effectiveTab = ((appearanceSubTab === "glass" && locks.glassLocked)
-      || (appearanceSubTab === "beta" && locks.betaLocked))
-      ? "theme"
-      : appearanceSubTab;
+    const appearanceSections = wePanelSectionsOf("appearance");
+    const newBetaOn = appearanceSections.some((section) => (
+      (section.subTab === "beta" || section.id === "composer-mascots" || section.id === "seasonal-atmosphere")
+      && typeof section.isActive === "function"
+      && section.isActive()
+    ));
+    const effectiveTab = appearanceSubTab === "glass" && locks.glassLocked ? "theme" : appearanceSubTab;
     const tabs = [
-      { id: "theme", label: isSidebar ? weT("主题配色") : weT("主题与配色") },
-      { id: "glass", label: isSidebar ? weT("玻璃圆角") : weT("液态玻璃与圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
-      { id: "typography", label: isSidebar ? weT("字体排版") : weT("字体与排版") },
-      { id: "beta", label: isSidebar ? "Beta" : weT("Beta 实验室"), isBeta: true, locked: locks.betaLocked, lockReason: locks.betaReason },
+      { id: "theme", label: weT("主题配色") },
+      { id: "typography", label: weT("字体排版") },
+      { id: "glass", label: weT("玻璃圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
+      { id: "beta", label: "Beta", isBeta: true, dotOn: newBetaOn },
     ];
     return wePmxSubBar({
       key: "appearance-subbar",
@@ -202,7 +203,7 @@ function weComponentVisibleOf(components, name) {
       isSidebar,
       betaOn,
       onSelect: (id) => onAppearanceSubTab(id),
-      actions: !isSidebar && typeof onResetModule === "function"
+      actions: !isSidebar && effectiveTab !== "beta" && typeof onResetModule === "function"
         ? React.createElement("div", { className: "we-pmx-subbar-actions" },
           React.createElement("button", {
             type: "button",
@@ -212,7 +213,7 @@ function weComponentVisibleOf(components, name) {
               if (effectiveTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
               else if (effectiveTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
               else if (effectiveTab === "typography") { onResetModule("font"); }
-              else if (effectiveTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
+              else if (effectiveTab === "beta") { onResetModule("beta"); }
             },
           }, weT("恢复默认")),
         )
@@ -241,11 +242,14 @@ function weComponentVisibleOf(components, name) {
     //   套一层降级会把它变成一句安静的「这一节加载失败」，而 test/verify-fontset 的配对项正是
     //   靠"缺 themeColors 必须抛"来证明上一条正断言不空转。卡死不是异常，兜也兜不住，
     //   那种情况由 src/client/picker-tabs.js 的挂载看门狗负责「下一次别再自动进这一页」。
-    const registered = wePanelSectionsOf("appearance")
-      .filter((section) => section.id !== "glass")
-      .map((section) => (
-        React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
-      ));
+    const appearanceSections = wePanelSectionsOf("appearance")
+      .filter((section) => section.id !== "glass");
+    const isBetaExtSection = (section) => section.subTab === "beta"
+      || section.id === "composer-mascots"
+      || section.id === "seasonal-atmosphere";
+    const renderSectionList = (list) => list.map((section) => (
+      React.createElement(React.Fragment, { key: section.id }, section.render(effectiveCtx))
+    ));
     // 玻璃的明暗档是隐藏高级项 —— 玻璃节需要知道「当前生效的三态模式」与
     // 「宿主 theme 服务在不在」，据此决定那一行显不显示（非玻璃主题 / 无主题服务都隐藏）。
     const glassCtxBase = {
@@ -255,30 +259,31 @@ function weComponentVisibleOf(components, name) {
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
     };
     if (tabbed) {
-      // 浅/深色模式下统一锁定「玻璃圆角」与「Beta」页签；玻璃态开启 Beta 时锁定「玻璃圆角」页签；
+      // 浅/深色模式只锁定仅对玻璃生效的「玻璃圆角」页签；新 Beta 与主题无关，始终可用。
       // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
       const locks = weAppearanceTabLocks(effectiveCtx.sel);
-      const effectiveSubTab = ((subTab === "glass" && locks.glassLocked)
-        || (subTab === "beta" && locks.betaLocked))
-        ? "theme"
-        : subTab;
+      const effectiveSubTab = subTab === "glass" && locks.glassLocked ? "theme" : subTab;
       let body = null;
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" })),
+          typeof renderAppearanceThemeBaseSection === "function"
+            ? renderAppearanceThemeBaseSection(effectiveCtx)
+            : null,
           renderAppearanceUiColorSection(effectiveCtx),
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (effectiveSubTab === "glass") {
-        // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
+        // 分段模式下「边框」属于全局玻璃预设，市场吸顶条裁切归区域玻璃 → 高级与兼容。
         body = React.createElement(React.Fragment, null,
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "glass" })),
-          renderAppearanceSidebarCornersSection(effectiveCtx),
+          locks.betaOn ? null : renderAppearanceSidebarCornersSection(effectiveCtx),
         );
       } else if (effectiveSubTab === "typography") {
-        body = registered.length
-          ? React.createElement(React.Fragment, null, registered)
+        const typographyRegistered = renderSectionList(appearanceSections.filter((section) => !isBetaExtSection(section)));
+        body = typographyRegistered.length
+          ? React.createElement(React.Fragment, null, typographyRegistered)
           : React.createElement("div", { className: "we-picker__section", key: "typography-unavailable" },
               React.createElement("div", { className: "we-picker__section-head" },
                 React.createElement("span", { className: "we-picker__section-label" }, weT("字体排版")),
@@ -287,16 +292,27 @@ function weComponentVisibleOf(components, name) {
                 weT("字体排版需要「字体」子包；当前子包未启用或未加载。")),
             );
       } else if (effectiveSubTab === "beta") {
-        const betaZonesCard = renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "betaZones" }));
-        body = typeof renderAppearanceBetaSection === "function"
-          ? renderAppearanceBetaSection(effectiveCtx, betaZonesCard)
+        const betaRegistered = renderSectionList(appearanceSections.filter((section) => isBetaExtSection(section)));
+        const opticsCard = typeof renderAppearanceGlassSection === "function"
+          ? renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "betaOptics" }))
           : null;
+        const betaHint = React.createElement("div", { className: "we-picker__section", key: "beta-ext-unavailable" },
+          React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, "Beta"),
+          ),
+          React.createElement("div", { className: "we-picker__hint" },
+            weT("Beta 当前没有已启用的实验功能。")),
+        );
+        body = betaRegistered.length
+          ? React.createElement(React.Fragment, null, betaRegistered, opticsCard)
+          : (opticsCard || betaHint);
       }
       return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": effectiveSubTab },
         renderAppearanceSubTabBar(Object.assign({}, ctx, { appearanceSubTab: effectiveSubTab })),
         body,
       );
     }
+    const registered = renderSectionList(appearanceSections);
     return React.createElement(React.Fragment, null,
       renderAppearanceThemeSection(ctx),
       renderAppearanceGlassSection(Object.assign({}, ctx, glassCtxBase)),

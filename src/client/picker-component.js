@@ -386,10 +386,11 @@ function WallpaperPicker() {
   const [pickerCornersOpen, togglePickerCornersSection] = usePickerSectionOpen(PICKER_CORNERS_OPEN_KEY, false);
   const [pickerPresetsOpen, togglePickerPresetsSection] = usePickerSectionOpen(PICKER_PRESETS_OPEN_KEY, true);
 
-  // 1:1 Prismux 外观顶部分段子页签（主题与配色 / 液态玻璃与圆角 / 字体与排版 / Beta 实验室）+ 字体排版局部 UI 态
+  // 外观分段子页签（主题配色 / 字体排版 / 玻璃圆角 / 新 Beta）+ 字体排版局部 UI 态
   const [pickerAppearanceSubTab, setPickerAppearanceSubTab] = React.useState(() => {
     try {
-      const saved = localStorage.getItem("dsh-wallpaper-engine:picker-appearance-subtab");
+      const raw = localStorage.getItem("dsh-wallpaper-engine:picker-appearance-subtab");
+      const saved = raw === "betaExt" ? "beta" : raw;
       if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
     } catch { /* ignore */ }
     return "theme";

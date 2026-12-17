@@ -958,9 +958,7 @@ function manifestTemplateViolations({ dirs, texts }) {
         if (!files) add(dir, 'files 不是数组');
         else {
           const norm = files.map((f) => dropDot(f).replace(/\/$/, ''));
-          const neg = files.filter((f) => String(f).startsWith('!')).map((f) => dropDot(f.slice(1)));
           const covered = (rel) => norm.some((p) => p === rel || rel.startsWith(p + '/'));
-          const excluded = (rel) => neg.some((p) => rel === p || rel.startsWith(p + '/'));
           for (const [key, spec] of Object.entries(m.exports || {})) {
             const target = exportTarget(spec);
             if (!target || target.includes('*')) continue;
@@ -969,11 +967,6 @@ function manifestTemplateViolations({ dirs, texts }) {
           }
           for (const f of ['package.json', 'icon.png', 'cordis.patch.yml', 'locale', 'LICENSE']) {
             if (!norm.includes(f)) add(dir, 'files 缺 ' + f);
-          }
-          // 备份探针必须在发布面外（验收①：排备份探针，且必须**显式**排除，不是靠"没列进去"）。
-          const backups = 'lib/pet-link-backups';
-          if (fileExists(dir + '/' + backups) && !excluded(backups)) {
-            add(dir, 'files 没有排除 ' + backups + '（工具备份不许进发布面；写 "!' + backups + '"）');
           }
         }
       }

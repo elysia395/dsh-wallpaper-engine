@@ -583,7 +583,7 @@
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
       onResetModule,
-      onAccent, onScrim, onChatVeil, onChatBottomClip, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
+      onAccent, onScrim, onChatVeil, onChatBottomClip, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
       // 侧边栏圆角（外观 → 侧边栏圆角）：侧栏档也画这一节 ⇒ 处理器走真值（不是占位器）
       onSidebarCornerRadius, onSidebarCornerSquare,
       onCaretColor, onSidebarFollowGlobal, onThinkingMode, onTableReadability, onTextShadow,
@@ -1075,10 +1075,11 @@
     const [activeGlassZone, setActiveGlassZone] = React.useState("");
     const [glassZonesExpandAll, setGlassZonesExpandAll] = React.useState(() => readQpOpen(QP_GLASS_ZONES_EXPAND_KEY, false));
     const [cornersOpen, setCornersOpen] = React.useState(() => readQpOpen(QP_CORNERS_OPEN_KEY, false));
-    // 1:1 Prismux 外观 4 分段子页签（主题配色 / 玻璃圆角 / 字体排版 / Beta）+ 字体排版局部 UI 态
+    // 外观 4 分段子页签（主题配色 / 字体排版 / 玻璃圆角 / 新 Beta）+ 字体排版局部 UI 态
     const [qpAppearanceSubTab, setQpAppearanceSubTab] = React.useState(() => {
       try {
-        const saved = localStorage.getItem("dsh-wallpaper-engine:qp-appearance-subtab");
+        const raw = localStorage.getItem("dsh-wallpaper-engine:qp-appearance-subtab");
+        const saved = raw === "betaExt" ? "beta" : raw;
         if (saved === "theme" || saved === "glass" || saved === "typography" || saved === "beta") return saved;
       } catch { /* ignore */ }
       return "theme";
@@ -1088,6 +1089,27 @@
       setQpAppearanceSubTab(id);
       try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", id); } catch { /* ignore */ }
     };
+    React.useEffect(() => {
+      if (typeof window === "undefined" || typeof window.addEventListener !== "function") return undefined;
+      const onQpNavigate = (ev) => {
+        const detail = ev && ev.detail;
+        if (!detail || typeof detail !== "object") return;
+        if (typeof detail.tab === "string" && QP_TABS.some((t) => t.id === detail.tab)) {
+          setQpTab(detail.tab);
+          try { localStorage.setItem(QP_TAB_KEY, detail.tab); } catch { /* ignore */ }
+        }
+        if (typeof detail.appearanceSubTab === "string") {
+          const sub = detail.appearanceSubTab;
+          const mapped = sub === "betaExt" ? "beta" : sub;
+          if (mapped === "theme" || mapped === "glass" || mapped === "typography" || mapped === "beta") {
+            setQpAppearanceSubTab(mapped);
+            try { localStorage.setItem("dsh-wallpaper-engine:qp-appearance-subtab", mapped); } catch { /* ignore */ }
+          }
+        }
+      };
+      window.addEventListener("we-qp-navigate", onQpNavigate);
+      return () => window.removeEventListener("we-qp-navigate", onQpNavigate);
+    }, []);
     const [qpTypoPolarity, setQpTypoPolarity] = React.useState(() => {
       try { return document.body && document.body.hasAttribute("data-ds-dark-theme") ? "dark" : "light"; } catch { return "dark"; }
     });

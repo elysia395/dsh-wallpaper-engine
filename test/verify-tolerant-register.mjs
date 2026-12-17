@@ -140,10 +140,10 @@ function makeServer({ throwOn }) {
   check('T11 negative control: the raw webserver really throws on the stale route', /duplicate/.test(message));
 }
 
-// ⑥ 接线契约：门面 + 5 个带路由的子包入口都走代理；门面调用点首参保持 webServer。
+// ⑥ 接线契约：门面 + 6 个带路由的子包入口都走代理；门面调用点首参保持 webServer。
 {
   const facade = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
-  const entries = ['about-notice', 'mascot-avatar', 'media-bridge', 'pet-link', 'fonts']
+  const entries = ['about-notice', 'mascot-avatar', 'media-bridge', 'seasonal', 'composer-mascots', 'fonts']
     .map((pkg) => readFileSync(new URL('../packages/' + pkg + '/lib/index.js', import.meta.url), 'utf8'));
   const facadeCallSites = ['registerDiagRoutes(webServer,', 'registerGlassPresetsRoutes(webServer,',
     'registerSettingsRoutes(webServer,', 'registerCacheDirRoutes(webServer,'].filter((s) => facade.includes(s));
@@ -151,10 +151,10 @@ function makeServer({ throwOn }) {
     facade.includes('const webServer = tolerantWebServer(ctx.webServer,')
       && facadeCallSites.length === 4
       && !facade.includes('routeWebServer'));
-  check('T13 all five route-bearing subpackage entries wrap their webServer',
+  check('T13 all six route-bearing subpackage entries wrap their webServer',
     entries.every((t) => t.includes('tolerantWebServer')));
   const boot = readFileSync(new URL('../lib/subpackage-boot.js', import.meta.url), 'utf8');
-  const tables = ["'about-notice'", "'mascot-avatar'", "'pet-link'", "'media-bridge'", 'fonts'];
+  const tables = ["'about-notice'", "'mascot-avatar'", 'seasonal', "'composer-mascots'", "'media-bridge'", 'fonts'];
   const declared = tables.filter((t) => {
     const at = boot.indexOf(t + ': Object.freeze({');
     if (at < 0) return false;
