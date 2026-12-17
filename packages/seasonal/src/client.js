@@ -63,8 +63,6 @@ let seasonalRowTimer = 0;
 let seasonalClockTimer = 0;
 let seasonalDomObserver = null;
 let seasonalScanRaf = 0;
-let seasonalPanelRoot = null;
-let seasonalPanelContainer = null;
 let seasonalActiveCard = null;
 let seasonalFrameHost = null;
 let seasonalFrameRoot = null;
@@ -116,21 +114,7 @@ function sweepStaleSeasonalNodes(selectors, exceptEl) {
 function syncSeasonalDomMounts() {
   if (!seasonalMounted || seasonalRowDisabled || typeof document === "undefined" || !document.body) return;
 
-  // 1. Floating control panel root on body
-  if (!isSeasonalDomConnected(seasonalPanelContainer)) {
-    sweepStaleSeasonalNodes("#we-pmx-seasonal-dialog-root", null);
-    seasonalPanelContainer = document.createElement("div");
-    seasonalPanelContainer.id = "we-pmx-seasonal-dialog-root";
-    document.body.appendChild(seasonalPanelContainer);
-    seasonalPanelRoot = createReactRootSafe(seasonalPanelContainer);
-    if (seasonalPanelRoot) {
-      seasonalPanelRoot.render(React.createElement(SeasonalControlPanelDialog, null));
-    }
-  } else {
-    sweepStaleSeasonalNodes("#we-pmx-seasonal-dialog-root", seasonalPanelContainer);
-  }
-
-  // 2. Composer card inner frame layer (z-index: 0, below composer buttons) + outer roof/prop layer
+  // 1. Composer card inner frame layer (z-index: 0, below composer buttons) + outer roof/prop layer
   const seat = document.querySelector("[data-composer-seat]");
   const card = (seat && seat.querySelector("[data-composer-card]")) || document.querySelector("[data-composer-card]");
   if (card && (typeof card.isConnected !== "boolean" || card.isConnected)) {
@@ -191,7 +175,7 @@ function isIrrelevantSeasonalMutation(mutation) {
   const target = mutation && mutation.target;
   const el = target && target.nodeType === 1 ? target : target && target.parentElement;
   if (!el || typeof el.closest !== "function") return false;
-  if (el.closest("[data-pmx-seasonal-host='1'], [data-pmx-seasonal-frame-host='1'], [data-pmx-mascot-host='1'], #we-pmx-seasonal-dialog-root")) {
+  if (el.closest("[data-pmx-seasonal-host='1'], [data-pmx-seasonal-frame-host='1'], [data-pmx-mascot-host='1']")) {
     return true;
   }
   if (el.closest("[data-chat-flow]") && !el.closest("[data-composer-seat]")) {
@@ -267,14 +251,12 @@ function stopSeasonalRuntime() {
   }
   unmountSlot(seasonalFrameHost, seasonalFrameRoot);
   unmountSlot(seasonalOverlayHost, seasonalOverlayRoot);
-  unmountSlot(seasonalPanelContainer, seasonalPanelRoot);
   sweepStaleSeasonalNodes(
-    "[data-pmx-seasonal-frame-host='1'], [data-pmx-seasonal-host='1'], [data-pmx-seasonal-badge-host='1'], .we-pmx-seasonal-composer-badge-anchor, [data-pmx-seasonal-badge='1'], [data-pmx-welcome-topper-host='1'], #we-pmx-seasonal-dialog-root",
+    "[data-pmx-seasonal-frame-host='1'], [data-pmx-seasonal-host='1'], [data-pmx-seasonal-badge-host='1'], .we-pmx-seasonal-composer-badge-anchor, [data-pmx-seasonal-badge='1'], [data-pmx-welcome-topper-host='1']",
     null
   );
   seasonalFrameHost = seasonalFrameRoot = null;
   seasonalOverlayHost = seasonalOverlayRoot = seasonalActiveCard = null;
-  seasonalPanelContainer = seasonalPanelRoot = null;
   uninstallGlobalSeasonalBridge();
   disposeSeasonalAssets();
   removeSeasonalCss();
@@ -338,7 +320,7 @@ registerPanelSection("appearance", "seasonal-atmosphere", {
   id: "seasonal-atmosphere",
   subTab: "beta",
   order: 120,
-  get title() { return seasonalT("季节与节气氛围"); },
+  get title() { return seasonalT("季节与节日氛围"); },
   isActive() {
     return !seasonalRowDisabled && Boolean(getSeasonalBridgeState().config.enabled);
   },

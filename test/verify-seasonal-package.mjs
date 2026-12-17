@@ -141,6 +141,19 @@ assert.ok(cssSrc.includes('background: var(--we-pmx-card-bg') && cssSrc.includes
   && cssSrc.includes('data-we-settings-cards-clear] .we-pmx-seasonal-card { background-color: transparent; }')
   && !cssSrc.includes('var(--we-card-bg'),
   '季节氛围设置卡必须共用 Prismux 设置分组卡表面 token，并在透明设置卡片模式跟随透明');
+const seasonalClientSrc = readFileSync(new URL('../packages/seasonal/src/client.js', import.meta.url), 'utf8');
+const seasonalBridgeSrc = readFileSync(new URL('../packages/seasonal/src/seasonal/scene-bridge.js', import.meta.url), 'utf8');
+const seasonalBuildConfig = JSON.parse(readFileSync(new URL('../packages/seasonal/client.build.json', import.meta.url), 'utf8'));
+assert.ok(!existsSync(new URL('../packages/seasonal/src/seasonal/control-panel.js', import.meta.url))
+  && !seasonalBuildConfig.inline.some((entry) => entry.file.includes('control-panel'))
+  && !seasonalClientSrc.includes('SeasonalControlPanelDialog') && !seasonalClientSrc.includes('we-pmx-seasonal-dialog-root')
+  && !seasonalBridgeSrc.includes('requestToggleSeasonalControlPanel') && !seasonalBridgeSrc.includes('subscribeSeasonalControlPanelToggle')
+  && !cssSrc.includes('.we-pmx-seasonal-dialog') && !cssSrc.includes('.we-pmx-seasonal-kbd'),
+  '快捷键浮窗及其挂载、桥接与专用样式必须清理干净，设置卡内的实时预览与上下文试看保留');
+const seasonalSettingsSrc = readFileSync(new URL('../packages/seasonal/src/seasonal/settings-panels.js', import.meta.url), 'utf8');
+const seasonalSettingsClasses = [...new Set([...seasonalSettingsSrc.matchAll(/(?<![\w-])we-pmx-seasonal-[a-z0-9-]+/g)].map((m) => m[0]))];
+assert.ok(seasonalSettingsClasses.length >= 40 && seasonalSettingsClasses.every((name) => cssSrc.includes('.' + name)),
+  '清理快捷键浮窗专用 CSS 时不得误删仍被设置卡使用的共享样式（含节日彩蛋范围分段控件）');
 
 // 4. 验证构建产物注册到 __ModuleLoader__ 且无残留 petLink / 已移除节气微标挂载
 const built = readFileSync(new URL('../packages/seasonal/lib/client.seasonal.js', import.meta.url), 'utf8');
@@ -273,8 +286,13 @@ assert.equal(typeof seasonalPanelRender, 'function');
   renderTree(cardFn({ surface: 'sidebar' }));
   renderTree(cardFn({ surface: 'sidebar' }));
   const joined = renderedTexts.join('|');
-  assert.ok(joined.includes('时区节气、自然堆积与中西节日彩蛋') && joined.includes('上下文堆料试看') && joined.includes('模拟压缩抖落') && joined.includes('触发屋檐互动') && joined.includes('Happy') && joined.includes('New') && joined.includes('Year') && !joined.includes('元旦') && !joined.includes('刷新语录'),
+  assert.ok(joined.includes('季节与节日氛围') && joined.includes('上下文堆料试看') && joined.includes('模拟压缩抖落') && joined.includes('触发屋檐互动') && joined.includes('Happy') && joined.includes('New') && joined.includes('Year') && !joined.includes('元旦') && !joined.includes('刷新语录'),
     'SeasonalSettingsCard 必须渲染图一+图二重构区块与竖排正立新年快乐胶囊且不含元旦/刷新语录');
+  assert.ok(!joined.includes('时区节气、自然堆积与中西节日彩蛋')
+    && !joined.includes('自定义自动触发的中国传统与西方节日')
+    && !joined.includes('随时在输入框顶檐体验四季与中西节日')
+    && !joined.includes('Ctrl+Alt+S'),
+    'SeasonalSettingsCard 使用新标题，不再显示已清理的分组/预览副标题与旧快捷键提示');
   hooks2[0].h.dispose();
 }
 

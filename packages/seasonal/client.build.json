@@ -78,11 +78,6 @@
       "markers": ["const AMBIENT_CANVAS_HEIGHT_PX = 112;", "function ComposerSeasonalPropStage("]
     },
     {
-      "file": "src/seasonal/control-panel.js",
-      "why": "Ctrl+Alt+S 非阻塞控制台浮窗",
-      "markers": ["function SeasonalControlPanelDialog("]
-    },
-    {
       "file": "src/seasonal/settings-panels.js",
       "why": "Beta 拓展页签设置卡片",
       "markers": ["function renderSeasonalSettingsCard("]

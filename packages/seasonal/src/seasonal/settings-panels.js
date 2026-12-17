@@ -60,7 +60,7 @@ function SeasonalSettingsCard(props) {
   },
     React.createElement("div", { className: "we-pmx-seasonal-card-head" },
       React.createElement("div", { className: "we-pmx-seasonal-card-copy" },
-        React.createElement("div", { className: "we-pmx-seasonal-card-title" }, seasonalT("时区节气、自然堆积与中西节日彩蛋")),
+        React.createElement("div", { className: "we-pmx-seasonal-card-title" }, seasonalT("季节与节日氛围")),
         React.createElement("div", { className: "we-pmx-seasonal-meta-row" },
           React.createElement("span", { className: "we-pmx-seasonal-meta-pill" },
             snapshot.timeZone + " · " + (snapshot.hemisphere === "south" ? seasonalT("南半球") : seasonalT("北半球"))
@@ -98,8 +98,7 @@ function SeasonalSettingsCard(props) {
       React.createElement("div", { className: "we-pmx-seasonal-controls-surface" },
         React.createElement("div", { className: "we-pmx-seasonal-control-row" },
           React.createElement("div", { className: "we-pmx-seasonal-control-label" },
-            React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("节日彩蛋范围")),
-            React.createElement("span", { className: "we-pmx-seasonal-group-hint" }, seasonalT("自定义自动触发的中国传统与西方节日"))
+            React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("节日彩蛋范围"))
           ),
           React.createElement("div", { className: "we-pmx-seasonal-seg", role: "radiogroup", "aria-label": seasonalT("节日彩蛋范围") },
             [
@@ -122,9 +121,7 @@ function SeasonalSettingsCard(props) {
       React.createElement("div", { className: "we-pmx-seasonal-preview-surface" },
         React.createElement("div", { className: "we-pmx-seasonal-preview-head" },
           React.createElement("div", { className: "we-pmx-seasonal-preview-title-wrap" },
-            React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("实时场景预览")),
-            React.createElement("span", { className: "we-pmx-seasonal-group-hint" },
-              seasonalT("随时在输入框顶檐体验四季与中西节日（支持快捷键 Ctrl+Alt+S）"))
+            React.createElement("span", { className: "we-pmx-seasonal-group-label" }, seasonalT("实时场景预览"))
           ),
           React.createElement("button", {
             type: "button",

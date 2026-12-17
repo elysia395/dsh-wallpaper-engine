@@ -77,7 +77,6 @@ const SUBPACKAGE_SELF_I18N = [
     uiFiles: [
       'packages/seasonal/src/client.js',
       'packages/seasonal/src/seasonal/settings-panels.js',
-      'packages/seasonal/src/seasonal/control-panel.js',
       'packages/seasonal/src/seasonal/prop-stage.js',
       'packages/seasonal/src/seasonal/frame-overlay.js',
     ],

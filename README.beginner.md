@@ -81,7 +81,7 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 插件内置两个零耦合扩展子包，可在「外观 → Beta 拓展实验室」按需开关（均可在宿主独立启停）：
 
 - **屋檐像素灵宠（`composer-mascots`）**：在输入卡顶檐渲染 12 位 AI 品牌像素伴宠，自动跟随当前对话模型并支持手动切换、单击切换壁纸侧边栏与摸头互动、右键直达侧边栏「Beta 拓展」、拖拽调整横向位置以及五连击彩蛋。
-- **季节与节气氛围（`seasonal`）**：按时区/半球感应二十四节气、农历与中西节日，随上下文占用率在输入卡边缘与屋檐堆积花瓣/落叶/积雪，支持 `Ctrl+Alt+S` 场景预览与与灵宠双向互动。
+- **季节与节日氛围（`seasonal`）**：按时区/半球感应二十四节气、农历与中西节日，随上下文占用率在输入卡边缘与屋檐堆积花瓣/落叶/积雪，在设置卡片内提供场景预览并与灵宠双向互动。
 
 ### 更新与数据
 
@@ -153,7 +153,7 @@ Use JPG / PNG / MP4 uploads without Wallpaper Engine. macOS has no official WE c
 The suite includes two isolated subpackages under **Appearance → Beta Extensions Lab**:
 
 - **Composer Roof Mascots (`composer-mascots`)**: 12 HiDPI pixel AI personas perched on the composer roof that follow the active model, toggle the wallpaper sidebar & react on left-click, jump straight to **Beta Extensions** in the sidebar on right-click, drag horizontally, and interact with seasonal props.
-- **Seasonal & Solar Terms (`seasonal`)**: Timezone-aware 24 solar terms, Chinese lunar calendar, and festivals with context-linked roof buildup, `Ctrl+Alt+S` live scene preview, and mascot interactions.
+- **Seasons & Festive Atmosphere (`seasonal`)**: Timezone-aware 24 solar terms, Chinese lunar calendar, and festivals with context-linked roof buildup, live scene preview inside the settings card, and mascot interactions.
 
 ### Settings and troubleshooting
 

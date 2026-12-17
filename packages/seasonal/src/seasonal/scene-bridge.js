@@ -25,7 +25,6 @@ const seasonalInteractionCursors = new Map();
 let seasonalStateCache = null;
 let seasonalLiveContextPercent = null;
 let seasonalPreviewContextPercent = null;
-const seasonalControlPanelToggleListeners = new Set();
 let seasonalPersistTimer = 0;
 
 function resolveSeasonalActivePetHarnessId() {
@@ -174,18 +173,6 @@ function setSeasonalPreviewContextPercent(percent, options) {
 
 function getSeasonalPreviewContextPercent() {
   return seasonalPreviewContextPercent;
-}
-
-function requestToggleSeasonalControlPanel(action) {
-  const act = action || "toggle";
-  for (const listener of seasonalControlPanelToggleListeners) {
-    try { listener(act); } catch { /* ignore */ }
-  }
-}
-
-function subscribeSeasonalControlPanelToggle(listener) {
-  seasonalControlPanelToggleListeners.add(listener);
-  return () => { seasonalControlPanelToggleListeners.delete(listener); };
 }
 
 function registerSeasonalRoofProp(prop) {

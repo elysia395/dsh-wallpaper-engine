@@ -1311,7 +1311,7 @@ setTimeout(async () => {
     //    它的价值在"容器还在、模块真的按注册表上架、且没跟别的页签串内容"：后续功能都只往
     //    src/panel-tabs.js / 子包里加一项，页签本身不该再改。
     //    现有五项（按 descriptor.order 排）：自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、
-    //    性能监控(4)、助手回复气泡(5)（屋檐像素灵宠与季节与节气氛围已统一收口至「Beta 拓展实验室」）。
+    //    性能监控(4)、助手回复气泡(5)（屋檐像素灵宠与季节与节日氛围已统一收口至「Beta 拓展实验室」）。
     {
       setTab('extensions');
       const extTree = renderPicker();
@@ -1322,8 +1322,8 @@ setTimeout(async () => {
         '性能监控', '启用性能监控', '助手回复气泡']) {
         assert.ok(extText.includes(anchorText), '「扩展」页签必须包含「' + anchorText + '」');
       }
-      assert.ok(!extText.includes('屋檐像素灵宠') && !extText.includes('季节与节气氛围'),
-        '已归属 Beta 拓展的「屋檐像素灵宠」与「季节与节气氛围」不得重复出现在「扩展」页签');
+      assert.ok(!extText.includes('屋檐像素灵宠') && !extText.includes('季节与节日氛围'),
+        '已归属 Beta 的「屋檐像素灵宠」与「季节与节日氛围」不得重复出现在「扩展」页签');
       // 模块槽位的类名必须真的在树上（CSS 段与渲染器对不上是肉眼可见的回归）。
       assert.ok(extText.includes('"we-ext"') && extText.includes('"we-ext__module"'),
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
@@ -2038,15 +2038,15 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('字体与可读性') && treeText.includes('文字颜色'),
       '设置页「字体与排版」子页签必须画核心两卡（字体与可读性 / 文字颜色）');
-    assert.ok(!treeText.includes('屋檐像素灵宠') && !treeText.includes('季节与节气氛围'),
+    assert.ok(!treeText.includes('屋檐像素灵宠') && !treeText.includes('季节与节日氛围'),
       '「字体与排版」不得混入 Beta 拓展卡片');
     setAppearanceSubTab('beta');
     const betaExtText = JSON.stringify(renderPicker());
-    assert.ok(betaExtText.includes('"Beta"') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('季节与节气氛围') || betaExtText.includes('Beta 当前没有已启用的实验功能')),
+    assert.ok(betaExtText.includes('"Beta"') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('季节与节日氛围') || betaExtText.includes('Beta 当前没有已启用的实验功能')),
       '新 Beta 子菜单可正常切换并渲染子包卡或降级提示');
     assert.ok(betaExtText.includes('透镜折射与追光'), '新 Beta 同时显示透镜折射与追光卡');
     assert.ok(betaExtText.includes('"className":"we-pmx-subtab-dot"'),
-      '启用屋檐像素灵宠或季节与节气氛围时，新 Beta 子页签必须渲染状态绿点');
+      '启用屋檐像素灵宠或季节与节日氛围时，新 Beta 子页签必须渲染状态绿点');
     setAppearanceSubTab('typography');
     treeText = JSON.stringify(renderPicker());
     assert.ok(treeText.includes('默认字体') && treeText.includes('等宽与终端') && treeText.includes('正文实时预览'),
