@@ -66,8 +66,10 @@ export function registerSceneMediaRoutes(webServer, c) {
         res.end('method not allowed');
         return;
       }
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const token = decodeURIComponent(pathname.slice(`${BASE}/scene-video/`.length));
+      let token;
+      try {
+        token = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname.slice(`${BASE}/scene-video/`.length));
+      } catch { res.statusCode = 400; res.end('bad request'); return; }
       const abs = mediaMap.get(token);
       if (!abs) {
         res.statusCode = 404;
@@ -146,8 +148,10 @@ export function registerSceneMediaRoutes(webServer, c) {
       if (method !== 'GET' && method !== 'HEAD') {
         res.statusCode = 405; res.end('method not allowed'); return;
       }
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const token = decodeURIComponent(pathname.slice(`${BASE}/scene-audio/`.length));
+      let token;
+      try {
+        token = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname.slice(`${BASE}/scene-audio/`.length));
+      } catch { res.statusCode = 400; res.end('bad request'); return; }
       const abs = mediaMap.get(token);
       if (!abs) {
         res.statusCode = 404;

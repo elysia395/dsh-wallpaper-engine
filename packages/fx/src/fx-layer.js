@@ -211,6 +211,8 @@ function fxEnsureHost() {
   fxHost.setAttribute('aria-hidden', 'true');
   fxCanvas = document.createElement('canvas');
   fxCanvas.className = 'we-fx__canvas';
+  // 重建的是新 canvas，旧上下文不能继续复用（否则后续绘制全落在已脱离文档的旧画布上）。
+  fxCtx = null;
   fxHost.appendChild(fxCanvas);
   document.body.appendChild(fxHost);
   fxLastW = 0;

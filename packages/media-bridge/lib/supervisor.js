@@ -325,6 +325,13 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
           lastStderr = '';
           try {
             const p = await spawnChild(posture);
+            // stop() 可能落在等待 'spawn' 的窗口里：那时 hardStop 看不到 child，杀不到
+            // 尚未赋值的进程；返回后必须立刻复查并自行收掉，不能把这个子进程接活。
+            if (stopping || fatal) {
+              try { if (p.pid !== undefined) p.kill('SIGKILL'); } catch { /* ignore */ }
+              attempts.push({ posture, skipped: '等待 spawn 期间已停止' });
+              break;
+            }
             child = p;
             asleep = false;
             attach(p);
@@ -486,8 +493,8 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
     /** 启动并握手。resolve(false) = 起不来（含 spawn 失败/协议不符/超时）。 */
     async start(opts = {}) {
       if (started) return booted;
+      if (stopping) return false;
       started = true;
-      stopping = false;
       Object.assign(optsRef, {
         audio: opts.audio !== false,
         mock: opts.mock === true || process.env.DSH_WE_MEDIA_PROVIDER === 'mock',
@@ -558,6 +565,10 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
       const mapped = MEDIA_CONTROL_ACTIONS[action];
       if (!mapped) return { ok: false, error: 'unknown-action' };
       touch();
+      if (booting) {
+        try { await booting; } catch { /* fall through to explicit not-ready */ }
+      }
+      if (!(child && booted && !fatal)) return { ok: false, error: lastError || '中间件未运行' };
       try {
         const report = await call('control', { action: mapped }, CONTROL_TIMEOUT_MS);
         if (report && report.now) applySnapshot(report.now, Date.now());

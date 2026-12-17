@@ -86,8 +86,11 @@ export function registerSceneFrameRoutes(webServer, c) {
       if (method !== 'GET' && method !== 'HEAD') {
         res.statusCode = 405; res.end('method not allowed'); return;
       }
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const token = decodeURIComponent(pathname.slice(`${BASE}/scene-frame/`.length));
+      let token, u;
+      try {
+        u = new URL(req.url || '/', 'http://x');
+        token = decodeURIComponent(u.pathname.slice(`${BASE}/scene-frame/`.length));
+      } catch { res.statusCode = 400; res.end('bad request'); return; }
       const abs = mediaMap.get(token);
       if (!abs) {
         res.statusCode = 404;
@@ -95,7 +98,6 @@ export function registerSceneFrameRoutes(webServer, c) {
         res.end(JSON.stringify({ error: 'unknown-token' }));
         return;
       }
-      const u = new URL(req.url || '/', 'http://x');
       const vRaw = Number(u.searchParams.get('v') || 0);
       const variant = vRaw === 4 ? 4 : 0;
       // 单主帧语义：一张壁纸一份抓帧（`<key>_gpu.png`），无形状参数——显示侧一律
@@ -169,15 +171,15 @@ export function registerSceneFrameRoutes(webServer, c) {
     path: `${BASE}/scene-frame-cache`,
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
-      const url = new URL(req.url || '/', 'http://x');
       // 薄别名：保留调用点写法，实现收敛到 lib/json-response.js；**第四参 null 保行为** ——
       // 本条副本本来就不写 `Cache-Control`（见 lib/json-response.js 文件头"缓存头口径"）。
       const json = (code, payload) => http.sendJson(res, code, payload, null);
-      let token;
+      let url, token;
       try {
+        url = new URL(req.url || '/', 'http://x');
         token = decodeURIComponent(url.pathname.slice(`${BASE}/scene-frame-cache/`.length));
       } catch {
-        json(404, { error: 'unknown-token' }); return;
+        res.statusCode = 400; res.end('bad request'); return;
       }
       // DELETE 与 POST ?clear=1 等价（POST 是框架确定放行的方法，DELETE 实测
       // 前缀路由同样可达；两者都提供，避免依赖单一方法的可达性）。
@@ -273,8 +275,10 @@ export function registerSceneFrameRoutes(webServer, c) {
     path: `${BASE}/custom-frame`,
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const id = decodeURIComponent(pathname.slice(`${BASE}/custom-frame/`.length)).replace(/\/+$/, '');
+      let id;
+      try {
+        id = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname.slice(`${BASE}/custom-frame/`.length)).replace(/\/+$/, '');
+      } catch { res.statusCode = 400; res.end('bad request'); return; }
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
         res.statusCode = 400;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -325,8 +329,7 @@ export function registerSceneFrameRoutes(webServer, c) {
       let tmpCleaned = false; // 防重复清理
       const cleanupTmp = () => {
         if (tmpCleaned) return;
-        tmpCleaned = true;
-        try { unlinkSync(tmpAbs); } catch { /* ignore */ }
+        try { unlinkSync(tmpAbs); tmpCleaned = true; } catch (e) { if (e && e.code === 'ENOENT') tmpCleaned = true; }
       };
       const fail = (code, payload) => {
         if (failed) return;
@@ -347,7 +350,6 @@ export function registerSceneFrameRoutes(webServer, c) {
         if (completed || failed) return;
         failed = true;
         try { ws.destroy(); } catch { /* ignore */ } // 'close' 里 cleanupTmp
-        cleanupTmp();
       });
       armBodyIdleTimeout(req, () => fail(408, { error: 'request timeout' }));
       req.on('data', (c) => {

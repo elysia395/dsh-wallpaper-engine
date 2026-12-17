@@ -88,12 +88,13 @@ export function registerSceneServeRoutes(webServer, c) {
     kind: 'prefix',
     path: `${BASE}/scene-live`,
     handler: (req, res) => {
-      traceRequests(res, 'scene-live', new URL(req.url || '/', 'http://x').pathname);
       const method = (req.method || 'GET').toUpperCase();
       if (method !== 'GET' && method !== 'HEAD') { res.statusCode = 405; res.end('method not allowed'); return; }
       let rest;
       try {
-        rest = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname.slice(`${BASE}/scene-live`.length));
+        const pathname = new URL(req.url || '/', 'http://x').pathname;
+        traceRequests(res, 'scene-live', pathname);
+        rest = decodeURIComponent(pathname.slice(`${BASE}/scene-live`.length));
       } catch {
         res.statusCode = 400; res.end('bad request'); return;
       }

@@ -221,12 +221,14 @@ export function requestPinnedOnce(urlObj, address, opts) {
     }, (res) => {
       const status = res.statusCode || 0;
       if (status >= 300 && status < 400 && res.headers.location) {
-        res.resume();
+        res.destroy();
+        req.destroy();
         if (!settled) { settled = true; clearTimeout(guard); resolve({ status, location: String(res.headers.location) }); }
         return;
       }
       if (status !== 200) {
-        res.resume();
+        res.destroy();
+        req.destroy();
         if (!settled) { settled = true; clearTimeout(guard); resolve({ status }); }
         return;
       }

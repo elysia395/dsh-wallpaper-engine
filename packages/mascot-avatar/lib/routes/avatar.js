@@ -56,8 +56,10 @@ export function registerAvatarRoutes(webServer, c) {
     path: `${BASE}/avatar`,
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const side = decodeURIComponent(pathname.slice(`${BASE}/avatar/`.length)).replace(/\/+$/, '');
+      let side;
+      try {
+        side = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname.slice(`${BASE}/avatar/`.length)).replace(/\/+$/, '');
+      } catch { res.statusCode = 400; res.end('bad request'); return; }
       // 薄别名：保留调用点写法，实现收敛到主包的 lib/json-response.js（默认带 no-store），
       // 经注入面 `http` 送达（本包零主包说明符）。
       const json = (code, payload) => http.sendJson(res, code, payload);

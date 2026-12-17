@@ -111,13 +111,17 @@ function listFontSetIds(dir, schema) {
 
 /**
  * 读**某一层**里的字体集。返回 `{ ok: true, doc }` 或 `{ ok: false, reason }`，
- * reason ∈ `missing` / `bad-json` / `bad-shape` / `bad-version` / `unsafe-path`。
+ * reason ∈ `missing` / `unreadable` / `bad-json` / `bad-shape` / `bad-version` / `unsafe-path`。
  */
 function readFontSetAt(dir, id, schema) {
   const abs = fontSetPath(dir, id);
   if (!insideDir(dir, abs)) return { ok: false, reason: 'unsafe-path' };
   let text;
-  try { text = readFileSync(abs, 'utf8'); } catch { return { ok: false, reason: 'missing' }; }
+  try { text = readFileSync(abs, 'utf8'); } catch (error) {
+    // 真正不存在才算 missing；权限/占用/瞬时 I/O 错误不能被当成“没有文件”并触发迁移写入。
+    if (error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return { ok: false, reason: 'missing' };
+    return { ok: false, reason: 'unreadable' };
+  }
   let parsed;
   try { parsed = JSON.parse(text); } catch { return { ok: false, reason: 'bad-json' }; }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, reason: 'bad-shape' };
@@ -165,8 +169,16 @@ function listFontSets(c) {
   });
 }
 
+/** 同一个实例的字体集写操作串行化，避免迁移的读-改-写与并发 PUT 互相覆盖。 */
+const fontSetWriteQueues = new WeakMap();
+function withFontSetWriteLock(c, task) {
+  const prev = fontSetWriteQueues.get(c) || Promise.resolve();
+  const next = prev.catch(() => {}).then(task);
+  fontSetWriteQueues.set(c, next.catch(() => {}));
+  return next;
+}
 /** 落盘（原子，**只落用户层**）：正文永远由 `sanitizeFontset` 的产物构造，不照抄未信任输入。 */
-async function writeFontSet(c, id, name, values) {
+async function writeFontSetUnlocked(c, id, name, values) {
   const dir = userDir(c);
   c.ensureDirOnce(dir);
   const doc = {
@@ -177,6 +189,9 @@ async function writeFontSet(c, id, name, values) {
   };
   await c.atomicWriteFileP(fontSetPath(dir, id), JSON.stringify(doc, null, 2) + '\n');
   return doc;
+}
+function writeFontSet(c, id, name, values) {
+  return withFontSetWriteLock(c, () => writeFontSetUnlocked(c, id, name, values));
 }
 
 /**
@@ -190,11 +205,18 @@ async function writeFontSet(c, id, name, values) {
  * 已有用户文件时**直接采纳**它（`adopted: true`）。
  */
 async function migrateLegacyFontSet(c) {
-  if (c.readFontSetId()) return { migrated: false };
-  const existing = readFontSetAt(userDir(c), c.schema.FONTSET_MIGRATED_ID, c.schema);
-  if (!existing.ok) await writeFontSet(c, c.schema.FONTSET_MIGRATED_ID, '默认', c.readSettings() || {});
-  await c.commitFontSetMigration(c.schema.FONTSET_MIGRATED_ID);
-  return { migrated: true, adopted: existing.ok };
+  return withFontSetWriteLock(c, async () => {
+    if (c.readFontSetId()) return { migrated: false };
+    const existing = readFontSetAt(userDir(c), c.schema.FONTSET_MIGRATED_ID, c.schema);
+    if (!existing.ok && existing.reason !== 'missing') {
+      // 已有用户文件但读不懂/暂时读不到：保留原文件，不落默认值，也不把 id 记成已迁移。
+      try { c.log.warn('fontsets: 保留不可读的用户默认字体集（' + existing.reason + '），暂不迁移'); } catch { /* ignore */ }
+      return { migrated: false, adopted: false, broken: existing.reason };
+    }
+    if (existing.reason === 'missing') await writeFontSetUnlocked(c, c.schema.FONTSET_MIGRATED_ID, '默认', c.readSettings() || {});
+    await c.commitFontSetMigration(c.schema.FONTSET_MIGRATED_ID);
+    return { migrated: true, adopted: existing.ok };
+  });
 }
 
 /** 取一个未被占用的 id（导入用）：`<base>`、`<base>-2`、`<base>-3` … 到上限为止。 */

@@ -456,7 +456,7 @@ export function registerSystemFontsRoutes(webServer, c) {
   /** 在途扫描：并发合并（多个窗口同时开设置页也只扫一次）。 */
   let inflight = null;
 
-  const fresh = (v) => Boolean(v) && Array.isArray(v.fonts)
+  const fresh = (v) => Boolean(v) && Array.isArray(v.fonts) && v.fonts.length > 0
     && Date.now() - Number(v.scannedAt || 0) < SYSTEM_FONTS_TTL_MS;
 
   function readDisk() {
@@ -483,8 +483,11 @@ export function registerSystemFontsRoutes(webServer, c) {
   function scan() {
     if (!inflight) {
       inflight = collectSystemFonts(deps).then((got) => {
-        mem = got;
-        if (got.fonts.length) writeDisk(got); // 空清单不落盘：下次一问就重扫（与 star-count 同口径）
+        // 空清单不是成功缓存：保留可用旧值，下一次请求仍会重扫。
+        if (got.fonts.length) {
+          mem = got;
+          writeDisk(got);
+        }
         return got;
       }).catch((err) => {
         const why = String((err && err.message) || err);
@@ -525,7 +528,7 @@ export function registerSystemFontsRoutes(webServer, c) {
         return;
       }
       // 过期但手里有旧值：**先回旧值**（标 stale），同时后台重扫 —— 面板不因一次 10s 扫描卡住。
-      if (cached && Array.isArray(cached.fonts) && cached.fonts.length) {
+      if (!force && cached && Array.isArray(cached.fonts) && cached.fonts.length) {
         scan().catch(() => { /* 后台重扫失败不影响这次应答 */ });
         reply({ ok: true, fonts: cached.fonts, approximate: cached.approximate === true, source: cached.source || '', scannedAt: cached.scannedAt, stale: true });
         return;
