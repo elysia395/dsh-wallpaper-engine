@@ -36,6 +36,7 @@ import { gunzipSync } from 'node:zlib';
 import { collectSubpackages } from '../scripts/dev-link-subpackages.mjs';
 import { packRelease, releaseSetMatches } from '../scripts/pack-release.mjs';
 import { installRelease } from '../scripts/install-release.mjs';
+import { checkRegistry } from '../scripts/release-check.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 let failed = 0;
@@ -189,6 +190,71 @@ const model = collect(release, expected);
 const real = violations(model);
 check('真发布集无违规', real.length === 0, real.join('; ') || '0 条');
 
+section('registry 预检：发布前全部版本空闲才放行；部分占用/全占用/查询失败必须拦住');
+{
+  const pkgNames = release.packages.map((p) => p.name);
+  const fakeRegistry = (makeResponse) => async (url) => {
+    const name = decodeURIComponent(url.slice(url.lastIndexOf('/') + 1));
+    return makeResponse(name);
+  };
+  const json = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+  const versions = (list) => Object.fromEntries(list.map((v) => [v, {}]));
+  const target = release.packages[0].version;
+  const fresh = await checkRegistry(release.packages, {
+    expect: 'available',
+    registry: 'https://registry.test',
+    fetchImpl: fakeRegistry((name) => pkgNames.indexOf(name) >= 0 && pkgNames.indexOf(name) < 2
+      ? json(200, { name, versions: versions(['0.0.1']) }) : json(404, { error: 'not-found' })),
+  });
+  check('全部目标版本空闲（部分包已有旧版本、部分包从未发布）⇒ available 预检通过',
+    fresh.ok === true && fresh.counts.available === release.packages.length
+      && fresh.counts.published === 0 && fresh.counts.unknown === 0,
+    JSON.stringify(fresh.counts));
+
+  // 模拟当前 1.5.4 的现实形状：多数既有包已占用该版本，两个新子包尚未发布。
+  // 不写死包名/总数：未来再加子包时，这个负对照仍覆盖“部分占用”本身。
+  const occupied = new Set(pkgNames.slice(0, Math.max(1, pkgNames.length - 2)));
+  const partial = await checkRegistry(release.packages, {
+    expect: 'available', registry: 'https://registry.test',
+    fetchImpl: fakeRegistry((name) => occupied.has(name)
+      ? json(200, { name, versions: versions([target, '1.5.3']) })
+      : json(404, { error: 'not-found' })),
+  });
+  check('部分已有同版本 + 部分未发布 ⇒ available 预检必须拒绝（防复用旧版本号误发）',
+    partial.ok === false && partial.counts.published === occupied.size
+      && partial.counts.available === release.packages.length - occupied.size,
+    JSON.stringify(partial.counts));
+  const beforeAfterMixed = await checkRegistry(release.packages, {
+    expect: 'published', registry: 'https://registry.test',
+    fetchImpl: fakeRegistry((name) => occupied.has(name)
+      ? json(200, { name, versions: versions([target]) })
+      : json(404, { error: 'not-found' })),
+  });
+  check('同版本只有部分包已发布 ⇒ published 校验必须拒绝并指出缺包',
+    beforeAfterMixed.ok === false && beforeAfterMixed.counts.published === occupied.size
+      && beforeAfterMixed.counts.available === release.packages.length - occupied.size,
+    JSON.stringify(beforeAfterMixed.counts));
+
+  const allPublished = await checkRegistry(release.packages, {
+    expect: 'published', registry: 'https://registry.test',
+    fetchImpl: fakeRegistry((name) => json(200, { name, versions: versions([target]) })),
+  });
+  check('全部包目标版本可查 ⇒ published 校验通过', allPublished.ok === true, JSON.stringify(allPublished.counts));
+  const failedQuery = await checkRegistry(release.packages, {
+    expect: 'available', registry: 'https://registry.test', timeoutMs: 50,
+    fetchImpl: fakeRegistry((name) => name === release.packages[0].name
+      ? json(503, { error: 'unavailable' }) : json(404, { error: 'not-found' })),
+  });
+  check('registry 查询 503 不得当成空闲 ⇒ 结果 unknown 且预检拒绝',
+    failedQuery.ok === false && failedQuery.counts.unknown === 1, JSON.stringify(failedQuery.counts));
+  const networkError = await checkRegistry(release.packages.slice(0, 1), {
+    expect: 'available', registry: 'https://registry.test',
+    fetchImpl: async () => { throw new Error('ENETUNREACH'); },
+  });
+  check('网络异常不得当成空闲 ⇒ unknown 且预检拒绝',
+    networkError.ok === false && networkError.counts.unknown === 1 && /ENETUNREACH/.test(networkError.results[0].reason));
+}
+
 const negatives = [
   ['主包少声明一个子包', (m) => {
     const mainFile = m.packages.at(-1).file;
@@ -289,6 +355,21 @@ section('离线 release 安装失败：恢复两份配置，并把依赖树收�
       && !existsSync(join(profileDir, 'node_modules', 'new-version')),
     JSON.stringify(calls));
   rmSync(home, { recursive: true, force: true });
+}
+
+section('发布文档：包清单与计数从真源读取，不再写死已移除的 pet-link 或旧包数');
+{
+  const contributing = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8');
+  const beginner = readFileSync(join(ROOT, 'README.beginner.md'), 'utf8');
+  const staleInContributing = /dsh-plugin-wallpaper-engine-pet-link|九处|九包|九个包|八个子包|八子包|ALL 8|9\/9 OK|nine tarballs|eight children|eight exact/i.test(contributing);
+  check('CONTRIBUTING 不再含旧的 pet-link 包名、九包/八子包计数或 9/9 自检命令',
+    staleInContributing === false);
+  check('CONTRIBUTING 的发布流程包含 registry 预检与发布后检查命令',
+    contributing.includes('npm run release:preflight') && contributing.includes('npm run release:postcheck'));
+  check('CONTRIBUTING 的 require.resolve 自检从 release-set.json 读包名（不手抄旧包清单）',
+    contributing.includes('release-set.json 绝对路径') && contributing.includes('JSON.parse(fs.readFileSync(process.env.SET_JSON'));
+  const staleInBeginner = /八个子包|共九包|eight subpackages|all eight persistent/i.test(beginner);
+  check('README.beginner 不再把子包数量写死为八个/九包', staleInBeginner === false);
 }
 
 console.log('\n' + (failed ? 'FAIL ' + failed + ' 条' : 'PASS 发布集字节自洽'));
