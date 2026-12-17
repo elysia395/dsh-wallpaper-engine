@@ -535,7 +535,7 @@ async function main() {
     // verify 124→125 / all 138→139：新增 `test/verify-glass-hot-path.mjs`（#531 消息热路径
     //     :has() 清零 + glass-hot-dom.js 运行时镜像行为）。
     // 移除旧 pet-link 10 项测试，增设 6 项季节/灵宠强守卫 + 纯净 rope-entry + sidebar-glass（verify 123 / all 137）。
-    const CHAIN_FLOOR = { verify: 123, docs: 6, smoke: 7, all: 137 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    const CHAIN_FLOOR = { verify: 124, docs: 6, smoke: 7, all: 138 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');

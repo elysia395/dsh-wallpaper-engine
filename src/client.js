@@ -1330,7 +1330,8 @@ function syncVideoState(video) {
 }
 // 每个元素只挂一次状态监听（切壁纸会新建 <video>，故标记挂在元素上）。
 function watchVideoState(video) {
-  if (!video || !video.dataset || video.dataset.weStateWatched === "1") return;
+  if (!video || !video.dataset) return;
+  if (video.dataset.weStateWatched === "1") { armVideoStallWatch(video); return; }
   video.dataset.weStateWatched = "1";
   for (const t of ["play", "playing", "pause", "ended", "error", "emptied"]) {
     try { video.addEventListener(t, () => syncVideoState(video)); } catch { /* ignore */ }
@@ -1363,6 +1364,21 @@ function watchVideoState(video) {
   for (const t of ["loadeddata", "canplay"]) {
     try { video.addEventListener(t, () => applyVideoPlayback(video)); } catch { /* ignore */ }
   }
+  // load() 重启后恢复停滞前的位置；只在看门狗记了恢复点时生效，不影响普通加载。
+  try {
+    video.addEventListener("loadedmetadata", () => {
+      const st = videoStallStates.get(video);
+      if (!st || !(st.resumeAt > 0)) return;
+      const at = st.resumeAt;
+      st.resumeAt = 0;
+      try {
+        const dur = Number(video.duration);
+        video.currentTime = dur > 0 && Number.isFinite(dur)
+          ? Math.min(at, Math.max(0, dur - 0.05)) : at;
+      } catch { /* ignore */ }
+    });
+  } catch { /* ignore */ }
+  armVideoStallWatch(video);
 }
 // 应用期望的播放态，语义是「可重试 + 不说谎」：
 //   * 意图 = 暂停            → pause()；

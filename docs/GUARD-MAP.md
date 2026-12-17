@@ -5,7 +5,7 @@
 > 口径：只统计守卫**代码**里真正碰到的模块（先剥注释），并区分"直接读源文件"与"隔着产物 `lib/client.js`"。
 > 写法：字面量路径 / `join(...)` 拼接 / 唯一 basename / 产物配方 / **前缀族读法** `scopeFiles|scopeText(<前缀>)` / **经共享族助手读**（`import { panelText } from './tools/src-scope.mjs'` + 真调用；族口径封在那个库里，见 `docs/CODE-STRUCTURE.md` §12「同时是守卫的库」）/ **真源定位读**（`locate('符号')` / `locateFile('文件名')`，`test/tools/source-locator.mjs`：符号唯一声明在哪就是读了哪个模块）。
 
-模块面 283 个 · 守卫 142 个
+模块面 283 个 · 守卫 143 个
 
 ## 守卫 → 模块
 
@@ -148,6 +148,7 @@
 | `verify-url-source.mjs` | `lib/upload-dir.js` `lib/upload-store.js` `packages/media-bridge/lib/url-source.js` |  |
 | `verify-video-canvas-fps.mjs` | `src/client/media-frame.js` `src/ui/quick-panel.js` |  |
 | `verify-video-preview.mjs` | `lib/media/video-preview.js` |  |
+| `verify-video-stall-watchdog.mjs` | `src/client.js` `src/client/audio-playback.js` |  |
 | `verify-wallpaper-scan.mjs` | `lib/fs-paths.js` `lib/wallpaper-scan.js` |  |
 | `verify-we-folders.mjs` | `lib/settings-schema.js` `lib/wallpaper-scan.js` `src/picker/picker-model.js` |  |
 | `verify-we-install-probe.mjs` | `lib/index.js` `lib/inventory.js` `lib/steam-discovery.js` |  |
@@ -331,8 +332,8 @@
 | `packages/seasonal/src/seasonal/settings-panels.js` | 2 | `verify-i18n` `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/utils.js` | 2 | `verify-seasonal-package` `verify-seasonal-physics` |
 | `src/about-assets.js` | 1 | `verify-about` |
-| `src/client.js` | 36 | `verify-about` `verify-adapter` `verify-api-client` `verify-avatar-interval-and-rotation` `verify-client` `verify-component-fonts` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-residue` `verify-glass-surfaces` `verify-glass-theme` `verify-i18n` `verify-layer-ownership` `verify-logging` `verify-module-layout` `verify-notice-routing` `verify-occlusion-debounce` `verify-package-files` `verify-package-publish` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-subpackage-client-half` `verify-subpackage-purity` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` `verify-transcode-state` `verify-types` |
-| `src/client/audio-playback.js` | 19 | `verify-about` `verify-avatar-interval-and-rotation` `verify-client` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-layer-ownership` `verify-logging` `verify-occlusion-debounce` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` |
+| `src/client.js` | 37 | `verify-about` `verify-adapter` `verify-api-client` `verify-avatar-interval-and-rotation` `verify-client` `verify-component-fonts` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-residue` `verify-glass-surfaces` `verify-glass-theme` `verify-i18n` `verify-layer-ownership` `verify-logging` `verify-module-layout` `verify-notice-routing` `verify-occlusion-debounce` `verify-package-files` `verify-package-publish` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-subpackage-client-half` `verify-subpackage-purity` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` `verify-transcode-state` `verify-types` `verify-video-stall-watchdog` |
+| `src/client/audio-playback.js` | 20 | `verify-about` `verify-avatar-interval-and-rotation` `verify-client` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-layer-ownership` `verify-logging` `verify-occlusion-debounce` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` `verify-video-stall-watchdog` |
 | `src/client/confirm-rows.js` | 18 | `verify-about` `verify-avatar-interval-and-rotation` `verify-client` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-layer-ownership` `verify-occlusion-debounce` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` |
 | `src/client/handlers/assistant-bubble-handlers.js` | 18 | `verify-about` `verify-avatar-interval-and-rotation` `verify-client` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-layer-ownership` `verify-occlusion-debounce` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` |
 | `src/client/handlers/avatar-ext-handlers.js` | 18 | `verify-about` `verify-avatar-interval-and-rotation` `verify-client` `verify-contracts` `verify-extra-glass` `verify-fontset` `verify-glass-surfaces` `verify-i18n` `verify-layer-ownership` `verify-occlusion-debounce` `verify-perf-metrics` `verify-picker-model` `verify-presets` `verify-scene-live` `verify-settings-yield` `verify-slideshow-client` `verify-theme-follow` `verify-transcode-state` |

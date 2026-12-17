@@ -154,11 +154,188 @@ function syncSceneAudio(selLike) {
   }
 }
 
+// ── 原生视频停滞看门狗 ────────────────────────────────────────────────
+// 浏览器偶尔会在后台恢复后留下假播放态：paused=false、ended=false、error=null，
+// 但 readyState 停在 HAVE_CURRENT_DATA，currentTime 与已呈现帧数不再前进。此时
+// applyVideoPlayback 的「标志正常就认为在播」会永久放过，界面还显示播放中。
+// 只在前台、确实应播且画面已到手时计时；连续一段时间完全无进展才 load() 重载
+// 同一媒体管线。重载尝试有退避与上限，持续稳定播放后才会清零重试历史。
+const VIDEO_STALL_TICK_MS = 1000;
+const VIDEO_STALL_AFTER_MS = 3000;
+const VIDEO_STALL_RETRY_BACKOFF_MS = [5000, 15000];
+const VIDEO_STALL_STABLE_MS = 15000;
+const VIDEO_STALL_MAX_ATTEMPTS = 3;
+const videoStallStates = new WeakMap();
+
+function videoStallState(video) {
+  let st = videoStallStates.get(video);
+  if (!st) {
+    st = { timer: null, lastTime: null, lastFrames: null, lastProgressAt: 0,
+      healthySince: 0, attempts: 0, nextRetryAt: 0, exhausted: false, resumeAt: 0 };
+    videoStallStates.set(video, st);
+  }
+  return st;
+}
+
+function videoStallSnapshot(video) {
+  let time = 0;
+  let frames = -1;
+  try { const t = Number(video.currentTime); if (Number.isFinite(t)) time = t; } catch { /* ignore */ }
+  try {
+    if (typeof video.getVideoPlaybackQuality === "function") {
+      const q = video.getVideoPlaybackQuality();
+      if (q && Number.isFinite(q.totalVideoFrames)) frames = Number(q.totalVideoFrames);
+    }
+  } catch { /* 质量统计不可用就只比较时间 */ }
+  return { time, frames };
+}
+
+function videoStallInActiveLayer(video) {
+  try {
+    if (typeof document === "undefined" || typeof document.getElementById !== "function") return true;
+    const layer = document.getElementById(LAYER_ID);
+    if (!layer) return false;
+    return typeof layer.contains === "function" ? layer.contains(video) : true;
+  } catch { return true; }
+}
+
+/** 只有「应该播放、已经拿到当前帧、且前台可见」才是停滞候选；暂停/缓冲/切换中都不算。 */
+function videoStallEligible(video) {
+  if (!video || video.isConnected === false) return false;
+  if (!videoStallInActiveLayer(video)) return false;
+  if (typeof document !== "undefined" && document.hidden === true) return false;
+  if (video.paused !== false || video.ended === true || video.error || video.seeking === true) return false;
+  if (!(Number(video.readyState) >= 2)) return false;
+  try {
+    if (typeof isEffectivelyPlaying === "function" && !isEffectivelyPlaying()) return false;
+  } catch { return false; }
+  return typeof video.load === "function";
+}
+
+function videoStallLog(text, level) {
+  try { if (typeof liveLog === "function") liveLog("video-resume", text, level || "info"); } catch { /* ignore */ }
+}
+
+function videoStallSchedule(video, st) {
+  if (st.timer !== null) return;
+  const w = typeof window !== "undefined" ? window : null;
+  const schedule = w && typeof w.setTimeout === "function" ? w.setTimeout.bind(w)
+    : (typeof setTimeout === "function" ? setTimeout : null);
+  if (!schedule) return;
+  const id = schedule(() => {
+    st.timer = null;
+    if (videoStallStates.get(video) !== st) return;
+    videoStallTick(video, st);
+  }, VIDEO_STALL_TICK_MS);
+  if (id !== undefined && id !== null) st.timer = id;
+}
+
+function stopVideoStallWatch(video) {
+  const st = videoStallStates.get(video);
+  if (!st) return;
+  if (st.timer !== null) {
+    try {
+      const w = typeof window !== "undefined" ? window : null;
+      if (w && typeof w.clearTimeout === "function") w.clearTimeout(st.timer);
+      else if (typeof clearTimeout === "function") clearTimeout(st.timer);
+    } catch { /* ignore */ }
+    st.timer = null;
+  }
+  videoStallStates.delete(video);
+}
+
+function resetVideoStallObservation(video) {
+  const st = videoStallStates.get(video);
+  if (!st) return;
+  st.lastTime = null;
+  st.lastFrames = null;
+  st.lastProgressAt = 0;
+  st.healthySince = 0;
+}
+
+function armVideoStallWatch(video) {
+  if (!video) return;
+  const st = videoStallState(video);
+  if (videoStallEligible(video) && st.lastTime === null) {
+    const snap = videoStallSnapshot(video);
+    st.lastTime = snap.time;
+    st.lastFrames = snap.frames;
+    st.lastProgressAt = Date.now();
+  }
+  videoStallSchedule(video, st);
+}
+
+function videoStallRecover(video, st, now, snap) {
+  if (st.attempts >= VIDEO_STALL_MAX_ATTEMPTS) {
+    if (!st.exhausted) {
+      st.exhausted = true;
+      videoStallLog("still stalled after " + VIDEO_STALL_MAX_ATTEMPTS + " load attempts; auto recovery stopped (ct="
+        + snap.time.toFixed(3) + " rs=" + Number(video.readyState || 0) + ")", "warn");
+    }
+    return;
+  }
+  if (now < st.nextRetryAt) return;
+  const attempt = st.attempts + 1;
+  st.attempts = attempt;
+  st.exhausted = false;
+  const backoff = VIDEO_STALL_RETRY_BACKOFF_MS[Math.min(attempt - 1, VIDEO_STALL_RETRY_BACKOFF_MS.length - 1)];
+  st.nextRetryAt = now + backoff;
+  st.lastTime = null;
+  st.lastFrames = null;
+  st.lastProgressAt = now;
+  st.healthySince = 0;
+  if (snap.time > 0) st.resumeAt = snap.time;
+  videoStallLog("no progress (ct=" + snap.time.toFixed(3) + " rs=" + Number(video.readyState || 0)
+    + ") -> load() restart " + attempt + "/" + VIDEO_STALL_MAX_ATTEMPTS, "warn");
+  try { video.load(); } catch { /* 下一次无进展仍会按退避重试，最终受上限约束 */ }
+  try { applyVideoPlayback(video); } catch { /* ignore */ }
+}
+
+function videoStallTick(video, st) {
+  if (!video || video.isConnected === false) { stopVideoStallWatch(video); return; }
+  if (!videoStallEligible(video)) {
+    // 暂停、隐藏、让路、换源或后台是故意不播：刷新基线，不能当成停滞。
+    resetVideoStallObservation(video);
+    videoStallSchedule(video, st);
+    return;
+  }
+  const now = Date.now();
+  const snap = videoStallSnapshot(video);
+  if (st.healthySince > 0 && now - st.healthySince >= VIDEO_STALL_STABLE_MS) {
+    st.attempts = 0;
+    st.nextRetryAt = 0;
+    st.exhausted = false;
+  }
+  if (st.lastTime === null) {
+    st.lastTime = snap.time;
+    st.lastFrames = snap.frames;
+    st.lastProgressAt = now;
+  } else {
+    const moved = snap.time !== st.lastTime
+      || (snap.frames >= 0 && st.lastFrames >= 0 && snap.frames !== st.lastFrames);
+    if (moved) {
+      st.lastTime = snap.time;
+      st.lastFrames = snap.frames;
+      st.lastProgressAt = now;
+      if (st.healthySince === 0) st.healthySince = now;
+    } else {
+      st.healthySince = 0;
+      if (st.lastProgressAt > 0 && now - st.lastProgressAt >= VIDEO_STALL_AFTER_MS) {
+        videoStallRecover(video, st, now, snap);
+      }
+    }
+  }
+  if (videoStallStates.get(video) === st) videoStallSchedule(video, st);
+}
+
 function applyVideoPlayback(video) {
   if (!video) return;
   watchVideoState(video);
   weApplyAudio(video);
   if (!isEffectivelyPlaying()) {
+    // 后台定时器可能被整段冻结：不能只靠下一次 tick 重置基线，否则回来后会把
+    // 暂停期间不计时的时间误算成停滞。停止意图一出现就同步清观察窗。
+    resetVideoStallObservation(video);
     try { video.pause(); } catch { /* ignore */ }
     syncVideoState(video);
     return;
