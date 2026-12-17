@@ -253,8 +253,9 @@ function onThemeMode(mode) {
   const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
   const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
   // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
-  if (wasGlass && next !== "glass" && typeof glassThemeRememberTextShadow === "function") {
-    glassThemeRememberTextShadow(selection.textShadow === true);
+  if (wasGlass && next !== "glass") {
+    if (typeof glassThemeLeaveTextShadow === "function") glassThemeLeaveTextShadow();
+    else if (typeof glassThemeRememberTextShadow === "function") glassThemeRememberTextShadow(selection.textShadow === true);
   }
   setSetting("themeMode", next);
   if (nextInner !== null) {

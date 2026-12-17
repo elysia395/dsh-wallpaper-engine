@@ -1,10 +1,11 @@
 // React #31 校验：**对象不能作为子节点**。替身若默默吞掉，这类错就只能在真机上炸
 // （实测：参数位置上的赋值表达式把"角色对象数组"当成了子节点，空表时看不出、
 // 一旦筛出角色整块面板就崩）。替身必须和 React 一样**抛**。
+const STUB_ELEMENT = Symbol('react-element');
 function badChild(c) {
   if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
   if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-  if (typeof c === 'object' && c.type) return null;
+  if (typeof c === 'object' && c[STUB_ELEMENT] === true) return null;
   return c;
 }
 function assertChildren(children) {
@@ -36,12 +37,16 @@ const check = (label, cond, detail = '') => {
   if (cond) console.log('  ✓ ' + label + (detail ? ' — ' + detail : ''));
   else { failures++; console.log('  ✗ ' + label + (detail ? ' — ' + detail : '')); }
 };
+process.on('unhandledRejection', (reason) => {
+  failures++;
+  console.log('  ✗ 未处理的异步拒绝: ' + String((reason && reason.stack) || reason));
+});
 
 // `useState` 必须支持**惰性初始化**（`useState(readSavedPickerTab)` 传的是函数）：
 // 假 React 直接把它当值返回的话，页签永远是默认的「壁纸」——面板内容就驱动不到。
 const React = { Fragment: 'Fragment', useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
   useEffect: () => {}, useRef: (v) => ({ current: v }),
-  createElement: (t, p, ...c) => { assertChildren(c); return typeof t === 'function' ? t(p || {}, ...c) : { type: t, props: p || null, children: c }; } };
+  createElement: (t, p, ...c) => { assertChildren(c); return typeof t === 'function' ? t(p || {}, ...c) : { [STUB_ELEMENT]: true, type: t, props: p || null, children: c }; } };
 // ⚠️ 这一档**不跑 effect、setter 是空操作** ⇒ 这台子看不见"改了状态却忘了 `emit()`"的缺陷
 //（真机的重渲挂在**插件自己那个根组件**的 effect 上，而台子渲染的是 `slots.register` 的渲染器）。
 // 那个契约由 `verify-client` 的 ①f 从源码面钉住（令牌动作必须每次都通知 + 收起分支必须走它）。
@@ -297,12 +302,19 @@ const waitBoot = () => new Promise((r) => { setTimeout(r, 50); });
     'dsh-wallpaper-engine:selection': JSON.stringify({ id: 'v', fontCustom: true, blur: 9 }),
   };
   let mountThrew = '';
-  try { mount({ fetchImpl: noFontSetHost, store: fresh }); } catch (e) { mountThrew = String((e && e.message) || e); }
+  let c = null;
+  try { c = mount({ fetchImpl: noFontSetHost, store: fresh }); } catch (e) { mountThrew = String((e && e.message) || e); }
   await waitBoot();
   check('没有缓存时不写出任何缓存（也就不会把"默认值"伪装成用户的那份）',
     fresh[CACHE_KEY] === undefined, String(fresh[CACHE_KEY]));
   check('挂载/启动不抛（字体键的兜底在位 ⇒ 面板与令牌层的取值路径拿到的都是对象）',
     mountThrew === '', mountThrew || 'fontCustom=true + 无字体集缓存 + 宿主读不出来');
+  let renderedCount = 0;
+  let renderThrew = '';
+  try { if (c) renderedCount = c.renderPanel().length; } catch (e) { renderThrew = String((e && e.stack) || (e && e.message) || e); }
+  check('启动后渲染面板不抛且确实执行了渲染器（白屏兜底真的被走到）',
+    Boolean(c) && renderedCount > 0 && renderThrew === '',
+    renderThrew || ('renderers=' + renderedCount + (c ? '' : ' · mount 未返回句柄')));
 
   // ── 共用驱动器：点开「字体集预设」子分支 + 读面板文案（D/E/F/G 都要用）──────────
   /** 找到「字体集预设」切换入口（兼容 checkbox 与 `<details>` 折叠块）。 */

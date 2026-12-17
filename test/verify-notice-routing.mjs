@@ -14,7 +14,7 @@
  *
  * ## 判据面
  *   ① `noticeSkeleton` 与 `test/tools/js-text.mjs` 的 `stripComments + blankStringLiterals`
- *      在同一批输入上**逐字节一致**（两份实现不许漂：漂了就是"判据自己另立一套语义"）；
+ *      在同一批输入上对注释/字符串的扫描语义一致（字符串内容都归一化；两份实现不许漂）；
  *   ② `sliceNoticeBlock` 的边界：正常切分 / 缺标记 / 重复标记 / 顺序颠倒；
  *   ③ `judgeNoticeEdit` 的正判据：只改引号里的字 ⇒ 放行；
  *   ④ 负对照（每条都必须判红）：
@@ -52,10 +52,12 @@ const check = (name, ok, detail) => {
 };
 
 // ══ ① 两份骨架实现逐字节一致 ═════════════════════════════════════════════════
-console.log('① noticeSkeleton ⇄ js-text.mjs（stripComments + blankStringLiterals）逐字节一致');
+console.log('① noticeSkeleton ⇄ js-text.mjs（stripComments + blankStringLiterals）扫描语义一致');
 {
-  // js-text 侧的参照实现：先剥注释，再把**所有**字符串内容挖空。
-  const reference = (src) => blankStringLiterals(stripComments(src), () => true);
+  // js-text 侧的参照实现：先剥注释，再把所有字符串内容挖空；随后按 noticeSkeleton 的新口径
+  // 把引号间的空白归一化为空占位（去掉长度差异），只保留换行结构。
+  const reference = (src) => blankStringLiterals(stripComments(src), () => true)
+    .replace(/(["'`])((?:(?!\1)[\s\S])*?)\1/g, (_, q, inner) => q + inner.replace(/[ \t]/g, '') + q);
   const CASES = [
     ['普通字符串与注释', 'const a = "中文文案"; // 注释\n/* 块 */ const b = \'x\';'],
     ['URL 里的双斜杠不算注释', 'const u = "https://example.com/a"; const c = 1;'],
@@ -75,6 +77,8 @@ console.log('① noticeSkeleton ⇄ js-text.mjs（stripComments + blankStringLit
   const s2 = noticeSkeleton('React.createElement("p", { className: x }, weT("新文案"))');
   const s3 = noticeSkeleton('React.createElement("p", { className: y }, weT("新文案"))');
   check('只改引号里的字 ⇒ 骨架不变', s1 === s2);
+  const s4 = noticeSkeleton('React.createElement("p", { className: x }, weT("长了很多的公告标题和正文"))');
+  check('只改引号里的字且长度变化（变长）⇒ 骨架不变', s1 === s4);
   check('negative control: 改一个属性名 ⇒ 骨架必须变', s1 !== s3);
 
   // 模板的 ${…} 是代码不是文案：改了必须判红（否则"插值被改掉"会被放过）。
@@ -83,6 +87,7 @@ console.log('① noticeSkeleton ⇄ js-text.mjs（stripComments + blankStringLit
   const t3 = noticeSkeleton('const x = `共 ${a} 条`;');
   check('negative control: 模板插值表达式被改 ⇒ 骨架变', t1 !== t2);
   check('模板静态段被改 ⇒ 骨架不变（静态段就是文案）', t1 === t3);
+  check('模板静态段改长短 ⇒ 骨架不变', t1 === noticeSkeleton('const x = `共 ${a} 张，非常长的静态文案`;'));
 }
 
 // ══ ② sliceNoticeBlock 的边界 ════════════════════════════════════════════════
@@ -120,6 +125,14 @@ console.log('③④ judgeNoticeEdit：只改文案放行，任何结构/区块�
     after: { [NOTICE_FILES[0]]: mk(CLIENT_B), [NOTICE_FILES[1]]: mk(DICT_B) },
   });
   check('只改引号里的字（两个文件都改）⇒ 放行', pass.ok, pass.reasons.join(' | '));
+  const CLIENT_LONG = 'const a = weT("全新且更长的标题");\nconst b = weT("全新且更长的正文内容");\n';
+  const DICT_LONG = '  "全新且更长的标题": "A brand-new much longer title",\n'
+    + '  "全新且更长的正文内容": "A brand-new much longer body",\n';
+  const passLong = judgeNoticeEdit({
+    before,
+    after: { [NOTICE_FILES[0]]: mk(CLIENT_LONG), [NOTICE_FILES[1]]: mk(DICT_LONG) },
+  });
+  check('只改引号里的字且文案长度变化（两个文件都改）⇒ 放行', passLong.ok, passLong.reasons.join(' | '));
 
   const judge = (afterOverrides) => judgeNoticeEdit({
     before,

@@ -154,9 +154,15 @@ console.log('\n② 结果语义与同步版同口径');
   await checkAsync('异步结果与同步口径一致（同一棵树两种实现同答）', async () => {
     const root = mkRoot();
     mkTree(root, 500, true);
+    __tokenWalkTestSeam.resetTokenPresenceCache();
     const asyncValue = await __tokenWalkTestSeam.tokenStorePresentP(root);
+    const afterAsync = __tokenWalkTestSeam.scanCount;
+    __tokenWalkTestSeam.resetTokenPresenceCache();
     const syncValue = __tokenWalkTestSeam.tokenStorePresentSync(root);
+    const afterSync = __tokenWalkTestSeam.scanCount;
     assert.equal(asyncValue, syncValue, '异步与同步口径不一致：' + asyncValue + ' vs ' + syncValue);
+    assert.equal(afterAsync, 1, '异步版应真实扫一轮树（实际 scanCount=' + afterAsync + '）');
+    assert.equal(afterSync, 1, '同步版应真实扫一轮树，不能命中异步轮的缓存（实际 scanCount=' + afterSync + '）');
   });
 
   await checkAsync('3 秒 TTL 缓存：连续两次调用只扫一次树（第二次命中缓存）', async () => {

@@ -282,15 +282,17 @@ function liveAntiAliasing(selLike) {
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
 // 渲染页的 resume() 会重置帧计量器（resetFrameMeter），若每秒无条件 resume，
 // 紧随其后的心跳读数永远是 fps=0 → 首帧判定永不通过 → 15s 误降级（实测：首帧就绪前那次 in-flight 探针会打断心跳，读数恒为 0）。setVolume/setFit 同理省掉每秒无谓的跨文档调用。
-const liveApplied = { frame: null, playing: null, volume: null, fit: null, antiAliasing: null };
+const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null };
 function applyLiveControls(frame) {
   if (!frame) return;
   let wp;
   try { wp = frame.contentWindow && frame.contentWindow.__wp; } catch { return; }
   if (!wp) return; // 渲染页未就绪：心跳 tick 每秒重试
-  // 新 iframe（或渲染页刚就绪）→ 强制全量同步一次。
-  if (liveApplied.frame !== frame) {
+  // 新 iframe，或同一 iframe 换了新文档（__wp 是新对象）→ 强制全量同步一次。
+  // 只比 frame 元素会漏掉 about:blank 挂起后重载：新文档拿不回创建后改过的音量/fit/AA。
+  if (liveApplied.frame !== frame || liveApplied.wp !== wp) {
     liveApplied.frame = frame;
+    liveApplied.wp = wp;
     liveApplied.playing = null;
     liveApplied.volume = null;
     liveApplied.fit = null;

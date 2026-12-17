@@ -1797,7 +1797,7 @@ const liveFlagChecks = (() => {
     // 于是顺手钉住"唯一来源"——函数体只能有一份、两个调用点都必须过它。
     tickHeals: (body) => body.includes('if (responsive) {')
       && !/if \(responsive \|\|/.test(body)
-      && /if \(alive && isEffectivelyPlaying\(\) && liveHeartbeatReady\(frame, stats, wstate\) && !selection\.sceneLiveActive\) \{\s*\n\s*selection\.sceneLiveActive = true;/.test(body)
+      && /if \(alive && isEffectivelyPlaying\(\) && liveHeartbeatReady\((?:frame|cur), stats, wstate\) && !selection\.sceneLiveActive\) \{\s*\n\s*selection\.sceneLiveActive = true;/.test(body)
       && /if \(!watch\.rearmed\) \{\s*\n\s*watch\.rearmed = true;/.test(body)
       && body.includes('liveLog("live-rearm"'),
     // ④ P3-5 唯一来源：类型判据只有一份函数体（`function liveHeartbeatAlive(...)`），
@@ -2026,7 +2026,7 @@ const clientChecks = [
   // **实测**：渲染页 resume() 会 resetFrameMeter，心跳若每秒无条件调 resume 会永远读到
   // fps=0 → 15s 误降级。控制必须去重下发，且 tick 内先读统计再应用控制。
   ['controls are deduped before dispatch', /liveApplied\.playing !== playing/.test(liveSrc)],
-  ['heartbeat reads stats before applying controls', /const stats = liveStats\(frame\);\s*\n\s*applyLiveControls\(frame\);/.test(liveSrc)],
+  ['heartbeat reads stats before applying controls', /const stats = liveStats\((?:frame|cur)\);\s*\n\s*applyLiveControls\((?:frame|cur)\);/.test(liveSrc)],
   ['upload management list excludes project dirs', /isUploadedWallpaper\(w\) && !isDirWallpaper\(w\)/.test(src)],
   // 帧率取证（「限了 30 还卡」时唯一能分清「壁纸自身掉帧」与「整页掉帧」的手段）
   ['live fps probe reports ui / web / rnd to the diag channel',
@@ -2188,8 +2188,8 @@ for (const [name, ok] of clientChecks) check(name, ok);
   const applyBody = braceBody(liveSrc, 'applyLiveGuardFps');
   check('#248 guard: 心跳迟到与 longtask 两条信号都接进看护循环',
     /armLiveGuardLongTasks\(\);/.test(guardBody)
-    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, frame, \{ via: "heartbeat"/.test(guardBody)
-    && /liveGuardTick\(frame\);/.test(guardBody)
+    && /if \(tickGap >= LIVE_GUARD_TICK_MS\) noteLiveStall\(tickGap, (?:frame|cur), \{ via: "heartbeat"/.test(guardBody)
+    && /liveGuardTick\((?:frame|cur)\);/.test(guardBody)
     && /new PerformanceObserver/.test(liveSrc)
     && /entryTypes: \["longtask"\]/.test(liveSrc));
   check('#248 guard: 看护停时摘掉观察者并清状态（不留孤儿）',
@@ -3074,6 +3074,46 @@ const hostLib = hostLibComposed;
   check('/upload-dir 已注册（kind=exact）', Boolean(uploadDir) && uploadDir.kind === 'exact');
   check('/now-playing/artwork 已注册（kind=exact）', Boolean(artwork) && artwork.kind === 'exact');
   check('/media-control 已注册（kind=exact）', Boolean(mediaControl) && mediaControl.kind === 'exact');
+  if (mediaControl) {
+    const MC_HOST = '127.0.0.1:41234';
+    const callMediaControl = async (headers, body = '{"action":"play"}') => {
+      const req = Readable.from([Buffer.from(body)]);
+      req.url = '/wallpaper-engine/media-control';
+      req.method = 'POST';
+      req.headers = headers;
+      const res = fakeRes();
+      await mediaControl.handler(req, res);
+      if (!res.__state.ended) {
+        await new Promise((resolveFn) => {
+          const t = setTimeout(resolveFn, 3000);
+          res.on('finish', () => { clearTimeout(t); resolveFn(); });
+        });
+      }
+      return res;
+    };
+    const ctReject = await callMediaControl({ 'content-type': 'text/plain', host: MC_HOST });
+    check('/media-control 非 JSON Content-Type ⇒ 415（text/plain 简单请求不能驱动播放器）',
+      ctReject.__state.status === 415, 'status=' + ctReject.__state.status);
+    const noCt = await callMediaControl({ host: MC_HOST });
+    check('/media-control 缺 Content-Type ⇒ 415', noCt.__state.status === 415, 'status=' + noCt.__state.status);
+    const crossOrigin = await callMediaControl({ 'content-type': 'application/json', origin: 'https://evil.example', host: MC_HOST });
+    check('/media-control 跨源 Origin（JSON 但不同源）⇒ 403', crossOrigin.__state.status === 403,
+      'status=' + crossOrigin.__state.status);
+    const nullOrigin = await callMediaControl({ 'content-type': 'application/json', origin: 'null', host: MC_HOST });
+    check('/media-control Origin: null（不透明源）⇒ 403', nullOrigin.__state.status === 403,
+      'status=' + nullOrigin.__state.status);
+    const crossSite = await callMediaControl({ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site', host: MC_HOST });
+    check('/media-control 无 Origin 但 Sec-Fetch-Site: cross-site ⇒ 403', crossSite.__state.status === 403,
+      'status=' + crossSite.__state.status);
+    const sameOrigin = await callMediaControl({ 'content-type': 'application/json', origin: 'http://' + MC_HOST, host: MC_HOST });
+    let sameOk = false;
+    try { sameOk = typeof JSON.parse(sameOrigin.__state.body.toString('utf8')).ok === 'boolean'; } catch { /* leave false */ }
+    check('/media-control 同源 Origin（Host 匹配）+ application/json ⇒ 放行到 mediaBackend.control（200）',
+      sameOrigin.__state.status === 200 && sameOk, 'status=' + sameOrigin.__state.status);
+    const withCharset = await callMediaControl({ 'content-type': 'application/json; charset=utf-8', host: MC_HOST });
+    check('/media-control application/json; charset=utf-8 且无 Origin（本地非浏览器调用）⇒ 200',
+      withCharset.__state.status === 200, 'status=' + withCharset.__state.status);
+  }
   if (clientDiag) {
     const wrongMethod = await runHandler(clientDiag, '/wallpaper-engine/client-diag', {});
     check('/client-diag 非 POST ⇒ 405（早退，不落盘）', wrongMethod.__state.status === 405,
@@ -3382,6 +3422,47 @@ const runGuard = (stub) => { new Function('window', guardSource)(stub); return s
   check('元素级围栏：补丁装不上时 elInstalled=false 且绝不抛（帧级那一半仍有效）',
     elGuardThrew === false && win5.__weFocusGuard.elInstalled === false
       && win5.__weFocusGuard.installed === true && win5.__weFocusGuard.elBlocked === 0);
+}
+{
+  // ⑩ 帧级围栏不只看 window 自有属性：Window.prototype.focus.call(window) 与
+  //    Object.getPrototypeOf(window).focus.call(window) 也必须进同一个 blocked 计数、原函数不被调用。
+  const protoRaw = [];
+  function FakeWindow() {}
+  FakeWindow.prototype.focus = function () { protoRaw.push('proto'); };
+  const winProto = new FakeWindow();
+  winProto.Window = FakeWindow;
+  runGuard(winProto);
+  const gProto = winProto.__weFocusGuard;
+  FakeWindow.prototype.focus.call(winProto);
+  Object.getPrototypeOf(winProto).focus.call(winProto);
+  winProto.focus();
+  check('focus guard：Window.prototype.focus.call(window) / getPrototypeOf().focus 都被围栏吞掉，不调用原生',
+    gProto.installed === true && gProto.prototypeInstalled === true
+      && gProto.calls === 3 && gProto.blocked === 3 && gProto.allowed === 0 && protoRaw.length === 0
+      && typeof FakeWindow.prototype.focus === 'function'
+      && FakeWindow.prototype.focus.toString().includes('protoRaw.push'),
+    'calls=' + gProto.calls + ' blocked=' + gProto.blocked + ' raw=' + protoRaw.length
+      + ' protoInstalled=' + gProto.prototypeInstalled);
+  gProto.allow = true;
+  FakeWindow.prototype.focus.call(winProto);
+  check('focus guard：allow 逃生门对原型调用同样放行（转交原生并以当前 this 调用）',
+    gProto.allowed === 1 && protoRaw.length === 1 && protoRaw[0] === 'proto',
+    'allowed=' + gProto.allowed + ' raw=' + protoRaw.length);
+
+  // ⑪ 自有 focus 与 Window.prototype.focus 是两枚不同的原函数：两条路都包（不只包构造函数上的那份）。
+  const ownRaw = [];
+  const winProtoRaw = [];
+  function FakeWindow2() {}
+  FakeWindow2.prototype.focus = function () { winProtoRaw.push('wp'); };
+  const winSplit = { Window: FakeWindow2, focus () { ownRaw.push('own'); } };
+  runGuard(winSplit);
+  const gSplit = winSplit.__weFocusGuard;
+  winSplit.focus();
+  FakeWindow2.prototype.focus.call(winSplit);
+  check('focus guard：自有 focus 与 Window.prototype.focus 为不同原函数时两者都拦截',
+    gSplit.installed === true && gSplit.prototypeInstalled === true
+      && gSplit.calls === 2 && gSplit.blocked === 2 && ownRaw.length === 0 && winProtoRaw.length === 0,
+    'calls=' + gSplit.calls + ' blocked=' + gSplit.blocked + ' ownRaw=' + ownRaw.length + ' protoRaw=' + winProtoRaw.length);
 }
 check('focus guard source is classic-script and markup safe',
   guardSource.length > 200 && !/<\/script/i.test(guardSource) && !/^\s*(?:import|export)\b/m.test(guardSource)
@@ -5245,6 +5326,44 @@ if (laRoute && weDirRoute) {
   const missRes = await runHandler(laRoute, '/api/local-assets/local/materials/util/missing.tex');
   check('missing file → 404', missRes.__state.status === 404, 'status=' + missRes.__state.status);
 
+  // 路径围栏第二层：resolve 不认识链接，lstat 拒最终组件 + realpathSync.native 复核包含性。
+  // 真实建链接：Windows 用 junction（无需开发者模式），POSIX 用 dir 链接；file 链接两边都要权限，
+  // 建不出来就显式 skip，不静默当通过。
+  const assetOutsideFile = join(TEST_CACHE_DIR, 'we-assets-outside-secret.txt');
+  writeFileSync(assetOutsideFile, 'asset-outside-secret');
+  const assetOutsideDir = join(TEST_CACHE_DIR, 'we-assets-outside-dir');
+  rmSync(assetOutsideDir, { recursive: true, force: true });
+  mkdirSync(assetOutsideDir, { recursive: true });
+  writeFileSync(join(assetOutsideDir, 'leak.tex'), Buffer.from('asset-link-outside'));
+  let assetFileLinkMade = false;
+  try { symlinkSync(assetOutsideFile, join(weAssetsFixture, 'materials', 'util', 'escape-link.tex'), 'file'); assetFileLinkMade = true; } catch { /* 平台不允许 */ }
+  if (assetFileLinkMade) {
+    const linkRes = await runHandler(laRoute, '/api/local-assets/local/materials/util/escape-link.tex');
+    const linkBody = linkRes.__state.body.toString('utf8');
+    check('local-assets：指向根外的文件链接 ⇒ 403 且不返回 secret 内容',
+      linkRes.__state.status === 403 && linkBody.indexOf('asset-outside-secret') === -1,
+      'status=' + linkRes.__state.status);
+  } else {
+    skip('local-assets：指向根外的文件链接 ⇒ 403', '本机不允许创建文件符号链接（该层在此平台零覆盖）');
+  }
+  const assetDirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  let assetDirLinkMade = false;
+  try { symlinkSync(assetOutsideDir, join(weAssetsFixture, 'materials', 'escape-dir'), assetDirLinkType); assetDirLinkMade = true; } catch { /* 平台不允许 */ }
+  if (assetDirLinkMade) {
+    const viaDir = await runHandler(laRoute, '/api/local-assets/local/materials/escape-dir/leak.tex');
+    const viaBody = viaDir.__state.body.toString('utf8');
+    check('local-assets：中间目录是指向根外的链接/junction ⇒ 403（字面路径在界内，只有 realpath 判得出）',
+      viaDir.__state.status === 403 && viaBody.indexOf('asset-link-outside') === -1,
+      'status=' + viaDir.__state.status);
+    const plainAfter = await runHandler(laRoute, '/api/local-assets/local/materials/util/noise.tex');
+    check('local-assets negative control：普通文件不受新围栏影响（200）',
+      plainAfter.__state.status === 200, 'status=' + plainAfter.__state.status);
+  } else {
+    skip('local-assets：中间目录是指向根外的链接/junction ⇒ 403',
+      '本机不允许创建目录链接 / junction（realpath 那层在此平台零覆盖）');
+    skip('local-assets negative control：普通文件不受新围栏影响（200）', '同上：目录链接建不出来');
+  }
+
   // 清除（空串）→ 探测回落 ok:false。
   const clearPost = await postJson(weDirRoute, '/wallpaper-engine/we-assets-dir', { dir: '' });
   const clearBody = JSON.parse(clearPost.__state.body.toString('utf8'));
@@ -5279,6 +5398,101 @@ check('we-assets 族已搬进 packages/media-bridge/lib/routes/we-assets.js（�
 check('negative control: 门面里重新出现被搬走的路由体会被同一条判据拒掉',
   movedOut(hostSrc + '\n  jsonOut(404, { error: `未知素材源：${id}` });'));
 
+// ── Level F: 头像路由：先写新再清旧 + 同 side 串行 + 自有 MIME 键 ─────────────
+{
+  console.log('Level F — avatar route: write-new-then-clean-old + per-side serialization');
+  const { registerAvatarRoutes } = await import(pathToFileURL(join(root, 'packages', 'mascot-avatar', 'lib', 'routes', 'avatar.js')).href);
+  const avRoot = join(TEST_CACHE_DIR, 'avatar-route');
+  const waitFinish = (res) => new Promise((resolveFn) => {
+    if (res.__state.ended) { resolveFn(); return; }
+    const t = setTimeout(resolveFn, 3000);
+    res.on('finish', () => { clearTimeout(t); resolveFn(); });
+  });
+  const makeAvatarRoute = (dir, atomicWriteImpl) => {
+    let route = null;
+    registerAvatarRoutes({ register(r) { route = r; return () => {}; } }, {
+      disposers: [], base: '/wallpaper-engine', serveFile: () => {},
+      avatarDir: () => dir, avatarPath: () => null,
+      AVATAR_SIDES: ['user', 'ai'], AVATAR_EXT: { 'image/png': 'png' }, AVATAR_MAX_BYTES: 1024 * 1024,
+      atomicWriteFileP: atomicWriteImpl || (async (file, data) => { writeFileSync(file, data); }),
+      armBodyIdleTimeout: () => {}, lingerClose: () => {},
+      http: {
+        sendJson: (res, code, payload) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(payload)); },
+        bodyReader: (req, opts) => {
+          const chunks = []; let size = 0; let overflowed = false;
+          return {
+            onData: (chunk) => {
+              if (overflowed || (opts.shouldStop && opts.shouldStop())) return;
+              size += chunk.length;
+              if (size > opts.maxBytes) { overflowed = true; if (opts.onOverflow) opts.onOverflow(); return; }
+              chunks.push(chunk);
+            },
+            buf: () => Buffer.concat(chunks),
+          };
+        },
+      },
+    });
+    return route;
+  };
+  const postAvatar = async (route, side, text, headers) => {
+    const req = Readable.from([Buffer.from(text)]);
+    req.url = '/wallpaper-engine/avatar/' + side;
+    req.method = 'POST';
+    req.headers = Object.assign({ 'content-type': 'image/png' }, headers || {});
+    const res = fakeRes();
+    route.handler(req, res);
+    await waitFinish(res);
+    return res;
+  };
+  const bytesOf = (res) => { try { return JSON.parse(res.__state.body.toString('utf8')); } catch { return null; } };
+
+  // F1: 先写新、成功后才清旧；另一 side 不受影响。
+  rmSync(avRoot, { recursive: true, force: true }); mkdirSync(avRoot, { recursive: true });
+  writeFileSync(join(avRoot, 'user-old0001.png'), 'OLD-USER');
+  writeFileSync(join(avRoot, 'ai-old0002.png'), 'OLD-AI');
+  const avRoute = makeAvatarRoute(avRoot);
+  const okRes = await postAvatar(avRoute, 'user', 'NEW-USER');
+  const okBody = bytesOf(okRes);
+  const leftUser = readdirSync(avRoot).filter((n) => n.startsWith('user-'));
+  const leftAi = readdirSync(avRoot).filter((n) => n.startsWith('ai-'));
+  check('avatar 路由 F1：POST 成功后旧 user 头像被清、只剩响应的新 name；另一 side 不动',
+    okRes.__state.status === 200 && okBody && okBody.ok === true && leftUser.length === 1
+      && leftUser[0] === okBody.name && readFileSync(join(avRoot, okBody.name), 'utf8') === 'NEW-USER'
+      && leftAi.length === 1 && leftAi[0] === 'ai-old0002.png',
+    'status=' + okRes.__state.status + ' user=' + leftUser.join(',') + ' ai=' + leftAi.join(','));
+
+  // F2: 写失败 ⇒ 旧头像原样保留（旧实现先删旧 ⇒ 必红）。
+  rmSync(avRoot, { recursive: true, force: true }); mkdirSync(avRoot, { recursive: true });
+  writeFileSync(join(avRoot, 'user-keepme.png'), 'OLD-KEEP');
+  const avFailRoute = makeAvatarRoute(avRoot, async () => { throw new Error('disk full'); });
+  const failRes = await postAvatar(avFailRoute, 'user', 'NEW-FAIL');
+  const leftFail = readdirSync(avRoot);
+  check('avatar 路由 F2：新文件写失败 ⇒ 500，旧头像仍在且内容未变（不是新的没写成旧的先没了）',
+    failRes.__state.status === 500 && leftFail.length === 1 && leftFail[0] === 'user-keepme.png'
+      && readFileSync(join(avRoot, 'user-keepme.png'), 'utf8') === 'OLD-KEEP',
+    'status=' + failRes.__state.status + ' files=' + leftFail.join(','));
+
+  // F3: 两个并发 POST 同 side ⇒ 按 side 串行，最后只留一份（无串行时两个新文件都会留下）。
+  rmSync(avRoot, { recursive: true, force: true }); mkdirSync(avRoot, { recursive: true });
+  const avSlowRoute = makeAvatarRoute(avRoot, async (file, data) => {
+  await new Promise((resolveFn) => { setTimeout(resolveFn, 40); });
+    writeFileSync(file, data);
+  });
+  const [c1, c2] = await Promise.all([postAvatar(avSlowRoute, 'user', 'CONCURRENT-1'), postAvatar(avSlowRoute, 'user', 'CONCURRENT-2')]);
+  const cb1 = bytesOf(c1); const cb2 = bytesOf(c2);
+  const cFiles = readdirSync(avRoot).filter((n) => n.startsWith('user-'));
+  const cWinner = cFiles.length === 1 ? [cb1, cb2].find((b) => b && b.name === cFiles[0]) : null;
+  check('avatar 路由 F3：同一 side 并发 POST 串行化 ⇒ 两个都 200，最后只剩一份且是其中一个响应',
+    c1.__state.status === 200 && c2.__state.status === 200 && cFiles.length === 1 && Boolean(cWinner),
+    'statuses=' + c1.__state.status + '/' + c2.__state.status + ' files=' + cFiles.join(','));
+
+  // F4: 原型链上的名字不是 MIME：constructor 不能被当成扩展名（旧实现会得到 Object 构造函数并继续写盘）。
+  const avProtoRoute = makeAvatarRoute(avRoot);
+  const protoRes = await postAvatar(avProtoRoute, 'user', 'NOPE', { 'content-type': 'constructor' });
+  check('avatar 路由 F4：Content-Type=constructor（继承属性）⇒ 415，不被当成 MIME 类型', protoRes.__state.status === 415,
+    'status=' + protoRes.__state.status);
+}
+
 // ── #429：网页壁纸首帧缓存（iframe 内 shim 抓帧；webwallgl 3.2.0 起是异步的）──────────
 {
   const pointerSrc = readFileSync(join(root, 'src', 'live-layer', 'pointer.js'), 'utf8');
@@ -5304,7 +5518,7 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return "aborted";/.test(pointerSrc)
       && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => "aborted", \(\) => "aborted"\)/.test(pointerSrc));
   check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
-    /\.then\(\(res\) => \{[\s\S]{0,700}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+    /\.then\(\(res\) => \{[\s\S]{0,1600}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
   check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
     !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');

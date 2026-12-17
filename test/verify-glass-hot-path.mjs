@@ -313,9 +313,13 @@ tableWrap2.appendChild(new FakeElement('span'));
 fixture.row.appendChild(tableWrap2);
 const preview2 = new FakeElement('div', {}, 'P_preview');
 fixture.conversation.appendChild(preview2);
+// syncGlassHotDom() 首次调用后已幂等：第二次不会重扫。这里用 dispose 复位后重装，
+// 让新增的 tableWrap2 / preview2 真的被全量扫描到，否则下面的负对照恒假绿。
+mod.disposeGlassHotDom();
 mod.syncGlassHotDom();
 check('③ negative control: 表格有兄弟元素 / preview 无 prompt 时不得打标',
-  !has(tableWrap2, 'data-we-table-wrap') && !has(preview2, 'data-we-preview-prompt'),
+  has(fixture.tableWrap, 'data-we-table-wrap')
+    && !has(tableWrap2, 'data-we-table-wrap') && !has(preview2, 'data-we-preview-prompt'),
   'table2=' + has(tableWrap2, 'data-we-table-wrap') + ' preview2=' + has(preview2, 'data-we-preview-prompt'));
 
 // 新增消息行：MutationObserver 批次里只处理新增子树。
@@ -337,8 +341,10 @@ check('③ 吸顶条被移除后祖先上的旧标记同步清除（不留失效
   !has(fixture.bannerWrap, 'data-we-code-banner-wrap') && !has(fixture.block, 'data-we-code-banner-block'),
   'wrap=' + has(fixture.bannerWrap, 'data-we-code-banner-wrap') + ' block=' + has(fixture.block, 'data-we-code-banner-block'));
 check('③ 删除只重判祖先，不重扫会话容器（#531 的性能目标）',
-  !scanRoots.includes(fixture.flow) && !scanRoots.includes(fixture.conversation) && !scanRoots.includes(fixture.row),
-  'scanned=' + scanRoots.length + '（flow/conversation/row 均不得作为扫描 root）');
+  !scanRoots.includes(fixture.flow) && !scanRoots.includes(fixture.conversation) && !scanRoots.includes(fixture.row)
+    && !scanRoots.includes(root) && !scanRoots.includes(documentStub.documentElement)
+    && !scanRoots.includes(documentStub) && !scanRoots.includes(body),
+  'scanned=' + scanRoots.length + '（flow/conversation/row、document/html/body 均不得作为扫描 root）');
 
 // 表格标记的判据含「兄弟数量」，而新增的兄弟元素不是锚点 ⇒ 目标元素必须定点重判。
 const tableWrap3 = new FakeElement('div');

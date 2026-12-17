@@ -106,6 +106,7 @@ function disposeLivePointer() {
   liveFrameBytes.clear();
   for (const timer of liveFrameTimers.values()) { try { clearTimeout(timer); } catch { /* ignore */ } }
   liveFrameTimers.clear();
+  liveFrameCommitted.clear();
 }
 function liveFrameEl() {
   try {
@@ -497,6 +498,9 @@ let liveFrameCapturedFor = "";
 // 清除时 +1 并取消已排的 3s 定时器 ⇒ 早于这次清除的抓帧一律作废。
 const liveFrameEpoch = new Map();
 const liveFrameTimers = new Map();
+// 每个壁纸最近一次成功写入的序号；用于区分“清除后没有新成功帧”与“已有更新一帧落盘”。
+let liveFrameCommitSeq = 0;
+const liveFrameCommitted = new Map();
 function liveFrameEpochOf(id) { return liveFrameEpoch.get(String(id || "")) || 0; }
 function bumpLiveFrameEpoch(id) {
   const key = String(id || "");
@@ -519,6 +523,8 @@ function uploadLiveFrame(frame, sel, epochAtStart) {
   // 返回值用**原因字符串**而不是布尔：面板要能区分「没有画布」「被清除作废」「上传失败」，
   // 否则后两种都会被误报成第一种。
   const epoch = epochAtStart === undefined ? liveFrameEpochOf(sel.id) : epochAtStart;
+  const commitKey = String(sel.id || "");
+  const commitAtStart = liveFrameCommitted.get(commitKey) || 0;
   return Promise.resolve(pending).then((dataUrl) => {
     // 没有位图可取（纯 DOM/CSS 排版页、画布被跨源内容污染、shim 超时）：保持作者预览图。
     // 这是**正常边界**，不是故障 —— 不上报失败，也不影响占位逻辑。
@@ -545,11 +551,18 @@ function uploadLiveFrame(frame, sel, epochAtStart) {
         body: blob,
       }).then((res) => {
         if (!res || !res.ok) return "failed:" + (res ? res.status : 0);
+        const previousCommit = liveFrameCommitted.get(commitKey) || 0;
         // 清除发生在 POST **途中**：把刚写回来的那份再删掉，保证「清除」是终态
         //（否则用户会看到刚清掉的帧又冒出来）。
         if (epoch !== liveFrameEpochOf(sel.id)) {
+          // 清除后已经有更新的一帧成功落盘：旧请求不能把它删掉。
+          if (previousCommit > commitAtStart) return "aborted";
           return apiDelete(sel.liveFrame, { parse: true }).then(() => "aborted", () => "aborted");
         }
+        // 本次是有效提交：登记为最新成功写入，供仍在途的旧请求判断要不要退让。
+        liveFrameCommitted.set(commitKey, ++liveFrameCommitSeq);
+        // 已切到别的壁纸：宿主里的帧文件留着，但旧帧不能改新壁纸的主题或 poster。
+        if (selection.id !== sel.id) return "aborted";
         // 网页壁纸的真实帧同样是比作者预览图更好的证据：交给「主题随壁纸」重判一次
         //（排名 2；作者配色在场时它自己会让路）。放在 POST 成功之后 —— 被清除作废的那一帧
         // 不该再改主题色。
@@ -625,6 +638,7 @@ function forgetLiveFrame(sel) {
   // 2) 取掉定时器句柄（省一次无用的取像 + 一条会被拒的 POST）；
   // 3) 丢掉内存里那份已解码字节，否则同名 URL 命中它仍会同步上屏。
   if (id) bumpLiveFrameEpoch(id);
+  if (id) liveFrameCommitted.delete(id);
   const pending = id ? liveFrameTimers.get(id) : null;
   if (pending) { clearTimeout(pending); liveFrameTimers.delete(id); }
   try { releaseFrameBytes(sel && sel.liveFrame ? sel.liveFrame : ""); } catch { /* ignore */ }

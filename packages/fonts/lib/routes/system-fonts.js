@@ -456,7 +456,7 @@ export function registerSystemFontsRoutes(webServer, c) {
   /** 在途扫描：并发合并（多个窗口同时开设置页也只扫一次）。 */
   let inflight = null;
 
-  const fresh = (v) => Boolean(v) && Array.isArray(v.fonts)
+  const fresh = (v) => Boolean(v) && Array.isArray(v.fonts) && !Number.isFinite(v.failedAt)
     && Date.now() - Number(v.scannedAt || 0) < SYSTEM_FONTS_TTL_MS;
 
   function readDisk() {
@@ -483,8 +483,13 @@ export function registerSystemFontsRoutes(webServer, c) {
   function scan() {
     if (!inflight) {
       inflight = collectSystemFonts(deps).then((got) => {
-        mem = got;
-        if (got.fonts.length) writeDisk(got); // 空清单不落盘：下次一问就重扫（与 star-count 同口径）
+        // 空清单可以是一次成功扫描的真实结果（如精简容器）：替换内存值并在 TTL 内复用，
+        // 不能每次请求都重扫，也不能让已删除的旧字体永远从旧缓存里冒出来。磁盘缓存只在
+        // 非空时写：重启后再扫一次即可，不会被一份零字体的落盘文件长期钉住。
+        if (got.fonts.length) {
+          mem = got;
+          writeDisk(got);
+        } else if (Number.isFinite(got.scannedAt) && got.scannedAt > 0) mem = got;
         return got;
       }).catch((err) => {
         const why = String((err && err.message) || err);
@@ -510,7 +515,11 @@ export function registerSystemFontsRoutes(webServer, c) {
       const cached = mem || readDisk();
       if (cached) mem = cached;
       if (!force && fresh(cached)) {
-        reply({ ok: true, fonts: cached.fonts, approximate: cached.approximate === true, source: cached.source || '', scannedAt: cached.scannedAt, stale: false });
+        if (cached.fonts.length) {
+          reply({ ok: true, fonts: cached.fonts, approximate: cached.approximate === true, source: cached.source || '', scannedAt: cached.scannedAt, stale: false });
+        } else {
+          reply({ ok: false, fonts: [], approximate: false, source: cached.source || '', scannedAt: cached.scannedAt || 0, stale: false, error: cached.error || 'no-fonts' });
+        }
         return;
       }
       // 失败负缓存：失败结果 `scannedAt=0`，不单独拦就会在 5 分钟冷却期外**每次请求**都重扫。
@@ -525,7 +534,7 @@ export function registerSystemFontsRoutes(webServer, c) {
         return;
       }
       // 过期但手里有旧值：**先回旧值**（标 stale），同时后台重扫 —— 面板不因一次 10s 扫描卡住。
-      if (cached && Array.isArray(cached.fonts) && cached.fonts.length) {
+      if (!force && cached && Array.isArray(cached.fonts) && cached.fonts.length) {
         scan().catch(() => { /* 后台重扫失败不影响这次应答 */ });
         reply({ ok: true, fonts: cached.fonts, approximate: cached.approximate === true, source: cached.source || '', scannedAt: cached.scannedAt, stale: true });
         return;

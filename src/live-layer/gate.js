@@ -84,6 +84,9 @@ function forgetPendingReveal() {
   // cancelStall 闭包（读最新 id + dead 标记）才是完整收口。
   try { if (p.stopPosterProbe) p.stopPosterProbe(); } catch { /* ignore */ }
   try { if (p.cancelStall) p.cancelStall(); } catch { /* ignore */ }
+  if (Array.isArray(p.cleanup)) {
+    for (const fn of p.cleanup) { try { fn(); } catch { /* ignore */ } }
+  }
   return p;
 }
 function revealPendingLayer() {
@@ -104,10 +107,18 @@ function revealPendingLayer() {
 }
 // 新层还没有画面：旧层继续留在屏上，新层先不参与绘制，画面一到就放行。
 function armLayerContentReveal(node, outgoing, tr, fade) {
-  const recheck = () => { if (layerContentReady(node)) revealPendingLayer(); };
+  // 事件可能来自已经作废的旧层；只有它仍是当前待放行节点时才允许动新层。
+  const recheck = () => {
+    if (!pendingReveal || pendingReveal.node !== node) return;
+    if (layerContentReady(node)) revealPendingLayer();
+  };
   // 加载失败同样是「这张壁纸没有画面」的确定结论，必须放行 —— 否则这一层永远换不下去。
-  const giveUp = () => revealPendingLayer();
+  const giveUp = () => {
+    if (!pendingReveal || pendingReveal.node !== node) return;
+    revealPendingLayer();
+  };
   const hooks = [];
+  const cleanup = [];
   const poster = node.querySelector("div.we-live-poster");
   if (poster) hooks.push(poster);
   const canvasEl = node.querySelector("canvas.we-media--canvas");
@@ -117,14 +128,19 @@ function armLayerContentReveal(node, outgoing, tr, fade) {
   if (img && typeof img.addEventListener === "function") {
     img.addEventListener("load", recheck);
     img.addEventListener("error", giveUp);
+    cleanup.push(() => {
+      img.removeEventListener("load", recheck);
+      img.removeEventListener("error", giveUp);
+    });
   }
   // ⑥：视频档的放行机器归**视频通道**（探海报 / 首帧 / 出错 / 预算都在那边）。
   const video = node.querySelector("video");
   const videoReveal = armVideoChannelReveal(video, recheck, giveUp);
+  if (videoReveal && typeof videoReveal.cancelReveal === "function") cleanup.push(videoReveal.cancelReveal);
   try { if (node.classList) node.classList.add(LAYER_PENDING_CLASS); } catch { /* ignore */ }
   // 新层上屏之前先压住它的音源：旧层还在可见期内出声，两层 BGM 不重叠。
   openRotationAudioGate(node, outgoing);
-  pendingReveal = { node, outgoing, tr, fade, hooks, stopPosterProbe: videoReveal.cancelProbe, cancelStall: videoReveal.cancelStall, armedAt: Date.now() };
+  pendingReveal = { node, outgoing, tr, fade, hooks, cleanup, stopPosterProbe: videoReveal.cancelProbe, cancelStall: videoReveal.cancelStall, armedAt: Date.now() };
   // 过场类型是一个完整词，但**先取词再拼接**：`weT(...) + "…"` 会被 i18n 守卫判成
   // "碎片化翻译"（见 test/verify-i18n.mjs 判据 ①b），而这一行本身只是诊断留痕。
   const holdKind = weT(fade ? "过场" : "硬切");
@@ -189,4 +205,3 @@ function migrateStaleLiveFailures() {
     + " 张壁纸的失败记忆（旧断言只对旧管线成立，这张壁纸会重新试一次 live）", "info");
   try { persistSelection(); } catch { /* ignore */ }
 }
-

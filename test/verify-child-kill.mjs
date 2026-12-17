@@ -13,12 +13,15 @@
 //   `Unhandled 'error' event` ⇒ 宿主半边（单进程）整只崩死，比 A 更狠。
 //
 // 判据（阳性＝真实 lib/**；阴性对照＝合成源码 + 真源码变异体，全部走同一个判据函数）：
-//   A. 一个 `.kill(` 调用点算"已守卫"，当且仅当同一语句块向上 8 行窗口内出现下面任一
-//      形态（按**同一接收者**匹配）：`<x> && <x>.pid` / `<x>.pid !== undefined` /
-//      `<x>.pid === undefined`（提早 return）/ `typeof <x>.pid === 'number'` /
-//      `Number.isInteger(<x>.pid)` / `if (<x>.pid)`；或该调用点位于 `'spawn'` 事件回调里
-//      （`once('spawn'|on('spawn'` —— 该事件只在 pid 落地后触发，pid 由事件契约保证，
-//      lib/media/supervisor.js 的 killWhenSpawned 用它兜"晚到的 pid"）。
+//   A. 一个 `.kill(` 调用点算"已守卫"，当且仅当**同一接收者**被真实的控制流保护：
+//      · 包在 `if (<pid-ready条件>) { … }` 里（或单行 `if (<pid-ready条件>) <recv>.kill()`）；
+//      · 或之前有一个 `if (<pid-not-ready条件>) return/throw`，其条件确认 `x.pid` 未落地；
+//      · 或该调用点位于 `'spawn'` 事件回调里（该事件只在 pid 落地后触发，
+//        lib/media/supervisor.js 的 killWhenSpawned 用它兜"晚到的 pid"）。
+//      pid-ready 条件：`<x> && <x>.pid` / `<x>.pid !== undefined` /
+//      `typeof <x>.pid === 'number'` / `Number.isInteger(<x>.pid)` / `if (<x>.pid)`。
+//      仅在窗口里提到过 `<x>.pid` 不算守卫；可选链 `p?.kill()` 与同一行多个调用点也要
+//      逐个进入判据，下标等无法归因接收者的 `.kill(` 直接报违规。
 //      接收者叫 `process` 的调用（`process.kill(pid, 0)` 探活）不是 ChildProcess，按定义
 //      排除 —— 这不是豁免表，而是判据的定义域。
 //   B. 一个 `spawn(` 站点算"已监听"，当且仅当它的返回值被赋给某个变量，且**同一文件**里
@@ -32,40 +35,168 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments } from './tools/js-text.mjs';
+import { stripComments, blankStringLiterals } from './tools/js-text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(ROOT, 'lib');
 const GENERATED = new Set(['lib/client.js']);
-const KILL_RE = /([A-Za-z_$][\w$]*)\.kill\s*\(/;
 const SPAWN_BARE_RE = /\bspawn\s*\(/;
 const SPAWN_ASSIGN_RE = /\b([A-Za-z_$][\w$]*)\s*=\s*spawn\s*\(/;
-const WINDOW = 8;
-
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function skipWs(text, i, end = text.length) {
+  while (i < end && /\s/.test(text[i])) i += 1;
+  return i;
+}
+/** 配平括号：返回与 open 匹配的 close 下标，找不到给 -1。入参已剥注释与字符串内容。 */
+function matchPair(text, open, a = '{', b = '}') {
+  let depth = 0;
+  for (let i = open; i < text.length; i += 1) {
+    if (text[i] === a) depth += 1;
+    else if (text[i] === b) { depth -= 1; if (depth === 0) return i; }
+  }
+  return -1;
+}
+/**
+ * 把注释和字符串内容换成空格（长度不变）。所有结构判断只吃这份掩码：
+ * 字符串里的 `"return"`/`}` 不参与配平，也不会被当成早退或包裹分支。
+ */
+function maskedCode(code) {
+  return blankStringLiterals(stripComments(code), () => true);
+}
+/** `if (...)` 的结构范围：条件 + consequent 的字符区间。 */
+function ifStatements(text) {
+  const out = [];
+  const re = /\bif\s*\(/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const open = m.index + m[0].length - 1;
+    const close = matchPair(text, open, '(', ')');
+    if (close < 0) continue;
+    const start = skipWs(text, close + 1);
+    let end;
+    if (text[start] === '{') {
+      const cb = matchPair(text, start);
+      if (cb < 0) continue;
+      end = cb + 1;
+    } else {
+      // 单语句体到顶层 `;` 或换行结束：换行处按 ASI 终止，下一行 kill 不属于这个 if。
+      let par = 0;
+      let i = start;
+      for (; i < text.length; i += 1) {
+        const ch = text[i];
+        if (ch === '(') par += 1;
+        else if (ch === ')') par -= 1;
+        if (par === 0 && (ch === ';' || ch === '\n')) { i += 1; break; }
+      }
+      end = i;
+    }
+    out.push({ start: m.index, cond: text.slice(open + 1, close), consStart: start, consEnd: end });
+    re.lastIndex = close + 1;
+  }
+  return out;
+}
+
+/** `if` 条件是否确认同一接收者的 pid 已落地（包住 kill 的条件）。 */
+function condPidReady(cond, recv) {
+  const r = escapeRe(recv);
+  return new RegExp('\\b' + r + '\\s*&&\\s*' + r + '\\.pid\\b').test(cond)
+    || new RegExp('\\b' + r + '\\.pid\\s*!==?\\s*undefined\\b').test(cond)
+    || new RegExp('typeof\\s+' + r + '\\.pid\\s*===?\\s*[\'"]number[\'"]').test(cond)
+    || new RegExp('Number\\.isInteger\\s*\\(\\s*' + r + '\\.pid\\s*\\)').test(cond)
+    || new RegExp('^\\s*' + r + '\\.pid\\s*$').test(cond);
+}
+
+/** `if` 条件是否表示同一接收者的 pid 尚未落地（提前 return/throw 的条件）。 */
+function condPidNotReady(cond, recv) {
+  const r = escapeRe(recv);
+  return new RegExp('\\b' + r + '\\.pid\\s*===?\\s*(?:undefined|null)\\b').test(cond)
+    || new RegExp('!\\s*' + r + '\\.pid\\b').test(cond)
+    || new RegExp('typeof\\s+' + r + '\\.pid\\s*!==?\\s*[\'"]number[\'"]').test(cond)
+    || new RegExp('!\\s*Number\\.isInteger\\s*\\(\\s*' + r + '\\.pid\\s*\\)').test(cond);
+}
+
+/**
+ * 仅看当前块内、位于调用之前的顶层 return/throw，判断早退体是否必然退出。
+ * 嵌套 `{...}` 整块替换成 `;`（其中的 return 可能是条件分支，不能算必退）；
+ * 直接 return/throw 必须处于语句开头（前一个非空白是 ; / } / 块首），排除 `if(cond) return`。
+ */
+function exitsUnconditionally(text, start, end) {
+  let shallow = '';
+  for (let i = start; i < end; i += 1) {
+    if (text[i] === '{') {
+      const close = matchPair(text, i);
+      if (close < 0 || close >= end) break;
+      shallow += ';';
+      i = close;
+    } else shallow += text[i];
+  }
+  const re = /\b(?:return|throw)\b/g;
+  let m;
+  while ((m = re.exec(shallow)) !== null) {
+    let j = m.index - 1;
+    while (j >= 0 && /\s/.test(shallow[j])) j -= 1;
+    if (j < 0 || shallow[j] === ';' || shallow[j] === '}') return true;
+  }
+  return false;
+}
+/** 调用所处的最近一对 `{}` 的起点（顶层为 -1）。 */
+function enclosingBlockStart(text, pos) {
+  const stack = [];
+  for (let i = 0; i < pos; i += 1) {
+    if (text[i] === '{') stack.push(i);
+    else if (text[i] === '}') stack.pop();
+  }
+  return stack.length ? stack[stack.length - 1] : -1;
+}
+/** 只在当前语句块找“同块、更早、无条件早退”的 if；别的函数或条件分支里的 return 不算。 */
+function hasEarlyExitPidGuard(text, pos, recv) {
+  const clauses = ifStatements(text);
+  // kill 可以嵌在 try/catch 等更深块里；早退守卫可以在任一层祖先块的顶层。
+  // 只在同一层的直接子句里找：别的函数、或 if (cond) { guard } 里的守卫不能保护块外调用。
+  for (let blockStart = enclosingBlockStart(text, pos); ; blockStart = enclosingBlockStart(text, Math.max(0, blockStart))) {
+    for (const st of clauses) {
+      if (st.start <= blockStart || st.start >= pos) continue;
+      if (enclosingBlockStart(text, st.start) !== blockStart) continue;
+      if (!condPidNotReady(st.cond, recv) || st.consEnd >= pos) continue;
+      const isBlock = text[st.consStart] === '{';
+      if (exitsUnconditionally(text, isBlock ? st.consStart + 1 : st.consStart, isBlock ? st.consEnd - 1 : st.consEnd)) return true;
+    }
+    if (blockStart < 0) break;
+  }
+  return false;
+}
+/** kill 是否在包住同一接收者（pid-ready 条件）的 if consequent 内。 */
+function hasWrappingPidGuard(text, pos, recv) {
+  return ifStatements(text).some((st) => condPidReady(st.cond, recv)
+    && pos > st.consStart && pos < st.consEnd);
+}
 
 /** 判据 A：返回未被"子进程已建立"守卫包裹的 kill 调用点（含行号与接收者）。 */
 function unguardedKills(code) {
-  const lines = stripComments(code).split('\n');
+  const text = maskedCode(code);
   const bad = [];
   let sites = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(KILL_RE);
-    if (!m) continue;
-    const recv = m[1];
-    if (recv === 'process') continue;
+  const callRe = /\.kill\s*\(/g;
+  let call;
+  while ((call = callRe.exec(text)) !== null) {
+    const line = text.slice(0, call.index).split('\n').length;
+    const receiverSrc = text.slice(Math.max(0, call.index - 160), call.index);
+    const m = /((?:[A-Za-z_$][\w$]*)(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*)\s*\??$/.exec(receiverSrc);
+    const badReceiver = !m || /[\]\[\)\(]/.test(receiverSrc[(m ? m.index : 0) - 1] || '');
+    if (badReceiver) {
+      sites++;
+      bad.push({ line, recv: '(无法归因接收者)', text: text.slice(call.index, Math.min(text.length, text.indexOf('\n', call.index) === -1 ? text.length : text.indexOf('\n', call.index))).trim() });
+      continue;
+    }
+    const recv = m[1].replace(/\s+/g, '').replace(/\?\./g, '.');
+    if (recv === 'process' || recv.startsWith('process.')) continue;
     sites++;
-    const win = lines.slice(Math.max(0, i - WINDOW), i + 1).join('\n');
-    const r = escapeRe(recv);
-    const pidGuarded = new RegExp(
-      '\\b' + r + '\\s*&&\\s*' + r + '\\.pid\\b'
-      + '|\\b' + r + '\\.pid\\s*(?:!==?|===?)\\s*undefined'
-      + '|typeof\\s+' + r + '\\.pid\\s*===?\\s*[\'"]number[\'"]'
-      + '|Number\\.isInteger\\s*\\(\\s*' + r + '\\.pid'
-      + '|if\\s*\\(\\s*' + r + '\\.pid\\s*\\)',
-    ).test(win);
-    const spawnEvent = /\.(?:once|on)\s*\(\s*['"]spawn['"]/.test(win);
-    if (!pidGuarded && !spawnEvent) bad.push({ line: i + 1, recv, text: lines[i].trim() });
+    const pidGuarded = hasWrappingPidGuard(text, call.index, recv) || hasEarlyExitPidGuard(text, call.index, recv);
+    // spawn 事件本身只在 pid 已落地后触发；只在调用点所在函数窗口里认这一豁免。
+    const windowStart = Math.max(0, text.lastIndexOf('\nfunction ', call.index), text.lastIndexOf('\nconst ', call.index));
+    const spawnEvent = /\.(?:once|on)\s*\(\s*['"]spawn['"]/.test(code.slice(windowStart, call.index));
+    if (!pidGuarded && !spawnEvent) bad.push({ line, recv, text: code.split('\n')[line - 1].trim() });
   }
   return { bad, sites };
 }
@@ -143,6 +274,28 @@ function check(name, ok, detail) {
     ['A 阴性对照：判了别的变量的 pid 不算守卫',
       'if (q.pid !== undefined) { try { p.kill(); } catch {} }', 1],
     ['A 阴性对照：注释里的 kill 不是调用点', '// p.kill();', 0],
+    ['A 阴性对照：只提 pid 不 return 的写法不算守卫',
+      'if (p.pid === undefined) { log("not ready"); }\np.kill();', 1],
+    ['A 阳性：块状提前 return 也是守卫',
+      'if (p.pid === undefined) {\n  return;\n}\np.kill();', 0],
+    ['A 阳性：可选链接收者的调用也走同一判据',
+      'if (p.pid !== undefined) { p?.kill(); }', 0],
+    ['A 阴性对照：可选链调用没有守卫同样报出', 'p?.kill();', 1],
+    ['A 阴性对照：下标接收者无法归因，按违规报出', 'children[i].kill();', 1],
+    ['A 阴性对照：同一行第二个未守卫调用也要被数到',
+      'if (p.pid) p.kill(); q.kill();', 1],
+    ['A 阴性对照：守卫块关闭后的下一个调用不算被包住',
+      'if (p.pid) { p.kill(); } q.kill();', 1],
+    ['A 阴性对照：另一个函数里的早退守卫不算本函数 kill 的守卫',
+      'function close(p) { if (p.pid === undefined) return; }\nfunction cancel(p) { p.kill(); }', 1],
+    ['A 阴性对照：只在条件分支里的早退守卫不能保护分支外的 kill',
+      'if (cond) { if (p.pid === undefined) return; }\np.kill();', 1],
+    ['A 阴性对照：字符串里的 return 不是早退语句',
+      'if (p.pid === undefined) { log("return"); }\np.kill();', 1],
+    ['A 阳性：守卫体内嵌套 try/catch 后再 return 仍算早退',
+      'if (p.pid === undefined) { try { cleanup(); } catch {} return; }\np.kill();', 0],
+    ['A 阴性对照：ASI 结束的 if 单语句没有包住下一行 kill',
+      'if (p.pid) setup(p)\np.kill();', 1],
   ];
   for (const [name, src, want] of cases) {
     const got = unguardedKills(src).bad.length;

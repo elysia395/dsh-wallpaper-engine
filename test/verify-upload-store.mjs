@@ -29,7 +29,7 @@
  * 判据本体与负对照共用：负对照 = ①注入恒真 no-op 的 `ensureDir` / 源码变异回"丢参数"形态，
  * ②源码变异去掉 `writeConfig(cfg);`。
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Readable, Writable } from 'node:stream';
@@ -635,6 +635,84 @@ section('Ⅰ. `/upload-dir` 真路由（行为面）：① 换目录不崩 ② �
   delete process.env.DSH_WE_DATA_DIR;
   delete process.env.DSH_WE_CACHE_DIR;
   delete process.env.DSH_WE_STEAM_ROOT;
+}
+
+// ───────────────────────── J. 上传目录迁移：env 锁与工程目录 ─────────────────────────
+section('J. /upload-dir 迁移：env 覆盖时拒绝；工程目录迁移并统计 skipped');
+{
+  const { createUploadDirKit: makeUploadDirKit } = await import(pathToFileURL(UPLOAD_DIR_SRC).href);
+  const prevEnv = process.env.DSH_WE_UPLOAD_DIR;
+  const setEnv = (v) => {
+    if (v === undefined) delete process.env.DSH_WE_UPLOAD_DIR;
+    else process.env.DSH_WE_UPLOAD_DIR = v;
+  };
+  try {
+    // J1：env 设了上传目录时，切换必须明确拒绝：不迁移、不写 cfg、不改当前目录。
+    const root1 = freshDir('j-env-locked');
+    const envDir = join(root1, 'env-uploads');
+    const cfgTarget = join(root1, 'cfg-target');
+    mkdirSync(envDir, { recursive: true });
+    writeFileSync(join(envDir, 'up-keep.mp4'), 'VIDEO');
+    const cfg = { keep: 1 };
+    let writes = 0;
+    setEnv(envDir);
+    const kit1 = makeUploadDirKit({
+      defaultUploadDir: envDir, resolveUploadDir: () => process.env.DSH_WE_UPLOAD_DIR || envDir,
+      ensureDir: (d) => { mkdirSync(d, { recursive: true }); return d; },
+      pathExistsP: async (p) => existsSync(p),
+      moveFileP: async (src, dst) => { try { renameSync(src, dst); return true; } catch { return false; } },
+      enqueueConfigWrite: (fn) => fn(), readConfig: () => cfg, writeConfig: (next) => { writes += 1; Object.assign(cfg, next); },
+    });
+    let threw = null;
+    let result = null;
+    try { result = await kit1.setUploadDir(cfgTarget, true); } catch (e) { threw = e; }
+    const envLocked = threw instanceof Error && threw.code === 'UPLOAD_DIR_ENV_LOCKED' && threw.statusCode === 409;
+    check('J1 env(DSH_WE_UPLOAD_DIR) 优先时切换上传目录被明确拒绝（code/409），文件仍在 env 目录、cfg 未写、当前目录不变',
+      envLocked && result === null && existsSync(join(envDir, 'up-keep.mp4'))
+        && writes === 0 && cfg.uploadDir === undefined && cfg.keep === 1
+        && kit1.getUploadDir() === envDir && !existsSync(cfgTarget),
+      `threw=${threw && threw.code}/${threw && threw.statusCode} writes=${writes} cfg=${JSON.stringify(cfg)} current=${kit1.getUploadDir()}`);
+
+    // J2：无 env 时迁移单文件 + .meta + 工程目录；未知条目保留并如实计入 skipped。
+    setEnv(undefined);
+    const root2 = freshDir('j-project-migrate');
+    const oldDir = join(root2, 'old');
+    const newDir = join(root2, 'new');
+    mkdirSync(join(oldDir, 'up-dir-a'), { recursive: true });
+    mkdirSync(join(oldDir, '123456'), { recursive: true });
+    mkdirSync(join(oldDir, 'random-dir'), { recursive: true });
+    writeFileSync(join(oldDir, '.meta.json'), '{"up-a":{"title":"A"}}');
+    writeFileSync(join(oldDir, 'up-a.mp4'), 'VIDEO-A');
+    writeFileSync(join(oldDir, 'up-dir-a', 'project.json'), '{"type":"scene","file":"scene.pkg"}');
+    writeFileSync(join(oldDir, 'up-dir-a', 'scene.pkg'), 'PKG-A');
+    writeFileSync(join(oldDir, '123456', 'project.json'), '{"type":"web","file":"index.html"}');
+    writeFileSync(join(oldDir, '123456', 'index.html'), '<html>');
+    writeFileSync(join(oldDir, 'notes.txt'), 'stray');
+    writeFileSync(join(oldDir, 'random-dir', 'readme.md'), 'stray-dir');
+    const cfg2 = {};
+    let writes2 = 0;
+    const kit2 = makeUploadDirKit({
+      defaultUploadDir: oldDir, resolveUploadDir: () => oldDir,
+      ensureDir: (d) => { mkdirSync(d, { recursive: true }); return d; },
+      pathExistsP: async (p) => existsSync(p),
+      moveFileP: async (src, dst) => { try { renameSync(src, dst); return true; } catch { return false; } },
+      enqueueConfigWrite: (fn) => fn(), readConfig: () => cfg2, writeConfig: (next) => { writes2 += 1; Object.assign(cfg2, next); },
+    });
+    const moved = await kit2.setUploadDir(newDir, true);
+    const wantMoved = [
+      '.meta.json', 'up-a.mp4', 'up-dir-a/project.json', 'up-dir-a/scene.pkg',
+      '123456/project.json', '123456/index.html',
+    ];
+    const oldLeft = readdirSync(oldDir).sort();
+    check('J2 迁移包含工程目录（up-dir-* 与数字下载目录）和 .meta/up-*；未知文件/目录留在旧处并计入 skipped',
+      moved.same === false && moved.migrated === 4 && moved.skipped === 2
+        && wantMoved.every((rel) => existsSync(join(newDir, ...rel.split('/'))))
+        && oldLeft.length === 2 && oldLeft.includes('notes.txt') && oldLeft.includes('random-dir')
+        && kit2.getUploadDir() === newDir && cfg2.uploadDir === newDir && writes2 === 1,
+      `result=${JSON.stringify(moved)} oldLeft=${JSON.stringify(oldLeft)} cfg=${JSON.stringify(cfg2)} current=${kit2.getUploadDir()}`);
+  } finally {
+    setEnv(prevEnv);
+  }
 }
 
 // ───────────────────────── H. 自检与地板 ─────────────────────────

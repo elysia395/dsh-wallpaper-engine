@@ -561,6 +561,7 @@ function disableVideoTranscodeState() {
  */
 function armVideoChannelReveal(video, recheck, giveUp) {
   let cancelPosterProbe = null;
+  let cancelReveal = null;
   // 停滞自续期链的取消句柄必须**读得到最新的定时器 id**：返回首跳 id 快照的话，
   // forgetPendingReveal 清的是早已触发过的旧 id，链会在本层已放行/已被替换后继续走 —— 连切
   // 时遗留 tick 会把下一层的空层推上屏（纯色帧回归）。dead 标记让链条在任何收口路径上一次性终结。
@@ -572,9 +573,15 @@ function armVideoChannelReveal(video, recheck, giveUp) {
   if (video && typeof video.addEventListener === "function") {
     // Edge 那条路由镜像画布的第一笔补最后一步（layerContentReady 会一起看）。
     const frameReady = () => { try { video.__weReady = true; } catch { /* ignore */ } recheck(); };
+    const onVideoError = () => giveUp();
     video.addEventListener("loadeddata", frameReady);
     video.addEventListener("canplay", frameReady);
-    video.addEventListener("error", giveUp);
+    video.addEventListener("error", onVideoError);
+    cancelReveal = () => {
+      try { video.removeEventListener("loadeddata", frameReady); } catch { /* ignore */ }
+      try { video.removeEventListener("canplay", frameReady); } catch { /* ignore */ }
+      try { video.removeEventListener("error", onVideoError); } catch { /* ignore */ }
+    };
     // 海报这一级：**加载出来**才放行；加载失败不再放行（那只是"这一级不存在"，画面仍要看首帧）。
     cancelPosterProbe = probeVideoPoster(video, recheck, recheck);
     // 兜底预算 = **停滞判据**，不是"到期放行"：每 1200ms 复查一次，只有屏上真有东西
@@ -602,7 +609,7 @@ function armVideoChannelReveal(video, recheck, giveUp) {
     };
     if (typeof setTimeout === "function") stall.id = setTimeout(stallGuard, VIDEO_POSTER_BUDGET_MS);
   }
-  return { cancelProbe: cancelPosterProbe, cancelStall };
+  return { cancelProbe: cancelPosterProbe, cancelStall, cancelReveal };
 }
 
 function videoChannelAfterLayerBuild(video, sel) {
@@ -768,6 +775,7 @@ function maybeUpgradeToTranscoded(video, token) {
           metaTimer = null;
         };
         const onErr = () => {
+          video.removeEventListener("loadedmetadata", onMeta);
           clearMetaTimer();
           if (video.dataset.weTranscoded) {
             delete video.dataset.weTranscoded;
@@ -780,6 +788,7 @@ function maybeUpgradeToTranscoded(video, token) {
         video.src = transcodedUrl;
         video.load();
         const onMeta = () => {
+          video.removeEventListener("error", onErr);
           clearMetaTimer();
           try { if (t > 0 && t < video.duration) video.currentTime = t; } catch { /* ignore */ }
           if (wasPlaying) { try { video.play().catch(() => {}); } catch { /* ignore */ } }

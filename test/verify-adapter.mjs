@@ -206,14 +206,19 @@ function fakeRes() {
 }
 async function runHandler(route, url, headers) {
   const res = fakeRes();
-  const done = route.handler(fakeReq(url, headers), res);
-  if (done && typeof done.then === 'function') await done;
-  if (!res.__state.ended) {
-    await new Promise((r) => {
-      const t = setTimeout(r, 8000);
-      res.on('finish', () => { clearTimeout(t); r(); });
-    });
+  let handlerError = null;
+  try {
+    const done = route.handler(fakeReq(url, headers), res);
+    if (done && typeof done.then === 'function') await done;
+  } catch (e) { handlerError = e; }
+  if (!res.__state.ended && !handlerError) {
+    await new Promise((resolveDone, rejectDone) => {
+      const t = setTimeout(() => rejectDone(new Error('handler 8s 未应答（超时）')), 8000);
+      res.on('finish', () => { clearTimeout(t); resolveDone(); });
+    }).catch((e) => { handlerError = e; });
   }
+  check('路由 handler 正常应答（' + (route.path || url) + '）', handlerError === null,
+    handlerError ? String((handlerError && handlerError.message) || handlerError) : '');
   return res;
 }
 /** 一次新的 apply() = 一个干净的闩锁（闩锁住 apply 作用域，见 lib/index.js 的 3c-0）。

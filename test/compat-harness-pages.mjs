@@ -150,7 +150,7 @@ async function runTool(cmd, args, { timeoutMs = 300000 } = {}) {
     child.stdout.on('data', (b) => { out += b; });
     child.stderr.on('data', (b) => { out += b; });
     child.on('error', (e) => { out += String(e.stack || e); done(127); });
-    child.on('exit', (code) => done(code ?? 1));
+    child.on('close', (code) => done(code ?? 1));
   });
 }
 
@@ -224,11 +224,10 @@ const DISMISS_EXPR = `(() => {
   return 0;
 })()`;
 
-// 无浏览器 ⇒ 默认红（P3-13 口径）。`--allow-skip` 是**显式逃生门**，不是"通过"：它 exit 0
-// 之前必须过一道覆盖面地板，数的是 `results.length`（**本轮真的执行了几条判据**），
-// 而不是"我打印了一句正在跳过" —— 静默跳过（零断言 exit 0）与显式接受不跑必须能被分辨（C4）。
-// 地板值 = 这条路径之前的前置判据条数；位置搬动时它跟着改（见下方 `SKIP_MIN_CHECKS - 1` 自指）。
-const SKIP_MIN_CHECKS = 1;   // 浏览器可定位探针：这条路径上唯一真跑过的判据
+// 无浏览器 ⇒ 默认红。`--allow-skip` 是**显式逃生门**，不是"通过"：它 exit 0 之前必须
+// 真跑过至少 SKIP_MIN_CHECKS 条**通过**的独立前置判据（失败的浏览器定位探针本身不算），
+// 否则非零退出 —— 静默跳过与显式接受不跑必须能被分辨。
+const SKIP_MIN_CHECKS = 1;   // 浏览器探测前就已经通过的前置判据：隔离 HOME 生效
 
 async function main() {
   if (FRESH) rmSync(ISO_HOME, { recursive: true, force: true });
@@ -236,25 +235,25 @@ async function main() {
     mkdirSync(d, { recursive: true });
   }
 
-  const browserPath = CANDIDATES.find((p) => existsSync(p));
-  if (!check('Chromium 系浏览器可定位', Boolean(browserPath),
-    browserPath || '未找到（本地可加 --allow-skip 显式接受不跑）')) {
-    if (ALLOW_SKIP) {
-      check('覆盖面：本轮至少执行了 ' + SKIP_MIN_CHECKS + ' 条判据（跳过也要有地板）',
-        results.length >= SKIP_MIN_CHECKS,
-        '本轮已执行 ' + results.length + ' 条判据 / 地板 ' + SKIP_MIN_CHECKS
-          + '（自指：前置探针 ' + (SKIP_MIN_CHECKS - 1) + ' 条 + 覆盖面本身 1 条）');
-      console.log('  ⛔ SKIP 页面断言未执行（--allow-skip，无浏览器）—— 零判据的退出码 0 不叫通过');
-      process.exit(0);
-    }
-    process.exit(1);
-  }
-
   // 隔离先于一切：不成立绝不继续（否则 dsh plugin add 会改到真实 ~/.dsh）。
   const iso = spawnSync(process.execPath, ['-e', 'process.stdout.write(require("node:os").homedir())'],
     { env: childEnv, encoding: 'utf8' });
   if (!check('隔离 HOME 对子进程生效', iso.status === 0 && resolve(String(iso.stdout)) === resolve(ISO_HOME),
     iso.status === 0 ? String(iso.stdout) : '退出 ' + iso.status)) return;
+
+  const browserPath = CANDIDATES.find((p) => existsSync(p));
+  if (!check('Chromium 系浏览器可定位', Boolean(browserPath),
+    browserPath || '未找到（本地可加 --allow-skip 显式接受不跑）')) {
+    if (ALLOW_SKIP) {
+      const passed = results.filter(Boolean).length;
+      const floorOk = check('覆盖面：跳过前已通过至少 ' + SKIP_MIN_CHECKS + ' 条独立前置判据',
+        passed >= SKIP_MIN_CHECKS,
+        '已通过 ' + passed + ' 条 / 地板 ' + SKIP_MIN_CHECKS + '（失败的浏览器定位探针不计入）');
+      console.log('  ⛔ SKIP 页面断言未执行（--allow-skip，无浏览器）—— 零判据的退出码 0 不叫通过');
+      process.exit(floorOk ? 0 : 1);
+    }
+    process.exit(1);
+  }
 
   mkdirSync(DSH_PROFILE_DIR, { recursive: true });
   writeFileSync(join(DSH_PROFILE_DIR, '.npmrc'), 'store-dir=' + join(CACHE, 'pnpm-store').replaceAll('\\', '/') + '\n');
@@ -372,22 +371,27 @@ async function main() {
         return { value: r.result.value };
       } catch (e) { return { error: String(e.message) }; }
     };
-    // ⚠️ 求值出错必须**看得见**：错误被静默成 null 时，上面那段探针的重复声明（SyntaxError）
-    //    会让 sp 恒为 null、三条判据恒红且看不出原因。DSH_WE_COMPAT_DEBUG 只加细节，
-    //    不再是"能不能看到"的开关；同一条错误只打一次，免得住循环里刷屏。
+    // ⚠️ 求值出错必须**看得见**：直接调用 evS 的求值异常不再被压成 null（探针语法/引用错误
+    //    不能当成"没取到值"静默放过整段判据）；只有 waitEv 轮询允许暂时出错后再试。
     const evSErrors = new Set();
+    const noteEvError = (err) => {
+      if (evSErrors.has(err)) return;
+      evSErrors.add(err);
+      console.log('  [evS error] ' + String(err).slice(0, 400));
+    };
     const evS = async (expression) => {
       const r = await ev(expression);
-      if (r.error !== undefined && !evSErrors.has(r.error)) {
-        evSErrors.add(r.error);
-        console.log('  [evS error] ' + String(r.error).slice(0, 400));
+      if (r.error !== undefined) {
+        noteEvError(r.error);
+        throw new Error('页面求值失败：' + String(r.error).slice(0, 400));
       }
-      return r.error === undefined ? r.value : null;
+      return r.value;
     };
     const waitEv = (expression, timeoutMs = 10000, intervalMs = 300) =>
       waitUntil(async () => {
-        const v = await evS(expression);
-        return v ? { v } : null;
+        const r = await ev(expression);
+        if (r.error !== undefined) { noteEvError(r.error); return null; }
+        return r.value ? { v: r.value } : null;
       }, timeoutMs, intervalMs);
     const dismissBlockers = async (rounds) => {
       let total = 0;

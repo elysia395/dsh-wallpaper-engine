@@ -2097,6 +2097,75 @@ section('④c #199 失败文案：404 不再把宿主英文原句直落上屏，
   }
 }
 
+// ── 资产落盘：新图完整发布成功之后才清同族旧图 ───────────────────────────────
+{
+  const { installAssets } = await import(pathToFileURL(join(root, 'lib', 'glass-presets-store.js')).href);
+  const rootDir = join(ISO, 'land-image-order');
+  const mascotDir = join(rootDir, 'mascot');
+  const avatarDir = join(rootDir, 'avatars');
+  rmSync(rootDir, { recursive: true, force: true });
+  mkdirSync(mascotDir, { recursive: true });
+  mkdirSync(avatarDir, { recursive: true });
+  const oldFile = join(mascotDir, 'mascot-old0001.png');
+  writeFileSync(oldFile, 'OLD-IMAGE');
+  let failWrite = true;
+  let sawOldDuringWrite = null;
+  const c = {
+    mascotDir: () => mascotDir,
+    avatarDir: () => avatarDir,
+    atomicWriteFileP: async (filePath, data) => {
+      sawOldDuringWrite = existsSync(oldFile);
+      if (failWrite) throw new Error('disk full');
+      writeFileSync(filePath, data);
+    },
+  };
+  const asset = { mascot: { file: 'mascot-new0001.png', box: '', data: Buffer.from('NEW-IMAGE').toString('base64') } };
+  let threw = false;
+  try { await installAssets(c, asset); } catch { threw = true; }
+  check('资产落盘：atomicWrite 失败时旧立绘原样保留（不再先删旧再写新）',
+    threw && existsSync(oldFile) && readFileSync(oldFile, 'utf8') === 'OLD-IMAGE'
+      && readdirSync(mascotDir).length === 1 && sawOldDuringWrite === true,
+    `threw=${threw} files=${JSON.stringify(readdirSync(mascotDir))}`);
+  failWrite = false;
+  let applied;
+  try { applied = await installAssets(c, asset); } catch (e) { applied = { error: String(e && e.message) }; }
+  const newName = applied.mascot && applied.mascot.file;
+  check('资产落盘：新图写入时旧图仍在，成功后才清旧；最终只留新图且内容为新字节',
+    !applied.error && typeof newName === 'string' && newName !== 'mascot-old0001.png'
+      && existsSync(join(mascotDir, newName)) && readFileSync(join(mascotDir, newName), 'utf8') === 'NEW-IMAGE'
+      && !existsSync(oldFile) && sawOldDuringWrite === true
+      && readdirSync(mascotDir).length === 1,
+    `applied=${JSON.stringify(applied)} files=${JSON.stringify(readdirSync(mascotDir))} sawOldDuringWrite=${sawOldDuringWrite}`);
+
+  // 并发的两个「应用预设」不能互删刚发布的新图：共享发布锁应把写新→清旧串成一批。
+  rmSync(rootDir, { recursive: true, force: true });
+  mkdirSync(mascotDir, { recursive: true });
+  let activeWrites = 0;
+  let overlap = false;
+  const cConcurrent = {
+    mascotDir: () => mascotDir,
+    avatarDir: () => avatarDir,
+    atomicWriteFileP: async (filePath, data) => {
+      activeWrites += 1;
+      if (activeWrites > 1) overlap = true;
+      // 给第一个发布留出异步窗口：若没有共享锁，第二个会在这里并发进入并互删。
+      await new Promise((resolve) => { setTimeout(resolve, 25); });
+      writeFileSync(filePath, data);
+      activeWrites -= 1;
+    },
+  };
+  const one = { mascot: { file: 'mascot-a.png', box: '', data: Buffer.from('FIRST').toString('base64') } };
+  const two = { mascot: { file: 'mascot-b.png', box: '', data: Buffer.from('SECOND').toString('base64') } };
+  const [ca, cb] = await Promise.all([installAssets(cConcurrent, one), installAssets(cConcurrent, two)]);
+  const finalMascots = readdirSync(mascotDir).filter((n) => n.startsWith('mascot-'));
+  const finalWinner = finalMascots.length === 1 ? [ca, cb].find((r) => r.mascot && r.mascot.file === finalMascots[0]) : null;
+  check('资产落盘：并发 installAssets 由共享发布锁串行，写完才轮到下一次；最终恰有一张，两边都返回了文件',
+    overlap === false && finalMascots.length === 1 && Boolean(finalWinner)
+      && readFileSync(join(mascotDir, finalMascots[0]), 'utf8') === 'SECOND',
+    `overlap=${overlap} files=${JSON.stringify(finalMascots)} ca=${JSON.stringify(ca)} cb=${JSON.stringify(cb)}`);
+  rmSync(rootDir, { recursive: true, force: true });
+}
+
 // ── 迁移说明（既有 40 项断言的去向；acceptance 第 9 条要求逐条交代）═══════════
 // ① 段（旧 3 项）：`GLASS_PRESET_KEYS` 已退役 ⇒ 三条判据整体换成"四段对账"（新 6 项 + 3 负对照
 //    + 1 正对照）。其中「keyOverrides 生效」与「登记表生成键自动跟随」两条**意图原样保留**，

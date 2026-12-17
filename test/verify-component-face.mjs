@@ -68,7 +68,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { stripComments } from './tools/js-text.mjs';
+import { stripComments, blankStringLiterals } from './tools/js-text.mjs';
 // 真源定位（符号 → 唯一声明文件）+ 内核/组件行的**数据驱动真源**（不写死组件清单）。
 import { locate } from './tools/source-locator.mjs';
 import { MAIN_MODULES, routeModuleCandidates } from './tools/host-route-index.mjs';
@@ -117,25 +117,97 @@ function parseFaceContract(fileText) {
   return { total: Number(m[1]), stableFace: Number(m[2]), stableOnKernel: Number(m[3]), internal: Number(m[4]) };
 }
 
-/** 从剥注释后的源码里抽 `const { a, b: local } = <name>;` 的**原名**（支持跨多行、别名）。 */
-function destructuredFrom(code, name) {
-  const re = new RegExp('(?:const|let|var)\\s*\\{([^}]*)\\}\\s*=\\s*' + name + '\\s*;', 'g');
-  const out = [];
-  for (const m of code.matchAll(re)) {
-    for (const part of m[1].split(',')) {
-      const t = part.trim();
-      if (!t) continue;
-      out.push(t.split(':')[0].trim()); // `a: b` 别名 → 取内核键名 `a`
+/** 取对象解构模式的顶层键（嵌套模式只记它绑定的顶层视图键；跳过 rest 与计算属性）。 */
+function objectPatternKeys(body) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  let quote = null;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = null;
+      continue;
     }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+    if (ch === '{' || ch === '[' || ch === '(') depth++;
+    else if (ch === '}' || ch === ']' || ch === ')') depth--;
+    else if (ch === ',' && depth === 0) { parts.push(body.slice(start, i)); start = i + 1; }
   }
-  return out;
+  parts.push(body.slice(start));
+  const keys = [];
+  for (const raw of parts) {
+    const part = raw.trim();
+    if (!part || part.startsWith('...') || part.startsWith('[')) continue;
+    let cut = part.length;
+    depth = 0;
+    quote = null;
+    for (let i = 0; i < part.length; i++) {
+      const ch = part[i];
+      if (quote) {
+        if (ch === '\\') i++;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+      if (ch === '{' || ch === '[' || ch === '(') depth++;
+      else if (ch === '}' || ch === ']' || ch === ')') depth--;
+      else if (depth === 0 && (ch === ':' || ch === '=')) { cut = i; break; }
+    }
+    let key = part.slice(0, cut).trim();
+    if (!key) continue;
+    if (/^(['"])[\s\S]*\1$/.test(key)) key = key.slice(1, -1);
+    if (/^[A-Za-z_$][\w$]*$/.test(key)) keys.push(key);
+  }
+  return keys;
 }
 
-/** M9 判据：这段**剥注释后**的源码有没有直接消费内核对象（解构 / 成员访问）。 */
+/** 视图消费面：对象解构（含 ASI、默认值、嵌套模式、参数默认、别名）＋ 成员访问。 */
+function destructuredFrom(code, name) {
+  const keys = [];
+  const masked = blankStringLiterals(code, () => true);
+  const escName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tailRe = new RegExp('(?<![=!<>])=(?![=>])\\s*(?:' + escName + '\\b|componentViewFrom\\s*\\([^)]*\\))', 'g');
+  for (const m of masked.matchAll(tailRe)) {
+    let j = m.index - 1;
+    while (j >= 0 && /\s/.test(masked[j])) j--;
+    if (masked[j] !== '}') continue;
+    const stack = [];
+    let open = -1;
+    for (let k = 0; k <= j; k++) {
+      if (masked[k] === '{') stack.push(k);
+      else if (masked[k] === '}') {
+        const o = stack.pop();
+        if (k === j && o !== undefined) { open = o; break; }
+      }
+    }
+    if (open === -1) continue;
+    for (const key of objectPatternKeys(code.slice(open + 1, j))) keys.push(key);
+  }
+  const memberRe = new RegExp('(?<![\\w$.])' + escName + '\\s*(?:\\?\\.|\\.)\\s*([A-Za-z_$][\\w$]*)', 'g');
+  for (const m of masked.matchAll(memberRe)) keys.push(m[1]);
+  const callMember = /componentViewFrom\s*\([^)]*\)\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g;
+  for (const m of masked.matchAll(callMember)) keys.push(m[1]);
+  return [...new Set(keys)];
+}
+
+/** M9 判据：这段**剥注释后**的源码有没有直接消费内核对象（唯一允许的用法是交给 componentViewFrom）。 */
 function directKernelAccess(code) {
-  const destructure = /(?:const|let|var)\s*\{[^}]*\}\s*=\s*hostKernel\s*[;,]/.test(code);
-  const member = /\bhostKernel\s*\.\s*[A-Za-z_$]/.test(code);
-  return { destructure, member, violation: destructure || member };
+  const masked = blankStringLiterals(stripComments(code), () => true);
+  const refs = [...masked.matchAll(/\bhostKernel\b/g)];
+  let violation = false;
+  let destructure = false;
+  let member = false;
+  for (const m of refs) {
+    const before = masked.slice(0, m.index);
+    if (/componentViewFrom\s*\(\s*$/.test(before)) continue;
+    violation = true;
+    const after = masked.slice(m.index + m[0].length);
+    if (/^\s*(?:\?\.|\.|\[)/.test(after)) member = true;
+    else destructure = true;
+  }
+  return { destructure, member, violation };
 }
 
 /** 组件视图消费面：组件入口自己解构的键 + 会话从同一视图解构的键。 */
@@ -361,6 +433,15 @@ section('② 组件与路由族不得直接消费内核对象（`const { … } =
   // 负对照：判据函数本身必须能判出两种直接消费形态，且不误伤视图写法。
   check('负对照：`const { ABOUT_DIR } = hostKernel;` 被判出', directKernelAccess('const { ABOUT_DIR } = hostKernel;').violation === true);
   check('负对照：`hostKernel.mascotDir` 成员访问被判出', directKernelAccess('const x = hostKernel.mascotDir;').violation === true);
+  check('负对照：ASI / 嵌套解构 / 别名赋值 / 下标 / 可选链访问 hostKernel 都判违规',
+    [
+      'const { ABOUT_DIR } = hostKernel\nfoo();',
+      'const { a: { b } } = hostKernel;',
+      'const hk = hostKernel; hk.ABOUT_DIR;',
+      "hostKernel['ABOUT_DIR'];",
+      'hostKernel?.ABOUT_DIR;',
+      'Object.keys(hostKernel);',
+    ].every((s) => directKernelAccess(s).violation === true));
   check('正对照：`const { ABOUT_DIR } = view;` 不算违规（判据不恒真）',
     directKernelAccess('const { ABOUT_DIR } = view;').violation === false
     && directKernelAccess("const v = componentViewFrom(hostKernel, 'about-notice');").violation === false);
@@ -374,9 +455,14 @@ section('③ 组件视图声明面 ↔ 实际消费面逐键相等（双向；�
   // 缺锚即红：这两份声明面读不到时，下面的"逐键相等"会退化成空对空。
   check('锚点：会话导出 COMPONENT_VIEW_KEYS（非空对象）与 SESSION_SERVE_KEYS（非空数组）（缺锚即红）',
     Object.keys(declaredKeySet).length > 0 && Array.isArray(sessionMod.SESSION_SERVE_KEYS)
-    && sessionMod.SESSION_SERVE_KEYS.length > 0 && sessionKeys.length > 0,
+      && sessionMod.SESSION_SERVE_KEYS.length > 0 && sessionKeys.length > 0,
     '声明面 ' + Object.keys(declaredKeySet).length + ' 个组件 · SESSION_SERVE_KEYS '
       + (Array.isArray(sessionMod.SESSION_SERVE_KEYS) ? sessionMod.SESSION_SERVE_KEYS.length : '**缺**') + ' 项 · view 解构 ' + sessionKeys.length + ' 项');
+  check('视图消费面抽取：ASI / 默认值 / 嵌套模式 / 成员访问都按顶层视图键计',
+    JSON.stringify(destructuredFrom('const { a } = view\nfoo();', 'view')) === JSON.stringify(['a'])
+    && JSON.stringify(destructuredFrom('const { a = 1, b: { c } } = view;', 'view')) === JSON.stringify(['a', 'b'])
+    && JSON.stringify(destructuredFrom('const x = view.d;', 'view')) === JSON.stringify(['d'])
+    && JSON.stringify(destructuredFrom("const x = componentViewFrom('x').e;", 'view')) === JSON.stringify(['e']));
   check('会话从视图自取的 serve 依赖键 == SESSION_SERVE_KEYS（单一真源不漂移）',
     sameKeys(sessionKeys, sessionMod.SESSION_SERVE_KEYS || []),
     'view 解构 = [' + sessionKeys.join(',') + ']');

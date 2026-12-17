@@ -464,19 +464,21 @@ async function wsPollTasks() {
   const r = await apiJson(WORKSHOP_DOWNLOADS_URL, { parse: "always" });
   if (!r.ok || !r.data) return;
   const tasks = Array.isArray(r.data.tasks) ? r.data.tasks : [];
-  const hadDone = (selection.wsTasks || []).some((t) => t.status === "done");
+  const prevDoneCount = (selection.wsTasks || []).filter((t) => t && t.status === "done").length;
   const nowDone = tasks.filter((t) => t.status === "done");
   setTransient("wsTasks", tasks);
   emit();
   wsRetunePolling();
   // 新完成的（数量增加）⇒ 刷新本地库存，让下载的壁纸立刻出现在列表。
-  if (nowDone.length > (hadDone ? 1 : 0) || (nowDone.length > 0 && !hadDone)) {
+  if (nowDone.length > prevDoneCount) {
     if (typeof loadInventory === "function") { try { await loadInventory(); } catch { /* ignore */ } }
   }
 }
 
 function wsStartPolling(owner) {
-  const id = wsOwnerId(owner);
+  // 从已有视图（如快捷面板）发起的动作没有显式 owner 时，沿用已登记的那一位；
+  // 不要凭空再登记 "settings"，否则那个视图离开后轮询永远不会停。
+  const id = (!owner && _wsPollOwners.size > 0) ? _wsPollOwners.values().next().value : wsOwnerId(owner);
   _wsPollOwners.add(id);
   // 已有轮询时只登记认领，不重启、不补首拍：进工坊的 useEffect 与 onEnter 完成
   // 都会走到这里，重启会让刚进工坊那一刻多打一次 /downloads。

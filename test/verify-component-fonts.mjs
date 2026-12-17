@@ -216,10 +216,12 @@ section('⑤b 模块名的实测出处（source）');
   const nm = dshRoot ? join(dshRoot, 'node_modules') : null;
   if (nm) {
     const wrong = [];
+    const cssTexts = [];
     for (const t of COMPONENT_FONT_TARGETS) {
       const abs = join(nm, String(t.source));
       if (!existsSync(abs)) { wrong.push(t.id + ':缺文件'); continue; }
       const css = readFileSync(abs, 'utf8');
+      cssTexts.push(css);
       // 类名必须作为**独立的类选择器**出现（`.block` 不能靠 `.blockWrap` 之类的子串蒙混）
       const re = new RegExp('^\\.' + t.prefix + '(?![A-Za-z0-9_-])', 'm');
       if (!re.test(css)) wrong.push(t.id + ':' + t.prefix);
@@ -227,8 +229,8 @@ section('⑤b 模块名的实测出处（source）');
     check('★ 出处文件真实存在且里面定义了该模块名（本机 DSH 静态核对）', wrong.length === 0,
       wrong.join(' ') || COMPONENT_FONT_TARGETS.length + ' 个组件逐个核对通过（' + dshRoot + '）');
     check('负对照：核对判据对不存在的类名有牙',
-      !new RegExp('^\\.' + 'definitelyNotAClass' + '(?![A-Za-z0-9_-])', 'm')
-        .test(readFileSync(join(nm, String(COMPONENT_FONT_TARGETS[0].source)), 'utf8')));
+      cssTexts.length > 0 && !new RegExp('^\\.' + 'definitelyNotAClass' + '(?![A-Za-z0-9_-])', 'm').test(cssTexts[0]),
+      cssTexts.length ? '使用第一个已读入的出处文本' : '没有可读的出处文件 ⇒ 负对照无法执行（上方缺文件判据已红）');
   } else {
     // 不打印一句就放过：记进跳过账本，末尾**逐条点名 + 带计数**（本机没 DSH 时这 2 条判据
     // 一句都不会执行，而末尾仍会打印 PASSED ⇒ 必须让读者看得出"这两条没跑、不是通过"）。

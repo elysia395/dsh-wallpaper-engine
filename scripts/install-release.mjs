@@ -21,6 +21,7 @@
  * ## 边界
  *
  *   · 只动 `--profile` 指名的那个 profile；`package.json` 与 `pnpm-workspace.yaml` 先做带时间戳的备份。
+ *     安装中途失败时用本次备份恢复这两份文件（安装前不存在的则删除），避免 profile 停在半应用状态。
  *   · profile 里**已有** `overrides:` 时拒绝执行：不同来源的 override 交集无法自动合并，报错里给出
  *     要手工贴进去的行。
  *   · 与 `scripts/install-source.mjs` 的分工：那一条用于源码检出（八个 `link:` 依赖），这一条用于
@@ -31,7 +32,7 @@
  *   node scripts/install-release.mjs --set <dir> --profile web --dsh-home <dir> --dry-run
  */
 
-import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +116,23 @@ export function writeWorkspaceOverrides(plan, exists = existsSync, read = readFi
   return { path, added: parts };
 }
 
+/**
+ * 用安装前的备份恢复 profile 配置文件：有备份的拷回，安装前不存在的删除。
+ * io 可注入用于只读测试；返回恢复失败的条目（空数组 = 全部恢复）。
+ */
+export function restoreProfileFiles(backups, io = { copyFileSync, rmSync }) {
+  const failures = [];
+  for (const [file, backup] of backups) {
+    try {
+      if (backup) io.copyFileSync(backup, file);
+      else io.rmSync(file, { force: true });
+    } catch (error) {
+      failures.push(file + ': ' + error.message);
+    }
+  }
+  return failures;
+}
+
 export function installRelease(options, run = runTool) {
   const plan = releasePlan(options);
   if (options.dryRun) return { plan, overrides: overrideLines(plan) };
@@ -123,31 +141,70 @@ export function installRelease(options, run = runTool) {
   const manifestPath = join(plan.profileDir, 'package.json');
   const workspacePath = join(plan.profileDir, 'pnpm-workspace.yaml');
   const stamp = Date.now();
+  const backups = new Map();
   for (const file of [manifestPath, workspacePath]) {
-    if (existsSync(file)) copyFileSync(file, file + '.wallpaper-backup-' + stamp);
-  }
-  writeWorkspaceOverrides(plan);
-  const args = ['plugin', '--profile', options.profile, 'add', plan.mainTarball];
-  const cli = resolveDshCli(options.cli);
-  run(cli ? process.execPath : 'dsh', cli ? [cli, ...args] : args, { cwd: ROOT, env });
-  // 子包是持久依赖，但只有主包 patch 拥有整族行；把子包 bundle 选择摘掉，免得行重复。
-  const manifest = retainMainBundle(JSON.parse(readFileSync(manifestPath, 'utf8')), plan);
-  const temp = manifestPath + '.wallpaper-tmp';
-  writeFileSync(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
-  renameSync(temp, manifestPath);
-  const hostRequire = createRequire(join(plan.profileDir, 'cordis.yml'));
-  for (const pkg of [plan.main, ...plan.children]) {
-    if (!manifest.dependencies?.[pkg.name]) throw new Error('Missing persistent dependency after install: ' + pkg.name);
-    hostRequire.resolve(pkg.name);
-    const installed = JSON.parse(readFileSync(hostRequire.resolve(pkg.name + '/package.json'), 'utf8'));
-    if (installed.dsh?.client) hostRequire.resolve(pkg.name + '/client');
-    if (installed.version !== pkg.version) {
-      throw new Error('Installed version mismatch for ' + pkg.name + ': ' + installed.version + ' != ' + pkg.version);
+    if (existsSync(file)) {
+      const backup = file + '.wallpaper-backup-' + stamp;
+      copyFileSync(file, backup);
+      backups.set(file, backup);
+    } else {
+      backups.set(file, null);
     }
   }
-  console.log('Release-set deployment verified: ' + plan.main.name + ' + ' + plan.children.length
-    + ' subpackages from ' + plan.set + '. Restart the target DSH host.');
-  return { plan, overrides: overrideLines(plan) };
+  const temp = manifestPath + '.wallpaper-tmp';
+  let profileTouched = false;
+  const cli = resolveDshCli(options.cli);
+  try {
+    writeWorkspaceOverrides(plan);
+    const args = ['plugin', '--profile', options.profile, 'add', plan.mainTarball];
+    profileTouched = true; // plugin add 可能已部分改写 node_modules / lockfile，失败时需要收敛
+    run(cli ? process.execPath : 'dsh', cli ? [cli, ...args] : args, { cwd: ROOT, env });
+    // 子包是持久依赖，但只有主包 patch 拥有整族行；把子包 bundle 选择摘掉，免得行重复。
+    // retainMainBundle 读的是 sourcePlan 的 `subs` 形状；releasePlan 用 `children`。
+    const manifest = retainMainBundle(JSON.parse(readFileSync(manifestPath, 'utf8')), { subs: plan.children });
+    // 固定名残留会让 {flag:'wx'} 永久 EEXIST；上一次崩溃留下的或本次半写的旧临时件先清。
+    rmSync(temp, { force: true });
+    writeFileSync(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+    renameSync(temp, manifestPath);
+    const hostRequire = createRequire(join(plan.profileDir, 'cordis.yml'));
+    if (!manifest.dependencies?.[plan.main.name]) {
+      throw new Error('Missing persistent dependency after install: ' + plan.main.name);
+    }
+    for (const pkg of [plan.main, ...plan.children]) {
+      hostRequire.resolve(pkg.name);
+      const installed = JSON.parse(readFileSync(hostRequire.resolve(pkg.name + '/package.json'), 'utf8'));
+      if (installed.dsh?.client) hostRequire.resolve(pkg.name + '/client');
+      if (installed.version !== pkg.version) {
+        throw new Error('Installed version mismatch for ' + pkg.name + ': ' + installed.version + ' != ' + pkg.version);
+      }
+    }
+    console.log('Release-set deployment verified: ' + plan.main.name + ' + ' + plan.children.length
+      + ' subpackages from ' + plan.set + '. Restart the target DSH host.');
+    return { plan, overrides: overrideLines(plan) };
+  } catch (error) {
+    const rollbackFailures = [];
+    // 无论 writeFileSync 是否已返回，都可能留下了半截/既有的临时文件；必须无条件尽力清掉。
+    try {
+      rmSync(temp, { force: true });
+    } catch (rollbackError) {
+      rollbackFailures.push(temp + ': ' + rollbackError.message);
+    }
+    rollbackFailures.push(...restoreProfileFiles(backups));
+    if (profileTouched) {
+      // 只恢复清单不够：pnpm 可能已把新版写进 node_modules / lockfile，恢复后的旧清单
+      // 与之矛盾。按刚恢复的旧配置重跑一次无脚本安装，把依赖树收敛回同一状态。
+      try {
+        const args = ['plugin', '--profile', options.profile, 'install', '--ignore-scripts'];
+        run(cli ? process.execPath : 'dsh', cli ? [cli, ...args] : args, { cwd: ROOT, env });
+      } catch (reconcileError) {
+        rollbackFailures.push('dependency tree reconcile failed: ' + (reconcileError && reconcileError.message ? reconcileError.message : reconcileError));
+      }
+    }
+    if (rollbackFailures.length) {
+      throw new Error(error.message + '\nRollback incomplete: ' + rollbackFailures.join('; '), { cause: error });
+    }
+    throw error;
+  }
 }
 
 function main(args) {

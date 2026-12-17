@@ -246,10 +246,24 @@ function avatarFillNode(node, side) {
   if (node.getAttribute('data-we-avatar-kind') === want) {
     if (want === 'img') {
       const img = node.firstElementChild;
-      const src = img ? img.getAttribute('src') : '';
-      if (src !== url) { try { img.setAttribute('src', url); } catch { /* ignore */ } }
+      if (img && img.tagName === 'IMG') {
+        const src = img.getAttribute('src') || '';
+        if (src !== url) {
+          // 早退更新 src 时也要把 onerror 重新绑到本次 URL；旧闭包写旧失败标记，
+          // 新图加载失败后会反复停在破图上。
+          img.onerror = () => {
+            try { node.setAttribute(AVATAR_IMG_FAILED, url); } catch { /* ignore */ }
+            avatarFillNode(node, side);
+          };
+          try { img.setAttribute('src', url); } catch { /* ignore */ }
+        }
+        return;
+      }
+      // kind=img 但子节点丢失/被替换：摘掉错误状态后走重建分支。
+      try { node.removeAttribute('data-we-avatar-kind'); } catch { /* ignore */ }
+    } else {
+      return;
     }
-    return;
   }
   node.setAttribute('data-we-avatar-kind', want);
   try { node.textContent = ''; } catch { /* ignore */ }
@@ -433,8 +447,8 @@ function avatarSyncMedia(row) {
 
 /** 关掉时把容器里的图放回行里，再摘容器（"逐字节回原生"的最后一环）。 */
 function avatarUnwrapMedia(media) {
-  if (!media || !media.parent) return;
-  const parent = media.parent;
+  const parent = media && media.parentNode;
+  if (!parent) return;
   // 第三方（dsh-meme）本来就是把图提到行首；按原顺序插回行首，别留在容器原来的行尾。
   const kids = [];
   for (let i = 0; i < (media.children ? media.children.length : 0); i++) kids.push(media.children[i]);

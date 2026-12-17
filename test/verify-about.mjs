@@ -245,11 +245,15 @@ const runFull = async (route, method) => {
   const again = await run(m.route);
   check('TTL 内第二次问：直接回缓存，**不再出站**（GitHub 限流 60/h 是整机共享的）',
     again.ok === true && again.count === 1234 && m.calls.length === 1, '出站 ' + m.calls.length + ' 次');
-  // 并发合并：两个同时到达的请求只出站一次
+  // 并发合并：必须用全新实例（mem 闭包为空）才会走到 inflight 分支；上面的 m 已把
+  // 1234 写进内存缓存，删磁盘缓存并不会清掉它。
   rmSync(CACHE, { force: true });
-  const both = await Promise.all([run(m.route), run(m.route)]);
+  const cm = mount({ count: 1234 });
+  const callsBefore = cm.calls.length;
+  const both = await Promise.all([run(cm.route), run(cm.route)]);
   check('并发/多窗口同时问：合并成一次出站',
-    m.calls.length === 1 && both.every((b) => b.ok === true), '出站 ' + m.calls.length + ' 次');
+    cm.calls.length - callsBefore === 1 && both.every((b) => b.ok === true && b.count === 1234),
+    '出站 ' + (cm.calls.length - callsBefore) + ' 次');
   const res = await runFull(m.route, 'POST');
   check('非 GET ⇒ 405（早退，不出站）', res.status === 405 && m.calls.length === 1, 'status=' + res.status);
   const okRes = await runFull(m.route);

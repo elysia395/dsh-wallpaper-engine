@@ -48,8 +48,16 @@ export function registerMediaBytesRoutes(webServer, c) {
           res.end('method not allowed');
           return;
         }
-        const { pathname, searchParams } = new URL(req.url || '/', 'http://x');
-        const token = decodeURIComponent(pathname.slice(prefix.length));
+        let requestUrl, token;
+        try {
+          requestUrl = new URL(req.url || '/', 'http://x');
+          token = decodeURIComponent(requestUrl.pathname.slice(prefix.length));
+        } catch {
+          res.statusCode = 400;
+          res.end('bad request');
+          return;
+        }
+        const searchParams = requestUrl.searchParams;
         const abs = mediaMap.get(token);
         // faststart 虚拟布局（moov 在尾部的源）：有就按段表发 —— 播放器第一段就能拿到 moov，
         // 不必顺流整读整个文件，而磁盘上一个字节都不用搬（见 lib/mp4-vfs.js）。**但同一次播放

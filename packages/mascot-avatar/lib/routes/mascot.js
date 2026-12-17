@@ -19,9 +19,9 @@
  *   · `armBodyIdleTimeout` / `lingerClose`
  *
  * 不变量：
- *   · **只有一张**：导入前先清同族旧文件（正式文件与陈旧 `.tmp`）—— "下一次导入覆盖上一次"
- *     是用户明说的口径，也是读取侧 `mascotPath()` 的语义（它只认 `<前缀>-<stamp>.<ext>`
- *     且返回第一个命中的文件；留着旧图就是"新图导进去了、屏上还是旧图"）。
+ *   · **只有一张**：先写新、成功后才清同族旧文件（正式文件与陈旧 `.tmp`）—— "下一次导入覆盖上一次"
+ *     是用户明说的口径；写失败时旧图保留。与主包预设资产安装共用进程级发布锁，
+ *     避免并发写入互删或读取侧先命中旧文件。
  *   · **收体走共享读体器 + 原子落盘**：上限 8MB（客户端导入前已按 512px 缩过一轮），
  *     不新增流式豁免（见 test/verify-body-caps.mjs 的两条棘轮）。
  *   · **Cache-Control 由文件名担保**：URL 上带的是文件名（`?v=<name>`），换图即换名 ⇒
@@ -35,6 +35,30 @@ import { join } from 'node:path';
 /** 文件名里那段时间戳（`Date.now()` 的 36 进制 + 4 位随机 —— 形状见 `MASCOT_FILE_RE`）：换图即换名。 */
 function mascotStamp() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+/** 与主包 `glass-presets-store` 及头像路由共用的进程级资产发布锁（同一目录+前缀）。 */
+const ASSET_FAMILY_LOCKS_KEY = Symbol.for('dsh-wallpaper-engine.asset-family-locks');
+function withAssetFamilyLock(dir, prefix, task) {
+  let locks = globalThis[ASSET_FAMILY_LOCKS_KEY];
+  if (!locks) { locks = new Map(); globalThis[ASSET_FAMILY_LOCKS_KEY] = locks; }
+  const key = prefix + '\0' + String(dir);
+  const prev = locks.get(key) || Promise.resolve();
+  const run = prev.then(task, task);
+  const tail = run.then(() => {}, () => {});
+  locks.set(key, tail);
+  tail.then(() => { if (locks.get(key) === tail) locks.delete(key); });
+  return run;
+}
+
+/** 新图已发布后清同族旧正式文件与陈旧 `.tmp`，保留 `keep`。 */
+function removeOldMascotFiles(dir, keep) {
+  try {
+    for (const name of readdirSync(dir)) {
+      if (name === keep || name.slice(0, 'mascot-'.length) !== 'mascot-') continue;
+      try { unlinkSync(join(dir, name)); } catch { /* ignore */ }
+    }
+  } catch { /* 空目录 / 读不到目录 */ }
 }
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
@@ -66,12 +90,18 @@ export function registerMascotRoutes(webServer, c) {
       }
 
       if (method === 'DELETE') {
-        const p = mascotPath();
-        let removed = false;
-        if (p) {
-          try { unlinkSync(p); removed = true; } catch { /* ignore */ }
-        }
-        json(200, { ok: true, removed });
+        const dir = mascotDir();
+        withAssetFamilyLock(dir, 'mascot-', async () => {
+          const p = mascotPath();
+          let removed = false;
+          if (p) {
+            try { unlinkSync(p); removed = true; } catch { /* ignore */ }
+          }
+          return removed;
+        }).then(
+          (removed) => json(200, { ok: true, removed }),
+          () => json(200, { ok: true, removed: false }),
+        );
         return;
       }
 
@@ -105,16 +135,19 @@ export function registerMascotRoutes(webServer, c) {
         const body = reader.buf();
         // 空体当失败：一次 0 字节的导入只会让 `<img>` 静默裂开，不如当场报错。
         if (!body.length) { json(400, { error: 'empty body' }); return; }
-        // 只有一张：同族的旧正式文件与陈旧 `.tmp` 一并清掉，再写这次的新名字。
-        try {
-          for (const name of readdirSync(dir)) {
-            if (name.slice(0, 'mascot-'.length) !== 'mascot-') continue;
+        // 只有一张：先写新、成功后才清同族旧文件；写失败时旧图保留。
+        withAssetFamilyLock(dir, 'mascot-', async () => {
+          const name = 'mascot-' + mascotStamp() + '.' + ext;
+          try {
+            await atomicWriteFileP(join(dir, name), body);
+          } catch (err) {
             try { unlinkSync(join(dir, name)); } catch { /* ignore */ }
+            throw err;
           }
-        } catch { /* 空目录 */ }
-        const name = 'mascot-' + mascotStamp() + '.' + ext;
-        atomicWriteFileP(join(dir, name), body).then(
-          () => json(200, { ok: true, name, bytes: body.length }),
+          removeOldMascotFiles(dir, name);
+          return name;
+        }).then(
+          (name) => json(200, { ok: true, name, bytes: body.length }),
           () => { json(500, { error: 'write failed' }); lingerClose(req, res); },
         );
       });

@@ -146,7 +146,7 @@ function buildTypePayload(sizes, isAvailable, weights, families, resolveFamily, 
     // 那里读的就是 `--dsw-font-family`（上面刚写过）⇒ 全局字体照样到得了它。
     const famStack = famKey ? resolve(famKey)
       : (useGlobal && (useSize || useWeight) ? globalStack : '');
-    const useFamily = typeof famStack === 'string' && famStack.length > 0;
+    const useFamily = typeof famStack === 'string' && famStack.length > 0 && famStack !== 'inherit';
     if (!useSize && !useWeight && !useFamily) continue;
     const t = typeTokenNames(role.id);
     // 令牌齐备性：四件套（size/line-height/family/shorthand），调字重时多要 -font-weight。

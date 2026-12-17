@@ -41,6 +41,9 @@ function apply(ctx) {
   //    with the selection store. ctx.effect gives fiber-lifetime cleanup.
   if (ctx.effect) {
     ctx.effect(() => {
+      // 首拍 pollIdle 在同步阶段就会读 disposed；声明必须早于首个订阅/调用，避免 TDZ。
+      let batteryCleanup = null;
+      let disposed = false;
       const unsub = subscribe(syncLayers);
       const unsubEffects = subscribe(applyEffects);
       // 「扩展」页签的那几层（P-A 起统一走注册表）：接法与壁纸层同形 —— 每次 emit 重判一次
@@ -305,8 +308,6 @@ function apply(ctx) {
       // still functional in Chromium; feature-detected so other engines just
       // no-op. 'chargingchange' covers plug/unplug; onOcclusionChange re-applies
       // the effective playing state.
-      let batteryCleanup = null;
-      let disposed = false;
       if (typeof navigator !== "undefined" && typeof navigator.getBattery === "function") {
         navigator.getBattery().then((bm) => {
           // The plugin effect may have been torn down (disable / HMR) while

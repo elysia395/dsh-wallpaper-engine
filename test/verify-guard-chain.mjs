@@ -73,34 +73,28 @@ if (readError) {
   process.exit(1);
 }
 
-// ── `--write-fixture`：重冻结（唯一会写盘的分支）────────────────────────────
-if (process.argv.includes('--write-fixture')) {
-  const frozen = {
-    note: '守卫链（test/run-guards.mjs 的 MANIFEST）在切链那一刻的快照。改链 ⇒ 跑 '
-      + '`node test/verify-guard-chain.mjs --write-fixture` 并把它与业务改动放在同一次提交里，提交说明写清为什么。',
-    groups: Object.fromEntries(GROUPS.map((g) => [g, live[g]])),
-  };
-  writeFileSync(FIXTURE, JSON.stringify(frozen, null, 2) + '\n');
-  console.log('✓ 已重冻结 ' + FIXTURE);
-  for (const g of GROUPS) console.log('    ' + CHAIN_KEYS[g] + '：' + live[g].steps.length + ' 步（硬档 '
-    + hardFiles(live[g]).length + '）');
-  process.exit(0);
+// ── `--write-fixture`：重冻结（唯一会写盘的分支；先跑完下面的全部校验）──────────
+const WRITE_FIXTURE = process.argv.includes('--write-fixture');
+let frozen;
+if (WRITE_FIXTURE) {
+  // 重冻结时把 live 当作对照基线，让自检负对照也能跑；但 ① 的旧 fixture 漂移检查跳过。
+  frozen = { groups: Object.fromEntries(GROUPS.map((g) => [g, JSON.parse(JSON.stringify(live[g]))])) };
+} else {
+  // ── 判据 ①：fixture × runner 逐条一致 ────────────────────────────────────
+  check('fixture 存在（`test/fixtures/verify-chain.json`）', existsSync(FIXTURE), FIXTURE);
+  if (!existsSync(FIXTURE)) {
+    console.log('\nGUARD CHAIN CHECKS FAILED — 缺 fixture（用 --write-fixture 生成）');
+    process.exit(1);
+  }
+  frozen = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  const groups = frozen.groups || {};
+  const drift = [];
+  for (const g of GROUPS) for (const d of chainDiff(groups[g], live[g])) drift.push(CHAIN_KEYS[g] + ' ' + d);
+  check('链与 fixture 逐条一致（顺序 / 档位 / 参数 / 文件名）', drift.length === 0,
+    drift.length ? showDiff(drift) + ' ⇒ 若这是有意的改动，跑 --write-fixture 并说明为什么'
+      : GROUPS.length + ' 组全一致');
 }
-
-// ── 判据 ①：fixture × runner 逐条一致 ──────────────────────────────────────
-check('fixture 存在（`test/fixtures/verify-chain.json`）', existsSync(FIXTURE), FIXTURE);
-if (!existsSync(FIXTURE)) {
-  console.log('\nGUARD CHAIN CHECKS FAILED — 缺 fixture（用 --write-fixture 生成）');
-  process.exit(1);
-}
-const frozen = JSON.parse(readFileSync(FIXTURE, 'utf8'));
 const groups = frozen.groups || {};
-
-const drift = [];
-for (const g of GROUPS) for (const d of chainDiff(groups[g], live[g])) drift.push(CHAIN_KEYS[g] + ' ' + d);
-check('链与 fixture 逐条一致（顺序 / 档位 / 参数 / 文件名）', drift.length === 0,
-  drift.length ? showDiff(drift) + ' ⇒ 若这是有意的改动，跑 --write-fixture 并说明为什么'
-    : GROUPS.length + ' 组全一致');
 
 // ── 判据 ②：地板（防判据永真）─────────────────────────────────────────────
 const floors = [];
@@ -199,6 +193,23 @@ check('覆盖面：守卫面解析到足够多的文件（防"面变空 ⇒ 判�
       .some((x) => x.includes('ghost-guard.mjs')));
   check('正对照：链上 + 合法豁免的输入放行（判据不是恒真）',
     offChainDiff(S, ['test/verify-a.mjs'], { 'verify-b.mjs': '需要真宿主' }).length === 0);
+}
+
+if (WRITE_FIXTURE) {
+  if (failed) {
+    console.log('\nGUARD CHAIN CHECKS FAILED — ' + failed + ' failed，拒绝重冻结 fixture');
+    process.exit(1);
+  }
+  const next = {
+    note: '守卫链（test/run-guards.mjs 的 MANIFEST）在切链那一刻的快照。改链 ⇒ 跑 '
+      + '`node test/verify-guard-chain.mjs --write-fixture` 并把它与业务改动放在同一次提交里，提交说明写清为什么。',
+    groups: Object.fromEntries(GROUPS.map((g) => [g, live[g]])),
+  };
+  writeFileSync(FIXTURE, JSON.stringify(next, null, 2) + '\n');
+  console.log('✓ 已重冻结 ' + FIXTURE);
+  for (const g of GROUPS) console.log('    ' + CHAIN_KEYS[g] + '：' + live[g].steps.length + ' 步（硬档 '
+    + hardFiles(live[g]).length + '）');
+  process.exit(0);
 }
 
 console.log('');

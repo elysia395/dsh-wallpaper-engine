@@ -383,10 +383,20 @@ export function parseModuleContract(raw, rel) {
       const callRe = new RegExp('(^|[^.\\w$])' + n.word + '\\s*\\(', 'g');
       let hit;
       while ((hit = callRe.exec(text)) !== null) {
+        // 声明自身的 `name(` 也会命中这个正则（形参表）；它不是调用点。
+        if (text.indexOf('(', hit.index) === n.start) continue;
         if (hit.index < n.start || hit.index > n.end) { referenced = true; break; }
       }
     }
-    const fedCtx = named && new RegExp('(^|[^.\\w$])' + n.word + '\\s*\\(\\s*' + ctxName + '\\b').test(text);
+    let fedCtx = false;
+    if (named) {
+      const fedRe = new RegExp('(^|[^.\\w$])' + n.word + '\\s*\\(\\s*' + ctxName + '\\b', 'g');
+      let fed;
+      while ((fed = fedRe.exec(text)) !== null) {
+        // 同样排除定义自身的形参表；只有别处的调用才证明这个 helper 被喂过 ctx。
+        if (text.indexOf('(', fed.index) !== n.start) { fedCtx = true; break; }
+      }
+    }
     if ((n.indent === 0 && (!named || referenced)) || fedCtx) helpers.push(n);
     else shadow.push(n);
   }
@@ -756,6 +766,21 @@ function selftest(ok) {
   ok2('nc8 只在模板插值里出现的键必须算消费（否则会漏键）',
     nc8.consumed.has('tokenFor') && reconcileModule(nc8).length === 0 && nc8.unusedLocal.length === 0,
     '消费面=[' + [...nc8.consumed.keys()].join(',') + '] 死解构=[' + nc8.unusedLocal.join(',') + ']');
+
+  // nc9：是形参但不是调用点的死 helper（模块级 / 嵌套）不能把自己的形参表当成“被调用”，
+  // 否则它的 c.x 会混进消费面：既可能掩盖 DEPS 里的陈旧键，也可能制造幽灵键。
+  const nc9 = parseModuleContract([
+    "export const DEPS = ['disposers'];",
+    'function deadModule(c) { return c.ghostModule; }',
+    'export function registerProbeRoutes(webServer, c) {',
+    '  const { disposers } = c;',
+    '  void disposers;',
+    '  function deadNested(c) { return c.ghostNested; }',
+    '}',
+  ].join('\n'), 'probe.js');
+  ok2('nc9 未被调用的命名 helper（模块级 / 嵌套）不得贡献消费键',
+    !nc9.consumed.has('ghostModule') && !nc9.consumed.has('ghostNested') && reconcileModule(nc9).length === 0,
+    '消费面=[' + [...nc9.consumed.keys()].join(',') + ']');
 
   // ── 子包行入口（packages/<pkg>/）：叶子冻结表 = 声明面唯一真源 ─────────────────
   // nc-sub1 / nc-sub2：`c = { ...subpackageKeys('probe'), disposers }` 的静态展开面必须是叶子表的

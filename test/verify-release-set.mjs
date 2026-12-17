@@ -20,18 +20,22 @@
  *   ① 发布集 = 主包 + 仓库里每个子包各一个 tarball，名字与版本与源码清单逐字相等；
  *   ② 主包 tarball 里 `dependencies` 的全部子包值 = 子包真实版本，且**不带范围前缀**；
  *   ③ 主包 tarball 不带开发面目录（`packages/` `src/` `test/` `scripts/` `docs/`）；
- *   ④ 每个子包 tarball 都有 `lib/index.js`、`cordis.patch.yml`，声明 `dsh.client` 的还必须有
+ *   ④ 主包 tarball 必须有 `lib/client.js` 与 `lib/types/client.d.ts`，主包清单 exports 的
+ *      非通配目标都要在 tarball 内可解析，`./client` 必须覆盖浏览器半边；
+ *   ⑤ 每个子包 tarball 都有 `lib/index.js`、`cordis.patch.yml`，声明 `dsh.client` 的还必须有
  *      `exports['./client']` 指向的那个文件。
  *
  * Usage:  node test/verify-release-set.mjs
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { collectSubpackages } from '../scripts/dev-link-subpackages.mjs';
 import { packRelease, releaseSetMatches } from '../scripts/pack-release.mjs';
+import { installRelease } from '../scripts/install-release.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 let failed = 0;
@@ -58,6 +62,14 @@ function readTarball(file) {
 }
 
 const entryOf = (target) => 'package/' + String(target).replace(/^\.\//, '');
+
+/** 展开 exports 条件对象的所有字符串目标（default/types/import/require/... 与数组）。 */
+function exportTargets(value) {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(exportTargets);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(exportTargets);
+  return [];
+}
 
 /** 判据本身：`release` = { packages, files, manifests }，返回违规说明数组（空 = 通过）。 */
 function violations(release) {
@@ -86,8 +98,34 @@ function violations(release) {
   if (mainManifest?.devDependencies !== undefined) problems.push('主包清单仍带 devDependencies');
   if (mainManifest?.scripts !== undefined) problems.push('主包清单仍带 scripts（安装期会跑仓库脚本）');
   const mainEntries = release.files.get(main.file) ?? new Map();
-  for (const needed of ['package.json', 'lib/index.js', 'lib/subpackage-boot.js', 'cordis.patch.yml']) {
+  for (const needed of ['package.json', 'lib/index.js', 'lib/subpackage-boot.js', 'lib/client.js',
+    'lib/types/client.d.ts', 'cordis.patch.yml']) {
     if (!mainEntries.has('package/' + needed)) problems.push('主包 tarball 缺少 ' + needed);
+  }
+  const mainExports = mainManifest?.exports;
+  if (!mainExports || typeof mainExports !== 'object') {
+    problems.push('主包清单缺少 exports');
+  } else {
+    for (const [subpath, value] of Object.entries(mainExports)) {
+      if (subpath.includes('*')) continue;
+      const targets = exportTargets(value);
+      if (!targets.length) {
+        problems.push('主包 exports[' + JSON.stringify(subpath) + '] 没有文件目标');
+        continue;
+      }
+      for (const target of targets) {
+        if (!mainEntries.has(entryOf(target))) {
+          problems.push('主包 exports[' + JSON.stringify(subpath) + '] 指向不存在的文件 ' + entryOf(target));
+        }
+      }
+    }
+  }
+  const mainClientTargets = exportTargets(mainExports?.['./client']);
+  if (mainManifest?.dsh?.client !== undefined && mainClientTargets.length === 0) {
+    problems.push('主包声明了 dsh.client 却没有 exports["./client"]');
+  }
+  if (mainClientTargets.length > 0 && !mainClientTargets.includes('./lib/client.js')) {
+    problems.push('主包 exports["./client"] 未指向 lib/client.js：' + mainClientTargets.join(', '));
   }
   for (const dir of ['packages/', 'src/', 'test/', 'scripts/', 'docs/', 'node_modules/']) {
     const leaked = [...mainEntries.keys()].filter((path) => path.startsWith('package/' + dir));
@@ -146,7 +184,7 @@ check('publishOrder 先把全部子包、最后主包',
   release.packages.at(-1).name === mainManifest.name
   && release.packages.slice(0, -1).every((pkg) => pkg.name.startsWith(mainManifest.name + '-')));
 
-section('发布集字节（判据与五条负对照共用 violations()）');
+section('发布集字节（判据与全部负对照共用 violations()）');
 const model = collect(release, expected);
 const real = violations(model);
 check('真发布集无违规', real.length === 0, real.join('; ') || '0 条');
@@ -177,11 +215,80 @@ const negatives = [
     entries.set('package/packages/fx/package.json', Buffer.from('{}'));
     m.files.set(mainFile, entries);
   }],
+  ['主包 tarball 缺 lib/client.js', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const entries = new Map(m.files.get(mainFile));
+    entries.delete('package/lib/client.js');
+    m.files.set(mainFile, entries);
+  }],
+  ['主包 tarball 缺 lib/types/client.d.ts', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const entries = new Map(m.files.get(mainFile));
+    entries.delete('package/lib/types/client.d.ts');
+    m.files.set(mainFile, entries);
+  }],
+  ['主包 exports["./client"] 指向不存在的文件', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const manifest = JSON.parse(JSON.stringify(m.manifests.get(mainFile)));
+    manifest.exports['./client'] = { types: './lib/types/client.d.ts', default: './lib/missing-client.js' };
+    m.manifests.set(mainFile, manifest);
+  }],
+  ['主包去掉 exports["./client"]', (m) => {
+    const mainFile = m.packages.at(-1).file;
+    const manifest = JSON.parse(JSON.stringify(m.manifests.get(mainFile)));
+    delete manifest.exports['./client'];
+    m.manifests.set(mainFile, manifest);
+  }],
   ['发布集少一个 tarball', (m) => { m.packages = m.packages.slice(0, -1); }],
 ];
 for (const [label, change] of negatives) {
   const found = violations(mutate(model, change));
   check('负对照判红：' + label, found.length > 0, found.join('; '));
+}
+
+section('离线 release 安装失败：恢复两份配置，并把依赖树收敛回旧清单');
+{
+  const home = mkdtempSync(join(tmpdir(), 'dsh-release-rollback-'));
+  const profileDir = join(home, 'profiles', 'web');
+  mkdirSync(profileDir, { recursive: true });
+  const manifestPath = join(profileDir, 'package.json');
+  const workspacePath = join(profileDir, 'pnpm-workspace.yaml');
+  const oldManifest = JSON.stringify({ name: 'old-profile', dependencies: { old: '1.0.0' } }, null, 2) + '\n';
+  const oldWorkspace = 'packages:\n  - .\nnodeLinker: hoisted\n';
+  writeFileSync(manifestPath, oldManifest);
+  writeFileSync(workspacePath, oldWorkspace);
+  const strayTemp = manifestPath + '.wallpaper-tmp';
+  writeFileSync(strayTemp, '{"partial":');
+  const calls = [];
+  let reconciled = false;
+  let failure = null;
+  try {
+    installRelease({ set: release.dir, profile: 'web', home, appClosed: true }, (cmd, args) => {
+      calls.push(args);
+      if (args.includes('add')) {
+        writeFileSync(manifestPath, JSON.stringify({ dependencies: { 'new-version': '2.0.0' } }));
+        writeFileSync(workspacePath, oldWorkspace + 'overrides:\n  new-version: file:///new.tgz\n');
+        const newPkg = join(profileDir, 'node_modules', 'new-version');
+        mkdirSync(newPkg, { recursive: true });
+        writeFileSync(join(newPkg, 'package.json'), '{"version":"2.0.0"}');
+        throw new Error('simulated validation failure');
+      }
+      if (args.includes('install')) {
+        rmSync(join(profileDir, 'node_modules'), { recursive: true, force: true });
+        reconciled = true;
+      }
+    });
+  } catch (e) { failure = e; }
+  const argsAfter = calls.slice(1).flat();
+  check('install-release 失败：原清单与 workspace 被恢复，残留 .wallpaper-tmp 被清理',
+    Boolean(failure) && readFileSync(manifestPath, 'utf8') === oldManifest
+      && readFileSync(workspacePath, 'utf8') === oldWorkspace && !existsSync(strayTemp),
+    String(failure && failure.message));
+  check('install-release 失败：按旧配置补跑 install --ignore-scripts，依赖树不含失败的新版本',
+    reconciled && calls.length === 2 && argsAfter.includes('install') && argsAfter.includes('--ignore-scripts')
+      && !existsSync(join(profileDir, 'node_modules', 'new-version')),
+    JSON.stringify(calls));
+  rmSync(home, { recursive: true, force: true });
 }
 
 console.log('\n' + (failed ? 'FAIL ' + failed + ' 条' : 'PASS 发布集字节自洽'));

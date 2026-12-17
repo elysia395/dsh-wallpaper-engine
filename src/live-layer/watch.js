@@ -353,6 +353,9 @@ function rebuildLiveFrame(frame, watch) {
     watch.startedAt = Date.now();
     ensureLivePointer(fresh); // livePointerFrame 闭包还指着被移除的旧元素
     startMediaSync(fresh);    // mediaTimer 闭包锁的是旧帧，音频/Now Playing 断供
+    // 遮挡轮询的闭包同样锁旧 iframe；不重挂会让新帧永远收不到 pause/resume，
+    // 旧镜像若停在全遮挡还会把新帧永久判成让路态。
+    if (selection.type === "scene") startOcclusionPolling(fresh);
     liveLog("live-frame-rebuilt", "wid=" + watch.wid + " mode=extended"
       + " 启动期子框架合成层坏死 → 换新元素重挂同 src（指针/音频已改道）");
     return true;
@@ -383,20 +386,22 @@ function startLiveWatch(frame, wid) {
   watch.onVisible = () => { if (!document.hidden) watch.lastTick = Date.now(); };
   try { document.addEventListener("visibilitychange", watch.onVisible); } catch { watch.onVisible = null; }
   watch.timer = setInterval(() => {
-    if (!frame.isConnected) { liveLog("watch-stop", "iframe 已从文档移除", "info", true); stopLiveWatch(); return; }
+    // rebuildLiveFrame 会换掉元素；每拍从 watch 取当前 iframe，不能再用启动时的闭包形参。
+    const cur = watch.frame || frame;
+    if (!cur.isConnected) { liveLog("watch-stop", "iframe 已从文档移除", "info", true); stopLiveWatch(); return; }
     // 心跳迟到 = 主线程被占：这一拍本身就是「UI 受压」的证据。
     const tickAt = Date.now();
     const tickGap = tickAt - (watch.lastTick || tickAt);
     watch.lastTick = tickAt;
-    if (tickGap >= LIVE_GUARD_TICK_MS) noteLiveStall(tickGap, frame, { via: "heartbeat", lt: tickGap });
+    if (tickGap >= LIVE_GUARD_TICK_MS) noteLiveStall(tickGap, cur, { via: "heartbeat", lt: tickGap });
     // 先读统计、后下发控制：虽然 applyLiveControls 已去重（只在变化时
     // resume/pause），保持这个顺序让读数不受任何控制调用的副作用影响。
-    const stats = liveStats(frame);
-    applyLiveControls(frame);
-    liveGuardTick(frame);
+    const stats = liveStats(cur);
+    applyLiveControls(cur);
+    liveGuardTick(cur);
     const isWeb = selection.type === "web";
-    const wstate = isWeb ? liveStateOf(frame) : null;
-    const alive = liveHeartbeatAlive(frame, stats, wstate, isWeb);
+    const wstate = isWeb ? liveStateOf(cur) : null;
+    const alive = liveHeartbeatAlive(cur, stats, wstate, isWeb);
     // 软渲染兜底：首帧出来后探测一次 GPU 后端。软渲染（SwiftShader /
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
     // 渲染页、留住最后一帧当静态画面。用户关掉「软件渲染时暂停」即恢复旧行为。
@@ -406,7 +411,7 @@ function startLiveWatch(frame, wid) {
       watch.stall = 0;
       liveLog("soft-render-pause", "wid=" + watch.wid + " 检测到软件渲染（"
         + (liveSoftRenderName || weT("无 WebGL")) + "）→ 暂停实时渲染，保留最后一帧", "warn");
-      try { const wp = frame.contentWindow && frame.contentWindow.__wp; if (wp) wp.pause(); } catch { /* ignore */ }
+      try { const wp = cur.contentWindow && cur.contentWindow.__wp; if (wp) wp.pause(); } catch { /* ignore */ }
     }
     // 兜底暂停期间：无帧是预期行为，不计 stall / 不判失联（与暂停期同一条纪律）。
     if (watch.softRender && liveSoftRenderPauseOn()) { watch.stall = 0; watch.resumed = false; return; }
@@ -425,13 +430,13 @@ function startLiveWatch(frame, wid) {
         , "info", true);
     }
     if (!watch.firstFrame) {
-      if (liveFrameHasContent(frame)) {
-        noteLayerContent(frame.parentNode?.querySelector("div.we-live-poster"));
+      if (liveFrameHasContent(cur)) {
+        noteLayerContent(cur.parentNode?.querySelector("div.we-live-poster"));
       }
       if (alive) {
         watch.firstFrame = true;
         selection.sceneLiveActive = true;
-        frame.classList.add("we-live-on");
+        cur.classList.add("we-live-on");
         // UI fps 探针按需开窗（见 probe.js 的 sampleUiFps）：这里不再起常驻 rAF 链，
         // 采样窗由 reportLiveFps 那一拍自己开。stopLiveWatch 仍调 stopUiFpsProbe
         // 收掉在途窗口。
@@ -449,14 +454,14 @@ function startLiveWatch(frame, wid) {
           + "，整包 " + ((watch.payload && watch.payload.size) || 0) + "B 完成 " + ((watch.payload && watch.payload.completed) || 0) + " 次）");
         try { syncSceneAudio(selection); emit(); } catch { /* ignore */ }
         // 网页壁纸：首帧稳定后抽一帧存到 host（下次加载/重启用它当占位图）。
-        maybeCaptureLiveFrame(frame, selection);
+        maybeCaptureLiveFrame(cur, selection);
         // 「壁纸属性」面板改过的值：网页壁纸随 HTML 种子到达（host 侧合并），
         // 场景壁纸没有种子通道 —— 就绪后在这里回放一次。
         applyStoredUserProps(selection);
         // 媒体桥接线：频谱（拉模式）与 Now Playing 转发。
-        startMediaSync(frame);
+        startMediaSync(cur);
         // GPU 抓帧回填静态帧缓存（best-effort，见 scheduleLiveFrameBackfill）。
-        scheduleLiveFrameBackfill(frame);
+        scheduleLiveFrameBackfill(cur);
         reportClientDiag("live-ready", "firstFrame ok");
         // ── extended 窗口模式：启动期子框架合成层坏死 workaround ──
         //（版本 2.0.14 / 内核 0.1.7-rc.1）：仅 extended 模式下，随页面启动创建的
@@ -474,7 +479,7 @@ function startLiveWatch(frame, wid) {
         // 摘掉后层只剩下垫底图（正是"正常几秒后失效"的成因）⇒ **改为 opt-in**，缺省
         // 不换元（见 useExtendedFrameSwap）。
         if (desktopWindowMode() === "extended" && !liveFrameRebuildTimer && useExtendedFrameSwap()) {
-          const cursed = frame;
+          const cursed = cur;
           liveFrameRebuildTimer = setTimeout(() => {
             liveFrameRebuildTimer = 0;
             try {
@@ -497,7 +502,7 @@ function startLiveWatch(frame, wid) {
         //（出帧物理上不可能），而它照样在按实例抢带宽/磁盘/解码器，抢的正是那个
         // **可见**实例（它同时卡在同一个预算里）。停掉载荷（about:blank 会中止在飞
         // 请求），层键不变、垫底图照旧，可见时由 armDeferredLiveFrame 补回 src。
-        suspendLivePayload(frame, watch);
+        suspendLivePayload(cur, watch);
       } else {
         // 传输还在动吗 —— 只有宿主账本知道（渲染页 2.0.2 不上报下载进度）。
         // 有进展就与"暂停期"同等待遇：每拍重置计时，只受 hardAt 的绝对上限约束。
@@ -537,7 +542,7 @@ function startLiveWatch(frame, wid) {
       // 读数（不读 `__wpStats`）⇒ 心跳这一层不依赖渲染页是否已 load 完。对可达但还没 load
       // 完的网页窗口，它与领养那边（`liveHeartbeatReady`）给出**同一个答案**，于是"标志被清
       // 了但没等到下一次 emit"的缝没有了：最迟下一拍补上。
-      if (alive && isEffectivelyPlaying() && liveHeartbeatReady(frame, stats, wstate) && !selection.sceneLiveActive) {
+      if (alive && isEffectivelyPlaying() && liveHeartbeatReady(cur, stats, wstate) && !selection.sceneLiveActive) {
         selection.sceneLiveActive = true;
         if (!watch.rearmed) {
           watch.rearmed = true;
@@ -549,7 +554,7 @@ function startLiveWatch(frame, wid) {
       // 帧率取证：每 5 秒一条（只上报，不做任何控制）——「限了 30 还卡」时
       // 这条能立刻分清是壁纸自身帧率低还是整页一起掉。
       watch.fpsTick = (watch.fpsTick || 0) + 1;
-      if (watch.fpsTick % 5 === 0) reportLiveFps(watch, frame, stats, wstate);
+      if (watch.fpsTick % 5 === 0) reportLiveFps(watch, cur, stats, wstate);
       return;
     }
     if (!isEffectivelyPlaying()) { watch.stall = 0; watch.resumed = false; return; }
@@ -559,7 +564,7 @@ function startLiveWatch(frame, wid) {
       watch.resumed = true;
       liveLog("stall-rescue", "wid=" + watch.wid + " 连续 " + watch.stall + "s 无帧 → 试 resume()", "warn");
       try {
-        const wp = frame.contentWindow && frame.contentWindow.__wp;
+        const wp = cur.contentWindow && cur.contentWindow.__wp;
         if (wp) wp.resume();
       } catch { /* ignore */ }
       return;
@@ -827,6 +832,7 @@ function scheduleLiveFrameBackfill(frame, opts) {
   // 本次是否因「存帧几何不符」而重抓（落地后据此刷新屏上静帧 + 留诊断痕迹）。
   let recaptured = false;
   let recaptureSize = "";
+  let forceErrorLatched = false; // force 的"明示失败"一旦落账，成功路径不得擦掉
   // 手动重抓的失败原因要落到面板上（后台自动回填失败是静默的，只在 liveLog 留痕）。
   const forceFail = (msg) => {
     if (!force) return;
@@ -903,7 +909,6 @@ function scheduleLiveFrameBackfill(frame, opts) {
       // 宿主面积守卫保证小帧覆盖不掉大帧（409 frame-smaller = 别处有更大的帧，
       // 那就保留它），删这一步纯属多余。等面积覆盖放行 = force 在换内容。
       let clearedOld = true;
-      let forceErrorLatched = false; // force 的"明示失败"一旦落账，成功路径不得擦掉
       if (force) {
         const del = await apiDelete("/scene-frame-cache/" + encodeURIComponent(token), { parse: true });
         // 只认 HTTP 层成败：200 + removed:false（本来就没有/已被并发清掉）也算清完。

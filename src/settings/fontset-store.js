@@ -147,6 +147,8 @@ let fontSetTimer = null;
 let fontSetDirty = false;
 // 在途 GET 的竞态守卫（与 persistence.js 的 persistWrites 同形）。
 let fontSetWrites = 0;
+// 字体集 PUT 串行链：后一次快照必须在前一次应答后才发出，旧响应便不能覆盖新状态。
+let fontSetPushChain = Promise.resolve();
 
 /** 当前 selection 里的全部字体值（消毒后）—— 落盘与"值有没有变"的比较共用它。 */
 function pickFontValues() {
@@ -162,27 +164,37 @@ function cacheFontValues() {
   writeFontSetCache(activeFontSetId || FONTSET_MIGRATED_ID, pickFontValues(), true);
 }
 
-async function pushFontSet() {
-  const id = activeFontSetId || FONTSET_MIGRATED_ID;
-  const values = pickFontValues();
-  try {
-    const res = await fsFetch(fontSetUrl(id), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ values }),
-      keepalive: true, // 让挂起的落盘活过 pagehide/close
-    });
-    fontSetDirty = !res.ok;
-    if (res.ok) {
-      activeFontSetId = id;
-      writeFontSetCache(id, values, false); // 宿主已确认 ⇒ 缓存转净
-      selection.fontSetError = "";
-    } else {
-      selection.fontSetError = fontSetFailureReason(res);
+function pushFontSet() {
+  const run = async () => {
+    // 轮到本次写时再取快照：排队期间的新编辑会随这一次落盘，而不是被旧快照盖回。
+    const id = activeFontSetId || FONTSET_MIGRATED_ID;
+    const values = pickFontValues();
+    // 应答可能晚于用户切到另一套字体集：旧请求只能清理自己的状态，不能把
+    // activeFontSetId / 当前缓存 / dirty 写回旧集，否则排在其后的新编辑会写错目标。
+    const stillCurrent = () => (activeFontSetId || FONTSET_MIGRATED_ID) === id;
+    try {
+      const res = await fsFetch(fontSetUrl(id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ values }),
+        keepalive: true, // 让挂起的落盘活过 pagehide/close
+      });
+      if (!stillCurrent()) return;
+      fontSetDirty = !res.ok;
+      if (res.ok) {
+        activeFontSetId = id;
+        writeFontSetCache(id, values, false); // 宿主已确认 ⇒ 缓存转净
+        selection.fontSetError = "";
+      } else {
+        selection.fontSetError = fontSetFailureReason(res);
+      }
+    } catch {
+      if (stillCurrent()) fontSetDirty = true;
     }
-  } catch {
-    fontSetDirty = true;
-  }
+  };
+  const next = fontSetPushChain.then(run, run);
+  fontSetPushChain = next.catch(() => {});
+  return next;
 }
 function flushFontSet() {
   fontSetTimer = null;

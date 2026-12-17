@@ -47,9 +47,17 @@ let CSS = '';
 try {
   CSS = new Function('READABILITY_FLOOR', 'READABILITY_FLOOR_DARK', 'return `' + CSS_BODY + '`;')(
     FLOOR.light, FLOOR.dark);
-} catch { CSS = CSS_BODY; }
+} catch (error) {
+  console.error('✗ 样式表模板求值失败（不允许静默退回带占位符的原文）：'
+    + (error && error.message ? error.message : String(error)));
+  process.exit(1);
+}
 // 剥注释走共享实现（等长替换 ⇒ 这里按下标切片的口径不变；未配对即抛，不静默留半份样式）。
 CSS = stripCssComments(CSS);
+if (/\$\{/.test(CSS)) {
+  console.error('✗ 样式表求值后仍残留未展开的 ${...} 占位符');
+  process.exit(1);
+}
 
 const TARGET = '[data-sidebar-right-panel]';
 const GATE = '[data-sidebar-right-open]';
@@ -75,8 +83,35 @@ const NORM = (s) => s.replace(/\s+/g, ' ').trim();
 
 const rawSels = panelSelectors(CSS);
 const sels = rawSels.map(NORM);
-const unqualified = sels.filter((s) => !s.includes(GATE));
-const qualified = sels.filter((s) => s.includes(GATE));
+/** 按顶层逗号拆选择器列表（括号/方括号/引号里的逗号不是分隔符）。 */
+const splitSelectorList = (list) => {
+  const out = [];
+  let depth = 0;
+  let quote = '';
+  let cur = '';
+  for (let i = 0; i < list.length; i += 1) {
+    const ch = list[i];
+    if (quote) {
+      cur += ch;
+      if (ch === '\\') cur += list[++i] || '';
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '(' || ch === '[') depth += 1;
+    else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur);
+  return out.map((s) => s.trim()).filter(Boolean);
+};
+/** 只取含 TARGET 的单个选择器段：整条列表里有一段带 GATE 不能替别的段作保。 */
+const targetPartsOf = (rawList) =>
+  rawList.flatMap((s) => splitSelectorList(NORM(s))).map(NORM).filter((s) => s.includes(TARGET));
+const targetParts = targetPartsOf(rawSels);
+const unqualified = targetParts.filter((s) => !s.includes(GATE));
+const qualified = targetParts.filter((s) => s.includes(GATE));
 
 // ── H0 模板完整性：CSS 模板内不得出现反引号 ──────────────────────────────────
 // 整段样式表是一个模板字符串；注释里写 markdown 反引号会**提前截断**它，于是所有
@@ -112,12 +147,12 @@ const qualified = sels.filter((s) => s.includes(GATE));
 // ②删"CSS 里第一处 [data-sidebar-right-open]"实际删的是**注释里**那一处。
 const firstRaw = rawSels[sels.findIndex((s) => s.includes(GATE))];
 const mutated = firstRaw ? CSS.replace(firstRaw, firstRaw.replace(GATE, '')) : CSS;
-const unqualifiedAfterMutation = panelSelectors(mutated).map(NORM).filter((s) => !s.includes(GATE));
+const unqualifiedAfterMutation = targetPartsOf(panelSelectors(mutated)).filter((s) => !s.includes(GATE));
 
 check('H1 给宿主右栏面板上色的每条规则都限定在展开态（[data-sidebar-right-open]）',
-  sels.length >= 6 && unqualified.length === 0 && qualified.length >= 6
+  targetParts.length >= 6 && unqualified.length === 0 && qualified.length >= 6
   && firstRaw !== undefined && mutated !== CSS && unqualifiedAfterMutation.length >= 1,
-  `命中规则 ${sels.length} 条（已限定 ${qualified.length}）` +
+  `命中选择器段 ${targetParts.length} 条（已限定 ${qualified.length}）` +
   `${unqualified.length ? ' · 未限定: ' + unqualified.join(' | ') : ''}` +
   ` · 负对照 去掉一条选择器的限定后被抓到 ${unqualifiedAfterMutation.length >= 1 ? 1 : 0}/1`);
 

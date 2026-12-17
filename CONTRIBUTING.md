@@ -225,9 +225,9 @@ Use `web` for the web profile. Add `--dry-run` to inspect the target without cha
 
 网页宿主使用 `--profile web`。先加 `--dry-run` 可只核对目标。桌面 profile 必须使用桌面宿主安装的 carrier CLI；独立 npm CLI 不允许管理 `desktop`。网页版找不到 `dsh` 命令时，可传入 `--dsh-cli "<DSH CLI 的 lib/bin.js 路径>"`。
 
-The installer runs `npm ci`, builds the clients, and registers all nine packages as persistent `link:` dependencies. Only the main bundle remains selected; it owns the complete patch, so selecting the child bundles as well duplicates their rows. Other bundle selections and row-level settings remain unchanged.
+The installer runs `npm ci`, builds the clients, and registers the main package plus every subpackage under `packages/` as persistent `link:` dependencies. Only the main bundle remains selected; it owns the complete patch, so selecting the child bundles as well duplicates their rows. Other bundle selections and row-level settings remain unchanged.
 
-脚本安装仓库依赖、构建客户端，通过 DSH 将主包和 8 个子包登记为持久 `link:` 依赖。只保留主包 bundle 选择，避免子包 patch 重复插入行；其他 bundle 选择和现有行级开关不变。不要只链接主包，也不要把临时 junction 工具当成正式安装流程。
+脚本安装仓库依赖、构建客户端，通过 DSH 将主包与 `packages/` 下全部子包登记为持久 `link:` 依赖。只保留主包 bundle 选择，避免子包 patch 重复插入行；其他 bundle 选择和现有行级开关不变。不要只链接主包，也不要把临时 junction 工具当成正式安装流程。
 
 For an update, close the host, update the entire checkout, and rerun the same command. Keep the source directory in place while installed.
 
@@ -239,11 +239,11 @@ For an update, close the host, update the entire checkout, and rerun the same co
 npm run pack:release
 ```
 
-This builds clients and creates nine tarballs plus `release-set.json` under a unique `.test-cache/release/set-*` directory. The staged main manifest lists each of the eight child packages at its exact real version, with no pet or Electron dependency. Publish children first and the main package last, following `publishOrder`. This command never publishes anything. A raw root `npm pack` uses the development manifest, not the complete release set. Do not publish a test version without explicit approval.
+This builds clients and creates one tarball per package plus `release-set.json` under a unique `.test-cache/release/set-*` directory. The staged main manifest lists **every** local subpackage at its exact real version, with no pet or Electron dependency. The package list and counts come from `release-set.json` and `packages/*`, never from prose. Publish children first and the main package last, following `publishOrder`. This command never publishes anything. A raw root `npm pack` uses the development manifest, not the complete release set. Do not publish a test version without explicit approval.
 
 该命令构建客户端，在独立的 `.test-cache/release/set-*` 目录生成全部包的 tarball 和 `release-set.json`。发布形态主包将全部子包的真实精确版本列为运行依赖，不包含 pet 或 Electron。正式发布按 `publishOrder` 先子包、后主包。此命令不执行发布；源码根目录直接 `npm pack` 仍是开发清单，不能当成完整发布集。灰测阶段未经明确批准，不要发布 npm。
 
-The full procedure — npm channel, GitHub Release assets, post-publish self-checks, mirror sync and rollback — is in the “Release procedure (maintainers)” section at the end of this file. Two rules are not negotiable: every child package must be on the registry at the same version before the main package is usable (`pnpm add` resolves the eight exact versions from the registry, so a main-only release fails with `ERR_PNPM_FETCH_404`), and a GitHub Release must carry all nine tarballs plus `release-set.json` — a main-only Release is an uninstallable package. For the offline release set use `npm run install:release -- --set <dir> --profile <name> --dsh-home <dir> --app-closed`, which pins the eight children to the sibling tarballs through profile `overrides`; never hand the desktop installer a single main tarball.
+The full procedure — npm channel, GitHub Release assets, post-publish self-checks, mirror sync and rollback — is in the “Release procedure (maintainers)” section at the end of this file. Two rules are not negotiable: every child package must be on the registry at the same version before the main package is usable (`pnpm add` resolves every exact child version from the registry, so a main-only release fails with `ERR_PNPM_FETCH_404`), and a GitHub Release must carry every tarball in the release set plus `release-set.json` — a main-only Release is an uninstallable package. For the offline release set use `npm run install:release -- --set <dir> --profile <name> --dsh-home <dir> --app-closed`, which pins every child to the sibling tarballs through profile `overrides`; never hand the desktop installer a single main tarball.
 
 完整发布流程（npm 通道、GitHub Release 资产、发布后自证、镜像同步与回滚）见本文末尾「发布流程（维护者）」节。两条规则不可让：主包可用的前提是全部子包已在同一版本上公开（主包把各子包的**精确版本**声明为运行依赖，只发主包会让用户的 `pnpm add` 以 `ERR_PNPM_FETCH_404` 失败）；GitHub Release 必须挂**全部包的 tarball + `release-set.json`**，只挂主包的 Release 是一个装不上的包。离线安装发布集用 `npm run install:release -- --set <目录> --profile <name> --dsh-home <目录> --app-closed`（它把全部子包钉到同目录 tarball 的 `overrides` 写进 profile），不要把单个主包 tarball 交给桌面安装器。
 
@@ -411,7 +411,7 @@ UI 改动还应说明实际测试过的 DSH 界面、浏览器或 DSH Desktop �
 
 ### 1. 为什么"只挂母包"必然失败（实测，别再试）
 
-发布形态的主包 `dependencies` 里是八条裸精确版本（如 `dsh-plugin-wallpaper-engine-fx: "<版本>"`）。
+发布形态的主包 `dependencies` 里为**每个本地子包**写一条裸精确版本（如 `dsh-plugin-wallpaper-engine-fx: "<版本>"`）。
 pnpm 会拿这些版本去 **registry** 解析，与"主包 tgz 从哪来"无关。在隔离 profile 上实测过：
 
 ```text
@@ -428,7 +428,7 @@ This error happened while installing the dependencies of dsh-plugin-wallpaper-en
 ```text
 # 探针 C2：profile 的 pnpm-workspace.yaml 里写 overrides（子包名 → file:<tgz>）+ 主包 file: 依赖
 Progress: resolved 13, added 13, done            # exit 0
-ALL 8 top-level packages present; createRequire(profile/cordis.yml).resolve() OK ×8   # 示例值：探针当时的包数；现发布集为九包
+ALL top-level packages present; createRequire(profile/cordis.yml).resolve() OK   # 示例值：探针当时的包数；当前包数以 release-set.json 为准
 ```
 
 结论：
@@ -442,12 +442,12 @@ ALL 8 top-level packages present; createRequire(profile/cordis.yml).resolve() OK
 
 ### 2. 发布前
 
-#### 2.1 升版本（九处，锁步）
+#### 2.1 升版本（根包 + `packages/` 下全部子包，锁步）
 
-根 `package.json` 与 `packages/*/package.json` 九处版本必须逐字相等，子包之间、子包对主包都不得
+根 `package.json` 与 `packages/*/package.json` 的全部版本必须逐字相等，子包之间、子包对主包都不得
 声明版本依赖（`test/verify-subpackage-manifests.mjs` 会拦版本漂离）。**版本号一旦在 npm 上存在就不能
 覆盖**：`npm publish` 会以 `EPUBLISHCONFLICT` 拒绝，Release 也不该覆盖同名 tag；发布前先
-`npm view <包>@<版本> version` 确认未被占用（见 §3.2）。九处一起改完还要
+`npm view <包>@<版本> version` 确认未被占用（见 §3.2）。全部清单一起改完还要
 `npm install --package-lock-only --ignore-scripts` 重算锁（`test/verify-package-publish.mjs` ⑧ 逐字比
 根清单与锁的 version / 依赖规格，只改清单不重锁必红）。
 
@@ -510,9 +510,9 @@ Windows PowerShell 等价写法见 §5 的脚本片段（Git Bash 不可用时�
 #### 3.3 发布后自证（三步都要过）
 
 ```sh
-# ① registry 上所有包的版本都在（VERSION 换成本次发布版本）
+# ① registry 上发布集的每个包都在目标版本（包名单来自 release-set.json）
 VERSION=<本次版本>
-for p in dsh-plugin-wallpaper-engine dsh-plugin-wallpaper-engine-{about-notice,fonts,fx,glass,mascot-avatar,media-bridge,parallax,pet-link}; do
+for p in $(node -e "for (const p of require('./$set_dir/release-set.json').packages) console.log(p.name)"); do
   npm view "$p@$VERSION" version || echo "MISSING $p"
 done
 ```
@@ -522,14 +522,20 @@ done
 mkdir -p /tmp/rel-check && cd /tmp/rel-check
 printf '{"name":"rel-check","private":true,"version":"0.0.0"}\n' > package.json
 printf 'packages:\n  - .\nnodeLinker: hoisted\nautoInstallPeers: false\n' > pnpm-workspace.yaml
-pnpm add dsh-plugin-wallpaper-engine@<VERSION>
-node -e "const{createRequire}=require('node:module');const r=createRequire(process.cwd()+'/cordis.yml');for(const n of ['dsh-plugin-wallpaper-engine','dsh-plugin-wallpaper-engine-fonts','dsh-plugin-wallpaper-engine-fx','dsh-plugin-wallpaper-engine-parallax','dsh-plugin-wallpaper-engine-pet-link','dsh-plugin-wallpaper-engine-media-bridge','dsh-plugin-wallpaper-engine-mascot-avatar','dsh-plugin-wallpaper-engine-about-notice','dsh-plugin-wallpaper-engine-glass'])r.resolve(n);console.log('9/9 OK')"
+pnpm add "dsh-plugin-wallpaper-engine@<VERSION>"
+# SET_JSON 指向本次发布的 release-set.json 绝对路径；逐个 require.resolve，不在命令里手抄包名。
+SET_JSON="/absolute/path/to/release-set.json" node -e "const fs=require('node:fs'),{createRequire}=require('node:module');const r=createRequire(process.cwd()+'/cordis.yml');const names=JSON.parse(fs.readFileSync(process.env.SET_JSON,'utf8')).packages.map(p=>p.name);const missing=names.filter(n=>{try{r.resolve(n);return false}catch{return true}});if(missing.length){console.error('MISSING',missing);process.exit(1)}console.log(names.length+'/'+names.length+' OK')"
 ```
 
 ```sh
 # ③ DSH 桌面端到端：新建 profile → 添加插件 → 贴包名 → 装完后确认所有包目录都在
 ls "<DSH_HOME>/profiles/<profile>/node_modules" | grep dsh-plugin-wallpaper-engine
 ```
+
+若本次发布**新增、移除或替换了任何子包**，空白 profile 通过还不够：再从一个装有上一版、
+且包含被移除子包的 profile 升到新版本，确认旧的无关包不再被解析/启用，新子包都在
+`node_modules` 且版本正确，`cordis.patch.yml` 只有主包那一份 patch 生效、没有重复行。
+空 profile 测试无法发现旧版本遗留的 bundle 选择。
 
 #### 3.4 npmmirror 镜像
 
@@ -563,7 +569,7 @@ node scripts/install-release.mjs ... --dry-run     # 只打印将要写入的 ov
 ```
 
 它做四件事：校验发布集（清单 ↔ tarball 一一对应、主包在最后）→ 备份 profile 的 `package.json` 与
-`pnpm-workspace.yaml` → 把八条 `overrides`（子包名 → 同目录 tgz）写进 `pnpm-workspace.yaml` 并补上
+`pnpm-workspace.yaml` → 为每个子包写一条 `overrides`（子包名 → 同目录 tgz）并补上
 `nodeLinker: hoisted` / `autoInstallPeers: false` → `dsh plugin add <主包 tgz>`，最后逐个
 `require.resolve` 自证全部包（含 `dsh.client` 的 `./client` 入口）与版本。
 
@@ -611,12 +617,13 @@ foreach ($file in $index.publishOrder) {
 
 ### 7. 发布检查表
 
-- [ ] 九处版本锁步提升，`grep -r '"version"' package.json packages/*/package.json` 全一致
+- [ ] 根 `package.json` 与 `packages/*/package.json` 全部版本锁步提升，`grep -r '"version"' package.json packages/*/package.json` 全一致
 - [ ] `npm run verify` 全绿（含 `test/verify-release-set.mjs`）
 - [ ] `npm run pack:release`，确认全部包 tgz + `release-set.json`
 - [ ] 按 `publishOrder` 发全部子包 → 发主包
 - [ ] `npm view` 所有包版本可查
 - [ ] 空白 profile 真装 + 每个包 `require.resolve`
+- [ ] 若子包集合有增删：从上一版升级 profile 实测，确认旧子包不残留、新子包可用、无重复行
 - [ ] npmmirror 所有包版本 200
 - [ ] DSH 桌面新建 profile 端到端装一次
 - [ ] GitHub Release 挂**全部包 tarball**（+ `release-set.json`/`SHA256SUMS.txt`）

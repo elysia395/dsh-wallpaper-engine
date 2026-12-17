@@ -243,27 +243,27 @@ function installBridge() {
     calls.length === 3 && calls[2].occluders === null);
   // 门 1：source 必须是 window.parent。
   const before = calls.length;
-  b.send({ source: {}, data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
+  b.send({ source: {}, origin: 'http://fixture', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
   check('负对照：source ≠ window.parent 的同形消息被拒（门有牙）', calls.length === before);
   // 门 1b：source 是父窗口但**源不同**（父页被导航到第三方后 source 不变）必须拒。
   b.send({ source: b.parent, origin: 'https://evil.example', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
   check('负对照：同 source 但跨源（origin 不符）的消息被拒（门有牙）', calls.length === before);
   // 门 2：__weLive 必须 === 1。
   for (const bad of [0, 2, '1', undefined]) {
-    b.send({ source: b.parent, data: { __weLive: bad, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
+    b.send({ source: b.parent, origin: 'http://fixture', data: { __weLive: bad, op: 'setOcclusion', payload: { occluders: [[0, 0, 1, 1]] } } });
   }
   check('负对照：__weLive ≠ 1（0/2/"1"/缺省）全部被拒', calls.length === before);
   // 门 3：payload.occluders 必须是数组或 null。
   for (const bad of ['[[0,0,1,1]]', 42, {}, undefined]) {
-    b.send({ source: b.parent, data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: bad } } });
+    b.send({ source: b.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'setOcclusion', payload: { occluders: bad } } });
   }
   check('负对照：occluders 非数组非 null（字符串/数字/对象/缺省）全部被拒',
     calls.length === before, 'calls=' + calls.length);
   // 未知 op 静默；垃圾事件不抛。
   let threw = false;
   try {
-    b.send({ source: b.parent, data: { __weLive: 1, op: 'nonsense' } });
-    b.send({ source: b.parent, data: null });
+    b.send({ source: b.parent, origin: 'http://fixture', data: { __weLive: 1, op: 'nonsense' } });
+    b.send({ source: b.parent, origin: 'http://fixture', data: null });
     b.send(null);
   } catch { threw = true; }
   check('未知 op 与垃圾事件静默丢弃（监听器不抛）', threw === false && calls.length === before);

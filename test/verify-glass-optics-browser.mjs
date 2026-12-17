@@ -24,7 +24,7 @@ assert.ok(browser, 'Set WE_TEST_BROWSER to a Chromium executable; this test does
 function launchBrowser() {
   const profile = mkdtempSync(join(tmpdir(), 'we-optics-'));
   const child = spawn(browser, [
-    '--headless=new', '--no-first-run', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
+    '--headless=new', '--no-first-run', '--use-mock-keychain', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
     '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   const [, , browserStderr, toBrowser, fromBrowser] = child.stdio;

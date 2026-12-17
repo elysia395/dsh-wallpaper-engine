@@ -47,6 +47,14 @@ import { statSync } from 'node:fs';
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'mediaMap', 'serveFile', 'log', 'getMediaInfo', 'faststartVariant', 'transcodeJobs', 'transcodeToFps', 'registerTranscodeWaiter', 'generateVideoPreview', 'transcodeCached', 'clampNum', 'readConfig', 'uploadLimitIsDefault'];
 
+/** 畸形百分号编码 / URL 只回到 400，不把异常抛给宿主路由层。 */
+function parsedRouteUrl(req, tail) {
+  try {
+    const url = new URL(req.url || '/', 'http://x');
+    return { url, token: decodeURIComponent(url.pathname.slice(tail)) };
+  } catch { return null; }
+}
+
 export function registerMediaDerivedRoutes(webServer, c) {
   const {
     disposers, base: BASE, mediaMap, serveFile, log,
@@ -72,8 +80,9 @@ export function registerMediaDerivedRoutes(webServer, c) {
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
       if (method !== 'GET') { res.statusCode = 405; res.end('method not allowed'); return; }
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const token = decodeURIComponent(pathname.slice(`${BASE}/media-info/`.length));
+      const parsed = parsedRouteUrl(req, `${BASE}/media-info/`.length);
+      if (!parsed) { res.statusCode = 400; res.end('bad request'); return; }
+      const { token } = parsed;
       const abs = mediaMap.get(token);
       if (!abs) {
         res.statusCode = 404;
@@ -115,8 +124,9 @@ export function registerMediaDerivedRoutes(webServer, c) {
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
       if (method !== 'GET') { res.statusCode = 405; res.end('method not allowed'); return; }
-      const url = new URL(req.url || '/', 'http://x');
-      const token = decodeURIComponent(url.pathname.slice(`${BASE}/transcode-progress/`.length));
+      const parsed = parsedRouteUrl(req, `${BASE}/transcode-progress/`.length);
+      if (!parsed) { res.statusCode = 400; res.end('bad request'); return; }
+      const { url, token } = parsed;
       const abs = mediaMap.get(token);
       const fps = clampNum(Number(url.searchParams.get('fps')) || 0, 1, 120, 60);
       let phase = 'idle', percent = 0, source = '', finalizing = false, eta = null;
@@ -168,8 +178,9 @@ export function registerMediaDerivedRoutes(webServer, c) {
     handler: (req, res) => {
       const method = (req.method || 'GET').toUpperCase();
       if (method !== 'GET') { res.statusCode = 405; res.end('method not allowed'); return; }
-      const url = new URL(req.url || '/', 'http://x');
-      const token = decodeURIComponent(url.pathname.slice(`${BASE}/transcoded/`.length));
+      const parsed = parsedRouteUrl(req, `${BASE}/transcoded/`.length);
+      if (!parsed) { res.statusCode = 400; res.end('bad request'); return; }
+      const { url, token } = parsed;
       const abs = mediaMap.get(token);
       if (!abs) {
         res.statusCode = 404;
@@ -238,8 +249,9 @@ export function registerMediaDerivedRoutes(webServer, c) {
         res.end('method not allowed');
         return;
       }
-      const pathname = new URL(req.url || '/', 'http://x').pathname;
-      const token = decodeURIComponent(pathname.slice(`${BASE}/video-preview/`.length));
+      const parsed = parsedRouteUrl(req, `${BASE}/video-preview/`.length);
+      if (!parsed) { res.statusCode = 400; res.end('bad request'); return; }
+      const { token } = parsed;
       const abs = mediaMap.get(token);
       if (!abs || !/\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(abs)) {
         res.statusCode = 404;

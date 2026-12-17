@@ -1150,6 +1150,40 @@ console.log('Level F — sceneVideo 文件版探测（issue #136）等价 / 读�
     check('F 提取字节一致（' + name + '）', sameBytes,
       oldHas ? sha(oldV).slice(0, 12) + ' vs ' + (newEx ? sha(newEx).slice(0, 12) : 'null') : '双方 null');
   }
+  // 逐条目容错：一个坏 LZ4 .tex 不能 reject 整个包的探测/提取，后续有效视频条目仍须被找到。
+  {
+    const corrupt = Buffer.alloc(21);
+    corrupt.writeUInt32LE(1000, 0); corrupt.writeUInt32LE(0, 4); // 压缩门：originalSize > length
+    corrupt.writeInt32LE(1000, 8); corrupt.writeInt32LE(5, 12); // 块头声明 5 字节；块体非法 ⇒ 解压必抛
+    const good = ftypTex(600);
+    const withCorrupt = buildPkg([
+      { path: 'scene.json', bytes: sceneJson() },
+      { path: 'broken.tex', bytes: corrupt },
+      { path: 'main.tex', bytes: good },
+    ]);
+    const bothFile = join(eqDir, 'corrupt-before-video.pkg');
+    writeFileSync(bothFile, withCorrupt);
+    let oldThrew = false;
+    try { extractSceneVideo(new Uint8Array(withCorrupt)); } catch { oldThrew = true; }
+    const probed = await probeSceneVideoFromPkgFile(bothFile);
+    const extracted = await extractSceneVideoFromPkgFile(bothFile);
+    check('F 逐条目容错：坏 LZ4 条目在前不连累后续有效视频（旧整包路径会抛；新探测 true、提取字节为有效条目）',
+      oldThrew && probed === true && extracted !== null && sha(extracted) === sha(good),
+      `oldThrew=${oldThrew} probed=${probed} extracted=${extracted ? sha(extracted).slice(0, 12) : 'null'} want=${sha(good).slice(0, 12)}`);
+
+    const onlyCorrupt = buildPkg([{ path: 'scene.json', bytes: sceneJson() }, { path: 'broken.tex', bytes: corrupt }]);
+    const badFile = join(eqDir, 'only-corrupt.pkg');
+    writeFileSync(badFile, onlyCorrupt);
+    let probeThrew = false;
+    let extractThrew = false;
+    let onlyProbe = null;
+    let onlyExtract = 'unset';
+    try { onlyProbe = await probeSceneVideoFromPkgFile(badFile); } catch { probeThrew = true; }
+    try { onlyExtract = await extractSceneVideoFromPkgFile(badFile); } catch { extractThrew = true; }
+    check('F 全是坏条目时探测/提取抛“不完整”（保持未知，不把读取异常固化成 false/null）',
+      probeThrew === true && extractThrew === true && onlyProbe === null && onlyExtract === 'unset',
+      `probe=${onlyProbe}/${probeThrew} extract=${onlyExtract}/${extractThrew}`);
+  }
   // ② 读量上界：120 KB 链形头 junk + 小 tex；索引+前缀的全部 readAt 计数 < 80 KB。
   {
     const junk = Buffer.alloc(120 * 1024, 0x5a);

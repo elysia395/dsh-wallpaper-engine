@@ -18,7 +18,7 @@
 //      request and the state/UI stay truthful.
 //
 // Usage: node test/verify-transcode-state.mjs
-import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -231,6 +231,38 @@ const results = [];
   check('negative control: 把那一行 onEntry(entry) 删掉后同一条判据必须为 false',
     joinsThroughOnEntry(withoutOnEntry) === false);
 
+  rmSync(root, { recursive: true, force: true });
+}
+/** 目录记忆化：成功才记住；运行期目录被删/首次失败后，下次调用必须重新尝试 mkdir。 */
+{
+  const root = join(fileURLToPath(new URL('..', import.meta.url)), '.test-cache', 'transcode-ensure-dir');
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  const kit = createTranscodeKit({
+    cacheBaseDir: () => join(root, 'cache'),
+    configPath: () => join(root, 'config.json'),
+    videoPreviewCacheDir: () => join(root, 'video-previews'),
+    getMediaInfo: () => null,
+    atomicTmpPath: (f) => f + '.tmp',
+    pluginRoot: root,
+  });
+  const dir = join(root, 'runtime-deleted', 'deep');
+  kit.ensureDirOnce(dir);
+  const firstMade = existsSync(dir);
+  rmSync(join(root, 'runtime-deleted'), { recursive: true, force: true });
+  kit.ensureDirOnce(dir);
+  check('转码目录：运行期被删后下一次 ensureDirOnce 会重建（不会永久记住“已建”）',
+    firstMade && existsSync(dir), `first=${firstMade} recreated=${existsSync(dir)}`);
+  const blocker = join(root, 'not-a-dir');
+  writeFileSync(blocker, 'regular file blocks mkdir');
+  const dirAfterFailure = join(blocker, 'sub');
+  kit.ensureDirOnce(dirAfterFailure);
+  const failedAsExpected = !existsSync(dirAfterFailure);
+  rmSync(blocker, { force: true });
+  kit.ensureDirOnce(dirAfterFailure);
+  check('转码目录：首次 mkdir 失败不记成已完成；障碍移除后下一次调用能成功建目录',
+    failedAsExpected && existsSync(dirAfterFailure), `first=${dirAfterFailure} exists=${existsSync(dirAfterFailure)}`);
+  kit.dispose();
   rmSync(root, { recursive: true, force: true });
 }
 /** SLICE 12（kill 前必须判 pid）：`spawn` 失败（可执行文件不存在）时 ChildProcess 的

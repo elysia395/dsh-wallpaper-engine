@@ -31,7 +31,9 @@
  *   · `/now-playing/artwork` **每次**都读当前快照的路径：中间件的封面文件名带内容指纹（换曲即换名），
  *     缓存文件名会在换曲后继续发上一张封面。
  *   · `/media-control` 是这一族**唯一会改变系统状态**的路由（其余四条只读）：只收 POST +
- *     JSON `{action}`，动作走 `MEDIA_CONTROL_ACTIONS` 白名单（在 supervisor 一侧），
+ *     JSON `{action}`，且强制 `Content-Type: application/json` 并校验浏览器 `Origin` 与
+ *     `Host` 同源（不符 415/403）—— 跨源页面不能靠 `text/plain` 简单请求或 `sendBeacon`
+ *     驱动本机播放器。动作走 `MEDIA_CONTROL_ACTIONS` 白名单（在 supervisor 一侧），
  *     不可用/未知动作都如实回 `{ok:false}` 而不是造一个成功。它**不触发懒启动**
  *     —— 控制是用户点一下的交互，不该顺带把产物下载与子进程拉起来（取数那四条才是启动点）。
  *   · 注册顺序按原样：`/media-status` → `/audio-spectrum` → `/now-playing` → `/now-playing/artwork`
@@ -141,9 +143,13 @@ export function registerNowPlayingRoutes(webServer, c) {
   // 3c-6. 反向控制（壁纸里的播放/暂停/上下曲按钮 → 真实播放器）。
   //       入口是渲染页的媒体控制面：客户端把 __wp.setMediaControl 装进 live 帧，
   //       壁纸的媒体按钮点击经它打到这里；动作白名单与中间件翻译在 mediaBackend 内。
-  //       只收 POST + JSON：这条会改系统播放态，而 JSON content-type 让**跨源**请求
-  //       必须走预检（本路由不答 OPTIONS ⇒ 预检失败），网页壁纸（不透明源）因此
-  //       够不到它 —— 它俩本来就只该经渲染页的控制面间接控制。
+  //       只收 POST + JSON + 同源：这条会改系统播放态。① 在解析前强制
+  //       `Content-Type: application/json`（不符 415）——跨源可用的 `text/plain` 简单请求 /
+  //       `sendBeacon` 不再算数，不再只靠「JSON 会触发预检」这一半。② 浏览器带来的 `Origin`
+  //       必须与 `Host` 同源（不符、`null`、解析失败 ⇒ 403）；带 `Sec-Fetch-Site` 而无
+  //       `Origin` 的请求同样只放行 `same-origin`/`none`。没有这两个头的本地非浏览器调用
+  //       照旧（不受浏览器 CSRF 威胁）。网页壁纸（不透明源）因此够不到它 —— 它俩本来就
+  //       只该经渲染页的控制面间接控制。
   disposers.push(webServer.register({
     kind: 'exact',
     path: `${BASE}/media-control`,
@@ -152,6 +158,28 @@ export function registerNowPlayingRoutes(webServer, c) {
       if (method !== 'POST') { res.statusCode = 405; res.end('method not allowed'); return; }
       // 薄别名：保留调用点写法，实现收敛到 lib/json-response.js（默认带 no-store）。
       const json = (code, o) => http.sendJson(res, code, o);
+      // 强制 JSON Content-Type：跨源「简单请求」可用 text/plain / 表单类型，必须在解析前拒掉。
+      const mediaType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (mediaType !== 'application/json') {
+        json(415, { ok: false, error: 'content-type must be application/json' });
+        return;
+      }
+      // 同源来源检查：浏览器跨源 POST（含 no-cors / sendBeacon）会带 Origin，必须与 Host 同源。
+      // `Origin: null`（不透明源）与无法解析的 Origin 一律拒；无 Origin 的本地非浏览器调用照旧。
+      const site = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+      if (req.headers.origin !== undefined) {
+        let sameOrigin = false;
+        try {
+          const o = new URL(String(req.headers.origin));
+          const host = String(req.headers.host || '').toLowerCase();
+          sameOrigin = (o.protocol === 'http:' || o.protocol === 'https:')
+            && !!host && o.host.toLowerCase() === host;
+        } catch { /* 不是可解析的 URL ⇒ 不同源 */ }
+        if (!sameOrigin) { json(403, { ok: false, error: 'cross-origin' }); return; }
+      } else if (site && site !== 'same-origin' && site !== 'none') {
+        json(403, { ok: false, error: 'cross-origin' });
+        return;
+      }
       // 上限 + 收完一次性解码（不变量见 packages/media-bridge/lib/routes/upload.js 文件头）：
       // 这是一条 POST，而 webserver 允许 host: 0.0.0.0 ⇒ 无上限的累加会把宿主堆无界撑大。
       let tooLarge = false;

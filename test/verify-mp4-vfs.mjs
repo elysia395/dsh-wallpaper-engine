@@ -333,9 +333,10 @@ async function runHandler(route, req) {
   const done = route.handler(req, res);
   if (done && typeof done.then === 'function') await done;
   if (!res.__state.ended) {
-    await new Promise((resolveFn) => {
-      const t = setTimeout(resolveFn, 8000);
+    await new Promise((resolveFn, rejectFn) => {
+      const t = setTimeout(() => rejectFn(new Error('等待响应超时（8000ms）')), 8000);
       res.on('finish', () => { clearTimeout(t); resolveFn(); });
+      res.on('error', (error) => { clearTimeout(t); rejectFn(error); });
     });
   }
   return res;
@@ -400,7 +401,8 @@ const mediaUrl = (token) => '/wallpaper-engine/media/' + token;
     broken.__state.status === 206 && broken.__state.body.equals(brokenBytes));
   const prev = await runHandler(previewRoute, fakeReq('/wallpaper-engine/preview/' + tokenOf(vfsItem), 'GET', { range: 'bytes=0-' }));
   check('C12 /preview 不参与虚拟布局（预览图/非 /media 族一律原样）',
-    prev.__state.status !== 206 || prev.__state.body.equals(mediaFixture.file));
+    prev.__state.status === 206 && prev.__state.body.equals(mediaFixture.file),
+    `${prev.__state.status} len=${prev.__state.body.length} want=${mediaFixture.file.length}`);
   check('C13 **磁盘 0**：整条链跑完，缓存根里没有新建的 faststart 目录/副本',
     !existsSync(join(CACHE_DIR, 'faststart')));
 }
