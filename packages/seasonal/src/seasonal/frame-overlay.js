@@ -613,6 +613,14 @@ function mountRoofCanvasController({ canvas, kind, festivalId, ratio, startRatio
         attributes: true,
         attributeFilter: ["class"],
     });
+    // seasonalIsDarkTheme() prioritizes body[data-we-theme-mode]; watch it as well so
+    // themeMode-only changes repaint instead of waiting for an unrelated render.
+    if (themeObserver && document.body) {
+        themeObserver.observe(document.body, {
+            attributes: true,
+            attributeFilter: ["data-we-theme-mode", "data-ds-dark-theme"],
+        });
+    }
     return {
         update(next) {
             liveRatio = next.ratio;
@@ -724,6 +732,12 @@ function mountRimGlassCanvasController(canvas, kind, festivalId, ratio) {
         attributes: true,
         attributeFilter: ["class"],
     });
+    if (themeObs && document.body) {
+        themeObs.observe(document.body, {
+            attributes: true,
+            attributeFilter: ["data-we-theme-mode", "data-ds-dark-theme"],
+        });
+    }
     return () => {
         unobserve();
         themeObs?.disconnect();

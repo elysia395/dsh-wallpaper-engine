@@ -210,16 +210,25 @@ function loadSeasonalCanvasImage(relPath, onReady) {
 }
 
 function useSeasonalBlobUrl(relPath) {
-  const [url, setUrl] = React.useState(() => (relPath ? seasonalBlobUrls.get(relPath) || null : null));
+  const path = relPath || null;
+  const [resolved, setResolved] = React.useState(() => ({
+    path,
+    url: path ? seasonalBlobUrls.get(path) || null : null,
+  }));
   React.useEffect(() => {
-    if (!relPath) { setUrl(null); return; }
-    const cached = seasonalBlobUrls.get(relPath);
-    if (cached) { setUrl(cached); return; }
+    if (!path) { setResolved({ path: null, url: null }); return; }
+    const cached = seasonalBlobUrls.get(path);
+    if (cached) { setResolved({ path, url: cached }); return; }
     let cancelled = false;
-    void fetchSeasonalAssetBlobUrl(relPath).then((objUrl) => {
-      if (!cancelled) setUrl(objUrl);
+    // Drop the previous asset immediately so a reused component never paints the old image.
+    setResolved((prev) => (prev.path === path ? prev : { path, url: null }));
+    void fetchSeasonalAssetBlobUrl(path).then((objUrl) => {
+      if (!cancelled) setResolved({ path, url: objUrl || null });
     });
     return () => { cancelled = true; };
-  }, [relPath]);
-  return url;
+  }, [path]);
+  // Render-time ownership check: even before the effect runs after a prop change, never
+  // hand a blob URL belonging to a different asset path back to the caller.
+  if (resolved.path === path) return resolved.url;
+  return path ? seasonalBlobUrls.get(path) || null : null;
 }

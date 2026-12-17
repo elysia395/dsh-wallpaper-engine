@@ -24,6 +24,8 @@ const CHINESE_FESTIVAL_PREVIEWS = new Set([
   'spring-festival', 'lantern-festival', 'qingming', 'dragon-boat', 'qixi', 'mid-autumn', 'double-ninth',
 ]);
 const WESTERN_FESTIVAL_PREVIEWS = new Set(['valentines', 'easter', 'halloween', 'christmas']);
+// PUT 在「读旧配置→合并→原子写」期间必须独占，避免多个窗口/重试并发时后写者用旧快照覆盖先写者。
+let seasonalConfigWriteQueue = Promise.resolve();
 
 function isPreviewAllowedInScope(previewOverride, festivalScope) {
   if (typeof previewOverride !== 'string' || !previewOverride.startsWith('festival:')) return true;
@@ -126,18 +128,20 @@ export function registerSeasonalStateRoutes(webServer, c) {
           http.sendJson(res, 400, { ok: false, error: 'config body must be a JSON object' });
           return;
         }
-        const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...parsed });
-        if (!merged) {
-          http.sendJson(res, 400, { ok: false, error: 'config body must be a JSON object' });
-          return;
-        }
-        Promise.resolve()
-          .then(() => {
+        seasonalConfigWriteQueue = seasonalConfigWriteQueue.catch(() => {}).then(async () => {
+            const merged = sanitizeSeasonalConfig({ ...readSeasonalConfigFile(configFile()), ...parsed });
+            if (!merged) {
+              const err = new Error('config body must be a JSON object');
+              err.httpStatus = 400;
+              throw err;
+            }
             ensureDirOnce(pluginDataDir());
-            return atomicWriteFileP(configFile(), JSON.stringify(merged, null, 2) + '\n');
-          })
-          .then(() => http.sendJson(res, 200, { ok: true, config: merged }))
-          .catch((err) => http.sendJson(res, 500, { ok: false, error: String((err && err.message) || err) }));
+            await atomicWriteFileP(configFile(), JSON.stringify(merged, null, 2) + '\n');
+            return merged;
+        });
+        seasonalConfigWriteQueue
+          .then((merged) => http.sendJson(res, 200, { ok: true, config: merged }))
+          .catch((err) => http.sendJson(res, (err && err.httpStatus) || 500, { ok: false, error: String((err && err.message) || err) }));
       });
       req.on('error', () => {
         clearTimeout(timer);

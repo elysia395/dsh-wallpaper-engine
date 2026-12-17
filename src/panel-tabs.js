@@ -203,7 +203,7 @@ function weComponentVisibleOf(components, name) {
       isSidebar,
       betaOn,
       onSelect: (id) => onAppearanceSubTab(id),
-      actions: !isSidebar && typeof onResetModule === "function"
+      actions: !isSidebar && effectiveTab !== "beta" && typeof onResetModule === "function"
         ? React.createElement("div", { className: "we-pmx-subbar-actions" },
           React.createElement("button", {
             type: "button",
@@ -293,16 +293,19 @@ function weComponentVisibleOf(components, name) {
             );
       } else if (effectiveSubTab === "beta") {
         const betaRegistered = renderSectionList(appearanceSections.filter((section) => isBetaExtSection(section)));
-        const opticsCard = typeof renderAppearanceOpticsSection === "function" ? renderAppearanceOpticsSection(effectiveCtx) : null;
+        const opticsCard = typeof renderAppearanceGlassSection === "function"
+          ? renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "betaOptics" }))
+          : null;
+        const betaHint = React.createElement("div", { className: "we-picker__section", key: "beta-ext-unavailable" },
+          React.createElement("div", { className: "we-picker__section-head" },
+            React.createElement("span", { className: "we-picker__section-label" }, "Beta"),
+          ),
+          React.createElement("div", { className: "we-picker__hint" },
+            weT("Beta 当前没有已启用的实验功能。")),
+        );
         body = betaRegistered.length
           ? React.createElement(React.Fragment, null, betaRegistered, opticsCard)
-          : React.createElement("div", { className: "we-picker__section", key: "beta-ext-unavailable" },
-              React.createElement("div", { className: "we-picker__section-head" },
-                React.createElement("span", { className: "we-picker__section-label" }, "Beta"),
-              ),
-              opticsCard || React.createElement("div", { className: "we-picker__hint" },
-                weT("Beta 当前没有已启用的实验功能。")),
-            );
+          : (opticsCard || betaHint);
       }
       return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": effectiveSubTab },
         renderAppearanceSubTabBar(Object.assign({}, ctx, { appearanceSubTab: effectiveSubTab })),

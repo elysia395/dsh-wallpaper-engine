@@ -60,8 +60,8 @@ assert.equal(glassGlareGeometry('wide', 100, 0).enabled, false);
 assert.equal(glassGlareGeometry('wide', 100, 0).alpha, '0.000');
 assert.deepEqual(glassGlareGeometry('bogus', 999, 999).panel, [560, 300], '未知形状回退 wide、刻度夹取');
 
-// 三个新控件必须真的出现在设置页的 Beta 卡里（接线不在别处另抄一份）。
-const appearance = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+// 三个新控件由玻璃注册包装器注入 GPU 档位后，在新 Beta 的玻璃分支里渲染。
+const appearance = readFileSync(new URL('../packages/glass/src/glass-panel.js', import.meta.url), 'utf8');
 for (const key of ['beta-glare-shape', 'beta-glare-scale', 'beta-glare-brightness']) {
   assert.ok(appearance.includes(key), '设置页缺控件：' + key);
 }

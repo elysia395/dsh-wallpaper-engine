@@ -155,6 +155,8 @@ let mascotsOverlayRoot = null;
 let mascotsBoundInput = null;
 let mascotsInputListener = null;
 let mascotsLastRenderProps = null;
+let mascotsDisposed = false;
+let mascotsStoreSubscriptionCleanup = null;
 
 function detachMascotInputListener() {
   if (mascotsBoundInput && mascotsInputListener) {
@@ -284,13 +286,32 @@ function notifyMascotBetaExtChanged() {
   }
 }
 
+function isMascotConfigEnabled() {
+  const snapshot = getMascotStoreSnapshot();
+  return Boolean(snapshot && snapshot.config && snapshot.config.enabled);
+}
+
+function ensureMascotsRowTimer() {
+  if (mascotsDisposed || mascotsRowTimer || typeof setInterval !== "function") return;
+  mascotsRowTimer = setInterval(() => { void probeMascotsRowState(); }, MASCOTS_ROW_POLL_MS);
+}
+
+function clearMascotsRowTimer() {
+  if (mascotsRowTimer && typeof clearInterval === "function") {
+    try { clearInterval(mascotsRowTimer); } catch { /* ignore */ }
+  }
+  mascotsRowTimer = 0;
+}
+
 function startMascotsRuntime() {
-  if (mascotsMounted) return;
+  if (mascotsDisposed || mascotsRowDisabled || mascotsMounted) return;
+  ensureMascotsRowTimer();
+  kickMascotStoreLoad();
+  const snapshot = getMascotStoreSnapshot();
+  if (!snapshot || !snapshot.ready || !snapshot.config || !snapshot.config.enabled) return;
   mascotsMounted = true;
   resetMascotAtlasLifecycle();
   ensureMascotsCss();
-  void loadMascotManifestAndConfig();
-
   syncMascotsDomMounts();
   if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
     mascotsDomObserver = new MutationObserver((mutations) => {
@@ -311,6 +332,7 @@ function startMascotsRuntime() {
 }
 
 function stopMascotsRuntime() {
+  const wasMounted = mascotsMounted;
   mascotsMounted = false;
   if (mascotsScanRaf && typeof cancelAnimationFrame === "function") {
     cancelAnimationFrame(mascotsScanRaf);
@@ -326,21 +348,37 @@ function stopMascotsRuntime() {
   mascotsOverlayHost = mascotsOverlayRoot = mascotsActiveCard = mascotsLastRenderProps = null;
   disposeMascotAtlasAssets();
   removeMascotsCss();
-  notifyMascotBetaExtChanged();
+  if (wasMounted) notifyMascotBetaExtChanged();
+}
+
+function syncMascotsRuntimeWithConfig() {
+  if (mascotsDisposed) return;
+  ensureMascotsRowTimer();
+  if (mascotsRowDisabled) {
+    if (mascotsMounted) stopMascotsRuntime();
+    return;
+  }
+  const snapshot = getMascotStoreSnapshot();
+  if (snapshot && snapshot.ready && snapshot.config && snapshot.config.enabled) {
+    startMascotsRuntime();
+  } else if (mascotsMounted) {
+    stopMascotsRuntime();
+  }
 }
 
 async function probeMascotsRowState() {
-  if (mascotsProbeBusy || typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
+  if (mascotsDisposed || mascotsProbeBusy || typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
   if (typeof document !== "undefined" && document.hidden) return;
   mascotsProbeBusy = true;
   try {
     const res = await apiFetch(apiUrl("/composer-mascots-row-state"));
+    if (mascotsDisposed) return;
     if (res && res.ok) {
       mascotsMisses = 0;
-      if (mascotsRowDisabled) {
-        mascotsRowDisabled = false;
-        startMascotsRuntime();
-      }
+      if (mascotsRowDisabled) mascotsRowDisabled = false;
+      ensureMascotsRowTimer();
+      kickMascotStoreLoad();
+      syncMascotsRuntimeWithConfig();
     } else if (res && res.status === 404) {
       mascotsMisses += 1;
       if (mascotsMisses >= 2 && !mascotsRowDisabled) {
@@ -354,17 +392,21 @@ async function probeMascotsRowState() {
 }
 
 function syncMascotsLayer() {
-  if (mascotsRowDisabled) return;
-  if (!mascotsMounted) startMascotsRuntime();
-  else scheduleMascotsDomSync();
+  if (mascotsDisposed) return;
+  syncMascotsRuntimeWithConfig();
+  if (mascotsMounted) scheduleMascotsDomSync();
 }
 
 function disposeMascotsLayer() {
-  if (mascotsRowTimer && typeof clearInterval === "function") {
-    clearInterval(mascotsRowTimer);
-    mascotsRowTimer = 0;
+  if (mascotsDisposed) return;
+  mascotsDisposed = true;
+  clearMascotsRowTimer();
+  if (mascotsStoreSubscriptionCleanup) {
+    try { mascotsStoreSubscriptionCleanup(); } catch { /* ignore */ }
+    mascotsStoreSubscriptionCleanup = null;
   }
   stopMascotsRuntime();
+  if (typeof disposeMascotStore === "function") disposeMascotStore();
   if (typeof window !== "undefined" && window.__weMascotsTeardown === disposeMascotsLayer) {
     try { delete window.__weMascotsTeardown; } catch { window.__weMascotsTeardown = undefined; }
   }
@@ -376,11 +418,10 @@ if (typeof window !== "undefined") {
   }
   window.__weMascotsTeardown = disposeMascotsLayer;
 }
-ensureMascotsCss();
-startMascotsRuntime();
-if (typeof setInterval === "function") {
-  mascotsRowTimer = setInterval(() => { void probeMascotsRowState(); }, MASCOTS_ROW_POLL_MS);
-}
+mascotsStoreSubscriptionCleanup = subscribeMascotStore(() => { syncMascotsRuntimeWithConfig(); });
+ensureMascotsRowTimer();
+kickMascotStoreLoad();
+syncMascotsRuntimeWithConfig();
 
 registerPanelSection("appearance", "composer-mascots", {
   id: "composer-mascots",

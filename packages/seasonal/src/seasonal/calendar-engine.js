@@ -316,12 +316,22 @@ function resolveSolarTerm(now, timeZone) {
     const local = resolveLocalCalendarDate(now, timeZone);
     const localStartUtc = localWallToUtc(local.year, local.month, local.day, 0, 0, 0, local.timeZone);
     const localMidUtc = localWallToUtc(local.year, local.month, local.day, 12, 0, 0, local.timeZone);
-    const localEndUtc = localWallToUtc(local.year, local.month, local.day, 23, 59, 59, local.timeZone);
+    const nextLocalDate = new Date(Date.UTC(local.year, local.month - 1, local.day + 1));
+    const nextLocalStartUtc = localWallToUtc(
+        nextLocalDate.getUTCFullYear(),
+        nextLocalDate.getUTCMonth() + 1,
+        nextLocalDate.getUTCDate(),
+        0, 0, 0,
+        local.timeZone,
+    );
     const lonMid = computeSolarLongitudeDeg(localMidUtc);
-    const startBucket = solarTermBucketAt(localStartUtc);
-    const endBucket = solarTermBucketAt(localEndUtc);
-    const isExactDay = startBucket !== endBucket;
-    const activeBucket = isExactDay ? endBucket : solarTermBucketAt(localMidUtc);
+    // Sample instants just before each local midnight (instead of 00:00:00 and 23:59:59) so a
+    // term boundary landing exactly at 00:00:00 or within the final second still belongs to
+    // exactly one civil day and cannot skip its exact-day festival (e.g. Qingming).
+    const startBucketBefore = solarTermBucketAt(new Date(localStartUtc.getTime() - 1));
+    const endBucketBeforeNext = solarTermBucketAt(new Date(nextLocalStartUtc.getTime() - 1));
+    const isExactDay = startBucketBefore !== endBucketBeforeNext;
+    const activeBucket = isExactDay ? solarTermBucketAt(nextLocalStartUtc) : solarTermBucketAt(localMidUtc);
     return {
         term: SOLAR_TERMS[activeBucket] ?? SOLAR_TERMS[0],
         isExactDay,
@@ -602,7 +612,12 @@ function resolveSeasonalSnapshot(input = {}) {
             if (forcedFestival) {
                 festival = forcedFestival;
                 const base = PREVIEW_FESTIVAL_BASE_SEASON[forcedFestivalId];
-                seasonId = base.season;
+                // Preview must mirror live southern-hemisphere flipping: the festival's base
+                // season is a northern-hemisphere season, while the representative solar term
+                // id stays as-is (matching a `solar-term:<id>` preview in the south).
+                seasonId = hemisphere === "south"
+                    ? flipSeasonForSouthernHemisphere(base.season)
+                    : base.season;
                 solarTerm = findSolarTermById(base.solarTermId);
                 isSolarTermDay = false;
             }

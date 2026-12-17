@@ -52,7 +52,8 @@ const MASCOT_DEFAULT_POSITION_RATIO = 0.72;
 
 function clampMascotPositionRatio(ratio) {
   if (!Number.isFinite(ratio)) return MASCOT_DEFAULT_POSITION_RATIO;
-  return Math.min(MASCOT_MAX_POSITION_RATIO, Math.max(MASCOT_MIN_POSITION_RATIO, ratio));
+  const clamped = Math.min(MASCOT_MAX_POSITION_RATIO, Math.max(MASCOT_MIN_POSITION_RATIO, ratio));
+  return Math.round(clamped * 1000) / 1000;
 }
 
 /** 计算伴宠访问季节道具时贴紧道具左缘（左空间不足时落到右缘）的目标横坐标比例。 */

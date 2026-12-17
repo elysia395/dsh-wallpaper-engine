@@ -22,6 +22,9 @@ const MASCOTS_DEFAULT_CONFIG = Object.freeze({
 const VALID_MODES = new Set(['peek-first', 'full']);
 const VALID_SIZES = new Set([48, 64, 80]);
 const HARNESS_ID_RE = /^[a-z0-9-]{2,32}$/;
+// 与浏览器端 fsm.js 的 MASCOT_MIN/MAX_POSITION_RATIO 保持一致：0.04–0.84。
+const MASCOTS_MIN_POSITION_RATIO = 0.04;
+const MASCOTS_MAX_POSITION_RATIO = 0.84;
 
 function sanitizeMascotsConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -30,7 +33,10 @@ function sanitizeMascotsConfig(raw) {
   if (typeof raw.mode === 'string' && VALID_MODES.has(raw.mode)) out.mode = raw.mode;
   if (typeof raw.sizePx === 'number' && VALID_SIZES.has(raw.sizePx)) out.sizePx = raw.sizePx;
   if (typeof raw.positionXRatio === 'number' && Number.isFinite(raw.positionXRatio)) {
-    out.positionXRatio = Math.max(0.05, Math.min(0.95, Math.round(raw.positionXRatio * 1000) / 1000));
+    out.positionXRatio = Math.max(
+      MASCOTS_MIN_POSITION_RATIO,
+      Math.min(MASCOTS_MAX_POSITION_RATIO, Math.round(raw.positionXRatio * 1000) / 1000)
+    );
   }
   if (raw.overrideHarnessId === null || raw.overrideHarnessId === '') {
     out.overrideHarnessId = null;

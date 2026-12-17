@@ -386,7 +386,9 @@ assert.equal(typeof seasonalPanelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: (node) => renderedOverlays6.push(node), unmount: noop }) },
     apiUrl: (p) => p,
-    apiFetch: async () => ({ ok: true, data: {} }),
+    apiFetch: async (_url, opts) => (opts && opts.method === 'PUT')
+      ? ({ ok: true, data: {} })
+      : ({ ok: true, data: { config: { enabled: true, festivalScope: 'all', hemisphere: 'auto', previewOverride: null } } }),
     weLocaleId: () => 'zh',
     weOnLocaleChange: () => noop,
     switchRow: () => null,
@@ -395,6 +397,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
     registerLayerHooks: (id, h) => hooks6.push({ id, h }),
     wallSidebarToggle: noop,
   }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const cardTree5 = render5(settingsRender5({ surface: 'settings' }));
   const cardJson5 = JSON.stringify(cardTree5);
   assert.ok(!/呈现强度|完整氛围与堆积|仅屋檐彩蛋/.test(cardJson5), '设置卡不得再提供已移除的呈现强度选项');

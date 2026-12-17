@@ -376,4 +376,28 @@ const CSS_COMPOSER_MASCOTS = `
     align-items: center;
     gap: 5px;
   }
+  .we-pmx-mascot-sync-warning {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  body[data-we-theme-mode="light"] .we-pmx-mascot-sync-warning { color: #92400e; }
+  .we-pmx-mascot-sync-retry {
+    flex-shrink: 0;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-radius: 999px;
+    padding: 2px 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
 `;

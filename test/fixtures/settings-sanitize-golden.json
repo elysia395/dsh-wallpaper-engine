@@ -68,7 +68,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -291,7 +291,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -525,7 +525,7 @@
           "filePreview": "inherit",
           "hoverCard": "inherit"
         },
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "settingsWindowTransparency": 100,
         "settingsWindowBlur": 60,
         "conversationColor": "#ffffff",
@@ -764,7 +764,7 @@
           "filePreview": "inherit",
           "hoverCard": "inherit"
         },
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "settingsWindowTransparency": 100,
         "settingsWindowBlur": 60,
         "conversationColor": "#ffffff",
@@ -1003,7 +1003,7 @@
           "filePreview": "inherit",
           "hoverCard": "inherit"
         },
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "settingsWindowTransparency": 100,
         "settingsWindowBlur": 60,
         "conversationColor": "#ffffff",
@@ -1235,7 +1235,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -1458,7 +1458,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -1742,7 +1742,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -1965,7 +1965,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -2294,7 +2294,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -2517,7 +2517,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -2745,7 +2745,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -2968,7 +2968,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -3210,7 +3210,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -3433,7 +3433,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -3675,7 +3675,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -3898,7 +3898,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -4127,7 +4127,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -4350,7 +4350,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -4584,7 +4584,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -4807,7 +4807,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -5038,7 +5038,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -5261,7 +5261,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -5499,7 +5499,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -5722,7 +5722,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -6017,7 +6017,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -6269,7 +6269,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -6500,7 +6500,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -6723,7 +6723,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -6950,7 +6950,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -7173,7 +7173,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -7401,7 +7401,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",
@@ -7624,7 +7624,7 @@
         "titlebarGlass": false,
         "thinkingGlass": false,
         "thinkingNative": false,
-        "settingsVersion": 10,
+        "settingsVersion": 11,
         "glassMode": {
           "sidebar": "inherit",
           "sidebarContent": "inherit",

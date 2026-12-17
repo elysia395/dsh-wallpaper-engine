@@ -715,6 +715,14 @@ function mountAmbientCanvasLoop(canvas, trackPlan, accumulationKind, festivalId)
         attributes: true,
         attributeFilter: ["class"],
     });
+    // seasonalIsDarkTheme() prioritizes body[data-we-theme-mode]; observe it alongside
+    // the html class so dark/light stamp palettes refresh on themeMode-only changes.
+    if (themeObserver && document.body) {
+        themeObserver.observe(document.body, {
+            attributes: true,
+            attributeFilter: ["data-we-theme-mode", "data-ds-dark-theme"],
+        });
+    }
     let rafId = 0;
     let lastTs = 0;
     const tick = (ts) => {
@@ -849,6 +857,7 @@ function mountStageWidthObserver(el, onWidth) {
     });
 }
 function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false, snapshotOverride, bubbleOverride, burstingOverride = false, }) {
+    seasonalUseLocaleRevision();
     const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);
     const stageRef = React.useRef(null);
     const [stageWidthPx, setStageWidthPx] = React.useState(640);

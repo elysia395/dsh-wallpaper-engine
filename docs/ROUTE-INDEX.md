@@ -30,8 +30,8 @@
 | 11 | `/workshop` | lib/routes/workshop.js:409 | 箭头 | disposers workshop base | 3 |
 | 12 | `/star-count` | packages/about-notice/lib/routes/github-stars.js:109 | async 箭头 | disposers base repoSlug log http | 2 |
 | 13 | `/about-qr` | packages/about-notice/lib/routes/about-qr.js:69 | 箭头 | disposers base aboutDir serveFile | 3 |
-| 14 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:62 | async 箭头 | disposers base http | 1 |
-| 15 | `/composer-mascots/config` | packages/composer-mascots/lib/routes/mascots-state.js:75 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
+| 14 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:68 | async 箭头 | disposers base http | 1 |
+| 15 | `/composer-mascots/config` | packages/composer-mascots/lib/routes/mascots-state.js:81 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
 | 16 | `/composer-mascots/manifest` | packages/composer-mascots/lib/routes/mascots-assets.js:36 | 箭头 | disposers base http assetsDir | 1 |
 | 17 | `/composer-mascots/atlas` | packages/composer-mascots/lib/routes/mascots-assets.js:54 | 箭头 | disposers base http assetsDir | 1 |
 | 18 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:255 | async 箭头 | disposers base readFontSetId | 4 |
@@ -70,8 +70,8 @@
 | 51 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:418 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
 | 52 | `/url-import` | packages/media-bridge/lib/routes/url-import.js:262 | 箭头 | disposers base lingerClose http | 1 |
 | 53 | `/occlusion` | packages/media-bridge/lib/routes/occlusion.js:52 | async 箭头 | disposers base hub http | 4 |
-| 54 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:70 | async 箭头 | disposers base http | 1 |
-| 55 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:83 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
+| 54 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:72 | async 箭头 | disposers base http | 1 |
+| 55 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:85 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
 | 56 | `/seasonal/assets` | packages/seasonal/lib/routes/seasonal-assets.js:41 | 箭头 | disposers base assetsDir | 1 |
 
 **零提及（暂无守卫覆盖，建议补）**：`/glass-row-state`

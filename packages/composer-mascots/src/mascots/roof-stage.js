@@ -243,6 +243,13 @@ function ComposerMascotRoofStage(props) {
   const lastEasterTriggeredAtRef = React.useRef(0);
   const dragStateRef = React.useRef(null);
   const skipNextSyntheticClickRef = React.useRef(false);
+  const previousBridgeGenerationRef = React.useRef(
+    typeof seasonalExchange.bridgeGeneration === "number" ? seasonalExchange.bridgeGeneration : 0
+  );
+  const seasonalActivityEpochRef = React.useRef(0);
+  const stageEnabledRef = React.useRef(false);
+  const seasonalInteractionEnabledRef = React.useRef(false);
+  const seasonalSceneActiveRef = React.useRef(false);
 
   React.useEffect(() => {
     homePositionRatioRef.current = store.config.positionXRatio;
@@ -250,22 +257,26 @@ function ComposerMascotRoofStage(props) {
   }, [store.config.positionXRatio, seasonalVisitRatio]);
 
   const clearSeasonalTimers = React.useCallback(() => {
+    seasonalActivityEpochRef.current += 1;
     for (const id of seasonalTimersRef.current) window.clearTimeout(id);
     seasonalTimersRef.current = [];
   }, []);
 
   const scheduleSeasonalTimer = React.useCallback((cb, delayMs) => {
+    const epochAtSchedule = seasonalActivityEpochRef.current;
     const id = window.setTimeout(() => {
       seasonalTimersRef.current = seasonalTimersRef.current.filter((x) => x !== id);
+      if (epochAtSchedule !== seasonalActivityEpochRef.current) return;
+      if (!stageEnabledRef.current || !seasonalInteractionEnabledRef.current) return;
       cb();
     }, delayMs);
     seasonalTimersRef.current.push(id);
   }, []);
 
-  const cancelSeasonalActivity = React.useCallback(() => {
+  const cancelSeasonalActivity = React.useCallback((options) => {
     clearSeasonalTimers();
     setSeasonalPhase("none");
-    setSeasonalVisitRatio(null);
+    if (!(options && options.keepVisitRatio)) setSeasonalVisitRatio(null);
     setFacingDirection("right");
   }, [clearSeasonalTimers]);
 
@@ -288,9 +299,13 @@ function ComposerMascotRoofStage(props) {
   const targetAtlasHarnessId = targetAtlasEntry ? targetAtlasEntry.harnessId : null;
 
   const stageEnabled = !hidden && store.ready && store.config.enabled && targetAtlasHarnessId !== null;
+  stageEnabledRef.current = stageEnabled;
+  seasonalInteractionEnabledRef.current = Boolean(store.config.seasonalInteractionEnabled);
+  seasonalSceneActiveRef.current = Boolean(seasonalExchange.snapshot && seasonalExchange.snapshot.active);
 
   React.useEffect(() => {
     if (stageEnabled) return;
+    clearSeasonalTimers();
     setIsTyping(false);
     setIsSleeping(false);
     setPetActive(false);
@@ -302,7 +317,7 @@ function ComposerMascotRoofStage(props) {
     setSeasonalVisitRatio(null);
     setFacingDirection("right");
     setPetBubble(null);
-  }, [stageEnabled]);
+  }, [stageEnabled, clearSeasonalTimers]);
 
   // Base atlas fetch
   React.useEffect(() => {
@@ -441,11 +456,30 @@ function ComposerMascotRoofStage(props) {
     !hasTopDrawerOverlap;
 
   React.useEffect(() => {
+    const generation = typeof seasonalExchange.bridgeGeneration === "number" ? seasonalExchange.bridgeGeneration : 0;
+    const previousGeneration = previousBridgeGenerationRef.current;
+    previousBridgeGenerationRef.current = generation;
+    const attachedAfterAbsence = Boolean(seasonalExchange.available) && (
+      previousGeneration === 0 || generation !== previousGeneration
+    );
+    if (attachedAfterAbsence) {
+      const baseline = typeof seasonalExchange.bridgeBaselineSeq === "number"
+        ? seasonalExchange.bridgeBaselineSeq
+        : (seasonalExchange.lastInteraction ? seasonalExchange.lastInteraction.seq : 0);
+      lastHandledInteractionSeqRef.current = Math.max(lastHandledInteractionSeqRef.current, baseline);
+      latestInteractionSeqRef.current = Math.max(latestInteractionSeqRef.current, baseline);
+    }
     activeHarnessIdRef.current = activeHarnessId;
-    latestInteractionSeqRef.current = seasonalExchange.lastInteraction
-      ? seasonalExchange.lastInteraction.seq
-      : latestInteractionSeqRef.current;
-  }, [activeHarnessId, seasonalExchange.lastInteraction]);
+    if (seasonalExchange.lastInteraction) {
+      latestInteractionSeqRef.current = Math.max(
+        latestInteractionSeqRef.current,
+        seasonalExchange.lastInteraction.seq
+      );
+    }
+  }, [
+    activeHarnessId, seasonalExchange.available, seasonalExchange.bridgeBaselineSeq,
+    seasonalExchange.bridgeGeneration, seasonalExchange.lastInteraction,
+  ]);
 
   React.useEffect(() => {
     registerActiveMascotViaExchange(canOwnSeasonalBubble, mascotInstanceKey, activeHarnessId);
@@ -482,6 +516,7 @@ function ComposerMascotRoofStage(props) {
   React.useEffect(() => {
     if (seasonalPhase === "none") return undefined;
     const cancelAll =
+      !stageEnabled ||
       !store.config.seasonalInteractionEnabled ||
       !(seasonalExchange.snapshot && seasonalExchange.snapshot.active) ||
       isWorking || isWaiting || errorActive;
@@ -491,12 +526,17 @@ function ComposerMascotRoofStage(props) {
     return () => window.clearTimeout(id);
   }, [
     cancelSeasonalActivity, errorActive, isTyping, isWaiting, isWorking, promptActive,
-    seasonalExchange.snapshot, seasonalPhase, store.config.seasonalInteractionEnabled,
+    seasonalExchange.snapshot, seasonalPhase, stageEnabled, store.config.seasonalInteractionEnabled,
   ]);
 
   const triggerSeasonalPlayWithProp = React.useCallback((action) => {
     const prop = seasonalExchange.registeredProp;
-    if (!store.config.seasonalInteractionEnabled || !(seasonalExchange.snapshot && seasonalExchange.snapshot.active) || !prop) {
+    if (
+      !stageEnabledRef.current ||
+      !store.config.seasonalInteractionEnabled ||
+      !(seasonalExchange.snapshot && seasonalExchange.snapshot.active) ||
+      !prop
+    ) {
       return;
     }
     const startX = seasonalVisitRatioRef.current !== null ? seasonalVisitRatioRef.current : homePositionRatioRef.current;
@@ -511,7 +551,17 @@ function ComposerMascotRoofStage(props) {
     clearSeasonalTimers();
     setIsSleeping(false);
 
+    const canContinueSeasonalActivity = () => (
+      stageEnabledRef.current &&
+      seasonalInteractionEnabledRef.current &&
+      seasonalSceneActiveRef.current
+    );
+
     const startWalkHome = () => {
+      if (!canContinueSeasonalActivity()) {
+        cancelSeasonalActivity();
+        return;
+      }
       const homeX = homePositionRatioRef.current;
       if (reducedMotion || Math.abs(homeX - visitX) < 0.02) {
         setSeasonalVisitRatio(null);
@@ -529,6 +579,10 @@ function ComposerMascotRoofStage(props) {
     };
 
     const startPlayAtProp = () => {
+      if (!canContinueSeasonalActivity()) {
+        cancelSeasonalActivity();
+        return;
+      }
       setFacingDirection(resolveWalkFacingDirection(petCenterAtVisit, prop.anchorXRatio));
       setSeasonalPhase("play_at_prop");
       interactSeasonalPropViaExchange({
@@ -545,6 +599,10 @@ function ComposerMascotRoofStage(props) {
       setFacingDirection(resolveWalkFacingDirection(petCenterAtVisit, prop.anchorXRatio));
       setSeasonalPhase("play_at_prop");
       scheduleSeasonalTimer(() => {
+        if (!canContinueSeasonalActivity()) {
+          cancelSeasonalActivity();
+          return;
+        }
         interactSeasonalPropViaExchange({
           propId: prop.propId,
           actor: "pet",
@@ -561,7 +619,7 @@ function ComposerMascotRoofStage(props) {
     setSeasonalVisitRatio(visitX);
     scheduleSeasonalTimer(startPlayAtProp, MASCOT_SEASONAL_WALK_MS);
   }, [
-    clearSeasonalTimers, reducedMotion, scheduleSeasonalTimer,
+    cancelSeasonalActivity, clearSeasonalTimers, reducedMotion, scheduleSeasonalTimer,
     seasonalExchange.registeredProp, seasonalExchange.snapshot,
     store.config.seasonalInteractionEnabled, store.config.sizePx,
   ]);
@@ -569,7 +627,15 @@ function ComposerMascotRoofStage(props) {
   // Bidirectional bridge interaction handling
   const latestInteraction = seasonalExchange.lastInteraction;
   React.useEffect(() => {
-    if (!canOwnSeasonalBubble || !latestInteraction) return undefined;
+    if (!latestInteraction) return undefined;
+    if (!canOwnSeasonalBubble) {
+      // 伴宠明确让出气泡期间（关闭节气互动 / 抽屉遮挡 / 舞台停用）发生的互动只推进基线，
+      // 恢复后不重放旧互动；仅图集仍在加载时保留这次互动，待就绪后正常响应。
+      if (!stageEnabled || !store.config.seasonalInteractionEnabled || hasTopDrawerOverlap) {
+        lastHandledInteractionSeqRef.current = Math.max(lastHandledInteractionSeqRef.current, latestInteraction.seq);
+      }
+      return undefined;
+    }
     if (latestInteraction.seq <= lastHandledInteractionSeqRef.current) return undefined;
     lastHandledInteractionSeqRef.current = latestInteraction.seq;
     if (latestInteraction.actor === "pet") {
@@ -611,9 +677,9 @@ function ComposerMascotRoofStage(props) {
     }
     return undefined;
   }, [
-    canOwnSeasonalBubble, errorActive, isWaiting, isWorking, latestInteraction,
+    canOwnSeasonalBubble, errorActive, hasTopDrawerOverlap, isWaiting, isWorking, latestInteraction,
     seasonalExchange.registeredProp, seasonalPhase, seasonalSceneKey,
-    showPetBubbleMessage, triggerSeasonalPlayWithProp,
+    showPetBubbleMessage, stageEnabled, store.config.seasonalInteractionEnabled, triggerSeasonalPlayWithProp,
   ]);
 
   // Autonomous seasonal patrol every 95s
@@ -796,7 +862,7 @@ function ComposerMascotRoofStage(props) {
     const deltaX = e.clientX - drag.startClientX;
     if (!drag.moved && Math.abs(deltaX) > 4) {
       drag.moved = true;
-      if (seasonalPhase !== "none") cancelSeasonalActivity();
+      if (seasonalPhase !== "none") cancelSeasonalActivity({ keepVisitRatio: true });
       const anchorEl = anchorRef.current;
       if (anchorEl && anchorEl.classList) {
         anchorEl.classList.remove("is-animated");
@@ -834,6 +900,7 @@ function ComposerMascotRoofStage(props) {
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     }
     if (drag.moved) {
+      cancelSeasonalActivity();
       const committed = clampMascotPositionRatio(drag.latestRatio);
       const anchorEl = anchorRef.current;
       if (anchorEl) {
@@ -864,6 +931,12 @@ function ComposerMascotRoofStage(props) {
       skipNextSyntheticClickRef.current = true;
       triggerMascotLeftClick();
     }
+  };
+
+  const handlePointerCancel = () => {
+    dragStateRef.current = null;
+    cancelSeasonalActivity();
+    clearAnchorDragStyles();
   };
 
   const isSolemnQingming = Boolean(
@@ -955,7 +1028,7 @@ function ComposerMascotRoofStage(props) {
           onPointerDown: handlePointerDown,
           onPointerMove: handlePointerMove,
           onPointerUp: handlePointerUp,
-          onPointerCancel: () => { dragStateRef.current = null; clearAnchorDragStyles(); },
+          onPointerCancel: handlePointerCancel,
           onClick: (e) => {
             if (skipNextSyntheticClickRef.current) {
               skipNextSyntheticClickRef.current = false;

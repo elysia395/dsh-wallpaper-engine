@@ -164,46 +164,6 @@
     );
   }
 
-  // ── 新 Beta 的透镜折射与追光：仅设置页；只依赖玻璃页面，浅/深色下整卡隐藏并保留原值。 ──
-  function renderAppearanceOpticsSection(ctx) {
-    const { sel, surface, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness } = ctx;
-    const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
-    if (surface === "sidebar" || themeNow !== "glass" || typeof onGlassOptics !== "function") return null;
-    const opticsBlocked = ctx.opticsMode === "software";
-    const opticsEnabled = ctx.opticsEnabled ?? (sel.glassOptics === true);
-    return React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
-      React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" }, weT("透镜折射与追光")),
-      ),
-      switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
-        key: "beta-glass-optics",
-        disabled: opticsBlocked,
-        hint: opticsBlocked
-          ? weT("当前使用软件渲染，无法开启折射与追光。")
-          : weT("增强圆角折射、薄边高光与鼠标追光；会增加渲染开销，卡顿时可关闭。"),
-      }),
-      opticsEnabled && React.createElement(React.Fragment, null,
-        React.createElement("label", { className: "we-picker__ctl", key: "beta-glare-shape" },
-          React.createElement("span", null, weT("追光形状")),
-          React.createElement("select", {
-            className: "we-picker__select",
-            value: sel.glassGlareShape || "wide",
-            onChange: (e) => typeof onGlassGlareShape === "function" && onGlassGlareShape(e.target.value),
-          },
-            React.createElement("option", { value: "wide" }, weT("横向椭圆")),
-            React.createElement("option", { value: "circle" }, weT("正圆")),
-            React.createElement("option", { value: "tall" }, weT("竖向椭圆")),
-          ),
-        ),
-        typeof onGlassGlareScale === "function" && SliderRow(weT("追光大小"), 40, 200, 10, sel.glassGlareScale ?? 100, onGlassGlareScale, "%", "beta-glare-scale"),
-        typeof onGlassGlareBrightness === "function" && SliderRow(weT("追光亮度"), 0, 100, 5, sel.glassGlareBrightness ?? 100, onGlassGlareBrightness, "%", "beta-glare-brightness", {
-          tooltip: weT("设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。"),
-        }),
-      ),
-    );
-  }
-
   function renderAppearanceDetailSection(ctx) {
     const { onBorder, onResetModule, sel, detailOpen, onToggleDetailSection, onMarketStickyClip, onMarketStickyFade, tabbedAppearance } = ctx;
     const open = tabbedAppearance === true || detailOpen === true;
@@ -519,7 +479,6 @@
 export {
   renderAppearanceThemeSection,
   renderAppearanceThemeBaseSection,
-  renderAppearanceOpticsSection,
   renderAppearanceDetailSection,
   renderAppearanceSidebarCornersSection,
   renderAppearanceUiColorSection,

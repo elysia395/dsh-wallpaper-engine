@@ -166,7 +166,8 @@ function paintCelestialTrack(track, st) {
   const wDark = celestialClamp(1 - Math.abs(cp - 1 / 3) * 3, 0, 1);
   const wOuter = celestialClamp(1 - Math.abs(cp - 2 / 3) * 3, 0, 1);
   const wInner = celestialClamp((cp - 2 / 3) * 3, 0, 1);
-  const wGlass = celestialClamp((cp - 1 / 3) * 1.5, 0, 1);
+  // 与静态 [data-mode="outer"] 的 --dtp-w-glass:1 对齐：暗色段退场后，外圆与内圆都保持满强度。
+  const wGlass = celestialClamp((cp - 1 / 3) * 3, 0, 1);
   const over = st.p < 0 ? -st.p : st.p > 1 ? st.p - 1 : 0;
   const stretch = Math.min(Math.abs(st.v) * 0.085, 0.16);
   const pScale = 1 - 0.035 * st.press;

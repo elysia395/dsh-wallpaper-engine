@@ -68,6 +68,19 @@ let seasonalFrameHost = null;
 let seasonalFrameRoot = null;
 let seasonalOverlayHost = null;
 let seasonalOverlayRoot = null;
+let seasonalDisposed = false;
+// Incremented on every runtime start/stop/dispose so awaited probes from an older lifecycle
+// are ignored and cannot resurrect observers/intervals after teardown.
+let seasonalLifecycleSeq = 0;
+let seasonalLocaleUnsubscribe = null;
+
+function ensureSeasonalLocaleSubscription() {
+  if (seasonalLocaleUnsubscribe || typeof weOnLocaleChange !== "function") return;
+  try {
+    const off = weOnLocaleChange(() => { seasonalNotifyLocaleChange(); });
+    seasonalLocaleUnsubscribe = typeof off === "function" ? off : () => {};
+  } catch { seasonalLocaleUnsubscribe = null; }
+}
 
 function createReactRootSafe(container) {
   if (!container) return null;
@@ -208,10 +221,16 @@ function notifySeasonalBetaExtChanged() {
 function startSeasonalRuntime() {
   if (seasonalMounted) return;
   seasonalMounted = true;
+  seasonalDisposed = false;
+  seasonalLifecycleSeq += 1;
+  ensureSeasonalRowTimer();
+  ensureSeasonalLocaleSubscription();
   resetSeasonalAssetLifecycle();
   ensureSeasonalCss();
   installGlobalSeasonalBridge();
-  void loadSeasonalHostConfig();
+  // Only the first runtime of this module owns the host-config load; later restarts keep
+  // in-memory config and must not race a fresh GET against a just-debounced PUT.
+  if (!isSeasonalConfigLoaded()) void loadSeasonalHostConfig();
 
   syncSeasonalDomMounts();
   if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
@@ -237,6 +256,7 @@ function startSeasonalRuntime() {
 
 function stopSeasonalRuntime() {
   seasonalMounted = false;
+  seasonalLifecycleSeq += 1;
   if (seasonalScanRaf && typeof cancelAnimationFrame === "function") {
     cancelAnimationFrame(seasonalScanRaf);
     seasonalScanRaf = 0;
@@ -267,8 +287,11 @@ async function probeSeasonalRowState() {
   if (seasonalProbeBusy || typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
   if (typeof document !== "undefined" && document.hidden) return;
   seasonalProbeBusy = true;
+  const lifecycleSeq = seasonalLifecycleSeq;
+  const wasDisposed = seasonalDisposed;
   try {
     const res = await apiFetch(apiUrl("/seasonal-row-state"));
+    if (wasDisposed || seasonalDisposed || lifecycleSeq !== seasonalLifecycleSeq) return;
     if (res && res.ok) {
       seasonalMisses = 0;
       if (seasonalRowDisabled) {
@@ -288,20 +311,40 @@ async function probeSeasonalRowState() {
 }
 
 function syncSeasonalLayer() {
+  if (seasonalDisposed) return;
+  ensureSeasonalRowTimer();
   if (seasonalRowDisabled) return;
+  // Lightweight row polling stays alive, but disabling the atmosphere tears down the
+  // heavyweight runtime (DOM observer, clock interval, React roots, bridge and CSS).
+  if (!Boolean(getSeasonalBridgeState().config && getSeasonalBridgeState().config.enabled)) {
+    if (seasonalMounted) stopSeasonalRuntime();
+    return;
+  }
   if (!seasonalMounted) startSeasonalRuntime();
   else scheduleSeasonalDomSync();
 }
 
 function disposeSeasonalLayer() {
+  seasonalDisposed = true;
+  seasonalLifecycleSeq += 1;
   if (seasonalRowTimer && typeof clearInterval === "function") {
     clearInterval(seasonalRowTimer);
     seasonalRowTimer = 0;
+  }
+  if (seasonalLocaleUnsubscribe) {
+    try { seasonalLocaleUnsubscribe(); } catch { /* ignore */ }
+    seasonalLocaleUnsubscribe = null;
   }
   stopSeasonalRuntime();
   if (typeof window !== "undefined" && window.__weSeasonalTeardown === disposeSeasonalLayer) {
     try { delete window.__weSeasonalTeardown; } catch { window.__weSeasonalTeardown = undefined; }
   }
+}
+
+function ensureSeasonalRowTimer() {
+  if (seasonalRowTimer || seasonalDisposed) return;
+  if (typeof setInterval !== "function") return;
+  seasonalRowTimer = setInterval(() => { void probeSeasonalRowState(); }, SEASONAL_ROW_POLL_MS);
 }
 
 if (typeof window !== "undefined") {
@@ -312,9 +355,8 @@ if (typeof window !== "undefined") {
 }
 ensureSeasonalCss();
 startSeasonalRuntime();
-if (typeof setInterval === "function") {
-  seasonalRowTimer = setInterval(() => { void probeSeasonalRowState(); }, SEASONAL_ROW_POLL_MS);
-}
+ensureSeasonalRowTimer();
+ensureSeasonalLocaleSubscription();
 
 registerPanelSection("appearance", "seasonal-atmosphere", {
   id: "seasonal-atmosphere",

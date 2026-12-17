@@ -57,7 +57,7 @@
 | `verify-glass-compositing.mjs` | — | ✅ |
 | `verify-glass-hot-path.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-hot-dom.js` `src/styles/base.js` `src/styles/prismux.js` |  |
 | `verify-glass-optics-browser.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-optics.js` |  |
-| `verify-glass-optics.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-optics.js` `packages/glass/src/glass-panel.js` `src/panel-tabs/appearance.js` |  |
+| `verify-glass-optics.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-optics.js` `packages/glass/src/glass-panel.js` |  |
 | `verify-glass-residue.mjs` | `packages/glass/src/glass-layer.js` `src/client.js` | ✅ |
 | `verify-glass-runtime-browser.mjs` | — | ✅ |
 | `verify-glass-runtime.mjs` | `lib/settings-schema.js` `packages/glass/src/client.js` `packages/glass/src/glass-layer.js` `packages/glass/src/glass-surfaces.js` `src/client/handlers/settings-toggle-handlers.js` | ✅ |
@@ -401,7 +401,7 @@
 | `src/media-prep/probe.js` | 2 | `verify-layer-ownership` `verify-scene-live` |
 | `src/panel-tabs.js` | 13 | `verify-about` `verify-adapter` `verify-api-client` `verify-client` `verify-component-visibility` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/panel-tabs/advanced.js` | 10 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
-| `src/panel-tabs/appearance.js` | 12 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-optics` `verify-glass-surfaces` `verify-scene-live` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
+| `src/panel-tabs/appearance.js` | 11 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/panel-tabs/effects.js` | 10 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/panel-tabs/mascot.js` | 10 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/picker/picker-modal.js` | 4 | `verify-client` `verify-fontset` `verify-picker-model` `verify-scene-live` |

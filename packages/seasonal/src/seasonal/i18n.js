@@ -48,3 +48,33 @@ function seasonalT(zhText, vars) {
   if (!vars || typeof vars !== "object") return raw;
   return raw.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
 }
+
+// Independent React roots (roof overlay, settings card) are detached from the host i18n
+// tree, so client.js bridges host `weOnLocaleChange` into this revision store.
+let seasonalLocaleRevision = 0;
+const seasonalLocaleListeners = new Set();
+
+function seasonalNotifyLocaleChange() {
+  seasonalLocaleRevision += 1;
+  for (const listener of Array.from(seasonalLocaleListeners)) {
+    try { listener(); } catch { /* ignore */ }
+  }
+}
+
+function seasonalSubscribeLocale(listener) {
+  seasonalLocaleListeners.add(listener);
+  return () => { seasonalLocaleListeners.delete(listener); };
+}
+
+function seasonalGetLocaleRevision() {
+  return seasonalLocaleRevision;
+}
+
+function seasonalUseLocaleRevision() {
+  if (typeof React !== "undefined" && typeof React.useSyncExternalStore === "function") {
+    return React.useSyncExternalStore(seasonalSubscribeLocale, seasonalGetLocaleRevision, seasonalGetLocaleRevision);
+  }
+  const [revision, setRevision] = React.useState(() => seasonalGetLocaleRevision());
+  React.useEffect(() => seasonalSubscribeLocale(() => setRevision(seasonalGetLocaleRevision())), []);
+  return revision;
+}

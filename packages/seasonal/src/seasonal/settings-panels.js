@@ -5,14 +5,33 @@
  * 全部中文文案经 `seasonalT(...)` 与 `SEASONAL_I18N_EN` 对账。
  */
 
+// Several panel surfaces (sidebar compact card + full card) may mount at once; only clear
+// the global context preview when the last seasonal settings card unmounts.
+let seasonalSettingsCardMounts = 0;
+
 function SeasonalSettingsCard(props) {
+  seasonalUseLocaleRevision();
   const compact = Boolean(props && props.compact);
   const bridge = seasonalUseSyncStore(subscribeSeasonalBridge, getSeasonalBridgeState);
   const [previewContextPct, setPreviewContextPct] = React.useState(() => getSeasonalPreviewContextPercent());
   const config = bridge.config || DEFAULT_SEASONAL_ATMOSPHERE_CONFIG;
   const snapshot = bridge.snapshot;
   const isZh = seasonalIsZh();
-  const patch = (p) => updateSeasonalAtmosphereConfig({ ...config, ...p });
+  const patch = (p) => {
+    // Before the persisted config has loaded, a defaults-based patch would overwrite it.
+    if (typeof isSeasonalConfigLoaded === "function" && !isSeasonalConfigLoaded()) return;
+    updateSeasonalAtmosphereConfig({ ...config, ...p });
+  };
+
+  React.useEffect(() => {
+    seasonalSettingsCardMounts += 1;
+    return () => {
+      seasonalSettingsCardMounts = Math.max(0, seasonalSettingsCardMounts - 1);
+      if (seasonalSettingsCardMounts === 0 && getSeasonalPreviewContextPercent() !== null) {
+        setSeasonalPreviewContextPercent(null);
+      }
+    };
+  }, []);
 
   const previewPresets = seasonalPreviewPresetsForScope(config.festivalScope);
   const seasonPresets = previewPresets.filter((p) => p.group === "season");

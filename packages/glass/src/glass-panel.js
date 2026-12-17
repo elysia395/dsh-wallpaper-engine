@@ -83,6 +83,46 @@ function renderAppearanceGlassSection(ctx) {
     presetsOpen, onTogglePresetsSection,
   } = ctx;
   const sidebarSurface = surface === "sidebar";
+  // 新 Beta 的透镜折射与追光（仅设置页）。复用玻璃注册包装器注入的 GPU 档位与
+  // 本地 opt-in 包装后的 onGlassOptics，避免裸 ctx 在软件/受限显卡上显示假开启。
+  if (ctx.glassPart === "betaOptics") {
+    if (sidebarSurface) return null;
+    const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+    if (themeNow !== "glass" || typeof ctx.onGlassOptics !== "function") return null;
+    const opticsBlocked = ctx.opticsMode === "software";
+    const opticsEnabled = ctx.opticsEnabled ?? (sel.glassOptics === true);
+    return React.createElement("div", { className: "we-picker__section we-beta-card", key: "beta-optics-section" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("透镜折射与追光")),
+      ),
+      switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, ctx.onGlassOptics, {
+        key: "beta-glass-optics",
+        disabled: opticsBlocked,
+        hint: opticsBlocked
+          ? weT("当前使用软件渲染，无法开启折射与追光。")
+          : weT("增强圆角折射、薄边高光与鼠标追光；会增加渲染开销，卡顿时可关闭。"),
+      }),
+      opticsEnabled && React.createElement(React.Fragment, null,
+        React.createElement("label", { className: "we-picker__ctl", key: "beta-glare-shape" },
+          React.createElement("span", null, weT("追光形状")),
+          React.createElement("select", {
+            className: "we-picker__select",
+            value: sel.glassGlareShape || "wide",
+            onChange: (e) => typeof ctx.onGlassGlareShape === "function" && ctx.onGlassGlareShape(e.target.value),
+          },
+            React.createElement("option", { value: "wide" }, weT("横向椭圆")),
+            React.createElement("option", { value: "circle" }, weT("正圆")),
+            React.createElement("option", { value: "tall" }, weT("竖向椭圆")),
+          ),
+        ),
+        typeof ctx.onGlassGlareScale === "function" && SliderRow(weT("追光大小"), 40, 200, 10, sel.glassGlareScale ?? 100, ctx.onGlassGlareScale, "%", "beta-glare-scale"),
+        typeof ctx.onGlassGlareBrightness === "function" && SliderRow(weT("追光亮度"), 0, 100, 5, sel.glassGlareBrightness ?? 100, ctx.onGlassGlareBrightness, "%", "beta-glare-brightness", {
+          tooltip: weT("设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。"),
+        }),
+      ),
+    );
+  }
   // 玻璃明暗档已从本文件撤出 —— 三档（跟随外观 / 深色 / 浅色）的控件移进「外观 → 主题模式」
   // 卡（src/panel-tabs/appearance.js）。这里只留一个「玻璃在台」的判据给别处用。
   const opticsBlocked = ctx.opticsMode === "software";
@@ -1233,9 +1273,7 @@ function renderAppearanceGlassSection(ctx) {
           className: "we-pmx-subgroup we-pmx-zones-wrap",
           key: "gz-inner-round-workbench",
         },
-          React.createElement("div", { className: "we-pmx-zones-top" },
-            React.createElement("span", { className: "we-pmx-subgroup-title" }, weT("工作台分区独立玻璃")),
-          ),
+          promotedZonesCard.props.children[0],
           promotedZonesCard.props.children[1],
         ),
         // ── 底部默认收起的高级与兼容抽屉（分段模式精简扁平化，非分段保留兼容全量）──

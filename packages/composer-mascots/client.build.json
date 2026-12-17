@@ -25,7 +25,7 @@
     {
       "file": "src/mascots/atlas-loader.js",
       "why": "DSH 鉴权 PNG 图集加载器（Blob objectURL 缓存与卸载全释放）",
-      "markers": ["async function loadMascotAtlasImage(", "function disposeMascotAtlasAssets("]
+      "markers": ["function loadMascotAtlasImage(", "function disposeMascotAtlasAssets("]
     },
     {
       "file": "src/mascots/roof-stage.js",

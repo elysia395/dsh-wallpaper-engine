@@ -5,6 +5,7 @@
  */
 
 function MascotsSettingsCard() {
+  if (typeof ensureMascotsCss === "function") ensureMascotsCss();
   const store = mascotUseSyncStore(subscribeMascotStore, getMascotStoreSnapshot);
   const seasonalExchange = mascotUseSyncStore(subscribeSeasonalExchange, getSeasonalExchangeState);
   const cfg = store.config;
@@ -26,6 +27,23 @@ function MascotsSettingsCard() {
         className: "we-pmx-mascot-settings-badge" + (cfg.enabled ? " is-on" : ""),
       }, cfg.enabled ? mascotT("已开启") : mascotT("已关闭"))
     ),
+
+    store.loadError || store.syncError
+      ? React.createElement("div", {
+          className: "we-pmx-mascot-sync-warning",
+          role: "status",
+          "data-pmx-mascot-sync-warning": store.syncError ? "save" : "load",
+        },
+          React.createElement("span", null, store.syncError
+            ? mascotT("设置保存失败，已保留本地修改")
+            : mascotT("配置加载失败，正在重试…")),
+          store.syncError ? React.createElement("button", {
+            type: "button",
+            className: "we-pmx-mascot-sync-retry",
+            onClick: () => patch({}),
+          }, mascotT("重试保存")) : null
+        )
+      : null,
 
     switchRow(
       mascotT("启用屋檐像素灵宠"),

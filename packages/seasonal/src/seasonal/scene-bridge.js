@@ -26,6 +26,16 @@ let seasonalStateCache = null;
 let seasonalLiveContextPercent = null;
 let seasonalPreviewContextPercent = null;
 let seasonalPersistTimer = 0;
+let seasonalPendingPersistConfig = null;
+// Host config load gating: edits/persists are blocked until the persisted config has loaded,
+// and a late GET must never overwrite a newer local edit (revision + request sequence guard).
+let seasonalConfigLoaded = false;
+let seasonalConfigRevision = 0;
+let seasonalConfigLoadSeq = 0;
+let seasonalConfigLoadRetryTimer = 0;
+let seasonalConfigLoadRetryDelay = 0;
+const SEASONAL_CONFIG_RETRY_BASE_MS = 1000;
+const SEASONAL_CONFIG_RETRY_MAX_MS = 15000;
 
 function resolveSeasonalActivePetHarnessId() {
   let latest = null;
@@ -46,6 +56,7 @@ function buildSeasonalBridgeState() {
     hasActivePet: seasonalActiveMascots.size > 0,
     activePetHarnessId: resolveSeasonalActivePetHarnessId(),
     greetingCycleSeq: seasonalGreetingCycleSeq,
+    configLoaded: seasonalConfigLoaded,
   };
   return seasonalStateCache;
 }
@@ -67,31 +78,99 @@ function subscribeSeasonalBridge(listener) {
   return () => { seasonalListeners.delete(listener); };
 }
 
-function persistSeasonalConfigDebounced(cfg) {
+function isSeasonalConfigLoaded() {
+  return seasonalConfigLoaded;
+}
+
+function sendSeasonalConfigPersist(cfg, keepalive) {
   if (typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
-  if (seasonalPersistTimer && typeof clearTimeout === "function") clearTimeout(seasonalPersistTimer);
-  seasonalPersistTimer = setTimeout(() => {
-    seasonalPersistTimer = 0;
-    apiFetch(apiUrl("/seasonal/config"), {
+  try {
+    const pending = apiFetch(apiUrl("/seasonal/config"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cfg),
-    }).catch(() => { /* 保存失败保持当前内存生效 */ });
+      ...(keepalive ? { keepalive: true } : {}),
+    });
+    if (pending && typeof pending.catch === "function") {
+      pending.catch(() => { /* 保存失败保持当前内存生效 */ });
+    }
+  } catch { /* 保存失败保持当前内存生效 */ }
+}
+
+/** Flush a pending debounced write immediately (used by teardown; keepalive survives unload). */
+function flushSeasonalConfigPersist() {
+  if (seasonalPersistTimer && typeof clearTimeout === "function") clearTimeout(seasonalPersistTimer);
+  seasonalPersistTimer = 0;
+  const cfg = seasonalPendingPersistConfig;
+  seasonalPendingPersistConfig = null;
+  if (!cfg) return;
+  sendSeasonalConfigPersist(cfg, true);
+}
+
+function persistSeasonalConfigDebounced(cfg) {
+  if (typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
+  if (seasonalPersistTimer && typeof clearTimeout === "function") clearTimeout(seasonalPersistTimer);
+  seasonalPendingPersistConfig = cfg;
+  seasonalPersistTimer = setTimeout(() => {
+    seasonalPersistTimer = 0;
+    const pending = seasonalPendingPersistConfig;
+    seasonalPendingPersistConfig = null;
+    if (pending) sendSeasonalConfigPersist(pending, false);
   }, 160);
+}
+
+function scheduleSeasonalConfigLoadRetry() {
+  if (seasonalConfigLoadRetryTimer || typeof setTimeout !== "function") return;
+  seasonalConfigLoadRetryDelay = seasonalConfigLoadRetryDelay > 0
+    ? Math.min(SEASONAL_CONFIG_RETRY_MAX_MS, seasonalConfigLoadRetryDelay * 2)
+    : SEASONAL_CONFIG_RETRY_BASE_MS;
+  seasonalConfigLoadRetryTimer = setTimeout(() => {
+    seasonalConfigLoadRetryTimer = 0;
+    void loadSeasonalHostConfig();
+  }, seasonalConfigLoadRetryDelay);
 }
 
 async function loadSeasonalHostConfig() {
   if (typeof apiFetch !== "function" || typeof apiUrl !== "function") return null;
+  if (seasonalConfigLoadRetryTimer && typeof clearTimeout === "function") {
+    clearTimeout(seasonalConfigLoadRetryTimer);
+    seasonalConfigLoadRetryTimer = 0;
+  }
+  const seq = ++seasonalConfigLoadSeq;
+  const startedRevision = seasonalConfigRevision;
+  let res = null;
   try {
-    const res = await apiFetch(apiUrl("/seasonal/config"));
-    if (res && res.ok && res.data && res.data.config) {
-      return updateSeasonalAtmosphereConfig(res.data.config, undefined, { skipPersist: true });
-    }
-  } catch { /* fallback defaults */ }
-  return null;
+    res = await apiFetch(apiUrl("/seasonal/config"));
+  } catch { res = null; }
+  // A newer load or teardown superseded this request; ignore its response entirely.
+  if (seq !== seasonalConfigLoadSeq) return null;
+  if (!res || !res.ok || !res.data || !res.data.config) {
+    if (!seasonalConfigLoaded) scheduleSeasonalConfigLoadRetry();
+    return null;
+  }
+  const wasLoaded = seasonalConfigLoaded;
+  seasonalConfigLoaded = true;
+  seasonalConfigLoadRetryDelay = 0;
+  if (seasonalConfigRevision !== startedRevision) {
+    // The user edited while this GET was in flight: keep local state and make it win.
+    persistSeasonalConfigDebounced(seasonalConfig);
+    emitSeasonalBridge();
+    return buildSeasonalBridgeState();
+  }
+  const state = updateSeasonalAtmosphereConfig(res.data.config, undefined, { skipPersist: true });
+  if (!wasLoaded) {
+    // Rebuild once more so listeners observe the true configLoaded transition even if the
+    // config values themselves were unchanged (update returned the pre-load cached state).
+    emitSeasonalBridge();
+    return buildSeasonalBridgeState();
+  }
+  return state;
 }
 
 function updateSeasonalAtmosphereConfig(nextConfig, now, opts) {
+  const persistRequested = !opts || !opts.skipPersist;
+  // Never let a pre-load edit persist a defaults-based payload over the stored config.
+  if (persistRequested && !seasonalConfigLoaded) return buildSeasonalBridgeState();
   const normalized = normalizeSeasonalAtmosphereConfig(nextConfig, DEFAULT_SEASONAL_ATMOSPHERE_CONFIG);
   const nextSnapshot = resolveSeasonalSnapshot({
     ...(now ? { now } : {}),
@@ -117,7 +196,8 @@ function updateSeasonalAtmosphereConfig(nextConfig, now, opts) {
   if (enabledChanged && typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
     try { window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed")); } catch { /* ignore */ }
   }
-  if (!opts || !opts.skipPersist) {
+  if (persistRequested) {
+    seasonalConfigRevision += 1;
     persistSeasonalConfigDebounced(normalized);
   }
   return buildSeasonalBridgeState();
@@ -266,10 +346,14 @@ function installGlobalSeasonalBridge() {
 }
 
 function uninstallGlobalSeasonalBridge() {
-  if (seasonalPersistTimer && typeof clearTimeout === "function") {
-    clearTimeout(seasonalPersistTimer);
-    seasonalPersistTimer = 0;
+  // Invalidate any in-flight GET before flushing so it cannot re-apply after teardown.
+  seasonalConfigLoadSeq += 1;
+  if (seasonalConfigLoadRetryTimer && typeof clearTimeout === "function") {
+    clearTimeout(seasonalConfigLoadRetryTimer);
   }
+  seasonalConfigLoadRetryTimer = 0;
+  seasonalConfigLoadRetryDelay = 0;
+  flushSeasonalConfigPersist();
   seasonalActiveMascots.clear();
   seasonalRegisteredProp = null;
   if (typeof window !== "undefined") {
