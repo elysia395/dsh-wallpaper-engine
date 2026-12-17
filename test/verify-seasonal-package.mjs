@@ -137,6 +137,10 @@ const manifestLoaderSrc = readFileSync(new URL('../packages/seasonal/src/seasona
 assert.ok(manifestLoaderSrc.includes('revokeObjectURL') && manifestLoaderSrc.includes('apiFetch('), 'assets-manifest 必须经 apiFetch 鉴权拉取并释放 objectURL');
 const cssSrc = readFileSync(new URL('../packages/seasonal/src/seasonal/css.js', import.meta.url), 'utf8');
 assert.ok(cssSrc.includes('.we-pmx-seasonal-roof') && !cssSrc.slice(cssSrc.indexOf('const CSS_SEASONAL')).includes('``'), 'seasonal css 不得含空模板或失效');
+assert.ok(cssSrc.includes('background: var(--we-pmx-card-bg') && cssSrc.includes('border: 1px solid var(--we-pmx-card-border')
+  && cssSrc.includes('data-we-settings-cards-clear] .we-pmx-seasonal-card { background-color: transparent; }')
+  && !cssSrc.includes('var(--we-card-bg'),
+  '季节氛围设置卡必须共用 Prismux 设置分组卡表面 token，并在透明设置卡片模式跟随透明');
 
 // 4. 验证构建产物注册到 __ModuleLoader__ 且无残留 petLink / 已移除节气微标挂载
 const built = readFileSync(new URL('../packages/seasonal/lib/client.seasonal.js', import.meta.url), 'utf8');

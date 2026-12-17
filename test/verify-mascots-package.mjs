@@ -111,6 +111,10 @@ const atlasLoaderSrc = readFileSync(new URL('../packages/composer-mascots/src/ma
 assert.ok(atlasLoaderSrc.includes('revokeObjectURL') && atlasLoaderSrc.includes('apiFetch('), 'atlas-loader 必须经 apiFetch 鉴权拉取并释放 objectURL');
 const cssSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/css.js', import.meta.url), 'utf8');
 assert.ok(cssSrc.includes('.we-pmx-mascot-stage') && cssSrc.includes('.we-pmx-mascot-picker-item'), 'mascots css 必须包含舞台与品牌胶囊网格样式');
+assert.ok(cssSrc.includes('background: var(--we-pmx-card-bg') && cssSrc.includes('border: 1px solid var(--we-pmx-card-border')
+  && cssSrc.includes('data-we-settings-cards-clear] .we-pmx-mascot-settings-card { background-color: transparent; }')
+  && !cssSrc.includes('var(--we-card-bg'),
+  '灵宠设置卡必须共用 Prismux 设置分组卡表面 token，并在透明设置卡片模式跟随透明');
 assert.ok(!cssSrc.includes('.we-pmx-mascot-menu'), 'mascots css 不得再保留已移除的右键快捷菜单样式');
 const harnessSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/harness.js', import.meta.url), 'utf8');
 assert.ok(harnessSrc.includes('function MascotBrandLogo('), 'harness.js 必须包含 12 家官方品牌矢量 SVG 组件');

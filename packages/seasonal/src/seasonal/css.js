@@ -547,9 +547,12 @@ const CSS_SEASONAL = `
     gap: 12px;
     padding: 14px 16px;
     border-radius: 14px;
-    background: var(--we-card-bg, rgba(255, 255, 255, 0.024));
-    box-shadow: inset 0 0 0 1px var(--pmx-seasonal-hairline);
+    /* Share the Prismux settings-card surface with sibling groups. */
+    border: 1px solid var(--we-pmx-card-border, rgba(255, 255, 255, 0.15));
+    background: var(--we-pmx-card-bg, rgba(255, 255, 255, 0.024));
+    box-shadow: inset 0 1px 0 var(--we-pmx-rim-top, rgba(255, 255, 255, 0.14));
   }
+  body[data-we-glass-page] .we-picker[data-we-settings-cards-clear] .we-pmx-seasonal-card { background-color: transparent; }
   .we-pmx-seasonal-card.is-compact {
     padding: 11px 12px;
     gap: 10px;

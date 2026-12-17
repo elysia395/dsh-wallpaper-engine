@@ -336,9 +336,12 @@ const CSS_COMPOSER_MASCOTS = `
     gap: 10px;
     padding: 12px 14px;
     border-radius: 12px;
-    border: 1px solid var(--we-card-border, rgba(148, 163, 184, 0.2));
-    background: var(--we-card-bg, rgba(148, 163, 184, 0.06));
+    /* Share the Prismux settings-card surface so Beta groups stay visually consistent. */
+    border: 1px solid var(--we-pmx-card-border, rgba(148, 163, 184, 0.2));
+    background: var(--we-pmx-card-bg, rgba(148, 163, 184, 0.06));
+    box-shadow: inset 0 1px 0 var(--we-pmx-rim-top, rgba(255, 255, 255, 0.14));
   }
+  body[data-we-glass-page] .we-picker[data-we-settings-cards-clear] .we-pmx-mascot-settings-card { background-color: transparent; }
   .we-pmx-mascot-settings-head {
     display: flex;
     align-items: flex-start;
