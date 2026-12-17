@@ -35,10 +35,10 @@
 | 16 | `/composer-mascots/manifest` | packages/composer-mascots/lib/routes/mascots-assets.js:36 | 箭头 | disposers base http assetsDir | 1 |
 | 17 | `/composer-mascots/atlas` | packages/composer-mascots/lib/routes/mascots-assets.js:54 | 箭头 | disposers base http assetsDir | 1 |
 | 18 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:277 | async 箭头 | disposers base readFontSetId | 4 |
-| 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:501 | async 箭头 | disposers base http | 3 |
+| 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:503 | async 箭头 | disposers base http | 3 |
 | 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
-| 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:50 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
-| 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:78 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 6 |
+| 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
+| 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 6 |
 | 23 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:88 | 箭头 | disposers base | 2 |
 | 24 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:98 | 箭头 | disposers base | 2 |
 | 25 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:117 | 箭头 | disposers base | 4 |

@@ -323,6 +323,45 @@ function parseBitmapHeaderSize(buffer) {
   return null;
 }
 /**
+ * 按属性语法切分根起始标签，返回第一个同名属性。仅用正则在整段文本里搜 `width=`
+ * 会把别的属性值里的 ` width="1"` 当成根属性；这里引号内的内容只作为当前属性值消费。
+ * 不建 DOM、不完整解析 XML：只服务于尺寸闸，格式不合规时交给浏览器解码腿裁决。
+ */
+function parseRootSvgAttrs(rootTag) {
+  const attrs = new Map();
+  const n = rootTag.length;
+  let i = 4; // "<svg"
+  while (i < n) {
+    while (i < n && /\s/.test(rootTag[i])) i += 1;
+    if (i >= n || rootTag[i] === ">" || rootTag[i] === "/") break;
+    const nameStart = i;
+    while (i < n && !/[\s=/>]/.test(rootTag[i])) i += 1;
+    const name = rootTag.slice(nameStart, i).toLowerCase();
+    if (!name) { i += 1; continue; }
+    while (i < n && /\s/.test(rootTag[i])) i += 1;
+    let value = "";
+    if (rootTag[i] === "=") {
+      i += 1;
+      while (i < n && /\s/.test(rootTag[i])) i += 1;
+      const q = rootTag[i];
+      if (q === '"' || q === "'") {
+        i += 1;
+        const vStart = i;
+        while (i < n && rootTag[i] !== q) i += 1;
+        value = rootTag.slice(vStart, i);
+        if (i < n) i += 1;
+      } else {
+        const vStart = i;
+        while (i < n && !/\s/.test(rootTag[i]) && rootTag[i] !== ">") i += 1;
+        value = rootTag.slice(vStart, i);
+      }
+    }
+    if (!attrs.has(name)) attrs.set(name, value);
+  }
+  return attrs;
+}
+
+/**
  * 从 SVG 文本里读 `width` / `height` / `viewBox`（认不出给 null）。
  *
  * SVG 是**文本**，尺寸只写在属性或 viewBox 里；这里只做**数值感知的取值**（不建 DOM、
@@ -346,14 +385,10 @@ function parseSvgSize(text) {
   }
   if (end < 0) return null;
   const rootTag = head.slice(start, end + 1);
-  const attrs = rootTag.slice(5);
+  const attrMap = parseRootSvgAttrs(rootTag);
   /** 取一个数值属性（**只吃纯数字**，带 px 也行；百分比 / em 交给 null 兜底）。 */
   const attr = (name) => {
-    const lead = '(?:^|[\\s<])' + name + '\\s*=\\s*';
-    const m = new RegExp(lead + '"([^"]*)"', "i").exec(attrs)
-      || new RegExp(lead + "'([^']*)'", "i").exec(attrs)
-      || new RegExp(lead + '([^\\s"\'=<>]+)', "i").exec(attrs);
-    const raw = m ? String(m[1] || "").trim() : "";
+    const raw = String(attrMap.get(name.toLowerCase()) || "").trim();
     const n = /^([0-9]+(?:\.[0-9]+)?)(?:px)?$/i.exec(raw);
     return n ? Number(n[1]) : NaN;
   };
@@ -361,7 +396,8 @@ function parseSvgSize(text) {
   if (isFinite(w) && isFinite(h) && w > 0 && h > 0) {
     return { width: Math.ceil(w), height: Math.ceil(h), kind: "svg" };
   }
-  const vb = /(?:^|[\s<])viewBox\s*=\s*["'][\s,]*([-0-9.eE]+)[\s,]+([-0-9.eE]+)[\s,]+([0-9.eE]+)[\s,]+([0-9.eE]+)/i.exec(rootTag.slice(5));
+  const vbRaw = attrMap.get("viewbox") || "";
+  const vb = /^[\s,]*([-0-9.eE]+)[\s,]+([-0-9.eE]+)[\s,]+([0-9.eE]+)[\s,]+([0-9.eE]+)[\s,]*$/.exec(vbRaw);
   if (vb) {
     const vw = Number(vb[3]); const vh = Number(vb[4]);
     if (isFinite(vw) && isFinite(vh) && vw > 0 && vh > 0) {

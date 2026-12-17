@@ -169,6 +169,9 @@ function pushFontSet() {
     // 轮到本次写时再取快照：排队期间的新编辑会随这一次落盘，而不是被旧快照盖回。
     const id = activeFontSetId || FONTSET_MIGRATED_ID;
     const values = pickFontValues();
+    // 应答可能晚于用户切到另一套字体集：旧请求只能清理自己的状态，不能把
+    // activeFontSetId / 当前缓存 / dirty 写回旧集，否则排在其后的新编辑会写错目标。
+    const stillCurrent = () => (activeFontSetId || FONTSET_MIGRATED_ID) === id;
     try {
       const res = await fsFetch(fontSetUrl(id), {
         method: "PUT",
@@ -176,6 +179,7 @@ function pushFontSet() {
         body: JSON.stringify({ values }),
         keepalive: true, // 让挂起的落盘活过 pagehide/close
       });
+      if (!stillCurrent()) return;
       fontSetDirty = !res.ok;
       if (res.ok) {
         activeFontSetId = id;
@@ -185,7 +189,7 @@ function pushFontSet() {
         selection.fontSetError = fontSetFailureReason(res);
       }
     } catch {
-      fontSetDirty = true;
+      if (stillCurrent()) fontSetDirty = true;
     }
   };
   const next = fontSetPushChain.then(run, run);

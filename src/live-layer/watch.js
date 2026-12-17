@@ -353,6 +353,9 @@ function rebuildLiveFrame(frame, watch) {
     watch.startedAt = Date.now();
     ensureLivePointer(fresh); // livePointerFrame 闭包还指着被移除的旧元素
     startMediaSync(fresh);    // mediaTimer 闭包锁的是旧帧，音频/Now Playing 断供
+    // 遮挡轮询的闭包同样锁旧 iframe；不重挂会让新帧永远收不到 pause/resume，
+    // 旧镜像若停在全遮挡还会把新帧永久判成让路态。
+    if (selection.type === "scene") startOcclusionPolling(fresh);
     liveLog("live-frame-rebuilt", "wid=" + watch.wid + " mode=extended"
       + " 启动期子框架合成层坏死 → 换新元素重挂同 src（指针/音频已改道）");
     return true;

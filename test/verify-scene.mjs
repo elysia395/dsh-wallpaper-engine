@@ -1180,8 +1180,8 @@ console.log('Level F — sceneVideo 文件版探测（issue #136）等价 / 读�
     let onlyExtract = 'unset';
     try { onlyProbe = await probeSceneVideoFromPkgFile(badFile); } catch { probeThrew = true; }
     try { onlyExtract = await extractSceneVideoFromPkgFile(badFile); } catch { extractThrew = true; }
-    check('F 逐条目容错：全是坏条目时探测=false、提取=null（不 reject 整包）',
-      probeThrew === false && extractThrew === false && onlyProbe === false && onlyExtract === null,
+    check('F 全是坏条目时探测/提取抛“不完整”（保持未知，不把读取异常固化成 false/null）',
+      probeThrew === true && extractThrew === true && onlyProbe === null && onlyExtract === 'unset',
       `probe=${onlyProbe}/${probeThrew} extract=${onlyExtract}/${extractThrew}`);
   }
   // ② 读量上界：120 KB 链形头 junk + 小 tex；索引+前缀的全部 readAt 计数 < 80 KB。

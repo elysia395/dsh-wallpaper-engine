@@ -2136,6 +2136,33 @@ section('④c #199 失败文案：404 不再把宿主英文原句直落上屏，
       && !existsSync(oldFile) && sawOldDuringWrite === true
       && readdirSync(mascotDir).length === 1,
     `applied=${JSON.stringify(applied)} files=${JSON.stringify(readdirSync(mascotDir))} sawOldDuringWrite=${sawOldDuringWrite}`);
+
+  // 并发的两个「应用预设」不能互删刚发布的新图：共享发布锁应把写新→清旧串成一批。
+  rmSync(rootDir, { recursive: true, force: true });
+  mkdirSync(mascotDir, { recursive: true });
+  let activeWrites = 0;
+  let overlap = false;
+  const cConcurrent = {
+    mascotDir: () => mascotDir,
+    avatarDir: () => avatarDir,
+    atomicWriteFileP: async (filePath, data) => {
+      activeWrites += 1;
+      if (activeWrites > 1) overlap = true;
+      // 给第一个发布留出异步窗口：若没有共享锁，第二个会在这里并发进入并互删。
+      await new Promise((resolve) => { setTimeout(resolve, 25); });
+      writeFileSync(filePath, data);
+      activeWrites -= 1;
+    },
+  };
+  const one = { mascot: { file: 'mascot-a.png', box: '', data: Buffer.from('FIRST').toString('base64') } };
+  const two = { mascot: { file: 'mascot-b.png', box: '', data: Buffer.from('SECOND').toString('base64') } };
+  const [ca, cb] = await Promise.all([installAssets(cConcurrent, one), installAssets(cConcurrent, two)]);
+  const finalMascots = readdirSync(mascotDir).filter((n) => n.startsWith('mascot-'));
+  const finalWinner = finalMascots.length === 1 ? [ca, cb].find((r) => r.mascot && r.mascot.file === finalMascots[0]) : null;
+  check('资产落盘：并发 installAssets 由共享发布锁串行，写完才轮到下一次；最终恰有一张，两边都返回了文件',
+    overlap === false && finalMascots.length === 1 && Boolean(finalWinner)
+      && readFileSync(join(mascotDir, finalMascots[0]), 'utf8') === 'SECOND',
+    `overlap=${overlap} files=${JSON.stringify(finalMascots)} ca=${JSON.stringify(ca)} cb=${JSON.stringify(cb)}`);
   rmSync(rootDir, { recursive: true, force: true });
 }
 

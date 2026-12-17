@@ -320,11 +320,15 @@ export function registerFontsetsRoutes(webServer, c) {
           if (body.$schema !== c.schema.FONTSET_SCHEMA_TAG) {
             json(400, { error: '无法读取的字体集版本（需要 ' + c.schema.FONTSET_SCHEMA_TAG + '）' }); return;
           }
-          const id = freeFontSetId(c, body.id);
-          if (!id) { json(409, { error: '字体集数量已达上限' }); return; }
-          writeFontSet(c, id, body.name, body.values).then(
+          // 选 id 与写入必须在同一临界区：否则两个并发导入都会从旧目录状态算出同一个
+          // free id，第二个覆盖第一个，两个请求却都报成功。
+          withFontSetWriteLock(c, async () => {
+            const id = freeFontSetId(c, body.id);
+            if (!id) throw Object.assign(new Error('字体集数量已达上限'), { httpStatus: 409 });
+            return writeFontSetUnlocked(c, id, body.name, body.values);
+          }).then(
             (doc) => json(200, { ok: true, id: doc.id, name: doc.name }),
-            (err) => json(500, { error: String(err && err.message ? err.message : err) }),
+            (err) => json((err && err.httpStatus) || 500, { error: String(err && err.message ? err.message : err) }),
           );
         });
         return;
@@ -366,30 +370,32 @@ export function registerFontsetsRoutes(webServer, c) {
           return;
         }
         if (method === 'DELETE') {
-          if (first === readFontSetId()) {
-            json(400, { error: '不能删除正在使用的字体集（先切换到别的集）' });
-            return;
-          }
-          // 只有**用户层**的文件可删。删掉一份覆盖 ⇒ 随包那份重新可见（=恢复原样）。
-          const userAbs = fontSetPath(userDir(c), first);
-          const inUser = readFontSetAt(userDir(c), first, c.schema).reason !== 'missing';
-          if (inUser) {
-            try { unlinkSync(userAbs); } catch {
-              json(500, { error: '删除失败（文件被占用或权限不足）' });
-              return;
+          // 删除与 PUT / migration 共用写锁：解锁外读-查-删会被已排队的 PUT 重新写回来。
+          withFontSetWriteLock(c, async () => {
+            if (first === readFontSetId()) {
+              return { code: 400, body: { error: '不能删除正在使用的字体集（先切换到别的集）' } };
             }
-            const restored = readFontSetAt(builtinDir(c), first, c.schema);
-            json(200, { ok: true, removed: first, origin: 'user', ...(restored.ok ? { restored: 'builtin' } : {}) });
-            return;
-          }
-          if (readFontSetAt(builtinDir(c), first, c.schema).ok) {
-            json(400, {
-              error: '随包预设不能删除（可以直接覆盖它；要恢复原样就删掉你的覆盖）',
-              origin: 'builtin',
-            });
-            return;
-          }
-          json(404, { error: 'unknown fontset' });
+            // 只有**用户层**的文件可删。删掉一份覆盖 ⇒ 随包那份重新可见（=恢复原样）。
+            const userAbs = fontSetPath(userDir(c), first);
+            const inUser = readFontSetAt(userDir(c), first, c.schema).reason !== 'missing';
+            if (inUser) {
+              try { unlinkSync(userAbs); } catch {
+                return { code: 500, body: { error: '删除失败（文件被占用或权限不足）' } };
+              }
+              const restored = readFontSetAt(builtinDir(c), first, c.schema);
+              return { code: 200, body: { ok: true, removed: first, origin: 'user', ...(restored.ok ? { restored: 'builtin' } : {}) } };
+            }
+            if (readFontSetAt(builtinDir(c), first, c.schema).ok) {
+              return { code: 400, body: {
+                error: '随包预设不能删除（可以直接覆盖它；要恢复原样就删掉你的覆盖）',
+                origin: 'builtin',
+              } };
+            }
+            return { code: 404, body: { error: 'unknown fontset' } };
+          }).then(
+            (result) => json(result.code, result.body),
+            (err) => json(500, { error: String(err && err.message ? err.message : err) }),
+          );
           return;
         }
         json(405, { error: 'method not allowed' });

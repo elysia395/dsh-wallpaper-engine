@@ -199,13 +199,31 @@ function videoStallInActiveLayer(video) {
   } catch { return true; }
 }
 
-/** 只有「应该播放、已经拿到当前帧、且前台可见」才是停滞候选；暂停/缓冲/切换中都不算。 */
+/**
+ * 当前播放位置之后是否已有可播数据。正常缓冲欠载时 readyState 也会是 2、
+ * paused 仍为 false，但 buffered 不会延伸到 currentTime 之后；把这种欠载
+ * 当成"假播放态"去 load() 会丢弃缓冲、反而把卡顿拖长。
+ */
+function videoHasBufferedAhead(video) {
+  try {
+    const b = video && video.buffered;
+    if (!b || typeof b.length !== "number" || typeof b.end !== "function") return false;
+    const t = Number(video.currentTime) || 0;
+    for (let i = 0; i < b.length; i += 1) {
+      if (Number(b.end(i)) > t + 0.1) return true;
+    }
+    return false;
+  } catch { return false; }
+}
+
+/** 只有「应该播放、已有前瞻缓冲、且前台可见」才是停滞候选；暂停/缓冲/切换中都不算。 */
 function videoStallEligible(video) {
   if (!video || video.isConnected === false) return false;
   if (!videoStallInActiveLayer(video)) return false;
   if (typeof document !== "undefined" && document.hidden === true) return false;
   if (video.paused !== false || video.ended === true || video.error || video.seeking === true) return false;
   if (!(Number(video.readyState) >= 2)) return false;
+  if (!videoHasBufferedAhead(video)) return false;
   try {
     if (typeof isEffectivelyPlaying === "function" && !isEffectivelyPlaying()) return false;
   } catch { return false; }

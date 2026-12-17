@@ -28,12 +28,14 @@
  * Usage:  node test/verify-release-set.mjs
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { collectSubpackages } from '../scripts/dev-link-subpackages.mjs';
 import { packRelease, releaseSetMatches } from '../scripts/pack-release.mjs';
+import { installRelease } from '../scripts/install-release.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + '/..';
 let failed = 0;
@@ -242,6 +244,51 @@ const negatives = [
 for (const [label, change] of negatives) {
   const found = violations(mutate(model, change));
   check('负对照判红：' + label, found.length > 0, found.join('; '));
+}
+
+section('离线 release 安装失败：恢复两份配置，并把依赖树收敛回旧清单');
+{
+  const home = mkdtempSync(join(tmpdir(), 'dsh-release-rollback-'));
+  const profileDir = join(home, 'profiles', 'web');
+  mkdirSync(profileDir, { recursive: true });
+  const manifestPath = join(profileDir, 'package.json');
+  const workspacePath = join(profileDir, 'pnpm-workspace.yaml');
+  const oldManifest = JSON.stringify({ name: 'old-profile', dependencies: { old: '1.0.0' } }, null, 2) + '\n';
+  const oldWorkspace = 'packages:\n  - .\nnodeLinker: hoisted\n';
+  writeFileSync(manifestPath, oldManifest);
+  writeFileSync(workspacePath, oldWorkspace);
+  const strayTemp = manifestPath + '.wallpaper-tmp';
+  writeFileSync(strayTemp, '{"partial":');
+  const calls = [];
+  let reconciled = false;
+  let failure = null;
+  try {
+    installRelease({ set: release.dir, profile: 'web', home, appClosed: true }, (cmd, args) => {
+      calls.push(args);
+      if (args.includes('add')) {
+        writeFileSync(manifestPath, JSON.stringify({ dependencies: { 'new-version': '2.0.0' } }));
+        writeFileSync(workspacePath, oldWorkspace + 'overrides:\n  new-version: file:///new.tgz\n');
+        const newPkg = join(profileDir, 'node_modules', 'new-version');
+        mkdirSync(newPkg, { recursive: true });
+        writeFileSync(join(newPkg, 'package.json'), '{"version":"2.0.0"}');
+        throw new Error('simulated validation failure');
+      }
+      if (args.includes('install')) {
+        rmSync(join(profileDir, 'node_modules'), { recursive: true, force: true });
+        reconciled = true;
+      }
+    });
+  } catch (e) { failure = e; }
+  const argsAfter = calls.slice(1).flat();
+  check('install-release 失败：原清单与 workspace 被恢复，残留 .wallpaper-tmp 被清理',
+    Boolean(failure) && readFileSync(manifestPath, 'utf8') === oldManifest
+      && readFileSync(workspacePath, 'utf8') === oldWorkspace && !existsSync(strayTemp),
+    String(failure && failure.message));
+  check('install-release 失败：按旧配置补跑 install --ignore-scripts，依赖树不含失败的新版本',
+    reconciled && calls.length === 2 && argsAfter.includes('install') && argsAfter.includes('--ignore-scripts')
+      && !existsSync(join(profileDir, 'node_modules', 'new-version')),
+    JSON.stringify(calls));
+  rmSync(home, { recursive: true, force: true });
 }
 
 console.log('\n' + (failed ? 'FAIL ' + failed + ' 条' : 'PASS 发布集字节自洽'));

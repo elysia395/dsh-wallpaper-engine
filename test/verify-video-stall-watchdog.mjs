@@ -22,11 +22,15 @@ check('看门狗常量与三次上限存在',
   && /const VIDEO_STALL_STABLE_MS = 15000;/.test(SRC));
 check('applyVideoPlayback 每次都会重新武装（已观察元素也走）',
   /if \(video\.dataset\.weStateWatched === "1"\) \{ armVideoStallWatch\(video\); return; \}/.test(CLIENT));
+check('首次挂载 watchVideoState 的末段也会武装看门狗（删掉首次 arm 调用必红）',
+  (CLIENT.match(/armVideoStallWatch\(video\)/g) || []).length >= 2
+  && /armVideoStallWatch\(video\);\s*\n\s*\}\s*\n\s*\/\/ 应用期望的播放态/.test(CLIENT));
 check('恢复动作是 load() 并沿用既有播放入口',
   /try \{ video\.load\(\); \}/.test(SRC) && /try \{ applyVideoPlayback\(video\); \}/.test(SRC));
 check('仅在当前确实应播且前台可见时计时',
   /document\.hidden === true/.test(SRC) && /isEffectivelyPlaying\(\)/.test(SRC)
-  && /Number\(video\.readyState\) >= 2/.test(SRC) && /video\.seeking === true/.test(SRC));
+  && /Number\(video\.readyState\) >= 2/.test(SRC) && /video\.seeking === true/.test(SRC)
+  && /function videoHasBufferedAhead\(/.test(SRC) && /if \(!videoHasBufferedAhead\(video\)\) return false;/.test(SRC));
 check('load 后的 loadedmetadata 会恢复停滞前的时间点（并避开片尾）',
   /const at = st\.resumeAt;/.test(CLIENT) && /video\.currentTime = dur > 0/.test(CLIENT));
 
@@ -82,6 +86,8 @@ function makeHarness({ layerAware = false } = {}) {
       tagName: 'VIDEO', dataset: {}, isConnected: true, paused: false, ended: false,
       error: null, seeking: false, readyState: 2, currentTime: 10, duration: 20,
       totalFrames: 100, _loadCount: 0, _playCount: 0, _pauseCount: 0, _listeners: listeners,
+      _bufferedEnd: null,
+      buffered: { length: 1, end() { return v._bufferedEnd === null ? v.currentTime + 10 : v._bufferedEnd; } },
       getVideoPlaybackQuality() { return { totalVideoFrames: this.totalFrames }; },
       addEventListener(t, fn) { (listeners[t] || (listeners[t] = [])).push(fn); },
       removeEventListener(t, fn) {
@@ -162,6 +168,24 @@ function makeHarness({ layerAware = false } = {}) {
   const before = v.currentTime;
   for (let i = 0; i < 20; i += 1) { v.currentTime += 0.25; h.advance(1000); }
   check('仅靠 currentTime 前进（质量统计缺失）也算进展', v._loadCount === 0 && v.currentTime > before);
+}
+
+{
+  const h = makeHarness();
+  const v = h.video();
+  h.api.applyVideoPlayback(v);
+  // 正常欠载：paused=false、readyState=2、currentTime 停住，但前方已没有缓冲数据。
+  // 这正是浏览器的 buffering，而不是解码器假播放；不能 load() 把已有缓冲丢掉。
+  v._bufferedEnd = v.currentTime;
+  for (let i = 0; i < 12; i += 1) h.advance(1000);
+  check('正常缓冲欠载（前方无数据）连续 12 秒不触发 load()', v._loadCount === 0, 'load=' + v._loadCount);
+  // 数据又重新可用：前方有缓冲后，仍须连续 3 秒无进展才恢复（不能接着欠载前计时）。
+  v._bufferedEnd = v.currentTime + 8;
+  h.api.applyVideoPlayback(v);
+  h.advance(1000); h.advance(1000);
+  check('恢复前瞻缓冲后前两秒仍不重启', v._loadCount === 0, 'load=' + v._loadCount);
+  h.advance(1000);
+  check('前瞻缓冲存在但连续三秒无帧进展 → 仍能识别真正的假播放并恢复', v._loadCount === 1, 'load=' + v._loadCount);
 }
 
 {

@@ -397,6 +397,29 @@ section('④ 路由：200 信封、缓存不重复扫描、?refresh=1 重扫、�
   await new Promise((r) => { setTimeout(r, 50); });
   check('过期缓存：旧值回了之后**后台**重扫一次', scans === 1, 'scans=' + scans);
 
+  // 字体被移除 / 环境变成零字体：成功扫描出的空清单要能替换内存里的旧非空缓存，
+  // 否则每个请求都只会继续吐旧列表并再次后台全量扫描。
+  const EMPTY_AFTER = join(ISO, 'empty-after-warm.json');
+  writeFileSync(EMPTY_AFTER, JSON.stringify({
+    v: SYSTEM_FONTS_CACHE_VERSION, fonts: ['已经删除的旧字体'], source: 'system_profiler', approximate: false,
+    scannedAt: Date.now() - SYSTEM_FONTS_TTL_MS - 1000,
+  }));
+  const emptyAfterServer = mockServer();
+  registerSystemFontsRoutes(emptyAfterServer, {
+    schema: { systemFontKeyOf }, http: { sendJson },
+    disposers: [], base: '/wallpaper-engine', cachePath: () => EMPTY_AFTER, log: () => {},
+    platform: 'plan9', home: '/nonexistent-home', fontDirs: [], runFontCommand: async () => ({ ok: false, stdout: '', error: 'unused' }),
+  });
+  const firstOld = await callRoute(emptyAfterServer.routes[0], 'GET', '/wallpaper-engine/system-fonts');
+  await new Promise((r) => { setTimeout(r, 50); });
+  const afterEmpty = await callRoute(emptyAfterServer.routes[0], 'GET', '/wallpaper-engine/system-fonts');
+  const afterEmptyAgain = await callRoute(emptyAfterServer.routes[0], 'GET', '/wallpaper-engine/system-fonts');
+  check('成功后端返回空清单 ⇒ 下一次请求不再吐旧字体，且后续请求复用空结果（不反复扫描）',
+    firstOld.data.stale === true && firstOld.data.fonts.includes('已经删除的旧字体')
+      && afterEmpty.data.ok === false && afterEmpty.data.stale === false && afterEmpty.data.fonts.length === 0
+      && afterEmptyAgain.data.ok === false && afterEmptyAgain.data.fonts.length === 0,
+    JSON.stringify({ first: firstOld.data, second: afterEmpty.data, third: afterEmptyAgain.data }));
+
   const notGet = await callRoute(route, 'POST', '/wallpaper-engine/system-fonts');
   check('非 GET：405（这一族只有只读一条腿）', notGet.state.statusCode === 405);
 
@@ -412,7 +435,7 @@ section('④ 路由：200 信封、缓存不重复扫描、?refresh=1 重扫、�
     dead.state.statusCode === 200 && dead.data.ok === false && Array.isArray(dead.data.fonts)
     && dead.data.fonts.length === 0 && Boolean(dead.data.error),
     'status=' + dead.state.statusCode + ' err=' + (dead.data && dead.data.error));
-  check('空清单**不落盘**（下次一问就重扫，不会被一份空缓存钉住）',
+  check('空清单**不落盘**（只在内存里记住成功空结果，不写空缓存文件）',
     !existsSync(join(ISO, 'dead.json')));
 
   check('扫描超时是个有界的数（挂住的 system_profiler 不许拖住插件）',

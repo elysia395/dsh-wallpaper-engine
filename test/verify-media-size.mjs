@@ -163,6 +163,25 @@ section('B. 视频尺寸（MP4 tkhd）');
     const bad = Buffer.concat([box('ftyp', Buffer.alloc(8)), box('moov', box('trak', tkhd))]);
     return parseVideoSize(bad, bad.length).then((v) => v === null);
   })());
+  // 尾部 moov 前夹一个额外顶层盒：头部 peek 的预算不能和 moov 盒体读取共用。
+  const tailTkhd = box('tkhd', Buffer.concat([Buffer.alloc(40), matrix(1, 0, 0, 1), u32(1920 << 16), u32(1080 << 16)]));
+  const tailMoov = box('moov', box('trak', tailTkhd));
+  const bigLayoutBase = Buffer.concat([
+    box('ftyp', Buffer.alloc(8)), box('mdat', Buffer.alloc(1024 * 1024)),
+    tailMoov,
+  ]);
+  const readTailBase = (offset, size) => bigLayoutBase.subarray(offset, offset + size);
+  const directTail = await parseVideoSize(bigLayoutBase.subarray(0, 256 * 1024), bigLayoutBase.length, readTailBase, 0);
+  check('尾部 moov 场景：大 mdat 后直接 moov 仍能量出尺寸',
+    directTail && directTail.width === 1920 && directTail.height === 1080, JSON.stringify(directTail));
+  const bigLayoutWithFree = Buffer.concat([
+    box('ftyp', Buffer.alloc(8)), box('mdat', Buffer.alloc(1024 * 1024)),
+    box('free', Buffer.alloc(0)), tailMoov,
+  ]);
+  const readTailWithFree = (offset, size) => bigLayoutWithFree.subarray(offset, offset + size);
+  const tailAfterFree = await parseVideoSize(bigLayoutWithFree.subarray(0, 256 * 1024), bigLayoutWithFree.length, readTailWithFree, 0);
+  check('尾部 moov 前夹一个 free 顶层盒 ⇒ 仍能量出 1920×1080（盒头与盒体预算分开）',
+    tailAfterFree && tailAfterFree.width === 1920 && tailAfterFree.height === 1080, JSON.stringify(tailAfterFree));
 }
 
 section('B2. 伪造 moov 的加固（不按声明 size 整段读、不逐字节扫）');

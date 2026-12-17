@@ -44,6 +44,24 @@ function avatarStamp() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
+/**
+ * 与主包 `glass-presets-store` 共用的进程级资产发布锁：预设安装和本路由写同一
+ * avatars/ 目录，必须串行执行「写新 → 清旧」，否则两边会删掉对方刚发布的文件。
+ * 子包不能 import 主包，因此用同一 `Symbol.for` 键；键格式保持 prefix + NUL + dir。
+ */
+const ASSET_FAMILY_LOCKS_KEY = Symbol.for('dsh-wallpaper-engine.asset-family-locks');
+function withAssetFamilyLock(dir, prefix, task) {
+  let locks = globalThis[ASSET_FAMILY_LOCKS_KEY];
+  if (!locks) { locks = new Map(); globalThis[ASSET_FAMILY_LOCKS_KEY] = locks; }
+  const key = prefix + '\0' + String(dir);
+  const prev = locks.get(key) || Promise.resolve();
+  const run = prev.then(task, task);
+  const tail = run.then(() => {}, () => {});
+  locks.set(key, tail);
+  tail.then(() => { if (locks.get(key) === tail) locks.delete(key); });
+  return run;
+}
+
 /** 新文件已成功落盘后，清掉同一 side 的旧头像（正式文件与陈旧 `.tmp`），保留 `keep`。 */
 function removeOldAvatarFiles(dir, side, keep) {
   try {
@@ -66,13 +84,9 @@ export function registerAvatarRoutes(webServer, c) {
   } = c;
 
   // 同一 side 的发布/删除串行化：队列只包住「写新→清旧」/删除这段临界区，收 body 仍并行。
-  const sideQueues = new Map();
+  // 锁在进程级共享，连主包的预设资产安装也走同一队列。
   function serializeSide(side, task) {
-    const run = (sideQueues.get(side) || Promise.resolve()).then(task);
-    const tail = run.then(() => {}, () => {});
-    sideQueues.set(side, tail);
-    tail.then(() => { if (sideQueues.get(side) === tail) sideQueues.delete(side); });
-    return run;
+    return withAssetFamilyLock(avatarDir(), side + '-', task);
   }
 
   disposers.push(webServer.register({

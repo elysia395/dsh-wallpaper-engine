@@ -272,6 +272,23 @@ const tabsSrc = panelText();
     && !acceptCovers([], hostAvatar)
     && !acceptCovers([], hostMascot),
     'mutated=' + weakenedAssignments.join(' | '));
+
+  // SVG 尺寸闸：属性值里的 " width=1" 不是根属性；只有根起始标签的真实 width/height/viewBox 参与。
+  const { parseSvgSize, avatarImportLimit } = await import('../src/extensions/avatar-import.js');
+  const fakeAttrs = `<svg xmlns="http://www.w3.org/2000/svg" data-note=' width="1" height="1" ' width="20000" height="20000"></svg>`;
+  const rootSize = parseSvgSize(fakeAttrs);
+  check('SVG 尺寸闸：别的属性引号值里的假 width/height 不能改写根尺寸',
+    rootSize && rootSize.width === 20000 && rootSize.height === 20000
+      && avatarImportLimit({ size: 4096, type: 'image/svg+xml' }, rootSize).ok === false,
+    JSON.stringify(rootSize));
+  const quotedGt = `<svg title="a > b" width='512px' height="342"></svg>`;
+  const quotedSize = parseSvgSize(quotedGt);
+  check('SVG 尺寸闸正向：引号内 > 不截断标签，带 px 的根宽高正常解析',
+    quotedSize && quotedSize.width === 512 && quotedSize.height === 342, JSON.stringify(quotedSize));
+  const onlyViewBox = `<svg viewBox="0,0,4096,2160"><rect width="10" height="10"/></svg>`;
+  const vbSize = parseSvgSize(onlyViewBox);
+  check('SVG 尺寸闸：无根 width/height 时取根 viewBox，子元素 width/height 不参与',
+    vbSize && vbSize.width === 4096 && vbSize.height === 2160, JSON.stringify(vbSize));
 }
 
 {

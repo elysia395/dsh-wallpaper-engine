@@ -251,6 +251,28 @@ await (async () => {
   check('E2b 失败未写否定缓存：修正同一 pkg（同 key）后重新 schedule 能探到 true',
     retried === true, String(retried));
 
+  // 单条 .tex 读取/解压失败不能被“其它 .tex 能读且不是视频”掩盖成确定 false。
+  const { probeSceneVideoFromPkgFile } = await import('../lib/scene-manifest.js');
+  const goodTex = Buffer.alloc(600, 0xab);
+  const badTex = Buffer.alloc(24);
+  badTex.writeUInt32LE(1000, 0); // originalSize，骗过 parsePkgHead 的长度预检
+  badTex.writeInt32LE(1000, 8);
+  badTex.writeInt32LE(8, 12);
+  badTex.fill(0xff, 16, 24);     // 真正解压时抛错
+  const mixedPkg = join(ISO, 'mixed-corrupt.pkg');
+  writeFileSync(mixedPkg, buildPkg([
+    { path: 'a/good.tex', bytes: goodTex },
+    { path: 'a/bad.tex', bytes: badTex },
+  ]));
+  let mixedThrew = false;
+  try { await probeSceneVideoFromPkgFile(mixedPkg); } catch { mixedThrew = true; }
+  check('E2c 可读非视频 .tex + 损坏 .tex ⇒ 探测抛“不完整”，不再返回确定 false', mixedThrew);
+  const kMixed = kit.sceneVideoProbeKey(mixedPkg, 1);
+  kit.scheduleSceneVideoProbe(mixedPkg, kMixed);
+  await sleep(150);
+  check('E2d 该混合包的后台探测也不写否定缓存（保持未知，允许以后重试）',
+    kit.sceneVideoProbeGet(kMixed) === undefined, String(kit.sceneVideoProbeGet(kMixed)));
+
   // 已有结果时不再排队/重探（幂等）。
   kit.sceneVideoProbeSet(kBad, true);
   kit.scheduleSceneVideoProbe(badPkg, kBad);

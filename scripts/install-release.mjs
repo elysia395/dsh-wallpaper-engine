@@ -152,19 +152,20 @@ export function installRelease(options, run = runTool) {
     }
   }
   const temp = manifestPath + '.wallpaper-tmp';
-  let tempCreated = false;
+  let profileTouched = false;
+  const cli = resolveDshCli(options.cli);
   try {
     writeWorkspaceOverrides(plan);
     const args = ['plugin', '--profile', options.profile, 'add', plan.mainTarball];
-    const cli = resolveDshCli(options.cli);
+    profileTouched = true; // plugin add 可能已部分改写 node_modules / lockfile，失败时需要收敛
     run(cli ? process.execPath : 'dsh', cli ? [cli, ...args] : args, { cwd: ROOT, env });
     // 子包是持久依赖，但只有主包 patch 拥有整族行；把子包 bundle 选择摘掉，免得行重复。
     // retainMainBundle 读的是 sourcePlan 的 `subs` 形状；releasePlan 用 `children`。
     const manifest = retainMainBundle(JSON.parse(readFileSync(manifestPath, 'utf8')), { subs: plan.children });
+    // 固定名残留会让 {flag:'wx'} 永久 EEXIST；上一次崩溃留下的或本次半写的旧临时件先清。
+    rmSync(temp, { force: true });
     writeFileSync(temp, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
-    tempCreated = true;
     renameSync(temp, manifestPath);
-    tempCreated = false;
     const hostRequire = createRequire(join(plan.profileDir, 'cordis.yml'));
     if (!manifest.dependencies?.[plan.main.name]) {
       throw new Error('Missing persistent dependency after install: ' + plan.main.name);
@@ -182,14 +183,23 @@ export function installRelease(options, run = runTool) {
     return { plan, overrides: overrideLines(plan) };
   } catch (error) {
     const rollbackFailures = [];
-    if (tempCreated) {
-      try {
-        rmSync(temp, { force: true });
-      } catch (rollbackError) {
-        rollbackFailures.push(temp + ': ' + rollbackError.message);
-      }
+    // 无论 writeFileSync 是否已返回，都可能留下了半截/既有的临时文件；必须无条件尽力清掉。
+    try {
+      rmSync(temp, { force: true });
+    } catch (rollbackError) {
+      rollbackFailures.push(temp + ': ' + rollbackError.message);
     }
     rollbackFailures.push(...restoreProfileFiles(backups));
+    if (profileTouched) {
+      // 只恢复清单不够：pnpm 可能已把新版写进 node_modules / lockfile，恢复后的旧清单
+      // 与之矛盾。按刚恢复的旧配置重跑一次无脚本安装，把依赖树收敛回同一状态。
+      try {
+        const args = ['plugin', '--profile', options.profile, 'install', '--ignore-scripts'];
+        run(cli ? process.execPath : 'dsh', cli ? [cli, ...args] : args, { cwd: ROOT, env });
+      } catch (reconcileError) {
+        rollbackFailures.push('dependency tree reconcile failed: ' + (reconcileError && reconcileError.message ? reconcileError.message : reconcileError));
+      }
+    }
     if (rollbackFailures.length) {
       throw new Error(error.message + '\nRollback incomplete: ' + rollbackFailures.join('; '), { cause: error });
     }

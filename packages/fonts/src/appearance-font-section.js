@@ -421,13 +421,11 @@
       onThemeColor(id, separate ? pol : "light", hex, separate);
     };
     const clearColor = (id) => {
-      if (separate && typeof onThemeColor === "function") {
-        // 只清当前极性时写回合法的官方色，保持 light/dark 成对；否则半个空值会让
-        // 整个角色的另一极性自定义色在落盘/生效时一起被丢弃。
-        const row = rows.find((r) => r.id === id);
-        onThemeColor(id, pol, (row && row.fallback) || (pol === "light" ? "#334155" : "#cbd5e1"), true);
-      }
-      else if (typeof onThemeColorClear === "function") onThemeColorClear(id);
+      // 颜色角色在设置模型里是成对的；「重置」必须真正删掉这个角色，不能把静态
+      // fallback 色当自定义值写回（那会让按钮永远亮着、还固定住一套并非官方的颜色）。
+      // 分离模式下无法只删半对；整角色清除后由宿主官方令牌重新接管两侧。
+      if (typeof onThemeColorClear === "function") onThemeColorClear(id);
+      else if (separate && typeof onThemeColor === "function") onThemeColor(id, pol, "", true);
     };
     const resetGroup = () => {
       for (let i = 0; i < rows.length; i++) clearColor(rows[i].id);
