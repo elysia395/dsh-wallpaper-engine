@@ -2813,18 +2813,6 @@ const CSS_PRISMUX = `
     line-height: 1;
     flex: none;
   }
-  .we-thinking-lock-banner {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 11px;
-    border-radius: 10px;
-    border: 1px solid rgba(239, 68, 68, 0.36);
-    background: rgba(239, 68, 68, 0.12);
-    color: var(--we-pmx-ink-2);
-    font-size: 12px;
-    line-height: 1.45;
-  }
   .we-thinking-ctl {
     display: flex;
     align-items: center;
@@ -3051,10 +3039,6 @@ const CSS_PRISMUX = `
     border-color: rgba(239, 68, 68, 0.4);
     background: rgba(239, 68, 68, 0.14);
     color: #fca5a5;
-  }
-  .we-picker__section.is-beta-locked > .we-thinking-lock-banner + .we-pmx-subgroup {
-    padding-top: 0;
-    border-top: 0;
   }
   .we-picker__section.is-beta-locked .we-pmx-subgroup,
   .we-picker__section.is-beta-locked .we-picker__ctl,
@@ -3612,12 +3596,6 @@ const CSS_PRISMUX = `
   }
   .we-thinking-dropzone-title { font-size: 12px; }
   .we-thinking-dropzone-hint { font-size: 11px; }
-  .we-thinking-lock-banner {
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 11.5px;
-    gap: 6px;
-  }
   .we-thinking-seg {
     padding: 2px;
     gap: 2px;

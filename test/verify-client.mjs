@@ -1930,6 +1930,69 @@ setTimeout(async () => {
     obsBtn.props.onClick();
     assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet', '主题基底选择仍生效');
     findBaseBtn(renderPicker(), '纯净官方').props.onClick();
+    // ── 思考态动图：默认大肥鱼也可调展示尺寸；细调与像素锐利收进“高级”折叠区 ──
+    {
+      const currentTheme = renderPicker();
+      const currentText = JSON.stringify(currentTheme);
+      assert.ok(currentText.includes('默认大肥鱼 · 36px'), '默认大肥鱼显示当前尺寸状态');
+      const findThinkingBtn = (root, label) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && String(node.props?.className || '').includes('we-thinking-seg-btn')
+              && JSON.stringify(node.children || []).includes(label)) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        return hit;
+      };
+      const findThinkingPart = (root, cls) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (String(node.props?.className || '').includes(cls)) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        return hit;
+      };
+      const size44 = findThinkingBtn(currentTheme, '醒目 44px');
+      assert.ok(size44 && size44.props.disabled !== true && !String(size44.props.className).includes('is-locked'),
+        '默认大肥鱼档位的展示尺寸预设必须可点，不再锁成死控件');
+      size44.props.onClick();
+      const sizedDefault = renderPicker();
+      const sizedDefaultText = JSON.stringify(sizedDefault);
+      assert.ok(sizedDefaultText.includes('默认大肥鱼 · 44px'), '默认大肥鱼选 44px 后状态与实时注入尺寸同步到 44px');
+      assert.ok(String(findThinkingBtn(sizedDefault, '醒目 44px').props.className).includes('is-active'),
+        '默认大肥鱼的 44px 预设必须成为激活态');
+      findThinkingBtn(sizedDefault, '推荐 36px').props.onClick();
+      assert.ok(JSON.stringify(renderPicker()).includes('默认大肥鱼 · 36px'), '默认大肥鱼可恢复 36px 推荐尺寸');
+      const advanced = findThinkingPart(currentTheme, 'we-thinking-adv');
+      assert.ok(advanced && advanced.type === 'details' && advanced.props.open !== true,
+        '思考态动图必须有默认收起的高级折叠区');
+      const advancedText = JSON.stringify(advanced);
+      assert.ok(advancedText.includes('尺寸微调') && advancedText.includes('像素锐利模式'),
+        '尺寸微调与像素锐利模式必须收进“思考态动图-高级”');
+      const crispRow = findThinkingPart(currentTheme, 'we-thinking-crisp-row');
+      assert.ok(crispRow && String(crispRow.props.className).includes('is-locked')
+        && !currentText.includes('"key":"thinking-pixel-crisp"'),
+        '默认大肥鱼只解锁尺寸，像素锐利仍只属于自定义动图');
+      assert.ok(!currentText.includes('当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸')
+        && !currentText.includes('导入后将自动解锁动图尺寸与像素锐利选项')
+        && !currentText.includes('we-thinking-lock-banner'),
+        '默认大肥鱼档位不得再出现旧的尺寸锁定/未导入警告横幅');
+      findThinkingBtn(currentTheme, '官方原生').props.onClick();
+      const nativeTree = renderPicker();
+      const nativeText = JSON.stringify(nativeTree);
+      assert.ok(nativeText.includes('官方原生') && !nativeText.includes('we-thinking-lock-banner')
+        && !nativeText.includes('当前使用 DSH 官方原生思考态'),
+        '官方原生只以来源选中态和禁用控件表达，不再重复显示整卡警告横幅');
+      const nativeSize = findThinkingBtn(nativeTree, '精致 28px');
+      assert.ok(nativeSize && nativeSize.props.disabled === true && String(nativeSize.props.className).includes('is-locked'),
+        '官方原生仍锁定展示尺寸');
+      findThinkingBtn(nativeTree, '默认大肥鱼').props.onClick();
+      assert.ok(JSON.stringify(renderPicker()).includes('默认大肥鱼 · 36px'), '测试后恢复默认大肥鱼 36px');
+    }
     // ── 新 Beta：原 Beta 拓展与透镜追光；旧内圆玻璃主控/主题基底不再出现 ──
     setAppearanceSubTab('beta');
     tree = renderPicker();

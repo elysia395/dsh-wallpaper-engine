@@ -478,8 +478,10 @@ function ThinkingIndicatorCard(props) {
   const sourceMode = !enabled
     ? "official"
     : (sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default");
-  const customUnlocked = sourceMode === "custom";
-  const customLocked = !customUnlocked;
+  // 图形类来源（默认大肥鱼 / 自定义动图）都可以调展示尺寸；只有回到官方原生、
+  // 根本没有注入图标时才锁尺寸。像素锐利仍只属于自定义像素动图。
+  const sizeLocked = sourceMode === "official";
+  const crispLocked = sourceMode !== "custom";
   const sizePx = Math.max(28, Math.min(48, Number(sel.thinkingIndicatorSize) || 36));
   const crisp = sel.thinkingIndicatorPixelCrisp === true;
   const previewSrc = sourceMode === "custom" ? thinkingAssetUrl(sel.thinkingIndicatorFile) : thinkingDefaultUrl();
@@ -609,16 +611,6 @@ function ThinkingIndicatorCard(props) {
         },
       }),
     ),
-    // 条件封禁横幅（官方原生 / 未导入 / 默认大肥鱼态提示）
-    customLocked && React.createElement("div", { className: "we-thinking-lock-banner", role: "note" },
-      lockBadge(),
-      React.createElement("span", null,
-        sourceMode === "official"
-          ? weT("当前使用 DSH 官方原生思考态（零 DOM 注入）；切至「默认大肥鱼」或「自定义动图」即可启用。")
-          : (!hasAsset
-            ? weT("未导入自定义 GIF，请先上传；导入后将自动解锁动图尺寸与像素锐利选项。")
-            : weT("当前展示「默认大肥鱼」，切换为「自定义动图」即可解锁动图尺寸与像素锐利选项。"))),
-    ),
     // 展示来源（三态：官方原生 | 默认大肥鱼 | 自定义动图）
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-thinking-ctl" },
       ctlText(weT("展示来源")),
@@ -645,41 +637,47 @@ function ThinkingIndicatorCard(props) {
         }, !hasAsset && lockBadge(), weT("自定义动图")),
       ),
     ),
-    // 展示尺寸（条件封禁：导入并切到自定义动图后解锁）
+    // 展示尺寸（默认大肥鱼与自定义动图都可调；仅官方原生锁定）
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap we-thinking-ctl" },
       ctlText(weT("展示尺寸")),
       React.createElement("div", { className: "we-thinking-seg" },
         THINKING_SIZE_PRESETS.map((p) => React.createElement("button", {
           key: p.px, type: "button",
           className: "we-thinking-seg-btn"
-            + (!customLocked && sizePx === p.px ? " is-active" : "")
-            + (customLocked ? " is-locked" : ""),
-          disabled: customLocked || busy,
-          onClick: () => !customLocked && onSize(p.px),
-        }, customLocked && lockBadge(), compact ? (p.px + "px") : p.label)),
+            + (!sizeLocked && sizePx === p.px ? " is-active" : "")
+            + (sizeLocked ? " is-locked" : ""),
+          disabled: sizeLocked || busy,
+          onClick: () => !sizeLocked && onSize(p.px),
+        }, sizeLocked && lockBadge(), compact ? (p.px + "px") : p.label)),
       ),
     ),
-    // 尺寸微调（只淡滑轨、不暗化左侧标签，右端数值精确右对齐）
-    React.createElement("div", { className: "we-thinking-slider-wrap" + (customLocked ? " is-locked" : "") },
-      SliderRow(weT("尺寸微调"), 28, 48, 2, sizePx, customLocked ? () => {} : onSize, "px", "thinking-size", {
-        disabled: customLocked || busy,
-      }),
-      customLocked && React.createElement("span", { className: "we-thinking-slider-lock" },
-        lockBadge(), String(sizePx) + "px"),
-    ),
-    // 像素锐利模式（始终可见，条件封禁态展示锁标开关，严格右对齐）
-    React.createElement("div", { className: "we-thinking-crisp-row" + (customLocked ? " is-locked" : "") },
-      React.createElement("div", { className: "we-picker__ctl-text" },
-        React.createElement("span", { className: "we-picker__ctl-label" }, weT("像素锐利模式")),
-        React.createElement("span", { className: "we-picker__hint" },
-          !hasAsset
-            ? weT("未导入自定义 GIF，请先上传；≤ 64px 像素风小人导入后将自动开启")
-            : weT("≤ 64px 像素风小人自动开启，保持清晰像素边缘不糊化")),
+    // 高级：细粒度尺寸微调与像素锐利仍收在独立折叠区，默认收起。
+    React.createElement("details", { className: "we-picker__adv-fold we-thinking-adv", key: "thinking-advanced-fold" },
+      React.createElement("summary", null, weT("高级")),
+      React.createElement("div", { className: "we-picker__adv-fold-body" },
+        // 尺寸微调（只淡滑轨、不暗化左侧标签，右端数值精确右对齐）
+        React.createElement("div", { className: "we-thinking-slider-wrap" + (sizeLocked ? " is-locked" : "") },
+          SliderRow(weT("尺寸微调"), 28, 48, 2, sizePx, sizeLocked ? () => {} : onSize, "px", "thinking-size", {
+            disabled: sizeLocked || busy,
+          }),
+          sizeLocked && React.createElement("span", { className: "we-thinking-slider-lock" },
+            lockBadge(), String(sizePx) + "px"),
+        ),
+        // 像素锐利模式：仅自定义动图可用；默认大肥鱼使用平滑缩放。
+        React.createElement("div", { className: "we-thinking-crisp-row" + (crispLocked ? " is-locked" : "") },
+          React.createElement("div", { className: "we-picker__ctl-text" },
+            React.createElement("span", { className: "we-picker__ctl-label" }, weT("像素锐利模式")),
+            React.createElement("span", { className: "we-picker__hint" },
+              crispLocked
+                ? weT("像素锐利模式仅用于自定义动图；默认大肥鱼使用平滑缩放")
+                : weT("≤ 64px 像素风小人自动开启，保持清晰像素边缘不糊化")),
+          ),
+          crispLocked
+            ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
+                React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
+            : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
+        ),
       ),
-      customLocked
-        ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
-            React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
-        : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
     ),
     okMsg && React.createElement("div", { className: "we-picker__hint", role: "status" }, okMsg),
     errMsg && React.createElement("div", { className: "we-picker__hint", role: "alert", style: { color: "#ef4444" } }, errMsg),
