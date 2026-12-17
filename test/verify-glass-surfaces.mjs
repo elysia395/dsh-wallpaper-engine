@@ -2740,7 +2740,10 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       roObserved: () => roObserved.slice(), roUnobserved: () => roUnobserved.slice(),
       roDisconnected: () => roDisconnected,
       listenerCount: (name) => (listeners.get(name) || []).length,
-      dispatch: (name) => { for (const cb of listeners.get(name) || []) cb(); },
+      dispatch: (name, target) => {
+        const event = { type: name, target: target === undefined ? el : target };
+        for (const cb of listeners.get(name) || []) cb(event);
+      },
       sync: (patch) => { Object.assign(selection, patch); mod.syncGlassSurfaces(selection); },
       dispose: mod.disposeGlassSurfaces,
     };
@@ -3074,7 +3077,10 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
   //   c  单孤立事件只有 leading 一轮，不残留尾随定时器；
   //   d  moving 逐帧 follow 仍逐帧（不走合并入口），既有 followFrames<600 守卫仍在；
   //   e  observed 只做差异 observe/unobserve；隐藏 / dispose 清掉合并定时器；
-  //   f  监听只在 state 建立时注册一次。
+  //   f  监听只在 state 建立时注册一次；
+  //   g  相关性过滤（事件 target↔record target 祖先/后代或装饰根子树）：无关宿主动画刷新 0 次、
+  //      空闲不再被拉起；面本身/面后代/面祖先（frame grid 过渡）事件仍触发并进入 moving 跟随；
+  //      相关事件风暴仍 ≤2 轮/秒（1s 内 ≤3 轮）；无关事件已存在空态跳过。
   console.log('\n㉛ #532 S3-1 玻璃动画事件 500ms 合并 / observed 差异增删');
   {
     const animGlassSrc = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-surfaces.js'), 'utf8');
@@ -3126,10 +3132,10 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
         if (t === 500) afterTrailingImmediate = app.rafCount() - base !== before ? 1 : 0;
         if (t === 990) mid = app.rafCount() - base;
       }
-      check('㉛g 1s 密集动画事件流：窗口内不逐事件刷新（t=990 时仅 2 轮）',
+      check('㉛g 1s 密集相关动画事件流：窗口内不逐事件刷新（t=990 时仅 2 轮）',
         mid === 2, 't=990 轮次=' + mid);
       app.clock.advance(10); // 到 t=1000，尾随到点
-      check('㉛h 1s 密集事件流总刷新 ≤3 次（t=0 首轮 + t=500 尾随 + t=1000 尾随），硬上限 1 轮/500ms',
+      check('㉛h 1s 密集相关事件流总刷新 ≤3 次（t=0 首轮 + t=500 尾随 + t=1000 尾随），硬上限 1 轮/500ms',
         app.rafCount() - base === 3, '轮次=' + (app.rafCount() - base));
       check('㉛i 尾随补刷后窗口内事件不触发立即刷新（t=500 那一轮之后仍受同一 500ms 窗口约束）',
         afterTrailingImmediate === 0, 'immediate=' + afterTrailingImmediate);
@@ -3143,6 +3149,89 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       check('㉛j 孤立事件只有一轮 leading，没有多余尾随刷新',
         app.rafCount() - base === 1 && app.timers() === 0,
         '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+    }
+
+    // c2. 相关性过滤：只有与玻璃面相关（或落在装饰根子树内）的动画/过渡事件才进入合并入口。
+    //     无关宿主的 hover / 淡入 / 脉冲（哪怕孤立、相隔 >500ms）刷新 0 次；
+    //     面本身、面后代、面祖先（frame / 侧栏 grid 过渡）仍触发；空态（records 空且无 root）跳过。
+    {
+      check('㉛v 相关性过滤源：weAnimationEventRelevant 同时检查 record target（含 disabled）与装饰根，入口带空态跳过',
+        /function weAnimationEventRelevant\(state, target\) \{/.test(animGlassSrc)
+        && /state\.records\.has\(el\) \|\| el === state\.root/.test(animGlassSrc)
+        && /for \(const surface of state\.records\.keys\(\)\)/.test(animGlassSrc)
+        && /if \(state\.records\.size === 0 && !state\.root\) return;/.test(animGlassSrc)
+        && /if \(!weAnimationEventRelevant\(state, event && event\.target\)\) return;/.test(animGlassSrc));
+
+      // 无关子树上的四类事件：故意相隔 700ms（>500ms 窗口）⇒ 旧逻辑/无过滤时每事件都会刷新一轮。
+      const unrelatedApp = animApp();
+      const unrelatedRoot = { nodeType: 1, parentElement: null };
+      const unrelatedChild = { nodeType: 1, parentElement: unrelatedRoot };
+      for (let i = 0; i < ANIM_EVENTS.length; i += 1) {
+        if (i > 0) unrelatedApp.app.clock.advance(700);
+        unrelatedApp.app.dispatch(ANIM_EVENTS[i], i % 2 ? unrelatedChild : unrelatedRoot);
+      }
+      unrelatedApp.app.clock.advance(1000);
+      check('㉛w 无关子树上的四类动画事件（孤立且相隔 >500ms）刷新 0 次、无定时器（空闲不再被无关动画拉起）',
+        unrelatedApp.app.rafCount() - unrelatedApp.base === 0 && unrelatedApp.app.timers() === 0,
+        '轮次=' + (unrelatedApp.app.rafCount() - unrelatedApp.base) + ' timers=' + unrelatedApp.app.timers());
+
+      // 空态：首轮前没有任何面（records 空）且无装饰根 ⇒ 事件直接跳过；但初始化与首次 sync 不能坏。
+      const emptyApp = runSurfaces(SURF_SRC, { clock: true });
+      const originalQuery = emptyApp.doc.querySelector;
+      const originalQueryAll = emptyApp.doc.querySelectorAll;
+      emptyApp.doc.querySelector = () => null;
+      emptyApp.doc.querySelectorAll = () => [];
+      emptyApp.sync({});
+      const emptyBase = emptyApp.rafCount();
+      emptyApp.dispatch('animationstart', emptyApp.el);
+      check('㉛x 面集合为空（records 空且无 root）时动画事件跳过，初始化与 status() 不炸',
+        emptyApp.rafCount() - emptyBase === 0 && emptyApp.timers() === 0 && emptyApp.status().length === 0,
+        '轮次=' + (emptyApp.rafCount() - emptyBase) + ' status=' + emptyApp.status().length);
+      emptyApp.doc.querySelector = originalQuery;
+      emptyApp.doc.querySelectorAll = originalQueryAll;
+      emptyApp.sync({ extraGlassSelectors: '#plugin-card' });
+      const firstSyncBase = emptyApp.rafCount();
+      emptyApp.dispatch('animationstart', emptyApp.el);
+      check('㉛x2 候选恢复后的首次 sync 正常建立面，相关事件立即一轮刷新',
+        emptyApp.status().some((x) => x && x.id === 'extra') && emptyApp.rafCount() - firstSyncBase === 1,
+        'status=' + JSON.stringify(emptyApp.status()) + ' 轮次=' + (emptyApp.rafCount() - firstSyncBase));
+
+      // 面本身 / 面后代的事件仍触发（各即时一轮）。
+      const selfApp = animApp();
+      selfApp.app.dispatch('animationstart', selfApp.app.el);
+      check('㉛y 面本身的事件仍触发（即时一轮）',
+        selfApp.app.rafCount() - selfApp.base === 1, '轮次=' + (selfApp.app.rafCount() - selfApp.base));
+      const descApp = animApp();
+      const desc = { nodeType: 1, parentElement: descApp.app.el };
+      descApp.app.dispatch('transitionrun', desc);
+      check('㉛y2 面后代的事件仍触发（即时一轮）',
+        descApp.app.rafCount() - descApp.base === 1, '轮次=' + (descApp.app.rafCount() - descApp.base));
+
+      // 面祖先（frame / 侧栏 grid 过渡）：target 是 record target 的祖先 ⇒ 仍立即一轮并进入 moving 跟随。
+      const frameApp = animApp();
+      frameApp.app.el.parentElement = frameApp.app.body;
+      frameApp.app.sync({ extraGlassSelectors: '#plugin-card' });
+      let frameAnimCalls = 0;
+      const frameRunning = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+      frameApp.app.el.getAnimations = () => { frameAnimCalls += 1; return frameAnimCalls <= 6 ? frameRunning : []; };
+      const frameBase = frameApp.app.rafCount();
+      frameApp.app.dispatch('transitionrun', frameApp.app.body);
+      check('㉛z 面祖先（frame / 侧栏 grid 过渡）的事件仍立即一轮并进入 moving 逐帧跟随',
+        frameApp.app.rafCount() - frameBase === 4 && frameApp.app.timers() === 0,
+        '轮次=' + (frameApp.app.rafCount() - frameBase) + ' timers=' + frameApp.app.timers());
+
+      // 负对照：去掉相关性判断后，同一无关子树的四类孤立事件会逐事件刷新 ⇒ ㉛w 有牙。
+      const noRelevanceSrc = SURF_SRC.replace('      if (!weAnimationEventRelevant(state, event && event.target)) return;\n', '');
+      const unguarded = runSurfaces(noRelevanceSrc, { clock: true });
+      unguarded.sync({ extraGlassSelectors: '#plugin-card' });
+      const unguardedBase = unguarded.rafCount();
+      for (let i = 0; i < ANIM_EVENTS.length; i += 1) {
+        if (i > 0) unguarded.clock.advance(700);
+        unguarded.dispatch(ANIM_EVENTS[i], i % 2 ? unrelatedChild : unrelatedRoot);
+      }
+      check('negative control: 去掉相关性过滤后无关子树孤立事件会刷新（逐事件）⇒ ㉛w 判据不是恒真',
+        noRelevanceSrc !== SURF_SRC && unguarded.rafCount() - unguardedBase > 0,
+        '轮次=' + (unguarded.rafCount() - unguardedBase));
     }
 
     // d. moving 逐帧 follow 不受合并窗口限制：动画 running 期间每轮 refresh 续下一帧。

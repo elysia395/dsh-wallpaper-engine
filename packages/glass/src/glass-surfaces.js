@@ -48,11 +48,12 @@ const WE_VISIBLE_GATE_MS = 1500;
 // 闸内那一轮的延迟上限：requestIdleCallback 拿不到空闲就按这个超时兜底，
 // 再由窗口结束时的定时器（WE_VISIBLE_GATE_MS）补最后一个保险。
 const WE_VISIBLE_IDLE_MS = 500;
-// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）的合并窗口。
-// 这些事件全局 capture 监听，宿主里大量与玻璃面无关的过渡（消息淡入、悬停反馈）都会触发；
-// 每个事件都排一轮表面刷新（沿候选面祖先链量几何）会把挂机时的刷新频率抬到次/秒量级。
-// 窗口内首个事件仍立即排一轮（下一帧 refresh 能读到 getAnimations 的 running ⇒ 进入
-// moving 逐帧跟随，不牺牲侧栏开合等实时效果）；窗口内重复事件只留一个尾随定时器，
+// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）的合并入口。
+// 只接受**与玻璃面相关**的事件（见 weAnimationEventRelevant）：事件 target 与任一 record
+// target 构成祖先/后代关系（含面本身；面祖先上的 frame 过渡也算），或落在装饰根子树内。
+// 预期效果：无关宿主动画（消息淡入、悬停反馈、脉冲）刷新 0 次，空闲不再被它们拉起；
+// 相关孤立事件（如侧栏开合过渡）即时一轮并进入 moving 逐帧跟随（不牺牲实时效果）；
+// 相关事件风暴合并到最多 2 轮/秒（1 轮/500ms）：窗口内重复事件只留一个尾随定时器，
 // 到窗口结束合并补一轮（与已有 frame / timer 去重）。跟随循环的续帧不走这个入口。
 const WE_ANIMATION_COALESCE_MS = 500;
 // 无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
@@ -232,6 +233,25 @@ function weSurfaceRightFront(open) {
   if (fullscreen.length === 1) return fullscreen[0];
   if (!fullscreen.length && open.length === 1) return open[0];
   return null;
+}
+
+/**
+ * 动画 / 过渡事件是否与玻璃面相关（以事件 target 为锚）。
+ * 相关 = target 与任一 record target（state.records 的键，含 disabled 面，不按 enabled 过滤）
+ * 构成祖先/后代关系（target 是面的后代、target 就是面、面是 target 的祖先），
+ * 或 target 落在装饰根（state.root / plate）子树内（装饰根自身动画也要刷新）。
+ * 侧栏开合时宿主在 frame（面的祖先）上过渡 grid 列宽 ⇒ 算相关、立即一轮并进入 moving 跟随。
+ * 其余宿主子树上的 hover / 淡入 / 脉冲一律忽略（空闲时不再被无关动画拉起刷新）。
+ */
+function weAnimationEventRelevant(state, target) {
+  if (!target) return false;
+  for (let el = target; el; el = el.parentElement) {
+    if (state.records.has(el) || el === state.root) return true;
+  }
+  for (const surface of state.records.keys()) {
+    for (let el = surface.parentElement; el; el = el.parentElement) if (el === target) return true;
+  }
+  return false;
 }
 
 function weSurfaceCandidates(state) {
@@ -660,14 +680,18 @@ function syncGlassSurfacesCore(selection) {
       }
       state.frame = win.requestAnimationFrame(() => { state.frame = null; weSurfaceRefresh(state); });
     };
-    // 动画 / 过渡事件入口：500ms 合并窗口（见 WE_ANIMATION_COALESCE_MS）。
-    // · 窗口外（含首次）⇒ 立即走 schedule()：下一帧 refresh 能读到 getAnimations 的
+    // 动画 / 过渡事件入口：先按相关性过滤（见 weAnimationEventRelevant），再做 500ms 合并。
+    // 无关宿主元素（hover / 淡入 / 脉冲）的动画事件直接忽略 ⇒ 空闲刷新 0 次；
+    // 首轮前还没有任何面与装饰根（records 空且无 root）时也跳过，避免空刷新。
+    // · 相关、窗口外（含首次）⇒ 立即走 schedule()：下一帧 refresh 能读到 getAnimations 的
     //   running，进而进入 moving 逐帧跟随（侧栏开合等实时效果不降级）。
-    // · 窗口内重复事件 ⇒ 不逐个排轮，只留一个尾随定时器；到窗口结束合并补一轮，
-    //   并把它作为下一个窗口的起点（持续事件流最多每 500ms 一轮）。
-    // 单个孤立事件没有窗口内重复 ⇒ 不会多出尾随刷新；跟随循环的续帧走 schedule()，不经过这里。
-    state.scheduleAnimation = () => {
+    // · 相关、窗口内重复 ⇒ 不逐个排轮，只留一个尾随定时器；到窗口结束合并补一轮，
+    //   并把它作为下一个窗口的起点（相关事件风暴最多 2 轮/秒）。
+    // 单个孤立相关事件没有窗口内重复 ⇒ 不会多出尾随刷新；跟随循环的续帧走 schedule()，不经过这里。
+    state.scheduleAnimation = (event) => {
       if (state !== weSurfaceRuntime || state.doc.hidden) return;
+      if (state.records.size === 0 && !state.root) return;
+      if (!weAnimationEventRelevant(state, event && event.target)) return;
       const now = nowMs();
       const since = now - state.lastAnimationScheduleAt;
       if (since < WE_ANIMATION_COALESCE_MS) {
