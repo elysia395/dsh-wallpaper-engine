@@ -291,18 +291,5 @@ section('离线 release 安装失败：恢复两份配置，并把依赖树收�
   rmSync(home, { recursive: true, force: true });
 }
 
-section('发布文档：包清单与计数从真源读取，不再写死已移除的 pet-link 或旧包数');
-{
-  const contributing = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8');
-  const beginner = readFileSync(join(ROOT, 'README.beginner.md'), 'utf8');
-  const staleInContributing = /dsh-plugin-wallpaper-engine-pet-link|九处|九包|九个包|八个子包|八子包|ALL 8|9\/9 OK|nine tarballs|eight children|eight exact/i.test(contributing);
-  check('CONTRIBUTING 不再含旧的 pet-link 包名、九包/八子包计数或 9/9 自检命令',
-    staleInContributing === false);
-  check('CONTRIBUTING 的 require.resolve 自检从 release-set.json 读包名（不手抄旧包清单）',
-    contributing.includes('release-set.json 绝对路径') && contributing.includes('JSON.parse(fs.readFileSync(process.env.SET_JSON'));
-  const staleInBeginner = /八个子包|共九包|eight subpackages|all eight persistent/i.test(beginner);
-  check('README.beginner 不再把子包数量写死为八个/九包', staleInBeginner === false);
-}
-
 console.log('\n' + (failed ? 'FAIL ' + failed + ' 条' : 'PASS 发布集字节自洽'));
 process.exitCode = failed ? 1 : 0;

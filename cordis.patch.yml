@@ -1,6 +1,6 @@
 # dsh-plugin-wallpaper-engine bundle patch.
 #
-# Applied over the dsh-web-app layer. This bundle contributes TEN host rows:
+# Applied over the dsh-web-app layer. This bundle contributes these host rows:
 #   - four owned by the main package: the plugin that scans Wallpaper Engine and
 #     serves its media, the `about-notice` component row that owns the About tab's
 #     two routes, the `mascot-avatar` component row that owns the mascot image +
