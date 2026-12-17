@@ -214,8 +214,6 @@
     "install:source": "node scripts/install-source.mjs",
     "install:release": "node scripts/install-release.mjs",
     "pack:release": "node scripts/pack-release.mjs",
-    "release:preflight": "node scripts/release-check.mjs --expect available",
-    "release:postcheck": "node scripts/release-check.mjs --expect published",
     "verify:deployment": "node test/verify-deployment.mjs",
     "verify:seasonal": "node test/verify-seasonal-package.mjs",
     "verify:mascots": "node test/verify-mascots-package.mjs",

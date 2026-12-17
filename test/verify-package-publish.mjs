@@ -343,7 +343,7 @@ section('⑦ 安装期不得跑任何仓库脚本（无构建钩子 + 不引用�
     'verify:bridge:strict',
     'verify:seasonal', 'verify:mascots',
     // Explicit checkout commands, not npm lifecycle hooks; release staging removes scripts.
-    'install:source', 'install:release', 'pack:release', 'release:preflight', 'release:postcheck', 'verify:deployment',
+    'install:source', 'install:release', 'pack:release', 'verify:deployment',
     // 静态门禁（ESLint / tsc 棘轮）：只在仓库里跑，工具与基线夹具都不随包发布。
     // `lint`/`typecheck` 不在此列是**不需要**：它们的命令里没有未随包路径（判据只看真引用）。
     'verify:static'];

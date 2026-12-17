@@ -55,7 +55,6 @@ export function packRelease(options = {}, run = runTool) {
   for (const pkg of packages) if (!existsSync(join(dir, pkg.file))) throw new Error('Missing tarball: ' + pkg.file);
   writeFileSync(join(dir, 'release-set.json'), JSON.stringify({ packages, publishOrder: packages.map((p) => p.file) }, null, 2) + '\n');
   console.log('Release set prepared (not published): ' + dir);
-  console.log('Next: npm run release:preflight -- --set "' + dir + '"');
   return { dir, manifest, packages };
 }
 

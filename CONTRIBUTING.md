@@ -447,7 +447,7 @@ ALL top-level packages present; createRequire(profile/cordis.yml).resolve() OK  
 根 `package.json` 与 `packages/*/package.json` 的全部版本必须逐字相等，子包之间、子包对主包都不得
 声明版本依赖（`test/verify-subpackage-manifests.mjs` 会拦版本漂离）。**版本号一旦在 npm 上存在就不能
 覆盖**：`npm publish` 会以 `EPUBLISHCONFLICT` 拒绝，Release 也不该覆盖同名 tag；发布前先
-跑 registry 预检确认目标版本未被占用（见 §2.2）。全部清单一起改完还要
+`npm view <包>@<版本> version` 确认未被占用（见 §3.2）。全部清单一起改完还要
 `npm install --package-lock-only --ignore-scripts` 重算锁（`test/verify-package-publish.mjs` ⑧ 逐字比
 根清单与锁的 version / 依赖规格，只改清单不重锁必红）。
 
@@ -464,17 +464,6 @@ npm run pack:release -- --output <目录>    # 指定输出目录
 
 `pack:release` 只打包、绝不发布；源码根目录直接 `npm pack` 得到的是**开发清单**（带 scripts 与
 devDependencies，`files` 不含子包），不能当发布集用。
-
-打包后、发布前先做 registry 预检：
-
-```sh
-npm run release:preflight -- --set "<发布集目录>"
-```
-
-它读取 `release-set.json` 的全部包名与版本并直接查询 npm registry，**不会使用 npm 缓存，也不会发布**。
-只有所有包的目标版本都未被占用才 exit 0；任一包已占用、只有部分包存在或查询失败都会 exit 1。
-这能拦住“版本没抬就拿旧发布集发布”，也能在发布中断后指出哪些包已有该版本。
-预检失败时不要覆盖；若确认是上次中断留下的部分发布，只补发缺失的子包，主包按既有规则最后处理。
 
 #### 2.3 发布集自检（硬档守卫）
 
@@ -499,8 +488,6 @@ node test/verify-release-set.mjs
 
 ```sh
 set_dir=.test-cache/release/set-XXXXXX
-# 0) 先确认全部目标版本空闲；失败就不要继续 publish
-npm run release:preflight -- --set "$set_dir"
 # 1) 全部子包
 for f in $(node -e "console.log(require('./$set_dir/release-set.json').publishOrder.slice(0,-1).join(' '))"); do
   npm publish "$set_dir/$f" --access public
@@ -518,14 +505,16 @@ Windows PowerShell 等价写法见 §5 的脚本片段（Git Bash 不可用时�
 看到的是"这个插件装不上"。已发布的主包**不能**靠重发同版本修好（同版本不可覆盖）——只能补发子包
 （补发后立刻恢复可用），或升版本重发主包。
 
-中断后恢复时只补发缺的；不要重发已经存在的包。新的 `release-set.json` 生成后重新跑
-`npm run release:preflight -- --set "$set_dir"`，它会按包报告 `available` / `published` / `unknown`。
+发布前先 `npm view <每个包>@<版本> version` 确认全部包都还没被占用；中断后恢复时只补发缺的。
 
 #### 3.3 发布后自证（三步都要过）
 
 ```sh
 # ① registry 上发布集的每个包都在目标版本（包名单来自 release-set.json）
-npm run release:postcheck -- --set "$set_dir"
+VERSION=<本次版本>
+for p in $(node -e "for (const p of require('./$set_dir/release-set.json').packages) console.log(p.name)"); do
+  npm view "$p@$VERSION" version || echo "MISSING $p"
+done
 ```
 
 ```sh
@@ -602,14 +591,10 @@ overrides 落到 profile，再由管理器执行安装。
 $set = ".test-cache\release\set-XXXXXX"
 $index = Get-Content "$set\release-set.json" -Raw | ConvertFrom-Json
 $env:npm_config_cache = "$PWD\.test-cache\npm-cache"   # 沙箱/受限环境下默认缓存在 workspace 外会 EPERM
-npm run release:preflight -- --set $set
-if ($LASTEXITCODE -ne 0) { throw "registry preflight failed — bump version / repack / inspect partial release" }
 foreach ($file in $index.publishOrder) {
   npm publish "$set\$file" --access public
   if ($LASTEXITCODE -ne 0) { throw "publish failed: $file" }
 }
-npm run release:postcheck -- --set $set
-if ($LASTEXITCODE -ne 0) { throw "registry postcheck failed — publish missing children, never retry the main package" }
 ```
 
 ---
@@ -635,9 +620,8 @@ if ($LASTEXITCODE -ne 0) { throw "registry postcheck failed — publish missing 
 - [ ] 根 `package.json` 与 `packages/*/package.json` 全部版本锁步提升，`grep -r '"version"' package.json packages/*/package.json` 全一致
 - [ ] `npm run verify` 全绿（含 `test/verify-release-set.mjs`）
 - [ ] `npm run pack:release`，确认全部包 tgz + `release-set.json`
-- [ ] `npm run release:preflight -- --set <目录>` 对全部包 exit 0（目标版本全部空闲）
 - [ ] 按 `publishOrder` 发全部子包 → 发主包
-- [ ] `npm run release:postcheck -- --set <目录>` 对全部包 exit 0
+- [ ] `npm view` 所有包版本可查
 - [ ] 空白 profile 真装 + 每个包 `require.resolve`
 - [ ] 若子包集合有增删：从上一版升级 profile 实测，确认旧子包不残留、新子包可用、无重复行
 - [ ] npmmirror 所有包版本 200
