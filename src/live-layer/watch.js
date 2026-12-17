@@ -21,6 +21,42 @@ let liveWatch = null; // { frame, wid, timer, startedAt, hardAt, budget, firstFr
 let liveTransferRetryTimer = 0;
 const liveTransferAttempts = new Map(); // wid -> 传输类软失败的次数（成功即清零）
 
+// ── #532 S3-2：tick 日志的「变化时 + 5s 聚合」──────────────────────────────
+// 旧行为：verbose 档下每秒一条 tick ⇒ 每条一个 /diag 像素请求（3600/h）。
+// 新行为：任意两条 tick 记录至少间隔 5s（1h 上限 720 条）。窗口内出现「有意义
+// 状态变化」（playing/hold/hidden/focus/alive/first/held/softRender）时，窗口一满
+// 立即记一条带最新值的行（changed=true），否则记稳定聚合行；两者都附加 (+N)
+// = 本窗口内被合并的拍数。fps / running / served / load / stall 这类每拍都在动
+// 的读数不进变化键 —— 它们只会被展示成当前值，不会自己触发立即记录。
+const LIVE_TICK_LOG_PERIOD_MS = 5000;
+function liveTickLogKey(brief, alive, first, held, soft) {
+  return String(brief || "") + "\u0001alive=" + (alive ? 1 : 0)
+    + " first=" + (first ? 1 : 0) + " held=" + (held ? 1 : 0) + " soft=" + (soft ? 1 : 0);
+}
+// 纯函数：喂入上一条状态、当前时刻与当前变化键，返回是否该发、是否含状态变化、
+// 被合并的拍数与下一状态（挂在 watch.tickLog 上；stopLiveWatch 置空 liveWatch 即丢）。
+function liveTickLogStep(state, now, key) {
+  const s = state && typeof state === "object" && state.at > 0
+    ? state : { at: 0, key: "", suppressed: 0, pendingChange: false };
+  if (!s.at) {
+    return { emit: true, changed: false, suppressed: 0, state: { at: now, key, suppressed: 0, pendingChange: false } };
+  }
+  const gap = now - s.at;
+  if (gap >= 0 && gap < LIVE_TICK_LOG_PERIOD_MS) {
+    return {
+      emit: false, changed: false, suppressed: 0,
+      state: {
+        at: s.at, key: s.key, suppressed: s.suppressed + 1,
+        pendingChange: s.pendingChange || key !== s.key,
+      },
+    };
+  }
+  return {
+    emit: true, changed: s.pendingChange || key !== s.key, suppressed: s.suppressed,
+    state: { at: now, key, suppressed: 0, pendingChange: false },
+  };
+}
+
 // ── UI 受压时给实时渲染页降帧──────────────────────────────────────────
 // 现场：大 dsh-context 页 + Scene 60fps + 液态玻璃 ⇒ 每次切页整窗卡 ~10s；
 // 流式输出期间主线程出现 1.2s+ 停顿，宿主心跳告警「页面主线程可能卡死」，换视频壁纸即消失。
@@ -373,6 +409,7 @@ function startLiveWatch(frame, wid) {
     payloadPrev: 0, payloadGrew: false, payloadPolling: false,
     loadingTicks: 0,
     firstFrame: false, stall: 0, resumed: false, heldPaused: 0, rearmed: false,
+    tickLog: { at: 0, key: "", suppressed: 0, pendingChange: false }, // #532 S3-2：tick 日志聚合态
   };
   liveLog("watch-start", "wid=" + watch.wid + " 预算=" + watch.budget + "ms " + liveStateBrief());
   armLiveGuardLongTasks();
@@ -417,12 +454,24 @@ function startLiveWatch(frame, wid) {
     }
     // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
     // （stall / 首帧 / 失联）照旧跑，只是不上报 —— 前台切回时 onVisible 会重置窗口。
+    // #532 S3-2：可见期也不再每秒一条 —— 任意两条至少间隔 5s，窗口内出现有意义
+    // 状态变化（playing/hold/hidden/focus/alive/first/held）时，窗口一满立即记一条
+    // 带最新值的行；被合并的拍数记成 (+N)。fps / running / served / load / stall
+    // 这类每拍都动的读数不进变化键，只作为当前值展示。
     if (typeof document === "undefined" || !document.hidden) {
-      liveLog("tick", () => liveStateBrief("fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
-        + " running=" + (stats ? stats.running : "null") + " alive=" + alive
-        + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
-        + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?"))
-        , "info", true);
+      const tickAtLog = Date.now();
+      const brief = liveStateBrief();
+      const tickKey = liveTickLogKey(brief, alive, watch.firstFrame, watch.heldPaused, watch.softRender);
+      const tickLog = liveTickLogStep(watch.tickLog, tickAtLog, tickKey);
+      watch.tickLog = tickLog.state;
+      if (tickLog.emit) {
+        liveLog("tick", () => brief + " fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
+          + " running=" + (stats ? stats.running : "null") + " alive=" + alive
+          + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
+          + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?")
+          + (tickLog.suppressed > 0 ? " (+" + tickLog.suppressed + ")" : "")
+          , "info", true);
+      }
     }
     if (!watch.firstFrame) {
       if (liveFrameHasContent(frame)) {

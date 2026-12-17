@@ -107,6 +107,19 @@ function functionBody(src, header) {
   return null;
 }
 
+/** 按大括号配对取一个 `if (...) {` 语句块（header 以 `{` 收尾；用来把 hidden 闸的**整块**钉住）。 */
+function ifBlockAfter(src, headerWithBrace) {
+  const at = src.indexOf(headerWithBrace);
+  if (at < 0) return null;
+  const open = at + headerWithBrace.lastIndexOf('{');
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}' && --depth === 0) return src.slice(open, i + 1);
+  }
+  return null;
+}
+
 /** 三档名在源码里出现的集合（字面量口径；两侧各写一份，N6 只判集合相等）。 */
 const LEVEL_NAMES = ['error', 'warn', 'info'];
 const levelNamesIn = (src) => LEVEL_NAMES.filter((l) => src.includes("'" + l + "'") || src.includes('"' + l + '"'));
@@ -850,15 +863,16 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
   const occ = stripComments(read('src/client/plugin-apply.js'));
   check('R7 beat：心跳在 doc.hidden 时直接 return',
     /if \(doc\.hidden\) return;/.test(beat));
-  check('R7 tick：`liveLog("tick")` 包在 `!document.hidden` 分支里',
-    /if \(typeof document === "undefined" \|\| !document\.hidden\) \{\s*liveLog\("tick"/.test(tick));
+  const tickGate = 'if (typeof document === "undefined" || !document.hidden) {';
+  const tickBlock = ifBlockAfter(tick, tickGate);
+  check('R7 tick：`liveLog("tick")` 只在 `!document.hidden` 分支内（#532 S3-2 的 5s 聚合判定也在该分支内）',
+    tickBlock !== null && /liveLog\("tick"/.test(tickBlock));
   check('R7 occlusion：3s 复核在 document.hidden 时直接 return',
     /document\.hidden === true\) return;/.test(occ));
   check('R7 negative control：摘掉心跳闸 ⇒ 判据判红',
     !/if \(doc\.hidden\) return;/.test(beat.replace('if (doc.hidden) return;', '')));
   check('R7 negative control：把 tick 闸去掉（留下裸 liveLog）⇒ 判据判红',
-    !/if \(typeof document === "undefined" \|\| !document\.hidden\) \{\s*liveLog\("tick"/.test(
-      tick.replace(/if \(typeof document === "undefined" \|\| !document\.hidden\) \{/, 'if (true) {')));
+    ifBlockAfter(tick.replace(tickGate, 'if (true) {'), tickGate) === null);
 }
 
 // R8 #525「人离开」：宿主 /idle → occlusionReason → 媒体真的停（缺一环就只是多发一次请求）
@@ -881,6 +895,105 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
     !/if \(idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client.replace('if (idleAwayActive) return weT("人离开(空闲)");', '')));
   check('R8 negative control：摘掉 BGM 的 pause 分支 ⇒ 判据判红',
     !/if \(idleAwayActive\) \{\s*try \{ sceneAudioEl\.pause\(\); \}/.test(audio.replace('if (idleAwayActive) {', 'if (false) {')));
+}
+
+// R9 #532 S3-2：watch tick 日志「变化时 + 5s 聚合」—— 任意两条 ≥5s（1h ≤720 条），
+// 窗口内出现有意义状态变化（playing/hold/hidden/focus/alive/first/held/softRender）时窗口满即记，
+// 并带 (+N) 合并拍数；隐藏期照旧不发；聚合不引入新 timer（复用既有 tick 拍）。
+{
+  const tick = stripComments(read('src/live-layer/watch.js'));
+  const gate = 'if (typeof document === "undefined" || !document.hidden) {';
+  const tickBlock = ifBlockAfter(tick, gate);
+  const stepBody = functionBody(tick, 'function liveTickLogStep');
+  const keyBody = functionBody(tick, 'function liveTickLogKey');
+  const periodM = /const LIVE_TICK_LOG_PERIOD_MS\s*=\s*(\d+)\s*;/.exec(tick);
+  const step = stepBody ? new Function('state', 'now', 'key',
+    'const LIVE_TICK_LOG_PERIOD_MS = ' + (periodM ? periodM[1] : '5000') + ';' + stepBody.slice(1, -1)) : null;
+  const key = keyBody ? new Function('brief', 'alive', 'first', 'held', 'soft', keyBody.slice(1, -1)) : null;
+  check('R9 常量：tick 日志聚合窗口 5s（LIVE_TICK_LOG_PERIOD_MS = 5000）', !!periodM);
+  check('R9 纯函数：聚合判定不碰 DOM / 定时器 / liveLog（可单测）',
+    stepBody !== null && !/setTimeout|setInterval|liveLog|document|window/.test(stepBody)
+    && keyBody !== null && !/setTimeout|setInterval|liveLog|document|window/.test(keyBody));
+  check('R9 接线：tick 日志在 hidden 分支内调用 liveTickLogStep/liveTickLogKey 且聚合不新起 timer',
+    tickBlock !== null && /liveTickLogStep\(watch\.tickLog/.test(tickBlock)
+    && /liveTickLogKey\(/.test(tickBlock) && /liveLog\("tick"/.test(tickBlock)
+    && !/setTimeout\s*\(|setInterval\s*\(/.test(tickBlock));
+  check('R9 清理：聚合态挂在 watch 上（watch.tickLog），stopLiveWatch 仍置空 liveWatch',
+    /tickLog:\s*\{\s*at:\s*0/.test(tick)
+    && /liveWatch\s*=\s*null/.test(functionBody(tick, 'function stopLiveWatch') || ''));
+  if (step && key) {
+    const kA = key('playing=1 hidden=0', true, false, 0, false);
+    const kB = key('playing=0 hold=1', true, false, 0, false);
+    const kC = key('playing=1 hidden=1', false, false, 0, false);
+    let s = undefined;
+    const r0 = step(s, 1000, kA); s = r0.state;
+    check('R9 首拍立即记一条（emit，无 (+N)）', r0.emit === true && r0.changed === false && r0.suppressed === 0);
+    const r1 = step(s, 2000, kA); s = r1.state;
+    const r2 = step(s, 5000, kA); s = r2.state;
+    check('R9 窗口内抑制（不满 5s 不发，suppressed 累计）',
+      r1.emit === false && r2.emit === false && s.suppressed === 2 && s.pendingChange === false);
+    const r2b = step(s, 6000, kA); s = r2b.state;
+    check('R9 满 5s 聚合一条并带 (+N)',
+      r2b.emit === true && r2b.changed === false && r2b.suppressed === 2, JSON.stringify(r2b));
+    const r3 = step(s, 7000, kB); s = r3.state;
+    const r4 = step(s, 7500, kB); s = r4.state;
+    check('R9 窗口内有意义状态变化 → 不提前发，延迟到窗口满（pendingChange）',
+      r3.emit === false && r4.emit === false && s.pendingChange === true && s.suppressed === 2);
+    const r5 = step(s, 11000, kB); s = r5.state;
+    check('R9 变化窗口满即记（changed=true，带上被合并的拍数）',
+      r5.emit === true && r5.changed === true && r5.suppressed === 2, JSON.stringify(r5));
+    const r6 = step(s, 17000, kC);
+    check('R9 距上条 ≥5s 时状态变化立即记（changed=true，本拍不合并）',
+      r6.emit === true && r6.changed === true && r6.suppressed === 0, JSON.stringify(r6));
+    const back = step({ at: 10000, key: kA, suppressed: 0, pendingChange: false }, 9000, kA);
+    check('R9 时钟回拨（gap<0）不卡死：照样发并重置窗口', back.emit === true, JSON.stringify(back));
+    const simulate = (keyAt) => {
+      let st = undefined;
+      let emits = 0;
+      for (let i = 1; i <= 3600; i++) { // 1h、每秒一拍（虚拟时钟从 1s 起，真实 Date.now() 恒 > 0）
+        const r = step(st, i * 1000, keyAt(i));
+        st = r.state;
+        if (r.emit) emits++;
+      }
+      return emits;
+    };
+    const r9RateOk = (emits) => emits <= 720;
+    const stableEmits = simulate(() => kA);
+    const thrashEmits = simulate((i) => (i % 2 ? kB : kA));
+    check('R9 1h 稳定态 tick ≤720 条（旧行为 3600 条/小时）', r9RateOk(stableEmits), 'emits=' + stableEmits);
+    check('R9 1h 高频变化（每拍改 key）同样 ≤720 条（5s 上限在聚合前生效）', r9RateOk(thrashEmits), 'emits=' + thrashEmits);
+    check('R9 negative control：旧行为每拍一条（3600 条/小时）⇒ 速率判据判红', !r9RateOk(3600));
+    // 接线行为：直接跑 hidden 分支（stub document/Date/liveLog/liveStateBrief + 真实聚合函数）
+    if (tickBlock) {
+      const calls = [];
+      const clock = { now: 1000 };
+      const doc = { hidden: false };
+      let brief = 'playing=1 hidden=0';
+      const watch = { tickLog: { at: 0, key: '', suppressed: 0, pendingChange: false },
+        firstFrame: true, stall: 0, heldPaused: 0, loadingTicks: 0, softRender: false, payload: { served: 3 } };
+      const runTick = new Function('document', 'Date', 'watch', 'stats', 'alive', 'liveLog', 'liveStateBrief',
+        'liveTickLogKey', 'liveTickLogStep', tickBlock);
+      const beatTick = (now, hidden) => {
+        clock.now = now; doc.hidden = hidden;
+        runTick(doc, { now: () => clock.now }, watch, { fps: 6, running: true }, true,
+          (tag, detail, lvl, vo) => calls.push({ tag, detail: typeof detail === 'function' ? detail() : detail, lvl, vo }),
+          () => brief, key, step);
+      };
+      for (let t = 1000; t <= 6000; t += 1000) beatTick(t, false);
+      check('R9 行为：6 拍（1s 间隔）只记 2 条 tick，第二条带 (+4) 合并拍数',
+        calls.length === 2 && / \(\+4\)$/.test(calls[1].detail) && calls[0].tag === 'tick',
+        'calls=' + calls.length + ' last=' + (calls[1] ? calls[1].detail : '-'));
+      brief = 'playing=0 hold=1';
+      for (let t = 7000; t <= 11000; t += 1000) beatTick(t, false);
+      check('R9 行为：状态变化后的下一条带最新状态值（不继续报旧状态）',
+        calls.length === 3 && calls[2].detail.includes('playing=0 hold=1') && / \(\+4\)$/.test(calls[2].detail),
+        calls[2] ? calls[2].detail : '-');
+      beatTick(12000, true); beatTick(13000, true);
+      check('R9 行为：document.hidden 期间零条 tick（hidden 闸不被聚合绕过）', calls.length === 3);
+      beatTick(16000, false);
+      check('R9 行为：恢复可见后满 5s 立即恢复记录', calls.length === 4);
+    }
+  }
 }
 
 // ⚠️ 计数必须放在**所有** check 之后：R7/R8 曾写在它下面，导致这 11 条无论红绿都返回 0
