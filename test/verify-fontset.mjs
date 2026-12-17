@@ -231,7 +231,7 @@ const GOLDEN_LINES = [
   "colors.tokens.--dsw-alias-label-tertiary.dark = \"#ccddee\"",
   "colors.tokens.--dsw-alias-label-tertiary.light = \"#334455\"",
   "components.css = \"body [class*=\\\"_markdown_\\\"] {\\n  font-size: 15px;\\n  font-weight: 600;\\n}\\nbody [class*=\\\"_tableScroll_\\\"] {\\n  font-family: Georgia, serif;\\n}\\n\"",
-  "components.dslHooks = \"._block_aaaaaa_1 {\\n  --dsl-code-block-content-font: var(--dsw-font-markdown-code-block-font-weight) 13px / var(--dsw-font-markdown-code-block-line-height) var(--dsw-font-markdown-code-block-font-family);\\n  --dsl-code-block-banner-font: var(--dsw-font-markdown-code-block-font-weight) 13px / var(--dsw-font-markdown-code-block-line-height) var(--dsw-font-markdown-code-block-font-family);\\n}\\n._block_bbbbbb_3 {\\n  --dsl-terminal-font: var(--dsw-font-markdown-code-block-font-weight) var(--dsw-font-markdown-code-block-font-size) / var(--dsw-font-markdown-code-block-line-height) Menlo, monospace;\\n}\\n\"",
+  "components.dslHooks = \"._block_aaaaaa_1 {\\n  --dsl-code-block-content-font: var(--dsw-font-markdown-code-block-font-weight) 13px / var(--dsw-font-markdown-code-block-line-height) var(--dsw-font-markdown-code-block-font-family);\\n}\\n._block_aaaaaa_2 {\\n  --dsl-code-block-banner-font: var(--dsw-font-markdown-code-block-font-weight) 13px / var(--dsw-font-markdown-code-block-line-height) var(--dsw-font-markdown-code-block-font-family);\\n}\\n._block_bbbbbb_3 {\\n  --dsl-terminal-font: var(--dsw-font-markdown-code-block-font-weight) var(--dsw-font-markdown-code-block-font-size) / var(--dsw-font-markdown-code-block-line-height) Menlo, monospace;\\n}\\n\"",
   "type.roles[0] = \"markdown-h1\"",
   "type.roles[1] = \"markdown-base\"",
   "type.roles[2] = \"markdown-code\"",

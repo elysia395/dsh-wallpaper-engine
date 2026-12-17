@@ -111,28 +111,31 @@ function revalidateSelection() {
   const droppedByRating = Boolean(cur) && isPlayableType(cur)
     && !matchesRatingFilter(cur, selection.contentRatingFilter);
   const droppedByUploadLimit = uploadOverLimit(cur, selection.uploadMaxBytes);
+  // 只计算目标 id，不提前写 selection.id：applySelection 需要在赋值前比较旧 id，
+  // 才能取消延迟挂载中的旧预热渲染页。
+  let targetId = selection.id;
   if (selection.id && !keepCurrent) {
     droppedNote = selectionBlockedNote(cur);
-    setSetting("id", "");
+    targetId = "";
   }
   // 轮播在场时：当前壁纸不在候选里就换下一张。候选判据（isRotationEligible：可播放 ∧
   // 勾选集合）不含类型档 ⇒ 切类型档既不会把人踢下台，也不会改变轮播成员与「下一张」。
-  if (selection.rotationEnabled && selection.id
-    && !rotationCandidates().some((w) => w.id === selection.id)) {
+  if (selection.rotationEnabled && targetId
+    && !rotationCandidates().some((w) => w.id === targetId)) {
     const first = rotationCandidates()[0];
-    setSetting("id", first ? first.id : "");
+    targetId = first ? first.id : "";
   }
-  if (!selection.id && selection.rotationEnabled) {
+  if (!targetId && selection.rotationEnabled) {
     const first = rotationCandidates()[0];
-    if (first) selection.id = first.id;
+    if (first) targetId = first.id;
   }
   // 收窄分级档把当前壁纸挡掉 ⇒ 立即换到当前档内第一张可播候选（轮播分支上面已接手，
   // 这里兜「轮播关闭」与「轮播在场但候选为空」两种）；一张都找不到才留提示。
-  if (!selection.id && (droppedByRating || droppedByUploadLimit)) {
+  if (!targetId && (droppedByRating || droppedByUploadLimit)) {
     const first = playableInventory()[0];
-    if (first) selection.id = first.id;
+    if (first) targetId = first.id;
   }
-  applySelection(selection.id);
+  applySelection(targetId);
   // 仍然没有可播壁纸 → 把被排除的原因显示出来（有接手则不打扰）。
   if (droppedNote && !selection.id) setTransient("blockedNote", droppedNote);
   emit();

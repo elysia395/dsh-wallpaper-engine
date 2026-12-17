@@ -206,20 +206,13 @@ function avifBrandIn(b, ftyp) {
   return "";
 }
 /**
- * 头里是不是 AVIF / HEIF 族。只看 `ftyp` 的品牌、**不看尺寸** —— 它要回答的是"值不值得为这族
- * 放宽读头"，若以"量不出尺寸"为条件就成自证了。
- */
-function isAvifFamilyHead(b) {
-  const ftyp = isoBoxAt(b, 0, b.length);
-  return !!(ftyp && ftyp.type === "ftyp" && avifBrandIn(b, ftyp));
-}
-/**
  * 从 AVIF / HEIF 的盒树里读出主图尺寸（认不出给 null）。
  *
  * 先按盒链走（`ftyp` 之后的顶层盒里找 `meta`）；走不到时再在**已读到的头部字节**里兜底扫
  * `meta` 盒头 —— 极少数编码器把 `ftyp` 的 size 写成整个文件、或把 `meta` 排在 `mdat` 之后，
  * 按链就够不着它。兜底不是"见到字就读"：每个候选盒都必须真的走出 `iprp → ipco → ispe`，
- * 走不通就继续找下一个；全都不行才给 null ⇒ 退回解码腿，绝不误拒。
+ * 走不通就继续找下一个；并且必须在所有候选中取**尺寸最大**的那一个：不可信文件的
+ * mdat 载荷里可以伪造一个较小的 `meta` 抢在真 `meta` 前面，取首个会被它骗过边长闸。
  */
 function parseAvifSize(b) {
   const ftyp = isoBoxAt(b, 0, b.length);
@@ -229,19 +222,23 @@ function parseAvifSize(b) {
   const brand = avifBrandIn(b, ftyp);
   if (!brand) return null;
   const chained = isoFind(b, "meta", ftyp.end, b.length);
-  if (chained) {
-    const got = avifSizeInMeta(b, chained);
-    if (got) return { width: got.width, height: got.height, kind: avifKind(brand) };
-  }
+  let best = null;
+  const consider = (cand) => {
+    if (!cand || cand.end - cand.start < 4) return;
+    const got = avifSizeInMeta(b, cand);
+    if (got && (!best || got.width * got.height > best.width * best.height)) best = got;
+  };
+  consider(chained);
+  let candidates = 0;
   for (let at = ftyp.start; at + 8 <= b.length; at++) {
     if (b[at + 4] !== 0x6d || b[at + 5] !== 0x65 || b[at + 6] !== 0x74 || b[at + 7] !== 0x61) continue;
+    if (++candidates > 64) break;
     const cand = isoBoxAt(b, at, b.length);
-    if (!cand || cand.type !== "meta" || cand.end - cand.start < 4) continue;
+    if (!cand || cand.type !== "meta") continue;
     if (chained && cand.start === chained.start) continue;
-    const got = avifSizeInMeta(b, cand);
-    if (got) return { width: got.width, height: got.height, kind: avifKind(brand) };
+    consider(cand);
   }
-  return null;
+  return best ? { width: best.width, height: best.height, kind: avifKind(brand) } : null;
 }
 /**
  * 从**位图**文件头里读出 `{ width, height, kind }`（认不出给 null）。
@@ -250,8 +247,8 @@ function parseAvifSize(b) {
  * WebP（VP8 / VP8L / VP8X 三种容器）/ JPEG（逐个扫 SOFn 段）/ AVIF·HEIF（盒树，
  * 见 `parseAvifSize`）。前几种都是**首部即尺寸**的格式，所以只需前若干字节；
  * JPEG 的 SOF 段可能被 EXIF 推后、AVIF 的 `meta` 可能排在 `mdat` 之后，
- * 故调用方先给 256 KB；AVIF / HEIF 这一族在这一段里读不出时，再按体积闸上限放宽重读
- * （见 `AVATAR_AVIF_HEAD_BYTES`）。
+ * 故调用方先给 256 KB；这一段里读不出时，再按体积闸上限放宽重读
+ * （见 `AVATAR_RELAXED_HEAD_BYTES`）—— 长 APP 段把 SOF 推后的 JPEG 也要覆盖。
  */
 function parseBitmapHeaderSize(buffer) {
   if (!buffer) return null;
@@ -335,21 +332,40 @@ function parseBitmapHeaderSize(buffer) {
 function parseSvgSize(text) {
   if (typeof text !== "string" || !text) return null;
   const head = text.slice(0, 4096);
-  if (!/<svg[\s>]/i.test(head)) return null;
+  const start = head.search(/<svg(?=[\s>])/i);
+  if (start < 0) return null;
+  // 只审根 <svg> 起始标签：子元素的 width/height、或根上的 stroke-width/data-width
+  // 都不是根元素固有尺寸。标签扫描尊重引号，避免属性值里的 '>' 提前截断。
+  let quote = "";
+  let end = -1;
+  for (let i = start + 4; i < head.length; i++) {
+    const ch = head[i];
+    if (quote) { if (ch === quote) quote = ""; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === ">") { end = i; break; }
+  }
+  if (end < 0) return null;
+  const rootTag = head.slice(start, end + 1);
+  const attrs = rootTag.slice(5);
   /** 取一个数值属性（**只吃纯数字**，带 px 也行；百分比 / em 交给 null 兜底）。 */
   const attr = (name) => {
-    const m = new RegExp(name + '\\s*=\\s*["\']?\\s*([0-9]+(?:\\.[0-9]+)?)').exec(head);
-    return m ? Number(m[1]) : NaN;
+    const lead = '(?:^|[\\s<])' + name + '\\s*=\\s*';
+    const m = new RegExp(lead + '"([^"]*)"', "i").exec(attrs)
+      || new RegExp(lead + "'([^']*)'", "i").exec(attrs)
+      || new RegExp(lead + '([^\\s"\'=<>]+)', "i").exec(attrs);
+    const raw = m ? String(m[1] || "").trim() : "";
+    const n = /^([0-9]+(?:\.[0-9]+)?)(?:px)?$/i.exec(raw);
+    return n ? Number(n[1]) : NaN;
   };
   const w = attr("width"); const h = attr("height");
   if (isFinite(w) && isFinite(h) && w > 0 && h > 0) {
-    return { width: Math.round(w), height: Math.round(h), kind: "svg" };
+    return { width: Math.ceil(w), height: Math.ceil(h), kind: "svg" };
   }
-  const vb = /viewBox\s*=\s*["'][\s,]*([-0-9.eE]+)[\s,]+([-0-9.eE]+)[\s,]+([0-9.eE]+)[\s,]+([0-9.eE]+)/i.exec(head);
+  const vb = /(?:^|[\s<])viewBox\s*=\s*["'][\s,]*([-0-9.eE]+)[\s,]+([-0-9.eE]+)[\s,]+([0-9.eE]+)[\s,]+([0-9.eE]+)/i.exec(rootTag.slice(5));
   if (vb) {
     const vw = Number(vb[3]); const vh = Number(vb[4]);
     if (isFinite(vw) && isFinite(vh) && vw > 0 && vh > 0) {
-      return { width: Math.round(vw), height: Math.round(vh), kind: "svg" };
+      return { width: Math.ceil(vw), height: Math.ceil(vh), kind: "svg" };
     }
   }
   return null;
@@ -367,7 +383,7 @@ const AVATAR_BITMAP_HEAD_BYTES = 262144;
  * 大文件"（让它们被边长闸正确拦下），不可能放过任何东西；而 ≤ 4 MiB 的文件会被**整份**读进
  * 来，`meta` 再靠后也在手里。内存代价 ≤ 4 MiB，且仍然**只读字节、不解码**。
  */
-const AVATAR_AVIF_HEAD_BYTES = AVATAR_IMPORT_MAX_BYTES;
+const AVATAR_RELAXED_HEAD_BYTES = AVATAR_IMPORT_MAX_BYTES;
 /**
  * 探一张待导入图的原图尺寸（**不解码**）。
  *
@@ -385,11 +401,10 @@ async function probeImageSize(file) {
     const head = await file.slice(0, AVATAR_BITMAP_HEAD_BYTES).arrayBuffer();
     const got = parseBitmapHeaderSize(head);
     if (got) return got;
-    // 这一族的 `meta` 允许排在 `mdat` 之后 ⇒ 256 KB 的头可能够不到尺寸，按体积闸上限放宽重读。
-    if (!isAvifFamilyHead(new Uint8Array(head))) return null;
-    // `size` 读不到（非标准 Blob）就按上限读 —— 反正总量 ≤ 4 MiB。
-    const cap = typeof file.size === "number" ? Math.min(file.size, AVATAR_AVIF_HEAD_BYTES)
-      : AVATAR_AVIF_HEAD_BYTES;
+    // 尺寸段可能在 256KB 之后（AVIF 的 meta、JPEG 的长 APP/EXIF 段）⇒ 所有位图统一
+    // 放宽到体积闸上限重读一次。总量本来就要 ≤ 4 MiB，多读的内存有界。
+    const cap = typeof file.size === "number" ? Math.min(file.size, AVATAR_RELAXED_HEAD_BYTES)
+      : AVATAR_RELAXED_HEAD_BYTES;
     if (cap <= head.byteLength) return null;
     return parseBitmapHeaderSize(await file.slice(0, cap).arrayBuffer());
   } catch {

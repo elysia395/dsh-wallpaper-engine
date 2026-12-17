@@ -281,8 +281,7 @@ function buildDslBlocks(config, available, isAvailable, hookScopes, resolveFamil
     if (!target.dslHooks || !avail.includes(target.id)) continue;
     const c = cfg[target.id];
     if (!c || typeof c !== 'object') continue;
-    const decls = [];
-    let scope = null;
+    const declsByScope = new Map();
     for (const hook of target.dslHooks) {
       const meta = DSL_FONT_HOOKS.find((h) => h.name === hook);
       if (!meta) continue;
@@ -298,12 +297,13 @@ function buildDslBlocks(config, available, isAvailable, hookScopes, resolveFamil
       const family = typeof c.family === 'string' && c.family.trim()
         ? resolve(c.family.trim()) : 'var(' + t('font-family') + ')';
       // 字重与行高一律沿用 DSH 自己的令牌 —— 我们只动用户改的那两项。
-      decls.push('  ' + hook + ': var(' + t('font-weight') + ') ' + size
+      if (!declsByScope.has(sel)) declsByScope.set(sel, []);
+      declsByScope.get(sel).push('  ' + hook + ': var(' + t('font-weight') + ') ' + size
         + ' / var(' + t('line-height') + ') ' + family + ';');
-      if (!scope) scope = sel; // 同一组件的钩子共享定义点；不同组件各自独立
     }
-    if (!decls.length || !scope) continue;
-    blocks.push(scope + ' {\n' + decls.join('\n') + '\n}');
+    for (const [scope, decls] of declsByScope) {
+      blocks.push(scope + ' {\n' + decls.join('\n') + '\n}');
+    }
   }
   return blocks.length ? blocks.join('\n') + '\n' : '';
 }

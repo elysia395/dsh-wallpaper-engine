@@ -17,7 +17,10 @@
  */
 function existingWallpaperIds(ids) {
   if (!Array.isArray(ids)) return [];
-  const byId = (() => { try { return wallpaperById(); } catch { return null; } })();
+  // 库存尚未加载、首次加载失败或库存对象缺失时不能把 ids 清空：那不是“壁纸被删了”。
+  const inv = selection.inventory;
+  const ready = selection.loaded === true && inv && !inv.error && Array.isArray(inv.wallpapers);
+  const byId = ready ? (() => { try { return wallpaperById(); } catch { return null; } })() : null;
   const out = [];
   const seen = new Set();
   for (const id of ids) {

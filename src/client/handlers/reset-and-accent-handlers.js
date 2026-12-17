@@ -24,11 +24,16 @@ function resetKeysToDefault(keys) {
   for (let i = 0; i < keys.length; i += 1) {
     const k = keys[i];
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, k)) continue;
-    if (selection[k] === DEFAULTS[k]) continue;
-    selection[k] = DEFAULTS[k];
+    // 默认值里含数组/对象：按值比较并深拷贝，避免重置后共享引用把 DEFAULTS 本身改坏。
+    if (sameSettingValue(selection[k], DEFAULTS[k])) continue;
+    selection[k] = cloneSettingValue(DEFAULTS[k]);
     touched += 1;
   }
-  if (touched) persistSelection();
+  if (touched) {
+    persistSelection();
+    // 字体键不在 settings 通道里；重置字体模块/外观页签必须同时写回字体集。
+    if (keys.some((k) => FONTSET_KEYS.includes(k)) && typeof persistFontSet === "function") persistFontSet();
+  }
   // 大文件档位改成默认/互换不只改输入框：重走选择闸门与转码策略（超限的正在播放项
   // 同样要退出；切回 512MB 时保留的 fpsCap 在这里恢复转码）。盘上设置是宿主门控的判据，
   // 因此先 flush 并等待本轮落定再重走闸门，不能拿 200ms debounce 的定时器去抢跑 PUT。
