@@ -4718,6 +4718,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper',
     // Prismux 对标：三态主题 / 六大基底 / Beta 内圆角 / 思考态动图 / 侧栏导入壁纸
     'onThemeMode', 'onGlassThemeBase', 'onGlassInnerCornersBeta', 'onGlassBetaStatusDock', 'onGlassDarkSeparate',
+    'onGlassGlareShape', 'onGlassGlareScale', 'onGlassGlareBrightness',
     'onToggleThinkingIndicator', 'onThinkingIndicatorMode', 'onThinkingIndicatorSize', 'onThinkingIndicatorPixelCrisp',
     'onUploadThinkingGif', 'onResetThinkingGif', 'uploadWallpaperFile'];
   const selBase = Object.assign({}, schema.DEFAULTS, {
@@ -4840,13 +4841,12 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
   //    （字体表 `we-picker__font-table` 是直接 createElement，收起/展开两态都看得见）。
   //    收起态：节头「全局字体」在、字体表不在；展开态（extraState 第三位 = true）+ 总开关开
   //    ⇒ 字体表回来。两头都钉 ⇒ "收起"不是"整节没了"，判据也不是恒真。
-  check('外观档采用 5 分段导航（主题配色 / 字体排版 / 外圆玻璃 / 内圆玻璃 / Beta 拓展）且顺序准确',
+  check('外观档采用 4 分段导航（主题配色 / 字体排版 / 玻璃圆角 / Beta）且顺序准确',
     ap.text.includes('主题配色') && ap.text.includes('字体排版')
-      && ap.text.includes('外圆玻璃') && ap.text.includes('内圆玻璃') && ap.text.includes('Beta 拓展')
+      && ap.text.includes('玻璃圆角') && ap.text.includes('Beta')
       && ap.text.indexOf('主题配色') < ap.text.indexOf('字体排版')
-      && ap.text.indexOf('字体排版') < ap.text.indexOf('外圆玻璃')
-      && ap.text.indexOf('外圆玻璃') < ap.text.indexOf('内圆玻璃')
-      && ap.text.indexOf('内圆玻璃') < ap.text.indexOf('Beta 拓展')
+      && ap.text.indexOf('字体排版') < ap.text.indexOf('玻璃圆角')
+      && ap.text.indexOf('玻璃圆角') < ap.text.indexOf('Beta')
       && ap.shape.includes('we-pmx-subtabs'));
   check('默认主题配色子页签：字体表不渲染（分段隔离）',
     !ap.shape.includes('we-picker__font-table'));

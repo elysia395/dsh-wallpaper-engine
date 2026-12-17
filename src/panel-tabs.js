@@ -93,15 +93,9 @@ function weComponentVisibleOf(components, name) {
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
     const nonGlass = themeNow !== "glass";
-    const glassLocked = nonGlass || betaOn;
-    const glassReason = nonGlass
-      ? weT("浅色 / 深色模式下已禁用外圆玻璃设置")
-      : (betaOn ? weT("已开启内圆玻璃，外圆玻璃已禁用；请先切换为「外圆」") : "");
-    const betaLocked = nonGlass || !betaOn;
-    const betaReason = nonGlass
-      ? weT("浅色 / 深色模式下已禁用内圆玻璃设置")
-      : (!betaOn ? weT("已开启外圆玻璃，内圆玻璃已禁用；请先切换为「内圆」") : "");
-    return { themeNow, betaOn, glassLocked, glassReason, betaLocked, betaReason };
+    const glassLocked = nonGlass;
+    const glassReason = nonGlass ? weT("浅色 / 深色模式下已禁用玻璃圆角设置") : "";
+    return { themeNow, betaOn, glassLocked, glassReason };
   }
 
   // ── 通用分段 bar（Prismux 玻璃分段导航）──────────────────────────────────────
@@ -189,21 +183,17 @@ function weComponentVisibleOf(components, name) {
     const locks = weAppearanceTabLocks(sel);
     const betaOn = locks.betaOn;
     const appearanceSections = wePanelSectionsOf("appearance");
-    const betaExtOn = appearanceSections.some((section) => (
-      (section.subTab === "betaExt" || section.id === "composer-mascots" || section.id === "seasonal-atmosphere")
+    const newBetaOn = appearanceSections.some((section) => (
+      (section.subTab === "beta" || section.id === "composer-mascots" || section.id === "seasonal-atmosphere")
       && typeof section.isActive === "function"
       && section.isActive()
     ));
-    const effectiveTab = ((appearanceSubTab === "glass" && locks.glassLocked)
-      || (appearanceSubTab === "beta" && locks.betaLocked))
-      ? "theme"
-      : appearanceSubTab;
+    const effectiveTab = appearanceSubTab === "glass" && locks.glassLocked ? "theme" : appearanceSubTab;
     const tabs = [
       { id: "theme", label: weT("主题配色") },
       { id: "typography", label: weT("字体排版") },
-      { id: "glass", label: weT("外圆玻璃"), locked: locks.glassLocked, lockReason: locks.glassReason },
-      { id: "beta", label: weT("内圆玻璃"), locked: locks.betaLocked, lockReason: locks.betaReason },
-      { id: "betaExt", label: isSidebar ? weT("Beta 拓展") : weT("Beta 拓展实验室"), isBeta: true, dotOn: betaExtOn },
+      { id: "glass", label: weT("玻璃圆角"), locked: locks.glassLocked, lockReason: locks.glassReason },
+      { id: "beta", label: "Beta", isBeta: true, dotOn: newBetaOn },
     ];
     return wePmxSubBar({
       key: "appearance-subbar",
@@ -213,7 +203,7 @@ function weComponentVisibleOf(components, name) {
       isSidebar,
       betaOn,
       onSelect: (id) => onAppearanceSubTab(id),
-      actions: !isSidebar && effectiveTab !== "betaExt" && typeof onResetModule === "function"
+      actions: !isSidebar && typeof onResetModule === "function"
         ? React.createElement("div", { className: "we-pmx-subbar-actions" },
           React.createElement("button", {
             type: "button",
@@ -223,7 +213,7 @@ function weComponentVisibleOf(components, name) {
               if (effectiveTab === "theme") { onResetModule("theme"); onResetModule("uiColor"); }
               else if (effectiveTab === "glass") { onResetModule("glass"); onResetModule("detail"); onResetModule("corners"); }
               else if (effectiveTab === "typography") { onResetModule("font"); }
-              else if (effectiveTab === "beta") { onResetModule("theme"); onResetModule("glass"); }
+              else if (effectiveTab === "beta") { onResetModule("beta"); }
             },
           }, weT("恢复默认")),
         )
@@ -254,7 +244,7 @@ function weComponentVisibleOf(components, name) {
     //   那种情况由 src/client/picker-tabs.js 的挂载看门狗负责「下一次别再自动进这一页」。
     const appearanceSections = wePanelSectionsOf("appearance")
       .filter((section) => section.id !== "glass");
-    const isBetaExtSection = (section) => section.subTab === "betaExt"
+    const isBetaExtSection = (section) => section.subTab === "beta"
       || section.id === "composer-mascots"
       || section.id === "seasonal-atmosphere";
     const renderSectionList = (list) => list.map((section) => (
@@ -269,26 +259,26 @@ function weComponentVisibleOf(components, name) {
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
     };
     if (tabbed) {
-      // 浅/深色模式下统一锁定「外圆玻璃」与「内圆玻璃」页签；玻璃态开启内圆玻璃（Beta）时锁定「外圆玻璃」页签；
+      // 浅/深色模式只锁定仅对玻璃生效的「玻璃圆角」页签；新 Beta 与主题无关，始终可用。
       // 停留在已锁定页签时自动回落至「主题配色」，不展示空占位页，且所有原参数保留不变。
       const locks = weAppearanceTabLocks(effectiveCtx.sel);
-      const effectiveSubTab = ((subTab === "glass" && locks.glassLocked)
-        || (subTab === "beta" && locks.betaLocked))
-        ? "theme"
-        : subTab;
+      const effectiveSubTab = subTab === "glass" && locks.glassLocked ? "theme" : subTab;
       let body = null;
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" })),
+          typeof renderAppearanceThemeBaseSection === "function"
+            ? renderAppearanceThemeBaseSection(effectiveCtx)
+            : null,
           renderAppearanceUiColorSection(effectiveCtx),
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (effectiveSubTab === "glass") {
-        // 分段模式下「边框」已并入「玻璃材质」、「市场吸顶条裁切」已并入「区域玻璃 → 高级与兼容」，避免孤立零散卡片。
+        // 分段模式下「边框」属于全局玻璃预设，市场吸顶条裁切归区域玻璃 → 高级与兼容。
         body = React.createElement(React.Fragment, null,
           renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "glass" })),
-          renderAppearanceSidebarCornersSection(effectiveCtx),
+          locks.betaOn ? null : renderAppearanceSidebarCornersSection(effectiveCtx),
         );
       } else if (effectiveSubTab === "typography") {
         const typographyRegistered = renderSectionList(appearanceSections.filter((section) => !isBetaExtSection(section)));
@@ -302,22 +292,16 @@ function weComponentVisibleOf(components, name) {
                 weT("字体排版需要「字体」子包；当前子包未启用或未加载。")),
             );
       } else if (effectiveSubTab === "beta") {
-        const betaZonesCard = typeof renderAppearanceGlassSection === "function"
-          ? renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "betaZones" }))
-          : null;
-        body = typeof renderAppearanceBetaSection === "function"
-          ? renderAppearanceBetaSection(effectiveCtx, betaZonesCard)
-          : null;
-      } else if (effectiveSubTab === "betaExt") {
-        const betaExtRegistered = renderSectionList(appearanceSections.filter((section) => isBetaExtSection(section)));
-        body = betaExtRegistered.length
-          ? React.createElement(React.Fragment, null, betaExtRegistered)
+        const betaRegistered = renderSectionList(appearanceSections.filter((section) => isBetaExtSection(section)));
+        const opticsCard = typeof renderAppearanceOpticsSection === "function" ? renderAppearanceOpticsSection(effectiveCtx) : null;
+        body = betaRegistered.length
+          ? React.createElement(React.Fragment, null, betaRegistered, opticsCard)
           : React.createElement("div", { className: "we-picker__section", key: "beta-ext-unavailable" },
               React.createElement("div", { className: "we-picker__section-head" },
-                React.createElement("span", { className: "we-picker__section-label" }, weT("Beta 拓展")),
+                React.createElement("span", { className: "we-picker__section-label" }, "Beta"),
               ),
-              React.createElement("div", { className: "we-picker__hint" },
-                weT("Beta 拓展需要「屋檐像素灵宠」或「季节与节气氛围」子包；当前子包未启用或未加载。")),
+              opticsCard || React.createElement("div", { className: "we-picker__hint" },
+                weT("Beta 当前没有已启用的实验功能。")),
             );
       }
       return React.createElement("div", { className: "we-pmx-appearance-hub", "data-we-appearance-subtab": effectiveSubTab },

@@ -10,7 +10,7 @@ for (const value of [undefined, false, 'true', 1, null]) {
   assert.equal(sanitizeFromSchema({ glassOptics: value }).glassOptics, false);
 }
 assert.equal(sanitizeFromSchema({ glassOptics: true }).glassOptics, true);
-assert.ok(RESET_MODULES.glass.includes('glassOptics'));
+assert.ok(RESET_MODULES.beta.includes('glassOptics'));
 assert.ok(PROFILE_PRESET_KEYS.includes('glassOptics'));
 const surfaceIds = Object.keys(glassOpticsTargets);
 const allDisabled = Object.fromEntries(surfaceIds.map(id => [id, false]));
@@ -23,7 +23,7 @@ for (const side of ['host', 'client']) {
     composer: false, inlineCode: true, table: 'false', unknown: false,
   } }, side).glassOpticsSurfaces, { composer: false });
 }
-assert.ok(RESET_MODULES.glass.includes('glassOpticsSurfaces'));
+assert.ok(RESET_MODULES.beta.includes('glassOpticsSurfaces'));
 assert.ok(PROFILE_PRESET_KEYS.includes('glassOpticsSurfaces'));
 
 // #479②：追光形状 / 大小 / 亮度。默认值必须等于"接线前"的横向椭圆 @100% 亮度。
@@ -34,7 +34,7 @@ assert.deepEqual(KINDS.glassGlareShape.values, ['wide', 'circle', 'tall']);
 assert.deepEqual([KINDS.glassGlareScale.min, KINDS.glassGlareScale.max], [40, 200]);
 assert.deepEqual([KINDS.glassGlareBrightness.min, KINDS.glassGlareBrightness.max], [0, 100]);
 for (const key of ['glassGlareShape', 'glassGlareScale', 'glassGlareBrightness']) {
-  assert.ok(RESET_MODULES.glass.includes(key), key + ' 必须进玻璃模块重置');
+  assert.ok(RESET_MODULES.beta.includes(key), key + ' 必须进新 Beta 模块重置');
   assert.ok(RESET_TABS.appearance.includes(key), key + ' 必须进外观页签重置');
   assert.ok(PROFILE_PRESET_KEYS.includes(key), key + ' 必须进整机预设');
 }

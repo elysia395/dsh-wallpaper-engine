@@ -336,7 +336,7 @@ if (typeof setInterval === "function") {
 
 registerPanelSection("appearance", "seasonal-atmosphere", {
   id: "seasonal-atmosphere",
-  subTab: "betaExt",
+  subTab: "beta",
   order: 120,
   get title() { return seasonalT("季节与节气氛围"); },
   isActive() {

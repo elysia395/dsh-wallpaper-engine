@@ -516,8 +516,8 @@ assert.equal(typeof panelRender, 'function');
   let ctxDefaultPrevented = false;
   mascotBtn.props.onContextMenu({ preventDefault: () => { ctxDefaultPrevented = true; } });
   assert.equal(ctxDefaultPrevented, true, '右键伴宠必须阻止浏览器默认菜单');
-  assert.deepEqual(openTabCalls[openTabCalls.length - 1], ['appearance', 'betaExt'],
-    '右键伴宠必须调用 wallSidebarOpenTab("appearance", "betaExt") 直达侧边栏 Beta 拓展');
+  assert.deepEqual(openTabCalls[openTabCalls.length - 1], ['appearance', 'beta'],
+    '右键伴宠必须调用 wallSidebarOpenTab("appearance", "beta") 直达侧边栏新 Beta');
   mascotBtn.props.onKeyDown({ key: 'F10', shiftKey: true, preventDefault: noop });
   assert.equal(openTabCalls.length, 2, 'Shift+F10 必须直达侧边栏 Beta 拓展');
   assert.ok(rerenderCount >= 0);

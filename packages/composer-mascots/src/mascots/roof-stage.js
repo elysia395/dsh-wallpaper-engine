@@ -752,7 +752,7 @@ function ComposerMascotRoofStage(props) {
 
   const openMascotBetaExtensionsSidebar = () => {
     if (typeof wallSidebarOpenTab === "function") {
-      try { wallSidebarOpenTab("appearance", "betaExt"); return; } catch { /* ignore */ }
+      try { wallSidebarOpenTab("appearance", "beta"); return; } catch { /* ignore */ }
     }
   };
 

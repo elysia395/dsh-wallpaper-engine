@@ -384,7 +384,7 @@ if (typeof setInterval === "function") {
 
 registerPanelSection("appearance", "composer-mascots", {
   id: "composer-mascots",
-  subTab: "betaExt",
+  subTab: "beta",
   order: 115,
   get title() { return mascotT("屋檐像素灵宠"); },
   isActive() {

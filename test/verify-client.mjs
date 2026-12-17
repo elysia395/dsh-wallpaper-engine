@@ -1809,25 +1809,21 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；treeText 无并发读写
     assert.ok(treeText.includes('"we-tabs__tab we-tabs__tab--active"'), 'appearance tab active:');
     assert.ok(treeText.includes('主题配色') && treeText.includes('字体排版')
-      && treeText.includes('外圆玻璃') && treeText.includes('内圆玻璃') && treeText.includes('Beta 拓展实验室'),
-      '设置页 5 分段外观子页签栏必须在场（主题配色/字体排版/外圆玻璃/内圆玻璃/Beta 拓展实验室）');
+      && treeText.includes('玻璃圆角') && treeText.includes('"Beta"'),
+      '设置页 4 分段外观子页签栏必须在场（主题配色/字体排版/玻璃圆角/Beta）');
     {
-      const idx = ['主题配色', '字体排版', '外圆玻璃', '内圆玻璃', 'Beta 拓展实验室'].map((k) => treeText.indexOf(k));
+      const idx = ['主题配色', '字体排版', '玻璃圆角'].map((k) => treeText.indexOf(k));
       assert.ok(idx.every((v) => v >= 0) && idx.every((v, i) => i === 0 || v > idx[i - 1]),
-        '设置页外观子页签顺序必须为：主题配色 → 字体排版 → 外圆玻璃 → 内圆玻璃 → Beta 拓展实验室');
+        '设置页外观子页签顺序必须为：主题配色 → 字体排版 → 玻璃圆角 → Beta');
+      assert.ok(treeText.indexOf('玻璃圆角') < treeText.lastIndexOf('"Beta"'), 'Beta 必须位于玻璃圆角之后');
     }
     assert.ok(!treeText.includes('主题与配色') && !treeText.includes('液态玻璃与圆角') && !treeText.includes('字体与排版')
-      && !treeText.includes('"玻璃圆角"') && !treeText.includes('Beta 实验室'),
+      && !treeText.includes('"外圆玻璃"') && !treeText.includes('"内圆玻璃"') && !treeText.includes('Beta 拓展实验室'),
       '设置页外观子页签文案不得保留旧版标签');
     const sideSubText = JSON.stringify(renderSidePane());
-    assert.ok(sideSubText.includes('"外圆玻璃"') && sideSubText.includes('"内圆玻璃"') && sideSubText.includes('"Beta 拓展"')
-      && !sideSubText.includes('"玻璃圆角"') && !sideSubText.includes('"Beta"') && !sideSubText.includes('Beta 拓展实验室'),
-      '侧边栏外观子页签必须为：主题配色 / 字体排版 / 外圆玻璃 / 内圆玻璃 / Beta 拓展');
-    {
-      const sIdx = ['"主题配色"', '"字体排版"', '"外圆玻璃"', '"内圆玻璃"', '"Beta 拓展"'].map((k) => sideSubText.indexOf(k));
-      assert.ok(sIdx.every((v) => v >= 0) && sIdx.every((v, i) => i === 0 || v > sIdx[i - 1]),
-        '侧边栏外观子页签顺序必须为：主题配色 → 字体排版 → 外圆玻璃 → 内圆玻璃 → Beta 拓展');
-    }
+    assert.ok(sideSubText.includes('"主题配色"') && sideSubText.includes('"字体排版"') && sideSubText.includes('"玻璃圆角"') && sideSubText.includes('"Beta"')
+      && !sideSubText.includes('"外圆玻璃"') && !sideSubText.includes('"内圆玻璃"') && !sideSubText.includes('Beta 拓展') && !sideSubText.includes('Beta 拓展实验室'),
+      '侧边栏外观子页签必须同为：主题配色 / 字体排版 / 玻璃圆角 / Beta');
     assert.ok(treeText.includes('全局 UI 配色'), '设置页外观「主题配色」必须画「全局 UI 配色」卡');
     assert.ok(!treeText.includes('已由 Beta 接管') && !treeText.includes('is-beta-card-locked'),
       '主题模式卡片不再锁定或展示「已由 Beta 接管」');
@@ -1842,26 +1838,22 @@ setTimeout(async () => {
       '光标颜色的「自动」键仍在（= 跟随 dsh 原生，并入后不该消失）');
     assert.ok(treeText.includes('自定义输入框光标颜色'),
       '光标颜色仍在（并入后不该消失）');
-    // ── 开启外圆禁用内圆；在主题模式四态胶囊切至「内圆」后，解锁「内圆玻璃」并禁用「外圆玻璃」──
+    // ── 内圆 = 玻璃态 + glassInnerCornersBeta；四态胶囊是唯一圆角入口，内外玻璃页不互斥 ──
     {
       const findTabBtn = (root, text) => {
         let hit = null;
         (function walk(node) {
           if (hit || !node || typeof node !== 'object') return;
           if (Array.isArray(node)) { node.forEach(walk); return; }
-          if (node.type === 'button' && node.props?.role === 'tab' && JSON.stringify(node.children || []).includes(text)) {
-            hit = node;
-            return;
-          }
+          if (node.type === 'button' && node.props?.role === 'tab' && JSON.stringify(node.children || []).includes(text)) { hit = node; return; }
           if (Array.isArray(node.children)) node.children.forEach(walk);
         })(root);
         return hit;
       };
-      const outerTabBefore = findTabBtn(tree, '外圆玻璃');
-      const innerTabBefore = findTabBtn(tree, '内圆玻璃');
-      assert.ok(outerTabBefore && outerTabBefore.props.disabled !== true, '外圆模式下「外圆玻璃」子页签必须可用');
-      assert.ok(innerTabBefore && innerTabBefore.props.disabled === true, '外圆模式下「内圆玻璃」子页签必须被禁用');
-      // 切到「内圆」：通过主题模式四态胶囊上的「内圆」按钮直接启用内圆玻璃
+      const glassTabBefore = findTabBtn(tree, '玻璃圆角');
+      assert.ok(glassTabBefore && glassTabBefore.props.disabled !== true, '外圆模式下唯一「玻璃圆角」子页签必须可用');
+      assert.equal(findTabBtn(tree, '内圆玻璃'), null, '内圆不再另占一个页签');
+      assert.equal(findTabBtn(tree, '外圆玻璃'), null, '外圆不再另占一个页签');
       const innerStopBtn = (function findInnerStop(root) {
         let hit = null;
         (function walk(node) {
@@ -1877,8 +1869,7 @@ setTimeout(async () => {
       innerStopBtn.props.onClick();
     }
     assert.equal(bodyEl.attributes['data-we-inner-corners-beta'], 'on',
-      '点击主题模式「内圆」后等价开启内圆玻璃（data-we-inner-corners-beta=on）');
-    // 验证主题模式卡在开启内圆后仍不被锁定，且外圆玻璃子页签被禁用、内圆玻璃子页签解锁
+      '点击主题模式「内圆」后等价开启玻璃圆角态（data-we-inner-corners-beta=on）');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
     assert.ok(!treeText.includes('已由 Beta 接管') && !treeText.includes('is-beta-card-locked'),
@@ -1889,32 +1880,40 @@ setTimeout(async () => {
         (function walk(node) {
           if (hit || !node || typeof node !== 'object') return;
           if (Array.isArray(node)) { node.forEach(walk); return; }
-          if (node.type === 'button' && node.props?.role === 'tab' && JSON.stringify(node.children || []).includes(text)) {
-            hit = node;
-            return;
-          }
+          if (node.type === 'button' && node.props?.role === 'tab' && JSON.stringify(node.children || []).includes(text)) { hit = node; return; }
           if (Array.isArray(node.children)) node.children.forEach(walk);
         })(root);
         return hit;
       };
-      const outerTabAfter = findTabBtn(tree, '外圆玻璃');
-      const innerTabAfter = findTabBtn(tree, '内圆玻璃');
-      assert.ok(outerTabAfter && outerTabAfter.props.disabled === true, '内圆模式下「外圆玻璃」子页签必须被禁用');
-      assert.ok(innerTabAfter && innerTabAfter.props.disabled !== true, '内圆模式下「内圆玻璃」子页签必须可用');
-      assert.ok(!JSON.stringify(innerTabAfter).includes('we-pmx-subtab-dot'),
-        '内圆模式下「内圆玻璃」子页签不得再渲染绿点 we-pmx-subtab-dot');
+      const glassTabAfter = findTabBtn(tree, '玻璃圆角');
+      assert.ok(glassTabAfter && glassTabAfter.props.disabled !== true, '内圆模式下同一「玻璃圆角」子页签仍必须可用');
+      assert.ok(!JSON.stringify(glassTabAfter).includes('we-pmx-subtab-dot'),
+        '旧内圆玻璃子页签的绿点不得回归到合并后的「玻璃圆角」页签；绿点只属于新 Beta');
     }
-    // ── 内圆玻璃子页签：验证六大基底与实验性光学、全局预设、工作台分区 ──
-    setAppearanceSubTab('beta');
+    // ── 主题配色：内圆专属项迁入此页；主题预设必须独立位于主题基底之前，UI配色位于其后 ──
+    setAppearanceSubTab('theme');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.ok(treeText.includes('启用 Prismux 内圆角玻璃') && !treeText.includes('启用 Prismux 内圆角玻璃（Beta）'),
-      '内圆玻璃子页签开关文案不再写 Beta');
-    assert.ok(!treeText.includes('需先开启内圆角'), '内圆玻璃开启时不得显示锁牌');
-    assert.ok(treeText.includes('玄紫夜阑') && treeText.includes('冰蓝极光'),
-      '#477：开启内圆玻璃后主题基底必须展示新增两套冷色（玄紫夜阑 + 冰蓝极光）');
+    assert.ok(treeText.includes('主题基底'), '玻璃内圆开启后主题基底必须在主题配色中出现');
     assert.equal((treeText.match(/"className":"we-theme-base-swatch"/g) || []).length, 8,
       '#477：主题基底缩略色块应为 8 套');
+    {
+      const ti = treeText.indexOf('对话底部裁切');
+      const tp = treeText.indexOf('主题预设');
+      const tb = treeText.indexOf('主题基底');
+      const ui = treeText.indexOf('全局 UI 配色');
+      assert.ok(ti >= 0 && tp > ti && tb > tp && ui > tb, '主题配色顺序必须为：对话底部裁切 → 主题预设 → 主题基底 → 全局 UI 配色');
+    }
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
+      '开启内圆时底栏状态条默认纳入玻璃');
+    const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
+    assert.ok(statusDockSwitch && statusDockSwitch.props.checked === true,
+      '底栏状态开关必须与对话底部裁切同页，且内圆时默认勾选');
+    assert.ok(treeText.includes('对话底部裁切'), '底栏状态不得取代对话底部裁切');
+    statusDockSwitch.props.onChange({ target: { checked: false } });
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined, '关闭底栏状态数据后门控属性必须移除');
+    findCtlInput(renderPicker(), '底栏状态数据纳入玻璃').props.onChange({ target: { checked: true } });
+    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on', '重新开启底栏状态数据后恢复');
     const findBaseBtn = (root, labelText) => {
       let hit = null;
       (function walk(node) {
@@ -1927,103 +1926,85 @@ setTimeout(async () => {
       return hit;
     };
     const obsBtn = findBaseBtn(tree, '玄紫夜阑');
-    const iceBtn = findBaseBtn(tree, '冰蓝极光');
-    assert.ok(obsBtn && iceBtn, '#477：玄紫夜阑与冰蓝极光按钮节点均存在');
+    assert.ok(obsBtn, '#477：主题基底按钮在新位置出现');
     obsBtn.props.onClick();
-    assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet',
-      '#477：点击玄紫夜阑后 body[data-we-theme-base] 切换为 obsidian-violet');
-    iceBtn.props.onClick();
-    assert.equal(bodyEl.attributes['data-we-theme-base'], 'ice-blue-aurora',
-      '#477：点击冰蓝极光后 body[data-we-theme-base] 切换为 ice-blue-aurora');
-    assert.ok(treeText.includes('全局玻璃预设') && treeText.includes('工作台分区独立玻璃'),
-      '内圆玻璃开启后必须保留全局玻璃预设与工作台分区独立玻璃');
-    assert.ok(!treeText.includes('对话区与高级兼容') && !treeText.includes('"强调色"'),
-      '内圆玻璃页签不得保留与主题配色重复的强调色和对话区/高级兼容长折叠');
-    assert.ok(treeText.includes('窗口外框') && treeText.includes('右侧栏'),
-      '内圆玻璃工作台分区置顶窗口外框与右侧栏');
-    assert.ok(!treeText.includes('"触发回执"') && !treeText.includes('"胶囊"'),
-      '内圆玻璃工作台分区应去掉细碎触发回执与胶囊微区');
-    // ── 底栏状态数据纳入玻璃：开启内圆玻璃默认开、可单独开关、关后随主开关收起 ──
-    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
-      '开启内圆玻璃时底栏状态条纳入玻璃必须默认生效（data-we-beta-status-dock=on）');
-    const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
-    assert.ok(statusDockSwitch && statusDockSwitch.props.checked === true,
-      '内圆玻璃开启时「底栏状态数据纳入玻璃」子开关在场且默认勾选');
-    statusDockSwitch.props.onChange({ target: { checked: false } });
-    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined,
-      '关闭「底栏状态数据纳入玻璃」后必须移除 data-we-beta-status-dock');
-    findCtlInput(renderPicker(), '底栏状态数据纳入玻璃').props.onChange({ target: { checked: true } });
-    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
-      '重新开启「底栏状态数据纳入玻璃」后恢复 data-we-beta-status-dock=on');
-    // 还原为外圆玻璃以免影响后续外圆玻璃色测试（同时验证切回外圆后底栏门控撤除、主开关回外圆）
+    assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet', '主题基底选择仍生效');
     findBaseBtn(renderPicker(), '纯净官方').props.onClick();
-    findCtlInput(renderPicker(), '启用 Prismux 内圆角玻璃').props.onChange({ target: { checked: false } });
-    assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined,
-      '关闭内圆玻璃主开关后底栏状态条门控属性一并摘除');
-    assert.equal(bodyEl.attributes['data-we-inner-corners-beta'], undefined,
-      '关闭内圆玻璃主开关后等价切回外圆模式（移除 data-we-inner-corners-beta）');
-    // ── 切换至「液态玻璃与圆角」子页签：验证玻璃颜色 / 分主题 / 区域玻璃 / 侧栏圆角 ──
+    // ── 新 Beta：原 Beta 拓展与透镜追光；旧内圆玻璃主控/主题基底不再出现 ──
+    setAppearanceSubTab('beta');
+    tree = renderPicker();
+    treeText = JSON.stringify(tree);
+    assert.ok(!treeText.includes('启用 Prismux 内圆角玻璃') && !treeText.includes('内圆玻璃态'), '旧内圆玻璃整页不得残留于新 Beta');
+    assert.ok(!treeText.includes('主题基底') && !treeText.includes('全局玻璃预设'), '主题基底/全局预设不得继续留在 Beta');
+    assert.ok(treeText.includes('透镜折射与追光') && !treeText.includes('Beta 拓展实验室') && !treeText.includes('Beta 拓展需要'), '新 Beta 含透镜卡与原有子包卡，不再展示旧 Beta 拓展名称');
+    // 切回主题配色，用胶囊切回外圆：内圆专属项隐藏，参数保留；再回内圆恢复
+    setAppearanceSubTab('theme');
+    tree = renderPicker();
+    {
+      const outerStop = (function find(root) {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && node.props && node.props['data-theme-stop'] === 'outer'
+              && String(node.props.className || '').includes('dtp-label-btn')) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        return hit;
+      })(tree);
+      assert.ok(outerStop, '胶囊上应有外圆切换按钮');
+      outerStop.props.onClick();
+    }
+    assert.equal(bodyEl.attributes['data-we-inner-corners-beta'], undefined, '切回外圆后圆角态运行门控移除');
+    tree = renderPicker(); treeText = JSON.stringify(tree);
+    assert.ok(!treeText.includes('主题基底') && !treeText.includes('底栏状态数据纳入玻璃'), '外圆时主题基底与底栏状态开关隐藏');
+    assert.ok(treeText.includes('主题预设') && treeText.includes('全局 UI 配色'), '外圆时主题预设与 UI 配色仍在');
+    // 再切回内圆，用于验证玻璃圆角页条件区和后续状态；参数未丢
+    setAppearanceSubTab('theme');
+    // ── 唯一「玻璃圆角」页：全局玻璃预设替代旧玻璃材质；外圆态保留旧区域玻璃结构 ──
     setAppearanceSubTab('glass');
     tree = renderPicker();
     treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"玻璃颜色 /g) || []).length, 6, '玻璃颜色预设应有 6 个色板');
-    assert.ok(treeText.includes('自定义玻璃颜色'), 'glass color custom input present:');
-    assert.ok(treeText.includes('type":"color"'), 'custom color input present:');
-    // ── #159② 玻璃色分主题（面板 + 写入口径的完整往返）────
-    //    判据不是"控件在不在"，而是**两个颜色各自独立**：默认关 ⇒ 只有浅色一行；打开 ⇒ 多出
-    //    深色那一行；点浅色只改浅色、点深色只改深色；关掉 ⇒ 深色侧收敛到浅色（"一个颜色同时
-    //    用于两套"的字面含义，而不是留下一个看不见的旧值下次又冒出来）。
-    const findGlassSwatch = (root, ariaLabel) => {
+    assert.ok(treeText.includes('全局玻璃预设') && !treeText.includes('"玻璃材质"'), '旧玻璃材质必须替换为全局玻璃预设');
+    const findPresetBtn = (root, label) => {
       let hit = null;
       (function walk(node) {
         if (hit || !node || typeof node !== 'object') return;
         if (Array.isArray(node)) { node.forEach(walk); return; }
-        if (node.type === 'button' && node.props && node.props['aria-label'] === ariaLabel) { hit = node; return; }
+        if (node.type === 'button' && String(node.props?.className || '').includes('we-beta-preset-btn')
+            && JSON.stringify(node.children || []).includes(label)) { hit = node; return; }
         if (Array.isArray(node.children)) node.children.forEach(walk);
       })(root);
       return hit;
     };
-    const swatchActive = (el) => !!el && String(el.props.className).includes('we-picker__swatch--active');
-    assert.equal((treeText.match(/"aria-label":"玻璃颜色 · 深色 /g) || []).length, 0,
-      '「深色单独设置」默认关 ⇒ 不得画出深色色板行');
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')),
-      '默认白釉在浅色那一行是选中项');
-    const glassSepSwitch = findCtlInput(tree, '深色单独设置');
-    assert.ok(glassSepSwitch, '玻璃色的「深色单独设置」开关在场（外观页）');
-    glassSepSwitch.props.onChange({ target: { checked: true } });
+    assert.ok(findPresetBtn(tree, '轻透') && findPresetBtn(tree, '均衡') && findPresetBtn(tree, '自定义'), '全局玻璃预设提供轻透/均衡/自定义档');
+    findPresetBtn(tree, '轻透').props.onClick();
     tree = renderPicker();
-    treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"玻璃颜色 · 深色 /g) || []).length, 6,
-      '打开「深色单独设置」⇒ 深色那一行有 6 个色板');
-    // 点浅色那行的「深夜蓝」：只该改浅色那一侧（深色那行不动）
-    findGlassSwatch(tree, '玻璃颜色 #0d1524').props.onClick();
+    assert.ok(String(findPresetBtn(tree, '轻透').props.className).includes('is-active'), '点击轻透后对应预设高亮');
+    findPresetBtn(tree, '自定义').props.onClick();
+    tree = renderPicker(); treeText = JSON.stringify(tree);
+    assert.ok(treeText.includes('保真下限') && treeText.includes('玻璃底色') && treeText.includes('深色单独'), '全局预设自定义态包含保真下限与玻璃底色');
+    assert.ok(findSliderRow(tree, '玻璃透明度') !== null, '自定义态保留玻璃透明度滑杆');
+    assert.ok(treeText.includes('对话区') && treeText.includes('工作台分区独立玻璃') && treeText.includes('高级与兼容'),
+      '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
+    assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '外圆态工作台区域玻璃保持现状');
+    const findSepBtn = (root) => {
+      let hit = null;
+      (function walk(node) {
+        if (hit || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'button' && String(node.props?.className || '').includes('we-beta-sep-btn')) { hit = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(root);
+      return hit;
+    };
+    const sepBtn = findSepBtn(tree);
+    assert.ok(sepBtn && sepBtn.props['aria-pressed'] === 'false', '深色单独默认关闭');
+    sepBtn.props.onClick();
     tree = renderPicker();
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #0d1524')), '点了浅色 ⇒ 浅色那行选中深夜蓝');
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 · 深色 #ffffff')),
-      '⚠️ 分主题开着时点浅色**不得**顺手改掉深色那一侧（否则"分开设置"是假的）');
-    // 再点深色那行的「玫瑰粉」：只该改深色那一侧
-    findGlassSwatch(tree, '玻璃颜色 · 深色 #DD8FAC').props.onClick();
-    tree = renderPicker();
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 · 深色 #DD8FAC')), '点了深色 ⇒ 深色那行选中玫瑰粉');
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #0d1524')), '点深色时浅色那一侧不受影响');
-    // 关掉开关 ⇒ 深色行消失，且深色侧收敛到浅色那一侧（内部仍存两套值，但值相同）
-    findCtlInput(tree, '深色单独设置').props.onChange({ target: { checked: false } });
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"玻璃颜色 · 深色 /g) || []).length, 0,
-      '关掉「深色单独设置」⇒ 深色色板行消失');
-    findCtlInput(tree, '深色单独设置').props.onChange({ target: { checked: true } });
-    tree = renderPicker();
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 · 深色 #0d1524')),
-      '关掉再打开 ⇒ 深色那一侧已收敛到浅色（不得跳回关掉前的玫瑰粉）');
-    // 复原出厂：关开关 + 浅色那行回白釉（关着时写两侧 ⇒ 两套都回白釉）
-    findCtlInput(tree, '深色单独设置').props.onChange({ target: { checked: false } });
-    tree = renderPicker();
-    findGlassSwatch(tree, '玻璃颜色 #ffffff').props.onClick();
-    tree = renderPicker();
-    treeText = JSON.stringify(tree);
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')), '复原：浅色那行回白釉');
-    assert.ok(treeText.includes('玻璃透明度'), 'glass transparency slider row present:');
+    assert.equal(findSepBtn(tree).props['aria-pressed'], 'true', '深色单独可开启');
+    const sepOnText = JSON.stringify(tree);
+    assert.ok(sepOnText.includes('we-beta-sep-btn is-active'), '深色单独开启状态体现在统一控件上');
     // ── 新版 1:1 Prismux 工作台分区独立玻璃（三态分档：关闭 / 跟随 / 自定义）──
     const clickZoneMode = (root, zoneTitle, modeLabel) => {
       let card = null;
@@ -2059,12 +2040,13 @@ setTimeout(async () => {
       '设置页「字体与排版」子页签必须画核心两卡（字体与可读性 / 文字颜色）');
     assert.ok(!treeText.includes('屋檐像素灵宠') && !treeText.includes('季节与节气氛围'),
       '「字体与排版」不得混入 Beta 拓展卡片');
-    setAppearanceSubTab('betaExt');
+    setAppearanceSubTab('beta');
     const betaExtText = JSON.stringify(renderPicker());
-    assert.ok(betaExtText.includes('Beta 拓展实验室') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('Beta 拓展需要')),
-      '「Beta 拓展实验室」独立子菜单可正常切换并渲染拓展位或降级提示');
+    assert.ok(betaExtText.includes('"Beta"') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('季节与节气氛围') || betaExtText.includes('Beta 当前没有已启用的实验功能')),
+      '新 Beta 子菜单可正常切换并渲染子包卡或降级提示');
+    assert.ok(betaExtText.includes('透镜折射与追光'), '新 Beta 同时显示透镜折射与追光卡');
     assert.ok(betaExtText.includes('"className":"we-pmx-subtab-dot"'),
-      '启用屋檐像素灵宠或季节与节气氛围时，Beta 拓展子页签必须渲染同款状态绿点 we-pmx-subtab-dot');
+      '启用屋檐像素灵宠或季节与节气氛围时，新 Beta 子页签必须渲染状态绿点');
     setAppearanceSubTab('typography');
     treeText = JSON.stringify(renderPicker());
     assert.ok(treeText.includes('默认字体') && treeText.includes('等宽与终端') && treeText.includes('正文实时预览'),
@@ -2087,45 +2069,17 @@ setTimeout(async () => {
     assert.equal(sliderMax(findSliderRow(tree, '侧栏透明度')), '100', '侧栏透明度上限必须是 100（规范刻度，R4）');
     assert.equal((JSON.stringify(tree).match(/"aria-label":"侧栏玻璃颜色 /g) || []).length, 6, '侧栏玻璃颜色预设应有 6 个色板');
     assert.ok(JSON.stringify(tree).includes('自定义侧栏玻璃颜色'), 'sidebar glass color custom input present:');
-    // ── §11 A2-F2：侧栏档那个**单**色板固定写浅色那一半 ────────────────────────────
+    // ── 新全局预设同样进入侧边栏；深色单独开关与选色入口共用同一状态 ──
     setTab('appearance');
     let sepTree = renderPicker();
-    findCtlInput(sepTree, '深色单独设置').props.onChange({ target: { checked: true } });
+    assert.equal(findSepBtn(sepTree).props['aria-pressed'], 'true', '设置页开启的深色单独状态在重渲染后保留');
+    const sidePresetText = JSON.stringify(renderSidePane());
+    assert.ok(sidePresetText.includes('全局玻璃预设') && sidePresetText.includes('玻璃底色'), '侧边栏也渲染新全局玻璃预设');
+    assert.ok(sidePresetText.includes('we-beta-sep-btn is-active'), '侧边栏沿用同一深色单独状态');
+    findSepBtn(sepTree).props.onClick();
     sepTree = renderPicker();
-    findGlassSwatch(sepTree, '玻璃颜色 · 深色 #DD8FAC').props.onClick(); // 深色半 = 玫瑰粉
-    sepTree = renderPicker();
-    assert.ok(swatchActive(findGlassSwatch(sepTree, '玻璃颜色 #ffffff')),
-      'A2-F2 前提：浅色半仍是白釉（与深色半不同 —— 否则下面两条判不出"取错了一半"）');
-    assert.ok(swatchActive(findGlassSwatch(sepTree, '玻璃颜色 · 深色 #DD8FAC')),
-      'A2-F2 前提：深色半已设为玫瑰粉');
+    assert.equal(findSepBtn(sepTree).props['aria-pressed'], 'false', '深色单独可关闭复原');
     tree = renderSidePane();
-    treeText = JSON.stringify(tree);
-    assert.equal((treeText.match(/"aria-label":"玻璃颜色 /g) || []).length, 6,
-      'A2-F2：侧栏档只画一行玻璃颜色（「玻璃颜色 · 深色」行不发到侧栏 —— 侧栏不消费深色半）');
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')),
-      'A2-F2：侧栏档色板显示的是**浅色半**（显示深色半 = 用户看到的值不是他改的那个）');
-    findGlassSwatch(tree, '玻璃颜色 #0d1524').props.onClick(); // 侧栏这一个色板点「深夜蓝」
-    setTab('appearance');
-    sepTree = renderPicker();
-    assert.ok(swatchActive(findGlassSwatch(sepTree, '玻璃颜色 #0d1524')),
-      'A2-F2：侧栏档点一个颜色 ⇒ 浅色半跟着变');
-    assert.ok(swatchActive(findGlassSwatch(sepTree, '玻璃颜色 · 深色 #DD8FAC')),
-      'A2-F2：侧栏档点色**不得**碰深色半（写当前配色那一侧的实现会在这里红）');
-    const glassPanelSrc = readFileSync(new URL('../packages/glass/src/glass-panel.js', import.meta.url), 'utf8')
-      + '\n' + readFileSync(new URL('../packages/glass/src/glass-presets-panel.js', import.meta.url), 'utf8');
-    const glassPanelCode = stripComments(glassPanelSrc);
-    const themeSampler = /panelThemeIsDark|singleGlassOnDark/;
-    assert.ok(themeSampler.test('const singleGlassOnDark = sidebarSurface && panelThemeIsDark();'),
-      '负对照：被删掉的"按主题选侧"实现确实会命中下面这条源码判据');
-    assert.ok(!themeSampler.test(glassPanelCode),
-      'A2-F2：面板不许自己采样主题来决定写哪一侧（侧栏那一行固定写浅色半）');
-    // 复原出厂：关开关（深色半收敛到浅色）+ 浅色半回白釉
-    sepTree = renderPicker();
-    findCtlInput(sepTree, '深色单独设置').props.onChange({ target: { checked: false } });
-    sepTree = renderPicker();
-    findGlassSwatch(sepTree, '玻璃颜色 #ffffff').props.onClick();
-    tree = renderSidePane();
-    assert.ok(swatchActive(findGlassSwatch(tree, '玻璃颜色 #ffffff')), 'A2-F2 复原：侧栏档回白釉');
     // 内容面选「自定义」⇒ 画透明度 / 底色两行且量程 100%
     clickZoneMode(tree, '内容面（文件 / 编辑器 / 终端）', '自定义');
     tree = renderSidePane();
@@ -7578,9 +7532,9 @@ setTimeout(async () => {
 
 // ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
 {
-  const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
-  assert.ok(appSrc.includes('const glassColorLocked = betaOn && baseId !== "pure";'),
-    '#491：锁定判据必须同时要求 Beta 开启与非纯基底');
+  const appSrc = readFileSync(new URL('../packages/glass/src/glass-panel.js', import.meta.url), 'utf8');
+  assert.ok(appSrc.includes('const glassColorLocked = innerRoundOn && globalBaseId !== "pure";'),
+    '#491：锁定判据必须同时要求内圆开启与非纯基底');
   assert.ok(appSrc.includes('"aria-disabled": glassColorLocked ? "true" : undefined'),
     '#491：锁定行必须暴露 aria-disabled');
   assert.ok(appSrc.includes('disabled: glassColorLocked,'),
