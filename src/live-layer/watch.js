@@ -21,20 +21,25 @@ let liveWatch = null; // { frame, wid, timer, startedAt, hardAt, budget, firstFr
 let liveTransferRetryTimer = 0;
 const liveTransferAttempts = new Map(); // wid -> 传输类软失败的次数（成功即清零）
 
-// ── #532 S3-2：tick 日志的「变化时 + 5s 聚合」──────────────────────────────
+// ── #532 S3-2：tick 日志的「变化时 + 5s 最小间隔聚合」────────────────────
 // 旧行为：verbose 档下每秒一条 tick ⇒ 每条一个 /diag 像素请求（3600/h）。
-// 新行为：任意两条 tick 记录至少间隔 5s（1h 上限 720 条）。窗口内出现「有意义
-// 状态变化」（playing/hold/hidden/focus/alive/first/held/softRender）时，窗口一满
-// 立即记一条带最新值的行（changed=true），否则记稳定聚合行；两者都附加 (+N)
-// = 本窗口内被合并的拍数。fps / running / served / load / stall 这类每拍都在动
-// 的读数不进变化键 —— 它们只会被展示成当前值，不会自己触发立即记录。
-const LIVE_TICK_LOG_PERIOD_MS = 5000;
+// 新行为：任意两条 tick 记录的最小间隔**严格大于 5s**（`gap > LIVE_TICK_LOG_PERIOD_MS`）。
+// 5s 是下限而不是恰好 5s：1s tick 拍下自然变成每 6s 一条，1h tick 请求 ≤600 条；
+// 叠加 diag.js 的 60s 心跳（约 60/h）约 660/h，整体仍严格 < 720/h（#532 验收）。
+// 窗口内出现「有意义状态变化」（playing/hold/hidden/focus/alive/first/held/
+// softRender）时，满足间隔的那一拍立即记一条带最新值的行（changed=true），否则记
+// 稳定聚合行；两者都附加 (+N) = 本窗口内被合并的拍数。变化不会绕过最小间隔。
+// fps / running / served / load / stall 这类每拍都在动的读数不进变化键 —— 它们只会
+// 被展示成当前值，不会自己触发立即记录。
+const LIVE_TICK_LOG_PERIOD_MS = 5000; // #532 验收：最小间隔必须严格 >5s（恰好 5s 也抑制）
 function liveTickLogKey(brief, alive, first, held, soft) {
   return String(brief || "") + "\u0001alive=" + (alive ? 1 : 0)
     + " first=" + (first ? 1 : 0) + " held=" + (held ? 1 : 0) + " soft=" + (soft ? 1 : 0);
 }
 // 纯函数：喂入上一条状态、当前时刻与当前变化键，返回是否该发、是否含状态变化、
 // 被合并的拍数与下一状态（挂在 watch.tickLog 上；stopLiveWatch 置空 liveWatch 即丢）。
+// 抑制条件 gap <= 5s（含恰好 5000ms）；gap > 5s 或时钟回拨（gap < 0）才发。
+// 窗口内的变化只记 pendingChange，延迟到满足间隔的下一发拍再记（不绕过间隔）。
 function liveTickLogStep(state, now, key) {
   const s = state && typeof state === "object" && state.at > 0
     ? state : { at: 0, key: "", suppressed: 0, pendingChange: false };
@@ -42,7 +47,7 @@ function liveTickLogStep(state, now, key) {
     return { emit: true, changed: false, suppressed: 0, state: { at: now, key, suppressed: 0, pendingChange: false } };
   }
   const gap = now - s.at;
-  if (gap >= 0 && gap < LIVE_TICK_LOG_PERIOD_MS) {
+  if (gap >= 0 && gap <= LIVE_TICK_LOG_PERIOD_MS) {
     return {
       emit: false, changed: false, suppressed: 0,
       state: {
@@ -454,10 +459,11 @@ function startLiveWatch(frame, wid) {
     }
     // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
     // （stall / 首帧 / 失联）照旧跑，只是不上报 —— 前台切回时 onVisible 会重置窗口。
-    // #532 S3-2：可见期也不再每秒一条 —— 任意两条至少间隔 5s，窗口内出现有意义
-    // 状态变化（playing/hold/hidden/focus/alive/first/held）时，窗口一满立即记一条
-    // 带最新值的行；被合并的拍数记成 (+N)。fps / running / served / load / stall
-    // 这类每拍都动的读数不进变化键，只作为当前值展示。
+    // #532 S3-2：可见期也不再每秒一条 —— 任意两条最小间隔严格大于 5s（1s 拍下
+    // 每 6s 一条，1h ≤600 条；加 60s 心跳约 660/h < 720/h）。窗口内出现有意义状态
+    // 变化（playing/hold/hidden/focus/alive/first/held）时，满足间隔的那一拍立即记
+    // 一条带最新值的行（变化不绕过间隔）；被合并的拍数记成 (+N)。fps / running /
+    // served / load / stall 这类每拍都动的读数不进变化键，只作为当前值展示。
     if (typeof document === "undefined" || !document.hidden) {
       const tickAtLog = Date.now();
       const brief = liveStateBrief();
