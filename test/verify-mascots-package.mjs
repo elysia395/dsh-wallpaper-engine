@@ -120,6 +120,14 @@ const harnessSrc = readFileSync(new URL('../packages/composer-mascots/src/mascot
 assert.ok(harnessSrc.includes('function MascotBrandLogo('), 'harness.js 必须包含 12 家官方品牌矢量 SVG 组件');
 const settingsCardSrc = readFileSync(new URL('../packages/composer-mascots/src/mascots/settings-card.js', import.meta.url), 'utf8');
 assert.ok(settingsCardSrc.includes('MascotBrandLogo') && settingsCardSrc.includes('data-composer-mascot-picker-grid'), 'settings-card 必须渲染品牌图标胶囊网格');
+const mascotClientSrc = readFileSync(new URL('../packages/composer-mascots/src/client.js', import.meta.url), 'utf8');
+const waitingProbe = mascotClientSrc.slice(mascotClientSrc.indexOf('const waitingEl = document.querySelector('), mascotClientSrc.indexOf('\n', mascotClientSrc.indexOf('const waitingEl = document.querySelector(')));
+for (const marker of ['[data-approval-key]', '[data-plan-review-key]', '[data-question-key]']) {
+  assert.ok(waitingProbe.includes(marker), '灵宠 waiting 态必须识别当前 DSH 真实等待标记 ' + marker);
+  assert.ok(mascotClientSrc.includes('"' + marker.slice(1, -1) + '"'), 'MutationObserver attributeFilter 必须监听 ' + marker);
+}
+assert.ok(waitingProbe.indexOf('[data-approval-key]') < waitingProbe.indexOf('[data-chat-waiting]'),
+  '真实审批/追问标记优先于已不存在的旧兜底属性');
 
 // 3. 验证构建产物注册到 __ModuleLoader__ 且无右键菜单面板残留
 const built = readFileSync(new URL('../packages/composer-mascots/lib/client.composer-mascots.js', import.meta.url), 'utf8');

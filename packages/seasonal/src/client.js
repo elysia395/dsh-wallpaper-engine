@@ -43,16 +43,46 @@ function removeSeasonalCss() {
   if (tag) tag.remove();
 }
 
-function parseComposerContextPercent(cardOrSeat) {
-  if (typeof document === "undefined") return null;
-  const statEl = (cardOrSeat && cardOrSeat.querySelector("[data-composer-stat]"))
-    || document.querySelector("[data-composer-seat] [data-composer-stat], [data-composer-stat]");
-  if (!statEl) return null;
-  const text = String(statEl.textContent || "");
-  const m = /(\d{1,3}(?:\.\d+)?)\s*%/.exec(text);
+function parseSeasonalContextPercentText(rawText) {
+  const text = String(rawText || "").trim();
+  // Host ContextMeter 的按钮只有一个可见读数（如 "57%"）。必须整段匹配：
+  // `[data-composer-stat]` 的 usage 药丸文本是 "340M tok · 缓存命中 99%"，
+  // 旧正则的「抓第一个百分号」会把缓存命中率误当上下文占用。
+  const m = /^(\d{1,3}(?:\.\d+)?)\s*%$/.exec(text);
   if (!m) return null;
   const n = Number.parseFloat(m[1]);
   return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
+}
+
+function findSeasonalContextMeterPercent(root) {
+  if (!root || typeof root.querySelectorAll !== "function") return null;
+  let buttons = [];
+  try { buttons = root.querySelectorAll("button"); } catch { return null; }
+  for (const button of Array.from(buttons || [])) {
+    if (!button) continue;
+    // 统计药丸（activity / usage）都不是上下文仪表：跳过其内部按钮及自身。
+    if (typeof button.closest === "function" && button.closest("[data-composer-stat]")) continue;
+    const percent = parseSeasonalContextPercentText(button.textContent);
+    if (percent !== null) return percent;
+  }
+  return null;
+}
+
+function parseComposerContextPercent(cardOrSeat) {
+  if (typeof document === "undefined") return null;
+  const scopes = [];
+  const addScope = (el) => { if (el && scopes.indexOf(el) < 0) scopes.push(el); };
+  addScope(cardOrSeat);
+  addScope(typeof document.querySelector === "function" ? document.querySelector("[data-composer-seat]") : null);
+  addScope(typeof document.querySelector === "function" ? document.querySelector("[data-composer-card]") : null);
+  // Host 把 ContextMeter 与 composer.dock 统计药丸并列渲染；个别版本不在 seat/card 子树内，
+  // 最后再限定在「非统计药丸、纯百分比按钮」内文档级找一次，绝不读取缓存命中率。
+  addScope(typeof document.querySelectorAll === "function" ? document : null);
+  for (const scope of scopes) {
+    const percent = findSeasonalContextMeterPercent(scope);
+    if (percent !== null) return percent;
+  }
+  return null;
 }
 
 let seasonalMounted = false;

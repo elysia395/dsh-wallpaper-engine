@@ -154,6 +154,36 @@ const seasonalSettingsSrc = readFileSync(new URL('../packages/seasonal/src/seaso
 const seasonalSettingsClasses = [...new Set([...seasonalSettingsSrc.matchAll(/(?<![\w-])we-pmx-seasonal-[a-z0-9-]+/g)].map((m) => m[0]))];
 assert.ok(seasonalSettingsClasses.length >= 40 && seasonalSettingsClasses.every((name) => cssSrc.includes('.' + name)),
   '清理快捷键浮窗专用 CSS 时不得误删仍被设置卡使用的共享样式（含节日彩蛋范围分段控件）');
+// 真实上下文占用来自宿主 ContextMeter 的纯百分比按钮，不是 composer.dock 的 activity / usage 统计药丸。
+{
+  const parserStart = seasonalClientSrc.indexOf('function parseSeasonalContextPercentText');
+  const parserEnd = seasonalClientSrc.indexOf('\nlet seasonalMounted', parserStart);
+  assert.ok(parserStart >= 0 && parserEnd > parserStart, '必须能定位上下文占用解析器源码');
+  const fakeDocument = { querySelector: () => null, querySelectorAll: () => [] };
+  const parser = new Function('document', seasonalClientSrc.slice(parserStart, parserEnd)
+    + '\nreturn { parseSeasonalContextPercentText, parseComposerContextPercent };')(fakeDocument);
+  assert.equal(parser.parseSeasonalContextPercentText(' 57% '), 57);
+  assert.equal(parser.parseSeasonalContextPercentText('57.5%'), 57.5);
+  assert.equal(parser.parseSeasonalContextPercentText('340M tok · 缓存命中 99%'), null, '不得从缓存命中文字中抓取 99%');
+  const statsOnly = {
+    querySelectorAll: () => [
+      { textContent: '37 轮 584 步 · 12.3 tok/s', closest: (sel) => sel === '[data-composer-stat]' ? {} : null },
+      { textContent: '340M tok · 缓存命中 99%', closest: (sel) => sel === '[data-composer-stat]' ? {} : null },
+    ],
+  };
+  assert.equal(parser.parseComposerContextPercent(statsOnly), null, '只有 activity/usage 时必须返回 null，而不是 0 或 99');
+  const withMeter = {
+    querySelectorAll: () => [
+      { textContent: '37 轮 584 步', closest: (sel) => sel === '[data-composer-stat]' ? {} : null },
+      { textContent: '340M tok · 缓存命中 99%', closest: (sel) => sel === '[data-composer-stat]' ? {} : null },
+      { textContent: '57%', closest: () => null },
+    ],
+  };
+  const fakeDocWithSeat = { querySelector: (sel) => sel === '[data-composer-seat]' ? withMeter : null, querySelectorAll: () => [] };
+  const liveParser = new Function('document', seasonalClientSrc.slice(parserStart, parserEnd)
+    + '\nreturn { parseComposerContextPercent };')(fakeDocWithSeat);
+  assert.equal(liveParser.parseComposerContextPercent(null), 57, '必须读到真实 ContextMeter 的 57%，跳过缓存命中 99%');
+}
 
 // 4. 验证构建产物注册到 __ModuleLoader__ 且无残留 petLink / 已移除节气微标挂载
 const built = readFileSync(new URL('../packages/seasonal/lib/client.seasonal.js', import.meta.url), 'utf8');

@@ -126,7 +126,9 @@ function readComposerLiveSignals(seat, card) {
   const scope = seat || card || document;
   const modelInfo = readComposerModelCandidate(scope);
   const runningEl = document.querySelector("[data-chat-running]:not([data-chat-running='0']):not([data-chat-running='false']), [data-composer-running='1'], [data-composer-running='true'], [data-testid='stop-button'], button[aria-label*='Stop'], button[aria-label*='\u505c\u6b62']");
-  const waitingEl = document.querySelector("[data-chat-waiting]:not([data-chat-waiting='0']):not([data-chat-waiting='false']), [data-permission-prompt]:not([data-permission-prompt='0']):not([data-permission-prompt='false'])");
+  // 当前 DSH 把「等用户处理」的界面标在真实挂载点上：审批、计划审阅、追问。旧版
+  // data-chat-waiting / data-permission-prompt 在现行宿主并不存在，只留作兼容兜底。
+  const waitingEl = document.querySelector("[data-approval-key], [data-plan-review-key], [data-question-key], [data-chat-waiting]:not([data-chat-waiting='0']):not([data-chat-waiting='false']), [data-permission-prompt]:not([data-permission-prompt='0']):not([data-permission-prompt='false'])");
   const openDrawer = document.querySelector(".we-repo-panel--open, .we-repo-panel.is-open, [data-we-sidebar='open']");
   const inputEl = scope.querySelector("textarea, [data-composer-input], [contenteditable='true']");
   const rawVal = inputEl ? String("value" in inputEl ? inputEl.value : inputEl.textContent || "") : "";
@@ -325,7 +327,7 @@ function startMascotsRuntime() {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["class", "data-chat-running", "data-composer-running", "data-chat-waiting", "data-permission-prompt", "data-model-id", "data-provider-id"],
+      attributeFilter: ["class", "data-chat-running", "data-composer-running", "data-approval-key", "data-plan-review-key", "data-question-key", "data-chat-waiting", "data-permission-prompt", "data-model-id", "data-provider-id"],
     });
   }
   notifyMascotBetaExtChanged();
