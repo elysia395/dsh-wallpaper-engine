@@ -71,7 +71,7 @@
 | `verify-idle-route.mjs` | `lib/routes/idle.js` |  |
 | `verify-image-preview-warm.mjs` | `lib/inventory.js` `lib/kernel/host-kernel.js` `lib/kernel/host-session.js` `lib/media/image-preview.js` |  |
 | `verify-inject-contracts.mjs` | `lib/glass-presets-store.js` `lib/routes/presets.js` `lib/subpackage-boot.js` |  |
-| `verify-inventory-index.mjs` | `lib/inventory.js` `packages/media-bridge/lib/routes/inventory.js` |  |
+| `verify-inventory-index.mjs` | `lib/inventory.js` `lib/media/media-size.js` `packages/media-bridge/lib/routes/inventory.js` |  |
 | `verify-issue-claim-policy.mjs` | — |  |
 | `verify-json-response.mjs` | `lib/json-response.js` `lib/subpackage-boot.js` | ✅ |
 | `verify-layer-ownership.mjs` | `lib/routes/diag.js` `packages/fx/src/fx-layer.js` `src/client.js` `src/client/audio-playback.js` `src/client/confirm-rows.js` `src/client/handlers/assistant-bubble-handlers.js` `src/client/handlers/avatar-ext-handlers.js` `src/client/handlers/color-handlers.js` `src/client/handlers/dir-settings.js` `src/client/handlers/glass-preset-handlers.js` `src/client/handlers/image-assets.js` `src/client/handlers/library-handlers.js` `src/client/handlers/library-tab-handlers.js` `src/client/handlers/media-prep-handlers.js` `src/client/handlers/playback-handlers.js` `src/client/handlers/props-panel.js` `src/client/handlers/reset-and-accent-handlers.js` `src/client/handlers/rotation-crud.js` `src/client/handlers/selection-filters.js` `src/client/handlers/settings-toggle-handlers.js` `src/client/handlers/star-count.js` `src/client/handlers/transition-handlers.js` `src/client/handlers/upload-handlers.js` `src/client/handlers/url-source.js` `src/client/handlers/workshop-handlers.js` `src/client/media-frame.js` `src/client/picker-component.js` `src/client/picker-tabs.js` `src/client/plugin-apply.js` `src/client/rope-dock.js` `src/client/rotation.js` `src/client/skin-interop.js` `src/client/update-notice.js` `src/live-layer.js` `src/live-layer/pointer.js` `src/live-layer/watch.js` `src/media-prep.js` `src/media-prep/probe.js` `src/wallpaper/layer-core.js` `src/wallpaper/video-layer.js` |  |
@@ -79,7 +79,7 @@
 | `verify-logging.mjs` | `lib/host-boot.js` `lib/index.js` `lib/kernel/host-kernel.js` `lib/kernel/host-session.js` `lib/log.js` `lib/notice.js` `lib/routes/diag.js` `lib/serve.js` `lib/webwallgl/renderer.js` `packages/media-bridge/lib/routes/scene-serve.js` `src/client.js` `src/client/audio-playback.js` `src/client/plugin-apply.js` `src/live-layer.js` `src/live-layer/diag.js` `src/live-layer/gate.js` `src/live-layer/pointer.js` `src/live-layer/probe.js` `src/live-layer/underlay.js` `src/live-layer/watch.js` |  |
 | `verify-market-sticky.mjs` | `src/market-sticky.js` |  |
 | `verify-mascots-fsm.mjs` | `packages/composer-mascots/src/mascots/fsm.js` `packages/composer-mascots/src/mascots/harness.js` `packages/composer-mascots/src/mascots/i18n.js` |  |
-| `verify-mascots-package.mjs` | `lib/subpackage-boot.js` `packages/composer-mascots/lib/index.js` `packages/composer-mascots/lib/routes/mascots-assets.js` `packages/composer-mascots/lib/static-serve.js` `packages/composer-mascots/src/mascots/atlas-loader.js` `packages/composer-mascots/src/mascots/css.js` `packages/composer-mascots/src/mascots/harness.js` `packages/composer-mascots/src/mascots/settings-card.js` |  |
+| `verify-mascots-package.mjs` | `lib/subpackage-boot.js` `packages/composer-mascots/lib/index.js` `packages/composer-mascots/lib/routes/mascots-assets.js` `packages/composer-mascots/lib/static-serve.js` `packages/composer-mascots/src/client.js` `packages/composer-mascots/src/mascots/atlas-loader.js` `packages/composer-mascots/src/mascots/css.js` `packages/composer-mascots/src/mascots/harness.js` `packages/composer-mascots/src/mascots/settings-card.js` |  |
 | `verify-media-bridge.mjs` | `packages/media-bridge/lib/backend.js` `packages/media-bridge/lib/provision.js` `packages/media-bridge/lib/supervisor-protocol.js` `packages/media-bridge/lib/supervisor.js` |  |
 | `verify-media-probe.mjs` | `lib/media/mp4-probe.js` |  |
 | `verify-media-size.mjs` | `lib/media/media-size.js` |  |
@@ -186,7 +186,7 @@
 | `lib/media/frames-orphan-sweep.js` | 2 | `verify-frames-orphan-sweep` `verify-scene` |
 | `lib/media/image-preview.js` | 2 | `verify-avatar-interval-and-rotation` `verify-image-preview-warm` |
 | `lib/media/media-dirs.js` | 4 | `verify-asset-paths` `verify-cache-dir` `verify-contracts` `verify-presets` |
-| `lib/media/media-size.js` | 2 | `verify-avatar-interval-and-rotation` `verify-media-size` |
+| `lib/media/media-size.js` | 3 | `verify-avatar-interval-and-rotation` `verify-inventory-index` `verify-media-size` |
 | `lib/media/mp4-probe.js` | 1 | `verify-media-probe` |
 | `lib/media/scene-probe.js` | 2 | `verify-cache-keys` `verify-scene-probe` |
 | `lib/media/transcode.js` | 5 | `verify-cache-dir` `verify-cache-prune` `verify-child-kill` `verify-config-store` `verify-transcode-state` |
@@ -233,7 +233,7 @@
 | `packages/composer-mascots/lib/routes/mascots-assets.js` | 1 | `verify-mascots-package` |
 | `packages/composer-mascots/lib/routes/mascots-state.js` | 1 | `verify-host-teardown` |
 | `packages/composer-mascots/lib/static-serve.js` | 1 | `verify-mascots-package` |
-| `packages/composer-mascots/src/client.js` | 1 | `verify-i18n` |
+| `packages/composer-mascots/src/client.js` | 2 | `verify-i18n` `verify-mascots-package` |
 | `packages/composer-mascots/src/mascots/atlas-loader.js` | 1 | `verify-mascots-package` |
 | `packages/composer-mascots/src/mascots/css.js` | 1 | `verify-mascots-package` |
 | `packages/composer-mascots/src/mascots/fsm.js` | 2 | `verify-mascots-fsm` `verify-seasonal-mascot-exchange` |
