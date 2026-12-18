@@ -31497,15 +31497,19 @@ async function init() {
   stage.append(renderer.domElement);
   renderer.domElement.setAttribute("aria-hidden", "true");
   const textureLoader = new TextureLoader();
-  const textures = await Promise.all(
-    ["subject", "background", "text"].map(
-      (name) => textureLoader.loadAsync(config.assets[name])
-    )
-  );
-  const line = config.assets.lineart ? await textureLoader.loadAsync(config.assets.lineart) : new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  const [textures, lineRes, fxRes] = await Promise.all([
+    Promise.all(
+      ["subject", "background", "text"].map(
+        (name) => textureLoader.loadAsync(config.assets[name])
+      )
+    ),
+    config.assets.lineart ? textureLoader.loadAsync(config.assets.lineart) : Promise.resolve(null),
+    config.assets.effects ? textureLoader.loadAsync(config.assets.effects) : Promise.resolve(null)
+  ]);
+  const line = lineRes || new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   line.needsUpdate = true;
   const hasFx = !!config.assets.effects;
-  const effects = hasFx ? await textureLoader.loadAsync(config.assets.effects) : new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+  const effects = fxRes || new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   effects.colorSpace = NoColorSpace;
   if (!hasFx) effects.needsUpdate = true;
   [...textures, line, effects].forEach((t) => {
@@ -32100,7 +32104,7 @@ var fail = (message) => {
   loading2?.append(msg, retry);
   window.__holo = { ready: false, error: message };
 };
-var LOAD_TIMEOUT_MS = 12e3;
+var LOAD_TIMEOUT_MS = 6e4;
 var settled = false;
 Promise.race([
   init().then(() => {
