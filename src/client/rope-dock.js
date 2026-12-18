@@ -14,6 +14,9 @@ function RopeDock() {
   // /mascot 路由，行关掉后路由整族消失，留着只会得到一张破图 + 一个无内容的点击热区。
   const componentOn = weComponentVisible(sel.inventory && sel.inventory.components, 'mascot-avatar');
   const hidden = !sel.ropeShown || !componentOn;
+  // 官方右侧栏可用时没有抽屉（面板在右侧栏）；旧宿主关闭「侧边栏 UI」后也不挂旧抽屉，
+  // 只保留拉绳本体交互（官方侧栏仍可被呼出；旧宿主回退完整设置页）。
+  const drawerUi = sidebarUiEnabled() && sidebarRightMode() !== "official";
   // 立绘：自定义优先（用户导入的那张），否则当前形态的内置图（同一条解析见 ropeArtOf）。
   const art = ropeArtOf(sel);
   const scale = clampNum(sel.ropeScale, ROPE_SCALE_MIN, ROPE_SCALE_MAX, 1);
@@ -94,7 +97,7 @@ function RopeDock() {
     if (el) { el.style.left = d.lastX + "px"; el.style.top = d.lastY + "px"; }
     // Follow-hand preview: pull down opens (when closed), push up closes (when open).
     // 官方态没有抽屉可预览（面板在右侧栏里）—— 只跟手移动吉祥物，不出抽屉影子。
-    if (sidebarRightMode() === "official") { clearPreview(); return; }
+    if (!drawerUi) { clearPreview(); return; }
     if (!open && dy > ROPE_PREVIEW_START) {
       applyPreview((dy - ROPE_PREVIEW_START) / (ROPE_OPEN_THRESHOLD - ROPE_PREVIEW_START));
     } else if (open && dy < -ROPE_PREVIEW_START) {
@@ -181,13 +184,14 @@ function RopeDock() {
   // 抽屉壳与注册不依赖立绘子包（mascot-avatar 停用时只隐藏 .we-rope 挂件本身，
   // 非官方侧栏/抽屉回退模式下新版 Pet 与快捷键依然可通过抽屉打开壁纸库与 Beta 拓展）。
   React.useEffect(() => {
+    if (!drawerUi) { setOpen(false); return undefined; }
     ropeDrawerControl = {
       toggle: () => setOpen((o) => !o),
       open: () => setOpen(true),
       close: () => setOpen(false),
     };
     return () => { ropeDrawerControl = null; };
-  }, []);
+  }, [drawerUi]);
 
   // Rope style: only emit an explicit box size when it differs from the
   // stylesheet's default (52×57 at 1× — the box the retired chibi maid used). At the default the rope is
@@ -219,7 +223,7 @@ function RopeDock() {
         React.createElement("img", { className: "we-rope__img", src: art.img, alt: "", draggable: false }),
       ),
     ) : null,
-    React.createElement("aside", {
+    drawerUi && React.createElement("aside", {
       ref: panelRef,
       className: "we-repo-panel" + (open ? " we-repo-panel--open" : ""),
       "aria-hidden": String(!open),

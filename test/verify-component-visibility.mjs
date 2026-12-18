@@ -867,6 +867,49 @@ section('④ 判据 ④ 失效口径：真跑 gate 实现与 /inventory 真处�
     [DECL_REL, INVENTORY_ROUTE_REL, PATCH_REL].join(' '));
 }
 
+// ═══ ⑤ 扩展页的模块卡：模块 render 返回 null（被组件行 gate）时，连共享外壳一起消失 ═══
+section('⑤ 扩展模块：render 返回 null 时不得留下只带标题 / ↺ 的空壳卡');
+{
+  const saved = {};
+  for (const key of ['React', 'weT', 'moduleResetButtonNode', 'weExtensionModules', '__weComponentVisible']) {
+    saved[key] = globalThis[key];
+  }
+  try {
+    const mk = (type, props, ...children) => ({
+      type, props: props || {},
+      children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false),
+    });
+    globalThis.React = { createElement: mk, Fragment: 'FRAGMENT' };
+    globalThis.weT = (s) => s;
+    globalThis.moduleResetButtonNode = (group) => mk('reset', { group });
+    globalThis.__weComponentVisible = (components, name) =>
+      !components || typeof components !== 'object' || components[name] === 'started';
+    const extTabMod = await import(pathToFileURL(join(ROOT, 'src/panel-tabs.js')).href);
+    const realMascot = extTabMod.CHAT_MASCOT_EXTENSION_MODULE;
+    const hiddenSel = { inventory: { components: { 'mascot-avatar': 'missing' } } };
+    check('前置：mascot-avatar 停用时真实聊天吉祥物 render 返回 null',
+      realMascot.render({ sel: hiddenSel }) === null);
+    globalThis.weExtensionModules = () => [
+      realMascot,
+      { id: 'visible', order: 1, get title() { return '可见模块'; }, resetGroup: 'x', render: () => mk('button', {}) },
+      { id: 'hidden', order: 2, get title() { return '隐藏模块'; }, resetGroup: 'y', render: () => null },
+    ];
+    const tree = extTabMod.renderExtensionsTab({ onResetModule() {}, sel: hiddenSel });
+    const json = JSON.stringify(tree);
+    check('render 返回 null 的模块：标题与模块级 ↺ 一起消失，不留空壳卡',
+      !json.includes('聊天吉祥物') && !json.includes('隐藏模块') && !json.includes('"y"')
+        && (json.match(/"type":"reset"/g) || []).length === 1,
+      '残留标题/隐藏组↺=' + [json.includes('聊天吉祥物'), json.includes('隐藏模块'), json.includes('"y"')].join(','));
+    check('对照：同一份注册表里仍有真实可见的模块，恰好只剩一张模块卡',
+      json.includes('可见模块') && (json.match(/"we-ext__module"/g) || []).length === 1);
+  } finally {
+    for (const key of Object.keys(saved)) {
+      if (saved[key] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[key];
+    }
+  }
+}
+
 console.log('');
 if (failed) {
   console.log('COMPONENT VISIBILITY CHECKS FAILED — ' + failed + ' failed');

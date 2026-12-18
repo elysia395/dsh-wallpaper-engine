@@ -79,8 +79,6 @@ const HOST_BRIDGE_BINDINGS = {
   // ── 壁纸子包浏览器半边（packages/media-bridge）的显式键集 ────────────────────────────
   // 来源 = 被搬渲染器（packages/media-bridge/src/*.js）里的**自由标识符**逐个点名。
   // 动作体全留主包（ADR-0013 D20）：这里给的是活绑定 getter，不是值拷贝。
-  changeUploadDir: () => changeUploadDir,
-  changeWeAssetsDir: () => changeWeAssetsDir,
   uploadWallpaperFile: () => uploadWallpaperFile,
   removeUploadWallpaper: () => removeUploadWallpaper,
   onUrlDraft: () => onUrlDraft,

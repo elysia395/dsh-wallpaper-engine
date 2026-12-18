@@ -139,6 +139,7 @@
     "sidebarContentAlpha": 85,
     "sidebarContentColor": "#e6dbc6",
     "ropeShown": false,
+    "sidebarUiEnabled": false,
     "ropeForm": "deepseek",
     "ropeScale": 1.15,
     "fontCustom": true,

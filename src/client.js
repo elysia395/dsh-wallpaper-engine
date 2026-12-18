@@ -473,6 +473,8 @@ const selection = {
   // 由 WallpaperPicker 的一个 effect 消费一次即清（见 src/ui/sidebar-right.js 的
   // openSettingsSection 与 client.js 的「侧栏深链」段）。
   settingsTabRequest: "",
+  // 侧栏 UI 关闭、屋檐宠物右键回退完整设置页时的外观子页签深链（同 settingsTabRequest 一次性）。
+  settingsAppearanceSubTabRequest: "",
   // 破坏性动作的「面板内确认」令牌 —— **所有族共用这一个真源**（`""` = 没有动作待确认）。
   // 形态 `<族>:<id>`（族内带 id 的动作）或 `<族>`（整块动作）。机制与三条不变量见
   // `armConfirm` 那一段（本文件，"破坏性动作的面板内确认"）。**不是** picker 私有字段：
@@ -500,9 +502,11 @@ const selection = {
   // 记在这里并置 armedConfirm，由面板画一行两步确认 —— 切到内置形态必须先清除那张自定义
   // 立绘，而清除**不可恢复**，所以是唯一需要确认的路径。空串 = 没有待确认的切换。
   mascotPendingForm: "",
-  // Upload-directory editor (transient): open state + draft path.
+  // Upload-directory editor (transient): open state + draft path + own error.
+  // 路径错误与上传/移除用的 uploadError 分槽，避免在系统页改目录失败后把上传错误串到路径区。
   editingUploadDir: false,
   uploadDirDraft: "",
+  uploadDirError: "",
   // 缓存位置编辑器（transient）：开态 + 草稿路径 + 上次错误。**生效值由 inventory.cacheDir
   // 携带**（host 是唯一真相）—— 它给的是解析链的答案，设了 `DSH_WE_CACHE_DIR` 时这个答案
   // 和用户填的值不同，界面据此提示"当前由环境变量覆盖"。
@@ -1427,7 +1431,7 @@ const PICKER_TABS = [
 // 旧页签 id → 新 id 的迁移（「字体」并入「外观」）：别把老用户甩回第一页。
 const PICKER_TAB_LEGACY = {
   wallpaper: "library", font: "appearance", effects: "playback",
-  audio: "playback", mascot: "system", advanced: "system",
+  audio: "playback", mascot: "extensions", advanced: "system",
 };
 // ── 可见页签表与页签记忆已按族搬出 ──────────────────────────────────────────
 // PICKER_TABS（按注册表现存性现算）、PICKER_TAB_KEY / PICKER_TAB_LEGACY 与
@@ -2885,6 +2889,8 @@ weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
 // 助手回复气泡：扩展模块 + 装饰层（只读 selection，CSS 注入，关掉即无痕）。
 weRegisterExtensionModule("assistant-bubble", ASSISTANT_BUBBLE_EXTENSION_MODULE);
 weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispose: disposeAssistantBubbleLayer });
+// 聊天吉祥物：原先直接挂在「系统」页，现作为「扩展」页最上方模块（order 0）；渲染器仍在主包面板作用域。
+weRegisterExtensionModule("chat-mascot", CHAT_MASCOT_EXTENSION_MODULE);
 
 // ── 首帧后空闲门已搬到调用点旁 ─────────────────────────────────────────────
 // afterFirstPaint 住在 src/client/plugin-apply.js（启动链 `.then(afterFirstPaint)` 的同一文件）；

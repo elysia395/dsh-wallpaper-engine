@@ -370,6 +370,9 @@ function weComponentVisibleOf(components, name) {
   }
 
 
+  // 「聊天吉祥物」在扩展页是一张注册模块卡：模块头（标题 + ↺）由 renderExtensionsTab
+  // 统一提供，这里只画卡里的控件。函数名沿用 renderMascotTab（历史调用名与判据锚点），
+  // 不再由「系统」页直接拼装。
   function renderMascotTab(ctx) {
     const { onRopeScaleChange, onRopeVisibilityChange, onMascotFormConfirm, onDisarmConfirm, sel, paneWidth } = ctx;
     // ── D3 可见面 gate（ADR-0013 D3①/D3③）：该组件行关掉 ⇒ **整块不渲染**（返回 null，
@@ -391,32 +394,39 @@ function weComponentVisibleOf(components, name) {
     const previewH = customArt ? Math.max(1, Math.round(previewArt.h * previewFit)) : boxH;
     return React.createElement(React.Fragment, null,
       // ── 吉祥物：形态卡片固定基础尺寸（「吉祥物大小」只作用于主页面），开关总控 ──
-      React.createElement("div", { className: "we-picker__section" },
-        React.createElement("div", { className: "we-picker__section-head" },
-          React.createElement("span", { className: "we-picker__section-label" }, weT("聊天吉祥物")),
-        ),
-        switchRow(weT("显示吉祥物"), sel.ropeShown !== false, onRopeVisibilityChange, {
-          key: "rope-shown",
-          hint: weT("关闭后隐藏吉祥物与壁纸仓库抽屉"),
-          tooltip: weT("关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启"),
-        }),
-        // ── 自定义立绘（可导入，已导入时下一次导入覆盖上一次）──────────
-        // 它是**转盘（3D 环）上的最后一项**（与内置立绘同样的卡片大小和样式）——
-        // 点它导入 / 替换（再导入即覆盖），正在用时是 `--active` 那一项；内置项**不因**自定义
-        // 生效而禁用（点内置项 = 两步确认换回出厂自带，见 `onMascotFormConfirm`），
-        // 只有导入进行中才禁用（`disabled: mascotBusy`）。
-        // 卡面尺寸口径与内置项一致（固定，不随「吉祥物大小」缩放）：图片按自己的宽高比
-        // contain 进 64×96 的小舞台（那是最高的内置项「Deepseek_Pro」的盒）。清除入口排在最后。
-        renderMascotFormCards(sel, previewArt, previewW, previewH, onRopeFormChange, onMascotPick, onMascotClear, onMascotFormConfirm, onDisarmConfirm, paneWidth),
-        sel.mascotError
-          && React.createElement("div", { className: "we-picker__hint we-avatar-error", key: "rope-custom-err" }, sel.mascotError),
-        // 吉祥物大小的**显示刻度**与存储刻度不同（ropeScale = 倍率，滑杆值本身也是倍率）：
-        // 右侧是 `Math.round(scale*100)+"%"` 的预格式化整串 ⇒ 保持只读回显（明确保留）。
-        SliderRow(weT("吉祥物大小"), ROPE_SCALE_MIN, ROPE_SCALE_MAX, ROPE_SCALE_STEP,
-          sel.ropeScale, onRopeScaleChange, Math.round(sel.ropeScale * 100) + "%", "rope-scale"),
-      ),
+      switchRow(weT("显示吉祥物"), sel.ropeShown !== false, onRopeVisibilityChange, {
+        key: "rope-shown",
+        hint: weT("关闭后隐藏吉祥物与壁纸仓库抽屉"),
+        tooltip: weT("关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启"),
+      }),
+      // ── 自定义立绘（可导入，已导入时下一次导入覆盖上一次）──────────
+      // 它是**转盘（3D 环）上的最后一项**（与内置立绘同样的卡片大小和样式）——
+      // 点它导入 / 替换（再导入即覆盖），正在用时是 `--active` 那一项；内置项**不因**自定义
+      // 生效而禁用（点内置项 = 两步确认换回出厂自带，见 `onMascotFormConfirm`），
+      // 只有导入进行中才禁用（`disabled: mascotBusy`）。
+      // 卡面尺寸口径与内置项一致（固定，不随「吉祥物大小」缩放）：图片按自己的宽高比
+      // contain 进 64×96 的小舞台（那是最高的内置项「Deepseek_Pro」的盒）。清除入口排在最后。
+      renderMascotFormCards(sel, previewArt, previewW, previewH, onRopeFormChange, onMascotPick, onMascotClear, onMascotFormConfirm, onDisarmConfirm, paneWidth),
+      sel.mascotError
+        && React.createElement("div", { className: "we-picker__hint we-avatar-error", key: "rope-custom-err" }, sel.mascotError),
+      // 吉祥物大小的**显示刻度**与存储刻度不同（ropeScale = 倍率，滑杆值本身也是倍率）：
+      // 右侧是 `Math.round(scale*100)+"%"` 的预格式化整串 ⇒ 保持只读回显（明确保留）。
+      SliderRow(weT("吉祥物大小"), ROPE_SCALE_MIN, ROPE_SCALE_MAX, ROPE_SCALE_STEP,
+        sel.ropeScale, onRopeScaleChange, Math.round(sel.ropeScale * 100) + "%", "rope-scale"),
     );
   }
+
+  // 「扩展」页签最上方的注册模块。外观由 renderExtensionsTab 的统一模块卡提供
+  // （标题 / ↺），本描述符只负责把主包里的渲染器与重置分组接上。
+  // order 0 排在现有五项之前：聊天吉祥物的转盘与立绘界面天然更大，放最下方会显头轻脚重；
+  // 屏上位置由这个独立排序值决定，不靠跨包求值顺序或注册顺序。
+  const CHAT_MASCOT_EXTENSION_MODULE = {
+    id: "chat-mascot",
+    order: 0,
+    resetGroup: "mascot",
+    get title() { return weT("聊天吉祥物"); },
+    render: renderMascotTab,
+  };
 
 
   // 这一层保留"空态提前返回 + 唯一的节外壳"，把**节里的内容**按块分给子渲染器；
@@ -538,7 +548,8 @@ function weComponentVisibleOf(components, name) {
   // 注册表为空时页签照旧在、只画空态 —— 页签栏是稳定的，用户不会因为"现在还没有模块"
   // 就找不到这一页的入口。
   //
-  // 每一项的**描述符住在它自己的 src/<语义名>.js 里**（渲染器不膨胀）。取用一律走下面这个
+  // 独立子包的描述符住在各自的 src/<语义名>.js；留在主包的聊天吉祥物与渲染器同处本文件。
+  // 取用一律走下面这个
   // **惰性**函数：顶层直接写 `const EXTENSION_MODULES = [SYMBOL]` 会踩两个坑 ——
   //   ① 内联后 prelude 求值期就要读兄弟模块的常量，模块顺序成了隐式契约；
   //   ② test/verify-scene-live.mjs 是**单独 import 本文件**、再喂 `globalThis` 的，
@@ -560,16 +571,18 @@ function weComponentVisibleOf(components, name) {
   //     title + desc —— "功能还没做完"的模块可以先上架占位。
   //   · 模块**不得**自己写设置 / 发通知 / 持有状态：本文件是渲染器（契约见文件头），
   //     要动状态就把动作做成 src/client.js 的具名处理器、经 ctx 传进来。
-  // 现有三项 —— **本文件不再枚举它们**（P-A 起）：
+  // 现有六项 —— 屏上顺序：聊天吉祥物 → 头像 → 点击拖尾 → 3D 视差 → 性能监控 → 助手回复气泡：
   //   一号 = 自定义会话头像（src/extensions/ext-avatar.js + src/extensions/avatar-layer.js，会话界面上的 DOM 补丁），
   //          **留在主包**，由 src/client.js 在模块作用域自登记；
   //   二号 = 点击效果与拖尾效果（packages/fx）、三号 = 3D 效果（packages/parallax）**各自
   //          是一个独立包** —— 三份 bundle 的求值顺序不保证，同一个工厂作用域里再也放不下
   //          一份"按数组顺序排好的清单"，于是"谁登记了什么"落在一张共享注册表上
-  //          （src/extensions/extension-registry.js；跨包通道见 ADR-0014 S5.1 / S5.4）。
+  //          （src/extensions/extension-registry.js；跨包通道见 ADR-0014 S5.1 / S5.4）；
+  //   性能监控、助手回复气泡与排在最上方的聊天吉祥物均留在主包，见各自描述符。
   // ⚠️ **顺序即屏上顺序**：跨包顺序**不能**靠数组序（bundle 求值顺序不是契约），改由描述符的
-  //    `order` 声明（avatar=1 / fx=2 / parallax=3），排序 = (order, 注册序)。
-  //    加第四项 = 在它自己的包里调 `weRegisterExtensionModule(id, descriptor)`，本文件零改动。
+  //    `order` 声明（chat-mascot=0 / avatar=1 / fx=2 / parallax=3 / perf=4 /
+  //    assistant-bubble=4），排序 = (order, 注册序)。
+  //    加新模块 = 在它自己的包或主包调 `weRegisterExtensionModule(id, descriptor)`，本页零改动。
   // 注册表为空时页签照旧在、只画下面那个空态（形状见 :230-252 的注释）。
   function extensionModules() {
     return weExtensionModules();
@@ -597,16 +610,22 @@ function weComponentVisibleOf(components, name) {
                 React.createElement("span", { className: "we-picker__hint" },
                   weT("后续新增的功能会以模块形式收在这里，每个模块自带它的控件")),
               )
-            : modules.map((mod) => React.createElement("div", {
-                key: mod.id, className: "we-ext__module",
-              },
-                React.createElement("div", { className: "we-ext__module-head" },
-                  React.createElement("span", { className: "we-ext__module-title" }, mod.title),
-                  moduleResetButton(mod.resetGroup, onResetModule),
-                ),
-                mod.desc ? React.createElement("span", { className: "we-picker__hint" }, mod.desc) : null,
-                mod.render ? mod.render(ctx) : null,
-              )),
+            : modules.map((mod) => {
+                // render 返回 null = 该模块被自身可见面 gate 掉（如 mascot-avatar 组件行停用）。
+                // 此时整张模块卡都不画：标题和模块级 ↺ 也属于这个模块，不能留成空壳。
+                const content = mod.render ? mod.render(ctx) : null;
+                if (mod.render && content == null) return null;
+                return React.createElement("div", {
+                    key: mod.id, className: "we-ext__module",
+                  },
+                    React.createElement("div", { className: "we-ext__module-head" },
+                      React.createElement("span", { className: "we-ext__module-title" }, mod.title),
+                      moduleResetButton(mod.resetGroup, onResetModule),
+                    ),
+                    mod.desc ? React.createElement("span", { className: "we-picker__hint" }, mod.desc) : null,
+                    content,
+                  );
+              }),
         ),
       ),
     );
@@ -823,8 +842,8 @@ function weComponentVisibleOf(components, name) {
   }
 
 export {
-  renderWallpaperTab, renderAppearanceTab, renderAudioTab, renderMascotTab, renderEffectsTab, renderAdvancedTab,
-  renderExtensionsTab, renderAboutTab, renderResetSection, renderTabReset,
+  renderWallpaperTab, renderAppearanceTab, renderAudioTab, renderEffectsTab, renderAdvancedTab,
+  renderExtensionsTab, renderAboutTab, renderResetSection, renderTabReset, CHAT_MASCOT_EXTENSION_MODULE,
   // 模块级 ↺ 的薄包装：域模块（-appearance / -effects / -mascot）的节头按工厂作用域自由名字引用它
   // （打包后同作用域）。导出它只为让**按文件 import 的守卫台架**能挂上真实现，
   // 不是新公共 API；bundle 侧无消费者（内联后同作用域）。

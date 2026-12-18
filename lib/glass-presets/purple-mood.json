@@ -153,6 +153,7 @@
     "sidebarContentAlpha": 20,
     "sidebarContentColor": "#252044",
     "ropeShown": false,
+    "sidebarUiEnabled": false,
     "ropeForm": "phoebe",
     "ropeScale": 0.5,
     "fontCustom": true,

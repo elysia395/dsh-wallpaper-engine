@@ -2930,8 +2930,8 @@ const hostLib = hostLibComposed;
     // 两种拼写都要认：宿主注入的显式键是 registerExtensionModule（小写 r），
     // 包内的冻结表函数是 weRegisterExtensionModule（大写 R）—— 只认一种就会漏掉某一侧。
     .matchAll(/[Rr]egisterExtensionModule\(\s*['"]([\w-]+)['"]/g)).map((m) => m[1]);
-  const unionIds = (ids) => Array.from(new Set(ids)).sort().join(',') === 'assistant-bubble,avatar,fx,parallax,perf';
-  check('扩展模块 id 三份产物并集恰好五项（avatar · perf · assistant-bubble 主包 / fx · parallax 各自子包）',
+  const unionIds = (ids) => Array.from(new Set(ids)).sort().join(',') === 'assistant-bubble,avatar,chat-mascot,fx,parallax,perf';
+  check('扩展模块 id 三份产物并集恰好六项（avatar · perf · assistant-bubble · chat-mascot 主包 / fx · parallax 各自子包）',
     unionIds(regIds), regIds.join(',') || '一处注册调用都没找到');
   check('negative control: 并集少一项 / 多一项都判红（同一份判据函数）',
     !unionIds(['fx', 'parallax']) && !unionIds(regIds.concat(['zzz'])));
@@ -2949,18 +2949,21 @@ const hostLib = hostLibComposed;
   const fxExtSrc = readFileSync(subFxFile('ext-fx.js'), 'utf8');
   const parExtSrc = readFileSync(subParallaxFile('ext-parallax.js'), 'utf8');
   const perfExtSrc = readFileSync(join(root, 'src', 'extensions', 'ext-perf.js'), 'utf8');
-  check('屏上顺序 = 描述符的 order（avatar 1 / fx 2 / parallax 3 / perf 4）· 不靠数组序',
-    orderOfModule(avatarExtSrc, 'AVATAR_EXTENSION_MODULE') === 1
+  check('屏上顺序 = 描述符的 order（chat-mascot 0 排最上方 / avatar 1 / fx 2 / parallax 3 / perf 4）· 不靠数组序',
+    orderOfModule(tabsHubSrc, 'CHAT_MASCOT_EXTENSION_MODULE') === 0
+    && orderOfModule(avatarExtSrc, 'AVATAR_EXTENSION_MODULE') === 1
     && orderOfModule(fxExtSrc, 'FX_EXTENSION_MODULE') === 2
     && orderOfModule(parExtSrc, 'PARALLAX_EXTENSION_MODULE') === 3
-    && orderOfModule(perfExtSrc, 'PERF_EXTENSION_MODULE') === 4,
-    [orderOfModule(avatarExtSrc, 'AVATAR_EXTENSION_MODULE'),
+    && orderOfModule(perfExtSrc, 'PERF_EXTENSION_MODULE') === 4
+    && bundle.includes('weRegisterExtensionModule("chat-mascot", CHAT_MASCOT_EXTENSION_MODULE)'),
+    [orderOfModule(tabsHubSrc, 'CHAT_MASCOT_EXTENSION_MODULE'),
+      orderOfModule(avatarExtSrc, 'AVATAR_EXTENSION_MODULE'),
       orderOfModule(fxExtSrc, 'FX_EXTENSION_MODULE'),
       orderOfModule(parExtSrc, 'PARALLAX_EXTENSION_MODULE'),
       orderOfModule(perfExtSrc, 'PERF_EXTENSION_MODULE')].join('/'));
   // ── 面板页签（C）：渲染器只在 panel-tabs.js，且**只从一个参数取外界** ──
   const TAB_FNS = ['renderWallpaperTab', 'renderAppearanceTab', 'renderAudioTab',
-    'renderMascotTab', 'renderEffectsTab', 'renderAdvancedTab', 'renderExtensionsTab',
+    'renderEffectsTab', 'renderAdvancedTab', 'renderExtensionsTab',
     'renderAboutTab'];
   check('页签渲染器只在 src/panel-tabs.js（client.js 不留第二份）',
     TAB_FNS.every((n) => !new RegExp('function ' + n + '\\s*\\(').test(src))
@@ -4544,11 +4547,14 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       bareWrites === 0, bareWrites + ' 处裸写');
   }
   // 底栏深链：外观 / 播放各带自己的 tabId，落地走同一个 switchTab（一次性请求）。
-  const deepLinkOk = (clientText, sideText, qpText) => sideText.includes('function openSettingsSection(tabId)')
+  const deepLinkOk = (clientText, sideText, qpText) => sideText.includes('function openSettingsSection(tabId, appearanceSubTab)')
     && sideText.includes('setTransient("settingsTabRequest", String(tabId))')
     && sideText.includes('setTransient("settingsTabRequest", "")')
+    && sideText.includes('setTransient("settingsAppearanceSubTabRequest", sub)')
     && clientText.includes('settingsTabRequest: ""')
+    && clientText.includes('settingsAppearanceSubTabRequest: ""')
     && clientText.includes('const req = selection.settingsTabRequest')
+    && clientText.includes('const subReq = selection.settingsAppearanceSubTabRequest')
     && qpText.includes('openSettingsSection(foot.target)')
     && qpText.includes('label: weT("更多外观设置 ›")')
     && qpText.includes('label: weT("更多播放设置 ›")');
@@ -5128,7 +5134,10 @@ check('壁纸侧栏快捷键：走宿主 shortcuts 服务 + 桌面三档默认 p
   src.includes('installWallSidebarShortcut(ctx)')
     && sidebarSrc.includes('function installWallSidebarShortcut(')
     && sidebarSrc.includes('ctx.get("shortcuts")')
-    && sidebarSrc.includes('shortcuts.register({')
+    && sidebarSrc.includes('shortcutDef = {')
+    && sidebarSrc.includes('shortcutsSvc.register(shortcutDef)')
+    && sidebarSrc.includes('syncShortcut()')
+    && sidebarSrc.includes('sidebarUiEnabled()')
     && sidebarSrc.includes('"wallpaper.sidebar.toggle"')
     && sidebarSrc.includes('"desktop:macos": { code: "KeyW", modifiers: ["primary", "alt"] }')
     && sidebarSrc.includes('"desktop:windows": { code: "KeyW", modifiers: ["primary", "alt"] }')

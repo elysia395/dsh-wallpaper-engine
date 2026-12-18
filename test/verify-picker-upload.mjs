@@ -101,9 +101,15 @@ function uploadRequestCarries(req, file) {
     && req.url.includes('title=' + encodeURIComponent(title));
 }
 
-// ── 判据 ② 官方资源路径（目录编辑器）──
-/** 编辑器（草稿输入行）是否打开。 */
-const weAssetsEditorOpen = (root) => findRow(root, 'WE assets') !== null;
+// ── 判据 ② 系统页「存储与资源路径」：自定义壁纸存储位置 / 官方资源路径（目录编辑器）──
+/** 系统页里带某一组标题的 `.we-picker__uploads` 小卡（路径控件已迁出壁纸库）。 */
+const findPathGroup = (root, label) => findNode(root, (n) => {
+  const cls = typeof (n.props && n.props.className) === 'string' ? n.props.className : '';
+  return cls.split(/\s+/).includes('we-picker__uploads') && treeText(n).includes(label);
+});
+/** 编辑器（草稿输入框）是否打开。 */
+const weAssetsEditorOpen = (root) => findNode(root, (n) => n.type === 'input' && n.props
+  && typeof n.props.placeholder === 'string' && n.props.placeholder.startsWith('WE assets')) !== null;
 
 /** 编辑器草稿输入框的当前值（关着 → null）。 */
 const weAssetsDraftOf = (root) => {
@@ -114,9 +120,33 @@ const weAssetsDraftOf = (root) => {
 
 /** 「官方资源路径」那一行显示的当前值（宿主 inventory 的镜像）。 */
 const weAssetsShown = (root) => {
-  const row = findRow(root, '官方资源路径');
+  const row = findPathGroup(root, '官方资源路径');
   const shown = row ? stringsUnder(row, 'we-picker__uploads-path') : [];
   return shown.length ? shown[0] : null;
+};
+
+/** 自定义壁纸存储位置那一行显示的值 / 编辑器是否打开 / 草稿值。 */
+const uploadDirShown = (root) => {
+  const group = findPathGroup(root, '自定义壁纸存储位置');
+  const shown = group ? stringsUnder(group, 'we-picker__uploads-path') : [];
+  return shown.length ? shown[0] : null;
+};
+const uploadDirEditorOpen = (root) => findNode(root, (n) => n.type === 'input' && n.props
+  && typeof n.props.placeholder === 'string' && n.props.placeholder.startsWith('绝对路径，如 D:')) !== null;
+const uploadDirDraftOf = (root) => {
+  const input = findNode(root, (n) => n.type === 'input' && n.props
+    && typeof n.props.placeholder === 'string' && n.props.placeholder.startsWith('绝对路径，如 D:'));
+  return input ? input.props.value : null;
+};
+const tabButtonOf = (root, label) => findNode(root, (n) => n.type === 'button'
+  && typeof (n.props && n.props.className) === 'string'
+  && n.props.className.split(' ').includes('we-tabs__tab')
+  && Array.isArray(n.children) && n.children.length === 1 && n.children[0] === label);
+const switchToTab = (label) => {
+  const btn = tabButtonOf(render(), label);
+  assertState(!!btn, '找不到页签按钮：' + label);
+  btn.props.onClick();
+  return render();
 };
 
 /** /inventory 重拉次数（命名二元判据：正判据与负对照都调它）。 */
@@ -221,7 +251,11 @@ const localStorage = {
 const inventoryCalls = [];
 const uploadCalls = [];
 const weAssetsCalls = [];
+const uploadDirCalls = [];
 let uploadedOnce = false;      // 上传成功后宿主库存里多出 up-1（+ 不可计的 up-dir-2）
+let uploadDirValue = 'D:/we/uploads';
+let uploadDirSaveStatus = 200;
+let uploadDirSaveError = '';
 let weAssetsDirValue = null;   // 宿主侧已保存的官方资源路径
 let weAssetsSaveStatus = 200;
 let weAssetsSaveError = '';
@@ -246,13 +280,15 @@ function inventoryPayload() {
   const wallpapers = [
     { id: 'w1', title: '视频一', type: 'video', playable: true, media: '/wallpaper-engine/media/w1', preview: null, contentrating: 'Everyone' },
     { id: 'w2', title: '图片二', type: 'image', playable: true, media: '/wallpaper-engine/media/w2', preview: null, contentrating: 'Everyone' },
+    // 库存里本来就有一个超限视频：用来证明壁纸库不再画「现有 n 个视频超过当前上限」整库汇总告警。
+    { id: 'w-big-existing', title: '已有长视频', type: 'video', playable: true, sizeBytes: 600 * 1024 * 1024, media: '/wallpaper-engine/media/w-big-existing', preview: null, contentrating: 'Everyone' },
   ];
   if (uploadedOnce) {
     wallpapers.push({ id: 'up-1', title: '刚上传', type: 'image', playable: true, media: '/wallpaper-engine/media/up-1', preview: null });
     wallpapers.push({ id: 'up-dir-2', title: '目录项目', type: 'image', playable: false, media: null, preview: null });
   }
   return {
-    installDir: 'D:/we', uploadDir: 'D:/we/uploads', weAssetsDir: weAssetsDirValue,
+    installDir: 'D:/we', uploadDir: uploadDirValue, weAssetsDir: weAssetsDirValue,
     weAssetsAvailable: false, total: wallpapers.length, portableCount: wallpapers.length,
     playlists: [], wallpapers,
   };
@@ -281,6 +317,17 @@ const fetch = (url, opts) => {
     return Promise.resolve({
       status: weAssetsSaveStatus,
       json: () => Promise.resolve(ok ? { ok: true, weAssetsDir: weAssetsDirValue } : { error: weAssetsSaveError }),
+    });
+  }
+  if (method === 'POST' && u.includes('/wallpaper-engine/upload-dir')) {
+    let body;
+    try { body = JSON.parse((opts && opts.body) || '{}'); } catch { body = null; }
+    uploadDirCalls.push({ url: u, body });
+    const ok = uploadDirSaveStatus >= 200 && uploadDirSaveStatus < 300;
+    if (ok) uploadDirValue = (body && typeof body.dir === 'string' && body.dir) ? body.dir : uploadDirValue;
+    return Promise.resolve({
+      status: uploadDirSaveStatus,
+      json: () => Promise.resolve(ok ? { ok: true, uploadDir: uploadDirValue } : { error: uploadDirSaveError }),
     });
   }
   if (u.includes('/wallpaper-engine/settings')) {
@@ -379,6 +426,10 @@ console.log('1. 上传：选中 File → 上传中 → 成功计数');
     uploadedCount(initialTree) === 0, 'N=' + uploadedCount(initialTree));
   check('负对照：变异文案（已上传 3 个）被同一条判据读成 3（判据读的是渲染值，不是常量）',
     uploadedCount(mutateText(initialTree, '已上传 0 个', '已上传 3 个')) === 3);
+  check('库存已有超限视频时，不再渲染「现有 n 个视频超过当前上限…调整」整库汇总告警',
+    !treeText(initialTree).includes('个视频超过当前上限')
+    && !treeText(initialTree).includes('可在「播放 → 实时渲染 → 渲染高级参数」调整'),
+    '旧汇总提示已清理；逐项超限标记与选择门控仍由其它守卫负责');
 
   // ①-b 空闲时 file input 可点。
   check('空闲：file input 未禁用（sel.uploading === false）',
@@ -452,18 +503,33 @@ console.log('1. 上传：选中 File → 上传中 → 成功计数');
     uploadedCount(uploadFailTree) === 1, 'N=' + uploadedCount(uploadFailTree));
 }
 
-console.log('2. 目录编辑器（官方资源路径）：保存 ⇒ 恰好一次 /inventory 重拉');
+console.log('2. 系统页「存储与资源路径」：两项目录设置已迁出壁纸库');
 {
+  const systemTree = switchToTab('系统');
+  check('系统页渲染「存储与资源路径」卡，含缓存 / 自定义壁纸存储 / 官方资源三组',
+    treeText(systemTree).includes('存储与资源路径')
+    && treeText(systemTree).includes('缓存位置')
+    && treeText(systemTree).includes('自定义壁纸存储位置')
+    && treeText(systemTree).includes('官方资源路径'));
+  check('壁纸库不再渲染「存储位置」或「官方资源路径」（迁出后的负对照）',
+    !treeText(initialTree).includes('自定义壁纸存储位置')
+    && !treeText(initialTree).includes('官方资源路径')
+    && findPathGroup(initialTree, '自定义壁纸存储位置') === null
+    && findPathGroup(initialTree, '官方资源路径') === null);
+  check('系统路径区显示宿主 inventory 的两条当前路径',
+    uploadDirShown(systemTree) === 'D:/we/uploads' && weAssetsShown(systemTree) === '—',
+    'upload=' + JSON.stringify(uploadDirShown(systemTree)) + ' assets=' + JSON.stringify(weAssetsShown(systemTree)));
+
   // ②-a 编辑器初始关闭，行上显示宿主当前值（未配置 → 占位符）。
   check('目录编辑器：初始关闭',
-    !weAssetsEditorOpen(initialTree));
+    !weAssetsEditorOpen(systemTree));
   check('目录编辑器：未配置时该行显示占位符「—」',
-    weAssetsShown(initialTree) === '—', 'shown=' + JSON.stringify(weAssetsShown(initialTree)));
+    weAssetsShown(systemTree) === '—', 'shown=' + JSON.stringify(weAssetsShown(systemTree)));
   check('负对照：把该行的显示值变异成目标路径后，同一条判据读成目标路径',
-    weAssetsShown(mutateText(initialTree, '—', WE_ASSETS_OK_DIR)) === WE_ASSETS_OK_DIR);
+    weAssetsShown(mutateText(systemTree, '—', WE_ASSETS_OK_DIR)) === WE_ASSETS_OK_DIR);
 
   // ②-b 点「设置」→ 草稿输入行打开，预填宿主当前值（空）。
-  const row = findRow(render(), '官方资源路径');
+  const row = findPathGroup(render(), '官方资源路径');
   const openBtn = buttonIn(row, weAssetsDirValue ? '更改' : '设置');
   assertState(!!openBtn, '「官方资源路径」行必须有打开编辑器的按钮');
   openBtn.props.onClick();
@@ -474,13 +540,13 @@ console.log('2. 目录编辑器（官方资源路径）：保存 ⇒ 恰好一�
     !weAssetsEditorOpen(initialTree));
 
   // ②-c 填草稿 → 保存 → 请求携带草稿、恰好一次重拉、显示值换成宿主重拉回来的。
-  const editorRow = findRow(openTree, 'WE assets');
+  const editorRow = findPathGroup(openTree, '官方资源路径');
   const draftInput = findNode(editorRow, (n) => n.type === 'input' && n.props
     && typeof n.props.placeholder === 'string' && n.props.placeholder.startsWith('WE assets'));
   assertState(!!draftInput, '编辑器里必须有草稿输入框');
   draftInput.props.onInput({ target: { value: WE_ASSETS_OK_DIR } });
   const beforeSave = inventoryCalls.length;
-  buttonIn(findRow(render(), 'WE assets'), '保存').props.onClick();
+  buttonIn(findPathGroup(render(), '官方资源路径'), '保存').props.onClick();
   await sleep(30);
   const savedTree = render();
 
@@ -507,18 +573,18 @@ console.log('2. 目录编辑器（官方资源路径）：保存 ⇒ 恰好一�
       .includes('保存失败：宿主拒绝'));
 
   // ②-d 宿主拒绝 → weAssetsError 上屏，编辑器保持打开、草稿保留，且不重拉库存。
-  const reopenRow = findRow(savedTree, '官方资源路径');
+  const reopenRow = findPathGroup(savedTree, '官方资源路径');
   const changeBtn = buttonIn(reopenRow, '更改');
   assertState(!!changeBtn, '已配置后按钮文案必须是「更改」');
   changeBtn.props.onClick();
   const reopenedTree = render();
-  const failInput = findNode(findRow(reopenedTree, 'WE assets'), (n) => n.type === 'input' && n.props
+  const failInput = findNode(findPathGroup(reopenedTree, '官方资源路径'), (n) => n.type === 'input' && n.props
     && typeof n.props.placeholder === 'string' && n.props.placeholder.startsWith('WE assets'));
   failInput.props.onInput({ target: { value: WE_ASSETS_FAIL_DIR } });
   weAssetsSaveStatus = 400;
   weAssetsSaveError = WE_ASSETS_FAIL_REASON;
   const beforeFailSave = inventoryCalls.length;
-  buttonIn(findRow(render(), 'WE assets'), '保存').props.onClick();
+  buttonIn(findPathGroup(render(), '官方资源路径'), '保存').props.onClick();
   await sleep(30);
   const saveFailTree = render();
   const expectedSaveError = '保存失败：' + WE_ASSETS_FAIL_REASON;
@@ -539,6 +605,52 @@ console.log('2. 目录编辑器（官方资源路径）：保存 ⇒ 恰好一�
     'draft=' + JSON.stringify(weAssetsDraftOf(saveFailTree)));
   check('负对照：成功关闭后的同一棵树上，同一条判据判为关闭且无草稿',
     !weAssetsEditorOpen(savedTree) && weAssetsDraftOf(savedTree) === null);
+
+  // ②-e 自定义壁纸存储位置：同一张系统卡里的独立一组；保存走 /upload-dir 且 migrate=true。
+  check('壁纸存储位置：初始关闭，显示宿主 inventory 当前值',
+    !uploadDirEditorOpen(systemTree) && uploadDirShown(systemTree) === 'D:/we/uploads',
+    'shown=' + JSON.stringify(uploadDirShown(systemTree)));
+  const uploadChangeBtn = buttonIn(findPathGroup(render(), '自定义壁纸存储位置'), '更改');
+  assertState(!!uploadChangeBtn, '「自定义壁纸存储位置」必须有打开编辑器的按钮');
+  uploadChangeBtn.props.onClick();
+  const uploadOpenTree = render();
+  check('壁纸存储位置：点「更改」后草稿预填当前值',
+    uploadDirEditorOpen(uploadOpenTree) && uploadDirDraftOf(uploadOpenTree) === 'D:/we/uploads',
+    'draft=' + JSON.stringify(uploadDirDraftOf(uploadOpenTree)));
+  const uploadDraftInput = findNode(findPathGroup(uploadOpenTree, '自定义壁纸存储位置'),
+    (n) => n.type === 'input' && n.props && n.props.type === 'text');
+  assertState(!!uploadDraftInput, '壁纸存储位置编辑器里必须有草稿输入框');
+  uploadDraftInput.props.onInput({ target: { value: 'D:/wallpapers' } });
+  const beforeUploadDirSave = inventoryCalls.length;
+  buttonIn(findPathGroup(render(), '自定义壁纸存储位置'), '保存').props.onClick();
+  await sleep(30);
+  const uploadSavedTree = render();
+  check('壁纸存储位置保存：POST /upload-dir 携带草稿且 migrate=true（用户文件按迁移语义处理）',
+    uploadDirCalls.length === 1 && uploadDirCalls[0].body.dir === 'D:/wallpapers'
+    && uploadDirCalls[0].body.migrate === true, JSON.stringify(uploadDirCalls[0] && uploadDirCalls[0].body));
+  check('壁纸存储位置保存成功：恰好重拉一次 inventory，回显宿主新路径并关闭编辑器',
+    inventoryCalls.length === beforeUploadDirSave + 1
+    && uploadDirShown(uploadSavedTree) === 'D:/wallpapers' && !uploadDirEditorOpen(uploadSavedTree),
+    'shown=' + JSON.stringify(uploadDirShown(uploadSavedTree)) + ' delta=' + (inventoryCalls.length - beforeUploadDirSave));
+
+  // ②-f 路径错误有独立通道：失败显示在本组，草稿保留；不会借用上传失败的 uploadError。
+  buttonIn(findPathGroup(uploadSavedTree, '自定义壁纸存储位置'), '更改').props.onClick();
+  findNode(findPathGroup(render(), '自定义壁纸存储位置'), (n) => n.type === 'input' && n.props && n.props.type === 'text')
+    .props.onInput({ target: { value: 'Z:/forbidden' } });
+  uploadDirSaveStatus = 400;
+  uploadDirSaveError = '目标目录不可写（测试）';
+  const beforeFailedDirSave = inventoryCalls.length;
+  buttonIn(findPathGroup(render(), '自定义壁纸存储位置'), '保存').props.onClick();
+  await sleep(30);
+  const uploadFailDirTree = render();
+  const uploadGroupText = treeText(findPathGroup(uploadFailDirTree, '自定义壁纸存储位置'));
+  check('壁纸存储位置保存失败：本组显示 uploadDirError、草稿保留、不重拉 inventory',
+    uploadGroupText.includes('更改失败：目标目录不可写（测试）')
+    && uploadDirDraftOf(uploadFailDirTree) === 'Z:/forbidden'
+    && inventoryCalls.length === beforeFailedDirSave,
+    'draft=' + JSON.stringify(uploadDirDraftOf(uploadFailDirTree)) + ' inventoryDelta=' + (inventoryCalls.length - beforeFailedDirSave));
+  uploadDirSaveStatus = 200;
+  switchToTab('壁纸库');
 }
 
 console.log('3. 批量导入：多选图片与 MP4 视频（含进度、去重、失败汇总与单次刷新）');

@@ -36,6 +36,11 @@ let weSidebarCtrl = null;   // 官方态控制器（isExpanded/active/toggleExpa
 const WE_SIDEBAR_KIND = "wallpaper-library";
 const WE_SIDEBAR_ID = "dsh-plugin-wallpaper-engine/library";
 
+/** 用户侧栏 UI 开关（默认开）。读 live selection，不缓存：每次入口/注册同步都取最新值。 */
+function sidebarUiEnabled() {
+  try { return typeof selection === "undefined" || selection.sidebarUiEnabled !== false; } catch { return true; }
+}
+
 function sidebarRightMode() {
   return weSidebarMode;
 }
@@ -93,11 +98,20 @@ function wallSidebarOpen() {
     if (ropeDrawerControl) ropeDrawerControl.close();
     return true;
   }
+  // 官方右侧栏仍注册且可编程呼出（即使开始页入口隐藏）；只有没有官方侧栏可用的
+  // 旧宿主且用户关闭旧抽屉时才回退完整设置页，避免拉绳变成死控件。
+  if (!sidebarUiEnabled()) { openSettingsSection("library"); return true; }
   if (ropeDrawerControl) { ropeDrawerControl.open(); return true; }
   return false;
 }
 /** 打开壁纸侧栏并直达指定页签/外观子页签（如 `wallSidebarOpenTab("appearance", "betaExt")`）。 */
 function wallSidebarOpenTab(tabId, appearanceSubTab) {
+  // 官方侧栏即使隐藏了开始页入口也仍可打开；只有旧抽屉被开关关掉时才回退完整设置页，
+  // 让屋檐宠物右键与键盘菜单仍去得到外观 Beta。
+  if (weSidebarMode !== "official" && !sidebarUiEnabled()) {
+    openSettingsSection(tabId, appearanceSubTab);
+    return true;
+  }
   try {
     if (typeof localStorage !== "undefined") {
       if (typeof tabId === "string" && tabId) {
@@ -123,21 +137,25 @@ function wallSidebarOpenTab(tabId, appearanceSubTab) {
 /** 关：官方态按「正显示本 tab 才收」收；抽屉态关抽屉。 */
 function wallSidebarClose() {
   if (sidebarRightClose()) return true;
+  if (!sidebarUiEnabled()) return false;
   if (ropeDrawerControl) { ropeDrawerControl.close(); return true; }
   return false;
 }
 /** 开/关切换（吉祥物点击、快捷键共用）。不可用（如吉祥物被隐藏且非官方态）返回 false。 */
 function wallSidebarToggle() {
+  // 官方侧栏不受开始页入口开关影响，拉绳点击 / 季节摆件双击仍切换真正的侧栏面板。
   if (sidebarRightToggle()) {
     if (ropeDrawerControl) ropeDrawerControl.close();
     return true;
   }
+  // 旧抽屉被开关关闭时，拉绳点击 / 季节摆件双击回退完整设置页，保留交互反馈。
+  if (!sidebarUiEnabled()) { openSettingsSection("library"); return true; }
   if (ropeDrawerControl) { ropeDrawerControl.toggle(); return true; }
   return false;
 }
 /** 侧栏此刻有没有可开的形态（快捷键 resolve 据此决定 handled / pass）。 */
 function wallSidebarAvailable() {
-  return weSidebarMode === "official" || Boolean(ropeDrawerControl);
+  return sidebarUiEnabled() && (weSidebarMode === "official" || Boolean(ropeDrawerControl));
 }
 
 /** 强制抽屉态（官方宿主上验证低版本形态的调试开关）。两种入口：
@@ -178,16 +196,65 @@ function installSidebarRight(ctx) {
   return ctx.slots.inject("sidebar.right.pane.tab", () => {
     let disposed = false;
     let poll = 0;
-    let off = null;
+    let guideRetry = 0;
+    let unsub = null;
+    let servicesReady = false;
+    let tabsSvc = null;
+    let ctrlSvc = null;
+    let disposeTabs = null;
+    let disposeBody = null;
+    let guideOn = null;
+    const guideEntries = () => [{
+      id: "library",
+      order: 100,
+      title: () => weT("壁纸引擎"),
+      description: () => weT("本地 Wallpaper Engine 壁纸库与播放控制"),
+      icon: renderWeIcon,
+    }];
+    // 「关闭侧边栏 UI」只撤掉**开始页 guide 入口**；tab 类型与正文必须保留：拉绳 / 屋檐宠物 /
+    // 季节摆件仍通过 ctx.sidebarRight.openTab(kind) 打开真正的侧栏面板。guide 是注册时的静态
+    // 字段（宿主 registry 不提供局部修改），所以切换开关时只换 tab 注册（同一份正文保持不动）。
+    const registerType = (withGuide) => {
+      const old = disposeTabs;
+      disposeTabs = null;
+      guideOn = null;
+      if (old) { try { old(); } catch { /* ignore */ } }
+      const def = {
+        id: WE_SIDEBAR_ID,
+        kind: WE_SIDEBAR_KIND,
+        keepMounted: true,
+        title: () => weT("壁纸"),
+      };
+      if (withGuide) def.guide = guideEntries();
+      try {
+        disposeTabs = tabsSvc.register(def);
+        guideOn = withGuide;
+        return true;
+      } catch {
+        // 宿主 disposer 若延后一拍才释放同名 id，下一次 emit / 重试会再次对齐；不把异常抛出事件链。
+        return false;
+      }
+    };
+    const syncGuide = () => {
+      if (disposed || !servicesReady || weSidebarMode !== "official") return;
+      const want = sidebarUiEnabled();
+      if (disposeTabs && guideOn === want) return;
+      if (registerType(want)) { try { emit(); } catch { /* ignore */ } return; }
+      // disposer 释放 id 是异步的极端情形：下一拍再同步，绝不让旧入口继续挂着或抛给 emit 调用方。
+      if (!guideRetry) guideRetry = scheduleWeTimeout(() => { guideRetry = 0; syncGuide(); }, 0);
+    };
     const cleanup = () => {
       disposed = true;
       if (poll) { try { clearWeTimeout(poll); } catch { /* ignore */ } poll = 0; }
-      if (off) { try { off(); } catch { /* ignore */ } off = null; }
+      if (guideRetry) { try { clearWeTimeout(guideRetry); } catch { /* ignore */ } guideRetry = 0; }
+      if (unsub) { try { unsub(); } catch { /* ignore */ } unsub = null; }
+      if (disposeBody) { try { disposeBody(); } catch { /* ignore */ } disposeBody = null; }
+      if (disposeTabs) { try { disposeTabs(); } catch { /* ignore */ } disposeTabs = null; }
       if (weSidebarMode === "official") {
         weSidebarMode = "drawer";
         weSidebarOpenFn = null;
         weSidebarCtrl = null;
-        emit();
+        try { emit(); } catch { /* ignore */ }
       }
     };
     // 座位声明了 ≠ 服务就绪（启动竞态）：短轮询拿两个可选服务，拿到即注册。
@@ -200,41 +267,27 @@ function installSidebarRight(ctx) {
         poll = scheduleWeTimeout(attempt, 250);
         return;
       }
-      let disposeTabs = null;
-      let disposeBody = null;
+      servicesReady = true;
+      tabsSvc = tabs;
+      ctrlSvc = ctrl;
+      if (!registerType(sidebarUiEnabled())) return;
       try {
-        disposeTabs = tabs.register({
-          id: WE_SIDEBAR_ID,
-          kind: WE_SIDEBAR_KIND,
-          keepMounted: true,
-          title: () => weT("壁纸"),
-          guide: [{
-            id: "library",
-            order: 100,
-            title: () => weT("壁纸引擎"),
-            description: () => weT("本地 Wallpaper Engine 壁纸库与播放控制"),
-            icon: renderWeIcon,
-          }],
-        });
         disposeBody = ctx.slots.register(
           { name: "sidebar.right.pane.tab", key: WE_SIDEBAR_ID },
           () => React.createElement(QuickPanel, { dock: "official" }),
         );
       } catch {
-        // 注册被拒（id 撞车 / 形态不符）：不进入官方态，安静落回抽屉。
-        try { if (disposeTabs) disposeTabs(); } catch { /* ignore */ }
-        try { if (disposeBody) disposeBody(); } catch { /* ignore */ }
+        try { disposeTabs(); } catch { /* ignore */ }
+        disposeTabs = null;
+        guideOn = null;
         return;
       }
       weSidebarMode = "official";
-      weSidebarCtrl = ctrl;
-      weSidebarOpenFn = () => ctrl.openTab(WE_SIDEBAR_KIND);
+      weSidebarCtrl = ctrlSvc;
+      weSidebarOpenFn = () => ctrlSvc.openTab(WE_SIDEBAR_KIND);
       emit(); // RopeDock 重读模式（吉祥物行为切换）
-      off = () => {
-        try { disposeBody(); } catch { /* ignore */ }
-        try { disposeTabs(); } catch { /* ignore */ }
-      };
     };
+    if (typeof subscribe === "function") { try { unsub = subscribe(syncGuide); } catch { unsub = null; } }
     attempt();
     return cleanup;
   });
@@ -254,6 +307,22 @@ function installWallSidebarShortcut(ctx) {
   let disposed = false;
   let poll = 0;
   let off = null;
+  let unsub = null;
+  let shortcutsSvc = null;
+  let shortcutDef = null;
+  // 侧栏 UI 关闭时连快捷键注册一起撤销（不只是 resolve pass）：它不再出现在宿主快捷键
+  // 编辑器里当一条假的可用命令；重新开启后按同一份定义恢复（不改用户改过的键位）。
+  const syncShortcut = () => {
+    if (disposed) return;
+    const want = sidebarUiEnabled() && !!shortcutsSvc && !!shortcutDef;
+    if (want && !off) {
+      try { off = shortcutsSvc.register(shortcutDef); } catch { off = null; }
+    } else if (!want && off) {
+      const release = off;
+      off = null;
+      try { release(); } catch { /* ignore */ }
+    }
+  };
   const attempt = () => {
     if (disposed) return;
     const shortcuts = ctx.get("shortcuts");
@@ -261,29 +330,31 @@ function installWallSidebarShortcut(ctx) {
       poll = scheduleWeTimeout(attempt, 250);
       return;
     }
-    try {
-      off = shortcuts.register({
-        id: "wallpaper.sidebar.toggle",
-        label: () => weT("壁纸侧栏（呼出 / 关闭）"),
-        // 别名是**搜索关键词**（宿主快捷键编辑器里按名字找）：中英都留一份，切语言也不丢词。
-        aliases: ["wallpaper sidebar", "toggle wallpaper panel", weT("壁纸侧栏"), weT("壁纸库")],
-        defaults: {
-          "desktop:macos": { code: "KeyW", modifiers: ["primary", "alt"] },
-          "desktop:windows": { code: "KeyW", modifiers: ["primary", "alt"] },
-          "desktop:linux": { code: "KeyW", modifiers: ["primary", "alt"] },
-        },
-        regions: ["page", "editable", "terminal"],
-        modals: [],
-        resolve: () => (wallSidebarAvailable()
-          ? { status: "handled", run: () => { wallSidebarToggle(); } }
-          : { status: "pass" }),
-      });
-    } catch { off = null; }
+    shortcutsSvc = shortcuts;
+    shortcutDef = {
+      id: "wallpaper.sidebar.toggle",
+      label: () => weT("壁纸侧栏（呼出 / 关闭）"),
+      // 别名是**搜索关键词**（宿主快捷键编辑器里按名字找）：中英都留一份，切语言也不丢词。
+      aliases: ["wallpaper sidebar", "toggle wallpaper panel", weT("壁纸侧栏"), weT("壁纸库")],
+      defaults: {
+        "desktop:macos": { code: "KeyW", modifiers: ["primary", "alt"] },
+        "desktop:windows": { code: "KeyW", modifiers: ["primary", "alt"] },
+        "desktop:linux": { code: "KeyW", modifiers: ["primary", "alt"] },
+      },
+      regions: ["page", "editable", "terminal"],
+      modals: [],
+      resolve: () => (wallSidebarAvailable()
+        ? { status: "handled", run: () => { wallSidebarToggle(); } }
+        : { status: "pass" }),
+    };
+    syncShortcut();
   };
+  if (typeof subscribe === "function") { try { unsub = subscribe(syncShortcut); } catch { unsub = null; } }
   attempt();
   return () => {
     disposed = true;
     if (poll) { try { clearWeTimeout(poll); } catch { /* ignore */ } poll = 0; }
+    if (unsub) { try { unsub(); } catch { /* ignore */ } unsub = null; }
     if (off) { try { off(); } catch { /* ignore */ } off = null; }
   };
 }
@@ -409,16 +480,24 @@ function findSettingsTrigger() {
 let openSettingsBusy = false;
 /**
  * 打开「壁纸引擎」设置分区；给了 `tabId` 就深链到设置页的对应页签
- * （`"appearance"` / `"playback"` —— 快捷播放面板底栏那两颗按钮用）。
+ * （`"appearance"` / `"playback"` —— 快捷播放面板底栏那两颗按钮用）；可选
+ * `appearanceSubTab` 深链到外观子页签（旧宿主关闭抽屉后，屋檐宠物右键回退 Beta 时用）。
  * 深链只写一个**瞬态请求**（`settingsTabRequest`），落地在 WallpaperPicker 的一个
  * effect 里走同一个 switchTab —— 打开对话框本身仍是下面那条 DOM 路径，一行没动。
  * 自动打开失手（超时分支）要顺手清掉请求：否则用户几分钟后自己开设置会被旧请求劫持。
  */
-function openSettingsSection(tabId) {
+function openSettingsSection(tabId, appearanceSubTab) {
   if (typeof document === "undefined" || openSettingsBusy) return;
   openSettingsBusy = true; // 重入锁：误点自己/连点不再递归（实测会递归自点 5 次）
   const release = () => { openSettingsBusy = false; };
   if (tabId) setTransient("settingsTabRequest", String(tabId));
+  if (typeof appearanceSubTab === "string" && appearanceSubTab) {
+    const sub = appearanceSubTab === "betaExt" ? "beta" : appearanceSubTab;
+    if (sub === "theme" || sub === "glass" || sub === "typography" || sub === "beta") {
+      setTransient("settingsAppearanceSubTabRequest", sub);
+      try { localStorage.setItem("dsh-wallpaper-engine:picker-appearance-subtab", sub); } catch { /* ignore */ }
+    }
+  }
 
   const clickOurNavRow = () => {
     let rows;
@@ -433,8 +512,10 @@ function openSettingsSection(tabId) {
     }
     return false;
   };
-  // 对话框已经开着：直接定位本节。
-  if (clickOurNavRow()) { release(); return; }
+  // 对话框已经开着：直接定位本节。点击已激活的 nav 项时宿主 store 写回同值
+  // 不一定会通知订阅者（Immer 同值短路）；显式 emit 让已挂载的 WallpaperPicker
+  // 重新渲染并消费刚写入的深链请求。否则请求会滞留到下一次无关重渲染才生效。
+  if (clickOurNavRow()) { release(); emit(); return; }
   // 代码路径优先（web 与应用同序）：账号菜单（AccountMenu launcher）→ 菜单「设置」项；
   // 该组合没有账号菜单（launcher 退回「设置」按钮）时才按名字找触发钮。
   const menuBtnEarly = findAccountMenuTrigger();
@@ -491,6 +572,7 @@ function openSettingsSection(tabId) {
       reportClientDiag("settings-entry-timeout", "dialog=" + Boolean([...document.querySelectorAll('[role="dialog"]')].length));
       // 深链请求一并清掉（见函数头）：打不开就别留着它等下一次。
       if (tabId) setTransient("settingsTabRequest", "");
+      setTransient("settingsAppearanceSubTabRequest", "");
       // 给用户一条确定的手动路径（自动打开失手时）。
       try {
         const entry = document.querySelector('button[data-we-qp-entry]');
@@ -506,6 +588,7 @@ function openSettingsSection(tabId) {
 
 export {
   sidebarRightMode,
+  sidebarUiEnabled,
   ropeDrawerControl,
   wallSidebarOpen,
   wallSidebarOpenTab,

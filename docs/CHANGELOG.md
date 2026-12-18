@@ -16,6 +16,29 @@
 
 ### 未发布
 
+#### 设置页归类：聊天吉祥物从「系统」迁入「扩展」模块（2026-12-18）
+
+- **位置**：聊天吉祥物不再由「系统」页直接渲染，改由扩展模块注册表登记为模块 `chat-mascot`，以 `order: 0` 排在扩展页最上方——它的转盘与立绘界面天然更大，放最下方会显得头轻脚重。渲染器去掉自带的分区外壳与重复标题，沿用扩展页统一的模块卡（标题 / 模块级 ↺）；显隐、自定义立绘、大小与主页面的挂件行为不变。
+- **接线**：扩展页的 ctx 转交吉祥物动作与实测 `paneWidth`，3D 环的宽度测量 effect 仍按 `activeTab` 重跑（现在指向 `extensions`）；宽度改量 `.we-ext__module` 的 `offsetWidth`（模块卡 border-box，等于旧顶层分组的可用宽），不再量被模块内边距压窄 30px 的 `carousel.clientWidth`，也不使用会受宿主入场 `scale` 影响的 `getBoundingClientRect`。旧本地记忆 `mascot` 迁到 `extensions`，已存的 `system` 不改写。
+- **重置归属**：新增 `RESET_MODULES.mascot`；`ropeShown` / `ropeForm` / `ropeScale` / `mascotImage` / `mascotImageBox` 从 `RESET_TABS.system` 移入 `RESET_TABS.extensions`。持久化键名与 `SETTINGS_NAMESPACES.mascot` 不变，无配置迁移。
+- **测试与文档**：`verify-client`（扩展六张卡、排序、系统页负断言、paneWidth 接线）、`verify-scene-live` / `panel-harness`（扩展 id 并集、order、模块分组数量、纯内容渲染器无嵌套 section）与中英文案同步更新。
+
+#### 设置页归类：「存储位置」「官方资源路径」迁入系统「存储与资源路径」（2026-12-18）
+
+- **位置与分组**：「系统 → 缓存位置」一张卡改为「存储与资源路径」，内部三组各守语义：**缓存位置**（可再生，可迁移可删）、**自定义壁纸存储位置**（`uploadDir`，用户上传/自有壁纸，不是缓存；保存默认迁移已有文件、需备份）、**官方资源路径**（`weAssetsDir`，只读引用 WE 安装目录或其拷贝，自动探测可标注，不复制不迁移）。「壁纸库 → 自定义壁纸」只保留上传 / URL / Bing / 移除列表，不再出现两项目录控件。
+- **实现归属**：两段渲染从 `packages/media-bridge/src/wallpaper-uploads-section.js` 迁回主包 `src/panel-tabs/advanced.js`；`picker-component` 把草稿 / 开始编辑 / 取消等回调从壁纸库 ctx 改传给系统页 ctx。动作体 `changeUploadDir` / `changeWeAssetsDir` 仍在主包，宿主路由与配置文件字段不变，无设置迁移。
+- **错误隔离**：新增瞬态 `uploadDirError` 专用于改目录失败；原 `uploadError` 继续只显示上传 / 移除 / 批量导入失败。这样在系统页改存储位置失败只在本组提示，不借用上传错误，也不会把旧上传错误串进路径区。
+- **跨包契约**：`src/core/host-bridge.js` 移除 media-bridge 不再消费的 `changeUploadDir` / `changeWeAssetsDir`；该子包浏览器半边只保留上传、移除等自有动作，构建期派生的 host 必填键表同步缩减。
+- **清理冗余告警**：删掉壁纸库自定义壁纸区的「现有 n 个视频超过当前上限，已禁止选择（不会删除文件）；可在『播放 → 实时渲染 → 渲染高级参数』调整」整库汇总提示和对应 i18n 词条；逐项超限标记与选择 / 上传拦截继续保留。
+- **测试**：`verify-client` 断言系统路径区三组都在、扩展页不串入、处理器的去向；`panel-harness` 更新系统分节名并开放两组编辑器/错误态，验证壁纸库不再画路径控件；`verify-picker-upload` 切到系统页覆盖存储位置保存（`migrate:true`）、官方资源路径保存/失败、错误隔离与 inventory 刷新；双语词表与入门说明同步。
+
+#### 设置页开关：侧边栏 UI 默认关闭，关闭时撤下开始页入口（2026-12-18）
+
+- **新设置与默认值**：系统 → 界面与兼容新增「启用侧边栏 UI」（`sidebarUiEnabled`，`boolFalse`，归 `core` 命名空间与系统页签重置）。调研发现几乎无人从开始页卡片进入，因此**默认关闭**；该键从未发布到用户配置，不存在需要兼容的旧值，无需迁移、不改 `SETTINGS_VERSION`；显式存过的 true / false 原样保留。八套出厂预设同步为 `sidebarUiEnabled: false`，设置规范化 golden 与双语词条同步。
+- **关闭后的真实语义**：官方右侧栏的 **tab 类型与正文继续注册**，拉绳、屋檐宠物、季节摆件仍通过 `sidebarRight.openTab("wallpaper-library")` 呼出真正的侧栏壁纸面板；只把该 tab 的 `guide` 贡献撤下，所以右侧栏「开始」页不再出现截图中的「壁纸引擎」卡片。已有打开的壁纸 tab 不会被强关；重新开启时恢复 guide 入口。旧宿主抽屉被开关禁止注册/挂载，此时这些交互回退打开完整设置页；快捷键则随开关动态注销/重注册，不再吞键。
+- **季节摆件防误触**：屋檐摆件激活从单击 `onClick` 改为左键 `onDoubleClick`（`button===0`），右键/其它键双击忽略；保留 Enter / Space 键盘激活，tooltip 改为「双击切换壁纸侧边栏」。拉绳的点击、拖动与屋檐宠物左键摸头 / 右键打开外观 Beta 的既有行为保留。
+- **验证**：`verify-pet-rope-entry` 增加纯行为挂载台，覆盖开关开启态、关闭只换 guide、正文不重挂、当前侧栏不被收起、拉绳仍可开合官方侧栏、快捷键注销/恢复、启动即关闭及屋檐宠物深链；`verify-settings-namespaces` 覆盖默认 false、旧档缺键也走 false、显式 true / false 保留；`verify-seasonal-package` 覆盖单击无动作、非左键双击忽略、左键双击与键盘激活；`verify-client` / `panel-harness` / `verify-scene-live` 同步开关默认值、文案与动态快捷键源码契约。
+
 #### 长视频：单文件上传 512MB / 1GB / 4GB / 16GB 固定档位
 
 - **固定档位**：低频设置「单文件上限」放在「播放 → 实时渲染 → 渲染高级参数」（仅设置页；当前未启用壁纸时的播放页空态也保留入口，侧栏快捷面板不显示），只提供 512MB（默认）/ 1GB / 4GB / 16GB 四档，不存任意数值；旧配置缺键或非法值回落 512MB。客户端选文件先按 `file.size` 拦截；服务端每次上传现读设置并校验，有 `Content-Length` 时在读第一个字节前拒绝，分块上传仍逐块计数。写入前固定预留 256MiB 的磁盘余量，空间不足回 507。

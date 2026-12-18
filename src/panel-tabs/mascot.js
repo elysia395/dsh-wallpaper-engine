@@ -1,7 +1,8 @@
 /**
  * 「吉祥物」页签的节渲染器与其模块级常量 / 拖拽状态（从 src/panel-tabs.js 按域拆出）。
  * MASCOT_* 常量与 mascotDrag / mascotDragMoved / mascotRingLogical 都随本节搬到这里；
- * renderMascotTab 仍在组装点（src/panel-tabs.js）；本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改。
+ * 聊天吉祥物的内容渲染器 renderMascotTab 仍在组装点（src/panel-tabs.js），现由扩展模块描述符调用；
+ * 本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改。
  */
   // ── 吉祥物形态：**3D 圆环转盘**（**四次返工**；形态取自用户给的 `28-3d.html`）──
   // 前三版各自的形态与缺陷（经过都记在 docs/CHANGELOG.md，这里只留结论）：

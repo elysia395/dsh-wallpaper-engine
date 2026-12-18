@@ -402,7 +402,7 @@ function presetSaveChecks(checks, mascotPoint) {
     // 有指向 ⇒ 上面那条"会存成「无」"不成立（这正是第四态要消掉的那个歧义），改说这一族存的是什么。
     notes.push(weT("吉祥物这一族存的是「指向出厂自带的「{name}」」（不占体积、不带图）—— 套用它的人换回那一只，他自己导入的立绘会先被清除", { name: ROPE_FORMS[point].label }));
   } else if (c.mascot === true && !selection.mascotImage) {
-    notes.push(weT("吉祥物这一族会按本机现状存成「无」（本机没有自定义立绘）—— 套用它的人回到内置立绘；想带上自己的就先在「系统」页签导入一张，或取消勾选「吉祥物」（不勾 = 不动对方的立绘）"));
+    notes.push(weT("吉祥物这一族会按本机现状存成「无」（本机没有自定义立绘）—— 套用它的人回到内置立绘；想带上自己的就先在「扩展」页签导入一张，或取消勾选「吉祥物」（不勾 = 不动对方的立绘）"));
   }
   if (c.avatar === true && !selection.avatarUserImage && !selection.avatarAiImage) {
     notes.push(weT("头像这一族会按本机现状存成「无」（本机没有自定义会话头像）—— 套用它的人回到内置默认头像；想带上自己的就先在「扩展」页签导入，或取消勾选「头像」（不勾 = 不动对方的头像）"));
