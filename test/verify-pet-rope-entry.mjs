@@ -156,7 +156,7 @@ await test('默认隐藏拉绳且 mascot-avatar 停用时仍维持抽屉注册�
 // ── 侧边栏 UI 总开关：只换 guide 入口，不注销 tab 类型 / 正文 / 控制器 ──────────────
 const sidebarSrc = readFileSync(new URL('../src/ui/sidebar-right.js', import.meta.url), 'utf8');
 const sidebarBody = sidebarSrc.slice(0, sidebarSrc.lastIndexOf('\nexport {'));
-function sidebarHarness({ enabled = true, withShortcuts = true } = {}) {
+function sidebarHarness({ enabled = true, withShortcuts = true, official = true } = {}) {
   const listeners = new Set();
   const state = { sidebarUiEnabled: enabled };
   const calls = { openTab: [], toggleExpanded: [], tabRegs: [], bodies: [], shortcutRegs: [], unsub: 0 };
@@ -204,13 +204,24 @@ function sidebarHarness({ enabled = true, withShortcuts = true } = {}) {
     React: { createElement: (...args) => args },
     QuickPanel: () => null,
     renderWeIcon: () => null,
+    setTransient(k, v) { state[k] = v; },
+    reportClientDiag() {},
     window: {
       setTimeout: () => ++timerSeq,
       clearTimeout() {},
       dispatchEvent() {},
     },
     CustomEvent: function CustomEvent(type, opts) { this.type = type; this.detail = opts && opts.detail; },
-    document: {},
+    document: {
+      body: {
+        querySelectorAll: () => [],
+        querySelector: () => null,
+      },
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      dispatchEvent() {},
+    },
+    KeyboardEvent: function KeyboardEvent(type, init) { this.type = type; this.init = init; },
     location: { search: '' },
     localStorage: {
       getItem: (k) => (storage.has(k) ? storage.get(k) : null),
@@ -219,8 +230,8 @@ function sidebarHarness({ enabled = true, withShortcuts = true } = {}) {
     ctx: {
       slots,
       get(name) {
-        if (name === 'sidebarRightTabs') return tabs;
-        if (name === 'sidebarRight') return ctrl;
+        if (name === 'sidebarRightTabs') return official ? tabs : null;
+        if (name === 'sidebarRight') return official ? ctrl : null;
         if (name === 'shortcuts' && withShortcuts) return shortcuts;
         return null;
       },
@@ -303,5 +314,26 @@ await test('启动即关闭：tab/正文照常注册但不带 guide；快捷键�
   assert.equal(h.storage.get('dsh-wallpaper-engine:qp-appearance-subtab'), 'beta');
   stopShortcut(); stopSidebar();
 });
+
+await test('旧宿主关闭侧栏 UI：拉绳点击/季节摆件回退设置页时仍深链壁纸库', () => {
+  const h = sidebarHarness({ enabled: false, official: false, withShortcuts: false });
+  const stopSidebar = h.api.installSidebarRight(h.env.ctx);
+  assert.equal(h.api.sidebarRightMode(), 'drawer');
+  h.api.wallSidebarToggle();
+  assert.equal(h.state.settingsTabRequest, 'library',
+    '旧宿主关闭 UI 后 toggle 回退必须把完整设置页定位到壁纸库，而不是记忆里的随机上一页');
+  assert.equal(h.calls.openTab.length, 0, '没有官方侧栏时不得调用官方 openTab');
+  stopSidebar();
+});
+
+{
+  assert.ok(!/if \(!poll\) poll = scheduleWeTimeout\(\(\) => \{ poll = 0; syncGuide\(\); \}, 0\)/.test(sidebarSrc),
+    'guide 重试不得复用启动服务轮询的 poll（旧 id 会让 !poll 永假）');
+  assert.ok(sidebarSrc.includes('if (!guideRetry) guideRetry = scheduleWeTimeout(() => { guideRetry = 0; syncGuide(); }, 0);')
+    && sidebarSrc.includes('if (guideRetry) { try { clearWeTimeout(guideRetry); } catch { /* ignore */ } guideRetry = 0; }'),
+    'guide 重试必须使用独立定时器 id，并在 cleanup 里清理');
+  assert.ok(sidebarSrc.includes('if (clickOurNavRow()) { release(); emit(); return; }'),
+    '设置窗已打开在壁纸引擎分区时，点击已激活 nav 后必须显式 emit 让 picker 消费深链请求');
+}
 
 if (fail) process.exitCode = 1;

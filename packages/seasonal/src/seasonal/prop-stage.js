@@ -961,8 +961,8 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
                 null)
             : null;
     const showAmbientParticles = !snapshotOverride;
-    // 左键双击（或键盘 Enter / Space）才呼出侧栏并记一次互动：屋檐摆件在输入区边缘，
-    // 单击很容易在点输入框时误触；双击保留入口但显著降低误开概率。
+    // 左键双击（或键盘 Enter / Space、辅助技术的合成 click）才呼出侧栏并记一次互动：
+    // 屋檐摆件在输入区边缘，指针单击很容易在点输入框时误触；双击保留入口但显著降低误开概率。
     const activateSeasonalProp = () => {
         if (typeof wallSidebarToggle === "function") {
             try { wallSidebarToggle(); } catch { /* ignore */ }
@@ -985,6 +985,12 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
                 onDoubleClick: (e) => {
                     if (e && typeof e.button === "number" && e.button !== 0) return;
                     activateSeasonalProp();
+                },
+                // 指针单击（detail >= 1）不激活；辅助技术/程序化 click 的 detail 为 0，
+                // 仍需保留可用的激活路径。键盘 Enter / Space 由下面的 onKeyDown 处理，
+                // 已 preventDefault 掉原生合成 click，不会重复触发。
+                onClick: (e) => {
+                    if (e && e.detail === 0) activateSeasonalProp();
                 },
                 onKeyDown: (e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;

@@ -149,7 +149,7 @@ function wallSidebarToggle() {
     return true;
   }
   // 旧抽屉被开关关闭时，拉绳点击 / 季节摆件双击回退完整设置页，保留交互反馈。
-  if (!sidebarUiEnabled()) { openSettingsSection(); return true; }
+  if (!sidebarUiEnabled()) { openSettingsSection("library"); return true; }
   if (ropeDrawerControl) { ropeDrawerControl.toggle(); return true; }
   return false;
 }
@@ -196,6 +196,7 @@ function installSidebarRight(ctx) {
   return ctx.slots.inject("sidebar.right.pane.tab", () => {
     let disposed = false;
     let poll = 0;
+    let guideRetry = 0;
     let unsub = null;
     let servicesReady = false;
     let tabsSvc = null;
@@ -240,11 +241,12 @@ function installSidebarRight(ctx) {
       if (disposeTabs && guideOn === want) return;
       if (registerType(want)) { try { emit(); } catch { /* ignore */ } return; }
       // disposer 释放 id 是异步的极端情形：下一拍再同步，绝不让旧入口继续挂着或抛给 emit 调用方。
-      if (!poll) poll = scheduleWeTimeout(() => { poll = 0; syncGuide(); }, 0);
+      if (!guideRetry) guideRetry = scheduleWeTimeout(() => { guideRetry = 0; syncGuide(); }, 0);
     };
     const cleanup = () => {
       disposed = true;
       if (poll) { try { clearWeTimeout(poll); } catch { /* ignore */ } poll = 0; }
+      if (guideRetry) { try { clearWeTimeout(guideRetry); } catch { /* ignore */ } guideRetry = 0; }
       if (unsub) { try { unsub(); } catch { /* ignore */ } unsub = null; }
       if (disposeBody) { try { disposeBody(); } catch { /* ignore */ } disposeBody = null; }
       if (disposeTabs) { try { disposeTabs(); } catch { /* ignore */ } disposeTabs = null; }
@@ -510,8 +512,10 @@ function openSettingsSection(tabId, appearanceSubTab) {
     }
     return false;
   };
-  // 对话框已经开着：直接定位本节。
-  if (clickOurNavRow()) { release(); return; }
+  // 对话框已经开着：直接定位本节。点击已激活的 nav 项时宿主 store 写回同值
+  // 不一定会通知订阅者（Immer 同值短路）；显式 emit 让已挂载的 WallpaperPicker
+  // 重新渲染并消费刚写入的深链请求。否则请求会滞留到下一次无关重渲染才生效。
+  if (clickOurNavRow()) { release(); emit(); return; }
   // 代码路径优先（web 与应用同序）：账号菜单（AccountMenu launcher）→ 菜单「设置」项；
   // 该组合没有账号菜单（launcher 退回「设置」按钮）时才按名字找触发钮。
   const menuBtnEarly = findAccountMenuTrigger();

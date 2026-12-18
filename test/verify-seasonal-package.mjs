@@ -479,7 +479,8 @@ assert.equal(typeof seasonalPanelRender, 'function');
     '完整氛围下仍必须渲染屋檐互动道具按钮');
   assert.ok(combinedOverlay.includes('data-pmx-ambient-canvas'), '完整氛围下必须渲染环境粒子画布');
   {
-    // 屋檐摆件：左键双击（或键盘 Enter/Space）才呼出侧栏；单击不再有 onClick，非左键双击忽略。
+    // 屋檐摆件：左键双击（或键盘 Enter/Space、辅助技术合成 click）才呼出侧栏；
+    // 指针单击不激活，非左键双击忽略。
     const propButtons = [];
     (function walk(node) {
       if (!node || typeof node !== 'object') return;
@@ -489,15 +490,22 @@ assert.equal(typeof seasonalPanelRender, 'function');
     })(overlayNodes);
     assert.ok(propButtons.length > 0, '屋檐摆件按钮必须能从真实 overlay 渲染树定位');
     const btn = propButtons[0];
-    assert.equal(typeof btn.props.onClick, 'undefined', '屋檐摆件不得保留单击 onClick（原双击链路已换）');
+    assert.equal(typeof btn.props.onClick, 'function', '屋檐摆件必须保留辅助技术可用的 click 通路');
+    btn.props.onClick({ detail: 1 });
+    btn.props.onClick({ detail: 2 });
+    assert.equal(seasonalToggleCalls, 0, '指针单击（包括双击自带的两次 click）不得触发');
+    btn.props.onClick({ detail: 0 });
+    assert.equal(seasonalToggleCalls, 1, '辅助技术/程序化的 detail=0 click 必须能呼出一次侧栏');
     assert.equal(typeof btn.props.onDoubleClick, 'function', '屋檐摆件必须使用 onDoubleClick');
     btn.props.onDoubleClick({ button: 2 });
-    assert.equal(seasonalToggleCalls, 0, '非左键双击不得呼出侧栏');
+    assert.equal(seasonalToggleCalls, 1, '非左键双击不得呼出侧栏');
     btn.props.onDoubleClick({ button: 0 });
-    assert.equal(seasonalToggleCalls, 1, '左键双击必须呼出一次侧栏');
+    assert.equal(seasonalToggleCalls, 2, '左键双击必须呼出一次侧栏');
     assert.ok(JSON.stringify(btn.props.title || '').includes('双击切换壁纸侧边栏'), 'tooltip 应说明改为双击');
     btn.props.onKeyDown({ key: 'Enter', preventDefault() {} });
-    assert.equal(seasonalToggleCalls, 2, '键盘 Enter 保留可访问入口');
+    assert.equal(seasonalToggleCalls, 3, '键盘 Enter 保留可访问入口');
+    btn.props.onKeyDown({ key: ' ', preventDefault() {} });
+    assert.equal(seasonalToggleCalls, 4, '键盘 Space 保留可访问入口');
   }
   const cleanedLegacy = sceneApi.updateSeasonalAtmosphereConfig({ enabled: true, intensity: 'props-only', festivalScope: 'all', hemisphere: 'north', previewOverride: null });
   assert.equal(Object.prototype.hasOwnProperty.call(cleanedLegacy.config, 'intensity'), false,

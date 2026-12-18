@@ -610,16 +610,22 @@ function weComponentVisibleOf(components, name) {
                 React.createElement("span", { className: "we-picker__hint" },
                   weT("后续新增的功能会以模块形式收在这里，每个模块自带它的控件")),
               )
-            : modules.map((mod) => React.createElement("div", {
-                key: mod.id, className: "we-ext__module",
-              },
-                React.createElement("div", { className: "we-ext__module-head" },
-                  React.createElement("span", { className: "we-ext__module-title" }, mod.title),
-                  moduleResetButton(mod.resetGroup, onResetModule),
-                ),
-                mod.desc ? React.createElement("span", { className: "we-picker__hint" }, mod.desc) : null,
-                mod.render ? mod.render(ctx) : null,
-              )),
+            : modules.map((mod) => {
+                // render 返回 null = 该模块被自身可见面 gate 掉（如 mascot-avatar 组件行停用）。
+                // 此时整张模块卡都不画：标题和模块级 ↺ 也属于这个模块，不能留成空壳。
+                const content = mod.render ? mod.render(ctx) : null;
+                if (mod.render && content == null) return null;
+                return React.createElement("div", {
+                    key: mod.id, className: "we-ext__module",
+                  },
+                    React.createElement("div", { className: "we-ext__module-head" },
+                      React.createElement("span", { className: "we-ext__module-title" }, mod.title),
+                      moduleResetButton(mod.resetGroup, onResetModule),
+                    ),
+                    mod.desc ? React.createElement("span", { className: "we-picker__hint" }, mod.desc) : null,
+                    content,
+                  );
+              }),
         ),
       ),
     );
