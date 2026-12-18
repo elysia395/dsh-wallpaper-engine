@@ -714,6 +714,11 @@ const INLINE_MODULES = [
     markers: ['function skinYieldActive(', 'function enterSkinYield(', 'function exitSkinYield(', 'function installSkinInterop('],
   },
   {
+    file: 'src/client/ui-primitives.js',
+    why: 'src/client.js 正文的设置页 / 侧栏共享受控 UI 原语（SliderRow / ctlText / Toggle / switchRow / swatchRow / VinylRecord）—— 构建期内联在正文之前，同处一个扁平作用域',
+    markers: ['function SliderRow(', 'function ctlText(', 'function Toggle(', 'function switchRow(', 'function swatchRow(', 'function VinylRecord('],
+  },
+  {
     // 破坏性动作的确认机制：顶层只有 const 箭头函数与函数声明，运行时才解引用 selection / emit。
     file: 'src/client/confirm-rows.js',
     why: '面板内确认（替代原生 window.confirm）：令牌增删 / armedIdOf / 确认行与删除说明行两枚渲染器，多个调用点共用',
