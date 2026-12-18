@@ -1,0 +1,98 @@
+{
+ "login": "liuzhuang01",
+ "slug": "liuzhuang01",
+ "name": "liuzhuang01",
+ "avatar": "assets/avatars/liuzhuang01.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2022-04-08T07:20:39Z",
+  "followers": 0,
+  "repos": 0
+ },
+ "github": {
+  "contributions": 0,
+  "commits": 0,
+  "additions": 0,
+  "deletions": 0,
+  "weeks": []
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-11-20 16:47:15 +0800",
+  "lastCommit": "2026-11-20 16:47:15 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-11": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 1
+  },
+  "exts": {
+   "js": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/avatar-layer.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-20",
+    "s": "修复：头像层不再对每条消息重复查询文本可见性"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 0,
+  "merged": 0,
+  "closedUnmerged": 0,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [],
+  "firstPR": null,
+  "lastPR": null
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

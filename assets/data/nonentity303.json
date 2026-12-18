@@ -1,0 +1,402 @@
+{
+ "login": "nonentity303",
+ "slug": "nonentity303",
+ "name": "nonentity303",
+ "avatar": "assets/avatars/nonentity303.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2021-04-16T14:25:23Z",
+  "followers": 3,
+  "repos": 7
+ },
+ "github": {
+  "contributions": 23,
+  "commits": 23,
+  "additions": 4111,
+  "deletions": 718,
+  "weeks": [
+   {
+    "w": 1795305600,
+    "a": 307,
+    "d": 21,
+    "c": 4
+   },
+   {
+    "w": 1795910400,
+    "a": 624,
+    "d": 50,
+    "c": 2
+   },
+   {
+    "w": 1796515200,
+    "a": 1480,
+    "d": 442,
+    "c": 8
+   },
+   {
+    "w": 1797120000,
+    "a": 1700,
+    "d": 205,
+    "c": 9
+   }
+  ]
+ },
+ "git": {
+  "commits": 14,
+  "mergeCommits": 0,
+  "fileCommits": 14,
+  "firstCommit": "2026-11-27 01:05:59 +0800",
+  "lastCommit": "2026-12-06 19:29:37 +0800",
+  "activeDays": 3,
+  "monthly": {
+   "2026-11": 4,
+   "2026-12": 10
+  },
+  "hours": [
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   5,
+   1,
+   2,
+   0,
+   1,
+   2,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "test": 11,
+   "src": 9,
+   "docs": 4,
+   "packages/glass": 2,
+   "packages/fonts": 1,
+   "scripts": 1,
+   "lib": 1
+  },
+  "exts": {
+   "js": 27,
+   "mjs": 19,
+   "md": 5,
+   "json": 4
+  },
+  "topFiles": [
+   {
+    "path": "test/fixtures/verify-chain.json",
+    "n": 4
+   },
+   {
+    "path": "src/ui/quick-panel.js",
+    "n": 3
+   },
+   {
+    "path": "test/run-guards.mjs",
+    "n": 3
+   },
+   {
+    "path": "test/verify-package-files.mjs",
+    "n": 3
+   },
+   {
+    "path": "test/verify-video-canvas-fps.mjs",
+    "n": 3
+   },
+   {
+    "path": "src/client/media-frame.js",
+    "n": 3
+   },
+   {
+    "path": "test/repro-sidebar-props.mjs",
+    "n": 2
+   },
+   {
+    "path": "src/wallpaper/settings-yield.js",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "docs/GUARD-MAP.md",
+    "n": 2
+   },
+   {
+    "path": "src/i18n/i18n-copy-panel.js",
+    "n": 1
+   },
+   {
+    "path": "src/i18n/i18n-copy-picker.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-27",
+    "s": "fix(#411): 软渲染下把 canvas 绘制压到 15fps，避免 2K60 源把 CPU 吃满"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "fix(video): cap canvas draw to 30fps on the Edge-compat path (#383)"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "test: 把 canvas 限帧守卫挂进 verify 守卫链"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "test(guards): register verify-video-canvas-fps in the guard chain (#383)"
+   },
+   {
+    "d": "2026-12-04",
+    "s": "优化：壁纸面板展开时把壁纸绘制降到 15fps、扫描后闲时串行预热缩略图，解决打开面板时 GPU 占用冲高、缩略图首次打开慢的问题"
+   },
+   {
+    "d": "2026-12-04",
+    "s": "修复：面板收起后壁纸绘制卡在 15fps —— 节能档判定改量几何真相，IO/Mutation 只当触发器（#473 评审补充）"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：长会话切回标签页仍会冻结——隐藏时不再拆玻璃装饰，回到前台只跑一轮且延后到空闲"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：打开设置窗时壁纸让路，4K 视频不再逐帧喂给全屏玻璃遮罩"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：设置窗让路的注释压到一行，保住 occlusionReason 源码判据的 600 字窗口"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "整理：冻结的守卫链 fixture 补上新增的 settings-yield 一步（并重排链序号）"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：settings-yield 的 should 改成延迟声明，消掉 ESLint 棘轮里的 no-useless-assignment"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：打开「外观」时不再同步测量本机字体，改成分批后台探测（#496）"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "新增：侧栏「壁纸」页补上二级分段导航（壁纸库 / 创意工坊 / 壁纸属性，#503）"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "整理：复现台的 React 替身状态单元改成 const（ESLint 棘轮 prefer-const）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 9,
+  "merged": 8,
+  "closedUnmerged": 1,
+  "additions": 4992,
+  "deletions": 634,
+  "changedFiles": 76,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 573,
+    "title": "修复：壁纸库与玻璃界面挂机变卡，减少滚动/玻璃/日志/索引的重复开销",
+    "additions": 2097,
+    "deletions": 154,
+    "changedFiles": 21,
+    "mergedAt": "2026-12-18T00:30:55Z",
+    "labels": []
+   },
+   {
+    "number": 473,
+    "title": "优化：壁纸面板展开时把壁纸绘制降到 15fps、扫描后闲时串行预热缩略图，解决打开面板时 GPU 占用冲高、缩略图首次打开慢的问题",
+    "additions": 870,
+    "deletions": 30,
+    "changedFiles": 16,
+    "mergedAt": "2026-12-04T11:34:10Z",
+    "labels": []
+   },
+   {
+    "number": 504,
+    "title": "新增：侧栏「壁纸」页补上二级分段导航 —— 壁纸库 / 创意工坊 / 壁纸属性 三档分开，Steam 与创意工坊的设置不用再点按钮找（#503）",
+    "additions": 411,
+    "deletions": 284,
+    "changedFiles": 9,
+    "mergedAt": "2026-12-06T11:51:49Z",
+    "labels": []
+   },
+   {
+    "number": 502,
+    "title": "修复：设置 → 壁纸引擎 → 外观 打开时整窗冻死 —— 本机字体的可用性检查改成分批后台做（#496）",
+    "additions": 479,
+    "deletions": 53,
+    "changedFiles": 6,
+    "mergedAt": "2026-12-06T11:41:47Z",
+    "labels": []
+   },
+   {
+    "number": 498,
+    "title": "修复：打开设置窗时 4K 视频壁纸自动让路，显卡占用不再冲高 —— 关窗立刻恢复播放",
+    "additions": 426,
+    "deletions": 57,
+    "changedFiles": 11,
+    "mergedAt": "2026-12-06T05:52:04Z",
+    "labels": []
+   },
+   {
+    "number": 497,
+    "title": "修复：切回长会话标签页时界面不再卡住几秒 —— 玻璃装饰在后台不再被拆掉重建，回到前台第一帧立刻显示",
+    "additions": 322,
+    "deletions": 43,
+    "changedFiles": 3,
+    "mergedAt": "2026-12-06T05:51:54Z",
+    "labels": []
+   },
+   {
+    "number": 415,
+    "title": "修复：开启「Edge 兼容」后视频壁纸播放变慢，画面每帧重复重绘拖慢了视频时钟（#383）",
+    "additions": 260,
+    "deletions": 4,
+    "changedFiles": 6,
+    "mergedAt": "2026-11-27T09:07:28Z",
+    "labels": []
+   },
+   {
+    "number": 412,
+    "title": "修复：视频壁纸在软件渲染下每帧重绘拖垮整页，把 canvas 绘制降到 15 次/秒",
+    "additions": 127,
+    "deletions": 9,
+    "changedFiles": 4,
+    "mergedAt": "2026-11-27T11:30:04Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 412,
+    "title": "修复：视频壁纸在软件渲染下每帧重绘拖垮整页，把 canvas 绘制降到 15 次/秒",
+    "state": "MERGED",
+    "createdAt": "2026-11-26T17:06:16Z",
+    "mergedAt": "2026-11-27T11:30:04Z",
+    "additions": 127,
+    "deletions": 9,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 415,
+    "title": "修复：开启「Edge 兼容」后视频壁纸播放变慢，画面每帧重复重绘拖慢了视频时钟（#383）",
+    "state": "MERGED",
+    "createdAt": "2026-11-27T05:55:34Z",
+    "mergedAt": "2026-11-27T09:07:28Z",
+    "additions": 260,
+    "deletions": 4,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 472,
+    "title": "优化：壁纸面板展开时把壁纸绘制降到 15fps、扫描后闲时串行预热缩略图，解决打开面板时 GPU 占用冲高、缩略图首次打开慢的问题",
+    "state": "CLOSED",
+    "createdAt": "2026-12-04T08:57:00Z",
+    "mergedAt": null,
+    "additions": 559,
+    "deletions": 24,
+    "changedFiles": 13,
+    "labels": []
+   },
+   {
+    "number": 473,
+    "title": "优化：壁纸面板展开时把壁纸绘制降到 15fps、扫描后闲时串行预热缩略图，解决打开面板时 GPU 占用冲高、缩略图首次打开慢的问题",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T09:05:04Z",
+    "mergedAt": "2026-12-04T11:34:10Z",
+    "additions": 870,
+    "deletions": 30,
+    "changedFiles": 16,
+    "labels": []
+   },
+   {
+    "number": 497,
+    "title": "修复：切回长会话标签页时界面不再卡住几秒 —— 玻璃装饰在后台不再被拆掉重建，回到前台第一帧立刻显示",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T04:38:41Z",
+    "mergedAt": "2026-12-06T05:51:54Z",
+    "additions": 322,
+    "deletions": 43,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 498,
+    "title": "修复：打开设置窗时 4K 视频壁纸自动让路，显卡占用不再冲高 —— 关窗立刻恢复播放",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T04:38:47Z",
+    "mergedAt": "2026-12-06T05:52:04Z",
+    "additions": 426,
+    "deletions": 57,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 502,
+    "title": "修复：设置 → 壁纸引擎 → 外观 打开时整窗冻死 —— 本机字体的可用性检查改成分批后台做（#496）",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T09:06:08Z",
+    "mergedAt": "2026-12-06T11:41:47Z",
+    "additions": 479,
+    "deletions": 53,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 504,
+    "title": "新增：侧栏「壁纸」页补上二级分段导航 —— 壁纸库 / 创意工坊 / 壁纸属性 三档分开，Steam 与创意工坊的设置不用再点按钮找（#503）",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T11:24:45Z",
+    "mergedAt": "2026-12-06T11:51:49Z",
+    "additions": 411,
+    "deletions": 284,
+    "changedFiles": 9,
+    "labels": []
+   },
+   {
+    "number": 573,
+    "title": "修复：壁纸库与玻璃界面挂机变卡，减少滚动/玻璃/日志/索引的重复开销",
+    "state": "MERGED",
+    "createdAt": "2026-12-17T10:40:36Z",
+    "mergedAt": "2026-12-18T00:30:55Z",
+    "additions": 2097,
+    "deletions": 154,
+    "changedFiles": 21,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-26T17:06:16Z",
+  "lastPR": "2026-12-17T10:40:36Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 8,
+ "maintainer": false
+}

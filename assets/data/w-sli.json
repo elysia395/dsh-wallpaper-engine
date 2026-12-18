@@ -1,0 +1,133 @@
+{
+ "login": "w-sli",
+ "slug": "w-sli",
+ "name": "w-sli",
+ "avatar": "assets/avatars/w-sli.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-07-11T02:08:14Z",
+  "followers": 1,
+  "repos": 8
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 109,
+  "deletions": 71,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 109,
+    "d": 71,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-11 15:09:50 +0800",
+  "lastCommit": "2026-10-11 15:09:50 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 1,
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "md": 2,
+   "js": 1,
+   "mjs": 1
+  },
+  "topFiles": [
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "src/styles.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-11",
+    "s": "fix(玻璃): 原生浏览器形态下直接清宿主主容器背景，修复壁纸被不透明框架盖死"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 0,
+  "closedUnmerged": 1,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [
+   {
+    "number": 175,
+    "title": "fix(玻璃): 原生浏览器形态直接清宿主主容器背景，修复新宿主上壁纸被不透明框架盖死",
+    "state": "CLOSED",
+    "createdAt": "2026-10-11T07:10:50Z",
+    "mergedAt": null,
+    "additions": 126,
+    "deletions": 71,
+    "changedFiles": 5,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-11T07:10:50Z",
+  "lastPR": "2026-10-11T07:10:50Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

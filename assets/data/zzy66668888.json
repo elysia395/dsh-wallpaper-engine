@@ -1,0 +1,153 @@
+{
+ "login": "zzy66668888",
+ "slug": "zzy66668888",
+ "name": "zzy66668888",
+ "avatar": "assets/avatars/zzy66668888.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2022-07-29T11:22:33Z",
+  "followers": 0,
+  "repos": 1
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 61,
+  "deletions": 3,
+  "weeks": [
+   {
+    "w": 1794700800,
+    "a": 61,
+    "d": 3,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-11-21 19:11:50 +0800",
+  "lastCommit": "2026-11-21 20:04:10 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-11": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 2,
+   "test": 1,
+   "lib": 1
+  },
+  "exts": {
+   "js": 3,
+   "mjs": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-layer-ownership.mjs",
+    "n": 1
+   },
+   {
+    "path": "lib/wallpaper-scan.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-21",
+    "s": "feat: support WallpaperMachine library on macOS and auto-refresh inventory"
+   },
+   {
+    "d": "2026-11-21",
+    "s": "fix(test): 给层所有权守卫的 mock 挂载台补 invWatch（源码漂移，补 mock 面）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 1,
+  "closedUnmerged": 1,
+  "additions": 188,
+  "deletions": 12,
+  "changedFiles": 14,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 396,
+    "title": "让 macOS 的 WallpaperMachine 壁纸能出现在选择壁纸里，并在非 Steam 场景自动刷新清单",
+    "additions": 188,
+    "deletions": 12,
+    "changedFiles": 14,
+    "mergedAt": "2026-11-23T05:24:57Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 395,
+    "title": "feat: support WallpaperMachine library on macOS and auto-refresh inve…",
+    "state": "CLOSED",
+    "createdAt": "2026-11-21T11:32:39Z",
+    "mergedAt": null,
+    "additions": 58,
+    "deletions": 1,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 396,
+    "title": "让 macOS 的 WallpaperMachine 壁纸能出现在选择壁纸里，并在非 Steam 场景自动刷新清单",
+    "state": "MERGED",
+    "createdAt": "2026-11-21T11:56:19Z",
+    "mergedAt": "2026-11-23T05:24:57Z",
+    "additions": 188,
+    "deletions": 12,
+    "changedFiles": 14,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-21T11:32:39Z",
+  "lastPR": "2026-11-21T11:56:19Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

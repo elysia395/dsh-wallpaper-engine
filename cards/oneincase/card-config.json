@@ -1,0 +1,101 @@
+{
+  "title": "Love To Eat Fish",
+  "subtitle": "oneincase · 深海声呐",
+  "technique": "深海声呐",
+  "tagline": "19 个活跃日 · 392 次提交 · 20 次合入",
+  "edition": "NO. 02 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "19 个活跃日卷起 392 次贡献——WebWallGL 渲染重写、音频桥接入，声呐一响就是五万七千行。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "维护者",
+    "rank": "NO. 02 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "392"
+      ],
+      [
+        "本地提交",
+        "392"
+      ],
+      [
+        "提交的 PR",
+        "12"
+      ],
+      [
+        "已合入",
+        "10"
+      ],
+      [
+        "开过 issue",
+        "7"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "09",
+        "v": 96
+      },
+      {
+        "m": "10",
+        "v": 282
+      },
+      {
+        "m": "11",
+        "v": 14
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 201
+      },
+      {
+        "k": "src",
+        "v": 190
+      },
+      {
+        "k": "lib",
+        "v": 185
+      },
+      {
+        "k": "docs",
+        "v": 184
+      }
+    ],
+    "span": "2026.09.22 — 11.30",
+    "topPr": {
+      "n": 207,
+      "t": "整合：6 个社区 PR 移植到拆分后模块布局 + 4 条 …",
+      "ok": true
+    },
+    "mergesByMe": 20
+  }
+}

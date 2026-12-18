@@ -1,0 +1,123 @@
+{
+ "login": "qinYong999",
+ "slug": "qinyong999",
+ "name": "Qin_liusu",
+ "avatar": "assets/avatars/qinYong999.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2021-01-15T05:42:36Z",
+  "followers": 0,
+  "repos": 7
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 45,
+  "deletions": 1,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 45,
+    "d": 1,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-17 23:04:15 +0800",
+  "lastCommit": "2026-10-17 23:04:15 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "dirs": {
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 1,
+   "json": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/styles-base.js",
+    "n": 1
+   },
+   {
+    "path": "test/fixtures/harness-ui-surfaces.json",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-17",
+    "s": "fix(玻璃): 浮层被玻璃化后透字 —— 通用浮层组补底 + 无 role 的 popover 改不透明实底"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 0,
+  "closedUnmerged": 1,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [
+   {
+    "number": 242,
+    "title": "fix(玻璃): 浮层被玻璃化后透字 —— 通用浮层组补底 + 无 role 的 popover 改不透明实底",
+    "state": "CLOSED",
+    "createdAt": "2026-10-17T15:05:22Z",
+    "mergedAt": null,
+    "additions": 84,
+    "deletions": 40,
+    "changedFiles": 3,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-17T15:05:22Z",
+  "lastPR": "2026-10-17T15:05:22Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

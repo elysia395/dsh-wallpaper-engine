@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小臭花 xiahou001 · 声波花 · 小音量 — 万星同行 · DSH Wallpaper Engine</title>
+<meta name="description" content="小臭花（xiahou001）的万星同行专属页：声波花 · 小音量。一枚会开花的音量旋钮，一张会起舞的卡片音乐开关，回声来自已合入的 PR #99「壁纸音轨音量控制 + 卡片音乐开关」。">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#100a15">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap;}
+  :root{
+    --site-bg:#100a15; --site-fg:#fceff4; --site-accent:#ff6f91; --site-on-accent:#2a0715;
+    --site-surface:#1c1126; --site-muted:#c9b1c1; --site-border:rgba(255,170,196,.22);
+    --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;
+    --site-radius:22px; --site-space:1; --site-type:1; --site-motion:1;
+    --rose:#ff6f91; --rose-hot:#ff4f7d; --rose-deep:#b32653; --blush:#ffd9e3; --mint:#7df0c8;
+    --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+    --hand:'HandScript','Segoe Script','Bradley Hand','Comic Sans MS',cursive;
+    --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',ui-monospace,monospace;
+    --pad-x:clamp(16px,5vw,84px);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--site-font);font-size:16px;line-height:1.68;color:var(--site-fg);background:var(--site-bg);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}
+  ol,ul{list-style:none}
+  img{max-width:100%;display:block}
+  button{font:inherit;color:inherit}
+  a{color:inherit}
+  .mono{font-family:var(--mono)}
+  ::selection{background:var(--site-accent);color:var(--site-on-accent)}
+  :focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:8px}
+
+  /* ── 开场 / 加载 / 失败 ─────────────────────────────── */
+  .skip{position:fixed;left:14px;top:-70px;z-index:200;padding:10px 16px;border-radius:999px;background:var(--mint);color:#06231c;font-weight:700;text-decoration:none;transition:top calc(160ms*var(--site-motion,1)) ease}
+  .skip:focus{top:14px}
+  .veil{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(62% 60% at 50% 44%,#1b0f24 0%,#0c0711 78%);opacity:1;transition:opacity calc(560ms*var(--site-motion,1)) ease,visibility 0s linear calc(560ms*var(--site-motion,1))}
+  .veil.gone{opacity:0;visibility:hidden;pointer-events:none}
+  .veil-inner{text-align:center}
+  .veil-eq{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:34px}
+  .veil-eq i{width:4px;height:100%;border-radius:99px;background:linear-gradient(180deg,var(--mint),var(--rose));transform-origin:50% 100%;animation:veilhop calc(980ms*var(--site-motion,1)) ease-in-out infinite}
+  .veil-eq i:nth-child(2){animation-delay:-.5s}.veil-eq i:nth-child(3){animation-delay:-.2s}.veil-eq i:nth-child(4){animation-delay:-.7s}.veil-eq i:nth-child(5){animation-delay:-.35s}
+  @keyframes veilhop{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+  .veil-txt{margin-top:18px;font-size:12px;letter-spacing:.24em;color:var(--site-muted)}
+  .err{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:24px;background:rgba(10,6,15,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .err[hidden]{display:none}
+  .err-box{max-width:520px;padding:calc(30px*var(--site-space,1));text-align:center;background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .err-k{font-size:12px;letter-spacing:.24em;color:var(--rose)}
+  .err-box h2{margin:10px 0 8px;font-family:var(--kai);font-size:calc(30px*var(--site-type,1));line-height:1.2}
+  .err-box p{color:var(--site-muted);font-size:16px}
+  .err-acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:22px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;transition:transform calc(160ms*var(--site-motion,1)) ease,filter calc(160ms*var(--site-motion,1)) ease}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+  .btn.ghost{background:transparent;color:var(--site-fg);border-color:var(--site-border)}
+
+  /* ── 顶部 HUD ───────────────────────────────────────── */
+  .hud{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px var(--pad-x);pointer-events:none;background:linear-gradient(180deg,rgba(16,10,21,.94) 0%,rgba(16,10,21,.7) 62%,rgba(16,10,21,0) 100%)}
+  .hud>*{pointer-events:auto}
+  .back{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 16px;border-radius:999px;background:rgba(28,17,38,.8);border:1px solid var(--site-border);color:var(--site-fg);font-size:15px;font-weight:600;text-decoration:none;letter-spacing:.02em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:border-color calc(180ms*var(--site-motion,1)) ease,background calc(180ms*var(--site-motion,1)) ease,transform calc(180ms*var(--site-motion,1)) ease}
+  .back:hover{border-color:var(--site-accent);background:rgba(42,18,46,.92);transform:translateX(-2px)}
+  .hud-mid{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;color:var(--site-muted);white-space:nowrap}
+  .hud-pr{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--site-border);background:rgba(16,10,21,.62);font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--blush);white-space:nowrap}
+  .hud-pr::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+
+  /* ── 主舞台 ─────────────────────────────────────────── */
+  .stage{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:center;gap:clamp(10px,3vw,44px);padding:calc(96px*var(--site-space,1)) var(--pad-x) calc(46px*var(--site-space,1));overflow:hidden;isolation:isolate}
+  .stage-bg{position:absolute;inset:0;z-index:-2;background:radial-gradient(48% 54% at 73% 46%,rgba(255,111,145,.24) 0%,rgba(255,111,145,0) 70%),radial-gradient(34% 38% at 82% 78%,rgba(125,240,200,.14) 0%,rgba(125,240,200,0) 72%),radial-gradient(42% 48% at 6% 10%,rgba(179,38,83,.26) 0%,rgba(179,38,83,0) 70%),linear-gradient(180deg,#130b19 0%,#100a15 56%,#0b0610 100%)}
+  .stage-bg::after{content:'';position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px 180px}
+  .staff{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;background:repeating-linear-gradient(180deg,transparent 0 47px,rgba(255,170,196,.075) 47px 48px);-webkit-mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 42%,transparent 72%);mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 42%,transparent 72%)}
+  .intro{position:relative;z-index:2;min-width:0}
+  .kicker{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--mint)}
+  .kicker::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint);animation:blink calc(2.6s*var(--site-motion,1)) ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .who{display:flex;align-items:center;gap:11px;margin-top:calc(20px*var(--site-space,1))}
+  .avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1.5px solid var(--site-accent);background:var(--site-surface);box-shadow:0 0 0 3px rgba(255,111,145,.16),0 6px 18px rgba(0,0,0,.45)}
+  .who-txt{display:flex;flex-direction:column;line-height:1.25}
+  .who-txt b{font-family:var(--kai);font-size:19px;letter-spacing:.06em}
+  .who-txt span{font-size:12px;color:var(--site-muted);letter-spacing:.08em}
+  .title{margin:calc(10px*var(--site-space,1)) 0 calc(8px*var(--site-space,1));font-weight:700}
+  .t-cn{display:block;font-family:var(--kai);font-weight:700;font-size:calc(clamp(78px,10.6vw,164px) * var(--site-type,1));line-height:.94;letter-spacing:.02em;background:linear-gradient(104deg,#ffffff 2%,var(--blush) 34%,#ff8aa6 68%,var(--site-accent) 96%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 10px 34px rgba(255,79,125,.22))}
+  .t-hand{display:block;width:max-content;max-width:100%;margin:-.14em 0 0 clamp(56px,11vw,190px);font-family:var(--hand);font-weight:700;font-size:calc(clamp(21px,2.3vw,34px) * var(--site-type,1));line-height:1.1;color:var(--mint);transform:rotate(-4deg);text-shadow:0 0 26px rgba(125,240,200,.4);white-space:nowrap}
+  .sub{margin-top:calc(18px*var(--site-space,1));font-family:var(--kai);font-size:calc(clamp(20px,1.9vw,27px) * var(--site-type,1));color:var(--blush);letter-spacing:.05em}
+  .lede{margin-top:10px;max-width:33em;font-size:16.5px;line-height:1.85;color:rgba(252,239,244,.84)}
+  .lede b{color:var(--site-fg);font-weight:600}
+  .facts{display:flex;flex-wrap:wrap;gap:14px calc(26px*var(--site-space,1));margin-top:calc(24px*var(--site-space,1));padding-top:calc(18px*var(--site-space,1));border-top:1px solid var(--site-border)}
+  .facts>div{display:flex;flex-direction:column-reverse;gap:2px;padding-left:12px;border-left:2px solid rgba(255,111,145,.45)}
+  .facts dt{font-size:11px;letter-spacing:.14em;color:var(--site-muted)}
+  .facts dd{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--site-fg);white-space:nowrap}
+
+  /* ── 声波花 / 旋钮 / 卡片 ───────────────────────────── */
+  .console{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0}
+  .flower-wrap{position:relative;width:min(100%,42vw,612px);aspect-ratio:1/1;flex:none}
+  .flower-wrap::before{content:'';position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,111,145,.2) 0%,rgba(255,111,145,.06) 48%,rgba(255,111,145,0) 70%);filter:blur(10px);pointer-events:none}
+  #flower{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .knob{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;z-index:3;cursor:grab;touch-action:none;display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .knob.dragging{cursor:grabbing}
+  .knob-cap{position:relative;display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 27%,#55283f 0%,#331627 40%,#1b0c18 76%,#0e0612 100%);border:1px solid rgba(255,178,202,.42);box-shadow:0 14px 30px rgba(0,0,0,.6),0 2px 0 rgba(255,220,232,.16) inset,0 -12px 22px rgba(0,0,0,.55) inset,0 0 0 5px rgba(255,111,145,.09);transition:border-color calc(160ms*var(--site-motion,1)) ease,box-shadow calc(160ms*var(--site-motion,1)) ease}
+  .knob-cap::after{content:'';position:absolute;left:50%;top:50%;width:14%;height:14%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9e3,#ff6f91 70%);box-shadow:0 0 14px rgba(255,111,145,.7)}
+  .knob-notch{position:absolute;left:50%;top:8%;width:4.5%;height:27%;margin-left:-2.25%;border-radius:99px;background:linear-gradient(180deg,var(--mint) 0%,rgba(125,240,200,.35) 100%);box-shadow:0 0 12px rgba(125,240,200,.85);transform-origin:50% 155.6%;transform:rotate(var(--rot,32.4deg));transition:transform calc(90ms*var(--site-motion,1)) linear}
+  .knob:hover .knob-cap{border-color:rgba(255,214,226,.75)}
+  .knob:focus-visible{outline:2px solid var(--mint);outline-offset:8px}
+  .knob:focus-visible .knob-cap{border-color:var(--mint);box-shadow:0 14px 30px rgba(0,0,0,.6),0 0 0 5px rgba(125,240,200,.2),0 0 28px rgba(125,240,200,.45)}
+  .readout{position:absolute;right:1%;top:6%;z-index:4;display:flex;align-items:baseline;gap:3px;padding:5px 13px 6px;border-radius:999px;background:rgba(16,10,21,.66);border:1px solid var(--site-border);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+  .r-label{font-size:10.5px;letter-spacing:.2em;color:var(--mint)}
+  .r-num{font-size:22px;font-weight:700;line-height:1;color:var(--site-fg);min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+  .r-unit{font-size:11px;color:var(--site-muted)}
+  .hint{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--site-muted);text-align:center;padding:0 8px}
+  .card-deck{position:absolute;left:clamp(-4px,.4vw,16px);bottom:clamp(34px,4.5vh,52px);z-index:6;transform-origin:60% 80%}
+  .mcard{--tilt:-5deg;position:relative;width:min(292px,76vw);display:grid;grid-template-columns:46px minmax(0,1fr) 54px;grid-template-areas:"art txt sw" "eq eq sw";align-items:center;gap:8px 12px;padding:15px 15px 12px;text-align:left;border:1px solid var(--site-border);border-radius:calc(var(--site-radius,22px) * 1.05);background:linear-gradient(155deg,#2d1637 0%,#1d1128 58%,#170d21 100%);box-shadow:0 24px 50px rgba(0,0,0,.58),0 1px 0 rgba(255,220,232,.16) inset,0 0 0 1px rgba(0,0,0,.4);cursor:pointer;transform:rotate(var(--tilt));transition:box-shadow calc(240ms*var(--site-motion,1)) ease,border-color calc(240ms*var(--site-motion,1)) ease}
+  .mcard::before{content:'';position:absolute;left:16px;right:16px;top:7px;height:2px;border-radius:99px;background:repeating-linear-gradient(90deg,rgba(255,217,227,.4) 0 6px,transparent 6px 12px);pointer-events:none}
+  .mcard:hover{border-color:rgba(255,111,145,.55);box-shadow:0 28px 58px rgba(0,0,0,.62),0 0 0 1px rgba(255,111,145,.25),0 1px 0 rgba(255,220,232,.2) inset}
+  .mcard.is-on{animation:cardSway calc(4.2s*var(--site-motion,1)) ease-in-out infinite}
+  @keyframes cardSway{0%,100%{transform:rotate(-5.4deg) translateY(0)}50%{transform:rotate(-3.4deg) translateY(-5px)}}
+  .mcard.is-off{animation:cardFold calc(460ms*var(--site-motion,1)) cubic-bezier(.3,1.2,.4,1) forwards}
+  @keyframes cardFold{from{transform:rotate(-4deg) translateY(-3px)}to{transform:rotate(2.5deg) translateY(0)}}
+  .card-deck.dance{animation:deckDance calc(760ms*var(--site-motion,1)) cubic-bezier(.3,1.35,.4,1) 1}
+  @keyframes deckDance{0%{transform:scale(1) rotate(0)}25%{transform:scale(1.07) rotate(3.5deg) translateY(-8px)}55%{transform:scale(.98) rotate(-2.5deg) translateY(2px)}100%{transform:scale(1) rotate(0) translateY(0)}}
+  .mcard-art{grid-area:art;width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,190,210,.5);box-shadow:0 6px 14px rgba(0,0,0,.45);background:var(--site-surface)}
+  .mcard-txt{grid-area:txt;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .mcard-title{font-family:var(--kai);font-size:20px;font-weight:700;line-height:1.2;letter-spacing:.06em;color:var(--site-fg)}
+  .mcard-sub{font-size:10.5px;letter-spacing:.03em;color:var(--site-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mcard-state{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--mint)}
+  .mcard:not(.is-on) .mcard-state{color:var(--blush)}
+  .switch{grid-area:sw;position:relative;display:block;width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--site-border);transition:background calc(240ms*var(--site-motion,1)) ease,border-color calc(240ms*var(--site-motion,1)) ease}
+  .mcard.is-on .switch{background:linear-gradient(90deg,#c23360,var(--site-accent));border-color:rgba(255,190,210,.65)}
+  .sw-knob{position:absolute;left:2px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;display:grid;place-items:center;background:#5a3a4e;color:var(--site-muted);transition:transform calc(300ms*var(--site-motion,1)) cubic-bezier(.3,1.5,.5,1),background calc(240ms*var(--site-motion,1)) ease,color calc(240ms*var(--site-motion,1)) ease}
+  .mcard.is-on .sw-knob{transform:translateX(24px);background:#fff1f6;color:#a31d4a}
+  .card-deck.dance .sw-knob{animation:swDance calc(620ms*var(--site-motion,1)) ease-in-out 1}
+  @keyframes swDance{0%,100%{margin-top:-12px}30%{margin-top:-17px}55%{margin-top:-9px}78%{margin-top:-14px}}
+  .eq{grid-area:eq;display:flex;align-items:flex-end;justify-content:space-between;gap:4px;height:16px;align-self:end}
+  .eq i{flex:none;width:4px;height:100%;border-radius:99px;background:linear-gradient(180deg,var(--mint),var(--site-accent));transform-origin:50% 100%;transform:scaleY(.16);opacity:.4;transition:opacity calc(300ms*var(--site-motion,1)) ease}
+  .mcard.is-on .eq i{opacity:.95;animation:eqHop calc(820ms*var(--site-motion,1)) ease-in-out infinite}
+  .eq i:nth-child(1){animation-delay:-.1s}.eq i:nth-child(2){animation-delay:-.45s}.eq i:nth-child(3){animation-delay:-.25s}.eq i:nth-child(4){animation-delay:-.7s}.eq i:nth-child(5){animation-delay:-.35s}.eq i:nth-child(6){animation-delay:-.6s}.eq i:nth-child(7){animation-delay:-.15s}.eq i:nth-child(8){animation-delay:-.5s}.eq i:nth-child(9){animation-delay:-.3s}.eq i:nth-child(10){animation-delay:-.65s}
+  @keyframes eqHop{0%,100%{transform:scaleY(.22)}50%{transform:scaleY(1)}}
+  .scroll-cue{position:absolute;right:var(--pad-x);bottom:14px;z-index:3;display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--site-muted);text-decoration:none;transition:color calc(180ms*var(--site-motion,1)) ease}
+  .scroll-cue:hover{color:var(--mint)}
+  .scroll-cue::after{content:'';width:1px;height:24px;background:linear-gradient(180deg,var(--mint),transparent)}
+
+  /* ── 通用版块 ───────────────────────────────────────── */
+  .band{position:relative;padding:calc(74px*var(--site-space,1)) var(--pad-x)}
+  .wrap{width:100%;max-width:1240px;margin:0 auto}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-bottom:calc(28px*var(--site-space,1));padding-bottom:calc(16px*var(--site-space,1));border-bottom:1px solid var(--site-border)}
+  .sec-kicker{margin-bottom:8px;font-size:12px;letter-spacing:.22em;color:var(--mint)}
+  .sec-title{font-family:var(--kai);font-weight:700;font-size:calc(clamp(34px,4.4vw,62px) * var(--site-type,1));line-height:1.08;letter-spacing:.03em;background:linear-gradient(100deg,#ffffff 0%,var(--blush) 46%,#ff9ab2 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  .sec-title span{font-family:var(--mono);font-weight:700}
+  .sec-side{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;border:1px solid var(--site-border);font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--site-muted);white-space:nowrap}
+
+  /* ── SIDE A · 唱片内页 ──────────────────────────────── */
+  .liner{background:linear-gradient(180deg,rgba(28,17,38,0) 0%,rgba(28,17,38,.72) 9%,rgba(28,17,38,.72) 91%,rgba(28,17,38,0) 100%)}
+  .liner-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr);gap:calc(22px*var(--site-space,1))}
+  .sheet{position:relative;padding:calc(26px*var(--site-space,1)) calc(28px*var(--site-space,1));border:1px solid var(--site-border);border-radius:var(--site-radius);background:radial-gradient(120% 140% at 0% 0%,rgba(255,111,145,.12) 0%,rgba(255,111,145,0) 46%),linear-gradient(160deg,#24142e 0%,#1a0f24 62%,#150c1e 100%);box-shadow:0 26px 60px rgba(0,0,0,.4),0 1px 0 rgba(255,220,232,.12) inset;overflow:hidden}
+  .sheet::after{content:'A1';position:absolute;right:18px;bottom:-22px;font-family:var(--mono);font-weight:700;font-size:clamp(96px,11vw,150px);line-height:1;letter-spacing:-.04em;color:rgba(255,170,196,.06);pointer-events:none}
+  .sheet-kicker{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:11.5px;letter-spacing:.18em;color:var(--site-muted)}
+  .state{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;letter-spacing:.1em}
+  .state::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--site-on-accent)}
+  .sheet-title{position:relative;margin:calc(16px*var(--site-space,1)) 0 calc(12px*var(--site-space,1));font-family:var(--kai);font-weight:700;font-size:calc(clamp(26px,2.9vw,42px) * var(--site-type,1));line-height:1.24;letter-spacing:.02em;color:var(--site-fg);overflow-wrap:anywhere}
+  .sheet-note{position:relative;max-width:36em;font-size:16.5px;line-height:1.85;color:rgba(252,239,244,.82)}
+  .sheet-note b{color:var(--mint);font-weight:600}
+  .rail-top{margin-top:calc(24px*var(--site-space,1));text-align:right;font-size:11.5px;letter-spacing:.08em;color:var(--blush)}
+  .rail{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .rail-end{flex:none;width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(125,240,200,.16)}
+  .rail-end:last-of-type{background:var(--site-accent);box-shadow:0 0 0 4px rgba(255,111,145,.18)}
+  .rail-line{position:relative;flex:1;height:2px;border-radius:99px;background:rgba(255,170,196,.2);overflow:hidden}
+  .rail-line i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--site-accent));transform-origin:0 50%;transform:scaleX(0);transition:transform calc(1300ms*var(--site-motion,1)) cubic-bezier(.2,.8,.2,1) 260ms}
+  body.ready .rail-line i{transform:scaleX(1)}
+  .rail-times{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:calc(16px*var(--site-space,1))}
+  .rail-times>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .rail-times span{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--site-muted)}
+  .rail-times b{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--site-fg);letter-spacing:.01em}
+  .rail-times i{font-style:normal;font-size:11px;color:var(--site-muted)}
+  .rail-times>div:last-child{text-align:right;border-left:1px dashed var(--site-border);padding-left:14px}
+  .deltas{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:calc(24px*var(--site-space,1));border:1px solid var(--site-border);border-radius:var(--site-radius);background:linear-gradient(165deg,#1d1128 0%,#150c1e 100%);box-shadow:0 26px 60px rgba(0,0,0,.36)}
+  .delta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px dashed var(--site-border)}
+  .delta span{font-size:11px;letter-spacing:.16em;color:var(--site-muted)}
+  .delta b{font-size:clamp(28px,3.6vw,50px);font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--site-fg)}
+  .delta b.add{color:var(--mint);text-shadow:0 0 26px rgba(125,240,200,.3)}
+  .delta b.del{color:var(--site-accent);text-shadow:0 0 26px rgba(255,111,145,.3)}
+  .delta-foot{margin-top:2px;font-size:11px;line-height:1.7;letter-spacing:.04em;color:var(--site-muted)}
+  .delta-foot b{color:var(--blush)}
+  .commits{grid-column:1/-1;padding-top:calc(6px*var(--site-space,1))}
+  .commits-k{margin-bottom:10px;font-size:11.5px;letter-spacing:.08em;color:var(--site-muted)}
+  .commit-list{display:grid;gap:8px}
+  .commit-list li{display:flex;align-items:center;gap:12px;padding:11px 16px;border:1px solid var(--site-border);border-radius:calc(var(--site-radius,22px) * .72);background:rgba(28,17,38,.6)}
+  .c-idx{flex:none;font-size:11px;letter-spacing:.12em;color:var(--mint)}
+  .c-msg{flex:1;min-width:0;font-size:16px;color:var(--site-fg);overflow-wrap:anywhere}
+  .c-when{flex:none;font-size:11px;color:var(--site-muted);white-space:nowrap}
+
+  /* ── 数据的指纹 ─────────────────────────────────────── */
+  .spec-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(36px*var(--site-space,1)) clamp(32px,4.5vw,64px)}
+  .hours-panel,.files-panel{min-width:0;padding-top:calc(20px*var(--site-space,1));border-top:1px solid var(--site-border)}
+  .sub-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-family:var(--kai);font-size:calc(clamp(22px,2vw,28px) * var(--site-type,1));font-weight:700;letter-spacing:.04em;color:var(--site-fg)}
+  .sub-h span{font-family:var(--mono);font-size:11.5px;font-weight:400;letter-spacing:.08em;color:var(--site-muted)}
+  .hours{display:flex;align-items:flex-end;gap:clamp(3px,.5vw,7px);height:146px;margin:calc(24px*var(--site-space,1)) 0 26px;padding:22px 4px 0;border-bottom:1px solid var(--site-border);background:repeating-linear-gradient(180deg,rgba(255,170,196,.07) 0 1px,transparent 1px 32px)}
+  .hcol{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+  .hcol i{display:block;width:100%;max-width:18px;height:3%;border-radius:4px 4px 1px 1px;background:rgba(255,170,196,.28);transition:height calc(820ms*var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+  .hours.grown .hcol i{height:var(--h,3%)}
+  .hcol.hit i{background:linear-gradient(180deg,var(--mint) 0%,var(--site-accent) 100%);box-shadow:0 0 16px rgba(255,111,145,.5)}
+  .hcol em{position:absolute;bottom:100%;margin-bottom:5px;font-style:normal;font-size:12px;font-weight:700;color:var(--mint);white-space:nowrap}
+  .hcol span{position:absolute;top:100%;margin-top:6px;font-size:10.5px;color:var(--site-muted)}
+  .spec-note{margin-top:calc(16px*var(--site-space,1));font-size:16px;line-height:1.8;color:rgba(252,239,244,.8)}
+  .spec-note b{color:var(--mint);font-weight:600}
+  .spec-note.mono{font-size:11.5px;line-height:1.8;letter-spacing:.03em;color:var(--site-muted)}
+  .files{display:grid;gap:14px;margin-top:calc(22px*var(--site-space,1))}
+  .files li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"path n" "bar bar";align-items:center;gap:6px 10px}
+  .f-path{grid-area:path;font-size:13px;color:var(--site-fg);letter-spacing:.01em;overflow-wrap:anywhere}
+  .f-n{grid-area:n;font-size:12.5px;font-weight:700;color:var(--blush)}
+  .f-bar{grid-area:bar;display:block;height:6px;border-radius:99px;background:rgba(255,170,196,.14);overflow:hidden}
+  .f-bar i{display:block;height:100%;width:var(--w,0%);border-radius:99px;background:linear-gradient(90deg,var(--site-accent),var(--mint));transform-origin:0 50%;transform:scaleX(0);transition:transform calc(900ms*var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+  .files.grown .f-bar i{transform:scaleX(1)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:calc(22px*var(--site-space,1))}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--site-border);background:rgba(28,17,38,.7);font-family:var(--mono);font-size:11.5px;letter-spacing:.03em;color:var(--site-muted);white-space:nowrap}
+  .chip b{color:var(--site-fg);font-weight:700}
+
+  /* ── SIDE B · 两半设计 ──────────────────────────────── */
+  .notes-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:calc(30px*var(--site-space,1)) clamp(28px,5vw,72px);align-items:start}
+  .hand-note{margin-top:14px;font-family:var(--hand);font-weight:700;font-size:clamp(24px,2.4vw,36px);line-height:1.15;color:var(--site-accent);transform:rotate(-3deg);transform-origin:0 50%;text-shadow:0 0 24px rgba(255,111,145,.35)}
+  .notes-body{display:grid;gap:calc(24px*var(--site-space,1))}
+  .note{position:relative;padding-left:22px;border-left:1px solid var(--site-border)}
+  .note::before{content:'';position:absolute;left:-4px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 10px rgba(255,111,145,.7)}
+  .note-no{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;color:var(--mint)}
+  .note h3{margin:6px 0 8px;font-family:var(--kai);font-size:calc(clamp(23px,2.3vw,31px) * var(--site-type,1));font-weight:700;letter-spacing:.03em;color:var(--site-fg)}
+  .note p{max-width:36em;font-size:16.5px;line-height:1.85;color:rgba(252,239,244,.82)}
+  .notes-foot{padding-top:calc(18px*var(--site-space,1));border-top:1px dashed var(--site-border);font-size:16px;line-height:1.8;color:var(--site-muted)}
+  .notes-foot q{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--blush)}
+
+  /* ── 页脚 ───────────────────────────────────────────── */
+  .foot{padding:calc(34px*var(--site-space,1)) var(--pad-x) calc(44px*var(--site-space,1));border-top:1px solid var(--site-border);background:linear-gradient(180deg,rgba(12,7,17,0) 0%,rgba(9,5,13,.8) 100%)}
+  .foot-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:calc(18px*var(--site-space,1))}
+  .foot a.inline{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--site-border);background:rgba(28,17,38,.7);font-size:15.5px;font-weight:600;text-decoration:none;transition:border-color calc(180ms*var(--site-motion,1)) ease,color calc(180ms*var(--site-motion,1)) ease,transform calc(180ms*var(--site-motion,1)) ease}
+  .foot a.inline:hover{border-color:var(--site-accent);color:var(--blush);transform:translateY(-1px)}
+  .foot a.gh{border-color:rgba(255,111,145,.5);color:var(--blush)}
+  .scope{font-size:11.5px;line-height:1.85;letter-spacing:.03em;color:var(--site-muted)}
+
+  /* ── 入场编排 ───────────────────────────────────────── */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity calc(760ms*var(--site-motion,1)) ease,transform calc(760ms*var(--site-motion,1)) cubic-bezier(.2,.75,.2,1);transition-delay:calc(90ms * var(--site-motion,1) * var(--d,0))}
+  body.ready .reveal{opacity:1;transform:none}
+  .console.reveal{transform:translateY(14px) scale(.965)}
+  body.ready .console.reveal{transform:none}
+
+  /* ── 响应式 ─────────────────────────────────────────── */
+  @media (max-width:1180px){
+    .hud-mid{display:none}
+    .mcard{width:min(270px,74vw)}
+  }
+  @media (max-width:1023px){
+    .stage{grid-template-columns:minmax(0,1fr);gap:calc(14px*var(--site-space,1));min-height:0;padding-top:calc(92px*var(--site-space,1));padding-bottom:calc(34px*var(--site-space,1))}
+    .staff,.scroll-cue{display:none}
+    .flower-wrap{width:min(100%,420px);margin:0 auto}
+    .console{gap:14px}
+    .card-deck{position:static;order:3;display:flex;justify-content:center;width:100%;max-width:380px}
+    .hint{order:2}
+    .mcard{width:100%;max-width:360px}
+    .liner-grid,.spec-grid,.notes-grid{grid-template-columns:minmax(0,1fr)}
+    .deltas{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:12px}
+    .delta{flex-direction:column;align-items:flex-start;gap:6px;padding:0 0 0 12px;border-bottom:0;border-left:1px solid var(--site-border)}
+    .delta-foot{grid-column:1/-1;padding-top:10px;border-top:1px dashed var(--site-border)}
+  }
+  @media (max-width:640px){
+    .hud{padding:11px 14px}
+    .back{min-height:38px;padding:0 13px;font-size:14px}
+    .hud-pr{min-height:32px;padding:0 10px;font-size:10.5px}
+    .t-hand{margin-left:clamp(24px,9vw,80px)}
+    .facts{gap:12px 20px}
+    .facts dd{font-size:15.5px}
+    .band{padding:calc(56px*var(--site-space,1)) 16px}
+    .foot{padding-left:16px;padding-right:16px}
+    .sec-title{font-size:calc(clamp(30px,9vw,44px) * var(--site-type,1))}
+    .sheet{padding:calc(20px*var(--site-space,1)) calc(18px*var(--site-space,1))}
+    .rail-times{gap:10px}
+    .rail-times b{font-size:16px}
+    .commit-list li{flex-wrap:wrap;gap:4px 10px}
+    .c-msg{flex-basis:100%;order:3}
+    .hours{gap:3px}
+    .sub-h{font-size:22px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;transition-delay:0ms !important}
+    .reveal{opacity:1 !important;transform:none !important}
+    .mcard.is-on{animation:none;transform:rotate(-3.4deg)}
+    .rail-line i,.f-bar i{transform:scaleX(1)}
+    .hcol i{height:var(--h,3%)}
+    .eq i{transform:scaleY(.55)}
+  }
+</style>
+<noscript><style>.veil{display:none}.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body class="loading">
+<a class="skip" href="#main">跳到主要内容</a>
+
+<div class="veil" id="veil" role="status" aria-live="polite">
+  <div class="veil-inner">
+    <div class="veil-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="veil-txt">调音中 · 正在读取声波花…</p>
+  </div>
+</div>
+
+<div class="err" id="err" role="alert" hidden>
+  <div class="err-box">
+    <p class="err-k mono">SIGNAL LOST</p>
+    <h2>没能读到这朵花的数据</h2>
+    <p id="errMsg">请从 public/ 目录的静态服务器访问本页，或稍后重试。</p>
+    <div class="err-acts">
+      <button type="button" class="btn" id="retry">重新调音</button>
+      <a class="btn ghost" href="../index.html">返回贡献者合影</a>
+    </div>
+  </div>
+</div>
+
+<header class="hud">
+  <a class="back" href="../index.html" aria-label="返回万星同行贡献者合影">← 贡献者合影</a>
+  <p class="hud-mid" id="hudMid">万星同行 · 10,000 ★</p>
+  <p class="hud-pr" id="hudPr">PR · —</p>
+</header>
+
+<main id="main">
+  <section class="stage" aria-labelledby="title">
+    <div class="stage-bg" aria-hidden="true"></div>
+    <div class="staff" aria-hidden="true"></div>
+    <div class="intro">
+      <p class="kicker reveal" id="kicker" style="--d:0">同行者档案 · 深夜电台</p>
+      <div class="who reveal" style="--d:1">
+        <img class="avatar" id="avatar" width="44" height="44" alt="" decoding="async">
+        <span class="who-txt"><b id="name">小臭花</b><span class="mono" id="login">@xiahou001</span></span>
+      </div>
+      <h1 class="title reveal" id="title" style="--d:2">
+        <span class="t-cn">声波花</span>
+        <span class="t-hand" aria-hidden="true">low volume, in full bloom</span>
+      </h1>
+      <div class="reveal" style="--d:3">
+        <p class="sub">小音量 · 一枚音量旋钮，一朵会开的花。</p>
+        <p class="lede"><b id="ledeWho">小臭花</b> 在 <b id="ledeWhen">—</b>（北京时间）把音量旋钮装进壁纸音轨，又在卡片上添了一枚音乐开关：<b id="ledeScale">—</b>，让桌面学会「小声一点」。</p>
+      </div>
+      <dl class="facts reveal" style="--d:4">
+        <div><dt class="mono">合入时刻</dt><dd id="fMerged">—</dd></div>
+        <div><dt class="mono">PR 增 / 删</dt><dd id="fDelta">—</dd></div>
+        <div><dt class="mono">改动文件</dt><dd id="fFiles">—</dd></div>
+        <div><dt class="mono">活跃天数</dt><dd id="fActive">—</dd></div>
+      </dl>
+    </div>
+
+    <div class="console reveal" style="--d:2">
+      <div class="flower-wrap" id="flowerWrap">
+        <canvas id="flower" aria-hidden="true"></canvas>
+        <div class="knob" id="knob" role="slider" tabindex="0" aria-label="音量旋钮：上下拖动或按方向键调节，花瓣会随音量绽放" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="音量 62%">
+          <span class="knob-cap" aria-hidden="true"><i class="knob-notch"></i></span>
+        </div>
+        <div class="readout" aria-hidden="true"><span class="r-label mono">VOL</span><span class="r-num mono" id="volOut">62</span><span class="r-unit mono">%</span></div>
+      </div>
+      <div class="card-deck" id="cardDeck">
+        <button class="mcard is-on" id="mcard" type="button" role="switch" aria-checked="true">
+          <img class="mcard-art" id="mcardArt" width="46" height="46" alt="" decoding="async">
+          <span class="mcard-txt">
+            <span class="mcard-title" id="mcardTitle">卡片音乐</span>
+            <span class="mcard-sub mono"><span id="mcardPr">PR</span> · 音乐开关</span>
+            <span class="mcard-state mono" id="mcardState">开 · 起舞</span>
+          </span>
+          <span class="switch" aria-hidden="true"><span class="sw-knob"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.6" cy="18" r="2.6" fill="currentColor"/><circle cx="16.6" cy="16" r="2.6" fill="currentColor"/></svg></span></span>
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </button>
+      </div>
+      <p class="hint" id="hint">按住旋钮上下拖动 · 或聚焦后按 ↑ ↓ 键</p>
+    </div>
+    <a class="scroll-cue" href="#liner">SIDE A · 唱片内页</a>
+  </section>
+
+  <section class="band liner" id="liner" aria-labelledby="linerTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <div>
+          <p class="sec-kicker mono">SIDE A · 唯一一支单曲</p>
+          <h2 class="sec-title" id="linerTitle">第 <span id="linerNo">—</span> 号作品</h2>
+        </div>
+        <p class="sec-side" id="linerSide">—</p>
+      </header>
+      <div class="liner-grid">
+        <article class="sheet">
+          <p class="sheet-kicker mono"><span>TRACK 01</span><span id="sheetPr">PR · —</span><span class="state" id="prState">—</span></p>
+          <h3 class="sheet-title" id="prTitle">—</h3>
+          <p class="sheet-note">一次投递，<b id="noteCommits">—</b>，<b id="noteFiles">—</b>。标题写得很朴素，却刚好说清两个愿望：让壁纸的音轨有自己的音量，让卡片上的音乐有一个随手可用的开关。</p>
+          <p class="rail-top mono" id="prDur">—</p>
+          <div class="rail" aria-hidden="true"><span class="rail-end"></span><span class="rail-line"><i></i></span><span class="rail-end"></span></div>
+          <div class="rail-times">
+            <div><span>投递 · 北京时间</span><b id="prCreated">—</b><i class="mono" id="prCreatedClock">—</i></div>
+            <div><span>合入 · 北京时间</span><b id="prMerged">—</b><i class="mono" id="prMergedClock">—</i></div>
+          </div>
+        </article>
+        <aside class="deltas" aria-label="PR 改动统计">
+          <div class="delta"><span class="mono">+ 新增行</span><b class="mono add" id="prAdd">—</b></div>
+          <div class="delta"><span class="mono">− 删除行</span><b class="mono del" id="prDel">—</b></div>
+          <div class="delta"><span class="mono">改动文件</span><b class="mono" id="prFiles">—</b></div>
+          <p class="delta-foot mono" id="deltaFoot">—</p>
+        </aside>
+        <div class="commits" id="commitsBlock">
+          <p class="commits-k mono" id="commitsK">—</p>
+          <ol class="commit-list" id="commitList"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band spectrum" id="spectrum" aria-labelledby="specTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <div>
+          <p class="sec-kicker mono">FINGERPRINT · 数据的指纹</p>
+          <h2 class="sec-title" id="specTitle">凌晨三点的指纹</h2>
+        </div>
+        <p class="sec-side" id="specSide">—</p>
+      </header>
+      <div class="spec-grid">
+        <div class="hours-panel">
+          <h3 class="sub-h">24 小时刻度 <span>提交时刻分布 · 北京时间</span></h3>
+          <div class="hours" id="hours" role="img" aria-label="提交时刻分布"></div>
+          <p class="spec-note" id="hoursNote">—</p>
+        </div>
+        <div class="files-panel">
+          <h3 class="sub-h">文件指纹 <span>被提交改动最多的路径</span></h3>
+          <ul class="files" id="files"></ul>
+          <div class="chips" id="chips" aria-label="目录、语言与月份分布"></div>
+          <p class="spec-note mono" id="gitMeta">—</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band notes" aria-labelledby="notesTitle">
+    <div class="wrap notes-grid">
+      <div>
+        <p class="sec-kicker mono">SIDE B · 两半设计</p>
+        <h2 class="sec-title" id="notesTitle">一半是旋钮，<br>一半是开关。</h2>
+        <p class="hand-note" aria-hidden="true">turn it down, let it bloom</p>
+      </div>
+      <div class="notes-body">
+        <article class="note">
+          <span class="note-no">01 / 旋钮</span>
+          <h3>给壁纸音轨一个音量</h3>
+          <p>壁纸里的音轨不再只有「响」与「不响」。一枚旋钮，把音量交还给坐在屏幕前的人——小声一点，刚好听见。左边这朵声波花就是它的回声：音量越大，花瓣开得越满。</p>
+        </article>
+        <article class="note">
+          <span class="note-no">02 / 开关</span>
+          <h3>让卡片也能起舞</h3>
+          <p>卡片上的音乐开关，一开一合都在回应。在这页里，按下卡片：开着时卡片与均衡条一起轻轻摇摆，关上时整朵声波花随之安静——这是那次改动留在页面上的另一半。</p>
+        </article>
+        <p class="notes-foot">那次改动的标题只有一行：<q id="notesQuote">—</q>。<span id="notesScale">—</span>，都是为这一件小事：让声音可以被调小，也可以被关掉。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot-row wrap">
+      <a class="inline" href="../index.html" id="footBack">← 回到同行者的合影</a>
+      <a class="inline gh" href="https://github.com/xiahou001" target="_blank" rel="noopener">github.com/xiahou001 <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="scope mono wrap">数据口径：GitHub Contributors / PR / 本地 git 快照 · 2026-12-16。本页所有数字均由 ../assets/data/xiahou001.json 与 contributors.json 现场读取计算，PR 状态如实标注为「已合入」；旋钮与卡片开关为交互演示，不计入统计。</p>
+  </footer>
+</main>
+
+<script type="module">
+(() => {
+  'use strict';
+  /* ════════════════════════════════════════════════════════════════
+     声波花 · 小音量 — xiahou001（小臭花）万星同行专属页
+     概念：一枚同时是花的音量旋钮。拖动旋钮 → 花瓣按音量绽放、声波环
+     随音量起伏；卡片音乐开关一开一合，整朵花随之起舞或安静。
+     所有数字均在下方 render() 里从 ../assets/data/xiahou001.json
+     （与可选的 contributors.json 名次）读取；旋钮与开关是交互演示。
+     ════════════════════════════════════════════════════════════════ */
+  const SLUG = 'xiahou001';
+  const DATA_URL = `../assets/data/${SLUG}.json`;
+  const ROSTER_URL = '../assets/data/contributors.json';
+  const DEFAULT_VOL = 0.62;
+  const $ = (id) => document.getElementById(id);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; };
+
+  /* ── 时间 / 数字格式（北京时间 = Asia/Shanghai，不依赖本机时区） ── */
+  function bj(iso){
+    const f = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    const p = {}; for(const x of f.formatToParts(new Date(iso))) p[x.type] = x.value; return p;
+  }
+  function bjDate(iso){ const p = bj(iso); return `${p.year}-${p.month}-${p.day}`; }
+  function bjTime(iso){ const p = bj(iso); return `${p.hour}:${p.minute}`; }
+  function bjFull(iso){ return `${bjDate(iso)} ${bjTime(iso)}`; }
+  function utcClock(iso){ const d = new Date(iso); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`; }
+  function durText(ms){ const m = Math.max(1, Math.round(ms / 60000)); const h = Math.floor(m / 60), mm = m % 60; return h > 0 ? `${h} 小时 ${mm} 分` : `${mm} 分钟`; }
+  function stateZh(s){ return s === 'MERGED' ? '已合入' : s === 'CLOSED' ? '未合入 · 已关闭' : s === 'OPEN' ? '评审中' : String(s || '—'); }
+  const signed = (n) => (Number(n) > 0 ? '+' : '') + Number(n).toLocaleString('zh-CN');
+
+  /* ── 数据渲染：全部展示数字来自 JSON ─────────────────────────── */
+  function render(d, roster){
+    const gh = d.github || {}, git = d.git || {}, prs = d.prs || {};
+    const list = Array.isArray(prs.list) ? prs.list : [];
+    const pr = list.find((x) => x.state === 'MERGED') || list[0] || null;
+
+    // 身份与头像（相对路径 '../' + data.avatar）
+    const avatarSrc = '../' + d.avatar;
+    const avatar = $('avatar'); avatar.src = avatarSrc; avatar.alt = `${d.name || d.login} 的头像`;
+    $('mcardArt').src = avatarSrc; $('mcardArt').alt = '';
+    $('name').textContent = d.name || d.login;
+    $('login').textContent = '@' + d.login;
+    $('ledeWho').textContent = d.name || d.login;
+
+    // 同行者名次（contributors.json 可选，失败则优雅省略）
+    const rosterList = roster && Array.isArray(roster.contributors) ? roster.contributors : null;
+    let rank = 0, total = 0;
+    if(rosterList){ const i = rosterList.findIndex((x) => x.login === d.login); if(i >= 0){ rank = i + 1; total = rosterList.length; } }
+    if(rank){
+      $('kicker').textContent = `NO.${pad2(rank)} / ${total} · 同行者档案 · 深夜电台`;
+      $('hudMid').textContent = `万星同行 · 10,000 ★ · ${rank} / ${total}`;
+      $('footBack').textContent = `← 回到 ${total} 位同行者的合影`;
+    }
+
+    const st = pr ? stateZh(pr.state) : '—';
+    $('hudPr').textContent = pr ? `PR #${pr.number} · ${st}` : 'PR · —';
+    $('fActive').textContent = `${git.activeDays ?? '—'} 天`;
+
+    if(pr){
+      $('mcardPr').textContent = `PR #${pr.number}`;
+      $('ledeWhen').textContent = bjFull(pr.mergedAt);
+      $('ledeScale').textContent = `${gh.commits ?? git.commits ?? 0} 次提交、${pr.changedFiles} 个文件`;
+      $('fMerged').textContent = bjFull(pr.mergedAt).slice(5);
+      $('fDelta').textContent = `+${pr.additions} / −${pr.deletions}`;
+      $('fFiles').textContent = `${pr.changedFiles} 个`;
+
+      // SIDE A · 单曲内页
+      $('linerNo').textContent = String(pr.number);
+      $('linerSide').textContent = `${st} · ${bjFull(pr.mergedAt).slice(5)} 合入`;
+      $('sheetPr').textContent = `PR #${pr.number}`;
+      $('prState').textContent = st;
+      $('prTitle').textContent = pr.title;
+      $('noteCommits').textContent = `${gh.commits ?? git.commits ?? 0} 次提交`;
+      $('noteFiles').textContent = `${pr.changedFiles} 个文件`;
+      const ms = new Date(pr.mergedAt).getTime() - new Date(pr.createdAt).getTime();
+      $('prDur').textContent = Number.isFinite(ms) && ms > 0 ? `从投递到合入 · ${durText(ms)}` : '投递与合入记录';
+      $('prCreated').textContent = bjDate(pr.createdAt);
+      $('prCreatedClock').textContent = `${bjTime(pr.createdAt)} · ${utcClock(pr.createdAt)}`;
+      $('prMerged').textContent = bjDate(pr.mergedAt);
+      $('prMergedClock').textContent = `${bjTime(pr.mergedAt)} · ${utcClock(pr.mergedAt)}`;
+      $('prAdd').textContent = `+${Number(pr.additions).toLocaleString('zh-CN')}`;
+      $('prDel').textContent = `−${Number(pr.deletions).toLocaleString('zh-CN')}`;
+      $('prFiles').textContent = String(pr.changedFiles);
+      $('deltaFoot').innerHTML = `PR 合并口径 ${signed(pr.additions)} / −${pr.deletions} · ${pr.changedFiles} 个文件<br>GitHub 周统计口径 <b>${signed(gh.additions ?? 0)} / −${gh.deletions ?? 0}</b>（含 ${gh.commits ?? 0} 次提交）`;
+      $('notesQuote').textContent = pr.title;
+      $('notesScale').textContent = `${pr.changedFiles} 份文件、${gh.commits ?? git.commits ?? 0} 次提交`;
+    }
+
+    // 提交记录
+    const rc = Array.isArray(git.recentCommits) ? git.recentCommits : [];
+    const cList = $('commitList'); cList.textContent = '';
+    if(rc.length){
+      const first = git.firstCommit || '—', last = git.lastCommit || '—';
+      $('commitsK').textContent = first === last
+        ? `同一秒落笔的 ${git.commits ?? rc.length} 次提交：${first} · 本地 git 快照`
+        : `首次 ${first} → 末次 ${last} · 共 ${git.commits ?? rc.length} 次提交`;
+      rc.slice(0, 8).forEach((c, i) => {
+        const li = el('li');
+        li.appendChild(el('span', 'c-idx mono', `COMMIT ${pad2(i + 1)}`));
+        li.appendChild(el('span', 'c-msg', c.s || '（无提交信息）'));
+        li.appendChild(el('span', 'c-when mono', c.d || ''));
+        cList.appendChild(li);
+      });
+    } else {
+      $('commitsBlock').hidden = true;
+    }
+
+    // 指纹 · 24 小时刻度
+    const hours = Array.isArray(git.hours) && git.hours.length === 24 ? git.hours : new Array(24).fill(0);
+    const hmax = Math.max(1, ...hours);
+    const hoursBox = $('hours'); hoursBox.textContent = '';
+    const hitHours = [];
+    hours.forEach((v, h) => {
+      const col = el('div', 'hcol' + (v > 0 ? ' hit' : ''));
+      if(v > 0){ col.appendChild(el('em', 'mono', String(v))); hitHours.push(h); }
+      const bar = el('i');
+      bar.style.setProperty('--h', (v > 0 ? 18 + 82 * (v / hmax) : 3).toFixed(1) + '%');
+      col.appendChild(bar);
+      if(h % 3 === 0) col.appendChild(el('span', 'mono', String(h)));
+      hoursBox.appendChild(col);
+    });
+    const hitSum = hours.reduce((a, b) => a + b, 0);
+    hoursBox.setAttribute('aria-label', `提交时刻分布（北京时间）：${hitHours.length ? hitHours.map((h) => `${h} 时 ${hours[h]} 次`).join('，') : '暂无提交'}`);
+    const hn = $('hoursNote'); hn.textContent = '';
+    if(hitHours.length){
+      hn.append(`全部 ${hitSum} 次提交`);
+      hn.append(hitHours.length === 1 ? '都落在 ' : '分布在 ');
+      hn.append(el('b', '', hitHours.map((h) => `${pad2(h)} 时`).join('、')));
+      hn.append(`（北京时间）—— ${git.activeDays ?? '—'} 个活跃日里，像凌晨电台一样安静。`);
+    } else {
+      hn.textContent = '本地快照里没有提交时刻记录。';
+    }
+
+    // 指纹 · 文件 / 目录 / 语言 / 月份
+    const tf = Array.isArray(git.topFiles) ? git.topFiles : [];
+    const filesBox = $('files'); filesBox.textContent = '';
+    if(tf.length){
+      const fmax = Math.max(1, ...tf.map((f) => f.n));
+      tf.forEach((f) => {
+        const li = el('li');
+        li.appendChild(el('span', 'f-path mono', f.path));
+        li.appendChild(el('span', 'f-n mono', `×${f.n}`));
+        const bar = el('span', 'f-bar'); bar.setAttribute('aria-hidden', 'true');
+        const inner = el('i'); inner.style.setProperty('--w', (f.n / fmax * 100).toFixed(1) + '%');
+        bar.appendChild(inner); li.appendChild(bar);
+        filesBox.appendChild(li);
+      });
+    } else {
+      filesBox.appendChild(el('li', 'f-path mono', '暂无文件改动记录'));
+    }
+    const chips = $('chips'); chips.textContent = '';
+    const addChips = (label, obj) => {
+      if(!obj || typeof obj !== 'object') return;
+      Object.keys(obj).forEach((k) => {
+        const c = el('span', 'chip');
+        c.append(label + ' ', el('b', '', k), ` ×${obj[k]}`);
+        chips.appendChild(c);
+      });
+    };
+    addChips('目录', git.dirs); addChips('语言', git.exts); addChips('月份', git.monthly);
+    $('specSide').textContent = `GitHub 贡献 ${gh.contributions ?? '—'} · 本地提交 ${git.commits ?? '—'} · 活跃 ${git.activeDays ?? '—'} 天`;
+    $('gitMeta').textContent = `首次提交 ${git.firstCommit || '—'} · 末次 ${git.lastCommit || '—'} · 合并提交 ${git.mergeCommits ?? 0} 次 · 目录 ${Object.keys(git.dirs || {}).join(' / ') || '—'}`;
+  }
+
+  /* ── 声波花：Canvas 2D（DPR ≤ 2；隐藏/离屏暂停 rAF；reduced-motion 静态） ── */
+  const cvs = $('flower'), fwrap = $('flowerWrap'), knob = $('knob'), volOut = $('volOut'), hint = $('hint');
+  const mcard = $('mcard'), mcardState = $('mcardState'), cardDeck = $('cardDeck');
+  const veil = $('veil'), errBox = $('err'), ctx = cvs.getContext('2d');
+  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = mqReduce.matches;
+  let S = 0, dpr = 1, cx = 0, cy = 0, rafId = 0, lastTs = 0, inView = true, drag = null, danceTimer = 0;
+  const F = { vol: DEFAULT_VOL, bloom: 0, energy: 0, on: true, pulse: 0, spin: 0.35, t: 0, gate: false };
+  const TAU = Math.PI * 2;
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const mix = (a, b, k) => [Math.round(lerp(a[0], b[0], k)), Math.round(lerp(a[1], b[1], k)), Math.round(lerp(a[2], b[2], k))];
+  const ROSE = [255, 111, 145], MINT = [125, 240, 200];
+
+  function resize(){
+    const r = fwrap.getBoundingClientRect();
+    const size = Math.max(140, Math.round(Math.min(r.width, r.height) || r.width || 320));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    S = size; cx = cy = size / 2;
+    cvs.width = Math.round(size * dpr); cvs.height = Math.round(size * dpr);
+    draw();
+  }
+  function petal(ang, r0, len, wid, curl, fill, alpha, vein){
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    ctx.globalAlpha = alpha; ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(0, -r0);
+    ctx.bezierCurveTo(wid * 1.18, -(r0 + len * 0.22), wid, -(r0 + len * 0.74), curl * wid, -(r0 + len));
+    ctx.bezierCurveTo(-wid, -(r0 + len * 0.74), -wid * 1.18, -(r0 + len * 0.22), 0, -r0);
+    ctx.closePath(); ctx.fill();
+    if(vein > 0){
+      ctx.strokeStyle = `rgba(255,255,255,${vein})`;
+      ctx.lineWidth = Math.max(1, S * 0.0018);
+      ctx.beginPath(); ctx.moveTo(0, -r0 * 1.02); ctx.lineTo(curl * wid * 0.45, -(r0 + len * 0.84)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function layer(n, off, r0, len, wid, curl, fill, alpha, vein, t, spin, sway){
+    for(let i = 0; i < n; i++){
+      const a = off + spin + (i * TAU) / n + Math.sin(t * 1.1 + i * 1.7) * sway;
+      const br = 1 + (sway > 0 ? 0.026 * Math.sin(t * 1.5 + i * 0.9) : 0);
+      petal(a, r0, len * br, wid * br, curl, fill, alpha, vein);
+    }
+  }
+
+  function draw(){
+    if(!S) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    const t = F.t, on = F.energy, vol = F.vol, pulse = F.pulse;
+    const open = clamp01(F.bloom), k = 0.24 + 0.76 * Math.pow(open, 0.85);
+    const rK = S * 0.12;
+
+    // 1) 辉光底
+    const g = ctx.createRadialGradient(cx, cy, S * 0.02, cx, cy, S * 0.5);
+    g.addColorStop(0, `rgba(255,111,145,${(0.16 + 0.2 * open).toFixed(3)})`);
+    g.addColorStop(0.42, `rgba(255,79,125,${(0.06 + 0.08 * open).toFixed(3)})`);
+    g.addColorStop(0.74, `rgba(125,240,200,${(0.02 + 0.07 * on * vol).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(16,10,21,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, S * 0.5, 0, TAU); ctx.fill();
+
+    // 2) 声波环 + 花粉尘埃（叠加发光）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const baseR = S * 0.436, nB = 84;
+    const ampMax = S * 0.05 * (0.2 + 0.8 * vol) * on;
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, S * 0.005);
+    for(let i = 0; i < nB; i++){
+      const a = -Math.PI / 2 + (i / nB) * TAU + F.spin * 0.55;
+      const beat = 0.5 + 0.5 * Math.sin(i * 0.5 + t * 3);
+      const wave = 0.5 + 0.5 * Math.sin(i * 0.19 - t * 2.1 + Math.sin(t * 0.7 + i * 0.07) * 1.4);
+      const env = 0.16 + 0.84 * (0.55 * beat + 0.45 * wave);
+      const quiet = (1 - on) * S * 0.007 * (i % 3 === 0 ? 1 : 0.3);
+      const amp = ampMax * env + on * S * 0.006 * pulse + quiet;
+      const c = mix(ROSE, MINT, 0.5 + 0.5 * Math.sin(i * 0.27 + t * 0.9));
+      const alpha = 0.34 + 0.56 * Math.min(1, env * (0.35 + 0.65 * on));
+      ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * baseR, cy + Math.sin(a) * baseR);
+      ctx.lineTo(cx + Math.cos(a) * (baseR + amp), cy + Math.sin(a) * (baseR + amp));
+      ctx.stroke();
+    }
+    for(let i = 0; i < 16; i++){
+      const sp = 0.05 + 0.1 * (((i * 7) % 5) / 5);
+      const a = i * 2.399 + t * sp * (0.35 + vol) * (0.25 + 0.75 * on);
+      const rr = S * (0.3 + 0.16 * (((i * 3) % 7) / 7) + 0.015 * Math.sin(t * 1.3 + i));
+      const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.9);
+      const tint = i % 3 === 0 ? MINT : [255, 196, 212];
+      const al = 0.22 + 0.6 * tw * on * (0.35 + 0.65 * vol);
+      ctx.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${al.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, Math.max(1.1, S * (0.003 + 0.0035 * tw)), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    // 3) 四层花瓣：外深内浅，开合由音量决定
+    const r0 = rK * 1.18 + S * 0.004 * pulse;
+    const L = S * 0.262 * (1 + 0.07 * pulse) * (1 + 0.012 * Math.sin(t * 1.6) * on);
+    const sway = 0.03 * on * (0.3 + 0.7 * vol);
+    layer(7, 0, r0 * 0.97, k * L, k * L * 0.5, 0.08, '#931a43', 0.8, 0, t, F.spin, sway);
+    layer(7, Math.PI / 7, r0, k * L * 0.84, k * L * 0.46, -0.06, '#dd3a6b', 0.88, 0.1, t, F.spin, sway);
+    layer(6, 0.35, r0 * 1.02, k * L * 0.62, k * L * 0.34, 0.05, '#ff86a4', 0.93, 0.14, t, F.spin, sway);
+    layer(5, 0.9, r0 * 1.04, k * L * 0.36, k * L * 0.2, 0, '#ffd0dc', 0.96, 0.1, t, F.spin, sway);
+
+    // 4) 旋钮根部暗影
+    const sh = ctx.createRadialGradient(cx, cy, rK * 0.9, cx, cy, rK * 1.5);
+    sh.addColorStop(0, 'rgba(8,4,12,0.62)'); sh.addColorStop(1, 'rgba(8,4,12,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy, rK * 1.5, 0, TAU); ctx.fill();
+
+    // 5) 刻度环：0 → 100 对应 -135° → +135°，亮起至当前音量（玫瑰渐变到薄荷）
+    const nT = 41;
+    ctx.save(); ctx.lineCap = 'round';
+    for(let i = 0; i < nT; i++){
+      const f = i / (nT - 1);
+      const a = -Math.PI / 2 + (f * 2 - 1) * Math.PI * 0.75;
+      const lit = f <= vol + 0.0001, major = i % 5 === 0;
+      const inner = rK * (major ? 1.05 : 1.072), outer = rK * (major ? 1.15 : 1.122);
+      if(lit){
+        const c = mix(ROSE, MINT, f);
+        ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${major ? 0.98 : 0.78})`;
+      } else {
+        ctx.strokeStyle = 'rgba(255,226,236,0.2)';
+      }
+      ctx.lineWidth = Math.max(1.1, S * (major ? 0.0042 : 0.0026));
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ── 动画循环：reduced-motion / 页面隐藏 / 离屏时停止 rAF ── */
+  function step(dt){
+    F.t += dt;
+    const target = (F.on && F.gate) ? 1 : 0;
+    F.energy += (target - F.energy) * Math.min(1, dt * 5.2);
+    F.bloom += ((F.gate ? F.vol : 0) - F.bloom) * Math.min(1, dt * 3.4);
+    F.pulse = Math.max(0, F.pulse - dt * 1.3);
+    if(F.on && F.gate) F.spin += dt * (0.1 + 0.22 * F.vol) * (0.35 + 0.65 * F.bloom);
+  }
+  function frame(ts){
+    rafId = 0;
+    if(reduce || document.hidden || !inView) return;
+    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts;
+    step(dt); draw();
+    rafId = requestAnimationFrame(frame);
+  }
+  function startLoop(){
+    if(rafId || reduce || document.hidden || !inView) return;
+    lastTs = 0; rafId = requestAnimationFrame(frame);
+  }
+  function stopLoop(){ if(rafId){ cancelAnimationFrame(rafId); rafId = 0; } }
+  function refresh(){
+    if(reduce){
+      if(F.gate){ F.bloom = F.vol; F.energy = F.on ? 1 : 0; }
+      if(!F.t) F.t = 1.4;
+      draw();
+    } else startLoop();
+  }
+
+  /* ── 旋钮：指针上下拖动 + 键盘 ── */
+  function syncKnob(){
+    const p = Math.round(F.vol * 100);
+    knob.style.setProperty('--rot', (-135 + p * 2.7).toFixed(1) + 'deg');
+    knob.setAttribute('aria-valuenow', String(p));
+    knob.setAttribute('aria-valuetext', `音量 ${p}%${F.on ? '' : '，卡片音乐已关'}`);
+    volOut.textContent = String(p);
+  }
+  function setVol(v){ F.vol = clamp01(v); syncKnob(); refresh(); }
+  knob.addEventListener('pointerdown', (e) => {
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { id: e.pointerId, y: e.clientY, v: F.vol, moved: false };
+    try { knob.setPointerCapture(e.pointerId); } catch(_){}
+    knob.classList.add('dragging');
+    try { knob.focus({ preventScroll: true }); } catch(_){}
+    e.preventDefault();
+  });
+  knob.addEventListener('pointermove', (e) => {
+    if(!drag || e.pointerId !== drag.id) return;
+    const h = Math.max(120, knob.getBoundingClientRect().height);
+    const dv = (drag.y - e.clientY) / (h * 1.45);
+    if(!drag.moved && Math.abs(dv) > 0.004){ drag.moved = true; hint.textContent = '音量越大，花瓣开得越满 · 松开结束拖动'; }
+    setVol(drag.v + dv);
+  });
+  const endDrag = (e) => { if(drag && e && e.pointerId === drag.id){ drag = null; knob.classList.remove('dragging'); } };
+  knob.addEventListener('pointerup', endDrag);
+  knob.addEventListener('pointercancel', endDrag);
+  knob.addEventListener('lostpointercapture', () => { drag = null; knob.classList.remove('dragging'); });
+  knob.addEventListener('keydown', (e) => {
+    const unit = e.shiftKey ? 10 : 5;
+    let p = F.vol * 100, ok = true;
+    switch(e.key){
+      case 'ArrowUp': case 'ArrowRight': p += unit; break;
+      case 'ArrowDown': case 'ArrowLeft': p -= unit; break;
+      case 'PageUp': p += 10; break;
+      case 'PageDown': p -= 10; break;
+      case 'Home': p = 0; break;
+      case 'End': p = 100; break;
+      default: ok = false;
+    }
+    if(!ok) return;
+    e.preventDefault();
+    setVol(p / 100);
+    hint.textContent = '方向键微调 · Shift + 方向键每次 10%';
+  });
+
+  /* ── 卡片音乐开关：一开一合，卡片起舞 / 花朵安静 ── */
+  function setOn(on, animate){
+    F.on = on;
+    mcard.classList.toggle('is-on', on);
+    mcard.classList.toggle('is-off', !on);
+    mcard.setAttribute('aria-checked', String(on));
+    mcardState.textContent = on ? '开 · 起舞' : '关 · 静音';
+    if(on){
+      F.pulse = 1;
+      if(animate && !reduce){
+        cardDeck.classList.remove('dance');
+        void cardDeck.offsetWidth;
+        cardDeck.classList.add('dance');
+        clearTimeout(danceTimer);
+        danceTimer = setTimeout(() => cardDeck.classList.remove('dance'), 900);
+      }
+    }
+    syncKnob();
+    refresh();
+  }
+  mcard.addEventListener('click', () => setOn(!F.on, true));
+
+  /* ── 偏好、尺寸、可见性 ── */
+  function onMotionPref(){
+    reduce = mqReduce.matches;
+    if(reduce){ stopLoop(); F.t = 1.4; refresh(); } else startLoop();
+  }
+  if(mqReduce.addEventListener) mqReduce.addEventListener('change', onMotionPref);
+  else if(mqReduce.addListener) mqReduce.addListener(onMotionPref);
+  if('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(fwrap);
+  window.addEventListener('resize', resize, { passive: true });
+  if('IntersectionObserver' in window){
+    new IntersectionObserver((es) => {
+      inView = es[0].isIntersecting;
+      if(inView) startLoop(); else stopLoop();
+    }, { threshold: 0.02 }).observe(fwrap);
+  }
+  document.addEventListener('visibilitychange', () => { if(document.hidden) stopLoop(); else startLoop(); });
+
+  /* ── 加载 / 就绪 / 失败 ── */
+  function growBars(){
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $('hours').classList.add('grown');
+      $('files').classList.add('grown');
+    }));
+  }
+  function settle(){
+    document.body.classList.remove('loading');
+    document.body.classList.add('ready');
+    veil.classList.add('gone');
+    F.gate = true; F.pulse = 1;
+    growBars();
+    syncKnob();
+    refresh();
+  }
+  function fail(err){
+    veil.classList.add('gone');
+    $('errMsg').textContent = `没能读到数据文件${err && err.message ? `（${err.message}）` : ''}。请从 public/ 目录的静态服务器访问本页，或点下方按钮重试。`;
+    errBox.hidden = false;
+    hint.textContent = '数据未到，花先含苞';
+    $('retry').focus({ preventScroll: true });
+  }
+  async function load(){
+    errBox.hidden = true;
+    veil.classList.remove('gone');
+    try {
+      const [r1, r2] = await Promise.all([fetch(DATA_URL), fetch(ROSTER_URL).catch(() => null)]);
+      if(!r1.ok) throw new Error(`HTTP ${r1.status}`);
+      const d = await r1.json();
+      let roster = null;
+      if(r2 && r2.ok){ try { roster = await r2.json(); } catch(_){ roster = null; } }
+      render(d, roster);
+      settle();
+    } catch (err) {
+      fail(err);
+    }
+  }
+  $('retry').addEventListener('click', load);
+
+  /* ── 启动 ── */
+  syncKnob();
+  resize();
+  if(!reduce) startLoop();
+  load();
+})();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/xiahou001/index.html" aria-label="打开 小臭花 的全息闪卡" title="打开 小臭花 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

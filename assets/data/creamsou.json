@@ -1,0 +1,204 @@
+{
+ "login": "CREAMSOU",
+ "slug": "creamsou",
+ "name": "CREAMSOU",
+ "avatar": "assets/avatars/CREAMSOU.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2023-12-31T19:49:49Z",
+  "followers": 0,
+  "repos": 5
+ },
+ "github": {
+  "contributions": 3,
+  "commits": 3,
+  "additions": 717,
+  "deletions": 90,
+  "weeks": [
+   {
+    "w": 1792886400,
+    "a": 630,
+    "d": 46,
+    "c": 2
+   },
+   {
+    "w": 1794096000,
+    "a": 87,
+    "d": 44,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 3,
+  "mergeCommits": 0,
+  "fileCommits": 3,
+  "firstCommit": "2026-10-31 18:46:37 +0800",
+  "lastCommit": "2026-11-10 16:34:43 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-10": 2,
+   "2026-11": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "test": 3,
+   "docs": 2,
+   "lib": 2,
+   "src": 2
+  },
+  "exts": {
+   "js": 12,
+   "mjs": 8,
+   "md": 3,
+   "json": 2,
+   "ts": 2
+  },
+  "topFiles": [
+   {
+    "path": "lib/types/index.d.ts",
+    "n": 2
+   },
+   {
+    "path": "lib/wallpaper-scan.js",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-we-folders.mjs",
+    "n": 2
+   },
+   {
+    "path": "docs/GUARD-MAP.md",
+    "n": 1
+   },
+   {
+    "path": "test/fixtures/settings-sanitize-golden.json",
+    "n": 1
+   },
+   {
+    "path": "test/fixtures/verify-chain.json",
+    "n": 1
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "lib/inventory.js",
+    "n": 1
+   },
+   {
+    "path": "lib/kernel/host-kernel.js",
+    "n": 1
+   },
+   {
+    "path": "lib/kernel/host-session.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-31",
+    "s": "feat(壁纸库): 选择器复刻 WE「已安装」文件夹（#264，rebase 到 v8）"
+   },
+   {
+    "d": "2026-10-31",
+    "s": "fix(壁纸库): 父子夹含后代过滤 + CHANGELOG（#264 自检两轮）"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "chore(守卫): 重录 #264 相关夹具与守卫映射（v1.4.2 main 基线）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 1,
+  "closedUnmerged": 1,
+  "additions": 709,
+  "deletions": 78,
+  "changedFiles": 23,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 351,
+    "title": "feat(壁纸库): 选择器复刻 WE 的「已安装」文件夹（#264）",
+    "additions": 709,
+    "deletions": 78,
+    "changedFiles": 23,
+    "mergedAt": "2026-11-10T14:24:28Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 350,
+    "title": "feat(壁纸库): 选择器复刻 WE 的「已安装」文件夹（#264）",
+    "state": "CLOSED",
+    "createdAt": "2026-11-10T08:36:05Z",
+    "mergedAt": null,
+    "additions": 705,
+    "deletions": 71,
+    "changedFiles": 23,
+    "labels": []
+   },
+   {
+    "number": 351,
+    "title": "feat(壁纸库): 选择器复刻 WE 的「已安装」文件夹（#264）",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T08:37:17Z",
+    "mergedAt": "2026-11-10T14:24:28Z",
+    "additions": 709,
+    "deletions": 78,
+    "changedFiles": 23,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-10T08:36:05Z",
+  "lastPR": "2026-11-10T08:37:17Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 2,
+ "maintainer": false
+}

@@ -1,0 +1,67 @@
+/* 全息闪卡 · 点击后悬浮在当前页上方（浮层 + 飞入/呼吸/投影动效） */
+html.holo-lock, html.holo-lock body { overflow: hidden !important; }
+.holo-veil {
+  position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 6, 12, 0);
+  -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
+  transition: background 0.34s ease, backdrop-filter 0.34s ease, -webkit-backdrop-filter 0.34s ease;
+}
+.holo-veil[hidden] { display: none; }
+.holo-veil.on {
+  background: rgba(4, 6, 12, 0.52);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1);
+}
+.holo-halo {
+  position: absolute; left: 50%; top: 50%; width: min(90vw, 700px); aspect-ratio: 1;
+  transform: translate(-50%, -54%) scale(1); border-radius: 50%; pointer-events: none; z-index: 1;
+  opacity: 0; transition: opacity 0.55s ease 0.08s;
+  background: radial-gradient(closest-side, rgba(255, 240, 200, 0.78), rgba(255, 238, 190, 0.26) 46%, rgba(255, 238, 190, 0) 72%);
+  filter: blur(6px);
+  animation: holo-halo-breathe 5.6s ease-in-out infinite;
+}
+.holo-veil.on .holo-halo { opacity: 1; }
+@keyframes holo-halo-breathe {
+  0%, 100% { transform: translate(-50%, -54%) scale(1); }
+  50% { transform: translate(-50%, -54%) scale(1.07); }
+}
+.holo-floor {
+  position: absolute; left: 50%; top: calc(50% + min(43.5vh, 366px));
+  width: min(62vw, 330px); height: 34px; transform: translateX(-50%);
+  border-radius: 50%; pointer-events: none; z-index: 2;
+  opacity: 0; transition: opacity 0.5s ease 0.12s;
+  background: radial-gradient(closest-side, rgba(6, 5, 2, 0.52), rgba(6, 5, 2, 0) 74%);
+  filter: blur(8px);
+  animation: holo-floor-breathe 5.2s ease-in-out infinite;
+}
+.holo-veil.on .holo-floor { opacity: 1; }
+@keyframes holo-floor-breathe {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(0.84); }
+}
+.holo-frame {
+  position: relative; z-index: 3; width: min(92vw, 470px); height: min(88vh, 740px);
+  opacity: 0; transform: translateY(26px) scale(0.68) rotateX(7deg);
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+  transition: transform 0.48s cubic-bezier(0.2, 0.92, 0.26, 1.14), opacity 0.32s ease;
+  will-change: transform, opacity;
+}
+.holo-veil.on .holo-frame { opacity: 1; transform: none; }
+.holo-iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; color-scheme: normal; }
+.holo-close {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); right: 16px; z-index: 6;
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(18, 16, 12, 0.55); color: #fff;
+  font-size: 16px; line-height: 1; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.holo-close:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.06); }
+.holo-close:focus-visible { outline: 2px solid #ffd859; outline-offset: 3px; }
+@media (max-width: 560px) {
+  .holo-frame { width: min(94vw, 430px); height: min(86vh, 700px); }
+  .holo-floor { top: calc(50% + min(43vh, 350px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-veil, .holo-halo, .holo-floor, .holo-frame, .holo-close { transition: none !important; animation: none !important; }
+  .holo-frame { opacity: 1; transform: none; }
+}

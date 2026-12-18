@@ -1,0 +1,89 @@
+{
+  "title": "陆玖叁",
+  "subtitle": "says693 · 视差锚点",
+  "technique": "视差锚点",
+  "tagline": "4 贡献 · 4 次提交 · 1 个 PR",
+  "edition": "NO. 11 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "修视差下输入卡 fixed 浮层的视口锚点（PR #319）；「祝永入世而不入俗，愿永幻想而亦理性」。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 11 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "4"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "1"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 4
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 2
+      },
+      {
+        "k": "packages/parallax",
+        "v": 2
+      },
+      {
+        "k": "test",
+        "v": 2
+      }
+    ],
+    "span": "2026.11.04 — 11.05",
+    "topPr": {
+      "n": 319,
+      "t": "fix(parallax): 保持输入卡 fixed 浮层…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

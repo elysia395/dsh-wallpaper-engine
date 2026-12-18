@@ -1,0 +1,71 @@
+{
+  "title": "Rossis-x",
+  "subtitle": "Rossis-x · 夜行检修员",
+  "technique": "夜行检修员",
+  "tagline": "4 贡献 · 8 个 PR",
+  "edition": "NO. 13 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "8 个 PR（2 合入 / 6 关闭迭代）：思考块行内代码、select 墨色、玻璃锚点、缓存短哈希、预设栏……",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 13 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "0"
+      ],
+      [
+        "提交的 PR",
+        "8"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [],
+    "areas": [],
+    "span": "2026.10.13 — 11.14",
+    "topPr": {
+      "n": 369,
+      "t": "修复：设置里的预设栏 —— 出厂七套不再占用户名额，删掉的…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

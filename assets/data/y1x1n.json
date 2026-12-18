@@ -1,0 +1,486 @@
+{
+ "login": "Y1X1n",
+ "slug": "y1x1n",
+ "name": "M4j0rzzz",
+ "avatar": "assets/avatars/Y1X1n.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2023-02-27T18:05:29Z",
+  "followers": 8,
+  "repos": 38
+ },
+ "github": {
+  "contributions": 16,
+  "commits": 16,
+  "additions": 5344,
+  "deletions": 662,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 370,
+    "d": 0,
+    "c": 2
+   },
+   {
+    "w": 1793491200,
+    "a": 274,
+    "d": 33,
+    "c": 3
+   },
+   {
+    "w": 1794096000,
+    "a": 2820,
+    "d": 312,
+    "c": 6
+   },
+   {
+    "w": 1794700800,
+    "a": 59,
+    "d": 12,
+    "c": 1
+   },
+   {
+    "w": 1795305600,
+    "a": 281,
+    "d": 130,
+    "c": 1
+   },
+   {
+    "w": 1796515200,
+    "a": 426,
+    "d": 4,
+    "c": 1
+   },
+   {
+    "w": 1797120000,
+    "a": 1114,
+    "d": 171,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 16,
+  "mergeCommits": 0,
+  "fileCommits": 16,
+  "firstCommit": "2026-08-21 14:10:13 +0800",
+  "lastCommit": "2026-12-15 18:08:00 +0800",
+  "activeDays": 9,
+  "monthly": {
+   "2026-08": 2,
+   "2026-11": 11,
+   "2026-12": 3
+  },
+  "hours": [
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   2,
+   0,
+   3,
+   1,
+   3,
+   1,
+   0,
+   0,
+   3,
+   0
+  ],
+  "dirs": {
+   "test": 13,
+   "lib": 10,
+   "src": 10,
+   "docs": 10,
+   "(root)": 3,
+   "packages/glass": 2,
+   "packages/media-bridge": 2
+  },
+  "exts": {
+   "js": 65,
+   "mjs": 41,
+   "json": 39,
+   "md": 21,
+   "ts": 3,
+   "html": 1
+  },
+  "topFiles": [
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 6
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 6
+   },
+   {
+    "path": "src/client.js",
+    "n": 5
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/factory-frosted.json",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/factory-night.json",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/factory-vivid.json",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/purple-mood.json",
+    "n": 4
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 4
+   },
+   {
+    "path": "src/i18n/i18n-copy-panel.js",
+    "n": 4
+   },
+   {
+    "path": "test/fixtures/settings-sanitize-golden.json",
+    "n": 4
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-21",
+    "s": "docs: add beginner-friendly README guide (#28)"
+   },
+   {
+    "d": "2026-08-21",
+    "s": "docs: add beginner-friendly README guide (#28)"
+   },
+   {
+    "d": "2026-11-02",
+    "s": "fix(焦点): 补 SVG 元素级围栏与 focusout 交还定时器句柄清理（#169）"
+   },
+   {
+    "d": "2026-11-02",
+    "s": "fix(焦点): 自派手势不再能打开放行窗口 + 补 Window 类型声明（#169 §3）"
+   },
+   {
+    "d": "2026-11-02",
+    "s": "docs(adr): 焦点围栏的「可信手势窗口」取舍落盘为 ADR-0018（#169 §4）"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "fix(虚拟滚动): 观察祖先滚动容器的尺寸与布局变化，修复旧会话壁纸库只显示局部卡片（#340） (#346)"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "feat(壁纸): 图片 URL 导入与 Bing 每日一图自动更新（#320）"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "feat(壁纸): 侧栏新增横屏/竖屏方向筛选（#304）"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "fix(URL 壁纸): 收紧抓取总时延、加固 IPv6 判定与落盘回滚（#320 评审）"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "fix(方向筛选): 按显示方向判定、加固伪造 moov 的无界读（#304 评审）"
+   },
+   {
+    "d": "2026-11-13",
+    "s": "feat(壁纸): 设置「启动时暂停」，每次重启壁纸先停住、不动已选壁纸（#349）"
+   },
+   {
+    "d": "2026-11-16",
+    "s": "修复：壁纸模式下窗右缘的浅色竖条 —— 会话滚动条槽底不再露主题色、滑块改中性半透明（#374）"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "新增：玻璃 UI 增加「镜面高光」强度，可去掉玻璃表面的油亮釉光（#404）"
+   },
+   {
+    "d": "2026-12-11",
+    "s": "修复：网页壁纸宿主受控持久化自身 Web Storage（issue #528）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "fix(UI): 消息热路径移除 :has() 样式失效源，修复长会话流式输出掉帧"
+   },
+   {
+    "d": "2026-12-15",
+    "s": "新增：场景壁纸可选 FXAA / MSAA 抗锯齿，边缘不再锯齿（#550）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 14,
+  "merged": 11,
+  "closedUnmerged": 3,
+  "additions": 5920,
+  "deletions": 638,
+  "changedFiles": 174,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 353,
+    "title": "新增：自定义壁纸支持图片 URL 与 Bing 每日一图，每天自动换",
+    "additions": 1610,
+    "deletions": 57,
+    "changedFiles": 30,
+    "mergedAt": "2026-11-10T14:49:32Z",
+    "labels": []
+   },
+   {
+    "number": 563,
+    "title": "新增：场景壁纸可选 FXAA / MSAA 抗锯齿，边缘不再锯齿",
+    "additions": 942,
+    "deletions": 163,
+    "changedFiles": 39,
+    "mergedAt": "2026-12-16T07:15:17Z",
+    "labels": []
+   },
+   {
+    "number": 544,
+    "title": "优化：玻璃主题移除消息热路径的 :has() 选择器，长会话不再掉帧",
+    "additions": 978,
+    "deletions": 126,
+    "changedFiles": 17,
+    "mergedAt": "2026-12-13T11:59:28Z",
+    "labels": []
+   },
+   {
+    "number": 356,
+    "title": "新增：壁纸侧栏可按横屏 / 竖屏筛选，找竖屏壁纸不用再翻半天",
+    "additions": 815,
+    "deletions": 76,
+    "changedFiles": 26,
+    "mergedAt": "2026-11-10T15:10:27Z",
+    "labels": []
+   },
+   {
+    "number": 530,
+    "title": "修复：网页壁纸，新增宿主受控的 Web Storage 持久化通道，解决重开/层重建后状态（布局/收藏等）丢失",
+    "additions": 507,
+    "deletions": 4,
+    "changedFiles": 8,
+    "mergedAt": "2026-12-11T17:12:40Z",
+    "labels": []
+   },
+   {
+    "number": 414,
+    "title": "新增：玻璃 UI 增加「镜面高光」强度，可去掉玻璃表面的油亮反光",
+    "additions": 289,
+    "deletions": 130,
+    "changedFiles": 22,
+    "mergedAt": "2026-11-27T09:07:46Z",
+    "labels": []
+   },
+   {
+    "number": 306,
+    "title": "fix(焦点): #169 §3 三项残留全部落地 + ADR-0018（SVG 围栏 / 定时器句柄 / 自派手势）",
+    "additions": 266,
+    "deletions": 25,
+    "changedFiles": 9,
+    "mergedAt": "2026-11-03T14:06:07Z",
+    "labels": []
+   },
+   {
+    "number": 364,
+    "title": "新增：设置里加「启动时暂停」，重启 DSH 后壁纸先停住、不动已选壁纸",
+    "additions": 148,
+    "deletions": 44,
+    "changedFiles": 17,
+    "mergedAt": "2026-11-14T13:21:55Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 27,
+    "title": "fix: 恢复壁纸分辨率 + 修复资源泄漏/崩溃 + 场景管线加固",
+    "state": "CLOSED",
+    "createdAt": "2026-08-20T18:02:09Z",
+    "mergedAt": null,
+    "additions": 2415,
+    "deletions": 2103,
+    "changedFiles": 21,
+    "labels": []
+   },
+   {
+    "number": 28,
+    "title": "docs: 新增小白向使用指南 README.beginner.md",
+    "state": "MERGED",
+    "createdAt": "2026-08-20T18:14:09Z",
+    "mergedAt": "2026-08-21T06:10:13Z",
+    "additions": 185,
+    "deletions": 0,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 168,
+    "title": "feat(预设): 玻璃预设导出/导入 + 按 DSH 匿名用户 ID 归属",
+    "state": "CLOSED",
+    "createdAt": "2026-10-09T15:47:34Z",
+    "mergedAt": null,
+    "additions": 896,
+    "deletions": 87,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 306,
+    "title": "fix(焦点): #169 §3 三项残留全部落地 + ADR-0018（SVG 围栏 / 定时器句柄 / 自派手势）",
+    "state": "MERGED",
+    "createdAt": "2026-11-02T08:09:54Z",
+    "mergedAt": "2026-11-03T14:06:07Z",
+    "additions": 266,
+    "deletions": 25,
+    "changedFiles": 9,
+    "labels": []
+   },
+   {
+    "number": 346,
+    "title": "修复：旧会话打开壁纸库只显示部分卡片，列表会随窗口大小自动补全",
+    "state": "MERGED",
+    "createdAt": "2026-11-09T15:15:13Z",
+    "mergedAt": "2026-11-09T16:05:48Z",
+    "additions": 121,
+    "deletions": 1,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 353,
+    "title": "新增：自定义壁纸支持图片 URL 与 Bing 每日一图，每天自动换",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T09:03:00Z",
+    "mergedAt": "2026-11-10T14:49:32Z",
+    "additions": 1610,
+    "deletions": 57,
+    "changedFiles": 30,
+    "labels": []
+   },
+   {
+    "number": 356,
+    "title": "新增：壁纸侧栏可按横屏 / 竖屏筛选，找竖屏壁纸不用再翻半天",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T11:37:16Z",
+    "mergedAt": "2026-11-10T15:10:27Z",
+    "additions": 815,
+    "deletions": 76,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 364,
+    "title": "新增：设置里加「启动时暂停」，重启 DSH 后壁纸先停住、不动已选壁纸",
+    "state": "MERGED",
+    "createdAt": "2026-11-13T13:48:45Z",
+    "mergedAt": "2026-11-14T13:21:55Z",
+    "additions": 148,
+    "deletions": 44,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 375,
+    "title": "修复：壁纸模式下窗右缘的浅色竖条 —— 会话滚动条槽底清透明、滑块改中性半透明，不再压着壁纸",
+    "state": "MERGED",
+    "createdAt": "2026-11-16T14:15:57Z",
+    "mergedAt": "2026-11-16T15:55:19Z",
+    "additions": 59,
+    "deletions": 12,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 414,
+    "title": "新增：玻璃 UI 增加「镜面高光」强度，可去掉玻璃表面的油亮反光",
+    "state": "MERGED",
+    "createdAt": "2026-11-27T05:29:24Z",
+    "mergedAt": "2026-11-27T09:07:46Z",
+    "additions": 289,
+    "deletions": 130,
+    "changedFiles": 22,
+    "labels": []
+   },
+   {
+    "number": 529,
+    "title": "修复：网页壁纸，新增宿主受控的 Web Storage 持久化通道，解决重开/层重建后状态（布局/收藏等）丢失",
+    "state": "CLOSED",
+    "createdAt": "2026-12-10T16:08:13Z",
+    "mergedAt": null,
+    "additions": 426,
+    "deletions": 4,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 530,
+    "title": "修复：网页壁纸，新增宿主受控的 Web Storage 持久化通道，解决重开/层重建后状态（布局/收藏等）丢失",
+    "state": "MERGED",
+    "createdAt": "2026-12-10T16:23:23Z",
+    "mergedAt": "2026-12-11T17:12:40Z",
+    "additions": 507,
+    "deletions": 4,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 544,
+    "title": "优化：玻璃主题移除消息热路径的 :has() 选择器，长会话不再掉帧",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T10:48:41Z",
+    "mergedAt": "2026-12-13T11:59:28Z",
+    "additions": 978,
+    "deletions": 126,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 563,
+    "title": "新增：场景壁纸可选 FXAA / MSAA 抗锯齿，边缘不再锯齿",
+    "state": "MERGED",
+    "createdAt": "2026-12-15T10:08:27Z",
+    "mergedAt": "2026-12-16T07:15:17Z",
+    "additions": 942,
+    "deletions": 163,
+    "changedFiles": 39,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-20T18:02:09Z",
+  "lastPR": "2026-12-15T10:08:27Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 2,
+ "maintainer": false
+}

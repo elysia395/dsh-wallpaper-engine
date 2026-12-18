@@ -1,0 +1,151 @@
+{
+ "login": "CccryQwQ",
+ "slug": "cccryqwq",
+ "name": "CccryQwQ",
+ "avatar": "assets/avatars/CccryQwQ.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2020-10-05T17:30:22Z",
+  "followers": 1,
+  "repos": 15
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 493,
+  "deletions": 34,
+  "weeks": [
+   {
+    "w": 1795910400,
+    "a": 493,
+    "d": 34,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-12-05 17:30:03 +0800",
+  "lastCommit": "2026-12-05 18:35:16 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-12": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 2,
+   "lib": 2,
+   "test": 2
+  },
+  "exts": {
+   "md": 4,
+   "mjs": 3,
+   "js": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/HOW-IT-WORKS.md",
+    "n": 2
+   },
+   {
+    "path": "docs/en/HOW-IT-WORKS.md",
+    "n": 2
+   },
+   {
+    "path": "lib/serve.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 2
+   },
+   {
+    "path": "test/e2e-web-media-origin.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-12-05",
+    "s": "修复：网页壁纸的静态 <img>/<video> 层缺 crossorigin，分层立绘退回静态帧（#475）"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "修复：按 review 收窄 CORS 改写的引用范围，并让它不再受 shim 可用性影响（#475）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 463,
+  "deletions": 4,
+  "changedFiles": 5,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 488,
+    "title": "修复：网页壁纸的静态图片层补上 crossorigin，分层立绘 / 视差不再退回静态帧",
+    "additions": 463,
+    "deletions": 4,
+    "changedFiles": 5,
+    "mergedAt": "2026-12-05T10:43:36Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 488,
+    "title": "修复：网页壁纸的静态图片层补上 crossorigin，分层立绘 / 视差不再退回静态帧",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T09:42:03Z",
+    "mergedAt": "2026-12-05T10:43:36Z",
+    "additions": 463,
+    "deletions": 4,
+    "changedFiles": 5,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-12-05T09:42:03Z",
+  "lastPR": "2026-12-05T09:42:03Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

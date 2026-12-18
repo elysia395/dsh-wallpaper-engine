@@ -1,0 +1,85 @@
+{
+  "title": "Rekko",
+  "subtitle": "Rekk0 · 一号与二号",
+  "technique": "一号与二号",
+  "tagline": "4 贡献 · 4 次提交 · 2 个 PR",
+  "edition": "NO. 14 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "仓库最早的 PR #1（注册表找 Steam）与 PR #2（玻璃透明度改由设计令牌驱动），0→1 的两颗铆钉。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 14 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "4"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 4
+      }
+    ],
+    "areas": [
+      {
+        "k": "lib",
+        "v": 3
+      },
+      {
+        "k": "src",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.17",
+    "topPr": {
+      "n": 2,
+      "t": "fix: drive glass transparency…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

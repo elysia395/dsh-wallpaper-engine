@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fish-under-sea · 玻璃水族馆与像素桌宠 — 万星同行 · DSH Wallpaper Engine</title>
+<meta name="description" content="Fish-under-sea 的万星同行专属页：181 次 GitHub 贡献、151 次本地提交、24 个 PR 与四态玻璃外观翻新，一座会吐出数字泡泡的玻璃水族馆和一只住在输入框屋檐上的像素桌宠。">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05202a">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<style>
+  /* ══
+     玻璃水族馆 · 像素桌宠 — Fish-under-sea 维护者专属页
+     字体：HandScript（仅拉丁手写）/ KaiTi（中文标题）/ 等宽 HUD
+     ══ */
+  @font-face {
+    font-family: 'HandScript';
+    src: url('../assets/fonts/HandScript.woff2') format('woff2');
+    font-weight: 700; font-style: normal; font-display: swap;
+  }
+
+  :root {
+    /* ── Nudge 设计令牌（业务样式真实消费） ── */
+    --site-bg: #05202a;
+    --site-fg: #eefaf6;
+    --site-accent: #ff8a73;
+    --site-on-accent: #2a0f0a;
+    --site-surface: rgba(214, 245, 240, 0.08);
+    --site-muted: #a9d1cc;
+    --site-border: rgba(214, 245, 240, 0.22);
+    --site-font: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --site-radius: 22px;
+    --site-space: 1;
+    --site-type: 1;
+    --site-motion: 1;
+
+    /* ── 本页专属调色板：深青鱼缸 · 磨砂水光 · 薄荷 · 珊瑚 · 星金 ── */
+    --aqua: #8ee6c8;
+    --aqua-deep: #3fb3a2;
+    --ink-2: #cfe9e4;
+    --ink-3: var(--site-muted);
+    --coral: var(--site-accent);
+    --coral-soft: #ffb4a3;
+    --gold: #ffd98a;
+    --mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', 'Consolas', ui-monospace, monospace;
+    --kai: 'STKaiti', 'KaiTi', 'Kaiti SC', 'FangSong', 'Songti SC', 'SimSun', serif;
+    --hand: 'HandScript', 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive;
+    --wrap: 1200px;
+    --pad: clamp(18px, 4vw, 56px);
+    --hud-h: 62px;
+    --line: rgba(214, 245, 240, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--hud-h) + 16px);
+    -webkit-text-size-adjust: 100%;
+  }
+  html, body { overflow-x: clip; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--site-bg);
+    color: var(--site-fg);
+    font-family: var(--site-font);
+    font-size: 17px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  img, svg, canvas { display: block; }
+  a { color: inherit; }
+  button { font-family: inherit; }
+  h1, h2, h3, p, dl, dd, dt, ul, ol, figure { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  ::selection { background: rgba(255, 138, 115, 0.45); color: #fff; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 8px; }
+  .sr-only {
+    position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip {
+    position: fixed; left: 14px; top: -60px; z-index: 100;
+    padding: 10px 16px; border-radius: 12px;
+    background: var(--gold); color: #22180a; font-weight: 700; text-decoration: none;
+    transition: top calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .skip:focus { top: 12px; }
+  .hand { font-family: var(--hand); font-weight: 700; letter-spacing: 0.01em; }
+  .px { width: 11px; height: 11px; fill: var(--gold); shape-rendering: crispEdges; flex: none; }
+  .nw { white-space: nowrap; }
+  .h2-accent { color: var(--coral-soft); }
+
+  /* ══════════════ 深水背景（固定层，供玻璃面板 backdrop-filter 折射） ══ */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--site-bg); }
+  .bg-base {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(110% 72% at 80% -10%, rgba(46, 164, 166, 0.44) 0%, rgba(10, 64, 80, 0.2) 44%, transparent 72%),
+      radial-gradient(82% 62% at 4% 24%, rgba(22, 108, 132, 0.46) 0%, transparent 64%),
+      radial-gradient(74% 52% at 52% 112%, rgba(255, 138, 115, 0.13) 0%, transparent 66%),
+      linear-gradient(180deg, #072c39 0%, #05202a 46%, #041922 100%);
+  }
+  .bg-glow { position: absolute; border-radius: 50%; filter: blur(64px); mix-blend-mode: screen; }
+  .bg-glow.g1 { width: 46vw; height: 46vw; left: 56vw; top: -17vw; background: radial-gradient(closest-side, rgba(84, 214, 196, 0.5), transparent 72%); animation: bgFloat calc(22s * var(--site-motion, 1)) ease-in-out infinite alternate; }
+  .bg-glow.g2 { width: 40vw; height: 40vw; left: -14vw; top: 40vh; background: radial-gradient(closest-side, rgba(44, 142, 184, 0.45), transparent 72%); animation: bgFloat calc(28s * var(--site-motion, 1)) ease-in-out -8s infinite alternate-reverse; }
+  .bg-glow.g3 { width: 32vw; height: 32vw; left: 62vw; top: 58vh; background: radial-gradient(closest-side, rgba(255, 138, 115, 0.2), transparent 72%); animation: bgFloat calc(24s * var(--site-motion, 1)) ease-in-out -4s infinite alternate; }
+  @keyframes bgFloat {
+    from { transform: translate3d(-3%, 0, 0) scale(1); }
+    to { transform: translate3d(4%, 5%, 0) scale(1.12); }
+  }
+  .bg-rays {
+    position: absolute; inset: -10% -20% 0;
+    background: linear-gradient(104deg,
+      transparent 0 16%, rgba(190, 255, 240, 0.06) 18%, transparent 25%,
+      transparent 33%, rgba(190, 255, 240, 0.045) 36%, transparent 43%,
+      transparent 57%, rgba(190, 255, 240, 0.05) 60%, transparent 66%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 74%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 74%);
+  }
+  .bg-vig { position: absolute; inset: 0; background: radial-gradient(120% 92% at 50% 38%, transparent 54%, rgba(1, 12, 17, 0.58) 100%); }
+  .bg-grain {
+    position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+
+  /* ══════════════ 顶部 HUD ══ */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+    background: linear-gradient(180deg, rgba(5, 30, 38, 0.82), rgba(5, 30, 38, 0.62));
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border-bottom: 1px solid rgba(214, 245, 240, 0.12);
+  }
+  .hud-in {
+    display: flex; align-items: center; gap: 16px;
+    max-width: 1360px; margin: 0 auto; height: var(--hud-h);
+    padding: 0 clamp(12px, 2.4vw, 28px);
+  }
+  .back {
+    display: inline-flex; align-items: center; gap: 8px; flex: none;
+    min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px;
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    color: var(--site-fg); font-size: 14.5px; font-weight: 700; letter-spacing: 0.02em;
+    text-decoration: none; white-space: nowrap;
+    transition: background calc(180ms * var(--site-motion, 1)) ease, border-color calc(180ms * var(--site-motion, 1)) ease, transform calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .back:hover { background: rgba(214, 245, 240, 0.16); border-color: rgba(214, 245, 240, 0.42); transform: translateX(-2px); }
+  .back-arrow { color: var(--coral-soft); font-size: 16px; line-height: 1; }
+  .hud-brand { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: 4px; }
+  .hud-icon {
+    width: 32px; height: 32px; border-radius: 10px; object-fit: cover; flex: none;
+    border: 1px solid rgba(180, 240, 255, 0.45);
+    box-shadow: 0 0 16px rgba(80, 190, 220, 0.35);
+  }
+  .hud-brand-t { min-width: 0; line-height: 1.25; }
+  .hud-brand-t b { display: block; font-size: 14.5px; font-weight: 800; letter-spacing: 0.14em; color: #f4fffc; white-space: nowrap; }
+  .hud-brand-t small { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--site-muted); white-space: nowrap; }
+  .hud-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .hud-nav a {
+    display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; white-space: nowrap;
+    transition: background calc(180ms * var(--site-motion, 1)) ease, color calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .hud-nav a:hover { background: rgba(214, 245, 240, 0.1); color: #fff; }
+  .hud-progress {
+    position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+    background: linear-gradient(90deg, var(--aqua), var(--gold) 55%, var(--site-accent));
+    transform-origin: 0 50%; transform: scaleX(0);
+  }
+
+  /* ══════════════ 通用布局与排版 ══ */
+  main { position: relative; z-index: 1; padding-top: var(--hud-h); }
+  .wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+  .sec { position: relative; padding-block: calc(clamp(46px, 6.6vw, 92px) * var(--site-space, 1)); }
+  .sec + .sec::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: min(var(--wrap), 92vw); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(214, 245, 240, 0.24) 22%, rgba(214, 245, 240, 0.24) 78%, transparent);
+  }
+  .sec-head { max-width: 840px; margin-bottom: calc(34px * var(--site-space, 1)); }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.17em;
+    text-transform: uppercase; color: var(--aqua); line-height: 1.5;
+  }
+  .k-no {
+    display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px;
+    border-radius: 7px; background: rgba(142, 230, 200, 0.14); border: 1px solid rgba(142, 230, 200, 0.36);
+    color: #dbfff5; font-size: 11.5px; letter-spacing: 0.04em;
+  }
+  .k-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--site-accent); box-shadow: 0 0 10px var(--site-accent); flex: none; }
+  h2 {
+    margin-top: 14px;
+    font-family: var(--kai); font-weight: 700;
+    font-size: calc(clamp(29px, 3.5vw, 48px) * var(--site-type, 1));
+    line-height: 1.26; letter-spacing: 0.02em; color: #f4fffc; text-wrap: balance;
+  }
+  h2 em {
+    font-style: normal; font-family: var(--mono); font-weight: 800;
+    font-size: 0.84em; letter-spacing: -0.01em; color: var(--coral-soft);
+  }
+  .sec-sub { margin-top: 14px; font-size: 17px; line-height: 1.85; color: var(--ink-2); max-width: 74ch; }
+  .sec-sub b { color: #fff; font-weight: 700; }
+  .lit { color: var(--coral-soft); font-weight: 700; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+  /* ══════════════ 磨砂玻璃面板 ══ */
+  .glass {
+    position: relative;
+    background:
+      linear-gradient(145deg, rgba(236, 255, 250, 0.15) 0%, rgba(236, 255, 250, 0.05) 34%, rgba(142, 230, 200, 0.06) 64%, rgba(236, 255, 250, 0.1) 100%),
+      var(--site-surface);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--site-border);
+    border-top-color: rgba(255, 232, 222, 0.4);
+    border-left-color: rgba(236, 255, 250, 0.3);
+    border-right-color: rgba(150, 232, 212, 0.2);
+    border-bottom-color: rgba(120, 200, 190, 0.14);
+    border-radius: var(--site-radius);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 -1px 0 rgba(3, 28, 36, 0.5),
+      0 34px 74px -34px rgba(0, 10, 14, 0.78),
+      0 3px 12px rgba(0, 10, 14, 0.22);
+  }
+  .glass::before {
+    content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(108deg, transparent 34%, rgba(255, 255, 255, 0.13) 44%, rgba(255, 255, 255, 0.02) 50%, transparent 57%);
+    transform: translateX(-58%);
+    transition: transform calc(1100ms * var(--site-motion, 1)) cubic-bezier(0.25, 0.6, 0.25, 1);
+  }
+  .glass:hover::before { transform: translateX(58%); }
+  .glass::after {
+    content: ''; position: absolute; inset: 5px; z-index: 6; pointer-events: none;
+    border-radius: calc(var(--site-radius) - 6px);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .panel { padding: calc(clamp(20px, 2.4vw, 30px) * var(--site-space, 1)); }
+  .p-title {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px;
+    font-family: var(--kai); font-size: calc(23px * var(--site-type, 1)); font-weight: 700; color: #f4fffc; line-height: 1.3;
+  }
+  .p-title small { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: var(--site-muted); }
+  .panel-note { margin-top: 14px; font-size: 13.5px; line-height: 1.7; color: var(--site-muted); }
+  .panel-note b { color: var(--ink-2); font-weight: 700; }
+  .footnote { margin-top: 18px; font-size: 13.5px; line-height: 1.75; color: var(--site-muted); }
+  .footnote b { color: var(--ink-2); font-weight: 600; }
+
+  /* 入场：JS 可用时由脚本统一追加 .in（不依赖滚动位置，避免离屏内容缺失） */
+  .js .reveal { opacity: 0; transform: translateY(18px); }
+  .js .reveal.in {
+    opacity: 1; transform: none;
+    transition: opacity calc(680ms * var(--site-motion, 1)) ease, transform calc(720ms * var(--site-motion, 1)) cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  /* 加载骨架 */
+  html.loading [data-bind] {
+    color: transparent !important; border-radius: 6px;
+    background: linear-gradient(90deg, rgba(214, 245, 240, 0.08) 20%, rgba(214, 245, 240, 0.24) 40%, rgba(214, 245, 240, 0.08) 60%) 0 0 / 220% 100%;
+    animation: shimmer 1.25s linear infinite;
+  }
+  @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+
+  /* ══════════════ 按钮 ══ */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 24px; border-radius: 999px;
+    font-family: var(--site-font); font-size: 15.5px; font-weight: 700; letter-spacing: 0.02em;
+    text-decoration: none; white-space: nowrap; cursor: pointer; border: 1px solid transparent;
+    transition: transform calc(180ms * var(--site-motion, 1)) ease, box-shadow calc(180ms * var(--site-motion, 1)) ease, background calc(180ms * var(--site-motion, 1)) ease, border-color calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .btn:active { transform: translateY(1px) scale(0.985); }
+  .btn-accent {
+    background: linear-gradient(180deg, #ffad99, var(--site-accent));
+    color: var(--site-on-accent);
+    border-color: rgba(255, 218, 208, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 16px 32px -14px rgba(255, 126, 102, 0.8);
+  }
+  .btn-accent:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 20px 36px -14px rgba(255, 126, 102, 0.9); }
+  .btn-ghost {
+    background: var(--site-surface); color: var(--site-fg); border-color: var(--site-border);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .btn-ghost:hover { background: rgba(214, 245, 240, 0.15); border-color: rgba(214, 245, 240, 0.45); transform: translateY(-2px); }
+  .btn.wiggle { animation: wiggle calc(420ms * var(--site-motion, 1)) ease; }
+  @keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-2.4deg) scale(1.04); } 60% { transform: rotate(2deg) scale(1.02); } }
+
+  /* ══════════════ HERO ══ */
+  .hero {
+    position: relative;
+    display: flex; align-items: center;
+    min-height: calc(100svh - var(--hud-h));
+    padding-block: calc(26px * var(--site-space, 1)) calc(40px * var(--site-space, 1));
+  }
+  .hero::before {
+    content: ''; position: absolute; right: -14vw; top: 4%; width: 54vw; height: 54vw; border-radius: 50%;
+    border: 1px solid rgba(214, 245, 240, 0.07);
+    box-shadow: 0 0 0 44px rgba(214, 245, 240, 0.022), 0 0 0 130px rgba(214, 245, 240, 0.014);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(28px, 4vw, 64px); align-items: center; width: 100%;
+  }
+  .hero-copy { min-width: 0; }
+  .hero h1 {
+    margin-top: 16px;
+    font-family: var(--kai); font-weight: 700;
+    font-size: calc(clamp(44px, 5.5vw, 84px) * var(--site-type, 1));
+    line-height: 1.14; letter-spacing: 0.015em; color: #f6fffc;
+    text-shadow: 0 2px 30px rgba(2, 24, 32, 0.55);
+  }
+  .hero h1 > span { display: block; }
+  .h1-b { color: #ffffff; }
+  .hero .h1-sign {
+    position: relative; width: max-content; max-width: 100%;
+    margin: -0.02em 0 0 auto; padding-right: 0.1em;
+    font-family: var(--hand); font-weight: 700;
+    font-size: calc(clamp(32px, 3.3vw, 50px) * var(--site-type, 1));
+    line-height: 1.15; letter-spacing: 0.01em;
+    color: var(--coral-soft);
+    transform: rotate(-4deg);
+    text-shadow: 0 3px 22px rgba(255, 138, 115, 0.35);
+  }
+  .h1-sign .tilde { display: inline; color: var(--gold); }
+  .h1-swash { position: absolute; left: -2%; bottom: -0.28em; width: 104%; height: 0.36em; color: var(--gold); opacity: 0.9; overflow: visible; }
+  .lead { margin-top: 22px; font-size: 18.5px; line-height: 1.85; color: var(--ink-2); max-width: 36em; }
+  .lead b { color: #fff; font-weight: 700; }
+  .pair { display: flex; align-items: stretch; gap: clamp(16px, 2.4vw, 30px); margin-top: 24px; }
+  .pair-i { display: flex; flex-direction: column; min-width: 0; }
+  .pair-n {
+    font-family: var(--mono); font-weight: 800; font-variant-numeric: tabular-nums;
+    font-size: calc(clamp(44px, 4.2vw, 64px) * var(--site-type, 1)); line-height: 1; letter-spacing: -0.035em;
+    color: #ffffff; text-shadow: 0 0 34px rgba(142, 230, 200, 0.35);
+  }
+  .pair-l { margin-top: 8px; font-size: 16px; font-weight: 700; color: #f1fdfa; letter-spacing: 0.04em; }
+  .pair-s { margin-top: 2px; font-size: 13.5px; color: var(--site-muted); line-height: 1.5; }
+  .pair-div { width: 1px; background: linear-gradient(180deg, transparent, rgba(214, 245, 240, 0.32), transparent); flex: none; }
+  .pair-note { margin-top: 12px; font-size: 13.5px; color: var(--site-muted); }
+  .pair-note b { color: var(--ink-2); font-weight: 600; font-family: var(--mono); letter-spacing: 0.02em; }
+  .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; }
+  .profile-chip {
+    display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
+    margin-top: 22px; padding: 8px 18px 8px 9px; border-radius: 999px;
+  }
+  .porthole {
+    width: 48px; height: 48px; padding: 3px; border-radius: 50%; flex: none;
+    background: conic-gradient(from 210deg, var(--aqua), rgba(255, 255, 255, 0.3), var(--coral), var(--aqua));
+    box-shadow: 0 0 20px -4px rgba(142, 230, 200, 0.55);
+  }
+  .porthole img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #062530; background: #0a3440; }
+  .profile-chip b { display: block; font-size: 15.5px; font-weight: 800; letter-spacing: 0.02em; line-height: 1.3; color: #fff; }
+  .profile-chip small { display: block; font-size: 13px; line-height: 1.5; color: var(--site-muted); }
+  .profile-chip small b { display: inline; font-size: inherit; font-family: var(--mono); font-weight: 600; color: var(--ink-2); }
+
+  /* ── 玻璃鱼缸（主视觉） ── */
+  .hero-tank { position: relative; min-width: 0; }
+  .tank {
+    appearance: none; -webkit-appearance: none; display: block; position: relative;
+    width: 100%; height: clamp(400px, 58vh, 560px); padding: 0; cursor: pointer;
+    border-radius: calc(var(--site-radius) * 1.4); overflow: hidden; text-align: left; color: inherit;
+    background:
+      radial-gradient(120% 70% at 50% -12%, rgba(186, 255, 242, 0.46), transparent 56%),
+      linear-gradient(180deg, #11606f 0%, #0c4b5b 34%, #083a4a 66%, #062b38 100%);
+    border: 1.5px solid rgba(222, 252, 246, 0.46);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.5),
+      inset 3px 0 0 rgba(255, 255, 255, 0.14),
+      inset -3px 0 0 rgba(4, 26, 34, 0.4),
+      inset 0 -4px 0 rgba(4, 26, 34, 0.5),
+      inset 0 0 70px rgba(2, 20, 28, 0.5),
+      0 0 0 9px rgba(214, 246, 240, 0.055),
+      0 0 0 10px rgba(214, 246, 240, 0.16),
+      0 44px 90px -34px rgba(0, 10, 14, 0.92),
+      0 0 90px -30px rgba(84, 214, 196, 0.45);
+    transition: transform calc(320ms * var(--site-motion, 1)) cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow calc(320ms * var(--site-motion, 1)) ease;
+  }
+  .tank:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.56),
+      inset 3px 0 0 rgba(255, 255, 255, 0.16),
+      inset -3px 0 0 rgba(4, 26, 34, 0.4),
+      inset 0 -4px 0 rgba(4, 26, 34, 0.5),
+      inset 0 0 70px rgba(2, 20, 28, 0.5),
+      0 0 0 9px rgba(214, 246, 240, 0.07),
+      0 0 0 10px rgba(255, 210, 196, 0.32),
+      0 52px 96px -34px rgba(0, 10, 14, 0.95),
+      0 0 110px -26px rgba(84, 214, 196, 0.6);
+  }
+  .tank:active { transform: translateY(-1px) scale(0.994); }
+  .tank-water { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .tank-water .shaft {
+    position: absolute; inset: -10% -10% 32%;
+    background: repeating-linear-gradient(102deg, transparent 0 46px, rgba(198, 255, 243, 0.095) 46px 78px, transparent 78px 152px);
+    filter: blur(2px);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 88%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 88%);
+    animation: shaftShift calc(15s * var(--site-motion, 1)) ease-in-out infinite alternate;
+  }
+  @keyframes shaftShift {
+    from { transform: translateX(-14px) skewX(-2deg); opacity: 0.78; }
+    to { transform: translateX(16px) skewX(2deg); opacity: 1; }
+  }
+  .tank-water .caustic {
+    position: absolute; border-radius: 50%; filter: blur(16px); mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(196, 255, 240, 0.5), rgba(142, 230, 200, 0.16) 55%, transparent 74%);
+  }
+  .tank-water .c1 { width: 62%; height: 26%; left: 4%; top: 12%; animation: causticA calc(13s * var(--site-motion, 1)) ease-in-out infinite alternate; }
+  .tank-water .c2 { width: 50%; height: 22%; left: 44%; top: 30%; opacity: 0.7; animation: causticB calc(17s * var(--site-motion, 1)) ease-in-out infinite alternate; }
+  .tank-water .c3 { width: 40%; height: 18%; left: 16%; top: 52%; opacity: 0.45; animation: causticA calc(11s * var(--site-motion, 1)) ease-in-out -4s infinite alternate-reverse; }
+  @keyframes causticA { from { transform: translate(-6%, 0) scale(1); } to { transform: translate(10%, 6%) scale(1.18); } }
+  @keyframes causticB { from { transform: translate(8%, 4%) scale(1.1); } to { transform: translate(-10%, -4%) scale(0.94); } }
+  .tank-water .surface { position: absolute; left: 0; right: 0; top: 0; height: 28px; background: linear-gradient(180deg, rgba(214, 255, 247, 0.5), rgba(214, 255, 247, 0.08) 55%, transparent); }
+  #tankFx { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+  .tank-sheen {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background:
+      linear-gradient(118deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 12%, transparent 25%),
+      linear-gradient(118deg, transparent 71%, rgba(255, 255, 255, 0.1) 79%, transparent 85%),
+      radial-gradient(120% 56% at 50% 108%, rgba(180, 255, 240, 0.2), transparent 62%);
+    transition: filter calc(320ms * var(--site-motion, 1)) ease;
+  }
+  .tank:hover .tank-sheen { filter: brightness(1.18); }
+  .tank-rim { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 16px 32px -24px rgba(222, 255, 249, 0.75), inset 0 -28px 46px -28px rgba(1, 14, 20, 0.92); }
+  .tank-tag {
+    position: absolute; z-index: 5; top: 18px; left: 18px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 13px; border-radius: 999px;
+    font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #ecfffb;
+    background: rgba(4, 28, 36, 0.55); border: 1px solid rgba(214, 245, 240, 0.22);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aqua); box-shadow: 0 0 0 0 rgba(142, 230, 200, 0.7); animation: livePulse 2.4s ease-out infinite; flex: none; }
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(142, 230, 200, 0.65); }
+    70%, 100% { box-shadow: 0 0 0 9px rgba(142, 230, 200, 0); }
+  }
+  .tank-hint {
+    position: absolute; z-index: 5; left: 50%; bottom: 16px; transform: translateX(-50%);
+    width: max-content; max-width: calc(100% - 32px);
+    padding: 8px 15px; border-radius: 16px; text-align: center;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.55; letter-spacing: 0.03em; color: #ecfffb;
+    background: rgba(4, 28, 36, 0.6); border: 1px solid rgba(214, 245, 240, 0.2);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .tank-fact {
+    position: absolute; z-index: 8; left: 50%; top: 64px; width: max-content; max-width: min(86%, 430px);
+    padding: 12px 17px 13px; border-radius: 18px 18px 18px 6px;
+    background: linear-gradient(180deg, rgba(255, 247, 242, 0.97), rgba(255, 232, 222, 0.95));
+    color: #2a1510; box-shadow: 0 20px 44px -16px rgba(0, 10, 14, 0.85), inset 0 1px 0 #fff;
+    opacity: 0; pointer-events: none; transform: translate(-50%, 8px) scale(0.9); transform-origin: 30% 0;
+    transition: opacity calc(220ms * var(--site-motion, 1)) ease, transform calc(340ms * var(--site-motion, 1)) cubic-bezier(0.2, 1.35, 0.4, 1);
+  }
+  .tank-fact.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .tank-fact::after { content: ''; position: absolute; left: 26px; bottom: -6px; width: 14px; height: 14px; border-radius: 3px; background: rgba(255, 234, 224, 0.95); transform: rotate(45deg); }
+  .tank-fact .fact-k { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #b04e3a; margin-bottom: 2px; }
+  .tank-fact .fact-t { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.55; }
+  .tank-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin-top: calc(20px * var(--site-space, 1)); }
+  .tank-meta li {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px;
+    font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.06em; color: var(--ink-2);
+    background: rgba(214, 245, 240, 0.06); border: 1px solid rgba(214, 245, 240, 0.16);
+  }
+  .tank-err {
+    position: absolute; z-index: 9; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 28px; text-align: center; border-radius: calc(var(--site-radius) * 1.4);
+    background: rgba(5, 30, 38, 0.9); border: 1px dashed rgba(255, 180, 163, 0.6);
+  }
+  .hero-tank.error .tank-err { display: flex; }
+  .hero-tank.error .tank { pointer-events: none; }
+  .tank-err h2 { margin: 0; font-size: 26px; }
+  .tank-err p { font-size: 15.5px; color: var(--ink-2); max-width: 34ch; }
+  .tank-err code { font-family: var(--mono); font-size: 13px; color: var(--coral-soft); }
+  .tank-err .err-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  /* ══════════════ 01 鱼缸铭牌 / 对账 ══ */
+  .ledger { display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); overflow: hidden; }
+  .ledger-main { position: relative; padding: calc(clamp(24px, 3vw, 40px) * var(--site-space, 1)); border-right: 1px solid var(--line); overflow: hidden; }
+  .ledger-main::after {
+    content: ''; position: absolute; right: -46px; bottom: -56px; width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(142, 230, 200, 0.2), transparent 72%); pointer-events: none;
+  }
+  .l-k { font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; color: var(--aqua); text-transform: uppercase; }
+  .l-bigs { display: flex; align-items: stretch; gap: clamp(18px, 2.6vw, 36px); margin-top: calc(22px * var(--site-space, 1)); }
+  .big { display: flex; flex-direction: column; min-width: 0; }
+  .big-n {
+    font-family: var(--mono); font-weight: 800; font-variant-numeric: tabular-nums;
+    font-size: calc(clamp(58px, 6.4vw, 98px) * var(--site-type, 1)); line-height: 0.95; letter-spacing: -0.045em; color: #fff;
+    text-shadow: 0 0 40px rgba(142, 230, 200, 0.32);
+  }
+  .big:nth-child(3) .big-n { color: var(--coral-soft); text-shadow: 0 0 40px rgba(255, 138, 115, 0.3); }
+  .big-l { margin-top: 10px; font-size: 16.5px; font-weight: 700; color: #f1fdfa; letter-spacing: 0.04em; }
+  .big-s { margin-top: 3px; font-size: 13.5px; line-height: 1.55; color: var(--site-muted); }
+  .l-bigdiv { width: 1px; flex: none; background: linear-gradient(180deg, transparent, rgba(214, 245, 240, 0.3), transparent); }
+  .l-note { margin-top: calc(22px * var(--site-space, 1)); font-size: 14px; line-height: 1.75; color: var(--site-muted); max-width: 34em; padding-top: 16px; border-top: 1px dashed var(--line); }
+  .stamp {
+    position: absolute; right: clamp(16px, 2.6vw, 34px); top: clamp(18px, 2.6vw, 32px);
+    display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%;
+    border: 2px solid rgba(255, 138, 115, 0.72); color: var(--coral-soft);
+    outline: 1px solid rgba(255, 138, 115, 0.38); outline-offset: 4px;
+    font-family: var(--kai); font-size: 16px; font-weight: 700; line-height: 1.22; letter-spacing: 0.12em; text-align: center;
+    transform: rotate(-9deg); opacity: 0.92; pointer-events: none;
+  }
+  .ledger-list { padding: calc(clamp(14px, 1.8vw, 22px) * var(--site-space, 1)) calc(clamp(22px, 3vw, 40px) * var(--site-space, 1)); display: flex; flex-direction: column; justify-content: center; }
+  .lrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding: 13px 0; border-bottom: 1px dashed var(--line); }
+  .lrow:last-child { border-bottom: 0; }
+  .lrow dt { flex: none; font-size: 15px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.03em; }
+  .lrow dt::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; border-radius: 1px; background: var(--aqua); transform: translateY(-1px); opacity: 0.85; }
+  .lrow:nth-child(even) dt::before { background: var(--gold); }
+  .lrow dd { text-align: right; min-width: 0; }
+  .lrow dd b { display: block; font-family: var(--mono); font-weight: 700; font-size: 17px; letter-spacing: -0.005em; color: #fff; line-height: 1.45; }
+  .lrow dd span { display: block; font-size: 13.5px; line-height: 1.5; color: var(--site-muted); margin-top: 1px; }
+
+  /* ══════════════ 02 十二月的屋檐 ══ */
+  .eaves { position: relative; overflow: hidden; overflow-anchor: none; padding: calc(74px * var(--site-space, 1)) calc(clamp(16px, 3vw, 38px) * var(--site-space, 1)) calc(clamp(22px, 2.6vw, 32px) * var(--site-space, 1)); }
+  #eavesFx { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+  .eaves-tag {
+    position: absolute; z-index: 4; top: 18px; right: 20px; pointer-events: none;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em; color: var(--ink-2);
+    padding: 5px 11px; border-radius: 999px; background: rgba(6, 34, 44, 0.6); border: 1px solid rgba(214, 245, 240, 0.18);
+  }
+  .roof-input { position: relative; z-index: 2; padding-top: 15px; }
+  .roof-tiles {
+    position: absolute; left: 4px; right: 4px; top: 0; height: 16px; border-radius: 9px 9px 0 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M0 16V9a7 7 0 0 1 14 0v7z' fill='%236ed6bd'/%3E%3Cpath d='M14 16V9a7 7 0 0 1 14 0v7z' fill='%233c9f8b'/%3E%3Cpath d='M0 0h14v2H0zM14 0h14v2H14z' fill='%23d9fff4' opacity='.55'/%3E%3Cpath d='M0 14h28v2H0z' fill='%23061e27' opacity='.55'/%3E%3C/svg%3E");
+    background-size: 28px 16px; background-repeat: repeat-x; background-position: left bottom;
+    opacity: 0.92;
+  }
+  .input-box {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    min-height: calc(78px * var(--site-space, 1)); padding: 14px 14px 14px 20px; border-radius: 8px 8px 22px 22px;
+    background: linear-gradient(180deg, rgba(7, 40, 52, 0.82), rgba(5, 30, 40, 0.72));
+    border: 1px solid rgba(214, 245, 240, 0.22); border-top-color: rgba(214, 245, 240, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -16px 26px -20px rgba(0, 12, 18, 0.85), 0 18px 34px -22px rgba(0, 8, 12, 0.85);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .input-ic { flex: none; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--aqua); line-height: 1; }
+  .input-text { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 600; line-height: 1.6; color: #f2fcf9; overflow-wrap: anywhere; }
+  .input-text::after {
+    content: ''; display: inline-block; width: 9px; height: 1.02em; margin-left: 4px; vertical-align: -0.16em;
+    background: var(--aqua); animation: caret 1.05s steps(2) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+  .input-send {
+    flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(180deg, #ffab97, var(--site-accent)); color: var(--site-on-accent);
+    font-size: 19px; font-weight: 900; line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 20px -10px rgba(255, 124, 100, 0.85);
+  }
+  .months {
+    position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 28px);
+    align-items: end; margin-top: calc(24px * var(--site-space, 1)); padding-inline: clamp(0px, 2.4vw, 34px);
+  }
+  .month {
+    --liq1: #b6f3e0; --liq2: #59c6ae; --liqGlow: rgba(142, 230, 200, 0.45);
+    appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0;
+    padding: 12px 8px 12px; border-radius: calc(var(--site-radius) * 0.8);
+    transition: background calc(220ms * var(--site-motion, 1)) ease, transform calc(220ms * var(--site-motion, 1)) ease;
+  }
+  .month:hover { background: rgba(214, 245, 240, 0.06); }
+  .month.active { background: rgba(214, 245, 240, 0.085); }
+  .month[data-month="2026-11"] { --liq1: #a9e2f4; --liq2: #4f9fc6; --liqGlow: rgba(120, 200, 235, 0.42); }
+  .month[data-month="2026-12"] { --liq1: #ffc4b3; --liq2: var(--site-accent); --liqGlow: rgba(255, 138, 115, 0.62); }
+  .m-read { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; line-height: 1.2; }
+  .m-read b { font-family: var(--mono); font-weight: 800; font-variant-numeric: tabular-nums; font-size: calc(clamp(22px, 2.3vw, 31px) * var(--site-type, 1)); letter-spacing: -0.03em; color: var(--liq1); transition: color calc(220ms * var(--site-motion, 1)) ease; }
+  .m-read small { font-family: var(--mono); font-size: 12.5px; color: var(--site-muted); letter-spacing: 0.02em; }
+  .month.active .m-read b { color: #fff; }
+  .month.active .m-read small { color: var(--coral-soft); }
+  .m-jar {
+    position: relative; display: flex; align-items: flex-end; width: min(100%, 92px); height: clamp(118px, 14vw, 184px);
+    border: 1.5px solid rgba(222, 250, 246, 0.32); border-top-color: rgba(222, 250, 246, 0.5);
+    border-radius: 8px 8px 18px 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015) 40%, rgba(2, 20, 27, 0.22));
+    box-shadow: inset 0 0 24px rgba(2, 20, 27, 0.4), inset 2px 0 0 rgba(255, 255, 255, 0.13), inset -2px 0 0 rgba(3, 24, 31, 0.3), 0 18px 34px -18px rgba(0, 10, 14, 0.72);
+    overflow: hidden; transition: border-color calc(240ms * var(--site-motion, 1)) ease, box-shadow calc(240ms * var(--site-motion, 1)) ease;
+  }
+  .m-jar::before { /* 刻度尺 */
+    content: ''; position: absolute; right: 6px; top: 10%; bottom: 0; width: 8px; z-index: 3; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 20%);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%); mask-image: linear-gradient(180deg, transparent, #000 12%);
+  }
+  .m-jar::after { /* 竖向高光 */
+    content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 7px; border-radius: 6px; z-index: 3; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.04)); opacity: 0.5;
+  }
+  .month.active .m-jar { border-color: rgba(255, 205, 190, 0.8); box-shadow: inset 0 0 24px rgba(2, 20, 27, 0.4), inset 2px 0 0 rgba(255, 255, 255, 0.16), 0 0 36px -10px var(--liqGlow), 0 18px 34px -18px rgba(0, 10, 14, 0.72); }
+  .m-liquid {
+    position: relative; display: block; width: 100%; height: var(--fill); z-index: 1;
+    border-radius: 5px 5px 14px 14px;
+    background: linear-gradient(180deg, var(--liq1), var(--liq2));
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 0 28px -6px var(--liqGlow);
+    transition: height calc(1050ms * var(--site-motion, 1)) cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: var(--d, 0ms);
+  }
+  .js .eaves:not(.in) .m-liquid { height: 0; }
+  .m-liquid::before { /* 液面反光 */
+    content: ''; position: absolute; left: 8%; right: 8%; top: 4px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.62);
+  }
+  .m-liquid::after { /* 气泡 */
+    content: ''; position: absolute; inset: 12px 22% auto 20%; height: 42%;
+    background:
+      radial-gradient(circle at 22% 30%, rgba(255, 255, 255, 0.6) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 72% 62%, rgba(255, 255, 255, 0.45) 0 1.6px, transparent 2.2px),
+      radial-gradient(circle at 38% 88%, rgba(255, 255, 255, 0.4) 0 1.3px, transparent 1.9px);
+  }
+  .m-name { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.12em; color: var(--site-muted); line-height: 1.3; }
+  .month.active .m-name { color: #f3fffb; }
+  .eaves-foot { position: relative; z-index: 2; margin-top: calc(18px * var(--site-space, 1)); padding-top: 16px; border-top: 1px dashed var(--line); font-size: 13.5px; line-height: 1.75; color: var(--site-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; }
+  .eaves-foot b { color: var(--ink-2); font-weight: 600; }
+
+  /* ══════════════ 03 玻璃手作 / PR 账本 ══ */
+  .works { overflow: hidden; }
+  .works-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .wt { padding: calc(20px * var(--site-space, 1)) calc(clamp(16px, 2vw, 28px) * var(--site-space, 1)); border-left: 1px solid var(--line); min-width: 0; }
+  .wt:first-child { border-left: 0; }
+  .wt > span { display: block; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.14em; color: var(--aqua); text-transform: uppercase; }
+  .wt b { display: inline-block; margin-top: 8px; margin-right: 8px; font-family: var(--mono); font-weight: 800; font-variant-numeric: tabular-nums; font-size: calc(clamp(22px, 2.3vw, 32px) * var(--site-type, 1)); line-height: 1.1; letter-spacing: -0.03em; color: #fff; }
+  .wt i { font-style: normal; font-family: var(--mono); font-size: 13px; color: var(--coral-soft); font-weight: 700; }
+  .wt b.add { color: var(--aqua); }
+  .wt b.del { color: var(--coral-soft); }
+  .pr-list { padding: calc(8px * var(--site-space, 1)) calc(clamp(12px, 2vw, 26px) * var(--site-space, 1)); }
+  .pr {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 18px;
+    padding: calc(18px * var(--site-space, 1)) 8px; border-bottom: 1px dashed var(--line);
+    border-radius: 12px;
+    transition: background calc(200ms * var(--site-motion, 1)) ease, transform calc(200ms * var(--site-motion, 1)) ease;
+  }
+  .pr:last-child { border-bottom: 0; }
+  .pr:hover { background: rgba(214, 245, 240, 0.055); transform: translateX(4px); }
+  .pr-rank { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--site-muted); letter-spacing: 0.06em; }
+  .pr-main { min-width: 0; }
+  .pr-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-family: var(--mono); font-size: 12.5px; color: var(--site-muted); letter-spacing: 0.04em; }
+  .pr-no { font-size: 14px; font-weight: 800; color: var(--coral-soft); letter-spacing: 0.02em; }
+  .pr-date { color: var(--ink-2); }
+  .pr-files::before { content: '◈ '; color: var(--aqua); }
+  .pr-title { margin-top: 5px; font-family: var(--site-font); font-size: 17.5px; font-weight: 700; line-height: 1.55; color: #f5fffc; overflow-wrap: anywhere; }
+  .pr-bar { display: flex; width: var(--w); min-width: 26px; height: 8px; margin-top: 12px; border-radius: 99px; overflow: hidden; background: rgba(214, 245, 240, 0.08); box-shadow: 0 0 0 1px rgba(214, 245, 240, 0.08); }
+  .pr-bar i { display: block; height: 100%; }
+  .pr-bar-add { background: linear-gradient(90deg, #5fd2b8, #b3f5e2); }
+  .pr-bar-del { background: linear-gradient(90deg, #ff9a84, #ffc5b6); box-shadow: inset 2px 0 0 rgba(5, 32, 42, 0.9); }
+  .pr-nums { text-align: right; white-space: nowrap; }
+  .pr-nums b { display: block; font-family: var(--mono); font-weight: 700; font-size: 14.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .pr-add { color: var(--aqua); }
+  .pr-del { color: var(--coral-soft); }
+  .works-note { margin: 0 calc(clamp(12px, 2vw, 26px) * var(--site-space, 1)); padding: 18px 8px calc(22px * var(--site-space, 1)); border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.75; color: var(--site-muted); }
+  .works-note b { color: var(--ink-2); font-weight: 600; }
+
+  /* ══════════════ 04 玻璃配方：目录 / 潮汐钟 / 文件 ══ */
+  .recipe-grid {
+    display: grid; gap: calc(20px * var(--site-space, 1));
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-areas: "dirs hours" "dirs files";
+  }
+  .panel.dirs { grid-area: dirs; display: flex; flex-direction: column; }
+  .panel.hours { grid-area: hours; }
+  .panel.files { grid-area: files; }
+  .bars { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; margin-top: calc(20px * var(--site-space, 1)); }
+  .bar-row { display: grid; grid-template-columns: minmax(88px, 9.5em) minmax(0, 1fr) 34px; align-items: center; gap: 12px; }
+  .bar-lab { font-family: var(--mono); font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { display: block; height: 10px; border-radius: 99px; background: rgba(214, 245, 240, 0.08); overflow: hidden; }
+  .bar-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgba(95, 210, 184, 0.55), var(--aqua)); box-shadow: 0 0 14px -2px rgba(142, 230, 200, 0.55); }
+  .bar-row:nth-child(2) .bar-fill { background: linear-gradient(90deg, rgba(255, 154, 132, 0.55), var(--coral)); }
+  .bar-row:nth-child(3) .bar-fill { background: linear-gradient(90deg, rgba(255, 217, 138, 0.5), var(--gold)); }
+  .bar-val { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row.rest .bar-lab { color: var(--site-muted); }
+  .bar-row.rest .bar-fill { background: rgba(214, 245, 240, 0.32); box-shadow: none; }
+  .bar-row.rest .bar-val { color: var(--ink-2); }
+  .hour-chart { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: clamp(2px, 0.45vw, 6px); height: 150px; margin-top: calc(22px * var(--site-space, 1)); padding-top: 24px; }
+  .h-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; min-width: 0; }
+  .h-stack { flex: 1; display: flex; align-items: flex-end; }
+  .h-bar { display: block; width: 100%; min-height: 3px; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, rgba(142, 230, 200, 0.95), rgba(63, 179, 162, 0.55)); }
+  .h-col:nth-child(n+19) .h-bar { background: linear-gradient(180deg, rgba(255, 190, 172, 0.9), rgba(255, 138, 115, 0.5)); }
+  .h-col.peak .h-bar { background: linear-gradient(180deg, #ffd0c2, var(--site-accent)); box-shadow: 0 0 18px -2px rgba(255, 138, 115, 0.75); }
+  .h-peak { position: absolute; left: 50%; bottom: calc(var(--h) + 6px); transform: translateX(-50%); font-family: var(--mono); font-size: 12.5px; font-weight: 800; color: var(--coral-soft); white-space: nowrap; }
+  .h-lab { display: block; height: 18px; margin-top: 6px; font-family: var(--mono); font-size: 10.5px; line-height: 18px; color: var(--site-muted); text-align: center; }
+  .h-col.peak .h-lab { color: var(--coral-soft); font-weight: 700; }
+  .hour-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--site-muted); }
+  .hour-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .hour-legend .lg-a { background: linear-gradient(180deg, var(--aqua), var(--aqua-deep)); }
+  .hour-legend .lg-c { background: var(--site-accent); }
+  .file-list { margin-top: calc(18px * var(--site-space, 1)); display: flex; flex-direction: column; }
+  .f-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .f-row:last-child { border-bottom: 0; }
+  .f-rank { font-family: var(--mono); font-size: 12px; color: var(--site-muted); }
+  .f-main { min-width: 0; }
+  .f-path { display: block; font-family: var(--mono); font-size: 13.5px; color: #eafffb; overflow-wrap: anywhere; line-height: 1.5; }
+  .f-track { display: block; height: 3px; margin-top: 5px; border-radius: 3px; background: rgba(214, 245, 240, 0.09); overflow: hidden; }
+  .f-fill { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255, 217, 138, 0.55), var(--gold)); }
+  .f-n { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .f-n small { font-size: 11px; font-weight: 500; color: var(--site-muted); margin-left: 2px; }
+  .ext-strip { margin-top: calc(20px * var(--site-space, 1)); padding: calc(18px * var(--site-space, 1)) calc(clamp(20px, 2.4vw, 30px) * var(--site-space, 1)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+  .ext-strip h3 { flex: none; font-family: var(--kai); font-size: 19px; font-weight: 700; color: #f4fffc; letter-spacing: 0.04em; }
+  .ext-list { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; flex: 1; min-width: 0; }
+  .ext { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgba(214, 245, 240, 0.06); border: 1px solid rgba(214, 245, 240, 0.14); font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .ext b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ext:nth-child(1) { border-color: rgba(142, 230, 200, 0.45); background: rgba(142, 230, 200, 0.1); }
+  .ext-note { flex-basis: 100%; font-size: 13px; line-height: 1.7; color: var(--site-muted); }
+  .ext-note b { color: var(--ink-2); font-weight: 600; }
+
+  /* ══════════════ 05 潮汐之外 ══ */
+  .tide-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr); gap: calc(20px * var(--site-space, 1)); align-items: stretch; }
+  .mg-list { margin-top: calc(16px * var(--site-space, 1)); display: flex; flex-direction: column; }
+  .mg { padding: 16px 0; border-bottom: 1px dashed var(--line); }
+  .mg:first-child { padding-top: 4px; }
+  .mg:last-child { border-bottom: 0; padding-bottom: 0; }
+  .mg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-family: var(--mono); font-size: 12.5px; }
+  .mg-no { font-size: 14px; font-weight: 800; color: var(--coral-soft); }
+  .mg-author { padding: 2px 10px; border-radius: 999px; background: rgba(214, 245, 240, 0.08); border: 1px solid rgba(214, 245, 240, 0.18); color: var(--ink-2); letter-spacing: 0.02em; }
+  .mg-author.own { background: rgba(255, 138, 115, 0.16); border-color: rgba(255, 138, 115, 0.5); color: var(--coral-soft); font-weight: 700; }
+  .mg-date { color: var(--site-muted); margin-left: auto; }
+  .mg-title { margin-top: 7px; font-size: 17px; line-height: 1.65; font-weight: 600; color: #f2fdfa; overflow-wrap: anywhere; }
+  .tide-side { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(14px * var(--site-space, 1)); }
+  .side-stat { display: flex; align-items: center; gap: 18px; padding: calc(16px * var(--site-space, 1)) calc(24px * var(--site-space, 1)); }
+  .side-stat b { font-family: var(--mono); font-weight: 800; font-size: calc(clamp(38px, 3.6vw, 54px) * var(--site-type, 1)); line-height: 1; letter-spacing: -0.04em; color: #fff; min-width: 1.3em; }
+  .side-stat:nth-child(1) b { color: var(--aqua); }
+  .side-stat:nth-child(2) b { color: var(--gold); }
+  .side-stat:nth-child(3) b { color: var(--coral-soft); }
+  .side-stat span { font-size: 16px; font-weight: 600; color: var(--ink-2); line-height: 1.5; }
+
+  /* ══════════════ 终章 / 页脚 ══ */
+  .finale { position: relative; z-index: 1; margin-top: calc(30px * var(--site-space, 1)); padding-block: calc(clamp(56px, 7vw, 96px) * var(--site-space, 1)) calc(34px * var(--site-space, 1)); overflow: hidden; }
+  .finale::before {
+    content: ''; position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: min(1100px, 94vw); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(214, 245, 240, 0.3) 20%, rgba(255, 217, 138, 0.55) 50%, rgba(214, 245, 240, 0.3) 80%, transparent);
+  }
+  .finale::after {
+    content: ''; position: absolute; left: 50%; bottom: -32vw; transform: translateX(-50%); width: 96vw; height: 46vw; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(56, 176, 170, 0.24), transparent 72%); pointer-events: none; z-index: -1;
+  }
+  .finale-in { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .finale-hello { font-size: clamp(24px, 2.6vw, 36px); color: var(--gold); transform: rotate(-3deg); text-shadow: 0 0 24px rgba(255, 217, 138, 0.35); }
+  .finale h2 { margin-top: 12px; max-width: 24em; }
+  .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: calc(28px * var(--site-space, 1)); }
+  .finale-sign { margin-top: 22px; font-size: clamp(40px, 5vw, 68px); line-height: 1.1; color: var(--coral-soft); transform: rotate(-2.5deg); text-shadow: 0 3px 26px rgba(255, 138, 115, 0.35); }
+  .scope { margin-top: 26px; max-width: 66ch; font-size: 13.5px; line-height: 1.8; color: var(--site-muted); }
+  .scope code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: rgba(214, 245, 240, 0.08); padding: 1px 6px; border-radius: 6px; }
+  .colophon { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); width: min(560px, 100%); font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.18em; color: rgba(169, 209, 204, 0.75); text-transform: uppercase; }
+  .noscript-note { position: relative; z-index: 1; margin: 0 auto; max-width: 720px; padding: 16px 20px; border-radius: 14px; background: rgba(255, 138, 115, 0.14); border: 1px solid rgba(255, 138, 115, 0.4); font-size: 15px; text-align: center; }
+
+  /* ══════════════ 响应式 ══ */
+  @media (max-width: 1080px) {
+    .hud-nav { display: none; }
+  }
+  @media (max-width: 980px) {
+    .hero { min-height: 0; padding-top: calc(30px * var(--site-space, 1)); }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+    .hero::before { display: none; }
+    .hero .h1-sign { margin-left: 0; }
+    .tank { height: clamp(380px, 62vw, 500px); }
+    .recipe-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dirs" "hours" "files"; }
+    .bars { gap: 12px; }
+    .tide-grid { grid-template-columns: minmax(0, 1fr); }
+    .tide-side { grid-template-rows: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .side-stat { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+  @media (max-width: 860px) {
+    .ledger { grid-template-columns: minmax(0, 1fr); }
+    .ledger-main { border-right: 0; border-bottom: 1px solid var(--line); }
+    .works-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wt:nth-child(3) { border-left: 0; }
+    .wt:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 760px) {
+    .hud-brand-t small { display: none; }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .lead { font-size: 17px; }
+    .sec-sub { font-size: 16px; }
+    .kicker { font-size: 11px; letter-spacing: 0.08em; gap: 7px; }
+    .k-no { min-width: 26px; height: 20px; font-size: 10.5px; padding: 0 5px; }
+    .back { padding: 0 13px 0 10px; font-size: 13.5px; }
+    .hud-brand { margin-left: 0; }
+    .hud-icon { width: 28px; height: 28px; border-radius: 9px; }
+    .hud-brand-t b { font-size: 13px; letter-spacing: 0.08em; }
+    .stamp { width: 60px; height: 60px; font-size: 13px; right: 14px; top: 14px; }
+    .l-bigs { gap: 16px; }
+    .lrow { flex-direction: column; gap: 2px; }
+    .lrow dd { text-align: left; }
+    .pr { grid-template-columns: minmax(0, 1fr) auto; padding: 16px 4px; }
+    .pr-rank { display: none; }
+    .pr-title { font-size: 16.5px; }
+    .pr-nums b { font-size: 13.5px; }
+    .pr-list { padding-inline: 8px; }
+    .works-note { margin-inline: 8px; }
+    .works-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .eaves { padding: 80px 12px 20px; }
+    .eaves-tag { top: 14px; right: 14px; font-size: 11px; }
+    .roof-tiles { left: 2px; right: 2px; }
+    .input-box { padding: 12px 10px 12px 14px; gap: 8px; min-height: 74px; }
+    .input-text { font-size: 15px; }
+    .input-send { width: 36px; height: 36px; border-radius: 12px; font-size: 17px; }
+    .months { gap: 4px; padding-inline: 0; }
+    .month { padding: 8px 2px 10px; gap: 8px; }
+    .m-read { flex-direction: column; align-items: center; gap: 0; }
+    .m-read b { font-size: 24px; }
+    .m-read small { font-size: 11.5px; }
+    .m-jar { height: 128px; width: min(100%, 64px); }
+    .m-name { font-size: 11px; letter-spacing: 0.06em; }
+    .hour-chart { height: 124px; gap: 2px; }
+    .h-lab { font-size: 9.5px; }
+    .bar-row { grid-template-columns: minmax(80px, 8em) minmax(0, 1fr) 30px; gap: 8px; }
+    .bar-lab { font-size: 12px; }
+    .tide-side { grid-template-columns: minmax(0, 1fr); }
+    .side-stat { flex-direction: row; align-items: center; gap: 16px; }
+    .mg-date { margin-left: 0; flex-basis: 100%; }
+    .tank-fact { top: 58px; max-width: 90%; padding: 11px 14px 12px; }
+    .tank-fact .fact-t { font-size: 14.5px; }
+    .tank-hint { font-size: 11.5px; bottom: 12px; }
+    .tank-tag { top: 14px; left: 14px; font-size: 11px; }
+    .colophon { letter-spacing: 0.1em; }
+  }
+  @media (max-width: 380px) {
+    .pair { gap: 14px; }
+    .pair-n { font-size: 42px; }
+    .back span:last-child { letter-spacing: 0; }
+    .hero-cta .btn { padding: 0 18px; font-size: 14.5px; }
+    .profile-chip { padding-right: 12px; }
+    .profile-chip small { font-size: 12px; }
+  }
+
+  /* ══════════════ 减少动效 ══ */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+    }
+    .js .reveal { opacity: 1 !important; transform: none !important; }
+    .js .eaves:not(.in) .m-liquid { height: var(--fill) !important; }
+    .glass::before { display: none; }
+    .tank:hover { transform: none; }
+    .pr:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<!-- 深水固定背景：水光、光柱、颗粒、暗角 -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-base"></div>
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+  <div class="bg-glow g3"></div>
+  <div class="bg-rays"></div>
+  <div class="bg-vig"></div>
+  <div class="bg-grain"></div>
+</div>
+
+<!-- ══════════ 顶部 HUD ══════════ -->
+<header class="hud" id="hud">
+  <div class="hud-in">
+    <a class="back" href="../index.html" aria-label="返回贡献者合影">
+      <span class="back-arrow" aria-hidden="true">←</span><span>返回贡献者合影</span>
+    </a>
+    <div class="hud-brand">
+      <img class="hud-icon" src="../assets/icon.png" alt="" width="32" height="32" decoding="async">
+      <div class="hud-brand-t">
+        <b>万星同行</b>
+        <small>DSH WALLPAPER ENGINE · 10K ★ · MAINTAINER NO.04</small>
+      </div>
+    </div>
+    <nav class="hud-nav" aria-label="页内章节">
+      <a href="#numbers">铭牌</a>
+      <a href="#eaves">屋檐</a>
+      <a href="#works">手作</a>
+      <a href="#recipe">配方</a>
+      <a href="#tide">潮汐</a>
+    </nav>
+  </div>
+  <div class="hud-progress" id="hudProgress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+
+  <!-- ══════════ HERO：玻璃鱼缸 ══════════ -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker"><span class="k-dot" aria-hidden="true"></span>MAINTAINER NO.04<span aria-hidden="true">·</span>玻璃水族馆 / 像素桌宠</p>
+        <h1 id="heroTitle">
+          <span class="h1-a">把玻璃擦亮，</span>
+          <span class="h1-b">把桌宠养大。</span>
+          <span class="h1-sign"><span class="tilde" aria-hidden="true">~ </span>Fish-under-sea<svg class="h1-swash" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8 C 42 2, 78 11, 114 6 S 188 2, 237 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+        </h1>
+        <p class="lead">他是 DSH 的<b>玻璃与桌宠翻新者</b>：把侧栏、外观面板和设置页重做成四态玻璃，又把一只像素灵宠养在输入框的屋檐上。从 <b data-bind="d-first">···</b> 的第一笔提交，到 12 月的 <b data-bind="e-dec-lead">···</b> 次冲刺，鱼缸里的水一直是亮的。</p>
+
+        <div class="pair">
+          <div class="pair-i">
+            <span class="pair-n" id="heroGh" data-bind="hero-gh">···</span>
+            <span class="pair-l">GitHub 贡献</span>
+            <span class="pair-s">Contributors 口径</span>
+          </div>
+          <span class="pair-div" aria-hidden="true"></span>
+          <div class="pair-i">
+            <span class="pair-n" id="heroGit" data-bind="hero-git">···</span>
+            <span class="pair-l">本地提交</span>
+            <span class="pair-s" data-bind="hero-git-sub">···</span>
+          </div>
+        </div>
+        <p class="pair-note">两个口径，记的都是 <b data-bind="d-from">···</b> → <b data-bind="d-to">···</b> 这一段航程。</p>
+
+        <div class="hero-cta">
+          <button class="btn btn-accent" id="knockBtn" type="button">敲敲鱼缸</button>
+          <a class="btn btn-ghost" href="#numbers">潜入数字 <span aria-hidden="true">↓</span></a>
+        </div>
+
+        <div class="profile-chip glass">
+          <span class="porthole"><img id="avatar" src="../assets/avatars/Fish-under-sea.jpg" alt="Fish-under-sea 的 GitHub 头像" width="48" height="48" decoding="async"></span>
+          <div>
+            <b>@Fish-under-sea</b>
+            <small><b data-bind="p-joined">···</b> 加入 GitHub · <b data-bind="p-repos">···</b> 个公开仓库 · <b data-bind="p-followers">···</b> 位关注者</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-tank" id="heroTank">
+        <button class="tank" id="tank" type="button" aria-label="敲敲鱼缸，让大肥鱼吐出一个数字泡泡" aria-describedby="tankHint">
+          <span class="tank-water" aria-hidden="true">
+            <i class="shaft"></i>
+            <i class="caustic c1"></i><i class="caustic c2"></i><i class="caustic c3"></i>
+            <i class="surface"></i>
+          </span>
+          <canvas id="tankFx" aria-hidden="true"></canvas>
+          <span class="tank-sheen" aria-hidden="true"></span>
+          <span class="tank-rim" aria-hidden="true"></span>
+          <span class="tank-tag" aria-hidden="true"><i class="live-dot"></i>TANK 01 · 大肥鱼</span>
+          <span class="tank-hint" id="tankHint">正在注水…</span>
+        </button>
+        <div class="tank-fact" id="tankFact" role="status" aria-live="polite">
+          <span class="fact-k" id="tankFactNo"></span>
+          <span class="fact-t" id="tankFactText"></span>
+        </div>
+        <div class="tank-err" id="tankErr" role="alert">
+          <h2>数据没能浮出水面</h2>
+          <p>读取 <code>assets/data/fish-under-sea.json</code> 失败，数字与图表暂时缺席。大肥鱼还在，只是饿着。</p>
+          <div class="err-actions">
+            <button class="btn btn-accent" id="retryBtn" type="button">再试一次</button>
+            <a class="btn btn-ghost" href="../index.html">← 返回贡献者合影</a>
+          </div>
+        </div>
+        <ul class="tank-meta" aria-label="代表工作关键词">
+          <li><svg class="px" viewBox="0 0 5 5" aria-hidden="true"><path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/></svg>四态玻璃</li>
+          <li><svg class="px" viewBox="0 0 5 5" aria-hidden="true"><path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/></svg>像素灵宠</li>
+          <li><svg class="px" viewBox="0 0 5 5" aria-hidden="true"><path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/></svg>Prismux 重做</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 01 鱼缸铭牌：对账 ══════════ -->
+  <section class="sec" id="numbers" aria-labelledby="h-numbers">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="kicker"><span class="k-no">01</span>鱼缸铭牌 · SPECIMEN LABEL</p>
+        <h2 id="h-numbers">先对账：<em data-bind="h-gh">···</em> 次贡献，<em data-bind="h-git">···</em> 次提交</h2>
+        <p class="sec-sub">GitHub 贡献图记下 <b data-bind="s-gh">···</b> 次贡献；本地 git 快照里是 <b data-bind="s-git">···</b> 次提交，其中 <b data-bind="s-mrg">···</b> 次是合并提交，分布在 <b data-bind="s-days">···</b> 个活跃日。两个数字口径不同，所以不一样大——它们记的是同一个人、同一段 10 月到 12 月的航程。</p>
+      </header>
+
+      <div class="ledger glass reveal">
+        <div class="ledger-main">
+          <p class="l-k">双口径 · 主数字</p>
+          <div class="l-bigs">
+            <div class="big">
+              <span class="big-n" id="nGh" data-bind="n-gh">···</span>
+              <span class="big-l">GitHub 贡献</span>
+              <span class="big-s">GitHub Contributors 口径</span>
+            </div>
+            <span class="l-bigdiv" aria-hidden="true"></span>
+            <div class="big">
+              <span class="big-n" id="nGit" data-bind="n-git">···</span>
+              <span class="big-l">本地提交</span>
+              <span class="big-s" data-bind="n-git-sub">···</span>
+            </div>
+          </div>
+          <p class="l-note">GitHub 贡献图按默认分支统计；本地 git 是仓库全量快照，合并提交也算在其内，所以两个数字不一样大。</p>
+          <span class="stamp" aria-hidden="true"><span>对账<br>无误</span></span>
+        </div>
+        <dl class="ledger-list">
+          <div class="lrow">
+            <dt>提出 PR</dt>
+            <dd><b data-bind="l-prs">···</b><span data-bind="l-prs-sub">···</span></dd>
+          </div>
+          <div class="lrow">
+            <dt>合并 PR 体量</dt>
+            <dd><b data-bind="l-mass">···</b><span data-bind="l-mass-sub">···</span></dd>
+          </div>
+          <div class="lrow">
+            <dt>GitHub 周统计</dt>
+            <dd><b data-bind="l-weeks">···</b><span data-bind="l-weeks-sub">···</span></dd>
+          </div>
+          <div class="lrow">
+            <dt>活跃日</dt>
+            <dd><b data-bind="l-act">···</b><span data-bind="l-act-sub">···</span></dd>
+          </div>
+          <div class="lrow">
+            <dt>评审与 Issue</dt>
+            <dd><b data-bind="l-rev">···</b><span data-bind="l-rev-sub">···</span></dd>
+          </div>
+          <div class="lrow">
+            <dt>经手合并</dt>
+            <dd><b data-bind="l-mrg">···</b><span data-bind="l-mrg-sub">···</span></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 02 十二月的屋檐 ══════════ -->
+  <section class="sec" id="eaves" aria-labelledby="h-eaves">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="kicker"><span class="k-no">02</span>月度节律 · EAVES CAM</p>
+        <h2 id="h-eaves">十二月，鱼在<span class="nw">屋檐</span>上走了 <em data-bind="e-dec">···</em> 步</h2>
+        <p class="sec-sub">月度节律是 <b data-bind="e-oct">···</b> → <b data-bind="e-nov">···</b> → <b data-bind="e-dec2">···</b>：12 月一个月的提交，就占了本地提交的 <b data-bind="e-share">···</b>。选一个月，大肥鱼会沿着输入框的屋檐走到它上方，输入框里也会打出那个月的注脚。</p>
+      </header>
+
+      <div class="eaves glass reveal" id="eavesStage">
+        <span class="eaves-tag" aria-hidden="true">12 月 · 偶有飘雪</span>
+        <canvas id="eavesFx" aria-hidden="true"></canvas>
+        <div class="roof-input" id="roofInput">
+          <span class="roof-tiles" aria-hidden="true"></span>
+          <div class="input-box">
+            <span class="input-ic" aria-hidden="true">&gt;</span>
+            <span class="input-text" id="eavesText" aria-hidden="true"></span>
+            <span class="input-send" aria-hidden="true">↑</span>
+          </div>
+          <span class="sr-only" id="eavesLive" role="status" aria-live="polite"></span>
+        </div>
+        <div class="months" id="months" role="group" aria-label="按月提交数，点击切换观察月份"></div>
+        <p class="eaves-foot">
+          <span><b>读法</b>：玻璃水位 = 当月提交数 ÷ 月峰值（<b data-bind="e-max">···</b>）；占比 = 当月 ÷ 本地提交总数（<b data-bind="e-total">···</b>）。</span>
+          <span>活跃日 <b data-bind="e-days">···</b> 天 · 数据来自本地 git 快照</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 玻璃手作：PR 账本 ══════════ -->
+  <section class="sec" id="works" aria-labelledby="h-works">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="kicker"><span class="k-no">03</span>玻璃手作 · PR LEDGER</p>
+        <h2 id="h-works"><em data-bind="w-authored">···</em> 个 PR，<span class="nw">一片片</span>换上去的玻璃</h2>
+        <p class="sec-sub">提出 <b data-bind="w-authored2">···</b> 个 PR，其中 <b data-bind="w-merged">···</b> 个合入（<b data-bind="w-rate">···</b>）；合并 PR 合计 <b data-bind="w-add">···</b> / <b data-bind="w-del">···</b> 行，动过 <b data-bind="w-files">···</b> 个文件。下面 <b data-bind="w-topn">···</b> 个是增删行数最多的代表 PR，占合并新增行的 <b data-bind="w-share">···</b>。</p>
+      </header>
+
+      <div class="works glass reveal">
+        <div class="works-top">
+          <div class="wt"><span>提出 PR</span><b data-bind="wt-authored">···</b></div>
+          <div class="wt"><span>合入</span><b data-bind="wt-merged">···</b><i data-bind="wt-rate">···</i></div>
+          <div class="wt"><span>合并增删</span><b class="add" data-bind="wt-add">···</b><b class="del" data-bind="wt-del">···</b></div>
+          <div class="wt"><span>改动文件</span><b data-bind="wt-files">···</b></div>
+        </div>
+        <ol class="pr-list" id="prList" aria-label="增删行数最多的 8 个代表 PR"></ol>
+        <p class="works-note">条形长度 = 该 PR 增删总行数 ÷ 列表最大者（<b data-bind="w-max">···</b>）；净增 <b data-bind="w-net">···</b> 行。PR 时间跨度 <b data-bind="w-span">···</b>；未合并关闭 <b data-bind="w-closed">···</b> 个。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 04 玻璃配方 ══════════ -->
+  <section class="sec" id="recipe" aria-labelledby="h-recipe">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="kicker"><span class="k-no">04</span>玻璃配方 · RECIPE</p>
+        <h2 id="h-recipe">玻璃、测试、文档：<span class="h2-accent">一份配方表</span></h2>
+        <p class="sec-sub">翻新不是只改一个文件：<b data-bind="r-dirs-total">···</b> 次目录足迹里，<span class="lit">src</span> 与 <span class="lit">test</span> 几乎并驾齐驱，<span class="lit">packages/glass</span> 单独成缸；傍晚到深夜是水位最高的时段。</p>
+      </header>
+
+      <div class="recipe-grid">
+        <div class="panel glass dirs reveal">
+          <h3 class="p-title">目录指纹 <small>每提交每目录计一次 · 共 <span data-bind="r-dirs-total2">···</span> 次</small></h3>
+          <ul class="bars" id="dirList" aria-label="按目录聚合的提交足迹"></ul>
+          <p class="panel-note" id="dirRest"></p>
+        </div>
+
+        <div class="panel glass hours reveal">
+          <h3 class="p-title">潮汐钟 <small>24 小时提交分布 · 合计 <span data-bind="r-hours-total">···</span> 次</small></h3>
+          <div class="hour-chart" id="hourChart" role="img" aria-label="24 小时提交分布柱状图"></div>
+          <div class="hour-legend" aria-hidden="true">
+            <span><i class="lg-a"></i>普通时段</span>
+            <span><i class="lg-c"></i>峰值与 18–23 点晚潮</span>
+          </div>
+          <p class="panel-note">峰值在 <b data-bind="r-peak-h">···</b> 点（<b data-bind="r-peak-v">···</b> 次）；18–23 点合计 <b data-bind="r-evening">···</b> 次，占 <b data-bind="r-evening-p">···</b>；0 点还有 <b data-bind="r-midnight">···</b> 次才收工。</p>
+        </div>
+
+        <div class="panel glass files reveal">
+          <h3 class="p-title">被翻新最多的玻璃 <small>被提交改动次数最多的文件 · Top <span data-bind="r-top-n">···</span></small></h3>
+          <ol class="file-list" id="fileList" aria-label="被提交改动次数最多的文件"></ol>
+        </div>
+      </div>
+
+      <div class="ext-strip glass reveal">
+        <h3>文件足迹 <small>· 按扩展名</small></h3>
+        <div class="ext-list" id="extList" aria-label="按扩展名统计的改动次数"></div>
+        <p class="ext-note">共 <b data-bind="r-ext-total">···</b> 次扩展名计数；原数据里带引号碎片的同名项已合并入对应扩展名（<b>webm</b>、<b>png</b> 各有一处并入）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 05 潮汐之外 ══════════ -->
+  <section class="sec" id="tide" aria-labelledby="h-tide">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="kicker"><span class="k-no">05</span>潮汐之外 · TIDE LOG</p>
+        <h2 id="h-tide">也替别人掌灯</h2>
+        <p class="sec-sub">除了写自己的 PR，他还评审了 <b data-bind="t-reviews">···</b> 个 PR、开了 <b data-bind="t-issues">···</b> 个 issue，并经手合并了 <b data-bind="t-merges">···</b> 个 PR。</p>
+      </header>
+
+      <div class="tide-grid">
+        <div class="panel glass merges reveal">
+          <h3 class="p-title">经手合并的 PR <small data-bind="t-m-sub">···</small></h3>
+          <ol class="mg-list" id="mergeList"></ol>
+        </div>
+        <div class="tide-side">
+          <div class="side-stat glass reveal"><b data-bind="t-reviews2">···</b><span>评审过的 PR</span></div>
+          <div class="side-stat glass reveal"><b data-bind="t-issues2">···</b><span>提出的 Issue</span></div>
+          <div class="side-stat glass reveal"><b data-bind="t-merges2">···</b><span>经手合并的 PR</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════ 终章 / 页脚 ══════════ -->
+<footer class="finale" aria-labelledby="h-finale">
+  <div class="wrap finale-in">
+    <p class="finale-hello hand" aria-hidden="true">Hello, 10K!</p>
+    <h2 id="h-finale">一万颗星里，有他擦亮的一块玻璃，<br>和一只他养大的桌宠。</h2>
+    <div class="finale-actions">
+      <a class="btn btn-accent" href="https://github.com/Fish-under-sea" target="_blank" rel="noopener">去 GitHub 看 @Fish-under-sea <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-ghost" href="../index.html">← 返回贡献者合影</a>
+    </div>
+    <p class="finale-sign hand" aria-hidden="true">Fish-under-sea</p>
+    <p class="scope">数据口径：GitHub Contributors / PR / 本地 git 快照 2026-12-16。本页所有数字均由 <code>assets/data/fish-under-sea.json</code> 实时读取与换算（求和、取最大、百分比），未作手工改写。</p>
+    <p class="colophon">DSH WALLPAPER ENGINE · 10,000 ★ · 万星同行 · MAINTAINER NO.04</p>
+  </div>
+</footer>
+
+<noscript>
+  <p class="noscript-note">本页的数字、图表与像素桌宠由 JavaScript 读取 <code>assets/data/fish-under-sea.json</code> 后渲染，请启用 JavaScript 查看完整内容。</p>
+</noscript>
+
+<script type="module">
+/* ══
+   玻璃水族馆 · 像素桌宠 — 页面脚本
+   - 所有数字来自 ../assets/data/fish-under-sea.json（仅做求和 / 取最大 / 百分比）
+   - Canvas 2D：鱼缸（气泡 + 像素大肥鱼）与屋檐（走路桌宠 + 飘雪）
+   - devicePixelRatio 封顶 2；页面隐藏 / 画布离屏时暂停 rAF；尊重 prefers-reduced-motion
+   ══ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const root = document.documentElement;
+const DATA_URL = '../assets/data/fish-under-sea.json';
+
+const fmt = (n) => Math.round(Number(n)).toLocaleString('en-US');
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pad2 = (n) => String(n).padStart(2, '0');
+
+const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mqReduce.matches;
+
+root.classList.add('js', 'loading');
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/* ── HUD 进度条 ── */
+const hudProgress = $('#hudProgress');
+let scrollQueued = false;
+function syncProgress() {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => {
+    scrollQueued = false;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const p = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
+    if (hudProgress) hudProgress.style.transform = `scaleX(${p.toFixed(4)})`;
+  });
+}
+window.addEventListener('scroll', syncProgress, { passive: true });
+window.addEventListener('resize', syncProgress, { passive: true });
+
+/* ── 像素大肥鱼 ── */
+const FISH_PAL = {
+  o: '#0a2730', m: '#7fdcc4', d: '#4db7a4', l: '#c9f6ea', c: '#ff8f79', r: '#d9604c',
+  w: '#ffffff', k: '#0a2730', p: '#ffb3a1', g: '#ffd98a', G: '#ffe9b8'
+};
+const FISH_A = [
+  '.................g.........',
+  '................gGg........',
+  '...............gGGGg.......',
+  '................gGg........',
+  '.........c.......g.........',
+  '........cccoooooo..........',
+  '....c...occmmmmmmmo........',
+  '....cc.oddmmmmmmmmmmo......',
+  '..crccommmmmmmmmmwkmmo.....',
+  '.ccrcommmmmmmmmmmwkmmmo....',
+  'crrrcommmmmmmmmmmmmmmoc....',
+  '.ccrcommmmmmmmmmppmmmor....',
+  '..crccomllllllllllmmmo.....',
+  '...cr...ommlllllllmo.......',
+  '....c......ollllo..........'
+];
+const FISH_B = [
+  '.................g.........',
+  '................gGg........',
+  '...............gGGGg.......',
+  '................gGg........',
+  '....c....c.......g.........',
+  '...cc...cccoooooo..........',
+  '..ccr...occmmmmmmmo........',
+  '..crc..oddmmmmmmmmmmo......',
+  '..crccommmmmmmmmmwkmmo.....',
+  '...crommmmmmmmmmmwkmmmo....',
+  'crrrcommmmmmmmmmmmmmmoc....',
+  '.ccrcommmmmmmmmmppmmmor....',
+  '..crccomllllllllllmmmo.....',
+  '...cr...ommlllllllmo.......',
+  '....c......ollllo..........'
+];
+const FISH_BLINK = [[17, 8, 'm'], [18, 8, 'm'], [17, 9, 'k'], [18, 9, 'k']];
+const FISH_W = 27, FISH_H = 15;
+
+function makeSprite(rows, u, blink) {
+  const c = document.createElement('canvas');
+  c.width = FISH_W * u; c.height = FISH_H * u;
+  const x = c.getContext('2d');
+  const grid = rows.map((r) => r.split(''));
+  if (blink) for (const [cx, cy, ch] of FISH_BLINK) grid[cy][cx] = ch;
+  for (let j = 0; j < FISH_H; j++) {
+    for (let i = 0; i < FISH_W; i++) {
+      const ch = grid[j][i];
+      if (ch === '.') continue;
+      x.fillStyle = FISH_PAL[ch] || '#ffffff';
+      x.fillRect(i * u, j * u, u, u);
+    }
+  }
+  return c;
+}
+
+function fitCanvas(canvas) {
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  return { ctx, w, h };
+}
+
+/* ── 鱼缸场景 ── */
+function createTankScene(canvas, factEl, factNoEl, factTextEl) {
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, u = 5, sandTop = 0, surfaceY = 10;
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  let sprA = null, sprB = null, sprBlink = null, fishW = 0, fishH = 0;
+  let S = null, facts = [], visible = false, started = false;
+  let time = 0, factIdx = -1, factTimer = 0, ventT = 0, last = 0;
+  const fish = { x: 0, y: 0, tx: 0, ty: 0, dir: 1, knock: 0, nextWander: 1.4, blinkAt: 2.4, blinkUntil: 0, nextBub: 1.2 };
+  const bubbles = [], rings = [], sparks = [];
+  const sandPat = [5, 6, 6, 5, 4, 5, 6, 6, 5, 4, 4, 5, 6, 5, 5, 4, 5, 6, 5, 4];
+  const weeds = [{ f: 0.08, h: 7, ph: 0.0 }, { f: 0.16, h: 5, ph: 1.7 }, { f: 0.875, h: 8, ph: 0.8 }, { f: 0.94, h: 4, ph: 2.4 }];
+  const starPat = ['..c..', '.cCc.', 'cCCcc', '.cCc.', '..c..'];
+  const duneH = (c) => sandPat[((c % sandPat.length) + sandPat.length) % sandPat.length];
+
+  function resize() {
+    const f = fitCanvas(canvas);
+    ctx.imageSmoothingEnabled = false;
+    W = f.w; H = f.h;
+    u = clamp(Math.round(W / 86), 3, 6);
+    sprA = makeSprite(FISH_A, u, false);
+    sprB = makeSprite(FISH_B, u, false);
+    sprBlink = makeSprite(FISH_A, u, true);
+    fishW = FISH_W * u; fishH = FISH_H * u;
+    sandTop = H - u * 6;
+    surfaceY = 12;
+    minX = Math.round(W * 0.045); maxX = W - fishW - Math.round(W * 0.035);
+    minY = Math.round(H * 0.27); maxY = Math.max(minY + 4, sandTop - fishH + u * 2);
+    if (!fish.x) { fish.x = W * 0.38; fish.y = H * 0.46; fish.tx = fish.x; fish.ty = fish.y; }
+    fish.x = clamp(fish.x, minX, maxX); fish.y = clamp(fish.y, minY, maxY);
+    fish.tx = clamp(fish.tx, minX, maxX); fish.ty = clamp(fish.ty, minY, maxY);
+    if (S) draw(time);
+  }
+
+  function drawWeeds(t) {
+    for (const wd of weeds) {
+      const bx = Math.round((wd.f * W) / u) * u;
+      const baseY = H - 4 * u;
+      for (let l = 0; l < wd.h; l++) {
+        const sway = reduced ? 0 : Math.sin(t * 1.25 + wd.ph + l * 0.55) * (l / wd.h) * 1.7;
+        const x = bx + Math.round(sway) * u;
+        const y = baseY - (l + 1) * u;
+        ctx.fillStyle = l === wd.h - 1 ? '#72dcc2' : (l % 2 ? '#2f9c88' : '#3fb5a0');
+        ctx.fillRect(x, y, u, u);
+        if (l % 2 === 1 && l < wd.h - 1) {
+          ctx.fillStyle = '#57c7ac';
+          ctx.fillRect(x + (l % 4 === 1 ? u : -u), y, u, u);
+        }
+      }
+    }
+  }
+
+  function drawBed() {
+    const cols = Math.ceil(W / u);
+    for (let c = 0; c < cols; c++) {
+      const bh = duneH(c);
+      for (let k = 0; k < bh; k++) {
+        const y = H - (k + 1) * u;
+        ctx.fillStyle = k === bh - 1 ? '#f7ebcd' : (k === 0 ? '#b9a983' : (k === bh - 2 ? '#e8dab8' : '#dccda6'));
+        ctx.fillRect(c * u, y, u, u);
+      }
+    }
+    const pebbles = [[0.30, 2, '#b09e78'], [0.345, 1, '#c9b892'], [0.47, 2, '#8fbfae'], [0.52, 1, '#b09e78'], [0.63, 2, '#c9b892'], [0.9, 1, '#8fbfae']];
+    for (const [fx, up, col] of pebbles) {
+      const c = Math.round((fx * W) / u);
+      const x = c * u, y = H - (duneH(c) + up) * u;
+      if (y > sandTop - u * 4) { ctx.fillStyle = col; ctx.fillRect(x, y, u * 2, u); }
+    }
+    /* 像素海星 */
+    const sc = Math.round((0.7 * W) / u);
+    const sx = sc * u, sy = H - duneH(sc) * u - 5 * u;    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
+      const ch = starPat[j][i]; if (ch === '.') continue;
+      ctx.fillStyle = ch === 'C' ? '#ffd2c6' : '#ff8f79';
+      ctx.fillRect(sx + i * u, sy + j * u, u, u);
+    }
+  }
+
+  function drawBubble(b) {
+    const r = b.r;
+    if (r < 2.3) { ctx.fillStyle = 'rgba(232,255,249,.82)'; ctx.fillRect(Math.round(b.x), Math.round(b.y), 2, 2); return; }
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.2832);
+    ctx.fillStyle = 'rgba(214,250,244,.1)'; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(232,255,249,.78)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x - r * 0.34, b.y - r * 0.34, Math.max(0.8, r * 0.22), 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+  }
+
+  function drawFish(t) {
+    const blink = t < fish.blinkUntil;
+    const moving = Math.hypot(fish.tx - fish.x, fish.ty - fish.y) > 4 || fish.knock > 0;
+    const frame = Math.floor(t * (moving ? 7.5 : 3.2) + 0.35) % 2;
+    const spr = blink ? sprBlink : (frame ? sprB : sprA);
+    if (!spr) return;
+    const hop = fish.knock > 0 ? -Math.sin((1 - fish.knock / 0.55) * Math.PI) * u * 2.4 : 0;
+    const bob = reduced ? 0 : Math.sin(t * 1.6) * u * 0.35;
+    const ox = Math.round(fish.x), oy = Math.round(fish.y + bob + hop);
+    if (fish.dir < 0) {
+      ctx.save(); ctx.translate(ox + fishW, oy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore();
+    } else {
+      ctx.drawImage(spr, ox, oy);
+    }
+  }
+
+  function draw(t) {
+    if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    drawWeeds(t);
+    drawBed();
+    for (const b of bubbles) drawBubble(b);
+    for (const r of rings) {
+      const k = clamp(r.life / r.dur, 0, 1);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r + k * r.grow * u, 0, 6.2832);
+      ctx.strokeStyle = `rgba(232,255,249,${(0.72 * (1 - k)).toFixed(3)})`;
+      ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    drawFish(t);
+    const pw = Math.max(2, Math.round(u * 0.6));
+    for (const s of sparks) {
+      const a = clamp(s.life / s.max, 0, 1), len = Math.max(2, Math.round(s.sz * a));
+      ctx.fillStyle = `rgba(255,222,156,${(0.95 * a).toFixed(3)})`;
+      const x = Math.round(s.x), y = Math.round(s.y);
+      ctx.fillRect(x - len, y, len * 2 + pw, pw);
+      ctx.fillRect(x, y - len, pw, len * 2 + pw);
+    }
+  }
+
+  function seed() {
+    bubbles.length = 0;
+    const n = reduced ? 8 : 6;
+    for (let i = 0; i < n; i++) {
+      bubbles.push({
+        x: rand(W * 0.08, W * 0.92), y: rand(H * 0.16, H * 0.82), r: rand(1.5, 4),
+        vy: -rand(14, 28), drift: rand(0, 6.28), amp: rand(4, 9), burst: false, life: 9
+      });
+    }
+  }
+
+  function tick(dt) {
+    time += dt;
+    const t = time;
+    if (fish.knock > 0) fish.knock = Math.max(0, fish.knock - dt);
+    if (t > fish.nextWander) {
+      fish.tx = rand(minX + fishW * 0.04, maxX - fishW * 0.02);
+      fish.ty = rand(minY + (maxY - minY) * 0.1, maxY);
+      fish.nextWander = t + rand(2.6, 5.0);
+    }
+    const dx = fish.tx - fish.x, dy = fish.ty - fish.y, dist = Math.hypot(dx, dy);
+    if (dist > 1.5) {
+      const sp = fish.knock > 0 ? 130 : 30;
+      const mv = Math.min(dist, sp * dt);
+      fish.x += (dx / dist) * mv; fish.y += (dy / dist) * mv * 0.75;
+      if (Math.abs(dx) > 0.4) fish.dir = dx > 0 ? 1 : -1;
+    }
+    if (t > fish.blinkAt) { fish.blinkUntil = t + 0.16; fish.blinkAt = t + rand(2.5, 5.4); }
+    if (t > fish.nextBub) {
+      fish.nextBub = t + rand(1.8, 3.6);
+      const mx = fish.x + (fish.dir > 0 ? fishW * 0.84 : fishW * 0.1), my = fish.y + fishH * 0.56;
+      bubbles.push({ x: mx, y: my, r: rand(2.2, 4), vy: -rand(15, 24), drift: rand(0, 6.28), amp: rand(3, 6), burst: false, life: 9 });
+    }
+    ventT -= dt;
+    if (ventT <= 0) {
+      ventT = rand(0.5, 1.0);
+      bubbles.push({ x: rand(W * 0.08, W * 0.92), y: H - u * 2.5, r: rand(1.4, 4.2), vy: -rand(14, 30), drift: rand(0, 6.28), amp: rand(4, 10), burst: false, life: 9 });
+    }
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (b.burst) {
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        b.vx *= 1 - 1.7 * dt; b.vy = b.vy * (1 - 1.7 * dt) - 28 * dt;
+        b.life -= dt;
+        if (b.life <= 0 || b.y < -8) bubbles.splice(i, 1);
+      } else {
+        b.y += b.vy * dt;
+        b.x += Math.sin(t * 1.9 + b.drift) * b.amp * dt;
+        if (b.y < surfaceY + b.r) {
+          rings.push({ x: b.x, y: surfaceY + 2, r: b.r, life: 0, dur: 0.36, grow: 2.4 });
+          bubbles.splice(i, 1);
+        }
+      }
+    }
+    if (bubbles.length > 96) bubbles.splice(0, bubbles.length - 96);
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].life += dt; if (rings[i].life >= rings[i].dur) rings.splice(i, 1); }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vx *= 1 - 2 * dt; s.vy = s.vy * (1 - 2 * dt) + 26 * dt;
+      s.life -= dt;
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+    draw(t);
+  }
+
+  function cycleFact() {
+    if (!facts.length) return;
+    factIdx = (factIdx + 1) % facts.length;
+    if (factNoEl) factNoEl.textContent = `泡泡 ${factIdx + 1} / ${facts.length}`;
+    if (factTextEl) factTextEl.textContent = facts[factIdx];
+    factEl.classList.remove('show');
+    void factEl.offsetWidth;
+    factEl.classList.add('show');
+    clearTimeout(factTimer);
+    factTimer = setTimeout(() => factEl.classList.remove('show'), 5200);
+  }
+
+  function knock(px, py) {
+    if (!S) return;
+    const bx = px == null ? W * 0.5 : clamp(px, 10, W - 10);
+    const by = py == null ? H * 0.44 : clamp(py, 10, H - 10);
+    if (!reduced) {
+      fish.knock = 0.55;
+      fish.tx = clamp(fish.x + rand(-0.2, 0.2) * W + (bx - fish.x - fishW / 2) * 0.3, minX, maxX);
+      fish.ty = clamp(fish.y + rand(-0.16, 0.16) * H + (by - fish.y - fishH / 2) * 0.22, minY, maxY);
+      fish.nextWander = time + 2.2;
+      rings.push({ x: bx, y: by, r: u * 1.1, life: 0, dur: 0.72, grow: 4.6 });
+      const n = 11;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832 + rand(-0.3, 0.3), sp = rand(26, 88);
+        bubbles.push({ x: bx, y: by, r: rand(1.6, 4.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 8, burst: true, life: rand(0.8, 1.7) });
+      }
+      const sx = fish.x + (fish.dir > 0 ? u * 17 : fishW - u * 17), sy = fish.y - u * 1.4;
+      for (let i = 0; i < 8; i++) {
+        const a = rand(0, 6.2832), sp = rand(28, 74);
+        sparks.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24, sz: rand(u * 0.7, u * 1.3), life: rand(0.45, 0.9), max: 0.9 });
+      }
+    } else {
+      rings.push({ x: bx, y: by, r: u * 1.1, life: 0, dur: 1, grow: 4.2 });
+      draw(time);
+    }
+    cycleFact();
+  }
+
+  function start(data, factList) {
+    S = data; facts = factList || [];
+    resize();
+    seed();
+    started = true;
+    draw(time);
+  }
+
+  function drawStatic() { draw(0); }
+
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    for (const e of es) visible = e.isIntersecting;
+  }, { rootMargin: '120px 0px' }) : null;
+  if (io) io.observe(canvas); else visible = true;
+
+  return {
+    resize, start, knock, drawStatic, tick,
+    destroy() { if (io) io.disconnect(); clearTimeout(factTimer); if (factEl) factEl.classList.remove('show'); },
+    get ready() { return started; },
+    get visible() { return visible && !document.hidden; }
+  };
+}
+
+/* ── 屋檐场景 ── */
+function createEavesScene(canvas, stage, roofEl, textEl, liveEl, monthsWrap) {
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, u = 3, ridgeY = 48, petW = 0, petH = 0;
+  let sprA = null, sprB = null, sprBlink = null;
+  let S = null, btns = [], centers = [], visible = false, entered = false, started = false;
+  let time = 0, idx = 0, autoT = 0, pauseUntil = 0, typeTimer = 0;
+  const pet = { x: 0, tx: 0, dir: 1, walking: false, jump: 0, blinkAt: 2.6, blinkUntil: 0 };
+  const flakes = [], stars = [], sparks = [];
+
+  function measure() {
+    const f = fitCanvas(canvas);
+    ctx.imageSmoothingEnabled = false;
+    W = f.w; H = f.h;
+    const sr = stage.getBoundingClientRect(), rr = roofEl.getBoundingClientRect();
+    u = clamp(Math.round(W / 235), 2, 4);
+    sprA = makeSprite(FISH_A, u, false);
+    sprB = makeSprite(FISH_B, u, false);
+    sprBlink = makeSprite(FISH_A, u, true);
+    petW = FISH_W * u; petH = FISH_H * u;
+    ridgeY = Math.round(rr.top - sr.top + Math.min(7, u * 2));
+    centers = btns.map((b) => {
+      const r = b.getBoundingClientRect();
+      return Math.round(r.left - sr.left + r.width / 2);
+    });
+    if (centers[idx] != null) pet.tx = clamp(centers[idx] - petW / 2, 4, Math.max(4, W - petW - 4));
+    if (!started) { pet.x = pet.tx; started = true; }
+    pet.x = clamp(pet.x, 4, Math.max(4, W - petW - 4));
+    if (!flakes.length) seedSky();
+    if (S) draw(time);
+  }
+
+  function seedSky() {
+    flakes.length = 0; stars.length = 0;
+    for (let i = 0; i < 22; i++) {
+      flakes.push({ x: rand(0, Math.max(W, 320)), y: rand(0, Math.max(H, 300)), sp: rand(9, 22), amp: rand(5, 16), ph: rand(0, 6.28), big: Math.random() < 0.3 });
+    }
+    for (let i = 0; i < 3; i++) {
+      stars.push({ x: rand(W * 0.1, W * 0.9), y: rand(0, Math.max(H, 300) * 0.8), sp: rand(5, 10), amp: rand(6, 14), ph: rand(0, 6.28) });
+    }
+  }
+
+  function drawSky(t) {
+    const H0 = Math.max(H, 1);
+    for (const s of stars) {
+      const x = Math.round(s.x + Math.sin(t * 0.7 + s.ph) * s.amp), y = Math.round(s.y);
+      ctx.fillStyle = 'rgba(255,220,150,.85)';
+      ctx.fillRect(x - 3, y, 7, 1.5); ctx.fillRect(x, y - 3, 1.5, 7);
+    }
+    for (const fl of flakes) {
+      const x = fl.x + Math.sin(t * 0.75 + fl.ph) * fl.amp;
+      const sz = fl.big ? 3 : 2;
+      ctx.fillStyle = fl.big ? 'rgba(240,255,252,.82)' : 'rgba(226,250,246,.6)';
+      ctx.fillRect(Math.round(x), Math.round(fl.y), sz, sz);
+      if (fl.big) { ctx.fillStyle = 'rgba(240,255,252,.5)'; ctx.fillRect(Math.round(x) - 1, Math.round(fl.y) + 1, sz + 2, 1); }
+    }
+    if (H0 < 20) return;
+  }
+
+  function drawPet(t) {
+    if (!sprA) return;
+    const moving = Math.abs(pet.tx - pet.x) > 1;
+    const blink = t < pet.blinkUntil;
+    const frame = Math.floor(t * (moving ? 8 : 2.5) + 0.2) % 2;
+    const spr = blink ? sprBlink : (frame ? sprB : sprA);
+    let hop = 0;
+    if (!reduced) {
+      hop = moving ? Math.abs(Math.sin(t * 9.5)) * u * 1.15 : (Math.sin(t * 2.1) * 0.5 + 0.5) * u * 0.4;
+      if (pet.jump > 0) hop += Math.sin((1 - pet.jump / 0.4) * Math.PI) * u * 2.6;
+    }
+    const ox = Math.round(pet.x), oy = Math.round(ridgeY + u - petH - hop);
+    /* 屋檐上的小影子 */
+    const sw = Math.max(6, petW * 0.26 * (1 - Math.min(0.6, hop / (u * 5))));
+    ctx.fillStyle = 'rgba(3,22,28,.26)';
+    ctx.beginPath(); ctx.ellipse(pet.x + petW * 0.52, ridgeY + u * 1.15, sw, Math.max(1.6, u * 0.42), 0, 0, 6.2832); ctx.fill();
+    if (pet.dir < 0) {
+      ctx.save(); ctx.translate(ox + petW, oy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore();
+    } else {
+      ctx.drawImage(spr, ox, oy);
+    }
+  }
+
+  function draw(t) {
+    if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    drawSky(t);
+    drawPet(t);
+    const pw = Math.max(2, Math.round(u * 0.7));
+    for (const s of sparks) {
+      const a = clamp(s.life / s.max, 0, 1), len = Math.max(2, Math.round(s.sz * a));
+      ctx.fillStyle = `rgba(255,224,160,${(0.95 * a).toFixed(3)})`;
+      const x = Math.round(s.x), y = Math.round(s.y);
+      ctx.fillRect(x - len, y, len * 2 + pw, pw);
+      ctx.fillRect(x, y - len, pw, len * 2 + pw);
+    }
+  }
+
+  function typeLine(line, instant) {
+    clearInterval(typeTimer); typeTimer = 0;
+    if (!textEl) return;
+    if (instant || reduced) { textEl.textContent = line; return; }
+    let n = 0;
+    textEl.textContent = '';
+    typeTimer = setInterval(() => {
+      n += 1;
+      textEl.textContent = line.slice(0, n);
+      if (n >= line.length) { clearInterval(typeTimer); typeTimer = 0; }
+    }, 32);
+  }
+
+  function setMonth(i, instant) {
+    if (!S || !btns.length) return;
+    idx = ((i % btns.length) + btns.length) % btns.length;
+    btns.forEach((b, j) => {
+      const on = j === idx;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (centers[idx] != null) pet.tx = clamp(centers[idx] - petW / 2, 4, Math.max(4, W - petW - 4));
+    if (reduced) pet.x = pet.tx; /* 减少动效：不播放走路，直接落到对应月份上方 */
+    autoT = 0;
+    if (liveEl) liveEl.textContent = S.monthLive[idx];
+    typeLine(S.monthLines[idx], instant == null ? reduced : (instant || reduced));
+    if (!reduced && started) {
+      pet.jump = 0.4;
+      const sx = pet.x + petW * 0.63, sy = ridgeY - petH * 0.72;
+      for (let k = 0; k < 6; k++) {
+        const a = rand(-2.9, -0.25), sp = rand(22, 58);
+        sparks.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: rand(u * 0.7, u * 1.2), life: rand(0.4, 0.8), max: 0.8 });
+      }
+    }
+    if (reduced) draw(time);
+  }
+
+  function tick(dt) {
+    time += dt;
+    const t = time;
+    const dx = pet.tx - pet.x, ad = Math.abs(dx);
+    if (ad > 1) {
+      const mv = Math.min(ad, 130 * dt);
+      pet.x += Math.sign(dx) * mv;
+      pet.dir = Math.sign(dx) || pet.dir;
+      pet.walking = true;
+    } else {
+      pet.walking = false;
+      pet.dir = (pet.x + petW / 2 > W / 2) ? -1 : 1;
+    }
+    if (pet.jump > 0) pet.jump = Math.max(0, pet.jump - dt);
+    if (t > pet.blinkAt) { pet.blinkUntil = t + 0.16; pet.blinkAt = t + rand(2.6, 5.2); }
+    if (!reduced) {
+      for (const fl of flakes) {
+        fl.y += fl.sp * dt;
+        if (fl.y > H + 4) { fl.y = -4; fl.x = rand(0, Math.max(W, 320)); }
+      }
+      for (const s of stars) {
+        s.y += s.sp * dt;
+        if (s.y > H + 6) { s.y = -6; s.x = rand(W * 0.08, W * 0.92); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        s.vx *= 1 - 2 * dt; s.vy = s.vy * (1 - 2 * dt) + 20 * dt;
+        s.life -= dt;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+      if (visible && !document.hidden && t > pauseUntil) {
+        autoT += dt;
+        const hold = idx === btns.length - 1 ? 6.4 : 4.4;
+        if (autoT > hold) setMonth(idx + 1, false);
+      }
+    }
+    draw(t);
+  }
+
+  function start(data, buttons) {
+    S = data; btns = buttons;
+    idx = reduced ? Math.max(0, btns.length - 1) : 0;
+    measure();
+    setMonth(idx, true);
+    draw(time);
+  }
+
+  function onShow() {
+    if (entered || !S) return;
+    entered = true;
+    setMonth(idx, false);
+  }
+
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    for (const e of es) {
+      visible = e.isIntersecting;
+      if (visible) onShow();
+    }
+  }, { rootMargin: '40px 0px', threshold: 0.25 }) : null;
+  if (io) io.observe(stage); else { visible = true; }
+
+  return {
+    measure, start, setMonth, tick,
+    drawStatic() { draw(0); },
+    destroy() { if (io) io.disconnect(); clearInterval(typeTimer); typeTimer = 0; },
+    userPick(i) { pauseUntil = time + 10; setMonth(i, false); },
+    get ready() { return started && S != null; },
+    get visible() { return visible && !document.hidden; }
+  };
+}
+
+/* ── 全局帧循环 ── */
+const scenes = [];
+let rafId = 0, lastTs = 0, acc = 0;
+function frame(ts) {
+  rafId = requestAnimationFrame(frame);
+  if (document.hidden) return;
+  if (!lastTs) { lastTs = ts; return; }
+  let dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  if (dt > 0.2) dt = 0.2;          /* 从后台切回时不要跳跃 */
+  acc += dt;
+  if (acc < 0.03) return;          /* 累积到 ≈30fps 再步进，够用且省电 */
+  const step = Math.min(0.1, acc);
+  acc = 0;
+  for (const s of scenes) if (s.ready && s.visible) s.tick(step);
+}
+function startLoop() {
+  if (rafId || reduced) return;
+  lastTs = 0; acc = 0;
+  rafId = requestAnimationFrame(frame);
+}
+function stopLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0; lastTs = 0; acc = 0;
+}
+document.addEventListener('visibilitychange', () => {
+  lastTs = 0; acc = 0;
+  if (!document.hidden && !reduced && scenes.some((s) => s.ready)) startLoop();
+});
+
+/* ── 数据推导 ── */
+function derive(d) {
+  const g = d.github, git = d.git, prs = d.prs;
+  const total = Object.values(git.monthly).reduce((a, b) => a + b, 0);
+  const monthKeys = Object.keys(git.monthly).sort();
+  const monthMax = Math.max(...Object.values(git.monthly));
+  const months = monthKeys.map((k) => {
+    const v = git.monthly[k];
+    return { key: k, y: k.slice(0, 4), m: Number(k.slice(5, 7)), v, share: pct(v, total), fill: Math.round((v / monthMax) * 1000) / 10 };
+  });
+  const peakV = Math.max(...git.hours), peakH = git.hours.indexOf(peakV);
+  const evening = git.hours.slice(18, 24).reduce((a, b) => a + b, 0);
+  const dirsAll = Object.entries(git.dirs).sort((a, b) => b[1] - a[1]);
+  const dirsTop = dirsAll.slice(0, 10).map(([k, v]) => [k === '(root)' ? '根目录' : k.replace(/^"|"$/g, ''), v]);
+  const dirsRest = dirsAll.slice(10);
+  const dirsRestSum = dirsRest.reduce((a, [, v]) => a + v, 0);
+  const extMap = {};
+  for (const [k, v] of Object.entries(git.exts)) {
+    const key = k.replace(/"/g, '');
+    extMap[key] = (extMap[key] || 0) + v;
+  }
+  const exts = Object.entries(extMap).sort((a, b) => b[1] - a[1]);
+  const extsTotal = exts.reduce((a, [, v]) => a + v, 0);
+  const tp = prs.topPRs.slice().sort((a, b) => (b.additions + b.deletions) - (a.additions + a.deletions));
+  const topAdd = tp.reduce((a, p) => a + p.additions, 0);
+  const topDel = tp.reduce((a, p) => a + p.deletions, 0);
+  const topMax = tp.length ? Math.max(...tp.map((p) => p.additions + p.deletions)) : 1;
+  const topMaxPR = tp.find((p) => p.additions + p.deletions === topMax) || tp[0];
+  const merges = (d.merges.recent || []).map((m) => ({ ...m, own: m.author === d.login, date: (m.mergedAt || '').slice(0, 10) }));
+  const ownMerges = merges.filter((m) => m.own).length;
+  const otherAuthors = [...new Set(merges.filter((m) => !m.own).map((m) => m.author))];
+  const netPR = prs.additions - prs.deletions;
+  const first = git.firstCommit || '';
+  const last = git.lastCommit || '';
+  const firstDate = first.slice(0, 10), firstTime = first.slice(11, 16);
+  const lastDate = last.slice(0, 10);
+  const oct = git.monthly['2026-10'], nov = git.monthly['2026-11'], dec = git.monthly['2026-12'];
+  const decShare = pct(dec, total);
+  const S = {
+    d, total, months, monthMax, peakV, peakH, evening, eveningP: pct(evening, total),
+    dirsTop, dirsRest, dirsRestSum, dirsTotal: dirsAll.reduce((a, [, v]) => a + v, 0), dirsMax: dirsTop.length ? dirsTop[0][1] : 1,
+    exts, extsTotal, tp, topAdd, topDel, topMax, topMaxPR, topShare: pct(topAdd, prs.additions),
+    merges, ownMerges, otherAuthors, otherMerges: merges.length - ownMerges, netPR,
+    firstDate, firstTime, lastDate, oct, nov, dec, decShare,
+    firstShort: firstDate ? firstDate.slice(5) : '—', lastShort: lastDate ? lastDate.slice(5) : '—',
+    files: (git.topFiles || []).slice(0, 8), filesMax: git.topFiles && git.topFiles[0] ? git.topFiles[0].n : 1
+  };
+  /* 月度文案（底部输入框打字机 + 无障碍播报） */
+  S.monthLines = months.map((mo, i) => {
+    const tail = i === 0
+      ? `，从 ${S.firstShort} ${firstTime} 的第一笔开始`
+      : (i === months.length - 1 ? '，顺手把像素灵宠送上了屋檐' : '，歇一口气再入水');
+    return `${mo.key} · ${mo.v} 次提交，占本地提交 ${mo.share}%${tail}`;
+  });
+  S.monthLive = months.map((mo) => `${mo.y} 年 ${mo.m} 月，${mo.v} 次提交，占本地提交的 ${mo.share}%。`);
+  /* 鱼缸数字泡泡 */
+  const tf = git.topFiles && git.topFiles[0];
+  S.facts = [
+    `第一笔提交 · ${firstDate} ${firstTime}`,
+    `12 月冲刺 · ${dec} 次提交，占本地提交 ${decShare}%`,
+    `最常浮出水面 · ${peakH} 点，${peakV} 次提交`,
+    `合并 PR · ${prs.merged} / ${prs.authored} 个，净增 ${fmt(netPR)} 行`,
+    `单笔最大 · PR #${S.topMaxPR.number}，+${fmt(S.topMaxPR.additions)} / −${fmt(S.topMaxPR.deletions)} 行`,
+    tf ? `改得最多 · ${tf.path}（${tf.n} 次）` : '玻璃擦亮了，数字就浮出来了'
+  ];
+  return S;
+}
+
+/* ── 渲染 ── */
+let tankScene = null, eavesScene = null, monthBtns = [];
+
+function render(d) {
+  const S = derive(d);
+  const g = d.github, git = d.git, prs = d.prs, prof = d.profile || {};
+
+  /* 重试 / 重新渲染前，先停掉旧场景（断开观察器、清掉定时器），避免双场景叠加 */
+  for (const s of scenes) { if (s && typeof s.destroy === 'function') s.destroy(); }
+  scenes.length = 0;
+  tankScene = null; eavesScene = null;
+
+  /* 头像 */
+  const av = $('#avatar');
+  if (av && d.avatar) { av.src = '../' + d.avatar; }
+
+  /* 文字绑定（全部来自 JSON 或由其求和 / 取最大 / 百分比） */
+  const otherTxt = S.otherAuthors.length ? S.otherAuthors.join('、') : '其他人';
+  const txt = {
+    'd-first': S.firstShort, 'd-from': S.firstShort, 'd-to': S.lastShort, 'e-dec-lead': String(S.dec),
+    'hero-gh': fmt(g.contributions), 'hero-git': fmt(git.commits),
+    'hero-git-sub': `本地 git 快照 · 含 ${git.mergeCommits} 次合并提交`,
+    'p-joined': prof.createdAt ? prof.createdAt.slice(0, 10) : '—', 'p-repos': String(prof.repos ?? '—'), 'p-followers': String(prof.followers ?? '—'),
+    'h-gh': fmt(g.contributions), 'h-git': fmt(git.commits),
+    's-gh': fmt(g.contributions), 's-git': fmt(git.commits), 's-mrg': String(git.mergeCommits), 's-days': String(git.activeDays),
+    'n-gh': fmt(g.contributions), 'n-git': fmt(git.commits),
+    'n-git-sub': `本地 git 快照 · 含 ${git.mergeCommits} 次合并提交`,
+    'l-prs': `${prs.authored} 个`, 'l-prs-sub': `合并 ${prs.merged} · 未合并关闭 ${prs.closedUnmerged}`,
+    'l-mass': `+${fmt(prs.additions)} / −${fmt(prs.deletions)} 行`, 'l-mass-sub': `${fmt(prs.changedFiles)} 个文件 · 净增 ${fmt(S.netPR)} 行`,
+    'l-weeks': `${fmt(g.commits)} commits`, 'l-weeks-sub': `${g.weeks.length} 个非零周 · +${fmt(g.additions)} / −${fmt(g.deletions)}`,
+    'l-act': `${git.activeDays} 天`, 'l-act-sub': `${fmt(git.commits)} 次提交 · ${fmt(git.fileCommits)} 次改动文件 · ${Object.keys(git.monthly).length} 个月`,
+    'l-rev': `${d.reviews} 个 PR`, 'l-rev-sub': `提出 ${d.issues} 个 Issue`,
+    'l-mrg': `${d.merges.total} 个 PR`, 'l-mrg-sub': `${S.ownMerges} 个自己的 · ${S.otherMerges} 个来自 ${otherTxt}`,
+    'e-dec': String(S.dec), 'e-dec2': String(S.dec), 'e-oct': String(S.oct), 'e-nov': String(S.nov), 'e-share': `${S.decShare}%`,
+    'e-max': String(S.monthMax), 'e-total': fmt(S.total), 'e-days': String(git.activeDays),
+    'w-authored': String(prs.authored), 'w-authored2': String(prs.authored), 'w-merged': String(prs.merged), 'w-rate': `${pct(prs.merged, prs.authored)}%`,
+    'w-add': `+${fmt(prs.additions)}`, 'w-del': `−${fmt(prs.deletions)}`, 'w-files': fmt(prs.changedFiles), 'w-share': `${S.topShare}%`, 'w-topn': String(S.tp.length),
+    'wt-authored': String(prs.authored), 'wt-merged': String(prs.merged), 'wt-rate': `${pct(prs.merged, prs.authored)}% 合入率`,
+    'wt-add': `+${fmt(prs.additions)}`, 'wt-del': `−${fmt(prs.deletions)}`, 'wt-files': fmt(prs.changedFiles),
+    'w-max': `#${S.topMaxPR.number}，${fmt(S.topMax)} 行`, 'w-net': fmt(S.netPR),
+    'w-span': `${(prs.firstPR || '').slice(0, 10)} → ${(prs.lastPR || '').slice(0, 10)}`, 'w-closed': String(prs.closedUnmerged),
+    'r-dirs-total': fmt(S.dirsTotal), 'r-dirs-total2': fmt(S.dirsTotal),
+    'r-hours-total': fmt(git.hours.reduce((a, b) => a + b, 0)),
+    'r-peak-h': String(S.peakH), 'r-peak-v': String(S.peakV), 'r-evening': String(S.evening), 'r-evening-p': `${S.eveningP}%`, 'r-midnight': String(git.hours[0]),
+    'r-top-n': String(S.files.length), 'r-ext-total': fmt(S.extsTotal),
+    't-reviews': String(d.reviews), 't-reviews2': String(d.reviews), 't-issues': String(d.issues), 't-issues2': String(d.issues),
+    't-merges': String(d.merges.total), 't-merges2': String(d.merges.total),
+    't-m-sub': `共 ${d.merges.total} 个 · ${S.ownMerges} 个自己的，${S.otherMerges} 个来自 ${otherTxt}`
+  };
+  for (const [k, v] of Object.entries(txt)) {
+    $$(`[data-bind="${k}"]`).forEach((n) => { n.textContent = v; });
+  }
+
+  /* 大数字滚动 */
+  const counters = [['#heroGh', g.contributions, 0], ['#heroGit', git.commits, 0], ['#nGh', g.contributions, 200], ['#nGit', git.commits, 200]];
+  for (const [sel, val, delay] of counters) {
+    const node = $(sel); if (!node) continue;
+    if (reduced) { node.textContent = fmt(val); continue; }
+    setTimeout(() => countUp(node, val), delay);
+  }
+
+  /* 目录指纹 */
+  const dirList = $('#dirList'); dirList.textContent = '';
+  S.dirsTop.forEach(([name, n]) => {
+    const li = el('li', 'bar-row');
+    const track = el('span', 'bar-track');
+    const fill = el('i', 'bar-fill');
+    fill.style.width = `${Math.max(4, (n / S.dirsMax) * 100).toFixed(1)}%`;
+    track.append(fill);
+    li.append(el('span', 'bar-lab', name), track, el('b', 'bar-val', String(n)));
+    dirList.append(li);
+  });
+  if (S.dirsRest.length) {
+    const li = el('li', 'bar-row rest');
+    const track = el('span', 'bar-track');
+    const fill = el('i', 'bar-fill');
+    fill.style.width = `${Math.max(4, (S.dirsRestSum / S.dirsMax) * 100).toFixed(1)}%`;
+    track.append(fill);
+    li.append(el('span', 'bar-lab', `其余 ${S.dirsRest.length} 项`), track, el('b', 'bar-val', String(S.dirsRestSum)));
+    dirList.append(li);
+  }
+  const dirRest = $('#dirRest');
+  if (dirRest) {
+    dirRest.textContent = `其余 ${S.dirsRest.length} 项合计 ${S.dirsRestSum} 次；每提交每目录计一次，${fmt(S.dirsTotal)} 次目录足迹里有你熟悉的玻璃与测试。`;
+  }
+
+  /* 潮汐钟 */
+  const hc = $('#hourChart'); hc.textContent = '';
+  const hourTotal = git.hours.reduce((a, b) => a + b, 0);
+  git.hours.forEach((v, h) => {
+    const col = el('div', 'h-col' + (h === S.peakH ? ' peak' : ''));
+    const stack = el('div', 'h-stack');
+    const bar = el('i', 'h-bar');
+    const ratio = S.peakV ? v / S.peakV : 0;
+    bar.style.height = `${Math.max(2, ratio * 100).toFixed(1)}%`;
+    stack.append(bar);
+    if (h === S.peakH) {
+      const pk = el('b', 'h-peak', String(v));
+      pk.style.setProperty('--h', `${(ratio * 100).toFixed(1)}%`);
+      col.append(pk);
+    }
+    const lab = el('span', 'h-lab', (h % 6 === 0 || h === 23) ? String(h) : '');
+    col.append(stack, lab);
+    hc.append(col);
+  });
+  hc.setAttribute('aria-label', `24 小时提交分布：峰值 ${S.peakH} 点 ${S.peakV} 次；18 到 23 点合计 ${S.evening} 次，占 ${S.eveningP}%；合计 ${hourTotal} 次`);
+
+  /* 最多改动的文件 */
+  const fl = $('#fileList'); fl.textContent = '';
+  S.files.forEach((f, i) => {
+    const li = el('li', 'f-row');
+    const main = el('div', 'f-main');
+    const track = el('span', 'f-track');
+    const fill = el('i', 'f-fill');
+    fill.style.width = `${Math.max(4, (f.n / S.filesMax) * 100).toFixed(1)}%`;
+    track.append(fill);
+    main.append(el('span', 'f-path', f.path), track);
+    const num = el('span', 'f-n');
+    num.append(document.createTextNode(String(f.n)));
+    num.append(el('small', null, '次'));
+    li.append(el('span', 'f-rank', pad2(i + 1)), main, num);
+    fl.append(li);
+  });
+
+  /* 扩展名 */
+  const extList = $('#extList'); extList.textContent = '';
+  S.exts.forEach(([k, v]) => {
+    const chip = el('span', 'ext');
+    chip.append(document.createTextNode(k));
+    chip.append(el('b', null, fmt(v)));
+    extList.append(chip);
+  });
+
+  /* 代表 PR */
+  const prList = $('#prList'); prList.textContent = '';
+  S.tp.forEach((p, i) => {
+    const total = p.additions + p.deletions;
+    const li = el('li', 'pr');
+    const main = el('div', 'pr-main');
+    const meta = el('p', 'pr-meta');
+    meta.append(el('b', 'pr-no', `#${p.number}`), el('time', 'pr-date', (p.mergedAt || '').slice(0, 10)), el('span', 'pr-files', `${fmt(p.changedFiles)} 个文件`));
+    const bar = el('div', 'pr-bar');
+    bar.style.setProperty('--w', `${((total / S.topMax) * 100).toFixed(2)}%`);
+    const add = el('i', 'pr-bar-add'); add.style.width = `${((p.additions / total) * 100).toFixed(2)}%`;
+    const del = el('i', 'pr-bar-del'); del.style.width = `${((p.deletions / total) * 100).toFixed(2)}%`;
+    bar.append(add, del);
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `新增 ${fmt(p.additions)} 行、删除 ${fmt(p.deletions)} 行，增删合计为列表最大值的 ${pct(total, S.topMax)}%`);
+    main.append(meta, el('h3', 'pr-title', p.title), bar);
+    const nums = el('div', 'pr-nums');
+    nums.append(el('b', 'pr-add', `+${fmt(p.additions)}`), el('b', 'pr-del', `−${fmt(p.deletions)}`));
+    li.append(el('span', 'pr-rank', pad2(i + 1)), main, nums);
+    prList.append(li);
+  });
+
+  /* 月度玻璃水缸 */
+  const monthsWrap = $('#months'); monthsWrap.textContent = '';
+  monthBtns = S.months.map((mo, i) => {
+    const b = el('button', 'month');
+    b.type = 'button';
+    b.dataset.month = mo.key;
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', `${mo.y} 年 ${mo.m} 月：${mo.v} 次提交，占本地提交 ${mo.share}%`);
+    const read = el('span', 'm-read');
+    read.append(el('b', null, String(mo.v)), el('small', null, `次 · ${mo.share}%`));
+    const jar = el('span', 'm-jar'); jar.setAttribute('aria-hidden', 'true');
+    const liq = el('span', 'm-liquid');
+    liq.style.setProperty('--fill', `${mo.fill}%`);
+    liq.style.setProperty('--d', `${i * 130}ms`);
+    jar.append(liq);
+    b.append(read, jar, el('span', 'm-name', mo.key));
+    b.addEventListener('click', () => { if (eavesScene && eavesScene.ready) eavesScene.userPick(i); });
+    monthsWrap.append(b);
+    return b;
+  });
+
+  /* 经手合并 */
+  const ml = $('#mergeList'); ml.textContent = '';
+  S.merges.forEach((m) => {
+    const li = el('li', 'mg');
+    const top = el('div', 'mg-top');
+    const who = el('span', 'mg-author' + (m.own ? ' own' : ''), m.own ? `本人 · ${m.author}` : m.author);
+    top.append(el('b', 'mg-no', `#${m.number}`), who, el('time', 'mg-date', m.date));
+    li.append(top, el('p', 'mg-title', m.title));
+    ml.append(li);
+  });
+
+  /* 场景启动 */
+  const tankCanvas = $('#tankFx');
+  const eavesCanvas = $('#eavesFx');
+  const eavesStage = $('#eavesStage');
+  if (tankCanvas) {
+    tankScene = createTankScene(tankCanvas, $('#tankFact'), $('#tankFactNo'), $('#tankFactText'));
+    tankScene.start(S, S.facts);
+    scenes.push(tankScene);
+  }
+  if (eavesCanvas && eavesStage) {
+    eavesScene = createEavesScene(eavesCanvas, eavesStage, $('#roofInput'), $('#eavesText'), $('#eavesLive'), monthsWrap);
+    eavesScene.start(S, monthBtns);
+    scenes.push(eavesScene);
+  }
+  const hint = $('#tankHint');
+  if (hint) hint.textContent = '敲敲玻璃 — 大肥鱼会吐出一个数字泡泡';
+  if (tankBtn) tankBtn.removeAttribute('tabindex');
+  syncProgress();
+}
+
+function countUp(node, target) {
+  if (reduced || target <= 0) { node.textContent = fmt(target); return; }
+  const dur = 1150, t0 = performance.now();
+  const step = (now) => {
+    const p = clamp((now - t0) / dur, 0, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    node.textContent = fmt(target * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function revealAll() {
+  $$('.reveal').forEach((node, i) => {
+    if (reduced) { node.classList.add('in'); return; }
+    setTimeout(() => node.classList.add('in'), 70 + Math.min(i, 11) * 70);
+  });
+  const ev = $('#eavesStage');
+  if (ev) setTimeout(() => ev.classList.add('in'), 160);
+}
+
+/* ── 交互：敲敲鱼缸 ── */
+const tankBtn = $('#tank');
+const knockBtn = $('#knockBtn');
+function doKnock(px, py) {
+  if (tankScene && tankScene.ready) tankScene.knock(px, py);
+}
+if (tankBtn) {
+  tankBtn.addEventListener('click', (e) => {
+    const r = tankBtn.getBoundingClientRect();
+    const kb = e.detail === 0 || (e.clientX === 0 && e.clientY === 0);
+    if (kb) doKnock(null, null);
+    else doKnock(e.clientX - r.left, e.clientY - r.top);
+  });
+}
+if (knockBtn) {
+  knockBtn.addEventListener('click', () => {
+    doKnock(null, null);
+    knockBtn.classList.remove('wiggle');
+    void knockBtn.offsetWidth;
+    knockBtn.classList.add('wiggle');
+  });
+}
+
+/* ── 数据加载 / 错误态 ── */
+const heroTank = $('#heroTank');
+const retryBtn = $('#retryBtn');
+let loadToken = 0;
+
+async function loadData() {
+  const token = ++loadToken;
+  if (heroTank) heroTank.classList.remove('error');
+  root.classList.add('loading');
+  root.classList.remove('error');
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (token !== loadToken) return;
+    render(data);
+    root.classList.remove('loading');
+    revealAll();
+    startLoop();
+  } catch (err) {
+    if (token !== loadToken) return;
+    showError(err);
+  }
+}
+
+function showError(err) {
+  root.classList.remove('loading');
+  root.classList.add('error');
+  if (heroTank) heroTank.classList.add('error');
+  $$('[data-bind]').forEach((n) => { n.textContent = '—'; });
+  const hint = $('#tankHint');
+  if (hint) hint.textContent = '鱼缸暂时断水 — 请再试一次';
+  if (tankBtn) tankBtn.setAttribute('tabindex', '-1');
+  revealAll();
+  if (window.console && console.warn) console.warn('[fish-under-sea] 数据加载失败：', err);
+}
+
+if (retryBtn) retryBtn.addEventListener('click', () => { loadData(); });
+
+/* ── 尺寸变化 / 减少动效切换 ── */
+let resizeQueued = false;
+function onResize() {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => {
+    resizeQueued = false;
+    if (tankScene && tankScene.ready) tankScene.resize();
+    if (eavesScene && eavesScene.ready) eavesScene.measure();
+    syncProgress();
+  });
+}
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(onResize);
+  if (tankBtn) ro.observe(tankBtn);
+  const es = $('#eavesStage');
+  if (es) ro.observe(es);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { if (eavesScene && eavesScene.ready) eavesScene.measure(); }).catch(() => {});
+  }
+} else {
+  window.addEventListener('resize', onResize, { passive: true });
+}
+
+function applyMotionPref() {
+  const nowReduced = mqReduce.matches;
+  if (nowReduced === reduced) return;
+  reduced = nowReduced;
+  if (reduced) {
+    stopLoop();
+    if (tankScene && tankScene.ready) tankScene.drawStatic();
+    if (eavesScene && eavesScene.ready) eavesScene.measure();
+  } else {
+    startLoop();
+  }
+}
+if (mqReduce.addEventListener) mqReduce.addEventListener('change', applyMotionPref);
+else if (mqReduce.addListener) mqReduce.addListener(applyMotionPref);
+
+/* ── 启动 ── */
+syncProgress();
+loadData();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/fish-under-sea/index.html" aria-label="打开 Fish-under-sea 的全息闪卡" title="打开 Fish-under-sea 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

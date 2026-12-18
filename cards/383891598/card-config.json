@@ -1,0 +1,93 @@
+{
+  "title": "爱丽丝",
+  "subtitle": "383891598 · 爱丽丝的窗",
+  "technique": "爱丽丝的窗",
+  "tagline": "4 贡献 · 4 次提交 · 2 个 PR",
+  "edition": "NO. 17 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "思考块液态玻璃开关（PR #130）与 Windows 窗口控制区黑底修复（PR #134）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 17 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "4"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 4
+      }
+    ],
+    "areas": [
+      {
+        "k": "lib",
+        "v": 4
+      },
+      {
+        "k": "src",
+        "v": 4
+      },
+      {
+        "k": "docs",
+        "v": 2
+      },
+      {
+        "k": "(root)",
+        "v": 2
+      }
+    ],
+    "span": "2026.10.02 — 10.03",
+    "topPr": {
+      "n": 134,
+      "t": "feat(ui): 扩展思考玻璃效果并修复 Windows…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

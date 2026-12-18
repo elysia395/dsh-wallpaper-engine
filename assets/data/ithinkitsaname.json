@@ -1,0 +1,117 @@
+{
+ "login": "IThinkItsaName",
+ "slug": "ithinkitsaname",
+ "name": "IThinkItsaName",
+ "avatar": "assets/avatars/IThinkItsaName.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-08-20T09:44:47Z",
+  "followers": 0,
+  "repos": 6
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 13,
+  "deletions": 1,
+  "weeks": [
+   {
+    "w": 1792281600,
+    "a": 13,
+    "d": 1,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-19 23:07:16 +0800",
+  "lastCommit": "2026-10-19 23:07:16 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "dirs": {
+   "src": 1
+  },
+  "exts": {
+   "js": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-19",
+    "s": "fix(轮播): 选「— 选择轮播列表 —」只停转、不切图"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 0,
+  "closedUnmerged": 1,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [
+   {
+    "number": 256,
+    "title": "fix(轮播): 选「— 选择轮播列表 —」不再切图，只停止轮转",
+    "state": "CLOSED",
+    "createdAt": "2026-10-19T15:07:22Z",
+    "mergedAt": null,
+    "additions": 13,
+    "deletions": 1,
+    "changedFiles": 1,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-19T15:07:22Z",
+  "lastPR": "2026-10-19T15:07:22Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 3,
+ "maintainer": false
+}

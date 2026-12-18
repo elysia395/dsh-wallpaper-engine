@@ -1,0 +1,140 @@
+{
+ "login": "jujubaoj646-star",
+ "slug": "jujubaoj646-star",
+ "name": "苏沐清秋",
+ "avatar": "assets/avatars/jujubaoj646-star.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2025-08-29T12:40:05Z",
+  "followers": 0,
+  "repos": 4
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 753,
+  "deletions": 0,
+  "weeks": [
+   {
+    "w": 1787443200,
+    "a": 753,
+    "d": 0,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-08-27 01:47:25 +0800",
+  "lastCommit": "2026-08-27 01:47:25 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-08": 2
+  },
+  "hours": [
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "lib": 2,
+   "src": 2
+  },
+  "exts": {
+   "js": 5
+  },
+  "topFiles": [
+   {
+    "path": "lib/index.js",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-27",
+    "s": "feat(font): 字体与气泡样式自定义面板（颜色/字重/字体族/泛光/气泡样式/不透明度/主题自适配/总开关） (#57)"
+   },
+   {
+    "d": "2026-08-27",
+    "s": "feat(font): 字体与气泡样式自定义面板（颜色/字重/字体族/泛光/气泡样式/不透明度/主题自适配/总开关） (#57)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 498,
+  "deletions": 0,
+  "changedFiles": 3,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 57,
+    "title": "feat(font): 字体与气泡样式自定义面板（颜色/字重/字体族/泛光/气泡样式/不透明度/主题自适配/总开关）",
+    "additions": 498,
+    "deletions": 0,
+    "changedFiles": 3,
+    "mergedAt": "2026-08-26T17:47:25Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 57,
+    "title": "feat(font): 字体与气泡样式自定义面板（颜色/字重/字体族/泛光/气泡样式/不透明度/主题自适配/总开关）",
+    "state": "MERGED",
+    "createdAt": "2026-08-26T12:17:07Z",
+    "mergedAt": "2026-08-26T17:47:25Z",
+    "additions": 498,
+    "deletions": 0,
+    "changedFiles": 3,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-26T12:17:07Z",
+  "lastPR": "2026-08-26T12:17:07Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

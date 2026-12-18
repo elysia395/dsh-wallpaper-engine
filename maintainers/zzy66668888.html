@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>清单星图 · 自动刷新 — zzy66668888 · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="zzy66668888 的万星同行专属页：一张会自动刷新的清单星图。macOS 的 WallpaperMachine 壁纸走进选择器，PR #396 已合入，前身 PR #395 未合入，两颗相邻的星与 188 点新增星尘。" />
+<meta name="theme-color" content="#0c131c" />
+<link rel="icon" href="../assets/icon.png" type="image/png" />
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  --site-bg:#0c131c;
+  --site-fg:#f2f6fb;
+  --site-accent:#9cc3ea;
+  --site-on-accent:#0a1522;
+  --site-surface:#15202d;
+  --site-muted:#8fa3b8;
+  --site-border:rgba(156,195,234,.22);
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;
+  --site-radius:18px;
+  --site-space:1;
+  --site-type:1;
+  --site-motion:1;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',ui-monospace,monospace;
+  --hand:'HandScript','Segoe Script','Bradley Hand',cursive;
+  --line:var(--site-border);
+  --panel-hi:rgba(255,255,255,.05);
+  --mt:calc(180ms * var(--site-motion,1));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;display:flex;flex-direction:column;font-family:var(--site-font);font-size:16px;line-height:1.6;color:var(--site-fg);overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 680px at 74% 26%,rgba(70,104,140,.30),transparent 62%),
+    radial-gradient(760px 520px at 8% 96%,rgba(30,50,72,.55),transparent 70%),
+    var(--site-bg);}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(rgba(200,222,248,.11) 1px,transparent 1.35px);background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(82% 72% at 62% 42%,#000 12%,transparent 74%);mask-image:radial-gradient(82% 72% at 62% 42%,#000 12%,transparent 74%);opacity:.55}
+h1,h2,h3{font-weight:700}
+a{color:inherit}
+button{font-family:inherit}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:10px;box-shadow:0 0 0 5px rgba(156,195,234,.22)}
+.skip{position:absolute;left:12px;top:-60px;z-index:60;padding:10px 16px;border-radius:10px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top var(--mt)}
+.skip:focus{top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── HUD：菜单栏 + 灵动岛 ───────────────────────────── */
+.hud{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px 16px;
+  padding:calc(9px * var(--site-space,1)) clamp(14px,2.4vw,34px);
+  background:rgba(12,19,28,.88);border-bottom:1px solid var(--site-border);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.back{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:7px 16px 7px 12px;border-radius:999px;
+  border:1px solid var(--site-border);background:var(--site-surface);color:var(--site-fg);text-decoration:none;font-size:16px;font-weight:600;letter-spacing:.02em;
+  transition:border-color var(--mt),background var(--mt),transform var(--mt)}
+.back:hover{border-color:var(--site-accent);background:rgba(156,195,234,.14);transform:translateX(-2px)}
+.back .ico{font-family:var(--mono);color:var(--site-accent)}
+.island{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:210px;min-height:36px;padding:6px 20px 9px;border-radius:999px;
+  background:#04070c;color:#eef5ff;font:600 12.5px/1.2 var(--mono);letter-spacing:.04em;white-space:nowrap;
+  box-shadow:0 0 0 1px rgba(156,195,234,.20),0 10px 28px rgba(0,0,0,.5);
+  transition:min-width calc(360ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1),padding calc(360ms * var(--site-motion,1)) ease}
+.island.scanning{min-width:252px}
+.island .dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--site-accent);box-shadow:0 0 10px var(--site-accent);animation:islPulse 1.1s ease-in-out infinite}
+.island.done .dot{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.8);animation:none}
+.island.paused .dot,.island.err .dot{background:var(--site-muted);box-shadow:none;animation:none}
+.isl-bar{position:absolute;left:16px;right:16px;bottom:4px;height:2px;border-radius:2px;background:rgba(156,195,234,.18);overflow:hidden}
+.isl-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--site-accent),#fff);transition:width 90ms linear}
+.hud-r{justify-self:end;text-align:right;line-height:1.35}
+.rank{display:block;font:600 12.5px/1.35 var(--mono);letter-spacing:.06em;color:var(--site-fg);white-space:nowrap}
+.rank small{display:block;font-weight:500;font-size:11.5px;letter-spacing:.14em;color:var(--site-muted)}
+@keyframes islPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+/* ── 主舞台：左清单 + 右星盘 ─────────────────────────── */
+.desk{position:relative;z-index:1;flex:1;width:100%;max-width:1560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,476px) minmax(0,1fr);
+  gap:calc(22px * var(--site-space,1));padding:calc(8px * var(--site-space,1)) clamp(14px,2.4vw,34px) calc(6px * var(--site-space,1));align-items:stretch}
+
+/* 清单面板：一扇 macOS 窗口 */
+.manifest{border:1px solid var(--site-border);border-radius:calc(var(--site-radius) * 1.2);overflow:hidden;position:relative;
+  background:linear-gradient(180deg,var(--panel-hi),rgba(255,255,255,0) 150px),var(--site-surface);
+  box-shadow:0 30px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
+.winbar{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--site-border);background:rgba(8,13,20,.5)}
+.lights{display:inline-flex;gap:7px;flex:none}
+.lights i{width:11px;height:11px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#3f5062}
+.lights i:nth-child(2){background:#7089a1}
+.lights i:nth-child(3){background:#e6eff9;box-shadow:0 0 8px rgba(230,239,249,.55)}
+.win-title{font:600 12.5px/1 var(--mono);letter-spacing:.08em;color:var(--site-fg)}
+.win-meta{margin-left:auto;font:500 11.5px/1 var(--mono);letter-spacing:.1em;color:var(--site-muted);white-space:nowrap}
+.intro{padding:calc(11px * var(--site-space,1)) 20px 8px}
+.kicker{font:600 11.5px/1.5 var(--mono);letter-spacing:.22em;color:var(--site-accent);text-transform:uppercase}
+.title-wrap{position:relative;display:flex;align-items:flex-end;gap:10px;margin-top:4px;flex-wrap:wrap}
+h1{font-family:var(--kai);font-weight:700;font-size:calc(clamp(38px,3.2vw,50px) * var(--site-type,1));line-height:1.04;letter-spacing:.05em;color:var(--site-fg);
+  text-shadow:0 0 38px rgba(156,195,234,.30)}
+h1 em{font-style:normal;color:var(--site-accent)}
+.hand-note{font:700 calc(clamp(22px,2vw,29px) * var(--site-type,1))/1 var(--hand);color:#fff;transform:rotate(-6deg) translateY(-10px);white-space:nowrap;display:inline-block;padding-bottom:6px;position:relative}
+.hand-note::after{content:"";position:absolute;left:2px;right:-4px;bottom:0;height:6px;border-bottom:2px solid var(--site-accent);border-radius:50%;transform:rotate(-1.5deg)}
+.lede{margin-top:8px;font-size:16px;line-height:1.6;color:#c9d6e5}
+.lede b{color:#fff;font-weight:600}
+
+/* 清单条目 */
+.listhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 20px 3px;border-top:1px solid var(--site-border);margin-top:0}
+.listhead h2{font:600 11.5px/1.4 var(--mono);letter-spacing:.2em;color:var(--site-muted);text-transform:uppercase}
+.count{font:600 12px/1.4 var(--mono);letter-spacing:.05em;color:var(--site-accent);white-space:nowrap}
+.inv{list-style:none}
+.inv li{border-top:1px dashed rgba(156,195,234,.14)}
+.inv li:first-child{border-top:0}
+.row{appearance:none;width:100%;display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;text-align:left;background:transparent;border:0;color:inherit;padding:7px 20px;cursor:pointer;border-radius:0;
+  transition:background var(--mt)}
+.row:hover{background:rgba(156,195,234,.07)}
+.row .box{position:relative;width:20px;height:20px;margin-top:2px;border-radius:6px;border:1.5px solid var(--site-muted);flex:none;
+  transition:background var(--mt),border-color var(--mt),box-shadow var(--mt)}
+.row .box::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--site-on-accent);border-width:0 2.2px 2.2px 0;transform:rotate(42deg) scale(0);opacity:0;transition:transform calc(220ms * var(--site-motion,1)) cubic-bezier(.2,1.4,.4,1),opacity var(--mt)}
+.row .txtwrap{display:block;min-width:0}
+.row .txt{display:block;font-size:16px;line-height:1.45;color:var(--site-fg);font-weight:500;overflow-wrap:anywhere}
+.row .sub{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin-top:3px;font:500 12px/1.5 var(--mono);letter-spacing:.02em;color:var(--site-muted)}
+.row.done .box{background:var(--site-accent);border-color:var(--site-accent);box-shadow:0 0 14px rgba(156,195,234,.45)}
+.row.done .box::after{transform:rotate(42deg) scale(1);opacity:1}
+.row.ghost .box{border-style:dashed;border-color:var(--site-muted);background:transparent}
+.row.ghost.done .box{border-style:dashed;border-color:var(--site-muted);box-shadow:none}
+.row.ghost.done .box::after{left:3px;top:8px;width:12px;height:0;border-width:0 0 2px 0;border-color:var(--site-muted);transform:none;opacity:1}
+.row.ghost .txt{color:#c3d1e0}
+.row.sel{background:rgba(156,195,234,.10);box-shadow:inset 2px 0 0 var(--site-accent)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font:600 11px/1.5 var(--mono);letter-spacing:.05em;white-space:nowrap}
+.tag.ok{background:var(--site-accent);color:var(--site-on-accent)}
+.tag.no{border:1px dashed var(--site-muted);color:var(--site-muted)}
+.tag.dim{border:1px solid var(--site-border);color:var(--site-muted)}
+
+/* 扫描记录：紧凑台账 */
+.log{list-style:none;padding-bottom:5px}
+.log li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:start;padding:2px 20px;font-size:12.5px;line-height:1.5}
+.log .k{font:600 11px/2 var(--mono);letter-spacing:.1em;color:var(--site-muted);text-transform:uppercase;white-space:nowrap}
+.log .v{min-width:0;color:#d5e0ec;font:500 12px/1.6 var(--mono);letter-spacing:0;overflow-wrap:anywhere}
+.log .chips.weekrow{margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 5px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:7px;border:1px solid var(--site-border);background:rgba(8,13,20,.4);font:500 11.5px/1.65 var(--mono);color:#dbe6f2;white-space:nowrap}
+.chip i{display:inline-block;height:4px;border-radius:3px;background:var(--site-accent);opacity:.85}
+.chip.ghostc{border-style:dashed;color:var(--site-muted)}
+.hours{display:inline-flex;gap:2px;vertical-align:middle;margin-right:7px}
+.hours i{width:4px;height:13px;border-radius:2px;background:rgba(156,195,234,.16);display:block}
+.hours i.on{background:var(--site-accent);box-shadow:0 0 8px rgba(156,195,234,.55)}
+.cm{display:block;padding-left:9px;border-left:1px solid var(--site-border);margin-top:3px;line-height:1.45}
+.cm:first-child{margin-top:0}
+.cm time{color:var(--site-muted);margin-right:6px}
+
+/* 星盘舞台 */
+.atlas{display:flex;flex-direction:column;min-width:0}
+.stage{position:relative;display:flex;flex-direction:column;flex:1;min-height:470px;border:1px solid var(--site-border);border-radius:calc(var(--site-radius) * 1.2);overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 46%,rgba(44,74,106,.42),rgba(10,17,26,.65) 62%,rgba(7,12,19,.9));
+  box-shadow:0 30px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06)}
+.skywrap{position:relative;flex:1;min-height:0}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+.stage.over #sky{cursor:pointer}
+.plate-tag{position:absolute;left:16px;top:14px;pointer-events:none;display:flex;flex-direction:column;gap:3px}
+.plate-tag span{font:600 11px/1.3 var(--mono);letter-spacing:.28em;color:var(--site-accent)}
+.plate-tag b{font-family:var(--kai);font-size:calc(21px * var(--site-type,1));letter-spacing:.14em;color:#fff;font-weight:700}
+.legend{position:absolute;right:14px;top:14px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px 6px;max-width:62%;pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(7,12,19,.62);border:1px solid rgba(156,195,234,.18);
+  font:500 11px/1.5 var(--mono);letter-spacing:.03em;color:#cfdcea;white-space:nowrap}
+.legend b{color:#fff;font-weight:600}
+.lg{display:inline-block;flex:none}
+.lg.star{width:9px;height:9px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);box-shadow:0 0 6px #fff}
+.lg.ghost{width:9px;height:9px;border-radius:50%;border:1.5px dashed var(--site-muted)}
+.lg.dot{width:6px;height:6px;border-radius:50%}
+.lg.dot.add{background:#eaf3ff}
+.lg.dot.del{background:#7c92a8}
+.lg.sat{width:6px;height:6px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 6px var(--site-accent)}
+.hint{position:absolute;left:16px;bottom:12px;font:500 11.5px/1.5 var(--mono);letter-spacing:.06em;color:var(--site-muted);pointer-events:none}
+
+/* 检视条 */
+.inspector{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tabs ctl" "insp insp";gap:9px 14px;align-items:center;margin-top:calc(12px * var(--site-space,1));padding:12px 14px;
+  border:1px solid var(--site-border);border-radius:var(--site-radius);
+  background:linear-gradient(180deg,var(--panel-hi),rgba(255,255,255,0) 90px),var(--site-surface);
+  box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.tabs{grid-area:tabs;justify-self:start;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(8,13,20,.55);border:1px solid var(--site-border)}
+.tab{appearance:none;border:0;background:transparent;color:var(--site-muted);font:600 12px/1 var(--mono);letter-spacing:.03em;padding:9px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background var(--mt),color var(--mt),box-shadow var(--mt)}
+.tab:hover{color:var(--site-fg)}
+.tab[aria-selected="true"]{background:var(--site-accent);color:var(--site-on-accent)}
+.tab.ghost[aria-selected="true"]{background:transparent;color:var(--site-fg);box-shadow:inset 0 0 0 1.5px var(--site-accent)}
+.insp{grid-area:insp;min-width:0;border-radius:10px}
+.insp-title{margin-top:4px;font-size:16px;line-height:1.55;font-weight:600;color:var(--site-fg);overflow-wrap:anywhere}
+.insp-meta{margin-top:3px;font:500 12.5px/1.6 var(--mono);color:var(--site-muted);overflow-wrap:anywhere}
+.insp-meta b{color:var(--site-accent);font-weight:600}
+.insp-meta b.neg{color:#a9bccf}
+.insp-meta a{color:var(--site-accent);text-decoration:underline;text-underline-offset:3px}
+.ctl{grid-area:ctl;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.btn{appearance:none;min-height:40px;padding:8px 15px;border-radius:999px;border:1px solid var(--site-accent);background:var(--site-accent);color:var(--site-on-accent);
+  font:600 13px/1 var(--mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap;
+  transition:background var(--mt),color var(--mt),transform var(--mt),border-color var(--mt)}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--site-fg);border-color:var(--site-border)}
+.btn.ghost:hover,.btn.ghost[aria-pressed="true"]{border-color:var(--site-accent);color:var(--site-accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* 骨架与错误态 */
+.skel{color:transparent!important;border-radius:8px;background:linear-gradient(90deg,rgba(156,195,234,.06) 0%,rgba(156,195,234,.18) 50%,rgba(156,195,234,.06) 100%);background-size:200% 100%;animation:shimmer 1.5s linear infinite}
+.skel *{visibility:hidden}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk-row{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:12px 20px;align-items:center}
+.sk-row .sk-b{height:16px}
+.sk-line{height:12px;margin:8px 20px}
+.err{margin:14px 20px 18px;padding:16px;border:1px dashed var(--site-border);border-radius:var(--site-radius);background:rgba(8,13,20,.45)}
+.err b{display:block;font-size:17px;color:#fff}
+.err p{margin:6px 0 12px;font-size:15px;color:var(--site-muted);overflow-wrap:anywhere}
+.err .ctl{justify-content:flex-start}
+
+/* 页脚 */
+.foot{position:relative;z-index:1;width:100%;max-width:1560px;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 26px;
+  padding:calc(10px * var(--site-space,1)) clamp(14px,2.4vw,34px) calc(11px * var(--site-space,1))}
+.foot::before{content:"";position:absolute;left:clamp(14px,2.4vw,34px);right:clamp(14px,2.4vw,34px);top:0;height:1px;background:linear-gradient(90deg,transparent,var(--site-border) 12%,var(--site-border) 88%,transparent)}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid var(--site-accent);box-shadow:0 0 0 4px rgba(156,195,234,.12),0 0 22px rgba(156,195,234,.3);flex:none;background:#0a1119}
+.who-t{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.who-t b{font:600 16px/1.35 var(--mono);letter-spacing:.02em;color:#fff}
+.who-t span{font:500 12.5px/1.5 var(--mono);color:var(--site-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sign{font:700 calc(clamp(22px,2.2vw,30px) * var(--site-type,1))/1.15 var(--hand);color:var(--site-accent);text-align:center;transform:rotate(-2.5deg);text-shadow:0 0 24px rgba(156,195,234,.25)}
+.links{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px}
+.gh{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--site-accent);color:var(--site-fg);text-decoration:none;
+  font:600 13px/1 var(--mono);letter-spacing:.02em;white-space:nowrap;transition:background var(--mt),color var(--mt),border-color var(--mt)}
+.gh:hover{background:rgba(156,195,234,.16)}
+.gh span{color:var(--site-accent)}
+.back2{font-size:16px;font-weight:600;color:#cfdcea;text-decoration:none;text-underline-offset:4px;padding:4px 6px;border-radius:8px;transition:color var(--mt)}
+.back2:hover{color:#fff;text-decoration:underline}
+.scope{grid-column:1/-1;font-size:12.5px;line-height:1.65;color:var(--site-muted);border-top:1px dashed rgba(156,195,234,.14);padding-top:8px;overflow-wrap:anywhere}
+.scope b{color:#cfdcea;font-weight:600}
+
+/* 窄屏 */
+@media (max-width:960px){
+  .desk{grid-template-columns:minmax(0,1fr);gap:14px}
+  .stage{flex:none;height:clamp(340px,96vw,470px);min-height:0}
+  .foot{grid-template-columns:minmax(0,1fr);gap:12px}
+  .who-t span{white-space:normal;overflow:visible}
+  .sign{text-align:left;transform:rotate(-2deg);transform-origin:left center}
+  .links{justify-content:flex-start}
+}
+@media (max-width:640px){
+  .hud{grid-template-columns:auto 1fr;row-gap:10px}
+  .hud-r{grid-column:2;justify-self:end}
+  .island{grid-column:1/-1;grid-row:2;justify-self:center;width:max-content;max-width:100%}
+  .island.scanning{min-width:min(252px,100%)}
+  .title-wrap{gap:6px}
+  .hand-note{transform:rotate(-5deg) translateY(-6px)}
+  .legend{position:static;max-width:none;justify-content:flex-start;padding:10px 14px 0;pointer-events:auto}
+  .plate-tag{position:static;padding:12px 14px 0}
+  .stage{display:flex;flex-direction:column;height:auto}
+  .stage .skywrap{position:relative;height:330px;flex:none}
+  .hint{position:static;padding:8px 14px 12px}
+  .row{padding:7px 16px}
+  .intro{padding:14px 16px 10px}
+  .listhead{padding:10px 16px 4px;flex-wrap:wrap;gap:2px 10px}
+  .win-meta{display:none}
+  .win-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log li{padding:3px 16px}
+  .inspector{padding:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"tabs" "insp" "ctl"}
+  .tabs{width:100%;justify-content:center;flex-wrap:wrap;justify-self:stretch}
+  .ctl{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .island .dot{animation:none}
+  .skel{animation:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#manifest">跳到清单</a>
+
+<header class="hud">
+  <a class="back" href="../index.html" aria-label="返回贡献者合影">
+    <span class="ico" aria-hidden="true">←</span><span>返回贡献者合影</span>
+  </a>
+  <div class="island" id="island" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="islandText">正在连接清单…</span>
+    <span class="isl-bar" aria-hidden="true"><i id="islandBar"></i></span>
+  </div>
+  <div class="hud-r">
+    <span class="rank" id="rank">万星同行<small>贡献者星图</small></span>
+  </div>
+</header>
+
+<main class="desk">
+  <section class="manifest" id="manifest" aria-label="清单与扫描记录">
+    <div class="winbar">
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="win-title">WallpaperMachine · 清单</span>
+      <span class="win-meta" id="winMeta">inventory</span>
+    </div>
+    <div class="intro">
+      <p class="kicker" id="kicker">PLATE 23 · CONTRIBUTOR ATLAS</p>
+      <div class="title-wrap">
+        <h1>清单<em>星图</em></h1>
+        <span class="hand-note" aria-hidden="true">自动刷新！</span>
+      </div>
+      <p class="lede skel" id="lede">正在读取清单数据，星盘即将点亮。</p>
+    </div>
+    <div class="listhead"><h2>清单 · Inventory</h2><span class="count" id="invCount">— / —</span></div>
+    <ol class="inv" id="inv" aria-label="清单条目（自动刷新勾选）">
+      <li class="sk-row" aria-hidden="true"><span class="skel" style="width:20px;height:20px;border-radius:6px"></span><span class="skel sk-b"></span></li>
+      <li class="sk-row" aria-hidden="true"><span class="skel" style="width:20px;height:20px;border-radius:6px"></span><span class="skel sk-b"></span></li>
+      <li class="sk-row" aria-hidden="true"><span class="skel" style="width:20px;height:20px;border-radius:6px"></span><span class="skel sk-b"></span></li>
+    </ol>
+    <div class="listhead"><h2>扫描记录 · Scan Log</h2><span class="count" id="logMeta">—</span></div>
+    <ul class="log" id="log" aria-label="扫描记录">
+      <li class="sk-line skel" style="grid-column:1/-1;height:13px;margin:3px 0" aria-hidden="true"></li>
+      <li class="sk-line skel" style="grid-column:1/-1;height:13px;margin:3px 0" aria-hidden="true"></li>
+    </ul>
+  </section>
+
+  <section class="atlas" aria-label="清单星图 · 星盘">
+    <div class="stage" id="stage">
+      <div class="plate-tag"><span>PLATE 23 · INV-REFRESH</span><b>清单星图 · 自动刷新</b></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="lg star"></i>已合入 #<b id="lgMergedNo">–</b></span>
+        <span><i class="lg ghost"></i>未合入 #<b id="lgClosedNo">–</b></span>
+        <span><i class="lg dot add"></i><b id="lgAdd">–</b> 新增行</span>
+        <span><i class="lg dot del"></i><b id="lgDel">–</b> 删除行</span>
+        <span><i class="lg sat"></i><b id="lgFiles">–</b> 文件</span>
+      </div>
+      <div class="skywrap" id="skywrap">
+        <canvas id="sky" role="img" aria-label="清单星图：已合入的 PR 与未合入的前身 PR 是两颗相邻的星，周围星尘按新增与删除行数映射，随扫描逐一照亮"></canvas>
+      </div>
+      <p class="hint" id="hint">点星点或切换下方标签，查看对应的 PR</p>
+    </div>
+    <div class="inspector" id="inspector">
+      <div class="tabs" role="tablist" aria-label="选择星图中的 PR 节点">
+        <button class="tab" role="tab" id="tabA" type="button" data-pr="396" aria-selected="true" aria-controls="insp">PR #396</button>
+        <button class="tab ghost" role="tab" id="tabB" type="button" data-pr="395" aria-selected="false" aria-controls="insp">PR #395</button>
+      </div>
+      <div class="insp" id="insp" role="tabpanel" aria-live="polite" tabindex="0">
+        <p class="skel" style="height:16px;width:70%">正在读取星图数据…</p>
+        <p class="skel" style="height:12px;width:46%;margin-top:10px">…</p>
+      </div>
+      <div class="ctl">
+        <button id="btnRefresh" type="button" class="btn">立即刷新</button>
+        <button id="btnPause" type="button" class="btn ghost" aria-pressed="false">暂停自动刷新</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="who">
+    <img id="avatar" class="avatar" src="../assets/icon.png" alt="zzy66668888 的头像" width="48" height="48" decoding="async" />
+    <div class="who-t">
+      <b id="whoName">zzy66668888</b>
+      <span id="whoStats">正在读取贡献数据…</span>
+    </div>
+  </div>
+  <p class="sign" aria-hidden="true">先画一颗暗星，才点亮这一颗。</p>
+  <div class="links">
+    <a class="gh" id="ghLink" href="https://github.com/zzy66668888" target="_blank" rel="noopener">github.com/zzy66668888 <span aria-hidden="true">↗</span></a>
+    <a class="back2" href="../index.html">← 返回贡献者合影</a>
+  </div>
+  <p class="scope" id="scope">数据口径：GitHub Contributors / PR / 本地 git 快照，2026-12-16 数据。</p>
+</footer>
+
+<noscript><p style="padding:16px 24px">这张星图需要启用 JavaScript 才能点亮；您仍可<a href="../index.html">返回贡献者合影</a>。</p></noscript>
+
+<script type="module">
+/* ══════════ 清单星图 · 自动刷新 · zzy66668888 ══════════
+   数据：../assets/data/zzy66668888.json（+ contributors.json 取名册名次）
+   机制：清单面板由 JSON 渲染；星盘 Canvas 以扫描线逐一点亮「PR 星」与按增删行数
+   映射的星尘；每轮扫描结束停留后自动复位重扫，可手动刷新 / 暂停；
+   页面隐藏时停掉 rAF，prefers-reduced-motion 下为静态全亮。 */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const TAU = Math.PI * 2;
+const SCAN_MS = 3600;   // 扫描线转一圈
+const HOLD_MS = 3200;   // 全亮停留
+const TZ = 'Asia/Shanghai';
+const GH_REPO = 'https://github.com/elysia395/dsh-wallpaper-engine';
+const pad2 = n => String(n).padStart(2, '0');
+const fmtInt = n => Number(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let D = null, RANK = null, TOTAL = null;
+let PR_M = null, PR_C = null;          // 已合入星 / 未合入伴星
+let rows = [];                         // 清单 DOM 行 { btn, pr, label, done }
+let activePr = null;
+
+const island = $('#island'), islandBar = $('#islandBar');
+const islandText = $('#islandText');
+let islandMode = '', islandMsg = '';
+
+function setIsland(mode, text, progress) {
+  if (islandMode !== mode) {
+    island.classList.remove('scanning', 'done', 'paused', 'err');
+    if (mode) island.classList.add(mode);
+    islandMode = mode;
+  }
+  if (text !== islandMsg) { islandText.textContent = text; islandMsg = text; }
+  if (typeof progress === 'number') islandBar.style.width = (Math.max(0, Math.min(1, progress)) * 100).toFixed(1) + '%';
+}
+
+/* ── 时间格式（统一东八区展示） ── */
+function dt(isoOrMs) {
+  const d = new Date(isoOrMs);
+  if (isNaN(d.getTime())) return null;
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  const p = {};
+  for (const x of f.formatToParts(d)) p[x.type] = x.value;
+  return { y: +p.year, m: +p.month, d: +p.day, hh: (+p.hour) % 24, mm: +p.minute };
+}
+const shortDT = x => { const t = dt(x); return t ? `${pad2(t.m)}-${pad2(t.d)} ${pad2(t.hh)}:${pad2(t.mm)}` : '—'; };
+const cnDT = x => { const t = dt(x); return t ? `${t.m} 月 ${t.d} 日 ${pad2(t.hh)}:${pad2(t.mm)}` : '—'; };
+function span(from, to) {
+  const a = new Date(from).getTime(), b = new Date(to).getTime();
+  if (!isFinite(a) || !isFinite(b) || b < a) return '';
+  let s = Math.round((b - a) / 1000);
+  const dys = Math.floor(s / 86400); s -= dys * 86400;
+  const hrs = Math.floor(s / 3600); s -= hrs * 3600;
+  const mns = Math.floor(s / 60); const scs = s - mns * 60;
+  const out = [];
+  if (dys) out.push(dys + ' 天');
+  if (hrs) out.push(hrs + ' 小时');
+  if (mns) out.push(mns + ' 分');
+  if (!dys && !hrs && scs) out.push(scs + ' 秒');
+  return out.join(' ') || '不到 1 分';
+}
+
+/* ── 清单勾选状态 ── */
+function setDone(r, done) {
+  if (r.done === done) return;
+  r.done = done;
+  r.btn.classList.toggle('done', done);
+  r.btn.setAttribute('aria-label', (done ? '已扫描' : '待扫描') + '：' + r.label);
+  const n = rows.filter(x => x.done).length;
+  $('#invCount').textContent = n + ' / ' + rows.length;
+}
+function resetDone() { rows.forEach(r => setDone(r, false)); }
+function markAllDone() { rows.forEach(r => setDone(r, true)); }
+
+/* ── 用 JSON 渲染清单、扫描记录、页脚 ── */
+function buildAll(d) {
+  const gh = d.github || {}, git = d.git || {}, prs = d.prs || {};
+  const list = Array.isArray(prs.list) ? prs.list : [];
+  PR_M = list.find(p => p.state === 'MERGED') || (prs.topPRs && prs.topPRs[0]) || list[0] || null;
+  PR_C = list.find(p => p !== PR_M && p.state !== 'MERGED') || null;
+  if (!PR_M) throw new Error('数据里没有可展示的 PR 记录');
+  activePr = String(PR_M.number);
+
+  // 名次（contributors.json 可选）
+  if (RANK != null && TOTAL != null) {
+    $('#rank').innerHTML = `第 ${RANK + 1} / ${TOTAL} 位同行者<small>贡献者星图 No.${pad2(RANK + 1)}</small>`;
+    $('#kicker').textContent = `PLATE ${pad2(RANK + 1)} · CONTRIBUTOR ATLAS`;
+  } else {
+    $('#rank').innerHTML = `万星同行<small>贡献者星图</small>`;
+    $('#kicker').textContent = 'PLATE · CONTRIBUTOR ATLAS';
+  }
+
+  // 标题旁白
+  const lede = $('#lede');
+  lede.classList.remove('skel');
+  lede.innerHTML = '把 macOS 的 <b>WallpaperMachine</b> 壁纸带进选择器，并让清单在非 Steam 场景<b>自动刷新</b>。';
+  $('#winMeta').textContent = `AUTO-REFRESH · ${fmtInt(prs.authored ?? list.length)} PR`;
+
+  // 清单
+  const inv = $('#inv');
+  inv.innerHTML = '';
+  rows = [];
+  const addRow = (pr, text, subHtml, ghost, label) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'row' + (ghost ? ' ghost' : '');
+    btn.dataset.pr = String(pr);
+    btn.innerHTML = '<span class="box" aria-hidden="true"></span><span class="txtwrap"><span class="txt">' + esc(text) + '</span><span class="sub">' + subHtml + '</span></span>';
+    const r = { btn, pr: String(pr), label, done: false };
+    btn.setAttribute('aria-label', '待扫描：' + label);
+    rows.push(r);
+    li.appendChild(btn);
+    inv.appendChild(li);
+  };
+  const mNo = '#' + PR_M.number;
+  const mTag = `<span class="tag ok">已合入</span>`;
+  const parts = String(PR_M.title).split(/，并/);
+  if (parts.length > 1) {
+    addRow(PR_M.number, parts[0], `${mTag}<span>PR ${mNo}</span><span>+${fmtInt(PR_M.additions)} −${fmtInt(PR_M.deletions)}</span><span>${PR_M.changedFiles} 个文件</span>`,
+      false, `PR ${mNo} 已合入：${parts[0]}`);
+    addRow(PR_M.number, parts[1], `${mTag}<span>PR ${mNo}</span><span>${cnDT(PR_M.mergedAt)} 合入</span>`,
+      false, `PR ${mNo} 已合入：${parts[1]}`);
+  } else {
+    addRow(PR_M.number, PR_M.title, `${mTag}<span>PR ${mNo}</span><span>+${fmtInt(PR_M.additions)} −${fmtInt(PR_M.deletions)}</span><span>${PR_M.changedFiles} 个文件</span><span>${cnDT(PR_M.mergedAt)} 合入</span>`,
+      false, `PR ${mNo} 已合入：${PR_M.title}`);
+  }
+  if (PR_C) {
+    const cNo = '#' + PR_C.number;
+    addRow(PR_C.number, PR_C.title,
+      `<span class="tag no">未合入 · CLOSED</span><span>PR ${cNo}</span><span>+${fmtInt(PR_C.additions)} −${fmtInt(PR_C.deletions)}</span><span>${PR_C.changedFiles} 个文件</span>`,
+      true, `PR ${cNo} 未合入（CLOSED）：${PR_C.title}`);
+  }
+  $('#invCount').textContent = '0 / ' + rows.length;
+
+  // 扫描记录：紧凑台账（指纹 / 文件 / 提交 / 节律）
+  const log = $('#log');
+  const cell = (k, v) => `<li><span class="k">${k}</span><span class="v">${v}</span></li>`;
+  let html = '';
+  const dirs = Object.entries(git.dirs || {}).sort((a, b) => b[1] - a[1]);
+  const exts = Object.entries(git.exts || {}).sort((a, b) => b[1] - a[1]);
+  if (dirs.length || exts.length) {
+    const mx = Math.max(1, ...dirs.map(x => x[1]), ...exts.map(x => x[1]));
+    const dc = dirs.map(([k, n]) => `<span class="chip"><i style="width:${Math.max(5, Math.round(n / mx * 22))}px"></i>${esc(k)} ×${n}</span>`).join('');
+    const ec = exts.map(([k, n]) => `<span class="chip ghostc">.${esc(k)} ×${n}</span>`).join('');
+    html += cell('指纹', `<span class="chips">${dc}${ec}</span>`);
+  }
+  const files = Array.isArray(git.topFiles) ? git.topFiles : [];
+  if (files.length) {
+    html += cell('文件', `<span class="chips">${files.map(f => `<span class="chip">${esc(f.path)} ×${f.n}</span>`).join('')}</span>`);
+  }
+  const cms = Array.isArray(git.recentCommits) ? git.recentCommits : [];
+  if (cms.length) {
+    html += cell('提交', cms.map(c => `<span class="cm"><time>${esc(String(c.d).slice(5))}</time>${esc(c.s)}</span>`).join(''));
+  }
+  let cadence = '';
+  const hours = Array.isArray(git.hours) ? git.hours : [];
+  if (hours.length === 24 && hours.some(n => n > 0)) {
+    const strip = hours.map((n, h) => `<i class="${n > 0 ? 'on' : ''}" title="${pad2(h)} 时 · ${n} 次"></i>`).join('');
+    const onH = hours.map((n, h) => n > 0 ? pad2(h) : null).filter(Boolean);
+    const t1 = git.firstCommit ? String(git.firstCommit).slice(11, 16) : '', t2 = git.lastCommit ? String(git.lastCommit).slice(11, 16) : '';
+    cadence += `<span class="hours" aria-hidden="true">${strip}</span>${onH.join('、')} 时 · 首笔 ${t1} → 末笔 ${t2}`;
+  }
+  const weeks = Array.isArray(gh.weeks) ? gh.weeks.filter(w => w && (w.c > 0 || w.a > 0 || w.d > 0)) : [];
+  if (weeks.length) {
+    cadence += `<div class="chips weekrow">${weeks.map(w => { const t = dt(w.w * 1000); return `<span class="chip">${t ? pad2(t.m) + '-' + pad2(t.d) : '—'} 当周 <b>+${fmtInt(w.a)} −${fmtInt(w.d)} · ${w.c} 次提交</b></span>`; }).join('')}</div>`;
+  }
+  if (cadence) html += cell('节律', cadence);
+  log.innerHTML = html || cell('记录', '这次提交没有留下可展示的扫描明细。');
+  $('#logMeta').textContent = `${git.commits ?? gh.commits ?? 0} 次提交 · ${git.activeDays ?? 0} 个活跃日`;
+
+  // 图例
+  $('#lgMergedNo').textContent = PR_M.number;
+  $('#lgClosedNo').textContent = PR_C ? PR_C.number : '—';
+  $('#lgAdd').textContent = fmtInt(PR_M.additions);
+  $('#lgDel').textContent = fmtInt(PR_M.deletions);
+  $('#lgFiles').textContent = PR_M.changedFiles;
+
+  // 标签页
+  const tabA = $('#tabA'), tabB = $('#tabB');
+  tabA.dataset.pr = String(PR_M.number);
+  tabA.textContent = `PR #${PR_M.number} · 已合入`;
+  if (PR_C) {
+    tabB.hidden = false;
+    tabB.dataset.pr = String(PR_C.number);
+    tabB.textContent = `PR #${PR_C.number} · 未合入`;
+  } else {
+    tabB.hidden = true;
+  }
+
+  // 页脚
+  const img = $('#avatar');
+  img.src = '../' + d.avatar;
+  img.alt = `${d.login} 的头像`;
+  img.onerror = () => { img.onerror = null; img.src = '../assets/icon.png'; };
+  $('#whoName').textContent = d.login;
+  $('#whoStats').textContent = `GitHub 贡献 ${gh.contributions ?? 0} · 提交 ${git.commits ?? 0} · PR ${prs.authored ?? list.length}（合入 ${prs.merged ?? 0}） · Issue ${d.issues ?? 0}`;
+  const ghLink = $('#ghLink');
+  ghLink.href = 'https://github.com/' + d.login;
+  ghLink.innerHTML = `github.com/${esc(d.login)} <span aria-hidden="true">↗</span>`;
+  $('#scope').innerHTML = `<b>数据口径</b>：GitHub Contributors / PR / 本地 git 快照 · 2026-12-16 数据。星盘把已合入 PR #${PR_M.number} 的 +${fmtInt(PR_M.additions)} 行映射为 ${fmtInt(PR_M.additions)} 点新增星尘、−${fmtInt(PR_M.deletions)} 行映射为 ${fmtInt(PR_M.deletions)} 点暗尘、${PR_M.changedFiles} 个改动文件映射为 ${PR_M.changedFiles} 颗卫星，只是数量映射，不是真实文件清单` + (PR_C ? `；PR #${PR_C.number} 是未合入（CLOSED）的前身提交，在星盘上留作虚线伴星。` : '。');
+}
+
+/* ── 加载失败 ── */
+function showError(err) {
+  setIsland('err', '清单连接失败', 0);
+  const msg = (err && err.message) ? err.message : '未知错误';
+  $$('.skel').forEach(el => el.classList.remove('skel'));
+  $('#winMeta').textContent = 'OFFLINE';
+  const inv = $('#inv');
+  inv.innerHTML = `<li><div class="err" role="alert"><b>清单没能加载出来</b><p>${esc(msg)}。请确认本地静态服务器已启动（从 public/ 起服），或数据文件是否可用。</p><div class="ctl"><button type="button" class="btn" id="btnRetry">重新加载</button><a class="btn ghost" href="../index.html" style="display:inline-flex;align-items:center;text-decoration:none">返回贡献者合影</a></div></div></li>`;
+  $('#invCount').textContent = '0 / 0';
+  $('#log').innerHTML = '';
+  $('#logMeta').textContent = '—';
+  $('#lede').textContent = '清单没能打开：数据没有到达。点「重新加载」再试一次，或从上方返回贡献者合影。';
+  $('#insp').innerHTML = '<p class="insp-title">星图未能点亮——数据没有到达。</p><p class="insp-meta">请点「重新加载」，或从上方返回贡献者合影。</p>';
+  $('#btnRefresh').disabled = true;
+  $('#btnPause').disabled = true;
+  $('#hint').textContent = '清单离线';
+  const rt = $('#btnRetry');
+  if (rt) rt.addEventListener('click', () => location.reload());
+}
+
+async function boot() {
+  try {
+    const res = await fetch('../assets/data/zzy66668888.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('读取数据失败（HTTP ' + res.status + '）');
+    D = await res.json();
+    if (!D || !D.prs || !D.git || !D.github) throw new Error('数据格式不完整');
+    try {
+      const r2 = await fetch('../assets/data/contributors.json');
+      if (r2.ok) {
+        const c = await r2.json();
+        const arr = Array.isArray(c) ? c : (c.contributors || []);
+        const i = arr.findIndex(x => x && x.login === D.login);
+        if (i >= 0) { RANK = i; TOTAL = arr.length; }
+      }
+    } catch (_e) { /* 名册可选，失败就不显示名次 */ }
+    buildAll(D);
+    initChart();
+  } catch (err) {
+    console.error(err);
+    showError(err);
+  }
+}
+/* ══════════ 星盘：几何与 Canvas 2D 绘制 ══════════ */
+const sky = $('#sky'), stage = $('#stage'), skywrap = $('#skywrap');
+const ctx = sky.getContext('2d');
+let W = 0, H = 0, DPR = 1, geo = null, MONO = 'monospace';
+const cs = { accent: '#9cc3ea', fg: '#f2f6fb', muted: '#8fa3b8' };
+const loop = { raf: 0, last: 0, running: false, paused: false, hidden: false, sweep: 0, hold: 0, cycles: 0, clock: 0 };
+
+function rgba(hex, a) {
+  let h = String(hex).replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const v = parseInt(h, 16);
+  if (isNaN(v) || h.length !== 6) return `rgba(156,195,234,${a})`;
+  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function star4(x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y);
+  ctx.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+  ctx.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y);
+  ctx.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r);
+  ctx.closePath();
+}
+
+function buildGeo() {
+  const cx = W * 0.5, cy = H * 0.5 + 4;
+  const R = Math.max(92, Math.min(W * 0.42, H * 0.435));
+  // 主星（已合入）在右上；伴星（未合入）紧邻其右下
+  const thetaM = 0.62, thetaC = 1.06, rM = 0.33 * R, rC = 0.585 * R;
+  const m = { x: cx + rM * Math.sin(thetaM), y: cy - rM * Math.cos(thetaM), theta: thetaM, r: rM };
+  const c = PR_C ? { x: cx + rC * Math.sin(thetaC), y: cy - rC * Math.cos(thetaC), theta: thetaC, r: rC } : null;
+  // 文件卫星：每个改动文件一颗，自右下绕下半圈到左上
+  const N = Math.max(0, Math.min(60, Math.round(PR_M.changedFiles || 0)));
+  const sats = [];
+  for (let i = 0; i < N; i++) {
+    const k = N === 1 ? 0.5 : i / (N - 1);
+    const th = 1.52 + k * 2.55;
+    const rr = R * (0.60 + 0.19 * Math.sin(k * Math.PI) + 0.045 * Math.cos(i * 1.9));
+    sats.push({ x: cx + rr * Math.sin(th), y: cy - rr * Math.cos(th), theta: th, r: rr, i });
+  }
+  // 星尘：新增行 → 亮尘；删除行 → 暗尘；固定种子让每次刷新星位不漂移
+  const rnd = mulberry32(0x5a17 + 23);
+  const adds = Math.max(0, Math.min(240, Math.round(PR_M.additions || 0)));
+  const dels = Math.max(0, Math.min(48, Math.round(PR_M.deletions || 0)));
+  const dust = [];
+  const mk = (kind, count) => {
+    for (let i = 0; i < count; i++) {
+      const a = rnd() * TAU, rr = R * (0.12 + 0.83 * Math.sqrt(rnd()));
+      const x = cx + rr * Math.sin(a), y = cy - rr * Math.cos(a);
+      let th = Math.atan2(x - cx, -(y - cy)); if (th < 0) th += TAU;
+      dust.push({ x, y, th, kind, s: kind === 'add' ? 0.7 + rnd() * 1.0 : 0.9 + rnd() * 0.6, p: rnd() * TAU });
+    }
+  };
+  mk('add', adds); mk('del', dels);
+  geo = { cx, cy, R, m, c, sats, dust, adds, dels };
+}
+
+function tag(text, sub, x, y, align, strong) {
+  ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(4,8,14,0.95)'; ctx.shadowBlur = 7;
+  ctx.font = '700 12.5px ' + MONO;
+  ctx.fillStyle = strong ? '#ffffff' : '#c9d9ea';
+  ctx.fillText(text, x, y);
+  if (sub) {
+    ctx.font = '500 11px ' + MONO;
+    ctx.fillStyle = rgba('#bccbd9', 0.96);
+    ctx.fillText(sub, x, y + 16);
+  }
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+}
+
+function draw() {
+  if (!ctx || !W || !H) return;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!geo) return;
+  const { cx, cy, R, m, c, sats, dust } = geo;
+  const sweep = loop.sweep, t = loop.clock;
+  const litAt = th => th <= sweep + 0.0005;
+  const scanning = loop.running && sweep > 0 && sweep < TAU;
+
+  /* 1 · 星盘底：柔光、同心环、刻度、方位注记、圆心十字 */
+  const glow = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.05);
+  glow.addColorStop(0, rgba(cs.accent, 0.11));
+  glow.addColorStop(0.55, rgba(cs.accent, 0.035));
+  glow.addColorStop(1, rgba(cs.accent, 0));
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, TAU); ctx.fill();
+  ctx.lineWidth = 1;
+  [0.36, 0.62, 0.86, 1.0].forEach((k, i) => {
+    ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, TAU);
+    ctx.strokeStyle = rgba(cs.accent, i === 3 ? 0.36 : 0.11);
+    ctx.setLineDash(i === 2 ? [2, 5] : []);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  for (let d = 0; d < 360; d += 6) {
+    const a = d * Math.PI / 180, long = d % 30 === 0;
+    const r1 = R * (long ? 0.955 : 0.975);
+    ctx.beginPath();
+    ctx.moveTo(cx + r1 * Math.sin(a), cy - r1 * Math.cos(a));
+    ctx.lineTo(cx + R * Math.sin(a), cy - R * Math.cos(a));
+    ctx.strokeStyle = rgba(cs.accent, long ? 0.5 : 0.22);
+    ctx.stroke();
+  }
+  ctx.font = '600 10px ' + MONO;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = rgba(cs.muted, 0.9);
+  [['0h', 0], ['6h', 90], ['12h', 180], ['18h', 270]].forEach(([txt, d]) => {
+    const a = d * Math.PI / 180, rr = R * 0.905;
+    ctx.fillText(txt, cx + rr * Math.sin(a), cy - rr * Math.cos(a));
+  });
+  ctx.strokeStyle = rgba(cs.accent, 0.38);
+  ctx.beginPath(); ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6); ctx.stroke();
+
+  /* 2 · 星尘：未扫过 = 蓝灰暗点；扫过 = 点亮（新增亮尘 / 删除暗尘带短横） */
+  for (const p of dust) {
+    const on = litAt(p.th);
+    if (p.kind === 'add') {
+      if (on) {
+        const tw = 0.74 + 0.26 * Math.sin(t * 0.0016 + p.p);
+        ctx.fillStyle = rgba('#eef5ff', 0.55 + tw * 0.45);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, TAU); ctx.fill();
+        if (p.s > 1.32) { ctx.fillStyle = rgba('#eef5ff', 0.10); ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 2.6, 0, TAU); ctx.fill(); }
+      } else {
+        ctx.fillStyle = rgba(cs.muted, 0.20);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, TAU); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = on ? rgba('#8399af', 0.9) : rgba(cs.muted, 0.15);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, TAU); ctx.fill();
+      if (on) {
+        ctx.strokeStyle = rgba('#9db2c6', 0.8); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p.x - 2.8, p.y); ctx.lineTo(p.x + 2.8, p.y); ctx.stroke();
+      }
+    }
+  }
+
+  /* 3 · 连线：主星—伴星（虚线），主星—卫星链（细实线） */
+  if (c) {
+    const onC = litAt(c.theta);
+    ctx.save();
+    ctx.setLineDash([3, 5]); ctx.lineWidth = 1.2;
+    ctx.strokeStyle = rgba(onC ? '#c7d8ea' : cs.muted, onC ? 0.8 : 0.42);
+    ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.lineWidth = 1;
+  for (let i = 0; i < sats.length; i++) {
+    const s = sats[i], prev = i === 0 ? m : sats[i - 1];
+    ctx.strokeStyle = rgba(cs.accent, litAt(s.theta) ? 0.32 : 0.10);
+    ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(s.x, s.y); ctx.stroke();
+  }
+
+  /* 4 · 扫描线与拖尾 */
+  if (scanning) {
+    const TRAIL = 1.15, N = 26;
+    for (let i = 0; i < N; i++) {
+      const a0 = sweep - TRAIL + (TRAIL * i / N) - Math.PI / 2;
+      const a1 = sweep - TRAIL + (TRAIL * (i + 1) / N) + 0.006 - Math.PI / 2;
+      const k = (i + 1) / N;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+      ctx.fillStyle = rgba(cs.accent, 0.015 + k * k * 0.17); ctx.fill();
+    }
+    const hx = cx + R * Math.sin(sweep), hy = cy - R * Math.cos(sweep);
+    ctx.strokeStyle = rgba('#e6f1fd', 0.72); ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.fillStyle = rgba('#ffffff', 0.95);
+    ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, TAU); ctx.fill();
+  }
+
+  /* 5 · 卫星（改动文件） */
+  for (const s of sats) {
+    if (litAt(s.theta)) {
+      ctx.fillStyle = rgba(cs.accent, 0.22); ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgba('#eaf4ff', 0.96); ctx.beginPath(); ctx.arc(s.x, s.y, 2.6, 0, TAU); ctx.fill();
+    } else {
+      ctx.strokeStyle = rgba(cs.muted, 0.55); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 2.4, 0, TAU); ctx.stroke();
+    }
+  }
+
+  /* 6 · 节点：伴星（未合入，虚线空心环）与主星（已合入，实心四芒白星） */
+  const ring = (n, rad, a) => {
+    ctx.save();
+    ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t / 45;
+    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(cs.accent, a);
+    ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, TAU); ctx.stroke();
+    ctx.restore();
+  };
+  if (c) {
+    const onC = litAt(c.theta);
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.8;
+    ctx.strokeStyle = onC ? rgba('#c7d8ea', 0.95) : rgba(cs.muted, 0.72);
+    ctx.beginPath(); ctx.arc(c.x, c.y, 10, 0, TAU); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = onC ? rgba(cs.muted, 0.6) : rgba(cs.muted, 0.28);
+    ctx.beginPath(); ctx.arc(c.x, c.y, 3, 0, TAU); ctx.fill();
+    tag(`PR #${PR_C.number} · 未合入`, `CLOSED · +${fmtInt(PR_C.additions)} −${fmtInt(PR_C.deletions)} · ${PR_C.changedFiles} 文件`, c.x, c.y + 34, 'center', false);
+    const gapC = (PR_C.createdAt && PR_M.createdAt && new Date(PR_C.createdAt) < new Date(PR_M.createdAt)) ? span(PR_C.createdAt, PR_M.createdAt) : '';
+    if (gapC) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '500 10.5px ' + MONO;
+      ctx.fillStyle = rgba('#aebfd2', 0.95);
+      ctx.shadowColor = 'rgba(4,8,14,0.95)'; ctx.shadowBlur = 6;
+      ctx.fillText(`两星相隔 ${gapC}`, c.x, c.y + 68);
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    }
+    if (activePr === String(PR_C.number)) ring(c, 18, 0.6);
+  }
+  const onM = litAt(m.theta);
+  const pulse = onM ? 1 + 0.06 * Math.sin(t * 0.0022) : 1;
+  const halo = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 48 * pulse);
+  halo.addColorStop(0, rgba('#eaf3ff', onM ? 0.44 : 0.10));
+  halo.addColorStop(0.4, rgba(cs.accent, onM ? 0.18 : 0.05));
+  halo.addColorStop(1, rgba(cs.accent, 0));
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(m.x, m.y, 48 * pulse, 0, TAU); ctx.fill();
+  if (onM) { ctx.shadowColor = rgba(cs.accent, 0.9); ctx.shadowBlur = 18; }
+  ctx.fillStyle = onM ? '#ffffff' : rgba('#c9d8e8', 0.5);
+  star4(m.x, m.y, (onM ? 15 : 11) * pulse); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+  ctx.fillStyle = onM ? rgba('#ffffff', 0.95) : rgba(cs.muted, 0.55);
+  ctx.beginPath(); ctx.arc(m.x, m.y, onM ? 3.2 : 2.2, 0, TAU); ctx.fill();
+  if (activePr === String(PR_M.number)) ring(m, 25, 0.55);
+
+  /* 7 · 节点标签与伴星注记 */
+  const tagM = `PR #${PR_M.number} · 已合入`, subM = `+${fmtInt(PR_M.additions)} −${fmtInt(PR_M.deletions)} · ${PR_M.changedFiles} 文件`;
+  tag(tagM, subM, m.x, m.y - 40, 'center', true);
+}
+/* ══════════ 自动刷新循环、检视条与交互 ══════════ */
+const HINT_DEFAULT = '点星点或切换下方标签，查看对应的 PR';
+
+function applyState() {
+  if (!geo || !rows.length) return;
+  const sweep = loop.sweep, full = sweep >= TAU - 1e-6;
+  for (const r of rows) setDone(r, full || sweep >= (r.theta ?? TAU) - 0.0005);
+  const n = rows.filter(r => r.done).length;
+  if (REDUCED.matches || !loop.running) {
+    setIsland('done', `已刷新 · 清单 ${n}/${rows.length} 项在册`, 1);
+  } else if (loop.paused) {
+    setIsland('paused', `已暂停 · 清单 ${n}/${rows.length} 项在册`, sweep / TAU);
+  } else if (full) {
+    setIsland('done', `已刷新 · 清单 ${n}/${rows.length} 项在册`, 1);
+  } else {
+    setIsland('scanning', `自动刷新 · 扫描中 ${n}/${rows.length}`, sweep / TAU);
+  }
+}
+
+function request() {
+  if (!loop.raf && loop.running && !loop.paused && !loop.hidden) loop.raf = requestAnimationFrame(frame);
+}
+function frame(now) {
+  loop.raf = 0;
+  if (!loop.running || loop.paused || loop.hidden) return;
+  if (!loop.last) loop.last = now;
+  const dtMs = Math.min(100, Math.max(0, now - loop.last));
+  loop.last = now;
+  loop.clock += dtMs;
+  if (loop.sweep < TAU) {
+    loop.sweep = Math.min(TAU, loop.sweep + dtMs / SCAN_MS * TAU);
+  } else {
+    loop.hold += dtMs;
+    if (loop.hold >= HOLD_MS) { loop.sweep = 0; loop.hold = 0; loop.cycles++; }
+  }
+  draw();
+  applyState();
+  request();
+}
+
+function setPaused(p) {
+  if (REDUCED.matches) return;
+  loop.paused = p;
+  const btn = $('#btnPause');
+  btn.setAttribute('aria-pressed', p ? 'true' : 'false');
+  btn.textContent = p ? '继续自动刷新' : '暂停自动刷新';
+  if (p) {
+    if (loop.raf) { cancelAnimationFrame(loop.raf); loop.raf = 0; }
+    applyState();
+  } else {
+    loop.last = 0;
+    request();
+  }
+}
+function refreshNow() {
+  if (REDUCED.matches || !geo) return;
+  if (loop.paused) setPaused(false);
+  if (loop.raf) { cancelAnimationFrame(loop.raf); loop.raf = 0; }
+  loop.sweep = 0; loop.hold = 0; loop.cycles++; loop.clock = 0; loop.last = 0;
+  draw(); applyState(); request();
+}
+
+function resize() {
+  const box = skywrap.getBoundingClientRect();
+  const w = Math.max(200, Math.round(box.width)), h = Math.max(200, Math.round(box.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w === W && h === H && dpr === DPR) return;
+  W = w; H = h; DPR = dpr;
+  sky.width = Math.round(W * DPR);
+  sky.height = Math.round(H * DPR);
+  if (PR_M) buildGeo();
+  draw();
+}
+
+function renderInsp() {
+  const insp = $('#insp');
+  const isM = activePr === String(PR_M.number);
+  const p = isM ? PR_M : PR_C;
+  if (!insp || !p) return;
+  const url = `${GH_REPO}/pull/${p.number}`;
+  let meta;
+  if (isM) {
+    meta = `<span class="tag ok">已合入</span> PR #${p.number} · ${cnDT(p.mergedAt)} 合入 · <b>+${fmtInt(p.additions)}</b> 行 · <b class="neg">−${fmtInt(p.deletions)}</b> 行 · ${p.changedFiles} 个文件 · ${cnDT(p.createdAt)} 创建，历时 ${span(p.createdAt, p.mergedAt)}合入 · <a href="${url}" target="_blank" rel="noopener">查看 PR #${p.number} 原件 ↗</a>`;
+  } else {
+    const gap = (p.createdAt && PR_M.createdAt && new Date(p.createdAt) < new Date(PR_M.createdAt)) ? span(p.createdAt, PR_M.createdAt) : '';
+    meta = `<span class="tag no">未合入 · CLOSED</span> PR #${p.number} · ${cnDT(p.createdAt)} 创建 · <b>+${fmtInt(p.additions)}</b> 行 · <b class="neg">−${fmtInt(p.deletions)}</b> 行 · ${p.changedFiles} 个文件 · 前身尝试，未合入` +
+      (gap ? `；${gap}后以更完整的改动重新提交为 PR #${PR_M.number}` : '') +
+      ` · <a href="${url}" target="_blank" rel="noopener">查看 PR #${p.number} 原件 ↗</a>`;
+  }
+  insp.innerHTML = `<p class="insp-title">${esc(p.title)}</p><p class="insp-meta">${meta}</p>`;
+}
+
+function selectPr(key) {
+  if (!key || key === activePr) return;
+  if (key !== String(PR_M.number) && !(PR_C && key === String(PR_C.number))) return;
+  activePr = key;
+  $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.pr === key)));
+  $$('.row').forEach(b => {
+    const on = b.dataset.pr === key;
+    b.classList.toggle('sel', on);
+    if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+  renderInsp();
+  draw();
+}
+
+function syncTabs() {
+  [$('#tabA'), $('#tabB')].filter(t => !t.hidden).forEach(t => {
+    t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1;
+  });
+  $$('.row').forEach(b => {
+    const on = b.dataset.pr === activePr;
+    b.classList.toggle('sel', on);
+    if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+}
+
+function hitNode(ev) {
+  if (!geo) return null;
+  const r = sky.getBoundingClientRect();
+  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (geo.m && Math.hypot(x - geo.m.x, y - geo.m.y) <= 28) return String(PR_M.number);
+  if (geo.c && Math.hypot(x - geo.c.x, y - geo.c.y) <= 24) return String(PR_C.number);
+  return null;
+}
+
+function onReduceMotion() {
+  const bp = $('#btnPause'), br = $('#btnRefresh');
+  if (REDUCED.matches) {
+    loop.running = false; loop.paused = false;
+    if (loop.raf) { cancelAnimationFrame(loop.raf); loop.raf = 0; }
+    loop.sweep = TAU; markAllDone();
+    bp.disabled = true; br.disabled = true;
+    bp.textContent = '自动刷新已关闭'; br.textContent = '静态星图';
+    $('#hint').textContent = '已按「减少动态效果」展示全亮星图；点星点或切换标签查看 PR';
+    applyState(); draw();
+  } else {
+    loop.running = true; loop.sweep = 0; loop.hold = 0; loop.last = 0; loop.clock = 0;
+    bp.disabled = false; br.disabled = false;
+    bp.textContent = '暂停自动刷新'; bp.setAttribute('aria-pressed', 'false');
+    br.textContent = '立即刷新';
+    $('#hint').textContent = HINT_DEFAULT;
+    resetDone(); applyState(); request();
+  }
+}
+
+function initChart() {
+  const root = getComputedStyle(document.documentElement);
+  const v = n => root.getPropertyValue(n).trim();
+  if (v('--site-accent')) cs.accent = v('--site-accent');
+  if (v('--site-fg')) cs.fg = v('--site-fg');
+  if (v('--site-muted')) cs.muted = v('--site-muted');
+  MONO = v('--mono') || 'monospace';
+
+  // 勾选时序：已合入的两条在扫描线掠过主星后依次打勾，未合入行在掠过伴星时打勾（与 buildGeo 的角度一致）
+  let mi = 0;
+  rows.forEach(r => {
+    if (r.pr === String(PR_M.number)) { r.theta = 0.62 + 0.16 * mi; mi++; }
+    else r.theta = 1.06;
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(skywrap);
+  window.addEventListener('resize', resize);
+  resize();
+
+  const tabs = [$('#tabA'), $('#tabB')].filter(t => !t.hidden);
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => { selectPr(t.dataset.pr); syncTabs(); });
+    t.addEventListener('keydown', e => {
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      selectPr(tabs[j].dataset.pr);
+      syncTabs();
+      tabs[j].focus();
+    });
+  });
+  $$('.row').forEach(b => b.addEventListener('click', () => { selectPr(b.dataset.pr); syncTabs(); }));
+  sky.addEventListener('click', ev => { const k = hitNode(ev); if (k) { selectPr(k); syncTabs(); } });
+  sky.addEventListener('pointermove', ev => { stage.classList.toggle('over', !!hitNode(ev)); });
+  sky.addEventListener('pointerleave', () => stage.classList.remove('over'));
+  $('#btnRefresh').addEventListener('click', refreshNow);
+  $('#btnPause').addEventListener('click', () => setPaused(!loop.paused));
+  document.addEventListener('visibilitychange', () => {
+    loop.hidden = document.hidden;
+    if (loop.hidden) {
+      if (loop.raf) { cancelAnimationFrame(loop.raf); loop.raf = 0; }
+    } else if (!REDUCED.matches && !loop.paused) {
+      loop.last = 0;
+      request();
+    }
+  });
+  if (REDUCED.addEventListener) REDUCED.addEventListener('change', onReduceMotion);
+
+  renderInsp();
+  syncTabs();
+  if (REDUCED.matches) {
+    onReduceMotion();
+  } else {
+    loop.running = true; loop.sweep = 0; loop.hold = 0; loop.last = 0; loop.clock = 0;
+    draw(); applyState(); request();
+  }
+}
+
+boot();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/zzy66668888/index.html" aria-label="打开 zzy66668888 的全息闪卡" title="打开 zzy66668888 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+{
+ "login": "liaoy",
+ "slug": "liaoy",
+ "name": "liaoy",
+ "avatar": "assets/avatars/liaoy.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2014-10-28T08:11:11Z",
+  "followers": 0,
+  "repos": 0
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 68,
+  "deletions": 0,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 68,
+    "d": 0,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-15 14:33:26 +0800",
+  "lastCommit": "2026-10-15 14:33:26 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 1,
+   "mjs": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client-media-frame.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-15",
+    "s": "fix(live): 无真实频谱时收起「靠频谱才有内容」的合成层"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 0,
+  "merged": 0,
+  "closedUnmerged": 0,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [],
+  "firstPR": null,
+  "lastPR": null
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

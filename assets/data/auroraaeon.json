@@ -1,0 +1,156 @@
+{
+ "login": "AuroraAeon",
+ "slug": "auroraaeon",
+ "name": "Thomas Peng",
+ "avatar": "assets/avatars/AuroraAeon.jpg",
+ "profile": {
+  "bio": "Institute of Mathematics, ShanghaiTech University",
+  "company": null,
+  "location": "Shanghai, China",
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2021-01-12T10:31:23Z",
+  "followers": 22,
+  "repos": 85
+ },
+ "github": {
+  "contributions": 0,
+  "commits": 0,
+  "additions": 0,
+  "deletions": 0,
+  "weeks": []
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-26 23:29:25 +0800",
+  "lastCommit": "2026-10-26 23:29:25 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "dirs": {
+   "docs": 1,
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "md": 3,
+   "mjs": 2,
+   "js": 1
+  },
+  "topFiles": [
+   {
+    "path": "docs/COEXISTENCE.md",
+    "n": 1
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "docs/en/COEXISTENCE.md",
+    "n": 1
+   },
+   {
+    "path": "src/styles-base.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 1
+   },
+   {
+    "path": "test/verify-glass-runtime-browser.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-26",
+    "s": "fix(页面让开): 壁纸在场时压过宿主内联主题令牌（DS Bot 的 Bot 模式）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 3,
+  "merged": 0,
+  "closedUnmerged": 3,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [
+   {
+    "number": 285,
+    "title": "fix(页面让开): 壁纸在场时压过宿主内联主题令牌（修复 DS Bot 的 Bot 模式里壁纸不可见 #282）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-27T02:22:19Z",
+    "mergedAt": null,
+    "additions": 95,
+    "deletions": 43,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 286,
+    "title": "fix(页面让开): 壁纸在场时压过宿主内联主题令牌（修复 DS Bot 的 Bot 模式里壁纸不可见 #282）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-27T06:10:23Z",
+    "mergedAt": null,
+    "additions": 95,
+    "deletions": 43,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 287,
+    "title": "fix(页面让开): 壁纸在场时压过宿主内联主题令牌（修复 DS Bot 的 Bot 模式里壁纸不可见 #282）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-27T06:55:31Z",
+    "mergedAt": null,
+    "additions": 95,
+    "deletions": 43,
+    "changedFiles": 6,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-27T02:22:19Z",
+  "lastPR": "2026-10-27T06:55:31Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

@@ -1,0 +1,1130 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /><title>nonentity303 · 帧率节流阀与冷却剂 · 万星同行 — DSH Wallpaper Engine</title><meta name="description" content="nonentity303 的万星同行专属页「帧率节流阀 · 冷却剂」：一台可以拖动节流阀的 Canvas 冷却台架，记录他把视频绘制压到 15 次/秒、面板展开降档、设置窗打开时让 4K 视频让路、字体检查搬去后台的九张工单与十四行冷却手记。" /><meta name="theme-color" content="#080c0e" /><link rel="icon" type="image/png" href="../assets/icon.png" /><link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin /><style>
+@font-face{font-family: 'HandScript';src: url('../assets/fonts/HandScript.woff2') format('woff2');font-weight: 700;font-style: normal;font-display: swap}:root{--site-bg: #080c0e;--site-fg: #f3ede2;--site-accent: #ff7b45;--site-on-accent: #1a0b04;--site-surface: #0f181b;--site-muted: #9db0ae;--site-border: rgba(156,200,194,0.18);--site-font: 'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;--site-radius: 14px;--site-space: 1;--site-type: 1;--site-motion: 1;--ember: var(--site-accent);--cool: #4fe0c8;--brass: #ffd27a;--hot: var(--ember);--mute: var(--site-muted);--mono: 'JetBrains Mono','Cascadia Mono','Cascadia Code','Consolas','SFMono-Regular',ui-monospace,monospace;--kai: 'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;--hand: 'HandScript','Segoe Script','Bradley Hand','Snell Roundhand',cursive;--wrap: 1280px;--gutter: clamp(18px,4vw,48px)}*,*::before,*::after{box-sizing: border-box;margin: 0;padding: 0}html{scroll-behavior: smooth;scroll-padding-top: 72px;-webkit-text-size-adjust: 100%}body{position: relative;min-height: 100vh;overflow-x: clip;background: var(--site-bg);color: var(--site-fg);font-family: var(--site-font);font-size: calc(16px * var(--site-type,1));line-height: 1.75;-webkit-font-smoothing: antialiased;text-rendering: optimizeLegibility}::selection{background: var(--site-accent);color: var(--site-on-accent)}a{color: inherit}img{max-width: 100%;display: block}:where(a,button,[tabindex]):focus-visible{outline: 2px solid var(--site-accent);outline-offset: 3px}.sr{position: absolute !important;width: 1px;height: 1px;overflow: hidden;clip: rect(0 0 0 0);white-space: nowrap}.skip{position: fixed;top: -64px;left: 14px;z-index: 100;padding: 10px 16px;border-radius: 10px;background: var(--site-accent);color: var(--site-on-accent);font-weight: 700;font-size: 14px;text-decoration: none;transition: top calc(180ms * var(--site-motion,1)) ease}.skip:focus{top: 12px}.bg-grid{position: fixed;inset: 0;z-index: 0;pointer-events: none;background-image: linear-gradient(color-mix(in srgb,var(--site-border) 34%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--site-border) 34%,transparent) 1px,transparent 1px);background-size: 56px 56px;-webkit-mask-image: radial-gradient(ellipse 86% 78% at 50% 36%,#000 30%,transparent 100%);mask-image: radial-gradient(ellipse 86% 78% at 50% 36%,#000 30%,transparent 100%)}.grain{position: fixed;inset: 0;z-index: 46;pointer-events: none;opacity: 0.05;background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}.hud{position: fixed;top: 0;left: 0;right: 0;z-index: 50;display: flex;align-items: center;justify-content: space-between;gap: 12px;padding: calc(11px * var(--site-space,1)) var(--gutter)}.hud::before{content: '';position: absolute;inset: 0;z-index: -1;background: linear-gradient(180deg,color-mix(in srgb,var(--site-bg) 97%,transparent) 0%,color-mix(in srgb,var(--site-bg) 86%,transparent) 58%,transparent 100%);-webkit-backdrop-filter: blur(10px);backdrop-filter: blur(10px);-webkit-mask-image: linear-gradient(180deg,#000 62%,transparent 100%);mask-image: linear-gradient(180deg,#000 62%,transparent 100%)}.brand{display: flex;align-items: center;gap: 10px;text-decoration: none;min-width: 0}.brand img{width: 30px;height: 30px;border-radius: 9px;object-fit: contain;flex: none;background: radial-gradient(circle at 50% 40%,rgba(255,150,90,0.3),rgba(8,12,14,0.8));border: 1px solid color-mix(in srgb,var(--site-accent) 40%,transparent);box-shadow: 0 0 16px color-mix(in srgb,var(--site-accent) 26%,transparent)}.brand-tx{display: flex;flex-direction: column;gap: 2px;min-width: 0}.brand-tx b{font-size: 12px;font-weight: 800;letter-spacing: 0.16em;white-space: nowrap;color: var(--site-fg)}.brand-tx i{font: 600 9.5px/1.2 var(--mono);font-style: normal;letter-spacing: 0.13em;color: var(--site-muted);white-space: nowrap}.hud-right{display: flex;align-items: center;gap: 8px;flex: none}.hud-live{display: inline-flex;align-items: center;gap: 7px;padding: 8px 12px;border-radius: 999px;border: 1px solid color-mix(in srgb,var(--hot) 38%,transparent);background: color-mix(in srgb,var(--site-bg) 62%,transparent);font: 700 11px/1 var(--mono);letter-spacing: 0.08em;color: var(--hot);white-space: nowrap;font-variant-numeric: tabular-nums;transition: color calc(240ms * var(--site-motion,1)) ease,border-color calc(240ms * var(--site-motion,1)) ease}.hud-live::before{content: '';width: 6px;height: 6px;border-radius: 50%;background: currentColor;box-shadow: 0 0 9px currentColor}.hud-back{display: inline-flex;align-items: center;gap: 6px;padding: 8px 14px;border-radius: 999px;border: 1px solid color-mix(in srgb,var(--site-fg) 24%,transparent);background: color-mix(in srgb,var(--site-bg) 58%,transparent);color: var(--site-fg);text-decoration: none;font-size: 12.5px;font-weight: 600;letter-spacing: 0.06em;white-space: nowrap;transition: background calc(180ms * var(--site-motion,1)) ease,color calc(180ms * var(--site-motion,1)) ease,border-color calc(180ms * var(--site-motion,1)) ease}.hud-back:hover{background: var(--site-accent);color: var(--site-on-accent);border-color: var(--site-accent)}.hud-line{position: fixed;top: 0;left: 0;right: 0;height: 2px;z-index: 52;background: color-mix(in srgb,var(--site-border) 55%,transparent)}.hud-line i{display: block;height: 100%;width: 100%;transform-origin: 0 50%;transform: scaleX(0);background: linear-gradient(90deg,var(--cool),var(--brass) 55%,var(--ember))}.thermo{position: fixed;right: 16px;top: 50%;transform: translateY(-50%);z-index: 30;display: none;flex-direction: column;align-items: center;gap: 10px;pointer-events: none}.thermo-tube{position: relative;width: 6px;height: 200px;border-radius: 99px;background: linear-gradient(180deg,var(--ember),var(--brass) 52%,var(--cool));opacity: 0.9;box-shadow: 0 0 18px -4px color-mix(in srgb,var(--ember) 55%,transparent)}.thermo-tube::before{content: '';position: absolute;inset: 0;border-radius: 99px;background: repeating-linear-gradient(180deg,transparent 0 19px,var(--site-bg) 19px 20px)}.thermo-mark{position: absolute;left: 50%;top: 0;width: 14px;height: 14px;margin: -7px 0 0 -7px;border-radius: 50%;background: var(--site-fg);border: 2px solid var(--site-bg);box-shadow: 0 0 0 2px var(--site-fg),0 0 16px var(--site-fg)}.thermo-lb{writing-mode: vertical-rl;font: 700 9.5px/1 var(--mono);letter-spacing: 0.26em;color: var(--site-muted)}.thermo-lb.hot{color: var(--ember)}.thermo-lb.cool{color: var(--cool)}@media (min-width: 1220px){.thermo{display: flex}}.wrap{width: min(var(--wrap),calc(100% - 2 * var(--gutter)));margin-inline: auto}.hand{font-family: var(--hand);font-weight: 700}.kai{font-family: var(--kai)}.rec-dot{width: 7px;height: 7px;border-radius: 50%;flex: none;background: var(--site-accent);box-shadow: 0 0 10px var(--site-accent);animation: recBlink 1.6s steps(2,start) infinite}@keyframes recBlink{50%{opacity: 0.22}}.btn{appearance: none;display: inline-flex;align-items: center;justify-content: center;gap: 8px;padding: 12px 20px;border-radius: 999px;border: 1px solid transparent;cursor: pointer;font: 700 14px/1 var(--site-font);letter-spacing: 0.08em;text-decoration: none;white-space: nowrap;transition: transform calc(180ms * var(--site-motion,1)) ease,background calc(180ms * var(--site-motion,1)) ease,color calc(180ms * var(--site-motion,1)) ease,border-color calc(180ms * var(--site-motion,1)) ease,box-shadow calc(180ms * var(--site-motion,1)) ease}.btn-hot{background: var(--site-accent);color: var(--site-on-accent);box-shadow: 0 12px 30px -14px color-mix(in srgb,var(--site-accent) 85%,transparent)}.btn-hot:hover{background: color-mix(in srgb,var(--site-accent) 86%,#fff);transform: translateY(-2px)}.btn-line{background: transparent;color: var(--site-fg);border-color: color-mix(in srgb,var(--site-fg) 26%,transparent)}.btn-line:hover{border-color: var(--site-accent);color: var(--site-accent);transform: translateY(-2px)}.rv{opacity: 0;transform: translateY(18px);transition: opacity calc(720ms * var(--site-motion,1)) ease calc(var(--d,0) * 85ms * var(--site-motion,1)),transform calc(820ms * var(--site-motion,1)) cubic-bezier(0.2,0.7,0.2,1) calc(var(--d,0) * 85ms * var(--site-motion,1))}.rv.in{opacity: 1;transform: none}.hero{position: relative;display: flex;flex-direction: column;overflow: clip;min-height: 100vh;min-height: 100svh;padding-top: calc(78px * var(--site-space,1));background: radial-gradient(46vw 40vw at 86% 6%,color-mix(in srgb,var(--ember) 13%,transparent),transparent 64%),radial-gradient(40vw 38vw at 4% 96%,color-mix(in srgb,var(--cool) 8%,transparent),transparent 62%)}.hero-grid{position: relative;z-index: 1;flex: 1;display: grid;grid-template-columns: minmax(0,0.86fr) minmax(0,1.14fr);grid-template-rows: 1fr auto;grid-template-areas: "intro rig" "idplate rig";column-gap: clamp(20px,2.6vw,44px);padding-bottom: calc(26px * var(--site-space,1))}.intro{grid-area: intro;align-self: center;min-width: 0;padding-top: calc(4px * var(--site-space,1))}.kicker{display: flex;align-items: center;flex-wrap: wrap;gap: 6px 10px;font: 700 11px/1.5 var(--mono);letter-spacing: 0.17em;color: var(--site-muted);text-transform: uppercase}.kicker i{width: 30px;height: 1px;background: color-mix(in srgb,var(--site-fg) 28%,transparent);flex: none}.kicker .zh{font: 600 12.5px/1.5 var(--site-font);letter-spacing: 0.14em;color: color-mix(in srgb,var(--site-fg) 74%,transparent)}.hero-title{margin-top: calc(14px * var(--site-space,1));font-family: var(--kai);font-weight: 700;font-size: calc(clamp(3.1rem,6.2vw,5.85rem) * var(--site-type,1));line-height: 1.03;letter-spacing: 0.015em}.hero-title .t1{display: block;color: var(--site-fg);text-shadow: 0 6px 40px rgba(0,0,0,0.55)}.hero-title .t-hot{background: linear-gradient(170deg,color-mix(in srgb,var(--ember) 80%,#fff) 0%,var(--ember) 46%,color-mix(in srgb,var(--ember) 70%,#4a1506) 100%);-webkit-background-clip: text;background-clip: text;color: transparent;filter: drop-shadow(0 0 22px color-mix(in srgb,var(--ember) 45%,transparent))}.hero-title .t2{display: flex;align-items: baseline;flex-wrap: wrap;gap: 0 0.1em;color: var(--cool);position: relative}.hero-title .t2 .dot{color: var(--ember);margin-right: 0.04em}@supports ((-webkit-background-clip: text) or (background-clip: text)){.hero-title .t2 .cool-tx{background: linear-gradient(100deg,#3fd4be 0%,#8fe9da 48%,#ecfffa 100%);-webkit-background-clip: text;background-clip: text;color: transparent}}.hand-annot{display: inline-flex;flex-direction: column;align-items: flex-start;gap: 0;margin-left: 0.1em;transform: rotate(-5deg) translateY(-0.18em);font-family: var(--hand);font-weight: 700;font-size: calc(clamp(20px,2.3vw,32px) * var(--site-type,1));line-height: 1;color: var(--brass);white-space: nowrap;text-shadow: 0 2px 16px rgba(0,0,0,0.55)}.hand-annot svg{width: 92%;height: 10px;margin-top: 3px;color: var(--ember);overflow: visible}.lede{margin-top: calc(18px * var(--site-space,1));max-width: 33em;font-size: calc(clamp(16px,1.22vw,17.5px) * var(--site-type,1));line-height: 1.95;color: color-mix(in srgb,var(--site-fg) 82%,transparent);text-wrap: pretty}.lede b{color: var(--site-fg);font-weight: 600}.lede .hot-tx{color: color-mix(in srgb,var(--ember) 88%,#fff)}.toc{display: flex;flex-wrap: wrap;gap: 8px;margin-top: calc(20px * var(--site-space,1))}.toc a{display: inline-flex;align-items: center;gap: 7px;padding: 7px 12px 7px 8px;border-radius: 999px;border: 1px solid var(--site-border);background: color-mix(in srgb,var(--site-surface) 60%,transparent);font: 600 12px/1 var(--mono);letter-spacing: 0.05em;color: color-mix(in srgb,var(--site-fg) 84%,transparent);text-decoration: none;transition: border-color calc(180ms * var(--site-motion,1)) ease,color calc(180ms * var(--site-motion,1)) ease,transform calc(180ms * var(--site-motion,1)) ease}.toc a i{font-style: normal;font-size: 10px;padding: 3px 5px;border-radius: 999px;background: color-mix(in srgb,var(--ember) 18%,transparent);color: var(--ember);font-weight: 700}.toc a:hover{border-color: var(--site-accent);color: var(--site-fg);transform: translateY(-1px)}.idplate{grid-area: idplate;align-self: end;position: relative;min-width: 0;display: flex;align-items: center;gap: 14px;max-width: 560px;margin-top: calc(22px * var(--site-space,1));padding: calc(13px * var(--site-space,1)) calc(16px * var(--site-space,1));border: 1px solid var(--site-border);border-radius: var(--site-radius);background: linear-gradient(115deg,color-mix(in srgb,var(--site-surface) 88%,transparent) 0%,color-mix(in srgb,var(--site-bg) 45%,transparent) 100%);box-shadow: 0 24px 48px -32px #000,inset 0 1px 0 rgba(255,255,255,0.04)}.idplate::before,.idplate::after{content: '';position: absolute;top: 8px;width: 5px;height: 5px;border-radius: 50%;background: color-mix(in srgb,var(--site-fg) 22%,transparent);box-shadow: inset 0 1px 1px rgba(0,0,0,0.8)}.idplate::before{left: 8px}.idplate::after{right: 8px}.av{width: 58px;height: 58px;border-radius: 50%;object-fit: cover;flex: none;border: 2px solid color-mix(in srgb,var(--ember) 60%,var(--cool));box-shadow: 0 0 0 3px color-mix(in srgb,var(--site-bg) 80%,transparent),0 0 22px -4px color-mix(in srgb,var(--ember) 60%,transparent);background: var(--site-surface)}.av.skel{animation: skelPulse 1.4s ease-in-out infinite}@keyframes skelPulse{50%{opacity: 0.45}}.id-main{min-width: 0}.id-name-row{display: flex;align-items: center;flex-wrap: wrap;gap: 6px 10px}.id-name{font: 700 19px/1.2 var(--mono);letter-spacing: 0.01em;color: var(--site-fg)}.rank{display: inline-flex;align-items: center;padding: 4px 9px;border-radius: 999px;border: 1px solid color-mix(in srgb,var(--brass) 42%,transparent);color: var(--brass);font: 600 11px/1.2 var(--mono);letter-spacing: 0.04em;white-space: nowrap}.rank[hidden]{display: none}.id-chips{display: flex;flex-wrap: wrap;gap: 6px;margin-top: 8px}.chip{display: inline-flex;align-items: center;padding: 5px 10px;border-radius: 999px;border: 1px solid var(--site-border);background: color-mix(in srgb,var(--site-bg) 55%,transparent);font: 600 11.5px/1.2 var(--mono);letter-spacing: 0.02em;color: color-mix(in srgb,var(--site-fg) 86%,transparent);text-decoration: none;white-space: nowrap;transition: border-color calc(180ms * var(--site-motion,1)) ease,color calc(180ms * var(--site-motion,1)) ease}a.chip:hover{border-color: var(--site-accent);color: var(--site-accent)}.chip.chip-warm{color: var(--brass);border-color: color-mix(in srgb,var(--brass) 30%,transparent)}.rig{grid-area: rig;display: flex;flex-direction: column;min-width: 0;min-height: 0;--hot: var(--ember)}.rig-stage{position: relative;flex: 1 1 auto;min-height: 440px}#bench{position: absolute;inset: 0;width: 100%;height: 100%;display: block;touch-action: pan-y;cursor: ew-resize}.console{flex: none;position: relative;margin-top: calc(4px * var(--site-space,1));padding: calc(13px * var(--site-space,1)) calc(16px * var(--site-space,1)) calc(11px * var(--site-space,1));border: 1px solid var(--site-border);border-radius: var(--site-radius);background: linear-gradient(180deg,color-mix(in srgb,var(--site-surface) 90%,transparent) 0%,color-mix(in srgb,var(--site-bg) 74%,transparent) 100%);box-shadow: 0 22px 44px -30px #000,inset 0 1px 0 rgba(255,255,255,0.045)}.readouts{display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap: 8px;padding-bottom: calc(11px * var(--site-space,1));border-bottom: 1px dashed color-mix(in srgb,var(--site-border) 85%,transparent)}.ro{min-width: 0}.ro span{display: block;font: 600 10px/1.3 var(--mono);letter-spacing: 0.12em;color: var(--site-muted);text-transform: uppercase;white-space: nowrap;overflow: hidden;text-overflow: ellipsis}.ro span i{font-style: normal;opacity: 0.72}.ro b{display: flex;align-items: baseline;gap: 3px;margin-top: 3px;font: 700 calc(25px * var(--site-type,1))/1.05 var(--mono);color: var(--hot);font-variant-numeric: tabular-nums;letter-spacing: -0.01em;transition: color calc(240ms * var(--site-motion,1)) ease}.ro b small{font: 600 11px/1 var(--mono);color: var(--site-muted);letter-spacing: 0.03em}.ro.ro-open b{color: var(--site-fg)}.ro.ro-flow b{color: var(--cool)}.rail-wrap{margin-top: calc(12px * var(--site-space,1))}.rail{position: relative;height: 38px;border-radius: 10px;cursor: ew-resize;touch-action: none;user-select: none;-webkit-user-select: none}.rail-track{position: absolute;left: 0;right: 0;top: 50%;height: 12px;transform: translateY(-50%);border-radius: 99px;background: #04080a;border: 1px solid color-mix(in srgb,var(--site-border) 120%,transparent);box-shadow: inset 0 2px 6px rgba(0,0,0,0.8)}.rail-fill{position: absolute;left: 0;top: 0;bottom: 0;width: calc(13px + (100% - 26px) * var(--p,25) / 100);border-radius: 99px;background: linear-gradient(90deg,var(--cool) 0%,#a9ecd7 34%,var(--brass) 66%,var(--ember) 100%);box-shadow: 0 0 18px -2px color-mix(in srgb,var(--hot) 55%,transparent)}.rail-ticks{position: absolute;inset: 0;border-radius: 99px;pointer-events: none;background: linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(4,8,10,0.9) calc(25% - 1px) calc(25% + 1px),transparent calc(25% + 1px) calc(50% - 1px),rgba(4,8,10,0.9) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}.rail-knob{position: absolute;top: 50%;left: calc(13px + (100% - 26px) * var(--p,25) / 100);width: 30px;height: 30px;transform: translate(-50%,-50%);border-radius: 50%;pointer-events: none;display: flex;align-items: center;justify-content: center;gap: 0;background: radial-gradient(circle at 34% 28%,#ffffff 0%,#cfdad8 26%,#66797e 58%,#152329 100%);border: 2px solid var(--hot);box-shadow: 0 3px 10px rgba(0,0,0,0.75),0 0 20px color-mix(in srgb,var(--hot) 62%,transparent);transition: border-color calc(240ms * var(--site-motion,1)) ease,box-shadow calc(240ms * var(--site-motion,1)) ease}.rail-knob i{width: 2px;height: 11px;margin: 0 1.5px;border-radius: 1px;background: color-mix(in srgb,var(--site-bg) 72%,transparent)}.rail.dragging .rail-knob{box-shadow: 0 3px 10px rgba(0,0,0,0.75),0 0 0 5px color-mix(in srgb,var(--hot) 22%,transparent),0 0 26px color-mix(in srgb,var(--hot) 80%,transparent)}.detents{display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap: 6px;margin-top: 2px}.detent{appearance: none;cursor: pointer;text-align: center;padding: 6px 4px 7px;min-height: 42px;border: 1px solid color-mix(in srgb,var(--site-border) 100%,transparent);border-radius: calc(var(--site-radius,14px) * 0.62);background: color-mix(in srgb,var(--site-bg) 46%,transparent);color: var(--site-muted);font-family: var(--mono);line-height: 1.2;transition: color calc(180ms * var(--site-motion,1)) ease,border-color calc(180ms * var(--site-motion,1)) ease,background calc(180ms * var(--site-motion,1)) ease,box-shadow calc(180ms * var(--site-motion,1)) ease}.detent b{display: block;font-size: 12.5px;font-weight: 700;letter-spacing: 0.03em;font-variant-numeric: tabular-nums}.detent small{display: block;margin-top: 3px;font: 500 10.5px/1.2 var(--site-font);letter-spacing: 0.03em;opacity: 0.9;white-space: nowrap}.detent:hover{color: var(--site-fg);border-color: color-mix(in srgb,var(--site-fg) 38%,transparent)}.detent[aria-pressed="true"]{color: var(--site-fg);border-color: var(--hot);background: color-mix(in srgb,var(--hot) 15%,transparent);box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--hot) 35%,transparent),0 0 22px -8px var(--hot)}.story{margin-top: calc(10px * var(--site-space,1));min-height: 3.2em;font-size: calc(16px * var(--site-type,1));line-height: 1.72;color: color-mix(in srgb,var(--site-fg) 84%,transparent);text-wrap: pretty}.story b{display: inline-block;margin-right: 8px;font: 700 12px/1.4 var(--mono);letter-spacing: 0.07em;color: var(--hot);white-space: nowrap;transition: color calc(240ms * var(--site-motion,1)) ease}.story a{color: var(--site-fg);font-weight: 600;text-decoration: underline;text-decoration-color: var(--site-accent);text-decoration-thickness: 1.5px;text-underline-offset: 3px}.story a:hover{color: var(--site-accent)}.sim-note{margin-top: 6px;font: 500 10.5px/1.6 var(--mono);letter-spacing: 0.02em;color: color-mix(in srgb,var(--site-muted) 82%,transparent)}.err{position: relative;z-index: 2;display: flex;gap: 14px;align-items: flex-start;width: min(var(--wrap),calc(100% - 2 * var(--gutter)));margin: 0 auto calc(14px * var(--site-space,1));padding: calc(16px * var(--site-space,1)) calc(18px * var(--site-space,1));border: 1px solid color-mix(in srgb,var(--ember) 55%,transparent);border-radius: var(--site-radius);background: color-mix(in srgb,var(--ember) 10%,var(--site-surface));box-shadow: 0 0 40px -18px var(--ember)}.err[hidden]{display: none}.err-ic{flex: none;width: 34px;height: 34px;display: grid;place-items: center;border-radius: 50%;border: 2px solid var(--ember);color: var(--ember);font: 800 18px/1 var(--mono)}.err-tx b{display: block;font-size: 16px;letter-spacing: 0.04em;color: var(--site-fg)}.err-tx p{margin-top: 4px;font-size: 15px;line-height: 1.7;color: color-mix(in srgb,var(--site-fg) 80%,transparent);overflow-wrap: anywhere}.err-tx code{font: 600 12.5px var(--mono);color: var(--brass)}.err-act{display: flex;flex-wrap: wrap;gap: 8px;margin-top: 10px}.err-act .btn{padding: 9px 16px;font-size: 13px}.chap{position: relative;padding-top: calc(clamp(58px,9vh,112px) * var(--site-space,1));scroll-margin-top: 56px}.chap-head{max-width: 920px;margin-bottom: calc(24px * var(--site-space,1))}.chap-kicker{display: flex;align-items: center;flex-wrap: wrap;gap: 6px 10px;font: 700 11px/1.4 var(--mono);letter-spacing: 0.2em;color: var(--site-muted);text-transform: uppercase}.chap-kicker i{width: 40px;height: 1px;background: color-mix(in srgb,var(--site-fg) 26%,transparent);flex: none}.chap-kicker .zh{font: 600 12.5px/1.4 var(--site-font);letter-spacing: 0.16em;color: color-mix(in srgb,var(--site-fg) 74%,transparent)}.chap-title-row{display: flex;align-items: baseline;flex-wrap: wrap;gap: 4px 22px;margin-top: calc(12px * var(--site-space,1))}.chap-title{font-family: var(--kai);font-weight: 700;font-size: calc(clamp(2rem,3.7vw,3.4rem) * var(--site-type,1));line-height: 1.16;letter-spacing: 0.03em;color: var(--site-fg);text-wrap: balance}.chap-title em{font-style: normal;color: var(--ember);text-shadow: 0 0 26px color-mix(in srgb,var(--ember) 34%,transparent)}.chap-title em.cool-t{color: var(--cool);text-shadow: 0 0 26px color-mix(in srgb,var(--cool) 30%,transparent)}.chap-hand{font-family: var(--hand);font-weight: 700;font-size: calc(clamp(19px,1.9vw,26px) * var(--site-type,1));line-height: 1.1;color: var(--brass);transform: rotate(-3deg);display: inline-block;white-space: nowrap}.chap-lede{margin-top: calc(12px * var(--site-space,1));max-width: 48em;font-size: calc(16px * var(--site-type,1));line-height: 1.9;color: color-mix(in srgb,var(--site-fg) 78%,transparent);text-wrap: pretty}.chap-lede b{color: var(--site-fg);font-weight: 600}.panel{position: relative;min-width: 0;padding: calc(20px * var(--site-space,1)) calc(clamp(16px,2vw,28px) * var(--site-space,1));border: 1px solid var(--site-border);border-radius: var(--site-radius);background: linear-gradient(180deg,color-mix(in srgb,var(--site-surface) 90%,transparent) 0%,color-mix(in srgb,var(--site-bg) 74%,transparent) 100%);box-shadow: 0 34px 64px -44px #000,inset 0 1px 0 rgba(255,255,255,0.035)}.p-head{display: flex;align-items: baseline;justify-content: space-between;flex-wrap: wrap;gap: 4px 12px;padding-bottom: 10px;margin-bottom: 14px;border-bottom: 1px solid var(--site-border)}.p-head h3,.p-head h4{font: 700 12px/1.4 var(--mono);letter-spacing: 0.15em;color: var(--site-fg);text-transform: uppercase}.p-head h3 span,.p-head h4 span{color: var(--site-muted);font-weight: 600;letter-spacing: 0.08em}.p-head-r{font: 600 10.5px/1.4 var(--mono);letter-spacing: 0.08em;color: var(--site-muted)}.p-foot{margin-top: 16px;padding-top: 12px;border-top: 1px dashed var(--site-border);font-size: 13px;line-height: 1.8;color: var(--site-muted);text-wrap: pretty}.p-foot b{color: color-mix(in srgb,var(--site-fg) 88%,transparent);font-weight: 600}.ledger-top{display: grid;grid-template-columns: minmax(0,1fr) minmax(270px,350px);gap: clamp(18px,2.4vw,34px);align-items: stretch}.tally{display: grid;grid-template-columns: repeat(3,minmax(0,1fr));gap: 1px;background: var(--site-border);border: 1px solid var(--site-border);border-radius: calc(var(--site-radius) * 0.72);overflow: hidden}.tile{min-width: 0;padding: calc(14px * var(--site-space,1)) calc(13px * var(--site-space,1)) calc(12px * var(--site-space,1));background: linear-gradient(180deg,color-mix(in srgb,var(--site-surface) 86%,var(--site-bg)) 0%,color-mix(in srgb,var(--site-bg) 80%,var(--site-surface)) 100%)}.tile span{display: block;font: 700 10.5px/1.3 var(--mono);letter-spacing: 0.1em;color: var(--site-muted)}.tile b{display: block;margin-top: 6px;color: var(--site-fg);font: 700 calc(clamp(22px,2.25vw,31px) * var(--site-type,1))/1.05 var(--mono);font-variant-numeric: tabular-nums;letter-spacing: -0.01em;white-space: nowrap}.tile small{display: block;margin-top: 5px;font: 600 10.5px/1.3 var(--mono);letter-spacing: 0.03em;color: var(--site-muted);white-space: nowrap;overflow: hidden;text-overflow: ellipsis}.tile.t-hot b{color: var(--ember)}.tile.t-cool b{color: var(--cool)}.tile.t-warm b{color: var(--brass)}.tile.t-dim b{color: color-mix(in srgb,var(--ember) 55%,var(--site-muted))}.weeks{display: flex;flex-direction: column;min-width: 0;border-left: 1px dashed var(--site-border);padding-left: clamp(14px,2vw,26px)}.weeks-head{display: flex;align-items: baseline;justify-content: space-between;flex-wrap: wrap;gap: 4px 10px;margin-bottom: 10px}.weeks-head h4{font: 700 11px/1.3 var(--mono);letter-spacing: 0.13em;color: var(--site-muted)}.wk-legend{display: inline-flex;gap: 10px;font: 600 10.5px/1 var(--mono);color: var(--site-muted);white-space: nowrap}.wk-legend i{display: inline-block;width: 8px;height: 8px;border-radius: 2px;margin-right: 4px;vertical-align: -0.5px}.wk-legend .lg-a{background: var(--ember)}.wk-legend .lg-d{background: var(--cool)}.wk-legend .lg-c{background: var(--brass)}.weeks-plot{display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap: 8px;align-items: end;height: 142px;border-bottom: 1px solid var(--site-border)}.wk{display: flex;flex-direction: column;align-items: center;justify-content: flex-end;gap: 5px;height: 100%;min-width: 0}.wk-c{font: 700 11px/1 var(--mono);color: var(--brass);letter-spacing: 0.02em;white-space: nowrap}.wk-bars{display: flex;align-items: flex-end;justify-content: center;gap: 3px;width: 100%;height: 94px}.wk-bars i{display: block;min-height: 2px;border-radius: 3px 3px 0 0}.wk-bars .wa{width: 16px;height: calc(var(--ha,6) * 1%);background: linear-gradient(180deg,var(--ember) 0%,color-mix(in srgb,var(--ember) 42%,#000) 100%);box-shadow: 0 0 16px -5px var(--ember)}.wk-bars .wd{width: 8px;height: calc(var(--hd,3) * 1%);background: linear-gradient(180deg,var(--cool) 0%,color-mix(in srgb,var(--cool) 40%,#000) 100%)}.weeks-x{display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap: 8px;margin-top: 8px}.weeks-x div{text-align: center;min-width: 0;line-height: 1.35}.weeks-x b{display: block;font: 700 11px/1.4 var(--mono);color: var(--ember);white-space: nowrap}.weeks-x .x-d{display: block;font: 600 10.5px/1.4 var(--mono);color: var(--cool);white-space: nowrap}.weeks-x small{display: block;margin-top: 2px;font: 600 10px/1.4 var(--mono);color: var(--site-muted);white-space: nowrap}.weeks-cap{margin-top: 10px;font: 600 10.5px/1.6 var(--mono);letter-spacing: 0.02em;color: var(--site-muted)}.pr-list{list-style: none;position: relative;margin-top: calc(22px * var(--site-space,1))}.pr-list::before{content: '';position: absolute;left: 5px;top: 14px;bottom: 14px;width: 3px;border-radius: 2px;background: linear-gradient(180deg,color-mix(in srgb,var(--ember) 55%,transparent) 0%,color-mix(in srgb,var(--brass) 45%,transparent) 45%,color-mix(in srgb,var(--cool) 55%,transparent) 100%);opacity: 0.65}.pr{position: relative;display: grid;grid-template-columns: 86px minmax(0,1fr) auto;grid-template-areas: "no mid end";column-gap: clamp(12px,1.8vw,24px);align-items: start;padding: calc(16px * var(--site-space,1)) 0 calc(15px * var(--site-space,1))}.pr + .pr{border-top: 1px dashed color-mix(in srgb,var(--site-border) 72%,transparent)}.pr-no{grid-area: no;position: relative;padding-left: 24px;display: flex;flex-direction: column;gap: 3px}.pr-no::before{content: '';position: absolute;left: 0;top: 6px;width: 13px;height: 13px;border-radius: 50%;background: var(--site-bg);border: 2px solid var(--cool);box-shadow: 0 0 12px color-mix(in srgb,var(--cool) 55%,transparent)}.pr[data-state="CLOSED"] .pr-no::before{border-color: color-mix(in srgb,var(--ember) 65%,var(--site-muted));border-style: dashed;box-shadow: none}.pr-num{font: 700 21px/1.1 var(--mono);color: var(--site-fg);text-decoration: none;letter-spacing: -0.01em;transition: color calc(180ms * var(--site-motion,1)) ease}.pr-num:hover{color: var(--ember)}.pr-date{font: 600 10.5px/1.35 var(--mono);color: var(--site-muted);letter-spacing: 0.05em;white-space: nowrap}.pr-mid{grid-area: mid;min-width: 0}.pr-title{font-size: calc(16px * var(--site-type,1));font-weight: 600;line-height: 1.68;color: var(--site-fg);text-wrap: pretty;overflow-wrap: anywhere}.pr[data-state="CLOSED"] .pr-title{color: color-mix(in srgb,var(--site-fg) 70%,transparent)}.pr-bars{display: flex;flex-direction: column;gap: 5px;margin-top: 10px;max-width: 560px}.bar{display: grid;grid-template-columns: 62px minmax(0,1fr);align-items: center;gap: 10px}.bar .b-val{font: 700 12px/1 var(--mono);text-align: right;font-variant-numeric: tabular-nums;white-space: nowrap}.bar-a .b-val{color: var(--ember)}.bar-d .b-val{color: var(--cool)}.bar em{position: relative;display: block;height: 8px;border-radius: 4px;background: color-mix(in srgb,var(--site-bg) 70%,#000);box-shadow: inset 0 1px 2px rgba(0,0,0,0.7);overflow: hidden}.bar em i{position: absolute;left: 0;top: 0;bottom: 0;width: var(--w,4%);min-width: 4px;border-radius: 4px;transition: width calc(900ms * var(--site-motion,1)) cubic-bezier(0.2,0.7,0.2,1)}.bar-a em i{background: linear-gradient(90deg,color-mix(in srgb,var(--ember) 70%,#000) 0%,var(--ember) 70%,color-mix(in srgb,var(--ember) 70%,#fff) 100%);box-shadow: 0 0 10px -2px var(--ember)}.bar-d em i{background: linear-gradient(90deg,color-mix(in srgb,var(--cool) 62%,#000) 0%,var(--cool) 100%);box-shadow: 0 0 10px -3px var(--cool)}.pr[data-state="CLOSED"] .bar em i{background: repeating-linear-gradient(135deg,color-mix(in srgb,var(--site-muted) 62%,transparent) 0 4px,transparent 4px 8px);box-shadow: none}.pr[data-state="CLOSED"] .bar .b-val{color: var(--site-muted)}.pr-meta{display: flex;flex-wrap: wrap;gap: 3px 14px;margin-top: 9px;font: 500 12px/1.55 var(--mono);color: var(--site-muted);letter-spacing: 0.01em}.pr-meta span::before{content: '· ';opacity: 0.5}.pr-meta span:first-child::before{content: ''}.pm-hand{color: var(--ember);font-weight: 600;text-decoration: underline;text-decoration-style: dashed;text-underline-offset: 3px}.pm-hand:hover{color: color-mix(in srgb,var(--ember) 78%,#fff)}.pm-hand[hidden]{display: none}.pr-end{grid-area: end;display: flex;flex-direction: column;align-items: flex-end;gap: 6px}.stamp{display: inline-flex;flex-direction: column;align-items: center;gap: 2px;padding: 7px 11px 6px;border: 2px solid var(--st,var(--cool));border-radius: 9px;color: var(--st,var(--cool));transform: rotate(-4deg);background: color-mix(in srgb,var(--st,var(--cool)) 8%,transparent);box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--st,var(--cool)) 16%,transparent);white-space: nowrap}.stamp b{font-family: var(--kai);font-size: 17px;font-weight: 700;line-height: 1.1;letter-spacing: 0.12em;margin-right: -0.12em}.stamp small{font: 700 8.5px/1.2 var(--mono);letter-spacing: 0.18em;opacity: 0.85}.pr[data-state="CLOSED"] .stamp{--st: color-mix(in srgb,var(--ember) 62%,var(--site-muted));border-style: dashed;transform: rotate(3deg)}.pr-jump{font: 600 10.5px/1.4 var(--mono);color: var(--site-muted);text-decoration: none;letter-spacing: 0.04em;white-space: nowrap}.pr-jump:hover{color: var(--site-fg)}.log-grid{display: grid;grid-template-columns: minmax(0,1.16fr) minmax(0,0.84fr);gap: clamp(16px,2vw,24px);align-items: start}.recorder{padding: 0;overflow: hidden}.recorder-top{display: flex;align-items: center;justify-content: space-between;flex-wrap: wrap;gap: 4px 12px;padding: 14px calc(20px * var(--site-space,1));border-bottom: 1px solid var(--site-border);background: color-mix(in srgb,var(--site-surface) 82%,transparent)}.recorder-top b{font: 700 12px/1.4 var(--mono);letter-spacing: 0.15em;color: var(--site-fg)}.recorder-top span{font: 600 10.5px/1.4 var(--mono);letter-spacing: 0.06em;color: var(--site-muted)}.shifts{padding: 6px calc(20px * var(--site-space,1)) calc(16px * var(--site-space,1))}.shift-head{display: flex;align-items: center;gap: 10px;margin: 14px 0 2px;font: 700 11.5px/1.4 var(--mono);letter-spacing: 0.1em;color: var(--brass)}.shift-head time{color: var(--site-fg);letter-spacing: 0.06em}.shift-head i{flex: 1;height: 1px;background: repeating-linear-gradient(90deg,color-mix(in srgb,var(--brass) 45%,transparent) 0 5px,transparent 5px 10px)}.shift-head .shift-n{color: var(--site-muted);font-weight: 600;white-space: nowrap}.clist{list-style: none}.c-item{display: grid;grid-template-columns: 26px minmax(0,1fr);gap: 10px;padding: 9px 0 10px;border-bottom: 1px dashed color-mix(in srgb,var(--site-border) 62%,transparent)}.clist .c-item:last-child{border-bottom: none}.c-idx{font: 700 10.5px/1 var(--mono);color: var(--site-muted);padding-top: 5px;letter-spacing: 0.04em}.c-tx{font-size: calc(16px * var(--site-type,1));line-height: 1.66;color: color-mix(in srgb,var(--site-fg) 88%,transparent);overflow-wrap: anywhere;text-wrap: pretty}.c-tx .c-repo{font-family: var(--mono);font-size: 0.86em;color: var(--site-muted);margin-right: 7px;letter-spacing: 0}mark.mk-cool{background: color-mix(in srgb,var(--cool) 15%,transparent);color: var(--cool);padding: 1px 5px;border-radius: 5px;font-weight: 600}mark.mk-hot{background: color-mix(in srgb,var(--ember) 15%,transparent);color: color-mix(in srgb,var(--ember) 82%,#fff);padding: 1px 5px;border-radius: 5px;font-weight: 600}.log-side{display: flex;flex-direction: column;gap: clamp(16px,2vw,22px);min-width: 0}.clock-plot{display: grid;grid-template-columns: repeat(24,minmax(0,1fr));gap: 3px;align-items: end;height: 108px;border-bottom: 1px solid var(--site-border)}.hr{display: flex;align-items: flex-end;height: 100%}.hr i{display: block;width: 100%;height: 2px;border-radius: 2px 2px 0 0;background: color-mix(in srgb,var(--site-border) 100%,transparent)}.hr.on i{height: calc(var(--h,10) * 1%);background: linear-gradient(180deg,color-mix(in srgb,var(--cool) 65%,#fff) 0%,color-mix(in srgb,var(--cool) 70%,var(--site-bg)) 100%)}.hr.peak i{background: linear-gradient(180deg,var(--brass) 0%,var(--ember) 100%);box-shadow: 0 0 14px -2px var(--ember)}.hr.night i{background: linear-gradient(180deg,var(--ember) 0%,color-mix(in srgb,var(--ember) 45%,var(--site-bg)) 100%)}.clock-axis{display: grid;grid-template-columns: repeat(24,minmax(0,1fr));gap: 3px;margin-top: 6px;font: 600 9.5px/1 var(--mono);color: var(--site-muted)}.clock-axis span{grid-row: 1;text-align: center;white-space: nowrap;overflow: visible}.clock-legend{display: flex;flex-wrap: wrap;gap: 4px 14px;margin-top: 10px;font: 600 10.5px/1.5 var(--mono);color: var(--site-muted)}.clock-legend i{display: inline-block;width: 8px;height: 8px;border-radius: 2px;margin-right: 5px;vertical-align: -0.5px}.k-facts{display: grid;gap: 7px;margin-top: 14px}.k-facts div{display: flex;align-items: baseline;justify-content: space-between;gap: 8px 14px;flex-wrap: wrap;padding-bottom: 7px;border-bottom: 1px dotted color-mix(in srgb,var(--site-border) 70%,transparent)}.k-facts div:last-child{border-bottom: none;padding-bottom: 0}.k-facts dt,.k-facts span{font: 600 11px/1.5 var(--mono);letter-spacing: 0.08em;color: var(--site-muted)}.k-facts dd,.k-facts b{font: 700 12.5px/1.5 var(--mono);color: var(--site-fg);letter-spacing: 0.02em;text-align: right}.k-insight{margin-top: 10px;font-size: 15px;line-height: 1.75;color: color-mix(in srgb,var(--site-fg) 78%,transparent);text-wrap: pretty}.k-insight b{color: var(--cool);font-weight: 600}.dir-row{display: grid;grid-template-columns: 104px minmax(0,1fr) 30px;align-items: center;gap: 10px;padding: 3px 0}.dir-row .d-name{font: 600 12px/1.6 var(--mono);color: color-mix(in srgb,var(--site-fg) 82%,transparent);overflow: hidden;text-overflow: ellipsis;white-space: nowrap}.dir-row .d-track{height: 8px;border-radius: 4px;background: color-mix(in srgb,var(--site-bg) 70%,#000);overflow: hidden;box-shadow: inset 0 1px 2px rgba(0,0,0,0.7)}.dir-row .d-track i{display: block;height: 100%;width: var(--w,10%);border-radius: 4px;background: linear-gradient(90deg,color-mix(in srgb,var(--cool) 55%,#000),var(--cool))}.dir-row.is-top .d-track i{background: linear-gradient(90deg,color-mix(in srgb,var(--brass) 55%,#000),var(--brass))}.dir-row .d-n{font: 700 12.5px/1.6 var(--mono);color: var(--site-fg);text-align: right;font-variant-numeric: tabular-nums}.exts{display: flex;flex-wrap: wrap;gap: 6px;margin-top: 12px}.ext-chip{display: inline-flex;align-items: center;gap: 5px;padding: 4px 9px;border-radius: 999px;border: 1px solid var(--site-border);font: 600 11px/1.3 var(--mono);color: var(--site-muted)}.ext-chip b{color: var(--site-fg);font-weight: 700}.tops{list-style: none;margin-top: 4px}.tops li{display: grid;grid-template-columns: minmax(0,1fr) auto;align-items: center;gap: 10px;padding: 7px 0;border-bottom: 1px dashed color-mix(in srgb,var(--site-border) 55%,transparent)}.tops li:last-child{border-bottom: none}.tops .t-path{font: 500 12.5px/1.55 var(--mono);color: color-mix(in srgb,var(--site-fg) 86%,transparent);overflow-wrap: anywhere}.tops li:first-child .t-path{color: var(--brass);font-weight: 600}.tops .t-n{display: inline-flex;align-items: center;gap: 5px;font: 700 11.5px/1 var(--mono);color: var(--site-muted);white-space: nowrap}.tops .t-n::before{content: '';width: calc(4px + var(--n,1) * 8px);height: 4px;border-radius: 2px;background: var(--hot);opacity: 0.85}.tops-note{margin-top: 6px;font: 600 10.5px/1.6 var(--mono);color: var(--site-muted)}.sub-h{margin-top: 16px;padding-top: 12px;border-top: 1px solid var(--site-border)}.insight-bar{margin-top: 12px;padding: 10px 12px;border-left: 2px solid var(--brass);background: color-mix(in srgb,var(--brass) 7%,transparent);border-radius: 0 8px 8px 0;font-size: 14.5px;line-height: 1.75;color: color-mix(in srgb,var(--site-fg) 84%,transparent);text-wrap: pretty}.insight-bar b{color: var(--brass);font-weight: 600}.fin-grid{display: grid;grid-template-columns: minmax(0,0.92fr) minmax(0,1.08fr);gap: clamp(20px,3vw,46px);align-items: start}.spec-id{display: flex;align-items: center;gap: 14px;margin-bottom: 14px}.spec-av{width: 64px;height: 64px;border-radius: 50%;object-fit: cover;flex: none;border: 2px solid color-mix(in srgb,var(--ember) 55%,var(--cool));box-shadow: 0 0 22px -6px color-mix(in srgb,var(--ember) 60%,transparent);background: var(--site-surface)}.spec-av.skel{animation: skelPulse 1.4s ease-in-out infinite}.spec-name{display: block;font: 700 19px/1.2 var(--mono);color: var(--site-fg)}.spec-role{display: block;margin-top: 3px;font: 600 11.5px/1.5 var(--mono);letter-spacing: 0.04em;color: var(--site-muted)}.spec-hand{display: block;margin-top: 4px;font-size: 18px;line-height: 1.1;color: var(--brass);transform: rotate(-2deg);transform-origin: 0 50%}.spec-grid{display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 0 clamp(14px,2vw,26px)}.spec-grid div{display: flex;align-items: baseline;justify-content: space-between;gap: 10px;padding: 7px 0;border-bottom: 1px dotted color-mix(in srgb,var(--site-border) 75%,transparent);min-width: 0}.spec-grid dt{font: 600 11.5px/1.5 var(--mono);letter-spacing: 0.03em;color: var(--site-muted);white-space: nowrap}.spec-grid dd{font: 700 13px/1.5 var(--mono);color: var(--site-fg);text-align: right;white-space: nowrap;font-variant-numeric: tabular-nums}.spec-grid dd.hot{color: var(--ember)}.spec-grid dd.cool{color: var(--cool)}.spec-grid dd.warm{color: var(--brass)}.outro{min-width: 0;padding-top: 4px}.hand-big{font-family: var(--hand);font-weight: 700;font-size: calc(clamp(46px,5.2vw,78px) * var(--site-type,1));line-height: 0.95;color: var(--brass);transform: rotate(-3deg);transform-origin: 0 60%;display: inline-block;text-shadow: 0 3px 30px rgba(0,0,0,0.5)}.outro-line{margin-top: calc(16px * var(--site-space,1));font-family: var(--kai);font-weight: 700;font-size: calc(clamp(1.9rem,3.3vw,3.05rem) * var(--site-type,1));line-height: 1.28;letter-spacing: 0.03em;color: var(--site-fg);text-wrap: balance}.outro-line em{font-style: normal;color: var(--cool)}.outro-p{margin-top: calc(14px * var(--site-space,1));max-width: 36em;font-size: calc(16px * var(--site-type,1));line-height: 1.92;color: color-mix(in srgb,var(--site-fg) 80%,transparent);text-wrap: pretty}.outro-p b{color: var(--site-fg);font-weight: 600}.ref-row{display: flex;flex-wrap: wrap;align-items: center;gap: 6px;margin-top: 6px}.ref-chip{display: inline-flex;align-items: center;gap: 4px;padding: 4px 10px;border-radius: 999px;border: 1px solid color-mix(in srgb,var(--cool) 38%,transparent);color: var(--cool);font: 700 11.5px/1.3 var(--mono);text-decoration: none;white-space: nowrap;transition: background calc(180ms * var(--site-motion,1)) ease,color calc(180ms * var(--site-motion,1)) ease}.ref-chip:hover{background: var(--cool);color: var(--site-bg)}.cta{display: flex;flex-wrap: wrap;gap: 10px;margin-top: calc(22px * var(--site-space,1))}.foot{position: relative;z-index: 1;margin-top: calc(clamp(56px,8vh,96px) * var(--site-space,1));border-top: 1px solid var(--site-border);background: color-mix(in srgb,var(--site-surface) 55%,transparent)}.foot-in{display: flex;flex-wrap: wrap;align-items: baseline;justify-content: space-between;gap: 6px 24px;padding: calc(18px * var(--site-space,1)) 0 calc(22px * var(--site-space,1))}.foot p{font: 500 11.5px/1.7 var(--mono);letter-spacing: 0.02em;color: var(--site-muted)}.foot a{color: color-mix(in srgb,var(--site-fg) 84%,transparent);text-decoration: underline;text-decoration-color: var(--site-accent);text-underline-offset: 3px}.foot a:hover{color: var(--site-accent)}body:not([data-state="ready"]) .later{display: none}@media (max-width: 1120px){.brand-tx i{display: none}.kicker i{display: none}.ledger-top{grid-template-columns: minmax(0,1fr) minmax(240px,300px)}}@media (max-width: 960px){.hero{min-height: 0;padding-top: calc(72px * var(--site-space,1))}.hero-grid{grid-template-columns: minmax(0,1fr);grid-template-rows: auto;grid-template-areas: "intro" "rig" "idplate";padding-bottom: calc(10px * var(--site-space,1))}.intro{align-self: start}.hero-title{font-size: calc(clamp(3rem,12.6vw,5rem) * var(--site-type,1))}.rig{margin-top: calc(10px * var(--site-space,1))}.rig-stage{flex: none;width: min(100%,480px);margin-inline: auto;aspect-ratio: 380 / 510;min-height: 0}#bench{cursor: default}.idplate{align-self: start;max-width: none;margin-top: calc(16px * var(--site-space,1))}.ledger-top{grid-template-columns: minmax(0,1fr)}.weeks{border-left: none;border-top: 1px dashed var(--site-border);padding-left: 0;padding-top: 16px}.log-grid{grid-template-columns: minmax(0,1fr)}.fin-grid{grid-template-columns: minmax(0,1fr)}}@media (max-width: 720px){.hud-live{display: none}.pr{grid-template-columns: minmax(0,1fr) auto;grid-template-areas: "no end" "mid mid";row-gap: 10px}.pr-no{flex-direction: row;align-items: center;gap: 10px}.pr-no::before{top: 50%;margin-top: -6.5px}.pr-end{flex-direction: row;align-items: center;gap: 8px}.pr-jump{display: none}.stamp{padding: 5px 9px 4px}.stamp b{font-size: 15px}.pr-bars{max-width: none}.k-insight,.insight-bar{font-size: 16px}.err-tx p{font-size: 15.5px}}@media (max-width: 560px){.brand-tx{display: none}.kicker{letter-spacing: 0.12em}.hero-title{letter-spacing: 0}.hand-annot{font-size: 20px}.tally{grid-template-columns: repeat(3,minmax(0,1fr))}.tile{padding: 12px 10px 10px}.tile b{font-size: 21px}.tile small{font-size: 9.5px;letter-spacing: 0}.weeks-x b,.weeks-x .x-d{font-size: 10px}.spec-grid{grid-template-columns: minmax(0,1fr)}.readouts{gap: 4px}.ro span{font-size: 9.5px;letter-spacing: 0.06em}.ro b{font-size: 21px}.ro b small{font-size: 10px}.detent b{font-size: 11.5px}.detent small{font-size: 10px;letter-spacing: 0}.chap-hand{font-size: 19px;white-space: normal}.id-name{font-size: 17px}.av{width: 50px;height: 50px}}@media (max-width: 380px){.detent small{font-size: 9.5px}.ro b{font-size: 19px}.tile b{font-size: 19px}}@media (min-width: 1600px){.wrap{width: min(1340px,calc(100% - 112px))}}@media (prefers-reduced-motion: reduce){:root{--site-motion: 0.001}html{scroll-behavior: auto}.rv{opacity: 1;transform: none;transition: none}.rec-dot,.av.skel,.spec-av.skel{animation: none}.rail-fill,.rail-knob,.bar em i{transition: none}}
+</style></head><body data-state="loading" aria-busy="true"><a class="skip" href="#main">跳到正文</a><div class="bg-grid" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div class="hud-line" aria-hidden="true"><i id="hudFill"></i></div><!-- 右侧温度柱：滚动即降温 --><aside class="thermo" aria-hidden="true"><span class="thermo-lb hot">HOT</span><div class="thermo-tube"><i class="thermo-mark" id="thermoMark"></i></div><span class="thermo-lb cool">COOL</span></aside><!-- 顶部 HUD --><header class="hud"><a class="brand" href="#top" aria-label="DSH Wallpaper Engine · 回到页首"><img src="../assets/icon.png" alt="" width="30" height="30" /><span class="brand-tx"><b>DSH WALLPAPER ENGINE · 10,000 ★</b><i>COOLANT BENCH · 帧率节流阀台架</i></span></a><div class="hud-right"><span class="hud-live" id="hudLive" aria-hidden="true">VALVE -- · -- FPS</span><a class="hud-back" href="../index.html" aria-label="返回贡献者合影"><span aria-hidden="true">←</span> 返回贡献者合影</a></div></header><p class="sr" id="srStatus" role="status" aria-live="polite"></p><main id="main" tabindex="-1"><!-- ══════════ 封面：冷却台架 ══════════ --><section class="hero" id="top" aria-labelledby="heroTitle"><div class="err" id="errPanel" role="alert" hidden><div class="err-ic" aria-hidden="true">!</div><div class="err-tx"><b>台架断联 · 数据没有送达</b><p>没能读到 nonentity303 的贡献数据（<code>../assets/data/nonentity303.json</code>）。请确认正在通过站点地址访问本页，或稍后重试。</p><p class="err-act"><button type="button" class="btn btn-hot" id="retryBtn">重新读取</button><a class="btn btn-line" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a></p></div></div><div class="hero-grid wrap"><div class="intro"><p class="kicker"><span class="rec-dot" aria-hidden="true"></span><span>STATION 07 · COOLANT BENCH</span><i aria-hidden="true"></i><span class="zh">nonentity303 的降温台架</span></p><h1 class="hero-title" id="heroTitle"><span class="t1">帧率节流<span class="t-hot">阀</span></span><span class="t2"><span class="dot">·</span><span class="cool-tx">冷却剂</span><span class="hand-annot" aria-hidden="true">cool the hot path <svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M2 8 C 18 2, 30 2, 44 7 S 74 12, 90 5 S 110 2, 118 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></span></h1><p class="lede">nonentity303 不往画面上添东西。他把滚烫的帧率一档一档拧小：<span class="hot-tx">软渲染下的视频重绘</span>、<span class="hot-tx">展开的壁纸面板</span>、<span class="hot-tx">打开的设置窗</span>、同步探测的本机字体、被反复拆建的玻璃装饰——<b>哪条路径发烫，就把哪条路径冷下来。</b></p><nav class="toc" aria-label="页内导航"><a href="#ledger"><i>01</i>九张工单</a><a href="#log"><i>02</i>冷却记录</a><a href="#plate"><i>03</i>台架铭牌</a></nav></div><div class="rig" id="rig"><div class="rig-stage"><canvas id="bench" role="img" aria-label="节流阀台架示意图：正在读取台架数据"></canvas></div><div class="console" id="console" aria-label="节流阀控制台"><div class="readouts"><div class="ro ro-open"><span><i>VALVE</i> 开度</span><b><span id="roOpen">–</span><small>%</small></b></div><div class="ro ro-fps"><span><i>DRAW</i> 帧率</span><b><span id="roFps">–</span><small>fps</small></b></div><div class="ro ro-temp"><span><i>TEMP</i> 温度</span><b><span id="roTemp">–</span><small>°C</small></b></div><div class="ro ro-flow"><span><i>FLOW</i> 冷却液</span><b><span id="roFlow">–</span><small>%</small></b></div></div><div class="rail-wrap"><div class="rail" id="rail" role="slider" tabindex="0" aria-label="节流阀开度（绘制帧率上限）" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" aria-valuetext="正在读取台架数据" aria-describedby="storyText"><div class="rail-track" aria-hidden="true"><i class="rail-fill" id="railFill"></i><i class="rail-ticks"></i></div><div class="rail-knob" id="railKnob" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="detents" id="detents" role="group" aria-label="节流档位"></div></div><p class="story" id="storyText" aria-live="polite"><b id="storyTag">台架待机</b><span id="storyBody">正在等待数据送达，随后可以拖动节流阀，把帧率从原速压到让路。</span></p><p class="sim-note">* 台架读数为交互模拟，用于演示节流效果；人物与贡献数据均来自 2026-12-16 真实快照。</p></div></div><div class="idplate" id="idplate"><img class="av skel" id="avatarImg" alt="" width="58" height="58" /><div class="id-main"><div class="id-name-row"><b class="id-name" data-f="login">nonentity303</b><span class="rank" id="rankChip" hidden>同行者 第 <span data-f="rank">—</span> 位 / <span data-f="rankTotal">—</span></span></div><div class="id-chips"><a class="chip" href="#ledger" data-f="badgePr">PR — · 已合入 —</a><a class="chip" href="#log" data-f="badgeContrib">贡献 —</a><span class="chip chip-warm" data-f="badgeLines">+— / −— 行</span></div></div></div></div></section><!-- ══════════ REC 01 · 九张工单 ══════════ --><section class="chap later" id="ledger" data-requires="data" aria-labelledby="ledgerTitle"><div class="wrap"><header class="chap-head rv"><p class="chap-kicker"><span class="rec-dot" aria-hidden="true"></span>REC 01 — PR LEDGER<i aria-hidden="true"></i><span class="zh">九张工单</span></p><div class="chap-title-row"><h2 class="chap-title" id="ledgerTitle">九张工单，<em>八次降温</em></h2><span class="chap-hand" aria-hidden="true">eight merged, one handed over</span></div><p class="chap-lede">按开出顺序排开的全部 PR：增删行数与触及文件数都照真实快照绘制。唯一未合入的那件如实标灰——同一天，它由下一张接棒合入。</p></header><div class="panel rv"><div class="ledger-top"><div class="tally" role="list" aria-label="PR 合入账本"><div class="tile" role="listitem"><span>自提 PR</span><b id="tAuthored">—</b><small>件 · AUTHORED</small></div><div class="tile t-cool" role="listitem"><span>已合入</span><b id="tMerged">—</b><small>件 · MERGED</small></div><div class="tile t-dim" role="listitem"><span>未合入</span><b id="tClosed">—</b><small>件 · CLOSED</small></div><div class="tile t-hot" role="listitem"><span>合入新增</span><b id="tAdd">—</b><small>行 · ADDITIONS</small></div><div class="tile t-cool" role="listitem"><span>合入删除</span><b id="tDel">—</b><small>行 · DELETIONS</small></div><div class="tile t-warm" role="listitem"><span>触及文件</span><b id="tFiles">—</b><small>个 · CHANGED FILES</small></div></div><figure class="weeks" aria-label="GitHub 周热负荷"><div class="weeks-head"><h4>GITHUB 周热负荷 · WEEKLY HEAT</h4><span class="wk-legend" aria-hidden="true"><span><i class="lg-a"></i>新增</span><span><i class="lg-d"></i>删除</span><span><i class="lg-c"></i>提交</span></span></div><div class="weeks-plot" id="weeksPlot" aria-hidden="true"></div><div class="weeks-x" id="weeksX" aria-hidden="true"></div><figcaption class="weeks-cap" id="weeksCap">…</figcaption></figure></div><ol class="pr-list" id="prList" aria-label="PR 列表（按开出时间排序）"></ol><p class="p-foot" id="ledgerFoot">…</p></div></div></section><!-- ══════════ REC 02 · 冷却记录 ══════════ --><section class="chap later" id="log" data-requires="data" aria-labelledby="logTitle"><div class="wrap"><header class="chap-head rv"><p class="chap-kicker"><span class="rec-dot" aria-hidden="true"></span>REC 02 — COOLING LOG<i aria-hidden="true"></i><span class="zh">冷却记录</span></p><div class="chap-title-row"><h2 class="chap-title" id="logTitle">三个班次，<em class="cool-t">十四行</em>降温手记</h2><span class="chap-hand" aria-hidden="true">one commit, one degree cooler</span></div><p class="chap-lede" id="logLede">…</p></header><div class="log-grid"><article class="panel recorder rv" aria-label="提交记录纸带"><div class="recorder-top"><b>TELEPRINTER · 提交记录纸带</b><span id="recMeta">…</span></div><div class="shifts" id="shifts"></div></article><div class="log-side"><article class="panel rv" style="--d:1" aria-label="换班钟：提交时刻分布"><div class="p-head"><h3>换班钟 <span>· WHEN HE COMMITS</span></h3><span class="p-head-r">24H · 本地提交</span></div><figure aria-label="按小时统计的提交分布"><div class="clock-plot" id="clockPlot" aria-hidden="true"></div><div class="clock-axis" id="clockAxis" aria-hidden="true"></div><div class="clock-legend" aria-hidden="true"><span><i style="background:var(--cool)"></i>常规班次</span><span><i style="background:var(--brass)"></i>峰值小时</span><span><i style="background:var(--ember)"></i>凌晨起笔</span></div></figure><dl class="k-facts" id="clockFacts"></dl><p class="k-insight" id="clockInsight">…</p></article><article class="panel rv" style="--d:2" aria-label="管线与零件：目录、扩展名与高频文件"><div class="p-head"><h3>管线与零件 <span>· WHERE IT LANDS</span></h3><span class="p-head-r">按目录聚合</span></div><div id="dirsList"></div><div class="exts" id="extsList" aria-label="按扩展名聚合"></div><div class="sub-h"><div class="p-head" style="margin-bottom:6px; border-bottom:none; padding-bottom:0;"><h4>返工最多的文件 <span>· TOP FILES</span></h4></div><ol class="tops" id="topsList"></ol><p class="tops-note" id="topsNote">…</p></div><p class="insight-bar" id="dirsInsight">…</p></article></div></div></div></section><!-- ══════════ REC 03 · 台架铭牌 ══════════ --><section class="chap later" id="plate" data-requires="data" aria-labelledby="plateTitle"><div class="wrap"><header class="chap-head rv"><p class="chap-kicker"><span class="rec-dot" aria-hidden="true"></span>REC 03 — SPEC PLATE<i aria-hidden="true"></i><span class="zh">台架铭牌</span></p><div class="chap-title-row"><h2 class="chap-title" id="plateTitle">只递扳手，<em>不掌印</em></h2><span class="chap-hand" aria-hidden="true">keep it cool.</span></div><p class="chap-lede" id="plateLede">…</p></header><div class="fin-grid"><article class="panel rv" aria-label="台架铭牌：人物与贡献总账"><div class="p-head"><h3>SPEC PLATE <span>· 台架铭牌</span></h3><span class="p-head-r">2026-12-16 快照</span></div><div class="spec-id"><img class="spec-av skel" id="plateAvatar" alt="" width="64" height="64" /><div><b class="spec-name" data-f="login">nonentity303</b><span class="spec-role" id="specRole">万星同行 · 同行者</span><span class="spec-hand hand" aria-hidden="true">coolant &amp; throttle</span></div></div><dl class="spec-grid"><div><dt>GitHub 贡献</dt><dd data-f="ghContrib">—</dd></div><div><dt>本地提交</dt><dd data-f="gitCommits">—</dd></div><div><dt>活跃日</dt><dd data-f="activeDays">—</dd></div><div><dt>自提 PR</dt><dd data-f="prAuthored">—</dd></div><div><dt>已合入</dt><dd class="cool" data-f="prMerged">—</dd></div><div><dt>未合入</dt><dd class="hot" data-f="prClosed">—</dd></div><div><dt>合并他人 PR</dt><dd data-f="mergesTotal">—</dd></div><div><dt>评审 PR</dt><dd data-f="reviews">—</dd></div><div><dt>自己开的 Issue</dt><dd class="warm" data-f="issues">—</dd></div><div><dt>关注者</dt><dd data-f="followers">—</dd></div><div><dt>公开仓库</dt><dd data-f="repos">—</dd></div><div><dt>加入 GitHub</dt><dd data-f="joined">—</dd></div></dl></article><div class="outro rv" style="--d:1"><span class="hand-big" aria-hidden="true">keep it cool.</span><h3 class="outro-line">少画一帧，<br>是为了让该流畅的地方<br><em>一帧不少</em>。</h3><p class="outro-p" id="outroP">…</p><p class="outro-p" id="outroP2">…</p><div class="ref-row" id="issueRefs" aria-label="PR 标题里点名的 issue"></div><div class="cta"><a class="btn btn-hot" href="https://github.com/nonentity303" target="_blank" rel="noopener">在 GitHub 看 nonentity303 <span aria-hidden="true">↗</span></a><a class="btn btn-line" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a></div></div></div></div></section></main><footer class="foot"><div class="wrap foot-in"><p>数据口径：GitHub Contributors / PR / 本地 git 快照，2026-12-16。</p><p>万星同行 · 10,000 ★ · DSH Wallpaper Engine · 同行者页「帧率节流阀 · 冷却剂」· <a href="https://github.com/nonentity303" target="_blank" rel="noopener">github.com/nonentity303 ↗</a></p></div></footer><template id="tplPr"><li class="pr"><div class="pr-no"><a class="pr-num" target="_blank" rel="noopener"></a><span class="pr-date"></span></div><div class="pr-mid"><h3 class="pr-title"></h3><div class="pr-bars"><div class="bar bar-a"><b class="b-val"></b><em aria-hidden="true"><i></i></em></div><div class="bar bar-d"><b class="b-val"></b><em aria-hidden="true"><i></i></em></div></div><p class="pr-meta"><span class="pm-files"></span><span class="pm-created"></span><span class="pm-merged"></span><a class="pm-hand" target="_blank" rel="noopener" hidden></a></p></div><div class="pr-end"><span class="stamp"><b></b><small></small></span><a class="pr-jump" target="_blank" rel="noopener">GitHub ↗</a></div></li></template><noscript><div style="position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:28px;background:#080c0e;color:#f3ede2;text-align:center;font-family:sans-serif"><div><p style="font-size:22px;font-weight:700;margin-bottom:10px">需要启用 JavaScript</p><p style="line-height:1.8;color:#9db0ae;margin-bottom:18px">本页需要 JavaScript 才能读入 nonentity303 的贡献数据并启动冷却台架。</p><a href="../index.html" style="color:#ff7b45">← 返回贡献者合影</a></div></div></noscript><script type="module">
+/* ════════════════════════════════════════════════════════════════════════
+   帧率节流阀 · 冷却剂 — nonentity303 同行者页
+   - Canvas 2D 台架：节流阀、两只仪表（帧率 / 温度）、冷却液箱、帧脉冲纸带
+   - 交互：拖动 DOM 滑杆（role=slider，支持键盘）或直接在台架上横向拖动，
+     把「绘制帧率上限」从原速（60fps）一路压到让路（0fps）；
+     档位数值取自 PR 标题 / 提交原文（15 次/秒、30fps），并非写死的贡献数据。
+   - 所有贡献数字均由 ../assets/data/nonentity303.json 读取或简单求和。
+   ════════════════════════════════════════════════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const REPO = 'https://github.com/elysia395/dsh-wallpaper-engine';
+const DATA_URL = '../assets/data/nonentity303.json';
+const RANK_URL = '../assets/data/contributors.json';
+const FPS_MAX = 60;
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const MONO = '"Cascadia Mono","Cascadia Code","Consolas",ui-monospace,monospace';
+const SANS = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+const NF = new Intl.NumberFormat('en-US');
+const fmtInt = n => NF.format(n);
+const TZ = 'Asia/Shanghai';
+const F_MD = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, month: '2-digit', day: '2-digit' });
+const F_MDHM = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function fmtParts(f, iso) { const o = {}; for (const p of f.formatToParts(new Date(iso))) o[p.type] = p.value; return o; }
+function md(iso) { const p = fmtParts(F_MD, iso); return `${p.month}.${p.day}`; }
+function mdhm(iso) { const p = fmtParts(F_MDHM, iso); return `${p.month}.${p.day} ${p.hour}:${p.minute}`; }
+const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const cnNum = n => CN_NUM[n] ?? String(n);
+const pad2 = n => String(n).padStart(2, '0');
+const el = (tag, attrs, ...kids) => {
+const n = document.createElement(tag);
+if (attrs) for (const k in attrs) {
+if (k === 'class') n.className = attrs[k];
+else if (k === 'text') n.textContent = attrs[k];
+else n.setAttribute(k, attrs[k]);
+}
+for (const k of kids) { if (k == null) continue; n.append(k.nodeType ? k : document.createTextNode(String(k))); }
+return n;
+};
+const C = { ink: [243, 237, 226], mute: [157, 176, 174], accent: [255, 123, 69], cool: [79, 224, 200], bg: [8, 12, 14], surface: [15, 24, 27] };
+const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgba = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp(a, 0, 1).toFixed(3)})`;
+function parseRGB(str, fb) {
+if (!str) return fb;
+str = String(str).trim();
+let m = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+if (m) {
+let h = m[1]; if (h.length === 3) h = h.split('').map(c => c + c).join('');
+return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+if (m) return [+m[1], +m[2], +m[3]];
+return fb;
+}
+function readTokens() {
+const cs = getComputedStyle(document.documentElement);
+const g = n => cs.getPropertyValue(n).trim();
+C.ink = parseRGB(g('--site-fg'), C.ink);
+C.mute = parseRGB(g('--site-muted'), C.mute);
+C.accent = parseRGB(g('--site-accent'), C.accent);
+C.cool = parseRGB(g('--cool'), C.cool);
+C.bg = parseRGB(g('--site-bg'), C.bg);
+C.surface = parseRGB(g('--site-surface'), C.surface);
+}
+const HEAT_STOPS = [
+[0.00, [69, 222, 200]],
+[0.28, [112, 228, 206]],
+[0.50, [246, 216, 172]],
+[0.74, [255, 178, 108]],
+[1.00, [255, 116, 64]],
+];
+function heatColor(t) {
+t = clamp(t, 0, 1);
+const stops = HEAT_STOPS.slice();
+stops[0] = [0, C.cool]; stops[stops.length - 1] = [1, C.accent];
+for (let i = 1; i < stops.length; i++) {
+if (t <= stops[i][0]) {
+const a = stops[i - 1], b = stops[i];
+return mix(a[1], b[1], (t - a[0]) / Math.max(1e-6, b[0] - a[0]));
+}
+}
+return stops[stops.length - 1][1];
+}
+const tempAt = open => 38 + 58 * Math.pow(clamp(open, 0, 100) / 100, 1.15);
+const canvas = $('#bench');
+const ctx = canvas.getContext('2d');
+const PULSE_SPAN = 2.6;
+let DPR = 1, L = null, CVW = 0, CVH = 0, PS = 1;
+const S = {
+mode: 'boot',
+targetOpen: 25, visOpen: 25,
+intro: null, dragging: false, zone: -1,
+pulses: [], sparks: [], drops: [], pulseAcc: 0, spawnAcc: 0, dropAcc: 0,
+t: 4, last: 0,
+};
+let rafId = 0, heroVisible = true, reduced = false;
+let STORIES = [], DET = [];
+function computeLayout(CW, CH) {
+if (CW / CH < 0.95) {
+const VW = 380, VH = 510, u = Math.min(CW / VW, CH / VH);
+return {
+narrow: true, VW, VH, u, ox: (CW - VW * u) / 2, oy: (CH - VH * u) / 2,
+valve: { x: 190, y: 163, R: 100 },
+loop: { x: 190, y: 163, hw: 130, hh: 130, r: 90 },
+gauges: [
+{ key: 'fps', x: 104, y: 376, r: 54, title: 'FPS · 帧率', sub: 'FPS 每秒' },
+{ key: 'temp', x: 276, y: 376, r: 54, title: 'TEMP · 温度', sub: '°C 温度' },
+],
+strip: { x: 14, y: 442, w: 352, h: 56 },
+tank: null, hose: null,
+};
+}
+const VW = 760, VH = 660, u = Math.min(CW / VW, CH / VH);
+return {
+narrow: false, VW, VH, u, ox: (CW - VW * u) / 2, oy: (CH - VH * u) / 2,
+valve: { x: 262, y: 316, R: 170 },
+loop: { x: 262, y: 316, hw: 221, hh: 221, r: 150 },
+gauges: [
+{ key: 'fps', x: 636, y: 150, r: 72, title: 'DRAW RATE · 帧率', sub: 'FPS · 每秒绘制' },
+{ key: 'temp', x: 636, y: 322, r: 72, title: 'CORE TEMP · 核心温度', sub: '°C · 核心温度' },
+],
+strip: { x: 41, y: 566, w: 442, h: 74 },
+tank: { x: 556, y: 414, w: 168, h: 142 },
+hose: { x0: 468, y0: 428, c1x: 510, c1y: 452, x1: 556, y1: 478 },
+};
+}
+function loopBottomY(l, x) {
+const flatL = l.x - l.hw + l.r, flatR = l.x + l.hw - l.r, cy = l.y + l.hh - l.r;
+if (x < flatL) { const dx = flatL - x; return cy + Math.sqrt(Math.max(0, l.r * l.r - dx * dx)); }
+if (x > flatR) { const dx = x - flatR; return cy + Math.sqrt(Math.max(0, l.r * l.r - dx * dx)); }
+return l.y + l.hh;
+}
+function loopRightX(l, y) {
+const flatT = l.y - l.hh + l.r, flatB = l.y + l.hh - l.r, cx = l.x + l.hw - l.r;
+if (y < flatT) { const dy = flatT - y; return cx + Math.sqrt(Math.max(0, l.r * l.r - dy * dy)); }
+if (y > flatB) { const dy = y - flatB; return cx + Math.sqrt(Math.max(0, l.r * l.r - dy * dy)); }
+return l.x + l.hw;
+}
+function resizeCanvas() {
+const rect = canvas.getBoundingClientRect();
+const CW = Math.max(1, Math.round(rect.width)), CH = Math.max(1, Math.round(rect.height));
+DPR = Math.min(window.devicePixelRatio || 1, 2);
+const bw = Math.round(CW * DPR), bh = Math.round(CH * DPR);
+if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+const prev = L;
+CVW = CW; CVH = CH; L = computeLayout(CW, CH);
+if (prev && prev.narrow !== L.narrow) { S.pulses.length = 0; S.sparks.length = 0; S.drops.length = 0; S.pulseAcc = 0; }
+paint(performance.now());
+}
+function rr(c, x, y, w, h, r) {
+c.beginPath();
+c.roundRect(x, y, w, h, Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)));
+}
+function txt(c, s, x, y, o) {
+c.save();
+c.globalAlpha *= (o.alpha ?? 1);
+c.font = o.font; c.fillStyle = o.fill;
+c.textAlign = o.align || 'left'; c.textBaseline = o.base || 'alphabetic';
+if ('letterSpacing' in c) { try { c.letterSpacing = (o.ls || 0) + 'px'; } catch (e) { /* ignore */ } }
+c.fillText(s, x, y);
+c.restore();
+}
+function metalGrad(c, x0, y0, x1, y1) {
+const g = c.createLinearGradient(x0, y0, x1, y1);
+g.addColorStop(0, '#4a626b'); g.addColorStop(0.3, '#23363d'); g.addColorStop(0.62, '#0f1c21'); g.addColorStop(0.85, '#1d2e35'); g.addColorStop(1, '#3a535d');
+return g;
+}
+function bolt(c, x, y, r, rot = 0) {
+c.beginPath();
+for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+c.closePath(); c.fillStyle = '#0a1317'; c.fill(); c.lineWidth = Math.max(1, r * 0.22); c.strokeStyle = '#4d6771'; c.stroke();
+c.beginPath(); c.arc(x - r * 0.2, y - r * 0.26, r * 0.22, 0, TAU); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fill();
+}
+function clampBlock(c, x, y, w, h, horizontal, R) {
+rr(c, x - w / 2, y - h / 2, w, h, Math.min(w, h) * 0.28);
+c.fillStyle = metalGrad(c, x - w / 2, y - h / 2, x + w / 2, y + h / 2); c.fill();
+c.lineWidth = 1.6; c.strokeStyle = '#05090b'; c.stroke();
+const o = R * 0.09, br = R * 0.026;
+if (horizontal) { bolt(c, x - o, y, br); bolt(c, x + o, y, br); } else { bolt(c, x, y - o, br); bolt(c, x, y + o, br); }
+}
+function pipeSeg(c, x1, y1, x2, y2, w, col, alpha = 1) {
+c.save(); c.lineCap = 'butt';
+c.strokeStyle = '#05090b'; c.lineWidth = w + 4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+c.strokeStyle = metalGrad(c, x1, y1, x2, y2); c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+c.strokeStyle = '#081014'; c.lineWidth = w * 0.62; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+c.save(); c.shadowColor = rgba(col, 0.8); c.shadowBlur = 10 * PS;
+c.strokeStyle = rgba(col, 0.92 * alpha); c.lineWidth = w * 0.40; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+c.restore(); c.restore();
+}
+function flange(c, x, y, alongX, R) {
+const w = alongX ? R * 0.075 : R * 0.21, h = alongX ? R * 0.21 : R * 0.075;
+rr(c, x - w / 2, y - h / 2, w, h, Math.min(w, h) * 0.28);
+c.fillStyle = metalGrad(c, x - w, y - h, x + w, y + h); c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#05090b'; c.stroke();
+}
+function drawAmbient(c, v, o01, hcol) {
+const R = v.R;
+const g = c.createRadialGradient(v.x, v.y, R * 0.3, v.x, v.y, R * 3.1);
+g.addColorStop(0, rgba(hcol, 0.16 + 0.16 * o01));
+g.addColorStop(0.45, rgba(hcol, 0.05 + 0.05 * o01));
+g.addColorStop(1, rgba(hcol, 0));
+c.fillStyle = g; c.beginPath(); c.arc(v.x, v.y, R * 3.1, 0, TAU); c.fill();
+c.save();
+c.strokeStyle = rgba(C.ink, 0.055); c.lineWidth = 1; c.setLineDash([3, 7]);
+[1.64, 1.95].forEach(k => { c.beginPath(); c.arc(v.x, v.y, R * k, 0, TAU); c.stroke(); });
+c.setLineDash([]);
+c.strokeStyle = rgba(C.ink, 0.10);
+for (let i = 0; i < 24; i++) {
+const a = i / 24 * TAU + 0.13;
+const r1 = R * 2.06, r2 = R * (i % 6 === 0 ? 2.16 : 2.10);
+c.beginPath(); c.moveTo(v.x + Math.cos(a) * r1, v.y + Math.sin(a) * r1); c.lineTo(v.x + Math.cos(a) * r2, v.y + Math.sin(a) * r2); c.stroke();
+}
+c.restore();
+}
+function drawLoop(c, lp, R, o01, hcol, flow, t) {
+const cw = R * 0.135, ch = R * 0.056;
+const path = () => { rr(c, lp.x - lp.hw, lp.y - lp.hh, lp.hw * 2, lp.hh * 2, lp.r); };
+c.save();
+c.lineJoin = 'round';
+path(); c.strokeStyle = '#03070a'; c.lineWidth = cw + 5; c.stroke();
+path(); c.strokeStyle = metalGrad(c, lp.x - lp.hw, lp.y - lp.hh, lp.x + lp.hw, lp.y + lp.hh); c.lineWidth = cw; c.stroke();
+path(); c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = cw * 0.16; c.stroke();
+clampBlock(c, lp.x, lp.y - lp.hh, R * 0.36, R * 0.21, true, R);
+clampBlock(c, lp.x, lp.y + lp.hh, R * 0.36, R * 0.21, true, R);
+clampBlock(c, lp.x - lp.hw, lp.y, R * 0.21, R * 0.36, false, R);
+clampBlock(c, lp.x + lp.hw, lp.y, R * 0.21, R * 0.36, false, R);
+path(); c.strokeStyle = '#070d10'; c.lineWidth = ch + cw * 0.34; c.stroke();
+c.save();
+c.shadowColor = rgba(hcol, 0.85); c.shadowBlur = 14 * PS;
+path(); c.strokeStyle = rgba(hcol, 0.92); c.lineWidth = ch; c.stroke();
+c.restore();
+c.save();
+path(); c.lineCap = 'butt';
+c.setLineDash([R * 0.075, R * 0.21]);
+c.lineDashOffset = -t * R * (0.25 + 2.6 * flow);
+c.strokeStyle = rgba(mix([255, 255, 255], hcol, 0.25), 0.34 + 0.42 * flow);
+c.lineWidth = ch * 0.42; c.stroke();
+c.restore();
+c.restore();
+}
+function drawValve(c, v, o01, hcol, t) {
+const { x, y, R } = v;
+let g = c.createRadialGradient(x, y + R * 0.18, R * 0.5, x, y + R * 0.2, R * 1.42);
+g.addColorStop(0, 'rgba(0,0,0,0.62)'); g.addColorStop(0.7, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+c.fillStyle = g; c.beginPath(); c.arc(x, y + R * 0.06, R * 1.42, 0, TAU); c.fill();
+const boxW = R * 0.2, boxH = R * 0.25, boxY = y - R - R * 0.17;
+rr(c, x - boxW / 2, boxY, boxW, boxH, R * 0.04);
+c.fillStyle = metalGrad(c, x - boxW, boxY, x + boxW, boxY + boxH); c.fill(); c.lineWidth = 2; c.strokeStyle = '#05090b'; c.stroke();
+c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - boxW * 0.32, boxY + boxH * 0.2); c.lineTo(x + boxW * 0.32, boxY + boxH * 0.2); c.stroke();
+g = c.createLinearGradient(x - R, y - R, x + R, y + R);
+g.addColorStop(0, '#465d66'); g.addColorStop(0.34, '#22343b'); g.addColorStop(0.66, '#0f1b20'); g.addColorStop(1, '#2e434c');
+c.beginPath(); c.arc(x, y, R, 0, TAU); c.fillStyle = g; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#04080a'; c.stroke();
+c.beginPath(); c.arc(x, y, R - 3, Math.PI * 1.04, Math.PI * 1.52); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 2.2; c.lineCap = 'round'; c.stroke(); c.lineCap = 'butt';
+c.beginPath(); c.arc(x, y, R * 0.84, 0, TAU); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = R * 0.022; c.stroke();
+c.beginPath(); c.arc(x, y, R * 0.785, 0, TAU); c.strokeStyle = 'rgba(255,255,255,0.055)'; c.lineWidth = 1.6; c.stroke();
+for (let i = 0; i < 60; i++) {
+const a = i / 60 * TAU - Math.PI / 2, major = i % 5 === 0;
+const r1 = R * 0.775, r2 = R * (major ? 0.725 : 0.75);
+c.beginPath(); c.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2);
+c.strokeStyle = rgba(C.ink, major ? 0.34 : 0.14); c.lineWidth = major ? Math.max(1.6, R * 0.012) : 1; c.stroke();
+}
+for (let i = 0; i < 12; i++) {
+const a = i / 12 * TAU + Math.PI / 12;
+bolt(c, x + Math.cos(a) * R * 0.905, y + Math.sin(a) * R * 0.905, R * 0.05, a);
+}
+const br = R * 0.66;
+g = c.createRadialGradient(x, y, br * 0.08, x, y, br);
+g.addColorStop(0, rgba(mix(hcol, [255, 255, 255], 0.12), 0.26 + 0.44 * o01));
+g.addColorStop(0.56, rgba(hcol, 0.08 + 0.22 * o01));
+g.addColorStop(1, '#030709');
+c.beginPath(); c.arc(x, y, br, 0, TAU); c.fillStyle = g; c.fill();
+c.lineWidth = R * 0.036; c.strokeStyle = '#04080a'; c.stroke();
+c.beginPath(); c.arc(x, y, br + R * 0.022, 0, TAU); c.strokeStyle = '#34494f'; c.lineWidth = 1.6; c.stroke();
+c.save();
+c.beginPath(); c.arc(x, y, br - 1.5, 0, TAU); c.clip();
+const prx = br * (0.15 + 0.81 * o01), pry = br * 0.92;
+const steelA = mix([112, 132, 138], hcol, 0.24 + 0.36 * o01);
+const steelB = mix([36, 50, 56], hcol, 0.12 + 0.24 * o01);
+g = c.createLinearGradient(x - prx, y - pry, x + prx, y + pry);
+g.addColorStop(0, rgba(steelA)); g.addColorStop(0.5, rgba(mix(steelA, [255, 255, 255], 0.16))); g.addColorStop(1, rgba(steelB));
+c.beginPath(); c.ellipse(x, y, prx, pry, 0, 0, TAU); c.fillStyle = g; c.fill();
+c.lineWidth = 2.2; c.strokeStyle = 'rgba(4,8,10,0.82)'; c.stroke();
+[0.36, 0.68].forEach(k => {
+c.beginPath(); c.ellipse(x, y, prx * k, pry * k * 0.96, 0, 0, TAU);
+c.strokeStyle = 'rgba(4,8,10,0.24)'; c.lineWidth = 1.5; c.stroke();
+});
+c.fillStyle = 'rgba(4,8,10,0.86)'; c.fillRect(x - R * 0.034, y - pry, R * 0.068, pry * 2);
+c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x - R * 0.034, y - pry, R * 0.02, pry * 2);
+if (o01 > 0.34) {
+c.save(); c.shadowColor = rgba(hcol, 0.9); c.shadowBlur = 16 * PS;
+c.beginPath(); c.ellipse(x, y, prx, pry, 0, 0, TAU);
+c.strokeStyle = rgba(hcol, (o01 - 0.34) * 1.25); c.lineWidth = 3; c.stroke();
+c.restore();
+}
+c.restore();
+c.save();
+c.shadowColor = rgba(hcol, 0.95); c.shadowBlur = 12 * PS;
+c.beginPath(); c.arc(x, boxY + boxH * 0.56, R * 0.034, 0, TAU); c.fillStyle = rgba(hcol, 1); c.fill();
+c.restore();
+if (o01 > 0.5) {
+const k = (o01 - 0.5) / 0.5;
+c.save(); c.lineCap = 'round';
+for (let i = -1; i <= 1; i++) {
+const bx = x + i * R * 0.13, baseY = boxY - R * 0.02, len = R * 0.34;
+c.beginPath();
+for (let s = 0; s <= 10; s++) {
+const yy = baseY - len * s / 10;
+const xx = bx + Math.sin(t * 4.2 + s * 0.9 + i * 1.7) * R * 0.035 * (0.4 + s / 10);
+s ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
+}
+c.strokeStyle = rgba(hcol, 0.26 * k); c.lineWidth = Math.max(1.6, R * 0.014); c.stroke();
+}
+c.restore();
+}
+}
+function drawStubs(c, K) {
+const { o01, hcol, R } = K, lv = L.valve, lp = L.loop, cw = R * 0.13;
+const stubs = [];
+if (!L.narrow) {
+const [gA, gB] = L.gauges;
+stubs.push([loopRightX(lp, gA.y), gA.y, gA.x - gA.r, gA.y]);
+stubs.push([loopRightX(lp, gB.y), gB.y, gB.x - gB.r, gB.y]);
+stubs.push([gB.x, gB.y + gB.r, gB.x, L.tank.y]);
+} else {
+const [gA, gB] = L.gauges;
+stubs.push([gA.x, loopBottomY(lp, gA.x), gA.x, gA.y - gA.r]);
+stubs.push([gB.x, loopBottomY(lp, gB.x), gB.x, gB.y - gB.r]);
+}
+stubs.forEach(([x1, y1, x2, y2]) => {
+const alongX = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+pipeSeg(c, x1, y1, x2, y2, cw, hcol);
+flange(c, x1 + (x2 - x1) * 0.12, y1 + (y2 - y1) * 0.12, alongX, R);
+flange(c, x1 + (x2 - x1) * 0.88, y1 + (y2 - y1) * 0.88, alongX, R);
+});
+if (L.hose) {
+const h = L.hose;
+const path = () => { c.beginPath(); c.moveTo(h.x0, h.y0); c.quadraticCurveTo(h.c1x, h.c1y, h.x1, h.y1); };
+c.save(); c.lineCap = 'round';
+path(); c.strokeStyle = '#03070a'; c.lineWidth = cw + 4; c.stroke();
+path(); c.strokeStyle = metalGrad(c, h.x0, h.y0, h.x1, h.y1); c.lineWidth = cw; c.stroke();
+path(); c.strokeStyle = '#070d10'; c.lineWidth = cw * 0.56; c.stroke();
+c.save(); c.shadowColor = rgba(hcol, 0.8); c.shadowBlur = 10 * PS;
+path(); c.strokeStyle = rgba(hcol, 0.9); c.lineWidth = cw * 0.36; c.stroke(); c.restore();
+c.restore();
+}
+}
+function drawGauge(c, g, t01, valText, subText, cfg, K) {
+const { x, y, r } = g, { hcol, ink } = K;
+const fr = r * 0.86;
+txt(c, g.title, x, y - r - Math.max(7, r * 0.12), { font: `700 ${Math.max(9.5, r * 0.148)}px ${MONO}`, fill: rgba(C.mute, 0.95), align: 'center', ls: 1.2 });
+c.beginPath(); c.arc(x, y, r + 2.5, 0, TAU); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill();
+const gr = c.createLinearGradient(x - r, y - r, x + r, y + r);
+gr.addColorStop(0, '#455c65'); gr.addColorStop(0.5, '#16252a'); gr.addColorStop(1, '#33474f');
+c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = gr; c.fill();
+c.lineWidth = Math.max(1.6, r * 0.04); c.strokeStyle = '#04080a'; c.stroke();
+const fg = c.createRadialGradient(x - fr * 0.3, y - fr * 0.36, fr * 0.1, x, y, fr * 1.05);
+fg.addColorStop(0, '#111e22'); fg.addColorStop(0.62, '#081013'); fg.addColorStop(1, '#03070a');
+c.beginPath(); c.arc(x, y, fr, 0, TAU); c.fillStyle = fg; c.fill();
+c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,0.72)'; c.stroke();
+c.save(); c.beginPath(); c.arc(x, y, fr * 0.9, Math.PI * 1.08, Math.PI * 1.44);
+c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = r * 0.07; c.lineCap = 'round'; c.stroke(); c.restore();
+const A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
+const ang = t => A0 + clamp(t, 0, 1) * SW;
+const segs = 44, zr = fr * 0.93, zw = r * 0.052;
+for (let i = 0; i < segs; i++) {
+const tt = (i + 0.5) / segs;
+c.beginPath(); c.arc(x, y, zr, ang(i / segs) - 0.004, ang((i + 1) / segs) + 0.004);
+c.strokeStyle = rgba(heatColor(tt), 0.34 + 0.42 * tt); c.lineWidth = zw; c.stroke();
+}
+const isMajor = v => cfg.majors.some(m => Math.abs(m - v) < 1e-6);
+cfg.ticks.forEach(v => {
+const a = ang((v - cfg.min) / (cfg.max - cfg.min));
+const major = isMajor(v);
+const r1 = fr * 0.85, r2 = fr * (major ? 0.745 : 0.79);
+c.beginPath(); c.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2);
+c.strokeStyle = rgba(ink, major ? 0.82 : 0.34); c.lineWidth = major ? Math.max(1.6, r * 0.03) : 1.2; c.lineCap = 'butt'; c.stroke();
+if (major) {
+const lr = fr * 0.62;
+txt(c, String(v), x + Math.cos(a) * lr, y + Math.sin(a) * lr + r * 0.012, { font: `700 ${Math.max(8, r * 0.148)}px ${MONO}`, fill: rgba(ink, 0.72), align: 'center', base: 'middle' });
+}
+});
+const a = ang(t01);
+c.save(); c.translate(x, y); c.rotate(a);
+c.beginPath(); c.moveTo(-r * 0.11, -r * 0.048); c.lineTo(fr * 0.74, -r * 0.02); c.lineTo(fr * 0.81, 0); c.lineTo(fr * 0.74, r * 0.02); c.lineTo(-r * 0.11, r * 0.048); c.closePath();
+c.save(); c.shadowColor = 'rgba(0,0,0,0.65)'; c.shadowBlur = 7 * PS; c.shadowOffsetY = 3 * PS;
+c.fillStyle = rgba(mix(ink, hcol, 0.58)); c.fill(); c.restore();
+c.beginPath(); c.arc(-r * 0.105, 0, r * 0.058, 0, TAU); c.fillStyle = rgba(hcol, 0.92); c.fill();
+c.restore();
+c.beginPath(); c.arc(x, y, r * 0.11, 0, TAU); c.fillStyle = '#1d2d33'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#04080a'; c.stroke();
+c.beginPath(); c.arc(x, y, r * 0.036, 0, TAU); c.fillStyle = rgba(ink, 0.75); c.fill();
+c.save();
+c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 6 * PS;
+txt(c, valText, x, y + fr * 0.45, { font: `700 ${r * 0.33}px ${MONO}`, fill: rgba(hcol, 1), align: 'center', base: 'middle' });
+c.restore();
+txt(c, subText, x, y + fr * 0.70, { font: `600 ${Math.max(8, r * 0.108)}px ${MONO}`, fill: rgba(C.mute, 0.95), align: 'center', base: 'middle', ls: 0.5 });
+}
+function drawTank(c, tk, o01, hcol, flow, t) {
+const { x, y, w, h } = tk;
+rr(c, x - 3, y - 3, w + 6, h + 6, 20); c.fillStyle = '#03070a'; c.fill();
+rr(c, x, y, w, h, 17); c.fillStyle = metalGrad(c, x, y, x + w, y + h); c.fill();
+c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,0.07)'; c.stroke();
+const gx = x + 11, gy = y + 11, gw = w - 22, gh = h - 22;
+rr(c, gx, gy, gw, gh, 10); c.fillStyle = '#04090b'; c.fill();
+c.save(); rr(c, gx, gy, gw, gh, 10); c.clip();
+const level = 0.22 + 0.62 * flow, top = gy + gh * (1 - level);
+const lq = mix(C.cool, hcol, o01 * 0.5);
+const gr = c.createLinearGradient(0, top, 0, gy + gh);
+gr.addColorStop(0, rgba(mix(lq, [255, 255, 255], 0.3), 0.9));
+gr.addColorStop(0.22, rgba(lq, 0.62));
+gr.addColorStop(1, rgba(mix(lq, C.bg, 0.6), 0.9));
+const wave = (xx) => top + Math.sin(t * 1.7 + xx * 0.085) * 2.2 + Math.sin(t * 1.1 + xx * 0.045) * 1.4;
+c.beginPath(); c.moveTo(gx, gy + gh); c.lineTo(gx, wave(0));
+for (let xx = 0; xx <= gw; xx += 6) c.lineTo(gx + xx, wave(xx));
+c.lineTo(gx + gw, gy + gh); c.closePath(); c.fillStyle = gr; c.fill();
+c.beginPath(); c.moveTo(gx, wave(0)); for (let xx = 0; xx <= gw; xx += 6) c.lineTo(gx + xx, wave(xx));
+c.strokeStyle = 'rgba(255,255,255,0.42)'; c.lineWidth = 1.3; c.stroke();
+c.save();
+for (let i = 0; i < 5; i++) {
+const sp = 0.10 + 0.05 * i;
+const ph = ((t * sp * (0.25 + flow) + i * 0.371) % 1 + 1) % 1;
+const bx = gx + gw * (0.14 + 0.72 * (((i * 0.618 + 0.13) % 1)));
+const by = gy + gh - 4 - ph * (gh * level * 0.94);
+c.beginPath(); c.arc(bx + Math.sin(t * 2.1 + i * 1.9) * 2.2, by, 2 + (i % 3) * 0.9, 0, TAU);
+c.strokeStyle = rgba([255, 255, 255], 0.34); c.lineWidth = 1; c.stroke();
+}
+c.restore();
+for (let i = 1; i < 5; i++) {
+const ly = gy + gh * i / 5;
+c.beginPath(); c.moveTo(gx + gw - 13, ly); c.lineTo(gx + gw - 4, ly); c.strokeStyle = rgba(C.ink, 0.3); c.lineWidth = 1; c.stroke();
+}
+c.restore();
+rr(c, gx, gy, gw, gh, 10); c.strokeStyle = 'rgba(255,255,255,0.10)'; c.lineWidth = 1.5; c.stroke();
+txt(c, 'COOLANT · 冷却液', x + 2, y + h + 21, { font: `700 10.5px ${MONO}`, fill: rgba(C.mute, 0.95), ls: 1.1 });
+txt(c, Math.round(flow * 100) + '%', x + w - 2, y + h + 24, { font: `700 17px ${MONO}`, fill: rgba(lq, 1), align: 'right' });
+}
+function drawStrip(c, sp, o01, hcol, K) {
+const { x, y, w, h } = sp;
+const fpsNow = o01 * FPS_MAX;
+rr(c, x, y, w, h, 10); c.fillStyle = 'rgba(3,7,9,0.88)'; c.fill();
+c.lineWidth = 1.6; c.strokeStyle = 'rgba(156,200,194,0.3)'; c.stroke();
+c.save(); rr(c, x, y, w, h, 10); c.clip();
+c.strokeStyle = 'rgba(156,200,194,0.075)'; c.lineWidth = 1;
+for (let i = 1; i < 6; i++) { const gx = x + w * i / 6; c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, y + h); c.stroke(); }
+const baseY = y + h - 9;
+c.beginPath(); c.moveTo(x, baseY); c.lineTo(x + w, baseY); c.strokeStyle = 'rgba(156,200,194,0.24)'; c.stroke();
+const amp = h - 30;
+const drawPulse = (px, a, col, fade, lw) => {
+c.strokeStyle = rgba(col, 0.9 * fade); c.lineWidth = lw; c.lineCap = 'round';
+c.save(); c.shadowColor = rgba(col, 0.6 * fade); c.shadowBlur = 6 * PS;
+c.beginPath(); c.moveTo(px, baseY); c.lineTo(px, baseY - amp * a * (0.42 + 0.58 * Math.min(1, o01 + 0.25))); c.stroke();
+c.restore();
+};
+const lw = Math.max(1.6, w * 0.007);
+if (reduced || !S.pulses.length) {
+if (K.blank) { /* 无数据 */ }
+else {
+const n = Math.max(1, Math.round(fpsNow * PULSE_SPAN / 8));
+for (let i = 0; i < n; i++) {
+const px = x + 6 + (i + 1) / (n + 1) * (w - 12);
+const a = 0.4 + 0.6 * Math.abs(Math.sin(i * 12.9898 + 4.1) % 1);
+drawPulse(px, a, heatColor(o01), fpsNow > 0.6 ? 0.9 : 0.25, lw);
+}
+}
+} else {
+for (const p of S.pulses) {
+const age = S.t - p.t; if (age < 0 || age > PULSE_SPAN) continue;
+const px = x + w - 3 - (age / PULSE_SPAN) * (w - 6);
+const fade = Math.min(1, age * 9, (PULSE_SPAN - age) * 3.2);
+drawPulse(px, p.amp, p.col, fade, lw);
+}
+}
+if (S.mode === 'run' && fpsNow < 0.8) {
+txt(c, '帧流让路 · PAUSED', x + w / 2, baseY - amp * 0.42, { font: `700 ${Math.max(10, w * 0.027)}px ${MONO}`, fill: rgba(hcol, 0.96), align: 'center', base: 'middle', ls: 1.6 });
+} else if (S.mode === 'boot') {
+txt(c, 'SYNCING · 等待数据', x + w / 2, baseY - amp * 0.42, { font: `700 ${Math.max(10, w * 0.027)}px ${MONO}`, fill: rgba(C.mute, 0.9), align: 'center', base: 'middle', ls: 1.6 });
+} else if (S.mode === 'error') {
+txt(c, 'NO SIGNAL', x + w / 2, baseY - amp * 0.42, { font: `700 ${Math.max(10, w * 0.027)}px ${MONO}`, fill: rgba(C.accent, 0.95), align: 'center', base: 'middle', ls: 1.8 });
+}
+c.restore();
+txt(c, 'FRAME PULSE · 帧脉冲', x + 12, y + 15, { font: `700 ${Math.max(9, w * 0.024)}px ${MONO}`, fill: rgba(C.mute, 0.95), base: 'middle', ls: 1.1 });
+txt(c, 'WINDOW ' + PULSE_SPAN.toFixed(1) + 's', x + w - 12, y + 15, { font: `600 ${Math.max(8.5, w * 0.02)}px ${MONO}`, fill: rgba(C.mute, 0.72), align: 'right', base: 'middle', ls: 0.8 });
+}
+function drawParticles(c, v, lp, o01, hcol) {
+for (const p of S.sparks) {
+const k = 1 - p.age / p.life;
+const col = mix(hcol, [255, 244, 220], 0.35 * k);
+c.beginPath(); c.arc(p.x, p.y, p.r * (0.6 + 0.4 * k), 0, TAU);
+c.fillStyle = rgba(col, 0.85 * k);
+c.fill();
+}
+for (const p of S.drops) {
+if (p.y > L.strip.y - 4) continue;
+const k = 1 - p.age / p.life;
+c.beginPath(); c.ellipse(p.x, p.y, p.r * 0.72, p.r * 1.25, 0, 0, TAU);
+c.fillStyle = rgba(mix(C.cool, [255, 255, 255], 0.3), 0.72 * k);
+c.fill();
+}
+}
+function drawTags(c, K) {
+const { o01, hcol, hcolSoft } = K;
+const tw = L.narrow ? 16 : 42, ty = L.narrow ? 13 : 38;
+const pulse = 0.55 + 0.45 * Math.sin(S.t * 3.2);
+c.save(); c.shadowColor = rgba(hcol, 0.9); c.shadowBlur = 8 * PS;
+c.beginPath(); c.arc(tw + 4, ty, L.narrow ? 3.4 : 4.2, 0, TAU); c.fillStyle = rgba(hcol, S.mode === 'run' ? 0.55 + 0.45 * pulse : 0.45); c.fill(); c.restore();
+txt(c, L.narrow ? 'BENCH 07 · RIG' : 'BENCH CAM 07 · THROTTLE RIG', tw + (L.narrow ? 15 : 18), ty, { font: `700 ${L.narrow ? 10.5 : 11.5}px ${MONO}`, fill: rgba(C.ink, 0.8), base: 'middle', ls: L.narrow ? 1.5 : 2.2 });
+if (!L.narrow) txt(c, 'SIMULATED RIG · 演示台架', 718, ty, { font: `600 10px ${MONO}`, fill: rgba(C.mute, 0.8), align: 'right', base: 'middle', ls: 1.5 });
+}
+function paint(now) {
+if (!L) return;
+const c = ctx, { u, ox, oy, VW, VH } = L;
+PS = Math.max(0.4, u * DPR);
+c.setTransform(1, 0, 0, 1, 0, 0);
+c.clearRect(0, 0, canvas.width, canvas.height);
+c.setTransform(DPR * u, 0, 0, DPR * u, DPR * ox, DPR * oy);
+const o01 = clamp(S.visOpen, 0, 100) / 100;
+const hcol = heatColor(o01);
+const flow = 1 - o01, v = L.valve, R = v.R;
+const K = { o01, hcol, flow, R, ink: C.ink, blank: S.mode !== 'run' };
+const fpsNow = o01 * FPS_MAX, tempNow = tempAt(S.visOpen);
+drawAmbient(c, v, o01, hcol);
+drawLoop(c, L.loop, R, o01, hcol, flow, S.t);
+drawValve(c, v, o01, hcol, S.t);
+drawStubs(c, K);
+const [gA, gB] = L.gauges;
+const midMajors = DET.filter(d => d.fps > 0 && d.fps < FPS_MAX).map(d => d.fps);
+const fpsCfg = { min: 0, max: FPS_MAX, ticks: Array.from({ length: 13 }, (_, i) => i * 5), majors: Array.from(new Set([0, ...midMajors, 45, FPS_MAX])).sort((a, b) => a - b) };
+const tempCfg = { min: 30, max: 100, ticks: Array.from({ length: 8 }, (_, i) => 30 + i * 10), majors: [30, 50, 70, 90] };
+drawGauge(c, gA, clamp(fpsNow / FPS_MAX, 0, 1), K.blank ? '––' : String(Math.round(fpsNow)), gA.sub, fpsCfg, K);
+drawGauge(c, gB, clamp((tempNow - 30) / 70, 0, 1), K.blank ? '––' : String(Math.round(tempNow)), gB.sub, tempCfg, K);
+if (L.tank) drawTank(c, L.tank, o01, hcol, flow, S.t);
+drawStrip(c, L.strip, o01, hcol, K);
+drawParticles(c, v, L.loop, o01, hcol);
+drawTags(c, K);
+if (S.mode === 'boot' || S.mode === 'error') {
+c.fillStyle = S.mode === 'boot' ? 'rgba(8,12,14,0.52)' : 'rgba(8,12,14,0.66)';
+c.fillRect(0, 0, VW, VH);
+const cx = VW / 2, cy = VH / 2;
+rr(c, cx - 150, cy - 34, 300, 68, 14);
+c.fillStyle = 'rgba(6,11,13,0.92)'; c.fill();
+c.lineWidth = 1.5; c.strokeStyle = S.mode === 'boot' ? 'rgba(156,200,194,0.35)' : rgba(C.accent, 0.7); c.stroke();
+const msg = S.mode === 'boot' ? '读取台架数据中…' : '台架断联 · 请重试';
+txt(c, msg, cx, cy - 6, { font: `700 17px ${MONO}`, fill: S.mode === 'boot' ? rgba(C.ink, 0.9) : rgba(C.accent, 0.95), align: 'center', base: 'middle', ls: 1 });
+txt(c, S.mode === 'boot' ? 'SYNCING CONTRIBUTION SNAPSHOT' : 'NO SIGNAL — DATA UNAVAILABLE', cx, cy + 16, { font: `600 9.5px ${MONO}`, fill: rgba(C.mute, 0.85), align: 'center', base: 'middle', ls: 1.6 });
+}
+}
+function wantLoop() { return !reduced && !!L && heroVisible && !document.hidden; }
+function step(dt) {
+if (S.intro) {
+if (S.t >= S.intro.t0) {
+const k = clamp((S.t - S.intro.t0) / S.intro.dur, 0, 1);
+const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+S.targetOpen = lerp(S.intro.from, S.intro.to, e);
+if (k >= 1) S.intro = null;
+updateUI();
+}
+}
+const k = 1 - Math.exp(-dt * (S.dragging ? 10 : 5.2));
+S.visOpen += (S.targetOpen - S.visOpen) * k;
+if (Math.abs(S.targetOpen - S.visOpen) < 0.04) S.visOpen = S.targetOpen;
+const o01 = clamp(S.visOpen, 0, 100) / 100;
+const fps = o01 * FPS_MAX;
+if (S.mode === 'run' && fps > 0.6) {
+S.pulseAcc = Math.min(S.pulseAcc + dt * fps, 6);
+while (S.pulseAcc >= 1) {
+S.pulseAcc -= 1;
+S.pulses.push({ t: S.t, amp: 0.42 + Math.random() * 0.58, col: heatColor(o01) });
+}
+}
+if (S.pulses.length && S.t - S.pulses[0].t > PULSE_SPAN) S.pulses = S.pulses.filter(p => S.t - p.t < PULSE_SPAN);
+if (S.mode === 'run' && o01 > 0.52 && L) {
+S.spawnAcc += dt * (o01 - 0.42) * 46;
+const v = L.valve, R = v.R;
+while (S.spawnAcc >= 1) {
+S.spawnAcc -= 1;
+if (S.sparks.length >= 46) break;
+S.sparks.push({
+x: v.x + (Math.random() - 0.5) * R * 0.4, y: v.y - R * 1.18,
+vx: (Math.random() - 0.5) * R * 0.16, vy: -R * (0.13 + Math.random() * 0.26),
+age: 0, life: 0.7 + Math.random() * 0.8, r: Math.max(1.3, R * (0.012 + Math.random() * 0.014)),
+});
+}
+} else if (S.spawnAcc > 2) S.spawnAcc = 0;
+for (let i = S.sparks.length - 1; i >= 0; i--) {
+const p = S.sparks[i]; p.age += dt; p.x += p.vx * dt + Math.sin(S.t * 6 + i * 1.3) * 0.35; p.y += p.vy * dt;
+if (p.age >= p.life) S.sparks.splice(i, 1);
+}
+const flow = 1 - o01;
+if (S.mode === 'run' && flow > 0.4 && L) {
+S.dropAcc += dt * (flow - 0.3) * 11;
+const lp = L.loop;
+while (S.dropAcc >= 1) {
+S.dropAcc -= 1;
+if (S.drops.length >= 20) break;
+S.drops.push({ x: lp.x + (Math.random() - 0.5) * lp.hw * 1.2, y: lp.y + lp.hh + 3, vy: lp.hh * (0.1 + Math.random() * 0.14), age: 0, life: 0.7 + Math.random() * 0.4, r: 2.2 + Math.random() * 2.2 });
+}
+} else if (S.dropAcc > 2) S.dropAcc = 0;
+for (let i = S.drops.length - 1; i >= 0; i--) {
+const p = S.drops[i]; p.age += dt; p.y += p.vy * dt; p.vy += p.vy * dt * 1.9;
+if (p.age >= p.life) S.drops.splice(i, 1);
+}
+}
+function tick(now) {
+rafId = 0;
+if (!wantLoop()) return;
+if (!S.last) S.last = now;
+if (now - S.last < 30) { rafId = requestAnimationFrame(tick); return; }
+const dt = Math.min(0.09, Math.max(0.001, (now - S.last) / 1000));
+S.last = now; S.t += dt;
+step(dt);
+paint(now);
+rafId = requestAnimationFrame(tick);
+}
+function syncLoop() {
+if (wantLoop()) { if (!rafId) { S.last = 0; rafId = requestAnimationFrame(tick); } }
+else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+}
+function kickPaint() {
+if (reduced || !rafId) { S.visOpen = S.targetOpen; paint(performance.now()); }
+}
+const els = {
+hero: $('#top'), rig: $('#rig'), hudLive: $('#hudLive'),
+rail: $('#rail'), console: $('#console'), detents: $('#detents'),
+roOpen: $('#roOpen'), roFps: $('#roFps'), roTemp: $('#roTemp'), roFlow: $('#roFlow'),
+storyTag: $('#storyTag'), storyBody: $('#storyBody'),
+errPanel: $('#errPanel'), retryBtn: $('#retryBtn'), srStatus: $('#srStatus'),
+};
+function buildDetents(data) {
+const get = n => data.prs.list.find(p => p.number === n);
+const fpsSoft = parseInt(String(get(412)?.title || '').match(/(\d+)\s*次\/秒/)?.[1] || '15', 10);
+const fpsEdge = parseInt(String(data.git.recentCommits.find(c => /Edge-compat/.test(c.s) && /\d+\s*fps/.test(c.s))?.s || '').match(/(\d+)\s*fps/)?.[1] || '30', 10);
+DET = [
+{ open: 0, fps: 0, sub: '让路' },
+{ open: Math.round(fpsSoft / FPS_MAX * 100), fps: fpsSoft, sub: '软渲染 · 面板' },
+{ open: Math.round(fpsEdge / FPS_MAX * 100), fps: fpsEdge, sub: 'Edge 兼容' },
+{ open: 100, fps: FPS_MAX, sub: '原速' },
+];
+els.detents.textContent = '';
+DET.forEach((d, i) => {
+const b = el('button', { type: 'button', class: 'detent', 'data-i': i, 'aria-label': `节流到 ${d.fps} fps：${d.sub}` },
+el('b', { text: `${d.fps} fps` }), el('small', { text: d.sub }));
+b.addEventListener('click', () => { setOpen(d.open); });
+els.detents.append(b);
+});
+const prLink = n => el('a', { href: `${REPO}/pull/${n}`, target: '_blank', rel: 'noopener', text: `#${n}` });
+const ref = n => get(n) ? [prLink(n)] : [`#${n}`];
+STORIES = [
+{ nodes: ['每一帧都重绘：高帧率视频源在软件渲染下足以把 CPU 吃满——这是所有降温开始前的样子。'] },
+{ nodes: [...ref(415), ' 修好了「Edge 兼容」下被拖慢的视频时钟：每帧重复重绘的画面，被压到 ', String(fpsEdge), ' 次/秒。'] },
+{ nodes: [...ref(412), ' 把软渲染下的 canvas 绘制降到 ', String(fpsSoft), ' 次/秒；', ...ref(473), ' 让壁纸面板展开时也降到 ', String(fpsSoft), 'fps，缩略图改成闲时串行预热。'] },
+{ nodes: [...ref(498), ' 打开设置窗时，4K 视频壁纸自动让路，关窗立刻恢复播放——把显卡让给正在调设置的人。'] },
+];
+}
+const ZONE_LABEL = ['原速', 'Edge 兼容', '软渲染与面板展开', '让路'];
+function renderStory(z) {
+const st = STORIES[z]; if (!st) return;
+els.storyBody.textContent = '';
+st.nodes.forEach(n => els.storyBody.append(n && n.nodeType ? n : document.createTextNode(String(n))));
+}
+function zoneOf(fps) { return fps >= 45 ? 0 : fps >= 22.5 ? 1 : fps >= 7.5 ? 2 : 3; }
+function updateUI() {
+if (!DET.length) return;
+const open = clamp(S.targetOpen, 0, 100), o01 = open / 100;
+const fps = o01 * FPS_MAX, temp = tempAt(open), flow = 1 - o01;
+const openR = Math.round(open), fpsR = Math.round(fps), tempR = Math.round(temp), flowR = Math.round(flow * 100);
+const hot = rgba(heatColor(o01), 1);
+els.roOpen.textContent = openR; els.roFps.textContent = fpsR; els.roTemp.textContent = tempR; els.roFlow.textContent = flowR;
+els.rail.style.setProperty('--p', open.toFixed(1));
+els.rail.setAttribute('aria-valuenow', String(openR));
+els.rail.setAttribute('aria-valuetext', `节流开度 ${openR}%，每秒绘制 ${fpsR} 帧，核心温度 ${tempR} 摄氏度`);
+els.hero.style.setProperty('--hot', hot);
+els.rig.style.setProperty('--hot', hot);
+document.documentElement.style.setProperty('--hot', hot);
+els.hudLive.textContent = `VALVE ${openR}% · ${fpsR} FPS`;
+els.detents.querySelectorAll('.detent').forEach((b, i) => b.setAttribute('aria-pressed', String(Math.abs(DET[i].open - open) < 1.6)));
+const z = zoneOf(fps);
+if (z !== S.zone) {
+S.zone = z; renderStory(z);
+canvas.setAttribute('aria-label', `节流阀台架示意图：当前开度 ${openR}%，每秒绘制 ${fpsR} 帧，核心温度 ${tempR} 摄氏度，冷却液流量 ${flowR}%。可拖动下方节流阀或台架调节。`);
+}
+els.storyTag.textContent = `${fpsR} FPS · ${ZONE_LABEL[z]}`;
+}
+function setOpen(v) {
+S.intro = null; S.targetOpen = clamp(v, 0, 100);
+updateUI(); kickPaint();
+}
+function railValue(e) {
+const r = els.rail.getBoundingClientRect();
+const pad = 13;
+const x = clamp((e.clientX - r.left - pad) / Math.max(1, r.width - pad * 2), 0, 1);
+return x * 100;
+}
+els.rail.addEventListener('pointerdown', e => {
+if (e.button !== undefined && e.button !== 0) return;
+S.dragging = true; els.rail.classList.add('dragging');
+try { els.rail.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+setOpen(railValue(e));
+els.rail.focus({ preventScroll: true });
+e.preventDefault();
+});
+els.rail.addEventListener('pointermove', e => { if (S.dragging) setOpen(railValue(e)); });
+const endDrag = e => { if (!S.dragging) return; S.dragging = false; els.rail.classList.remove('dragging'); try { els.rail.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ } };
+els.rail.addEventListener('pointerup', endDrag);
+els.rail.addEventListener('pointercancel', endDrag);
+els.rail.addEventListener('keydown', e => {
+const step = e.shiftKey ? 10 : 5;
+let v = S.targetOpen, ok = true;
+switch (e.key) {
+case 'ArrowLeft': case 'ArrowDown': v -= step; break;
+case 'ArrowRight': case 'ArrowUp': v += step; break;
+case 'PageDown': v -= 25; break;
+case 'PageUp': v += 25; break;
+case 'Home': v = 0; break;
+case 'End': v = 100; break;
+default: ok = false;
+}
+if (!ok) return;
+e.preventDefault();
+setOpen(v);
+});
+let cdrag = null;
+canvas.addEventListener('pointerdown', e => {
+if (e.pointerType === 'mouse' && e.button !== 0) return;
+if (S.mode !== 'run') return;
+cdrag = { id: e.pointerId, x: e.clientX, v: S.targetOpen, moved: false };
+});
+canvas.addEventListener('pointermove', e => {
+if (!cdrag || e.pointerId !== cdrag.id) return;
+const dx = e.clientX - cdrag.x;
+if (!cdrag.moved) {
+if (Math.abs(dx) < 9) return;
+cdrag.moved = true; S.dragging = true;
+try { canvas.setPointerCapture(cdrag.id); } catch (err) { /* ignore */ }
+}
+const pw = canvas.clientWidth || 1;
+setOpen(cdrag.v + dx / (pw * 0.42) * 100);
+});
+const cEnd = e => {
+if (!cdrag || e.pointerId !== cdrag.id) return;
+if (cdrag.moved) { S.dragging = false; try { canvas.releasePointerCapture(cdrag.id); } catch (err) { /* ignore */ } }
+cdrag = null;
+};
+canvas.addEventListener('pointerup', cEnd);
+canvas.addEventListener('pointercancel', cEnd);
+const counters = new WeakMap();
+function prepCount(id, val, fmt) {
+const n = document.getElementById(id); if (!n) return;
+n.textContent = fmt(val); n.dataset.final = String(val);
+counters.set(n, { val, fmt });
+if (reduced) { n.dataset.done = '1'; return; }
+n.dataset.done = '';
+}
+function runCount(n) {
+const c = counters.get(n); if (!c || n.dataset.done === '1') return;
+n.dataset.done = '1';
+if (reduced) { n.textContent = c.fmt(c.val); return; }
+const t0 = performance.now(), dur = 760;
+const frame = now => {
+const k = clamp((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+n.textContent = c.fmt(Math.round(c.val * e));
+if (k < 1) requestAnimationFrame(frame); else n.textContent = c.fmt(c.val);
+};
+requestAnimationFrame(frame);
+}
+function fill(key, val) { $$(`[data-f="${key}"]`).forEach(n => { n.textContent = val; }); }
+const CN_ORD = { 1: '一', 2: '两', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十' };
+function apply(data, rank) {
+const P = data.prs, G = data.git, H = data.github, PR = data.profile;
+const login = data.login || 'nonentity303';
+fill('login', data.name || login);
+fill('badgePr', `PR ${P.authored} · 已合入 ${P.merged}`);
+fill('badgeContrib', `贡献 ${H.contributions}`);
+fill('badgeLines', `+${fmtInt(P.additions)} / −${fmtInt(P.deletions)} 行`);
+const avatar = '../' + data.avatar;
+const av = $('#avatarImg'), pav = $('#plateAvatar');
+av.src = avatar; av.alt = `${data.name || login} 的头像`;
+pav.src = avatar; pav.alt = `${data.name || login} 的头像`;
+av.addEventListener('load', () => av.classList.remove('skel'), { once: true });
+pav.addEventListener('load', () => pav.classList.remove('skel'), { once: true });
+const rankChip = $('#rankChip');
+if (rank) {
+fill('rank', pad2(rank.rank)); fill('rankTotal', String(rank.total));
+rankChip.hidden = false;
+$('#specRole').textContent = `万星同行 · 同行者 第 ${pad2(rank.rank)} 位 / ${rank.total} 位`;
+} else {
+rankChip.hidden = true;
+$('#specRole').textContent = '万星同行 · 同行者';
+}
+fill('prAuthored', P.authored); fill('prMerged', P.merged); fill('prClosed', P.closedUnmerged);
+prepCount('tAuthored', P.authored, v => String(v));
+prepCount('tMerged', P.merged, v => String(v));
+prepCount('tClosed', P.closedUnmerged, v => String(v));
+prepCount('tAdd', P.additions, v => '+' + fmtInt(v));
+prepCount('tDel', P.deletions, v => '−' + fmtInt(v));
+prepCount('tFiles', P.changedFiles, v => fmtInt(v));
+const weeks = H.weeks || [];
+const maxA = Math.max(1, ...weeks.map(w => w.a));
+const plot = $('#weeksPlot'), wx = $('#weeksX');
+plot.textContent = ''; wx.textContent = '';
+const sumW = weeks.reduce((o, w) => ({ a: o.a + w.a, d: o.d + w.d, c: o.c + w.c }), { a: 0, d: 0, c: 0 });
+weeks.forEach(w => {
+const d = new Date(w.w * 1000);
+const lab = `${pad2(d.getUTCMonth() + 1)}.${pad2(d.getUTCDate())}`;
+const ha = Math.max(3, Math.round(w.a / maxA * 100)), hd = Math.max(2, Math.round(w.d / maxA * 100));
+const col = el('div', { class: 'wk' },
+el('span', { class: 'wk-c', text: `${w.c} 次` }),
+el('div', { class: 'wk-bars' }, el('i', { class: 'wa', style: `--ha:${ha}` }), el('i', { class: 'wd', style: `--hd:${hd}` })));
+plot.append(col);
+wx.append(el('div', null, el('b', { text: '+' + fmtInt(w.a) }), el('span', { class: 'x-d', text: '−' + fmtInt(w.d) }), el('small', { text: lab + ' 起' })));
+});
+$('#weeksCap').textContent = `${weeks.length} 个非零周 · 合计 +${fmtInt(sumW.a)} / −${fmtInt(sumW.d)} · ${sumW.c} 次提交（GitHub 贡献图周统计）`;
+const tpl = $('#tplPr'), list = $('#prList');
+list.textContent = '';
+const maxAdd = Math.max(1, ...P.list.map(p => p.additions));
+const maxDel = Math.max(1, ...P.list.map(p => p.deletions));
+P.list.forEach((p, i) => {
+const li = tpl.content.firstElementChild.cloneNode(true);
+const merged = p.state === 'MERGED';
+li.dataset.state = p.state;
+const num = li.querySelector('.pr-num');
+num.textContent = '#' + p.number; num.href = `${REPO}/pull/${p.number}`;
+num.setAttribute('aria-label', `PR #${p.number} 的标题「${p.title}」，在新窗口打开 GitHub`);
+li.querySelector('.pr-date').textContent = md(p.createdAt) + ' 开出';
+li.querySelector('.pr-title').textContent = p.title;
+const bars = li.querySelectorAll('.bar');
+bars[0].querySelector('.b-val').textContent = '+' + fmtInt(p.additions);
+bars[0].querySelector('em i').style.setProperty('--w', Math.max(2, p.additions / maxAdd * 100).toFixed(2) + '%');
+bars[1].querySelector('.b-val').textContent = '−' + fmtInt(p.deletions);
+bars[1].querySelector('em i').style.setProperty('--w', Math.max(2, p.deletions / maxDel * 100).toFixed(2) + '%');
+li.querySelector('.pm-files').textContent = `${p.changedFiles} 个文件`;
+li.querySelector('.pm-created').textContent = `开出 ${mdhm(p.createdAt)}`;
+const stamp = li.querySelector('.stamp');
+if (merged) {
+li.querySelector('.pm-merged').textContent = `合入 ${mdhm(p.mergedAt)}`;
+stamp.querySelector('b').textContent = '已合入';
+stamp.querySelector('small').textContent = 'MERGED';
+} else {
+li.querySelector('.pm-merged').textContent = '未合入（CLOSED）';
+stamp.querySelector('b').textContent = '未合入';
+stamp.querySelector('small').textContent = 'CLOSED';
+const next = P.list.find(q => q !== p && q.number > p.number && q.title === p.title && q.state === 'MERGED');
+if (next) {
+const h = li.querySelector('.pm-hand');
+h.hidden = false; h.href = `${REPO}/pull/${next.number}`;
+h.textContent = `同日由 #${next.number} 接棒 · ${mdhm(next.createdAt)} 开出 / ${mdhm(next.mergedAt)} 合入`;
+}
+}
+const jump = li.querySelector('.pr-jump'); jump.href = `${REPO}/pull/${p.number}`; jump.setAttribute('aria-label', `在 GitHub 打开 PR #${p.number}`);
+list.append(li);
+});
+$('#ledgerFoot').innerHTML = '';
+$('#ledgerFoot').append(
+`${P.merged} 件已合入（MERGED）PR 合计 `, el('b', { text: `+${fmtInt(P.additions)} / −${fmtInt(P.deletions)} 行` }), '、触及 ',
+el('b', { text: `${fmtInt(P.changedFiles)} 个文件` }), `；${P.closedUnmerged} 件未合入（CLOSED）不计入合入合计。条形长度分别相对本表最大新增（+${fmtInt(maxAdd)}）与最大删除（−${fmtInt(maxDel)}）缩放。`);
+const subs = G.recentCommits || [];
+const byDay = new Map();
+subs.forEach(c => { if (!byDay.has(c.d)) byDay.set(c.d, []); byDay.get(c.d).push(c.s); });
+const days = Array.from(byDay.keys()).sort();
+const shiftsBox = $('#shifts'); shiftsBox.textContent = '';
+const KW = /(\d+\s?fps|\d+\s?次\/秒|让路)|(冻结|冻死|卡住|变卡|拖垮|拖慢|吃满|冲高|卡在)/g;
+let idx = 0;
+const dayCounts = [];
+days.forEach((day, di) => {
+const arr = byDay.get(day); dayCounts.push({ day, n: arr.length });
+const ol = el('ol', { class: 'clist' });
+arr.forEach(s => {
+idx += 1;
+const tx = el('p', { class: 'c-tx' });
+const m = s.match(/^([a-z]+(?:\([^)]*\))?:\s*)(.*)$/i);
+if (m) tx.append(el('span', { class: 'c-repo', text: m[1].trim() }));
+const body = m ? m[2] : s;
+let last = 0, km; KW.lastIndex = 0;
+while ((km = KW.exec(body))) {
+if (km.index > last) tx.append(document.createTextNode(body.slice(last, km.index)));
+tx.append(el('mark', { class: km[1] ? 'mk-cool' : 'mk-hot', text: km[0] }));
+last = km.index + km[0].length;
+}
+if (last < body.length) tx.append(document.createTextNode(body.slice(last)));
+ol.append(el('li', { class: 'c-item' }, el('span', { class: 'c-idx', text: pad2(idx) }), tx));
+});
+shiftsBox.append(el('section', { class: 'shift', 'aria-label': `${day} 的提交` },
+el('h3', { class: 'shift-head' }, el('span', { text: `SHIFT ${pad2(di + 1)}` }), el('time', { text: day }), el('i', { 'aria-hidden': 'true' }), el('span', { class: 'shift-n', text: `${arr.length} 条提交` })),
+ol));
+});
+$('#recMeta').textContent = `${subs.length} 条提交 · ${days.length} 个活跃日`;
+$('#logTitle').textContent = '';
+$('#logTitle').append(`${CN_ORD[days.length] || days.length}个班次，`, el('em', { class: 'cool-t', text: `${G.commits} 行` }), '降温手记');
+const busiest = dayCounts.slice().sort((a, b) => b.n - a.n)[0];
+const ll = $('#logLede'); ll.textContent = '';
+ll.append('本地 git 快照里的 ', el('b', { text: `${G.commits} 条提交` }), '，集中在 ', el('b', { text: `${G.activeDays} 个活跃日` }), '；最忙的 ',
+el('b', { text: busiest ? `${busiest.day} 一班交了 ${busiest.n} 条` : '班次' }), '。每一条都在拧同一颗螺丝：让该降的帧率降下来，让该流畅的地方不再卡住。');
+const hours = G.hours || [];
+const hMax = Math.max(1, ...hours);
+const peak = hours.indexOf(hMax);
+const cp = $('#clockPlot'), ca = $('#clockAxis');
+cp.textContent = ''; ca.textContent = '';
+hours.forEach((n, h) => {
+const cls = 'hr' + (n > 0 ? ' on' : '') + (h === peak ? ' peak' : '') + (n > 0 && h < 6 && h !== peak ? ' night' : '');
+const cell = el('div', { class: cls, title: `${h} 点 · ${n} 次提交` }, el('i', { style: n > 0 ? `--h:${Math.max(10, Math.round(n / hMax * 100))}` : null }));
+cp.append(cell);
+});
+[0, 6, 12, 18, 23].forEach(h => { const s = el('span', { text: pad2(h) }); s.style.gridColumn = String(h + 1); ca.append(s); });
+const total = hours.reduce((a, b) => a + b, 0);
+const nightHours = hours.map((n, h) => n > 0 && h < 6 ? h : -1).filter(h => h >= 0);
+const dayHours = hours.map((n, h) => n > 0 && h >= 6 ? h : -1).filter(h => h >= 0);
+const nightN = nightHours.reduce((a, h) => a + hours[h], 0);
+const dayN = total - nightN;
+const facts = $('#clockFacts'); facts.textContent = '';
+const fact = (k, v) => facts.append(el('div', null, el('dt', { text: k }), el('dd', { text: v })));
+fact('首次提交 FIRST', String(G.firstCommit || '').slice(0, 16));
+fact('末次提交 LAST', String(G.lastCommit || '').slice(0, 16));
+fact('月度分布 MONTHLY', Object.entries(G.monthly || {}).map(([k, v]) => `${k.split('-')[1]} 月 ${v} 次`).join(' · '));
+const ci = $('#clockInsight'); ci.textContent = '';
+ci.append('峰值落在 ', el('b', { text: `${peak} 点（${hMax} 次）` }), '。');
+if (nightHours.length && dayHours.length) {
+ci.append(`${nightN} 次在凌晨 ${nightHours.join('、')} 点起笔，其余 `, el('b', { text: `${dayN} 次` }), `全落在 ${dayHours[0]}–${dayHours[dayHours.length - 1]} 点的午后班次。`);
+}
+const dirs = Object.entries(G.dirs || {}).sort((a, b) => b[1] - a[1]);
+const dMax = Math.max(1, ...dirs.map(d => d[1]));
+const dl = $('#dirsList'); dl.textContent = '';
+dirs.forEach(([name, n], i) => {
+dl.append(el('div', { class: 'dir-row' + (i === 0 ? ' is-top' : '') },
+el('span', { class: 'd-name', text: name, title: name }),
+el('span', { class: 'd-track', 'aria-hidden': 'true' }, el('i', { style: `--w:${Math.max(6, Math.round(n / dMax * 100))}%` })),
+el('span', { class: 'd-n', text: n })));
+});
+dl.setAttribute('role', 'img');
+dl.setAttribute('aria-label', '按目录聚合：' + dirs.map(([k, v]) => `${k} ${v} 次`).join('，'));
+const exts = Object.entries(G.exts || {}).sort((a, b) => b[1] - a[1]);
+const ex = $('#extsList'); ex.textContent = '';
+exts.forEach(([k, v]) => ex.append(el('span', { class: 'ext-chip' }, `.${k}`, el('b', { text: v }))));
+const tops = G.topFiles || [];
+const showN = Math.min(6, tops.length);
+const tl = $('#topsList'); tl.textContent = '';
+tops.slice(0, showN).forEach((f, i) => {
+const li = el('li', null, el('span', { class: 't-path', text: f.path }), el('span', { class: 't-n', text: `${f.n} 次` }));
+li.querySelector('.t-n').style.setProperty('--n', f.n);
+if (i === 0) li.style.setProperty('--hot', 'var(--brass)');
+else li.style.setProperty('--hot', 'var(--cool)');
+tl.append(li);
+});
+const rest = tops.slice(showN);
+if (rest.length) {
+const grp = new Map();
+rest.forEach(f => grp.set(f.n, (grp.get(f.n) || 0) + 1));
+const gt = Array.from(grp.entries()).sort((a, b) => b[0] - a[0]).map(([n, c]) => `${n} 次 ×${c}`).join('、');
+$('#topsNote').textContent = `其余 ${rest.length} 个文件：${gt}。`;
+} else {
+$('#topsNote').textContent = '';
+}
+const topDir = dirs[0], srcDir = dirs.find(d => d[0] === 'src');
+const di2 = $('#dirsInsight'); di2.textContent = '';
+if (topDir) {
+di2.append('改得最多的目录是 ', el('b', { text: `${topDir[0]}（${topDir[1]} 次）` }));
+if (srcDir && srcDir[0] !== topDir[0]) di2.append('，', srcDir[1] > topDir[1] ? '略高于' : '比', ' ', el('b', { text: `${srcDir[0]}（${srcDir[1]} 次）` }), srcDir[1] > topDir[1] ? '' : '还多');
+di2.append('——每降一次温，都顺手把守卫测试挂进 verify 链。');
+}
+fill('ghContrib', H.contributions); fill('gitCommits', G.commits); fill('activeDays', G.activeDays);
+fill('mergesTotal', data.merges?.total ?? 0); fill('reviews', data.reviews ?? 0); fill('issues', data.issues ?? 0);
+fill('followers', PR.followers ?? '—'); fill('repos', PR.repos ?? '—'); fill('joined', String(PR.createdAt || '').slice(0, 10));
+const mergedCount = P.merged;
+const op = $('#outroP'); op.textContent = '';
+op.append(el('b', { text: `${mergedCount} 件合入` }), '的 PR 合计 ', el('b', { text: `+${fmtInt(P.additions)} / −${fmtInt(P.deletions)} 行` }), '、触及 ',
+el('b', { text: `${fmtInt(P.changedFiles)} 个文件` }), '——没有一处是往画面上加特效：把重绘、字体探测、玻璃装饰、缩略图预热从热路径上挪开。降温不是让画面慢下来，是把算力还给正在看壁纸的人。');
+const refNums = [];
+P.list.forEach(p => { const m = String(p.title).match(/#(\d+)/g) || []; m.forEach(x => { const n = +x.slice(1); if (!refNums.includes(n)) refNums.push(n); }); });
+const refBox = $('#issueRefs'); refBox.textContent = '';
+refNums.forEach(n => refBox.append(el('a', { class: 'ref-chip', href: `${REPO}/issues/${n}`, target: '_blank', rel: 'noopener', text: `issue #${n} ↗`, 'aria-label': `issue #${n}（在新窗口打开 GitHub）` })));
+const op2 = $('#outroP2'); op2.textContent = '';
+op2.append('PR 标题里点名回应了 ', el('b', { text: `${refNums.length} 个 issue` }), '；自己开了 ', el('b', { text: `${data.issues ?? 0} 个 issue` }),
+'、递了 ', el('b', { text: `${P.authored} 张工单` }), '，合并他人 PR ', el('b', { text: `${data.merges?.total ?? 0} 件` }), '、评审 ', el('b', { text: `${data.reviews ?? 0} 次` }),
+'——他只递扳手，不掌印。');
+const pl = $('#plateLede'); pl.textContent = '';
+pl.append('账本的另一面同样如实：不改数字，也不抢角色。', el('b', { text: `${P.authored} 件自提、${P.merged} 件合入、${P.closedUnmerged} 件未合入` }),
+'；GitHub 贡献 ', el('b', { text: `${H.contributions} 次` }), '、本地 git 快照 ', el('b', { text: `${G.commits} 次提交` }), '，两种口径各说各的，这里并排放着。');
+buildDetents(data);
+S.zone = -1;
+}
+let scrollTick = 0;
+function onScroll() {
+scrollTick = 0;
+const doc = document.documentElement;
+const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+const p = clamp(window.scrollY / max, 0, 1);
+$('#hudFill').style.transform = `scaleX(${p.toFixed(4)})`;
+$('#thermoMark').style.top = (p * 100).toFixed(2) + '%';
+}
+window.addEventListener('scroll', () => { if (!scrollTick) scrollTick = requestAnimationFrame(onScroll); }, { passive: true });
+function setupReveal() {
+const elsR = $$('.rv');
+if (reduced || !('IntersectionObserver' in window)) {
+elsR.forEach(n => n.classList.add('in'));
+$$('.cnt, [data-done]').forEach(runCount);
+return;
+}
+const io = new IntersectionObserver(entries => {
+entries.forEach(en => {
+if (!en.isIntersecting) return;
+en.target.classList.add('in');
+en.target.querySelectorAll('[data-done]').forEach(runCount);
+io.unobserve(en.target);
+});
+}, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
+elsR.forEach(n => io.observe(n));
+const tally = $('.tally');
+if (tally) {
+const io2 = new IntersectionObserver(entries => {
+entries.forEach(en => { if (en.isIntersecting) { tally.querySelectorAll('[data-done]').forEach(runCount); io2.disconnect(); } });
+}, { threshold: 0.25 });
+io2.observe(tally);
+}
+}
+function setState(s) {
+document.body.dataset.state = s;
+document.body.setAttribute('aria-busy', s === 'loading' ? 'true' : 'false');
+if (s === 'error') {
+S.mode = 'error'; S.intro = null;
+els.errPanel.hidden = false;
+els.hudLive.textContent = 'NO SIGNAL · 断联';
+els.storyTag.textContent = '台架断联';
+els.storyBody.textContent = '读不到贡献数据——请重试，或先返回贡献者合影。';
+els.rail.setAttribute('aria-valuetext', '数据未送达');
+els.srStatus.textContent = '数据读取失败，已显示重试入口';
+paint(performance.now()); syncLoop();
+} else if (s === 'loading') {
+S.mode = 'boot';
+els.errPanel.hidden = true;
+els.hudLive.textContent = 'VALVE -- · -- FPS';
+els.storyTag.textContent = '台架待机';
+els.storyBody.textContent = '正在等待数据送达，随后可以拖动节流阀，把帧率从原速压到让路。';
+els.srStatus.textContent = '正在读取台架数据';
+paint(performance.now()); syncLoop();
+} else {
+els.errPanel.hidden = true;
+els.srStatus.textContent = '台架数据已就绪';
+}
+}
+function startReadySequence() {
+S.mode = 'run';
+const cool = DET[1] ? DET[1].open : 25;
+if (reduced) {
+S.intro = null; S.targetOpen = cool; S.visOpen = cool; S.zone = -1;
+updateUI(); paint(performance.now()); syncLoop();
+return;
+}
+S.targetOpen = DET[DET.length - 1].open; S.visOpen = S.targetOpen; S.zone = -1;
+S.pulses.length = 0; S.sparks.length = 0; S.drops.length = 0; S.pulseAcc = 0;
+updateUI();
+S.intro = { t0: S.t + 0.55, dur: 2.1, from: DET[DET.length - 1].open, to: cool };
+paint(performance.now()); syncLoop();
+}
+async function fetchJSON(url) {
+const r = await fetch(url, { cache: 'no-store' });
+if (!r.ok) throw new Error('HTTP ' + r.status + ' @ ' + url);
+return r.json();
+}
+async function loadRank() {
+try {
+const j = await fetchJSON(RANK_URL);
+const arr = Array.isArray(j) ? j : (j.contributors || []);
+const i = arr.findIndex(x => String(x.slug || x.login || '').toLowerCase() === 'nonentity303');
+return i >= 0 ? { rank: i + 1, total: arr.length } : null;
+} catch (e) { return null; }
+}
+let busy = false;
+async function load() {
+if (busy) return; busy = true;
+setState('loading');
+els.retryBtn.disabled = true;
+try {
+const [data, rank] = await Promise.all([fetchJSON(DATA_URL), loadRank()]);
+if (!data || !data.prs || !data.git || !data.github || !data.profile) throw new Error('unexpected data shape');
+apply(data, rank);
+setState('ready');
+startReadySequence();
+setupReveal();
+onScroll();
+} catch (err) {
+console.warn('[coolant-bench] 数据加载失败：', err);
+setState('error');
+} finally {
+busy = false; els.retryBtn.disabled = false;
+}
+}
+els.retryBtn.addEventListener('click', () => { load(); });
+const REDUCED_Q = window.matchMedia('(prefers-reduced-motion: reduce)');
+reduced = REDUCED_Q.matches;
+const onReduceChange = e => {
+reduced = e.matches;
+if (reduced) { S.intro = null; S.visOpen = S.targetOpen; $$('.rv').forEach(n => n.classList.add('in')); }
+refreshTokens(); paint(performance.now()); syncLoop();
+};
+if (REDUCED_Q.addEventListener) REDUCED_Q.addEventListener('change', onReduceChange);
+else if (REDUCED_Q.addListener) REDUCED_Q.addListener(onReduceChange);
+function refreshTokens() { readTokens(); }
+if ('IntersectionObserver' in window) {
+const io = new IntersectionObserver(entries => {
+heroVisible = entries[0].isIntersecting;
+syncLoop();
+if (!rafId) paint(performance.now());
+}, { threshold: 0.02 });
+io.observe(canvas);
+}
+document.addEventListener('visibilitychange', () => {
+syncLoop();
+if (!rafId) paint(performance.now());
+});
+if ('ResizeObserver' in window) {
+const ro = new ResizeObserver(() => { resizeCanvas(); });
+ro.observe(canvas);
+} else {
+window.addEventListener('resize', resizeCanvas);
+}
+window.addEventListener('resize', () => { resizeCanvas(); startTokenRefresh(); }, { passive: true });
+let tokenT = 0;
+function startTokenRefresh() { clearTimeout(tokenT); tokenT = setTimeout(() => { refreshTokens(); paint(performance.now()); }, 200); }
+readTokens();
+resizeCanvas();
+S.mode = 'boot';
+paint(performance.now());
+syncLoop();
+load();
+</script>
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/nonentity303/index.html" aria-label="打开 nonentity303 的全息闪卡" title="打开 nonentity303 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body></html>

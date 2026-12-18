@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CREAMSOU · 已安装 · 文件夹书架 — 万星同行 10K</title>
+<meta name="description" content="CREAMSOU 的万星同行专属页：把 Wallpaper Engine 的「已安装」文件夹选择器复刻进 DSH 壁纸库——一棵可折叠的文件夹树、一层按目录排架的书架，和一次真实合入的 PR。">
+<meta name="theme-color" content="#0c1a33">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --site-bg:#0a1730;--site-fg:#f4ead4;--site-accent:#d9a84e;--site-on-accent:#12233f;
+  --site-surface:#f4ead4;--site-muted:#a7b6cf;--site-border:#3d557e;
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --site-radius:22px;--site-space:1;--site-type:1;--site-motion:1;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --mono:'Cascadia Mono','JetBrains Mono',Consolas,'SFMono-Regular',Menlo,'Courier New',monospace;
+  --hand:'HandScript','Segoe Script','Bradley Hand',cursive;
+  --ink:#12233f;--ink-soft:#4f5a72;--cream:#f4ead4;--cream-hi:#fbf6e9;
+  --brass:#d9a84e;--brass-deep:#a97a28;--brick:#a6402b;
+  --ease:cubic-bezier(.2,.8,.2,1);--mt:calc(180ms * var(--site-motion,1));
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--site-bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;overflow-x:clip;background:transparent;color:var(--site-fg);font-family:var(--site-font);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(72% 56% at 16% 0%,#1b3a65 0%,rgba(27,58,101,0) 62%),radial-gradient(58% 48% at 98% 100%,#152b4d 0%,rgba(21,43,77,0) 60%),repeating-linear-gradient(90deg,rgba(244,234,212,.03) 0 1px,transparent 1px 104px)}
+h1,h2,h3,p,dl,dd,dt,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+img{max-width:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-70px;z-index:90;padding:10px 16px;border-radius:10px;background:var(--brass);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top var(--mt) var(--ease)}
+.skip:focus{top:10px}
+.hand{font-family:var(--hand);font-weight:700}
+.mono{font-family:var(--mono)}
+
+/* ── top bar ── */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(9,21,42,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(244,234,212,.14)}
+.tb-in{max-width:1320px;margin:0 auto;height:54px;padding:0 clamp(10px,3vw,36px);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back,.gh{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;text-decoration:none;font:600 13px/1 var(--mono);letter-spacing:.02em;color:var(--cream);transition:color var(--mt) var(--ease),background var(--mt) var(--ease)}
+.back{margin-left:-10px}
+.gh{margin-right:-10px}
+.back:hover,.gh:hover{color:var(--brass);background:rgba(244,234,212,.06)}
+.top-mid{flex:1 1 0;min-width:0;text-align:center;font:600 11px/1.3 var(--mono);letter-spacing:.14em;color:var(--site-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── stage + cabinet ── */
+.stage{position:relative;max-width:1320px;margin:0 auto;padding:calc(86px * var(--site-space,1)) clamp(10px,3vw,36px) calc(24px * var(--site-space,1))}
+.dust{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.cabinet{position:relative;z-index:1;max-width:1240px;margin:0 auto;outline:none}
+.tab{position:absolute;left:0;top:-60px;height:62px;display:flex;align-items:center;gap:14px;padding:11px 28px 0 24px;background:var(--site-surface);color:var(--ink);border-radius:16px 26px 0 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.65)}
+.tab h1{font:700 calc(clamp(30px,3.3vw,48px) * var(--site-type,1))/1 var(--kai);letter-spacing:.08em;margin:0;white-space:nowrap}
+.tab-k{padding-top:10px;font:600 11px/1.2 var(--mono);letter-spacing:.18em;color:var(--ink-soft);white-space:nowrap}
+.tab .hand{padding-top:8px;font-size:calc(clamp(18px,1.7vw,25px) * var(--site-type,1));color:var(--brass-deep);transform:rotate(-5deg);white-space:nowrap}
+.sign{position:absolute;right:6px;top:-70px;text-align:right;line-height:1;pointer-events:none}
+.sign .hand{display:block;font-size:calc(clamp(26px,3vw,42px) * var(--site-type,1));color:var(--brass);transform:rotate(-3deg);transform-origin:right bottom}
+.sign small{display:block;margin-top:7px;font:600 10.5px/1 var(--mono);letter-spacing:.24em;color:var(--site-muted)}
+.panel{display:grid;grid-template-columns:296px minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"rhead shelf" "rfoot shelf";border-radius:var(--site-radius);overflow:hidden;background:var(--ink);box-shadow:0 0 0 1px var(--site-border),0 38px 70px -30px rgba(0,0,0,.8)}
+
+/* ── rail head : ex libris + folder tree ── */
+.railhead{grid-area:rhead;min-width:0;padding:calc(16px * var(--site-space,1)) 0 8px calc(16px * var(--site-space,1));background:linear-gradient(180deg,#152b4d,#0f2140);color:var(--cream)}
+.exlib{display:flex;align-items:center;gap:12px;padding-right:16px}
+.ava,.ava-skel,.ava-fb{width:50px;height:50px;border-radius:13px;flex:none;border:2px solid rgba(244,234,212,.75);background:#1c3559;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}
+.ava{object-fit:cover}
+.ava-skel,.ava-fb{display:grid;place-items:center;font:700 19px/1 var(--hand);color:var(--brass);background:rgba(244,234,212,.06);border-style:dashed;border-color:rgba(244,234,212,.4)}
+.ava-fb{border-style:solid;color:var(--cream)}
+.ex-txt{min-width:0}
+.ex-name{font:700 calc(31px * var(--site-type,1))/1 var(--hand);color:var(--cream-hi);letter-spacing:.02em;white-space:nowrap}
+.ex-sub{margin-top:5px;font:600 11.5px/1.45 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.tree{margin-top:calc(12px * var(--site-space,1));position:relative}
+.tree-hint{padding:0 16px 7px calc(24px * var(--site-space,1));font:600 10.5px/1.3 var(--mono);letter-spacing:.14em;color:rgba(167,182,207,.85)}
+.tree ul{list-style:none;margin:0;padding:0}
+.node .row{display:flex;align-items:center}
+.twist{flex:none;width:24px;height:30px;margin-left:calc(var(--ind,0) * 15px + 4px);display:grid;place-items:center;border-radius:7px;color:rgba(244,234,212,.6);transition:color var(--mt) var(--ease),background var(--mt) var(--ease)}
+.twist svg{width:11px;height:11px;transition:transform var(--mt) var(--ease)}
+.twist[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.twist:hover{color:var(--brass);background:rgba(244,234,212,.08)}
+.twist-space{flex:none;width:24px;height:30px;margin-left:calc(var(--ind,0) * 15px + 4px)}
+.pick{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:10px 0 0 10px;text-align:left;font:600 15px/1.2 var(--site-font);color:var(--cream);transition:background var(--mt) var(--ease),color var(--mt) var(--ease)}
+.pick svg{flex:none;width:17px;height:14px;opacity:.82}
+.pick .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .cnt{flex:none;font:700 11.5px/1 var(--mono);padding:4px 6px;border-radius:99px;background:rgba(244,234,212,.1);color:rgba(244,234,212,.78)}
+.pick:hover{background:rgba(244,234,212,.08)}
+.pick[aria-pressed="true"]{background:var(--cream);color:var(--ink);border-radius:12px 0 0 12px}
+.pick[aria-pressed="true"] .cnt{background:rgba(18,35,63,.1);color:var(--ink)}
+.pick.inpath:not([aria-pressed="true"]){color:var(--brass)}
+.pick.inpath:not([aria-pressed="true"]) .cnt{background:var(--brass);color:var(--ink)}
+.railhead .pick:focus-visible,.railhead .twist:focus-visible{outline-offset:-2px}
+.skel-rows{display:grid;gap:9px;padding:4px 16px 0 calc(24px * var(--site-space,1))}
+.skel-rows li{height:30px;border-radius:9px;background:linear-gradient(100deg,rgba(244,234,212,.12) 20%,rgba(244,234,212,.03) 40%,rgba(244,234,212,.12) 60%);background-size:220% 100%;animation:shimmer 1.6s linear infinite}
+.skel-rows li:nth-child(1){width:82%}.skel-rows li:nth-child(2){width:64%}.skel-rows li:nth-child(3){width:72%}.skel-rows li:nth-child(4){width:56%}.skel-rows li:nth-child(5){width:68%}
+.skel-rows li.skel-err{height:auto;background:none;animation:none;font:600 12px/1.5 var(--mono);color:var(--site-muted)}
+@keyframes shimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+
+/* ── shelf zone ── */
+.shelfzone{grid-area:shelf;min-width:0;min-height:520px;overflow:hidden;scroll-margin-top:66px;display:flex;flex-direction:column;padding:calc(16px * var(--site-space,1)) clamp(12px,2vw,26px) calc(12px * var(--site-space,1));background-color:var(--site-surface);background-image:radial-gradient(rgba(18,35,63,.05) 1px,transparent 1.3px);background-size:14px 14px;color:var(--ink);--bk:1}
+.sz-inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.sz-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.crumb{font:600 11.5px/1.3 var(--mono);letter-spacing:.08em;color:var(--ink-soft);margin-bottom:4px}
+.sz-title{font:700 calc(clamp(24px,2.4vw,32px) * var(--site-type,1))/1.05 var(--kai);letter-spacing:.02em;color:var(--ink);overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font:700 12px/1 var(--mono);padding:6px 10px;border-radius:99px;background:var(--ink);color:var(--cream);white-space:nowrap}
+.chip.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(18,35,63,.35);font:600 12.5px/1.3 var(--site-font);padding:5px 10px;white-space:normal}
+.shelves{flex:1 1 auto;display:flex;flex-direction:column;padding-top:4px}
+.shelf{position:relative;display:grid;grid-template-columns:88px minmax(0,1fr);align-items:end;column-gap:12px;padding-top:10px}
+.plate{align-self:end;min-width:0;margin-bottom:12px;padding:7px 9px 8px;display:flex;flex-direction:column;gap:4px;background:var(--cream-hi);border:1.5px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 rgba(18,35,63,.75)}
+.plate b{font:700 13.5px/1 var(--mono);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.plate span{font:600 10.5px/1.25 var(--mono);color:var(--ink-soft)}
+.books{position:relative;z-index:1;display:flex;align-items:flex-end;gap:clamp(5px,1vw,11px);min-width:0;min-height:calc(122px * var(--bk,1));padding:5px 0 12px}
+.books li{display:flex;align-items:flex-end;flex:none}
+.books li.end{width:calc(20px * var(--bk,1));height:calc(54px * var(--bk,1));margin-left:2px;background:linear-gradient(200deg,#e0b25c,#a97a28);clip-path:polygon(0 100%,100% 100%,100% 0);opacity:.92}
+.plank{position:absolute;left:0;right:0;bottom:0;height:11px;border-radius:3px;background:linear-gradient(180deg,#24406a 0%,#10233f 55%,#0a1830 100%);box-shadow:0 12px 16px -10px rgba(10,22,44,.5),inset 0 1.5px 0 rgba(244,234,212,.24)}
+.book{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:calc(var(--bw,54) * 1px * var(--bk,1));height:calc(var(--bh,112) * 1px * var(--bk,1));padding:calc(10px * var(--bk,1)) 3px calc(6px * var(--bk,1));border-radius:5px 6px 2px 2px;background:linear-gradient(90deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.18) 100%),var(--bc);color:var(--bt);cursor:pointer;box-shadow:3px 4px 0 rgba(10,22,44,.15),0 8px 14px -8px rgba(10,22,44,.5);transition:transform var(--mt) var(--ease),box-shadow var(--mt) var(--ease),filter var(--mt) var(--ease)}
+.book::before{content:"";position:absolute;left:16%;right:16%;top:calc(5px * var(--bk,1));height:2px;border-radius:2px;background:var(--bb);opacity:.9}
+.book::after{content:"";position:absolute;left:9%;right:9%;bottom:calc(21px * var(--bk,1));height:1.5px;background:var(--bb);opacity:.5}
+.book .b-name{flex:1 1 0;min-height:0;max-width:100%;writing-mode:vertical-rl;text-orientation:mixed;font:600 calc(11.5px * var(--bk,1))/1.08 var(--mono);letter-spacing:.02em;word-break:break-all;overflow:hidden;text-align:start}
+.book .b-band{flex:none;font:700 calc(10.5px * var(--bk,1))/1 var(--mono);letter-spacing:.02em;opacity:.95}
+.book .b-ribbon{position:absolute;left:50%;top:-7px;width:10px;height:16px;transform:translateX(-50%);background:var(--brass);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%);opacity:0;transition:opacity var(--mt) var(--ease)}
+.book:hover{transform:translateY(-6px) rotate(-.6deg)}
+.book[aria-pressed="true"]{transform:translateY(-9px);box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--ink),0 16px 20px -10px rgba(10,22,44,.55);z-index:2}
+.book[aria-pressed="true"] .b-ribbon{opacity:1}
+.book:focus-visible{outline:3px solid var(--brass-deep);outline-offset:2px;border-radius:6px 6px 2px 2px}
+.tone-navy{--bc:#162c4f;--bt:#f4ead4;--bb:rgba(224,178,92,.9)}
+.tone-brass{--bc:#c9973f;--bt:#12233f;--bb:rgba(18,35,63,.55)}
+.tone-slate{--bc:#3f5d8c;--bt:#f4ead4;--bb:rgba(244,234,212,.6)}
+.tone-vellum{--bc:#fbf6e9;--bt:#12233f;--bb:rgba(18,35,63,.4)}
+.book.tone-vellum{box-shadow:inset 0 0 0 1.5px var(--ink),3px 4px 0 rgba(18,35,63,.16),0 8px 14px -8px rgba(10,22,44,.35)}
+.book.tone-vellum[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 2px var(--cream),0 0 0 4px var(--ink),0 16px 20px -10px rgba(10,22,44,.55)}
+
+/* ── index card (selected book) ── */
+.idx{margin-top:calc(12px * var(--site-space,1));display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:10px 14px 10px 16px;background:var(--cream-hi);border:1.5px dashed rgba(18,35,63,.5);border-left:4px solid var(--brick);border-radius:8px}
+.idx-tag{flex:none;font:700 11.5px/1.3 var(--site-font);letter-spacing:.22em;color:var(--brick)}
+.idx-main{flex:1 1 200px;min-width:0}
+.idx-name{font:700 calc(19px * var(--site-type,1))/1.3 var(--kai);color:var(--ink);overflow-wrap:anywhere}
+.idx-name b{margin-left:7px;font:700 calc(14px * var(--site-type,1))/1 var(--mono);color:var(--brick)}
+.idx-path{font:600 12px/1.5 var(--mono);color:var(--ink-soft);overflow-wrap:anywhere}
+.idx-side{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
+.tally{display:inline-flex;align-items:center;gap:4px;height:24px}
+.tally i{display:block;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:rotate(var(--r,3deg))}
+.idx-note{font:600 12px/1.45 var(--mono);color:var(--ink-soft);text-align:right}
+
+/* ── rail foot : colophon, numbers, seal ── */
+.railfoot{grid-area:rfoot;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:calc(10px * var(--site-space,1));padding:calc(8px * var(--site-space,1)) calc(16px * var(--site-space,1)) calc(16px * var(--site-space,1));background:linear-gradient(180deg,#0f2140,#0b1932);color:var(--cream)}
+.rail-lead{font-size:16px;line-height:1.68;color:rgba(244,234,212,.88)}
+.rail-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rail-stats div{min-width:0;padding:7px 9px 8px;border:1px solid var(--site-border);border-radius:10px;background:rgba(244,234,212,.045)}
+.rail-stats dt{font:600 10.5px/1 var(--mono);letter-spacing:.12em;color:var(--site-muted)}
+.rail-stats dd{margin-top:5px;font:700 calc(22px * var(--site-type,1))/1.05 var(--mono);color:var(--cream-hi);letter-spacing:-.01em;white-space:nowrap}
+.rail-mark{display:flex;justify-content:flex-end;padding-top:2px;min-height:50px;align-items:center}
+.seal{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 14px 7px;border:2px solid var(--brass);border-radius:9px;color:var(--brass);transform:rotate(-5deg);outline:1.5px solid rgba(217,168,78,.65);outline-offset:3px;background:rgba(217,168,78,.05)}
+.seal-a{font:700 21px/1 var(--kai);letter-spacing:.24em;padding-left:.24em}
+.seal-b{font:600 10.5px/1 var(--mono);letter-spacing:.1em}
+.seal-none{font:600 12px/1.5 var(--mono);color:var(--site-muted)}
+
+/* ── loader / error ── */
+.loader{padding:8px 2px 4px}
+.ld-kicker{font:700 11px/1 var(--mono);letter-spacing:.2em;color:var(--brass-deep);margin-bottom:9px}
+.ld-text{font:700 calc(22px * var(--site-type,1))/1.3 var(--kai);color:var(--ink);margin-bottom:22px}
+.ghost{display:grid;gap:18px}
+.ghost-shelf{display:flex;align-items:flex-end;gap:10px;height:118px;padding-bottom:10px;border-bottom:8px solid rgba(18,35,63,.8)}
+.ghost-shelf i{display:block;width:52px;height:80%;border-radius:5px 6px 2px 2px;background:linear-gradient(100deg,rgba(18,35,63,.11) 20%,rgba(18,35,63,.04) 40%,rgba(18,35,63,.11) 60%);background-size:220% 100%;animation:shimmer 1.6s linear infinite}
+.ghost-shelf i:nth-child(2n){height:64%;width:46px;animation-delay:.15s}
+.ghost-shelf i:nth-child(3n){height:92%;width:58px;animation-delay:.3s}
+.ghost-shelf:nth-child(2){width:62%}
+.ghost-shelf:nth-child(3){width:84%}
+.err{padding:calc(12px * var(--site-space,1)) 2px}
+.err-k{font:700 11px/1 var(--mono);letter-spacing:.2em;color:var(--brick);margin-bottom:10px}
+.err h2{font:700 calc(28px * var(--site-type,1))/1.2 var(--kai);color:var(--ink);margin-bottom:10px}
+.err-t{font-size:16px;line-height:1.7;color:#2a3752;max-width:56ch;margin-bottom:18px;overflow-wrap:anywhere}
+.err-act{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;background:var(--ink);color:var(--cream);font:700 14px/1 var(--site-font);text-decoration:none;transition:transform var(--mt) var(--ease),background var(--mt) var(--ease)}
+.btn:hover{transform:translateY(-2px);background:#1b3559}
+.btn-ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn-ghost:hover{background:rgba(18,35,63,.08)}
+.shelfzone :focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 5px rgba(217,168,78,.9)}
+.shelfzone .book:focus-visible{outline:3px solid var(--brass-deep);outline-offset:2px;box-shadow:0 0 0 5px var(--cream),0 0 0 6px var(--ink)}
+
+/* ── ledger ── */
+.ledger{max-width:1320px;margin:0 auto;padding:calc(24px * var(--site-space,1)) clamp(10px,3vw,36px) 0}
+.lg-in{max-width:1240px;margin:0 auto}
+.lg-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:calc(14px * var(--site-space,1));color:var(--cream)}
+.lg-k{font:600 11.5px/1 var(--mono);letter-spacing:.22em;color:var(--brass);margin-bottom:9px}
+.lg-head h2{font:700 calc(clamp(26px,3vw,40px) * var(--site-type,1))/1.1 var(--kai);letter-spacing:.04em}
+.lg-sub{font:600 12.5px/1.6 var(--mono);color:var(--site-muted)}
+.sheets{display:grid;grid-template-columns:1.06fr .94fr;gap:calc(18px * var(--site-space,1));align-items:stretch}
+.sheet{position:relative;min-width:0;padding:calc(20px * var(--site-space,1)) calc(20px * var(--site-space,1)) calc(18px * var(--site-space,1)) calc(36px * var(--site-space,1));border-radius:var(--site-radius);background:linear-gradient(180deg,#fbf6e9,var(--site-surface));color:var(--ink);box-shadow:0 26px 50px -28px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7)}
+.sheet::before{content:"";position:absolute;left:17px;top:20px;bottom:20px;width:2px;border-radius:2px;background:rgba(166,64,43,.5)}
+.sheet :focus-visible{outline-color:var(--ink)}
+.sh-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;padding-bottom:11px;margin-bottom:12px;border-bottom:2px solid var(--ink)}
+.sh-no{font:700 12px/1 var(--mono);letter-spacing:.1em;color:var(--brick)}
+.sh-head h3{font:700 calc(22px * var(--site-type,1))/1.2 var(--kai);letter-spacing:.03em}
+.sh-sub{flex-basis:100%;font-size:16px;line-height:1.6;color:#36435e;margin-top:2px}
+.sh-lead{font-size:16px;line-height:1.72;color:#26344f;margin-bottom:4px}
+.prs{display:grid;gap:12px;margin-top:12px}
+.pr{position:relative;min-width:0;padding:14px 16px 13px;border-radius:12px;border:1.5px solid rgba(18,35,63,.28);background:var(--cream-hi)}
+.pr-merged{border-color:var(--ink);box-shadow:3px 4px 0 rgba(18,35,63,.82);padding-right:100px}
+.pr-closed{border-style:dashed;border-color:rgba(166,64,43,.65);background:repeating-linear-gradient(135deg,rgba(166,64,43,.05) 0 8px,rgba(166,64,43,0) 8px 16px),var(--cream-hi)}
+.pr-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pr-no{font:700 15px/1 var(--mono);color:var(--ink)}
+.badge{font:700 11.5px/1.2 var(--site-font);padding:4px 9px;border-radius:99px;letter-spacing:.03em;white-space:nowrap}
+.badge-closed{color:var(--brick);border:1.5px dashed var(--brick)}
+.badge-merged{color:var(--cream);background:var(--ink)}
+.pr-title{margin:9px 0 10px;font:700 calc(17.5px * var(--site-type,1))/1.5 var(--kai);color:var(--ink);overflow-wrap:anywhere}
+.pr-facts{display:flex;flex-wrap:wrap;gap:6px 16px}
+.pr-facts div{display:flex;align-items:baseline;gap:6px;min-width:0}
+.pr-facts dt{flex:none;font:600 11px/1 var(--mono);letter-spacing:.08em;color:var(--ink-soft)}
+.pr-facts dd{font:600 12.5px/1.35 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.pr-facts .plus{color:#1c5a45}
+.pr-facts .minus{color:var(--brick)}
+.pr-seal{position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-7deg);padding:7px 11px 6px;border:2px solid var(--ink);border-radius:6px;outline:1.5px solid var(--ink);outline-offset:2.5px;background:var(--cream-hi);text-align:center;line-height:1;color:var(--ink)}
+.pr-seal b{display:block;font:700 19px/1 var(--kai);letter-spacing:.18em;padding-left:.18em}
+.pr-seal span{display:block;margin-top:4px;font:600 9.5px/1 var(--mono);letter-spacing:.1em}
+.pr-foot{margin-top:12px;font:600 12px/1.65 var(--mono);color:var(--ink-soft)}
+.commits{display:grid}
+.commits li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:11px 0;border-bottom:1px solid rgba(18,35,63,.15);align-items:start}
+.commits li:first-child{padding-top:2px}
+.c-when{display:flex;flex-direction:column;gap:4px}
+.c-date{font:700 12.5px/1.15 var(--mono);color:var(--ink);white-space:nowrap}
+.c-wd{font:600 11px/1 var(--mono);letter-spacing:.04em;color:var(--ink-soft);white-space:nowrap}
+.c-msg{font-size:16.5px;line-height:1.55;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.rhythm{margin-top:14px}
+.rh-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-bottom:7px}
+.rh-head b{font:700 12px/1.2 var(--mono);letter-spacing:.08em;color:var(--ink)}
+.rh-head span{font:600 12px/1.3 var(--mono);color:var(--ink-soft)}
+.rh-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:46px;border-bottom:1.5px solid rgba(18,35,63,.45)}
+.rh-bars i{display:block;height:calc(var(--h,4) * 1px);border-radius:2px 2px 0 0;background:rgba(18,35,63,.17)}
+.rh-bars i.on{background:linear-gradient(180deg,#e0b25c,#a97a28);box-shadow:inset 0 0 0 1px rgba(18,35,63,.3)}
+.rh-axis{display:flex;justify-content:space-between;margin-top:4px;font:600 10px/1 var(--mono);color:var(--ink-soft)}
+.fp{display:grid;gap:5px;margin-top:13px}
+.fp p{font:600 12px/1.65 var(--mono);color:var(--ink-soft);overflow-wrap:anywhere}
+.fp b{color:var(--ink);font-weight:700}
+.closing{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:calc(20px * var(--site-space,1));padding-top:14px;border-top:1px solid var(--site-border);color:var(--cream)}
+.closing .hand{flex:none;font:700 calc(32px * var(--site-type,1))/1 var(--hand);color:var(--brass);transform:rotate(-6deg)}
+.closing span:last-child{flex:1 1 300px;font-size:16px;line-height:1.72;color:rgba(244,234,212,.9)}
+
+/* ── footer ── */
+.foot{max-width:1320px;margin:0 auto;padding:calc(26px * var(--site-space,1)) clamp(10px,3vw,36px) calc(30px * var(--site-space,1))}
+.foot-in{max-width:1240px;margin:0 auto;padding-top:18px;border-top:1px solid var(--site-border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;color:var(--cream)}
+.foot a{font:600 13.5px/1.4 var(--mono);text-decoration:none;padding:4px 0;border-bottom:1px solid rgba(244,234,212,.35);transition:color var(--mt) var(--ease),border-color var(--mt) var(--ease)}
+.foot a:hover{color:var(--brass);border-color:var(--brass)}
+.scope{flex-basis:100%;margin-top:4px;font:500 12px/1.75 var(--mono);letter-spacing:.01em;color:var(--site-muted)}
+.noscript{margin:12px auto 0;max-width:1240px;padding:12px 16px;border-radius:10px;background:var(--cream);color:var(--ink);font-size:16px}
+
+/* ── responsive ── */
+@media (max-width:1080px){
+  .panel{grid-template-columns:262px minmax(0,1fr)}
+  .rail-stats dd{font-size:calc(21px * var(--site-type,1))}
+  .tab-k{display:none}
+}
+@media (max-width:900px){
+  .panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"rhead" "shelf" "rfoot"}
+  .railhead{padding:16px 0 8px 10px}
+  .tree-hint{padding-left:16px}
+  .shelfzone{min-height:0;--bk:.94;padding:16px 12px 12px}
+  .railfoot{padding:16px 14px 18px}
+  .rail-lead{max-width:60ch}
+  .rail-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rail-mark{justify-content:flex-start;padding-top:4px}
+  .sheets{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .top-mid{letter-spacing:.04em}
+  .stage{padding-top:66px}
+  .tab{top:-45px;height:46px;gap:10px;padding:8px 18px 0 16px;border-radius:13px 20px 0 0}
+  .tab .hand{font-size:16px;padding-top:10px}
+  .sign{display:none}
+  .exlib{padding-right:14px}
+  .ava,.ava-skel,.ava-fb{width:46px;height:48px;border-radius:12px}
+  .ex-name{font-size:27px}
+  .railhead{padding-left:6px}
+  .railfoot{padding:14px 12px 16px}
+  .rail-stats dd{font-size:calc(20px * var(--site-type,1))}
+  .shelfzone{--bk:.88}
+  .shelf{grid-template-columns:minmax(0,1fr)}
+  .plate{flex-direction:row;align-items:baseline;gap:8px;align-self:start;margin-bottom:0;padding:0 2px 5px;background:none;border:0;box-shadow:none}
+  .plate span{font-size:11px}
+  .books{min-height:calc(112px * var(--bk,1))}
+  .idx{padding:10px 12px 10px 12px;gap:6px 12px}
+  .idx-side{margin-left:0;flex:1 1 100%;justify-content:space-between}
+  .idx-note{text-align:left}
+  .pr-merged{padding-right:16px}
+  .pr-seal{display:none}
+  .sheet{padding:18px 14px 16px 30px}
+  .sheet::before{left:13px;top:18px;bottom:18px}
+  .commits li{grid-template-columns:76px minmax(0,1fr);gap:8px}
+  .c-date{font-size:11.5px}
+  .lg-sub{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .book:hover,.book[aria-pressed="true"]{transform:none}
+  .skip{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#cabinet">跳到书架</a>
+
+<header class="topbar">
+  <div class="tb-in">
+    <a class="back" href="../index.html" aria-label="返回万星同行贡献者合影"><span aria-hidden="true">←</span> 返回合影</a>
+    <p class="top-mid" id="topRank">万星同行 · 同行者档案</p>
+    <a class="gh" href="https://github.com/CREAMSOU" target="_blank" rel="noopener" aria-label="在 GitHub 打开 CREAMSOU 的主页">GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="stage" aria-labelledby="pageTitle">
+    <canvas class="dust" id="dust" aria-hidden="true"></canvas>
+
+    <div class="cabinet" id="cabinet" tabindex="-1">
+      <div class="tab">
+        <h1 id="pageTitle">已安装</h1>
+        <span class="tab-k" aria-hidden="true">INSTALLED · 文件夹书架</span>
+        <span class="hand" aria-hidden="true">installed.</span>
+      </div>
+      <div class="sign" aria-hidden="true">
+        <span class="hand">Creamsou's shelf</span>
+        <small>EX LIBRIS · 10K</small>
+      </div>
+
+      <div class="panel">
+        <aside class="railhead" aria-label="CREAMSOU 的档案与文件夹树">
+          <div class="exlib" id="exlib">
+            <span class="ava-skel" id="avaSkel" aria-hidden="true">CS</span>
+            <div class="ex-txt">
+              <p class="ex-name" id="exName">CREAMSOU</p>
+              <p class="ex-sub" id="exSub">正在读取档案…</p>
+            </div>
+          </div>
+          <nav class="tree" id="tree" aria-label="已安装 文件夹树">
+            <ul class="skel-rows" id="skelTree" aria-hidden="true">
+              <li></li><li></li><li></li><li></li><li></li>
+            </ul>
+          </nav>
+        </aside>
+
+        <section class="shelfzone" id="shelfzone" aria-label="已安装 书架">
+          <div class="loader" id="loader" role="status" aria-live="polite">
+            <p class="ld-kicker">INSTALLED · 读取索引卡</p>
+            <p class="ld-text">正在打开「已安装」文件夹…</p>
+            <div class="ghost" aria-hidden="true">
+              <div class="ghost-shelf"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ghost-shelf"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ghost-shelf"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+
+          <div class="sz-inner" id="szInner" hidden>
+            <header class="sz-head">
+              <div class="sz-titles">
+                <p class="crumb" id="crumb">已安装 / 全部书架</p>
+                <h2 class="sz-title" id="szTitle">全部书架</h2>
+              </div>
+              <div class="chips">
+                <span class="chip" id="szCount">— 册</span>
+                <span class="chip" id="szTouch">— 处改动</span>
+                <span class="chip ghost" id="szDesc">父文件夹自动含后代</span>
+              </div>
+            </header>
+            <div class="shelves" id="shelves"></div>
+            <div class="idx" id="idx" aria-live="polite">
+              <span class="idx-tag" aria-hidden="true">索书卡</span>
+              <div class="idx-main">
+                <p class="idx-name"><span id="idxName">—</span><b id="idxX"></b></p>
+                <p class="idx-path" id="idxPath">—</p>
+              </div>
+              <div class="idx-side">
+                <span class="tally" id="idxTally" aria-hidden="true"></span>
+                <span class="idx-note" id="idxNote">点一本书脊，看看它被碰过几次</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="err" id="err" role="alert" hidden>
+            <p class="err-k">SHELF JAMMED · 读取失败</p>
+            <h2>没能把书架取下来</h2>
+            <p class="err-t" id="errMsg">数据文件没有响应。</p>
+            <div class="err-act">
+              <button class="btn" type="button" id="retry">再试一次</button>
+              <a class="btn btn-ghost" href="../index.html">返回贡献者合影</a>
+            </div>
+          </div>
+        </section>
+
+        <aside class="railfoot" aria-label="馆藏数字与说明">
+          <p class="rail-lead">把 Wallpaper Engine 的「已安装」文件夹选择器复刻进 DSH 壁纸库：选父文件夹，后代文件一起过滤。架上的每本书，都是 CREAMSOU 的提交真实改过的文件。</p>
+          <dl class="rail-stats" id="railStats">
+            <div><dt>提交</dt><dd id="stCommits">—</dd></div>
+            <div><dt>新增行</dt><dd id="stAdd">—</dd></div>
+            <div><dt>删除行</dt><dd id="stDel">—</dd></div>
+            <div><dt>改动文件</dt><dd id="stFiles">—</dd></div>
+          </dl>
+          <div class="rail-mark" id="railMark"></div>
+        </aside>
+      </div>
+      <p class="sr-only" id="live" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="ledger" aria-labelledby="lgTitle">
+    <div class="lg-in">
+      <header class="lg-head">
+        <div>
+          <p class="lg-k">LEDGER · 入库账本</p>
+          <h2 id="lgTitle">上架与入库</h2>
+        </div>
+        <p class="lg-sub" id="lgSub">正在核对账本…</p>
+      </header>
+      <div class="sheets">
+        <article class="sheet" aria-labelledby="sh1">
+          <header class="sh-head">
+            <span class="sh-no" aria-hidden="true">01</span>
+            <h3 id="sh1">同一本书，两次上架</h3>
+            <p class="sh-sub" id="sh1Sub">同一个 PR 标题，两种结局——都如实记在账上。</p>
+          </header>
+          <p class="sh-lead" id="prLead">—</p>
+          <ol class="prs" id="prList"></ol>
+          <p class="pr-foot" id="prFoot"></p>
+        </article>
+        <article class="sheet" aria-labelledby="sh2">
+          <header class="sh-head">
+            <span class="sh-no" aria-hidden="true">02</span>
+            <h3 id="sh2">入库记录</h3>
+            <p class="sh-sub" id="commitSpan">—</p>
+          </header>
+          <ol class="commits" id="commitList"></ol>
+          <div class="rhythm">
+            <div class="rh-head"><b>提交时段 · 0–23 时</b><span id="rhNote">—</span></div>
+            <div class="rh-bars" id="rhBars" role="img" aria-label="24 小时提交分布"></div>
+            <div class="rh-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+          </div>
+          <div class="fp">
+            <p id="fpDay">—</p>
+            <p id="fpExt">—</p>
+            <p id="fpDir">—</p>
+          </div>
+        </article>
+      </div>
+      <p class="closing"><span class="hand" aria-hidden="true">Fin.</span><span id="closingText">每一本都摆在了它该在的位置。</span></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <a href="../index.html"><span aria-hidden="true">←</span> 回到万星同行 · 贡献者合影</a>
+    <a href="https://github.com/CREAMSOU" target="_blank" rel="noopener">https://github.com/CREAMSOU <span aria-hidden="true">↗</span></a>
+    <p class="scope" data-scope="github-contributors-pr-local-git-2026-12-16">数据口径：GitHub Contributors / PR / 本地 git 快照 2026-12-16。PR 状态以 GitHub 为准：MERGED 记「已合入」，CLOSED 记「未合入」；书架按 git.topFiles 的真实路径搭成文件夹树，所有数字均由页面读取 creamsou.json 后渲染。</p>
+  </div>
+</footer>
+
+<noscript><p class="noscript">这架「已安装」书架需要 JavaScript 才能从数据里搭起来：请启用 JavaScript 后刷新，或直接<a href="../index.html">返回贡献者合影</a>。</p></noscript>
+<script type="module">
+/* ───────── 已安装 · 文件夹书架 — CREAMSOU ─────────
+   数据源：../assets/data/creamsou.json（必读）；../assets/data/contributors.json（可选，仅用于排名）。
+   结构：文件夹树由 git.topFiles 的真实路径推导；书架按一级目录分架，书脊厚度/条数来自 topFiles[].n；
+   选中父文件夹 -> 过滤条件 path === dir || path.startsWith(dir + '/')（父子夹含后代过滤），FLIP 让书滑动归位。
+   令牌：--site-* 在 :root 定义，样式与 JS（motion()）共同消费；reduced motion 下跳过 FLIP 与光尘循环。
+   光尘 canvas：DPR 上限 2，页面隐藏时停 rAF。 */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const motion = () => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-motion')); return Number.isFinite(v) ? v : 1; };
+
+let DATA = null, FILES = [], TREE = null, SHELVES = [], OPEN = new Set(), SEL_FOLDER = '', SEL_BOOK = '', BUSY = false;
+
+/* ── date helpers (Asia/Shanghai，与 git 快照 +0800 一致) ── */
+const TZ = 'Asia/Shanghai';
+const fmtT = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const fmtD = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fmtW = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, weekday: 'short' });
+const tOf = iso => iso ? fmtT.format(new Date(iso)) : '—';
+const dOf = iso => iso ? fmtD.format(new Date(iso)).replace(/\//g, '-') : '—';
+const wdOf = day => fmtW.format(new Date(day + 'T12:00:00+08:00'));
+const inFolder = (p, dir) => !dir || p === dir || p.startsWith(dir + '/');
+
+/* ── ambient dust (canvas, DPR ≤ 2, paused when hidden) ── */
+function initDust() {
+  const cv = $('#dust'); if (!cv) return;
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  let W = 0, H = 0, P = [], raf = 0, run = false, last = 0, seed = 20261216;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const make = () => {
+    const n = clamp(Math.round(W * H / 26000), 14, 46);
+    P = Array.from({ length: n }, () => ({ x: rnd() * W, y: rnd() * H, r: .6 + rnd() * 1.7, a: .12 + rnd() * .32, v: .05 + rnd() * .14, ph: rnd() * 6.28, sp: .004 + rnd() * .01, brass: rnd() < .24 }));
+  };
+  const draw = dt => {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of P) {
+      if (dt) { p.y -= p.v * dt; p.ph += p.sp * dt; p.x += Math.sin(p.ph) * .16 * dt; if (p.y < -8) { p.y = H + 8; p.x = rnd() * W; } }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fillStyle = p.brass ? `rgba(226,182,102,${p.a})` : `rgba(247,236,214,${p.a})`;
+      ctx.fill();
+    }
+  };
+  const resize = () => {
+    const b = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, Math.round(b.width)); H = Math.max(1, Math.round(b.height));
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); make(); draw(0);
+  };
+  const loop = t => { if (!run) return; const dt = Math.min(2.2, Math.max(.2, (t - last) / 16.67)); last = t; draw(dt); raf = requestAnimationFrame(loop); };
+  const start = () => { if (run || REDUCED || document.hidden) return; run = true; last = performance.now(); raf = requestAnimationFrame(loop); };
+  const stop = () => { run = false; cancelAnimationFrame(raf); };
+  resize();
+  addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+  start();
+}
+
+/* ── folder tree (built from real topFiles paths) ── */
+const ICON_FOLDER = '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1.2 3.4A1.9 1.9 0 0 1 3.1 1.5h4l2 2.2h7.8a1.9 1.9 0 0 1 1.9 1.9v7a1.9 1.9 0 0 1-1.9 1.9H3.1a1.9 1.9 0 0 1-1.9-1.9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const ICON_CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function buildTree(files) {
+  const root = { name: '已安装', path: '', kids: new Map(), own: [] };
+  for (const f of files) {
+    const seg = f.path.split('/'); let n = root;
+    for (let i = 0; i < seg.length - 1; i++) {
+      const name = seg[i], path = seg.slice(0, i + 1).join('/');
+      if (!n.kids.has(name)) n.kids.set(name, { name, path, kids: new Map(), own: [] });
+      n = n.kids.get(name);
+    }
+    n.own.push(f);
+  }
+  (function roll(n) {
+    n.kids = [...n.kids.values()].sort((a, b) => a.name.localeCompare(b.name));
+    let all = [...n.own];
+    for (const k of n.kids) { roll(k); all = all.concat(k.all); }
+    n.all = all; n.touches = all.reduce((s, b) => s + b.n, 0);
+  })(root);
+  return root;
+}
+function findNode(path, node = TREE) {
+  if (!node) return null;
+  if (node.path === path) return node;
+  for (const k of node.kids || []) { const r = findNode(path, k); if (r) return r; }
+  return null;
+}
+function treeHTML(node, depth, isRoot) {
+  const hasKids = node.kids.length > 0;
+  const foldable = hasKids && !isRoot;
+  const open = isRoot || OPEN.has(node.path);
+  const label = isRoot ? '已安装（全部文件夹）' : node.path + '/';
+  let h = `<li class="node" data-path="${esc(node.path)}"><div class="row" style="--ind:${depth}">`;
+  h += foldable
+    ? `<button class="twist" type="button" aria-expanded="${OPEN.has(node.path)}" aria-label="${OPEN.has(node.path) ? '折叠' : '展开'} ${esc(node.path)}/ 的子文件夹">${ICON_CHEV}</button>`
+    : '<span class="twist-space" aria-hidden="true"></span>';
+  h += `<button class="pick" type="button" data-path="${esc(node.path)}" aria-pressed="${node.path === SEL_FOLDER}" aria-label="筛选 ${esc(label)}，含后代共 ${node.all.length} 册">${ICON_FOLDER}<span class="nm">${esc(node.name)}${isRoot ? '' : '/'}</span><span class="cnt" aria-hidden="true">${node.all.length}</span></button></div>`;
+  if (hasKids) {
+    h += `<ul class="kids"${open ? '' : ' hidden'}>`;
+    for (const k of node.kids) h += treeHTML(k, depth + 1, false);
+    h += '</ul>';
+  }
+  return h + '</li>';
+}
+function renderTree() {
+  $('#tree').innerHTML = `<p class="tree-hint">选择文件夹 · 含全部后代</p><ul class="root">${treeHTML(TREE, 0, true)}</ul>`;
+}
+function toggleFold(btn) {
+  const li = btn.closest('.node'), kids = li.querySelector(':scope > .kids'); if (!kids) return;
+  const open = btn.getAttribute('aria-expanded') !== 'true', p = li.dataset.path;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', (open ? '折叠 ' : '展开 ') + p + '/ 的子文件夹');
+  kids.hidden = !open;
+  if (open) OPEN.add(p); else OPEN.delete(p);
+}
+$('#tree').addEventListener('click', e => {
+  const tw = e.target.closest('.twist');
+  if (tw) { toggleFold(tw); return; }
+  const pk = e.target.closest('.pick');
+  if (pk && DATA) pickFolder(pk.dataset.path);
+});
+$('#tree').addEventListener('keydown', e => {
+  if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const btns = $$('#tree button').filter(b => b.offsetParent !== null);
+  const cur = document.activeElement, i = btns.indexOf(cur); if (i < 0) return;
+  const li = cur.closest('.node'), tw = li.querySelector(':scope > .row > .twist');
+  if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+  else if (e.key === 'Home') { e.preventDefault(); btns[0].focus(); }
+  else if (e.key === 'End') { e.preventDefault(); btns[btns.length - 1].focus(); }
+  else if (e.key === 'ArrowRight') { if (tw && tw.getAttribute('aria-expanded') === 'false') { e.preventDefault(); toggleFold(tw); } }
+  else if (e.key === 'ArrowLeft') {
+    if (cur.classList.contains('twist') && cur.getAttribute('aria-expanded') === 'true') { e.preventDefault(); toggleFold(cur); }
+    else if (tw && tw.getAttribute('aria-expanded') === 'true' && cur.classList.contains('pick') && cur.dataset.path === li.dataset.path) { e.preventDefault(); toggleFold(tw); }
+    else { const par = li.parentElement.closest('.node'); if (par) { e.preventDefault(); par.querySelector(':scope > .row > .pick').focus(); } }
+  }
+});
+
+/* ── bookshelf : one shelf per top-level dir, spines from topFiles ── */
+const TONE = { docs: 'vellum', lib: 'navy', src: 'brass', test: 'slate' };
+const TONE_FALLBACK = ['navy', 'vellum', 'brass', 'slate'];
+const HEIGHTS = [110, 98, 106, 102, 112, 96, 108, 100];
+const MAX_H = 112;
+const toneOf = top => TONE[top] || TONE_FALLBACK[top.length % TONE_FALLBACK.length];
+
+function buildShelves() {
+  const groups = new Map();
+  for (const f of FILES) { const top = f.path.split('/')[0]; if (!groups.has(top)) groups.set(top, []); groups.get(top).push(f); }
+  const tops = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+  $('#shelves').innerHTML = tops.map(top => {
+    const list = groups.get(top), touch = list.reduce((s, f) => s + f.n, 0);
+    const books = list.map((f, i) => {
+      const label = f.path.slice(top.length + 1);
+      const h = label.length >= 20 ? MAX_H : HEIGHTS[(i * 3 + top.length) % HEIGHTS.length];
+      const w = f.n >= 2 ? 58 : 50;
+      return `<li><button class="book tone-${toneOf(top)}" type="button" data-path="${esc(f.path)}" data-top="${esc(top)}" style="--bh:${h};--bw:${w}" aria-pressed="${f.path === SEL_BOOK}" aria-label="${esc(f.path)}，改动 ${f.n} 次" title="${esc(f.path)} · 改动 ${f.n} 次"><span class="b-ribbon" aria-hidden="true"></span><span class="b-name">${esc(label)}</span><span class="b-band" aria-hidden="true">×${f.n}</span></button></li>`;
+    }).join('');
+    return `<section class="shelf" data-top="${esc(top)}" aria-label="${esc(top)}/ 文件夹，${list.length} 册，共 ${touch} 处改动"><div class="plate" aria-hidden="true"><b>${esc(top)}/</b><span>${list.length} 册 · ${touch} 处</span></div><ul class="books" role="list">${books}<li class="end" aria-hidden="true"></li></ul><div class="plank" aria-hidden="true"></div></section>`;
+  }).join('');
+  SHELVES = $$('#shelves .shelf');
+}
+
+function updateTreeState() {
+  for (const b of $$('#tree .pick')) {
+    const p = b.dataset.path, on = p === SEL_FOLDER;
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('inpath', !!SEL_FOLDER && !on && p.startsWith(SEL_FOLDER + '/'));
+  }
+}
+
+function updateHead() {
+  const node = findNode(SEL_FOLDER) || TREE;
+  const vis = FILES.filter(f => inFolder(f.path, SEL_FOLDER));
+  const touch = vis.reduce((s, f) => s + f.n, 0);
+  const parts = SEL_FOLDER ? SEL_FOLDER.split('/') : [];
+  let desc;
+  if (!SEL_FOLDER) desc = '父文件夹自动含后代';
+  else if (node.kids.length) desc = '含子文件夹 ' + node.kids.map(k => k.name + '/').join('、');
+  else desc = '叶子文件夹 · 仅本层';
+  $('#crumb').textContent = ['已安装', ...(parts.length ? parts : ['全部书架'])].join(' / ');
+  $('#szTitle').textContent = SEL_FOLDER ? SEL_FOLDER + '/' : '全部书架';
+  $('#szCount').textContent = vis.length + ' 册';
+  $('#szTouch').textContent = touch + ' 处改动';
+  $('#szDesc').textContent = desc;
+  $('#live').textContent = `已筛选 ${SEL_FOLDER || '已安装'}：${vis.length} 册，共 ${touch} 处改动，${desc}。`;
+}
+
+function visibleBooks() {
+  return SHELVES.flatMap(s => s.hidden ? [] : $$('.book', s).filter(b => !b.closest('li').hidden));
+}
+
+/* 父子夹含后代过滤 + FLIP：书脊从旧位置滑到新位置，新入架的书从下方浮起 */
+function applyFilter(animate) {
+  const m = REDUCED ? 0 : motion(), first = new Map();
+  if (animate && m > 0) {
+    for (const s of SHELVES) { if (s.hidden) continue; for (const b of $$('.book', s)) { if (!b.closest('li').hidden) first.set(b, b.getBoundingClientRect()); } }
+  }
+  for (const s of SHELVES) {
+    const wasHidden = s.hidden; let vis = 0;
+    for (const li of $$(':scope > .books > li:not(.end)', s)) {
+      const ok = inFolder(li.querySelector('.book').dataset.path, SEL_FOLDER);
+      li.hidden = !ok; if (ok) vis++;
+    }
+    s.hidden = vis === 0;
+    if (animate && m > 0 && wasHidden && !s.hidden) s.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360 * m, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  if (animate && m > 0) {
+    for (const s of SHELVES) {
+      if (s.hidden) continue; let k = 0;
+      for (const b of $$('.book', s)) {
+        if (b.closest('li').hidden) continue;
+        const r = b.getBoundingClientRect(), o = first.get(b);
+        if (o) {
+          const dx = o.left - r.left, dy = o.top - r.top;
+          if (Math.abs(dx) > .5 || Math.abs(dy) > .5) b.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 460 * m, easing: 'cubic-bezier(.2,.8,.2,1)', delay: k * 24 * m });
+        } else {
+          b.animate([{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 400 * m, easing: 'cubic-bezier(.2,.8,.2,1)', delay: (60 + k * 30) * m, fill: 'backwards' });
+        }
+        k++;
+      }
+    }
+  }
+  const cur = FILES.find(f => f.path === SEL_BOOK), list = visibleBooks();
+  if ((!cur || !inFolder(cur.path, SEL_FOLDER)) && list.length) setBook(list[0].dataset.path, false);
+}
+
+function pickFolder(path) {
+  if (!DATA || path === SEL_FOLDER) return;
+  SEL_FOLDER = path;
+  updateTreeState(); updateHead(); applyFilter(true);
+  const zone = $('#shelfzone'), r = zone.getBoundingClientRect();
+  if (r.top < 60 || r.top > innerHeight * .6) zone.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' });
+}
+
+function setBook(path, animate = true) {
+  SEL_BOOK = path;
+  for (const b of $$('#shelves .book')) b.setAttribute('aria-pressed', String(b.dataset.path === path));
+  const f = FILES.find(x => x.path === path); if (!f) return;
+  const top = f.path.split('/')[0], idx = FILES.indexOf(f);
+  $('#idxName').textContent = f.path.split('/').pop();
+  $('#idxX').textContent = '×' + f.n;
+  $('#idxPath').textContent = f.path;
+  $('#idxTally').innerHTML = Array.from({ length: Math.min(f.n, 9) }, (_, i) => `<i style="--r:${[-6, 5, -3, 7, -5, 4, -2, 6, -4][i % 9]}deg;height:${[22, 20, 23, 21, 22, 19, 22, 21, 20][i % 9]}px"></i>`).join('');
+  $('#idxNote').textContent = `改动 ${f.n} 次 · 书架 ${top}/ · 第 ${idx + 1} / ${FILES.length} 册`;
+  if (animate && !REDUCED) $('#idx').animate([{ transform: 'translateY(6px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 280 * motion(), easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+$('#shelves').addEventListener('click', e => {
+  const b = e.target.closest('.book');
+  if (b) setBook(b.dataset.path, true);
+});
+$('#shelves').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+  const cur = e.target.closest('.book'); if (!cur) return;
+  const list = visibleBooks(), i = list.indexOf(cur); if (i < 0) return;
+  let j = i;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(list.length - 1, i + 1);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
+  else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = list.length - 1;
+  if (j !== i) { e.preventDefault(); list[j].focus(); }
+});
+
+/* ── ledger : PR slips + commits card ── */
+function renderLedger(d) {
+  const prs = [...d.prs.list].sort((a, b) => a.number - b.number);
+  const byTime = [...prs].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const merged = prs.filter(p => p.state === 'MERGED'), closed = prs.filter(p => p.state !== 'MERGED');
+  $('#lgTitle').textContent = `上架 ${prs.length} 次，入库 ${d.git.commits} 次`;
+  $('#lgSub').textContent = `${prs.length} 次 PR 上架 · ${d.prs.merged} 次真正合入 · ${d.git.commits} 次提交入库（本地 git 全量）`;
+  $('#sh1').textContent = `同一本书，上架 ${prs.length} 次`;
+  $('#sh1Sub').textContent = `同一个 PR 标题，${closed.length} 次未合入，${merged.length} 次合入——都如实记在账上。`;
+  let lead = '';
+  if (byTime.length >= 2) {
+    const a = byTime[0], b = byTime[1];
+    const gap = Math.round((new Date(b.createdAt) - new Date(a.createdAt)) / 1000);
+    const fateA = a.state === 'MERGED' ? `在 ${dOf(a.mergedAt)} ${tOf(a.mergedAt)} 合入` : '以 CLOSED 收场（未合入）';
+    let fateB = '未能合入';
+    if (b.state === 'MERGED' && b.mergedAt) fateB = (dOf(b.mergedAt) === dOf(b.createdAt) ? '在当天 ' : `在 ${dOf(b.mergedAt)} `) + tOf(b.mergedAt) + ' 合入';
+    lead = `#${a.number} 与 #${b.number} 标题相同${gap > 0 ? `，开启时间只差 ${gap} 秒` : ''}：先开的 #${a.number} ${fateA}，后开的 #${b.number} ${fateB}。`;
+  } else if (prs.length) lead = `#${prs[0].number} ${prs[0].state === 'MERGED' ? '已合入' : '未合入（CLOSED）'}。`;
+  $('#prLead').textContent = lead;
+  $('#prList').innerHTML = prs.map(p => {
+    const ok = p.state === 'MERGED';
+    const seal = ok && p.mergedAt ? `<div class="pr-seal" aria-hidden="true"><b>已合入</b><span>${dOf(p.mergedAt).replace(/-/g, '.')}</span></div>` : '';
+    const end = ok && p.mergedAt ? `${dOf(p.mergedAt)} ${tOf(p.mergedAt)}` : 'CLOSED · 未合入';
+    return `<li class="pr ${ok ? 'pr-merged' : 'pr-closed'}">${seal}<div class="pr-top"><span class="pr-no">#${p.number}</span><span class="badge ${ok ? 'badge-merged' : 'badge-closed'}">${ok ? '已合入 · MERGED' : '未合入 · CLOSED'}</span></div><p class="pr-title">${esc(p.title)}</p><dl class="pr-facts"><div><dt>开启</dt><dd>${dOf(p.createdAt)} ${tOf(p.createdAt)}</dd></div><div><dt>${ok ? '合入' : '结局'}</dt><dd>${end}</dd></div><div><dt>改动</dt><dd><b class="plus">+${p.additions}</b> <b class="minus">−${p.deletions}</b> · ${p.changedFiles} 文件</dd></div></dl></li>`;
+  }).join('');
+  $('#prFoot').textContent = `合入合计：+${d.prs.additions} / −${d.prs.deletions}，${d.prs.changedFiles} 个文件` + (merged.length ? `（PR ${merged.map(m => '#' + m.number).join('、')}）` : '') + (closed.length ? `；另有 ${closed.length} 次 CLOSED，未合入。` : '。');
+
+  $('#sh2').textContent = `入库记录 · ${d.git.commits} 次提交`;
+  $('#commitSpan').textContent = `首次 ${d.git.firstCommit.slice(0, 16)} → 最近 ${d.git.lastCommit.slice(0, 16)}（+0800）`;
+  $('#commitList').innerHTML = (d.git.recentCommits || []).map(c => `<li><div class="c-when"><span class="c-date">${esc(c.d)}</span><span class="c-wd">${wdOf(c.d)} · 入库</span></div><p class="c-msg">${esc(c.s)}</p></li>`).join('');
+  const hours = d.git.hours || [], mx = Math.max(1, ...hours);
+  const lit = hours.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+  $('#rhBars').innerHTML = hours.map(v => `<i class="${v > 0 ? 'on' : ''}" style="--h:${v > 0 ? Math.max(12, Math.round(v / mx * 42)) : 4}"></i>`).join('');
+  $('#rhBars').setAttribute('aria-label', lit.length ? `24 小时提交分布：${lit.map(i => `${i} 时 ${hours[i]} 次`).join('、')}` : '24 小时提交分布：暂无记录');
+  $('#rhNote').textContent = lit.length ? `${lit.map(i => i + ' 时').join('、')} · 共 ${lit.reduce((s, i) => s + hours[i], 0)} 次` : '暂无提交记录';
+  const pairs = (o, suf = '') => Object.entries(o || {}).map(([k, v]) => `${esc(k)}${suf} <b>${v}</b>`).join(' · ');
+  $('#fpDay').innerHTML = `<b>活跃 ${d.git.activeDays} 天</b>　月度 ${Object.entries(d.git.monthly || {}).map(([k, v]) => `${esc(k)} ×${v}`).join(' / ')}　·　本地提交 ${d.git.commits}（其中合并提交 ${d.git.mergeCommits}）`;
+  $('#fpExt').innerHTML = `<b>扩展名指纹</b>（按改动计次）　${pairs(d.git.exts)}`;
+  $('#fpDir').innerHTML = `<b>目录指纹</b>（每提交每目录计一次）　${pairs(d.git.dirs, '/')}`;
+}
+
+function renderClosing(d, rank) {
+  const parts = [];
+  if (rank) parts.push(`${rank.n} 位同行者里排第 ${rank.rank} 位`);
+  parts.push(`合并账本 ${d.merges.total} 笔、评审 ${d.reviews} 次`);
+  parts.push(`开过 ${d.issues} 个 issue、上架 ${d.prs.authored} 次 PR，最终 ${d.prs.merged} 次合入`);
+  $('#closingText').textContent = parts.join('；') + '。书架不大，每一本都摆在了它该在的位置。';
+}
+
+async function loadRank(login) {
+  try {
+    const r = await fetch('../assets/data/contributors.json');
+    if (!r.ok) return null;
+    const j = await r.json(), arr = Array.isArray(j) ? j : (j.contributors || []);
+    const i = arr.findIndex(c => c.login === login);
+    if (i < 0) return null;
+    const info = { rank: i + 1, n: arr.length };
+    $('#topRank').textContent = `万星同行 · 第 ${info.rank} / ${info.n} 位`;
+    return info;
+  } catch (_) { return null; }
+}
+
+/* ── assemble ── */
+function build(d) {
+  DATA = d;
+  FILES = (d.git.topFiles || []).map(f => ({ path: f.path, n: Math.max(1, Number(f.n) || 1) }));
+  if (!FILES.length) throw new Error('topFiles 为空，无法搭书架');
+  TREE = buildTree(FILES);
+  SEL_FOLDER = ''; SEL_BOOK = ''; OPEN = new Set();
+  if (!matchMedia('(max-width: 900px)').matches) (function addAll(n) { for (const k of n.kids) { OPEN.add(k.path); addAll(k); } })(TREE);
+
+  const img = new Image(); img.className = 'ava'; img.alt = (d.name || d.login) + ' 的头像'; img.decoding = 'async';
+  img.onload = () => { const sk = $('#avaSkel'); if (sk) sk.replaceWith(img); };
+  img.onerror = () => { const sk = $('#avaSkel'); if (sk) { sk.classList.remove('ava-skel'); sk.classList.add('ava-fb'); sk.textContent = (d.login || 'C').slice(0, 2); } };
+  img.src = '../' + d.avatar;
+
+  $('#exName').textContent = d.name || d.login;
+  $('#exSub').textContent = `@${d.login} · ${d.git.commits} 次提交 · ${d.prs.authored} 个 PR`;
+  $('#stCommits').textContent = d.git.commits;
+  $('#stAdd').textContent = '+' + d.github.additions;
+  $('#stDel').textContent = '−' + d.github.deletions;
+  $('#stFiles').textContent = d.prs.changedFiles;
+  const m = (d.prs.list || []).find(p => p.state === 'MERGED' && p.mergedAt);
+  $('#railMark').innerHTML = m
+    ? `<div class="seal" role="img" aria-label="PR #${m.number} 已合入，${dOf(m.mergedAt)}"><span class="seal-a" aria-hidden="true">已合入</span><span class="seal-b" aria-hidden="true">PR #${m.number} · ${dOf(m.mergedAt).replace(/-/g, '.')}</span></div>`
+    : '<p class="seal-none">尚无合入的 PR</p>';
+
+  renderTree(); buildShelves();
+  updateTreeState(); updateHead(); applyFilter(false);
+  const def = FILES.find(f => f.path === 'test/verify-we-folders.mjs') || [...FILES].sort((a, b) => b.n - a.n)[0];
+  setBook(def.path, false);
+  renderLedger(d); renderClosing(d, null);
+  $('#loader').hidden = true; $('#err').hidden = true; $('#szInner').hidden = false;
+  loadRank(d.login).then(info => { if (info) renderClosing(d, info); });
+}
+
+async function load() {
+  if (BUSY) return; BUSY = true;
+  $('#err').hidden = true; $('#szInner').hidden = true; $('#loader').hidden = false;
+  try {
+    const res = await fetch('../assets/data/creamsou.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    if (!d || !d.login || !d.git || !d.prs) throw new Error('数据格式不完整');
+    build(d);
+  } catch (err) {
+    $('#loader').hidden = true;
+    $('#errMsg').textContent = `没能读取 ../assets/data/creamsou.json（${err && err.message ? err.message : '未知错误'}）。请确认页面是通过本地静态服务器打开的，然后再试一次。`;
+    $('#err').hidden = false;
+    $('#exSub').textContent = '档案读取失败';
+    const sk = $('#skelTree'); if (sk) sk.innerHTML = '<li class="skel-err">档案未载入 · 可点右侧「再试一次」</li>';
+  } finally { BUSY = false; }
+}
+$('#retry').addEventListener('click', load);
+initDust();
+load();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/creamsou/index.html" aria-label="打开 CREAMSOU 的全息闪卡" title="打开 CREAMSOU 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

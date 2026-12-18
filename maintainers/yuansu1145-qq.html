@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>yuansu1145-qq · 折射与追光 · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="yuansu1145-qq 的万星同行专属页：在光学台上拆解他为 DSH Wallpaper Engine 玻璃 UI 装上的圆角折射与鼠标追光——让玻璃真的会折射光。" />
+<meta name="theme-color" content="#040d13" />
+<link rel="icon" type="image/png" href="../assets/icon.png" />
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin />
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  /* ══════════ 字体 ══════════ */
+  @font-face {
+    font-family: 'HandScript';
+    src: url('../assets/fonts/HandScript.woff2') format('woff2');
+    font-weight: 700; font-style: normal; font-display: swap;
+  }
+
+  /* ══════════ 设计令牌（Nudge 变量在此声明，并在业务样式中真实消费） ══════════ */
+  :root {
+    --site-bg: #040d13;
+    --site-fg: #eef7f5;
+    --site-accent: #ffbf55;
+    --site-on-accent: #1a1206;
+    --site-surface: #0b1f29;
+    --site-muted: #93aeb6;
+    --site-border: rgba(148, 224, 238, 0.16);
+    --site-font: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --site-radius: 22px;
+    --site-space: 1;
+    --site-type: 1;
+    --site-motion: 1;
+
+    /* 光学台私有令牌 */
+    --cyan: #46e6ff;
+    --aqua: #8ff7e6;
+    --amber: #ffbf55;
+    --amber-hi: #ffe0a3;
+    --warm: #fff3d6;
+    --ink-2: rgba(238, 247, 245, 0.84);
+    --ink-3: rgba(238, 247, 245, 0.66);
+    --mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'Consolas', ui-monospace, monospace;
+    --kai: 'STKaiti', 'KaiTi', 'Kaiti SC', 'FangSong', 'Songti SC', 'SimSun', serif;
+    --hand: 'HandScript', 'Segoe Script', 'Snell Roundhand', 'KaiTi', cursive;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --glass-fill: linear-gradient(150deg, rgba(17, 48, 60, 0.66), rgba(7, 23, 31, 0.72));
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; color-scheme: dark; }
+  html, body { overflow-x: hidden; overflow-x: clip; }
+  body {
+    position: relative;
+    background: var(--site-bg);
+    color: var(--site-fg);
+    font-family: var(--site-font);
+    font-size: calc(17px * var(--site-type, 1));
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* 光学台底光：固定的青色与琥珀色光场，也是玻璃面板 backdrop-filter 的取样对象 */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(46% 38% at 80% 8%, rgba(70, 230, 255, 0.14) 0%, rgba(70, 230, 255, 0) 70%),
+      radial-gradient(44% 36% at 10% 82%, rgba(255, 191, 85, 0.11) 0%, rgba(255, 191, 85, 0) 70%),
+      radial-gradient(30% 26% at 52% 44%, rgba(143, 247, 230, 0.05) 0%, rgba(143, 247, 230, 0) 70%),
+      linear-gradient(180deg, #04101a 0%, #030b11 46%, #04101a 100%);
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5;
+    background-image:
+      linear-gradient(rgba(148, 224, 238, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 224, 238, 0.035) 1px, transparent 1px);
+    background-size: 140px 140px;
+    -webkit-mask-image: radial-gradient(72% 60% at 50% 30%, #000 20%, transparent 92%);
+    mask-image: radial-gradient(72% 60% at 50% 30%, #000 20%, transparent 92%);
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  ol, ul { list-style: none; }
+  code { font-family: var(--mono); }
+  ::selection { background: rgba(255, 191, 85, 0.36); color: #fffaf0; }
+  :focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; border-radius: 8px; }
+  [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  section[id] { scroll-margin-top: 78px; }
+
+  .skip {
+    position: fixed; left: 14px; top: -72px; z-index: 120;
+    padding: 10px 18px; border-radius: 12px; text-decoration: none;
+    background: var(--site-accent); color: var(--site-on-accent); font-weight: 700; font-size: 15px;
+    transition: top calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .skip:focus { top: 12px; }
+
+  /* ══════════ 顶部 HUD ══════════ */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px clamp(12px, 2.6vw, 30px);
+    background: linear-gradient(180deg, rgba(4, 13, 19, 0.92), rgba(4, 13, 19, 0.72));
+    -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--site-border);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; }
+  .brand img {
+    width: 30px; height: 30px; flex: none; border-radius: calc(var(--site-radius) * 0.4);
+    background: radial-gradient(circle at 50% 38%, rgba(70, 230, 255, 0.35), rgba(4, 13, 19, 0.9));
+    border: 1px solid rgba(148, 224, 238, 0.32);
+    box-shadow: 0 0 16px rgba(70, 230, 255, 0.25);
+  }
+  .brand-tx { min-width: 0; }
+  .brand-tx b {
+    display: block; font: 700 11px/1.3 var(--mono); letter-spacing: 0.16em;
+    white-space: nowrap; color: var(--site-fg);
+  }
+  .brand-tx i {
+    display: block; font: 500 9.5px/1.5 var(--mono); letter-spacing: 0.14em; font-style: normal;
+    color: var(--site-muted); white-space: nowrap;
+  }
+  .hud-right { display: flex; align-items: center; gap: 8px; flex: none; }
+  .hud-chip {
+    display: none; font: 600 10.5px/1 var(--mono); letter-spacing: 0.14em; white-space: nowrap;
+    padding: 9px 13px; border-radius: 999px; color: var(--ink-2);
+    background: rgba(11, 31, 41, 0.6); border: 1px solid var(--site-border);
+  }
+  .back {
+    display: inline-flex; align-items: center; gap: 7px; text-decoration: none; white-space: nowrap;
+    padding: 9px 15px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1;
+    color: var(--site-fg); background: rgba(11, 31, 41, 0.72); border: 1px solid var(--site-border);
+    transition: border-color calc(180ms * var(--site-motion, 1)) ease, color calc(180ms * var(--site-motion, 1)) ease, box-shadow calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .back:hover { border-color: rgba(255, 191, 85, 0.6); color: var(--amber-hi); box-shadow: 0 0 22px rgba(255, 191, 85, 0.18); }
+  .back .bl-short { display: none; }
+
+  main { position: relative; padding-top: 58px; }
+
+  /* ══════════ 玻璃面板：圆角边框色散 + 指针追光光斑（色差双光斑） ══════════ */
+  .lens {
+    position: relative; border-radius: var(--site-radius);
+    background: rgba(9, 28, 37, 0.66);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--site-surface) 80%, transparent), color-mix(in srgb, var(--site-surface) 58%, transparent));
+    border: 1px solid transparent;
+    -webkit-backdrop-filter: blur(16px) saturate(150%) brightness(1.04);
+    backdrop-filter: blur(16px) saturate(150%) brightness(1.04);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    isolation: isolate;
+    --mx: 50%; --my: 0%; --lit: 0;
+  }
+  .lens::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; z-index: 1; pointer-events: none;
+    background: conic-gradient(from 205deg at 50% 50%,
+      rgba(70, 230, 255, 0.72), rgba(255, 255, 255, 0.1) 13%, rgba(255, 255, 255, 0.05) 33%,
+      rgba(255, 191, 85, 0.7) 50%, rgba(255, 255, 255, 0.07) 66%, rgba(70, 230, 255, 0.5) 86%, rgba(70, 230, 255, 0.72));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0.78;
+  }
+  .lens::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 0; pointer-events: none;
+    opacity: var(--lit, 0); transition: opacity calc(360ms * var(--site-motion, 1)) ease;
+    background:
+      radial-gradient(280px circle at var(--mx) var(--my), rgba(255, 214, 140, 0.2), rgba(255, 191, 85, 0.06) 34%, transparent 62%),
+      radial-gradient(280px circle at calc(var(--mx) + 16px) calc(var(--my) + 12px), rgba(70, 230, 255, 0.16), transparent 58%);
+  }
+  .lens > * { position: relative; z-index: 2; }
+  .lens.no-fill {
+    background: transparent;
+    -webkit-backdrop-filter: blur(8px) saturate(170%) brightness(1.06);
+    backdrop-filter: blur(8px) saturate(170%) brightness(1.06);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .lens.no-fill::before { opacity: 1; }
+
+  /* ══════════ 按钮 ══════════ */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 22px; border-radius: 999px;
+    font-weight: 700; font-size: 15.5px; line-height: 1.2; text-decoration: none; white-space: nowrap;
+    border: 1px solid transparent;
+    transition: transform calc(180ms * var(--site-motion, 1)) var(--ease), box-shadow calc(180ms * var(--site-motion, 1)) ease,
+      background-color calc(180ms * var(--site-motion, 1)) ease, border-color calc(180ms * var(--site-motion, 1)) ease, color calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .btn-amber {
+    background: linear-gradient(135deg, #ffd27a, var(--site-accent)); color: var(--site-on-accent);
+    box-shadow: 0 10px 30px rgba(255, 191, 85, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .btn-amber:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 191, 85, 0.34); }
+  .btn-ghost {
+    color: var(--site-fg); border-color: var(--site-border);
+    background: rgba(11, 31, 41, 0.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .btn-ghost:hover { border-color: rgba(70, 230, 255, 0.5); transform: translateY(-2px); color: #fff; }
+
+  /* ══════════ 入场（仅在 JS 可用时启用，reduced motion 下直接显示） ══════════ */
+  .js .rv {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity calc(700ms * var(--site-motion, 1)) var(--ease), transform calc(700ms * var(--site-motion, 1)) var(--ease);
+  }
+  .js .rv.in { opacity: 1; transform: none; }
+
+  /* ══════════ HERO ══════════ */
+  .hero {
+    position: relative; isolation: isolate;
+    min-height: calc(100vh - 58px);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: calc(18px * var(--site-space, 1)) clamp(16px, 4vw, 56px) calc(26px * var(--site-space, 1));
+  }
+  .hero-glow {
+    position: absolute; z-index: 0; right: -6%; bottom: 2%; width: min(58%, 760px); height: 62%;
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side at 68% 42%, rgba(70, 230, 255, 0.3), rgba(70, 230, 255, 0) 72%),
+      radial-gradient(closest-side at 26% 88%, rgba(255, 176, 70, 0.32), rgba(255, 176, 70, 0) 72%),
+      radial-gradient(closest-side at 86% 82%, rgba(255, 120, 80, 0.14), rgba(255, 120, 80, 0) 70%);
+    filter: blur(26px);
+  }
+  .hero-grid {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 1400px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    gap: clamp(24px, 4vw, 62px); align-items: center;
+  }
+  .hero-copy { min-width: 0; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font: 700 11.5px/1.6 var(--mono); letter-spacing: 0.22em; color: var(--cyan);
+  }
+  .kicker::before {
+    content: ''; width: 30px; height: 1.5px; flex: none;
+    background: linear-gradient(90deg, var(--cyan), rgba(70, 230, 255, 0.1));
+    box-shadow: 0 0 10px rgba(70, 230, 255, 0.6);
+  }
+  .kicker span { color: var(--site-muted); letter-spacing: 0.14em; }
+
+  .title-wrap {
+    position: relative; display: inline-block;
+    padding-right: 2.5em;
+    margin: calc(12px * var(--site-space, 1)) 0 calc(2px * var(--site-space, 1));
+  }
+  .hero-title { font-family: var(--kai); font-weight: 700; line-height: 1.02; letter-spacing: 0.02em; }
+  .hero-title span { display: block; }
+  .hero-title .t1, .hero-title .t2 {
+    font-size: clamp(64px, 8.4vw, calc(130px * var(--site-type, 1)));
+    padding-right: 0.06em;
+  }
+  .hero-title .t1 {
+    background: linear-gradient(100deg, #ffffff 4%, #c9f6ff 34%, var(--cyan) 82%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 26px rgba(70, 230, 255, 0.22));
+  }
+  .hero-title .t2 {
+    background: linear-gradient(100deg, var(--amber) 6%, #ffe6b3 52%, #ffffff 94%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255, 191, 85, 0.22));
+  }
+  .hero-title .t2 i {
+    font-style: normal; font-size: 0.36em; vertical-align: 0.42em; margin-right: 0.16em;
+    color: var(--amber); -webkit-text-fill-color: var(--amber);
+    font-family: var(--kai); letter-spacing: 0;
+  }
+  .seal {
+    position: absolute; right: 0; top: 0.5em;
+    writing-mode: vertical-rl; text-orientation: upright;
+    font-family: var(--kai); font-weight: 700; font-size: calc(18px * var(--site-type, 1));
+    letter-spacing: 0.16em; line-height: 1; color: var(--amber);
+    padding: 0.62em 0.3em 0.42em; border-radius: calc(var(--site-radius) * 0.3);
+    border: 1.5px solid rgba(255, 191, 85, 0.72); background: rgba(255, 191, 85, 0.07);
+    box-shadow: 0 0 26px rgba(255, 191, 85, 0.16), inset 0 0 14px rgba(255, 191, 85, 0.08);
+    text-shadow: 0 0 14px rgba(255, 191, 85, 0.45);
+  }
+  .beam-rule {
+    position: relative; height: 2px; width: min(100%, 440px); border-radius: 99px; overflow: hidden;
+    margin: calc(16px * var(--site-space, 1)) 0 calc(16px * var(--site-space, 1));
+    background: linear-gradient(90deg, rgba(70, 230, 255, 0), rgba(70, 230, 255, 0.85) 16%, #ffffff 46%, var(--amber) 74%, rgba(255, 191, 85, 0));
+  }
+  .beam-rule i {
+    position: absolute; top: 0; left: 0; width: 34%; height: 100%;
+    background: radial-gradient(closest-side, #ffffff, rgba(255, 214, 140, 0.75) 48%, transparent 100%);
+    animation: beamRun calc(4.8s * var(--site-motion, 1)) linear infinite;
+  }
+  @keyframes beamRun {
+    0% { transform: translateX(-110%); opacity: 0; }
+    14% { opacity: 1; }
+    86% { opacity: 1; }
+    100% { transform: translateX(300%); opacity: 0; }
+  }
+  .sig-row { display: flex; align-items: center; gap: 14px; margin-bottom: calc(12px * var(--site-space, 1)); }
+  .avatar-ring {
+    flex: none; width: 62px; height: 62px; padding: 2.5px; border-radius: 50%;
+    background: conic-gradient(from 210deg, var(--cyan), #ffffff 28%, var(--amber) 56%, rgba(143, 247, 230, 0.5) 80%, var(--cyan));
+    box-shadow: 0 0 26px rgba(70, 230, 255, 0.22), 0 0 30px rgba(255, 191, 85, 0.12);
+  }
+  .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0b1f29; }
+  .sig { font-family: var(--hand); font-weight: 700; font-size: calc(40px * var(--site-type, 1)); line-height: 1.02; color: var(--amber-hi); text-shadow: 0 0 28px rgba(255, 191, 85, 0.3); }
+  .sig-sub { margin-top: 4px; font: 600 10.5px/1.5 var(--mono); letter-spacing: 0.2em; color: var(--site-muted); }
+  .lead { max-width: 33em; color: var(--ink-2); font-size: calc(17px * var(--site-type, 1)); line-height: 1.85; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin: calc(16px * var(--site-space, 1)) 0 calc(18px * var(--site-space, 1)); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+    font-size: 14px; line-height: 1.4; color: var(--ink-2);
+    background: rgba(11, 31, 41, 0.55);
+    background: color-mix(in srgb, var(--site-surface) 72%, transparent);
+    border: 1px solid var(--site-border);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); flex: none; }
+  .chip:nth-child(2)::before { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .chip:nth-child(3)::before { background: var(--aqua); box-shadow: 0 0 10px var(--aqua); }
+  .chip b { font: 700 15px/1 var(--mono); color: var(--site-fg); letter-spacing: -0.01em; }
+  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .scroll-cue {
+    display: inline-flex; align-items: center; gap: 8px; margin-left: 6px;
+    font: 600 11px/1.5 var(--mono); letter-spacing: 0.16em; color: var(--site-muted);
+  }
+  .scroll-cue::before { content: '↓'; color: var(--amber); animation: nudgeY calc(1.8s * var(--site-motion, 1)) ease-in-out infinite; }
+  @keyframes nudgeY { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+
+  /* ── 光学台（右栏） ── */
+  .hero-stage { min-width: 0; display: flex; flex-direction: column; gap: calc(12px * var(--site-space, 1)); }
+  .bench-fig { margin: 0; min-width: 0; }
+  .bench-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+    padding: 0 4px 8px; font: 600 10.5px/1.5 var(--mono); letter-spacing: 0.16em; color: var(--site-muted);
+  }
+  .bench-head span:first-child { text-transform: uppercase; min-width: 0; }
+  .bench-head #benchState { color: var(--cyan); white-space: nowrap; text-shadow: 0 0 12px rgba(70, 230, 255, 0.4); }
+  .bench-wrap {
+    position: relative; height: clamp(320px, 52vh, 540px); overflow: hidden;
+    border-radius: var(--site-radius);
+    border: 1px solid var(--site-border);
+    background: #030b10;
+    box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(70, 230, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .bench-wrap::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.035), inset 0 0 70px rgba(3, 11, 16, 0.5);
+  }
+  #bench { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+  #benchHint { padding: 9px 4px 0; font-size: 14px; line-height: 1.7; color: var(--site-muted); }
+  #benchHint b { color: var(--amber-hi); font-weight: 600; }
+
+  .console {
+    display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr); align-items: stretch;
+    overflow: hidden; border-radius: var(--site-radius);
+  }
+  .optic-switches {
+    display: grid; gap: 2px; align-content: center;
+    padding: calc(10px * var(--site-space, 1)) 6px calc(10px * var(--site-space, 1)) calc(12px * var(--site-space, 1));
+  }
+  .optic-switch {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    padding: 8px 10px; border-radius: calc(var(--site-radius) * 0.55);
+    transition: background-color calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .optic-switch:hover { background: rgba(255, 255, 255, 0.045); }
+  .os-track {
+    position: relative; flex: none; width: 46px; height: 26px; border-radius: 999px;
+    border: 1px solid rgba(148, 224, 238, 0.32); background: rgba(4, 13, 19, 0.72);
+    transition: background-color calc(220ms * var(--site-motion, 1)) ease, border-color calc(220ms * var(--site-motion, 1)) ease, box-shadow calc(220ms * var(--site-motion, 1)) ease;
+  }
+  .os-track i {
+    position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(140deg, #e6fbff, var(--cyan)); box-shadow: 0 0 12px rgba(70, 230, 255, 0.6);
+    transition: transform calc(220ms * var(--site-motion, 1)) var(--ease), background calc(220ms * var(--site-motion, 1)) ease, box-shadow calc(220ms * var(--site-motion, 1)) ease;
+  }
+  .optic-switch[aria-checked="true"] .os-track { background: rgba(255, 191, 85, 0.16); border-color: rgba(255, 191, 85, 0.58); box-shadow: inset 0 0 12px rgba(255, 191, 85, 0.2); }
+  .optic-switch[aria-checked="true"] .os-track i { transform: translateX(20px); background: linear-gradient(140deg, #fff2d6, var(--amber)); box-shadow: 0 0 14px rgba(255, 191, 85, 0.72); }
+  .os-text { min-width: 0; }
+  .os-text b { display: block; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--site-fg); }
+  .os-text small { display: block; font-size: 13px; line-height: 1.5; color: var(--site-muted); }
+  .readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; border-left: 1px solid var(--site-border); }
+  .ro { text-align: center; padding: calc(10px * var(--site-space, 1)) 4px; }
+  .ro b { display: block; font: 700 calc(clamp(21px, 2.1vw, 29px) * var(--site-type, 1)) / 1.1 var(--mono); letter-spacing: -0.02em; color: var(--site-fg); white-space: nowrap; }
+  .ro:nth-child(1) b { color: var(--amber); }
+  .ro:nth-child(2) b { color: var(--cyan); }
+  .ro:nth-child(3) b { color: var(--warm); }
+  .ro span { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 0.08em; color: var(--site-muted); white-space: nowrap; }
+
+  /* ══════════ 站点通用 ══════════ */
+  .station { position: relative; padding: calc(84px * var(--site-space, 1)) clamp(16px, 4vw, 56px); }
+  .wrap { width: 100%; max-width: 1320px; margin: 0 auto; }
+  .station + .station::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: min(1320px, calc(100% - 32px)); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(148, 224, 238, 0.16) 18%, rgba(255, 191, 85, 0.2) 50%, rgba(148, 224, 238, 0.16) 82%, transparent);
+  }
+  .sec-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    gap: clamp(12px, 3vw, 52px); align-items: end;
+    margin-bottom: calc(34px * var(--site-space, 1));
+  }
+  .sec-kicker {
+    display: flex; align-items: center; gap: 10px;
+    font: 700 11.5px/1.6 var(--mono); letter-spacing: 0.22em; color: var(--cyan);
+  }
+  .sec-kicker::before { content: ''; width: 26px; height: 1.5px; flex: none; background: linear-gradient(90deg, var(--cyan), rgba(70, 230, 255, 0.08)); }
+  .sec-title {
+    margin-top: 10px; font-family: var(--kai); font-weight: 700;
+    font-size: calc(clamp(34px, 4.1vw, 54px) * var(--site-type, 1)); line-height: 1.16; letter-spacing: 0.03em;
+    color: var(--site-fg);
+  }
+  .sec-title em { font-style: normal; color: var(--amber); text-shadow: 0 0 24px rgba(255, 191, 85, 0.28); }
+  .sec-lede { color: var(--ink-2); font-size: calc(16.5px * var(--site-type, 1)); line-height: 1.85; }
+  .sec-lede b { color: var(--amber-hi); font-weight: 600; }
+  .sec-lede code { color: var(--cyan); font-size: 0.92em; }
+
+  .panel { padding: calc(24px * var(--site-space, 1)); overflow: hidden; }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap;
+    margin-bottom: calc(16px * var(--site-space, 1)); padding-bottom: 12px;
+    border-bottom: 1px solid var(--site-border);
+  }
+  .panel-head h3 { font-family: var(--kai); font-weight: 700; font-size: calc(23px * var(--site-type, 1)); line-height: 1.3; letter-spacing: 0.04em; }
+  .panel-head span { font: 600 10.5px/1.5 var(--mono); letter-spacing: 0.15em; color: var(--site-muted); }
+  .panel-note { margin-top: 14px; font-size: 14px; line-height: 1.75; color: var(--site-muted); }
+  .panel-note code, .panel-note b { color: var(--cyan); font-family: var(--mono); font-size: 0.94em; font-weight: 600; overflow-wrap: anywhere; }
+  .panel-note em { font-style: normal; color: var(--amber-hi); }
+
+  /* ══════════ STATION 01 · 光路 ══════════ */
+  .path-rail {
+    position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 2vw, 26px);
+    clip-path: inset(-60px 0px -60px 0px);
+  }
+  .path-rail::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 23px; height: 2px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(255, 191, 85, 0.1), var(--amber) 8%, #ffffff 36%, var(--cyan) 72%, rgba(70, 230, 255, 0.12));
+    opacity: 0.8;
+  }
+  .path-rail::after {
+    content: ''; position: absolute; top: 18px; left: -120px; width: 120px; height: 12px; border-radius: 99px; pointer-events: none;
+    background: radial-gradient(closest-side, #ffffff, rgba(255, 224, 160, 0.6) 46%, transparent 80%);
+    animation: railRun calc(7s * var(--site-motion, 1)) linear infinite;
+  }
+  @keyframes railRun {
+    0% { left: -120px; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+  }
+  .stop { position: relative; min-width: 0; padding-top: 56px; }
+  .stop .node {
+    position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center;
+    font: 700 10.5px/1 var(--mono); letter-spacing: 0.02em;
+    color: rgb(var(--nc, 255, 191, 85));
+    background: #041019; border: 1.5px solid rgba(var(--nc, 255, 191, 85), 0.65);
+    box-shadow: 0 0 0 6px rgba(4, 13, 19, 0.95), 0 0 22px rgba(var(--nc, 255, 191, 85), 0.35);
+  }
+  .stop .tag {
+    position: absolute; left: 38px; top: 16px;
+    font: 700 10.5px/1.6 var(--mono); letter-spacing: 0.2em; color: var(--site-muted); white-space: nowrap;
+  }
+  .stop .plate { padding: calc(20px * var(--site-space, 1)); min-height: 100%; display: flex; flex-direction: column; gap: 9px; }
+  .stop-kai { font-family: var(--kai); font-size: calc(25px * var(--site-type, 1)); font-weight: 700; line-height: 1.25; letter-spacing: 0.03em; color: var(--amber-hi); }
+  .stop-big { font: 700 calc(clamp(30px, 3vw, 42px) * var(--site-type, 1)) / 1.05 var(--mono); letter-spacing: -0.02em; color: var(--site-fg); }
+  .stop-big small { font-size: 0.46em; font-weight: 600; color: var(--amber); margin-left: 8px; letter-spacing: 0.02em; }
+  .stop-line { color: var(--ink-2); font-size: 15px; line-height: 1.75; }
+  .stop-line b { color: var(--site-fg); font-family: var(--mono); font-size: 0.94em; }
+  .stop-note { margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--site-border); color: var(--site-muted); font-size: 14px; line-height: 1.75; }
+  .stop-pr-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .pr-no { font: 700 13px/1 var(--mono); letter-spacing: 0.12em; color: var(--amber); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    font: 700 12px/1 var(--site-font); letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
+  .badge.is-merged { color: #86f2d4; background: rgba(127, 240, 207, 0.1); border: 1px solid rgba(127, 240, 207, 0.36); }
+  .badge.is-closed { color: #ffb4a2; background: rgba(255, 180, 162, 0.08); border: 1px solid rgba(255, 180, 162, 0.32); }
+  .stop-dur { margin-left: auto; font: 600 11.5px/1 var(--mono); letter-spacing: 0.06em; color: var(--site-muted); white-space: nowrap; }
+  .stop-pr-title { font-family: var(--kai); font-size: calc(21px * var(--site-type, 1)); line-height: 1.42; font-weight: 700; letter-spacing: 0.02em; color: var(--site-fg); }
+  .stop-pr-meta { font: 600 12px/1.6 var(--mono); letter-spacing: 0.03em; color: var(--site-muted); }
+  .stop-pr-stats { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; font-family: var(--mono); }
+  .stop-pr-stats b { font-size: 19px; font-weight: 700; color: var(--amber); }
+  .stop-pr-stats em { font-style: normal; font-size: 19px; font-weight: 700; color: var(--cyan); }
+  .stop-pr-stats span { font-size: 12.5px; color: var(--site-muted); letter-spacing: 0.04em; }
+  .stop-pr-note { margin-top: auto; color: var(--ink-3); font-size: 14.5px; line-height: 1.75; }
+
+  /* ══════════ STATION 02 · 分光 ══════════ */
+  .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(18px * var(--site-space, 1)); }
+  .spec-ext { grid-column: 1 / -1; }
+  .spectro {
+    display: flex; align-items: stretch; gap: 2px; padding: 6px 4px 0; position: relative;
+  }
+  .spectro::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: 26px; height: 1px;
+    background: linear-gradient(90deg, rgba(70, 230, 255, 0.4), rgba(255, 255, 255, 0.25) 48%, rgba(255, 191, 85, 0.45));
+    opacity: 0.5;
+  }
+  .sline { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .sline b { font: 700 calc(clamp(18px, 2vw, 25px) * var(--site-type, 1)) / 1 var(--mono); color: var(--site-fg); letter-spacing: -0.02em; }
+  .sbeam { height: clamp(110px, 16vh, 168px); width: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; }
+  .sbeam::before {
+    content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 70%; max-width: 64px; height: var(--h); pointer-events: none;
+    background: radial-gradient(50% 55% at 50% 100%, rgba(var(--c), 0.26), rgba(var(--c), 0) 74%);
+    filter: blur(6px);
+  }
+  .sbeam i {
+    position: relative; display: block; width: 3.5px; height: var(--h); min-height: 7px; border-radius: 99px;
+    background: linear-gradient(180deg, #ffffff, rgb(var(--c)) 34%, rgba(var(--c), 0.28));
+    box-shadow: 0 0 14px rgba(var(--c), 0.85), 0 0 40px rgba(var(--c), 0.4);
+  }
+  .sext { font: 600 12.5px/1.5 var(--mono); color: var(--site-muted); letter-spacing: 0.04em; padding-bottom: 2px; }
+  .sext::before { content: '.'; color: var(--site-muted); }
+
+  .dirbar { display: flex; gap: 4px; height: 16px; margin: 4px 0 18px; }
+  .dirbar i {
+    display: block; height: 100%; border-radius: 99px; min-width: 5px;
+    background: linear-gradient(90deg, rgba(var(--c), 0.95), rgba(var(--c), 0.45));
+    box-shadow: 0 0 16px rgba(var(--c), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  .dirlist { display: grid; gap: 10px; }
+  .dirlist li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 44px; align-items: center; gap: 10px; font-size: 14.5px; line-height: 1.5; }
+  .dirlist .dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 10px rgba(var(--c), 0.7); }
+  .dirlist code { color: var(--ink-2); font-size: 13.5px; overflow-wrap: anywhere; }
+  .dirlist b { font: 700 15px/1 var(--mono); color: var(--site-fg); }
+  .dirlist i { font: 600 11.5px/1 var(--mono); font-style: normal; color: var(--site-muted); text-align: right; }
+
+  .filelist { display: grid; gap: 13px; }
+  .frow { display: grid; gap: 6px; }
+  .fl-top { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; }
+  .fl-idx { font: 600 10.5px/1.6 var(--mono); color: var(--site-muted); letter-spacing: 0.06em; }
+  .fl-top code { font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+  .fl-top b { font: 700 16px/1 var(--mono); color: var(--amber); white-space: nowrap; }
+  .fl-bar { height: 5px; border-radius: 99px; background: rgba(148, 224, 238, 0.08); overflow: hidden; }
+  .fl-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), #fff3d6 55%, var(--amber)); box-shadow: 0 0 12px rgba(255, 191, 85, 0.35); }
+
+  /* ══════════ STATION 03 · 节律 ══════════ */
+  .rhy-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: calc(18px * var(--site-space, 1)); align-items: stretch; }
+  .rhy-side { display: grid; gap: calc(18px * var(--site-space, 1)); align-content: start; }
+  .clock-panel { display: flex; flex-direction: column; }
+  .clock-wrap { display: grid; place-items: center; padding: 4px 0 2px; flex: 1; align-content: center; }
+  #clock { width: min(100%, 372px); height: auto; display: block; overflow: visible; }
+  .ck-guide { fill: none; stroke: rgba(148, 224, 238, 0.14); stroke-width: 1; }
+  .ck-guide.dash { stroke-dasharray: 2 6; }
+  .ck-tick { font: 600 10px var(--mono); fill: var(--site-muted); }
+  .ck-peak { font: 700 36px var(--mono); fill: var(--amber); letter-spacing: -0.02em; }
+  .ck-unit { font: 600 11.5px var(--mono); fill: var(--site-fg); letter-spacing: 0.06em; }
+  .ck-tot { font: 600 10px var(--mono); fill: var(--site-muted); letter-spacing: 0.08em; }
+
+  .months { display: grid; gap: 16px; padding: 4px 0 2px; }
+  .mrow { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .m-lab { font: 600 12.5px/1.4 var(--mono); letter-spacing: 0.03em; color: var(--site-muted); white-space: nowrap; }
+  .m-bar { height: 11px; border-radius: 99px; background: rgba(148, 224, 238, 0.08); overflow: hidden; }
+  .m-bar i { display: block; height: 100%; width: var(--w); min-width: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), #fff3d6 52%, var(--amber)); box-shadow: 0 0 16px rgba(255, 191, 85, 0.35); }
+  .m-num { font: 700 21px/1 var(--mono); color: var(--site-fg); min-width: 2ch; text-align: right; }
+
+  .weeks { display: grid; gap: 13px; padding: 2px 0; }
+  .wk { display: grid; grid-template-columns: 94px 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .wk-d { font: 600 12px/1.4 var(--mono); letter-spacing: 0.01em; color: var(--site-muted); white-space: nowrap; }
+  .wk-c { font: 600 12px/1.4 var(--mono); color: var(--site-fg); white-space: nowrap; }
+  .wk-bars { display: flex; gap: 3px; height: 9px; align-items: stretch; min-width: 0; }
+  .wk-bars i { display: block; height: 100%; border-radius: 99px; min-width: 3px; }
+  .wk-bars .add { background: linear-gradient(90deg, #ff9a4a, var(--amber)); box-shadow: 0 0 10px rgba(255, 191, 85, 0.3); }
+  .wk-bars .del { background: linear-gradient(90deg, #2f9db5, var(--cyan)); box-shadow: 0 0 10px rgba(70, 230, 255, 0.25); }
+  .wk-n { display: flex; gap: 7px; font: 600 12px/1.4 var(--mono); white-space: nowrap; }
+  .wk-n b { color: var(--amber); font-weight: 700; }
+  .wk-n em { font-style: normal; color: var(--cyan); }
+
+  /* ══════════ STATION 04 · 追光时刻 ══════════ */
+  .works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20px * var(--site-space, 1)); }
+  .pr-plate { padding: calc(26px * var(--site-space, 1)); display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .pr-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .pr-dur { margin-left: auto; font: 600 12px/1 var(--mono); letter-spacing: 0.06em; color: var(--site-muted); white-space: nowrap; }
+  .pr-title { font-family: var(--kai); font-size: calc(clamp(24px, 2.2vw, 31px) * var(--site-type, 1)); font-weight: 700; line-height: 1.32; letter-spacing: 0.02em; color: var(--site-fg); }
+  .pr-sub { color: var(--ink-2); font-size: 16px; line-height: 1.7; }
+  .pr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pr-stats > div { padding: 11px 10px; border-radius: calc(var(--site-radius) * 0.5); background: rgba(4, 13, 19, 0.42); border: 1px solid rgba(148, 224, 238, 0.1); min-width: 0; }
+  .pr-stats b { display: block; font: 700 19px/1.2 var(--mono); letter-spacing: -0.02em; white-space: nowrap; }
+  .pr-stats > div:nth-child(1) b { color: var(--amber); }
+  .pr-stats > div:nth-child(2) b { color: var(--cyan); }
+  .pr-stats > div:nth-child(4) b { color: var(--warm); }
+  .pr-stats span { display: block; margin-top: 4px; font-size: 12px; letter-spacing: 0.05em; color: var(--site-muted); white-space: nowrap; }
+  .pr-ratio { display: flex; gap: 3px; height: 6px; }
+  .pr-ratio i { display: block; height: 100%; border-radius: 99px; min-width: 4px; }
+  .pr-ratio .add { background: linear-gradient(90deg, #ff9a4a, var(--amber)); box-shadow: 0 0 12px rgba(255, 191, 85, 0.3); }
+  .pr-ratio .del { background: linear-gradient(90deg, var(--cyan), #2f9db5); }
+  .pr-dates { font: 600 12.5px/1.6 var(--mono); letter-spacing: 0.03em; color: var(--site-muted); }
+  .pr-logs { display: grid; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px dashed var(--site-border); }
+  .pr-logs li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px; line-height: 1.62; color: var(--ink-2); }
+  .pr-logs time { font: 600 11.5px/1.95 var(--mono); color: var(--amber); letter-spacing: 0.04em; white-space: nowrap; }
+  .pr-logs span { overflow-wrap: anywhere; }
+  .works-note { margin-top: calc(18px * var(--site-space, 1)); font-size: 14.5px; line-height: 1.8; color: var(--site-muted); }
+  .works-note b { color: var(--amber-hi); font-family: var(--mono); font-weight: 600; }
+
+  /* ══════════ STATION 05 · 日志 ══════════ */
+  .log-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: calc(18px * var(--site-space, 1)); align-items: start; }
+  .focus-list { display: grid; }
+  .focus-list li {
+    display: grid; grid-template-columns: 50px 14px minmax(0, 1fr); gap: 8px; align-items: start;
+    padding: 9px 0; border-bottom: 1px dashed rgba(148, 224, 238, 0.09);
+  }
+  .focus-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .focus-list time { font: 600 11.5px/1.9 var(--mono); color: var(--site-muted); letter-spacing: 0.03em; white-space: nowrap; }
+  .focus-list .fl-x { width: 7px; height: 7px; border-radius: 50%; margin-top: 9px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .focus-list li:nth-child(3n+1) .fl-x { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .focus-list p { font-size: 14.5px; line-height: 1.68; color: var(--ink-2); overflow-wrap: anywhere; }
+  .log-all { padding: 0; overflow: hidden; }
+  .log-all summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(20px * var(--site-space, 1)) calc(24px * var(--site-space, 1)); cursor: pointer; list-style: none;
+    transition: background-color calc(180ms * var(--site-motion, 1)) ease;
+  }
+  .log-all summary::-webkit-details-marker { display: none; }
+  .log-all summary:hover { background: rgba(255, 255, 255, 0.035); }
+  .sum-t { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+  .sum-t b { font-family: var(--kai); font-weight: 700; font-size: calc(23px * var(--site-type, 1)); line-height: 1.3; letter-spacing: 0.04em; }
+  .sum-t i { font: 600 10.5px/1.5 var(--mono); font-style: normal; letter-spacing: 0.14em; color: var(--site-muted); }
+  .chev {
+    width: 10px; height: 10px; flex: none; border-right: 1.8px solid var(--amber); border-bottom: 1.8px solid var(--amber);
+    transform: rotate(45deg) translateY(-3px); transition: transform calc(220ms * var(--site-motion, 1)) var(--ease);
+  }
+  .log-all[open] .chev { transform: rotate(-135deg) translateY(-2px); }
+  .log-all[open] summary { border-bottom: 1px solid var(--site-border); }
+  .all-list {
+    max-height: 420px; overflow: auto; padding: calc(12px * var(--site-space, 1)) calc(24px * var(--site-space, 1)) calc(18px * var(--site-space, 1));
+    scrollbar-width: thin; scrollbar-color: rgba(70, 230, 255, 0.4) transparent;
+  }
+  .all-list::-webkit-scrollbar { width: 6px; }
+  .all-list::-webkit-scrollbar-thumb { background: rgba(70, 230, 255, 0.35); border-radius: 99px; }
+  .all-list li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px dashed rgba(148, 224, 238, 0.07); font-size: 13.5px; line-height: 1.65; color: var(--ink-2); }
+  .all-list li:last-child { border-bottom: 0; }
+  .all-list time { font: 600 11.5px/1.95 var(--mono); color: var(--site-muted); white-space: nowrap; }
+  .all-list span { overflow-wrap: anywhere; }
+
+  /* ══════════ 页脚 ══════════ */
+  .foot { position: relative; padding: calc(64px * var(--site-space, 1)) clamp(16px, 4vw, 56px) calc(40px * var(--site-space, 1)); }
+  .foot::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: min(1320px, calc(100% - 32px)); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 191, 85, 0.3) 30%, rgba(70, 230, 255, 0.3) 70%, transparent);
+  }
+  .foot-inner { max-width: 1320px; margin: 0 auto; text-align: center; }
+  .foot-hand {
+    font-family: var(--hand); font-weight: 700; font-size: calc(clamp(34px, 4.4vw, 58px) * var(--site-type, 1)); line-height: 1.15;
+    background: linear-gradient(100deg, var(--cyan) 4%, #ffffff 44%, var(--amber) 92%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 26px rgba(70, 230, 255, 0.16));
+  }
+  .foot-sub { margin-top: 10px; color: var(--ink-2); font-family: var(--kai); font-size: calc(20px * var(--site-type, 1)); letter-spacing: 0.08em; }
+  .foot-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: calc(26px * var(--site-space, 1)) 0 calc(26px * var(--site-space, 1)); }
+  .foot-scope { max-width: 62em; margin: 0 auto; color: var(--site-muted); font-size: 13px; line-height: 1.8; }
+  .foot-scope code { color: var(--ink-2); font-size: 0.95em; }
+  .foot-fine { margin-top: 14px; font: 600 10.5px/1.6 var(--mono); letter-spacing: 0.2em; color: rgba(147, 174, 182, 0.75); }
+
+  /* ══════════ 启动 / 错误覆盖层 ══════════ */
+  .boot {
+    position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 16px;
+    background:
+      radial-gradient(40% 34% at 50% 46%, rgba(70, 230, 255, 0.12), rgba(70, 230, 255, 0) 70%),
+      radial-gradient(30% 26% at 56% 58%, rgba(255, 191, 85, 0.1), rgba(255, 191, 85, 0) 70%),
+      var(--site-bg);
+    text-align: center; padding: 24px;
+    transition: opacity calc(520ms * var(--site-motion, 1)) ease, visibility calc(520ms * var(--site-motion, 1)) ease;
+  }
+  .boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .aperture { position: relative; width: 66px; height: 66px; }
+  .aperture::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--amber), rgba(255, 191, 85, 0.05) 26%, rgba(70, 230, 255, 0.1) 50%, var(--cyan) 72%, rgba(70, 230, 255, 0.05) 82%, var(--amber));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    animation: spin 1.15s linear infinite;
+  }
+  .aperture::after {
+    content: ''; position: absolute; inset: 20px; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, var(--amber) 42%, rgba(255, 191, 85, 0) 78%);
+    box-shadow: 0 0 26px rgba(255, 191, 85, 0.55);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%, 100% { transform: scale(0.82); opacity: 0.75; } 50% { transform: scale(1.08); opacity: 1; } }
+  .boot-t { font-family: var(--kai); font-size: 21px; letter-spacing: 0.1em; color: var(--site-fg); }
+  .boot-s { font: 600 10.5px/1.6 var(--mono); letter-spacing: 0.2em; color: var(--site-muted); }
+
+  .boot-err {
+    position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px;
+    background: rgba(3, 9, 13, 0.86);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .err-card { max-width: 520px; width: 100%; padding: calc(28px * var(--site-space, 1)); text-align: center; display: grid; gap: 12px; justify-items: center; }
+  .err-k { font: 700 11px/1.6 var(--mono); letter-spacing: 0.22em; color: var(--cyan); }
+  .err-card h2 { font-family: var(--kai); font-size: 30px; font-weight: 700; line-height: 1.25; letter-spacing: 0.03em; }
+  .err-card p { color: var(--ink-2); font-size: 16px; line-height: 1.75; }
+  .err-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+
+  /* ══════════ 响应式 ══════════ */
+  @media (min-width: 1180px) {
+    .hud-chip { display: inline-block; }
+  }
+  @media (max-width: 1080px) {
+    .hero { min-height: 0; justify-content: flex-start; padding-top: calc(26px * var(--site-space, 1)); }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: calc(26px * var(--site-space, 1)); }
+    .hero-glow { width: 100%; height: 46%; right: 0; bottom: 0; opacity: 0.8; }
+    .hero-copy { max-width: 720px; }
+    .bench-wrap { height: clamp(320px, 46vh, 460px); }
+  }
+  @media (max-width: 960px) {
+    .sec-head { grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .rhy-grid { grid-template-columns: minmax(0, 1fr); }
+    .log-grid { grid-template-columns: minmax(0, 1fr); }
+    .works { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .spec-grid { grid-template-columns: minmax(0, 1fr); }
+    .path-rail { grid-template-columns: minmax(0, 1fr); gap: calc(26px * var(--site-space, 1)); clip-path: none; }
+    .path-rail::before {
+      left: 13px; right: auto; top: 8px; bottom: 8px; width: 2px; height: auto;
+      background: linear-gradient(180deg, var(--amber), #ffffff 36%, var(--cyan) 76%, rgba(70, 230, 255, 0.12));
+    }
+    .path-rail::after { display: none; }
+    .stop { padding-top: 0; padding-left: 50px; }
+    .stop .node { left: 0; top: 6px; }
+    .stop .tag { left: 0; top: 40px; }
+    .stop .plate { margin-top: 62px; }
+  }
+  @media (max-width: 720px) {
+    main { padding-top: 54px; }
+    .hud { padding: 8px 12px; }
+    .brand-tx i { display: none; }
+    .brand img { width: 27px; height: 27px; }
+    .brand-tx b { font-size: 10px; letter-spacing: 0.1em; }
+    .back { padding: 8px 12px; font-size: 13px; }
+    .back .bl-long { display: none; }
+    .back .bl-short { display: inline; }
+    .hero { padding-top: calc(20px * var(--site-space, 1)); }
+    .sig { font-size: calc(34px * var(--site-type, 1)); }
+    .avatar-ring { width: 54px; height: 54px; }
+    .station { padding-top: calc(60px * var(--site-space, 1)); padding-bottom: calc(60px * var(--site-space, 1)); }
+    .panel { padding: calc(18px * var(--site-space, 1)); }
+    .pr-plate { padding: calc(20px * var(--site-space, 1)); }
+    .console { grid-template-columns: minmax(0, 1fr); }
+    .readouts { border-left: 0; border-top: 1px solid var(--site-border); }
+    .ro { padding: 12px 4px 10px; }
+    .pr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scroll-cue { margin-left: 0; width: 100%; }
+  }
+  @media (max-width: 620px) {
+    .wk { grid-template-columns: auto 1fr auto; grid-template-areas: "d c n" "bars bars bars"; row-gap: 6px; }
+    .wk-d { grid-area: d; }
+    .wk-c { grid-area: c; justify-self: start; }
+    .wk-bars { grid-area: bars; }
+    .wk-n { grid-area: n; justify-self: end; }
+    .all-list { padding-left: 18px; padding-right: 18px; }
+    .log-all summary { padding: 16px 18px; }
+  }
+  @media (max-width: 480px) {
+    .hero-title .t1, .hero-title .t2 { font-size: calc(clamp(58px, 17.2vw, 84px) * var(--site-type, 1)); }
+    .seal { font-size: 15px; }
+    .kicker { font-size: 10.5px; letter-spacing: 0.14em; gap: 8px; }
+    .kicker::before { width: 18px; }
+    .lead { font-size: 16px; }
+    .bench-head { font-size: 9.5px; letter-spacing: 0.1em; }
+    .bench-wrap { height: clamp(310px, 46vh, 380px); }
+    .stop-dur { margin-left: 0; width: 100%; }
+    .fl-top code { font-size: 12.5px; }
+    .dirlist li { grid-template-columns: 10px minmax(0, 1fr) auto 40px; gap: 8px; }
+    .mrow { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 9px; }
+    .foot-hand { font-size: 34px; }
+  }
+
+  /* ══════════ 减少动效 ══════════ */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+    .js .rv { opacity: 1 !important; transform: none !important; }
+    .aperture::before, .aperture::after, .beam-rule i, .path-rail::after, .scroll-cue::before { animation: none !important; }
+  }
+  @media (scripting: none) {
+    .js .rv { opacity: 1 !important; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="hud" aria-label="站点导航">
+  <a class="brand" href="../index.html" aria-label="万星同行 · 返回贡献者合影">
+    <img src="../assets/icon.png" alt="" width="30" height="30" />
+    <span class="brand-tx">
+      <b>DSH WALLPAPER ENGINE</b>
+      <i>万星同行 · 10,000 ★ · 光学台 OB-05</i>
+    </span>
+  </a>
+  <div class="hud-right">
+    <span class="hud-chip" aria-hidden="true">OPTICAL BENCH · 折射与追光</span>
+    <a class="back" href="../index.html" aria-label="返回贡献者合影">
+      <span aria-hidden="true">←</span>
+      <span class="bl-long">返回贡献者合影</span>
+      <span class="bl-short">返回合影</span>
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ══════════ HERO：光学台 ══════════ -->
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">万星同行 <span id="rankTxt">· 同行者</span></p>
+        <div class="title-wrap">
+          <h1 class="hero-title" id="heroTitle" aria-label="折射与追光">
+            <span class="t1" aria-hidden="true">折射</span>
+            <span class="t2" aria-hidden="true"><i>与</i>追光</span>
+          </h1>
+          <span class="seal" aria-hidden="true">光学台</span>
+        </div>
+        <div class="beam-rule" aria-hidden="true"><i></i></div>
+        <div class="sig-row">
+          <span class="avatar-ring"><img id="avatar" alt="yuansu1145-qq 的头像" width="62" height="62" /></span>
+          <div>
+            <p class="sig">yuansu1145-qq</p>
+            <p class="sig-sub" id="sigSub">OPTICAL BENCH · 折射与追光</p>
+          </div>
+        </div>
+        <p class="lead">给玻璃 UI 装上圆角折射与鼠标追光，让每块玻璃的边缘都会弯折光线；又给液态玻璃设置页留了一枚开关，关掉卡片底色，露出透明玻璃。</p>
+        <ul class="chips" aria-label="关键数据速览">
+          <li class="chip"><b id="chipContrib">—</b><span>GitHub 贡献</span></li>
+          <li class="chip"><b id="chipPr">—</b><span>PR 已合入</span></li>
+          <li class="chip"><b id="chipIssues">—</b><span>issue</span></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-amber" href="#works"><span id="ctaWorks">看作品</span> <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="https://github.com/yuansu1145-qq" target="_blank" rel="noopener">GitHub 主页 <span aria-hidden="true">↗</span></a>
+          <span class="scroll-cue" aria-hidden="true">沿光路向下</span>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <figure class="bench-fig" aria-labelledby="benchHint">
+          <div class="bench-head">
+            <span>FIG. 01 · 圆角折射 / 鼠标追光</span>
+            <span id="benchState" aria-hidden="true">REFRACTION ON · FILL ON</span>
+          </div>
+          <div class="bench-wrap" id="benchWrap">
+            <canvas id="bench" role="img" aria-label="光学台俯视图：一束光从左侧光源出发，穿过中央的圆角玻璃被折射并色散成水晶青与琥珀色光谱，落在右侧探测器上；光斑会追随指针。"></canvas>
+          </div>
+          <figcaption id="benchHint">移动指针，让光追着你走；穿过玻璃时，光会在圆角处被折射成光谱。</figcaption>
+        </figure>
+
+        <div class="console lens" id="console">
+          <div class="optic-switches" role="group" aria-label="玻璃光学开关">
+            <button class="optic-switch" id="swRefract" type="button" role="switch" aria-checked="true">
+              <span class="os-track" aria-hidden="true"><i></i></span>
+              <span class="os-text"><b>圆角折射</b><small>边缘弯折光线，指针落处聚焦</small></span>
+            </button>
+            <button class="optic-switch" id="swFill" type="button" role="switch" aria-checked="true">
+              <span class="os-track" aria-hidden="true"><i></i></span>
+              <span class="os-text"><b>卡片底色</b><small>关掉它，露出透明玻璃</small></span>
+            </button>
+          </div>
+          <div class="readouts" aria-label="主读数">
+            <div class="ro"><b id="roContrib">—</b><span>贡献</span></div>
+            <div class="ro"><b id="roPr">—</b><span>PR 合入</span></div>
+            <div class="ro"><b id="roDays">—</b><span>活跃日</span></div>
+          </div>
+        </div>
+        <p class="sr-only" id="srStatus" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ STATION 01 · 光路 ══════════ -->
+  <section class="station" id="path" aria-labelledby="pathTitle">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <div>
+          <p class="sec-kicker">STATION 01 · LIGHT PATH</p>
+          <h2 class="sec-title" id="pathTitle">一束光的<em>三站</em></h2>
+        </div>
+        <p class="sec-lede" id="pathLede">正在读取光路…</p>
+      </header>
+      <div class="path-rail" id="pathRail"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ STATION 02 · 分光 ══════════ -->
+  <section class="station" id="spectrum" aria-labelledby="spectrumTitle">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <div>
+          <p class="sec-kicker">STATION 02 · DISPERSION</p>
+          <h2 class="sec-title" id="spectrumTitle">光谱里的<em>玻璃</em></h2>
+        </div>
+        <p class="sec-lede rv" id="spectrumLede">一束白光穿过棱镜会散成光谱；提交记录穿过仓库，也留下自己的谱线。</p>
+      </header>
+      <div class="spec-grid">
+        <div class="lens panel spec-ext rv">
+          <div class="panel-head"><h3>扩展名光谱</h3><span>EXTS · 按文件类型聚合</span></div>
+          <div class="spectro" id="spectro"></div>
+          <p class="panel-note" id="extNote"></p>
+        </div>
+        <div class="lens panel spec-dirs rv">
+          <div class="panel-head"><h3>目录光谱</h3><span>DIRS · 每提交每目录计一次</span></div>
+          <div class="dirbar" id="dirBar" role="img" aria-label="目录分布"></div>
+          <ul class="dirlist" id="dirList"></ul>
+        </div>
+        <div class="lens panel spec-files rv">
+          <div class="panel-head"><h3>被磨得最多的镜片</h3><span>TOP FILES · 改动次数</span></div>
+          <ol class="filelist" id="fileList"></ol>
+          <p class="panel-note" id="specNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ STATION 03 · 节律 ══════════ -->
+  <section class="station" id="rhythm" aria-labelledby="rhythmTitle">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <div>
+          <p class="sec-kicker">STATION 03 · RHYTHM</p>
+          <h2 class="sec-title" id="rhythmTitle">午夜最亮的<em>光</em></h2>
+        </div>
+        <p class="sec-lede">光也有作息。把提交按小时摆成一圈，就能看见他一天里什么时候最亮；再按月、按周看，光束的疏密一目了然。</p>
+      </header>
+      <div class="rhy-grid">
+        <div class="lens panel clock-panel rv">
+          <div class="panel-head"><h3>二十四小时光强钟</h3><span>HOURS · 本地提交</span></div>
+          <div class="clock-wrap">
+            <svg id="clock" viewBox="0 0 300 300" role="img" aria-label="二十四小时提交分布"></svg>
+          </div>
+          <p class="panel-note" id="clockNote"></p>
+        </div>
+        <div class="rhy-side">
+          <div class="lens panel rv">
+            <div class="panel-head"><h3>月度光通量</h3><span>MONTHLY · 本地提交</span></div>
+            <div class="months" id="months"></div>
+            <p class="panel-note" id="monthNote"></p>
+          </div>
+          <div class="lens panel rv">
+            <div class="panel-head"><h3>GitHub 周光通量</h3><span>WEEKS · 仅非零周</span></div>
+            <div class="weeks" id="weeks"></div>
+            <p class="panel-note" id="weekNote"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ STATION 04 · 追光时刻 ══════════ -->
+  <section class="station" id="works" aria-labelledby="worksTitle">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <div>
+          <p class="sec-kicker">STATION 04 · LIGHT CHASERS</p>
+          <h2 class="sec-title" id="worksTitle">追光的<em>作品</em></h2>
+        </div>
+        <p class="sec-lede" id="worksLede">两件作品，一枚透镜一枚棱镜：一件让玻璃学会折射与追光，一件让玻璃敢把底色关掉。</p>
+      </header>
+      <div class="works" id="worksGrid"></div>
+      <p class="works-note" id="worksNote"></p>
+    </div>
+  </section>
+
+  <!-- ══════════ STATION 05 · 日志 ══════════ -->
+  <section class="station" id="log" aria-labelledby="logTitle">
+    <div class="wrap">
+      <header class="sec-head rv">
+        <div>
+          <p class="sec-kicker">STATION 05 · LOG TAPE</p>
+          <h2 class="sec-title" id="logTitle">光学台<em>实验日志</em></h2>
+        </div>
+        <p class="sec-lede">把提交记录摊开，就是一本对焦手记：跟着对话滚动、贴合宽表格、给老旧显卡留退路，再到关掉卡片底色——每一次弯曲都记在案。</p>
+      </header>
+      <div class="log-grid">
+        <div class="lens panel rv">
+          <div class="panel-head"><h3>对焦摘录</h3><span id="logFocusCount">KEY LOGS</span></div>
+          <ol class="focus-list" id="focusList"></ol>
+        </div>
+        <details class="lens panel log-all rv" id="logAll">
+          <summary>
+            <span class="sum-t"><b>全部提交记录</b><i id="logCount">—</i></span>
+            <span class="chev" aria-hidden="true"></span>
+          </summary>
+          <ol class="all-list" id="allList"></ol>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" aria-label="页脚">
+  <div class="foot-inner">
+    <p class="foot-hand">chase the light — polish the glass.</p>
+    <p class="foot-sub">愿每一块玻璃，都能接住一束光。</p>
+    <div class="foot-cta">
+      <a class="btn btn-amber" href="https://github.com/yuansu1145-qq" target="_blank" rel="noopener">GitHub · @yuansu1145-qq <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-ghost" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+    </div>
+    <p class="foot-scope">数据口径：GitHub Contributors / PR / 本地 git 快照 2026-12-16。本页所有数字与日期均由 <code>assets/data/yuansu1145-qq.json</code> 实时读取并换算（求和、取最大、时长、百分比）；同行者排名来自 <code>assets/data/contributors.json</code>，读取失败时仅隐藏排名，其余内容不受影响。</p>
+    <p class="foot-fine">DSH WALLPAPER ENGINE · 万星同行 · 10,000 ★ · 光学台 OB-05</p>
+  </div>
+</footer>
+
+<noscript>
+  <div class="boot-err" style="z-index:100">
+    <div class="lens err-card">
+      <p class="err-k">OPTICAL BENCH · 未校准</p>
+      <h2>需要启用 JavaScript</h2>
+      <p>本页的光学台与所有数字都需要 JavaScript 读取贡献数据后才能呈现。</p>
+      <div class="err-cta"><a class="btn btn-amber" href="../index.html">← 返回贡献者合影</a></div>
+    </div>
+  </div>
+</noscript>
+
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <div class="aperture" aria-hidden="true"></div>
+  <p class="boot-t">正在校准光学台…</p>
+  <p class="boot-s">READING DATA · YUANSU1145-QQ</p>
+</div>
+
+<div id="bootErr" class="boot-err" role="alert" hidden>
+  <div class="lens err-card">
+    <p class="err-k">OPTICAL BENCH · 未校准</p>
+    <h2>数据没能穿过棱镜</h2>
+    <p id="errMsg">读取贡献者数据失败，请稍后重试。</p>
+    <div class="err-cta">
+      <button class="btn btn-amber" id="retryBtn" type="button">重新校准</button>
+      <a class="btn btn-ghost" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+      <a class="btn btn-ghost" href="https://github.com/yuansu1145-qq" target="_blank" rel="noopener">GitHub 主页 <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* 折射与追光 · 光学台 — 单文件页面脚本（无外部依赖，仅读取 ../assets/data/*.json） */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const TZ = 'Asia/Shanghai';
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+const CN = ['零', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const fmt = (n) => Number(n).toLocaleString('en-US');
+const pad2 = (n) => String(n).padStart(2, '0');
+const motionVal = () => {
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-motion'));
+  return Number.isFinite(v) ? v : 1;
+};
+const isStill = () => REDUCED.matches || motionVal() < 0.05;
+
+function partsOf(v, tz = TZ) {
+  const d = v instanceof Date ? v : new Date(v);
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+  const o = {};
+  for (const x of p) if (x.type !== 'literal') o[x.type] = x.value;
+  return o;
+}
+const md = (v) => { const p = partsOf(v); return `${+p.month}.${p.day}`; };
+const mdhm = (v) => { const p = partsOf(v); return `${+p.month}.${p.day} ${p.hour}:${p.minute}`; };
+const ymdhm = (v) => { const p = partsOf(v); return `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}`; };
+const parseGit = (s) => new Date(String(s).replace(' ', 'T').replace(/ ([+-]\d{2})(\d{2})$/, '$1:$2'));
+const utcMd = (ms) => { const d = new Date(ms); return `${d.getUTCMonth() + 1}.${pad2(d.getUTCDate())}`; };
+const monthCn = (k) => { const [y, m] = String(k).split('-'); return `${y} 年 ${+m} 月`; };
+const dayDot = (s) => String(s || '').slice(5).replace('-', '.');
+const hourWord = (h) => {
+  if (h === 0) return '午夜 0 点';
+  if (h < 5) return `凌晨 ${h} 点`;
+  if (h < 12) return `上午 ${h} 点`;
+  if (h === 12) return '正午 12 点';
+  if (h < 18) return `下午 ${h - 12} 点`;
+  return `晚上 ${h - 12} 点`;
+};
+function durText(a, b) {
+  const ms = Math.max(0, new Date(b) - new Date(a));
+  const mins = ms / 60000;
+  if (mins < 60) return `${Math.max(1, Math.round(mins))} 分钟`;
+  const hrs = mins / 60;
+  if (hrs < 24) return `${Math.round(hrs)} 小时`;
+  return `${Math.round(ms / 864e5)} 天`;
+}
+const isMerged = (pr) => pr.state === 'MERGED' || !!pr.mergedAt;
+
+/* ── 全局交互状态 ── */
+const S = { refract: true, fill: true };
+let opticsCtl = null;
+let data = null;
+let booted = false;
+
+/* ══════════ 数字滚动 ══════════ */
+function countUp(el, n, suffix = '') {
+  if (!el) return;
+  if (isStill() || !Number.isFinite(n)) { el.textContent = `${n}${suffix}`; return; }
+  const t0 = performance.now();
+  const dur = 950 * Math.max(0.2, motionVal());
+  const step = (t) => {
+    const k = Math.max(0, Math.min(1, (t - t0) / dur));
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = `${Math.round(n * e)}${suffix}`;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ══════════ 光学开关 ══════════ */
+function syncSwitches(announce) {
+  const swR = $('#swRefract'), swF = $('#swFill'), con = $('#console'), st = $('#benchState');
+  if (swR) swR.setAttribute('aria-checked', String(S.refract));
+  if (swF) swF.setAttribute('aria-checked', String(S.fill));
+  if (con) con.classList.toggle('no-fill', !S.fill);
+  if (st) st.textContent = `REFRACTION ${S.refract ? 'ON' : 'OFF'} · FILL ${S.fill ? 'ON' : 'OFF'}`;
+  if (announce) { const sr = $('#srStatus'); if (sr) sr.textContent = announce; }
+  if (opticsCtl) opticsCtl.requestDraw();
+}
+function initSwitches() {
+  const swR = $('#swRefract'), swF = $('#swFill');
+  if (swR) swR.addEventListener('click', () => {
+    S.refract = !S.refract;
+    syncSwitches(S.refract ? '圆角折射已开启：玻璃边缘开始弯折光线并分光。' : '圆角折射已关闭：光束直穿玻璃，不再分光。');
+  });
+  if (swF) swF.addEventListener('click', () => {
+    S.fill = !S.fill;
+    syncSwitches(S.fill ? '卡片底色已开启。' : '卡片底色已关闭，露出透明玻璃。');
+  });
+  syncSwitches('');
+}
+
+/* ══════════ 渲染：HERO ══════════ */
+function renderHero(d, rank, total) {
+  const av = $('#avatar');
+  if (av) { av.src = `../${d.avatar || ''}`; av.alt = `${d.login} 的头像`; }
+  const rankTxt = $('#rankTxt');
+  if (rankTxt) rankTxt.textContent = (rank && total) ? `· 第 ${pad2(rank)} 位同行者 · 共 ${total} 位` : '· 同行者';
+  const sigSub = $('#sigSub');
+  if (sigSub) sigSub.textContent = (rank && total) ? `OPTICAL BENCH · 同行者 ${pad2(rank)} / ${total}` : 'OPTICAL BENCH · 折射与追光';
+  const c = $('#chipContrib'), p = $('#chipPr'), i = $('#chipIssues');
+  if (c) c.textContent = fmt(d.github.contributions);
+  if (p) p.textContent = `${d.prs.merged} / ${d.prs.authored}`;
+  if (i) i.textContent = fmt(d.issues);
+  countUp($('#roContrib'), d.github.contributions);
+  countUp($('#roPr'), d.prs.merged, `/${d.prs.authored}`);
+  countUp($('#roDays'), d.git.activeDays);
+  const hint = $('#benchHint');
+  if (hint) {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    hint.innerHTML = coarse
+      ? '在玻璃上<b>轻触滑动</b>，让光追着手指走；松手后它会自己巡游。下方两枚开关，可以真的关掉圆角折射与卡片底色。'
+      : '移动指针，让光<b>追着你走</b>；穿过玻璃时，光会在圆角处被折射成光谱。下方两枚开关，可以真的关掉圆角折射与卡片底色。';
+  }
+  const n = (d.prs && d.prs.list || []).length;
+  const cta = $('#ctaWorks');
+  if (cta) cta.textContent = n > 0 && n < CN.length ? `看${CN[n]}件作品` : '看作品';
+}
+
+/* ══════════ 渲染：STATION 01 光路 ══════════ */
+function renderPath(d) {
+  const prs = [...(d.prs.list || [])].sort((a, b) => a.number - b.number);
+  const fc = parseGit(d.git.firstCommit);
+  const lc = parseGit(d.git.lastCommit);
+  const first = d.prs.firstPR ? new Date(d.prs.firstPR) : null;
+  const gap = first ? Math.round((first - fc) / 60000) : 0;
+  const fp = partsOf(fc);
+
+  const title = $('#pathTitle');
+  if (title) {
+    const n = 1 + prs.length;
+    title.innerHTML = `一束光的<em>${CN[n] || n}站</em>`;
+  }
+
+  // 导语（所有数字均由 JSON 计算）
+  const bits = [];
+  bits.push(`${ymdhm(fc)}，第一笔本地提交点亮了光学台。`);
+  if (prs.length) {
+    const p0 = prs[0];
+    const opened = gap > 0 ? `仅仅 ${gap} 分钟后，` : '';
+    const closed = isMerged(p0) ? `历时 ${durText(p0.createdAt, p0.mergedAt)}后合入` : '最终未合入';
+    bits.push(`${opened}PR #${p0.number} 打开，${closed}。`);
+    if (prs.length > 1) {
+      const p1 = prs[1];
+      const waited = p0.mergedAt ? `又过 ${durText(p0.mergedAt, p1.createdAt)}，` : '';
+      const tail = isMerged(p1) ? `只用 ${durText(p1.createdAt, p1.mergedAt)}便合入` : '打开但未合入';
+      bits.push(`${waited}PR #${p1.number} ${tail}。`);
+    }
+  }
+  bits.push(`最后一笔提交停在 ${mdhm(lc)}。`);
+  const lede = $('#pathLede');
+  if (lede) lede.textContent = bits.join('');
+
+  const rail = $('#pathRail');
+  if (!rail) return;
+  const stopTag = ['入光 · SOURCE', '折射 · LENS', '出射 · PRISM', '余晖 · AFTERGLOW'];
+  const nodeCol = ['255,191,85', '70,230,255', '143,247,230', '255,191,85'];
+  const noteFor = (pr) => {
+    const t = String(pr.title || '');
+    if (/折射|追光/.test(t)) return '给玻璃 UI 加上有边界的圆角折射与鼠标追光——光斑跟着指针走，玻璃边缘从此会弯折光线。';
+    if (/底色|透明/.test(t)) return '设置页的卡片底色可以关掉，让液态玻璃彻底透明，露出它本该有的样子。';
+    return '把想法磨成能合入主线的改动。';
+  };
+  let html = '';
+  // 第一站：第一笔提交
+  html += `
+    <article class="stop rv" style="transition-delay:0ms">
+      <span class="node" aria-hidden="true" style="--nc:${nodeCol[0]}">01</span>
+      <span class="tag">${stopTag[0]}</span>
+      <div class="lens plate">
+        <p class="stop-kai">第一笔提交</p>
+        <p class="stop-big">${md(fc)}<small>${fp.hour}:${fp.minute}</small></p>
+        <p class="stop-line"><b>${d.git.commits}</b> 次本地提交 · <b>${d.git.fileCommits}</b> 次文件提交 · <b>${d.git.activeDays}</b> 个活跃日</p>
+        <p class="stop-note">${gap > 0 && prs.length ? `首笔提交 ${gap} 分钟后，PR #${prs[0].number} 已打开——从第一行代码到第一件作品，只隔了 ${gap} 分钟。` : '从这一笔开始，光学台亮起了第一束光。'}</p>
+      </div>
+    </article>`;
+  prs.forEach((pr, i) => {
+    const merged = isMerged(pr);
+    const idx = i + 1;
+    const tag = stopTag[Math.min(idx, stopTag.length - 1)];
+    const col = nodeCol[Math.min(idx, nodeCol.length - 1)];
+    const tl = pr.mergedAt ? `${mdhm(pr.createdAt)} 打开 → ${mdhm(pr.mergedAt)} 合入` : `${mdhm(pr.createdAt)} 打开 · ${merged ? '已合入' : '未合入'}`;
+    html += `
+    <article class="stop rv" style="transition-delay:${90 * idx}ms">
+      <span class="node" aria-hidden="true" style="--nc:${col}">${pad2(idx + 1)}</span>
+      <span class="tag">${tag}</span>
+      <div class="lens plate stop-pr">
+        <div class="stop-pr-top">
+          <span class="pr-no">PR #${pr.number}</span>
+          <span class="badge ${merged ? 'is-merged' : 'is-closed'}">${merged ? '已合入' : '未合入'}</span>
+          <span class="stop-dur">历时 ${durText(pr.createdAt, pr.mergedAt || new Date())}</span>
+        </div>
+        <h3 class="stop-pr-title">${esc(pr.title)}</h3>
+        <p class="stop-pr-meta">${tl}</p>
+        <p class="stop-pr-stats"><b>+${fmt(pr.additions)}</b><em>−${fmt(pr.deletions)}</em><span>${fmt(pr.changedFiles)} 个文件</span></p>
+        <p class="stop-pr-note">${noteFor(pr)}</p>
+      </div>
+    </article>`;
+  });
+  rail.innerHTML = html;
+}
+
+/* ══════════ 渲染：STATION 02 分光 ══════════ */
+function renderSpectrum(d) {
+  const exts = Object.entries(d.git.exts || {}).sort((a, b) => b[1] - a[1]);
+  const dirs = Object.entries(d.git.dirs || {}).sort((a, b) => b[1] - a[1]);
+  const files = (d.git.topFiles || []).slice(0, 6);
+  const EXTC = ['70,230,255', '127,242,234', '223,248,255', '255,233,191', '255,191,85', '255,154,74', '159,216,255'];
+  const DIRC = ['70,230,255', '143,247,230', '255,191,85', '255,224,163', '255,154,74', '159,216,255'];
+
+  const sumD = dirs.reduce((s, x) => s + x[1], 0);
+  const lede = $('#spectrumLede');
+  if (lede) {
+    const t0 = dirs[0], t1 = dirs[1];
+    let txt = `把 ${d.git.commits} 次本地提交按目录拆开：`;
+    if (t0 && t1) txt += `<code>${esc(t0[0])}</code> 与 <code>${esc(t1[0])}</code> 各被触达 <b>${t0[1]}</b> 次与 <b>${t1[1]}</b> 次，合计占全部目录触达的 <b>${Math.round((t0[1] + t1[1]) / (sumD || 1) * 100)}%</b>。`;
+    else if (t0) txt += `<code>${esc(t0[0])}</code> 最多，共 <b>${t0[1]}</b> 次。`;
+    lede.innerHTML = txt + '一次提交可以同时落进多个目录，于是光谱有了分岔。';
+  }
+
+  const spectro = $('#spectro');
+  if (spectro) {
+    const maxE = exts.length ? exts[0][1] : 1;
+    spectro.innerHTML = exts.map(([k, v], i) => `
+      <div class="sline" style="--c:${EXTC[i % EXTC.length]};--h:${Math.max(6, Math.round(v / maxE * 100))}%" title="${esc(k)}：${v}">
+        <b>${fmt(v)}</b>
+        <span class="sbeam"><i></i></span>
+        <span class="sext">${esc(k)}</span>
+      </div>`).join('');
+  }
+  const extNote = $('#extNote');
+  if (extNote && exts.length) {
+    const top = exts[0], rest = exts.slice(1, 3);
+    const sumE = exts.reduce((s, x) => s + x[1], 0);
+    let txt = `谱线最亮的是 <b>${esc(top[0])}</b>（${top[1]} 次，占 ${Math.round(top[1] / (sumE || 1) * 100)}%）`;
+    if (rest.length) txt += `，其后是 <b>${esc(rest[0][0])}</b>（${rest[0][1]} 次）`;
+    if (rest.length > 1) txt += ` 与 <b>${esc(rest[1][0])}</b>（${rest[1][1]} 次）`;
+    txt += '；越靠右的谱线越短，像被棱镜拉长的余晖。';
+    extNote.innerHTML = txt;
+  }
+
+  const bar = $('#dirBar');
+  const list = $('#dirList');
+  if (bar && dirs.length) {
+    bar.innerHTML = dirs.map(([k, v], i) => `<i style="--c:${DIRC[i % DIRC.length]};flex:${v}" title="${esc(k)}：${v}"></i>`).join('');
+    bar.setAttribute('aria-label', `目录分布：${dirs.map(([k, v]) => `${k} ${v} 次`).join('，')}`);
+  }
+  if (list) {
+    list.innerHTML = dirs.map(([k, v], i) => `
+      <li><span class="dot" style="--c:${DIRC[i % DIRC.length]}"></span><code>${esc(k)}</code><b>${fmt(v)}</b><i>${Math.round(v / (sumD || 1) * 100)}%</i></li>`).join('');
+  }
+
+  const fl = $('#fileList');
+  if (fl) {
+    const maxF = files.length ? files[0].n : 1;
+    fl.innerHTML = files.map((f, i) => `
+      <li class="frow">
+        <div class="fl-top"><span class="fl-idx">${pad2(i + 1)}</span><code>${esc(f.path)}</code><b>${fmt(f.n)}</b></div>
+        <div class="fl-bar" aria-hidden="true"><i style="width:${Math.max(6, Math.round(f.n / maxF * 100))}%"></i></div>
+      </li>`).join('');
+  }
+  const specNote = $('#specNote');
+  if (specNote) {
+    const sums = files.reduce((s, f) => s + f.n, 0);
+    const t0 = files[0], t1 = files[1];
+    let txt = '';
+    if (t0) txt += `被改动最多的是 <code>${esc(t0.path)}</code>（${t0.n} 次）`;
+    if (t1) txt += `，紧随其后的是 <code>${esc(t1.path)}</code>（${t1.n} 次）`;
+    txt += sums ? `。前 ${files.length} 个文件合计被改动 ${sums} 次——折射的每一次弯曲，都有测试与文档在旁边盯着。` : '';
+    specNote.innerHTML = txt;
+  }
+}
+
+/* ══════════ 渲染：STATION 03 节律 ══════════ */
+function renderRhythm(d) {
+  const hours = Array.from({ length: 24 }, (_, i) => Number((d.git.hours || [])[i] || 0));
+  const totalH = hours.reduce((a, b) => a + b, 0);
+  const maxH = Math.max(1, ...hours);
+  const peakH = Math.max(0, hours.indexOf(maxH));
+  const clock = $('#clock');
+  if (clock) {
+    const cx = 150, cy = 150, r0 = 64, r1 = 116;
+    let s = `<defs><filter id="ckGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+    s += `<circle class="ck-guide" cx="${cx}" cy="${cy}" r="${r0}"/><circle class="ck-guide dash" cx="${cx}" cy="${cy}" r="${r1 + 6}"/>`;
+    for (let h = 0; h < 24; h++) {
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
+      const sx = Math.sin(a), cyy = -Math.cos(a);
+      // 外圈刻度
+      s += `<line x1="${(cx + sx * (r1 + 10)).toFixed(1)}" y1="${(cy + cyy * (r1 + 10)).toFixed(1)}" x2="${(cx + sx * (r1 + 15)).toFixed(1)}" y2="${(cy + cyy * (r1 + 15)).toFixed(1)}" stroke="rgba(148,224,238,.3)" stroke-width="1"/>`;
+      const v = hours[h];
+      if (!v) {
+        s += `<line x1="${(cx + sx * r0).toFixed(1)}" y1="${(cy + cyy * r0).toFixed(1)}" x2="${(cx + sx * (r0 + 3)).toFixed(1)}" y2="${(cy + cyy * (r0 + 3)).toFixed(1)}" stroke="rgba(148,224,238,.28)" stroke-width="5" stroke-linecap="round"><title>${h} 点 · 0 次提交</title></line>`;
+        continue;
+      }
+      const len = 7 + (v / maxH) * (r1 - r0 - 7);
+      const isPeak = h === peakH;
+      s += `<line x1="${(cx + sx * r0).toFixed(1)}" y1="${(cy + cyy * r0).toFixed(1)}" x2="${(cx + sx * (r0 + len)).toFixed(1)}" y2="${(cy + cyy * (r0 + len)).toFixed(1)}" stroke="${isPeak ? '#ffbf55' : '#46e6ff'}" stroke-width="${isPeak ? 9.5 : 8}" stroke-linecap="round" opacity="${isPeak ? 1 : (0.42 + 0.58 * v / maxH).toFixed(2)}"${isPeak ? ' filter="url(#ckGlow)"' : ''}><title>${h} 点 · ${v} 次提交</title></line>`;
+    }
+    [[0, '00'], [6, '06'], [12, '12'], [18, '18']].forEach(([h, lb]) => {
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.sin(a) * (r1 + 23), y = cy - Math.cos(a) * (r1 + 23);
+      s += `<text class="ck-tick" x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle">${lb}</text>`;
+    });
+    s += `<text class="ck-peak" x="${cx}" y="${cy + 2}" text-anchor="middle">${pad2(peakH)}</text>`;
+    s += `<text class="ck-unit" x="${cx}" y="${cy + 22}" text-anchor="middle">点 · 峰值 ${maxH} 次</text>`;
+    s += `<text class="ck-tot" x="${cx}" y="${cy + 39}" text-anchor="middle">共 ${totalH} 次提交</text>`;
+    clock.innerHTML = s;
+    clock.setAttribute('aria-label', `二十四小时提交分布：${hourWord(peakH)}最多，共 ${maxH} 次；全部 ${totalH} 次提交。`);
+  }
+  const clockNote = $('#clockNote');
+  if (clockNote) {
+    const top = hours.map((v, h) => [h, v]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3);
+    if (top.length >= 3) {
+      clockNote.innerHTML = `${totalH} 次本地提交里，<em>${hourWord(top[0][0])}</em>最亮（${top[0][1]} 次），${hourWord(top[1][0])}（${top[1][1]} 次）与${hourWord(top[2][0])}（${top[2][1]} 次）紧随其后——白天的光，有一大半收在午夜之后。`;
+    } else if (top.length) {
+      clockNote.innerHTML = `${totalH} 次本地提交里，${hourWord(top[0][0])}最多（${top[0][1]} 次）。`;
+    }
+  }
+
+  const months = Object.entries(d.git.monthly || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const mEl = $('#months');
+  if (mEl && months.length) {
+    const maxM = Math.max(...months.map((m) => m[1]));
+    mEl.innerHTML = months.map(([k, v]) => `
+      <div class="mrow">
+        <span class="m-lab">${esc(k)}</span>
+        <span class="m-bar" aria-hidden="true"><i style="--w:${Math.max(2, Math.round(v / maxM * 100))}%"></i></span>
+        <b class="m-num">${fmt(v)}</b>
+      </div>`).join('');
+  }
+  const monthNote = $('#monthNote');
+  if (monthNote && months.length) {
+    const first = months[0], last = months[months.length - 1];
+    monthNote.innerHTML = first[0] === last[0]
+      ? `${monthCn(first[0])}记下 <em>${first[1]}</em> 次提交。`
+      : `${monthCn(first[0])}记下 <em>${first[1]}</em> 次提交，${monthCn(last[0])}再补上 <em>${last[1]}</em> 次；最后一笔本地提交停在 ${mdhm(parseGit(d.git.lastCommit))}。`;
+  }
+
+  const weeks = d.github.weeks || [];
+  const wEl = $('#weeks');
+  if (wEl && weeks.length) {
+    const maxSum = Math.max(1, ...weeks.map((w) => w.a + w.d));
+    wEl.innerHTML = weeks.map((w) => {
+      const label = `${utcMd(w.w * 1000)}–${utcMd((w.w + 6 * 86400) * 1000)}`;
+      return `
+      <div class="wk">
+        <span class="wk-d">${label}</span>
+        <span class="wk-c">${fmt(w.c)} 次</span>
+        <span class="wk-bars" aria-hidden="true"><i class="add" style="width:${(w.a / maxSum * 100).toFixed(1)}%"></i><i class="del" style="width:${(w.d / maxSum * 100).toFixed(1)}%"></i></span>
+        <span class="wk-n"><b>+${fmt(w.a)}</b><em>−${fmt(w.d)}</em></span>
+      </div>`;
+    }).join('');
+  }
+  const weekNote = $('#weekNote');
+  if (weekNote && weeks.length) {
+    const sumC = weeks.reduce((s, w) => s + w.c, 0);
+    const sumA = weeks.reduce((s, w) => s + w.a, 0);
+    const sumD = weeks.reduce((s, w) => s + w.d, 0);
+    const peak = weeks.reduce((m, w) => (w.c > m.c ? w : m), weeks[0]);
+    const pl = `${utcMd(peak.w * 1000)}–${utcMd((peak.w + 6 * 86400) * 1000)}`;
+    weekNote.innerHTML = `${weeks.length} 个非零周合计 <em>${fmt(sumC)}</em> 次提交（GitHub 周统计口径），新增 <em>+${fmt(sumA)}</em> 行、删除 <em>−${fmt(sumD)}</em> 行；最密的一周是 ${pl}（${peak.c} 次）。本地 git 全量为 ${d.git.commits} 次提交、${d.git.fileCommits} 次文件提交（含合并提交 ${d.git.mergeCommits} 次）。`;
+  }
+}
+
+/* ══════════ 渲染：STATION 04 追光时刻 ══════════ */
+function renderWorks(d) {
+  const prs = [...(d.prs.list || [])].sort((a, b) => a.number - b.number);
+  const commits = (d.git.recentCommits || []);
+  const grid = $('#worksGrid');
+  const title = $('#worksTitle');
+  if (title) title.innerHTML = `追光的<em>${CN[prs.length] || prs.length}件作品</em>`;
+  const mergedCount = prs.filter(isMerged).length;
+  const lede = $('#worksLede');
+  if (lede) {
+    if (prs.length === 2 && mergedCount === 2) lede.innerHTML = '两件作品，一枚透镜一枚棱镜：一件让玻璃学会圆角折射与鼠标追光，一件让玻璃敢把卡片底色关掉——<b>两个 PR 都合入了主线</b>。';
+    else if (prs.length) lede.innerHTML = `${prs.length} 件作品里，<b>${mergedCount} 件已合入</b>、${prs.length - mergedCount} 件未合入，全部如实列在下面。`;
+    else lede.textContent = '暂无 PR 记录。';
+  }
+  const subFor = (pr) => {
+    const t = String(pr.title || '');
+    if (/折射|追光/.test(t)) return '圆角折射 + 鼠标追光 —— 有边界的玻璃透镜';
+    if (/底色|透明/.test(t)) return '关掉卡片底色 —— 露出透明的玻璃';
+    return '';
+  };
+  const excerpts = (pr) => {
+    const t = String(pr.title || '');
+    let rules = [];
+    if (/折射|追光/.test(t)) rules = [/^feat: add bounded glass refraction/i, /跟住对话滚动/, /老旧显卡上禁用/, /分区开关/];
+    else if (/底色|透明/.test(t)) rules = [/settings card fill optional/i, /底色/];
+    const out = [];
+    for (const re of rules) { const hit = commits.find((c) => re.test(c.s) && !out.includes(c)); if (hit) out.push(hit); }
+    if (!out.length) {
+      const end = pr.mergedAt ? new Date(pr.mergedAt) : new Date();
+      const near = commits.filter((c) => !/^(Merge|合并|同步|Sync)/i.test(c.s) && new Date(`${c.d}T23:59:59+08:00`) <= new Date(end.getTime() + 864e5));
+      out.push(...near.slice(-2));
+    }
+    return out.slice(0, 4);
+  };
+  if (grid) {
+    grid.innerHTML = prs.map((pr, i) => {
+      const merged = isMerged(pr);
+      const net = (pr.additions || 0) - (pr.deletions || 0);
+      const logs = excerpts(pr);
+      const sub = subFor(pr);
+      const dur = merged ? durText(pr.createdAt, pr.mergedAt) : '—';
+      const dates = pr.mergedAt ? `打开 ${mdhm(pr.createdAt)} · 合入 ${mdhm(pr.mergedAt)}` : `${mdhm(pr.createdAt)} 打开 · ${merged ? '已合入' : '未合入'}`;
+      return `
+      <article class="lens pr-plate rv" style="transition-delay:${i * 110}ms">
+        <div class="pr-top">
+          <span class="pr-no">PR #${pr.number}</span>
+          <span class="badge ${merged ? 'is-merged' : 'is-closed'}">${merged ? '已合入' : '未合入'}</span>
+          <span class="pr-dur">历时 ${dur}</span>
+        </div>
+        <h3 class="pr-title">${esc(pr.title)}</h3>
+        ${sub ? `<p class="pr-sub">${esc(sub)}</p>` : ''}
+        <div class="pr-stats">
+          <div><b>+${fmt(pr.additions)}</b><span>新增行</span></div>
+          <div><b>−${fmt(pr.deletions)}</b><span>删除行</span></div>
+          <div><b>${fmt(pr.changedFiles)}</b><span>变更文件</span></div>
+          <div><b>${net >= 0 ? '+' : '−'}${fmt(Math.abs(net))}</b><span>净增行</span></div>
+        </div>
+        <div class="pr-ratio" aria-hidden="true"><i class="add" style="flex:${pr.additions || 1}"></i><i class="del" style="flex:${pr.deletions || 0}"></i></div>
+        <p class="pr-dates">${dates}</p>
+        ${logs.length ? `<ul class="pr-logs" aria-label="关键提交记录">${logs.map((c) => `<li><time>${dayDot(c.d)}</time><span>${esc(c.s)}</span></li>`).join('')}</ul>` : ''}
+      </article>`;
+    }).join('');
+  }
+  const note = $('#worksNote');
+  if (note) {
+    note.innerHTML = `本人作者 PR <b>${d.prs.authored}</b> 个：已合入 <b>${d.prs.merged}</b>、未合入 <b>${d.prs.closedUnmerged}</b>；另外开了 <b>${d.issues}</b> 个 issue。合入作品合计变更 <b>${d.prs.changedFiles}</b> 个文件、<b>+${fmt(d.prs.additions)}</b> / <b>−${fmt(d.prs.deletions)}</b> 行（净增 <b>+${fmt(d.prs.additions - d.prs.deletions)}</b> 行）。`;
+  }
+}
+
+/* ══════════ 渲染：STATION 05 日志 ══════════ */
+function renderLog(d) {
+  const commits = d.git.recentCommits || [];
+  const focusRe = /折射|optics|refraction|pointer light|fill optional/i;
+  const skipRe = /^test:|^i18n:|^Merge|^合并|^同步|^Sync/i;
+  const focus = commits.filter((c) => focusRe.test(c.s) && !skipRe.test(c.s));
+  const fl = $('#focusList');
+  if (fl) fl.innerHTML = focus.map((c) => `<li><time>${dayDot(c.d)}</time><span class="fl-x" aria-hidden="true"></span><p>${esc(c.s)}</p></li>`).join('');
+  const fc = $('#logFocusCount');
+  if (fc) fc.textContent = `KEY LOGS · ${focus.length} 条摘录`;
+  const al = $('#allList');
+  if (al) al.innerHTML = commits.map((c) => `<li><time>${dayDot(c.d)}</time><span>${esc(c.s)}</span></li>`).join('');
+  const lc = $('#logCount');
+  if (lc) lc.textContent = `${commits.length} 条 · 按时间倒序`;
+  const all = $('#logAll');
+  if (all) all.open = window.innerWidth >= 1024;
+}
+
+/* ══════════ 入场显隐 ══════════ */
+function setupReveal() {
+  const items = $$('.rv');
+  if (!items.length) return;
+  if (REDUCED.matches || !('IntersectionObserver' in window)) { items.forEach((el) => el.classList.add('in')); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  items.forEach((el) => io.observe(el));
+}
+
+/* ══════════ 指针追光（HTML 玻璃面板） ══════════ */
+function setupLensLights() {
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!fine) return;
+  let pending = null, queued = false;
+  const flush = () => {
+    queued = false;
+    if (!pending) return;
+    const el = pending.el, x = pending.x, y = pending.y, r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${(x - r.left).toFixed(1)}px`);
+    el.style.setProperty('--my', `${(y - r.top).toFixed(1)}px`);
+    el.style.setProperty('--lit', '1');
+    pending = null;
+  };
+  document.addEventListener('pointermove', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('.lens') : null;
+    if (el) {
+      pending = { el, x: e.clientX, y: e.clientY };
+      if (!queued) { queued = true; requestAnimationFrame(flush); }
+    }
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('.lens') : null;
+    if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) el.style.setProperty('--lit', '0');
+  }, { passive: true });
+}
+
+/* ══════════ CANVAS 2D 光学台：真实折射 + 色散 + 指针追光 ══════════ */
+function initOptics() {
+  const wrap = $('#benchWrap');
+  const cv = $('#bench');
+  if (!wrap || !cv) return { requestDraw() {} };
+  const ctx = cv.getContext('2d');
+  if (!ctx) return { requestDraw() {} };
+  const base = document.createElement('canvas');
+  const frame = document.createElement('canvas');
+  const bctx = base.getContext('2d');
+  const fctx = frame.getContext('2d');
+  const TAU = Math.PI * 2;
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  let W = 0, H = 0, DPR = 1, geom = null;
+  let raf = 0, lastT = 0, t0 = performance.now(), phase = 0;
+  let aim = { x: 0, y: 0 }, aimInit = false, hasPointer = false, hovering = false, activeUntil = 0;
+  let vis = !document.hidden, onScreen = true;
+
+  function rrSub(c, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function rrStart(c, x, y, w, h, r) { c.beginPath(); rrSub(c, x, y, w, h, r); }
+
+  function glowRadial(c, x, y, r, rgb, a) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function buildBase() {
+    const c = bctx, s = geom.slab;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+    // 台面底色
+    let g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#071a24'); g.addColorStop(0.5, '#030d13'); g.addColorStop(1, '#05141c');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 玻璃后方的彩色光场（会被玻璃折射）
+    glowRadial(c, W * 0.69, H * 0.26, W * 0.36, '70,230,255', 0.34);
+    glowRadial(c, W * 0.33, H * 0.74, W * 0.38, '255,170,70', 0.3);
+    glowRadial(c, W * 0.84, H * 0.8, W * 0.26, '143,247,230', 0.16);
+    // 穿过台面的斜向光带：在玻璃边缘会被压缩弯折
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const x = W * 0.22 + i * W * 0.08;
+      c.strokeStyle = i % 2 ? 'rgba(70,230,255,.11)' : 'rgba(255,191,85,.10)';
+      c.lineWidth = W * 0.032;
+      c.beginPath(); c.moveTo(x - H * 0.3, -12); c.lineTo(x + H * 0.3, H + 12); c.stroke();
+    }
+    c.restore();
+    // 光学面包板孔阵
+    const gap = W < 520 ? 20 : 24;
+    c.fillStyle = 'rgba(150,225,240,.12)';
+    for (let y = gap * 0.5; y < H; y += gap) {
+      for (let x = gap * 0.5; x < W; x += gap) { c.beginPath(); c.arc(x, y, 1.05, 0, TAU); c.fill(); }
+    }
+    c.strokeStyle = 'rgba(150,225,240,.05)'; c.lineWidth = 1;
+    for (let x = gap * 0.5; x < W; x += gap * 5) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = gap * 0.5; y < H; y += gap * 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+    // 玻璃后方的“内容”：中文幽灵字，横跨玻璃边缘，折射时能看见放大与弯折
+    c.save();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const kaiSize = (k) => Math.max(18, W * k);
+    c.font = `700 ${kaiSize(0.082)}px KaiTi, STKaiti, "Kaiti SC", serif`;
+    c.fillStyle = 'rgba(170,245,255,.5)';
+    c.fillText('圆角折射', W * 0.30, H * 0.29);
+    c.font = `700 ${kaiSize(0.086)}px KaiTi, STKaiti, "Kaiti SC", serif`;
+    c.fillStyle = 'rgba(255,226,170,.48)';
+    c.fillText('鼠标追光', W * 0.60, H * 0.50);
+    c.font = `700 ${kaiSize(0.072)}px KaiTi, STKaiti, "Kaiti SC", serif`;
+    c.fillStyle = 'rgba(170,245,255,.4)';
+    c.fillText('透明玻璃', W * 0.53, H * 0.745);
+    c.font = `600 ${Math.max(8.5, W * 0.019)}px ui-monospace, Consolas, monospace`;
+    c.fillStyle = 'rgba(255,255,255,.32)';
+    c.textAlign = 'left';
+    c.fillText('GLASS · OPTICS', W * 0.325, H * 0.145);
+    c.fillText('POINTER LIGHT', W * 0.565, H * 0.868);
+    c.restore();
+
+    // 台面标尺（底部）
+    c.strokeStyle = 'rgba(150,225,240,.3)'; c.lineWidth = 1;
+    const ry = H - 16;
+    c.beginPath(); c.moveTo(12, ry); c.lineTo(W - 12, ry); c.stroke();
+    for (let x = 14, i = 0; x < W - 14; x += 7, i++) {
+      c.beginPath(); c.moveTo(x, ry); c.lineTo(x, ry - (i % 5 === 0 ? 6 : 3)); c.stroke();
+    }
+    // 四角对位标记
+    c.strokeStyle = 'rgba(150,225,240,.42)'; c.lineWidth = 1.2;
+    const m = 9, L = 12;
+    [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, dx, dy]) => {
+      c.beginPath(); c.moveTo(x + dx * L, y); c.lineTo(x, y); c.lineTo(x, y + dy * L); c.stroke();
+    });
+    // 台面铭文
+    c.font = '600 9.5px ui-monospace, Consolas, monospace';
+    c.fillStyle = 'rgba(150,225,240,.55)';
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillText('OPTICAL BENCH / OB-05', 16, 22);
+    c.textAlign = 'right';
+    c.fillText('LENS · ROUNDED', W - 16, 22);
+    c.textAlign = 'left';
+    c.fillStyle = 'rgba(150,225,240,.42)';
+    c.fillText('FIG.01 · 圆角折射与鼠标追光', 16, H - 24);
+  }
+
+  function layout() {
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width < 40 || rect.height < 40) return;
+    W = Math.round(rect.width); H = Math.round(rect.height);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(W * DPR), ph = Math.round(H * DPR);
+    for (const cnv of [cv, base, frame]) { cnv.width = pw; cnv.height = ph; }
+    const narrow = W < 520;
+    const slabW = W * (narrow ? 0.42 : 0.40);
+    const slabH = H * 0.76;
+    const slab = { x: W * 0.5 - slabW / 2 + W * 0.02, y: H * 0.5 - slabH / 2, w: slabW, h: slabH, r: Math.min(slabW * 0.2, 46, H * 0.132) };
+    geom = {
+      slab,
+      src: { x: W * 0.075 + (narrow ? 5 : 10), y: H * 0.52 },
+      det: { x: W * 0.945 - (narrow ? 3 : 8), top: H * 0.14, bot: H * 0.86, w: 9 },
+      zoom: 1.085,
+      ringW: clampN(slab.r * 0.62, 12, 26),
+    };
+    if (!aimInit) { aim.x = slab.x + slab.w * 0.56; aim.y = slab.y + slab.h * 0.42; aimInit = true; }
+    aim.x = clampN(aim.x, 0, W); aim.y = clampN(aim.y, 0, H);
+    buildBase();
+  }
+
+  function stillNow() { return REDUCED.matches || motionVal() < 0.05; }
+  function shouldAnimate() { return !stillNow() && vis && onScreen && !!geom; }
+
+  function requestDraw() { if (!raf && geom) raf = requestAnimationFrame(loop); }
+  function loop(now) {
+    raf = 0;
+    if (vis && onScreen) draw(now);
+    if (shouldAnimate()) requestDraw();
+  }
+
+  function zoomDraw(img, rect, zoom, cx, cy) {
+    const sw = rect.w / zoom, sh = rect.h / zoom;
+    let sx = cx - (cx - rect.x) / zoom, sy = cy - (cy - rect.y) / zoom;
+    sx = clampN(sx, 0, Math.max(0, W - sw)); sy = clampN(sy, 0, Math.max(0, H - sh));
+    const SX = Math.round(sx * DPR), SY = Math.round(sy * DPR);
+    const SW = Math.max(1, Math.min(img.width - SX, Math.round(sw * DPR))), SH = Math.max(1, Math.min(img.height - SY, Math.round(sh * DPR)));
+    ctx.drawImage(img, SX, SY, SW, SH, rect.x, rect.y, rect.w, rect.h);
+  }
+
+  function ray(a, b, rgb, glowW, coreW, alpha) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = `rgba(${rgb},${0.2 * alpha})`; ctx.lineWidth = glowW; ctx.stroke();
+    ctx.strokeStyle = `rgba(${rgb},${0.55 * alpha})`; ctx.lineWidth = Math.max(1.8, glowW * 0.42); ctx.stroke();
+    ctx.strokeStyle = `rgba(${rgb},${0.95 * alpha})`; ctx.lineWidth = coreW; ctx.stroke();
+    ctx.restore();
+  }
+
+  function makePath(pts) {
+    const lens = [0]; let total = 0;
+    for (let i = 1; i < pts.length; i++) { total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); lens.push(total); }
+    return {
+      pts, total,
+      at(f) {
+        const d = (((f % 1) + 1) % 1) * total;
+        let i = 1;
+        while (i < lens.length - 1 && lens[i] < d) i++;
+        const seg = (lens[i] - lens[i - 1]) || 1, k = (d - lens[i - 1]) / seg;
+        const a = pts[i - 1], b = pts[i];
+        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, i };
+      },
+    };
+  }
+
+  function draw(now) {
+    if (!geom) return;
+    const dt = clampN((now - lastT) / 1000 || 0.016, 0.001, 0.05);
+    lastT = now;
+    const m = Math.max(0, motionVal());
+    const still = stillNow();
+    const s = geom.slab, src = geom.src, det = geom.det;
+    const cy = s.y + s.h * 0.5;
+
+    // 目标光点：指针优先，否则自动巡游（静止模式下固定在玻璃内）
+    const follow = hovering || now < activeUntil;
+    if (!(follow && hasPointer)) {
+      if (still) { aim.x += ((s.x + s.w * 0.56) - aim.x) * 0.6; aim.y += ((s.y + s.h * 0.42) - aim.y) * 0.6; }
+      else {
+        const tm = ((now - t0) / 1000) * m;
+        const tx = s.x + s.w * (0.5 + Math.cos(tm * 0.55) * 0.34);
+        const ty = s.y + s.h * (0.46 + Math.sin(tm * 0.8) * 0.24);
+        const k = 1 - Math.exp(-dt * 2.2);
+        aim.x += (tx - aim.x) * k; aim.y += (ty - aim.y) * k;
+      }
+    } else if (!still) {
+      const k = 1 - Math.exp(-dt * 9);
+      aim.x += ((aim.tx != null ? aim.tx : aim.x) - aim.x) * k;
+      aim.y += ((aim.ty != null ? aim.ty : aim.y) - aim.y) * k;
+    } else if (aim.tx != null) { aim.x += (aim.tx - aim.x) * 0.85; aim.y += (aim.ty - aim.y) * 0.85; }
+    aim.x = clampN(aim.x, 0, W); aim.y = clampN(aim.y, 0, H);
+    if (shouldAnimate()) phase += dt * m;
+
+    const ax = aim.x, ay = aim.y;
+    const inSlab = ax > s.x - 4 && ax < s.x + s.w + 4 && ay > s.y - 4 && ay < s.y + s.h + 4;
+    const refract = S.refract;
+
+    // ── 1. frame = base + 动态光斑（指针/灯的光会被玻璃折射） ──
+    fctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.clearRect(0, 0, frame.width, frame.height);
+    fctx.drawImage(base, 0, 0);
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.save();
+    fctx.globalCompositeOperation = 'lighter';
+    glowRadial(fctx, ax, ay, Math.max(96, W * 0.27), '255,214,150', 0.5);
+    glowRadial(fctx, ax + 13, ay + 9, Math.max(70, W * 0.2), '90,235,255', 0.3);
+    // 呼吸光圈
+    if (!still) {
+      const pr = 26 + ((phase * 26) % 60);
+      fctx.strokeStyle = `rgba(143,247,230,${(0.22 * (1 - ((phase * 26) % 60) / 60)).toFixed(3)})`;
+      fctx.lineWidth = 1.2;
+      fctx.beginPath(); fctx.arc(ax, ay, pr, 0, TAU); fctx.stroke();
+    }
+    fctx.restore();
+
+    // ── 2. 主画布 ──
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(frame, 0, 0, frame.width, frame.height, 0, 0, W, H);
+
+    // 光路几何
+    const ayRel = clampN((ay - cy) / (s.h * 0.5), -1, 1);
+    const P1 = { x: s.x, y: cy + ayRel * s.h * 0.17 };
+    const F = { x: s.x + s.w * 0.5, y: cy + ayRel * s.h * 0.235 };
+    const P2 = { x: s.x + s.w, y: cy + ayRel * s.h * (refract ? 0.2 : 0.17) + (still ? 0 : Math.sin(phase * 0.8) * s.h * 0.012) };
+    const detMainY = clampN(P2.y + ayRel * s.h * (refract ? 0.24 : 0.04), det.top + 16, det.bot - 16);
+
+    // ── 3. 玻璃本体 ──
+    ctx.save();
+    rrStart(ctx, s.x, s.y, s.w, s.h, s.r);
+    ctx.clip();
+    if (refract) {
+      zoomDraw(frame, s, geom.zoom, s.x + s.w * 0.5, s.y + s.h * 0.5);
+      // 指针处的局部放大透镜
+      if (inSlab) {
+        const lr = clampN(s.w * 0.24, 40, 76);
+        const lx = clampN(ax, s.x + lr * 0.55, s.x + s.w - lr * 0.55);
+        const ly = clampN(ay, s.y + lr * 0.55, s.y + s.h - lr * 0.55);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(clampN(ax, s.x + lr, s.x + s.w - lr), clampN(ay, s.y + lr, s.y + s.h - lr), lr, 0, TAU); ctx.clip();
+        zoomDraw(frame, s, geom.zoom * 1.15, lx, ly);
+        ctx.restore();
+      }
+      // 圆角边缘折射：四圈由外到内逐渐放大的“压缩环”，把玻璃外的光拉进边缘
+      const B = 4, bw = geom.ringW / B;
+      for (let i = 0; i < B; i++) {
+        const ox = s.x + i * bw, oy = s.y + i * bw, ow = s.w - 2 * i * bw, oh = s.h - 2 * i * bw, orr = Math.max(2, s.r - i * bw);
+        const ix = ox + bw, iy = oy + bw, iw = Math.max(2, ow - 2 * bw), ih = Math.max(2, oh - 2 * bw), irr = Math.max(1, orr - bw);
+        ctx.save();
+        ctx.beginPath(); rrSub(ctx, ox, oy, ow, oh, orr); rrSub(ctx, ix, iy, iw, ih, irr);
+        ctx.clip('evenodd');
+        zoomDraw(frame, s, 0.80 + i * 0.055, s.x + s.w * 0.5, s.y + s.h * 0.5);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = i === 0 ? 'rgba(70,230,255,.14)' : i === 1 ? 'rgba(255,191,85,.11)' : i === 2 ? 'rgba(255,255,255,.05)' : 'rgba(143,247,230,.04)';
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.restore();
+      }
+    } else {
+      // 关闭折射：平面取景，不再弯折
+      ctx.drawImage(frame, 0, 0, frame.width, frame.height, 0, 0, W, H);
+    }
+    // 卡片底色（PR #505 关掉的那一层）
+    if (S.fill) {
+      const fg = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h);
+      fg.addColorStop(0, 'rgba(13,44,56,.60)');
+      fg.addColorStop(0.55, 'rgba(8,28,38,.55)');
+      fg.addColorStop(1, 'rgba(12,34,40,.63)');
+      ctx.fillStyle = fg; ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const sh = ctx.createLinearGradient(s.x, s.y, s.x + s.w * 0.72, s.y + s.h * 0.72);
+      sh.addColorStop(0, 'rgba(255,255,255,.11)'); sh.addColorStop(0.28, 'rgba(255,255,255,.02)'); sh.addColorStop(0.56, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sh; ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.restore();
+    }
+    // 玻璃表面的指针光斑（边缘略微溢光）
+    if (refract) {
+      const px = clampN(ax, s.x, s.x + s.w), py = clampN(ay, s.y, s.y + s.h);
+      const near = inSlab ? 1 : 0.42;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glowRadial(ctx, px, py, clampN(s.w * 0.34, 58, 128), '255,232,190', 0.42 * near);
+      glowRadial(ctx, px, py, clampN(s.w * 0.22, 40, 86), '255,191,85', 0.28 * near);
+      glowRadial(ctx, px + 11, py + 13, clampN(s.w * 0.2, 36, 80), '110,238,255', 0.24 * near);
+      ctx.restore();
+    }
+    // 玻璃内侧暗角，让边缘更立体
+    ctx.save();
+    const vg = ctx.createRadialGradient(s.x + s.w * 0.5, s.y + s.h * 0.46, Math.min(s.w, s.h) * 0.2, s.x + s.w * 0.5, s.y + s.h * 0.5, Math.max(s.w, s.h) * 0.72);
+    vg.addColorStop(0, 'rgba(3,10,14,0)'); vg.addColorStop(1, 'rgba(3,10,14,.36)');
+    ctx.fillStyle = vg; ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.restore();
+
+    // ── 4. 玻璃内部光路（裁剪在玻璃内） ──
+    ctx.save();
+    rrStart(ctx, s.x, s.y, s.w, s.h, s.r); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (refract) {
+      const strands = [[-1, '70,230,255'], [0, '255,243,214'], [1, '255,191,85']];
+      for (const [k, col] of strands) {
+        const off = k * s.h * 0.014;
+        const fx = F.x, fy = F.y + off * 0.65, ex = s.x + s.w, ey = P2.y + off;
+        ctx.strokeStyle = `rgba(${col},.14)`; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(P1.x, P1.y); ctx.lineTo(fx, fy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = `rgba(${col},.9)`; ctx.lineWidth = k === 0 ? 2 : 1.5;
+        ctx.beginPath(); ctx.moveTo(P1.x, P1.y); ctx.lineTo(fx, fy); ctx.lineTo(ex, ey); ctx.stroke();
+      }
+      // 焦点
+      glowRadial(ctx, F.x, F.y, 30, '255,246,225', 0.85);
+      glowRadial(ctx, F.x, F.y, 16, '255,200,110', 0.6);
+    } else {
+      ctx.strokeStyle = 'rgba(255,220,160,.16)'; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(P1.x, P1.y); ctx.lineTo(P2.x, P2.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,246,225,.92)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(P1.x, P1.y); ctx.lineTo(P2.x, P2.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // ── 5. 玻璃边缘：高光棱线与四角色散弧 ──
+    ctx.save();
+    if (refract) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(70,230,255,.12)'; ctx.lineWidth = 7; ctx.filter = 'blur(5px)';
+      rrStart(ctx, s.x, s.y, s.w, s.h, s.r); ctx.stroke();
+      ctx.restore();
+    }
+    let rim;
+    if (typeof ctx.createConicGradient === 'function' && refract) {
+      rim = ctx.createConicGradient(-Math.PI * 0.72, s.x + s.w / 2, s.y + s.h / 2);
+      rim.addColorStop(0, 'rgba(255,196,106,.95)');
+      rim.addColorStop(0.22, 'rgba(255,243,214,.55)');
+      rim.addColorStop(0.46, 'rgba(143,247,230,.55)');
+      rim.addColorStop(0.68, 'rgba(70,230,255,.95)');
+      rim.addColorStop(0.86, 'rgba(150,205,255,.45)');
+      rim.addColorStop(1, 'rgba(255,196,106,.95)');
+    } else {
+      rim = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h);
+      if (refract) { rim.addColorStop(0, 'rgba(255,196,106,.9)'); rim.addColorStop(0.5, 'rgba(255,243,214,.7)'); rim.addColorStop(1, 'rgba(70,230,255,.9)'); }
+      else { rim.addColorStop(0, 'rgba(170,210,220,.6)'); rim.addColorStop(1, 'rgba(120,170,185,.45)'); }
+    }
+    rrStart(ctx, s.x, s.y, s.w, s.h, s.r);
+    ctx.lineWidth = refract ? 2 : 1.3; ctx.strokeStyle = rim; ctx.stroke();
+    rrStart(ctx, s.x + 1.6, s.y + 1.6, s.w - 3.2, s.h - 3.2, Math.max(1, s.r - 1.6));
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.stroke();
+    if (refract) {
+      // 四角弧：左进光暖、右出光冷，像色散镶在圆角上
+      const arcs = [
+        [s.x + s.r, s.y + s.r, Math.PI, Math.PI * 1.5, '#ffc46a'],
+        [s.x + s.w - s.r, s.y + s.r, Math.PI * 1.5, Math.PI * 2, '#9ff7e8'],
+        [s.x + s.w - s.r, s.y + s.h - s.r, 0, Math.PI * 0.5, '#46e6ff'],
+        [s.x + s.r, s.y + s.h - s.r, Math.PI * 0.5, Math.PI, '#ffb055'],
+      ];
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
+      for (const [cx, cy2, a0, a1, col] of arcs) {
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.82;
+        ctx.beginPath(); ctx.arc(cx, cy2, s.r, a0 + 0.14, a1 - 0.14); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // ── 6. 出射光：色散扇面 + 探测器 ──
+    const hits = [];
+    if (refract) {
+      const spread = clampN(s.h * 0.115, 20, 40);
+      const rays = [
+        [-1, '70,230,255', 1.2, 8, 0.34],
+        [-0.5, '143,247,238', 1.2, 8, 0.34],
+        [0, '255,232,170', 1.7, 11, 0.55],
+        [0.5, '255,196,106', 1.2, 8, 0.34],
+        [1, '255,150,74', 1.2, 8, 0.34],
+      ];
+      for (const [o, rgb, cw, gw, al] of rays) {
+        const from = { x: s.x + s.w, y: P2.y + o * s.h * 0.012 };
+        const to = { x: det.x, y: clampN(detMainY + o * spread, det.top + 10, det.bot - 10) };
+        ray(from, to, rgb, gw, cw, al);
+        hits.push({ y: to.y, rgb, r: o === 0 ? 3.2 : 2.2 });
+      }
+    } else {
+      const to = { x: det.x, y: detMainY };
+      ray({ x: s.x + s.w, y: P2.y }, to, '255,210,140', 11, 1.7, 0.55);
+      hits.push({ y: to.y, rgb: '255,210,140', r: 3 });
+    }
+
+    // 光子在光路上行进
+    if (!still) {
+      const pts = refract ? [{ x: src.x, y: src.y }, P1, F, P2, { x: det.x, y: detMainY }] : [{ x: src.x, y: src.y }, P1, P2, { x: det.x, y: detMainY }];
+      const path = makePath(pts);
+      const cols = refract ? ['255,200,110', '255,220,160', '255,246,225', '120,240,255', '255,205,120'] : ['255,200,110', '255,230,180', '255,210,140'];
+      const N = 9;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < N; j++) {
+        const f = (phase * 0.17 + j / N) % 1;
+        const p = path.at(f);
+        const rgb = cols[Math.min(cols.length - 1, Math.max(0, p.i - 1))];
+        glowRadial(ctx, p.x, p.y, 7, rgb, 0.5);
+        ctx.fillStyle = 'rgba(255,252,240,.95)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 探测器（竖条 + 刻度 + 光斑）
+    ctx.save();
+    rrStart(ctx, det.x - det.w / 2, det.top, det.w, det.bot - det.top, 5);
+    ctx.fillStyle = 'rgba(8,24,32,.86)'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(150,225,240,.42)'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,225,240,.3)'; ctx.lineWidth = 1;
+    for (let y = det.top + 6, i = 0; y < det.bot - 4; y += 7, i++) {
+      const L = i % 5 === 0 ? 7 : 4;
+      ctx.beginPath(); ctx.moveTo(det.x + det.w / 2 + 1, y); ctx.lineTo(det.x + det.w / 2 + 1 + L, y); ctx.stroke();
+    }
+    ctx.font = '600 9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = 'rgba(150,225,240,.6)'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('DET', det.x + det.w / 2 + 3, det.top - 8);
+    for (const h of hits) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glowRadial(ctx, det.x, h.y, h.r * 5, h.rgb, 0.95);
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(det.x, h.y, h.r * 0.62, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // ── 7. 入射光束 + 光源 + 反射 ──
+    // 玻璃前表面一次微弱反射
+    ray({ x: P1.x, y: P1.y }, { x: P1.x - (P1.x - src.x) * 0.34, y: P1.y - (P1.y - src.y) * 0.34 }, '255,200,120', 8, 1, 0.18);
+    // 入射主光束
+    ray(src, P1, '255,200,110', 13, 1.9, 0.62);
+    // 光源
+    ctx.save();
+    glowRadial(ctx, src.x, src.y, 46, '255,190,90', 0.65);
+    glowRadial(ctx, src.x, src.y, 18, '255,240,210', 0.9);
+    ctx.strokeStyle = 'rgba(255,228,180,.9)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(src.x, src.y, 9, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#fff6e2';
+    ctx.beginPath(); ctx.arc(src.x, src.y, 3.6, 0, TAU); ctx.fill();
+    ctx.font = '600 9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = 'rgba(150,225,240,.6)'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('LAMP', src.x, src.y + 26);
+    ctx.restore();
+
+    // 指针瞄准环（悬停时）
+    if (follow && hovering) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,240,214,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(ax, ay, 11, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax - 17, ay); ctx.lineTo(ax - 11, ay); ctx.moveTo(ax + 11, ay); ctx.lineTo(ax + 17, ay);
+      ctx.moveTo(ax, ay - 17); ctx.lineTo(ax, ay - 11); ctx.moveTo(ax, ay + 11); ctx.lineTo(ax, ay + 17);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ── 指针 / 尺寸 / 可见性 ──
+  function updatePointerFromEvent(e) {
+    const r = cv.getBoundingClientRect();
+    const x = clampN(e.clientX - r.left, 0, r.width), y = clampN(e.clientY - r.top, 0, r.height);
+    hasPointer = true;
+    aim.tx = x * (W / (r.width || 1)); aim.ty = y * (H / (r.height || 1));
+    activeUntil = performance.now() + 2600;
+    requestDraw();
+  }
+  wrap.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovering = true; });
+  wrap.addEventListener('pointermove', (e) => { updatePointerFromEvent(e); if (e.pointerType === 'mouse') hovering = true; }, { passive: true });
+  wrap.addEventListener('pointerdown', (e) => { updatePointerFromEvent(e); }, { passive: true });
+  wrap.addEventListener('pointerleave', () => { hovering = false; });
+  wrap.addEventListener('pointercancel', () => { hovering = false; });
+  wrap.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') activeUntil = performance.now(); });
+
+  if ('ResizeObserver' in window) {
+    let rf = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(rf); rf = requestAnimationFrame(() => { layout(); requestDraw(); }); }).observe(wrap);
+  } else {
+    window.addEventListener('resize', () => { layout(); requestDraw(); });
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => { es.forEach((en) => { onScreen = en.isIntersecting; if (onScreen) requestDraw(); }); }, { threshold: 0.02 }).observe(wrap);
+  }
+  document.addEventListener('visibilitychange', () => { vis = !document.hidden; if (vis) requestDraw(); });
+  if (REDUCED.addEventListener) REDUCED.addEventListener('change', () => { if (REDUCED.matches) requestDraw(); });
+  window.addEventListener('resize', () => { layout(); requestDraw(); });
+
+  layout();
+  requestDraw();
+  return { requestDraw, relayout() { layout(); requestDraw(); } };
+}
+
+/* ══════════ 启动 / 错误状态 ══════════ */
+function showBoot() {
+  const b = $('#boot'), e = $('#bootErr');
+  if (b) { b.hidden = false; b.classList.remove('done'); }
+  if (e) e.hidden = true;
+}
+function hideBoot() {
+  const b = $('#boot');
+  if (!b) return;
+  b.classList.add('done');
+  window.setTimeout(() => { b.hidden = true; }, Math.max(80, 560 * (motionVal() || 1)));
+}
+function showError(err) {
+  const b = $('#boot'), e = $('#bootErr'), msg = $('#errMsg');
+  if (b) { b.classList.add('done'); b.hidden = true; }
+  if (msg) msg.textContent = `读取贡献者数据失败（${(err && err.message) || '网络错误'}）。请确认正在通过静态服务器访问站点，或点击下方按钮重试。`;
+  if (e) e.hidden = false;
+}
+
+async function loadAll() {
+  const [dRes, cRes] = await Promise.allSettled([
+    fetch('../assets/data/yuansu1145-qq.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+    fetch('../assets/data/contributors.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  if (dRes.status !== 'fulfilled') throw (dRes.reason || new Error('数据读取失败'));
+  let rank = null, total = null;
+  if (cRes.status === 'fulfilled' && cRes.value && Array.isArray(cRes.value.contributors)) {
+    const arr = cRes.value.contributors;
+    const i = arr.findIndex((x) => x && x.login === dRes.value.login);
+    if (i >= 0) { rank = i + 1; total = arr.length; }
+  }
+  return { d: dRes.value, rank, total };
+}
+
+function renderAll(d, rank, total) {
+  renderHero(d, rank, total);
+  renderPath(d);
+  renderSpectrum(d);
+  renderRhythm(d);
+  renderWorks(d);
+  renderLog(d);
+  setupReveal();
+}
+
+async function boot() {
+  showBoot();
+  const started = performance.now();
+  try {
+    const { d, rank, total } = await loadAll();
+    data = d;
+    renderAll(d, rank, total);
+    if (!booted) {
+      booted = true;
+      initSwitches();
+      opticsCtl = initOptics();
+      setupLensLights();
+    } else if (opticsCtl) {
+      opticsCtl.relayout();
+    }
+    syncSwitches('');
+    // 给开场留一点仪式感，但不超过 480ms
+    const wait = Math.max(0, 460 - (performance.now() - started));
+    await new Promise((res) => setTimeout(res, isStill() ? 0 : wait));
+    hideBoot();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+const retry = $('#retryBtn');
+if (retry) retry.addEventListener('click', () => { boot(); });
+boot();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/yuansu1145-qq/index.html" aria-label="打开 yuansu1145-qq 的全息闪卡" title="打开 yuansu1145-qq 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

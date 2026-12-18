@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定海针 · ShamSky88 · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="定海针：ShamSky88 把玻璃输入卡片的模糊改由 ::before 承载，让 fixed 后代重新钉回视口。滚动、拖动，看一枚针钉住漂浮的玻璃。">
+<link rel="icon" href="../assets/icon.png">
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  --site-bg:#04191e; --site-fg:#eaf7f4; --site-accent:#7df3dc; --site-on-accent:#032227;
+  --site-surface:#0a2d35; --site-muted:#8fb6b3; --site-border:rgba(184,238,229,.2);
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+  --site-radius:18px; --site-space:1; --site-type:1; --site-motion:1;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',ui-monospace,monospace;
+  --hand:'HandScript','KaiTi','STKaiti','Segoe Script','Bradley Hand',cursive;
+  --warn:#ffb27a; --line:rgba(184,238,229,.14); --ink-soft:rgba(234,247,244,.86);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;overflow-x:clip;background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:calc(17px * var(--site-type,1));line-height:1.75;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 55% at 78% 0%,rgba(24,96,106,.42),transparent 62%),radial-gradient(70% 50% at 0% 100%,rgba(10,64,72,.5),transparent 66%),linear-gradient(180deg,#04191e 0%,#03151a 100%)}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+img{max-width:100%;display:block}
+a{color:inherit}
+code{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
+.skip{position:fixed;left:14px;top:-60px;z-index:90;padding:10px 16px;border-radius:999px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top calc(180ms * var(--site-motion,1)) ease}
+.skip:focus{top:12px}
+.ic{font:500 .87em/1.2 var(--mono);padding:1px 6px;border-radius:6px;background:rgba(125,243,220,.1);border:1px solid rgba(125,243,220,.18);color:var(--site-accent);white-space:nowrap;overflow-wrap:normal}
+
+/* ── 顶栏 ── */
+.topbar{position:fixed;inset:0 0 auto 0;z-index:70;height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(14px,3vw,34px);background:rgba(4,25,30,.84);border-bottom:1px solid var(--site-border);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.top-left,.top-right{display:flex;align-items:center;gap:12px;min-width:0}
+.back{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid var(--site-border);background:rgba(10,45,53,.66);color:var(--site-fg);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color calc(200ms * var(--site-motion,1)) ease,background calc(200ms * var(--site-motion,1)) ease,transform calc(200ms * var(--site-motion,1)) ease}
+.back:hover{border-color:var(--site-accent);background:rgba(125,243,220,.1);transform:translateX(-2px)}
+.top-sep{width:1px;height:18px;background:var(--site-border)}
+.top-name{font:500 11px/1 var(--mono);letter-spacing:.2em;color:var(--site-muted);white-space:nowrap}
+.top-name i{font-style:normal;color:var(--site-accent)}
+.top-ico{width:26px;height:26px;border-radius:8px;border:1px solid var(--site-border);object-fit:contain;background:rgba(10,45,53,.7);flex:none}
+.loadnote{font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--site-accent);white-space:nowrap}
+.loadnote[hidden]{display:none}
+.loadbar{position:fixed;left:0;right:0;top:62px;height:2px;z-index:71;overflow:hidden;pointer-events:none;transition:opacity calc(320ms * var(--site-motion,1)) ease}
+.loadbar i{display:block;width:38%;height:100%;background:linear-gradient(90deg,transparent,var(--site-accent),transparent);animation:loadSweep 1.1s linear infinite}
+body:not(.is-loading) .loadbar{opacity:0}
+@keyframes loadSweep{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+
+/* ── 骨架布局 ── */
+.layout{max-width:1440px;margin:0 auto;padding:calc(92px * var(--site-space,1)) clamp(16px,3.4vw,48px) calc(34px * var(--site-space,1));display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);grid-template-areas:"intro instrument" "beats instrument" "foot foot";column-gap:clamp(26px,4vw,64px);align-items:start}
+.intro{grid-area:intro;min-width:0}
+.instrument{grid-area:instrument;min-width:0;position:sticky;top:84px;display:flex;flex-direction:column;gap:calc(13px * var(--site-space,1))}
+.beats{grid-area:beats;min-width:0}
+.error-banner{max-width:1360px;margin:84px auto 0;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border:1px solid rgba(255,178,122,.5);border-radius:var(--site-radius);background:rgba(48,26,14,.6);color:#ffe7d2;font-size:16px}
+.error-banner[hidden]{display:none}
+.error-banner strong{color:var(--warn)}
+.error-banner a{color:var(--site-accent);font-weight:600}
+.error-banner .retry{appearance:none;margin-left:auto;padding:8px 16px;border-radius:999px;border:1px solid var(--site-accent);background:transparent;color:var(--site-accent);font:600 14px/1 var(--site-font);cursor:pointer}
+
+/* ── 左栏：开场 ── */
+.kicker-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 11.5px/1.6 var(--mono);letter-spacing:.2em;color:var(--site-muted);text-transform:uppercase}
+.k-main{color:var(--site-muted)}
+.k-sep{color:var(--site-border)}
+.k-no{color:var(--site-accent);letter-spacing:.16em}
+.title{display:flex;align-items:baseline;gap:.02em;margin-top:calc(14px * var(--site-space,1));font-family:var(--kai);font-weight:700;font-size:calc(clamp(84px,9.6vw,146px) * var(--site-type,1));line-height:.96;letter-spacing:.03em;color:var(--site-fg);text-shadow:0 0 46px rgba(125,243,220,.18),0 2px 0 rgba(2,14,17,.5)}
+.title .t-ch{display:inline-block;animation:tRise .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 90ms * var(--site-motion,1))}
+.title .t-accent{color:var(--site-accent);text-shadow:0 0 30px rgba(125,243,220,.55),0 0 80px rgba(125,243,220,.28)}
+@keyframes tRise{from{opacity:0;transform:translateY(26px) scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.hand-line{margin:calc(12px * var(--site-space,1)) 0 0 4px;font-family:var(--hand);font-weight:700;font-size:calc(clamp(29px,3.2vw,46px) * var(--site-type,1));line-height:1.2;color:var(--site-accent);text-shadow:0 0 24px rgba(125,243,220,.35)}
+.hand-line .hand-in{display:inline-block;transform:rotate(-2.4deg);transform-origin:left center}
+.lede{margin-top:calc(24px * var(--site-space,1));max-width:56ch;font-size:calc(17.5px * var(--site-type,1));line-height:1.86;color:var(--ink-soft)}
+.who{display:flex;align-items:center;gap:13px;margin-top:calc(22px * var(--site-space,1))}
+.who-av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(125,243,220,.5);background:radial-gradient(circle at 35% 30%,#15505c,#062028);box-shadow:0 0 0 3px rgba(125,243,220,.1),0 8px 20px -8px rgba(0,8,11,.8)}
+.who-txt{display:flex;flex-direction:column;min-width:0}
+.who-name{font-family:var(--kai);font-size:calc(23px * var(--site-type,1));font-weight:700;line-height:1.3;letter-spacing:.02em}
+.who-meta{font:500 12px/1.5 var(--mono);color:var(--site-muted);letter-spacing:.03em}
+.stats{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:calc(24px * var(--site-space,1));border-top:1px solid var(--site-border);border-bottom:1px solid var(--site-border)}
+.stat{padding:calc(13px * var(--site-space,1)) 12px calc(12px * var(--site-space,1));border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:block;font:700 calc(31px * var(--site-type,1))/1.05 var(--mono);font-variant-numeric:tabular-nums;color:var(--site-accent);letter-spacing:-.02em;text-shadow:0 0 22px rgba(125,243,220,.3)}
+.stat span{display:block;margin-top:4px;font-size:12.5px;color:var(--site-muted);letter-spacing:.06em;white-space:nowrap}
+.is-loading .num,.is-loading [data-n]{opacity:.45;animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.9}}
+
+/* ── 右栏：视口仪器 ── */
+.viewport{position:relative;isolation:isolate;overflow:hidden;height:clamp(430px,calc(100vh - 238px),668px);border-radius:calc(var(--site-radius) * 1.5);border:1px solid var(--site-border);background:#051c22;box-shadow:0 36px 84px -30px rgba(0,8,11,.9),0 0 0 1px rgba(230,252,248,.04),inset 0 1px 0 rgba(230,252,248,.16);transform:translateZ(0);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;outline:none;--card-x:150px;--card-y:280px;--pin-x:50%;--sea-x:0;--sea-y:0;--pan-x:0;--pan-y:0}
+.viewport.is-dragging{cursor:grabbing}
+.viewport:focus-visible{box-shadow:0 0 0 2px var(--site-bg),0 0 0 4px var(--site-accent),0 36px 84px -30px rgba(0,8,11,.9)}
+.sea{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sea-base{position:absolute;inset:-6%;background:radial-gradient(85% 58% at 50% 6%,rgba(125,243,220,.18),transparent 62%),radial-gradient(70% 52% at 86% 94%,rgba(38,126,138,.4),transparent 70%),linear-gradient(180deg,#0c3842 0%,#072730 46%,#031318 100%)}
+.rays{position:absolute;inset:-12% -16%;background:conic-gradient(from 166deg at 52% -6%,transparent 0deg,rgba(196,250,240,.14) 7deg,transparent 14deg,rgba(196,250,240,.04) 18deg,transparent 22deg,rgba(196,250,240,.1) 29deg,transparent 36deg,rgba(196,250,240,.05) 42deg,transparent 48deg,rgba(196,250,240,.11) 55deg,transparent 62deg);filter:blur(10px);opacity:.85;transform:translate3d(calc(var(--sea-x) * .16px),calc(var(--sea-y) * .18px),0);animation:rayBreath 9s ease-in-out infinite alternate}
+@keyframes rayBreath{from{opacity:.62}to{opacity:.95}}
+.glow{position:absolute;inset:0;background:radial-gradient(circle at var(--pin-x) calc(var(--card-y) + 92px),rgba(125,243,220,.24),transparent 46%)}
+.contours{position:absolute;left:-14%;top:-14%;width:128%;height:128%;color:rgba(212,246,240,.2);transform:translate3d(calc((var(--sea-x) + var(--pan-x)) * .42px),calc((var(--sea-y) + var(--pan-y)) * .42px),0)}
+.contours .cline{fill:none;stroke:currentColor;stroke-width:1}
+.contours .cdot{fill:none;stroke:rgba(125,243,220,.42);stroke-width:1.3;stroke-dasharray:1 7;stroke-linecap:round}
+.ghost{position:absolute;right:3%;bottom:5%;z-index:1;font:800 clamp(92px,13vw,168px)/1 var(--mono);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px rgba(190,240,232,.13);transform:translate3d(calc((var(--sea-x) + var(--pan-x)) * .26px),calc((var(--sea-y) + var(--pan-y)) * .26px),0);pointer-events:none}
+.bubbles{position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;opacity:.85}
+.swell{position:absolute;left:-8%;bottom:-2px;width:116%;height:23%;z-index:2;opacity:.92;transform:translate3d(calc((var(--sea-x) + var(--pan-x)) * .85px),0,0)}
+.gauge{position:absolute;left:14px;top:74px;bottom:62px;width:28px;z-index:3;pointer-events:none;border-left:1px solid rgba(190,240,232,.26);background:repeating-linear-gradient(to bottom,rgba(190,240,232,.34) 0 1px,transparent 1px 22px) 0 0/7px 100% no-repeat}
+.gauge span{position:absolute;left:10px;font:500 9.5px/1 var(--mono);letter-spacing:.04em;color:rgba(190,240,232,.55);white-space:nowrap}
+.g-0{top:-4px}.g-5{top:calc(50% - 5px)}.g-10{bottom:-4px}.gauge .g-u{left:10px;top:-20px;letter-spacing:.16em}
+.vp-hud{position:absolute;inset:0 0 auto 0;z-index:7;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:14px 15px 0;pointer-events:none}
+.vp-tag{display:inline-flex;align-items:center;gap:7px;font:500 10.5px/1 var(--mono);letter-spacing:.16em;color:rgba(234,247,244,.82);text-shadow:0 1px 6px rgba(0,8,11,.8);padding:4px 0;margin-left:30px}
+.vp-sq{width:6px;height:6px;transform:rotate(45deg);background:var(--site-accent);box-shadow:0 0 9px rgba(125,243,220,.8);flex:none}
+.vp-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}
+.state-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;border:1px solid rgba(125,243,220,.42);background:rgba(4,24,29,.56);background:color-mix(in srgb,var(--site-surface) 74%,transparent);font:600 10.5px/1 var(--mono);letter-spacing:.1em;color:var(--site-fg);white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:border-color calc(260ms * var(--site-motion,1)) ease,background calc(260ms * var(--site-motion,1)) ease}
+.chip-dot{width:6px;height:6px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 9px var(--site-accent);flex:none;transition:background calc(260ms * var(--site-motion,1)) ease,box-shadow calc(260ms * var(--site-motion,1)) ease}
+.readout{font:500 10.5px/1.4 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:rgba(212,242,237,.82);background:rgba(4,24,29,.44);padding:3px 7px;border-radius:7px;white-space:nowrap;transition:color calc(260ms * var(--site-motion,1)) ease}
+.pr-mark{position:absolute;left:15px;bottom:13px;z-index:7;font:500 9.5px/1 var(--mono);letter-spacing:.14em;color:rgba(190,240,232,.55);pointer-events:none;white-space:nowrap}
+[data-mode="before"] .state-chip{border-color:rgba(255,178,122,.55);background:rgba(34,22,12,.62)}
+[data-mode="before"] .chip-dot{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+[data-mode="before"] .readout{color:#ffd2ab}
+[data-mode="before"] .glow{background:radial-gradient(circle at 50% 46%,rgba(255,178,122,.15),transparent 46%)}
+
+/* ── 定海针 ── */
+.needle{position:absolute;left:var(--pin-x);top:0;width:0;height:calc(var(--card-y) + 10px);z-index:6;pointer-events:none;transform-origin:0 34px;transition:transform calc(560ms * var(--site-motion,1)) cubic-bezier(.2,.85,.25,1.15),height calc(560ms * var(--site-motion,1)) cubic-bezier(.2,.85,.25,1),opacity calc(300ms * var(--site-motion,1)) ease}
+.needle .orb{position:absolute;left:0;top:18px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,rgba(216,253,247,.96) 20%,rgba(125,243,220,.88) 48%,rgba(20,102,112,.96) 100%);box-shadow:0 0 0 1px rgba(226,252,247,.68),0 0 24px rgba(125,243,220,.62),0 8px 18px -6px rgba(0,8,11,.82),inset 0 -4px 8px rgba(3,34,39,.45);transition:box-shadow calc(400ms * var(--site-motion,1)) ease,filter calc(400ms * var(--site-motion,1)) ease}
+.needle .orb::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;border:1px solid rgba(3,34,39,.36);box-shadow:0 0 0 3px rgba(3,34,39,.1)}
+.needle .shaft{position:absolute;left:0;top:46px;bottom:26px;width:2px;margin-left:-1px;background:linear-gradient(180deg,rgba(226,252,247,.96),rgba(125,243,220,.86) 46%,rgba(125,243,220,.42) 90%,rgba(125,243,220,0));box-shadow:0 0 10px rgba(125,243,220,.45);transition:opacity calc(400ms * var(--site-motion,1)) ease}
+.needle .shaft::after{content:"";position:absolute;left:6px;top:4px;bottom:0;width:8px;background:repeating-linear-gradient(180deg,rgba(226,252,247,.5) 0 1px,transparent 1px 26px);opacity:.72}
+.needle .tip{position:absolute;left:-5px;bottom:-2px;width:10px;height:30px;background:linear-gradient(180deg,rgba(125,243,220,.95),#f2fffc);clip-path:polygon(50% 100%,8% 0,92% 0);filter:drop-shadow(0 0 7px rgba(125,243,220,.85));transition:opacity calc(400ms * var(--site-motion,1)) ease,filter calc(400ms * var(--site-motion,1)) ease}
+[data-mode="before"] .needle{transform:translateY(-34px) rotate(6.5deg);height:calc(var(--card-y) - 6px);opacity:.8}
+[data-mode="before"] .needle .orb{filter:saturate(.5) brightness(.84);box-shadow:0 0 0 1px rgba(226,252,247,.38),0 0 12px rgba(125,243,220,.22),0 8px 18px -6px rgba(0,8,11,.82)}
+[data-mode="before"] .needle .shaft{opacity:.5}
+[data-mode="before"] .needle .tip{filter:none;opacity:.55}
+
+/* ── 玻璃输入卡片 ── */
+.glass-card{position:absolute;left:var(--card-x);top:var(--card-y);width:min(74%,300px);z-index:4;padding:16px 16px 14px;border-radius:calc(var(--site-radius) * 1.05);border:1px solid transparent;color:var(--site-fg);cursor:grab;touch-action:pan-y}
+.glass-card::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;border:1px solid rgba(232,252,248,.55);background:linear-gradient(142deg,rgba(232,252,248,.24),rgba(170,232,223,.08) 46%,rgba(8,40,48,.28));-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(125,243,220,.16),0 26px 60px -18px rgba(0,9,12,.78);transition:opacity calc(240ms * var(--site-motion,1)) ease}
+.glass-card::after{content:"";position:absolute;inset:-1px;z-index:-2;border-radius:inherit;border:1px dashed rgba(125,243,220,.5);transform:translate(11px,12px);pointer-events:none;transition:opacity calc(240ms * var(--site-motion,1)) ease}
+[data-mode="before"] .glass-card{border-color:rgba(255,210,170,.55);background:linear-gradient(142deg,rgba(232,252,248,.22),rgba(170,232,223,.08) 46%,rgba(8,40,48,.3));-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:0 26px 60px -18px rgba(0,9,12,.78),inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,178,122,.18);transform:translate(calc(var(--dx,0) * 1px),calc(var(--dy,0) * 1px)) rotate(calc(var(--rot,0) * 1deg));transition:transform calc(520ms * var(--site-motion,1)) cubic-bezier(.2,.9,.25,1)}
+.viewport[data-mode="before"].is-dragging .glass-card{transition:none}
+[data-mode="before"] .glass-card::before,[data-mode="before"] .glass-card::after{opacity:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pierce{position:absolute;left:50%;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;z-index:2;pointer-events:none;background:radial-gradient(circle,#fff 0 22%,rgba(125,243,220,.9) 55%,transparent 72%);box-shadow:0 0 14px rgba(125,243,220,.85)}
+.pierce::before,.pierce::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(125,243,220,.75);animation:pierceRing 4.4s cubic-bezier(.2,.7,.2,1) infinite}
+.pierce::after{animation-delay:1.5s}
+@keyframes pierceRing{0%{transform:scale(.6);opacity:.9}72%,100%{transform:scale(4.8);opacity:0}}
+[data-mode="before"] .pierce{display:none}
+.card-top{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.card-glyph{width:15px;height:15px;border-radius:5px;background:linear-gradient(140deg,var(--site-accent),#2f8f96);box-shadow:0 0 12px rgba(125,243,220,.45);flex:none;position:relative}
+.card-glyph::after{content:"";position:absolute;left:4px;top:4px;width:7px;height:7px;border-radius:50%;background:rgba(3,34,39,.42)}
+.card-title{font-family:var(--kai);font-size:calc(18px * var(--site-type,1));font-weight:700;letter-spacing:.06em;line-height:1.2}
+.card-code{margin-left:auto;font:500 10.5px/1 var(--mono);color:var(--site-muted);letter-spacing:.01em}
+.field{display:flex;align-items:center;gap:7px;height:44px;padding:0 7px 0 13px;border-radius:calc(var(--site-radius) * .72);border:1px solid rgba(220,250,244,.3);background:rgba(3,24,29,.44);box-shadow:inset 0 1px 6px rgba(0,8,11,.36)}
+.field-txt{font-size:calc(16px * var(--site-type,1));line-height:1;color:rgba(234,247,244,.92);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caret{width:1.5px;height:18px;margin-left:-3px;background:var(--site-accent);box-shadow:0 0 8px var(--site-accent);animation:blink 1.15s steps(2) infinite;flex:none}
+@keyframes blink{50%{opacity:0}}
+.send{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--site-accent);color:var(--site-on-accent);font:700 16px/1 var(--mono);flex:none;box-shadow:0 0 16px -2px rgba(125,243,220,.6)}
+.card-foot{display:flex;align-items:center;gap:7px;margin-top:11px;font:500 10.5px/1.4 var(--mono);color:var(--site-muted);letter-spacing:.02em;white-space:nowrap}
+.foot-dot{width:5px;height:5px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 8px var(--site-accent);flex:none;transition:background calc(260ms * var(--site-motion,1)) ease}
+.foot-val{margin-left:auto;color:var(--site-accent);font-weight:600;transition:color calc(260ms * var(--site-motion,1)) ease}
+[data-mode="before"] .foot-dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+[data-mode="before"] .foot-val{color:var(--warn)}
+.beacon{position:fixed;right:20px;bottom:20px;z-index:9;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid rgba(125,243,220,.55);background:rgba(4,26,31,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:500 11px/1 var(--mono);letter-spacing:.01em;color:var(--site-fg);white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px -8px rgba(0,8,11,.82),0 0 18px -6px rgba(125,243,220,.45)}
+.beacon .bdot{width:6px;height:6px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 9px var(--site-accent);flex:none}
+.beacon .bstate{color:var(--site-accent);font-weight:600}
+.beacon .b-before{display:none}
+.beacon.is-snap{animation:snapIn calc(420ms * var(--site-motion,1)) cubic-bezier(.2,1.2,.3,1) both}
+@keyframes snapIn{0%{transform:scale(.84);opacity:.35}100%{transform:scale(1);opacity:1}}
+[data-mode="before"] .beacon{position:absolute;right:8px;bottom:-28px;border-color:rgba(255,178,122,.6);background:rgba(30,21,12,.66);box-shadow:0 8px 24px -8px rgba(0,8,11,.82),0 0 18px -6px rgba(255,178,122,.4)}
+[data-mode="before"] .beacon .bdot{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+[data-mode="before"] .beacon .bstate{color:var(--warn)}
+[data-mode="before"] .beacon .b-after{display:none}
+[data-mode="before"] .beacon .b-before{display:inline}
+
+/* ── 控制条 ── */
+.controls{display:flex;flex-direction:column;gap:calc(9px * var(--site-space,1))}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.switch{display:inline-grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px;border-radius:999px;border:1px solid var(--site-border);background:rgba(8,38,45,.76);box-shadow:inset 0 1px 0 rgba(226,252,247,.06)}
+.seg{appearance:none;border:0;background:none;color:var(--site-muted);font:600 calc(14px * var(--site-type,1))/1 var(--site-font);padding:10px 17px;border-radius:999px;cursor:pointer;letter-spacing:.04em;white-space:nowrap;transition:color calc(200ms * var(--site-motion,1)) ease,background calc(200ms * var(--site-motion,1)) ease,box-shadow calc(200ms * var(--site-motion,1)) ease}
+.seg:hover{color:var(--site-fg)}
+.seg[aria-pressed="true"]{color:var(--site-on-accent);background:var(--site-accent);box-shadow:0 0 22px -6px rgba(125,243,220,.7)}
+.seg[data-mode="before"][aria-pressed="true"]{background:var(--warn);box-shadow:0 0 22px -6px rgba(255,178,122,.65)}
+.seg:focus-visible{outline:2px solid var(--site-fg);outline-offset:2px}
+.reset{appearance:none;border:1px solid var(--site-border);background:transparent;color:var(--site-muted);font:500 13px/1 var(--mono);letter-spacing:.08em;padding:10px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color calc(200ms * var(--site-motion,1)) ease,border-color calc(200ms * var(--site-motion,1)) ease,background calc(200ms * var(--site-motion,1)) ease}
+.reset:hover{color:var(--site-accent);border-color:rgba(125,243,220,.5);background:rgba(125,243,220,.07)}
+.hint{font-size:calc(16px * var(--site-type,1));line-height:1.7;color:var(--site-muted);max-width:52ch}
+.hint .ic{font-size:.84em}
+
+/* ── 故事章节 ── */
+.beats{position:relative;padding-left:32px;margin-top:calc(62px * var(--site-space,1))}
+.beats::before{content:"";position:absolute;left:9px;top:10px;bottom:12px;width:1px;background:linear-gradient(180deg,transparent,rgba(184,238,229,.3) 5%,rgba(184,238,229,.3) 95%,transparent)}
+.beat{position:relative;padding:calc(30px * var(--site-space,1)) 0;border-top:1px solid var(--line)}
+.beat:first-child{border-top:0;padding-top:0}
+.beat::before{content:"";position:absolute;left:-28px;top:calc(36px * var(--site-space,1));width:8px;height:8px;border-radius:50%;background:var(--site-bg);border:1.5px solid var(--site-accent);box-shadow:0 0 12px rgba(125,243,220,.5)}
+.beat:first-child::before{top:6px}
+@keyframes beatIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.js .reveal{animation:beatIn calc(680ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1) both}
+.js .beats .reveal:nth-child(2){animation-delay:calc(110ms * var(--site-motion,1))}
+.js .beats .reveal:nth-child(3){animation-delay:calc(200ms * var(--site-motion,1))}
+.js .beats .reveal:nth-child(4){animation-delay:calc(290ms * var(--site-motion,1))}
+.b-kicker{font:600 11px/1.5 var(--mono);letter-spacing:.2em;color:var(--site-accent);text-transform:uppercase}
+.b-title{margin:calc(8px * var(--site-space,1)) 0 calc(12px * var(--site-space,1));font-family:var(--kai);font-weight:700;font-size:calc(clamp(27px,2.5vw,37px) * var(--site-type,1));line-height:1.28;letter-spacing:.02em;color:var(--site-fg)}
+.b-title code{font-family:var(--mono);font-size:.86em;color:var(--site-accent);font-weight:600;letter-spacing:-.01em}
+.beat p{font-size:calc(16.5px * var(--site-type,1));line-height:1.86;color:var(--ink-soft)}
+.beat p + p{margin-top:12px}
+.beat b{color:var(--site-fg);font-weight:600}
+.beat .ic{font-size:.84em}
+.sub-h{margin:calc(22px * var(--site-space,1)) 0 10px;font:600 11.5px/1.5 var(--mono);letter-spacing:.16em;color:var(--site-muted);text-transform:uppercase}
+
+/* PR 引用卡 */
+.pr-card{position:relative;margin-top:calc(18px * var(--site-space,1));padding:calc(17px * var(--site-space,1)) calc(18px * var(--site-space,1));border:1px solid var(--site-border);border-radius:var(--site-radius);background:linear-gradient(158deg,rgba(18,64,72,.56),rgba(6,30,36,.76));overflow:hidden}
+.pr-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--site-accent),rgba(125,243,220,.2))}
+.pr-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:10px}
+.pr-num{font:700 13px/1.3 var(--mono);letter-spacing:.04em;color:var(--site-accent)}
+.pr-state{font:600 10.5px/1 var(--mono);letter-spacing:.08em;padding:4px 9px;border-radius:999px;border:1px solid rgba(125,243,220,.45);color:var(--site-accent);background:rgba(125,243,220,.08);white-space:nowrap}
+.pr-state[data-state="CLOSED"]{border-color:rgba(255,178,122,.55);color:var(--warn);background:rgba(255,178,122,.08)}
+.pr-state[data-state="OPEN"]{border-color:rgba(190,240,232,.4);color:var(--site-fg);background:rgba(190,240,232,.08)}
+.pr-when{font:500 11.5px/1.4 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.pr-title{font-size:calc(16px * var(--site-type,1));line-height:1.72;font-weight:600;color:var(--site-fg);overflow-wrap:anywhere}
+.beat .pr-meta{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:12px;font:500 12px/1.6 var(--mono);color:var(--site-muted);letter-spacing:.01em}
+.beat .pr-meta b{color:var(--site-accent);font-weight:600}
+
+/* 代码铭牌 */
+.plaque{margin-top:calc(16px * var(--site-space,1));border:1px solid var(--site-border);border-radius:var(--site-radius);background:rgba(2,15,19,.76);overflow:hidden}
+.plaque-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);font:500 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--site-muted)}
+.plaque-bar i{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+.plaque-bar i.ok{background:var(--site-accent)}
+.plaque-bar span{margin-left:4px}
+.plaque pre{margin:0;padding:13px 14px;overflow-x:auto;max-width:100%;font:500 12px/1.8 var(--mono);color:#cfeae5;tab-size:2;scrollbar-width:thin}
+.plaque .c-warn{color:var(--warn)}
+.plaque .c-ok{color:var(--site-accent)}
+.plaque .c-dim{color:var(--site-muted)}
+
+/* 时间线与小时轨 */
+.trace{list-style:none;margin:calc(16px * var(--site-space,1)) 0 0 6px;padding:0 0 0 18px;border-left:1px solid var(--line)}
+.trace li{position:relative;padding-bottom:16px}
+.trace li:last-child{padding-bottom:0}
+.trace li::before{content:"";position:absolute;left:-22.5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--site-bg);border:1.5px solid var(--site-accent);box-shadow:0 0 10px rgba(125,243,220,.4)}
+.trace time{display:block;font:600 12px/1.5 var(--mono);letter-spacing:.03em;color:var(--site-accent)}
+.trace li > span{display:block;margin-top:2px;font-size:calc(16px * var(--site-type,1));line-height:1.62;color:var(--site-fg)}
+.trace em{font-style:normal;font-family:var(--mono);font-size:.82em;color:var(--site-muted);letter-spacing:.01em}
+.hours-wrap{margin-top:calc(18px * var(--site-space,1))}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:66px;padding:11px 10px 0;border:1px solid var(--site-border);border-radius:calc(var(--site-radius) * .8);background:rgba(3,20,25,.58)}
+.hr{height:100%;display:flex;align-items:flex-end}
+.hr i{display:block;width:100%;height:max(3px,calc(var(--v,0) * 100%));border-radius:2px 2px 0 0;background:rgba(143,182,179,.28)}
+.hr.on i{background:var(--site-accent);box-shadow:0 0 12px rgba(125,243,220,.7)}
+.hours-x{display:flex;justify-content:space-between;margin-top:6px;padding:0 2px;font:500 10px/1 var(--mono);color:var(--site-muted);letter-spacing:.04em}
+.hours-cap{margin-top:9px;font-size:calc(16px * var(--site-type,1));line-height:1.7;color:var(--site-muted)}
+.hours-cap b{color:var(--site-accent);font-family:var(--mono);font-weight:600}
+
+/* 底账 */
+.ledger{list-style:none;margin-top:calc(14px * var(--site-space,1));border-top:1px solid var(--line)}
+.ledger .row{display:flex;align-items:baseline;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:calc(16px * var(--site-type,1));line-height:1.6}
+.ledger .k{color:var(--site-muted);white-space:nowrap;flex:none}
+.ledger .dots{flex:1;min-width:10px;border-bottom:1px dotted rgba(184,238,229,.28);transform:translateY(-4px)}
+.ledger .v{font-family:var(--mono);font-size:.84em;line-height:1.7;color:var(--site-fg);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ledger .v b{color:var(--site-accent);font-weight:700}
+.ledger .v code{font-size:.92em;color:var(--site-accent)}
+.files{display:grid;gap:9px;margin-top:4px}
+.file{display:grid;grid-template-columns:minmax(0,auto) minmax(30px,1fr) auto;align-items:center;gap:10px;font:500 12.5px/1.4 var(--mono);color:var(--site-fg)}
+.file code{overflow-wrap:anywhere}
+.file .fbar{height:5px;border-radius:99px;background:rgba(143,182,179,.18);overflow:hidden}
+.file .fbar i{display:block;height:100%;width:calc(var(--w,50) * 1%);border-radius:99px;background:linear-gradient(90deg,rgba(125,243,220,.4),var(--site-accent))}
+.file .fn{color:var(--site-muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(6,32,38,.6);font:500 11.5px/1.5 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.chip b{color:var(--site-accent);font-weight:600}
+.closing{margin-top:calc(26px * var(--site-space,1));font-family:var(--hand);font-weight:700;font-size:calc(clamp(24px,2.2vw,32px) * var(--site-type,1));line-height:1.4;color:var(--site-fg);transform:rotate(-1.6deg);transform-origin:left center}
+.closing small{display:block;margin-top:6px;font:500 11.5px/1.6 var(--mono);letter-spacing:.14em;color:var(--site-muted);transform:rotate(1.6deg);transform-origin:left center}
+
+/* ── 页脚 ── */
+.footer{grid-area:foot;margin-top:calc(54px * var(--site-space,1));padding:calc(26px * var(--site-space,1)) 0 6px;border-top:1px solid var(--site-border);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center}
+.f-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.f-av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--site-border);background:radial-gradient(circle at 35% 30%,#15505c,#062028)}
+.f-name{font-family:var(--kai);font-size:22px;font-weight:700;line-height:1.3}
+.f-sub{font:500 11.5px/1.6 var(--mono);color:var(--site-muted);letter-spacing:.05em}
+.f-links{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:flex-end}
+.f-link{display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;border:1px solid var(--site-border);background:rgba(10,45,53,.55);color:var(--site-fg);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;transition:border-color calc(200ms * var(--site-motion,1)) ease,background calc(200ms * var(--site-motion,1)) ease,transform calc(200ms * var(--site-motion,1)) ease}
+.f-link:hover{border-color:var(--site-accent);background:rgba(125,243,220,.1);transform:translateY(-1px)}
+.f-link.primary{background:var(--site-accent);color:var(--site-on-accent);border-color:var(--site-accent);box-shadow:0 0 24px -8px rgba(125,243,220,.7)}
+.f-link.primary:hover{background:#9bf7e6}
+.f-scope{grid-column:1/-1;padding-top:13px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.85;color:var(--site-muted)}
+.f-scope code{font-size:.95em;color:rgba(207,234,229,.85)}
+
+/* ── 响应式 ── */
+@media (max-width:980px){
+  .layout{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-top:calc(86px * var(--site-space,1))}
+  .instrument{position:static;top:auto;width:100%;margin-top:calc(30px * var(--site-space,1));order:2}
+  .intro{order:1;width:100%}
+  .beats{order:3;width:100%;margin-top:calc(44px * var(--site-space,1));padding-left:32px}
+  .footer{order:4;width:100%}
+  .viewport{height:clamp(430px,66vh,540px)}
+  .error-banner{margin:78px 16px 0}
+}
+@media (max-width:560px){
+  .top-name,.top-sep{display:none}
+  .topbar{padding:0 14px;gap:8px}
+  .top-ico{width:24px;height:24px}
+  .loadnote{font-size:10px;letter-spacing:.06em}
+  .layout{padding-left:16px;padding-right:16px}
+  .title{font-size:calc(clamp(74px,23vw,112px) * var(--site-type,1))}
+  .hand-line{font-size:calc(clamp(27px,8.2vw,38px) * var(--site-type,1))}
+  .lede{font-size:calc(16.5px * var(--site-type,1))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{padding-left:12px}
+  .stat:nth-child(odd){border-left:0;padding-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .stat b{font-size:calc(28px * var(--site-type,1))}
+  .viewport{height:clamp(420px,62vh,500px)}
+  .vp-hud{padding:12px 12px 0}
+  .vp-tag{margin-left:26px;font-size:9.5px;letter-spacing:.1em}
+  .state-chip{font-size:9.5px;padding:4px 8px;letter-spacing:.06em}
+  .readout{font-size:9.5px;padding:2px 6px}
+  .pr-mark{left:12px;bottom:11px;font-size:8.5px;letter-spacing:.08em}
+  .gauge{left:11px;top:66px;bottom:58px}
+  .beacon{font-size:10px;padding:5px 9px;gap:5px;right:14px;bottom:14px}
+  [data-mode="before"] .beacon{right:6px;bottom:-27px}
+  .glass-card{padding:14px 14px 12px}
+  .ctrl-row{gap:8px}
+  .seg{padding:10px 14px;font-size:14px}
+  .beats{padding-left:26px}
+  .beats::before{left:8px}
+  .beat::before{left:-23px}
+  .ledger .row{flex-wrap:wrap;gap:2px 8px}
+  .ledger .dots{display:none}
+  .ledger .v{text-align:left;flex-basis:100%;padding-left:2px}
+  .footer{grid-template-columns:1fr;gap:14px}
+  .f-links{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;animation-delay:0ms !important}
+  .js .reveal{animation:none}
+  .title .t-ch{animation:none}
+  .glass-card,.needle,.glass-card::before,.glass-card::after,.beacon,.seg,.f-link,.back,.reset,.state-chip,.chip-dot,.readout,.foot-dot,.foot-val,.needle .orb,.needle .shaft,.needle .tip{transition:none !important}
+  .loadbar{display:none}
+}
+</style>
+</head>
+<body class="is-loading">
+<a class="skip" href="#main">跳到正文</a>
+<header class="topbar">
+  <div class="top-left">
+    <a class="back" href="../index.html" aria-label="返回万星同行 · 贡献者合影"><span aria-hidden="true">←</span> 贡献者合影</a>
+    <span class="top-sep" aria-hidden="true"></span>
+    <span class="top-name">万星同行 <i>·</i> 10,000 ★</span>
+  </div>
+  <div class="top-right">
+    <span class="loadnote" id="loadNote" role="status">下潜读取数据…</span>
+    <img class="top-ico" src="../assets/icon.png" alt="" width="26" height="26">
+  </div>
+</header>
+<div class="loadbar" id="loadbar" aria-hidden="true"><i></i></div>
+<main id="main">
+  <div class="error-banner" id="err" role="alert" hidden>
+    <strong>数据没能抵达。</strong>
+    <span id="errMsg">请通过本地静态服务器打开本页，再试一次。</span>
+    <a href="../index.html">返回贡献者合影</a>
+    <button type="button" class="retry" id="retry">重试</button>
+  </div>
+  <div class="layout">
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="kicker-row"><span class="k-main">万星同行 · 同行者档案</span><span class="k-sep" aria-hidden="true">/</span><span class="k-no">N° <span data-n="prNo" data-pad="3">—</span></span></p>
+      <h1 class="title" id="pageTitle" aria-label="定海针"><span class="t-ch" style="--i:0">定</span><span class="t-ch" style="--i:1">海</span><span class="t-ch t-accent" style="--i:2">针</span></h1>
+      <p class="hand-line"><span class="hand-in">让 fixed 重新 fixed</span></p>
+      <p class="lede">玻璃输入卡片本该轻盈透亮，却把 <code class="ic">fixed</code> 后代一起带偏。ShamSky88 把模糊从卡片自身挪进 <code class="ic">::before</code>——包含块消失，视口重新成为视口的锚。一枚针落下，玻璃照旧，位置归位。</p>
+      <div class="who">
+        <img class="who-av" id="avatar" alt="" width="48" height="48" decoding="async">
+        <div class="who-txt"><strong class="who-name" id="whoName">ShamSky88</strong><span class="who-meta">@ShamSky88 · 同行者档案 · 玻璃修补</span></div>
+      </div>
+      <ul class="stats" aria-label="贡献速览">
+        <li class="stat"><b class="num" data-n="contrib">—</b><span>贡献</span></li>
+        <li class="stat"><b class="num" data-n="gitN">—</b><span>提交</span></li>
+        <li class="stat"><b class="num" data-n="issues">—</b><span>议题</span></li>
+        <li class="stat"><b class="num" data-n="prAdd">—</b><span>新增行</span></li>
+      </ul>
+    </section>
+
+    <aside class="instrument" aria-label="定海针 · 视口演示">
+      <div class="viewport" id="viewport" data-mode="after" tabindex="0" role="group" aria-label="视口演示：定海针把玻璃输入卡片钉在视口里，fixed 后代钉在右下角。方向键可推动卡片或海流，按 0 复位。">
+        <div class="sea" aria-hidden="true">
+          <div class="sea-base"></div>
+          <div class="rays"></div>
+          <div class="glow"></div>
+          <svg class="contours" viewBox="0 0 800 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g class="cline">
+              <path d="M-40 110 C 120 64, 240 150, 400 112 S 680 56, 840 104"/>
+              <path d="M-40 182 C 140 144, 260 220, 430 178 S 700 126, 840 168"/>
+              <path d="M-40 262 C 110 234, 280 300, 450 258 S 690 214, 840 248"/>
+              <path d="M-40 342 C 150 304, 260 380, 420 338 S 700 294, 840 332"/>
+              <path d="M-40 430 C 120 402, 280 468, 440 422 S 700 382, 840 420"/>
+              <path d="M-40 520 C 140 492, 300 548, 480 506 S 710 472, 840 496"/>
+            </g>
+            <g class="cdot"><path d="M-40 224 C 160 186, 250 288, 430 232 S 700 186, 840 222"/></g>
+          </svg>
+          <span class="ghost" data-n="prNo" data-pad="3">···</span>
+          <canvas id="bubbles" class="bubbles"></canvas>
+          <svg class="swell" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 92 C 90 60, 170 120, 270 94 S 470 54, 580 92 S 740 110, 800 80 L800 160 L0 160 Z" fill="#04171c" opacity=".82"/>
+            <path d="M0 118 C 110 92, 210 136, 330 112 S 540 86, 660 118 S 770 128, 800 112 L800 160 L0 160 Z" fill="#031116"/>
+          </svg>
+        </div>
+        <div class="gauge" aria-hidden="true"><span class="g-u">vh</span><span class="g-0">0</span><span class="g-5">−50</span><span class="g-10">−100</span></div>
+        <div class="vp-hud">
+          <div class="vp-tag"><i class="vp-sq" aria-hidden="true"></i>视口 · VIEWPORT</div>
+          <div class="vp-meta">
+            <div class="state-chip" id="stateChip"><i class="chip-dot" aria-hidden="true"></i><span id="stateTxt">已钉住 · PINNED</span></div>
+            <div class="readout" id="readout" aria-hidden="true">Δx +0 · Δy +0 px</div>
+          </div>
+        </div>
+        <div class="pr-mark" aria-hidden="true">DEPTH −<span data-n="prNo" data-pad="3">···</span> m · PR #<span data-n="prNo">···</span></div>
+        <div class="needle" id="needle" aria-hidden="true"><span class="orb"></span><span class="shaft"></span><span class="tip"></span></div>
+        <div class="glass-card" id="card" role="group" aria-label="玻璃输入卡片示例：改后模糊由 ::before 承载">
+          <span class="pierce" aria-hidden="true"></span>
+          <div class="card-top">
+            <span class="card-glyph" aria-hidden="true"></span>
+            <span class="card-title">输入卡片</span>
+            <code class="card-code">.glass-card</code>
+          </div>
+          <div class="field" aria-hidden="true">
+            <span class="field-txt">把 fixed 钉回视口</span>
+            <span class="caret"></span>
+            <span class="send">→</span>
+          </div>
+          <div class="card-foot">
+            <i class="foot-dot" aria-hidden="true"></i>
+            <span>模糊载体</span>
+            <code class="foot-val" id="carrierVal">card::before</code>
+          </div>
+          <span class="beacon" id="beacon"><i class="bdot" aria-hidden="true"></i><span>fixed 后代</span><span class="bstate b-after">· 钉在视口</span><span class="bstate b-before">· 被卡片带走</span></span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-row">
+          <div class="switch" role="group" aria-label="切换改前与改后状态">
+            <button type="button" class="seg" data-mode="before" aria-pressed="false">改前 · 跑偏</button>
+            <button type="button" class="seg" data-mode="after" aria-pressed="true">改后 · 钉住</button>
+          </div>
+          <button type="button" class="reset" id="resetBtn" aria-label="复位演示，收回漂移与海流">复位浮针</button>
+        </div>
+        <p class="hint">滚动页面，或在这扇视口里拖动卡片与海流——看右下角的 <code class="ic">fixed</code> 后代是否还钉在原处。</p>
+        <p class="sr-only" id="live" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <div class="beats">
+      <section class="beat reveal" aria-labelledby="b1t">
+        <p class="b-kicker">01 · 症状 / SYMPTOM</p>
+        <h2 class="b-title" id="b1t">玻璃把 fixed 一起带跑了</h2>
+        <p><code class="ic">backdrop-filter</code> 落在玻璃卡片自己身上时，会为 <code class="ic">fixed</code> 后代新建一个包含块。本该贴在浏览器视口角上的元素，只好跟着卡片走——视口不再是它的锚，这就是「跑偏」。</p>
+        <blockquote class="pr-card" id="prCard" cite="https://github.com/elysia395/dsh-wallpaper-engine/pull/94">
+          <div class="pr-head">
+            <span class="pr-num">PR #<span data-n="prNo">—</span></span>
+            <span class="pr-state" id="prState">读取中…</span>
+            <span class="pr-when" id="prWhen">合入于 —</span>
+          </div>
+          <p class="pr-title" id="prTitle">—</p>
+          <p class="pr-meta">
+            <span>新增 <b>+<span data-n="prAdd">—</span></b></span>
+            <span>删除 <b>−<span data-n="prDel">—</span></b></span>
+            <span>改动 <b><span data-n="changed">—</span></b> 个文件</span>
+            <span>提出 → 合入 <b id="prSpan">—</b></span>
+          </p>
+        </blockquote>
+      </section>
+
+      <section class="beat reveal" aria-labelledby="b2t">
+        <p class="b-kicker">02 · 修法 / FIX</p>
+        <h2 class="b-title" id="b2t">把模糊挪到 <code>::before</code> 那一层</h2>
+        <p>针法并不花哨：卡片自己不再持有模糊，改由 <code class="ic">::before</code> 铺满卡片背后去承载 <code class="ic">backdrop-filter</code>。卡片不再截留 <code class="ic">fixed</code> 后代，包含块回到视口；玻璃的通透感一分没少。</p>
+        <figure class="plaque">
+          <div class="plaque-bar"><i></i><i class="ok"></i><span>针法 · CSS 原理示意（非逐行 diff）</span></div>
+          <pre><span class="c-dim">// 改前 · 跑偏：卡片自己吃下模糊</span>
+<span class="c-warn">.glass-card</span> { backdrop-filter: blur(14px); }
+<span class="c-dim">// 卡片成了 fixed 后代的包含块</span>
+
+<span class="c-dim">// 改后 · 钉住：模糊交给 ::before</span>
+<span class="c-ok">.glass-card::before</span> {
+  content: ""; position: absolute;
+  inset: 0; z-index: -1;
+  backdrop-filter: blur(16px);
+}
+<span class="c-dim">// 卡片不再是包含块，fixed 回到视口</span></pre>
+        </figure>
+        <p class="afternote">PR #<span data-n="prNo">—</span> 改了 <b><span data-n="changed">—</span></b> 个文件，新增 <b>+<span data-n="prAdd">—</span></b> 行，删除 <b>−<span data-n="prDel">—</span></b> 行——刚好够放下一枚针。本地 git 快照里的落点，见下方指纹。</p>
+      </section>
+
+      <section class="beat reveal" aria-labelledby="b3t">
+        <p class="b-kicker">03 · 落针 / 2026-09-19</p>
+        <h2 class="b-title" id="b3t">凌晨五点三十八分，针落定</h2>
+        <p id="traceIntro">—</p>
+        <ol class="trace">
+          <li><time id="tOpen">—</time><span>提起 PR #<span data-n="prNo">—</span></span></li>
+          <li><time id="tMerge">—</time><span>合入主干 <em id="tSpan">—</em></span></li>
+          <li><time id="tCommit">—</time><span id="tCommitNote">本地 git 快照的首次与最近提交</span></li>
+        </ol>
+        <div class="hours-wrap">
+          <div class="hours" id="hours" role="img" aria-label="按小时提交分布"></div>
+          <div class="hours-x" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+          <p class="hours-cap" id="hoursCap">—</p>
+        </div>
+      </section>
+
+      <section class="beat reveal" aria-labelledby="b4t">
+        <p class="b-kicker">04 · 底账 / LEDGER</p>
+        <h2 class="b-title" id="b4t">一枚针的全部分量</h2>
+        <p>不夸大，也不遗漏：下面是这份档案里的每一个数字，来自同一份 JSON 快照。</p>
+        <ul class="ledger" aria-label="贡献账本">
+          <li class="row"><span class="k">GitHub 贡献</span><span class="dots" aria-hidden="true"></span><span class="v"><b data-n="contrib">—</b> 次贡献 · <b data-n="gcommits">—</b> 次提交</span></li>
+          <li class="row"><span class="k">贡献图增删</span><span class="dots" aria-hidden="true"></span><span class="v">+<b data-n="gadd">—</b> / −<b data-n="gdel">—</b> 行 · 活跃 <b data-n="weeks">—</b> 周</span></li>
+          <li class="row"><span class="k">PR 账本</span><span class="dots" aria-hidden="true"></span><span class="v">提出 <b data-n="authored">—</b> · 已合入 <b data-n="merged">—</b> · 未合入关闭 <b data-n="closed">—</b></span></li>
+          <li class="row"><span class="k">合入规模</span><span class="dots" aria-hidden="true"></span><span class="v">+<b data-n="prAdd">—</b> / −<b data-n="prDel">—</b> 行 · <b data-n="changed">—</b> 个文件</span></li>
+          <li class="row"><span class="k">议题 · 评审 · 合并他人</span><span class="dots" aria-hidden="true"></span><span class="v"><b data-n="issues">—</b> · <b data-n="reviews">—</b> · <b data-n="merges">—</b></span></li>
+          <li class="row"><span class="k">本地 git 快照</span><span class="dots" aria-hidden="true"></span><span class="v"><b data-n="gitN">—</b> 次提交 · 活跃 <b data-n="activeDays">—</b> 天 · 首次提交 <code id="firstCommitTxt">—</code></span></li>
+          <li class="row"><span class="k">GitHub 账户</span><span class="dots" aria-hidden="true"></span><span class="v">创建于 <span id="accCreated">—</span> · 公开仓库 <b data-n="repos">—</b> · 关注者 <b data-n="followers">—</b></span></li>
+        </ul>
+        <h3 class="sub-h">留在代码里的指纹</h3>
+        <div class="files" id="files" role="list" aria-label="高频改动文件"></div>
+        <div class="chips" id="chips" role="list" aria-label="目录与扩展名分布"></div>
+        <p class="closing">玻璃照旧，视口归位。<small>— 定海针 · 让 fixed 重新 fixed</small></p>
+      </section>
+    </div>
+
+    <footer class="footer" id="footer">
+      <div class="f-brand">
+        <img class="f-av" id="avatar2" alt="" width="42" height="42" decoding="async">
+        <div>
+          <p class="f-name" id="footName">ShamSky88</p>
+          <p class="f-sub">定海针 · 让 fixed 重新 fixed · 万星同行</p>
+        </div>
+      </div>
+      <div class="f-links">
+        <a class="f-link" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+        <a class="f-link primary" href="https://github.com/ShamSky88" target="_blank" rel="noopener">GitHub 主页 <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="f-scope">数据口径：GitHub Contributors / PR / 本地 git 快照，快照日期 2026-12-16。本页所有数字取自 <code>assets/data/shamsky88.json</code>，未作改写；时间统一换算为北京时间（UTC+8）。演示区的「改前 / 改后」为布局原理示意。</p>
+    </footer>
+  </div>
+</main>
+<script type="module">
+document.documentElement.classList.add('js');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const DATA_URL = '../assets/data/shamsky88.json';
+const body = document.body;
+const viewport = $('#viewport');
+const card = $('#card');
+const beacon = $('#beacon');
+const live = $('#live');
+const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = reduceMq.matches;
+let mode = 'after';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad2 = n => String(n).padStart(2, '0');
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '+') + String(Math.abs(Math.round(n))).padStart(2, '0');
+
+/* ── 状态：卡片漂移 + 海流平移 ── */
+const drift = { dragX: 0, dragY: 0, scrollX: 0, scrollY: 0 };
+const pan = { x: 0, y: 0 };
+let baseScroll = window.scrollY || 0;
+let rafPending = false;
+
+function currentDrift() {
+  if (mode !== 'before') return { x: 0, y: 0, r: 0 };
+  const x = clamp(drift.dragX + drift.scrollX, -76, 76);
+  const y = clamp(drift.dragY + drift.scrollY, -52, 62);
+  return { x, y, r: clamp(x * 0.05, -4.4, 4.4) };
+}
+function applySea() {
+  const sy = (window.scrollY || 0) - baseScroll;
+  viewport.style.setProperty('--sea-x', '0');
+  viewport.style.setProperty('--sea-y', clamp(sy * 0.14, -46, 46).toFixed(1));
+  viewport.style.setProperty('--pan-x', pan.x.toFixed(1));
+  viewport.style.setProperty('--pan-y', pan.y.toFixed(1));
+}
+function applyDrift() {
+  const d = currentDrift();
+  card.style.setProperty('--dx', d.x.toFixed(1));
+  card.style.setProperty('--dy', d.y.toFixed(1));
+  card.style.setProperty('--rot', d.r.toFixed(2));
+  const rx = Math.round(d.x), ry = Math.round(d.y);
+  const ro = $('#readout');
+  ro.textContent = 'Δx ' + signed(rx) + ' · Δy ' + signed(ry) + ' px';
+  ro.classList.toggle('is-off', rx !== 0 || ry !== 0);
+}
+function onScroll() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => {
+    rafPending = false;
+    const y = window.scrollY || 0;
+    if (mode === 'before') {
+      const sy = y - baseScroll;
+      drift.scrollY = clamp(sy * 0.24, -44, 52);
+      drift.scrollX = clamp(Math.sin(sy * 0.011) * 30 + sy * 0.05, -62, 62);
+    } else {
+      drift.scrollX = 0;
+      drift.scrollY = 0;
+    }
+    applySea();
+    applyDrift();
+  });
+}
+
+/* ── 改前 / 改后 切换 ── */
+function syncMode(next, announce = true) {
+  mode = next === 'before' ? 'before' : 'after';
+  viewport.dataset.mode = mode;
+  $$('.seg').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  drift.dragX = drift.dragY = drift.scrollX = drift.scrollY = 0;
+  pan.x = pan.y = 0;
+  baseScroll = window.scrollY || 0;
+  $('#carrierVal').textContent = mode === 'after' ? 'card::before' : 'card 自身';
+  $('#stateTxt').textContent = mode === 'after' ? '已钉住 · PINNED' : '跑偏 · ADRIFT';
+  beacon.classList.remove('is-snap');
+  if (!reduced) { void beacon.offsetWidth; beacon.classList.add('is-snap'); }
+  applySea();
+  applyDrift();
+  if (announce) {
+    live.textContent = mode === 'after'
+      ? '已切到改后：模糊由 ::before 承载，fixed 后代钉在视口右下角。'
+      : '已切到改前：fixed 后代被玻璃卡片带走，跟着卡片漂移。';
+  }
+}
+function resetDemo(announce = true) {
+  drift.dragX = drift.dragY = drift.scrollX = drift.scrollY = 0;
+  pan.x = pan.y = 0;
+  baseScroll = window.scrollY || 0;
+  applySea();
+  applyDrift();
+  if (announce) live.textContent = '演示已复位：卡片与海流回到原位。';
+}
+$$('.seg').forEach(btn => {
+  btn.addEventListener('click', () => { if (btn.dataset.mode !== mode) syncMode(btn.dataset.mode); });
+  btn.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = mode === 'after' ? 'before' : 'after';
+    syncMode(next);
+    const target = $$('.seg').find(b => b.dataset.mode === next);
+    if (target) target.focus();
+  });
+});
+$('#resetBtn').addEventListener('click', () => resetDemo());
+
+/* ── 尺寸：把卡片与针的坐标写进 CSS 变量 ── */
+function layout() {
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  if (!w || !h || !cw || !ch) return;
+  const cx = Math.round((w - cw) / 2);
+  const cy = clamp(Math.round(h * 0.41), 150, Math.max(150, h - ch - 108));
+  viewport.style.setProperty('--card-x', cx + 'px');
+  viewport.style.setProperty('--card-y', cy + 'px');
+  viewport.style.setProperty('--pin-x', Math.round(cx + cw / 2) + 'px');
+  resizeCanvas();
+}
+let roPending = false;
+if ('ResizeObserver' in window) {
+  new ResizeObserver(() => {
+    if (roPending) return;
+    roPending = true;
+    requestAnimationFrame(() => { roPending = false; layout(); applySea(); applyDrift(); });
+  }).observe(viewport);
+}
+
+/* ── 拖动：改前拖卡片，任意状态下拖海流 ── */
+let drag = null;
+viewport.addEventListener('pointerdown', e => {
+  if (e.button !== undefined && e.button !== 0) return;
+  if (e.target.closest('a,button')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, onCard: mode === 'before' && !!e.target.closest('#card') };
+  if (viewport.setPointerCapture) { try { viewport.setPointerCapture(e.pointerId); } catch (_) {} }
+  viewport.classList.add('is-dragging');
+});
+viewport.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) < 1) return;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  if (drag.onCard) {
+    drift.dragX = clamp(drift.dragX + dx, -76, 76);
+    drift.dragY = clamp(drift.dragY + dy, -52, 62);
+  } else {
+    pan.x = clamp(pan.x + dx * 0.55, -52, 52);
+    pan.y = clamp(pan.y + dy * 0.5, -26, 26);
+  }
+  applySea();
+  applyDrift();
+});
+function endDrag(e) {
+  if (!drag) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+  drag = null;
+  viewport.classList.remove('is-dragging');
+}
+viewport.addEventListener('pointerup', endDrag);
+viewport.addEventListener('pointercancel', endDrag);
+viewport.addEventListener('lostpointercapture', endDrag);
+
+/* ── 键盘：方向键推卡片 / 海流，0 或 Home 复位 ── */
+viewport.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 24 : 10;
+  let used = true;
+  if (e.key === 'ArrowLeft') {
+    if (mode === 'before') drift.dragX = clamp(drift.dragX - step, -76, 76);
+    else pan.x = clamp(pan.x - step * 0.6, -52, 52);
+  } else if (e.key === 'ArrowRight') {
+    if (mode === 'before') drift.dragX = clamp(drift.dragX + step, -76, 76);
+    else pan.x = clamp(pan.x + step * 0.6, -52, 52);
+  } else if (e.key === 'ArrowUp') {
+    if (mode === 'before') drift.dragY = clamp(drift.dragY - step, -52, 62);
+    else pan.y = clamp(pan.y - step * 0.5, -26, 26);
+  } else if (e.key === 'ArrowDown') {
+    if (mode === 'before') drift.dragY = clamp(drift.dragY + step, -52, 62);
+    else pan.y = clamp(pan.y + step * 0.5, -26, 26);
+  } else if (e.key === '0' || e.key === 'Home') {
+    resetDemo();
+  } else {
+    used = false;
+  }
+  if (used) { e.preventDefault(); applySea(); applyDrift(); }
+});
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => { baseScroll = window.scrollY || 0; layout(); applySea(); applyDrift(); });
+/* ── Canvas 2D 气泡：DPR≤2、隐藏暂停、减弱动效只画静帧 ── */
+const canvas = $('#bubbles');
+const ctx = canvas ? canvas.getContext('2d') : null;
+let CW = 1, CH = 1, DPR = 1, bubbles = [], cVisible = true, cRunning = false, cLast = 0, cRaf = 0;
+function seedBubbles() {
+  const n = Math.round(clamp((CW * CH) / 15000, 12, 34));
+  bubbles = Array.from({ length: n }, (_, i) => ({
+    x: Math.random() * CW, y: Math.random() * CH,
+    r: 0.7 + Math.random() * 2.2, sp: 5 + Math.random() * 14,
+    ph: Math.random() * Math.PI * 2, sw: 4 + Math.random() * 9,
+    a: 0.1 + Math.random() * 0.32, big: i % 7 === 0
+  }));
+}
+function resizeCanvas() {
+  if (!ctx) return;
+  const r = viewport.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  CW = Math.max(1, Math.round(r.width));
+  CH = Math.max(1, Math.round(r.height));
+  canvas.width = Math.round(CW * DPR);
+  canvas.height = Math.round(CH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  seedBubbles();
+  if (reduced) drawBubbles(0, 0);
+}
+function drawBubbles(dt, t) {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, CW, CH);
+  for (const b of bubbles) {
+    if (!reduced && dt > 0) {
+      b.y -= b.sp * dt;
+      if (b.y < -10) { b.y = CH + 8; b.x = Math.random() * CW; }
+    }
+    const x = b.x + Math.sin(b.ph + t * 0.00045) * b.sw;
+    const y = b.y + Math.cos(b.ph * 1.3 + t * 0.0003) * 4;
+    ctx.beginPath();
+    ctx.arc(x, y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(196,248,240,' + b.a.toFixed(3) + ')';
+    ctx.fill();
+    if (b.big) {
+      ctx.beginPath();
+      ctx.arc(x - b.r * 0.3, y - b.r * 0.3, Math.max(0.5, b.r * 0.3), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fill();
+    }
+  }
+}
+function canvasFrame(ts) {
+  if (!cRunning) return;
+  if (document.hidden || !cVisible || reduced) { cRunning = false; return; }
+  const dt = Math.min(0.05, (ts - (cLast || ts)) / 1000);
+  cLast = ts;
+  drawBubbles(dt, ts);
+  cRaf = requestAnimationFrame(canvasFrame);
+}
+function startCanvas() {
+  if (cRunning || reduced || document.hidden || !cVisible) return;
+  cRunning = true;
+  cLast = 0;
+  cRaf = requestAnimationFrame(canvasFrame);
+}
+function stopCanvas() { cRunning = false; cancelAnimationFrame(cRaf); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCanvas(); else startCanvas(); });
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(es => {
+    cVisible = es[0].isIntersecting;
+    if (cVisible) startCanvas(); else stopCanvas();
+  }, { threshold: 0.02 }).observe(viewport);
+}
+if (reduceMq.addEventListener) {
+  reduceMq.addEventListener('change', e => {
+    reduced = e.matches;
+    if (reduced) { stopCanvas(); drawBubbles(0, 0); } else startCanvas();
+  });
+}
+
+/* ── 数据格式化 ── */
+const BJ = 8 * 3600 * 1000;
+function bjParts(input) {
+  const b = new Date(new Date(input).getTime() + BJ);
+  return { y: b.getUTCFullYear(), mo: pad2(b.getUTCMonth() + 1), d: pad2(b.getUTCDate()), h: pad2(b.getUTCHours()), mi: pad2(b.getUTCMinutes()), s: pad2(b.getUTCSeconds()) };
+}
+function bjDate(input) { const p = bjParts(input); return p.y + '-' + p.mo + '-' + p.d; }
+function bjFull(input) { const p = bjParts(input); return p.y + '-' + p.mo + '-' + p.d + ' ' + p.h + ':' + p.mi + ':' + p.s; }
+function bjShort(input) { const p = bjParts(input); return p.y + '-' + p.mo + '-' + p.d + ' ' + p.h + ':' + p.mi; }
+const fmtInt = n => Number(n).toLocaleString('en-US');
+function humanDur(ms) {
+  const mins = Math.floor(Math.max(0, ms) / 60000);
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? h + ' 小时 ' + pad2(m) + ' 分' : m + ' 分钟';
+}
+function gitClean(s) { return String(s || '').replace(/\s*[+-]\d{4}$/, '').slice(0, 19); }
+function animateNumber(el, value, pad) {
+  const finalTxt = pad ? String(value).padStart(Number(pad), '0') : fmtInt(value);
+  if (reduced || pad || value === 0 || value > 5000) { el.textContent = finalTxt; return; }
+  const t0 = performance.now(), dur = 620 + Math.min(380, value * 4);
+  function step(now) {
+    const p = clamp((now - t0) / dur, 0, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmtInt(Math.round(value * e));
+    if (p < 1) requestAnimationFrame(step); else el.textContent = finalTxt;
+  }
+  requestAnimationFrame(step);
+}
+function fillNumbers(d) {
+  const prList = Array.isArray(d.prs.list) ? d.prs.list : [];
+  const topPR = Array.isArray(d.prs.topPRs) && d.prs.topPRs.length ? d.prs.topPRs[0] : {};
+  const weeks = Array.isArray(d.github.weeks) ? d.github.weeks : [];
+  const map = {
+    prNo: (prList[0] && prList[0].number) || topPR.number || 0,
+    contrib: d.github.contributions, gcommits: d.github.commits,
+    gadd: d.github.additions, gdel: d.github.deletions, weeks: weeks.length,
+    prAdd: d.prs.additions, prDel: d.prs.deletions, changed: d.prs.changedFiles,
+    authored: d.prs.authored, merged: d.prs.merged, closed: d.prs.closedUnmerged,
+    issues: d.issues, reviews: d.reviews, merges: d.merges ? d.merges.total : 0,
+    gitN: d.git.commits, activeDays: d.git.activeDays,
+    repos: d.profile ? d.profile.repos : 0, followers: d.profile ? d.profile.followers : 0
+  };
+  $$('[data-n]').forEach(el => {
+    const k = el.dataset.n;
+    if (!Object.prototype.hasOwnProperty.call(map, k)) return;
+    const val = Math.max(0, Number(map[k]) || 0);
+    el.dataset.final = String(val);
+    animateNumber(el, val, el.dataset.pad || '');
+  });
+}
+function fillStory(d) {
+  const prList = Array.isArray(d.prs.list) && d.prs.list.length ? d.prs.list : [];
+  const pr = (Array.isArray(d.prs.topPRs) && d.prs.topPRs[0]) || prList[0] || {};
+  const stateMap = { MERGED: '已合入 · MERGED', CLOSED: '未合入 · CLOSED', OPEN: '进行中 · OPEN' };
+  const st = pr.state || (pr.mergedAt ? 'MERGED' : 'CLOSED');
+  const stateEl = $('#prState');
+  stateEl.dataset.state = st;
+  stateEl.textContent = stateMap[st] || st;
+  $('#prTitle').textContent = pr.title || '—';
+  const created = pr.createdAt || d.prs.firstPR || '';
+  const ended = st === 'MERGED' ? (pr.mergedAt || d.prs.lastPR || '') : '';
+  const durMs = created && ended ? new Date(ended).getTime() - new Date(created).getTime() : 0;
+  const spanTxt = durMs > 0 ? humanDur(durMs) : '—';
+  const verb = st === 'MERGED' ? '合入' : st === 'CLOSED' ? '关闭' : '等待';
+  $('#prWhen').textContent = st === 'MERGED' && ended ? '合入于 ' + bjShort(ended) + '（北京）' : st === 'CLOSED' ? '未合入 · 已关闭' : '仍在进行';
+  $('#prSpan').textContent = spanTxt;
+  const metaItems = $$('.pr-meta > span');
+  if (metaItems.length) {
+    const last = metaItems[metaItems.length - 1];
+    last.textContent = '提出 → ' + (st === 'MERGED' ? '合入 ' : st === 'CLOSED' ? '关闭 ' : '至今 ') + spanTxt;
+  }
+  $('#traceIntro').textContent = durMs > 0
+    ? '从提起 PR 到' + verb + '，共 ' + spanTxt + '。文中时刻均按北京时间（UTC+8）书写。'
+    : '文中时刻均按北京时间（UTC+8）书写。';
+  $('#tOpen').textContent = created ? bjFull(created) + ' +0800' : '—';
+  $('#tMerge').textContent = ended ? bjFull(ended) + ' +0800' : '—';
+  const mergeNote = $('#tSpan').parentElement;
+  if (mergeNote && mergeNote.firstChild && mergeNote.firstChild.nodeType === 3) {
+    mergeNote.firstChild.nodeValue = st === 'MERGED' ? '合入主干 ' : '未合入关闭 ';
+  }
+  $('#tSpan').textContent = durMs > 0 ? '— 从提起至' + verb + ' ' + spanTxt : '—';
+  const fcTxt = gitClean(d.git.firstCommit), lcTxt = gitClean(d.git.lastCommit);
+  $('#tCommit').textContent = fcTxt ? fcTxt + ' +0800' : '—';
+  const same = fcTxt && lcTxt && fcTxt === lcTxt;
+  const cNote = $('#tCommitNote');
+  cNote.textContent = '';
+  if (same) {
+    cNote.append('本地 git 快照的首次与最近提交同落此刻 · 活跃 ');
+    const b1 = document.createElement('b'); b1.textContent = String(d.git.activeDays); cNote.append(b1, ' 天、');
+    const b2 = document.createElement('b'); b2.textContent = String(d.git.commits); cNote.append(b2, ' 次提交');
+  } else {
+    cNote.textContent = '本地 git 快照：首次 ' + (fcTxt || '—') + ' → 最近 ' + (lcTxt || '—');
+  }
+  $('#firstCommitTxt').textContent = fcTxt || '—';
+  /* 小时分布 */
+  const hours = Array.isArray(d.git.hours) ? d.git.hours : [];
+  const maxH = Math.max(1, ...hours);
+  const totalH = hours.reduce((a, b) => a + b, 0);
+  const hot = hours.map((v, h) => (v > 0 ? h : -1)).filter(h => h >= 0);
+  const hoursEl = $('#hours');
+  hoursEl.textContent = '';
+  hours.forEach((v, h) => {
+    const cell = document.createElement('span');
+    cell.className = 'hr' + (v > 0 ? ' on' : '');
+    cell.style.setProperty('--v', (v / maxH).toFixed(3));
+    cell.appendChild(document.createElement('i'));
+    hoursEl.appendChild(cell);
+  });
+  const hotTxt = hot.map(h => pad2(h) + ' 时').join('、');
+  hoursEl.setAttribute('aria-label', '按小时提交分布：共 ' + totalH + ' 次提交' + (hot.length ? '，亮在 ' + hotTxt : '，全天为 0'));
+  const cap = $('#hoursCap');
+  cap.textContent = '';
+  if (hot.length) {
+    const hotCount = hot.reduce((a, h) => a + hours[h], 0);
+    cap.append(hot.length === 1 ? '一天 24 小时里只亮一格：' : '一天 24 小时的提交分布亮在 ');
+    const bH = document.createElement('b'); bH.textContent = hotTxt; cap.append(bH);
+    cap.append(' 共 ');
+    const bC = document.createElement('b'); bC.textContent = String(hotCount); cap.append(bC);
+    cap.append(' 次提交；活跃 ');
+    const bD = document.createElement('b'); bD.textContent = String(d.git.activeDays); cap.append(bD);
+    cap.append(' 天，');
+    const bG = document.createElement('b'); bG.textContent = String(d.git.commits); cap.append(bG);
+    cap.append(' 次提交。');
+  } else {
+    cap.append('按小时提交分布暂无记录；活跃 ');
+    const bD = document.createElement('b'); bD.textContent = String(d.git.activeDays); cap.append(bD);
+    cap.append(' 天。');
+  }
+  /* 文件与指纹 */
+  const filesEl = $('#files');
+  filesEl.textContent = '';
+  const files = Array.isArray(d.git.topFiles) ? d.git.topFiles : [];
+  const maxF = Math.max(1, ...files.map(f => f.n || 0));
+  files.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'file';
+    row.setAttribute('role', 'listitem');
+    const code = document.createElement('code'); code.textContent = f.path;
+    const bar = document.createElement('span'); bar.className = 'fbar';
+    const fill = document.createElement('i'); fill.style.setProperty('--w', String(Math.round((f.n || 0) / maxF * 100)));
+    bar.appendChild(fill);
+    const num = document.createElement('span'); num.className = 'fn'; num.textContent = '×' + f.n;
+    row.append(code, bar, num);
+    filesEl.appendChild(row);
+  });
+  filesEl.hidden = !files.length;
+  const chipsEl = $('#chips');
+  chipsEl.textContent = '';
+  const addChip = (label, n) => {
+    const c = document.createElement('span'); c.className = 'chip';
+    c.setAttribute('role', 'listitem');
+    const t = document.createElement('span'); t.textContent = label;
+    const b = document.createElement('b'); b.textContent = '×' + n;
+    c.append(t, b); chipsEl.appendChild(c);
+  };
+  Object.entries(d.git.dirs || {}).forEach(([k, v]) => addChip(k, v));
+  Object.entries(d.git.exts || {}).forEach(([k, v]) => addChip('.' + k, v));
+  /* 身份 */
+  const login = d.login || 'ShamSky88';
+  const name = d.name || login;
+  $('#whoName').textContent = name;
+  $('#footName').textContent = name;
+  if (d.avatar) {
+    const src = '../' + d.avatar;
+    const a1 = $('#avatar'), a2 = $('#avatar2');
+    if (a1) { a1.src = src; a1.alt = name + ' 的头像'; }
+    if (a2) { a2.src = src; a2.alt = ''; }
+  }
+  const whoMeta = $('.who-meta');
+  if (whoMeta) whoMeta.textContent = '@' + login + ' · 同行者档案 · 玻璃修补';
+  $('#accCreated').textContent = d.profile && d.profile.createdAt ? bjDate(d.profile.createdAt) : '—';
+}
+
+/* ── 加载数据（含加载态 / 失败提示 / 重试） ── */
+async function load() {
+  const note = $('#loadNote');
+  const err = $('#err');
+  body.classList.add('is-loading');
+  err.hidden = true;
+  note.hidden = false;
+  note.textContent = '下潜读取数据…';
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json || !json.login || !json.prs || !json.github || !json.git) throw new Error('JSON 结构不完整');
+    fillNumbers(json);
+    fillStory(json);
+    layout();
+    applySea();
+    applyDrift();
+    body.classList.remove('is-loading');
+    note.hidden = true;
+    startCanvas();
+  } catch (ex) {
+    body.classList.remove('is-loading');
+    note.hidden = true;
+    err.hidden = false;
+    $('#errMsg').textContent = '读取 assets/data/shamsky88.json 失败（' + (ex && ex.message ? ex.message : '网络错误') + '）。请通过本地静态服务器访问本页后再试。';
+  }
+}
+$('#retry').addEventListener('click', load);
+layout();
+applySea();
+applyDrift();
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => { layout(); if (reduced) drawBubbles(0, 0); });
+}
+load();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/shamsky88/index.html" aria-label="打开 ShamSky88 的全息闪卡" title="打开 ShamSky88 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

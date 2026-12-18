@@ -1,0 +1,85 @@
+{
+  "title": "ShamSky88",
+  "subtitle": "ShamSky88 · 定海针",
+  "technique": "定海针",
+  "tagline": "2 贡献 · 2 次提交 · 1 个 PR",
+  "edition": "NO. 29 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "输入框卡片模糊改由 ::before 承载，让 fixed 后代重新 fixed（PR #94）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 29 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "09",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 2
+      },
+      {
+        "k": "lib",
+        "v": 1
+      }
+    ],
+    "span": "2026.09.19",
+    "topPr": {
+      "n": 94,
+      "t": "fix(glass): 输入框卡片的模糊改由 ::befo…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

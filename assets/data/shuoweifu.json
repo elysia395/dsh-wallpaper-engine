@@ -1,0 +1,201 @@
+{
+ "login": "ShuoweiFu",
+ "slug": "shuoweifu",
+ "name": "ShuoweiFu",
+ "avatar": "assets/avatars/ShuoweiFu.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": "Hangzhou,Zhejiang,China",
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2025-03-14T23:30:05Z",
+  "followers": 0,
+  "repos": 10
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 298,
+  "deletions": 29,
+  "weeks": [
+   {
+    "w": 1797120000,
+    "a": 298,
+    "d": 29,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-12-13 19:50:59 +0800",
+  "lastCommit": "2026-12-13 20:39:50 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-12": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 1,
+   "packages/media-bridge": 1,
+   "src": 1,
+   "test": 1,
+   "(root)": 1
+  },
+  "exts": {
+   "js": 7,
+   "md": 4,
+   "mjs": 3
+  },
+  "topFiles": [
+   {
+    "path": "docs/ROUTE-INDEX.md",
+    "n": 1
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "packages/media-bridge/lib/routes/props.js",
+    "n": 1
+   },
+   {
+    "path": "packages/media-bridge/lib/we-wproperties.js",
+    "n": 1
+   },
+   {
+    "path": "src/client/handlers/props-panel.js",
+    "n": 1
+   },
+   {
+    "path": "src/client/media-frame.js",
+    "n": 1
+   },
+   {
+    "path": "src/i18n/i18n-copy-picker.js",
+    "n": 1
+   },
+   {
+    "path": "src/picker/picker-props-panel.js",
+    "n": 1
+   },
+   {
+    "path": "src/styles/panel.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-picker-props.mjs",
+    "n": 1
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 1
+   },
+   {
+    "path": "test/verify-steam-discovery.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-12-13",
+    "s": "文档：插件详情页标注 0.2/0.3 双内核，避免 0.3 用户误判不兼容"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "新增：壁纸属性面板支持加载 WE 里保存的「您的预设」（#402）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 2,
+  "closedUnmerged": 0,
+  "additions": 382,
+  "deletions": 29,
+  "changedFiles": 14,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 549,
+    "title": "新增：壁纸属性面板可直接选 WE 里保存的「您的预设」，不用再一项项手改",
+    "additions": 380,
+    "deletions": 27,
+    "changedFiles": 12,
+    "mergedAt": "2026-12-14T15:21:12Z",
+    "labels": []
+   },
+   {
+    "number": 548,
+    "title": "文档：插件详情页把「DSH 0.2 内核」改成 0.2/0.3，0.3 用户不再误判不兼容",
+    "additions": 2,
+    "deletions": 2,
+    "changedFiles": 2,
+    "mergedAt": "2026-12-13T12:19:38Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 548,
+    "title": "文档：插件详情页把「DSH 0.2 内核」改成 0.2/0.3，0.3 用户不再误判不兼容",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T12:12:12Z",
+    "mergedAt": "2026-12-13T12:19:38Z",
+    "additions": 2,
+    "deletions": 2,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 549,
+    "title": "新增：壁纸属性面板可直接选 WE 里保存的「您的预设」，不用再一项项手改",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T12:43:10Z",
+    "mergedAt": "2026-12-14T15:21:12Z",
+    "additions": 380,
+    "deletions": 27,
+    "changedFiles": 12,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-12-13T12:12:12Z",
+  "lastPR": "2026-12-13T12:43:10Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

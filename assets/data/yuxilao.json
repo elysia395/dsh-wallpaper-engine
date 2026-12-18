@@ -1,0 +1,403 @@
+{
+ "login": "yuxilao",
+ "slug": "yuxilao",
+ "name": "yuxilao",
+ "avatar": "assets/avatars/yuxilao.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2019-05-16T03:19:28Z",
+  "followers": 1,
+  "repos": 10
+ },
+ "github": {
+  "contributions": 36,
+  "commits": 36,
+  "additions": 19115,
+  "deletions": 5981,
+  "weeks": [
+   {
+    "w": 1789862400,
+    "a": 16558,
+    "d": 5689,
+    "c": 24
+   },
+   {
+    "w": 1791676800,
+    "a": 2557,
+    "d": 292,
+    "c": 12
+   }
+  ]
+ },
+ "git": {
+  "commits": 36,
+  "mergeCommits": 0,
+  "fileCommits": 36,
+  "firstCommit": "2026-09-23 01:30:55 +0800",
+  "lastCommit": "2026-10-12 22:09:12 +0800",
+  "activeDays": 3,
+  "monthly": {
+   "2026-09": 24,
+   "2026-10": 12
+  },
+  "hours": [
+   0,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   8,
+   4,
+   6,
+   0,
+   2,
+   0,
+   12,
+   0
+  ],
+  "dirs": {
+   "lib": 20,
+   "src": 20,
+   "scripts": 18,
+   "test": 17,
+   "(root)": 17,
+   "docs": 2
+  },
+  "exts": {
+   "mjs": 58,
+   "js": 49,
+   "md": 20,
+   "json": 14,
+   "html": 2,
+   "ts": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 19
+   },
+   {
+    "path": "README.md",
+    "n": 16
+   },
+   {
+    "path": "scripts/verify-client.mjs",
+    "n": 14
+   },
+   {
+    "path": "lib/client.js",
+    "n": 9
+   },
+   {
+    "path": "test/rotation-prepared-leak-smoke.mjs",
+    "n": 8
+   },
+   {
+    "path": "test/rotation-live-smoke.mjs",
+    "n": 8
+   },
+   {
+    "path": "test/rotation-smoke.mjs",
+    "n": 8
+   },
+   {
+    "path": "lib/index.js",
+    "n": 7
+   },
+   {
+    "path": "package.json",
+    "n": 7
+   },
+   {
+    "path": "package-lock.json",
+    "n": 5
+   },
+   {
+    "path": "scripts/verify-scene.mjs",
+    "n": 4
+   },
+   {
+    "path": "test/live-frame-backfill-smoke.mjs",
+    "n": 4
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-09-23",
+    "s": "feat(rotation): 轮换就绪后切换 + 1.2s 交叉渐变 + live/web 节点级领养 (0.7.7)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(rotation): 轮换就绪后切换 + 1.2s 交叉渐变 + live/web 节点级领养 (0.7.7)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(live): 官方资源路径（WE assets 目录）— 客户端半边"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(live): 官方资源路径（WE assets 目录）— 客户端半边"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(scene-live): GPU 实时帧抓帧回填 + 面板状态/清除入口 + CPU 渲染严格门禁 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(scene-live): GPU 实时帧抓帧回填 + 面板状态/清除入口 + CPU 渲染严格门禁 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "fix(rotation): 交叉渐变收尾 —— BGM 不重叠 + 领养槽位不变量 + 领养校验目标 URL / web live 状态进 key + 准备期 live 超时冷却 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "fix(rotation): 交叉渐变收尾 —— BGM 不重叠 + 领养槽位不变量 + 领养校验目标 URL / web live 状态进 key + 准备期 live 超时冷却 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(live): 官方资源路径（宿主半边）—— we-assets-dir 设置端点 + /api/local-assets 素材服务 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "feat(live): 官方资源路径（宿主半边）—— we-assets-dir 设置端点 + /api/local-assets 素材服务 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "fix(scene-live): 失焦/隐藏期间首帧看护误判导致 live 被永久降级 + 隐藏期轮换零驻留 (0.7.8)"
+   },
+   {
+    "d": "2026-09-23",
+    "s": "fix(scene-live): 失焦/隐藏期间首帧看护误判导致 live 被永久降级 + 隐藏期轮换零驻留 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "fix(webwallgl): 同步上游 fork —— shim 幂等安装 + rAF 跳帧节流对齐 vsync + audio/media 推送 (1.4.1@5c5a6aa)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "fix(webwallgl): 同步上游 fork —— shim 幂等安装 + rAF 跳帧节流对齐 vsync + audio/media 推送 (1.4.1@5c5a6aa)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(scene-live): GPU 抓帧几何校验 —— 存帧视比不符当前视口 → 清掉按当前视口重抓 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(scene-live): GPU 抓帧几何校验 —— 存帧视比不符当前视口 → 清掉按当前视口重抓 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(scene-live): 交叉渐变统一放慢到 1.8s —— 轮换 + GPU 静帧→首帧淡入 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(scene-live): 交叉渐变统一放慢到 1.8s —— 轮换 + GPU 静帧→首帧淡入 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(client): 手动切换壁纸也走交叉淡出 —— 换壁纸（weWid 变化）与轮换同一套渐变 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "feat(client): 手动切换壁纸也走交叉淡出 —— 换壁纸（weWid 变化）与轮换同一套渐变 (0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "test(rotation): FADE_GRACE_MS 提升到模块级 —— 修上个提交里 smoke 一跑即崩"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "test(rotation): FADE_GRACE_MS 提升到模块级 —— 修上个提交里 smoke 一跑即崩"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "refactor(scene-live): live 首帧淡入拆为独立常量 LIVE_FIRST_FADE_MS（1.8s 不变）(0.7.8)"
+   },
+   {
+    "d": "2026-09-24",
+    "s": "refactor(scene-live): live 首帧淡入拆为独立常量 LIVE_FIRST_FADE_MS（1.8s 不变）(0.7.8)"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "chore(deps): 声明 x11 ^4.3.1 运行时依赖；files/verify 链登记遮挡面"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): X11 遮挡生产端 lib/occlusion/ + 独立探针"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): 遮挡快照路由族 + apply 接线 + 诊断档案健壮性"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): scene-live 注入遮挡桥（缓存键=桥内容哈希）"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): vendored 渲染页曝光打点 + 遮挡消息桥"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): sync-webwallgl 同步后自动重放曝光打点"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "feat(occlusion): 客户端轮询/变换/下发 + live 挂载 + 构建登记"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "chore(test): presets/fontset 校验成功路径显式退出"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "test(occlusion): 三层机检（hub 26/客户端 14/桥 30）+ 路由索引与类型面"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "docs(occlusion): 规格、实施状态与三评审修复记录（LINUX-OCCLUSION.md）"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "fix(live): 全遮挡下实时渲染被误判传输失败并自动回退（main 既有 bug）"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "build(occlusion): 客户端产物重建（npm run build）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 7,
+  "merged": 2,
+  "closedUnmerged": 5,
+  "additions": 31476,
+  "deletions": 4839,
+  "changedFiles": 139,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 65,
+    "title": "feat: scene-gl Linux 实时渲染管线 — WebGL2 官方 shader 驱动 + 五波性能优化 + sf35–sf52 实测修复",
+    "additions": 24960,
+    "deletions": 4554,
+    "changedFiles": 120,
+    "mergedAt": "2026-09-03T07:48:51Z",
+    "labels": []
+   },
+   {
+    "number": 108,
+    "title": "feat(rotation,scene-live,live): 轮换交接 + GPU 帧回填/门禁 + 官方资源路径",
+    "additions": 6516,
+    "deletions": 285,
+    "changedFiles": 19,
+    "mergedAt": "2026-09-24T18:44:02Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 65,
+    "title": "feat: scene-gl Linux 实时渲染管线 — WebGL2 官方 shader 驱动 + 五波性能优化 + sf35–sf52 实测修复",
+    "state": "MERGED",
+    "createdAt": "2026-08-31T06:20:29Z",
+    "mergedAt": "2026-09-03T07:48:51Z",
+    "additions": 24960,
+    "deletions": 4554,
+    "changedFiles": 120,
+    "labels": []
+   },
+   {
+    "number": 75,
+    "title": "feat(scene)!: Scene 壁纸 GL 实时渲染落地 + CPU/MP4 渲染链移除 + 轮换交叉渐变",
+    "state": "CLOSED",
+    "createdAt": "2026-09-09T13:32:25Z",
+    "mergedAt": null,
+    "additions": 21590,
+    "deletions": 10472,
+    "changedFiles": 123,
+    "labels": []
+   },
+   {
+    "number": 108,
+    "title": "feat(rotation,scene-live,live): 轮换交接 + GPU 帧回填/门禁 + 官方资源路径",
+    "state": "MERGED",
+    "createdAt": "2026-09-23T10:47:51Z",
+    "mergedAt": "2026-09-24T18:44:02Z",
+    "additions": 6516,
+    "deletions": 285,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 195,
+    "title": "feat(occlusion): Linux X11 窗口遮挡获取 → WebWallGL 降帧/暂停管线（P0）；修复全遮挡误判传输失败的 main 既有 bug",
+    "state": "CLOSED",
+    "createdAt": "2026-10-12T16:24:07Z",
+    "mergedAt": null,
+    "additions": 2770,
+    "deletions": 294,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 206,
+    "title": "fix(cache): GPU 抓帧缓存改单主帧 + 面积升级制 —— 多窗口不再互踢，resize 不再写盘",
+    "state": "CLOSED",
+    "createdAt": "2026-10-13T12:48:36Z",
+    "mergedAt": null,
+    "additions": 837,
+    "deletions": 711,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 233,
+    "title": "fix(预设): 「作者自用」弹窗已读哨兵搬进 settings —— localStorage 按源隔离 + DSH 每次启动换随机端口…",
+    "state": "CLOSED",
+    "createdAt": "2026-10-16T08:48:41Z",
+    "mergedAt": null,
+    "additions": 124,
+    "deletions": 51,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 234,
+    "title": "fix(test): verify-media-bridge 修 CI windows 偶发红 —— 环境跳过不再计 failed + 首启预热重试",
+    "state": "CLOSED",
+    "createdAt": "2026-10-16T09:26:12Z",
+    "mergedAt": null,
+    "additions": 170,
+    "deletions": 95,
+    "changedFiles": 3,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-31T06:20:29Z",
+  "lastPR": "2026-10-16T09:26:12Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 2,
+ "maintainer": false
+}

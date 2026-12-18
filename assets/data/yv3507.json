@@ -1,0 +1,1906 @@
+{
+ "login": "YV3507",
+ "slug": "yv3507",
+ "name": "宇",
+ "avatar": "assets/avatars/YV3507.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2024-10-08T05:17:46Z",
+  "followers": 20,
+  "repos": 16
+ },
+ "github": {
+  "contributions": 1309,
+  "commits": 1102,
+  "additions": 536097,
+  "deletions": 389473,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 4667,
+    "d": 163,
+    "c": 14
+   },
+   {
+    "w": 1787443200,
+    "a": 119074,
+    "d": 95875,
+    "c": 150
+   },
+   {
+    "w": 1788048000,
+    "a": 332,
+    "d": 2,
+    "c": 2
+   },
+   {
+    "w": 1789257600,
+    "a": 3188,
+    "d": 141,
+    "c": 14
+   },
+   {
+    "w": 1789862400,
+    "a": 32221,
+    "d": 15712,
+    "c": 54
+   },
+   {
+    "w": 1790467200,
+    "a": 194137,
+    "d": 165188,
+    "c": 292
+   },
+   {
+    "w": 1791072000,
+    "a": 25110,
+    "d": 12487,
+    "c": 38
+   },
+   {
+    "w": 1791676800,
+    "a": 47817,
+    "d": 20443,
+    "c": 37
+   },
+   {
+    "w": 1792281600,
+    "a": 10306,
+    "d": 7276,
+    "c": 13
+   },
+   {
+    "w": 1792886400,
+    "a": 10039,
+    "d": 8849,
+    "c": 63
+   },
+   {
+    "w": 1793491200,
+    "a": 21328,
+    "d": 15984,
+    "c": 45
+   },
+   {
+    "w": 1794096000,
+    "a": 8184,
+    "d": 6469,
+    "c": 19
+   },
+   {
+    "w": 1794700800,
+    "a": 2652,
+    "d": 803,
+    "c": 13
+   },
+   {
+    "w": 1795305600,
+    "a": 19076,
+    "d": 16755,
+    "c": 57
+   },
+   {
+    "w": 1795910400,
+    "a": 14817,
+    "d": 13116,
+    "c": 102
+   },
+   {
+    "w": 1796515200,
+    "a": 10164,
+    "d": 2170,
+    "c": 133
+   },
+   {
+    "w": 1797120000,
+    "a": 12985,
+    "d": 8040,
+    "c": 56
+   }
+  ]
+ },
+ "git": {
+  "commits": 1271,
+  "mergeCommits": 128,
+  "fileCommits": 1070,
+  "firstCommit": "2026-08-21 21:25:21 +0800",
+  "lastCommit": "2026-12-16 19:07:57 +0800",
+  "activeDays": 74,
+  "monthly": {
+   "2026-08": 168,
+   "2026-09": 322,
+   "2026-10": 241,
+   "2026-11": 231,
+   "2026-12": 309
+  },
+  "hours": [
+   60,
+   31,
+   4,
+   5,
+   0,
+   0,
+   13,
+   18,
+   14,
+   39,
+   40,
+   65,
+   59,
+   78,
+   72,
+   82,
+   53,
+   94,
+   39,
+   90,
+   118,
+   111,
+   89,
+   97
+  ],
+  "dirs": {
+   "docs": 551,
+   "test": 528,
+   "src": 468,
+   "lib": 447,
+   "scripts": 302,
+   "(root)": 252,
+   "packages/glass": 75,
+   "packages/media-bridge": 47,
+   "packages/pet-link": 29,
+   ".github": 28,
+   "packages/fonts": 24,
+   "packages/fx": 17,
+   "packages/parallax": 17,
+   "assets": 12
+  },
+  "exts": {
+   "mjs": 4275,
+   "js": 3337,
+   "md": 2079,
+   "json": 536,
+   "yml": 61,
+   "png": 44,
+   "ts": 30,
+   "gitignore": 18,
+   "cjs": 7,
+   "html": 4,
+   "other": 3,
+   "swift": 2
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 277
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 175
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 162
+   },
+   {
+    "path": "lib/index.js",
+    "n": 153
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 132
+   },
+   {
+    "path": "package.json",
+    "n": 125
+   },
+   {
+    "path": "docs/ROUTE-INDEX.md",
+    "n": 123
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 123
+   },
+   {
+    "path": "scripts/build-client.mjs",
+    "n": 115
+   },
+   {
+    "path": "docs/GUARD-MAP.md",
+    "n": 110
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 107
+   },
+   {
+    "path": "lib/client.js",
+    "n": 107
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #541 from elysia395/fix/conversation-bottom-cutoff"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：按 #535 评审返工守卫假绿、空闲探针 CPU 尖峰与迁移竞态"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：空闲探针的 stdio 错误也必须吞掉，别让 spawn 失败把宿主带下来（#535 评审后续）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #535 from YV3507/main"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "文档：1.5.4 更新日志补齐全量合并 PR（按已发布口径写，发版不再改日志）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "新增：1.5.4 更新公告改成六条，覆盖安全 / 性能 / 让路 / 网页补全 / 对话区裁切"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "整理：重算 GUARD-MAP（上游 main 上这份生成物已经陈旧）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #543 from YV3507/main"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：玻璃热路径镜像的三处状态漏洞（#508 开关失灵 / 表格兄弟数 / 删除重扫）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #544 from Y1X1n/fix/531-has-style-recalc"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：整页冻结在视频/静态壁纸下也能留下沉默证据，trace 工具随包分发（#270）"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #548 from ShuoweiFu/fix/545-market-detail-dsh-0.3"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复评审：beat/play-state 改在 handleDiag 解析 liveLog 报文，按页面实例隔离沉默账"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "Merge pull request #547 from YV3507/fix/270-client-silent-beat"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "优化：侧边栏圆角改成三栏示意图，四角直接点选圆角/直角，按侧调曲率（设置窗与侧栏同款）"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "Merge pull request #552 from YV3507/main"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "整理：适配 DSH 0.1.x 内核，清理文档与源码注释里的历史债"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "修复 CI：恢复 docs/images 出库口径，撤回正文插图迁入 docs/images/guide"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "Merge pull request #558 from YV3507/main"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "文档：补齐 DSH 0.1.x 前置口径，修正 UPGRADING 的 0.1 实测范围表述"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "Merge pull request #559 from YV3507/docs/dsh01-prereq-wording"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "Merge main into feat/402-we-presets"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "修复：补上 WE 命名预设重名区分、多配置回退与文本输入刷新"
+   },
+   {
+    "d": "2026-12-14",
+    "s": "Merge pull request #549 from ShuoweiFu/feat/402-we-presets"
+   },
+   {
+    "d": "2026-12-15",
+    "s": "新增：对话底部渐隐裁切可手动关闭"
+   },
+   {
+    "d": "2026-12-15",
+    "s": "修复：对话渐隐裁切随消息内部更新刷新，滚动改为逐帧合并"
+   },
+   {
+    "d": "2026-12-15",
+    "s": "Merge pull request #561 from elysia395/fix/560-conversation-cutoff-fade"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "优化：右侧栏玻璃在实时壁纸播放时停止模糊，降低显卡占用"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "新增：把实时壁纸降右栏模糊做成播放与节能开关，默认关闭保留磨砂"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "整理：撤掉系统页重复的省电卡，把暂停项归到播放与节能并移出启动时暂停"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "修复：HDR 场景选 MSAA 实际无抗锯齿，并改为热切换档位"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "修复：壁纸玻璃主题与第三方主题插件互相切回导致主线程卡死"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "Merge pull request #566 from YV3507/main"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "合并 PR #563：场景壁纸抗锯齿到本地 main（待实机测试）"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "Merge pull request #563 from Y1X1n/feat/550-scene-antialiasing"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "修复：场景壁纸自定义文字与字号热更新不生效（升级 webwallgl 3.3.0）"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "Merge pull request #567 from YV3507/main"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "新增：长视频上传支持 512MB / 1GB / 4GB / 16GB 固定档位"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "修正：移除单文件上限注释里误引的 issue 号"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "修复：先等设置落盘再恢复转码，并校正上传上限的重置归属"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 122,
+  "merged": 111,
+  "closedUnmerged": 11,
+  "additions": 215424,
+  "deletions": 120803,
+  "changedFiles": 3447,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 113,
+    "title": "all: 超大型重构阶段性Pr",
+    "additions": 51466,
+    "deletions": 36353,
+    "changedFiles": 196,
+    "mergedAt": "2026-09-29T02:02:07Z",
+    "labels": []
+   },
+   {
+    "number": 128,
+    "title": "feat(video)+fix(ci,build)+docs: 视频壁纸两条真机根因（纯色帧 / 切换延迟 0.5–2s）+ CI 补 POSIX 腿并修掉它抓出的两个洞 + 文档瘦身",
+    "additions": 13443,
+    "deletions": 16706,
+    "changedFiles": 111,
+    "mergedAt": "2026-10-02T15:02:40Z",
+    "labels": []
+   },
+   {
+    "number": 289,
+    "title": "sync: 合流上游 v1.4.0 + #293 玻璃子包线（72 笔；含升级期修复、测试/文档治理与桌面端壁纸修复）",
+    "additions": 12872,
+    "deletions": 9973,
+    "changedFiles": 326,
+    "mergedAt": "2026-10-30T13:31:42Z",
+    "labels": []
+   },
+   {
+    "number": 151,
+    "title": "refactor(host,client)+feat+fix+perf: 复杂度重构（两处冗余收敛 · 注释与文档漂移修正）+ 缓存位置可自由切换（把几个 GB 挪出系统盘）+ 修复新版 Wallpaper Engine 的 distribution/ 安装布局被判「未安装」+ 首帧不再等整片读完（faststart 虚拟布局·磁盘零副本）+ 有缓存的抽帧版直接播 + 合入社区 PR #155：壁纸层取景（水平 / 垂直 / 缩放，数值可直接键入、双击标签回默认）",
+    "additions": 10394,
+    "deletions": 6242,
+    "changedFiles": 97,
+    "mergedAt": "2026-10-08T09:02:12Z",
+    "labels": []
+   },
+   {
+    "number": 466,
+    "title": "重构：拆开过大的客户端与测试文件、合并重复实现，清掉会随代码失效的注释和文档",
+    "additions": 5222,
+    "deletions": 10419,
+    "changedFiles": 103,
+    "mergedAt": "2026-12-04T04:49:46Z",
+    "labels": []
+   },
+   {
+    "number": 88,
+    "title": "fix: Scene 静态帧渲染系列修复 — solid layer 白方块 / JPEG 回退 alpha / clearcolor / #86 残留 + 42 项资源泄漏 + 回归护栏",
+    "additions": 10372,
+    "deletions": 2097,
+    "changedFiles": 98,
+    "mergedAt": "2026-09-17T18:17:11Z",
+    "labels": []
+   },
+   {
+    "number": 344,
+    "title": "docs(文档): 整理文档结构——CHANGELOG 按版本分卷、六个平铺文档归位、清掉进度流水账",
+    "additions": 6005,
+    "deletions": 6005,
+    "changedFiles": 47,
+    "mergedAt": "2026-11-09T16:06:08Z",
+    "labels": []
+   },
+   {
+    "number": 47,
+    "title": "重型重构：一个半成品基于逆向WE的3D场景渲染器",
+    "additions": 11846,
+    "deletions": 116,
+    "changedFiles": 61,
+    "mergedAt": "2026-08-25T20:22:13Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 30,
+    "title": "fix: render Edge video wallpapers via canvas + add Edge 兼容 toggle",
+    "state": "MERGED",
+    "createdAt": "2026-08-21T12:45:28Z",
+    "mergedAt": "2026-08-21T13:25:22Z",
+    "additions": 333,
+    "deletions": 10,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 32,
+    "title": "feat: occlusion pause + decode fps cap (frame-skip transcode) with dual-source ffmpeg provisioning",
+    "state": "MERGED",
+    "createdAt": "2026-08-21T17:45:14Z",
+    "mergedAt": "2026-08-21T19:29:51Z",
+    "additions": 1475,
+    "deletions": 3,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 33,
+    "title": "fix: abort stale fps-cap transcode when the cap switches (24→48)",
+    "state": "MERGED",
+    "createdAt": "2026-08-22T02:20:17Z",
+    "mergedAt": "2026-08-22T06:09:05Z",
+    "additions": 498,
+    "deletions": 27,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 34,
+    "title": "feat: 侧栏液态玻璃细粒度控制 + better-sidebar 安装检测",
+    "state": "MERGED",
+    "createdAt": "2026-08-22T03:26:25Z",
+    "mergedAt": "2026-08-22T06:09:25Z",
+    "additions": 405,
+    "deletions": 63,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 35,
+    "title": "feat: sidebar content surfaces get tunable near-opaque glass",
+    "state": "CLOSED",
+    "createdAt": "2026-08-22T13:33:27Z",
+    "mergedAt": null,
+    "additions": 341,
+    "deletions": 33,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 36,
+    "title": "fix: upload remove/dedup path containment is separator-agnostic (macO…",
+    "state": "MERGED",
+    "createdAt": "2026-08-22T16:03:28Z",
+    "mergedAt": "2026-08-22T18:47:41Z",
+    "additions": 9,
+    "deletions": 2,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 47,
+    "title": "重型重构：一个半成品基于逆向WE的3D场景渲染器",
+    "state": "MERGED",
+    "createdAt": "2026-08-24T17:39:40Z",
+    "mergedAt": "2026-08-25T20:22:13Z",
+    "additions": 11846,
+    "deletions": 116,
+    "changedFiles": 61,
+    "labels": []
+   },
+   {
+    "number": 61,
+    "title": "聚焦静态帧：移除 scene-anim 动画方向 + 渲染器修复 + 文档系统重构",
+    "state": "MERGED",
+    "createdAt": "2026-08-27T07:04:53Z",
+    "mergedAt": "2026-08-30T13:56:52Z",
+    "additions": 6210,
+    "deletions": 2483,
+    "changedFiles": 52,
+    "labels": []
+   },
+   {
+    "number": 88,
+    "title": "fix: Scene 静态帧渲染系列修复 — solid layer 白方块 / JPEG 回退 alpha / clearcolor / #86 残留 + 42 项资源泄漏 + 回归护栏",
+    "state": "MERGED",
+    "createdAt": "2026-09-17T06:05:21Z",
+    "mergedAt": "2026-09-17T18:17:11Z",
+    "additions": 10372,
+    "deletions": 2097,
+    "changedFiles": 98,
+    "labels": []
+   },
+   {
+    "number": 92,
+    "title": "fix(inventory): sceneVideo 字段诚实化 — 仅在真有内嵌 MP4 时输出 (缓存优先 + 后台补齐)",
+    "state": "MERGED",
+    "createdAt": "2026-09-18T07:07:31Z",
+    "mergedAt": "2026-09-18T07:53:30Z",
+    "additions": 106,
+    "deletions": 5,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 93,
+    "title": "docs: 文档与代码对账修整 + verify-scene 缓存断言改为派生（2 commits）",
+    "state": "MERGED",
+    "createdAt": "2026-09-18T08:22:03Z",
+    "mergedAt": "2026-09-19T05:48:16Z",
+    "additions": 784,
+    "deletions": 436,
+    "changedFiles": 13,
+    "labels": []
+   },
+   {
+    "number": 97,
+    "title": "feat(glass): 文字面可读性下限（兑现 #82 意图）+ 软件渲染环境兜底",
+    "state": "CLOSED",
+    "createdAt": "2026-09-19T10:15:37Z",
+    "mergedAt": null,
+    "additions": 14491,
+    "deletions": 2623,
+    "changedFiles": 106,
+    "labels": []
+   },
+   {
+    "number": 98,
+    "title": "fix(glass): 玻璃饱和度不再随模糊半径上涨（?we-saturate=legacy 可回退旧行为）",
+    "state": "CLOSED",
+    "createdAt": "2026-09-19T14:37:29Z",
+    "mergedAt": null,
+    "additions": 13023,
+    "deletions": 2596,
+    "changedFiles": 104,
+    "labels": []
+   },
+   {
+    "number": 105,
+    "title": "feat: 静态帧线总集 —— 渲染器语义对齐、beta 场景动画移除、静态帧 UI 三级级联、文档与护栏（含 2026-09-19 回滚线再落地）",
+    "state": "CLOSED",
+    "createdAt": "2026-09-23T05:11:34Z",
+    "mergedAt": null,
+    "additions": 53607,
+    "deletions": 4387,
+    "changedFiles": 220,
+    "labels": []
+   },
+   {
+    "number": 109,
+    "title": "fix(client): extended 模式下壁纸整片不显示 —— 清掉外壳画布的不透明底",
+    "state": "MERGED",
+    "createdAt": "2026-09-25T11:56:05Z",
+    "mergedAt": "2026-09-25T12:58:08Z",
+    "additions": 125,
+    "deletions": 6,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 110,
+    "title": "feat: 独立落地 #105 的「静态帧渲染无关」改动（客户端修复 · 宿主泄漏 · 打包护栏 · beta 场景动画移除）",
+    "state": "MERGED",
+    "createdAt": "2026-09-25T15:49:23Z",
+    "mergedAt": "2026-09-26T20:01:52Z",
+    "additions": 2786,
+    "deletions": 1353,
+    "changedFiles": 23,
+    "labels": []
+   },
+   {
+    "number": 112,
+    "title": "refactor(ui): 设置页签重组 —— 外观/效果/声音/高级 职责归位 + 「玻璃」改名「雾化」",
+    "state": "CLOSED",
+    "createdAt": "2026-09-25T16:50:16Z",
+    "mergedAt": null,
+    "additions": 1724,
+    "deletions": 484,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 113,
+    "title": "all: 超大型重构阶段性Pr",
+    "state": "MERGED",
+    "createdAt": "2026-09-28T17:52:03Z",
+    "mergedAt": "2026-09-29T02:02:07Z",
+    "additions": 51466,
+    "deletions": 36353,
+    "changedFiles": 196,
+    "labels": []
+   },
+   {
+    "number": 114,
+    "title": "fix(ci)+test(guards): harness 基线\"追尾\"修复 + 判据面硬化（剥注释 / store 写入契约 / 通知类）",
+    "state": "MERGED",
+    "createdAt": "2026-09-29T04:39:02Z",
+    "mergedAt": "2026-09-29T05:16:41Z",
+    "additions": 1710,
+    "deletions": 493,
+    "changedFiles": 32,
+    "labels": []
+   },
+   {
+    "number": 115,
+    "title": "fix(glass): 表面令牌改在**源头**接管 —— layer-1/2/3 与 button-elevated-fill 拿到玻璃…",
+    "state": "MERGED",
+    "createdAt": "2026-09-29T06:45:38Z",
+    "mergedAt": "2026-09-29T11:25:57Z",
+    "additions": 2150,
+    "deletions": 210,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 118,
+    "title": "fix(live): web 壁纸帧链路接活（`liveFrame` 接线）+ 切层就绪语义收紧 + 帧字节留存真 LRU",
+    "state": "MERGED",
+    "createdAt": "2026-09-29T11:47:20Z",
+    "mergedAt": "2026-09-30T14:22:12Z",
+    "additions": 6227,
+    "deletions": 2680,
+    "changedFiles": 91,
+    "labels": []
+   },
+   {
+    "number": 121,
+    "title": "fix(css): macOS 桌面端满屏浮层挖空窗口可拖区 —— .we-layer / .we-scrim 放行拖拽（#120）",
+    "state": "MERGED",
+    "createdAt": "2026-09-30T14:37:29Z",
+    "mergedAt": "2026-09-30T18:43:45Z",
+    "additions": 75,
+    "deletions": 2,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 124,
+    "title": "fix(i18n,pkg)+docs: 英文界面漏查表 · engines.dsh 与打包声明对账 · 注释与判据只述当前原理（ADR-0007）· CHANGELOG 拆中英 · 并入 #125 的侧栏/玻璃改动",
+    "state": "MERGED",
+    "createdAt": "2026-10-01T08:31:21Z",
+    "mergedAt": "2026-10-01T12:51:06Z",
+    "additions": 3795,
+    "deletions": 1413,
+    "changedFiles": 97,
+    "labels": []
+   },
+   {
+    "number": 128,
+    "title": "feat(video)+fix(ci,build)+docs: 视频壁纸两条真机根因（纯色帧 / 切换延迟 0.5–2s）+ CI 补 POSIX 腿并修掉它抓出的两个洞 + 文档瘦身",
+    "state": "MERGED",
+    "createdAt": "2026-10-02T01:19:08Z",
+    "mergedAt": "2026-10-02T15:02:40Z",
+    "additions": 13443,
+    "deletions": 16706,
+    "changedFiles": 111,
+    "labels": []
+   },
+   {
+    "number": 132,
+    "title": "feat(glass): 玻璃 UI 增强 —— 每个面一个「独立配置」、一把刻度、退役做不到的\"关\"",
+    "state": "CLOSED",
+    "createdAt": "2026-10-03T04:55:34Z",
+    "mergedAt": null,
+    "additions": 7738,
+    "deletions": 757,
+    "changedFiles": 35,
+    "labels": []
+   },
+   {
+    "number": 140,
+    "title": "feat(glass)+test+docs: 侧栏「外观」只画简化配置（恢复 ADR-0008 D4）·「预设方案」收口为高级配置 · 玻璃面文档与注释时效性审查",
+    "state": "MERGED",
+    "createdAt": "2026-10-05T07:53:36Z",
+    "mergedAt": "2026-10-05T08:30:05Z",
+    "additions": 1452,
+    "deletions": 297,
+    "changedFiles": 36,
+    "labels": []
+   },
+   {
+    "number": 147,
+    "title": "合入视差界面跟随（#144）+ 顶栏液态玻璃（#145）+ 实时激活态修复（#143），并附交付后审计一轮",
+    "state": "MERGED",
+    "createdAt": "2026-10-06T09:20:38Z",
+    "mergedAt": "2026-10-06T10:28:06Z",
+    "additions": 5054,
+    "deletions": 515,
+    "changedFiles": 32,
+    "labels": []
+   },
+   {
+    "number": 149,
+    "title": "fix+test: 审阅 #147 的 P3 六条清账 + 排查 #148 时确证的三处缺陷（模块级副作用泄漏 · 公告配图探针刷屏 · 网页壁纸帧级夺焦）",
+    "state": "MERGED",
+    "createdAt": "2026-10-06T13:31:20Z",
+    "mergedAt": "2026-10-06T21:28:49Z",
+    "additions": 1392,
+    "deletions": 222,
+    "changedFiles": 15,
+    "labels": []
+   },
+   {
+    "number": 151,
+    "title": "refactor(host,client)+feat+fix+perf: 复杂度重构（两处冗余收敛 · 注释与文档漂移修正）+ 缓存位置可自由切换（把几个 GB 挪出系统盘）+ 修复新版 Wallpaper Engine 的 distribution/ 安装布局被判「未安装」+ 首帧不再等整片读完（faststart 虚拟布局·磁盘零副本）+ 有缓存的抽帧版直接播 + 合入社区 PR #155：壁纸层取景（水平 / 垂直 / 缩放，数值可直接键入、双击标签回默认）",
+    "state": "MERGED",
+    "createdAt": "2026-10-07T10:04:06Z",
+    "mergedAt": "2026-10-08T09:02:12Z",
+    "additions": 10394,
+    "deletions": 6242,
+    "changedFiles": 97,
+    "labels": []
+   },
+   {
+    "number": 170,
+    "title": "test: 测试框架反模式审计与加固（106 处逐条定案：重写 47 / 加固 33 / 删除 19 / 不改·声明 5 / 取消 2）",
+    "state": "MERGED",
+    "createdAt": "2026-10-10T05:38:27Z",
+    "mergedAt": "2026-10-10T20:47:30Z",
+    "additions": 2110,
+    "deletions": 472,
+    "changedFiles": 59,
+    "labels": []
+   },
+   {
+    "number": 178,
+    "title": "fix(缓存): 回收数据目录里搁浅的旧版 faststart 副本（issue #172）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-11T07:35:49Z",
+    "mergedAt": null,
+    "additions": 267,
+    "deletions": 85,
+    "changedFiles": 10,
+    "labels": []
+   },
+   {
+    "number": 179,
+    "title": "合集: 吸收 #178 / #174 / #175 / #177（faststart 回收 · 出厂预设策展 · 原生浏览器清底 · 侧边栏圆角）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-11T07:57:59Z",
+    "mergedAt": null,
+    "additions": 1737,
+    "deletions": 335,
+    "changedFiles": 36,
+    "labels": []
+   },
+   {
+    "number": 181,
+    "title": "`feat: 整合上游 5 个 PR（#178 #174 #175 #177 #180）+ 吉祥物预设资产线收口`",
+    "state": "MERGED",
+    "createdAt": "2026-10-11T14:35:45Z",
+    "mergedAt": "2026-10-12T01:25:44Z",
+    "additions": 7744,
+    "deletions": 1301,
+    "changedFiles": 49,
+    "labels": []
+   },
+   {
+    "number": 221,
+    "title": "refactor(拆包): 单包 → 主包 + 子插件包（拆包重构整线，含中途一次追上游版本）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-14T11:52:44Z",
+    "mergedAt": null,
+    "additions": 47534,
+    "deletions": 5762,
+    "changedFiles": 390,
+    "labels": []
+   },
+   {
+    "number": 289,
+    "title": "sync: 合流上游 v1.4.0 + #293 玻璃子包线（72 笔；含升级期修复、测试/文档治理与桌面端壁纸修复）",
+    "state": "MERGED",
+    "createdAt": "2026-10-27T13:42:19Z",
+    "mergedAt": "2026-10-30T13:31:42Z",
+    "additions": 12872,
+    "deletions": 9973,
+    "changedFiles": 326,
+    "labels": []
+   },
+   {
+    "number": 298,
+    "title": "feat(筛选): 内容分级与类型筛选改为多档勾选（v8 迁移）",
+    "state": "MERGED",
+    "createdAt": "2026-10-30T16:21:29Z",
+    "mergedAt": "2026-10-31T07:26:44Z",
+    "additions": 1158,
+    "deletions": 425,
+    "changedFiles": 25,
+    "labels": []
+   },
+   {
+    "number": 303,
+    "title": "feat(图片): 支持 WE preset 型图片 / 幻灯片壁纸（#223 重写）+ 一批可直接修的修复（#295 #300 #253 #158）",
+    "state": "MERGED",
+    "createdAt": "2026-10-31T09:52:35Z",
+    "mergedAt": "2026-11-03T06:15:14Z",
+    "additions": 1546,
+    "deletions": 154,
+    "changedFiles": 48,
+    "labels": []
+   },
+   {
+    "number": 311,
+    "title": "feat(桌宠): 重写 pet-link 为模块化双 provider，接入官方安装引导（#305 重写）",
+    "state": "MERGED",
+    "createdAt": "2026-11-03T06:27:17Z",
+    "mergedAt": "2026-11-04T22:59:58Z",
+    "additions": 7974,
+    "deletions": 447,
+    "changedFiles": 65,
+    "labels": []
+   },
+   {
+    "number": 318,
+    "title": "fix(实时/玻璃): UI 受压降帧与 data-slot=root 包装层（#248 #310）",
+    "state": "MERGED",
+    "createdAt": "2026-11-04T12:09:30Z",
+    "mergedAt": "2026-11-04T22:59:42Z",
+    "additions": 312,
+    "deletions": 106,
+    "changedFiles": 59,
+    "labels": []
+   },
+   {
+    "number": 321,
+    "title": "test(守卫): 玻璃运行时改 CDP 管道启动 + verify-slides 装配等待（修 main 的 ubuntu flake）",
+    "state": "MERGED",
+    "createdAt": "2026-11-05T03:02:24Z",
+    "mergedAt": "2026-11-05T17:04:41Z",
+    "additions": 72,
+    "deletions": 31,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 326,
+    "title": "test(守卫): 玻璃运行时判据的浏览器启动加重试（修 #321 合并提交的 ubuntu 冷机 flake）",
+    "state": "MERGED",
+    "createdAt": "2026-11-05T23:13:09Z",
+    "mergedAt": "2026-11-05T23:19:07Z",
+    "additions": 88,
+    "deletions": 51,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 327,
+    "title": "fix(玻璃): 独立档没填颜色时对话区不再变黑；补「无 role 浮层」已知边界（#324 / #315）",
+    "state": "MERGED",
+    "createdAt": "2026-11-06T00:25:20Z",
+    "mergedAt": "2026-11-06T12:41:44Z",
+    "additions": 74,
+    "deletions": 6,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 332,
+    "title": "refactor: 降低维护复杂度（歌词通路删除 + 契约表单真源 + 十处大文件拆分 + src 按族归档）",
+    "state": "CLOSED",
+    "createdAt": "2026-11-06T13:42:48Z",
+    "mergedAt": null,
+    "additions": 3570,
+    "deletions": 6177,
+    "changedFiles": 143,
+    "labels": []
+   },
+   {
+    "number": 335,
+    "title": "refactor: 降低维护复杂度（歌词通路删除 + 契约表单真源 + 十处大文件拆分 + src 按族归档）",
+    "state": "MERGED",
+    "createdAt": "2026-11-07T20:25:23Z",
+    "mergedAt": "2026-11-07T23:09:43Z",
+    "additions": 3570,
+    "deletions": 6177,
+    "changedFiles": 143,
+    "labels": []
+   },
+   {
+    "number": 336,
+    "title": "fix(外观): 修 1.4.2 三处外观回归（深色配色 / 设置页标题 / 无 role 浮层实底）",
+    "state": "MERGED",
+    "createdAt": "2026-11-08T01:15:08Z",
+    "mergedAt": "2026-11-09T16:05:27Z",
+    "additions": 261,
+    "deletions": 51,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 337,
+    "title": "docs(文档): 插件详情页改用精简介绍，并把「PR 标题讲人话」写进贡献指南",
+    "state": "MERGED",
+    "createdAt": "2026-11-08T01:18:41Z",
+    "mergedAt": "2026-11-08T16:00:37Z",
+    "additions": 247,
+    "deletions": 4,
+    "changedFiles": 13,
+    "labels": []
+   },
+   {
+    "number": 344,
+    "title": "docs(文档): 整理文档结构——CHANGELOG 按版本分卷、六个平铺文档归位、清掉进度流水账",
+    "state": "MERGED",
+    "createdAt": "2026-11-09T00:37:14Z",
+    "mergedAt": "2026-11-09T16:06:08Z",
+    "additions": 6005,
+    "deletions": 6005,
+    "changedFiles": 47,
+    "labels": []
+   },
+   {
+    "number": 352,
+    "title": "优化：侧边栏圆角设置 — 四枚按钮改成等宽，实色改为表示圆角，并去掉两个批量按钮",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T08:48:07Z",
+    "mergedAt": "2026-11-10T08:51:59Z",
+    "additions": 35,
+    "deletions": 30,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 355,
+    "title": "修复：侧栏「全透明」仍留一层糊、大库启动抢着扫库、壁纸属性不能导入、提示浮层半透明叠字、切会话后壁纸列表只显示一部分",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T10:41:47Z",
+    "mergedAt": "2026-11-10T14:09:38Z",
+    "additions": 953,
+    "deletions": 122,
+    "changedFiles": 24,
+    "labels": []
+   },
+   {
+    "number": 362,
+    "title": "修复：AI 提问框的玻璃样式误画到外层方形容器，四个角发方、整块还比别的气泡白",
+    "state": "MERGED",
+    "createdAt": "2026-11-11T16:03:34Z",
+    "mergedAt": "2026-11-12T19:28:05Z",
+    "additions": 107,
+    "deletions": 68,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 365,
+    "title": "修复：视频壁纸右键不再弹出浏览器原生菜单（#363）",
+    "state": "MERGED",
+    "createdAt": "2026-11-14T15:08:23Z",
+    "mergedAt": "2026-11-14T15:35:04Z",
+    "additions": 28,
+    "deletions": 0,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 366,
+    "title": "新增：壁纸过场/方向可随机，轮播可临时改间隔，玻璃可调遮罩浓度（#254）",
+    "state": "MERGED",
+    "createdAt": "2026-11-14T15:11:00Z",
+    "mergedAt": "2026-11-14T15:27:55Z",
+    "additions": 376,
+    "deletions": 156,
+    "changedFiles": 23,
+    "labels": []
+   },
+   {
+    "number": 367,
+    "title": "新增：无 GPU 时自动暂停实时渲染，壁纸停在最后一帧（#270）",
+    "state": "MERGED",
+    "createdAt": "2026-11-14T15:11:35Z",
+    "mergedAt": "2026-11-14T15:42:49Z",
+    "additions": 195,
+    "deletions": 44,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 377,
+    "title": "新增：宿主悬停信息卡可调玻璃、市场吸顶条下方卡片渐隐，修掉「半适配的变色纯色板」和文字压字",
+    "state": "MERGED",
+    "createdAt": "2026-11-17T10:09:54Z",
+    "mergedAt": "2026-11-18T11:42:00Z",
+    "additions": 1114,
+    "deletions": 151,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 388,
+    "title": "修复：壁纸库拉取失败时不再清空已选壁纸，避免背景变黑且重启不回来",
+    "state": "MERGED",
+    "createdAt": "2026-11-20T09:07:56Z",
+    "mergedAt": "2026-11-21T08:44:44Z",
+    "additions": 41,
+    "deletions": 15,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 389,
+    "title": "修复：场景壁纸缺 WE 内置字体和贴图，现在从安装目录自动带出素材路径",
+    "state": "MERGED",
+    "createdAt": "2026-11-20T09:08:51Z",
+    "mergedAt": "2026-11-21T08:57:06Z",
+    "additions": 174,
+    "deletions": 21,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 390,
+    "title": "修复：额外补雾化的选择器现在支持带引号的属性值，之前这类规则会被整条丢掉",
+    "state": "MERGED",
+    "createdAt": "2026-11-20T09:09:49Z",
+    "mergedAt": "2026-11-21T08:45:15Z",
+    "additions": 72,
+    "deletions": 10,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 399,
+    "title": "修复：右栏全屏（fullscreen）时玻璃底板不生成，改为认领前景面板",
+    "state": "MERGED",
+    "createdAt": "2026-11-22T03:52:57Z",
+    "mergedAt": "2026-11-22T04:11:17Z",
+    "additions": 62,
+    "deletions": 4,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 400,
+    "title": "文案反腐：让守卫不再逼人改数字改文案，并修掉文档与注释里的失效引用",
+    "state": "MERGED",
+    "createdAt": "2026-11-22T06:59:29Z",
+    "mergedAt": "2026-11-22T07:15:23Z",
+    "additions": 314,
+    "deletions": 211,
+    "changedFiles": 46,
+    "labels": []
+   },
+   {
+    "number": 401,
+    "title": "修复：深色主题 + 软件渲染时输入卡和仓库抽屉变成白板（#398）",
+    "state": "MERGED",
+    "createdAt": "2026-11-22T13:44:17Z",
+    "mergedAt": "2026-11-23T04:45:06Z",
+    "additions": 118,
+    "deletions": 5,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 408,
+    "title": "修复：关于页的 star 数不再把几个月前的旧值伪装成实时数，陈旧时标出取数日期",
+    "state": "MERGED",
+    "createdAt": "2026-11-25T04:03:04Z",
+    "mergedAt": "2026-11-25T04:06:39Z",
+    "additions": 56,
+    "deletions": 5,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 418,
+    "title": "修复：Scene 壁纸暂停或隐藏时不再每秒 20 次拉频谱，媒体中间件空闲时能自己退出",
+    "state": "MERGED",
+    "createdAt": "2026-11-27T12:19:17Z",
+    "mergedAt": "2026-11-27T12:43:59Z",
+    "additions": 160,
+    "deletions": 8,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 420,
+    "title": "修复：DSH 挂在反代子路径下时插件全 404，手机看 web 壁纸黑屏",
+    "state": "MERGED",
+    "createdAt": "2026-11-28T01:27:13Z",
+    "mergedAt": "2026-11-28T01:35:56Z",
+    "additions": 531,
+    "deletions": 35,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 421,
+    "title": "整理：把 6,475 行的 src/client.js 拆到 3 千行以内，并按功能域整理 src 目录（行为不变）",
+    "state": "MERGED",
+    "createdAt": "2026-11-28T04:16:53Z",
+    "mergedAt": "2026-11-28T06:50:19Z",
+    "additions": 5795,
+    "deletions": 4681,
+    "changedFiles": 230,
+    "labels": []
+   },
+   {
+    "number": 422,
+    "title": "整理：把渲染引擎 webwallgl 从 3.0.1 升到 3.1.0，修严格沙箱下贴图被拦与文字被裁（不发包）",
+    "state": "MERGED",
+    "createdAt": "2026-11-28T07:21:59Z",
+    "mergedAt": "2026-11-28T07:35:07Z",
+    "additions": 9,
+    "deletions": 5,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 423,
+    "title": "修复：CI 静态门禁一直没真正跑 —— 让 eslint 正常安装，并清掉 12 条历史违规",
+    "state": "MERGED",
+    "createdAt": "2026-11-28T07:48:06Z",
+    "mergedAt": "2026-11-28T07:51:19Z",
+    "additions": 17,
+    "deletions": 11,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 424,
+    "title": "修复：升级渲染引擎到 webwallgl 3.1.1，Scene 壁纸右侧大面积泛白不再逐帧累积",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T00:47:16Z",
+    "mergedAt": "2026-11-29T00:50:46Z",
+    "additions": 7,
+    "deletions": 7,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 425,
+    "title": "新增：外观 → 全局字体里加「文字阴影」开关，动态壁纸上的正文更好读",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T03:28:50Z",
+    "mergedAt": "2026-11-29T10:01:50Z",
+    "additions": 140,
+    "deletions": 43,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 428,
+    "title": "修复：清掉控制台里三类「看起来像故障」的噪音——网页壁纸预热 404、画布读回警告、排查台预期 404",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T11:51:29Z",
+    "mergedAt": "2026-11-29T12:07:52Z",
+    "additions": 85,
+    "deletions": 13,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 430,
+    "title": "新增：工坊下载支持扫码登录与免密复用，登录失败提示按原因分型（草稿，暂不合并）",
+    "state": "CLOSED",
+    "createdAt": "2026-11-29T13:57:35Z",
+    "mergedAt": null,
+    "additions": 284,
+    "deletions": 20,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 436,
+    "title": "修复：创意工坊扫码登录登不上、下载被误判完成（附终端窗口扫码兜底）",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T07:06:13Z",
+    "mergedAt": "2026-11-30T07:09:46Z",
+    "additions": 576,
+    "deletions": 40,
+    "changedFiles": 12,
+    "labels": []
+   },
+   {
+    "number": 437,
+    "title": "安全：Steam 密码不再明文保存，改用系统凭据能力加密（Windows / macOS / Linux）",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T07:41:53Z",
+    "mergedAt": "2026-11-30T07:51:44Z",
+    "additions": 213,
+    "deletions": 7,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 438,
+    "title": "新增：壁纸库和侧边栏都能删除插件自己的壁纸，并修掉保存 Steam 凭据会把数据目录权限改坏的问题",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T08:46:16Z",
+    "mergedAt": "2026-11-30T09:10:30Z",
+    "additions": 588,
+    "deletions": 52,
+    "changedFiles": 24,
+    "labels": []
+   },
+   {
+    "number": 439,
+    "title": "修复：扫码登录后账号栏不再同时显示「已登录」和「下载时会再次要求输入」",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T09:19:32Z",
+    "mergedAt": "2026-11-30T09:29:09Z",
+    "additions": 71,
+    "deletions": 2,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 441,
+    "title": "修复：左侧栏玻璃透明度滑杆拉满变透，市场吸顶条裁切改由「细节」管理",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T14:30:25Z",
+    "mergedAt": "2026-11-30T14:38:17Z",
+    "additions": 192,
+    "deletions": 115,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 443,
+    "title": "整理：修掉 main 的两处结构性守卫红——重算 ROUTE-INDEX、去掉多余导出",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T22:32:55Z",
+    "mergedAt": "2026-11-30T22:49:10Z",
+    "additions": 1,
+    "deletions": 2,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 444,
+    "title": "修复：深色主题启动的一瞬间侧栏文字变黑看不见（判据改用宿主已解析的主题，并补回归）",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T23:41:55Z",
+    "mergedAt": "2026-11-30T23:56:08Z",
+    "additions": 171,
+    "deletions": 18,
+    "changedFiles": 9,
+    "labels": []
+   },
+   {
+    "number": 447,
+    "title": "新增：可以只让输入框回到原生底色，其余玻璃不变",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T10:23:52Z",
+    "mergedAt": "2026-12-01T11:09:35Z",
+    "additions": 287,
+    "deletions": 89,
+    "changedFiles": 25,
+    "labels": []
+   },
+   {
+    "number": 448,
+    "title": "新增：玻璃 UI 加「开屏期间不接管」开关，开屏动画不再被压暗加雾（#435）",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T11:47:55Z",
+    "mergedAt": "2026-12-01T11:51:58Z",
+    "additions": 314,
+    "deletions": 60,
+    "changedFiles": 23,
+    "labels": []
+   },
+   {
+    "number": 449,
+    "title": "修复：玻璃关掉时也记一条停顿诊断，让「关玻璃做对照」不再必然假阴性（#270）",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T12:29:02Z",
+    "mergedAt": "2026-12-01T12:33:34Z",
+    "additions": 32,
+    "deletions": 1,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 450,
+    "title": "加固：Windows 权限收紧只作用于插件自己的普通文件和专用目录，遇到链接和目录直接跳过（#437 同族）",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T14:12:45Z",
+    "mergedAt": "2026-12-01T14:17:50Z",
+    "additions": 144,
+    "deletions": 2,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 451,
+    "title": "优化：关于页两张群二维码改成左右并排，窄抽屉里不用滚动就能同时看到两个群",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T16:00:21Z",
+    "mergedAt": "2026-12-01T16:04:02Z",
+    "additions": 17,
+    "deletions": 14,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 452,
+    "title": "整理：把 1.5.0 漏掉的创意工坊补进公告与文档，并把 v1.4.x 的变更记录拆成分卷",
+    "state": "MERGED",
+    "createdAt": "2026-12-02T03:15:07Z",
+    "mergedAt": "2026-12-02T03:18:41Z",
+    "additions": 483,
+    "deletions": 379,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 454,
+    "title": "新增：对话区薄纱滑杆 —— 浅色主题配深色壁纸时，正文终于能看清（默认 0，老用户零变化）",
+    "state": "MERGED",
+    "createdAt": "2026-12-02T09:13:45Z",
+    "mergedAt": "2026-12-02T09:25:17Z",
+    "additions": 161,
+    "deletions": 57,
+    "changedFiles": 21,
+    "labels": []
+   },
+   {
+    "number": 457,
+    "title": "加固：不可信壁纸包不再能读宿主文件或夹带可执行文件，壁纸网页也不再能调用宿主接口",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T05:34:31Z",
+    "mergedAt": "2026-12-03T05:40:40Z",
+    "additions": 651,
+    "deletions": 70,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 460,
+    "title": "新增：扩展页签加「助手回复气泡」，壁纸上的助手正文有可调底",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T08:03:04Z",
+    "mergedAt": "2026-12-03T08:07:16Z",
+    "additions": 351,
+    "deletions": 50,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 461,
+    "title": "新增：助手回复气泡可调颜色、透明度、圆角、内边距与宽度",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T08:30:21Z",
+    "mergedAt": "2026-12-03T08:35:25Z",
+    "additions": 611,
+    "deletions": 88,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 463,
+    "title": "修复：切到其它会话时，右栏全屏的旧面板会误隐藏当前会话内容",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T09:16:03Z",
+    "mergedAt": "2026-12-03T09:19:57Z",
+    "additions": 40,
+    "deletions": 26,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 464,
+    "title": "修复：删掉壁纸后，轮播列表的「已选」数字不再多算",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T09:52:13Z",
+    "mergedAt": "2026-12-03T09:57:02Z",
+    "additions": 187,
+    "deletions": 6,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 466,
+    "title": "重构：拆开过大的客户端与测试文件、合并重复实现，清掉会随代码失效的注释和文档",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T03:32:31Z",
+    "mergedAt": "2026-12-04T04:49:46Z",
+    "additions": 5222,
+    "deletions": 10419,
+    "changedFiles": 103,
+    "labels": []
+   },
+   {
+    "number": 467,
+    "title": "发布：九包版本号升到 1.5.2，更新日志与升级说明跟进外观/安全大版",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T05:26:44Z",
+    "mergedAt": "2026-12-04T05:38:11Z",
+    "additions": 170,
+    "deletions": 62,
+    "changedFiles": 16,
+    "labels": []
+   },
+   {
+    "number": 468,
+    "title": "修复：认领门禁不再卡在 Expected——fork PR 找不到关联 PR 时直接失败",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T05:45:49Z",
+    "mergedAt": "2026-12-04T05:51:08Z",
+    "additions": 159,
+    "deletions": 15,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 470,
+    "title": "整理：出厂预设顺序固定，套数文案改由代码推出，黑客绿去掉 Fish 后缀",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T07:11:39Z",
+    "mergedAt": "2026-12-04T08:28:57Z",
+    "additions": 66,
+    "deletions": 49,
+    "changedFiles": 12,
+    "labels": []
+   },
+   {
+    "number": 474,
+    "title": "新增：代码块的贴顶标题条可以单独退回原生底板，或让它不再贴顶",
+    "state": "MERGED",
+    "createdAt": "2026-12-04T09:32:58Z",
+    "mergedAt": "2026-12-04T13:47:47Z",
+    "additions": 409,
+    "deletions": 107,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 481,
+    "title": "修复：手机输入框消失、桌面 App 拉绳点不动——玻璃在移动布局退回原生，拉绳退出窗口拖拽区",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T06:43:26Z",
+    "mergedAt": "2026-12-05T06:47:17Z",
+    "additions": 94,
+    "deletions": 2,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 482,
+    "title": "新增：追光能调形状、大小和亮度，设置窗不再跟鼠标画光圈（#479）",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T07:16:34Z",
+    "mergedAt": "2026-12-05T07:20:48Z",
+    "additions": 348,
+    "deletions": 54,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 484,
+    "title": "新增：场景实时渲染能选原始画质，软渲染下不再一定被降采样（#250）",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T07:48:18Z",
+    "mergedAt": "2026-12-05T07:53:19Z",
+    "additions": 224,
+    "deletions": 43,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 486,
+    "title": "新增：整页卡死时也能从外部录 trace 的小工具，诊断里补上卡顿归因（#270）",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T08:15:28Z",
+    "mergedAt": "2026-12-05T08:19:21Z",
+    "additions": 292,
+    "deletions": 5,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 487,
+    "title": "修复：长会话切回标签页冻结 1.5–3.5 秒——玻璃面同步不再做同步全量重排（#485）",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T09:08:17Z",
+    "mergedAt": "2026-12-05T09:12:10Z",
+    "additions": 120,
+    "deletions": 22,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 499,
+    "title": "修复：插件日常卡顿与长跑资源泄漏，壁纸库、设置页、启动和配置读取都更轻",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T04:43:18Z",
+    "mergedAt": "2026-12-06T06:04:28Z",
+    "additions": 1359,
+    "deletions": 72,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 501,
+    "title": "修复：设置页在某个页签卡死后每次启动都进不去，现在会自动回到壁纸库（#496）",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T07:11:11Z",
+    "mergedAt": "2026-12-06T07:36:31Z",
+    "additions": 299,
+    "deletions": 3,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 510,
+    "title": "修复：壁纸诊断改走插件自己的 /diag，别的插件占用根路径时不再把日志丢给对方",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T13:27:02Z",
+    "mergedAt": "2026-12-06T14:05:51Z",
+    "additions": 215,
+    "deletions": 175,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 511,
+    "title": "整理：重算 GUARD-MAP，补上 #509 合并后新增的两处守卫覆盖",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T14:09:02Z",
+    "mergedAt": "2026-12-06T14:14:51Z",
+    "additions": 3,
+    "deletions": 3,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 512,
+    "title": "新增：壁纸引擎在 package.json 里声明数据目录，备份工具能分清哪些该备份、哪些该跳过（#442）",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T14:42:17Z",
+    "mergedAt": "2026-12-07T07:32:11Z",
+    "additions": 40,
+    "deletions": 1,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 515,
+    "title": "新增：玻璃主题可以切浅色底，藏在高级配置里，默认仍是深色（#514）",
+    "state": "MERGED",
+    "createdAt": "2026-12-07T06:59:20Z",
+    "mergedAt": "2026-12-07T07:04:38Z",
+    "additions": 317,
+    "deletions": 94,
+    "changedFiles": 22,
+    "labels": []
+   },
+   {
+    "number": 516,
+    "title": "新增：主线程卡顿诊断能指出「壁纸页还是界面」，并保住冻结前的日志（#270）",
+    "state": "MERGED",
+    "createdAt": "2026-12-07T09:02:53Z",
+    "mergedAt": "2026-12-07T09:21:11Z",
+    "additions": 430,
+    "deletions": 43,
+    "changedFiles": 10,
+    "labels": []
+   },
+   {
+    "number": 521,
+    "title": "修复：老预设和老存档不再被强制套成深色玻璃，浅色玻璃收进主题模式的「高级」里",
+    "state": "MERGED",
+    "createdAt": "2026-12-09T01:08:28Z",
+    "mergedAt": "2026-12-09T01:13:51Z",
+    "additions": 275,
+    "deletions": 91,
+    "changedFiles": 14,
+    "labels": []
+   },
+   {
+    "number": 523,
+    "title": "优化：壁纸引擎减少后台轮询、玻璃重复测量和媒体/缓存路径的重复 I/O",
+    "state": "MERGED",
+    "createdAt": "2026-12-09T13:59:23Z",
+    "mergedAt": "2026-12-09T14:24:43Z",
+    "additions": 760,
+    "deletions": 200,
+    "changedFiles": 41,
+    "labels": []
+   },
+   {
+    "number": 527,
+    "title": "重构：把玻璃每个面的配置收进一张描述符表，修好「其他区域」调不动的毛病",
+    "state": "MERGED",
+    "createdAt": "2026-12-10T14:48:42Z",
+    "mergedAt": "2026-12-12T04:53:41Z",
+    "additions": 2759,
+    "deletions": 410,
+    "changedFiles": 25,
+    "labels": []
+   },
+   {
+    "number": 534,
+    "title": "新增：网页壁纸也能缓存首帧，并补齐与场景一样的静态帧设置（#429）",
+    "state": "MERGED",
+    "createdAt": "2026-12-12T07:48:30Z",
+    "mergedAt": "2026-12-12T08:22:09Z",
+    "additions": 486,
+    "deletions": 95,
+    "changedFiles": 16,
+    "labels": []
+   },
+   {
+    "number": 535,
+    "title": "修复与新增：任意网页不再能猜出壁纸地址、壁纸库更省 CPU、人离开时自动停壁纸",
+    "state": "MERGED",
+    "createdAt": "2026-12-12T11:05:32Z",
+    "mergedAt": "2026-12-13T09:31:11Z",
+    "additions": 1110,
+    "deletions": 100,
+    "changedFiles": 35,
+    "labels": []
+   },
+   {
+    "number": 543,
+    "title": "发布：补全 1.5.4 更新日志与更新公告，把已合并但漏记的功能讲清楚",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T09:46:04Z",
+    "mergedAt": "2026-12-13T09:54:29Z",
+    "additions": 161,
+    "deletions": 100,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 547,
+    "title": "修复：整页冻结在视频/静态壁纸下也能留下沉默证据，trace 工具随包发出去",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T12:10:10Z",
+    "mergedAt": "2026-12-13T12:44:35Z",
+    "additions": 259,
+    "deletions": 22,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 552,
+    "title": "优化：侧边栏圆角改成三栏示意图，四角直接点选圆角/直角，按侧调曲率（设置窗与侧栏同款）",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T15:24:33Z",
+    "mergedAt": "2026-12-14T10:28:18Z",
+    "additions": 269,
+    "deletions": 67,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 558,
+    "title": "整理：适配 DSH 0.1.x 内核，清理文档与源码注释里的历史叙述（issue 号 / 日期 / 版本号 / 迁移记录）",
+    "state": "MERGED",
+    "createdAt": "2026-12-14T11:02:58Z",
+    "mergedAt": "2026-12-14T11:18:27Z",
+    "additions": 1352,
+    "deletions": 3271,
+    "changedFiles": 154,
+    "labels": []
+   },
+   {
+    "number": 559,
+    "title": "文档：补齐插件详情页 / 入门 README / CONTRIBUTING 的 DSH 0.1.x 前置口径，修正 UPGRADING 的 0.1 实测范围表述",
+    "state": "MERGED",
+    "createdAt": "2026-12-14T11:36:06Z",
+    "mergedAt": "2026-12-14T11:41:52Z",
+    "additions": 8,
+    "deletions": 8,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 566,
+    "title": "修复：壁纸与 Catppuccin 主题互抢卡死；整理省电设置并增加实时降右栏模糊开关",
+    "state": "MERGED",
+    "createdAt": "2026-12-16T03:28:23Z",
+    "mergedAt": "2026-12-16T06:49:33Z",
+    "additions": 528,
+    "deletions": 153,
+    "changedFiles": 33,
+    "labels": []
+   },
+   {
+    "number": 567,
+    "title": "修复：场景壁纸自定义文字与字号热更新不生效（升级 webwallgl 3.3.0）",
+    "state": "MERGED",
+    "createdAt": "2026-12-16T07:32:25Z",
+    "mergedAt": "2026-12-16T07:39:59Z",
+    "additions": 21,
+    "deletions": 5,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 568,
+    "title": "新增：在「播放 → 实时渲染 → 渲染高级参数」提供四档视频上传上限，大文件档停用抽帧转码",
+    "state": "MERGED",
+    "createdAt": "2026-12-16T10:44:04Z",
+    "mergedAt": "2026-12-16T11:20:26Z",
+    "additions": 850,
+    "deletions": 134,
+    "changedFiles": 50,
+    "labels": []
+   },
+   {
+    "number": 572,
+    "title": "修复：收紧壁纸插件的安全与数据边界，补齐回归守卫和视频卡死自愈",
+    "state": "MERGED",
+    "createdAt": "2026-12-17T09:21:28Z",
+    "mergedAt": "2026-12-17T23:35:37Z",
+    "additions": 3929,
+    "deletions": 837,
+    "changedFiles": 136,
+    "labels": []
+   },
+   {
+    "number": 574,
+    "title": "调整：归位吉祥物与存储路径设置，默认隐藏侧边栏开始页入口并减少摆件误触",
+    "state": "MERGED",
+    "createdAt": "2026-12-18T02:43:25Z",
+    "mergedAt": "2026-12-18T05:19:14Z",
+    "additions": 1167,
+    "deletions": 401,
+    "changedFiles": 46,
+    "labels": []
+   },
+   {
+    "number": 575,
+    "title": "修复：透明设置窗底色在切换设置页后保持生效",
+    "state": "MERGED",
+    "createdAt": "2026-12-18T08:17:38Z",
+    "mergedAt": "2026-12-18T08:40:19Z",
+    "additions": 104,
+    "deletions": 80,
+    "changedFiles": 10,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-21T12:45:28Z",
+  "lastPR": "2026-12-18T08:17:38Z"
+ },
+ "merges": {
+  "total": 129,
+  "recent": [
+   {
+    "number": 549,
+    "title": "新增：壁纸属性面板可直接选 WE 里保存的「您的预设」，不用再一项项手改",
+    "author": "ShuoweiFu",
+    "mergedAt": "2026-12-14T15:21:12Z"
+   },
+   {
+    "number": 561,
+    "title": "修复与新增：壁纸模式下对话消息改在输入框顶沿渐隐裁切，并加可关闭开关",
+    "author": "Fish-under-sea",
+    "mergedAt": "2026-12-15T09:11:46Z"
+   },
+   {
+    "number": 566,
+    "title": "修复：壁纸与 Catppuccin 主题互抢卡死；整理省电设置并增加实时降右栏模糊开关",
+    "author": "YV3507",
+    "mergedAt": "2026-12-16T06:49:33Z"
+   },
+   {
+    "number": 563,
+    "title": "新增：场景壁纸可选 FXAA / MSAA 抗锯齿，边缘不再锯齿",
+    "author": "Y1X1n",
+    "mergedAt": "2026-12-16T07:15:17Z"
+   },
+   {
+    "number": 567,
+    "title": "修复：场景壁纸自定义文字与字号热更新不生效（升级 webwallgl 3.3.0）",
+    "author": "YV3507",
+    "mergedAt": "2026-12-16T07:39:59Z"
+   },
+   {
+    "number": 569,
+    "title": "新增：输入框屋檐像素灵宠与季节节日氛围，整合四态玻璃外观与 Beta 分区",
+    "author": "Fish-under-sea",
+    "mergedAt": "2026-12-17T06:11:41Z"
+   },
+   {
+    "number": 572,
+    "title": "修复：收紧壁纸插件的安全与数据边界，补齐回归守卫和视频卡死自愈",
+    "author": "YV3507",
+    "mergedAt": "2026-12-17T23:35:37Z"
+   },
+   {
+    "number": 573,
+    "title": "修复：壁纸库与玻璃界面挂机变卡，减少滚动/玻璃/日志/索引的重复开销",
+    "author": "nonentity303",
+    "mergedAt": "2026-12-18T00:30:55Z"
+   },
+   {
+    "number": 574,
+    "title": "调整：归位吉祥物与存储路径设置，默认隐藏侧边栏开始页入口并减少摆件误触",
+    "author": "YV3507",
+    "mergedAt": "2026-12-18T05:19:14Z"
+   },
+   {
+    "number": 575,
+    "title": "修复：透明设置窗底色在切换设置页后保持生效",
+    "author": "YV3507",
+    "mergedAt": "2026-12-18T08:40:19Z"
+   }
+  ]
+ },
+ "reviews": 7,
+ "issues": 16,
+ "maintainer": true
+}

@@ -1,0 +1,290 @@
+{
+ "login": "ruijiaang-lab",
+ "slug": "ruijiaang-lab",
+ "name": "Jerry",
+ "avatar": "assets/avatars/ruijiaang-lab.jpg",
+ "profile": {
+  "bio": "Something for nothing.",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2025-10-22T13:34:43Z",
+  "followers": 3,
+  "repos": 34
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 118,
+  "deletions": 2,
+  "weeks": [
+   {
+    "w": 1787443200,
+    "a": 118,
+    "d": 2,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-08-25 18:15:31 +0800",
+  "lastCommit": "2026-08-25 18:15:31 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-08": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "(root)": 2
+  },
+  "exts": {
+   "md": 6
+  },
+  "topFiles": [
+   {
+    "path": "CONTRIBUTING.md",
+    "n": 2
+   },
+   {
+    "path": "README.en.md",
+    "n": 2
+   },
+   {
+    "path": "README.md",
+    "n": 2
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-25",
+    "s": "docs: clarify contribution paths for main and macOS (#52)"
+   },
+   {
+    "d": "2026-08-25",
+    "s": "docs: clarify contribution paths for main and macOS (#52)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 9,
+  "merged": 8,
+  "closedUnmerged": 1,
+  "additions": 25316,
+  "deletions": 1721,
+  "changedFiles": 81,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 54,
+    "title": "sync(mac): port upstream v0.6.5 while preserving WaifuX support",
+    "additions": 15217,
+    "deletions": 1009,
+    "changedFiles": 29,
+    "mergedAt": "2026-08-25T10:14:38Z",
+    "labels": []
+   },
+   {
+    "number": 21,
+    "title": "sync: 合并 main v0.2.x + v0.3.x 到 mac 分支(模态选择器/软删除/自定义上传/翻转/场景静态帧/内容分级/液态玻璃)+ mac 适配保留(自由变速滑块/首帧缩略图)",
+    "additions": 7363,
+    "deletions": 270,
+    "changedFiles": 20,
+    "mergedAt": "2026-08-20T07:02:31Z",
+    "labels": []
+   },
+   {
+    "number": 14,
+    "title": "构建:要求 Node.js ≥ 24(engines + engine-strict),README 同步说明",
+    "additions": 1168,
+    "deletions": 196,
+    "changedFiles": 10,
+    "mergedAt": "2026-08-18T08:48:57Z",
+    "labels": []
+   },
+   {
+    "number": 13,
+    "title": "mac: 变速滑块 + 缩略图兜底，并对齐 main 分支",
+    "additions": 1157,
+    "deletions": 196,
+    "changedFiles": 9,
+    "mergedAt": "2026-08-18T07:39:13Z",
+    "labels": []
+   },
+   {
+    "number": 4,
+    "title": "macOS support: WaifuX + directory-based wallpaper discovery",
+    "additions": 212,
+    "deletions": 24,
+    "changedFiles": 5,
+    "mergedAt": "2026-08-17T12:27:03Z",
+    "labels": []
+   },
+   {
+    "number": 44,
+    "title": "mac: vinyl 缩略图兜底 + 启动/更新时保持已选壁纸",
+    "additions": 125,
+    "deletions": 17,
+    "changedFiles": 4,
+    "mergedAt": "2026-08-23T11:28:01Z",
+    "labels": []
+   },
+   {
+    "number": 52,
+    "title": "docs: clarify contribution paths for main and macOS",
+    "additions": 59,
+    "deletions": 1,
+    "changedFiles": 3,
+    "mergedAt": "2026-08-25T10:15:31Z",
+    "labels": []
+   },
+   {
+    "number": 45,
+    "title": "fix(mac): 扫描 WaifuX 嵌套 workshop 目录",
+    "additions": 15,
+    "deletions": 8,
+    "changedFiles": 1,
+    "mergedAt": "2026-08-23T14:16:22Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 4,
+    "title": "macOS support: WaifuX + directory-based wallpaper discovery",
+    "state": "MERGED",
+    "createdAt": "2026-08-17T07:44:22Z",
+    "mergedAt": "2026-08-17T12:27:03Z",
+    "additions": 212,
+    "deletions": 24,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 13,
+    "title": "mac: 变速滑块 + 缩略图兜底，并对齐 main 分支",
+    "state": "MERGED",
+    "createdAt": "2026-08-18T05:24:08Z",
+    "mergedAt": "2026-08-18T07:39:13Z",
+    "additions": 1157,
+    "deletions": 196,
+    "changedFiles": 9,
+    "labels": []
+   },
+   {
+    "number": 14,
+    "title": "构建:要求 Node.js ≥ 24(engines + engine-strict),README 同步说明",
+    "state": "MERGED",
+    "createdAt": "2026-08-18T08:13:22Z",
+    "mergedAt": "2026-08-18T08:48:57Z",
+    "additions": 1168,
+    "deletions": 196,
+    "changedFiles": 10,
+    "labels": []
+   },
+   {
+    "number": 16,
+    "title": "sync: 合并 main v0.2.x 到 mac 分支(模态选择器/软删除/自定义上传/翻转/去重)+ mac 适配保留(自由变速滑块/首帧缩略图)",
+    "state": "CLOSED",
+    "createdAt": "2026-08-19T01:51:44Z",
+    "mergedAt": null,
+    "additions": 7363,
+    "deletions": 270,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 21,
+    "title": "sync: 合并 main v0.2.x + v0.3.x 到 mac 分支(模态选择器/软删除/自定义上传/翻转/场景静态帧/内容分级/液态玻璃)+ mac 适配保留(自由变速滑块/首帧缩略图)",
+    "state": "MERGED",
+    "createdAt": "2026-08-20T02:49:38Z",
+    "mergedAt": "2026-08-20T07:02:31Z",
+    "additions": 7363,
+    "deletions": 270,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 44,
+    "title": "mac: vinyl 缩略图兜底 + 启动/更新时保持已选壁纸",
+    "state": "MERGED",
+    "createdAt": "2026-08-23T11:14:25Z",
+    "mergedAt": "2026-08-23T11:28:01Z",
+    "additions": 125,
+    "deletions": 17,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 45,
+    "title": "fix(mac): 扫描 WaifuX 嵌套 workshop 目录",
+    "state": "MERGED",
+    "createdAt": "2026-08-23T11:41:42Z",
+    "mergedAt": "2026-08-23T14:16:22Z",
+    "additions": 15,
+    "deletions": 8,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 52,
+    "title": "docs: clarify contribution paths for main and macOS",
+    "state": "MERGED",
+    "createdAt": "2026-08-25T09:26:16Z",
+    "mergedAt": "2026-08-25T10:15:31Z",
+    "additions": 59,
+    "deletions": 1,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 54,
+    "title": "sync(mac): port upstream v0.6.5 while preserving WaifuX support",
+    "state": "MERGED",
+    "createdAt": "2026-08-25T09:26:42Z",
+    "mergedAt": "2026-08-25T10:14:38Z",
+    "additions": 15217,
+    "deletions": 1009,
+    "changedFiles": 29,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-17T07:44:22Z",
+  "lastPR": "2026-08-25T09:26:42Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

@@ -1,0 +1,85 @@
+{
+  "title": "Sonder-Traveller",
+  "subtitle": "Sonder-Traveller · 候车室",
+  "technique": "候车室",
+  "tagline": "2 贡献 · 2 次提交 · 3 个 PR",
+  "edition": "NO. 27 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "隐藏窗口不再误判首帧超时（PR #328）、自动画质开关真正生效（PR #360）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 27 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "3"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "5"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 2
+      },
+      {
+        "k": "test",
+        "v": 1
+      }
+    ],
+    "span": "2026.11.06 — 11.14",
+    "topPr": {
+      "n": 328,
+      "t": "fix(实时): 隐藏窗口不再被误判成首帧超时，失败归因补…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

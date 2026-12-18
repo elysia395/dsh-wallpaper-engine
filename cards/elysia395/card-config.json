@@ -1,0 +1,109 @@
+{
+  "title": "Chensy",
+  "subtitle": "elysia395 · 开天者",
+  "technique": "开天者",
+  "tagline": "65 个活跃日 · 389 次提交 · 79 次合入",
+  "edition": "NO. 03 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "2026.08.16 的第一行代码出自 elysia395 之手；从那天起，灯塔的光就没灭过。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "维护者",
+    "rank": "NO. 03 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "389"
+      ],
+      [
+        "本地提交",
+        "389"
+      ],
+      [
+        "提交的 PR",
+        "22"
+      ],
+      [
+        "已合入",
+        "22"
+      ],
+      [
+        "开过 issue",
+        "13"
+      ],
+      [
+        "评审 PR",
+        "14"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 144
+      },
+      {
+        "m": "09",
+        "v": 72
+      },
+      {
+        "m": "10",
+        "v": 131
+      },
+      {
+        "m": "11",
+        "v": 17
+      },
+      {
+        "m": "12",
+        "v": 25
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 191
+      },
+      {
+        "k": "(root)",
+        "v": 178
+      },
+      {
+        "k": "lib",
+        "v": 149
+      },
+      {
+        "k": "docs",
+        "v": 78
+      }
+    ],
+    "span": "2026.08.16 — 12.13",
+    "topPr": {
+      "n": 213,
+      "t": "chore(治理): 产物出库 + 展示图迁 Releas…",
+      "ok": true
+    },
+    "mergesByMe": 79
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "title": "w-sli",
+  "subtitle": "w-sli · 透明开关",
+  "technique": "透明开关",
+  "tagline": "1 贡献 · 1 次提交 · 1 个 PR",
+  "edition": "NO. 42 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "原生浏览器形态直接清宿主主容器背景，壁纸不再被不透明框盖死（PR #175，未合入）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 42 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "1"
+      ],
+      [
+        "本地提交",
+        "1"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "0"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 1
+      },
+      {
+        "k": "src",
+        "v": 1
+      },
+      {
+        "k": "test",
+        "v": 1
+      }
+    ],
+    "span": "2026.10.11",
+    "topPr": {
+      "n": 175,
+      "t": "fix(玻璃): 原生浏览器形态直接清宿主主容器背景，修复…",
+      "ok": false
+    },
+    "mergesByMe": 0
+  }
+}

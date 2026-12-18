@@ -1,0 +1,806 @@
+{
+ "login": "elysia395",
+ "slug": "elysia395",
+ "name": "Chensy",
+ "avatar": "assets/avatars/elysia395.jpg",
+ "profile": {
+  "bio": "想留下些自己的痕迹的初学者",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2024-09-23T07:31:21Z",
+  "followers": 45,
+  "repos": 50
+ },
+ "github": {
+  "contributions": 389,
+  "commits": 333,
+  "additions": 83091,
+  "deletions": 79016,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 17450,
+    "d": 2052,
+    "c": 74
+   },
+   {
+    "w": 1787443200,
+    "a": 22913,
+    "d": 2462,
+    "c": 60
+   },
+   {
+    "w": 1788048000,
+    "a": 4440,
+    "d": 3556,
+    "c": 18
+   },
+   {
+    "w": 1788652800,
+    "a": 1132,
+    "d": 246,
+    "c": 14
+   },
+   {
+    "w": 1789257600,
+    "a": 2007,
+    "d": 72,
+    "c": 2
+   },
+   {
+    "w": 1789862400,
+    "a": 7738,
+    "d": 642,
+    "c": 22
+   },
+   {
+    "w": 1790467200,
+    "a": 3575,
+    "d": 4033,
+    "c": 20
+   },
+   {
+    "w": 1791072000,
+    "a": 11492,
+    "d": 3318,
+    "c": 43
+   },
+   {
+    "w": 1791676800,
+    "a": 2014,
+    "d": 596,
+    "c": 25
+   },
+   {
+    "w": 1792281600,
+    "a": 6939,
+    "d": 61260,
+    "c": 19
+   },
+   {
+    "w": 1792886400,
+    "a": 681,
+    "d": 72,
+    "c": 4
+   },
+   {
+    "w": 1793491200,
+    "a": 496,
+    "d": 152,
+    "c": 5
+   },
+   {
+    "w": 1794096000,
+    "a": 373,
+    "d": 30,
+    "c": 2
+   },
+   {
+    "w": 1794700800,
+    "a": 80,
+    "d": 56,
+    "c": 3
+   },
+   {
+    "w": 1795910400,
+    "a": 910,
+    "d": 225,
+    "c": 11
+   },
+   {
+    "w": 1796515200,
+    "a": 595,
+    "d": 105,
+    "c": 6
+   },
+   {
+    "w": 1797120000,
+    "a": 256,
+    "d": 139,
+    "c": 5
+   }
+  ]
+ },
+ "git": {
+  "commits": 389,
+  "mergeCommits": 32,
+  "fileCommits": 331,
+  "firstCommit": "2026-08-16 23:58:42 +0800",
+  "lastCommit": "2026-12-13 15:43:23 +0800",
+  "activeDays": 65,
+  "monthly": {
+   "2026-08": 144,
+   "2026-09": 72,
+   "2026-10": 131,
+   "2026-11": 17,
+   "2026-12": 25
+  },
+  "hours": [
+   18,
+   47,
+   16,
+   24,
+   24,
+   28,
+   21,
+   6,
+   4,
+   15,
+   13,
+   6,
+   3,
+   6,
+   19,
+   26,
+   26,
+   8,
+   13,
+   7,
+   11,
+   4,
+   19,
+   25
+  ],
+  "dirs": {
+   "src": 191,
+   "(root)": 178,
+   "lib": 149,
+   "docs": 78,
+   "test": 75,
+   "scripts": 57,
+   ".github": 14,
+   "packages/glass": 12,
+   "packages/pet-link": 10,
+   "packages/media-bridge": 9,
+   "packages/about-notice": 8,
+   "packages/fonts": 8,
+   "packages/fx": 8,
+   "packages/mascot-avatar": 8
+  },
+  "exts": {
+   "js": 572,
+   "md": 439,
+   "mjs": 307,
+   "json": 302,
+   "ts": 157,
+   "webm\"": 115,
+   "png\"": 35,
+   "png": 31,
+   "yml": 24,
+   "gitignore": 13,
+   "cjs": 7,
+   "other": 6
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 162
+   },
+   {
+    "path": "package.json",
+    "n": 106
+   },
+   {
+    "path": "README.md",
+    "n": 96
+   },
+   {
+    "path": "lib/client.js",
+    "n": 80
+   },
+   {
+    "path": "README.en.md",
+    "n": 79
+   },
+   {
+    "path": "lib/index.js",
+    "n": 57
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 49
+   },
+   {
+    "path": "package-lock.json",
+    "n": 47
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 45
+   },
+   {
+    "path": "src/i18n-copy.js",
+    "n": 33
+   },
+   {
+    "path": "scripts/verify-client.mjs",
+    "n": 32
+   },
+   {
+    "path": "src/styles.js",
+    "n": 26
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-04",
+    "s": "Merge pull request #312 from elysia395/fix/glass-rowstate-reconcile"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "Merge pull request #318 from YV3507/fix/248-310"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "Merge pull request #311 from YV3507/main"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "chore(发布): 九包 1.4.0 → 1.4.1 + CHANGELOG 转正（含 webwallgl 3.0.1）"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "fix(玻璃): 竖停行后回原生 + 行残留回收 + 公告换血到 1.4.1"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "fix(玻璃): 残留回收改挂已有数据流（修 live-frame-backfill-smoke 11 条连锁红）"
+   },
+   {
+    "d": "2026-11-06",
+    "s": "fix(桌宠): 拖动吉祥物不再按帧开关右侧栏 + 九包 1.4.2"
+   },
+   {
+    "d": "2026-11-09",
+    "s": "fix(CI 门禁): 二审 F01/F02/F03 修复——判据补洞 + 认领批量隔离"
+   },
+   {
+    "d": "2026-11-09",
+    "s": "fix(静态门禁): 修 #335 重构带入的两处静态违规"
+   },
+   {
+    "d": "2026-11-14",
+    "s": "Merge remote-tracking branch 'origin/main' into pr-357"
+   },
+   {
+    "d": "2026-11-14",
+    "s": "Merge pull request #357 from elysia395/fix/plan-card-glass"
+   },
+   {
+    "d": "2026-11-16",
+    "s": "fix(面板): 胶囊开关「开」方向写不进设置——handler 收到的是事件不是布尔（#371）"
+   },
+   {
+    "d": "2026-11-16",
+    "s": "整理: 清 #370 带进的 4 个静态门禁违规（ext-perf/两处测试夹具）"
+   },
+   {
+    "d": "2026-11-19",
+    "s": "发布：九包版本号升到 1.4.3，补齐 v1.4.2 以来的变更记录"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "修复：左栏液态玻璃不再按窗口宽度刷成不透明板——兜底改挂运行时几何证据"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "修复：工坊 Steam 登录保存崩溃与扫码账号名丢失，下载不再退化匿名"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "优化：删除确认行加常驻 accent 底色与出现脉冲，不再长得像普通说明行"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "新增：Wallpaper Engine 订阅的工坊壁纸也能删本地文件了，删除确认行加脉冲提示"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "修复：工坊订阅删除的宿主键漏登跨包键表，点确认删除会崩宿主"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "整理：并回行号同步与扫码抓名守卫（main 态下的契约对齐）"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "Merge pull request #440 from elysia395/refactor/sidebar-settings-uiux"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "Merge remote-tracking branch 'origin/main' into fix/workshop-subscribe-delete"
+   },
+   {
+    "d": "2026-12-01",
+    "s": "并回最新 main（#440 已进），恢复扫码抓名函数的导出供守卫消费"
+   },
+   {
+    "d": "2026-12-02",
+    "s": "发布：九包版本号升到 1.5.0，补齐 v1.4.3 以来的变更记录"
+   },
+   {
+    "d": "2026-12-02",
+    "s": "发布：九包版本号升到 1.5.1，更新公告哨兵跟进工坊公告"
+   },
+   {
+    "d": "2026-12-03",
+    "s": "新增：出厂预设补第 8 套「作者自用new」，并修复 CI 认领门禁启动失败导致 PR 全部卡住"
+   },
+   {
+    "d": "2026-12-04",
+    "s": "新增：第 8 套出厂预设改名「翠色晨纱(beta新外观)」，更新公告加一条指路行"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "新增：官方预设增加「浅色壁纸专用」，自带浅色玻璃档"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "修复：浅色壁纸专用预设改用铺满填充，避免壁纸上下留白"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "整理：浅色壁纸专用预设的壁纸模糊改回 0，避免壁纸发虚"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "整理：浅色壁纸专用预设同步字体优化（正文字号与代码块/终端/表格字重）"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "整理：浅色壁纸专用预设同步雾化与玻璃透明度微调（雾化 5px、透明度 60%）"
+   },
+   {
+    "d": "2026-12-10",
+    "s": "发布：九包版本号升到 1.5.3，更新日志、更新公告与升级说明跟进本版内容"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：收紧 DSH 0.3 兼容范围并补齐真机回归"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "修复：兼容 DSH 0.3 的 React 根入口并补齐真机回归"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "ci(baseline): 记录 DSH 0.3.0-rc.1 真机全绿基线"
+   },
+   {
+    "d": "2026-12-12",
+    "s": "Merge pull request #539 from elysia395/fix/dsh-0.3-compat"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "发布：九包版本号升到 1.5.4，更新日志、公告与升级说明跟进本版内容"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "ci(baseline): 记录 1.5.4 的 DSH 0.3 真机全绿基线"
+   },
+   {
+    "d": "2026-12-12",
+    "s": "Merge pull request #540 from elysia395/release/1.5.4"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 22,
+  "merged": 22,
+  "closedUnmerged": 0,
+  "additions": 6563,
+  "deletions": 33864,
+  "changedFiles": 216,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 213,
+    "title": "chore(治理): 产物出库 + 展示图迁 Release 外链 + issue 认领体系（#212 P1）",
+    "additions": 552,
+    "deletions": 32143,
+    "changedFiles": 35,
+    "mergedAt": "2026-10-13T21:26:47Z",
+    "labels": []
+   },
+   {
+    "number": 163,
+    "title": "docs+test(共存): 共存审计第一批 —— S2 令牌契约生成物+漂移守卫 · S8 共存文档+ADR-0010 · 四处文档缺口修复（后续批次计划已入库）",
+    "additions": 1907,
+    "deletions": 483,
+    "changedFiles": 38,
+    "mergedAt": "2026-10-09T05:46:25Z",
+    "labels": []
+   },
+   {
+    "number": 162,
+    "title": "feat(侧栏外观): 字体与玻璃细调节真迁侧栏（默认收起）+ 节标题字号上调 —— ADR-0008 D4 二次修订",
+    "additions": 892,
+    "deletions": 462,
+    "changedFiles": 20,
+    "mergedAt": "2026-10-09T05:46:25Z",
+    "labels": []
+   },
+   {
+    "number": 174,
+    "title": "feat(预设): 出厂预设策展 —— 黑客绿资产化 / 作者自用重建 / 紫色心情 + 字体落位修复",
+    "additions": 470,
+    "deletions": 174,
+    "changedFiles": 17,
+    "mergedAt": "2026-10-11T19:27:47Z",
+    "labels": []
+   },
+   {
+    "number": 342,
+    "title": "fix(CI 门禁): 二审 F01/F02/F03 修复——判据补洞 + 认领批量隔离",
+    "additions": 572,
+    "deletions": 41,
+    "changedFiles": 8,
+    "mergedAt": "2026-11-09T16:05:06Z",
+    "labels": []
+   },
+   {
+    "number": 299,
+    "title": "feat(头像): 消息行改两列 grid + 表情包横排收拢，修复第三方插件抢占行首",
+    "additions": 503,
+    "deletions": 71,
+    "changedFiles": 3,
+    "mergedAt": "2026-10-31T07:41:40Z",
+    "labels": []
+   },
+   {
+    "number": 465,
+    "title": "新增：出厂预设补第 8 套「作者自用new」，并修复 CI 认领门禁启动失败导致 PR 全部卡住",
+    "additions": 386,
+    "deletions": 68,
+    "changedFiles": 16,
+    "mergedAt": "2026-12-03T13:01:20Z",
+    "labels": []
+   },
+   {
+    "number": 446,
+    "title": "整理：删除只对自己下载的壁纸开放，并给每条壁纸标出来源（工坊订阅 / 插件下载 / 本地 / 内置）",
+    "additions": 225,
+    "deletions": 82,
+    "changedFiles": 8,
+    "mergedAt": "2026-12-01T11:20:01Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 162,
+    "title": "feat(侧栏外观): 字体与玻璃细调节真迁侧栏（默认收起）+ 节标题字号上调 —— ADR-0008 D4 二次修订",
+    "state": "MERGED",
+    "createdAt": "2026-10-09T03:09:02Z",
+    "mergedAt": "2026-10-09T05:46:25Z",
+    "additions": 892,
+    "deletions": 462,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 163,
+    "title": "docs+test(共存): 共存审计第一批 —— S2 令牌契约生成物+漂移守卫 · S8 共存文档+ADR-0010 · 四处文档缺口修复（后续批次计划已入库）",
+    "state": "MERGED",
+    "createdAt": "2026-10-09T03:24:19Z",
+    "mergedAt": "2026-10-09T05:46:25Z",
+    "additions": 1907,
+    "deletions": 483,
+    "changedFiles": 38,
+    "labels": []
+   },
+   {
+    "number": 174,
+    "title": "feat(预设): 出厂预设策展 —— 黑客绿资产化 / 作者自用重建 / 紫色心情 + 字体落位修复",
+    "state": "MERGED",
+    "createdAt": "2026-10-11T06:58:06Z",
+    "mergedAt": "2026-10-11T19:27:47Z",
+    "additions": 470,
+    "deletions": 174,
+    "changedFiles": 17,
+    "labels": []
+   },
+   {
+    "number": 199,
+    "title": "fix(预设): #188 升级窗口期「作者自用」弹窗必败 —— 探针门控 + 随包层保留读失败原因 + 404 已知错误本地化",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T08:27:01Z",
+    "mergedAt": "2026-10-13T15:48:57Z",
+    "additions": 95,
+    "deletions": 7,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 213,
+    "title": "chore(治理): 产物出库 + 展示图迁 Release 外链 + issue 认领体系（#212 P1）",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T21:13:09Z",
+    "mergedAt": "2026-10-13T21:26:47Z",
+    "additions": 552,
+    "deletions": 32143,
+    "changedFiles": 35,
+    "labels": []
+   },
+   {
+    "number": 215,
+    "title": "ci(baseline): harness-compat 基线提交改挂 deploy key（ruleset bypass 前置）",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T22:19:24Z",
+    "mergedAt": "2026-10-13T22:25:05Z",
+    "additions": 10,
+    "deletions": 0,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 220,
+    "title": "chore(compat): 基线 plugin.commit 更新为重写后 main SHA（679c41b）",
+    "state": "MERGED",
+    "createdAt": "2026-10-14T10:14:50Z",
+    "mergedAt": "2026-10-14T10:19:51Z",
+    "additions": 1,
+    "deletions": 1,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 222,
+    "title": "docs(readme): 赞赏码放大 200→320px 并补声明文字（与海报原文一致）",
+    "state": "MERGED",
+    "createdAt": "2026-10-14T12:07:56Z",
+    "mergedAt": "2026-10-14T12:12:08Z",
+    "additions": 7,
+    "deletions": 4,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 226,
+    "title": "feat(侧栏): 播放控制行加「点个星喵⭐」星链按钮 + 修复 primary 按钮隐形回归",
+    "state": "MERGED",
+    "createdAt": "2026-10-14T20:11:53Z",
+    "mergedAt": "2026-10-14T20:16:13Z",
+    "additions": 64,
+    "deletions": 8,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 227,
+    "title": "fix(侧栏): 星链按钮上线后最窄 276px 栏四枚按钮溢出（「清除」被裁）",
+    "state": "MERGED",
+    "createdAt": "2026-10-14T20:37:42Z",
+    "mergedAt": "2026-10-14T20:41:58Z",
+    "additions": 20,
+    "deletions": 2,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 228,
+    "title": "feat(公告): 更新公告换血为下一版（头像大升级 · 修复一批 · 点星按钮 · Linux 省电）",
+    "state": "MERGED",
+    "createdAt": "2026-10-14T21:07:34Z",
+    "mergedAt": "2026-10-14T21:12:03Z",
+    "additions": 35,
+    "deletions": 36,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 283,
+    "title": "docs(README): 挂 Trendshift 日/周榜双徽章 + 最好名次自动替换 Action",
+    "state": "MERGED",
+    "createdAt": "2026-10-26T16:03:36Z",
+    "mergedAt": "2026-10-26T16:06:12Z",
+    "additions": 115,
+    "deletions": 0,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 299,
+    "title": "feat(头像): 消息行改两列 grid + 表情包横排收拢，修复第三方插件抢占行首",
+    "state": "MERGED",
+    "createdAt": "2026-10-30T20:59:27Z",
+    "mergedAt": "2026-10-31T07:41:40Z",
+    "additions": 503,
+    "deletions": 71,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 301,
+    "title": "test(迁移): 补 v<4 刻度换算的纯迁移矩阵判据（⑨）",
+    "state": "MERGED",
+    "createdAt": "2026-10-31T07:45:50Z",
+    "mergedAt": "2026-10-31T07:51:24Z",
+    "additions": 56,
+    "deletions": 0,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 312,
+    "title": "fix(玻璃): 行状态机 200 调和 + 404 两拍 + 层钩子补 sheet（#289 首启破损）",
+    "state": "MERGED",
+    "createdAt": "2026-11-03T06:40:46Z",
+    "mergedAt": "2026-11-04T10:31:15Z",
+    "additions": 119,
+    "deletions": 6,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 342,
+    "title": "fix(CI 门禁): 二审 F01/F02/F03 修复——判据补洞 + 认领批量隔离",
+    "state": "MERGED",
+    "createdAt": "2026-11-08T17:46:17Z",
+    "mergedAt": "2026-11-09T16:05:06Z",
+    "additions": 572,
+    "deletions": 41,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 372,
+    "title": "修复：播放页的「自动画质」「软件渲染暂停」开关点关后开不回来",
+    "state": "MERGED",
+    "createdAt": "2026-11-16T02:59:25Z",
+    "mergedAt": "2026-11-16T15:31:43Z",
+    "additions": 69,
+    "deletions": 9,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 446,
+    "title": "整理：删除只对自己下载的壁纸开放，并给每条壁纸标出来源（工坊订阅 / 插件下载 / 本地 / 内置）",
+    "state": "MERGED",
+    "createdAt": "2026-12-01T06:37:16Z",
+    "mergedAt": "2026-12-01T11:20:01Z",
+    "additions": 225,
+    "deletions": 82,
+    "changedFiles": 8,
+    "labels": []
+   },
+   {
+    "number": 465,
+    "title": "新增：出厂预设补第 8 套「作者自用new」，并修复 CI 认领门禁启动失败导致 PR 全部卡住",
+    "state": "MERGED",
+    "createdAt": "2026-12-03T12:32:35Z",
+    "mergedAt": "2026-12-03T13:01:20Z",
+    "additions": 386,
+    "deletions": 68,
+    "changedFiles": 16,
+    "labels": []
+   },
+   {
+    "number": 522,
+    "title": "调整：出厂预设用「浅色壁纸专用」替换重复的「可读优先」，顺带去掉「翠色晨纱」的 beta 后缀",
+    "state": "MERGED",
+    "createdAt": "2026-12-09T06:04:50Z",
+    "mergedAt": "2026-12-09T12:23:20Z",
+    "additions": 205,
+    "deletions": 101,
+    "changedFiles": 10,
+    "labels": []
+   },
+   {
+    "number": 539,
+    "title": "修复：让壁纸插件兼容 DSH 0.3，同时保留 0.2 支持",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T07:10:14Z",
+    "mergedAt": "2026-12-13T07:16:25Z",
+    "additions": 134,
+    "deletions": 82,
+    "changedFiles": 15,
+    "labels": []
+   },
+   {
+    "number": 540,
+    "title": "发布：1.5.4 兼容 DSH 0.3，并补齐网页壁纸首帧与出图体验",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T07:44:06Z",
+    "mergedAt": "2026-12-13T07:50:03Z",
+    "additions": 126,
+    "deletions": 84,
+    "changedFiles": 17,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-09T03:09:02Z",
+  "lastPR": "2026-12-13T07:44:06Z"
+ },
+ "merges": {
+  "total": 79,
+  "recent": [
+   {
+    "number": 312,
+    "title": "fix(玻璃): 行状态机 200 调和 + 404 两拍 + 层钩子补 sheet（#289 首启破损）",
+    "author": "elysia395",
+    "mergedAt": "2026-11-04T10:31:15Z"
+   },
+   {
+    "number": 318,
+    "title": "fix(实时/玻璃): UI 受压降帧与 data-slot=root 包装层（#248 #310）",
+    "author": "YV3507",
+    "mergedAt": "2026-11-04T22:59:42Z"
+   },
+   {
+    "number": 311,
+    "title": "feat(桌宠): 重写 pet-link 为模块化双 provider，接入官方安装引导（#305 重写）",
+    "author": "YV3507",
+    "mergedAt": "2026-11-04T22:59:58Z"
+   },
+   {
+    "number": 321,
+    "title": "test(守卫): 玻璃运行时改 CDP 管道启动 + verify-slides 装配等待（修 main 的 ubuntu flake）",
+    "author": "YV3507",
+    "mergedAt": "2026-11-05T17:04:41Z"
+   },
+   {
+    "number": 337,
+    "title": "docs(文档): 插件详情页改用精简介绍，并把「PR 标题讲人话」写进贡献指南",
+    "author": "YV3507",
+    "mergedAt": "2026-11-08T16:00:37Z"
+   },
+   {
+    "number": 360,
+    "title": "fix(实时): 「自动画质」开关关掉后真正生效（#358）",
+    "author": "Sonder-Traveller",
+    "mergedAt": "2026-11-13T20:58:48Z"
+   },
+   {
+    "number": 357,
+    "title": "修复：官方卡片与浮层补回玻璃，并新增文件预览玻璃配置",
+    "author": "Fish-under-sea",
+    "mergedAt": "2026-11-14T10:25:57Z"
+   },
+   {
+    "number": 440,
+    "title": "重构：优化设置页与侧边栏的视觉层级、卡片分组和一二级文字排版，让主次更清晰",
+    "author": "Fish-under-sea",
+    "mergedAt": "2026-12-01T06:42:53Z"
+   },
+   {
+    "number": 539,
+    "title": "修复：让壁纸插件兼容 DSH 0.3，同时保留 0.2 支持",
+    "author": "elysia395",
+    "mergedAt": "2026-12-13T07:16:25Z"
+   },
+   {
+    "number": 540,
+    "title": "发布：1.5.4 兼容 DSH 0.3，并补齐网页壁纸首帧与出图体验",
+    "author": "elysia395",
+    "mergedAt": "2026-12-13T07:50:03Z"
+   }
+  ]
+ },
+ "reviews": 14,
+ "issues": 13,
+ "maintainer": true
+}

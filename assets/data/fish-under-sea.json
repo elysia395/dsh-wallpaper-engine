@@ -1,0 +1,724 @@
+{
+ "login": "Fish-under-sea",
+ "slug": "fish-under-sea",
+ "name": "Fish-under-sea",
+ "avatar": "assets/avatars/Fish-under-sea.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2023-07-07T16:05:31Z",
+  "followers": 19,
+  "repos": 32
+ },
+ "github": {
+  "contributions": 181,
+  "commits": 168,
+  "additions": 220198,
+  "deletions": 89493,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 19448,
+    "d": 1304,
+    "c": 8
+   },
+   {
+    "w": 1792281600,
+    "a": 150724,
+    "d": 69707,
+    "c": 24
+   },
+   {
+    "w": 1793491200,
+    "a": 6918,
+    "d": 399,
+    "c": 1
+   },
+   {
+    "w": 1794096000,
+    "a": 713,
+    "d": 315,
+    "c": 7
+   },
+   {
+    "w": 1795910400,
+    "a": 13837,
+    "d": 4772,
+    "c": 73
+   },
+   {
+    "w": 1796515200,
+    "a": 4258,
+    "d": 523,
+    "c": 23
+   },
+   {
+    "w": 1797120000,
+    "a": 24300,
+    "d": 12473,
+    "c": 32
+   }
+  ]
+ },
+ "git": {
+  "commits": 151,
+  "mergeCommits": 4,
+  "fileCommits": 138,
+  "firstCommit": "2026-10-11 05:04:25 +0800",
+  "lastCommit": "2026-12-16 19:20:25 +0800",
+  "activeDays": 18,
+  "monthly": {
+   "2026-10": 35,
+   "2026-11": 12,
+   "2026-12": 104
+  },
+  "hours": [
+   8,
+   2,
+   5,
+   3,
+   0,
+   3,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   3,
+   5,
+   0,
+   8,
+   14,
+   8,
+   6,
+   25,
+   22,
+   18,
+   19
+  ],
+  "dirs": {
+   "src": 79,
+   "test": 74,
+   "lib": 34,
+   "docs": 31,
+   "packages/glass": 29,
+   "(root)": 14,
+   "scripts": 11,
+   "packages/pet-link": 7,
+   "assets": 7,
+   "packages/fonts": 6,
+   "packages/pet": 3,
+   "packages/media-bridge": 2,
+   ".github": 2,
+   "\"packages": 2
+  },
+  "exts": {
+   "js": 550,
+   "mjs": 413,
+   "md": 174,
+   "ts": 149,
+   "json": 141,
+   "webm\"": 124,
+   "png": 98,
+   "png\"": 36,
+   "yml": 18,
+   "gif": 4,
+   "html": 4,
+   "txt": 4
+  },
+  "topFiles": [
+   {
+    "path": "src/styles/prismux.js",
+    "n": 30
+   },
+   {
+    "path": "src/i18n/i18n-copy-glass.js",
+    "n": 27
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 23
+   },
+   {
+    "path": "src/panel-tabs/appearance.js",
+    "n": 19
+   },
+   {
+    "path": "packages/glass/src/glass-panel.js",
+    "n": 17
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 15
+   },
+   {
+    "path": "src/panel-tabs.js",
+    "n": 14
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 14
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 14
+   },
+   {
+    "path": "src/ui/quick-panel.js",
+    "n": 13
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 12
+   },
+   {
+    "path": "src/effects.js",
+    "n": 11
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-12-05",
+    "s": "docs(契约): 同步更新 TOKEN-CONTRACT 行号索引"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "feat(玻璃UI): 主题基底接管壳层底色并优化玄紫夜阑与七套光学基底观感"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "Merge pull request #491 from elysia395/feat/refine-theme-substrates"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "整理：删掉 6 处没有任何调用方的死声明，避免同一数值留两份拷贝"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "修复：性能面板的 CPU 读数改用单调时钟，墙上钟被校时回拨后不再归零或虚高"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "优化：界面帧率探针改成按需开窗，不再常驻 rAF 链空转"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "优化：画布绘制不再每帧读 clientWidth，ResizeObserver 直接给尺寸，省掉每秒 15–30 次强制布局"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "修复：创意工坊封面代理补上超时、流式计闸与私网校验，避免挂死连接、撑爆内存与 DNS rebinding"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "修复：工坊搜索的降级结果只缓存 10 秒，一次网络抖动不再让整页条目退化并卡满 5 分钟"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "优化：清单组装去掉每张 scene 的同步 stat，体积与 mtime 从同一次异步 stat 取出"
+   },
+   {
+    "d": "2026-12-05",
+    "s": "文档：补上 6 个从未写进文档的环境变量，其中一个是唯一能禁止密码落盘的开关"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：工坊下载加并发闸，连点多个条目不再同时拉起一堆下载进程抢盘抢带宽"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "整理：工坊守卫里剥注释改用字符串感知的 stripComments，消掉一条 module-layout 红"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "动效：调色板面板改成从触发它的色块长出来，关闭时缩回去，不再凭空出现和消失"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "优化：工具状态接口改走异步探测，不再在请求线程同步 spawn 进程卡住整个宿主"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "动效：页签指示胶囊改成移动中拉伸、到位收拢，不再像一块滑块被推过去"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "feat(玻璃UI): Beta 模式支持将底栏状态条纳入底部连续玻璃外框"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "fix(测试与预设): 补齐 verify-scene-live 自由变量替身与 8 套出厂预设新键"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：设了「永不保存密码」却照旧读盘上的旧密码，现在连解密都不发起"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "优化：工坊下载装壁纸不再一口气同步拷完，宿主不再卡住好几秒"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：路由索引把纯辅助导出当成了路由族，另补上两条漏记的路由"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：补上两条类型注解与 14 处 lint 违规，静态门禁回到零错误"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "新增：帧缓存自动清掉再也用不到的旧产物，磁盘不再只涨不降"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "优化：工坊登录态体检改异步，登录过的机器上宿主不再卡一下"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "整理：两条新守卫登记进链，补齐三处随链同步的棘轮与索引"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "Merge branch 'main' into opt/health-check-2026-12"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "修复：下载工具的异步探测函数不再对外导出，消掉 CI 上的一条死导出门禁红"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "fix(设置页): 补充可见滚动条与底部下滚提示"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "perf(字体): 优化重页字体探测隔离、降批与面板关闭暂停"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "feat(壁纸库): 支持多选批量导入图片与 MP4 视频壁纸"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "style(壁纸卡片): 优化卡片角标横向并排布局与边框对比度"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "chore(校验): 将 .gitignore 的 .tmp 目录加入扫描面跳过名单"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "fix(批量导入): 为批量分支的库存刷新与状态复位补齐 try/catch/finally 保护"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "feat(玻璃UI): 新增「透明设置窗底色」开关并独立清除设置页底色与遮罩 (#508)"
+   },
+   {
+    "d": "2026-12-09",
+    "s": "Merge pull request #523 from YV3507/main"
+   },
+   {
+    "d": "2026-12-10",
+    "s": "docs(agents): 补全 AGENTS.md 源码构建与验证边界"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "fix(UI): 壁纸模式下将对话消息底部裁切至输入框之上"
+   },
+   {
+    "d": "2026-12-13",
+    "s": "fix(UI): 消除 emit 同步布局重排并补齐截断边界守卫与单测"
+   },
+   {
+    "d": "2026-12-15",
+    "s": "fix(UI): 优化壁纸模式对话区裁切点位并改为元素级渐进隐藏（#560）"
+   },
+   {
+    "d": "2026-12-16",
+    "s": "Merge pull request #568 from YV3507/main"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 24,
+  "merged": 20,
+  "closedUnmerged": 4,
+  "additions": 124220,
+  "deletions": 32170,
+  "changedFiles": 1343,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 251,
+    "title": "fix(联动): 同步侧栏玻璃兼容、桌宠联动与 CI 修复",
+    "additions": 69393,
+    "deletions": 2631,
+    "changedFiles": 566,
+    "mergedAt": "2026-10-20T08:05:50Z",
+    "labels": []
+   },
+   {
+    "number": 569,
+    "title": "新增：输入框屋檐像素灵宠与季节节日氛围，整合四态玻璃外观与 Beta 分区",
+    "additions": 22308,
+    "deletions": 11381,
+    "changedFiles": 349,
+    "mergedAt": "2026-12-17T06:11:41Z",
+    "labels": []
+   },
+   {
+    "number": 259,
+    "title": "feat: 正式桥接官方 dsh-pet，更新灰测部署与 README",
+    "additions": 2173,
+    "deletions": 13341,
+    "changedFiles": 82,
+    "mergedAt": "2026-10-20T18:28:14Z",
+    "labels": []
+   },
+   {
+    "number": 455,
+    "title": "重构：外观与玻璃面板按 Prismux 重做，新增独立玻璃主题、内圆角 Beta、大肥鱼思考态与全站调色板",
+    "additions": 9721,
+    "deletions": 1002,
+    "changedFiles": 77,
+    "mergedAt": "2026-12-02T15:58:37Z",
+    "labels": []
+   },
+   {
+    "number": 180,
+    "title": "feat(外观): 吉祥物换 3D 环 + 「全局 UI 配色」成节 + 各节可折叠（基于 #179）",
+    "additions": 6373,
+    "deletions": 1006,
+    "changedFiles": 47,
+    "mergedAt": "2026-10-12T01:25:44Z",
+    "labels": []
+   },
+   {
+    "number": 495,
+    "title": "修复：工坊下载与登录态不再卡住宿主，帧缓存旧产物自动回收，磁盘不再只涨不降",
+    "additions": 4834,
+    "deletions": 344,
+    "changedFiles": 50,
+    "mergedAt": "2026-12-06T06:04:11Z",
+    "labels": []
+   },
+   {
+    "number": 173,
+    "title": "feat(预设): 预设升为整机配置快照，支持资产携带与导出导入",
+    "additions": 4277,
+    "deletions": 611,
+    "changedFiles": 26,
+    "mergedAt": "2026-10-10T21:26:31Z",
+    "labels": []
+   },
+   {
+    "number": 440,
+    "title": "重构：优化设置页与侧边栏的视觉层级、卡片分组和一二级文字排版，让主次更清晰",
+    "additions": 1116,
+    "deletions": 975,
+    "changedFiles": 22,
+    "mergedAt": "2026-12-01T06:42:53Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 171,
+    "title": "feat(预设): 用「黑客绿(Fish)」替换出厂默认预设（仍为七套）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-10T10:46:44Z",
+    "mergedAt": null,
+    "additions": 53,
+    "deletions": 15,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 173,
+    "title": "feat(预设): 预设升为整机配置快照，支持资产携带与导出导入",
+    "state": "MERGED",
+    "createdAt": "2026-10-10T21:05:58Z",
+    "mergedAt": "2026-10-10T21:26:31Z",
+    "additions": 4277,
+    "deletions": 611,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 180,
+    "title": "feat(外观): 吉祥物换 3D 环 + 「全局 UI 配色」成节 + 各节可折叠（基于 #179）",
+    "state": "MERGED",
+    "createdAt": "2026-10-11T13:13:01Z",
+    "mergedAt": "2026-10-12T01:25:44Z",
+    "additions": 6373,
+    "deletions": 1006,
+    "changedFiles": 47,
+    "labels": []
+   },
+   {
+    "number": 198,
+    "title": "fix+feat: 光效卡顿修复（#190）+ 头像裁切与去重（#191）+ 三档重置（#192）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-13T08:03:48Z",
+    "mergedAt": null,
+    "additions": 2644,
+    "deletions": 81,
+    "changedFiles": 24,
+    "labels": []
+   },
+   {
+    "number": 202,
+    "title": "feat(头像): 支持 SVG 等格式（#185）+ 导入两道闸与自动压缩；修复 #198 已知问题（取代 #198）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-13T10:02:37Z",
+    "mergedAt": null,
+    "additions": 3820,
+    "deletions": 187,
+    "changedFiles": 26,
+    "labels": []
+   },
+   {
+    "number": 251,
+    "title": "fix(联动): 同步侧栏玻璃兼容、桌宠联动与 CI 修复",
+    "state": "MERGED",
+    "createdAt": "2026-10-19T10:20:18Z",
+    "mergedAt": "2026-10-20T08:05:50Z",
+    "additions": 69393,
+    "deletions": 2631,
+    "changedFiles": 566,
+    "labels": []
+   },
+   {
+    "number": 259,
+    "title": "feat: 正式桥接官方 dsh-pet，更新灰测部署与 README",
+    "state": "MERGED",
+    "createdAt": "2026-10-20T12:43:29Z",
+    "mergedAt": "2026-10-20T18:28:14Z",
+    "additions": 2173,
+    "deletions": 13341,
+    "changedFiles": 82,
+    "labels": []
+   },
+   {
+    "number": 268,
+    "title": "Update README.md",
+    "state": "MERGED",
+    "createdAt": "2026-10-22T16:03:44Z",
+    "mergedAt": "2026-10-23T06:40:26Z",
+    "additions": 2,
+    "deletions": 2,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 305,
+    "title": "feat(桌宠): 拆除自研下载器，改为官方安装入口；补联动动画锁与站位修复",
+    "state": "CLOSED",
+    "createdAt": "2026-10-31T20:11:50Z",
+    "mergedAt": null,
+    "additions": 9025,
+    "deletions": 480,
+    "changedFiles": 72,
+    "labels": []
+   },
+   {
+    "number": 345,
+    "title": "修复：玻璃层把官方浮层与弹窗刷成实底，上下文小圈也误显示为满",
+    "state": "MERGED",
+    "createdAt": "2026-11-09T14:14:06Z",
+    "mergedAt": "2026-11-10T05:00:02Z",
+    "additions": 113,
+    "deletions": 24,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 357,
+    "title": "修复：官方卡片与浮层补回玻璃，并新增文件预览玻璃配置",
+    "state": "MERGED",
+    "createdAt": "2026-11-10T13:54:39Z",
+    "mergedAt": "2026-11-14T10:25:57Z",
+    "additions": 445,
+    "deletions": 136,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 440,
+    "title": "重构：优化设置页与侧边栏的视觉层级、卡片分组和一二级文字排版，让主次更清晰",
+    "state": "MERGED",
+    "createdAt": "2026-11-30T11:09:29Z",
+    "mergedAt": "2026-12-01T06:42:53Z",
+    "additions": 1116,
+    "deletions": 975,
+    "changedFiles": 22,
+    "labels": []
+   },
+   {
+    "number": 455,
+    "title": "重构：外观与玻璃面板按 Prismux 重做，新增独立玻璃主题、内圆角 Beta、大肥鱼思考态与全站调色板",
+    "state": "MERGED",
+    "createdAt": "2026-12-02T09:43:56Z",
+    "mergedAt": "2026-12-02T15:58:37Z",
+    "additions": 9721,
+    "deletions": 1002,
+    "changedFiles": 77,
+    "labels": []
+   },
+   {
+    "number": 489,
+    "title": "修复新会话空白界面下 Beta 内圆角玻璃和主题基底一起消失的问题",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T13:15:37Z",
+    "mergedAt": "2026-12-05T13:48:43Z",
+    "additions": 131,
+    "deletions": 9,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 490,
+    "title": "外观「主题基底」新增深紫黑（玄紫夜阑）与冰蓝极光两套冷色样式",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T13:17:50Z",
+    "mergedAt": "2026-12-05T13:50:06Z",
+    "additions": 129,
+    "deletions": 6,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 491,
+    "title": "主题基底开启时自动接管玻璃底色，并优化「玄紫夜阑」与各基底的层次感",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T14:21:06Z",
+    "mergedAt": "2026-12-05T14:47:10Z",
+    "additions": 333,
+    "deletions": 226,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 493,
+    "title": "Beta 内圆角玻璃支持把输入框下方的状态数据条纳入底部连续玻璃外框（默认开启、可开关）",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T16:29:53Z",
+    "mergedAt": "2026-12-06T06:03:56Z",
+    "additions": 310,
+    "deletions": 51,
+    "changedFiles": 22,
+    "labels": []
+   },
+   {
+    "number": 495,
+    "title": "修复：工坊下载与登录态不再卡住宿主，帧缓存旧产物自动回收，磁盘不再只涨不降",
+    "state": "MERGED",
+    "createdAt": "2026-12-05T19:14:58Z",
+    "mergedAt": "2026-12-06T06:04:11Z",
+    "additions": 4834,
+    "deletions": 344,
+    "changedFiles": 50,
+    "labels": []
+   },
+   {
+    "number": 509,
+    "title": "修复与新增：补齐设置页滚动提示与字体探测暂停，支持批量导入图片视频壁纸并优化卡片标签横向排版",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T12:58:19Z",
+    "mergedAt": "2026-12-06T14:05:34Z",
+    "additions": 883,
+    "deletions": 149,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 513,
+    "title": "新增：液态玻璃设置页支持单独关闭设置窗底色与遮罩，调壁纸和玻璃参数时可看清后方画面",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T15:08:41Z",
+    "mergedAt": "2026-12-06T15:42:22Z",
+    "additions": 222,
+    "deletions": 61,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 526,
+    "title": "文档：补全 AGENTS.md 源码构建、验证与文档边界，减少 AI 助手踩坑",
+    "state": "MERGED",
+    "createdAt": "2026-12-10T13:43:52Z",
+    "mergedAt": "2026-12-10T15:02:16Z",
+    "additions": 18,
+    "deletions": 30,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 541,
+    "title": "修复：开启壁纸后把对话消息底部裁切到输入框上方，避免消息内容遮挡输入框与底栏状态条",
+    "state": "MERGED",
+    "createdAt": "2026-12-13T08:20:09Z",
+    "mergedAt": "2026-12-13T09:10:59Z",
+    "additions": 685,
+    "deletions": 7,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 561,
+    "title": "修复与新增：壁纸模式下对话消息改在输入框顶沿渐隐裁切，并加可关闭开关",
+    "state": "MERGED",
+    "createdAt": "2026-12-14T17:05:15Z",
+    "mergedAt": "2026-12-15T09:11:46Z",
+    "additions": 754,
+    "deletions": 178,
+    "changedFiles": 20,
+    "labels": []
+   },
+   {
+    "number": 569,
+    "title": "新增：输入框屋檐像素灵宠与季节节日氛围，整合四态玻璃外观与 Beta 分区",
+    "state": "MERGED",
+    "createdAt": "2026-12-16T13:21:39Z",
+    "mergedAt": "2026-12-17T06:11:41Z",
+    "additions": 22308,
+    "deletions": 11381,
+    "changedFiles": 349,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-10T10:46:44Z",
+  "lastPR": "2026-12-16T13:21:39Z"
+ },
+ "merges": {
+  "total": 3,
+  "recent": [
+   {
+    "number": 491,
+    "title": "主题基底开启时自动接管玻璃底色，并优化「玄紫夜阑」与各基底的层次感",
+    "author": "Fish-under-sea",
+    "mergedAt": "2026-12-05T14:47:10Z"
+   },
+   {
+    "number": 523,
+    "title": "优化：壁纸引擎减少后台轮询、玻璃重复测量和媒体/缓存路径的重复 I/O",
+    "author": "YV3507",
+    "mergedAt": "2026-12-09T14:24:43Z"
+   },
+   {
+    "number": 568,
+    "title": "新增：在「播放 → 实时渲染 → 渲染高级参数」提供四档视频上传上限，大文件档停用抽帧转码",
+    "author": "YV3507",
+    "mergedAt": "2026-12-16T11:20:26Z"
+   }
+  ]
+ },
+ "reviews": 10,
+ "issues": 4,
+ "maintainer": true
+}

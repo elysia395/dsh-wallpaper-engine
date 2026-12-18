@@ -1,0 +1,254 @@
+{
+ "login": "jidekaixin2dian",
+ "slug": "jidekaixin2dian",
+ "name": "记得开心一点",
+ "avatar": "assets/avatars/jidekaixin2dian.jpg",
+ "profile": {
+  "bio": "把想法做成有用的东西 · Windows 工具 / AI Agent 工作流 / 开源界面修补",
+  "company": null,
+  "location": null,
+  "websiteUrl": "https://jidekaixin2dian.github.io/",
+  "twitterUsername": null,
+  "createdAt": "2026-08-31T03:04:04Z",
+  "followers": 1,
+  "repos": 24
+ },
+ "github": {
+  "contributions": 3,
+  "commits": 3,
+  "additions": 598,
+  "deletions": 135,
+  "weeks": [
+   {
+    "w": 1792281600,
+    "a": 148,
+    "d": 14,
+    "c": 1
+   },
+   {
+    "w": 1794096000,
+    "a": 311,
+    "d": 65,
+    "c": 1
+   },
+   {
+    "w": 1795305600,
+    "a": 139,
+    "d": 56,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 3,
+  "mergeCommits": 0,
+  "fileCommits": 3,
+  "firstCommit": "2026-10-21 13:19:40 +0800",
+  "lastCommit": "2026-11-24 00:13:59 +0800",
+  "activeDays": 3,
+  "monthly": {
+   "2026-10": 1,
+   "2026-11": 2
+  },
+  "hours": [
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 3,
+   "test": 3,
+   "lib": 2,
+   "packages/glass": 1,
+   "docs": 1,
+   "packages/media-bridge": 1
+  },
+  "exts": {
+   "js": 16,
+   "json": 8,
+   "mjs": 7,
+   "md": 3,
+   "html": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-frosted.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-night.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-readable.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-vivid.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/purple-mood.json",
+    "n": 1
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-css.js",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-layer.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-21",
+    "s": "fix(壁纸属性): 拖动颜色/滑块不再每格 emit —— React 的 onChange 是逐格 input，不是抬手"
+   },
+   {
+    "d": "2026-11-10",
+    "s": "fix(live): render scene previews and first-frame fallback"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "fix(glass): make Markdown table readability optional"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 5,
+  "merged": 2,
+  "closedUnmerged": 3,
+  "additions": 462,
+  "deletions": 123,
+  "changedFiles": 34,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 347,
+    "title": "fix(live): 修复场景壁纸占位图和首帧超时兜底",
+    "additions": 311,
+    "deletions": 65,
+    "changedFiles": 14,
+    "mergedAt": "2026-11-10T08:38:45Z",
+    "labels": []
+   },
+   {
+    "number": 407,
+    "title": "修复：会话表格可单独关闭玻璃底色",
+    "additions": 151,
+    "deletions": 58,
+    "changedFiles": 20,
+    "mergedAt": "2026-11-26T15:43:11Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 100,
+    "title": "fix(font): 字族改走宿主源头令牌，全界面文字跟随用户选择",
+    "state": "CLOSED",
+    "createdAt": "2026-09-21T10:11:43Z",
+    "mergedAt": null,
+    "additions": 87,
+    "deletions": 4,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 261,
+    "title": "fix(壁纸属性): 拖动颜色/滑块不再每格 emit —— React 的 onChange 是逐格 input，不是抬手",
+    "state": "CLOSED",
+    "createdAt": "2026-10-21T05:20:31Z",
+    "mergedAt": null,
+    "additions": 148,
+    "deletions": 14,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 316,
+    "title": "fix(live): 垫底画面用源图不再糊 + 渲染页透明底不再黑（+ 首帧超时挂兜底页）",
+    "state": "CLOSED",
+    "createdAt": "2026-11-04T06:01:27Z",
+    "mergedAt": null,
+    "additions": 327,
+    "deletions": 7,
+    "changedFiles": 15,
+    "labels": []
+   },
+   {
+    "number": 347,
+    "title": "fix(live): 修复场景壁纸占位图和首帧超时兜底",
+    "state": "MERGED",
+    "createdAt": "2026-11-09T17:47:26Z",
+    "mergedAt": "2026-11-10T08:38:45Z",
+    "additions": 311,
+    "deletions": 65,
+    "changedFiles": 14,
+    "labels": []
+   },
+   {
+    "number": 407,
+    "title": "修复：会话表格可单独关闭玻璃底色",
+    "state": "MERGED",
+    "createdAt": "2026-11-24T05:15:23Z",
+    "mergedAt": "2026-11-26T15:43:11Z",
+    "additions": 151,
+    "deletions": 58,
+    "changedFiles": 20,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-09-21T10:11:43Z",
+  "lastPR": "2026-11-24T05:15:23Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 8,
+ "maintainer": false
+}

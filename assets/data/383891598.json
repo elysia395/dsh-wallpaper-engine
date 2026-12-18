@@ -1,0 +1,201 @@
+{
+ "login": "383891598",
+ "slug": "383891598",
+ "name": "爱丽丝",
+ "avatar": "assets/avatars/383891598.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2025-05-07T10:12:42Z",
+  "followers": 0,
+  "repos": 2
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 1432,
+  "deletions": 132,
+  "weeks": [
+   {
+    "w": 1790467200,
+    "a": 1432,
+    "d": 132,
+    "c": 4
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 4,
+  "firstCommit": "2026-10-02 22:24:32 +0800",
+  "lastCommit": "2026-10-03 17:35:19 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-10": 4
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0
+  ],
+  "dirs": {
+   "lib": 4,
+   "src": 4,
+   "docs": 2,
+   "(root)": 2,
+   "test": 2
+  },
+  "exts": {
+   "js": 28,
+   "json": 6,
+   "mjs": 6,
+   "md": 2
+  },
+  "topFiles": [
+   {
+    "path": "lib/settings-schema.js",
+    "n": 4
+   },
+   {
+    "path": "src/effects.js",
+    "n": 4
+   },
+   {
+    "path": "src/i18n-copy.js",
+    "n": 4
+   },
+   {
+    "path": "src/panel-tabs.js",
+    "n": 4
+   },
+   {
+    "path": "src/styles.js",
+    "n": 4
+   },
+   {
+    "path": "docs/GUARD-MAP.md",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 2
+   },
+   {
+    "path": "package.json",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "src/live-layer.js",
+    "n": 2
+   },
+   {
+    "path": "src/quick-panel.js",
+    "n": 2
+   },
+   {
+    "path": "test/fixtures/harness-ui-surfaces.json",
+    "n": 2
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-02",
+    "s": "feat(ui): 思考块液态玻璃开关（默认关）"
+   },
+   {
+    "d": "2026-10-02",
+    "s": "feat(ui): 思考块液态玻璃开关（默认关）"
+   },
+   {
+    "d": "2026-10-03",
+    "s": "feat(ui): 扩展思考玻璃效果并修复 Windows 窗口控制区黑底"
+   },
+   {
+    "d": "2026-10-03",
+    "s": "feat(ui): 扩展思考玻璃效果并修复 Windows 窗口控制区黑底"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 1,
+  "closedUnmerged": 1,
+  "additions": 775,
+  "deletions": 55,
+  "changedFiles": 16,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 134,
+    "title": "feat(ui): 扩展思考玻璃效果并修复 Windows 窗口控制区黑底",
+    "additions": 775,
+    "deletions": 55,
+    "changedFiles": 16,
+    "mergedAt": "2026-10-03T17:11:02Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 130,
+    "title": "feat(ui): 思考块液态玻璃开关（默认关）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-02T14:46:01Z",
+    "mergedAt": null,
+    "additions": 104,
+    "deletions": 28,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 134,
+    "title": "feat(ui): 扩展思考玻璃效果并修复 Windows 窗口控制区黑底",
+    "state": "MERGED",
+    "createdAt": "2026-10-03T10:05:08Z",
+    "mergedAt": "2026-10-03T17:11:02Z",
+    "additions": 775,
+    "deletions": 55,
+    "changedFiles": 16,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-02T14:46:01Z",
+  "lastPR": "2026-10-03T10:05:08Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

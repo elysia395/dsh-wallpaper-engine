@@ -1,0 +1,203 @@
+{
+ "login": "Rossis-x",
+ "slug": "rossis-x",
+ "name": "Rossis-x",
+ "avatar": "assets/avatars/Rossis-x.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2024-02-22T08:20:10Z",
+  "followers": 0,
+  "repos": 7
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 638,
+  "deletions": 178,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 151,
+    "d": 50,
+    "c": 1
+   },
+   {
+    "w": 1794700800,
+    "a": 487,
+    "d": 128,
+    "c": 3
+   }
+  ]
+ },
+ "git": {
+  "commits": 0,
+  "mergeCommits": 0,
+  "fileCommits": 0,
+  "firstCommit": null,
+  "lastCommit": null,
+  "activeDays": 0,
+  "monthly": {},
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {},
+  "exts": {},
+  "topFiles": [],
+  "recentCommits": []
+ },
+ "prs": {
+  "authored": 8,
+  "merged": 2,
+  "closedUnmerged": 6,
+  "additions": 652,
+  "deletions": 171,
+  "changedFiles": 18,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 369,
+    "title": "修复：设置里的预设栏 —— 出厂七套不再占用户名额，删掉的出厂预设可以放回来，首次套用前提醒先存一份自己的",
+    "additions": 480,
+    "deletions": 121,
+    "changedFiles": 11,
+    "mergedAt": "2026-11-15T08:50:23Z",
+    "labels": []
+   },
+   {
+    "number": 201,
+    "title": "fix(styles): 思考块正文行内代码跨行折断时不再糊成整列霜釉底板（#197）",
+    "additions": 172,
+    "deletions": 50,
+    "changedFiles": 7,
+    "mergedAt": "2026-10-13T15:48:57Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 201,
+    "title": "fix(styles): 思考块正文行内代码跨行折断时不再糊成整列霜釉底板（#197）",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T09:44:33Z",
+    "mergedAt": "2026-10-13T15:48:57Z",
+    "additions": 172,
+    "deletions": 50,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 203,
+    "title": "fix(styles): 原生 select 弹层按有效墨色派生行底与对比墨（#164）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-13T10:14:10Z",
+    "mergedAt": null,
+    "additions": 524,
+    "deletions": 98,
+    "changedFiles": 7,
+    "labels": []
+   },
+   {
+    "number": 243,
+    "title": "fix(glass): 标题栏玻璃改用运行时锚点，修 #235 / #236 / #237",
+    "state": "CLOSED",
+    "createdAt": "2026-10-18T04:34:26Z",
+    "mergedAt": null,
+    "additions": 405,
+    "deletions": 80,
+    "changedFiles": 12,
+    "labels": []
+   },
+   {
+    "number": 244,
+    "title": "fix: 头像裁切作用域 / 头像续行判定 / 轮播间隔量程（#232 #231 #230）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-18T04:56:12Z",
+    "mergedAt": null,
+    "additions": 123,
+    "deletions": 6,
+    "changedFiles": 5,
+    "labels": []
+   },
+   {
+    "number": 245,
+    "title": "fix(scene-live): 渲染引擎目录改按请求惰性解析，缺依赖不再伪装成渲染失败（#218）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-18T06:18:42Z",
+    "mergedAt": null,
+    "additions": 479,
+    "deletions": 36,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 246,
+    "title": "fix(cache): 缓存产物文件名改短哈希，不再随 checkout 深度越过 NAME_MAX（#208）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-18T06:59:53Z",
+    "mergedAt": null,
+    "additions": 232,
+    "deletions": 34,
+    "changedFiles": 14,
+    "labels": []
+   },
+   {
+    "number": 368,
+    "title": "修复：设置里的预设栏 —— 出厂七套不再占用户名额，删掉的出厂预设可以放回来，首次套用前提醒先存一份自己的",
+    "state": "CLOSED",
+    "createdAt": "2026-11-14T16:47:18Z",
+    "mergedAt": null,
+    "additions": 481,
+    "deletions": 122,
+    "changedFiles": 12,
+    "labels": []
+   },
+   {
+    "number": 369,
+    "title": "修复：设置里的预设栏 —— 出厂七套不再占用户名额，删掉的出厂预设可以放回来，首次套用前提醒先存一份自己的",
+    "state": "MERGED",
+    "createdAt": "2026-11-14T16:54:56Z",
+    "mergedAt": "2026-11-15T08:50:23Z",
+    "additions": 480,
+    "deletions": 121,
+    "changedFiles": 11,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-13T09:44:33Z",
+  "lastPR": "2026-11-14T16:54:56Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

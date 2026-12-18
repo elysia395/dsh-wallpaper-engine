@@ -1,0 +1,97 @@
+{
+  "title": "记得开心一点",
+  "subtitle": "jidekaixin2dian · 修补匠",
+  "technique": "修补匠",
+  "tagline": "3 贡献 · 3 次提交 · 5 个 PR",
+  "edition": "NO. 20 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "场景壁纸占位图与首帧超时兜底（PR #347）、表格玻璃可关（#407）、滑块逐格 emit（#261）——5 个 PR。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 20 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "3"
+      ],
+      [
+        "本地提交",
+        "3"
+      ],
+      [
+        "提交的 PR",
+        "5"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "8"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 1
+      },
+      {
+        "m": "11",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 3
+      },
+      {
+        "k": "test",
+        "v": 3
+      },
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "packages/glass",
+        "v": 1
+      }
+    ],
+    "span": "2026.10.21 — 11.24",
+    "topPr": {
+      "n": 347,
+      "t": "fix(live): 修复场景壁纸占位图和首帧超时兜底",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

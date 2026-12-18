@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="loading">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>oneincase · 深海声呐 · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="oneincase（Love To Eat Fish）的万星同行专属页：以「深海声呐 · 实时渲染引擎」为概念，用 Canvas 实时绘制声呐、鱼群与波形，讲述他打造壁纸引擎 WallpaperEM 的真实记录。" />
+<meta name="theme-color" content="#02070f" />
+<link rel="icon" type="image/png" href="../assets/icon.png" />
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin />
+<script>document.documentElement.classList.add('js');</script>
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  /* Nudge 可调令牌（默认值即设计原貌） */
+  --site-bg:#02070f;--site-fg:#e9f7ff;--site-accent:#3df2ff;--site-on-accent:#02141c;
+  --site-surface:#0a1c2e;--site-muted:#8fb4c9;--site-border:rgba(96,224,255,.2);
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;
+  --site-radius:18px;--site-space:1;--site-type:1;--site-motion:1;
+  /* 深海私有令牌 */
+  --ink:#e9f7ff;--ink-soft:rgba(233,247,255,.82);--sonar:#6dffb0;--turq:#1fe0c4;--lure:#ffb454;
+  --sea-top:#0a3350;--sea-deep:#04121f;--sea-floor:#020912;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code',Consolas,ui-monospace,monospace;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --hand:'HandScript','Segoe Script','Bradley Hand','KaiTi',cursive;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --mt:calc(220ms * var(--site-motion,1));
+  --pad:clamp(18px,4vw,44px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
+body{position:relative;min-height:100vh;overflow-x:clip;background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+[hidden]{display:none!important}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:8px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-70px;z-index:60;padding:10px 16px;border-radius:10px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top var(--mt) var(--ease)}
+.skip:focus{top:12px}
+
+/* ── 实时渲染舞台（Canvas 壁纸） ── */
+#stage{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;pointer-events:none}
+body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 95% at 73% 42%,transparent 0,rgba(2,7,15,.1) 30%,rgba(2,7,15,.6) 78%,rgba(2,7,15,.86) 100%)}
+
+/* ── 顶部 HUD ── */
+.hud{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px var(--pad);pointer-events:none}
+.hud>*{pointer-events:auto}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--site-border);border-radius:999px;background:rgba(4,14,24,.72);background:color-mix(in srgb,var(--site-bg) 74%,transparent);color:var(--site-fg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-decoration:none;font-size:14px;line-height:1.4;letter-spacing:.04em;transition:color var(--mt) var(--ease),border-color var(--mt) var(--ease),box-shadow var(--mt) var(--ease)}
+.back:hover{color:var(--site-accent);border-color:var(--site-accent);box-shadow:0 0 22px color-mix(in srgb,var(--site-accent) 30%,transparent)}
+.back span[aria-hidden]{font-family:var(--mono)}
+.hud-meta{display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid var(--site-border);border-radius:999px;background:rgba(4,14,24,.66);background:color-mix(in srgb,var(--site-bg) 68%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:var(--mono);font-size:11px;line-height:1.4;letter-spacing:.18em;color:var(--site-muted);white-space:nowrap}
+.hud-meta .rec{flex:none;width:7px;height:7px;border-radius:50%;background:var(--lure);box-shadow:0 0 10px var(--lure);animation:blink 2.2s steps(2) infinite}
+.hud-meta b{color:var(--sonar);font-weight:600;letter-spacing:.08em}
+.hud-meta .opt{display:none}
+@keyframes blink{50%{opacity:.25}}
+
+/* ── 深度标尺（桌面） ── */
+.rail{display:none}
+@media(min-width:1340px){
+  .rail{display:block;position:fixed;right:clamp(20px,2.4vw,40px);top:50%;z-index:14;width:136px;height:58vh;transform:translateY(-50%);font-family:var(--mono);pointer-events:none}
+  .rail-line{position:absolute;right:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--site-border) 6%,var(--site-border) 94%,transparent)}
+  .tick{position:absolute;right:0;display:flex;align-items:center;gap:7px;transform:translateY(-50%);font-size:9.5px;line-height:1;letter-spacing:.08em;color:var(--site-muted);white-space:nowrap}
+  .tick i{display:block;flex:none;width:6px;height:1px;background:var(--site-border)}
+  .tick.major{color:var(--ink-soft)}
+  .tick.major i{width:13px;height:2px;background:var(--site-accent);box-shadow:0 0 8px var(--site-accent)}
+  .tick.major b{font-weight:600;color:var(--sonar)}
+  .rail-dot{position:absolute;right:-3px;top:0;width:7px;height:7px;border-radius:50%;background:var(--sonar);box-shadow:0 0 12px var(--sonar);transform:translateY(-50%)}
+}
+
+/* ── 版心 ── */
+.hero,main,.seabed{position:relative;z-index:2;width:min(calc(100% - 2 * var(--pad)),1120px);margin-inline:auto}
+.noscript{position:relative;z-index:2;width:min(calc(100% - 2 * var(--pad)),720px);margin:76px auto 0;padding:14px 18px;border:1px solid var(--lure);border-radius:12px;font-size:15px;line-height:1.7}
+.noscript a{color:var(--site-accent)}
+.reveal.in{animation:rise calc(760ms * var(--site-motion,1)) var(--ease) var(--d,0ms) both}
+@keyframes rise{from{transform:translateY(18px)}to{transform:none}}
+
+/* ── 海面 · 开场 ── */
+.hero{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:100svh;padding:calc(96px * var(--site-space,1)) 0 calc(30px * var(--site-space,1))}
+.kicker{display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:6px 14px;font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--site-muted);line-height:1.5}
+.kicker::before{content:'';flex:none;width:26px;height:1px;background:var(--site-accent)}
+.kicker .idx{color:var(--site-accent);font-weight:700}
+.kicker .dep{margin-left:auto;color:var(--sonar);letter-spacing:.1em;white-space:nowrap}
+.idrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:calc(22px * var(--site-space,1))}
+.ava{flex:none;width:58px;height:58px;border-radius:50%;object-fit:cover;background:var(--site-surface);border:1px solid color-mix(in srgb,var(--site-accent) 55%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--site-accent) 10%,transparent),0 0 30px color-mix(in srgb,var(--site-accent) 34%,transparent)}
+.ava.sm{width:44px;height:44px}
+.who{display:flex;flex-direction:column;line-height:1.3}
+.who strong{font-family:var(--mono);font-size:16px;letter-spacing:.04em;color:#fff}
+.who span{font-family:var(--kai);font-size:17px;color:var(--ink-soft)}
+.badge{display:inline-flex;align-items:center;padding:4px 11px;border:1px solid color-mix(in srgb,var(--sonar) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--sonar) 9%,transparent);font-family:var(--mono);font-size:11px;line-height:1.5;letter-spacing:.08em;color:var(--sonar);white-space:nowrap}
+.badge.rank{border-color:var(--site-border);background:color-mix(in srgb,var(--site-surface) 60%,transparent);color:var(--site-muted)}
+html[data-state="error"] #rankBadge{display:none}
+.title{margin-top:calc(20px * var(--site-space,1));font-family:var(--kai);font-weight:700;font-size:calc(clamp(35px,5.6vw,78px) * var(--site-type,1));line-height:1.16;letter-spacing:.02em;color:#f4fcff;text-shadow:0 2px 18px rgba(1,8,18,.85),0 0 46px rgba(30,150,190,.24)}
+.hand-tag{display:block;margin-bottom:8px;font-family:var(--hand);font-weight:700;font-size:calc(clamp(22px,2.5vw,34px) * var(--site-type,1));line-height:1.2;letter-spacing:.03em;color:var(--sonar);transform:rotate(-2.5deg);transform-origin:left center;text-shadow:0 0 20px color-mix(in srgb,var(--sonar) 50%,transparent)}
+.lit{color:var(--site-accent);background:linear-gradient(100deg,var(--site-accent),var(--turq) 45%,var(--sonar));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.bio{margin-top:calc(16px * var(--site-space,1));max-width:600px;padding-left:14px;border-left:2px solid var(--site-accent);font-size:16.5px;line-height:1.7;color:var(--ink-soft);overflow-wrap:anywhere}
+.bio:empty{display:none}
+.lede{margin-top:calc(12px * var(--site-space,1));max-width:590px;font-size:16.5px;line-height:1.85;color:var(--ink-soft);text-shadow:0 1px 16px rgba(1,8,18,.8)}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:calc(18px * var(--site-space,1))}
+.facts div{display:flex;flex-direction:column;gap:2px}
+.facts dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--site-muted)}
+.facts dd{font-family:var(--mono);font-size:14px;letter-spacing:.02em;color:var(--ink)}
+.boot{margin-top:16px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--site-accent)}
+.boot::before{content:'◌ ';display:inline-block;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{margin-top:18px;max-width:600px;padding:18px 20px;text-align:left}
+.err strong{display:block;font-family:var(--kai);font-size:22px;line-height:1.3;color:var(--lure)}
+.err p{margin-top:6px;font-size:15px;line-height:1.7;color:var(--ink-soft);overflow-wrap:anywhere}
+.err .btns{justify-content:flex-start;margin-top:14px}
+.dive{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;margin-top:calc(24px * var(--site-space,1));font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;color:var(--site-muted);text-decoration:none;transition:color var(--mt) var(--ease)}
+.dive:hover{color:var(--site-accent)}
+.dive i{position:relative;display:block;width:1px;height:34px;background:linear-gradient(180deg,var(--site-accent),transparent)}
+.dive i::after{content:'';position:absolute;left:-2px;top:0;width:5px;height:5px;border-radius:50%;background:var(--sonar);box-shadow:0 0 10px var(--sonar);animation:drip 2.2s var(--ease) infinite}
+@keyframes drip{0%{top:0;opacity:0}20%{opacity:1}100%{top:32px;opacity:0}}
+
+/* ── 通用：章节头、玻璃面板、小标题 ── */
+.layer{padding-top:calc(clamp(76px,10vw,140px) * var(--site-space,1));scroll-margin-top:64px}
+.sechead .kt{margin-top:calc(14px * var(--site-space,1));font-family:var(--kai);font-weight:700;font-size:calc(clamp(28px,3.9vw,50px) * var(--site-type,1));line-height:1.24;letter-spacing:.01em;color:#f4fcff;text-shadow:0 2px 22px rgba(1,8,18,.8)}
+.glass{position:relative;margin-top:calc(28px * var(--site-space,1));padding:calc(clamp(18px,3.2vw,38px) * var(--site-space,1));border:1px solid var(--site-border);border-radius:var(--site-radius);background:rgba(7,20,34,.74);background:linear-gradient(155deg,color-mix(in srgb,var(--site-surface) 80%,transparent),color-mix(in srgb,var(--site-bg) 68%,transparent));-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:0 26px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(170,240,255,.09)}
+.glass::before{content:'';position:absolute;left:8%;right:8%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--site-accent) 70%,transparent),transparent);pointer-events:none}
+.sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-family:var(--kai);font-weight:700;font-size:calc(22px * var(--site-type,1));line-height:1.35;letter-spacing:.02em;color:#f2fbff}
+.sub em{font-family:var(--mono);font-weight:400;font-style:normal;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--site-muted)}
+.fine{margin-top:12px;font-size:14.5px;line-height:1.75;color:var(--site-muted)}
+.fine b{color:var(--ink-soft);font-weight:600}
+
+/* ── 01 回波 ── */
+.echo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 clamp(18px,3vw,40px);margin-top:calc(30px * var(--site-space,1))}
+.echo{display:flex;flex-direction:column;gap:6px;min-width:0;padding-top:calc(18px * var(--site-space,1));border-top:1px solid var(--site-border)}
+.echo b{font-family:var(--mono);font-weight:800;font-size:calc(clamp(36px,4.9vw,68px) * var(--site-type,1));line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 34px color-mix(in srgb,var(--site-accent) 46%,transparent)}
+.echo:nth-child(2) b{color:var(--site-accent)}
+.echo:nth-child(3) b{color:var(--sonar)}
+.echo .l{font-size:13.5px;line-height:1.55;letter-spacing:.02em;color:var(--site-muted)}
+.echo .l span{font-family:var(--mono);color:var(--ink-soft)}
+.note{margin-top:calc(20px * var(--site-space,1));max-width:800px;font-size:16px;line-height:1.85;color:var(--ink-soft)}
+.note::before{content:'// ';font-family:var(--mono);color:var(--site-accent)}
+.pinged .echo b{animation:echoPing calc(900ms * var(--site-motion,1)) var(--ease) both}
+.pinged .echo:nth-child(2) b{animation-delay:calc(80ms * var(--site-motion,1))}
+.pinged .echo:nth-child(3) b{animation-delay:calc(160ms * var(--site-motion,1))}
+.pinged .echo:nth-child(4) b{animation-delay:calc(240ms * var(--site-motion,1))}
+@keyframes echoPing{0%{transform:translateY(-4px);text-shadow:0 0 56px var(--sonar),0 0 18px var(--site-accent)}100%{transform:none}}
+
+/* ── 02 潮汐 ── */
+.tide-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(26px,4vw,56px)}
+.months{display:flex;flex-direction:column;gap:22px;margin-top:calc(18px * var(--site-space,1))}
+.mhead{display:flex;align-items:baseline;gap:10px}
+.mname{font-family:var(--kai);font-size:19px;font-weight:700;color:var(--ink)}
+.mhead b{margin-left:auto;font-family:var(--mono);font-size:26px;font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.mpct{min-width:48px;text-align:right;font-family:var(--mono);font-size:12px;color:var(--sonar)}
+.mtrack{height:14px;margin-top:9px;border:1px solid color-mix(in srgb,var(--site-accent) 14%,transparent);border-radius:999px;background:color-mix(in srgb,var(--site-accent) 9%,transparent);overflow:hidden}
+.mfill{display:block;height:100%;min-width:6px;border-radius:999px;background:linear-gradient(90deg,var(--site-accent),var(--turq) 60%,var(--sonar));box-shadow:0 0 18px color-mix(in srgb,var(--site-accent) 55%,transparent)}
+.month:nth-child(2) .mfill{background:linear-gradient(90deg,var(--turq),var(--sonar) 70%,#d8ffe9)}
+.mann{margin-top:9px;font-size:15.5px;line-height:1.75;color:var(--ink-soft)}
+.pulsewrap{min-width:0}
+.pulse{display:flex;align-items:stretch;gap:clamp(6px,1.3vw,16px);height:176px;margin-top:calc(18px * var(--site-space,1));padding:0 2px 8px;border-bottom:1px solid var(--site-border);background:repeating-linear-gradient(to top,transparent 0 39px,color-mix(in srgb,var(--site-accent) 9%,transparent) 39px 40px);background-clip:content-box}
+.wk{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0}
+.wk b{font-family:var(--mono);font-size:12.5px;font-weight:600;line-height:1.2;color:var(--ink-soft)}
+.wkw{display:flex;align-items:flex-end;justify-content:center;flex:1;width:100%;min-height:0}
+.wkw i{display:block;width:min(100%,24px);border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--site-accent),color-mix(in srgb,var(--turq) 28%,transparent));box-shadow:0 0 14px color-mix(in srgb,var(--site-accent) 28%,transparent)}
+.wk:last-child .wkw i{background:linear-gradient(180deg,var(--sonar),color-mix(in srgb,var(--sonar) 22%,transparent))}
+.wk>span{font-family:var(--mono);font-size:10.5px;line-height:1.2;letter-spacing:.02em;color:var(--site-muted)}
+
+/* ── 03 海沟 ── */
+.trio{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:14px clamp(16px,3vw,36px);align-items:end}
+.trio div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trio b{font-family:var(--mono);font-weight:800;font-size:calc(clamp(30px,3.6vw,46px) * var(--site-type,1));line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.trio div:nth-child(2) b{color:var(--sonar)}
+.trio div:nth-child(3) b{color:var(--lure)}
+.trio span{font-size:13.5px;line-height:1.5;letter-spacing:.02em;color:var(--site-muted)}
+.trio .trio-wide{align-items:flex-end;padding-left:clamp(14px,2vw,24px);border-left:1px solid var(--site-border);text-align:right}
+.trio .trio-wide b{font-size:calc(clamp(20px,2.2vw,28px) * var(--site-type,1));line-height:1.15;color:var(--site-accent);white-space:nowrap}
+.trio .trio-wide b span{font:inherit;font-size:inherit;color:inherit}
+.trio .trio-wide>span{font-family:var(--mono);font-size:12px}
+.ridges{margin-top:calc(26px * var(--site-space,1))}
+.ridge{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:14px;padding:18px 0 16px;border-top:1px solid var(--site-border)}
+.ridge:last-child{border-bottom:1px solid var(--site-border)}
+.rnum{padding-top:3px;font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--site-accent)}
+.rtitle{font-size:16.5px;font-weight:600;line-height:1.6;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rbar{grid-column:2;display:flex;height:9px;margin-top:11px;border-radius:999px;background:color-mix(in srgb,var(--site-accent) 10%,transparent);overflow:hidden}
+.rbar i{display:block;min-width:3px}
+.rbar .add{background:linear-gradient(90deg,var(--site-accent),var(--turq))}
+.rbar .del{background:var(--lure);opacity:.85}
+.rmeta{grid-column:2;margin-top:9px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--site-muted);overflow-wrap:anywhere}
+.rmeta .plus{color:var(--site-accent)}
+.rmeta .minus{color:var(--lure)}
+.ridge.hot{margin-inline:calc(-1 * clamp(10px,1.6vw,16px));padding-inline:clamp(10px,1.6vw,16px);border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--site-accent) 9%,transparent),transparent 70%)}
+.ridge.hot .rtitle{-webkit-line-clamp:3}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--sonar) 45%,transparent);border-radius:999px;font-family:var(--site-font);font-size:11px;line-height:1.6;letter-spacing:.04em;color:var(--sonar);white-space:nowrap}
+.legendline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:14px;font-size:13px;line-height:1.6;color:var(--site-muted)}
+.sw{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+.sw-add{background:linear-gradient(90deg,var(--site-accent),var(--turq))}
+.sw-del{background:var(--lure)}
+.closed{margin-top:22px;padding-top:14px;border-top:1px dashed var(--site-border)}
+.closedlist{list-style:none;margin-top:4px}
+.closedlist li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--site-accent) 8%,transparent);font-size:14px;line-height:1.6}
+.closedlist li:first-child{border-top:0}
+.closedlist b{font-family:var(--mono);font-size:12.5px;color:var(--lure)}
+.closedlist .ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
+.closedlist em{font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--site-muted);white-space:nowrap}
+
+/* ── 04 引擎 ── */
+.engine-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,4vw,56px) clamp(24px,4vw,52px);margin-top:calc(34px * var(--site-space,1))}
+.blk{min-width:0}
+.strata{display:flex;gap:2px;height:30px;margin-top:16px;border-radius:10px;overflow:hidden;box-shadow:0 0 26px color-mix(in srgb,var(--site-accent) 20%,transparent)}
+.seg{display:block;flex-basis:0;min-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.lg{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--site-border);border-radius:999px;background:color-mix(in srgb,var(--site-surface) 55%,transparent);font-size:12px;line-height:1.5}
+.lg i{flex:none;width:8px;height:8px;border-radius:50%}
+.lg b{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink-soft)}
+.lg em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--site-muted)}
+.clock{display:flex;align-items:flex-end;gap:3px;height:116px;margin-top:16px;border-bottom:1px solid var(--site-border)}
+.cbar{display:flex;align-items:flex-end;flex:1;height:100%;min-width:0}
+.cbar i{display:block;width:100%;border-radius:3px 3px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--site-accent) 92%,transparent),color-mix(in srgb,var(--turq) 16%,transparent))}
+.cbar.peak i{background:linear-gradient(180deg,var(--sonar),color-mix(in srgb,var(--sonar) 22%,transparent));box-shadow:0 0 14px color-mix(in srgb,var(--sonar) 60%,transparent)}
+.caxis{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--site-muted)}
+.files{margin-top:10px}
+.file{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--site-accent) 9%,transparent)}
+.file code{min-width:0;font-family:var(--mono);font-size:13.5px;line-height:1.6;color:var(--ink-soft);overflow-wrap:anywhere}
+.file b{flex:none;font-family:var(--mono);font-size:13.5px;color:var(--site-accent)}
+.file::after{content:'';position:absolute;left:0;bottom:-1px;width:var(--w,0%);height:2px;border-radius:2px;background:linear-gradient(90deg,var(--site-accent),transparent);box-shadow:0 0 10px color-mix(in srgb,var(--site-accent) 50%,transparent)}
+.exts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chip2{display:inline-flex;flex-direction:column;gap:1px;min-width:86px;padding:9px 14px;border:1px solid var(--site-border);border-radius:14px;background:color-mix(in srgb,var(--site-surface) 55%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--site-accent) calc(8% + 16% * var(--s,1)),transparent),color-mix(in srgb,var(--site-surface) 45%,transparent))}
+.chip2 b{font-family:var(--mono);font-size:15px;font-weight:700;line-height:1.4;color:var(--ink)}
+.chip2 em{font-style:normal;font-family:var(--mono);font-size:11.5px;line-height:1.4;color:var(--site-accent)}
+.chip2.dim{background:color-mix(in srgb,var(--site-surface) 45%,transparent)}
+.chip2.dim em{color:var(--site-muted)}
+
+/* ── 05 账本 ── */
+.ledger-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,4vw,52px)}
+.bigline{display:flex;align-items:baseline;gap:10px;margin-top:14px;font-family:var(--kai);font-size:20px;font-weight:700;color:var(--ink)}
+.bigline b{font-family:var(--mono);font-weight:800;font-size:calc(clamp(40px,4.4vw,58px) * var(--site-type,1));line-height:1;color:var(--site-accent);text-shadow:0 0 30px color-mix(in srgb,var(--site-accent) 40%,transparent)}
+.merges{list-style:none;margin-top:14px}
+.merges li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--site-accent) 9%,transparent);font-size:15px;line-height:1.6}
+.mnum{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--site-accent)}
+.mtitle{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
+.mtag{padding:1px 8px;border:1px solid var(--site-border);border-radius:999px;font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--site-muted);white-space:nowrap}
+.mtag.self{border-color:color-mix(in srgb,var(--sonar) 45%,transparent);color:var(--sonar)}
+.logs{margin-top:14px}
+.logline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--site-accent) 9%,transparent)}
+.logline time{padding-top:3px;font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--sonar)}
+.logline p{font-size:15px;line-height:1.7;color:var(--ink-soft);overflow-wrap:anywhere}
+.sub.gap{margin-top:28px}
+
+/* ── 海床 · 页脚 ── */
+.seabed{padding-top:calc(clamp(92px,11vw,160px) * var(--site-space,1));padding-bottom:calc(106px * var(--site-space,1));text-align:center}
+.hand-end{font-family:var(--hand);font-weight:700;font-size:calc(clamp(26px,4.4vw,56px) * var(--site-type,1));line-height:1.25;letter-spacing:.03em;color:var(--sonar);transform:rotate(-2deg);text-shadow:0 0 30px color-mix(in srgb,var(--sonar) 45%,transparent)}
+.endrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:26px;text-align:left}
+.endrow div{display:flex;flex-direction:column;line-height:1.35}
+.endrow strong{font-family:var(--kai);font-size:19px;color:#fff}
+.endrow span{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--site-muted)}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border:1px solid var(--site-border);border-radius:999px;background:color-mix(in srgb,var(--site-surface) 62%,transparent);color:var(--site-fg);font-size:15px;line-height:1.4;letter-spacing:.03em;text-decoration:none;cursor:pointer;transition:border-color var(--mt) var(--ease),background var(--mt) var(--ease),color var(--mt) var(--ease),box-shadow var(--mt) var(--ease),transform var(--mt) var(--ease)}
+.btn:hover{border-color:var(--site-accent);color:var(--site-accent);box-shadow:0 0 24px color-mix(in srgb,var(--site-accent) 26%,transparent)}
+.btn.primary{border-color:transparent;background:var(--site-accent);color:var(--site-on-accent);font-weight:700}
+.btn.primary:hover{background:color-mix(in srgb,var(--site-accent) 82%,#fff);color:var(--site-on-accent);box-shadow:0 0 34px color-mix(in srgb,var(--site-accent) 46%,transparent)}
+.btn:active{transform:scale(.97)}
+.seabed .fine{margin-top:18px}
+.scope{margin-top:10px;font-size:12.5px;line-height:1.75;color:var(--site-muted);opacity:.92}
+
+/* ── 声呐脉冲按钮 ── */
+.ping{position:fixed;right:clamp(14px,3vw,34px);bottom:clamp(14px,3vw,28px);z-index:40;display:inline-flex;align-items:center;gap:9px;padding:11px 17px;border:1px solid color-mix(in srgb,var(--site-accent) 55%,transparent);border-radius:999px;background:rgba(6,22,38,.82);background:color-mix(in srgb,var(--site-surface) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--site-fg);font-family:var(--mono);font-size:12.5px;line-height:1.4;letter-spacing:.14em;cursor:pointer;box-shadow:0 10px 34px rgba(0,0,0,.45);transition:background var(--mt) var(--ease),color var(--mt) var(--ease),box-shadow var(--mt) var(--ease),transform var(--mt) var(--ease)}
+.ping:hover{border-color:var(--site-accent);background:var(--site-accent);color:var(--site-on-accent);box-shadow:0 0 34px color-mix(in srgb,var(--site-accent) 50%,transparent)}
+.ping:hover .dot{background:var(--site-on-accent);box-shadow:none}
+.ping:hover .pk{opacity:.7;color:var(--site-on-accent)}
+.ping:active,.ping.firing{transform:scale(.94)}
+.ping .dot{position:relative;flex:none;width:8px;height:8px;border-radius:50%;background:var(--sonar);box-shadow:0 0 10px var(--sonar);transition:background var(--mt) var(--ease)}
+.ping .dot::after{content:'';position:absolute;inset:-4px;border:1px solid var(--sonar);border-radius:50%;animation:dotPulse 2s var(--ease) infinite}
+.ping .pk{font-size:11px;opacity:.55;transition:color var(--mt) var(--ease)}
+@keyframes dotPulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+
+/* ── 响应式 ── */
+@media(min-width:560px){.hud-meta .opt{display:inline}}
+@media(max-width:860px){
+  .engine-grid,.ledger-grid,.tide-grid{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .echo-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
+  .tide-grid{gap:34px}
+}
+@media(max-width:760px){
+  .trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trio .trio-wide{grid-column:1/-1;align-items:flex-start;padding-left:0;padding-top:12px;border-left:0;border-top:1px solid var(--site-border);text-align:left}
+}
+@media(max-width:520px){
+  .ping{padding:10px 14px;font-size:12px}
+  .ping .pk{display:none}
+  .ridge{grid-template-columns:50px minmax(0,1fr);column-gap:10px}
+  .closedlist li{grid-template-columns:48px minmax(0,1fr)}
+  .closedlist em{grid-column:2}
+  .echo b{letter-spacing:-.03em}
+}
+
+/* ── 减少动态效果 ── */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal.in,.pinged .echo b{animation:none!important}
+  .hud-meta .rec,.boot::before,.dive i::after,.ping .dot::after{animation:none!important}
+  .ping .dot::after{display:none}
+  .ping,.back,.btn,.dive{transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#log">跳到正文</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<aside class="rail" id="rail" aria-hidden="true">
+  <span class="rail-line"></span>
+  <span id="railTicks"></span>
+  <span class="rail-dot" id="railDot"></span>
+</aside>
+
+<div class="hud">
+  <a class="back" href="../index.html" aria-label="返回贡献者合影"><span aria-hidden="true">←</span>返回贡献者合影</a>
+  <div class="hud-meta" aria-hidden="true">
+    <span class="rec"></span><span class="opt">DSH-10K · SONAR-01 ·</span><b id="hudDepth">−0 m</b>
+  </div>
+</div>
+
+<noscript>
+  <p class="noscript">这一页的声呐与数字由 JavaScript 驱动，未启用脚本时数字暂时缺席。你仍可以<a href="../index.html">返回贡献者合影</a>，或前往 <a href="https://github.com/oneincase">oneincase 的 GitHub</a>。</p>
+</noscript>
+
+<header class="hero" id="top" data-name="海面">
+  <p class="kicker reveal"><span class="idx">DSH·10K</span><span>SONAR LOG · 深海声呐</span><span class="dep">万星同行 · 维护者档案</span></p>
+  <div class="idrow reveal" style="--d:60ms">
+    <img class="ava" id="avatar" src="../assets/icon.png" alt="oneincase 的头像" width="58" height="58" />
+    <div class="who"><strong>oneincase</strong><span id="realName">Love To Eat Fish</span></div>
+    <span class="badge">维护者 · MAINTAINER</span>
+    <span class="badge rank" id="rankBadge">同行者</span>
+  </div>
+  <h1 class="title reveal" style="--d:110ms">
+    <span class="hand-tag" aria-hidden="true">ping… ping…</span>
+    把一万颗星，<br />沉进<span class="lit">会呼吸</span>的深海里
+  </h1>
+  <p class="bio reveal" id="bio" style="--d:160ms"></p>
+  <p class="lede reveal" style="--d:200ms">这一页本身就是一张实时渲染的壁纸：声呐在扫，鱼群在亮，水色随滚动一寸寸变深。oneincase 用 Rust、WebGL 与 Tauri 打造壁纸引擎 WallpaperEM——现在，这张壁纸为他亮起来。</p>
+  <p class="boot" id="boot" role="status">声呐开机中 · 正在读取 oneincase.json</p>
+  <div class="err glass" id="err" role="alert" hidden>
+    <strong>声呐链路中断</strong>
+    <p id="errMsg"></p>
+    <div class="btns"><button class="btn primary" id="retry" type="button">重新发射</button><a class="btn" href="../index.html">返回贡献者合影</a></div>
+  </div>
+  <dl class="facts reveal" style="--d:240ms">
+    <div><dt>首笔提交</dt><dd data-f="first">—</dd></div>
+    <div><dt>最后一笔</dt><dd data-f="last">—</dd></div>
+    <div><dt>GitHub 入驻</dt><dd data-f="joined">—</dd></div>
+  </dl>
+  <a class="dive reveal" href="#echo" style="--d:300ms" aria-label="下潜到第一段：回波">下潜开始<i aria-hidden="true"></i></a>
+</header>
+
+<main id="log">
+
+  <section class="layer" id="echo" data-name="回波">
+    <header class="sechead reveal">
+      <div class="kicker"><span class="idx">01</span><span>ECHO SOUNDING</span><span class="dep" data-dep>— m</span></div>
+      <h2 class="kt">两声「咚」，落在同一个数上</h2>
+      <p class="lede">GitHub 贡献图与本地 git 快照各记了一套账——两套互不相干的统计，在数字上对上了暗号。</p>
+    </header>
+    <div class="echo-grid reveal">
+      <div class="echo"><b>—</b><span class="l">GitHub 贡献 · 主口径</span></div>
+      <div class="echo"><b>—</b><span class="l">本地提交 · 含 <span data-e="merges">—</span> 次合并</span></div>
+      <div class="echo"><b>—</b><span class="l">活跃日 · 日历跨度 <span data-e="span">—</span> 天</span></div>
+      <div class="echo"><b>—</b><span class="l">每个活跃日平均提交</span></div>
+    </div>
+    <p class="note reveal" id="echoNote"></p>
+  </section>
+
+  <section class="layer" id="tide" data-name="潮汐">
+    <header class="sechead reveal">
+      <div class="kicker"><span class="idx">02</span><span>TIDE CHART</span><span class="dep" data-dep>— m</span></div>
+      <h2 class="kt">潮汐表：九月启程，十月深潜，十一月回港</h2>
+      <p class="lede">把提交按月摊开，是一张短短的三栏潮汐表——九月涨潮，十月最深，十一月退成一条细浪，又在月底忽然回涌。</p>
+    </header>
+    <div class="glass reveal">
+      <div class="tide-grid">
+        <div>
+          <h3 class="sub">按月提交 <em>本地 git · monthly</em></h3>
+          <div class="months" id="months"></div>
+          <p class="fine" id="tideFine"></p>
+        </div>
+        <div class="pulsewrap">
+          <h3 class="sub">周脉冲 <em>GitHub 周统计 · weeks</em></h3>
+          <div class="pulse" id="pulse" role="img" aria-label="按周提交脉冲"></div>
+          <p class="fine" id="pulseFine"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="layer" id="trench" data-name="海沟">
+    <header class="sechead reveal">
+      <div class="kicker"><span class="idx">03</span><span>PR TRENCHES</span><span class="dep" data-dep>— m</span></div>
+      <h2 class="kt">每一次下潜，都在海沟里留下回波</h2>
+      <p class="lede">PR 是他在海沟里留下的回波：长的一次能挪动成片的文件，短的一次只钉住一条守卫判据；也有两次没有抵达。</p>
+    </header>
+    <div class="glass reveal">
+      <div class="trio">
+        <div><b data-p="authored">—</b><span>件 PR 提交</span></div>
+        <div><b data-p="merged">—</b><span>件合入</span></div>
+        <div><b data-p="closed">—</b><span>件未合并关闭</span></div>
+        <div class="trio-wide"><b>+<span data-p="add">—</span> / −<span data-p="del">—</span></b><span>合入改动行数 · <span data-p="files">—</span> 个文件</span></div>
+      </div>
+      <div class="ridges" id="ridges"></div>
+      <p class="legendline">
+        <span><i class="sw sw-add"></i>新增行</span>
+        <span><i class="sw sw-del"></i>删除行</span>
+        <span>条形总长 = 该 PR 增删行合计，以最大一次为满格</span>
+      </p>
+      <div class="closed" id="closed"></div>
+    </div>
+  </section>
+
+  <section class="layer" id="engine" data-name="引擎">
+    <header class="sechead reveal">
+      <div class="kicker"><span class="idx">04</span><span>ENGINE ROOM</span><span class="dep" data-dep>— m</span></div>
+      <h2 class="kt">引擎的骨与鳞</h2>
+      <p class="lede">再把同一批提交按目录、小时、文件、扩展名四种声呐回波重绘一遍，能看见 WallpaperEM 的骨架与鳞片——以及一条总在夜里游动的轨迹。</p>
+    </header>
+    <div class="engine-grid">
+      <div class="blk reveal">
+        <h3 class="sub">岩层剖面 <em>按目录 · 每提交每目录计一次</em></h3>
+        <div class="strata" id="strata" role="img" aria-label="按目录的提交分布"></div>
+        <div class="legend" id="strataLegend"></div>
+      </div>
+      <div class="blk reveal" style="--d:80ms">
+        <h3 class="sub">夜行的鱼 <em>24 小时提交生物钟</em></h3>
+        <div class="clock" id="clock" role="img" aria-label="按小时的提交分布"></div>
+        <div class="caxis" aria-hidden="true"><span>0 时</span><span>6 时</span><span>12 时</span><span>18 时</span><span>23 时</span></div>
+        <p class="fine" id="clockFine"></p>
+      </div>
+      <div class="blk reveal">
+        <h3 class="sub">被反复触碰的礁石 <em>topFiles · 被提交改动的次数</em></h3>
+        <div class="files" id="files"></div>
+      </div>
+      <div class="blk reveal" style="--d:80ms">
+        <h3 class="sub">鳞片 <em>按扩展名的改动次数</em></h3>
+        <div class="exts" id="exts" role="img" aria-label="按扩展名的改动次数"></div>
+        <p class="fine" id="extsFine"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="layer" id="ledger" data-name="账本">
+    <header class="sechead reveal">
+      <div class="kicker"><span class="idx">05</span><span>MERGE LEDGER</span><span class="dep" data-dep>— m</span></div>
+      <h2 class="kt">合并账本：合上闸门，也替别人开门</h2>
+      <p class="lede">合并是维护者在这座仓库里最重的动作。账本记下他合上的闸门与来处，黑匣子则留下几段最近的声纹。</p>
+    </header>
+    <div class="glass reveal">
+      <div class="ledger-grid">
+        <div>
+          <h3 class="sub">合并账本 <em>merged by oneincase</em></h3>
+          <p class="bigline"><b data-m="total">—</b> 次合并</p>
+          <p class="fine" id="mergeFine"></p>
+          <ol class="merges" id="merges"></ol>
+        </div>
+        <div>
+          <h3 class="sub">黑匣子 <em>近期提交摘录 · recentCommits</em></h3>
+          <div class="logs" id="logs"></div>
+          <h3 class="sub gap">另外两格读数</h3>
+          <p class="fine" id="miscFine"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="seabed" data-name="海床">
+  <p class="hand-end reveal">声呐关机，鱼群还亮着。</p>
+  <div class="endrow reveal" style="--d:60ms">
+    <img class="ava sm" id="avatar2" src="../assets/icon.png" alt="" width="44" height="44" />
+    <div><strong id="endName">Love To Eat Fish</strong><span id="endHandle">@oneincase · 维护者</span></div>
+  </div>
+  <div class="btns reveal" style="--d:120ms">
+    <a class="btn primary" href="https://github.com/oneincase" target="_blank" rel="noopener">GitHub @oneincase <span aria-hidden="true">↗</span></a>
+    <a class="btn" href="../index.html">返回贡献者合影</a>
+  </div>
+  <p class="fine reveal" id="profFine" style="--d:160ms"></p>
+  <p class="scope">数据口径：GitHub Contributors / PR / 本地 git 快照，2026-12-16。页面数字取自 oneincase.json（同行者排名取自 contributors.json），背景声呐由 Canvas 2D 实时绘制，无任何外部网络请求。</p>
+</footer>
+
+<button class="ping" id="pingBtn" type="button" aria-label="发射一声声呐脉冲，让鱼群发光">
+  <span class="dot" aria-hidden="true"></span><span>声呐脉冲</span><span class="pk" aria-hidden="true">PING</span>
+</button>
+<div class="sr-only" id="sonarLog" role="status" aria-live="polite"></div>
+
+<script type="module">
+/* ══════ 工具 ══════ */
+const doc = document.documentElement;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const node = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const setText = (sel, v) => $$(sel).forEach((n) => { n.textContent = v; });
+const rgb = (hex) => { let h = String(hex).trim().replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const v = parseInt(h, 16) || 0; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+const rgba = (c, a) => { const v = Array.isArray(c) ? c : rgb(c); return `rgba(${v[0]},${v[1]},${v[2]},${a})`; };
+const md = (iso) => `${Number(String(iso).slice(5, 7))} 月 ${Number(String(iso).slice(8, 10))} 日`;
+const pct = (a, b) => (b ? (a / b * 100).toFixed(1) : '0.0') + '%';
+const motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ══════ 入场编排与数字滚动 ══════ */
+function initReveal() {
+  if (motionMQ.matches || !('IntersectionObserver' in window)) return; // CSS 默认完整可见，无动画即静帧
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      if (e.target.matches('.echo-grid')) runCounters(e.target);
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' });
+  $$('.reveal').forEach((n) => io.observe(n));
+}
+function bindCount(el, value, dec = 0) {
+  if (!el) return;
+  el.dataset.to = value; el.dataset.dec = dec;
+  el.textContent = dec ? value.toFixed(dec) : fmt(value);
+}
+function runCounters(scope) {
+  const nodes = $$('b[data-to]', scope);
+  if (!nodes.length || motionMQ.matches) return;
+  const t0 = performance.now(), dur = 950;
+  nodes.forEach((n) => { n.textContent = +n.dataset.dec ? (0).toFixed(1) : '0'; });
+  const tick = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    nodes.forEach((n) => { const to = +n.dataset.to, dec = +n.dataset.dec; n.textContent = dec ? (to * e).toFixed(dec) : fmt(to * e); });
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ══════ 数据渲染（所有展示数字均来自 JSON 或其简单求和 / 占比） ══════ */
+function render(d, rank, total) {
+  const gh = d.github, g = d.git, pr = d.prs, mg = d.merges, pf = d.profile;
+
+  /* 身份 */
+  const av = $('#avatar');
+  av.onerror = () => { av.onerror = null; av.src = '../assets/icon.png'; };
+  av.src = '../' + d.avatar; av.alt = `${d.name}（${d.login}）的头像`;
+  const av2 = $('#avatar2');
+  av2.onerror = () => { av2.onerror = null; av2.src = '../assets/icon.png'; };
+  av2.src = '../' + d.avatar;
+  $('#realName').textContent = d.name;
+  $('#endName').textContent = d.name;
+  $('#endHandle').textContent = `@${d.login}${d.maintainer ? ' · 维护者' : ''}`;
+  $('#bio').textContent = pf.bio;
+  const rb = $('#rankBadge');
+  if (rank > 0) rb.textContent = `同行者 · 第 ${rank} / ${total} 位`; else rb.hidden = true;
+  setText('[data-f="first"]', g.firstCommit.slice(0, 10));
+  setText('[data-f="last"]', g.lastCommit.slice(0, 10));
+  setText('[data-f="joined"]', pf.createdAt.slice(0, 7));
+
+  /* 01 回波 */
+  const spanDays = Math.max(1, Math.round((Date.parse(g.lastCommit.slice(0, 10)) - Date.parse(g.firstCommit.slice(0, 10))) / 864e5));
+  const rate = gh.contributions / g.activeDays;
+  const ebs = $$('.echo b');
+  bindCount(ebs[0], gh.contributions); bindCount(ebs[1], g.commits); bindCount(ebs[2], g.activeDays); bindCount(ebs[3], rate, 1);
+  setText('[data-e="merges"]', g.mergeCommits); setText('[data-e="span"]', spanDays);
+  $('#echoNote').textContent = `${gh.contributions === g.commits ? '两个口径，同一个数字。' : ''}GitHub 贡献 ${fmt(gh.contributions)} 次记在默认分支上；本地快照 ${fmt(g.commits)} 次提交里，${fmt(g.fileCommits)} 次改动了文件、${g.mergeCommits} 次是合并。第一笔提交在 ${g.firstCommit.slice(0, 16)}，最后一笔在 ${g.lastCommit.slice(0, 16)}；${spanDays} 天里只有 ${g.activeDays} 天有提交——每个活跃日平均 ${rate.toFixed(1)} 次。`;
+
+  /* 02 潮汐 */
+  const mEntries = Object.entries(g.monthly);
+  const mMax = Math.max(...mEntries.map(([, v]) => v));
+  const mTotal = mEntries.reduce((a, [, v]) => a + v, 0);
+  const acts = ['启程', '深潜', '回港'];
+  const firstPR = (pr.list && pr.list[0]) || { number: '—' };
+  const mHost = $('#months'); mHost.innerHTML = '';
+  mEntries.forEach(([k, v], i) => {
+    const row = node('div', 'month');
+    const head = node('div', 'mhead');
+    head.append(node('span', 'mname', `${Number(k.slice(5))} 月 · ${acts[i] || ''}`), node('b', '', fmt(v)), node('span', 'mpct', pct(v, mTotal)));
+    const track = node('div', 'mtrack'); const fill = node('i', 'mfill'); fill.style.width = Math.max(3, v / mMax * 100).toFixed(1) + '%'; track.append(fill);
+    let ann;
+    if (i === 0) ann = `第一笔提交落在 ${md(g.firstCommit)}，同一天 PR #${firstPR.number} 合入；到月底共 ${v} 次，占全部的 ${pct(v, mTotal)}。`;
+    else if (i === mEntries.length - 1) ann = `只有 ${v} 次提交，却在 11 月 29 日一天里合入三件 PR（#427 #433 #434）——退潮之后忽然回涌。`;
+    else ann = `${v} 次，占全部的 ${pct(v, mTotal)}。整合 PR #207、渲染重构 #196、玻璃子包「四刀」都落在这个月。`;
+    row.append(head, track, node('p', 'mann', ann));
+    mHost.append(row);
+  });
+  $('#tideFine').textContent = `${mEntries.length} 个月合计 ${fmt(mTotal)} 次提交；从 ${g.firstCommit.slice(0, 10)} 到 ${g.lastCommit.slice(0, 10)} 共 ${spanDays} 天，其中 ${g.activeDays} 天有提交。`;
+
+  const wks = gh.weeks || [];
+  const wMax = Math.max(1, ...wks.map((w) => w.c));
+  const wLab = (w) => new Date(w.w * 1000).toISOString().slice(5, 10);
+  const pulse = $('#pulse'); pulse.innerHTML = '';
+  wks.forEach((w) => {
+    const col = node('div', 'wk');
+    const wrap = node('div', 'wkw'); const bar = node('i'); bar.style.height = Math.max(5, w.c / wMax * 100) + '%'; wrap.append(bar);
+    col.append(node('b', '', w.c), wrap, node('span', '', wLab(w)));
+    pulse.append(col);
+  });
+  pulse.setAttribute('aria-label', `GitHub 周提交脉冲：${wks.map((w) => `${wLab(w)} 起 ${w.c} 次`).join('，')}`);
+  $('#pulseFine').textContent = `${wks.length} 周合计 ${fmt(wks.reduce((a, w) => a + w.c, 0))} 次提交，最高一周 ${wMax} 次；GitHub 贡献图周统计的增删合计为 +${fmt(gh.additions)} / −${fmt(gh.deletions)} 行。`;
+
+  /* 03 海沟 */
+  setText('[data-p="authored"]', pr.authored); setText('[data-p="merged"]', pr.merged); setText('[data-p="closed"]', pr.closedUnmerged);
+  setText('[data-p="add"]', fmt(pr.additions)); setText('[data-p="del"]', fmt(pr.deletions)); setText('[data-p="files"]', fmt(pr.changedFiles));
+  const tops = pr.topPRs || [];
+  const cMax = Math.max(1, ...tops.map((x) => x.additions + x.deletions));
+  const rHost = $('#ridges'); rHost.innerHTML = '';
+  tops.forEach((x, i) => {
+    const tot = x.additions + x.deletions;
+    const art = node('article', 'ridge' + (i === 0 ? ' hot' : ''));
+    const title = node('h3', 'rtitle', x.title); title.title = x.title;
+    const bar = node('div', 'rbar'); bar.setAttribute('aria-hidden', 'true'); bar.style.width = Math.max(10, tot / cMax * 100).toFixed(1) + '%';
+    const a = node('i', 'add'); a.style.flex = `${x.additions} 0 0`;
+    const dl = node('i', 'del'); dl.style.flex = `${x.deletions} 0 0`;
+    bar.append(a, dl);
+    const meta = node('p', 'rmeta');
+    meta.append(node('span', 'plus', '+' + fmt(x.additions)), ' / ', node('span', 'minus', '−' + fmt(x.deletions)), ` · ${x.changedFiles} 个文件 · 合入 ${x.mergedAt.slice(0, 10)}`);
+    if (i === 0) meta.append(node('span', 'tag', `最大回波 · 占合入文件 ${pct(x.changedFiles, pr.changedFiles)}`));
+    art.append(node('span', 'rnum', '#' + x.number), title, bar, meta);
+    rHost.append(art);
+  });
+  const closed = (pr.list || []).filter((x) => x.state !== 'MERGED');
+  const cHost = $('#closed'); cHost.innerHTML = '';
+  if (closed.length) {
+    cHost.append(node('p', 'fine', `未合并关闭（CLOSED）的 ${closed.length} 件，不计入上面的合入合计：`));
+    const ul = node('ul', 'closedlist');
+    closed.forEach((x) => {
+      const li = node('li'); const t = node('span', 'ct', x.title); t.title = x.title;
+      li.append(node('b', '', '#' + x.number), t, node('em', '', `+${fmt(x.additions)} / −${fmt(x.deletions)} · ${x.changedFiles} 个文件`));
+      ul.append(li);
+    });
+    cHost.append(ul);
+  }
+
+  /* 04 引擎 */
+  const dirEnt = Object.entries(g.dirs); const dTotal = dirEnt.reduce((a, [, v]) => a + v, 0);
+  const palette = ['#3df2ff', '#27d8ec', '#1fbcd8', '#2b97c8', '#356fae', '#3f5896', '#4a4a78'];
+  const topDirs = dirEnt.slice(0, 6), restDirs = dirEnt.slice(6), restDSum = restDirs.reduce((a, [, v]) => a + v, 0);
+  const segs = topDirs.map(([k, v], i) => ({ k: k === '(root)' ? '根目录 (root)' : k, v, c: palette[i] }));
+  if (restDSum) segs.push({ k: `其余 ${restDirs.length} 个目录`, v: restDSum, c: palette[6] });
+  const st = $('#strata'); st.innerHTML = ''; const lgHost = $('#strataLegend'); lgHost.innerHTML = '';
+  segs.forEach((s) => {
+    const sg = node('i', 'seg'); sg.style.flex = `${s.v} 1 0`; sg.style.background = s.c; st.append(sg);
+    const lg = node('span', 'lg'); const sw = node('i'); sw.style.background = s.c;
+    lg.append(sw, node('b', '', s.k), node('em', '', `${fmt(s.v)} · ${pct(s.v, dTotal)}`)); lgHost.append(lg);
+  });
+  st.setAttribute('aria-label', `按目录的提交分布（每提交每目录计一次）：${segs.map((s) => `${s.k} ${s.v} 次，占 ${pct(s.v, dTotal)}`).join('；')}`);
+
+  const hours = g.hours, hMax = Math.max(1, ...hours), hPeak = hours.indexOf(hMax);
+  const ck = $('#clock'); ck.innerHTML = '';
+  hours.forEach((v, h) => {
+    const col = node('div', 'cbar' + (v === hMax ? ' peak' : ''));
+    const bar = node('i'); bar.style.height = Math.max(2, v / hMax * 100) + '%';
+    col.append(bar); col.title = `${h} 点 · ${v} 次`; ck.append(col);
+  });
+  ck.setAttribute('aria-label', `按小时的提交分布：${hours.map((v, h) => `${h} 点 ${v} 次`).join('，')}`);
+  const late = hours[0] + hours[1] + hours[2], eve = hours[17] + hours[18] + hours[19];
+  $('#clockFine').textContent = `峰值在 ${hPeak} 点（${hMax} 次）；0–2 点合计 ${late} 次，17–19 点 ${eve} 次，共 ${fmt(hours.reduce((a, b) => a + b, 0))} 次——一条典型的夜行轨迹。`;
+
+  const fl = $('#files'); fl.innerHTML = '';
+  const tf = g.topFiles || [];
+  tf.slice(0, 6).forEach((f) => {
+    const row = node('div', 'file'); row.style.setProperty('--w', Math.max(8, f.n / tf[0].n * 100).toFixed(0) + '%');
+    row.append(node('code', '', f.path), node('b', '', fmt(f.n))); fl.append(row);
+  });
+
+  const exEnt = Object.entries(g.exts); const eTotal = exEnt.reduce((a, [, v]) => a + v, 0);
+  const topE = exEnt.slice(0, 4), restE = exEnt.slice(4), restESum = restE.reduce((a, [, v]) => a + v, 0);
+  const exHost = $('#exts'); exHost.innerHTML = '';
+  topE.forEach(([k, v]) => { const c = node('span', 'chip2'); c.style.setProperty('--s', (v / exEnt[0][1]).toFixed(2)); c.append(node('b', '', '.' + k), node('em', '', fmt(v) + ' 次')); exHost.append(c); });
+  if (restESum) { const c = node('span', 'chip2 dim'); c.append(node('b', '', `其余 ${restE.length} 类`), node('em', '', fmt(restESum) + ' 次')); exHost.append(c); }
+  exHost.setAttribute('aria-label', `按扩展名的改动次数：${exEnt.map(([k, v]) => `${k} ${v} 次`).join('，')}`);
+  $('#extsFine').textContent = `全部 ${fmt(eTotal)} 次扩展名记录里，前 ${topE.length} 类占 ${pct(topE.reduce((a, [, v]) => a + v, 0), eTotal)}；其余 ${restE.length} 类合计 ${fmt(restESum)} 次。`;
+
+  /* 05 账本 */
+  setText('[data-m="total"]', mg.total);
+  const rec = mg.recent || []; const selfN = rec.filter((x) => x.author === d.login).length;
+  const others = Array.from(new Set(rec.filter((x) => x.author !== d.login).map((x) => x.author)));
+  $('#mergeFine').textContent = `收录的 ${rec.length} 条最近合并记录里，${selfN} 条是本人 PR，${rec.length - selfN} 条来自 ${others.map((a) => '@' + a).join(' 与 ')}。`;
+  const ml = $('#merges'); ml.innerHTML = '';
+  rec.forEach((x) => {
+    const li = node('li'); const isSelf = x.author === d.login; const t = node('span', 'mtitle', x.title); t.title = x.title;
+    li.append(node('span', 'mnum', '#' + x.number), t, node('span', 'mtag' + (isSelf ? ' self' : ''), isSelf ? '本人' : '@' + x.author));
+    ml.append(li);
+  });
+  const rc = g.recentCommits || [];
+  const pick = (pred, fb) => rc.find(pred) || rc[Math.min(fb, rc.length - 1)] || rc[0];
+  const logs = [rc[0], pick((c) => c.s.startsWith('merge(整合)'), 13), pick((c) => c.s.includes('1.5.0'), 21), rc[rc.length - 1]].filter(Boolean);
+  const lHost = $('#logs'); lHost.innerHTML = '';
+  logs.forEach((c) => {
+    const line = node('div', 'logline'); const tm = node('time', '', c.d.slice(5)); tm.dateTime = c.d;
+    line.append(tm, node('p', '', c.s)); lHost.append(line);
+  });
+  $('#miscFine').textContent = `发起 issue ${d.issues} 条，本人评审 ${d.reviews} 次——` + (d.reviews ? '两样都记在账上。' : '他把力气花在了写与合上。');
+
+  /* 页脚 */
+  const pfParts = [`${pf.createdAt.slice(0, 10)} 入驻 GitHub`, `${pf.repos} 个公开仓库`, `${pf.followers} 位关注者`];
+  if (rank > 0) pfParts.push(`同行者第 ${rank} / ${total} 位`);
+  $('#profFine').textContent = pfParts.join(' · ');
+}
+
+/* ══════ 加载状态 ══════ */
+async function load() {
+  doc.dataset.state = 'loading';
+  $('#boot').hidden = false; $('#err').hidden = true;
+  try {
+    const [rd, rc] = await Promise.all([
+      fetch('../assets/data/oneincase.json', { cache: 'no-cache' }),
+      fetch('../assets/data/contributors.json').catch(() => null)
+    ]);
+    if (!rd.ok) throw new Error('HTTP ' + rd.status);
+    const d = await rd.json();
+    if (!d || !d.git || !d.github || !d.prs) throw new Error('数据结构不符合预期');
+    let rank = 0, total = 0;
+    try {
+      if (rc && rc.ok) {
+        const cj = await rc.json(); const arr = Array.isArray(cj) ? cj : (cj.contributors || []);
+        const at = arr.findIndex((x) => x && x.login === d.login);
+        if (at >= 0) { rank = at + 1; total = arr.length; }
+      }
+    } catch (e) { /* 排名为可选数据，不影响主数据 */ }
+    render(d, rank, total);
+    doc.dataset.state = 'ready';
+    $('#boot').hidden = true;
+    layout();
+  } catch (e) {
+    doc.dataset.state = 'error';
+    $('#boot').hidden = true; $('#err').hidden = false;
+    $('#errMsg').textContent = `没能读到 ../assets/data/oneincase.json${e && e.message ? '（' + e.message + '）' : ''}。声呐画面与导航仍可使用，数字暂时缺席；可以点「重新发射」再试一次。`;
+  }
+}
+/* ══════ 深度标尺与读数 ══════ */
+const DEPTH_MAX = 6000;
+let scrollP = 0;
+const fmtDepth = (d) => `−${fmt(d)} m`;
+function layout() {
+  const span = Math.max(1, doc.scrollHeight - innerHeight);
+  const secs = $$('[data-name]');
+  const host = $('#railTicks'); host.innerHTML = '';
+  for (let i = 1; i < 10; i++) { const tk = node('span', 'tick minor'); tk.style.top = i * 10 + '%'; tk.append(node('i')); host.append(tk); }
+  secs.forEach((s, idx) => {
+    const top = s.getBoundingClientRect().top + scrollY;
+    let ratio = (top - innerHeight * 0.25) / span;
+    if (idx === secs.length - 1) ratio = 1;
+    ratio = Math.max(0, Math.min(1, ratio));
+    const depth = Math.round(DEPTH_MAX * ratio / 10) * 10;
+    const dep = $('[data-dep]', s); if (dep) dep.textContent = fmtDepth(depth);
+    const tk = node('span', 'tick major'); tk.style.top = (ratio * 100).toFixed(2) + '%';
+    tk.append(node('b', '', s.dataset.name), node('i')); host.append(tk);
+  });
+  onScrollNow();
+}
+function onScrollNow() {
+  const span = Math.max(1, doc.scrollHeight - innerHeight);
+  scrollP = Math.max(0, Math.min(1, scrollY / span));
+  $('#hudDepth').textContent = fmtDepth(Math.round(DEPTH_MAX * scrollP / 10) * 10);
+  $('#railDot').style.top = (scrollP * 100).toFixed(2) + '%';
+  stage.scroll(scrollP);
+}
+let sTick = false;
+addEventListener('scroll', () => {
+  if (sTick) return; sTick = true;
+  requestAnimationFrame(() => { sTick = false; onScrollNow(); });
+}, { passive: true });
+let rTimer = 0;
+addEventListener('resize', () => { clearTimeout(rTimer); rTimer = setTimeout(() => { stage.resize(); layout(); }, 120); });
+
+/* ══════ 声呐舞台：Canvas 2D 实时壁纸（无外部依赖） ══════ */
+const stage = (() => {
+  const cv = $('#stage');
+  const ctx = cv.getContext('2d', { alpha: false });
+  if (!ctx) return { scroll() {}, ping() {}, resize() {} };
+  const cs = getComputedStyle(doc);
+  const gv = (name, fb) => (cs.getPropertyValue(name) || '').trim() || fb;
+  const C = { top: rgb(gv('--sea-top', '#0a3350')), deep: rgb(gv('--sea-deep', '#04121f')), floor: rgb(gv('--sea-floor', '#020912')), cyan: gv('--site-accent', '#3df2ff'), sonar: gv('--sonar', '#6dffb0'), lure: gv('--lure', '#ffb454') };
+  const TAU = Math.PI * 2;
+  let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, R = 120, p = 0, t = 5200, last = 0, raf = 0;
+  let running = false, energy = 0, boost = 0, autoT = 2600, motionOK = !motionMQ.matches;
+  const rings = [], fish = [], snow = [];
+
+  const makeHalo = (color) => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba(color, 0.95)); gr.addColorStop(0.32, rgba(color, 0.38)); gr.addColorStop(1, rgba(color, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
+  };
+  const haloG = makeHalo(C.sonar), haloC = makeHalo(C.cyan);
+
+  function seed() {
+    fish.length = 0; snow.length = 0;
+    const n = Math.max(12, Math.min(34, Math.round(W * H / 30000)));
+    const sc = Math.min(1.2, Math.max(0.68, W / 1250));
+    for (let i = 0; i < n; i++) {
+      fish.push({ x: Math.random() * W, y: Math.random() * H, ang: (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.7, v: 11 + Math.random() * 22, s: (0.55 + Math.random() * 0.75) * sc, ph: Math.random() * TAU, glow: Math.random() * 0.22, kx: 0, ky: 0 });
+    }
+    for (let i = 0; i < 54; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.3, v: 3 + Math.random() * 9, ph: Math.random() * TAU });
+  }
+  function emit(v, max, a = 1, offset = 0) {
+    rings.push({ r: offset, prev: offset, v, max, a, w: a > 0.8 ? 2 : 1.4 });
+    if (rings.length > 16) rings.shift();
+  }
+  function step(dt) {
+    const s = dt / 1000;
+    t += dt;
+    energy *= Math.exp(-s * 1.5); boost *= Math.exp(-s * 1.1);
+    for (const f of fish) {
+      f.glow *= Math.exp(-s * 0.85);
+      const wob = Math.sin(t * 0.0009 + f.ph) * 0.26;
+      f.x += (Math.cos(f.ang + wob) * f.v + f.kx) * s;
+      f.y += (Math.sin(f.ang + wob) * f.v + f.ky) * s;
+      const k = Math.exp(-s * 1.5); f.kx *= k; f.ky *= k;
+      if (f.x < -32) f.x += W + 64; else if (f.x > W + 32) f.x -= W + 64;
+      if (f.y < -32) f.y += H + 64; else if (f.y > H + 32) f.y -= H + 64;
+    }
+    for (const q of snow) {
+      q.y += q.v * s; q.x += Math.sin(t * 0.0004 + q.ph) * 7 * s;
+      if (q.y > H + 4) { q.y = -4; q.x = Math.random() * W; }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i]; r.prev = r.r; r.r += r.v * dt;
+      for (const f of fish) {
+        const d = Math.hypot(f.x - cx, f.y - cy);
+        if (d > r.prev && d <= r.r) {
+          f.glow = Math.max(f.glow, 0.95);
+          const inv = 34 / Math.max(46, d);
+          f.kx += (f.x - cx) * inv; f.ky += (f.y - cy) * inv;
+        }
+      }
+      if (r.r > r.max) rings.splice(i, 1);
+    }
+    autoT -= dt;
+    if (autoT <= 0) { autoT = 5200 + Math.random() * 2600; emit(0.14, R * 1.7, 0.45); }
+  }
+
+  function render() {
+    if (!W) return;
+    const L = (a, b, k) => Math.round(a + (b - a) * k);
+    const top = C.top.map((v, i) => L(v, C.deep[i], p));
+    const bot = C.deep.map((v, i) => L(v, C.floor[i], p));
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, `rgb(${top.join(',')})`); g.addColorStop(1, `rgb(${bot.join(',')})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // 声呐中心的冷光
+    let rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2);
+    rg.addColorStop(0, rgba(C.cyan, 0.17)); rg.addColorStop(0.45, rgba(C.cyan, 0.055)); rg.addColorStop(1, rgba(C.cyan, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+    // 海面光柱：只在下潜不深时出现
+    if (p < 0.5) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const sa = (1 - p / 0.5) * 0.068;
+      for (let i = 0; i < 4; i++) {
+        const x0 = W * (0.14 + i * 0.21), wT = 26 + i * 13, wB = wT * 2.7, sway = Math.sin(t * 0.00016 + i * 1.7) * 0.045;
+        ctx.save(); ctx.translate(x0, -24); ctx.rotate(0.3 + sway);
+        const lg = ctx.createLinearGradient(0, 0, 0, H * 0.82); lg.addColorStop(0, rgba(C.cyan, sa)); lg.addColorStop(1, rgba(C.cyan, 0));
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(-wT / 2, 0); ctx.lineTo(wT / 2, 0); ctx.lineTo(wB / 2, H * 0.86); ctx.lineTo(-wB / 2, H * 0.86); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 深处的琥珀色诱饵微光
+    if (p > 0.2) {
+      const lx = W * 0.15, ly = H * 0.72, lr = Math.max(180, Math.min(W, H) * 0.46), la = (p - 0.2) * 0.2;
+      rg = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
+      rg.addColorStop(0, rgba(C.lure, la)); rg.addColorStop(0.4, rgba(C.lure, la * 0.35)); rg.addColorStop(1, rgba(C.lure, 0));
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    }
+
+    // 海雪
+    ctx.fillStyle = '#cdeeff';
+    for (const q of snow) {
+      ctx.globalAlpha = 0.08 + 0.2 * (0.5 + 0.5 * Math.sin(t * 0.0011 + q.ph));
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 示波器波形
+    const base = H * 0.875, amp = 2.4 + energy * 22 + boost * 5;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 14) {
+      const y = base + Math.sin(x * 0.011 + t * 0.0021) * amp * 0.55 + Math.sin(x * 0.027 - t * 0.0034 + 1.3) * amp * 0.4;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = rgba(C.cyan, 0.2 + energy * 0.3); ctx.lineWidth = 1.2; ctx.stroke();
+
+    // 扩散的回波环
+    for (const r of rings) {
+      const k = r.r / r.max; if (k >= 1) continue;
+      ctx.strokeStyle = rgba(C.sonar, (1 - k) * 0.6 * r.a); ctx.lineWidth = r.w;
+      ctx.beginPath(); ctx.arc(cx, cy, r.r, 0, TAU); ctx.stroke();
+    }
+
+    // 声呐表盘
+    for (let i = 1; i <= 4; i++) {
+      ctx.strokeStyle = rgba(C.cyan, i === 4 ? 0.17 : 0.075); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, R * i / 4, 0, TAU); ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(C.cyan, 0.24); ctx.lineWidth = 1;
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, r1 = R * (i % 6 === 0 ? 0.92 : 0.96);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
+    }
+
+    // 扫描线与拖尾
+    const swA = -0.9 + (t - 5200) * 0.00052 + boost * 0.4, len = R * (1.16 + boost * 0.14), trail = 16, stp = 0.032;
+    for (let i = 0; i < trail; i++) {
+      const a1 = swA - i * stp, a0 = a1 - stp, al = 0.085 * Math.pow(1 - i / trail, 2) * (1 + boost * 2.6);
+      ctx.fillStyle = rgba(C.cyan, al);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, len, a0, a1); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = rgba(C.sonar, 0.42 + boost * 0.45); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(swA) * len, cy + Math.sin(swA) * len); ctx.stroke();
+    ctx.fillStyle = rgba(C.sonar, 0.92); ctx.beginPath(); ctx.arc(cx, cy, 3.2 + boost * 2.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(C.sonar, 0.3 + boost * 0.3); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, 10 + boost * 18, 0, TAU); ctx.stroke();
+
+    // 鱼群：被回波扫中时由青转绿
+    for (const f of fish) {
+      const gl = Math.max(0, Math.min(1, f.glow + 0.05 + 0.05 * Math.sin(t * 0.0013 + f.ph * 3)));
+      if (gl > 0.08) {
+        const hr = f.s * (15 + 30 * gl);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, gl * 0.6);
+        ctx.drawImage(gl > 0.5 ? haloG : haloC, f.x - hr, f.y - hr, hr * 2, hr * 2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      }
+      const wob = Math.sin(t * 0.0017 + f.ph) * 0.22;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang + wob); ctx.scale(f.s, f.s);
+      ctx.fillStyle = gl > 0.5 ? rgba(C.sonar, 0.32 + 0.62 * gl) : rgba(C.cyan, 0.2 + 0.6 * gl);
+      ctx.beginPath(); ctx.moveTo(9.5, 0); ctx.quadraticCurveTo(2, -4.8, -6, 0); ctx.quadraticCurveTo(2, 4.8, 9.5, 0); ctx.fill();
+      const tw = Math.sin(t * 0.009 + f.ph * 2) * 2.4;
+      ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-11.5, -3.6 + tw); ctx.lineTo(-11.5, 3.6 + tw); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const wide = W >= 760;
+    cx = W * (wide ? 0.73 : 0.66); cy = H * (wide ? 0.43 : 0.17);
+    R = Math.min(W, H) * (wide ? 0.44 : 0.46);
+    seed();
+    if (!running) render();
+  }
+  function start() {
+    if (running || !motionOK || document.hidden) return;
+    running = true; last = performance.now();
+    const frame = (now) => {
+      if (!running) return;
+      const dt = Math.min(50, Math.max(8, now - last)); last = now;
+      step(dt); render();
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+
+  function ping() {
+    energy = 1; boost = 1;
+    if (motionOK) {
+      emit(0.36, Math.hypot(W, H) * 0.92, 1);
+      emit(0.25, Math.hypot(W, H) * 0.92, 0.72, 30);
+      for (const f of fish) {
+        const d = Math.max(48, Math.hypot(f.x - cx, f.y - cy));
+        f.kx += (f.x - cx) / d * 76; f.ky += (f.y - cy) / d * 76;
+        f.glow = Math.max(f.glow, 0.5);
+      }
+      if (!running) { render(); start(); }
+    } else {
+      rings.length = 0;
+      rings.push({ r: R * 0.55, prev: 1e9, v: 0, max: 1e9, a: 0.9, w: 2 }, { r: R * 0.98, prev: 1e9, v: 0, max: 1e9, a: 0.6, w: 1.4 });
+      for (const f of fish) f.glow = 0.85;
+      render();
+    }
+  }
+  function scroll(v) { if (Math.abs(v - p) < 0.0004) return; p = v; if (!running) render(); }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else if (motionOK) { last = performance.now(); start(); }
+    else render();
+  });
+  const onMQ = () => { motionOK = !motionMQ.matches; if (motionOK) { last = performance.now(); start(); } else { stop(); render(); } };
+  if (motionMQ.addEventListener) motionMQ.addEventListener('change', onMQ); else if (motionMQ.addListener) motionMQ.addListener(onMQ);
+
+  resize();
+  start();
+  return { ping, scroll, resize };
+})();
+
+/* ══════ 声呐脉冲按钮与轻量提示音 ══════ */
+let ac = null, pingTimer = 0;
+function blip() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(960, t0); o.frequency.exponentialRampToValueAtTime(430, t0 + 0.42);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.62);
+  } catch (e) { /* 无声也不影响画面 */ }
+}
+$('#pingBtn').addEventListener('click', () => {
+  stage.ping(); blip();
+  const btn = $('#pingBtn');
+  btn.classList.remove('firing'); void btn.offsetWidth; btn.classList.add('firing');
+  setTimeout(() => btn.classList.remove('firing'), 420);
+  const echo = $('#echo');
+  echo.classList.remove('pinged'); void echo.offsetWidth; echo.classList.add('pinged');
+  clearTimeout(pingTimer); pingTimer = setTimeout(() => echo.classList.remove('pinged'), 1250);
+  $('#sonarLog').textContent = `声呐脉冲已发射，当前深度 ${fmtDepth(Math.round(DEPTH_MAX * scrollP / 10) * 10)}。`;
+});
+$('#retry').addEventListener('click', load);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout()).catch(() => {});
+addEventListener('load', () => layout());
+
+/* ══════ 启动 ══════ */
+initReveal();
+load();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/oneincase/index.html" aria-label="打开 Love To Eat Fish 的全息闪卡" title="打开 Love To Eat Fish 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

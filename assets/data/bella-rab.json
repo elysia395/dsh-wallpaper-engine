@@ -1,0 +1,199 @@
+{
+ "login": "Bella-rab",
+ "slug": "bella-rab",
+ "name": "Luna",
+ "avatar": "assets/avatars/Bella-rab.jpg",
+ "profile": {
+  "bio": "我是 Luna，做一点自己用得上的小工具。\r\n没有科班背景，习惯从一个具体的麻烦出发，把它做成打开就能用的东西。",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-09-06T00:05:22Z",
+  "followers": 1,
+  "repos": 14
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 363,
+  "deletions": 139,
+  "weeks": [
+   {
+    "w": 1793491200,
+    "a": 363,
+    "d": 139,
+    "c": 4
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 4,
+  "firstCommit": "2026-11-02 19:20:07 +0800",
+  "lastCommit": "2026-11-03 11:58:29 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-11": 4
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "test": 3,
+   "packages/glass": 3,
+   "lib": 2,
+   "src": 2
+  },
+  "exts": {
+   "json": 15,
+   "js": 13,
+   "mjs": 4
+  },
+  "topFiles": [
+   {
+    "path": "packages/glass/src/glass-css.js",
+    "n": 3
+   },
+   {
+    "path": "test/verify-glass-surfaces.mjs",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-frosted.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-night.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-readable.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-vivid.json",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/purple-mood.json",
+    "n": 2
+   },
+   {
+    "path": "packages/glass/src/glass-panel.js",
+    "n": 2
+   },
+   {
+    "path": "src/i18n-copy-glass.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 2
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-02",
+    "s": "fix(glass): give third-party ARIA floaters an opaque base (#277)"
+   },
+   {
+    "d": "2026-11-03",
+    "s": "fix(glass): exclude the plugin's own claimed surfaces from the floater base (#277)"
+   },
+   {
+    "d": "2026-11-03",
+    "s": "fix(glass): also exclude the host dialog in preserve-native mode (#277)"
+   },
+   {
+    "d": "2026-11-03",
+    "s": "test(glass): add a guard for the #277 floater base hitting host dialogs"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 1,
+  "closedUnmerged": 1,
+  "additions": 245,
+  "deletions": 18,
+  "changedFiles": 21,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 309,
+    "title": "fix(glass): give third-party ARIA floaters an opaque base (#277)",
+    "additions": 245,
+    "deletions": 18,
+    "changedFiles": 21,
+    "mergedAt": "2026-11-03T14:25:30Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 308,
+    "title": "修复: 第三方插件浮层半透明 —— 给 role=dialog / alertdialog 补实底底板 (#277)",
+    "state": "CLOSED",
+    "createdAt": "2026-11-02T11:51:54Z",
+    "mergedAt": null,
+    "additions": 232,
+    "deletions": 53,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 309,
+    "title": "fix(glass): give third-party ARIA floaters an opaque base (#277)",
+    "state": "MERGED",
+    "createdAt": "2026-11-02T12:36:08Z",
+    "mergedAt": "2026-11-03T14:25:30Z",
+    "additions": 245,
+    "deletions": 18,
+    "changedFiles": 21,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-02T11:51:54Z",
+  "lastPR": "2026-11-02T12:36:08Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

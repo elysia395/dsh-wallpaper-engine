@@ -1,0 +1,85 @@
+{
+  "title": "苏沐清秋",
+  "subtitle": "jujubaoj646-star · 造字工坊",
+  "technique": "造字工坊",
+  "tagline": "2 贡献 · 2 次提交 · 1 个 PR",
+  "edition": "NO. 21 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "字体/气泡样式自定义面板：颜色、字重、字族、泛光、气泡样式与总开关（PR #57）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 21 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "src",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.27",
+    "topPr": {
+      "n": 57,
+      "t": "feat(font): 字体与气泡样式自定义面板（颜色/字…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

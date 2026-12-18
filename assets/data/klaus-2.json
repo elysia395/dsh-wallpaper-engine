@@ -1,0 +1,161 @@
+{
+ "login": "klaus-2",
+ "slug": "klaus-2",
+ "name": "Klaus",
+ "avatar": "assets/avatars/klaus-2.jpg",
+ "profile": {
+  "bio": "software dev • ai/llm explorer • open source \r\ngames: val, lol, mmos • reads: manhwa, manga\r\nbuilding stuff · breaking stuff",
+  "company": "DawnForge",
+  "location": "Brazil",
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2021-05-05T00:35:22Z",
+  "followers": 2,
+  "repos": 18
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 183,
+  "deletions": 147,
+  "weeks": [
+   {
+    "w": 1794096000,
+    "a": 183,
+    "d": 147,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-11-09 18:30:00 +0000",
+  "lastCommit": "2026-11-09 18:30:00 +0000",
+  "activeDays": 1,
+  "monthly": {
+   "2026-11": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 1,
+   "lib": 1,
+   "packages/glass": 1,
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 5,
+   "mjs": 2,
+   "md": 1
+  },
+  "topFiles": [
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-css.js",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-layer.js",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-panel.js",
+    "n": 1
+   },
+   {
+    "path": "src/i18n/i18n-copy-glass.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-glass-surfaces.mjs",
+    "n": 1
+   },
+   {
+    "path": "test/verify-readability.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-09",
+    "s": "fix(glass): 行内代码胶囊不再自带 backdrop-filter 载体；markdown 表格补齐可读底与边框"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 185,
+  "deletions": 147,
+  "changedFiles": 10,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 348,
+    "title": "修复：思考玻璃下的 markdown 可读性 — 行内代码胶囊不再重采样壁纸，表格补齐可读底与边框",
+    "additions": 185,
+    "deletions": 147,
+    "changedFiles": 10,
+    "mergedAt": "2026-11-10T05:11:14Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 348,
+    "title": "修复：思考玻璃下的 markdown 可读性 — 行内代码胶囊不再重采样壁纸，表格补齐可读底与边框",
+    "state": "MERGED",
+    "createdAt": "2026-11-09T18:17:04Z",
+    "mergedAt": "2026-11-10T05:11:14Z",
+    "additions": 185,
+    "deletions": 147,
+    "changedFiles": 10,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-09T18:17:04Z",
+  "lastPR": "2026-11-09T18:17:04Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

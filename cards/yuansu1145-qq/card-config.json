@@ -1,0 +1,97 @@
+{
+  "title": "yuansu1145-qq",
+  "subtitle": "yuansu1145-qq · 折射与追光",
+  "technique": "折射与追光",
+  "tagline": "44 贡献 · 44 次提交 · 2 个 PR",
+  "edition": "NO. 05 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "给玻璃 UI 加上圆角折射与鼠标追光（PR #378、#505），让玻璃真的会折射光。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 05 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "44"
+      ],
+      [
+        "本地提交",
+        "44"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "3"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 43
+      },
+      {
+        "m": "12",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 22
+      },
+      {
+        "k": "packages/glass",
+        "v": 22
+      },
+      {
+        "k": "docs",
+        "v": 12
+      },
+      {
+        "k": "src",
+        "v": 8
+      }
+    ],
+    "span": "2026.11.18 — 12.06",
+    "topPr": {
+      "n": 378,
+      "t": "新增：玻璃 UI 可开启圆角折射和鼠标追光",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

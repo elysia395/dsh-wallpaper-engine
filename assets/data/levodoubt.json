@@ -1,0 +1,282 @@
+{
+ "login": "levodoubt",
+ "slug": "levodoubt",
+ "name": "左旋疑惑",
+ "avatar": "assets/avatars/levodoubt.jpg",
+ "profile": {
+  "bio": "Armed Helicopter",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-03-14T14:40:17Z",
+  "followers": 0,
+  "repos": 12
+ },
+ "github": {
+  "contributions": 20,
+  "commits": 20,
+  "additions": 25559,
+  "deletions": 2970,
+  "weeks": [
+   {
+    "w": 1790467200,
+    "a": 17486,
+    "d": 194,
+    "c": 2
+   },
+   {
+    "w": 1791072000,
+    "a": 8073,
+    "d": 2776,
+    "c": 18
+   }
+  ]
+ },
+ "git": {
+  "commits": 20,
+  "mergeCommits": 0,
+  "fileCommits": 20,
+  "firstCommit": "2026-10-03 20:19:04 +0800",
+  "lastCommit": "2026-10-06 00:15:08 +0800",
+  "activeDays": 3,
+  "monthly": {
+   "2026-10": 20
+  },
+  "hours": [
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   4,
+   4,
+   4,
+   4
+  ],
+  "dirs": {
+   "docs": 20,
+   "src": 20,
+   "test": 20,
+   "lib": 18,
+   "(root)": 6,
+   "scripts": 4
+  },
+  "exts": {
+   "md": 128,
+   "js": 122,
+   "mjs": 36,
+   "json": 14,
+   "ts": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 20
+   },
+   {
+    "path": "docs/CODE-STRUCTURE.md",
+    "n": 20
+   },
+   {
+    "path": "docs/HOW-IT-WORKS.md",
+    "n": 20
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 20
+   },
+   {
+    "path": "docs/en/HOW-IT-WORKS.md",
+    "n": 20
+   },
+   {
+    "path": "src/parallax-layer.js",
+    "n": 20
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 20
+   },
+   {
+    "path": "src/ext-parallax.js",
+    "n": 18
+   },
+   {
+    "path": "src/i18n-copy.js",
+    "n": 18
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 16
+   },
+   {
+    "path": "src/client.js",
+    "n": 14
+   },
+   {
+    "path": "docs/DSH-UI-INTERFACES.md",
+    "n": 12
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-03",
+    "s": "feat(extensions)+test+docs: 「扩展」页签与它挂着的三个模块 —— 注册表容器 + 硬件资源柱状图 + 点击与拖尾 + 3D 效果"
+   },
+   {
+    "d": "2026-10-03",
+    "s": "feat(extensions)+test+docs: 「扩展」页签与它挂着的三个模块 —— 注册表容器 + 硬件资源柱状图 + 点击与拖尾 + 3D 效果"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "perf(parallax): 3D 效果每帧开销再降一档 —— 位移不走继承型自定义属性，改直接写那两层自己的 translate"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "perf(parallax): 3D 效果每帧开销再降一档 —— 位移不走继承型自定义属性，改直接写那两层自己的 translate"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "feat(parallax): 3D 效果能带着界面一起动 —— 输入卡片 / 会话文本区 / 侧栏整块跟光标走"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "feat(parallax): 3D 效果能带着界面一起动 —— 输入卡片 / 会话文本区 / 侧栏整块跟光标走"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 界面跟随真的动起来 —— 槽出口没盒子就落父盒子、方向改成与壁纸同向、用户气泡单独缓动"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 界面跟随真的动起来 —— 槽出口没盒子就落父盒子、方向改成与壁纸同向、用户气泡单独缓动"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 界面跟随分区可调、经过屏幕中线不再发抖、左上角「收起侧边栏」不再被挤下去"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 界面跟随分区可调、经过屏幕中线不再发抖、左上角「收起侧边栏」不再被挤下去"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 缓动距离一律按百分比显示；会话滚动容器不再长出横向滚动条（跨中线发抖的真源）"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 缓动距离一律按百分比显示；会话滚动容器不再长出横向滚动条（跨中线发抖的真源）"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 缓动距离统一口径为「占屏幕最长对角线的百分比」；自动认到别的插件注册的前端元素组；面板分 背景 / 原生前端 / 插件前端 三张卡"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 缓动距离统一口径为「占屏幕最长对角线的百分比」；自动认到别的插件注册的前端元素组；面板分 背景 / 原生前端 / 插件前端 三张卡"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 插件前端有了自己的开关（独立于「界面元素跟随」、默认关）"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 插件前端有了自己的开关（独立于「界面元素跟随」、默认关）"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 「原生前端」四个区域距离的出厂默认改成 1.2 / 1.8 / 1.6 / 1.4"
+   },
+   {
+    "d": "2026-10-05",
+    "s": "fix(parallax): 「原生前端」四个区域距离的出厂默认改成 1.2 / 1.8 / 1.6 / 1.4"
+   },
+   {
+    "d": "2026-10-06",
+    "s": "fix(parallax): 自审一轮 —— 面板名单与屏上同源、插件槽缺省值不再让「缓动平滑」失效、越界回显钳范围"
+   },
+   {
+    "d": "2026-10-06",
+    "s": "fix(parallax): 自审一轮 —— 面板名单与屏上同源、插件槽缺省值不再让「缓动平滑」失效、越界回显钳范围"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 2,
+  "closedUnmerged": 0,
+  "additions": 13867,
+  "deletions": 515,
+  "changedFiles": 49,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 135,
+    "title": "feat(extensions): 新增「扩展」页签与三个模块（硬件资源柱状图 / 点击与拖尾 / 3D 效果）",
+    "additions": 10322,
+    "deletions": 104,
+    "changedFiles": 30,
+    "mergedAt": "2026-10-03T17:25:49Z",
+    "labels": []
+   },
+   {
+    "number": 144,
+    "title": "feat(parallax): 「3D 效果」带着界面一起动 —— 逐区域距离（百分比口径）+ 插件前端独立开关",
+    "additions": 3545,
+    "deletions": 411,
+    "changedFiles": 19,
+    "mergedAt": "2026-10-06T10:28:06Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 135,
+    "title": "feat(extensions): 新增「扩展」页签与三个模块（硬件资源柱状图 / 点击与拖尾 / 3D 效果）",
+    "state": "MERGED",
+    "createdAt": "2026-10-03T12:40:32Z",
+    "mergedAt": "2026-10-03T17:25:49Z",
+    "additions": 10322,
+    "deletions": 104,
+    "changedFiles": 30,
+    "labels": []
+   },
+   {
+    "number": 144,
+    "title": "feat(parallax): 「3D 效果」带着界面一起动 —— 逐区域距离（百分比口径）+ 插件前端独立开关",
+    "state": "MERGED",
+    "createdAt": "2026-10-05T16:16:33Z",
+    "mergedAt": "2026-10-06T10:28:06Z",
+    "additions": 3545,
+    "deletions": 411,
+    "changedFiles": 19,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-03T12:40:32Z",
+  "lastPR": "2026-10-05T16:16:33Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

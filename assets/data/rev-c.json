@@ -1,0 +1,148 @@
+{
+ "login": "rev-c",
+ "slug": "rev-c",
+ "name": "Maz",
+ "avatar": "assets/avatars/rev-c.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2014-01-19T13:13:44Z",
+  "followers": 1,
+  "repos": 5
+ },
+ "github": {
+  "contributions": 0,
+  "commits": 0,
+  "additions": 0,
+  "deletions": 0,
+  "weeks": []
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-10-13 21:06:46 +0800",
+  "lastCommit": "2026-10-13 21:06:46 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 1,
+   "lib": 1,
+   "scripts": 1,
+   "src": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 17,
+   "md": 5,
+   "mjs": 5
+  },
+  "topFiles": [
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "docs/DEV-GUIDE.md",
+    "n": 1
+   },
+   {
+    "path": "docs/GUARD-MAP.md",
+    "n": 1
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "docs/wip/ISSUE-190-FX-PERF-DESIGN.md",
+    "n": 1
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 1
+   },
+   {
+    "path": "scripts/build-client.mjs",
+    "n": 1
+   },
+   {
+    "path": "src/avatar-import.js",
+    "n": 1
+   },
+   {
+    "path": "src/avatar-layer.js",
+    "n": 1
+   },
+   {
+    "path": "src/client.js",
+    "n": 1
+   },
+   {
+    "path": "src/ext-avatar.js",
+    "n": 1
+   },
+   {
+    "path": "src/ext-fx.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-13",
+    "s": "feat(client): 移植 PR #202（@da0aee3）—— 头像导入两道闸 + SVG 等格式、三档重置、光效合批、上传裁切与头像分组"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 0,
+  "merged": 0,
+  "closedUnmerged": 0,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [],
+  "firstPR": null,
+  "lastPR": null
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

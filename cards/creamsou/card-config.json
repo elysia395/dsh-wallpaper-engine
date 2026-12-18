@@ -1,0 +1,97 @@
+{
+  "title": "CREAMSOU",
+  "subtitle": "CREAMSOU · 文件夹书架",
+  "technique": "文件夹书架",
+  "tagline": "3 贡献 · 3 次提交 · 2 个 PR",
+  "edition": "NO. 18 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "复刻 Wallpaper Engine 的「已安装」文件夹选择器（PR #351），重录夹具与守卫映射。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 18 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "3"
+      ],
+      [
+        "本地提交",
+        "3"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "2"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 2
+      },
+      {
+        "m": "11",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 3
+      },
+      {
+        "k": "docs",
+        "v": 2
+      },
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "src",
+        "v": 2
+      }
+    ],
+    "span": "2026.10.31 — 11.10",
+    "topPr": {
+      "n": 351,
+      "t": "feat(壁纸库): 选择器复刻 WE 的「已安装」文件夹…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

@@ -1,0 +1,136 @@
+{
+ "login": "ShamSky88",
+ "slug": "shamsky88",
+ "name": "ShamSky88",
+ "avatar": "assets/avatars/ShamSky88.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2022-11-17T05:55:19Z",
+  "followers": 1,
+  "repos": 2
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 81,
+  "deletions": 0,
+  "weeks": [
+   {
+    "w": 1789257600,
+    "a": 81,
+    "d": 0,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-09-19 05:38:23 +0800",
+  "lastCommit": "2026-09-19 05:38:23 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-09": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 2,
+   "lib": 1
+  },
+  "exts": {
+   "js": 3
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-09-19",
+    "s": "fix(glass): 输入框卡片的模糊改由 ::before 承载，恢复 fixed 后代的视口定位 (#89) (#94)"
+   },
+   {
+    "d": "2026-09-19",
+    "s": "fix(glass): 输入框卡片的模糊改由 ::before 承载，恢复 fixed 后代的视口定位 (#89) (#94)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 54,
+  "deletions": 0,
+  "changedFiles": 2,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 94,
+    "title": "fix(glass): 输入框卡片的模糊改由 ::before 承载，恢复 fixed 后代的视口定位 (#89)",
+    "additions": 54,
+    "deletions": 0,
+    "changedFiles": 2,
+    "mergedAt": "2026-09-18T21:38:23Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 94,
+    "title": "fix(glass): 输入框卡片的模糊改由 ::before 承载，恢复 fixed 后代的视口定位 (#89)",
+    "state": "MERGED",
+    "createdAt": "2026-09-18T11:02:51Z",
+    "mergedAt": "2026-09-18T21:38:23Z",
+    "additions": 54,
+    "deletions": 0,
+    "changedFiles": 2,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-09-18T11:02:51Z",
+  "lastPR": "2026-09-18T11:02:51Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

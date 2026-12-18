@@ -1,0 +1,187 @@
+{
+ "login": "wilianyichen",
+ "slug": "wilianyichen",
+ "name": "吴笑然",
+ "avatar": "assets/avatars/wilianyichen.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2024-08-26T13:26:20Z",
+  "followers": 1,
+  "repos": 22
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 684,
+  "deletions": 130,
+  "weeks": [
+   {
+    "w": 1788652800,
+    "a": 684,
+    "d": 130,
+    "c": 4
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 4,
+  "firstCommit": "2026-09-12 01:19:14 +0800",
+  "lastCommit": "2026-09-12 01:24:59 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-09": 4
+  },
+  "hours": [
+   0,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "(root)": 4,
+   "lib": 4,
+   "src": 2
+  },
+  "exts": {
+   "md": 10,
+   "js": 7,
+   "json": 2
+  },
+  "topFiles": [
+   {
+    "path": "README.en.md",
+    "n": 4
+   },
+   {
+    "path": "README.md",
+    "n": 4
+   },
+   {
+    "path": "lib/index.js",
+    "n": 4
+   },
+   {
+    "path": "README.beginner.md",
+    "n": 2
+   },
+   {
+    "path": "package.json",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-09-12",
+    "s": "fix(uploads): honor .meta.json contentrating for custom wallpapers (#77)"
+   },
+   {
+    "d": "2026-09-12",
+    "s": "fix(uploads): honor .meta.json contentrating for custom wallpapers (#77)"
+   },
+   {
+    "d": "2026-09-12",
+    "s": "feat(uploads): generate MP4 thumbnails on demand via the existing ffmpeg chain (#78)"
+   },
+   {
+    "d": "2026-09-12",
+    "s": "feat(uploads): generate MP4 thumbnails on demand via the existing ffmpeg chain (#78)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 2,
+  "closedUnmerged": 0,
+  "additions": 383,
+  "deletions": 75,
+  "changedFiles": 10,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 78,
+    "title": "feat(uploads): generate MP4 thumbnails on demand via the existing ffmpeg chain",
+    "additions": 358,
+    "deletions": 61,
+    "changedFiles": 7,
+    "mergedAt": "2026-09-11T17:25:00Z",
+    "labels": []
+   },
+   {
+    "number": 77,
+    "title": "fix(uploads): honor .meta.json contentrating for custom wallpapers",
+    "additions": 25,
+    "deletions": 14,
+    "changedFiles": 3,
+    "mergedAt": "2026-09-11T17:19:15Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 77,
+    "title": "fix(uploads): honor .meta.json contentrating for custom wallpapers",
+    "state": "MERGED",
+    "createdAt": "2026-09-10T18:34:01Z",
+    "mergedAt": "2026-09-11T17:19:15Z",
+    "additions": 25,
+    "deletions": 14,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 78,
+    "title": "feat(uploads): generate MP4 thumbnails on demand via the existing ffmpeg chain",
+    "state": "MERGED",
+    "createdAt": "2026-09-10T18:34:06Z",
+    "mergedAt": "2026-09-11T17:25:00Z",
+    "additions": 358,
+    "deletions": 61,
+    "changedFiles": 7,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-09-10T18:34:01Z",
+  "lastPR": "2026-09-10T18:34:06Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

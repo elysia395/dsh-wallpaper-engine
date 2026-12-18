@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>万花筒工坊 · Y1X1n（M4j0rzzz）· 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="Y1X1n（M4j0rzzz）的万星同行专属页：以「万花筒工坊 · 什么都修一点」为概念，用一座转动的 Canvas 万花筒把 14 个 PR 镶成 14 片镜片——11 片已合入发光，3 片未合入留作虚线草稿。" />
+<meta name="theme-color" content="#0b1116" />
+<link rel="icon" type="image/png" href="../assets/icon.png" />
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin />
+<script>document.documentElement.classList.add('js');</script>
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  /* Nudge 可调令牌（默认值即设计原貌：墨夜 + 薄荷 + 珊瑚 + 黄铜刻度） */
+  --site-bg:#0b1116;--site-fg:#edf3ec;--site-accent:#63e6b0;--site-on-accent:#06130d;
+  --site-surface:#121b21;--site-muted:#9db3ac;--site-border:rgba(99,230,176,.22);
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;
+  --site-radius:20px;--site-space:1;--site-type:1;--site-motion:1;
+  /* 工坊私有令牌 */
+  --coral:#ff8372;--coral-d:#e6604f;--paper:#f4ecd9;--brass:#e8c67a;--mint-d:#2fbf8c;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code',Consolas,ui-monospace,monospace;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --hand:'HandScript','Segoe Script','Bradley Hand','KaiTi',cursive;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --mt:calc(200ms * var(--site-motion,1));
+  --gutter:clamp(18px,4.4vw,56px);
+  --maxw:1320px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
+body,h1,h2,h3,p,ol,ul,dl,dd,dt,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+body{position:relative;min-height:100vh;overflow-x:clip;background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(60% 48% at 82% 4%,rgba(99,230,176,.13),transparent 62%),radial-gradient(50% 42% at 2% 94%,rgba(255,131,114,.11),transparent 64%),radial-gradient(42% 36% at 46% 52%,rgba(232,198,122,.05),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background:repeating-linear-gradient(0deg,rgba(244,236,217,.028) 0 1px,transparent 1px 4px)}
+img{display:block;max-width:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0}
+a{color:inherit}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+:focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:8px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-80px;z-index:80;padding:10px 16px;border-radius:10px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top var(--mt) var(--ease)}
+.skip:focus{top:12px}
+.hand-note{font-family:var(--hand);font-weight:700;color:var(--coral);line-height:1.4;letter-spacing:.01em}
+.pk{font:700 10.5px/1.2 var(--mono);letter-spacing:.2em;color:var(--site-accent)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font:700 11.5px/1.5 var(--mono);letter-spacing:.05em;white-space:nowrap;border:1px solid transparent}
+.badge.merged{color:var(--site-accent);background:rgba(99,230,176,.10);border-color:rgba(99,230,176,.38)}
+.badge.closed{color:var(--coral);background:rgba(255,131,114,.08);border-color:rgba(255,131,114,.45);border-style:dashed}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.badge.closed::before{border-radius:1px;background:transparent;border:1.5px solid currentColor}
+
+/* ── 顶部 HUD ── */
+.hud{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;height:52px;padding:0 var(--gutter);background:rgba(11,17,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--site-border)}
+.back{display:inline-flex;align-items:center;gap:8px;flex:none;color:var(--site-fg);text-decoration:none;font:600 13px/1 var(--mono);letter-spacing:.04em;padding:8px 12px 8px 8px;margin-left:-8px;border-radius:10px;transition:color var(--mt) var(--ease)}
+.back:hover{color:var(--site-accent)}
+.back-ico{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--site-border);color:var(--site-accent);font-size:14px;transition:transform var(--mt) var(--ease)}
+.back:hover .back-ico{transform:translateX(-3px)}
+.hud-mid{flex:1;min-width:0;text-align:center;font:500 11px/1 var(--mono);letter-spacing:.24em;color:var(--site-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-mid i{font-style:normal;color:var(--site-accent);opacity:.7;margin:0 6px}
+.hud-rank{display:inline-flex;align-items:center;gap:7px;margin-left:auto;flex:none;font:600 11.5px/1 var(--mono);letter-spacing:.05em;color:var(--paper);white-space:nowrap}
+.hud-rank .dot{width:7px;height:7px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 10px var(--site-accent);animation:pulse 2.4s ease-in-out infinite}
+
+/* ── 首屏 ── */
+.hero{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:calc(28px * var(--site-space,1)) calc(44px * var(--site-space,1));max-width:var(--maxw);margin:0 auto;padding:calc(34px * var(--site-space,1)) var(--gutter) calc(54px * var(--site-space,1));min-height:calc(100vh - 52px)}
+.hero-copy{min-width:0}
+.kicker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:600 12px/1.5 var(--mono);letter-spacing:.2em;color:var(--site-accent)}
+.k-line{width:34px;height:1px;background:linear-gradient(90deg,var(--site-accent),transparent);flex:none}
+.hero h1{font-family:var(--kai);font-weight:700;font-size:calc(clamp(58px,9.2vw,138px) * var(--site-type,1));line-height:1;letter-spacing:.02em;color:var(--paper);margin:calc(14px * var(--site-space,1)) 0 calc(8px * var(--site-space,1));text-shadow:0 18px 50px rgba(0,0,0,.45)}
+.hero h1 .hl{color:var(--coral);position:relative;display:inline-block}
+.hero h1 .hl::after{content:"";position:absolute;left:3%;right:3%;bottom:.02em;height:.07em;border-radius:99px;background:linear-gradient(90deg,var(--coral),rgba(255,131,114,0));transform-origin:left;animation:draw 1.1s var(--ease) .45s both}
+.hero-copy > .hand-note{font-size:calc(clamp(18px,1.7vw,22px) * var(--site-type,1));margin-bottom:calc(14px * var(--site-space,1))}
+.hero-copy > .hand-note span{display:inline-block;margin-right:4px;opacity:.85}
+.lede{font-size:17.5px;line-height:1.85;color:rgba(237,243,236,.82);max-width:36em}
+.lede b{color:var(--paper);font-weight:700}
+.hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(14px * var(--site-space,1));margin-top:calc(22px * var(--site-space,1));padding-top:calc(18px * var(--site-space,1));border-top:1px solid var(--site-border)}
+.hero-stats div{display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
+.hero-stats dt{font:500 11.5px/1.5 var(--mono);letter-spacing:.03em;color:var(--site-muted)}
+.hero-stats dd{font:700 calc(clamp(30px,3vw,44px) * var(--site-type,1))/1.05 var(--mono);color:var(--paper);letter-spacing:-.02em;white-space:nowrap}
+.hero-stats div:nth-child(2) dd{color:var(--site-accent)}
+.hero-stats dd small{display:block;font:600 12px/1.5 var(--mono);color:var(--site-muted);letter-spacing:.02em;margin-top:5px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:calc(20px * var(--site-space,1))}
+.cta{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:calc(var(--site-radius) * .55);font:700 15px/1.2 var(--site-font);text-decoration:none;letter-spacing:.04em;transition:transform var(--mt) var(--ease),box-shadow var(--mt) var(--ease),background var(--mt) var(--ease),color var(--mt) var(--ease),border-color var(--mt) var(--ease)}
+.cta-main{background:var(--site-accent);color:var(--site-on-accent);box-shadow:0 10px 30px rgba(99,230,176,.22)}
+.cta-main:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(99,230,176,.32)}
+.cta-ghost{border:1px solid var(--site-border);color:var(--site-fg)}
+.cta-ghost:hover{border-color:var(--site-accent);color:var(--site-accent)}
+
+/* ── 镜筒舞台 ── */
+.stage-col{display:flex;flex-direction:column;gap:calc(12px * var(--site-space,1));min-width:0}
+.stage{position:relative;width:100%;max-width:min(100%,620px);aspect-ratio:1/1;margin:0 auto;border-radius:var(--site-radius);border:1px solid var(--site-border);background:radial-gradient(circle at 50% 48%,#15262b 0%,#0e1a20 56%,#091014 100%);box-shadow:0 34px 90px rgba(0,0,0,.5),inset 0 0 60px rgba(0,0,0,.35);overflow:hidden;isolation:isolate}
+#kaleido{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;border-radius:inherit}
+#kaleido:active{cursor:grabbing}
+#kaleido:focus-visible{outline:2px solid var(--site-accent);outline-offset:-5px;border-radius:var(--site-radius)}
+.corner{position:absolute;width:16px;height:16px;border:0 solid var(--brass);opacity:.8;pointer-events:none;z-index:2}
+.c1{top:10px;left:10px;border-top-width:1.5px;border-left-width:1.5px}
+.c2{top:10px;right:10px;border-top-width:1.5px;border-right-width:1.5px}
+.c3{bottom:10px;left:10px;border-bottom-width:1.5px;border-left-width:1.5px}
+.c4{bottom:10px;right:10px;border-bottom-width:1.5px;border-right-width:1.5px}
+.stage-tag{position:absolute;z-index:2;font:600 10px/1 var(--mono);letter-spacing:.15em;color:var(--paper);opacity:.8;pointer-events:none;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.st-tl{top:20px;left:32px}
+.st-tr{top:20px;right:32px;color:var(--site-accent);opacity:.95}
+.st-bl{bottom:20px;left:32px;color:var(--site-muted);opacity:.95}
+.boot{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(11,17,22,.8);backdrop-filter:blur(4px);font:600 12.5px/1.7 var(--mono);letter-spacing:.08em;color:var(--site-accent)}
+.boot p{max-width:30ch}
+.boot.err{color:var(--coral)}
+.boot.err .boot-ring{display:none}
+.boot-ring{width:46px;height:46px;border-radius:50%;border:2px dashed var(--site-accent);border-top-color:transparent;animation:spin 2.8s linear infinite}
+.boot .btn{color:var(--site-fg)}
+.readout{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px;width:100%;max-width:min(100%,620px);margin:0 auto;padding:calc(13px * var(--site-space,1)) calc(16px * var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius)}
+.ro-num{font:800 calc(23px * var(--site-type,1))/1 var(--mono);color:var(--site-accent);letter-spacing:-.02em}
+.ro-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ro-title{font-size:16px;font-weight:600;line-height:1.45;color:var(--site-fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ro-sub{font:500 11.5px/1.4 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;width:100%;max-width:min(100%,620px);margin:0 auto}
+.btn{appearance:none;border:1px solid var(--site-border);background:var(--site-surface);color:var(--site-fg);font:600 12.5px/1 var(--mono);letter-spacing:.05em;padding:11px 14px;border-radius:calc(var(--site-radius) * .55);cursor:pointer;transition:border-color var(--mt) var(--ease),color var(--mt) var(--ease),background var(--mt) var(--ease),transform var(--mt) var(--ease)}
+.btn:hover{border-color:var(--site-accent);color:var(--site-accent)}
+.btn:active{transform:translateY(1px)}
+.btn[aria-pressed="true"]{background:var(--site-accent);color:var(--site-on-accent);border-color:var(--site-accent)}
+.btn-ghost{background:transparent;color:var(--site-muted);margin-left:auto}
+
+/* ── 工坊日志走马灯 ── */
+.ticker{position:relative;overflow:hidden;border-block:1px solid var(--site-border);background:rgba(18,27,33,.55)}
+.ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:64px;z-index:2;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,var(--site-bg),transparent)}
+.ticker::after{right:0;background:linear-gradient(-90deg,var(--site-bg),transparent)}
+.ticker-track{display:flex;width:max-content;animation:tick 62s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.tk{display:inline-flex;align-items:center;gap:10px;padding:12px 26px;font:500 12.5px/1.4 var(--mono);color:rgba(237,243,236,.84);white-space:nowrap}
+.tk::before{content:"";width:5px;height:5px;background:var(--coral);transform:rotate(45deg);flex:none;opacity:.85}
+.tk b{color:var(--site-accent);font-weight:700;letter-spacing:.02em}
+
+/* ── 通用板块 ── */
+.sec{max-width:var(--maxw);margin:0 auto;padding:calc(clamp(46px,6.6vw,86px) * var(--site-space,1)) var(--gutter);scroll-margin-top:60px}
+.sec-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin-bottom:calc(26px * var(--site-space,1))}
+.sec-no{font:700 11.5px/1 var(--mono);letter-spacing:.18em;color:var(--site-accent);padding:6px 11px;border:1px solid var(--site-border);border-radius:999px;flex:none}
+.sec-head h2{font-family:var(--kai);font-weight:700;font-size:calc(clamp(30px,3.6vw,50px) * var(--site-type,1));line-height:1.1;color:var(--paper);letter-spacing:.03em}
+.sec-sub{font:500 11.5px/1.5 var(--mono);letter-spacing:.1em;color:var(--site-muted);margin-left:auto}
+
+/* ── 镜片台账 ── */
+.ledger-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,.9fr);gap:calc(20px * var(--site-space,1));align-items:start}
+.pr-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pr{display:grid;grid-template-columns:3ch 6ch minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:9px;width:100%;text-align:left;padding:calc(13px * var(--site-space,1)) calc(15px * var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);cursor:pointer;transition:border-color var(--mt) var(--ease),background var(--mt) var(--ease),transform var(--mt) var(--ease)}
+.pr:hover{border-color:rgba(99,230,176,.55);transform:translateX(3px)}
+.pr.on{border-color:var(--site-accent);background:linear-gradient(90deg,rgba(99,230,176,.11),rgba(255,131,114,.05) 70%,var(--site-surface));box-shadow:inset 3px 0 0 var(--site-accent)}
+.pr-idx{font:700 12px/1 var(--mono);color:var(--site-muted)}
+.pr-num{font:800 15px/1 var(--mono);color:var(--paper);letter-spacing:-.01em}
+.pr-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pr-title{font-size:16px;font-weight:600;line-height:1.45;color:var(--site-fg);overflow-wrap:anywhere}
+.pr-meta{font:500 11px/1.45 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.pr-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.pr-delta{display:flex;gap:8px;font:700 11.5px/1 var(--mono);white-space:nowrap}
+.pr-delta b{color:var(--site-accent);font-weight:700}
+.pr-delta i{color:var(--coral);font-style:normal;font-weight:600}
+.pr.closed .pr-delta b{color:var(--paper);opacity:.85}
+.pr-bar{grid-column:1/-1;height:3px;border-radius:99px;background:rgba(237,243,236,.07);overflow:hidden}
+.pr-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--mint-d),var(--site-accent))}
+.pr.closed .pr-bar i{background:repeating-linear-gradient(90deg,var(--coral) 0 6px,transparent 6px 10px);opacity:.8}
+.pr-note{display:none}
+.skel{height:78px;border-radius:var(--site-radius);border:1px solid var(--site-border);background:linear-gradient(100deg,var(--site-surface) 30%,#1b2a32 50%,var(--site-surface) 70%);background-size:220% 100%;animation:shimmer 1.6s linear infinite}
+.dossier{position:sticky;top:70px;display:flex;flex-direction:column;gap:calc(12px * var(--site-space,1));padding:calc(22px * var(--site-space,1));background:linear-gradient(160deg,#14211f 0%,var(--site-surface) 46%,#151a20 100%);border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+.dossier::before{content:"";position:absolute;right:-42px;top:-42px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,131,114,.22),transparent 68%);pointer-events:none}
+.ds-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ds-no{font:800 calc(34px * var(--site-type,1))/1 var(--mono);color:var(--paper);letter-spacing:-.02em}
+.ds-title{font-family:var(--kai);font-weight:700;font-size:calc(22px * var(--site-type,1));line-height:1.42;color:var(--paper);letter-spacing:.01em;overflow-wrap:anywhere}
+.ds-note{font-size:calc(18px * var(--site-type,1));margin:0}
+.ds-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px dashed rgba(244,236,217,.18);border-bottom:1px dashed rgba(244,236,217,.18);padding:12px 0;margin:0}
+.ds-stats div{display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
+.ds-stats dt{font:500 10.5px/1.35 var(--mono);color:var(--site-muted);letter-spacing:.04em}
+.ds-stats dd{font:700 16px/1.2 var(--mono);color:var(--site-fg);white-space:nowrap}
+.ds-stats div:nth-child(1) dd{color:var(--site-accent)}
+.ds-stats div:nth-child(2) dd{color:var(--coral)}
+.ds-bar{height:5px;border-radius:99px;background:rgba(237,243,236,.08);overflow:hidden}
+.ds-bar i{display:block;height:100%;width:4%;border-radius:inherit;background:linear-gradient(90deg,var(--mint-d),var(--site-accent),var(--coral));transition:width calc(480ms * var(--site-motion,1)) var(--ease)}
+.ds-bar i[data-state="c"]{background:repeating-linear-gradient(90deg,var(--coral) 0 7px,transparent 7px 12px)}
+.ds-foot{font:500 11.5px/1.6 var(--mono);color:var(--site-muted);letter-spacing:.03em;margin:0}
+
+/* ── 工坊的刻度 ── */
+.zen-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(18px * var(--site-space,1))}
+.panel{display:flex;flex-direction:column;gap:calc(12px * var(--site-space,1));padding:calc(22px * var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);min-width:0}
+.panel h3{font-family:var(--kai);font-weight:700;font-size:calc(24px * var(--site-type,1));line-height:1.2;color:var(--paper);letter-spacing:.02em}
+.pc{font-size:14px;line-height:1.7;color:var(--site-muted);margin-top:auto}
+.months{display:flex;align-items:stretch;gap:14px;height:172px;padding-top:4px}
+.mo{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.mo-v{font:800 15px/1 var(--mono);color:var(--paper)}
+.mo-track{flex:1;width:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center}
+.mo-bar{display:block;width:min(100%,46px);border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,var(--site-accent),rgba(47,191,140,.22));border:1px solid rgba(99,230,176,.45);border-bottom:0;box-shadow:0 0 22px rgba(99,230,176,.16);transform-origin:bottom;animation:grow 700ms var(--ease) both}
+.mo-l{font:600 11.5px/1.25 var(--mono);color:var(--site-muted);letter-spacing:.02em;white-space:nowrap;text-align:center}
+.mo-l b{display:block;font-weight:500;opacity:.72;font-size:10px}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));align-items:end;gap:3px;height:132px;padding-top:6px}
+.hr{position:relative;height:100%;display:flex;align-items:flex-end}
+.hr i{display:block;width:100%;height:9%;border-radius:3px 3px 1px 1px;background:rgba(237,243,236,.09)}
+.hr.on i{height:var(--h,20%);background:linear-gradient(180deg,var(--site-accent),var(--mint-d));box-shadow:0 0 12px rgba(99,230,176,.22);transform-origin:bottom;animation:grow 640ms var(--ease) both}
+.hr.peak i{background:linear-gradient(180deg,var(--coral),var(--coral-d));box-shadow:0 0 12px rgba(255,131,114,.25)}
+.hours-axis{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;font:500 9.5px/1 var(--mono);color:var(--site-muted);text-align:center;margin-top:-6px}
+.hours-axis span:nth-child(1){grid-column:1}
+.hours-axis span:nth-child(2){grid-column:7}
+.hours-axis span:nth-child(3){grid-column:13}
+.hours-axis span:nth-child(4){grid-column:19}
+.hours-axis span:nth-child(5){grid-column:24}
+.dirs{display:flex;flex-direction:column;gap:10px}
+.dirs li{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr) 2.4ch;align-items:center;gap:10px;font:600 12.5px/1.3 var(--mono);color:var(--site-fg)}
+.dirs code{font:inherit;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbar{height:6px;border-radius:99px;background:rgba(237,243,236,.07);overflow:hidden}
+.dbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(255,131,114,.8),var(--coral));transform-origin:left;animation:draw 700ms var(--ease) both}
+.dirs b{font-weight:700;color:var(--site-muted);text-align:right}
+.exts{display:flex;flex-wrap:wrap;gap:7px;padding-top:12px;margin-top:2px;border-top:1px dashed rgba(244,236,217,.16)}
+.exts span{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border-radius:999px;border:1px solid var(--site-border);font:600 11.5px/1.35 var(--mono);color:var(--site-fg)}
+.exts span b{color:var(--site-accent);font-weight:800}
+
+/* ── 工坊主理人 ── */
+.who{padding-bottom:calc(40px * var(--site-space,1))}
+.who-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.12fr);gap:calc(22px * var(--site-space,1)) calc(30px * var(--site-space,1));align-items:center;padding:calc(26px * var(--site-space,1));background:linear-gradient(150deg,#13201f,var(--site-surface) 55%,#141a1f);border:1px solid var(--site-border);border-radius:var(--site-radius);overflow:hidden}
+.who-ava{position:relative;width:118px;height:118px;flex:none}
+.who-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid var(--site-accent);box-shadow:0 0 0 6px rgba(99,230,176,.10),0 18px 40px rgba(0,0,0,.45);background:var(--site-surface)}
+.who-ring{position:absolute;inset:-12px;border-radius:50%;border:1px dashed rgba(232,198,122,.5);animation:spin 28s linear infinite;pointer-events:none}
+.who-id{min-width:0}
+.who-id h2{font-family:var(--kai);font-weight:700;font-size:calc(clamp(34px,4vw,52px) * var(--site-type,1));line-height:1.08;color:var(--paper);letter-spacing:.02em;margin-top:6px}
+.who-login{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font:600 13px/1.4 var(--mono);color:var(--site-accent);letter-spacing:.04em;margin:6px 0 10px}
+.who-tag{font:600 11px/1.35 var(--mono);color:var(--paper);border:1px solid var(--site-border);border-radius:999px;padding:4px 10px;letter-spacing:.04em}
+.who-id .hand-note{font-size:calc(18px * var(--site-type,1))}
+.who-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;background:rgba(244,236,217,.13);border:1px solid rgba(244,236,217,.14);border-radius:calc(var(--site-radius) * .75);overflow:hidden}
+.who-facts div{display:flex;flex-direction:column-reverse;gap:1px;padding:11px 13px;background:var(--site-surface);min-width:0}
+.who-facts dt{font:500 11px/1.45 var(--mono);color:var(--site-muted);letter-spacing:.03em}
+.who-facts dd{font:700 16px/1.3 var(--mono);color:var(--site-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-top:calc(22px * var(--site-space,1));padding:calc(20px * var(--site-space,1)) calc(24px * var(--site-space,1));border:1px dashed rgba(232,198,122,.42);border-radius:var(--site-radius);background:rgba(232,198,122,.04)}
+.back-cta p{font-size:16px;color:var(--site-muted)}
+
+/* ── 页脚 ── */
+.foot{border-top:1px solid var(--site-border);background:rgba(9,14,18,.8)}
+.foot-in{max-width:var(--maxw);margin:0 auto;padding:calc(22px * var(--site-space,1)) var(--gutter);display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+.foot-scope{font:500 12px/1.7 var(--mono);color:var(--site-muted);letter-spacing:.02em}
+.foot-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font:600 12.5px/1.6 var(--mono);letter-spacing:.02em}
+.foot-links a{color:var(--site-accent);text-decoration:none;border-bottom:1px solid rgba(99,230,176,.4);transition:color var(--mt) var(--ease),border-color var(--mt) var(--ease);overflow-wrap:anywhere}
+.foot-links a:hover{color:var(--paper);border-color:var(--paper)}
+.foot-links span{color:var(--site-muted)}
+
+/* ── 入场与动效 ── */
+.js .rv{opacity:0;transform:translateY(16px);transition:opacity calc(620ms * var(--site-motion,1)) var(--ease),transform calc(620ms * var(--site-motion,1)) var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+.hero-copy > .kicker{transition-delay:calc(40ms * var(--site-motion,1))}
+.hero-copy > h1{transition-delay:calc(90ms * var(--site-motion,1))}
+.hero-copy > .hand-note{transition-delay:calc(160ms * var(--site-motion,1))}
+.hero-copy > .lede{transition-delay:calc(220ms * var(--site-motion,1))}
+.hero-copy > .hero-stats{transition-delay:calc(280ms * var(--site-motion,1))}
+.hero-copy > .hero-cta{transition-delay:calc(340ms * var(--site-motion,1))}
+.stage-col.rv{transition-delay:calc(140ms * var(--site-motion,1))}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes shimmer{to{background-position:-220% 0}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ── 响应式 ── */
+@media (max-width:1120px){
+  .ledger-grid{grid-template-columns:1fr}
+  .dossier{position:relative;top:auto}
+  .pr.on .pr-note{display:block;grid-column:1/-1;font-size:18px;margin-top:2px}
+  .zen-grid{grid-template-columns:1fr 1fr}
+  .zen-grid .panel:last-child{grid-column:1/-1}
+  .who-card{grid-template-columns:auto minmax(0,1fr)}
+  .who-facts{grid-column:1/-1}
+}
+@media (max-width:960px){
+  .hud-mid{display:none}
+  .hero{grid-template-columns:1fr;min-height:0;padding-top:calc(24px * var(--site-space,1));gap:calc(26px * var(--site-space,1))}
+  .stage{max-width:560px}
+  .readout,.ctl{max-width:560px}
+  .lede{max-width:none}
+}
+@media (max-width:720px){
+  .zen-grid{grid-template-columns:1fr}
+  .zen-grid .panel:last-child{grid-column:auto}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+  .who-card{grid-template-columns:1fr}
+  .who-ava{width:96px;height:96px}
+  .back{font-size:12.5px}
+}
+@media (max-width:560px){
+  .hud-rank{font-size:10.5px;letter-spacing:.02em}
+  .pr{grid-template-columns:6.4ch minmax(0,1fr) auto;column-gap:8px}
+  .pr-idx{display:none}
+  .pr-side{gap:4px}
+  .pr-delta{font-size:11px;gap:6px}
+  .st-bl{display:none}
+  .stage-tag{font-size:9px;letter-spacing:.08em}
+  .st-tl{left:28px;top:19px}
+  .st-tr{right:28px;top:19px}
+  .ds-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
+  .sec-sub{margin-left:0;flex-basis:100%}
+  .readout{grid-template-columns:auto minmax(0,1fr)}
+  .readout .badge{grid-column:2;justify-self:start}
+  .btn{padding:10px 12px;font-size:12px}
+  .btn-ghost{margin-left:0}
+  .foot-in{flex-direction:column;align-items:flex-start}
+  .back-cta{padding:18px 16px}
+  .back-cta .cta{width:100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0ms!important}
+  .ticker{overflow-x:auto}
+  .ticker::before,.ticker::after{display:none}
+  .ticker-track{animation:none!important}
+  .js .rv{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<noscript><p style="margin:0;padding:12px 20px;background:#ff8372;color:#0b1116;font-weight:700;text-align:center">此页需要启用 JavaScript 才能读取真实贡献数据并转动万花筒。</p></noscript>
+
+<header class="hud">
+  <a class="back" href="../index.html" aria-label="返回贡献者合影">
+    <span class="back-ico" aria-hidden="true">←</span><span>返回贡献者合影</span>
+  </a>
+  <p class="hud-mid" aria-hidden="true">万花筒工坊 <i>/</i> KALEIDOSCOPE ATELIER <i>/</i> SHARD 09</p>
+  <p class="hud-rank" id="hudRank"><span class="dot" aria-hidden="true"></span>万星同行 · 贡献者</p>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="heroH">
+  <div class="hero-copy">
+    <p class="kicker rv"><span class="k-line" aria-hidden="true"></span>工位 09 · 万花筒工坊 · 什么都修一点</p>
+    <h1 id="heroH" class="rv">什么都<br><span class="hl">修</span>一点</h1>
+    <p class="hand-note rv"><span aria-hidden="true">↳</span> 十四片镜片，十一处合上；转起来，才看得清图案。</p>
+    <p class="lede rv">Y1X1n（<b>M4j0rzzz</b>）在 dsh-wallpaper-engine 的工坊里不挑活：Bing 每日一图与图片 URL 壁纸、横竖屏筛选、启动时暂停、玻璃镜面高光、场景抗锯齿、新手 README……单看每一片都只是一个小修补，棱镜把它们排成一圈，才照出整间工坊的手艺。</p>
+    <dl class="hero-stats rv">
+      <div><dt>GitHub 贡献</dt><dd><span data-count="github.contributions">—</span></dd></div>
+      <div><dt>已合入 PR / 提出</dt><dd><span data-count="prs.merged">—</span><small>/ <span data-plain="prs.authored">—</span> 个 PR</small></dd></div>
+      <div><dt>合并 PR 新增行</dt><dd><span data-count="prs.additions">—</span></dd></div>
+      <div><dt>活跃日</dt><dd><span data-count="git.activeDays">—</span><small>/ <span data-plain="git.commits">—</span> 次提交</small></dd></div>
+    </dl>
+    <div class="hero-cta rv">
+      <a class="cta cta-main" href="#ledger">翻台账 · <span data-plain="prs.authored">—</span> 片镜片</a>
+      <a class="cta cta-ghost" href="https://github.com/Y1X1n" target="_blank" rel="noopener">GitHub · Y1X1n <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <div class="stage-col rv">
+    <div class="stage" id="stage">
+      <canvas id="kaleido" tabindex="0" role="img" aria-label="万花筒镜筒：十四片镜片对应十四个 PR，已合入的镜片填色发光，未合入的镜片是虚线空框。可用左右方向键切换镜片，回车或空格开关自动转动。"></canvas>
+      <span class="corner c1" aria-hidden="true"></span><span class="corner c2" aria-hidden="true"></span>
+      <span class="corner c3" aria-hidden="true"></span><span class="corner c4" aria-hidden="true"></span>
+      <span class="stage-tag st-tl" id="stageTagLeft">镜筒 · 镜片打磨中</span>
+      <span class="stage-tag st-tr" id="stageTag">—</span>
+      <span class="stage-tag st-bl">拖动旋转 · 点选镜片</span>
+      <div class="boot" id="boot" role="status" aria-live="polite">
+        <span class="boot-ring" aria-hidden="true"></span>
+        <p id="bootMsg">正在读取工坊账本，打磨镜片…</p>
+        <button type="button" class="btn" id="bootRetry" hidden>重新加载</button>
+      </div>
+    </div>
+    <div class="readout" id="readout" aria-live="polite" aria-atomic="true">
+      <span class="ro-num" id="roNum">#—</span>
+      <span class="ro-body"><span class="ro-title" id="roTitle">正在读取镜片…</span><span class="ro-sub" id="roSub">—</span></span>
+      <span class="badge" id="roBadge">读取中</span>
+    </div>
+    <div class="ctl" role="group" aria-label="万花筒控制">
+      <button class="btn" id="btnPrev" type="button">← 上一片</button>
+      <button class="btn" id="btnSpin" type="button" aria-pressed="false" title="开启或定格镜筒自转">自动转动</button>
+      <button class="btn" id="btnNext" type="button">下一片 →</button>
+      <button class="btn btn-ghost" id="btnAlign" type="button">转到正面</button>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" id="ticker" role="region" aria-label="工坊日志：最近提交" hidden>
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<section class="sec" id="ledger" aria-labelledby="ledgerH">
+  <header class="sec-head rv">
+    <span class="sec-no">工位 01</span>
+    <h2 id="ledgerH">镜片台账</h2>
+    <span class="sec-sub" id="ledgerSub">按开出顺序 · 点一片，对到镜筒上</span>
+  </header>
+  <div class="ledger-grid">
+    <ol class="pr-list" id="prList" aria-label="全部 PR 镜片">
+      <li class="skel" aria-hidden="true"></li><li class="skel" aria-hidden="true"></li><li class="skel" aria-hidden="true"></li><li class="skel" aria-hidden="true"></li>
+    </ol>
+    <aside class="dossier rv" aria-label="当前镜片档案">
+      <div class="ds-top"><span class="ds-no" id="dsNo">#—</span><span class="badge" id="dsBadge">读取中</span></div>
+      <h3 class="ds-title" id="dsTitle">正在读取镜片档案…</h3>
+      <p class="ds-note hand-note" id="dsNote"></p>
+      <dl class="ds-stats">
+        <div><dt>新增行</dt><dd id="dsAdd">—</dd></div>
+        <div><dt>删除行</dt><dd id="dsDel">—</dd></div>
+        <div><dt>改动文件</dt><dd id="dsFiles">—</dd></div>
+        <div><dt>体量片序</dt><dd id="dsRank">—</dd></div>
+      </dl>
+      <div class="ds-bar" aria-hidden="true"><i id="dsBar"></i></div>
+      <p class="ds-foot" id="dsFoot">—</p>
+    </aside>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="zenH">
+  <header class="sec-head rv">
+    <span class="sec-no">工位 02</span>
+    <h2 id="zenH">工坊的刻度</h2>
+    <span class="sec-sub">提交节律 · 作息 · 落笔之处</span>
+  </header>
+  <div class="zen-grid">
+    <article class="panel rv">
+      <p class="pk">RHYTHM · 月度</p>
+      <h3>哪几个月开了工</h3>
+      <div class="months" id="months" aria-label="按月提交数"></div>
+      <p class="pc" id="monthsCap">—</p>
+    </article>
+    <article class="panel rv">
+      <p class="pk">HOURS · 一天</p>
+      <h3>灯亮到几点</h3>
+      <div class="hours" id="hours" aria-label="二十四小时提交分布"></div>
+      <div class="hours-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+      <p class="pc" id="hoursCap">—</p>
+    </article>
+    <article class="panel rv">
+      <p class="pk">PLACES · 落笔</p>
+      <h3>改动落在哪儿</h3>
+      <ul class="dirs" id="dirs" aria-label="按目录聚合的提交次数"></ul>
+      <div class="exts" id="exts" role="list" aria-label="改动文件类型次数"></div>
+    </article>
+  </div>
+</section>
+
+<section class="sec who" aria-labelledby="whoH">
+  <div class="who-card rv">
+    <div class="who-ava">
+      <img id="avatar" src="../assets/icon.png" alt="Y1X1n 的头像" width="118" height="118" loading="lazy" />
+      <span class="who-ring" aria-hidden="true"></span>
+    </div>
+    <div class="who-id">
+      <p class="pk">WHO · 工坊主理人</p>
+      <h2 id="whoH">M4j0rzzz</h2>
+      <p class="who-login"><span id="whoLogin">@—</span><span class="who-tag" id="whoRank">万星同行贡献者</span></p>
+      <p class="hand-note" id="whoNote">—</p>
+    </div>
+    <dl class="who-facts" aria-label="工坊账本">
+      <div><dt>加入 GitHub</dt><dd id="fJoined">—</dd></div>
+      <div><dt>公开仓库</dt><dd id="fRepos">—</dd></div>
+      <div><dt>关注者</dt><dd id="fFollowers">—</dd></div>
+      <div><dt>提出 issue</dt><dd id="fIssues">—</dd></div>
+      <div><dt>评审 PR</dt><dd id="fReviews">—</dd></div>
+      <div><dt>合并他人 PR</dt><dd id="fMerges">—</dd></div>
+      <div><dt>首次提交</dt><dd id="fFirst">—</dd></div>
+      <div><dt>最近提交</dt><dd id="fLast">—</dd></div>
+    </dl>
+  </div>
+  <div class="back-cta rv">
+    <a class="cta cta-main" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+    <p>其他同行者还在合影墙上——回去看看整面墙。</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p class="foot-scope">数据口径：GitHub Contributors / PR / 本地 git 快照 2026-12-16</p>
+    <p class="foot-links">
+      <a href="https://github.com/Y1X1n" target="_blank" rel="noopener">https://github.com/Y1X1n <span aria-hidden="true">↗</span></a>
+      <span>万星同行 · 万花筒工坊</span>
+    </p>
+  </div>
+</footer>
+
+<script type="module">
+/* 万花筒工坊 · 什么都修一点 —— Y1X1n（M4j0rzzz）万星同行专属页
+   机制：fetch 本地 y1x1n.json → 每个 PR 对应 Canvas 万花筒的一片镜片
+   （已合入 = 实色渐变，未合入 = 虚线空框）；镜片外径按 additions 平方根缩放。 */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const root = document.documentElement;
+const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mqReduce.matches;
+let K = null; // 万花筒控制器
+
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const pad2 = n => String(n).padStart(2, '0');
+const day = iso => (iso ? String(iso).slice(0, 10) : '—');
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATE_LABEL = { MERGED: '已合入', CLOSED: '未合入' };
+
+/* 每片镜片的手写批注（按 PR 号索引，只作定性描述；所有数字来自 JSON） */
+const NOTES = {
+  27: '第一单活：想一口气修分辨率、堵资源泄漏、加固整条场景管线——改动很大，最终没能合入，当作开工纪念留在镜筒里。',
+  28: '给新来的人写一份小白向使用指南，头一片合入的镜片；工坊的招牌，从「让人看懂」开始。',
+  168: '试着给玻璃预设做导出 / 导入，还想按匿名用户 ID 分归属；想法留档，未合入。',
+  306: '焦点围栏的三项残留一次收尾，顺手把「可信手势窗口」的取舍写成 ADR-0018 落盘。',
+  346: '旧会话里壁纸库只显示半截卡片？让虚拟滚动重新量一量窗口与布局的变化。',
+  353: '把 Bing 每日一图和一串图片 URL 镶成壁纸，每天清晨自动换一张——工坊最大的一片镜片。',
+  356: '给侧栏添上横屏 / 竖屏的筛子，找竖屏壁纸不用再翻半天。',
+  364: '「启动时暂停」：重启之后壁纸先停住，不惊扰你已经选好的那一张。',
+  375: '壁纸模式下窗右缘那道浅色竖条，槽底改透明、滑块换中性半透明，不再压着壁纸。',
+  414: '给玻璃加一档「镜面高光」强度，想要哑光时，就把那层油亮收起来。',
+  529: 'Web Storage 持久化的第一次尝试，随后被更完整的版本替代，未合入。',
+  530: '宿主受控的 Web Storage 通道落地：重开、层重建之后，布局和收藏都还记得。',
+  544: '从消息热路径里请走 :has()，长会话的流式输出不再掉帧。',
+  563: '给场景壁纸加上 FXAA / MSAA 抗锯齿，让斜边回到该有的平滑。'
+};
+
+async function boot() {
+  root.dataset.state = 'loading';
+  const bootEl = $('#boot');
+  bootEl.hidden = false;
+  bootEl.classList.remove('err');
+  $('#bootRetry').hidden = true;
+  $('#bootMsg').textContent = '正在读取工坊账本，打磨镜片…';
+  try {
+    const [d, c] = await Promise.all([
+      fetch('../assets/data/y1x1n.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('../assets/data/contributors.json').then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    if (!d || !d.prs || !Array.isArray(d.prs.list) || !d.prs.list.length) throw new Error('数据格式异常');
+    init(d, c);
+    root.dataset.state = 'ready';
+    bootEl.hidden = true;
+  } catch (err) {
+    root.dataset.state = 'error';
+    bootEl.classList.add('err');
+    $('#bootMsg').textContent = '镜片没磨出来：' + (err && err.message ? err.message : '数据加载失败') + '。点「重新加载」再试一次，或返回贡献者合影。';
+    $('#bootRetry').hidden = false;
+    $('#dsTitle').textContent = '账本没能打开——请点镜筒里的「重新加载」，或返回贡献者合影。';
+    $('#roTitle').textContent = '数据加载失败';
+    $('#monthsCap').textContent = '月度数据加载失败。';
+    $('#hoursCap').textContent = '时段数据加载失败。';
+  }
+}
+
+function countUp(el, to, dur = 950) {
+  if (reduced || to <= 0) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const tick = ts => {
+    const k = Math.min(1, (ts - t0) / dur);
+    el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function init(d, c) {
+  const list = d.prs.list;
+  const N = list.length;
+  const mergedN = list.filter(p => p.state === 'MERGED').length;
+
+  /* 1) 首屏数字与直绑字段 */
+  $$('[data-count]').forEach(el => countUp(el, Number(get(d, el.dataset.count)) || 0));
+  $$('[data-plain]').forEach(el => { el.textContent = fmt(get(d, el.dataset.plain)); });
+
+  /* 2) 名册排名（contributors.json 按贡献排序） */
+  const arr = c && Array.isArray(c.contributors) ? c.contributors : (Array.isArray(c) ? c : []);
+  const rank = arr.findIndex(x => x && x.login === d.login);
+  if (rank >= 0) {
+    $('#hudRank').innerHTML = '<span class="dot" aria-hidden="true"></span>第 ' + (rank + 1) + ' / ' + arr.length + ' 位同行者';
+    $('#whoRank').textContent = '同行者名册 第 ' + (rank + 1) + ' / ' + arr.length + ' 位';
+  }
+
+  /* 3) 身份与账本 */
+  const av = $('#avatar');
+  av.src = '../' + d.avatar;
+  av.alt = d.login + ' 的头像';
+  $('#whoH').textContent = d.name || d.login;
+  $('#whoLogin').textContent = '@' + d.login;
+  const prof = d.profile || {};
+  $('#fJoined').textContent = day(prof.createdAt);
+  $('#fRepos').textContent = fmt(prof.repos);
+  $('#fFollowers').textContent = fmt(prof.followers);
+  $('#fIssues').textContent = fmt(d.issues);
+  $('#fReviews').textContent = fmt(d.reviews);
+  const mergeTotal = (d.merges && d.merges.total) || 0;
+  $('#fMerges').textContent = fmt(mergeTotal);
+  $('#fFirst').textContent = day(d.git && d.git.firstCommit);
+  $('#fLast').textContent = day(d.git && d.git.lastCommit);
+  const reviews = d.reviews || 0;
+  $('#whoNote').textContent = (!reviews && !mergeTotal)
+    ? '评审 0、合并他人 0：不掌印，只递工具，把自己那一片磨亮。'
+    : '评审 ' + fmt(reviews) + ' 次、合并他人 ' + fmt(mergeTotal) + ' 个：既磨自己的镜片，也替别人掌灯。';
+  $('#stageTagLeft').textContent = '镜筒 · ' + N + ' 片镜片';
+  $('#stageTag').textContent = '已合入 ' + mergedN + ' · 未合入 ' + (N - mergedN);
+  $('#ledgerSub').textContent = '按开出顺序 · ' + N + ' 片 · 已合入 ' + mergedN + ' · 未合入 ' + (N - mergedN) + ' · 点一片对到镜筒';
+
+  /* 4) 工坊日志走马灯 */
+  const commits = (d.git && d.git.recentCommits) || [];
+  if (commits.length) {
+    const item = (x, hidden) => '<span class="tk"' + (hidden ? ' aria-hidden="true"' : '') + '><b>' + esc(String(x.d).slice(5)) + '</b>' + esc(x.s) + '</span>';
+    $('#tickerTrack').innerHTML = commits.map(x => item(x, false)).join('') + commits.map(x => item(x, true)).join('');
+    $('#ticker').hidden = false;
+  }
+
+  /* 5) 镜片台账 + 档案卡 */
+  const maxAdd = Math.max(1, ...list.map(p => p.additions || 0));
+  const ranked = list.slice().sort((a, b) => (b.additions || 0) - (a.additions || 0)).map(p => p.number);
+  const ol = $('#prList');
+  ol.innerHTML = '';
+  list.forEach((p, i) => {
+    const ok = p.state === 'MERGED';
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pr' + (ok ? '' : ' closed');
+    btn.dataset.i = String(i);
+    btn.setAttribute('aria-pressed', 'false');
+    const w = Math.max(4, Math.round((p.additions || 0) / maxAdd * 100));
+    btn.innerHTML =
+      '<span class="pr-idx">' + pad2(i + 1) + '</span>' +
+      '<span class="pr-num">#' + p.number + '</span>' +
+      '<span class="pr-main"><span class="pr-title">' + esc(p.title) + '</span>' +
+      '<span class="pr-meta">' + day(p.createdAt) + ' 开出 · ' + (ok ? day(p.mergedAt) + ' 合入' : '未合入') + ' · 改动 ' + fmt(p.changedFiles) + ' 个文件</span></span>' +
+      '<span class="pr-side"><span class="badge ' + (ok ? 'merged' : 'closed') + '">' + STATE_LABEL[p.state] + '</span>' +
+      '<span class="pr-delta"><b>+' + fmt(p.additions) + '</b><i>−' + fmt(p.deletions) + '</i></span></span>' +
+      '<span class="pr-bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>' +
+      '<span class="pr-note hand-note">' + esc(NOTES[p.number] || '') + '</span>';
+    li.appendChild(btn);
+    ol.appendChild(li);
+  });
+
+  const ui = {
+    roNum: $('#roNum'), roTitle: $('#roTitle'), roSub: $('#roSub'), roBadge: $('#roBadge'),
+    dsNo: $('#dsNo'), dsBadge: $('#dsBadge'), dsTitle: $('#dsTitle'), dsNote: $('#dsNote'),
+    dsAdd: $('#dsAdd'), dsDel: $('#dsDel'), dsFiles: $('#dsFiles'), dsRank: $('#dsRank'), dsBar: $('#dsBar'), dsFoot: $('#dsFoot')
+  };
+  const rows = $$('.pr', ol);
+  function paint(i) {
+    const p = list[i], ok = p.state === 'MERGED';
+    ui.roNum.textContent = '#' + p.number;
+    ui.roTitle.textContent = p.title;
+    ui.roSub.textContent = '+' + fmt(p.additions) + ' / −' + fmt(p.deletions) + ' · ' + fmt(p.changedFiles) + ' 个文件 · ' + (ok ? day(p.mergedAt) + ' 合入' : '未合入');
+    [ui.roBadge, ui.dsBadge].forEach(b => { b.textContent = STATE_LABEL[p.state]; b.className = 'badge ' + (ok ? 'merged' : 'closed'); });
+    ui.dsNo.textContent = '#' + p.number;
+    ui.dsTitle.textContent = p.title;
+    ui.dsNote.textContent = NOTES[p.number] || '';
+    ui.dsAdd.textContent = '+' + fmt(p.additions);
+    ui.dsDel.textContent = '−' + fmt(p.deletions);
+    ui.dsFiles.textContent = fmt(p.changedFiles);
+    ui.dsRank.textContent = (ranked.indexOf(p.number) + 1) + ' / ' + N;
+    ui.dsBar.style.width = Math.max(4, Math.round((p.additions || 0) / maxAdd * 100)) + '%';
+    ui.dsBar.dataset.state = ok ? 'm' : 'c';
+    ui.dsFoot.textContent = day(p.createdAt) + ' 开出' + (ok ? ' · ' + day(p.mergedAt) + ' 合入' : ' · 未合入，留作草稿');
+    rows.forEach(b => {
+      const on = Number(b.dataset.i) === i;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  ol.addEventListener('click', e => {
+    const b = e.target.closest('.pr');
+    if (b && K) K.pick(Number(b.dataset.i), true);
+  });
+
+  /* 6) 工坊的刻度：月度 / 时段 / 目录 / 类型 */
+  const monthly = Object.entries((d.git && d.git.monthly) || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  if (monthly.length) {
+    const mMax = Math.max(...monthly.map(x => x[1]));
+    const mSum = monthly.reduce((s, x) => s + x[1], 0);
+    $('#months').innerHTML = monthly.map(([k, v], i) =>
+      '<div class="mo" title="' + k + '：' + v + ' 次提交"><span class="mo-v">' + fmt(v) + '</span>' +
+      '<span class="mo-track"><i class="mo-bar" style="height:' + Math.max(7, Math.round(v / mMax * 100)) + '%;animation-delay:' + (i * 110) + 'ms"></i></span>' +
+      '<span class="mo-l">' + (+k.slice(5)) + ' 月<b>' + k.slice(0, 4) + '</b></span></div>').join('');
+    const busiest = monthly.filter(x => x[1] === mMax).map(x => x[0].slice(0, 4) + ' 年 ' + (+x[0].slice(5)) + ' 月').join('、');
+    $('#monthsCap').textContent = '共 ' + fmt(mSum) + ' 次提交，落在 ' + monthly.length + ' 个月里；最忙的是 ' + busiest + '（' + fmt(mMax) + ' 次）。';
+  } else {
+    $('#months').innerHTML = '<p class="pc">暂无月度数据。</p>';
+    $('#monthsCap').textContent = '';
+  }
+
+  const hours = (d.git && d.git.hours) || [];
+  if (hours.length === 24 && hours.some(v => v > 0)) {
+    const hMax = Math.max(...hours);
+    const activeH = hours.filter(v => v > 0).length;
+    const peaks = hours.map((v, h) => v === hMax ? h : -1).filter(h => h >= 0);
+    $('#hours').innerHTML = hours.map((v, h) => {
+      const on = v > 0, peak = on && v === hMax;
+      return '<span class="hr' + (on ? ' on' : '') + (peak ? ' peak' : '') + '" title="' + h + ' 时：' + v + ' 次提交"><i' +
+        (on ? ' style="--h:' + Math.max(14, Math.round(v / hMax * 100)) + '%;animation-delay:' + (h * 24) + 'ms"' : '') + '></i></span>';
+    }).join('');
+    $('#hoursCap').textContent = '二十四个时段里有 ' + activeH + ' 个亮过灯；最忙在 ' + peaks.map(h => pad2(h) + ' 时').join('、') + '（各 ' + fmt(hMax) + ' 次），其余时间留给壁纸自己转。';
+  } else {
+    $('#hoursCap').textContent = '暂无时段数据。';
+  }
+
+  const dirs = Object.entries((d.git && d.git.dirs) || {}).sort((a, b) => b[1] - a[1]);
+  if (dirs.length) {
+    const dMax = Math.max(...dirs.map(x => x[1]));
+    $('#dirs').innerHTML = dirs.map(([k, v], i) =>
+      '<li title="' + esc(k) + '：' + v + ' 次提交涉及"><code>' + esc(k) + '</code><span class="dbar"><i style="width:' + Math.max(6, Math.round(v / dMax * 100)) + '%;animation-delay:' + (i * 70) + 'ms"></i></span><b>' + fmt(v) + '</b></li>').join('');
+  }
+  const exts = Object.entries((d.git && d.git.exts) || {}).sort((a, b) => b[1] - a[1]);
+  $('#exts').innerHTML = exts.map(([k, v]) => '<span role="listitem">.' + esc(k) + ' <b>' + fmt(v) + '</b></span>').join('');
+
+  /* 7) 启动镜筒：默认停在 topPRs 的首片 */
+  const topNo = d.prs.topPRs && d.prs.topPRs[0] ? d.prs.topPRs[0].number : null;
+  let start = list.findIndex(p => p.number === topNo);
+  if (start < 0) start = Math.max(0, list.findIndex(p => p.state === 'MERGED'));
+  K = mountKaleido({ list, start, onPick: paint });
+}
+/* ===== 万花筒镜筒（Canvas 2D + 指针/键盘交互） ===== */
+function mountKaleido({ list, start, onPick }) {
+  const canvas = $('#kaleido'), stage = $('#stage'), ctx = canvas.getContext('2d');
+  const N = list.length, TAU = Math.PI * 2, step = TAU / N;
+  const mergedN = list.filter(p => p.state === 'MERGED').length;
+  const maxAdd = Math.max(1, ...list.map(p => p.additions || 0));
+  const rOf = i => 0.62 + 0.36 * Math.sqrt((list[i].additions || 0) / maxAdd); // 外径 ∝ √新增行
+  const C = { mint: '99,230,176', deep: '47,191,140', coral: '255,131,114', paper: '244,236,217', brass: '232,198,122', ink: '11,17,22' };
+  const MONO = "'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace";
+  const btnSpin = $('#btnSpin'), btnPrev = $('#btnPrev'), btnNext = $('#btnNext'), btnAlign = $('#btnAlign');
+
+  let W = 0, H = 0, cx = 0, cy = 0, R = 1;
+  let rot = -start * step, vel = 0, spin = !reduced, active = start, hover = -1;
+  let tween = null, drag = null, dirty = true, inView = !document.hidden, raf = 0, last = 0;
+
+  const norm = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+  const targetFor = i => rot + norm(-i * step - rot); // 把第 i 片转到正上方
+
+  function resize() {
+    const b = stage.getBoundingClientRect();
+    W = Math.max(1, Math.round(b.width));
+    H = Math.max(1, Math.round(b.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H / 2; R = Math.min(W, H) * 0.425;
+    dirty = true;
+  }
+
+  function hit(px, py) {
+    const dx = px - cx, dy = py - cy, r = Math.hypot(dx, dy);
+    if (r < R * 0.24 || r > R * 1.04) return -1;
+    const rel = ((Math.atan2(dy, dx) + Math.PI / 2 - rot) % TAU + TAU) % TAU;
+    const i = Math.round(rel / step) % N;
+    return r <= R * rOf(i) + 6 ? i : -1;
+  }
+
+  function draw() {
+    dirty = false;
+    ctx.clearRect(0, 0, W, H);
+    const r0 = R * 0.27;
+    /* 黄铜刻度环（随转轴慢速反向走） */
+    for (let k = 0; k < 72; k++) {
+      const a = -rot * 0.3 + k * TAU / 72, big = k % 6 === 0;
+      const rA = R * 1.1, rB = rA - (big ? 9 : 4);
+      ctx.strokeStyle = big ? 'rgba(' + C.brass + ',.6)' : 'rgba(' + C.paper + ',.2)';
+      ctx.lineWidth = big ? 1.4 : 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * rB, cy + Math.sin(a) * rB);
+      ctx.lineTo(cx + Math.cos(a) * rA, cy + Math.sin(a) * rA);
+      ctx.stroke();
+    }
+    /* 导引圆 */
+    ctx.lineWidth = 1;
+    [[0.27, 0.14], [0.64, 0.08], [1.035, 0.16]].forEach(([f, al]) => {
+      ctx.strokeStyle = 'rgba(' + C.paper + ',' + al + ')';
+      ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, TAU); ctx.stroke();
+    });
+    /* 十四片镜片 */
+    for (let i = 0; i < N; i++) {
+      const p = list[i], ok = p.state === 'MERGED';
+      const sel = i === active, hov = i === hover && !sel;
+      const c = rot + i * step - Math.PI / 2;
+      const r1 = R * rOf(i), w = Math.sin(step * 0.42) * r1, sh = r1 * 0.8;
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(c);
+      ctx.beginPath();
+      ctx.moveTo(r0, 0);
+      ctx.quadraticCurveTo(r0 + (sh - r0) * 0.42, -w, sh, -w);
+      ctx.lineTo(r1, 0);
+      ctx.lineTo(sh, w);
+      ctx.quadraticCurveTo(r0 + (sh - r0) * 0.42, w, r0, 0);
+      ctx.closePath();
+      if (ok) {
+        const g = ctx.createLinearGradient(r0, 0, r1, 0);
+        const k = sel ? 1 : hov ? 0.72 : 0.5;
+        g.addColorStop(0, 'rgba(' + C.mint + ',' + (0.5 * k).toFixed(3) + ')');
+        g.addColorStop(0.55, 'rgba(' + C.deep + ',' + (0.42 * k).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(' + C.coral + ',' + (0.6 * (sel ? 1 : hov ? 0.86 : 0.72)).toFixed(3) + ')');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = sel ? 1.8 : 1;
+        ctx.strokeStyle = sel ? 'rgba(' + C.paper + ',.95)' : hov ? 'rgba(' + C.mint + ',.9)' : 'rgba(' + C.mint + ',.4)';
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(' + C.coral + ',' + (sel ? 0.16 : 0.05) + ')';
+        ctx.fill();
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = sel ? 1.7 : 1.1;
+        ctx.strokeStyle = 'rgba(' + C.coral + ',' + (sel ? 0.95 : hov ? 0.85 : 0.55) + ')';
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      /* 内瓣（镜像小瓣） */
+      const r2 = r0 + (r1 - r0) * 0.56, w2 = w * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(r0, 0);
+      ctx.quadraticCurveTo(r0 + (r2 - r0) * 0.5, -w2, r2, 0);
+      ctx.quadraticCurveTo(r0 + (r2 - r0) * 0.5, w2, r0, 0);
+      ctx.closePath();
+      if (ok) { ctx.fillStyle = 'rgba(' + C.coral + ',' + (sel ? 0.42 : 0.24) + ')'; ctx.fill(); }
+      else { ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + C.coral + ',.45)'; ctx.stroke(); ctx.setLineDash([]); }
+      /* 中脊与铆钉 */
+      ctx.beginPath(); ctx.moveTo(r0, 0); ctx.lineTo(r1, 0);
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + C.paper + ',' + (sel ? 0.5 : 0.16) + ')'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(r0 + (r1 - r0) * 0.66, 0, sel ? 3.4 : 2.4, 0, TAU);
+      ctx.fillStyle = ok ? 'rgba(' + C.paper + ',.92)' : 'rgba(' + C.coral + ',.9)'; ctx.fill();
+      ctx.restore();
+    }
+    /* 中心铭牌 */
+    const cr = R * 0.245;
+    const cg = ctx.createRadialGradient(cx - cr * 0.3, cy - cr * 0.3, 2, cx, cy, cr);
+    cg.addColorStop(0, '#1c3032'); cg.addColorStop(1, '#0a1318');
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU);
+    ctx.fillStyle = cg; ctx.fill();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(' + C.mint + ',.7)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 0.86, 0, TAU);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + C.brass + ',.38)'; ctx.stroke();
+    const s1 = Math.max(10, Math.min(15, R * 0.092)), s2 = Math.max(8, Math.min(10.5, R * 0.056));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgb(' + C.paper + ')';
+    ctx.font = '800 ' + s1.toFixed(1) + 'px ' + MONO;
+    ctx.fillText('Y1X1n', cx, cy - s2 * 0.95);
+    ctx.fillStyle = 'rgba(' + C.mint + ',.95)';
+    ctx.font = '600 ' + s2.toFixed(1) + 'px ' + MONO;
+    ctx.fillText(mergedN + ' / ' + N + ' 已合入', cx, cy + s1 * 0.74);
+    /* 选中镜片的浮签 */
+    const pA = list[active];
+    const angA = rot + active * step - Math.PI / 2;
+    const tipR = R * rOf(active) + 10;
+    const tx = cx + Math.cos(angA) * tipR, ty = cy + Math.sin(angA) * tipR;
+    const label = '#' + pA.number + (pA.state === 'MERGED' ? ' · 已合入' : ' · 未合入');
+    ctx.font = '700 11.5px ' + MONO;
+    const tw = Math.min(W - 12, ctx.measureText(label).width + 20), th = 22;
+    const lx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, tx));
+    const ly = Math.max(th / 2 + 6, Math.min(H - th / 2 - 6, ty));
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + C.paper + ',.5)';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(lx, ly); ctx.stroke();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx - tw / 2, ly - th / 2, tw, th, 11);
+    else ctx.rect(lx - tw / 2, ly - th / 2, tw, th);
+    ctx.fillStyle = 'rgba(' + C.ink + ',.92)'; ctx.fill();
+    ctx.strokeStyle = pA.state === 'MERGED' ? 'rgba(' + C.mint + ',.85)' : 'rgba(' + C.coral + ',.85)';
+    ctx.stroke();
+    ctx.fillStyle = 'rgb(' + C.paper + ')';
+    ctx.fillText(label, lx, ly + 0.5);
+  }
+
+  function frame(ts) {
+    raf = 0;
+    if (!inView) { last = 0; return; }
+    if (!last) last = ts;
+    const dt = Math.min(40, ts - last); last = ts;
+    if (tween) {
+      const k = Math.min(1, (ts - tween.t0) / tween.dur);
+      rot = tween.from + (tween.to - tween.from) * (1 - Math.pow(1 - k, 3));
+      if (k >= 1) tween = null;
+      dirty = true;
+    } else if (!drag) {
+      if (spin && !reduced) { rot += 0.00013 * dt; dirty = true; }
+      if (vel) {
+        rot += vel * dt;
+        vel *= Math.pow(0.94, dt / 16.7);
+        if (Math.abs(vel) < 0.00003) vel = 0;
+        dirty = true;
+      }
+    }
+    if (dirty) draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf && inView) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  function syncSpin() { btnSpin.setAttribute('aria-pressed', spin ? 'true' : 'false'); }
+  function pick(i, align) {
+    active = ((i % N) + N) % N; hover = -1; dirty = true;
+    if (align) {
+      spin = false; vel = 0; syncSpin();
+      tween = { from: rot, to: targetFor(active), t0: performance.now(), dur: reduced ? 1 : 560 };
+    }
+    if (onPick) onPick(active);
+    kick();
+  }
+
+  /* 指针：鼠标拖动 / 触摸横滑旋转（纵向滚动交给页面），轻点选中镜片 */
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    vel = 0; tween = null;
+    drag = { id: e.pointerId, x: e.clientX, rot, px: e.clientX, pt: performance.now(), v: 0, moved: false };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (drag && drag.id === e.pointerId) {
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 5) drag.moved = true;
+      if (drag.moved) {
+        const now = performance.now();
+        rot = drag.rot + dx * 0.0085;
+        drag.v = (e.clientX - drag.px) * 0.0085 / Math.max(8, now - drag.pt);
+        drag.px = e.clientX; drag.pt = now;
+        dirty = true;
+      }
+      return;
+    }
+    if (e.pointerType === 'mouse') {
+      const b = canvas.getBoundingClientRect();
+      const h = hit(e.clientX - b.left, e.clientY - b.top);
+      if (h !== hover) { hover = h; dirty = true; canvas.style.cursor = h >= 0 ? 'pointer' : 'grab'; kick(); }
+    }
+  });
+  function endDrag(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dz = drag; drag = null;
+    if (!dz.moved) {
+      const b = canvas.getBoundingClientRect();
+      const h = hit(e.clientX - b.left, e.clientY - b.top);
+      if (h >= 0) pick(h, false);
+    } else if (!reduced) {
+      vel = Math.max(-0.011, Math.min(0.011, dz.v));
+    }
+    kick();
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', () => { drag = null; kick(); });
+  canvas.addEventListener('pointerleave', () => { if (hover !== -1) { hover = -1; dirty = true; kick(); } });
+
+  /* 键盘：方向键切镜片，回车 / 空格开关自转 */
+  canvas.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pick(active + 1, true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pick(active - 1, true); }
+    else if (e.key === 'Home') { e.preventDefault(); pick(0, true); }
+    else if (e.key === 'End') { e.preventDefault(); pick(N - 1, true); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btnSpin.click(); }
+  });
+
+  btnSpin.addEventListener('click', () => { spin = !spin; if (spin) tween = null; syncSpin(); kick(); });
+  btnPrev.addEventListener('click', () => pick(active - 1, true));
+  btnNext.addEventListener('click', () => pick(active + 1, true));
+  btnAlign.addEventListener('click', () => pick(active, true));
+
+  /* 尺寸、可见性、系统减弱动效 */
+  let onScreen = true;
+  function setLive() {
+    inView = !document.hidden && onScreen;
+    if (!inView && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    else if (inView) kick();
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { onScreen = es[0].isIntersecting; setLive(); }, { threshold: 0.02 }).observe(stage);
+  }
+  document.addEventListener('visibilitychange', setLive);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { resize(); dirty = true; kick(); }).observe(stage);
+  window.addEventListener('resize', () => { resize(); dirty = true; kick(); });
+  if (mqReduce.addEventListener) mqReduce.addEventListener('change', e => {
+    reduced = e.matches;
+    if (reduced) { spin = false; vel = 0; syncSpin(); } else { spin = true; syncSpin(); }
+    dirty = true; kick();
+  });
+
+  resize();
+  syncSpin();
+  if (onPick) onPick(active);
+  kick();
+  return { pick };
+}
+
+/* ===== 入场显现（滚动到即亮，尊重减弱动效） ===== */
+const revealIO = 'IntersectionObserver' in window ? new IntersectionObserver((entries, obs) => {
+  entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+}, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' }) : null;
+$$('.rv').forEach(el => { if (revealIO) revealIO.observe(el); else el.classList.add('in'); });
+
+$('#bootRetry').addEventListener('click', boot);
+boot();
+</script>
+<!--END-->
+<!--END-->
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/y1x1n/index.html" aria-label="打开 M4j0rzzz 的全息闪卡" title="打开 M4j0rzzz 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

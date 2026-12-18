@@ -1,0 +1,85 @@
+{
+  "title": "Roozen",
+  "subtitle": "Roozenlz · 版本渡桥",
+  "technique": "版本渡桥",
+  "tagline": "1 贡献 · 1 次提交 · 1 个 PR",
+  "edition": "NO. 37 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "放宽版本声明并升级 React peer，让插件支持 DSH 0.3（PR #537，未合入）；安徽理工大学计算机学院。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 37 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "1"
+      ],
+      [
+        "本地提交",
+        "1"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "0"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "12",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "(root)",
+        "v": 1
+      },
+      {
+        "k": "docs",
+        "v": 1
+      }
+    ],
+    "span": "2026.12.13",
+    "topPr": {
+      "n": 537,
+      "t": "修复：让壁纸插件支持 DSH 0.3，装上后能正常显示壁纸",
+      "ok": false
+    },
+    "mergesByMe": 0
+  }
+}

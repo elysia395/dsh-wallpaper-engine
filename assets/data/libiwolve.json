@@ -1,0 +1,195 @@
+{
+ "login": "libiwolve",
+ "slug": "libiwolve",
+ "name": "Libiwolve",
+ "avatar": "assets/avatars/libiwolve.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": "中国香港特别行政区",
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2025-08-09T09:50:13Z",
+  "followers": 2,
+  "repos": 7
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 1386,
+  "deletions": 244,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 1386,
+    "d": 244,
+    "c": 4
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 4,
+  "firstCommit": "2026-08-20 00:29:20 +0800",
+  "lastCommit": "2026-08-20 02:24:48 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-08": 4
+  },
+  "hours": [
+   2,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "(root)": 4,
+   "src": 4,
+   "lib": 3,
+   "scripts": 2
+  },
+  "exts": {
+   "md": 8,
+   "js": 8,
+   "mjs": 2
+  },
+  "topFiles": [
+   {
+    "path": "README.en.md",
+    "n": 4
+   },
+   {
+    "path": "README.md",
+    "n": 4
+   },
+   {
+    "path": "src/client.js",
+    "n": 4
+   },
+   {
+    "path": "lib/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/index.js",
+    "n": 2
+   },
+   {
+    "path": "scripts/verify-client.mjs",
+    "n": 2
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-20",
+    "s": "feat: 内容分级（Everyone / PG13 / Mature）与类型（视频/网页/图片）过滤 (#15)"
+   },
+   {
+    "d": "2026-08-20",
+    "s": "feat: 内容分级（Everyone / PG13 / Mature）与类型（视频/网页/图片）过滤 (#15)"
+   },
+   {
+    "d": "2026-08-20",
+    "s": "Feat/rating type filter (#20)"
+   },
+   {
+    "d": "2026-08-20",
+    "s": "Feat/rating type filter (#20)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 3,
+  "merged": 2,
+  "closedUnmerged": 1,
+  "additions": 898,
+  "deletions": 159,
+  "changedFiles": 10,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 15,
+    "title": "feat: 内容分级（Everyone / PG13 / Mature）与类型（视频/网页/图片）过滤",
+    "additions": 658,
+    "deletions": 90,
+    "changedFiles": 6,
+    "mergedAt": "2026-08-19T16:29:20Z",
+    "labels": []
+   },
+   {
+    "number": 20,
+    "title": "Feat/rating type filter",
+    "additions": 240,
+    "deletions": 69,
+    "changedFiles": 4,
+    "mergedAt": "2026-08-19T18:24:48Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 15,
+    "title": "feat: 内容分级（Everyone / PG13 / Mature）与类型（视频/网页/图片）过滤",
+    "state": "MERGED",
+    "createdAt": "2026-08-18T18:15:34Z",
+    "mergedAt": "2026-08-19T16:29:20Z",
+    "additions": 658,
+    "deletions": 90,
+    "changedFiles": 6,
+    "labels": []
+   },
+   {
+    "number": 19,
+    "title": "Feat/rating type filter/分为CD和经典两种模式",
+    "state": "CLOSED",
+    "createdAt": "2026-08-19T16:55:03Z",
+    "mergedAt": null,
+    "additions": 216,
+    "deletions": 24,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 20,
+    "title": "Feat/rating type filter",
+    "state": "MERGED",
+    "createdAt": "2026-08-19T17:17:20Z",
+    "mergedAt": "2026-08-19T18:24:48Z",
+    "additions": 240,
+    "deletions": 69,
+    "changedFiles": 4,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-18T18:15:34Z",
+  "lastPR": "2026-08-19T17:17:20Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

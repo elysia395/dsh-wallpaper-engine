@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视差锚点 · 陆玖叁 says693 — 万星同行 · DSH Wallpaper Engine</title>
+<meta name="description" content="同行者陆玖叁（says693）的专属页：视差锚点实验台——世界随指针与滚动偏移，输入卡固定在视口锚点，记录 PR #319 修复视差下输入卡 fixed 浮层锚点的真实数据。">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{
+  --site-bg:#0c0617;--site-fg:#f6eedd;--site-accent:#f4c35e;--site-on-accent:#1b0f2b;
+  --site-surface:#180d2c;--site-muted:#b4a6c9;--site-border:rgba(244,195,94,.24);
+  --site-font:'KaiTi','STKaiti','Kaiti SC','楷体','Songti SC','SimSun',serif;
+  --site-radius:20px;--site-space:1;--site-type:1;--site-motion:1;
+  --rose:#ff8fa3;--mono:'Cascadia Mono','JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace;--hand:'HandScript','Segoe Script',cursive;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;min-height:100vh;overflow-x:clip;background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:17px;line-height:1.8;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+p{margin:0}
+h1,h2,h3{margin:0}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+:focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:6px}
+.hand{font-family:var(--hand);font-weight:700;letter-spacing:.02em}
+.noscript{position:fixed;left:0;right:0;bottom:0;z-index:99;padding:12px 18px;background:var(--site-surface);color:var(--site-fg);text-align:center;font-size:16px;border-top:1px solid var(--site-border)}
+
+/* ---------- HUD ---------- */
+.hud{position:fixed;inset:0 0 auto 0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px;padding:0 clamp(14px,2.6vw,34px);background:linear-gradient(180deg,rgba(12,6,23,.92),rgba(12,6,23,.55) 55%,rgba(12,6,23,0))}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 11px;border:1px solid var(--site-border);border-radius:999px;background:color-mix(in srgb,var(--site-surface) 74%,transparent);color:var(--site-fg);text-decoration:none;font-size:16px;line-height:1;white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background calc(180ms*var(--site-motion,1)) ease,color calc(180ms*var(--site-motion,1)) ease,border-color calc(180ms*var(--site-motion,1)) ease}
+.back:hover{background:var(--site-accent);color:var(--site-on-accent);border-color:var(--site-accent)}
+.back .ar{font-family:var(--mono);font-weight:700;font-size:15px}
+.hud-tag{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--site-muted);white-space:nowrap;text-transform:uppercase}
+.hud-tag i{width:4px;height:4px;border-radius:50%;background:var(--site-accent);opacity:.75}
+.hud-tag .hand{font-size:19px;letter-spacing:.04em;color:var(--site-accent);text-transform:none}
+.hud-state{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--site-accent);white-space:nowrap}
+.hud-state i{width:7px;height:7px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 10px var(--site-accent);animation:breath 2.6s ease-in-out infinite}
+@keyframes breath{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+
+/* ---------- Stage / Viewport ---------- */
+.stage{position:relative;height:210vh;height:210svh}
+.viewport{position:sticky;top:0;height:100vh;height:100svh;min-height:540px;overflow:hidden;isolation:isolate;background:#070411}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 92% at 50% 44%,transparent 50%,rgba(7,3,14,.58) 100%),linear-gradient(180deg,rgba(7,3,14,.55),transparent 17%,transparent 78%,rgba(7,3,14,.74))}
+.grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>")}
+.telemetry{position:absolute;top:70px;left:clamp(18px,5vw,72px);right:clamp(44px,5vw,72px);z-index:3;display:flex;flex-wrap:wrap;gap:6px 26px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--site-muted);pointer-events:none}
+.telemetry b{color:var(--site-accent);font-weight:600;letter-spacing:.06em}
+.ruler{position:absolute;right:clamp(12px,1.8vw,26px);top:22%;bottom:22%;z-index:3;width:12px;pointer-events:none;opacity:.85}
+.ruler::before{content:"";position:absolute;right:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--site-accent) 55%,transparent) 0 1px,transparent 1px 11px);opacity:.65}
+.ruler::after{content:"";position:absolute;right:10px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--site-border) 12%,var(--site-border) 88%,transparent)}
+.ruler i{position:absolute;right:-2px;top:0;width:8px;height:8px;margin-top:-4px;border-radius:2px;background:var(--site-accent);transform:rotate(45deg);box-shadow:0 0 12px var(--site-accent);transition:top calc(60ms*var(--site-motion,1)) linear}
+
+/* ---------- Anchor axes ---------- */
+.axis-v,.axis-h{position:absolute;z-index:2;pointer-events:none;transition:opacity calc(320ms*var(--site-motion,1)) ease}
+.axis-v{left:var(--ax,78%);top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--site-accent) 42%,transparent) 16%,color-mix(in srgb,var(--site-accent) 42%,transparent) 86%,transparent)}
+.axis-h{top:var(--ay,52%);left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--site-accent) 26%,transparent) 26%,color-mix(in srgb,var(--site-accent) 34%,transparent) 96%,transparent)}
+.axis-v::before{content:"";position:absolute;left:-3.5px;top:calc(var(--ay,52%) - 3.5px);width:8px;height:8px;border:1px solid color-mix(in srgb,var(--site-accent) 62%,transparent);transform:rotate(45deg);transition:border-color calc(260ms*var(--site-motion,1)) ease}
+
+/* ---------- Hero ---------- */
+.hero{position:absolute;left:clamp(18px,5vw,72px);top:clamp(104px,15.5vh,150px);z-index:4;max-width:min(50vw,640px);will-change:opacity,transform;text-shadow:0 1px 18px rgba(10,5,20,.8)}
+.kicker{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--site-accent);text-transform:uppercase}
+.kicker::before{content:"";width:28px;height:1px;background:var(--site-accent)}
+.hero h1{margin-top:calc(14px*var(--site-space,1));font-weight:700;line-height:1.04;letter-spacing:.02em}
+.h1-main{display:block;font-size:calc(clamp(52px,7.3vw,114px)*var(--site-type,1));text-shadow:0 2px 34px rgba(10,5,20,.7)}
+.h1-sub{display:flex;align-items:center;gap:.3em;margin-top:.24em;font-size:calc(clamp(22px,2.9vw,42px)*var(--site-type,1));font-weight:400;letter-spacing:.14em;color:var(--site-fg)}
+.h1-sub::before{content:"";width:1.15em;height:1px;background:linear-gradient(90deg,var(--site-accent),transparent)}
+.h1-sub .no{font-size:1.24em;font-weight:700;line-height:.8;color:var(--site-accent);text-shadow:0 0 24px color-mix(in srgb,var(--site-accent) 55%,transparent)}
+.bio{margin-top:calc(16px*var(--site-space,1));font-size:calc(clamp(17px,1.5vw,22px)*var(--site-type,1));line-height:1.7;letter-spacing:.04em;color:#ecdfcd;text-wrap:balance}
+.who{display:flex;align-items:center;gap:12px;margin-top:calc(18px*var(--site-space,1))}
+.who img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid var(--site-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--site-accent) 14%,transparent);background:var(--site-surface)}
+.who b{font-size:20px;font-weight:700;letter-spacing:.1em}
+.who .hand{margin-left:8px;font-size:25px;color:var(--site-accent)}
+.hint{display:flex;align-items:center;gap:12px;margin-top:calc(24px*var(--site-space,1));font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--site-muted)}
+.hint-line{position:relative;width:46px;height:1px;background:linear-gradient(90deg,var(--site-accent),transparent)}
+.hint-line::after{content:"";position:absolute;left:0;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--site-accent);animation:slide 2.4s ease-in-out infinite}
+@keyframes slide{0%{left:0;opacity:0}25%{opacity:1}100%{left:100%;opacity:0}}
+
+/* ---------- Pinned composer ---------- */
+.anchor-w{position:absolute;right:clamp(24px,7vw,112px);top:50%;z-index:5;width:min(388px,34vw);pointer-events:none;transform:translateY(-50%)}
+.anchor{position:relative;will-change:transform}
+.ret{position:absolute;inset:-14px;pointer-events:none}
+.ret i{position:absolute;width:18px;height:18px;border:0 solid var(--site-accent);transition:border-color calc(260ms*var(--site-motion,1)) ease}
+.ret i:nth-child(1){left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}
+.ret i:nth-child(2){right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}
+.ret i:nth-child(3){left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}
+.ret i:nth-child(4){right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}
+.fid{position:absolute;left:50%;top:0;z-index:2;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--site-bg);border:1.5px solid var(--site-accent);box-shadow:0 0 0 3px rgba(12,6,23,.85),0 0 14px color-mix(in srgb,var(--site-accent) 70%,transparent);transition:border-color calc(260ms*var(--site-motion,1)) ease}
+.fid::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--site-accent);opacity:0;animation:ping 2.8s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.85}70%,100%{transform:scale(2);opacity:0}}
+.composer{position:relative;padding:calc(16px*var(--site-space,1)) calc(18px*var(--site-space,1)) calc(14px*var(--site-space,1));border-radius:var(--site-radius);border:1px solid color-mix(in srgb,var(--site-accent) 38%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--site-surface) 90%,transparent),color-mix(in srgb,#2b1547 84%,transparent));box-shadow:0 26px 60px -18px rgba(4,1,10,.88),0 0 0 1px rgba(7,3,14,.55),inset 0 1px 0 color-mix(in srgb,var(--site-accent) 24%,transparent);backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15)}
+.cmp-head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--site-muted)}
+.cmp-dot{width:6px;height:6px;border-radius:50%;background:var(--site-accent);box-shadow:0 0 8px var(--site-accent)}
+.cmp-badge{margin-left:auto;padding:2px 8px;border-radius:999px;border:1px solid var(--site-border);color:var(--site-accent);font-size:10px;letter-spacing:.14em}
+.cmp-text{margin:14px 0 14px;font-size:calc(clamp(19px,1.7vw,23px)*var(--site-type,1));font-weight:700;line-height:1.5;letter-spacing:.03em;color:var(--site-fg)}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:4px;vertical-align:-.16em;background:var(--site-accent);animation:blink 1.15s steps(1) infinite}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+.cmp-foot{display:flex;align-items:center;gap:8px}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--site-border);background:color-mix(in srgb,var(--site-bg) 55%,transparent);font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--site-muted);white-space:nowrap}
+.cmp-send{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--site-accent);color:var(--site-on-accent);box-shadow:0 0 20px color-mix(in srgb,var(--site-accent) 45%,transparent)}
+.cmp-send svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tag{position:absolute;left:2px;top:-42px;display:inline-flex;align-items:center;padding:4px 10px;border-radius:6px;border:1px solid var(--site-border);background:rgba(12,6,23,.74);font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--site-accent);white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:color calc(260ms*var(--site-motion,1)) ease,border-color calc(260ms*var(--site-motion,1)) ease}
+.unlocked .ret i{border-color:var(--rose)}
+.unlocked .fid{border-color:var(--rose);box-shadow:0 0 0 3px rgba(12,6,23,.85),0 0 14px var(--rose)}
+.unlocked .fid::after{animation:none;opacity:0}
+.unlocked .axis-v::before{border-color:var(--rose)}
+.unlocked .tag{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 42%,transparent)}
+.unlocked .hud-state{color:var(--rose)}
+.unlocked .hud-state i{background:var(--rose);box-shadow:0 0 10px var(--rose);animation:none}
+
+/* ---------- Chapter + controls ---------- */
+.chapter{position:absolute;left:clamp(18px,5vw,72px);bottom:30px;z-index:6;display:flex;align-items:flex-end;gap:16px;max-width:min(52vw,560px);pointer-events:none}
+.ch-idx{font-family:var(--hand);font-size:52px;line-height:.88;color:var(--site-accent);text-shadow:0 2px 18px rgba(12,6,23,.85)}
+.ch-title{font-size:calc(clamp(20px,2vw,27px)*var(--site-type,1));font-weight:700;line-height:1.3;letter-spacing:.06em;text-shadow:0 2px 16px rgba(12,6,23,.92)}
+.ch-text{margin-top:6px;max-width:44ch;font-size:16px;line-height:1.7;color:#d7cbe4;text-shadow:0 1px 12px rgba(12,6,23,.95)}
+.controls{position:absolute;right:clamp(18px,5vw,72px);bottom:32px;z-index:7;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px 14px;max-width:min(44vw,500px)}
+.lockbtn{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border-radius:999px;border:1px solid var(--site-accent);background:color-mix(in srgb,var(--site-accent) 94%,transparent);color:var(--site-on-accent);font-family:var(--site-font);font-size:16px;font-weight:700;letter-spacing:.08em;line-height:1.2;cursor:pointer;box-shadow:0 10px 30px -10px color-mix(in srgb,var(--site-accent) 60%,transparent);transition:background calc(180ms*var(--site-motion,1)) ease,color calc(180ms*var(--site-motion,1)) ease,transform calc(180ms*var(--site-motion,1)) ease,box-shadow calc(180ms*var(--site-motion,1)) ease}
+.lockbtn:hover{background:#ffe2a8;transform:translateY(-1px)}
+.lockbtn:active{transform:translateY(0)}
+.lockbtn .ico{width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
+.unlocked .lockbtn{background:transparent;color:var(--site-accent);box-shadow:none}
+.unlocked .lockbtn:hover{background:color-mix(in srgb,var(--site-accent) 16%,transparent)}
+.ctrl-note{max-width:29ch;font-family:var(--mono);font-size:11px;line-height:1.6;letter-spacing:.06em;color:var(--site-muted);text-align:right}
+
+/* ---------- Plates (evidence) ---------- */
+.plates{position:relative;z-index:10;background:linear-gradient(180deg,var(--site-bg),#0a0514 38%,var(--site-bg))}
+.plate{max-width:1180px;margin:0 auto;padding:calc(80px*var(--site-space,1)) clamp(18px,4vw,40px) 0;border-top:1px solid color-mix(in srgb,var(--site-accent) 13%,transparent)}
+.fig{display:inline-flex;align-items:center;gap:10px;margin-bottom:14px;font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--site-accent);text-transform:uppercase}
+.fig::before{content:"";width:28px;height:1px;background:var(--site-accent)}
+.plate h2{font-size:calc(clamp(34px,4.4vw,62px)*var(--site-type,1));font-weight:700;line-height:1.14;letter-spacing:.02em}
+.plate h2 span{display:block;margin-top:.34em;font-size:.42em;font-weight:400;letter-spacing:.14em;color:var(--site-muted)}
+.lede{max-width:60ch;margin-top:calc(20px*var(--site-space,1));font-size:18px;line-height:1.85;color:#d9cee6}
+.dossier{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,4vw,56px);margin-top:calc(34px*var(--site-space,1));padding:calc(34px*var(--site-space,1));overflow:hidden;background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius)}
+.dossier::before{content:"";position:absolute;left:0;top:0;width:72px;height:72px;background:linear-gradient(135deg,color-mix(in srgb,var(--site-accent) 24%,transparent),transparent 64%);pointer-events:none}
+.dossier::after{content:"";position:absolute;right:16px;top:16px;width:10px;height:10px;border-top:1.5px solid var(--site-accent);border-right:1.5px solid var(--site-accent);opacity:.6}
+.dos-left{min-width:0}
+.dos-no{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+.dos-no .hash{font-family:var(--hand);font-size:34px;line-height:1;color:var(--site-accent)}
+.dos-no b{font-family:var(--hand);font-size:66px;font-weight:700;line-height:.9;color:var(--site-accent)}
+.state{margin-left:auto;padding:5px 12px;border-radius:999px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;white-space:nowrap}
+.state.merged{background:var(--site-accent);color:var(--site-on-accent)}
+.state.closed{border:1px solid var(--rose);color:var(--rose)}
+.dos-left h3{margin-top:calc(12px*var(--site-space,1));font-size:calc(clamp(20px,2vw,26px)*var(--site-type,1));font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.dos-meta{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin-top:calc(22px*var(--site-space,1))}
+.dos-meta div{padding-top:9px;border-top:1px solid var(--site-border);min-width:0}
+.dos-meta dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--site-muted)}
+.dos-meta dd{margin:4px 0 0;font-family:var(--mono);font-size:13px;line-height:1.55;color:var(--site-fg);overflow-wrap:anywhere}
+.dos-right{display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
+.diffbar{display:flex;height:14px;overflow:hidden;border-radius:999px;border:1px solid var(--site-border);background:color-mix(in srgb,var(--site-bg) 60%,transparent)}
+.diffbar .add{background:linear-gradient(90deg,#f4c35e,#ffe1a1);flex:1 1 0}
+.diffbar .del{background:linear-gradient(90deg,#7b4aa0,#d07092);flex:1 1 0}
+.diff-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.diff-nums b{display:block;font-family:var(--mono);font-size:clamp(22px,2.3vw,32px);font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.diff-nums div:first-child b{color:var(--site-accent)}
+.diff-nums div:nth-child(2) b{color:#dd97b4}
+.diff-nums span{display:block;margin-top:4px;font-size:14.5px;color:var(--site-muted)}
+.diff-note{padding-left:12px;border-left:2px solid var(--site-accent);font-size:16px;line-height:1.75;color:#d9cee6}
+.ledger-row{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:18px 12px;margin:calc(30px*var(--site-space,1)) 0 0;padding:calc(22px*var(--site-space,1)) 0 0;border-top:1px solid var(--site-border)}
+.ledger-row li{min-width:0}
+.ledger-row b{display:inline-block;font-family:var(--mono);font-size:clamp(24px,2.4vw,34px);font-weight:600;line-height:1.1;color:var(--site-fg)}
+.ledger-row li.key b{color:var(--site-accent)}
+.ledger-row span{display:block;margin-top:6px;font-size:14.5px;line-height:1.5;color:var(--site-muted)}
+.log-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,36px);margin-top:calc(34px*var(--site-space,1))}
+.panel{min-width:0;padding:calc(28px*var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius)}
+.panel h3{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:calc(clamp(18px,1.6vw,22px)*var(--site-type,1));font-weight:700;letter-spacing:.06em}
+.panel h3::before{content:"";width:6px;height:6px;background:var(--site-accent);transform:rotate(45deg)}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:98px;padding-top:22px}
+.hr{position:relative;height:calc(7px + var(--v,0)*58px);border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--site-muted) 22%,transparent)}
+.hr.on{background:linear-gradient(180deg,#ffe2a6,var(--site-accent));box-shadow:0 0 16px color-mix(in srgb,var(--site-accent) 45%,transparent)}
+.hr.on::before{content:attr(data-h);position:absolute;left:50%;top:-19px;transform:translateX(-50%);font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--site-accent)}
+.hours-axis{position:relative;height:17px;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--site-muted)}
+.hours-axis span{position:absolute;top:0}
+.hours-axis span:not(:last-child){transform:translateX(-50%)}
+.hours-axis span:last-child{right:0}
+.clock-note{margin-top:18px;font-size:16.5px;line-height:1.8;color:#d9cee6}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--site-border)}
+.clist li:first-child{padding-top:2px;border-top:0}
+.ci{flex:none;padding-top:4px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--site-accent)}
+.clist time{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--site-muted)}
+.clist p{margin-top:3px;font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+.clist .scope{font-family:var(--mono);font-size:13px;font-style:normal;color:var(--site-accent)}
+.clist li.merge p{font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--site-muted);word-break:break-word}
+.commit-id{display:block;min-width:0;flex:1}
+.span{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:16px;border-top:1px dashed var(--site-border)}
+.span span{min-width:0}
+.span em{display:block;font-family:var(--mono);font-size:10.5px;font-style:normal;letter-spacing:.2em;color:var(--site-muted)}
+.span b{display:block;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--site-fg);white-space:nowrap}
+.span-line{position:relative;flex:1;min-width:20px;height:1px;background:linear-gradient(90deg,var(--site-accent),color-mix(in srgb,var(--site-accent) 25%,transparent))}
+.span-line::after{content:"";position:absolute;right:0;top:-2.5px;width:6px;height:6px;border-radius:50%;background:var(--site-accent)}
+.mini-ledger{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:16px 12px;margin:calc(28px*var(--site-space,1)) 0 0;padding:calc(22px*var(--site-space,1)) 0 0;border-top:1px solid var(--site-border)}
+.mini-ledger li{min-width:0}
+.mini-ledger b{display:block;font-family:var(--mono);font-size:clamp(21px,2vw,28px);font-weight:600;line-height:1.15;color:var(--site-fg)}
+.mini-ledger .c-add{color:var(--site-accent)}
+.mini-ledger .c-del{color:#dd97b4}
+.mini-ledger span{display:block;margin-top:5px;font-size:14.5px;color:var(--site-muted)}
+.trace-grid{display:grid;grid-template-columns:.95fr 1.05fr;align-items:start;gap:clamp(20px,3vw,36px);margin-top:calc(34px*var(--site-space,1))}
+.dirs{display:flex;flex-direction:column;gap:22px;min-width:0}
+.dir-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.dir-top b{min-width:0;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--site-fg);overflow-wrap:anywhere}
+.dir-top span{flex:none;font-family:var(--mono);font-size:14px;color:var(--site-accent)}
+.dir-bar{height:8px;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--site-muted) 16%,transparent)}
+.dir-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a55fb8,var(--site-accent));box-shadow:0 0 14px color-mix(in srgb,var(--site-accent) 35%,transparent)}
+.files{min-width:0}
+.flist-head{margin-bottom:10px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--site-muted)}
+.flist{list-style:none;margin:0;padding:0}
+.flist li{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--site-border)}
+.flist li:first-child{border-top:0}
+.fp{min-width:0;font-family:var(--mono);font-size:13px;line-height:1.65;color:#e6dbf0;overflow-wrap:anywhere}
+.fn{flex:none;padding:2px 8px;border:1px solid var(--site-border);border-radius:999px;font-family:var(--mono);font-size:11.5px;color:var(--site-accent);white-space:nowrap}
+.exts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ext{padding:5px 11px;border:1px solid var(--site-border);border-radius:999px;background:color-mix(in srgb,var(--site-bg) 50%,transparent);font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--site-muted)}
+.ext b{font-weight:600;color:var(--site-accent)}
+
+/* ---------- Creed + footer ---------- */
+.creed{position:relative;max-width:1180px;margin:0 auto;padding:calc(92px*var(--site-space,1)) clamp(18px,4vw,40px) calc(70px*var(--site-space,1));text-align:center;border-top:1px solid color-mix(in srgb,var(--site-accent) 13%,transparent)}
+.creed-hor{width:min(760px,100%);height:auto;margin:0 auto calc(26px*var(--site-space,1));opacity:.92}
+.creed .fig{justify-content:center}
+.creed .fig::after{content:"";width:28px;height:1px;background:var(--site-accent)}
+.creed h2{font-size:calc(clamp(30px,4.9vw,68px)*var(--site-type,1));font-weight:700;line-height:1.38;letter-spacing:.04em;text-shadow:0 2px 44px rgba(107,58,134,.55)}
+.creed h2 span{display:block}
+.creed h2 span:first-child::before{content:"「";color:var(--site-accent)}
+.creed h2 span:last-child::after{content:"」";color:var(--site-accent)}
+.creed-sign{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin-top:calc(22px*var(--site-space,1))}
+.creed-sign .hand{font-size:42px;line-height:1;color:var(--site-accent)}
+.creed-sign span{font-size:18px;letter-spacing:.22em;color:var(--site-muted)}
+.creed-card{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px 20px;margin-top:calc(30px*var(--site-space,1));padding:calc(16px*var(--site-space,1)) calc(24px*var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);text-align:left}
+.creed-card img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--site-accent);background:var(--site-bg)}
+.cc-name{display:block;margin-bottom:4px;font-size:18px;font-weight:700;letter-spacing:.08em}
+.cc-name em{margin-left:8px;font-family:var(--mono);font-size:12px;font-style:normal;font-weight:400;letter-spacing:.08em;color:var(--site-accent)}
+.cc-facts{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:15px;color:var(--site-muted)}
+.cc-facts b{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--site-fg)}
+.gh-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1px solid var(--site-accent);border-radius:999px;color:var(--site-accent);text-decoration:none;font-family:var(--mono);font-size:13px;letter-spacing:.06em;white-space:nowrap;transition:background calc(180ms*var(--site-motion,1)) ease,color calc(180ms*var(--site-motion,1)) ease}
+.gh-btn:hover{background:var(--site-accent);color:var(--site-on-accent)}
+.foot{max-width:1180px;margin:0 auto;padding:calc(26px*var(--site-space,1)) clamp(18px,4vw,40px) calc(44px*var(--site-space,1));border-top:1px solid var(--site-border)}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+.foot a{color:var(--site-fg);text-decoration:none;font-size:16px;border-bottom:1px solid transparent;transition:color calc(180ms*var(--site-motion,1)) ease,border-color calc(180ms*var(--site-motion,1)) ease}
+.foot a:hover{color:var(--site-accent);border-color:var(--site-accent)}
+.foot .hand{font-size:22px;color:var(--site-accent)}
+.scope{margin-top:16px;font-family:var(--mono);font-size:12.5px;line-height:1.8;letter-spacing:.02em;color:var(--site-muted)}
+
+/* ---------- Veil (loading / error) ---------- */
+.veil{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:radial-gradient(80% 60% at 50% 42%,#1d0f35,var(--site-bg) 72%);transition:opacity calc(520ms*var(--site-motion,1)) ease,visibility calc(520ms*var(--site-motion,1)) ease}
+body.ready .veil{opacity:0;visibility:hidden;pointer-events:none}
+.veil-box{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:440px;text-align:center}
+.veil-ret{width:96px;height:96px;overflow:visible;animation:spin 16s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.veil-brand{margin-top:4px;font-size:34px;line-height:1;color:var(--site-accent)}
+.veil-txt{font-size:17px;letter-spacing:.12em;color:var(--site-fg)}
+.veil-bar{width:180px;height:2px;overflow:hidden;border-radius:2px;background:color-mix(in srgb,var(--site-muted) 22%,transparent)}
+.veil-bar i{display:block;width:40%;height:100%;background:var(--site-accent);animation:sweep 1.3s ease-in-out infinite}
+@keyframes sweep{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+.veil-err{display:flex;flex-direction:column;align-items:center;gap:12px}
+.veil-err[hidden]{display:none}
+.veil-msg{font-size:17px;line-height:1.7;color:var(--site-fg);overflow-wrap:anywhere}
+.veil-hint{font-size:14.5px;line-height:1.7;color:var(--site-muted)}
+.veil-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px}
+.btn-gold,.btn-ghost{display:inline-flex;align-items:center;padding:9px 18px;border-radius:999px;font-family:var(--site-font);font-size:16px;line-height:1.3;text-decoration:none;cursor:pointer;transition:background calc(180ms*var(--site-motion,1)) ease,color calc(180ms*var(--site-motion,1)) ease}
+.btn-gold{border:1px solid var(--site-accent);background:var(--site-accent);color:var(--site-on-accent);font-weight:700}
+.btn-gold:hover{background:#ffe2a8}
+.btn-ghost{border:1px solid var(--site-border);background:transparent;color:var(--site-fg)}
+.btn-ghost:hover{border-color:var(--site-accent);color:var(--site-accent)}
+
+/* ---------- Reveal + responsive ---------- */
+.rv{opacity:0;transform:translateY(20px);transition:opacity calc(760ms*var(--site-motion,1)) cubic-bezier(.2,.7,.2,1),transform calc(760ms*var(--site-motion,1)) cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (max-width:1020px){
+  .dossier,.log-grid,.trace-grid{grid-template-columns:1fr}
+  .ledger-row,.mini-ledger{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:760px){
+  .hud{height:52px}
+  .hud-tag span:not(.hand),.hud-tag i{display:none}
+  .hud-state{font-size:10px;letter-spacing:.12em}
+  .telemetry{top:62px;left:16px;right:44px;gap:4px 14px;font-size:10px;letter-spacing:.1em}
+  .telemetry .t-view,.telemetry .t-ptr{display:none}
+  .ruler{right:8px;top:30%;bottom:33%;opacity:.6}
+  .hero{left:18px;right:18px;top:94px;max-width:none}
+  .kicker{font-size:10px;letter-spacing:.2em}
+  .h1-main{font-size:calc(clamp(44px,12vw,64px)*var(--site-type,1))}
+  .h1-sub{font-size:calc(clamp(20px,5.8vw,28px)*var(--site-type,1))}
+  .bio{font-size:17px;line-height:1.65}
+  .who{margin-top:14px}
+  .who img{width:38px;height:38px}
+  .who b{font-size:18px}
+  .who .hand{font-size:21px}
+  .hint{display:none}
+  .axis-h{display:none}
+  .axis-v{opacity:.5}
+  .anchor-w{left:50%;right:auto;top:auto;bottom:126px;width:min(336px,86vw);transform:translateX(-50%)}
+  .composer{padding:13px 15px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .cmp-head{font-size:9.5px;letter-spacing:.13em}
+  .cmp-text{margin:10px 0 12px;font-size:19px}
+  .chip{padding:3px 8px;font-size:10px}
+  .cmp-send{width:30px;height:30px}
+  .cmp-send svg{width:15px;height:15px}
+  .tag{top:-37px;left:4px;font-size:9.5px;padding:3px 8px}
+  .chapter{left:16px;right:16px;bottom:64px;max-width:none;align-items:center;gap:10px}
+  .ch-idx{font-size:30px}
+  .ch-title{font-size:17px}
+  .ch-text{display:none}
+  .controls{left:16px;right:16px;bottom:14px;max-width:none;justify-content:flex-start}
+  .ctrl-note{display:none}
+  .lockbtn{padding:9px 15px;font-size:15px}
+  .plate{padding:calc(58px*var(--site-space,1)) 18px 0}
+  .plate h2{font-size:calc(clamp(30px,8.6vw,44px)*var(--site-type,1))}
+  .lede{font-size:17px;line-height:1.8}
+  .dossier{gap:22px;margin-top:calc(26px*var(--site-space,1));padding:calc(22px*var(--site-space,1)) 18px}
+  .dos-no b{font-size:54px}
+  .dos-meta{grid-template-columns:1fr;gap:12px}
+  .diff-nums b{font-size:23px}
+  .diff-nums span{font-size:13.5px}
+  .ledger-row,.mini-ledger{gap:16px 10px}
+  .ledger-row span,.mini-ledger span{font-size:13.5px}
+  .panel{padding:calc(20px*var(--site-space,1)) 16px}
+  .hours{height:86px}
+  .hr{height:calc(6px + var(--v,0)*50px)}
+  .hr.on::before{display:none}
+  .hours-axis{font-size:9.5px}
+  .clist p{font-size:16px}
+  .span{flex-wrap:wrap}
+  .fp{font-size:12px}
+  .creed{padding:calc(64px*var(--site-space,1)) 18px calc(48px*var(--site-space,1))}
+  .creed h2{font-size:calc(clamp(26px,7.6vw,38px)*var(--site-type,1));letter-spacing:.02em}
+  .creed-sign .hand{font-size:34px}
+  .creed-card{width:100%;padding:18px 16px;gap:12px}
+  .cc-facts{justify-content:center;font-size:14.5px}
+  .foot{padding:24px 18px 36px}
+  .scope{font-size:12px}
+}
+@media (max-width:380px){
+  .h1-main{font-size:44px}
+  .hero{top:90px}
+  .anchor-w{bottom:120px}
+  .chapter{bottom:62px}
+}
+@media (prefers-reduced-motion:reduce){
+  :root{--site-motion:.001}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" style="position:absolute;left:-9999px;top:0;z-index:200;padding:10px 16px;background:var(--site-accent);color:var(--site-on-accent)" onfocus="this.style.left='12px';this.style.top='10px'" onblur="this.style.left='-9999px'">跳至正文</a>
+<noscript><style>.veil{display:none}.stage{height:100svh}</style><p class="noscript">本页需要启用 JavaScript 才能载入 says693 的数据并驱动视差锚点实验。</p></noscript>
+
+<div class="veil" id="veil" role="status" aria-live="polite" aria-label="正在载入">
+  <div class="veil-box">
+    <div id="veilLoad" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+      <svg class="veil-ret" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="46" fill="none" stroke="var(--site-accent)" stroke-opacity=".32" stroke-width="1"/>
+        <circle cx="60" cy="60" r="35" fill="none" stroke="var(--site-accent)" stroke-width="1.5" stroke-dasharray="3 7"/>
+        <circle cx="60" cy="60" r="5" fill="var(--site-accent)"/>
+        <path d="M60 4v26M60 90v26M4 60h26M90 60h26" stroke="var(--site-accent)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <p class="veil-brand hand">says693</p>
+      <p class="veil-txt" id="veilTxt">正在校准视口锚点…</p>
+      <div class="veil-bar" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="veil-err" id="veilErr" hidden>
+      <p class="veil-brand hand" aria-hidden="true">says693</p>
+      <p class="veil-msg" id="veilMsg"></p>
+      <p class="veil-hint">请从站点根目录（public/）以静态服务器打开本页；数据文件位于 assets/data/says693.json。</p>
+      <div class="veil-acts">
+        <button type="button" class="btn-gold" id="retryBtn">重新加载</button>
+        <a class="btn-ghost" href="../index.html">返回贡献者合影</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header class="hud">
+  <a class="back" href="../index.html" aria-label="返回贡献者合影（万星同行）"><span class="ar" aria-hidden="true">←</span><span>返回合影</span></a>
+  <p class="hud-tag" aria-hidden="true"><span>万星同行</span><i></i><span>同行者档案</span><i></i><span class="hand">says693</span></p>
+  <p class="hud-state" id="hudState"><i aria-hidden="true"></i><span id="hudTxt">ANCHORED</span></p>
+</header>
+
+<main id="main">
+  <section class="stage" id="stage" aria-label="视差锚点实验台：世界偏移，输入卡固定在视口锚点">
+    <div class="viewport" id="viewport">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <span class="axis-v" aria-hidden="true"></span>
+      <span class="axis-h" aria-hidden="true"></span>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <div class="telemetry" aria-hidden="true">
+        <span class="t-view">VIEW <b id="tView">—</b></span>
+        <span>SCROLL <b id="tScroll">0.00</b></span>
+        <span class="t-ptr">PTR <b id="tPtr">+0.00 −0.00</b></span>
+        <span>Δ ANCHOR <b id="tDelta">0.0px</b></span>
+      </div>
+      <div class="ruler" aria-hidden="true"><i id="rulerMark"></i></div>
+
+      <div class="hero" id="hero">
+        <p class="kicker">同行者档案 · 693 / 10K 万星同行</p>
+        <h1><span class="h1-main">视差锚点</span><span class="h1-sub">入世<span class="no">不</span>入俗</span></h1>
+        <p class="bio" id="heroBio">祝永入世而不入俗，愿永幻想而亦理性</p>
+        <p class="who">
+          <img id="avatarA" alt="" width="46" height="46" decoding="async">
+          <span><b id="nameA">陆玖叁</b><em class="hand" id="loginA">says693</em></span>
+        </p>
+        <p class="hint">向下滚动 · 世界偏移，输入卡留在原处<span class="hint-line" aria-hidden="true"></span></p>
+      </div>
+
+      <div class="anchor-w" id="anchorW">
+        <div class="anchor" id="anchor">
+          <div class="ret" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="fid"></span></div>
+          <article class="composer" aria-label="模拟输入卡：fixed 浮层保持在视口锚点">
+            <div class="cmp-head"><span class="cmp-dot" aria-hidden="true"></span><span>输入卡 · COMPOSER</span><span class="cmp-badge">fixed</span></div>
+            <p class="cmp-text">世界可以偏移，<br>落笔的位置不能。<i class="caret" aria-hidden="true"></i></p>
+            <div class="cmp-foot">
+              <span class="chip">视差层 ×3</span><span class="chip">视口锚点</span>
+              <span class="cmp-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+            </div>
+          </article>
+          <span class="tag" id="anchorTag">A·01 · 锚定</span>
+        </div>
+      </div>
+
+      <div class="chapter" aria-live="polite">
+        <span class="ch-idx" id="chIdx">01</span>
+        <div>
+          <p class="ch-title" id="chTitle">世界开始偏移</p>
+          <p class="ch-text" id="chText">远景、中景、近景以不同倍率滑动——指针与滚动，都是视差的输入。</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="lockbtn" id="lockBtn" aria-pressed="true"><span class="ico" aria-hidden="true"></span><span id="lockTxt">松开锚点</span></button>
+        <span class="ctrl-note" id="lockNote">锚定中 · 固定于视口坐标，不随视差移动</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="plates">
+    <section class="plate" id="pr" aria-labelledby="prH">
+      <header class="plate-head rv">
+        <p class="fig">FIG. 01 · 合并卷宗</p>
+        <h2 id="prH">一纸合并<span>把输入卡钉回视口</span></h2>
+        <p class="lede">唯一一次 PR，也是唯一一次合入。它只做一件事：让输入卡在视差里站住——世界怎么漂，落笔的锚点不漂。</p>
+      </header>
+      <div class="dossier rv">
+        <div class="dos-left">
+          <div class="dos-no"><span class="hash" aria-hidden="true">#</span><b id="prNum">—</b><span class="state merged" id="prState">已合入</span></div>
+          <h3 id="prTitle">—</h3>
+          <dl class="dos-meta">
+            <div><dt>提交于</dt><dd id="prCreated">—</dd></div>
+            <div><dt>合入于</dt><dd id="prMerged">—</dd></div>
+            <div><dt>历时</dt><dd id="prDur">—</dd></div>
+            <div><dt>GitHub 周统计</dt><dd id="prVerdict">—</dd></div>
+          </dl>
+        </div>
+        <div class="dos-right">
+          <div class="diffbar" id="diffBar" role="img" aria-label="新增与删除行数比例"><i class="add" id="diffAdd"></i><i class="del" id="diffDel"></i></div>
+          <div class="diff-nums">
+            <div><b id="prAdd">—</b><span>新增行 +</span></div>
+            <div><b id="prDel">—</b><span>删除行 −</span></div>
+            <div><b id="prFiles">—</b><span>改动文件</span></div>
+          </div>
+          <p class="diff-note" id="diffNote">—</p>
+        </div>
+      </div>
+      <ul class="ledger-row rv" aria-label="贡献账本">
+        <li><b id="lgAuth">—</b><span>发起 PR</span></li>
+        <li class="key"><b id="lgMerged">—</b><span>已合入</span></li>
+        <li><b id="lgClosed">—</b><span>未合入 CLOSED</span></li>
+        <li><b id="lgReviews">—</b><span>评审过的 PR</span></li>
+        <li><b id="lgMerges">—</b><span>合入他人 PR</span></li>
+        <li><b id="lgIssues">—</b><span>发起 issue</span></li>
+      </ul>
+    </section>
+
+    <section class="plate" id="log" aria-labelledby="logH">
+      <header class="plate-head rv">
+        <p class="fig">FIG. 02 · 两日节律</p>
+        <h2 id="logH">两日，四笔<span>午后落笔，深夜收尾</span></h2>
+        <p class="lede">本地 git 记下 4 次提交、2 个活跃日；GitHub 周统计口径为 2 次提交、+352 / −51。两种口径，同一段短促的专注。</p>
+      </header>
+      <div class="log-grid">
+        <div class="panel rv">
+          <h3>落在哪个时辰</h3>
+          <div class="hours" id="hours" role="img" aria-label="24 小时提交分布"></div>
+          <div class="hours-axis" aria-hidden="true"><span style="left:2%">00</span><span style="left:27%">06</span><span style="left:52%">12</span><span style="left:77%">18</span><span>23</span></div>
+          <p class="clock-note" id="hoursNote">—</p>
+        </div>
+        <div class="panel rv">
+          <h3>四笔提交</h3>
+          <ol class="clist" id="clist"></ol>
+          <div class="span" aria-label="提交区间">
+            <span><em>首笔</em><b id="cFirst">—</b></span><i class="span-line" aria-hidden="true"></i><span><em>末笔</em><b id="cLast">—</b></span>
+          </div>
+        </div>
+      </div>
+      <ul class="mini-ledger rv" aria-label="提交统计对照">
+        <li><b id="ghCommits">—</b><span>GitHub 提交</span></li>
+        <li><b class="c-add" id="ghAdd">—</b><span>新增行</span></li>
+        <li><b class="c-del" id="ghDel">—</b><span>删除行</span></li>
+        <li><b id="gitCommits">—</b><span>本地 git 提交</span></li>
+        <li><b id="activeDays">—</b><span>活跃日</span></li>
+        <li><b id="ghContrib">—</b><span>GitHub 贡献</span></li>
+      </ul>
+    </section>
+
+    <section class="plate" id="trace" aria-labelledby="trH">
+      <header class="plate-head rv">
+        <p class="fig">FIG. 03 · 落笔指纹</p>
+        <h2 id="trH">一次修复，三处落笔<span>目录与文件指纹</span></h2>
+        <p class="lede">文档写清接口，parallax 包改实现，test 守住回归——三个目录各被提交触及，像三条锚链拴住同一个结论。</p>
+      </header>
+      <div class="trace-grid">
+        <div class="panel rv">
+          <h3>目录 · 提交触及次数</h3>
+          <div class="dirs" id="dirs"></div>
+        </div>
+        <div class="panel rv">
+          <h3>反复改动的文件</h3>
+          <p class="flist-head">TOP FILES · 被提交改动次数</p>
+          <ol class="flist" id="flist"></ol>
+          <div class="exts" id="exts" aria-label="按后缀的改动次数"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="creed" id="creed" aria-labelledby="creedH">
+      <svg class="creed-hor rv" viewBox="0 0 900 150" aria-hidden="true">
+        <defs>
+          <linearGradient id="hl" x1="0" x2="1"><stop offset="0" stop-color="#f4c35e" stop-opacity="0"/><stop offset=".5" stop-color="#f4c35e" stop-opacity=".85"/><stop offset="1" stop-color="#f4c35e" stop-opacity="0"/></linearGradient>
+          <radialGradient id="hg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4c35e" stop-opacity=".5"/><stop offset="1" stop-color="#f4c35e" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="450" cy="92" r="58" fill="url(#hg)"/>
+        <line x1="0" y1="92" x2="900" y2="92" stroke="url(#hl)" stroke-width="1.2"/>
+        <path d="M0 92C70 78 130 66 200 82S340 98 450 92" fill="none" stroke="#9a6cba" stroke-opacity=".7" stroke-width="1.4"/>
+        <path d="M450 92C560 86 640 68 720 84S840 96 900 92" fill="none" stroke="#9a6cba" stroke-opacity=".7" stroke-width="1.4"/>
+        <path d="M450 20v50" stroke="#f4c35e" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <circle cx="450" cy="92" r="27" fill="none" stroke="#f4c35e" stroke-opacity=".45" stroke-width="1"/>
+        <circle cx="450" cy="92" r="5" fill="#f4c35e"/>
+        <path d="M40 116h210M650 116h210" stroke="#f4c35e" stroke-opacity=".28" stroke-width="1" stroke-dasharray="1 8"/>
+      </svg>
+      <p class="fig rv">FIG. 04 · 落款</p>
+      <h2 id="creedH" class="rv"><span>祝永入世而不入俗，</span><span>愿永幻想而亦理性</span></h2>
+      <p class="creed-sign rv"><span class="hand">says693</span><span id="creedName">陆玖叁</span></p>
+      <div class="creed-card rv">
+        <img id="avatarB" alt="" width="56" height="56" decoding="async">
+        <span>
+          <span class="cc-name" id="ccName">陆玖叁<em id="ccLogin">says693</em></span>
+          <span class="cc-facts"><span>加入 GitHub <b id="pJoin">—</b></span><span>公开仓库 <b id="pRepos">—</b></span><span>关注者 <b id="pFollowers">—</b></span></span>
+        </span>
+        <a class="gh-btn gh-link" href="https://github.com/says693" target="_blank" rel="noopener" id="ghLink">github.com/says693 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-row">
+    <a href="../index.html">← 返回贡献者合影 · 万星同行</a>
+    <a class="hand gh-link" href="https://github.com/says693" target="_blank" rel="noopener" id="ghLink2">says693 ↗</a>
+  </div>
+  <p class="scope" id="scope">数据口径：GitHub Contributors / PR / 本地 git 快照 2026-12-16。页内所有数字均取自该快照（assets/data/says693.json）或其简单求和与占比，未作改写；PR 状态按实际显示为已合入或未合入（CLOSED）。</p>
+</footer>
+
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const TAU = Math.PI * 2;
+const nf = new Intl.NumberFormat('en-US');
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const signed = (n, d = 1) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(d);
+const fmtUTC = iso => { const t = new Date(iso); return isNaN(t) ? '—' : `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())} UTC`; };
+const durText = (a, b) => { let m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return `${d} 天 ${h} 小时 ${m % 60} 分`; };
+
+/* ---------- reduced motion ---------- */
+const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
+let reduceOn = reduceMq.matches;
+if (reduceMq.addEventListener) reduceMq.addEventListener('change', e => { reduceOn = e.matches; kick(); });
+
+/* ---------- refs ---------- */
+const stage = $('#stage'), vp = $('#viewport'), cv = $('#scene'), ctx = cv.getContext('2d');
+const hero = $('#hero'), anchorW = $('#anchorW'), anchorEl = $('#anchor'), anchorTag = $('#anchorTag');
+const lockBtn = $('#lockBtn'), lockTxt = $('#lockTxt'), lockNote = $('#lockNote'), hudTxt = $('#hudTxt');
+const elRuler = $('#rulerMark'), tView = $('#tView'), tScroll = $('#tScroll'), tPtr = $('#tPtr'), tDelta = $('#tDelta');
+const elChIdx = $('#chIdx'), elChTitle = $('#chTitle'), elChText = $('#chText');
+const CH = [
+  { t: '世界开始偏移', d: '远景、中景、近景以不同倍率滑动——指针与滚动，都是视差的输入。' },
+  { t: '输入卡留在原处', d: 'fixed 浮层不参与视差：视口坐标一经落定，世界怎么动，它都停在原处。' },
+  { t: '锚点成立', d: '一次修复把这条约束写进实现与测试：世界可以漂，落笔的锚点不能漂。' }
+];
+
+/* ---------- scene state ---------- */
+let W = 1, H = 1, dpr = 1, hy = 1, sunX = 1, sunR = 1, mobile = false, roomX = 60, roomY = 30;
+let p = 0, pT = 0, mx = 0, my = 0, mxT = 0, myT = 0;
+let lock = true, dx = 0, dy = 0, dTX = 0, dTY = 0;
+let ax = 0, ay = 0, chCur = -1, inView = true, rafId = 0, lastTs = 0;
+const rnd = (seed => () => (seed = seed * 16807 % 2147483647) / 2147483647)(20261107);
+const STARS = Array.from({ length: 84 }, () => ({ x: rnd(), y: rnd(), r: .5 + rnd() * 1.3, ph: rnd() * TAU, sp: .6 + rnd() * 1.8 }));
+const MOTES = Array.from({ length: 22 }, () => ({ x: rnd(), y: rnd(), r: .8 + rnd() * 1.6, ph: rnd() * TAU, sp: 5 + rnd() * 12 }));
+const PANES_D = [
+  { x: .785, y: .12, w: .16, h: .125, f: .20, l: 'LAYER 01', sky: 1 }, { x: .545, y: .105, w: .125, h: .10, f: .46, l: 'LAYER 02', sky: 1 },
+  { x: .755, y: .775, w: .19, h: .135, f: .88, l: 'LAYER 03' }, { x: .295, y: .83, w: .155, h: .10, f: .64, l: 'LAYER 04' }
+];
+const PANES_M = [
+  { x: .58, y: .135, w: .36, h: .075, f: .20, l: 'LAYER 01', sky: 1 }, { x: .06, y: .735, w: .40, h: .075, f: .88, l: 'LAYER 03' }
+];
+const LAYERS = [
+  { f: .20, base: .055, amp: .078, col: '#743a80', rim: 'rgba(255,208,140,.50)', seed: 1.3, w: .0046 },
+  { f: .50, base: .024, amp: .062, col: '#45195f', rim: 'rgba(255,200,130,.38)', seed: 4.1, w: .0038 },
+  { f: .90, base: .000, amp: .050, col: '#210f3c', rim: 'rgba(255,196,128,.30)', seed: 7.7, w: .0031 }
+];
+function shiftX(f) { return -(mx * 58 + (p - .5) * 210) * f; }
+function shiftY(f) { return (p * 36 - 18) * f - my * 22 * f; }
+function ridgeN(wx, s) {
+  return clamp(.5 + .34 * Math.sin(wx * s.w + s.seed * 1.9) + .16 * Math.sin(wx * s.w * 2.3 + s.seed * 3.1) + .07 * Math.sin(wx * s.w * 5.1 + s.seed * 5.3), 0, 1);
+}
+const panes = () => mobile ? PANES_M : PANES_D;
+
+function readScroll() {
+  const span = Math.max(1, stage.offsetHeight - vp.offsetHeight);
+  pT = clamp(-stage.getBoundingClientRect().top / span, 0, 1);
+}
+function layoutAxes() {
+  const vr = vp.getBoundingClientRect(), ar = anchorW.getBoundingClientRect();
+  ax = clamp(ar.left - vr.left + ar.width / 2, 0, W);
+  ay = clamp(ar.top - vr.top - 14, 0, H);
+  vp.style.setProperty('--ax', ax.toFixed(1) + 'px');
+  vp.style.setProperty('--ay', ay.toFixed(1) + 'px');
+}
+function resize() {
+  const r = vp.getBoundingClientRect();
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mobile = W < 760;
+  hy = H * (mobile ? .63 : .70);
+  sunX = W * (mobile ? .5 : .715);
+  sunR = Math.min(W, H) * (mobile ? .19 : .175);
+  roomX = mobile ? Math.min(20, W * .032) : Math.max(26, W * .07 - 22);
+  roomY = mobile ? 20 : 38;
+  tView.textContent = Math.round(W) + '×' + Math.round(H);
+  layoutAxes();
+  readScroll();
+  kick();
+}
+
+/* ---------- canvas painters ---------- */
+function drawPane(pn) {
+  const x = pn.x * W + shiftX(pn.f), y = pn.y * H + shiftY(pn.f) * 1.4, w = pn.w * W, h = pn.h * H, k = clamp(w / 190, .6, 1.4);
+  ctx.save();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 10 * k); else ctx.rect(x, y, w, h);
+  ctx.fillStyle = 'rgba(20,10,40,.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,150,.30)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,214,150,.42)';
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + 13 * k + i * 9 * k, y + 13 * k, 2.2 * k, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(255,214,150,.22)';
+  ctx.beginPath(); ctx.moveTo(x + 10 * k, y + 25 * k); ctx.lineTo(x + w - 10 * k, y + 25 * k); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 12 * k, y + 38 * k); ctx.lineTo(x + w * .62, y + 38 * k);
+  ctx.moveTo(x + 12 * k, y + 49 * k); ctx.lineTo(x + w * .44, y + 49 * k);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,222,166,.52)';
+  ctx.font = `600 ${Math.max(9, 9.5 * k).toFixed(1)}px Consolas, monospace`;
+  ctx.fillText(pn.l, x + 12 * k, y + h - 9 * k);
+  ctx.restore();
+}
+function drawRidge(L) {
+  const ox = shiftX(L.f), oy = shiftY(L.f), base = L.base * H, amp = L.amp * H, step = mobile ? 14 : 20;
+  const rimG = ctx.createLinearGradient(0, 0, W, 0);
+  rimG.addColorStop(0, 'rgba(255,208,140,0)'); rimG.addColorStop(.5, L.rim); rimG.addColorStop(1, 'rgba(255,208,140,0)');
+  const top = [];
+  for (let x = -step; x <= W + step; x += step) top.push([x, hy + oy - (base + amp * ridgeN(x - ox + L.seed * 900, L))]);
+  ctx.beginPath(); ctx.moveTo(-step, hy + 8);
+  for (const [x, y] of top) ctx.lineTo(x, y);
+  ctx.lineTo(W + step, hy + 8); ctx.closePath();
+  ctx.globalAlpha = .94; ctx.fillStyle = L.col; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]);
+  for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+  ctx.strokeStyle = rimG; ctx.lineWidth = 1.4; ctx.stroke();
+}
+function draw(t) {
+  ctx.clearRect(0, 0, W, H);
+  let g = ctx.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, '#060310'); g.addColorStop(.34, '#150a2b'); g.addColorStop(.62, '#33144f'); g.addColorStop(.84, '#652a63'); g.addColorStop(1, '#b85a45');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hy + 1);
+  const sx0 = shiftX(.1) * .5;
+  for (const s of STARS) {
+    const x = s.x * W + sx0, y = s.y * hy * .9 + 12;
+    const a = (reduceOn ? .55 : .34 + .42 * (.5 + .5 * Math.sin(t * s.sp + s.ph))) * (y > hy * .72 ? .35 : 1);
+    if (a < .05) continue;
+    ctx.fillStyle = `rgba(255,232,196,${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, s.r, 0, TAU); ctx.fill();
+  }
+  const sx = sunX + shiftX(.16), sy = hy - sunR * (.52 + .86 * p) + shiftY(.16) * .35;
+  g = ctx.createRadialGradient(sx, sy, sunR * .2, sx, sy, sunR * 3.4);
+  g.addColorStop(0, 'rgba(255,192,112,.46)'); g.addColorStop(.42, 'rgba(233,124,92,.17)'); g.addColorStop(1, 'rgba(233,124,92,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hy + 1);
+  g = ctx.createLinearGradient(0, sy - sunR, 0, sy + sunR);
+  g.addColorStop(0, '#ffe9b0'); g.addColorStop(.55, '#f6bd63'); g.addColorStop(1, '#d97a4c');
+  ctx.beginPath(); ctx.arc(sx, sy, sunR, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.translate(sx, sy); ctx.lineCap = 'round';
+  const rot = reduceOn ? .4 : t * .035;
+  ctx.strokeStyle = 'rgba(255,226,166,.42)'; ctx.lineWidth = 1;
+  ctx.setLineDash([2, 8]); ctx.beginPath(); ctx.arc(0, 0, sunR * 1.28, rot, rot + TAU); ctx.stroke();
+  ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,226,166,.26)';
+  ctx.beginPath(); ctx.arc(0, 0, sunR * 1.62, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 24; i++) {
+    const a = rot * .6 + i * TAU / 24, r1 = sunR * 1.62, r2 = r1 + (i % 6 === 0 ? 9 : 5);
+    ctx.globalAlpha = i % 6 === 0 ? .55 : .3;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.stroke();
+  }
+  ctx.restore();
+  g = ctx.createLinearGradient(0, hy - H * .13, 0, hy + 6);
+  g.addColorStop(0, 'rgba(255,170,110,0)'); g.addColorStop(.78, 'rgba(255,178,110,.20)'); g.addColorStop(1, 'rgba(255,208,144,.34)');
+  ctx.fillStyle = g; ctx.fillRect(0, hy - H * .13, W, H * .13 + 6);
+  for (const pn of panes()) if (pn.sky) drawPane(pn);
+  for (const L of LAYERS) drawRidge(L);
+  g = ctx.createLinearGradient(0, hy, 0, H);
+  g.addColorStop(0, '#2c1247'); g.addColorStop(.32, '#180b2e'); g.addColorStop(1, '#090414');
+  ctx.fillStyle = g; ctx.fillRect(0, hy, W, H - hy);
+  ctx.save(); ctx.lineWidth = 1;
+  for (let k = 1; k <= 7; k++) {
+    const y = hy + Math.pow(k / 7, 1.7) * (H - hy);
+    ctx.strokeStyle = `rgba(244,195,94,${(0.05 + 0.05 * k / 7).toFixed(3)})`;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  const vx = sunX + shiftX(.2) * .5, gx = shiftX(.95);
+  for (let i = -5; i <= 5; i++) {
+    const xb = vx + i * W * .15 + gx;
+    ctx.strokeStyle = 'rgba(244,195,94,.085)';
+    ctx.beginPath(); ctx.moveTo(vx + (xb - vx) * .06, hy); ctx.lineTo(xb, H); ctx.stroke();
+  }
+  for (let k = 0; k < 16; k++) {
+    const f = k / 15, y = hy + 4 + Math.pow(f, 1.55) * (H - hy);
+    const wob = reduceOn ? .7 : (.55 + .45 * Math.sin(t * 1.7 + k * 1.3 + p * 5));
+    const w = sunR * (.22 + f * 1.05) * wob;
+    ctx.fillStyle = `rgba(255,206,132,${(0.36 * (1 - f * .72)).toFixed(3)})`;
+    ctx.fillRect(sx - w / 2 + (reduceOn ? 0 : Math.sin(t * .8 + k * 1.1) * 5), y, w, 1.5 + f * 1.6);
+  }
+  g = ctx.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'rgba(244,195,94,0)'); g.addColorStop(.5, 'rgba(255,220,160,.55)'); g.addColorStop(1, 'rgba(244,195,94,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, hy - .5, W, 1.2);
+  ctx.restore();
+  for (const pn of panes()) if (!pn.sky) drawPane(pn);
+  for (const m of MOTES) {
+    const x = ((m.x * W + shiftX(1.15) * .6 + (reduceOn ? 0 : Math.sin(t * .3 + m.ph) * 16)) % W + W) % W;
+    const y = ((m.y * H - (reduceOn ? 0 : t * m.sp) + shiftY(1.1) * .6) % H + H) % H;
+    const a = .2 + .5 * (reduceOn ? .6 : (.5 + .5 * Math.sin(t * 1.3 + m.ph)));
+    ctx.fillStyle = `rgba(255,216,150,${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, m.r, 0, TAU); ctx.fill();
+  }
+}
+
+/* ---------- frame loop + DOM telemetry ---------- */
+function setTxt(node, s) { if (node && node._t !== s) { node._t = s; node.textContent = s; } }
+function applyDom() {
+  const ho = clamp(1 - p / .36, 0, 1);
+  hero.style.opacity = ho.toFixed(3);
+  hero.style.visibility = ho < .02 ? 'hidden' : 'visible';
+  hero.style.transform = `translate3d(0,${(-p * 58).toFixed(1)}px,0)`;
+  elRuler.style.top = (p * 100).toFixed(1) + '%';
+  setTxt(tScroll, p.toFixed(2));
+  setTxt(tPtr, `${signed(mx, 2)} ${signed(-my, 2)}`);
+  const dist = Math.hypot(dx, dy);
+  setTxt(tDelta, dist < .05 ? '0.0px' : dist.toFixed(1) + 'px');
+  anchorEl.style.transform = `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`;
+  setTxt(anchorTag, lock || dist < .05 ? `A·01 · 锚定 X ${Math.round(ax)} · Y ${Math.round(ay)}` : `A·01 · 漂移 Δx ${signed(dx)} · Δy ${signed(dy)}`);
+  const ci = p < .34 ? 0 : p < .70 ? 1 : 2;
+  if (ci !== chCur) {
+    chCur = ci; const c = CH[ci];
+    setTxt(elChIdx, '0' + (ci + 1)); setTxt(elChTitle, c.t); setTxt(elChText, c.d);
+  }
+}
+function frame(ts) {
+  rafId = 0;
+  if (document.hidden) return;
+  const dt = lastTs ? Math.min(.05, (ts - lastTs) / 1000) : .016; lastTs = ts;
+  const k = reduceOn ? 1 : Math.min(1, dt * 6);
+  p += (pT - p) * k;
+  mx += (mxT - mx) * (reduceOn ? 1 : Math.min(1, dt * 5));
+  my += (myT - my) * (reduceOn ? 1 : Math.min(1, dt * 5));
+  if (lock) { dTX = 0; dTY = 0; }
+  else { dTX = clamp(shiftX(.55) * .8, -roomX, roomX); dTY = clamp(shiftY(.55) * 1.4, -roomY, roomY); }
+  const kd = reduceOn ? 1 : Math.min(1, dt * 5.5);
+  dx += (dTX - dx) * kd; dy += (dTY - dy) * kd;
+  applyDom();
+  draw(ts / 1000);
+  if (!reduceOn && !document.hidden && inView) rafId = requestAnimationFrame(frame);
+}
+function kick() {
+  if (rafId || document.hidden) return;
+  lastTs = 0;
+  rafId = requestAnimationFrame(frame);
+}
+
+/* ---------- scene events ---------- */
+addEventListener('scroll', () => { readScroll(); if (inView) kick(); }, { passive: true });
+vp.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const r = vp.getBoundingClientRect();
+  mxT = clamp(((e.clientX - r.left) / r.width - .5) * 2, -1, 1);
+  myT = clamp(((e.clientY - r.top) / r.height - .5) * 2, -1, 1);
+  if (inView) kick();
+}, { passive: true });
+const restPtr = () => { mxT = 0; myT = 0; kick(); };
+vp.addEventListener('pointerleave', restPtr);
+vp.addEventListener('pointercancel', restPtr);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
+  else { lastTs = 0; kick(); }
+});
+lockBtn.addEventListener('click', () => {
+  lock = !lock;
+  document.body.classList.toggle('unlocked', !lock);
+  lockBtn.setAttribute('aria-pressed', String(lock));
+  lockTxt.textContent = lock ? '松开锚点' : '重新锚定';
+  lockNote.textContent = lock ? '锚定中 · 固定于视口坐标，不随视差移动' : '漂移中 · 松开后随视差层一起移动，锚点失守';
+  hudTxt.textContent = lock ? 'ANCHORED' : 'DRIFTING';
+  kick();
+});
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) { readScroll(); kick(); } }, { threshold: 0 }).observe(stage);
+}
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(() => resize());
+  ro.observe(vp); ro.observe(anchorW);
+}
+addEventListener('resize', resize);
+resize();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutAxes(); kick(); });
+addEventListener('load', resize);
+/* ---------- data rendering (all figures derive from says693.json) ---------- */
+function apply(d) {
+  const login = d.login, name = d.name || login, bio = (d.profile && d.profile.bio) || '';
+  const prs = d.prs || {}, git = d.git || {}, gh = d.github || {}, prf = d.profile || {};
+  const pr = (prs.list && prs.list[0]) || (prs.topPRs && prs.topPRs[0]) || null;
+  const av = '../' + (d.avatar || '');
+  $$('#avatarA,#avatarB').forEach(img => { img.src = av; img.alt = `${name}（${login}）的头像`; });
+  setTxt($('#heroBio'), bio);
+  setTxt($('#nameA'), name); setTxt($('#loginA'), login);
+  $$('.gh-link').forEach(a => { a.href = 'https://github.com/' + login; });
+  $('#ghLink').innerHTML = `github.com/${esc(login)} <span aria-hidden="true">↗</span>`;
+  setTxt($('#ghLink2'), login + ' ↗');
+
+  const wk = (gh.weeks || []).reduce((o, w) => ({ a: o.a + (w.a || 0), d: o.d + (w.d || 0), c: o.c + (w.c || 0) }), { a: 0, d: 0, c: 0 });
+  if (pr) {
+    const merged = pr.state === 'MERGED';
+    setTxt($('#prNum'), String(pr.number));
+    const st = $('#prState');
+    st.textContent = merged ? 'MERGED · 已合入' : 'CLOSED · 未合入';
+    st.className = 'state ' + (merged ? 'merged' : 'closed');
+    setTxt($('#prTitle'), pr.title);
+    setTxt($('#prCreated'), fmtUTC(pr.createdAt));
+    setTxt($('#prMerged'), merged && pr.mergedAt ? fmtUTC(pr.mergedAt) : '尚未合入');
+    setTxt($('#prDur'), merged && pr.mergedAt ? durText(pr.createdAt, pr.mergedAt) : '—');
+    setTxt($('#prVerdict'), `${wk.c} 次提交 · +${nf.format(wk.a)} / −${nf.format(wk.d)}`);
+    const add = pr.additions || 0, del = pr.deletions || 0, tot = Math.max(1, add + del);
+    const pa = add / tot, pd = del / tot, net = add - del;
+    $('#diffAdd').style.flexGrow = (pa * 1000).toFixed(1);
+    $('#diffDel').style.flexGrow = (pd * 1000).toFixed(1);
+    setTxt($('#prAdd'), nf.format(add)); setTxt($('#prDel'), nf.format(del)); setTxt($('#prFiles'), nf.format(pr.changedFiles || 0));
+    $('#diffBar').setAttribute('aria-label', `新增 ${nf.format(add)} 行（${(pa * 100).toFixed(1)}%），删除 ${nf.format(del)} 行（${(pd * 100).toFixed(1)}%）`);
+    setTxt($('#diffNote'), `新增与删除合计 ${nf.format(add + del)} 行，净变化 ${net < 0 ? '−' : '+'}${nf.format(Math.abs(net))} 行，新增占 ${(pa * 100).toFixed(1)}%——${net < 0 ? '删得比加得多，是一次收敛，不是铺张。' : '加得比删得多，是一次扩展。'}`);
+    CH[2].d = `PR #${pr.number} 把这条约束写进实现与测试：世界可以漂，落笔的锚点不能漂。`;
+  }
+  const L = (id, v) => setTxt($(id), String(v ?? 0));
+  L('#lgAuth', prs.authored); L('#lgMerged', prs.merged); L('#lgClosed', prs.closedUnmerged);
+  L('#lgReviews', d.reviews); L('#lgMerges', d.merges && d.merges.total); L('#lgIssues', d.issues);
+
+  setTxt($('#ghCommits'), String(wk.c));
+  setTxt($('#ghAdd'), '+' + nf.format(wk.a));
+  setTxt($('#ghDel'), '−' + nf.format(wk.d));
+  L('#gitCommits', git.commits); L('#activeDays', git.activeDays); L('#ghContrib', gh.contributions);
+  setTxt($('#cFirst'), String(git.firstCommit || '—').slice(0, 16));
+  setTxt($('#cLast'), String(git.lastCommit || '—').slice(0, 16));
+  const commits = git.recentCommits || [];
+  $('#clist').innerHTML = commits.map((c, i) => {
+    const s = String(c.s || '');
+    const isMerge = /^Merge\b/.test(s);
+    const m = s.match(/^([a-zA-Z]+\([^)]*\)!?:)\s*(.+)$/);
+    const body = (!isMerge && m) ? `<em class="scope">${esc(m[1])}</em> ${esc(m[2])}` : esc(s);
+    return `<li${isMerge ? ' class="merge"' : ''}><span class="ci">${pad2(i + 1)}</span><div class="commit-id"><time datetime="${esc(c.d || '')}">${esc(c.d || '')}</time><p>${body}</p></div></li>`;
+  }).join('');
+
+  const HRS = Array.isArray(git.hours) ? git.hours : [];
+  const hmax = Math.max(1, ...HRS);
+  const lit = HRS.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+  const hoursEl = $('#hours');
+  hoursEl.innerHTML = HRS.map((v, i) => `<span class="hr${v > 0 ? ' on' : ''}" data-h="${pad2(i)}" style="--v:${(v / hmax).toFixed(2)}"></span>`).join('');
+  hoursEl.setAttribute('aria-label', lit.length ? `24 小时提交分布：${lit.map(i => `${i} 时 ${HRS[i]} 次`).join('，')}` : '24 小时提交分布：无数据');
+  const partOf = (label, arr) => arr.length ? `${label} ${arr.join('、')} 时 ${arr.reduce((s, h) => s + HRS[h], 0)} 笔` : '';
+  const dayH = lit.filter(h => h >= 6 && h < 19), nightH = lit.filter(h => h >= 19 || h < 6);
+  const segs = [partOf(dayH.length && dayH.every(h => h >= 12 && h < 18) ? '午后' : '白天', dayH), partOf('深夜', nightH)].filter(Boolean);
+  setTxt($('#hoursNote'), segs.length ? `${segs.join('，')}。日光下入世，灯火里幻想——入世而不入俗，幻想而亦理性。` : '这段时间没有提交记录。');
+
+  const dirs = Object.entries(git.dirs || {}).sort((a, b) => b[1] - a[1]);
+  const dmax = Math.max(1, ...dirs.map(x => x[1]));
+  $('#dirs').innerHTML = dirs.map(([k, v]) => `<div class="dir"><div class="dir-top"><b>${esc(k)}</b><span>×${v}</span></div><div class="dir-bar"><i style="width:${(v / dmax * 100).toFixed(1)}%"></i></div></div>`).join('') || '<p>—</p>';
+  const topFiles = git.topFiles || [];
+  const fmax = Math.max(1, ...topFiles.map(f => f.n));
+  $('#flist').innerHTML = topFiles.map(f => `<li><span class="fp">${esc(f.path)}</span><span class="fn">×${f.n}</span></li>`).join('') || '<li><span class="fp">—</span></li>';
+  $('#flist').setAttribute('aria-label', topFiles.length ? `被提交改动次数最多的文件，最高 ${fmax} 次` : '文件列表');
+  const exts = Object.entries(git.exts || {}).sort((a, b) => b[1] - a[1]);
+  $('#exts').innerHTML = exts.map(([k, v]) => `<span class="ext"><b>${esc(k)}</b> ×${v}</span>`).join('');
+
+  const parts = String(bio).split(/[，,]/).map(s => s.trim()).filter(Boolean);
+  $('#creedH').innerHTML = parts.length ? parts.map((s, i) => `<span>${esc(s)}${i < parts.length - 1 ? '，' : ''}</span>`).join('') : '<span>入世而不入俗</span>';
+  setTxt($('#creedName'), name);
+  const cc = $('#ccName'); if (cc && cc.firstChild) cc.firstChild.nodeValue = name;
+  setTxt($('#ccLogin'), login);
+  setTxt($('#pJoin'), String(prf.createdAt || '').slice(0, 10) || '—');
+  setTxt($('#pRepos'), String(prf.repos ?? '—'));
+  setTxt($('#pFollowers'), String(prf.followers ?? '—'));
+  chCur = -1; layoutAxes(); kick();
+}
+
+/* ---------- loading / error veil + reveal ---------- */
+const veil = $('#veil'), veilLoad = $('#veilLoad'), veilErr = $('#veilErr'), veilMsg = $('#veilMsg');
+$('#retryBtn').addEventListener('click', () => location.reload());
+function showError(err) {
+  veilLoad.style.display = 'none';
+  veilErr.hidden = false;
+  veil.setAttribute('role', 'alert');
+  veilMsg.textContent = `数据未抵达，视口暂时无法校准（${err && err.message ? err.message : String(err || '未知错误')}）。`;
+  kick();
+}
+function revealInit() {
+  const items = $$('.rv');
+  if (!('IntersectionObserver' in window) || reduceOn) { items.forEach(el => el.classList.add('in')); return; }
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+  items.forEach(el => io.observe(el));
+}
+async function boot() {
+  try {
+    const res = await fetch('../assets/data/says693.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    if (!d || !d.login || !d.prs || !d.git || !d.github) throw new Error('数据格式不完整');
+    apply(d);
+    revealInit();
+    document.body.classList.add('ready');
+    setTimeout(() => { veil.hidden = true; }, 700);
+  } catch (err) {
+    showError(err);
+  }
+}
+boot();
+</script>
+<!--END-->
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/says693/index.html" aria-label="打开 陆玖叁 的全息闪卡" title="打开 陆玖叁 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+{
+ "login": "0-007pro",
+ "slug": "0-007pro",
+ "name": "陆pro",
+ "avatar": "assets/avatars/0-007pro.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2022-04-09T18:55:06Z",
+  "followers": 1,
+  "repos": 5
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 857,
+  "deletions": 39,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 857,
+    "d": 39,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-08-17 14:54:11 +0800",
+  "lastCommit": "2026-08-17 14:54:11 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-08": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "(root)": 2,
+   "lib": 2,
+   "scripts": 2,
+   "src": 2
+  },
+  "exts": {
+   "js": 5,
+   "md": 4,
+   "ts": 2,
+   "mjs": 2
+  },
+  "topFiles": [
+   {
+    "path": "README.md",
+    "n": 2
+   },
+   {
+    "path": "README.zh.md",
+    "n": 2
+   },
+   {
+    "path": "lib/index.js",
+    "n": 2
+   },
+   {
+    "path": "lib/types/index.d.ts",
+    "n": 2
+   },
+   {
+    "path": "scripts/verify-client.mjs",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-17",
+    "s": "feat: add automatic wallpaper rotation"
+   },
+   {
+    "d": "2026-08-17",
+    "s": "feat: add automatic wallpaper rotation"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 520,
+  "deletions": 23,
+  "changedFiles": 7,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 7,
+    "title": "feat: add playlist-scoped automatic wallpaper rotation",
+    "additions": 520,
+    "deletions": 23,
+    "changedFiles": 7,
+    "mergedAt": "2026-08-17T10:16:08Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 7,
+    "title": "feat: add playlist-scoped automatic wallpaper rotation",
+    "state": "MERGED",
+    "createdAt": "2026-08-17T08:08:32Z",
+    "mergedAt": "2026-08-17T10:16:08Z",
+    "additions": 520,
+    "deletions": 23,
+    "changedFiles": 7,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-17T08:08:32Z",
+  "lastPR": "2026-08-17T08:08:32Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

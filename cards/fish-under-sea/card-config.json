@@ -1,0 +1,101 @@
+{
+  "title": "Fish-under-sea",
+  "subtitle": "Fish-under-sea · 玻璃水族馆",
+  "technique": "玻璃水族馆",
+  "tagline": "18 个活跃日 · 151 次提交 · 3 次合入",
+  "edition": "NO. 04 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "把侧栏、外观面板和设置页重做成四态玻璃，又把像素灵宠养在输入框的屋檐上——12 月 104 次冲刺。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "维护者",
+    "rank": "NO. 04 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "181"
+      ],
+      [
+        "本地提交",
+        "151"
+      ],
+      [
+        "提交的 PR",
+        "24"
+      ],
+      [
+        "已合入",
+        "20"
+      ],
+      [
+        "开过 issue",
+        "4"
+      ],
+      [
+        "评审 PR",
+        "10"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 35
+      },
+      {
+        "m": "11",
+        "v": 12
+      },
+      {
+        "m": "12",
+        "v": 104
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 79
+      },
+      {
+        "k": "test",
+        "v": 74
+      },
+      {
+        "k": "lib",
+        "v": 34
+      },
+      {
+        "k": "docs",
+        "v": 31
+      }
+    ],
+    "span": "2026.10.11 — 12.16",
+    "topPr": {
+      "n": 251,
+      "t": "fix(联动): 同步侧栏玻璃兼容、桌宠联动与 CI 修复",
+      "ok": true
+    },
+    "mergesByMe": 3
+  }
+}

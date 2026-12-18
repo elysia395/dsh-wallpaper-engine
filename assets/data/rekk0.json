@@ -1,0 +1,168 @@
+{
+ "login": "Rekk0",
+ "slug": "rekk0",
+ "name": "Rekko",
+ "avatar": "assets/avatars/Rekk0.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2022-02-01T10:17:19Z",
+  "followers": 0,
+  "repos": 9
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 4,
+  "additions": 115,
+  "deletions": 51,
+  "weeks": [
+   {
+    "w": 1786838400,
+    "a": 115,
+    "d": 51,
+    "c": 4
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 4,
+  "firstCommit": "2026-08-17 06:39:15 +0800",
+  "lastCommit": "2026-08-17 06:39:34 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-08": 4
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "lib": 3,
+   "src": 2
+  },
+  "exts": {
+   "js": 5
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/index.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-17",
+    "s": "fix: locate Steam through the registry, not a fixed probe list"
+   },
+   {
+    "d": "2026-08-17",
+    "s": "fix: locate Steam through the registry, not a fixed probe list"
+   },
+   {
+    "d": "2026-08-17",
+    "s": "fix: drive glass transparency from design tokens, not build-hash classes"
+   },
+   {
+    "d": "2026-08-17",
+    "s": "fix: drive glass transparency from design tokens, not build-hash classes"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 2,
+  "closedUnmerged": 0,
+  "additions": 68,
+  "deletions": 33,
+  "changedFiles": 3,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 2,
+    "title": "fix: drive glass transparency from design tokens, not build-hash classes",
+    "additions": 42,
+    "deletions": 30,
+    "changedFiles": 2,
+    "mergedAt": "2026-08-17T01:42:20Z",
+    "labels": []
+   },
+   {
+    "number": 1,
+    "title": "fix: locate Steam through the registry, not a fixed probe list",
+    "additions": 26,
+    "deletions": 3,
+    "changedFiles": 1,
+    "mergedAt": "2026-08-17T01:38:10Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 1,
+    "title": "fix: locate Steam through the registry, not a fixed probe list",
+    "state": "MERGED",
+    "createdAt": "2026-08-16T23:14:22Z",
+    "mergedAt": "2026-08-17T01:38:10Z",
+    "additions": 26,
+    "deletions": 3,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 2,
+    "title": "fix: drive glass transparency from design tokens, not build-hash classes",
+    "state": "MERGED",
+    "createdAt": "2026-08-16T23:14:31Z",
+    "mergedAt": "2026-08-17T01:42:20Z",
+    "additions": 42,
+    "deletions": 30,
+    "changedFiles": 2,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-16T23:14:22Z",
+  "lastPR": "2026-08-16T23:14:31Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

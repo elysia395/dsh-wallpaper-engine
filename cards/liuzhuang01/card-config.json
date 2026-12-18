@@ -1,0 +1,77 @@
+{
+  "title": "liuzhuang01",
+  "subtitle": "liuzhuang01 · 目光",
+  "technique": "目光",
+  "tagline": "0 贡献 · 1 次提交",
+  "edition": "NO. 40 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "头像层不再对每条消息重复查询文本可见性（1 次提交，11 月 20 日）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 40 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "0"
+      ],
+      [
+        "本地提交",
+        "1"
+      ],
+      [
+        "提交的 PR",
+        "0"
+      ],
+      [
+        "已合入",
+        "0"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 1
+      }
+    ],
+    "span": "2026.11.20",
+    "topPr": null,
+    "mergesByMe": 0
+  }
+}

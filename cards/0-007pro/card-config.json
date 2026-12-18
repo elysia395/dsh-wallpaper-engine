@@ -1,0 +1,93 @@
+{
+  "title": "陆pro",
+  "subtitle": "0-007pro · 轮播星盘",
+  "technique": "轮播星盘",
+  "tagline": "2 贡献 · 2 次提交 · 1 个 PR",
+  "edition": "NO. 33 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "仓库最早一批 PR 之一：播放列表级自动轮换壁纸（PR #7，8 月 17 日）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 33 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "(root)",
+        "v": 2
+      },
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "scripts",
+        "v": 2
+      },
+      {
+        "k": "src",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.17",
+    "topPr": {
+      "n": 7,
+      "t": "feat: add playlist-scoped aut…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "title": "CccryQwQ",
+  "subtitle": "CccryQwQ · 通行证",
+  "technique": "通行证",
+  "tagline": "2 贡献 · 2 次提交 · 1 个 PR",
+  "edition": "NO. 32 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "网页壁纸静态图片层补上 crossorigin，分层立绘与视差不再退回静态帧（PR #488）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 32 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "12",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 2
+      },
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "test",
+        "v": 2
+      }
+    ],
+    "span": "2026.12.05",
+    "topPr": {
+      "n": 488,
+      "t": "修复：网页壁纸的静态图片层补上 crossorigin，分…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

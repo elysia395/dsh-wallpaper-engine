@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-state="loading">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>显影室 · 吴笑然 wilianyichen · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="吴笑然（wilianyichen）的万星同行专属页：一间暗房、一卷四格胶片。按需显影上传壁纸的 MP4 缩略图（PR #78）与 .meta.json 内容分级（PR #77），所有数字取自真实数据快照。">
+<meta name="theme-color" content="#0c0706">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  --site-bg:#0c0706;--site-fg:#f7e9d6;--site-accent:#ff6a3c;--site-on-accent:#150502;
+  --site-surface:#170d0a;--site-muted:#c49b85;--site-border:rgba(255,168,112,.18);
+  --site-font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --site-radius:16px;--site-space:1;--site-type:1;--site-motion:1;
+  --kai:"Kaiti SC","STKaiti","KaiTi","楷体","Noto Serif SC",serif;
+  --mono:"Cascadia Mono","JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --hand:'HandScript','Segoe Script','Bradley Hand',cursive;
+  --amber:#ffb45e;--amber-2:#ffd9a6;--red:#ff5a36;--ember:#ff3d1f;--deep:#7e1a0e;
+  --pad:clamp(18px,3.6vw,56px);--max:1440px;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html[data-state="loading"]{cursor:progress}
+body{margin:0;min-height:100vh;font-family:var(--site-font);font-size:16px;line-height:1.75;color:var(--site-fg);overflow-x:clip;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 700px at 84% -6%,rgba(255,61,31,.26),transparent 62%),radial-gradient(900px 640px at 4% 30%,rgba(255,150,60,.07),transparent 60%),radial-gradient(1100px 760px at 50% 112%,rgba(150,34,16,.22),transparent 66%),var(--site-bg)}
+img,svg,canvas{display:block;max-width:100%}
+a{color:var(--site-accent)}
+button{font:inherit;color:inherit}
+p,h1,h2,h3{margin:0}
+h1,h2,h3{font-weight:700}
+ul,ol,dl,dd{margin:0;padding:0}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+::selection{background:rgba(255,120,60,.4);color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-80px;z-index:99;padding:10px 16px;border-radius:999px;background:var(--amber);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top calc(180ms * var(--site-motion,1)) ease}
+.skip:focus{top:12px}
+.hand{font-family:var(--hand);font-weight:700}
+.mono{font-family:var(--mono)}
+.plus{color:var(--amber)}.minus{color:var(--red)}
+
+/* ── 胶片颗粒 / 载入进度 / 顶部灯箱条 ── */
+.grain{position:fixed;inset:-40px;z-index:70;pointer-events:none;opacity:.15;mix-blend-mode:overlay;background-size:160px 160px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.loadbar{position:fixed;left:0;top:0;height:2px;width:100%;z-index:80;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--amber),var(--red),transparent);background-size:45% 100%;background-repeat:no-repeat;transition:opacity calc(300ms * var(--site-motion,1)) ease}
+html[data-state="loading"] .loadbar{opacity:1;animation:loadSweep 1.1s linear infinite}
+@keyframes loadSweep{0%{background-position:-60% 0}100%{background-position:170% 0}}
+.hud{position:fixed;inset:0 0 auto 0;height:58px;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 var(--pad);font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;background:linear-gradient(180deg,rgba(10,5,4,.94),rgba(10,5,4,.66) 68%,rgba(10,5,4,0));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hud a{color:var(--site-fg);text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid transparent;transition:border-color calc(200ms * var(--site-motion,1)),color calc(200ms * var(--site-motion,1)),background-color calc(200ms * var(--site-motion,1))}
+.hud a:hover{border-color:var(--site-border);background:rgba(255,168,112,.06);color:var(--amber)}
+.hud .arr{color:var(--site-accent)}
+.hud-mid{display:flex;align-items:center;gap:9px;color:var(--site-muted);white-space:nowrap}
+.hud-sep{opacity:.4}
+.hud-lamp{width:8px;height:8px;border-radius:50%;background:var(--ember);box-shadow:0 0 12px 2px rgba(255,80,40,.8);animation:lampPulse 3.2s ease-in-out infinite}
+@keyframes lampPulse{50%{opacity:.55;box-shadow:0 0 6px 1px rgba(255,80,40,.45)}}
+.hud-back-short{display:none}
+
+/* ── 主场景：暗房红灯 + 四格胶片条 ── */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:84px 0 22px;overflow:hidden}
+.hero-in{width:100%;max-width:var(--max);margin:0 auto;padding-inline:var(--pad);display:flex;flex-direction:column;gap:clamp(14px,2.2vh,26px)}
+.lamp{position:absolute;top:0;right:clamp(20px,10vw,170px);width:240px;height:540px;pointer-events:none;z-index:1}
+.lamp-cord{position:absolute;left:50%;top:0;width:2px;height:58px;background:linear-gradient(180deg,#2a1410,#5a2a1c);transform:translateX(-50%)}
+.lamp-shade{position:absolute;left:50%;top:56px;width:98px;height:44px;transform:translateX(-50%);background:linear-gradient(180deg,#ff7a45,#c22e16 55%,#6f150a);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);filter:drop-shadow(0 0 26px rgba(255,80,40,.55))}
+.lamp-bulb{position:absolute;left:50%;top:94px;width:26px;height:20px;transform:translateX(-50%);border-radius:0 0 50% 50%;background:radial-gradient(circle at 50% 30%,#fff3d6,#ffb45e 45%,#ff5a36 100%);box-shadow:0 0 30px 10px rgba(255,110,50,.75),0 0 90px 30px rgba(255,60,30,.35)}
+.lamp-cone{position:absolute;left:50%;top:104px;width:540px;height:480px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,96,52,.26),rgba(255,120,56,.07) 55%,transparent);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);filter:blur(6px);mix-blend-mode:screen}
+.hero-head{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:calc(28px * var(--site-space,1));align-items:end}
+.kicker{font-family:var(--mono);font-size:.76rem;letter-spacing:.18em;color:var(--amber);display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px;line-height:1.6}
+.kicker::before{content:"";width:24px;height:1px;background:var(--amber);opacity:.7;flex:none}
+.kicker b{color:var(--site-fg);font-weight:700}
+.k-no{font-size:.66rem;letter-spacing:.14em;color:var(--site-on-accent);background:var(--amber);padding:2px 7px;border-radius:3px;font-weight:700}
+.title-row{display:flex;align-items:flex-start;gap:14px}
+h1{font-family:var(--kai);font-weight:700;font-size:calc(clamp(66px,7.6vw,118px) * var(--site-type,1));line-height:.92;letter-spacing:.02em;color:var(--site-fg);text-shadow:0 0 46px rgba(255,90,40,.28),0 2px 0 rgba(0,0,0,.4)}
+.seal{flex:none;margin-top:6px;font-family:var(--kai);font-weight:700;font-size:calc(19px * var(--site-type,1));line-height:1.15;letter-spacing:.12em;color:#ffd9c2;background:linear-gradient(160deg,#d63a1f,#9c1f10);border:2px solid rgba(255,200,170,.55);border-radius:5px;padding:9px 6px;box-shadow:0 0 0 2px rgba(120,20,8,.6),inset 0 0 12px rgba(0,0,0,.35);transform:rotate(3deg)}
+.seal span{display:block}
+.sign{display:flex;align-items:baseline;gap:16px;margin:12px 0 0;flex-wrap:wrap}
+.sign .hand{font-size:calc(clamp(26px,2.6vw,40px) * var(--site-type,1));color:var(--amber);line-height:1;text-shadow:0 0 22px rgba(255,160,80,.35)}
+.sign .cn{font-family:var(--kai);font-size:calc(1.35rem * var(--site-type,1));letter-spacing:.12em;color:var(--site-fg)}
+.hero-lead-col{padding-bottom:6px;border-left:1px solid var(--site-border);padding-left:calc(20px * var(--site-space,1))}
+.lead{margin:0;font-size:calc(1.0625rem * var(--site-type,1));line-height:1.85;color:var(--site-fg);max-width:46ch}
+.lead b{color:var(--amber);font-weight:600}
+.lead-meta{margin:10px 0 0;font-family:var(--mono);font-size:.78rem;color:var(--site-muted);letter-spacing:.03em;line-height:1.75}
+
+.stage{position:relative;z-index:2;display:flex;flex-direction:column;gap:clamp(12px,1.8vh,20px)}
+.rail{position:relative;width:104vw;margin-left:calc(50% - 52vw);padding:30px calc(var(--pad) + 2vw);transform:rotate(-1.3deg);transform-origin:50% 50%;
+  background:linear-gradient(180deg,#2c150c 0,#190c08 12%,#140a07 50%,#190c08 88%,#2c150c 100%);
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,180,120,.14),inset 0 -1px 0 rgba(0,0,0,.6)}
+.rail::before,.rail::after{content:"";position:absolute;left:0;right:0;height:20px;background-repeat:repeat-x;background-size:34px 20px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='20'><rect x='6' y='3' width='22' height='14' rx='4' fill='%230a0504' stroke='%23ffb45e' stroke-opacity='.3'/></svg>")}
+.rail::before{top:0}.rail::after{bottom:0}
+.strip{position:relative;display:flex;gap:12px}
+.frame{position:relative;flex:1 1 0;min-width:0;aspect-ratio:4/5;border-radius:3px;overflow:hidden;background:#100806;cursor:pointer;isolation:isolate;outline:none;
+  box-shadow:0 0 0 1px rgba(255,190,130,.22),0 18px 40px -16px rgba(0,0,0,.9)}
+.frame:focus-visible{box-shadow:0 0 0 2px var(--site-bg),0 0 0 4px var(--amber),0 18px 40px -16px rgba(0,0,0,.9)}
+.frame.is-dev{cursor:default}
+.fr-in{position:absolute;inset:0;display:flex;flex-direction:column;padding:15px 15px 14px;overflow:hidden}
+.emul{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;transition:opacity calc(420ms * var(--site-motion,1)) ease}
+.frame.is-dev .emul{opacity:0}
+.fr-lbl{font-size:.62rem;letter-spacing:.14em;color:var(--amber);line-height:1.4}
+.f-top{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1}
+.f-prno{font-size:.8rem;color:var(--amber);letter-spacing:.06em;font-weight:700}
+.f-chip{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;color:var(--site-on-accent);background:var(--amber);padding:3px 8px;border-radius:2px;font-weight:700;white-space:nowrap}
+.f-h{font-family:var(--kai);font-size:calc(1.55rem * var(--site-type,1));line-height:1.24;letter-spacing:.03em;color:var(--site-fg);position:relative;z-index:1}
+.f-en{font-family:var(--mono);font-size:.66rem;line-height:1.55;color:var(--site-muted);margin-top:6px;word-break:break-word;position:relative;z-index:1}
+.f-nums{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:.9rem;padding-top:8px;margin-top:auto;border-top:1px solid rgba(255,180,110,.18);position:relative;z-index:1}
+.f-nums b{font-weight:700}
+.f-files{margin-left:auto;color:var(--site-muted);font-size:.72rem}
+/* 第 1 格 · 肖像 */
+.f-portrait{background:radial-gradient(120% 80% at 50% 30%,#3a160c 0%,#1c0b07 55%,#0e0605 100%)}
+.pt-glow{position:absolute;inset:0;background:radial-gradient(50% 38% at 50% 44%,rgba(255,96,48,.38),transparent 70%)}
+.pt-photo{position:relative;width:60%;aspect-ratio:1;align-self:center;margin:auto 0;padding:8px;transform:rotate(-2.2deg);
+  background:linear-gradient(160deg,rgba(255,180,110,.2),rgba(255,180,110,.04));border:1px solid rgba(255,180,110,.4);box-shadow:0 14px 30px -10px rgba(0,0,0,.85)}
+.pt-img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.22) brightness(1.04) sepia(1) hue-rotate(-34deg) saturate(3.4)}
+.pt-corner{position:absolute;width:14px;height:14px;border:2px solid var(--red)}
+.pt-corner.tl{top:-4px;left:-4px;border-right:0;border-bottom:0}
+.pt-corner.br{bottom:-4px;right:-4px;border-left:0;border-top:0}
+.pt-foot{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px}
+.pt-name{font-family:var(--kai);font-size:calc(1.9rem * var(--site-type,1));line-height:1.1;letter-spacing:.08em}
+.pt-login{font-family:var(--mono);font-size:.78rem;color:var(--amber);letter-spacing:.05em}
+.pt-rank{font-family:var(--mono);font-size:.7rem;color:var(--site-muted);letter-spacing:.08em;margin-top:3px}
+.pt-rank b{color:var(--amber-2)}
+/* 第 2 / 3 格 · 两张 PR */
+.f-pr{background:linear-gradient(165deg,#1b0d09,#240f0a 55%,#120806);justify-content:flex-start;gap:2px}
+.f-pr .f-h{margin-top:auto}
+.diagram{display:flex;align-items:center;gap:6px;margin:12px 0 8px;position:relative;z-index:1}
+.clip{display:flex;gap:2px;padding:4px;border:1px solid rgba(255,180,110,.3);border-radius:3px;background:rgba(255,150,80,.08);flex:none}
+.clip i{width:6px;height:22px;border-radius:1px;background:linear-gradient(180deg,#ffd2a0,#ff7d48 55%,#8f2412)}
+.clip i:nth-child(2){opacity:.72}.clip i:nth-child(3){opacity:.86}.clip i:nth-child(4){opacity:.62}
+.d-arrow{color:var(--amber);font-size:.8rem;flex:none;line-height:1}
+.d-arrow.small{text-align:center;align-self:center}
+.d-ff{font-size:.62rem;color:#ffe0bd;border:1px dashed rgba(255,180,110,.55);padding:5px 6px;border-radius:3px;background:rgba(255,120,60,.12);flex:none;line-height:1.2}
+.d-glyph{width:36px;height:42px;flex:none;border:1px solid rgba(255,180,110,.65);border-radius:3px;display:grid;place-items:center;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,rgba(255,196,130,.9),rgba(255,110,50,.35) 58%,rgba(120,30,14,.25))}
+.d-play{width:0;height:0;border-left:9px solid #fff3e0;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px;filter:drop-shadow(0 0 6px rgba(255,90,40,.95))}
+.frame.is-dev .d-glyph{animation:glyphGlow 3.6s ease-in-out infinite}
+@keyframes glyphGlow{50%{box-shadow:0 0 22px 2px rgba(255,120,60,.6)}}
+.d-meta{flex-direction:column;align-items:stretch;gap:5px}
+.m-file{border:1px solid rgba(255,180,110,.32);border-radius:3px;background:rgba(255,150,80,.07);padding:6px 9px;font-size:.64rem;line-height:1.55;display:flex;flex-direction:column;min-width:0}
+.m-file b{color:var(--amber);letter-spacing:.04em;font-weight:600}
+.m-file span{color:var(--site-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-file i{color:var(--red);font-style:normal}
+.m-wall{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,180,110,.32);border-radius:3px;padding:5px 8px;background:rgba(255,90,54,.1);min-width:0}
+.m-badge{width:18px;height:18px;border-radius:50%;background:var(--amber);color:var(--site-on-accent);display:grid;place-items:center;font-size:.7rem;font-weight:700;flex:none}
+.m-lbl{font-size:.62rem;color:var(--amber-2);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 第 4 格 · 账本 */
+.f-four{background:radial-gradient(90% 70% at 20% 10%,#2c120b,#160a07 70%)}
+.big4{position:relative;z-index:1;margin:auto 0;display:flex;align-items:flex-end;gap:10px;line-height:.8}
+.big4 .num{font-family:var(--mono);font-weight:800;font-size:calc(clamp(92px,10.2vw,164px) * var(--site-type,1));color:var(--amber);letter-spacing:-.04em;text-shadow:0 0 40px rgba(255,90,40,.45),0 2px 0 #6e1c0e}
+.big4 .unit{font-family:var(--kai);font-style:normal;font-size:1.15rem;color:var(--site-fg);letter-spacing:.08em;padding-bottom:12px}
+.f-four-foot{position:relative;z-index:1}
+.f-mini{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-family:var(--mono);font-size:.72rem;color:var(--site-muted)}
+.f-mini b{color:var(--amber);font-size:.86rem;margin-right:5px}
+
+.devbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px 18px}
+.dev-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--site-fg);min-width:0}
+.dev-dot{width:9px;height:9px;border-radius:50%;background:#5a3226;flex:none;transition:background calc(260ms * var(--site-motion,1)),box-shadow calc(260ms * var(--site-motion,1))}
+.dev-state[data-s="run"] .dev-dot{background:var(--ember);box-shadow:0 0 12px 2px rgba(255,80,40,.8);animation:lampPulse 1.1s ease-in-out infinite}
+.dev-state[data-s="done"] .dev-dot{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,180,94,.6)}
+.dev-meter{width:clamp(70px,13vw,170px);height:3px;border-radius:99px;background:rgba(255,180,110,.14);overflow:hidden;display:inline-block;flex:none}
+.dev-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--deep),var(--red),var(--amber));transition:width calc(120ms * var(--site-motion,1)) linear}
+.dev-hint{margin:0;text-align:center;font-size:clamp(17px,1.55vw,22px);color:var(--amber-2);line-height:1.3;opacity:.9;transform:rotate(-1.2deg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 22px;border-radius:999px;border:1px solid rgba(255,80,45,.6);cursor:pointer;text-decoration:none;white-space:nowrap;
+  background:linear-gradient(180deg,#ff9064,#f4582c 58%,#d94520);color:var(--site-on-accent);font-family:var(--mono);font-weight:700;font-size:.86rem;letter-spacing:.12em;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 10px 26px -8px rgba(255,80,40,.6),inset 0 1px 0 rgba(255,220,190,.5);
+  transition:transform calc(180ms * var(--site-motion,1)) ease,box-shadow calc(180ms * var(--site-motion,1)) ease,filter calc(180ms * var(--site-motion,1)) ease}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 14px 34px -8px rgba(255,80,40,.75),inset 0 1px 0 rgba(255,220,190,.5)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:progress}
+.btn-dot{width:8px;height:8px;border-radius:50%;background:#2a0a04;box-shadow:inset 0 0 0 1px rgba(255,220,190,.35)}
+.btn.ghost{background:transparent;color:var(--site-fg);border-color:var(--site-border);box-shadow:none;font-weight:500}
+.btn.ghost:hover{border-color:var(--amber);color:var(--amber);filter:none;box-shadow:none}
+
+/* ── 章节通用 ── */
+.sec{width:100%;max-width:var(--max);margin:0 auto;padding:clamp(76px,9.5vw,140px) var(--pad) 0;position:relative}
+.sec-head{position:relative;margin-bottom:calc(30px * var(--site-space,1))}
+.sec-head::after{content:attr(data-n);position:absolute;right:0;top:-34px;font-family:var(--mono);font-weight:800;font-size:clamp(90px,11vw,164px);line-height:1;letter-spacing:-.05em;color:rgba(255,150,80,.055);pointer-events:none;user-select:none}
+.sec-head h2{font-family:var(--kai);font-weight:700;font-size:calc(clamp(34px,4.1vw,58px) * var(--site-type,1));line-height:1.16;letter-spacing:.03em;color:var(--site-fg);margin:0 0 14px;position:relative;z-index:1}
+.sec-head h2 em{font-style:normal;color:var(--amber);text-shadow:0 0 30px rgba(255,120,50,.3)}
+.sec-lead{font-size:calc(1.0625rem * var(--site-type,1));line-height:1.85;color:var(--site-muted);max-width:64ch;position:relative;z-index:1}
+.sec-lead b{color:var(--site-fg);font-weight:600}
+.panel{position:relative;background:linear-gradient(170deg,rgba(255,150,90,.055),transparent 42%),var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);padding:calc(24px * var(--site-space,1));
+  box-shadow:0 22px 50px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,200,150,.06)}
+.p-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:16px}
+.p-head h3{font-family:var(--kai);font-weight:700;font-size:calc(1.35rem * var(--site-type,1));letter-spacing:.05em;color:var(--site-fg)}
+.p-tag{font-family:var(--mono);font-size:.68rem;color:var(--amber);letter-spacing:.08em;opacity:.85}
+.p-note{margin-top:14px;font-size:1rem;line-height:1.8;color:var(--site-muted)}
+.p-note b{color:var(--amber-2);font-weight:600}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity calc(640ms * var(--site-motion,1)) ease,transform calc(640ms * var(--site-motion,1)) cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
+.reveal.in{opacity:1;transform:none}
+html[data-state="error"] .reveal{opacity:1;transform:none}
+
+/* ── 01 暗房日志 ── */
+.log-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:calc(18px * var(--site-space,1))}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:150px;margin-top:22px;padding:12px 10px 0;border-bottom:1px solid rgba(255,180,110,.24);position:relative;background:linear-gradient(180deg,transparent,rgba(255,150,80,.04))}
+.hours::before{content:"";position:absolute;inset:22px 0 auto 0;height:1px;background:repeating-linear-gradient(90deg,rgba(255,180,110,.18) 0 4px,transparent 4px 9px)}
+.hr{display:block;height:6px;border-radius:2px 2px 0 0;background:rgba(255,180,110,.1);transition:height calc(760ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+.hours.in .hr.on{height:var(--h)}
+.hr.on{background:linear-gradient(180deg,var(--amber-2),var(--red) 45%,var(--deep));box-shadow:0 0 22px 2px rgba(255,90,40,.55);position:relative}
+.hr.on::after{content:attr(data-c);position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-family:var(--mono);font-size:.78rem;color:var(--amber-2)}
+.hours-axis{display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:.66rem;color:var(--site-muted);letter-spacing:.06em}
+.monthly{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;font-family:var(--mono);font-size:.76rem;color:var(--site-muted)}
+.m-chip{border:1px solid var(--site-border);border-radius:999px;padding:3px 11px;background:rgba(255,150,80,.05)}
+.m-chip b{color:var(--amber);font-weight:600}
+.commits{list-style:none;display:flex;flex-direction:column;gap:10px}
+.commits li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:12px 14px;border:1px solid var(--site-border);border-radius:calc(var(--site-radius) * .6);background:rgba(255,150,80,.035)}
+.c-idx{font-family:var(--mono);font-size:.7rem;color:var(--amber);letter-spacing:.1em;padding-top:3px}
+.commits code{font-family:var(--mono);font-size:.84rem;line-height:1.6;color:var(--site-fg);word-break:break-word}
+.c-mult{font-family:var(--mono);font-size:.72rem;color:var(--site-on-accent);background:var(--amber);border-radius:3px;padding:1px 6px;font-weight:700}
+.span-row{display:flex;align-items:center;gap:10px;margin-top:16px;font-family:var(--mono);font-size:.76rem;color:var(--amber-2);flex-wrap:wrap}
+.span-row i{flex:1;min-width:24px;height:1px;background:linear-gradient(90deg,rgba(255,180,110,.5),rgba(255,90,40,.8),rgba(255,180,110,.5));position:relative}
+.span-row i::after{content:"";position:absolute;right:-1px;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+.span-row b{color:var(--site-fg);border:1px solid rgba(255,180,110,.4);border-radius:999px;padding:2px 10px;font-weight:600}
+
+/* ── 02 接触印相：两张 PR ── */
+.prs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18px * var(--site-space,1))}
+.pr{position:relative;overflow:hidden;padding:calc(42px * var(--site-space,1)) calc(24px * var(--site-space,1)) calc(24px * var(--site-space,1));background:linear-gradient(165deg,rgba(255,150,80,.07),transparent 40%),var(--site-surface);
+  border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 26px 60px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,200,150,.06)}
+.pr::before{content:"";position:absolute;inset:0 0 auto 0;height:16px;background-color:rgba(255,170,110,.07);background-repeat:repeat-x;background-size:28px 16px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='16'><rect x='5' y='2.5' width='18' height='11' rx='3' fill='%230a0504' stroke='%23ffb45e' stroke-opacity='.26'/></svg>")}
+.pr-sleeve{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.pr-code{font-family:var(--mono);font-size:1.02rem;font-weight:700;color:var(--amber);letter-spacing:.08em}
+.stamp{flex:none;font-family:var(--kai);font-weight:700;font-size:calc(1.05rem * var(--site-type,1));letter-spacing:.18em;padding:3px 10px 3px 14px;border:2px solid currentColor;border-radius:5px;color:#ff7a52;opacity:0;transform:rotate(-4deg) scale(1.5);
+  box-shadow:inset 0 0 0 2px rgba(12,6,4,.75),inset 0 0 0 3px currentColor;transition:opacity calc(360ms * var(--site-motion,1)) ease calc(140ms * var(--site-motion,1)),transform calc(420ms * var(--site-motion,1)) cubic-bezier(.2,1.3,.4,1) calc(140ms * var(--site-motion,1))}
+.reveal.in .stamp{opacity:.92;transform:rotate(-4deg) scale(1)}
+.stamp.st-closed{color:#d3b09c}
+.stamp.st-open{color:var(--amber)}
+.pr-title{font-family:var(--mono);font-weight:600;font-size:clamp(1rem,1.15vw,1.12rem);line-height:1.6;color:var(--site-fg);word-break:break-word;margin-bottom:10px}
+.pr-dates{font-family:var(--mono);font-size:.72rem;color:var(--site-muted);letter-spacing:.03em;line-height:1.7;margin-bottom:12px}
+.pr-gloss{font-size:calc(1.04rem * var(--site-type,1));line-height:1.8;color:var(--site-fg)}
+.pr-gloss b{display:inline-block;font-family:var(--mono);font-weight:600;font-size:.68rem;letter-spacing:.12em;color:var(--site-on-accent);background:var(--amber);border-radius:3px;padding:1px 7px;margin-right:8px;vertical-align:2px}
+.meter{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,180,110,.1);margin:18px 0 16px}
+.meter i{display:block;height:100%;transition:width calc(900ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+.m-add{background:linear-gradient(90deg,#b6541f,var(--amber))}
+.m-del{background:linear-gradient(90deg,var(--red),#8f1d10)}
+.pr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.pr-stats div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pr-stats .v{font-family:var(--mono);font-size:1.06rem;font-weight:700;line-height:1.3;color:var(--site-fg)}
+.pr-stats small{font-size:.72rem;color:var(--site-muted);letter-spacing:.04em}
+.coincide{margin-top:calc(18px * var(--site-space,1));padding:calc(24px * var(--site-space,1));border:1px dashed rgba(255,180,110,.36);border-radius:var(--site-radius);background:radial-gradient(70% 130% at 8% 0%,rgba(255,90,40,.13),transparent 60%),rgba(20,10,8,.55)}
+.coincide .kicker{margin-bottom:8px}
+.co-hand{font-size:calc(clamp(26px,3vw,44px) * var(--site-type,1));line-height:1.32;color:var(--amber);margin-bottom:18px;text-shadow:0 0 30px rgba(255,120,50,.3)}
+.co-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.co-cell{border-top:1px solid rgba(255,180,110,.3);padding-top:12px}
+.co-cell b{display:block;font-family:var(--mono);font-size:clamp(1.45rem,2.4vw,2.05rem);line-height:1.2;color:var(--site-fg);letter-spacing:-.01em;margin-bottom:4px}
+.co-cell span{display:block;font-size:1rem;line-height:1.75;color:var(--site-muted)}
+
+/* ── 03 药水配方：目录 / 后缀 / 文件 ── */
+.trays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18px * var(--site-space,1))}
+.tray.wide{grid-column:1 / -1}
+.cyl{list-style:none;display:flex;flex-direction:column;gap:18px;margin-top:4px}
+.cyl li{display:grid;grid-template-columns:minmax(78px,112px) 1fr auto;align-items:center;gap:12px}
+.cyl-name{font-family:var(--mono);font-size:.82rem;color:var(--site-fg);letter-spacing:.02em;overflow-wrap:anywhere}
+.tube{position:relative;height:20px;border:1px solid rgba(255,180,110,.32);border-radius:99px;padding:3px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,180,110,.22) 18px 19px),rgba(255,150,80,.04)}
+.tube i{display:block;height:100%;width:0;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#8f2412,var(--red) 45%,var(--amber));box-shadow:0 0 14px rgba(255,100,50,.5);transition:width calc(900ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+.reveal.in .tube i{width:var(--w,0%)}
+.cyl b{font-family:var(--mono);font-size:1.05rem;color:var(--amber);min-width:1.4em;text-align:right}
+.tubes{list-style:none;display:flex;justify-content:space-around;align-items:flex-end;gap:10px;padding-top:6px}
+.tubes li{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-width:0}
+.tt{position:relative;width:42px;max-width:100%;height:124px;border:1px solid rgba(255,180,110,.32);border-radius:6px 6px 16px 16px;background:rgba(255,150,80,.04);overflow:hidden;display:flex;align-items:flex-end;padding:3px}
+.tt i{display:block;width:100%;height:0;min-height:5px;border-radius:4px 4px 12px 12px;background:linear-gradient(180deg,var(--amber-2),var(--amber) 25%,var(--red) 75%,var(--deep));box-shadow:0 0 18px rgba(255,100,50,.45);transition:height calc(900ms * var(--site-motion,1)) cubic-bezier(.2,.8,.2,1)}
+.tubes li:nth-child(2) .tt i{background:linear-gradient(180deg,#ff9a6a,var(--red) 42%,#7e1a0e)}
+.tubes li:nth-child(3) .tt i{background:linear-gradient(180deg,#ffe6c4,#ffc27a 45%,#c65a2a)}
+.reveal.in .tt i{height:var(--w,0%)}
+.tubes b{font-family:var(--mono);font-size:.86rem;color:var(--site-fg);letter-spacing:.08em}
+.tubes em{font-style:normal;font-family:var(--mono);font-size:1.1rem;color:var(--amber);font-weight:700}
+.files{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px}
+.files li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(255,180,110,.15);min-width:0}
+.files code{font-family:var(--mono);font-size:.86rem;color:var(--site-fg);flex:1;min-width:0;overflow-wrap:anywhere}
+.ticks{display:inline-flex;gap:4px;flex:none}
+.ticks i{width:11px;height:11px;border-radius:2px;border:1px solid rgba(255,180,110,.36)}
+.ticks i.on{background:linear-gradient(160deg,var(--amber-2),var(--red));border-color:transparent;box-shadow:0 0 8px rgba(255,110,60,.55)}
+.files li b{font-family:var(--mono);font-size:.8rem;color:var(--amber);min-width:1.6em;text-align:right;flex:none}
+
+/* ── 04 暗房登记簿 ── */
+.ledger-card{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:calc(28px * var(--site-space,1));align-items:start}
+.id-top{display:flex;gap:18px;align-items:flex-start}
+.id-ava{flex:none;width:96px;height:96px;padding:6px;border:1px solid rgba(255,180,110,.4);border-radius:calc(var(--site-radius) * .7);background:linear-gradient(160deg,rgba(255,180,110,.18),rgba(255,90,40,.06));transform:rotate(-2deg);box-shadow:0 14px 30px -14px rgba(0,0,0,.9)}
+.id-ava img{width:100%;height:100%;object-fit:cover;border-radius:calc(var(--site-radius) * .45);filter:grayscale(1) sepia(1) hue-rotate(-32deg) saturate(3) contrast(1.08)}
+.id-name{font-family:var(--kai);font-weight:700;font-size:calc(clamp(28px,3vw,42px) * var(--site-type,1));line-height:1.15;letter-spacing:.05em;margin:2px 0 6px}
+.id-name .id-cn{font:inherit;color:var(--site-fg)}
+.id-name span:not(.id-cn){font-family:var(--mono);font-size:.42em;color:var(--amber);letter-spacing:.04em;font-weight:500;margin-left:6px}
+.id-meta{font-family:var(--mono);font-size:.76rem;color:var(--site-muted);line-height:1.85}
+.id-bio{margin-top:14px;font-size:1.02rem;line-height:1.85;color:var(--site-fg)}
+.id-bio b{color:var(--amber);font-weight:600}
+.ledger-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--site-border);border:1px solid var(--site-border);border-radius:var(--site-radius);overflow:hidden}
+.lg{background:var(--site-bg);padding:15px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.lg dt{order:2;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--site-muted);line-height:1.5}
+.lg dd{order:1;font-family:var(--mono);font-size:clamp(1.22rem,1.8vw,1.62rem);font-weight:700;color:var(--site-fg);line-height:1.15;overflow-wrap:anywhere}
+.lg dd.warm{color:var(--amber)}
+.ledger-note{margin-top:14px;font-size:1rem;line-height:1.8;color:var(--site-muted)}
+.ledger-note b{color:var(--amber-2);font-weight:600}
+.closing{margin-top:calc(64px * var(--site-space,1));padding-top:44px;border-top:1px solid var(--site-border);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.closing-hand{font-size:calc(clamp(34px,4.6vw,64px) * var(--site-type,1));line-height:1.25;color:var(--amber);text-shadow:0 0 34px rgba(255,120,50,.35)}
+.closing-sub{font-size:1.02rem;color:var(--site-muted);line-height:1.8}
+.closing-links{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+
+/* ── 页脚 / 错误 / 无脚本 ── */
+.foot{margin-top:clamp(76px,9vw,124px);border-top:1px solid var(--site-border);background:linear-gradient(180deg,rgba(255,90,40,.05),transparent 60%);padding:calc(30px * var(--site-space,1)) var(--pad) 34px}
+.foot-in{width:100%;max-width:var(--max);margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap}
+.foot-in+.foot-in{margin-top:18px;padding-top:16px;border-top:1px dashed rgba(255,180,110,.16);align-items:flex-end}
+.foot-who{display:flex;align-items:center;gap:12px}
+.foot-ava{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,180,110,.45);filter:grayscale(1) sepia(1) hue-rotate(-32deg) saturate(3)}
+.foot-name{font-family:var(--kai);font-size:1.15rem;letter-spacing:.06em}
+.foot-name .foot-cn{font:inherit;color:var(--site-fg)}
+.foot-name span:not(.foot-cn){font-family:var(--mono);font-size:.76rem;color:var(--amber);letter-spacing:.04em;margin-left:4px}
+.foot-nav{display:flex;gap:8px;flex-wrap:wrap}
+.foot-nav a{font-family:var(--mono);font-size:.8rem;color:var(--site-fg);text-decoration:none;padding:8px 14px;border:1px solid var(--site-border);border-radius:999px;transition:border-color calc(200ms * var(--site-motion,1)),color calc(200ms * var(--site-motion,1))}
+.foot-nav a:hover{border-color:var(--amber);color:var(--amber)}
+.scope{margin:0;font-size:.92rem;line-height:1.8;color:var(--site-muted);max-width:84ch}
+.colophon{margin:0;font-family:var(--kai);color:var(--amber-2);font-size:.95rem;letter-spacing:.06em;opacity:.85}
+.err{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:22px;background:rgba(8,4,3,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.err[hidden]{display:none}
+.err-card{width:100%;max-width:480px;background:var(--site-surface);border:1px solid rgba(255,120,70,.42);border-radius:var(--site-radius);padding:28px;box-shadow:0 30px 80px -20px #000,0 0 80px -30px rgba(255,70,36,.6)}
+.err-card .kicker{margin-bottom:6px}
+.err-card h2{font-family:var(--kai);font-size:1.75rem;color:var(--site-fg);margin-bottom:8px;letter-spacing:.04em}
+.err-card p{font-size:1rem;line-height:1.8;color:var(--site-muted);margin-bottom:18px;overflow-wrap:anywhere}
+.err-card .row{display:flex;gap:10px;flex-wrap:wrap}
+.noscript{position:fixed;left:12px;right:12px;bottom:12px;z-index:95;background:var(--site-surface);border:1px solid var(--amber);border-radius:var(--site-radius);padding:14px 18px;font-size:1rem;line-height:1.7}
+
+/* ── 响应式 ── */
+@media (max-width:1040px){
+  .hero-head{grid-template-columns:1fr;gap:14px;align-items:start}
+  .hero-lead-col{border-left:0;border-top:1px solid var(--site-border);padding-left:0;padding-top:14px}
+  .log-grid,.prs,.trays,.ledger-card{grid-template-columns:1fr}
+  .pr-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .hud-mid{display:none}
+  .co-grid{grid-template-columns:1fr}
+  .files{grid-template-columns:1fr}
+  .sec-head::after{display:none}
+}
+@media (max-width:720px){
+  .hero{padding-top:72px;min-height:0}
+  .rail{width:110vw;margin-left:calc(50% - 55vw);padding:30px calc(var(--pad) + 5vw)}
+  .strip{overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 1px 8px;gap:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .strip::-webkit-scrollbar{display:none}
+  .frame{flex:0 0 min(76vw,300px);scroll-snap-align:center}
+  .devbar{grid-template-columns:1fr;justify-items:start}
+  .dev-hint{order:3;text-align:left;transform:none}
+  .lamp{right:-40px;opacity:.72;transform:scale(.86);transform-origin:top right}
+  .ledger-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .foot-in+.foot-in{align-items:flex-start}
+  .hours{height:122px;gap:2px;padding-inline:4px}
+  .big4 .num{font-size:clamp(88px,26vw,128px)}
+  .f-h{font-size:calc(1.4rem * var(--site-type,1))}
+  .sec{padding-top:clamp(64px,14vw,96px)}
+}
+@media (max-width:520px){
+  .hud{font-size:.72rem}
+  .hud-back-long{display:none}.hud-back-short{display:inline}
+  .hud a{padding:8px}
+  .kicker{letter-spacing:.12em;font-size:.7rem}
+  .seal{font-size:calc(15px * var(--site-type,1));padding:7px 5px}
+  .id-top{flex-direction:column;gap:14px}
+  .pt-photo{width:56%}
+  .fr-in{padding:12px 12px 11px}
+  .cyl li{grid-template-columns:minmax(96px,106px) 1fr auto;gap:8px}
+  .cyl-name{font-size:.76rem}
+  .btn{padding:10px 18px;font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+  .stamp{opacity:.92;transform:rotate(-4deg)}
+  .rail{transform:none;width:100vw;margin-left:calc(50% - 50vw);padding-inline:calc(var(--pad) + 6px)}
+  .dev-hint{transform:none}
+  .hours.in .hr.on{transition:none}
+  .reveal.in .tube i,.reveal.in .tt i{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="grain" aria-hidden="true"></div>
+<div class="loadbar" id="loadbar" aria-hidden="true"></div>
+
+<header class="hud" aria-label="顶部导航">
+  <a class="hud-back" href="../index.html"><span class="arr" aria-hidden="true">←</span><span class="hud-back-long">返回贡献者合影</span><span class="hud-back-short">返回合影</span></a>
+  <div class="hud-mid" aria-hidden="true"><span class="hud-lamp"></span><span>安全灯 · 暗房 12 号</span><span class="hud-sep">/</span><span>DARKROOM</span></div>
+  <a class="hud-gh" href="https://github.com/wilianyichen" target="_blank" rel="noopener">@wilianyichen <span aria-hidden="true">↗</span></a>
+</header>
+
+<main id="main">
+<!-- ══════════ 主场景：暗房与四格底片 ══════════ -->
+<section class="hero" id="hero" aria-labelledby="heroTitle">
+  <div class="lamp" aria-hidden="true"><span class="lamp-cord"></span><span class="lamp-shade"></span><span class="lamp-bulb"></span><span class="lamp-cone"></span></div>
+  <div class="hero-in">
+    <div class="hero-head">
+      <div class="hero-title-col">
+        <p class="kicker">万星同行 · 同行者档案 <b data-f="rank">…</b> / <span data-f="total">…</span></p>
+        <div class="title-row">
+          <h1 id="heroTitle">显影室</h1>
+          <span class="seal" aria-hidden="true"><span>按需</span><span>显影</span></span>
+        </div>
+        <p class="sign"><span class="hand" data-f="login">wilianyichen</span><span class="cn" data-f="name">吴笑然</span></p>
+      </div>
+      <div class="hero-lead-col">
+        <p class="lead">有些画面不必提前冲洗。<b>按需</b>，是这间暗房的规矩：等有人要一张视频壁纸的封面，影像才从药水里浮出来。</p>
+        <p class="lead-meta" id="leadMeta">…</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="rail">
+        <div class="strip" id="strip" role="group" aria-label="接触印相条：四格待显影的底片，可逐格单独显影">
+          <article class="frame" data-i="0" tabindex="0" role="button" aria-label="第 1 格底片，未显影，点击或按回车单独显影">
+            <div class="fr-in f-portrait">
+              <div class="pt-glow" aria-hidden="true"></div>
+              <div class="f-top"><span class="fr-lbl mono">EXPOSURE 01</span><span class="fr-lbl mono">PORTRAIT · 肖像</span></div>
+              <div class="pt-photo"><img class="pt-img" id="avaImg" src="../assets/icon.png" alt="同行者头像" width="128" height="128" decoding="async"><span class="pt-corner tl" aria-hidden="true"></span><span class="pt-corner br" aria-hidden="true"></span></div>
+              <div class="pt-foot">
+                <strong class="pt-name" data-f="name">…</strong>
+                <span class="pt-login" data-f="at">…</span>
+                <span class="pt-rank">同行者 <b data-f="rank">…</b> / <span data-f="total">…</span></span>
+              </div>
+            </div>
+            <canvas class="emul" aria-hidden="true"></canvas>
+          </article>
+          <article class="frame" data-i="1" tabindex="0" role="button" aria-label="第 2 格底片，未显影，点击或按回车单独显影">
+            <div class="fr-in f-pr f-thumb">
+              <div class="f-top"><span class="f-prno">PR #<span data-f="pr78.n">…</span></span><span class="f-chip" data-f="pr78.state">…</span></div>
+              <div class="diagram" aria-hidden="true">
+                <div class="clip"><i></i><i></i><i></i><i></i></div>
+                <span class="d-arrow">→</span><span class="d-ff mono">ffmpeg</span><span class="d-arrow">→</span>
+                <div class="d-glyph"><span class="d-play"></span></div>
+              </div>
+              <p class="f-h">按需生成<br>MP4 缩略图</p>
+              <p class="f-en">generate MP4 thumbnails on demand via the existing ffmpeg chain</p>
+              <div class="f-nums"><b class="plus">+<span data-f="pr78.a">…</span></b><b class="minus">−<span data-f="pr78.d">…</span></b><span class="f-files"><span data-f="pr78.f">…</span> files</span></div>
+            </div>
+            <canvas class="emul" aria-hidden="true"></canvas>
+          </article>
+          <article class="frame" data-i="2" tabindex="0" role="button" aria-label="第 3 格底片，未显影，点击或按回车单独显影">
+            <div class="fr-in f-pr f-meta">
+              <div class="f-top"><span class="f-prno">PR #<span data-f="pr77.n">…</span></span><span class="f-chip" data-f="pr77.state">…</span></div>
+              <div class="diagram d-meta" aria-hidden="true">
+                <div class="m-file mono"><b>.meta.json</b><span>{ "contentrating": <i>…</i> }</span></div>
+                <span class="d-arrow small">↓</span>
+                <div class="m-wall"><span class="m-badge">✓</span><span class="m-lbl mono">custom wallpaper</span></div>
+              </div>
+              <p class="f-h">尊重 .meta.json<br>内容分级</p>
+              <p class="f-en">honor .meta.json contentrating for custom wallpapers</p>
+              <div class="f-nums"><b class="plus">+<span data-f="pr77.a">…</span></b><b class="minus">−<span data-f="pr77.d">…</span></b><span class="f-files"><span data-f="pr77.f">…</span> files</span></div>
+            </div>
+            <canvas class="emul" aria-hidden="true"></canvas>
+          </article>
+          <article class="frame" data-i="3" tabindex="0" role="button" aria-label="第 4 格底片，未显影，点击或按回车单独显影">
+            <div class="fr-in f-four">
+              <div class="f-top"><span class="fr-lbl mono">EXPOSURE 04</span><span class="fr-lbl mono">LEDGER · 账本</span></div>
+              <div class="big4" aria-hidden="true"><span class="num" data-f="gh.contrib">…</span><span class="unit">次贡献</span></div>
+              <div class="f-four-foot">
+                <p class="f-h">落在同一夜</p>
+                <ul class="f-mini" aria-label="贡献摘要">
+                  <li><b data-f="git.commits">…</b> 次提交</li>
+                  <li><b data-f="prs.merged">…</b> 张已合入 PR</li>
+                  <li><b data-f="issues">…</b> 个 issue</li>
+                </ul>
+              </div>
+            </div>
+            <canvas class="emul" aria-hidden="true"></canvas>
+          </article>
+        </div>
+      </div>
+      <div class="devbar">
+        <div class="dev-state" id="devState" data-s="idle">
+          <span class="dev-dot" aria-hidden="true"></span>
+          <span id="devStatus" class="mono">药水预热中 · 等待数据…</span>
+          <span class="dev-meter" aria-hidden="true"><i id="devFill"></i></span>
+        </div>
+        <p class="dev-hint hand">只冲洗需要的那几格——点任意一格，也能单独显影。</p>
+        <button class="btn" id="devBtn" type="button" disabled><span class="btn-dot" aria-hidden="true"></span><span id="devBtnTxt">显影整卷</span></button>
+      </div>
+      <span class="sr-only" id="live" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 01 暗房日志 ══════════ -->
+<section class="sec log" id="log" aria-labelledby="logH">
+  <div class="sec-head" data-n="01">
+    <p class="kicker"><span class="k-no">01</span> 暗房日志 · DARKROOM LOG</p>
+    <h2 id="logH">一夜里的<br><em>那几分钟</em></h2>
+    <p class="sec-lead" id="logLead">…</p>
+  </div>
+  <div class="log-grid">
+    <div class="panel reveal" data-d="0">
+      <div class="p-head"><h3>一日曝光带</h3><span class="p-tag">git.hours · 00–23 时</span></div>
+      <div class="hours reveal" id="hours" role="img" aria-label="24 小时提交分布"></div>
+      <div class="hours-axis" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+      <p class="p-note" id="hoursNote">…</p>
+      <div class="monthly" id="monthly" aria-label="按月提交数"></div>
+    </div>
+    <div class="panel reveal" data-d="120">
+      <div class="p-head"><h3>那夜的提交记录</h3><span class="p-tag">git.recentCommits</span></div>
+      <ol class="commits" id="commits"></ol>
+      <div class="span-row" id="spanRow" aria-hidden="true"></div>
+      <p class="p-note" id="commitsNote">…</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 02 接触印相：两张 PR ══════════ -->
+<section class="sec sheet" id="sheet" aria-labelledby="sheetH">
+  <div class="sec-head" data-n="02">
+    <p class="kicker"><span class="k-no">02</span> 接触印相 · CONTACT SHEET</p>
+    <h2 id="sheetH">两格底片，<br><em>两张都已合入</em></h2>
+    <p class="sec-lead" id="sheetLead">…</p>
+  </div>
+  <div class="prs" id="prs"></div>
+  <aside class="coincide reveal" id="coincide" aria-labelledby="coHand">
+    <p class="kicker"><span class="k-no">巧合</span> 两格底片的时间差 · COINCIDENCE</p>
+    <h3 class="co-hand hand" id="coHand">两次合入，刚好把这一夜夹在中间。</h3>
+    <div class="co-grid" id="coGrid"></div>
+  </aside>
+</section>
+
+<!-- ══════════ 03 药水配方：目录 / 后缀 / 文件 ══════════ -->
+<section class="sec formula" id="formula" aria-labelledby="formulaH">
+  <div class="sec-head" data-n="03">
+    <p class="kicker"><span class="k-no">03</span> 药水配方 · FORMULA &amp; FINGERPRINT</p>
+    <h2 id="formulaH">改动流过的<br><em>目录、后缀与文件</em></h2>
+    <p class="sec-lead" id="formulaLead">…</p>
+  </div>
+  <div class="trays">
+    <div class="panel reveal" data-d="0">
+      <div class="p-head"><h3>目录 · 量筒</h3><span class="p-tag">git.dirs</span></div>
+      <ul class="cyl" id="dirs"></ul>
+      <p class="p-note">每次提交在每个目录计一次，同一次提交可以同时计入多个目录；量筒里的刻度是改动次数，不是行数。</p>
+    </div>
+    <div class="panel reveal" data-d="120">
+      <div class="p-head"><h3>后缀 · 滴管</h3><span class="p-tag">git.exts</span></div>
+      <ul class="tubes" id="exts"></ul>
+      <p class="p-note" id="extsNote">…</p>
+    </div>
+    <div class="panel tray wide reveal" data-d="80">
+      <div class="p-head"><h3>反复经过的文件 · 接触印相</h3><span class="p-tag" id="filesTag">git.topFiles</span></div>
+      <ul class="files" id="files"></ul>
+      <p class="p-note" id="filesNote">…</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 04 暗房登记簿 ══════════ -->
+<section class="sec ledger" id="ledger" aria-labelledby="ledgerH">
+  <div class="sec-head" data-n="04">
+    <p class="kicker"><span class="k-no">04</span> 暗房登记簿 · LEDGER</p>
+    <h2 id="ledgerH">四格账本，<br><em>一行一行对得上</em></h2>
+  </div>
+  <div class="panel ledger-card reveal">
+    <div class="id-top">
+      <div class="id-ava"><img id="cardAva" src="../assets/icon.png" alt="同行者头像" width="128" height="128" loading="lazy" decoding="async"></div>
+      <div>
+        <h3 class="id-name"><span class="id-cn" data-f="name">…</span><span data-f="at">…</span></h3>
+        <p class="id-meta" id="idMeta">…</p>
+        <p class="id-bio" id="idBio">…</p>
+      </div>
+    </div>
+    <div>
+      <dl class="ledger-grid" id="ledgerGrid"></dl>
+      <p class="ledger-note" id="ledgerNote">…</p>
+    </div>
+  </div>
+  <div class="closing reveal">
+    <p class="closing-hand hand">等需要的时候，影像才浮出来。</p>
+    <p class="closing-sub">暗房的红灯可以熄了，底片已经定影。</p>
+    <div class="closing-links">
+      <a class="btn" href="https://github.com/wilianyichen" target="_blank" rel="noopener">GitHub 主页 <span aria-hidden="true">↗</span></a>
+      <a class="btn ghost" href="../index.html"><span aria-hidden="true">←</span> 回到贡献者合影</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot" aria-label="页脚">
+  <div class="foot-in">
+    <div class="foot-who">
+      <img class="foot-ava" id="footAva" src="../assets/icon.png" alt="同行者头像" width="44" height="44" loading="lazy" decoding="async">
+      <p class="foot-name"><span class="foot-cn" data-f="name">…</span><span data-f="at">…</span></p>
+    </div>
+    <nav class="foot-nav" aria-label="页脚链接">
+      <a href="../index.html"><span aria-hidden="true">←</span> 贡献者合影</a>
+      <a href="https://github.com/wilianyichen" target="_blank" rel="noopener">GitHub 主页 <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+  <div class="foot-in">
+    <p class="scope">数据口径：GitHub 贡献（GitHub Contributors API）· PR（GitHub）· 本地 git 快照，2026-12-16 数据。本页所有数字取自 assets/data/wilianyichen.json 与 contributors.json；已合入标「已合入」，已关闭未合入标「未合入」。</p>
+    <p class="colophon">万星同行 · DSH Wallpaper Engine 10,000 Stars 纪念 — 暗房红灯已熄，底片已定影。</p>
+  </div>
+</footer>
+
+<div class="err" id="err" hidden role="alert" aria-labelledby="errTitle">
+  <div class="err-card">
+    <p class="kicker">暗房故障 · DARKROOM ERROR</p>
+    <h2 id="errTitle">药水没接上</h2>
+    <p id="errMsg">没能读到这位同行者的数据，暗房暂时无法显影。门还开着，可以重试，也可以先回到贡献者合影。</p>
+    <div class="row">
+      <button class="btn" id="retryBtn" type="button">重新读取数据</button>
+      <a class="btn ghost" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+    </div>
+  </div>
+</div>
+<noscript><div class="noscript">这间暗房需要 JavaScript 才能显影：请启用后刷新，或 <a href="../index.html">返回贡献者合影</a>。</div></noscript>
+
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const root = document.documentElement;
+const RMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+let RM = RMq.matches;
+const TZ = 'Asia/Shanghai';
+
+/* ── 文本、时间与中文数字小工具 ── */
+const fmtInt = n => Number(n || 0).toLocaleString('en-US');
+const pad2 = n => String(n).padStart(2, '0');
+const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const partsOf = v => Object.fromEntries(dtf.formatToParts(new Date(v)).map(p => [p.type, p.value]));
+const fmtDT = (v, sec) => { const p = partsOf(v); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}${sec ? ':' + p.second : ''}`; };
+const fmtD = v => { const p = partsOf(v); return `${p.year}-${p.month}-${p.day}`; };
+const gIso = s => String(s || '').replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})\s+([+-]\d{4})$/, '$1T$2$3');
+const gTime = s => { const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/); return m ? { d: m[1], t: m[2] } : { d: '', t: '' }; };
+const gZone = s => { const m = String(s || '').match(/([+-]\d{2})(\d{2})$/); return m ? `UTC${m[1]}:${m[2]}` : ''; };
+const durShort = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return [h ? `${h} 小时` : '', m ? `${m} 分` : '', (s || (!h && !m)) ? `${s} 秒` : ''].filter(Boolean).join(' '); };
+const CN = '零一二三四五六七八九';
+const cnNum = n => n < 10 ? CN[n] : n < 20 ? '十' + (n % 10 ? CN[n % 10] : '') : CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : '');
+const cnDur = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; if (m && s) return `${cnNum(m)}分${s < 10 ? '零' : ''}${cnNum(s)}秒`; if (m) return `${cnNum(m)}分`; return `${cnNum(s)}秒`; };
+const cnHour = h => h === 0 ? '午夜零点' : h < 6 ? `凌晨${cnNum(h)}点` : h < 12 ? `上午${cnNum(h)}点` : h === 12 ? '正午十二点' : h < 18 ? `下午${cnNum(h - 12)}点` : `夜里${cnNum(h - 12)}点`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ══════════ 1. 显影引擎：乳液画布 + 噪声阈值溶解 ══════════ */
+const FR = [];
+let raf = 0, hiddenAt = 0, ready = false, autoArmed = false;
+
+function makeField(W, H, seed) {
+  const gw = 104, gh = Math.max(24, Math.round(104 * H / W));
+  const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177) | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf); const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+  const f = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const n = vn(x / 14, y / 14) * .5 + vn(x / 6.5, y / 6.5) * .3 + vn(x / 3, y / 3) * .2;
+    const bias = .7 * (x / (gw - 1)) + .3 * (y / (gh - 1));
+    f[y * gw + x] = Math.min(1, Math.max(0, n * .6 + bias * .4));
+  }
+  return { gw, gh, f };
+}
+
+function drawBase(cv, W, H, idx) {
+  const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#3d1d0f'); g.addColorStop(.45, '#2a130b'); g.addColorStop(1, '#190b08');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = .09; c.fillStyle = '#ffd2a0';
+  for (let k = -2; k < 6; k++) { c.save(); c.translate(W * (k * .3), 0); c.rotate(-.42); c.fillRect(0, -H, W * .065, H * 3); c.restore(); }
+  c.restore();
+  const v = c.createRadialGradient(W * .5, H * .45, Math.min(W, H) * .18, W * .5, H * .5, Math.max(W, H) * .8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(6,3,2,.78)');
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  const leak = c.createRadialGradient(W * .92, H * .08, 0, W * .92, H * .08, W * .62);
+  leak.addColorStop(0, 'rgba(255,110,50,.38)'); leak.addColorStop(1, 'rgba(255,110,50,0)');
+  c.fillStyle = leak; c.fillRect(0, 0, W, H);
+  let s = 7 + idx * 131 + Math.round(W);
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  c.lineWidth = Math.max(1, W / 320);
+  for (let i = 0; i < 24; i++) {
+    const r = Math.max(1, (1.2 + rnd() * 4.6) * (W / 320)), x = rnd() * W, y = rnd() * H;
+    c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.strokeStyle = `rgba(255,204,150,${(.05 + rnd() * .13).toFixed(3)})`; c.stroke();
+  }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(255,205,150,.085)';
+  c.font = `800 ${Math.round(H * .44)}px "Cascadia Mono",Consolas,monospace`;
+  c.fillText('0' + (idx + 1), W * .5, H * .455);
+  c.fillStyle = 'rgba(255,205,150,.55)';
+  c.font = `700 ${Math.round(W * .088)}px "KaiTi","STKaiti","Kaiti SC",serif`;
+  c.fillText('未 显 影', W * .5, H * .615);
+  c.fillStyle = 'rgba(255,180,120,.46)';
+  c.font = `600 ${Math.max(10, Math.round(W * .036))}px "Cascadia Mono",Consolas,monospace`;
+  c.fillText('LATENT · 12A-0' + (idx + 1), W * .5, H * .675);
+}
+
+class Film {
+  constructor(el, i) {
+    this.el = el; this.i = i; this.cv = el.querySelector('.emul'); this.ctx = this.cv.getContext('2d');
+    this.base = document.createElement('canvas'); this.mask = document.createElement('canvas'); this.mctx = this.mask.getContext('2d');
+    this.p = 0; this.done = false; this.anim = null; this.W = 0; this.H = 0; this.dpr = 0;
+    this.labelWait = el.getAttribute('aria-label') || '底片格，未显影';
+    this.labelDone = this.labelWait.replace(/未显影.*$/, '已显影');
+    this.resize();
+    const tap = () => { if (!ready) return; if (this.done || this.anim) return; if (RM) startFrame(this, 1, 0, 0); else developOne(this); };
+    el.addEventListener('click', tap);
+    el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(); } });
+  }
+  resize() {
+    const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (W === this.W && H === this.H && dpr === this.dpr) return;
+    this.W = W; this.H = H; this.dpr = dpr;
+    this.cv.width = W; this.cv.height = H; this.base.width = W; this.base.height = H;
+    drawBase(this.base, W, H, this.i);
+    const nf = makeField(W, H, 11 + this.i * 17);
+    this.gw = nf.gw; this.gh = nf.gh; this.field = nf.f;
+    this.mask.width = nf.gw; this.mask.height = nf.gh; this.img = this.mctx.createImageData(nf.gw, nf.gh);
+    this.render(this.p);
+  }
+  render(p) {
+    this.p = p; const { ctx, W, H } = this; if (!W) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    if (p >= .999) return;
+    ctx.drawImage(this.base, 0, 0);
+    if (p <= .001) return;
+    const { gw, gh, field, img } = this; const data = img.data; const e = .12, k = 1 + e;
+    for (let i = 0, n = field.length; i < n; i++) {
+      let a = (p * k - field[i]) / e; a = a <= 0 ? 0 : a >= 1 ? 1 : a;
+      data[i * 4 + 3] = (a * 255) | 0;
+    }
+    this.mctx.putImageData(img, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out'; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.mask, 0, 0, gw, gh, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  finish() { this.anim = null; this.done = true; this.el.classList.add('is-dev'); this.el.setAttribute('aria-label', this.labelDone); this.render(1); }
+  rewind() { this.anim = null; this.done = false; this.el.classList.remove('is-dev'); this.el.setAttribute('aria-label', this.labelWait); this.render(0); }
+}
+
+$$('.frame').forEach((el, i) => FR.push(new Film(el, i)));
+function setFrameTitles(titles) {
+  FR.forEach((f, i) => {
+    const t = titles[i] || '底片';
+    f.labelWait = `第 ${i + 1} 格底片：${t}，未显影，点击或按回车单独显影`;
+    f.labelDone = `第 ${i + 1} 格底片：${t}，已显影`;
+    f.el.setAttribute('aria-label', f.done ? f.labelDone : f.labelWait);
+  });
+}
+
+const ui = { state: $('#devState'), status: $('#devStatus'), fill: $('#devFill'), btn: $('#devBtn'), btnTxt: $('#devBtnTxt'), live: $('#live') };
+const pv = { done: -1, busy: false };
+function syncUI() {
+  const total = FR.length || 1, done = FR.filter(f => f.done).length, busy = FR.some(f => f.anim);
+  const prog = FR.reduce((s, f) => s + (f.done ? 1 : f.p), 0) / total;
+  ui.fill.style.width = (prog * 100).toFixed(1) + '%';
+  let s = 'idle', text, label = '显影整卷';
+  if (!ready) { text = '药水预热中 · 等待数据…'; }
+  else if (busy) { s = 'run'; text = `显影中 · ${Math.round(prog * 100)}%`; label = '显影中…'; }
+  else if (done === total) { s = 'done'; text = `定影完成 · ${done} / ${total} 格已显影`; label = '重新显影'; }
+  else if (done === 0) { text = `未显影 · ${total} 格等待药水`; }
+  else { text = `按需显影 · 已显影 ${done} / ${total} 格`; label = `显影余下 ${total - done} 格`; }
+  ui.state.dataset.s = s; ui.status.textContent = text; ui.btnTxt.textContent = label;
+  const dis = !ready || busy; if (ui.btn.disabled !== dis) ui.btn.disabled = dis;
+  if (!ready) return;
+  if (busy) { pv.busy = true; pv.done = done; return; }
+  if (pv.busy || (pv.done !== -1 && pv.done !== done)) ui.live.textContent = done === total ? `整卷已显影，共 ${total} 格` : `显影进度：已显影 ${done} / ${total} 格`;
+  else if (pv.done === -1 && done === total) ui.live.textContent = `整卷已显影，共 ${total} 格`;
+  pv.done = done; pv.busy = false;
+}
+
+function tick(now) {
+  raf = 0; let active = false;
+  for (const f of FR) {
+    const a = f.anim; if (!a) continue;
+    const t = (now - a.start - a.delay) / a.dur;
+    if (t < 0) { active = true; continue; }
+    if (t >= 1) { if (a.to === 1) f.finish(); else f.rewind(); }
+    else { const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; f.render(a.from + (a.to - a.from) * e); active = true; }
+  }
+  if (active) raf = requestAnimationFrame(tick);
+  syncUI();
+}
+function run() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
+function startFrame(f, to, delay = 0, dur = 1300) {
+  if (RM || dur <= 0) { f.anim = null; if (to === 1) f.finish(); else f.rewind(); syncUI(); return; }
+  if (to === 0) { f.done = false; f.el.classList.remove('is-dev'); f.el.setAttribute('aria-label', f.labelWait); }
+  const a = { from: f.p, to, start: performance.now(), delay, dur };
+  f.anim = a;
+  /* 看门狗：若 rAF 被节流或未驱动，仍按时把这一格显影到位 */
+  setTimeout(() => {
+    if (f.anim !== a) return;
+    if (a.to === 1) f.finish(); else f.rewind();
+    syncUI();
+  }, delay + dur + 600);
+  run();
+}
+function developAll() { FR.filter(f => !f.done && !f.anim).forEach((f, k) => startFrame(f, 1, k * 170, 1250)); syncUI(); }
+function developOne(f) { startFrame(f, 1, 0, 1000); }
+function rewindAll() { FR.forEach((f, k) => startFrame(f, 0, k * 40, 380)); syncUI(); }
+ui.btn.addEventListener('click', () => {
+  if (!ready || FR.some(f => f.anim)) return;
+  if (FR.every(f => f.done)) rewindAll(); else developAll();
+});
+function armAuto() {
+  if (autoArmed) return; autoArmed = true;
+  const go = () => { if (FR.some(f => f.anim) || FR.some(f => f.done)) return; if (RM) FR.forEach(f => startFrame(f, 1, 0, 0)); else developAll(); };
+  if (!('IntersectionObserver' in window)) { setTimeout(go, 300); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(go, RM ? 0 : 420); } }, { threshold: .25 });
+  io.observe($('#strip'));
+}
+let rzT = 0;
+const onRz = () => { clearTimeout(rzT); rzT = setTimeout(() => FR.forEach(f => f.resize()), 120); };
+if ('ResizeObserver' in window) new ResizeObserver(onRz).observe($('#strip')); else window.addEventListener('resize', onRz);
+RMq.addEventListener?.('change', e => { RM = e.matches; if (!RM) return; FR.forEach(f => { if (f.anim) startFrame(f, f.anim.to, 0, 0); }); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = performance.now(); if (raf) { cancelAnimationFrame(raf); raf = 0; } return; }
+  if (hiddenAt) { const d = performance.now() - hiddenAt; hiddenAt = 0; for (const f of FR) if (f.anim) f.anim.start += d; }
+  if (FR.some(f => f.anim)) run();
+});
+
+/* ══════════ 2. 滚动入场（.reveal） ══════════ */
+const revealIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); }
+}, { threshold: .16, rootMargin: '0px 0px -5% 0px' }) : null;
+function bindReveals(scope = document) {
+  $$('.reveal', scope).forEach(el => {
+    if (el.dataset.rv) return; el.dataset.rv = '1';
+    if (el.dataset.d) el.style.setProperty('--d', el.dataset.d + 'ms');
+    if (revealIO) revealIO.observe(el); else el.classList.add('in');
+  });
+}
+syncUI();
+/* ══════════ 3. 数据载入与叙事渲染 ══════════ */
+const errBox = $('#err'), errMsg = $('#errMsg');
+const DATA_URL = '../assets/data/wilianyichen.json', CONTRIB_URL = '../assets/data/contributors.json';
+const STATE_TXT = { MERGED: ['已合入', 'st-merged'], CLOSED: ['未合入', 'st-closed'], OPEN: ['评审中', 'st-open'] };
+const GLOSS = {
+  77: '修复上传流程：让自定义壁纸尊重 .meta.json 里写明的内容分级（contentrating）。',
+  78: '新增上传能力：沿用仓库已有的 ffmpeg 链路，为 MP4 壁纸按需生成缩略图。',
+};
+function fillFields(F) {
+  $$('[data-f]').forEach(el => { const k = el.dataset.f; if (Object.prototype.hasOwnProperty.call(F, k) && F[k] != null) el.textContent = String(F[k]); });
+}
+
+function render(D, C) {
+  const login = D.login, G = D.github || {}, T = D.git || {}, P = D.prs || {}, prof = D.profile || {};
+  const prList = [...(P.list || [])].sort((a, b) => a.number - b.number);
+  const byNum = new Map(prList.map(p => [p.number, p]));
+  const people = (C && Array.isArray(C.contributors)) ? C.contributors : [];
+  const ri = people.findIndex(c => c.login === login);
+  const rank = ri >= 0 ? ri + 1 : null, totalPeople = people.length || null;
+
+  /* 头像统一走 '../' + data.avatar */
+  const ava = D.avatar ? '../' + String(D.avatar).replace(/^\.?\//, '') : '../assets/icon.png';
+  const alt = `${D.name || login} 的头像`;
+  ['#avaImg', '#cardAva', '#footAva'].forEach(s => { const im = $(s); if (im) { im.src = ava; im.alt = alt; } });
+
+  /* 平铺字段：标题区、签名、四格底片、页脚 */
+  const F = {
+    name: D.name || login, login, at: '@' + login,
+    rank: rank ? String(rank) : '—', total: totalPeople ? String(totalPeople) : '—',
+    'gh.contrib': G.contributions, 'git.commits': T.commits, 'prs.merged': P.merged, 'prs.authored': P.authored,
+    'prs.closed': P.closedUnmerged, 'prs.add': P.additions, 'prs.del': P.deletions, 'prs.files': P.changedFiles,
+    issues: D.issues, reviews: D.reviews,
+  };
+  for (const p of prList) {
+    const st = (STATE_TXT[p.state] || ['—'])[0];
+    F[`pr${p.number}.n`] = p.number; F[`pr${p.number}.a`] = p.additions; F[`pr${p.number}.d`] = p.deletions;
+    F[`pr${p.number}.f`] = p.changedFiles; F[`pr${p.number}.state`] = st;
+  }
+  fillFields(F);
+
+  /* 时间线：提交区间与两张 PR 的间隔，全部由 JSON 时间换算 */
+  const fc = gTime(T.firstCommit), lc = gTime(T.lastCommit), zone = gZone(T.firstCommit);
+  const fcMs = Date.parse(gIso(T.firstCommit)), lcMs = Date.parse(gIso(T.lastCommit));
+  const spanSec = (isFinite(fcMs) && isFinite(lcMs)) ? Math.max(0, (lcMs - fcMs) / 1000) : 0;
+  const byCreate = [...prList].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const byMerge = prList.filter(p => p.mergedAt).sort((a, b) => new Date(a.mergedAt) - new Date(b.mergedAt));
+  const gapSec = (a, b) => Math.round((new Date(b) - new Date(a)) / 1000);
+  const openGap = byCreate.length > 1 ? gapSec(byCreate[0].createdAt, byCreate[byCreate.length - 1].createdAt) : 0;
+  const mergeGap = byMerge.length > 1 ? gapSec(byMerge[0].mergedAt, byMerge[byMerge.length - 1].mergedAt) : 0;
+
+  $('#leadMeta').textContent = `${prList.length} 张 PR 相隔 ${openGap} 秒开出、相隔 ${durShort(mergeGap)}合入；${T.commits} 次提交挤在 ${durShort(spanSec)}里。`;
+  const p77 = byNum.get(77), p78 = byNum.get(78);
+  setFrameTitles([
+    `肖像 · ${D.name || login}`,
+    p78 ? `PR #${p78.number} 按需生成 MP4 缩略图` : '按需生成 MP4 缩略图',
+    p77 ? `PR #${p77.number} 尊重 .meta.json 内容分级` : '尊重 .meta.json 内容分级',
+    `账本 · ${G.contributions} 次贡献`,
+  ]);
+
+  /* ── 01 暗房日志 ── */
+  const hours = Array.isArray(T.hours) ? T.hours.slice(0, 24) : [];
+  const hMax = hours.length ? Math.max(...hours) : 0, hIdx = hMax > 0 ? hours.indexOf(hMax) : -1;
+  const nzHours = hours.filter(n => n > 0).length, hName = hIdx >= 0 ? pad2(hIdx) : '—';
+  if (T.commits) {
+    $('#logH').innerHTML = `${nzHours === 1 ? cnHour(hIdx) + '的' : '一天里的'}<br><em>${cnDur(spanSec)}</em>`;
+    $('#logLead').innerHTML = `${esc(fc.d)} <b>${esc(fc.t)}</b> 到 <b>${esc(lc.t)}</b>（${esc(zone || '本地时间')}），历时 <b>${esc(durShort(spanSec))}</b>。按 git 快照，<b>${T.commits}</b> 次提交全部落在 <b>${T.activeDays}</b> 个活跃日里；把一天摊成 24 格，只有 <b>${hName}</b> 时亮着。`;
+  } else {
+    $('#logH').innerHTML = '没有留下<br><em>本地提交</em>';
+    $('#logLead').textContent = '本地 git 快照里没有提交记录，故事写在 PR 与 issue 里。';
+  }
+  const hEl = $('#hours');
+  hEl.setAttribute('aria-label', `24 小时提交分布：${hName} 时有 ${hMax} 次提交，其余 ${24 - nzHours} 个小时为 0`);
+  hEl.innerHTML = hours.map((c, h) => c > 0
+    ? `<i class="hr on" data-c="${c}" style="--h:${Math.max(18, Math.round(c / (hMax || 1) * 100))}%"></i>`
+    : '<i class="hr"></i>').join('') || '<i class="hr"></i>';
+  $('#hoursNote').innerHTML = hMax > 0
+    ? `只有 <b>${hName} 时</b>这一格亮着：<b>${hMax}</b> 次提交；24 小时里其余 <b>${24 - nzHours}</b> 格全为 0。`
+    : '24 小时里没有亮着的格子。';
+  const monthly = Object.entries(T.monthly || {});
+  $('#monthly').innerHTML = monthly.map(([m, c]) => `<span class="m-chip"><b>${esc(m)}</b> × ${c}</span>`).join('') || '<span class="m-chip">暂无月度数据</span>';
+
+  const rc = Array.isArray(T.recentCommits) ? T.recentCommits : [];
+  const grp = [], seen = new Map();
+  for (const c of rc) { const s = String(c.s || ''); if (seen.has(s)) seen.get(s).n++; else { const g = { s, n: 1 }; seen.set(s, g); grp.push(g); } }
+  $('#commits').innerHTML = grp.map((g, i) => `<li><span class="c-idx">${pad2(i + 1)}</span><code>${esc(g.s)}</code><span class="c-mult">×${g.n}</span></li>`).join('') || '<li><span class="c-idx">—</span><code>暂无提交记录</code></li>';
+  $('#spanRow').innerHTML = `<span>${esc(fc.t || '—')}</span><i></i><b>${esc(durShort(spanSec))}</b><i></i><span>${esc(lc.t || '—')}</span>`;
+  $('#commitsNote').innerHTML = grp.length && grp.length < rc.length
+    ? `最近提交里只有 <b>${grp.length}</b> 条不同的提交信息、拆成 <b>${rc.length}</b> 条记录——全都发生在 <b>${esc(fc.d || '同一天')}</b> 的 <b>${esc(durShort(spanSec))}</b>之内。`
+    : `最近提交共 <b>${rc.length}</b> 条，落在 <b>${esc(fc.d || '—')}</b> 的 <b>${esc(durShort(spanSec))}</b>之内。`;
+
+  /* ── 02 接触印相：两张 PR ── */
+  const allUploads = prList.length > 0 && prList.every(p => /uploads/i.test(String(p.title || '')));
+  const story = allUploads && p77 && p78 ? '；两张都落在上传（uploads）这条线上：一张管「分级」，一张管「按需」' : '';
+  $('#sheetLead').innerHTML = `共提出 <b>${P.authored ?? prList.length}</b> 张 PR：已合入 <b>${P.merged ?? 0}</b> 张、未合入 <b>${P.closedUnmerged ?? 0}</b> 张${story}。两张底片相隔 <b>${openGap}</b> 秒开出，又在 <b>${durShort(mergeGap)}</b>内先后定影。`;
+  const cardHtml = (p, i) => {
+    const [stTxt, stCls] = STATE_TXT[p.state] || ['—', 'st-closed'];
+    const add = p.additions || 0, del = p.deletions || 0, tot = add + del, net = add - del;
+    const wa = tot ? (add / tot * 100) : 100, wd = tot ? (del / tot * 100) : 0;
+    const opened = p.createdAt ? fmtDT(p.createdAt) : '—';
+    const dates = p.state === 'MERGED' && p.mergedAt
+      ? `开出 ${opened} · 合入 ${fmtDT(p.mergedAt)}（北京时间）`
+      : `开出 ${opened} · ${stTxt}`;
+    const gloss = GLOSS[p.number] || '这条 PR 暂无显影注解，标题保留原文。';
+    return `<article class="pr reveal" data-d="${i * 110}" aria-labelledby="prh-${p.number}">
+      <div class="pr-sleeve"><span class="pr-code">PR #${p.number}</span><span class="stamp ${stCls}">${stTxt}</span></div>
+      <h3 class="pr-title" id="prh-${p.number}">${esc(p.title)}</h3>
+      <p class="pr-dates">${esc(dates)}</p>
+      <p class="pr-gloss"><b>显影注解</b>${esc(gloss)}</p>
+      <div class="meter" role="img" aria-label="新增 ${add} 行，删除 ${del} 行"><i class="m-add" style="width:${wa.toFixed(1)}%"></i><i class="m-del" style="width:${wd.toFixed(1)}%"></i></div>
+      <div class="pr-stats">
+        <div><span class="v plus">+${fmtInt(add)}</span><small>新增行</small></div>
+        <div><span class="v minus">−${fmtInt(del)}</span><small>删除行</small></div>
+        <div><span class="v">${net >= 0 ? '+' : '−'}${fmtInt(Math.abs(net))}</span><small>净增行</small></div>
+        <div><span class="v">${fmtInt(p.changedFiles || 0)}</span><small>改动文件</small></div>
+      </div>
+    </article>`;
+  };
+  $('#prs').innerHTML = prList.map(cardHtml).join('') || '<p class="panel">暂无 PR 记录。</p>';
+
+  /* 巧合：PR 开出 / 合入与本地提交区间的关系，全部由时间戳现算 */
+  const coCells = [];
+  if (byCreate.length > 1) coCells.push({ b: `${openGap} 秒`, t: `两张 PR 开出的间隔：${fmtDT(byCreate[0].createdAt, true)} 与 ${fmtDT(byCreate[byCreate.length - 1].createdAt, true)}（北京时间）。` });
+  if (byMerge.length > 1) coCells.push({ b: durShort(mergeGap), t: `两次合入的间隔：${fmtDT(byMerge[0].mergedAt, true)} 与 ${fmtDT(byMerge[byMerge.length - 1].mergedAt, true)}。` });
+  const lead = (byMerge.length && isFinite(fcMs)) ? (new Date(byMerge[0].mergedAt) - fcMs) / 1000 : null;
+  const trail = (byMerge.length && isFinite(lcMs)) ? (new Date(byMerge[byMerge.length - 1].mergedAt) - lcMs) / 1000 : null;
+  const bracketed = lead != null && trail != null && lead >= 0 && trail >= 0;
+  if (bracketed) {
+    const same = Math.abs(lead - trail) < 1;
+    coCells.push({
+      b: same ? `±${durShort(lead)}` : `+${durShort(lead)} / +${durShort(trail)}`,
+      t: same
+        ? `按北京时间，两次合入分别落在首次提交之后 ${durShort(lead)}、末次提交之后 ${durShort(trail)}——首尾各差 ${durShort(lead)}，刚好把 ${T.commits} 次提交整段夹在中间。`
+        : `第一次合入在首次提交之后 ${durShort(lead)}，第二次合入在末次提交之后 ${durShort(trail)}，把 ${T.commits} 次提交夹在中间。`,
+    });
+  } else if (lead != null && trail != null) {
+    coCells.push({ b: durShort(Math.abs(trail - lead)), t: `合入时刻与本地提交区间（${fc.t || '—'}–${lc.t || '—'}）的错位。` });
+  }
+  $('#coGrid').innerHTML = coCells.map(c => `<div class="co-cell"><b>${esc(c.b)}</b><span>${esc(c.t)}</span></div>`).join('');
+  if (!bracketed) $('#coHand').textContent = '两格底片之间的时间差。';
+
+  /* ── 03 药水配方 ── */
+  const dLabel = k => k === '(root)' ? '(root) 根目录' : k;
+  const dirs = Object.entries(T.dirs || {}).sort((a, b) => b[1] - a[1]);
+  const dMax = dirs.length ? dirs[0][1] : 0;
+  $('#dirs').innerHTML = dirs.map(([k, v]) => `<li><span class="cyl-name">${esc(dLabel(k))}</span><span class="tube" aria-hidden="true"><i style="--w:${Math.max(6, Math.round(v / (dMax || 1) * 100))}%"></i></span><b>${v}</b></li>`).join('') || '<li><span class="cyl-name">暂无目录数据</span></li>';
+  const exts = Object.entries(T.exts || {}).sort((a, b) => b[1] - a[1]);
+  const eMax = exts.length ? exts[0][1] : 0;
+  $('#exts').innerHTML = exts.map(([k, v]) => `<li style="--w:${Math.max(8, Math.round(v / (eMax || 1) * 100))}%"><span class="tt" aria-hidden="true"><i></i></span><b>${esc(k)}</b><em>${v}</em></li>`).join('') || '<li style="--w:8%"><span class="tt" aria-hidden="true"><i></i></span><b>—</b><em>0</em></li>';
+  const dTops = dirs.filter(([, v]) => v === dMax).map(([k]) => dLabel(k));
+  $('#formulaLead').innerHTML = dirs.length
+    ? `按 git 快照聚合：目录里 <b>${esc(dTops.join(' 与 '))}</b> 并列最多（各 <b>${dMax}</b> 次）；后缀里 <b>${esc(exts[0] ? exts[0][0] : '—')}</b> 最多（<b>${eMax}</b> 次）。这些是「被改到的次数」，不是行数。`
+    : '按 git 快照聚合：暂无目录与后缀数据。';
+  $('#extsNote').innerHTML = `后缀计数同样是改动次数：${exts.map(([k, v]) => `<b>${esc(k)}</b> ${v}`).join('、') || '暂无'}。`;
+  const files = Array.isArray(T.topFiles) ? T.topFiles : [], totalC = Math.max(1, T.commits || 1);
+  $('#filesTag').textContent = `git.topFiles · ${files.length} 个文件`;
+  $('#files').innerHTML = files.map(f => {
+    const n = f.n || 0; let ticks = '';
+    for (let k = 0; k < totalC; k++) ticks += `<i class="${k < n ? 'on' : ''}"></i>`;
+    return `<li aria-label="${esc(f.path)}：被 ${n} 次提交改动，共 ${totalC} 次提交"><code>${esc(f.path)}</code><span class="ticks" aria-hidden="true">${ticks}</span><b aria-hidden="true">${n}</b></li>`;
+  }).join('') || '<li><code>暂无文件数据</code></li>';
+  const every = files.filter(f => (f.n || 0) >= totalC).map(f => f.path);
+  $('#filesNote').innerHTML = every.length
+    ? `<b>${esc(every.join('、'))}</b> 在全部 <b>${totalC}</b> 次提交里都被改到——文档和代码是一起往前走的。`
+    : files.length
+      ? `在 ${totalC} 次提交里被改到最多的文件是 <b>${esc(files[0].path)}</b>（<b>${files[0].n}</b> 次）。`
+      : '暂无文件改动数据。';
+
+  /* ── 04 暗房登记簿 ── */
+  $('#idMeta').textContent = `加入 GitHub：${fmtD(prof.createdAt)} · 公开仓库 ${prof.repos ?? '—'} · 关注者 ${prof.followers ?? '—'}`;
+  const bio = String(prof.bio || '').trim();
+  $('#idBio').innerHTML = bio
+    ? esc(bio)
+    : `简介栏是空的：没有留下 bio、公司或所在地，像一格还没写字的底片袋。但 <b>${P.merged ?? 0} 张已合入的 PR</b> 与 <b>${T.commits ?? 0} 次提交</b>已经把名字写进了仓库。`;
+  const cells = [
+    ['GitHub 贡献', String(G.contributions ?? '—'), 'warm'], ['本地 git 提交', String(T.commits ?? '—'), ''],
+    ['已合入 / 提出 PR', `${P.merged ?? 0}/${P.authored ?? 0}`, ''], ['未合入 PR', String(P.closedUnmerged ?? 0), ''],
+    ['改动文件', String(P.changedFiles ?? 0), ''], ['合并 PR 新增', '+' + fmtInt(P.additions), 'warm'],
+    ['合并 PR 删除', '−' + fmtInt(P.deletions), ''], ['议题 issues', String(D.issues ?? 0), ''],
+    ['评审 reviews', String(D.reviews ?? 0), ''], ['合并 merges', String((D.merges && D.merges.total) ?? 0), ''],
+  ];
+  $('#ledgerGrid').innerHTML = cells.map(([k, v, c]) => `<div class="lg"><dt>${esc(k)}</dt><dd class="${c}">${esc(v)}</dd></div>`).join('');
+  const wks = Array.isArray(G.weeks) ? G.weeks.filter(w => w.c || w.a || w.d) : [];
+  const wkTxt = wks.length === 1
+    ? `GitHub 贡献图上只有一周亮着（自 <b>${fmtD(wks[0].w * 1000)}</b> 起）：那一周新增 <b>${fmtInt(wks[0].a)}</b> 行、删除 <b>${fmtInt(wks[0].d)}</b> 行、<b>${wks[0].c}</b> 次提交。`
+    : wks.length > 1
+      ? `GitHub 贡献图上有 <b>${wks.length}</b> 个非零周：合计新增 <b>${fmtInt(G.additions)}</b> 行、删除 <b>${fmtInt(G.deletions)}</b> 行、<b>${fmtInt(G.commits)}</b> 次提交。`
+      : 'GitHub 贡献图上没有非零周。';
+  const months = Object.keys(T.monthly || {});
+  $('#ledgerNote').innerHTML = `${wkTxt} 本地 git 快照是另一套口径：<b>${T.commits ?? 0}</b> 次提交、<b>${T.activeDays ?? 0}</b> 个活跃日，分布在 <b>${months.length}</b> 个月里（${esc(months.join('、') || '—')}）。两套口径统计方式不同，所以分开列出。`;
+}
+
+async function load() {
+  root.dataset.state = 'loading'; errBox.hidden = true; ready = false; syncUI();
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch(DATA_URL, { cache: 'no-store' }),
+      fetch(CONTRIB_URL, { cache: 'no-store' }).catch(() => null),
+    ]);
+    if (!r1.ok) throw new Error('数据文件返回 HTTP ' + r1.status);
+    const D = await r1.json();
+    let C = null;
+    if (r2 && r2.ok) { try { C = await r2.json(); } catch (_) { C = null; } }
+    render(D, C);
+    bindReveals();
+    ready = true; root.dataset.state = 'ready';
+    syncUI(); armAuto();
+  } catch (e) {
+    ready = false; root.dataset.state = 'error';
+    errMsg.textContent = `没能读到同行者数据（${e && e.message ? e.message : '未知错误'}）。暗房暂时无法显影，可以重试，也可以先回到贡献者合影。`;
+    errBox.hidden = false; syncUI();
+    const rb = $('#retryBtn'); if (rb) rb.focus();
+  }
+}
+$('#retryBtn').addEventListener('click', load);
+setFrameTitles(['肖像', '按需生成 MP4 缩略图', '尊重 .meta.json 内容分级', '账本']);
+bindReveals();
+load();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/wilianyichen/index.html" aria-label="打开 吴笑然 的全息闪卡" title="打开 吴笑然 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

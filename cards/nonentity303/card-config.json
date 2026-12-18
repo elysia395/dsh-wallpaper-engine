@@ -1,0 +1,97 @@
+{
+  "title": "nonentity303",
+  "subtitle": "nonentity303 · 帧率节流阀",
+  "technique": "帧率节流阀",
+  "tagline": "23 贡献 · 14 次提交 · 9 个 PR",
+  "edition": "NO. 07 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "把失控的帧率拧到 15fps、让 4K 视频在设置窗打开时让路——9 个 PR 里的冷却剂。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 07 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "23"
+      ],
+      [
+        "本地提交",
+        "14"
+      ],
+      [
+        "提交的 PR",
+        "9"
+      ],
+      [
+        "已合入",
+        "8"
+      ],
+      [
+        "开过 issue",
+        "8"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 4
+      },
+      {
+        "m": "12",
+        "v": 10
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 11
+      },
+      {
+        "k": "src",
+        "v": 9
+      },
+      {
+        "k": "docs",
+        "v": 4
+      },
+      {
+        "k": "packages/glass",
+        "v": 2
+      }
+    ],
+    "span": "2026.11.27 — 12.06",
+    "topPr": {
+      "n": 573,
+      "t": "修复：壁纸库与玻璃界面挂机变卡，减少滚动/玻璃/日志/索引…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

@@ -1,0 +1,190 @@
+{
+ "login": "Sonder-Traveller",
+ "slug": "sonder-traveller",
+ "name": "Sonder-Traveller",
+ "avatar": "assets/avatars/Sonder-Traveller.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-07-22T16:17:21Z",
+  "followers": 0,
+  "repos": 8
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 57,
+  "deletions": 9,
+  "weeks": [
+   {
+    "w": 1793491200,
+    "a": 49,
+    "d": 6,
+    "c": 1
+   },
+   {
+    "w": 1794096000,
+    "a": 8,
+    "d": 3,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-11-06 13:55:55 +0800",
+  "lastCommit": "2026-11-14 04:58:47 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-11": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "src": 2,
+   "test": 1
+  },
+  "exts": {
+   "js": 5,
+   "mjs": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/live-layer.js",
+    "n": 1
+   },
+   {
+    "path": "src/media-prep.js",
+    "n": 1
+   },
+   {
+    "path": "src/media-prep/prepare.js",
+    "n": 1
+   },
+   {
+    "path": "src/client.js",
+    "n": 1
+   },
+   {
+    "path": "src/live-layer-watch.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-06",
+    "s": "fix(实时): 隐藏窗口不再被误判成首帧超时，失败归因补全自述特判（#322）"
+   },
+   {
+    "d": "2026-11-14",
+    "s": "fix(实时): 「自动画质」开关关掉后真正生效（#358） (#360)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 3,
+  "merged": 2,
+  "closedUnmerged": 1,
+  "additions": 52,
+  "deletions": 9,
+  "changedFiles": 6,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 328,
+    "title": "fix(实时): 隐藏窗口不再被误判成首帧超时，失败归因补全自述特判（#322）",
+    "additions": 44,
+    "deletions": 6,
+    "changedFiles": 3,
+    "mergedAt": "2026-11-07T23:45:49Z",
+    "labels": []
+   },
+   {
+    "number": 360,
+    "title": "fix(实时): 「自动画质」开关关掉后真正生效（#358）",
+    "additions": 8,
+    "deletions": 3,
+    "changedFiles": 3,
+    "mergedAt": "2026-11-13T20:58:48Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 328,
+    "title": "fix(实时): 隐藏窗口不再被误判成首帧超时，失败归因补全自述特判（#322）",
+    "state": "MERGED",
+    "createdAt": "2026-11-06T05:57:13Z",
+    "mergedAt": "2026-11-07T23:45:49Z",
+    "additions": 44,
+    "deletions": 6,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 359,
+    "title": "fix(实时): 「自动画质」开关关掉后真正生效（#358）",
+    "state": "CLOSED",
+    "createdAt": "2026-11-11T05:13:37Z",
+    "mergedAt": null,
+    "additions": 8,
+    "deletions": 3,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 360,
+    "title": "fix(实时): 「自动画质」开关关掉后真正生效（#358）",
+    "state": "MERGED",
+    "createdAt": "2026-11-11T05:24:33Z",
+    "mergedAt": "2026-11-13T20:58:48Z",
+    "additions": 8,
+    "deletions": 3,
+    "changedFiles": 3,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-06T05:57:13Z",
+  "lastPR": "2026-11-11T05:24:33Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 5,
+ "maintainer": false
+}

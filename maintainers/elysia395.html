@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chensy elysia395 · 第一行代码的灯塔 · 万星同行 — DSH Wallpaper Engine</title>
+<meta name="description" content="elysia395（Chensy）的万星同行专属页：2026-08-16 23:58:42 她写下仓库第一笔提交，此后 389 次本地提交、65 个活跃日、22 件全部合入的 PR、79 次合并、14 次评审——第一行代码的灯塔，开天者的守夜手记。" />
+<meta name="theme-color" content="#07141c" />
+<link rel="icon" type="image/png" href="../assets/icon.png" />
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+/* ══════════ 字体 ══════════ */ @font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap;}
+/* ══════════ 设计令牌（Nudge 变量均在此声明，并在业务样式中被真实消费） ══════════ */ :root{--site-bg:#07141c;--site-fg:#f5ecdc;--site-accent:#ff8f5e;--site-on-accent:#1c0d07;--site-surface:#0c2330;--site-muted:#9fb3b8;--site-border:rgba(255,213,160,0.18);--site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;--site-radius:16px;--site-space:1;--site-type:1;--site-motion:1;/* 主题私有令牌 */ --ink:#f5ecdc;--ink-soft:rgba(245,236,220,0.85);--ink-mute:var(--site-muted);--gold:#ffd28a;--gold-pale:#ffe9c4;--coral:#ff8f5e;--coral-deep:#e66f3f;--teal:#7fd0cf;--teal-deep:#2f7f90;--mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',ui-monospace,monospace;--kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;--hand:'HandScript','Snell Roundhand','Segoe Print','KaiTi','STKaiti',serif;--paper:#f1e4cd;--paper-hi:#f9f0df;--paper-lo:#e7d6b8;--paper-ink:#241c14;--paper-soft:#4a3b2e;--paper-mute:#6d5b47;--paper-line:rgba(70,48,24,0.2);--paper-accent:#a53d22;--ease:cubic-bezier(0.2,0.7,0.2,1);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+html,body{overflow-x:hidden;overflow-x:clip;}
+body{background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:calc(17px * var(--site-type,1));line-height:1.85;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+img{display:block;max-width:100%;}
+a{color:inherit;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;}
+ol,ul,dl{list-style:none;}
+::selection{background:rgba(255,143,94,0.4);color:#fff8ec;}
+:focus-visible{outline:2px solid var(--site-accent);outline-offset:3px;border-radius:6px;}
+.sheet :focus-visible{outline-color:var(--paper-accent);}
+[hidden]{display:none !important;}
+.skip{position:fixed;left:14px;top:-70px;z-index:100;padding:10px 18px;border-radius:10px;text-decoration:none;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;font-size:15px;transition:top calc(180ms * var(--site-motion,1)) ease;}
+.skip:focus{top:14px;}
+/* ══════════ 天幕画布 + 纸页天光 ══════════ */ #sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(58% 42% at 62% 50%,rgba(255,170,110,0.55) 0%,rgba(230,111,63,0.28) 26%,rgba(13,53,66,0) 62%),linear-gradient(180deg,#020910 0%,#061a25 38%,#0d3542 50%,#061722 53%,#020c13 100%);}
+#scene{width:100%;height:100%;display:block;}
+#paperVeil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(72% 56% at 80% 10%,rgba(255,245,218,0.95) 0%,rgba(255,226,170,0.45) 38%,rgba(255,226,170,0) 70%),radial-gradient(90% 70% at 10% 90%,rgba(196,138,92,0.3) 0%,rgba(196,138,92,0) 60%),linear-gradient(180deg,#f6ecd9 0%,#f0e2c9 46%,#e6d4b5 100%);}
+main{position:relative;z-index:2;}
+/* ══════════ 顶部 HUD ══════════ */ .hud{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px clamp(12px,2.6vw,28px);pointer-events:none;}
+.hud > *{pointer-events:auto;}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);padding:5px 16px 5px 6px;border-radius:999px;background:rgba(7,22,31,0.8);border:1px solid var(--site-border);box-shadow:0 8px 26px rgba(0,0,0,0.32);}
+.brand img{width:32px;height:32px;border-radius:10px;flex:none;background:radial-gradient(circle at 50% 35%,rgba(255,170,110,0.35),rgba(6,18,26,0.9));border:1px solid rgba(255,213,160,0.3);}
+.brand-tx b{display:block;font:700 11px/1.25 var(--mono);letter-spacing:0.18em;white-space:nowrap;}
+.brand-tx i{display:block;font:500 9.5px/1.45 var(--mono);letter-spacing:0.14em;color:var(--gold);font-style:normal;white-space:nowrap;}
+.hud-right{display:flex;align-items:center;gap:8px;min-width:0;}
+.hud-chip{font:600 10.5px/1 var(--mono);letter-spacing:0.14em;white-space:nowrap;padding:10px 14px;border-radius:999px;color:var(--ink-soft);background:rgba(7,22,31,0.72);background:color-mix(in srgb,var(--site-surface) 84%,transparent);border:1px solid var(--site-border);}
+.hud-back{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:999px;text-decoration:none;white-space:nowrap;font:600 13px/1 var(--site-font);letter-spacing:0.05em;color:var(--ink);background:rgba(7,22,31,0.86);border:1px solid rgba(255,213,160,0.34);box-shadow:0 8px 26px rgba(0,0,0,0.35);transition:border-color calc(200ms * var(--site-motion,1)) ease,background calc(200ms * var(--site-motion,1)) ease,transform calc(200ms * var(--site-motion,1)) ease;}
+.hud-back:hover{border-color:var(--gold);background:rgba(13,38,51,0.94);transform:translateY(-1px);}
+/* ══════════ 底部天光轨道 ══════════ */ .rail{position:fixed;left:0;right:0;bottom:0;z-index:38;pointer-events:none;padding:0 clamp(14px,2.6vw,28px) 13px;color:var(--ink-mute);transition:color calc(400ms * var(--site-motion,1)) ease;}
+.rail-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font:600 10px/1 var(--mono);letter-spacing:0.16em;text-shadow:0 1px 6px rgba(0,0,0,0.65);}
+.rail-track{position:relative;height:2px;border-radius:2px;background:rgba(255,224,180,0.16);}
+.rail-fill{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:2px;background:linear-gradient(90deg,#3c8b95 0%,var(--gold) 55%,var(--site-accent) 100%);box-shadow:0 0 12px rgba(255,170,110,0.5);}
+.rail-tick{position:absolute;top:50%;left:calc(var(--p,0) * 100%);width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:rgba(255,224,180,0.4);transition:background calc(250ms * var(--site-motion,1)) ease,box-shadow calc(250ms * var(--site-motion,1)) ease;}
+.rail-tick.on{background:var(--gold);box-shadow:0 0 9px var(--gold);}
+.paper-on .rail{color:var(--paper-mute);}
+.paper-on .rail-meta{text-shadow:none;}
+.paper-on .rail-track{background:rgba(60,42,22,0.2);}
+.paper-on .rail-fill{background:linear-gradient(90deg,#2f7c86 0%,var(--paper-accent) 100%);box-shadow:none;}
+.paper-on .rail-tick{background:rgba(60,42,22,0.35);}
+.paper-on .rail-tick.on{background:var(--paper-accent);box-shadow:none;}
+/* ══════════ 通用版式 ══════════ */ .wrap{width:min(1180px,calc(100% - clamp(28px,6vw,72px)));margin-inline:auto;}
+.kicker{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font:600 11.5px/1.7 var(--mono);letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;}
+.kicker i{display:inline-block;width:24px;height:1px;background:currentColor;opacity:0.5;}
+.kicker > span{white-space:nowrap;}
+.ch-head{margin-bottom:clamp(26px,3.6vw,44px);max-width:760px;}
+/* 章节标题后的柔和暗云：天亮后天幕变亮，仍保证标题与导语可读 */ .chapter:not(.chapter-paper) .ch-head{position:relative;isolation:isolate;}
+.chapter:not(.chapter-paper) .ch-head::before{content:"";position:absolute;inset:-16px -12px -14px -12px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(3,11,17,0.8) 0%,rgba(3,11,17,0.62) 52%,rgba(3,11,17,0.22) 80%,rgba(3,11,17,0) 100%);}
+@media (min-width:760px){.chapter:not(.chapter-paper) .ch-head::before{inset:-26px -20px -22px -20px;background:radial-gradient(closest-side,rgba(3,11,17,0.74) 0%,rgba(3,11,17,0.56) 52%,rgba(3,11,17,0.2) 80%,rgba(3,11,17,0) 100%);}
+}
+@media (min-width:1200px){.chapter:not(.chapter-paper) .ch-head::before{inset:-30px -60px -26px -60px;background:radial-gradient(closest-side,rgba(3,11,17,0.7) 0%,rgba(3,11,17,0.54) 52%,rgba(3,11,17,0.18) 80%,rgba(3,11,17,0) 100%);}
+}
+.ch-title{font:700 clamp(30px,4.1vw,56px)/1.24 var(--kai);letter-spacing:0.04em;color:var(--ink);margin-top:14px;text-wrap:balance;text-shadow:0 2px 26px rgba(0,0,0,0.6),0 1px 3px rgba(0,0,0,0.55);}
+.ch-title em{font:700 0.84em/1 var(--mono);font-style:normal;letter-spacing:-0.02em;color:var(--gold);padding-inline:0.08em;}
+.ch-lede{margin-top:16px;max-width:630px;font-size:calc(17px * var(--site-type,1));line-height:1.92;color:var(--ink-soft);text-wrap:pretty;text-shadow:0 1px 2px rgba(0,0,0,0.55),0 2px 16px rgba(3,10,16,0.8);}
+.ch-lede b,.ch-lede strong{color:var(--ink);font-weight:700;}
+.ch-lede .mono-n{font:600 0.94em var(--mono);color:var(--gold-pale);letter-spacing:0;white-space:nowrap;}
+.chapter{position:relative;padding-block:calc(clamp(76px,11vh,132px) * var(--site-space,1));scroll-margin-top:78px;}
+.board{position:relative;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,rgba(8,25,34,0.93) 0%,rgba(6,18,26,0.88) 100%);border:1px solid var(--site-border);border-radius:var(--site-radius,16px);box-shadow:0 34px 80px rgba(0,0,0,0.36),inset 0 1px 0 rgba(255,226,180,0.08);padding:calc(clamp(20px,2.6vw,34px) * var(--site-space,1));}
+.board-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 14px;}
+.board-title{font:700 clamp(21px,2vw,26px)/1.3 var(--kai);letter-spacing:0.1em;color:var(--ink);}
+.board-sub{font:600 10.5px/1.6 var(--mono);letter-spacing:0.14em;color:var(--site-muted);text-transform:uppercase;}
+.board-note{font-size:15px;line-height:1.85;color:var(--ink-mute);border-top:1px dashed var(--site-border);padding-top:14px;text-wrap:pretty;}
+.board-note b{color:var(--gold-pale);font-weight:700;font-family:var(--mono);font-size:0.94em;}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(22px * var(--site-space,1));align-items:stretch;}
+.chapter > .wrap > .board + .board,.chapter > .wrap > .grid-2 + .board{margin-top:calc(22px * var(--site-space,1));}
+.br-m{display:none;}
+/* 入场编排 */ .reveal{opacity:0;transform:translateY(24px);transition:opacity calc(820ms * var(--site-motion,1)) ease calc(var(--d,0) * 90ms * var(--site-motion,1)),transform calc(920ms * var(--site-motion,1)) var(--ease) calc(var(--d,0) * 90ms * var(--site-motion,1));}
+.reveal.in{opacity:1;transform:none;}
+/* ══════════ 按钮 ══════════ */ .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 24px;border-radius:999px;text-decoration:none;font:600 14.5px/1 var(--site-font);letter-spacing:0.06em;border:1px solid transparent;transition:transform calc(200ms * var(--site-motion,1)) var(--ease),background calc(200ms * var(--site-motion,1)) ease,border-color calc(200ms * var(--site-motion,1)) ease,box-shadow calc(200ms * var(--site-motion,1)) ease;}
+.btn-primary{background:var(--site-accent);color:var(--site-on-accent);box-shadow:0 12px 32px rgba(255,143,94,0.32);font-weight:700;}
+.btn-primary:hover{background:#ffa274;transform:translateY(-2px);}
+.btn-ghost{background:rgba(8,24,33,0.66);border-color:var(--site-border);color:var(--ink);}
+.btn-ghost:hover{border-color:var(--gold);background:rgba(13,38,51,0.88);transform:translateY(-1px);}
+.lamp-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--gold);box-shadow:0 0 10px var(--gold),0 0 20px rgba(255,143,94,0.6);transition:background calc(220ms * var(--site-motion,1)) ease,box-shadow calc(220ms * var(--site-motion,1)) ease;}
+#lampBtn[aria-pressed="false"] .lamp-dot{background:#4b5f66;box-shadow:none;}
+#lampBtn b{font-weight:700;color:var(--gold-pale);}
+#lampBtn[aria-pressed="false"] b{color:var(--site-muted);}
+.btn-ink{background:var(--paper-ink);color:var(--paper-hi);font-weight:700;box-shadow:0 14px 30px rgba(40,26,12,0.28);}
+.btn-ink:hover{background:#3a2c1e;transform:translateY(-2px);}
+.btn-inkline{border-color:rgba(36,28,20,0.42);color:var(--paper-ink);background:rgba(255,255,255,0.28);}
+.btn-inkline:hover{background:rgba(255,255,255,0.6);border-color:var(--paper-ink);transform:translateY(-2px);}
+/* ══════════ 封面 HERO ══════════ */ .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding-top:calc(124px * var(--site-space,1));padding-bottom:calc(clamp(86px,12vh,122px) * var(--site-space,1));}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,10,16,0.88) 0%,rgba(3,10,16,0.62) 28%,rgba(3,10,16,0.2) 52%,rgba(3,10,16,0) 66%),linear-gradient(180deg,rgba(3,10,16,0.55) 0%,rgba(3,10,16,0) 16%,rgba(3,10,16,0) 68%,rgba(3,10,16,0.78) 100%);}
+.hero .wrap{position:relative;z-index:1;}
+.hero-inner{max-width:660px;}
+.hero-title{margin-top:18px;font:700 clamp(2.7rem,6.5vw,6.3rem)/1.1 var(--kai);letter-spacing:0.045em;color:#fbf2e0;text-shadow:0 2px 2px rgba(0,0,0,0.45),0 6px 44px rgba(255,160,100,0.28);}
+.t-line{display:block;}
+.t-line-2{display:flex;align-items:center;gap:clamp(14px,2vw,26px);margin-top:0.03em;}
+.t-gold{color:#ffd9a0;}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){.t-gold{background:linear-gradient(180deg,#fff5df 8%,#ffd08d 58%,#ff9c68 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 30px rgba(255,150,90,0.3));}
+}
+.seal{display:inline-flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;font:700 clamp(15px,1.5vw,22px)/1 var(--kai);letter-spacing:0.14em;color:var(--site-on-accent);background:linear-gradient(180deg,#ffa06e 0%,#ef7648 100%);padding:0.52em 0.34em;border-radius:0.34em;box-shadow:inset 0 0 0 2px rgba(28,13,7,0.32),inset 0 0 0 4px rgba(255,236,214,0.3),0 8px 26px rgba(240,110,60,0.4);transform:rotate(2.6deg) translateY(-0.04em);text-shadow:none;}
+.hero-lede{margin-top:calc(22px * var(--site-space,1));max-width:560px;font-size:clamp(16.5px,1.3vw,19px);line-height:1.92;color:var(--ink-soft);text-wrap:pretty;}
+.hero-id{display:flex;align-items:center;gap:18px;margin-top:calc(26px * var(--site-space,1));}
+.portrait{position:relative;flex:none;}
+.portrait img{width:84px;height:84px;object-fit:cover;border-radius:50%;border:2px solid rgba(255,214,150,0.7);box-shadow:0 0 0 5px rgba(255,214,150,0.1),0 0 36px rgba(255,150,90,0.38);background:radial-gradient(circle at 50% 35%,rgba(255,170,110,0.35),rgba(6,18,26,0.9));outline:1px dashed rgba(255,214,150,0.45);outline-offset:7px;}
+.id-role{font:600 10px/1.5 var(--mono);letter-spacing:0.2em;color:var(--gold);}
+.id-name{font:700 23px/1.3 var(--kai);letter-spacing:0.08em;color:var(--ink);margin-top:2px;}
+.id-name span{font:600 12.5px/1 var(--mono);letter-spacing:0.04em;color:var(--site-muted);margin-left:8px;}
+.bio-hand{font:700 clamp(21px,1.9vw,27px)/1.4 var(--hand);color:var(--gold-pale);margin-top:6px;transform:rotate(-1.4deg);transform-origin:left center;text-shadow:0 2px 18px rgba(255,160,90,0.28);}
+.bio-src{font:500 10.5px/1.6 var(--mono);letter-spacing:0.14em;color:var(--site-muted);margin-top:2px;}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:calc(28px * var(--site-space,1));}
+.hero-cta .hint{font:500 11px/1.6 var(--mono);letter-spacing:0.1em;color:var(--site-muted);margin-left:4px;}
+/* ══════════ LOG 01 · 第一笔 / 守夜钟 ══════════ */ .fl{display:flex;flex-direction:column;gap:0;}
+.fl-item{display:flex;flex-direction:column;gap:2px;}
+.fl-tag{font:600 10.5px/1.6 var(--mono);letter-spacing:0.18em;color:var(--site-muted);}
+.fl-time{font:700 clamp(40px,4.8vw,64px)/1.08 var(--mono);letter-spacing:-0.03em;color:var(--gold-pale);text-shadow:0 0 34px rgba(255,170,100,0.35);font-variant-numeric:tabular-nums;}
+.fl-last .fl-time{font-size:clamp(30px,3.3vw,42px);color:var(--ink);text-shadow:none;}
+.fl-date{font:500 12.5px/1.7 var(--mono);letter-spacing:0.08em;color:var(--site-muted);}
+.fl-bridge{display:flex;align-items:center;gap:12px;margin:14px 0;font:600 11px/1 var(--mono);letter-spacing:0.12em;color:var(--gold);}
+.fl-bridge i{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,210,138,0.6),rgba(255,210,138,0.08));}
+.fl-bridge i:last-child{background:linear-gradient(90deg,rgba(255,210,138,0.08),rgba(255,210,138,0.6));}
+.fl-bridge b{color:var(--gold-pale);font-weight:700;}
+.fl-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px;}
+.fl-stats > div{padding:12px 14px;border-radius:12px;background:var(--site-surface);border:1px solid var(--site-border);}
+.fl-stats dt{font:600 10.5px/1.5 var(--mono);letter-spacing:0.14em;color:var(--site-muted);}
+.fl-stats dd{font:700 clamp(24px,2.5vw,32px)/1.2 var(--mono);color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;}
+.clock{width:100%;max-width:400px;margin:0 auto;}
+.clock svg{width:100%;height:auto;display:block;overflow:visible;}
+.vclock .ringA{fill:none;stroke:rgba(255,213,160,0.28);stroke-width:1;}
+.vclock .ringB{fill:none;stroke:rgba(255,213,160,0.1);stroke-width:1;stroke-dasharray:2 5;}
+.vclock .ringC{fill:rgba(6,20,28,0.55);stroke:rgba(255,213,160,0.22);stroke-width:1;}
+.vclock .ray{fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset calc(950ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 28ms * var(--site-motion,1));}
+.in .vclock .ray{stroke-dashoffset:0;}
+.vclock .ray.peak{filter:drop-shadow(0 0 6px rgba(255,140,90,0.8));}
+.vclock .hlab{font:600 9.5px/1 var(--mono);fill:rgba(245,236,220,0.42);letter-spacing:0.02em;}
+.vclock .hlab.hi{fill:var(--gold);font-weight:700;}
+.vclock .ct1{font:600 8.5px/1 var(--mono);letter-spacing:0.22em;fill:var(--gold);}
+.vclock .ct2{font:700 34px/1 var(--mono);fill:var(--ink);letter-spacing:-0.02em;}
+.vclock .ct3{font:500 9.5px/1 var(--mono);letter-spacing:0.1em;fill:var(--site-muted);}
+.vclock .peakval{font:700 14px/1 var(--mono);fill:var(--coral);}
+/* ══════════ LOG 02 · 月潮 / 周潮 ══════════ */ .tide{--shaft-max:200px;position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;column-gap:clamp(6px,2.6vw,44px);height:calc(var(--shaft-max) + 150px);padding:10px clamp(4px,1.6vw,26px) 0;}
+.tide::before{content:"";position:absolute;left:-1%;right:-1%;bottom:54px;height:1px;background:linear-gradient(90deg,rgba(255,210,138,0) 0%,rgba(255,210,138,0.65) 18%,rgba(255,210,138,0.65) 82%,rgba(255,210,138,0) 100%);}
+.t-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;}
+.t-val{display:flex;align-items:flex-end;height:28px;font:700 clamp(16px,2.1vw,24px)/1 var(--mono);letter-spacing:-0.02em;color:var(--gold-pale);font-variant-numeric:tabular-nums;}
+.t-orb{width:clamp(15px,2vw,23px);aspect-ratio:1 / 1;border-radius:50%;flex:none;margin:6px 0 8px;background:radial-gradient(circle at 50% 38%,#fff6e0 0%,#ffcf92 46%,rgba(255,143,94,0.16) 80%,rgba(255,143,94,0) 100%);box-shadow:0 0 18px 2px rgba(255,150,90,0.55);opacity:0;transform:translateY(8px) scale(0.5);transition:opacity calc(520ms * var(--site-motion,1)) ease calc((var(--i,0) * 110ms + 580ms) * var(--site-motion,1)),transform calc(620ms * var(--site-motion,1)) var(--ease) calc((var(--i,0) * 110ms + 580ms) * var(--site-motion,1));}
+.in .t-orb{opacity:1;transform:none;}
+.t-shaft{width:clamp(12px,1.9vw,22px);height:calc(var(--shaft-max) * var(--r,0.5));flex:none;border-radius:999px 999px 3px 3px;background:linear-gradient(to top,rgba(255,143,94,0.04) 0%,rgba(255,150,95,0.36) 36%,rgba(255,205,138,0.86) 82%,#ffe9c4 100%);box-shadow:0 0 24px rgba(255,150,95,0.16);transform-origin:50% 100%;transform:scaleY(0);transition:transform calc(1.05s * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 110ms * var(--site-motion,1));}
+.in .t-shaft{transform:scaleY(1);}
+.t-foot{display:flex;flex-direction:column;align-items:center;gap:1px;height:54px;padding-top:9px;flex:none;}
+.t-foot em{font:700 14px/1.35 var(--kai);font-style:normal;letter-spacing:0.08em;color:var(--ink);white-space:nowrap;}
+.t-foot b{font:600 11px/1.4 var(--mono);letter-spacing:0.02em;color:var(--gold);}
+.weeks{--slots:18;display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));align-items:end;column-gap:clamp(3px,0.8vw,12px);height:156px;padding-top:26px;}
+.wk{position:relative;display:flex;align-items:flex-end;height:100%;outline:none;border-radius:6px;}
+.wk > i{display:block;width:100%;height:calc(7% + var(--r,0.2) * 93%);border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#f0be80 0%,#b96a44 100%);opacity:0.8;transform-origin:50% 100%;transform:scaleY(0);transition:transform calc(860ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 42ms * var(--site-motion,1)),opacity calc(200ms * var(--site-motion,1)) ease;}
+.in .wk > i{transform:scaleY(1);}
+.wk:hover > i,.wk:focus-visible > i{opacity:1;}
+.wk.max > i{background:linear-gradient(180deg,#fff0c9 0%,#ff9a66 100%);opacity:1;box-shadow:0 0 20px rgba(255,150,90,0.45);}
+.wk.delmax::after{content:"";position:absolute;left:50%;bottom:calc(7% + var(--r,0.2) * 93% + 8px);width:7px;height:7px;margin-left:-3.5px;background:#ff6f4c;border-radius:1.5px;transform:rotate(45deg);box-shadow:0 0 9px #ff6f4c;}
+.wk.empty > i{height:100%;background:transparent;border:1px dashed rgba(255,224,180,0.22);transform:none;opacity:1;}
+.wk:focus-visible{outline:2px solid var(--site-accent);outline-offset:4px;}
+.wk .tip{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,5px);padding:7px 10px;border-radius:9px;white-space:nowrap;pointer-events:none;z-index:6;font:600 11px/1.5 var(--mono);letter-spacing:0.02em;color:var(--ink);background:#0b222e;border:1px solid rgba(255,213,160,0.34);box-shadow:0 14px 30px rgba(0,0,0,0.45);opacity:0;transition:opacity calc(180ms * var(--site-motion,1)) ease,transform calc(180ms * var(--site-motion,1)) ease;}
+.wk:hover .tip,.wk:focus-visible .tip{opacity:1;transform:translate(-50%,0);}
+.wk:nth-child(-n+3) .tip{left:0;transform:translate(0,5px);}
+.wk:nth-child(-n+3):hover .tip,.wk:nth-child(-n+3):focus-visible .tip{transform:translate(0,0);}
+.wk:nth-last-child(-n+3) .tip{left:auto;right:0;transform:translate(0,5px);}
+.wk:nth-last-child(-n+3):hover .tip,.wk:nth-last-child(-n+3):focus-visible .tip{transform:translate(0,0);}
+.waxis{display:flex;justify-content:space-between;gap:10px;font:600 10.5px/1.5 var(--mono);letter-spacing:0.1em;color:var(--site-muted);}
+/* ══════════ LOG 03 · 层理 / 灯芯 / 材质 ══════════ */ .strata{display:flex;flex-direction:column;gap:10px;}
+.st-row{display:grid;grid-template-columns:minmax(88px,118px) minmax(0,1fr) 44px;align-items:center;gap:6px 12px;}
+.st-name{font:600 13px/1.4 var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.st-name small{font-size:10.5px;color:var(--site-muted);font-weight:500;}
+.st-track{position:relative;height:14px;border-radius:4px;background:rgba(255,224,180,0.05);box-shadow:inset 0 0 0 1px rgba(255,224,180,0.06);}
+.st-track::after{content:"";position:absolute;inset:0;border-radius:4px;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,224,180,0.09) 0 1px,transparent 1px calc(100% / 6));}
+.st-bar{display:block;width:var(--w,0%);height:100%;border-radius:3px 999px 999px 3px;background:linear-gradient(90deg,rgba(63,138,148,0.9) 0%,#ffd28a 68%,#ff9a66 100%);transform-origin:0 50%;transform:scaleX(0);transition:transform calc(920ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 70ms * var(--site-motion,1));}
+.in .st-bar{transform:scaleX(1);}
+.st-val{text-align:right;font:700 15px/1 var(--mono);color:var(--gold-pale);font-variant-numeric:tabular-nums;}
+.st-foot{font:500 11.5px/1.8 var(--mono);color:var(--site-muted);padding-left:4px;overflow-wrap:anywhere;}
+.st-foot b{color:var(--ink);font-weight:600;}
+.files{display:flex;flex-direction:column;gap:7px;}
+.tf-row{display:grid;grid-template-columns:22px minmax(0,1.25fr) minmax(40px,0.9fr) 34px;align-items:center;gap:4px 9px;}
+.tf-rank{font:600 10.5px/1 var(--mono);color:var(--site-muted);}
+.tf-path{font:600 12.5px/1.5 var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tf-row:first-child .tf-path{color:var(--gold-pale);}
+.tf-track{height:6px;border-radius:99px;background:rgba(255,224,180,0.07);overflow:hidden;}
+.tf-track i{display:block;height:100%;width:var(--w,0%);border-radius:99px;background:linear-gradient(90deg,#c9744a 0%,#ffd28a 100%);transform-origin:0 50%;transform:scaleX(0);transition:transform calc(820ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 42ms * var(--site-motion,1));}
+.in .tf-track i{transform:scaleX(1);}
+.tf-n{text-align:right;font:700 14px/1 var(--mono);color:var(--gold-pale);font-variant-numeric:tabular-nums;}
+.extbar{display:flex;height:18px;border-radius:99px;overflow:hidden;background:rgba(255,224,180,0.06);box-shadow:inset 0 0 0 1px rgba(255,224,180,0.07);}
+.ex-seg{display:block;width:0;height:100%;transition:width calc(950ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 70ms * var(--site-motion,1));}
+.in .ex-seg{width:calc(var(--w,0) * 1%);}
+.extlegend{display:flex;flex-wrap:wrap;gap:8px 10px;}
+.extlegend li{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 8px;border-radius:999px;background:var(--site-surface);border:1px solid var(--site-border);font:600 11.5px/1.4 var(--mono);color:var(--ink-soft);}
+.extlegend i{width:9px;height:9px;border-radius:3px;flex:none;}
+.extlegend b{color:var(--ink);font-weight:700;}
+.extlegend span{color:var(--site-muted);font-weight:500;}
+/* ══════════ LOG 04 · 信号 / PR ══════════ */ .allashore{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center;}
+.ringbox{width:clamp(148px,15vw,184px);}
+.ringbox svg{width:100%;height:auto;display:block;overflow:visible;}
+.aring .rdot{opacity:0;transform:scale(0.2);transform-box:fill-box;transform-origin:center;transition:opacity calc(420ms * var(--site-motion,1)) ease calc(var(--i,0) * 34ms * var(--site-motion,1)),transform calc(520ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 34ms * var(--site-motion,1));}
+.in .aring .rdot{opacity:1;transform:none;}
+.aring .rdot.lit{filter:drop-shadow(0 0 5px rgba(255,170,100,0.7));}
+.aring .rdot.off{fill:rgba(255,224,180,0.06);stroke:rgba(255,224,180,0.4);stroke-width:1.2;}
+.aring .rbase{fill:none;stroke:rgba(255,213,160,0.16);stroke-width:1;}
+.aring .rnum{font:700 30px/1 var(--mono);fill:var(--ink);letter-spacing:-0.03em;}
+.aring .rnum small{font-size:15px;fill:var(--site-muted);font-weight:600;}
+.aring .rlab{font:600 9.5px/1 var(--mono);letter-spacing:0.16em;fill:var(--gold);}
+.as-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.as-stats > div{padding:12px 16px;border-radius:12px;background:var(--site-surface);border:1px solid var(--site-border);}
+.as-k{display:block;font:600 10.5px/1.5 var(--mono);letter-spacing:0.16em;color:var(--site-muted);}
+.as-stats b{display:block;font:700 clamp(28px,3vw,40px)/1.15 var(--mono);color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;}
+.as-stats > div:nth-child(2) b{color:var(--gold-pale);}
+.as-s{display:block;font-size:12.5px;line-height:1.5;color:var(--site-muted);}
+.as-sum{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;}
+.as-sum li{display:inline-flex;align-items:baseline;gap:7px;font-size:13.5px;color:var(--site-muted);}
+.as-sum b{font:700 19px/1.2 var(--mono);color:var(--ink);}
+.as-sum b.add{color:var(--teal);}
+.as-sum b.del{color:var(--coral);}
+.as-sum i{font-style:normal;}
+.as-note{margin-top:10px;font-size:14.5px;line-height:1.8;color:var(--ink-mute);}
+.as-note b{font-family:var(--mono);color:var(--gold-pale);}
+.prs{display:flex;flex-direction:column;}
+.pr-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 16px;padding:18px 0;border-bottom:1px dashed var(--site-border);}
+.pr-row:first-child{padding-top:4px;}
+.pr-row:last-child{border-bottom:0;padding-bottom:4px;}
+.pr-no{font:700 clamp(20px,1.9vw,25px)/1.2 var(--mono);color:var(--gold);letter-spacing:-0.02em;padding-top:1px;}
+.pr-row.top .pr-no{color:var(--coral);text-shadow:0 0 22px rgba(255,143,94,0.45);}
+.pr-body{min-width:0;display:flex;flex-direction:column;gap:8px;}
+.pr-title{font:600 clamp(16px,1.3vw,17.5px)/1.65 var(--site-font);color:var(--ink);letter-spacing:0.01em;text-wrap:pretty;overflow-wrap:anywhere;}
+.pr-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font:600 11.5px/1.5 var(--mono);letter-spacing:0.04em;color:var(--site-muted);}
+.pr-meta .pr-add{color:var(--teal);}
+.pr-meta .pr-del{color:var(--coral);}
+.pr-meta .pr-flag{padding:3px 9px;border-radius:999px;background:rgba(255,143,94,0.16);border:1px solid rgba(255,143,94,0.4);color:var(--gold-pale);font-size:10.5px;letter-spacing:0.12em;}
+.pr-bar{display:flex;width:var(--tw,40%);max-width:100%;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,224,180,0.06);transform-origin:0 50%;transform:scaleX(0);transition:transform calc(950ms * var(--site-motion,1)) var(--ease) calc(var(--i,0) * 80ms * var(--site-motion,1) + 120ms * var(--site-motion,1));}
+.in .pr-bar{transform:scaleX(1);}
+.pb-add{height:100%;min-width:3px;background:linear-gradient(90deg,#3f8b93 0%,#7fd0cf 100%);}
+.pb-del{height:100%;flex:1;background:linear-gradient(90deg,#ff8f5e 0%,#ffb37f 100%);}
+.pr-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13.5px;}
+.pr-legend i{display:inline-block;width:18px;height:8px;border-radius:99px;margin-right:2px;}
+.pr-legend .lg-add{background:linear-gradient(90deg,#3f8b93,#7fd0cf);}
+.pr-legend .lg-del{background:linear-gradient(90deg,#ff8f5e,#ffb37f);margin-left:10px;}
+/* ══════════ 纸页（LOG 05 账本 + FINALE） ══════════ */ .chapter-paper{padding-bottom:calc(clamp(84px,10vh,120px) * var(--site-space,1));}
+.sheet{position:relative;overflow:hidden;color:var(--paper-ink);background:radial-gradient(120% 90% at 10% 0%,rgba(255,255,255,0.6) 0%,rgba(255,255,255,0) 55%),radial-gradient(90% 80% at 100% 100%,rgba(120,80,40,0.16) 0%,rgba(120,80,40,0) 60%),linear-gradient(180deg,var(--paper-hi) 0%,var(--paper) 55%,var(--paper-lo) 100%);border-radius:calc(var(--site-radius,16px) * 1.3);border:1px solid rgba(90,60,30,0.3);box-shadow:0 44px 90px rgba(10,8,4,0.38),inset 0 2px 0 rgba(255,255,255,0.55),inset 0 -22px 44px rgba(120,80,40,0.1);padding:calc(clamp(22px,4vw,54px) * var(--site-space,1));}
+.sheet::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0.5;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .38 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .16 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");}
+.sheet > *{position:relative;z-index:1;}
+.sheet .kicker{color:var(--paper-accent);}
+.sheet .ch-head{max-width:none;}
+.sheet .ch-title{color:var(--paper-ink);text-shadow:none;}
+.sheet .ch-lede{max-width:820px;color:var(--paper-soft);text-shadow:none;}
+.sheet .ch-lede b{color:var(--paper-accent);font-weight:700;font-family:var(--mono);font-size:0.95em;}
+.sheet-h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding-bottom:10px;margin-bottom:6px;border-bottom:1.5px solid var(--paper-line);}
+.sheet-h span{font:700 16px/1.5 var(--kai);letter-spacing:0.14em;color:var(--paper-ink);}
+.sheet-h em{font:600 10.5px/1.5 var(--mono);letter-spacing:0.12em;color:var(--paper-mute);font-style:normal;}
+.sheet-note{margin-top:16px;font-size:15px;line-height:1.85;color:var(--paper-mute);text-wrap:pretty;}
+.sheet-note b{color:var(--paper-ink);font-weight:700;}
+.ledger-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,0.85fr);gap:clamp(22px,3.4vw,50px);align-items:start;}
+.lg-row{display:grid;grid-template-columns:44px 50px minmax(0,1fr) auto;grid-template-areas:"date no title author";gap:3px 10px;align-items:baseline;padding:12px 0;border-bottom:1px dashed var(--paper-line);}
+.lg-row:last-child{border-bottom:0;}
+.lg-date{grid-area:date;font:600 12px/1.6 var(--mono);color:var(--paper-mute);}
+.lg-no{grid-area:no;font:700 14px/1.6 var(--mono);color:var(--paper-accent);}
+.lg-title{grid-area:title;font-size:16px;line-height:1.62;color:var(--paper-ink);overflow-wrap:anywhere;}
+.lg-author{grid-area:author;font:600 11.5px/1.6 var(--mono);color:var(--paper-soft);white-space:nowrap;}
+.lg-row.self .lg-author{color:var(--paper-accent);}
+.lg-row.self{background:linear-gradient(90deg,rgba(165,61,34,0.07) 0%,rgba(165,61,34,0) 72%);box-shadow:-10px 0 0 0 rgba(165,61,34,0.07);}
+.stamps{display:flex;flex-wrap:wrap;gap:clamp(10px,1.4vw,16px);margin-top:12px;}
+.stamp{flex:0 0 auto;width:clamp(96px,8.8vw,122px);aspect-ratio:1 / 1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--paper-accent);border-radius:16px;border:2px solid rgba(165,61,34,0.55);box-shadow:inset 0 0 0 4px rgba(249,240,223,0.7),inset 0 0 0 5.5px rgba(165,61,34,0.32),inset 0 0 26px rgba(165,61,34,0.1);background:radial-gradient(circle at 50% 28%,rgba(255,255,255,0.4) 0%,rgba(255,255,255,0) 62%);transform:rotate(var(--rot,-2deg));}
+.stamp b{font:700 clamp(32px,3.2vw,42px)/1.05 var(--mono);letter-spacing:-0.03em;font-variant-numeric:tabular-nums;}
+.stamp span{font:700 15px/1.3 var(--kai);letter-spacing:0.12em;}
+.stamp small{font:600 8.5px/1.4 var(--mono);letter-spacing:0.2em;color:rgba(165,61,34,0.72);}
+.lg-notes{margin-top:18px;display:flex;flex-direction:column;gap:8px;}
+.lg-notes li{font-size:15px;line-height:1.75;color:var(--paper-soft);padding-left:16px;position:relative;}
+.lg-notes li::before{content:"";position:absolute;left:0;top:0.72em;width:7px;height:7px;border-radius:2px;background:var(--paper-accent);opacity:0.7;transform:rotate(45deg);}
+.lg-notes b{font:700 13px/1.5 var(--mono);color:var(--paper-ink);letter-spacing:0.02em;}
+.lg-side .sheet-note{border-top:1px dashed var(--paper-line);padding-top:12px;}
+/* Finale */ .fin-top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px 20px;}
+.hand-en{font:700 clamp(28px,3.2vw,46px)/1.15 var(--hand);color:var(--paper-accent);transform:rotate(-2.6deg);transform-origin:right bottom;white-space:nowrap;}
+.fin-title{margin-top:14px;font:700 clamp(34px,4.8vw,62px)/1.2 var(--kai);letter-spacing:0.05em;color:var(--paper-ink);text-wrap:balance;}
+.fin-lede{margin-top:16px;max-width:900px;font-size:calc(17px * var(--site-type,1));line-height:1.95;color:var(--paper-soft);text-wrap:pretty;}
+.fin-lede b{color:var(--paper-ink);font-weight:700;}
+.fin-lede .mono-n{font-family:var(--mono);font-size:0.93em;white-space:nowrap;}
+.fin-sig{display:flex;align-items:center;gap:clamp(16px,2.4vw,28px);margin-block:clamp(24px,3.4vw,38px);padding-block:clamp(20px,2.6vw,28px);border-block:1.5px solid var(--paper-line);}
+.sig-ava{flex:none;text-align:center;}
+.sig-ava img{width:98px;height:98px;border-radius:50%;object-fit:cover;margin-inline:auto;border:3px solid var(--paper-hi);box-shadow:0 0 0 1px rgba(70,48,24,0.35),0 0 0 6px rgba(165,61,34,0.14),0 16px 30px rgba(60,40,20,0.25);filter:sepia(0.2) saturate(0.92) contrast(1.03);background:rgba(165,61,34,0.12);}
+.sig-ava figcaption{margin-top:12px;font:600 9.5px/1.4 var(--mono);letter-spacing:0.2em;color:var(--paper-mute);}
+.sig-bio{font:700 clamp(23px,2.9vw,40px)/1.4 var(--kai);letter-spacing:0.05em;color:var(--paper-ink);}
+.sig-name{margin-top:8px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;}
+.sig-name b{font:700 clamp(28px,2.8vw,38px)/1.1 var(--hand);color:var(--paper-accent);letter-spacing:0.02em;}
+.sig-name span{font:600 12.5px/1.5 var(--mono);letter-spacing:0.06em;color:var(--paper-mute);}
+.sig-src{margin-top:6px;font:500 11.5px/1.8 var(--mono);letter-spacing:0.06em;color:var(--paper-mute);}
+.kfile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:clamp(10px,2vw,26px);margin-top:4px;}
+.kfile-grid > div{padding:14px 0 12px;border-bottom:1px dashed var(--paper-line);}
+.kfile-grid dt{font:600 11px/1.5 var(--mono);letter-spacing:0.1em;color:var(--paper-mute);}
+.kfile-grid dd{margin-top:4px;font:700 clamp(26px,2.7vw,36px)/1.1 var(--mono);letter-spacing:-0.02em;color:var(--paper-ink);font-variant-numeric:tabular-nums;}
+.kfile .sheet-note{margin-top:14px;}
+.fin-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(24px,3vw,34px);}
+.fin-foot{margin-top:clamp(24px,3vw,34px);padding-top:16px;border-top:1.5px solid var(--paper-line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 24px;font:500 11.5px/1.8 var(--mono);letter-spacing:0.06em;color:var(--paper-mute);}
+/* ══════════ 开场幕（加载 / 失败） ══════════ */ #boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:28px;background:radial-gradient(72% 62% at 50% 44%,#0e3140 0%,#071a24 48%,#030b12 100%);color:var(--ink);transition:opacity calc(560ms * var(--site-motion,1)) ease,visibility 0s linear calc(560ms * var(--site-motion,1));}
+#boot.done{opacity:0;visibility:hidden;pointer-events:none;}
+.boot-in{max-width:460px;margin-inline:auto;}
+.boot-in > img{width:60px;height:60px;margin:0 auto 18px;border-radius:16px;display:block;background:radial-gradient(circle at 50% 35%,rgba(255,170,110,0.38),rgba(6,18,26,0.92));border:1px solid rgba(255,213,160,0.32);box-shadow:0 0 38px rgba(255,150,90,0.35);}
+.boot-k{font:700 11px/1.6 var(--mono);letter-spacing:0.22em;color:var(--gold);}
+.boot-t{margin-top:8px;font:700 clamp(23px,3vw,30px)/1.4 var(--kai);letter-spacing:0.14em;}
+.boot-m{margin:10px auto 0;max-width:420px;font-size:16px;line-height:1.8;color:var(--site-muted);}
+.boot-line{width:160px;height:2px;margin:20px auto 0;border-radius:2px;background:rgba(255,224,180,0.16);overflow:hidden;}
+.boot-line i{display:block;width:42%;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--coral));animation:bootSlide 1.15s ease-in-out infinite;}
+@keyframes bootSlide{0%{transform:translateX(-110%);}
+100%{transform:translateX(260%);}
+}
+.boot-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:22px;}
+#boot.error .boot-line{display:none;}
+/* ══════════ 响应式 ══════════ */ @media (max-width:1080px){.hud-chip{display:none;}
+}
+@media (max-width:980px){.grid-2{grid-template-columns:minmax(0,1fr);}
+.ledger-grid{grid-template-columns:minmax(0,1fr);}
+.stamps{gap:12px;}
+}
+@media (max-width:760px){:root{--site-space:0.86;--site-type:0.97;}
+.brand{padding:5px 6px;}
+.brand-tx{display:none;}
+.hero{padding-top:104px;padding-bottom:78px;}
+.hero::before{background:linear-gradient(180deg,rgba(3,10,16,0.42) 0%,rgba(3,10,16,0) 20%,rgba(3,10,16,0.26) 42%,rgba(3,10,16,0.86) 62%,rgba(3,10,16,0.95) 100%);}
+.hero-inner{max-width:none;}
+.br-m{display:inline;}
+.tide{--shaft-max:150px;height:calc(var(--shaft-max) + 142px);padding-inline:0;}
+.allashore{grid-template-columns:minmax(0,1fr);justify-items:center;}
+.as-side{width:100%;}
+.kfile-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;}
+.fin-sig{flex-direction:column;align-items:flex-start;}
+.board-note{font-size:14px;}
+}
+@media (max-width:640px){.hud{padding:10px 12px;}
+.hud-back{min-height:40px;padding:0 13px;font-size:12.5px;gap:6px;}
+.brand img{width:30px;height:30px;}
+.rail{padding-bottom:10px;}
+.rail-meta{font-size:9px;letter-spacing:0.1em;margin-bottom:6px;}
+.ch-title{letter-spacing:0.02em;}
+.board{padding:calc(18px * var(--site-space,1));}
+.hero-id{gap:14px;align-items:flex-start;}
+.portrait img{width:68px;height:68px;}
+.hero-cta .btn{flex:1 1 auto;}
+.hero-cta .hint{flex-basis:100%;margin-left:2px;}
+.fl-stats > div{padding:10px 10px;}
+.st-row{grid-template-columns:minmax(88px,108px) minmax(0,1fr) 34px;gap:4px 8px;}
+.st-name{font-size:12px;}
+.tf-row{grid-template-columns:20px minmax(0,1.2fr) minmax(26px,0.58fr) 28px;gap:4px 7px;}
+.tf-path{font-size:12px;}
+.pr-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:16px 0;}
+.pr-no{font-size:21px;}
+.as-stats > div{padding:10px 12px;}
+.as-stats b{font-size:28px;}
+.lg-row{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"date no" "title title" "author author";gap:2px 10px;padding:12px 0;}
+.lg-author{justify-self:end;margin-top:2px;}
+.lg-title{font-size:15.5px;}
+.stamp{width:96px;}
+.sheet-h em{display:none;}
+.hand-en{transform:rotate(-1.6deg);}
+.fin-foot{flex-direction:column;}
+.wk .tip{font-size:10px;padding:6px 8px;}
+.waxis{font-size:9px;letter-spacing:0.04em;}
+}
+@media (max-width:380px){.t-foot em{font-size:12.5px;letter-spacing:0.02em;}
+.t-foot b{font-size:10px;}
+.stamp{width:88px;}
+.seal{letter-spacing:0.06em;}
+}
+@media (min-width:1600px){.wrap{width:min(1280px,calc(100% - 96px));}
+}
+@media (prefers-reduced-motion:reduce){:root{--site-motion:0.001;}
+html{scroll-behavior:auto;}
+.boot-line i{animation:none;width:100%;}
+.reveal{transform:none;}
+.bio-hand,.hand-en,.seal,.stamp{transform:none;}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<!-- 天幕：Three.js 灯塔场景（失败时退回 #sky 的 CSS 夜空） -->
+<div id="sky" aria-hidden="true"><canvas id="scene"></canvas></div>
+<!-- 纸页天光：滚动到账本一带时由 JS 推高透明度，把海面翻成纸页 -->
+<div id="paperVeil" aria-hidden="true"></div>
+
+<!-- 顶部 HUD -->
+<header class="hud">
+  <a class="brand" href="#top" aria-label="DSH Wallpaper Engine · 回到页首">
+    <img src="../assets/icon.png" alt="" width="32" height="32" />
+    <span class="brand-tx"><b>DSH WALLPAPER ENGINE</b><i>10,000 ★ · 守夜人手记 KEEPER'S LOG</i></span>
+  </a>
+  <div class="hud-right">
+    <span class="hud-chip" id="hudClock" aria-hidden="true">LOG 000 · 主灯</span>
+    <a class="hud-back" href="../index.html" aria-label="返回贡献者合影"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+  </div>
+</header>
+
+<!-- 底部天光轨道 -->
+<div class="rail" aria-hidden="true">
+  <div class="rail-meta"><span id="railCh">LOG 000 · 主灯</span><span id="railPct">天亮 0%</span></div>
+  <div class="rail-track" id="railTrack"><i class="rail-fill" id="railFill"></i></div>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <!-- ══════════ 封面：第一行代码的灯塔 ══════════ -->
+  <section class="hero" id="top" data-rail="LOG 000 · 主灯" aria-label="封面：第一行代码的灯塔">
+    <div class="wrap">
+      <div class="hero-inner">
+        <p class="kicker reveal" style="--d:0"><span>LOG 000</span><i></i><span>主灯 LAMP ROOM</span><i></i><span data-t="firstRaw">…</span></p>
+        <h1 class="hero-title reveal" style="--d:1">
+          <span class="t-line">第一行代码</span>
+          <span class="t-line t-line-2"><span class="t-gold">的灯塔</span><span class="seal">开天者</span></span>
+        </h1>
+        <p class="hero-lede reveal" style="--d:2"><span data-t="heroDate">…</span>，仓库里落下第一笔提交。四个月后，这里亮起了 10,000 颗星——而最初那盏灯，是她点的。</p>
+        <div class="hero-id reveal" style="--d:3">
+          <figure class="portrait">
+            <img id="heroAvatar" alt="elysia395（Chensy）的头像" width="84" height="84" />
+          </figure>
+          <div class="id-tx">
+            <p class="id-role">守灯人 · KEEPER OF THE FIRST LIGHT</p>
+            <p class="id-name">Chensy<span>@<span data-t="login">…</span></span></p>
+            <p class="bio-hand">「<span data-t="bioPlain">…</span>」</p>
+            <p class="bio-src">—— GitHub 简介</p>
+          </div>
+        </div>
+        <div class="hero-cta reveal" style="--d:4">
+          <a class="btn btn-primary" href="#log-01">展开守夜手记 <span aria-hidden="true">↓</span></a>
+          <button class="btn btn-ghost" id="lampBtn" type="button" aria-pressed="true" aria-label="主灯开关"><i class="lamp-dot" aria-hidden="true"></i>主灯 · <b id="lampBtnTx">亮着</b></button>
+          <span class="hint">滚动手记，天色会慢慢亮起来</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ LOG 01 · 点灯 ══════════ -->
+  <section class="chapter" id="log-01" data-rail="LOG 01 · 点灯" aria-label="手记一：点灯">
+    <div class="wrap">
+      <header class="ch-head reveal">
+        <p class="kicker"><span>LOG 01</span><i></i><span>点灯 · THE LIGHTING</span></p>
+        <h2 class="ch-title">离午夜还差 <em data-t="toMidnight">…</em> 秒，<br />她点亮了第一行</h2>
+        <p class="ch-lede">第一笔提交落在 <b class="mono-n" data-t="firstRaw">…</b>——一天里最后的 <span data-t="toMidnight">…</span> 秒之前。到 <b class="mono-n" data-t="lastRaw">…</b> 的最后一笔，前后相隔 <span data-t="spanDays">…</span> 天；其间 <span data-t="activeDays">…</span> 个活跃日，灯一直亮着。</p>
+      </header>
+      <div class="grid-2">
+        <article class="board reveal">
+          <div class="board-head"><h3 class="board-title">第一笔与最后一笔</h3><span class="board-sub">FIRST &amp; LAST COMMIT</span></div>
+          <div class="fl">
+            <div class="fl-item">
+              <span class="fl-tag">FIRST COMMIT · 第一笔</span>
+              <b class="fl-time" data-t="firstTime">…</b>
+              <span class="fl-date"><span data-t="firstDate"></span> · <span data-t="firstWeek"></span> · <span data-t="firstTz"></span></span>
+            </div>
+            <div class="fl-bridge" aria-hidden="true"><i></i><span>相隔 <b data-t="spanDays"></b> 天</span><i></i></div>
+            <div class="fl-item fl-last">
+              <span class="fl-tag">LAST COMMIT · 最后一笔</span>
+              <b class="fl-time" data-t="lastTime">…</b>
+              <span class="fl-date"><span data-t="lastDate"></span> · <span data-t="lastWeek"></span> · <span data-t="lastTz"></span></span>
+            </div>
+          </div>
+          <dl class="fl-stats">
+            <div><dt>本地提交</dt><dd data-t="gitCommits">…</dd></div>
+            <div><dt>活跃日</dt><dd data-t="activeDays">…</dd></div>
+            <div><dt>合并提交</dt><dd data-t="mergeCommits">…</dd></div>
+          </dl>
+          <p class="board-note">首尾两笔都落在<span data-t="wdBoth">…</span>。本地 git 全量：<b data-t="gitCommits">…</b> 次提交、<b data-t="fileCommits">…</b> 次文件提交、<b data-t="mergeCommits">…</b> 次合并提交、<b data-t="activeDays">…</b> 个活跃日。</p>
+        </article>
+        <article class="board reveal" style="--d:1">
+          <div class="board-head"><h3 class="board-title">守夜钟</h3><span class="board-sub">VIGIL CLOCK · 24H RHYTHM</span></div>
+          <div class="clock" id="clock"></div>
+          <p class="board-note">最亮的一格是凌晨 <b data-t="hPeak">…</b> 点——<b data-t="hPeakN">…</b> 次提交；23 点、0 点、1 点合计 <b data-t="hNight">…</b> 次。首笔提交 <span data-t="firstTime">…</span>，就落在 23 点这一格的末尾。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ LOG 02 · 潮汐 ══════════ -->
+  <section class="chapter" id="log-02" data-rail="LOG 02 · 潮汐" aria-label="手记二：潮汐">
+    <div class="wrap">
+      <header class="ch-head reveal">
+        <p class="kicker"><span>LOG 02</span><i></i><span>潮汐 · TIDES</span></p>
+        <h2 class="ch-title">五个月，<br class="br-m" />五次日升与潮落</h2>
+        <p class="ch-lede">按本地 git 的月份统计：8 月 <b><span data-t="m1">…</span></b> 次、9 月 <b><span data-t="m2">…</span></b> 次、10 月 <b><span data-t="m3">…</span></b> 次、11 月 <b><span data-t="m4">…</span></b> 次、12 月 <b><span data-t="m5">…</span></b> 次，合计 <b><span data-t="mTotal">…</span></b> 次。<span data-t="mTop2Months">…</span>两波高潮占去 <b><span data-t="mTop2Pct">…</span>%</b>；<span data-t="mMinMonth">…</span>最安静，但灯没有熄。（数据截至最后提交 <span data-t="lastDate">…</span>）</p>
+      </header>
+      <article class="board reveal">
+        <div class="board-head"><h3 class="board-title">月潮</h3><span class="board-sub">MONTHLY TIDE · 每月提交数（本地 git）</span></div>
+        <div class="tide" id="tideChart"></div>
+        <p class="board-note">柱高是当月提交数，柱顶的圆点是一枚小日轮，柱下是它在全期里的占比。最高的 <span data-t="mMaxMonth">…</span> 有 <b data-t="mMax">…</b> 次——那其实只是从 <span data-t="firstD">…</span> 日点灯算起的半个月。</p>
+      </article>
+      <article class="board reveal">
+        <div class="board-head"><h3 class="board-title">周潮</h3><span class="board-sub">WEEKLY TIDE · GITHUB 周统计 · <span data-t="wCount">…</span> 个有提交的星期</span></div>
+        <div class="weeks" id="weekChart" role="group" aria-label="GitHub 周提交数：每根柱子可聚焦查看明细，虚线空位代表没有提交的星期"></div>
+        <div class="waxis" aria-hidden="true"><span data-t="wAxisL">…</span><span data-t="wAxisR">…</span></div>
+        <p class="board-note">按真实周序排布，<span data-t="wGapNote">…</span>。最高的一周 <b data-t="wMaxC">…</b> 次提交（<span data-t="wMaxDate">…</span>那一周）；◆ 标记的一周删去 <b data-t="wMaxD">…</b> 行，比其余 <span data-t="wOtherN">…</span> 周删去的总和还多。<span data-t="wCount">…</span> 周合计新增 <b data-t="wSumA">…</b> 行、删去 <b data-t="wSumD">…</b> 行、<b data-t="wSumC">…</b> 次提交（GitHub 口径，与本地 <span data-t="gitCommits">…</span> 次不同）。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══════════ LOG 03 · 岸线 ══════════ -->
+  <section class="chapter" id="log-03" data-rail="LOG 03 · 岸线" aria-label="手记三：岸线">
+    <div class="wrap">
+      <header class="ch-head reveal">
+        <p class="kicker"><span>LOG 03</span><i></i><span>岸线 · THE SHORE</span></p>
+        <h2 class="ch-title">灯火照见的，<br />是一层一层垒起的岸</h2>
+        <p class="ch-lede">本地 git 按目录聚合（每笔提交在每个涉及的目录各计一次），共 <b><span data-t="dirsTotal">…</span></b> 次。src <b><span data-t="dSrc">…</span></b> 次居首，根目录 <b><span data-t="dRoot">…</span></b> 次，lib <b><span data-t="dLib">…</span></b> 次；docs <b><span data-t="dDocs">…</span></b> 次与 test <b><span data-t="dTest">…</span></b> 次几乎并肩；另有 <b><span data-t="dPkgN">…</span></b> 个 packages 子包，合计 <b><span data-t="dPkg">…</span></b> 次。</p>
+      </header>
+      <div class="grid-2">
+        <article class="board reveal">
+          <div class="board-head"><h3 class="board-title">层理</h3><span class="board-sub">STRATA · 按目录聚合（次）</span></div>
+          <div class="strata" id="strata"></div>
+          <p class="board-note">每一笔提交在每个涉及的目录上记一次，所以合计 <b data-t="dirsTotal">…</b> 次大于提交数。src 与 lib 是灯体，根目录是塔基，docs 与 test 是两层护墙。</p>
+        </article>
+        <article class="board reveal" style="--d:1">
+          <div class="board-head"><h3 class="board-title">灯芯</h3><span class="board-sub">MOST-TOUCHED FILES · TOP <span data-t="tfCount">…</span></span></div>
+          <ol class="files" id="files"></ol>
+          <p class="board-note">被提交触及次数最多的 <span data-t="tfCount">…</span> 个文件。<b data-t="tfTopPath">…</b> 以 <b data-t="tfTop">…</b> 次排在第一位——灯芯总是最先被擦亮的那一根。</p>
+        </article>
+      </div>
+      <article class="board reveal">
+        <div class="board-head"><h3 class="board-title">材质</h3><span class="board-sub">FILE TYPES · 变更文件类型构成（次）</span></div>
+        <div class="extbar" id="extBar" role="img" aria-label="文件类型构成"></div>
+        <ul class="extlegend" id="extLegend"></ul>
+        <p class="board-note">共 <b data-t="extTotal">…</b> 次文件变更进入统计。webm（<b data-t="extWebm">…</b> 次）与 png（<b data-t="extPng">…</b> 次）也留下了演示录屏与展示图进出仓库的痕迹；如今它们多半已搬去该去的地方。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══════════ LOG 04 · 信号 ══════════ -->
+  <section class="chapter" id="log-04" data-rail="LOG 04 · 信号" aria-label="手记四：信号">
+    <div class="wrap">
+      <header class="ch-head reveal">
+        <p class="kicker"><span>LOG 04</span><i></i><span>信号 · SIGNALS</span></p>
+        <h2 class="ch-title">她递出的 <em data-t="prAuthored">…</em> 盏信号，<br />全部靠岸</h2>
+        <p class="ch-lede">从 <b class="mono-n" data-t="prFirstDate">…</b> 的第一件，到 <b class="mono-n" data-t="prLastDate">…</b> 的最后一件：她发起 <b><span data-t="prAuthored">…</span></b> 件 PR，<b><span data-t="prMerged">…</span></b> 件全部合入，<b><span data-t="prClosed">…</span></b> 件搁浅；新增 <b><span data-t="prAdd">…</span></b> 行，删去 <b><span data-t="prDel">…</span></b> 行，改动 <b><span data-t="prFiles">…</span></b> 个文件。删去的是新增的 <b><span data-t="prRatio">…</span></b> 倍——把该出库的产物请出仓库，把该守的规矩写成守卫。</p>
+      </header>
+      <article class="board reveal">
+        <div class="allashore">
+          <div class="ringbox" id="ring"></div>
+          <div class="as-side">
+            <div class="as-stats">
+              <div><span class="as-k">发起</span><b data-t="prAuthored">…</b><span class="as-s">件 PR</span></div>
+              <div><span class="as-k">合入</span><b data-t="prMerged">…</b><span class="as-s">件 · 全部靠岸</span></div>
+              <div><span class="as-k">搁浅</span><b data-t="prClosed">…</b><span class="as-s">件</span></div>
+            </div>
+            <ul class="as-sum">
+              <li><span>新增</span><b class="add">+<span data-t="prAdd">…</span></b><i>行</i></li>
+              <li><span>删去</span><b class="del">−<span data-t="prDel">…</span></b><i>行</i></li>
+              <li><span>改动</span><b><span data-t="prFiles">…</span></b><i>个文件</i></li>
+            </ul>
+            <p class="as-note">首件 PR 记于 <b data-t="prFirstDate">…</b>，末件记于 <b data-t="prLastDate">…</b>；环上的 <b data-t="prAuthored">…</b> 个光点是全部 <b data-t="prAuthored">…</b> 件自提 PR，亮着的 <b data-t="prMerged">…</b> 个表示全部合入。</p>
+          </div>
+        </div>
+      </article>
+      <article class="board reveal">
+        <div class="board-head"><h3 class="board-title">代表信号</h3><span class="board-sub">SIGNALS LOG · 按变更行数排前 <span data-t="prTopN">…</span> 件（共 <span data-t="prAuthored">…</span> 件）</span></div>
+        <div class="prs" id="prList"></div>
+        <p class="board-note pr-legend"><i class="lg-add" aria-hidden="true"></i>新增<i class="lg-del" aria-hidden="true"></i>删去<span>条形长度按变更行数的平方根缩放——否则 #213 会让其余七条几乎看不见；每件 PR 的标题为原文照录。</span></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══════════ LOG 05 · 账本（纸页开始） ══════════ -->
+  <section class="chapter chapter-paper" id="log-05" data-rail="LOG 05 · 账本" aria-label="手记五：守夜人的账本">
+    <div class="wrap">
+      <article class="sheet ledger reveal">
+        <header class="ch-head">
+          <p class="kicker"><span>LOG 05</span><i></i><span>账本 · THE KEEPER'S LEDGER</span></p>
+          <h2 class="ch-title">守夜人的账本</h2>
+          <p class="ch-lede">灯塔不只自己发光，也替大家开门。她一共合入 <b><span data-t="mergeTotal">…</span></b> 件 PR，评审过 <b><span data-t="reviewN">…</span></b> 件，自己开了 <b><span data-t="issueN">…</span></b> 个 issue。天色在这一章亮起来，海面翻成了纸页——这一页，是账本里离现在最近的 <b><span data-t="mergeRecentN">…</span></b> 笔合入。</p>
+        </header>
+        <div class="ledger-grid">
+          <section aria-label="最近合入的 PR">
+            <h3 class="sheet-h"><span>最近合入 · RECENT MERGES</span><em>最近 <span data-t="mergeRecentN">…</span> 笔 / 共 <span data-t="mergeTotal">…</span> 次合入</em></h3>
+            <ol class="lg-list" id="mergeList"></ol>
+            <p class="sheet-note">这 <span data-t="mergeRecentN">…</span> 笔来自 <b data-t="authorKinds">…</b> 位作者：<span id="authorMix">…</span>。标了「本人」的是 elysia395 自己的 PR；其余每一笔，都是她替别人合上的灯闸。</p>
+          </section>
+          <aside aria-label="三枚印记">
+            <h3 class="sheet-h"><span>三枚印记 · THE MARKS</span><em>GitHub 口径</em></h3>
+            <div class="stamps">
+              <div class="stamp" style="--rot:-2.4deg"><b data-t="mergeTotal">…</b><span>次合入</span><small>MERGED</small></div>
+              <div class="stamp" style="--rot:1.6deg"><b data-t="reviewN">…</b><span>次评审</span><small>REVIEWED</small></div>
+              <div class="stamp" style="--rot:-1.2deg"><b data-t="issueN">…</b><span>个 issue</span><small>OPENED</small></div>
+            </div>
+            <ul class="lg-notes">
+              <li><b>合入 <span data-t="mergeTotal">…</span></b>　本人合并的 PR 总数。</li>
+              <li><b>评审 <span data-t="reviewN">…</span></b>　本人评审过的 PR 数。</li>
+              <li><b>Issue <span data-t="issueN">…</span></b>　本人开过的 issue 数。</li>
+            </ul>
+            <p class="sheet-note">再往前的合入没有收进这张快照；这一页只记下离现在最近的 <span data-t="mergeRecentN">…</span> 笔，标题与作者为原文照录。</p>
+          </aside>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══════════ FINALE · 天亮了 ══════════ -->
+  <section class="chapter chapter-paper" id="finale" data-rail="FINALE · 天亮了" aria-label="终章：天亮了">
+    <div class="wrap">
+      <article class="sheet reveal">
+        <div class="fin-top">
+          <p class="kicker"><span>FINALE</span><i></i><span>天亮了 · FIRST LIGHT</span></p>
+          <p class="hand-en" lang="en" aria-hidden="true">First light, still on.</p>
+        </div>
+        <h2 class="fin-title">天亮了，<br class="br-m" />灯还亮着。</h2>
+        <p class="fin-lede">从 <b class="mono-n" data-t="firstRaw">…</b> 的第一笔，到 <b class="mono-n" data-t="lastRaw">…</b> 的最后一笔：<b><span data-t="spanDays">…</span></b> 天，<b><span data-t="gitCommits">…</span></b> 次本地提交，<b><span data-t="activeDays">…</span></b> 个活跃日，<b><span data-t="prAuthored">…</span></b> 件全部合入的 PR，<b><span data-t="mergeTotal">…</span></b> 次合入，<b><span data-t="reviewN">…</span></b> 次评审。她说，她只是「<span data-t="bioPlain">…</span>」——痕迹已经留在这里了。</p>
+        <div class="fin-sig">
+          <figure class="sig-ava">
+            <img id="finAvatar" alt="elysia395（Chensy）的头像" width="98" height="98" />
+            <figcaption>守灯人 · KEEPER</figcaption>
+          </figure>
+          <div class="sig-tx">
+            <p class="sig-bio">「<span data-t="bioPlain">…</span>」</p>
+            <p class="sig-name"><b lang="en">Chensy</b><span>@<span data-t="login">…</span></span></p>
+            <p class="sig-src">—— GitHub 简介 · 账号注册于 <span data-t="acctDate">…</span> · <span data-t="followers">…</span> 位关注者 · <span data-t="repos">…</span> 个公开仓库</p>
+          </div>
+        </div>
+        <div class="kfile">
+          <h3 class="sheet-h"><span>灯塔档案 · KEEPER'S FILE</span><em>全部数字来自 2026-12-16 数据快照</em></h3>
+          <dl class="kfile-grid">
+            <div><dt>GitHub 贡献</dt><dd data-t="ghContrib">…</dd></div>
+            <div><dt>本地提交</dt><dd data-t="gitCommits">…</dd></div>
+            <div><dt>活跃日</dt><dd data-t="activeDays">…</dd></div>
+            <div><dt>合并提交</dt><dd data-t="mergeCommits">…</dd></div>
+            <div><dt>自提 PR · 全部合入</dt><dd data-t="prAuthored">…</dd></div>
+            <div><dt>合入 PR</dt><dd data-t="mergeTotal">…</dd></div>
+            <div><dt>评审 PR</dt><dd data-t="reviewN">…</dd></div>
+            <div><dt>Issue</dt><dd data-t="issueN">…</dd></div>
+          </dl>
+          <p class="sheet-note" id="twoNote">…</p>
+        </div>
+        <div class="fin-cta">
+          <a class="btn btn-ink" href="https://github.com/elysia395" target="_blank" rel="noopener">在 GitHub 看 elysia395 <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-inkline" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+        </div>
+        <footer class="fin-foot">
+          <p>数据口径：GitHub Contributors / PR / 本地 git 快照，2026-12-16。</p>
+          <p>万星同行 · 10,000 ★ · DSH Wallpaper Engine · 维护者页「第一行代码的灯塔」</p>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<!-- 开场幕 -->
+<div id="boot" role="status" aria-live="polite">
+  <div class="boot-in">
+    <div id="bootLoad">
+      <img src="../assets/icon.png" alt="" width="60" height="60" />
+      <p class="boot-k">DSH WALLPAPER ENGINE · 10,000 ★</p>
+      <p class="boot-t">正在点亮灯塔…</p>
+      <div class="boot-line" aria-hidden="true"><i></i></div>
+    </div>
+    <div id="bootErr" hidden>
+      <p class="boot-k">SIGNAL LOST</p>
+      <p class="boot-t">灯塔的信号没有送达</p>
+      <p class="boot-m">没能读到 elysia395 的贡献数据（assets/data/elysia395.json）。请确认正在通过站点地址访问本页，或稍后重试。</p>
+      <p class="boot-actions">
+        <button class="btn btn-ghost" id="bootRetry" type="button">重新加载</button>
+        <a class="btn btn-primary" href="../index.html"><span aria-hidden="true">←</span> 返回贡献者合影</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <div style="position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:28px;background:#07141c;color:#f5ecdc;text-align:center;font-family:sans-serif">
+    <div>
+      <p style="font-size:22px;font-weight:700;margin-bottom:10px">需要启用 JavaScript</p>
+      <p style="line-height:1.8;color:#9fb3b8;margin-bottom:18px">本页需要 JavaScript 才能读入 elysia395 的贡献数据并点亮灯塔。</p>
+      <a href="../index.html" style="color:#ff8f5e">← 返回贡献者合影</a>
+    </div>
+  </div>
+</noscript>
+
+<script type="module">
+/* ════════════════════════════════════════════════════════════════════════
+   第一行代码的灯塔 · elysia395（Chensy）维护者页
+   - 数据：fetch('../assets/data/elysia395.json')，所有展示数字均在下方由 JSON 计算
+   - 场景：Three.js（动态 import 共享的 ../assets/three.module.js），失败时回退到 CSS 夜空
+   - 机制：滚动进度 = 从天黑到天亮；到「账本」一节时海面翻成纸页
+   ════════════════════════════════════════════════════════════════════════ */
+
+const DATA_URL = '../assets/data/elysia395.json';
+const WEEK = 604800;
+const MINUS = '\u2212';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sum = arr => arr.reduce((a, b) => a + b, 0);
+
+const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mqReduce.matches;
+const ui = { dawn: 0, lamp: 1 };
+let sceneCtl = null;
+
+/* ───────────────────────── 数据小工具 ───────────────────────── */
+
+function parseCommit(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})\s*([+-])(\d{2})(\d{2})$/.exec(String(s || '').trim());
+  if (!m) return { date: String(s || ''), time: '', week: '', tz: '', ts: NaN, h: 0, mi: 0, se: 0 };
+  const Y = +m[1], M = +m[2], D = +m[3], h = +m[4], mi = +m[5], se = +m[6];
+  const sign = m[7] === '-' ? -1 : 1;
+  const offMin = sign * (+m[8] * 60 + +m[9]);
+  const ts = Date.UTC(Y, M - 1, D, h, mi, se) - offMin * 60000;
+  const wd = new Date(Date.UTC(Y, M - 1, D)).getUTCDay();
+  return {
+    Y, M, D,
+    date: `${Y}-${pad2(M)}-${pad2(D)}`, time: `${pad2(h)}:${pad2(mi)}:${pad2(se)}`,
+    week: '周' + '日一二三四五六'[wd], wd, tz: `UTC${m[7]}${m[8]}${m[9]}`, ts, h, mi, se
+  };
+}
+function isoParts(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: String(iso || ''), dot: '' };
+  return { date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`, dot: `${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`, ts: d.getTime() };
+}
+function weekParts(w) {
+  const d = new Date(w * 1000);
+  const M = d.getUTCMonth() + 1, D = d.getUTCDate();
+  return { M, D, date: `${d.getUTCFullYear()}-${pad2(M)}-${pad2(D)}`, dot: `${M}.${D}` };
+}
+
+/* ───────────────────────── 渲染 ───────────────────────── */
+
+function render(d) {
+  const git = d.git, gh = d.github, prs = d.prs, profile = d.profile || {};
+  const first = parseCommit(git.firstCommit), last = parseCommit(git.lastCommit);
+  const toMidnight = 86400 - (first.h * 3600 + first.mi * 60 + first.se);
+  const spanDays = Math.floor((last.ts - first.ts) / 86400000);
+
+  const monthly = Object.entries(git.monthly || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const mTotal = sum(monthly.map(x => x[1]));
+  const mMax = Math.max(1, ...monthly.map(x => x[1]));
+  const mSorted = monthly.slice().sort((a, b) => b[1] - a[1]);
+  const mTop2Pct = mTotal ? ((mSorted[0][1] + mSorted[1][1]) / mTotal * 100).toFixed(1) : '0.0';
+  const mLabel = e => (e ? `${+e[0].slice(5)} 月` : '');
+
+  const hours = Array.isArray(git.hours) ? git.hours.slice(0, 24) : [];
+  const hTotal = sum(hours);
+  const hPeakN = hours.length ? Math.max(...hours) : 0;
+  const hPeak = hours.indexOf(hPeakN);
+  const hNight = (hours[23] || 0) + (hours[0] || 0) + (hours[1] || 0);
+
+  const weeks = (gh.weeks || []).slice().sort((a, b) => a.w - b.w);
+  const w0 = weeks.length ? weeks[0].w : 0;
+  const wMaxC = weeks.length ? Math.max(...weeks.map(x => x.c)) : 0;
+  const wMaxD = weeks.length ? Math.max(...weeks.map(x => x.d)) : 0;
+  const wSumA = sum(weeks.map(x => x.a)), wSumD = sum(weeks.map(x => x.d)), wSumC = sum(weeks.map(x => x.c));
+  const wAxisL = weeks.length ? weekParts(weeks[0].w).date + ' 周 ←' : '';
+  const wAxisR = weeks.length ? '→ ' + weekParts(weeks[weeks.length - 1].w).date + ' 周' : '';
+  // 周序里缺失的星期（值为 0，JSON 只收录非零周）
+  const wSlots = weeks.length ? Math.round((weeks[weeks.length - 1].w - w0) / WEEK) + 1 : 0;
+  const wSlotSet = new Set(weeks.map(x => Math.round((x.w - w0) / WEEK)));
+  let wGapNote = '每个星期都有提交，没有留空位';
+  for (let s = 1; s < wSlots - 1; s++) {
+    if (!wSlotSet.has(s)) {
+      const gp = weekParts(w0 + s * WEEK);
+      const seg = gp.D <= 10 ? '上旬' : (gp.D <= 20 ? '中旬' : '下旬');
+      wGapNote = `${gp.M} 月${seg}有一周没有提交，于是在图上留了一格虚线空位`;
+      break;
+    }
+  }
+  const wMaxWeek = weeks.find(x => x.c === wMaxC);
+  const wMaxWp = wMaxWeek ? weekParts(wMaxWeek.w) : null;
+
+  // 目录：packages/* 合并为一层
+  const dirsRaw = Object.entries(git.dirs || {});
+  const pkg = dirsRaw.filter(([k]) => k.startsWith('packages/')).sort((a, b) => b[1] - a[1]);
+  const pkgSum = sum(pkg.map(x => x[1]));
+  const dirsMain = dirsRaw.filter(([k]) => !k.startsWith('packages/'));
+  const dirRows = dirsMain.map(([k, v]) => ({ key: k, label: k === '(root)' ? '根目录' : k, small: k === '(root)' ? '(root)' : '', v }));
+  if (pkgSum > 0) dirRows.push({ key: 'packages/*', label: 'packages/*', small: '×' + pkg.length, v: pkgSum, pk: true });
+  dirRows.sort((a, b) => b.v - a.v);
+  const dirsTotal = sum(dirsRaw.map(x => x[1]));
+  const dMax = Math.max(1, ...dirRows.map(x => x.v));
+  const dVal = key => { const f = dirsRaw.find(x => x[0] === key); return f ? f[1] : 0; };
+
+  // 文件类型：清洗键名后合并同类（如 png" 与 png）
+  const extMap = new Map();
+  Object.entries(git.exts || {}).forEach(([k, v]) => {
+    const n = Number(v) || 0;
+    const key = String(k).toLowerCase().replace(/[^a-z0-9+#]/g, '') || 'other';
+    extMap.set(key, (extMap.get(key) || 0) + n);
+  });
+  const extAll = Array.from(extMap.entries()).sort((a, b) => b[1] - a[1]);
+  const extTotal = sum(extAll.map(x => x[1]));
+  const extTop = extAll.slice(0, 7);
+  const extRest = sum(extAll.slice(7).map(x => x[1]));
+  const exts = extTop.concat(extRest > 0 ? [['其他', extRest]] : []);
+
+  const topFiles = (git.topFiles || []).slice();
+  const tfMax = topFiles.length ? Math.max(1, topFiles[0].n) : 1;
+
+  const topPRs = (prs.topPRs || []).slice();
+  const prTots = topPRs.map(p => (p.additions || 0) + (p.deletions || 0));
+  const prTotMax = Math.max(1, ...prTots);
+  const prFirst = isoParts(prs.firstPR), prLast = isoParts(prs.lastPR);
+  const prRatio = prs.additions > 0 ? (prs.deletions / prs.additions).toFixed(1) : '0.0';
+
+  const recent = (d.merges && d.merges.recent ? d.merges.recent.slice() : []).sort((a, b) => new Date(b.mergedAt) - new Date(a.mergedAt));
+  const authorCount = new Map();
+  recent.forEach(m => authorCount.set(m.author, (authorCount.get(m.author) || 0) + 1));
+  const authorList = Array.from(authorCount.entries()).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+
+  /* ── 文本令牌：页面上每个 [data-t] 都在这里由 JSON 填入 ── */
+  const T = {
+    login: d.login, name: d.name || d.login, bioPlain: profile.bio || '',
+    firstRaw: git.firstCommit, lastRaw: git.lastCommit,
+    heroDate: `${first.Y} 年 ${first.M} 月 ${first.D} 日 ${first.time}`,
+    firstDate: first.date, firstTime: first.time, firstWeek: first.week, firstTz: first.tz, firstD: String(first.D),
+    lastDate: last.date, lastTime: last.time, lastWeek: last.week, lastTz: last.tz,
+    wdBoth: first.week === last.week ? first.week : `${first.week}与${last.week}`,
+    toMidnight: String(toMidnight), spanDays: String(spanDays),
+    gitCommits: fmt(git.commits), ghContrib: fmt(gh.contributions), activeDays: fmt(git.activeDays),
+    mergeCommits: fmt(git.mergeCommits), fileCommits: fmt(git.fileCommits),
+    hPeak: String(hPeak), hPeakN: fmt(hPeakN), hNight: fmt(hNight),
+    mTotal: fmt(mTotal), mMax: fmt(mMax), mTop2Pct: mTop2Pct, mMaxMonth: mLabel(mSorted[0]),
+    mTop2Months: mSorted.length > 1 ? `${mLabel(mSorted[0])}与 ${mLabel(mSorted[1])}` : mLabel(mSorted[0]),
+    mMinMonth: mLabel(mSorted[mSorted.length - 1]),
+    wCount: String(weeks.length), wOtherN: String(Math.max(0, weeks.length - 1)), wGapNote,
+    wMaxDate: wMaxWp ? `${wMaxWp.M} 月 ${wMaxWp.D} 日` : '',
+    wMaxC: fmt(wMaxC), wMaxD: fmt(wMaxD), wSumA: fmt(wSumA), wSumD: fmt(wSumD), wSumC: fmt(wSumC),
+    wAxisL, wAxisR,
+    dirsTotal: fmt(dirsTotal), dSrc: fmt(dVal('src')), dRoot: fmt(dVal('(root)')), dLib: fmt(dVal('lib')),
+    dDocs: fmt(dVal('docs')), dTest: fmt(dVal('test')), dPkg: fmt(pkgSum), dPkgN: String(pkg.length),
+    tfCount: String(topFiles.length), tfTop: fmt(topFiles.length ? topFiles[0].n : 0), tfTopPath: topFiles.length ? topFiles[0].path : '',
+    extTotal: fmt(extTotal), extWebm: fmt(extMap.get('webm') || 0), extPng: fmt(extMap.get('png') || 0),
+    prAuthored: fmt(prs.authored), prMerged: fmt(prs.merged), prClosed: fmt(prs.closedUnmerged),
+    prTopN: String(topPRs.length),
+    prAdd: fmt(prs.additions), prDel: fmt(prs.deletions), prFiles: fmt(prs.changedFiles), prRatio,
+    prFirstDate: prFirst.date, prLastDate: prLast.date,
+    mergeTotal: fmt(d.merges ? d.merges.total : 0), mergeRecentN: String(recent.length), recent,
+    reviewN: fmt(d.reviews || 0), issueN: fmt(d.issues || 0), authorKinds: String(authorList.length),
+    acctDate: isoParts(profile.createdAt).date, followers: fmt(profile.followers || 0), repos: fmt(profile.repos || 0),
+  };
+  monthly.forEach((m, i) => { T['m' + (i + 1)] = fmt(m[1]); });
+  $$('[data-t]').forEach(el => {
+    const k = el.dataset.t;
+    if (k in T && typeof T[k] !== 'object') el.textContent = T[k];
+    else if (!(k in T)) console.warn('[elysia395] missing token:', k);
+  });
+
+  /* ── 头像 ── */
+  const avSrc = d.avatar ? '../' + String(d.avatar).replace(/^\.?\//, '') : '../assets/icon.png';
+  ['heroAvatar', 'finAvatar'].forEach(id => { const im = document.getElementById(id); if (im) im.src = avSrc; });
+
+  /* ── 守夜钟（极坐标 24 小时） ── */
+  buildClock(hours, hTotal, hPeak, hPeakN);
+
+  /* ── 月潮 ── */
+  buildTide(monthly, mTotal, mMax);
+
+  /* ── 周潮 ── */
+  buildWeeks(weeks, w0, wMaxC, wMaxD);
+
+  /* ── 层理 ── */
+  const strata = $('#strata');
+  if (strata) {
+    const sub = pkg.map(([k, v]) => `${esc(k.replace('packages/', ''))} <b>${fmt(v)}</b>`).join(' · ');
+    strata.innerHTML = dirRows.map((r, i) =>
+      `<div class="st-row" style="--i:${i}"><span class="st-name">${esc(r.label)}${r.small ? ` <small>${esc(r.small)}</small>` : ''}</span><span class="st-track"><i class="st-bar" style="--w:${(r.v / dMax * 100).toFixed(1)}%" title="${esc(r.label)} · ${fmt(r.v)} 次"></i></span><b class="st-val">${fmt(r.v)}</b></div>`
+    ).join('') + (sub ? `<p class="st-foot">${esc('packages/')} 下 ${pkg.length} 个子包：${sub}</p>` : '');
+    strata.setAttribute('role', 'img');
+    strata.setAttribute('aria-label', '按目录聚合的提交次数：' + dirRows.map(r => `${r.label} ${r.v} 次`).join('，'));
+  }
+
+  /* ── 灯芯 ── */
+  const files = $('#files');
+  if (files) {
+    files.innerHTML = topFiles.map((f, i) =>
+      `<li class="tf-row" style="--i:${i}"><span class="tf-rank">${pad2(i + 1)}</span><span class="tf-path" title="${esc(f.path)}">${esc(f.path)}</span><span class="tf-track" aria-hidden="true"><i style="--w:${(f.n / tfMax * 100).toFixed(1)}%"></i></span><b class="tf-n">${fmt(f.n)}</b></li>`
+    ).join('');
+  }
+
+  /* ── 材质构成 ── */
+  const EXT_COLORS = ['#ffd28a', '#ff8f5e', '#6fc3c6', '#b79cf0', '#6aa9e8', '#d98f8f', '#e9cfa4', '#5f7d88'];
+  const extBar = $('#extBar'), extLegend = $('#extLegend');
+  if (extBar && extLegend) {
+    extBar.innerHTML = exts.map(([k, v], i) =>
+      `<i class="ex-seg" style="--w:${(v / Math.max(1, extTotal) * 100).toFixed(2)};--i:${i};background:${EXT_COLORS[i % EXT_COLORS.length]}" title="${esc(k)} · ${fmt(v)} 次"></i>`
+    ).join('');
+    extBar.setAttribute('aria-label', '文件类型构成：' + exts.map(([k, v]) => `${k} ${v} 次，占 ${(v / Math.max(1, extTotal) * 100).toFixed(1)}%`).join('；'));
+    extLegend.innerHTML = exts.map(([k, v], i) =>
+      `<li><i style="background:${EXT_COLORS[i % EXT_COLORS.length]}" aria-hidden="true"></i><b>${esc(k)}</b><span>${fmt(v)} · ${(v / Math.max(1, extTotal) * 100).toFixed(1)}%</span></li>`
+    ).join('');
+  }
+
+  /* ── 22 盏信号环 ── */
+  buildRing(prs);
+
+  /* ── 代表 PR ── */
+  const prList = $('#prList');
+  if (prList) {
+    prList.innerHTML = topPRs.map((p, i) => {
+      const add = p.additions || 0, del = p.deletions || 0, tot = add + del;
+      const w = Math.sqrt(tot / prTotMax) * 100;
+      const addW = tot ? (add / tot) * 100 : 0;
+      const mp = isoParts(p.mergedAt);
+      return `<article class="pr-row${i === 0 ? ' top' : ''}" style="--i:${i}">
+        <div class="pr-no">#${esc(String(p.number))}</div>
+        <div class="pr-body">
+          <h3 class="pr-title">${esc(p.title)}</h3>
+          <p class="pr-meta"><span class="pr-date">${mp.date} 合入</span><span class="pr-add">+${fmt(add)}</span><span class="pr-del">${MINUS}${fmt(del)}</span><span class="pr-files">${fmt(p.changedFiles || 0)} 个文件</span>${i === 0 ? '<span class="pr-flag">变更最多</span>' : ''}</p>
+          <div class="pr-bar" aria-hidden="true" style="--tw:${w.toFixed(1)}%"><i class="pb-add" style="width:${addW.toFixed(7)}%"></i><i class="pb-del"></i></div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  /* ── 账本 ── */
+  const mergeList = $('#mergeList');
+  if (mergeList) {
+    mergeList.innerHTML = recent.map(m => {
+      const mp = isoParts(m.mergedAt);
+      const self = m.author === d.login;
+      return `<li class="lg-row${self ? ' self' : ''}"><span class="lg-date">${mp.dot}</span><span class="lg-no">#${esc(String(m.number))}</span><span class="lg-title">${esc(m.title)}</span><span class="lg-author">${esc(m.author)}${self ? ' · 本人' : ''}</span></li>`;
+    }).join('');
+  }
+  const authorMix = $('#authorMix');
+  if (authorMix) authorMix.textContent = authorList.map(([name, n]) => `${name} ${n} 笔`).join('、');
+
+  /* ── 两个 389 的注解 ── */
+  const twoNote = $('#twoNote');
+  if (twoNote) {
+    const a = fmt(gh.contributions), b = fmt(git.commits), m = fmt(git.mergeCommits);
+    twoNote.innerHTML = gh.contributions === git.commits
+      ? `两个 <b>${a}</b>：GitHub 记下 <b>${a}</b> 次贡献，本地仓库记下 <b>${b}</b> 次提交——统计口径不同，恰好同数。本地提交里含 ${m} 次合并提交。`
+      : `GitHub 记下 <b>${a}</b> 次贡献，本地仓库记下 <b>${b}</b> 次提交——两者口径不同，不必相等。本地提交里含 ${m} 次合并提交。`;
+  }
+
+  document.documentElement.dataset.state = 'ready';
+}
+
+/* ── 守夜钟 SVG ── */
+function buildClock(hours, hTotal, hPeak, hPeakN) {
+  const host = $('#clock');
+  if (!host || !hours.length) return;
+  const C = 170, R0 = 72, RMAX = 148;
+  const hMax = Math.max(1, ...hours);
+  let rays = '', labs = '';
+  let peakTip = null;
+  for (let h = 0; h < 24; h++) {
+    const ang = (h / 24) * Math.PI * 2 - Math.PI / 2;
+    const v = Number(hours[h]) || 0;
+    const ratio = v / hMax;
+    const len = 8 + ratio * (RMAX - R0 - 16);
+    const x1 = C + Math.cos(ang) * R0, y1 = C + Math.sin(ang) * R0;
+    const x2 = C + Math.cos(ang) * (R0 + len), y2 = C + Math.sin(ang) * (R0 + len);
+    const isPeak = v === hMax && h === hPeak;
+    const col = isPeak ? '#ff8f5e' : (ratio > 0.45 ? '#ffd28a' : (ratio > 0.2 ? '#e2ae74' : '#468791'));
+    const w = isPeak ? 7 : 4.4;
+    rays += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" pathLength="1" class="ray${isPeak ? ' peak' : ''}" style="--i:${h}"><title>${h} 点 · ${fmt(v)} 次提交</title></line>`;
+    if (isPeak) peakTip = { x: x2, y: y2, ang };
+    const lr = RMAX + 14;
+    const lx = C + Math.cos(ang) * lr, ly = C + Math.sin(ang) * lr;
+    const hi = (h === 0 || h === hPeak || h === 23);
+    labs += `<text x="${lx.toFixed(1)}" y="${(ly + 3.4).toFixed(1)}" text-anchor="middle" class="hlab${hi ? ' hi' : ''}">${h}</text>`;
+  }
+  let peakLabel = '';
+  if (peakTip) {
+    const lx = peakTip.x + 12, ly = peakTip.y + 4;
+    peakLabel = `<text x="${lx.toFixed(1)}" y="${(ly + 12).toFixed(1)}" class="peakval">${hPeakN}</text>`;
+  }
+  host.innerHTML = `<svg class="vclock" viewBox="0 0 340 340" role="img" aria-label="24 小时提交分布：合计 ${fmt(hTotal)} 次，峰值在 ${hPeak} 点（${fmt(hPeakN)} 次）">
+    <circle class="ringB" cx="${C}" cy="${C}" r="${RMAX}"></circle>
+    <circle class="ringA" cx="${C}" cy="${C}" r="${R0}"></circle>
+    ${rays}${labs}${peakLabel}
+    <circle class="ringC" cx="${C}" cy="${C}" r="54"></circle>
+    <text x="${C}" y="${C - 20}" text-anchor="middle" class="ct1">VIGIL CLOCK</text>
+    <text x="${C}" y="${C + 13}" text-anchor="middle" class="ct2">${fmt(hTotal)}</text>
+    <text x="${C}" y="${C + 32}" text-anchor="middle" class="ct3">次提交 · 24 小时</text>
+  </svg>`;
+}
+
+/* ── 月潮 ── */
+function buildTide(monthly, total, max) {
+  const host = $('#tideChart');
+  if (!host || !monthly.length) return;
+  host.innerHTML = monthly.map(([key, v], i) => {
+    const mm = key.slice(5);
+    const pct = total ? (v / total * 100).toFixed(1) : '0.0';
+    return `<div class="t-col" style="--r:${(v / max).toFixed(4)};--i:${i}">
+      <span class="t-val">${fmt(v)}</span>
+      <i class="t-orb" aria-hidden="true"></i>
+      <i class="t-shaft" aria-hidden="true"></i>
+      <span class="t-foot"><em>${mm} 月</em><b>${pct}%</b></span>
+    </div>`;
+  }).join('');
+  host.setAttribute('role', 'img');
+  host.setAttribute('aria-label', '按月提交数：' + monthly.map(([k, v]) => `${+k.slice(5)} 月 ${v} 次`).join('，') + `；合计 ${total} 次`);
+}
+
+/* ── 周潮 ── */
+function buildWeeks(weeks, w0, maxC, maxD) {
+  const host = $('#weekChart');
+  if (!host || !weeks.length) return;
+  const last = weeks[weeks.length - 1].w;
+  const slots = Math.round((last - w0) / WEEK) + 1;
+  const bySlot = new Map(weeks.map(x => [Math.round((x.w - w0) / WEEK), x]));
+  let html = '';
+  for (let s = 0; s < slots; s++) {
+    const x = bySlot.get(s);
+    if (!x) {
+      html += `<span class="wk empty" aria-hidden="true"><i></i></span>`;
+      continue;
+    }
+    const wp = weekParts(x.w);
+    const r = (x.c / Math.max(1, maxC)).toFixed(3);
+    const cls = 'wk' + (x.c === maxC ? ' max' : '') + (x.d === maxD ? ' delmax' : '');
+    const label = `${wp.date} 周：${x.c} 次提交，新增 ${fmt(x.a)} 行，删去 ${fmt(x.d)} 行`;
+    html += `<span class="${cls}" tabindex="0" role="img" style="--r:${r};--i:${s}" aria-label="${label}"><i></i><span class="tip" aria-hidden="true">${wp.dot} 周 · ${x.c} 次提交<br>+${fmt(x.a)} / ${MINUS}${fmt(x.d)} 行</span></span>`;
+  }
+  host.style.setProperty('--slots', String(slots));
+  host.innerHTML = html;
+}
+
+/* ── 22 盏信号环 ── */
+function buildRing(prs) {
+  const host = $('#ring');
+  if (!host) return;
+  const total = Math.max(0, Number(prs.authored) || 0);
+  const lit = clamp(Number(prs.merged) || 0, 0, total);
+  const C = 92, R = 68;
+  let dots = '';
+  for (let i = 0; i < total; i++) {
+    const a = (i / Math.max(1, total)) * Math.PI * 2 - Math.PI / 2;
+    const x = C + Math.cos(a) * R, y = C + Math.sin(a) * R;
+    const on = i < lit;
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" class="${'rdot ' + (on ? 'lit' : 'off')}" style="--i:${i}" fill="${on ? (i === 0 ? '#ff8f5e' : '#ffd28a') : 'none'}"/>`;
+  }
+  host.innerHTML = `<svg class="aring" viewBox="0 0 184 184" role="img" aria-label="自提 PR ${total} 件，合入 ${lit} 件，搁浅 ${fmt(prs.closedUnmerged || 0)} 件">
+    <circle class="rbase" cx="${C}" cy="${C}" r="${R}"></circle>
+    ${dots}
+    <text x="${C}" y="${C + 2}" text-anchor="middle" class="rnum">${fmt(lit)}<tspan class="rnum" font-size="15" fill="#9fb3b8">/${fmt(total)}</tspan></text>
+    <text x="${C}" y="${C + 20}" text-anchor="middle" class="rlab">全部靠岸 · ASHORE</text>
+  </svg>`;
+}
+
+/* ───────────────────────── 滚动叙事：天黑 → 天亮 → 纸页 ───────────────────────── */
+
+let chapters = [], maxScroll = 1, ledgerTop = 1, lastCur = -1, scrollTick = false;
+const veilEl = $('#paperVeil');
+let railFill, railCh, railPct, hudClock;
+
+function initNav() {
+  const track = $('#railTrack');
+  railFill = $('#railFill'); railCh = $('#railCh'); railPct = $('#railPct'); hudClock = $('#hudClock');
+  chapters = $$('[data-rail]').map(el => {
+    const tick = document.createElement('span');
+    tick.className = 'rail-tick';
+    track.appendChild(tick);
+    return { el, label: el.dataset.rail || '', tick, top: 0 };
+  });
+  measure();
+}
+
+function measure() {
+  const vh = window.innerHeight || 1;
+  const doc = document.documentElement;
+  maxScroll = Math.max(1, doc.scrollHeight - vh);
+  chapters.forEach(c => {
+    c.top = c.el.getBoundingClientRect().top + window.scrollY;
+    c.tick.style.setProperty('--p', clamp(c.top / maxScroll, 0, 1).toFixed(4));
+  });
+  const ledger = document.getElementById('log-05');
+  ledgerTop = (ledger ? ledger.getBoundingClientRect().top + window.scrollY : maxScroll * 0.78);
+  onScroll();
+}
+
+function onScroll() {
+  if (scrollTick) return;
+  scrollTick = true;
+  requestAnimationFrame(() => {
+    scrollTick = false;
+    const y = window.scrollY || window.pageYOffset || 0;
+    const vh = window.innerHeight || 1;
+
+    // 天亮进度：到「账本」顶到视口 35% 处为 100%
+    const dEnd = Math.max(1, ledgerTop - vh * 0.35);
+    const dawn = clamp(y / dEnd, 0, 1);
+    // 纸页覆盖：账本从视口底部升到 1/3 处时完成
+    const vS = ledgerTop - vh * 0.98, vE = ledgerTop - vh * 0.34;
+    const veil = clamp((y - vS) / Math.max(1, vE - vS), 0, 1);
+
+    ui.dawn = dawn;
+    if (veilEl) veilEl.style.opacity = veil.toFixed(3);
+    document.body.classList.toggle('paper-on', veil > 0.52);
+
+    const p = clamp(y / maxScroll, 0, 1);
+    if (railFill) railFill.style.width = (p * 100).toFixed(2) + '%';
+    if (railPct) railPct.textContent = '天亮 ' + Math.round(dawn * 100) + '%';
+
+    let cur = 0;
+    for (let i = 0; i < chapters.length; i++) if (y >= chapters[i].top - vh * 0.42) cur = i;
+    if (cur !== lastCur) {
+      lastCur = cur;
+      const label = chapters[cur] ? chapters[cur].label : '';
+      if (railCh) railCh.textContent = label;
+      if (hudClock) hudClock.textContent = label;
+      chapters.forEach((c, i) => c.tick.classList.toggle('on', i <= cur));
+    }
+    if (sceneCtl) sceneCtl.setDawn(dawn);
+  });
+}
+
+/* ───────────────────────── 入场编排 ───────────────────────── */
+
+function setupReveal() {
+  const targets = $$('.reveal');
+  if (!('IntersectionObserver' in window) || reduced) {
+    targets.forEach(el => el.classList.add('in'));
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+  targets.forEach(el => io.observe(el));
+}
+
+/* ───────────────────────── 灯塔场景（Three.js） ───────────────────────── */
+
+const SKY_V = `
+varying vec2 vW;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xy;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const SKY_F = `
+uniform float uTime, uDawn, uHorizonY, uGlowX;
+uniform vec3 cZenith, cMid, cHorCool, cHorWarm, cCore;
+varying vec2 vW;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+void main(){
+  float up = max(vW.y - uHorizonY, 0.0);
+  float dx = vW.x - uGlowX;
+  float gw = mix(34.0, 60.0, uDawn);
+  float glow = exp(-dx * dx / (gw * gw));
+  float core = exp(-dx * dx / (gw * gw * 0.16));
+  vec3 base = mix(cMid, cZenith, smoothstep(0.02, 0.85, up / 78.0));
+  float band = exp(-up / mix(8.5, 15.0, uDawn));
+  float wide = exp(-up / 30.0);
+  vec3 hor = mix(cHorCool, cHorWarm, clamp(glow * 1.2, 0.0, 1.0));
+  vec3 col = mix(base, hor, band);
+  col += cHorWarm * glow * wide * 0.26;
+  col += cCore * core * (band * 0.78 + 0.22 * wide) * mix(0.85, 1.12, uDawn);
+  float n = vnoise(vec2(vW.x * 0.016 + uTime * 0.005, up * 0.085));
+  float n2 = vnoise(vec2(vW.x * 0.045 - uTime * 0.004 + 9.0, up * 0.21 + 3.0));
+  float mist = smoothstep(0.34, 0.95, n * 0.62 + n2 * 0.38) * exp(-up / 24.0) * smoothstep(0.0, 5.0, up + 1.0);
+  col += mix(cMid, cHorWarm, 0.55) * mist * 0.24;
+  col += (hash(gl_FragCoord.xy + fract(uTime * 0.37) * 41.0) - 0.5) * 0.018;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const SEA_V = `
+varying vec3 vW;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const SEA_F = `
+uniform float uTime, uDawn, uLampK, uGlowX, uLampX, uGlowW;
+uniform vec3 cDeep, cHorCool, cHorWarm, cCore, cLamp;
+varying vec3 vW;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+void main(){
+  float z = vW.z;
+  float t = clamp((36.0 - z) / 520.0, 0.0, 1.0);
+  float tp = pow(t, 0.62);
+  float dx = vW.x - uGlowX;
+  float glow = exp(-dx * dx / (uGlowW * uGlowW * 1.8));
+  vec3 hor = mix(cHorCool, cHorWarm, clamp(glow * 1.15, 0.0, 1.0));
+  vec3 col = mix(cDeep, hor, tp);
+  col += cHorWarm * glow * pow(t, 2.2) * 0.32;
+  float w = 0.52 * sin(z * 0.55 + uTime * 0.75 + sin(vW.x * 0.16 + uTime * 0.22) * 1.9)
+          + 0.30 * sin(z * 1.21 - uTime * 0.95 + sin(vW.x * 0.23 - uTime * 0.30) * 1.3)
+          + 0.18 * sin(z * 2.55 + uTime * 1.35 + vW.x * 0.12);
+  float crest = smoothstep(0.40, 0.96, w * 0.5 + 0.5);
+  col += mix(hor, cCore, 0.35) * crest * smoothstep(0.0, 0.10, t) * (0.05 + 0.5 * tp) * (0.30 + 0.70 * glow);
+  float spread = 0.85 + t * 5.4;
+  float lx = (vW.x - uLampX) / spread;
+  float colm = exp(-lx * lx * 1.4) * smoothstep(0.03, 0.42, t) * (1.0 - smoothstep(0.80, 0.995, t));
+  float shim = 0.5 + 0.5 * sin(z * 1.9 + uTime * 2.3 + sin(vW.x * 1.4 + uTime * 1.1) * 1.7);
+  col += cLamp * colm * (0.18 + 0.82 * shim * shim) * uLampK * 0.9;
+  col += (hash(gl_FragCoord.xy + fract(uTime * 0.31) * 17.0) - 0.5) * 0.016;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const TWR_V = `
+varying vec3 vW; varying vec3 vN;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const TWR_F = `
+uniform vec3 uLampPos, cTower, cWarm, cCool, cRim;
+uniform float uLampK, uDawn;
+varying vec3 vW; varying vec3 vN;
+void main(){
+  vec3 N = normalize(vN);
+  vec3 L = uLampPos - vW;
+  float d = length(L);
+  L /= d;
+  vec3 V = normalize(cameraPosition - vW);
+  float dif = max(dot(N, L), 0.0);
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+  float spill = dif * exp(-d * 0.13) * 2.1 * uLampK;
+  float hf = clamp(vW.y / 14.0, 0.0, 1.0);
+  vec3 col = cTower * (0.8 + 0.3 * hf);
+  col += cCool * (0.08 + 0.6 * rim) * (0.5 + 0.5 * hf) * (0.55 + 0.55 * uDawn);
+  col += cWarm * spill;
+  col += cRim * rim * spill * 0.85;
+  // 塔身横纹：一行一行的“代码刻痕”，越靠近灯越亮
+  float row = fract(vW.y / 0.34 + 0.08);
+  float k = abs(row - 0.5) * 2.0;
+  float line = smoothstep(0.17, 0.0, k);
+  float body = smoothstep(2.4, 3.8, vW.y) * (1.0 - smoothstep(12.3, 12.95, vW.y));
+  float lit = 0.16 + 0.9 * exp(-d * 0.11) * uLampK;
+  col += mix(cWarm, cRim, 0.35) * line * body * lit * 0.6;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const BEAM_V = `
+uniform float uLen;
+varying float vT; varying vec3 vW; varying vec3 vN;
+void main(){
+  vT = clamp(-position.z / uLen, 0.0, 1.0);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const BEAM_F = `
+uniform float uTime, uIntensity, uK;
+uniform vec3 cBeam, cBeamCore;
+varying float vT; varying vec3 vW; varying vec3 vN;
+void main(){
+  vec3 N = normalize(vN);
+  vec3 V = normalize(cameraPosition - vW);
+  float facing = abs(dot(N, V));
+  float body = pow(facing, 1.7);
+  float along = pow(1.0 - vT, 1.35) * smoothstep(0.0, 0.025, vT);
+  float haze = 0.80 + 0.20 * sin(vT * 22.0 - uTime * 1.6 + vW.y * 2.3 + vW.x * 0.7);
+  float a = clamp(body * along * haze * uIntensity * uK, 0.0, 1.0);
+  vec3 col = mix(cBeam, cBeamCore, pow(1.0 - vT, 5.0));
+  gl_FragColor = vec4(col, a);
+}`;
+
+const STAR_V = `
+attribute float aSize; attribute float aPhase; attribute float aTone;
+uniform float uTime, uDawn, uDpr;
+varying float vA; varying float vTone;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float tw = 0.62 + 0.38 * sin(uTime * (0.5 + aTone * 0.9) + aPhase);
+  vA = tw * (1.0 - smoothstep(0.0, 0.72, uDawn));
+  vTone = aTone;
+  gl_PointSize = aSize * uDpr * (1.3 + 0.7 * tw);
+}`;
+const STAR_F = `
+varying float vA; varying float vTone;
+void main(){
+  vec2 p = gl_PointCoord - 0.5;
+  float a = smoothstep(0.5, 0.04, length(p)) * vA;
+  vec3 col = mix(vec3(0.78, 0.89, 1.0), vec3(1.0, 0.86, 0.66), vTone);
+  gl_FragColor = vec4(col, a);
+}`;
+
+const EMBER_V = `
+attribute float aSeed; attribute float aSize;
+uniform float uTime, uDpr, uK;
+varying float vA;
+void main(){
+  vec3 p = position;
+  p.y = mod(p.y + uTime * (0.22 + aSeed * 0.5), 21.0) - 0.4;
+  p.x += sin(uTime * 0.35 + aSeed * 40.0) * 1.1;
+  p.z += cos(uTime * 0.28 + aSeed * 23.0) * 0.9;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float dist = max(1.0, -mv.z);
+  gl_PointSize = clamp(aSize * uDpr * (62.0 / dist), 1.5, 26.0);
+  vA = (0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * (0.7 + aSeed) + aSeed * 50.0))) * smoothstep(0.2, 2.4, p.y) * (1.0 - smoothstep(16.0, 21.0, p.y)) * uK;
+}`;
+const EMBER_F = `
+uniform vec3 cEmber;
+varying float vA;
+void main(){
+  vec2 p = gl_PointCoord - 0.5;
+  float a = smoothstep(0.5, 0.0, length(p)) * vA * 0.9;
+  gl_FragColor = vec4(cEmber, a);
+}`;
+
+function fallbackNoGL(err) {
+  if (err) console.warn('[elysia395] scene fallback:', err);
+  document.documentElement.classList.add('no-webgl');
+  const lb = document.getElementById('lampBtn');
+  if (lb) lb.hidden = true;
+}
+
+async function startScene() {
+  const canvas = document.getElementById('scene');
+  if (!canvas) return null;
+  let THREE;
+  try {
+    THREE = await import('../assets/three.module.js');
+  } catch (err) { fallbackNoGL(err); return null; }
+
+  let renderer;
+  try {
+    THREE.ColorManagement.enabled = false;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  } catch (err) { fallbackNoGL(err); return null; }
+
+  try {
+    const DPR_MAX = 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_MAX));
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    renderer.setClearColor(0x030c14, 1);
+
+    const TOWER_X = 4.6, LAMP_Y = 14.47, BEAM_LEN = 40, HORIZON_Y = 8.0;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 900);
+
+    /* ── 调色板：夜 → 晨 ── */
+    const PAL = {
+      zenith: [new THREE.Color(0x020910), new THREE.Color(0x14384c)],
+      mid: [new THREE.Color(0x061a25), new THREE.Color(0x2c6076)],
+      horCool: [new THREE.Color(0x0d3542), new THREE.Color(0xe99d70)],
+      horWarm: [new THREE.Color(0xe66f3f), new THREE.Color(0xffa46e)],
+      core: [new THREE.Color(0xffd49a), new THREE.Color(0xfff0c9)],
+      deep: [new THREE.Color(0x030d15), new THREE.Color(0x123240)],
+    };
+    const U = {
+      time: { value: 0 }, dawn: { value: 0 }, lampK: { value: 1 }, dpr: { value: renderer.getPixelRatio() },
+      horizonY: { value: HORIZON_Y }, glowX: { value: TOWER_X - 0.8 }, glowW: { value: 34 }, lampX: { value: TOWER_X },
+      zenith: { value: PAL.zenith[0].clone() }, mid: { value: PAL.mid[0].clone() }, horCool: { value: PAL.horCool[0].clone() },
+      horWarm: { value: PAL.horWarm[0].clone() }, core: { value: PAL.core[0].clone() }, deep: { value: PAL.deep[0].clone() },
+      cLamp: { value: new THREE.Color(0xffc98a) },
+    };
+
+    /* ── 天幕 ── */
+    const sky = new THREE.Mesh(
+      new THREE.PlaneGeometry(760, 380),
+      new THREE.ShaderMaterial({
+        depthWrite: false, depthTest: false,
+        uniforms: { uTime: U.time, uDawn: U.dawn, uHorizonY: U.horizonY, uGlowX: U.glowX, cZenith: U.zenith, cMid: U.mid, cHorCool: U.horCool, cHorWarm: U.horWarm, cCore: U.core },
+        vertexShader: SKY_V, fragmentShader: SKY_F,
+      })
+    );
+    sky.position.set(0, 60, -230); sky.renderOrder = -10; scene.add(sky);
+
+    /* ── 海面 ── */
+    const sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(2400, 2400),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: U.time, uDawn: U.dawn, uLampK: U.lampK, uGlowX: U.glowX, uLampX: U.lampX, uGlowW: U.glowW, cDeep: U.deep, cHorCool: U.horCool, cHorWarm: U.horWarm, cCore: U.core, cLamp: U.cLamp },
+        vertexShader: SEA_V, fragmentShader: SEA_F,
+      })
+    );
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0, -700); scene.add(sea);
+
+    /* ── 灯塔 ── */
+    const towerMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uLampPos: { value: new THREE.Vector3(TOWER_X, LAMP_Y, 0) }, uLampK: U.lampK, uDawn: U.dawn,
+        cTower: { value: new THREE.Color(0x08151f) }, cWarm: { value: new THREE.Color(0xff9a5e) },
+        cCool: { value: new THREE.Color(0x2f7f90) }, cRim: { value: new THREE.Color(0xffd9a0) },
+      },
+      vertexShader: TWR_V, fragmentShader: TWR_F,
+    });
+    const tower = new THREE.Group(); tower.position.set(TOWER_X, 0, 0); scene.add(tower);
+    const addPart = (geo, mat, y, rx) => { const m = new THREE.Mesh(geo, mat); if (y != null) m.position.y = y; if (rx) m.rotation.x = rx; tower.add(m); return m; };
+
+    // 基座
+    addPart(new THREE.CylinderGeometry(2.1, 2.55, 1.4, 40, 1), towerMat, 1.6);
+    // 塔身（微微内收的旋转体）
+    const prof = [];
+    const H0 = 2.25, H1 = 12.95, R0 = 1.95, R1 = 1.02;
+    for (let i = 0; i <= 26; i++) {
+      const t = i / 26; const y = H0 + (H1 - H0) * t; const r = R1 + (R0 - R1) * Math.pow(1 - t, 1.25);
+      prof.push(new THREE.Vector2(r, y));
+    }
+    addPart(new THREE.LatheGeometry(prof, 56), towerMat, 0);
+    // 挑台与回廊
+    addPart(new THREE.CylinderGeometry(1.66, 1.06, 0.5, 40, 1), towerMat, 13.05);
+    addPart(new THREE.CylinderGeometry(1.68, 1.68, 0.2, 40, 1), towerMat, 13.4);
+    addPart(new THREE.TorusGeometry(1.55, 0.04, 6, 44), towerMat, 14.16, Math.PI / 2);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.72, 6), towerMat);
+      post.position.set(Math.cos(a) * 1.55, 13.86, Math.sin(a) * 1.55); tower.add(post);
+    }
+    addPart(new THREE.CylinderGeometry(1.02, 1.06, 0.22, 28, 1), towerMat, 13.61);
+    // 灯室（玻璃 + 竖棂），颜色随主灯开关在 JS 里插值
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffe2a6, side: THREE.DoubleSide });
+    addPart(new THREE.CylinderGeometry(0.86, 0.86, 1.5, 28, 1, true), lanternMat, LAMP_Y);
+    const mullionMat = new THREE.MeshBasicMaterial({ color: 0x061019 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.5, 5), mullionMat);
+      bar.position.set(Math.cos(a) * 0.89, LAMP_Y, Math.sin(a) * 0.89); tower.add(bar);
+    }
+    // 塔顶
+    addPart(new THREE.CylinderGeometry(1.38, 1.3, 0.14, 30, 1), towerMat, 15.29);
+    addPart(new THREE.ConeGeometry(1.3, 1.45, 30, 1), towerMat, 15.95);
+    addPart(new THREE.SphereGeometry(0.17, 12, 10), towerMat, 16.78);
+    // 礁石
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const rockA = new THREE.MeshBasicMaterial({ color: 0x040c12 });
+    const rockB = new THREE.MeshBasicMaterial({ color: 0x06131c });
+    [
+      [-0.9, 0.45, 0.3, 3.0, 1.25, 2.2, 0.5, rockA], [1.9, 0.2, 0.7, 2.1, 0.95, 1.8, 1.1, rockB],
+      [-2.7, 0.05, -0.2, 1.9, 0.7, 1.5, 2.0, rockA], [0.5, 1.0, -0.5, 1.5, 0.85, 1.2, 0.3, rockB],
+      [0.3, 0.95, 0.8, 1.35, 0.65, 1.1, 1.7, rockA], [3.4, -0.1, -0.4, 1.6, 0.6, 1.4, 0.9, rockA],
+    ].forEach(([x, y, z, sx, sy, sz, ry, mat]) => {
+      const r = new THREE.Mesh(rockGeo, mat); r.position.set(x, y, z); r.scale.set(sx, sy, sz);
+      r.rotation.set(0.2, ry, 0.1); tower.add(r);
+    });
+
+    /* ── 旋转光束 ── */
+    const beamGeo = new THREE.ConeGeometry(3.7, BEAM_LEN, 30, 1, true);
+    beamGeo.translate(0, -BEAM_LEN / 2, 0);
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: U.time, uLen: { value: BEAM_LEN }, uK: U.lampK, uIntensity: { value: 0.34 }, cBeam: { value: new THREE.Color(0xffa66a) }, cBeamCore: { value: new THREE.Color(0xffe9c2) } },
+      vertexShader: BEAM_V, fragmentShader: BEAM_F,
+    });
+    const beamPivot = new THREE.Group(); beamPivot.position.set(TOWER_X, LAMP_Y, 0); scene.add(beamPivot);
+    const beamTilt = new THREE.Group(); beamTilt.rotation.x = 0.045; beamPivot.add(beamTilt);
+    const beamA = new THREE.Mesh(beamGeo, beamMat); beamA.renderOrder = 5; beamTilt.add(beamA);
+    const beamB = new THREE.Mesh(beamGeo, beamMat); beamB.rotation.y = Math.PI; beamB.renderOrder = 5; beamTilt.add(beamB);
+
+    /* ── 灯芯光晕 ── */
+    const radialTex = stops => {
+      const s = 128, c = document.createElement('canvas'); c.width = c.height = s;
+      const g = c.getContext('2d'); const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      stops.forEach(([o, col]) => gr.addColorStop(o, col));
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      return new THREE.CanvasTexture(c);
+    };
+    const haloInMat = new THREE.SpriteMaterial({
+      map: radialTex([[0, 'rgba(255,246,226,1)'], [0.16, 'rgba(255,220,160,0.92)'], [0.42, 'rgba(255,160,100,0.34)'], [1, 'rgba(255,130,80,0)']]),
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, opacity: 0.95,
+    });
+    const haloOutMat = new THREE.SpriteMaterial({
+      map: radialTex([[0, 'rgba(255,214,150,0.5)'], [0.35, 'rgba(255,150,95,0.2)'], [1, 'rgba(255,130,80,0)']]),
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, opacity: 0.5,
+    });
+    const haloIn = new THREE.Sprite(haloInMat); haloIn.scale.set(5.8, 5.8, 1); haloIn.position.set(TOWER_X, LAMP_Y, 0); haloIn.renderOrder = 8; scene.add(haloIn);
+    const haloOut = new THREE.Sprite(haloOutMat); haloOut.scale.set(15, 15, 1); haloOut.position.set(TOWER_X, LAMP_Y, 0); haloOut.renderOrder = 7; scene.add(haloOut);
+
+    /* ── 星子 ── */
+    const starCount = 240;
+    const sPos = new Float32Array(starCount * 3), sSize = new Float32Array(starCount), sPhase = new Float32Array(starCount), sTone = new Float32Array(starCount);
+    for (let i = 0; i < starCount; i++) {
+      sPos[i * 3] = (Math.random() - 0.5) * 300;
+      sPos[i * 3 + 1] = 11 + Math.pow(Math.random(), 1.5) * 96;
+      sPos[i * 3 + 2] = -150 - Math.random() * 65;
+      sSize[i] = 1.1 + Math.random() * 2.1;
+      sPhase[i] = Math.random() * Math.PI * 2;
+      sTone[i] = Math.random();
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    starGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(sPhase, 1));
+    starGeo.setAttribute('aTone', new THREE.BufferAttribute(sTone, 1));
+    const stars = new THREE.Points(starGeo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: U.time, uDawn: U.dawn, uDpr: U.dpr },
+      vertexShader: STAR_V, fragmentShader: STAR_F,
+    }));
+    scene.add(stars);
+
+    /* ── 火星 / 萤火 ── */
+    const emCount = 46;
+    const ePos = new Float32Array(emCount * 3), eSeed = new Float32Array(emCount), eSize = new Float32Array(emCount);
+    for (let i = 0; i < emCount; i++) {
+      ePos[i * 3] = TOWER_X + (Math.random() - 0.56) * 20;
+      ePos[i * 3 + 1] = Math.random() * 21;
+      ePos[i * 3 + 2] = (Math.random() - 0.55) * 14;
+      eSeed[i] = Math.random(); eSize[i] = 1.1 + Math.random() * 1.5;
+    }
+    const emGeo = new THREE.BufferGeometry();
+    emGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+    emGeo.setAttribute('aSeed', new THREE.BufferAttribute(eSeed, 1));
+    emGeo.setAttribute('aSize', new THREE.BufferAttribute(eSize, 1));
+    const embers = new THREE.Points(emGeo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: U.time, uDpr: U.dpr, uK: U.lampK, cEmber: { value: new THREE.Color(0xffc27a) } },
+      vertexShader: EMBER_V, fragmentShader: EMBER_F,
+    }));
+    scene.add(embers);
+
+    /* ── 相机布局 ── */
+    let baseCam = { fov: 33, x: 0, y: 8.2, z: 40.5, lx: 0, ly: 8.2 };
+    const st = { dawn: 0, dawnS: 0, lamp: 1, lampS: 1, mx: 0, my: 0, smx: 0, smy: 0 };
+
+    function layout() {
+      const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+      const aspect = w / h;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_MAX));
+      renderer.setSize(w, h, false);
+      U.dpr.value = renderer.getPixelRatio();
+      camera.aspect = aspect;
+      if (aspect < 0.82) {
+        baseCam = { fov: 42, x: TOWER_X - 2.35, y: 8.2, z: 41.0, lx: TOWER_X - 2.35, ly: 5.7 };
+      } else if (aspect < 1.3) {
+        baseCam = { fov: 38, x: TOWER_X - 3.0, y: 8.2, z: 38.0, lx: TOWER_X - 3.25, ly: 6.9 };
+      } else {
+        baseCam = { fov: 33, x: 0, y: 8.2, z: 40.5, lx: 0, ly: 8.2 };
+      }
+      camera.fov = baseCam.fov;
+      camera.updateProjectionMatrix();
+      renderStill();
+    }
+
+    function frame(dt, t, snap) {
+      const k = snap ? 1 : Math.min(1, dt * 3.2);
+      const kd = snap ? 1 : Math.min(1, dt * 2.2);
+      st.dawnS += (st.dawn - st.dawnS) * kd;
+      st.smx += (st.mx - st.smx) * k;
+      st.smy += (st.my - st.smy) * k;
+      st.lampS += (st.lamp - st.lampS) * (snap ? 1 : Math.min(1, dt * 4.2));
+
+      const d = st.dawnS, lum = st.lampS;
+      U.dawn.value = d;
+      U.zenith.value.copy(PAL.zenith[0]).lerp(PAL.zenith[1], d);
+      U.mid.value.copy(PAL.mid[0]).lerp(PAL.mid[1], d);
+      U.horCool.value.copy(PAL.horCool[0]).lerp(PAL.horCool[1], d);
+      U.horWarm.value.copy(PAL.horWarm[0]).lerp(PAL.horWarm[1], d);
+      U.core.value.copy(PAL.core[0]).lerp(PAL.core[1], d);
+      U.deep.value.copy(PAL.deep[0]).lerp(PAL.deep[1], d);
+      U.glowW.value = 34 + 26 * d;
+
+      const pulse = 0.93 + 0.07 * Math.sin(t * 1.7);
+      U.lampK.value = lum * pulse;
+      haloInMat.opacity = 0.95 * lum * pulse;
+      haloOutMat.opacity = 0.5 * lum * (0.9 + 0.1 * pulse);
+      beamMat.uniforms.uIntensity.value = (0.34 - 0.1 * d) * (0.94 + 0.06 * Math.sin(t * 0.9));
+      lanternMat.color.setRGB(0.1 + 0.9 * lum, 0.17 + 0.72 * lum, 0.21 + 0.44 * lum);
+      beamPivot.rotation.y = 0.62 + t * 0.24;
+
+      camera.position.set(baseCam.x + st.smx * 1.5, baseCam.y + st.smy * 0.5 + d * 0.5, baseCam.z - d * 1.4);
+      camera.lookAt(baseCam.lx + st.smx * 0.4, baseCam.ly + st.smy * 0.25, 0);
+      U.time.value = t;
+
+      renderer.render(scene, camera);
+    }
+
+    /* ── 循环控制 ── */
+    let raf = 0, running = false, lastNow = 0, elapsed = 0;
+    function loop(now) {
+      raf = 0;
+      if (!running) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now; elapsed += dt;
+      frame(dt, elapsed, false);
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (running || reduced) return;
+      running = true; lastNow = performance.now();
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+    function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    function renderStill() {
+      // 静态一帧：无动画时（reduced motion / 隐藏恢复）直接渲染
+      st.smx = st.mx; st.smy = st.my;
+      st.lampS = st.lamp; st.dawnS = st.dawn;
+      frame(0.016, 0, true);
+    }
+
+    /* ── 事件 ── */
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { layout(); if (reduced) renderStill(); }, 110); }, { passive: true });
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      st.mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      st.my = (0.5 - e.clientY / Math.max(1, window.innerHeight)) * 2;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { st.mx = 0; st.my = 0; });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else if (reduced) renderStill(); else start();
+    });
+
+    layout();
+    if (!reduced) start();
+
+    return {
+      setDawn(v) { st.dawn = clamp(Number(v) || 0, 0, 1); if (reduced) renderStill(); },
+      setLamp(on) { st.lamp = on ? 1 : 0; if (reduced) { st.lampS = st.lamp; frame(0.016, 0, true); } },
+      setReduced(r) { if (r) { stop(); renderStill(); } else { renderStill(); start(); } },
+      redraw() { if (reduced) renderStill(); },
+    };
+  } catch (err) {
+    fallbackNoGL(err);
+    try { renderer.dispose(); } catch (_) { /* ignore */ }
+    return null;
+  }
+}
+
+/* ───────────────────────── 开场幕 & 数据加载 ───────────────────────── */
+
+const bootEl = $('#boot');
+const bootAt = performance.now();
+let bootHidden = false;
+
+function hideBoot() {
+  if (bootHidden) return;
+  bootHidden = true;
+  const wait = Math.max(0, 460 - (performance.now() - bootAt));
+  setTimeout(() => {
+    if (bootEl) bootEl.classList.add('done');
+    setTimeout(setupReveal, reduced ? 0 : 70);
+    setTimeout(() => { if (bootEl && bootEl.parentNode) bootEl.parentNode.removeChild(bootEl); }, 1100);
+    measure();
+  }, wait);
+}
+
+function failBoot(err) {
+  console.warn('[elysia395] data load failed:', err);
+  bootAtFresh();
+  function bootAtFresh() {
+    const ld = $('#bootLoad'), er = $('#bootErr');
+    if (ld) ld.hidden = true;
+    if (er) er.hidden = false;
+    if (bootEl) bootEl.classList.add('error');
+    document.documentElement.dataset.state = 'error';
+  }
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    if (!d || !d.git || !d.github || !d.prs) throw new Error('unexpected data shape');
+    render(d);
+    hideBoot();
+  } catch (err) {
+    failBoot(err);
+  }
+}
+
+/* ───────────────────────── 启动 ───────────────────────── */
+
+function bindUI() {
+  const lampBtn = $('#lampBtn'), lampTx = $('#lampBtnTx');
+  if (lampBtn) {
+    lampBtn.addEventListener('click', () => {
+      ui.lamp = ui.lamp ? 0 : 1;
+      const on = ui.lamp === 1;
+      lampBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (lampTx) lampTx.textContent = on ? '亮着' : '熄了';
+      if (sceneCtl) sceneCtl.setLamp(on);
+    });
+  }
+  const retry = $('#bootRetry');
+  if (retry) retry.addEventListener('click', () => location.reload());
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => { clearTimeout(bindUI._t); bindUI._t = setTimeout(measure, 140); }, { passive: true });
+  window.addEventListener('load', measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure).catch(() => {});
+  if ('ResizeObserver' in window) {
+    let rt = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(rt); rt = requestAnimationFrame(measure); });
+    ro.observe(document.getElementById('main'));
+  }
+  const onReduceChange = () => {
+    reduced = mqReduce.matches;
+    if (sceneCtl) sceneCtl.setReduced(reduced);
+    if (reduced) $$('.reveal').forEach(el => el.classList.add('in'));
+  };
+  if (mqReduce.addEventListener) mqReduce.addEventListener('change', onReduceChange);
+  else if (mqReduce.addListener) mqReduce.addListener(onReduceChange);
+}
+
+bindUI();
+initNav();
+Promise.resolve().then(startScene).then(ctl => {
+  sceneCtl = ctl;
+  if (ctl) { ctl.setDawn(ui.dawn); ctl.setLamp(ui.lamp === 1); ctl.redraw(); }
+});
+loadData();
+</script>
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/elysia395/index.html" aria-label="打开 Chensy 的全息闪卡" title="打开 Chensy 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

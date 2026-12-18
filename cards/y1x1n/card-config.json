@@ -1,0 +1,101 @@
+{
+  "title": "M4j0rzzz",
+  "subtitle": "Y1X1n · 万花筒工坊",
+  "technique": "万花筒工坊",
+  "tagline": "16 贡献 · 16 次提交 · 14 个 PR",
+  "edition": "NO. 09 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "14 个 PR：Bing 每日一图、横竖屏筛选、启动暂停、镜面高光、场景抗锯齿……什么都修一点的万金油。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 09 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "16"
+      ],
+      [
+        "本地提交",
+        "16"
+      ],
+      [
+        "提交的 PR",
+        "14"
+      ],
+      [
+        "已合入",
+        "11"
+      ],
+      [
+        "开过 issue",
+        "2"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 2
+      },
+      {
+        "m": "11",
+        "v": 11
+      },
+      {
+        "m": "12",
+        "v": 3
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 13
+      },
+      {
+        "k": "lib",
+        "v": 10
+      },
+      {
+        "k": "src",
+        "v": 10
+      },
+      {
+        "k": "docs",
+        "v": 10
+      }
+    ],
+    "span": "2026.08.21 — 12.15",
+    "topPr": {
+      "n": 353,
+      "t": "新增：自定义壁纸支持图片 URL 与 Bing 每日一图，…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

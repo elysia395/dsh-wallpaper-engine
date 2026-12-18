@@ -1,0 +1,93 @@
+{
+  "title": "Luna",
+  "subtitle": "Bella-rab · 月亮与浮层",
+  "technique": "月亮与浮层",
+  "tagline": "4 贡献 · 4 次提交 · 2 个 PR",
+  "edition": "NO. 15 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "给第三方插件 ARIA 浮层补上不透明实底，修 #277 半透明透字（PR #309）；「做一点自己用得上的小工具」。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 15 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "4"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 4
+      }
+    ],
+    "areas": [
+      {
+        "k": "test",
+        "v": 3
+      },
+      {
+        "k": "packages/glass",
+        "v": 3
+      },
+      {
+        "k": "lib",
+        "v": 2
+      },
+      {
+        "k": "src",
+        "v": 2
+      }
+    ],
+    "span": "2026.11.02 — 11.03",
+    "topPr": {
+      "n": 309,
+      "t": "fix(glass): give third-party …",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

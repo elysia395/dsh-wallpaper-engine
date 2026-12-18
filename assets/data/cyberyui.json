@@ -1,0 +1,188 @@
+{
+ "login": "CyberYui",
+ "slug": "cyberyui",
+ "name": "Hirasawa_Yui",
+ "avatar": "assets/avatars/CyberYui.jpg",
+ "profile": {
+  "bio": "Freelance ops-turned-dev · DSH plugin ecosystem & Ulanzi Deck plugins · Python / Node / Docker",
+  "company": "Freelance",
+  "location": "China",
+  "websiteUrl": "https://www.cyberyui.space",
+  "twitterUsername": null,
+  "createdAt": "2017-07-29T05:00:54Z",
+  "followers": 12,
+  "repos": 27
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 506,
+  "deletions": 22,
+  "weeks": [
+   {
+    "w": 1794096000,
+    "a": 492,
+    "d": 19,
+    "c": 1
+   },
+   {
+    "w": 1794700800,
+    "a": 14,
+    "d": 3,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-11-12 12:53:22 +0800",
+  "lastCommit": "2026-11-15 00:17:14 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-11": 2
+  },
+  "hours": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 2,
+   "src": 2,
+   "lib": 1,
+   "(root)": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 9,
+   "mjs": 3,
+   "md": 2,
+   "json": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "src/styles/panel.js",
+    "n": 1
+   },
+   {
+    "path": "docs/ROUTE-INDEX.md",
+    "n": 1
+   },
+   {
+    "path": "lib/perf-metrics.js",
+    "n": 1
+   },
+   {
+    "path": "lib/routes/diag.js",
+    "n": 1
+   },
+   {
+    "path": "package.json",
+    "n": 1
+   },
+   {
+    "path": "src/client.js",
+    "n": 1
+   },
+   {
+    "path": "src/client/media-frame.js",
+    "n": 1
+   },
+   {
+    "path": "src/i18n/i18n-copy-panel.js",
+    "n": 1
+   },
+   {
+    "path": "src/live-layer/probe.js",
+    "n": 1
+   },
+   {
+    "path": "src/live-layer/watch.js",
+    "n": 1
+   },
+   {
+    "path": "src/picker-props-panel.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-12",
+    "s": "新增：壁纸属性面板显示实时 FPS、平均帧时间、本进程 CPU（issue #263 更小的第一步）"
+   },
+   {
+    "d": "2026-11-15",
+    "s": "性能区字号/字重对齐壁纸属性行（#263 真机收尾）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 1156,
+  "deletions": 88,
+  "changedFiles": 29,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 370,
+    "title": "新增：属性面板实时性能区（FPS / 平均帧时间 / 本进程 CPU），落地 #263 更小的第一步",
+    "additions": 1156,
+    "deletions": 88,
+    "changedFiles": 29,
+    "mergedAt": "2026-11-15T13:19:49Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 370,
+    "title": "新增：属性面板实时性能区（FPS / 平均帧时间 / 本进程 CPU），落地 #263 更小的第一步",
+    "state": "MERGED",
+    "createdAt": "2026-11-14T17:40:29Z",
+    "mergedAt": "2026-11-15T13:19:49Z",
+    "additions": 1156,
+    "deletions": 88,
+    "changedFiles": 29,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-14T17:40:29Z",
+  "lastPR": "2026-11-14T17:40:29Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

@@ -1,0 +1,81 @@
+{
+  "title": "Jerry",
+  "subtitle": "ruijiaang-lab · 渡轮与岛",
+  "technique": "渡轮与岛",
+  "tagline": "2 贡献 · 2 次提交 · 9 个 PR",
+  "edition": "NO. 30 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "macOS 支持：WaifuX、变速滑块、Node ≥24、mac 分支同步——9 个 PR，含 15,217 行同步；「Something for nothing.」。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 30 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "2"
+      ],
+      [
+        "本地提交",
+        "2"
+      ],
+      [
+        "提交的 PR",
+        "9"
+      ],
+      [
+        "已合入",
+        "8"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 2
+      }
+    ],
+    "areas": [
+      {
+        "k": "(root)",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.25",
+    "topPr": {
+      "n": 54,
+      "t": "sync(mac): port upstream v0.6…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

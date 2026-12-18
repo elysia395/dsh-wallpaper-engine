@@ -1,0 +1,93 @@
+{
+  "title": "左旋疑惑",
+  "subtitle": "levodoubt · 左旋视差",
+  "technique": "左旋视差",
+  "tagline": "20 贡献 · 20 次提交 · 2 个 PR",
+  "edition": "NO. 08 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "搭起「扩展」页签三大模块，让整个界面跟着光标分层移动（PR #135、#144）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 08 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "20"
+      ],
+      [
+        "本地提交",
+        "20"
+      ],
+      [
+        "提交的 PR",
+        "2"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 20
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 20
+      },
+      {
+        "k": "src",
+        "v": 20
+      },
+      {
+        "k": "test",
+        "v": 20
+      },
+      {
+        "k": "lib",
+        "v": 18
+      }
+    ],
+    "span": "2026.10.03 — 10.06",
+    "topPr": {
+      "n": 135,
+      "t": "feat(extensions): 新增「扩展」页签与三个…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

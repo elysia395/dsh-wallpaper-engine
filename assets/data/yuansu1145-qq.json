@@ -1,0 +1,375 @@
+{
+ "login": "yuansu1145-qq",
+ "slug": "yuansu1145-qq",
+ "name": "yuansu1145-qq",
+ "avatar": "assets/avatars/yuansu1145-qq.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-08-20T20:45:53Z",
+  "followers": 0,
+  "repos": 3
+ },
+ "github": {
+  "contributions": 44,
+  "commits": 37,
+  "additions": 2600,
+  "deletions": 1072,
+  "weeks": [
+   {
+    "w": 1794700800,
+    "a": 1368,
+    "d": 532,
+    "c": 16
+   },
+   {
+    "w": 1795305600,
+    "a": 761,
+    "d": 367,
+    "c": 17
+   },
+   {
+    "w": 1795910400,
+    "a": 362,
+    "d": 131,
+    "c": 3
+   },
+   {
+    "w": 1796515200,
+    "a": 109,
+    "d": 42,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 44,
+  "mergeCommits": 0,
+  "fileCommits": 37,
+  "firstCommit": "2026-11-18 00:47:36 +0800",
+  "lastCommit": "2026-12-06 17:06:19 +0800",
+  "activeDays": 11,
+  "monthly": {
+   "2026-11": 43,
+   "2026-12": 1
+  },
+  "hours": [
+   8,
+   5,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   6,
+   0,
+   4,
+   1,
+   2,
+   5,
+   2,
+   2,
+   0,
+   0,
+   3,
+   3,
+   1
+  ],
+  "dirs": {
+   "test": 22,
+   "packages/glass": 22,
+   "docs": 12,
+   "src": 8,
+   "lib": 4
+  },
+  "exts": {
+   "js": 52,
+   "json": 28,
+   "html": 16,
+   "md": 14,
+   "mjs": 13,
+   "png": 1
+  },
+  "topFiles": [
+   {
+    "path": "packages/glass/src/glass-optics.js",
+    "n": 17
+   },
+   {
+    "path": "test/fixtures/glass-optics.html",
+    "n": 16
+   },
+   {
+    "path": "src/i18n/i18n-copy-glass.js",
+    "n": 7
+   },
+   {
+    "path": "docs/glass-optics.md",
+    "n": 7
+   },
+   {
+    "path": "packages/glass/src/glass-css.js",
+    "n": 6
+   },
+   {
+    "path": "packages/glass/src/glass-panel.js",
+    "n": 6
+   },
+   {
+    "path": "test/verify-glass-optics-browser.mjs",
+    "n": 5
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 4
+   },
+   {
+    "path": "test/verify-glass-optics.mjs",
+    "n": 4
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 3
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 3
+   },
+   {
+    "path": "lib/glass-presets/factory-frosted.json",
+    "n": 3
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-18",
+    "s": "feat: add bounded glass refraction and pointer light"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "feat: wire optics setting to both glass panels"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "i18n: explain optional optics and compositing cost"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "test: cover glass optics lifecycle and rendering"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "test: record intentional optics defaults and guard chain"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "Normalize glass optics source to canonical LF"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "test: wait for glass maps and pointer highlights"
+   },
+   {
+    "d": "2026-11-18",
+    "s": "test: set motion preference for pointer highlight checks"
+   },
+   {
+    "d": "2026-11-19",
+    "s": "Merge upstream main into glass lens branch"
+   },
+   {
+    "d": "2026-11-19",
+    "s": "Remove the extra outline from glass surfaces"
+   },
+   {
+    "d": "2026-11-19",
+    "s": "Refresh guard coverage after syncing main"
+   },
+   {
+    "d": "2026-11-20",
+    "s": "Merge upstream main for 1.4.3"
+   },
+   {
+    "d": "2026-11-20",
+    "s": "修复：让玻璃浏览器测试在断言通过后正常退出"
+   },
+   {
+    "d": "2026-11-21",
+    "s": "修复：处理折射浏览器测试的启动超时"
+   },
+   {
+    "d": "2026-11-23",
+    "s": "修复：让玻璃折射跟住对话滚动"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：保留提问回复气泡的圆角"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "限制：在老旧显卡上禁用实验性玻璃折射"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "调整：低性能显卡手动开启折射时提示负载"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "提示：低性能显卡开启折射时需自行承担风险"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "提示：折射开关说明额外渲染开销"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：让正文表格使用圆角玻璃"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：弹窗、子智能体列表和报错标签的玻璃效果"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "同步 main 并保留宿主悬停卡的范围修复"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：恢复改动文件和交付文件卡片的圆角折射"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：让子智能体列表和表格的边缘折射清晰可见"
+   },
+   {
+    "d": "2026-11-24",
+    "s": "修复：同步玻璃样式令牌契约的行号"
+   },
+   {
+    "d": "2026-11-26",
+    "s": "修复：代码块滚动吸顶后仍保留顶部圆角"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "合并 main 并兼容表格可读底开关"
+   },
+   {
+    "d": "2026-11-27",
+    "s": "修复：让宽表格的折射贴合表格本身"
+   },
+   {
+    "d": "2026-11-28",
+    "s": "合并 main：重生成测试覆盖清单，解决玻璃折射 PR 冲突"
+   },
+   {
+    "d": "2026-11-28",
+    "s": "修复：快速滚动时让代码块提前准备折射"
+   },
+   {
+    "d": "2026-11-28",
+    "s": "修复：实时场景壁纸下减少行内代码折射开销"
+   },
+   {
+    "d": "2026-11-28",
+    "s": "恢复：实时场景壁纸下保留行内代码折射"
+   },
+   {
+    "d": "2026-11-28",
+    "s": "优化：批量采集行内折射样式，减少快滚卡顿"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "同步主线并解决玻璃设置冲突"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "为玻璃折射增加分区开关"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "修复：会话头部的变更请求开关按下时不再铺实心底板"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "同步变更请求按钮样式的令牌契约行号"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "同步主线左栏玻璃修复并重生成样式令牌清单"
+   },
+   {
+    "d": "2026-12-06",
+    "s": "feat(glass): make settings card fill optional"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 2,
+  "merged": 2,
+  "closedUnmerged": 0,
+  "additions": 1697,
+  "deletions": 170,
+  "changedFiles": 47,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 378,
+    "title": "新增：玻璃 UI 可开启圆角折射和鼠标追光",
+    "additions": 1588,
+    "deletions": 128,
+    "changedFiles": 30,
+    "mergedAt": "2026-11-29T16:58:40Z",
+    "labels": []
+   },
+   {
+    "number": 505,
+    "title": "新增：液态玻璃设置页可关闭卡片底色，露出透明玻璃",
+    "additions": 109,
+    "deletions": 42,
+    "changedFiles": 17,
+    "mergedAt": "2026-12-06T11:52:01Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 378,
+    "title": "新增：玻璃 UI 可开启圆角折射和鼠标追光",
+    "state": "MERGED",
+    "createdAt": "2026-11-17T17:19:58Z",
+    "mergedAt": "2026-11-29T16:58:40Z",
+    "additions": 1588,
+    "deletions": 128,
+    "changedFiles": 30,
+    "labels": []
+   },
+   {
+    "number": 505,
+    "title": "新增：液态玻璃设置页可关闭卡片底色，露出透明玻璃",
+    "state": "MERGED",
+    "createdAt": "2026-12-06T11:27:03Z",
+    "mergedAt": "2026-12-06T11:52:01Z",
+    "additions": 109,
+    "deletions": 42,
+    "changedFiles": 17,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-17T17:19:58Z",
+  "lastPR": "2026-12-06T11:27:03Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 3,
+ "maintainer": false
+}

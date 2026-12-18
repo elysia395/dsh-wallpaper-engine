@@ -1,0 +1,109 @@
+{
+  "title": "宇",
+  "subtitle": "YV3507 · 万星列车长",
+  "technique": "不灭引擎",
+  "tagline": "五个月 · 1,271 次提交 · 129 次合入",
+  "edition": "NO. 01 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "从 2026.08.21 到 2026.12.16，五个月引擎从未熄火；129 次合入，几乎每个里程碑都有 TA 的车辙。",
+  "assets": {
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp",
+    "model": "../_shared/card.glb"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "维护者",
+    "rank": "NO. 01 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "1,309"
+      ],
+      [
+        "本地提交",
+        "1,271"
+      ],
+      [
+        "提交的 PR",
+        "122"
+      ],
+      [
+        "已合入",
+        "111"
+      ],
+      [
+        "开过 issue",
+        "16"
+      ],
+      [
+        "评审 PR",
+        "7"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 168
+      },
+      {
+        "m": "09",
+        "v": 322
+      },
+      {
+        "m": "10",
+        "v": 241
+      },
+      {
+        "m": "11",
+        "v": 231
+      },
+      {
+        "m": "12",
+        "v": 309
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 551
+      },
+      {
+        "k": "test",
+        "v": 528
+      },
+      {
+        "k": "src",
+        "v": 468
+      },
+      {
+        "k": "lib",
+        "v": 447
+      }
+    ],
+    "span": "2026.08.21 — 12.16",
+    "topPr": {
+      "n": 113,
+      "t": "all: 超大型重构阶段性Pr",
+      "ok": true
+    },
+    "mergesByMe": 129
+  }
+}

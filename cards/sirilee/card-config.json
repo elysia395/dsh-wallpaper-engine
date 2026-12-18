@@ -1,0 +1,97 @@
+{
+  "title": "Slev",
+  "subtitle": "SiriLee · 调光台",
+  "technique": "调光台",
+  "tagline": "7 贡献 · 7 次提交 · 5 个 PR",
+  "edition": "NO. 10 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "壁纸亮度/对比度/饱和度调节（PR #53）、吉祥物拉绳开关（PR #50）、WSL 里找 Steam 注册表（PR #42）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 10 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "7"
+      ],
+      [
+        "本地提交",
+        "7"
+      ],
+      [
+        "提交的 PR",
+        "5"
+      ],
+      [
+        "已合入",
+        "4"
+      ],
+      [
+        "开过 issue",
+        "6"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 6
+      },
+      {
+        "m": "11",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "lib",
+        "v": 6
+      },
+      {
+        "k": "src",
+        "v": 4
+      },
+      {
+        "k": "scripts",
+        "v": 2
+      },
+      {
+        "k": "(root)",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.24 — 11.21",
+    "topPr": {
+      "n": 50,
+      "t": "feat(rope): add persisted tog…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

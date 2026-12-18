@@ -1,0 +1,211 @@
+{
+ "login": "wwexplorer",
+ "slug": "wwexplorer",
+ "name": "wwexplorer",
+ "avatar": "assets/avatars/wwexplorer.jpg",
+ "profile": {
+  "bio": null,
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-08-22T14:58:56Z",
+  "followers": 0,
+  "repos": 1
+ },
+ "github": {
+  "contributions": 3,
+  "commits": 3,
+  "additions": 738,
+  "deletions": 28,
+  "weeks": [
+   {
+    "w": 1791072000,
+    "a": 679,
+    "d": 19,
+    "c": 2
+   },
+   {
+    "w": 1792281600,
+    "a": 59,
+    "d": 9,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 3,
+  "mergeCommits": 0,
+  "fileCommits": 3,
+  "firstCommit": "2026-10-08 10:47:04 +0800",
+  "lastCommit": "2026-10-21 23:58:53 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-10": 3
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "dirs": {
+   "lib": 3,
+   "src": 3,
+   "test": 3
+  },
+  "exts": {
+   "js": 21,
+   "json": 10,
+   "mjs": 5
+  },
+  "topFiles": [
+   {
+    "path": "lib/settings-schema.js",
+    "n": 3
+   },
+   {
+    "path": "src/client.js",
+    "n": 3
+   },
+   {
+    "path": "src/quick-panel.js",
+    "n": 3
+   },
+   {
+    "path": "test/fixtures/settings-sanitize-golden.json",
+    "n": 3
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 3
+   },
+   {
+    "path": "src/effects.js",
+    "n": 2
+   },
+   {
+    "path": "src/i18n-copy.js",
+    "n": 2
+   },
+   {
+    "path": "src/panel-tabs.js",
+    "n": 2
+   },
+   {
+    "path": "src/styles.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 2
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-08",
+    "s": "feat(壁纸层取景): 新增 水平 / 垂直 / 缩放 三个设置项 —— 对齐 WE 壁纸属性面板的 alignmentx / alignmenty / alignmentz"
+   },
+   {
+    "d": "2026-10-08",
+    "s": "feat(壁纸层取景): 新增 水平 / 垂直 / 缩放 三个设置项 —— 对齐 WE 壁纸属性面板的 alignmentx / alignmenty / alignmentz"
+   },
+   {
+    "d": "2026-10-21",
+    "s": "feat(播放): 新增「自动画质」开关 —— 帧率不足时不再只能被动接受降画质"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 3,
+  "merged": 1,
+  "closedUnmerged": 2,
+  "additions": 430,
+  "deletions": 11,
+  "changedFiles": 11,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 155,
+    "title": "feat(壁纸层取景): 新增 水平 / 垂直 / 缩放 三个设置项 —— 对齐 WE 壁纸属性面板的 alignmentx / alig…",
+    "additions": 430,
+    "deletions": 11,
+    "changedFiles": 11,
+    "mergedAt": "2026-10-08T09:02:12Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 155,
+    "title": "feat(壁纸层取景): 新增 水平 / 垂直 / 缩放 三个设置项 —— 对齐 WE 壁纸属性面板的 alignmentx / alig…",
+    "state": "MERGED",
+    "createdAt": "2026-10-08T03:15:53Z",
+    "mergedAt": "2026-10-08T09:02:12Z",
+    "additions": 430,
+    "deletions": 11,
+    "changedFiles": 11,
+    "labels": []
+   },
+   {
+    "number": 229,
+    "title": "fix(live): 没音频输入时，壁纸上的频谱条变成一条横爬的空白带",
+    "state": "CLOSED",
+    "createdAt": "2026-10-15T06:35:58Z",
+    "mergedAt": null,
+    "additions": 68,
+    "deletions": 0,
+    "changedFiles": 2,
+    "labels": []
+   },
+   {
+    "number": 265,
+    "title": "fix(播放): 壁纸动态效果莫名消失 —— 后处理被降到关，加「自动画质」开关",
+    "state": "CLOSED",
+    "createdAt": "2026-10-21T16:10:43Z",
+    "mergedAt": null,
+    "additions": 59,
+    "deletions": 9,
+    "changedFiles": 15,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-08T03:15:53Z",
+  "lastPR": "2026-10-21T16:10:43Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 1,
+ "maintainer": false
+}

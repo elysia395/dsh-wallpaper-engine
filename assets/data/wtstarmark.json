@@ -1,0 +1,212 @@
+{
+ "login": "WTStarMark",
+ "slug": "wtstarmark",
+ "name": "梧桐星痕",
+ "avatar": "assets/avatars/WTStarMark.jpg",
+ "profile": {
+  "bio": "目前正在搭建 DSH 插件生态图谱：https://www.moc-chen.cn/ 和 https://node.moc-chen.cn/。如有需要，欢迎通过邮箱与我联系。",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2020-05-02T09:22:43Z",
+  "followers": 2,
+  "repos": 9
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 912,
+  "deletions": 75,
+  "weeks": [
+   {
+    "w": 1791676800,
+    "a": 912,
+    "d": 75,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-10-11 15:20:21 +0800",
+  "lastCommit": "2026-10-12 10:57:26 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-10": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 2,
+   "lib": 2,
+   "test": 2,
+   "src": 1
+  },
+  "exts": {
+   "js": 9,
+   "json": 8,
+   "md": 2,
+   "mjs": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/wip/ISSUE-AUDIT-148PLUS.md",
+    "n": 1
+   },
+   {
+    "path": "lib/json-response.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-json-response.mjs",
+    "n": 1
+   },
+   {
+    "path": "docs/TOKEN-CONTRACT.md",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-author.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-clear.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-default.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-frosted.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-night.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-readable.json",
+    "n": 1
+   },
+   {
+    "path": "lib/glass-presets/factory-vivid.json",
+    "n": 1
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-11",
+    "s": "feat(外观): 新增「侧边栏圆角」—— 左右侧栏四角可各自圆角 / 直角"
+   },
+   {
+    "d": "2026-10-12",
+    "s": "fix(宿主): JSON 应答加协商式 gzip —— 大库 /inventory 从 MB 级降到几十 KB（#158）"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 3,
+  "merged": 2,
+  "closedUnmerged": 1,
+  "additions": 1152,
+  "deletions": 76,
+  "changedFiles": 22,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 177,
+    "title": "feat(外观): 新增「侧边栏圆角」—— 左右侧栏四角可各自圆角 / 直角",
+    "additions": 1007,
+    "deletions": 70,
+    "changedFiles": 19,
+    "mergedAt": "2026-10-12T01:25:45Z",
+    "labels": []
+   },
+   {
+    "number": 183,
+    "title": "fix(宿主): JSON 应答加协商式 gzip —— 大库 /inventory 从 MB 级降到几十 KB（#158）",
+    "additions": 145,
+    "deletions": 6,
+    "changedFiles": 3,
+    "mergedAt": "2026-10-12T08:07:01Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 177,
+    "title": "feat(外观): 新增「侧边栏圆角」—— 左右侧栏四角可各自圆角 / 直角",
+    "state": "MERGED",
+    "createdAt": "2026-10-11T07:24:16Z",
+    "mergedAt": "2026-10-12T01:25:45Z",
+    "additions": 1007,
+    "deletions": 70,
+    "changedFiles": 19,
+    "labels": []
+   },
+   {
+    "number": 183,
+    "title": "fix(宿主): JSON 应答加协商式 gzip —— 大库 /inventory 从 MB 级降到几十 KB（#158）",
+    "state": "MERGED",
+    "createdAt": "2026-10-12T03:01:26Z",
+    "mergedAt": "2026-10-12T08:07:01Z",
+    "additions": 145,
+    "deletions": 6,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 189,
+    "title": "Fix/scene fragments and feedback",
+    "state": "CLOSED",
+    "createdAt": "2026-10-12T13:40:59Z",
+    "mergedAt": null,
+    "additions": 1281,
+    "deletions": 142,
+    "changedFiles": 20,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-11T07:24:16Z",
+  "lastPR": "2026-10-12T13:40:59Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

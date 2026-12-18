@@ -1,0 +1,93 @@
+{
+  "title": "Klaus",
+  "subtitle": "klaus-2 · 可读性实验室",
+  "technique": "可读性实验室",
+  "tagline": "1 贡献 · 1 次提交 · 1 个 PR",
+  "edition": "NO. 38 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "思考玻璃下的 markdown 可读性：行内代码胶囊、表格边框（PR #348 已合入）；巴西 · 软件开发者。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 38 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "1"
+      ],
+      [
+        "本地提交",
+        "1"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "1"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "11",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "docs",
+        "v": 1
+      },
+      {
+        "k": "lib",
+        "v": 1
+      },
+      {
+        "k": "packages/glass",
+        "v": 1
+      },
+      {
+        "k": "src",
+        "v": 1
+      }
+    ],
+    "span": "2026.11.09",
+    "topPr": {
+      "n": 348,
+      "t": "修复：思考玻璃下的 markdown 可读性 — 行内代码…",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}

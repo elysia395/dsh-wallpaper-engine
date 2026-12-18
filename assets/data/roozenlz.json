@@ -1,0 +1,143 @@
+{
+ "login": "Roozenlz",
+ "slug": "roozenlz",
+ "name": "Roozen",
+ "avatar": "assets/avatars/Roozenlz.jpg",
+ "profile": {
+  "bio": "安徽理工大学计算机学院",
+  "company": null,
+  "location": "China",
+  "websiteUrl": "https://roozen.top",
+  "twitterUsername": "roozenluo",
+  "createdAt": "2021-11-03T17:27:28Z",
+  "followers": 25,
+  "repos": 64
+ },
+ "github": {
+  "contributions": 1,
+  "commits": 1,
+  "additions": 15,
+  "deletions": 38,
+  "weeks": [
+   {
+    "w": 1797120000,
+    "a": 15,
+    "d": 38,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 1,
+  "mergeCommits": 0,
+  "fileCommits": 1,
+  "firstCommit": "2026-12-13 10:42:10 +0800",
+  "lastCommit": "2026-12-13 10:42:10 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-12": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "(root)": 1,
+   "docs": 1
+  },
+  "exts": {
+   "md": 5,
+   "json": 2
+  },
+  "topFiles": [
+   {
+    "path": "README.beginner.md",
+    "n": 1
+   },
+   {
+    "path": "README.en.md",
+    "n": 1
+   },
+   {
+    "path": "README.md",
+    "n": 1
+   },
+   {
+    "path": "docs/UPGRADING.md",
+    "n": 1
+   },
+   {
+    "path": "docs/en/UPGRADING.md",
+    "n": 1
+   },
+   {
+    "path": "package-lock.json",
+    "n": 1
+   },
+   {
+    "path": "package.json",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-12-13",
+    "s": "修复：放宽 DSH 版本声明并升级 React peer，适配 0.3.0-rc.1"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 0,
+  "closedUnmerged": 1,
+  "additions": 0,
+  "deletions": 0,
+  "changedFiles": 0,
+  "labels": {},
+  "topPRs": [],
+  "list": [
+   {
+    "number": 537,
+    "title": "修复：让壁纸插件支持 DSH 0.3，装上后能正常显示壁纸",
+    "state": "CLOSED",
+    "createdAt": "2026-12-13T02:47:25Z",
+    "mergedAt": null,
+    "additions": 15,
+    "deletions": 38,
+    "changedFiles": 7,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-12-13T02:47:25Z",
+  "lastPR": "2026-12-13T02:47:25Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

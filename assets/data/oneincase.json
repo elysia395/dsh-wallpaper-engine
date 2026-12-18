@@ -1,0 +1,628 @@
+{
+ "login": "oneincase",
+ "slug": "oneincase",
+ "name": "Love To Eat Fish",
+ "avatar": "assets/avatars/oneincase.jpg",
+ "profile": {
+  "bio": "🐟 Rust · WebGL · Tauri · 打造壁纸引擎 WallpaperEM 🖼️ | Building an elegant cross-platform wallpaper engine",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2019-11-05T07:22:40Z",
+  "followers": 6,
+  "repos": 10
+ },
+ "github": {
+  "contributions": 392,
+  "commits": 348,
+  "additions": 191972,
+  "deletions": 104738,
+  "weeks": [
+   {
+    "w": 1789862400,
+    "a": 67751,
+    "d": 37445,
+    "c": 60
+   },
+   {
+    "w": 1790467200,
+    "a": 47979,
+    "d": 20360,
+    "c": 88
+   },
+   {
+    "w": 1791072000,
+    "a": 38057,
+    "d": 22569,
+    "c": 84
+   },
+   {
+    "w": 1791676800,
+    "a": 27812,
+    "d": 19771,
+    "c": 95
+   },
+   {
+    "w": 1792886400,
+    "a": 5123,
+    "d": 4222,
+    "c": 10
+   },
+   {
+    "w": 1795910400,
+    "a": 5250,
+    "d": 371,
+    "c": 11
+   }
+  ]
+ },
+ "git": {
+  "commits": 392,
+  "mergeCommits": 18,
+  "fileCommits": 348,
+  "firstCommit": "2026-09-22 19:25:59 +0800",
+  "lastCommit": "2026-11-30 00:58:37 +0800",
+  "activeDays": 19,
+  "monthly": {
+   "2026-09": 96,
+   "2026-10": 282,
+   "2026-11": 14
+  },
+  "hours": [
+   56,
+   39,
+   12,
+   4,
+   0,
+   0,
+   0,
+   0,
+   2,
+   5,
+   10,
+   12,
+   30,
+   19,
+   28,
+   30,
+   4,
+   32,
+   21,
+   35,
+   9,
+   15,
+   12,
+   17
+  ],
+  "dirs": {
+   "test": 201,
+   "src": 190,
+   "lib": 185,
+   "docs": 184,
+   "(root)": 90,
+   "scripts": 83,
+   ".github": 12,
+   "packages/glass": 7,
+   "assets": 5,
+   "packages/about-notice": 1,
+   "packages/fonts": 1,
+   "packages/fx": 1,
+   "packages/mascot-avatar": 1,
+   "packages/media-bridge": 1
+  },
+  "exts": {
+   "js": 1012,
+   "mjs": 697,
+   "md": 579,
+   "json": 163,
+   "html": 25,
+   "png": 19,
+   "ts": 17,
+   "yml": 17,
+   "gitignore": 5,
+   "swift": 2,
+   "gitattributes": 1,
+   "editorconfig": 1
+  },
+  "topFiles": [
+   {
+    "path": "src/client.js",
+    "n": 107
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 95
+   },
+   {
+    "path": "lib/index.js",
+    "n": 84
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 74
+   },
+   {
+    "path": "lib/client.js",
+    "n": 72
+   },
+   {
+    "path": "src/styles.js",
+    "n": 67
+   },
+   {
+    "path": "docs/ROUTE-INDEX.md",
+    "n": 66
+   },
+   {
+    "path": "test/verify-client.mjs",
+    "n": 64
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 61
+   },
+   {
+    "path": "README.en.md",
+    "n": 51
+   },
+   {
+    "path": "README.md",
+    "n": 51
+   },
+   {
+    "path": "package.json",
+    "n": 49
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-13",
+    "s": "fix(static): 修 #202 移植（ae85f07）引入的 19 条静态门禁违规 —— verify-static 转绿"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(avatar): AVIF 尺寸探针（ISOBMFF/iprp/ipco/ispe）补全 —— 修复 PR #202 P1"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "test(presets): 给 #199 补「先红后绿」判据 —— 随包层 422 / 404 reason / 弹窗探针门控"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(presets): #199 后续 —— 404 的因果两分：路由在、预设真没了别再叫人重启 DSH"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(styles): #203 选中行墨色按实算对比度取大 + F10 连续网格判据 —— 修复 PR #203 P1"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(glass): #204 选择器总量上限不再截断成半截选择器 —— 修复 PR #204 P1"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "chore(guard-map): 重算 #199 新判据带来的 i18n 词表覆盖（e830bdc 的派生产物）"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "#204 面板提示补齐 120 字/整条丢弃口径"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(avatar): 残留洞 A —— 256 KB 读头让 mdat 在前的 AVIF 绕过边长闸"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "docs(changelog): 同步 P1 修复口径（AVIF 读头 / #164 墨臂与 F10）+ 补 #204 额外补雾化条目"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(guard): 修两条只在非 darwin 平台判红的守卫 —— 全仓 LF 契约 + D3 夹具去盘符"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "merge(main): 并入 origin/main 784148d（README 动态抬头 / 致谢 / 赞赏入口）"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "fix(guard): E1 素材目录判据改用平台无关的期望值（windows-latest [56/57] 判红）"
+   },
+   {
+    "d": "2026-10-13",
+    "s": "merge(整合): 并入 7 个社区 PR（#196 #199 #201 #202 #203 #204 #206）—— 移植进拆分后的模块布局 + 4 条 P1 修复 + 3 处跨平台守卫修复"
+   },
+   {
+    "d": "2026-10-14",
+    "s": "test(#210): A3-F2 时序判据改用注入虚拟时钟 —— 去墙钟 flaky，边界钉在精确毫秒"
+   },
+   {
+    "d": "2026-10-14",
+    "s": "merge(#210): A3-F2 时序判据改用注入虚拟时钟 —— 去掉墙钟 flaky（PR #211）"
+   },
+   {
+    "d": "2026-10-27",
+    "s": "feat(glass): ADR-0016 第一刀——packages/glass host-only 空壳上线（8→9 行）"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "feat(glass): ADR-0016 第二刀——「主题预设」+「玻璃 UI」设置节随包走"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "feat(glass): ADR-0016 第三刀——玻璃运行时随包走（层钩子 + 状态回传）"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "fix(glass): 全局 UI 配色改挂主包自有门 data-we-ui-color（ADR-0016 第三刀勘误）"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "feat(glass): ADR-0016 第四刀——玻璃 CSS 随包走，wallpaper-only 态闭环"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "chore(release): 1.5.0——玻璃子包 + 仅壁纸态（九包同号）"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "fix(glass): 侧栏/壳层让位改挂玻璃门——停玻璃行不再出现全透明洞"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "docs(glass): 全分支复审修订——陈旧引用清零与文档一致性"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "fix(test): 清理 verify-extra-glass 中两个失去消费者的变量（CI lint 门）"
+   },
+   {
+    "d": "2026-10-28",
+    "s": "feat(glass): 玻璃行开关即时生效 + 停行原生还原补全（ADR-0016）"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "新增：壁纸库加入创意工坊浏览与下载，自动识别本机 DepotDownloader"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "新增：创意工坊支持 Steam 扫码登录，登录后下载免密"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "修复：扫码登录偶发卡在「正在生成二维码」，补连接反馈与自动重连"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "修复：macOS 上重启后识别不到本地壁纸库（外置卷 Steam 库不被探测）"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "修复：扫码登录「取消」卡在正在生成二维码，等待态改为刷新二维码"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "安全/健壮性：创意工坊静态审计问题修复"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "样式：扫码登录面板内容水平居中"
+   },
+   {
+    "d": "2026-11-29",
+    "s": "样式：修复账号密码登录页签输入框被拉成整列高"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "安全/健壮性：参考 PR #430 修复工坊登录链路（钉 sha256、密码不进命令行、登录态如实上报、失败分型）"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "新增：修复工坊下载工具时沿用上次选的下载通道（直连 / 国内加速）"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "整理：去掉 tokenStorePresent 走查里未使用的 wantPresence 形参（修 ESLint no-unused-vars 回归）"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "Merge pull request #433 from elysia395/feat/workshop-qr-login-download"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "合并 PR #378：玻璃 UI 可开启圆角折射和鼠标追光（本地合并，仅测试用）"
+   },
+   {
+    "d": "2026-11-30",
+    "s": "Merge pull request #434 from elysia395/integration/glass-optics-378"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 12,
+  "merged": 10,
+  "closedUnmerged": 2,
+  "additions": 69298,
+  "deletions": 31184,
+  "changedFiles": 499,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 207,
+    "title": "整合：6 个社区 PR 移植到拆分后模块布局 + 4 条 P1 修复（#196 #199 #201 #202 #203 #204 #206）",
+    "additions": 36335,
+    "deletions": 20861,
+    "changedFiles": 251,
+    "mergedAt": "2026-10-13T15:48:55Z",
+    "labels": []
+   },
+   {
+    "number": 104,
+    "title": "feat(media): 接入 media-bridge 实现三平台媒体支持（macOS / Windows / Linux）+ 网页壁纸黑屏/双限帧修复 + 壁纸属性面板 + 诊断基建",
+    "additions": 9440,
+    "deletions": 2701,
+    "changedFiles": 24,
+    "mergedAt": "2026-09-24T18:44:03Z",
+    "labels": []
+   },
+   {
+    "number": 196,
+    "title": "refactor(渲染): WebWallGL 引擎改为 npm 运行期依赖 webwallgl@^3.0.0，移除 vendored 副本",
+    "additions": 3706,
+    "deletions": 6233,
+    "changedFiles": 51,
+    "mergedAt": "2026-10-13T15:48:57Z",
+    "labels": []
+   },
+   {
+    "number": 165,
+    "title": "fix+feat+perf+docs: #148/#156/#157/#158(b)/#159/#161 六项修复 + 未推送代码审计修复轮 + 侧栏外观迁移与共存审计（吸收 #162 / #163）",
+    "additions": 5651,
+    "deletions": 724,
+    "changedFiles": 55,
+    "mergedAt": "2026-10-09T05:46:23Z",
+    "labels": []
+   },
+   {
+    "number": 103,
+    "title": "feat: 场景 / 网页壁纸接入 WebWallGL 实时渲染（+ 存储位置目录、音轨与诊断修复）",
+    "additions": 6049,
+    "deletions": 122,
+    "changedFiles": 15,
+    "mergedAt": "2026-09-22T15:12:49Z",
+    "labels": []
+   },
+   {
+    "number": 427,
+    "title": "新增：壁纸库加入创意工坊浏览与下载，自动识别本机 DepotDownloader",
+    "additions": 4051,
+    "deletions": 164,
+    "changedFiles": 36,
+    "mergedAt": "2026-11-29T13:01:13Z",
+    "labels": []
+   },
+   {
+    "number": 434,
+    "title": "新增：玻璃 UI 可开启圆角折射和鼠标追光（实验性，默认关闭）",
+    "additions": 1588,
+    "deletions": 128,
+    "changedFiles": 30,
+    "mergedAt": "2026-11-29T16:58:38Z",
+    "labels": []
+   },
+   {
+    "number": 433,
+    "title": "新增：壁纸库的创意工坊支持 Steam 扫码登录，登录一次后下载免密，并修好 Mac 外置库识别",
+    "additions": 1339,
+    "deletions": 129,
+    "changedFiles": 18,
+    "mergedAt": "2026-11-29T16:30:47Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 103,
+    "title": "feat: 场景 / 网页壁纸接入 WebWallGL 实时渲染（+ 存储位置目录、音轨与诊断修复）",
+    "state": "MERGED",
+    "createdAt": "2026-09-22T12:22:36Z",
+    "mergedAt": "2026-09-22T15:12:49Z",
+    "additions": 6049,
+    "deletions": 122,
+    "changedFiles": 15,
+    "labels": []
+   },
+   {
+    "number": 104,
+    "title": "feat(media): 接入 media-bridge 实现三平台媒体支持（macOS / Windows / Linux）+ 网页壁纸黑屏/双限帧修复 + 壁纸属性面板 + 诊断基建",
+    "state": "MERGED",
+    "createdAt": "2026-09-22T18:01:55Z",
+    "mergedAt": "2026-09-24T18:44:03Z",
+    "additions": 9440,
+    "deletions": 2701,
+    "changedFiles": 24,
+    "labels": []
+   },
+   {
+    "number": 122,
+    "title": "fix(compositing): Windows 桌面端最小化/还原白帧 —— 画布兜底色 + 复合成微推 + 在屏留痕",
+    "state": "MERGED",
+    "createdAt": "2026-10-01T03:04:52Z",
+    "mergedAt": "2026-10-01T05:47:28Z",
+    "additions": 991,
+    "deletions": 97,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 125,
+    "title": "feat(glass)+feat(sidebar)+perf(drag)+fix(ci): 外观页「左侧栏覆盖」· 侧栏三档页签与「图片」档 · 拖动色板/滑块不再发涩 · 兼容层判据三处修（含无头浏览器钥匙串口径）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-01T09:40:48Z",
+    "mergedAt": null,
+    "additions": 2249,
+    "deletions": 422,
+    "changedFiles": 25,
+    "labels": []
+   },
+   {
+    "number": 165,
+    "title": "fix+feat+perf+docs: #148/#156/#157/#158(b)/#159/#161 六项修复 + 未推送代码审计修复轮 + 侧栏外观迁移与共存审计（吸收 #162 / #163）",
+    "state": "MERGED",
+    "createdAt": "2026-10-09T05:41:46Z",
+    "mergedAt": "2026-10-09T05:46:23Z",
+    "additions": 5651,
+    "deletions": 724,
+    "changedFiles": 55,
+    "labels": []
+   },
+   {
+    "number": 196,
+    "title": "refactor(渲染): WebWallGL 引擎改为 npm 运行期依赖 webwallgl@^3.0.0，移除 vendored 副本",
+    "state": "MERGED",
+    "createdAt": "2026-10-12T17:45:35Z",
+    "mergedAt": "2026-10-13T15:48:57Z",
+    "additions": 3706,
+    "deletions": 6233,
+    "changedFiles": 51,
+    "labels": []
+   },
+   {
+    "number": 207,
+    "title": "整合：6 个社区 PR 移植到拆分后模块布局 + 4 条 P1 修复（#196 #199 #201 #202 #203 #204 #206）",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T15:24:12Z",
+    "mergedAt": "2026-10-13T15:48:55Z",
+    "additions": 36335,
+    "deletions": 20861,
+    "changedFiles": 251,
+    "labels": []
+   },
+   {
+    "number": 211,
+    "title": "fix(guard): #210 A3-F2 时序判据改用注入虚拟时钟 —— 去墙钟 flaky，边界钉在精确毫秒",
+    "state": "MERGED",
+    "createdAt": "2026-10-13T16:07:03Z",
+    "mergedAt": "2026-10-13T16:10:56Z",
+    "additions": 148,
+    "deletions": 25,
+    "changedFiles": 1,
+    "labels": []
+   },
+   {
+    "number": 293,
+    "title": "feat(glass): 玻璃效果抽离为独立子包 packages/glass（ADR-0016，九包 1.5.0）",
+    "state": "CLOSED",
+    "createdAt": "2026-10-28T11:30:29Z",
+    "mergedAt": null,
+    "additions": 3314,
+    "deletions": 2413,
+    "changedFiles": 81,
+    "labels": []
+   },
+   {
+    "number": 427,
+    "title": "新增：壁纸库加入创意工坊浏览与下载，自动识别本机 DepotDownloader",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T11:33:55Z",
+    "mergedAt": "2026-11-29T13:01:13Z",
+    "additions": 4051,
+    "deletions": 164,
+    "changedFiles": 36,
+    "labels": []
+   },
+   {
+    "number": 433,
+    "title": "新增：壁纸库的创意工坊支持 Steam 扫码登录，登录一次后下载免密，并修好 Mac 外置库识别",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T16:18:48Z",
+    "mergedAt": "2026-11-29T16:30:47Z",
+    "additions": 1339,
+    "deletions": 129,
+    "changedFiles": 18,
+    "labels": []
+   },
+   {
+    "number": 434,
+    "title": "新增：玻璃 UI 可开启圆角折射和鼠标追光（实验性，默认关闭）",
+    "state": "MERGED",
+    "createdAt": "2026-11-29T16:51:53Z",
+    "mergedAt": "2026-11-29T16:58:38Z",
+    "additions": 1588,
+    "deletions": 128,
+    "changedFiles": 30,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-09-22T12:22:36Z",
+  "lastPR": "2026-11-29T16:51:53Z"
+ },
+ "merges": {
+  "total": 20,
+  "recent": [
+   {
+    "number": 162,
+    "title": "feat(侧栏外观): 字体与玻璃细调节真迁侧栏（默认收起）+ 节标题字号上调 —— ADR-0008 D4 二次修订",
+    "author": "elysia395",
+    "mergedAt": "2026-10-09T05:46:25Z"
+   },
+   {
+    "number": 163,
+    "title": "docs+test(共存): 共存审计第一批 —— S2 令牌契约生成物+漂移守卫 · S8 共存文档+ADR-0010 · 四处文档缺口修复（后续批次计划已入库）",
+    "author": "elysia395",
+    "mergedAt": "2026-10-09T05:46:25Z"
+   },
+   {
+    "number": 207,
+    "title": "整合：6 个社区 PR 移植到拆分后模块布局 + 4 条 P1 修复（#196 #199 #201 #202 #203 #204 #206）",
+    "author": "oneincase",
+    "mergedAt": "2026-10-13T15:48:55Z"
+   },
+   {
+    "number": 196,
+    "title": "refactor(渲染): WebWallGL 引擎改为 npm 运行期依赖 webwallgl@^3.0.0，移除 vendored 副本",
+    "author": "oneincase",
+    "mergedAt": "2026-10-13T15:48:57Z"
+   },
+   {
+    "number": 199,
+    "title": "fix(预设): #188 升级窗口期「作者自用」弹窗必败 —— 探针门控 + 随包层保留读失败原因 + 404 已知错误本地化",
+    "author": "elysia395",
+    "mergedAt": "2026-10-13T15:48:57Z"
+   },
+   {
+    "number": 201,
+    "title": "fix(styles): 思考块正文行内代码跨行折断时不再糊成整列霜釉底板（#197）",
+    "author": "Rossis-x",
+    "mergedAt": "2026-10-13T15:48:57Z"
+   },
+   {
+    "number": 211,
+    "title": "fix(guard): #210 A3-F2 时序判据改用注入虚拟时钟 —— 去墙钟 flaky，边界钉在精确毫秒",
+    "author": "oneincase",
+    "mergedAt": "2026-10-13T16:10:56Z"
+   },
+   {
+    "number": 427,
+    "title": "新增：壁纸库加入创意工坊浏览与下载，自动识别本机 DepotDownloader",
+    "author": "oneincase",
+    "mergedAt": "2026-11-29T13:01:13Z"
+   },
+   {
+    "number": 433,
+    "title": "新增：壁纸库的创意工坊支持 Steam 扫码登录，登录一次后下载免密，并修好 Mac 外置库识别",
+    "author": "oneincase",
+    "mergedAt": "2026-11-29T16:30:47Z"
+   },
+   {
+    "number": 434,
+    "title": "新增：玻璃 UI 可开启圆角折射和鼠标追光（实验性，默认关闭）",
+    "author": "oneincase",
+    "mergedAt": "2026-11-29T16:58:38Z"
+   }
+  ]
+ },
+ "reviews": 0,
+ "issues": 7,
+ "maintainer": true
+}

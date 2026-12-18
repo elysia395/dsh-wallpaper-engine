@@ -1,0 +1,163 @@
+{
+ "login": "says693",
+ "slug": "says693",
+ "name": "陆玖叁",
+ "avatar": "assets/avatars/says693.jpg",
+ "profile": {
+  "bio": "祝永入世而不入俗，愿永幻想而亦理性",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-08-16T16:20:10Z",
+  "followers": 5,
+  "repos": 11
+ },
+ "github": {
+  "contributions": 4,
+  "commits": 2,
+  "additions": 352,
+  "deletions": 51,
+  "weeks": [
+   {
+    "w": 1793491200,
+    "a": 352,
+    "d": 51,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 4,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-11-04 16:16:20 +0800",
+  "lastCommit": "2026-11-05 15:17:38 +0800",
+  "activeDays": 2,
+  "monthly": {
+   "2026-11": 4
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "dirs": {
+   "docs": 2,
+   "packages/parallax": 2,
+   "test": 2
+  },
+  "exts": {
+   "mjs": 6,
+   "md": 2,
+   "js": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/DSH-UI-INTERFACES.md",
+    "n": 2
+   },
+   {
+    "path": "packages/parallax/src/parallax-layer.js",
+    "n": 2
+   },
+   {
+    "path": "test/verify-composer-fixed-browser-case.mjs",
+    "n": 2
+   },
+   {
+    "path": "test/verify-glass-runtime-browser.mjs",
+    "n": 2
+   },
+   {
+    "path": "test/tools/guard-chain.mjs",
+    "n": 1
+   },
+   {
+    "path": "test/verify-scene-live.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-11-04",
+    "s": "fix(parallax): 保持输入卡 fixed 浮层的视口锚点"
+   },
+   {
+    "d": "2026-11-04",
+    "s": "Merge remote-tracking branch 'origin/main' into fix/composer-fixed-parallax"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "Merge remote-tracking branch 'origin/main' into fix/composer-fixed-parallax"
+   },
+   {
+    "d": "2026-11-05",
+    "s": "test(parallax): cover signed overflow and measure composer frame cost"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 4506,
+  "deletions": 6365,
+  "changedFiles": 162,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 319,
+    "title": "fix(parallax): 保持输入卡 fixed 浮层的视口锚点",
+    "additions": 4506,
+    "deletions": 6365,
+    "changedFiles": 162,
+    "mergedAt": "2026-11-07T23:28:50Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 319,
+    "title": "fix(parallax): 保持输入卡 fixed 浮层的视口锚点",
+    "state": "MERGED",
+    "createdAt": "2026-11-04T15:55:16Z",
+    "mergedAt": "2026-11-07T23:28:50Z",
+    "additions": 4506,
+    "deletions": 6365,
+    "changedFiles": 162,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-11-04T15:55:16Z",
+  "lastPR": "2026-11-04T15:55:16Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 1,
+ "issues": 0,
+ "maintainer": false
+}

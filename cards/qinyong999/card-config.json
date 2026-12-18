@@ -1,0 +1,85 @@
+{
+  "title": "Qin_liusu",
+  "subtitle": "qinYong999 · 不透光的底",
+  "technique": "不透光的底",
+  "tagline": "1 贡献 · 1 次提交 · 1 个 PR",
+  "edition": "NO. 36 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "玻璃化浮层透字修复：通用浮层组补底 + 无 role 的 popover 改不透明实底（PR #242，未合入）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 36 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "1"
+      ],
+      [
+        "本地提交",
+        "1"
+      ],
+      [
+        "提交的 PR",
+        "1"
+      ],
+      [
+        "已合入",
+        "0"
+      ],
+      [
+        "开过 issue",
+        "0"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "10",
+        "v": 1
+      }
+    ],
+    "areas": [
+      {
+        "k": "src",
+        "v": 1
+      },
+      {
+        "k": "test",
+        "v": 1
+      }
+    ],
+    "span": "2026.10.17",
+    "topPr": {
+      "n": 242,
+      "t": "fix(玻璃): 浮层被玻璃化后透字 —— 通用浮层组补底…",
+      "ok": false
+    },
+    "mergesByMe": 0
+  }
+}

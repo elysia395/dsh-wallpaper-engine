@@ -1,0 +1,273 @@
+{
+ "login": "SiriLee",
+ "slug": "sirilee",
+ "name": "Slev",
+ "avatar": "assets/avatars/SiriLee.jpg",
+ "profile": {
+  "bio": "Computer sicence learner.",
+  "company": "East China Normal University",
+  "location": "Shanghai",
+  "websiteUrl": "https://srlhq.com/",
+  "twitterUsername": null,
+  "createdAt": "2021-10-02T10:32:00Z",
+  "followers": 8,
+  "repos": 61
+ },
+ "github": {
+  "contributions": 7,
+  "commits": 7,
+  "additions": 402,
+  "deletions": 71,
+  "weeks": [
+   {
+    "w": 1787443200,
+    "a": 372,
+    "d": 67,
+    "c": 6
+   },
+   {
+    "w": 1794700800,
+    "a": 30,
+    "d": 4,
+    "c": 1
+   }
+  ]
+ },
+ "git": {
+  "commits": 7,
+  "mergeCommits": 0,
+  "fileCommits": 7,
+  "firstCommit": "2026-08-24 23:49:33 +0800",
+  "lastCommit": "2026-11-21 14:33:09 +0800",
+  "activeDays": 3,
+  "monthly": {
+   "2026-08": 6,
+   "2026-11": 1
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   1,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   2
+  ],
+  "dirs": {
+   "lib": 6,
+   "src": 4,
+   "scripts": 2,
+   "(root)": 2,
+   "docs": 1,
+   "packages/glass": 1,
+   "test": 1
+  },
+  "exts": {
+   "js": 13,
+   "md": 6,
+   "mjs": 3
+  },
+  "topFiles": [
+   {
+    "path": "lib/index.js",
+    "n": 6
+   },
+   {
+    "path": "src/client.js",
+    "n": 4
+   },
+   {
+    "path": "lib/client.js",
+    "n": 2
+   },
+   {
+    "path": "scripts/verify-client.mjs",
+    "n": 2
+   },
+   {
+    "path": "README.en.md",
+    "n": 2
+   },
+   {
+    "path": "README.md",
+    "n": 2
+   },
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 1
+   },
+   {
+    "path": "packages/glass/src/glass-css.js",
+    "n": 1
+   },
+   {
+    "path": "test/verify-glass-surfaces.mjs",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-08-24",
+    "s": "feat: detect Steam root via Windows registry from WSL + DSH_WE_STEAM_ROOT fallback (#42)"
+   },
+   {
+    "d": "2026-08-24",
+    "s": "feat: detect Steam root via Windows registry from WSL + DSH_WE_STEAM_ROOT fallback (#42)"
+   },
+   {
+    "d": "2026-08-25",
+    "s": "feat(rope): add persisted toggle to show the chat mascot pull-cord (#50)"
+   },
+   {
+    "d": "2026-08-25",
+    "s": "feat(rope): add persisted toggle to show the chat mascot pull-cord (#50)"
+   },
+   {
+    "d": "2026-08-25",
+    "s": "feat: add wallpaper background brightness/contrast/saturate controls (#53)"
+   },
+   {
+    "d": "2026-08-25",
+    "s": "feat: add wallpaper background brightness/contrast/saturate controls (#53)"
+   },
+   {
+    "d": "2026-11-21",
+    "s": "修复：悬停卡玻璃只涂唯一的直接子 div，避免多子元素对话框出现色带"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 5,
+  "merged": 4,
+  "closedUnmerged": 1,
+  "additions": 249,
+  "deletions": 42,
+  "changedFiles": 14,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 50,
+    "title": "feat(rope): add persisted toggle to show the chat mascot pull-cord",
+    "additions": 112,
+    "deletions": 12,
+    "changedFiles": 4,
+    "mergedAt": "2026-08-25T04:32:11Z",
+    "labels": []
+   },
+   {
+    "number": 42,
+    "title": "feat: detect Steam root via Windows registry from WSL + DSH_WE_STEAM_ROOT fallback",
+    "additions": 50,
+    "deletions": 20,
+    "changedFiles": 3,
+    "mergedAt": "2026-08-24T15:49:33Z",
+    "labels": []
+   },
+   {
+    "number": 53,
+    "title": "新增壁纸背景亮度 / 对比度 / 饱和度调节",
+    "additions": 57,
+    "deletions": 6,
+    "changedFiles": 3,
+    "mergedAt": "2026-08-25T10:17:32Z",
+    "labels": []
+   },
+   {
+    "number": 393,
+    "title": "修复：悬停卡玻璃不再让“本轮用量”等对话框的每个子块出现色带",
+    "additions": 30,
+    "deletions": 4,
+    "changedFiles": 4,
+    "mergedAt": "2026-11-21T08:44:02Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 41,
+    "title": "feat: detect Steam root via Windows registry from WSL + DSH_WE_STEAM_ROOT fallback",
+    "state": "CLOSED",
+    "createdAt": "2026-08-23T08:21:45Z",
+    "mergedAt": null,
+    "additions": 55,
+    "deletions": 8,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 42,
+    "title": "feat: detect Steam root via Windows registry from WSL + DSH_WE_STEAM_ROOT fallback",
+    "state": "MERGED",
+    "createdAt": "2026-08-23T08:28:49Z",
+    "mergedAt": "2026-08-24T15:49:33Z",
+    "additions": 50,
+    "deletions": 20,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 50,
+    "title": "feat(rope): add persisted toggle to show the chat mascot pull-cord",
+    "state": "MERGED",
+    "createdAt": "2026-08-25T04:17:12Z",
+    "mergedAt": "2026-08-25T04:32:11Z",
+    "additions": 112,
+    "deletions": 12,
+    "changedFiles": 4,
+    "labels": []
+   },
+   {
+    "number": 53,
+    "title": "新增壁纸背景亮度 / 对比度 / 饱和度调节",
+    "state": "MERGED",
+    "createdAt": "2026-08-25T09:26:29Z",
+    "mergedAt": "2026-08-25T10:17:32Z",
+    "additions": 57,
+    "deletions": 6,
+    "changedFiles": 3,
+    "labels": []
+   },
+   {
+    "number": 393,
+    "title": "修复：悬停卡玻璃不再让“本轮用量”等对话框的每个子块出现色带",
+    "state": "MERGED",
+    "createdAt": "2026-11-21T08:40:01Z",
+    "mergedAt": "2026-11-21T08:44:02Z",
+    "additions": 30,
+    "deletions": 4,
+    "changedFiles": 4,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-08-23T08:21:45Z",
+  "lastPR": "2026-11-21T08:40:01Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 6,
+ "maintainer": false
+}

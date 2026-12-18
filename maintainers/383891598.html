@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>爱丽丝的窗 · 思考玻璃 — 爱丽丝（383891598）· 万星同行 · DSH Wallpaper Engine</title>
+<meta name="description" content="383891598（爱丽丝）的万星同行专属页：两天、4 次提交、2 个 PR——先给思考块试装一枚液态玻璃开关（PR #130，未合入），再把思考玻璃擦亮、扩展成整扇窗，并修复 Windows 窗口控制区黑底（PR #134，已合入）。" />
+<meta name="theme-color" content="#f2ecdd" />
+<link rel="icon" type="image/png" href="../assets/icon.png" />
+<link rel="preload" href="../assets/fonts/HandScript.woff2" as="font" type="font/woff2" crossorigin />
+<script>document.documentElement.classList.add('js');</script>
+<style>
+@font-face{font-family:'HandScript';src:url('../assets/fonts/HandScript.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  /* Nudge 可调令牌（默认值即设计原貌：天蓝 + 象牙白 · 书页窗景） */
+  --site-bg:#f2ecdd;--site-fg:#17293b;--site-accent:#2176ba;--site-on-accent:#fffdf7;
+  --site-surface:#fbf8ef;--site-muted:#526b82;--site-border:rgba(23,60,96,.2);
+  --site-font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,sans-serif;
+  --site-radius:22px;--site-space:1;--site-type:1;--site-motion:1;
+  /* 窗景私有令牌 */
+  --sky:#7cc4ef;--sky-deep:#2e8fd4;--sky-ink:#1a5d9c;--sky-night:#123a61;
+  --ivory:#fbf6ea;--ink:#17293b;--ink-soft:#3c556d;--brass:#b98b46;--gold:#e2b25e;--rust:#93503f;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code',Consolas,ui-monospace,monospace;
+  --kai:'STKaiti','KaiTi','Kaiti SC','FangSong','Songti SC','SimSun',serif;
+  --hand:'HandScript','Segoe Script','Bradley Hand',cursive;
+  --ease:cubic-bezier(.22,.8,.24,1);--mt:calc(180ms * var(--site-motion,1));--gutter:clamp(16px,4vw,44px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;overflow-x:clip;position:relative;background:var(--site-bg);color:var(--site-fg);font-family:var(--site-font);font-size:16px;line-height:1.8;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(52% 42% at 88% 0%,rgba(124,196,239,.42),transparent 64%),radial-gradient(40% 34% at 2% 100%,rgba(124,196,239,.22),transparent 68%),radial-gradient(60% 50% at 50% 42%,rgba(255,253,247,.55),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;background:radial-gradient(rgba(23,60,96,.07) 1px,transparent 1.2px) 0 0/22px 22px}
+[hidden]{display:none!important}
+img{max-width:100%;display:block}
+a{color:var(--sky-ink)}
+button{font:inherit;color:inherit}
+::selection{background:var(--site-accent);color:var(--site-on-accent)}
+:focus-visible{outline:3px solid var(--site-accent);outline-offset:3px}
+.skip{position:fixed;left:12px;top:-70px;z-index:99;padding:10px 16px;border-radius:10px;background:var(--site-accent);color:var(--site-on-accent);font-weight:700;text-decoration:none;transition:top var(--mt) var(--ease)}
+.skip:focus{top:10px}
+.noscript{margin:0;padding:14px 20px;background:#fff3d6;border-bottom:1px solid var(--site-border);text-align:center;font-size:15px}
+/* ══ 顶栏 ══ */
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;height:54px;padding:0 var(--gutter);background:rgba(242,236,221,.84);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--site-border)}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 13px 8px 8px;margin-left:-8px;border-radius:999px;color:var(--site-fg);text-decoration:none;font:600 13.5px/1 var(--mono);letter-spacing:.03em;transition:color var(--mt) var(--ease),background var(--mt) var(--ease)}
+.back:hover{color:var(--site-accent);background:rgba(33,118,186,.08)}
+.back i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--site-border);font-style:normal;color:var(--site-accent);transition:transform var(--mt) var(--ease)}
+.back:hover i{transform:translateX(-3px)}
+.back-short{display:none}
+.top-mid{font:500 11.5px/1 var(--mono);letter-spacing:.2em;color:var(--site-muted);white-space:nowrap}
+.top-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--site-border);border-radius:999px;background:var(--site-surface);font:600 12.5px/1 var(--mono);letter-spacing:.03em;color:var(--ink);white-space:nowrap}
+.top-chip b{color:var(--site-accent)}
+/* ══ 首屏 ══ */
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(24px,4vw,60px);align-items:center;max-width:1340px;margin:0 auto;padding:calc(24px * var(--site-space,1)) var(--gutter) calc(46px * var(--site-space,1));min-height:calc(100vh - 54px)}
+.mast{min-width:0;display:flex;flex-direction:column;gap:calc(15px * var(--site-space,1))}
+.mast>*{animation:rise calc(700ms * var(--site-motion,1)) var(--ease) both}
+.mast>*:nth-child(2){animation-delay:70ms}.mast>*:nth-child(3){animation-delay:130ms}.mast>*:nth-child(4){animation-delay:190ms}.mast>*:nth-child(5){animation-delay:250ms}.mast>*:nth-child(6){animation-delay:310ms}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.kicker{margin:0;font:600 12px/1.5 var(--mono);letter-spacing:.2em;color:var(--sky-ink);text-transform:uppercase;overflow-wrap:anywhere}
+.kicker::before{content:"";display:inline-block;width:26px;height:1px;margin-right:10px;vertical-align:middle;background:var(--site-accent)}
+.title-wrap{position:relative;padding-bottom:calc(30px * var(--site-type,1))}
+h1{margin:0;font:700 calc(clamp(46px,6.6vw,90px) * var(--site-type,1))/1.06 var(--kai);letter-spacing:.03em;color:var(--ink);text-shadow:0 2px 0 rgba(255,255,255,.65)}
+.hand{position:absolute;right:0;bottom:0;margin:0;font:700 calc(clamp(21px,2.3vw,33px) * var(--site-type,1))/1 var(--hand);color:var(--site-accent);transform:rotate(-4deg);transform-origin:right bottom;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.sub{display:flex;align-items:center;gap:12px;margin:0;font:700 calc(22px * var(--site-type,1))/1.3 var(--kai);color:var(--ink);letter-spacing:.06em}
+.sub em{font:500 11.5px/1 var(--mono);letter-spacing:.2em;color:var(--site-muted);font-style:normal;white-space:nowrap}
+.sub::after{content:"";flex:1;height:1px;min-width:20px;background:linear-gradient(90deg,var(--site-border),transparent)}
+.lede{margin:0;max-width:35em;font-size:17px;line-height:1.95;color:var(--ink-soft)}
+.lede b{color:var(--ink);font-weight:700}
+.console{display:flex;flex-wrap:wrap;align-items:center;gap:calc(12px * var(--site-space,1)) calc(18px * var(--site-space,1));padding:calc(15px * var(--site-space,1)) calc(18px * var(--site-space,1));background:linear-gradient(150deg,#fffdf7,var(--site-surface));border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 18px 44px -28px rgba(18,58,97,.55)}
+.switch{display:inline-flex;align-items:center;gap:13px;padding:6px 10px 6px 6px;margin:-6px;background:none;border:0;cursor:pointer;text-align:left;border-radius:16px}
+.sw-track{position:relative;flex:none;width:76px;height:42px;border-radius:999px;background:linear-gradient(120deg,#2e8fd4,#7cc4ef);box-shadow:inset 0 2px 8px rgba(10,40,70,.35),inset 0 0 0 1px rgba(255,255,255,.38);transition:background var(--mt) var(--ease),box-shadow var(--mt) var(--ease)}
+.sw-track::before{content:"";position:absolute;inset:5px;border-radius:999px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.26) 0 6px,transparent 6px 12px);opacity:.85;transition:opacity var(--mt) var(--ease)}
+.sw-knob{position:absolute;top:4px;left:38px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fffdf7 0 38%,#f1e6cc 70%,#d9c79f 100%);box-shadow:0 3px 10px rgba(8,34,60,.45),inset 0 0 0 1px rgba(255,255,255,.85);transition:left calc(260ms * var(--site-motion,1)) var(--ease)}
+.sw-knob::after{content:"";position:absolute;left:7px;top:6px;width:12px;height:7px;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-24deg)}
+.switch[aria-checked="false"] .sw-track{background:linear-gradient(120deg,#e6dcc5,#f7f1e2);box-shadow:inset 0 2px 7px rgba(23,60,96,.24),inset 0 0 0 1px rgba(23,60,96,.2)}
+.switch[aria-checked="false"] .sw-track::before{opacity:0}
+.switch[aria-checked="false"] .sw-knob{left:4px;background:radial-gradient(circle at 34% 30%,#fffdf7 0 46%,#efe6d2 72%,#e0d3b6 100%)}
+.sw-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sw-title{font:700 17px/1.25 var(--kai);letter-spacing:.08em;color:var(--ink)}
+.sw-sub{font:500 12px/1.4 var(--mono);color:var(--site-muted)}
+.console-note{flex:1 1 190px;min-width:0;margin:0;font-size:13.5px;line-height:1.7;color:var(--site-muted)}
+.console-note b{color:var(--ink)}
+.alice{display:flex;align-items:center;gap:14px;margin:0;padding:calc(11px * var(--site-space,1)) calc(16px * var(--site-space,1));background:linear-gradient(100deg,rgba(255,253,247,.92),rgba(251,248,239,.6));border:1px solid var(--site-border);border-radius:var(--site-radius);max-width:460px;box-shadow:0 14px 34px -26px rgba(18,58,97,.45)}
+.alice img{width:60px;height:60px;flex:none;border-radius:50%;object-fit:cover;background:#dfeaf2;border:2px solid #fffdf7;box-shadow:0 0 0 2px rgba(33,118,186,.55),0 6px 16px -6px rgba(18,58,97,.5)}
+.alice figcaption{display:flex;flex-direction:column;gap:1px;min-width:0}
+.alice b{font:700 23px/1.2 var(--kai);letter-spacing:.06em;color:var(--ink)}
+.alice .login{font:600 13px/1.3 var(--mono);color:var(--site-accent)}
+.alice .meta{font-size:13px;line-height:1.55;color:var(--site-muted)}
+.alice .sign{margin-left:auto;font:700 21px/1 var(--hand);color:var(--sky-ink);transform:rotate(-6deg);white-space:nowrap;padding-left:8px}
+/* ══ 镜窗舞台 ══ */
+.stage{min-width:0;display:flex;justify-content:center}
+.stagecol{width:min(100%,560px,68vh);min-width:0;display:flex;flex-direction:column;gap:calc(13px * var(--site-space,1));animation:rise calc(820ms * var(--site-motion,1)) var(--ease) 120ms both}
+.glasswin{width:100%;aspect-ratio:5/5.85;display:flex;flex-direction:column}
+.arch{position:relative;flex:1;min-height:0;padding:11px;border-radius:48% 48% 16px 16px / 33% 33% 16px 16px;background:linear-gradient(135deg,#fffdf7 0%,#f3e9d2 40%,#e2d2ae 78%,#cbb890 100%);box-shadow:inset 0 0 0 1px rgba(23,60,96,.28),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(23,60,96,.16),0 34px 50px -24px rgba(18,58,97,.5),0 10px 20px -12px rgba(18,58,97,.28)}
+.scene{position:absolute;inset:11px;z-index:0;overflow:hidden;border-radius:48% 48% 14px 14px / 33% 33% 14px 14px;background:linear-gradient(180deg,#d9effc 0%,#a5d8f6 26%,#6fb9ea 56%,#3d92d2 86%,#2a79bb 100%);box-shadow:inset 0 0 0 1px rgba(18,58,97,.35),inset 0 10px 24px -8px rgba(18,58,97,.35)}
+.scene::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 34% at 30% 6%,rgba(255,255,255,.78),transparent 70%),radial-gradient(46% 30% at 86% 22%,rgba(255,240,205,.6),transparent 72%),linear-gradient(180deg,transparent 62%,rgba(18,58,97,.34) 100%)}
+#bubbles{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block}
+.thought{position:absolute;z-index:2;left:9%;right:9%;top:31%;bottom:8%;display:flex;flex-direction:column;gap:8px;padding:clamp(12px,2.4vh,20px) clamp(13px,2vw,20px) clamp(10px,2vh,16px) clamp(15px,2.2vw,22px);background:linear-gradient(165deg,rgba(255,253,247,.95),rgba(247,240,224,.92));border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 16px 34px -18px rgba(12,48,84,.6),inset 0 0 0 1px rgba(23,60,96,.08);overflow:hidden}
+.thought::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--sky),var(--gold))}
+.t-head{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font:600 12px/1.35 var(--mono);letter-spacing:.08em;color:var(--sky-ink)}
+.t-head .spark{color:var(--gold)}
+.t-head .t-meta{margin-left:auto;letter-spacing:.02em;color:var(--site-muted);font-weight:500}
+.tdots{display:inline-flex;gap:3px;align-items:center;height:10px}
+.tdots i{width:4px;height:4px;border-radius:50%;background:var(--sky-ink);animation:tdot 1.4s ease-in-out infinite}
+.tdots i:nth-child(2){animation-delay:.2s}.tdots i:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.t-quote{margin:0;font:700 clamp(16px,1.35vw,20px)/1.72 var(--kai);color:var(--ink);letter-spacing:.02em}
+.t-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:16px;line-height:1.68;color:var(--ink)}
+.t-list li{display:flex;gap:8px;align-items:baseline}
+.t-list li::before{content:"✦";flex:none;font-size:10px;color:var(--site-accent);transform:translateY(-1px)}
+.t-list b{color:var(--sky-ink);font-weight:700;white-space:nowrap}
+.t-sign{margin:auto 0 0;text-align:right;font:700 clamp(18px,1.6vw,23px)/1 var(--hand);color:var(--site-accent);opacity:.9}
+.glass{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 28%,rgba(160,214,248,.14) 55%,rgba(255,255,255,.28) 100%);backdrop-filter:blur(15px) saturate(1.5) brightness(1.06);-webkit-backdrop-filter:blur(15px) saturate(1.5) brightness(1.06);opacity:1;transition:backdrop-filter calc(520ms * var(--site-motion,1)) var(--ease),-webkit-backdrop-filter calc(520ms * var(--site-motion,1)) var(--ease),opacity calc(520ms * var(--site-motion,1)) var(--ease)}
+.sheen{position:absolute;top:-30%;bottom:-30%;left:-50%;width:44%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.52) 45%,rgba(255,255,255,.12) 62%,transparent);transform:skewX(-16deg);filter:blur(2px);mix-blend-mode:screen;opacity:0;animation:sheen 8.5s var(--ease) infinite}
+@keyframes sheen{0%,56%{left:-50%;opacity:0}64%{opacity:1}86%{left:118%;opacity:.85}100%{left:118%;opacity:0}}
+.glasswin[data-glass="off"] .glass{backdrop-filter:blur(0px) saturate(1) brightness(1);-webkit-backdrop-filter:blur(0px) saturate(1) brightness(1);opacity:.16;background:linear-gradient(118deg,rgba(255,255,255,.4),rgba(255,255,255,.05) 45%,rgba(160,214,248,.16))}
+.glasswin[data-glass="off"] .sheen{animation:none;opacity:0}
+.muntins{position:absolute;inset:0;z-index:4;pointer-events:none}
+.muntins i{position:absolute;box-shadow:0 0 0 1px rgba(23,60,96,.24),0 2px 6px rgba(12,48,84,.38)}
+.muntins .mv{left:50%;top:0;bottom:0;width:7px;transform:translateX(-50%);background:linear-gradient(90deg,#fffdf7,#efe4cb 55%,#cfbd97)}
+.muntins .mh{left:0;right:0;height:7px;background:linear-gradient(180deg,#fffdf7,#efe4cb 55%,#cfbd97)}
+.muntins .mh1{top:33%}.muntins .mh2{top:66%}
+.cartouche{position:absolute;z-index:5;left:50%;top:12.5%;transform:translate(-50%,-50%);margin:0;padding:5px 14px;border-radius:999px;background:rgba(255,253,247,.92);border:1px solid rgba(185,139,70,.6);box-shadow:0 6px 16px -8px rgba(12,48,84,.6);font:700 clamp(12px,1.1vw,14px)/1.4 var(--kai);letter-spacing:.14em;color:var(--sky-ink);white-space:nowrap}
+.keystone{position:absolute;top:-4px;left:50%;width:16px;height:16px;z-index:6;transform:translateX(-50%) rotate(45deg);background:linear-gradient(135deg,#f8e3b0,#b98b46);border:1px solid rgba(255,255,255,.75);border-radius:3px;box-shadow:0 4px 10px -3px rgba(12,48,84,.6)}
+.sillbar{flex:none;height:36px;margin:8px 10px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-radius:12px;background:linear-gradient(180deg,#fffdf7,#eee2c8);border:1px solid rgba(23,60,96,.22);box-shadow:0 8px 18px -10px rgba(12,48,84,.55);font:600 12px/1 var(--mono);letter-spacing:.05em;color:var(--ink)}
+.sill-l{display:inline-flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sill-r{color:var(--site-muted);letter-spacing:.1em;white-space:nowrap}
+.lamp{flex:none;width:8px;height:8px;border-radius:50%;background:#f5b942;box-shadow:0 0 9px #f5b942;transition:background var(--mt) var(--ease),box-shadow var(--mt) var(--ease)}
+.glasswin[data-glass="off"] .lamp{background:#3f9fdd;box-shadow:0 0 7px #3f9fdd}
+/* ══ Windows 控制区修复小剧场 ══ */
+.fixrow{display:flex;flex-direction:column;gap:7px}
+.fixbar{display:flex;align-items:stretch;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:0 0 0 14px;border:1px solid var(--site-border);border-radius:14px;background:linear-gradient(120deg,#c3e5f9,#8fcdf1 45%,#fbdfab 100%);color:var(--ink);cursor:pointer;text-align:left;box-shadow:0 14px 28px -18px rgba(12,48,84,.55);overflow:hidden;transition:transform var(--mt) var(--ease),background var(--mt) var(--ease),border-color var(--mt) var(--ease)}
+.fixbar:hover{transform:translateY(-2px)}
+.fb-title{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding:6px 0}
+.fb-app{font:700 13px/1.25 var(--mono);letter-spacing:.04em;color:var(--sky-night);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-cap{font:500 11.5px/1.3 var(--mono);color:#274b6d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-controls{flex:none;display:flex;align-items:stretch;border-left:1px solid rgba(23,60,96,.2);background:transparent;transition:background var(--mt) var(--ease),border-color var(--mt) var(--ease)}
+.fb-controls i{display:grid;place-items:center;width:41px;font:600 13px/1 var(--mono);font-style:normal;color:var(--ink);transition:color var(--mt) var(--ease)}
+.fixbar[aria-pressed="false"]{background:#10151c;border-color:#0a0e13}
+.fixbar[aria-pressed="false"] .fb-app{color:#e8eef5}
+.fixbar[aria-pressed="false"] .fb-cap{color:#9fb0c2}
+.fixbar[aria-pressed="false"] .fb-controls{background:#000;border-left-color:rgba(255,255,255,.14)}
+.fixbar[aria-pressed="false"] .fb-controls i{color:#fff}
+.sill-note{margin:0;font-size:13.5px;line-height:1.7;color:var(--site-muted);text-align:center}
+/* ══ 章节 ══ */
+.sheet{max-width:1180px;margin:0 auto;padding:calc(6px * var(--site-space,1)) var(--gutter) calc(36px * var(--site-space,1))}
+.chapter{padding:calc(32px * var(--site-space,1)) 0 calc(8px * var(--site-space,1));border-top:1px dashed rgba(23,60,96,.3);margin-top:calc(22px * var(--site-space,1));min-width:0}
+.reveal-ready .chapter.in{animation:rise calc(640ms * var(--site-motion,1)) var(--ease) both}
+.ch-head{display:flex;align-items:flex-start;gap:clamp(12px,2vw,22px);margin-bottom:calc(18px * var(--site-space,1))}
+.ch-no{flex:none;font:700 calc(42px * var(--site-type,1))/1 var(--hand);color:var(--site-accent);transform:rotate(-5deg);padding-top:2px}
+.ch-head h2{margin:0;font:700 calc(clamp(26px,3vw,36px) * var(--site-type,1))/1.3 var(--kai);letter-spacing:.04em;color:var(--ink)}
+.ch-desc{margin:4px 0 0;font-size:16px;line-height:1.8;color:var(--ink-soft);max-width:60em}
+.skel{height:130px;margin-bottom:12px;border-radius:var(--site-radius);border:1px solid var(--site-border);background:linear-gradient(100deg,rgba(251,248,239,.7) 25%,rgba(255,255,255,.96) 45%,rgba(251,248,239,.7) 65%);background-size:220% 100%;animation:shimmer 1.5s linear infinite}
+@keyframes shimmer{to{background-position:-220% 0}}
+.ph{display:inline-block;min-width:2.4em;height:1.05em;vertical-align:-.15em;border-radius:6px;background:linear-gradient(100deg,rgba(23,60,96,.08) 25%,rgba(23,60,96,.18) 45%,rgba(23,60,96,.08) 65%);background-size:220% 100%;animation:shimmer 1.5s linear infinite}
+/* 工单纸条 */
+.slips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18px * var(--site-space,1))}
+.slip{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:calc(22px * var(--site-space,1)) calc(20px * var(--site-space,1)) calc(18px * var(--site-space,1));background:linear-gradient(165deg,#fffdf7,var(--site-surface) 62%,#f4ecda);border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 22px 44px -30px rgba(12,48,84,.55);overflow:hidden}
+.slip::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--sky),#bfe3f8 55%,var(--gold))}
+.slip[data-state="CLOSED"]::before{background:repeating-linear-gradient(90deg,var(--rust) 0 10px,transparent 10px 18px)}
+.slip-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
+.pr-no{font:700 13px/1 var(--mono);letter-spacing:.08em;color:var(--sky-ink)}
+.stamp{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;font:700 12px/1 var(--mono);letter-spacing:.08em;transform:rotate(-3deg);border:2px solid currentColor}
+.stamp.merged{color:var(--sky-ink);background:rgba(33,118,186,.08)}
+.stamp.closed{color:var(--rust);border-style:dashed;background:rgba(147,80,63,.07)}
+.pr-title{margin:0;font:700 calc(21px * var(--site-type,1))/1.55 var(--kai);letter-spacing:.02em;color:var(--ink);overflow-wrap:anywhere}
+.pr-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.pr-stats div{display:flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(23,60,96,.055);border:1px solid rgba(23,60,96,.1)}
+.pr-stats dt{font:500 11.5px/1.3 var(--mono);color:var(--site-muted);letter-spacing:.04em}
+.pr-stats dd{margin:0;font:700 13.5px/1.3 var(--mono);color:var(--ink)}
+.pr-stats .plus dd{color:var(--sky-ink)}
+.pr-stats .minus dd{color:var(--rust)}
+.pr-bar{height:8px;border-radius:99px;background:rgba(23,60,96,.09);overflow:hidden}
+.pr-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--site-accent),#8fd0f5);transition:width calc(900ms * var(--site-motion,1)) var(--ease)}
+.slip[data-state="CLOSED"] .pr-bar i{background:repeating-linear-gradient(90deg,var(--rust) 0 8px,rgba(147,80,63,.35) 8px 12px)}
+.pr-note{margin:0;font-size:16px;line-height:1.8;color:var(--ink-soft)}
+.pr-note b{color:var(--ink)}
+.pr-foot{display:flex;flex-wrap:wrap;gap:4px 14px;margin:auto 0 0;padding-top:4px;font:500 12.5px/1.6 var(--mono);color:var(--site-muted)}
+/* 时间与钟点 */
+.duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:calc(18px * var(--site-space,1));align-items:stretch}
+.panel{min-width:0;padding:calc(20px * var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);box-shadow:0 22px 44px -32px rgba(12,48,84,.5)}
+.panel h3{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 14px;font:700 calc(20px * var(--site-type,1))/1.4 var(--kai);letter-spacing:.05em;color:var(--ink)}
+.panel h3 small{font:500 11.5px/1.4 var(--mono);letter-spacing:.14em;color:var(--site-muted)}
+.tl{list-style:none;margin:0;padding:0 0 0 2px;display:flex;flex-direction:column}
+.tl li{position:relative;display:grid;grid-template-columns:15px minmax(0,1fr);gap:12px;padding-bottom:17px}
+.tl li::before{content:"";position:absolute;left:7px;top:19px;bottom:-2px;width:1px;background:linear-gradient(180deg,var(--site-border),transparent)}
+.tl li:last-child{padding-bottom:0}
+.tl li:last-child::before{display:none}
+.tl .dot{position:relative;z-index:1;width:15px;height:15px;margin-top:5px;border-radius:50%;border:2px solid var(--site-accent);background:var(--ivory);box-shadow:0 0 0 3px rgba(33,118,186,.12)}
+.tl li[data-kind="closed"] .dot{border-color:var(--rust);border-style:dashed;box-shadow:none}
+.tl li[data-kind="merged"] .dot{background:var(--site-accent);box-shadow:0 0 0 4px rgba(33,118,186,.2)}
+.tl time{display:block;font:600 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sky-ink)}
+.tl .tl-b{display:block;font-size:16px;line-height:1.6;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+.tl .tl-s{display:block;font-size:14.5px;line-height:1.65;color:var(--ink-soft)}
+.hours{display:flex;align-items:flex-end;gap:3px;height:112px;margin:4px 0 6px;padding:10px 8px 0;border-bottom:1px solid var(--site-border);background:linear-gradient(180deg,transparent,rgba(33,118,186,.06));border-radius:10px 10px 0 0}
+.hours i{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.hours i b{display:block;width:100%;height:var(--h,6%);min-height:4px;border-radius:4px 4px 2px 2px;background:rgba(23,60,96,.16)}
+.hours i.on b{background:linear-gradient(180deg,#8fd0f5,var(--site-accent));box-shadow:0 0 12px rgba(33,118,186,.4)}
+.hour-axis{display:flex;justify-content:space-between;margin:0 2px 10px;font:500 11.5px/1 var(--mono);color:var(--site-muted)}
+.dial-cap{margin:0;font-size:16px;line-height:1.8;color:var(--ink-soft)}
+.dial-cap b{color:var(--ink)}
+/* 数字与指纹 */
+.statband{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-bottom:calc(18px * var(--site-space,1));background:var(--site-border);border:1px solid var(--site-border);border-radius:var(--site-radius);overflow:hidden}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:calc(18px * var(--site-space,1)) calc(16px * var(--site-space,1));background:var(--site-surface)}
+.stat b{font:700 calc(clamp(30px,3vw,38px) * var(--site-type,1))/1.15 var(--kai);color:var(--ink);letter-spacing:.02em;white-space:nowrap}
+.stat b small{font:600 13px/1 var(--mono);color:var(--site-muted);margin-left:4px;letter-spacing:.02em}
+.stat .st-l{font:600 11.5px/1.5 var(--mono);letter-spacing:.08em;color:var(--sky-ink)}
+.stat em{font-style:normal;font-size:13.5px;line-height:1.6;color:var(--site-muted)}
+.fp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(20px * var(--site-space,1));margin-bottom:calc(16px * var(--site-space,1))}
+.fp-label{margin:0 0 8px;font:600 12px/1.5 var(--mono);letter-spacing:.1em;color:var(--site-muted)}
+.fp-label b{color:var(--ink)}
+.fp-label small{font:500 11px/1.4 var(--mono);letter-spacing:.04em;color:var(--site-muted);margin-left:6px}
+.files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.files li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 11px;border-radius:10px;background:rgba(23,60,96,.045);border:1px solid rgba(23,60,96,.08)}
+.files code{font:500 13px/1.5 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.files span{font:700 12px/1 var(--mono);color:var(--sky-ink);padding:4px 8px;border-radius:999px;background:rgba(33,118,186,.1);white-space:nowrap}
+.fp-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18px * var(--site-space,1))}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{display:inline-flex;align-items:baseline;gap:6px;padding:6px 11px;border-radius:999px;background:var(--ivory);border:1px solid var(--site-border);font:600 13px/1.3 var(--mono);color:var(--ink)}
+.chips li b{color:var(--site-accent);font-weight:700}
+.chips li small{font-size:11px;color:var(--site-muted);letter-spacing:.06em;font-weight:500}
+.fp-note{margin:0;font-size:16px;line-height:1.8;color:var(--ink-soft)}
+.fp-note b{color:var(--ink)}
+/* 手记 */
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.notes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:calc(13px * var(--site-space,1)) calc(16px * var(--site-space,1));background:var(--site-surface);border:1px solid var(--site-border);border-radius:calc(var(--site-radius) * .7)}
+.notes time{font:600 12.5px/1.4 var(--mono);color:var(--sky-ink);white-space:nowrap}
+.notes code{font:600 15.5px/1.65 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.notes .cnt{font:700 12px/1 var(--mono);color:var(--ink);padding:5px 9px;border-radius:999px;background:rgba(33,118,186,.12);white-space:nowrap}
+.notes-foot{margin:12px 0 0;font-size:16px;line-height:1.8;color:var(--ink-soft)}
+.notes-foot b{color:var(--ink)}
+/* 错误态 */
+.err{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:calc(20px * var(--site-space,1)) 0;padding:calc(26px * var(--site-space,1));background:var(--site-surface);border:1px dashed var(--rust);border-radius:var(--site-radius)}
+.err-ico{margin:0;font-size:26px;line-height:1;color:var(--gold)}
+.err h2{margin:0;font:700 calc(26px * var(--site-type,1))/1.3 var(--kai);color:var(--ink)}
+.err p{margin:0;font-size:16px;line-height:1.8;color:var(--ink-soft);overflow-wrap:anywhere}
+.err code{font:500 14px/1.5 var(--mono)}
+.err-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+/* ══ 页脚 ══ */
+.foot{margin-top:calc(20px * var(--site-space,1));border-top:1px solid var(--site-border);background:linear-gradient(180deg,rgba(251,248,239,.55),rgba(255,253,247,.94))}
+.foot-in{max-width:1180px;margin:0 auto;padding:calc(24px * var(--site-space,1)) var(--gutter) calc(32px * var(--site-space,1));display:flex;flex-direction:column;gap:14px}
+.foot-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.foot-brand{display:inline-flex;align-items:center;gap:10px;font:700 17px/1.3 var(--kai);letter-spacing:.08em;color:var(--ink)}
+.foot-brand img{width:30px;height:30px;border-radius:8px}
+.foot-links{display:flex;flex-wrap:wrap;gap:10px}
+.fbtn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--site-border);background:var(--site-surface);color:var(--ink);text-decoration:none;font:600 13px/1.2 var(--mono);letter-spacing:.03em;cursor:pointer;transition:transform var(--mt) var(--ease),background var(--mt) var(--ease),color var(--mt) var(--ease),border-color var(--mt) var(--ease)}
+.fbtn:hover{transform:translateY(-2px);border-color:var(--site-accent);color:var(--sky-ink)}
+.fbtn.primary{background:var(--site-accent);color:var(--site-on-accent);border-color:transparent}
+.fbtn.primary:hover{background:#1a5f9b;color:var(--site-on-accent)}
+.scope{margin:0;padding-top:12px;border-top:1px dashed var(--site-border);font-size:13px;line-height:1.8;color:var(--site-muted)}
+.scope b{color:var(--ink);font-weight:700}
+.scope code{font:500 12.5px/1 var(--mono)}
+/* 加载胶囊 */
+.boot{position:fixed;right:16px;bottom:16px;z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(18,58,97,.9);color:#f4faff;font:600 12.5px/1 var(--mono);letter-spacing:.04em;box-shadow:0 14px 30px -12px rgba(8,30,54,.6);transition:opacity calc(320ms * var(--site-motion,1)) var(--ease),transform calc(320ms * var(--site-motion,1)) var(--ease)}
+.boot.done{opacity:0;transform:translateY(8px);pointer-events:none}
+.boot i{width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#ffe08a;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ══ 响应式 ══ */
+@media (max-width:1080px){
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0;gap:30px}
+  .mast{max-width:680px}
+  .stagecol{width:min(100%,520px)}
+}
+@media (max-width:820px){
+  .top-mid{display:none}
+  .slips,.duo,.fp-cols,.fp-meta{grid-template-columns:minmax(0,1fr)}
+  .statband{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .back-long{display:none}
+  .back-short{display:inline}
+  .hand{font-size:21px}
+  .alice .sign{display:none}
+  .console{padding:14px}
+  .console-note{flex-basis:100%}
+  .ch-no{font-size:34px}
+  .stat{padding:14px 12px}
+  .stat .st-l{letter-spacing:.04em}
+  .thought{left:7%;right:7%;top:27.5%;bottom:6%;gap:5px;padding:11px 10px 9px 15px}
+  .t-quote{font-size:15px;line-height:1.65}
+  .t-list{font-size:14px;line-height:1.6;gap:3px}
+  .t-sign{display:none}
+  .cartouche{top:12%;padding:4px 10px;font-size:11.5px;letter-spacing:.08em}
+  .notes li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .notes time{grid-column:1;grid-row:1}
+  .notes code{grid-column:1 / -1;grid-row:2;font-size:14px}
+  .notes .cnt{grid-column:2;grid-row:1}
+  .fb-controls i{width:36px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body class="loading">
+<a class="skip" href="#main">跳到正文内容</a>
+<div class="boot" id="boot" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="bootText">正在推开窗 · 读取数据…</span></div>
+<noscript><p class="noscript">这扇窗需要 JavaScript 才能读取数据、点亮思考玻璃。请启用后刷新，或<a href="../index.html">返回贡献者合影</a>。</p></noscript>
+<header class="topbar">
+  <a class="back" href="../index.html" aria-label="返回万星同行 · 贡献者合影">
+    <i aria-hidden="true">←</i><span class="back-long">返回贡献者合影</span><span class="back-short">返回合影</span>
+  </a>
+  <span class="top-mid" aria-hidden="true">DSH WALLPAPER ENGINE · 万星同行 · 10,000 ★</span>
+  <span class="top-chip" id="rankChip" hidden><span>同行者</span><b id="rankNum">—</b><span>/</span><span id="rankTotal">—</span></span>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="pageTitle">
+    <div class="mast">
+      <p class="kicker"><span id="kickText">10K CONTRIBUTOR FILE · 爱丽丝的窗</span></p>
+      <div class="title-wrap">
+        <h1 id="pageTitle">爱丽丝的窗</h1>
+        <p class="hand" aria-hidden="true">Alice's Looking-Glass</p>
+      </div>
+      <p class="sub">思考玻璃 <em>THINKING GLASS</em></p>
+      <p class="lede" id="lede"><span class="ph"></span> <span class="ph"></span> <span class="ph"></span></p>
+      <div class="console" role="group" aria-label="思考玻璃开关">
+        <button class="switch" id="glassSwitch" type="button" role="switch" aria-checked="true" aria-describedby="switchState consoleNote">
+          <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+          <span class="sw-text">
+            <span class="sw-title">思考玻璃</span>
+            <span class="sw-sub" id="switchState" aria-live="polite">已开启 · 思考被磨成毛玻璃</span>
+          </span>
+        </button>
+        <p class="console-note" id="consoleNote"><b>展台开关：</b>点按或按空格 / 回车切换。在原 PR <b id="noteClosedNo">#—</b> 里它<b>默认关</b>；这里先替你开着，好看清玻璃的样子，关掉就能读清玻璃下的字。</p>
+      </div>
+      <figure class="alice">
+        <img id="avatar" width="60" height="60" alt="爱丽丝的头像" src="../assets/icon.png" />
+        <figcaption>
+          <b id="aliceName">爱丽丝</b>
+          <span class="login" id="aliceLogin">@383891598</span>
+          <span class="meta" id="aliceMeta"><span class="ph"></span></span>
+        </figcaption>
+        <span class="sign" aria-hidden="true">— Alice</span>
+      </figure>
+    </div>
+    <div class="stage">
+      <div class="stagecol">
+        <div class="glasswin" id="glassWin" data-glass="on">
+          <div class="arch">
+            <div class="scene">
+              <canvas id="bubbles" aria-hidden="true"></canvas>
+              <div class="thought" id="thought">
+                <div class="t-head"><span class="spark" aria-hidden="true">✦</span><span>思考中</span><span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t-meta" id="thoughtMeta">…</span></div>
+                <p class="t-quote">「先把思考块擦成一块玻璃，再让文字在玻璃下面保持清楚。」</p>
+                <ul class="t-list" id="thoughtList">
+                  <li>先做一枚开关：思考块液态玻璃（默认关）</li>
+                  <li>再擦亮整扇窗：扩展思考玻璃，<b id="tAdd">+…</b> <b id="tDel">−…</b> · <b id="tFiles">…</b> 个文件</li>
+                </ul>
+                <p class="t-sign" aria-hidden="true">Alice</p>
+              </div>
+              <div class="glass" aria-hidden="true"><i class="sheen"></i></div>
+              <div class="muntins" aria-hidden="true"><i class="mv"></i><i class="mh mh1"></i><i class="mh mh2"></i></div>
+              <p class="cartouche" aria-hidden="true">✦ 透过玻璃，看见思考 ✦</p>
+            </div>
+            <span class="keystone" aria-hidden="true"></span>
+          </div>
+          <div class="sillbar">
+            <span class="sill-l"><span class="lamp" aria-hidden="true"></span><span id="sillText">思考玻璃 · 已开启</span></span>
+            <span class="sill-r" aria-hidden="true">383891598</span>
+          </div>
+        </div>
+        <div class="fixrow">
+          <button class="fixbar" id="fixBar" type="button" aria-pressed="true" aria-describedby="fixNote">
+            <span class="fb-title"><span class="fb-app">DSH Wallpaper Engine</span><span class="fb-cap" id="fixCap">修复后 · 控制区透出天光</span></span>
+            <span class="fb-controls" aria-hidden="true"><i>─</i><i>□</i><i>×</i></span>
+          </button>
+          <p class="sill-note" id="fixNote">Windows 窗口控制区黑底修复（PR <span id="noteMergedNo">#—</span>）· 点按切换「修复前 / 修复后」。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sheet" id="sheet">
+    <section class="chapter" id="ch1" aria-labelledby="c1h">
+      <header class="ch-head"><span class="ch-no" aria-hidden="true">01</span><div><h2 id="c1h">窗上的<span id="c1n">…</span>张工单</h2><p class="ch-desc">每一次尝试都钉在窗上：未合入的被关闭，已合入的进主干。状态照实标注，数字来自 PR 记录。</p></div></header>
+      <div class="ch-body" id="prBody" aria-busy="true"><div class="skel"></div><div class="skel" style="height:56px"></div></div>
+    </section>
+    <section class="chapter" id="ch2" aria-labelledby="c2h">
+      <header class="ch-head"><span class="ch-no" aria-hidden="true">02</span><div><h2 id="c2h">从第一笔到最后一笔</h2><p class="ch-desc">把首笔提交、每张工单的提出与合入、末笔提交按时间排开；再把这几次落笔放进一天的 24 个钟点里。</p></div></header>
+      <div class="ch-body" id="timeBody" aria-busy="true"><div class="skel"></div><div class="skel" style="height:70px"></div></div>
+    </section>
+    <section class="chapter" id="ch3" aria-labelledby="c3h">
+      <header class="ch-head"><span class="ch-no" aria-hidden="true">03</span><div><h2 id="c3h">玻璃上的数字与指纹</h2><p class="ch-desc">主数字取自 GitHub Contributors 与本地 git 快照；改动过的目录、文件类型与文件名，也都印在窗格上。</p></div></header>
+      <div class="ch-body" id="fpBody" aria-busy="true"><div class="skel" style="height:104px"></div><div class="skel" style="height:180px"></div></div>
+    </section>
+    <section class="chapter" id="ch4" aria-labelledby="c4h">
+      <header class="ch-head"><span class="ch-no" aria-hidden="true">04</span><div><h2 id="c4h">窗台上的手记</h2><p class="ch-desc">提交信息原文照录；同一天里重复出现的记录按「日期 + 原文」合并成一行，计数仍按原始条数标注。</p></div></header>
+      <div class="ch-body" id="noteBody" aria-busy="true"><div class="skel" style="height:64px"></div><div class="skel" style="height:64px"></div></div>
+    </section>
+  </div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-top">
+      <span class="foot-brand"><img src="../assets/icon.png" alt="" width="30" height="30" aria-hidden="true" />万星同行 · 爱丽丝的窗</span>
+      <nav class="foot-links" aria-label="页脚链接">
+        <a class="fbtn" href="#pageTitle"><span aria-hidden="true">↑</span>回到窗边</a>
+        <a class="fbtn" href="../index.html">返回贡献者合影</a>
+        <a class="fbtn primary" href="https://github.com/383891598" target="_blank" rel="noopener" aria-label="在 GitHub 打开 383891598 的主页（新窗口）">GitHub @383891598 <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+    <p class="scope">数据口径：GitHub Contributors / PR / 本地 git 快照 <b>2026-12-16</b>；PR 与提交时间统一换算为北京时间（UTC+8）。同行者序号 <span id="rankFoot">—</span> / <span id="rankFootTotal">—</span> 来自 <code>contributors.json</code>（按贡献排序）。本页为 383891598（爱丽丝）的万星同行专属页，PR 状态照实标注：已合入 / 未合入（CLOSED）。</p>
+  </div>
+</footer>
+<script type="module">
+/* ═══ 爱丽丝的窗 · 思考玻璃 —— 数据与渲染 ═══ */
+const DATA_URL = '../assets/data/383891598.json';
+const CONTRIB_URL = '../assets/data/contributors.json';
+const SLUG = '383891598';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('en-US');
+const CN = ['零', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
+const cn = (n) => (n >= 0 && n <= 10 ? CN[n] : n < 20 ? '十' + CN[n - 10] : String(n));
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/* 时间：统一换算为北京时间（UTC+8）；兼容 git 的 "+0800" 写法 */
+const dtf = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function toDate(input) {
+  if (input instanceof Date) return input;
+  const s = String(input).trim().replace(' ', 'T').replace(/\s+/g, '').replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+  return new Date(s);
+}
+function parts(input) {
+  const o = {};
+  for (const p of dtf.formatToParts(toDate(input))) o[p.type] = p.value;
+  return o;
+}
+const fmtDT = (input) => { const p = parts(input); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
+const fmtYMD = (input) => { const p = parts(input); return `${p.year}-${p.month}-${p.day}`; };
+
+/* 提交记录按「日期 + 原文」合并，计数保留原始条数 */
+function groupCommits(list) {
+  const map = new Map();
+  for (const c of list || []) {
+    const k = `${c.d}|${c.s}`;
+    const g = map.get(k);
+    if (g) g.n += 1; else map.set(k, { d: c.d, s: c.s, n: 1 });
+  }
+  return Array.from(map.values()).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+}
+
+/* 同行者序号（contributors.json 按贡献排序；失败则静默隐藏） */
+async function loadRank() {
+  try {
+    const res = await fetch(CONTRIB_URL);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const arr = Array.isArray(json) ? json : (json.contributors || []);
+    const idx = arr.findIndex((c) => String(c.login) === SLUG || String(c.slug) === SLUG);
+    return idx >= 0 ? { rank: idx + 1, total: arr.length } : null;
+  } catch { return null; }
+}
+
+/* ── 首屏：标题、lede、头像、思考块里的数字 ── */
+function renderHero(data, rank, merged, closed) {
+  const { profile, git, prs } = data;
+  if (rank) {
+    $('#rankNum').textContent = String(rank.rank);
+    $('#rankTotal').textContent = String(rank.total);
+    $('#rankChip').hidden = false;
+    $('#rankFoot').textContent = String(rank.rank);
+    $('#rankFootTotal').textContent = String(rank.total);
+    $('#kickText').textContent = `10K CONTRIBUTOR FILE · NO.${rank.rank} · 爱丽丝的窗`;
+  }
+  const img = $('#avatar');
+  img.addEventListener('error', () => { img.src = '../assets/icon.png'; }, { once: true });
+  img.src = '../' + data.avatar;
+  img.alt = `${data.name}的头像`;
+  $('#aliceName').textContent = data.name;
+  $('#aliceLogin').textContent = '@' + data.login;
+  $('#aliceMeta').textContent = `${fmtYMD(profile.createdAt)} 加入 GitHub · 公开仓库 ${Number(profile.repos)} 个`;
+  if (closed) $('#noteClosedNo').textContent = '#' + closed.number;
+  if (merged) $('#noteMergedNo').textContent = '#' + merged.number;
+
+  const mTxt = merged ? `，<b>+${Number(merged.additions)}</b> / <b>−${Number(merged.deletions)}</b>，<b>${Number(merged.changedFiles)}</b> 个文件` : '';
+  $('#lede').innerHTML = `${esc(fmtDT(git.firstCommit))}，爱丽丝第一次推开这扇窗；到 ${esc(fmtDT(git.lastCommit))} 的最后一笔，<b>${Number(git.activeDays)}</b> 天里落笔 <b>${Number(git.commits)}</b> 次、递出 <b>${Number(prs.authored)}</b> 张工单：先给思考块装一枚液态玻璃开关（PR <b>#${closed ? Number(closed.number) : '—'}</b>，未合入），再把思考玻璃擦亮、扩展成整扇窗，顺手修好了 Windows 窗口控制区的黑底（PR <b>#${merged ? Number(merged.number) : '—'}</b>，已合入${mTxt}）。`;
+  $('#thoughtMeta').textContent = `已思考 ${Number(git.activeDays)} 天 · 落笔 ${Number(git.commits)} 次`;
+  if (merged) {
+    $('#tAdd').textContent = `+${Number(merged.additions)}`;
+    $('#tDel').textContent = `−${Number(merged.deletions)}`;
+    $('#tFiles').textContent = String(Number(merged.changedFiles));
+  }
+}
+
+/* ── 01 窗上的工单：PR #130（CLOSED）与 PR #134（MERGED） ── */
+function prSlip(p, maxAdd, mergedNo) {
+  const ok = p.state === 'MERGED';
+  const pct = Math.max(6, Math.min(100, Math.round((p.additions / maxAdd) * 100)));
+  const note = ok
+    ? `把液态玻璃从一枚开关扩展成整块思考玻璃，并顺手修好 Windows 窗口控制区的黑底。合并时共改动 <b>${Number(p.changedFiles)}</b> 个文件，新增 <b>+${Number(p.additions)}</b>、删除 <b>−${Number(p.deletions)}</b> 行。`
+    : `液态玻璃开关的第一次尝试，<b>默认关</b>；工单以 CLOSED 关闭，<b>没有合入</b>。开关的思路随后在 PR <b>#${mergedNo ?? '—'}</b> 里以扩展后的形态合入。`;
+  const when = ok
+    ? `<span>提出 ${esc(fmtDT(p.createdAt))}</span><span>合入 ${esc(fmtDT(p.mergedAt))}</span>`
+    : `<span>提出 ${esc(fmtDT(p.createdAt))}</span><span>状态：CLOSED · 未合入</span>`;
+  return `<article class="slip" data-state="${esc(p.state)}" aria-label="PR #${Number(p.number)}，${ok ? '已合入' : '未合入，CLOSED'}">
+    <div class="slip-top"><span class="pr-no">PR #${Number(p.number)}</span><span class="stamp ${ok ? 'merged' : 'closed'}">${ok ? '已合入 · MERGED' : '未合入 · CLOSED'}</span></div>
+    <h3 class="pr-title">${esc(p.title)}</h3>
+    <dl class="pr-stats">
+      <div class="plus"><dt>新增</dt><dd>+${Number(p.additions)}</dd></div>
+      <div class="minus"><dt>删除</dt><dd>−${Number(p.deletions)}</dd></div>
+      <div><dt>文件</dt><dd>${Number(p.changedFiles)}</dd></div>
+    </dl>
+    <div class="pr-bar" aria-hidden="true"><i data-w="${pct}"></i></div>
+    <p class="pr-note">${note}</p>
+    <p class="pr-foot">${when}<span>新增量约 ${pct}%（相对本页最大的一张工单）</span></p>
+  </article>`;
+}
+function renderPRs(data, merged) {
+  const prs = [...(data.prs.list || [])].sort((a, b) => a.number - b.number);
+  const maxAdd = Math.max(1, ...prs.map((p) => p.additions));
+  const mergedNo = merged ? merged.number : null;
+  $('#c1n').textContent = cn(Number(data.prs.authored));
+  const body = $('#prBody');
+  body.innerHTML = `<div class="slips">${prs.map((p) => prSlip(p, maxAdd, mergedNo)).join('')}</div>`;
+  body.setAttribute('aria-busy', 'false');
+  requestAnimationFrame(() => { $$('#prBody .pr-bar i').forEach((el) => { el.style.width = `${el.dataset.w}%`; }); });
+}
+/* ── 02 时间线 + 24 小时落笔分布 ── */
+function renderTime(data, merged, groups) {
+  const { git, prs } = data;
+  const firstMsg = groups[0] ? groups[0].s : '';
+  const lastMsg = groups[groups.length - 1] ? groups[groups.length - 1].s : '';
+  const ev = [];
+  ev.push({ t: toDate(git.firstCommit), kind: 'commit', tag: '首笔提交', b: `第一次落笔：${firstMsg}`, s: `${fmtDT(git.firstCommit)} · 本地 git 记录` });
+  for (const p of [...(prs.list || [])].sort((a, b) => a.number - b.number)) {
+    const ok = p.state === 'MERGED';
+    ev.push({ t: toDate(p.createdAt), kind: ok ? 'open' : 'closed', tag: `PR #${p.number} 提出`, b: p.title, s: ok ? `PR #${p.number} · 提出，进入评审` : `PR #${p.number} · 最终以 CLOSED 关闭，未合入` });
+    if (ok && p.mergedAt) ev.push({ t: toDate(p.mergedAt), kind: 'merged', tag: `PR #${p.number} 合入`, b: `PR #${p.number} 已合入 · +${p.additions} / −${p.deletions}`, s: `${fmtDT(p.mergedAt)} · ${p.changedFiles} 个文件随这次合入进入主干` });
+  }
+  ev.push({ t: toDate(git.lastCommit), kind: 'commit', tag: '末笔提交', b: `最后一笔：${lastMsg}`, s: `${fmtDT(git.lastCommit)} · 本地 git 记录` });
+  ev.sort((a, b) => a.t - b.t);
+  const tl = ev.map((e) => `<li data-kind="${esc(e.kind)}"><span class="dot" aria-hidden="true"></span><div><time datetime="${esc(e.t.toISOString())}">${esc(fmtDT(e.t))} · ${esc(e.tag)}</time><span class="tl-b">${esc(e.b)}</span><span class="tl-s">${esc(e.s)}</span></div></li>`).join('');
+
+  const hours = Array.isArray(git.hours) ? git.hours.slice(0, 24).map((v) => Number(v) || 0) : [];
+  const maxH = Math.max(1, ...hours);
+  const nz = hours.map((v, h) => [h, v]).filter(([, v]) => v > 0);
+  const bars = hours.map((v, h) => {
+    const pct = v > 0 ? Math.round(20 + 80 * (v / maxH)) : 5;
+    return `<i class="${v > 0 ? 'on' : ''}" title="${pad2(h)}:00 · ${v} 次"><b style="--h:${pct}%"></b></i>`;
+  }).join('');
+  const nzTxt = nz.map(([h, v]) => `${pad2(h)} 点 ${v} 次`).join('、');
+  const zeros = Math.max(0, 24 - nz.length);
+  const aria = `一天 24 小时的提交分布：${nzTxt || '暂无记录'}${nz.length ? `，其余 ${zeros} 个钟点为 0` : ''}。`;
+  const maxVal = Math.max(0, ...nz.map(([, v]) => v));
+  const peaks = nz.filter(([, v]) => v === maxVal).map(([h]) => `${pad2(h)}:00`);
+  const cap = hours.length
+    ? (nz.length
+      ? `非零时段：<b>${esc(nzTxt)}</b>；其余 ${zeros} 个钟点都是 0。最高${peaks.length > 1 ? '的几格是' : '的一格是'} <b>${esc(peaks.join('、'))}</b>，${maxVal > 1 ? '各 ' : ''}${Number(maxVal)} 次。`
+      : 'git 快照里没有小时级的提交记录。')
+    : '数据里没有小时分布字段。';
+
+  const body = $('#timeBody');
+  body.innerHTML = `<div class="duo">
+    <div class="panel"><h3>工单与落笔的顺序 <small>BEIJING TIME · UTC+8</small></h3><ol class="tl">${tl}</ol></div>
+    <div class="panel"><h3>落笔的钟点 <small>24H · 本地 git 小时分布</small></h3>
+      <div class="hours" role="img" aria-label="${esc(aria)}">${bars}</div>
+      <div class="hour-axis" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+      <p class="dial-cap">${cap}</p>
+    </div>
+  </div>`;
+  body.setAttribute('aria-busy', 'false');
+}
+
+/* ── 03 主数字 + 目录 / 文件指纹 ── */
+function renderFingerprint(data, merged) {
+  const { git, github, prs } = data;
+  const files = [...(git.topFiles || [])].sort((a, b) => b.n - a.n || a.path.localeCompare(b.path));
+  const maxN = Math.max(1, ...files.map((f) => f.n));
+  const hot = files.filter((f) => f.n === maxN);
+  const warm = files.filter((f) => f.n < maxN);
+  const li = (f) => `<li><code>${esc(f.path)}</code><span>×${Number(f.n)}</span></li>`;
+  const dirs = Object.entries(git.dirs || {}).sort((a, b) => b[1] - a[1]);
+  const exts = Object.entries(git.exts || {}).sort((a, b) => b[1] - a[1]);
+  const dirChips = dirs.map(([k, v]) => `<li><b>${Number(v)}</b>${esc(k === '(root)' ? '根目录' : k)}</li>`).join('');
+  const extChips = exts.map(([k, v]) => `<li>.<b>${esc(k)}</b><small>${Number(v)} 次</small></li>`).join('');
+  const warmMax = warm.length ? Math.max(...warm.map((f) => f.n)) : 0;
+  const warmMin = warm.length ? Math.min(...warm.map((f) => f.n)) : 0;
+  const warmNote = warm.length ? (warmMin === warmMax ? `各 ${warmMin} 次` : `${warmMax}–${warmMin} 次`) : '暂无';
+
+  const stats = `<div class="statband">
+    <div class="stat"><b>${nf.format(github.contributions)}</b><span class="st-l">GITHUB 贡献</span><em>Contributors API 主口径</em></div>
+    <div class="stat"><b>${nf.format(git.commits)}<small>次</small></b><span class="st-l">本地提交</span><em>${Number(git.activeDays)} 个活跃日 · 首笔 ${esc(fmtYMD(git.firstCommit))}</em></div>
+    <div class="stat"><b>+${nf.format(github.additions)}<small>−${nf.format(github.deletions)}</small></b><span class="st-l">周统计增删</span><em>GitHub 贡献图周统计合计</em></div>
+    <div class="stat"><b>${Number(prs.merged)}<small>/ ${Number(prs.authored)} PR</small></b><span class="st-l">已合入</span><em>${merged ? `+${nf.format(prs.additions)} / −${nf.format(prs.deletions)} · ${Number(prs.changedFiles)} 个文件` : `未合入 ${Number(prs.closedUnmerged)} 张`}</em></div>
+  </div>`;
+
+  const meta = `<div class="fp-cols">
+      <div><p class="fp-label">被反复擦拭的 <b>${hot.length}</b> 块玻璃 · 每块被改动 <b>${maxN}</b> 次</p><ul class="files">${hot.map(li).join('')}</ul></div>
+      <div><p class="fp-label">顺带擦过的 <b>${warm.length}</b> 块 · ${esc(warmNote)}</p><ul class="files">${warm.map(li).join('')}</ul></div>
+    </div>
+    <div class="fp-meta">
+      <div><p class="fp-label">目录指纹 <small>每提交每目录计一次</small></p><ul class="chips">${dirChips}</ul></div>
+      <div><p class="fp-label">文件类型指纹 <small>按扩展名计次</small></p><ul class="chips">${extChips}</ul></div>
+    </div>
+    <p class="fp-note" style="margin-top:14px">改动次数排在前面、被 git 快照记下的 <b>${files.length}</b> 个文件都列在这里；GitHub 周统计的新增行数为 <b>+${nf.format(github.additions)}</b>、删除 <b>−${nf.format(github.deletions)}</b>${merged ? `；已合入的 PR <b>#${Number(merged.number)}</b> 一张就占 <b>+${Number(merged.additions)} / −${Number(merged.deletions)}</b>、<b>${Number(merged.changedFiles)}</b> 个文件` : ''}。</p>`;
+
+  const body = $('#fpBody');
+  body.innerHTML = stats + meta;
+  body.setAttribute('aria-busy', 'false');
+}
+
+/* ── 04 窗台上的手记：提交原文 ── */
+function renderNotes(data, groups) {
+  const raw = (data.git.recentCommits || []).length;
+  const rows = groups.map((g) => `<li><time datetime="${esc(g.d)}">${esc(g.d)}</time><code>${esc(g.s)}</code><span class="cnt" aria-label="出现 ${Number(g.n)} 次">×${Number(g.n)}</span></li>`).join('');
+  const same = groups.length > 0 && groups.every((g) => g.n === groups[0].n);
+  const how = same ? `每组各 <b>${Number(groups[0].n)}</b> 条` : '每组的原始条数见右侧计数';
+  const body = $('#noteBody');
+  body.innerHTML = `<ul class="notes">${rows}</ul>
+    <p class="notes-foot">git 快照里的 <b>${Number(raw)}</b> 条提交记录，按「日期 + 原文」合并后是 <b>${groups.length}</b> 组：${how}。原文与日期照录，未做增删。</p>`;
+  body.setAttribute('aria-busy', 'false');
+}
+/* ── 启动：取数 → 渲染；失败给出可读提示、重试与返回入口 ── */
+async function boot() {
+  const bootEl = $('#boot');
+  try {
+    const res = await fetch(DATA_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const rank = await loadRank();
+    const list = Array.isArray(data.prs && data.prs.list) ? data.prs.list : [];
+    const merged = list.find((p) => p.state === 'MERGED') || null;
+    const closed = list.find((p) => p.state === 'CLOSED') || null;
+    const groups = groupCommits(data.git && data.git.recentCommits);
+    renderHero(data, rank, merged, closed);
+    renderPRs(data, merged);
+    renderTime(data, merged, groups);
+    renderFingerprint(data, merged);
+    renderNotes(data, groups);
+    document.body.classList.remove('loading');
+    if (bootEl) { bootEl.classList.add('done'); setTimeout(() => bootEl.remove(), 900); }
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function showError(err) {
+  document.body.classList.remove('loading');
+  const bootEl = $('#boot');
+  if (bootEl) bootEl.classList.add('done');
+  $$('.ph').forEach((el) => el.remove());
+  const lede = $('#lede');
+  if (lede) lede.textContent = '数据没能按时穿过这扇窗；玻璃和开关还在，数字与工单稍后再来。';
+  const sheet = $('#sheet');
+  if (!sheet) return;
+  sheet.innerHTML = `<section class="err" role="alert">
+    <p class="err-ico" aria-hidden="true">✦</p>
+    <h2>数据没能穿过这扇窗</h2>
+    <p>读取 <code>${esc(DATA_URL)}</code> 失败：${esc(err && err.message ? err.message : String(err))}。玻璃和开关仍然可以玩；数字、工单与时间线请稍后重试。</p>
+    <div class="err-act"><button class="fbtn primary" type="button" id="retryBtn">再敲一次窗（重试）</button><a class="fbtn" href="../index.html">返回贡献者合影</a></div>
+  </section>`;
+  const rb = $('#retryBtn');
+  if (rb) rb.addEventListener('click', () => location.reload());
+}
+
+/* ═══ 交互：思考玻璃开关（按钮原生支持 空格 / 回车） ═══ */
+(function initGlass() {
+  const sw = $('#glassSwitch'), win = $('#glassWin'), st = $('#switchState'), sill = $('#sillText');
+  if (!sw || !win) return;
+  const apply = (on) => {
+    win.dataset.glass = on ? 'on' : 'off';
+    sw.setAttribute('aria-checked', String(on));
+    if (st) st.textContent = on ? '已开启 · 思考被磨成毛玻璃' : '已关闭 · 思考文字重新变清楚';
+    if (sill) sill.textContent = on ? '思考玻璃 · 已开启' : '思考玻璃 · 已关闭';
+  };
+  sw.addEventListener('click', () => apply(sw.getAttribute('aria-checked') !== 'true'));
+  apply(win.dataset.glass !== 'off');
+})();
+
+/* ═══ 交互：Windows 窗口控制区「黑底 → 透光」小剧场 ═══ */
+(function initFixBar() {
+  const bar = $('#fixBar'), cap = $('#fixCap');
+  if (!bar) return;
+  bar.addEventListener('click', () => {
+    const good = bar.getAttribute('aria-pressed') !== 'true';
+    bar.setAttribute('aria-pressed', String(good));
+    if (cap) cap.textContent = good ? '修复后 · 控制区透出天光' : '修复前 · 控制区一块黑底';
+  });
+})();
+
+/* ═══ 章节入场：只在元素进入视口时补一段上浮动画，默认始终可见 ═══ */
+(function initReveal() {
+  const chapters = $$('.chapter');
+  if (!chapters.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('reveal-ready');
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    }
+  }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+  chapters.forEach((c) => io.observe(c));
+})();
+
+/* ═══ Canvas 2D：玻璃后漂浮的思考气泡（DPR ≤ 2；隐藏 / 离屏暂停 rAF） ═══ */
+(function initBubbles() {
+  const cvs = $('#bubbles');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  if (!ctx) return;
+  const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, items = [], raf = 0, last = 0, seed = 20261002, roTimer = 0;
+  let visible = !document.hidden, inView = true;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  function make() {
+    items = [];
+    const n = Math.max(8, Math.min(18, Math.round((W * H) / 16000)));
+    for (let i = 0; i < n; i++) {
+      const isSpark = i % 4 === 3;
+      const r = isSpark ? 3 + rnd() * 4 : 7 + rnd() * 19;
+      items.push({
+        spark: isSpark, r,
+        x: rnd() * W, y: rnd() * H,
+        vy: 5 + rnd() * 12, vx: (rnd() - 0.5) * 7,
+        ph: rnd() * Math.PI * 2, sp: 0.4 + rnd() * 0.8,
+        tail: !isSpark && r > 12 && rnd() > 0.35
+      });
+    }
+  }
+  function circle(x, y, r) {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,.74)');
+    g.addColorStop(0.45, 'rgba(255,255,255,.24)');
+    g.addColorStop(0.85, 'rgba(190,228,250,.16)');
+    g.addColorStop(1, 'rgba(255,255,255,.44)');
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.74, Math.PI * 1.08, Math.PI * 1.42);
+    ctx.lineWidth = Math.max(1.2, r * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  function spark(x, y, r, a) {
+    ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a;
+    ctx.strokeStyle = 'rgba(255,246,220,.95)'; ctx.fillStyle = 'rgba(255,246,220,.95)';
+    ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function draw(dt) {
+    ctx.clearRect(0, 0, W, H);
+    for (const b of items) {
+      if (dt > 0) {
+        b.y -= b.vy * dt;
+        b.x += (b.vx + Math.sin(b.ph + b.y * 0.012) * 8) * dt;
+        b.ph += b.sp * dt;
+      }
+      if (b.y < -b.r * 3) { b.y = H + b.r * 3; b.x = rnd() * W; }
+      if (b.x < -b.r * 3) b.x = W + b.r * 2; else if (b.x > W + b.r * 3) b.x = -b.r * 2;
+      if (b.spark) { spark(b.x, b.y, b.r, 0.42 + 0.4 * Math.abs(Math.sin(b.ph * 1.5 + b.r))); continue; }
+      const x = b.x + Math.sin(b.ph) * 4, y = b.y;
+      if (b.tail) { circle(x - b.r * 0.72, y + b.r * 0.98, b.r * 0.3); circle(x - b.r * 1.06, y + b.r * 1.44, b.r * 0.17); }
+      circle(x, y, b.r);
+    }
+  }
+  function frame(ts) {
+    raf = 0;
+    if (!visible || !inView || reduceMq.matches) return;
+    if (!last) last = ts;
+    const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000));
+    last = ts;
+    draw(dt);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    if (raf || reduceMq.matches || !visible || !inView || !W) return;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function resize() {
+    const rect = cvs.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    make(); draw(0); start();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    visible = !document.hidden;
+    if (visible) start(); else stop();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => {
+      inView = es[0].isIntersecting;
+      if (inView) start(); else stop();
+    }, { threshold: 0.02 }).observe(cvs);
+  }
+  if (reduceMq.addEventListener) reduceMq.addEventListener('change', () => { if (reduceMq.matches) { stop(); draw(0); } else start(); });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => { clearTimeout(roTimer); roTimer = setTimeout(resize, 90); }).observe(cvs);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  window.addEventListener('load', resize, { once: true });
+  resize();
+})();
+
+boot();
+</script>
+<!--END-->
+
+<link rel="stylesheet" href="../assets/holo-overlay.css" />
+<a class="holo-pill" href="../cards/383891598/index.html" aria-label="打开 爱丽丝 的全息闪卡" title="打开 爱丽丝 的全息闪卡">✦ 全息闪卡</a>
+<style id="holo-pill-style">.holo-pill{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;background:linear-gradient(135deg,#ffd859,#ffb347);color:#221605;font:700 13px/1 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 8px 24px -8px rgba(255,216,89,.65),0 2px 8px rgba(0,0,0,.35);transition:transform .18s ease,box-shadow .18s ease}.holo-pill:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(255,216,89,.8),0 2px 10px rgba(0,0,0,.4)}.holo-pill:focus-visible{outline:2px solid #fff;outline-offset:3px}@media (prefers-reduced-motion:reduce){.holo-pill{transition:none}}@media print{.holo-pill{display:none}}</style>
+<script src="../assets/holo-overlay.js" defer></script>
+</body>
+</html>

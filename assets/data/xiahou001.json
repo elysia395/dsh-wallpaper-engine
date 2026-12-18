@@ -1,0 +1,140 @@
+{
+ "login": "xiahou001",
+ "slug": "xiahou001",
+ "name": "小臭花",
+ "avatar": "assets/avatars/xiahou001.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2026-08-27T08:27:40Z",
+  "followers": 0,
+  "repos": 2
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 190,
+  "deletions": 12,
+  "weeks": [
+   {
+    "w": 1789862400,
+    "a": 190,
+    "d": 12,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-09-21 03:16:45 +0800",
+  "lastCommit": "2026-09-21 03:16:45 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-09": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "lib": 2,
+   "src": 2
+  },
+  "exts": {
+   "js": 5
+  },
+  "topFiles": [
+   {
+    "path": "lib/index.js",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "lib/client.js",
+    "n": 1
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-09-21",
+    "s": "feat: 壁纸音轨音量控制 + 卡片音乐开关 (#99)"
+   },
+   {
+    "d": "2026-09-21",
+    "s": "feat: 壁纸音轨音量控制 + 卡片音乐开关 (#99)"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 126,
+  "deletions": 8,
+  "changedFiles": 3,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 99,
+    "title": "feat: 壁纸音轨音量控制 + 卡片音乐开关",
+    "additions": 126,
+    "deletions": 8,
+    "changedFiles": 3,
+    "mergedAt": "2026-09-20T19:16:45Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 99,
+    "title": "feat: 壁纸音轨音量控制 + 卡片音乐开关",
+    "state": "MERGED",
+    "createdAt": "2026-09-20T08:56:56Z",
+    "mergedAt": "2026-09-20T19:16:45Z",
+    "additions": 126,
+    "deletions": 8,
+    "changedFiles": 3,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-09-20T08:56:56Z",
+  "lastPR": "2026-09-20T08:56:56Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

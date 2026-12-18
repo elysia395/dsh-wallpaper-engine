@@ -1,0 +1,181 @@
+{
+ "login": "Willhamster",
+ "slug": "willhamster",
+ "name": "Willhamster",
+ "avatar": "assets/avatars/Willhamster.jpg",
+ "profile": {
+  "bio": "",
+  "company": null,
+  "location": null,
+  "websiteUrl": null,
+  "twitterUsername": null,
+  "createdAt": "2019-06-14T09:16:03Z",
+  "followers": 0,
+  "repos": 4
+ },
+ "github": {
+  "contributions": 2,
+  "commits": 2,
+  "additions": 1358,
+  "deletions": 37,
+  "weeks": [
+   {
+    "w": 1791072000,
+    "a": 1358,
+    "d": 37,
+    "c": 2
+   }
+  ]
+ },
+ "git": {
+  "commits": 2,
+  "mergeCommits": 0,
+  "fileCommits": 2,
+  "firstCommit": "2026-10-06 09:07:43 +0800",
+  "lastCommit": "2026-10-06 09:07:43 +0800",
+  "activeDays": 1,
+  "monthly": {
+   "2026-10": 2
+  },
+  "hours": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "dirs": {
+   "docs": 2,
+   "lib": 2,
+   "src": 2,
+   "test": 2
+  },
+  "exts": {
+   "js": 17,
+   "mjs": 8,
+   "md": 4,
+   "json": 2
+  },
+  "topFiles": [
+   {
+    "path": "docs/CHANGELOG.md",
+    "n": 2
+   },
+   {
+    "path": "docs/en/CHANGELOG.md",
+    "n": 2
+   },
+   {
+    "path": "lib/settings-schema.js",
+    "n": 2
+   },
+   {
+    "path": "src/client.js",
+    "n": 2
+   },
+   {
+    "path": "src/effects.js",
+    "n": 2
+   },
+   {
+    "path": "src/glass-panel.js",
+    "n": 2
+   },
+   {
+    "path": "src/glass.js",
+    "n": 2
+   },
+   {
+    "path": "src/i18n-copy.js",
+    "n": 2
+   },
+   {
+    "path": "src/quick-panel.js",
+    "n": 2
+   },
+   {
+    "path": "src/styles.js",
+    "n": 2
+   },
+   {
+    "path": "test/fixtures/settings-sanitize-golden.json",
+    "n": 2
+   },
+   {
+    "path": "test/verify-glass-compositing.mjs",
+    "n": 2
+   }
+  ],
+  "recentCommits": [
+   {
+    "d": "2026-10-06",
+    "s": "feat(glass)+test: 标题栏液态玻璃 —— 与左侧栏同色的两层结构 · 新增 TB1–TB6 判据"
+   },
+   {
+    "d": "2026-10-06",
+    "s": "feat(glass)+test: 标题栏液态玻璃 —— 与左侧栏同色的两层结构 · 新增 TB1–TB6 判据"
+   }
+  ]
+ },
+ "prs": {
+  "authored": 1,
+  "merged": 1,
+  "closedUnmerged": 0,
+  "additions": 822,
+  "deletions": 22,
+  "changedFiles": 16,
+  "labels": {},
+  "topPRs": [
+   {
+    "number": 145,
+    "title": "feat(glass)+test: 标题栏液态玻璃 —— 与左侧栏同色的两层结构 · 新增 TB1–TB6 判据",
+    "additions": 822,
+    "deletions": 22,
+    "changedFiles": 16,
+    "mergedAt": "2026-10-06T10:28:06Z",
+    "labels": []
+   }
+  ],
+  "list": [
+   {
+    "number": 145,
+    "title": "feat(glass)+test: 标题栏液态玻璃 —— 与左侧栏同色的两层结构 · 新增 TB1–TB6 判据",
+    "state": "MERGED",
+    "createdAt": "2026-10-06T01:34:48Z",
+    "mergedAt": "2026-10-06T10:28:06Z",
+    "additions": 822,
+    "deletions": 22,
+    "changedFiles": 16,
+    "labels": []
+   }
+  ],
+  "firstPR": "2026-10-06T01:34:48Z",
+  "lastPR": "2026-10-06T01:34:48Z"
+ },
+ "merges": {
+  "total": 0,
+  "recent": []
+ },
+ "reviews": 0,
+ "issues": 0,
+ "maintainer": false
+}

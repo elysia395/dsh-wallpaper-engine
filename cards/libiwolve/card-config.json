@@ -1,0 +1,93 @@
+{
+  "title": "libiwolve",
+  "subtitle": "libiwolve · 分级放映厅",
+  "technique": "分级放映厅",
+  "tagline": "4 贡献 · 4 次提交 · 3 个 PR",
+  "edition": "NO. 16 / 042",
+  "collection": "万星同行 · 10K ★",
+  "description": "仓库最早的内容分级（Everyone / PG13 / Mature）与类型过滤（PR #15、#20）。",
+  "assets": {
+    "model": "../_shared/card.glb",
+    "subject": "./assets/subject.webp",
+    "background": "./assets/background.jpg",
+    "text": "./assets/text.webp",
+    "lineart": "./assets/lineart.png",
+    "effects": "./assets/effects.webp"
+  },
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.28,
+    "backgroundDepth": -0.2,
+    "effectsScale": 1,
+    "effectsDepth": 0.5,
+    "foil": 0.65
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "back": {
+    "badge": "同行者",
+    "rank": "NO. 16 / 042",
+    "stats": [
+      [
+        "GitHub 贡献",
+        "4"
+      ],
+      [
+        "本地提交",
+        "4"
+      ],
+      [
+        "提交的 PR",
+        "3"
+      ],
+      [
+        "已合入",
+        "2"
+      ],
+      [
+        "开过 issue",
+        "1"
+      ],
+      [
+        "评审 PR",
+        "0"
+      ]
+    ],
+    "monthly": [
+      {
+        "m": "08",
+        "v": 4
+      }
+    ],
+    "areas": [
+      {
+        "k": "(root)",
+        "v": 4
+      },
+      {
+        "k": "src",
+        "v": 4
+      },
+      {
+        "k": "lib",
+        "v": 3
+      },
+      {
+        "k": "scripts",
+        "v": 2
+      }
+    ],
+    "span": "2026.08.20",
+    "topPr": {
+      "n": 15,
+      "t": "feat: 内容分级（Everyone / PG13 / …",
+      "ok": true
+    },
+    "mergesByMe": 0
+  }
+}
