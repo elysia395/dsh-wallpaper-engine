@@ -309,6 +309,9 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
       const rawBefore = await send(origin, warm.item.media);
       const range = await send(origin, warm.item.media, 'GET', { Range: 'bytes=1-5' });
 
+      // #532 S1-4：清单保护记录缺失（升级后首次启动、尚未 rescan）时 prune 保守不清；本用例
+      // 先记录空清单（= 没有清单条目需要保护），再验证基础 512 上限的 mtime-LRU 仍然成立。
+      await kit.warmImagePreviews([], () => {});
       // 真调用启动清扫使用的 mtime-LRU，目标为最旧一项，保证它实际被删。
       const old = new Date('2000-01-01T00:00:00Z');
       utimesSync(thumb, old, old);
@@ -317,7 +320,7 @@ check('面板：扩展页签有头像间隔滑块，量程取 schema 常量（�
       }
       kit.pruneImagePreviewCache();
       const evicted = !existsSync(thumb) && existsSync(source)
-        && readdirSync(kit.imageThumbDir()).length === kit.IMAGE_PREVIEW_CACHE_MAX;
+        && readdirSync(kit.imageThumbDir()).filter((n) => n.startsWith('ip_') && n.endsWith('.jpg')).length === kit.IMAGE_PREVIEW_CACHE_MAX;
       const spawnsBefore = inputs.length;
       const after = await send(origin, savedUrl); // 不重拉清单，重用淘汰前拿到的同一个 URL。
       const regenerated = after.status === 200 && after.body.equals(thumbnail)

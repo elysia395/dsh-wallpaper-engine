@@ -586,6 +586,12 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: var(--we-fs-caption, 11px); color: var(--we-ink-3, rgba(128, 128, 128, 0.72));
   }
+  /* 离屏骨架（虚拟滚动窗口外缓冲卡）：只画同尺寸底块、不挂 img src（不触发解码与显存），
+     滚进视口内核后重测再换成图片；与卡同尺寸 ⇒ 缓冲行占位不跳。 */
+  .we-qp__card-skeleton {
+    position: absolute; inset: 0;
+    background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.18));
+  }
   .we-qp__item {
     position: relative;
     display: flex; align-items: center; gap: 8px;
@@ -601,6 +607,10 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__item-thumb {
     flex: none; width: 40px; height: 24px; border-radius: 4px; overflow: hidden;
     background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.12));
+  }
+  /* 离屏行（虚拟滚动窗口外缓冲行）的缩略图底块：不挂 img src，只留同尺寸底色骨架。 */
+  .we-qp__item-thumb--skeleton {
+    background: var(--dsw-alias-bg-layer-1, rgba(128, 128, 128, 0.2));
   }
   .we-qp__item-title {
     flex: 1; min-width: 0; font-size: var(--we-fs-body, 12px); font-weight: 500;

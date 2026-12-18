@@ -38,7 +38,7 @@ import {
 import {
   APP_ID as DM_APP_ID, credentialsPath, readCredentials, writeCredentials,
   clearCredentials, credentialsStatus, markAuthResult, writeTokenCredentials, createDownloadManager, copyRecursive, extractQrBlock, normalizeQrText,
-  __aclTestSeam, __tokenWalkTestSeam,
+  __aclTestSeam, __tokenWalkTestSeam, __credTestSeam,
 } from '../lib/download-manager.js';
 import { createQrLogin } from '../lib/download-manager-qr.js';
 import { WORKSHOP_MAX_BYTES, isPreviewPrivateHost, proxyImage, registerWorkshopRoutes } from '../lib/routes/workshop.js';
@@ -1003,6 +1003,18 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   const realSetTimeout = globalThis.setTimeout;
   const realClearTimeout = globalThis.clearTimeout;
   const sleep = (ms) => new Promise((r) => { realSetTimeout(r, ms); });
+  /**
+   * A9 段只判并发闸的调度行为，不验证加密后端。
+   * 用假后端代替 DPAPI / PowerShell：Windows 上每次写/读凭据要同步起一次 PowerShell
+   *（本机约 2.8s），3 个任务串行起完需 ~10s，超过 `until` 的 5s 窗口，会让「maxConcurrent=3
+   * 该起 3 个」误判成没起到 3 个。结束时恢复真实后端。
+   */
+  const a9FakeBackend = {
+    protect: (plain, username) => (plain ? { enc: 'fake', data: 'ENC:' + plain, account: username } : null),
+    unprotect: (rec) => (rec && typeof rec.data === 'string' ? rec.data.replace(/^ENC:/, '') : ''),
+    forget: () => {},
+  };
+  __credTestSeam.setSecretBackend(a9FakeBackend);
   /** 轮询到条件成立（最多 ms 毫秒）；不成立返回 false，由调用方断言。 */
   const until = async (pred, ms = 5000) => {
     const t0 = Date.now();
@@ -1333,6 +1345,7 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       }
     });
   } finally {
+    __credTestSeam.setSecretBackend(null); // 恢复真实后端，避免影响后续 A10 / T1 / T2 判据
     if (prevA9Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevA9Data;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
     if (prevA9Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevA9Local;   // eslint-disable-line require-atomic-updates -- 顺序 await 的判据；env 无并发读写
     // 体检大树（1.5k 目录）不留给 tmp 目录：A9 的其它小目录维持原有行为，这棵单独清掉。

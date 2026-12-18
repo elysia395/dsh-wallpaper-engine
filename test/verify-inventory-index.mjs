@@ -24,11 +24,13 @@
  * Usage:  node test/verify-inventory-index.mjs
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { createInventoryBuilder, readIndexSceneSourceCount } from '../lib/inventory.js';
+import { mediaSizeOf } from '../lib/media/media-size.js';
 import { registerInventoryRoutes } from '../packages/media-bridge/lib/routes/inventory.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,16 +56,41 @@ const INDEX_FILE = join(CACHE, 'inventory-index.json');
 const readIndex = () => {
   try { return JSON.parse(readFileSync(INDEX_FILE, 'utf8')); } catch { return null; }
 };
-let probes = { exists: 0, stat: 0, statPaths: [] };
-const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [] }; };
+let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] };
+const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] }; };
+/** 下一次 mediaSizeOf 若命中该路径就返回 null（模拟瞬态探测失败）；用完即清。 */
+let mediaFailOnceAbs = null;
 
 const installDir = join(WE, 'wallpaper_engine');
+/** 最小可解析 MP4：ftyp + moov > trak > tkhd（宽高 16.16 定点，零矩阵）。空文件会让
+ *  mediaSizeOf 一直返回 null，按 v5「失败不落盘、下次重扫重试」的语义每次重扫都会重探，
+ *  旧用例「只有变了的条目才重算」就测不到 probe 复用 —— 所以给视频夹具一个真实可解析的头。 */
+function tinyMp4(width, height) {
+  const tkhd = Buffer.alloc(84);
+  tkhd.writeUInt32BE(84, 0);
+  tkhd.write('tkhd', 4, 'latin1');
+  tkhd.writeUInt32BE((width << 16) >>> 0, 84 - 8);
+  tkhd.writeUInt32BE((height << 16) >>> 0, 84 - 4);
+  const trak = Buffer.alloc(8 + 84);
+  trak.writeUInt32BE(8 + 84, 0);
+  trak.write('trak', 4, 'latin1');
+  tkhd.copy(trak, 8);
+  const moov = Buffer.alloc(8 + trak.length);
+  moov.writeUInt32BE(8 + trak.length, 0);
+  moov.write('moov', 4, 'latin1');
+  trak.copy(moov, 8);
+  const ftyp = Buffer.alloc(16);
+  ftyp.writeUInt32BE(16, 0);
+  ftyp.write('ftyp', 4, 'latin1');
+  ftyp.write('isom', 8, 'latin1');
+  return Buffer.concat([ftyp, moov]);
+}
 /** 一个 video 项目：主文件 + 预览图（video 类型没有 scene 分支，I/O 次数最好数）。 */
 function makeProject(id) {
   const dir = join(installDir, 'projects', 'defaultprojects', id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'project.json'), '{}');
-  writeFileSync(join(dir, 'a.mp4'), '');
+  writeFileSync(join(dir, 'a.mp4'), tinyMp4(640, 360));
   writeFileSync(join(dir, 'preview.jpg'), '');
   return {
     id, title: id, type: 'video', contentrating: 'Everyone', schemeColor: null,
@@ -116,7 +143,22 @@ function makeBuilder() {
       probes.stat += 1;
       probes.statPaths.push(String(p));
       if (!existsSync(p)) return null;
-      return { mtimeMs: dirMtime.has(p) ? dirMtime.get(p) : 1, size: SCENE_PKG_BYTES };
+      // scene.pkg 仍用桩体积（scenePkgBytes 判据需要固定值）；媒体文件用真实 stat——
+      // 尺寸/mtime 变化失效的判据靠它（否则覆盖文件后指纹永远不变，回归测不出来）。
+      if (String(p).endsWith('scene.pkg')) {
+        return { mtimeMs: dirMtime.has(p) ? dirMtime.get(p) : 1, size: SCENE_PKG_BYTES };
+      }
+      return statSync(p);
+    },
+    // 默认实现包一层计数：媒体尺寸探测是 #532 S3-3 要消除的逐项 I/O。
+    mediaSizeOf: async (abs, type, preStat) => {
+      probes.media += 1;
+      probes.mediaPaths.push(String(abs));
+      if (mediaFailOnceAbs && String(abs) === mediaFailOnceAbs) {
+        mediaFailOnceAbs = null;
+        return null;
+      }
+      return mediaSizeOf(abs, type, preStat);
     },
     extOf: (p) => String(p).split('.').pop().toLowerCase(),
     ensureUploadDir: () => UPLOADS,
@@ -150,7 +192,9 @@ resetIoCalls();
 const p1 = await buildFresh();
 check('冷启动返回两张壁纸', p1.wallpapers.length === 2,
   'ids=' + p1.wallpapers.map((w) => w.id).join(','));
-check('冷启动每条约 2 次存在性探测（media + preview）', probes.exists === 4, 'exists=' + probes.exists);
+check('冷启动每条约 1 次存在性探测（preview）+ 主文件 1 次 stat（同时取 size+mtime）',
+  probes.exists === 2 && probes.stat === 4 && probes.media === 2,
+  'exists=' + probes.exists + ' stat=' + probes.stat + ' media=' + probes.media);
 const idx1 = readIndex();
 check('磁盘索引已落盘（重启后不必再扫）', !!idx1, INDEX_FILE);
 check('索引存的是扫描原料（fileAbs + dirAbs 都在）',
@@ -168,6 +212,7 @@ resetIoCalls();
 const p2 = await buildFresh();
 check('签名命中 ⇒ 一次存在性探测都没有', probes.exists === 0, 'exists=' + probes.exists);
 check('签名命中 ⇒ 一次 stat 都没有（探测记忆直接复用）', probes.stat === 0, 'stat=' + probes.stat);
+check('S3-3：签名命中 ⇒ 不再逐项调用 mediaSizeOf（宽高来自 probe 缓存）', probes.media === 0, 'media=' + probes.media);
 check('载荷与冷启动逐字一致', JSON.stringify(p2) === JSON.stringify(p1));
 
 // ── ③ 库里新增一张 ─────────────────────────────────────────────────────────
@@ -177,8 +222,11 @@ sig = 'sig-2';
 resetIoCalls();
 const p3 = await buildFresh();
 check('新增条目进了载荷', p3.wallpapers.some((w) => w.id === 'gamma'));
-check('只探测新增的那一条（其余命中探测记忆）', probes.exists === 2, 'exists=' + probes.exists);
-check('重扫时逐条核对项目目录 mtime（每存活条目一次）', probes.stat === 3, 'stat=' + probes.stat);
+check('只探测新增的那一条（其余命中探测记忆：仅新增的 preview 走 exists）', probes.exists === 1, 'exists=' + probes.exists);
+check('重扫时逐条核对项目目录 mtime（每存活条目一次）+ 已探测条目核对媒体指纹',
+  probes.stat === 6, 'stat=' + probes.stat);
+check('S3-3：只有新增条目重算尺寸（其余复用 probe 的 media）', probes.media === 1
+  && probes.mediaPaths.every((p) => p.includes('gamma')), 'media=' + probes.media + ' paths=' + probes.mediaPaths.join(','));
 
 // ── ④ 只有一个项目目录变了（负对照） ───────────────────────────────────────
 section('④ 只有一个项目目录变了：只有那一条重探');
@@ -187,11 +235,13 @@ entries = [...entries, makeProject('delta')];
 sig = 'sig-3';
 resetIoCalls();
 await buildFresh();
-check('目录变了的 beta 与新增的 delta 被重探（2 条 × 2 次）', probes.exists === 4, 'exists=' + probes.exists);
+check('目录变了的 beta 与新增的 delta 被重探（各 1 次 preview exists）', probes.exists === 2, 'exists=' + probes.exists);
+check('重扫 stat = 目录 mtime × 4 + 媒体指纹（alpha/beta/gamma/delta 各 1）',
+  probes.stat === 8, 'stat=' + probes.stat);
 check('alpha / gamma 没有被重探（负对照：记忆按条目失效，不是整表作废）',
-  probes.statPaths.filter((p) => p.includes('alpha')).length === 1
-    && probes.statPaths.filter((p) => p.includes('gamma')).length === 1,
-  'stat=' + probes.stat);
+  probes.mediaPaths.every((p) => p.includes('beta') || p.includes('delta'))
+    && probes.media === 2,
+  'media=' + probes.media + ' paths=' + probes.mediaPaths.join(','));
 
 // ── ④b scene 条目：一次 stat 同时给 mtime 与 scenePkgBytes ──────────────────
 // 旧实现在 sceneFieldsFor 里另外发一次**同步** statSync 取体积，而同一个文件在上游
@@ -227,9 +277,10 @@ section('④b scene 条目：一次 stat 拿 mtime + scenePkgBytes');
     !!sc2 && sc2.scenePkgBytes === SCENE_PKG_BYTES, 'bytes=' + (sc2 && sc2.scenePkgBytes));
   check('B3 回归：快路径零 stat（体积直接来自记忆表 v[3]，不补一次 stat）',
     probes.stat === 0, 'stat=' + probes.stat);
+  check('S3-3：scene 条目快路径也不调用 mediaSizeOf', probes.media === 0, 'media=' + probes.media);
   const idxScene = readIndex();
-  check('B3：索引记忆表带 scenePkgBytes 列（每条 v 是 4 列）',
-    !!idxScene && Object.values(idxScene.probes || {}).every((p) => Array.isArray(p.v) && p.v.length === 4),
+  check('B3：索引记忆表带 scenePkgBytes 列（v5：5 列，[hasMedia,hasPreview,sceneMtime,scenePkgBytes,media]）',
+    !!idxScene && Object.values(idxScene.probes || {}).every((p) => Array.isArray(p.v) && p.v.length === 5),
     'v=' + JSON.stringify(Object.values(idxScene?.probes || {})[0]?.v ?? null));
 
   // ── B2 接线：readIndexSceneSourceCount 从同一份索引取“上次扫描的 scene 源数”────
@@ -252,12 +303,15 @@ writeFileSync(INDEX_FILE, '{ 这不是 JSON');
 resetIoCalls();
 const p5a = await buildFresh();
 check('坏索引不抛、照常返回全部 4 条', p5a.wallpapers.length === 4, 'ids=' + p5a.wallpapers.length);
-check('坏索引 ⇒ 退回冷启动（全部重探）', probes.exists === 8, 'exists=' + probes.exists);
+check('坏索引 ⇒ 退回冷启动（全部重探：preview exists=4、mediaSizeOf=4）',
+  probes.exists === 4 && probes.media === 4 && probes.stat === 8,
+  'exists=' + probes.exists + ' media=' + probes.media + ' stat=' + probes.stat);
 writeFileSync(INDEX_FILE, JSON.stringify({ v: 1, sig, builtAt: Date.now(), we: entries, probes: {} }));
 resetIoCalls();
 const p5b = await buildFresh();
-check('老版本索引被忽略（形状变了不能当命中的）', probes.exists === 8 && p5b.wallpapers.length === 4,
-  'exists=' + probes.exists);
+check('老版本索引被忽略（形状变了不能当命中的）',
+  probes.exists === 4 && probes.media === 4 && p5b.wallpapers.length === 4,
+  'exists=' + probes.exists + ' media=' + probes.media);
 // ── ⑤b §11 A3-F3：形状合法但**元素是垃圾**（`we: [null]`）───────────────────
 //    顶层形状检查（v / sig / Array.isArray(we) / probes）全过，旧实现于是把它当命中索引用，
 //    一路走到 `assembleInventory` 里的 `w.fileAbs` 并抛 TypeError；调用方 catch 成 500，
@@ -270,8 +324,8 @@ writeFileSync(INDEX_FILE, JSON.stringify(Object.assign({}, goodNow, { we: [null]
 resetIoCalls();
 const p5c = await buildFresh();
 check('A3-F3：we:[null] 的索引当"没有索引"（不抛、照常全扫）',
-  p5c.wallpapers.length === 4 && probes.exists === 8,
-  'wallpapers=' + p5c.wallpapers.length + ' exists=' + probes.exists);
+  p5c.wallpapers.length === 4 && probes.exists === 4 && probes.media === 4,
+  'wallpapers=' + p5c.wallpapers.length + ' exists=' + probes.exists + ' media=' + probes.media);
 const idx5c = readIndex();
 check('A3-F3：重扫后索引自愈（逐元素形状合法、不再含 null）',
   !!idx5c && Array.isArray(idx5c.we) && idx5c.we.length === 4
@@ -392,6 +446,219 @@ mutantMod.registerInventoryRoutes({ register(route) { mutantRoutes.push(route); 
 const mutantResp = await callInventory(mutantRoutes[0], { headers: { 'accept-encoding': 'gzip' } });
 check('G9：负对照 —— 去掉协商分支后 gzip 请求不再被压缩（判据有牙）',
   !mutantResp.headers['content-encoding'], 'enc=' + mutantResp.headers['content-encoding']);
+
+/** 最小 PNG 头：parseImageSize 只看签名 + IHDR 的宽高；pad 用来自如改变文件 size。 */
+function pngWithDims(width, height, pad = 0) {
+  const buf = Buffer.alloc(33 + pad);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
+  buf.writeUInt32BE(13, 8);
+  buf.write('IHDR', 12, 'latin1');
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+}
+function makeImageProject(id, width, height, pad = 0) {
+  const dir = join(installDir, 'projects', 'defaultprojects', id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'project.json'), '{}');
+  writeFileSync(join(dir, 'a.png'), pngWithDims(width, height, pad));
+  writeFileSync(join(dir, 'preview.jpg'), '');
+  return {
+    id, title: id, type: 'image', contentrating: 'Everyone', schemeColor: null,
+    fileAbs: join(dir, 'a.png'), previewAbs: join(dir, 'preview.jpg'), dirAbs: dir,
+  };
+}
+
+// ── ⑧ S3-3：媒体尺寸进 probe 缓存（快路径不逐项 mediaSizeOf；mtime/size 变化失效）──
+section('⑧ S3-3：媒体宽高缓存复用与失效');
+{
+  entries = [makeImageProject('img-a', 320, 180), makeImageProject('img-b', 640, 480)];
+  sig = 'sig-media-1';
+  rmSync(INDEX_FILE, { force: true });
+  resetIoCalls();
+  const builder = makeBuilder();
+  const first = await builder();
+  const a1 = first.wallpapers.find((w) => w.id === 'img-a');
+  const b1 = first.wallpapers.find((w) => w.id === 'img-b');
+  check('冷启动：图片宽高由 mediaSizeOf 读头得出', a1?.width === 320 && a1?.height === 180
+    && b1?.width === 640 && b1?.height === 480,
+  'a=' + (a1?.width + 'x' + a1?.height) + ' b=' + (b1?.width + 'x' + b1?.height));
+  check('冷启动：图片主文件走 stat 取指纹（exists 只数 preview），目录 mtime + 媒体各 1 次 stat',
+    probes.exists === 2 && probes.stat === 4 && probes.media === 2,
+    'exists=' + probes.exists + ' stat=' + probes.stat + ' media=' + probes.media);
+
+  resetIoCalls();
+  const second = await builder();
+  check('同一 builder 重复 buildInventory：TTL 命中，零探测、零 mediaSizeOf',
+    probes.exists === 0 && probes.stat === 0 && probes.media === 0
+      && JSON.stringify(second) === JSON.stringify(first),
+    'exists=' + probes.exists + ' stat=' + probes.stat + ' media=' + probes.media);
+
+  resetIoCalls();
+  const restarted = await buildFresh();
+  const a2 = restarted.wallpapers.find((w) => w.id === 'img-a');
+  const b2 = restarted.wallpapers.find((w) => w.id === 'img-b');
+  check('重启签名命中：宽高直接来自 probe 缓存，零 mediaSizeOf / 零 stat / 零 exists',
+    a2?.width === 320 && a2?.height === 180 && b2?.width === 640 && b2?.height === 480
+      && probes.media === 0 && probes.stat === 0 && probes.exists === 0,
+    'media=' + probes.media + ' stat=' + probes.stat + ' exists=' + probes.exists);
+
+  entries = [...entries, makeImageProject('img-c', 800, 600)];
+  sig = 'sig-media-2';
+  resetIoCalls();
+  const added = await buildFresh();
+  const c3 = added.wallpapers.find((w) => w.id === 'img-c');
+  check('新增图片：宽高正确', c3?.width === 800 && c3?.height === 600, 'c=' + c3?.width + 'x' + c3?.height);
+  check('新增只对新增条目调用 mediaSizeOf（已缓存的 img-a/img-b 不重读文件头）',
+    probes.media === 1 && probes.mediaPaths.every((p) => p.includes('img-c')),
+    'media=' + probes.media + ' paths=' + probes.mediaPaths.join(','));
+
+  // 原地覆盖 img-a：尺寸/内容变了，但测试桩里项目目录 mtime 不变（真实 FS 的覆盖也不更新目录 mtime）。
+  writeFileSync(join(installDir, 'projects', 'defaultprojects', 'img-a', 'a.png'), pngWithDims(1080, 1920, 64));
+  const idxBefore = readIndex();
+  const staleBuiltAt = Date.now() - 60_000;
+  writeFileSync(INDEX_FILE, JSON.stringify(Object.assign({}, idxBefore, { builtAt: staleBuiltAt })));
+  resetIoCalls();
+  const staleBuilder = makeBuilder();
+  const stale = await staleBuilder();
+  const aStale = stale.wallpapers.find((w) => w.id === 'img-a');
+  check('S3-3：签名相同 + 索引过期 ⇒ 本次先回旧的宽高（stale-while-revalidate）',
+    aStale?.width === 320 && aStale?.height === 180, 'stale=' + aStale?.width + 'x' + aStale?.height);
+
+  let indexUpdated = false;
+  for (let i = 0; i < 200; i++) {
+    await sleep(20);
+    const idxNow = readIndex();
+    if (idxNow && idxNow.builtAt !== staleBuiltAt) { indexUpdated = true; break; }
+  }
+  check('S3-3：过期索引在后台重扫后落盘（builtAt 更新）', indexUpdated);
+  check('S3-3：后台重扫只对尺寸变化的 img-a 重算宽高（img-b/img-c 复用缓存）',
+    probes.mediaPaths.filter((p) => p.includes('img-a')).length === 1
+      && !probes.mediaPaths.some((p) => p.includes('img-b') || p.includes('img-c')),
+    'media=' + probes.media + ' paths=' + probes.mediaPaths.join(','));
+
+  resetIoCalls();
+  const refreshed = await buildFresh();
+  const aNew = refreshed.wallpapers.find((w) => w.id === 'img-a');
+  check('S3-3：重扫后 img-a 的宽高更新为 1080x1920，且快路径零 mediaSizeOf',
+    aNew?.width === 1080 && aNew?.height === 1920 && probes.media === 0 && probes.stat === 0,
+    'new=' + aNew?.width + 'x' + aNew?.height + ' media=' + probes.media + ' stat=' + probes.stat);
+
+  // 同尺寸、只改 mtime：指纹的 mtime 半边也要能让缓存失效。
+  const imgBPath = join(installDir, 'projects', 'defaultprojects', 'img-b', 'a.png');
+  const imgBMtime = statSync(imgBPath).mtimeMs;
+  writeFileSync(imgBPath, pngWithDims(500, 700));
+  utimesSync(imgBPath, new Date(imgBMtime + 5000), new Date(imgBMtime + 5000));
+  sig = 'sig-media-3';
+  resetIoCalls();
+  const mtimeChanged = await buildFresh();
+  const b4 = mtimeChanged.wallpapers.find((w) => w.id === 'img-b');
+  check('S3-3：同尺寸文件仅 mtime 变化也失效并重算宽高（其余复用）',
+    b4?.width === 500 && b4?.height === 700
+      && probes.media === 1 && probes.mediaPaths.every((p) => p.includes('img-b')),
+    'b=' + (b4?.width + 'x' + b4?.height) + ' media=' + probes.media + ' paths=' + probes.mediaPaths.join(','));
+
+  entries = entries.filter((w) => w.id !== 'img-b');
+  sig = 'sig-media-4';
+  resetIoCalls();
+  const deleted = await buildFresh();
+  const idxDeleted = readIndex();
+  check('S3-3：删除后条目消失、存活图片无尺寸重算、旧 probe 被清掉',
+    !deleted.wallpapers.some((w) => w.id === 'img-b')
+      && probes.media === 0
+      && !!idxDeleted && !Object.keys(idxDeleted.probes || {}).some((k) => k.toLowerCase().includes('img-b')),
+    'media=' + probes.media + ' probes=' + Object.keys(idxDeleted?.probes || {}).length);
+}
+
+// ── ⑨ 探测失败不落盘：media=null，下次重扫同 stamp 也会重试并回填 ────────────
+section('⑨ S3-3：探测失败不缓存（null 尺寸可重试成功）');
+{
+  const failProj = makeImageProject('img-fail', 300, 200);
+  entries = [...entries, failProj];
+  sig = 'sig-media-fail-1';
+  mediaFailOnceAbs = failProj.fileAbs;
+  resetIoCalls();
+
+  const findProbe = (idx, id) => (Object.entries(idx?.probes || {})
+    .find(([k]) => k.toLowerCase().includes(id)) || [])[1];
+
+  const failed = await buildFresh();
+  const failedW = failed.wallpapers.find((w) => w.id === 'img-fail');
+  const failedProbe = findProbe(readIndex(), 'img-fail');
+  check('探测失败：本次宽高为 null，索引 probe 的 media 列存 null（不持久化带 stamp 的 null 宽高）',
+    failedW?.width === null && failedW?.height === null
+      && Array.isArray(failedProbe?.v) && failedProbe.v.length === 5 && failedProbe.v[4] === null
+      && probes.mediaPaths.filter((p) => p.includes('img-fail')).length === 1,
+    'w=' + (failedW?.width + 'x' + failedW?.height) + ' media=' + JSON.stringify(failedProbe?.v?.[4])
+      + ' calls=' + probes.mediaPaths.filter((p) => p.includes('img-fail')).length);
+
+  const staleBuiltAtFail = Date.now() - 60_000;
+  writeFileSync(INDEX_FILE, JSON.stringify(Object.assign({}, readIndex(), { builtAt: staleBuiltAtFail })));
+  resetIoCalls();
+  const staleFailBuilder = makeBuilder();
+  const staleFail = await staleFailBuilder();
+  check('探测失败：签名命中先回 null 宽高（不阻塞），后台重扫走同 stamp 的复用分支',
+    staleFail.wallpapers.find((w) => w.id === 'img-fail')?.width === null, 'first response null');
+
+  let retriedOk = false;
+  for (let i = 0; i < 200; i++) {
+    await sleep(20);
+    const idxNow = readIndex();
+    const p = findProbe(idxNow, 'img-fail');
+    if (idxNow && idxNow.builtAt !== staleBuiltAtFail && p?.v?.[4]?.width === 300) { retriedOk = true; break; }
+  }
+  check('探测失败：同 stamp 的下一次重扫重试 mediaSizeOf 成功，回填 300x200 + kind=image + stamp',
+    retriedOk && probes.mediaPaths.filter((p) => p.includes('img-fail')).length === 1,
+    'media=' + probes.mediaPaths.filter((p) => p.includes('img-fail')).length + ' probe=' + JSON.stringify(findProbe(readIndex(), 'img-fail')?.v?.[4]));
+
+  resetIoCalls();
+  const afterRetry = await buildFresh();
+  check('探测失败重试成功后：快路径零 mediaSizeOf / 零 stat 即给出 300x200',
+    afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.width === 300
+      && afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.height === 200
+      && probes.media === 0 && probes.stat === 0,
+    'width=' + afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.width + ' media=' + probes.media + ' stat=' + probes.stat);
+}
+
+// ── ⑩ 媒体类型纳入缓存键：project.json 原地改 type 且签名触发重扫时必须重读 ───
+section('⑩ S3-3：媒体类型纳入 probe 缓存键（image↔video 改 type 会重读）');
+{
+  const typeProj = makeImageProject('img-type', 111, 222);
+  entries = [...entries, typeProj];
+  sig = 'sig-media-type-1';
+  resetIoCalls();
+  const findTypeProbe = () => (Object.entries(readIndex()?.probes || {})
+    .find(([k]) => k.toLowerCase().includes('img-type')) || [])[1];
+  const asImage = await buildFresh();
+  const ti1 = asImage.wallpapers.find((w) => w.id === 'img-type');
+  check('type=image：宽高 111x222，probe 的 media 带 kind=image + stamp',
+    ti1?.width === 111 && ti1?.height === 222 && findTypeProbe()?.v?.[4]?.kind === 'image'
+      && typeof findTypeProbe()?.v?.[4]?.stamp === 'string',
+    'w=' + (ti1?.width + 'x' + ti1?.height) + ' media=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+
+  typeProj.type = 'video';
+  sig = 'sig-media-type-2';
+  resetIoCalls();
+  const asVideo = await buildFresh();
+  const ti2 = asVideo.wallpapers.find((w) => w.id === 'img-type');
+  check('原地把 type 改成 video（目录 mtime / 文件 stamp 都不变）：不复用 image 的旧宽高，重新探测（PNG 按 video 解析 → null）',
+    ti2 && ti2.width === null && ti2.height === null
+      && probes.mediaPaths.filter((p) => p.includes('img-type')).length === 1
+      && findTypeProbe()?.v?.[4] === null,
+    'w=' + (ti2?.width + 'x' + ti2?.height) + ' mediaCalls=' + probes.mediaPaths.filter((p) => p.includes('img-type')).length
+      + ' probe=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+
+  typeProj.type = 'image';
+  sig = 'sig-media-type-3';
+  resetIoCalls();
+  const back = await buildFresh();
+  const ti3 = back.wallpapers.find((w) => w.id === 'img-type');
+  check('改回 image：media=null 允许复用 probe，但重扫按 stamp 重新探测并恢复 111x222',
+    ti3?.width === 111 && ti3?.height === 222 && findTypeProbe()?.v?.[4]?.kind === 'image'
+      && probes.mediaPaths.filter((p) => p.includes('img-type')).length === 1,
+    'w=' + (ti3?.width + 'x' + ti3?.height) + ' mediaCalls=' + probes.mediaPaths.filter((p) => p.includes('img-type')).length
+      + ' probe=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+}
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────
 rmSync(ISO, { recursive: true, force: true });

@@ -16,6 +16,7 @@
  * Usage: node test/verify-upload-remove.mjs
  */
 import { existsSync, mkdirSync, readdirSync, rmSync, statfsSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { stat as fspStat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
@@ -353,6 +354,65 @@ const tmpLeftovers = (uploads) => readdirSync(uploads).filter((n) => n.endsWith(
     listed.some((x) => x.id === 'up-dir-103' && String(x.fileAbs).endsWith('clip.mp4')), ids);
   check('上传目录枚举给视频带真实字节数（库存据此按当前上限禁选）',
     listed.find((x) => x.id === 'up-dir-103').bytes === 64);
+}
+
+// ── ⑦ 上传工程主文件 stat 瞬态失败：ENOENT/ENOTDIR 照旧丢弃，其余保留但 bytes/mtimeMs 未知 ──
+{
+  const { uploads } = freshUploadDir();
+  const scan = createWallpaperScanKit({
+    WE_APPID: '431960',
+    pathExistsP: async (p) => existsSync(p),
+    isFileP: async (p) => { try { return statSync(p).isFile(); } catch { return false; } },
+    isDirectoryP: async (p) => { try { return statSync(p).isDirectory(); } catch { return false; } },
+    extOf,
+    schemeToCss: () => null,
+  });
+  const proj = (name, project, files) => {
+    const dir = join(uploads, name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'project.json'), JSON.stringify(project));
+    for (const [rel, bytes] of Object.entries(files || {})) writeFileSync(join(dir, rel), bytes);
+  };
+  proj('201', { type: 'video', file: 'clip.mp4' }, { 'clip.mp4': Buffer.alloc(64, 4) });
+  proj('202', { type: 'video', file: 'missing.mp4' });
+  const mainPath = join(uploads, '201', 'clip.mp4');
+  let failMain = true;
+  const flakyStat = async (p) => {
+    if (failMain && p === mainPath) {
+      const e = new Error('simulated sharing violation');
+      e.code = 'EBUSY';
+      throw e;
+    }
+    return fspStat(p);
+  };
+  const kit = createUploadDirKit({
+    defaultUploadDir: uploads,
+    resolveUploadDir: () => uploads,
+    ensureDir: () => {},
+    pathExistsP: async (p) => existsSync(p),
+    moveFileP: async () => true,
+    enqueueConfigWrite: (fn) => fn(),
+    readConfig: () => ({}),
+    writeConfig: () => {},
+    readProjectP: scan.readProjectP,
+    resolveSceneMainFileP: scan.resolveSceneMainFileP,
+    SCAN_CHUNK: 8,
+    previewCandidates: [],
+    statP: flakyStat,
+  });
+  const transient = await kit.enumerateUploadsP(uploads);
+  const t201 = transient.find((x) => x.id === 'up-dir-201');
+  check('主文件 stat 瞬态失败（EBUSY）：不丢条目，bytes/mtimeMs 留 null，文件路径不变',
+    !!t201 && t201.bytes === null && t201.mtimeMs === null && t201.fileAbs === mainPath,
+    JSON.stringify(t201 && { bytes: t201.bytes, mtimeMs: t201.mtimeMs, fileAbs: t201.fileAbs }));
+  check('主文件确实不存在（ENOENT）：仍丢弃条目（不误保留）',
+    !transient.some((x) => x.id === 'up-dir-202'), transient.map((x) => x.id).join(','));
+  failMain = false;
+  const recovered = await kit.enumerateUploadsP(uploads);
+  const r201 = recovered.find((x) => x.id === 'up-dir-201');
+  check('stat 恢复后同一条目重新带上真实 bytes 与 mtimeMs',
+    !!r201 && r201.bytes === 64 && Number.isFinite(r201.mtimeMs),
+    JSON.stringify(r201 && { bytes: r201.bytes, mtimeMs: r201.mtimeMs }));
 }
 
 console.log('\n' + (stats.failed === 0 ? '✅ ' : '❌ ') + 'verify-upload-remove: ' + stats.passed + ' passed, ' + stats.failed + ' failed');

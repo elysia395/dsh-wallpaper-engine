@@ -2626,20 +2626,50 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       if (!listeners.has(name)) listeners.set(name, []);
       listeners.get(name).push(cb);
     };
+    // #532 S3-1：可控时钟 + 定时器队列（仅在 opts.clock 时启用，旧断言行为不变）。
+    // 可控时钟用来快进时间，断言相关事件/动画结束后没有遗留尾随刷新（不能真等）。
+    const roObserved = [], roUnobserved = [];
+    let roDisconnected = 0, rafCount = 0, timerSeq = 0;
+    let now = 0;
+    const timers = new Map();
+    const clock = opts.clock ? {
+      now: () => now,
+      advance: (ms) => {
+        const target = now + Math.max(0, Number(ms) || 0);
+        for (let guard = 0; guard < 10000; guard += 1) {
+          let pick = 0, due = Infinity;
+          for (const [id, timer] of timers) if (timer.due <= target && timer.due < due) { due = timer.due; pick = id; }
+          if (!pick) break;
+          const timer = timers.get(pick);
+          timers.delete(pick);
+          now = Math.max(now, timer.due);
+          timer.cb();
+        }
+        now = target;
+      },
+    } : null;
     const win = {
       innerWidth: 1000, innerHeight: 1000,
       CSS: { supports: () => true },
-      ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+      ResizeObserver: class {
+        observe(target) { roObserved.push(target); }
+        unobserve(target) { roUnobserved.push(target); }
+        disconnect() { roDisconnected += 1; }
+      },
       MutationObserver: class { observe() {} disconnect() {} },
       // 桩里的 rAF 同步执行并返回 null：真浏览器的 id 是在回调之后才被赋值的，
       // 同步桩若返回 0/1 会把回调里清掉的 state.frame 又写成"有事在排队"，闸判据会被误挡。
-      requestAnimationFrame: (cb) => { if (typeof cb === 'function') cb(0); return null; },
+      requestAnimationFrame: (cb) => { rafCount += 1; if (typeof cb === 'function') cb(0); return null; },
       cancelAnimationFrame: () => {},
       // #485 v2：闸内那一轮走 requestIdleCallback → rAF，桩里都同步执行，便于断言"整轮跳过"。
       requestIdleCallback: (cb) => { if (typeof cb === 'function') cb(); return 1; },
       cancelIdleCallback: () => {},
       // 桩里定时器一律不执行：闸的兜底定时器不该在断言里偷偷再跑一轮。
-      setTimeout: () => 0, clearTimeout: () => {},
+      // opts.clock 时改成排队，由 clock.advance() 按到期时刻执行。
+      setTimeout: opts.clock
+        ? (cb, ms) => { const id = ++timerSeq; timers.set(id, { cb, due: now + Math.max(0, Number(ms) || 0) }); return id; }
+        : () => 0,
+      clearTimeout: opts.clock ? (id) => { timers.delete(id); } : () => {},
       addEventListener: addListener, removeEventListener: () => {},
       getComputedStyle: (target, pseudo) => (pseudo ? { content: 'normal' } : (opts.unsafeExtra ? { ...elStyle(), position: 'static' } : elStyle())),
     };
@@ -2690,10 +2720,12 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     };
     el.ownerDocument = doc;
     dialog.ownerDocument = doc;
-    const scope = new Proxy({
+    const scopeTarget = {
       document: doc,
       sanitizeExtraGlassSelectors: (v) => (typeof v === 'string' ? v : ''),
-    }, {
+    };
+    if (opts.clock) scopeTarget.performance = { now: () => now };
+    const scope = new Proxy(scopeTarget, {
       has: (t, k) => (k in t) || !(k in globalThis),
       get: (t, k) => (k in t ? t[k] : () => undefined),
       set: () => true,
@@ -2703,7 +2735,15 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     const selection = {};
     return {
       el, body, dialog, doc, status: mod.weGlassSurfaceStatus,
-      dispatch: (name) => { for (const cb of listeners.get(name) || []) cb(); },
+      clock, timers: () => timers.size,
+      rafCount: () => rafCount,
+      roObserved: () => roObserved.slice(), roUnobserved: () => roUnobserved.slice(),
+      roDisconnected: () => roDisconnected,
+      listenerCount: (name) => (listeners.get(name) || []).length,
+      dispatch: (name, target) => {
+        const event = { type: name, target: target === undefined ? el : target };
+        for (const cb of listeners.get(name) || []) cb(event);
+      },
       sync: (patch) => { Object.assign(selection, patch); mod.syncGlassSurfaces(selection); },
       dispose: mod.disposeGlassSurfaces,
     };
@@ -3025,6 +3065,410 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     check('negative control: 隐藏分支写回旧的"摘标记 + 拆根"会被㉚d 判红（判据不是恒真）',
       legacyGate !== SURF_SRC
       && legacyRun.el.getAttribute('data-we-surface-runtime') === null);
+  }
+
+  // ── ㉛ 玻璃动画/过渡事件：只做相关性过滤，交给 schedule() 的既有帧去重 ─────────
+  // 不再保留按事件到达时间的 500ms trailing。旧的 trailing 会在短动画 follow 停止后
+  // 再多刷一轮，并把窗口内新起的另一段动画吞到 500ms 后（错过逐帧跟随起手）。
+  // 这里钉：
+  //   a  四个事件走 scheduleAnimation，且源码中不再有时间窗合并/trailing timer 字段；
+  //   b  相关事件直接 state.schedule()，真实 start→end 生命周期结束后快进时间不多刷；
+  //   c  上一段事件后 100ms 新起的另一段动画仍立即 leading 并进入 moving follow；
+  //   d  相关性只认 enabled + marked + 非 native 的面及其祖先，加上装饰根子树；
+  //      无关子树 / disabled / policy-native / 面内普通后代刷新 0 次，面本身与祖先仍触发；
+  //   e  moving 逐帧 follow 仍走原 schedule()，followFrames<600 守卫保留；
+  //   f  observed 差异增删（main 既有逻辑回归）；隐藏 / dispose 清理；监听只挂一次。
+  console.log('\n㉛ 玻璃动画/过渡事件相关性过滤 / 生命周期 / observed 差异增删');
+  {
+    const animGlassSrc = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-surfaces.js'), 'utf8');
+    const ANIM_EVENTS = ['transitionrun', 'transitionend', 'animationstart', 'animationend'];
+    check('㉛a 四个事件走 scheduleAnimation，相关事件直连 state.schedule()，不再保留 500ms 合并字段',
+      ANIM_EVENTS.every((name) => animGlassSrc.includes(`"${name}"`))
+      && /listen\(win, event, state\.scheduleAnimation, \{ capture: true, passive: true \}\);/.test(animGlassSrc)
+      && /state\.scheduleAnimation = \(event\) => \{[\s\S]*?state\.schedule\(\);/.test(animGlassSrc)
+      && !/WE_ANIMATION_COALESCE_MS|animationTimer|lastAnimationScheduleAt/.test(animGlassSrc));
+    check('㉛b moving 逐帧 follow 仍直接走 state.schedule()，且 followFrames<600 守卫保留',
+      /if \(moving && state\.followFrames < 600\) \{\s*\n\s*state\.followFrames \+= 1;\s*\n\s*state\.schedule\(\);/.test(animGlassSrc));
+    check('㉛v 相关性过滤只认 marked 非 native 的实际输出面及其祖先，另保留 state.root 子树',
+      /function weAnimationEventRelevant\(state, target\) \{/.test(animGlassSrc)
+      && /if \(record\.marked !== true \|\| record\.mode === "native"\) continue;/.test(animGlassSrc)
+      && !/record\.enabled/.test(animGlassSrc.slice(animGlassSrc.indexOf('function weAnimationEventRelevant'), animGlassSrc.indexOf('function weSurfaceCandidates')))
+      && /for \(let el = record\.target; el; el = el\.parentElement\) if \(el === target\) return true;/.test(animGlassSrc)
+      && /if \(state\.root\) \{/.test(animGlassSrc)
+      && !animGlassSrc.includes('state.records.has(el)')
+      && /if \(!weAnimationEventRelevant\(state, event && event\.target\)\) return;/.test(animGlassSrc));
+
+    // 运行级 helper：建一个已 sync 好的实例，可控时钟从 0 开始。
+    const animApp = () => {
+      const app = runSurfaces(SURF_SRC, { clock: true });
+      app.sync({ extraGlassSelectors: '#plugin-card' });
+      return { app, base: app.rafCount() };
+    };
+
+    const runningAnim = () => [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+
+    // a. 相关事件一律 leading 直走 schedule；end 不留尾随，快进时间不多刷。
+    {
+      const { app, base } = animApp();
+      app.dispatch('animationstart');
+      check('㉛c 相关动画事件立即刷新一轮，不挂合并定时器',
+        app.rafCount() - base === 1 && app.timers() === 0,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+      app.dispatch('animationend');
+      check('㉛d 同一动画的 end 直接走 schedule（rAF 去重），不残留 500ms 尾随定时器',
+        app.rafCount() - base === 2 && app.timers() === 0,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+      app.clock.advance(2000);
+      check('㉛e 事件结束快进 2s 不再产生额外刷新',
+        app.rafCount() - base === 2 && app.timers() === 0,
+        '轮次=' + (app.rafCount() - base) + ' timers=' + app.timers());
+    }
+
+    // b. 真实生命周期：几帧 running follow → end 后收手；旧 500ms 实现在 end 后还会多刷一轮。
+    {
+      const life = runSurfaces(SURF_SRC, { clock: true });
+      life.el.getAnimations = () => [];
+      life.sync({ extraGlassSelectors: '#plugin-card' });
+      let calls = 0;
+      life.el.getAnimations = () => { calls += 1; return calls <= 6 ? runningAnim() : []; };
+      const base = life.rafCount();
+      life.dispatch('animationstart');
+      check('㉛f 有限动画 start 后逐帧 follow，动画结束的那帧收手（同步桩 4 帧）',
+        life.rafCount() - base === 4 && life.timers() === 0,
+        '轮次=' + (life.rafCount() - base) + ' timers=' + life.timers());
+      life.clock.advance(100);
+      const beforeEnd = life.rafCount();
+      life.dispatch('animationend');
+      check('㉛g 动画 end 立即收尾一轮且无 500ms 尾随定时器',
+        life.rafCount() - beforeEnd === 1 && life.timers() === 0,
+        '轮次=' + (life.rafCount() - beforeEnd) + ' timers=' + life.timers());
+      life.clock.advance(2000);
+      check('㉛h end 后快进 2s 不再多刷（旧 trailing 实现会在此多一轮）',
+        life.rafCount() - beforeEnd === 1 && life.timers() === 0,
+        '轮次=' + (life.rafCount() - beforeEnd) + ' timers=' + life.timers());
+    }
+
+    // c. 连续动画：上一段事件后 100ms 新起的另一段 start 必须立即 leading，不被旧窗口吞掉。
+    {
+      const seq = runSurfaces(SURF_SRC, { clock: true });
+      seq.el.getAnimations = () => [];
+      seq.sync({ extraGlassSelectors: '#plugin-card' });
+      let firstCalls = 0;
+      seq.el.getAnimations = () => { firstCalls += 1; return firstCalls === 1 ? runningAnim() : []; };
+      const base = seq.rafCount();
+      seq.dispatch('transitionrun');
+      check('㉛i 第一段动画起手后已结束 follow，且无定时器残留',
+        seq.rafCount() - base === 2 && seq.timers() === 0,
+        '轮次=' + (seq.rafCount() - base) + ' timers=' + seq.timers());
+      seq.clock.advance(100);
+      let secondCalls = 0;
+      seq.el.getAnimations = () => { secondCalls += 1; return secondCalls <= 6 ? runningAnim() : []; };
+      const beforeSecond = seq.rafCount();
+      seq.dispatch('transitionrun');
+      check('㉛j 100ms 后另一段动画 start 仍立即 leading 并进入 moving follow（旧 500ms 实现会推迟到窗口后）',
+        seq.rafCount() - beforeSecond === 4 && seq.timers() === 0,
+        '轮次=' + (seq.rafCount() - beforeSecond) + ' timers=' + seq.timers());
+      seq.clock.advance(2000);
+      check('㉛k 第二段 follow 收手后无定时器/刷新残留',
+        seq.timers() === 0, 'timers=' + seq.timers());
+    }
+
+    // d. 相关性：无关子树 / 空态 / 面本身 / 面内普通后代 / 已禁用 / policy-native / 祖先 / root 子树。
+    {
+
+      // 无关子树上的四类事件：故意相隔 700ms（>500ms 窗口）⇒ 旧逻辑/无过滤时每事件都会刷新一轮。
+      const unrelatedApp = animApp();
+      const unrelatedRoot = { nodeType: 1, parentElement: null };
+      const unrelatedChild = { nodeType: 1, parentElement: unrelatedRoot };
+      for (let i = 0; i < ANIM_EVENTS.length; i += 1) {
+        if (i > 0) unrelatedApp.app.clock.advance(700);
+        unrelatedApp.app.dispatch(ANIM_EVENTS[i], i % 2 ? unrelatedChild : unrelatedRoot);
+      }
+      unrelatedApp.app.clock.advance(1000);
+      check('㉛w 无关子树上的四类动画事件（孤立且相隔 >500ms）刷新 0 次、无定时器（空闲不再被无关动画拉起）',
+        unrelatedApp.app.rafCount() - unrelatedApp.base === 0 && unrelatedApp.app.timers() === 0,
+        '轮次=' + (unrelatedApp.app.rafCount() - unrelatedApp.base) + ' timers=' + unrelatedApp.app.timers());
+
+      // 空态：首轮前没有任何面（records 空）且无装饰根 ⇒ 事件直接跳过；但初始化与首次 sync 不能坏。
+      const emptyApp = runSurfaces(SURF_SRC, { clock: true });
+      const originalQuery = emptyApp.doc.querySelector;
+      const originalQueryAll = emptyApp.doc.querySelectorAll;
+      emptyApp.doc.querySelector = () => null;
+      emptyApp.doc.querySelectorAll = () => [];
+      emptyApp.sync({});
+      const emptyBase = emptyApp.rafCount();
+      emptyApp.dispatch('animationstart', emptyApp.el);
+      check('㉛x 面集合为空（records 空且无 root）时动画事件跳过，初始化与 status() 不炸',
+        emptyApp.rafCount() - emptyBase === 0 && emptyApp.timers() === 0 && emptyApp.status().length === 0,
+        '轮次=' + (emptyApp.rafCount() - emptyBase) + ' status=' + emptyApp.status().length);
+      emptyApp.doc.querySelector = originalQuery;
+      emptyApp.doc.querySelectorAll = originalQueryAll;
+      emptyApp.sync({ extraGlassSelectors: '#plugin-card' });
+      const firstSyncBase = emptyApp.rafCount();
+      emptyApp.dispatch('animationstart', emptyApp.el);
+      check('㉛x2 候选恢复后的首次 sync 正常建立面，相关事件立即一轮刷新',
+        emptyApp.status().some((x) => x && x.id === 'extra') && emptyApp.rafCount() - firstSyncBase === 1,
+        'status=' + JSON.stringify(emptyApp.status()) + ' 轮次=' + (emptyApp.rafCount() - firstSyncBase));
+
+      // 面本身仍触发；面内普通后代不再触发（不能只凭祖先链命中 records）。
+      const selfApp = animApp();
+      selfApp.app.dispatch('animationstart', selfApp.app.el);
+      check('㉛y 正在输出的面本身的事件仍触发（即时一轮）',
+        selfApp.app.rafCount() - selfApp.base === 1, '轮次=' + (selfApp.app.rafCount() - selfApp.base));
+      const descApp = animApp();
+      const desc = { nodeType: 1, parentElement: descApp.app.el };
+      descApp.app.dispatch('transitionrun', desc);
+      check('㉛y2 面内普通后代动画不再刷新（旧实现会经 records.has(el) 误触发）',
+        descApp.app.rafCount() - descApp.base === 0 && descApp.app.timers() === 0,
+        '轮次=' + (descApp.app.rafCount() - descApp.base) + ' timers=' + descApp.app.timers());
+
+      // policy-native 候选：records 里仍有该 target，但已经摘标记 / mode=native ⇒ 忽略。
+      const nativeApp = animApp();
+      nativeApp.app.sync({ glassSurfacePolicy: { extra: 'native' } });
+      const nativeBase = nativeApp.app.rafCount();
+      nativeApp.app.dispatch('animationstart', nativeApp.app.el);
+      check('㉛y3 已退回 native（policy-native、marked=false）的候选面动画忽略',
+        nativeApp.app.status().some((x) => x && x.id === 'extra' && x.mode === 'native')
+        && nativeApp.app.rafCount() - nativeBase === 0 && nativeApp.app.timers() === 0,
+        'status=' + JSON.stringify(nativeApp.app.status()) + ' 轮次=' + (nativeApp.app.rafCount() - nativeBase));
+
+      // 真正 disabled 的候选（左栏未启用）：records 里存在但 enabled=false ⇒ 动画 0 刷新。
+      const disabledSidebarApp = (src) => {
+        const app = runSurfaces(src, { clock: true });
+        const oq = app.doc.querySelector, oqa = app.doc.querySelectorAll;
+        const left = {
+          nodeType: 1, isConnected: true, ownerDocument: app.doc, parentElement: null,
+          getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {}, hasAttribute: () => false,
+          closest: () => null, matches: () => false, querySelector: () => null, querySelectorAll: () => [],
+          getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+          getAnimations: () => [],
+        };
+        app.doc.querySelector = (sel) => sel === 'div:has(> [data-slot="sidebar"])' ? left : oq(sel);
+        app.doc.querySelectorAll = (sel) => sel === 'div:has(> [data-slot="sidebar"])' ? [left] : oqa(sel);
+        app.sync({ leftSidebarGlass: false });
+        return { app, left };
+      };
+      const disabledCase = disabledSidebarApp(SURF_SRC);
+      const disabledBase = disabledCase.app.rafCount();
+      disabledCase.app.dispatch('animationstart', disabledCase.left);
+      check('㉛y4 已禁用候选面（enabled=false，records 仍存在）的动画不触发刷新',
+        disabledCase.app.status().some((x) => x && x.id === 'left-sidebar' && x.mode === 'native')
+        && disabledCase.app.rafCount() - disabledBase === 0 && disabledCase.app.timers() === 0,
+        'status=' + JSON.stringify(disabledCase.app.status()) + ' 轮次=' + (disabledCase.app.rafCount() - disabledBase));
+
+      // 面祖先（frame / 侧栏 grid 过渡）：target 是 record target 的祖先 ⇒ 仍立即一轮并进入 moving 跟随。
+      const frameApp = animApp();
+      frameApp.app.el.parentElement = frameApp.app.body;
+      frameApp.app.sync({ extraGlassSelectors: '#plugin-card' });
+      let frameAnimCalls = 0;
+      const frameRunning = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+      frameApp.app.el.getAnimations = () => { frameAnimCalls += 1; return frameAnimCalls <= 6 ? frameRunning : []; };
+      const frameBase = frameApp.app.rafCount();
+      frameApp.app.dispatch('transitionrun', frameApp.app.body);
+      check('㉛z 面祖先（frame / 侧栏 grid 过渡）的事件仍立即一轮并进入 moving 逐帧跟随',
+        frameApp.app.rafCount() - frameBase === 4 && frameApp.app.timers() === 0,
+        '轮次=' + (frameApp.app.rafCount() - frameBase) + ' timers=' + frameApp.app.timers());
+
+      // state.root 及其子树（plate）保留：用真正会生成 root+plate 的左栏 root 模式验证。
+      const rootApp = runSurfaces(SURF_SRC, { clock: true });
+      const makeNode = (tag) => {
+        const attrs = new Map();
+        const node = {
+          nodeType: 1, tagName: tag, isConnected: true, parentElement: null, children: [], style: {},
+          getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+          setAttribute: (k, v) => { attrs.set(k, String(v)); },
+          removeAttribute: (k) => { attrs.delete(k); },
+          hasAttribute: (k) => attrs.has(k),
+          closest: () => null, matches: () => false,
+          querySelector: () => null, querySelectorAll: () => [],
+          getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, x: 0, y: 0, toJSON() { return this; } }),
+          getAnimations: () => [],
+          appendChild(child) { child.parentElement = node; node.children.push(child); return child; },
+          remove() {
+            if (node.parentElement && Array.isArray(node.parentElement.children)) {
+              const i = node.parentElement.children.indexOf(node);
+              if (i >= 0) node.parentElement.children.splice(i, 1);
+              node.parentElement = null;
+            }
+          },
+          contains(other) { for (let n = other; n; n = n.parentElement) if (n === node) return true; return false; },
+        };
+        return node;
+      };
+      rootApp.doc.createElement = (tag) => makeNode(tag);
+      rootApp.body.children = [];
+      rootApp.body.appendChild = (child) => { child.parentElement = rootApp.body; rootApp.body.children.push(child); return child; };
+      const rq = rootApp.doc.querySelector, rqa = rootApp.doc.querySelectorAll;
+      rootApp.doc.querySelector = (sel) => sel === 'div:has(> [data-slot="sidebar"])' ? rootApp.el : rq(sel);
+      rootApp.doc.querySelectorAll = (sel) => sel === 'div:has(> [data-slot="sidebar"])' ? [rootApp.el] : rqa(sel);
+      // 先以 disabled 建出 record（record.enabled=false 只在建时拷贝、之后不随 entry 回写），
+      // 再启用同一 target：相关性必须看当前 marked，而不是陈旧的 record.enabled。
+      rootApp.sync({ leftSidebarGlass: false });
+      const offBase = rootApp.rafCount();
+      rootApp.dispatch('animationstart', rootApp.el);
+      check('㉛z1 同一 left target 处于 disabled 时动画不刷新',
+        rootApp.status().some((x) => x && x.id === 'left-sidebar' && x.mode === 'native')
+        && rootApp.rafCount() - offBase === 0 && rootApp.timers() === 0,
+        'status=' + JSON.stringify(rootApp.status()) + ' 轮次=' + (rootApp.rafCount() - offBase)
+        + ' timers=' + rootApp.timers());
+      rootApp.sync({ leftSidebarGlass: true });
+      const rootNode = rootApp.body.children.find((n) => n.getAttribute('data-we-surface-root') === 'v1');
+      const plate = rootNode && rootNode.children[0];
+      const rootBase = rootApp.rafCount();
+      if (plate) rootApp.dispatch('animationstart', plate);
+      check('㉛z2 disabled→enabled 复用同一 record 后仍按 marked 正确激活，装饰根 subtree（plate）动画触发刷新',
+        !!plate && rootApp.status().some((x) => x && x.id === 'left-sidebar' && x.mode === 'root')
+        && rootApp.rafCount() - rootBase === 1 && rootApp.timers() === 0,
+        'plate=' + !!plate + ' status=' + JSON.stringify(rootApp.status())
+        + ' 轮次=' + (rootApp.rafCount() - rootBase) + ' timers=' + rootApp.timers());
+
+      // 负对照：去掉相关性判断后，同一无关子树的四类孤立事件会逐事件刷新 ⇒ ㉛w 有牙。
+      const noRelevanceSrc = SURF_SRC.replace('      if (!weAnimationEventRelevant(state, event && event.target)) return;\n', '');
+      const unguarded = runSurfaces(noRelevanceSrc, { clock: true });
+      unguarded.sync({ extraGlassSelectors: '#plugin-card' });
+      const unguardedBase = unguarded.rafCount();
+      for (let i = 0; i < ANIM_EVENTS.length; i += 1) {
+        if (i > 0) unguarded.clock.advance(700);
+        unguarded.dispatch(ANIM_EVENTS[i], i % 2 ? unrelatedChild : unrelatedRoot);
+      }
+      check('negative control: 去掉相关性过滤后无关子树事件会刷新 ⇒ ㉛w 判据不是恒真',
+        noRelevanceSrc !== SURF_SRC && unguarded.rafCount() - unguardedBase > 0,
+        '轮次=' + (unguarded.rafCount() - unguardedBase));
+
+      // 负对照 2：换回旧的“祖先链命中 records”相关性（含 disabled、含面内后代），
+      //          面内后代与 disabled 两个新判据都必须变红，证明它们能抓住旧缺陷。
+      const legacyRelevantFn = [
+        'function weAnimationEventRelevant(state, target) {',
+        '  if (!target) return false;',
+        '  for (let el = target; el; el = el.parentElement) {',
+        '    if (state.records.has(el) || el === state.root) return true;',
+        '  }',
+        '  for (const surface of state.records.keys()) {',
+        '    for (let el = surface.parentElement; el; el = el.parentElement) if (el === target) return true;',
+        '  }',
+        '  return false;',
+        '}',
+      ].join('\n');
+      const legacyRelevanceSrc = animGlassSrc.replace(
+        /function weAnimationEventRelevant\(state, target\) \{[\s\S]*?\n\}/,
+        legacyRelevantFn,
+      );
+      const legacyDesc = runSurfaces(legacyRelevanceSrc, { clock: true });
+      legacyDesc.sync({ extraGlassSelectors: '#plugin-card' });
+      const legacyDescBase = legacyDesc.rafCount();
+      legacyDesc.dispatch('transitionrun', { nodeType: 1, parentElement: legacyDesc.el });
+      const legacyDisabled = disabledSidebarApp(legacyRelevanceSrc);
+      const legacyDisabledBase = legacyDisabled.app.rafCount();
+      legacyDisabled.app.dispatch('animationstart', legacyDisabled.left);
+      check('negative control: 旧相关性会误触发面内后代与 disabled 候选 ⇒ ㉛y2/y4 判据不是恒真',
+        legacyRelevanceSrc !== animGlassSrc
+        && legacyDesc.rafCount() - legacyDescBase > 0
+        && legacyDisabled.app.rafCount() - legacyDisabledBase > 0,
+        '后代轮次=' + (legacyDesc.rafCount() - legacyDescBase)
+        + ' disabled轮次=' + (legacyDisabled.app.rafCount() - legacyDisabledBase));
+    }
+
+    // e. moving 逐帧 follow 仍走原 schedule()：动画 running 期间每轮 refresh 续下一帧。
+    {
+      const follow = runSurfaces(SURF_SRC, { clock: true });
+      follow.el.getAnimations = () => [];
+      follow.sync({ extraGlassSelectors: '#plugin-card' });
+      let animCalls = 0;
+      const running = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+      follow.el.getAnimations = () => { animCalls += 1; return animCalls <= 6 ? running : []; };
+      const base = follow.rafCount();
+      follow.dispatch('animationstart');
+      check('㉛k2 moving 动画起手后逐帧 follow 走原 schedule()（同步桩内连跑 4 帧）',
+        follow.rafCount() - base === 4 && follow.timers() === 0,
+        '轮次=' + (follow.rafCount() - base) + ' timers=' + follow.timers());
+      follow.clock.advance(2000);
+      check('㉛l2 动画停止后 follow 立即收手，无残留定时器/刷新',
+        follow.rafCount() - base === 4 && follow.timers() === 0,
+        '轮次=' + (follow.rafCount() - base));
+      // 负对照：若 follow 被误接到事件筛入口（不带 event.target 会被过滤）⇒ follow 断供，不是 4 帧。
+      const mergedFollow = SURF_SRC.replace(
+        '    state.followFrames += 1;\n    state.schedule();',
+        '    state.followFrames += 1;\n    state.scheduleAnimation();',
+      );
+      const badFollow = runSurfaces(mergedFollow, { clock: true });
+      badFollow.el.getAnimations = () => [];
+      badFollow.sync({ extraGlassSelectors: '#plugin-card' });
+      let badCalls = 0;
+      badFollow.el.getAnimations = () => { badCalls += 1; return badCalls <= 6 ? running : []; };
+      const badBase = badFollow.rafCount();
+      badFollow.dispatch('animationstart');
+      check('negative control: follow 误接事件筛入口会被㉛k2 判红（判据不是恒真）',
+        mergedFollow !== SURF_SRC && badFollow.rafCount() - badBase !== 4,
+        '轮次=' + (badFollow.rafCount() - badBase));
+    }
+
+    // f. observed 只做差异增删：同一集合不重 observe；祖先链变长/变短只补 observe/unobserve 差异项。
+    {
+      const obs = runSurfaces(SURF_SRC, { clock: true });
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      const firstObserved = obs.roObserved();
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛m 候选集合不变时不重新 observe（observed 无差异不碰 ResizeObserver）',
+        obs.roObserved().length === firstObserved.length && obs.roUnobserved().length === 0,
+        'observed=' + obs.roObserved().length + ' unobserve=' + obs.roUnobserved().length);
+      obs.el.parentElement = obs.body;
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛n 祖先链新增 body ⇒ 只为新增项补 observe（el 不重 observe）',
+        obs.roObserved().includes(obs.body)
+        && obs.roObserved().filter((x) => x === obs.el).length === 1
+        && obs.roUnobserved().length === 0,
+        'observe=' + obs.roObserved().length + ' unobserve=' + obs.roUnobserved().length);
+      obs.el.parentElement = null;
+      obs.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛o 祖先链移除 body ⇒ 只为被移除项 unobserve（保留项不重装）',
+        obs.roUnobserved().includes(obs.body) && obs.roUnobserved().length === 1,
+        'unobserve=' + obs.roUnobserved().length);
+    }
+
+    // g. 隐藏 / dispose 清理：相关 run/end 不留尾随 timer；隐藏后、dispose 后事件不再刷新。
+    {
+      const hideApp = animApp();
+      hideApp.app.dispatch('animationstart');
+      hideApp.app.dispatch('animationend');
+      const before = hideApp.app.rafCount() - hideApp.base;
+      check('㉛p 隐藏前 run/end 已直接处理完毕且无尾随定时器', hideApp.app.timers() === 0 && before === 2,
+        'timers=' + hideApp.app.timers() + ' 轮次=' + before);
+      hideApp.app.doc.hidden = true;
+      hideApp.app.dispatch('visibilitychange');
+      check('㉛q 隐藏后无定时器且不再安排刷新',
+        hideApp.app.timers() === 0 && hideApp.app.rafCount() - hideApp.base === before,
+        'timers=' + hideApp.app.timers());
+      hideApp.app.dispatch('animationstart', hideApp.app.el);
+      hideApp.app.clock.advance(2000);
+      check('㉛r 隐藏后收到动画事件 + 快进 2s 都不产生刷新', hideApp.app.rafCount() - hideApp.base === before,
+        '轮次=' + (hideApp.app.rafCount() - hideApp.base));
+
+      const disposed = animApp();
+      disposed.app.dispatch('animationstart');
+      disposed.app.dispatch('animationend');
+      const disposedBefore = disposed.app.rafCount() - disposed.base;
+      disposed.app.dispose();
+      check('㉛s dispose 断开观察者且无待执行定时器',
+        disposed.app.timers() === 0 && disposed.app.roDisconnected() >= 1,
+        'timers=' + disposed.app.timers() + ' roDisconnected=' + disposed.app.roDisconnected());
+      disposed.app.clock.advance(2000);
+      disposed.app.dispatch('animationstart', disposed.app.el);
+      check('㉛t dispose 后快进 + 再收到动画事件都不再刷新（state 已作废）',
+        disposed.app.rafCount() - disposed.base === disposedBefore,
+        '轮次=' + (disposed.app.rafCount() - disposed.base));
+    }
+
+    // h. 监听只注册一次（state 建立时），不随 sync / 选择器变化重复挂载。
+    {
+      const once = runSurfaces(SURF_SRC, { clock: true });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      once.sync({ extraGlassSelectors: '#plugin-card' });
+      check('㉛u 动画事件监听只注册一次（多次 sync/选择器更新不重复挂载）',
+        ANIM_EVENTS.every((name) => once.listenerCount(name) === 1),
+        ANIM_EVENTS.map((name) => name + '=' + once.listenerCount(name)).join(' '));
+    }
+
   }
 
   // ── ㉗ HoverCard 玻璃只认唯一的直接子 div ───────────────────────────────────

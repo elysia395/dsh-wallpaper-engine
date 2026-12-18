@@ -48,6 +48,10 @@ const WE_VISIBLE_GATE_MS = 1500;
 // 闸内那一轮的延迟上限：requestIdleCallback 拿不到空闲就按这个超时兜底，
 // 再由窗口结束时的定时器（WE_VISIBLE_GATE_MS）补最后一个保险。
 const WE_VISIBLE_IDLE_MS = 500;
+// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）只做
+// 相关性过滤，然后直接交给 state.schedule()（其 frame / timer 已去重）。不要按事件到达
+// 时间做秒级 trailing：短动画自己的 end 会在 follow 停止后再多刷一轮；而 500ms 内新起的
+// 另一段动画会被吞进尾随，错过逐帧跟随的起手。相关事件一律 leading，moving 后续帧仍走 follow。
 // 无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
 // 生效：resolver 判这块面无法安全玻璃化（退回原生）时，给它一个本插件自己的稳定
 // 锚点，CSS 侧据此补实底 —— 否则这类面是「半透明且没有霜」，背后内容直接透上来。
@@ -225,6 +229,29 @@ function weSurfaceRightFront(open) {
   if (fullscreen.length === 1) return fullscreen[0];
   if (!fullscreen.length && open.length === 1) return open[0];
   return null;
+}
+
+/**
+ * 动画 / 过渡事件是否与**正在生效的玻璃输出**相关（以事件 target 为锚）。
+ * 只认 record.marked === true 且当前 mode 非 native 的面（真正打出了玻璃标记；refresh 会
+ * 在 disabled / native 时摘标记，因此天然只包含当前 enabled 的面；不要读 record.enabled：
+ * 它只在建 record 时从 entry 拷一次，后续 enabled 变化没有回写）及其祖先（含面本身）；
+ * 已禁用 / 全 native 候选面忽略。
+ * 普通面内后代动画不因祖先链命中 records 就触发刷新 —— 后代的 opacity / 脉冲等
+ * 不改变面的矩形，也不在面的 getAnimations 祖先链上，刷新它只会白跑一轮。
+ * 装饰根（state.root）及其子树（plate）仍需刷新；侧栏开合时宿主在 frame（面的祖先）
+ * 上过渡 grid 列宽 ⇒ 命中祖先关系，下一帧进入 moving 逐帧跟随。
+ */
+function weAnimationEventRelevant(state, target) {
+  if (!target) return false;
+  if (state.root) {
+    for (let el = target; el; el = el.parentElement) if (el === state.root) return true;
+  }
+  for (const record of state.records.values()) {
+    if (record.marked !== true || record.mode === "native") continue;
+    for (let el = record.target; el; el = el.parentElement) if (el === target) return true;
+  }
+  return false;
 }
 
 function weSurfaceCandidates(state) {
@@ -652,6 +679,14 @@ function syncGlassSurfacesCore(selection) {
       }
       state.frame = win.requestAnimationFrame(() => { state.frame = null; weSurfaceRefresh(state); });
     };
+    // 动画 / 过渡事件入口：只按相关性过滤（见 weAnimationEventRelevant），相关就直接走
+    // state.schedule()，由已有 frame / timer 去重；不做时间窗 trailing（见文件头常量注释）。
+    // 无关宿主元素（hover / 淡入 / 脉冲）以及已禁用 / native 候选面上的动画全部忽略。
+    state.scheduleAnimation = (event) => {
+      if (state !== weSurfaceRuntime || state.doc.hidden) return;
+      if (!weAnimationEventRelevant(state, event && event.target)) return;
+      state.schedule();
+    };
     // 只有**真的改了几何/结构**的入口才记脏（resize / 滚动 / 观察者 / mutation）。
     // 动画起落只是"可能要跟帧"的信号，不记脏 —— 否则回到可见后页面里随便一个 CSS 过渡
     // 起落都会把闸内那一轮从"跳过"变成一次 0.6–0.8s 的全文档布局（实测就是这么回退的）。
@@ -722,7 +757,7 @@ function syncGlassSurfacesCore(selection) {
       }, 150);
     }, { capture: true, passive: true });
     for (const event of ["transitionrun", "transitionend", "animationstart", "animationend"])
-      listen(win, event, state.schedule, { capture: true, passive: true });
+      listen(win, event, state.scheduleAnimation, { capture: true, passive: true });
     listen(document, "visibilitychange", () => {
       if (document.hidden) {
         if (state.frame !== null) win.cancelAnimationFrame(state.frame);

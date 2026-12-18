@@ -3123,6 +3123,43 @@ setTimeout(async () => {
     rotCheck('负对照：搜索收敛判据两侧都真（清空后 Video A 回到窗外）',
       collectCards(tree).length === 30 && !JSON.stringify(collectCards(tree)).includes('Video A'));
 
+    // ── #532 S1-2：侧栏库未测量首帧 ≤ 30 张卡（不再全量）+ 下占位撑出滚动条（尾部可达）──
+    // 本台 React 的 useEffect 是空实现 ⇒ qpVirtWindow 停在"未测量首窗"：库里 33 张可播，
+    // 修复前全量挂 33 张卡且无 spacer；修复后只画 QP_VP_FIRST=30 张 + 底部占位。
+    {
+      const collectByToken = (root, token) => {
+        const out = [];
+        (function walk(node) {
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (!node || typeof node !== 'object') return;
+          const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+          if (cls.split(/\s+/).includes(token)) out.push(node);
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        return out;
+      };
+      const renderSideWallpaper = () => {
+        localStorage.setItem('dsh-wallpaper-engine:qp-tab', 'wallpaper');
+        localStorage.removeItem('dsh-wallpaper-engine:qp-wallpaper-subtab');
+        localStorage.setItem('dsh-wallpaper-engine:qp-view', 'cards');
+        const si = registrations.findIndex((r) => r.key === 'sidebar.right.pane.tab');
+        assert.ok(si >= 0 && si < pickerRenders.length, '装置自检：侧栏注册必须在（S1-2 判据不得空转）');
+        return pickerRenders[si]();
+      };
+      const sideTree = renderSideWallpaper();
+      const sideCards = collectByToken(sideTree, 'we-qp__card');
+      const sideSpacers = collectByToken(sideTree, 'we-qp__vspacer');
+      const sideText = JSON.stringify(sideTree);
+      const firstWindowShape = (cardCount, spacerCount, tailShown) =>
+        cardCount > 0 && cardCount <= 30 && spacerCount >= 1 && !tailShown;
+      rotCheck('S1-2：侧栏库未测量首帧 .we-qp__card ≤ 30（1000 张库不再全量挂 DOM）',
+        firstWindowShape(sideCards.length, sideSpacers.length, sideText.includes('Video A')));
+      rotCheck('S1-2：首窗尾部靠下占位撑出滚动条（尾部条目未被砍掉）',
+        sideSpacers.length >= 1 && sideSpacers.some((sp) => Number.parseFloat(sp.props.style && sp.props.style.height) > 0));
+      rotCheck('S1-2 负对照：旧形态（全量 33 张 / 无占位 / 尾部直出）必须被同一条判据判红',
+        !firstWindowShape(33, 0, true));
+    }
+
     // ── 0b：搜索 / 类型筛选 / 批量 / 隐藏页 / 卡片头计数 ──────────────────
     // 判据只在**一处**定义，正判据与负对照都调它（形态规则见 docs/DEV-GUIDE.md §4.7 约定 5）。
     const cardTexts = (root) => collectCards(root).map((c) => JSON.stringify(c));
@@ -5136,9 +5173,19 @@ setTimeout(async () => {
 //   · 卸载 ⇒ RO / MO / scroll 监听全部解绑。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
-  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
-  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
-    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  // #532 S1-2：未测量不得全量渲染（1000 张库首帧全挂 DOM）。契约 = 首窗 QP_VP_FIRST 条 +
+  // 下占位（按兜底列数折算，撑出滚动条、尾部可达）。判据带负对照自证有牙。
+  const unmeasuredContract = (s) =>
+    /const vEnd = vMeasured[\s\S]{0,200}?: Math\.min\(QP_VP_FIRST, filtered\.length\)/.test(s)
+    && /const vBtmH = rowsAfter > 0\b/.test(s)
+    && !/const vBtmH = vMeasured && rowsAfter > 0\b/.test(s)
+    && /const vCols = vMeasured\b/.test(s);
+  assert.ok(unmeasuredContract(src),
+    '未测量（首帧 / 刚切视图）必须只渲染首窗 QP_VP_FIRST 条 + 按兜底列数补下占位，量完下一帧再收窄');
+  assert.ok(!unmeasuredContract(src.replace('Math.min(QP_VP_FIRST, filtered.length)', 'filtered.length')),
+    'negative control S1-2：未测量回退全量渲染时同一条判据必须判红');
+  assert.ok(!unmeasuredContract(src.replace('const vBtmH = rowsAfter > 0', 'const vBtmH = vMeasured && rowsAfter > 0')),
+    'negative control S1-2：未测量时丢下占位（尾部不可达）时同一条判据必须判红');
   assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
@@ -5214,8 +5261,12 @@ setTimeout(async () => {
   const fire = (insts) => insts.forEach((i) => i.cb());
 
   // 初始：容器 300px、网格 5 列 ⇒ 只画 9 行（45 条），200 条里其余都靠 spacer 撑开。
+  // coreStart/coreEnd 是**不含 overscan** 的视口内核（300px / 100px 行距 = 3 行 = 15 条），
+  // 渲染侧只给内核内的行挂图片 src（S4-2）。
   qpVirtWindow({ current: el }, 200, 92, 8, true, 'normal');
   assert.equal(qpWinState.box.value.end, 45, '初始窗口按祖先容器高度测量（300px / 5 列 = 45 条）');
+  assert.equal(qpWinState.box.value.coreStart, 0, '初始内核下界 = 0（未滚动）');
+  assert.equal(qpWinState.box.value.coreEnd, 15, '初始内核上界 = 15（视口 300px 只覆盖 3 行，缓冲行不算内核）');
   const scRo = ros.filter((r) => r.targets.includes(sc));
   assert.ok(scRo.length >= 1, 'ResizeObserver 必须观察祖先滚动容器 sc（#340 的根因）');
 
@@ -5224,6 +5275,7 @@ setTimeout(async () => {
   fire(scRo);
   flushRaf();
   assert.equal(qpWinState.box.value.end, 70, '祖先容器变高且不滚动时窗口必须自动重测（放大是稳定信号）');
+  assert.equal(qpWinState.box.value.coreEnd, 40, '容器 746px 增高 ⇒ 内核上界跟着到 40（8 行）');
 
   // 容器尺寸不变、只改相对位置（网格被宿主整体上移 400px）⇒ MutationObserver 触发重测。
   const scMo = mos.filter((m) => m.targets.includes(sc));
@@ -5234,6 +5286,8 @@ setTimeout(async () => {
   fire(scMo);
   flushRaf();
   assert.equal(qpWinState.box.value.end, 90, 'sc 布局位置变化必须触发重测（hidden 400px ⇒ 18 行 = 90 条）');
+  assert.equal(qpWinState.box.value.coreStart, 20, '滚过 400px ⇒ 内核下界 = 20（第 5 行起，不含 overscan 缓冲）');
+  assert.equal(qpWinState.box.value.coreEnd, 60, '滚过 400px、视口 746px ⇒ 内核上界 = 60（4..11 共 8 行 = 40 条）');
 
   // 卸载：两类观察器与 scroll 监听都要解绑（否则旧会话切走后仍会被宿主布局反复唤醒）。
   qpCleanups.forEach((fn) => fn());
@@ -5250,9 +5304,10 @@ setTimeout(async () => {
 // 判据：显示后窗口必须重测，且**迟到的 sc 也补挂了 scroll 监听**，真滚动能继续翻。
 {
   const src = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
-  // 未测量不得静默截断：以前退化成"前 30 条 + 无 spacer"，尾部条目永远不可见且没有滚动条。
-  assert.ok(/const vEnd = vMeasured[\s\S]{0,240}?: filtered\.length/.test(src),
-    '未测量（首帧 / 刚切视图）时必须全量渲染，量完下一帧再收窄');
+  // #532 S1-2 同上：未测量只画首窗 + 下占位，不再全量。
+  assert.ok(/const vEnd = vMeasured[\s\S]{0,200}?: Math\.min\(QP_VP_FIRST, filtered\.length\)/.test(src)
+    && /const vBtmH = rowsAfter > 0\b/.test(src) && !/const vBtmH = vMeasured && rowsAfter > 0\b/.test(src),
+    '未测量（首帧 / 刚切视图）只画首窗 QP_VP_FIRST 条 + 下占位，量完下一帧再收窄');
   assert.ok(src.includes('setListNode(node)'), '回调 ref 必须在 el 迟到时触发重测（#340 同族）');
   const constOf = (name) => {
     const m = new RegExp('const ' + name + ' = [^;]+;').exec(src);
@@ -5329,8 +5384,10 @@ setTimeout(async () => {
   qpVirtWindow({ current: el }, 200, 92, 8, true, 'normal');
   assert.equal((sc.listeners.scroll && sc.listeners.scroll.size) || 0, 0,
     '前提自检：隐藏子树里挂载时解析不到 sc，此刻不可能有 scroll 监听');
-  assert.equal(qpWinState.box.value.end, 200,
-    '量不到视口 ⇒ 先按全量兜底（不要臆断列表只有一小段）');
+  assert.equal(qpWinState.box.value.end, 30,
+    '量不到尺寸（隐藏子树 / 未布局）⇒ 先按首窗 QP_VP_FIRST 兜底，不把全库挂进 DOM');
+  assert.equal(qpWinState.box.value.cols, 0, '未测量首窗的 cols 必须为 0（渲染侧据此按未测量补占位）');
+  assert.equal(qpWinState.box.value.coreEnd, 30, '未测量首窗整窗按内核内处理（≤ QP_VP_FIRST 条）');
 
   // 会话切过来：容器出现且可滚，网格拿到尺寸 ⇒ el 的 RO 触发一次 measure
   sc.overflowY = 'auto'; sc.scrollHeight = 2000; sc.clientHeight = 300;
@@ -5342,6 +5399,7 @@ setTimeout(async () => {
   flushRaf();
   assert.equal(qpWinState.box.value.end, 45,
     'sc 迟到出现后必须重测窗口（300px / 5 列 = 45 条）');
+  assert.equal(qpWinState.box.value.coreEnd, 15, '显示后内核上界 = 15（视口 300px 只覆盖 3 行）');
   assert.equal((sc.listeners.scroll && sc.listeners.scroll.size) || 0, 1,
     '迟到的 sc 必须补挂 scroll 监听（本次 bug 的根因）');
   assert.ok(mos.some((m) => m.targets.includes(sc)),
@@ -5353,6 +5411,8 @@ setTimeout(async () => {
   flushRaf();
   assert.equal(qpWinState.box.value.end, 65,
     '补挂的 scroll 监听必须生效（滚出 400px ⇒ 13 行 = 65 条）');
+  assert.equal(qpWinState.box.value.coreStart, 20, '滚出 400px ⇒ 内核下界 = 20（第 5 行）');
+  assert.equal(qpWinState.box.value.coreEnd, 35, '滚出 400px、视口 300px ⇒ 内核上界 = 35（4..6 共 3 行）');
 
   // 换容器（同一组件换壳 / 祖先滚动容器被替换）：旧容器必须摘监听并 unobserve，
   // 新容器补挂 —— 只在卸载时 disconnect 会随换壳次数累积被观察目标。
@@ -5378,6 +5438,127 @@ setTimeout(async () => {
     '卸载时必须移除补挂的 scroll 监听');
   assert.ok(ros.every((r) => r.disconnected) && mos.every((m) => m.disconnected),
     '卸载时必须断开 ResizeObserver / MutationObserver');
+}
+
+// ── B4-b3：#532 S4-2 视口内核外的缓冲行 / 卡只画同布局骨架、不挂图片 src ───────────────
+// 行为判据（不是 grep）：把 quick-panel 的 qpRenderRow / qpRenderCard / qpRenderList 与
+// picker 的 renderPickerPickCard / renderPickerHiddenBody **原函数**放进最小 React 替身，
+// 按 nearFrom/nearTo 渲染两行 / 两张卡：只有内核内的条目出现 img（没有 src ⇒ 不解码、
+// 不驻留显存），窗口外的条目保留同布局结构（卡仍占同高、行仍有 thumb 底块）但无 img。
+{
+  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
+  const pmSrc = readFileSync(new URL('../src/picker/picker-modal.js', import.meta.url), 'utf8');
+  const fnOf = (face, name) => {
+    const m = new RegExp('function ' + name + '\\([^)]*\\) \\{').exec(face);
+    assert.ok(m, 'B4-b3 装置自检：源码里切得出 function ' + name + '(…) {');
+    return m[0] + braceBody(face, name) + '}';
+  };
+  const ReactStub = {
+    Fragment: 'Fragment',
+    createElement(type, props, ...children) { return { type, props: props || {}, children }; },
+  };
+  const qCtx = {
+    React: ReactStub,
+    applySelection() {}, cardKeyDown() {}, requestDeleteWallpaper() {},
+    CARD_TYPE_LABELS: { video: '视频', scene: '场景' },
+    wallpaperSourceOf: () => 'we', wallpaperSourceLabel: () => 'WE 库',
+    weT: (s) => s, qpTypes: () => [{}, {}, {}, {}],
+  };
+  vm.createContext(qCtx);
+  new vm.Script([
+    fnOf(qpSrc, 'qpRenderRow'), fnOf(qpSrc, 'qpRenderCard'), fnOf(qpSrc, 'qpRenderSpacer'), fnOf(qpSrc, 'qpRenderList'),
+    'globalThis.__qpRender = { qpRenderRow, qpRenderCard, qpRenderList };',
+  ].join('\n'), { filename: 'quick-panel-render.js' }).runInContext(qCtx);
+  const pCtx = {
+    React: ReactStub,
+    cardKeyDown() {}, requestDeleteWallpaper() {}, hideWallpapers() {}, restoreWallpapers() {}, applySelection() {},
+    CARD_TYPE_LABELS: { video: '视频', scene: '场景' },
+    wallpaperSourceOf: () => 'we', wallpaperSourceLabel: () => 'WE 库',
+    weT: (s) => s,
+    renderConfirmRow: () => null,
+    renderPickerVSpacer: (key, h) => ({ type: 'div', props: { className: 'we-picker__vspacer', style: { height: h + 'px' } }, children: [] }),
+  };
+  vm.createContext(pCtx);
+  new vm.Script([
+    fnOf(pmSrc, 'renderPickerPickCard'), fnOf(pmSrc, 'renderPickerHiddenBody'),
+    'globalThis.__pickerRender = { renderPickerPickCard, renderPickerHiddenBody };',
+  ].join('\n'), { filename: 'picker-card-render.js' }).runInContext(pCtx);
+  const walk = (node, fn) => {
+    if (Array.isArray(node)) { node.forEach((n) => walk(n, fn)); return; }
+    if (!node || typeof node !== 'object') return;
+    fn(node);
+    (Array.isArray(node.children) ? node.children : []).forEach((c) => walk(c, fn));
+  };
+  const imgsIn = (node) => { const out = []; walk(node, (n) => { if (n.type === 'img') out.push(n); }); return out; };
+  const tokensIn = (node) => {
+    const out = [];
+    walk(node, (n) => {
+      const cls = n.props && typeof n.props.className === 'string' ? n.props.className : '';
+      cls.split(/\s+/).filter(Boolean).forEach((t) => out.push(t));
+    });
+    return out;
+  };
+  const rows = [
+    { id: 1, title: 'A', preview: '/p/1', type: 'video' },
+    { id: 2, title: 'B', preview: '/p/2', type: 'video' },
+  ];
+  const sel = { id: 99 };
+  const cardsOf = (root) => { const out = []; walk(root, (n) => { const cls = n.props && typeof n.props.className === 'string' ? n.props.className : ''; if (cls.split(/\s+/).includes('we-qp__card')) out.push(n); }); return out; };
+  // 卡片档：2 张，内核只含第 0 张（near [0,1)）⇒ 第 1 张是骨架、无 img，但仍是一张同布局卡。
+  const cardRoot = qCtx.__qpRender.qpRenderList(null, rows, 'cards', true, 0, 0, '', [], [], sel, null, 0, 1);
+  const cards = cardsOf(cardRoot);
+  const cardImgs = imgsIn(cardRoot);
+  assert.equal(cards.length, 2, '窗口外卡必须仍在 DOM 里（同布局骨架，不是被删掉/塌陷）');
+  assert.equal(cardImgs.length, 1, '只有内核内的卡挂 img（1 张），窗口外缓冲卡不得挂图片 src');
+  assert.equal(cardImgs[0].props.src, '/p/1', '内核内的卡照常挂 preview src');
+  assert.ok(tokensIn(cards[1]).includes('we-qp__card-skeleton'), '窗口外卡必须有骨架占位（同尺寸底块）');
+  assert.ok(!tokensIn(cards[0]).includes('we-qp__card-skeleton'), '内核内的卡不得画骨架');
+  // 列表档：2 行，内核只含第 0 行 ⇒ 第 1 行无 img、thumb 带 --skeleton，行仍在。
+  const rowRoot = qCtx.__qpRender.qpRenderList(null, rows, 'list', false, 0, 0, '', [], [], sel, null, 0, 1);
+  const rowImgs = imgsIn(rowRoot);
+  assert.equal(tokensIn(rowRoot).filter((t) => t === 'we-qp__item').length, 2, '窗口外行必须仍在 DOM 里');
+  assert.equal(rowImgs.length, 1, '只有内核内的行挂 img（1 张），窗口外缓冲行不得挂图片 src');
+  assert.ok(tokensIn(rowRoot).includes('we-qp__item-thumb--skeleton'), '窗口外行的 thumb 必须带骨架类');
+  // 负对照：near 覆盖整个窗口（未测量首窗 ≤ 30 条的情况）⇒ 2 张都挂图（判据不是恒真）。
+  const allNear = qCtx.__qpRender.qpRenderList(null, rows, 'cards', true, 0, 0, '', [], [], sel, null, 0, 2);
+  assert.equal(imgsIn(allNear).length, 2, 'negative control S4-2：内核覆盖全窗时两张卡必须都挂图');
+  assert.ok(!tokensIn(allNear).includes('we-qp__card-skeleton'), 'negative control S4-2：全窗内核内不得出现骨架');
+  // 不给 near（其它调用点）按内核内处理：qpRenderCard(w, sel) 仍挂图。
+  assert.equal(imgsIn(qCtx.__qpRender.qpRenderCard({ id: 1, title: 'A', preview: '/p/1', type: 'video' }, sel)).length, 1,
+    '旧调用点（不传 near）必须保持原行为：照常挂图');
+  // picker 卡片（normal / hidden 共用同一 near 语义）：near=false → 无 img + 骨架；无预览 → 仍占位文案。
+  const pickCtx = { sel: { id: 1, batchMode: false, batchSelected: [] }, onPickCard() {} };
+  const w2 = { id: 2, title: 'B', preview: '/p/2', type: 'video', own: false };
+  const nearCard = pCtx.__pickerRender.renderPickerPickCard(pickCtx, w2, false, new Set(), false);
+  const farCard = pCtx.__pickerRender.renderPickerPickCard(pickCtx, w2, false, new Set(), true);
+  assert.equal(imgsIn(nearCard).length, 0, 'picker 窗口外缓冲卡不得挂图片 src');
+  assert.ok(tokensIn(nearCard).includes('we-picker__card-skeleton'), 'picker 窗口外缓冲卡必须画骨架');
+  assert.equal(imgsIn(farCard).length, 1, 'picker 内核内卡照常挂图');
+  assert.ok(!tokensIn(farCard).includes('we-picker__card-skeleton'), 'picker 内核内卡不得画骨架');
+  assert.equal(imgsIn(pCtx.__pickerRender.renderPickerPickCard(pickCtx, w2, false, new Set())).length, 1,
+    'picker 旧调用点（不传 near）必须保持原行为：照常挂图');
+  const noPreview = pCtx.__pickerRender.renderPickerPickCard(pickCtx, { id: 3, title: 'C', preview: null, type: 'video', own: false }, false, new Set(), false);
+  assert.ok(tokensIn(noPreview).includes('we-picker__card-placeholder'), '无预览卡（即使窗口外）仍显示「无预览」占位，不画骨架');
+  // hidden 页内联卡片同样按内核区间决定是否挂图。
+  const hiddenCtx = { hiddenList: rows, armedConfirm: '', onArmConfirm() {}, onDisarmConfirm() {}, cdMode: false, gridRef: null };
+  const hiddenRoot = pCtx.__pickerRender.renderPickerHiddenBody(hiddenCtx, { items: rows, topH: 0, btmH: 0, nearFrom: 0, nearTo: 1 });
+  const hiddenCards = []; walk(hiddenRoot, (n) => { const cls = n.props && typeof n.props.className === 'string' ? n.props.className : ''; if (cls.split(/\s+/).includes('we-picker__card')) hiddenCards.push(n); });
+  assert.equal(hiddenCards.length, 2, '已隐藏页两张卡都在（窗口外不删卡）');
+  assert.equal(imgsIn(hiddenRoot).length, 1, '已隐藏页只有内核内的卡挂 img');
+  assert.ok(tokensIn(hiddenRoot).includes('we-picker__card-skeleton'), '已隐藏页窗口外卡必须画骨架');
+  // 装配侧把内核下标传进渲染器（不是只靠上面的直接调用）：normal / hidden 两处 map 都要传 near。
+  assert.ok(pmSrc.includes('renderPickerPickCard(ctx, w, draft, draftIdSet, i >= normalWin.nearFrom && i < normalWin.nearTo)'),
+    'normal 页 map 必须把 [{nearFrom,nearTo}) 的内核判定传给 renderPickerPickCard');
+  assert.ok(pmSrc.includes('i >= hiddenWin.nearFrom && i < hiddenWin.nearTo'),
+    'hidden 页 map 必须把 [{nearFrom,nearTo}) 的内核判定用于挂图判定');
+  assert.ok(/const nearFrom = meas[\s\S]{0,120}vwin\.coreStart/.test(pmSrc) && /const nearTo = meas[\s\S]{0,120}vwin\.coreEnd/.test(pmSrc),
+    'pickerWindow 必须把 vwin 的 coreStart/coreEnd 折进 items 切片相对下标 nearFrom/nearTo');
+  // 样式必须在（骨架同尺寸覆盖）：
+  const quickCss = readFileSync(new URL('../src/styles/quick.js', import.meta.url), 'utf8');
+  const panelCss = readFileSync(new URL('../src/styles/panel.js', import.meta.url), 'utf8');
+  assert.ok(quickCss.includes('.we-qp__card-skeleton {') && quickCss.includes('.we-qp__item-thumb--skeleton {'),
+    'quick 面板骨架样式必须在（否则普通色卡下骨架无底色）');
+  assert.ok(panelCss.includes('.we-picker__card-skeleton {'), 'picker 卡片骨架样式必须在');
 }
 
 // ── B4-c：设置页「外观 / 播放」两节也已拆成"派生 + 装配"，标记移进了子渲染器 ──────────

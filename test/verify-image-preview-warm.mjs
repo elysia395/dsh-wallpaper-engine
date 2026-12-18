@@ -15,6 +15,11 @@
  *   ④ **预热源解析**：`previewThumbSources()` 只认 `/preview/<token>[?v=]`（URL 源带版本号）、
  *      排除 `/video-preview/`（token 指向视频文件本身）、非图片源不预热 —— 每条都有条目夹具，
  *      并用变异体负对照钉住（naive split / 去掉扩展名白名单）。
+ *   ⑤ **#532 S1-4 缓存上限与库存对齐**：`pruneImagePreviewCache` 的上限 =
+ *      `max(512, 当前清单缩略图名数)`，清单内缩略图永不淘汰、只按 mtime-LRU 淘汰清单外旧条目；
+ *      清单记录（`thumbs` 目录里的 inventory.json，由 `warmImagePreviews` 落盘）缺失/损坏（升级后首启）
+ *      ⇒ 本轮保守不清，绝不按旧 512 误删清单内预览；`DSH_WE_PREVIEW_WARM_MAX` 未设置 = 0
+ *      （不设限，大库滚完 spawn=0），显式 N>0 仍截断、显式 0 同义。每条判据配变异体负对照。
  *
  * 口径（docs/DEV-GUIDE.md §4.7，与 `verify-video-preview.mjs` 同一套）：
  *   · 期望值从源码自行重推；正向与负对照喂**同一个判据函数**（变异体只改被测源码文本）。
@@ -25,8 +30,8 @@
  *     其余 env 钳制与默认值用机械文本判据钉住。
  *   · 判据里不出现"恒真"形态：每条正向判据都有对应的变异体负对照（跨文件判据喂变异文本）。
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createImagePreviewKit, previewThumbSources } from '../lib/media/image-preview.js';
 import { createCheck } from './tools/assert-harness.mjs';
@@ -367,9 +372,239 @@ function judgeInventoryCall({ text } = {}) {
 function judgeEnvClamps({ text } = {}) {
   const conc = /DSH_WE_PREVIEW_CONCURRENCY/.test(text) && /Math\.max\(1, Math\.min\(8, n\)\)/.test(text);
   const gap = /DSH_WE_PREVIEW_WARM_GAP_MS/.test(text) && /n >= 0 && n <= 5000 \? n : 100/.test(text);
-  const warmMax = /DSH_WE_PREVIEW_WARM_MAX/.test(text) && /n >= 0 \? n : 512/.test(text);
+  // #532 S1-4：默认从 512 改为 0（不设限）—— 上限与库存对齐后，固定截断会让大库后半段仍现场 spawn。
+  const warmMax = /DSH_WE_PREVIEW_WARM_MAX/.test(text) && /Number\.isFinite\(n\) && n >= 0 \? n : 0/.test(text);
   const off = /process\.env\.DSH_WE_PREVIEW_WARM === '0'/.test(text);
   return { ok: conc && gap && warmMax && off, detail: `并发钳制=${conc} 呼吸钳制=${gap} 上限钳制=${warmMax} 总开关=${off}` };
+}
+
+function judgeWarmMaxDefault({ text } = {}) {
+  const hasEnv = /DSH_WE_PREVIEW_WARM_MAX/.test(text);
+  const defaultZero = /return Number\.isFinite\(n\) && n >= 0 \? n : 0;/.test(text);
+  return { ok: hasEnv && defaultZero, detail: `env 名=${hasEnv} 默认 0（不设限）=${defaultZero}` };
+}
+
+// ────────────── L. 缓存上限与库存对齐 + 清单保护（#532 S1-4） ──────────────
+const BIG_INVENTORY = 520; // 刚过旧上限 512，足以暴露"静态上限会淘汰清单内条目"
+const STALE_MTIME = new Date('2000-01-01T00:00:00Z');
+const STALE_BASE_MS = Date.parse('2010-01-01T00:00:00Z');
+
+function staleThumbName(i) { return 'ip_' + (0xdead0000 + i).toString(16).padStart(24, '0') + '.jpg'; }
+
+function thumbFiles(kit) {
+  return readdirSync(kit.imageThumbDir()).filter((n) => n.startsWith('ip_') && n.endsWith('.jpg'));
+}
+
+/** 大库存夹具：BIG_INVENTORY 张源图 + 对应缩略图全部预先落盘（全热 ⇒ 预热 0 spawn，测试才快）。 */
+function makeHotInventory(kit, label) {
+  const srcs = [];
+  for (let i = 0; i < BIG_INVENTORY; i += 1) srcs.push(freshFile(`${label}-src${i}`));
+  for (const src of srcs) writeFileSync(kit.imageThumbPath(src), JPEG_BYTES);
+  return srcs;
+}
+
+function addStaleThumbs(kit, count, mtime) {
+  const names = [];
+  for (let i = 0; i < count; i += 1) {
+    const name = staleThumbName(i);
+    const p = join(kit.imageThumbDir(), name);
+    writeFileSync(p, 'STALE');
+    utimesSync(p, mtime, mtime);
+    names.push(name);
+  }
+  return names;
+}
+
+/** 上限对齐：库存 520 > 512 时，全热滚完全库 0 spawn，prune 保留全部清单内缩略图、清掉清单外旧条目。 */
+async function judgeAlignedCap({ factory } = {}) {
+  const dir = freshDir('l-aligned');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = makeHotInventory(kit, 'l-aligned');
+  const made = await kit.warmImagePreviews(srcs, () => {});
+  for (const src of srcs) await kit.ensureImagePreview(src);
+  const spawns = calls.length;
+  const stale = addStaleThumbs(kit, 100, STALE_MTIME);
+  kit.pruneImagePreviewCache();
+  const left = thumbFiles(kit);
+  const protectedKept = srcs.every((s) => existsSync(kit.imageThumbPath(s)));
+  const staleGone = stale.every((n) => !existsSync(join(kit.imageThumbDir(), n)));
+  return {
+    ok: made === 0 && spawns === 0 && protectedKept && staleGone && left.length === BIG_INVENTORY,
+    detail: `made=${made} spawn=${spawns} 清单内保留=${protectedKept} 清单外清掉=${staleGone} 落盘=${left.length}/${BIG_INVENTORY}`,
+  };
+}
+
+/** 升级保护：无清单记录（升级首启、尚未 rescan）时 prune 保守不清；记录写下后下次清扫恢复有界。 */
+async function judgeUpgradeNoManifest({ factory } = {}) {
+  const dir = freshDir('l-upgrade');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = makeHotInventory(kit, 'l-upgrade');
+  const stale = addStaleThumbs(kit, 100, STALE_MTIME);
+  kit.pruneImagePreviewCache();
+  const afterFirst = thumbFiles(kit).length;
+  const keptOnUpgrade = afterFirst === BIG_INVENTORY + 100
+    && srcs.every((s) => existsSync(kit.imageThumbPath(s)))
+    && stale.every((n) => existsSync(join(kit.imageThumbDir(), n)));
+  const made = await kit.warmImagePreviews(srcs, () => {});
+  const spawns = calls.length;
+  kit.pruneImagePreviewCache();
+  const afterSecond = thumbFiles(kit).length;
+  const bounded = afterSecond === BIG_INVENTORY
+    && srcs.every((s) => existsSync(kit.imageThumbPath(s)))
+    && stale.every((n) => !existsSync(join(kit.imageThumbDir(), n)));
+  return {
+    ok: keptOnUpgrade && bounded && made === 0 && spawns === 0,
+    detail: `首启不清=${keptOnUpgrade}（${afterFirst} 张） 记录后收敛=${bounded}（${afterSecond} 张） made=${made} spawn=${spawns}`,
+  };
+}
+
+/** 清单内永不淘汰：清单内最旧条目必须保留，被淘汰的必须是清单外最旧的 3 个（基础上限 512 下）。 */
+async function judgeProtectedBeatsLru({ factory } = {}) {
+  const dir = freshDir('l-protect');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = [freshFile('l-protect-a'), freshFile('l-protect-b')];
+  for (const s of srcs) writeFileSync(kit.imageThumbPath(s), JPEG_BYTES);
+  const protectedName = basename(kit.imageThumbPath(srcs[0]));
+  utimesSync(kit.imageThumbPath(srcs[0]), STALE_MTIME, STALE_MTIME); // 清单内最旧
+  await kit.warmImagePreviews(srcs, () => {}); // 全热：只记录保护集合，0 spawn
+  const stale = [];
+  for (let i = 0; i < 513; i += 1) {
+    const name = staleThumbName(i);
+    const p = join(kit.imageThumbDir(), name);
+    writeFileSync(p, 'STALE');
+    const t = new Date(STALE_BASE_MS + i * 1000);
+    utimesSync(p, t, t);
+    stale.push(name);
+  }
+  kit.pruneImagePreviewCache();
+  const left = thumbFiles(kit);
+  const oldestProtectedKept = existsSync(join(kit.imageThumbDir(), protectedName));
+  const evictedOldestStale = !existsSync(join(kit.imageThumbDir(), stale[0]))
+    && !existsSync(join(kit.imageThumbDir(), stale[1]))
+    && !existsSync(join(kit.imageThumbDir(), stale[2]));
+  const newerStaleKept = existsSync(join(kit.imageThumbDir(), stale[512]));
+  return {
+    ok: calls.length === 0 && oldestProtectedKept && evictedOldestStale && newerStaleKept && left.length === 512,
+    detail: `spawn=${calls.length} 最旧受保护条目保留=${oldestProtectedKept} 最旧清单外被删=${evictedOldestStale} 落盘=${left.length}/512`,
+  };
+}
+
+/** 清单缩小：上限回到基础 512；即使第二轮预热在冷却期，保护集合也必须已更新为当前清单。 */
+async function judgeInventoryShrink({ factory } = {}) {
+  const dir = freshDir('l-shrink');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = makeHotInventory(kit, 'l-shrink');
+  await kit.warmImagePreviews(srcs, () => {});
+  const small = srcs.slice(0, 10);
+  await kit.warmImagePreviews(small, () => {});
+  kit.pruneImagePreviewCache();
+  const left = thumbFiles(kit);
+  const protectedKept = small.every((s) => existsSync(kit.imageThumbPath(s)));
+  return {
+    ok: calls.length === 0 && protectedKept && left.length === 512,
+    detail: `spawn=${calls.length} 新清单 10 张保留=${protectedKept} 落盘=${left.length}/512（上限回落到基础 512）`,
+  };
+}
+
+/** 空清单：基础 512 上限的 mtime-LRU 仍成立（最旧 1 个被删，其余保留）。 */
+async function judgeEmptyInventoryLru({ factory } = {}) {
+  const dir = freshDir('l-empty');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  await kit.warmImagePreviews([], () => {}); // 空清单：记录 {thumbs: []}
+  const names = [];
+  for (let i = 0; i < 513; i += 1) {
+    const name = staleThumbName(i);
+    const p = join(kit.imageThumbDir(), name);
+    writeFileSync(p, 'STALE');
+    const t = new Date(STALE_BASE_MS + i * 1000);
+    utimesSync(p, t, t);
+    names.push(name);
+  }
+  kit.pruneImagePreviewCache();
+  const oldestGone = !existsSync(join(kit.imageThumbDir(), names[0]));
+  const newestKept = existsSync(join(kit.imageThumbDir(), names[512]));
+  return {
+    ok: calls.length === 0 && thumbFiles(kit).length === 512 && oldestGone && newestKept,
+    detail: `spawn=${calls.length} 最旧被删=${oldestGone} 落盘=${thumbFiles(kit).length}/512`,
+  };
+}
+
+/**
+ * 删除失败不让步：用一个「目录」伪造成不可 unlink 的 ip_*.jpg（Windows EPERM / POSIX EISDIR），
+ * 让它成为最旧的淘汰候选、同时让文件数超上限 1。旧实现的兜底第二轮会为了凑数删掉受保护的
+ * 清单内缩略图；修复后只做非保护项的尽力删除，受保护项必须全保留。
+ */
+async function judgeProtectedSurvivesFailedUnlink({ factory } = {}) {
+  const dir = freshDir('l-keep-on-fail');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = makeHotInventory(kit, 'l-keep-on-fail');
+  await kit.warmImagePreviews(srcs, () => {});
+  const stuckName = staleThumbName(99999);
+  const stuckPath = join(kit.imageThumbDir(), stuckName);
+  mkdirSync(stuckPath, { recursive: true });
+  utimesSync(stuckPath, STALE_MTIME, STALE_MTIME);
+  const countIps = () => readdirSync(kit.imageThumbDir()).filter((n) => n.startsWith('ip_') && n.endsWith('.jpg')).length;
+  const before = countIps();
+  kit.pruneImagePreviewCache();
+  const after = countIps();
+  const allProtectedKept = srcs.every((s) => existsSync(kit.imageThumbPath(s)));
+  return {
+    ok: calls.length === 0 && allProtectedKept && existsSync(stuckPath) && before === BIG_INVENTORY + 1 && after === before,
+    detail: `spawn=${calls.length} 受保护全保留=${allProtectedKept} 删除失败项保留=${existsSync(stuckPath)} 落盘=${before}→${after}`,
+  };
+}
+
+const setWarmMaxEnv = (v) => {
+  if (v === undefined) delete process.env.DSH_WE_PREVIEW_WARM_MAX;
+  else process.env.DSH_WE_PREVIEW_WARM_MAX = v;
+};
+const setGapEnv = (v) => {
+  if (v === undefined) delete process.env.DSH_WE_PREVIEW_WARM_GAP_MS;
+  else process.env.DSH_WE_PREVIEW_WARM_GAP_MS = v;
+};
+
+/** 以指定 DSH_WE_PREVIEW_WARM_MAX 加载一份新模块实例（常量是模块加载期 IIFE 定格）。 */
+async function importKitWithWarmMax(value, tag, spawnFfmpeg, dir) {
+  const prev = process.env.DSH_WE_PREVIEW_WARM_MAX;
+  setWarmMaxEnv(value);
+  try {
+    const mod = await import(pathToFileURL(SRC).href + '?warmmax=' + tag + '-' + (++seq));
+    return kitFor(dir, spawnFfmpeg, mod.createImagePreviewKit);
+  } finally { setWarmMaxEnv(prev); }
+}
+
+/** 默认不设限 + 重复暖预览 0 spawn：GAP=0 实例下 520 张冷库一轮全生成；新 kit 再暖同库存 0 spawn；滚全库 0 spawn。 */
+async function judgeFullLibraryWarm(srcs) {
+  const dir = freshDir('l-full');
+  const spawn = makeSpawn({ delayMs: 0 });
+  const gapPrev = process.env.DSH_WE_PREVIEW_WARM_GAP_MS;
+  const maxPrev = process.env.DSH_WE_PREVIEW_WARM_MAX;
+  setGapEnv('0');
+  setWarmMaxEnv(undefined);
+  let mod;
+  try { mod = await import(pathToFileURL(SRC).href + '?fullwarm=' + (++seq)); }
+  finally { setGapEnv(gapPrev); setWarmMaxEnv(maxPrev); }
+  const kitA = kitFor(dir, spawn.spawnFfmpeg, mod.createImagePreviewKit);
+  const madeA = await kitA.warmImagePreviews(srcs, () => {});
+  const spawnA = spawn.calls.length;
+  const kitB = kitFor(dir, spawn.spawnFfmpeg, mod.createImagePreviewKit); // 模拟重启后/再次 buildInventory
+  const madeB = await kitB.warmImagePreviews(srcs, () => {});
+  const spawnB = spawn.calls.length;
+  await Promise.all(srcs.map((s) => kitB.ensureImagePreview(s)));
+  const spawnScroll = spawn.calls.length;
+  kitB.pruneImagePreviewCache();
+  const kept = thumbFiles(kitB).length;
+  return {
+    ok: madeA === BIG_INVENTORY && spawnA === BIG_INVENTORY
+      && madeB === 0 && spawnB === spawnA && spawnScroll === spawnA && kept === BIG_INVENTORY,
+    detail: `首轮生成=${madeA}/${BIG_INVENTORY} spawn=${spawnA}；第二轮生成=${madeB} 新增 spawn=${spawnB - spawnA}；滚全库新增 spawn=${spawnScroll - spawnB}；prune 后=${kept}`,
+  };
 }
 
 // ═══════════════════════════════ 执行 ═══════════════════════════════
@@ -450,6 +685,94 @@ await pairThumbSources('I2 非图片源不预热（与 /preview 路由同一白�
 section('J. env 常量钳制与默认（机械文本判据）');
 pairText('J DSH_WE_PREVIEW_CONCURRENCY / GAP / WARM_MAX 钳制与总开关', judgeEnvClamps, 'clamp-drop',
   SRC, [['Math.max(1, Math.min(8, n))', 'n']]);
+pairText('J2 DSH_WE_PREVIEW_WARM_MAX 默认 0（不设限，#532 S1-4）', judgeWarmMaxDefault, 'warmmax-default-512',
+  SRC, [['return Number.isFinite(n) && n >= 0 ? n : 0;', 'return Number.isFinite(n) && n >= 0 ? n : 512;']]);
+
+section('L. 缓存上限与库存对齐 + 清单保护（#532 S1-4）');
+await pair('L 库存 520 > 512：全热滚完全库 0 spawn，prune 保留清单内 520 张、清掉 100 张清单外旧条目', judgeAlignedCap, 'cap-static-512',
+  [['const limit = Math.max(IMAGE_PREVIEW_CACHE_MAX, protectedThumbs.size);', 'const limit = IMAGE_PREVIEW_CACHE_MAX;'],
+   ['      if (ranked[i].keep) continue;\n', '']]);
+await pair('L 升级首启无清单记录：prune 保守不清；记录写下后下次清扫收敛到库存张数', judgeUpgradeNoManifest, 'no-manifest-guard',
+  [['    const protectedThumbs = readProtectedThumbs();\n    if (protectedThumbs === null) return;\n',
+    '    const protectedThumbs = readProtectedThumbs() || new Set();\n']]);
+await pair('L 清单内最旧条目保留、清单外最旧 3 个按 LRU 淘汰', judgeProtectedBeatsLru, 'no-keep-skip',
+  [['      if (ranked[i].keep) continue;\n', '']]);
+await pair('L 清单缩小（520 → 10）：上限回落 512，保护集合在冷却期也更新', judgeInventoryShrink, 'no-record',
+  [['    await recordProtectedInventory(absList);\n', '']]);
+await pair('L 空清单：基础 512 上限的 mtime-LRU 仍成立', judgeEmptyInventoryLru, 'base-cap-1024',
+  [['const IMAGE_PREVIEW_CACHE_MAX = 512;', 'const IMAGE_PREVIEW_CACHE_MAX = 1024;']]);
+{
+  const keepOnFail = await judgeProtectedSurvivesFailedUnlink();
+  check('L 删除失败的非保护项不会导致受保护缩略图被兜底轮误删（修复后仍保留全部清单内缩略图）',
+    keepOnFail.ok, keepOnFail.detail);
+}
+
+section('L2. 默认不设限 + 重复暖预览 0 spawn（#532 S1-4）');
+{
+  const fullSrcs = Array.from({ length: BIG_INVENTORY }, (_, i) => freshFile(`l-full-src${i}`));
+  const full = await judgeFullLibraryWarm(fullSrcs);
+  check('L2 520 张冷库默认一轮全生成；再次暖预览/滚全库 0 spawn；prune 后仍 520', full.ok, full.detail);
+  // 负对照：变异体把默认改回 512 ⇒ 只生成 512 张（判据判红）。
+  const mutSpawn = makeSpawn({ delayMs: 0 });
+  const mutDir = freshDir('l-full-mut');
+  const gapPrev = process.env.DSH_WE_PREVIEW_WARM_GAP_MS;
+  const maxPrev = process.env.DSH_WE_PREVIEW_WARM_MAX;
+  setGapEnv('0');
+  setWarmMaxEnv(undefined);
+  let mutMod;
+  try {
+    mutMod = await loadMutant('warmmax-default-512', [['Number.isFinite(n) && n >= 0 ? n : 0', 'Number.isFinite(n) && n >= 0 ? n : 512']]);
+  } finally { setGapEnv(gapPrev); setWarmMaxEnv(maxPrev); }
+  const mutKit = kitFor(mutDir, mutSpawn.spawnFfmpeg, mutMod.createImagePreviewKit);
+  const mutMade = await mutKit.warmImagePreviews(fullSrcs, () => {});
+  check('L2 默认不设限的负对照（变异体默认 512）必须判红：只生成 512 ≠ 520',
+    mutMade !== BIG_INVENTORY, `made=${mutMade}/${BIG_INVENTORY}`);
+}
+
+section('L-env. 显式 DSH_WE_PREVIEW_WARM_MAX 覆盖语义（N 截断 / 0 不设限 / 未设置不设限）');
+{
+  const dirCap = freshDir('l-env-cap');
+  const capSpawn = makeSpawn({ delayMs: 5 });
+  const capKit = await importKitWithWarmMax('1', 'cap', capSpawn.spawnFfmpeg, dirCap);
+  const capSrcs = [1, 2, 3].map((n) => freshFile(`l-envcap-src${n}`));
+  const capMade = await capKit.warmImagePreviews(capSrcs, () => {});
+  const capHot = capSrcs.map((s) => existsSync(capKit.imageThumbPath(s)));
+  check('L-env 显式 DSH_WE_PREVIEW_WARM_MAX=1：只预热 1 张（截断生效）',
+    capMade === 1 && capSpawn.calls.length === 1 && capHot[0] && !capHot[1] && !capHot[2],
+    `made=${capMade} spawn=${capSpawn.calls.length} hot=${capHot.join(',')}`);
+
+  // 负对照：变异体忽略上限（capped 直接取 absList）⇒ 3 张全生成，判据判红。
+  const dirMut = freshDir('l-env-cap-mut');
+  const mutSpawn = makeSpawn({ delayMs: 5 });
+  const mutSrcs = [4, 5, 6].map((n) => freshFile(`l-envcap-mut-src${n}`));
+  const prevMutEnv = process.env.DSH_WE_PREVIEW_WARM_MAX;
+  setWarmMaxEnv('1');
+  let mutMod;
+  try {
+    mutMod = await loadMutant('warmmax-ignored',
+      [['const capped = IMAGE_PREVIEW_WARM_MAX > 0 ? absList.slice(0, IMAGE_PREVIEW_WARM_MAX) : absList;', 'const capped = absList;']]);
+  } finally { setWarmMaxEnv(prevMutEnv); }
+  const mutKit = kitFor(dirMut, mutSpawn.spawnFfmpeg, mutMod.createImagePreviewKit);
+  const mutMade = await mutKit.warmImagePreviews(mutSrcs, () => {});
+  check('L-env 显式上限截断的负对照（变异体忽略 WARM_MAX）必须判红',
+    !(mutMade === 1 && mutSpawn.calls.length === 1), `made=${mutMade} spawn=${mutSpawn.calls.length}`);
+
+  const dirZero = freshDir('l-env-zero');
+  const zeroSpawn = makeSpawn({ delayMs: 5 });
+  const zeroKit = await importKitWithWarmMax('0', 'zero', zeroSpawn.spawnFfmpeg, dirZero);
+  const zeroSrcs = [1, 2, 3].map((n) => freshFile(`l-envzero-src${n}`));
+  const zeroMade = await zeroKit.warmImagePreviews(zeroSrcs, () => {});
+  check('L-env 显式 DSH_WE_PREVIEW_WARM_MAX=0：不设限，3 张全预热',
+    zeroMade === 3 && zeroSpawn.calls.length === 3, `made=${zeroMade} spawn=${zeroSpawn.calls.length}`);
+
+  const dirUnset = freshDir('l-env-unset');
+  const unsetSpawn = makeSpawn({ delayMs: 5 });
+  const unsetKit = await importKitWithWarmMax(undefined, 'unset', unsetSpawn.spawnFfmpeg, dirUnset);
+  const unsetSrcs = [1, 2, 3].map((n) => freshFile(`l-envunset-src${n}`));
+  const unsetMade = await unsetKit.warmImagePreviews(unsetSrcs, () => {});
+  check('L-env 未设置 DSH_WE_PREVIEW_WARM_MAX：默认不设限（与库存对齐），3 张全预热',
+    unsetMade === 3 && unsetSpawn.calls.length === 3, `made=${unsetMade} spawn=${unsetSpawn.calls.length}`);
+}
 
 section('L. 发布前校验 / 唯一临时名 / 失败短 TTL 负缓存');
 {
