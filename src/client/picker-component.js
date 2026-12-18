@@ -801,7 +801,6 @@ function WallpaperPicker() {
     className: "we-picker",
     "data-we-cards": sel.pickerLayout,
     "data-we-settings-cards-clear": sel.glassSettingsCardsClear === true ? "" : undefined,
-    "data-we-settings-window-clear": sel.glassSettingsWindowClear === true ? "" : undefined,
     ref: pickerRootRef,
   },
     // ── Card header (mirrors the skin-center's pluginCard header): plugin

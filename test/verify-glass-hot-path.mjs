@@ -15,8 +15,10 @@
  * 无 prompt 的 preview 都不得被打标。
  *
  * #531 评审后续又钉了三条「只有真实 mutation 形态才会踩」的边界：
- *   · picker 的 `data-we-settings-window-clear` 由 React 就地增删同一个属性（不重建节点），
- *     因而**不产生 childList** ⇒ 观察者必须单独观察它，否则 #508 的开关翻转不生效、关窗后停在透明遮罩；
+ *   · 透明设置窗的遮罩镜像由 `selection.glassSettingsWindowClear` + 设置窗
+ *     `[data-slot="settings.section"]` DOM 现算（开关翻转走 syncGlassHotDom、设置窗开合走
+ *     childList 观察）；不得再绑 `.we-picker` 的挂载或属性 —— 切到其它设置页后 .we-picker
+ *     卸载，透明效果仍须保持（这是 #508 的范围修复）；
  *   · 表格标记的判据含「兄弟数量」，而新兄弟不是锚点 ⇒ 目标元素必须定点重判；
  *   · 删除只做祖先定点重判，**不得重扫会话容器**（否则一次吸顶条卸载 = 整棵会话重扫）。
  *
@@ -201,9 +203,11 @@ class FakeMutationObserver {
   disconnect() { this.disconnected = true; }
 }
 
+const selectionState = { glassSettingsWindowClear: false };
 const moduleScope = new Proxy({
   document: documentStub,
   MutationObserver: FakeMutationObserver,
+  selection: selectionState,
 }, {
   has: (target, key) => (key in target) || !(key in globalThis),
   get: (target, key) => (key in target ? target[key] : () => undefined),
@@ -271,7 +275,7 @@ function buildFixture() {
 
   const settingsDialog = new FakeElement('div', { role: 'dialog', 'data-we-surface-runtime': 'settings-window' });
   const settingsSection = new FakeElement('div', { 'data-slot': 'settings.section' });
-  const settingsPicker = new FakeElement('div', { 'data-we-settings-window-clear': '' }, 'we-picker');
+  const settingsPicker = new FakeElement('div', {}, 'we-picker');
   settingsSection.appendChild(settingsPicker);
   settingsDialog.appendChild(settingsSection);
   body.appendChild(settingsDialog);
@@ -282,11 +286,11 @@ function buildFixture() {
 const fixture = buildFixture();
 mod.syncGlassHotDom();
 const has = (el, attr) => el.hasAttribute(attr);
-check('③ 观察者为 picker 属性单独开了 attributes 通道（该属性翻转不产生 childList）',
+check('③ 观察者只订阅 childList（透明设置窗按开关 + 设置窗 DOM 现算，不再靠 picker 属性翻转触发）',
   !!observer && !!observer.options
-    && observer.options.attributes === true
-    && Array.isArray(observer.options.attributeFilter)
-    && observer.options.attributeFilter.includes('data-we-settings-window-clear'),
+    && observer.options.childList === true
+    && !observer.options.attributes
+    && !observer.options.attributeFilter,
   'options=' + JSON.stringify(observer && observer.options));
 check('③ 首轮全量扫描：代码块吸顶条 / 表格 / Bash / VCP / preview 均打上镜像属性',
   has(fixture.bannerWrap, 'data-we-code-banner-wrap')
@@ -302,7 +306,12 @@ check('③ 首轮全量扫描：代码块吸顶条 / 表格 / Bash / VCP / previ
     + ' vcp=' + has(fixture.box, 'data-we-vcp-code')
     + ' preview=' + has(fixture.preview, 'data-we-preview-prompt'));
 
-check('③ #508：设置窗里的透明底色 picker 把遮罩清零镜像到 body',
+check('③ #508：开关关闭时，即使设置窗存在也不打遮罩清零镜像标记',
+  !body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+selectionState.glassSettingsWindowClear = true;
+mod.syncGlassHotDom();
+check('③ #508：开关打开且设置窗存在 ⇒ body 遮罩清零镜像标记成立（不依赖 .we-picker 属性）',
   body.hasAttribute('data-we-settings-window-mask-clear'),
   'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
 
@@ -359,34 +368,39 @@ check('③ 表格包装多出兄弟元素后标记同步摘除（新兄弟不是
   tableWrap3Marked && !has(tableWrap3, 'data-we-table-wrap'),
   'marked-before=' + tableWrap3Marked + ' marked-after=' + has(tableWrap3, 'data-we-table-wrap'));
 
-// —— #508：picker 的属性翻转是 attributes 记录，不是 childList ——
-const togglePicker = (on) => {
-  if (on) fixture.settingsPicker.setAttribute('data-we-settings-window-clear', '');
-  else fixture.settingsPicker.removeAttribute('data-we-settings-window-clear');
-  observer.callback([{ type: 'attributes', target: fixture.settingsPicker, attributeName: 'data-we-settings-window-clear', addedNodes: [], removedNodes: [] }]);
-};
-togglePicker(false);
-check('③ #508：只翻属性（不增删节点）也要摘掉 body 上的遮罩清零标记',
+// —— #508：开关翻转走真实 emit → syncGlassHotDom 路径，直接按 selection 现算 ——
+selectionState.glassSettingsWindowClear = false;
+mod.syncGlassHotDom();
+check('③ #508：关掉开关后 body 遮罩清零镜像标记立刻摘除',
   !body.hasAttribute('data-we-settings-window-mask-clear'),
   'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
-togglePicker(true);
-check('③ #508：属性翻回开时 body 标记随之恢复',
+selectionState.glassSettingsWindowClear = true;
+mod.syncGlassHotDom();
+check('③ #508：开关翻回开时 body 标记随之恢复',
   body.hasAttribute('data-we-settings-window-mask-clear'),
   'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
 
-// 关窗：被删的 dialog 子树里还带着 picker ⇒ body 标记必须回到 false（不残留透明遮罩）。
+// 切页：.we-picker 卸载，但设置窗 dialog 与 settings.section 仍在 ⇒ 透明效果必须保持。
+fixture.settingsSection.removeChild(fixture.settingsPicker);
+observer.callback([{ type: 'childList', target: fixture.settingsSection, addedNodes: [], removedNodes: [fixture.settingsPicker] }]);
+check('③ #508：切到其它设置页（.we-picker 卸载）后透明遮罩镜像标记仍保留',
+  body.hasAttribute('data-we-settings-window-mask-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+
+// 关窗：被删的 dialog 子树包含 settings.section ⇒ body 标记必须回到 false（不残留透明遮罩）。
 body.removeChild(fixture.settingsDialog);
 observer.callback([{ type: 'childList', target: body, addedNodes: [], removedNodes: [fixture.settingsDialog] }]);
 check('③ #508：设置窗关闭后 body 上的遮罩清零标记同步摘除',
   !body.hasAttribute('data-we-settings-window-mask-clear'),
   'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
 
-// 重开（开关仍是开）⇒ 标记恢复；紧接着关掉开关，必须立刻回到不透明。
+// 重开在其它设置页（没有 .we-picker）⇒ 标记也恢复；再关掉开关，必须立刻回到不透明。
 body.appendChild(fixture.settingsDialog);
 observer.callback([{ type: 'childList', target: body, addedNodes: [fixture.settingsDialog], removedNodes: [] }]);
 const reopenedMask = body.hasAttribute('data-we-settings-window-mask-clear');
-togglePicker(false);
-check('③ #508：重开设置窗后再关开关能立刻回到不透明（旧实现在这里卡在 true）',
+selectionState.glassSettingsWindowClear = false;
+mod.syncGlassHotDom();
+check('③ #508：在其它设置页重开设置窗也恢复标记；再关开关立刻回到不透明',
   reopenedMask && !body.hasAttribute('data-we-settings-window-mask-clear'),
   'reopened=' + reopenedMask + ' after-toggle=' + body.hasAttribute('data-we-settings-window-mask-clear'));
 

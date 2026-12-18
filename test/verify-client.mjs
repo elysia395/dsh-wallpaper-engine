@@ -7927,9 +7927,9 @@ setTimeout(async () => {
   assert.match(schemaSrc, /glassSettingsWindowClear:\s*\{\s*kind:\s*'boolFalse'\s*\}/, '#508：kind 必须为 boolFalse');
 
   const pickerCompSrc = readFileSync(new URL('../src/client/picker-component.js', import.meta.url), 'utf8');
-  assert.ok(pickerCompSrc.includes('"data-we-settings-window-clear": sel.glassSettingsWindowClear === true ? "" : undefined')
-    && pickerCompSrc.includes('onGlassSettingsWindowClear'),
-    '#508：WallpaperPicker 必须独立挂出 data-we-settings-window-clear 与传递 onGlassSettingsWindowClear');
+  assert.ok(pickerCompSrc.includes('onGlassSettingsWindowClear')
+    && !pickerCompSrc.includes('data-we-settings-window-clear'),
+    '#508：WallpaperPicker 传递 onGlassSettingsWindowClear；透明设置窗不再绑在 .we-picker 属性上（否则切页失效）');
 
   const appSrc = readFileSync(new URL('../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
   assert.ok(/showMode\s*&&\s*!isSidebar\s*&&\s*!glassUnavailable\s*&&\s*themeMode\s*===\s*"glass"[\s\S]*weT\("透明设置窗底色"\)/.test(appSrc),
@@ -7940,9 +7940,9 @@ setTimeout(async () => {
 
   const glassCss = readFileSync(new URL('../packages/glass/src/glass-css.js', import.meta.url), 'utf8');
   const maskHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear]';
-  const dlgHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])';
+  const dlgHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])';
   assert.ok(glassCss.includes(maskHeader) && glassCss.includes('--dsw-alias-bg-mask-1: transparent;'),
-    '#508：遮罩清零规则必须门控到壁纸引擎设置页且置 --dsw-alias-bg-mask-1: transparent');
+    '#508：遮罩清零规则必须由设置窗的 body 镜像标记门控并置 --dsw-alias-bg-mask-1: transparent');
   assert.ok(glassCss.includes(dlgHeader + ' {')
     && glassCss.includes('--dsw-alias-bg-layer-1: transparent;')
     && glassCss.includes('--dsw-alias-bg-layer-2: transparent;')
@@ -7952,6 +7952,8 @@ setTimeout(async () => {
     && glassCss.includes('background-color: transparent;')
     && glassCss.includes('background-image: none;'),
     '#508：设置窗清除规则必须清零底色层、optics 遮纱与 ::before 渐变，同时保留雾化与折射');
+  assert.ok(!glassCss.includes('.we-picker[data-we-settings-window-clear]'),
+    '#508：设置窗透明规则不得依赖 .we-picker（切到其它设置页 .we-picker 会卸载）');
 
   // 判据要有牙：真正让功能成立的是新规则（0,7,1）顺序无关地压过基础浅/深两条
   //（0,3,1）/（0,4,1）。基础规则哪天加一个 :has()/:not()，功能会静默失效，
@@ -7986,10 +7988,10 @@ setTimeout(async () => {
     '#508：新规则特异性必须严格大于基础浅/深两条（否则底色清不掉，且无任何报错）');
 
   const weakenedHeader = dlgHeader
-    .replace(':has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear])', ':has([data-slot="settings.section"])')
+    .replace('[data-we-settings-window-mask-clear]', '')
     .replace(':not([data-we-glass-fallback])', '');
   assert.ok(!(specCmp(specificityOf(weakenedHeader), darkSpec) > 0),
-    '#508 负对照：把选择器削弱后（去掉类/属性判据与回退排除）特异性判据必须判红');
+    '#508 负对照：把选择器削弱后（去掉开关的 body 标记与回退排除）特异性判据必须判红');
 
   assert.ok(/settingsWindowNative[\s\S]{0,160}glassSurfacePolicy/.test(appSrc)
     && /canClearWindow\s*&&\s*switchRow\(weT\("透明设置窗底色"\)/.test(appSrc),

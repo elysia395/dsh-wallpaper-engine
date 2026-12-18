@@ -18,6 +18,11 @@
 
 ### Unreleased
 
+#### Fix: transparent settings-window background now covers the whole DSH settings window (2026-12-18)
+
+- **Problem and fix**: `glassSettingsWindowClear` used to bind the effect to `.we-picker[data-we-settings-window-clear]` (via `[role="dialog"]:has(...)`). Switching to any other DSH settings page unmounted `.we-picker` and cleared the `data-we-settings-window-mask-clear` mirror, so the transparent background and mask reset disappeared. `glass-hot-dom.js` now derives the body mirror attribute from `selection.glassSettingsWindowClear` plus the settings window's `[data-slot="settings.section"]` DOM; the transparency stays on the Wallpaper Engine page and every other settings page, and only closing the settings window or turning the switch off restores the glass. `.we-picker` no longer carries `data-we-settings-window-clear`.
+- **Lifecycle and verification**: settings-window open/close is observed through childList and rechecks only body; switch flips go through the normal `emit → syncGlassHotDom` derivation (the picker-attribute observation channel is no longer needed). `verify-glass-hot-path` covers "marker stays after `.we-picker` unmounts / reopening on another page without a picker restores it / closing the window or turning the switch off clears it", and the `verify-client` static contract drops the `.we-picker` gate. The settings hint now reads "Applies to the whole settings window and stays active when switching to other settings pages".
+
 #### Settings navigation: Chat Mascot moves from System into an Extensions module (2026-12-18)
 
 - **Location**: Chat Mascot is no longer rendered directly by System. It is registered as `chat-mascot` with `order: 0`, placing it at the top of Extensions: its carousel and artwork naturally occupy more space, and putting that large interface at the bottom looked top-light and bottom-heavy. The renderer drops its own section shell and duplicate heading and uses the shared module card (title / module-level ↺). Visibility, custom artwork, size and the live mascot's behaviour are unchanged.

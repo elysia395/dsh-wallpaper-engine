@@ -16,6 +16,11 @@
 
 ### 未发布
 
+#### 修复：透明设置窗底色覆盖整个 DSH 设置窗（2026-12-18）
+
+- **问题与修复**：`glassSettingsWindowClear` 原先把效果绑在 `.we-picker[data-we-settings-window-clear]` 上（`[role="dialog"]:has(...)`），切到 DSH 其它设置页时 `.we-picker` 卸载，`data-we-settings-window-mask-clear` 镜像被清掉，透明底色与遮罩清零随即失灵。现在 `glass-hot-dom.js` 直接按 `selection.glassSettingsWindowClear` + 设置窗 `[data-slot="settings.section"]` DOM 现算 body 镜像标记；设置窗在壁纸引擎或任意其它设置页都保持透明，关闭设置窗或关闭开关才恢复。设置窗里 `.we-picker` 不再挂 `data-we-settings-window-clear`。
+- **生命周期与验证**：设置窗开合走 childList 观察并定点重判 body；开关翻转走正常 `emit → syncGlassHotDom` 现算（不再需要观察 picker 属性）。`verify-glass-hot-path` 覆盖「`.we-picker` 卸载后标记保留 / 其它设置页无 picker 重开也恢复 / 关窗或关开关即撤」，`verify-client` 的设置窗规则静态契约同步去掉 `.we-picker` 门控；设置页提示文案改为「对整个设置窗生效（切到其它设置页仍保持）」。
+
 #### 设置页归类：聊天吉祥物从「系统」迁入「扩展」模块（2026-12-18）
 
 - **位置**：聊天吉祥物不再由「系统」页直接渲染，改由扩展模块注册表登记为模块 `chat-mascot`，以 `order: 0` 排在扩展页最上方——它的转盘与立绘界面天然更大，放最下方会显得头轻脚重。渲染器去掉自带的分区外壳与重复标题，沿用扩展页统一的模块卡（标题 / 模块级 ↺）；显隐、自定义立绘、大小与主页面的挂件行为不变。
