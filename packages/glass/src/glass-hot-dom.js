@@ -23,9 +23,9 @@
  *   · 移除元素 ⇒ 目标元素 6 层祖先定点重判（**不扫任何子树**：被删节点连同标记一起
  *     消失，只有祖先上的标记可能过期）。旧实现把祖先爬到最高一层再整棵重扫 ——
  *     一次吸顶条卸载就会重扫整个会话容器；
- *   · `attributes`（只观察 picker 的 `data-we-settings-window-clear`）⇒ 只重判 body
- *     上的遮罩清零标记。该属性由 React 在同一节点上 set/remove，**不产生 childList**；
- *     不观察它的开关翻转不会生效，关窗后还会停在「透明遮罩」上。
+ *   · 设置窗开合（`[data-slot="settings.section"]` 的增删）⇒ 重算 body 上的遮罩清零标记；
+ *     该标记由 `syncGlassHotDom()` 每轮按 `selection.glassSettingsWindowClear` 与设置窗
+ *     DOM 现算，不再依赖 `.we-picker` 是否挂载：切到 DSH 其它设置页时效果保持。
  *
  * ## 覆盖范围（只收消息热路径 + body 级判据）
  *   · `[data-chat-flow]` / `[data-slot="conversation.view"]` 内的代码块吸顶条、
@@ -57,13 +57,11 @@ const WE_HOT_TABLE_WRAP = "data-we-table-wrap";
 const WE_HOT_TOOL_BASH = "data-we-tool-bash";
 const WE_HOT_VCP_CODE = "data-we-vcp-code";
 const WE_HOT_PREVIEW_PROMPT = "data-we-preview-prompt";
-// 遮罩清零不要用 `body:has(设置窗里的 .we-picker[data-we-settings-window-clear])` ——
-// subject 是 body，同样落进整页失效面。这里把「设置窗里存在该 picker」镜像到 body。
+// 遮罩清零不要用 `body:has(设置窗里的 .we-picker[...])` —— subject 是 body，同样落进
+// 整页失效面，而且切到其它设置页时 picker 一卸载就会失效。这里按「开关 + 设置窗仍在」
+// 镜像到 body，透明底色即可覆盖整个 DSH 设置窗。
 const WE_HOT_SETTINGS_MASK_CLEAR = "data-we-settings-window-mask-clear";
-// picker 自己的属性（不是本模块写的标记）：它一变，body 上的遮罩清零标记就要重判。
-// ⚠️ 它只能出现在 attributeFilter 里 —— 我们从不写它，不会自激。
-const WE_HOT_SETTINGS_PICKER_ATTR = "data-we-settings-window-clear";
-const WE_HOT_SETTINGS_PICKER_SEL = ".we-picker[" + WE_HOT_SETTINGS_PICKER_ATTR + "]";
+const WE_HOT_SETTINGS_SECTION_SEL = "[data-slot='settings.section']";
 
 const WE_HOT_MARKER_ATTRS = [
   WE_HOT_CODE_BANNER_WRAP,
@@ -82,7 +80,7 @@ const WE_HOT_ANCHOR_SELECTOR = [
   "[data-sample='bash']",
   "[data-vcp-rawhtml]",
   "[class*='_preview']",
-  "[" + WE_HOT_SETTINGS_PICKER_ATTR + "]",
+  WE_HOT_SETTINGS_SECTION_SEL,
 ].join(",");
 
 let weHotObserver = null;
@@ -206,11 +204,11 @@ function weHotWantPreviewPrompt(el) {
   return weHotChildren(el).some((child) => weHotMatches(child, "[class*='_previewPrompt']"));
 }
 
-/** 设置窗里挂着带清零属性的 picker（且它确实在 dialog 的 settings.section 里）。 */
+/** 透明设置窗底色是否生效：开关打开，且 DSH 设置窗（任意分区）当前存在。 */
 function weHotSettingsMaskOn() {
-  const picker = weHotQuery(typeof document !== "undefined" ? document : null, WE_HOT_SETTINGS_PICKER_SEL);
-  if (!picker) return false;
-  return !!weHotClosest(picker, "[role='dialog']") && !!weHotClosest(picker, "[data-slot='settings.section']");
+  if (typeof selection === "undefined" || !selection || selection.glassSettingsWindowClear !== true) return false;
+  const section = weHotQuery(typeof document !== "undefined" ? document : null, WE_HOT_SETTINGS_SECTION_SEL);
+  return !!section && !!weHotClosest(section, "[role='dialog']");
 }
 
 /**
@@ -281,7 +279,7 @@ function weHotMark(root) {
     if (preview) weHotRecheck(preview);
   }
 
-  if (weHotElements(root, WE_HOT_SETTINGS_PICKER_SEL).length) {
+  if (weHotElements(root, WE_HOT_SETTINGS_SECTION_SEL).length) {
     weHotAttr(typeof document !== "undefined" ? document.body : null, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
   }
 }
@@ -301,11 +299,11 @@ function weHotSubtreeMayMatter(node) {
   } catch { return false; }
 }
 
-/** 被增删的子树里是否可能含设置窗 picker（它的属性翻转要重判 body 标记）。 */
-function weHotContainsPicker(node) {
+/** 被增删的子树里是否可能含设置窗分区（设置窗开合要重判 body 标记）。 */
+function weHotContainsSettingsWindow(node) {
   if (!node || node.nodeType !== 1) return false;
   try {
-    return weHotMatches(node, ".we-picker") || !!weHotQuery(node, ".we-picker");
+    return weHotMatches(node, WE_HOT_SETTINGS_SECTION_SEL) || !!weHotQuery(node, WE_HOT_SETTINGS_SECTION_SEL);
   } catch { return false; }
 }
 
@@ -323,6 +321,10 @@ function syncGlassHotDom() {
     weHotScan(document);
   }
   weHotArmed = true;
+  // 开关值 / 设置窗 DOM 任一变化都重算；不再由 picker 的属性翻转驱动。
+  if (typeof document !== "undefined" && document.body) {
+    weHotAttr(document.body, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
+  }
   if (weHotObserver || typeof MutationObserver !== "function") return;
   try {
     weHotObserver = new MutationObserver((changes) => {
@@ -330,15 +332,13 @@ function syncGlassHotDom() {
       const scopes = [];
       for (const change of changes || []) {
         if (!change) continue;
-        // picker 的属性翻转不产生 childList（React 就地 set/remove）⇒ 单独观察、单独重判。
-        if (change.type === "attributes") { settingsDirty = true; continue; }
         if (change.type !== "childList") continue;
         const added = change.addedNodes || [];
         const removed = change.removedNodes || [];
         // 纯文本变化（流式 token）不产生任何标记，直接返回。
         if (!weHotHasElementNodes(added) && !weHotHasElementNodes(removed)) continue;
-        for (const node of added) if (weHotContainsPicker(node)) settingsDirty = true;
-        for (const node of removed) if (weHotContainsPicker(node)) settingsDirty = true;
+        for (const node of added) if (weHotContainsSettingsWindow(node)) settingsDirty = true;
+        for (const node of removed) if (weHotContainsSettingsWindow(node)) settingsDirty = true;
         // 祖先上的标记（吸顶条载体 / 代码块 / 工具卡 / 预览 / body）只做定点重判：
         // 新增的子树会被 weHotScan 扫到，所以 2 层就够；删除时子树已经没了，要靠祖先链收标记。
         weHotRecheckChain(change.target, removed.length ? 6 : 2);
@@ -351,13 +351,11 @@ function syncGlassHotDom() {
       if (settingsDirty) weHotRecheck(document.body);
       for (const scope of scopes) weHotScan(scope);
     });
-    // childList：结构镜像；attributes 只盯 picker 那一个属性（我们从不写它，不会自激）。
-    // 不观察 class/style —— 流式输出的文本更新不产生属性写入。
+    // childList only：结构镜像；不观察 class/style/attributes —— 流式输出不产生这些写入，
+    // 透明设置窗的开关与开合由 syncGlassHotDom 的现算 + 设置窗分区增删驱动。
     weHotObserver.observe(document.documentElement, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: [WE_HOT_SETTINGS_PICKER_ATTR],
     });
   } catch {
     try { if (weHotObserver) weHotObserver.disconnect(); } catch { /* ignore */ }

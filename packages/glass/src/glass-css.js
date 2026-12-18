@@ -1665,19 +1665,20 @@ const CSS_GLASS = `
       rgba(255, 255, 255, 0.03) 100%
     );
   }
-  /* 仅在液态玻璃接管壁纸引擎设置页且开启「透明设置窗底色」时，去掉设置窗玻璃底色、
-     渐变薄纱与宿主 Modal 遮罩；玻璃雾化、折射（glassOptics）与卡片底色仍按各自设置生效，
-     切到 DSH 通用设置时 .we-picker 卸载，:has() 立即停止匹配并恢复原玻璃。
+  /* 开启「透明设置窗底色」且 DSH 设置窗存在时，去掉整个设置窗的玻璃底色、渐变薄纱与宿主
+     Modal 遮罩；玻璃雾化、折射（glassOptics）与卡片底色仍按各自设置生效。设置窗留在任意
+     分区（壁纸引擎或其它设置页）时效果都保持，关闭设置窗 / 关闭开关才恢复原玻璃。
      ⚠️ 遮罩令牌只能挂 body：宿主 Modal 遮罩节点没有稳定类名，也不是对话框的后代，挂不到
      单个节点上。代价是开关期间从设置页再弹出的其它 role="dialog" 也会继承透明遮罩 —— 已知
      边界；宿主若提供遮罩锚点，应收窄到那个节点。
-     ⚠️ 不要用 body:has(设置窗里的 picker)（subject 是 body ⇒ 消息流每帧都要重算）：
-     由 glass-hot-dom.js 把「设置窗里存在该 picker」镜像成 body[data-we-settings-window-mask-clear]，
-     样式表只做普通属性匹配；picker 挂载 / 卸载时标记同步。 */
+     ⚠️ 不要用 body:has(...)（subject 是 body ⇒ 消息流每帧都要重算），也不要再把开关绑在
+     .we-picker 的挂载上（切到其它设置页即失效）：由 glass-hot-dom.js 按
+     selection.glassSettingsWindowClear + 设置窗分区 DOM 现算，镜像成
+     body[data-we-settings-window-mask-clear]；样式表只做普通属性匹配。 */
   body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear] {
     --dsw-alias-bg-mask-1: transparent;
   }
-  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"]) {
+  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
     --dsw-alias-bg-layer-1: transparent;
     --dsw-alias-bg-layer-2: transparent;
     --dsw-alias-bg-layer-3: transparent;
@@ -1685,7 +1686,7 @@ const CSS_GLASS = `
        不置 none 的话，采样到的白色渐变会被重新画回来。折射走 --we-optics-native，不受影响。 */
     --we-optics-bg: none;
   }
-  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback]) [role="dialog"]:has([data-slot="settings.section"] .we-picker[data-we-settings-window-clear]):where([data-we-surface-runtime="settings-window"])::before {
+  body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
     background-color: transparent;
     background-image: none;
   }
