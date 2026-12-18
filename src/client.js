@@ -473,6 +473,8 @@ const selection = {
   // 由 WallpaperPicker 的一个 effect 消费一次即清（见 src/ui/sidebar-right.js 的
   // openSettingsSection 与 client.js 的「侧栏深链」段）。
   settingsTabRequest: "",
+  // 侧栏 UI 关闭、屋檐宠物右键回退完整设置页时的外观子页签深链（同 settingsTabRequest 一次性）。
+  settingsAppearanceSubTabRequest: "",
   // 破坏性动作的「面板内确认」令牌 —— **所有族共用这一个真源**（`""` = 没有动作待确认）。
   // 形态 `<族>:<id>`（族内带 id 的动作）或 `<族>`（整块动作）。机制与三条不变量见
   // `armConfirm` 那一段（本文件，"破坏性动作的面板内确认"）。**不是** picker 私有字段：

@@ -1340,7 +1340,8 @@ setTimeout(async () => {
       // 聊天吉祥物已从系统页迁入扩展页：原入口与残留标题都不得再出现，系统页原有内容仍在。
       {
         setTab('system');
-        const sysText = JSON.stringify(renderPicker());
+        const sysTree = renderPicker();
+        const sysText = JSON.stringify(sysTree);
         assert.ok(sysText.includes('存储与资源路径') && sysText.includes('缓存位置')
           && sysText.includes('自定义壁纸存储位置') && sysText.includes('官方资源路径')
           && sysText.includes('界面与兼容'),
@@ -1349,6 +1350,9 @@ setTimeout(async () => {
           '聊天吉祥物不得继续由系统页渲染（整块迁到扩展页）');
         assert.ok(!extText.includes('自定义壁纸存储位置') && !extText.includes('官方资源路径'),
           '两项目录路径只能出现在系统页，不得漏进扩展页');
+        const sidebarUiSwitch = findCtlInput(sysTree, '启用侧边栏 UI');
+        assert.ok(sidebarUiSwitch && sidebarUiSwitch.props.checked === false,
+          '系统 → 界面与兼容必须显示「启用侧边栏 UI」开关，新用户默认关闭');
         setTab('extensions');
       }
       // **顺序即屏上顺序**（由 descriptor.order 决定）：大界面的聊天吉祥物(0)排第一，其余按既有 order。

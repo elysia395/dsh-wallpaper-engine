@@ -447,13 +447,18 @@ function WallpaperPicker() {
   // 组件没挂载时请求就先躺在 store 里，挂载后这一趟 effect 消费它 —— 两条路都覆盖。
   React.useEffect(() => {
     const req = selection.settingsTabRequest;
+    const subReq = selection.settingsAppearanceSubTabRequest;
+    if (subReq) {
+      switchPickerAppearanceSubTab(subReq);
+      setTransient("settingsAppearanceSubTabRequest", "");
+    }
     if (!req) return;
     if (req === activeTab || !visibleTabs.some((t) => t.id === req)) {
       setTransient("settingsTabRequest", "");
       return;
     }
     switchTab(req);
-  }, [sel.settingsTabRequest, activeTab]);
+  }, [sel.settingsTabRequest, sel.settingsAppearanceSubTabRequest, activeTab]);
 
 
 
@@ -778,7 +783,7 @@ function WallpaperPicker() {
     );
     if (activeTab === "system") return renderAdvancedTab({
       setSetting, setTransient,
-      onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, sel,
+      onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, onSidebarUiEnabledChange, sel,
       onStartEditCacheDir, onCancelEditCacheDir, onCacheDirDraft,
       onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
       // 存储与资源路径：三个目录的草稿 / 编辑态全走具名回调，生效值仍从 inventory 回显。

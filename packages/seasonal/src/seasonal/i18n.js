@@ -29,7 +29,7 @@ const SEASONAL_I18N_EN = {
   "西方经典节日": "Western Festivals",
   "农历 {lunar}": "Lunar {lunar}",
   "已关闭": "Disabled",
-  "点击切换壁纸侧边栏": "Click to toggle wallpaper sidebar",
+  "双击切换壁纸侧边栏": "Double-click to toggle wallpaper sidebar",
 };
 
 function seasonalIsZh() {

@@ -961,6 +961,18 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
                 null)
             : null;
     const showAmbientParticles = !snapshotOverride;
+    // 左键双击（或键盘 Enter / Space）才呼出侧栏并记一次互动：屋檐摆件在输入区边缘，
+    // 单击很容易在点输入框时误触；双击保留入口但显著降低误开概率。
+    const activateSeasonalProp = () => {
+        if (typeof wallSidebarToggle === "function") {
+            try { wallSidebarToggle(); } catch { /* ignore */ }
+        }
+        triggerSeasonalPropInteraction({
+            propId: `roof:${snapshot.propKind}`,
+            actor: "user",
+            action: "click",
+        });
+    };
     return (React.createElement("div", { ref: stageRef, "data-pmx-seasonal-roof-stage": "1", "data-pmx-seasonal-prop": snapshot.propKind, "data-pmx-seasonal-festival": snapshot.festival?.id ?? "none", className: "we-pmx-seasonal-prop-stage" },
         showAmbientParticles ? (React.createElement(AmbientSeasonalCanvas, { kind: snapshot.particleKind, seasonParticleKind: snapshot.season.particleKind, accumulationKind: snapshot.accumulationKind, festivalId: snapshot.festival?.id ?? null, suspended: suspended })) : null,
         React.createElement("div", { className: "we-pmx-seasonal-prop-anchor", style: { left: `${(DEFAULT_ROOF_PROP_ANCHOR_X_RATIO * 100).toFixed(1)}%` } },
@@ -969,15 +981,15 @@ function ComposerSeasonalPropStage({ hidden = false, hasTopDrawerOverlap = false
                 React.createElement("span", { "aria-hidden": "true", className: "we-pmx-seasonal-bubble-tail" }))) : null,
             React.createElement("button", { type: "button", "data-pmx-seasonal-prop-button": snapshot.propKind,
                 // oxlint-disable-next-line prismux/no-native-title-tooltip -- roof easter egg button provides compact hover hint without mounting a tooltip portal over the composer
-                title: `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn} · ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn} · ${seasonalT("点击切换壁纸侧边栏")}`, "aria-label": `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn}: ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn}`, onClick: () => {
-                    if (typeof wallSidebarToggle === "function") {
-                        try { wallSidebarToggle(); } catch { /* ignore */ }
-                    }
-                    triggerSeasonalPropInteraction({
-                        propId: `roof:${snapshot.propKind}`,
-                        actor: "user",
-                        action: "click",
-                    });
+                title: `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn} · ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn} · ${seasonalT("双击切换壁纸侧边栏")}`, "aria-label": `${seasonalIsZh() ? snapshot.propNameZh : snapshot.propNameEn}: ${seasonalIsZh() ? snapshot.propHintZh : snapshot.propHintEn}`,
+                onDoubleClick: (e) => {
+                    if (e && typeof e.button === "number" && e.button !== 0) return;
+                    activateSeasonalProp();
+                },
+                onKeyDown: (e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    activateSeasonalProp();
                 }, className: "we-pmx-seasonal-prop-btn" },
                 React.createElement(SeasonalPropArtwork, { kind: snapshot.propKind, bursting: isBursting, sizePx: DEFAULT_ROOF_PROP_WIDTH_PX })))));
 }

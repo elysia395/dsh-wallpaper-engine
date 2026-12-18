@@ -52,6 +52,12 @@ const onLayoutChange = (value) => {
   setSetting("pickerLayout", value);
   emit();
 };
+// 「系统 → 界面与兼容」：右侧栏快捷 UI 总开关（默认开）。只改设置，注册/注销由
+// src/ui/sidebar-right.js 的 subscribe 响应同一次 emit；这里不直接碰宿主 tab 服务。
+const onSidebarUiEnabledChange = (e) => {
+  setSetting("sidebarUiEnabled", e.target.checked === true);
+  emit();
+};
 // Edge 兼容渲染开关：关闭后任何浏览器都走原生 <video>。改的是渲染模式，
 // syncLayers 的 wantKey 已并入模式，emit 会重建壁纸层并立即按新路径生效。
 const onEdgeCompatChange = (checked) => {
@@ -210,4 +216,3 @@ const closePicker = () => {
 };
 
 const INTERVALS = [1, 5, 10, 30, 60, 120];
-

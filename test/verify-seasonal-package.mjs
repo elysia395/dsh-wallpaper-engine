@@ -406,6 +406,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
 
   // 设置卡与构建产物不得残留强度切换 UI；默认直接渲染完整氛围、堆积边框、环境粒子与屋檐道具
   let settingsRender5;
+  let seasonalToggleCalls = 0;
   const win6 = {
     __ModuleLoader__: { load(r) { win6.__reg = r; } },
     addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
@@ -428,7 +429,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
     registerPanelSection: (_t, _i, sec) => { settingsRender5 = sec.render; },
     registerExtensionModule: noop,
     registerLayerHooks: (id, h) => hooks6.push({ id, h }),
-    wallSidebarToggle: noop,
+    wallSidebarToggle: () => { seasonalToggleCalls += 1; },
   }));
   await new Promise((resolve) => { setTimeout(resolve, 0); });
   const cardTree5 = render5(settingsRender5({ surface: 'settings' }));
@@ -469,13 +470,35 @@ assert.equal(typeof seasonalPanelRender, 'function');
   assert.ok(JSON.stringify(restoredTree5).includes('festival:christmas') && JSON.stringify(restoredTree5).includes('festival:mid-autumn'),
     '范围切回 all 后中西节日预览全部恢复');
   hooks6[0].h.sync();
-  const overlayTrees = renderedOverlays6.map((n) => JSON.stringify(render5(n)));
+  const overlayNodes = renderedOverlays6.map((n) => render5(n));
+  const overlayTrees = overlayNodes.map((n) => JSON.stringify(n));
   const combinedOverlay = overlayTrees.join('');
   assert.ok(combinedOverlay.includes('data-pmx-composer-seasonal-roof') && combinedOverlay.includes('data-pmx-composer-rim-glass'),
     '完整氛围与堆积必须默认渲染屋檐堆积与 rim-glass 边框层');
   assert.ok(combinedOverlay.includes('data-pmx-seasonal-prop-button'),
     '完整氛围下仍必须渲染屋檐互动道具按钮');
   assert.ok(combinedOverlay.includes('data-pmx-ambient-canvas'), '完整氛围下必须渲染环境粒子画布');
+  {
+    // 屋檐摆件：左键双击（或键盘 Enter/Space）才呼出侧栏；单击不再有 onClick，非左键双击忽略。
+    const propButtons = [];
+    (function walk(node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (node.type === 'button' && node.props && node.props['data-pmx-seasonal-prop-button']) propButtons.push(node);
+      if (Array.isArray(node.children)) node.children.forEach(walk);
+    })(overlayNodes);
+    assert.ok(propButtons.length > 0, '屋檐摆件按钮必须能从真实 overlay 渲染树定位');
+    const btn = propButtons[0];
+    assert.equal(typeof btn.props.onClick, 'undefined', '屋檐摆件不得保留单击 onClick（原双击链路已换）');
+    assert.equal(typeof btn.props.onDoubleClick, 'function', '屋檐摆件必须使用 onDoubleClick');
+    btn.props.onDoubleClick({ button: 2 });
+    assert.equal(seasonalToggleCalls, 0, '非左键双击不得呼出侧栏');
+    btn.props.onDoubleClick({ button: 0 });
+    assert.equal(seasonalToggleCalls, 1, '左键双击必须呼出一次侧栏');
+    assert.ok(JSON.stringify(btn.props.title || '').includes('双击切换壁纸侧边栏'), 'tooltip 应说明改为双击');
+    btn.props.onKeyDown({ key: 'Enter', preventDefault() {} });
+    assert.equal(seasonalToggleCalls, 2, '键盘 Enter 保留可访问入口');
+  }
   const cleanedLegacy = sceneApi.updateSeasonalAtmosphereConfig({ enabled: true, intensity: 'props-only', festivalScope: 'all', hemisphere: 'north', previewOverride: null });
   assert.equal(Object.prototype.hasOwnProperty.call(cleanedLegacy.config, 'intensity'), false,
     '旧 intensity 字段不得保留在规范化后的季节配置中');

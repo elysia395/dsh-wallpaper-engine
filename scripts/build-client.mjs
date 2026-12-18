@@ -392,7 +392,7 @@ const INLINE_MODULES = [
   {
     file: 'src/panel-tabs/advanced.js',
     why: '「系统」页签的六个节渲染器（从 src/panel-tabs.js 按域拆出）',
-    markers: ['function renderAdvancedBrowsingSection(ctx) {', '    const { onLayoutChange, sel } = ctx;'],
+    markers: ['function renderAdvancedBrowsingSection(ctx) {', '    const { onLayoutChange, onSidebarUiEnabledChange, sel } = ctx;'],
   },
   {
     file: 'src/panel-tabs.js',

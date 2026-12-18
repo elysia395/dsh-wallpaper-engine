@@ -4547,11 +4547,14 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       bareWrites === 0, bareWrites + ' 处裸写');
   }
   // 底栏深链：外观 / 播放各带自己的 tabId，落地走同一个 switchTab（一次性请求）。
-  const deepLinkOk = (clientText, sideText, qpText) => sideText.includes('function openSettingsSection(tabId)')
+  const deepLinkOk = (clientText, sideText, qpText) => sideText.includes('function openSettingsSection(tabId, appearanceSubTab)')
     && sideText.includes('setTransient("settingsTabRequest", String(tabId))')
     && sideText.includes('setTransient("settingsTabRequest", "")')
+    && sideText.includes('setTransient("settingsAppearanceSubTabRequest", sub)')
     && clientText.includes('settingsTabRequest: ""')
+    && clientText.includes('settingsAppearanceSubTabRequest: ""')
     && clientText.includes('const req = selection.settingsTabRequest')
+    && clientText.includes('const subReq = selection.settingsAppearanceSubTabRequest')
     && qpText.includes('openSettingsSection(foot.target)')
     && qpText.includes('label: weT("更多外观设置 ›")')
     && qpText.includes('label: weT("更多播放设置 ›")');
@@ -5131,7 +5134,10 @@ check('壁纸侧栏快捷键：走宿主 shortcuts 服务 + 桌面三档默认 p
   src.includes('installWallSidebarShortcut(ctx)')
     && sidebarSrc.includes('function installWallSidebarShortcut(')
     && sidebarSrc.includes('ctx.get("shortcuts")')
-    && sidebarSrc.includes('shortcuts.register({')
+    && sidebarSrc.includes('shortcutDef = {')
+    && sidebarSrc.includes('shortcutsSvc.register(shortcutDef)')
+    && sidebarSrc.includes('syncShortcut()')
+    && sidebarSrc.includes('sidebarUiEnabled()')
     && sidebarSrc.includes('"wallpaper.sidebar.toggle"')
     && sidebarSrc.includes('"desktop:macos": { code: "KeyW", modifiers: ["primary", "alt"] }')
     && sidebarSrc.includes('"desktop:windows": { code: "KeyW", modifiers: ["primary", "alt"] }')
