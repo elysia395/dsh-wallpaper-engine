@@ -375,8 +375,8 @@ export async function runPanelHarness(c) {
     // `PROFILE_PRESET_KEYS` 当判据：头像文件名属预设的**资产段**、`parallaxPluginDepths`
     // 属排除段，但两者都该跟着模块一起重置（重置不该留着"上次导入的头像"）。
     const missingDefault = allKeys.filter((k) => !Object.prototype.hasOwnProperty.call(schemaMod.DEFAULTS, k));
-    check('#192 模块分组：扩展 5 + 外观 7 共十二组、非空、两两不相交、每键都有默认值可回写',
-      names.length === 12
+    check('#192 模块分组：扩展 6 + 外观 7 共十三组、非空、两两不相交、每键都有默认值可回写',
+      names.length === 13
       && names.every((n) => groups[n].length > 0)
       && uniq.size === allKeys.length
       && missingDefault.length === 0,
@@ -432,6 +432,15 @@ export async function runPanelHarness(c) {
       'tabs=' + Object.keys(tabs).join(',') + ' covered=' + tabSeen.size + '/' + resettable.length
       + ' dup=' + tabDup.join(',') + ' uncovered=' + uncovered.join(',')
       + ' overlap=' + overlapWithExcluded.join(',') + ' stray=' + strayExcluded.join(','));
+    {
+      const mascotKeys = ['ropeShown', 'ropeForm', 'ropeScale', 'mascotImage', 'mascotImageBox'];
+      check('聊天吉祥物模块独立重置，且键只归扩展页签（不再由系统页签重置）',
+        mascotKeys.every((k) => (groups.mascot || []).includes(k))
+        && mascotKeys.every((k) => (tabs.extensions || []).includes(k))
+        && mascotKeys.every((k) => !(tabs.system || []).includes(k)),
+        'module=' + (groups.mascot || []).join(',') + ' tabs.ok='
+          + mascotKeys.every((k) => (tabs.extensions || []).includes(k) && !(tabs.system || []).includes(k)));
+    }
     // 面板侧：页签重置**挂在渲染点一处**（六处渲染器各挂一遍必然漏一个）。
     // 取文口径：客户端正文族 —— 重置节与处理器自 2026-11-28 起住 src/client/handlers/reset-and-accent-handlers.js。
     const clSrc3 = clientText().replace(/\r\n/g, '\n');
@@ -3340,8 +3349,10 @@ export async function runPanelHarness(c) {
       selOver: { sidebarPresent: true, sidebarGlass: true },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
       wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切'] },
-    { fn: 'renderMascotTab', label: '（吉祥物页签 · 宽面板 900px：环按宽度等比放大）', surface: 'settings',
-      ctxOver: { paneWidth: 900 }, geomProbe: 900, want: ['聊天吉祥物'] },
+    { fn: 'renderMascotTab', label: '（聊天吉祥物模块内容 · 宽面板 900px：环按宽度等比放大）', surface: 'settings', contentOnlyModule: true,
+      ctxOver: { paneWidth: 900 }, geomProbe: 900,
+      // 已迁入扩展模块卡：渲染器只画内容，不再自带 section 外壳与重复标题。
+      wantClasses: ['we-picker__mascot-carousel'], rejectClasses: ['we-picker__section'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档：核心节展开 + 两块折叠块默认收起）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
       ctxOver: { detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
@@ -3437,7 +3448,12 @@ export async function runPanelHarness(c) {
     if (t.globals) Object.assign(globalThis, t.globals);
     let tree = null;
     let err = '';
-    try { tree = panelMod[t.fn](ctxFrom(t.fn, sel, known)); } catch (e) { err = String((e && e.message) || e); }
+    // 聊天吉祥物已迁为扩展模块内容渲染器：不是公共页签入口、不再命名导出；
+    // 经真实描述符的 render 取函数，ctx 字段仍按函数名从源码解构清单派生。
+    const renderFn = t.fn === 'renderMascotTab'
+      ? panelMod.CHAT_MASCOT_EXTENSION_MODULE.render
+      : panelMod[t.fn];
+    try { tree = renderFn(ctxFrom(t.fn, sel, known)); } catch (e) { err = String((e && e.message) || e); }
     for (const [k, v] of savedGlobals) globalThis[k] = v;
     check(t.fn + t.label + ' 渲染得出', err === '', err || 'ok');
     if (err) continue;
@@ -3693,8 +3709,9 @@ export async function runPanelHarness(c) {
   check('覆盖面：ctx 驱动的用例数 ≥ 5 且全部带控件标签期望（MORE_CASES 循环之后 —— 定义在它之前会撞 TDZ）',
     MORE_CASES.length >= 5 && MORE_CASES.filter((c) => c.wantLabels).length >= 5,
     'cases=' + MORE_CASES.length + ' withLabels=' + MORE_CASES.filter((c) => c.wantLabels).length);
-  check('覆盖面：每个渲染用例都必须声明 `want`（关掉上面那条守卫空转的可能）',
-    [...CASES, ...MORE_CASES].every((c) => Array.isArray(c.want) && c.want.length > 0),
+  check('覆盖面：每个渲染用例都必须声明节锚（页签用 `want`；纯模块内容用类名锚）',
+    [...CASES, ...MORE_CASES].every((c) => (Array.isArray(c.want) && c.want.length > 0)
+      || (c.contentOnlyModule === true && Array.isArray(c.wantClasses) && c.wantClasses.length > 0)),
     'cases=' + (CASES.length + MORE_CASES.length));
   // 锚体系的**覆盖面地板**：三种锚都必须被真的用上 —— 否则它们会被逐渐掏空
   // （新用例都用最省事的那种锚，另两种慢慢没人用，而"没人用"不会自己变红）。

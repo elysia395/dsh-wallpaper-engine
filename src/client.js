@@ -1427,7 +1427,7 @@ const PICKER_TABS = [
 // 旧页签 id → 新 id 的迁移（「字体」并入「外观」）：别把老用户甩回第一页。
 const PICKER_TAB_LEGACY = {
   wallpaper: "library", font: "appearance", effects: "playback",
-  audio: "playback", mascot: "system", advanced: "system",
+  audio: "playback", mascot: "extensions", advanced: "system",
 };
 // ── 可见页签表与页签记忆已按族搬出 ──────────────────────────────────────────
 // PICKER_TABS（按注册表现存性现算）、PICKER_TAB_KEY / PICKER_TAB_LEGACY 与
@@ -2885,6 +2885,8 @@ weRegisterExtensionModule("perf", PERF_EXTENSION_MODULE);
 // 助手回复气泡：扩展模块 + 装饰层（只读 selection，CSS 注入，关掉即无痕）。
 weRegisterExtensionModule("assistant-bubble", ASSISTANT_BUBBLE_EXTENSION_MODULE);
 weRegisterLayerHooks("assistant-bubble", { sync: syncAssistantBubbleLayer, dispose: disposeAssistantBubbleLayer });
+// 聊天吉祥物：原先直接挂在「系统」页，现作为「扩展」页最上方模块（order 0）；渲染器仍在主包面板作用域。
+weRegisterExtensionModule("chat-mascot", CHAT_MASCOT_EXTENSION_MODULE);
 
 // ── 首帧后空闲门已搬到调用点旁 ─────────────────────────────────────────────
 // afterFirstPaint 住在 src/client/plugin-apply.js（启动链 `.then(afterFirstPaint)` 的同一文件）；

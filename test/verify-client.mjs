@@ -1135,6 +1135,9 @@ setTimeout(async () => {
       const savedOld = gate(liveBody, {}, 'wallpaper');
       assert.equal(savedOld.resolvePickerTab(savedOld.readSavedPickerTab()), 'appearance',
         'D-6(b) ③ 旧 id wallpaper→library 迁移后仍被 gate ⇒ 同样回落');
+      const savedMascot = gate(liveBody, {}, 'mascot');
+      assert.equal(savedMascot.resolvePickerTab(savedMascot.readSavedPickerTab()), 'extensions',
+        '旧 id mascot 迁移到 extensions（聊天吉祥物已迁入扩展页）');
       const savedSystem = gate(liveBody, {}, 'system');
       assert.equal(savedSystem.resolvePickerTab(savedSystem.readSavedPickerTab()), 'system',
         'D-6(b) ③ 可见页签的存档照旧生效');
@@ -1310,8 +1313,9 @@ setTimeout(async () => {
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──
     //    它的价值在"容器还在、模块真的按注册表上架、且没跟别的页签串内容"：后续功能都只往
     //    src/panel-tabs.js / 子包里加一项，页签本身不该再改。
-    //    现有五项（按 descriptor.order 排）：自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、
-    //    性能监控(4)、助手回复气泡(5)（屋檐像素灵宠与季节与节日氛围已统一收口至「Beta 拓展实验室」）。
+    //    现有六项（按 descriptor.order 排）：聊天吉祥物(0，放最上方以免大界面头轻脚重)、
+    //    自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、性能监控(4)、助手回复气泡(4，先注册)
+    //    （屋檐像素灵宠与季节与节日氛围已统一收口至「Beta 拓展实验室」）。
     {
       setTab('extensions');
       const extTree = renderPicker();
@@ -1319,7 +1323,8 @@ setTimeout(async () => {
       for (const anchorText of ['扩展模块',
         '自定义会话头像', '启用自定义会话头像',
         '点击效果与拖尾效果', '启用点击与拖尾效果', '3D 效果', '启用 3D 效果',
-        '性能监控', '启用性能监控', '助手回复气泡']) {
+        '性能监控', '启用性能监控', '助手回复气泡',
+        '聊天吉祥物', '显示吉祥物', '吉祥物大小']) {
         assert.ok(extText.includes(anchorText), '「扩展」页签必须包含「' + anchorText + '」');
       }
       assert.ok(!extText.includes('屋檐像素灵宠') && !extText.includes('季节与节日氛围'),
@@ -1329,15 +1334,25 @@ setTimeout(async () => {
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
       // 注册表**非空** ⇒ 空态不该再画（两者是互斥形态，留着会让用户以为没装上）。
       assert.ok(!extText.includes('还没有可用的扩展模块'), '注册表非空时不得再画空态');
-      // 五条注册表项 ⇒ 恰好五张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
-      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 5,
-        '注册表里五项 ⇒ 「扩展」页签必须画出五张模块卡');
-      // **顺序即屏上顺序**（由 descriptor.order 决定）：自定义会话头像(1)排第一、助手回复气泡(5)排最后。
+      // 六条注册表项 ⇒ 恰好六张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
+      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 6,
+        '注册表里六项 ⇒ 「扩展」页签必须画出六张模块卡');
+      // 聊天吉祥物已从系统页迁入扩展页：原入口与残留标题都不得再出现，系统页原有内容仍在。
       {
-        const order = ['自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
+        setTab('system');
+        const sysText = JSON.stringify(renderPicker());
+        assert.ok(sysText.includes('缓存位置') && sysText.includes('界面与兼容'),
+          '系统页仍须保留缓存位置与界面兼容设置');
+        assert.ok(!sysText.includes('聊天吉祥物') && !sysText.includes('显示吉祥物') && !sysText.includes('吉祥物大小'),
+          '聊天吉祥物不得继续由系统页渲染（整块迁到扩展页）');
+        setTab('extensions');
+      }
+      // **顺序即屏上顺序**（由 descriptor.order 决定）：大界面的聊天吉祥物(0)排第一，其余按既有 order。
+      {
+        const order = ['聊天吉祥物', '自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
           .map((t) => extText.indexOf('"' + t + '"'));
         assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
-          '五张模块卡必须按 order 排列（头像第一、助手回复气泡最后）：' + JSON.stringify(order));
+          '六张模块卡必须按 order 排列（聊天吉祥物第一、既有模块顺序不变）：' + JSON.stringify(order));
       }
       //  用户口径：扩展模块的出厂开关**全部默认关、按需开启** ⇒ 各模块的
       // 参数控件默认一律不画，否则会给人"关着也生效"的错觉；同时钉住默认值没被误改成 true。
@@ -1382,8 +1397,9 @@ setTimeout(async () => {
         const avReadoutOf = (labelText) => readoutOfSlider(findSliderRow(avTree, labelText));
         assert.equal(avReadoutOf('头像大小'), '40px', '头像大小默认必须是 40px');
         assert.equal(avReadoutOf('圆角强度'), '100%', '圆角强度默认必须是 100%（正圆）');
-        // 两方各一个「导入图片…」（没设置过图片时不该出现「清除」按钮）。
-        assert.equal((avText.match(/导入图片…/g) || []).length, 2, '两方各一个「导入图片…」按钮');
+        // 头像两方各一个「导入图片…」，另有聊天吉祥物自定义立绘的一个入口（同一扩展页、常驻）。
+        assert.equal((avText.match(/导入图片…/g) || []).length, 3,
+          '头像两方各一个 + 聊天吉祥物自定义立绘一个「导入图片…」入口');
         assert.ok(!avText.includes('清除'), '没导入过图片时不该画「清除」按钮');
         // ⚠️ **没有昵称**（用户口径：加了昵称太丑，整体移除）：这一页不该再出现昵称输入。
         assert.ok(!avText.includes('昵称'), '昵称已按用户口径移除，页签里不得再出现它');
@@ -1675,7 +1691,7 @@ setTimeout(async () => {
       })(extTree);
       assert.deepEqual(activeTabs, ['扩展'], '点开「扩展」后恰好只有它处于激活态');
       // 负对照：别的页签的控件不得漏进「扩展」（合并渲染器最容易犯的错）。
-      assert.ok(!extText.includes('选择壁纸') && !extText.includes('玻璃透明度') && !extText.includes('吉祥物大小'),
+      assert.ok(!extText.includes('选择壁纸') && !extText.includes('玻璃透明度') && !extText.includes('紧凑布局'),
         '「扩展」页签不得混进别页签的控件');
     }
 
@@ -2647,24 +2663,31 @@ setTimeout(async () => {
       // ── 接线判据（实测「左右拉宽没生效」的**唯一**防线）────────────────────
       //    ⚠️ 为什么必须有这一条：上面那些几何判据都在测**渲染器**（隔离测试）。
       //    而真实链路上，宽度是在**面板组件**里量、经 ctx 的 `paneWidth` 进去的 ——
-      //    我第一版把它加进了**外观**页签的 ctx，可是吉祥物由**系统**页签渲染
-      //    ⇒ 渲染器永远收到 undefined ⇒ scale 恒为 1，而**所有隔离判据照样全绿**。
+      //    吉祥物现在是「扩展」页最上方的注册模块，extensionCtx 必须把 handler 与 paneW 都转交给它。
       //    隔离测试证明不了"线接上了"，所以这里直接读源码核对这条线。
       {
         // 取文口径：客户端正文族 —— WallpaperPicker 组件体自 2026-11-28 起住
         // src/client/picker-component.js（量宽 effect 与 ctx 接线都在组件里）。
         const cliSrc = clientText();
-        // ① 量宽度的 effect 必须在，且量的是环那一行（拿"可用宽度"而不是自我指涉的窗口）
+        // ① 量宽度的 effect 必须在，且量的是模块卡布局外宽（不是被模块内边距压窄后的环那一行）
         assert.ok(/querySelector\("\.we-picker__mascot-carousel"\)/.test(cliSrc),
           '★ 必须有一个量环那一行宽度的 effect（量不到就永远是设计档尺寸）');
         assert.ok(/ResizeObserver\(measure\)/.test(cliSrc) && /addEventListener\("resize", measure\)/.test(cliSrc),
           '★ 量宽度必须同时挂 ResizeObserver 与 window resize（面板被拉宽/窗口缩放都要重量）');
-        // ② `paneW` 必须真的传进 **renderMascotTab** 的 ctx（切到它所在页签的那一处调用）
-        const call = cliSrc.match(/renderMascotTab\(\{([\s\S]*?)\}\)/);
-        assert.ok(call, '（前置）找不到 renderMascotTab 的调用点');
-        assert.ok(/paneWidth:\s*paneW/.test(call[1]),
-          '★★ `renderMascotTab` 的 ctx 必须带 `paneWidth: paneW` —— 这是"量到的宽度真的流到环里"的接线；'
+        assert.ok(/el\.closest\("\.we-ext__module"\)/.test(cliSrc) && /moduleEl\.offsetWidth/.test(cliSrc),
+          '★★ paneW 必须量扩展模块卡的布局外宽（offsetWidth）而不是被内边距压窄的 carousel.clientWidth；'
+            + '后者比旧顶层分组少 30px，会让 scale=paneW/328 变小，且 getBoundingClientRect 还会被宿主 scale 动画影响');
+        // ② `paneW` 与吉祥物动作必须进 **extensionCtx**（扩展页的模块都从这一份取外界）
+        const call = cliSrc.match(/const extensionCtx = \(\) => \(\{([\s\S]*?)\n {2}\}\);/);
+        assert.ok(call, '（前置）找不到 extensionCtx 的构造点');
+        assert.ok(/paneWidth:\s*paneW/.test(call[1])
+          && /onMascotFormConfirm/.test(call[1]) && /onRopeVisibilityChange/.test(call[1]),
+          '★★ `extensionCtx` 必须转交 `paneWidth: paneW` 与吉祥物动作 —— 这是"量到的宽度真的流到环里"的接线；'
             + '漏了它，缩放永远是 1 且**任何隔离判据都不会红**（实测踩过）');
+        const systemCall = cliSrc.match(/if \(activeTab === "system"\) return renderAdvancedTab\(\{([\s\S]*?)\n {4}\}\);/);
+        assert.ok(systemCall, '（前置）找不到系统页的 renderAdvancedTab 调用点');
+        assert.ok(!/renderMascotTab|paneWidth/.test(systemCall[1]),
+          '★ 聊天吉祥物已迁出系统页：系统页不得再调用 renderMascotTab 或接收 paneWidth');
         // ③ 反向：不许把它加在**不渲染吉祥物**的页签的 ctx 里（那是死接线，且会让人以为接好了）
         const appearanceCall = cliSrc.match(/if \(activeTab === "appearance"\) return renderAppearanceTab\(\{([\s\S]*?)\n {4}\}\)/);
         assert.ok(appearanceCall, '（前置）找不到 renderAppearanceTab 的调用点');

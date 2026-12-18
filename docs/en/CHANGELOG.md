@@ -18,6 +18,13 @@
 
 ### Unreleased
 
+#### Settings navigation: Chat Mascot moves from System into an Extensions module (2026-12-18)
+
+- **Location**: Chat Mascot is no longer rendered directly by System. It is registered as `chat-mascot` with `order: 0`, placing it at the top of Extensions: its carousel and artwork naturally occupy more space, and putting that large interface at the bottom looked top-light and bottom-heavy. The renderer drops its own section shell and duplicate heading and uses the shared module card (title / module-level ↺). Visibility, custom artwork, size and the live mascot's behaviour are unchanged.
+- **Wiring**: The Extensions context now forwards the mascot actions and the measured `paneWidth`; the width-measuring effect still reruns on `activeTab`, which now points to `extensions`. Width is measured as the `.we-ext__module` border-box `offsetWidth` (equal to the old top-level section's available width), not the inner `carousel.clientWidth` narrowed by 30px of module gutters and not `getBoundingClientRect`, which a host entrance `scale` animation can distort. The legacy saved tab id `mascot` maps to `extensions`; an already saved `system` value is left untouched.
+- **Reset ownership**: A new `RESET_MODULES.mascot` group is added. `ropeShown`, `ropeForm`, `ropeScale`, `mascotImage` and `mascotImageBox` move from `RESET_TABS.system` to `RESET_TABS.extensions`. Persisted key names and `SETTINGS_NAMESPACES.mascot` are unchanged; no config migration is required.
+- **Tests and docs**: `verify-client` (six Extensions cards, ordering, negative System assertion, paneWidth wiring), `verify-scene-live` / `panel-harness` (module id union, order, reset-group count, shell-free content renderer) and the bilingual copy are updated together.
+
 #### Long videos: fixed 512MB / 1GB / 4GB / 16GB single-file upload tiers
 
 - **Fixed tiers**: The low-frequency single-file limit now sits under Playback → Real-time rendering → Advanced render options (settings page only; the playback empty state keeps the entry when no wallpaper is active, and the sidebar quick panel hides it). It offers exactly four choices: 512MB (default), 1GB, 4GB and 16GB; arbitrary values are not stored. Missing or invalid legacy values fall back to 512MB. The client rejects an oversized `file.size` before uploading, while the server reads the current setting on every upload, rejects a declared `Content-Length` before reading the first byte, and still counts streamed chunks when no length is declared. Before writing, it reserves 256MiB of free-disk headroom and returns 507 when space is insufficient.

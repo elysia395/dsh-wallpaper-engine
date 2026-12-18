@@ -582,12 +582,19 @@ function WallpaperPicker() {
   // ── 吉祥物 3D 环的「面板宽度」（「左右拉宽、顶格」）──────────────────────
   // 环要随可用宽度等比放大才填得满，而**渲染器是纯函数、拿不到宽度** ⇒ 在这里量一次、
   // 经 ctx 的 `paneWidth` 传下去（渲染器量不到时退回 scale=1，见 panel-tabs 的 SCALE）。
-  // 量的是**环那一行的可用宽度**（`.we-picker__mascot-carousel` 是 width:100% 的 flex 行，
-  // 它的宽度不随窗口的 max-width 变 ⇒ 拿它当"可用宽度"不会自我指涉）。
-  // ⚠️ 这个控件住在**系统**页签（不是外观）⇒ deps 用 `activeTab`，切到系统页时重量一次；
-  //   只在挂载时量会让"先开壁纸页再切系统页"永远停在 scale=1（**实测踩过**）。
+  // 量的是**旧顶层分组的可用宽度**：聊天吉祥物现在住在 `.we-ext__module` 模块卡里，
+  // 卡自身的左右 padding + border 会比旧 `.we-picker__section` 多占 30px。
+  // 若直接量内层 `.we-picker__mascot-carousel` 的 clientWidth，paneW 就少 30px，
+  // scale = paneW / 328 随之下降，稳态下 3D 环与卡片都会略小。量模块卡的布局外宽
+  // （offsetWidth = border-box，不受宿主弹窗 scale 动画影响）= 旧顶层 section 的内容宽。
+  // ⚠️ 另有一条**瞬态**路径：paneW 初值 0 ⇒ 首帧按 scale=1 画成设计档，useEffect 量到后才放大；
+  //    测试组件 / 面板刚打开时的临时窄宽度也会让首次读数偏小，随后 ResizeObserver / resize
+  //    重测才自愈。这不是同一回事，也不能反过来否掉模块卡多出的 30px 稳态差。
+  // 宽度不随环的 max-width 变 ⇒ 不会自我指涉。
+  // ⚠️ 这个控件现在住在**扩展**页签的聊天吉祥物模块里（不是外观）⇒ deps 用 `activeTab`，
+  //   切到扩展页时量一次；只在挂载时量会让"先开壁纸页再切扩展页"永远停在 scale=1。
   // ⚠️ 元素**不存在时不更新**（而不是写 0）：别的页签上根本没有这个元素，写 0 会白白触发
-  //   一次重渲染；到了系统页自然会重量到真值。
+  //   一次重渲染；到了扩展页自然会量到真值。
   const [paneW, setPaneW] = React.useState(0);
   React.useEffect(() => {
     const root = pickerRootRef.current;
@@ -595,7 +602,8 @@ function WallpaperPicker() {
     const measure = () => {
       const el = root.querySelector(".we-picker__mascot-carousel");
       if (!el || !el.clientWidth) return;                 // 本页签没画它 ⇒ 保持原值
-      const w = el.clientWidth;
+      const moduleEl = typeof el.closest === "function" ? el.closest(".we-ext__module") : null;
+      const w = moduleEl && moduleEl.offsetWidth > 0 ? moduleEl.offsetWidth : el.clientWidth;
       // 容差 2px：避免亚像素抖动把整棵面板反复重渲染。
       setPaneW((prev) => (Math.abs(prev - w) < 2 ? prev : w));
     };
@@ -673,9 +681,9 @@ function WallpaperPicker() {
   // token 变了且不在加载中才重拉。
   // ── 页签面板内容（函数声明提升，renderActiveTab 在 return 里先调用）──────
   // 六页签 = 三个单渲染器（「外观」「扩展」「关于」）+ 两个合并渲染器（「播放」= 效果 + 声音，
-  // 「系统」= 吉祥物 + 高级）+ 壁纸库。「关于」除组件行状态外不取任何 ctx 字段（其余是静态
-  // 内容）；「扩展」只取 `onResetModule` 与组件行状态，其余整包转交给注册表里的模块（每个
-  // 模块的控件由它自己的渲染器画）。
+  // 「系统」= 高级）+ 壁纸库。「关于」除组件行状态外不取任何 ctx 字段（其余是静态
+  // 内容）；「扩展」含主包的聊天吉祥物 + 五个组件行模块（共六个，吉祥物排最上方），整包 ctx 转交给
+  // 注册表里的模块（每个模块的控件由它自己的渲染器画）。
   // 组件行状态面（ADR-0013 D3②）：**经 ctx 传进渲染器**（渲染器不得直接读 selection）；
   // 判定本身只有一处实现 —— 本文件的 `weComponentVisible(components, name)`。
   // `components` 在本组件体上方读了一次，这里只是把它塞进各渲染器的 ctx。
@@ -699,6 +707,9 @@ function WallpaperPicker() {
     parallaxPluginSlots: sel.parallaxPlugin === true ? weDiscoveredGroupsOf('parallax').sort() : [],
     onAvatarEnabled, onAvatarSize, onAvatarRadius, onAvatarAiRepeatRows, onAvatarPick, onAvatarClear,
     onAssistantBubbleEnabled, onAssistantBubbleSetting, onAssistantBubbleSwitch,
+    // 聊天吉祥物（扩展页最上方的模块）：立绘选择/导入、显隐与大小，以及实测 paneW。
+    onMascotClear, onMascotPick, onRopeFormChange, onMascotFormConfirm, onDisarmConfirm: disarmConfirm,
+    onRopeScaleChange, onRopeVisibilityChange, paneWidth: paneW,
     // 上传裁切：几何在这里现算（唯一实现），渲染器只读结果。
     onAvatarCropZoom, onAvatarCropDrag, onAvatarCropWheel, onAvatarCropConfirm, onAvatarCropCancel: closeAvatarCrop,
     avatarCropGeo: avatarCropGeometry(), avatarCropView: AVATAR_CROP_VIEW,
@@ -765,24 +776,12 @@ function WallpaperPicker() {
         onToggleAudio, onVideoVolume, sel,
       }),
     );
-    if (activeTab === "system") return React.createElement(React.Fragment, null,
-      renderMascotTab({
-        components,
-        onMascotClear, onMascotPick, onRopeFormChange, onMascotFormConfirm, onDisarmConfirm: disarmConfirm, onRopeScaleChange, onRopeVisibilityChange, sel,
-        // ⚠️⚠️ 吉祥物环的等比缩放基准**必须接在这一档**（实测「左右拉宽没生效」）：
-        //   吉祥物控件由**系统**页签渲染（不是外观页签），我上一轮把它加进了外观档的 ctx
-        //   ⇒ 渲染器永远收到 undefined ⇒ scale 恒为 1、拉宽毫无效果。
-        //   而当时的判据是**直接调 renderMascotTab**（隔离测试）⇒ 它当然全绿。
-        //   教训：隔离测试证明不了"线接上了"；接线必须单独有判据（见 verify-client 的接线判据）。
-        paneWidth: paneW,
-      }),
-      renderAdvancedTab({
-        setSetting, setTransient,
-        onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, sel,
-        onStartEditCacheDir, onCancelEditCacheDir, onCacheDirDraft,
-        onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
-      }),
-    );
+    if (activeTab === "system") return renderAdvancedTab({
+      setSetting, setTransient,
+      onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, sel,
+      onStartEditCacheDir, onCancelEditCacheDir, onCacheDirDraft,
+      onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
+    });
     return renderWallpaperTab({
       setSetting, setTransient, uploadLimitOf, uploadLimitLabel,
       INTERVALS, armedConfirm: sel.armedConfirm, cdMode, current, editing, editorPageView, group, groups, isLiveScene, onArmConfirm: armConfirm, onArmDeleteGroup, onCancelEditUploadDir, onCancelEditWeAssetsDir, onClear, onDeleteGroup, onDisarmConfirm: disarmConfirm, onEditInterval, onEditName, onEditOrder, onEditTrigger, onGroupChange, onGroupTrigger, onRotationLiveInterval, onPictureSlideSeconds, onOpenPicker, onOpenPickerDraft, onRefresh, onStartEditUploadDir, onStartEditWeAssetsDir, onSwitchTransition, onSwitchTransitionDir, onSwitchTransitionSpeed, onToggleAudio, onTogglePlay, onTogglePropsPanel, onToggleRotation, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, pagerRow, playableCount, playableList, playbackLive, propsPanelOpen, renderUserPropsPanel, sel, setPickerOpener, uploadedList,

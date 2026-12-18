@@ -69,7 +69,7 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 | 自动轮播 | 轮播列表 → 新建；至少选择两张可播放壁纸 |
 | 改配色、玻璃或字体 | 外观；侧栏有独立参数，不是所有表面共用一根滑条 |
 | 调亮度、取景、倍速或翻转 | 播放 → 效果 |
-| 换吉祥物 | 系统 → 吉祥物；内置若干只（具体见设置页），也可导入 |
+| 换聊天吉祥物 | 扩展 → 聊天吉祥物；内置若干只（具体见设置页），也可导入自定义立绘 |
 | 开会话头像、拖尾或视差 | 扩展；按需启用 |
 | 移动缓存 | 系统 → 高级 → 缓存位置 |
 | 移动自定义上传 | 壁纸库 → 自定义壁纸 → 存储位置 |
@@ -142,7 +142,7 @@ The installer builds clients and registers the main package plus every subpackag
 
 ### Choose and adjust a wallpaper
 
-Open **Settings → Wallpaper Engine → Library**, or pull the mascot cord. Choose a thumbnail in the **in-panel library**, not a modal dialog. Use Appearance for glass / fonts / colors, Playback for filters / speed / framing, System for mascots / cache paths, and Extensions for avatars / effects / parallax.
+Open **Settings → Wallpaper Engine → Library**, or pull the mascot cord. Choose a thumbnail in the **in-panel library**, not a modal dialog. Use Appearance for glass / fonts / colors, Playback for filters / speed / framing, System for cache paths / compatibility, and Extensions for the chat mascot / avatars / effects / parallax.
 
 Use JPG / PNG / MP4 uploads without Wallpaper Engine. macOS has no official WE client; existing project directories can also be used. Scene compatibility depends on assets and WebGL; a preview may be shown while preparing or after rendering failure. Rotation needs at least two playable candidates. Hiding a library item does not delete its source.
 

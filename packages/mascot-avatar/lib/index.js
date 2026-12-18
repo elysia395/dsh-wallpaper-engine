@@ -120,7 +120,7 @@ export function applyImpl(root, _rawConfig, c) {
   // （`runComponent()` 只在 impl 正常返回时拿到它）⇒ 残留路由让下一次启用撞
   // `webserver: duplicate … route`。teardown 自己吞异常，原错照抛（装载失败必须仍然是红的）。
   try {
-    // 6f. 「系统」页签的自定义吉祥物立绘 → packages/mascot-avatar/lib/routes/mascot.js。POST 导入（raw body + MIME 白名单）/
+    // 6f. 「扩展」页签聊天吉祥物的自定义立绘 → packages/mascot-avatar/lib/routes/mascot.js。POST 导入（raw body + MIME 白名单）/
     //     GET·HEAD 查看 / DELETE 清除，只认一张：导入前先清同族旧文件（"下一次导入覆盖上一次"）。
     registerMascotRoutes(webServer, {
       ...keys, disposers, base, serveFile, http: keys.http,

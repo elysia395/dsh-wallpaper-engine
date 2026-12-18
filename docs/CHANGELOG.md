@@ -16,6 +16,13 @@
 
 ### 未发布
 
+#### 设置页归类：聊天吉祥物从「系统」迁入「扩展」模块（2026-12-18）
+
+- **位置**：聊天吉祥物不再由「系统」页直接渲染，改由扩展模块注册表登记为模块 `chat-mascot`，以 `order: 0` 排在扩展页最上方——它的转盘与立绘界面天然更大，放最下方会显得头轻脚重。渲染器去掉自带的分区外壳与重复标题，沿用扩展页统一的模块卡（标题 / 模块级 ↺）；显隐、自定义立绘、大小与主页面的挂件行为不变。
+- **接线**：扩展页的 ctx 转交吉祥物动作与实测 `paneWidth`，3D 环的宽度测量 effect 仍按 `activeTab` 重跑（现在指向 `extensions`）；宽度改量 `.we-ext__module` 的 `offsetWidth`（模块卡 border-box，等于旧顶层分组的可用宽），不再量被模块内边距压窄 30px 的 `carousel.clientWidth`，也不使用会受宿主入场 `scale` 影响的 `getBoundingClientRect`。旧本地记忆 `mascot` 迁到 `extensions`，已存的 `system` 不改写。
+- **重置归属**：新增 `RESET_MODULES.mascot`；`ropeShown` / `ropeForm` / `ropeScale` / `mascotImage` / `mascotImageBox` 从 `RESET_TABS.system` 移入 `RESET_TABS.extensions`。持久化键名与 `SETTINGS_NAMESPACES.mascot` 不变，无配置迁移。
+- **测试与文档**：`verify-client`（扩展六张卡、排序、系统页负断言、paneWidth 接线）、`verify-scene-live` / `panel-harness`（扩展 id 并集、order、模块分组数量、纯内容渲染器无嵌套 section）与中英文案同步更新。
+
 #### 长视频：单文件上传 512MB / 1GB / 4GB / 16GB 固定档位
 
 - **固定档位**：低频设置「单文件上限」放在「播放 → 实时渲染 → 渲染高级参数」（仅设置页；当前未启用壁纸时的播放页空态也保留入口，侧栏快捷面板不显示），只提供 512MB（默认）/ 1GB / 4GB / 16GB 四档，不存任意数值；旧配置缺键或非法值回落 512MB。客户端选文件先按 `file.size` 拦截；服务端每次上传现读设置并校验，有 `Content-Length` 时在读第一个字节前拒绝，分块上传仍逐块计数。写入前固定预留 256MiB 的磁盘余量，空间不足回 507。
