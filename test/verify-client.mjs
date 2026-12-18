@@ -20,6 +20,7 @@ import { pathNotifications, definitionsOf, DEF, defName } from './tools/branch-n
 import { naiveBlockBody, naiveFuncSlice, braceBody } from './tools/assert-harness.mjs';
 import { runGlassWindowClearChecks } from './tools/glass-window-clear-check.mjs';
 import { runSettingsScrollChecks } from './tools/settings-scroll-check.mjs';
+import { runGlassColorLockChecks, runWallpaperCardTagChecks } from './tools/settings-ui-contract-check.mjs';
 
 const React = {
   Fragment: 'Fragment',
@@ -7815,42 +7816,11 @@ setTimeout(async () => {
   console.log('对话区底部截断（输入卡顶沿渐进隐藏）契约与生命周期: ok');
 }
 
-// ── #491：非纯基底锁定「玻璃底色」行（只锁控件、不改已存参数；切回纯净即恢复）──────
-{
-  const appSrc = readFileSync(new URL('../packages/glass/src/glass-panel.js', import.meta.url), 'utf8');
-  assert.ok(appSrc.includes('const glassColorLocked = innerRoundOn && globalBaseId !== "pure";'),
-    '#491：锁定判据必须同时要求内圆开启与非纯基底');
-  assert.ok(appSrc.includes('"aria-disabled": glassColorLocked ? "true" : undefined'),
-    '#491：锁定行必须暴露 aria-disabled');
-  assert.ok(appSrc.includes('disabled: glassColorLocked,'),
-    '#491：锁定态控件必须 disabled');
-  assert.equal((appSrc.match(/!glassColorLocked && onGlassColor\(/g) || []).length, 4,
-    '#491：两个取色 pill 的 onPick/onReset 共 4 处都必须在锁定态短路（不改已存参数）');
-  assert.ok(appSrc.includes('已由主题基底接管') && appSrc.includes('we-beta-lock-badge'),
-    '#491：锁定行必须给出「已由主题基底接管」的原因');
-}
+runGlassColorLockChecks();
 
 runSettingsScrollChecks(React);
 
-// ── 壁纸卡片角标横向并排容器与统一样式契约 ────────────────────────────────────
-{
-  const panelCss = readFileSync(new URL('../src/styles/panel.js', import.meta.url), 'utf8');
-  const quickCss = readFileSync(new URL('../src/styles/quick.js', import.meta.url), 'utf8');
-  const qpSrc = readFileSync(new URL('../src/ui/quick-panel.js', import.meta.url), 'utf8');
-  assert.ok(panelCss.includes('.we-picker__card-tags')
-    && panelCss.includes('.we-picker__card-tags > .we-picker__card-type')
-    && panelCss.includes('.we-picker__card-tags > .we-picker__card-source')
-    && panelCss.includes('position: static;'),
-    '设置页壁纸卡片必须提供横向并排角标容器（.we-picker__card-tags）');
-  assert.ok(quickCss.includes('.we-qp__card-tags')
-    && quickCss.includes('.we-qp__card-tags > .we-qp__card-type')
-    && quickCss.includes('.we-qp__card-tags > .we-qp__card-source')
-    && qpSrc.includes('we-qp__card-tags'),
-    '快捷面板壁纸卡片必须提供横向并排角标容器（.we-qp__card-tags）');
-  assert.ok(panelCss.includes('rgba(18, 22, 30, 0.84)') && quickCss.includes('rgba(18, 22, 30, 0.84)'),
-    '类型角标必须带显式边框与深色半透底衬，避免黑色封面下背景消失');
-  console.log('壁纸卡片角标横向布局与样式契约: ok');
-}
+runWallpaperCardTagChecks();
 
 runGlassWindowClearChecks();
 
