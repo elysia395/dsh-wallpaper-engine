@@ -21,14 +21,17 @@ let liveWatch = null; // { frame, wid, timer, startedAt, hardAt, budget, firstFr
 let liveTransferRetryTimer = 0;
 const liveTransferAttempts = new Map(); // wid -> 传输类软失败的次数（成功即清零）
 
-// ── #532 S3-2：tick 日志的「变化时 + 5s 最小间隔聚合」────────────────────
+// ── #532 S3-2：tick 日志的 5s 最小间隔聚合 + 变更摘要 ────────────────────
 // 旧行为：verbose 档下每秒一条 tick ⇒ 每条一个 /diag 像素请求（3600/h）。
 // 新行为：任意两条 tick 记录的最小间隔**严格大于 5s**（`gap > LIVE_TICK_LOG_PERIOD_MS`）。
 // 5s 是下限而不是恰好 5s：1s tick 拍下自然变成每 6s 一条，1h tick 请求 ≤600 条；
 // 叠加 diag.js 的 60s 心跳（约 60/h）约 660/h，整体仍严格 < 720/h（#532 验收）。
-// 窗口内出现「有意义状态变化」（playing/hold/hidden/focus/alive/first/held/
-// softRender）时，满足间隔的那一拍立即记一条带最新值的行（changed=true），否则记
-// 稳定聚合行；两者都附加 (+N) = 本窗口内被合并的拍数。变化不会绕过最小间隔。
+// 仅 verbose 开启时统计/发送：默认关闭不在每秒热路径上做 liveStateBrief / tickKey /
+// tickLog 计算。首次开启时 state.at 仍为 0 ⇒ 首拍立即记录。
+// 窗口内出现的不同状态 key（playing/hold/hidden/focus/alive/first/held/softRender）
+// 收集进 state.seen；下一发仍在主行展示最新值，并附 changed=1 / transient=[...] 保留
+// 瞬时异常历史（例如短时 alive=false 后又恢复），避免旧实现只留 pendingChange 布尔值
+// 而把它丢掉。变化不绕过最小间隔；两者都附加 (+N) = 本窗口内被合并的拍数。
 // fps / running / served / load / stall 这类每拍都在动的读数不进变化键 —— 它们只会
 // 被展示成当前值，不会自己触发立即记录。
 const LIVE_TICK_LOG_PERIOD_MS = 5000; // #532 验收：最小间隔必须严格 >5s（恰好 5s 也抑制）
@@ -39,26 +42,31 @@ function liveTickLogKey(brief, alive, first, held, soft) {
 // 纯函数：喂入上一条状态、当前时刻与当前变化键，返回是否该发、是否含状态变化、
 // 被合并的拍数与下一状态（挂在 watch.tickLog 上；stopLiveWatch 置空 liveWatch 即丢）。
 // 抑制条件 gap <= 5s（含恰好 5000ms）；gap > 5s 或时钟回拨（gap < 0）才发。
-// 窗口内的变化只记 pendingChange，延迟到满足间隔的下一发拍再记（不绕过间隔）。
+// 窗口内的变化记入 seen（去重），延迟到满足间隔的下一发拍作为 transient 输出。
 function liveTickLogStep(state, now, key) {
   const s = state && typeof state === "object" && state.at > 0
     ? state : { at: 0, key: "", suppressed: 0, pendingChange: false };
   if (!s.at) {
-    return { emit: true, changed: false, suppressed: 0, state: { at: now, key, suppressed: 0, pendingChange: false } };
+    return { emit: true, changed: false, suppressed: 0, transient: [],
+      state: { at: now, key, suppressed: 0, pendingChange: false, seen: [] } };
   }
+  // 旧形状（没有 seen）按空历史兼容；旧 pendingChange=true 仍记成 changed。
+  const seen = Array.isArray(s.seen) ? s.seen.slice() : [];
+  if (key !== s.key && seen.indexOf(key) < 0) seen.push(key);
   const gap = now - s.at;
   if (gap >= 0 && gap <= LIVE_TICK_LOG_PERIOD_MS) {
     return {
       emit: false, changed: false, suppressed: 0,
       state: {
-        at: s.at, key: s.key, suppressed: s.suppressed + 1,
-        pendingChange: s.pendingChange || key !== s.key,
+        at: s.at, key: s.key, suppressed: (Number(s.suppressed) || 0) + 1,
+        pendingChange: s.pendingChange === true || key !== s.key, seen,
       },
     };
   }
   return {
-    emit: true, changed: s.pendingChange || key !== s.key, suppressed: s.suppressed,
-    state: { at: now, key, suppressed: 0, pendingChange: false },
+    emit: true, changed: s.pendingChange === true || key !== s.key || seen.length > 0,
+    suppressed: Number(s.suppressed) || 0, transient: seen,
+    state: { at: now, key, suppressed: 0, pendingChange: false, seen: [] },
   };
 }
 
@@ -465,23 +473,30 @@ function startLiveWatch(frame, wid) {
     // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
     // （stall / 首帧 / 失联）照旧跑，只是不上报 —— 前台切回时 onVisible 会重置窗口。
     // #532 S3-2：可见期也不再每秒一条 —— 任意两条最小间隔严格大于 5s（1s 拍下
-    // 每 6s 一条，1h ≤600 条；加 60s 心跳约 660/h < 720/h）。窗口内出现有意义状态
-    // 变化（playing/hold/hidden/focus/alive/first/held）时，满足间隔的那一拍立即记
-    // 一条带最新值的行（变化不绕过间隔）；被合并的拍数记成 (+N)。fps / running /
-    // served / load / stall 这类每拍都动的读数不进变化键，只作为当前值展示。
+    // 每 6s 一条，1h ≤600 条；加 60s 心跳约 660/h < 720/h）。仅 verbose 开启才做
+    // 聚合计算，默认关闭时跳过 liveStateBrief/tickKey/state 更新（避免热路径白算）。
+    // 窗口内不同的状态 key 收进 state.seen，下一发带最新值 + changed/transient 历史；
+    // 变化不绕过间隔，合并拍数仍记成 (+N)。fps / running / served / load / stall
+    // 这类每拍都动的读数不进变化键，只作为当前值展示。
     if (typeof document === "undefined" || !document.hidden) {
-      const tickAtLog = Date.now();
-      const brief = liveStateBrief();
-      const tickKey = liveTickLogKey(brief, alive, watch.firstFrame, watch.heldPaused, watch.softRender);
-      const tickLog = liveTickLogStep(watch.tickLog, tickAtLog, tickKey);
-      watch.tickLog = tickLog.state;
-      if (tickLog.emit) {
-        liveLog("tick", () => brief + " fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
-          + " running=" + (stats ? stats.running : "null") + " alive=" + alive
-          + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
-          + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?")
-          + (tickLog.suppressed > 0 ? " (+" + tickLog.suppressed + ")" : "")
-          , "info", true);
+      if (liveDiagVerbose()) {
+        const tickAtLog = Date.now();
+        const brief = liveStateBrief();
+        const tickKey = liveTickLogKey(brief, alive, watch.firstFrame, watch.heldPaused, watch.softRender);
+        const tickLog = liveTickLogStep(watch.tickLog, tickAtLog, tickKey);
+        watch.tickLog = tickLog.state;
+        if (tickLog.emit) {
+          liveLog("tick", () => brief + " fps=" + (stats ? Math.round(stats.fps * 10) / 10 : "null")
+            + " running=" + (stats ? stats.running : "null") + " alive=" + alive
+            + " first=" + watch.firstFrame + " stall=" + watch.stall + " held=" + watch.heldPaused
+            + " load=" + watch.loadingTicks + " served=" + (watch.payload ? watch.payload.served : "?")
+            + (tickLog.changed ? " changed=1" : "")
+            + (Array.isArray(tickLog.transient) && tickLog.transient.length
+              ? " transient=[" + tickLog.transient.map((k) => String(k).replace(/\u0001/g, " ")).join(" | ") + "]"
+              : "")
+            + (tickLog.suppressed > 0 ? " (+" + tickLog.suppressed + ")" : "")
+            , "info", true);
+        }
       }
     }
     if (!watch.firstFrame) {

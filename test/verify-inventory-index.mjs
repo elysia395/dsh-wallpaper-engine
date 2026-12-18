@@ -58,14 +58,39 @@ const readIndex = () => {
 };
 let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] };
 const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] }; };
+/** 下一次 mediaSizeOf 若命中该路径就返回 null（模拟瞬态探测失败）；用完即清。 */
+let mediaFailOnceAbs = null;
 
 const installDir = join(WE, 'wallpaper_engine');
+/** 最小可解析 MP4：ftyp + moov > trak > tkhd（宽高 16.16 定点，零矩阵）。空文件会让
+ *  mediaSizeOf 一直返回 null，按 v5「失败不落盘、下次重扫重试」的语义每次重扫都会重探，
+ *  旧用例「只有变了的条目才重算」就测不到 probe 复用 —— 所以给视频夹具一个真实可解析的头。 */
+function tinyMp4(width, height) {
+  const tkhd = Buffer.alloc(84);
+  tkhd.writeUInt32BE(84, 0);
+  tkhd.write('tkhd', 4, 'latin1');
+  tkhd.writeUInt32BE((width << 16) >>> 0, 84 - 8);
+  tkhd.writeUInt32BE((height << 16) >>> 0, 84 - 4);
+  const trak = Buffer.alloc(8 + 84);
+  trak.writeUInt32BE(8 + 84, 0);
+  trak.write('trak', 4, 'latin1');
+  tkhd.copy(trak, 8);
+  const moov = Buffer.alloc(8 + trak.length);
+  moov.writeUInt32BE(8 + trak.length, 0);
+  moov.write('moov', 4, 'latin1');
+  trak.copy(moov, 8);
+  const ftyp = Buffer.alloc(16);
+  ftyp.writeUInt32BE(16, 0);
+  ftyp.write('ftyp', 4, 'latin1');
+  ftyp.write('isom', 8, 'latin1');
+  return Buffer.concat([ftyp, moov]);
+}
 /** 一个 video 项目：主文件 + 预览图（video 类型没有 scene 分支，I/O 次数最好数）。 */
 function makeProject(id) {
   const dir = join(installDir, 'projects', 'defaultprojects', id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'project.json'), '{}');
-  writeFileSync(join(dir, 'a.mp4'), '');
+  writeFileSync(join(dir, 'a.mp4'), tinyMp4(640, 360));
   writeFileSync(join(dir, 'preview.jpg'), '');
   return {
     id, title: id, type: 'video', contentrating: 'Everyone', schemeColor: null,
@@ -129,6 +154,10 @@ function makeBuilder() {
     mediaSizeOf: async (abs, type, preStat) => {
       probes.media += 1;
       probes.mediaPaths.push(String(abs));
+      if (mediaFailOnceAbs && String(abs) === mediaFailOnceAbs) {
+        mediaFailOnceAbs = null;
+        return null;
+      }
       return mediaSizeOf(abs, type, preStat);
     },
     extOf: (p) => String(p).split('.').pop().toLowerCase(),
@@ -418,31 +447,31 @@ const mutantResp = await callInventory(mutantRoutes[0], { headers: { 'accept-enc
 check('G9：负对照 —— 去掉协商分支后 gzip 请求不再被压缩（判据有牙）',
   !mutantResp.headers['content-encoding'], 'enc=' + mutantResp.headers['content-encoding']);
 
+/** 最小 PNG 头：parseImageSize 只看签名 + IHDR 的宽高；pad 用来自如改变文件 size。 */
+function pngWithDims(width, height, pad = 0) {
+  const buf = Buffer.alloc(33 + pad);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
+  buf.writeUInt32BE(13, 8);
+  buf.write('IHDR', 12, 'latin1');
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+}
+function makeImageProject(id, width, height, pad = 0) {
+  const dir = join(installDir, 'projects', 'defaultprojects', id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'project.json'), '{}');
+  writeFileSync(join(dir, 'a.png'), pngWithDims(width, height, pad));
+  writeFileSync(join(dir, 'preview.jpg'), '');
+  return {
+    id, title: id, type: 'image', contentrating: 'Everyone', schemeColor: null,
+    fileAbs: join(dir, 'a.png'), previewAbs: join(dir, 'preview.jpg'), dirAbs: dir,
+  };
+}
+
 // ── ⑧ S3-3：媒体尺寸进 probe 缓存（快路径不逐项 mediaSizeOf；mtime/size 变化失效）──
 section('⑧ S3-3：媒体宽高缓存复用与失效');
 {
-  /** 最小 PNG 头：parseImageSize 只看签名 + IHDR 的宽高；pad 用来自如改变文件 size。 */
-  function pngWithDims(width, height, pad = 0) {
-    const buf = Buffer.alloc(33 + pad);
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
-    buf.writeUInt32BE(13, 8);
-    buf.write('IHDR', 12, 'latin1');
-    buf.writeUInt32BE(width, 16);
-    buf.writeUInt32BE(height, 20);
-    return buf;
-  }
-  function makeImageProject(id, width, height, pad = 0) {
-    const dir = join(installDir, 'projects', 'defaultprojects', id);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'project.json'), '{}');
-    writeFileSync(join(dir, 'a.png'), pngWithDims(width, height, pad));
-    writeFileSync(join(dir, 'preview.jpg'), '');
-    return {
-      id, title: id, type: 'image', contentrating: 'Everyone', schemeColor: null,
-      fileAbs: join(dir, 'a.png'), previewAbs: join(dir, 'preview.jpg'), dirAbs: dir,
-    };
-  }
-
   entries = [makeImageProject('img-a', 320, 180), makeImageProject('img-b', 640, 480)];
   sig = 'sig-media-1';
   rmSync(INDEX_FILE, { force: true });
@@ -539,6 +568,96 @@ section('⑧ S3-3：媒体宽高缓存复用与失效');
       && probes.media === 0
       && !!idxDeleted && !Object.keys(idxDeleted.probes || {}).some((k) => k.toLowerCase().includes('img-b')),
     'media=' + probes.media + ' probes=' + Object.keys(idxDeleted?.probes || {}).length);
+}
+
+// ── ⑨ 探测失败不落盘：media=null，下次重扫同 stamp 也会重试并回填 ────────────
+section('⑨ S3-3：探测失败不缓存（null 尺寸可重试成功）');
+{
+  const failProj = makeImageProject('img-fail', 300, 200);
+  entries = [...entries, failProj];
+  sig = 'sig-media-fail-1';
+  mediaFailOnceAbs = failProj.fileAbs;
+  resetIoCalls();
+
+  const findProbe = (idx, id) => (Object.entries(idx?.probes || {})
+    .find(([k]) => k.toLowerCase().includes(id)) || [])[1];
+
+  const failed = await buildFresh();
+  const failedW = failed.wallpapers.find((w) => w.id === 'img-fail');
+  const failedProbe = findProbe(readIndex(), 'img-fail');
+  check('探测失败：本次宽高为 null，索引 probe 的 media 列存 null（不持久化带 stamp 的 null 宽高）',
+    failedW?.width === null && failedW?.height === null
+      && Array.isArray(failedProbe?.v) && failedProbe.v.length === 5 && failedProbe.v[4] === null
+      && probes.mediaPaths.filter((p) => p.includes('img-fail')).length === 1,
+    'w=' + (failedW?.width + 'x' + failedW?.height) + ' media=' + JSON.stringify(failedProbe?.v?.[4])
+      + ' calls=' + probes.mediaPaths.filter((p) => p.includes('img-fail')).length);
+
+  const staleBuiltAtFail = Date.now() - 60_000;
+  writeFileSync(INDEX_FILE, JSON.stringify(Object.assign({}, readIndex(), { builtAt: staleBuiltAtFail })));
+  resetIoCalls();
+  const staleFailBuilder = makeBuilder();
+  const staleFail = await staleFailBuilder();
+  check('探测失败：签名命中先回 null 宽高（不阻塞），后台重扫走同 stamp 的复用分支',
+    staleFail.wallpapers.find((w) => w.id === 'img-fail')?.width === null, 'first response null');
+
+  let retriedOk = false;
+  for (let i = 0; i < 200; i++) {
+    await sleep(20);
+    const idxNow = readIndex();
+    const p = findProbe(idxNow, 'img-fail');
+    if (idxNow && idxNow.builtAt !== staleBuiltAtFail && p?.v?.[4]?.width === 300) { retriedOk = true; break; }
+  }
+  check('探测失败：同 stamp 的下一次重扫重试 mediaSizeOf 成功，回填 300x200 + kind=image + stamp',
+    retriedOk && probes.mediaPaths.filter((p) => p.includes('img-fail')).length === 1,
+    'media=' + probes.mediaPaths.filter((p) => p.includes('img-fail')).length + ' probe=' + JSON.stringify(findProbe(readIndex(), 'img-fail')?.v?.[4]));
+
+  resetIoCalls();
+  const afterRetry = await buildFresh();
+  check('探测失败重试成功后：快路径零 mediaSizeOf / 零 stat 即给出 300x200',
+    afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.width === 300
+      && afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.height === 200
+      && probes.media === 0 && probes.stat === 0,
+    'width=' + afterRetry.wallpapers.find((w) => w.id === 'img-fail')?.width + ' media=' + probes.media + ' stat=' + probes.stat);
+}
+
+// ── ⑩ 媒体类型纳入缓存键：project.json 原地改 type 且签名触发重扫时必须重读 ───
+section('⑩ S3-3：媒体类型纳入 probe 缓存键（image↔video 改 type 会重读）');
+{
+  const typeProj = makeImageProject('img-type', 111, 222);
+  entries = [...entries, typeProj];
+  sig = 'sig-media-type-1';
+  resetIoCalls();
+  const findTypeProbe = () => (Object.entries(readIndex()?.probes || {})
+    .find(([k]) => k.toLowerCase().includes('img-type')) || [])[1];
+  const asImage = await buildFresh();
+  const ti1 = asImage.wallpapers.find((w) => w.id === 'img-type');
+  check('type=image：宽高 111x222，probe 的 media 带 kind=image + stamp',
+    ti1?.width === 111 && ti1?.height === 222 && findTypeProbe()?.v?.[4]?.kind === 'image'
+      && typeof findTypeProbe()?.v?.[4]?.stamp === 'string',
+    'w=' + (ti1?.width + 'x' + ti1?.height) + ' media=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+
+  typeProj.type = 'video';
+  sig = 'sig-media-type-2';
+  resetIoCalls();
+  const asVideo = await buildFresh();
+  const ti2 = asVideo.wallpapers.find((w) => w.id === 'img-type');
+  check('原地把 type 改成 video（目录 mtime / 文件 stamp 都不变）：不复用 image 的旧宽高，重新探测（PNG 按 video 解析 → null）',
+    ti2 && ti2.width === null && ti2.height === null
+      && probes.mediaPaths.filter((p) => p.includes('img-type')).length === 1
+      && findTypeProbe()?.v?.[4] === null,
+    'w=' + (ti2?.width + 'x' + ti2?.height) + ' mediaCalls=' + probes.mediaPaths.filter((p) => p.includes('img-type')).length
+      + ' probe=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+
+  typeProj.type = 'image';
+  sig = 'sig-media-type-3';
+  resetIoCalls();
+  const back = await buildFresh();
+  const ti3 = back.wallpapers.find((w) => w.id === 'img-type');
+  check('改回 image：media=null 允许复用 probe，但重扫按 stamp 重新探测并恢复 111x222',
+    ti3?.width === 111 && ti3?.height === 222 && findTypeProbe()?.v?.[4]?.kind === 'image'
+      && probes.mediaPaths.filter((p) => p.includes('img-type')).length === 1,
+    'w=' + (ti3?.width + 'x' + ti3?.height) + ' mediaCalls=' + probes.mediaPaths.filter((p) => p.includes('img-type')).length
+      + ' probe=' + JSON.stringify(findTypeProbe()?.v?.[4]));
 }
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────

@@ -48,14 +48,10 @@ const WE_VISIBLE_GATE_MS = 1500;
 // 闸内那一轮的延迟上限：requestIdleCallback 拿不到空闲就按这个超时兜底，
 // 再由窗口结束时的定时器（WE_VISIBLE_GATE_MS）补最后一个保险。
 const WE_VISIBLE_IDLE_MS = 500;
-// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）的合并入口。
-// 只接受**与玻璃面相关**的事件（见 weAnimationEventRelevant）：事件 target 与任一 record
-// target 构成祖先/后代关系（含面本身；面祖先上的 frame 过渡也算），或落在装饰根子树内。
-// 预期效果：无关宿主动画（消息淡入、悬停反馈、脉冲）刷新 0 次，空闲不再被它们拉起；
-// 相关孤立事件（如侧栏开合过渡）即时一轮并进入 moving 逐帧跟随（不牺牲实时效果）；
-// 相关事件风暴合并到最多 2 轮/秒（1 轮/500ms）：窗口内重复事件只留一个尾随定时器，
-// 到窗口结束合并补一轮（与已有 frame / timer 去重）。跟随循环的续帧不走这个入口。
-const WE_ANIMATION_COALESCE_MS = 500;
+// 动画 / 过渡事件（transitionrun / transitionend / animationstart / animationend）只做
+// 相关性过滤，然后直接交给 state.schedule()（其 frame / timer 已去重）。不要按事件到达
+// 时间做秒级 trailing：短动画自己的 end 会在 follow 停止后再多刷一轮；而 500ms 内新起的
+// 另一段动画会被吞进尾随，错过逐帧跟随的起手。相关事件一律 leading，moving 后续帧仍走 follow。
 // 无 role 浮层的**可声明实底锚点**。只在「用户显式声明的额外选择器」这一组
 // 生效：resolver 判这块面无法安全玻璃化（退回原生）时，给它一个本插件自己的稳定
 // 锚点，CSS 侧据此补实底 —— 否则这类面是「半透明且没有霜」，背后内容直接透上来。
@@ -236,20 +232,24 @@ function weSurfaceRightFront(open) {
 }
 
 /**
- * 动画 / 过渡事件是否与玻璃面相关（以事件 target 为锚）。
- * 相关 = target 与任一 record target（state.records 的键，含 disabled 面，不按 enabled 过滤）
- * 构成祖先/后代关系（target 是面的后代、target 就是面、面是 target 的祖先），
- * 或 target 落在装饰根（state.root / plate）子树内（装饰根自身动画也要刷新）。
- * 侧栏开合时宿主在 frame（面的祖先）上过渡 grid 列宽 ⇒ 算相关、立即一轮并进入 moving 跟随。
- * 其余宿主子树上的 hover / 淡入 / 脉冲一律忽略（空闲时不再被无关动画拉起刷新）。
+ * 动画 / 过渡事件是否与**正在生效的玻璃输出**相关（以事件 target 为锚）。
+ * 只认 record.marked === true 且当前 mode 非 native 的面（真正打出了玻璃标记；refresh 会
+ * 在 disabled / native 时摘标记，因此天然只包含当前 enabled 的面；不要读 record.enabled：
+ * 它只在建 record 时从 entry 拷一次，后续 enabled 变化没有回写）及其祖先（含面本身）；
+ * 已禁用 / 全 native 候选面忽略。
+ * 普通面内后代动画不因祖先链命中 records 就触发刷新 —— 后代的 opacity / 脉冲等
+ * 不改变面的矩形，也不在面的 getAnimations 祖先链上，刷新它只会白跑一轮。
+ * 装饰根（state.root）及其子树（plate）仍需刷新；侧栏开合时宿主在 frame（面的祖先）
+ * 上过渡 grid 列宽 ⇒ 命中祖先关系，下一帧进入 moving 逐帧跟随。
  */
 function weAnimationEventRelevant(state, target) {
   if (!target) return false;
-  for (let el = target; el; el = el.parentElement) {
-    if (state.records.has(el) || el === state.root) return true;
+  if (state.root) {
+    for (let el = target; el; el = el.parentElement) if (el === state.root) return true;
   }
-  for (const surface of state.records.keys()) {
-    for (let el = surface.parentElement; el; el = el.parentElement) if (el === target) return true;
+  for (const record of state.records.values()) {
+    if (record.marked !== true || record.mode === "native") continue;
+    for (let el = record.target; el; el = el.parentElement) if (el === target) return true;
   }
   return false;
 }
@@ -600,8 +600,7 @@ function syncGlassSurfacesCore(selection) {
     for (const node of document.querySelectorAll('[data-we-left-sidebar-solid]')) node.removeAttribute('data-we-left-sidebar-solid');
     for (const node of document.querySelectorAll('[data-we-layout-runtime]')) node.removeAttribute('data-we-layout-runtime');
     state = { doc: document, win, selection, selectors: [], records: new Map(), observed: new Set(), root: null,
-      frame: null, timer: 0, cosmeticTimer: 0, scrollTimer: 0, animationTimer: 0, gateTimer: 0, idleHandle: 0,
-      lastAnimationScheduleAt: Number.NEGATIVE_INFINITY, gateDone: false, dirty: false,
+      frame: null, timer: 0, cosmeticTimer: 0, scrollTimer: 0, gateTimer: 0, idleHandle: 0, gateDone: false, dirty: false,
       geomDirty: false, needsVerify: false, resumeForce: false, resumeSkipped: 0,
       nodeCount: 0, viewport: null, surfaceSignature: "", lastRefreshAt: 0, visibleAt: 0,
       moving: false, followFrames: 0, listeners: [] };
@@ -680,31 +679,12 @@ function syncGlassSurfacesCore(selection) {
       }
       state.frame = win.requestAnimationFrame(() => { state.frame = null; weSurfaceRefresh(state); });
     };
-    // 动画 / 过渡事件入口：先按相关性过滤（见 weAnimationEventRelevant），再做 500ms 合并。
-    // 无关宿主元素（hover / 淡入 / 脉冲）的动画事件直接忽略 ⇒ 空闲刷新 0 次；
-    // 首轮前还没有任何面与装饰根（records 空且无 root）时也跳过，避免空刷新。
-    // · 相关、窗口外（含首次）⇒ 立即走 schedule()：下一帧 refresh 能读到 getAnimations 的
-    //   running，进而进入 moving 逐帧跟随（侧栏开合等实时效果不降级）。
-    // · 相关、窗口内重复 ⇒ 不逐个排轮，只留一个尾随定时器；到窗口结束合并补一轮，
-    //   并把它作为下一个窗口的起点（相关事件风暴最多 2 轮/秒）。
-    // 单个孤立相关事件没有窗口内重复 ⇒ 不会多出尾随刷新；跟随循环的续帧走 schedule()，不经过这里。
+    // 动画 / 过渡事件入口：只按相关性过滤（见 weAnimationEventRelevant），相关就直接走
+    // state.schedule()，由已有 frame / timer 去重；不做时间窗 trailing（见文件头常量注释）。
+    // 无关宿主元素（hover / 淡入 / 脉冲）以及已禁用 / native 候选面上的动画全部忽略。
     state.scheduleAnimation = (event) => {
       if (state !== weSurfaceRuntime || state.doc.hidden) return;
-      if (state.records.size === 0 && !state.root) return;
       if (!weAnimationEventRelevant(state, event && event.target)) return;
-      const now = nowMs();
-      const since = now - state.lastAnimationScheduleAt;
-      if (since < WE_ANIMATION_COALESCE_MS) {
-        if (state.animationTimer) return;
-        state.animationTimer = win.setTimeout(() => {
-          state.animationTimer = 0;
-          if (state !== weSurfaceRuntime || state.doc.hidden) return;
-          state.lastAnimationScheduleAt = nowMs();
-          state.schedule();
-        }, WE_ANIMATION_COALESCE_MS - since);
-        return;
-      }
-      state.lastAnimationScheduleAt = now;
       state.schedule();
     };
     // 只有**真的改了几何/结构**的入口才记脏（resize / 滚动 / 观察者 / mutation）。
@@ -785,8 +765,6 @@ function syncGlassSurfacesCore(selection) {
         if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
         if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
         if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
-        if (state.animationTimer) { win.clearTimeout(state.animationTimer); state.animationTimer = 0; }
-        state.lastAnimationScheduleAt = Number.NEGATIVE_INFINITY;
         clearGate();
         state.gateDone = false;
         // 隐藏时**不再拆装饰根、不摘标记、不断开 ResizeObserver**。
@@ -824,7 +802,6 @@ function syncGlassSurfacesCore(selection) {
   if (state.timer) { win.clearTimeout(state.timer); state.timer = 0; }
   if (state.cosmeticTimer) { win.clearTimeout(state.cosmeticTimer); state.cosmeticTimer = 0; }
   if (state.scrollTimer) { win.clearTimeout(state.scrollTimer); state.scrollTimer = 0; }
-  if (state.animationTimer) { win.clearTimeout(state.animationTimer); state.animationTimer = 0; }
   clearGateTimers(state);
   weSurfaceRefresh(state);
 }
@@ -853,10 +830,8 @@ function disposeSurfaceState(state) {
   try { if (state.timer) (state.win || window).clearTimeout(state.timer); } catch { /* ignore */ }
   try { if (state.cosmeticTimer) (state.win || window).clearTimeout(state.cosmeticTimer); } catch { /* ignore */ }
   try { if (state.scrollTimer) (state.win || window).clearTimeout(state.scrollTimer); } catch { /* ignore */ }
-  try { if (state.animationTimer) (state.win || window).clearTimeout(state.animationTimer); } catch { /* ignore */ }
   clearGateTimers(state);
   state.timer = 0; state.cosmeticTimer = 0; state.scrollTimer = 0;
-  state.animationTimer = 0; state.lastAnimationScheduleAt = Number.NEGATIVE_INFINITY;
   try { if (state.doc[WE_SURFACE_RUNTIME_KEY] === state) delete state.doc[WE_SURFACE_RUNTIME_KEY]; } catch { /* ignore */ }
   if (state.frame !== null && state.win) state.win.cancelAnimationFrame(state.frame);
   try { state.mutations.disconnect(); } catch { /* ignore */ }

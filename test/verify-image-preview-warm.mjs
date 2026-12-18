@@ -534,6 +534,32 @@ async function judgeEmptyInventoryLru({ factory } = {}) {
   };
 }
 
+/**
+ * 删除失败不让步：用一个「目录」伪造成不可 unlink 的 ip_*.jpg（Windows EPERM / POSIX EISDIR），
+ * 让它成为最旧的淘汰候选、同时让文件数超上限 1。旧实现的兜底第二轮会为了凑数删掉受保护的
+ * 清单内缩略图；修复后只做非保护项的尽力删除，受保护项必须全保留。
+ */
+async function judgeProtectedSurvivesFailedUnlink({ factory } = {}) {
+  const dir = freshDir('l-keep-on-fail');
+  const { spawnFfmpeg, calls } = makeSpawn({ delayMs: 5 });
+  const kit = kitFor(dir, spawnFfmpeg, factory);
+  const srcs = makeHotInventory(kit, 'l-keep-on-fail');
+  await kit.warmImagePreviews(srcs, () => {});
+  const stuckName = staleThumbName(99999);
+  const stuckPath = join(kit.imageThumbDir(), stuckName);
+  mkdirSync(stuckPath, { recursive: true });
+  utimesSync(stuckPath, STALE_MTIME, STALE_MTIME);
+  const countIps = () => readdirSync(kit.imageThumbDir()).filter((n) => n.startsWith('ip_') && n.endsWith('.jpg')).length;
+  const before = countIps();
+  kit.pruneImagePreviewCache();
+  const after = countIps();
+  const allProtectedKept = srcs.every((s) => existsSync(kit.imageThumbPath(s)));
+  return {
+    ok: calls.length === 0 && allProtectedKept && existsSync(stuckPath) && before === BIG_INVENTORY + 1 && after === before,
+    detail: `spawn=${calls.length} 受保护全保留=${allProtectedKept} 删除失败项保留=${existsSync(stuckPath)} 落盘=${before}→${after}`,
+  };
+}
+
 const setWarmMaxEnv = (v) => {
   if (v === undefined) delete process.env.DSH_WE_PREVIEW_WARM_MAX;
   else process.env.DSH_WE_PREVIEW_WARM_MAX = v;
@@ -664,16 +690,22 @@ pairText('J2 DSH_WE_PREVIEW_WARM_MAX 默认 0（不设限，#532 S1-4）', judge
 
 section('L. 缓存上限与库存对齐 + 清单保护（#532 S1-4）');
 await pair('L 库存 520 > 512：全热滚完全库 0 spawn，prune 保留清单内 520 张、清掉 100 张清单外旧条目', judgeAlignedCap, 'cap-static-512',
-  [['const limit = Math.max(IMAGE_PREVIEW_CACHE_MAX, protectedThumbs.size);', 'const limit = IMAGE_PREVIEW_CACHE_MAX;']]);
+  [['const limit = Math.max(IMAGE_PREVIEW_CACHE_MAX, protectedThumbs.size);', 'const limit = IMAGE_PREVIEW_CACHE_MAX;'],
+   ['      if (ranked[i].keep) continue;\n', '']]);
 await pair('L 升级首启无清单记录：prune 保守不清；记录写下后下次清扫收敛到库存张数', judgeUpgradeNoManifest, 'no-manifest-guard',
   [['    const protectedThumbs = readProtectedThumbs();\n    if (protectedThumbs === null) return;\n',
     '    const protectedThumbs = readProtectedThumbs() || new Set();\n']]);
 await pair('L 清单内最旧条目保留、清单外最旧 3 个按 LRU 淘汰', judgeProtectedBeatsLru, 'no-keep-skip',
   [['      if (ranked[i].keep) continue;\n', '']]);
 await pair('L 清单缩小（520 → 10）：上限回落 512，保护集合在冷却期也更新', judgeInventoryShrink, 'no-record',
-  [['    recordProtectedInventory(absList);\n', '']]);
+  [['    await recordProtectedInventory(absList);\n', '']]);
 await pair('L 空清单：基础 512 上限的 mtime-LRU 仍成立', judgeEmptyInventoryLru, 'base-cap-1024',
   [['const IMAGE_PREVIEW_CACHE_MAX = 512;', 'const IMAGE_PREVIEW_CACHE_MAX = 1024;']]);
+{
+  const keepOnFail = await judgeProtectedSurvivesFailedUnlink();
+  check('L 删除失败的非保护项不会导致受保护缩略图被兜底轮误删（修复后仍保留全部清单内缩略图）',
+    keepOnFail.ok, keepOnFail.detail);
+}
 
 section('L2. 默认不设限 + 重复暖预览 0 spawn（#532 S1-4）');
 {
