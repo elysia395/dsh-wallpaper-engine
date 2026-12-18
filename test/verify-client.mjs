@@ -1341,10 +1341,14 @@ setTimeout(async () => {
       {
         setTab('system');
         const sysText = JSON.stringify(renderPicker());
-        assert.ok(sysText.includes('缓存位置') && sysText.includes('界面与兼容'),
-          '系统页仍须保留缓存位置与界面兼容设置');
+        assert.ok(sysText.includes('存储与资源路径') && sysText.includes('缓存位置')
+          && sysText.includes('自定义壁纸存储位置') && sysText.includes('官方资源路径')
+          && sysText.includes('界面与兼容'),
+          '系统页必须把缓存、自定义壁纸存储、官方资源路径收在同一张卡，并保留界面兼容设置');
         assert.ok(!sysText.includes('聊天吉祥物') && !sysText.includes('显示吉祥物') && !sysText.includes('吉祥物大小'),
           '聊天吉祥物不得继续由系统页渲染（整块迁到扩展页）');
+        assert.ok(!extText.includes('自定义壁纸存储位置') && !extText.includes('官方资源路径'),
+          '两项目录路径只能出现在系统页，不得漏进扩展页');
         setTab('extensions');
       }
       // **顺序即屏上顺序**（由 descriptor.order 决定）：大界面的聊天吉祥物(0)排第一，其余按既有 order。
@@ -2688,6 +2692,14 @@ setTimeout(async () => {
         assert.ok(systemCall, '（前置）找不到系统页的 renderAdvancedTab 调用点');
         assert.ok(!/renderMascotTab|paneWidth/.test(systemCall[1]),
           '★ 聊天吉祥物已迁出系统页：系统页不得再调用 renderMascotTab 或接收 paneWidth');
+        assert.ok(/onStartEditCacheDir/.test(systemCall[1])
+          && /onStartEditUploadDir/.test(systemCall[1]) && /onUploadDirDraft/.test(systemCall[1])
+          && /onStartEditWeAssetsDir/.test(systemCall[1]) && /onWeAssetsDirDraft/.test(systemCall[1]),
+          '★★ 系统页的存储与资源路径区必须拿到缓存 / 上传存储 / 官方资源三组处理器');
+        const wallpaperCall = cliSrc.match(/return renderWallpaperTab\(\{([\s\S]*?)\n {4}\}\);/);
+        assert.ok(wallpaperCall, '（前置）找不到 renderWallpaperTab 的调用点');
+        assert.ok(!/onStartEditUploadDir|onStartEditWeAssetsDir|onUploadDirDraft|onWeAssetsDirDraft/.test(wallpaperCall[1]),
+          '★ 上传目录 / 官方资源路径的编辑处理器已迁出壁纸库，不得留在 renderWallpaperTab 的 ctx');
         // ③ 反向：不许把它加在**不渲染吉祥物**的页签的 ctx 里（那是死接线，且会让人以为接好了）
         const appearanceCall = cliSrc.match(/if \(activeTab === "appearance"\) return renderAppearanceTab\(\{([\s\S]*?)\n {4}\}\)/);
         assert.ok(appearanceCall, '（前置）找不到 renderAppearanceTab 的调用点');

@@ -63,19 +63,25 @@
 
   function renderAdvancedCacheSection(ctx) {
     const { onCacheDirDraft, onCancelEditCacheDir, onStartEditCacheDir, sel,
-      onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse } = ctx;
+      onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
+      onUploadDirDraft, onCancelEditUploadDir, onStartEditUploadDir,
+      onWeAssetsDirDraft, onCancelEditWeAssetsDir, onStartEditWeAssetsDir } = ctx;
     const browse = sel.cacheDirBrowse;
     return React.createElement(React.Fragment, null,
-    // ── 缓存位置：转码产物 / faststart 变体 / 静态帧 / 预览图 / 媒体桥缓存都是**可再生**的
-    //    大块文件（本机实测到 GB 级），默认落在插件数据目录 —— Windows 上那个目录仍在 C 盘
-    //    用户目录下，这正是「C 盘洁癖」的触发点。持久化在宿主 config.json 的 cacheDir，
-    //    经 /cache-dir 端点读写；显示值一律取宿主返回的**解析链答案**（设了
-    //    `DSH_WE_CACHE_DIR` 时它与用户填的值不同 —— 那是环境变量覆盖，不是保存失败）。──
+    // ── 存储与资源路径：三个目录的语义与迁移策略不同，放在同一张系统卡里但各自成组说明：
+    //    · 缓存位置（cacheDir）：转码 / faststart / 静态帧 / 预览 / 媒体桥缓存，**可再生**，
+    //      可迁移、可随时删；支持目录浏览器。来源 /cache-dir。
+    //    · 自定义壁纸存储位置（uploadDir）：用户上传与自有工坊下载的壁纸，**不是缓存**；
+    //      保存默认迁移已有文件，需备份。来源 /upload-dir。
+    //    · 官方资源路径（weAssetsDir）：只读指向 WE 安装目录 assets（或其拷贝），也可自动探测；
+    //      不迁移、不复制，也不是缓存。来源 /we-assets-dir。
+    //    三者都住宿主 config.json，不在客户端 KINDS / 预设 / 页签重置里；搬 UI 不改键与接口。──
     React.createElement("div", { className: "we-picker__section" },
       React.createElement("div", { className: "we-picker__section-head" },
-        React.createElement("span", { className: "we-picker__section-label" }, weT("缓存位置")),
+        React.createElement("span", { className: "we-picker__section-label" }, weT("存储与资源路径")),
       ),
       React.createElement("div", { className: "we-picker__uploads" },
+      React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("缓存位置")),
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("缓存目录")),
         React.createElement("span", {
@@ -195,6 +201,106 @@
         sel.cacheDirNote),
       sel.cacheDirError && React.createElement("div", { className: "we-picker__error" },
         sel.cacheDirError),
+      ),
+      // 用户自有的自定义壁纸（上传 / 下载 / 手工拷入的 WE 工程）。与缓存分开说明：
+      // 它不能靠缓存重建恢复；保存会按迁移接口搬已有文件，需要备份。
+      React.createElement("div", { className: "we-picker__uploads" },
+      React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("自定义壁纸存储位置")),
+      React.createElement("div", { className: "we-picker__row" },
+        React.createElement("span", {
+          className: "we-picker__uploads-path",
+        }, sel.inventory.uploadDir || "—"),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          disabled: sel.uploading,
+          onClick: onStartEditUploadDir,
+        }, weT("更改")),
+      ),
+      sel.editingUploadDir && React.createElement("div", { className: "we-picker__row" },
+        React.createElement("input", {
+          className: "we-picker__text", type: "text",
+          value: sel.uploadDirDraft,
+          placeholder: weT("绝对路径，如 D:\\MyWallpapers"),
+          onInput: onUploadDirDraft,
+          onKeyDown: (e) => {
+            if (e.key === "Enter") changeUploadDir(sel.uploadDirDraft, true);
+            if (e.key === "Escape") onCancelEditUploadDir();
+          },
+        }),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          disabled: sel.uploading,
+          onClick: () => changeUploadDir(sel.uploadDirDraft, true),
+        }, weT("保存")),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          onClick: onCancelEditUploadDir,
+        }, weT("取消")),
+      ),
+      React.createElement("div", { className: "we-picker__row" },
+        React.createElement("span", { className: "we-picker__hint" },
+          weT("已有文件会迁移到新位置")),
+        React.createElement("span", { className: "we-picker__hint" },
+          weT("支持 ~ 表示用户主目录")),
+      ),
+      sel.uploadDirError && React.createElement("div", { className: "we-picker__error" },
+        sel.uploadDirError),
+      ),
+      // 官方资源（local-assets）：场景实时渲染的 util、particle、gradient 贴图与字体。
+      // 只从本机只读引用，不复制 / 不上传，也不随缓存迁移或清理。
+      React.createElement("div", { className: "we-picker__uploads" },
+      React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("官方资源路径")),
+      React.createElement("div", { className: "we-picker__row" },
+        React.createElement("span", {
+          className: "we-picker__uploads-path",
+        }, sel.inventory.weAssetsDir || "—"),
+        // 自动从探测到的 WE 安装目录带出的值要标注，否则用户没填过却看到路径，
+        // 会误以为是插件写错 / 遗留配置。
+        sel.inventory.weAssetsSource === "auto" && React.createElement("span", {
+          className: "we-picker__hint",
+        }, weT("（自动探测）")),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          onClick: onStartEditWeAssetsDir,
+        }, sel.inventory.weAssetsDir ? weT("更改") : weT("设置")),
+      ),
+      sel.editingWeAssetsDir && React.createElement("div", { className: "we-picker__row" },
+        React.createElement("input", {
+          className: "we-picker__text", type: "text",
+          value: sel.weAssetsDirDraft,
+          placeholder: weT("WE assets 绝对路径，留空保存=清除"),
+          onInput: onWeAssetsDirDraft,
+          onKeyDown: (e) => {
+            if (e.key === "Enter") changeWeAssetsDir(sel.weAssetsDirDraft);
+            if (e.key === "Escape") onCancelEditWeAssetsDir();
+          },
+        }),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          onClick: () => changeWeAssetsDir(sel.weAssetsDirDraft),
+        }, weT("保存")),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          onClick: onCancelEditWeAssetsDir,
+        }, weT("取消")),
+      ),
+      React.createElement("div", { className: "we-picker__row" },
+        React.createElement("span", { className: "we-picker__hint" },
+          sel.inventory.weAssetsAvailable
+            ? weT("已启用 · 场景实时渲染取官方像素")
+            : (sel.inventory.weAssetsDir
+              ? weT("目录不可用（缺 materials/），场景实时渲染走程序化复刻")
+              : weT("未配置 · 场景实时渲染贴图走程序化复刻"))),
+        React.createElement("span", { className: "we-picker__hint" },
+          weT("指向 Wallpaper Engine 安装目录的 assets（或其拷贝）")),
+      ),
+      !sel.inventory.weAssetsAvailable && React.createElement("div", { className: "we-picker__row" },
+        React.createElement("span", { className: "we-picker__hint" },
+          weT("未配置时场景壁纸的 WE 内置字体（fonts/ 等）也会回落系统字体，文字会变样")),
+      ),
+      sel.weAssetsError && React.createElement("div", { className: "we-picker__error" },
+        sel.weAssetsError,
+      ),
       ),
     ),
     );

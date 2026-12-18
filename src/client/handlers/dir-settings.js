@@ -17,12 +17,12 @@ const UPLOAD_DIR_URL = "/wallpaper-engine/upload-dir";
 // users can point uploads at a non-system drive without touching config files.
 async function changeUploadDir(dir, migrate) {
   if (!dir || !String(dir).trim()) {
-    setTransient("uploadError", weT("请输入存储位置路径"));
+    setTransient("uploadDirError", weT("请输入存储位置路径"));
     emit();
     return;
   }
   setTransient("uploading", true);
-  setTransient("uploadError", "");
+  setTransient("uploadDirError", "");
   emit();
   try {
     const res = await apiPostJson(UPLOAD_DIR_URL,
@@ -32,7 +32,7 @@ async function changeUploadDir(dir, migrate) {
     setTransient("uploadDirDraft", "");
     await loadInventory();
   } catch (err) {
-    setTransient("uploadError", weT("更改失败：{error}", { error: weT(err && err.message ? err.message : err) }));
+    setTransient("uploadDirError", weT("更改失败：{error}", { error: weT(err && err.message ? err.message : err) }));
   }
   setTransient("uploading", false);
   emit();

@@ -61,10 +61,15 @@ function onEditOrder(e) {
 function onStartEditUploadDir() {
   setTransient("editingUploadDir", true);
   setTransient("uploadDirDraft", selection.inventory.uploadDir || "");
+  setTransient("uploadDirError", "");
   emit();
 }
 function onUploadDirDraft(e) { setTransient("uploadDirDraft", e.target.value); emit(); }
-function onCancelEditUploadDir() { setTransient("editingUploadDir", false); emit(); }
+function onCancelEditUploadDir() {
+  setTransient("editingUploadDir", false);
+  setTransient("uploadDirError", "");
+  emit();
+}
 function onCacheDirDraft(e) { setTransient("cacheDirDraft", e.target.value); emit(); }
 // 缓存位置（高级页签）的草稿态 —— 与上传目录同口径：生效值从 inventory 取。
 // 「更改」= 打开草稿行（保留确认/迁移提示那一步）**并**弹出目录浏览器 —— 网页拿不到

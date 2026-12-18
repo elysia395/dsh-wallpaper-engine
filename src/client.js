@@ -500,9 +500,11 @@ const selection = {
   // 记在这里并置 armedConfirm，由面板画一行两步确认 —— 切到内置形态必须先清除那张自定义
   // 立绘，而清除**不可恢复**，所以是唯一需要确认的路径。空串 = 没有待确认的切换。
   mascotPendingForm: "",
-  // Upload-directory editor (transient): open state + draft path.
+  // Upload-directory editor (transient): open state + draft path + own error.
+  // 路径错误与上传/移除用的 uploadError 分槽，避免在系统页改目录失败后把上传错误串到路径区。
   editingUploadDir: false,
   uploadDirDraft: "",
+  uploadDirError: "",
   // 缓存位置编辑器（transient）：开态 + 草稿路径 + 上次错误。**生效值由 inventory.cacheDir
   // 携带**（host 是唯一真相）—— 它给的是解析链的答案，设了 `DSH_WE_CACHE_DIR` 时这个答案
   // 和用户填的值不同，界面据此提示"当前由环境变量覆盖"。

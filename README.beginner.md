@@ -71,8 +71,9 @@ node scripts/install-source.mjs --profile web --dsh-home "<目标 DSH 数据目�
 | 调亮度、取景、倍速或翻转 | 播放 → 效果 |
 | 换聊天吉祥物 | 扩展 → 聊天吉祥物；内置若干只（具体见设置页），也可导入自定义立绘 |
 | 开会话头像、拖尾或视差 | 扩展；按需启用 |
-| 移动缓存 | 系统 → 高级 → 缓存位置 |
-| 移动自定义上传 | 壁纸库 → 自定义壁纸 → 存储位置 |
+| 移动缓存 | 系统 → 存储与资源路径 → 缓存位置 |
+| 移动自定义壁纸存储位置 | 系统 → 存储与资源路径 → 自定义壁纸存储位置 |
+| 指定 WE 官方资源路径 | 系统 → 存储与资源路径 → 官方资源路径 |
 
 控件直接显示当前范围与数值。文字不清楚时先调整暗化、边框与玻璃底色；不要为了透明而让所有表面都不可读。**主题随壁纸默认关闭**，只有主动打开后才会自动切深浅色；本张壁纸下的手动主题选择优先。
 
@@ -142,7 +143,7 @@ The installer builds clients and registers the main package plus every subpackag
 
 ### Choose and adjust a wallpaper
 
-Open **Settings → Wallpaper Engine → Library**, or pull the mascot cord. Choose a thumbnail in the **in-panel library**, not a modal dialog. Use Appearance for glass / fonts / colors, Playback for filters / speed / framing, System for cache paths / compatibility, and Extensions for the chat mascot / avatars / effects / parallax.
+Open **Settings → Wallpaper Engine → Library**, or pull the mascot cord. Choose a thumbnail in the **in-panel library**, not a modal dialog. Use Appearance for glass / fonts / colors, Playback for filters / speed / framing, System for storage and resource paths / compatibility, and Extensions for the chat mascot / avatars / effects / parallax.
 
 Use JPG / PNG / MP4 uploads without Wallpaper Engine. macOS has no official WE client; existing project directories can also be used. Scene compatibility depends on assets and WebGL; a preview may be shown while preparing or after rendering failure. Rotation needs at least two playable candidates. Hiding a library item does not delete its source.
 

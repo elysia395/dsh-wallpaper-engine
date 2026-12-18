@@ -2698,13 +2698,12 @@ export async function runPanelHarness(c) {
         editing: null, editorPageView: '', group: null, groups: [], isLiveScene: false,
         pagerRow: () => null, playableCount: 0, playableList: [], playbackLive: false,
         propsPanelOpen: false, renderUserPropsPanel: () => null, sel, uploadedList: [],
-      }, withHandlers(['onArmConfirm', 'onArmDeleteGroup', 'onCancelEditUploadDir',
-        'onCancelEditWeAssetsDir', 'onClear', 'onDeleteGroup', 'onDisarmConfirm', 'onEditInterval',
+      }, withHandlers(['onArmConfirm', 'onArmDeleteGroup',
+        'onClear', 'onDeleteGroup', 'onDisarmConfirm', 'onEditInterval',
         'onEditName', 'onEditOrder', 'onGroupChange', 'onRotationLiveInterval', 'onOpenPicker',
-        'onOpenPickerDraft', 'onRefresh', 'onStartEditUploadDir', 'onStartEditWeAssetsDir',
+        'onOpenPickerDraft', 'onRefresh',
         'onSwitchTransition', 'onSwitchTransitionDir', 'onSwitchTransitionSpeed', 'onToggleAudio',
-        'onTogglePlay', 'onTogglePropsPanel', 'onToggleRotation', 'onUploadDirDraft',
-        'onWeAssetsDirDraft'])),
+        'onTogglePlay', 'onTogglePropsPanel', 'onToggleRotation'])),
     },
     {
       // 第 1 门：**轮播编辑器**。此前这一档（149 行）在最小替身下只渲染出「自动转轮」一个标签 ——
@@ -2726,10 +2725,10 @@ export async function runPanelHarness(c) {
       wantClasses: ['we-picker__editor', 'we-picker__text'],
     },
     {
-      // 第 2 门：**上传与资源路径编辑器**。门是 `uploadedList` 非空 + 两个编辑态 + 错误/提示两条；
-      // 全都是**裸 input/div**（不经过 SliderRow/switchRow/ctlText）⇒ 同样由类名锚负责。
+      // 第 2 门：**上传编辑器**。上传列表已迁回壁纸库的自定义壁纸节；即使把两个路径编辑态
+      // 仍留在 sel 上，该页也不得再画 `we-picker__uploads-path`（它们已归系统页）。
       fn: 'renderWallpaperTab',
-      label: '（上传与路径编辑器打开）',
+      label: '（上传编辑器打开；路径控件已迁出壁纸库）',
       mk: () => Object.assign({}, st, {
         editingUploadDir: true, uploadDirDraft: 'D:/uploads',
         editingWeAssetsDir: true, weAssetsDirDraft: 'E:/we',
@@ -2737,9 +2736,10 @@ export async function runPanelHarness(c) {
       }),
       ctxOver: { uploadedList: [{ id: 'u1', title: '上传的壁纸' }] },
       want: ['当前壁纸', '切换过场', '自动轮播', '自定义壁纸'],
-      wantClasses: ['we-picker__uploads', 'we-picker__uploads-path', 'we-picker__uploads-list',
+      wantClasses: ['we-picker__uploads', 'we-picker__uploads-list',
         'we-picker__uploads-item', 'we-picker__uploads-name', 'we-picker__file',
         'we-picker__error', 'we-picker__note'],
+      rejectClasses: ['we-picker__uploads-path'],
     },
     {
       // 第 3 门：**当前壁纸节的属性与实时那一半**。门：`current.type = scene|web` + `sel.propsUrl`
@@ -2764,7 +2764,7 @@ export async function runPanelHarness(c) {
       fn: 'renderAdvancedTab',
       label: '（视频壁纸：诊断节按门不画）',
       mk: () => st,
-      want: ['缓存位置', '界面与兼容'],
+      want: ['存储与资源路径', '界面与兼容'],
       wantLabels: ['紧凑布局', 'Edge 兼容', '适配目标'],
       adv: true,
     },
@@ -2773,13 +2773,34 @@ export async function runPanelHarness(c) {
       fn: 'renderAdvancedTab',
       label: '（场景壁纸：诊断节出现且在最后）',
       mk: () => Object.assign({}, st, { type: 'scene', sceneLive: true, sceneLiveSrc: '/x' }),
-      want: ['缓存位置', '界面与兼容'],
+      want: ['存储与资源路径', '界面与兼容'],
       wantLabels: ['紧凑布局', 'Edge 兼容', '适配目标', 'live 诊断日志'],
+      adv: true,
+    },
+    {
+      // 路径控件已迁入系统页：两种路径编辑器与各自错误态都在同一张「存储与资源路径」卡里；
+      // 上传失败用的 uploadError 不串到这里（uploadDirError / weAssetsError 各有独立通道）。
+      fn: 'renderAdvancedTab',
+      label: '（自定义壁纸存储位置 + 官方资源路径编辑器打开）',
+      mk: () => Object.assign({}, st, {
+        editingUploadDir: true, uploadDirDraft: 'D:/wallpapers', uploadDirError: '更改失败：测试',
+        editingWeAssetsDir: true, weAssetsDirDraft: 'E:/we', weAssetsError: '该目录不可写',
+        uploadError: '上传失败不应出现在系统路径区',
+      }),
+      want: ['存储与资源路径', '界面与兼容'],
+      wantClasses: ['we-picker__uploads-path', 'we-picker__text', 'we-picker__error'],
+      wantTexts: ['自定义壁纸存储位置', '官方资源路径', '更改失败：测试', '该目录不可写'],
+      rejectTexts: ['上传失败不应出现在系统路径区'],
       adv: true,
     },
   ];
   const advCtx = (sel) => Object.assign({ setSetting: noop, setTransient: noop, sel },
-    withHandlers(['onAdapterTarget', 'onEdgeCompatChange', 'onLayoutChange', 'onToggleLiveDiag']));
+    withHandlers(['onAdapterTarget', 'onEdgeCompatChange', 'onLayoutChange', 'onToggleLiveDiag',
+      'onCacheDirDraft', 'onCancelEditCacheDir', 'onStartEditCacheDir',
+      'onCacheDirBrowseInput', 'onCacheDirBrowseGo', 'onCacheDirBrowseEnter', 'onCacheDirBrowseUp',
+      'onPickCacheDir', 'onCloseCacheDirBrowse',
+      'onUploadDirDraft', 'onCancelEditUploadDir', 'onStartEditUploadDir',
+      'onWeAssetsDirDraft', 'onCancelEditWeAssetsDir', 'onStartEditWeAssetsDir']));
   for (const t of CASES) {
     const sel = t.mk();
     let tree = null;
@@ -2802,6 +2823,19 @@ export async function runPanelHarness(c) {
       const labels = labelSeq(tree);
       check(t.fn + t.label + ' 的控件标签顺序与集合逐字不变', sameSeq(labels, t.wantLabels),
         'want=[' + t.wantLabels.join(' / ') + '] got=[' + labels.join(' / ') + ']');
+    }
+    if (t.wantTexts || t.rejectTexts) {
+      const texts = textKinds(tree);
+      if (t.wantTexts) {
+        const missingTexts = t.wantTexts.filter((s0) => !texts.includes(s0));
+        check(t.fn + t.label + ' 渲染出了该档应有的文案（文本锚）', missingTexts.length === 0,
+          '缺=[' + missingTexts.join(' | ') + '] 共 ' + texts.length + ' 条字符串');
+      }
+      if (t.rejectTexts) {
+        const leakedTexts = t.rejectTexts.filter((s0) => texts.includes(s0));
+        check(t.fn + t.label + ' 不该串页的错误文案没有出现（文本负锚）', leakedTexts.length === 0,
+          '泄漏=[' + leakedTexts.join(' | ') + ']');
+      }
     }
     // 类名锚：`wantClasses` 是**子串**判定（构件名常带修饰类，如 `we-picker__btn --primary`）——
     // 它认的是"这一段画出来了没有"，正是 `labelSeq` 对**裸 input/select** 的盲区。
@@ -3745,16 +3779,19 @@ export async function runPanelHarness(c) {
   const CTX_UNIVERSE = {
     renderWallpaperTab: ['setSetting', 'setTransient', 'INTERVALS', 'armedConfirm', 'cdMode', 'current',
       'editing', 'editorPageView', 'group', 'groups', 'isLiveScene', 'onArmConfirm', 'onArmDeleteGroup',
-      'onCancelEditUploadDir', 'onCancelEditWeAssetsDir', 'onClear', 'onDeleteGroup', 'onDisarmConfirm',
+      'onClear', 'onDeleteGroup', 'onDisarmConfirm',
       'onEditInterval', 'onEditName', 'onEditOrder', 'onGroupChange', 'onRotationLiveInterval', 'onOpenPicker',
-      'onOpenPickerDraft', 'onRefresh', 'onStartEditUploadDir', 'onStartEditWeAssetsDir',
+      'onOpenPickerDraft', 'onRefresh',
       'onSwitchTransition', 'onSwitchTransitionDir', 'onSwitchTransitionSpeed', 'onToggleAudio',
-      'onTogglePlay', 'onTogglePropsPanel', 'onToggleRotation', 'onUploadDirDraft', 'onWeAssetsDirDraft',
+      'onTogglePlay', 'onTogglePropsPanel', 'onToggleRotation',
       'pagerRow', 'playableCount', 'playableList', 'playbackLive', 'propsPanelOpen',
       'renderUserPropsPanel', 'sel', 'setPickerOpener', 'uploadedList',
       'uploadLimitOf', 'uploadLimitLabel'],
     renderAdvancedTab: ['setSetting', 'onAdapterTarget', 'onEdgeCompatChange', 'onLayoutChange',
-      'onPauseOnBattery', 'onPauseOnBlur', 'onPauseOnHidden', 'onStartPaused', 'onToggleLiveDiag', 'sel'],
+      'onPauseOnBattery', 'onPauseOnBlur', 'onPauseOnHidden', 'onStartPaused', 'onToggleLiveDiag', 'sel',
+      'onStartEditCacheDir', 'onCancelEditCacheDir', 'onCacheDirDraft', 'onCloseCacheDirBrowse',
+      'onStartEditUploadDir', 'onCancelEditUploadDir', 'onUploadDirDraft',
+      'onStartEditWeAssetsDir', 'onCancelEditWeAssetsDir', 'onWeAssetsDirDraft'],
     renderAppearanceTab: ['setSetting', 'officialColorOf', 'onAccent', 'onBlur', 'onBorder',
       'onCaretColor', 'onChatBottomClip', 'onChatGlassFidelity', 'onComponentFamily', 'onComponentFont', 'onExtraGlassSelectors', 'onFontAdvanced', 'onFontResetAll',
       'onGlassAlpha', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onThinkingMode', 'onTableReadability', 'onLeftSidebarGlass', 'onTitlebarGlass', 'onSidebarAlpha',

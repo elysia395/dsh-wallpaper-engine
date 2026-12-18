@@ -4,22 +4,20 @@
  * 父页签 renderWallpaperTab 仍在主包组装点（`src/panel-tabs.js`），按面板节注册表
  * （`src/extensions/extension-registry.js`）的顺序续接本包的节（library / order 40）。
  *
- * 归属（ADR-0013 D20）：随包走的是**渲染器**；上传目录 / 官方资源目录 / 上传列表 /
- * 确认令牌这些键、默认值、持久化与动作体全留主包，本文件只读 ctx 值 + 经 host 显式键集
+ * 归属（ADR-0013 D20）：随包走的是**渲染器**；上传列表 / 确认令牌这些键、默认值、持久化与动作体
+ * 全留主包，本文件只读 ctx 值 + 经 host 显式键集
  * 调主包动作。键集真源 = `src/core/host-bridge.js` 的 `HOST_BRIDGE_BINDINGS`（键集真源，数量不抄；ADR-0014 S5.1），
  * 本包的申报表是 `WALLPAPER_SECTIONS_HOST_REQUIRED`（`packages/media-bridge/src/client.js`，
  * 源码留空表，构建期从同文件的 `} = host;` 解构逐键派生）。
  *
  * 唯一跨包通道 = 主 bundle 的显式键集（ADR-0014 S5.1 / S5.4）；本文件里出现的 React / weT /
- * changeUploadDir / changeWeAssetsDir / uploadWallpaperFile / removeUploadWallpaper /
+ * uploadWallpaperFile / removeUploadWallpaper /
  * renderConfirmRow 都会由构建期配方内联后的入口从 host 解构进**同一个工厂作用域**。
  */
   function renderWallpaperUploadsSection(ctx) {
-    const { armedConfirm, group, onArmConfirm, onCancelEditUploadDir, onCancelEditWeAssetsDir, onDisarmConfirm, onStartEditUploadDir, onStartEditWeAssetsDir, onUploadDirDraft, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, onWeAssetsDirDraft, playableCount, playableList, sel, uploadedList, uploadLimitOf, uploadLimitLabel } = ctx;
+    const { armedConfirm, group, onArmConfirm, onDisarmConfirm, onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper, playableCount, playableList, sel, uploadedList, uploadLimitOf, uploadLimitLabel } = ctx;
     const currentUploadLimit = typeof uploadLimitOf === "function" ? uploadLimitOf(sel.uploadMaxBytes) : sel.uploadMaxBytes;
     const limitLabel = (bytes) => typeof uploadLimitLabel === "function" ? uploadLimitLabel(bytes) : String(bytes);
-    const overLimitCount = ((sel.inventory && Array.isArray(sel.inventory.wallpapers)) ? sel.inventory.wallpapers : [])
-      .filter((w) => w && w.type === "video" && Number.isFinite(w.sizeBytes) && w.sizeBytes > currentUploadLimit).length;
     const uploadToken = (w) => "upload:" + w.id;
     return React.createElement(React.Fragment, null,
     // ── 自定义壁纸: local JPG/PNG/WebP/MP4 as wallpapers, plus image URL sources.
@@ -31,110 +29,8 @@
         React.createElement("span", { className: "we-picker__section-label" }, weT("自定义壁纸")),
       ),
       React.createElement("div", { className: "we-picker__uploads" },
-      // Storage location — users can point uploads at a non-system drive
-      // (most people don't want wallpaper files piling up on C:). The host
-      // persists the choice and migrates existing files on change.
-      React.createElement("div", { className: "we-picker__row" },
-        React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("存储位置")),
-        React.createElement("span", {
-          className: "we-picker__uploads-path",
-        }, sel.inventory.uploadDir || "—"),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          disabled: sel.uploading,
-          onClick: onStartEditUploadDir,
-        }, weT("更改")),
-      ),
-      sel.editingUploadDir && React.createElement("div", { className: "we-picker__row" },
-        React.createElement("input", {
-          className: "we-picker__text", type: "text",
-          value: sel.uploadDirDraft,
-          placeholder: weT("绝对路径，如 D:\\MyWallpapers"),
-          onInput: onUploadDirDraft,
-          onKeyDown: (e) => {
-            if (e.key === "Enter") changeUploadDir(sel.uploadDirDraft, true);
-            if (e.key === "Escape") onCancelEditUploadDir();
-          },
-        }),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          disabled: sel.uploading,
-          onClick: () => changeUploadDir(sel.uploadDirDraft, true),
-        }, weT("保存")),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          onClick: onCancelEditUploadDir,
-        }, weT("取消")),
-      ),
-      React.createElement("div", { className: "we-picker__row" },
-        React.createElement("span", { className: "we-picker__hint" },
-          weT("已有文件会迁移到新位置")),
-        React.createElement("span", { className: "we-picker__hint" },
-          weT("支持 ~ 表示用户主目录")),
-      ),
-      // ── 官方资源路径（local-assets）：场景实时渲染的 util、particle、
-      // gradient 贴图默认是程序化复刻（观感近似）；指向本机 WE 安装目录的
-      // assets 树后按名取官方像素，与官方引擎逐像素对齐。素材属 WE 版权
-      // 内容，只从本机路径只读取用，不会被复制/上传。路径不硬编码 ——
-      // 持久化在宿主 config.json（weAssetsDir），经 we-assets-dir 端点读写。
-      React.createElement("div", { className: "we-picker__row" },
-        React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("官方资源路径")),
-        React.createElement("span", {
-          className: "we-picker__uploads-path",
-        }, sel.inventory.weAssetsDir || "—"),
-        // 自动从探测到的 WE 安装目录带出的值要标注，否则用户没填过却看到路径，
-        // 会误以为是插件写错 / 遗留配置。
-        sel.inventory.weAssetsSource === "auto" && React.createElement("span", {
-          className: "we-picker__hint",
-        }, weT("（自动探测）")),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          onClick: onStartEditWeAssetsDir,
-        }, sel.inventory.weAssetsDir ? weT("更改") : weT("设置")),
-      ),
-      sel.editingWeAssetsDir && React.createElement("div", { className: "we-picker__row" },
-        React.createElement("input", {
-          className: "we-picker__text", type: "text",
-          value: sel.weAssetsDirDraft,
-          placeholder: weT("WE assets 绝对路径，留空保存=清除"),
-          onInput: onWeAssetsDirDraft,
-          onKeyDown: (e) => {
-            if (e.key === "Enter") changeWeAssetsDir(sel.weAssetsDirDraft);
-            if (e.key === "Escape") onCancelEditWeAssetsDir();
-          },
-        }),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          onClick: () => changeWeAssetsDir(sel.weAssetsDirDraft),
-        }, weT("保存")),
-        React.createElement("button", {
-          className: "we-picker__btn", type: "button",
-          onClick: onCancelEditWeAssetsDir,
-        }, weT("取消")),
-      ),
-      React.createElement("div", { className: "we-picker__row" },
-        React.createElement("span", { className: "we-picker__hint" },
-          sel.inventory.weAssetsAvailable
-            ? weT("已启用 · 场景实时渲染取官方像素")
-            : (sel.inventory.weAssetsDir
-              ? weT("目录不可用（缺 materials/），场景实时渲染走程序化复刻")
-              : weT("未配置 · 场景实时渲染贴图走程序化复刻"))),
-        React.createElement("span", { className: "we-picker__hint" },
-          weT("指向 Wallpaper Engine 安装目录的 assets（或其拷贝）")),
-      ),
-      // 字体这一句必须可见 —— 只是贴图失真时用户以为是画质问题，文字变细体却容易被
-      // 当成"插件渲染有 bug"（issue 原话：更该提前说清的后置后果）。
-      !sel.inventory.weAssetsAvailable && React.createElement("div", { className: "we-picker__row" },
-        React.createElement("span", { className: "we-picker__hint" },
-          weT("未配置时场景壁纸的 WE 内置字体（fonts/ 等）也会回落系统字体，文字会变样")),
-      ),
-      sel.weAssetsError && React.createElement("div", { className: "we-picker__error" },
-        sel.weAssetsError,
-      ),
-      // 单文件上限的选择已移入「播放 → 实时渲染 → 渲染高级参数」（低频设置）；
-      // 上传区只保留与当前文件/库存直接相关的超限提示，不在这里重复放配置控件。
-      overLimitCount > 0 && React.createElement("div", { className: "we-picker__error", key: "upload-limit-over", role: "alert" },
-        weT("现有 {n} 个视频超过当前上限，已禁止选择（不会删除文件）；可在「播放 → 实时渲染 → 渲染高级参数」调整", { n: overLimitCount })),
+      // 单文件上限的选择已移入「播放 → 实时渲染 → 渲染高级参数」（低频设置）。
+      // 上传区不再放配置控件，也不再汇总提示库存里有多少个超限视频（逐项标记与选择门控已够用）。
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("span", { className: "we-picker__hint we-picker__label" }, weT("自定义")),
         React.createElement("input", {

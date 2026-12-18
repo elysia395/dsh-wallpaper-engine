@@ -26,8 +26,8 @@
  *     SWITCH_TRANSITIONS / SWITCH_DIRS / SWITCH_DIR_LABELS / SWITCH_SPEEDS；
  *     自动轮播另要 Toggle / groupWallpapers / startCreateGroup / startEditGroup /
  *     saveEditingGroup / cancelEditGroup / importPlaylistIntoDraft / rotationIntervalDefault；
- *     自定义壁纸另要 changeUploadDir / changeWeAssetsDir / uploadWallpaperFile /
- *     removeUploadWallpaper；
+ *     自定义壁纸另要 uploadWallpaperFile / removeUploadWallpaper；上传目录 / 官方资源路径
+ *     两个设置行已迁回主包「系统」页，本子包不再消费它们的动作。
  *   · 贡献面：registerPanelSection。
  * `rotationIntervalDefault` 是**窄键**（P-D S3b）：轮播节要回显默认间隔，但整张 DEFAULTS 表
  * 不进 host 键面 ⇒ 只绑 `DEFAULTS.rotationInterval` 一格（同源判据见 verify-client）。
@@ -53,7 +53,7 @@ const {
   switchTransitionOf, SWITCH_TRANSITIONS, SWITCH_DIRS, SWITCH_DIR_LABELS, SWITCH_SPEEDS,
   groupWallpapers, startCreateGroup, startEditGroup, saveEditingGroup, cancelEditGroup,
   importPlaylistIntoDraft, Toggle, rotationIntervalDefault,
-  changeUploadDir, changeWeAssetsDir, uploadWallpaperFile, removeUploadWallpaper, renderConfirmRow,
+  uploadWallpaperFile, removeUploadWallpaper, renderConfirmRow,
   onUrlDraft, addUrlWallpaper, addBingWallpaper, refreshUrlWallpaper,
   registerPanelSection,
 } = host;
