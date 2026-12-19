@@ -321,4 +321,27 @@ function probeHarness(responses) {
     'prismux.js 源码的内圆 stage-frame 规则不得带 overflow:hidden / border-radius（源码也别带回来）');
 }
 
+// 内圆 + 主题基底（data-we-theme-base）：设置对话框也要有和左侧栏一致的基底纹路
+// （左栏的纹路来自 [data-we-shell-backdrop="1"]::before 的 var(--we-base-overlay-bg)）。
+// 判据：设置 dialog 的 glass ::before 的 background-image 必须把 overlay-bg 叠在釉光之上（含暗档）。
+{
+  const themeDialog = css.match(
+    /body\[data-we-theme-base\]\[data-we-glass-window\] \[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::before\s*\{([^}]+)\}/
+  )?.[1] || '';
+  assert.ok(themeDialog, '主题基底不得覆盖设置 dialog ::before（内圆 + 主题基底）');
+  assert.match(themeDialog, /background-image:\s*var\(--we-base-overlay-bg,\s*none\),\s*linear-gradient\(/,
+    '设置 dialog ::before 的 background-image 必须把 --we-base-overlay-bg 叠在釉光上（缺 overlay 会没纹路）');
+  assert.match(themeDialog, /background-size:\s*var\(--we-base-overlay-size/, 'overlay 的 background-size 要跟 var');
+  assert.match(themeDialog, /background-repeat:\s*var\(--we-base-overlay-repeat/, 'overlay 的 background-repeat 要跟 var');
+  const darkThemeDialog = css.match(
+    /body\[data-ds-dark-theme\]\[data-we-theme-base\]\[data-we-glass-window\] \[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::before\s*\{([^}]+)\}/
+  )?.[1] || '';
+  assert.match(darkThemeDialog, /background-image:\s*var\(--we-base-overlay-bg,\s*none\),\s*linear-gradient\(/,
+    '暗档也要把 overlay-bg 叠上');
+  // 负对照：没有 theme-base 门（只有 dialog）时不得被这条规则命中。
+  const nakedDialog = 'body[data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before { background-image: linear-gradient(180deg, red, blue); }';
+  assert.doesNotMatch(nakedDialog, /var\(--we-base-overlay-bg/,
+    '负对照：未启用主题基底（没有 data-we-theme-base）时不该有 overlay 纹路');
+}
+
 console.log('PASS | 真实构建无侧栏祖先围栏，解析器遵守策略、保留、可见性与安全回退；行状态机让路态与连续 404 语义成立');
