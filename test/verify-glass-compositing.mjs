@@ -1087,6 +1087,33 @@ function main() {
       stripped.length === 0 && !(lightSolid(stripped) && darkSolid(stripped)));
   }
 
+  // ── G13: 左栏圆角时，紧邻中央列的发丝线必须跟着圆角走 ────────────────────────
+  // 宿主 centerCol 的 border-left 0.5px 是整列高，侧栏列一加 border-radius，圆角处就有
+  // 一截直线悬在圆角外（用户实测，边框 90% 明显）。判据：侧栏列自己用同宽同色的 inset
+  // 阴影画右缘（会沿 border-radius 走弧），紧邻的中央列 border-left 显式 none。
+  {
+    const lineFollowsRadius = (cssText) => {
+      const rules = ruleBlocks(cssText);
+      const shadow = rules.find((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
+        && /div:has\(> \[data-slot="sidebar"\]\)/.test(r.header)
+        && /--we-border-alpha/.test(r.body));
+      const shadowDecl = shadow ? (String(shadow.body).match(/box-shadow\s*:\s*([^;]+)/) || [])[1] : '';
+      const cut = rules.find((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
+        && /div:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header));
+      const cutDecl = cut ? (String(cut.body).match(/border-left\s*:\s*([^;]+)/) || [])[1] : '';
+      return /^inset\s+-0\.5px\s+0\s+0\s+0\s+rgba\(180,\s*180,\s*180,\s*var\(--we-border-alpha/.test(String(shadowDecl).trim())
+        && /^none\b/i.test(String(cutDecl).trim()) && /!important/.test(String(cut ? cut.body : ''));
+    };
+    check('G13 左栏圆角：发丝线改画成侧栏自身的 inset 阴影（同宽同色、随「边框」滑杆、沿圆角走）',
+      lineFollowsRadius(CSS));
+    check('G13 中央列原来的整高 border-left 在圆角档下显式置 none（不出现两条线）',
+      ruleBlocks(CSS).some((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
+        && /div:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header)
+        && /border-left\s*:\s*none\s*!important/.test(r.body)));
+    check('G13 negative control: 去掉侧栏圆角属性后同一条判据判红（原生档保持宿主原样）',
+      lineFollowsRadius(CSS.replace(/\[data-we-left-sidebar-radius\]/g, '')) === false);
+  }
+
   const failed = results.filter((r) => !r.ok);
   console.log('\n' + (failed.length === 0
     ? 'ALL GLASS COMPOSITING CHECKS PASSED'
