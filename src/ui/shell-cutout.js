@@ -1445,7 +1445,12 @@ function installWeConversationCutoff(doc) {
 }
 
 function syncWeConversationCutoffRuntime(enabled) {
-  if (!enabled) {
+  // #585：设置窗打开时壁纸让路暂停，但对话裁切此前仍常驻观察者并继续在每帧重算、写宿主
+  // 消息子树的 mask。模态窗的布局/退场动画恰好会触发它，而让路期间裁切本身没有收益。
+  // 让路时走与 chatBottomClip=false 相同的完整卸载（断观察者 / 取消 rAF / 恢复原样式）；
+  // 关窗后 settings-yield 会 emit，届时再重建。拿不到 settingsYieldActive 的旧夹具按不让路。
+  const settingsYielded = typeof settingsYieldActive === "function" && settingsYieldActive();
+  if (!enabled || settingsYielded) {
     disposeWeConversationCutoffRuntime();
     return;
   }
