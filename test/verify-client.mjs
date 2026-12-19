@@ -5765,7 +5765,7 @@ runGlassWindowClearChecks();
 {
   const pmxCss = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
   const pmxCode = stripComments(pmxCss);
-  const activeRule = (pmxCode.match(/\.we-pmx-subtab\.is-active \{[\s\S]*?\n  \}/) || [''])[0];
+  const activeRule = (pmxCode.match(/\.we-pmx-subtab\.is-active \{[\s\S]*?\n {2}\}/) || [''])[0];
   assert.ok(activeRule, '缺 .we-pmx-subtab.is-active 选中态规则');
   // ① 选中态 = 底部 2px 下划线（inset box-shadow，不动盒子模型）。
   assert.ok(/box-shadow: inset 0 -2px 0 var\(--we-accent/.test(activeRule),
