@@ -233,6 +233,34 @@ assert.equal(clipContract(geometry(unusedTolerance)), false, '负对照：只声
 const excessiveTolerance = geometryBody.replace('const CLIP_EPSILON = 0.5;', 'const CLIP_EPSILON = 3;');
 assert.equal(clipContract(geometry(excessiveTolerance)), false, '负对照：真实裁剪被放行必须被拒绝');
 
+// DSH 宿主（macOS）在全局样式里给 body 加了 isolation:isolate
+// （index-*.css: html[data-platform="darwin"] body { isolation: isolate; }）。
+// 这层在整页根上，不缩小 backdrop-filter 的取样范围（主对话框玻璃工作在同一 body 下）；
+// 表面几何必须放行根级 isolation，否则左右侧栏全部被判 unsafe-root-geometry：
+// 左栏落到 92% 近不透明兜底、右栏退回实色，外圆+跟随的玻璃配方永远不生效。
+{
+  const rootGeom = (fn, { bodyIso = 'normal', midIso = 'normal' } = {}) => {
+    const rect = { left: 20, top: 20, right: 120, bottom: 120, width: 100, height: 100 };
+    const mkStyle = (iso) => ({ ...style, position: 'relative', isolation: iso });
+    const root = { css: mkStyle('normal'), getAnimations: () => [], getBoundingClientRect: () => rect, closest: () => null, parentElement: null };
+    const body = { css: mkStyle(bodyIso), getAnimations: () => [], getBoundingClientRect: () => rect, closest: () => null, parentElement: root };
+    const mid = { css: mkStyle(midIso), getAnimations: () => [], getBoundingClientRect: () => rect, closest: () => null, parentElement: body };
+    const doc = { defaultView: { innerWidth: 800, innerHeight: 600, getComputedStyle: el => el.css }, documentElement: root, body };
+    const target = { ownerDocument: doc, css: style, isConnected: true, getBoundingClientRect: () => rect, getAttribute: () => 'push', getAnimations: () => [], closest: () => null, parentElement: mid };
+    return fn(target, 'right-sidebar', false);
+  };
+  const realGeom = geometry(geometryBody);
+  assert.equal(rootGeom(realGeom, { bodyIso: 'isolate' }).safeRoot, true,
+    '宿主给 body 的 isolation:isolate 不得再把右侧栏判成 unsafe-root-geometry');
+  assert.equal(rootGeom(realGeom, { bodyIso: 'normal' }).safeRoot, true, '正对照：无 isolation 时仍然安全');
+  assert.equal(rootGeom(realGeom, { bodyIso: 'isolate', midIso: 'isolate' }).safeRoot, false,
+    '负对照：中间祖先上的 isolation 必须仍被拒绝（隔离取样背景）');
+  const strictRoot = geometryBody.replace('(cs.isolation === "isolate" && el !== root && el !== target.ownerDocument.body)', 'cs.isolation === "isolate"');
+  assert.notEqual(strictRoot, geometryBody, '负对照必须命中真实豁免表达式');
+  assert.equal(rootGeom(geometry(strictRoot), { bodyIso: 'isolate' }).safeRoot, false,
+    '负对照：没有根级豁免时 body isolation 会被拒绝（判据有牙）');
+}
+
 // ── 行状态机（#312 评审①②）：让路态不误判、非 404 不累计 ─────────────────────
 // 行为级验证：从真实源码抽出哨兵 / 探测两段，喂 fake document / fetch / timers。
 // 只钉语义，不复制实现 —— 函数改名或搬文件时这里应当一起红，逼人回来重读契约。

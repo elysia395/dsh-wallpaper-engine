@@ -514,6 +514,38 @@ function main() {
     sheenFollow && sheenCustom && panelUsesSheenVars,
     'follow=' + sheenFollow + ' custom=' + sheenCustom + ' panel=' + panelUsesSheenVars);
 
+  // ── S1e: 外圆主题下左右侧栏「跟随」态与主对话框同款玻璃 ───────────────────
+  // 现场口径：主题模式为外圆时，左侧栏 / 右侧栏切到「跟随」，玻璃效果应与主对话框一致。
+  // 实现：跟随态把底色换成主对话框输入卡同款令牌 --dsw-specific-input-major（同一份
+  // chat 地板 / 染色 / 明暗系数），釉光与对话玻璃同一条渐变；只在支持 backdrop-filter、
+  // 非软件回退、非内圆时生效，落在各侧原有的自定义 / 全透明 / 无霜兜底之前。
+  const leftFollowRule = rules.find((r) => r.header.includes('data-we-left-sidebar-follow')
+    && r.header.includes('[data-slot="sidebar"]') && declValue(r.body, 'background-color'));
+  const rightFollowRule = rules.find((r) => r.header.includes('data-we-sidebar-follow')
+    && r.header.includes('[data-sidebar-right-panel]') && declValue(r.body, 'background-color'));
+  const CHAT_SHEEN = 'linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02))';
+  const isFollowRecipe = (r, attr) => !!r
+    && r.header.includes(attr)
+    && declValue(r.body, 'background-color').includes('var(--dsw-specific-input-major)')
+    && declValue(r.body, 'background-image').includes(CHAT_SHEEN)
+    && r.header.includes(':not([data-we-inner-corners-beta="on"])')
+    && r.header.includes(':not([data-we-glass-fallback])')
+    && r.header.includes(':not([data-we-theme-mode="light"])')
+    && r.header.includes(':not([data-we-theme-mode="dark"])');
+  const followWrapped = /@supports \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{\s*body\[data-we-glass-page\][^{]*\[data-we-left-sidebar-follow\][^{]*\{/.test(CSS);
+  check('S1e 外圆跟随态：左栏与主对话框同款底色令牌 + 釉光（仅外圆、非回退）',
+    isFollowRecipe(leftFollowRule, 'data-we-left-sidebar-follow') && leftFollowRule.header.includes('[data-we-left-sidebar]') && followWrapped,
+    leftFollowRule ? leftFollowRule.header.slice(0, 120) : '左侧栏跟随规则缺失');
+  check('S1e 外圆跟随态：右栏与主对话框同款底色令牌 + 釉光（仅外圆、非回退）',
+    isFollowRecipe(rightFollowRule, 'data-we-sidebar-follow') && rightFollowRule.header.includes('[data-we-sidebar-glass]'),
+    rightFollowRule ? rightFollowRule.header.slice(0, 120) : '右侧栏跟随规则缺失');
+  // 负对照：去掉跟随属性后同一判据必须判红（证明是"跟随"触发的，而不是自定义态也被换配方）
+  const withoutFollowAttr = leftFollowRule
+    ? { ...leftFollowRule, header: leftFollowRule.header.replace(/\[data-we-left-sidebar-follow\]/g, '') }
+    : null;
+  check('S1e negative control: 自定义（非跟随）态不套用主对话框配方',
+    !!leftFollowRule && !isFollowRecipe(withoutFollowAttr, 'data-we-left-sidebar-follow'));
+
   // ── S2: 玻璃面**自己的外沿发丝线**改为不画 ──────────────────────────────────
   // 现场口径："左侧边栏右边框线不要显示，即使全局设置了边框拉到了90%"。
   // 那条线此前是**刻意补**的（darwin 壳层把原生竖分割线置 none，补回来图个与其余面板口径一致）；

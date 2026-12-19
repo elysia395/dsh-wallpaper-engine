@@ -1569,6 +1569,31 @@ const CSS_GLASS = `
     }
   }
 
+  /* ── 外圆主题：左右侧栏「跟随」时与主对话框同款玻璃 ───────────────────────────────
+     外圆（themeMode=glass 且未开内圆）下，左栏「跟随」（leftSidebarGlass 且
+     glassMode.leftSidebar 非 custom）与右栏「跟随」（sidebarGlass 且
+     sidebarFollowGlobal，未开全透明）直接复用主对话框输入卡的底色令牌
+     --dsw-specific-input-major（与输入卡片同一份颜色、明暗系数与可读性地板）
+     和对话玻璃同一条镜面釉；模糊 / 饱和度 / 亮度本就在跟随态取自全局、与
+     对话玻璃同值，改的只是底色与釉光这两处原本会分叉的配方。
+     ⚠️ 只在真正支持 backdrop-filter 且不是软件回退时生效：不支持时各自原有的
+     92% 不透明回退仍然赢；全透明档会摘掉跟随属性本身（见 glass-layer.js / glass.js），
+     本组不命中。
+     ⚠️ 选择器带 data-we-glass-page、主题门（非 light/dark）与内圆排除；未开
+     跟随（自定义 / 关闭）时不匹配，原配方与滑块行为保留。 */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-inner-corners-beta="on"]):not([data-we-glass-fallback])[data-we-left-sidebar][data-we-left-sidebar-follow]
+      div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+      background-color: var(--dsw-specific-input-major) !important;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02)) !important;
+    }
+    body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-inner-corners-beta="on"]):not([data-we-glass-fallback])[data-we-sidebar-glass][data-we-sidebar-follow]
+      [data-sidebar-right-panel][data-sidebar-right-open]:where([data-we-surface-runtime="right-sidebar"]) {
+      background-color: var(--dsw-specific-input-major) !important;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02)) !important;
+    }
+  }
+
   /* ── dsh-better-sidebar 内容面：近不透明染色玻璃 ─────────────────────────────────────
      编辑器（CodeMirror）本来就是透明底，终端背景读 --dsw-alias-bg-base —— 我们必须让它
      保持透明才能透出壁纸。但它们的固定配色（语法高亮 / ANSI 色）是为**不透明**背板设计的

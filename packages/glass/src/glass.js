@@ -41,7 +41,7 @@ function applyGlass(selection, s, options) {
   // 这里是唯一会整族摘门控的路径。
   if (typeof skinYieldActive === "function" && skinYieldActive()) {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
-      "data-we-left-sidebar", "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear", "data-we-glass-floaters",
+      "data-we-left-sidebar", "data-we-left-sidebar-follow", "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear", "data-we-glass-floaters",
       "data-we-floater-solid", "data-we-market-sticky"]) {
       document.body.removeAttribute(attr);
     }
@@ -55,7 +55,7 @@ function applyGlass(selection, s, options) {
   //   「属性没挂、变量却新鲜」这种半态更难推理。
   if (options && options.bootHold) {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
-      "data-we-glass-floaters", "data-we-left-sidebar",
+      "data-we-glass-floaters", "data-we-left-sidebar", "data-we-left-sidebar-follow",
       "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
       "data-we-floater-solid", "data-we-market-sticky"]) {
       document.body.removeAttribute(attr);
@@ -104,7 +104,7 @@ function applyGlass(selection, s, options) {
 
   if (nonGlassMode) {
     for (const attr of ["data-we-glass-page", "data-we-glass-chat", "data-we-glass-window",
-      "data-we-glass-floaters", "data-we-left-sidebar",
+      "data-we-glass-floaters", "data-we-left-sidebar", "data-we-left-sidebar-follow",
       "data-we-titlebar-glass", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
       "data-we-floater-solid", "data-we-market-sticky", "data-we-glass-fallback"]) {
       document.body.removeAttribute(attr);
@@ -291,6 +291,10 @@ function applyGlass(selection, s, options) {
     const glassFidelity = Number.isFinite(fidNum) ? Math.min(1, Math.max(0, fidNum / 100)) : 1;
     s.setProperty("--we-left-sidebar-fidelity", String(glassFidelity * floorScale));
   }
+  // 外圆模式下左侧栏的「跟随」态（leftSidebarGlass 且 glassMode.leftSidebar 非 custom）：
+  // 与右栏的 data-we-sidebar-follow 对称，供 CSS 把该侧的底色 / 釉光切到主对话框同款配方。
+  if (selection.leftSidebarGlass && glassModeOf("leftSidebar") === "inherit" && !selection.sidebarFullClear) document.body.setAttribute("data-we-left-sidebar-follow", "on");
+  else document.body.removeAttribute("data-we-left-sidebar-follow");
 
   // 标题栏液态玻璃：壳层顶栏（AppFrame 那个 grid 容器，锚点是**运行时探针**打的
   // `data-we-titlebar-anchor` —— 宿主类名是 CSS-module 构建哈希、跨构建漂移，写死必然在
