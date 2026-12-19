@@ -1687,7 +1687,8 @@ console.log('\n#532 S2-1 右栏降霜门（执行型）');
 // 之间切换时，body 属性 `data-we-shell-blur-yield` 必须成对写出/摘除。
 console.log('\n方案 A：内圆底板降霜门（执行型）');
 {
-  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true, liveShellBlurYield: true };
+  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true,
+    liveShellBlurYield: true, themeMode: 'glass', glassInnerCornersBeta: true };
   const box = makeSandbox(effectsBody);
   box.call({ ...BASE, ...live });
   check('方案 A 开关开启且视频真实在播时会写出内圆底板降霜门',
@@ -1708,6 +1709,18 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
   offBox.call({ ...BASE, ...live, liveShellBlurYield: false });
   check('方案 A 开关显式关闭时，即使视频真实在播也不得摘内圆磨砂',
     !offBox.attrs.has('data-we-shell-blur-yield'));
+  const offSettingsBox = makeSandbox(effectsBody);
+  offSettingsBox.attrs.set('data-we-settings-yield', '1');
+  offSettingsBox.call({ ...BASE, ...live, liveShellBlurYield: false });
+  check('方案 A 开关显式关闭时，设置窗打开也不得绕过用户选择去摘内圆磨砂',
+    !offSettingsBox.attrs.has('data-we-shell-blur-yield'),
+    'data-we-shell-blur-yield=' + offSettingsBox.attrs.get('data-we-shell-blur-yield'));
+  offSettingsBox.call({ liveShellBlurYield: true });
+  check('方案 A 设置窗保持打开时重新开启开关，立即写出降霜门',
+    offSettingsBox.attrs.get('data-we-shell-blur-yield') === 'on');
+  offSettingsBox.call({ liveShellBlurYield: false });
+  check('方案 A 设置窗保持打开时重新关闭开关，立即摘门恢复内圆磨砂',
+    !offSettingsBox.attrs.has('data-we-shell-blur-yield'));
   const defaultBox = makeSandbox(effectsBody);
   defaultBox.call({ ...BASE, ...live, liveShellBlurYield: undefined });
   check('方案 A 老用户 / 未带新键时按默认开（boolTrue）= 在播就摘门（性能优先）',
@@ -1722,6 +1735,16 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
   lightBox.call({ ...BASE, ...live, themeMode: 'light' });
   check('方案 A 浅色非玻璃模式下不得写出内圆底板降霜门',
     !lightBox.attrs.has('data-we-shell-blur-yield'));
+  // 外圆 / 普通玻璃：shell backdrop 根本不参与，不得写门（新增设置窗规则也由内圆门限定）。
+  const outerBox = makeSandbox(effectsBody);
+  outerBox.call({ ...BASE, ...live, glassInnerCornersBeta: false });
+  check('方案 A 外圆模式实时播放时不得写出内圆底板降霜门',
+    !outerBox.attrs.has('data-we-shell-blur-yield'));
+  const outerSettingsBox = makeSandbox(effectsBody);
+  outerSettingsBox.attrs.set('data-we-settings-yield', '1');
+  outerSettingsBox.call({ ...BASE, ...live, glassInnerCornersBeta: false });
+  check('方案 A 外圆模式设置窗打开时不得写出内圆底板降霜门',
+    !outerSettingsBox.attrs.has('data-we-shell-blur-yield'));
 }
 
 // ═══ ⑪ 按面变量必须**无条件写出**（"不写 ≠ 撤销"的正面形式；R1 起）════════════

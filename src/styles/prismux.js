@@ -1036,13 +1036,15 @@ const CSS_PRISMUX = `
     border-radius: var(--we-inner-stage-radius, 14px);
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
   }
-  /* 内圆主题覆盖设置对话框（用户实测：打开设置页后内圆效果没了）：给 dialog 本体也套上画窗的
-     圆角（--we-inner-stage-radius）+ 1px 内框环（与 stage-frame::after 同款）。
-     dialog 的圆角原本 28px ⇒ 收到 14px；::after 空闲（实测 content=none）用作 ring。 */
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]) {
+  /* 内圆主题覆盖已认领的设置对话框（用户实测：打开设置页后内圆效果没了）：给 dialog 本体也套上
+     画窗的圆角（--we-inner-stage-radius）+ 1px 内框环（与 stage-frame::after 同款）。
+     dialog 的圆角原本 28px ⇒ 收到 14px；::after 空闲（实测 content=none）用作 ring。
+     ⚠️ 必须带 data-we-surface-runtime="settings-window"：逐面策略「保留原生」会摘掉该标记，
+     此时不得再强改圆角/加环，否则原生档被这两条覆盖。 */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
     border-radius: var(--we-inner-stage-radius, 14px) !important;
   }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"])::after {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::after {
     content: "";
     position: absolute;
     inset: 0;

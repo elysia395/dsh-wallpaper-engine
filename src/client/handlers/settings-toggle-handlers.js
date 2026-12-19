@@ -273,7 +273,7 @@ function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); e
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
 // 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
 function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
-// 实时壁纸播放时停用内圆底板模糊（方案 A）：默认关，勾选才写 true；emit 后玻璃层重算门控。
+// 实时播放或设置窗打开时停用内圆底板模糊（方案 A）：默认开，显式取消勾选才写 false；emit 后玻璃层重算门控。
 function onLiveShellBlurYield(e) { setSetting("liveShellBlurYield", e.target.checked === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 

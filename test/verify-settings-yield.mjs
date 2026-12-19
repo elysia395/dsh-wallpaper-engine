@@ -142,15 +142,19 @@ check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/�
   assert.match(I18N, /"设置窗口打开\(壁纸让路\)": "Settings window open \(wallpaper yielded\)"/);
 });
 
-check('8. 玻璃 CSS 有让路档降霜规则（body[data-we-glass-page][data-we-settings-yield]）', () => {
-  const rule = /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\{([\s\S]*?)\}/.exec(GLASS_CSS);
+check('8. 内圆玻璃 CSS 有受开关门控的让路档降霜规则', () => {
+  const yieldGate = 'body\\[data-we-glass-page\\]\\[data-we-settings-yield\\]\\[data-we-inner-corners-beta="on"\\]\\[data-we-shell-blur-yield="on"\\]';
+  const rule = new RegExp(yieldGate + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
   assert.ok(rule, '让路档规则不存在');
-  // 2026-12-19 实测：壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100% →
-  // 按「性能优先」口径直接设 none（遮罩仍压着半透明黑度）。
+  // 2026-12-19 实测：内圆壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100%。
+  // 只有内圆 + 降霜门已开（实时播放或设置窗让路，且用户未显式关闭）才设 none；外圆/普通玻璃与
+  // 显式关闭 liveShellBlurYield 的档位必须继续使用默认磨砂。
   assert.match(rule[1], /--dsw-mask-blur:\s*none/);
   // 设置窗玻璃 ::before 的 backdrop-filter 同样摘掉（设置窗打开时的另一半 GPU 大头）。
   assert.match(GLASS_CSS,
-    /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::before\s*\{[^}]*-webkit-backdrop-filter:\s*none[^}]*backdrop-filter:\s*none/);
+    new RegExp(yieldGate + '\\s*\\[role="dialog"\\]:has\\(\\[data-slot="settings\\.section"\\]\\):where\\(\\[data-we-surface-runtime="settings-window"\\]\\)::before\\s*\\{[^}]*-webkit-backdrop-filter:\\s*none[^}]*backdrop-filter:\\s*none'));
+  assert.doesNotMatch(GLASS_CSS, /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\{/,
+    '不得再存在只按全局玻璃门就删除遮罩模糊的旧规则（外圆/显式关闭档也要保留磨砂）');
   // 默认档必须还在（否则所有玻璃页面的遮罩都被降档）
   assert.match(GLASS_CSS, /body\[data-we-glass-page\]\s*\{[\s\S]*?--dsw-mask-blur:\s*blur\(var\(--we-blur/);
 });

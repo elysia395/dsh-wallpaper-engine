@@ -126,26 +126,35 @@ assert.match(toggleSrc, /function onLiveShellBlurYield\(e\) \{ setSetting\("live
 const panelSrc = readFileSync(resolve(root, 'src/panel-tabs.js'), 'utf8');
 assert.ok(panelSrc.includes('onLiveShellBlurYield') && panelSrc.includes('sel.liveShellBlurYield !== false'),
   '方案 A：播放与节能页必须渲染内圆底板降霜开关（boolTrue 读法：sel.liveShellBlurYield !== false）');
+assert.match(panelSrc,
+  /typeof onLiveShellBlurYield === "function"\s*&& sel\.themeMode === "glass"\s*&& sel\.glassInnerCornersBeta === true\s*&& switchRow\(/,
+  '方案 A：降霜开关只在内圆模式展示（外圆/普通玻璃/浅深色模式不得出现无效开关）');
 
 // 设置页（DSH 设置 dialog）也要覆盖性能优化与内圆效果（2026-12-19 用户实测）。
 {
   // ① settings-yield 下也要挂 shell 降霜门：壁纸被让路暂停后 sceneLiveActive 没了 ⇒
   //    weShellBlurYields 为 false ⇒ 门摘 ⇒ 底板 backdrop-filter 回来 ⇒ GPU 又 100%（实测）。
-  //    所以 applyGlassLayer 的 shellBlurYields 条件必须把 data-we-settings-yield 也算进去。
-  assert.match(glassLayerSrc, /weShellBlurYields\(selection\)\s*\|\|\s*glassBodyAttrIs\("data-we-settings-yield",\s*"1"\)/,
-    '设置窗让路（data-we-settings-yield）时也必须挂 shell 降霜门（否则底板模糊回来 GPU 100%）');
+  //    所以 applyGlassLayer 的 shellBlurYields 条件必须把 data-we-settings-yield 也算进去；
+  //    但只限内圆，且显式关闭 liveShellBlurYield 时不得借设置窗绕过用户的保留磨砂选择。
+  assert.match(glassLayerSrc, /const innerCornersOn = liveThemeMode === "glass" && selection\.glassInnerCornersBeta === true;/,
+    'shell 降霜门必须同时校验内圆模式（外圆/普通玻璃不得被本门影响）');
+  assert.match(glassLayerSrc,
+    /const shellBlurYields = !nonGlassMode && !skinYield && !bootHold && innerCornersOn\s*&& \(weShellBlurYields\(selection\)\s*\|\|\s*\(selection\.liveShellBlurYield !== false && glassBodyAttrIs\("data-we-settings-yield",\s*"1"\)\)\);/,
+    '内圆设置窗让路也必须挂 shell 降霜门，但显式关闭 liveShellBlurYield 时不得绕过');
   // ② 内圆主题覆盖设置对话框：dialog 圆角 14px + ::after 1px 内框环。
   //    （选择器还带 [data-we-glass-window] 锚点 —— W5 要求 settings-window 面的规则全部带锚点。）
-  const settingDialogRule = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\)\s*\{([^}]+)\}/)?.[1] || '';
+  const settingDialogPattern = /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)\s*\{([^}]+)\}/;
+  const settingDialogRule = css.match(settingDialogPattern)?.[1] || '';
   assert.match(settingDialogRule, /border-radius:\s*var\(--we-inner-stage-radius/, '内圆下设置 dialog 本体必须用内圆画窗半径');
-  const settingDialogRing = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\)::after\s*\{([^}]+)\}/)?.[1] || '';
+  const settingDialogRing = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::after\s*\{([^}]+)\}/)?.[1] || '';
   assert.match(settingDialogRing, /box-shadow:\s*inset 0 0 0 1px var\(--we-stage-frame-ring\)/, '内圆下设置 dialog 必须有 1px 内框环');
   // 该规则还要带 settings-window 面的 W5 锚点（data-we-glass-window）——否则 verify-glass-surfaces W5 判红
-  assert.ok(css.includes('[data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"])'),
+  assert.ok(css.includes('[data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])'),
     '设置 dialog 内圆规则必须带 data-we-glass-window 锚点（W5）');
-  // 负对照：把门去掉的合成选择器不得命中（判据有牙）
-  const syntheticDialog = 'body[data-we-glass-page][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [role="dialog"]:has([data-slot="settings.section"]) { border-radius: var(--we-inner-stage-radius, 14px) !important; }';
-  assert.match(syntheticDialog, /\[data-we-inner-corners-beta="on"\]/, '正对照：带内圆门的 dialog 规则命中');
+  // 负对照：逐面策略「保留原生」会摘掉 runtime 标记，缺少该标记的合成选择器不得命中（判据有牙）。
+  const syntheticNativeDialog = 'body[data-we-glass-page][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]) { border-radius: var(--we-inner-stage-radius, 14px) !important; }';
+  assert.doesNotMatch(syntheticNativeDialog, settingDialogPattern,
+    '负对照：设置窗选择器缺少 data-we-surface-runtime="settings-window" 时不得命中（保留原生不被强制改圆角）');
 }
 
 // 方案 A：ctx 传递链必须全通 —— 上面只证明「panel 里有 switchRow 字样」，抓不到

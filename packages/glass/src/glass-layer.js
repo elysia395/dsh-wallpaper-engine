@@ -481,9 +481,13 @@ function applyGlassLayer() {
   // 对时（videoPlaying / sceneLiveActive / 用户暂停都是瞬态），注销由 disposeGlassLayer 摘除。
   // 设置窗让路（data-we-settings-yield）也要降霜：壁纸虽然被暂停了（sceneLiveActive 没了），
   // 但全视口底板 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。让路态本身按
-  // 「性能优先」口径，所以它也是挂门的充分条件（读 body 属性，跨 bundle 可读）。
-  const shellBlurYields = !nonGlassMode && !skinYield && !bootHold
-    && (weShellBlurYields(selection) || glassBodyAttrIs("data-we-settings-yield", "1"));
+  // 「性能优先」口径，所以它是第二个降霜条件（读 body 属性，跨 bundle 可读）。
+  // 只对内圆模式生效，且显式关闭 liveShellBlurYield 时不能借设置窗绕过（用户关掉它就是要
+  // 保留磨砂；同时 CSS 的遮罩/设置窗降霜也共用这把门）。开屏扣留与皮肤让路仍维持不接管。
+  const innerCornersOn = liveThemeMode === "glass" && selection.glassInnerCornersBeta === true;
+  const shellBlurYields = !nonGlassMode && !skinYield && !bootHold && innerCornersOn
+    && (weShellBlurYields(selection)
+      || (selection.liveShellBlurYield !== false && glassBodyAttrIs("data-we-settings-yield", "1")));
   if (shellBlurYields) {
     if (!glassBodyAttrIs("data-we-shell-blur-yield", "on")) {
       document.body.setAttribute("data-we-shell-blur-yield", "on");
