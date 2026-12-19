@@ -191,6 +191,9 @@ async function detectFfmpegSource(platform) {
  * @param {(text: any, level?: string) => void} [o.log] 日志被调用面（`log(msg, level?)`）；缺省空实现。
  * @param {boolean} [o.audio] 音频频谱开关（跟用户设置走：路由族 `ensureMedia()` 每次现读设置，
  *   由媒体后端门面 `backend.js` 按需构造本实现时传入）。
+ * @param {any} [o.spawnImpl] 仅单测：替换 `child_process.spawn`。
+ * @param {any} [o.detectSourceImpl] 仅单测：替换系统音频采集源探测。
+ * @param {string} [o.platform] 仅单测：替换平台判定（默认 `process.platform`）。
  */
 export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache'), log = () => {}, audio = true, spawnImpl = null, detectSourceImpl = null, platform = process.platform }) {
   // 可注入的 spawn / 采集源探测 / 平台名仅供单测稳定驱动音频热开关；生产走原生实现。

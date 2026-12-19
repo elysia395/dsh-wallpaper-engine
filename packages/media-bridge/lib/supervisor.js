@@ -33,6 +33,7 @@ import {
  * @param {(text: any, level?: string) => void} [o.log] 日志被调用面（`log(msg, level?)`）；缺省空实现
  * @param {(name: string, data?: unknown) => void} [o.diag] 诊断上报（宿主注入 `appendDiagLine` 包装）
  * @param {((why: string) => void)|null} [o.onFatal] 判定"跑不起来"时的回调（上层据此回落 legacy）
+ * @param {any} [o.spawnImpl] 仅单测：替换 `child_process.spawn`。
  */
 export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag = () => {}, onFatal = null, spawnImpl = null }) {
   // 可注入的 spawn 仅供单测替换进程创建；默认仍走 node:child_process 的原生 spawn。
