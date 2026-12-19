@@ -135,12 +135,21 @@ assert.match(panelSrc,
   // ① settings-yield 下也要挂 shell 降霜门：壁纸被让路暂停后 sceneLiveActive 没了 ⇒
   //    weShellBlurYields 为 false ⇒ 门摘 ⇒ 底板 backdrop-filter 回来 ⇒ GPU 又 100%（实测）。
   //    所以 applyGlassLayer 的 shellBlurYields 条件必须把 data-we-settings-yield 也算进去；
-  //    但只限内圆，且显式关闭 liveShellBlurYield 时不得借设置窗绕过用户的保留磨砂选择。
+  //    ⚠️ 这一支**不分内外圆**（外圆也有全屏遮罩/设置窗玻璃 blur，2026-12-19 用户回归：外圆+设置窗 100%）；
+  //    显式关闭 liveShellBlurYield 时不得借设置窗绕过用户的保留磨砂选择。
   assert.match(glassLayerSrc, /const innerCornersOn = liveThemeMode === "glass" && selection\.glassInnerCornersBeta === true;/,
-    'shell 降霜门必须同时校验内圆模式（外圆/普通玻璃不得被本门影响）');
+    'innerCornersOn 变量必须在场（实时在播的 weShellBlurYields 仍只对内圆）');
   assert.match(glassLayerSrc,
-    /const shellBlurYields = !nonGlassMode && !skinYield && !bootHold && innerCornersOn\s*&& \(weShellBlurYields\(selection\)\s*\|\|\s*\(selection\.liveShellBlurYield !== false && glassBodyAttrIs\("data-we-settings-yield",\s*"1"\)\)\);/,
-    '内圆设置窗让路也必须挂 shell 降霜门，但显式关闭 liveShellBlurYield 时不得绕过');
+    /const settingsYieldBlur = liveThemeMode === "glass" && selection\.liveShellBlurYield !== false\s*&& glassBodyAttrIs\("data-we-settings-yield", "1"\);/,
+    '设置窗让路的降霜不分内外圆（liveThemeMode glass 即可），但显式关闭 liveShellBlurYield 时不得绕过');
+  assert.match(glassLayerSrc,
+    /const shellBlurYields = !nonGlassMode && !skinYield && !bootHold\s*&& \(\(innerCornersOn && weShellBlurYields\(selection\)\) \|\| settingsYieldBlur\);/,
+    'shellBlurYields = 内圆在播 weShellBlurYields(selection) || 设置窗让路降霜（含外圆）');
+  // 外圆 + 设置窗 的 CSS 降霜门不得再挂 [data-we-inner-corners-beta="on"]（否则外圆回归 100%）
+  assert.ok(css.includes('body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] {'),
+    '设置窗让路遮罩降霜门 = glass-page + settings-yield + shell-blur-yield（不分内外圆）');
+  assert.ok(!css.includes('[data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"]'),
+    '不得再给设置窗降霜门挂内圆门（外圆回归 100%）');
   // ② 内圆主题覆盖设置对话框：dialog 圆角 14px + ::after 1px 内框环。
   //    （选择器还带 [data-we-glass-window] 锚点 —— W5 要求 settings-window 面的规则全部带锚点。）
   const settingDialogPattern = /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)\s*\{([^}]+)\}/;

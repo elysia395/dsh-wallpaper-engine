@@ -1735,16 +1735,24 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
   lightBox.call({ ...BASE, ...live, themeMode: 'light' });
   check('方案 A 浅色非玻璃模式下不得写出内圆底板降霜门',
     !lightBox.attrs.has('data-we-shell-blur-yield'));
-  // 外圆 / 普通玻璃：shell backdrop 根本不参与，不得写门（新增设置窗规则也由内圆门限定）。
+  // 外圆 / 普通玻璃：实时播放时 shell backdrop 不参与 ⇒ 不得写门（weShellBlurYields 只对内圆）。
   const outerBox = makeSandbox(effectsBody);
   outerBox.call({ ...BASE, ...live, glassInnerCornersBeta: false });
   check('方案 A 外圆模式实时播放时不得写出内圆底板降霜门',
     !outerBox.attrs.has('data-we-shell-blur-yield'));
+  // ⚠️ 但 外圆 + 设置窗打开 必须写门：外圆也有全屏遮罩/设置窗玻璃的 backdrop-filter，
+  // 实测外圆+设置窗 同样 100%（2026-12-19 用户回归）。设置窗让路降霜不分内外圆。
   const outerSettingsBox = makeSandbox(effectsBody);
   outerSettingsBox.attrs.set('data-we-settings-yield', '1');
   outerSettingsBox.call({ ...BASE, ...live, glassInnerCornersBeta: false });
-  check('方案 A 外圆模式设置窗打开时不得写出内圆底板降霜门',
-    !outerSettingsBox.attrs.has('data-we-shell-blur-yield'));
+  check('方案 A 外圆模式设置窗打开时必须写出降霜门（外圆也有遮罩/设置窗玻璃 blur，同样 100%）',
+    outerSettingsBox.attrs.get('data-we-shell-blur-yield') === 'on');
+  // 外圆 + 显式关闭 liveShellBlurYield：仍不得挂门（不绕过用户选择）。
+  const outerOffSettingsBox = makeSandbox(effectsBody);
+  outerOffSettingsBox.attrs.set('data-we-settings-yield', '1');
+  outerOffSettingsBox.call({ ...BASE, ...live, glassInnerCornersBeta: false, liveShellBlurYield: false });
+  check('方案 A 外圆模式显式关闭开关时，设置窗打开也不得挂降霜门',
+    !outerOffSettingsBox.attrs.has('data-we-shell-blur-yield'));
 }
 
 // ═══ ⑪ 按面变量必须**无条件写出**（"不写 ≠ 撤销"的正面形式；R1 起）════════════

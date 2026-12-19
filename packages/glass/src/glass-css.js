@@ -470,19 +470,22 @@ const CSS_GLASS = `
     --dsw-alias-scrollbar-hover-l1: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
     --dsw-alias-scrollbar-hover-l2: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
   }
-  /* 内圆设置窗打开 ⇒ 壁纸让路（body[data-we-settings-yield]，见 src/wallpaper/settings-yield.js）：
+  /* 设置窗打开 ⇒ 壁纸让路（body[data-we-settings-yield]，见 src/wallpaper/settings-yield.js）：
      主力是"暂停播放 ⇒ 遮罩背后变静态帧"，这条规则是兜底 —— 万一壁纸还在动（图片 / 网页 /
      场景壁纸，或用户手动恢复了播放），1912×909 的全屏遮罩也别再按全尺寸深霜逐帧重采样。
      ⚠️ 实测（2026-12-19）：就算壁纸已暂停，1512×889 的遮罩 backdrop-filter 仍要算 ——
      blur(2px) 还是把 GPU 从基线 ~52% 抬到 100%，**摘掉才回落**（降 17 点）。
-     按「性能优先 > 观感」口径设 none，但只在「内圆 + shell 降霜门已开」时生效：外圆/普通
-     玻璃与显式关闭 liveShellBlurYield 的档位都保留原磨砂（门由 applyGlassLayer 写出）。 */
-  body[data-we-glass-page][data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"] {
+     按「性能优先 > 观感」口径设 none：**外圆与内圆同样生效** —— 遮罩/设置窗玻璃的 blur 是
+     两种主题共有的（外圆用户实测设置窗打开同样 100%）。门 = 统一的 shell 降霜门
+     （data-we-shell-blur-yield=on，由 applyGlassLayer 写出；显式关闭 liveShellBlurYield 时
+     不挂门 ⇒ 保留原磨砂）。⚠️ 这里**不能**再挂 [data-we-inner-corners-beta="on"]：那会让
+     外圆（无内圆门）重新 100%。 */
+  body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] {
     --dsw-mask-blur: none;
   }
   /* 设置窗玻璃自己那块 ::before 的 backdrop-filter（--we-settings-window-blur）同理：
      设置窗打开（让路态）时整块摘掉 —— 实测它是设置窗打开时 GPU 100% 的另一半大头。 */
-  body[data-we-glass-page][data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
+  body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
