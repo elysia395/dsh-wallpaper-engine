@@ -1893,6 +1893,25 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       assert.equal(be.calls.forget, 1, '重复读又清了密钥库');
     });
 
+    await checkAsync('覆盖写凭据落盘失败时不得先删旧密钥库条目', async () => {
+      const m = await loadDmForPolicy('auto');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      m.writeCredentials('alice', 'pass-1', () => {});
+      assert.ok(t1ReadRaw(m).passwordEnc, '前置：旧密码凭据应引用密钥库条目');
+      const tmp = m.credentialsPath() + '.' + process.pid + '.tmp';
+      mkdirSync(tmp, { recursive: true }); // 占住原子写临时路径 ⇒ writeFileSync 必失败
+      let failed = false;
+      try { m.writeTokenCredentials('alice', () => {}); } catch { failed = true; }
+      assert.equal(failed, true, '装置自检：占住临时路径后覆盖写必须失败');
+      assert.equal(be.calls.forget, 0, '新凭据落盘失败却先删了旧密钥库条目');
+      assert.ok(t1ReadRaw(m).passwordEnc, '落盘失败后旧凭据文件应保持原样');
+      rmSync(tmp, { recursive: true, force: true });
+      m.writeTokenCredentials('alice', () => {});
+      assert.equal(be.calls.forget, 1, '落盘成功重试后旧条目才应被清掉');
+    });
+
     await checkAsync('策略 never：清除失败时 passwordSaved 保持诚实（仍报 true）并留下失败日志', async () => {
       const m = await loadDmForPolicy('never');
       const be = t1Backend();
