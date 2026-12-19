@@ -5756,5 +5756,33 @@ runWallpaperCardTagChecks();
 
 runGlassWindowClearChecks();
 
+// ── 二级菜单选中态 = 底部下划线（2026-12-19 用户口径）─────────────────────────
+// 右侧边栏「外观与玻璃 / 壁纸」的二级分段（wePmxSubBar：主题配色 / 字体排版 / 玻璃圆角 /
+// Beta；壁纸库 / 创意工坊 / 壁纸属性）选中态从「胶囊高亮」改为「底部下划线」，与一级页签
+// （宿主 we-tabs__pill 胶囊滑块，见上面那段 3 处渲染点判据）区分。
+// 判据钉住：.we-pmx-subtab.is-active 必须带下划线（box-shadow inset 底部 2px 强调色）、
+// 不得再读 pill 背景/边框（胶囊形态残留）。
+{
+  const pmxCss = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
+  const pmxCode = stripComments(pmxCss);
+  const activeRule = (pmxCode.match(/\.we-pmx-subtab\.is-active \{[\s\S]*?\n  \}/) || [''])[0];
+  assert.ok(activeRule, '缺 .we-pmx-subtab.is-active 选中态规则');
+  // ① 选中态 = 底部 2px 下划线（inset box-shadow，不动盒子模型）。
+  assert.ok(/box-shadow: inset 0 -2px 0 var\(--we-accent/.test(activeRule),
+    '二级菜单选中态不是底部下划线（inset 0 -2px accent）');
+  // ② 不再读 pill 背景/边框/阴影（胶囊残留）。
+  assert.ok(!/var\(--we-pmx-pill-bg\)/.test(activeRule),
+    '二级菜单选中态仍读 pill 背景（胶囊残留）');
+  assert.ok(!/var\(--we-pmx-pill-border\)/.test(activeRule),
+    '二级菜单选中态仍读 pill 边框（胶囊残留）');
+  // ③ 负对照：改成读 pill-bg 的胶囊态 ⇒ 判据必须判红。
+  const regressed = activeRule.replace('box-shadow: inset 0 -2px 0 var(--we-accent, #4f8cff);',
+    'background: var(--we-pmx-pill-bg); box-shadow: var(--we-pmx-pill-shadow);');
+  assert.notEqual(regressed, activeRule, '装置自检：负对照变异必须真的落在规则上');
+  assert.ok(/var\(--we-pmx-pill-bg\)/.test(regressed),
+    'negative control：改回 pill 背景时判据必须判红');
+  console.log('二级菜单选中态 = 底部下划线（.we-pmx-subtab.is-active，远离胶囊 pill）: ok');
+}
+
 console.log('\nALL CLIENT CHECKS DONE');
 }, 50);
