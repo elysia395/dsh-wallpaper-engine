@@ -156,11 +156,16 @@ check('combosOf：组间笛卡尔积 + 超上限截断标志', () => {
 });
 check('parseBrowseHtml：id/图/标题 + total_count（多层转义）', () => {
   const html = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://x/p.jpg"></a>'
+    + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123"><img src="https://images.steamusercontent.com/ugc/9/x.jpg?ima=fit&amp;imw=322"></a>'
     + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=123">Hello &amp; World</a> total_count\\":33952';
   const r = parseBrowseHtml(html);
   assert.equal(r.items.length, 1);
   assert.equal(r.items[0].id, '123');
   assert.equal(r.items[0].title, 'Hello & World');
+  // 图像 src 也必须过实体解码：否则字面 `&amp;` 会剥落 Steam 的 im* 裁切参数，
+  // 使 /workshop/preview 回退到 256px 原始图（模糊封面）。
+  assert.equal(r.items[0].previewUrl, 'https://images.steamusercontent.com/ugc/9/x.jpg?ima=fit&imw=322');
+  assert.ok(!r.items[0].previewUrl.includes('&amp;'), 'previewUrl 仍带 HTML 实体 &amp;');
   assert.equal(r.total, 33952);
 });
 check('inferTypeFromTags 大小写不敏感', () => {
@@ -528,7 +533,11 @@ await checkAsync('登录态如实区分「已保存」与「已验证」：保�
     // 密码不落明文：Windows 上存 DPAPI 密文；加密不可用时直接丢弃（fail-closed）。
     assert.notEqual(raw.password, 'secret', '密码被明文写进了凭据文件');
     if (raw.passwordEnc) {
-      assert.equal(raw.passwordEnc.enc, 'dpapi');
+      // 加密后端是平台相关的（win32→dpapi / darwin→keychain / linux→keyring）：
+      // 不能硬编码 dpapi，否则在 macOS/Linux 上权限允许真实 Keychain 写入时会误红。
+      const expectedEnc = process.platform === 'win32' ? 'dpapi'
+        : process.platform === 'darwin' ? 'keychain' : 'keyring';
+      assert.equal(raw.passwordEnc.enc, expectedEnc, '加密后端不是当前平台的预期值');
       assert.equal(readCredentials().password, 'secret', '密文解不回明文');
     }
     assert.ok(raw.verifiedAt > 0);
@@ -537,6 +546,9 @@ await checkAsync('登录态如实区分「已保存」与「已验证」：保�
     assert.equal(s.token, true, '扫码凭据应标 token');
     assert.equal(s.password, undefined);
   } finally {
+    // 清理真实 Keychain 条目（macOS 上 writeCredentials 会真的写进系统 Keychain，
+    // 不清会让测试凭据残留在用户钥匙串里）。
+    try { clearCredentials(); } catch { /* ignore */ }
     if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
     if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
   }
@@ -799,6 +811,8 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   };
   const publicLookup = async () => [{ address: '104.18.0.1', family: 4 }];
   const TARGET = new URL('https://images.steamusercontent.com/ugc/1/2.jpg');
+  // 非官方图片主机：仅官方图片主机豁免私网校验，同域其它后缀照旧全量守卫。
+  const UNTRUSTED_TARGET = new URL('https://cdn-not-trusted.steamusercontent.com/ugc/1/2.jpg');
   /** 造一个带流式 body 的假 Response（chunked：不给 content-length）。 */
   const streamingResp = (chunks, { status = 200, headers = {} } = {}) => {
     const out = {
@@ -868,23 +882,23 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   } catch (e) { console.log('  ✗ /preview 流式计闸判据 — ' + (e && e.message)); failed += 1; }
 
   try {
-    // ③ 私网校验：DNS 解析到环回 ⇒ 拒绝，且**不发起** fetch。
+    // ③ 私网校验（非官方主机）：DNS 解析到环回 ⇒ 拒绝，且**不发起** fetch。
     let fetched = false;
     const res3 = mkPreviewRes();
-    await proxyImage(TARGET, res3, {
+    await proxyImage(UNTRUSTED_TARGET, res3, {
       lookupImpl: async () => [{ address: '127.0.0.1', family: 4 }],
       fetchImpl: async () => { fetched = true; return streamingResp([]); },
     });
     assert.equal(res3.statusCode, 502, '私网地址没有回 502');
     assert.equal(fetched, false, '私网地址仍然发起了 fetch（DNS rebinding 可用）');
-    console.log('  ✓ /preview：DNS 解析到环回即拒，且不发起 fetch');
+    console.log('  ✓ /preview（非官方主机）：DNS 解析到环回即拒，且不发起 fetch');
   } catch (e) { console.log('  ✗ /preview 私网校验判据 — ' + (e && e.message)); failed += 1; }
 
   try {
     // ③b 多个答案里只要有一个是私网就拒（rebinding 常用"混合答案"绕过单点校验）。
     let fetched = false;
     const res4 = mkPreviewRes();
-    await proxyImage(TARGET, res4, {
+    await proxyImage(UNTRUSTED_TARGET, res4, {
       lookupImpl: async () => [{ address: '104.18.0.1', family: 4 }, { address: '169.254.169.254', family: 4 }],
       fetchImpl: async () => { fetched = true; return streamingResp([]); },
     });
@@ -892,6 +906,21 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
     assert.equal(fetched, false, '混合答案仍然发起了 fetch');
     console.log('  ✓ /preview：混合 DNS 答案里任一私网即拒');
   } catch (e) { console.log('  ✗ /preview 混合答案判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ③c 官方图片主机豁免：加速器把 images.steamusercontent.com 劫持到本地代理网段
+    // （172.16.0.0/12）是合法必需场景 ⇒ 官方主机解析到私网也必须照常发起 fetch 并回吐字节。
+    let fetched = false;
+    const res5 = mkPreviewRes();
+    await proxyImage(TARGET, res5, {
+      lookupImpl: async () => [{ address: '172.19.0.151', family: 4 }],
+      fetchImpl: async () => { fetched = true; return streamingResp([new Uint8Array([1, 2, 3])]); },
+    });
+    assert.equal(fetched, true, '官方主机解析到私网没有发起 fetch（封面仍被私网校验误杀）');
+    assert.equal(res5.statusCode, 200, '官方主机被私网校验拒绝');
+    assert.equal(res5.body, '', '官方主机没有原样回吐字节');
+    console.log('  ✓ /preview（官方图片主机）：解析到私网（加速器网段）照常抓取回吐');
+  } catch (e) { console.log('  ✗ /preview 官方主机豁免判据 — ' + (e && e.message)); failed += 1; }
 
   try {
     process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
@@ -1836,6 +1865,34 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       assert.equal(m.readCredentials().password, '', 'never 把密码留在了会话内存里');
     });
 
+    await checkAsync('覆盖写凭据时清掉不再引用的系统密钥库条目（token 覆盖密码不留孤儿）', async () => {
+      const m = await loadDmForPolicy('auto');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      // ① 先写密码凭据（引用系统密钥库条目）
+      m.writeCredentials('alice', 'pass-1', () => {});
+      const first = t1ReadRaw(m);
+      assert.ok(first.passwordEnc, '密码凭据没有引用密钥库条目');
+      assert.equal(be.calls.forget, 0, '首次写不该触发 forget');
+      // ② 用「只带 token」的扫码凭据覆盖它 —— 密码被摘掉，旧密钥库条目必须被清，
+      //    否则在系统 Keychain / Secret Service 里留孤儿（clearCredentials 也看不到它）。
+      m.writeTokenCredentials('alice', () => {});
+      const second = t1ReadRaw(m);
+      assert.equal(second.username, 'alice');
+      assert.equal(second.passwordEnc, undefined, 'token 凭据仍引用旧密钥库条目');
+      assert.equal(second.token, true);
+      assert.equal(be.calls.forget, 1, '覆盖写没有清掉旧密钥库条目（留孤儿）');
+      assert.equal(be.calls.forgets[0] && be.calls.forgets[0].enc, 'fake', '清掉的不是旧条目');
+      assert.equal(be.calls.forgets[0] && be.calls.forgets[0].account, 'alice');
+      // ③ 同账号密码更新：`security -U` 原地覆盖，不算孤儿，不得多 forget。
+      m.writeCredentials('alice', 'pass-2', () => {});
+      assert.equal(be.calls.forget, 1, '同账号更新误清了密钥库条目');
+      // ④ 幂等：重复读不再清。
+      m.readCredentials();
+      assert.equal(be.calls.forget, 1, '重复读又清了密钥库');
+    });
+
     await checkAsync('策略 never：清除失败时 passwordSaved 保持诚实（仍报 true）并留下失败日志', async () => {
       const m = await loadDmForPolicy('never');
       const be = t1Backend();
@@ -2111,6 +2168,8 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
     });
   } finally {
     process.off('unhandledRejection', onT2Unhandled);
+    // 清理真实 Keychain 条目（t2Env 里的 writeCredentials 会真的写进 macOS 系统 Keychain）。
+    try { clearCredentials(); } catch { /* ignore */ }
     if (prevT2Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT2Data;
     if (prevT2Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT2Local;
   }
