@@ -3824,6 +3824,7 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
     const state = { playing: true, hostRunning: true, ...opts };
     const calls = [];
     const bridgeCalls = [];
+    const spectrumWaiters = [];
     let tick = null;
     const frame = {
       isConnected: true,
@@ -3858,15 +3859,22 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
       isEffectivelyPlaying: () => state.playing,
       apiJson: (path, o) => {
         calls.push({ path, opts: o });
+        if (opts.deferSpectrum && path === '/audio-spectrum') {
+          return new Promise((resolve) => {
+            spectrumWaiters.push(() => resolve({
+              ok: true, status: 200, data: { ok: true, running: state.hostRunning, bands: [1, 2, 3] },
+            }));
+          });
+        }
         return Promise.resolve({ ok: true, status: 200, data: { ok: true, running: state.hostRunning, bands: [1, 2, 3] } });
       },
       apiFetch: async () => ({ ok: true }),
       apiPostJson: async () => ({ ok: true }),
       syncMediaControl: () => {},
       reportClientDiag: () => {},
-      liveWatch: null,
+      liveWatch: opts.deferSpectrum ? { frame } : null,
     };
-    const api = runInNewContext(mediaFrameSrc + '\n;({ startMediaSync });', sandbox, { filename: 'media-frame.js' });
+    const api = runInNewContext(mediaFrameSrc + '\n;({ startMediaSync, restartMediaSyncForLiveFrame });', sandbox, { filename: 'media-frame.js' });
     if (opts.start !== false) api.startMediaSync(frame);
     return {
       calls,
@@ -3876,6 +3884,9 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
       setPlaying(v) { state.playing = v; },
       setHostRunning(v) { state.hostRunning = v; },
       setPlaybackMode(v) { selection.playbackMode = v; },
+      restart() { api.restartMediaSyncForLiveFrame(); },
+      pendingSpectrum() { return spectrumWaiters.length; },
+      resolveSpectrum() { const resolve = spectrumWaiters.shift(); if (resolve) resolve(); return Boolean(resolve); },
       async ticks(n) {
         for (let i = 0; i < n; i += 1) { tick(); await new Promise((r) => { setImmediate(r); }); }
       },
@@ -3951,6 +3962,40 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
     afterInteractive > afterBackground
       && typeof dynamic.bridgeCalls[dynamic.bridgeCalls.length - 1] === 'function',
     'spectrum=' + afterBackground + '→' + afterInteractive);
+
+  // 审查回归（PR #583）：旧代次的 /audio-spectrum 响应在切到 background 后才返回，
+  // 不得再写状态/重装桥；旧 finally 也不得清掉新代次正在进行的请求的 busy。
+  const stale = bootMedia({ deferSpectrum: true, playbackMode: 'interactive' });
+  await stale.ticks(1);
+  const staleFirstPending = stale.pendingSpectrum();
+  stale.setPlaybackMode('background');
+  stale.restart();
+  await stale.ticks(1);
+  const spectrumBeforeStaleResolve = count(stale, '/audio-spectrum');
+  stale.resolveSpectrum();
+  await new Promise((r) => { setImmediate(r); });
+  await new Promise((r) => { setImmediate(r); });
+  check('#583 review：background 重启后到达的旧频谱响应不得重新安装音频桥',
+    staleFirstPending === 1 && spectrumBeforeStaleResolve === 1
+      && stale.bridgeCalls.length > 0 && stale.bridgeCalls.every((fn) => fn === null),
+    'pending=' + staleFirstPending + ' spectrum=' + spectrumBeforeStaleResolve
+      + ' bridge=' + stale.bridgeCalls.map((fn) => (fn === null ? 'null' : 'fn')).join(','));
+  // 旧 finally 的 busy 守卫：background→interactive 新请求 B 在途时，resolve 旧的 A；
+  // 如果 A 的 finally 把模块级 busy 清成 false，下一 tick 会错误地再发 C。
+  stale.setPlaybackMode('interactive');
+  stale.restart();
+  await stale.ticks(1);
+  const afterNewRequest = count(stale, '/audio-spectrum');
+  await stale.ticks(1);
+  check('#583 review：旧频谱请求的 finally 不会清掉新代次的 mediaFetchBusy',
+    afterNewRequest === 2 && count(stale, '/audio-spectrum') === 2 && stale.pendingSpectrum() === 1,
+    'newReq=' + afterNewRequest + ' afterTick=' + count(stale, '/audio-spectrum')
+      + ' pending=' + stale.pendingSpectrum());
+  stale.resolveSpectrum();
+  await new Promise((r) => { setImmediate(r); });
+  await new Promise((r) => { setImmediate(r); });
+  check('#583 review：新代次的频谱响应仍能正常安装音频桥',
+    typeof stale.bridgeCalls[stale.bridgeCalls.length - 1] === 'function');
 }
 // 媒体控制面（控制反转）：场景壁纸里 Now Playing 组件的按钮由渲染页推断成动作，
 // 打到宿主注入的控制面 → POST /media-control → 中间件真控播放器。判据按**源码形态**

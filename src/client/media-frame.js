@@ -556,6 +556,9 @@ function scheduleArtworkFetch(frame, m, artKey, hasArt) {
 }
 function stopMediaSync(frame) {
   mediaSyncGen += 1;
+  // 旧代次的 /audio-spectrum 响应即使在途也只会被 then 的 gen 守卫丢弃；这里同时
+  // 释放 busy，别让新代次（例如 background→interactive 立刻切回）等旧请求超时。
+  mediaFetchBusy = false;
   if (mediaTimer) { try { clearTimeout(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
   if (mediaArtTimer) { try { clearTimeout(mediaArtTimer); } catch { /* ignore */ } mediaArtTimer = 0; }
   mediaArtTimerSlow = false;
@@ -651,6 +654,9 @@ function startMediaSync(frame) {
         ? { signal: AbortSignal.timeout(2000) } : undefined;
       apiJson("/audio-spectrum", spectrumOpts)
         .then((res) => {
+          // 旧代次的响应不得回写状态或重装桥：切到 background 时 stopMediaSync 只
+          // 能清当前桥，已发出的 fetch 仍可能在后台完成（#583 review race）。
+          if (gen !== mediaSyncGen || !mediaPolicy().wantSpectrum) return;
           const d = res.data;
           if (!d || !d.ok) return;
           mediaHostRunning = d.running === true;
@@ -663,7 +669,8 @@ function startMediaSync(frame) {
           syncAudioBridge(frame, mediaHostRunning);
         })
         .catch(() => { /* 静默：保持现状，回落模拟源 */ })
-        .finally(() => { mediaFetchBusy = false; });
+        // 同样按代次收尾：旧 finally 不能把新代次正在进行的请求误标为空闲。
+        .finally(() => { if (gen === mediaSyncGen) mediaFetchBusy = false; });
     }
     const npEvery = wantSpectrum ? 20 : 1;
     if (wantNp && ++mediaNpTick % npEvery === 0) {
