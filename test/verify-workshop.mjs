@@ -2245,7 +2245,7 @@ check('src/picker/workshop-model.js：纯模型函数齐全、无 import', () =>
   }
   assert.ok(!/^\s*import\s/m.test(s), '模型层不得 import');
 });
-check('workshopSubscribeCount：下载量纯数字千分位（缺失/非正不渲染）', () => {
+check('workshopSubscribeCount：订阅数纯数字千分位（缺失/非正不渲染）', () => {
   const s = _read('src/picker/workshop-model.js');
   // 用 new Function 取出纯函数实测行为（模型层是浏览器安全纯函数，无 import）。
   const model = new Function('weT', s + '\nreturn { workshopSubscribeCount };')((k) => k);
@@ -2280,14 +2280,17 @@ check('src/picker/workshop-view.js：渲染器只读 ctx、无 import、无裸 s
   // 接缝：渲染器不写 selection（不能出现 `selection.xxx =`）
   assert.ok(!/\bselection\.[A-Za-z0-9_]+\s*=/.test(s), '渲染器不得直写 selection');
   assert.ok(!/\bemit\s*\(/.test(s), '渲染器不得调用 emit');
-  // 工坊结果卡：下载量副行（图标 + workshopSubscribeCount，缺数据不渲染）。
+  // 工坊结果卡：订阅数副行（图标 + workshopSubscribeCount，缺数据不渲染；title/aria 用订阅数而非下载量）。
   assert.ok(s.includes('we-picker__card-sub'), 'picker 工坊卡缺少下载量副行 class');
   assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), 'picker 工坊卡没有接下载量数据');
   assert.ok(s.includes('⬇'), 'picker 工坊卡下载量没有图标');
+  assert.ok(s.includes('title: label, "aria-label": label'), 'picker 工坊卡订阅数没有准确的悬停/无障碍标签');
+  assert.ok(!s.includes('≈ 下载量'), 'picker 工坊卡仍把订阅数称为下载量');
 });
-check('quick-panel 工坊卡：下载量副行与设置页共用格式化', () => {
+check('quick-panel 工坊卡：订阅数副行与设置页共用格式化', () => {
   const s = _read('src/ui/quick-panel.js');
   assert.ok(s.includes('we-qp__card-sub'), '侧栏工坊卡缺少下载量副行 class');
   assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), '侧栏工坊卡没有接下载量数据');
   assert.ok(s.includes('⬇'), '侧栏工坊卡下载量没有图标');
+  assert.ok(s.includes('title: label, "aria-label": label'), '侧栏工坊卡订阅数没有准确的悬停/无障碍标签');
 });
