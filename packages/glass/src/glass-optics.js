@@ -108,7 +108,7 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
   const status = { generation, surfaces: 0, maps: 0, updates: 0, pointer: false, errors: 0,
     pixels: 0, buildMs: 0, cacheHits: 0, layoutReads: 0, lightWrites: 0, scans: 0 };
   let svg, defs, style, resize, intersection, codeIntersection, mutation, compactRoot;
-  const variableNames = ['--we-optics-filter', '--we-optics-native', '--we-optics-bg', '--we-optics-shadow', '--we-optics-x', '--we-optics-y'];
+  const variableNames = ['--we-optics-filter', '--we-optics-native', '--we-optics-bg', '--we-optics-bg-size', '--we-optics-bg-repeat', '--we-optics-shadow', '--we-optics-x', '--we-optics-y'];
   function report(event, detail) { try { reportGlassOptics('local-lens-v2-' + event, detail); } catch {} }
   function trimCache() {
     // Keep small maps warm for reverse scrolling within the existing pixel budget.
@@ -173,6 +173,10 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
     const material = {
       native: native && native !== 'none' ? native : 'blur(1px)',
       background: decoration.backgroundImage || 'none',
+      // 多背景（如主题基底的 5 层纹路）被动态规则重写 background-image 时，尺寸/重复层列表必须
+      // 逐层跟随；否则追加的追光层会占用第一层的 size/repeat，把后续纹路全部错位。
+      backgroundSize: decoration.backgroundSize || 'auto',
+      backgroundRepeat: decoration.backgroundRepeat || 'repeat',
       shadow: decoration.boxShadow === 'none' ? '0 0 0 transparent' : decoration.boxShadow,
       radii: [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius],
     };
@@ -217,6 +221,8 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
     }
     seat.vars.setProperty('--we-optics-native', material.native);
     seat.vars.setProperty('--we-optics-bg', material.background);
+    seat.vars.setProperty('--we-optics-bg-size', material.backgroundSize);
+    seat.vars.setProperty('--we-optics-bg-repeat', material.backgroundRepeat);
     seat.vars.setProperty('--we-optics-shadow', material.shadow);
     seat.radii = material.radii;
     el.setAttribute('data-we-optics', seat.mode);
@@ -424,6 +430,8 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
     style.textContent = `
       ${surfaceSelector}:not([data-we-optics="local"]):not([data-we-optics="compact-leaf"]),${surfaceSelector}[data-we-optics="local"]::before {
         background-image:radial-gradient(ellipse var(--we-optics-light-w,280px) var(--we-optics-light-h,150px) at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,var(--we-optics-light-alpha,.16)),transparent 78%),var(--we-optics-bg,none)!important;
+        background-size:auto,var(--we-optics-bg-size,auto)!important;
+        background-repeat:no-repeat,var(--we-optics-bg-repeat,repeat)!important;
         box-shadow:inset 0 1px .7px rgba(248,255,255,.66),inset 1px 0 .7px rgba(224,248,255,.25),inset 0 -1px .8px rgba(166,213,240,.24),var(--we-optics-shadow,0 0 0 transparent)!important;
       }
       ${surfaceSelector}:is([data-we-optics="direct"],[data-we-optics="compact-leaf"]),${surfaceSelector}:is([data-we-optics="pseudo"],[data-we-optics="local"])::before {
@@ -439,6 +447,8 @@ function installGlassOptics(initialSelector = glassOpticsSelector(), light) {
       ${surfaceSelector}[data-we-optics="compact"] {
         -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
         background-image:radial-gradient(ellipse var(--we-optics-compact-w,180px) var(--we-optics-compact-h,65px) at var(--we-optics-x,-1000px) var(--we-optics-y,-1000px),rgba(235,253,255,var(--we-optics-compact-alpha,.23)),transparent 78%),linear-gradient(180deg,rgba(255,255,255,.14),transparent 36%,rgba(44,100,145,.07) 76%,rgba(255,255,255,.11)),var(--we-optics-bg,none)!important;
+        background-size:auto,auto,var(--we-optics-bg-size,auto)!important;
+        background-repeat:no-repeat,no-repeat,var(--we-optics-bg-repeat,repeat)!important;
         box-shadow:inset 0 1px .7px rgba(255,255,255,.82),inset 0 -1px 1px rgba(22,58,91,.25),inset 1px 0 1px rgba(235,253,255,.35),var(--we-optics-shadow,0 0 0 transparent)!important;
       }
       [data-we-optics-root] {position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}

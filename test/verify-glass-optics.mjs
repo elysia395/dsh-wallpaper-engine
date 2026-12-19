@@ -202,4 +202,22 @@ assert.match(source, /if \(lightEnabled && point && !seat\.noLight && /, '写追
 assert.match(source, /if \(!lightEnabled\) return;/, '亮度 0 时 pointermove 必须早退（停止坐标更新）');
 assert.ok(!/if \(point && \(lightsDirty/.test(source), '负对照：去掉 !seat.noLight 后同一判据必须能抓到');
 
-console.log('PASS | glass optics: opt-in schema, per-area selectors, GPU gate, reset/preset ownership, mount cancellation and disposal');
+// #589 后续：设置 dialog 的主题基底是多层背景；光学层重写 background-image（前面再插一层追光）时，
+// 必须同时保存并重放 background-size / background-repeat，否则追光会吃掉第一层的 size/repeat，
+// 让后续纹路整体错位。追加的每层也必须有对应的前置 auto / no-repeat；compact 档多垫一层渐变。
+assert.match(source, /backgroundSize:\s*decoration\.backgroundSize \|\| 'auto'/, '采样必须保存原 background-size');
+assert.match(source, /backgroundRepeat:\s*decoration\.backgroundRepeat \|\| 'repeat'/, '采样必须保存原 background-repeat');
+assert.match(source, /seat\.vars\.setProperty\('--we-optics-bg-size', material\.backgroundSize\)/,
+  '采样到的 background-size 必须写入光学规则变量');
+assert.match(source, /seat\.vars\.setProperty\('--we-optics-bg-repeat', material\.backgroundRepeat\)/,
+  '采样到的 background-repeat 必须写入光学规则变量');
+assert.match(source, /background-size:auto,var\(--we-optics-bg-size,auto\)!important;/,
+  '常规/局部伪元素档：追光前置 1 个 auto，随后逐层跟随原尺寸');
+assert.match(source, /background-repeat:no-repeat,var\(--we-optics-bg-repeat,repeat\)!important;/,
+  '常规/局部伪元素档：追光前置 1 个 no-repeat，随后逐层跟随原重复');
+assert.match(source, /background-size:auto,auto,var\(--we-optics-bg-size,auto\)!important;/,
+  'compact 档多垫一层渐变，必须前置 2 个 auto 后再跟原尺寸');
+assert.match(source, /background-repeat:no-repeat,no-repeat,var\(--we-optics-bg-repeat,repeat\)!important;/,
+  'compact 档多垫一层渐变，必须前置 2 个 no-repeat 后再跟原重复');
+
+console.log('PASS | glass optics: opt-in schema, per-area selectors, GPU gate, reset/preset ownership, mount cancellation, disposal and multi-background layer alignment');

@@ -1730,6 +1730,19 @@ const CSS_GLASS = `
       rgba(255, 255, 255, 0.03) 100%
     );
   }
+  /* 主题基底（data-we-theme-base，仅内圆·非 pure）也铺到设置对话框：与左侧栏一致的基底纹路。
+     左侧栏的基底纹路来自 [data-we-shell-backdrop="1"]::before 的 var(--we-base-overlay-bg)；
+     设置 dialog 的 ::before 是它自己的玻璃釉光（上面那条），这里把 overlay-bg 叠在釉光之上
+     （多背景：var 的 5 层在前，釉光 1 层垫底）。--we-base-overlay-size / -repeat 逐层对齐。
+     ⚠️ 必须写在 glass-css 里（glass sheet 在主 bundle 之后）才能压过上面 ::before 的 background-image。 */
+  body[data-we-theme-base][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
+    background-image: var(--we-base-overlay-bg, none), linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.05) 100%);
+    background-size: var(--we-base-overlay-size, 100% 100%), 100% 100%;
+    background-repeat: var(--we-base-overlay-repeat, no-repeat), no-repeat;
+  }
+  body[data-ds-dark-theme][data-we-theme-base][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
+    background-image: var(--we-base-overlay-bg, none), linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0.03) 100%);
+  }
   /* 开启「透明设置窗底色」且 DSH 设置窗存在时，去掉整个设置窗的玻璃底色、渐变薄纱与宿主
      Modal 遮罩；玻璃雾化、折射（glassOptics）与卡片底色仍按各自设置生效。设置窗留在任意
      分区（壁纸引擎或其它设置页）时效果都保持，关闭设置窗 / 关闭开关才恢复原玻璃。
