@@ -475,6 +475,14 @@ function renderWorkshopResults(ctx, zh) {
         );
       })(),
       React.createElement("span", { className: "we-picker__card-title" }, it.title),
+      // 下载量副行：Steam「总订阅数」≈ 下载量（只画图标 + 数字，不带文字后缀）。
+      // 数据缺失（null/0）时 workshopSubscribeCount 返回空串，不渲染该行 ——
+      // 卡片高度 / 渐变条布局完全不受影响。
+      (() => {
+        const sub = workshopSubscribeCount(it.subscriptions);
+        if (!sub) return null;
+        return React.createElement("span", { className: "we-picker__card-sub" }, "⬇ ", sub);
+      })(),
         );
       }),
     ),

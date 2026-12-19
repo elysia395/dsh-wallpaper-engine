@@ -413,7 +413,8 @@ const INLINE_MODULES = [
     why: '创意工坊视图模型层：标签选择解析/序列化 + 查询串拼装 + 结果去重合并（纯函数 / 显式入参 / 零 DOM / 零 fetch）',
     markers: ['function workshopParseTags(json)', 'function workshopGroupsFromSelection(selection, groups)',
       'function workshopSerializeTags(selection, groups)', 'function workshopBuildQuery(p)',
-      'function workshopDedupeMerge(prev, next)', 'function workshopCardProgress(item, tasks)'],
+      'function workshopDedupeMerge(prev, next)', 'function workshopCardProgress(item, tasks)',
+      'function workshopSubscribeCount(n)'],
   },
   {
     file: 'src/picker/workshop-view.js',

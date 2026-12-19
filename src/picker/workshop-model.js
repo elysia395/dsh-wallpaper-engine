@@ -29,6 +29,20 @@ function workshopTypeLabel(type, isZh) {
   return zh[type] || weT("未知");
 }
 
+/**
+ * 把 Steam 工坊条目的「总订阅数」（subscribers，语义 = 下载量）折成卡片副行纯数字文案。
+ * 纯函数、零 DOM：任何卡片（picker / 侧栏）都只调它取文案，格式化规则只此一处。
+ *
+ * 规则：只做千分位（en-US，跨环境一致），不带任何单位文字 —— 卡片副行 = 图标 + 数字，
+ * 用户明确只要「单纯图标和数字」。缺失（undefined / null）/ 非有限数 / 0 / 负数 → 空串
+ * （空串 = 不渲染该行，卡片高度 / 渐变条布局不受影响）。
+ */
+function workshopSubscribeCount(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v <= 0) return "";
+  return Math.round(v).toLocaleString("en-US");
+}
+
 /** 设置里的 `workshopTags`（JSON 串）→ 选中集合。坏数据一律当空集合（fail-open，不崩）。 */
 function workshopParseTags(json) {
   const out = {};

@@ -2193,10 +2193,27 @@ const _read = (rel) => _rf(_jn(_root, rel), 'utf8');
 check('src/picker/workshop-model.js：纯模型函数齐全、无 import', () => {
   const s = _read('src/picker/workshop-model.js');
   for (const fn of ['workshopParseTags', 'workshopGroupsFromSelection', 'workshopSerializeTags',
-    'workshopBuildQuery', 'workshopTypeLabel', 'workshopDedupeMerge']) {
+    'workshopBuildQuery', 'workshopTypeLabel', 'workshopDedupeMerge', 'workshopSubscribeCount']) {
     assert.ok(s.includes('function ' + fn), 'missing ' + fn);
   }
   assert.ok(!/^\s*import\s/m.test(s), '模型层不得 import');
+});
+check('workshopSubscribeCount：下载量纯数字千分位（缺失/非正不渲染）', () => {
+  const s = _read('src/picker/workshop-model.js');
+  // 用 new Function 取出纯函数实测行为（模型层是浏览器安全纯函数，无 import）。
+  const model = new Function('weT', s + '\nreturn { workshopSubscribeCount };')((k) => k);
+  const f = model.workshopSubscribeCount;
+  assert.equal(f(123), '123');
+  assert.equal(f(1234), '1,234');
+  assert.equal(f(9999), '9,999');
+  assert.equal(f(12345678), '12,345,678');
+  assert.equal(f(1250000000), '1,250,000,000');
+  assert.equal(f(123456.7), '123,457');
+  assert.equal(f(0), '');
+  assert.equal(f(null), '');
+  assert.equal(f(undefined), '');
+  assert.equal(f(NaN), '');
+  assert.equal(f(-5), '');
 });
 check('src/picker/workshop-tags.js：标签目录 / 排序 / 展示名函数齐全', () => {
   const s = _read('src/picker/workshop-tags.js');
@@ -2216,4 +2233,14 @@ check('src/picker/workshop-view.js：渲染器只读 ctx、无 import、无裸 s
   // 接缝：渲染器不写 selection（不能出现 `selection.xxx =`）
   assert.ok(!/\bselection\.[A-Za-z0-9_]+\s*=/.test(s), '渲染器不得直写 selection');
   assert.ok(!/\bemit\s*\(/.test(s), '渲染器不得调用 emit');
+  // 工坊结果卡：下载量副行（图标 + workshopSubscribeCount，缺数据不渲染）。
+  assert.ok(s.includes('we-picker__card-sub'), 'picker 工坊卡缺少下载量副行 class');
+  assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), 'picker 工坊卡没有接下载量数据');
+  assert.ok(s.includes('⬇'), 'picker 工坊卡下载量没有图标');
+});
+check('quick-panel 工坊卡：下载量副行与设置页共用格式化', () => {
+  const s = _read('src/ui/quick-panel.js');
+  assert.ok(s.includes('we-qp__card-sub'), '侧栏工坊卡缺少下载量副行 class');
+  assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), '侧栏工坊卡没有接下载量数据');
+  assert.ok(s.includes('⬇'), '侧栏工坊卡下载量没有图标');
 });

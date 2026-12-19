@@ -633,6 +633,16 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
     text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
   }
+  /* 工坊卡下载量副行：标题上方的小字（Steam 订阅数 ≈ 下载量，只画图标 + 数字）。
+     落在标题的底部渐变条上半区，靠阴影保证深色封面下可读；缺失数据时整行不渲染。 */
+  .we-picker__card-sub {
+    position: absolute; left: 6px; bottom: 16px; z-index: 2;
+    max-width: calc(100% - 12px);
+    font-size: 9.5px; line-height: 1.25; color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none;
+  }
   /* Scene-wallpaper "实时帧" badge — top-right under the hide button.
      作用域钉在**缩略图卡片**里：卡头的可播放计数徽标（.we-picker__card-head 下）
      同名，不能被这条 absolute 角标规则盖掉（那一枚走 .we-picker__card-badge 的基样式，行内计数）。 */
