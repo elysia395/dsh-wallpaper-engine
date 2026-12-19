@@ -6033,9 +6033,44 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
       && /restartMediaSyncForLiveFrame\(\)/.test(handlerBody)
       && /emit\(\);/.test(handlerBody),
     handlerBody ? 'wired' : '（解析不出 onPlaybackMode 函数体）');
-  check('#578 切到 background 后等设置落盘再通知宿主 /media-status（暂停/隐藏时也能停采集）',
-    /flushPersist\(\)/.test(handlerBody)
-      && /Promise\.resolve\(persisted\)\.then\(\(\) => \{[\s\S]{0,200}apiJson\("\/media-status"\)/.test(handlerBody));
+  check('#578 background 经落盘重试 helper 通知宿主 /media-status（暂停/隐藏时也能停采集）',
+    /notifyPlaybackModeAfterPersist\(1\)/.test(handlerBody)
+      && /function notifyPlaybackModeAfterPersist\(retriesLeft\)/.test(toggleSrc)
+      && /flushPersist\(\)/.test(toggleSrc)
+      && /ok === false && retriesLeft > 0/.test(toggleSrc)
+      && /apiJson\("\/media-status"\)/.test(toggleSrc));
+  {
+    // 行为判据：flushPersist resolve false 时不能无声当成功——应通知宿主并安排重试；
+    // 重试成功即停止，仍失败则落诊断（不只读源码里的 Promise 形状）。
+    const retry = { attempts: 0, statuses: [], timers: [], diags: [] };
+    const queue = [false, true];
+    const hCtx = runInNewContext(toggleSrc + '\n;({ notifyPlaybackModeAfterPersist });', {
+      flushPersist: () => { retry.attempts += 1; return Promise.resolve(queue.length ? queue.shift() : true); },
+      apiJson: (path) => { retry.statuses.push(path); return Promise.resolve({ ok: true }); },
+      reportClientDiag: (event, detail) => { retry.diags.push([event, detail]); },
+      setTimeout: (fn) => { retry.timers.push(fn); return 1; },
+    }, { filename: 'settings-toggle-handlers.js' });
+    await hCtx.notifyPlaybackModeAfterPersist(1);
+    const firstTry = retry.attempts === 1 && retry.statuses.length === 1 && retry.timers.length === 1;
+    retry.timers.shift()();
+    await new Promise((r) => { setImmediate(r); });
+    await new Promise((r) => { setImmediate(r); });
+    check('#583 review：background 落盘 resolve false 时通知宿主并重试，成功即停',
+      firstTry && retry.attempts === 2 && retry.statuses.length === 2 && retry.timers.length === 0 && retry.diags.length === 0,
+      JSON.stringify({ attempts: retry.attempts, statuses: retry.statuses.length, timers: retry.timers.length, diags: retry.diags.length }));
+    const failed = { attempts: 0, timers: [], diags: [], statuses: 0 };
+    const fCtx = runInNewContext(toggleSrc + '\n;({ notifyPlaybackModeAfterPersist });', {
+      flushPersist: () => { failed.attempts += 1; return Promise.resolve(false); },
+      apiJson: () => { failed.statuses += 1; return Promise.resolve({ ok: true }); },
+      reportClientDiag: (event) => { failed.diags.push(event); },
+      setTimeout: (fn) => { failed.timers.push(fn); return 1; },
+    }, { filename: 'settings-toggle-handlers.js' });
+    await fCtx.notifyPlaybackModeAfterPersist(0);
+    check('#583 review：落盘重试耗尽后明确上报诊断，不静默假装成功',
+      failed.attempts === 1 && failed.statuses === 1 && failed.timers.length === 0
+        && failed.diags.includes('playback-mode-persist-fail'),
+      JSON.stringify(failed));
+  }
   const pickerSrc = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');
   const quickSrc = readFileSync(join(root, 'src', 'ui', 'quick-panel.js'), 'utf8');
   check('#578 主面板与侧栏快捷面板的 renderEffectsTab ctx 都接入 onPlaybackMode',

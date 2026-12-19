@@ -178,16 +178,29 @@ function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit()
 // 播放模式（#578）：background = 不挂指针注入、不拉系统音频（默认）；interactive = 旧行为。
 // 切到 background 时要真正停掉宿主音频采集：syncLayers 卸载指针监听，restartMediaSyncForLiveFrame
 // 重建媒体链路；设置落盘后主动通知宿主 /media-status，让 ensureMedia 当场调 setAudio(false) 停采集。
+// flushPersist 失败（resolve false）时不能把「已落盘」当成功：宿主仍读旧配置，采集会继续。
+// 每次失败后推迟重试一次；无论成败都通知宿主重读当前配置（若仅其它命名空间失败，核心簇已落盘时
+// 也能立刻停音频），最终仍失败则上报诊断，不再无声吞掉。
+function notifyPlaybackModeAfterPersist(retriesLeft) {
+  let persisted;
+  try { persisted = typeof flushPersist === "function" ? flushPersist() : Promise.resolve(true); }
+  catch { persisted = Promise.resolve(false); }
+  return Promise.resolve(persisted).then((ok) => {
+    if (ok === false && retriesLeft > 0) {
+      setTimeout(() => notifyPlaybackModeAfterPersist(retriesLeft - 1), 1000);
+    } else if (ok === false && typeof reportClientDiag === "function") {
+      reportClientDiag("playback-mode-persist-fail", "playbackMode background was not persisted after retry");
+    }
+    try { if (typeof apiJson === "function") apiJson("/media-status").catch(() => {}); } catch { /* ignore */ }
+  });
+}
 function onPlaybackMode(v) {
   const mode = v === "interactive" ? "interactive" : "background";
   setSetting("playbackMode", mode);
   // 切到背景模式时等设置落盘后通知宿主重算媒体策略：系统音频采集要当场停掉，
   // 不能等下一拍 /now-playing（暂停 / 隐藏或关闭媒体集成时那一拍不会发生）。
   if (mode === "background") {
-    const persisted = typeof flushPersist === "function" ? flushPersist() : Promise.resolve(true);
-    Promise.resolve(persisted).then(() => {
-      try { if (typeof apiJson === "function") apiJson("/media-status").catch(() => {}); } catch { /* ignore */ }
-    });
+    notifyPlaybackModeAfterPersist(1);
   }
   syncLayers();
   try { if (typeof restartMediaSyncForLiveFrame === "function") restartMediaSyncForLiveFrame(); } catch { /* ignore */ }
