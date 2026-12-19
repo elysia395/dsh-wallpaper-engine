@@ -341,6 +341,40 @@ function weRightSidebarBlurYields(selection) {
   return false;
 }
 
+/**
+ * 内圆壳底板降霜（方案 A：与 #532 S2-1 同源同态）。
+ *
+ * 内圆模式（themeMode=glass + glassInnerCornersBeta）下，全视口单层外框底板
+ * `[data-we-shell-backdrop="1"]` 带着 `inset:0` 的 backdrop-filter —— 对整屏背景
+ * （含壁纸实时帧）逐帧取样模糊，模糊半径即 `--we-left-sidebar-blur`（默认 16px）。
+ * 实时壁纸在播时这块全屏模糊是 GPU 拉满的大头（隔离测量见 #532 同款结论：滤镜在
+ * 播放中 4K 视频上方会抬一个台阶，摘掉回落的幅度远大于缩小半径）。
+ *
+ * 判据与 weRightSidebarBlurYields **逐条同源**（同一组「在播」事实，不重复发明）：
+ *   · liveShellBlurYield：播放页「播放与节能」的专门开关，**默认开**（性能优先 > 观感，
+ *     2026-12-19 用户口径；显式 false 才关闭）；
+ *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
+ *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
+ *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
+ * 只读当前 selection。让路的 CSS 只摘底板的 backdrop-filter（见 glass-css.js 的
+ * 同名门控），可读性地板（--we-readability-floor）与釉层保留 ⇒ 文字对比度不受影响。
+ * 由 applyGlassLayer 把它写成 body 门控，播放态每次 emit 都重新对时；玻璃行注销时
+ * 随 disposeGlassLayer 摘除。
+ */
+function weShellBlurYields(selection) {
+  const s = selection || {};
+  // 默认开（boolTrue 消毒档）：只有显式 false 才关闭；缺省 / undefined 按默认 true 处理。
+  if (s.liveShellBlurYield === false) return false;
+  if (s.playing !== true || !s.url) return false;
+  if (s.type === "video") return s.videoPlaying === true;
+  if (s.type === "scene") {
+    return s.sceneLiveActive === true
+      || (Boolean(s.sceneVideo) && s.videoPlaying === true);
+  }
+  if (s.type === "web") return s.sceneLiveActive === true;
+  return false;
+}
+
 function applyGlassLayer() {
   const s = weDedupedStyle(document.body.style);
   // Glass blur strength in px (0 disables the frosted-glass effect).
@@ -440,6 +474,22 @@ function applyGlassLayer() {
     }
   } else if (glassBodyAttrIs("data-we-right-blur-yield", "on")) {
     document.body.removeAttribute("data-we-right-blur-yield");
+  }
+  // 内圆壳底板降霜（方案 A）：与右栏降霜同源同态 —— 同一组实时播放判据，只摘全视口
+  // 底板 `[data-we-shell-backdrop="1"]` 的 backdrop-filter（见 glass-css.js 同名门控）。
+  // 只在「设置显式开启 + 非玻璃模式不算 + 画面真的在出帧」时挂门；每次 emit 与播放态
+  // 对时（videoPlaying / sceneLiveActive / 用户暂停都是瞬态），注销由 disposeGlassLayer 摘除。
+  // 设置窗让路（data-we-settings-yield）也要降霜：壁纸虽然被暂停了（sceneLiveActive 没了），
+  // 但全视口底板 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。让路态本身按
+  // 「性能优先」口径，所以它也是挂门的充分条件（读 body 属性，跨 bundle 可读）。
+  const shellBlurYields = !nonGlassMode && !skinYield && !bootHold
+    && (weShellBlurYields(selection) || glassBodyAttrIs("data-we-settings-yield", "1"));
+  if (shellBlurYields) {
+    if (!glassBodyAttrIs("data-we-shell-blur-yield", "on")) {
+      document.body.setAttribute("data-we-shell-blur-yield", "on");
+    }
+  } else if (glassBodyAttrIs("data-we-shell-blur-yield", "on")) {
+    document.body.removeAttribute("data-we-shell-blur-yield");
   }
   if (nonGlassMode) {
     document.body.removeAttribute("data-we-composer-native");
@@ -583,6 +633,9 @@ function disposeGlassLayer() {
   // #532 S2-1：实时壁纸的右栏降霜门与控制台的右栏状态同生共死；漏撤会让下一次
   // 重新启用误以为壁纸仍在播，右侧栏永远没有霜。
   document.body.removeAttribute("data-we-right-blur-yield");
+  // 方案 A：内圆壳底板降霜门与右栏降霜门同批 —— 漏撤会让下一次重新启用误以为壁纸
+  // 仍在播（挂在属性上的玻璃 CSS 规则照旧生效），全视口底板永远不降霜。
+  document.body.removeAttribute("data-we-shell-blur-yield");
   // 第三方表面实底底板门（与 glass.js 的 applyGlass 成对；漏撤 ⇒ 插件卸载后
   // 第三方插件的弹窗 / 框架层 / 吸顶条仍被拍成实底，宿主原生观感回不去）。
   document.body.removeAttribute("data-we-floater-solid");
@@ -612,4 +665,4 @@ function disposeGlassLayer() {
   glassBootHoldReleased = false;
 }
 
-export { applyGlassLayer, disposeGlassLayer, detectSoftwareRender, weRightSidebarBlurYields };
+export { applyGlassLayer, disposeGlassLayer, detectSoftwareRender, weRightSidebarBlurYields, weShellBlurYields };

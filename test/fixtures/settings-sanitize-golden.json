@@ -230,6 +230,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -452,6 +453,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -692,6 +694,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": "__null__"
@@ -933,6 +936,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": "__null__"
@@ -1174,6 +1178,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": "__null__"
@@ -1407,6 +1412,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -1629,6 +1635,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -1918,6 +1925,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -2140,6 +2148,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -2474,6 +2483,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -2696,6 +2706,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -2929,6 +2940,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -3151,6 +3163,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -3398,6 +3411,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -3620,6 +3634,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -3867,6 +3882,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -4089,6 +4105,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -4323,6 +4340,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -4545,6 +4563,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -4784,6 +4803,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -5006,6 +5026,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -5242,6 +5263,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -5464,6 +5486,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -5707,6 +5730,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -5929,6 +5953,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -6237,6 +6262,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -6484,6 +6510,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -6716,6 +6743,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -6938,6 +6966,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -7170,6 +7199,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -7392,6 +7422,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     },
@@ -7625,6 +7656,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       },
       "host": {
@@ -7847,6 +7879,7 @@
         "sceneAntiAliasing": "off",
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": false,
+        "liveShellBlurYield": true,
         "playbackMode": "background"
       }
     }

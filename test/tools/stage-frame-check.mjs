@@ -117,5 +117,60 @@ export function runStageFrameChecks() {
   });
   check(findWeStageFrameElement(activeDoc) === activeDoc.stageCol,
     '#478：活跃对话态（[data-chat-flow]）回溯行为零回归');
+
+  // 场景 4：非对话页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多 等）——无任何对话锚点。
+  // 真实 DOM 里 frame 的直接子列是 sidebarCol / centerCol / rightbarCol / bottomRow /
+  // overlayLayer / handle（hash 类名，不写死）。必须靠 fallback 选中 centerCol 那列，
+  // 且绝不能选中浮层（overlayLayer 面积更大、absolute、pointer-events:none）/ 手柄。
+  {
+    const body = makeNode({ rect: { left: 0, top: 0, width: 1280, height: 800 } });
+    const frameRoot = makeNode({ attrs: { 'data-we-titlebar-anchor': '1' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
+    const sidebarCol = makeNode({ attrs: { 'data-slot': 'sidebar' }, rect: { left: 0, top: 0, width: 260, height: 800 } });
+    const centerCol = makeNode({ rect: { left: 260, top: 0, width: 1020, height: 800 } });
+    const rightbarCol = makeNode({ rect: { left: 1260, top: 0, width: 0, height: 800 } });
+    const bottomRow = makeNode({ rect: { left: 0, top: 800, width: 1280, height: 0 } });
+    const overlayLayer = makeNode({ rect: { left: 0, top: 0, width: 1280, height: 800 } });
+    overlayLayer._pos = 'absolute';
+    overlayLayer._pe = 'none';
+    const handle = makeNode({ rect: { left: 1272, top: 0, width: 8, height: 800 } });
+    handle._pos = 'absolute';
+    // order matches real frame children order (sidebarCol, centerCol, rightbarCol, bottomRow, overlayLayer, handle)
+    for (const [c] of [[sidebarCol], [centerCol], [rightbarCol], [bottomRow], [overlayLayer], [handle]]) frameRoot.appendChild(c);
+    body.appendChild(frameRoot);
+    const plainPageDoc = { body, documentElement: body, querySelector: (s) => body.querySelector(s) };
+
+    const styledCutout = loadCutout((el) => ({
+      display: el._display || 'block', visibility: 'visible',
+      position: el._pos || 'static', pointerEvents: el._pe || 'auto',
+    }));
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === centerCol,
+      '非对话页面（无对话锚点）：fallback 必须命中 centerCol 主内容列');
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) !== overlayLayer,
+      '非对话页面 fallback 绝不能选中 overlayLayer（absolute + pointer-events:none 的大矩形）');
+    // 负对照：旧实现（仅 anchor 路径，无 fallback）在这些页面会返回 null —— 证明上面判据不是恒真。
+    // 用一个只有 frame 子列（没有对话锚点）的文档 + 不带 fallback 的版本（loadCutout 加载的
+    // findWeStageFrameElement 是当前实现，带 fallback；此处用「空壳页」——frame 子列无候选）。
+    const emptyShell = buildShell(() => {});
+    check(styledCutout.findWeStageFrameElement(emptyShell) === null,
+      '负对照：空壳页（frame 子列里没有候选列）仍返回 null（判据不恒真）');
+    // 有牙的负对照：把 fallback 剥掉（等价于回退修复），同一条判据必须判红。
+    const cutoutSrc2 = readFileSync(new URL('../../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+    const stripped = cutoutSrc2.replace(/return findWeStageFrameColumnFallback\(doc, frameRoot\);/, 'return null;');
+    check(stripped !== cutoutSrc2, '负对照前件：要能剥掉 fallback 那一行（锚点没漂移）');
+    const noFallbackLoader = (getComputedStyleFn) => {
+      const scope = new Proxy({ getComputedStyle: getComputedStyleFn }, {
+        has: (t, k) => (k in t) || !(k in globalThis),
+        get: (t, k) => (k in t ? t[k] : () => undefined),
+        set: () => true,
+      });
+      return new Function('__scope', 'with (__scope) { ' + stripExportBlocks(stripped) + '\nreturn { findWeStageFrameElement }; }')(scope);
+    };
+    const noFallback = noFallbackLoader((el) => ({
+      display: el._display || 'block', visibility: 'visible',
+      position: el._pos || 'static', pointerEvents: el._pe || 'auto',
+    }));
+    check(noFallback.findWeStageFrameElement(plainPageDoc) === null,
+      '负对照：没有 fallback（修复前）这些页面返回 null ⇒ 内圆失效（判据有牙）');
+  }
 }
 }

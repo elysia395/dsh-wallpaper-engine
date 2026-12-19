@@ -1683,6 +1683,47 @@ console.log('\n#532 S2-1 右栏降霜门（执行型）');
       + ' blur=' + controls.wrote.get('--we-sidebar-blur') + ' color=' + controls.wrote.get('--we-sidebar-color'));
 }
 
+// 方案 A：内圆壳底板降霜是执行型门控（与 #532 S2-1 同构）。真 applyGlassLayer 在四种播放态
+// 之间切换时，body 属性 `data-we-shell-blur-yield` 必须成对写出/摘除。
+console.log('\n方案 A：内圆底板降霜门（执行型）');
+{
+  const live = { playing: true, url: 'blob:we-test-wallpaper', type: 'video', videoPlaying: true, liveShellBlurYield: true };
+  const box = makeSandbox(effectsBody);
+  box.call({ ...BASE, ...live });
+  check('方案 A 开关开启且视频真实在播时会写出内圆底板降霜门',
+    box.attrs.get('data-we-shell-blur-yield') === 'on',
+    'data-we-shell-blur-yield=' + box.attrs.get('data-we-shell-blur-yield'));
+  box.call({ playing: false });
+  check('方案 A 用户暂停后同一运行时立即摘门，原内圆磨砂规则恢复',
+    !box.attrs.has('data-we-shell-blur-yield'),
+    'data-we-shell-blur-yield=' + box.attrs.get('data-we-shell-blur-yield'));
+  box.call({ playing: true, type: 'scene', sceneLiveActive: true, videoPlaying: false });
+  check('方案 A 切到实时场景后门重新写出',
+    box.attrs.get('data-we-shell-blur-yield') === 'on');
+  box.call({ type: 'image' });
+  check('方案 A 切到静态图片后门立即摘掉，不留上一张壁纸的状态',
+    !box.attrs.has('data-we-shell-blur-yield'));
+
+  const offBox = makeSandbox(effectsBody);
+  offBox.call({ ...BASE, ...live, liveShellBlurYield: false });
+  check('方案 A 开关显式关闭时，即使视频真实在播也不得摘内圆磨砂',
+    !offBox.attrs.has('data-we-shell-blur-yield'));
+  const defaultBox = makeSandbox(effectsBody);
+  defaultBox.call({ ...BASE, ...live, liveShellBlurYield: undefined });
+  check('方案 A 老用户 / 未带新键时按默认开（boolTrue）= 在播就摘门（性能优先）',
+    defaultBox.attrs.get('data-we-shell-blur-yield') === 'on');
+  // 交叉：显式关掉内圆降霜、只开右栏降霜时，两块门互不影响（两键独立）。
+  const crossBox = makeSandbox(effectsBody);
+  crossBox.call({ ...BASE, ...live, liveShellBlurYield: false, liveGlassBlurYield: true });
+  check('方案 A 只开右栏降霜开关不得连带摘底板霜（两键独立）',
+    crossBox.attrs.get('data-we-right-blur-yield') === 'on' && !crossBox.attrs.has('data-we-shell-blur-yield'));
+  // 浅/深色非玻璃模式：内圆门也不得写出（与右栏门同一主题门）。
+  const lightBox = makeSandbox(effectsBody);
+  lightBox.call({ ...BASE, ...live, themeMode: 'light' });
+  check('方案 A 浅色非玻璃模式下不得写出内圆底板降霜门',
+    !lightBox.attrs.has('data-we-shell-blur-yield'));
+}
+
 // ═══ ⑪ 按面变量必须**无条件写出**（"不写 ≠ 撤销"的正面形式；R1 起）════════════
 // 历史：这些变量原先走"**写 / 撤**两态" —— 独立档写、跟随档撤。
 // 而 CSS 的 `var(--we-x, 兜底)` **只在 `--we-x` 未定义时**才取兜底；变量一旦被写到

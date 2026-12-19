@@ -19,6 +19,7 @@ const path = resolve(root, 'packages/glass/src/glass-surfaces.js');
 assert.ok(existsSync(path), '统一表面解析器必须存在，不能仅删除旧围栏');
 const { weResolveSurface } = await import(new URL('../packages/glass/src/glass-surfaces.js', import.meta.url));
 const { weRightSidebarBlurYields } = await import(new URL('../packages/glass/src/glass-layer.js', import.meta.url));
+const { weShellBlurYields } = await import(new URL('../packages/glass/src/glass-layer.js', import.meta.url));
 const safe = { enabled: true, visible: true, safeRoot: true };
 assert.equal(weResolveSurface('left-sidebar', {}, safe).mode, 'root');
 assert.equal(weResolveSurface('left-sidebar', { glassSurfacePolicy: { 'left-sidebar': 'native' } }, safe).reason, 'policy-native');
@@ -55,6 +56,32 @@ assert.equal(weResolveSurface('left-sidebar', {}, { ...safe, software: true }).m
   assert.equal(yields({ ...on, playing: true, url: '', type: 'video', videoPlaying: true }), false, '没有当前画面 URL 时不摘');
   assert.equal(yields(null), false, '空 selection 不抛错且不摘');
 }
+
+// 方案 A：内圆壳底板降霜与右栏降霜同源同态 —— 纯函数逐态判，判据与 #532 上表同构。
+{
+  const url = 'blob:we-test-wallpaper';
+  const yields = weShellBlurYields;
+  const on = { liveShellBlurYield: true };
+  const video = { ...on, playing: true, url, type: 'video', videoPlaying: true };
+  assert.equal(yields(video), true, '开关开启且视频真实在播时应让内圆底板霜');
+  assert.equal(yields({ ...video, liveShellBlurYield: false }), false, '显式关闭时在播视频也必须保留内圆磨砂');
+  assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true }), true,
+    '缺省（旧存档 / 默认）按 boolTrue 语义 = 默认开：视频真实在播就该让路');
+  assert.equal(yields({ ...video, videoPlaying: false }), false, '视频真实暂停 / 自动播放被拒时不得误摘');
+  assert.equal(yields({ ...video, playing: false }), false, '用户暂停意图必须让霜回来');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneLiveActive: true, videoPlaying: false }), true, '场景实时渲染出帧后应让路');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneLiveActive: false }), false, '静态帧 / 实时首帧前保持磨砂');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: true }), true, '场景内嵌 MP4 真实在播同样应让路');
+  assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneVideo: '/s.mp4', videoPlaying: false }), false, '场景内嵌 MP4 实际暂停不摘');
+  assert.equal(yields({ ...on, playing: true, url, type: 'web', sceneLiveActive: true }), true, '网页实时壁纸出帧后同档');
+  assert.equal(yields({ ...on, playing: true, url, type: 'web', sceneLiveActive: false }), false, '网页兼容静态不摘');
+  assert.equal(yields({ ...on, playing: true, url, type: 'image', videoPlaying: true }), false, '图片即使带着视频残留瞬态也不摘');
+  assert.equal(yields({ ...on, playing: true, url: '', type: 'video', videoPlaying: true }), false, '没有当前画面 URL 时不摘');
+  assert.equal(yields(null), false, '空 selection 不抛错且不摘');
+  // 开关交叉：liveGlassBlurYield 打开但 liveShellBlurYield 显式关，不得顺带摘底板（两键独立）。
+  assert.equal(yields({ ...video, liveShellBlurYield: false, liveGlassBlurYield: true }), false,
+    '显式关掉的 liveShellBlurYield 不受 liveGlassBlurYield 影响（两键独立）');
+}
 const rightBaseRule = css.match(/body\[data-we-glass-page\]\[data-we-sidebar-glass\] \[data-we-surface-plate="right-sidebar"\]\s*\{([^}]+)\}/)?.[1] || '';
 assert.match(rightBaseRule, /backdrop-filter:\s*blur\(/, '右栏底色装饰叶的原磨砂规则必须仍在');
 const rightYieldSelector = /body\[data-we-glass-page\]\[data-we-sidebar-glass\]\[data-we-right-blur-yield="on"\] \[data-we-surface-plate="right-sidebar"\]\s*\{([^}]+)\}/;
@@ -75,6 +102,73 @@ assert.match(schemaSrc, /\bliveGlassBlurYield: false,/, '#532 S2-1：新开关�
 assert.match(schemaSrc, /\bliveGlassBlurYield: \{ kind: 'boolFalse' \},/, '#532 S2-1：新开关必须走 boolFalse 消毒档');
 assert.match(toggleSrc, /function onLiveGlassBlurYield\(e\) \{ setSetting\("liveGlassBlurYield", e\.target\.checked === true\); emit\(\); \}/,
   '#532 S2-1：播放与节能的开关必须把勾选写进 liveGlassBlurYield 并触发 emit');
+
+// 方案 A：内圆壳底板降霜 —— CSS 规则 + 负对照 + 运行时接线 + 开关与 UI 接线。
+// 规则必须挂在 `data-we-shell-blur-yield="on"` 门控上、只摘全视口底板 `[data-we-shell-backdrop="1"]`
+// 的滤镜；负对照：没有这个门的选择器不得命中（不能把常态内圆磨砂当降霜）。
+const shellYieldSelector = /body\[data-we-glass-page\]\[data-we-shell-blur-yield="on"\] \[data-we-shell-backdrop="1"\]\s*\{([^}]+)\}/;
+const shellYieldRule = css.match(shellYieldSelector)?.[1] || '';
+assert.match(shellYieldRule, /-webkit-backdrop-filter:\s*none/, '内圆底板降霜门必须同时摘 WebKit 滤镜');
+assert.match(shellYieldRule, /(?:^|[;\s])backdrop-filter:\s*none/, '内圆底板降霜门必须同时摘标准滤镜');
+const syntheticShellYield = 'body[data-we-glass-page][data-we-shell-blur-yield="on"] [data-we-shell-backdrop="1"] { backdrop-filter: none; }';
+assert.match(syntheticShellYield, shellYieldSelector, '正对照：带门的内圆底板规则命中同一条判据');
+assert.doesNotMatch(syntheticShellYield.replace('[data-we-shell-blur-yield="on"]', ''), shellYieldSelector,
+  '负对照：没有降霜门的内圆底板规则不得命中（不能把常态内圆磨砂当降霜）');
+const shellBaseRule = css.match(/body\[data-we-glass-page\] \[data-we-shell-backdrop="1"\]\s*\{([^}]+)\}/)?.[1] || '';
+assert.match(shellBaseRule, /backdrop-filter:\s*blur\(/, '内圆底板原磨砂规则必须仍在（降霜只加门不能删原规则）');
+assert.ok(glassLayerSrc.includes('weShellBlurYields(selection)'), '运行时必须按真实播放态计算内圆底板降霜门');
+assert.ok(glassLayerSrc.includes('setAttribute("data-we-shell-blur-yield", "on")'), '运行时必须写出内圆底板降霜门');
+assert.ok(glassLayerSrc.includes('removeAttribute("data-we-shell-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉内圆底板降霜门');
+assert.match(schemaSrc, /\bliveShellBlurYield: true,/, '性能优先：内圆底板降霜开关默认开（2026-12-19 用户口径）');
+assert.match(schemaSrc, /\bliveShellBlurYield: \{ kind: 'boolTrue' \},/, '默认开 ⇒ 必须走 boolTrue 消毒档（缺省 undefined → true）');
+assert.match(toggleSrc, /function onLiveShellBlurYield\(e\) \{ setSetting\("liveShellBlurYield", e\.target\.checked === true\); emit\(\); \}/,
+  '方案 A：播放与节能的开关必须把勾选写进 liveShellBlurYield 并触发 emit');
+const panelSrc = readFileSync(resolve(root, 'src/panel-tabs.js'), 'utf8');
+assert.ok(panelSrc.includes('onLiveShellBlurYield') && panelSrc.includes('sel.liveShellBlurYield !== false'),
+  '方案 A：播放与节能页必须渲染内圆底板降霜开关（boolTrue 读法：sel.liveShellBlurYield !== false）');
+
+// 设置页（DSH 设置 dialog）也要覆盖性能优化与内圆效果（2026-12-19 用户实测）。
+{
+  // ① settings-yield 下也要挂 shell 降霜门：壁纸被让路暂停后 sceneLiveActive 没了 ⇒
+  //    weShellBlurYields 为 false ⇒ 门摘 ⇒ 底板 backdrop-filter 回来 ⇒ GPU 又 100%（实测）。
+  //    所以 applyGlassLayer 的 shellBlurYields 条件必须把 data-we-settings-yield 也算进去。
+  assert.match(glassLayerSrc, /weShellBlurYields\(selection\)\s*\|\|\s*glassBodyAttrIs\("data-we-settings-yield",\s*"1"\)/,
+    '设置窗让路（data-we-settings-yield）时也必须挂 shell 降霜门（否则底板模糊回来 GPU 100%）');
+  // ② 内圆主题覆盖设置对话框：dialog 圆角 14px + ::after 1px 内框环。
+  //    （选择器还带 [data-we-glass-window] 锚点 —— W5 要求 settings-window 面的规则全部带锚点。）
+  const settingDialogRule = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\)\s*\{([^}]+)\}/)?.[1] || '';
+  assert.match(settingDialogRule, /border-radius:\s*var\(--we-inner-stage-radius/, '内圆下设置 dialog 本体必须用内圆画窗半径');
+  const settingDialogRing = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\)::after\s*\{([^}]+)\}/)?.[1] || '';
+  assert.match(settingDialogRing, /box-shadow:\s*inset 0 0 0 1px var\(--we-stage-frame-ring\)/, '内圆下设置 dialog 必须有 1px 内框环');
+  // 该规则还要带 settings-window 面的 W5 锚点（data-we-glass-window）——否则 verify-glass-surfaces W5 判红
+  assert.ok(css.includes('[data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"])'),
+    '设置 dialog 内圆规则必须带 data-we-glass-window 锚点（W5）');
+  // 负对照：把门去掉的合成选择器不得命中（判据有牙）
+  const syntheticDialog = 'body[data-we-glass-page][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [role="dialog"]:has([data-slot="settings.section"]) { border-radius: var(--we-inner-stage-radius, 14px) !important; }';
+  assert.match(syntheticDialog, /\[data-we-inner-corners-beta="on"\]/, '正对照：带内圆门的 dialog 规则命中');
+}
+
+// 方案 A：ctx 传递链必须全通 —— 上面只证明「panel 里有 switchRow 字样」，抓不到
+// 「handler 有、但没从 ctx 解构 / 没传进 renderEffectsTab 的实参对象」这类断链
+// （2026-12-19 实测：开关 UI 因此根本不渲染 ⇒ 用户开了也不生效，GPU 仍拉满）。
+{
+  // ① panel-tabs 的 renderEffectsTab 必须把 onLiveShellBlurYield 从 ctx 解构出来
+  const effectsTabBody = panelSrc.slice(panelSrc.indexOf('function renderEffectsTab(ctx)'), panelSrc.indexOf('function renderEffectsTab(ctx)') + 4000);
+  assert.match(effectsTabBody.slice(0, 600), /const \{[^}]*\bonLiveShellBlurYield\b[^}]*\} = ctx/,
+    '方案 A：renderEffectsTab 必须从 ctx 解构 onLiveShellBlurYield（否则 typeof 判 false 开关不渲染）');
+  // ② picker-component 的 renderEffectsTab({...}) 实参对象必须带 onLiveShellBlurYield
+  const pickerSrc = readFileSync(resolve(root, 'src/client/picker-component.js'), 'utf8');
+  const effectsCall = pickerSrc.slice(pickerSrc.indexOf('renderEffectsTab({'), pickerSrc.indexOf('renderEffectsTab({') + 2000);
+  assert.match(effectsCall, /\bonLiveShellBlurYield\b/, '方案 A：picker-component 的 renderEffectsTab 实参必须传入 onLiveShellBlurYield');
+  // ③ quick-panel 的 qpRenderPlaybackPane 实参必须传 onLiveShellBlurYield
+  const quickSrc = readFileSync(resolve(root, 'src/ui/quick-panel.js'), 'utf8');
+  const quickCall = quickSrc.slice(quickSrc.indexOf('qpRenderPlaybackPane'), quickSrc.indexOf('qpRenderPlaybackPane') + 4000);
+  assert.match(quickCall, /\bonLiveShellBlurYield\s*:/, '方案 A：quick-panel 的播放页 ctx 必须传入 onLiveShellBlurYield');
+  // 负对照：把解构里的名字抹掉，同一条判据必须判红（有牙）
+  const stripped = effectsTabBody.replace(/\bonLiveShellBlurYield\b/g, 'onShellMissing');
+  assert.doesNotMatch(stripped.slice(0, 600), /const \{[^}]*\bonLiveShellBlurYield\b[^}]*\} = ctx/,
+    '负对照：ctx 解构缺名必须被同一条判据判出');
+}
 
 // 精确浮点残差与四边边界由真实几何函数验证，浏览器腿另验布局量化及分数 DPR。
 const surfacesSrc = readFileSync(path, 'utf8');
@@ -179,6 +273,43 @@ function probeHarness(responses) {
   const { h, applied } = probeHarness([404, 200, 404]);
   await h.probe(); await h.probe(); await h.probe();
   assert.equal(h.misses(), 1); assert.deepEqual(applied, [], '200 重置连续计数');
+}
+
+// 内圆主画窗**不得**挂圆角裁剪（overflow:hidden + border-radius 会给整棵大子树做 rounded clip，
+// 实测 GPU Device Utilization 约 +25~30 点：外圆 52–55% → 内圆 80–85%）。圆角的形由
+// 全视口底板 SVG mask 洞 + ::after 内框环提供（都不需要裁剪）。回归判据：逐条读构建后的 CSS。
+{
+  const stageRule = css.match(
+    /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\] \[data-we-stage-frame="1"\]\s*\{([^}]+)\}/
+  )?.[1] || '';
+  assert.ok(stageRule, '必须读取构建后的内圆 stage-frame 规则（结构变了？）');
+  assert.ok(!/(?:^|[;\s])overflow(?:-x|-y)?\s*:\s*hidden\b/.test(stageRule),
+    '内圆 stage-frame 不得带 overflow:hidden（圆角裁剪 → GPU 抬 25~30 点）');
+  assert.ok(!/(?:^|[;\s])border-radius\s*:/.test(stageRule),
+    '内圆 stage-frame 不得带 border-radius（与 overflow:hidden 合成圆角裁剪）');
+  // 宿主自己给 centerCol（本元素的 hash 类名）设了 overflow:hidden —— 必须用我们的规则
+  // 显式还它 overflow: visible !important（否则只删 border-radius 只降 ~10 点，回不到外圆水平）。
+  assert.match(stageRule, /overflow:\s*visible\s*!important/,
+    '内圆 stage-frame 必须显式 overflow: visible !important 覆盖宿主的 centerCol overflow:hidden');
+  assert.match(stageRule, /margin:\s*0 8px 8px 0\s*!important/, '内圆 stage-frame 的构图边距必须保留');
+  // ::after 的 1px 内框环（自带 border-radius）必须仍在 —— 它是圆角「形」的提供方之一。
+  const ringRule = css.match(
+    /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\] \[data-we-stage-frame="1"\]::after\s*\{([^}]+)\}/
+  )?.[1] || '';
+  assert.ok(ringRule && /border-radius:\s*var\(--we-inner-stage-radius/.test(ringRule),
+    '内圆 stage-frame::after 的圆角内框环必须仍在（它给圆角的形）');
+  // 有牙的负对照：把旧写法（overflow hidden + border-radius）种回去，同一条判据必须判红。
+  const mutated = stageRule + '\n    overflow: hidden !important;\n    border-radius: var(--we-inner-stage-radius, 14px) !important;';
+  assert.ok(/(?:^|[;\s])overflow(?:-x|-y)?\s*:\s*hidden\b/.test(mutated)
+    && /(?:^|[;\s])border-radius\s*:/.test(mutated),
+    '负对照：旧裁剪写法必须被同一条判据判出（判据有牙）');
+  // 源码级：prismux.js 的内圆 stage-frame 块里不得再出现这两条声明
+  const pxSrc = readFileSync(resolve(root, 'src/styles/prismux.js'), 'utf8');
+  const pxRule = pxSrc.match(
+    /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\] \[data-we-stage-frame="1"\]\s*\{([^}]+)\}/
+  )?.[1] || '';
+  assert.ok(!/overflow\s*:\s*hidden/.test(pxRule) && !/border-radius\s*:/.test(pxRule),
+    'prismux.js 源码的内圆 stage-frame 规则不得带 overflow:hidden / border-radius（源码也别带回来）');
 }
 
 console.log('PASS | 真实构建无侧栏祖先围栏，解析器遵守策略、保留、可见性与安全回退；行状态机让路态与连续 404 语义成立');

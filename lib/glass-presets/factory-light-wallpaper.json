@@ -42,6 +42,7 @@
     "pauseOnBattery": false,
     "startPaused": false,
     "liveGlassBlurYield": false,
+    "liveShellBlurYield": true,
     "flip": false,
     "objectFit": "cover",
     "contentRatingFilter": [

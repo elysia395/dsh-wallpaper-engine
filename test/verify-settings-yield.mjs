@@ -145,7 +145,12 @@ check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/�
 check('8. 玻璃 CSS 有让路档降霜规则（body[data-we-glass-page][data-we-settings-yield]）', () => {
   const rule = /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\{([\s\S]*?)\}/.exec(GLASS_CSS);
   assert.ok(rule, '让路档规则不存在');
-  assert.match(rule[1], /--dsw-mask-blur:\s*blur\(2px\)/);
+  // 2026-12-19 实测：壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100% →
+  // 按「性能优先」口径直接设 none（遮罩仍压着半透明黑度）。
+  assert.match(rule[1], /--dsw-mask-blur:\s*none/);
+  // 设置窗玻璃 ::before 的 backdrop-filter 同样摘掉（设置窗打开时的另一半 GPU 大头）。
+  assert.match(GLASS_CSS,
+    /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::before\s*\{[^}]*-webkit-backdrop-filter:\s*none[^}]*backdrop-filter:\s*none/);
   // 默认档必须还在（否则所有玻璃页面的遮罩都被降档）
   assert.match(GLASS_CSS, /body\[data-we-glass-page\]\s*\{[\s\S]*?--dsw-mask-blur:\s*blur\(var\(--we-blur/);
 });
