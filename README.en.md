@@ -67,6 +67,7 @@ Bring local **Wallpaper Engine** Scene, Web and Video wallpapers into DSH, with 
 
 - **Wallpapers**: live Scene / Web rendering, video playback, local image / video uploads and WE project directories.
 - **Appearance**: liquid glass for settings, conversation and sidebar; colors, transparency, blur, borders and fonts.
+- **Playback mode**: Playback & power saving offers **Background (default, recommended)** and **Interactive**. Background disables pointer injection and system-audio reaction while scene-packaged audio / synthetic spectrum keep working, suited to everyday use; switch to Interactive when you want mouse parallax / click interaction or system audio visualisation.
 - **Glass subpackage**: liquid glass is a standalone subpackage row, `wallpaper-engine-glass`, which can be disabled on its own in the plugin manager; with it disabled the host — except for the wallpaper shown in the content area — returns to its native look, while wallpapers, fonts and mascots keep working.
 - **Extensions**: mascots, conversation avatars, click / pointer-trail effects, 3D parallax and optional desktop-pet integration with [dsh-pet-dshwe](https://github.com/Fish-under-sea/dsh-pet-dshwe) (a full fork of dsh-pet), installable in one click from the settings card and falling back to the native mascot when it is missing, disabled or too old.
 - **Library**: browse and download Steam Workshop wallpapers (QR sign-in once, then downloads skip the prompt), filters, hide / restore, delete your own downloads, rotation lists and whole-configuration preset import / export.

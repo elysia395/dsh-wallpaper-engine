@@ -114,7 +114,7 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
     // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
     // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
     // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
@@ -125,13 +125,30 @@
     });
     const liveCapable = sel.type === "scene" || sel.type === "web";
     const uploadLimitRow = renderEffectsUploadLimitSection(ctx);
+    // 播放模式（#578）：background = 只作背景（不注入指针、不拉系统音频）；interactive = 旧行为。
+    const playbackMode = sel.playbackMode === "interactive" ? "interactive" : "background";
+    const playbackModeRow = onPlaybackMode && React.createElement("div", { className: "we-picker__ctl", key: "playback-mode" },
+      ctlText(weT("播放模式"),
+        weT("背景模式关闭指针注入与系统音频反应；场景内置音频 / 模拟频谱仍在"),
+        weT("背景模式（推荐）：壁纸只作背景，不向页面注入鼠标指针事件，也不轮询系统音频频谱（宿主音频采集一并停止）；场景内置音频 / 模拟频谱不受影响。交互模式：恢复指针注入与系统音频反应。Now Playing 曲目元数据不受影响。")),
+      React.createElement("select", {
+        className: "we-picker__select",
+        value: playbackMode,
+        "aria-label": weT("播放模式"),
+        onChange: (e) => typeof onPlaybackMode === "function" && onPlaybackMode(e.target.value),
+      },
+        React.createElement("option", { value: "background" }, weT("背景模式（推荐）")),
+        React.createElement("option", { value: "interactive" }, weT("交互模式")),
+      ),
+    );
     if (!liveCapable) {
       const uploadLimitFold = renderEffectsUploadLimitFold(ctx);
-      if (!startPausedRow && !uploadLimitFold) return null;
+      if (!startPausedRow && !uploadLimitFold && !playbackModeRow) return null;
       return React.createElement("div", { className: "we-picker__section", key: "fx-live" },
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
         ),
+        playbackModeRow,
         startPausedRow,
         uploadLimitFold,
       );
@@ -144,6 +161,7 @@
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
       ),
+      playbackModeRow,
       switchRow(
         sel.type === "web" ? weT("网页实时渲染") : weT("场景实时渲染"),
         sel.sceneLive !== false, onToggleSceneLive, {

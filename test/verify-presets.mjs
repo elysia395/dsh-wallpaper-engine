@@ -231,7 +231,7 @@ function reconcile(domainKeys, groups) {
 // ── ② 消毒：两条相反的缺席语义 ══════════════════════════════════════════════
 section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写键（两条相反语义各自独立）');
 {
-  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, sanitizePresetValues, sanitizePresetAssets, DEFAULTS } = schema;
+  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, DEFAULTS_ONLY, CLIENT_ONLY, KINDS, sanitizePresetValues, sanitizePresetAssets, DEFAULTS } = schema;
 
   // ②-a settings 段 = 完整快照（缺键补默认）
   const sparse = sanitizePresetValues({ glassAlpha: 55 });
@@ -280,7 +280,8 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
     glassAlpha: 55, notAKey: 'x',
     // 排除表全量喂非默认值：任何一个出现在产物里都是"预设携带了运行期记忆/本机指向"。
     id: 'wallpaper-1', hiddenIds: ['a'], rotationGroups: [{ name: 'g' }], rotationGroupId: 'g',
-    rotationSeeded: true, userProps: { tok: { opacity: 5 } }, sceneLiveFailures: { t: 1 },
+    rotationSeeded: true, userProps: { tok: { opacity: 5 } }, playbackMode: 'interactive',
+    sceneLiveFailures: { t: 1 },
     noticeSeen: 'v1', skinYieldRestoreId: 'w', skinYieldRestoreRotation: true,
     parallaxPluginDepths: { slot: 3 }, settingsVersion: 2,
     // 资产段全量喂非默认值：同理不得进 settings 段。
@@ -298,6 +299,21 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
   const unknownIn = sanitizePresetValues({ glassAlpha: 55, definitelyNotASettingKey: 1 });
   check('未知键一律丢弃（产物键数恰等于 settings 段键数）',
     !('definitelyNotASettingKey' in unknownIn) && Object.keys(unknownIn).length === PROFILE_PRESET_KEYS.length);
+
+  // #578：playbackMode 是设备性能 / 电量选择，不随外观预设导入导出 / 应用覆盖。
+  const modePreset = sanitizePresetValues({ playbackMode: 'interactive' });
+  const defaultPreset = sanitizePresetValues({});
+  const derivedWithMode = Object.keys(KINDS).filter((k) => !DEFAULTS_ONLY.includes(k) && !CLIENT_ONLY.includes(k)
+    && !PRESET_ASSET_KEYS.includes(k) && !PRESET_EXCLUDED_KEYS.filter((x) => x !== 'playbackMode').includes(k));
+  const simulatedSelection = { playbackMode: 'interactive' };
+  for (const key of PROFILE_PRESET_KEYS) simulatedSelection[key] = defaultPreset[key];
+  check('#578 playbackMode 不随外观预设导出/导入，也不覆盖现有播放模式',
+    !PROFILE_PRESET_KEYS.includes('playbackMode')
+      && !('playbackMode' in modePreset) && !('playbackMode' in defaultPreset)
+      && simulatedSelection.playbackMode === 'interactive',
+    'presetKeys=' + Object.keys(modePreset).length + ' mode=' + simulatedSelection.playbackMode);
+  check('#578 negative control：从隔离表摘掉 playbackMode 后 KINDS 派生面会把它算进预设键',
+    derivedWithMode.includes('playbackMode') && !PROFILE_PRESET_KEYS.includes('playbackMode'));
 
   // ②-c 资产段：缺席 = **不写键**（不是空对象）
   const none = sanitizePresetAssets(undefined);

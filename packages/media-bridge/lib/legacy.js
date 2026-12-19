@@ -25,7 +25,7 @@
  *   - Linux / Windows 未安装依赖时**回落模拟源**（status=unavailable + 安装引导），
  *     符合「有则用、无则回落」的产品约定。
  */
-import { spawn, execFile } from 'node:child_process';
+import { spawn as spawnDefault, execFile } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, statSync, renameSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -192,7 +192,10 @@ async function detectFfmpegSource(platform) {
  * @param {boolean} [o.audio] 音频频谱开关（跟用户设置走：路由族 `ensureMedia()` 每次现读设置，
  *   由媒体后端门面 `backend.js` 按需构造本实现时传入）。
  */
-export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache'), log = () => {}, audio = true }) {
+export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache'), log = () => {}, audio = true, spawnImpl = null, detectSourceImpl = null, platform = process.platform }) {
+  // 可注入的 spawn / 采集源探测 / 平台名仅供单测稳定驱动音频热开关；生产走原生实现。
+  const spawn = spawnImpl || spawnDefault;
+  const detectAudioSource = detectSourceImpl || detectFfmpegSource;
   const cacheRoot = () => (typeof cacheBaseDir === 'function' ? cacheBaseDir() : cacheBaseDir);
   const state = {
     audio: { status: 'idle', hint: '' },       // idle|compiling|running|denied|unavailable
@@ -228,6 +231,8 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     }
   }
   let audioProc = null;
+  let audioEnabled = audio !== false;
+  let audioGen = 0;
   let npTimer = null;
   let started = false;
   let stopped = false;
@@ -253,18 +258,29 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     return bin;
   }
 
-  function spawnTap(bin) {
-    if (stopped) return; // await 编译期间已被 stop()：别再拉起无人跟踪的子进程
+  function stopAudio() {
+    audioGen += 1;
+    if (audioProc && audioProc.pid !== undefined) { try { audioProc.kill(); } catch { /* ignore */ } }
+    audioProc = null;
+    spectrum = new Uint8Array(BANDS);
+    setAudio('off', '已在设置中关闭「系统音频反应」');
+  }
+
+  function spawnTap(bin, gen) {
+    if (stopped || !audioEnabled || gen !== audioGen) return; // await 编译期间已 stop()/关闭
     let acc = Buffer.alloc(0);
-    audioProc = spawn(bin, [], { stdio: ['ignore', 'pipe', 'pipe'] });
-    audioProc.stdout.on('data', (c) => {
+    const proc = spawn(bin, [], { stdio: ['ignore', 'pipe', 'pipe'] });
+    audioProc = proc;
+    proc.stdout.on('data', (c) => {
+      if (audioProc !== proc) return;
       acc = Buffer.concat([acc, c]);
       while (acc.length >= BANDS) {
         spectrum = new Uint8Array(acc.subarray(0, BANDS));
         acc = acc.subarray(BANDS);
       }
     });
-    audioProc.stderr.on('data', (c) => {
+    proc.stderr.on('data', (c) => {
+      if (audioProc !== proc) return;
       const m = String(c);
       if (/tap-create-failed/.test(m)) {
         setAudio('denied', '未获得「音频录制」权限：请在「系统设置 → 隐私与安全性 → 音频录制」中勾选 DSH Desktop（或你的终端/DSH 宿主），然后重试');
@@ -274,31 +290,35 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
         setAudio('unavailable', m.trim().slice(0, 200));
       }
     });
-    audioProc.on('error', (err) => {
+    proc.on('error', (err) => {
       // 必须挂：`spawn` 失败（二进制不存在/不可执行）是**异步**发到 'error' 事件上的，
       // 而 `try/catch` 只挡得住同步抛。没人监听时 Node 直接抛 Unhandled 'error' event ⇒
       // 整个宿主半边进程崩死（不是某条路由 500）。同形于下面的 exit 处理器。
-      audioProc = null;
-      setAudio('unavailable', String((err && err.message) || err));
+      if (audioProc === proc) audioProc = null;
+      if (!stopped && audioEnabled && gen === audioGen) setAudio('unavailable', String((err && err.message) || err));
     });
-    audioProc.on('exit', (code) => {
-      audioProc = null;
-      if (!stopped && state.audio.status === 'running') setAudio('unavailable', `采集进程退出（code ${code}）`);
+    proc.on('exit', (code) => {
+      if (audioProc === proc) audioProc = null;
+      if (!stopped && audioEnabled && gen === audioGen && state.audio.status === 'running') {
+        setAudio('unavailable', `采集进程退出（code ${code}）`);
+      }
     });
   }
 
   // ── Linux/Windows：ffmpeg + monitor/虚拟设备 ───────────────────────────────
-  function spawnFfmpeg(spec) {
-    if (stopped) return; // 探测 await 期间已被 stop()：别在停用后拉起采集
+  function spawnFfmpeg(spec, gen) {
+    if (stopped || !audioEnabled || gen !== audioGen) return; // 探测 await 期间已 stop()/关闭
     let carry = Buffer.alloc(0);
     const N = 1024; // 16k 采样 → 64ms 窗口（bin ≈ 15.6Hz）
-    audioProc = spawn('ffmpeg', spec.args, {
+    const proc = spawn('ffmpeg', spec.args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       // Windows 上必须带：否则 ffmpeg 会开一个可见的控制台窗口（黑框）
       windowsHide: true,
     });
+    audioProc = proc;
     setAudio('running', spec.hint);
-    audioProc.stdout.on('data', (c) => {
+    proc.stdout.on('data', (c) => {
+      if (audioProc !== proc) return;
       carry = Buffer.concat([carry, c]);
       const need = N * 2; // s16le
       while (carry.length >= need) {
@@ -309,46 +329,50 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
         bandsFromPcm(f, spectrum);
       }
     });
-    audioProc.stderr.on('data', (c) => {
+    proc.stderr.on('data', (c) => {
+      if (audioProc !== proc) return;
       const m = String(c).trim();
       if (m) log('ffmpeg: ' + m.slice(0, 200), 'info');
     });
-    audioProc.on('error', (err) => {
+    proc.on('error', (err) => {
       // 必须挂：`ffmpeg` 不在 PATH 时 spawn 失败是以 'error' 事件异步到达的，没有监听就
       // 变成 Unhandled 'error' event ⇒ 宿主半边进程整只崩掉（`detectFfmpegSource` 只探
       // 设备，不校验 ffmpeg 是否存在）。同形于下面的 exit 处理器。
-      audioProc = null;
-      setAudio('unavailable', String((err && err.message) || err));
+      if (audioProc === proc) audioProc = null;
+      if (!stopped && audioEnabled && gen === audioGen) setAudio('unavailable', String((err && err.message) || err));
     });
-    audioProc.on('exit', (code) => {
-      audioProc = null;
-      if (!stopped && state.audio.status === 'running') setAudio('unavailable', `ffmpeg 退出（code ${code}）`);
+    proc.on('exit', (code) => {
+      if (audioProc === proc) audioProc = null;
+      if (!stopped && audioEnabled && gen === audioGen && state.audio.status === 'running') {
+        setAudio('unavailable', `ffmpeg 退出（code ${code}）`);
+      }
     });
   }
 
   async function startAudio() {
+    if (!audioEnabled || stopped) return;
+    const gen = ++audioGen;
     try {
-      const platform = process.platform;
       if (platform === 'darwin') {
         const bin = await ensureTapBinary();
-        if (stopped || !bin) return;
-        spawnTap(bin);
+        if (stopped || !audioEnabled || gen !== audioGen || !bin) return;
+        spawnTap(bin, gen);
         return;
       }
       if (platform === 'linux' || platform === 'win32') {
-        const spec = await detectFfmpegSource(platform);
-        if (stopped) return;
+        const spec = await detectAudioSource(platform);
+        if (stopped || !audioEnabled || gen !== audioGen) return;
         if (!spec || !spec.args) {
           setAudio('unavailable', spec ? spec.hint : '当前平台不支持系统音频采集，回落模拟频谱');
           return;
         }
-        spawnFfmpeg(spec);
+        spawnFfmpeg(spec, gen);
         return;
       }
       setAudio('unavailable', '当前平台不支持系统音频采集，回落模拟频谱');
     } catch (err) {
       // 异步探测/编译失败只改 status，绝不让异常变成 unhandled rejection 带走宿主。
-      setAudio('unavailable', String((err && err.message) || err));
+      if (!stopped && audioEnabled && gen === audioGen) setAudio('unavailable', String((err && err.message) || err));
     }
   }
 
@@ -360,7 +384,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
 
   function pollNowPlaying() {
     if (stopped) return;
-    if (process.platform === 'darwin') {
+    if (platform === 'darwin') {
       const args = npNoArtwork ? ['get', '--no-artwork'] : ['get'];
       execFile('media-control', args, { timeout: 3000 }, (err, stdout) => {
         if (err && npNoArtwork) {
@@ -394,7 +418,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
       });
       return;
     }
-    if (process.platform === 'linux') {
+    if (platform === 'linux') {
       execFile('playerctl', ['metadata', '--format', '{{title}}\t{{artist}}\t{{album}}\t{{status}}\t{{mpris:artUrl}}'],
         { timeout: 3000 }, (err, stdout) => {
           if (stopped) return;
@@ -451,7 +475,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     const key = String(o.contentItemIdentifier || `${o.title || ''}|${o.artist || ''}|${o.album || ''}`);
     if (!key || key === artworkKey) return;
     artworkKey = key;
-    if (process.platform !== 'darwin') return;
+    if (platform !== 'darwin') return;
     execFile('media-control', ['get'], { timeout: 4000, maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
       if (stopped) return;
       let b64 = '';
@@ -485,18 +509,32 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     start() {
       if (started || stopped) return;
       started = true;
-      log('启动内置媒体实现（音频频谱 + Now Playing）' + (audio ? '' : '（音频已在设置中关闭）'), 'info');
+      log('启动内置媒体实现（音频频谱 + Now Playing）' + (audioEnabled ? '' : '（音频已在设置中关闭）'), 'info');
       // 用户关掉「系统音频反应」时不要在这里偷偷打开采集 —— 否则回落路径会重新
       // 申请音频权限、白占一路采集，与设置里的开关矛盾。
-      if (audio) startAudio();
+      if (audioEnabled) startAudio();
       else setAudio('off', '已在设置中关闭「系统音频反应」');
       pollNowPlaying();
       npTimer = setInterval(pollNowPlaying, 1000);
       // 宿主优雅退出不等插件 unload ⇒ 定时器必须 unref，否则事件循环永远撑住、更新回滚。
       try { npTimer.unref?.(); } catch { /* ignore */ }
     },
+    /** 运行时切换系统音频采集（interactive↔background）；Now Playing 轮询不受影响。 */
+    setAudio(enabled) {
+      const want = enabled !== false;
+      if (audioEnabled === want) return;
+      audioEnabled = want;
+      if (!started || stopped) {
+        if (!want) setAudio('off', '已在设置中关闭「系统音频反应」');
+        return;
+      }
+      if (!want) { stopAudio(); return; }
+      setAudio('idle', '');
+      startAudio();
+    },
     stop() {
       stopped = true;
+      audioGen += 1;
       if (npTimer) { try { clearInterval(npTimer); } catch { /* ignore */ } npTimer = null; }
       // 判 pid 再 kill：ffmpeg 缺失时 spawn 失败 ⇒ `pid === undefined`，此时 `kill()` 会
       // 同步挂死事件循环（不抛，`try/catch` 挡不住）。pid 不在就没有进程可杀。

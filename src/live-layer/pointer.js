@@ -18,8 +18,15 @@ let livePointerFrame = null;
 let livePointerPending = null; // { u, v, buttons }
 let livePointerRaf = 0;
 let livePointerDownAt = 0;
+function livePointerAllowed() {
+  if (selection.playbackMode !== "interactive") return false;
+  // 暂停 / 隐藏 / 遮挡 / 电池让路时不再挂监听（恢复后下次 syncLayers 会重挂）。
+  if (typeof isEffectivelyPlaying === "function" && !isEffectivelyPlaying()) return false;
+  return true;
+}
 function livePointerFlush() {
   livePointerRaf = 0;
+  if (!livePointerAllowed()) return;
   const p = livePointerPending;
   const frame = livePointerFrame;
   if (!p || !frame || !frame.isConnected || !selection.sceneLiveActive) return;
@@ -29,7 +36,7 @@ function livePointerFlush() {
   } catch { /* ignore */ }
 }
 function livePointerSample(e, buttons) {
-  if (!livePointerFrame || !selection.sceneLiveActive) return;
+  if (!livePointerAllowed() || !livePointerFrame || !selection.sceneLiveActive) return;
   const iw = window.innerWidth || 1;
   const ih = window.innerHeight || 1;
   livePointerPending = {
@@ -45,7 +52,27 @@ function livePointerSample(e, buttons) {
 // `livePointerFrame`（已摘除的 iframe ⇒ 渲染页文档 / GL 上下文 / 解码器不能回收）。
 // 现在由 `disposeLivePointer`（经 client/plugin-apply.js 的 ctx.effect 挂在 fiber 上）一次注销。
 let livePointerUninstall = null;
+/**
+ * 只解绑 window 监听并清掉待发样本 / rAF / 帧引用；**不动** liveFrameBytes。
+ * 用于 playbackMode 切换、暂停、切到非 live 壁纸；与 disposeLivePointer 的清理范围不同。
+ */
+function detachLivePointerListeners() {
+  if (typeof livePointerUninstall === "function") {
+    try { livePointerUninstall(); } catch { /* ignore */ }
+    return;
+  }
+  livePointerFrame = null;
+  livePointerPending = null;
+  if (livePointerRaf && typeof cancelAnimationFrame === "function") {
+    try { cancelAnimationFrame(livePointerRaf); } catch { /* ignore */ }
+  }
+  livePointerRaf = 0;
+}
 function ensureLivePointer(frame) {
+  if (!livePointerAllowed()) {
+    detachLivePointerListeners();
+    return;
+  }
   livePointerFrame = frame;
   if (typeof livePointerUninstall === "function") return;
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;

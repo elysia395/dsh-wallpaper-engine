@@ -39,11 +39,11 @@
 | 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
 | 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
 | 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 6 |
-| 23 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:88 | 箭头 | disposers base | 2 |
-| 24 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:98 | 箭头 | disposers base | 2 |
-| 25 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:117 | 箭头 | disposers base | 4 |
-| 26 | `/now-playing/artwork` | packages/media-bridge/lib/routes/now-playing.js:131 | 箭头 | disposers base serveFile | 2 |
-| 27 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:153 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
+| 23 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:113 | 箭头 | disposers base | 2 |
+| 24 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:123 | 箭头 | disposers base | 2 |
+| 25 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:142 | 箭头 | disposers base | 4 |
+| 26 | `/now-playing/artwork` | packages/media-bridge/lib/routes/now-playing.js:156 | 箭头 | disposers base serveFile | 2 |
+| 27 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:178 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
 | 28 | `/api/local-assets` | packages/media-bridge/lib/routes/we-assets.js:68 | async 箭头 | disposers serveFile listWeAssetNames weAssetsAvailable WE_ASSETS_SOURCE_ID getWeAssetsDir …(+1) | 2 |
 | 29 | `/we-assets-dir` | packages/media-bridge/lib/routes/we-assets.js:142 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir setWeAssetsDir listWeAssetNames …(+3) | 3 |
 | 30 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:104 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 30 |

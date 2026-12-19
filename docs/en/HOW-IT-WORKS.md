@@ -81,6 +81,18 @@ The scene card's **type** badge in the picker reads 「场景」; `/scene-live` 
 plane. The host contract is just two things: **feed the scene files to the render page on demand**, and
 **keep the frame it captures** (③ above).
 
+**Playback mode (`playbackMode`, default `background`)**: the switch under Playback & power saving gates only
+two costly inputs — window-level pointer injection (only `interactive` attaches capture listeners and pushes
+`pushPointer` into the render page) and host system-audio capture (only `interactive` starts the capture
+child process / ffmpeg / Swift tap; in `background`, `/audio-spectrum` always reports `running: false` and
+the client installs no audio bridge or audio permission prompt). Audio packaged inside scene / web
+wallpapers and the renderer's synthetic spectrum do not use host capture and keep working in background
+mode; Now Playing metadata still syncs at 1 Hz. Switching takes effect live: the client immediately
+attaches/detaches pointer listeners and restarts media sync, while host `supervisor.setAudio` really restarts
+the child process (adding/removing `--no-audio` and the `spectrum` subscription) and `legacy.setAudio`
+stops/starts its capture process. The key is excluded from appearance-preset import/export
+(`PROFILE_PRESET_KEYS`), and missing or invalid values in old configs fall back to `background`.
+
 ### Web wallpapers: implementation details & known limits
 
 **Web wallpapers** go through WebWallGL too: the host injects the **WE API shim**

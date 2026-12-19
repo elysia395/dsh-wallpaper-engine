@@ -724,11 +724,12 @@ console.log('3. 批量导入：多选图片与 MP4 视频（含进度、去重�
     check('可从壁纸库切到播放页签检查高级参数', !!playbackTab);
     playbackTab.props.onClick();
     const effectsTree = render();
-    const limitSelect = findNode(effectsTree, (n) => n.type === 'select');
-    const limitOptions = limitSelect ? limitSelect.children.flat(Infinity).filter((n) => n && n.type === 'option') : [];
     const uploadFold = findNode(effectsTree, (n) => n.type === 'details'
       && n.props && n.props.className === 'we-picker__adv-fold'
       && treeText(n).includes('渲染高级参数') && treeText(n).includes('单文件上限'));
+    // #578：画面页签新增「播放模式」选择器；单文件上限档位按文案/折叠面板定位，避免撞到第一个 select。
+    const limitSelect = uploadFold ? findNode(uploadFold, (n) => n.type === 'select') : null;
+    const limitOptions = limitSelect ? limitSelect.children.flat(Infinity).filter((n) => n && n.type === 'option') : [];
     check('「播放 → 实时渲染 → 渲染高级参数」折叠内渲染固定四档选择（512MB 默认 + 1GB/4GB/16GB）',
       !!limitSelect && limitOptions.length === 4
         && limitOptions.map((o) => o.props.value).join(',') === String(512 * 1024 * 1024) + ','

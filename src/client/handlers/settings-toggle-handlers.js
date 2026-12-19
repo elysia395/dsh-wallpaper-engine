@@ -175,6 +175,24 @@ function onToggleSceneLive(e) {
 }
 function onLiveBootDelay(secs) { setSetting("liveBootDelay", secs); emit(); }
 function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit(); }
+// 播放模式（#578）：background = 不挂指针注入、不拉系统音频（默认）；interactive = 旧行为。
+// 切到 background 时要真正停掉宿主音频采集：syncLayers 卸载指针监听，restartMediaSyncForLiveFrame
+// 重建媒体链路；设置落盘后主动通知宿主 /media-status，让 ensureMedia 当场调 setAudio(false) 停采集。
+function onPlaybackMode(v) {
+  const mode = v === "interactive" ? "interactive" : "background";
+  setSetting("playbackMode", mode);
+  // 切到背景模式时等设置落盘后通知宿主重算媒体策略：系统音频采集要当场停掉，
+  // 不能等下一拍 /now-playing（暂停 / 隐藏或关闭媒体集成时那一拍不会发生）。
+  if (mode === "background") {
+    const persisted = typeof flushPersist === "function" ? flushPersist() : Promise.resolve(true);
+    Promise.resolve(persisted).then(() => {
+      try { if (typeof apiJson === "function") apiJson("/media-status").catch(() => {}); } catch { /* ignore */ }
+    });
+  }
+  syncLayers();
+  try { if (typeof restartMediaSyncForLiveFrame === "function") restartMediaSyncForLiveFrame(); } catch { /* ignore */ }
+  emit();
+}
 // 自动画质开关：值进渲染页 URL（autoq=0）⇒ 必须重建层（syncLayers）。
 // ⚠️ switchRow 走 React 委托，onChange 收到的是**合成事件**——这里若写 `v === true`
 // （v 是事件对象）恒为 false ⇒ 开关只能写 false（"能关不能开"）。与 onTitlebarGlass /
