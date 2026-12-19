@@ -1003,11 +1003,19 @@ const CSS_PRISMUX = `
       backdrop-filter: none;
     }
   }
-  /* Stage frame wrapper: 4 concave inner corners + continuous 1px inner frame ring (Glass Beta ONLY — strictly inactive in Light/Dark) */
+  /* Stage frame wrapper: 4 concave inner corners + continuous 1px inner frame ring (Glass Beta ONLY — strictly inactive in Light/Dark)
+     ⚠️ 这里**不能**给主画窗挂 overflow: hidden + border-radius（旧写法）：
+     它会给整棵大子树（对话区 + 输入区 + 内部 backdrop-filter 气泡）上「圆角裁剪」，
+     Chromium 为此要多做一整块 rounded clip —— 实测 GPU Device Utilization 约 +25~30 点
+     （外圆 ~52–55% → 内圆 ~80–85%）。圆角的「形」由全视口底板 SVG mask 的洞（rx=14,
+     inset 0.5）和 ::after 的 1px 内框环（自带 border-radius）提供，**不需要裁剪**：
+     实测去掉 overflow/border-radius 后四角像素与裁剪态逐像素一致。
+     禁止把 overflow: hidden / border-radius 加回来（verify 判据有牙）。 */
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-stage-frame="1"] {
     position: relative !important;
-    border-radius: var(--we-inner-stage-radius, 14px) !important;
-    overflow: hidden !important;
+    /* 宿主自己的 centerCol 带 overflow 隐藏（hash 类名，不可写死）——与旧 border-radius
+       合成「圆角裁剪」是内圆的 GPU 大头。这里显式还它 visible，去掉裁剪（实测再降 ~10 点）。 */
+    overflow: visible !important;
     margin: 0 8px 8px 0 !important;
     box-sizing: border-box !important;
     border: 0 !important;
@@ -1024,6 +1032,23 @@ const CSS_PRISMUX = `
     position: absolute;
     inset: 0 0 var(--we-stage-bottom-dock, 0px) 0;
     z-index: 25;
+    pointer-events: none;
+    border-radius: var(--we-inner-stage-radius, 14px);
+    box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
+  }
+  /* 内圆主题覆盖已认领的设置对话框（用户实测：打开设置页后内圆效果没了）：给 dialog 本体也套上
+     画窗的圆角（--we-inner-stage-radius）+ 1px 内框环（与 stage-frame::after 同款）。
+     dialog 的圆角原本 28px ⇒ 收到 14px；::after 空闲（实测 content=none）用作 ring。
+     ⚠️ 必须带 data-we-surface-runtime="settings-window"：逐面策略「保留原生」会摘掉该标记，
+     此时不得再强改圆角/加环，否则原生档被这两条覆盖。 */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
+    border-radius: var(--we-inner-stage-radius, 14px) !important;
+  }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 30;
     pointer-events: none;
     border-radius: var(--we-inner-stage-radius, 14px);
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);

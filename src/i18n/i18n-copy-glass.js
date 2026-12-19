@@ -386,6 +386,8 @@ const WE_I18N_EN_GLASS = {
   "切到其他应用时暂停渲染": "Pause rendering when switching to another app",
   "实时壁纸播放时停用右栏模糊": "Disable right-sidebar blur during live wallpaper playback",
   "默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复": "Off by default to keep frosted glass. On trades frosting for GPU savings while a live wallpaper is actually playing; blur returns when paused or static.",
+  "实时播放或打开设置窗时停用内圆底板模糊": "Disable inner-corner shell blur during live playback or while Settings is open",
+  "默认开（性能优先）；实时壁纸出帧或设置窗打开时摘掉全视口底板模糊（可读性地板与釉层保留），其余情况恢复；关掉后始终保留内圆磨砂": "On by default (performance first): drops the full-viewport shell blur while a live wallpaper is rendering frames or the Settings dialog is open (readability floor and sheen are kept); it returns otherwise. Turn off to always keep the inner-corner frost.",
   "声音控制": "Audio Control",
   "关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%": "Off = mute (keeps volume) · raises 0% volume to 50% on enable",
   "恢复默认颜色": "Reset to default color",

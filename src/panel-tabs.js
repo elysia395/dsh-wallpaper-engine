@@ -432,7 +432,7 @@ function weComponentVisibleOf(components, name) {
   // 这一层保留"空态提前返回 + 唯一的节外壳"，把**节里的内容**按块分给子渲染器；
   // "有哪几块、什么顺序"一眼可读（细锚按真渲染的**控件标签有序序列**钉住，见 verify-scene-live）。
   function renderEffectsTab(ctx) {
-    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield } = ctx;
+    const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield, onLiveShellBlurYield } = ctx;
     const sidebarSurface = surface === "sidebar";
     const transcodeDisabled = !uploadLimitIsDefault(sel.uploadMaxBytes);
     if (!sel.id) {
@@ -511,6 +511,17 @@ function weComponentVisibleOf(components, name) {
             hint: weT("默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复"),
           },
         ),
+        typeof onLiveShellBlurYield === "function"
+          && sel.themeMode === "glass" && sel.glassInnerCornersBeta === true
+          && switchRow(
+            weT("实时播放或打开设置窗时停用内圆底板模糊"),
+            sel.liveShellBlurYield !== false,
+            onLiveShellBlurYield,
+            {
+              key: "fx-live-shell-blur-yield",
+              hint: weT("默认开（性能优先）；实时壁纸出帧或设置窗打开时摘掉全视口底板模糊（可读性地板与釉层保留），其余情况恢复；关掉后始终保留内圆磨砂"),
+            },
+          ),
       ),
       renderEffectsLiveSection(ctx),
       renderEffectsSourceSection(ctx),

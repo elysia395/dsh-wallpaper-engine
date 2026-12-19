@@ -163,6 +163,46 @@ function findWeStageFrameFromAnchor(doc, anchor, frameRoot) {
  * `[data-slot="main.conversation"]` / `[data-conversation-region]` / `[data-composer-seat]`，
  * 回溯至 AppFrame 内、不含左/右侧栏的最高层可见内容列容器。
  */
+/**
+ * 兜底：非对话页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多 等）没有对话区锚点，
+ * `findWeStageFrameElement` 的锚点回溯全都找不到 ⇒ 返回 null ⇒ geom.active=false ⇒
+ * body 的 data-we-shell-cutout 被摘 ⇒ 整组内圆 CSS（都挂在 [data-we-shell-cutout="1"] 门上）
+ * 失効（用户实测：点左侧菜单后内圆主题效果消失）。
+ *
+ * 这几页仍然有主内容列（宿主 frame 的子列）。用 `[data-we-titlebar-anchor]`（我们自己写的
+ * 稳定运行时锚点，glass-layer 探针挂的）作根，在它的**直接子列**里挑「最大的、不包含
+ * sidebar / 右侧栏的那一列」作主画窗 —— 与对话页的 stage-frame 是同一个宿主列元素
+ * （对话页那一列就是 `[data-we-stage-frame="1"]` 指的同一个 `…_centerCol`）。
+ * 绝不写死构建哈希类名。
+ */
+function findWeStageFrameColumnFallback(doc, frameRoot) {
+  if (!doc || !frameRoot || !frameRoot.children) return null;
+  let best = null;
+  let bestArea = 0;
+  const kids = frameRoot.children;
+  for (let i = 0; i < kids.length; i++) {
+    const el = kids[i];
+    if (!el || el.nodeType !== 1) continue;
+    if (typeof el.querySelector === "function") {
+      if (el.querySelector('[data-slot="sidebar"]') || el.querySelector("[data-sidebar-right-panel]")) continue;
+    }
+    // 排除浮层 / 手柄（绝对定位、pointer-events:none 的 overlayLayer / handle 也占满了 frame 的
+    // 一块大矩形，但**不是**主内容列 —— 实测它们会以更大面积抢走 best）。
+    let st = null;
+    try { st = typeof getComputedStyle === "function" ? getComputedStyle(el) : null; } catch { /* ignore */ }
+    if (st) {
+      if (st.position === "absolute" || st.position === "fixed") continue;
+      if (st.pointerEvents === "none") continue;
+      if (st.display === "none" || st.visibility === "hidden" || st.display === "contents") continue;
+    }
+    const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
+    if (!rect || rect.width < 220 || rect.height < 180) continue;
+    const area = rect.width * rect.height;
+    if (area > bestArea) { bestArea = area; best = el; }
+  }
+  return best;
+}
+
 function findWeStageFrameElement(doc) {
   if (!doc || typeof doc.querySelector !== "function") return null;
   const frameRoot = doc.querySelector("[data-we-titlebar-anchor]");
@@ -170,7 +210,10 @@ function findWeStageFrameElement(doc) {
   const fromPrimary = findWeStageFrameFromAnchor(doc, primary, frameRoot);
   if (fromPrimary) return fromPrimary;
   const fallback = doc.querySelector(WE_STAGE_FALLBACK_ANCHOR_SELECTOR);
-  return findWeStageFrameFromAnchor(doc, fallback, frameRoot);
+  const fromFallback = findWeStageFrameFromAnchor(doc, fallback, frameRoot);
+  if (fromFallback) return fromFallback;
+  // 非对话页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多 等）：锚点全无 ⇒ 用 frame 子列兜底。
+  return findWeStageFrameColumnFallback(doc, frameRoot);
 }
 
 function syncWeCutoutChromeAttrs(doc, active) {

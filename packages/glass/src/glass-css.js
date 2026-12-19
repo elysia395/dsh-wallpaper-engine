@@ -470,12 +470,21 @@ const CSS_GLASS = `
     --dsw-alias-scrollbar-hover-l1: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
     --dsw-alias-scrollbar-hover-l2: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 65%, var(--dsw-static-neutral-400, #a2a4a6));
   }
-  /* 设置窗打开 ⇒ 壁纸让路（body[data-we-settings-yield]，见 src/wallpaper/settings-yield.js）：
+  /* 内圆设置窗打开 ⇒ 壁纸让路（body[data-we-settings-yield]，见 src/wallpaper/settings-yield.js）：
      主力是"暂停播放 ⇒ 遮罩背后变静态帧"，这条规则是兜底 —— 万一壁纸还在动（图片 / 网页 /
      场景壁纸，或用户手动恢复了播放），1912×909 的全屏遮罩也别再按全尺寸深霜逐帧重采样。
-     2px 仍是一条霜（遮罩本身还压着半透明黑度），差异只在"霜有多深"。 */
-  body[data-we-glass-page][data-we-settings-yield] {
-    --dsw-mask-blur: blur(2px) saturate(var(--we-saturate, 1.8));
+     ⚠️ 实测（2026-12-19）：就算壁纸已暂停，1512×889 的遮罩 backdrop-filter 仍要算 ——
+     blur(2px) 还是把 GPU 从基线 ~52% 抬到 100%，**摘掉才回落**（降 17 点）。
+     按「性能优先 > 观感」口径设 none，但只在「内圆 + shell 降霜门已开」时生效：外圆/普通
+     玻璃与显式关闭 liveShellBlurYield 的档位都保留原磨砂（门由 applyGlassLayer 写出）。 */
+  body[data-we-glass-page][data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"] {
+    --dsw-mask-blur: none;
+  }
+  /* 设置窗玻璃自己那块 ::before 的 backdrop-filter（--we-settings-window-blur）同理：
+     设置窗打开（让路态）时整块摘掉 —— 实测它是设置窗打开时 GPU 100% 的另一半大头。 */
+  body[data-we-glass-page][data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   body[data-ds-dark-theme][data-we-glass-page] {
     --we-chat-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), var(--we-glass-alpha, 0.15));
@@ -1211,6 +1220,18 @@ const CSS_GLASS = `
      面板自己的可读性地板、染色、釉光与渐变不在本规则里，暂停 / 静态 / 仅选图片时
      门摘掉、原磨砂原样回来。 */
   body[data-we-glass-page][data-we-sidebar-glass][data-we-right-blur-yield="on"] [data-we-surface-plate="right-sidebar"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* 方案 A：内圆壳底板降霜 —— 与 #532 S2-1 右栏降霜同源同态。
+     内圆模式（themeMode=glass + glassInnerCornersBeta）下，全视口单层外框底板
+     [data-we-shell-backdrop="1"] 的 backdrop-filter 会对整屏背景（含壁纸实时帧）
+     逐帧取样模糊；实时壁纸在播时这是 GPU 拉满的大头（同一组隔离测量的结论：滤镜在
+     播放中的 4K 视频上方抬一个台阶，摘掉回落的幅度远大于缩小半径）。liveShellBlurYield
+     开关显式开启后，同一组「在播」判据成立时只摘这块底板的滤镜；可读性地板
+     （--we-readability-floor）、釉层与主题基底都在 background-* 上，不在本规则里 ⇒
+     文字对比度保持，暂停 / 静态 / 仅选图片时门摘掉、内圆磨砂原样回来。 */
+  body[data-we-glass-page][data-we-shell-blur-yield="on"] [data-we-shell-backdrop="1"] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
