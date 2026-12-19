@@ -695,6 +695,47 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
     backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
   }
+  /* ── 顶部任务横幅（宿主 [data-goal-bar]，GoalBar）与输入框「+」按钮（[class*="_add"]）───
+     用户口径（2026-12-19）：主题模式为**外圆 / 内圆**（二者都是玻璃档：themeMode=glass，
+     胶囊只在 glassInnerCornersBeta 间切换）时，这两个宿主元素也要跟随玻璃。
+     作用域纪律 → data-we-glass-page 恒挂、且主题非 light/dark（否则回到宿主原生实色）：
+        · [data-goal-bar]：宿主的 .bar::before 已自带「菜单材质 --dsw-specific-menu +
+          自己的 --dsw-menu-backdrop-filter 霜」—— 我们**只需接管底色令牌**（把宿主的
+          中性灰换成插件玻璃色），**不碰它的霜**（㉒b 同口径：摘霜 = 半透明板）。
+        · [class*="_add"]：宿主按钮本体用 --dsw-specific-selector（默认不透明中性灰）、
+          本体没有霜 —— 需要同时接管底 + 给本体补霜。
+     ⚠️ 这两条都是"基础对话栏玻璃"（data-we-glass-chat 门下）的组成：**不进思考玻璃门**
+     （data-we-thinking-glass）—— ⑪ 守卫只防 thinking-glass 门下出现 _add / composer-card，
+     这里的作用域不含 thinking-glass，不冲突。浅色 / 深色 / fallback 档一律不生效。
+     GoalBar 底走**全局**那对可读性变量（--we-readability-base / -floor + --we-surface-tint-*）：
+     这一面在登记表里是内容块一类，而对话栏那对（--we-chat-*）专属气泡/输入卡 ——
+     判据 verify-readability F2c 按消费点计数判用错。*/
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-goal-bar] {
+    --dsw-specific-menu: color-mix(in srgb,
+      var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
+      color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
+  }
+  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-goal-bar] {
+    --dsw-specific-menu: color-mix(in srgb,
+      var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
+      color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
+  }
+  /* 「+」按钮：接管底（玻璃色）+ 本体补霜。按钮本体没有 fixed 后代 ⇒ 霜可以直接挂本体
+     （不需要 ::before 载体）。⚠️ 底走**全局**可读性变量（--we-readability-*，与 GoalBar
+     同对）：verify-readability F2c 计数要求 chat 专属对（--we-chat-*）只由气泡 / 输入卡
+     令牌消费 —— 按钮与 GoalBar 一样是"内容面"级别的宿主小件，用全局对不占 chat 名额。 */
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {
+    --dsw-specific-selector: color-mix(in srgb,
+      var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
+      color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
+    -webkit-backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+    backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+  }
+  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {
+    --dsw-specific-selector: color-mix(in srgb,
+      var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
+      color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
+  }
   /* ⚠️ **输入框整族不参与思考玻璃** ——「+」按钮回到宿主原样，
      --dsw-specific-selector 令牌不再被插件改写。
      守卫：verify-glass-surfaces「思考玻璃门下不得出现 data-composer-card / _add」。 */
@@ -1899,6 +1940,9 @@ const CSS_GLASS = `
     --dsw-alias-bg-layer-3: var(--we-panel-color, #ffffff);
     --dsw-alias-button-elevated-fill: var(--we-panel-color, #ffffff);
     --dsw-specific-selector: var(--we-panel-color, #ffffff);
+    /* GoalBar 的 .bar::before 读 --dsw-specific-menu：软件渲染档一并钉回不透明
+       （玻璃配方 = 半透明 + 无霜，菜单材质不清掉会在壁纸上"过透"）。 */
+    --dsw-specific-menu: var(--we-panel-color, #ffffff);
   }
   /* 轮次触发回执（见上面「轮次触发回执」那一节）：它的底色**本来就**由宿主读那个
      专属令牌 ⇒ 回退档把令牌钉回不透明面板色（--we-panel-color 是主题感知的：浅 #ffffff /

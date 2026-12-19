@@ -114,6 +114,14 @@ const SURFACES = [
     anchors: ['[data-question-key]', '[data-plan-review-key]', '[data-approval-key]'], tier: 'global',
   },
   {
+    id: 'goal-bar', label: '顶部任务横幅（GoalBar）',
+    anchors: ['[data-goal-bar]'], tier: 'global',
+    why: '宿主 GoalBar 的 .bar::before 自带菜单材质（--dsw-specific-menu + --dsw-menu-backdrop-filter）'
+      + '—— 本仓只接管它的**底色令牌**为玻璃配方（读全局可读性变量 --we-readability-*），'
+      + '不碰它的霜（㉒b 同口径）。玻璃档（外圆 / 内圆）起效，浅色 / 深色 / fallback 不生效。'
+      + 'tier=global 因为读的是全局那对可读性地板（不是 --we-chat-* 对话栏专对）。',
+  },
+  {
     id: 'conversation-thinking-trigger', label: '轮次触发回执',
     anchors: ['[data-turn-trigger]'], tier: 'private',
     why: '宿主把它画成不透明代码块底色（锚点已核实：DSH 的 TurnTriggerNodeView 渲染 `section[data-turn-trigger]`，'
@@ -2904,6 +2912,34 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     trackRules.length === 1 && !/--dsw-alias-border-l[0-9]/.test(trackRules[0].body));
   check('㉓c 轨道由文字三档色稀释而来（与进度弧同源、恒比它淡）', trackRules.length === 1
     && /--dsw-alias-label-tertiary/.test(trackRules[0].body) && /color-mix\(/.test(trackRules[0].body));
+
+  // ── ㉔ 顶部任务横幅（[data-goal-bar]）与输入框「+」按钮（[class*="_add"]）：外圆/内圆档跟随玻璃 ──
+  // 用户口径（2026-12-19）：主题模式为外圆 / 内圆（玻璃档）时，这两个宿主元素也要玻璃化。
+  //  · GoalBar：宿主 .bar::before 自带菜单材质 + 霜 ⇒ 本仓只接管 --dsw-specific-menu 底色
+  //    （读全局可读性地板 --we-readability-*），不碰它的 backdrop-filter（㉒b 同口径）。
+  //  · 「+」按钮：宿主本体读 --dsw-specific-selector 且无霜 ⇒ 接管底 + 给本体补霜。
+  // 判据：规则存在、带玻璃档门控（data-we-glass-page + 非 light/dark）、且确实是**玻璃配方**
+  // （color-mix 读可读性变量），而不是把令牌原样钉回去。两条负对照保证不是恒真。
+  console.log('\n㉔ 任务横幅与「+」按钮在外圆/内圆档接管玻璃（2026-12-19 口径）');
+  const goalBarRules = rulesOf(CSS).filter((r) => /\[data-goal-bar\]/.test(r.header));
+  const addBtnRules = rulesOf(CSS).filter((r) => /\[data-composer-card\] \[class\*="_add"\]/.test(r.header));
+  const goalGlass = (r) => /data-we-glass-page/.test(r.header)
+    && /:not\(\[data-we-theme-mode="light"\]\):not\(\[data-we-theme-mode="dark"\]\)/.test(r.header)
+    && /--dsw-specific-menu\s*:\s*color-mix/.test(r.body);
+  const addGlass = (r) => /data-we-glass-page/.test(r.header)
+    && /:not\(\[data-we-theme-mode="light"\]\):not\(\[data-we-theme-mode="dark"\]\)/.test(r.header)
+    && /--dsw-specific-selector\s*:\s*color-mix/.test(r.body)
+    && /backdrop-filter: blur\(var\(--we-blur/.test(r.body);
+  check('㉔a GoalBar 接管规则存在（[data-goal-bar]，玻璃档门）',
+    goalBarRules.length >= 2 && goalBarRules.some(goalGlass),
+    '实际=' + goalBarRules.length + ' 条规则');
+  check('㉔b 「+」按钮接管规则存在（读 --dsw-specific-selector + 补霜，玻璃档门）',
+    addBtnRules.length >= 2 && addBtnRules.some(addGlass),
+    '实际=' + addBtnRules.length + ' 条规则');
+  check('negative control: 缺玻璃档门（只有 data-we-glass-page）的 GoalBar 规则会被判出',
+    goalGlass({ header: 'body[data-we-glass-page] [data-goal-bar] {', body: '--dsw-specific-menu: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
+  check('negative control: 「+」只改令牌不补霜会被判出',
+    addGlass({ header: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {', body: '--dsw-specific-selector: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
 
   // ── ㉔ 浮层令牌豁免三层齐全（#354）──────────────────────────────────────────
   // 症状：设置 → IM机器人页里第三人插件 tooltip（dsh-im 的 .dim-presetTooltip）几乎全透明，
