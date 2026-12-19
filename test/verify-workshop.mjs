@@ -923,6 +923,34 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   } catch (e) { console.log('  ✗ /preview 官方主机豁免判据 — ' + (e && e.message)); failed += 1; }
 
   try {
+    // ③d 官方主机豁免不等于跳过 DNS 校验：link-local / 云元数据地址仍必须拒绝。
+    let looked = 0;
+    let fetched = false;
+    const res6 = mkPreviewRes();
+    await proxyImage(TARGET, res6, {
+      lookupImpl: async () => { looked += 1; return [{ address: '169.254.169.254', family: 4 }]; },
+      fetchImpl: async () => { fetched = true; return streamingResp([new Uint8Array([1])]); },
+    });
+    assert.equal(looked, 1, '官方主机跳过了 DNS 解析（应仍解析以拦住元数据/link-local）');
+    assert.equal(res6.statusCode, 502, '官方主机的元数据地址没有回 502');
+    assert.equal(fetched, false, '官方主机的元数据地址仍发起了 fetch');
+    console.log('  ✓ /preview（官方图片主机）：仍解析 DNS，169.254 元数据地址被拒');
+  } catch (e) { console.log('  ✗ /preview 官方主机元数据地址判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ③e 官方主机指向环回本地代理（127.0.0.1）仍合法，不能把本地代理整类误杀。
+    let fetched = false;
+    const res7 = mkPreviewRes();
+    await proxyImage(TARGET, res7, {
+      lookupImpl: async () => [{ address: '127.0.0.1', family: 4 }],
+      fetchImpl: async () => { fetched = true; return streamingResp([new Uint8Array([1, 2])]); },
+    });
+    assert.equal(fetched, true, '官方主机解析到环回本地代理被误杀');
+    assert.equal(res7.statusCode, 200, '环回本地代理没有正常回吐');
+    console.log('  ✓ /preview（官方图片主机）：环回本地代理仍可回吐');
+  } catch (e) { console.log('  ✗ /preview 官方主机环回代理判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
     process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
     const dm = createDownloadManager({ detectBin: () => null });
     const id = dm.enqueue('999', 'Async');
