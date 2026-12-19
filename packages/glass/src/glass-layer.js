@@ -505,6 +505,7 @@ function applyGlassLayer() {
     document.body.removeAttribute("data-we-thinking-glass");
     document.body.removeAttribute("data-we-table-readability");
     document.body.removeAttribute("data-we-sidebar-follow");
+    document.body.removeAttribute("data-we-left-sidebar-follow");
     document.body.removeAttribute("data-we-glass-fallback");
     syncTitlebarAnchor(false);
     disposeExtraGlassCss();
@@ -553,7 +554,7 @@ function applyGlassLayer() {
   // 跟随态（sidebarFollowGlobal，默认开）的五条变量由 `applyGlass` 的 sidebar 块
   // **唯一写出**（不要在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按一个键判断，顺序一换就静默改语义）。本层只挂下面这个属性：
   // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
-  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield) document.body.setAttribute("data-we-sidebar-follow", "on");
+  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield && !selection.sidebarFullClear) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
 
   // 软件渲染钩子（见本文件头部 detectSoftwareRender）：@supports 只做语法检查，软件
@@ -593,6 +594,7 @@ function disposeGlassLayer() {
   // 令牌映射与对话栏那一族规则照旧生效（"插件已卸载，玻璃还在"）。与下面三个同批。
   document.body.removeAttribute("data-we-glass-page");
   document.body.removeAttribute("data-we-left-sidebar");
+  document.body.removeAttribute("data-we-left-sidebar-follow");
   // 侧边栏四角圆角 / 直角（glass.js 的 applyGlass 写出）：同批清理 —— 漏撤 ⇒ 插件
   // 卸载 / 禁用后宿主侧栏仍停在上次的圆角上（"插件没了，侧栏还是圆的"）。
   document.body.removeAttribute("data-we-left-sidebar-radius");
@@ -629,6 +631,7 @@ function disposeGlassLayer() {
   document.body.removeAttribute("data-we-off-thinking-trigger");
   document.body.removeAttribute("data-we-off-capsule");
   document.body.removeAttribute("data-we-sidebar-follow");
+  document.body.removeAttribute("data-we-left-sidebar-follow");
   s.removeProperty("--we-sidebar-blur");
   s.removeProperty("--we-sidebar-saturate");
   s.removeProperty("--we-sidebar-sheen");

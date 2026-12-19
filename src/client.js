@@ -81,7 +81,7 @@ function glassComponentAvailable() {
  * 幂等：行活着时一次 `components.glass !== "started"` 判定就返回，零 DOM 走访。 */
 const GLASS_RESIDUE_ATTRS = [
   "data-we-glass-page", "data-we-glass-chat", "data-we-glass-window", "data-we-glass-floaters",
-  "data-we-left-sidebar", "data-we-left-sidebar-radius", "data-we-right-sidebar-radius",
+  "data-we-left-sidebar", "data-we-left-sidebar-follow", "data-we-left-sidebar-radius", "data-we-right-sidebar-radius",
   "data-we-left-sidebar-square", "data-we-right-sidebar-square",
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",

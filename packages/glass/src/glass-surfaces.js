@@ -186,7 +186,14 @@ function weSurfaceGeometry(target, id, owned) {
     const ownNudge = nudged && el === target;
     if (Number(cs.opacity) < 1 || (cs.transform !== "none" && !transformMotion && !ownNudge) || cs.perspective !== "none"
       || cs.filter !== "none" || (cs.backdropFilter && cs.backdropFilter !== "none")
-      || cs.isolation === "isolate" || cs.mixBlendMode !== "normal" || cs.contain !== "none"
+      // DSH 宿主在 macOS 上给 body 设了 isolation:isolate（index-*.css：
+      // html[data-platform="darwin"] body { isolation: isolate; }）。html/body 是整页
+      // 的根：壁纸层、侧栏、主对话框都在同一个 body 里，这层隔离只是把整页作为一个
+      // 独立混合组，不缩小 backdrop-filter 的取样范围 —— 主对话框玻璃在同一 body
+      // 下照常吃霜即是实证。所以只豁免 html/body 这一级；其余祖先上的 isolation
+      // 仍按原判据拒绝（它们才会把侧栏的取样背景锁在子树内）。
+      || (cs.isolation === "isolate" && el !== root && el !== target.ownerDocument.body)
+      || cs.mixBlendMode !== "normal" || cs.contain !== "none"
       || (!ownNudge && /transform|filter|opacity|perspective|contain/.test(cs.willChange))
       // 根平移（哈气/抖动）同时作用于宿主与装饰叶，weSurfaceRefresh 会换算到叶本地坐标，
       // 因此根自身不算"静态 transform"；其余元素上的静态 transform 仍一律不安全。
