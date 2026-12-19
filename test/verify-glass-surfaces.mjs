@@ -2918,16 +2918,18 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
   //  · GoalBar：宿主 .bar::before 自带菜单材质 + 霜 ⇒ 本仓只接管 --dsw-specific-menu 底色
   //    （读全局可读性地板 --we-readability-*），不碰它的 backdrop-filter（㉒b 同口径）。
   //  · 「+」按钮：宿主本体读 --dsw-specific-selector 且无霜 ⇒ 接管底 + 给本体补霜。
-  // 判据：规则存在、带玻璃档门控（data-we-glass-page + 非 light/dark）、且确实是**玻璃配方**
+  // 判据：规则存在、带玻璃档门控（data-we-glass-page + 非 light/dark + 非 fallback）、且确实是**玻璃配方**
   // （color-mix 读可读性变量），而不是把令牌原样钉回去。两条负对照保证不是恒真。
   console.log('\n㉔ 任务横幅与「+」按钮在外圆/内圆档接管玻璃（2026-12-19 口径）');
   const goalBarRules = rulesOf(CSS).filter((r) => /\[data-goal-bar\]/.test(r.header));
   const addBtnRules = rulesOf(CSS).filter((r) => /\[data-composer-card\] \[class\*="_add"\]/.test(r.header));
   const goalGlass = (r) => /data-we-glass-page/.test(r.header)
     && /:not\(\[data-we-theme-mode="light"\]\):not\(\[data-we-theme-mode="dark"\]\)/.test(r.header)
+    && /:not\(\[data-we-glass-fallback\]\)/.test(r.header)
     && /--dsw-specific-menu\s*:\s*color-mix/.test(r.body);
   const addGlass = (r) => /data-we-glass-page/.test(r.header)
     && /:not\(\[data-we-theme-mode="light"\]\):not\(\[data-we-theme-mode="dark"\]\)/.test(r.header)
+    && /:not\(\[data-we-glass-fallback\]\)/.test(r.header)
     && /--dsw-specific-selector\s*:\s*color-mix/.test(r.body)
     && /backdrop-filter: blur\(var\(--we-blur/.test(r.body);
   check('㉔a GoalBar 接管规则存在（[data-goal-bar]，玻璃档门）',
@@ -2939,7 +2941,11 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
   check('negative control: 缺玻璃档门（只有 data-we-glass-page）的 GoalBar 规则会被判出',
     goalGlass({ header: 'body[data-we-glass-page] [data-goal-bar] {', body: '--dsw-specific-menu: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
   check('negative control: 「+」只改令牌不补霜会被判出',
-    addGlass({ header: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {', body: '--dsw-specific-selector: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
+    addGlass({ header: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-glass-fallback]) [data-composer-card] [class*="_add"] {', body: '--dsw-specific-selector: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
+  check('negative control: 缺 fallback 排除的 GoalBar 规则会被判出',
+    goalGlass({ header: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-goal-bar] {', body: '--dsw-specific-menu: color-mix(in srgb, var(--we-readability-base) 80%, transparent);' }) === false);
+  check('negative control: 缺 fallback 排除的「+」规则会被判出',
+    addGlass({ header: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {', body: '--dsw-specific-selector: color-mix(in srgb, var(--we-readability-base) 80%, transparent); backdrop-filter: blur(var(--we-blur, 16px));' }) === false);
 
   // ── ㉔ 浮层令牌豁免三层齐全（#354）──────────────────────────────────────────
   // 症状：设置 → IM机器人页里第三人插件 tooltip（dsh-im 的 .dim-presetTooltip）几乎全透明，

@@ -633,7 +633,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
     text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
   }
-  /* 工坊卡下载量副行：标题上方的小字（Steam 订阅数 ≈ 下载量，只画图标 + 数字）。
+  /* 工坊卡订阅数副行：标题上方的小字（Steam 当前订阅人数，不是历史下载总量；只画图标 + 数字）。
      落在标题的底部渐变条上半区，靠阴影保证深色封面下可读；缺失数据时整行不渲染。 */
   .we-picker__card-sub {
     position: absolute; left: 6px; bottom: 16px; z-index: 2;

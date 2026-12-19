@@ -259,6 +259,7 @@ const WE_I18N_EN_PICKER = {
   "最新发布": "Most recent",
   "最近更新": "Last updated",
   "最多订阅": "Most subscribed",
+  "订阅数：{n}": "Subscribers: {n}",
   "最多收藏": "Most favorited",
   "创建时间": "Created",
   "今天": "Today",

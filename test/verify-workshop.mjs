@@ -923,6 +923,34 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   } catch (e) { console.log('  ✗ /preview 官方主机豁免判据 — ' + (e && e.message)); failed += 1; }
 
   try {
+    // ③d 官方主机豁免不等于跳过 DNS 校验：link-local / 云元数据地址仍必须拒绝。
+    let looked = 0;
+    let fetched = false;
+    const res6 = mkPreviewRes();
+    await proxyImage(TARGET, res6, {
+      lookupImpl: async () => { looked += 1; return [{ address: '169.254.169.254', family: 4 }]; },
+      fetchImpl: async () => { fetched = true; return streamingResp([new Uint8Array([1])]); },
+    });
+    assert.equal(looked, 1, '官方主机跳过了 DNS 解析（应仍解析以拦住元数据/link-local）');
+    assert.equal(res6.statusCode, 502, '官方主机的元数据地址没有回 502');
+    assert.equal(fetched, false, '官方主机的元数据地址仍发起了 fetch');
+    console.log('  ✓ /preview（官方图片主机）：仍解析 DNS，169.254 元数据地址被拒');
+  } catch (e) { console.log('  ✗ /preview 官方主机元数据地址判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
+    // ③e 官方主机指向环回本地代理（127.0.0.1）仍合法，不能把本地代理整类误杀。
+    let fetched = false;
+    const res7 = mkPreviewRes();
+    await proxyImage(TARGET, res7, {
+      lookupImpl: async () => [{ address: '127.0.0.1', family: 4 }],
+      fetchImpl: async () => { fetched = true; return streamingResp([new Uint8Array([1, 2])]); },
+    });
+    assert.equal(fetched, true, '官方主机解析到环回本地代理被误杀');
+    assert.equal(res7.statusCode, 200, '环回本地代理没有正常回吐');
+    console.log('  ✓ /preview（官方图片主机）：环回本地代理仍可回吐');
+  } catch (e) { console.log('  ✗ /preview 官方主机环回代理判据 — ' + (e && e.message)); failed += 1; }
+
+  try {
     process.env.DSH_WE_DATA_DIR = mkdtempSync(join(tmpdir(), 'we-ws-'));
     const dm = createDownloadManager({ detectBin: () => null });
     const id = dm.enqueue('999', 'Async');
@@ -1893,6 +1921,25 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       assert.equal(be.calls.forget, 1, '重复读又清了密钥库');
     });
 
+    await checkAsync('覆盖写凭据落盘失败时不得先删旧密钥库条目', async () => {
+      const m = await loadDmForPolicy('auto');
+      const be = t1Backend();
+      m.__credTestSeam.setSecretBackend(be.impl);
+      t1Env();
+      m.writeCredentials('alice', 'pass-1', () => {});
+      assert.ok(t1ReadRaw(m).passwordEnc, '前置：旧密码凭据应引用密钥库条目');
+      const tmp = m.credentialsPath() + '.' + process.pid + '.tmp';
+      mkdirSync(tmp, { recursive: true }); // 占住原子写临时路径 ⇒ writeFileSync 必失败
+      let failed = false;
+      try { m.writeTokenCredentials('alice', () => {}); } catch { failed = true; }
+      assert.equal(failed, true, '装置自检：占住临时路径后覆盖写必须失败');
+      assert.equal(be.calls.forget, 0, '新凭据落盘失败却先删了旧密钥库条目');
+      assert.ok(t1ReadRaw(m).passwordEnc, '落盘失败后旧凭据文件应保持原样');
+      rmSync(tmp, { recursive: true, force: true });
+      m.writeTokenCredentials('alice', () => {});
+      assert.equal(be.calls.forget, 1, '落盘成功重试后旧条目才应被清掉');
+    });
+
     await checkAsync('策略 never：清除失败时 passwordSaved 保持诚实（仍报 true）并留下失败日志', async () => {
       const m = await loadDmForPolicy('never');
       const be = t1Backend();
@@ -2198,7 +2245,7 @@ check('src/picker/workshop-model.js：纯模型函数齐全、无 import', () =>
   }
   assert.ok(!/^\s*import\s/m.test(s), '模型层不得 import');
 });
-check('workshopSubscribeCount：下载量纯数字千分位（缺失/非正不渲染）', () => {
+check('workshopSubscribeCount：订阅数纯数字千分位（缺失/非正不渲染）', () => {
   const s = _read('src/picker/workshop-model.js');
   // 用 new Function 取出纯函数实测行为（模型层是浏览器安全纯函数，无 import）。
   const model = new Function('weT', s + '\nreturn { workshopSubscribeCount };')((k) => k);
@@ -2233,14 +2280,17 @@ check('src/picker/workshop-view.js：渲染器只读 ctx、无 import、无裸 s
   // 接缝：渲染器不写 selection（不能出现 `selection.xxx =`）
   assert.ok(!/\bselection\.[A-Za-z0-9_]+\s*=/.test(s), '渲染器不得直写 selection');
   assert.ok(!/\bemit\s*\(/.test(s), '渲染器不得调用 emit');
-  // 工坊结果卡：下载量副行（图标 + workshopSubscribeCount，缺数据不渲染）。
+  // 工坊结果卡：订阅数副行（图标 + workshopSubscribeCount，缺数据不渲染；title/aria 用订阅数而非下载量）。
   assert.ok(s.includes('we-picker__card-sub'), 'picker 工坊卡缺少下载量副行 class');
   assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), 'picker 工坊卡没有接下载量数据');
   assert.ok(s.includes('⬇'), 'picker 工坊卡下载量没有图标');
+  assert.ok(s.includes('title: label, "aria-label": label'), 'picker 工坊卡订阅数没有准确的悬停/无障碍标签');
+  assert.ok(!s.includes('≈ 下载量'), 'picker 工坊卡仍把订阅数称为下载量');
 });
-check('quick-panel 工坊卡：下载量副行与设置页共用格式化', () => {
+check('quick-panel 工坊卡：订阅数副行与设置页共用格式化', () => {
   const s = _read('src/ui/quick-panel.js');
   assert.ok(s.includes('we-qp__card-sub'), '侧栏工坊卡缺少下载量副行 class');
   assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), '侧栏工坊卡没有接下载量数据');
   assert.ok(s.includes('⬇'), '侧栏工坊卡下载量没有图标');
+  assert.ok(s.includes('title: label, "aria-label": label'), '侧栏工坊卡订阅数没有准确的悬停/无障碍标签');
 });
