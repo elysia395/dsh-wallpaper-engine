@@ -511,15 +511,13 @@ function weComponentVisibleOf(components, name) {
             hint: weT("默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复"),
           },
         ),
-        typeof onLiveShellBlurYield === "function"
-          && sel.themeMode === "glass" && sel.glassInnerCornersBeta === true
-          && switchRow(
-            weT("实时播放或打开设置窗时停用内圆底板模糊"),
+        typeof onLiveShellBlurYield === "function" && sel.themeMode === "glass" && switchRow(
+            weT("打开设置窗，或内圆实时播放时，停用玻璃模糊"),
             sel.liveShellBlurYield !== false,
             onLiveShellBlurYield,
             {
               key: "fx-live-shell-blur-yield",
-              hint: weT("默认开（性能优先）；实时壁纸出帧或设置窗打开时摘掉全视口底板模糊（可读性地板与釉层保留），其余情况恢复；关掉后始终保留内圆磨砂"),
+              hint: weT("默认开（性能优先）；打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊（可读性地板与釉层保留）；其余情况恢复，关掉后始终保留原磨砂"),
             },
           ),
       ),
