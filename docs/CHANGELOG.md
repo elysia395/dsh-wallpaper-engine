@@ -16,6 +16,13 @@
 
 ### 未发布
 
+#### 性能：新增播放模式，默认背景模式关闭指针注入与系统音频反应（#578，2026-12-19）
+
+- **新设置与默认值**：「画面 → 播放与节能」新增「播放模式」（`playbackMode`，`background` / `interactive` 枚举，默认 `background`，归 `core` 命名空间与播放页签重置）。`background`（推荐）下客户端不挂窗口级鼠标监听、不向渲染页注入 `pushPointer`（视差 / 点击交互 / 跟随光标脚本静默），宿主也不采集系统音频：`/audio-spectrum` 恒 `running: false`、客户端不装音频桥、不启动采集子进程也不申请音频权限；场景 / 网页壁纸包内 BGM 与模拟频谱照常。切到 `interactive` 恢复指针注入与系统音频反应；Now Playing 元数据在背景模式下仍按 1Hz 轮询。
+- **热切换与后端**：设置里切换立即生效（客户端装卸监听、重算媒体同步；`onPlaybackMode` 归一化非法值并 `syncLayers`，切回背景模式时等设置落盘后主动通知宿主 `/media-status`，即使暂停 / 隐藏也会停止采集）。宿主路由将播放模式与 `audioSource` / `mediaIntegration` / `DSH_WE_MEDIA_NO_AUDIO=1` 统一收进纯函数 `resolveMediaPolicy`；已有后端由门面 `setAudio` 透传 —— `supervisor.setAudio` 真正重启子进程（`--no-audio` + 不订阅 `spectrum`），`legacy.setAudio` 停 / 启采集进程并作废旧代次，均不影响 Now Playing。
+- **预设与兼容**：`playbackMode` 不进 `PROFILE_PRESET_KEYS`（外观预设导入导出不带它），旧配置缺键或非法值一律按 `background`，不改 `SETTINGS_VERSION`，无配置迁移。
+- **测试与文档**：`verify-scene-live` 增加背景 / 交互 / 动态切换的媒体同步行为、指针注入 VM 行为（含暂停 / 换帧 / 防误清 `liveFrameBytes` / 卸载）、`resolveMediaPolicy`、监督者与 legacy 假采集进程热切换、设置 schema 校验、预设不覆盖 `playbackMode`（正反判据）与 `onPlaybackMode` 接线检查；设置规范化 golden 重录 `host.playbackMode` / `client.playbackMode`（默认 `background`）；`panel-harness` 画面页签标签加入「播放模式」；中英文案、README 与 HOW-IT-WORKS 同步。
+
 #### 修复：透明设置窗底色覆盖整个 DSH 设置窗（2026-12-18）
 
 - **问题与修复**：`glassSettingsWindowClear` 原先把效果绑在 `.we-picker[data-we-settings-window-clear]` 上（`[role="dialog"]:has(...)`），切到 DSH 其它设置页时 `.we-picker` 卸载，`data-we-settings-window-mask-clear` 镜像被清掉，透明底色与遮罩清零随即失灵。现在 `glass-hot-dom.js` 直接按 `selection.glassSettingsWindowClear` + 设置窗 `[data-slot="settings.section"]` DOM 现算 body 镜像标记；设置窗在壁纸引擎或任意其它设置页都保持透明，关闭设置窗或关闭开关才恢复。设置窗里 `.we-picker` 不再挂 `data-we-settings-window-clear`。

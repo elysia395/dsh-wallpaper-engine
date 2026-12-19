@@ -115,6 +115,26 @@ export function createMediaBackend({ dataDir, cacheBaseDir = join(dataDir, 'cach
       }
       bootBridge();
     },
+    /**
+     * 运行时切换系统音频采集（#578 playbackMode 门控）。启动前的调用只更新 optsRef；
+     * 已启动则重配当前后端：中间件用 supervisor.setAudio 重启子进程（真正停/启采集），
+     * legacy 用 setAudio 停/启采集进程。Now Playing 元数据路径保持不变。
+     */
+    setAudio(enabled) {
+      const want = enabled !== false;
+      if (optsRef.audio === want) return;
+      optsRef.audio = want;
+      if (stopped || !started) return;
+      if (sup) {
+        try {
+          const pending = sup.setAudio(want);
+          if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+        } catch { /* ignore */ }
+      }
+      if (legacy) {
+        try { legacy.setAudio(want); } catch { /* ignore */ }
+      }
+    },
     stop() {
       stopped = true;
       try { if (sup) sup.stop(); } catch { /* ignore */ }

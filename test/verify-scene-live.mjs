@@ -3621,7 +3621,7 @@ check('Spotify AppleScript 降为兜底', legacyBridgeSrc.includes('function fet
 check('回落实现暴露 artworkMime 与 backend 标记',
   legacyBridgeSrc.includes('artworkMime: () => artworkMime') && legacyBridgeSrc.includes("backend: 'legacy'"));
 check('回落实现尊重「音频已关」（不会偷偷开采集/申请权限）',
-  legacyBridgeSrc.includes('if (audio) startAudio();'));
+  legacyBridgeSrc.includes('if (audioEnabled) startAudio();'));
 check('host 按扩展名回封面 Content-Type', serveSrc.includes("bmp: 'image/bmp'"));
 
 // ── media-bridge 中间件的接缝（首选路径）────────────────────────────────────
@@ -3823,10 +3823,25 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
   const bootMedia = (opts = {}) => {
     const state = { playing: true, hostRunning: true, ...opts };
     const calls = [];
+    const bridgeCalls = [];
+    const spectrumWaiters = [];
     let tick = null;
     const frame = {
       isConnected: true,
-      contentWindow: { __wp: { setAudioBridge() {}, setMedia() {}, setMediaControl() {} }, __scene: { layers: [] } },
+      contentWindow: {
+        __wp: {
+          setAudioBridge(fn) { bridgeCalls.push(fn); },
+          setMedia() {},
+          setMediaControl() {},
+        },
+        __scene: { layers: opts.layers || [] },
+      },
+    };
+    const selection = {
+      audioSource: 'auto',
+      mediaIntegration: opts.mediaIntegration !== false,
+      playbackMode: opts.playbackMode || 'interactive',
+      sceneLiveActive: true,
     };
     const sandbox = {
       document: { hidden: false, body: {} },
@@ -3835,32 +3850,43 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
       AbortSignal,
       setInterval: (fn) => { tick = fn; return 1; },
       clearInterval: () => {},
-      // 媒体同步已改成自调度 setTimeout（暂停 1s / 播放 50ms）：把这两个周期的回调记为 tick。
+      // 媒体同步已改成自调度 setTimeout（暂停 1s / 播放 50ms / 背景 Now Playing 1s）：把这两个周期的回调记为 tick。
       setTimeout: (fn, ms) => { if (ms === 50 || ms === 1000) tick = fn; return 1; },
       clearTimeout: () => {},
       requestAnimationFrame: () => 1,
       cancelAnimationFrame: () => {},
-      selection: { audioSource: 'auto', mediaIntegration: true, sceneLiveActive: true },
+      selection,
       isEffectivelyPlaying: () => state.playing,
       apiJson: (path, o) => {
         calls.push({ path, opts: o });
+        if (opts.deferSpectrum && path === '/audio-spectrum') {
+          return new Promise((resolve) => {
+            spectrumWaiters.push(() => resolve({
+              ok: true, status: 200, data: { ok: true, running: state.hostRunning, bands: [1, 2, 3] },
+            }));
+          });
+        }
         return Promise.resolve({ ok: true, status: 200, data: { ok: true, running: state.hostRunning, bands: [1, 2, 3] } });
       },
       apiFetch: async () => ({ ok: true }),
       apiPostJson: async () => ({ ok: true }),
       syncMediaControl: () => {},
-      syncAudioBridge: () => {},
-      syncAudioReactiveLayers: () => {},
       reportClientDiag: () => {},
-      liveWatch: null,
+      liveWatch: opts.deferSpectrum ? { frame } : null,
     };
-    const api = runInNewContext(mediaFrameSrc + '\n;({ startMediaSync });', sandbox, { filename: 'media-frame.js' });
-    api.startMediaSync(frame);
+    const api = runInNewContext(mediaFrameSrc + '\n;({ startMediaSync, restartMediaSyncForLiveFrame });', sandbox, { filename: 'media-frame.js' });
+    if (opts.start !== false) api.startMediaSync(frame);
     return {
       calls,
+      bridgeCalls,
+      hasTimer: () => typeof tick === 'function',
       setHidden(v) { sandbox.document.hidden = v; },
       setPlaying(v) { state.playing = v; },
       setHostRunning(v) { state.hostRunning = v; },
+      setPlaybackMode(v) { selection.playbackMode = v; },
+      restart() { api.restartMediaSyncForLiveFrame(); },
+      pendingSpectrum() { return spectrumWaiters.length; },
+      resolveSpectrum() { const resolve = spectrumWaiters.shift(); if (resolve) resolve(); return Boolean(resolve); },
       async ticks(n) {
         for (let i = 0; i < n; i += 1) { tick(); await new Promise((r) => { setImmediate(r); }); }
       },
@@ -3887,6 +3913,89 @@ check('音频桥按宿主 running 装卸（装了桥 = 渲染页放弃自带音�
   const degradedCount = count(degraded, '/audio-spectrum');
   check('宿主 running=false 时频谱退到 1Hz（5s 内个位数，不是 100 次）',
     degradedCount >= 4 && degradedCount <= 7, 'spectrum=' + degradedCount);
+  check('宿主 running=false 时不装音频桥（保持原负向语义：桥调用全为 null）',
+    degraded.bridgeCalls.length > 0 && degraded.bridgeCalls.every((fn) => fn === null),
+    'bridge=' + degraded.bridgeCalls.map((fn) => (fn === null ? 'null' : 'fn')).join(','));
+
+  // #578 背景模式：不拉 /audio-spectrum、不装音频桥，只保留 1Hz Now Playing。
+  const bgCase = bootMedia({ playbackMode: 'background' });
+  await bgCase.ticks(100);
+  check('#578 背景模式：0 次 /audio-spectrum、音频桥保持 null、Now Playing 元数据照常轮询',
+    count(bgCase, '/audio-spectrum') === 0
+      && count(bgCase, '/now-playing') === 100
+      && bgCase.bridgeCalls.length > 0 && bgCase.bridgeCalls.every((fn) => fn === null),
+    'spectrum=' + count(bgCase, '/audio-spectrum') + ' nowPlaying=' + count(bgCase, '/now-playing')
+      + ' bridge=' + bgCase.bridgeCalls.map((fn) => (fn === null ? 'null' : 'fn')).join(','));
+  const quietCase = bootMedia({ playbackMode: 'background', mediaIntegration: false });
+  check('#578 背景模式且媒体集成关闭：不创建定时器/不轮询',
+    !quietCase.hasTimer() && quietCase.calls.length === 0,
+    'timer=' + quietCase.hasTimer() + ' calls=' + quietCase.calls.length);
+  const audioLayer = {
+    image: 'composelayer_0', visible: true, visibleSelf: true,
+    effects: [{ file: 'Simple_Audio_Bars_01' }],
+  };
+  const layerCase = bootMedia({ playbackMode: 'interactive', hostRunning: false, layers: [audioLayer] });
+  await layerCase.ticks(2);
+  const hiddenWhileInteractive = audioLayer.visible === false;
+  layerCase.setPlaybackMode('background');
+  await layerCase.ticks(1);
+  check('#578 背景模式恢复此前因宿主 running=false 被收起的音频反应层（模拟频谱照常可见）',
+    hiddenWhileInteractive && audioLayer.visible === true && audioLayer.visibleSelf === true,
+    'hidden=' + hiddenWhileInteractive + ' visible=' + audioLayer.visible + '/' + audioLayer.visibleSelf);
+
+  // #578 运行时切换：interactive→background 立即停频谱并卸桥；切回 interactive 重新启动。
+  const dynamic = bootMedia({ playbackMode: 'interactive' });
+  await dynamic.ticks(10);
+  const beforeSpectrum = count(dynamic, '/audio-spectrum');
+  const bridgedBefore = dynamic.bridgeCalls.some((fn) => typeof fn === 'function');
+  dynamic.setPlaybackMode('background');
+  await dynamic.ticks(1);
+  const afterBackground = count(dynamic, '/audio-spectrum');
+  check('#578 interactive→background：立即不再发 /audio-spectrum，音频桥置 null',
+    bridgedBefore && afterBackground === beforeSpectrum
+      && dynamic.bridgeCalls[dynamic.bridgeCalls.length - 1] === null,
+    'spectrum=' + beforeSpectrum + '→' + afterBackground + ' lastBridge=' + dynamic.bridgeCalls[dynamic.bridgeCalls.length - 1]);
+  dynamic.setPlaybackMode('interactive');
+  await dynamic.ticks(3);
+  const afterInteractive = count(dynamic, '/audio-spectrum');
+  check('#578 background→interactive：频谱轮询恢复，音频桥重新安装',
+    afterInteractive > afterBackground
+      && typeof dynamic.bridgeCalls[dynamic.bridgeCalls.length - 1] === 'function',
+    'spectrum=' + afterBackground + '→' + afterInteractive);
+
+  // 审查回归（PR #583）：旧代次的 /audio-spectrum 响应在切到 background 后才返回，
+  // 不得再写状态/重装桥；旧 finally 也不得清掉新代次正在进行的请求的 busy。
+  const stale = bootMedia({ deferSpectrum: true, playbackMode: 'interactive' });
+  await stale.ticks(1);
+  const staleFirstPending = stale.pendingSpectrum();
+  stale.setPlaybackMode('background');
+  stale.restart();
+  await stale.ticks(1);
+  const spectrumBeforeStaleResolve = count(stale, '/audio-spectrum');
+  stale.resolveSpectrum();
+  await new Promise((r) => { setImmediate(r); });
+  await new Promise((r) => { setImmediate(r); });
+  check('#583 review：background 重启后到达的旧频谱响应不得重新安装音频桥',
+    staleFirstPending === 1 && spectrumBeforeStaleResolve === 1
+      && stale.bridgeCalls.length > 0 && stale.bridgeCalls.every((fn) => fn === null),
+    'pending=' + staleFirstPending + ' spectrum=' + spectrumBeforeStaleResolve
+      + ' bridge=' + stale.bridgeCalls.map((fn) => (fn === null ? 'null' : 'fn')).join(','));
+  // 旧 finally 的 busy 守卫：background→interactive 新请求 B 在途时，resolve 旧的 A；
+  // 如果 A 的 finally 把模块级 busy 清成 false，下一 tick 会错误地再发 C。
+  stale.setPlaybackMode('interactive');
+  stale.restart();
+  await stale.ticks(1);
+  const afterNewRequest = count(stale, '/audio-spectrum');
+  await stale.ticks(1);
+  check('#583 review：旧频谱请求的 finally 不会清掉新代次的 mediaFetchBusy',
+    afterNewRequest === 2 && count(stale, '/audio-spectrum') === 2 && stale.pendingSpectrum() === 1,
+    'newReq=' + afterNewRequest + ' afterTick=' + count(stale, '/audio-spectrum')
+      + ' pending=' + stale.pendingSpectrum());
+  stale.resolveSpectrum();
+  await new Promise((r) => { setImmediate(r); });
+  await new Promise((r) => { setImmediate(r); });
+  check('#583 review：新代次的频谱响应仍能正常安装音频桥',
+    typeof stale.bridgeCalls[stale.bridgeCalls.length - 1] === 'function');
 }
 // 媒体控制面（控制反转）：场景壁纸里 Now Playing 组件的按钮由渲染页推断成动作，
 // 打到宿主注入的控制面 → POST /media-control → 中间件真控播放器。判据按**源码形态**
@@ -4779,7 +4888,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 子 UI 登记表：renderAppearanceGlassSection 按它逐项渲染。替身必须给**与 schema 同源**
     // 的那份（不能手抄），否则夹具渲染的项数与真实面板不同，等于假绿。
     'GLASS_CHILDREN', 'childGlassKey',
-    'onToggleSceneLive', 'onLiveBootDelay', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
+    'onToggleSceneLive', 'onLiveBootDelay', 'onPlaybackMode', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
@@ -4892,7 +5001,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
       acquireFontProbeLease: () => noop,
       officialColorOf: () => '#ffffff',
-      onToggleSceneLive: noop, onLiveBootDelay: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
+      onToggleSceneLive: noop, onLiveBootDelay: noop, onPlaybackMode: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,
       userPropsPanelOpen: () => SEL.userPropsPanelOpen === true,
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },
@@ -5557,6 +5666,475 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     !pausedSkip(pointerSrc.replace('if (selection.playing === false) return Promise.resolve("paused");', ''))
       && !/Promise\.resolve\(pending\)\.then\(\(dataUrl\) => \{\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!dataUrl/.test(
         pointerSrc.replace('if (!dataUrl || dataUrl.indexOf("data:image/") !== 0) return "no-frame";', '')));
+}
+
+// ── #578 播放模式：背景模式（默认）关闭指针注入与系统音频反应 ─────────────────
+{
+  const { createBridgeSupervisor } = await import(pathToFileURL(join(root, 'packages', 'media-bridge', 'lib', 'supervisor.js')).href);
+  const { resolveMediaPolicy } = await import(pathToFileURL(join(root, 'packages', 'media-bridge', 'lib', 'routes', 'now-playing.js')).href);
+  const { EventEmitter } = await import('node:events');
+  const { PassThrough } = await import('node:stream');
+
+  // ── 宿主媒体策略（纯函数）────────────────────────────────────────────────
+  const modeHostDefault = schemaMod.sanitizeFromSchema({}, 'host').playbackMode;
+  const modeClientDefault = schemaMod.sanitizeFromSchema({}, 'client').playbackMode;
+  const modeInvalid = schemaMod.sanitizeFromSchema({ playbackMode: 'bogus' }, 'host').playbackMode;
+  const modeHostOn = schemaMod.sanitizeFromSchema({ playbackMode: 'interactive' }, 'host').playbackMode;
+  const modeClientOn = schemaMod.sanitizeFromSchema({ playbackMode: 'interactive' }, 'client').playbackMode;
+  check('#578 设置 schema：缺键 / 非法值落 background，interactive 写读保留，宿/客同一真源',
+    schemaMod.DEFAULTS.playbackMode === 'background'
+      && schemaMod.KINDS.playbackMode.kind === 'enum'
+      && JSON.stringify(schemaMod.KINDS.playbackMode.values) === JSON.stringify(['background', 'interactive'])
+      && modeHostDefault === 'background' && modeClientDefault === 'background' && modeInvalid === 'background'
+      && modeHostOn === 'interactive' && modeClientOn === 'interactive'
+      && schemaMod.RESET_TABS.playback.includes('playbackMode')
+      && schemaMod.SETTINGS_NAMESPACES.core.includes('playbackMode')
+      && schemaMod.PRESET_EXCLUDED_KEYS.includes('playbackMode')
+      && !schemaMod.PROFILE_PRESET_KEYS.includes('playbackMode'),
+    'default=' + modeHostDefault + '/' + modeClientDefault + ' invalid=' + modeInvalid
+      + ' interactive=' + modeHostOn + '/' + modeClientOn);
+  const bgDefault = resolveMediaPolicy({}, {});
+  check('#578 媒体策略：缺省 / 旧设置 ⇒ background：不采音频、Now Playing 仍开',
+    bgDefault.playbackMode === 'background' && bgDefault.wantAudio === false && bgDefault.wantNp === true,
+    JSON.stringify(bgDefault));
+  const bgExplicit = resolveMediaPolicy({ playbackMode: 'background', audioSource: 'auto', mediaIntegration: true }, {});
+  const bgInvalid = resolveMediaPolicy({ playbackMode: 'interactive-ish' }, {});
+  const audioOff = resolveMediaPolicy({ playbackMode: 'interactive', audioSource: 'off' }, {});
+  check('#578 媒体策略：background / 非法值 / audioSource=off 都不采音频',
+    bgExplicit.wantAudio === false && bgInvalid.wantAudio === false && audioOff.wantAudio === false
+      && bgInvalid.playbackMode === 'background',
+    JSON.stringify({ bgExplicit, bgInvalid, audioOff }));
+  const interactive = resolveMediaPolicy({ playbackMode: 'interactive', audioSource: 'auto', mediaIntegration: true }, {});
+  check('#578 媒体策略：interactive 且 audioSource≠off ⇒ 采集音频', interactive.wantAudio === true && interactive.wantNp === true,
+    JSON.stringify(interactive));
+  const noAudioEnv = resolveMediaPolicy({ playbackMode: 'interactive' }, { DSH_WE_MEDIA_NO_AUDIO: '1' });
+  check('#578 媒体策略：DSH_WE_MEDIA_NO_AUDIO=1 仍强制不采音频', noAudioEnv.wantAudio === false, JSON.stringify(noAudioEnv));
+  const noNp = resolveMediaPolicy({ playbackMode: 'background', mediaIntegration: false }, {});
+  check('#578 媒体策略：background + mediaIntegration=false ⇒ 元数据也关', noNp.wantNp === false && noNp.wantAudio === false,
+    JSON.stringify(noNp));
+  check('#578 negative control：把 background 误当 interactive 会采音频（判据不是恒真）',
+    resolveMediaPolicy({ playbackMode: 'interactive' }, {}).wantAudio !== bgDefault.wantAudio);
+
+  const nowPlayingSrc = readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'routes', 'now-playing.js'), 'utf8');
+  const backendSrc = readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'backend.js'), 'utf8');
+  const legacySrc = readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'legacy.js'), 'utf8');
+  const supervisorSrc = readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'supervisor.js'), 'utf8');
+  check('#578 路由按策略启动并运行时切换音频',
+    /mediaBackend\.start\(\{ audio: wantAudio \}\)/.test(nowPlayingSrc)
+      && /mediaBackend\.setAudio\(wantAudio\)/.test(nowPlayingSrc)
+      && /resolveMediaPolicy\(st, process\.env\)/.test(nowPlayingSrc));
+  check('#578 门面 setAudio 透传 supervisor / legacy，启动前只记 optsRef',
+    /setAudio\(enabled\) \{/.test(backendSrc)
+      && /const want = enabled !== false;/.test(backendSrc)
+      && /sup\.setAudio\(want\)/.test(backendSrc)
+      && /legacy\.setAudio\(want\)/.test(backendSrc));
+  check('#578 legacy 保留「音频已关不偷开采集」并能运行时停/启采集',
+    /if \(audioEnabled\) startAudio\(\);/.test(legacySrc)
+      && /function stopAudio\(\)/.test(legacySrc)
+      && /setAudio\(enabled\) \{[\s\S]{0,120}?audioEnabled = want;/.test(legacySrc));
+  check('#578 supervisor setAudio 重启子进程（真正停/启采集，不是假切换）',
+    /async setAudio\(enabled\)/.test(supervisorSrc)
+      && /if \(optsRef\.audio === want\) return booted;/.test(supervisorSrc)
+      && /hardStop\(\);[\s\S]{0,200}return startBoot\(\);/.test(supervisorSrc));
+
+  // ── supervisor 行为：真实走 hello/subscribe/now/status 协议，仅替换进程创建 ──
+  let fakePid = 90000;
+  const makeFakeChild = () => {
+    const c = new EventEmitter();
+    c.pid = ++fakePid;
+    c.killed = false;
+    c.killSignals = [];
+    c.subscribe = null;
+    c.stdin = new PassThrough();
+    c.stdout = new PassThrough();
+    c.stderr = new PassThrough();
+    let buf = '';
+    c.stdin.setEncoding('utf8');
+    c.stdin.on('data', (chunk) => {
+      buf += chunk;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i);
+        buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        let req;
+        try { req = JSON.parse(line); } catch { continue; }
+        let result = {};
+        if (req.method === 'hello') result = { protocol: 1, provider: 'fake', version: '0', platform: process.platform, arch: process.arch };
+        else if (req.method === 'subscribe') c.subscribe = req.params || {};
+        else if (req.method === 'status') result = { sources: [] };
+        else if (req.method === 'control') result = { ok: true, outcome: 'fake' };
+        queueMicrotask(() => { if (!c.killed) c.stdout.write(JSON.stringify({ id: req.id, ok: true, result }) + '\n'); });
+      }
+    });
+    c.kill = (sig) => {
+      c.killSignals.push(sig);
+      c.killed = true;
+      c.pid = undefined;
+      c.emit('exit', 0, sig);
+    };
+    c.emitEvent = (ev) => { if (!c.killed) c.stdout.write(JSON.stringify(ev) + '\n'); };
+    setImmediate(() => { if (!c.killed) c.emit('spawn'); });
+    return c;
+  };
+  const fakeChildren = [];
+  const sup = createBridgeSupervisor({
+    binPath: 'fake-bridge',
+    cacheDir: join(root, '.test-cache', '578-fake-bridge'),
+    log: () => {},
+    spawnImpl: (bin, args, opts) => {
+      const c = makeFakeChild();
+      c.spawnArgs = args;
+      c.spawnOpts = opts;
+      fakeChildren.push(c);
+      return c;
+    },
+  });
+  const supStarted = await sup.start({ audio: true });
+  check('#578 监督者 interactive 启动：不带 --no-audio 且订阅 spectrum',
+    supStarted === true && sup.ready() === true
+      && fakeChildren.length === 1
+      && !fakeChildren[0].spawnArgs.includes('--no-audio')
+      && Array.isArray(fakeChildren[0].subscribe && fakeChildren[0].subscribe.events)
+      && fakeChildren[0].subscribe.events.includes('spectrum'),
+    'children=' + fakeChildren.length + ' args=' + fakeChildren[0].spawnArgs.join(' '));
+  fakeChildren[0].emitEvent({ event: 'spectrum', frame: { bands: Array(64).fill(200) } });
+  await new Promise((r) => { setTimeout(r, 20); });
+  const spectrumBefore = sup.spectrum()[0];
+  const offOk = await sup.setAudio(false);
+  const firstChild = fakeChildren[0];
+  const secondChild = fakeChildren[1];
+  check('#578 监督者 setAudio(false)：旧子进程被杀 + 新子进程 --no-audio / 不订阅 spectrum + 频谱清零',
+    offOk === true && secondChild
+      && firstChild.killSignals.some((sig) => sig === 'SIGTERM' || sig === 'SIGKILL')
+      && secondChild.spawnArgs.includes('--no-audio')
+      && Array.isArray(secondChild.subscribe && secondChild.subscribe.events)
+      && !secondChild.subscribe.events.includes('spectrum')
+      && spectrumBefore > 0 && Array.from(sup.spectrum()).every((v) => v === 0)
+      && sup.ready() === true,
+    'children=' + fakeChildren.length + ' before=' + spectrumBefore
+      + ' args=' + (secondChild ? secondChild.spawnArgs.join(' ') : 'none'));
+  const onOk = await sup.setAudio(true);
+  const thirdChild = fakeChildren[2];
+  check('#578 监督者 setAudio(true)：切回 interactive 重新带音频参数并订阅 spectrum',
+    onOk === true && thirdChild
+      && !thirdChild.spawnArgs.includes('--no-audio')
+      && Array.isArray(thirdChild.subscribe && thirdChild.subscribe.events)
+      && thirdChild.subscribe.events.includes('spectrum')
+      && sup.ready() === true,
+    'children=' + fakeChildren.length + ' args=' + (thirdChild ? thirdChild.spawnArgs.join(' ') : 'none'));
+  sup.stop();
+  check('#578 监督者 stop() 后当前子进程被回收', Boolean(thirdChild && thirdChild.killed));
+
+  // ── legacy 行为：audio:false 不启动采集；交互↔背景热切换真正 kill/spawn 采集进程 ──
+  {
+    const { createMediaBridge: createLegacy } = await import(pathToFileURL(join(root, 'packages', 'media-bridge', 'lib', 'legacy.js')).href);
+    const makeProc = () => {
+      const proc = new EventEmitter();
+      proc.pid = ++fakePid;
+      proc.killed = false;
+      proc.killSignals = [];
+      proc.stdout = new PassThrough();
+      proc.stderr = new PassThrough();
+      proc.kill = (sig) => {
+        if (proc.killed) return;
+        proc.killSignals.push(sig || 'SIGTERM');
+        proc.killed = true;
+        proc.pid = undefined;
+        proc.emit('exit', 0, sig || 'SIGTERM');
+      };
+      return proc;
+    };
+    const dataDir = join(root, '.test-cache', '578-legacy-bridge');
+    const silentProcs = [];
+    let silentDetect = 0;
+    const silent = createLegacy({
+      dataDir, log: () => {}, audio: false, platform: 'win32',
+      spawnImpl: () => { const p = makeProc(); silentProcs.push(p); return p; },
+      detectSourceImpl: async () => { silentDetect += 1; return { args: ['-f', 'fake'], hint: 'fake' }; },
+    });
+    silent.start();
+    await new Promise((r) => { setTimeout(r, 20); });
+    check('#578 legacy audio=false 启动：不探测采集源、不 spawn 采集进程、状态 off',
+      silentProcs.length === 0 && silentDetect === 0 && silent.status().audio.status === 'off',
+      'procs=' + silentProcs.length + ' detect=' + silentDetect + ' audio=' + silent.status().audio.status);
+    silent.stop();
+
+    const liveProcs = [];
+    let liveDetect = 0;
+    const live = createLegacy({
+      dataDir, log: () => {}, audio: true, platform: 'win32',
+      spawnImpl: (cmd, args, opts) => {
+        const p = makeProc();
+        p.cmd = cmd;
+        p.args = args;
+        p.opts = opts;
+        liveProcs.push(p);
+        return p;
+      },
+      detectSourceImpl: async () => { liveDetect += 1; return { args: ['-hide_banner', '-f', 'fake'], hint: 'fake-device' }; },
+    });
+    live.start();
+    await new Promise((r) => { setTimeout(r, 20); });
+    const spawned = liveProcs[0];
+    check('#578 legacy audio=true 启动：探测到源后 spawn ffmpeg 采集进程（windowsHide）并置 running',
+      liveDetect === 1 && liveProcs.length === 1 && Boolean(spawned)
+        && spawned.cmd === 'ffmpeg' && spawned.opts && spawned.opts.windowsHide === true
+        && live.status().audio.status === 'running',
+      'detect=' + liveDetect + ' procs=' + liveProcs.length + ' audio=' + live.status().audio.status);
+    if (spawned) {
+      const pcm = Buffer.alloc(2048);
+      for (let i = 0; i < 1024; i += 1) pcm.writeInt16LE(Math.round(20000 * Math.sin((2 * Math.PI * 8 * i) / 1024)), i * 2);
+      spawned.stdout.write(pcm);
+    }
+    await new Promise((r) => { setTimeout(r, 15); });
+    const bandsBefore = Array.from(live.spectrum());
+    live.setAudio(false);
+    const afterOff = Array.from(live.spectrum());
+    check('#578 legacy setAudio(false)：kill 采集进程、频谱清零、状态 off',
+      Boolean(spawned) && spawned.killed && bandsBefore.some((v) => v > 0)
+        && afterOff.every((v) => v === 0) && live.status().audio.status === 'off',
+      'killed=' + (spawned && spawned.killed) + ' peak=' + Math.max(...bandsBefore) + ' after=' + Math.max(...afterOff)
+        + ' audio=' + live.status().audio.status);
+    live.setAudio(true);
+    await new Promise((r) => { setTimeout(r, 20); });
+    check('#578 legacy setAudio(true)：重新探测并 spawn 新采集进程、状态回到 running',
+      liveProcs.length === 2 && liveProcs[1] && !liveProcs[1].killed && live.status().audio.status === 'running'
+        && liveDetect === 2,
+      'procs=' + liveProcs.length + ' detect=' + liveDetect + ' audio=' + live.status().audio.status);
+    live.stop();
+    check('#578 legacy stop() 回收当前采集进程', Boolean(liveProcs[1] && liveProcs[1].killed));
+
+    // #583 review：macOS 冷编译期间 background↔interactive 快速切换必须共用同一次编译；
+    // 禁用后编译失败也不得把 off 状态覆盖成 unavailable。
+    {
+      const tapDir = join(root, '.test-cache', '578-legacy-tap-single-flight');
+      rmSync(tapDir, { recursive: true, force: true });
+      const tapProcs = [];
+      const tapCalls = [];
+      let finishTap = null;
+      const mac = createLegacy({
+        dataDir: tapDir, log: () => {}, audio: false, platform: 'darwin',
+        compileTapImpl: (src, out) => {
+          tapCalls.push({ src, out });
+          return new Promise((resolve) => { finishTap = resolve; });
+        },
+        spawnImpl: (cmd, args) => {
+          const p = makeProc(); p.cmd = cmd; p.args = args; tapProcs.push(p); return p;
+        },
+      });
+      mac.start();
+      mac.setAudio(true);
+      const firstCompileCalls = tapCalls.length;
+      mac.setAudio(false);
+      const offAfterDisable = mac.status().audio.status;
+      mac.setAudio(true);
+      check('#583 review：macOS tap 冷编译 single-flight（两次 startAudio 只编译一次）',
+        firstCompileCalls === 1 && tapCalls.length === 1 && offAfterDisable === 'off'
+          && mac.status().audio.status === 'compiling',
+        'calls=' + tapCalls.length + ' off=' + offAfterDisable + ' now=' + mac.status().audio.status);
+      finishTap({ err: null, status: 0 });
+      await new Promise((r) => { setTimeout(r, 20); });
+      const tapProc = tapProcs[0];
+      if (tapProc) tapProc.stderr.write('ready\n');
+      await new Promise((r) => { setTimeout(r, 10); });
+      check('#583 review：共享编译完成后只启动一个 tap 进程并进入 running',
+        tapProcs.length === 1 && Boolean(tapProc) && !tapProc.killed
+          && mac.status().audio.status === 'running',
+        'procs=' + tapProcs.length + ' status=' + mac.status().audio.status);
+      mac.stop();
+      check('#583 review：single-flight 测试收尾回收 tap 进程', Boolean(tapProc && tapProc.killed));
+
+      const failDir = join(root, '.test-cache', '578-legacy-tap-fail-off');
+      rmSync(failDir, { recursive: true, force: true });
+      let failCompile = null;
+      let failSpawned = 0;
+      const macFail = createLegacy({
+        dataDir: failDir, log: () => {}, audio: false, platform: 'darwin',
+        compileTapImpl: () => new Promise((resolve) => { failCompile = resolve; }),
+        spawnImpl: () => { failSpawned += 1; return makeProc(); },
+      });
+      macFail.start();
+      macFail.setAudio(true);
+      macFail.setAudio(false);
+      failCompile({ err: new Error('no swiftc'), status: 1 });
+      await new Promise((r) => { setTimeout(r, 20); });
+      check('#583 review：禁用后延迟返回的编译失败不把 off 覆盖成 unavailable、也不启动 tap',
+        failSpawned === 0 && macFail.status().audio.status === 'off',
+        'spawned=' + failSpawned + ' status=' + macFail.status().audio.status);
+      macFail.stop();
+    }
+  }
+
+  // ── 指针注入 gating（VM 跑真实 src/live-layer/pointer.js）──────────────────
+  const pointerSrc = readFileSync(join(root, 'src', 'live-layer', 'pointer.js'), 'utf8');
+  const pointerCode = pointerSrc.replace(/^export\s*\{[^}]*\};?\s*$/m, '');
+  const listeners = new Map();
+  const addL = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); };
+  const removeL = (name, fn) => { if (listeners.has(name)) listeners.get(name).delete(fn); };
+  let rafCb = null;
+  let rafSeq = 0;
+  let rafCanceled = 0;
+  const pSelection = { playbackMode: 'background', sceneLiveActive: true, playing: true, type: 'scene' };
+  const pushed = [];
+  const lefts = [];
+  const pFrame = {
+    isConnected: true,
+    contentWindow: { __wp: { pushPointer: (u, v, b) => pushed.push({ u, v, b }), pointerLeave: () => lefts.push(1) } },
+  };
+  const pWin = {
+    innerWidth: 100,
+    innerHeight: 80,
+    addEventListener: addL,
+    removeEventListener: removeL,
+  };
+  const pSandbox = {
+    window: pWin,
+    document: { hidden: false, getElementById: () => null, createElement: () => null },
+    selection: pSelection,
+    isEffectivelyPlaying: () => pSelection.playing === true,
+    requestAnimationFrame: (cb) => { rafCb = cb; return ++rafSeq; },
+    cancelAnimationFrame: (id) => { rafCanceled += 1; if (id) rafCb = null; },
+    Date,
+    setTimeout,
+    clearTimeout,
+    URL: { revokeObjectURL() {}, createObjectURL() { return 'blob:fake'; } },
+    Blob: function FakeBlob() {},
+  };
+  const pApi = runInNewContext(pointerCode + '\n;({ ensureLivePointer, detachLivePointerListeners, disposeLivePointer, livePointerAllowed, livePointerSample });',
+    pSandbox, { filename: 'pointer.js' });
+  const activeListeners = () => Array.from(listeners.values()).reduce((n, set) => n + set.size, 0);
+  pApi.ensureLivePointer(pFrame);
+  const bgListeners = activeListeners();
+  pApi.livePointerSample({ clientX: 50, clientY: 40 }, 1);
+  const bgPushed = pushed.length + (rafCb ? 1 : 0);
+  check('#578 指针注入：background 模式不挂 window 监听、不采样、不调度 rAF',
+    pApi.livePointerAllowed() === false && bgListeners === 0 && rafCb === null && bgPushed === 0,
+    'allowed=' + pApi.livePointerAllowed() + ' listeners=' + bgListeners + ' raf=' + Boolean(rafCb) + ' pushed=' + pushed.length);
+  pSelection.playbackMode = 'interactive';
+  pApi.ensureLivePointer(pFrame);
+  const interListeners = activeListeners();
+  const moveHandler = listeners.get('mousemove') ? Array.from(listeners.get('mousemove'))[0] : null;
+  if (moveHandler) moveHandler({ clientX: 50, clientY: 40, buttons: 1 });
+  if (rafCb) { const cb = rafCb; rafCb = null; cb(); }
+  check('#578 指针注入：interactive 模式挂 4 个监听并把坐标归一化注入 __wp.pushPointer',
+    interListeners === 4 && Boolean(moveHandler) && pushed.length === 1
+      && Math.abs(pushed[0].u - 0.5) < 1e-9 && Math.abs(pushed[0].v - 0.5) < 1e-9 && pushed[0].b === 1,
+    'listeners=' + interListeners + ' pushed=' + JSON.stringify(pushed));
+  pSelection.playing = false;
+  const pushedBeforePaused = pushed.length;
+  pApi.ensureLivePointer(pFrame);
+  const pausedListeners = activeListeners();
+  if (moveHandler) moveHandler({ clientX: 10, clientY: 10, buttons: 1 });
+  if (rafCb) { const cb = rafCb; rafCb = null; cb(); }
+  check('#578 指针注入：暂停时摘掉全部监听且不采样 / 不注入',
+    pausedListeners === 0 && pushed.length === pushedBeforePaused && rafCb === null,
+    'listeners=' + pausedListeners + ' pushed=' + pushed.length);
+  pSelection.playing = true;
+  pApi.ensureLivePointer(pFrame);
+  const moveAfterResume = listeners.get('mousemove') ? Array.from(listeners.get('mousemove'))[0] : null;
+  pSelection.playbackMode = 'background';
+  pApi.ensureLivePointer(pFrame);
+  const offListeners = activeListeners();
+  if (moveAfterResume) moveAfterResume({ clientX: 20, clientY: 20, buttons: 1 });
+  check('#578 指针注入：运行中切回 background 立即摘监听并清待发样本 / rAF；切回 interactive 可恢复',
+    activeListeners() === 0 && offListeners === 0 && rafCb === null && pushed.length === pushedBeforePaused
+      && (listeners.get('mousemove') ? listeners.get('mousemove').size === 0 : true),
+    'listeners=' + offListeners + ' raf=' + Boolean(rafCb));
+  pSelection.playbackMode = 'interactive';
+  pApi.ensureLivePointer(pFrame);
+  const resumedMove = listeners.get('mousemove') ? Array.from(listeners.get('mousemove'))[0] : null;
+  if (resumedMove) resumedMove({ clientX: 25, clientY: 20, buttons: 0 });
+  if (rafCb) { const cb = rafCb; rafCb = null; cb(); }
+  check('#578 指针注入：background→interactive 重新挂监听并恢复注入',
+    activeListeners() === 4 && pushed.length === pushedBeforePaused + 1 && pushed[pushed.length - 1].b === 0,
+    'listeners=' + activeListeners() + ' pushed=' + pushed.length);
+  // 换帧（rebuildLiveFrame）：挂到新 frame 不重复叠监听，注入导向新帧；旧帧收不到。
+  const pushedB = [];
+  const pFrameB = {
+    isConnected: true,
+    contentWindow: { __wp: { pushPointer: (u, v, b) => pushedB.push({ u, v, b }), pointerLeave: () => {} } },
+  };
+  pApi.ensureLivePointer(pFrameB);
+  const moveB = listeners.get('mousemove') ? Array.from(listeners.get('mousemove'))[0] : null;
+  const pushedBeforeB = pushed.length;
+  if (moveB) moveB({ clientX: 50, clientY: 40, buttons: 1 });
+  if (rafCb) { const cb = rafCb; rafCb = null; cb(); }
+  check('#578 指针注入：换帧后监听不叠加、注入改道新 frame（旧帧不再收到）',
+    activeListeners() === 4 && pushedB.length === 1 && pushed.length === pushedBeforeB,
+    'listeners=' + activeListeners() + ' newFrame=' + pushedB.length + ' oldFrameDelta=' + (pushed.length - pushedBeforeB));
+  // 防误清 liveFrameBytes：模式切换只摘监听，帧字节缓存留到 dispose。
+  if (pWin.__weFrameBytes && typeof pWin.__weFrameBytes.set === 'function') {
+    pWin.__weFrameBytes.set('frame-keep', { objectUrl: '', img: null });
+  }
+  pSelection.playbackMode = 'background';
+  pApi.ensureLivePointer(pFrameB);
+  const bytesKept = Boolean(pWin.__weFrameBytes && pWin.__weFrameBytes.has('frame-keep'));
+  check('#578 指针注入：background 切换清 pending / rAF / 帧引用，但不误清 liveFrameBytes',
+    activeListeners() === 0 && rafCb === null && bytesKept,
+    'listeners=' + activeListeners() + ' raf=' + Boolean(rafCb) + ' bytesKept=' + bytesKept);
+  pApi.disposeLivePointer();
+  check('#578 指针注入：disposeLivePointer 卸载监听并释放 liveFrameBytes（卸载后零残留）',
+    activeListeners() === 0 && rafCb === null
+      && !(pWin.__weFrameBytes && pWin.__weFrameBytes.size > 0),
+    'liveFrameBytes=' + (pWin.__weFrameBytes ? pWin.__weFrameBytes.size : 'n/a'));
+
+  const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');
+  check('#578 live 层生命周期：非 live / 清除壁纸时卸载指针监听，live 帧存在时按门控重挂',
+    /ensureLivePointer\(liveFrame\)/.test(layerSrc)
+      && (layerSrc.match(/detachLivePointerListeners\(\)/g) || []).length >= 3);
+
+  const toggleSrc = readFileSync(join(root, 'src', 'client', 'handlers', 'settings-toggle-handlers.js'), 'utf8');
+  const handlerBody = fnBody(toggleSrc, 'onPlaybackMode');
+  check('#578 onPlaybackMode：归一化值、立即 syncLayers、重启媒体同步并 emit',
+    /const mode = v === "interactive" \? "interactive" : "background";/.test(handlerBody)
+      && /setSetting\("playbackMode", mode\);/.test(handlerBody)
+      && /syncLayers\(\);/.test(handlerBody)
+      && /restartMediaSyncForLiveFrame\(\)/.test(handlerBody)
+      && /emit\(\);/.test(handlerBody),
+    handlerBody ? 'wired' : '（解析不出 onPlaybackMode 函数体）');
+  check('#578 background 经落盘重试 helper 通知宿主 /media-status（暂停/隐藏时也能停采集）',
+    /notifyPlaybackModeAfterPersist\(1\)/.test(handlerBody)
+      && /function notifyPlaybackModeAfterPersist\(retriesLeft\)/.test(toggleSrc)
+      && /flushPersist\(\)/.test(toggleSrc)
+      && /ok === false && retriesLeft > 0/.test(toggleSrc)
+      && /apiJson\("\/media-status"\)/.test(toggleSrc));
+  {
+    // 行为判据：flushPersist resolve false 时不能无声当成功——应通知宿主并安排重试；
+    // 重试成功即停止，仍失败则落诊断（不只读源码里的 Promise 形状）。
+    const retry = { attempts: 0, statuses: [], timers: [], diags: [] };
+    const queue = [false, true];
+    const hCtx = runInNewContext(toggleSrc + '\n;({ notifyPlaybackModeAfterPersist });', {
+      flushPersist: () => { retry.attempts += 1; return Promise.resolve(queue.length ? queue.shift() : true); },
+      apiJson: (path) => { retry.statuses.push(path); return Promise.resolve({ ok: true }); },
+      reportClientDiag: (event, detail) => { retry.diags.push([event, detail]); },
+      setTimeout: (fn) => { retry.timers.push(fn); return 1; },
+    }, { filename: 'settings-toggle-handlers.js' });
+    await hCtx.notifyPlaybackModeAfterPersist(1);
+    const firstTry = retry.attempts === 1 && retry.statuses.length === 1 && retry.timers.length === 1;
+    retry.timers.shift()();
+    await new Promise((r) => { setImmediate(r); });
+    await new Promise((r) => { setImmediate(r); });
+    check('#583 review：background 落盘 resolve false 时通知宿主并重试，成功即停',
+      firstTry && retry.attempts === 2 && retry.statuses.length === 2 && retry.timers.length === 0 && retry.diags.length === 0,
+      JSON.stringify({ attempts: retry.attempts, statuses: retry.statuses.length, timers: retry.timers.length, diags: retry.diags.length }));
+    const failed = { attempts: 0, timers: [], diags: [], statuses: 0 };
+    const fCtx = runInNewContext(toggleSrc + '\n;({ notifyPlaybackModeAfterPersist });', {
+      flushPersist: () => { failed.attempts += 1; return Promise.resolve(false); },
+      apiJson: () => { failed.statuses += 1; return Promise.resolve({ ok: true }); },
+      reportClientDiag: (event) => { failed.diags.push(event); },
+      setTimeout: (fn) => { failed.timers.push(fn); return 1; },
+    }, { filename: 'settings-toggle-handlers.js' });
+    await fCtx.notifyPlaybackModeAfterPersist(0);
+    check('#583 review：落盘重试耗尽后明确上报诊断，不静默假装成功',
+      failed.attempts === 1 && failed.statuses === 1 && failed.timers.length === 0
+        && failed.diags.includes('playback-mode-persist-fail'),
+      JSON.stringify(failed));
+  }
+  const pickerSrc = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');
+  const quickSrc = readFileSync(join(root, 'src', 'ui', 'quick-panel.js'), 'utf8');
+  check('#578 主面板与侧栏快捷面板的 renderEffectsTab ctx 都接入 onPlaybackMode',
+    /onPlaybackMode/.test(pickerSrc) && /onPlaybackMode/.test(quickSrc));
 }
 
 // ── teardown ────────────────────────────────────────────────────────────────

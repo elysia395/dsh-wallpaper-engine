@@ -64,6 +64,15 @@ HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 中
 选择器里场景卡片的**类型**徽标是「场景」；`/scene-live` + `/scene-files` 是它的数据面。宿主侧的契约
 只有两条：**把场景文件按需喂给渲染页**，以及**把渲染页抓回来的帧收好**（③ 实时抓帧）。
 
+**播放模式（`playbackMode`，默认 `background`）**：「画面 → 播放与节能」的开关只门控两项高开销输入 ——
+窗口级指针注入（`interactive` 才挂 capture 监听并向渲染页 `pushPointer`）与宿主系统音频采集
+（`interactive` 才启动采集子进程 / ffmpeg / Swift tap；`background` 下 `/audio-spectrum` 恒返回 `running: false`，
+客户端不装音频桥、不触发音频权限）。场景 / 网页壁纸自带的 BGM 与渲染页模拟频谱不经过宿主采集，
+在背景模式下照常工作；Now Playing 元数据仍按 1Hz 同步。设置里可随时热切换：客户端立即装卸指针监听、
+重启媒体同步，宿主侧 `supervisor.setAudio` 真正重启子进程（追加 / 去掉 `--no-audio` 并增删 `spectrum` 订阅），
+`legacy.setAudio` 停 / 启采集进程。该键不进入外观预设的导入导出（`PROFILE_PRESET_KEYS` 排除），
+旧配置缺键或非法值一律按 `background` 处理。
+
 ### 网页壁纸：实现细节与已知边界
 
 **网页壁纸**同样走 WebWallGL：宿主把 **WE API shim**（`wallpaperRegisterAudioListener` /

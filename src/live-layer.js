@@ -599,6 +599,9 @@ function syncLayers() {
         selection.sceneLiveActive = true;
         liveLog("live-rearm", "wid=" + selection.id + " 领养后补挂激活态（指针注入 / 媒体桥恢复）", "info");
       }
+    } else {
+      // 非 live 壁纸 / iframe 已移除：不留下窗口监听或旧帧引用。
+      try { detachLivePointerListeners(); } catch { /* ignore */ }
     }
     // Edge-only: drive the canvas mirror from the hidden decoder video.
     // Incremental guard: every emit (including the 500ms transcode poll) used
@@ -631,6 +634,7 @@ function syncLayers() {
   } else if (existing) {
     weStopDraw();
     stopLiveWatch();
+    try { detachLivePointerListeners(); } catch { /* ignore */ }
     // 选择被清除：这一跳的旧层与"守着旧层的待显影层"都要一起退场 —— 壁上无壁纸时
     // 屏上不该留着任何一层的像素。
     forgetPendingReveal();
@@ -641,6 +645,7 @@ function syncLayers() {
     clearUnderlayColor();
   }
   if (!selection.url) {
+    try { detachLivePointerListeners(); } catch { /* ignore */ }
     disposePreparedMedia(); // 层未建（选择已清除）：滞留就绪元素立即释放
     if (pendingStagedLayerNode) {
       const div = pendingStagedLayerNode;

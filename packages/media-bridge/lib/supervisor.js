@@ -16,7 +16,7 @@
  * 协议约定（media-bridge 上游包的 docs/PROTOCOL.md）：**有 `ok` 是响应、有 `event` 是事件**，
  * 事件会插在任意两条响应之间 —— 所以绝不能用「下一行就是我的响应」这种读法。
  */
-import { spawn } from 'node:child_process';
+import { spawn as spawnDefault } from 'node:child_process';
 import {
   PROTOCOL_VERSION, BANDS, SPECTRUM_INTERVAL_MS, CALL_TIMEOUT_MS,
   SPAWN_TIMEOUT_MS, bootCallTimeoutMs, POSTURES, postureOrder, KILL_GRACE_MS, MAX_RESTARTS,
@@ -33,8 +33,11 @@ import {
  * @param {(text: any, level?: string) => void} [o.log] 日志被调用面（`log(msg, level?)`）；缺省空实现
  * @param {(name: string, data?: unknown) => void} [o.diag] 诊断上报（宿主注入 `appendDiagLine` 包装）
  * @param {((why: string) => void)|null} [o.onFatal] 判定"跑不起来"时的回调（上层据此回落 legacy）
+ * @param {any} [o.spawnImpl] 仅单测：替换 `child_process.spawn`。
  */
-export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag = () => {}, onFatal = null }) {
+export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag = () => {}, onFatal = null, spawnImpl = null }) {
+  // 可注入的 spawn 仅供单测替换进程创建；默认仍走 node:child_process 的原生 spawn。
+  const spawn = spawnImpl || spawnDefault;
   let child = null;
   let buf = '';
   let seq = 0;
@@ -510,6 +513,25 @@ export function createBridgeSupervisor({ binPath, cacheDir, log = () => {}, diag
       });
       ensureIdleTimer();
       lastUsedAt = Date.now();
+      return startBoot();
+    },
+    /**
+     * 运行时切换系统音频采集：子进程的 --no-audio / subscribe 是启动参数，必须真正重启
+     * 子进程才能停掉或恢复采集。仅更新 optsRef 的假切换不算数。
+     * @param {boolean} enabled
+     * @returns {Promise<boolean>} 新子进程是否握手成功（fatal / 停止 / 未启动时 false）
+     */
+    async setAudio(enabled) {
+      const want = enabled !== false;
+      if (optsRef.audio === want) return booted;
+      optsRef.audio = want;
+      if (!want) spectrum = new Uint8Array(BANDS);
+      if (!started || stopping || fatal || asleep) return false;
+      if (booting) { try { await booting; } catch { /* ignore */ } }
+      if (stopping || fatal || optsRef.audio !== want || !child) return false;
+      // 换掉子进程 = 真正停止旧的音频采集进程，再按新参数重新握手/订阅。
+      hardStop();
+      if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
       return startBoot();
     },
     stop() {

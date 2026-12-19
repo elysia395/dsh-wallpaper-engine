@@ -556,6 +556,9 @@ function scheduleArtworkFetch(frame, m, artKey, hasArt) {
 }
 function stopMediaSync(frame) {
   mediaSyncGen += 1;
+  // 旧代次的 /audio-spectrum 响应即使在途也只会被 then 的 gen 守卫丢弃；这里同时
+  // 释放 busy，别让新代次（例如 background→interactive 立刻切回）等旧请求超时。
+  mediaFetchBusy = false;
   if (mediaTimer) { try { clearTimeout(mediaTimer); } catch { /* ignore */ } mediaTimer = 0; }
   if (mediaArtTimer) { try { clearTimeout(mediaArtTimer); } catch { /* ignore */ } mediaArtTimer = 0; }
   mediaArtTimerSlow = false;
@@ -581,17 +584,43 @@ function stopMediaSync(frame) {
     if (typeof wp.setMedia === "function") wp.setMedia(null);
     if (typeof wp.setMediaControl === "function") wp.setMediaControl(null);
   } catch { /* ignore */ }
+  // 停掉/重启媒体同步时，把此前因宿主 running=false 被收起的音频反应层还回去
+  //（随后切背景模式时场景使用自带的包内音频 / 模拟频谱，不应停在空矩形）。
+  try { syncAudioReactiveLayers(f, true); } catch { /* ignore */ }
+}
+function mediaPolicy() {
+  return {
+    // 背景模式（#578）：不拉 /audio-spectrum、不装音频桥；场景内置音频/模拟源照常。
+    wantSpectrum: selection.audioSource !== "off" && selection.playbackMode === "interactive",
+    wantNp: selection.mediaIntegration !== false,
+  };
+}
+function clearAudioBridgeDirect(frame) {
+  try {
+    const wp = frame && frame.contentWindow && frame.contentWindow.__wp;
+    if (wp && typeof wp.setAudioBridge === "function") wp.setAudioBridge(null);
+  } catch { /* ignore */ }
+  // 背景模式下渲染页拿回自己的包内音频 / 模拟源：此前因宿主 running=false
+  // 被收起的音频反应层要恢复可见，否则模拟频谱在背景模式里仍是一块空矩形。
+  try { syncAudioReactiveLayers(frame, true); } catch { /* ignore */ }
 }
 function startMediaSync(frame) {
   stopMediaSync(frame);
-  if (selection.audioSource === "off" && selection.mediaIntegration === false) return;
-  const wantSpectrum = selection.audioSource !== "off";
-  const wantNp = selection.mediaIntegration !== false;
+  const initial = mediaPolicy();
+  if (!initial.wantSpectrum && !initial.wantNp) return;
   const gen = ++mediaSyncGen;
   const tick = () => {
     if (gen !== mediaSyncGen) return;
     try {
-    if (!frame.isConnected || !selection.sceneLiveActive) return;
+    const policy = mediaPolicy();
+    const wantSpectrum = policy.wantSpectrum;
+    const wantNp = policy.wantNp;
+    if (!wantSpectrum && !wantNp) {
+      clearAudioBridgeDirect(frame);
+      mediaAudioInstalled = false;
+      mediaHostRunning = null;
+      return;
+    }
     // 控制面与「有没有在播」无关（见 syncMediaControl），但和数据面同一道设置闸：
     // 关掉「媒体信息」= 不接系统媒体，壁纸按钮便回落渲染页自己的模拟源。
     // **放在早退之前**：控制面是一次性安装（装成功后每拍只做一次身份比较，不发请求），
@@ -600,6 +629,19 @@ function startMediaSync(frame) {
     // 暂停 / 隐藏 / 被遮挡时这条 20Hz 链路没有消费者 —— 早退。
     // 不停的话每一拍都会 touch() 刷新 media-bridge 的 lastUsedAt，15 分钟的 idle-stop 永不到期。
     if (document.hidden || !isEffectivelyPlaying()) return;
+    if (!wantSpectrum) {
+      // 背景模式：立即卸掉音频桥（不经过 syncAudioBridge，避免收起场景音频反应层），
+      // 并恢复此前因宿主 running=false 被收起的音频反应层；只在首次切入时做一次，
+      // 之后只做 1Hz 的 Now Playing 元数据同步。
+      if (mediaAudioInstalled || mediaBridgeRunning !== null || mediaSceneRef !== null) {
+        clearAudioBridgeDirect(frame);
+        mediaAudioInstalled = false;
+      }
+      mediaBridgeRunning = null;
+      mediaSceneRef = null;
+      mediaHostRunning = null;
+      mediaSpectrum = null;
+    }
     // 宿主回 running=false（没有可用采集，例如 Windows 回落 legacy 的 audio.status=unavailable）
     // 时频谱退到 1Hz：没有频谱可给，20Hz 请求只是空转；running 翻真立刻回 50ms。
     mediaSpectrumGate += 1;
@@ -612,6 +654,9 @@ function startMediaSync(frame) {
         ? { signal: AbortSignal.timeout(2000) } : undefined;
       apiJson("/audio-spectrum", spectrumOpts)
         .then((res) => {
+          // 旧代次的响应不得回写状态或重装桥：切到 background 时 stopMediaSync 只
+          // 能清当前桥，已发出的 fetch 仍可能在后台完成（#583 review race）。
+          if (gen !== mediaSyncGen || !mediaPolicy().wantSpectrum) return;
           const d = res.data;
           if (!d || !d.ok) return;
           mediaHostRunning = d.running === true;
@@ -624,9 +669,11 @@ function startMediaSync(frame) {
           syncAudioBridge(frame, mediaHostRunning);
         })
         .catch(() => { /* 静默：保持现状，回落模拟源 */ })
-        .finally(() => { mediaFetchBusy = false; });
+        // 同样按代次收尾：旧 finally 不能把新代次正在进行的请求误标为空闲。
+        .finally(() => { if (gen === mediaSyncGen) mediaFetchBusy = false; });
     }
-    if (wantNp && ++mediaNpTick % 20 === 0) {
+    const npEvery = wantSpectrum ? 20 : 1;
+    if (wantNp && ++mediaNpTick % npEvery === 0) {
       apiJson("/now-playing")
         .then((res) => {
           const d = res.data;
@@ -652,19 +699,28 @@ function startMediaSync(frame) {
     }
     } finally {
       if (gen === mediaSyncGen) {
-        if (!frame.isConnected) {
+        const policy = mediaPolicy();
+        if (!frame.isConnected || (!policy.wantSpectrum && !policy.wantNp)) {
           mediaTimer = 0;
         } else {
           // 暂停 / 隐藏 / 被遮挡 / live 未激活时这条链路没有消费者：从 20Hz 降到 1Hz，
           // 仍能在恢复播放后一秒内回到 50ms；不再每秒 20 次空转。
+          // 背景模式（只要 Now Playing）同样只跑 1Hz，不保留 20Hz 空转定时器。
           const active = selection.sceneLiveActive && isEffectivelyPlaying()
             && !(typeof document !== "undefined" && document.hidden);
-          mediaTimer = setTimeout(tick, active ? 50 : 1000);
+          const delay = active ? (policy.wantSpectrum ? 50 : 1000) : 1000;
+          mediaTimer = setTimeout(tick, delay);
         }
       }
     }
   };
   mediaTimer = setTimeout(tick, 50);
+}
+/** playbackMode 切换后重算媒体链路（interactive↔background 立即生效，不依赖旧 timer 存活）。 */
+function restartMediaSyncForLiveFrame() {
+  const frame = liveWatch && liveWatch.frame;
+  if (frame && frame.isConnected) startMediaSync(frame);
+  else stopMediaSync(frame);
 }
 
 // ── GPU 抓帧主帧（单主帧 + 面积升级制）──────────────────────────────────────

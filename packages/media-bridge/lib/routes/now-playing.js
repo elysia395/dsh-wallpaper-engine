@@ -53,6 +53,24 @@ import { createMediaBackend } from '../backend.js';
  */
 export const DEPS = ['disposers', 'base', 'appendDiagLine', 'configPath', 'cacheBaseDir', 'readConfig', 'serveFile', 'CONTROL_JSON_MAX_BYTES', 'log', 'http'];
 
+/**
+ * #578 播放模式 → 媒体采集策略。纯函数，便于单测与环境注入：
+ *   · 背景模式（默认 / 缺键 / 非法值）：不采集系统音频（wantAudio=false），
+ *     Now Playing 元数据仍由 mediaIntegration 控制；
+ *   · 交互模式：在 audioSource !== 'off' 且未设 DSH_WE_MEDIA_NO_AUDIO=1 时采集音频；
+ *   · mediaIntegration === false 时连同元数据一起关闭。
+ * @param {any} settings 配置里的 settings 对象
+ * @param {Record<string, string|undefined>} [env] 环境变量（测试用）
+ */
+export function resolveMediaPolicy(settings, env = process.env) {
+  const st = settings && typeof settings === 'object' ? settings : {};
+  const playbackMode = st.playbackMode === 'interactive' ? 'interactive' : 'background';
+  const wantNp = st.mediaIntegration !== false;
+  const wantAudio = st.audioSource !== 'off' && playbackMode === 'interactive'
+    && env.DSH_WE_MEDIA_NO_AUDIO !== '1';
+  return { playbackMode, wantNp, wantAudio };
+}
+
 export function registerNowPlayingRoutes(webServer, c) {
   const { disposers, base: BASE, appendDiagLine, configPath, cacheBaseDir, readConfig, serveFile, CONTROL_JSON_MAX_BYTES, log, http } = c;
 
@@ -78,11 +96,18 @@ export function registerNowPlayingRoutes(webServer, c) {
       const cfg = readConfig();
       st = cfg && cfg.settings ? cfg.settings : {};
     } catch { /* 读不到配置就按默认启用 */ }
-    if (st.audioSource === 'off' && st.mediaIntegration === false) return;
-    mediaBackend.start({
-      // DSH_WE_MEDIA_NO_AUDIO=1：只取元数据、永不碰系统音频采集（不申请授权）。
-      audio: st.audioSource !== 'off' && process.env.DSH_WE_MEDIA_NO_AUDIO !== '1',
-    });
+    // #578：播放模式只门控系统音频采集；Now Playing 元数据仍由 mediaIntegration 控制。
+    // 缺键 / 旧设置 / 非法值一律按 background 处理（显式默认，不靠 undefined 偶然落下）。
+    // DSH_WE_MEDIA_NO_AUDIO=1：只取元数据、永不碰系统音频采集（不申请授权）。
+    const { wantNp, wantAudio } = resolveMediaPolicy(st, process.env);
+    if (!wantAudio && !wantNp) {
+      // 两条都关：不启动；若之前已启动过则停掉采集（元数据轮询无害，保持旧行为）。
+      mediaBackend.setAudio(false);
+      return;
+    }
+    mediaBackend.start({ audio: wantAudio });
+    // 已启动时（interactive↔background 切换）真正停/启音频采集，而不是只改返回给浏览器的值。
+    mediaBackend.setAudio(wantAudio);
   };
 
   disposers.push(webServer.register({
