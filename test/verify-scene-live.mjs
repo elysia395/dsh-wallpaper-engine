@@ -5904,6 +5904,66 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
       'procs=' + liveProcs.length + ' detect=' + liveDetect + ' audio=' + live.status().audio.status);
     live.stop();
     check('#578 legacy stop() 回收当前采集进程', Boolean(liveProcs[1] && liveProcs[1].killed));
+
+    // #583 review：macOS 冷编译期间 background↔interactive 快速切换必须共用同一次编译；
+    // 禁用后编译失败也不得把 off 状态覆盖成 unavailable。
+    {
+      const tapDir = join(root, '.test-cache', '578-legacy-tap-single-flight');
+      rmSync(tapDir, { recursive: true, force: true });
+      const tapProcs = [];
+      const tapCalls = [];
+      let finishTap = null;
+      const mac = createLegacy({
+        dataDir: tapDir, log: () => {}, audio: false, platform: 'darwin',
+        compileTapImpl: (src, out) => {
+          tapCalls.push({ src, out });
+          return new Promise((resolve) => { finishTap = resolve; });
+        },
+        spawnImpl: (cmd, args) => {
+          const p = makeProc(); p.cmd = cmd; p.args = args; tapProcs.push(p); return p;
+        },
+      });
+      mac.start();
+      mac.setAudio(true);
+      const firstCompileCalls = tapCalls.length;
+      mac.setAudio(false);
+      const offAfterDisable = mac.status().audio.status;
+      mac.setAudio(true);
+      check('#583 review：macOS tap 冷编译 single-flight（两次 startAudio 只编译一次）',
+        firstCompileCalls === 1 && tapCalls.length === 1 && offAfterDisable === 'off'
+          && mac.status().audio.status === 'compiling',
+        'calls=' + tapCalls.length + ' off=' + offAfterDisable + ' now=' + mac.status().audio.status);
+      finishTap({ err: null, status: 0 });
+      await new Promise((r) => { setTimeout(r, 20); });
+      const tapProc = tapProcs[0];
+      if (tapProc) tapProc.stderr.write('ready\n');
+      await new Promise((r) => { setTimeout(r, 10); });
+      check('#583 review：共享编译完成后只启动一个 tap 进程并进入 running',
+        tapProcs.length === 1 && Boolean(tapProc) && !tapProc.killed
+          && mac.status().audio.status === 'running',
+        'procs=' + tapProcs.length + ' status=' + mac.status().audio.status);
+      mac.stop();
+      check('#583 review：single-flight 测试收尾回收 tap 进程', Boolean(tapProc && tapProc.killed));
+
+      const failDir = join(root, '.test-cache', '578-legacy-tap-fail-off');
+      rmSync(failDir, { recursive: true, force: true });
+      let failCompile = null;
+      let failSpawned = 0;
+      const macFail = createLegacy({
+        dataDir: failDir, log: () => {}, audio: false, platform: 'darwin',
+        compileTapImpl: () => new Promise((resolve) => { failCompile = resolve; }),
+        spawnImpl: () => { failSpawned += 1; return makeProc(); },
+      });
+      macFail.start();
+      macFail.setAudio(true);
+      macFail.setAudio(false);
+      failCompile({ err: new Error('no swiftc'), status: 1 });
+      await new Promise((r) => { setTimeout(r, 20); });
+      check('#583 review：禁用后延迟返回的编译失败不把 off 覆盖成 unavailable、也不启动 tap',
+        failSpawned === 0 && macFail.status().audio.status === 'off',
+        'spawned=' + failSpawned + ' status=' + macFail.status().audio.status);
+      macFail.stop();
+    }
   }
 
   // ── 指针注入 gating（VM 跑真实 src/live-layer/pointer.js）──────────────────

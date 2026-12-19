@@ -193,9 +193,10 @@ async function detectFfmpegSource(platform) {
  *   由媒体后端门面 `backend.js` 按需构造本实现时传入）。
  * @param {any} [o.spawnImpl] 仅单测：替换 `child_process.spawn`。
  * @param {any} [o.detectSourceImpl] 仅单测：替换系统音频采集源探测。
+ * @param {any} [o.compileTapImpl] 仅单测：替换 macOS `we-audio-tap` 的 swift 编译调用。
  * @param {string} [o.platform] 仅单测：替换平台判定（默认 `process.platform`）。
  */
-export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache'), log = () => {}, audio = true, spawnImpl = null, detectSourceImpl = null, platform = process.platform }) {
+export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache'), log = () => {}, audio = true, spawnImpl = null, detectSourceImpl = null, compileTapImpl = null, platform = process.platform }) {
   // 可注入的 spawn / 采集源探测 / 平台名仅供单测稳定驱动音频热开关；生产走原生实现。
   const spawn = spawnImpl || spawnDefault;
   const detectAudioSource = detectSourceImpl || detectFfmpegSource;
@@ -236,6 +237,7 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
   let audioProc = null;
   let audioEnabled = audio !== false;
   let audioGen = 0;
+  let tapBinaryBuilding = null;
   let npTimer = null;
   let started = false;
   let stopped = false;
@@ -249,16 +251,32 @@ export function createMediaBridge({ dataDir, cacheBaseDir = join(dataDir, 'cache
     try {
       if (existsSync(bin) && statSync(bin).mtimeMs >= statSync(src).mtimeMs) return bin;
     } catch { /* 继续编译 */ }
-    setAudio('compiling');
-    mkdirSync(dirname(bin), { recursive: true });
-    // swiftc -O 首次可能跑几十秒：异步执行，期间宿主事件循环照常转（旧 spawnSync 会钉死 180s）。
-    const r = await execFileAsync('swiftc', ['-O', src, '-o', bin + '.tmp'], { timeout: 180000, windowsHide: true });
-    if (r.err || r.status !== 0) {
-      setAudio('unavailable', '未找到 Swift 编译器（Xcode Command Line Tools）—— 安装后重试；当前回落模拟频谱');
-      return null;
+    // 编译一次、多个调用共用：首次交互切到 background 再切回 interactive 时，可能两次
+    // startAudio 都落在冷编译窗口；若各起一个 swiftc 共用 bin.tmp，会互相覆盖/rename 竞争。
+    if (tapBinaryBuilding) {
+      if (audioEnabled && !stopped) setAudio('compiling');
+      return tapBinaryBuilding;
     }
-    try { renameSync(bin + '.tmp', bin); } catch { /* ignore */ }
-    return bin;
+    const building = (async () => {
+      if (audioEnabled && !stopped) setAudio('compiling');
+      mkdirSync(dirname(bin), { recursive: true });
+      // swiftc -O 首次可能跑几十秒：异步执行，期间宿主事件循环照常转（旧 spawnSync 会钉死 180s）。
+      const r = compileTapImpl
+        ? await compileTapImpl(src, bin + '.tmp')
+        : await execFileAsync('swiftc', ['-O', src, '-o', bin + '.tmp'], { timeout: 180000, windowsHide: true });
+      if (r && (r.err || r.status !== 0)) {
+        // 编译失败时用户可能已切回 background：别把 off 覆盖成 unavailable。
+        if (audioEnabled && !stopped) {
+          setAudio('unavailable', '未找到 Swift 编译器（Xcode Command Line Tools）—— 安装后重试；当前回落模拟频谱');
+        }
+        return null;
+      }
+      try { renameSync(bin + '.tmp', bin); } catch { /* ignore */ }
+      return bin;
+    })();
+    tapBinaryBuilding = building;
+    try { return await building; }
+    finally { if (tapBinaryBuilding === building) tapBinaryBuilding = null; }
   }
 
   function stopAudio() {
