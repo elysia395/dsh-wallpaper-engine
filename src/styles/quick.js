@@ -533,6 +533,15 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  /* 工坊卡下载量副行（与设置页 .we-picker__card-sub 同观感；标题渐变区内小字）。 */
+  .we-qp__card-sub {
+    position: absolute; left: 7px; bottom: 17px; z-index: 2;
+    max-width: calc(100% - 14px);
+    font-size: 9.5px; line-height: 1.25; color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none;
+  }
   .we-qp__card-tags {
     position: absolute; top: 5px; left: 5px; right: 5px; z-index: 2;
     display: flex; align-items: center; flex-wrap: wrap; gap: 4px;

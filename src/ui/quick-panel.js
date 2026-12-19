@@ -923,6 +923,12 @@
           );
         })(),
         React.createElement("span", { className: "we-qp__card-title" }, it.title),
+        // 下载量副行（与设置页工坊卡共用 workshopSubscribeCount 格式化规则，只画图标 + 数字）。
+        (() => {
+          const sub = workshopSubscribeCount(it.subscriptions);
+          if (!sub) return null;
+          return React.createElement("span", { className: "we-qp__card-sub" }, "⬇ ", sub);
+        })(),
         // 已下载的工坊条目：就地删除本地副本（up-dir-<itemId>）。这张卡是「插件自己的」，
         // 删完这句「已下载」会随库存刷新自动变回「下载」。
         downloaded && React.createElement("button", {

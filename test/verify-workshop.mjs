@@ -528,7 +528,11 @@ await checkAsync('登录态如实区分「已保存」与「已验证」：保�
     // 密码不落明文：Windows 上存 DPAPI 密文；加密不可用时直接丢弃（fail-closed）。
     assert.notEqual(raw.password, 'secret', '密码被明文写进了凭据文件');
     if (raw.passwordEnc) {
-      assert.equal(raw.passwordEnc.enc, 'dpapi');
+      // 加密后端是平台相关的（win32→dpapi / darwin→keychain / linux→keyring）：
+      // 不能硬编码 dpapi，否则在 macOS/Linux 上权限允许真实 Keychain 写入时会误红。
+      const expectedEnc = process.platform === 'win32' ? 'dpapi'
+        : process.platform === 'darwin' ? 'keychain' : 'keyring';
+      assert.equal(raw.passwordEnc.enc, expectedEnc, '加密后端不是当前平台的预期值');
       assert.equal(readCredentials().password, 'secret', '密文解不回明文');
     }
     assert.ok(raw.verifiedAt > 0);
@@ -537,6 +541,9 @@ await checkAsync('登录态如实区分「已保存」与「已验证」：保�
     assert.equal(s.token, true, '扫码凭据应标 token');
     assert.equal(s.password, undefined);
   } finally {
+    // 清理真实 Keychain 条目（macOS 上 writeCredentials 会真的写进系统 Keychain，
+    // 不清会让测试凭据残留在用户钥匙串里）。
+    try { clearCredentials(); } catch { /* ignore */ }
     if (prev === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prev;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
     if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;   // eslint-disable-line require-atomic-updates -- 串行排队的判据；env 无并发读写
   }
@@ -2111,6 +2118,8 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
     });
   } finally {
     process.off('unhandledRejection', onT2Unhandled);
+    // 清理真实 Keychain 条目（t2Env 里的 writeCredentials 会真的写进 macOS 系统 Keychain）。
+    try { clearCredentials(); } catch { /* ignore */ }
     if (prevT2Data === undefined) delete process.env.DSH_WE_DATA_DIR; else process.env.DSH_WE_DATA_DIR = prevT2Data;
     if (prevT2Local === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevT2Local;
   }
@@ -2134,10 +2143,27 @@ const _read = (rel) => _rf(_jn(_root, rel), 'utf8');
 check('src/picker/workshop-model.js：纯模型函数齐全、无 import', () => {
   const s = _read('src/picker/workshop-model.js');
   for (const fn of ['workshopParseTags', 'workshopGroupsFromSelection', 'workshopSerializeTags',
-    'workshopBuildQuery', 'workshopTypeLabel', 'workshopDedupeMerge']) {
+    'workshopBuildQuery', 'workshopTypeLabel', 'workshopDedupeMerge', 'workshopSubscribeCount']) {
     assert.ok(s.includes('function ' + fn), 'missing ' + fn);
   }
   assert.ok(!/^\s*import\s/m.test(s), '模型层不得 import');
+});
+check('workshopSubscribeCount：下载量纯数字千分位（缺失/非正不渲染）', () => {
+  const s = _read('src/picker/workshop-model.js');
+  // 用 new Function 取出纯函数实测行为（模型层是浏览器安全纯函数，无 import）。
+  const model = new Function('weT', s + '\nreturn { workshopSubscribeCount };')((k) => k);
+  const f = model.workshopSubscribeCount;
+  assert.equal(f(123), '123');
+  assert.equal(f(1234), '1,234');
+  assert.equal(f(9999), '9,999');
+  assert.equal(f(12345678), '12,345,678');
+  assert.equal(f(1250000000), '1,250,000,000');
+  assert.equal(f(123456.7), '123,457');
+  assert.equal(f(0), '');
+  assert.equal(f(null), '');
+  assert.equal(f(undefined), '');
+  assert.equal(f(NaN), '');
+  assert.equal(f(-5), '');
 });
 check('src/picker/workshop-tags.js：标签目录 / 排序 / 展示名函数齐全', () => {
   const s = _read('src/picker/workshop-tags.js');
@@ -2157,4 +2183,14 @@ check('src/picker/workshop-view.js：渲染器只读 ctx、无 import、无裸 s
   // 接缝：渲染器不写 selection（不能出现 `selection.xxx =`）
   assert.ok(!/\bselection\.[A-Za-z0-9_]+\s*=/.test(s), '渲染器不得直写 selection');
   assert.ok(!/\bemit\s*\(/.test(s), '渲染器不得调用 emit');
+  // 工坊结果卡：下载量副行（图标 + workshopSubscribeCount，缺数据不渲染）。
+  assert.ok(s.includes('we-picker__card-sub'), 'picker 工坊卡缺少下载量副行 class');
+  assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), 'picker 工坊卡没有接下载量数据');
+  assert.ok(s.includes('⬇'), 'picker 工坊卡下载量没有图标');
+});
+check('quick-panel 工坊卡：下载量副行与设置页共用格式化', () => {
+  const s = _read('src/ui/quick-panel.js');
+  assert.ok(s.includes('we-qp__card-sub'), '侧栏工坊卡缺少下载量副行 class');
+  assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), '侧栏工坊卡没有接下载量数据');
+  assert.ok(s.includes('⬇'), '侧栏工坊卡下载量没有图标');
 });
