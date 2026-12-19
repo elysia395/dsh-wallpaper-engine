@@ -177,6 +177,7 @@ export function runConversationCutoffChecks() {
         styleReads += 1;
         return { display: el._display, visibility: 'visible', ...(el._computed || {}) };
       },
+      settingsYieldActive: () => docRef.body.getAttribute('data-we-settings-yield') === '1',
       window: fakeWin,
       ResizeObserver: FakeResizeObserver,
       MutationObserver: FakeMutationObserver,
@@ -472,6 +473,25 @@ export function runConversationCutoffChecks() {
     '重新打开 chatBottomClip 必须恢复同一段元素级渐隐 mask');
   assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), maskBeforeClipOff,
     '重新打开 chatBottomClip 必须同时恢复 -webkit-mask-image');
+  // #585：设置窗打开时壁纸让路暂停，裁切运行时也必须完整卸载——不能继续挂观察者 / 排 rAF
+  // 修改宿主消息子树，否则模态窗的布局和动画会叠加在这套 DOM 写入之上。
+  body.setAttribute('data-we-settings-yield', '1');
+  syncWeConversationCutoffRuntime(true);
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '设置窗让路时必须卸载裁切并清掉 mask-image，避免在模态窗背后继续改宿主 DOM');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
+    '设置窗让路时必须同步清掉 -webkit-mask-image');
+  assert.equal(resizeCbs.length, 0, '设置窗让路时必须断开裁切运行时的 ResizeObserver');
+  assert.equal(mutationCbs.length, 0, '设置窗让路时必须断开裁切运行时的 MutationObserver');
+  const readsWhileYielded = rectReads;
+  for (let i = 0; i < 30; i++) syncWeConversationCutoffRuntime(true);
+  assert.equal(rectReads, readsWhileYielded, '设置窗让路期间重复 emit 不得重新挂载或读取布局');
+  body.removeAttribute('data-we-settings-yield');
+  syncWeConversationCutoffRuntime(true);
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), maskBeforeClipOff,
+    '设置窗关闭后必须重建裁切并恢复同一段渐隐 mask');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), maskBeforeClipOff,
+    '设置窗关闭后重建裁切必须同时恢复 -webkit-mask-image');
   disposeWeConversationCutoffRuntime();
   assert.equal(pStraddle.style.getPropertyValue('mask-image'), '', 'runtime 卸载必须清掉渐进裁切样式');
 

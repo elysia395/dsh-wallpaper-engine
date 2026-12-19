@@ -480,14 +480,16 @@ function applyGlassLayer() {
   // 只在「设置显式开启 + 非玻璃模式不算 + 画面真的在出帧」时挂门；每次 emit 与播放态
   // 对时（videoPlaying / sceneLiveActive / 用户暂停都是瞬态），注销由 disposeGlassLayer 摘除。
   // 设置窗让路（data-we-settings-yield）也要降霜：壁纸虽然被暂停了（sceneLiveActive 没了），
-  // 但全视口底板 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。让路态本身按
-  // 「性能优先」口径，所以它是第二个降霜条件（读 body 属性，跨 bundle 可读）。
-  // 只对内圆模式生效，且显式关闭 liveShellBlurYield 时不能借设置窗绕过（用户关掉它就是要
-  // 保留磨砂；同时 CSS 的遮罩/设置窗降霜也共用这把门）。开屏扣留与皮肤让路仍维持不接管。
+  // 但全屏遮罩/设置窗玻璃的 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。
+  // ⚠️ 它**不分内外圆**：外圆也有这两块 blur（用户实测 外圆+设置窗 同样 100%）——
+  // 前一版把这一支收窄到 innerCornersOn 之后外圆又 100% 了（2026-12-19 回归）。
+  // 显式关闭 liveShellBlurYield 时仍不得借设置窗绕过（用户关掉它就是要保留磨砂；
+  // 同时 CSS 的遮罩/设置窗降霜也共用 data-we-shell-blur-yield 门）。开屏扣留与皮肤让路仍不接管。
   const innerCornersOn = liveThemeMode === "glass" && selection.glassInnerCornersBeta === true;
-  const shellBlurYields = !nonGlassMode && !skinYield && !bootHold && innerCornersOn
-    && (weShellBlurYields(selection)
-      || (selection.liveShellBlurYield !== false && glassBodyAttrIs("data-we-settings-yield", "1")));
+  const settingsYieldBlur = liveThemeMode === "glass" && selection.liveShellBlurYield !== false
+    && glassBodyAttrIs("data-we-settings-yield", "1");
+  const shellBlurYields = !nonGlassMode && !skinYield && !bootHold
+    && ((innerCornersOn && weShellBlurYields(selection)) || settingsYieldBlur);
   if (shellBlurYields) {
     if (!glassBodyAttrIs("data-we-shell-blur-yield", "on")) {
       document.body.setAttribute("data-we-shell-blur-yield", "on");
