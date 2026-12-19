@@ -1308,6 +1308,22 @@ const CSS_GLASS = `
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="tr"] div:has(> [data-slot="sidebar"]) { border-top-right-radius: 0 !important; }
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="br"] div:has(> [data-slot="sidebar"]) { border-bottom-right-radius: 0 !important; }
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="bl"] div:has(> [data-slot="sidebar"]) { border-bottom-left-radius: 0 !important; }
+  /* 左栏圆角一开，紧挨着的中央列（宿主 centerCol）那条 border-left 0.5px 仍是整列高：
+     从窗口顶边直画到底边 ⇒ 圆角处有一截细线悬在侧栏之外（用户实测，边框 90% 时明显）。
+     圆角套在侧栏列上，所以把同一条发丝线改画成侧栏列自己的 inset 阴影：
+     inset -0.5px 0 0 0 与原来的 border 同宽、同色（alpha 仍由「边框」滑杆驱动），
+     而 inset 阴影会沿 border-radius 走弧线；四角开关写着直角时圆角为 0，线自然直着顶到边。
+     同时把中央列原来的 border-left 显式置 none，避免出现两条线。
+     ⚠️ 只在侧栏圆角属性在场时切换（该属性只在玻璃模式且内圆 Beta 关时写出）：
+        原生档（无属性）保持宿主 centerCol 线原样，逐字节不变。
+     ⚠️ 不改回 border-right：S2 判据要求左栏自己的 border-right 显式 none；
+        inset 阴影不画左/上/下三边，只沿右边缘（以及右上、右下圆角弧）走。 */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:has(> [data-slot="sidebar"]) {
+    box-shadow: inset -0.5px 0 0 0 rgba(180, 180, 180, var(--we-border-alpha, 0.35)) !important;
+  }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:has(> [data-slot="sidebar"]) + div {
+    border-left: none !important;
+  }
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-right-sidebar-radius] [data-sidebar-right-panel][data-sidebar-right-open] {
     border-radius: var(--we-right-sidebar-radius) !important;
   }
