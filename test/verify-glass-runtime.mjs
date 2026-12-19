@@ -127,8 +127,8 @@ const panelSrc = readFileSync(resolve(root, 'src/panel-tabs.js'), 'utf8');
 assert.ok(panelSrc.includes('onLiveShellBlurYield') && panelSrc.includes('sel.liveShellBlurYield !== false'),
   '方案 A：播放与节能页必须渲染内圆底板降霜开关（boolTrue 读法：sel.liveShellBlurYield !== false）');
 assert.match(panelSrc,
-  /typeof onLiveShellBlurYield === "function"\s*&& sel\.themeMode === "glass"\s*&& sel\.glassInnerCornersBeta === true\s*&& switchRow\(/,
-  '方案 A：降霜开关只在内圆模式展示（外圆/普通玻璃/浅深色模式不得出现无效开关）');
+  /typeof onLiveShellBlurYield === "function"\s*&& sel\.themeMode === "glass"\s*&& switchRow\(/,
+  '方案 A：降霜开关对全部玻璃模式展示（外圆打开设置窗也受性能模式影响，必须能关闭它）');
 
 // 设置页（DSH 设置 dialog）也要覆盖性能优化与内圆效果（2026-12-19 用户实测）。
 {
