@@ -1535,12 +1535,16 @@ const CSS_PRISMUX = `
     color: var(--we-pmx-ink);
     background: var(--we-pmx-surface-1);
   }
+  /* 二级菜单选中态 = **底部下划线**（用户口径 2026-12-19）：与一级菜单的胶囊高亮区分。
+     box-shadow inset 底部 2px 画线，不用 border-bottom —— 不改元素占位尺寸、不参与盒子模型；
+     transparent 时保持 0 视觉，避免每颗 tab 常驻一条线。hover 的浅背景在选中态下保留
+     （用户仍能从浅底 + 下划线感知可点），但不再有 pill 边框/阴影。 */
   .we-pmx-subtab.is-active {
-    background: var(--we-pmx-pill-bg);
-    border-color: var(--we-pmx-pill-border);
-    color: var(--we-pmx-pill-ink);
+    background: var(--we-pmx-surface-1);
+    border-color: transparent;
+    color: var(--we-accent, #4f8cff);
     font-weight: 650;
-    box-shadow: var(--we-pmx-pill-shadow);
+    box-shadow: inset 0 -2px 0 var(--we-accent, #4f8cff);
   }
   .we-pmx-subtab.is-locked,
   .we-pmx-subtab:disabled {
