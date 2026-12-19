@@ -710,12 +710,12 @@ const CSS_GLASS = `
      GoalBar 底走**全局**那对可读性变量（--we-readability-base / -floor + --we-surface-tint-*）：
      这一面在登记表里是内容块一类，而对话栏那对（--we-chat-*）专属气泡/输入卡 ——
      判据 verify-readability F2c 按消费点计数判用错。*/
-  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-goal-bar] {
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-glass-fallback]) [data-goal-bar] {
     --dsw-specific-menu: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
   }
-  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-goal-bar] {
+  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-glass-fallback]) [data-goal-bar] {
     --dsw-specific-menu: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
@@ -724,14 +724,14 @@ const CSS_GLASS = `
      （不需要 ::before 载体）。⚠️ 底走**全局**可读性变量（--we-readability-*，与 GoalBar
      同对）：verify-readability F2c 计数要求 chat 专属对（--we-chat-*）只由气泡 / 输入卡
      令牌消费 —— 按钮与 GoalBar 一样是"内容面"级别的宿主小件，用全局对不占 chat 名额。 */
-  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-glass-fallback]) [data-composer-card] [class*="_add"] {
     --dsw-specific-selector: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
     -webkit-backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
     backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
   }
-  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]) [data-composer-card] [class*="_add"] {
+  body[data-ds-dark-theme][data-we-glass-chat][data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-glass-fallback]) [data-composer-card] [class*="_add"] {
     --dsw-specific-selector: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) calc(var(--we-glass-alpha, 0.15) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
