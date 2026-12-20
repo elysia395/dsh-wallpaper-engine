@@ -368,6 +368,41 @@ function probeHarness(responses) {
     fsRingRe, '负对照：摘掉宿主全屏呈现态门控后，同一判据不得命中');
 }
 
+// dsh-better-sidebar 底部工作台（[data-dsh-bottom-panel]）并入内圆单层底部玻璃：
+// ① 挖孔收窄由 shell-cutout 的 measureWeStageBottomDock 按面板顶沿计算（见 verify-client 的
+//    行为判据）—— 主画窗列是 better-sidebar 中栏的外层，宿主推挤不会改变它的矩形；
+// ② 工作台外框 / pane / 标签条摘掉自身底色与分隔线（不再有第二块玻璃）；
+// ③ 负对照：缺内圆/单层外壳门控的选择器不得命中；旧版无这些属性 ⇒ 规则不匹配 = 正常回退。
+{
+  const panelRe = /body\[data-we-glass-page\]:not\(\[data-we-theme-mode="light"\]\):not\(\[data-we-theme-mode="dark"\]\)\[data-we-inner-corners-beta="on"\]\[data-we-shell-cutout="1"\] \[data-dsh-bottom-panel\]\s*\{([^}]+)\}/;
+  const panelRule = css.match(panelRe)?.[1] || '';
+  assert.ok(panelRule, '必须存在底部工作台外框的材质摘除规则（结构变了？）');
+  assert.match(panelRule, /(?:^|[;\s])background:\s*transparent\s*!important/, '底部工作台外框底色必须透明');
+  assert.match(panelRule, /border-top:\s*0\s*!important/, '底部工作台外框顶边线必须摘除');
+  assert.ok(!/--dsw-alias-/.test(panelRule) && !/backdrop-filter/.test(panelRule),
+    '只摘工作台自身材质（不重写宿主令牌、不新增滤镜）');
+  assert.doesNotMatch('body[data-we-glass-page] [data-dsh-bottom-panel] { background: transparent !important; border-top: 0 !important; }',
+    panelRe, '负对照：缺内圆/单层外壳门控的底部工作台规则不得命中');
+  const paneRule = css.match(/\[data-dsh-bottom-panel\] \[data-dsh-pane\][^{]*\{([^}]+)\}/)?.[1] || '';
+  assert.match(paneRule, /(?:^|[;\s])background:\s*transparent\s*!important/, '工作台 pane 底色必须透明');
+  const tabBarBodies = [...css.matchAll(/\[data-dsh-bottom-panel\] \[data-dsh-pane\] > div:has\(> \[role="tablist"\]\)\s*\{([^}]+)\}/g)].map((m) => m[1]);
+  assert.ok(tabBarBodies.some((b) => /border-bottom:\s*0\s*!important/.test(b)),
+    '工作台标签条底线必须摘除（不再切出一条独立玻璃带）');
+  // 主画窗列的构图边距（含 !important 的 margin 简写）不得指向 better-sidebar 推挤用的中栏列：
+  // 带 !important 的 margin 会压掉宿主 `#root [data-dsh-center-col]` 的 margin-bottom 推挤。
+  assert.ok(!/\[data-dsh-center-col\][^{]*\{[^}]*margin-bottom\s*:/s.test(css)
+    && !/\[data-we-stage-frame="1"\][^{]*\[data-dsh-center-col\][^{]*\{/.test(css),
+    'CSS 不得用 !important 改写 [data-dsh-center-col] 的 margin-bottom（宿主推挤必须保持原样）');
+  const cutoutSrc = readFileSync(resolve(root, 'src/ui/shell-cutout.js'), 'utf8');
+  assert.ok(cutoutSrc.includes('querySelector("[data-dsh-bottom-panel]")')
+    && cutoutSrc.includes('panelTrimPx') && cutoutSrc.includes('stageRect.bottom - pr.top'),
+    'shell-cutout 必须按 [data-dsh-bottom-panel] 面板顶沿计算挖孔收窄（否则透明后面板露出的仍是无玻璃壁纸）');
+  assert.ok(cutoutSrc.includes('transitionTargetHasAttr(target, "data-dsh-bottom-panel")')
+    && cutoutSrc.includes('transitionTargetHasAttr(target, "data-dsh-center-col")')
+    && cutoutSrc.includes('prop === "margin-bottom"'),
+    '过渡逐帧跟踪必须覆盖底部工作台的 transform 与中栏 margin-bottom（否则开合动画中玻璃滞后闪现）');
+}
+
 // 内圆 + 主题基底（data-we-theme-base）：设置对话框也要有和左侧栏一致的基底纹路
 // （左栏的纹路来自 [data-we-shell-backdrop="1"]::before 的 var(--we-base-overlay-bg)）。
 // 判据：设置 dialog 的 glass ::before 的 background-image 必须把 overlay-bg 叠在釉光之上（含暗档）。

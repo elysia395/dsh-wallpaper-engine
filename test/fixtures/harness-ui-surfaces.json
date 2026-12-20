@@ -202,6 +202,11 @@
         "why": "第三方插件 dsh-better-sidebar 的私有属性（DSH 产物里 0 命中）；侧栏美化的落点，随该插件漂移"
       },
       {
+        "match": "^data-dsh-(bottom-panel|pane|center-col)$",
+        "kind": "attribute",
+        "why": "第三方插件 dsh-better-sidebar 的私有属性（DSH 产物里 0 命中）：底部工作台面板 / 工作台 pane / 被它标记的中栏列；内圆底部连续玻璃的落点，随该插件漂移"
+      },
+      {
         "match": "^data-dsh-desktop-mode$",
         "kind": "attribute",
         "why": "桌面壳的 URL 查询参数（?dsh-desktop-mode=），由本插件 src/adapter.js 写到 body；不是 DSH 客户端产物里的接口"

@@ -302,4 +302,203 @@ export function runStageFrameChecks() {
   check(body.getAttribute('data-we-shell-cutout') === null && body.children.indexOf(backdrop) === -1,
     '执行型：dispose 后整族门控仍能正常退场');
 }
+
+// ── 内圆 + dsh-better-sidebar 底部工作台 [data-dsh-bottom-panel]：按面板顶沿收窄挖孔 ──────
+// 真实实测几何（DSH 0.3 桌面端 1707x1019 逻辑像素）：主画窗列是 better-sidebar 中栏的外层，
+// 面板打开时它的矩形不变（40..1019）；中栏被推到 40..799，底部面板占 799..1019。
+{
+  const cutoutSrc = readFileSync(new URL('../../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const makeRich = (opts = {}) => {
+    const attrs = new Map(Object.entries(opts.attrs || {}));
+    const props = new Map();
+    const node = {
+      nodeType: 1,
+      parentElement: null,
+      children: [],
+      _rect: opts.rect || { left: 0, top: 0, width: 0, height: 0 },
+      style: {
+        setProperty(k, v) { props.set(k, String(v)); },
+        removeProperty(k) { props.delete(k); },
+        getPropertyValue(k) { return props.get(k) || ''; },
+      },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      getBoundingClientRect() {
+        const r = node._rect;
+        return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height };
+      },
+      appendChild(child) { child.parentElement = node; node.children.push(child); return child; },
+      remove() {
+        const p = node.parentElement;
+        if (!p) return;
+        const at = p.children.indexOf(node);
+        if (at >= 0) p.children.splice(at, 1);
+        node.parentElement = null;
+      },
+      contains(target) { if (target === node) return true; return node.children.some((c) => c.contains(target)); },
+      matchesSingle(sel) {
+        const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+        if (!m) return false;
+        const val = attrs.get(m[1]);
+        return m[2] === undefined ? attrs.has(m[1]) : val === m[2];
+      },
+      closest(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        for (let cur = node; cur; cur = cur.parentElement) if (parts.some((p) => cur.matchesSingle && cur.matchesSingle(p))) return cur;
+        return null;
+      },
+      querySelectorAll(sel) {
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        const out = [];
+        const walk = (root) => {
+          for (const c of root.children) {
+            if (parts.some((p) => c.matchesSingle && c.matchesSingle(p))) out.push(c);
+            walk(c);
+          }
+        };
+        walk(node);
+        return out;
+      },
+      querySelector(sel) { const all = node.querySelectorAll(sel); return all.length ? all[0] : null; },
+    };
+    return node;
+  };
+
+  const STAGE_RECT = { left: 278, top: 40, width: 1421, height: 979 };
+  const PANEL_RECT = { left: 278, top: 799, width: 1421, height: 220 };
+  const build = (opts = {}) => {
+    const body = makeRich({ rect: { left: 0, top: 0, width: 1707, height: 1019 } });
+    if (opts.statusDock) body.setAttribute('data-we-beta-status-dock', 'on');
+    const titleAnchor = makeRich({ attrs: { 'data-we-titlebar-anchor': '1' }, rect: { left: 0, top: 0, width: 1707, height: 1019 } });
+    body.appendChild(titleAnchor);
+    const stage = makeRich({ rect: STAGE_RECT });
+    const flow = makeRich({ attrs: { 'data-chat-flow': '' }, rect: { left: 300, top: 100, width: 1300, height: 500 } });
+    stage.appendChild(flow);
+    const seat = makeRich({ attrs: { 'data-composer-seat': '' }, rect: { left: 278, top: 800, width: 1421, height: 219 } });
+    stage.appendChild(seat);
+    const card = makeRich({ attrs: { 'data-composer-card': '' }, rect: { left: 420, top: 820, width: 800, height: 120 } });
+    seat.appendChild(card);
+    let dock = null;
+    if (opts.dock) {
+      dock = makeRich({ attrs: { 'data-composer-dock': '' }, rect: { left: 420, top: 981, width: 800, height: 24 } });
+      seat.appendChild(dock);
+    }
+    if (opts.panel !== false) {
+      const panel = makeRich({ attrs: { 'data-dsh-bottom-panel': '', 'data-dsh-pane': '' }, rect: opts.panelRect || PANEL_RECT });
+      body.appendChild(panel);
+    }
+    if (opts.centerCol) {
+      const center = makeRich({ attrs: { 'data-dsh-center-col': '' }, rect: { left: 278, top: 40, width: 1421, height: 759 } });
+      body.appendChild(center);
+    }
+    body.appendChild(stage);
+    return { body, stage, seat, card, dock };
+  };
+
+  const install = (d, opts = {}) => {
+    const fakeWin = { innerWidth: 1707, innerHeight: 1019, addEventListener() {}, removeEventListener() {} };
+    const fakeDoc = {
+      body: d.body, documentElement: d.body, defaultView: fakeWin,
+      createElement: () => makeRich(),
+      createElementNS: () => makeRich(),
+      querySelector: (s) => d.body.querySelector(s),
+      querySelectorAll: (s) => d.body.querySelectorAll(s),
+    };
+    const runtime = new Function('__scope',
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
+      '\nreturn { installWeShellCutout }; }')({
+      getComputedStyle: (el) => ({
+        display: 'flex',
+        visibility: (opts.hiddenPanel && el && typeof el.getAttribute === 'function' && el.getAttribute('data-dsh-bottom-panel') !== null) ? 'hidden' : 'visible',
+        position: 'static', pointerEvents: 'auto', getPropertyValue: () => '',
+      }),
+      ResizeObserver: undefined, MutationObserver: undefined,
+      requestAnimationFrame: undefined, cancelAnimationFrame: undefined,
+      setTimeout: () => 0, clearTimeout: () => {},
+    });
+    const handle = runtime.installWeShellCutout(fakeDoc);
+    const svg = d.body.children.find((c) => c.getAttribute('data-we-shell-cutout-svg') === '1');
+    const mask = svg && svg.children[0] && svg.children[0].children[0];
+    const hole = mask && mask.children[1];
+    return { handle, hole, trim: d.stage.style.getPropertyValue('--we-stage-bottom-dock') };
+  };
+
+  // 1) 面板打开（rect 799..1019）+ 状态条归并关闭（默认配置）⇒ trim=220、挖孔扣掉 220
+  {
+    const d = build({ centerCol: true });
+    const r = install(d);
+    check(r.trim === '220px', '底部工作台打开时必须按面板顶沿收窄挖孔（--we-stage-bottom-dock=220px）');
+    check(Boolean(r.hole) && r.hole.getAttribute('height') === '758',
+      '执行型：挖孔高度必须扣掉工作台高度（979-220=759 再上下各内缩 0.5 ⇒ 758）');
+    check(d.stage.getAttribute('data-we-has-bottom-dock') === null,
+      '仅工作台打开（状态条归并关）时不得写 data-we-has-bottom-dock（那是状态行紧凑排版的标记）');
+    r.handle.dispose();
+    check(d.stage.style.getPropertyValue('--we-stage-bottom-dock') === '',
+      'dispose 后 --we-stage-bottom-dock 必须清理');
+  }
+  // 2) 面板收起（translateY(102%)：rect 1024..1244，在 stage 底沿之外）⇒ 不收窄（旧行为）
+  {
+    const d = build({ panelRect: { left: 278, top: 1024, width: 1421, height: 220 } });
+    const r = install(d);
+    check(r.trim === '' && r.hole && r.hole.getAttribute('height') === '978',
+      '面板收起（矩形滑到 stage 底沿之外）时必须保持原挖孔（trim 不写、洞高 978）');
+    r.handle.dispose();
+  }
+  // 2b) 滑入/滑出动画中途：面板底沿仍在视口之下（rect.bottom > stage.bottom），但顶沿已进入画窗
+  //     ⇒ 必须立刻跟随顶沿收窄（只认顶沿；底沿在动画期超出视口是正常形态，不能拿来否决，
+  //     否则整段动画都不收窄、结束时一次性跳到位 = 玻璃滞后闪现）。
+  {
+    const d = build({ panelRect: { left: 278, top: 900, width: 1421, height: 252 } });
+    const r = install(d);
+    check(r.trim === '119px' && r.hole && r.hole.getAttribute('height') === '859',
+      '滑入动画中途（顶沿 900、底沿超出视口 1152）必须立刻按顶沿收窄（trim = 1019-900 = 119px / 洞高 859）');
+    r.handle.dispose();
+  }
+  // 3) 面板 visibility:hidden（右栏全屏时 better-sidebar 的收起形态）⇒ 不收窄
+  {
+    const d = build({});
+    const r = install(d, { hiddenPanel: true });
+    check(r.trim === '' && r.hole && r.hole.getAttribute('height') === '978',
+      '面板 visibility:hidden 时必须保持原挖孔（不收窄）');
+    r.handle.dispose();
+  }
+  // 4) 旧版 DSH / 没装 better-sidebar：没有 [data-dsh-bottom-panel] ⇒ 状态条归并关闭时保持原挖孔；
+  //    开启时走旧的状态行 trim（981-1=980 → 1019-980=39；979-39=940 → 洞高 939）
+  {
+    const dOff = build({ panel: false });
+    const rOff = install(dOff);
+    check(rOff.trim === '' && rOff.hole && rOff.hole.getAttribute('height') === '978',
+      '旧版无底部工作台元素时必须正常回退（状态条归并关 ⇒ 保持原挖孔）');
+    rOff.handle.dispose();
+    const dOn = build({ panel: false, dock: true, statusDock: true });
+    const rOn = install(dOn);
+    check(rOn.trim === '39px' && rOn.hole && rOn.hole.getAttribute('height') === '939'
+      && dOn.dock.getAttribute('data-we-beta-status-dock-bar') === '1'
+      && dOn.stage.getAttribute('data-we-has-bottom-dock') === '1',
+      '旧版无底部工作台元素 + 状态条归并开 ⇒ 必须沿用旧的状态行 trim（39px / 洞高 939）');
+    rOn.handle.dispose();
+    // 5) 两者同时在场（状态条归并开 + 面板开）⇒ 取较大值（面板顶沿在状态行上方）
+    const dBoth = build({ dock: true, statusDock: true });
+    const rBoth = install(dBoth);
+    check(rBoth.trim === '220px' && rBoth.hole && rBoth.hole.getAttribute('height') === '758'
+      && dBoth.stage.getAttribute('data-we-has-bottom-dock') === '1'
+      && dBoth.dock.getAttribute('data-we-beta-status-dock-bar') === '1',
+      '面板 + 状态行同时在场时必须取整条底部栈的顶沿（max(220, 39)=220 / 洞高 758）');
+    rBoth.handle.dispose();
+  }
+  // 6) 工作台拖到很高 ⇒ 仍可收窄（剩余画窗 460px），但剩余画窗不足 180px 时拒绝
+  {
+    const dTall = build({ panelRect: { left: 278, top: 500, width: 1421, height: 519 } });
+    const rTall = install(dTall);
+    check(rTall.trim === '519px' && rTall.hole && rTall.hole.getAttribute('height') === '459',
+      '工作台拖高（剩余画窗 460px）时仍须按面板顶沿收窄（trim 519px / 洞高 459）');
+    rTall.handle.dispose();
+    const dTooHigh = build({ panelRect: { left: 278, top: 210, width: 1421, height: 809 } });
+    const rTooHigh = install(dTooHigh);
+    check(rTooHigh.trim === '' && rTooHigh.hole && rTooHigh.hole.getAttribute('height') === '978',
+      '面板顶沿过高（剩余画窗 < 180px）时必须拒绝收窄（保持原挖孔）');
+    rTooHigh.handle.dispose();
+  }
+}
 }
