@@ -203,8 +203,9 @@ function apply(ctx) {
       const pollIdle = async () => {
         if (disposed || idleSupported === false) return;
         if (typeof document !== "undefined" && document.hidden === true) return;
+        const seq = idleAwaySeq;
         const r = await apiFetch("/idle");
-        if (disposed || !r || !r.ok || !r.data || typeof r.data !== "object") return;
+        if (disposed || seq !== idleAwaySeq || !r || !r.ok || !r.data || typeof r.data !== "object") return;
         idleSupported = r.data.supported === true;
         if (!idleSupported) return;
         const offSec = Number(r.data.offSec);
@@ -227,6 +228,13 @@ function apply(ctx) {
       let idleWakeAt = 0;
       const onIdleWake = () => {
         if (disposed || !idleAwayActive) return;
+        // 有输入/聚焦 = 人已经回来：先同步清掉空闲暂停并作废在途旧响应，别等 /idle 回包；
+        // 否则回包前的这次点击仍会按「人离开」处理，或把播放意图翻成用户暂停（#599）。
+        if (typeof clearIdleAwayNow === "function" && clearIdleAwayNow()) {
+          if (typeof markIdleWakeGesture === "function") markIdleWakeGesture();
+          try { liveLog("play-state", liveStateBrief("idle-back")); } catch { /* ignore */ }
+          emit();
+        }
         const now = Date.now();
         if (now - idleWakeAt < 1000) return;
         idleWakeAt = now;
