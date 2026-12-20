@@ -356,6 +356,16 @@ function probeHarness(responses) {
   )?.[1] || '';
   assert.ok(!/overflow\s*:\s*hidden/.test(pxRule) && !/border-radius\s*:/.test(pxRule),
     'prismux.js 源码的内圆 stage-frame 规则不得带 overflow:hidden / border-radius（源码也别带回来）');
+
+  // 内圆 + 右侧栏全屏：shell-cutout 全屏时不再挖主画窗洞，画窗内框环也必须一并退场，
+  // 否则整页同一块玻璃里会透出被右栏盖住的旧圆角框。门控必须认宿主 frame 呈现态。
+  const fsRingRe = /body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\] \[data-rightbar-fullscreen\] \[data-we-stage-frame="1"\]::after\s*\{([^}]+)\}/;
+  const fsRingRule = css.match(fsRingRe)?.[1] || '';
+  assert.match(fsRingRule, /content:\s*none\s*!important/,
+    '内圆 + 右栏全屏时必须隐藏主画窗内框环（整页单一玻璃，不再有旧圆角线）');
+  assert.ok(!/content:\s*""/.test(fsRingRule), '全屏覆盖规则不得再把 ::after 画回来');
+  assert.doesNotMatch(css.replace(/\[data-rightbar-fullscreen\]/g, ''),
+    fsRingRe, '负对照：摘掉宿主全屏呈现态门控后，同一判据不得命中');
 }
 
 // 内圆 + 主题基底（data-we-theme-base）：设置对话框也要有和左侧栏一致的基底纹路

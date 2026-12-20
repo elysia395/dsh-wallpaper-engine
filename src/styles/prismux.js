@@ -1036,6 +1036,11 @@ const CSS_PRISMUX = `
     border-radius: var(--we-inner-stage-radius, 14px);
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
   }
+  /* 内圆 + 右侧栏全屏：全视口外框底板已停止为主画窗挖洞（全页同一块玻璃），
+     被全屏右栏盖住的主画窗内框环也必须退场，避免透明右栏里透出一圈旧圆角线。 */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-rightbar-fullscreen] [data-we-stage-frame="1"]::after {
+    content: none !important;
+  }
   /* 内圆主题覆盖已认领的设置对话框（用户实测：打开设置页后内圆效果没了）：给 dialog 本体也套上
      画窗的圆角（--we-inner-stage-radius）+ 1px 内框环（与 stage-frame::after 同款）。
      dialog 的圆角原本 28px ⇒ 收到 14px；::after 空闲（实测 content=none）用作 ring。

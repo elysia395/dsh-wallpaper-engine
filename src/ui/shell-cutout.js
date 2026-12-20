@@ -8,7 +8,8 @@
  *   3) 顶栏 + 左栏 + 右外框/跟随右栏 + 底边框 + 4 个凹角共享同一块 `backdrop-filter` 模糊核与
  *      釉层，彻底消除多面拼接造成的拐角色差与 0.5px 亚像素亮缝；
  *   4) 当右侧栏处于独立全透或独立自定义玻璃态时，SVG `<mask>` 同步为右侧栏挖出矩形洞，避免
- *      双层模糊叠加；
+ *      双层模糊叠加；但右侧栏全屏覆盖主工作区时，不再挖主画窗洞（也不挖右栏洞），让左侧栏与
+ *      全屏右侧栏共用同一整块连续玻璃；
  *   5) 经 ResizeObserver + MutationObserver + CSS transition 60fps rAF 追踪，侧栏展开/折叠/
  *      拖拽与窗口缩放时挖孔零撕裂紧跟；
  *   6) Beta 底栏状态条模式（`data-we-beta-status-dock="on"`）下，按宿主语义锚点
@@ -74,24 +75,27 @@ function computeWeShellCutoutGeometry(input) {
     ? Math.max(0, input.stageRadiusPx) : WE_SHELL_CUTOUT_RADIUS_PX;
   const rawInset = typeof input.insetPx === "number" && Number.isFinite(input.insetPx)
     ? Math.max(0, input.insetPx) : WE_SHELL_CUTOUT_INSET_PX;
+  const rightSidebarFullscreen = input.rightSidebarFullscreen === true;
 
   const stageHoles = [];
-  const stageRects = Array.isArray(input.stageRects) ? input.stageRects : [];
-  for (let i = 0; i < stageRects.length; i++) {
-    const rect = stageRects[i];
-    if (!weCutoutRectVisible(rect, vw, vh)) continue;
-    const inset = Math.min(rawInset, rect.width / 2, rect.height / 2);
-    const x = weCutoutRound2(rect.x + inset);
-    const y = weCutoutRound2(rect.y + inset);
-    const width = weCutoutRound2(Math.max(0, rect.width - inset * 2));
-    const height = weCutoutRound2(Math.max(0, rect.height - inset * 2));
-    if (width <= 0 || height <= 0) continue;
-    const adjR = rawRadius > 0 ? Math.max(0, rawRadius - inset) : 0;
-    const r = weCutoutRound2(Math.max(0, Math.min(adjR, width / 2, height / 2)));
-    stageHoles.push({ x, y, width, height, rx: r, ry: r });
+  if (!rightSidebarFullscreen) {
+    const stageRects = Array.isArray(input.stageRects) ? input.stageRects : [];
+    for (let i = 0; i < stageRects.length; i++) {
+      const rect = stageRects[i];
+      if (!weCutoutRectVisible(rect, vw, vh)) continue;
+      const inset = Math.min(rawInset, rect.width / 2, rect.height / 2);
+      const x = weCutoutRound2(rect.x + inset);
+      const y = weCutoutRound2(rect.y + inset);
+      const width = weCutoutRound2(Math.max(0, rect.width - inset * 2));
+      const height = weCutoutRound2(Math.max(0, rect.height - inset * 2));
+      if (width <= 0 || height <= 0) continue;
+      const adjR = rawRadius > 0 ? Math.max(0, rawRadius - inset) : 0;
+      const r = weCutoutRound2(Math.max(0, Math.min(adjR, width / 2, height / 2)));
+      stageHoles.push({ x, y, width, height, rx: r, ry: r });
+    }
   }
 
-  if (stageHoles.length === 0) {
+  if (!rightSidebarFullscreen && stageHoles.length === 0) {
     return {
       active: false,
       viewportWidth: vw,
@@ -103,7 +107,7 @@ function computeWeShellCutoutGeometry(input) {
   }
 
   const rightSidebarHoles = [];
-  if (input.rightSidebarSeparate && Array.isArray(input.rightSidebarRects)) {
+  if (!rightSidebarFullscreen && input.rightSidebarSeparate && Array.isArray(input.rightSidebarRects)) {
     for (let i = 0; i < input.rightSidebarRects.length; i++) {
       const rect = input.rightSidebarRects[i];
       if (!weCutoutRectVisible(rect, vw, vh)) continue;
@@ -124,7 +128,7 @@ function computeWeShellCutoutGeometry(input) {
     viewportHeight: vh,
     stageHoles,
     rightSidebarHoles,
-    signature: "active:" + vw + "x" + vh + "|s:" + stageSig + "|r:" + rightSig,
+    signature: (rightSidebarFullscreen ? "fullscreen:" : "active:") + vw + "x" + vh + "|s:" + stageSig + "|r:" + rightSig,
   };
 }
 
@@ -277,6 +281,15 @@ function syncWeStageFrameAttr(doc, active) {
 function isWeRightSidebarSeparate() {
   // Beta 单层挖孔模式下右侧栏始终统一并入单层外框，不单独拆分（侧栏独立参数保留但 Beta 下不生效）。
   return false;
+}
+
+/**
+ * 右栏全屏是当前会话的呈现态，认宿主 AppFrame 上唯一的 data-rightbar-fullscreen。
+ * 不能按 per-session 面板的 data-sidebar-right-panel / data-sidebar-right-open 猜：宿主会保留非当前会话的旧面板，
+ * 其 open 属性仍可能残留（#459 的 :has 全域误判根因）。
+ */
+function isWeRightSidebarFullscreen(doc) {
+  return !!(doc && typeof doc.querySelector === "function" && doc.querySelector("[data-rightbar-fullscreen]"));
 }
 
 function installWeShellCutout(doc) {
@@ -599,6 +612,7 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
       stageRects,
       stageRadiusPx: radiusPx,
       insetPx: WE_SHELL_CUTOUT_INSET_PX,
+      rightSidebarFullscreen: isWeRightSidebarFullscreen(targetDoc),
       rightSidebarSeparate: isWeRightSidebarSeparate(),
       rightSidebarRects,
     });
@@ -716,7 +730,7 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page", "data-we-theme-mode", "data-we-inner-corners-beta", "data-we-beta-status-dock"],
+        attributeFilter: ["data-rightbar-fullscreen", "data-sidebar-right-panel", "data-sidebar-right-open", "data-sidebar-collapsed", "data-we-titlebar-anchor", "data-ds-dark-theme", "data-we-glass-page", "data-we-theme-mode", "data-we-inner-corners-beta", "data-we-beta-status-dock"],
       });
     } catch { /* ignore */ }
   }

@@ -55,7 +55,7 @@ export function runStageFrameChecks() {
       set: () => true,
     });
     return new Function('__scope',
-      'with (__scope) { ' + stripExportBlocks(cutoutSrc) + '\nreturn { findWeStageFrameElement }; }')(scope);
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc) + '\nreturn { findWeStageFrameElement, computeWeShellCutoutGeometry, isWeRightSidebarFullscreen }; }')(scope);
   };
 
   const { findWeStageFrameElement } = loadCutout((el) => ({ display: el._display, visibility: 'visible' }));
@@ -172,5 +172,75 @@ export function runStageFrameChecks() {
     check(noFallback.findWeStageFrameElement(plainPageDoc) === null,
       '负对照：没有 fallback（修复前）这些页面返回 null ⇒ 内圆失效（判据有牙）');
   }
+}
+
+// ── 内圆 + 右侧栏全屏：全页一整块玻璃，不再为主画窗挖洞 ─────────────────────
+{
+  const cutoutSrc = readFileSync(new URL('../../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const scope = new Proxy({}, {
+    has: (t, k) => (k in t) || !(k in globalThis),
+    get: (t, k) => (k in t ? t[k] : () => undefined),
+    set: () => true,
+  });
+  const helpers = new Function('__scope',
+    'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
+    '\nreturn { computeWeShellCutoutGeometry, isWeRightSidebarFullscreen }; }')(scope);
+  const stageRect = { x: 260, y: 40, width: 960, height: 760 };
+  const viewport = { viewportWidth: 1280, viewportHeight: 800, stageRects: [stageRect] };
+  const normal = helpers.computeWeShellCutoutGeometry({ ...viewport, rightSidebarFullscreen: false });
+  check(normal.active === true && normal.stageHoles.length === 1 && normal.stageHoles[0].width === 959,
+    '正常内圆：主画窗仍挖一个 0.5px 内缩的圆角洞');
+  const fullscreen = helpers.computeWeShellCutoutGeometry({ ...viewport, rightSidebarFullscreen: true });
+  check(fullscreen.active === true && fullscreen.stageHoles.length === 0 && fullscreen.rightSidebarHoles.length === 0,
+    '内圆 + 右栏全屏：仍保持单层外框 active，但主画窗/右栏都不挖洞（整页同一块玻璃）');
+  check(fullscreen.signature.startsWith('fullscreen:') && fullscreen.signature !== normal.signature,
+    '全屏态必须使用独立签名，进入/退出全屏会重算 mask');
+  const fullscreenWithSeparate = helpers.computeWeShellCutoutGeometry({
+    ...viewport, rightSidebarFullscreen: true, rightSidebarSeparate: true,
+    rightSidebarRects: [{ x: 900, y: 0, width: 380, height: 800 }],
+  });
+  check(fullscreenWithSeparate.stageHoles.length === 0 && fullscreenWithSeparate.rightSidebarHoles.length === 0,
+    '全屏态即使传入旧独立右栏矩形，也不得挖出任何洞（外框玻璃统一承接）');
+  const noStage = helpers.computeWeShellCutoutGeometry({ ...viewport, stageRects: [], rightSidebarFullscreen: false });
+  check(noStage.active === false,
+    '负对照：未全屏且没有可见主画窗时仍须 active=false（判据不是恒真）');
+
+  const makeNode = (attrs = {}, children = []) => ({
+    nodeType: 1, children,
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+    matchesSingle(sel) {
+      const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+      if (!m) return false;
+      return m[2] === undefined ? Object.prototype.hasOwnProperty.call(attrs, m[1]) : attrs[m[1]] === m[2];
+    },
+    querySelector(sel) {
+      const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+      const queue = [...children];
+      while (queue.length) {
+        const cur = queue.shift();
+        if (parts.some((p) => cur.matchesSingle(p))) return cur;
+        queue.push(...cur.children);
+      }
+      return null;
+    },
+  });
+  const stalePanelDoc = {
+    querySelector(sel) {
+      const stale = makeNode({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'on' });
+      if (sel.includes('data-rightbar-fullscreen')) return null;
+      if (sel.includes('data-sidebar-right-panel') || sel.includes('data-sidebar-right-open')) return stale;
+      return null;
+    },
+  };
+  check(helpers.isWeRightSidebarFullscreen(stalePanelDoc) === false,
+    '全屏判据不能认非当前会话残留的 per-session fullscreen/open 面板');
+  const liveFrameDoc = {
+    querySelector: (sel) => (sel.includes('data-rightbar-fullscreen') ? makeNode({ 'data-rightbar-fullscreen': '' }) : null),
+  };
+  check(helpers.isWeRightSidebarFullscreen(liveFrameDoc) === true,
+    '全屏判据必须认宿主 AppFrame 的 data-rightbar-fullscreen 呈现态');
+  check(/rightSidebarFullscreen:\s*isWeRightSidebarFullscreen\(targetDoc\)/.test(cutoutSrc)
+    && /attributeFilter:\s*\[[^\]]*"data-rightbar-fullscreen"/.test(cutoutSrc),
+    '运行时必须把全屏呈现态传入几何求解器，并监听该属性变化');
 }
 }
