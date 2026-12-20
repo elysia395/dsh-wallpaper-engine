@@ -3840,6 +3840,14 @@ const CSS_PRISMUX = `
     background: transparent !important;
     box-shadow: none !important;
   }
+  /* 暂停条件折叠：总开关与「暂停条件」之间不画分割线（默认 adv-fold 的顶部边框在这里摘掉）；
+     暂停组与其它条件（降模糊等）的分隔由折叠之后的 .we-picker__subdivider 承担。 */
+  .we-qp .we-picker__adv-fold.we-picker__adv-fold--no-topline,
+  .we-picker .we-picker__adv-fold.we-picker__adv-fold--no-topline {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0 !important;
+  }
   .we-qp .we-picker__adv-fold > summary,
   .we-picker .we-picker__adv-fold > summary {
     min-height: 24px;
@@ -3913,7 +3921,7 @@ const CSS_PRISMUX = `
     position: relative;
   }
   [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
-    content: var(--we-theme-takeover-hint, "Theme is managed by DSH Wallpaper Engine - don't change it here");
+    content: var(--we-theme-takeover-hint, "Managed by DSH Wallpaper Engine");
     position: absolute;
     top: 16px;
     right: 0;
@@ -3922,6 +3930,11 @@ const CSS_PRISMUX = `
     font-size: 12px;
     line-height: 22px;
     text-align: right;
+    /* 提示是一行短句：禁止换行，避免末尾单字「改」被挤到第二行压住下方分隔线；
+       极端窄面板下按 max-width 省略，而不是折行或压到左侧标题上。 */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     pointer-events: none;
   }
   [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div:has(> button[aria-pressed]) {

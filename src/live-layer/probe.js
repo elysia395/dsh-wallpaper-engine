@@ -69,9 +69,11 @@ function liveSoftRenderProbeNow() {
   } catch { liveSoftRenderProbe = false; }
   return liveSoftRenderProbe;
 }
-// 本拍该不该把实时渲染钉在暂停：探测到软渲染 + 用户没关兜底开关。
+// 本拍该不该把实时渲染钉在暂停：探测到软渲染 + 自动暂停总开关开着 + 用户没关兜底开关。
 function liveSoftRenderPauseOn() {
-  return liveSoftRenderProbe === true && Boolean(selection) && selection.sceneSoftRenderPause !== false;
+  return liveSoftRenderProbe === true && Boolean(selection)
+    && selection.autoPauseEnabled !== false
+    && selection.sceneSoftRenderPause !== false;
 }
 function liveStats(frame) {
   try {

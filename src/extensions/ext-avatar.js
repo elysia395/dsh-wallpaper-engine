@@ -267,9 +267,9 @@ function renderAvatarIsland(ctx) {
   const on = sel.avatarEnabled === true;
   return React.createElement(React.Fragment, null,
     switchRow(weT("启用自定义会话头像"), on, onAvatarEnabled,
-      { key: "avatar-on", hint: weT("给会话双方配上头像，消息像好友聊天一样左右分列") }),
+      { key: "avatar-on", hint: weT("给会话双方各配一张头像，消息像好友聊天一样") }),
     React.createElement("span", { className: "we-picker__hint", key: "avatar-what" },
-      weT("开启后：你的消息靠右侧、带你的头像；助手的消息靠左侧、带助手的头像。图片只保存在本机（导入时会缩到 1024px 以内）；JPG / PNG / WebP 直接导入，SVG / GIF / BMP / AVIF 会在导入时转成位图。超过 1024×1024 或 4 MB 的图会被拦下，可选择自动压缩后导入。没导入就用内置的默认头像。关掉这个开关，会话立刻恢复原样。")),
+      weT("图片导入时会缩到 1024px 以内；JPG / PNG / WebP 直接导入，SVG / GIF / BMP / AVIF 会在导入时转成位图。超过 1024×1024 或 4 MB 的图会被拦下，可选择自动压缩后导入。")),
     on && AVATAR_SIDE_ROWS.map((side) => avatarSideRow(side, sel, {
       onPick: onAvatarPick,
       onClear: onAvatarClear,
@@ -303,7 +303,6 @@ const AVATAR_EXTENSION_MODULE = {
   // 这一侧只报"我是哪一组" —— 键表不在渲染器里手抄第二份。
   resetGroup: 'avatar',
   get title() { return weT("自定义会话头像"); },
-  get desc() { return weT("给会话双方各配一张头像，消息像好友聊天一样左右分列（默认关）"); },
   render: renderAvatarIsland,
 };
 

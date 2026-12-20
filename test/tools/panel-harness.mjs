@@ -963,7 +963,7 @@ export async function runPanelHarness(c) {
     check('ext-fx.js 可单独 import · 注册表项形状 · 关着只画总开关、开着才画 12 参数',
       Boolean(mod) && mod.id === 'fx' && mod.render === extFxMod.renderFxIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('点击效果与拖尾效果')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 混合档位直接读 lib/settings-schema.js 的常量（唯一真源）⇒ 本文件里不许再有第二份声明。
       && fxSrc.includes('FX_BLEND_VALUES') && !fxSrc.includes('const FX_BLEND_VALUES')
       && off.join('|') === wantOff.join('|') && on.join('|') === wantOn.join('|'),
@@ -1940,11 +1940,11 @@ export async function runPanelHarness(c) {
     // 「插件前端」那一张卡永远有自己的开关（用户诉求 m03549），但它的**行**再多等两个条件：
     // 那个开关开着 + 运行期真的认到了别的插件的槽位（认到几个画几行）。原生前端那五行同理，
     // 等的是「界面元素跟随」——两张卡、两个开关，互不依赖（下面 `onPlugin` 那一腿就是反向）。
-    const PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '插件前端跟随', '缓动平滑'];
+    const PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '第三方插件前端跟随', '缓动平滑'];
     const UI_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随',
-      '会话文本区距离', '输入卡片距离', '侧栏距离', '用户气泡距离', '插件前端跟随', '缓动平滑'];
+      '会话文本区距离', '输入卡片距离', '侧栏距离', '用户气泡距离', '第三方插件前端跟随', '缓动平滑'];
     // 只开插件那一块（界面跟随关着）时该长出来的：三类开关都在，插件行也在，而**四个区域距离一个都没有**。
-    const PLUGIN_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '插件前端跟随'];
+    const PLUGIN_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '第三方插件前端跟随'];
     const SLOT_A = 'dshmarket.panel';
     const SLOT_B = '@linxin666/dsh-client-ui-task-board';
     const off = labelSeq(extParallaxMod.renderParallaxIsland(ctxOf(schemaMod.DEFAULTS)));
@@ -1979,7 +1979,7 @@ export async function runPanelHarness(c) {
     check('ext-parallax.js 可单独 import · 注册表项形状 · 关着只画总开关、开了才画参数（原生前端那五行等「界面元素跟随」、插件前端那几行等它自己的开关 + 运行期名单）',
       Boolean(mod) && mod.id === 'parallax' && mod.render === extParallaxMod.renderParallaxIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('3D 效果')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 模块自己不许写设置 / 发通知 / 持有状态：动作一律经 ctx 里的具名处理器。
       && !extParSrc.includes('setSetting') && !extParSrc.includes('emit(')
       && !extParSrc.includes('commitLiveSetting')
@@ -2309,7 +2309,7 @@ export async function runPanelHarness(c) {
     check('ext-avatar.js 可单独 import · 注册表项形状 · 关着只画总开关、开着才画两方各行与两个滑块',
       Boolean(mod) && mod.id === 'avatar' && mod.render === extAvatarMod.renderAvatarIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('自定义会话头像')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 模块自己不许写设置 / 发通知 / 持有状态：动作一律经 ctx 里的具名处理器
       //（文件选择器那种一次性 DOM 副作用也不许在这里造 —— 归 client.js 的 onAvatarPick）。
       && !extAvSrc.includes('setSetting') && !extAvSrc.includes('emit(')
@@ -3414,22 +3414,22 @@ export async function runPanelHarness(c) {
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '实时壁纸播放时停用右栏模糊', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停'] },
     { fn: 'renderEffectsTab', label: '（画面 · 设置页 · 内圆模式：展示底板降霜开关）', surface: 'settings',
       selOver: { glassInnerCornersBeta: true }, want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '帧率上限', '实时壁纸播放时停用右栏模糊', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停', '单文件上限'] },
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '帧率上限', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停', '单文件上限'] },
     { fn: 'renderEffectsTab', label: '（画面 · 侧栏档 · 内圆模式：展示底板降霜开关）', surface: 'sidebar',
       selOver: { glassInnerCornersBeta: true }, want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '实时壁纸播放时停用右栏模糊', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停'] },
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停'] },
     { fn: 'renderEffectsTab', label: '（画面 · 尚未启用壁纸：空态仍可调单文件上限）', surface: 'settings',
       selOver: { id: '' }, want: ['实时渲染'], wantLabels: ['单文件上限'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸：实时渲染组出现）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '软件渲染时暂停实时渲染', '单文件上限', '出图来源', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '单文件上限', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 网页壁纸：实时渲染组出现）', surface: 'settings',
       selOver: { type: 'web', webLive: true, webLiveSrc: '/x' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '网页实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '软件渲染时暂停实时渲染', '单文件上限', '出图来源', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '单文件上限', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 网页壁纸 + 自定义画面但没有实时帧：#429 出图来源不能被 liveFrame 挡住）', surface: 'settings',
       selOver: { type: 'web', webLive: false, id: 'w1', liveFrame: null, customFrames: { w1: true }, frameVariants: { w1: 0 } },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
@@ -3439,18 +3439,18 @@ export async function runPanelHarness(c) {
       selOver: { type: 'web', webLive: true, webLiveSrc: '/x', liveFrame: '/live-frame/tok' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '网页实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '软件渲染时暂停实时渲染', '单文件上限', '出图来源', '实时帧', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '单文件上限', '出图来源', '实时帧', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸 + 本壁纸已固定实时帧）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', id: 'w1' },
       globals: { gpuFrameUi: { wid: 'w1', pinned: true, w: 1920, h: 1080, busy: false, recapturing: false, error: '' } },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '软件渲染时暂停实时渲染', '单文件上限', '出图来源', '实时帧', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', '单文件上限', '出图来源', '实时帧', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸 · 原始画质：DPR 上限行出现）', surface: 'settings',
       selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', sceneRenderQuality: 'native' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
-        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '渲染 DPR 上限', '抗锯齿', '软件渲染时暂停实时渲染', '单文件上限', '出图来源', '自定义画面'] },
+        '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '渲染 DPR 上限', '抗锯齿', '单文件上限', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 done）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'done', percent: 100 } },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],

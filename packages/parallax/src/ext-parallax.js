@@ -81,8 +81,6 @@ function renderParallaxIsland(ctx) {
     && !Array.isArray(sel.parallaxPluginDepths)) ? sel.parallaxPluginDepths : {};
   return React.createElement(React.Fragment, null,
     switchRow(weT("启用 3D 效果"), on, onParallaxEnabled, { key: "parallax-on" }),
-    React.createElement("span", { className: "we-picker__hint", key: "parallax-what" },
-      weT("光标移动时，壁纸与吉祥物沿屏幕中心的对称方向轻轻偏移；界面整块默认不动（要一起动就打开下面的「界面元素跟随」）")),
     // ── 背景：壁纸那一层与挂在它上面的吉祥物 ──────────────────────────────
     on && parallaxSection(weT("背景"), "parallax-sec-bg", [
       // 距离的单位是**最长对角线的百分比**：光标贴到屏幕角上时，这一层最多挪 pct% 个对角线
@@ -90,12 +88,12 @@ function renderParallaxIsland(ctx) {
       SliderRow(weT("背景缓动距离"), 0, 10, 0.1, sel.parallaxBg, onParallaxBg, "%", "parallax-bg",
         { tooltip: weT("光标贴到屏幕角时，壁纸挪动的距离占屏幕最长对角线的百分比（壁纸会同时放大同样多，免得边上露出底色）") }),
       switchRow(weT("吉祥物跟随"), sel.parallaxMascot !== false, onParallaxMascot,
-        { key: "parallax-mascot", hint: weT("挂件也按「背景缓动距离」一起挪") }),
+        { key: "parallax-mascot" }),
     ]),
     // ── 原生前端：宿主自己的界面整块 + 四个区域各自的绝对距离 ──────────────
     on && parallaxSection(weT("原生前端"), "parallax-sec-native", [
       switchRow(weT("界面元素跟随"), sel.parallaxUi === true, onParallaxUi,
-        { key: "parallax-ui", hint: weT("输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪：文字与底下的玻璃一起动") }),
+        { key: "parallax-ui" }),
       // 四个区域各自的**绝对**最大位移百分比（用户口径 m02697-①③）：存档与面板同一个单位，
       // 0 = 这一组完全不跟。用户气泡那一行是**叠加**在会话文本区之上的额外距离。
       ui && SliderRow(weT("会话文本区距离"), 0, 10, 0.1, sel.parallaxUiChatDepth, onParallaxUiChatDepth,
@@ -115,8 +113,8 @@ function renderParallaxIsland(ctx) {
     //    这一块有**自己的开关**（用户诉求 m03549：插件前端单独归类加开关）：独立于上面那个
     //    「界面元素跟随」、默认关 ⇒ 关着时这一张卡只有它自己的开关（同"关着还能拖参数"那条不变量）。
     on && parallaxSection(weT("插件前端"), "parallax-sec-plugin", [
-      switchRow(weT("插件前端跟随"), sel.parallaxPlugin === true, onParallaxPlugin,
-        { key: "parallax-plugin", hint: weT("别的插件注册进来的界面元素组（比如任务看板、市场面板）也跟着挪；默认关 —— 它动的是它们的真实界面") }),
+      switchRow(weT("第三方插件前端跟随"), sel.parallaxPlugin === true, onParallaxPlugin,
+        { key: "parallax-plugin" }),
       pluginOn && (slots.length
         ? React.createElement("span", { className: "we-picker__hint", key: "parallax-plugin-hint" },
           weT("下面是运行期认到的、由别的插件注册进来的前端元素组（槽名就是它的身份）：一行一个，0 = 这一组完全不跟。组里出现固定在屏幕上的元素（下拉、浮层一类）时，这一组整组都不跟"))
@@ -141,7 +139,6 @@ const PARALLAX_EXTENSION_MODULE = {
   // 模块级重置的分组名：键集住在 lib/settings-schema.js 的 RESET_MODULES。
   resetGroup: 'parallax',
   get title() { return weT("3D 效果"); },
-  get desc() { return weT("光标移动时，壁纸与吉祥物沿屏幕中心的对称方向轻轻偏移，界面整块则与壁纸同向轻挪（视差纵深）"); },
   render: renderParallaxIsland,
 };
 

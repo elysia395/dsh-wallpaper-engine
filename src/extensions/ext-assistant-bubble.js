@@ -24,12 +24,11 @@ function renderAssistantBubbleIsland(ctx) {
   const setSwitch = (field) => (event) => onAssistantBubbleSwitch(field, event && event.target && event.target.checked);
   const sliderRow = typeof SliderRow === "function" ? SliderRow : null;
   return React.createElement(React.Fragment, null,
-    switchRow(weT("助手回复气泡"), on, onAssistantBubbleEnabled, {
+    switchRow(weT("开启助手回复气泡"), on, onAssistantBubbleEnabled, {
       key: "assistant-bubble-on",
+      hint: weT("给助手回复垫一层可调气泡，壁纸上的正文更好读"),
       tooltip: weT("壁纸垫底时，DSH 的助手回复是纯正文、没有卡片底，亮色壁纸下读起来吃力。打开后助手回复会收成一条随内容变宽的气泡（带边框与阴影），只在有壁纸时生效；关闭即逐字节恢复原样。默认关。"),
     }),
-    on && React.createElement("span", { className: "we-picker__hint", key: "assistant-bubble-note" },
-      weT("气泡宽度随内容收缩，不会撑满整列；关闭开关即恢复原样。")),
     on && switchRow(weT("自定义背景色"), sel.assistantBubbleCustomColor === true, setSwitch("assistantBubbleCustomColor"), {
       key: "assistant-bubble-custom-color",
     }),
@@ -67,7 +66,6 @@ const ASSISTANT_BUBBLE_EXTENSION_MODULE = {
   order: 4,
   resetGroup: 'assistantBubble',
   get title() { return weT("助手回复气泡"); },
-  get desc() { return weT("给助手回复垫一层可调气泡，壁纸上的正文更好读（默认关）"); },
   render: renderAssistantBubbleIsland,
 };
 

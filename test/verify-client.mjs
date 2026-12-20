@@ -1341,6 +1341,16 @@ setTimeout(async () => {
       }
       assert.ok(!extText.includes('屋檐像素灵宠') && !extText.includes('季节与节日氛围'),
         '已归属 Beta 的「屋檐像素灵宠」与「季节与节日氛围」不得重复出现在「扩展」页签');
+      // 扩展页文案精简：旧长说明删除；助手的开关改名并在开关下补新子标题；头像开关用新标题。
+      assert.ok(extText.includes('开启助手回复气泡')
+        && extText.includes('给助手回复垫一层可调气泡，壁纸上的正文更好读')
+        && extText.includes('给会话双方各配一张头像，消息像好友聊天一样'),
+        '「扩展」页必须使用精简后的头像与助手气泡开关文案');
+      for (const gone of ['关闭后隐藏吉祥物与壁纸仓库抽屉', '给会话双方各配一张头像，消息像好友聊天一样左右分列（默认关）',
+        '给会话双方配上头像，消息像好友聊天一样左右分列', '给助手回复垫一层可调气泡，壁纸上的正文更好读（默认关）',
+        '气泡宽度随内容收缩，不会撑满整列；关闭开关即恢复原样。', '查看当前壁纸的渲染帧率、界面帧率与本进程 CPU；静态图没有渲染帧（默认关）']) {
+        assert.ok(!extText.includes(gone), '「扩展」页旧文案应已删除: ' + gone);
+      }
       // 模块槽位的类名必须真的在树上（CSS 段与渲染器对不上是肉眼可见的回归）。
       assert.ok(extText.includes('"we-ext"') && extText.includes('"we-ext__module"'),
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
@@ -1458,10 +1468,10 @@ setTimeout(async () => {
         flushPersistWrites();
         const fxTree = renderPicker();
         const fxText = JSON.stringify(fxTree);
-        for (const t of ['点击效果', '在点击处炸开一圈光效', '点击样式', '点击时炸开的样子',
+        for (const t of ['点击效果', '点击样式',
           '涟漪', '从点击处扩散的圆环', '星火', '向四周飞散的亮点', '两者', '圆环与星火一起',
           '半径', '点击光晕',
-          '拖尾效果', '光标划过时留下会淡出的轨迹', '拖尾样式', '轨迹的样子',
+          '拖尾效果', '拖尾样式',
           '彗尾', '一条渐隐的光带', '星尘', '留在原地的亮点',
           '拖尾时长', '拖尾粗细', '拖尾光晕', '不透明度', '混合模式',
           '正常', '正片叠底', '叠加', '滤色', '变亮',
@@ -1550,7 +1560,7 @@ setTimeout(async () => {
           assert.equal(fxColorInputs(renderPicker()).length, 0, '切回「跟随主题色」后取色器必须消失');
         }
         // ── 两个子开关各自收起自己那一串参数（"关掉了还能拖它的参数"是错觉） ──
-        const clickOff = findCtlInput(renderPicker(), '在点击处炸开一圈光效');
+        const clickOff = findCtlInput(renderPicker(), '点击效果');
         assert.ok(clickOff, '二号模块必须画出「点击效果」子开关');
         if (clickOff) {
           clickOff.props.onChange({ target: { checked: false } });
@@ -1561,7 +1571,7 @@ setTimeout(async () => {
           assert.ok(noClickText.includes('拖尾样式') && noClickText.includes('拖尾光晕'),
             '关掉「点击效果」不该动到拖尾那一串参数');
         }
-        const trailOff = findCtlInput(renderPicker(), '光标划过时留下会淡出的轨迹');
+        const trailOff = findCtlInput(renderPicker(), '拖尾效果');
         assert.ok(trailOff, '二号模块必须画出「拖尾效果」子开关');
         if (trailOff) {
           trailOff.props.onChange({ target: { checked: false } });
@@ -1588,9 +1598,7 @@ setTimeout(async () => {
         flushPersistWrites();
         const parTree = renderPicker();
         const parText = JSON.stringify(parTree);
-        for (const t of ['3D 效果', '光标移动时，壁纸与吉祥物沿屏幕中心的对称方向轻轻偏移；界面整块默认不动（要一起动就打开下面的「界面元素跟随」）',
-          '背景缓动距离', '吉祥物跟随', '挂件也按「背景缓动距离」一起挪', '界面元素跟随',
-          '输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪：文字与底下的玻璃一起动', '缓动平滑']) {
+        for (const t of ['3D 效果', '背景缓动距离', '吉祥物跟随', '界面元素跟随', '缓动平滑']) {
           assert.ok(parText.includes(t), '打开三号模块后「扩展」页签必须有「' + t + '」');
         }
         // 另两个模块的参数**不得**因为三号开着而出现（三张卡各管各的）。
@@ -1607,12 +1615,12 @@ setTimeout(async () => {
         assert.equal(parReadoutOf('缓动平滑'), '85%', '缓动平滑默认必须是 85%');
         // 吉祥物子开关默认**开**（用户口径第 4 条："如果可以，让吉祥物也参与"）：它只管
         // "挂件要不要跟着挪"，关掉只是不挪自己，不影响壁纸。
-        const parMascot = findCtlInput(parTree, '挂件也按「背景缓动距离」一起挪');
+        const parMascot = findCtlInput(parTree, '吉祥物跟随');
         assert.ok(parMascot, '三号模块必须画出「吉祥物跟随」子开关');
         assert.equal(parMascot && parMascot.props.checked, true, '「吉祥物跟随」默认必须是开的');
         // 界面组子开关默认**关**（用户口径：它动的是真实界面 —— 输入卡片、会话文本区、侧栏，
         // 连文字一起挪，绝不能不问自取）：关着时只画它自己那一行，距离滑块连文案都不出现。
-        const parUi = findCtlInput(parTree, '输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪：文字与底下的玻璃一起动');
+        const parUi = findCtlInput(parTree, '界面元素跟随');
         assert.ok(parUi, '三号模块必须画出「界面元素跟随」子开关');
         assert.equal(parUi && parUi.props.checked, false, '「界面元素跟随」默认必须是关的');
         assert.equal(findSliderRow(parTree, '会话文本区距离'), null,
@@ -1654,15 +1662,16 @@ setTimeout(async () => {
             '缓动元素设置必须按 背景 / 原生前端 / 插件前端 三张分组卡排');
           assert.equal(sectionTitles[0], '扩展模块', '三张分组卡必须落在「扩展模块」容器之内');
           const uiText = JSON.stringify(uiTree);
-          // 界面组在自己那一行上还挂着一句"整块跟着挪"的说明。
-          assert.ok(uiText.includes('输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪'),
-            '「界面元素跟随」必须带一句说明它是整块一起挪的');
+          // 界面组的长说明文案已删除；开关本体的标签仍在。
+          assert.ok(uiText.includes('界面元素跟随')
+            && !uiText.includes('输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪'),
+            '「界面元素跟随」的冗长说明应已删除');
           // 「插件前端」那一张卡**有自己的开关**（用户诉求 m03549："把插件前端也单独归类加开关"；
           // 裁决 = 独立开关、默认关）：界面跟随开着而它关着时，这一卡**只有开关** —— 提示与槽位行
           // 一行都不许画（"关着还能拖参数"那条不变量在子开关上也照旧）。
-          const parPluginHint = '别的插件注册进来的界面元素组（比如任务看板、市场面板）也跟着挪；默认关 —— 它动的是它们的真实界面';
+          const parPluginHint = '第三方插件前端跟随';
           const parPlugin = findCtlInput(uiTree, parPluginHint);
-          assert.ok(parPlugin, '「插件前端」必须画出它自己的开关「插件前端跟随」');
+          assert.ok(parPlugin, '「插件前端」必须画出它自己的开关「第三方插件前端跟随」');
           assert.equal(parPlugin && parPlugin.props.checked, false,
             '「插件前端跟随」默认必须是关的（它动的是别的插件画出来的真实界面）');
           assert.ok(!uiText.includes('还没认到别的插件注册的前端元素组')
@@ -1677,8 +1686,7 @@ setTimeout(async () => {
             '开了「插件前端跟随」却一个槽位都没认到时，必须给一句说明');
           // **独立于**「界面元素跟随」：把界面整块关掉，插件这一卡照旧（开关还开着、提示还在），
           // 而原生那四行跟着界面那一块一起收起来 —— 两张卡、两个开关，谁也不牵谁。
-          const parUiOff = findCtlInput(pluginTree,
-            '输入卡片、会话文本区（连里面的用户气泡一起）与侧栏作为整块跟着挪：文字与底下的玻璃一起动');
+          const parUiOff = findCtlInput(pluginTree, '界面元素跟随');
           if (parUiOff) parUiOff.props.onChange({ target: { checked: false } });
           flushPersistWrites();
           const pluginOnlyTree = renderPicker();
@@ -1872,8 +1880,11 @@ setTimeout(async () => {
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
       '光标颜色的「自动」键仍在（= 跟随 dsh 原生，并入后不该消失）');
-    assert.ok(treeText.includes('自定义输入框光标颜色'),
-      '光标颜色仍在（并入后不该消失）');
+    // 精简说明文案：全局配色 / 光标颜色 / 五个元素行的冗长 hint 全部删除（控件与 aria-label 保留）。
+    for (const gone of ['一处调全部：界面强调色、按钮与选中态', '自定义输入框光标颜色', '输入框右侧那个圆形箭头按钮',
+      '会话与面板里的链接', '交付物卡片里', '会话的「对话 / 轨迹」页签', '「深度求索中，用时 …」那行文字']) {
+      assert.ok(!treeText.includes(gone), 'UI 配色说明文案应已删除: ' + gone);
+    }
     // ── 内圆 = 玻璃态 + glassInnerCornersBeta；四态胶囊是唯一圆角入口，内外玻璃页不互斥 ──
     {
       const findTabBtn = (root, text) => {
@@ -1940,6 +1951,9 @@ setTimeout(async () => {
       const ui = treeText.indexOf('全局 UI 配色');
       assert.ok(ti >= 0 && tp > ti && tb > tp && ui > tb, '主题配色顺序必须为：对话底部裁切 → 主题预设 → 主题基底 → 全局 UI 配色');
     }
+    // 纯净官方是默认基底，不再显示长说明行；其它基底的说明仍保留。
+    assert.ok(!treeText.includes('we-theme-base-note') && !treeText.includes('保留官方原生纯色与纯净液态玻璃质感'),
+      '纯净官方主题基底不得再显示说明文案');
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
       '开启内圆时底栏状态条默认纳入玻璃');
     const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
@@ -1965,6 +1979,11 @@ setTimeout(async () => {
     assert.ok(obsBtn, '#477：主题基底按钮在新位置出现');
     obsBtn.props.onClick();
     assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet', '主题基底选择仍生效');
+    {
+      const obsText = JSON.stringify(renderPicker());
+      assert.ok(obsText.includes('we-theme-base-note') && obsText.includes('内圆玻璃模式下实时生效')
+        && obsText.includes('近黑深紫纯色沉底'), '非纯净主题基底的说明行应继续保留');
+    }
     findBaseBtn(renderPicker(), '纯净官方').props.onClick();
     // ── 思考态动图：默认大肥鱼也可调展示尺寸；细调与像素锐利收进“高级”折叠区 ──
     {
@@ -2083,6 +2102,23 @@ setTimeout(async () => {
     findPresetBtn(tree, '自定义').props.onClick();
     tree = renderPicker(); treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('保真下限') && treeText.includes('玻璃底色') && treeText.includes('深色单独'), '全局预设自定义态包含保真下限与玻璃底色');
+    {
+      // 回归：玻璃子包必须经 host bridge 拿到统一的 WeColorPopoverPill；否则「玻璃底色」行只剩标题，
+      // 既不显示当前颜色，也没有与「全局 UI 配色」同款的 HSV/HEX/RGB 圆角取色面板。
+      let colorRow = null;
+      (function walk(node) {
+        if (colorRow || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (String(node.props?.className || '').includes('we-beta-color-row')) { colorRow = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(tree);
+      assert.ok(colorRow, '全局预设自定义态必须渲染玻璃底色行');
+      const colorRowText = JSON.stringify(colorRow);
+      assert.ok(colorRowText.includes('we-swatch-pill-dot') && colorRowText.includes('we-swatch-pill-hex')
+        && colorRowText.includes('自定义玻璃底色') && colorRowText.includes('we-cp-compat-input')
+        && /#[0-9a-f]{6}/i.test(colorRowText),
+        '玻璃底色必须显示当前颜色并接入统一取色面板（WeColorPopoverPill）');
+    }
     assert.ok(findSliderRow(tree, '玻璃透明度') !== null, '自定义态保留玻璃透明度滑杆');
     assert.ok(treeText.includes('对话区') && treeText.includes('工作台分区独立玻璃') && treeText.includes('高级与兼容'),
       '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
@@ -2275,6 +2311,11 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('字体自定义') && treeText.includes('字体与可读性'),
       '「字体与排版」子页签必须画 1:1 字体排版与「字体自定义」');
+    assert.ok(!treeText.includes('关闭即恢复 DSH 原生字体与字色'),
+      '「字体自定义」的长说明文案应已删除');
+    assert.ok(treeText.includes('类Windows桌面的黑色文字阴影，推荐白字时启用')
+      && !treeText.includes('给壁纸上的正文加一层文字阴影，提升可读性'),
+      '「文字阴影」说明文案应更新为新的黑色阴影提示');
     // 侧栏渲染台（字体与排版子页签）
     tree = renderSidePane();
     treeText = JSON.stringify(tree);
@@ -2349,6 +2390,10 @@ setTimeout(async () => {
       tree = renderPicker();
       const ropeOff = findCtlInput(tree, '显示吉祥物');
       assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope (checkbox off):');
+      const ropeOffText = JSON.stringify(tree);
+      assert.ok(!ropeOffText.includes('吉祥物形态') && !ropeOffText.includes('吉祥物大小')
+        && !ropeOffText.includes('we-picker__mascot-art'),
+        '「显示吉祥物」关闭时不得再显示吉祥物形态与吉祥物大小');
       ropeToggle.props.onChange({ target: { checked: true } });
       tree = renderPicker();
       const ropeOn = findCtlInput(tree, '显示吉祥物');
@@ -3999,6 +4044,11 @@ setTimeout(async () => {
       const eff = JSON.stringify(renderPicker());
       assert.ok(eff.includes('遮挡 / 最小化自动暂停') && eff.includes('使用电池时暂停'),
         '播放页「播放与节能」必须承接全部暂停项（含此前只在省电卡的用电池暂停）');
+      assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
+        '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
+      assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
+        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）'),
+        '暂停条件折叠必须覆盖人离开 / 打开设置窗 / 被其他窗口完全遮挡等自动暂停触发源');
       assert.ok(eff.includes('实时壁纸播放时停用右栏模糊'), '播放页「播放与节能」必须给出右栏降模糊开关');
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');

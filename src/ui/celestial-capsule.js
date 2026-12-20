@@ -491,7 +491,8 @@ function CelestialThemeCapsule(props) {
 
 /** 八大主题基底元数据（1:1 对标 Prismux GLASS_THEME_BASE_META + 冷色双基底扩展）。 */
 const WE_THEME_BASES = [
-  { id: "pure", get label() { return weT("纯净官方"); }, get note() { return weT("保留官方原生纯色与纯净液态玻璃质感，不额外叠加氛围光场与光学纹理"); } },
+  // 纯净官方是默认基底，不显示说明文案（面板保持简洁）；其余基底的说明保留。
+  { id: "pure", get label() { return weT("纯净官方"); }, get note() { return ""; } },
   { id: "starry-violet", get label() { return weT("星语紫夜"); }, get note() { return weT("深紫夜幕、薰衣草顶边高光、135° 纤细流光丝纹与微星光晕"); } },
   { id: "emerald-stars", get label() { return weT("翠星漫野"); }, get note() { return weT("深幽松林极光与清露竹雾底韵，融合翡翠柔光带与远近层次微星萤火"); } },
   { id: "sakura-drift", get label() { return weT("樱雪浮岚"); }, get note() { return weT("夜樱绯紫雾晕与晨樱云霞暖白，轻盈柔焦落樱薄岚光带与细腻冰晶微芒"); } },

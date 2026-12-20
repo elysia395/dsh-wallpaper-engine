@@ -114,7 +114,7 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
     // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
     // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
     // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
@@ -250,11 +250,6 @@
               React.createElement("option", { value: "msaa4" }, "MSAA 4× · " + weT("只平滑几何边缘")),
             ),
           ),
-          sel.sceneLive !== false && hasLiveSrc && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, onSceneSoftRenderPause, {
-            key: "scene-soft-render-pause",
-            hint: weT("无 GPU 加速时留住最后一帧"),
-            tooltip: weT("检测到系统在用软件渲染（SwiftShader / llvmpipe / 无 WebGL）时，首帧出来后暂停实时渲染，只留最后一帧当静态画面 —— 无 GPU 时继续实时渲染会把整页一起拖死。关掉则恢复旧行为（软渲染也照跑）；手动覆盖：地址加 ?we-softrender=0/1"),
-          }),
           uploadLimitRow,
         ),
       ),

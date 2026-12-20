@@ -285,6 +285,8 @@ const VERIFY_STEPS = [
   step('test/verify-layer-ownership.mjs'),
   // pauseOnHidden 的持续期防抖契约（#288：宿主可见性误判会让 6.4MB scene 包每次抖动全量冷重载）。
   step('test/verify-occlusion-debounce.mjs'),
+  // 自动暂停显式性能开关：总开关 / 各触发源子开关 / 状态原因 / 音频与看护统一口径的行为与接线。
+  step('test/verify-auto-pause-policy.mjs'),
   // 注册面容错（#267：原地升级撞 1.3.3 残留的 duplicate route，不能让整条 apply 抛错回滚）。
   step('test/verify-tolerant-register.mjs'),
   // 遮挡恢复后的重绘契约（#274：stale transform 残留在层上 / 媒体叶子没有重新布局 / onscreen 缺实际盒）。

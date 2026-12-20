@@ -270,6 +270,12 @@ function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(
 function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emit(); }
 function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
 function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
+// 自动暂停总开关与各触发源开关：写入即 emit → syncLayers / applyEffects
+// 重算有效播放态（视频 / live 渲染页 / 外置场景 BGM 都跟随同一判据）。
+function onAutoPauseEnabled(e) { setSetting("autoPauseEnabled", e.target.checked === true); emit(); }
+function onPauseOnIdle(e) { setSetting("pauseOnIdle", e.target.checked === true); emit(); }
+function onPauseOnSettings(e) { setSetting("pauseOnSettings", e.target.checked === true); emit(); }
+function onPauseOnCovered(e) { setSetting("pauseOnCovered", e.target.checked === true); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
 // 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
 function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }

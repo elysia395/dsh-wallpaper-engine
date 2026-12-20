@@ -825,6 +825,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-auto-pause-policy.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-tolerant-register.mjs",
           "args": [],
           "tier": "hard",
@@ -1943,6 +1951,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-occlusion-debounce.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-auto-pause-policy.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

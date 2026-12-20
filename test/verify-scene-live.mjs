@@ -1364,12 +1364,18 @@ console.log('Level C3b — web wallpaper state persistence (host-controlled)');
   await postStorage(storageUrl, { storage: {} });   // 复原，C4 还要读这张表
 
   // 写通道每 token 每秒上限：正常路径 200ms 合并 ≈5 次/秒，20 次/秒是止损线。
-  let throttled = 0;
+  // 注意：限流检查发生在请求入口（同步），落盘是同步文件写入。若像旧版那样**逐个 await** 落盘，
+  // 在磁盘较慢的 runner（实测 ubuntu-latest 某次每笔 ~30ms）上 30 笔可能摊到接近/超过 1 秒，
+  // 每秒笔数落回 20 以下 ⇒ 不触发 429，这条断言就会假红（PR #597 首次 CI）。改为同一轮发出
+  // 30 笔（不等待前一笔落盘）以制造真正的「同一 token 高频写入」突发；21 笔起即超过每秒 20 次上限。
+  const writeBurst = [];
   for (let i = 0; i < 30; i += 1) {
-    const r = await postStorage(storageUrl, { storage: { ['k' + i]: 'v' } });
-    if (r.__state.status === 429) throttled += 1;
+    writeBurst.push(postStorage(storageUrl, { storage: { ['k' + i]: 'v' } }));
   }
-  check('同一 token 高频写入被节流（429）', throttled > 0, '429=' + throttled);
+  const writeBurstResults = await Promise.all(writeBurst);
+  let throttled = 0;
+  for (const r of writeBurstResults) if (r.__state.status === 429) throttled += 1;
+  check('同一 token 高频写入被节流（429）', throttled >= 10, '429=' + throttled);
   await new Promise((resolve) => { setTimeout(resolve, 1100); });   // 让限速窗口过去，别把后面的写入判成 429
 
   // 数据目录声明：备份/导出按 package.json 的 children 收，漏了 web-storage 就等于丢状态。
@@ -2474,19 +2480,20 @@ for (const [name, ok] of clientChecks) check(name, ok);
       && /function scheduleLiveTransferRetry\(wid, attempts\)/.test(code)
       && /LIVE_TRANSFER_RETRY_LIMIT/.test(code)
       && /LIVE_TRANSFER_RETRY_DELAY_MS/.test(code));
-  // ⑥b 隐藏窗口不得被判成"这张壁纸渲染不出来"：`isEffectivelyPlaying()` 必须把
-  //     `document.hidden` 算进来，否则 Chromium 冻结隐藏页 rAF ⇒ 首帧预算判 timeout
-  //     ⇒ 归渲染侧落盘 ⇒ 此后每次启动都直接降级（实测事故 2026-10-27，锁死 6 天）。
-  //     stall 分支与首帧预算分支共用这一判据 ⇒ 一处修复两条路径同时受保护。
-  //     ⚠️ 定义在 `src/client.js`（`src`），两个调用点在 `src/live-layer/watch.js`
-  //     （`code` = liveText() 实时族全文，含 watch.js 与 probe.js）——
-  //     判据必须分别从两个文件取，只看 `code` 会永远 MISS。
-  check('隐藏窗口不算"应播"：isEffectivelyPlaying 计入 document.hidden（首帧预算与 stall 同时受保护）',
+  // ⑥b 隐藏窗口不得被判成"这张壁纸渲染不出来"：Chromium 冻结隐藏页 rAF ⇒ 首帧预算会
+  //     判 timeout ⇒ 归渲染侧落盘 ⇒ 此后每次启动都直接降级（实测事故 2026-10-27）。
+  //     新契约：`isEffectivelyPlaying()` 不再用 document.hidden 直接短路（否则 pauseOnHidden
+  //     开关与 1200ms 防抖被绕过、用户关掉开关仍被强制暂停）；改由 live-layer/watch.js 的
+  //     `liveWatchdogHeld()` 显式把 document.hidden 与 !isEffectivelyPlaying() 并起来，
+  //     首帧预算分支、stall 分支、载荷延迟共用。定义与两个调用点都在 liveText 实时族（`code`），
+  //     而"不再硬短路"的负判据取 `src`（client.js）。
+  check('隐藏窗口不算"应播"：liveWatchdogHeld 计入 document.hidden，isEffectivelyPlaying 不再硬短路（首帧预算与 stall 同时受保护）',
     /function isEffectivelyPlaying\(\)/.test(src)
-      && /if \(typeof document !== "undefined" && document\.hidden\) return false;/.test(src)
+      && !/if \(typeof document !== "undefined" && document\.hidden\) return false;/.test(src)
+      && /function liveWatchdogHeld\(\) \{[\s\S]{0,220}?document\.hidden === true[\s\S]{0,120}?!isEffectivelyPlaying\(\)/.test(code)
       // 首帧预算的"暂停/隐藏"分支与 stall 分支都以它为判据（两处都要在）。
-      && /} else if \(!isEffectivelyPlaying\(\)\) \{/.test(code)
-      && /if \(!isEffectivelyPlaying\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(code));
+      && /} else if \(liveWatchdogHeld\(\)\) \{/.test(code)
+      && /if \(liveWatchdogHeld\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(code));
   check('软失败自动重试认一切会话内软失败（stall 也走重试，不只 transfer）',
     /if \(!liveSessionFailures\.has\(String\(wid\)\)\) return;/.test(code));
   check('出首帧即清软失败与重试计数（否则一次抖动会永久压着这张壁纸）',

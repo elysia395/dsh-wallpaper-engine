@@ -448,6 +448,9 @@
     // ── ① 当前壁纸（常驻：三档页签都显示）──
     // 缩略图是一枚旋转圆盘（styles.js 的 .we-qp__thumb）：--playing 跟播放态文字
     // （"· 播放中 / · 已暂停"）同源同值 —— 播放时匀速自转，暂停停在原角度。
+    const statusSuffix = typeof playbackStatusText === "function"
+      ? playbackStatusText(sel, playbackLive)
+      : weT(playbackLive ? " · 播放中" : " · 已暂停");
     return React.createElement("div", {
       className: "we-qp__current" + (playbackLive ? " we-qp__current--playing" : ""),
     },
@@ -464,7 +467,7 @@
           sel.id && current ? current.title : weT("未选择壁纸")),
         React.createElement("div", { className: "we-qp__meta" },
           current
-            ? qpTypeLabel(current, sel) + weT(playbackLive ? " · 播放中" : " · 已暂停")
+          ? qpTypeLabel(current, sel) + statusSuffix
             : weT("从下面列表挑一张")),
         sel.videoError && React.createElement("div", { className: "we-picker__current-error" }, sel.videoError),
       ),
@@ -669,6 +672,10 @@
           onToggleSceneLive, onLiveBootDelay, onPlaybackMode, onSceneLiveFps, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
           onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
           onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
+          onAutoPauseEnabled: typeof onAutoPauseEnabled === "function" ? onAutoPauseEnabled : undefined,
+          onPauseOnIdle: typeof onPauseOnIdle === "function" ? onPauseOnIdle : undefined,
+          onPauseOnSettings: typeof onPauseOnSettings === "function" ? onPauseOnSettings : undefined,
+          onPauseOnCovered: typeof onPauseOnCovered === "function" ? onPauseOnCovered : undefined,
           onLiveGlassBlurYield: typeof onLiveGlassBlurYield === "function" ? onLiveGlassBlurYield : undefined,
           onLiveShellBlurYield: typeof onLiveShellBlurYield === "function" ? onLiveShellBlurYield : undefined,
           onPauseOnBattery: typeof onPauseOnBattery === "function" ? onPauseOnBattery : undefined,

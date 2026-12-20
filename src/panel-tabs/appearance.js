@@ -144,8 +144,9 @@
         React.createElement("span", { className: "we-pmx-status-pill" + (baseId !== "pure" ? " is-on" : "") },
           weT("{name} · 已启用", { name: activeBase.label })),
       ),
-      React.createElement("div", { className: "we-theme-base-note" },
-        weT("内圆玻璃模式下实时生效 · {note}", { note: activeBase.note })),
+      // 纯净官方（note 为空）不显示说明行；其它主题基底仍显示「内圆玻璃模式下实时生效 · 说明」。
+      activeBase.note ? React.createElement("div", { className: "we-theme-base-note" },
+        weT("内圆玻璃模式下实时生效 · {note}", { note: activeBase.note })) : null,
       React.createElement("div", { className: "we-theme-base-grid" + (isSidebar ? " is-compact" : "") },
         WE_THEME_BASES.map((b) => {
           const on = baseId === b.id;
@@ -314,11 +315,11 @@
     // 五个元素行：id 与 settings 键一一对应；文案与 tooltip 写明它**具体是哪一处** ——
     // 用户是按截图点名的，标签必须让他能对上号（"发送键"而不是"主按钮"）。
     const rows = [
-      { key: "uiColorSend", label: weT("发送键"), hint: weT("输入框右侧那个圆形箭头按钮（它的箭头固定白色，建议选中间调）") },
-      { key: "uiColorLink", label: weT("链接文字"), hint: weT("会话与面板里的链接、强调文字") },
-      { key: "uiColorFileIcon", label: weT("文件图标"), hint: weT("交付物卡片里 `</>` 那个文件图标（与链接共用令牌，这里单独覆盖）") },
-      { key: "uiColorTab", label: weT("页签 / 焦点环"), hint: weT("会话的「对话 / 轨迹」页签与下划线；焦点环与状态点同源，一并跟色") },
-      { key: "uiColorDeepDiving", label: weT("深度求索状态"), hint: weT("「深度求索中，用时 …」那行文字与它的微光") }
+      { key: "uiColorSend", label: weT("发送键") },
+      { key: "uiColorLink", label: weT("链接文字") },
+      { key: "uiColorFileIcon", label: weT("文件图标") },
+      { key: "uiColorTab", label: weT("页签 / 焦点环") },
+      { key: "uiColorDeepDiving", label: weT("深度求索状态") }
     ];
     // 「跟随配色」按钮：清空该项 ⇒ 回到 accent（与光标那行的「自动」同形，未覆盖时柔和置灰）。
     const followSwatch = (key) => React.createElement("button", {
@@ -394,13 +395,11 @@
                 key: "accent",
                 resetValue: "#4f8cff",
                 resetLabel: weT("重置"),
-                hint: weT("一处调全部：界面强调色、按钮与选中态"),
                 tooltip: weT("调它等于一次性改全部；下方五项可按需单独指定颜色"),
               }),
               swatchRow(weT("光标颜色"), CARET_COLOR_PRESETS, sel.caretColor, onCaretColor, {
                 key: "caret-color",
                 emptyLabel: weT("跟随"),
-                hint: weT("自定义输入框光标颜色"),
                 auto: React.createElement("button", {
                   key: "auto",
                   className: "we-picker__swatch we-picker__swatch--auto" + (sel.caretColor === "" ? " we-picker__swatch--active" : ""),
@@ -414,7 +413,6 @@
               ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
                 key: r.key,
                 emptyLabel: weT("跟随"),
-                hint: weT(r.hint),
                 auto: followSwatch(r.key),
                 colorValue: sel[r.key] || sel.accent || "#4f8cff",
               })),
@@ -459,8 +457,7 @@
                   ...rows.map((r) => swatchRow(weT(r.label), ACCENT_PRESETS, sel[r.key], (hex, live) => pickElementColor(r.key, hex, live), {
                     key: r.key,
                     emptyLabel: weT("跟随"),
-                    hint: weT(r.hint),
-                    auto: followSwatch(r.key),
+                        auto: followSwatch(r.key),
                     colorValue: sel[r.key] || sel.accent || "#4f8cff",
                   })),
                 ),

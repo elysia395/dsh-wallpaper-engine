@@ -209,9 +209,12 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   const afterStart = prismux.indexOf('button[aria-pressed])::after');
   const afterBlock = prismux.slice(afterStart, prismux.indexOf('}', prismux.indexOf('{', afterStart)));
   assert.ok(afterStart >= 0 && /pointer-events:\s*none/.test(afterBlock), '注记本身 pointer-events:none（点击照常落到原生按钮）');
+  assert.ok(/white-space:\s*nowrap/.test(afterBlock) && /text-overflow:\s*ellipsis/.test(afterBlock),
+    '外观行的接管注记必须单行（nowrap + 极端窄宽省略）：不得让末尾单字折到第二行压住下方分隔线');
   const glassSrc = readFileSync(new URL('../src/ui/glass-theme.js', import.meta.url), 'utf8');
   assert.ok(/function glassThemeSyncTakeoverHint\(\)/.test(glassSrc), '提示文案由 glass-theme 写入 CSS 变量');
-  assert.ok(glassSrc.includes('weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")'), '文案必须走 weT 词条（i18n 守卫对账）');
+  assert.ok(glassSrc.includes('weT("已被DSH Wallpaper Engine接管")'), '文案必须走 weT 词条（i18n 守卫对账）');
+  assert.ok(!glassSrc.includes('请勿在此处修改'), '旧的长接管提示应已删除');
   // 玻璃态不再强制文字阴影：用户随时可以关；进入/离开各维护一次记忆
   const fontApply = readFileSync(new URL('../src/font/apply.js', import.meta.url), 'utf8');
   assert.ok(!fontApply.includes('glassActive'), '玻璃态不得再强制开启文字阴影（applyTextShadow 只看 #403 开关）');
