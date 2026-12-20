@@ -10,6 +10,9 @@
  *   4) 当右侧栏处于独立全透或独立自定义玻璃态时，SVG `<mask>` 同步为右侧栏挖出矩形洞，避免
  *      双层模糊叠加；但右侧栏全屏覆盖主工作区时，不再挖主画窗洞（也不挖右栏洞），让左侧栏与
  *      全屏右侧栏共用同一整块连续玻璃；
+ *   4b) 非工作区页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多等）找不到主画窗时，
+ *      仍保留同一块全视口玻璃底板，只把主画窗洞降级为零个洞 —— 左侧栏与 Windows 顶栏的
+ *      外壳玻璃不能随主内容区一起退场；
  *   5) 经 ResizeObserver + MutationObserver + CSS transition 60fps rAF 追踪，侧栏展开/折叠/
  *      拖拽与窗口缩放时挖孔零撕裂紧跟；
  *   6) Beta 底栏状态条模式（`data-we-beta-status-dock="on"`）下，按宿主语义锚点
@@ -64,6 +67,8 @@ function weCutoutRectVisible(rect, vw, vh) {
 /**
  * 纯几何求解器（1:1 复刻 Prismux computeShellCutoutGeometry）：
  * 计算视口内主画窗圆角挖洞（0.5px 亚像素内缩）与可选独立右侧栏矩形挖洞。
+ * 门控已由调用方（内圆 Beta 是否开启）决定；只要视口有效，即使没有任何可见主画窗，
+ * 仍返回 active:true 与零个洞，让外壳底板维持整块玻璃（不要把“无洞”当成“停用”）。
  */
 function computeWeShellCutoutGeometry(input) {
   const vw = Number.isFinite(input.viewportWidth) ? Math.max(0, weCutoutRound2(input.viewportWidth)) : 0;
@@ -93,17 +98,6 @@ function computeWeShellCutoutGeometry(input) {
       const r = weCutoutRound2(Math.max(0, Math.min(adjR, width / 2, height / 2)));
       stageHoles.push({ x, y, width, height, rx: r, ry: r });
     }
-  }
-
-  if (!rightSidebarFullscreen && stageHoles.length === 0) {
-    return {
-      active: false,
-      viewportWidth: vw,
-      viewportHeight: vh,
-      stageHoles: [],
-      rightSidebarHoles: [],
-      signature: "inactive:" + vw + "x" + vh,
-    };
   }
 
   const rightSidebarHoles = [];
@@ -169,9 +163,9 @@ function findWeStageFrameFromAnchor(doc, anchor, frameRoot) {
  */
 /**
  * 兜底：非对话页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多 等）没有对话区锚点，
- * `findWeStageFrameElement` 的锚点回溯全都找不到 ⇒ 返回 null ⇒ geom.active=false ⇒
- * body 的 data-we-shell-cutout 被摘 ⇒ 整组内圆 CSS（都挂在 [data-we-shell-cutout="1"] 门上）
- * 失効（用户实测：点左侧菜单后内圆主题效果消失）。
+ * `findWeStageFrameElement` 的锚点回溯全都找不到时先尝试这里找主内容列作画窗。
+ * 即便这里也返回 null，几何求解器仍保持 active:true 且不挖洞：左侧栏与 Windows 顶栏的
+ * 外壳玻璃继续挂 [data-we-shell-cutout="1"]，不因主工作区缺失而整体退场。
  *
  * 这几页仍然有主内容列（宿主 frame 的子列）。用 `[data-we-titlebar-anchor]`（我们自己写的
  * 稳定运行时锚点，glass-layer 探针挂的）作根，在它的**直接子列**里挑「最大的、不包含
