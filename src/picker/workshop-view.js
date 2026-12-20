@@ -450,8 +450,8 @@ function renderWorkshopResults(ctx, zh) {
         if (downloaded) {
           return React.createElement("span", { className: "we-workshop__action we-workshop__action--done" }, weT("已下载"));
         }
-        const pend = (sel.wsTasks || []).find((t) => String(t.itemId) === String(it.id) && t.status !== "done" && t.status !== "failed");
-        if (pend) {
+        const pend = workshopFindCardTask(it, sel.wsTasks);
+        if (pend && pend.status !== "done" && pend.status !== "failed") {
           const label = { queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"), installing: weT("安装中") }[pend.status] || weT("下载中");
           return React.createElement("span", { className: "we-workshop__action we-workshop__action--pending" }, label);
         }
@@ -494,26 +494,54 @@ function renderWorkshopResults(ctx, zh) {
   );
 }
 
-// 下载任务条
+// 下载任务条（活跃/排队在前，终态按最新在前；列表自身固定最大高度并支持内部滚动）
 function renderWorkshopDownloads(ctx, zh) {
-  const { sel, onTaskAction, onSubmitGuard } = ctx;
-  const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
-  if (tasks.length === 0) return null;
+  const { sel, onTaskAction, onSubmitGuard, onClearFinished } = ctx;
+  const all = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
+  const active = [];
+  const terminal = [];
+  for (let i = 0; i < all.length; i++) {
+    const t = all[i];
+    if (!t) continue;
+    if (t.status === "done" || t.status === "failed") terminal.push(t);
+    else active.push(t);
+  }
+  const tasks = active.concat(terminal.reverse());
+  const hasTerminal = terminal.length > 0;
+  const pollErr = sel && sel.wsPollError ? String(sel.wsPollError) : "";
+  if (tasks.length === 0 && !pollErr) return null;
   return React.createElement("div", { className: "we-workshop__tasks" },
-    React.createElement("div", { className: "we-workshop__filter-title" }, weT("下载任务")),
-    tasks.map((t) => React.createElement(WorkshopTaskRow, { key: String(t.id), task: t, onTaskAction, onSubmitGuard, zh })),
+    React.createElement("div", { className: "we-workshop__tasks-head" },
+      React.createElement("div", { className: "we-workshop__filter-title" }, weT("下载任务")),
+      hasTerminal && typeof onClearFinished === "function"
+        ? React.createElement("button", {
+            className: "we-picker__btn we-workshop__tasks-clear", type: "button",
+            title: weT("仅清除本次任务记录，不删除本地壁纸"),
+            onClick: () => onClearFinished(),
+          }, weT("清空已结束"))
+        : null,
+    ),
+    pollErr ? React.createElement("div", { className: "we-workshop__error" }, pollErr) : null,
+    tasks.length > 0
+      ? React.createElement("div", { className: "we-workshop__tasks-list" },
+          tasks.map((t) => React.createElement(WorkshopTaskRow, { key: String(t.id), task: t, onTaskAction, onSubmitGuard, zh })))
+      : null,
   );
 }
 
 function WorkshopTaskRow(props) {
   const { task: t, onTaskAction, onSubmitGuard } = props;
+  const isTerminal = t.status === "done" || t.status === "failed";
+  const clearTip = weT("仅清除本次任务记录，不删除本地壁纸");
   const statusLabel = {
     queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
     installing: weT("安装中"), done: weT("已完成"), failed: weT("失败"),
   }[t.status] || t.status;
+  const pct = Number(t.progress);
+  const showPct = !isTerminal && Number.isFinite(pct) && pct > 0;
   return React.createElement("div", { className: "we-workshop__task" },
-    React.createElement("span", { className: "we-workshop__task-title" }, t.title || t.itemId),
-    React.createElement("span", { className: "we-picker__hint" }, statusLabel + (t.status === "downloading" ? " " + (t.progress || 0) + "%" : "")),
+    React.createElement("span", { className: "we-workshop__task-title", title: t.title || t.itemId }, t.title || t.itemId),
+    React.createElement("span", { className: "we-picker__hint" }, statusLabel + (showPct ? " " + Math.round(pct) + "%" : "")),
     t.status === "downloading" || t.status === "authenticating" || t.status === "installing"
       ? React.createElement("div", { className: "we-workshop__bar we-workshop__bar--inline" },
           React.createElement("div", { className: "we-workshop__bar-fill", style: { width: Math.max(4, Math.round(t.progress || 0)) + "%" } }))
@@ -524,14 +552,18 @@ function WorkshopTaskRow(props) {
     t.status === "failed"
       ? React.createElement("span", { className: "we-workshop__error" }, t.errorMsg || weT("下载失败"))
       : null,
-    (t.status === "queued" || t.status === "authenticating" || t.status === "downloading")
+    !isTerminal
       ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("cancel", t.id) }, weT("取消"))
       : null,
     t.status === "failed"
       ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("retry", t.id) }, weT("重试"))
       : null,
-    (t.status === "done" || t.status === "failed")
-      ? React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onTaskAction("remove", t.id) }, weT("移除"))
+    isTerminal
+      ? React.createElement("button", {
+          className: "we-picker__btn we-workshop__task-remove", type: "button",
+          title: clearTip, "aria-label": clearTip,
+          onClick: () => onTaskAction("remove", t.id),
+        }, "×")
       : null,
   );
 }
@@ -539,12 +571,18 @@ function WorkshopTaskRow(props) {
 function WorkshopGuardInput(props) {
   const { task, onSubmitGuard } = props;
   const [code, setCode] = React.useState("");
+  const submit = () => {
+    const clean = String(code || "").trim();
+    if (!clean) return;
+    onSubmitGuard(task.id, clean);
+    setCode("");
+  };
   return React.createElement("div", { className: "we-workshop__guard" },
     React.createElement("span", { className: "we-picker__hint" }, task.guard.message || weT("需要 Steam Guard 验证")),
     React.createElement("input", {
       className: "we-workshop__search", type: "text", placeholder: weT("输入验证码"),
       value: code, onChange: (e) => setCode(e.target.value), autoComplete: "off",
     }),
-    React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => onSubmitGuard(task.id, code) }, weT("提交")),
+    React.createElement("button", { className: "we-picker__btn", type: "button", onClick: submit }, weT("提交")),
   );
 }

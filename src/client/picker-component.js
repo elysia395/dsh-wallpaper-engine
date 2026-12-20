@@ -296,7 +296,10 @@ function WallpaperPicker() {
     // 切页签 ⇒ 清掉待确认（不变量 3）：问句行随页签一起离屏，不能留着它等回来。
     disarmConfirm();
     // 下钻的库视图也随页签一起退出：否则切走再切回来，看到的还是库而不是该页内容。
-    if (selection.pickerOpen) setTransient("pickerOpen", false);
+    if (selection.pickerOpen) {
+      if (typeof onLeaveWorkshopView === "function") onLeaveWorkshopView("settings");
+      setTransient("pickerOpen", false);
+    }
     setTransient("pickerDraft", false);
     // 「关于」页才去问 star 数（TTL 内是空操作）：别的页签一次网络都不发。
     if (id === "about") loadStarCount(false);
@@ -866,6 +869,7 @@ function WallpaperPicker() {
         onDownload: onWorkshopDownload,
         onTaskAction: onWorkshopTaskAction,
         onSubmitGuard: onWorkshopSubmitGuard,
+        onClearFinished: onWorkshopClearFinished,
         onOpenCredentials: onWorkshopOpenCredentials,
         onCloseCredentials: onWorkshopCloseCredentials,
         onSaveCredentials: onWorkshopSaveCredentials,

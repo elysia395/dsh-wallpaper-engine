@@ -863,8 +863,7 @@
   // 列表/卡片样式复用 `.we-qp__item` / `.we-qp__card`（不另造一套皮肤）。结果卡点「下载」入队
   // （不切换当前壁纸）；已入队/进行中的卡片置灰。工具未装 / 未登录时顶部给引导。
   function qpRenderWorkshopItemRow(it, sel, cardsView, downloadedSet) {
-    const tasks = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
-    const mine = tasks.find((t) => String(t.itemId) === String(it.id));
+    const mine = workshopFindCardTask(it, sel.wsTasks);
     const pending = Boolean(mine && mine.status !== "done" && mine.status !== "failed");
     // 已下载（库存 up-dir-<itemId>）：打「已下载」标 + 禁用下载，防重复下载。
     // 库存索引由调用方每轮建一次（见 qpRenderWorkshopPane）：逐条目重建会变成
@@ -1021,6 +1020,7 @@
           }, filterCount ? weT("筛选（{n}）", { n: filterCount }) : weT("筛选")),
         ),
         sel.wsError ? React.createElement("div", { className: "we-workshop__notice" }, sel.wsError) : null,
+        renderWorkshopDownloads({ sel, onTaskAction: onWorkshopTaskAction, onSubmitGuard: onWorkshopSubmitGuard, onClearFinished: onWorkshopClearFinished }, zh),
         React.createElement("div", { className: "we-picker__hint" },
           sel.wsTotal ? weT("共约 {n} 个结果", { n: sel.wsTotal }) : ""),
       ),
@@ -1376,12 +1376,14 @@
         if (typeof wsEnsurePolling === "function") wsEnsurePolling("quick");
       } else if (qpWorkshopPollingRef.current) {
         qpWorkshopPollingRef.current = false;
-        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+        if (typeof onLeaveWorkshopView === "function") onLeaveWorkshopView("quick");
+        else if (typeof wsStopPolling === "function") wsStopPolling("quick");
       }
       return () => {
         if (!qpWorkshopPollingRef.current) return;
         qpWorkshopPollingRef.current = false;
-        if (typeof wsStopPolling === "function") wsStopPolling("quick");
+        if (typeof onLeaveWorkshopView === "function") onLeaveWorkshopView("quick");
+        else if (typeof wsStopPolling === "function") wsStopPolling("quick");
       };
     }, [qpOnScreen, qpTab, qpWallpaperSub]);
     // ── 本机字体清单（本档的触发点；三次修订后字体节两档都画 ⇒ 设置页那侧

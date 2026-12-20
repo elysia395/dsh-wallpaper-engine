@@ -144,14 +144,32 @@ function workshopLocalId(item) {
 }
 
 /**
+ * 选出卡片当前应该展示的下载任务：优先返回最新的**非终态**任务（排队/登录/下载/安装），
+ * 否则返回最新的终态任务（done/failed），没有返回 null。
+ * 后端 list() 按 id 升序（最旧在前），直接 `.find()` 会让旧终态遮蔽新活跃任务。
+ */
+function workshopFindCardTask(item, tasks) {
+  const id = String(item && typeof item === "object" ? item.id : item);
+  const arr = Array.isArray(tasks) ? tasks : [];
+  let latestTerminal = null;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const x = arr[i];
+    if (!x || String(x.itemId) !== id) continue;
+    const st = String(x.status || "");
+    if (st !== "done" && st !== "failed") return x;
+    if (!latestTerminal) latestTerminal = x;
+  }
+  return latestTerminal;
+}
+
+/**
  * 某工坊条目当前的下载态快照（供卡片中央的实时进度条渲染）。纯函数、零 DOM。
  * 入参：条目 it、任务数组 tasks（sel.wsTasks）。
  * 返回：{ active:bool, status, pct:0-100, caption } —— active=true 表示正在下载/排队/安装，
  * 卡片应在其中央叠加圆角进度条；pct 供内层填充宽度。
  */
 function workshopCardProgress(item, tasks) {
-  const id = String(item && typeof item === "object" ? item.id : item);
-  const t = (Array.isArray(tasks) ? tasks : []).find((x) => String(x && x.itemId) === id);
+  const t = workshopFindCardTask(item, tasks);
   if (!t) return { active: false, status: "", pct: 0, caption: "" };
   const st = String(t.status || "");
   if (st === "done" || st === "failed") return { active: false, status: st, pct: 0, caption: "" };

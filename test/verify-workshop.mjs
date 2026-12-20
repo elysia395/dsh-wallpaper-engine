@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, chmodSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, chmodSync, statSync, promises as fsp } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { getCACertificates } from 'node:tls';
 
@@ -219,7 +219,7 @@ check('平台/架构 → asset 名覆盖上游全部 7 个平台构建、其余�
   assert.equal(platformAsset('freebsd', 'x64'), null);
   assert.equal(platformAsset('aix', 'ppc64'), null);
 });
-check('下载源：direct 直连 / auto 自动替换可用加速前缀', async () => {
+checkAsync('下载源：direct 直连 / auto 自动替换可用加速前缀', async () => {
   // direct：严格直连
   const d = await resolveDownloadUrl('linux-x64', 'direct', async () => ({ status: 200 }));
   assert.equal(d.source, 'direct');
@@ -1987,11 +1987,12 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
     writeCredentials('t2-user', 'pw', () => {});
     return dir;
   };
-  const t2MkDm = (fx, getUploadDir) => createDownloadManager({
+  const t2MkDm = (fx, getUploadDir, extra) => createDownloadManager({
     detectBin: () => 'C:\\fake\\DepotDownloader.exe',
     spawnImpl: fx.spawnImpl,
     log: () => {},
     getUploadDir: getUploadDir || (() => join(process.env.DSH_WE_DATA_DIR, 'uploads')),
+    ...(extra || {}),
   });
   const t2Workdir = (id) => join(process.env.DSH_WE_DATA_DIR, 'workshop-work', 'task-' + id);
   /** 铺一个能过安检的 WE 工程（`files` 个小文件）+ 两个必须被跳过的 DD 元数据条目。 */
@@ -2019,7 +2020,7 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   const prevT2Data = process.env.DSH_WE_DATA_DIR;
   const prevT2Local = process.env.LOCALAPPDATA;
   try {
-    await checkAsync('安装收尾是异步的：删除 + 拷贝期间事件循环照常转，拷贝不是一口气同步跑完', async () => {
+    await checkAsync('安装收尾是异步的且原子切换：事件循环照常转、目标目录绝不暴露半截状态、跨卷拷贝仍异步让出', async () => {
       t2Env();
       const fx = mkFakeSpawn();
       const dm = t2MkDm(fx);
@@ -2028,7 +2029,7 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       const workdir = t2Workdir(id);
       t2Fill(workdir, T2_FILES);
       const destAssets = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001', 'assets');
-      const probe = { ticks: 0, installing: 0, partial: 0, doneWithWorkdir: 0 };
+      const probe = { ticks: 0, installing: 0, partial: 0 };
       const iv = setInterval(() => {
         probe.ticks += 1;
         const t = dm.list().find((x) => x.id === id);
@@ -2036,21 +2037,51 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
         let n;
         try { n = readdirSync(destAssets).length; } catch { n = -1; }
         if (n > 0 && n < T2_FILES) probe.partial += 1;
-        if (t && t.status === 'done' && existsSync(workdir)) probe.doneWithWorkdir += 1;
       }, 1);
-      fx.finish(fx.spawned[0], 0);
-      // 同步版：close 回调一口气跑完安装，此刻任务已经是 done。
-      // ⚠️ 这条必须**当场**断言：后面一旦 await，「不 await install」的变异会先把进程带崩。
-      const rightAfter = dm.list().find((x) => x.id === id).status;
-      assert.equal(rightAfter, 'installing', 'close 回调没有让出事件循环（安装是同步一口气跑完的）');
-      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'done', 30000), '任务没有走到 done');
-      assert.ok(await until(() => !existsSync(workdir), 30000), '临时工作目录没有清掉');
-      clearInterval(iv);
+      // 用运行时 spy 钉住「收尾清理走异步 fsp.rm(workdir)」：比源码正则耐重构，
+      // 也不依赖 1ms 采样窗口在 tmpfs 上还能不能看到文件数变化。
+      const realRm = fsp.rm;
+      const setRm = (fn) => { fsp.rm = fn; };
+      let workdirRmCalls = 0;
+      setRm(async function (p, opts) {
+        if (String(p) === workdir && opts && opts.recursive) workdirRmCalls += 1;
+        return realRm.call(this, p, opts);
+      });
+      try {
+        fx.finish(fx.spawned[0], 0);
+        // 同步版：close 回调一口气跑完安装，此刻任务已经是 done。
+        // ⚠️ 这条必须**当场**断言：后面一旦 await，「不 await install」的变异会先把进程带崩。
+        const rightAfter = dm.list().find((x) => x.id === id).status;
+        assert.equal(rightAfter, 'installing', 'close 回调没有让出事件循环（安装是同步一口气跑完的）');
+        assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'done', 30000), '任务没有走到 done');
+        assert.ok(await until(() => !existsSync(workdir), 30000), '临时工作目录没有清掉');
+      } finally {
+        setRm(realRm);
+        clearInterval(iv);
+      }
 
       assert.ok(probe.ticks > 0, '安装期间事件循环一次都没转（其它任务无法推进）');
       assert.ok(probe.installing > 0, '安装期间从没观察到 installing 窗口');
-      assert.ok(probe.partial > 0, '拷贝是一口气同步跑完的（从没观察到「拷了一半」的状态）');
-      assert.ok(probe.doneWithWorkdir > 0, '收尾的临时目录清理也是同步的（任务 done 之后工作目录立刻就没了）');
+      assert.equal(probe.partial, 0, '原子 rename 切换期间目标目录不应暴露半截文件');
+      assert.ok(workdirRmCalls > 0, '收尾清理临时工作目录必须走异步 fsp.rm(workdir)');
+
+      // 跨卷 EXDEV 回退使用的 copyRecursive 仍需异步让出事件循环。
+      const cpDst = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001-cp-check');
+      let cpPartial = 0;
+      let cpDone = false;
+      const cpProbe = () => {
+        if (cpDone) return;
+        let n;
+        try { n = readdirSync(join(cpDst, 'assets')).length; } catch { n = -1; }
+        if (n > 0 && n < T2_FILES) cpPartial += 1;
+        setImmediate(cpProbe);
+      };
+      setImmediate(cpProbe);
+      await copyRecursive(join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001'), cpDst);
+      cpDone = true;
+      await new Promise((resolve) => { setImmediate(resolve); });
+      assert.ok(cpPartial > 0, 'copyRecursive 退化成了同步拷贝（未观察到异步分片）');
+      assert.equal(readdirSync(join(cpDst, 'assets')).length, T2_FILES);
 
       const t = dm.list().find((x) => x.id === id);
       assert.equal(t.status, 'done');
@@ -2210,6 +2241,331 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       teardown(dm, fx);
     });
 
+    await checkAsync('P0 防泄漏：cancel 后子进程不发 close，closeGraceMs 到期仍归还并发槽启动下一任务', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = createDownloadManager({
+        detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+        spawnImpl: fx.spawnImpl,
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        maxConcurrent: 1,
+        closeGraceMs: 80,
+      });
+      const id1 = dm.enqueue('9101', 'T9101');
+      const id2 = dm.enqueue('9102', 'T9102');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务 1 没有启动');
+      assert.equal(dm.cancel(id1), true);
+      // 故意不调 fx.finish(fx.spawned[0])，模拟 Windows 句柄残留永不发 close。
+      assert.ok(await until(() => fx.spawned.length === 2, 5000), '宽限期后未归还槽位，任务 2 永久卡在排队中');
+      assert.equal(dm.list().find((x) => x.id === id2).status, 'authenticating');
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id2).status === 'failed', 5000));
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 总超时：持续输出不断重置空闲计时时，totalTimeoutMs 仍中止任务并释放槽位', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = createDownloadManager({
+        detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+        spawnImpl: fx.spawnImpl,
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        maxConcurrent: 1,
+        idleTimeoutMs: 5000,
+        totalTimeoutMs: 120,
+        closeGraceMs: 60,
+      });
+      const id = dm.enqueue('9103', 'T9103');
+      assert.ok(await until(() => fx.spawned.length === 1), '任务没有启动');
+      const spam = setInterval(() => {
+        try { fx.spawned[0].child.stdout.emit('data', Buffer.from('Connection to Steam failed. Trying again (#1)...\n')); } catch {}
+      }, 25);
+      try {
+        assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 5000), '持续输出时总超时未生效');
+      } finally {
+        clearInterval(spam);
+      }
+      const t = dm.list().find((x) => x.id === id);
+      assert.equal(t.errorCode, 'total-timeout');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 行缓冲与瞬态重试：跨 chunk 进度与 A task was canceled. 完整识别并自动重试成功', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = createDownloadManager({
+        detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+        spawnImpl: fx.spawnImpl,
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        maxAutoRetries: 1,
+        retryDelayMs: 10,
+      });
+      const id = dm.enqueue('9104', 'T9104');
+      assert.ok(await until(() => fx.spawned.length === 1), '首次尝试未启动');
+      // 故意跨 chunk 切开进度行与瞬态错误行。
+      fx.spawned[0].child.stdout.emit('data', Buffer.from(' 50.00'));
+      fx.spawned[0].child.stdout.emit('data', Buffer.from('% C:\\tmp\\scene.pkg\nA task was '));
+      fx.spawned[0].child.stdout.emit('data', Buffer.from('canceled.\n'));
+      await until(() => dm.list().find((x) => x.id === id).progress >= 50, 5000);
+      assert.ok(dm.list().find((x) => x.id === id).progress >= 50, '跨 chunk 进度行未被行缓冲识别');
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => fx.spawned.length === 2, 5000), 'A task was canceled. 未触发自动重试');
+      const wd2 = fx.spawned[1].args[fx.spawned[1].args.indexOf('-dir') + 1];
+      t2Fill(wd2, 3);
+      fx.finish(fx.spawned[1], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'done', 10000), '重试成功后任务未完成');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 错误分型：限流不自动重试，A task was canceled. 重试耗尽给出可读提示', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = createDownloadManager({
+        detectBin: () => 'C:\\fake\\DepotDownloader.exe',
+        spawnImpl: fx.spawnImpl,
+        log: () => {},
+        getUploadDir: () => join(process.env.DSH_WE_DATA_DIR, 'uploads'),
+        maxAutoRetries: 1,
+        retryDelayMs: 10,
+      });
+      const idRate = dm.enqueue('9105', 'Rate');
+      assert.ok(await until(() => fx.spawned.length === 1));
+      fx.spawned[0].child.stdout.emit('data', Buffer.from('RateLimitExceeded\n'));
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idRate).status === 'failed', 5000));
+      await sleep(60);
+      assert.equal(fx.spawned.length, 1, '限流错误不应自动重试');
+      assert.ok(/限流/.test(dm.list().find((x) => x.id === idRate).errorMsg));
+
+      const idCancel = dm.enqueue('9106', 'Canceled');
+      assert.ok(await until(() => fx.spawned.length === 2));
+      fx.spawned[1].child.stdout.emit('data', Buffer.from('A task was canceled.\n'));
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => fx.spawned.length === 3, 5000));
+      fx.spawned[2].child.stdout.emit('data', Buffer.from('A task was canceled.\n'));
+      fx.finish(fx.spawned[2], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idCancel).status === 'failed', 5000));
+      assert.ok(/取消|超时/.test(dm.list().find((x) => x.id === idCancel).errorMsg));
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 去重与原子安装：同 itemId 活跃去重、旧目录替换后无点前缀残留且旧失败不可并发重试', async () => {
+      t2Env();
+      const uploads = join(process.env.DSH_WE_DATA_DIR, 'uploads');
+      const existingDir = join(uploads, '9107');
+      mkdirSync(existingDir, { recursive: true });
+      writeFileSync(join(existingDir, 'project.json'), JSON.stringify({ type: 'scene', title: 'old' }), 'utf8');
+      writeFileSync(join(existingDir, 'old.txt'), 'keep', 'utf8');
+
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const idA = dm.enqueue('9107', 'First');
+      const idDup = dm.enqueue('9107', 'Dup');
+      assert.equal(idDup, idA, '同 itemId 活跃任务必须去重返回原 id');
+      assert.ok(await until(() => fx.spawned.length === 1));
+      assert.equal(dm.cancel(idA), true);
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idA).status === 'failed', 5000));
+
+      const idB = dm.enqueue('9107', 'Second');
+      assert.notEqual(idB, idA);
+      assert.equal(dm.retry(idA), false, '已有新活跃任务时不得重试旧失败任务');
+      assert.ok(await until(() => fx.spawned.length === 2, 5000));
+      const wd = fx.spawned[1].args[fx.spawned[1].args.indexOf('-dir') + 1];
+      writeFileSync(join(wd, 'project.json'), JSON.stringify({ type: 'scene', title: 'new' }), 'utf8');
+      writeFileSync(join(wd, 'new.txt'), 'fresh', 'utf8');
+      fx.finish(fx.spawned[1], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === idB).status === 'done', 10000));
+      const installedPj = JSON.parse(readFileSync(join(existingDir, 'project.json'), 'utf8'));
+      assert.equal(installedPj.title, 'new');
+      assert.ok(!existsSync(join(existingDir, 'old.txt')), '旧文件未随原子目录替换清除');
+      assert.deepEqual(readdirSync(uploads).filter((n) => n.startsWith('.we-')), [], '原子暂存/备份目录未清理');
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 回归：Guard 提示残留在缓冲区时，瞬态失败仍自动重试且不被误报为 Guard 未完成', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx, undefined, {
+        maxAutoRetries: 1, retryDelayMs: 10, idleTimeoutMs: 5000, totalTimeoutMs: 10000, closeGraceMs: 30,
+      });
+      const prompt = 'STEAM GUARD! Please enter your 2-factor auth code from your authenticator app: ';
+      const id = dm.enqueue('9110', 'Guard history');
+      assert.ok(await until(() => fx.spawned.length === 1, 5000), '首次尝试未启动');
+      const c1 = fx.spawned[0].child;
+      c1.stderr.emit('data', Buffer.from(prompt));
+      assert.ok(await until(() => {
+        const t = dm.list().find((x) => x.id === id);
+        return Boolean(t && t.guard && t.guard.kind === 'code');
+      }, 5000), '首次 Guard 提示未出现');
+      assert.equal(dm.submitGuard(id, '123456'), true, '首次 Guard 提交失败');
+      c1.stdout.emit('data', Buffer.from('Got 50 licenses for account!\n'));
+      c1.stdout.emit('data', Buffer.from('A task was canceled.\n'));
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => fx.spawned.length === 2, 5000),
+        'Guard 提示残留导致瞬态失败没有自动重试');
+
+      const c2 = fx.spawned[1].child;
+      c2.stderr.emit('data', Buffer.from(prompt));
+      assert.ok(await until(() => {
+        const t = dm.list().find((x) => x.id === id);
+        return Boolean(t && t.guard && t.status === 'authenticating');
+      }, 5000), '第二次 Guard 提示未出现');
+      assert.equal(dm.submitGuard(id, '654321'), true, '第二次 Guard 提交失败');
+      c2.stdout.emit('data', Buffer.from('Got 50 licenses for account!\n'));
+      c2.stdout.emit('data', Buffer.from('A task was canceled.\n'));
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 5000), '重试耗尽后未失败');
+      const t = dm.list().find((x) => x.id === id);
+      assert.ok(/取消|超时/.test(t.errorMsg), '瞬态错误被误报：' + t.errorMsg);
+      assert.ok(!/Guard/i.test(t.errorMsg), '登录成功后仍误报 Guard：' + t.errorMsg);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 回归：手动 retry 重置 Guard 等待起点，第二次提示不再被旧 _guardSince 提前判超时', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx, undefined, {
+        idleTimeoutMs: 20, guardWaitMs: 180, totalTimeoutMs: 10000, closeGraceMs: 30, maxAutoRetries: 0,
+      });
+      const prompt = 'STEAM GUARD! Please enter your 2-factor auth code from your authenticator app: ';
+      const id = dm.enqueue('9111', 'Guard retry');
+      assert.ok(await until(() => fx.spawned.length === 1, 5000), '首次尝试未启动');
+      fx.spawned[0].child.stderr.emit('data', Buffer.from(prompt));
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 5000), '首次 Guard 等待未超时');
+      assert.equal(dm.list().find((x) => x.id === id).errorCode, 'guard-timeout');
+      assert.equal(dm.retry(id), true, '重试失败');
+      assert.ok(await until(() => fx.spawned.length === 2, 5000), '重试未启动');
+      fx.spawned[1].child.stderr.emit('data', Buffer.from(prompt));
+      assert.ok(await until(() => {
+        const t = dm.list().find((x) => x.id === id);
+        return Boolean(t && t.guard);
+      }, 5000), '第二次 Guard 提示未出现');
+      // > 3 个 idleTimeoutMs(20)，但远小于 guardWaitMs(180)：旧实现会在第一个 idle tick 就判超时。
+      await sleep(80);
+      const mid = dm.list().find((x) => x.id === id);
+      assert.notEqual(mid.status, 'failed', '重试后 Guard 窗口仍被旧时间戳缩短');
+      assert.ok(mid.guard, 'Guard 提示应仍在等待输入');
+      assert.equal(dm.submitGuard(id, '654321'), true, '重试后的 Guard 无法提交');
+      fx.finish(fx.spawned[1], 1);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'failed', 5000));
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 回归：总超时预算跨自动重试共享，不会在第二次尝试重新计满', async () => {
+      t2Env();
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx, undefined, {
+        idleTimeoutMs: 5000, totalTimeoutMs: 600, closeGraceMs: 20, maxAutoRetries: 1, retryDelayMs: 10,
+      });
+      const id = dm.enqueue('9112', 'Total budget');
+      assert.ok(await until(() => fx.spawned.length === 1, 5000), '首次尝试未启动');
+      const tSpawn1 = Date.now();
+      await sleep(480);
+      fx.spawned[0].child.stdout.emit('data', Buffer.from('A task was canceled.\n'));
+      fx.finish(fx.spawned[0], 1);
+      assert.ok(await until(() => fx.spawned.length === 2, 5000), '瞬态失败未触发重试');
+      const spam = setInterval(() => {
+        try { fx.spawned[1].child.stdout.emit('data', Buffer.from('Connecting to Steam3...\n')); } catch { /* ignore */ }
+      }, 20);
+      let failedNow;
+      try {
+        failedNow = await until(() => dm.list().find((x) => x.id === id).status === 'failed', 5000);
+      } finally {
+        clearInterval(spam);
+      }
+      assert.ok(failedNow, '总超时未生效');
+      const t = dm.list().find((x) => x.id === id);
+      const elapsed = Date.now() - tSpawn1;
+      assert.equal(t.errorCode, 'total-timeout', '总耗时超限的错误码不对：' + t.errorCode + ' ' + t.errorMsg);
+      assert.ok(elapsed < 850, `总超时按重试重新计时了：${elapsed}ms（预算 600ms，旧实现约 1090ms）`);
+      teardown(dm, fx);
+    });
+
+    await checkAsync('P0 回归：同 itemId 的崩溃残留会清理/恢复，备份清理失败会留日志且不误报成功状态', async () => {
+      t2Env();
+      const uploads = join(process.env.DSH_WE_DATA_DIR, 'uploads');
+      const dest = join(uploads, '9200');
+      mkdirSync(dest, { recursive: true });
+      writeFileSync(join(dest, 'project.json'), JSON.stringify({ type: 'scene', title: 'old' }), 'utf8');
+      writeFileSync(join(dest, 'old.txt'), 'old', 'utf8');
+      const staleStage = join(uploads, '.we-stage-9200-9-1');
+      const staleBackup = join(uploads, '.we-backup-9200-9-1');
+      mkdirSync(staleStage, { recursive: true });
+      writeFileSync(join(staleStage, 'half.txt'), 'half', 'utf8');
+      mkdirSync(staleBackup, { recursive: true });
+      writeFileSync(join(staleBackup, 'project.json'), JSON.stringify({ type: 'scene', title: 'old-backup' }), 'utf8');
+
+      // 1) dest 存在：同 itemId 的旧 stage/backup 都应在安装前清掉，正常替换成新版本。
+      const fx = mkFakeSpawn();
+      const dm = t2MkDm(fx);
+      const id = dm.enqueue('9200', 'Residue');
+      assert.ok(await until(() => fx.spawned.length === 1, 5000));
+      const wd = fx.spawned[0].args[fx.spawned[0].args.indexOf('-dir') + 1];
+      writeFileSync(join(wd, 'project.json'), JSON.stringify({ type: 'scene', title: 'new' }), 'utf8');
+      writeFileSync(join(wd, 'new.txt'), 'new', 'utf8');
+      fx.finish(fx.spawned[0], 0);
+      assert.ok(await until(() => dm.list().find((x) => x.id === id).status === 'done', 10000), '残留清理后安装未完成');
+      assert.equal(JSON.parse(readFileSync(join(dest, 'project.json'), 'utf8')).title, 'new');
+      assert.ok(!existsSync(staleStage) && !existsSync(staleBackup), '同 itemId 的旧 stage/backup 残留未清理');
+      assert.deepEqual(readdirSync(uploads).filter((n) => n.startsWith('.we-')).filter((n) => n.includes('-9200-')), []);
+      teardown(dm, fx);
+
+      // 2) dest 缺失 + 只有旧 backup：安检失败也要先把旧备份恢复回 dest，不能把唯一旧副本丢掉。
+      const backup2 = join(uploads, '.we-backup-9201-8-1');
+      mkdirSync(backup2, { recursive: true });
+      writeFileSync(join(backup2, 'project.json'), JSON.stringify({ type: 'scene', title: 'old-9201' }), 'utf8');
+      writeFileSync(join(backup2, 'keep.txt'), 'keep', 'utf8');
+      const fx2 = mkFakeSpawn();
+      const dm2 = t2MkDm(fx2);
+      const id2 = dm2.enqueue('9201', 'Restore');
+      assert.ok(await until(() => fx2.spawned.length === 1, 5000));
+      const wd2 = fx2.spawned[0].args[fx2.spawned[0].args.indexOf('-dir') + 1];
+      writeFileSync(join(wd2, 'project.json'), JSON.stringify({ type: 'scene' }), 'utf8');
+      writeFileSync(join(wd2, 'payload.exe'), 'MZ', 'utf8');
+      fx2.finish(fx2.spawned[0], 0);
+      assert.ok(await until(() => dm2.list().find((x) => x.id === id2).status === 'failed', 10000), '安检失败任务未结束');
+      const dest2 = join(uploads, '9201');
+      assert.ok(existsSync(join(dest2, 'keep.txt')), '旧备份没有恢复回 dest');
+      assert.equal(JSON.parse(readFileSync(join(dest2, 'project.json'), 'utf8')).title, 'old-9201');
+      assert.ok(!existsSync(backup2), '恢复后旧 backup 仍占着隐藏目录');
+      teardown(dm2, fx2);
+
+      // 3) 备份清理持续失败：不能静默；日志要有记录，且任务仍按真实结果 done。
+      const logs = [];
+      const dest3 = join(uploads, '9202');
+      mkdirSync(dest3, { recursive: true });
+      writeFileSync(join(dest3, 'project.json'), JSON.stringify({ type: 'scene', title: 'old-9202' }), 'utf8');
+      const realRm = fsp.rm;
+      const setRm = (fn) => { fsp.rm = fn; };
+      setRm(async function (p, opts) {
+        if (String(p).includes(join(uploads, '.we-backup-9202-'))) {
+          const e = new Error('resource busy or locked'); e.code = 'EBUSY'; throw e;
+        }
+        return realRm.call(this, p, opts);
+      });
+      try {
+        const fx3 = mkFakeSpawn();
+        const dm3 = t2MkDm(fx3, undefined, { log: (m) => logs.push(String(m)), installRetryDelaysMs: [] });
+        const id3 = dm3.enqueue('9202', 'Busy backup');
+        assert.ok(await until(() => fx3.spawned.length === 1, 5000));
+        const wd3 = fx3.spawned[0].args[fx3.spawned[0].args.indexOf('-dir') + 1];
+        writeFileSync(join(wd3, 'project.json'), JSON.stringify({ type: 'scene', title: 'new-9202' }), 'utf8');
+        fx3.finish(fx3.spawned[0], 0);
+        assert.ok(await until(() => dm3.list().find((x) => x.id === id3).status === 'done', 10000), '备份清理失败不应影响任务 done');
+        assert.equal(JSON.parse(readFileSync(join(dest3, 'project.json'), 'utf8')).title, 'new-9202');
+        assert.ok(logs.some((m) => /backup cleanup failed/.test(m)), '备份清理失败必须留日志：' + logs.join(' | '));
+        const leftover = readdirSync(uploads).filter((n) => n.startsWith('.we-backup-9202-'));
+        assert.equal(leftover.length, 1, '清理失败的备份应留在原处待下次恢复/清理');
+        teardown(dm3, fx3);
+      } finally {
+        setRm(realRm);
+      }
+    });
+
     await checkAsync('安装收尾不留下没人接的 Promise 拒绝（那会带走整个宿主进程）', async () => {
       assert.deepEqual(t2Unhandled, [], '出现了未处理的拒绝：' + t2Unhandled.join(' | '));
     });
@@ -2293,4 +2649,44 @@ check('quick-panel 工坊卡：订阅数副行与设置页共用格式化', () =
   assert.ok(s.includes('workshopSubscribeCount(it.subscriptions)'), '侧栏工坊卡没有接下载量数据');
   assert.ok(s.includes('⬇'), '侧栏工坊卡下载量没有图标');
   assert.ok(s.includes('title: label, "aria-label": label'), '侧栏工坊卡订阅数没有准确的悬停/无障碍标签');
+});
+check('P0 前端工坊：task 查找优先活跃最新任务、侧栏挂载任务面板、轮询带序号防乱序与 parse:always', () => {
+  const ms = _read('src/picker/workshop-model.js');
+  const model = new Function('weT', ms + '\nreturn { workshopFindCardTask, workshopCardProgress };')((k) => k);
+  const sampleTasks = [
+    { id: 1, itemId: '123', status: 'failed', progress: 0 },
+    { id: 2, itemId: '123', status: 'queued', progress: 0 },
+    { id: 3, itemId: '123', status: 'done', progress: 100 },
+  ];
+  assert.equal(model.workshopFindCardTask('123', sampleTasks).id, 2, '旧终态不应遮蔽活跃任务');
+  assert.equal(model.workshopCardProgress('123', sampleTasks).status, 'queued', '进度条必须选中活跃任务');
+  const terminalOnly = [
+    { id: 1, itemId: '123', status: 'failed', progress: 0 },
+    { id: 2, itemId: '123', status: 'done', progress: 100 },
+  ];
+  assert.equal(model.workshopFindCardTask('123', terminalOnly).id, 2, '全终态时应取最新一条');
+  assert.equal(model.workshopCardProgress('123', terminalOnly).active, false);
+
+  const qp = _read('src/ui/quick-panel.js');
+  assert.ok(qp.includes('renderWorkshopDownloads(') && qp.includes('onClearFinished: onWorkshopClearFinished'), '侧栏工坊页必须渲染任务面板并接通清空已结束');
+  assert.ok(qp.includes('onLeaveWorkshopView("quick")'), '侧栏停轮询应走 onLeaveWorkshopView("quick")');
+
+  const hs = _read('src/client/handlers/workshop-handlers.js');
+  assert.ok(/apiPostJson\(WORKSHOP_DOWNLOAD_URL[\s\S]{0,120}parse:\s*"always"/.test(hs), '入队 POST 必须解析非 2xx 错误体');
+  assert.ok(hs.includes('_wsEnqueueInFlight') && hs.includes('_wsPollSeq') && hs.includes('wsPollError') && hs.includes('onWorkshopClearFinished'), '必须具备入队防连点、轮询序号、失败提示与清空已结束处理器');
+  assert.ok(hs.includes('_wsTaskActionInFlight') && hs.includes('任务状态已变化，请重试'), '任务操作必须防连点并带非空错误兜底');
+
+  const vs = _read('src/picker/workshop-view.js');
+  assert.ok(vs.includes('!isTerminal') && vs.includes('onTaskAction("cancel", t.id)'), 'installing 与未知非终态任务也必须保留取消出口');
+  assert.ok(vs.includes('we-workshop__tasks-list') && vs.includes('we-workshop__task-remove') && vs.includes('"×"') && vs.includes('仅清除本次任务记录，不删除本地壁纸') && vs.includes('清空已结束'), '任务列表必须支持滚动、× 清除按钮、准确悬停文案与清空已结束按钮');
+
+  const rs = _read('lib/routes/workshop.js');
+  assert.ok(rs.includes("sub === '/downloads/clear'") && rs.includes('downloads.clearFinished()'), '路由必须接通 POST /downloads/clear');
+  assert.ok(rs.includes('任务不存在或已结束，无法取消') && rs.includes('仅失败的任务可以重试'), '任务操作失败必须返回可读原因');
+
+  const ss = _read('src/styles/settings.js');
+  assert.ok(/\.we-workshop__tasks-list\s*\{[^}]*max-height:\s*220px[^}]*overflow-y:\s*auto/.test(ss), '任务列表样式必须具备有界高度与纵向滚动');
+  assert.ok(/\.we-workshop__task-title\s*\{[^}]*flex:\s*1 1 0/.test(ss), '任务标题应弹性占满使右侧状态与 × 按钮对齐');
+  const qss = _read('src/styles/quick.js');
+  assert.ok(/\.we-qp__workshop \.we-workshop__tasks-list\s*\{[^}]*max-height:\s*150px/.test(qss), '侧栏任务列表应设置紧凑滚动高度');
 });

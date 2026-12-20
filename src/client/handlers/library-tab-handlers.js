@@ -28,6 +28,7 @@ function onTogglePropsPanel() {
 }
 /** 两个「选择壁纸」入口只差草稿标志：普通下钻（点卡片即应用）与轮播编辑器的草稿下钻。 */
 function openPicker(draft) {
+  if (typeof onLeaveWorkshopView === "function") onLeaveWorkshopView("settings");
   setTransient("pickerOpen", true);
   setTransient("pickerDraft", draft);
   setTransient("modalView", "normal");
