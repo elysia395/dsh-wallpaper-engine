@@ -3921,7 +3921,7 @@ const CSS_PRISMUX = `
     position: relative;
   }
   [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
-    content: var(--we-theme-takeover-hint, "Theme is managed by DSH Wallpaper Engine - don't change it here");
+    content: var(--we-theme-takeover-hint, "Managed by DSH Wallpaper Engine");
     position: absolute;
     top: 16px;
     right: 0;
@@ -3930,6 +3930,11 @@ const CSS_PRISMUX = `
     font-size: 12px;
     line-height: 22px;
     text-align: right;
+    /* 提示是一行短句：禁止换行，避免末尾单字「改」被挤到第二行压住下方分隔线；
+       极端窄面板下按 max-width 省略，而不是折行或压到左侧标题上。 */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     pointer-events: none;
   }
   [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div:has(> button[aria-pressed]) {

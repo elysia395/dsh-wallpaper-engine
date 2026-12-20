@@ -161,7 +161,7 @@ function glassThemeSyncTakeoverHint() {
     if (typeof weT !== "function") return;
     document.documentElement.style.setProperty(
       "--we-theme-takeover-hint",
-      JSON.stringify(weT("主题已被 DSH Wallpaper Engine 接管，请勿在此处修改")),
+      JSON.stringify(weT("已被DSH Wallpaper Engine接管")),
     );
   } catch { /* 纯提示，失败不影响主路径 */ }
 }

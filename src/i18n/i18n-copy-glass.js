@@ -317,7 +317,7 @@ const WE_I18N_EN_GLASS = {
   "默认 14 px": "Default 14 px",
   "等宽字号": "Monospace font size",
   "默认 13 px": "Default 13 px",
-  "主题已被 DSH Wallpaper Engine 接管，请勿在此处修改": "Theme is managed by DSH Wallpaper Engine - don't change it here",
+  "已被DSH Wallpaper Engine接管": "Managed by DSH Wallpaper Engine",
   "思考态动图": "Thinking indicator",
   "思考态动图（Thinking Indicator）": "Thinking Indicator",
   "自定义 · {px}px": "Custom · {px}px",
