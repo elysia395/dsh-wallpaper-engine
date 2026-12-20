@@ -50,6 +50,7 @@ let _wsLastTasksSig = "";
 let _wsDoneInitialized = false;
 const _wsDoneIds = new Set();
 const _wsEnqueueInFlight = new Set();
+const _wsTaskActionInFlight = new Set();
 const WORKSHOP_POLL_TIMEOUT_MS = 8000;
 // 同一条任务轮询可以被两个视图同时认领（设置页工坊 + 侧栏工坊）。用集合而不是单个
 // owner 字符串：后开的那一方不会因为前一方离开而被误停；只有集合空了才真正停表。
@@ -467,12 +468,19 @@ async function onWorkshopDownload(item) {
 
 /** 任务控制：cancel / retry / remove。 */
 async function onWorkshopTaskAction(action, id) {
-  const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/" + action, { id }, { parse: "always" });
-  if (!r.ok) {
-    setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
-    emit();
+  const key = action + ":" + String(id);
+  if (_wsTaskActionInFlight.has(key)) return;
+  _wsTaskActionInFlight.add(key);
+  try {
+    const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/" + action, { id }, { parse: "always" });
+    if (!r.ok) {
+      setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "任务状态已变化，请重试") }));
+      emit();
+    }
+    await wsPollTasks(true);
+  } finally {
+    _wsTaskActionInFlight.delete(key);
   }
-  await wsPollTasks(true);
 }
 
 /** 清空已结束（已完成 / 失败）的任务记录，不影响进行中/排队中任务，也不删本地壁纸。 */
@@ -487,12 +495,19 @@ async function onWorkshopClearFinished() {
 
 /** 提交 Steam Guard 验证码。 */
 async function onWorkshopSubmitGuard(id, code) {
-  const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/guard", { id, code }, { parse: "always" });
-  if (!r.ok) {
-    setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
-    emit();
+  const key = "guard:" + String(id);
+  if (_wsTaskActionInFlight.has(key)) return;
+  _wsTaskActionInFlight.add(key);
+  try {
+    const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/guard", { id, code }, { parse: "always" });
+    if (!r.ok) {
+      setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "任务状态已变化，请重试") }));
+      emit();
+    }
+    await wsPollTasks(true);
+  } finally {
+    _wsTaskActionInFlight.delete(key);
   }
-  await wsPollTasks(true);
 }
 
 function wsTasksSignature(tasks) {

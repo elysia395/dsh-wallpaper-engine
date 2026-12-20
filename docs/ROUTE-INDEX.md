@@ -27,7 +27,7 @@
 | 8 | `/cache-dir/browse` | lib/routes/cache-dir.js:115 | 箭头 | disposers base normalizeUserDir | 1 |
 | 9 | `/rope-art` | lib/routes/rope-art.js:34 | 箭头 | disposers base serveFile | 4 |
 | 10 | `/thinking-gif` | lib/routes/thinking-gif.js:42 | 箭头 | disposers base serveFile thinkingDir thinkingPath THINKING_EXT …(+4) | 1 |
-| 11 | `/workshop` | lib/routes/workshop.js:466 | 箭头 | disposers workshop base | 4 |
+| 11 | `/workshop` | lib/routes/workshop.js:476 | 箭头 | disposers workshop base | 4 |
 | 12 | `/star-count` | packages/about-notice/lib/routes/github-stars.js:109 | async 箭头 | disposers base repoSlug log http | 2 |
 | 13 | `/about-qr` | packages/about-notice/lib/routes/about-qr.js:69 | 箭头 | disposers base aboutDir serveFile | 3 |
 | 14 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:69 | async 箭头 | disposers base http | 1 |
