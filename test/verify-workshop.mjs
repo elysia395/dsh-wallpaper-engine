@@ -2028,7 +2028,7 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       const workdir = t2Workdir(id);
       t2Fill(workdir, T2_FILES);
       const destAssets = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001', 'assets');
-      const probe = { ticks: 0, installing: 0, partial: 0, doneWithWorkdir: 0 };
+      const probe = { ticks: 0, installing: 0, partial: 0 };
       const iv = setInterval(() => {
         probe.ticks += 1;
         const t = dm.list().find((x) => x.id === id);
@@ -2036,7 +2036,6 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
         let n;
         try { n = readdirSync(destAssets).length; } catch { n = -1; }
         if (n > 0 && n < T2_FILES) probe.partial += 1;
-        if (t && t.status === 'done' && existsSync(workdir)) probe.doneWithWorkdir += 1;
       }, 1);
       fx.finish(fx.spawned[0], 0);
       // 同步版：close 回调一口气跑完安装，此刻任务已经是 done。
@@ -2050,7 +2049,11 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       assert.ok(probe.ticks > 0, '安装期间事件循环一次都没转（其它任务无法推进）');
       assert.ok(probe.installing > 0, '安装期间从没观察到 installing 窗口');
       assert.equal(probe.partial, 0, '原子 rename 切换期间目标目录不应暴露半截文件');
-      assert.ok(probe.doneWithWorkdir > 0, '收尾的临时目录清理也是同步的（任务 done 之后工作目录立刻就没了）');
+      // 原子 rename 搬走资产目录后 workdir 只剩 2 个元数据文件，Linux tmpfs 下 async rm 快于 1ms
+      // 采样周期；改为直接核对收尾 finally 走 await fsp.rm（而非同步 rmSync 阻塞事件循环）。
+      const dmSrcNow = readFileSync(new URL('../lib/download-manager.js', import.meta.url), 'utf8');
+      assert.ok(/finally\s*\{[\s\S]{0,240}await fsp\.rm\(workdir,\s*\{\s*recursive:\s*true,\s*force:\s*true\s*\}\)/.test(dmSrcNow),
+        '收尾清理临时工作目录必须走异步 await fsp.rm');
 
       // 跨卷 EXDEV 回退使用的 copyRecursive 仍需异步让出事件循环。
       const cpDst = join(process.env.DSH_WE_DATA_DIR, 'uploads', '9001-cp-check');
