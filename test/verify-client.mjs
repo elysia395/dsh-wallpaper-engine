@@ -1872,8 +1872,11 @@ setTimeout(async () => {
       '光标颜色预设应有 6 个色板（原「输入光标」节的内容并入本节点亮）');
     assert.ok(treeText.includes('"aria-label":"光标颜色 自动"'),
       '光标颜色的「自动」键仍在（= 跟随 dsh 原生，并入后不该消失）');
-    assert.ok(treeText.includes('自定义输入框光标颜色'),
-      '光标颜色仍在（并入后不该消失）');
+    // 精简说明文案：全局配色 / 光标颜色 / 五个元素行的冗长 hint 全部删除（控件与 aria-label 保留）。
+    for (const gone of ['一处调全部：界面强调色、按钮与选中态', '自定义输入框光标颜色', '输入框右侧那个圆形箭头按钮',
+      '会话与面板里的链接', '交付物卡片里', '会话的「对话 / 轨迹」页签', '「深度求索中，用时 …」那行文字']) {
+      assert.ok(!treeText.includes(gone), 'UI 配色说明文案应已删除: ' + gone);
+    }
     // ── 内圆 = 玻璃态 + glassInnerCornersBeta；四态胶囊是唯一圆角入口，内外玻璃页不互斥 ──
     {
       const findTabBtn = (root, text) => {
@@ -1940,6 +1943,9 @@ setTimeout(async () => {
       const ui = treeText.indexOf('全局 UI 配色');
       assert.ok(ti >= 0 && tp > ti && tb > tp && ui > tb, '主题配色顺序必须为：对话底部裁切 → 主题预设 → 主题基底 → 全局 UI 配色');
     }
+    // 纯净官方是默认基底，不再显示长说明行；其它基底的说明仍保留。
+    assert.ok(!treeText.includes('we-theme-base-note') && !treeText.includes('保留官方原生纯色与纯净液态玻璃质感'),
+      '纯净官方主题基底不得再显示说明文案');
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
       '开启内圆时底栏状态条默认纳入玻璃');
     const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
@@ -1965,6 +1971,11 @@ setTimeout(async () => {
     assert.ok(obsBtn, '#477：主题基底按钮在新位置出现');
     obsBtn.props.onClick();
     assert.equal(bodyEl.attributes['data-we-theme-base'], 'obsidian-violet', '主题基底选择仍生效');
+    {
+      const obsText = JSON.stringify(renderPicker());
+      assert.ok(obsText.includes('we-theme-base-note') && obsText.includes('内圆玻璃模式下实时生效')
+        && obsText.includes('近黑深紫纯色沉底'), '非纯净主题基底的说明行应继续保留');
+    }
     findBaseBtn(renderPicker(), '纯净官方').props.onClick();
     // ── 思考态动图：默认大肥鱼也可调展示尺寸；细调与像素锐利收进“高级”折叠区 ──
     {
@@ -2275,6 +2286,11 @@ setTimeout(async () => {
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('字体自定义') && treeText.includes('字体与可读性'),
       '「字体与排版」子页签必须画 1:1 字体排版与「字体自定义」');
+    assert.ok(!treeText.includes('关闭即恢复 DSH 原生字体与字色'),
+      '「字体自定义」的长说明文案应已删除');
+    assert.ok(treeText.includes('类Windows桌面的黑色文字阴影，推荐白字时启用')
+      && !treeText.includes('给壁纸上的正文加一层文字阴影，提升可读性'),
+      '「文字阴影」说明文案应更新为新的黑色阴影提示');
     // 侧栏渲染台（字体与排版子页签）
     tree = renderSidePane();
     treeText = JSON.stringify(tree);

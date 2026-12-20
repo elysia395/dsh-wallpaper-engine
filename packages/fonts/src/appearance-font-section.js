@@ -591,12 +591,11 @@
       ),
       switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
         key: "typo-font-custom",
-        hint: weT("关闭即恢复 DSH 原生字体与字色；调整下方任意项会自动开启"),
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
       }),
       switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
         key: "text-shadow",
-        hint: weT("给壁纸上的正文加一层文字阴影，提升可读性"),
+        hint: weT("类Windows桌面的黑色文字阴影，推荐白字时启用"),
         tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
       }),
       React.createElement("div", { className: "we-typo-core-rows" },
