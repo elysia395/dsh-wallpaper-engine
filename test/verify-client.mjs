@@ -2094,6 +2094,23 @@ setTimeout(async () => {
     findPresetBtn(tree, '自定义').props.onClick();
     tree = renderPicker(); treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('保真下限') && treeText.includes('玻璃底色') && treeText.includes('深色单独'), '全局预设自定义态包含保真下限与玻璃底色');
+    {
+      // 回归：玻璃子包必须经 host bridge 拿到统一的 WeColorPopoverPill；否则「玻璃底色」行只剩标题，
+      // 既不显示当前颜色，也没有与「全局 UI 配色」同款的 HSV/HEX/RGB 圆角取色面板。
+      let colorRow = null;
+      (function walk(node) {
+        if (colorRow || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (String(node.props?.className || '').includes('we-beta-color-row')) { colorRow = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(tree);
+      assert.ok(colorRow, '全局预设自定义态必须渲染玻璃底色行');
+      const colorRowText = JSON.stringify(colorRow);
+      assert.ok(colorRowText.includes('we-swatch-pill-dot') && colorRowText.includes('we-swatch-pill-hex')
+        && colorRowText.includes('自定义玻璃底色') && colorRowText.includes('we-cp-compat-input')
+        && /#[0-9a-f]{6}/i.test(colorRowText),
+        '玻璃底色必须显示当前颜色并接入统一取色面板（WeColorPopoverPill）');
+    }
     assert.ok(findSliderRow(tree, '玻璃透明度') !== null, '自定义态保留玻璃透明度滑杆');
     assert.ok(treeText.includes('对话区') && treeText.includes('工作台分区独立玻璃') && treeText.includes('高级与兼容'),
       '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
