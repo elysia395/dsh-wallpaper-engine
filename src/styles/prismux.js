@@ -1085,6 +1085,30 @@ const CSS_PRISMUX = `
     width: 12px !important;
     height: 12px !important;
   }
+  /* 内圆底部工作台（dsh-better-sidebar 的 [data-dsh-bottom-panel]，宿主把它绝对定位在视口
+     底部、横跨中栏，见其 shell.module.css 的 .bottomPanel）并入单层外壳的底部连续玻璃：
+     它自带一层面板底色（读 --dsw-alias-bg-layer-1，被本插件映射成玻璃色）加顶边线，
+     在内圆单层外壳里就是「另一块独立的玻璃」。shell-cutout 已按面板顶沿收窄挖孔并把
+     --we-stage-bottom-dock 写到主画窗上（面板矩形不在 / 收起时 trim=0、零变化），
+     这里只把面板自身与其 pane / 标签条的底色、分隔线摘掉，透出底下的唯一一层外壳玻璃。
+     · 只挂内圆 + 单层外壳门；旧版 DSH / 没装 better-sidebar / 面板收起时零命中 ⇒ 正常回退；
+     · 只摘面板级 chrome（外框、pane、tab 条）；内容卡片（文件 / 终端等按钮）仍按宿主样式绘制。 */
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-dsh-bottom-panel] {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+  }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-dsh-bottom-panel] [data-dsh-pane],
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-dsh-bottom-panel] [data-dsh-pane] > div:has(> [role="tablist"]) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-dsh-bottom-panel] [data-dsh-pane] > div:has(> [role="tablist"]) {
+    border-bottom: 0 !important;
+  }
   /* Seamless outer chrome while single-layer shell cutout owns fill + blur (0 seams, 0 double-blur, 0 legacy corner clash) */
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="left"],
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):has(> [data-slot="sidebar"]),
