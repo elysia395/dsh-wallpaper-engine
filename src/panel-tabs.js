@@ -392,12 +392,12 @@ function weComponentVisibleOf(components, name) {
     // 没导入时占位就是整块舞台（虚线框 + 一个加号），导入后图片按自己的比例缩进它。
     const previewW = customArt ? Math.max(1, Math.round(previewArt.w * previewFit)) : boxW;
     const previewH = customArt ? Math.max(1, Math.round(previewArt.h * previewFit)) : boxH;
+    // 「显示吉祥物」关闭时只保留这个总开关：形态卡片与大小滑杆都隐藏（用户口径：关了就不显示）。
+    const ropeShown = sel.ropeShown !== false;
     return React.createElement(React.Fragment, null,
       // ── 吉祥物：形态卡片固定基础尺寸（「吉祥物大小」只作用于主页面），开关总控 ──
-      switchRow(weT("显示吉祥物"), sel.ropeShown !== false, onRopeVisibilityChange, {
+      switchRow(weT("显示吉祥物"), ropeShown, onRopeVisibilityChange, {
         key: "rope-shown",
-        hint: weT("关闭后隐藏吉祥物与壁纸仓库抽屉"),
-        tooltip: weT("关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启"),
       }),
       // ── 自定义立绘（可导入，已导入时下一次导入覆盖上一次）──────────
       // 它是**转盘（3D 环）上的最后一项**（与内置立绘同样的卡片大小和样式）——
@@ -406,12 +406,12 @@ function weComponentVisibleOf(components, name) {
       // 只有导入进行中才禁用（`disabled: mascotBusy`）。
       // 卡面尺寸口径与内置项一致（固定，不随「吉祥物大小」缩放）：图片按自己的宽高比
       // contain 进 64×96 的小舞台（那是最高的内置项「Deepseek_Pro」的盒）。清除入口排在最后。
-      renderMascotFormCards(sel, previewArt, previewW, previewH, onRopeFormChange, onMascotPick, onMascotClear, onMascotFormConfirm, onDisarmConfirm, paneWidth),
-      sel.mascotError
+      ropeShown && renderMascotFormCards(sel, previewArt, previewW, previewH, onRopeFormChange, onMascotPick, onMascotClear, onMascotFormConfirm, onDisarmConfirm, paneWidth),
+      ropeShown && sel.mascotError
         && React.createElement("div", { className: "we-picker__hint we-avatar-error", key: "rope-custom-err" }, sel.mascotError),
       // 吉祥物大小的**显示刻度**与存储刻度不同（ropeScale = 倍率，滑杆值本身也是倍率）：
       // 右侧是 `Math.round(scale*100)+"%"` 的预格式化整串 ⇒ 保持只读回显（明确保留）。
-      SliderRow(weT("吉祥物大小"), ROPE_SCALE_MIN, ROPE_SCALE_MAX, ROPE_SCALE_STEP,
+      ropeShown && SliderRow(weT("吉祥物大小"), ROPE_SCALE_MIN, ROPE_SCALE_MAX, ROPE_SCALE_STEP,
         sel.ropeScale, onRopeScaleChange, Math.round(sel.ropeScale * 100) + "%", "rope-scale"),
     );
   }

@@ -963,7 +963,7 @@ export async function runPanelHarness(c) {
     check('ext-fx.js 可单独 import · 注册表项形状 · 关着只画总开关、开着才画 12 参数',
       Boolean(mod) && mod.id === 'fx' && mod.render === extFxMod.renderFxIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('点击效果与拖尾效果')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 混合档位直接读 lib/settings-schema.js 的常量（唯一真源）⇒ 本文件里不许再有第二份声明。
       && fxSrc.includes('FX_BLEND_VALUES') && !fxSrc.includes('const FX_BLEND_VALUES')
       && off.join('|') === wantOff.join('|') && on.join('|') === wantOn.join('|'),
@@ -1940,11 +1940,11 @@ export async function runPanelHarness(c) {
     // 「插件前端」那一张卡永远有自己的开关（用户诉求 m03549），但它的**行**再多等两个条件：
     // 那个开关开着 + 运行期真的认到了别的插件的槽位（认到几个画几行）。原生前端那五行同理，
     // 等的是「界面元素跟随」——两张卡、两个开关，互不依赖（下面 `onPlugin` 那一腿就是反向）。
-    const PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '插件前端跟随', '缓动平滑'];
+    const PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '第三方插件前端跟随', '缓动平滑'];
     const UI_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随',
-      '会话文本区距离', '输入卡片距离', '侧栏距离', '用户气泡距离', '插件前端跟随', '缓动平滑'];
+      '会话文本区距离', '输入卡片距离', '侧栏距离', '用户气泡距离', '第三方插件前端跟随', '缓动平滑'];
     // 只开插件那一块（界面跟随关着）时该长出来的：三类开关都在，插件行也在，而**四个区域距离一个都没有**。
-    const PLUGIN_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '插件前端跟随'];
+    const PLUGIN_PARAMS = ['背景缓动距离', '吉祥物跟随', '界面元素跟随', '第三方插件前端跟随'];
     const SLOT_A = 'dshmarket.panel';
     const SLOT_B = '@linxin666/dsh-client-ui-task-board';
     const off = labelSeq(extParallaxMod.renderParallaxIsland(ctxOf(schemaMod.DEFAULTS)));
@@ -1979,7 +1979,7 @@ export async function runPanelHarness(c) {
     check('ext-parallax.js 可单独 import · 注册表项形状 · 关着只画总开关、开了才画参数（原生前端那五行等「界面元素跟随」、插件前端那几行等它自己的开关 + 运行期名单）',
       Boolean(mod) && mod.id === 'parallax' && mod.render === extParallaxMod.renderParallaxIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('3D 效果')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 模块自己不许写设置 / 发通知 / 持有状态：动作一律经 ctx 里的具名处理器。
       && !extParSrc.includes('setSetting') && !extParSrc.includes('emit(')
       && !extParSrc.includes('commitLiveSetting')
@@ -2309,7 +2309,7 @@ export async function runPanelHarness(c) {
     check('ext-avatar.js 可单独 import · 注册表项形状 · 关着只画总开关、开着才画两方各行与两个滑块',
       Boolean(mod) && mod.id === 'avatar' && mod.render === extAvatarMod.renderAvatarIsland
       && typeof mod.title === 'string' && mod.title === globalThis.weT('自定义会话头像')
-      && typeof mod.desc === 'string' && mod.desc.length > 0
+      && mod.desc === undefined
       // 模块自己不许写设置 / 发通知 / 持有状态：动作一律经 ctx 里的具名处理器
       //（文件选择器那种一次性 DOM 副作用也不许在这里造 —— 归 client.js 的 onAvatarPick）。
       && !extAvSrc.includes('setSetting') && !extAvSrc.includes('emit(')

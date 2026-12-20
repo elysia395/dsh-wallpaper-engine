@@ -275,8 +275,6 @@ const WE_I18N_EN_PANEL = {
   "视频壁纸与场景壁纸（内嵌 MP4 音轨 / 包内独立音频）共用；默认静音，开启时若音量为 0 会自动提到 50%": "Shared by Video and Scene wallpapers (embedded MP4 track / standalone audio in the package); muted by default, and when enabled a volume of 0 is raised to 50%",
   "聊天吉祥物": "Chat mascot",
   "显示吉祥物": "Show mascot",
-  "关闭后隐藏吉祥物与壁纸仓库抽屉": "Hides the mascot and the wallpaper-library drawer when off",
-  "关闭后隐藏吉祥物与壁纸仓库抽屉；可随时在本页重新开启": "Hides the mascot and the wallpaper-library drawer when off; turn it back on here anytime",
   "吉祥物形态": "Mascot form",
   "改用「{name}」（会先清除自定义立绘）": "Switch to “{name}” (clears the custom artwork first)",
   "改用「{name}」需要先清除自定义立绘（清除不可恢复），继续吗？": "Switching to “{name}” requires clearing the custom artwork first (clearing cannot be undone). Continue?",

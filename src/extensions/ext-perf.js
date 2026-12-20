@@ -442,7 +442,6 @@ const PERF_EXTENSION_MODULE = {
   order: 4,
   resetGroup: "perf",
   get title() { return weT("性能监控"); },
-  get desc() { return weT("查看当前壁纸的渲染帧率、界面帧率与本进程 CPU；静态图没有渲染帧（默认关）"); },
   // ⚠️ 必须挂成**组件**，不能直接写 renderPerfIsland：panel-tabs.js 的 renderExtensionsTab
   // 是普通函数，`mod.render(ctx)` 在它体内同步调用，没有独立的 hook 槽位。若直接调用，
   // 岛里的 useState/useEffect 会算到外层配置界面组件头上；切走「扩展」页签时外层少调
