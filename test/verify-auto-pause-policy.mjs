@@ -258,6 +258,62 @@ check('B8 预设：8 套出厂预设都带 4 个新键（完整快照契约）',
   }
 });
 
+check('C1 #599 空闲唤醒：输入事件同步清掉 idle-away、作废在途 /idle 旧响应并立即 emit', () => {
+  const apply = read('src/client/plugin-apply.js');
+  assert.match(CLIENT, /let idleAwaySeq = 0;[\s\S]{0,600}?function clearIdleAwayNow\(\) \{[\s\S]{0,160}?idleAwayActive = false;[\s\S]{0,160}?idleAwaySeq \+= 1;/);
+  assert.match(CLIENT, /function markIdleWakeGesture\(\)[\s\S]{0,260}?function takeIdleWakeGesture\(\)/);
+  assert.match(apply, /const seq = idleAwaySeq;\s*const r = await apiFetch\("\/idle"\);\s*if \(disposed \|\| seq !== idleAwaySeq \|\|/);
+  assert.match(apply, /const onIdleWake = \(\) => \{[\s\S]{0,320}?clearIdleAwayNow\(\)[\s\S]{0,160}?markIdleWakeGesture\(\)[\s\S]{0,260}?emit\(\);[\s\S]{0,160}?const now = Date\.now\(\);/);
+});
+
+check('C2 #599 onTogglePlay：空闲自动暂停中第一下点击撤销 idle-away 并恢复，不把播放意图翻成 false', () => {
+  const src = read('src/client/handlers/playback-handlers.js');
+  const start = src.indexOf('function playbackIsVideoLike');
+  const end = src.indexOf('// 音乐开关');
+  assert.ok(start >= 0 && end > start, 'playback-handlers 播放控制块未找到');
+  const box = { console };
+  vm.createContext(box);
+  const prelude = [
+    'let selection = { playing: true, type: "video", videoPlaying: false };',
+    'let idleAway = true;',
+    'let wakeGestureNext = false;',
+    'let emits = 0; let transient = []; let logs = [];',
+    'let video = { dataset: { wePlayRefused: "1" } };',
+    'const LAYER_ID = "layer";',
+    'const document = { getElementById: () => ({ querySelector: () => video }) };',
+    'function liveRenderEnabled() { return false; }',
+    'function clearIdleAwayNow() { if (!idleAway) return false; idleAway = false; return true; }',
+    'function takeIdleWakeGesture() { const v = wakeGestureNext; wakeGestureNext = false; return v; }',
+    'function liveLog(...a) { logs.push(a); }',
+    'function liveStateBrief() { return "state"; }',
+    'function setTransient(k, v) { transient.push([k, v]); if (k === "playing") selection.playing = v; }',
+    'function emit() { emits += 1; }',
+  ].join('\n');
+  const api = vm.runInContext(prelude + '\n' + src.slice(start, end) + '\n;({' +
+    'get sel() { return selection; }, get idleAway() { return idleAway; }, get emits() { return emits; },' +
+    'set wakeNext(v) { wakeGestureNext = v; },' +
+    'get transient() { return transient; }, get video() { return video; }, get logs() { return logs; }, onTogglePlay });', box);
+  api.onTogglePlay();
+  assert.equal(api.idleAway, false, '空闲标记必须同步清掉');
+  assert.equal(api.sel.playing, true, '第一下点击不能把播放意图翻成 false');
+  assert.ok(api.emits >= 1, '清掉 idle-away 后必须 emit 让播放恢复');
+  assert.ok(!api.transient.some((x) => x[0] === 'playing'), '不应写入 playing=false');
+  assert.equal(api.video.dataset.wePlayRefused, undefined, '应清掉视频 play 拒绝标记');
+  assert.ok(api.logs.some((x) => x[0] === 'play-state' && x[1] === 'state'), '应留 idle-back 诊断');
+  // 正常播放中点击仍走原来的用户暂停语义。
+  api.sel.videoPlaying = true;
+  api.onTogglePlay();
+  assert.equal(api.sel.playing, false, '正常播放中点击应进入用户暂停');
+  // pointerdown 已先清掉 idle-away（唤醒手势），随后 click 进入 onTogglePlay：
+  // 第一下必须当作「恢复」而不是又把刚恢复的播放翻回暂停；消费掉手势后的下一次才正常暂停。
+  api.sel.playing = true;
+  api.wakeNext = true;
+  api.onTogglePlay();
+  assert.equal(api.sel.playing, true, '唤醒手势后的第一下点击不应翻成暂停');
+  api.onTogglePlay();
+  assert.equal(api.sel.playing, false, '手势消费后正常点击应进入用户暂停');
+});
+
 if (failed) {
   console.error('AUTO PAUSE POLICY CHECKS FAILED — ' + failed + ' failed, ' + passed + ' passed');
   process.exitCode = 1;

@@ -1235,8 +1235,30 @@ let hiddenHoldActive = false;
 // 「人离开」：系统空闲到熄屏阈值 / 会话锁屏。由 `src/client/plugin-apply.js` 的 `/idle`
 // 轮询写入（宿主侧才有这两个值）；读它的是 `occlusionReason()` —— 走既有遮挡链，这样
 // `isEffectivelyPlaying()` / 看护 / 视频与音频的播放态同步全都自动跟上，不新增第二套暂停状态机。
-// eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `/idle` 轮询
 let idleAwayActive = false;
+// 「人离开」判定代次：用户输入/显式点播放时 +1，作废在途的旧 `/idle` 响应（见 plugin-apply 的 pollIdle）。
+let idleAwaySeq = 0;
+// 最近一次由输入事件触发「人回来」的时间戳：同一次点击的 pointerdown 会先清 idle-away，
+// click 紧跟着调用 onTogglePlay；它必须把这当成「恢复」而不是再翻一次 playing（#599）。
+let idleWakeStamp = 0;
+/**
+ * 用户显式操作时立即撤销「人离开」暂停，不等下一拍 `/idle` 轮询回来。
+ * 返回是否确实从离开态切回；调用方按自己的上下文补日志/emit。
+ */
+function clearIdleAwayNow() {
+  if (!idleAwayActive) return false;
+  idleAwayActive = false;
+  idleAwaySeq += 1;
+  return true;
+}
+/** 标记一次「输入唤醒」手势；只对紧接着的那次播放点击生效（1s 内消费一次）。 */
+function markIdleWakeGesture() { idleWakeStamp = Date.now(); }
+/** 取走这次输入唤醒手势（一次性）：onTogglePlay 用它区分「唤醒后的播放键」和普通的暂停/播放。 */
+function takeIdleWakeGesture() {
+  const fresh = idleWakeStamp > 0 && Date.now() - idleWakeStamp < 1000;
+  idleWakeStamp = 0;
+  return fresh;
+}
 /**
  * 自动暂停总开关（性能优化）：默认开（保持既有省电行为）；显式 false 时
  * 所有自动暂停触发源都失效，壁纸按用户播放意图持续运行。

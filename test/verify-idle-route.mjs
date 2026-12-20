@@ -13,7 +13,7 @@
  * 负对照：把注册路径改成根 `/idle` ⇒ ① 判红；把取不到的分支改成 500 ⇒ ② 判红。
  */
 import { readFileSync } from 'node:fs';
-import { registerIdleRoutes, DEPS } from '../lib/routes/idle.js';
+import { registerIdleRoutes, DEPS, parseVideoIdle, videoIdleOffSec } from '../lib/routes/idle.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -47,8 +47,24 @@ const idleSrc = readFileSync(new URL('../lib/routes/idle.js', import.meta.url), 
 const hasLongLivedProbe = (text) => /createWindowsIdleProbe/.test(text)
   && /IDLE_SERVER_ENCODED/.test(text) && !/measureIdleWindows/.test(text);
 check('空闲探针是长驻 PowerShell（Add-Type 只编一次，不每拍现编 C#）', hasLongLivedProbe(idleSrc));
-check('熄屏阈值同时看交流与直流（0 = 永不熄屏的那支不参与）',
-  /const dc = all\[all\.length - 1\]/.test(idleSrc) && /Math\.min\(ac, dc\)/.test(idleSrc));
+const parsed599 = parseVideoIdle('AC 0x00000000\nDC 0x000000f0\n');
+check('熄屏阈值原始解析保留交流/直流两支', Boolean(parsed599 && parsed599.ac === 0 && parsed599.dc === 240),
+  JSON.stringify(parsed599));
+check('#599 当前交流：永不熄屏 ⇒ offSec=0，不再套用直流的 240s',
+  videoIdleOffSec(parsed599, true) === 0, String(videoIdleOffSec(parsed599, true)));
+check('#599 当前直流：按直流自己的 240s 生效；插电/电池两支分开',
+  videoIdleOffSec(parsed599, false) === 240 && videoIdleOffSec({ ac: 180, dc: 240 }, false) === 240
+  && videoIdleOffSec({ ac: 180, dc: 240 }, true) === 180);
+check('供电来源未知：两支都 >0 取更早；任一支为 0 时返回 0 不猜（避免误暂停）',
+  videoIdleOffSec({ ac: 180, dc: 240 }, null) === 180
+  && videoIdleOffSec(parsed599, null) === 0
+  && videoIdleOffSec({ ac: 240, dc: 0 }, undefined) === 0
+  && videoIdleOffSec(null, true) === -1 && parseVideoIdle('') === null);
+check('负对照：旧逻辑把 AC=0 的样例算成 DC=240（正是 #599 的误暂停来源）',
+  (parsed599.ac === 0 ? parsed599.dc : Math.min(parsed599.ac, parsed599.dc)) === 240
+  && videoIdleOffSec(parsed599, true) !== 240);
+check('供电来源探针同时具备系统空闲与电源状态读取（GetSystemPowerStatus / Electron onBatteryPower）',
+  /GetSystemPowerStatus/.test(idleSrc) && /onBatteryPower/.test(idleSrc));
 check('负对照：把长驻探针换回「每次请求现起一个」⇒ 判据判红',
   hasLongLivedProbe(idleSrc.replace('createWindowsIdleProbe', 'measureIdleWindows')) === false);
 

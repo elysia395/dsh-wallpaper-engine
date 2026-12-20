@@ -24,7 +24,20 @@ function playbackIsVideoLike(selLike) {
 // 被浏览器暂停），点击必须【重试播放】而不是把意图翻成 false —— 否则这个
 // 按钮在冻住状态下等于没反应，用户没有可用的「继续」。
 function onTogglePlay() {
-  if (selection.playing && playbackIsVideoLike(selection) && !selection.videoPlaying) {
+  // 空闲自动暂停中用户显式点「播放/暂停」= 人已经回来：先同步撤销 idle-away 并作废
+  // 在途的旧 /idle 响应，不能把仍为 true 的播放意图直接翻成 false（#599）。
+  // 同一次点击的 pointerdown 可能已先清掉 idle-away（唤醒手势），这里用一次性标记识别，
+  // 避免 pointerdown 恢复播放后 click 又把 playing 翻回 false（实时场景/图片壁纸尤其明显）。
+  const wakeGesture = typeof takeIdleWakeGesture === "function" && takeIdleWakeGesture();
+  const wokeIdle = typeof clearIdleAwayNow === "function" && clearIdleAwayNow();
+  if (wokeIdle) {
+    try {
+      if (typeof liveLog === "function" && typeof liveStateBrief === "function") {
+        liveLog("play-state", liveStateBrief("idle-back"));
+      }
+    } catch { /* ignore */ }
+  }
+  if (selection.playing && (wokeIdle || wakeGesture || (playbackIsVideoLike(selection) && !selection.videoPlaying))) {
     const layer = document.getElementById(LAYER_ID);
     const v = layer && layer.querySelector("video");
     if (v && v.dataset) delete v.dataset.wePlayRefused; // 清掉拒绝标记才能重试
@@ -146,4 +159,3 @@ function onNextWallpaper() {
   const next = list[(cur + 1 + list.length) % list.length];
   if (next && next.id !== anchorId) applySelection(next.id, { fromManual: true });
 }
-
