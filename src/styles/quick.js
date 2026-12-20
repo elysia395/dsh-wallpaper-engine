@@ -383,6 +383,7 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-qp__workshop { gap: 6px; position: relative; }
   /* 创意工坊下钻：头部不滚动、结果网格滚动（复用 .we-qp__library / .we-qp__list 的滚动链）。 */
   .we-qp__ws-head { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+  .we-qp__workshop .we-workshop__tasks-list { max-height: 150px; }
   /* 结果列表：卡片档网格（与本地壁纸 .we-qp__list--cards 同款），自己滚动。 */
   .we-qp__workshop .we-qp__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* 卡片网格里的「加载更多」占满整行 */

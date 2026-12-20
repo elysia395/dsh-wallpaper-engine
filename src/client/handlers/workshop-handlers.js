@@ -44,6 +44,13 @@ const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
 let _wsPollTimer = null;
 let _wsPollIntervalMs = 0;
+let _wsPollSeq = 0;
+let _wsPollInFlight = false;
+let _wsLastTasksSig = "";
+let _wsDoneInitialized = false;
+const _wsDoneIds = new Set();
+const _wsEnqueueInFlight = new Set();
+const WORKSHOP_POLL_TIMEOUT_MS = 8000;
 // 同一条任务轮询可以被两个视图同时认领（设置页工坊 + 侧栏工坊）。用集合而不是单个
 // owner 字符串：后开的那一方不会因为前一方离开而被误停；只有集合空了才真正停表。
 const _wsPollOwners = new Set();
@@ -434,9 +441,17 @@ async function onWorkshopDownload(item) {
     onWorkshopQrStart();
     return;
   }
-  const r = await apiPostJson(WORKSHOP_DOWNLOAD_URL, {
-    itemId: String(item && item.id), title: item && item.title,
-  });
+  const itemId = String(item && item.id);
+  if (_wsEnqueueInFlight.has(itemId)) return;
+  _wsEnqueueInFlight.add(itemId);
+  let r;
+  try {
+    r = await apiPostJson(WORKSHOP_DOWNLOAD_URL, {
+      itemId, title: item && item.title,
+    }, { parse: "always" });
+  } finally {
+    _wsEnqueueInFlight.delete(itemId);
+  }
   if (!r.ok) {
     setTransient("wsError", weT("入队失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
     emit();
@@ -444,34 +459,103 @@ async function onWorkshopDownload(item) {
   }
   setTransient("wsError", "");
   emit();
+  const hadTimer = Boolean(_wsPollTimer);
   wsStartPolling();
+  // 已有定时器时 wsStartPolling 不会补首拍：主动拉一次，消除最多 2s 的按钮无反馈空窗。
+  if (hadTimer) wsPollTasks(true).catch(() => {});
 }
 
 /** 任务控制：cancel / retry / remove。 */
 async function onWorkshopTaskAction(action, id) {
-  await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/" + action, { id });
-  await wsPollTasks();
+  const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/" + action, { id }, { parse: "always" });
+  if (!r.ok) {
+    setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
+    emit();
+  }
+  await wsPollTasks(true);
+}
+
+/** 清空已结束（已完成 / 失败）的任务记录，不影响进行中/排队中任务，也不删本地壁纸。 */
+async function onWorkshopClearFinished() {
+  const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/clear", {}, { parse: "always" });
+  if (!r.ok) {
+    setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
+    emit();
+  }
+  await wsPollTasks(true);
 }
 
 /** 提交 Steam Guard 验证码。 */
 async function onWorkshopSubmitGuard(id, code) {
-  await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/guard", { id, code });
-  await wsPollTasks();
+  const r = await apiPostJson(WORKSHOP_DOWNLOADS_URL + "/guard", { id, code }, { parse: "always" });
+  if (!r.ok) {
+    setTransient("wsError", weT("操作失败：{error}", { error: weT((r.data && r.data.error) || r.error || "") }));
+    emit();
+  }
+  await wsPollTasks(true);
 }
 
-/** 拉一次任务列表；有完成任务则刷新库存。 */
-async function wsPollTasks() {
-  const r = await apiJson(WORKSHOP_DOWNLOADS_URL, { parse: "always" });
-  if (!r.ok || !r.data) return;
+function wsTasksSignature(tasks) {
+  return tasks.map((t) => [
+    t && t.id, t && t.itemId, t && t.status, t && t.progress,
+    t && t.errorCode, t && t.errorMsg,
+    t && t.guard ? t.guard.kind + ":" + (t.guard.message || "") : "",
+  ].join(":")).join("|");
+}
+
+/** 拉一次任务列表；有新完成任务则刷新库存。带序号防乱序、超时与失败提示。 */
+async function wsPollTasks(force) {
+  if (!force && _wsPollInFlight) return;
+  const seq = ++_wsPollSeq;
+  _wsPollInFlight = true;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* ignore */ } }, WORKSHOP_POLL_TIMEOUT_MS) : null;
+  let r;
+  try {
+    r = await apiJson(WORKSHOP_DOWNLOADS_URL, {
+      parse: "always",
+      ...(ctrl ? { signal: ctrl.signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (seq === _wsPollSeq) _wsPollInFlight = false;
+  }
+  if (seq !== _wsPollSeq) return;
+  if (!r || !r.ok || !r.data) {
+    const msg = weT("任务状态同步失败，正在重试…");
+    if (selection.wsPollError !== msg) {
+      setTransient("wsPollError", msg);
+      emit();
+    }
+    return;
+  }
   const tasks = Array.isArray(r.data.tasks) ? r.data.tasks : [];
-  const prevDoneCount = (selection.wsTasks || []).filter((t) => t && t.status === "done").length;
-  const nowDone = tasks.filter((t) => t.status === "done");
-  setTransient("wsTasks", tasks);
-  emit();
+  let hasNewDone = false;
+  const nextDoneIds = new Set();
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i];
+    if (t && t.status === "done") {
+      const tid = String(t.id);
+      nextDoneIds.add(tid);
+      if (_wsDoneInitialized && !_wsDoneIds.has(tid)) hasNewDone = true;
+    }
+  }
+  _wsDoneInitialized = true;
+  _wsDoneIds.clear();
+  for (const tid of nextDoneIds) _wsDoneIds.add(tid);
+
+  const sig = wsTasksSignature(tasks);
+  const pollErrChanged = Boolean(selection.wsPollError);
+  if (pollErrChanged) setTransient("wsPollError", "");
+  if (sig !== _wsLastTasksSig || pollErrChanged || !Array.isArray(selection.wsTasks)) {
+    _wsLastTasksSig = sig;
+    setTransient("wsTasks", tasks);
+    emit();
+  }
   wsRetunePolling();
-  // 新完成的（数量增加）⇒ 刷新本地库存，让下载的壁纸立刻出现在列表。
-  if (nowDone.length > prevDoneCount) {
-    if (typeof loadInventory === "function") { try { await loadInventory(); } catch { /* ignore */ } }
+  // 按完成任务 id 集合比对（而不是数量增减）：历史淘汰/移除与新完成同拍发生也能触发刷新。
+  if (hasNewDone && typeof loadInventory === "function") {
+    try { await loadInventory(); } catch { /* ignore */ }
   }
 }
 
@@ -483,8 +567,9 @@ function wsStartPolling(owner) {
   // 已有轮询时只登记认领，不重启、不补首拍：进工坊的 useEffect 与 onEnter 完成
   // 都会走到这里，重启会让刚进工坊那一刻多打一次 /downloads。
   if (_wsPollTimer) return;
-  _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, 2000);
-  wsPollTasks().catch(() => {});
+  _wsPollIntervalMs = 2000;
+  _wsPollTimer = setInterval(() => { wsPollTasks(false).catch(() => {}); }, 2000);
+  wsPollTasks(true).catch(() => {});
 }
 /**
  * 幂等恢复轮询：面板重新可见、或从别的页签切回工坊档时用。
@@ -506,7 +591,7 @@ function wsRetunePolling() {
   if (_wsPollIntervalMs === want) return;
   _wsPollIntervalMs = want;
   clearInterval(_wsPollTimer);
-  _wsPollTimer = setInterval(() => { wsPollTasks().catch(() => {}); }, want);
+  _wsPollTimer = setInterval(() => { wsPollTasks(false).catch(() => {}); }, want);
 }
 function wsStopPolling(owner) {
   if (!owner) {
@@ -518,4 +603,6 @@ function wsStopPolling(owner) {
   }
   if (_wsPollTimer) { clearInterval(_wsPollTimer); _wsPollTimer = null; }
   _wsPollIntervalMs = 0;
+  _wsPollSeq += 1;
+  _wsPollInFlight = false;
 }
