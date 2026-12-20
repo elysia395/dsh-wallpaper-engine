@@ -1364,12 +1364,18 @@ console.log('Level C3b — web wallpaper state persistence (host-controlled)');
   await postStorage(storageUrl, { storage: {} });   // 复原，C4 还要读这张表
 
   // 写通道每 token 每秒上限：正常路径 200ms 合并 ≈5 次/秒，20 次/秒是止损线。
-  let throttled = 0;
+  // 注意：限流检查发生在请求入口（同步），落盘是同步文件写入。若像旧版那样**逐个 await** 落盘，
+  // 在磁盘较慢的 runner（实测 ubuntu-latest 某次每笔 ~30ms）上 30 笔可能摊到接近/超过 1 秒，
+  // 每秒笔数落回 20 以下 ⇒ 不触发 429，这条断言就会假红（PR #597 首次 CI）。改为同一轮发出
+  // 30 笔（不等待前一笔落盘）以制造真正的「同一 token 高频写入」突发；21 笔起即超过每秒 20 次上限。
+  const writeBurst = [];
   for (let i = 0; i < 30; i += 1) {
-    const r = await postStorage(storageUrl, { storage: { ['k' + i]: 'v' } });
-    if (r.__state.status === 429) throttled += 1;
+    writeBurst.push(postStorage(storageUrl, { storage: { ['k' + i]: 'v' } }));
   }
-  check('同一 token 高频写入被节流（429）', throttled > 0, '429=' + throttled);
+  const writeBurstResults = await Promise.all(writeBurst);
+  let throttled = 0;
+  for (const r of writeBurstResults) if (r.__state.status === 429) throttled += 1;
+  check('同一 token 高频写入被节流（429）', throttled >= 10, '429=' + throttled);
   await new Promise((resolve) => { setTimeout(resolve, 1100); });   // 让限速窗口过去，别把后面的写入判成 429
 
   // 数据目录声明：备份/导出按 package.json 的 children 收，漏了 web-storage 就等于丢状态。
