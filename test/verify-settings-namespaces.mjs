@@ -1043,7 +1043,7 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
   }
 }
 
-// ── ⑪ 侧边栏 UI 默认关：该键从未发布，任何缺键配置都走 false；显式值保留 ───────────
+// ── ⑪ 侧边栏 UI 默认开：缺键配置走 true；显式值保留 ───────────────────────────────
 {
   const V = schema.sanitizeFromSchema({}, 'host').settingsVersion;
   const freshClient = schema.sanitizeFromSchema(null, 'client');
@@ -1052,18 +1052,18 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
   const oldMissingClient = schema.sanitizeFromSchema({ settingsVersion: V, blur: 16, id: 'old-save' }, 'client');
   const explicitOff = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: false }, 'host');
   const explicitOn = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: true }, 'host');
-  check('⑪ 默认关闭：DEFAULTS / KINDS 是 false + boolFalse，新装/空壳无存档都读 false',
-    schema.DEFAULTS.sidebarUiEnabled === false
-    && JSON.stringify(schema.KINDS.sidebarUiEnabled) === '{"kind":"boolFalse"}'
-    && freshClient.sidebarUiEnabled === false && emptyHost.sidebarUiEnabled === false,
+  check('⑪ 默认开启：DEFAULTS / KINDS 是 true + boolTrue，新装/空壳无存档都读 true',
+    schema.DEFAULTS.sidebarUiEnabled === true
+    && JSON.stringify(schema.KINDS.sidebarUiEnabled) === '{"kind":"boolTrue"}'
+    && freshClient.sidebarUiEnabled === true && emptyHost.sidebarUiEnabled === true,
     'default=' + schema.DEFAULTS.sidebarUiEnabled + ' kind=' + JSON.stringify(schema.KINDS.sidebarUiEnabled)
       + ' client=' + freshClient.sidebarUiEnabled + ' empty=' + emptyHost.sidebarUiEnabled);
-  check('⑪ 该键从未发布：带版本号的旧档缺键也直接走 false（没有迁移特判），blur/id 保留、版本仍为 11',
-    oldMissingHost.sidebarUiEnabled === false && oldMissingClient.sidebarUiEnabled === false
+  check('⑪ 旧档缺键直接走 true（无迁移特判），blur/id 保留、版本仍为 11',
+    oldMissingHost.sidebarUiEnabled === true && oldMissingClient.sidebarUiEnabled === true
     && oldMissingHost.blur === 16 && oldMissingHost.id === 'old-save'
     && oldMissingHost.settingsVersion === V && oldMissingClient.settingsVersion === V && V === 11,
     'host=' + oldMissingHost.sidebarUiEnabled + ' client=' + oldMissingClient.sidebarUiEnabled + ' V=' + V);
-  check('⑪ 显式存过的 false / true 原样保留，不被默认值或迁移覆盖',
+  check('⑪ 显式存过的 false / true 原样保留，不被默认值覆盖',
     explicitOff.sidebarUiEnabled === false && explicitOn.sidebarUiEnabled === true
     && explicitOff.settingsVersion === V && explicitOn.settingsVersion === V,
     'off=' + explicitOff.sidebarUiEnabled + ' on=' + explicitOn.sidebarUiEnabled);

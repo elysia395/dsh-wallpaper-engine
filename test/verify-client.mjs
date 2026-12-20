@@ -1363,8 +1363,8 @@ setTimeout(async () => {
         assert.ok(!extText.includes('自定义壁纸存储位置') && !extText.includes('官方资源路径'),
           '两项目录路径只能出现在系统页，不得漏进扩展页');
         const sidebarUiSwitch = findCtlInput(sysTree, '启用侧边栏 UI');
-        assert.ok(sidebarUiSwitch && sidebarUiSwitch.props.checked === false,
-          '系统 → 界面与兼容必须显示「启用侧边栏 UI」开关，新用户默认关闭');
+        assert.ok(sidebarUiSwitch && sidebarUiSwitch.props.checked === true,
+          '系统 → 界面与兼容必须显示「启用侧边栏 UI」开关，新用户默认开启');
         setTab('extensions');
       }
       // **顺序即屏上顺序**（由 descriptor.order 决定）：大界面的聊天吉祥物(0)排第一，其余按既有 order。
@@ -2344,16 +2344,15 @@ setTimeout(async () => {
     // 前置硬断言（同上：探测不是判据，缺了就红）。
     assert.ok(ropeToggle, '吉祥物页必须有「显示吉祥物」开关（缺则后续断言零覆盖）');
     if (ropeToggle) {
-      assert.ok(ropeToggle.props.checked === false, 'rope toggle unchecked by default (composer-mascots replaces legacy mascot by default):');
-      ropeToggle.props.onChange({ target: { checked: true } });
-      tree = renderPicker();
-      const ropeOn = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOn && ropeOn.props.checked === true, 'checking shows the rope (checkbox on):');
+      assert.ok(ropeToggle.props.checked === true, 'rope toggle checked by default:');
       ropeToggle.props.onChange({ target: { checked: false } });
       tree = renderPicker();
       const ropeOff = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope again (checkbox off):');
+      assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope (checkbox off):');
       ropeToggle.props.onChange({ target: { checked: true } });
+      tree = renderPicker();
+      const ropeOn = findCtlInput(tree, '显示吉祥物');
+      assert.ok(!!ropeOn && ropeOn.props.checked === true, 'checking shows the rope again (checkbox on):');
     } else {
       console.log('mascot rope toggle: false (not found)');
     }
