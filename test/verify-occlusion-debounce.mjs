@@ -34,9 +34,19 @@ function violations(src) {
     if (!(ms >= 800 && ms <= 3000)) out.push('HIDDEN_PAUSE_DEBOUNCE_MS=' + ms + ' 不在 800–3000ms 窗口');
   }
   if (!/let\s+hiddenHoldActive\s*=\s*false\s*;/.test(src)) out.push('缺模块级 hiddenHoldActive 初值');
-  // pauseOnHidden 分支只许读防抖后的布尔。
-  if (!/if\s*\(\s*selection\.pauseOnHidden\s*&&\s*hiddenHoldActive\s*\)/.test(src)) {
+  // pauseOnHidden 分支只许读防抖后的布尔（子开关缺省 true：显式 false 才关闭）。
+  if (!/if \(selection\.pauseOnHidden !== false && hiddenHoldActive\)/.test(src)) {
     out.push('occlusionReason 的 pauseOnHidden 分支没有读 hiddenHoldActive');
+  }
+  // 自动暂停总开关必须总门控 occlusionReason：关闭后隐藏/空闲/设置窗等都不再暂停。
+  if (!/function occlusionReason\(\) \{\s*\n\s*if \(!autoPauseEnabled\(\)\) return "";/.test(src)) {
+    out.push('occlusionReason 缺少 autoPauseEnabled() 总门控');
+  }
+  // isEffectivelyPlaying 不得再用 document.hidden 直接短路：否则 pauseOnHidden 开关与
+  // 1200ms 防抖都被绕过（用户关掉开关仍被隐藏态强制暂停）。
+  const effectBody = /function isEffectivelyPlaying\(\) \{([\s\S]{0,700}?)\n\}/.exec(src);
+  if (!effectBody || /document\.hidden/.test(effectBody[1])) {
+    out.push('isEffectivelyPlaying 仍直接短路 document.hidden（pauseOnHidden 开关/防抖被绕过）');
   }
   // 窗口 900：函数体随 #525 多了一条「人离开」分支（651 字符），仍是「一屏内能定位到函数尾」的上界。
   const reasonBody = /function\s+occlusionReason\s*\(\s*\)\s*\{([\s\S]{0,900}?)\n\}/.exec(src);
@@ -70,10 +80,13 @@ check('2. 覆盖面：源码里确有 applyHiddenHold 与 hiddenHoldActive 的�
 // ── 负对照：合成变异体必须被同一个 detector 判红 ──────────────────────────────
 {
   const direct = code.replace(
-    'if (selection.pauseOnHidden && hiddenHoldActive)',
-    'if (selection.pauseOnHidden && typeof document !== "undefined" && document.hidden)');
+    'if (selection.pauseOnHidden !== false && hiddenHoldActive)',
+    'if (selection.pauseOnHidden !== false && typeof document !== "undefined" && document.hidden)');
   check('NC1 把 pauseOnHidden 改回直接读 document.hidden ⇒ 判红',
     direct !== code && violations(direct).some((v) => /document\.hidden|hiddenHoldActive/.test(v)));
+  const bypass = code.replace('  return selection.playing && !occlusionActive()', '  if (document.hidden) return false;\n  return selection.playing && !occlusionActive()');
+  check('NC5 isEffectivelyPlaying 直接短路 document.hidden ⇒ 判红',
+    bypass !== code && violations(bypass).some((v) => /直接短路/.test(v)));
   const noReset = code.replace(/\n\s*hiddenHoldActive\s*=\s*false\s*;/, '\n/* reset removed */');
   check('NC2 删掉 cleanup 的 hiddenHoldActive 复位 ⇒ 判红',
     noReset !== code && violations(noReset).some((v) => /复位/.test(v)));

@@ -1237,17 +1237,58 @@ let hiddenHoldActive = false;
 // `isEffectivelyPlaying()` / 看护 / 视频与音频的播放态同步全都自动跟上，不新增第二套暂停状态机。
 // eslint-disable-next-line prefer-const -- 跨片段写入：src/client/plugin-apply.js 的 `/idle` 轮询
 let idleAwayActive = false;
+/**
+ * 自动暂停总开关（性能优化）：默认开（保持既有省电行为）；显式 false 时
+ * 所有自动暂停触发源都失效，壁纸按用户播放意图持续运行。
+ * 手动暂停（selection.playing=false）与「启动时暂停」不归这个开关管。
+ */
+function autoPauseEnabled() {
+  try { return !selection || selection.autoPauseEnabled !== false; } catch { return true; }
+}
+
+/**
+ * 当前壁纸是否属于会受「软渲染兜底」影响的 live 形态，且这一拍真的命中软渲染暂停。
+ * liveSoftRenderProbe 是全局缓存（任意一次 live 探测成功后会一直是 true），所以判因/显示
+ * 原因时必须再限定当前壁纸是 scene/web 的 live 形态，否则视频/图片壁纸也会被误报为软渲染暂停。
+ */
+function softRenderAutoPausedFor(selLike) {
+  try {
+    const s = selLike || selection;
+    if (!s || (s.type !== "scene" && s.type !== "web")) return false;
+    if (typeof liveRenderEnabled === "function" && !liveRenderEnabled(s)) return false;
+    return typeof liveSoftRenderPauseOn === "function" && liveSoftRenderPauseOn();
+  } catch { return false; }
+}
+
+/**
+ * 当前被哪个「自动暂停」触发源挡住（可读文案；空串 = 没有自动暂停）。
+ * 只有总开关开启时才检查各子开关：总开关关闭 ⇒ 全部返回空串。
+ * 顺序：Linux 遮挡渲染页 pause 档（客户端镜像）→ occlusionReason() → 软渲染暂停。
+ */
+function autoPauseReason() {
+  if (!autoPauseEnabled()) return "";
+  if (selection.pauseOnCovered !== false && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
+    return weT("窗口被完全遮挡(pauseOnOcclusion)");
+  }
+  const occ = occlusionReason();
+  if (occ) return occ;
+  if (softRenderAutoPausedFor(selection)) return weT("软件渲染(自动暂停实时渲染)");
+  return "";
+}
+
 // 遮挡原因（可读文案；空串 = 没被遮挡）。occlusionActive 由它派生，保证「是谁把
-// 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格**可见**画面，见 adapterCaps）。
+// 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格可见画面，见 adapterCaps）。
+// 自动暂停总开关关闭时这里永远返回空串（所有自动触发源一起失效）。
 function occlusionReason() {
-  if (selection.pauseOnHidden && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
+  if (!autoPauseEnabled()) return "";
+  if (selection.pauseOnHidden !== false && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
   // 人离开（空闲到熄屏阈值 / 锁屏）；让 isEffectivelyPlaying() 为假 ⇒ 媒体真的停。
-  if (idleAwayActive) return weT("人离开(空闲)");
-  if (adapterCaps().blurPause && selection.pauseOnBlur && typeof document !== "undefined"
+  if (selection.pauseOnIdle !== false && idleAwayActive) return weT("人离开(空闲)");
+  if (adapterCaps().blurPause && selection.pauseOnBlur === true && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
-  if (selection.pauseOnBattery && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
-  // 设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）。
-  if (settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
+  if (selection.pauseOnBattery === true && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
+  // 设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）；data-we-settings-yield 仍负责 CSS 降霜，不随总开关变。
+  if (selection.pauseOnSettings !== false && settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
   return "";
 }
 function occlusionActive() {
@@ -1269,31 +1310,44 @@ const URL_SOURCE_POLL_MS = 30 * 60 * 1000;
  *  （几百上千张）不该周期整库重建 —— 那里保持原「手动刷新」语义不变。 */
 const INVENTORY_POLL_MS = 30 * 1000;
 
-// 「live 渲染页为什么没在出帧」的一句话原因：用户暂停与遮挡都算 —— 两者都会让
-// applyLiveControls 把渲染页 pause() 掉，而暂停中的渲染页 __wpStats.frame()
-// 恒为 {fps:0, running:false}（渲染器实现：paused → running:false）。
+// 「live 渲染页为什么没在出帧」的一句话原因：用户暂停、遮挡、软渲染等都会让
+// applyLiveControls 把渲染页 pause() 掉，而暂停中的渲染页 __wpStats.frame() 恒为
+// {fps:0, running:false}（渲染器实现：paused → running:false）。
 function livePauseReason() {
   if (selection.playing) {
     // 遮挡暂停（X11 矩形遮挡 ⇒ 渲染器 pause 档）也是"故意不出帧"：必须让看护
     //（首帧预算 / stall 计数 / 载荷延迟）与 UI 归因都看见它，否则全遮挡下轮播
     // 换页会把故意暂停误判成传输停滞并自动回退（实测事故）。
-    if (occlusionRendererPaused()) return weT("窗口被完全遮挡(pauseOnOcclusion)");
-    return occlusionReason();
+    return autoPauseReason();
   }
   return weT("用户暂停");
 }
+
+/**
+ * 播放面板的状态后缀（「 · 播放中 / · 已暂停 / · 自动暂停（原因）」）：
+ * 用户意图为播放、但被自动触发源挡住时，用自动暂停原因替代「播放中」；
+ * 其余情况照旧按 playbackLive 给出播放中/已暂停（与播放按钮的意图口径不冲突）。
+ */
+function playbackStatusText(selLike, playbackLive) {
+  try {
+    const s = selLike || selection;
+    if (s && s.playing === false) return weT(" · 已暂停");
+    if (s && s.playing !== false) {
+      const why = autoPauseReason();
+      if (why) return weT(" · 自动暂停（{reason}）", { reason: why });
+    }
+  } catch { /* 取词/判定失败回落普通状态文案 */ }
+  return playbackLive ? weT(" · 播放中") : weT(" · 已暂停");
+}
+
 function isEffectivelyPlaying() {
-  // 标签页隐藏（`document.hidden`）必须显式算进来：Chromium 对隐藏页**冻结 rAF**，
-  // 出帧物理上不可能，而首帧预算与运行期 stall 两条判据都以"有帧"为唯一证据。
-  // 少了这一项，收拍期间窗口被最小化 / 切到别的标签页 ⇒ 渲染页被冻结 ⇒ 看护按
-  // `LIVE_FIRST_FRAME_MAX_MS` 判 timeout；而 `liveFailCauseOf` 在"本窗口内确有整包
-  // 完成证据"时会归成渲染侧并**落盘**（实测事故：一张 29.7MB 的场景壁纸
-  // 在隐藏期被判 timeout 写进 sceneLiveFailures，此后六天多每次启动都直接降级静态帧，
-  // 直到下一次管线变更才被 migrateStaleLiveFailures 清掉）。
-  // 运行期 stall 规则已有同款守卫（看护心跳的 `!isEffectivelyPlaying()` 分支），
-  // 首帧预算这一侧必须与其对称 —— 否则"隐藏"在两个判据里有两种语义。
-  if (typeof document !== "undefined" && document.hidden) return false;
-  return selection.playing && !occlusionActive() && !occlusionRendererPaused();
+  // 注意：这里**不再**用 document.hidden 直接短路。隐藏/最小化是否暂停由
+  // autoPauseEnabled + pauseOnHidden + hiddenHoldActive（1200ms 防抖）决定，
+  // 否则 pauseOnHidden 开关会被硬短路绕过。隐藏页 rAF 被冻结时的看护保护
+  // 改由 live-layer/watch.js 的 liveWatchdogHeld() 与 videoStallEligible 显式承担
+  //（隐藏不能把壁纸误记成故障/首帧超时）。
+  return selection.playing && !occlusionActive()
+    && !(autoPauseEnabled() && selection.pauseOnCovered !== false && occlusionRendererPaused());
 }
 
 // ── 真实播放态回写────────────────────────────────────────────────────

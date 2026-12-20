@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+/**
+ * verify-auto-pause-policy.mjs — 「自动暂停」从静默行为改成显式性能开关后的策略守卫。
+ *
+ * 覆盖：
+ *   A. 行为（vm 沙箱跑真实 verdict 函数）：总开关关闭 ⇒ 所有自动触发源失效且有效播放为真；
+ *      各子开关关闭只关自己那一路；全部触发源单独命中时 reason / isEffectivelyPlaying /
+ *      playbackStatusText 符合预期；用户暂停仍是「用户暂停」。
+ *   B. 接线（源码契约）：软渲染探测、Linux 遮挡投递、外置场景 BGM、看护隐藏保护、
+ *      UI 开关与处理器/ctx/文案、schema 默认值。
+ * 运行：node test/verify-auto-pause-policy.mjs
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import * as schema from '../lib/settings-schema.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+let passed = 0, failed = 0;
+const check = (name, fn) => {
+  try { fn(); passed++; console.log('✓ ' + name); }
+  catch (err) { failed++; console.log('✗ ' + name + ' — ' + (err && err.message)); }
+};
+
+const CLIENT = read('src/client.js');
+const start = CLIENT.indexOf('function autoPauseEnabled() {');
+const end = CLIENT.indexOf('\n\n// ── 真实播放态回写', start);
+assert.ok(start > 0 && end > start, 'client.js 找不到 autoPauseEnabled..isEffectivelyPlaying 代码块');
+const verdictSrc = CLIENT.slice(start, end);
+
+const prelude = [
+  'let selection = { playing: true };',
+  'let hiddenHoldActive = false;',
+  'let idleAwayActive = false;',
+  'let weBattery = null;',
+  'let __caps = { blurPause: false };',
+  'let __focus = true;',
+  'let __rendererPaused = false;',
+  'let __softPause = false;',
+  'let __yield = false;',
+  'const document = { get hidden() { return false; }, hasFocus: function () { return __focus; } };',
+  'function __reset(o) {',
+  '  o = o || {};',
+  '  selection = Object.assign({ playing: true }, o.selection || {});',
+  '  hiddenHoldActive = Boolean(o.hiddenHold);',
+  '  idleAwayActive = Boolean(o.idleAway);',
+  '  weBattery = o.battery === undefined ? null : o.battery;',
+  '  __caps = { blurPause: o.blurPause === true };',
+  '  __focus = o.blur !== true;',
+  '  __rendererPaused = o.covered === true;',
+  '  __softPause = o.soft === true;',
+  '  __yield = o.yield === true;',
+  '}',
+  'function adapterCaps() { return __caps; }',
+  'function settingsYieldActive() { return __yield; }',
+  'function occlusionRendererPaused() { return __rendererPaused; }',
+  'function liveSoftRenderPauseOn() { return __softPause; }',
+  'function weT(key, params) {',
+  '  if (!params) return key;',
+  '  return String(key).replace(/\\{(\\w+)\\}/g, function (m, n) { return Object.prototype.hasOwnProperty.call(params, n) ? String(params[n]) : m; });',
+  '}',
+].join('\n');
+const sandbox = { console };
+vm.createContext(sandbox);
+vm.runInContext(prelude + '\n' + verdictSrc, sandbox, { filename: 'auto-pause-policy-under-test.js' });
+
+const R_HIDDEN = '标签页隐藏(pauseOnHidden)';
+const R_IDLE = '人离开(空闲)';
+const R_SETTINGS = '设置窗口打开(壁纸让路)';
+const R_BLUR = '窗口失焦(pauseOnBlur)';
+const R_BATTERY = '电池供电(pauseOnBattery)';
+const R_COVERED = '窗口被完全遮挡(pauseOnOcclusion)';
+const R_SOFT = '软件渲染(自动暂停实时渲染)';
+const R_USER = '用户暂停';
+const st = (reason) => ' · 自动暂停（' + reason + '）';
+
+// ── A. 行为 ───────────────────────────────────────────────────────────────
+check('A1 默认无触发：有效播放为真、无自动暂停原因、状态后缀为播放中', () => {
+  sandbox.__reset({});
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+  assert.equal(sandbox.autoPauseReason(), '');
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), ' · 播放中');
+});
+
+check('A2 各触发源单独命中 → 原因正确且有效播放为假', () => {
+  const cases = [
+    [{ hiddenHold: true }, R_HIDDEN],
+    [{ idleAway: true }, R_IDLE],
+    [{ yield: true }, R_SETTINGS],
+    [{ selection: { playing: true, pauseOnBlur: true }, blurPause: true, blur: true }, R_BLUR],
+    [{ selection: { playing: true, pauseOnBattery: true }, battery: { charging: false } }, R_BATTERY],
+    [{ covered: true }, R_COVERED],
+  ];
+  for (const [state, reason] of cases) {
+    sandbox.__reset(state);
+    assert.equal(sandbox.autoPauseReason(), reason, 'reason for ' + reason);
+    assert.equal(sandbox.occlusionActive(), reason === R_COVERED ? false : true, 'occlusionActive for ' + reason);
+    assert.equal(sandbox.isEffectivelyPlaying(), false, 'isEffectivelyPlaying for ' + reason);
+  }
+});
+
+check('A3 总开关关闭 ⇒ 所有自动触发源失效，有效播放为真', () => {
+  sandbox.__reset({
+    selection: { playing: true, autoPauseEnabled: false, pauseOnHidden: true, pauseOnIdle: true, pauseOnSettings: true, pauseOnCovered: true, pauseOnBlur: true, pauseOnBattery: true },
+    hiddenHold: true, idleAway: true, yield: true, blurPause: true, blur: true,
+    battery: { charging: false }, covered: true, soft: true,
+  });
+  assert.equal(sandbox.autoPauseReason(), '');
+  assert.equal(sandbox.occlusionReason(), '');
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), ' · 播放中');
+});
+
+check('A4 子开关各自关闭只关自己那一路（总开关仍开）', () => {
+  const cases = [
+    [{ hiddenHold: true, selection: { playing: true, pauseOnHidden: false } }, 'pauseOnHidden'],
+    [{ idleAway: true, selection: { playing: true, pauseOnIdle: false } }, 'pauseOnIdle'],
+    [{ yield: true, selection: { playing: true, pauseOnSettings: false } }, 'pauseOnSettings'],
+    [{ covered: true, selection: { playing: true, pauseOnCovered: false } }, 'pauseOnCovered'],
+    [{ covered: true, selection: { playing: true, autoPauseEnabled: false } }, 'autoPauseEnabled'],
+    [{ hiddenHold: true, selection: { playing: true, autoPauseEnabled: false } }, 'autoPauseEnabled(hidden)'],
+  ];
+  for (const [state, label] of cases) {
+    sandbox.__reset(state);
+    assert.equal(sandbox.autoPauseReason(), '', label + ' must not pause');
+    assert.equal(sandbox.isEffectivelyPlaying(), true, label + ' must stay playing');
+  }
+});
+
+check('A5 软渲染暂停命中：autoPauseReason 给原因（isEffectivelyPlaying 本身不含它），状态后缀替换播放中', () => {
+  sandbox.__reset({ soft: true, selection: { playing: true, type: 'scene' } });
+  assert.equal(sandbox.autoPauseReason(), R_SOFT);
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), st(R_SOFT));
+  // 软渲染探测值是全局缓存：非 live 形态（视频/图片）不得被误报为软渲染自动暂停。
+  sandbox.__reset({ soft: true, selection: { playing: true, type: 'video' } });
+  assert.equal(sandbox.autoPauseReason(), '');
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), ' · 播放中');
+  sandbox.__reset({ soft: true, selection: { playing: true, type: 'scene', autoPauseEnabled: false } });
+  assert.equal(sandbox.autoPauseReason(), '');
+});
+
+check('A6 用户暂停仍归「用户暂停」，状态后缀为已暂停（不被自动原因覆盖）', () => {
+  sandbox.__reset({ selection: { playing: false }, idleAway: true });
+  assert.equal(sandbox.isEffectivelyPlaying(), false);
+  assert.equal(sandbox.livePauseReason(), R_USER);
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, false), ' · 已暂停');
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), ' · 已暂停');
+});
+
+check('A7 自动暂停时视频/直播状态后缀都显示「· 自动暂停（原因）」', () => {
+  sandbox.__reset({ yield: true });
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, false), st(R_SETTINGS));
+  assert.equal(sandbox.playbackStatusText(sandbox.selection, true), st(R_SETTINGS));
+});
+
+// ── B. 接线与 schema 契约 ──────────────────────────────────────────────────
+check('B1 schema：4 个新键默认 true / boolTrue，并归 playback 重置与 core 命名空间', () => {
+  for (const k of ['autoPauseEnabled', 'pauseOnIdle', 'pauseOnSettings', 'pauseOnCovered']) {
+    assert.equal(schema.DEFAULTS[k], true, k + ' default');
+    assert.equal(schema.KINDS[k].kind, 'boolTrue', k + ' kind');
+    assert.ok(schema.RESET_TABS.playback.includes(k), k + ' in RESET_TABS.playback');
+    assert.equal(schema.settingsNamespaceOf(k), 'core', k + ' namespace');
+    assert.equal(schema.sanitizeFromSchema({ [k]: false }, 'host')[k], false, k + ' explicit false kept');
+    assert.equal(schema.sanitizeFromSchema({}, 'client')[k], true, k + ' missing -> true');
+  }
+});
+
+check('B2 软渲染判定：liveSoftRenderPauseOn 读 autoPauseEnabled 总开关', () => {
+  const probe = read('src/live-layer/probe.js');
+  assert.match(probe, /function liveSoftRenderPauseOn\(\) \{[\s\S]{0,260}?selection\.autoPauseEnabled !== false[\s\S]{0,80}?selection\.sceneSoftRenderPause !== false/);
+});
+
+check('B3 Linux 遮挡投递：总开关/子开关关闭时不投 setOcclusion，改为 clear 并复位镜像', () => {
+  const occ = read('src/wallpaper/occlusion.js');
+  assert.match(occ, /const autoOn = [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered !== false/);
+  assert.match(occ, /if \(!autoOn\) \{\s*occlusionRendererPause = false;\s*deliverOcclusionOp\(frame, 'clearOcclusion'/);
+});
+
+check('B4 看护隐藏保护：liveWatchdogHeld 显式并上 document.hidden（isEffectivelyPlaying 不再硬短路）', () => {
+  const watch = read('src/live-layer/watch.js');
+  assert.match(watch, /function liveWatchdogHeld\(\) \{[\s\S]{0,220}?document\.hidden === true[\s\S]{0,120}?!isEffectivelyPlaying\(\)/);
+  assert.match(watch, /\} else if \(liveWatchdogHeld\(\)\) \{/);
+  assert.match(watch, /if \(liveWatchdogHeld\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/);
+  assert.match(watch, /function liveFrameShouldDefer\(\) \{\s*return liveWatchdogHeld\(\);/);
+  assert.match(watch, /function armDeferredLiveFrame\(frame\) \{[\s\S]{0,180}?if \(liveWatchdogHeld\(\)\) return false;/);
+  assert.doesNotMatch(CLIENT, /if \(typeof document !== "undefined" && document\.hidden\) return false;[\s\S]{0,120}?return selection\.playing && !occlusionActive\(\)/);
+});
+
+check('B5 外置场景 BGM 跟随统一有效播放态', () => {
+  const audio = read('src/client/audio-playback.js');
+  assert.match(audio, /if \(!isEffectivelyPlaying\(\)\) \{\s*try \{ sceneAudioEl\.pause\(\); \}/);
+});
+
+check('B6 处理器与调用点：4 个新开关写入设置 + picker/quick-panel ctx 带处理器', () => {
+  const handlers = read('src/client/handlers/settings-toggle-handlers.js');
+  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onPauseOnSettings', 'onPauseOnCovered']) {
+    assert.match(handlers, new RegExp('function ' + fn + '\\(e\\) \\{ setSetting\\("[A-Za-z]+", e\\.target\\.checked === true\\); emit\\(\\); \\}'));
+  }
+  const picker = read('src/client/picker-component.js');
+  const quick = read('src/ui/quick-panel.js');
+  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onPauseOnSettings', 'onPauseOnCovered']) {
+    assert.ok(picker.includes(fn), 'picker ctx missing ' + fn);
+    assert.ok(quick.includes('typeof ' + fn + ' === "function"'), 'quick ctx missing ' + fn);
+  }
+  assert.match(quick, /typeof playbackStatusText === "function"[\s\S]{0,160}?playbackStatusText\(sel, playbackLive\)/);
+});
+
+check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英文词条；软渲染开关受总开关门控', () => {
+  const tabs = read('src/panel-tabs.js');
+  const effects = read('src/panel-tabs/effects.js');
+  const glass = read('src/i18n/i18n-copy-glass.js');
+  const core = read('src/i18n/i18n-copy-core.js');
+  for (const s of ['自动暂停', '人离开时暂停（Windows）', '打开设置窗口时暂停', '被其他窗口大幅遮挡时暂停场景（Linux X11）']) {
+    assert.ok(tabs.includes('weT("' + s + '")'), 'panel-tabs missing ' + s);
+    assert.ok(glass.includes('"' + s + '"'), 'dictionary missing ' + s);
+  }
+  assert.match(tabs, /typeof ctx\.onAutoPauseEnabled === "function" && switchRow\(weT\("自动暂停"\)/);
+  // 各明确暂停子开关（含软渲染暂停）收进可收纳「暂停条件」折叠；总开关常驻在折叠外。
+  assert.match(tabs, /React\.createElement\("details", \{ className: "we-picker__adv-fold we-picker__adv-fold--no-topline", key: "fx-auto-pause-conditions" \}/);
+  assert.match(tabs, /React\.createElement\("summary", null, weT\("暂停条件"\)\)/);
+  // 分割线不得夹在总开关与「暂停条件」之间：暂停折叠摘掉自身顶边，由折叠之后的 subdivider 分隔其它条件。
+  assert.match(tabs, /key: "fx-pause-divider"/);
+  const foldAt = tabs.indexOf('key: "fx-auto-pause-conditions"');
+  const dividerAt = tabs.indexOf('key: "fx-pause-divider"');
+  assert.ok(foldAt > 0 && dividerAt > foldAt && dividerAt < tabs.indexOf('typeof onLiveGlassBlurYield === "function"', dividerAt),
+    '分割线必须位于暂停条件折叠之后、其它条件（降模糊）之前');
+  const prismux = read('src/styles/prismux.js');
+  assert.match(prismux, /\.we-picker__adv-fold\.we-picker__adv-fold--no-topline \{[\s\S]{0,160}?border-top: 0 !important;/);
+  assert.match(tabs, /sel\.sceneLive !== false && Boolean\(sel\.sceneLiveSrc \|\| sel\.webLiveSrc\) && typeof ctx\.onSceneSoftRenderPause === "function" && switchRow\(weT\("软件渲染时暂停实时渲染"\)/);
+  assert.ok(!effects.includes('scene-soft-render-pause'), '软渲染暂停行应已从「实时渲染」卡挪入暂停条件折叠');
+  assert.ok(glass.includes('"暂停条件"'));
+  // 面板保持简洁：已删除的子项提示不得在源码或词表里复活（软渲染那条住 i18n-copy-panel）。
+  const panelDict = read('src/i18n/i18n-copy-panel.js');
+  for (const h of ['窗口被隐藏或最小化持续约', 'Windows：无输入达到熄屏阈值', '设置对话框打开时壁纸让路暂停', '仅 Linux X11：实时场景壁纸', '无 GPU 加速时留住最后一帧', '默认关，保留磨砂；开启后用观感换显卡', '默认开（性能优先）']) {
+    assert.ok(!tabs.includes(h) && !glass.includes(h) && !panelDict.includes(h), '已删除的提示仍在: ' + h);
+  }
+  // 新提示文案在场。
+  assert.ok(tabs.includes('weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）")'));
+  assert.ok(tabs.includes('weT("开启后关闭磨砂用观感换显卡，暂停或静态时磨砂自动恢复")'));
+  assert.ok(tabs.includes('weT("打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊")'));
+  // 右栏降模糊只在外圆模式（glass 且非内圆）显示：浅/深/内圆模式隐藏该配置。
+  assert.match(tabs, /const outerCircleMode = curThemeMode === "glass" && sel\.glassInnerCornersBeta !== true;/);
+  assert.match(tabs, /typeof onLiveGlassBlurYield === "function" && outerCircleMode && switchRow\(/);
+  assert.ok(core.includes('"软件渲染(自动暂停实时渲染)"'));
+  assert.ok(core.includes('" · 自动暂停（{reason}）"'));
+});
+
+check('B8 预设：8 套出厂预设都带 4 个新键（完整快照契约）', () => {
+  for (const f of ['factory-author-new', 'factory-author', 'factory-default', 'factory-frosted', 'factory-light-wallpaper', 'factory-night', 'factory-vivid', 'purple-mood']) {
+    const j = JSON.parse(read('lib/glass-presets/' + f + '.json'));
+    for (const k of ['autoPauseEnabled', 'pauseOnIdle', 'pauseOnSettings', 'pauseOnCovered']) {
+      assert.equal(j.values[k], true, f + ' missing ' + k);
+    }
+  }
+});
+
+if (failed) {
+  console.error('AUTO PAUSE POLICY CHECKS FAILED — ' + failed + ' failed, ' + passed + ' passed');
+  process.exitCode = 1;
+} else {
+  console.log('ALL AUTO PAUSE POLICY CHECKS PASSED (' + passed + ')');
+}

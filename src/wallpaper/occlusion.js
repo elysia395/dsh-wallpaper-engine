@@ -147,6 +147,17 @@ function deliverOcclusionSnapshot(frame, snap, targetOrigin) {
     deliverOcclusionOp(frame, 'clearOcclusion', null, '', snap.gen, targetOrigin);
     return;
   }
+  // 自动暂停总开关 / 「被其他窗口大幅遮挡时暂停场景」子开关关闭 ⇒ 不把遮挡投给渲染器：
+  // 渲染器收到 setOcclusion 会自行降档到 pause；这里显式 clear 让它保持 run 全速，
+  // 客户端镜像也立刻归零（看护与 UI 都按"未被自动暂停"处理）。测试沙箱没有 selection /
+  // autoPauseEnabled 时按开启处理（与既有行为一致）。
+  const autoOn = (typeof autoPauseEnabled === 'function' ? autoPauseEnabled() : true)
+    && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered !== false);
+  if (!autoOn) {
+    occlusionRendererPause = false;
+    deliverOcclusionOp(frame, 'clearOcclusion', null, '', snap.gen, targetOrigin);
+    return;
+  }
   const scale = (typeof innerWidth === 'number' && innerWidth > 0) ? innerWidth / snap.own.w : 0;
   if (!(scale > 0)) return; // 视口还量不出来（最小化/启动期）：这拍跳过，别投半成品
   const occluders = snap.rects.map(function (r) {

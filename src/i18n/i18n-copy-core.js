@@ -80,6 +80,8 @@ const WE_I18N_EN_CORE = {
   "窗口被完全遮挡(pauseOnOcclusion)": "Window fully occluded (pauseOnOcclusion)",
   "电池供电(pauseOnBattery)": "On battery (pauseOnBattery)",
   "设置窗口打开(壁纸让路)": "Settings window open (wallpaper yielded)",
+  "软件渲染(自动暂停实时渲染)": "Software rendering (live rendering auto-paused)",
+  " · 自动暂停（{reason}）": " · Auto-paused ({reason})",
   "用户暂停": "Paused by user",
   "浏览器无法解码这段视频（自上传建议改用 H.264 编码的 MP4）": "The browser cannot decode this video (for your own uploads, use an H.264-encoded MP4)",
   "视频解码失败（文件可能已损坏）": "Video decoding failed (the file may be corrupted)",

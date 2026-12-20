@@ -433,6 +433,10 @@ function weComponentVisibleOf(components, name) {
   // "有哪几块、什么顺序"一眼可读（细锚按真渲染的**控件标签有序序列**钉住，见 verify-scene-live）。
   function renderEffectsTab(ctx) {
     const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield, onLiveShellBlurYield } = ctx;
+    // 右栏装饰叶降模糊（liveGlassBlurYield）只在外圆模式有效：浅色/深色/内圆模式下不提供该配置。
+    const curThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
+      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+    const outerCircleMode = curThemeMode === "glass" && sel.glassInnerCornersBeta !== true;
     const sidebarSurface = surface === "sidebar";
     const transcodeDisabled = !uploadLimitIsDefault(sel.uploadMaxBytes);
     if (!sel.id) {
@@ -484,31 +488,62 @@ function weComponentVisibleOf(components, name) {
           React.createElement("span", { className: "we-picker__section-label" }, weT("播放与节能")),
         ),
         rateSec && sel.type === "video" ? rateSec.render({ ...ctx, transcodeDisabled }) : null,
-        typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
-          key: "fx-pause-hidden",
-          hint: weT("窗口被遮挡或最小化时立即 0 FPS 挂起"),
+        // 自动暂停总开关（性能优化）常驻可见；各明确是「暂停」的子开关统一收进可收纳的
+        // 「暂停条件」折叠（复用外观页 .we-picker__adv-fold 样式），避免暂停项铺满卡片。
+        typeof ctx.onAutoPauseEnabled === "function" && switchRow(weT("自动暂停"), sel.autoPauseEnabled !== false, ctx.onAutoPauseEnabled, {
+          key: "fx-auto-pause",
+          hint: weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）"),
         }),
-        // 失焦档按适配目标显隐：原生浏览器目标才真的会被判定为遮挡暂停；桌面壳失焦
-        // 时壁纸通常仍整块可见，暂停会定格画面 ⇒ 只在能力矩阵允许时给出开关，否则说明原因。
-        typeof ctx.onPauseOnBlur === "function" && (adapterCaps().blurPause
-          ? switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
-            key: "fx-pause-blur",
-            hint: weT("切到其他应用时暂停渲染"),
-          })
-          : React.createElement("div", { className: "we-picker__hint", key: "fx-pause-blur-note" },
-            weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
-              note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
-            }))),
-        typeof ctx.onPauseOnBattery === "function" && switchRow(weT("使用电池时暂停"), sel.pauseOnBattery === true, ctx.onPauseOnBattery, {
-          key: "fx-pause-battery",
-        }),
-        typeof onLiveGlassBlurYield === "function" && switchRow(
+        sel.autoPauseEnabled === false
+          ? React.createElement("div", { className: "we-picker__hint", key: "fx-auto-pause-off-note" },
+            weT("自动暂停已关闭：壁纸不会因最小化/被遮挡、人离开、打开设置窗、电池供电或软件渲染而暂停；手动暂停与「启动时暂停」仍生效"))
+          : React.createElement("details", { className: "we-picker__adv-fold we-picker__adv-fold--no-topline", key: "fx-auto-pause-conditions" },
+            React.createElement("summary", null, weT("暂停条件")),
+            React.createElement("div", { className: "we-picker__adv-fold-body" },
+              typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
+                key: "fx-pause-hidden",
+              }),
+              // 失焦档按适配目标显隐：原生浏览器目标才真的会被判定为遮挡暂停；桌面壳失焦
+              // 时壁纸通常仍整块可见，暂停会定格画面 ⇒ 只在能力矩阵允许时给出开关，否则说明原因。
+              typeof ctx.onPauseOnBlur === "function" && (adapterCaps().blurPause
+                ? switchRow(weT("窗口失焦时暂停"), sel.pauseOnBlur === true, ctx.onPauseOnBlur, {
+                  key: "fx-pause-blur",
+                  hint: weT("切到其他应用时暂停渲染"),
+                })
+                : React.createElement("div", { className: "we-picker__hint", key: "fx-pause-blur-note" },
+                  weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
+                    note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
+                  }))),
+              typeof ctx.onPauseOnBattery === "function" && switchRow(weT("使用电池时暂停"), sel.pauseOnBattery === true, ctx.onPauseOnBattery, {
+                key: "fx-pause-battery",
+              }),
+              typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle !== false, ctx.onPauseOnIdle, {
+                key: "fx-pause-idle",
+              }),
+              typeof ctx.onPauseOnSettings === "function" && switchRow(weT("打开设置窗口时暂停"), sel.pauseOnSettings !== false, ctx.onPauseOnSettings, {
+                key: "fx-pause-settings",
+              }),
+              typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered !== false, ctx.onPauseOnCovered, {
+                key: "fx-pause-covered",
+              }),
+              // 软渲染兜底也是明确的「暂停」功能：从「实时渲染」卡挪来，与其它暂停条件同折。
+              // 仅当前壁纸具备 live 源时显示（与它原在 effects.js 的显隐条件一致）。
+              sel.sceneLive !== false && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, ctx.onSceneSoftRenderPause, {
+                key: "scene-soft-render-pause",
+                tooltip: weT("检测到系统在用软件渲染（SwiftShader / llvmpipe / 无 WebGL）时，首帧出来后暂停实时渲染，只留最后一帧当静态画面 —— 无 GPU 时继续实时渲染会把整页一起拖死。关掉则恢复旧行为（软渲染也照跑）；手动覆盖：地址加 ?we-softrender=0/1"),
+              }),
+            ),
+          ),
+        // 分割线放在暂停组之后：把「自动暂停（总开关）+ 暂停条件（折叠）」与下面的其它条件（降模糊等）分开；
+        // 折叠本身用 --no-topline 摘掉默认的顶部边框，避免总开关与「暂停条件」之间又出现一条分割线。
+        typeof ctx.onAutoPauseEnabled === "function" && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true", key: "fx-pause-divider" }),
+        typeof onLiveGlassBlurYield === "function" && outerCircleMode && switchRow(
           weT("实时壁纸播放时停用右栏模糊"),
           sel.liveGlassBlurYield === true,
           onLiveGlassBlurYield,
           {
             key: "fx-live-glass-blur-yield",
-            hint: weT("默认关，保留磨砂；开启后用观感换显卡，暂停或静态时磨砂自动恢复"),
+            hint: weT("开启后关闭磨砂用观感换显卡，暂停或静态时磨砂自动恢复"),
           },
         ),
         typeof onLiveShellBlurYield === "function" && sel.themeMode === "glass" && switchRow(
@@ -517,7 +552,7 @@ function weComponentVisibleOf(components, name) {
             onLiveShellBlurYield,
             {
               key: "fx-live-shell-blur-yield",
-              hint: weT("默认开（性能优先）；打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊（可读性地板与釉层保留）；其余情况恢复，关掉后始终保留原磨砂"),
+              hint: weT("打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊"),
             },
           ),
       ),

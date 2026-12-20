@@ -138,7 +138,7 @@ check('6b. clearEffects 真的调用 disposeSettingsYield（否则停用/HMR 后
 
 // ── 接线：标记被谁读、CSS 是否真有降霜规则 ──────────────────────────────────
 check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/恢复的唯一通路）', () => {
-  assert.match(CLIENT, /if \(settingsYieldActive\(\)\) return weT\("设置窗口打开\(壁纸让路\)"\);/);
+  assert.match(CLIENT, /if \(selection\.pauseOnSettings !== false && settingsYieldActive\(\)\) return weT\("设置窗口打开\(壁纸让路\)"\);/);
   assert.match(I18N, /"设置窗口打开\(壁纸让路\)": "Settings window open \(wallpaper yielded\)"/);
 });
 

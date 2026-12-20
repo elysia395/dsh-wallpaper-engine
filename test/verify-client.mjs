@@ -3999,6 +3999,11 @@ setTimeout(async () => {
       const eff = JSON.stringify(renderPicker());
       assert.ok(eff.includes('遮挡 / 最小化自动暂停') && eff.includes('使用电池时暂停'),
         '播放页「播放与节能」必须承接全部暂停项（含此前只在省电卡的用电池暂停）');
+      assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
+        '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
+      assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
+        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）'),
+        '暂停条件折叠必须覆盖人离开 / 打开设置窗 / 被其他窗口完全遮挡等自动暂停触发源');
       assert.ok(eff.includes('实时壁纸播放时停用右栏模糊'), '播放页「播放与节能」必须给出右栏降模糊开关');
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');

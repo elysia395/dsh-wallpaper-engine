@@ -231,7 +231,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -454,7 +458,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -695,7 +703,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": "__null__"
     },
@@ -937,7 +949,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": "__null__"
     },
@@ -1179,7 +1195,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": "__null__"
     },
@@ -1413,7 +1433,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -1636,7 +1660,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -1926,7 +1954,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -2149,7 +2181,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -2484,7 +2520,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -2707,7 +2747,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -2941,7 +2985,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -3164,7 +3212,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -3412,7 +3464,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -3635,7 +3691,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -3883,7 +3943,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -4106,7 +4170,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -4341,7 +4409,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -4564,7 +4636,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -4804,7 +4880,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -5027,7 +5107,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -5264,7 +5348,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -5487,7 +5575,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -5731,7 +5823,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -5954,7 +6050,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -6263,7 +6363,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -6511,7 +6615,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -6744,7 +6852,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -6967,7 +7079,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -7200,7 +7316,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -7423,7 +7543,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     },
     {
@@ -7657,7 +7781,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       },
       "host": {
         "id": "",
@@ -7880,7 +8008,11 @@
         "uploadMaxBytes": 536870912,
         "sidebarUiEnabled": true,
         "liveShellBlurYield": true,
-        "playbackMode": "background"
+        "playbackMode": "background",
+        "autoPauseEnabled": true,
+        "pauseOnIdle": true,
+        "pauseOnSettings": true,
+        "pauseOnCovered": true
       }
     }
   ]

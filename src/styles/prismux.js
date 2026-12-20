@@ -3840,6 +3840,14 @@ const CSS_PRISMUX = `
     background: transparent !important;
     box-shadow: none !important;
   }
+  /* 暂停条件折叠：总开关与「暂停条件」之间不画分割线（默认 adv-fold 的顶部边框在这里摘掉）；
+     暂停组与其它条件（降模糊等）的分隔由折叠之后的 .we-picker__subdivider 承担。 */
+  .we-qp .we-picker__adv-fold.we-picker__adv-fold--no-topline,
+  .we-picker .we-picker__adv-fold.we-picker__adv-fold--no-topline {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0 !important;
+  }
   .we-qp .we-picker__adv-fold > summary,
   .we-picker .we-picker__adv-fold > summary {
     min-height: 24px;

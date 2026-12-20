@@ -134,9 +134,10 @@ function syncSceneAudio(selLike) {
     sceneAudioEl.src = wantUrl;
     weApplyAudio(sceneAudioEl);
   }
-  // 人离开（空闲 / 锁屏）时场景 BGM 也必须**真的停**：只停 rAF / 只退静态帧不会释放
-  // Chromium 的 power blocker（`<audio>` 仍在播时系统照旧不睡）。
-  if (idleAwayActive) {
+  // 统一跟随有效播放态：用户暂停与一切自动暂停（隐藏 / 人离开 / 失焦 / 电池 /
+  // 设置窗让路 / Linux 遮挡 / 软渲染只留静态帧）都要让外置 BGM 真的停。
+  // 只停 rAF / 只退静态帧不会释放 Chromium 的 power blocker（`<audio>` 仍在播时系统照旧不睡）。
+  if (!isEffectivelyPlaying()) {
     try { sceneAudioEl.pause(); } catch { /* ignore */ }
     return;
   }

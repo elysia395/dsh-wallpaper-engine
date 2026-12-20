@@ -317,7 +317,6 @@ const WE_I18N_EN_PANEL = {
   "交互模式": "Interactive",
   "渲染 fps · 越低越省电": "Render fps · lower saves power",
   "软件渲染时暂停实时渲染": "Pause live rendering on software rendering",
-  "无 GPU 加速时留住最后一帧": "Keep the last frame when there is no GPU acceleration",
   "检测到系统在用软件渲染（SwiftShader / llvmpipe / 无 WebGL）时，首帧出来后暂停实时渲染，只留最后一帧当静态画面 —— 无 GPU 时继续实时渲染会把整页一起拖死。关掉则恢复旧行为（软渲染也照跑）；手动覆盖：地址加 ?we-softrender=0/1": "When the system renders in software (SwiftShader / llvmpipe / no WebGL), pause live rendering after the first frame and keep that frame as a still image — on a machine without GPU acceleration, live rendering drags the whole page down. Turn this off to restore the old behavior (live rendering even in software); manual override: add ?we-softrender=0/1 to the URL",
   "无 WebGL": "No WebGL",
   "自动画质": "Automatic quality",

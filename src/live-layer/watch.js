@@ -557,7 +557,7 @@ function startLiveWatch(frame, wid) {
             } catch { /* ignore */ }
           }, 8000);
         }
-      } else if (!isEffectivelyPlaying()) {
+      } else if (liveWatchdogHeld()) {
         // 主动暂停（失焦/隐藏/用户暂停）→ 是我们自己 applyLiveControls 把渲染页
         // pause() 掉的，而暂停中的渲染页 __wpStats.frame() 恒为 {fps:0,running:false}
         // —— 「无帧」是预期行为，不是失败信号：暂停期间不计时（每 tick 重新起算），
@@ -627,7 +627,7 @@ function startLiveWatch(frame, wid) {
       if (watch.fpsTick % 5 === 0) reportLiveFps(watch, cur, stats, wstate);
       return;
     }
-    if (!isEffectivelyPlaying()) { watch.stall = 0; watch.resumed = false; return; }
+    if (liveWatchdogHeld()) { watch.stall = 0; watch.resumed = false; return; }
     watch.stall += 1;
     if (watch.stall === LIVE_STALL_TICKS && !watch.resumed) {
       // 单次自救：contextlost 恢复后渲染器可能停摆但未上报，先推一把。
@@ -665,6 +665,15 @@ function stopLiveWatch() {
   selection.sceneLiveActive = false;
 }
 
+/**
+ * 看护 / 首帧预算 / 载荷延迟共用的「这一拍不该出帧」判据：
+ *   · 隐藏页：Chromium 冻结 rAF，出帧物理上不可能（与自动暂停开关无关，防误判失败）；
+ *   · 其余：用户暂停或自动暂停（isEffectivelyPlaying 为假）。
+ * 把 document.hidden 从 isEffectivelyPlaying() 里移出后，这里显式补回隐藏保护。
+ */
+function liveWatchdogHeld() {
+  return (typeof document !== "undefined" && document.hidden === true) || !isEffectivelyPlaying();
+}
 // ── 载荷的延迟与暂停（"隐藏的实例不该拉 300MB"）──────────────────────────────
 // 首帧**等于整包到齐**，而已知最坏形态是"多个实例同时拉同一份大包互相饿死"：
 // 实测 3 个客户端实例在 5 秒内挂同一份 336MB 包，只有最后一个走完，可见那个实例
@@ -681,7 +690,7 @@ function liveFrameDeferred(frame) {
 }
 /** 建层时就该延迟吗（不该在"看不见 / 不该播"时拉载荷）。 */
 function liveFrameShouldDefer() {
-  return !isEffectivelyPlaying();
+  return liveWatchdogHeld();
 }
 /**
  * 延迟的渲染页现在该加载了吗：可见且应播才赋 src。幂等（补过就没有 `weLiveSrc` 了）。
@@ -689,7 +698,7 @@ function liveFrameShouldDefer() {
  */
 function armDeferredLiveFrame(frame) {
   if (!liveFrameDeferred(frame)) return false;
-  if (!isEffectivelyPlaying()) return false;
+  if (liveWatchdogHeld()) return false;
   const url = frame.dataset.weLiveSrc;
   frame.dataset.weLiveSrc = "";
   try { frame.src = url; } catch { frame.dataset.weLiveSrc = url; return false; }
