@@ -293,7 +293,10 @@ function applyGlass(selection, s, options) {
   }
   // 外圆模式下左侧栏的「跟随」态（leftSidebarGlass 且 glassMode.leftSidebar 非 custom）：
   // 与右栏的 data-we-sidebar-follow 对称，供 CSS 把该侧的底色 / 釉光切到主对话框同款配方。
-  if (selection.leftSidebarGlass && glassModeOf("leftSidebar") === "inherit" && !selection.sidebarFullClear) document.body.setAttribute("data-we-left-sidebar-follow", "on");
+  // 全透明只在壁纸打开时生效（CSS 全组挂 body[data-we-wallpaper]）；无壁纸时它必须仍按跟随态取玻璃。
+  // 不能只看 sidebarFullClear 偏好，否则延迟设置会在无壁纸时错误摘掉跟随标记。
+  const sidebarFullClearActive = selection.sidebarFullClear === true && document.body.hasAttribute("data-we-wallpaper");
+  if (selection.leftSidebarGlass && glassModeOf("leftSidebar") === "inherit" && !sidebarFullClearActive) document.body.setAttribute("data-we-left-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-left-sidebar-follow");
 
   // 标题栏液态玻璃：壳层顶栏（AppFrame 那个 grid 容器，锚点是**运行时探针**打的

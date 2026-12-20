@@ -55,7 +55,7 @@ export function runStageFrameChecks() {
       set: () => true,
     });
     return new Function('__scope',
-      'with (__scope) { ' + stripExportBlocks(cutoutSrc) + '\nreturn { findWeStageFrameElement }; }')(scope);
+      'with (__scope) { ' + stripExportBlocks(cutoutSrc) + '\nreturn { findWeStageFrameElement, computeWeShellCutoutGeometry, isWeRightSidebarFullscreen }; }')(scope);
   };
 
   const { findWeStageFrameElement } = loadCutout((el) => ({ display: el._display, visibility: 'visible' }));
@@ -172,5 +172,134 @@ export function runStageFrameChecks() {
     check(noFallback.findWeStageFrameElement(plainPageDoc) === null,
       '负对照：没有 fallback（修复前）这些页面返回 null ⇒ 内圆失效（判据有牙）');
   }
+}
+
+// ── 内圆 + 右侧栏全屏 / 非工作区页面：没有主画窗洞时仍保持整页外壳玻璃 ──────────
+{
+  const cutoutSrc = readFileSync(new URL('../../src/ui/shell-cutout.js', import.meta.url), 'utf8');
+  const scope = new Proxy({}, {
+    has: (t, k) => (k in t) || !(k in globalThis),
+    get: (t, k) => (k in t ? t[k] : () => undefined),
+    set: () => true,
+  });
+  const helpers = new Function('__scope',
+    'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
+    '\nreturn { computeWeShellCutoutGeometry, isWeRightSidebarFullscreen }; }')(scope);
+  const stageRect = { x: 260, y: 40, width: 960, height: 760 };
+  const viewport = { viewportWidth: 1280, viewportHeight: 800, stageRects: [stageRect] };
+  const normal = helpers.computeWeShellCutoutGeometry({ ...viewport, rightSidebarFullscreen: false });
+  check(normal.active === true && normal.stageHoles.length === 1 && normal.stageHoles[0].width === 959,
+    '正常内圆：主画窗仍挖一个 0.5px 内缩的圆角洞');
+  const fullscreen = helpers.computeWeShellCutoutGeometry({ ...viewport, rightSidebarFullscreen: true });
+  check(fullscreen.active === true && fullscreen.stageHoles.length === 0 && fullscreen.rightSidebarHoles.length === 0,
+    '内圆 + 右栏全屏：仍保持单层外框 active，但主画窗/右栏都不挖洞（整页同一块玻璃）');
+  check(fullscreen.signature.startsWith('fullscreen:') && fullscreen.signature !== normal.signature,
+    '全屏态必须使用独立签名，进入/退出全屏会重算 mask');
+  const fullscreenWithSeparate = helpers.computeWeShellCutoutGeometry({
+    ...viewport, rightSidebarFullscreen: true, rightSidebarSeparate: true,
+    rightSidebarRects: [{ x: 900, y: 0, width: 380, height: 800 }],
+  });
+  check(fullscreenWithSeparate.stageHoles.length === 0 && fullscreenWithSeparate.rightSidebarHoles.length === 0,
+    '全屏态即使传入旧独立右栏矩形，也不得挖出任何洞（外框玻璃统一承接）');
+  const noStage = helpers.computeWeShellCutoutGeometry({ ...viewport, stageRects: [], rightSidebarFullscreen: false });
+  check(noStage.active === true && noStage.stageHoles.length === 0 && noStage.rightSidebarHoles.length === 0,
+    '非工作区页面（无可见主画窗）：仍须 active=true 且零个洞，保留左侧栏/Windows 顶栏的外壳玻璃');
+  check(noStage.signature !== normal.signature,
+    '无主画窗兜底必须有独立签名，页面切回有主画窗时重新挖洞');
+  const zeroViewport = helpers.computeWeShellCutoutGeometry({ ...viewport, viewportWidth: 0, viewportHeight: 0 });
+  check(zeroViewport.active === false,
+    '负对照：零视口仍须 active=false（外壳保留判据不是恒真）');
+
+  const makeNode = (attrs = {}, children = []) => ({
+    nodeType: 1, children,
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+    matchesSingle(sel) {
+      const m = sel.trim().match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+      if (!m) return false;
+      return m[2] === undefined ? Object.prototype.hasOwnProperty.call(attrs, m[1]) : attrs[m[1]] === m[2];
+    },
+    querySelector(sel) {
+      const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+      const queue = [...children];
+      while (queue.length) {
+        const cur = queue.shift();
+        if (parts.some((p) => cur.matchesSingle(p))) return cur;
+        queue.push(...cur.children);
+      }
+      return null;
+    },
+  });
+  const stalePanelDoc = {
+    querySelector(sel) {
+      const stale = makeNode({ 'data-sidebar-right-panel': 'fullscreen', 'data-sidebar-right-open': 'on' });
+      if (sel.includes('data-rightbar-fullscreen')) return null;
+      if (sel.includes('data-sidebar-right-panel') || sel.includes('data-sidebar-right-open')) return stale;
+      return null;
+    },
+  };
+  check(helpers.isWeRightSidebarFullscreen(stalePanelDoc) === false,
+    '全屏判据不能认非当前会话残留的 per-session fullscreen/open 面板');
+  const liveFrameDoc = {
+    querySelector: (sel) => (sel.includes('data-rightbar-fullscreen') ? makeNode({ 'data-rightbar-fullscreen': '' }) : null),
+  };
+  check(helpers.isWeRightSidebarFullscreen(liveFrameDoc) === true,
+    '全屏判据必须认宿主 AppFrame 的 data-rightbar-fullscreen 呈现态');
+  check(/rightSidebarFullscreen:\s*isWeRightSidebarFullscreen\(targetDoc\)/.test(cutoutSrc)
+    && /attributeFilter:\s*\[[^\]]*"data-rightbar-fullscreen"/.test(cutoutSrc),
+    '运行时必须把全屏呈现态传入几何求解器，并监听该属性变化');
+
+  // 执行型：无任何主画窗锚点的非工作区页面跑一次真实 install/syncNow，
+  // body 的整族内圆门控必须保留，mask 只剩白色底矩形（零个黑洞）。
+  const makeStyle = () => ({
+    setProperty() {}, removeProperty() {}, getPropertyValue() { return ''; },
+  });
+  const makeEl = () => {
+    const attrs = new Map();
+    const el = {
+      nodeType: 1, children: [], parentElement: null, style: makeStyle(),
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(child) { child.parentElement = el; el.children.push(child); return child; },
+      remove() {
+        if (!el.parentElement) return;
+        const at = el.parentElement.children.indexOf(el);
+        if (at >= 0) el.parentElement.children.splice(at, 1);
+        el.parentElement = null;
+      },
+    };
+    return el;
+  };
+  const body = makeEl();
+  body.querySelector = () => null;
+  body.querySelectorAll = () => [];
+  const fakeWin = { innerWidth: 1280, innerHeight: 800, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
+  const fakeDoc = {
+    body, documentElement: body, defaultView: fakeWin,
+    createElement: () => makeEl(),
+    createElementNS: () => makeEl(),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const runtime = new Function('__scope',
+    'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
+    '\nreturn { installWeShellCutout }; }')({
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    ResizeObserver: undefined, MutationObserver: undefined,
+    requestAnimationFrame: undefined, cancelAnimationFrame: undefined,
+  });
+  const handle = runtime.installWeShellCutout(fakeDoc);
+  check(body.getAttribute('data-we-shell-cutout') === '1',
+    '执行型：无主画窗的非工作区页面仍须保留 body[data-we-shell-cutout="1"]');
+  const backdrop = body.children.find((c) => c.getAttribute('data-we-shell-backdrop') === '1');
+  const svg = body.children.find((c) => c.getAttribute('data-we-shell-cutout-svg') === '1');
+  const mask = svg && svg.children[0] && svg.children[0].children[0];
+  check(Boolean(backdrop) && backdrop.getAttribute('data-we-cutout-active') === '1',
+    '执行型：外壳底板必须保持 active=1（不是 inactive 退场）');
+  check(Boolean(mask) && mask.children.length === 1,
+    '执行型：无主画窗时 mask 只保留白色底矩形，没有黑色挖洞');
+  handle.dispose();
+  check(body.getAttribute('data-we-shell-cutout') === null && body.children.indexOf(backdrop) === -1,
+    '执行型：dispose 后整族门控仍能正常退场');
 }
 }

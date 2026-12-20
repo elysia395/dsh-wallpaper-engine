@@ -554,7 +554,9 @@ function applyGlassLayer() {
   // 跟随态（sidebarFollowGlobal，默认开）的五条变量由 `applyGlass` 的 sidebar 块
   // **唯一写出**（不要在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按一个键判断，顺序一换就静默改语义）。本层只挂下面这个属性：
   // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
-  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield && !selection.sidebarFullClear) document.body.setAttribute("data-we-sidebar-follow", "on");
+  // 同 glass.js 的左栏：全透明是有壁纸才生效的偏好，无壁纸时右侧栏仍必须保持跟随态。
+  const sidebarFullClearActive = selection.sidebarFullClear === true && document.body.hasAttribute("data-we-wallpaper");
+  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield && !sidebarFullClearActive) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
 
   // 软件渲染钩子（见本文件头部 detectSoftwareRender）：@supports 只做语法检查，软件

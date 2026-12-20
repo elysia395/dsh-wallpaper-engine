@@ -3855,6 +3855,32 @@ console.log('\nP0 行为快照矩阵（body.style / body 属性的玻璃写入�
     victimKey !== undefined && JSON.stringify(mutated) !== JSON.stringify(actual));
 }
 
+// ── #590 后续：全透明是“有壁纸时才生效”的偏好，不能在没有壁纸时摘掉两侧栏的跟随标记 ──
+console.log('\n全透明有效态与侧栏跟随门控（执行型）');
+{
+  const sel = {
+    ...BASE, sidebarFullClear: true, sidebarGlass: true, sidebarFollowGlobal: true,
+    leftSidebarGlass: true, glassMode: {},
+  };
+  const box = makeSandbox(effectsBody);
+  box.call(sel);
+  check('全透明偏好开启但无壁纸：左侧栏仍保持跟随态',
+    box.attrs.get('data-we-left-sidebar-follow') === 'on',
+    'data-we-left-sidebar-follow=' + box.attrs.get('data-we-left-sidebar-follow'));
+  check('全透明偏好开启但无壁纸：右侧栏仍保持跟随态',
+    box.attrs.get('data-we-sidebar-follow') === 'on',
+    'data-we-sidebar-follow=' + box.attrs.get('data-we-sidebar-follow'));
+  box.attrs.set('data-we-wallpaper', 'on');
+  box.call(sel);
+  check('壁纸激活时全透明接管：左右跟随标记都撤除',
+    !box.attrs.has('data-we-left-sidebar-follow') && !box.attrs.has('data-we-sidebar-follow'),
+    'left=' + box.attrs.get('data-we-left-sidebar-follow') + ' right=' + box.attrs.get('data-we-sidebar-follow'));
+  box.attrs.delete('data-we-wallpaper');
+  box.call(sel);
+  check('壁纸退出后全透明失效：左右跟随标记恢复',
+    box.attrs.get('data-we-left-sidebar-follow') === 'on' && box.attrs.get('data-we-sidebar-follow') === 'on');
+}
+
 // ═══ P1 面身份六向对账（id / 键 / writer / CSS / 面板 / 门控）══════════════════════
 // P4 起身份表住在 `lib/settings-schema.js` 的 `GLASS_SURFACES`：本组不再维护第二份清单，
 // 而是拿描述符分别对账六个落点（注册表 / 键 / writer / CSS / 面板 / 门控）。
