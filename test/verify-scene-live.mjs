@@ -2273,6 +2273,25 @@ for (const [name, ok] of clientChecks) check(name, ok);
   check('#270 归因：渲染页上报 rAF 间隔（framegap，页面隐藏不记）',
     /framegap=/.test(rendererSrc) && /watchFrameGap/.test(rendererSrc)
     && /visibilityState === "hidden"/.test(rendererSrc));
+  {
+    const fnMatch = /function watchWebFrame\(frame\) \{[\s\S]*?\n\}/.exec(rendererSrc);
+    const setNoScrollCalls = fnMatch ? (fnMatch[0].match(/setAttribute\("scrolling",\s*"no"\)/g) || []).length : 0;
+    check('#598 渲染页：观察到的网页 iframe 被显式设 scrolling=no（load 后再补一次）',
+      Boolean(fnMatch) && setNoScrollCalls >= 2);
+    const webState = { loaded: false, error: null };
+    const watch = fnMatch ? new Function('webState', 'return (' + fnMatch[0] + ');')(webState) : null;
+    const attrs = {}; const handlers = {};
+    const frame = {
+      dataset: {},
+      setAttribute(k, v) { attrs[k] = v; },
+      addEventListener(t, fn) { handlers[t] = fn; },
+    };
+    if (watch) watch(frame);
+    const attrAfterWatch = attrs.scrolling;
+    if (handlers.load) handlers.load();
+    check('#598 行为：iframe 被设置 scrolling=no，load 后仍保持且 webState.loaded 正常置真',
+      attrAfterWatch === 'no' && frame.dataset.weWatched === '1' && attrs.scrolling === 'no' && webState.loaded === true);
+  }
   const target = new Function('LIVE_GUARD_FPS', 'selection',
     braceBody(liveSrc, 'liveGuardTargetFps'));
   check('#248 guard: 目标帧率取用户档位与 15 的较小值（用户选 15 时不反向拉高）',
