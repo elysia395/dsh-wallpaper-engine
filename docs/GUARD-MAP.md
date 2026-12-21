@@ -154,7 +154,7 @@
 | `verify-we-folders.mjs` | `lib/settings-schema.js` `lib/wallpaper-scan.js` `src/picker/picker-model.js` |  |
 | `verify-we-install-probe.mjs` | `lib/index.js` `lib/inventory.js` `lib/steam-discovery.js` |  |
 | `verify-windows-caption.mjs` | — | ✅ |
-| `verify-workshop.mjs` | `lib/depotdl.js` `lib/download-manager-qr.js` `lib/download-manager.js` `lib/qr-console-runner.cjs` `lib/routes/workshop.js` `lib/workshop.js` `src/client/handlers/workshop-handlers.js` `src/picker/workshop-model.js` `src/picker/workshop-tags.js` `src/picker/workshop-view.js` `src/styles/quick.js` `src/styles/settings.js` `src/ui/quick-panel.js` |  |
+| `verify-workshop.mjs` | `lib/depotdl.js` `lib/download-manager-qr.js` `lib/download-manager.js` `lib/qr-console-runner.cjs` `lib/routes/workshop.js` `lib/workshop.js` `src/client/handlers/workshop-handlers.js` `src/panel-tabs/advanced.js` `src/picker/workshop-model.js` `src/picker/workshop-tags.js` `src/picker/workshop-view.js` `src/styles/quick.js` `src/styles/settings.js` `src/ui/quick-panel.js` |  |
 
 ## 模块 → 守卫
 
@@ -403,7 +403,7 @@
 | `src/media-prep/prepare.js` | 1 | `verify-scene-live` |
 | `src/media-prep/probe.js` | 2 | `verify-layer-ownership` `verify-scene-live` |
 | `src/panel-tabs.js` | 15 | `verify-about` `verify-adapter` `verify-api-client` `verify-auto-pause-policy` `verify-client` `verify-component-visibility` `verify-contracts` `verify-fontset` `verify-glass-runtime` `verify-glass-surfaces` `verify-scene-live` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
-| `src/panel-tabs/advanced.js` | 10 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
+| `src/panel-tabs/advanced.js` | 11 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` `verify-workshop` |
 | `src/panel-tabs/appearance.js` | 11 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-subpackage-toggle-roundtrip` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/panel-tabs/effects.js` | 11 | `verify-about` `verify-adapter` `verify-auto-pause-policy` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |
 | `src/panel-tabs/mascot.js` | 10 | `verify-about` `verify-adapter` `verify-client` `verify-contracts` `verify-fontset` `verify-glass-surfaces` `verify-scene-live` `verify-system-fonts` `verify-theme-follow` `verify-theme-layer` |

@@ -986,9 +986,12 @@
       onClearCredentials: onWorkshopClearCredentials,
       onQrStart: onWorkshopQrStart,
       onQrRefresh: onWorkshopQrRefresh,
-      onQrCancel: onWorkshopQrCancel,
-      onQrConsole: onWorkshopQrConsole,
-    });
+        onQrCancel: onWorkshopQrCancel,
+        onQrConsole: onWorkshopQrConsole,
+        onPasswordLoginStart: onWorkshopPasswordStart,
+        onPasswordLoginSubmitGuard: onWorkshopPasswordSubmitGuard,
+        onSwitchLoginTab: onWorkshopSwitchLoginTab,
+      });
     // 结构与「壁纸库」节同款（scroll 链复用 .we-qp--official .we-qp__library / .we-qp__list）：
     //   · 外层 .we-qp__section.we-qp__library.we-qp__workshop（flex:1 1 auto，成为弹性滚动节）；
     //   · 头部（搜索 / 控件 / 引导）flex:none 不参与滚动；

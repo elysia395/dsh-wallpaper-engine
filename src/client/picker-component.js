@@ -786,7 +786,7 @@ function WallpaperPicker() {
     );
     if (activeTab === "system") return renderAdvancedTab({
       setSetting, setTransient,
-      onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, onSidebarUiEnabledChange, sel,
+      onAdapterTarget, onEdgeCompatChange, onLayoutChange, onToggleLiveDiag, onSidebarUiEnabledChange, onWorkshopSetting, sel,
       onStartEditCacheDir, onCancelEditCacheDir, onCacheDirDraft,
       onCacheDirBrowseInput, onCacheDirBrowseGo, onCacheDirBrowseEnter, onCacheDirBrowseUp, onPickCacheDir, onCloseCacheDirBrowse,
       // 存储与资源路径：三个目录的草稿 / 编辑态全走具名回调，生效值仍从 inventory 回显。
@@ -876,9 +876,12 @@ function WallpaperPicker() {
         onClearCredentials: onWorkshopClearCredentials,
         onQrStart: onWorkshopQrStart,
         onQrRefresh: onWorkshopQrRefresh,
-        onQrCancel: onWorkshopQrCancel,
-        onQrConsole: onWorkshopQrConsole,
-      }) : React.createElement(React.Fragment, null,
+          onQrCancel: onWorkshopQrCancel,
+          onQrConsole: onWorkshopQrConsole,
+          onPasswordLoginStart: onWorkshopPasswordStart,
+          onPasswordLoginSubmitGuard: onWorkshopPasswordSubmitGuard,
+          onSwitchLoginTab: onWorkshopSwitchLoginTab,
+        }) : React.createElement(React.Fragment, null,
         // 页签内容 → **每个页签末尾一个重置**（重置指定选项卡）→
         // 全局重置（只在「系统」页签末尾，即设置页里最接近"最底部"的位置）。
         renderActiveTab(),

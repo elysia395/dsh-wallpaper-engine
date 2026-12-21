@@ -26,6 +26,7 @@
  *   `.wsCred`        凭据状态 {configured, username}
  *   `.wsLoginOpen`   登录面板是否展开（扫码为主 / 密码备用）
  *   `.wsQr`          扫码会话 {status, qr:[行], username, error}
+ *   `.wsPwLogin`     账密登录会话 {status, guard, statusText, username, error}
  *   `.wsCredError`   凭据保存错误
  *   `.wsSearchSeq`   搜索请求序号（丢弃过期响应）
  */
@@ -39,6 +40,10 @@ const WORKSHOP_QR_START_URL = "/workshop/login/qr/start";
 const WORKSHOP_QR_STATUS_URL = "/workshop/login/qr/status";
 const WORKSHOP_QR_CANCEL_URL = "/workshop/login/qr/cancel";
 const WORKSHOP_QR_CONSOLE_URL = "/workshop/login/qr/console";
+const WORKSHOP_PW_START_URL = "/workshop/login/password/start";
+const WORKSHOP_PW_STATUS_URL = "/workshop/login/password/status";
+const WORKSHOP_PW_GUARD_URL = "/workshop/login/password/guard";
+const WORKSHOP_PW_CANCEL_URL = "/workshop/login/password/cancel";
 const WORKSHOP_DOWNLOAD_URL = "/workshop/download";
 const WORKSHOP_DOWNLOADS_URL = "/workshop/downloads";
 
@@ -104,12 +109,18 @@ function onLeaveWorkshopView(owner) {
     bumpWsEnterSeq(owner);
     wsStopPolling(owner);
     // 扫码轮询是单例：还有另一个工坊视图开着时不要替它停掉。
-    if (_wsPollOwners.size === 0) _wsStopQrPoll();
+    if (_wsPollOwners.size === 0) {
+      _wsStopQrPoll();
+      _wsStopPwPoll();
+      try { apiPostJson(WORKSHOP_PW_CANCEL_URL, {}).catch(() => {}); } catch { /* ignore */ }
+    }
     return;
   }
   _wsEnterSeq.clear();
   wsStopPolling();
   _wsStopQrPoll();
+  _wsStopPwPoll();
+  try { apiPostJson(WORKSHOP_PW_CANCEL_URL, {}).catch(() => {}); } catch { /* ignore */ }
 }
 
 /** 读工具状态。 */
@@ -319,6 +330,7 @@ function onWorkshopCloseCredentials() {
   setTransient("wsLoginOpen", false);
   setTransient("wsCredError", "");
   onWorkshopQrCancel();
+  onWorkshopPasswordCancel();
   emit();
 }
 
@@ -332,6 +344,9 @@ function _wsStopQrPoll() {
 /** 启动扫码会话：拿到二维码方块图交渲染器，并起轮询查登录结果。 */
 async function onWorkshopQrStart() {
   _wsStopQrPoll();
+  _wsStopPwPoll();
+  try { await apiPostJson(WORKSHOP_PW_CANCEL_URL, {}); } catch { /* ignore */ }
+  setTransient("wsPwLogin", null);
   setTransient("wsCredError", "");
   // 先清空旧二维码，避免误扫上一个。
   setTransient("wsQr", { status: "pending", qr: null, username: "", error: "" });
@@ -420,10 +435,127 @@ async function onWorkshopSaveCredentials(username, password) {
   await wsRefreshCredentials();
 }
 
+// ── 账密登录（含 Steam Guard 2FA）：start 启动 / 轮询 status / guard 回填 / cancel ──
+let _wsPwTimer = null;
+let _wsPwPollSeq = 0;
+let _wsPwStartInFlight = false;
+
+function _wsStopPwPoll() {
+  if (_wsPwTimer) { clearTimeout(_wsPwTimer); _wsPwTimer = null; }
+  _wsPwPollSeq += 1;
+}
+
+function _wsPwPoll() {
+  _wsStopPwPoll();
+  const seq = _wsPwPollSeq;
+  _wsPwTimer = setTimeout(async () => {
+    if (seq !== _wsPwPollSeq) return;
+    const r = await apiJson(WORKSHOP_PW_STATUS_URL, { parse: "always" });
+    if (seq !== _wsPwPollSeq) return;
+    if (r.ok && r.data) {
+      setTransient("wsPwLogin", r.data);
+      emit();
+      if (r.data.status === "success") {
+        await wsRefreshCredentials();
+        setTransient("wsLoginOpen", false);
+        setTransient("wsPwLogin", null);
+        emit();
+        return;
+      }
+      if (r.data.status === "error" || r.data.status === "expired" || r.data.status === "idle") return;
+    }
+    _wsPwPoll();
+  }, 1200);
+}
+
+/** 启动账密登录会话（内部会话负责 DD 的密码提示与可能的 2FA Guard 回填）。 */
+async function onWorkshopPasswordStart(username, password) {
+  if (_wsPwStartInFlight) return;
+  _wsPwStartInFlight = true;
+  _wsStopQrPoll();
+  _wsStopPwPoll();
+  setTransient("wsCredError", "");
+  try {
+    try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
+    setTransient("wsQr", null);
+    const r = await apiPostJson(WORKSHOP_PW_START_URL, { username, password }, { parse: "always" });
+    if (!r.ok) {
+      setTransient("wsCredError", weT((r.data && r.data.error) || r.error || weT("登录失败")));
+      emit();
+      return;
+    }
+    const data = r.data || { status: "error", error: weT("登录失败"), guard: null, statusText: "", username: "" };
+    setTransient("wsPwLogin", data);
+    if (data.error) setTransient("wsCredError", weT(data.error));
+    emit();
+    if (data.status === "pending") _wsPwPoll();
+  } finally {
+    _wsPwStartInFlight = false;
+  }
+}
+
+async function onWorkshopPasswordSubmitGuard(code) {
+  const cur = selection.wsPwLogin || {};
+  if (!cur.guard || cur.status !== "pending") return;
+  const r = await apiPostJson(WORKSHOP_PW_GUARD_URL, { code }, { parse: "always" });
+  if (!r.ok) {
+    setTransient("wsCredError", weT((r.data && r.data.error) || r.error || weT("验证码提交失败")));
+    emit();
+    return;
+  }
+  setTransient("wsCredError", "");
+  setTransient("wsPwLogin", Object.assign({}, cur, { guard: null, statusText: "verifying" }));
+  emit();
+  _wsPwPoll();
+}
+
+async function onWorkshopPasswordCancel() {
+  _wsStopPwPoll();
+  try { await apiPostJson(WORKSHOP_PW_CANCEL_URL, {}); } catch { /* ignore */ }
+  setTransient("wsPwLogin", null);
+  setTransient("wsCredError", "");
+  emit();
+}
+
+/** 登录面板内切页签：二维码与账密会话互斥，切走的一方取消掉后台 DD 进程。 */
+async function onWorkshopSwitchLoginTab(tab) {
+  if (tab === "password") {
+    _wsStopQrPoll();
+    try { await apiPostJson(WORKSHOP_QR_CANCEL_URL, {}); } catch { /* ignore */ }
+    setTransient("wsQr", null);
+    setTransient("wsCredError", "");
+    emit();
+  } else if (tab === "qr") {
+    _wsStopPwPoll();
+    try { await apiPostJson(WORKSHOP_PW_CANCEL_URL, {}); } catch { /* ignore */ }
+    setTransient("wsPwLogin", null);
+    emit();
+    return onWorkshopQrStart();
+  }
+}
+
 /** 清除凭据。 */
 async function onWorkshopClearCredentials() {
   await apiDelete(WORKSHOP_CRED_URL);
   await wsRefreshCredentials();
+}
+
+/** 创意工坊下载调优（高级设置）：并发闸 / -max-downloads / -cellid，写设置即 emit 落盘。 */
+function onWorkshopSetting(key, value) {
+  if (key === "workshopMaxConcurrent") {
+    const n = Number(value);
+    setSetting(key, WORKSHOP_CONCURRENCY_VALUES.includes(n) ? n : 2);
+  } else if (key === "workshopMaxDownloads") {
+    const n = Number(value);
+    setSetting(key, WORKSHOP_MAX_DOWNLOADS_VALUES.includes(n) ? n : 0);
+  } else if (key === "workshopCellId") {
+    setSetting(key, String(value == null ? "" : value).replace(/\D/g, "").slice(0, 4));
+  } else if (key === "workshopShowTasks") {
+    setSetting(key, value === true);
+  } else {
+    return;
+  }
+  emit();
 }
 
 /** 下载某张工坊壁纸：先确认工具已装 + 凭据已备，再入队。 */
@@ -515,6 +647,11 @@ function wsTasksSignature(tasks) {
     t && t.id, t && t.itemId, t && t.status, t && t.progress,
     t && t.errorCode, t && t.errorMsg,
     t && t.guard ? t.guard.kind + ":" + (t.guard.message || "") : "",
+    t && t.queuePos != null ? t.queuePos : "",
+    t && t.bytes != null ? t.bytes : "",
+    t && t.rateBps != null ? t.rateBps : "",
+    t && t.elapsedMs != null ? Math.floor(Number(t.elapsedMs) / 1000) : "",
+    t && t.stalled === true ? 1 : 0,
   ].join(":")).join("|");
 }
 
@@ -559,12 +696,18 @@ async function wsPollTasks(force) {
   _wsDoneIds.clear();
   for (const tid of nextDoneIds) _wsDoneIds.add(tid);
 
-  const sig = wsTasksSignature(tasks);
+  const qs = {
+    running: Number(r.data.running) || 0,
+    maxConcurrent: Number(r.data.maxConcurrent) || 0,
+    queued: Number(r.data.queued) || 0,
+  };
+  const sig = wsTasksSignature(tasks) + "|q:" + qs.running + "/" + qs.maxConcurrent + "/" + qs.queued;
   const pollErrChanged = Boolean(selection.wsPollError);
   if (pollErrChanged) setTransient("wsPollError", "");
   if (sig !== _wsLastTasksSig || pollErrChanged || !Array.isArray(selection.wsTasks)) {
     _wsLastTasksSig = sig;
     setTransient("wsTasks", tasks);
+    setTransient("wsQueueStats", qs);
     emit();
   }
   wsRetunePolling();

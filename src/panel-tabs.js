@@ -580,6 +580,7 @@ function weComponentVisibleOf(components, name) {
             renderAdvancedCompatSection(ctx),
             React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
             renderAdvancedAdapterSection(ctx),
+            renderAdvancedWorkshopSection(ctx),
             renderAdvancedDiagSection(ctx),
           ),
         ),

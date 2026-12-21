@@ -27,7 +27,7 @@
 | 8 | `/cache-dir/browse` | lib/routes/cache-dir.js:115 | 箭头 | disposers base normalizeUserDir | 1 |
 | 9 | `/rope-art` | lib/routes/rope-art.js:34 | 箭头 | disposers base serveFile | 4 |
 | 10 | `/thinking-gif` | lib/routes/thinking-gif.js:42 | 箭头 | disposers base serveFile thinkingDir thinkingPath THINKING_EXT …(+4) | 1 |
-| 11 | `/workshop` | lib/routes/workshop.js:476 | 箭头 | disposers workshop base | 4 |
+| 11 | `/workshop` | lib/routes/workshop.js:542 | 箭头 | disposers workshop base | 4 |
 | 12 | `/star-count` | packages/about-notice/lib/routes/github-stars.js:109 | async 箭头 | disposers base repoSlug log http | 2 |
 | 13 | `/about-qr` | packages/about-notice/lib/routes/about-qr.js:69 | 箭头 | disposers base aboutDir serveFile | 3 |
 | 14 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:69 | async 箭头 | disposers base http | 1 |
@@ -91,7 +91,7 @@
 | `lib/routes/rope-art.js` | `registerRopeArtRoutes(webServer, c)` | 1 | `disposers` `base` `serveFile` | — |
 | `lib/routes/settings.js` | `registerSettingsRoutes(webServer, c)` | 1 | `disposers` `base` `ctx` `mediaOriginApi` `readSettings` `isBetterSidebarLoaded` `sanitizeSettings` `withLegacyFontValues` `mergeSettings` `armBodyIdleTimeout` `lingerClose` | — |
 | `lib/routes/thinking-gif.js` | `registerThinkingGifRoutes(webServer, c)` | 1 | `disposers` `base` `serveFile` `thinkingDir` `thinkingPath` `THINKING_EXT` `THINKING_MAX_BYTES` `atomicWriteFileP` `armBodyIdleTimeout` `lingerClose` | — |
-| `lib/routes/workshop.js` | `registerWorkshopRoutes(webServer, c)` | 1 | `disposers` `log` `workshop` `tools` `downloads` `credentials` `base` | — |
+| `lib/routes/workshop.js` | `registerWorkshopRoutes(webServer, c)` | 1 | `disposers` `log` `workshop` `tools` `downloads` `credentials` `base` `appendDiagLine` | — |
 | `packages/about-notice/lib/routes/about-qr.js` | `registerAboutQrRoutes(webServer, c)` | 1 | `disposers` `base` `aboutDir` `serveFile` | — |
 | `packages/about-notice/lib/routes/github-stars.js` | `registerGithubStarsRoutes(webServer, c)` | 1 | `disposers` `base` `repoSlug` `cachePath` `log` `http` `fetchJson` | — |
 | `packages/composer-mascots/lib/routes/mascots-assets.js` | `registerMascotsAssetsRoutes(webServer, c)` | 2 | `disposers` `base` `http` `assetsDir` | — |

@@ -2765,7 +2765,7 @@ export async function runPanelHarness(c) {
       label: '（视频壁纸：诊断节按门不画）',
       mk: () => st,
       want: ['存储与资源路径', '界面与兼容'],
-      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标'],
+      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标', '显示下载任务面板', '并发下载数', '单任务分片下载数', '下载 CellID'],
       adv: true,
     },
     {
@@ -2774,7 +2774,7 @@ export async function runPanelHarness(c) {
       label: '（场景壁纸：诊断节出现且在最后）',
       mk: () => Object.assign({}, st, { type: 'scene', sceneLive: true, sceneLiveSrc: '/x' }),
       want: ['存储与资源路径', '界面与兼容'],
-      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标', 'live 诊断日志'],
+      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标', '显示下载任务面板', '并发下载数', '单任务分片下载数', '下载 CellID', 'live 诊断日志'],
       adv: true,
     },
     {
@@ -2791,12 +2791,12 @@ export async function runPanelHarness(c) {
       wantClasses: ['we-picker__uploads-path', 'we-picker__text', 'we-picker__error'],
       wantTexts: ['自定义壁纸存储位置', '官方资源路径', '更改失败：测试', '该目录不可写'],
       rejectTexts: ['上传失败不应出现在系统路径区'],
-      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标'],
+      wantLabels: ['启用侧边栏 UI', '紧凑布局', 'Edge 兼容', '适配目标', '显示下载任务面板', '并发下载数', '单任务分片下载数', '下载 CellID'],
       adv: true,
     },
   ];
   const advCtx = (sel) => Object.assign({ setSetting: noop, setTransient: noop, sel },
-    withHandlers(['onAdapterTarget', 'onEdgeCompatChange', 'onLayoutChange', 'onToggleLiveDiag', 'onSidebarUiEnabledChange',
+    withHandlers(['onAdapterTarget', 'onEdgeCompatChange', 'onLayoutChange', 'onToggleLiveDiag', 'onSidebarUiEnabledChange', 'onWorkshopSetting',
       'onCacheDirDraft', 'onCancelEditCacheDir', 'onStartEditCacheDir',
       'onCacheDirBrowseInput', 'onCacheDirBrowseGo', 'onCacheDirBrowseEnter', 'onCacheDirBrowseUp',
       'onPickCacheDir', 'onCloseCacheDirBrowse',

@@ -4725,6 +4725,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     systemFontKeyOf: schemaEarly.systemFontKeyOf,
     systemFontNameOf: schemaEarly.systemFontNameOf,
     filterUsableSystemFonts: sysMod.filterUsableSystemFonts,
+    WORKSHOP_CONCURRENCY_VALUES: schemaEarly.WORKSHOP_CONCURRENCY_VALUES,
+    WORKSHOP_MAX_DOWNLOADS_VALUES: schemaEarly.WORKSHOP_MAX_DOWNLOADS_VALUES,
     // fontFamilyKeyOf 是 client.js 的反查（依赖 FONT_FAMILY_STACKS / BY_STACK，不导出）。
     // 渲染台只需要"返回字符串"这一契约面；反查正确性归 verify-system-fonts / smoke 管。
     fontFamilyKeyOf: (v) => (typeof v === 'string' ? v.trim() : ''),
@@ -4917,6 +4919,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'onWorkshopCloseCredentials', 'onWorkshopClearCredentials',
     'onWorkshopQrStart', 'onWorkshopQrRefresh', 'onWorkshopQrCancel', 'onWorkshopQrConsole', 'onWorkshopDownload',
     'onWorkshopTaskAction', 'onWorkshopSubmitGuard', 'onWorkshopClearFinished',
+    'onWorkshopPasswordStart', 'onWorkshopPasswordSubmitGuard', 'onWorkshopSwitchLoginTab',
     // 删除壁纸（真删，只删自己的）：确认/说明行与两枚动作同样是 client.js 的模块级函数
     // ⇒ 侧栏档的 QuickPanel 直接调它们 ⇒ 必须当自由变量带传（漏一个就是 ReferenceError）。
     'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper',
@@ -4985,6 +4988,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       onWorkshopInstallTool: noop, onWorkshopRepairTool: noop, onWorkshopOpenCredentials: noop,
       onWorkshopSaveCredentials: noop, onWorkshopCloseCredentials: noop, onWorkshopClearCredentials: noop,
       onWorkshopQrStart: noop, onWorkshopQrRefresh: noop, onWorkshopQrCancel: noop, onWorkshopQrConsole: noop,
+      onWorkshopPasswordStart: noop, onWorkshopPasswordSubmitGuard: noop, onWorkshopSwitchLoginTab: noop,
       onWorkshopDownload: noop,
       useWeLocale: noop, useStore: () => SEL,
       liveRenderEnabled: () => false, CARD_TYPE_LABELS: { video: '视频', web: '网页', image: '图片', scene: '场景' },

@@ -34,6 +34,50 @@
     );
   }
 
+  // 创意工坊下载调优（#595 P2）：并发闸 / -max-downloads / -cellid。宿主每次 spawn 现读设置，
+  // 改这里后下一张壁纸即生效；同时提示 DepotDownloader 不读取 Windows WinINET 系统代理。
+  function renderAdvancedWorkshopSection(ctx) {
+    const { onWorkshopSetting, sel } = ctx;
+    const set = typeof onWorkshopSetting === "function" ? onWorkshopSetting : null;
+    const curMax = WORKSHOP_CONCURRENCY_VALUES.includes(sel.workshopMaxConcurrent) ? sel.workshopMaxConcurrent : 2;
+    const curDl = WORKSHOP_MAX_DOWNLOADS_VALUES.includes(sel.workshopMaxDownloads) ? sel.workshopMaxDownloads : 0;
+    return React.createElement(React.Fragment, null,
+      React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true" }),
+      React.createElement("div", { className: "we-picker__hint we-picker__label" }, weT("创意工坊下载")),
+      switchRow(weT("显示下载任务面板"), sel.workshopShowTasks !== false, (e) => {
+        if (set) set("workshopShowTasks", e.target.checked === true);
+      }, {
+        key: "workshop-show-tasks",
+        hint: weT("创意工坊的“下载任务”列表"),
+      }),
+      React.createElement("div", { className: "we-picker__ctl" },
+        ctlText(weT("并发下载数"), weT("同时运行的 DepotDownloader 进程数（默认 2，最少 1）")),
+        React.createElement("select", {
+          className: "we-picker__select", value: String(curMax), disabled: !set, "aria-label": weT("并发下载数"),
+          onChange: (e) => { if (set) set("workshopMaxConcurrent", Number(e.target.value)); },
+        }, WORKSHOP_CONCURRENCY_VALUES.map((v) => React.createElement("option", { key: String(v), value: String(v) }, String(v)))),
+      ),
+      React.createElement("div", { className: "we-picker__ctl" },
+        ctlText(weT("单任务分片下载数"), weT("DepotDownloader -max-downloads（0 不传，可选 4、8、12、16）")),
+        React.createElement("select", {
+          className: "we-picker__select", value: String(curDl), disabled: !set, "aria-label": weT("单任务分片下载数"),
+          onChange: (e) => { if (set) set("workshopMaxDownloads", Number(e.target.value)); },
+        }, WORKSHOP_MAX_DOWNLOADS_VALUES.map((v) => React.createElement("option", { key: String(v), value: String(v) },
+          v === 0 ? weT("默认（不传）") : String(v)))),
+      ),
+      React.createElement("div", { className: "we-picker__ctl" },
+        ctlText(weT("下载 CellID"), weT("DepotDownloader -cellid（仅数字 1–4 位；留空自动选择）")),
+        React.createElement("input", {
+          className: "we-picker__text", type: "text", inputMode: "numeric", maxLength: 4,
+          value: sel.workshopCellId || "", placeholder: weT("自动（留空）"), disabled: !set, "aria-label": weT("下载 CellID"),
+          onChange: (e) => { if (set) set("workshopCellId", e.target.value); },
+        }),
+      ),
+      React.createElement("div", { className: "we-picker__hint" },
+        weT("DepotDownloader 不读取 Windows 系统 WinINET 代理；如需代理，请设置 HTTP_PROXY / HTTPS_PROXY 环境变量。")),
+    );
+  }
+
   function renderAdvancedAdapterSection(ctx) {
     const { onAdapterTarget, sel } = ctx;
     return React.createElement(React.Fragment, null,
@@ -327,4 +371,4 @@
     );
   }
 
-export { renderAdvancedBrowsingSection, renderAdvancedCompatSection, renderAdvancedAdapterSection, renderAdvancedCacheSection, renderAdvancedDiagSection };
+export { renderAdvancedBrowsingSection, renderAdvancedCompatSection, renderAdvancedAdapterSection, renderAdvancedWorkshopSection, renderAdvancedCacheSection, renderAdvancedDiagSection };
