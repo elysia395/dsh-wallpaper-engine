@@ -577,11 +577,12 @@ function renderWorkshopDownloads(ctx, zh) {
   const { sel, onTaskAction, onSubmitGuard, onClearFinished } = ctx;
   const all = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
   // 用户可关闭「下载任务」面板回到旧版界面；这个开关只隐藏任务列表本身，不影响
-  // Steam Guard 验证码输入框（等待验证码的任务仍各自渲染输入区，否则下载会卡住）。
+  // Steam Guard 交互：等待验证码/邮箱码的任务保留输入区；手机确认型没有输入框，
+  // 但同样必须保留「请在手机确认」的提示，否则用户看不到任务卡在哪一步。
   // 卡片进度条同样不受影响。
   if (sel.workshopShowTasks === false) {
     const guardTasks = all.filter((t) => t && t.guard && t.status !== "done" && t.status !== "failed"
-      && (t.guard.kind === "code" || t.guard.kind === "email"));
+      && (t.guard.kind === "code" || t.guard.kind === "email" || t.guard.kind === "mobile"));
     if (guardTasks.length === 0) return null;
     return React.createElement("div", { className: "we-workshop__tasks we-workshop__tasks--guard-only" },
       guardTasks.map((t) => React.createElement(WorkshopGuardInput, { key: String(t.id), task: t, onSubmitGuard })));
@@ -676,6 +677,12 @@ function WorkshopTaskRow(props) {
 function WorkshopGuardInput(props) {
   const { task, onSubmitGuard } = props;
   const [code, setCode] = React.useState("");
+  // 手机确认型 Guard 没有可填的码；只展示等待提示，不渲染无效的输入框/提交按钮。
+  if (task.guard.kind === "mobile") {
+    return React.createElement("div", { className: "we-workshop__guard we-workshop__guard--mobile" },
+      React.createElement("span", { className: "we-picker__hint" },
+        (task.title ? task.title + " · " : "") + weT(task.guard.message || "请在 Steam 手机 App 上确认登录")));
+  }
   const submit = () => {
     const clean = String(code || "").trim();
     if (!clean) return;

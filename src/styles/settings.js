@@ -906,6 +906,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格─�
   .we-workshop__cred-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .we-workshop__cred-actions { display: flex; gap: 6px; }
   .we-workshop__tasks { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--we-line, rgba(128,128,128,.2)); padding-top: 8px; }
+  .we-workshop__tasks--guard-only { border-top: 0; padding-top: 0; }
   .we-workshop__tasks-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .we-workshop__tasks-clear { padding: 2px 8px; font-size: var(--we-fs-caption, 11px); line-height: 1.4; flex: 0 0 auto; }
   .we-workshop__tasks-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
@@ -914,6 +915,7 @@ const CSS_SETTINGS = `  /* ── 预设方案：两行四列的圆角表格─�
   .we-workshop__task > .we-workshop__error { flex-basis: 100%; }
   .we-workshop__task-remove { padding: 1px 7px; font-size: var(--we-fs-body, 12px); line-height: 1.3; flex: 0 0 auto; }
   .we-workshop__guard { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+  .we-workshop__guard--mobile { opacity: .88; }
   /* 登录面板（扫码为主 / 密码备用） */
   .we-workshop__login { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; flex: 1 1 100%; min-width: 0; }
   /* 面板内的输入框/操作行必须是**定高**的横排项，不能沿列方向 flex-grow —— 否则它们会
