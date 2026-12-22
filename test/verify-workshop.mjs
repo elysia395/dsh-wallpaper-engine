@@ -2681,6 +2681,34 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       }
     });
 
+    await checkAsync('P1 字节折算：workdir 扫描超限时放弃折算（不拿残缺总量造假速率），收尾行仍取精确字节', async () => {
+      const fx = mkFakeSpawn();
+      const dm = mkDm(fx, {
+        maxAutoRetries: 0,
+        maxByteScanEntries: 1,
+      });
+      try {
+        const id = dm.enqueue('61001', 'ManyFiles');
+        assert.ok(await until(() => fx.spawned.length === 1, 5000));
+        const wd = fx.spawned[0].args[fx.spawned[0].args.indexOf('-dir') + 1];
+        writeFileSync(join(wd, 'a.bin'), Buffer.alloc(1024));
+        writeFileSync(join(wd, 'b.bin'), Buffer.alloc(2048));
+        const c = fx.spawned[0].child;
+        c.stdout.emit('data', Buffer.from(' 50.00% ' + join(wd, 'a.bin') + '\n'));
+        await sleep(50);
+        c.stdout.emit('data', Buffer.from(' 75.00% ' + join(wd, 'b.bin') + '\n'));
+        await sleep(50);
+        assert.equal(dm.list().find((t) => t.id === id).downloadedBytes, 0, '超限截断后不得用残缺体积折算字节');
+        assert.equal(dm.list().find((t) => t.id === id).speedBytesPerSec, 0, '超限截断后不得造假速率');
+        c.stdout.emit('data', Buffer.from('Depot 431960 - Downloaded 1200 bytes (3072 bytes uncompressed)\n'));
+        assert.equal(dm.list().find((t) => t.id === id).downloadedBytes, 3072, '超限截断后收尾精确字节仍应生效');
+        fx.finish(fx.spawned[0], 1);
+        assert.ok(await until(() => dm.list().find((t) => t.id === id).status === 'failed', 5000));
+      } finally {
+        teardown(dm, fx);
+      }
+    });
+
     await checkAsync('安装收尾不留下没人接的 Promise 拒绝（那会带走整个宿主进程）', async () => {
       assert.deepEqual(t2Unhandled, [], '出现了未处理的拒绝：' + t2Unhandled.join(' | '));
     });
