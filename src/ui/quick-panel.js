@@ -988,6 +988,10 @@
       onQrRefresh: onWorkshopQrRefresh,
       onQrCancel: onWorkshopQrCancel,
       onQrConsole: onWorkshopQrConsole,
+      onPasswordLoginStart: onWorkshopPasswordStart,
+      onPasswordLoginSubmitGuard: onWorkshopPasswordSubmitGuard,
+      onSwitchLoginTab: onWorkshopSwitchLoginTab,
+      onSetWorkshopOption: onWorkshopSettingChange,
     });
     // 结构与「壁纸库」节同款（scroll 链复用 .we-qp--official .we-qp__library / .we-qp__list）：
     //   · 外层 .we-qp__section.we-qp__library.we-qp__workshop（flex:1 1 auto，成为弹性滚动节）；
@@ -1368,12 +1372,30 @@
     // 收起后组件仍挂载：不按可见性停表的话，用户点过一次工坊之后，此后永久每 0.7–2s
     // 一次 `/downloads` + 一次全量 `emit()`（整棵面板重渲染 + `applyEffects`）。
     // owner = "quick"：设置页那一档也在用同一条轮询，谁的视图收起只停谁那一路。
+    // 变成 active 时必须走 onEnterWorkshopView 完整水合（工具/凭据状态 + 首屏搜索 + 轮询）：
+    // 子档持久化在 localStorage，侧栏重新打开（或从别的页签切回壁纸页）不会经过
+    // switchQpWallpaperSub 的点击路径 —— 只 wsEnsurePolling 会永远停在「正在检查下载工具…」。
     const qpWorkshopPollingRef = React.useRef(false);
+    // 点击「创意工坊」档时 switchQpWallpaperSub 已同步调过 onEnterWorkshopView，记一笔让紧随的
+    // 档位 effect 不重复进入一次（否则工具/凭据刷新与首屏搜索会各发两遍）。
+    const qpWorkshopClickEnterRef = React.useRef(false);
     React.useEffect(() => {
       const active = qpOnScreen && qpTab === "wallpaper" && qpWallpaperSub === "workshop";
       if (active) {
-        qpWorkshopPollingRef.current = true;
-        if (typeof wsEnsurePolling === "function") wsEnsurePolling("quick");
+        if (!qpWorkshopPollingRef.current) {
+          qpWorkshopPollingRef.current = true;
+          if (qpWorkshopClickEnterRef.current) {
+            qpWorkshopClickEnterRef.current = false;
+            if (typeof wsEnsurePolling === "function") wsEnsurePolling("quick");
+          } else if (typeof onEnterWorkshopView === "function") {
+            onEnterWorkshopView("quick");
+            // 侧栏档进入不该把「设置页壁纸库」也钉到创意工坊子视图（与 switchQpWallpaperSub 同口径）。
+            setTransient("modalView", "normal");
+            emit();
+          } else if (typeof wsEnsurePolling === "function") {
+            wsEnsurePolling("quick");
+          }
+        }
       } else if (qpWorkshopPollingRef.current) {
         qpWorkshopPollingRef.current = false;
         if (typeof onLeaveWorkshopView === "function") onLeaveWorkshopView("quick");
@@ -1412,6 +1434,8 @@
       if (qpWallpaperSub === "workshop" && id !== "workshop") onLeaveWorkshopView("quick");
       if (id === "workshop") {
         // 首次进工坊拉第一页（工具 / 凭据状态也一并刷新，由 onEnterWorkshopView 负责）。
+        // 这里已同步水合，紧随的档位 effect 不要重复进入（见 qpWorkshopClickEnterRef）。
+        qpWorkshopClickEnterRef.current = true;
         onEnterWorkshopView("quick");
         // 侧栏下钻不该把「设置页壁纸库」也钉到创意工坊子视图 —— 复位回普通列表。
         setTransient("modalView", "normal");

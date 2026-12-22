@@ -197,3 +197,35 @@ function needsPasswordHint(cred) {
   if (cred.tokenFile === undefined) return cred.hasToken !== true;
   return cred.tokenFile !== true;
 }
+
+/** 字节数格式化（空/零返回空串）。 */
+function workshopFormatBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+  if (n >= 1024) return Math.round(n / 1024) + " KB";
+  return Math.round(n) + " B";
+}
+
+/** 估算速率格式化（KB/s–MB/s；无速率返回空串）。 */
+function workshopFormatSpeed(bps) {
+  const s = workshopFormatBytes(bps);
+  return s ? s + "/s" : "";
+}
+
+/** 耗时格式化（ms → 12s / 1m08s）。 */
+function workshopFormatDuration(ms) {
+  const v = Number(ms);
+  if (!Number.isFinite(v) || v < 1000) return "";
+  const sec = Math.floor(v / 1000);
+  if (sec < 60) return sec + "s";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m + "m" + (s < 10 ? "0" : "") + s + "s";
+}
+
+/** CellID 归一化：只保留 0–5 位数字，空串表示自动选择节点。 */
+function workshopNormalizeCellId(val) {
+  return String(val == null ? "" : val).replace(/\D+/g, "").slice(0, 5);
+}

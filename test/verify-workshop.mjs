@@ -219,7 +219,7 @@ check('平台/架构 → asset 名覆盖上游全部 7 个平台构建、其余�
   assert.equal(platformAsset('freebsd', 'x64'), null);
   assert.equal(platformAsset('aix', 'ppc64'), null);
 });
-checkAsync('下载源：direct 直连 / auto 自动替换可用加速前缀', async () => {
+await checkAsync('下载源：direct 直连 / auto 自动替换可用加速前缀', async () => {
   // direct：严格直连
   const d = await resolveDownloadUrl('linux-x64', 'direct', async () => ({ status: 200 }));
   assert.equal(d.source, 'direct');
@@ -1206,8 +1206,9 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       assert.deepEqual(snap.map((t) => t.id), ids, 'list() 排序变了');
       assert.deepEqual(snap.map((t) => t.status), ['authenticating', 'authenticating', 'queued']);
       assert.equal(snap[2].startedAt, null, '排队任务不该有 startedAt');
-      assert.deepEqual(Object.keys(snap[0]).sort(), ['createdAt', 'errorCode', 'errorMsg', 'finishedAt',
-        'guard', 'id', 'itemId', 'progress', 'startedAt', 'status', 'title'], 'list() 字段变了');
+      assert.deepEqual(Object.keys(snap[0]).sort(), ['createdAt', 'downloadedBytes', 'elapsedMs', 'errorCode',
+        'errorMsg', 'finishedAt', 'guard', 'id', 'itemId', 'progress', 'queuePos', 'retryCount',
+        'speedBytesPerSec', 'stage', 'stageStartedAt', 'stalled', 'startedAt', 'status', 'title'], 'list() 字段变了');
       teardown(dm, fx);
     });
 
@@ -1450,7 +1451,7 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
   const a10Handler = (statusImpl) => {
     let handler = null;
     registerWorkshopRoutes({ register: (def) => { handler = def.handler; return () => {}; } }, {
-      disposers: [], base: '/api', log: () => {}, armBodyIdleTimeout: () => {},
+      disposers: [], base: '/api', log: () => {}, armBodyIdleTimeout: () => {}, appendDiagLine: () => {},
       workshop: {}, downloads: {}, credentials: {},
       // 与 lib/index.js 的接线逐字一致：status 就是 toolStatus() 的返回值。
       tools: { status: statusImpl || (() => toolStatus()), install: () => Promise.resolve({}), rememberMode: () => {} },
@@ -2566,6 +2567,120 @@ check('扫码登录源码：三处成功路径都先写凭据且失败走 error�
       }
     });
 
+    await checkAsync('P1/P2 宿主下载管理：Windows 系统变量、动态参数覆写、queuePos/meta、阶段诊断与 DD 进度折算/停滞', async () => {
+      a9Env();
+      const savedEnv = {
+        SystemRoot: process.env.SystemRoot,
+        WINDIR: process.env.WINDIR,
+        TEMP: process.env.TEMP,
+        TMP: process.env.TMP,
+        DSH_TEST_SECRET: process.env.DSH_TEST_SECRET,
+      };
+      process.env.SystemRoot = 'C:\\Windows';
+      process.env.WINDIR = 'C:\\Windows';
+      process.env.TEMP = 'C:\\Temp';
+      process.env.TMP = 'C:\\Temp';
+      process.env.DSH_TEST_SECRET = 'should-not-leak';
+
+      const fx = mkFakeSpawn();
+      const spawnOpts = [];
+      const diagEvents = [];
+      let dynOpts = { maxConcurrent: 1, maxDownloads: 8, cellId: '148' };
+      const dm = mkDm(fx, {
+        spawnImpl: (bin, args, opts) => { spawnOpts.push(opts); return fx.spawnImpl(bin, args); },
+        getOptions: () => dynOpts,
+        onDiag: (ev) => diagEvents.push(ev),
+        stallWarnMs: 60,
+        speedStaleMs: 120,
+      });
+      try {
+        const id1 = dm.enqueue('990001', 'A');
+        const id2 = dm.enqueue('990002', 'B');
+        assert.ok(await until(() => fx.spawned.length === 1 && dm.list().find((t) => t.id === id1).status === 'authenticating', 5000));
+        await sleep(40);
+        assert.equal(fx.spawned.length, 1, '动态 maxConcurrent=1 必须阻止第二个任务启动');
+        const snap1 = dm.list();
+        assert.equal(snap1.find((t) => t.id === id2).queuePos, 1, '排队任务必须暴露 queuePos');
+        assert.deepEqual(dm.meta(), { running: 1, maxConcurrent: 1, queued: 1 });
+
+        // 验证 isolatedEnv() 补齐 Windows 必需系统变量且不泄露无关密钥
+        const childEnv = spawnOpts[0].env;
+        assert.equal(childEnv.SystemRoot, 'C:\\Windows');
+        assert.equal(childEnv.WINDIR, 'C:\\Windows');
+        assert.equal(childEnv.TEMP, 'C:\\Temp');
+        assert.equal(childEnv.TMP, 'C:\\Temp');
+        assert.equal(childEnv.DSH_TEST_SECRET, undefined);
+
+        // 验证 -max-downloads 与 -cellid 透传
+        const args1 = fx.spawned[0].args;
+        assert.equal(args1[args1.indexOf('-max-downloads') + 1], '8');
+        assert.equal(args1[args1.indexOf('-cellid') + 1], '148');
+
+        // 细粒度阶段：connecting → manifest → preallocating
+        const c1 = fx.spawned[0].child;
+        const wd1 = args1[args1.indexOf('-dir') + 1];
+        c1.stdout.emit('data', Buffer.from('Connecting to Steam3... Done!\n'));
+        assert.equal(dm.list().find((t) => t.id === id1).stage, 'connecting');
+        c1.stdout.emit('data', Buffer.from('Got 10 licenses for account!\nDownloading depot 431960 manifest\n'));
+        assert.equal(dm.list().find((t) => t.id === id1).stage, 'manifest');
+        c1.stdout.emit('data', Buffer.from('Pre-allocating scene.pkg\n'));
+        assert.equal(dm.list().find((t) => t.id === id1).stage, 'preallocating');
+
+        // DD 先 SetLength 预分配、之后原地写入：workdir 体积从一开始就是全量（实测坑）。
+        // 预分配本身绝不能变成「已下字节」或「瞬时速率」。
+        writeFileSync(join(wd1, 'scene.pkg'), Buffer.alloc(1024 * 1024));
+        // DD 自己的 `.DepotDownloader` 元数据目录不计入总大小（否则百分比折算的分母会偏大）。
+        mkdirSync(join(wd1, '.DepotDownloader'), { recursive: true });
+        writeFileSync(join(wd1, '.DepotDownloader', 'meta.bin'), Buffer.alloc(3 * 1024 * 1024));
+        await sleep(80);
+        let snapNow = dm.list().find((t) => t.id === id1);
+        assert.equal(snapNow.downloadedBytes, 0, '预分配完成但尚无 DD 进度行：已下字节必须为 0（不能拿预分配体积充当）');
+        assert.equal(snapNow.speedBytesPerSec, 0, '预分配后没有 DD 进度报告时速率必须为 0');
+
+        // 第一个 DD 进度行只立基线：25% × 1MiB（不含 .DepotDownloader 的 3MiB）= 262144 字节，不产生速率
+        c1.stdout.emit('data', Buffer.from(' 25.00% ' + join(wd1, 'scene.pkg') + '\n'));
+        assert.ok(await until(() => dm.list().find((t) => t.id === id1).downloadedBytes === 262144, 2000),
+          'DD 进度行应按 workdir 文件总大小折算已下字节（且跳过 .DepotDownloader）');
+        assert.equal(dm.list().find((t) => t.id === id1).speedBytesPerSec, 0, '首个进度报告只立基线，不应产生虚高瞬时速率');
+
+        // 间隔 ≥ SPEED_MIN_DT_MS 的下一个报告（75%）⇒ Δbytes/Δt 算出正速率
+        await sleep(520);
+        c1.stdout.emit('data', Buffer.from(' 75.00% ' + join(wd1, 'scene.pkg') + '\n'));
+        snapNow = dm.list().find((t) => t.id === id1);
+        assert.equal(snapNow.downloadedBytes, 786432, '已下字节应按 DD 累计百分比单调推进');
+        assert.ok(snapNow.speedBytesPerSec > 0, '相邻 DD 进度报告之间应算出估算速率');
+
+        // 超过 speedStaleMs 没有新报告 ⇒ 速率归零（不把旧速率一直挂在面板上）
+        await sleep(150);
+        assert.equal(dm.list().find((t) => t.id === id1).speedBytesPerSec, 0, '长时间没有新进度报告速率应归零');
+        // 同一静默窗也超过 stallWarnMs ⇒ stalled；等待 Guard 期间不误报
+        assert.equal(dm.list().find((t) => t.id === id1).stalled, true, '无活动超过 stallWarnMs 应标记 stalled');
+        c1.stderr.emit('data', Buffer.from('Enter your 2-factor auth code:'));
+        assert.equal(dm.list().find((t) => t.id === id1).stalled, false, '等待 Steam Guard 期间不应误报 stalled');
+
+        // depot 收尾行取未压缩精确值
+        c1.stdout.emit('data', Buffer.from('Depot 431960 - Downloaded 2048000 bytes (4096000 bytes uncompressed)\n'));
+        assert.equal(dm.list().find((t) => t.id === id1).downloadedBytes, 4096000, 'depot 收尾行应取未压缩字节数');
+        dynOpts = { maxConcurrent: 2, maxDownloads: 0, cellId: 'abc' };
+        fx.finish(fx.spawned[0], 1);
+        assert.ok(await until(() => fx.spawned.length === 2, 5000));
+        const args2 = fx.spawned[1].args;
+        assert.equal(args2.includes('-max-downloads'), false, 'maxDownloads=0 不应传参');
+        assert.equal(args2.includes('-cellid'), false, '非法 cellId 不应传参');
+        assert.ok(diagEvents.some((e) => e.event === 'state' && e.to === 'authenticating'));
+        assert.ok(diagEvents.some((e) => e.event === 'stage' && e.to === 'preallocating'));
+        assert.ok(!JSON.stringify(diagEvents).includes('pw-not-real') && !JSON.stringify(diagEvents).includes('"pw"'), '诊断事件不得包含密码');
+        fx.finish(fx.spawned[1], 1);
+        assert.ok(await until(() => dm.list().find((t) => t.id === id2).status === 'failed', 5000));
+      } finally {
+        teardown(dm, fx);
+        for (const [k, v] of Object.entries(savedEnv)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
+    });
+
     await checkAsync('安装收尾不留下没人接的 Promise 拒绝（那会带走整个宿主进程）', async () => {
       assert.deepEqual(t2Unhandled, [], '出现了未处理的拒绝：' + t2Unhandled.join(' | '));
     });
@@ -2689,4 +2804,240 @@ check('P0 前端工坊：task 查找优先活跃最新任务、侧栏挂载任�
   assert.ok(/\.we-workshop__task-title\s*\{[^}]*flex:\s*1 1 0/.test(ss), '任务标题应弹性占满使右侧状态与 × 按钮对齐');
   const qss = _read('src/styles/quick.js');
   assert.ok(/\.we-qp__workshop \.we-workshop__tasks-list\s*\{[^}]*max-height:\s*150px/.test(qss), '侧栏任务列表应设置紧凑滚动高度');
+});
+
+await checkAsync('P1 路由诊断与并发元数据：/downloads 返回 running/maxConcurrent，/workshop/* 落盘脱敏且节流', async () => {
+  const diagLines = [];
+  let handler = null;
+  registerWorkshopRoutes({ register: (def) => { handler = def.handler; return () => {}; } }, {
+    disposers: [], base: '/api', log: () => {}, armBodyIdleTimeout: () => {},
+    appendDiagLine: (kind, obj) => diagLines.push({ kind, obj }),
+    workshop: {}, tools: {}, credentials: {},
+    downloads: {
+      list: () => [{ id: 1, itemId: '10', status: 'queued', queuePos: 1 }],
+      meta: () => ({ running: 2, maxConcurrent: 2, queued: 1 }),
+      enqueue: () => 2,
+    },
+  });
+  const callRoute = (method, url) => new Promise((resolve) => {
+    const req = { method, url, headers: {}, listeners: {}, on(ev, fn) { this.listeners[ev] = fn; } };
+    const finishCbs = [];
+    const res = {
+      statusCode: 0, headers: {}, body: '',
+      setHeader(k, v) { this.headers[k] = v; },
+      on(ev, fn) { if (ev === 'finish') finishCbs.push(fn); },
+      end(b) { this.body = b == null ? '' : String(b); for (const fn of finishCbs) fn(); resolve(this); },
+    };
+    handler(req, res);
+    if (method === 'POST' && req.listeners.end) req.listeners.end();
+  });
+  const r1 = await callRoute('GET', '/api/workshop/downloads');
+  const d1 = JSON.parse(r1.body);
+  assert.equal(r1.statusCode, 200);
+  assert.equal(d1.running, 2);
+  assert.equal(d1.maxConcurrent, 2);
+  assert.equal(d1.tasks.length, 1);
+  // 连续第二次 /downloads 正常轮询应被 10s 节流
+  await callRoute('GET', '/api/workshop/downloads');
+  assert.equal(diagLines.filter((x) => x.obj.path === '/downloads').length, 1);
+  assert.equal(diagLines[0].kind, 'workshop-http');
+  assert.equal(typeof diagLines[0].obj.durationMs, 'number');
+});
+
+check('P1/P2 前端模型与界面：格式化助手、高级设置、WinINET 提示、运行槽位与停滞警示', () => {
+  const ms = _read('src/picker/workshop-model.js');
+  const model = new Function('weT', ms + '\nreturn { workshopFormatBytes, workshopFormatSpeed, workshopFormatDuration, workshopNormalizeCellId };')((k) => k);
+  assert.equal(model.workshopFormatBytes(0), '');
+  assert.equal(model.workshopFormatBytes(2048), '2 KB');
+  assert.equal(model.workshopFormatBytes(3 * 1024 * 1024), '3.0 MB');
+  assert.equal(model.workshopFormatSpeed(1536 * 1024), '1.5 MB/s');
+  assert.equal(model.workshopFormatDuration(68000), '1m08s');
+  assert.equal(model.workshopNormalizeCellId('ab148-999'), '14899');
+
+  const vs = _read('src/picker/workshop-view.js');
+  assert.ok(vs.includes('WorkshopAdvancedSettings') && vs.includes('-max-downloads') && vs.includes('-cellid') && vs.includes('WinINET'), '高级设置与 WinINET 代理提示必须在场');
+  assert.ok(vs.includes('运行 {r}/{m}') && vs.includes('长时间无新进度') && vs.includes('t.queuePos'), '任务面板必须展示运行槽位、队列位次与停滞警示');
+
+  const hs = _read('src/client/handlers/workshop-handlers.js');
+  assert.ok(hs.includes('onWorkshopSettingChange') && hs.includes('wsMeta'), '处理器必须接通 wsMeta 与下载高级设置写入');
+});
+
+await checkAsync('账密登录 + Steam Guard 2FA：密码只走 stdin 不进 argv，Guard 验证码在登录会话内回填后成功保存凭据', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'we-pw-login-'));
+  let qr = null;
+  try {
+    const spawned = [];
+    const stdinWrites = [];
+    const saved = [];
+    let cleared = 0;
+    const spawnImpl = (bin, args, opts) => {
+      const child = new EventEmitter();
+      child.pid = 515151;
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.stdin = { writable: true, destroyed: false, write(s) { stdinWrites.push(String(s)); return true; } };
+      child.kill = () => true;
+      spawned.push({ bin, args, opts, child });
+      return child;
+    };
+    qr = createQrLogin({
+      detectBin: () => join(base, 'fake-DepotDownloader'), guessFailure: () => '',
+      isolatedEnv: () => ({ env: {}, cwd: base }), log: () => {}, spawnImpl,
+      clearTokenPresence: () => { cleared += 1; }, APP_ID: '431960',
+      extractQrBlock: () => null, normalizeQrText: (x) => String(x),
+      findAccountConfig: () => join(base, 'account.config'), homeDir: () => base,
+      pluginDataDir: () => base, readAccountNameFromConfig: () => '',
+      readConsoleUsername: () => '', usernameFromQrBuffer: () => '',
+      workRoot: () => join(base, 'work'), writeTokenCredentials: () => {},
+      writePasswordCredentials: (u, p) => { saved.push({ u, p }); },
+    });
+    const st = qr.pwLoginStart('alice', 'secret-pass');
+    assert.equal(st.status, 'pending');
+    assert.equal(spawned.length, 1, '没有启动账密登录子进程');
+    const args = spawned[0].args;
+    assert.ok(args.includes('-username') && args.includes('alice') && args.includes('-manifest-only'), '登录参数不对：' + args.join(' '));
+    assert.ok(!args.join(' ').includes('secret-pass'), '密码不能进 argv');
+    const pwLoginIdAt = args.indexOf('-loginid');
+    assert.ok(pwLoginIdAt >= 0 && /^\d+$/.test(args[pwLoginIdAt + 1])
+      && Number(args[pwLoginIdAt + 1]) >= 1 && Number(args[pwLoginIdAt + 1]) <= 0xFFFFFFFF,
+    '账密登录必须带合法的 32 位唯一 -loginid：' + args.join(' '));
+    // 密码提示（无换行）→ 从 stdin 喂一次，不暴露给前端。
+    spawned[0].child.stderr.emit('data', Buffer.from('Enter account password for alice: '));
+    assert.equal(stdinWrites[0], 'secret-pass\n');
+    // Steam Guard 2FA 提示 → guard 暴露给登录面板 → 回填验证码走 stdin。
+    spawned[0].child.stderr.emit('data', Buffer.from('STEAM GUARD! Please enter your 2-factor auth code from your authenticator app: '));
+    let cur = qr.pwLoginStatus();
+    assert.equal(cur.status, 'pending');
+    assert.ok(cur.guard && cur.guard.kind === 'code', '没有给出 2FA guard');
+    assert.equal(qr.pwLoginSubmitGuard('123456'), true);
+    assert.equal(stdinWrites[1], '123456\n');
+    assert.equal(qr.pwLoginStatus().guard, null);
+    // 登录成功 → token 落盘确认后写 password+token+verified 凭据。
+    spawned[0].child.stdout.emit('data', Buffer.from('Got 44 licenses for account!\n'));
+    cur = qr.pwLoginStatus();
+    assert.equal(cur.status, 'success');
+    assert.equal(cur.username, 'alice');
+    assert.deepEqual(saved, [{ u: 'alice', p: 'secret-pass' }]);
+    assert.ok(cleared >= 1, '登录成功后没有清 token 存在缓存');
+    // 扫码会话同样带唯一 -loginid，避免与并行下载/账密登录互踢。
+    assert.equal(qr.qrLoginStart().status, 'pending');
+    assert.equal(spawned.length, 2, '扫码登录未启动第二个子进程');
+    const qrArgs = spawned[1].args;
+    const qrLoginIdAt = qrArgs.indexOf('-loginid');
+    assert.ok(qrArgs.includes('-qr') && qrLoginIdAt >= 0 && /^\d+$/.test(qrArgs[qrLoginIdAt + 1]), '扫码登录必须带数字 -loginid：' + qrArgs.join(' '));
+  } finally {
+    if (qr) { try { qr.pwLoginCancel(); qr.qrLoginCancel(); } catch { /* ignore */ } }
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+await checkAsync('账密登录错误分型：密码错/限流给可读错误，手机确认型 Guard 不接受验证码输入，取消会杀进程', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'we-pw-login-err-'));
+  let qr = null;
+  try {
+    const spawned = [];
+    const spawnImpl = () => {
+      const child = new EventEmitter();
+      child.pid = 515152;
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      child.stdin = { writable: true, destroyed: false, write() { return true; } };
+      child.kills = [];
+      child.kill = (sig) => { child.kills.push(sig); return true; };
+      spawned.push(child);
+      return child;
+    };
+    qr = createQrLogin({
+      detectBin: () => 'fake', guessFailure: () => '', isolatedEnv: () => ({ env: {}, cwd: base }), log: () => {},
+      spawnImpl, clearTokenPresence: () => {}, APP_ID: '431960', extractQrBlock: () => null, normalizeQrText: (x) => String(x),
+      findAccountConfig: () => null, homeDir: () => base, pluginDataDir: () => base, readAccountNameFromConfig: () => '',
+      readConsoleUsername: () => '', usernameFromQrBuffer: () => '', workRoot: () => join(base, 'work'),
+      writeTokenCredentials: () => {}, writePasswordCredentials: () => {},
+    });
+    qr.pwLoginStart('bob', 'wrong');
+    spawned[0].stdout.emit('data', Buffer.from('Failed to authenticate with Steam: InvalidPassword\n'));
+    let cur = qr.pwLoginStatus();
+    assert.equal(cur.status, 'error');
+    assert.ok(/账号或密码不正确/.test(cur.error), '密码错误文案不对：' + cur.error);
+    assert.ok(spawned[0].kills.length >= 1, '失败后没有收掉子进程');
+    // 手机确认型 Guard：只提示等待，不接受验证码输入。
+    qr.pwLoginStart('bob', 'pw');
+    spawned[1].stderr.emit('data', Buffer.from('STEAM GUARD! Use the Steam Mobile App to confirm your sign in...'));
+    cur = qr.pwLoginStatus();
+    assert.equal(cur.status, 'pending');
+    assert.equal(cur.guard.kind, 'mobile');
+    assert.equal(qr.pwLoginSubmitGuard('123456'), false);
+    qr.pwLoginCancel();
+    assert.equal(qr.pwLoginStatus().status, 'idle');
+    assert.ok(spawned[1].kills.length >= 1, '取消没有杀登录子进程');
+  } finally {
+    if (qr) { try { qr.pwLoginCancel(); } catch { /* ignore */ } }
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+await checkAsync('下载任务面板开关：开启时渲染完整列表；关闭后只隐藏任务列表，验证码输入区与手机确认提示照常显示', async () => {
+  const src = _read('src/picker/workshop-view.js');
+  const ReactStub = {
+    createElement(type, props, ...children) { return { type, props: props || {}, children }; },
+    useState(init) { return [init, () => {}]; },
+    useEffect() {},
+  };
+  const fmt = (n) => (Number(n) > 0 ? String(n) : '');
+  const mod = new Function('React', 'weT', 'workshopFormatDuration', 'workshopFormatBytes', 'workshopFormatSpeed',
+    src + '\nreturn { renderWorkshopDownloads, WorkshopAdvancedSettings };')(
+    ReactStub, (k) => k, (ms) => String(ms) + 'ms', fmt, fmt);
+  const task = { id: 1, itemId: '1', title: 'T', status: 'downloading', stage: 'downloading', progress: 20, downloadedBytes: 1024, speedBytesPerSec: 2048, elapsedMs: 5000, stalled: false, queuePos: null, guard: null };
+  const mk = (selOver) => ({
+    sel: Object.assign({ wsTasks: [task], wsMeta: { running: 1, maxConcurrent: 2 } }, selOver || {}),
+    onTaskAction() {}, onSubmitGuard() {}, onClearFinished() {},
+  });
+  const visible = mod.renderWorkshopDownloads(mk({ workshopShowTasks: true }), true);
+  assert.ok(visible && visible.props && visible.props.className === 'we-workshop__tasks', '开启时没有渲染下载任务面板');
+  const hidden = mod.renderWorkshopDownloads(mk({ workshopShowTasks: false }), true);
+  assert.equal(hidden, null, '关闭下载任务面板后仍渲染了任务列表');
+  assert.equal(mod.renderWorkshopDownloads(mk({ workshopShowTasks: false, wsTasks: [] }), true), null);
+  const guardTask = Object.assign({}, task, { status: 'authenticating', guard: { kind: 'code', message: 'need code' } });
+  const fallback = mod.renderWorkshopDownloads(mk({ workshopShowTasks: false, wsTasks: [guardTask] }), true);
+  assert.ok(fallback && fallback.props && /guard-only/.test(fallback.props.className), '关闭后遇到 Guard 没有保留验证码输入区');
+  const flatKids = (node) => (Array.isArray(node && node.children) ? node.children.flat(Infinity) : []);
+  assert.equal(flatKids(fallback)[0].props.task, guardTask, 'Guard 输入区没有指向等待中的任务');
+  const guardTask2 = Object.assign({}, guardTask, { id: 2, itemId: '2', guard: { kind: 'email', message: 'need email code' } });
+  const fallback2 = mod.renderWorkshopDownloads(mk({ workshopShowTasks: false, wsTasks: [guardTask, guardTask2] }), true);
+  assert.equal(flatKids(fallback2).length, 2, '多个等待 Guard 的任务应各自保留输入框');
+  assert.deepEqual(flatKids(fallback2).map((c) => c.props.task), [guardTask, guardTask2]);
+  const mobile = Object.assign({}, guardTask, { guard: { kind: 'mobile', message: 'mobile confirm' } });
+  const mobileFallback = mod.renderWorkshopDownloads(mk({ workshopShowTasks: false, wsTasks: [mobile] }), true);
+  assert.ok(mobileFallback && mobileFallback.props && /guard-only/.test(mobileFallback.props.className),
+    '关闭任务面板后手机确认型 Guard 被整个隐藏，用户看不到卡在哪一步');
+  const mobileEl = flatKids(mobileFallback)[0];
+  assert.equal(mobileEl.props.task, mobile);
+  const mobileNode = mobileEl.type({ task: mobile, onSubmitGuard() {} });
+  assert.equal(mobileNode.type, 'div');
+  assert.ok(/we-workshop__guard--mobile/.test(mobileNode.props.className), '手机确认提示缺少专用样式钩子');
+  const mobileTree = JSON.stringify(mobileNode);
+  assert.ok(mobileTree.includes('mobile confirm') && mobileTree.includes('T'), '手机确认提示没有显示任务与等待文案');
+  assert.ok(!mobileTree.includes('"type":"input"') && !mobileTree.includes('"输入验证码"'), '手机确认型 Guard 仍渲染了无效的验证码输入框');
+  const settingsStyles = _read('src/styles/settings.js');
+  assert.ok(/\.we-workshop__tasks--guard-only\s*\{[^}]*border-top:\s*0[^}]*padding-top:\s*0/.test(settingsStyles),
+    'guard-only 容器没有去掉任务列表专属分隔线/留白');
+  assert.ok(/\.we-workshop__guard--mobile\s*\{[^}]*opacity:/.test(settingsStyles), '手机确认提示缺少样式');
+  const hs = _read('src/client/handlers/workshop-handlers.js');
+  assert.ok(hs.includes('workshopShowTasks') && hs.includes('setSetting(key, value === true)'), '处理器未接通 workshopShowTasks 开关');
+  const adv = _read('src/picker/workshop-view.js');
+  assert.ok(adv.includes('显示下载任务面板') && adv.includes('onSet("workshopShowTasks", e.target.checked === true)'), '高级设置缺少下载任务面板开关');
+  // 高级设置里的开关：回显当前值；切换会写回 workshopShowTasks。
+  const calls = [];
+  const advNode = mod.WorkshopAdvancedSettings({ sel: { workshopShowTasks: false, workshopCellId: '' }, onSet: (k, v) => calls.push([k, v]) });
+  const findCheckbox = (n, acc = []) => {
+    if (Array.isArray(n)) { n.forEach((x) => findCheckbox(x, acc)); return acc; }
+    if (!n || typeof n !== 'object') return acc;
+    if (n.type === 'input' && n.props && n.props.type === 'checkbox') acc.push(n);
+    if (Array.isArray(n.children)) n.children.forEach((x) => findCheckbox(x, acc));
+    return acc;
+  };
+  const box = findCheckbox(advNode)[0];
+  assert.ok(box && box.props.checked === false, '高级设置缺少显示下载任务面板复选框或未回显当前值');
+  box.props.onChange({ target: { checked: true } });
+  assert.deepEqual(calls, [['workshopShowTasks', true]], '复选框变更未写回 workshopShowTasks');
 });

@@ -235,7 +235,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -462,7 +466,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -707,7 +715,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": "__null__"
     },
@@ -953,7 +965,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": "__null__"
     },
@@ -1199,7 +1215,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": "__null__"
     },
@@ -1437,7 +1457,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -1664,7 +1688,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -1958,7 +1986,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -2185,7 +2217,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -2524,7 +2560,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -2751,7 +2791,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -2989,7 +3033,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -3216,7 +3264,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -3468,7 +3520,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -3695,7 +3751,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -3947,7 +4007,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -4174,7 +4238,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -4413,7 +4481,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -4640,7 +4712,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -4884,7 +4960,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -5111,7 +5191,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -5352,7 +5436,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -5579,7 +5667,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -5827,7 +5919,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -6054,7 +6150,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -6367,7 +6467,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -6619,7 +6723,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -6856,7 +6964,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -7083,7 +7195,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -7320,7 +7436,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -7547,7 +7667,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     },
     {
@@ -7785,7 +7909,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       },
       "host": {
         "id": "",
@@ -8012,7 +8140,11 @@
         "autoPauseEnabled": true,
         "pauseOnIdle": true,
         "pauseOnSettings": true,
-        "pauseOnCovered": true
+        "pauseOnCovered": true,
+        "workshopMaxConcurrent": 2,
+        "workshopMaxDownloads": 0,
+        "workshopCellId": "",
+        "workshopShowTasks": true
       }
     }
   ]

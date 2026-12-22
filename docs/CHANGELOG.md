@@ -16,6 +16,14 @@
 
 ### 未发布
 
+#### 修复：补齐创意工坊直连下载可观测性、诊断落盘与网络参数配置（#595，2026-12-21）
+
+- **P1 可观测性与诊断**：`lib/download-manager.js` 任务快照新增 `queuePos`、`stage`、`stageStartedAt`、`elapsedMs`、`downloadedBytes`、`speedBytesPerSec`、`stalled`、`retryCount`；「已下字节」按 DD stdout 的累计进度行（`{pct}%`，未压缩口径）换算为 workdir 文件总大小（一次性有界扫描，跳过 `.DepotDownloader`；DD 预分配后原地写入、目录体积不增长，故不做体积增量采样），`Depot … - Downloaded N bytes (M bytes uncompressed)` 收尾行取未压缩精确值，估算速率由相邻进度报告差分并在 3s 无新报告后归零，超过停滞阈值且不在 Guard 等待期时置位 `stalled`；新增 `meta()` 返回 `{ running, maxConcurrent, queued }`，`GET /workshop/downloads` 一并返回 `running` / `maxConcurrent`；`lib/routes/workshop.js` 与 `lib/index.js` 接入 `appendDiagLine`，落盘脱敏的 `/workshop/*` 请求耗时（高频轮询 10s 节流，正常 `/preview` 跳过）与任务状态/阶段迁移事件（不记录账号、密码或验证码）。
+- **P2 Windows 环境与高级设置**：`isolatedEnv()` 补回 `SystemRoot`、`WINDIR`、`TEMP`、`TMP`；`lib/settings-schema.js` 新增不随外观预设导入导出的 `workshopMaxConcurrent`（1–4，默认 2）、`workshopMaxDownloads`（0/4/8/12/16，默认 0）、`workshopCellId`（留空自动），归 `core` 命名空间与壁纸库页签重置；`downloadManager` 经 `getOptions` 动态读取并在 `buildArgs()` 透传 `-max-downloads` / `-cellid`；`src/picker/workshop-view.js` 顶部账号条内新增默认折叠的「下载高级设置」与 WinINET 系统代理不生效提示，任务面板展示 `运行 r/m`、排队位次、细粒度阶段、耗时、字节数、估算速率与停滞警示。
+- **侧栏创意工坊水合**：子档持久化在 localStorage 时，重新打开侧栏（或切回壁纸页）不会经过 `switchQpWallpaperSub` 点击路径；现在档位 effect 在工坊档真正可见时也走 `onEnterWorkshopView("quick")` 完整刷新工具/凭据状态、首屏搜索并可恢复轮询（点击路径不重复进入），不再停在「正在检查下载工具… / 未登录 Steam / 没有结果」。
+- **账密登录 2FA 与任务面板开关（取自 #603 独有部分）**：新增账密登录会话 `POST /workshop/login/password/start|guard|cancel`、`GET /workshop/login/password/status`——密码只写 DD stdin 不进 argv，识别密码错/限流/订阅权限与 Steam Guard 验证码/邮箱码/手机确认，成功按当前 `passwordPolicy()` 保存凭据；与扫码会话互斥，账密/扫码/控制台三条 DD 登录路径补随机唯一 `-loginid`；登录面板「账号密码」页支持连接/验证中/手机确认/验证码回填/取消。`lib/settings-schema.js` 新增 `workshopShowTasks`（默认显示）：在「下载高级设置」内可关闭创意工坊「下载任务」面板回到旧版界面，关闭后只隐藏任务列表，Steam Guard 验证码输入区与手机确认提示保留、卡片进度不受影响。
+- **验证**：`test/verify-workshop.mjs` 补回此前未 `await` 的下载源 `checkAsync` 并新增 P1/P2 宿主、路由诊断、DD 进度折算/速率与前端模型判据；`test/verify-scene-live.mjs` 同步侧栏夹具自由变量并新增「工坊档在屏上 ⇒ effect 触发完整水合」的正反判据；`test/fixtures/settings-sanitize-golden.json` 与 `docs/ROUTE-INDEX.md` 已同步。
+
 #### 性能：新增播放模式，默认背景模式关闭指针注入与系统音频反应（#578，2026-12-19）
 
 - **新设置与默认值**：「画面 → 播放与节能」新增「播放模式」（`playbackMode`，`background` / `interactive` 枚举，默认 `background`，归 `core` 命名空间与播放页签重置）。`background`（推荐）下客户端不挂窗口级鼠标监听、不向渲染页注入 `pushPointer`（视差 / 点击交互 / 跟随光标脚本静默），宿主也不采集系统音频：`/audio-spectrum` 恒 `running: false`、客户端不装音频桥、不启动采集子进程也不申请音频权限；场景 / 网页壁纸包内 BGM 与模拟频谱照常。切到 `interactive` 恢复指针注入与系统音频反应；Now Playing 元数据在背景模式下仍按 1Hz 轮询。

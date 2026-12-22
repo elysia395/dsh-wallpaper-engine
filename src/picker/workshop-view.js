@@ -198,7 +198,8 @@ function renderWorkshopFilterDrawer(ctx) {
  */
 function renderWorkshopAccountBar(ctx) {
   const { sel, onInstallTool, onRepairTool, onOpenCredentials, onSaveCredentials, onCloseCredentials, onClearCredentials,
-    onQrStart, onQrRefresh, onQrCancel, onQrConsole } = ctx;
+    onQrStart, onQrRefresh, onQrCancel, onQrConsole,
+    onPasswordLoginStart, onPasswordLoginSubmitGuard, onSwitchLoginTab } = ctx;
   const tool = sel.wsTool || null;
   const cred = sel.wsCred || { configured: false, username: "" };
   const inst = sel.wsInstall || {};
@@ -257,7 +258,10 @@ function renderWorkshopAccountBar(ctx) {
         weT("清除账号")),
     );
   } else if (sel.wsLoginOpen) {
-    credSeg = React.createElement(WorkshopLoginPanel, { ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole });
+    credSeg = React.createElement(WorkshopLoginPanel, {
+      ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole,
+      onPasswordLoginStart, onPasswordLoginSubmitGuard, onSwitchLoginTab,
+    });
   } else {
     credSeg = React.createElement(React.Fragment, null,
       React.createElement("span", { className: "we-workshop__acct-warn" }, weT("未登录 Steam")),
@@ -270,6 +274,63 @@ function renderWorkshopAccountBar(ctx) {
   return React.createElement("div", { className: "we-workshop__acct" },
     React.createElement("div", { className: "we-workshop__acct-row" }, toolSeg),
     React.createElement("div", { className: "we-workshop__acct-row" }, credSeg),
+    typeof ctx.onSetWorkshopOption === "function" ? React.createElement(WorkshopAdvancedSettings, { sel, onSet: ctx.onSetWorkshopOption }) : null,
+  );
+}
+
+function WorkshopAdvancedSettings(props) {
+  const { sel, onSet } = props;
+  const [cellDraft, setCellDraft] = React.useState(String((sel && sel.workshopCellId) || ""));
+  React.useEffect(() => { setCellDraft(String((sel && sel.workshopCellId) || "")); }, [sel && sel.workshopCellId]);
+  const commitCell = () => {
+    const clean = workshopNormalizeCellId(cellDraft);
+    setCellDraft(clean);
+    if (clean !== String((sel && sel.workshopCellId) || "")) onSet("workshopCellId", clean);
+  };
+  return React.createElement("details", { className: "we-workshop__adv" },
+    React.createElement("summary", { className: "we-workshop__adv-sum" }, weT("下载高级设置")),
+    React.createElement("div", { className: "we-workshop__adv-grid" },
+      React.createElement("label", { className: "we-workshop__adv-field", title: weT("创意工坊的“下载任务”列表") },
+        React.createElement("input", {
+          type: "checkbox",
+          checked: (sel && sel.workshopShowTasks) !== false,
+          onChange: (e) => onSet("workshopShowTasks", e.target.checked === true),
+        }),
+        React.createElement("span", { className: "we-picker__hint" }, weT("显示下载任务面板")),
+      ),
+      React.createElement("label", { className: "we-workshop__adv-field" },
+        React.createElement("span", { className: "we-picker__hint" }, weT("同时下载数")),
+        React.createElement("select", {
+          className: "we-picker__btn we-workshop__select",
+          value: String((sel && sel.workshopMaxConcurrent) || 2),
+          onChange: (e) => onSet("workshopMaxConcurrent", Number(e.target.value)),
+        },
+        [1, 2, 3, 4].map((n) => React.createElement("option", { key: n, value: String(n) }, String(n)))),
+      ),
+      React.createElement("label", { className: "we-workshop__adv-field" },
+        React.createElement("span", { className: "we-picker__hint" }, weT("分片并发 (-max-downloads)")),
+        React.createElement("select", {
+          className: "we-picker__btn we-workshop__select",
+          value: String((sel && sel.workshopMaxDownloads) || 0),
+          onChange: (e) => onSet("workshopMaxDownloads", Number(e.target.value)),
+        },
+        React.createElement("option", { value: "0" }, weT("默认")),
+        [4, 8, 12, 16].map((n) => React.createElement("option", { key: n, value: String(n) }, String(n)))),
+      ),
+      React.createElement("label", { className: "we-workshop__adv-field" },
+        React.createElement("span", { className: "we-picker__hint" }, weT("内容节点 (-cellid)")),
+        React.createElement("input", {
+          className: "we-workshop__search we-workshop__adv-cell",
+          type: "text", inputMode: "numeric", placeholder: weT("自动"),
+          value: cellDraft,
+          onChange: (e) => setCellDraft(workshopNormalizeCellId(e.target.value)),
+          onBlur: commitCell,
+          onKeyDown: (e) => { if (e.key === "Enter") commitCell(); },
+        }),
+      ),
+    ),
+    React.createElement("div", { className: "we-picker__hint we-workshop__adv-note" },
+      weT("DepotDownloader 不读取 Windows 系统代理（WinINET）；如需走代理，请为宿主进程设置 HTTP_PROXY / HTTPS_PROXY。")),
   );
 }
 
@@ -312,11 +373,13 @@ function WorkshopQrCanvas(props) {
 }
 
 function WorkshopLoginPanel(props) {
-  const { ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole } = props;
+  const { ctx, onQrStart, onQrRefresh, onQrCancel, onQrConsole,
+    onPasswordLoginStart, onPasswordLoginSubmitGuard, onSwitchLoginTab } = props;
   const qr = ctx.sel.wsQr || { status: "pending", qr: null };
   const [tab, setTab] = React.useState("qr"); // "qr" | "password"
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [pwCode, setPwCode] = React.useState("");
 
   let qrBody;
   if (qr.status === "success") {
@@ -375,13 +438,60 @@ function WorkshopLoginPanel(props) {
 
   const tabBtn = (key, text) => React.createElement("button", {
     className: "we-picker__btn" + (tab === key ? " we-picker__btn--on" : ""),
-    type: "button", onClick: () => setTab(key),
+    type: "button", onClick: () => {
+      setTab(key);
+      if (typeof onSwitchLoginTab === "function") onSwitchLoginTab(key);
+    },
   }, text);
 
-  return React.createElement("div", { className: "we-workshop__login" },
-    React.createElement("div", { className: "we-workshop__login-tabs" },
-      tabBtn("qr", weT("扫码登录")), tabBtn("password", weT("账号密码"))),
-    tab === "qr" ? qrBody : React.createElement(React.Fragment, null,
+  // 账密登录态：pending 期间显示连接/验证中；出现 code/email guard 时展示验证码输入框
+  // （Steam Guard 2FA）；mobile 等待手机确认；error/expired 回到表单并展示原因。
+  let passwordBody;
+  const pw = ctx.sel.wsPwLogin || null;
+  const pwPending = Boolean(pw && pw.status === "pending");
+  if (pwPending) {
+    const guard = pw.guard || null;
+    if (guard && (guard.kind === "code" || guard.kind === "email")) {
+      passwordBody = React.createElement(React.Fragment, null,
+        React.createElement("span", { className: "we-workshop__acct-pending" }, guard.message || weT("请输入 Steam Guard 验证码")),
+        React.createElement("input", {
+          className: "we-workshop__search", type: "text", placeholder: weT("输入验证码"),
+          value: pwCode, onChange: (e) => setPwCode(e.target.value), autoComplete: "off",
+        }),
+        React.createElement("div", { className: "we-workshop__cred-actions" },
+          React.createElement("button", {
+            className: "we-picker__btn", type: "button",
+            onClick: () => {
+              const clean = String(pwCode || "").trim();
+              if (!clean) return;
+              if (typeof onPasswordLoginSubmitGuard === "function") onPasswordLoginSubmitGuard(clean);
+              setPwCode("");
+            },
+          }, weT("提交")),
+          React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
+            weT("取消"))),
+      );
+    } else if (guard && guard.kind === "mobile") {
+      passwordBody = React.createElement("div", { className: "we-workshop__qr-status" },
+        React.createElement("span", { className: "we-workshop__acct-pending" }, guard.message || weT("请在 Steam 手机 App 上确认登录")),
+        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
+          weT("取消")));
+    } else {
+      const st = String(pw.statusText || "");
+      const mCon = /^con(\d+)$/.exec(st);
+      let waitLabel = weT("正在登录 Steam…");
+      if (st === "connecting") waitLabel = weT("正在连接 Steam…");
+      else if (mCon) waitLabel = weT("正在连接 Steam…（第 {n} 次重试）", { n: mCon[1] });
+      else if (st === "signing-in") waitLabel = weT("正在登录 Steam…");
+      else if (st === "verifying") waitLabel = weT("正在验证账号…");
+      passwordBody = React.createElement("div", { className: "we-workshop__qr-status" },
+        React.createElement("span", { className: "we-workshop__acct-pending" }, waitLabel),
+        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
+          weT("取消")));
+    }
+  } else {
+    const pwErr = (pw && pw.error) || ctx.sel.wsCredError || "";
+    passwordBody = React.createElement(React.Fragment, null,
       React.createElement("input", {
         className: "we-workshop__search", type: "text", placeholder: weT("Steam 用户名"),
         value: username, onChange: (e) => setUsername(e.target.value), autoComplete: "off",
@@ -391,11 +501,21 @@ function WorkshopLoginPanel(props) {
         value: password, onChange: (e) => setPassword(e.target.value), autoComplete: "off",
       }),
       React.createElement("div", { className: "we-workshop__cred-actions" },
-        React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onSaveCredentials(username, password) },
-          weT("登录")),
+        React.createElement("button", {
+          className: "we-picker__btn", type: "button",
+          onClick: () => {
+            if (typeof onPasswordLoginStart === "function") onPasswordLoginStart(username, password);
+          },
+        }, weT("登录")),
         React.createElement("button", { className: "we-picker__btn", type: "button", onClick: () => ctx.onCloseCredentials() },
           weT("取消"))),
-      ctx.sel.wsCredError ? React.createElement("span", { className: "we-workshop__error" }, ctx.sel.wsCredError) : null),
+      pwErr ? React.createElement("span", { className: "we-workshop__error" }, pwErr) : null);
+  }
+
+  return React.createElement("div", { className: "we-workshop__login" },
+    React.createElement("div", { className: "we-workshop__login-tabs" },
+      tabBtn("qr", weT("扫码登录")), tabBtn("password", weT("账号密码"))),
+    tab === "qr" ? qrBody : passwordBody,
   );
 }
 
@@ -498,6 +618,17 @@ function renderWorkshopResults(ctx, zh) {
 function renderWorkshopDownloads(ctx, zh) {
   const { sel, onTaskAction, onSubmitGuard, onClearFinished } = ctx;
   const all = Array.isArray(sel.wsTasks) ? sel.wsTasks : [];
+  // 用户可关闭「下载任务」面板回到旧版界面；这个开关只隐藏任务列表本身，不影响
+  // Steam Guard 交互：等待验证码/邮箱码的任务保留输入区；手机确认型没有输入框，
+  // 但同样必须保留「请在手机确认」的提示，否则用户看不到任务卡在哪一步。
+  // 卡片进度条同样不受影响。
+  if (sel.workshopShowTasks === false) {
+    const guardTasks = all.filter((t) => t && t.guard && t.status !== "done" && t.status !== "failed"
+      && (t.guard.kind === "code" || t.guard.kind === "email" || t.guard.kind === "mobile"));
+    if (guardTasks.length === 0) return null;
+    return React.createElement("div", { className: "we-workshop__tasks we-workshop__tasks--guard-only" },
+      guardTasks.map((t) => React.createElement(WorkshopGuardInput, { key: String(t.id), task: t, onSubmitGuard })));
+  }
   const active = [];
   const terminal = [];
   for (let i = 0; i < all.length; i++) {
@@ -509,10 +640,14 @@ function renderWorkshopDownloads(ctx, zh) {
   const tasks = active.concat(terminal.reverse());
   const hasTerminal = terminal.length > 0;
   const pollErr = sel && sel.wsPollError ? String(sel.wsPollError) : "";
+  const meta = sel && sel.wsMeta && typeof sel.wsMeta.maxConcurrent === "number" ? sel.wsMeta : null;
   if (tasks.length === 0 && !pollErr) return null;
   return React.createElement("div", { className: "we-workshop__tasks" },
     React.createElement("div", { className: "we-workshop__tasks-head" },
-      React.createElement("div", { className: "we-workshop__filter-title" }, weT("下载任务")),
+      React.createElement("div", { className: "we-workshop__filter-title" },
+        weT("下载任务"),
+        meta ? React.createElement("span", { className: "we-picker__hint we-workshop__tasks-meta" },
+          " · " + weT("运行 {r}/{m}", { r: meta.running || 0, m: meta.maxConcurrent })) : null),
       hasTerminal && typeof onClearFinished === "function"
         ? React.createElement("button", {
             className: "we-picker__btn we-workshop__tasks-clear", type: "button",
@@ -533,15 +668,41 @@ function WorkshopTaskRow(props) {
   const { task: t, onTaskAction, onSubmitGuard } = props;
   const isTerminal = t.status === "done" || t.status === "failed";
   const clearTip = weT("仅清除本次任务记录，不删除本地壁纸");
-  const statusLabel = {
-    queued: weT("排队中"), authenticating: weT("登录中"), downloading: weT("下载中"),
-    installing: weT("安装中"), done: weT("已完成"), failed: weT("失败"),
-  }[t.status] || t.status;
+  const stageLabels = {
+    queued: weT("排队中"),
+    connecting: weT("连接 Steam…"),
+    "logging-in": weT("登录中"),
+    authenticating: weT("登录中"),
+    manifest: weT("获取清单…"),
+    preallocating: weT("预分配文件…"),
+    downloading: weT("下载中"),
+    installing: weT("安装中"),
+    done: weT("已完成"),
+    failed: weT("失败"),
+  };
+  let statusLabel = stageLabels[t.stage] || stageLabels[t.status] || t.status;
+  if (t.status === "queued" && t.queuePos > 0) statusLabel += " #" + t.queuePos;
   const pct = Number(t.progress);
   const showPct = !isTerminal && Number.isFinite(pct) && pct > 0;
+  const metaParts = [];
+  if (!isTerminal) {
+    const dur = workshopFormatDuration(t.elapsedMs);
+    if (dur) metaParts.push(dur);
+    const bytes = workshopFormatBytes(t.downloadedBytes);
+    if (bytes) metaParts.push(bytes);
+    const spd = workshopFormatSpeed(t.speedBytesPerSec);
+    if (spd) metaParts.push("≈" + spd);
+    if (t.retryCount > 0) metaParts.push(weT("重试 {n}", { n: t.retryCount }));
+  }
   return React.createElement("div", { className: "we-workshop__task" },
     React.createElement("span", { className: "we-workshop__task-title", title: t.title || t.itemId }, t.title || t.itemId),
     React.createElement("span", { className: "we-picker__hint" }, statusLabel + (showPct ? " " + Math.round(pct) + "%" : "")),
+    metaParts.length > 0
+      ? React.createElement("span", { className: "we-picker__hint we-workshop__task-meta" }, metaParts.join(" · "))
+      : null,
+    !isTerminal && t.stalled
+      ? React.createElement("span", { className: "we-workshop__task-stall" }, weT("长时间无新进度"))
+      : null,
     t.status === "downloading" || t.status === "authenticating" || t.status === "installing"
       ? React.createElement("div", { className: "we-workshop__bar we-workshop__bar--inline" },
           React.createElement("div", { className: "we-workshop__bar-fill", style: { width: Math.max(4, Math.round(t.progress || 0)) + "%" } }))
@@ -571,6 +732,12 @@ function WorkshopTaskRow(props) {
 function WorkshopGuardInput(props) {
   const { task, onSubmitGuard } = props;
   const [code, setCode] = React.useState("");
+  // 手机确认型 Guard 没有可填的码；只展示等待提示，不渲染无效的输入框/提交按钮。
+  if (task.guard.kind === "mobile") {
+    return React.createElement("div", { className: "we-workshop__guard we-workshop__guard--mobile" },
+      React.createElement("span", { className: "we-picker__hint" },
+        (task.title ? task.title + " · " : "") + weT(task.guard.message || "请在 Steam 手机 App 上确认登录")));
+  }
   const submit = () => {
     const clean = String(code || "").trim();
     if (!clean) return;

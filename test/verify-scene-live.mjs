@@ -4935,7 +4935,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'onWorkshopInstallTool', 'onWorkshopRepairTool', 'onWorkshopOpenCredentials', 'onWorkshopSaveCredentials',
     'onWorkshopCloseCredentials', 'onWorkshopClearCredentials',
     'onWorkshopQrStart', 'onWorkshopQrRefresh', 'onWorkshopQrCancel', 'onWorkshopQrConsole', 'onWorkshopDownload',
-    'onWorkshopTaskAction', 'onWorkshopSubmitGuard', 'onWorkshopClearFinished',
+    'onWorkshopPasswordStart', 'onWorkshopPasswordSubmitGuard', 'onWorkshopSwitchLoginTab',
+    'onWorkshopTaskAction', 'onWorkshopSubmitGuard', 'onWorkshopClearFinished', 'onWorkshopSettingChange',
     // 删除壁纸（真删，只删自己的）：确认/说明行与两枚动作同样是 client.js 的模块级函数
     // ⇒ 侧栏档的 QuickPanel 直接调它们 ⇒ 必须当自由变量带传（漏一个就是 ReferenceError）。
     'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper',
@@ -4966,9 +4967,8 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     ? { type: 'div', props: { className: 'we-picker__props' }, children: [] }
     : null);
   SEL = selBase;
-  const bag = new Function(...FREE,
-    qpSrc + '\nreturn { QuickPanel };')(
-    ...FREE.map((n) => ({
+  // 自由变量替身表：主台（useEffect 空跑，只判渲染）与下面的「effect 台」共用这一份。
+  const qpStubs = {
       weT: globalThis.weT, React: ReactStub,
       localStorage: { getItem: () => null, setItem(k, v) { STORAGE.push([k, v]); } },
       // 进工坊档时要拉第一页（工具 / 凭据状态一并刷新）—— 记账即可，本台不真的发请求。
@@ -4998,12 +4998,14 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       onWorkshopTaskAction: noop,
       onWorkshopSubmitGuard: noop,
       onWorkshopClearFinished: noop,
+      onWorkshopSettingChange: noop,
       onWorkshopSearchCommit: noop, onWorkshopSortChange: noop, onWorkshopTypeChange: noop,
       onWorkshopToggleFilter: noop, onWorkshopLoadMore: noop, onWorkshopResetFilters: noop,
       onWorkshopTagToggle: noop, onWorkshopDaysChange: noop,
       onWorkshopInstallTool: noop, onWorkshopRepairTool: noop, onWorkshopOpenCredentials: noop,
       onWorkshopSaveCredentials: noop, onWorkshopCloseCredentials: noop, onWorkshopClearCredentials: noop,
       onWorkshopQrStart: noop, onWorkshopQrRefresh: noop, onWorkshopQrCancel: noop, onWorkshopQrConsole: noop,
+      onWorkshopPasswordStart: noop, onWorkshopPasswordSubmitGuard: noop, onWorkshopSwitchLoginTab: noop,
       onWorkshopDownload: noop,
       useWeLocale: noop, useStore: () => SEL,
       liveRenderEnabled: () => false, CARD_TYPE_LABELS: { video: '视频', web: '网页', image: '图片', scene: '场景' },
@@ -5039,7 +5041,10 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },
       closeUserPropsPanel: () => { SEL.userPropsPanelOpen = false; },
       renderUserPropsPanel: propsPanelStub,
-    })[n] || noop));
+  };
+  const bag = new Function(...FREE,
+    qpSrc + '\nreturn { QuickPanel };')(
+    ...FREE.map((n) => qpStubs[n] || noop));
   const renderTab = (tab, sel, ...extraState) => {
     SEL = sel || selBase;
     // useState 取值顺序 = view / qpTab / fontOpen / glassDetailOpen（QuickPanel 内的声明序）
@@ -5194,6 +5199,36 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
         && !renderTab('playback', sceneSel(), ...SUB_EXTRAS('props')).shape.includes('we-qp__subbar')
         && !hasPropsPanel(renderTab('appearance', sceneSel(), ...SUB_EXTRAS('props')))
         && !hasPropsPanel(renderTab('playback', sceneSel(), ...SUB_EXTRAS('props'))));
+    // ⑦ 侧栏持久化停在工坊档后重新打开（不经过 switchQpWallpaperSub 点击路径）也必须完整水合：
+    //    档位 effect 在「面板真的在屏上 + 壁纸页 + 工坊档」为真时要走 onEnterWorkshopView
+    //    （工具 / 凭据状态 + 首屏搜索 + 轮询）—— 只 wsEnsurePolling 会永远停在「正在检查下载工具…」。
+    //    主台 ReactStub 的 useEffect 是空跑（只判渲染）；这里另起一台让 effect 真跑（useEffect
+    //    立即执行、useState 仍由 STATE 队列喂值，hook 序与主台一致）。
+    {
+      const ReactEffectStub = Object.assign({}, ReactStub, {
+        useEffect: (fn) => { try { fn(); } catch { /* 环境缺失（窗口/定时器）不算失败 */ } },
+      });
+      const qpStubsFx = Object.assign({}, qpStubs, { React: ReactEffectStub });
+      const bagFx = new Function(...FREE, qpSrc + '\nreturn { QuickPanel };')(
+        ...FREE.map((n) => qpStubsFx[n] || noop));
+      const runWithEffect = (sub, onScreen) => {
+        ENTER_WS.length = 0;
+        SEL = sceneSel();
+        // 前 15 个 useState：view / qpTab / 13 个外观开关与二级档（末位 = qpWallpaperSub），
+        // 接着 paneW、qpOnScreen（档位 effect 的 active 条件就靠它）。
+        STATE.length = 0;
+        STATE.push('cards', 'wallpaper', ...SUB_EXTRAS(sub), 0, onScreen);
+        try { bagFx.QuickPanel({ dock: 'official' }); } catch { /* 渲染外异常不计入本条判据 */ }
+        return ENTER_WS.length;
+      };
+      const enteredOnScreen = runWithEffect('workshop', true);
+      check('工坊档在屏上（持久化子档重开 / 切回壁纸页）⇒ 档位 effect 走 onEnterWorkshopView 完整水合',
+        enteredOnScreen === 1, 'enter=' + enteredOnScreen);
+      check('negative control: 停在工坊档但面板不在屏上 ⇒ 不进入（隐藏侧栏不空转）',
+        runWithEffect('workshop', false) === 0);
+      check('negative control: 面板在屏上但停在壁纸库档 ⇒ 不进入工坊',
+        runWithEffect('library', true) === 0);
+    }
   }
   // 接线判据：侧栏三档的树里**不许出现设置页专属的占位器**（把它戳一下会抛 [we-sidebar]）。
   // 抓的是"ctx 装错对象 / 少接一个处理器"那一类 —— 源码级判据只认名字在不在文件里，认不出
