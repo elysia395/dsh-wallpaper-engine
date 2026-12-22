@@ -23,6 +23,7 @@
 - **侧栏创意工坊水合**：子档持久化在 localStorage 时，重新打开侧栏（或切回壁纸页）不会经过 `switchQpWallpaperSub` 点击路径；现在档位 effect 在工坊档真正可见时也走 `onEnterWorkshopView("quick")` 完整刷新工具/凭据状态、首屏搜索并可恢复轮询（点击路径不重复进入），不再停在「正在检查下载工具… / 未登录 Steam / 没有结果」。
 - **账密登录 2FA 与任务面板开关（取自 #603 独有部分）**：新增账密登录会话 `POST /workshop/login/password/start|guard|cancel`、`GET /workshop/login/password/status`——密码只写 DD stdin 不进 argv，识别密码错/限流/订阅权限与 Steam Guard 验证码/邮箱码/手机确认，成功按当前 `passwordPolicy()` 保存凭据；与扫码会话互斥，账密/扫码/控制台三条 DD 登录路径补随机唯一 `-loginid`；登录面板「账号密码」页支持连接/验证中/手机确认/验证码回填/取消。`lib/settings-schema.js` 新增 `workshopShowTasks`（默认显示）：在「下载高级设置」内可关闭创意工坊「下载任务」面板回到旧版界面，关闭后只隐藏任务列表，Steam Guard 验证码输入区与手机确认提示保留、卡片进度不受影响。
 - **验证**：`test/verify-workshop.mjs` 补回此前未 `await` 的下载源 `checkAsync` 并新增 P1/P2 宿主、路由诊断、DD 进度折算/速率与前端模型判据；`test/verify-scene-live.mjs` 同步侧栏夹具自由变量并新增「工坊档在屏上 ⇒ effect 触发完整水合」的正反判据；`test/fixtures/settings-sanitize-golden.json` 与 `docs/ROUTE-INDEX.md` 已同步。
+- **巡检收尾**：`lib/download-manager.js` 将 `dirBytesBounded` 上限提高到 16 层 / 20000 条并在超限或读失败时返回 `null` 放弃折算（不以残缺总量造假速率，收尾精确字节仍生效，同轮次不重复扫盘），默认 `STALL_WARN_MS` 从 20s 放宽到 45s 降低非 TTY 单大文件静默期误提示，并清理 `resetAttemptState` 行尾注释排版；`test/verify-workshop.mjs` 补充超限截断回归用例。
 
 #### 性能：新增播放模式，默认背景模式关闭指针注入与系统音频反应（#578，2026-12-19）
 
