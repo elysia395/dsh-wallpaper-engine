@@ -20,10 +20,16 @@ export function runConversationCutoffChecks() {
   const appearanceSrc = readFileSync(new URL('../../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
   const pickerSrc = readFileSync(new URL('../../src/client/picker-component.js', import.meta.url), 'utf8');
   const quickPanelSrc = readFileSync(new URL('../../src/ui/quick-panel.js', import.meta.url), 'utf8');
-  check(underlaySrc.includes('syncWeConversationCutoffRuntime(Boolean(active) && selection.chatBottomClip !== false)'),
-    'setWallpaperActive 必须按 chatBottomClip（默认开）同步启停对话区底部截断运行时');
+  const pluginApplySrc = readFileSync(new URL('../../src/client/plugin-apply.js', import.meta.url), 'utf8');
+  check(underlaySrc.includes('syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip !== false)')
+    && underlaySrc.includes('hasAttribute("data-we-glass-page")'),
+    'setWallpaperActive 必须按 chatBottomClip（默认开）在壁纸或页面玻璃透底时同步启停对话区底部截断运行时');
+  check(pluginApplySrc.includes('armWeConversationCutoffSurfaceWatch()'),
+    '#604：主包挂载时必须装上页面玻璃门的观察者，让无壁纸的玻璃主题也能启停裁切');
   check(effectsSrc.includes('disposeWeConversationCutoffRuntime()'),
     'clearEffects 必须卸载对话区底部截断运行时');
+  check(effectsSrc.includes('disarmWeConversationCutoffSurfaceWatch()'),
+    '#604：clearEffects 必须停掉页面玻璃门观察者，卸载后不得残留监听');
   assert.equal(SCHEMA_DEFAULTS.chatBottomClip, true, 'chatBottomClip 默认必须为 true（保持 #541 的现有行为）');
   assert.equal(SCHEMA_KINDS.chatBottomClip && SCHEMA_KINDS.chatBottomClip.kind, 'boolTrue',
     'chatBottomClip 的缺键语义必须是 true（旧配置与旧预设缺键不改行为）');
@@ -178,6 +184,7 @@ export function runConversationCutoffChecks() {
         return { display: el._display, visibility: 'visible', ...(el._computed || {}) };
       },
       settingsYieldActive: () => docRef.body.getAttribute('data-we-settings-yield') === '1',
+      selection: { chatBottomClip: true },
       window: fakeWin,
       ResizeObserver: FakeResizeObserver,
       MutationObserver: FakeMutationObserver,
@@ -188,7 +195,7 @@ export function runConversationCutoffChecks() {
     });
     return new Function('__scope',
       'with (__scope) { ' + stripExportBlocks(cutoutSrc)
-      + '\nreturn { computeWeConversationCutoffBand, computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime }; }')(scope);
+      + '\nreturn { computeWeConversationCutoffBand, computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime, weConversationCutoffSurfaceActive, syncWeConversationCutoffForSurface, armWeConversationCutoffSurfaceWatch, disarmWeConversationCutoffSurfaceWatch }; }')(scope);
   };
 
   const body = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
@@ -268,6 +275,9 @@ export function runConversationCutoffChecks() {
     installWeConversationCutoff,
     syncWeConversationCutoffRuntime,
     disposeWeConversationCutoffRuntime,
+    weConversationCutoffSurfaceActive,
+    armWeConversationCutoffSurfaceWatch,
+    disarmWeConversationCutoffSurfaceWatch,
   } = loadCutoff(fakeDoc);
 
   assert.equal(computeWeConversationBottomCutPx(
@@ -494,6 +504,32 @@ export function runConversationCutoffChecks() {
     '设置窗关闭后重建裁切必须同时恢复 -webkit-mask-image');
   disposeWeConversationCutoffRuntime();
   assert.equal(pStraddle.style.getPropertyValue('mask-image'), '', 'runtime 卸载必须清掉渐进裁切样式');
+
+  // #604：没有实际壁纸、只有页面玻璃总锚点时，也属于「透明化生效」。
+  // 页面玻璃总锚点由独立子包动态挂摘 ⇒ 主包观察者必须能在无壁纸时装上 / 卸下裁切。
+  body.removeAttribute('data-we-wallpaper');
+  body.setAttribute('data-we-glass-page', 'on');
+  assert.equal(weConversationCutoffSurfaceActive(fakeDoc), true,
+    '#604：data-we-wallpaper 不在场、只有 data-we-glass-page 时透明化门也必须为 true');
+  armWeConversationCutoffSurfaceWatch();
+  check(typeof mutationCbs[mutationCbs.length - 1] === 'function', '页面玻璃观察者必须通过 MutationObserver 安装');
+  const glassWatchCb = mutationCbs[mutationCbs.length - 1];
+  glassWatchCb([{ type: 'attributes', attributeName: 'data-we-glass-page', target: body }]);
+  check(pStraddle.style.getPropertyValue('mask-image').includes('linear-gradient'),
+    '#604：无壁纸但页面玻璃生效时，跨越输入卡顶沿渐隐带的段落必须获得元素级 mask');
+  check(pBelow.style.getPropertyValue('mask-image').includes('rgba(0, 0, 0, 0)'),
+    '#604：无壁纸但页面玻璃生效时，落入输入卡下方的段落必须被完全隐去');
+  body.removeAttribute('data-we-glass-page');
+  assert.equal(weConversationCutoffSurfaceActive(fakeDoc), false,
+    '#604：壁纸门与页面玻璃门都不在场时透明化门必须为 false');
+  glassWatchCb([{ type: 'attributes', attributeName: 'data-we-glass-page', target: body }]);
+  assert.equal(pStraddle.style.getPropertyValue('mask-image'), '',
+    '#604：退出玻璃主题（页面玻璃门摘除）后必须完整还原 mask-image');
+  assert.equal(pStraddle.style.getPropertyValue('-webkit-mask-image'), '',
+    '#604：退出玻璃主题后必须同时还原 -webkit-mask-image');
+  assert.equal(resizeCbs.length, 0, '#604：退出玻璃主题后必须断开裁切运行时的 ResizeObserver');
+  disarmWeConversationCutoffSurfaceWatch();
+  assert.equal(mutationCbs.length, 0, '#604：卸载时必须停掉页面玻璃观察者，不残留 MutationObserver');
 
   // overlay 视图分支（Trajectory 等，无子节点时直接对视图容器做渐进裁切）
   const overlayBody = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' } });

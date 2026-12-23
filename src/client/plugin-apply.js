@@ -327,6 +327,9 @@ function apply(ctx) {
           emit(); // already on battery → pause immediately
         }).catch(() => { /* battery API unavailable: no-op */ });
       }
+      // #604：只开液态玻璃（data-we-glass-page）也会透明化输入区，底部裁切必须跟随该门；
+      // 观察者只守 body 的这一个属性，裁切运行时仍只在壁纸或页面玻璃真正透底时才挂载。
+      try { armWeConversationCutoffSurfaceWatch(); } catch { /* 观察者装不上不阻塞挂载 */ }
       syncLayers();
       applyEffects();
       // 每一层挂载后的第一次对时（幂等）：注册表里有哪层就对哪层，没有的不调用。

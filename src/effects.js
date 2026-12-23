@@ -719,6 +719,7 @@ function clearEffects() {
   document.body.removeAttribute("data-we-thinking-crisp");
   if (typeof disposeWeShellCutoutRuntime === "function") disposeWeShellCutoutRuntime();
   if (typeof disposeWeConversationCutoffRuntime === "function") disposeWeConversationCutoffRuntime();
+  if (typeof disarmWeConversationCutoffSurfaceWatch === "function") disarmWeConversationCutoffSurfaceWatch();
   if (typeof disposeThinkingIndicatorRuntime === "function") disposeThinkingIndicatorRuntime();
   // 设置窗让路的 observer / focusin 监听必须随 fiber 注销，否则停用或 HMR 后
   // 旧实例还在用旧 emit 复查（dispose 自会摘 body 标记）。
