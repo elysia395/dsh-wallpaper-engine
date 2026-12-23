@@ -43,7 +43,7 @@
  * CDP 走 Node ≥22 的全局 WebSocket，零依赖（消息 = JSON 文本帧）。
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +67,7 @@ const argOf = (name, dflt) => {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 };
+const DSH_CLI = argOf('--dsh-cli', null);
 const PORT = Number(argOf('--port', process.env.DSH_WE_COMPAT_PAGES_PORT || 5200));
 // 玻璃回退模式演练钮：on/off → 给页面追加 ?we-glassfallback=on|off（产品自带的手动覆盖，
 // 见 src/client.js detectSoftwareRender）；不设 = 按运行环境自动探测（CI 无 GPU 即回退态）。
@@ -96,8 +97,11 @@ const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const tail = (s, n = 25) => String(s).split('\n').slice(-n).join('\n');
 
 // win32：`dsh` / 浏览器都是 .cmd / .exe 垫片链，Node ≥18 在 shell:false 下拒绝启动 .cmd。
-const spawnTool = (cmd, args, opts = {}) =>
-  spawn(cmd, args, { ...opts, shell: process.platform === 'win32' });
+const spawnTool = (cmd, args, opts = {}) => {
+  if (cmd === 'dsh' && DSH_CLI) return spawn(process.execPath, [resolve(DSH_CLI), ...args], opts);
+  if (cmd === process.execPath) return spawn(cmd, args, opts);
+  return spawn(cmd, args, { ...opts, shell: process.platform === 'win32' });
+};
 
 function get(url) {
   return new Promise((res) => {
@@ -255,16 +259,14 @@ async function main() {
     process.exit(1);
   }
 
-  mkdirSync(DSH_PROFILE_DIR, { recursive: true });
-  writeFileSync(join(DSH_PROFILE_DIR, '.npmrc'), 'store-dir=' + join(CACHE, 'pnpm-store').replaceAll('\\', '/') + '\n');
-  writeFileSync(join(DSH_PROFILE_DIR, 'pnpm-workspace.yaml'), JSON.stringify({
-    packages: ['.'], nodeLinker: 'hoisted', autoInstallPeers: false,
-    storeDir: join(CACHE, 'pnpm-store').replaceAll('\\', '/'),
-  }) + '\n');
-
-  const add = await runTool('dsh', ['plugin', '--profile', 'web', 'add', 'link:' + ROOT]);
-  if (!check('dsh plugin add 装载本插件（退出码 0）', add.code === 0,
-    add.code === 0 ? undefined : '退出 ' + add.code + '\n' + tail(add.out))) return;
+  // 0.4 的 `dsh plugin add link:` 只链主包，不会像本地源码开发那样把 9 个子包都装进
+  // 隔离 profile；缺子包 ⇒ client 半边缺面 ⇒ 玻璃层不加载（页面测试会假红）。走与源码
+  // 开发相同的 install-source：主包 + 全部子包都软链进来。
+  const install = await runTool(process.execPath, [join(ROOT, 'scripts', 'install-source.mjs'),
+    '--profile', 'web', '--dsh-home', join(ISO_HOME, '.dsh'), '--app-closed', '--skip-deps',
+    ...(DSH_CLI ? ['--dsh-cli', DSH_CLI] : [])]);
+  if (!check('源码套件安装成功（主包 + 子包，退出码 0）', install.code === 0,
+    install.code === 0 ? undefined : '退出 ' + install.code + '\n' + tail(install.out))) return;
 
   // ── 起 harness（port 默认 5200，与 live 探活错开）──────────────────────────
   const harness = spawnTool('dsh', ['--profile', 'web', '--no-open', '--port', String(PORT)], {

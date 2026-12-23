@@ -8,7 +8,7 @@
 
 ## Supported range
 
-- **Kernel**: DSH 0.1, 0.2 and 0.3 lines. The 0.1 line is supported from `0.1.0-rc.2`; spot-tested through `0.1.7-rc.2` (`0.1.3-alpha.2` was not verified — its `fs-ext` native build needs the VS C++ workload); 0.4 / 1.0 are explicitly unsupported and rejected by the install gate. **The exact floor is always `engines.dsh` in `package.json`**; this guide does not copy version numbers.
+- **Kernel**: DSH 0.1, 0.2, 0.3 and 0.4 lines. The 0.1 line is supported from `0.1.0-rc.2`; spot-tested through `0.1.7-rc.2` (`0.1.3-alpha.2` was not verified — its `fs-ext` native build needs the VS C++ workload); the 0.4 line starts at `0.4.0-alpha.1`; 0.5 / 1.0 are explicitly unsupported and rejected by the install gate. **The exact floor is always `engines.dsh` in `package.json`**; this guide does not copy version numbers.
 - **Node.js**: `>= 22.12.0` (`engines.node`).
 - No bundled pet or Electron; the official pet is a separate plugin.
 - Data lives in `~/.dsh-wallpaper-engine/` (`C:\Users\<you>\.dsh-wallpaper-engine\` on Windows); the directory layout is described in [`HOW-IT-WORKS.md`](./HOW-IT-WORKS.md).

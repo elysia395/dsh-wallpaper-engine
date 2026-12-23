@@ -69,6 +69,11 @@ const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
 const GLASS_THEME_RECOVERY_WINDOW_MS = 10000;
 const GLASS_THEME_RECOVERY_MAX_ATTEMPTS = 3;
 let glassThemeRecoveryAt = [];
+// DSH 0.4 的 setTheme 异步写盘完成后会 adopt() 把活动主题拉回已存储的内建偏好；这不是外部
+// 抢回。玻璃主题真正稳定生效一小段时间后，清掉 10s 窗口内的重试预算，避免正常的 adopt
+// 回拉被误判成第三方反复抢主题而提前熔断。立即被抢回的第三方仍受上面的 3 次上限约束。
+const GLASS_THEME_STABLE_RESET_MS = 1000;
+let glassThemeStableResetTimer = null;
 
 /**
  * 最近一次读到的宿主**内建**偏好（'light' | 'dark' | 'system'）。
@@ -260,6 +265,25 @@ function glassThemeSnapshot() {
     return glassThemeService && typeof glassThemeService.getTheme === "function"
       ? glassThemeService.getTheme() : null;
   } catch { return null; }
+}
+
+function glassThemeDisarmStableReset() {
+  if (glassThemeStableResetTimer === null) return;
+  try { clearTimeout(glassThemeStableResetTimer); } catch { /* ignore */ }
+  glassThemeStableResetTimer = null;
+}
+
+function glassThemeArmStableReset() {
+  if (glassThemeStableResetTimer !== null || typeof setTimeout !== "function") return;
+  try {
+    glassThemeStableResetTimer = setTimeout(() => {
+      glassThemeStableResetTimer = null;
+      const snap = glassThemeSnapshot();
+      if (snap && snap.active && glassThemeIsGlassId(snap.active.id)) {
+        glassThemeRecoveryAt = [];
+      }
+    }, GLASS_THEME_STABLE_RESET_MS);
+  } catch { glassThemeStableResetTimer = null; }
 }
 
 /** 快照 → 插件三态：两个玻璃 id 都算 "glass"，否则按 colorScheme 给 light / dark。 */
@@ -479,6 +503,8 @@ function glassThemeAttach(theme, ctx, opts) {
         // 比较**活动 id**而不是模式串：玻璃有两档（两个 id），拿 "glass" 跟 id 比永远不等，
         // 一旦双 id 落地就会把本插件自己的切换当成「外部接管」，每次自切都多写一遍设置。
         const activeId = snap && snap.active ? snap.active.id : "";
+        if (!glassThemeIsGlassId(activeId)) glassThemeDisarmStableReset();
+        else if (activeId === glassThemeLastApplied) glassThemeArmStableReset();
         if (activeId !== glassThemeLastApplied) {
           // 启动尚未合并宿主设置：既不抢回玻璃，也不把快照追平成 themeMode ——
           // 否则默认值 glass 会在浅/深用户启动时闪一帧玻璃，或把用户的玻璃设置改成浅/深。
@@ -513,13 +539,19 @@ function glassThemeSetHostPreference(preference) {
   try {
     const snap = typeof theme.getTheme === "function" ? theme.getTheme() : null;
     const current = snap && snap.preference;
-    if (current !== pref) theme.setTheme(pref);
+    if (current !== pref) {
+      // DSH 0.4：setTheme(pref) 的异步写盘完成后会 adopt() 把活动主题拉回宿主偏好；
+      // 插件在预设/首装里先写宿主偏好、再切玻璃主题时，这次回拉不是用户接管，应重算自愈预算。
+      glassThemeRecoveryAt = [];
+      theme.setTheme(pref);
+    }
     return true;
   } catch { return false; }
 }
 
 /** 卸载 / 禁用：解订阅 + 注销主题 id（让宿主回落到持久化的 light / dark / system）。 */
 function glassThemeDispose() {
+  glassThemeDisarmStableReset();
   try { if (typeof glassThemeUnsub === "function") glassThemeUnsub(); } catch { /* ignore */ }
   glassThemeUnsub = null;
   try { if (glassThemeNativeClickOff) glassThemeNativeClickOff(); } catch { /* ignore */ }

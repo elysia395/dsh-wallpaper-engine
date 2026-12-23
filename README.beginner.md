@@ -24,7 +24,7 @@
 ### 安装前准备
 
 - Windows、macOS 或 Linux 上能正常运行的 DSH。
-- **DSH 内核**：安装门槛看 `package.json` 的 `engines.dsh`（0.1 线自 `0.1.0-rc.2` 起，0.2 线与 0.3 线均可装；桌面应用版本号与内核版本号不是一回事）。
+- **DSH 内核**：安装门槛看 `package.json` 的 `engines.dsh`（0.1 线自 `0.1.0-rc.2` 起，0.2、0.3、0.4 线均可装；桌面应用版本号与内核版本号不是一回事）。
 - **Node.js（下限见 `package.json` 的 `engines.node`）、pnpm 和目标宿主的 DSH CLI**。
 - 目标 DSH 的**数据目录**和 **profile**。网页版通常是 `web`；桌面版为 `desktop`。数据目录从目标应用确认，不要照猜 `~/.dsh`。
 - 下载并解压本仓库的完整源码，不要只下载主包、某个子目录或临时链接。
@@ -126,7 +126,7 @@ This guide covers a **source deployment**, not the published npm version. The cu
 
 ### Prepare and install
 
-You need a working **DSH kernel** within the ranges declared in `package.json`'s `engines` (the 0.1 line from `0.1.0-rc.2`, plus the 0.2 and 0.3 lines qualify), plus **Node.js** (range: `engines.node`), pnpm, the target host's CLI, and its actual data-directory / profile identifiers. Wallpaper Engine is optional if you use custom images / videos. Application wallpapers are unsupported.
+You need a working **DSH kernel** within the ranges declared in `package.json`'s `engines` (the 0.1 line from `0.1.0-rc.2`, plus the 0.2, 0.3 and 0.4 lines qualify), plus **Node.js** (range: `engines.node`), pnpm, the target host's CLI, and its actual data-directory / profile identifiers. Wallpaper Engine is optional if you use custom images / videos. Application wallpapers are unsupported.
 
 1. Download and extract the complete repository source; do not use only the main package, a subpackage or temporary links.
 2. Fully close the target DSH host. Open a terminal in the folder containing `package.json`.

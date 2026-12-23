@@ -46,6 +46,11 @@ const cssBlobsIn = (src) => {
     const text = m[1].replace(/\\(.)/g, '$1');
     if (text.includes('{') && text.includes('}')) blobs.push(text);
   }
+  // DSH 0.4 起 UI 包的 CSS Modules 编成 `text: context => \`...\`` 模板串（不再是 = "..."）。
+  for (const m of src.matchAll(/text:\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)?\s*=>\s*`((?:\\.|[^`\\])*)`/gs)) {
+    const text = m[1].replace(/\\(.)/g, '$1');
+    if (text.includes('{') && text.includes('}')) blobs.push(text);
+  }
   return blobs;
 };
 
@@ -255,8 +260,16 @@ if (check('台账带 interfaces 豁免表（第三方接口不许静默混进棘
   hunt(attrs, '数据属性锚点', (n) => n);
   hunt(suffixes, '类名后缀锚点', (n) => n);
   // 槽名要按**调用形状**找（值本身在多处出现，裸子串会把普通字符串算成槽）
-  const slotShapes = (n) => [`renderSlot("${n}")`, `renderSlotChain("${n}")`, `entriesOf("${n}")`,
-    `slotKey: "${n}"`, `registerSlot("${n}")`, `slots.register("${n}")`].some((s) => harnessSrc.includes(s));
+  // 0.3 用双引号字符串，0.4 起编成模板串（renderSlot(`name`, …) / name:`name`）。三种引号都认。
+  const slotShapes = (n) => {
+    const shapes = [];
+    for (const q of ['"', "'", '`']) {
+      for (const call of ['renderSlot(', 'renderSlotChain(', 'entriesOf(', 'registerSlot(', 'slots.register(', 'slots.inject(', 'ctx.slots.inject(']) shapes.push(call + q + n + q);
+      shapes.push('slotKey: ' + q + n + q);
+    }
+    shapes.push(`name:\`${n}\``, `name:"${n}"`, `name:'${n}'`);
+    return shapes.some((s) => harnessSrc.includes(s));
+  };
   const slotMiss = slots.filter((n) => !isExempt(n) && !slotShapes(n));
   check('我们钉的槽名仍是宿主槽（按调用形状判定；' + slots.length + ' 个）',
     slots.length >= 1 && slotMiss.length === 0,

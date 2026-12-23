@@ -1,7 +1,7 @@
 {
   "meta": {
-    "seededFrom": "@deepseek-ai/dsh@0.1.7-rc.2 (npm dist-tag latest)；0.2.0-rc.1 (next) 新面经裁定并入",
-    "surfaces": 53,
+    "seededFrom": "@deepseek-ai/dsh@0.1.7-rc.2 (npm dist-tag latest)；0.2.0-rc.1 (next) 与 0.4.0-alpha.1 新面经裁定并入",
+    "surfaces": 78,
     "verdicts": "covered=有针对性美化适配；native=harness 自带面，美化经全局机制（玻璃/主题令牌）生效、无逐面适配；exempt=明确不适用",
     "rule": "compat CI 枚举已装 harness 的 dsh-client-ui-*，凡不在此表的新表面一律判红 —— 盖不盖由人裁定，裁定必须落进本文件",
     "tokenScope": {
@@ -38,6 +38,10 @@
     },
     "dsh-client-ui-chat": {
       "verdict": "native"
+    },
+    "dsh-client-ui-code-viewer": {
+      "verdict": "native",
+      "note": "0.4.0-alpha.1 新增的右侧栏只读 CodeMirror 文件预览；玻璃的 .cm-editor 透明底规则沿用，其余走全局主题令牌"
     },
     "dsh-client-ui-commands": {
       "verdict": "native"
@@ -190,6 +194,79 @@
     "dsh-client-ui-workspace": {
       "verdict": "native",
       "note": "工作区行同样读 --dsw-alias-button-elevated-fill（重命名输入框的抬高面），随 tokenScope 的映射一起变玻璃；无逐面选择器适配"
+    },
+    "dsh-client-ui-account-notifications": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-action-cards": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-agent-team": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-connector-account": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-connectors": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-context-menu": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-creation-recommendations": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-device-info": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-dockkit": {
+      "verdict": "covered",
+      "note": "右侧栏页签 / 分隔线的布局库；glass-css 用 [data-dockkit-host=\"dock\"] / [data-dockkit-divider] 做了内圆底栏与跟随玻璃适配"
+    },
+    "dsh-client-ui-entry-customization": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-exec-host": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-file-actions": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-file-drag": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-office-frame-forwarding": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-plugin-market": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-plugin-recommendations": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-react": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-read-aloud": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-responsive": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-secret-mask": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-session-panel": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-session-status": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-slot-inspector": {
+      "verdict": "native"
+    },
+    "dsh-client-ui-worktree": {
+      "verdict": "native"
     }
   },
   "interfaces": {
@@ -215,6 +292,41 @@
         "match": "^_boundaryError$|^_browserBar$|^_explorerHeader$|^_gitHeader$|^_pane$|^_paneCard$|^_tabBar$|^_terminalWrap$",
         "kind": "class-suffix",
         "why": "dsh-better-sidebar 的类名后缀（DSH 产物里不存在）；只在这两个侧栏面板族上使用，随该插件漂移"
+      },
+      {
+        "match": "^--dsw-xxx$",
+        "kind": "token",
+        "why": "src/ui/glass-theme.js 注释里的文档占位符，不是真实宿主令牌（依赖清单从 src 文本抽取时会扫到注释）"
+      },
+      {
+        "match": "^(data-base|data-cols|data-preview-polarity|data-theme-stop)$",
+        "kind": "attribute",
+        "why": "本插件自己写在 UI 节点上的属性（主题色块 / 分栏列数 / 排版预览极性 / 主题胶囊停靠位），不是宿主接口；选择器同时带 .we-* 类名限定"
+      },
+      {
+        "match": "^(data-dsh-skin|data-dsh-market-root)$",
+        "kind": "attribute",
+        "why": "第三方插件 dsh-skins / dsh-market 的私有标记（DSH 0.4 产物里 0 命中）；分别用于皮肤互斥与旧版插件市场吸顶增强，随第三方漂移"
+      },
+      {
+        "match": "^data-theme$",
+        "kind": "attribute",
+        "why": "DSH 0.1–0.3 的旧主题信号；0.4 改由 data-ds-theme-source 命中，同一组规则的现代分支仍有效，保留旧分支用于仍在支持范围内的老宿主"
+      },
+      {
+        "match": "^data-next-material$",
+        "kind": "attribute",
+        "why": "只出现在 src/styles/base.js 的注释（DSH NEXT 壳实现说明）里，不是本插件选择器依赖"
+      },
+      {
+        "match": "^_cats$|^_loadMore$|^_masonry$|^_recentBlock$|^_recentRow$|^_recentShow$|^_stickyHead$",
+        "kind": "class-suffix",
+        "why": "旧版插件市场（dsh-market）的页面结构类名后缀，0.4 的插件管理 UI 改版后已不存在；market-sticky 增强自动无害退场，待按新版市场 DOM 重接"
+      },
+      {
+        "match": "^conversation$|^main\\.content$",
+        "kind": "slot",
+        "why": "DSH 0.1–0.3 的旧主内容槽名，0.4 已改为 main / main.conversation / conversation.content；它们只是 shell-cutout / 玻璃兜底选择器的一部分，0.4 仍由 conversation.view、main.conversation、subtab 等命中"
       }
     ]
   }
