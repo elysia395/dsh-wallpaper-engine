@@ -4,11 +4,13 @@
 //   · 3 秒无 currentTime/已呈现帧进展 → load() 重启并恢复原位置；
 //   · 正常前进、隐藏、暂停、让路、readyState 不足、收到 error 时都不误重启；
 //   · 多次再停滞按 5s/15s 退避，最多 3 次；连续稳定播放 15s 后才清零重试历史；
+//   · 耗尽后用户点「播放」可重置额度；currentTime 微抖不算进展；IDLE 贴缓冲末端仍能识别停滞；
 //   · 元素被移除后停表并清状态。
 import { readFileSync } from 'node:fs';
 
 const SRC = readFileSync(new URL('../src/client/audio-playback.js', import.meta.url), 'utf8');
 const CLIENT = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
+const HANDLERS = readFileSync(new URL('../src/client/handlers/playback-handlers.js', import.meta.url), 'utf8');
 const results = [];
 function check(name, ok, detail) {
   results.push({ name, ok: !!ok });
@@ -30,11 +32,49 @@ check('恢复动作是 load() 并沿用既有播放入口',
 check('仅在当前确实应播且前台可见时计时',
   /document\.hidden === true/.test(SRC) && /isEffectivelyPlaying\(\)/.test(SRC)
   && /Number\(video\.readyState\) >= 2/.test(SRC) && /video\.seeking === true/.test(SRC)
-  && /function videoHasBufferedAhead\(/.test(SRC) && /if \(!videoHasBufferedAhead\(video\)\) return false;/.test(SRC));
+  && /function videoHasBufferedAhead\(/.test(SRC)
+  && /if \(!videoHasBufferedAhead\(video\) && !videoStallIdleAtBufferEdge\(video\)\) return false;/.test(SRC));
 check('load 后的 loadedmetadata 会恢复停滞前的时间点（并避开片尾）',
   /const at = st\.resumeAt;/.test(CLIENT) && /video\.currentTime = dur > 0/.test(CLIENT));
+check('耗尽态会让播放状态回写为未在播放并显示可操作提示',
+  /videoStallRecoveryExhausted\(video\)/.test(CLIENT)
+  && /!video\.paused && !video\.ended && !video\.error && !stallExhausted/.test(CLIENT)
+  && CLIENT.includes('视频长时间没有新画面，自动恢复已停止，请点击「播放」重试'));
 
-const API = ['armVideoStallWatch', 'videoStallStates', 'applyVideoPlayback'];
+// 将编译产物里的 syncVideoState 原文放进最小作用域，验证耗尽态对 UI 的真实输出。
+const syncVideoStateSource = CLIENT.match(/function syncVideoState\(video\) \{[\s\S]*?\n\}/)?.[0];
+if (!syncVideoStateSource) throw new Error('syncVideoState not found in built client');
+function viewVideoState(exhausted, extra = {}) {
+  const selection = { videoPlaying: false, videoError: 'stale' };
+  let emitted = 0;
+  const scope = {
+    selection,
+    videoStallRecoveryExhausted: () => exhausted,
+    videoPlaybackError: () => '',
+    playRefusalBlocks: () => false,
+    weT: (text) => text,
+    setTransient: (key, value) => { selection[key] = value; },
+    emit: () => { emitted += 1; },
+  };
+  const syncVideoState = new Function('__scope',
+    'with (__scope) { ' + syncVideoStateSource + '\n;return syncVideoState; }')(scope);
+  syncVideoState({ paused: false, ended: false, error: null, ...extra });
+  return { selection, emitted };
+}
+{
+  const exhaustedView = viewVideoState(true);
+  check('耗尽态 UI 不再显示播放中，并显示「点击播放重试」提示',
+    exhaustedView.selection.videoPlaying === false
+    && exhaustedView.selection.videoError.includes('自动恢复已停止，请点击「播放」重试')
+    && exhaustedView.emitted === 1, JSON.stringify(exhaustedView.selection));
+  const normalView = viewVideoState(false);
+  check('未耗尽时仍按元素真实 paused 状态显示播放中',
+    normalView.selection.videoPlaying === true && normalView.selection.videoError === ''
+    && normalView.emitted === 1, JSON.stringify(normalView.selection));
+}
+
+const API = ['armVideoStallWatch', 'videoStallStates', 'applyVideoPlayback',
+  'resetVideoStallRecovery', 'videoStallRecoveryExhausted'];
 function makeHarness({ layerAware = false } = {}) {
   const clock = { t: 1_000_000 };
   let seq = 0;
@@ -42,6 +82,7 @@ function makeHarness({ layerAware = false } = {}) {
   const logs = [];
   let effectivelyPlaying = true;
   let activeVideo = null;
+  const syncCalls = [];
   const document = {
     hidden: false,
     ...(layerAware ? { getElementById: (id) => (id === 'layer'
@@ -61,7 +102,7 @@ function makeHarness({ layerAware = false } = {}) {
     isEffectivelyPlaying: () => effectivelyPlaying,
     weAudioVolume: () => 0,
     playRefusalBlocks: () => false,
-    syncVideoState: () => {},
+    syncVideoState: (video) => { syncCalls.push(video); },
     liveLog: (event, msg) => { logs.push({ event, msg }); },
   };
   const api = new Function('__scope',
@@ -110,7 +151,7 @@ function makeHarness({ layerAware = false } = {}) {
     return v;
   }
   return {
-    api, clock, timers, logs, video, advance, document,
+    api, clock, timers, logs, syncCalls, video, advance, document,
     setActive(v) { activeVideo = v; },
     setPlaying(v) { effectivelyPlaying = v; },
     get playing() { return effectivelyPlaying; },
@@ -137,6 +178,17 @@ function makeHarness({ layerAware = false } = {}) {
   h2.api.applyVideoPlayback(current);
   h2.advance(1000); h2.advance(1000); h2.advance(1000);
   check('当前层重新可见后仍按同一套观察窗恢复', current._loadCount === 1);
+}
+
+{
+  const h = makeHarness();
+  const v = h.video();
+  h.api.applyVideoPlayback(v);
+  for (let i = 0; i < 3; i += 1) {
+    v.currentTime += 0.001; // 帧数没动：不把浮点时间微抖当成已经恢复出帧
+    h.advance(1000);
+  }
+  check('仅有 currentTime 微抖、帧数不增长也不算进展并恢复', v._loadCount === 1, 'load=' + v._loadCount);
 }
 
 {
@@ -273,6 +325,7 @@ function makeHarness({ layerAware = false } = {}) {
   const h = makeHarness();
   const v = h.video();
   h.api.applyVideoPlayback(v);
+  const syncBefore = h.syncCalls.length;
   const loadTimes = [];
   let seenLoads = 0;
   for (let i = 0; i < 90; i += 1) {
@@ -285,6 +338,50 @@ function makeHarness({ layerAware = false } = {}) {
   'gaps=' + loadTimes.slice(1).map((t, i) => t - loadTimes[i]).join(','));
   check('达到上限后停止自动重试，不会形成重载死循环', v._loadCount === 3
     && h.logs.filter((l) => /auto recovery stopped/.test(l.msg)).length === 1);
+  check('耗尽时通知播放状态刷新，标记可供 UI 读取',
+    h.api.videoStallRecoveryExhausted(v) && h.syncCalls.length === syncBefore + 1,
+    'syncCalls=' + h.syncCalls.length + ' before=' + syncBefore);
+  check('点「播放」旁的入口会重置耗尽状态 / 观察窗并重新获得一轮恢复额度',
+    h.api.resetVideoStallRecovery(v) && !h.api.videoStallRecoveryExhausted(v)
+    && h.state(v).attempts === 0 && h.state(v).nextRetryAt === 0
+    && h.state(v).lastTime === null && h.state(v).lastProgressAt === 0);
+  for (let i = 0; i < 4; i += 1) h.advance(1000);
+  check('手动重试后仍持续停滞时，约 3 秒观察后会再次 load()', v._loadCount === 4, 'load=' + v._loadCount);
+}
+
+{
+  const h = makeHarness();
+  const v = h.video();
+  h.api.applyVideoPlayback(v);
+  for (let i = 0; i < 40; i += 1) h.advance(1000);
+  const syncBefore = h.syncCalls.length;
+  check('持续停滞会让看门狗进入耗尽态', h.api.videoStallRecoveryExhausted(v) && v._loadCount === 3);
+  v.currentTime += 0.5;
+  v.totalFrames += 10;
+  h.advance(1000);
+  check('耗尽后画面自行恢复：状态与提示复位，且不额外 load',
+    !h.api.videoStallRecoveryExhausted(v) && h.syncCalls.length === syncBefore + 1 && v._loadCount === 3,
+    'syncCalls=' + h.syncCalls.length + ' load=' + v._loadCount);
+  for (let i = 0; i < 15; i += 1) {
+    v.currentTime += 0.5;
+    v.totalFrames += 10;
+    h.advance(1000);
+  }
+  check('恢复并稳定播放 15 秒后清零重试历史', h.state(v).attempts === 0 && v._loadCount === 3);
+}
+
+{
+  const h = makeHarness();
+  const v = h.video();
+  v.networkState = 2; // LOADING：正常欠载，前方没有大于 0.1s 的缓冲时不应 load()
+  v._bufferedEnd = v.currentTime + 0.05;
+  h.api.applyVideoPlayback(v);
+  for (let i = 0; i < 12; i += 1) h.advance(1000);
+  check('网络仍在加载（LOADING）且缓冲贴末端：正常欠载连续 12 秒不误 load', v._loadCount === 0, 'load=' + v._loadCount);
+  v.networkState = 1; // IDLE：浏览器不取数了；贴边无进展不再等待不存在的网络补包
+  h.api.applyVideoPlayback(v);
+  h.advance(1000); h.advance(1000); h.advance(1000);
+  check('网络已空闲（IDLE）且缓冲贴末端、时间与帧都不动 → 仍能识别并恢复', v._loadCount === 1, 'load=' + v._loadCount);
 }
 
 {
@@ -314,6 +411,30 @@ function makeHarness({ layerAware = false } = {}) {
   const stBefore = h.timers.size;
   for (let i = 0; i < 10; i += 1) h.advance(1000);
   check('元素移除后停表并删除状态', stBefore === 0 && !h.state(v));
+}
+
+{
+  const calls = [];
+  let emitted = 0;
+  const transient = {};
+  const video = { dataset: { wePlayRefused: 'NotAllowedError' } };
+  const scope = {
+    selection: { playing: true, videoPlaying: false, type: 'video' },
+    playbackIsVideoLike: () => true,
+    document: { getElementById: () => ({ querySelector: (sel) => (sel === 'video' ? video : null) }) },
+    LAYER_ID: 'layer',
+    resetVideoStallRecovery: (v) => { calls.push(v); return true; },
+    setTransient: (k, val) => { transient[k] = val; },
+    emit: () => { emitted += 1; },
+    takeIdleWakeGesture: () => false,
+    clearIdleAwayNow: () => false,
+  };
+  const onTogglePlay = new Function('__scope',
+    'with (__scope) { ' + HANDLERS + '\n;return onTogglePlay; }')(scope);
+  onTogglePlay();
+  check('耗尽后播放按钮走重试分支：清拒绝标记、重置看门狗、清提示并 emit',
+    calls.length === 1 && calls[0] === video && video.dataset.wePlayRefused === undefined
+    && transient.videoError === '' && emitted === 1 && scope.selection.playing === true);
 }
 
 const failed = results.filter((r) => !r.ok);

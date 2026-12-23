@@ -166,6 +166,8 @@ const VIDEO_STALL_AFTER_MS = 3000;
 const VIDEO_STALL_RETRY_BACKOFF_MS = [5000, 15000];
 const VIDEO_STALL_STABLE_MS = 15000;
 const VIDEO_STALL_MAX_ATTEMPTS = 3;
+// 1s 采样下，currentTime 至少真实前进 50ms 才算进展；小于此值的浮点微抖不能掩盖冻结。
+const VIDEO_STALL_MIN_TIME_ADVANCE_S = 0.05;
 const videoStallStates = new WeakMap();
 
 function videoStallState(video) {
@@ -176,6 +178,23 @@ function videoStallState(video) {
     videoStallStates.set(video, st);
   }
   return st;
+}
+
+function videoStallRecoveryExhausted(video) {
+  const st = video && videoStallStates.get(video);
+  return Boolean(st && st.exhausted);
+}
+
+/** 用户显式点「播放」后的新一次机会：保留元素状态机，只重置本轮恢复额度与观察窗。 */
+function resetVideoStallRecovery(video) {
+  const st = videoStallStates.get(video);
+  if (!st) return false;
+  st.attempts = 0;
+  st.nextRetryAt = 0;
+  st.exhausted = false;
+  st.healthySince = 0;
+  resetVideoStallObservation(video);
+  return true;
 }
 
 function videoStallSnapshot(video) {
@@ -217,14 +236,19 @@ function videoHasBufferedAhead(video) {
   } catch { return false; }
 }
 
-/** 只有「应该播放、已有前瞻缓冲、且前台可见」才是停滞候选；暂停/缓冲/切换中都不算。 */
+/** networkState === NETWORK_IDLE 时浏览器已停止取数：贴缓冲末端也交给看门狗；LOADING 的正常欠载仍跳过。 */
+function videoStallIdleAtBufferEdge(video) {
+  try { return Number(video.networkState) === 1; } catch { return false; }
+}
+
+/** 只有「应该播放、前台可见、有前瞻缓冲或已 IDLE 停取数」才是停滞候选；暂停/加载缓冲/切换中都不算。 */
 function videoStallEligible(video) {
   if (!video || video.isConnected === false) return false;
   if (!videoStallInActiveLayer(video)) return false;
   if (typeof document !== "undefined" && document.hidden === true) return false;
   if (video.paused !== false || video.ended === true || video.error || video.seeking === true) return false;
   if (!(Number(video.readyState) >= 2)) return false;
-  if (!videoHasBufferedAhead(video)) return false;
+  if (!videoHasBufferedAhead(video) && !videoStallIdleAtBufferEdge(video)) return false;
   try {
     if (typeof isEffectivelyPlaying === "function" && !isEffectivelyPlaying()) return false;
   } catch { return false; }
@@ -290,6 +314,7 @@ function videoStallRecover(video, st, now, snap) {
       st.exhausted = true;
       videoStallLog("still stalled after " + VIDEO_STALL_MAX_ATTEMPTS + " load attempts; auto recovery stopped (ct="
         + snap.time.toFixed(3) + " rs=" + Number(video.readyState || 0) + ")", "warn");
+      try { if (typeof syncVideoState === "function") syncVideoState(video); } catch { /* ignore */ }
     }
     return;
   }
@@ -330,9 +355,15 @@ function videoStallTick(video, st) {
     st.lastFrames = snap.frames;
     st.lastProgressAt = now;
   } else {
-    const moved = snap.time !== st.lastTime
-      || (snap.frames >= 0 && st.lastFrames >= 0 && snap.frames !== st.lastFrames);
+    // 帧数增长最可靠；质量统计不可用时，只有超过阈值的时间推进才算，挡住 currentTime 微抖。
+    const framesMoved = snap.frames >= 0 && st.lastFrames >= 0 && snap.frames !== st.lastFrames;
+    const timeMoved = Math.abs(snap.time - st.lastTime) >= VIDEO_STALL_MIN_TIME_ADVANCE_S;
+    const moved = framesMoved || timeMoved;
     if (moved) {
+      if (st.exhausted) {
+        st.exhausted = false;
+        try { if (typeof syncVideoState === "function") syncVideoState(video); } catch { /* ignore */ }
+      }
       st.lastTime = snap.time;
       st.lastFrames = snap.frames;
       st.lastProgressAt = now;
