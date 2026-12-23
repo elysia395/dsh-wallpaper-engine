@@ -40,7 +40,10 @@ function onTogglePlay() {
   if (selection.playing && (wokeIdle || wakeGesture || (playbackIsVideoLike(selection) && !selection.videoPlaying))) {
     const layer = document.getElementById(LAYER_ID);
     const v = layer && layer.querySelector("video");
-    if (v && v.dataset) delete v.dataset.wePlayRefused; // 清掉拒绝标记才能重试
+    if (v) {
+      if (v.dataset) delete v.dataset.wePlayRefused; // 清掉拒绝标记才能重试
+      if (typeof resetVideoStallRecovery === "function") resetVideoStallRecovery(v); // 耗尽后重新获得一轮自动恢复额度
+    }
     setTransient("videoError", "");
     emit(); // syncLayers → applyVideoPlayback 会重新 play()
     return;

@@ -1398,11 +1398,13 @@ function playRefusalBlocks(video) {
 // 把元素真实状态写进 store（仅在变化时 emit —— play/pause/error 监听器会在
 // 每次浏览器驱动的状态切换时被调用，不能每次都触发整树重渲染）。
 function syncVideoState(video) {
-  const playing = Boolean(video) && !video.paused && !video.ended && !video.error;
+  const stallExhausted = typeof videoStallRecoveryExhausted === "function" && videoStallRecoveryExhausted(video);
+  const playing = Boolean(video) && !video.paused && !video.ended && !video.error && !stallExhausted;
   // 拒绝原因只在「确实没在播」时报：转码替换 src 打断 play() 会让标记留下，
   // 而随后 loadedmetadata 里补的 play() 成功时标记没人清 —— 不判 playing 的话
   // 面板会同时显示「播放中」和「浏览器拒绝了播放请求」。
   const reason = videoPlaybackError(video)
+    || (stallExhausted ? weT("视频长时间没有新画面，自动恢复已停止，请点击「播放」重试") : "")
     || (!playing && playRefusalBlocks(video) ? weT("浏览器拒绝了播放请求") : "");
   if (selection.videoPlaying === playing && selection.videoError === reason) return;
   setTransient("videoPlaying", playing);

@@ -88,6 +88,7 @@ const WE_I18N_EN_CORE = {
   "视频读取失败（文件可能已被移动或删除）": "Video could not be read (the file may have been moved or deleted)",
   "视频加载失败": "Video failed to load",
   "浏览器拒绝了播放请求": "The browser refused the play request",
+  "视频长时间没有新画面，自动恢复已停止，请点击「播放」重试": "The video has shown no new frames for a long time and automatic recovery has stopped. Click Play to try again.",
   "(同 key)": "(same key)",
   "壁纸库": "Library",
   "外观": "Appearance",
