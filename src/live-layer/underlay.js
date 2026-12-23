@@ -258,9 +258,12 @@ function setWallpaperActive(active) {
   if (active) body.setAttribute(ACTIVE_ATTR, "on");
   else body.removeAttribute(ACTIVE_ATTR);
   if (typeof syncWeConversationCutoffRuntime === "function") {
+    // #604：没有实际壁纸、只开液态玻璃时，页面玻璃总锚点 data-we-glass-page 也会把输入区
+    // 底色透明化；壁纸门与页面玻璃门共用同一套底部裁切，不再只认 actual active。
+    const glassPage = typeof body.hasAttribute === "function" && body.hasAttribute("data-we-glass-page");
     // 用户可手动关闭对话底部裁切（默认开，保持 #541 的行为）。关掉时传 false 让运行时
     // 走完整的 dispose/restore，而不是把裁切量算成 0 而留下观察者空转。
-    syncWeConversationCutoffRuntime(Boolean(active) && selection.chatBottomClip !== false);
+    syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip !== false);
   }
   if (document.documentElement?.dataset?.windowsTitlebar === undefined) return;
   const marker = "--we-caption-active";

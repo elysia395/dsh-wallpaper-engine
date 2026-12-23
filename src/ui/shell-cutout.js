@@ -20,11 +20,12 @@
  *      的统计行，把底部挖孔按它的顶沿收窄（`--we-stage-bottom-dock`），让该行落进底部
  *      连续玻璃外框。**不写死构建哈希类名**（同 `findWeStageFrameElement` 的不变量）；
  *   7) 对话区底部截断（`syncWeConversationCutoffRuntime`）：壁纸开启透底（`data-we-wallpaper`）
- *      导致宿主 `[data-composer-seat]` 渐变失效时，优先以输入卡 `[data-composer-card]`
- *      顶沿（缺失时回退 `[data-composer-seat]` 顶沿）为裁切起止点，避免输入区上方透明
- *      留白区误切最后一行文字；并在卡顶沿下方以元素级渐进 `mask-image` 淡出 + 隐去
- *      落入卡内/卡下的消息块（不把 `mask-image` 或 `clip-path` 挂在整条消息流祖先上，
- *      从而不建全局 Backdrop Root，完整保留上方气泡与代码块的 `backdrop-filter` 模糊）。
+ *      或只开液态玻璃时页面玻璃透底（`data-we-glass-page`）导致宿主 `[data-composer-seat]`
+ *      渐变失效时，优先以输入卡 `[data-composer-card]` 顶沿（缺失时回退
+ *      `[data-composer-seat]` 顶沿）为裁切起止点，避免输入区上方透明留白区误切最后一行
+ *      文字；并在卡顶沿下方以元素级渐进 `mask-image` 淡出 + 隐去落入卡内/卡下的消息块
+ *      （不把 `mask-image` 或 `clip-path` 挂在整条消息流祖先上，从而不建全局 Backdrop Root，
+ *      完整保留上方气泡与代码块的 `backdrop-filter` 模糊）。
  *
  * 契约：浏览器安全（无 import / require / Node API），顶层无宿主读取副作用。
  */
@@ -855,11 +856,12 @@ function disposeWeShellCutoutRuntime() {
   weShellCutoutHandle = null;
 }
 
-// ── 对话区底部截断（壁纸透底时把消息流底沿裁切点贴齐输入卡顶沿并渐进淡出）─────────
+// ── 对话区底部截断（壁纸或页面玻璃透底时把消息流底沿裁切点贴齐输入卡顶沿并渐进淡出）─
 // 背景：宿主把 [data-composer-seat]（透明顶距 + [data-composer-card] + 底栏状态行）作为
 // position:sticky; bottom:0 放在 [data-conversation-scroll] 内部，并用「透明 →
-// --dsw-alias-bg-base」渐变遮盖滚到输入框背后的历史消息；壁纸开启后 --dsw-alias-bg-base
-// 置为 transparent（且座位禁止铺灰条底板），消息流会一路渲染到输入卡背后并压住底栏状态条。
+// --dsw-alias-bg-base」渐变遮盖滚到输入框背后的历史消息；壁纸开启或只开液态玻璃（页面玻璃
+// 总锚点 data-we-glass-page 生效）后 --dsw-alias-bg-base 置为 transparent（且座位禁止铺灰条
+// 底板），消息流会一路渲染到输入卡背后并压住底栏状态条。
 // 此前用 [data-composer-seat] 顶沿作硬 clip-path 存在两处问题（#560）：
 //   1) 座位顶部在 [data-composer-card] 上方留有 ~16–32px 透明缓冲带，按座位顶沿裁切会在
 //      输入框上方悬空硬切，导致最后一行文字在输入卡之上被截断或凭空消失；
@@ -871,7 +873,7 @@ function disposeWeShellCutoutRuntime() {
 //   · 渐进隐藏：在卡顶沿起算 WE_CONVERSATION_CUTOFF_FADE_PX（默认 32px，按卡高收窄）内，
 //     只递归下行穿过透明布局壳，对实际跨越渐隐带/落入其下的叶块或气泡面施加元素级
 //     mask-image 线性渐隐与全遮；上方其余气泡/代码块完全不带 mask，backdrop-filter 零损失，
-//     且滚到底、hero/settling 空态、关壁纸与卸载时按浏览器规范化读回值无痕还原。
+//     且滚到底、hero/settling 空态、透明化门撤除与卸载时按浏览器规范化读回值无痕还原。
 const WE_CONVERSATION_CUTOFF_FADE_PX = 32;
 const WE_CONVERSATION_CUTOFF_FULLY_HIDDEN_MASK =
   "linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 100%)";
@@ -895,6 +897,44 @@ const WE_CONVERSATION_CUTOFF_ATOMIC_ATTRS = [
 ];
 
 let weConversationCutoffHandle = null;
+// #604：页面透明化不只来自实际壁纸——只开液态玻璃（data-we-glass-page）时宿主同样把输入区
+// 底色透明化。页面玻璃总锚点由独立子包按主题切换 / 让路 / 行开关动态挂摘，主包的
+// setWallpaperActive 看不到这些变化；这里在 fiber 存活期守 body 的单个属性（不扫子树），
+// 让底部裁切运行时跟着「壁纸 OR 页面玻璃」这个统一的透明化门启停。
+let weConversationCutoffGlassWatch = null;
+
+function weConversationCutoffSurfaceActive(doc) {
+  const b = doc && doc.body;
+  if (!b || typeof b.hasAttribute !== "function") return false;
+  return b.hasAttribute("data-we-wallpaper") || b.hasAttribute("data-we-glass-page");
+}
+
+function syncWeConversationCutoffForSurface() {
+  const active = weConversationCutoffSurfaceActive(typeof document !== "undefined" ? document : null);
+  const clipOn = typeof selection !== "undefined" && selection && selection.chatBottomClip !== false;
+  syncWeConversationCutoffRuntime(Boolean(active && clipOn));
+}
+
+function armWeConversationCutoffSurfaceWatch() {
+  if (weConversationCutoffGlassWatch) return;
+  if (typeof document === "undefined" || !document.body) return;
+  if (typeof MutationObserver !== "function") return;
+  const watch = new MutationObserver(() => {
+    syncWeConversationCutoffForSurface();
+  });
+  try {
+    watch.observe(document.body, { attributes: true, attributeFilter: ["data-we-glass-page"] });
+    weConversationCutoffGlassWatch = watch;
+  } catch {
+    try { watch.disconnect(); } catch { /* ignore */ }
+  }
+}
+
+function disarmWeConversationCutoffSurfaceWatch() {
+  if (!weConversationCutoffGlassWatch) return;
+  try { weConversationCutoffGlassWatch.disconnect(); } catch { /* ignore */ }
+  weConversationCutoffGlassWatch = null;
+}
 
 function weReadInlineProp(el, prop) {
   try {
@@ -1403,7 +1443,7 @@ function installWeConversationCutoff(doc) {
     if (disposed) return;
     pruneObserved();
     pruneSubtreeObservers();
-    if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+    if (!weConversationCutoffSurfaceActive(targetDoc)) {
       restoreAll();
       drainSubtreeObservations();
       return;
@@ -1434,7 +1474,7 @@ function installWeConversationCutoff(doc) {
     const t = ev && ev.target;
     if (!t || t.nodeType !== 1) return;
     if (typeof t.hasAttribute === "function" && t.hasAttribute("data-conversation-scroll")) {
-      if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+      if (!weConversationCutoffSurfaceActive(targetDoc)) {
         restoreAll();
         return;
       }
@@ -1449,7 +1489,7 @@ function installWeConversationCutoff(doc) {
         (typeof t.hasAttribute === "function" && t.hasAttribute("data-conversation-composer-overlay"))
         || (typeof t.querySelector === "function" && t.querySelector("[data-chat-flow], [data-conversation-composer-overlay]"))
       )) {
-        if (typeof body.getAttribute === "function" && body.getAttribute("data-we-wallpaper") === null) {
+        if (!weConversationCutoffSurfaceActive(targetDoc)) {
           restoreAll();
           return;
         }
@@ -1483,7 +1523,7 @@ function installWeConversationCutoff(doc) {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-content-phase", "data-we-wallpaper"],
+        attributeFilter: ["data-content-phase", "data-we-wallpaper", "data-we-glass-page"],
       });
     } catch { /* ignore */ }
   }
