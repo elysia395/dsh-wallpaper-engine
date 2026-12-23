@@ -39,7 +39,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -273,7 +273,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -507,7 +507,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -757,7 +757,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -1007,7 +1007,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -1261,7 +1261,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -1495,7 +1495,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -1790,7 +1790,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -2024,7 +2024,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -2364,7 +2364,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -2598,7 +2598,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -2837,7 +2837,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -3071,7 +3071,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -3324,7 +3324,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -3558,7 +3558,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -3811,7 +3811,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -4045,7 +4045,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -4285,7 +4285,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -4519,7 +4519,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -4764,7 +4764,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -4998,7 +4998,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -5240,7 +5240,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -5474,7 +5474,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -5723,7 +5723,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -5957,7 +5957,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -6263,7 +6263,7 @@
         },
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -6526,7 +6526,7 @@
         },
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -6768,7 +6768,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -7002,7 +7002,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -7240,7 +7240,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -7474,7 +7474,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -7713,7 +7713,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [
@@ -7947,7 +7947,7 @@
         "userProps": {},
         "pauseOnHidden": true,
         "pauseOnBlur": false,
-        "pauseOnBattery": false,
+        "pauseOnBattery": "off",
         "flip": false,
         "objectFit": "cover",
         "contentRatingFilter": [

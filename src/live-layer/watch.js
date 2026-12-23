@@ -81,6 +81,9 @@ function liveTickLogStep(state, now, key) {
 // 这是「下一次」的护栏，救不了已经发生的那一次冻结 —— 别把它说成根治。
 // 逃生舱：`?we-live-guard=0`（与 we-ext-swap 同风格，只解析一次）。
 const LIVE_GUARD_FPS = 15;
+// 电池省电降档（#517）的实时渲染帧率上限：用 30 不用 15 —— #517 实测分层 puppet 重场景在 15fps
+// 单帧预算内画不完、逐帧积压导致 GPU 100% / 功耗反升，30 才是稳定省电档。
+const BATTERY_SAVER_MAX_FPS = 30;
 const LIVE_GUARD_HOLD_MS = 30000;
 const LIVE_GUARD_TICK_MS = 1500;      // 1s 心跳迟到 0.5s 以上 ⇒ 主线程被占
 const LIVE_GUARD_LONG_TASK_MS = 1200; // PerformanceObserver longtask 门槛
@@ -98,7 +101,8 @@ let liveGuardMutedSuppressed = 0;
 let liveGuardLastStallAt = 0;        // 最近一条 stall 行的时间戳（longtask / LoAF 去重）
 let liveGuardLoafLast = null;        // { at, detail } —— 供随后的 longtask 行拼尾巴
 let liveGuardUntil = 0;
-let liveGuardApplied = 0;             // 0 = 本帧还没下发过；否则最近下发的 fps
+let liveGuardApplied = 0;             // 当前渲染文档最近下发的目标 fps（0 = 尚未下发）；liveGuard 与电池省电共用的唯一账本
+let liveFpsLimiterKind = "";          // 最近一次限帧来源（"" = 未限帧 / "guard" = UI 停顿降帧 / "saver" = 电池省电）
 let liveGuardObserver = null;
 let liveGuardLoafObserver = null;
 let liveGuardDisabled;                // undefined = 未解析
@@ -136,24 +140,72 @@ function liveGuardTargetFps() {
   return Math.min(LIVE_GUARD_FPS, configured);
 }
 
-// 把当前应有的帧率下发给渲染页；值不变则不发（渲染页 setFps 会重置帧计量器）。
+// 电池省电是否正在生效：只看 `pauseOnBattery === "saver"` 且当前未接电源（!charging）。
+// 故意不读 autoPauseEnabled：saver 只限帧不暂停，不受「自动暂停」总开关管辖。
+function batterySaverActive() {
+  return Boolean(typeof selection !== "undefined" && selection
+    && selection.pauseOnBattery === "saver"
+    && typeof weBattery !== "undefined" && weBattery && !weBattery.charging);
+}
+
+function resetLiveFpsLedger() {
+  liveGuardApplied = 0;
+  liveFpsLimiterKind = "";
+}
+
+// 纯决策（零外部自由变量，便于行为级单测）：给定用户基准帧率、电池省电上限（0 = 不限）与
+// liveGuard 停顿上限（0 = 不限），返回渲染页最终应有的帧率。两路限帧同时命中取更小值 ⇒
+// 任一路恢复（如电池降帧中发生 UI 停顿后安静期满，或停顿降帧期间接回电源）都不会顶掉另一路仍生效的限帧。
+function resolveLiveSceneFps(baseFps, saverCap, guardFps) {
+  const base = Number(baseFps) || 30;
+  let want = base;
+  if (Number.isFinite(saverCap) && saverCap > 0) want = Math.min(want, saverCap);
+  if (Number.isFinite(guardFps) && guardFps > 0) want = Math.min(want, guardFps);
+  return want;
+}
+
+// 渲染页 setSceneFps 的**唯一写入点**（applyLiveControls 在每次 emit / syncLayers 与 1s 心跳时调用它，
+// liveGuard 的开窗 / 到期 / 停看护路径也调它）：共用 liveGuardApplied 去重账本 ⇒ 稳态零重复写，
+// 两路限帧互不覆盖。全程只走 __wp.setSceneFps 热下发（引擎 FrameGate.setFps 保留节拍相位、不重置计量器），
+// 不改 selection.sceneLiveFps ⇒ layerWantKey 不变 ⇒ 绝不重建 iframe；
+// 也不碰 setRenderDpr（webwallgl 的 setRenderDpr 内部 remountCurrent 会重挂场景）。
 function applyLiveGuardFps(frame, until, now) {
   if (!frame) return;
-  // 玻璃中途关掉 / 壁纸被暂停：这笔账不存在了，立刻回用户档位，不等窗口到期。
   const degraded = until > now && liveGuardGlassOn() && isEffectivelyPlaying();
-  // 从未降过帧就不必为「恢复」写一次（每次重建都白调一次 setFps 会重置渲染页计量器）。
-  if (!degraded && !liveGuardApplied) return;
-  const want = degraded ? liveGuardTargetFps() : (Number(selection.sceneLiveFps) || 30);
+  const saverOn = batterySaverActive();
+  const limiterKind = degraded ? "guard" : (saverOn ? "saver" : "");
+  const want = resolveLiveSceneFps(
+    selection.sceneLiveFps,
+    saverOn ? BATTERY_SAVER_MAX_FPS : 0,
+    degraded ? liveGuardTargetFps() : 0,
+  );
   if (!want || want === liveGuardApplied) return;
   let wp;
   try { wp = frame.contentWindow && frame.contentWindow.__wp; } catch { return; }
   if (!wp || typeof wp.setSceneFps !== "function") return;
+  // 新渲染文档的 URL 已带用户基准帧率档：未处于任何限帧时不必白调一次 setSceneFps，只对齐账本。
+  if (!liveGuardApplied && !limiterKind) {
+    liveGuardApplied = want;
+    liveFpsLimiterKind = "";
+    return;
+  }
+  const prevKind = liveFpsLimiterKind;
   try {
     wp.setSceneFps(want);
     liveGuardApplied = want;
-    reportClientDiag("live-guard", degraded
-      ? "fps=" + want + " hold=" + Math.ceil((until - now) / 1000) + "s reason=ui-stall"
-      : "fps=" + want + " restore");
+    liveFpsLimiterKind = limiterKind;
+    // 电池省电诊断用独立事件名 battery-saver：lib/diag-trace.js 只对 event==='live-guard' 且 detail 含
+    // stall= 的行做现场切片，保持 live-guard 取证流纯净（混进电池恢复行不会触发切片，但会干扰计数口径）。
+    if (limiterKind === "guard") {
+      reportClientDiag("live-guard",
+        "fps=" + want + " hold=" + Math.ceil((until - now) / 1000) + "s reason=ui-stall");
+    } else if (limiterKind === "saver") {
+      reportClientDiag("battery-saver", "fps=" + want + " reason=battery-power");
+    } else if (prevKind === "saver") {
+      reportClientDiag("battery-saver", "fps=" + want + " restore");
+    } else {
+      reportClientDiag("live-guard", "fps=" + want + " restore");
+    }
   } catch { /* 渲染页内部异常：下一拍再试 */ }
 }
 
@@ -330,6 +382,7 @@ function disarmLiveGuard() {
   liveGuardLoafLast = null;
   liveGuardUntil = 0;
   liveGuardApplied = 0;
+  liveFpsLimiterKind = "";
 }
 
 // 宿主窗口模式（页面 URL 的 dsh-desktop-mode 参数；兼容模式为缺省值）。
@@ -654,7 +707,7 @@ function stopLiveWatch() {
   try { if (liveWatch.onVisible) document.removeEventListener("visibilitychange", liveWatch.onVisible); } catch { /* ignore */ }
   stopUiFpsProbe();
   // 被领养的帧可能带着上一轮的降帧值继续播（stop 只停心跳、iframe 保活）：
-  // 先按用户档位写回，再清状态；teardown 路径上写一次也无害。
+  // 先退出 UI 停顿降帧写回非 guard 目标（电池省电仍生效则保持省电上限），再清状态；teardown 路径上写一次也无害。
   applyLiveGuardFps(liveWatch.frame, 0, Date.now());
   disarmLiveGuard();
   stopMediaSync(liveWatch.frame);

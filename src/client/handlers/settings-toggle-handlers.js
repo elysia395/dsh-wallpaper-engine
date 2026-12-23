@@ -269,7 +269,14 @@ function onFlip(e) { setSetting("flip", e.target.checked); emit(); }
 function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(); }
 function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emit(); }
 function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
-function onPauseOnBattery(e) { setSetting("pauseOnBattery", e.target.checked); emit(); }
+// 电池供电策略三态（#517）：off 不处理 / pause 电池时暂停 / saver 电池时省电限帧。
+// 控件是 <select>（React 合成 onChange 取 e.target.value）；值域与 schema 的 batteryPolicy 一致，未知值回落 off。
+function onPauseOnBattery(e) {
+  const raw = e && typeof e === "object" && e.target ? e.target.value : e;
+  setSetting("pauseOnBattery", raw === "pause" || raw === "saver" ? raw : "off");
+  syncLayers();
+  emit();
+}
 // 自动暂停总开关与各触发源开关：写入即 emit → syncLayers / applyEffects
 // 重算有效播放态（视频 / live 渲染页 / 外置场景 BGM 都跟随同一判据）。
 function onAutoPauseEnabled(e) { setSetting("autoPauseEnabled", e.target.checked === true); emit(); }

@@ -278,10 +278,12 @@ function liveAntiAliasing(selLike) {
   const raw = selLike && selLike.sceneAntiAliasing;
   return SCENE_ANTIALIASING_VALUES.includes(raw) ? raw : "off";
 }
-// 向 live iframe 的 __wp 控制面收敛播放态/音量/fit。每次 emit 驱动的
+// 向 live iframe 的 __wp 控制面收敛播放态/音量/fit/限帧目标。每次 emit 驱动的
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
 // 渲染页的 resume() 会重置帧计量器（resetFrameMeter），若每秒无条件 resume，
 // 紧随其后的心跳读数永远是 fps=0 → 首帧判定永不通过 → 15s 误降级（实测：首帧就绪前那次 in-flight 探针会打断心跳，读数恒为 0）。setVolume/setFit 同理省掉每秒无谓的跨文档调用。
+// 帧率不在本函数里另开第二条 setSceneFps 通道：统一委托 applyLiveGuardFps（共用 liveGuardApplied 账本），
+// 让电池省电（batterySaverActive）与 UI 停顿降帧（liveGuard）在同一目标值上取 min 后单点下发。
 const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null };
 function applyLiveControls(frame) {
   if (!frame) return;
@@ -289,7 +291,7 @@ function applyLiveControls(frame) {
   try { wp = frame.contentWindow && frame.contentWindow.__wp; } catch { return; }
   if (!wp) return; // 渲染页未就绪：心跳 tick 每秒重试
   // 新 iframe，或同一 iframe 换了新文档（__wp 是新对象）→ 强制全量同步一次。
-  // 只比 frame 元素会漏掉 about:blank 挂起后重载：新文档拿不回创建后改过的音量/fit/AA。
+  // 只比 frame 元素会漏掉 about:blank 挂起后重载：新文档拿不回创建后改过的音量/fit/AA/限帧。
   if (liveApplied.frame !== frame || liveApplied.wp !== wp) {
     liveApplied.frame = frame;
     liveApplied.wp = wp;
@@ -297,6 +299,7 @@ function applyLiveControls(frame) {
     liveApplied.volume = null;
     liveApplied.fit = null;
     liveApplied.antiAliasing = null;
+    try { resetLiveFpsLedger(); } catch { /* 隔离台架未装限帧账本时忽略 */ }
   }
   try {
     // 软渲染兜底：探测到软后端且用户没关开关时，把播放意图钉在暂停，
@@ -331,6 +334,8 @@ function applyLiveControls(frame) {
       liveApplied.antiAliasing = wantAntiAliasing;
     }
   } catch { /* 渲染页内部异常：下一 tick 重试 */ }
+  // 电池省电 / liveGuard 的目标帧率收敛（内部按 liveGuardApplied 去重，稳态不跨文档调用）。
+  try { applyLiveGuardFps(frame, typeof liveGuardUntil === "number" ? liveGuardUntil : 0, Date.now()); } catch { /* 下一 tick 重试 */ }
 }
 
 // 本文件是组装点：诊断 / 心跳 / 指针 / 内容闸门 / 兜底色五个域由构建期按 INLINE_MODULES
