@@ -87,10 +87,10 @@
 | `verify-media-bridge.mjs` | `packages/media-bridge/lib/backend.js` `packages/media-bridge/lib/provision.js` `packages/media-bridge/lib/supervisor-protocol.js` `packages/media-bridge/lib/supervisor.js` |  |
 | `verify-media-probe.mjs` | `lib/media/mp4-probe.js` |  |
 | `verify-media-size.mjs` | `lib/media/media-size.js` |  |
-| `verify-module-layout.mjs` | `lib/index.js` `lib/settings-schema.js` `src/client.js` | ✅ |
+| `verify-module-layout.mjs` | `lib/index.js` `lib/occlusion/rects.js` `lib/settings-schema.js` `src/client.js` | ✅ |
 | `verify-mp4-vfs.mjs` | `lib/faststart.js` `lib/host-boot.js` `lib/kernel/host-session.js` `lib/mp4-vfs.js` |  |
 | `verify-notice-routing.mjs` | `lib/index.js` `src/client.js` |  |
-| `verify-occlusion-client.mjs` | `src/core/api-client.js` `src/live-layer.js` `src/live-layer/diag.js` `src/live-layer/gate.js` `src/live-layer/pointer.js` `src/live-layer/probe.js` `src/live-layer/underlay.js` `src/live-layer/watch.js` `src/wallpaper/occlusion.js` | ✅ |
+| `verify-occlusion-client.mjs` | `lib/occlusion/rects.js` `src/core/api-client.js` `src/live-layer.js` `src/live-layer/diag.js` `src/live-layer/gate.js` `src/live-layer/pointer.js` `src/live-layer/probe.js` `src/live-layer/underlay.js` `src/live-layer/watch.js` `src/wallpaper/occlusion.js` | ✅ |
 | `verify-occlusion-debounce.mjs` | `src/client.js` `src/client/audio-playback.js` `src/client/confirm-rows.js` `src/client/handlers/assistant-bubble-handlers.js` `src/client/handlers/avatar-ext-handlers.js` `src/client/handlers/color-handlers.js` `src/client/handlers/dir-settings.js` `src/client/handlers/glass-preset-handlers.js` `src/client/handlers/image-assets.js` `src/client/handlers/library-handlers.js` `src/client/handlers/library-tab-handlers.js` `src/client/handlers/media-prep-handlers.js` `src/client/handlers/playback-handlers.js` `src/client/handlers/props-panel.js` `src/client/handlers/reset-and-accent-handlers.js` `src/client/handlers/rotation-crud.js` `src/client/handlers/selection-filters.js` `src/client/handlers/settings-toggle-handlers.js` `src/client/handlers/star-count.js` `src/client/handlers/transition-handlers.js` `src/client/handlers/upload-handlers.js` `src/client/handlers/url-source.js` `src/client/handlers/workshop-handlers.js` `src/client/media-frame.js` `src/client/picker-component.js` `src/client/picker-tabs.js` `src/client/plugin-apply.js` `src/client/rope-dock.js` `src/client/rotation.js` `src/client/skin-interop.js` `src/client/ui-primitives.js` `src/client/update-notice.js` |  |
 | `verify-occlusion-hub.mjs` | `lib/index.js` `lib/json-response.js` `lib/occlusion/rects.js` `lib/occlusion/x11.js` `packages/media-bridge/lib/occlusion/index.js` `packages/media-bridge/lib/routes/occlusion.js` |  |
 | `verify-package-files.mjs` | `lib/http-body.js` `lib/index.js` `lib/pkg-read.js` `src/client.js` | ✅ |
@@ -198,7 +198,7 @@
 | `lib/media/video-preview.js` | 3 | `verify-cache-dir` `verify-cache-prune` `verify-video-preview` |
 | `lib/mp4-vfs.js` | 2 | `verify-mp4-vfs` `verify-scene-live` |
 | `lib/notice.js` | 1 | `verify-logging` |
-| `lib/occlusion/rects.js` | 1 | `verify-occlusion-hub` |
+| `lib/occlusion/rects.js` | 3 | `verify-module-layout` `verify-occlusion-client` `verify-occlusion-hub` |
 | `lib/occlusion/x11.js` | 1 | `verify-occlusion-hub` |
 | `lib/perf-metrics.js` | 1 | `verify-perf-metrics` |
 | `lib/pkg-read.js` | 4 | `verify-package-files` `verify-package-publish` `verify-scene-probe` `verify-scene` |

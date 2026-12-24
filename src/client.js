@@ -1406,12 +1406,13 @@ function softRenderAutoPausedFor(selLike) {
 /**
  * 当前被哪个「自动暂停」触发源挡住（可读文案；空串 = 没有自动暂停）。
  * 只有总开关开启时才检查各子开关：总开关关闭 ⇒ 全部返回空串。
- * 顺序：Linux 遮挡渲染页 pause 档（客户端镜像）→ occlusionReason() → 软渲染暂停。
+ * 顺序：场景遮挡的 pause 档（客户端镜像）→ occlusionReason() → 软渲染暂停。
  */
 function autoPauseReason() {
   if (!autoPauseEnabled()) return "";
-  if (selection.pauseOnCovered !== false && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
-    return weT("窗口被完全遮挡(pauseOnOcclusion)");
+  if ((selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+    && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
+    return weT("场景几乎完全被遮挡");
   }
   const occ = occlusionReason();
   if (occ) return occ;
@@ -1463,7 +1464,7 @@ const INVENTORY_POLL_MS = 30 * 1000;
 // {fps:0, running:false}（渲染器实现：paused → running:false）。
 function livePauseReason() {
   if (selection.playing) {
-    // 遮挡暂停（X11 矩形遮挡 ⇒ 渲染器 pause 档）也是"故意不出帧"：必须让看护
+    // 遮挡暂停（页面面板或桌面窗口触发渲染器 pause 档）也是“故意不出帧”：必须让看护
     //（首帧预算 / stall 计数 / 载荷延迟）与 UI 归因都看见它，否则全遮挡下轮播
     // 换页会把故意暂停误判成传输停滞并自动回退（实测事故）。
     return autoPauseReason();
@@ -1495,7 +1496,8 @@ function isEffectivelyPlaying() {
   // 改由 live-layer/watch.js 的 liveWatchdogHeld() 与 videoStallEligible 显式承担
   //（隐藏不能把壁纸误记成故障/首帧超时）。
   return selection.playing && !occlusionActive()
-    && !(autoPauseEnabled() && selection.pauseOnCovered !== false && occlusionRendererPaused());
+    && !(autoPauseEnabled() && (selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+      && occlusionRendererPaused());
 }
 
 // ── 真实播放态回写────────────────────────────────────────────────────

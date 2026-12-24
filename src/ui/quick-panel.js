@@ -681,6 +681,7 @@
           onPauseOnIdle: typeof onPauseOnIdle === "function" ? onPauseOnIdle : undefined,
           onPauseOnSettings: typeof onPauseOnSettings === "function" ? onPauseOnSettings : undefined,
           onPauseOnCovered: typeof onPauseOnCovered === "function" ? onPauseOnCovered : undefined,
+          onPageOcclusionEnabled: typeof onPageOcclusionEnabled === "function" ? onPageOcclusionEnabled : undefined,
           onLiveGlassBlurYield: typeof onLiveGlassBlurYield === "function" ? onLiveGlassBlurYield : undefined,
           onLiveShellBlurYield: typeof onLiveShellBlurYield === "function" ? onLiveShellBlurYield : undefined,
           onPauseOnBattery: typeof onPauseOnBattery === "function" ? onPauseOnBattery : undefined,

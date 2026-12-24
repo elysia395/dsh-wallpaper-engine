@@ -240,6 +240,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -473,6 +474,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -724,6 +726,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -976,6 +979,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -1228,6 +1232,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -1472,6 +1477,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -1705,6 +1711,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -2005,6 +2012,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -2238,6 +2246,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -2583,6 +2592,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -2816,6 +2826,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -3060,6 +3071,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -3293,6 +3305,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -3551,6 +3564,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -3784,6 +3798,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -4042,6 +4057,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -4275,6 +4291,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -4520,6 +4537,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -4753,6 +4771,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -5003,6 +5022,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -5236,6 +5256,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -5483,6 +5504,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -5716,6 +5738,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -5970,6 +5993,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -6203,6 +6227,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -6522,6 +6547,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -6780,6 +6806,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -7023,6 +7050,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -7256,6 +7284,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -7499,6 +7528,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -7732,6 +7762,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
@@ -7976,6 +8007,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       },
@@ -8209,6 +8241,7 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
+        "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
         "avatarModelImages": {}
       }
