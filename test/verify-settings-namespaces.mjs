@@ -1069,6 +1069,71 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
     'off=' + explicitOff.sidebarUiEnabled + ' on=' + explicitOn.sidebarUiEnabled);
 }
 
+// ═══ ⑫ #622：sceneScriptTrust 的保存上限不能静默截断 ════════════════════════
+// 该映射缺键会按兼容优先回落 trusted；旧的 512 条上限让第 513 条的显式 off/isolated
+// 在保存成功后凭空消失（= 自动升级成完全信任）。这里打真路由，覆盖 511/512/513 的
+// 保存 + 读回 + 模拟重启再消毒；并覆盖修改、删旧增新、数字 ID 枚举顺序与插入顺序不一致。
+{
+  // 必须落在数组索引范围内（< 2^32）：这样的数字键 Object.keys 才会按数值升序重排；
+  // 10 位工坊 ID 超出 2^32，保持插入顺序，测不到“枚举末尾被丢”。
+  const idOf = (i) => String(2000000000 + i);
+  const buildTrustMap = (n) => {
+    const out = {};
+    // 反序插入：Object.keys 对数字 ID 会按数值升序枚举（与插入顺序不同）→
+    // 数值最大的那张恰好排在枚举末尾，正是旧 512 上限会丢掉的“测试壁纸”。
+    for (let i = n - 1; i >= 0; i--) out[idOf(i)] = i % 2 === 0 ? 'off' : 'isolated';
+    return out;
+  };
+  const probe = buildTrustMap(3);
+  check('⑫ 夹具自检：数字 ID 的枚举顺序与插入顺序不同（否则测不到“枚举末尾被丢”）',
+    Object.keys(probe).join(',') === [idOf(0), idOf(1), idOf(2)].join(',')
+      && Object.keys(probe)[2] === idOf(2));
+
+  // 每次从干净默认开始，避免前文遗留状态影响条数断言。
+  writeCfg(schema.sanitizeFromSchema({}, 'host'));
+  const results = [];
+  for (const n of [511, 512, 513]) {
+    const map = buildTrustMap(n);
+    const res = await put(`${SETTINGS_URL}/core`, { sceneScriptTrust: map });
+    const full = await get(SETTINGS_URL);
+    const got = full && full.settings ? full.settings.sceneScriptTrust : null;
+    const reloaded = schema.sanitizeFromSchema(readCfg().settings, 'host').sceneScriptTrust;
+    results.push({ n, res, got, reloaded, map });
+  }
+  for (const r of results) {
+    const lastId = idOf(r.n - 1);
+    check(`⑫ ${r.n} 条：PUT 成功 + GET 读回 + 重启路径再消毒都不截断，枚举末尾 ${lastId} 的显式档保留`,
+      r.res && r.res.ok === true && r.got && Object.keys(r.got).length === r.n
+        && Object.values(r.got).every((v) => v === 'off' || v === 'isolated')
+        && r.got[lastId] === r.map[lastId]
+        && r.reloaded && Object.keys(r.reloaded).length === r.n
+        && r.reloaded[lastId] === r.map[lastId],
+      `got=${r.got ? Object.keys(r.got).length : 'null'} reloaded=${r.reloaded ? Object.keys(r.reloaded).length : 'null'} last=${lastId}→${r.got && r.got[lastId]}`);
+  }
+  // 修改已有记录：把枚举最早的一条从 off/isolated 翻成另一档；513 条全部还在。
+  {
+    const map = buildTrustMap(513);
+    map[idOf(0)] = map[idOf(0)] === 'off' ? 'isolated' : 'off';
+    const res = await put(`${SETTINGS_URL}/core`, { sceneScriptTrust: map });
+    const read = (await get(SETTINGS_URL)).settings.sceneScriptTrust;
+    check('⑫ 修改已有记录（513 条）：改值生效，条数不变，其它记录未被重排截断',
+      res.ok === true && Object.keys(read).length === 513 && read[idOf(0)] === map[idOf(0)]
+        && read[idOf(512)] === map[idOf(512)]);
+  }
+  // 删除后再新增：删一条再加一条（仍是 513），并新增一条数值最大 / 枚举末尾的 off。
+  {
+    const map = buildTrustMap(513);
+    delete map[idOf(1)];
+    map[idOf(9999)] = 'off';
+    const res = await put(`${SETTINGS_URL}/core`, { sceneScriptTrust: map });
+    const read = (await get(SETTINGS_URL)).settings.sceneScriptTrust;
+    check('⑫ 删除后再新增（仍是 513 条）：删掉的缺席、新加的（数值最大 / 枚举末尾）off 完整保留',
+      res.ok === true && Object.keys(read).length === 513
+        && !(idOf(1) in read) && read[idOf(9999)] === 'off'
+        && read[idOf(0)] === 'off' && read[idOf(512)] === 'off');
+  }
+}
+
 if (typeof dispose === 'function') { try { dispose(); } catch { /* 清理失败不影响判定 */ } }
 console.log('');
 if (failed) { console.log(`SETTINGS NAMESPACE CHECKS FAILED — ${failed} failed`); process.exit(1); }

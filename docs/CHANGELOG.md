@@ -38,6 +38,12 @@
 - **接线与重置**：渲染页 URL 对场景**总是**追加 `scriptTrust=`（默认 trusted / 可选 isolated / off），渲染页按白名单解析并把 `scriptTrust` 显式传给 `createScene`（缺省 / 未知回落 `trusted`，与旧版一致）；该档进 `layerWantKey`（createScene 只在建场读一次，切换需重建该壁纸的渲染页），探测 / 预热的 selection 副本同带 `sceneScriptTrust`，避免领养后按引擎默认 off 跑。该键归 `core` 命名空间，列入 `PRESET_EXCLUDED_KEYS` 与 `RESET_TABS_EXCLUDED`（按壁纸选择，不是全局参数）。
 - **验证**：`verify-scene-live` 新增 #615 判据：缺省显式传 `trusted`、三档 / 未知值的行为与引擎 `ScriptTrustMode` 值域现算对账、每壁纸查找（缺键 = trusted）、URL / wantKey / 预热副本接线、逐条消毒（含显式 off）与默认空表、脚本诊断 → 面板提示；设置规范化 golden 重录 `host.sceneScriptTrust` / `client.sceneScriptTrust`（默认 `{}`），`panel-harness` 补「SceneScript 脚本」控件标签。升级须知、双语 CHANGELOG 与 UI 词表同步。
 
+#### 修复：SceneScript 信任映射超过 512 条时被静默截断（#622，2026-12-24）
+
+- **问题**：`readScriptTrustMap` 的 512 条独立上限会在保存成功（HTTP 200 / `ok: true`）后静默丢掉枚举末尾的记录；缺键按兼容优先回落 `trusted`，被丢掉的显式 `off` / `isolated` 就变成完全信任，界面与实际建场档位也会不一致。
+- **修复**：移除这条独立条数上限（逐条合法性 / 键长校验保留）。映射条数只受设置写入体的 64 KiB 硬上限约束；超限由 `PUT /settings*` 返回 `413 { error: 'settings payload too large' }`，不再 200 后截断。
+- **验证**：`verify-settings-namespaces` 新增 ⑫，走真实 `/settings/core` 路由覆盖 511 / 512 / 513 条的 PUT → GET 读回 → 重启路径再消毒（枚举末尾数字 ID 的显式档保留），以及修改已有记录、删旧增新、32 位数字 ID 枚举顺序与插入顺序不一致的场景。
+
 #### 修复：补齐创意工坊直连下载可观测性、诊断落盘与网络参数配置（Issue #595；PR #596 / #606 / #607，2026-12-20–22）
 
 - **P1 可观测性与诊断**：`lib/download-manager.js` 任务快照新增 `queuePos`、`stage`、`stageStartedAt`、`elapsedMs`、`downloadedBytes`、`speedBytesPerSec`、`stalled`、`retryCount`；「已下字节」按 DD stdout 的累计进度行（`{pct}%`，未压缩口径）换算为 workdir 文件总大小（一次性有界扫描，跳过 `.DepotDownloader`；DD 预分配后原地写入、目录体积不增长，故不做体积增量采样），`Depot … - Downloaded N bytes (M bytes uncompressed)` 收尾行取未压缩精确值，估算速率由相邻进度报告差分并在 3s 无新报告后归零，超过停滞阈值且不在 Guard 等待期时置位 `stalled`；新增 `meta()` 返回 `{ running, maxConcurrent, queued }`，`GET /workshop/downloads` 一并返回 `running` / `maxConcurrent`；`lib/routes/workshop.js` 与 `lib/index.js` 接入 `appendDiagLine`，落盘脱敏的 `/workshop/*` 请求耗时（高频轮询 10s 节流，正常 `/preview` 跳过）与任务状态/阶段迁移事件（不记录账号、密码或验证码）。
