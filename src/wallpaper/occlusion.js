@@ -32,7 +32,7 @@ var OCCLUSION_BACKOFF_AFTER = 3;     // 连续失败多少次后开始退避
 
 var occlusionTimer = 0;
 var occlusionFrame = null;
-var occlusionInflight = false;
+var occlusionInflight = null;
 var occlusionFailures = 0;
 var occlusionOnVis = null;           // visibilitychange 监听（启动时武装）
 
@@ -65,7 +65,7 @@ function stopOcclusionPolling() {
     occlusionOnVis = null;
   }
   occlusionFrame = null;
-  occlusionInflight = false;
+  occlusionInflight = null;
   // 遮挡暂停的镜像也要复位：上一张壁纸若处于全遮挡，换壁纸后新视频会按这个旧 true
   // 被判「被遮挡」而暂停，直到下一次遮挡轮询（最多约 1–2s，含看门狗）才纠正。
   occlusionRendererPause = false;
@@ -85,14 +85,15 @@ function occlusionTick() {
     const o = new URL(src).origin;
     if (o && o !== 'null') targetOrigin = o;
   } catch (e) { /* 畸形 src：保持 '*'，桥按 e.source 认亲 */ }
-  occlusionInflight = true;
-  Promise.resolve(tryOcclusionFetch())
+  const request = tryOcclusionFetch();
+  occlusionInflight = request;
+  request
     .catch(function () { return null; })
     .then(function (snap) {
-      occlusionInflight = false;
-      // 帧身份校验（而非仅判空）：跨 stop→start 的 in-flight 旧 tick 不得把旧快照
-      // 投进已被换掉的 iframe（陈旧数据会覆写共享的看护镜像 ≤1 拍）。
-      if (frame !== occlusionFrame) return;
+      // 即使新会话复用同一 iframe，旧请求也不能解锁新请求或覆盖新的暂停状态。
+      if (occlusionInflight !== request) return;
+      occlusionInflight = null;
+      if (frame !== occlusionFrame || !frame.isConnected || document.hidden || frame.src !== src) return;
       if (!snap || snap.ok !== 1) {
         // 网络失败退避：连挂 N 次放宽周期；成功即回常频。不投递 —— 渲染器的
         // 3s 陈旧线自会兜底，比乱发 clear 更诚实（旧遮挡还在就别假装没有）。

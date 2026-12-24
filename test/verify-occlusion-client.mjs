@@ -247,6 +247,8 @@ await checkAsync('B7b stop→换帧后旧 tick 不得投递（评审 C4：帧身
   await new Promise((r) => { setTimeout(r, 5); });
   assert.equal(frameA.contentWindow.posted.length, 0, '旧快照不得投给旧帧');
   assert.equal(frameB.contentWindow.posted.length, 0, '也不是新帧的拍，不得错投');
+  sb.occlusionTick();
+  assert.equal(resolvers.length, 2, '旧请求结算不能提前释放新帧仍在等待的请求');
   // 新 tick 正常 resolve ⇒ 新帧正常收到（对照组）
   resolvers[1]({ ok: true, status: 200, json: () => Promise.resolve(X11_SNAP) });
   await new Promise((r) => { setTimeout(r, 5); });
