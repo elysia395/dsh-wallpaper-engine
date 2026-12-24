@@ -162,8 +162,9 @@ function weHotWantBannerBlock(el) {
 /** Markdown 表格包装：等价于 `div:has(> table:only-child)`（`:only-child` 只看元素兄弟）。 */
 function weHotWantTableWrap(el) {
   if (!weHotMatches(el, "div")) return false;
-  const children = weHotChildren(el);
-  if (children.length !== 1 || !weHotMatches(children[0], "table")) return false;
+  // 只判断是否独生。把整张壁纸网格的子元素复制进数组会让批量挂载退化为平方开销。
+  const children = el.children;
+  if (!children || children.length !== 1 || !weHotMatches(children[0], "table")) return false;
   return !!weHotClosest(el, "[data-chat-flow]");
 }
 
@@ -228,11 +229,13 @@ function weHotRecheck(el) {
   }
 }
 
-/** 沿祖先链定点重判：删除/新增会让**祖先**身上的标记过期，但不需要重扫它们。 */
-function weHotRecheckChain(node, depth) {
+/** 同批只重判一次相同节点。删除比新增多看几层，遇到已检查的节点仍须向上走。 */
+function weHotRecheckChain(node, depth, checked) {
   let el = node;
   for (let i = 0; el && i < depth; i += 1, el = el.parentElement) {
-    if (el.nodeType === 1) weHotRecheck(el);
+    if (el.nodeType !== 1 || checked.has(el)) continue;
+    checked.add(el);
+    weHotRecheck(el);
   }
 }
 
@@ -329,6 +332,7 @@ function syncGlassHotDom() {
   try {
     weHotObserver = new MutationObserver((changes) => {
       let settingsDirty = false;
+      const checked = new Set();
       const scopes = [];
       for (const change of changes || []) {
         if (!change) continue;
@@ -341,14 +345,14 @@ function syncGlassHotDom() {
         for (const node of removed) if (weHotContainsSettingsWindow(node)) settingsDirty = true;
         // 祖先上的标记（吸顶条载体 / 代码块 / 工具卡 / 预览 / body）只做定点重判：
         // 新增的子树会被 weHotScan 扫到，所以 2 层就够；删除时子树已经没了，要靠祖先链收标记。
-        weHotRecheckChain(change.target, removed.length ? 6 : 2);
+        weHotRecheckChain(change.target, removed.length ? 6 : 2, checked);
         for (const node of added) {
           if (weHotSubtreeMayMatter(node) && !scopes.some((scope) => scope !== node && scope.contains(node))) {
             scopes.push(node);
           }
         }
       }
-      if (settingsDirty) weHotRecheck(document.body);
+      if (settingsDirty && !checked.has(document.body)) weHotRecheck(document.body);
       for (const scope of scopes) weHotScan(scope);
     });
     // childList only：结构镜像；不观察 class/style/attributes —— 流式输出不产生这些写入，
