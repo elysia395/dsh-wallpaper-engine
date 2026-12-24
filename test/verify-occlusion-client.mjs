@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 // 实时管线已按域拆成兄弟模块 + 组装点 ⇒ 一律取**整族**文本（判据里那些正则可能落在任一域模块，
 // 单读组装点会让"代码搬了个家"表现成判据恒假）。族口径与成员顺序的真源见该工具。
 import { liveText } from './tools/src-scope.mjs';
@@ -426,12 +427,12 @@ await checkAsync('B14 页面面板变动立即撤回旧矩形，换帧后旧观�
   const { sb, panels, panel, frame, watchers } = panelSandbox();
   panels.push(panel(0, 0, 1000, 800));
   sb.startOcclusionPolling(frame);
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   assert.equal(sb.occlusionRendererPaused(), true);
   assert.equal(watchers.size, 1);
   const watch = [...watchers][0];
   sb.occlusionTick();
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   assert.equal(frame.contentWindow.posted.length, 2, '没有变化也应向引擎续发心跳');
   assert.ok(watchers.has(watch) && watchers.size === 1, '面板不变时不能反复拆装观察器');
   panels[0].isConnected = false;
@@ -440,7 +441,7 @@ await checkAsync('B14 页面面板变动立即撤回旧矩形，换帧后旧观�
   assert.equal(sb.occlusionRendererPaused(), false);
   panels[0].isConnected = true;
   sb.occlusionTick();
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   assert.equal(sb.occlusionRendererPaused(), true);
   const posted = frame.contentWindow.posted.length;
   sb.stopOcclusionPolling();
@@ -454,7 +455,7 @@ await checkAsync('B15 页面覆盖解除后保留最新桌面快照，隐藏文�
   const { sb, panel, panels, frame, watchers } = panelSandbox();
   panels.push(panel(500, 0, 500, 800));
   sb.startOcclusionPolling(frame);
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   const watch = [...watchers][0];
   sb.deliverOcclusionSnapshot(frame, snap, 'http://localhost');
   assert.equal(sb.occlusionRendererPaused(), true);
@@ -475,13 +476,13 @@ await checkAsync('B16 遮挡开关关闭时只清一次，停发请求，重新�
   const frame = fakeFrame('http://localhost/scene-live');
   sb.selection = { pauseOnCovered: false };
   sb.startOcclusionPolling(frame);
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   sb.occlusionTick();
   assert.equal(sb.fetchCalls.length, 0);
   assert.deepEqual(frame.contentWindow.posted.map(([msg]) => msg.op), ['clearOcclusion']);
   sb.selection.pauseOnCovered = true;
   sb.occlusionTick();
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   assert.equal(sb.fetchCalls.length, 1);
   assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'setOcclusion');
   sb.autoPauseEnabled = () => false;
@@ -512,7 +513,7 @@ await checkAsync('B18 面板开始移动时撤回旧遮挡，子元素动画不�
   sb.document.removeEventListener = (key, fn) => { if (listeners.get(key) === fn) listeners.delete(key); };
   panels.push(panel(0, 0, 1000, 800));
   sb.startOcclusionPolling(frame);
-  await new Promise((r) => setImmediate(r));
+  await nextTurn();
   listeners.get('transitionrun')({ target: {} });
   assert.equal(sb.occlusionRendererPaused(), true);
   listeners.get('transitionrun')({ target: panels[0] });
