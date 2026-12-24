@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCheck } from './tools/assert-harness.mjs';
+import { createMediaDirsKit } from '../lib/media/media-dirs.js';
 import { createConfigKit } from '../lib/kernel/config.js';
 import { bodyReader } from '../lib/http-body.js';
 
@@ -113,12 +114,18 @@ const {
     const routes = [];
     const webServer = { register: (r) => { routes.push(r); return () => {}; } };
     let readConfig = kit.readConfig;
+    const media = createMediaDirsKit({
+      pluginDataDir: () => iso, ensureDirOnce: (p) => p, readSettings: () => readConfig().settings,
+      MODEL_AVATAR_FILE_RE, MODEL_AVATAR_GC_MIN_AGE_MS,
+    });
+    let sweeps = 0;
     registerAvatarModelRoutes(webServer, {
       disposers: [], base: '/wallpaper-engine', serveFile: () => {},
-      avatarDir: () => avatarsDir,
-      MODEL_AVATAR_FILE_RE, MODEL_AVATAR_KEY_RE, MODEL_AVATAR_GC_MIN_AGE_MS,
+      avatarDir: media.avatarDir, modelAvatarPath: media.modelAvatarPath,
+      sweepModelAvatars: () => { sweeps++; return media.sweepModelAvatars(); },
+      MODEL_AVATAR_FILE_RE, MODEL_AVATAR_KEY_RE,
       AVATAR_EXT: { 'image/png': 'png' }, AVATAR_MAX_BYTES: 1024,
-      readConfig: () => readConfig(), atomicWriteFileP: kit.atomicWriteFileP,
+      atomicWriteFileP: kit.atomicWriteFileP,
       armBodyIdleTimeout: () => {}, lingerClose: () => {},
       http: { sendJson: (res, code, payload) => res.reply({ code, payload }), bodyReader },
     });
@@ -133,6 +140,12 @@ const {
     const settings = { avatarModelImages: { 'a/m1': shared, 'b/m2': shared, 'c/m3': solo } };
     await kit.writeSettings(settings);
     const result = await request('/gc');
+    check('⑤ 主动清扫与启动清扫共用媒体目录的回收方法', sweeps === 1 && result.code === 200);
+    check('⑤ 读取头像只接受已存在的模型图片', media.modelAvatarPath(shared) === join(avatarsDir, shared)
+      && !media.modelAvatarPath('user-keep.png') && !media.modelAvatarPath('../' + shared)
+      && !media.modelAvatarPath('model-directory.png'));
+    const again = media.sweepModelAvatars();
+    check('⑤ 重复清扫无副作用，引用集合按不同文件计数', !again.removed.length && again.kept === 2);
     const left = readdirSync(avatarsDir).sort();
     check('⑤ 真实 settings 段：只删旧孤儿，已引用图片、全局图片与目录都保留',
       result.code === 200 && !left.includes(orphan) && left.includes(shared) && left.includes(solo)

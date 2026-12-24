@@ -139,7 +139,7 @@ export function applyImpl(root, _rawConfig, c) {
 
     // 6g. 按模型的助手头像 → packages/mascot-avatar/lib/routes/avatar-model.js。
     //     独立前缀 `/avatar-model`（与上面那条 `/avatar` 前缀注册互不相干），同目录、`model-` 前缀。
-    //     白名单正则与条数上限走 `keys` 的 schema 源型，当前设置走 kernel 源型的 `readConfig`。
+    //     白名单来自设置定义，路径与文件回收复用主包的媒体目录方法。
     registerAvatarModelRoutes(webServer, {
       ...keys, disposers, base, serveFile, http: keys.http,
       avatarDir, AVATAR_EXT, AVATAR_MAX_BYTES,

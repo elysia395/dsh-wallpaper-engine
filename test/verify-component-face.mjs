@@ -22,8 +22,8 @@
  *        `mtimeOrNullP` 的形状：它的返回值是记忆表 `v` 数组的元素、会随索引落盘。）
  *      （116/109 → 117/110 是帧缓存孤儿回收：`frameCacheDir` —— 只被会话段（`host-session.js`
  *        给启动清扫的第 9 条建回收套件）消费，按分级口径属内部面。）
- *      （117/110 → 119/112 是按模型的助手头像：`modelAvatarPath` / `listModelAvatarNames` ——
- *        只被 mascot-avatar 组件行的那条新路由族消费，按分级口径属内部面。）
+ *      （117/110 → 119/112 是按模型的助手头像：`modelAvatarPath` / `sweepModelAvatars` ——
+ *        由头像路由和启动清扫共用，按分级口径属内部面。）
  *      （99/92 → 104/97 是 issue #240 的图片缩略图族：`imageThumbDir` / `imageThumbPath` /
  *        `ensureImagePreview` / `pruneImagePreviewCache` / `IMAGE_PREVIEW_WIDTH` ——
  *        只被清单族与 /preview 路由消费，按分级口径属内部面。

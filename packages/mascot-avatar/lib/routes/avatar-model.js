@@ -11,10 +11,9 @@
  *   · `disposers` / `base`        ← 清理句柄数组与路径前缀
  *   · `serveFile`                ← 静态发送（带 Range / 条件 GET）
  *   · `modelAvatarPath`          ← 文件名 → 绝对路径（白名单校验 + 限定在头像目录内）
- *   · `listModelAvatarNames`     ← 目录里现有的模型头像名（GC 用）
+ *   · `sweepModelAvatars`        ← 与宿主启动清扫共用的文件回收入口
  *   · `avatarDir`                ← 头像目录（导入落盘）
- *   · `MODEL_AVATAR_FILE_RE` / `MODEL_AVATAR_GC_MIN_AGE_MS` / `AVATAR_EXT` / `AVATAR_MAX_BYTES`
- *   · `readConfig`               ← 读当前设置（GC 的引用集合来自它，见下）
+ *   · `MODEL_AVATAR_FILE_RE` / `MODEL_AVATAR_KEY_RE` / `AVATAR_EXT` / `AVATAR_MAX_BYTES`
  *   · `atomicWriteFileP`         ← 原子落盘（`.tmp` + rename）
  *   · `armBodyIdleTimeout` / `lingerClose` ← 请求体 idle 超时与收尾
  *   · `http`                     ← 共享读体器与 JSON 应答（零主包说明符）
@@ -34,7 +33,6 @@
  *   · 注册返回值必须推进 `c.disposers`，否则卸载 / HMR 后路由仍挂着已释放的处理器。
  */
 
-import { existsSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** 文件名里那段时间戳（`Date.now()` 的 36 进制 + 4 位随机）：换图即换名。 */
@@ -44,54 +42,15 @@ function modelAvatarStamp() {
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键。 */
 export const DEPS = ['disposers', 'base', 'serveFile', 'avatarDir',
-  'MODEL_AVATAR_FILE_RE', 'MODEL_AVATAR_KEY_RE', 'MODEL_AVATAR_GC_MIN_AGE_MS', 'AVATAR_EXT', 'AVATAR_MAX_BYTES', 'readConfig',
+  'MODEL_AVATAR_FILE_RE', 'MODEL_AVATAR_KEY_RE', 'AVATAR_EXT', 'AVATAR_MAX_BYTES', 'modelAvatarPath', 'sweepModelAvatars',
   'atomicWriteFileP', 'armBodyIdleTimeout', 'lingerClose', 'http'];
 
 export function registerAvatarModelRoutes(webServer, c) {
   const {
     disposers, base: BASE, serveFile, avatarDir,
-    MODEL_AVATAR_FILE_RE, MODEL_AVATAR_KEY_RE, MODEL_AVATAR_GC_MIN_AGE_MS, AVATAR_EXT, AVATAR_MAX_BYTES, readConfig,
+    MODEL_AVATAR_FILE_RE, MODEL_AVATAR_KEY_RE, AVATAR_EXT, AVATAR_MAX_BYTES, modelAvatarPath, sweepModelAvatars,
     atomicWriteFileP, armBodyIdleTimeout, lingerClose, http,
   } = c;
-
-  /**
-   * 文件名 → 绝对路径（没有则 null）。
-   * 调用方给的是**文件名**，不是路径：只认 `MODEL_AVATAR_FILE_RE` 的白名单形状，
-   * 拼接永远发生在 `avatarDir()` 之内 ⇒ 路径穿越在这一步就不可能。
-   * 逻辑住本族而不是 media-dirs：它只服务这一族（全局那两张的 `avatarPath` 是另一套前缀读法），
-   * 而组件视图的键集有棘轮上限（见 lib/kernel/component-session.js）。
-   */
-  function modelAvatarPath(name) {
-    const n = String(name || '');
-    if (!MODEL_AVATAR_FILE_RE.test(n)) return null;
-    const p = join(avatarDir(), n);
-    return existsSync(p) ? p : null;
-  }
-
-  /** 目录里全部模型头像文件名（回收按它与设置里的引用集合做差）。读不到目录 ⇒ 空表。 */
-  function listModelAvatarNames() {
-    const out = [];
-    let entries;
-    try { entries = readdirSync(avatarDir()); } catch { return out; }
-    for (const name of entries) if (MODEL_AVATAR_FILE_RE.test(name)) out.push(name);
-    return out;
-  }
-
-  /** 当前设置里还被引用的模型头像文件名集合。配置或映射缺失、读失败 ⇒ null，整轮不回收。 */
-  function referencedNames() {
-    let cfg;
-    try { cfg = readConfig(); } catch { return null; }
-    const settings = cfg && cfg.settings;
-    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return null;
-    const table = settings.avatarModelImages;
-    if (!table || typeof table !== 'object' || Array.isArray(table)) return null;
-    const set = new Set();
-    for (const k of Object.keys(table)) {
-      const v = table[k];
-      if (typeof v === 'string' && v) set.add(v);
-    }
-    return set;
-  }
 
   disposers.push(webServer.register({
     kind: 'prefix',
@@ -107,21 +66,9 @@ export function registerAvatarModelRoutes(webServer, c) {
       // 只在 POST 下开放：它改磁盘，不该被一次预取或缓存探测触发。
       if (rest === 'gc') {
         if (method !== 'POST') { json(405, { error: 'method not allowed' }); return; }
-        const refs = referencedNames();
-        if (refs === null) { json(500, { error: 'cannot read settings' }); return; }
-        const removed = [];
-        const now = Date.now();
-        for (const name of listModelAvatarNames()) {
-          if (refs.has(name)) continue;
-          const path = join(avatarDir(), name);
-          try {
-            const st = statSync(path);
-            if (!st.isFile() || now - st.mtimeMs < MODEL_AVATAR_GC_MIN_AGE_MS) continue;
-            unlinkSync(path);
-            removed.push(name);
-          } catch { /* 读不到或删不掉都保留，下一轮再收 */ }
-        }
-        json(200, { ok: true, removed, kept: refs.size });
+        const outcome = sweepModelAvatars();
+        if (outcome.skipped) { json(500, { error: 'cannot read settings' }); return; }
+        json(200, { ok: true, removed: outcome.removed, kept: outcome.kept });
         return;
       }
 

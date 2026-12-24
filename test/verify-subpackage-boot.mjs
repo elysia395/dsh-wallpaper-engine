@@ -257,9 +257,9 @@ const SCHEMA_KEYS = ['isFontSetId', 'sanitizeFontset', 'FONTSET_MIGRATED_ID', 'F
   'isX11CandidateEnv', 'createX11Adapter',
   // 长视频：上传路由按当前档位校验大小，媒体派生路由按档位停用抽帧转码。
   'uploadLimitOf', 'uploadLimitIsDefault',
-  // 按模型的助手头像族（mascot-avatar 的 /avatar-model）：文件名与模型键两条白名单正则、
-  // 以及表项上限。纯符号（settings-schema 的导出），与上面几条同一来路。
-  'MODEL_AVATAR_FILE_RE', 'MODEL_AVATAR_GC_MIN_AGE_MS', 'MODEL_AVATAR_KEY_RE', 'AVATAR_MODEL_MAX'];
+  // 按模型的助手头像族（mascot-avatar 的 /avatar-model）：文件名与模型键两条白名单正则。
+  // 纯符号（settings-schema 的导出），与上面几条同一来路。
+  'MODEL_AVATAR_FILE_RE', 'MODEL_AVATAR_KEY_RE'];
 // P-F：`http` 面多了一个纯符号 —— 组件（wallpaper；P-D 阶段1 前名 media-bridge）读体的字节上限常量 `CONTROL_JSON_MAX_BYTES`
 // 不能静态 import 主包模块（§5.2 禁"直接 import 另一个包的模块级导出"）⇒ 同样从服务面取。
 const HTTP_KEYS = ['sendJson', 'bodyReader', 'CONTROL_JSON_MAX_BYTES'];
@@ -352,7 +352,7 @@ const synthHost = (over) => {
 const baseHostMod = synthHost();
 const baseHostValue = baseHostMod.createSubpackageHost();
 
-check('跨包服务面契约（HOST_SERVICE_NAME 字面量 / 7 键冻结 / schema 19 键 / http 3 键 / apply 惰性 15 键 / provide 真宿主+夹具两腿）',
+check('跨包服务面契约（HOST_SERVICE_NAME 字面量 / 7 键冻结 / schema 17 键 / http 3 键 / apply 惰性 15 键 / provide 真宿主+夹具两腿）',
   mod ? serviceViolations(mod, HOST_SERVICE_LITERAL).length === 0 : false,
   mod ? JSON.stringify(serviceViolations(mod, HOST_SERVICE_LITERAL)) : '契约模块没有加载成功');
 // P-F：组件行出户后，组件宿主半边**也只**能从这个服务面取键（零主包说明符）⇒ 把每个已登记 id 的
