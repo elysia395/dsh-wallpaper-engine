@@ -535,6 +535,15 @@ const INLINE_MODULES = [
       'const apiJson = ', 'const apiHead = '],
   },
   {
+    // 当前模型键的解析处（按模型的助手头像用）：DOM 的 data-provider-id / data-model-id 两段，
+    // DOM 缺席（设置面板打开时主区被切走）回落最近一次观测值。
+    // 头像层只在运行时调用这些函数，内联时不读取 DOM，也不安装观察器。
+    file: 'src/core/model-key.js',
+    why: '「当前模型键」的唯一解析处：DOM 两段属性优先、缺席回落最近观测值；订阅合并到一帧一次，卸载即断观察者',
+    markers: ['const MODEL_KEY_SELECTOR = ', 'function readModelKeyFromDom(', 'function resolveModelKey(',
+      'function subscribeModelKey(', 'function disposeModelKey(', 'function modelAvatarFileFor('],
+  },
+  {
     file: 'lib/occlusion/rects.js',
     why: '与宿主共用矩形裁剪，按桌面窗口和不透明面板的并集计算实际遮挡面积',
     markers: ['function clipRect(', 'function rectsUnionArea('],

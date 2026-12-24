@@ -240,7 +240,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -472,7 +474,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -722,7 +726,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -973,7 +979,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -1224,7 +1232,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -1467,7 +1477,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -1699,7 +1711,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -1998,7 +2012,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -2230,7 +2246,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -2574,7 +2592,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -2806,7 +2826,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -3049,7 +3071,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -3281,7 +3305,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -3538,7 +3564,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -3770,7 +3798,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4027,7 +4057,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -4259,7 +4291,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4503,7 +4537,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -4735,7 +4771,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4984,7 +5022,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -5216,7 +5256,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -5462,7 +5504,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -5694,7 +5738,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -5947,7 +5993,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -6179,7 +6227,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -6497,7 +6547,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -6754,7 +6806,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -6996,7 +7050,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -7228,7 +7284,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -7470,7 +7528,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "wallpaper-42",
@@ -7702,7 +7762,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -7945,7 +8007,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -8177,7 +8241,9 @@
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
         "workshopShowTasks": true,
-        "pageOcclusionEnabled": false
+        "pageOcclusionEnabled": false,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     }
   ]

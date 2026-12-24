@@ -1,13 +1,13 @@
 /**
  * image-assets.js — 用户图片资产导入的**共用腿**（会话头像裁切 + 吉祥物立绘），从 `src/client.js`
- * 按族搬出，函数体逐字未改。
+ * 按族搬出；全局和模型头像都在确认裁切后上传画布生成的图片。
  *
  * 契约：
  *   1) 本文件不 import —— 构建期由 scripts/build-client.mjs 内联在正文之前，与正文同处一个扁平作用域；
  *      函数体引用的 selection / setSetting / setTransient / emit / apiPost / apiDelete / pickImageFile
  *      等自由名由正文与其它内联模块提供。
- *   2) 搬移只改了"声明住哪"：本文件正文与拆前 src/client.js 的 3140–3352 行逐字节相同
- *      （复核：git show <拆前提交>:src/client.js | sed -n '3140,3352p'，与本文件去掉本头注释后 diff）。
+ *   2) 裁切目标来自 avatarCropPending 的 side / modelKey，不在异步上传后重新读取当前模型。
+ *      全局头像写两方文件名；模型头像只改对应的 avatarModelImages 表项。
  *   3) 本文件只有函数声明与一条纯字面量常量（MASCOT_BOX_MIN_SIDE），**无顶层可执行语句**：
  *      不读正文的 const、不挂监听 ⇒ 内联到 bundle 顶部不会撞 TDZ。
  *   4) 渲染器（ext-avatar / mascot 页签）只读 ctx 传进来的几何与回调，不直接引这里的裸标识符；
@@ -141,6 +141,12 @@ async function cropAvatarToBlob() {
 async function onAvatarCropConfirm() {
   const pending = avatarCropPending;
   if (!pending) { closeAvatarCrop(); return; }
+  if (selection.avatarBusy) return;
+  if (pending.modelKey && typeof avatarModelAtCapacity === "function" && avatarModelAtCapacity(pending.modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    closeAvatarCrop();
+    return;
+  }
   const side = pending.side;
   setTransient("avatarBusy", side);
   emit();
@@ -148,10 +154,18 @@ async function onAvatarCropConfirm() {
     const cut = await cropAvatarToBlob();
     if (!cut) throw new Error(weT("裁切失败"));
     const img = await downscaleImageBlob(cut, AVATAR_IMPORT_MAX_EDGE);
-    const posted = await postImageAsset("/avatar/" + side, img.blob, weT("头像"));
+    const posted = pending.modelKey
+      ? await postImageAsset("/avatar-model?key=" + encodeURIComponent(pending.modelKey), img.blob, weT("模型头像"))
+      : await postImageAsset("/avatar/" + side, img.blob, weT("头像"));
     if (!posted.ok) throw new Error(posted.error);
     // 记账：文件名进设置（它同时是"设置过没有"与 `<img>` 的缓存键）。
-    setSetting(side === "ai" ? "avatarAiImage" : "avatarUserImage", posted.name);
+    if (pending.modelKey) {
+      const next = Object.assign({}, selection.avatarModelImages);
+      next[pending.modelKey] = posted.name;
+      setSetting("avatarModelImages", next);
+    } else {
+      setSetting(side === "ai" ? "avatarAiImage" : "avatarUserImage", posted.name);
+    }
     setTransient("avatarBusy", "");
     closeAvatarCrop(); // 它自己会 emit
   } catch (err) {

@@ -287,6 +287,23 @@ const CSS_EXT = `
   .we-avatar-preview__img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .we-avatar-preview__glyph { display: flex; align-items: center; justify-content: center; }
   .we-avatar-preview__glyph svg { width: 62%; height: 62%; }
+  /* 按模型头像的两个自绘下拉：候选框的底色跟面板走（同一族里最不透明的一档 —— 浮层底下是面板
+     自己的文字，太透会透字），并补一道与按钮同款的描边；候选行是纯按钮，没有单选圆点。
+     触发钮那一侧见 src/extensions/ext-avatar.js 的 avatarModelMenu。 */
+  .we-avatar-model__menu > .we-picker__folder-list {
+    background-color: var(--we-pmx-surface-3, var(--we-popup-row-bg, #ffffff));
+    color: var(--we-pmx-ink, var(--we-popup-row-ink, #1f2328));
+    border: 1px solid var(--we-pmx-border, var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.35)));
+  }
+  .we-avatar-model__option {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 5px 8px; border: 0; border-radius: 6px;
+    background: transparent; color: inherit; text-align: left; cursor: pointer;
+    font: inherit; font-size: var(--we-fs-body, 12px); line-height: var(--we-lh-normal, 1.45);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .we-avatar-model__option:hover:not(:disabled) { background-color: var(--we-popup-row-hover-bg, rgba(128, 128, 128, 0.14)); }
+  .we-avatar-model__option:disabled { opacity: 0.45; cursor: default; }
   .we-avatar-error { font-size: var(--we-fs-body, 12px); opacity: 0.9; color: #e5534b; }
   /* 上传裁切弹窗：居中模态 + 方形取景框。
      取景框 overflow: hidden 是"框外不显示"的唯一手段；框内那张图由 client.js 现算的

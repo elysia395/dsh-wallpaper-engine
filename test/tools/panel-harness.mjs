@@ -2268,8 +2268,12 @@ export async function runPanelHarness(c) {
       sel,
       onAvatarEnabled: () => {}, onAvatarSize: () => {}, onAvatarRadius: () => {},
       onAvatarPick: () => {}, onAvatarClear: () => {},
+      // 按模型的助手头像子节：开关 / 逐模型导入 / 解绑 + 模型目录。
+      // 目录给空表 ⇒ 只列已配置过的模型（这条降级也是下面被判的行为之一）。
+      onAvatarModelEnabled: () => {}, onAvatarModelPick: () => {}, onAvatarModelClear: () => {},
+      modelOptions: [],
     });
-    const PARAMS = ['「我」的头像', '「助手」的头像', '头像大小', '圆角强度', '助手头像间隔'];
+    const PARAMS = ['「我」的头像', '「助手」的头像', '头像大小', '圆角强度', '助手头像间隔', '按模型区分助手头像'];
     // 岛的取值面跨了三个模块：schema 的四个常量（滑块范围 / 昵称上限）+ 头像层的三枚
     // （URL / 默认名 / 默认头像几何）⇒ 单独 import 时补替身（同 ext-fx 那块对
     // FX_BLEND_VALUES 的处理）。
