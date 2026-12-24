@@ -7,19 +7,19 @@
  *   2) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
 // ── One-time "what's new" notice ─────────────────────────────────────────────
-// The notice carries six user-facing stories:
-//   ① DSH 0.3 compatibility — the install gate accepts 0.3, React 19 is
-//      supported, and the rope dock / performance floaters are restored,
-//   ② security — wallpaper addresses are now unguessable HMACs, so no web
-//      page can enumerate or read/write local wallpapers,
-//   ③ cheaper CPU — serial thumbnails, async card decoding, hidden-tab polls
-//      stop, and thumbnail failures no longer decode a 43 MP original,
-//   ④ idle yield — live rendering, video and scene BGM stop at display-off
-//      or on lock, and resume on return,
-//   ⑤ web wallpapers completed — first frame cached, own state survives
-//      restarts, frame panel matches scenes,
-//   ⑥ conversation bottom cut — messages no longer bleed behind the composer.
-// The accent line below ① keeps the "DSH 0.2 / React 18 stays supported" note.
+// The notice carries six user-facing stories (1.5.5):
+//   ① DSH 0.4 compatibility — 0.4 is admitted and verified, older DSH lines
+//      stay supported, and the fresh-install glass-theme rollback is fixed,
+//   ② battery policy tri-state — saver caps live scene/web rendering at 30 fps
+//      without pausing and restores the user setting when power returns,
+//   ③ seasonal atmosphere and roof pixel pets; mascot and right-sidebar
+//      wallpaper entry show by default,
+//   ④ quieter background playback — default background mode drops pointer and
+//      system-audio capture; auto-pause is split into a master switch and conditions,
+//   ⑤ Workshop downloads and wallpapers — queue/stage/speed visibility, 2FA
+//      login, WE saved presets in properties, and 1/4/16GB video upload tiers,
+//   ⑥ WebWallGL 3.5 — FXAA/MSAA options, live text/font-size updates, muted BGM fix.
+// The accent line below ① keeps the "older hosts stay supported" note.
 // The notice art (GitHub star plea, shipped as lib/about/update-notice.jpg and
 // served by the /about-qr whitelist route — same family as the contact QRs,
 // NOT inlined: see src/about-assets.js) sits at the top with a caption
@@ -40,7 +40,7 @@
 // ⚠️ 哨兵只在**用户可见内容变化**时升：纯缺陷修复版不升（为一次 bugfix 重弹同样的六条，
 // 是在消费用户的注意力）；正文换血时必须升，否则点过「知道了」的用户永远看不到新说明。
 // 哨兵不能停在发版号上：用户写下的是当时的哨兵值，所以下次改公告必须再升。
-const NOTICE_VERSION = "1.5.4";
+const NOTICE_VERSION = "1.5.5";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
 // 与它的重看按钮，不靠弹窗这一条命）。探针打在 /about-qr 上是自清洁的：404 响应 no-store、200
@@ -177,7 +177,7 @@ function UpdateNotice() {
   // ⚠️ 不要在这里写注释以外的逻辑：注释会被骨架判据剥掉（所以写注释是安全的），
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
-    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：安全加固 · 更省 CPU · 人离开让路 · 网页壁纸补全")),
+    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：DSH 0.4 兼容 · 电池省电三态 · 季节与灵宠 · 工坊下载 · WebWallGL 3.5")),
     // 只有 ready 才渲染配图与说明行（timeout 降级态无图弹出，正文信息自足）。
     // 图下那行是**求星入口**（见下面的说明），所以它随配图同一条门控：无图降级态没有它，
     // 但求星入口另有「关于」页那枚常驻按钮兜住，不是唯一命脉。
@@ -211,29 +211,29 @@ function UpdateNotice() {
       // 行文体例：简洁 + 大字 —— 只讲六件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
-        "① ", noticeEx(2), React.createElement("strong", null, weT("DSH 0.3 兼容")),
-        weT("：安装门禁不再拒绝 0.3；React 19 下拉绳、性能悬浮窗、右栏 tab 与设置页均已恢复。")),
+        "① ", noticeEx(2), React.createElement("strong", null, weT("DSH 0.4 兼容")),
+        weT("：安装门禁放行 0.4 并完成实机验证；新装时玻璃主题被宿主拉回深色的竞态也已修复。")),
       React.createElement("p", {
         className: "we-update-notice__callout we-update-notice__callout--accent",
         style: { color: "var(--we-accent, #4f8cff)" },
       },
-        React.createElement("strong", null, weT("0.2 继续支持")),
-        weT("：React 18 与 19 都在支持范围内，老宿主不用为了插件升级。")),
+        React.createElement("strong", null, weT("老宿主继续支持")),
+        weT("：DSH 0.1、0.2、0.3 与各自的 React 版本都在支持范围内。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "② ", noticeEx(2), React.createElement("strong", null, weT("安全加固")),
-        weT("：壁纸地址改成算不出的哈希，任意网页不再能枚举或读写本机壁纸；升级会自动迁移旧属性与网页状态。")),
+        "② ", noticeEx(2), React.createElement("strong", null, weT("电池省电三态")),
+        weT("：电池供电可选不处理、暂停或省电降档；降档不暂停壁纸，只把场景/网页实时渲染压到 30 fps 以内，接回电源自动恢复。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "③ ", noticeEx(2), React.createElement("strong", null, weT("更省 CPU")),
-        weT("：缩略图改为单并发、卡片异步解码，后台轮询在页面隐藏时停手，缩略图生成失败也不再解码超大原图。")),
+        "③ ", noticeEx(2), React.createElement("strong", null, weT("季节与灵宠")),
+        weT("：新增二十四节气与中西节日氛围、屋檐像素灵宠；聊天吉祥物与右栏壁纸入口也改为默认显示。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "④ ", noticeEx(2), React.createElement("strong", null, weT("人离开让路")),
-        weT("：到熄屏阈值或锁屏时，实时渲染、视频与场景 BGM 自动暂停，回来立刻恢复（Windows）。")),
+        "④ ", noticeEx(2), React.createElement("strong", null, weT("更安静的后台")),
+        weT("：新增播放模式，默认背景模式不再注入鼠标指针、也不采集系统音频；「自动暂停」拆成总开关与各个触发条件，并新增实时壁纸时停用右栏模糊的省电开关。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("网页壁纸补全")),
-        weT("：冷启动不再先黑屏，布局与收藏能跨重启保留，出图面板与场景壁纸并齐。")),
+        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("工坊与壁纸库")),
+        weT("：工坊下载可看排队位次、阶段、速度与停滞提示，支持账密登录与 2FA；壁纸属性可选 WE「您的预设」，单文件上传新增 1/4/16GB 档。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("对话区裁切")),
-        weT("：消息不再穿到输入框背后或压住底栏状态条，滚到底自动还原。")),
+        "⑥ ", noticeEx(2), React.createElement("strong", null, "WebWallGL 3.5"),
+        weT("：场景壁纸可选 FXAA / MSAA 抗锯齿，文字与字号支持热更新，静音时场景 BGM 不再占用音频设备；并带来一批渲染兼容与性能修复。")),
       React.createElement("p", { className: "we-update-notice__hint" },
         weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),

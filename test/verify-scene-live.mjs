@@ -43,6 +43,7 @@ import { installWeTShim } from './tools/weT-shim.mjs';
 import { createCheck, normCrlf, braceBody, fnNameBody as fnBody } from './tools/assert-harness.mjs';
 import { runPanelHarness } from './tools/panel-harness.mjs';
 import { fakeRes, fakeReq, fakeReqBody } from './tools/fake-http.mjs';
+import { createShimSeedKit } from '../lib/shim-seed.js';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -626,6 +627,73 @@ check('host can reveal a ready fallback without a live heartbeat',
     !sameModeSet(engineModes, pageModeList.slice(1))
     && !sameModeSet(engineModes, [...pageModeList, 'msaa8'])
     && !sameModeSet([], pageModeList));
+
+  // ── #615：SceneScript 信任档必须真的传到 createScene（兼容优先默认 trusted） ──────────
+  // 3.5.0 的公共入口把脚本默认关掉：不传 scriptTrust 就会静默跳过脚本（主阻塞项）。
+  // 本插件兼容优先：缺省 trusted / 可覆盖 isolated 或 off，未知值回落 trusted；白名单与引擎类型同集。
+  {
+    const trustDefault = sceneOptionsFor('?type=scene&src=tok&mediaBase=http://fixture');
+    check('#615 SceneScript 缺省（URL 无 scriptTrust）显式传 trusted（兼容优先，与旧版一致）',
+      Boolean(trustDefault) && trustDefault.scriptTrust === 'trusted');
+    const trustIsolated = sceneOptionsFor('?type=scene&src=tok&scriptTrust=isolated');
+    check('#615 scriptTrust=isolated 原样传到 createScene',
+      Boolean(trustIsolated) && trustIsolated.scriptTrust === 'isolated');
+    const trustTrusted = sceneOptionsFor('?type=scene&src=tok&scriptTrust=trusted');
+    check('#615 scriptTrust=trusted 原样传到 createScene',
+      Boolean(trustTrusted) && trustTrusted.scriptTrust === 'trusted');
+    const trustOff = sceneOptionsFor('?type=scene&src=tok&scriptTrust=off');
+    check('#615 scriptTrust=off 原样传到 createScene',
+      Boolean(trustOff) && trustOff.scriptTrust === 'off');
+    const trustUnknown = sceneOptionsFor('?type=scene&src=tok&scriptTrust=trusted-evil');
+    check('#615 scriptTrust 未知值回落 trusted（不把脏 URL 透传给引擎）',
+      Boolean(trustUnknown) && trustUnknown.scriptTrust === 'trusted');
+
+    const engineTrustLine = engineTypes.match(/export type ScriptTrustMode = ([^;]+);/);
+    const engineTrustModes = engineTrustLine ? [...engineTrustLine[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+    const pageTrustLine = pageJs.match(/const SCRIPT_TRUST_MODES = new Set\(\[([^\]]*)\]\)/);
+    const pageTrustModes = pageTrustLine ? [...pageTrustLine[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
+    const sameTrustSet = (want, got) => want.length >= 1 && got.length === want.length && want.every((m) => got.includes(m));
+    check('#615 渲染页信任档白名单 == 引擎 ScriptTrustMode 值域（现算，不手抄）',
+      sameTrustSet(engineTrustModes, pageTrustModes) && engineTrustModes.includes('trusted'),
+      'engine=[' + engineTrustModes.join(',') + '] page=[' + pageTrustModes.join(',') + ']');
+    check('#615 negative control: 少一档 / 多一档 / 空集都被同一条判据判坏',
+      !sameTrustSet(engineTrustModes, pageTrustModes.slice(1))
+        && !sameTrustSet(engineTrustModes, [...pageTrustModes, 'evil'])
+        && !sameTrustSet([], pageTrustModes));
+
+    // 负对照：若渲染页白名单改成「透传任意串」，上面的未知档回落判据必须判红。
+    const rawTrustPermissive = pageJs.replace(
+      'const pageScriptTrust = SCRIPT_TRUST_MODES.has(params.get("scriptTrust")) ? params.get("scriptTrust") : "trusted";',
+      'const pageScriptTrust = params.get("scriptTrust") || "trusted";');
+    const negativeSeen = [];
+    if (rawTrustPermissive !== pageJs) {
+      runInNewContext(rawTrustPermissive.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)),
+        sceneContext('?type=scene&src=tok&scriptTrust=trusted-evil', negativeSeen));
+    }
+    check('#615 negative control: 白名单改成透传任意串 ⇒ 未知档回落判据变红',
+      Boolean(negativeSeen[0]) && negativeSeen[0].scriptTrust !== 'trusted');
+
+    // 提示用户（#615 评审「隔离失败保留静态内容并提示用户」）：把脚本诊断读回 __wpStats.script()。
+    const hScript = bootRenderer('?type=scene&src=tok');
+    hScript.seen[0].onDiagnostic('script trust: off', 'info');
+    hScript.seen[0].onDiagnostic('scripts disabled: skipped 2', 'warn');
+    const scriptState1 = hScript.ctx.window.__wpStats.script();
+    check('#615 渲染页记录脚本跳过诊断（trust / skipped / warning）供父页面提示',
+      scriptState1 && scriptState1.trust === 'off' && scriptState1.skipped === 2
+        && String(scriptState1.warning).includes('scripts disabled: skipped 2'));
+    hScript.seen[0].onDiagnostic('[isolated-script] worker error: boom', 'warn');
+    check('#615 隔离脚本失败也会被记录为 warning（面板提示「已保留静态画面」）',
+      String(hScript.ctx.window.__wpStats.script().warning).includes('[isolated-script]'));
+    const watchSrc = readFileSync(join(root, 'src', 'live-layer', 'watch.js'), 'utf8');
+    const probeSrc = readFileSync(join(root, 'src', 'live-layer', 'probe.js'), 'utf8');
+    const effectsSrc = readFileSync(join(root, 'src', 'panel-tabs', 'effects.js'), 'utf8');
+    check('#615 心跳读取脚本状态、变化才 emit，实时渲染区渲染 scriptNotice',
+      watchSrc.includes('noteLiveScriptState(cur, watch.wid)')
+        && probeSrc.includes('liveScriptNotices.set(key, notice)')
+        && probeSrc.includes('if (notice !== prev) { try { emit(); }')
+        && effectsSrc.includes('liveScriptNoticeOf(sel)')
+        && effectsSrc.includes('scene-script-notice'));
+  }
 }
 
 {
@@ -642,12 +710,16 @@ check('host can reveal a ready fallback without a live heartbeat',
 check('scene-serve serves default-wallpaper without long cache',
   /rest === 'default-wallpaper\/index.html'/.test(readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'routes', 'scene-serve.js'), 'utf8')));
 
-// 网页壁纸 shim：npm 包不单独发 web-shim.js，宿主从 bundle 的 `shimSource` 模板字面量提取
-// （lib/index.js 的 extractWebShim）。bundle 形态变了提取就静默得空串 —— 先钉住形态还在。
+// 网页壁纸 shim：npm 包不单独发 web-shim.js，宿主从 ESM bundle 的 `shimSource` 模板字面量提取。
+// webwallgl 3.5+ 的门面把实现拆进 chunks/，所以这里直接读宿主的真实取源，钉住两边契约。
 const engineBundle = existsSync(join(enginePkgDir, 'webwallgl.mjs'))
   ? readFileSync(join(enginePkgDir, 'webwallgl.mjs'), 'utf8') : '';
-const shimLiteral = (/const shimSource = \x60((?:\\[\s\S]|[^\x60\\])*)\x60;/.exec(engineBundle) || [])[1] || '';
-check('engine bundle still carries the web shim as `const shimSource = \x60…\x60`',
+const engineChunksText = existsSync(join(enginePkgDir, 'chunks'))
+  ? readdirSync(join(enginePkgDir, 'chunks')).filter((f) => f.endsWith('.mjs'))
+    .map((f) => readFileSync(join(enginePkgDir, 'chunks', f), 'utf8')).join('\n') : '';
+const shimLiteral = enginePkgDir
+  ? createShimSeedKit({ webwallglPkgDir: () => enginePkgDir, readSettings: () => ({}) }).readWebShim() : '';
+check('engine bundle still carries the web shim as `const shimSource = \x60…\x60` (root or chunks)',
   shimLiteral.length > 1000, shimLiteral.length + ' chars');
 check('engine shim installs only once (idempotent guard)',
   /__weShimInstalled/.test(shimLiteral),
@@ -656,7 +728,7 @@ check('engine shim installs only once (idempotent guard)',
 // 靠宿主声明 __weSiteRoot；少了它，作者按官方语义写的 `../assets/x` 会 404（spine 类整页黑屏）。
 check('engine shim honours the host-declared __weSiteRoot', /__weSiteRoot/.test(shimLiteral));
 check('engine rewrite recognises any data-we-shim value (host-injected shim)',
-  engineBundle.includes('data-we-shim(?:-src)?'),
+  (engineBundle + '\n' + engineChunksText).includes('data-we-shim(?:-src)?'),
   '宿主注入的是 data-we-shim="host"，按值匹配会重复注入');
 
 // ── shared mock webServer + req/res shims ───────────────────────────────────
@@ -2126,6 +2198,57 @@ for (const [name, ok] of clientChecks) check(name, ok);
       copiesOk(prepMain) && copiesOk(prepStage));
     check('#550 negative control: 从副本里删掉这一格会被同一条判据判出',
       !copiesOk(prepMain.replace('sceneAntiAliasing: selection.sceneAntiAliasing,', '')));
+  }
+  // ── #615 评审：每壁纸 SceneScript 信任授权 → URL / wantKey / 预热副本 ───────────────────
+  {
+    const trustUrlOk = (s) => s.includes('!isWeb ? "&scriptTrust=" + liveScriptTrustOf(selLike) : ""');
+    check('#615 SceneScript 信任档 → 初始 URL：对场景总是追加 scriptTrust（默认 trusted，可覆盖 off / isolated）',
+      trustUrlOk(liveSrc));
+    check('#615 negative control: 把「只对场景」的门摘掉（web 也追加）⇒ 判据判红',
+      !trustUrlOk(liveSrc.replace('!isWeb ? "&scriptTrust="', 'true ? "&scriptTrust="')));
+    check('#615 SceneScript 授权进 layerWantKey（切档重建渲染页；createScene 只建场读一次）',
+      wantKeyBody.includes('liveScriptTrustOf(selection)') && wantKeyBody.includes('st:"'));
+    const prepTrustMain = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+    const prepTrustStage = readFileSync(join(root, 'src', 'media-prep', 'prepare.js'), 'utf8');
+    check('#615 预热 / 探测的 selection 副本也带 sceneScriptTrust（领养不重载，漏拷会落到引擎默认 off）',
+      prepTrustMain.includes('sceneScriptTrust: selection.sceneScriptTrust')
+        && prepTrustStage.includes('sceneScriptTrust: selection.sceneScriptTrust'));
+    // 行为级：抠出 liveScriptTrustOf 纯函数喂不同 selLike / map（缺键 = trusted 是兼容优先默认）。
+    const trustSrc = (liveSrc.match(/function liveScriptTrustOf\(selLike\) \{[\s\S]*?\n\}/) || [''])[0];
+    const trustOf = trustSrc
+      ? runInNewContext(trustSrc + '\n({ liveScriptTrustOf }).liveScriptTrustOf')
+      : null;
+    check('#615 每壁纸信任查找：缺键 / 别的 id / 未知值 / 非对象回落 trusted；本壁纸可显式 off / isolated',
+      Boolean(trustOf)
+        && trustOf({ id: 'w1' }) === 'trusted'
+        && trustOf({ id: 'w1', sceneScriptTrust: { w2: 'off' } }) === 'trusted'
+        && trustOf({ id: 'w1', sceneScriptTrust: { w1: 'trusted' } }) === 'trusted'
+        && trustOf({ id: 'w1', sceneScriptTrust: { w1: 'isolated' } }) === 'isolated'
+        && trustOf({ id: 'w1', sceneScriptTrust: { w1: 'off' } }) === 'off'
+        && trustOf({ id: 'w1', sceneScriptTrust: { w1: 'trusted-evil' } }) === 'trusted'
+        && trustOf({ id: 'w1', sceneScriptTrust: 'trusted' }) === 'trusted'
+        && trustOf(null) === 'trusted');
+    // 处理器行为：选回 trusted 删键（回默认）；off / isolated 落映射（显式 off 不能被删成默认 trusted）。
+    {
+      const handlerSrc = readFileSync(join(root, 'src', 'client', 'handlers', 'settings-toggle-handlers.js'), 'utf8');
+      const handlerFnSrc = (handlerSrc.match(/function onSceneScriptTrust\(v\) \{[\s\S]*?\n\}/) || [''])[0];
+      const runHandler = (v) => {
+        const selection = { id: 'w1', sceneScriptTrust: { w1: 'trusted', w2: 'isolated' } };
+        const ctx = { selection, setSetting: (k, val) => { ctx.setting = [k, val]; }, syncLayers: () => {}, emit: () => {} };
+        if (handlerFnSrc) runInNewContext(handlerFnSrc + '\nonSceneScriptTrust(' + JSON.stringify(v) + ');', ctx);
+        return ctx;
+      };
+      const offRun = runHandler('off');
+      const isoRun = runHandler('isolated');
+      const trustRun = runHandler('trusted');
+      const evilRun = runHandler('evil');
+      check('#615 onSceneScriptTrust：off / isolated 存映射，“trusted” 删键回默认，其它壁纸保留，未知值忽略',
+        Boolean(handlerFnSrc)
+          && offRun.setting && offRun.setting[0] === 'sceneScriptTrust' && offRun.setting[1].w1 === 'off' && offRun.setting[1].w2 === 'isolated'
+          && isoRun.setting && isoRun.setting[1].w1 === 'isolated'
+          && trustRun.setting && !('w1' in trustRun.setting[1]) && trustRun.setting[1].w2 === 'isolated'
+          && evilRun.setting === undefined);
+    }
   }
   // #409：场景载荷基址的两支必须分开 —— 宿主媒体源的路由就在 BASE 下（**不带**挂载前缀），
   // 应用源回落是相对路径（**必须**带挂载前缀）。
@@ -4769,6 +4892,22 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
   // A3：装共享注册表 —— 三项来自三份不同 bundle（求值顺序不保证）⇒ 挂载台必须自己登记。
   await installExtensionRegistry();
   const schema = await import(pathToFileURL(join(root, 'lib', 'settings-schema.js')).href);
+  // ── #615：sceneScriptTrust 的逐条消毒；默认空表表示兼容优先（缺键 = trusted） ──
+  {
+    const trustInput = { w1: 'trusted', w2: 'isolated', w3: 'off', w4: 'evil', '': 'trusted' };
+    trustInput['x'.repeat(300)] = 'trusted';
+    const cleanTrust = schema.sanitizeFromSchema({ sceneScriptTrust: trustInput }, 'host').sceneScriptTrust;
+    check('#615 sceneScriptTrust 逐条消毒：只留 off|isolated|trusted，未知 / 空键 / 超长键被丢',
+      cleanTrust && Object.keys(cleanTrust).length === 3
+        && cleanTrust.w1 === 'trusted' && cleanTrust.w2 === 'isolated' && cleanTrust.w3 === 'off');
+    check('#615 sceneScriptTrust 默认空表（= 缺键按 trusted 兼容优先，也不进整机预设白名单）',
+      Object.keys(schema.DEFAULTS.sceneScriptTrust || {}).length === 0
+        && Object.keys(schema.sanitizeFromSchema({}, 'host').sceneScriptTrust || {}).length === 0
+        && !schema.PROFILE_PRESET_KEYS.includes('sceneScriptTrust'));
+    const wrongTrustType = schema.sanitizeFromSchema({ sceneScriptTrust: 'trusted' }, 'client').sceneScriptTrust;
+    check('#615 sceneScriptTrust 非对象输入（如一个全局 trusted 串）不合格，回落空表',
+      wrongTrustType && typeof wrongTrustType === 'object' && Object.keys(wrongTrustType).length === 0);
+  }
   const noop = () => null;
   // useState 的值由队列喂（QuickPanel 的调用序：[view, qpTab]）。
   const STATE = [];
@@ -4914,7 +5053,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 子 UI 登记表：renderAppearanceGlassSection 按它逐项渲染。替身必须给**与 schema 同源**
     // 的那份（不能手抄），否则夹具渲染的项数与真实面板不同，等于假绿。
     'GLASS_CHILDREN', 'childGlassKey',
-    'onToggleSceneLive', 'onLiveBootDelay', 'onPlaybackMode', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
+    'onToggleSceneLive', 'onLiveBootDelay', 'onPlaybackMode', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneScriptTrust', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
@@ -5035,7 +5174,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
       acquireFontProbeLease: () => noop,
       officialColorOf: () => '#ffffff',
-      onToggleSceneLive: noop, onLiveBootDelay: noop, onPlaybackMode: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
+      onToggleSceneLive: noop, onLiveBootDelay: noop, onPlaybackMode: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneScriptTrust: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,
       userPropsPanelOpen: () => SEL.userPropsPanelOpen === true,
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },

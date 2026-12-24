@@ -436,6 +436,18 @@ const WE_I18N_EN_PANEL = {
   "裁切失败": "Cropping failed",
   "读不出图片尺寸": "Could not read the image dimensions",
 
+  // ── SceneScript 信任档────────────────────────────────
+  "SceneScript 脚本": "SceneScript",
+  "兼容优先（默认）：脚本照常执行，动态文字与交互与旧版一致": "Compatibility first (default): scripts run normally; dynamic text and interaction match the previous release",
+  "隔离实验档：Worker 沙箱兼容性有限，失败时保留静态画面并在诊断里提示": "Experimental isolated mode: the Worker sandbox has limited compatibility; on failure the static frame is kept and a diagnostic warning is recorded",
+  "已关闭：依赖脚本的动态文字与交互不会执行，只保留静态快照": "Off: dynamic text and interaction scripts do not run; only the static snapshot is kept",
+  "WebWallGL 3.5.0 把引擎的 SceneScript 默认改为关闭；本插件为兼容优先默认按「完全信任」运行（与旧版及 Wallpaper Engine 的脚本行为一致）。可按壁纸单独切换，只影响当前这张壁纸。完全信任在主线程执行，脚本拥有与渲染页相同的权限，只对来源可信的壁纸开启；隔离运行在受限 Worker 沙箱中执行，目前存在兼容性缺口（动态文字字号、指针状态、部分引擎 API）；关闭后只保留静态快照。任何模式失败都不会让壁纸黑屏：引擎保留已渲染的静态画面，并在诊断与面板提示。若发现安全问题，请把对应壁纸改为关闭或隔离。": "WebWallGL 3.5.0 changes the engine's SceneScript default to off; this plugin runs it in Fully trusted mode by default for compatibility first (matching the previous release and Wallpaper Engine's script behaviour). You can switch per wallpaper; this only affects the current wallpaper. Fully trusted runs on the main thread and scripts have the renderer page's privileges — enable only for trusted sources; Run isolated uses a restricted Worker sandbox with known compatibility gaps (dynamic text font size, pointer state, some engine APIs); Off keeps only the static snapshot. No mode failure turns the wallpaper black: the engine keeps the already-rendered static frame and shows a diagnostic and panel prompt. If you find a security issue, switch that wallpaper to Off or Run isolated.",
+  "完全信任（兼容优先，默认）": "Fully trusted (compatibility first, default)",
+  "隔离运行（实验）": "Run isolated (experimental)",
+  "关闭（仅静态画面）": "Off (static frame only)",
+  "此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。": "This wallpaper has {n} SceneScript section(s) disabled and not executed; for dynamic text / interaction, change this wallpaper to Fully trusted or Run isolated under Playback → Real-time rendering → Advanced render options → SceneScript.",
+  "SceneScript 隔离运行受限，已保留静态画面：{msg}": "SceneScript isolated mode is limited or failed; the static frame is kept: {msg}",
+
 };
 
 export { WE_I18N_EN_PANEL };

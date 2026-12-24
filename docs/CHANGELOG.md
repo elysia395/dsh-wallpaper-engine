@@ -5,18 +5,40 @@
 > 本文件承接原先堆在 README 首页的**版本公告与功能清单**。门面（`../README.md` / `../README.en.md`）
 > 只保留与版本无关的亮点；带版本号、issue 号、性能数字的内容一律记在这里。
 >
-> **当前发布版本：`v1.5.4`**（2026-12-13；v1.4.x 已归档为分卷）。
+> **当前发布版本：`v1.5.5`**（2026-12-24；v1.4.x 已归档为分卷）。
 > **历史版本已分卷**：v1.4.x 及更早（v1.4.0 – v1.4.3、v1.3.0 – v1.3.3、v1.2.0、v1.1.0、v1.0.1、v0.x）已按
 > minor 迁到 [`changelog/`](./changelog/)，索引见文末「旧版本（已分卷归档）」；本文件只保留 **v1.5.x**。
 >
 > **归档说明**：本仓库从 **v0.6.8** 起才有 git tag，更早的版本没有独立标签。早于 v0.6.8 的条目
 > 按**原 README 原文的版本标注**归档；原文未标注小版本的条目放进区间桶，不臆造版本号。
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
-> `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数 —— 后续条目会往上加（现为 502）；照原文保留，好让它与当次提交对得上。
+> `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数；当前总数以脚本输出为准，旧条目照原文保留，好让它与当次提交对得上。
 
-### 未发布
+### v1.5.5（DSH 0.4 兼容 · 电池省电三态 · 季节氛围与屋檐灵宠 · 工坊下载增强 · WebWallGL 3.5，2026-12-24）
 
-#### 修复：补齐创意工坊直连下载可观测性、诊断落盘与网络参数配置（#595，2026-12-21）
+> 本版收口 1.5.4 之后的合并改动：兼容最新 DSH 0.4，补上电池省电降档，新增季节氛围与屋檐像素灵宠，重整播放 / 自动暂停 / 设置页的省电与默认值，并把 WebWallGL 引擎升级到 3.5.0。需要知道的行为变化见 [`UPGRADING.md`](./UPGRADING.md) 的 1.5.5 一节。
+
+**完整更新蓝图（v1.5.4 → v1.5.5，48 个已合入 PR）**
+
+- **平台与兼容（#558 / #559 / #611）**：新纳入 DSH 0.1 线（自 `0.1.0-rc.2` 起；抽查到 `0.1.7-rc.2`，`0.1.3-alpha.2` 的 `fs-ext` 构建未验成）与 DSH 0.4（`^0.4.0-alpha.1`）；Cordis peer 接受 `4.2.2-alpha.3`，0.5 仍拒绝。最终支持 0.1–0.4 各线及各自 React 版本。0.4 上修复首装 `ThemeRuntime.adopt()` 回拉玻璃主题耗尽自愈预算的问题；0.4 真机 surfaces 16/16、live tarball 38/38、pages 29/29。
+- **WebWallGL 与场景画面（#567 / #563 / #601）**：`webwallgl` 从 1.5.4 的 `^3.2.0` 经 3.3.0 升到 **3.5.0**。3.3.0 让文字内容 / 字号热更新生效；3.4.0 带透视相机弧度与滚转修复、默认关闭的 FSR 3.1 Beta、动画末帧 / 脚本大小写 / HLSL / 向量 `pow` 修复；3.5.0 修静音场景 BGM 占用音频设备，并带脚本信任 Worker 沙箱、阴影图集与 3D 合成贴图等上游改动。本仓适配 3.5 的 ESM 拆包：shim 沿包内静态相对 import/export 找 `chunks/`，限制在包目录内。新增 `sceneAntiAliasing`（off / fxaa / msaa2 / msaa4，默认 off；`__wp.setAntiAliasing` 热更不重建场景、保留自动画质结果；HDR 或驱动不支持 MSAA 时回退 FXAA 并回报 requested/effective/fallback）；Web 壁纸 iframe 隐藏原生滚动条。3.5.0 同时把公共入口的 `scriptTrust` 默认值改为 `off`；本插件兼容优先：新增每壁纸 `sceneScriptTrust`（缺键 = trusted；可按壁纸显式覆盖为 isolated 或 off）并在建场时显式传 `scriptTrust`，升级后的脚本行为与旧版一致（详见下节与 UPGRADING）。
+- **播放模式与显式自动暂停（#583 / #597）**：新增 `playbackMode`（`background` 默认 / `interactive`）；默认背景模式不挂窗口鼠标监听、不注入 `pushPointer`、不轮询 `/audio-spectrum`、不启系统音频采集，内置 BGM / 模拟频谱 / Now Playing（1Hz）保留；交互模式恢复鼠标与音频反应，热切并通知宿主重启采集后端。自动暂停新增 `autoPauseEnabled` 总开关与 `pauseOnIdle` / `pauseOnSettings` / `pauseOnCovered` 条件（默认全开，另保留 `pauseOnHidden` 1200ms 防抖与 `pauseOnBlur` 能力门控）；总开关关闭后所有自动暂停失效，手动暂停与启动暂停仍生效。BGM、软渲染暂停与 Linux 遮挡投递统一跟随；`pauseOnBattery=pause` 仍受总门控，`saver` 不受。同时修复玻璃底色取色 pill 未接线并精简外观 / 字体 / 扩展页长说明。
+- **页面遮挡、设置热路径与按模型头像（#616 / #617 / #618 / #621 / #619）**：#616 收口内圆玻璃四角与插件页主画窗，并合并过渡期重复测量；#617 降低设置页、库存、帧缓存空目录回收、库虚拟滚动与头像批处理的重复开销。新增默认关闭的 `pageOcclusionEnabled` 可选性能开关：只在显式开启后采集页面内不透明侧栏、底栏、对话框，按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；与 Linux X11 的 `pauseOnCovered` 独立、同受 `autoPauseEnabled` 总管辖，默认不扫描页面、不挂面板观察器；#621 让仅启用页面遮挡时不再依赖桌面窗口快照接口。按模型区分助手头像（#619）同样默认关闭：在扩展页按需读取模型目录，同一 `<provider>/<model>` 跨会话共用图片，新消息首次识别模型时固定头像，旧消息保持原头像；支持导入裁切、替换、复用、恢复全局与按当前引用集合回收，模型键不限制为路径字符集，兼容 DSH 0.4 的 `remote.models.catalog()`。
+- **电源、能耗与视频可靠性（#566 / #586 / #588 / #600 / #612 / #572 / #610）**：新增两个降负载开关：`liveGlassBlurYield`（默认关，仅外圆右侧栏装饰叶在真实播放时摘霜）与 `liveShellBlurYield`（默认开，内圆实时播放与设置窗让路时摘到底板 / 遮罩 / 设置窗模糊）；`#588` 把设置窗降霜从内圆门分出。`/idle` 分别读取 AC / DC 熄屏阈值，当前供电为「永不」时不再误用电池 240s；空闲唤醒立刻清状态并作废在途响应，第一下点击不再被翻成用户暂停。`pauseOnBattery` 扩为 off / pause / saver 三态：旧布尔迁移，`saver` 只把 live 目标热压到 ≤30 fps，不暂停、不改持久化帧率、不转码，双路降帧取 min，保活 iframe 也按 `__wp` 记账恢复。视频看门狗（#572）在连续 3s 无进展时 `load()` 同管线恢复播放位置，5s / 15s 退避、最多 3 次、稳定 15s 清零；耗尽后（#610）回写未播放并在提示位给出原因，点播放重开一轮，同时把 `currentTime` 进展门槛收紧到 50ms、`NETWORK_IDLE` 贴缓冲末端也交给看门狗。
+- **壁纸库、属性与上传（#549 / #568 / #573）**：壁纸属性面板新增「从 WE 预设加载」下拉，只读读取 WE `config.json` 的命名预设并写入插件自己的 `userProps`（重名区分、多配置回退、文本输入刷新；无预设或换壁纸途中不渲染）。单文件上限新增 512MB（默认）/ 1GB / 4GB / 16GB 四档，超限库存不再可播 / 可选但不删文件；大文件档停用整片抽帧转码并撤销在途转码、`fpsCap` 保留待切回恢复。壁纸库性能：未测量先补占位、离屏只画骨架、缩略图缓存与库存对齐并默认全库预热、动画事件 500ms 合并并按玻璃面过滤、watch tick 日志改为变化 + 5s 聚合、inventory 签名命中即短路。
+- **创意工坊下载、登录与封面（#579 / #580 / #584 / #596 / #606 / #607）**：下载队列修并发槽泄漏（宽限 7s 归还）、新增 20min 总时长（Guard 顺延）、跨 chunk 行缓冲、瞬态失败重试 2 次、活跃同 item 去重、原子 staging / backup 安装与 EBUSY 重试回滚、同卷 rename / 跨卷 copy；新增清空终态路由，侧栏也能管理任务并滚动，终态清除不改本地壁纸，轮询补去重 / 序号 / 8s 超时 / 失败提示。新增下载排队位次、阶段、耗时、已下字节 / 估算速率（DD 进度行 + 有界扫描）、停滞与重试计数、running/maxConcurrent；Windows 环境变量补全；高级设置增并发 1–4（默认 2）、最多下载 0/4/8/12/16（默认 0）、cellId 与隐藏任务列表开关，并提供 WinINET 代理提示。新增账密登录（密码只走 stdin，支持邮箱 / 手机 / 验证码 Guard 2FA，与扫码互斥，登录路径统一唯一 loginid）并修复侧栏重开不刷新。封面：官方 `images.steamusercontent.com` 仍做 DNS 解析但允许本地代理的回环 / RFC1918 / IPv6 ULA，link-local 等仍拒；修复 HTML 实体解码、凭据覆盖后孤儿清理顺序；卡片显示 `subscriptions` 订阅数并加无障碍标签；目录扫描扩到 16 层 / 20000 项、截断放弃估算，停滞提示阈值 45s。
+- **外观、玻璃与对话界面（#544 / #552 / #561 / #566 / #569 / #575 / #581 / #582 / #586 / #587 / #588 / #589 / #590 / #591 / #592 / #593 / #594 / #608）**：#569 把外观子页统一为主题配色 → 字体排版 → 玻璃圆角 → Beta，主题改为浅色 / 深色 / 外圆 / 内圆四态，内外圆共用玻璃圆角页，Beta 收纳灵宠 / 季节 / 透镜，思考态动图解锁尺寸并折叠高级项。#544 把消息热路径 `:has()` 全部换成运行时 `data-we-*` 镜像，最新 CSS 规则从 16 条降到 0；#552 侧栏圆角改三栏示意图与四角热点；#561 把底部硬裁切改为在输入框顶沿按元素 `mask-image` 渐隐、保住上方气泡 `backdrop-filter`、随消息变更并在滚动 / emit 时仅排 rAF，新增默认开启的 `chatBottomClip` 开关；#608 只开玻璃无壁纸也挂裁切；#587 设置窗打开时暂停裁切。#566 修壁纸与 Catppuccin 等外部主题互抢死循环（外部主题视为接管，仅对宿主内建 light/dark 自愈且 10s 最多3次）；#575 透明设置窗切到其它设置页仍生效；#581 顶部任务横幅与输入框「+」跟随玻璃并入软件回退门；#582 右侧栏二级菜单改底部 2px 下划线；#586 去掉内圆主画窗圆角裁剪、补非工作区主列兜底、内圆设置窗与设置页也生效；#589 内圆主题基底纹路（花瓣 / 渐变 / 斜纹）也铺进设置对话框 `::before`；#590 外圆「跟随」侧栏复用主对话框底色与釉光，并豁免 root `isolation:isolate`；#591 左栏边框改内阴影沿圆角走；#592 全透明偏好仅在壁纸激活时生效、内圆右栏全屏零挖孔、无主画窗页面仍保留外壳玻璃；#593 最终把 `ropeShown` / `sidebarUiEnabled` 默认改为 true（覆盖 #574 的临时默认 false），作者预设遮罩 0.5→0.4、亮度 85→90；#594 内圆底部工作台并入单层玻璃并逐帧跟随开合；#569/#574 同时把聊天吉祥物迁入扩展页首、存储位置归到系统「存储与资源路径」、季节摆件改左键双击。
+- **季节、屋檐灵宠与发布包变化（#569 / #593 / #574）**：新增两个独立子包 `composer-mascots`（12 位 AI 品牌像素伴宠、品牌矢量 SVG、3 列选择器、10 态 FSM、基础 / 季节双图集、HiDPI Canvas，跟随当前模型与工作中 / 等待审阅 / 输入 / 空闲状态；左键摸头与 GitHub Star 五连击，右键 / Shift+F10 打开右侧栏）与 `seasonal`（按东 / 西时区与南北半球识别二十四节气、农历、中西节日；屋檐粒子堆积 / 压缩爆发 / 低功耗遮挡暂停；ContextMeter 真实占用驱动堆料与试看；角霜、冰针、积雪、节日角花、可交互道具；与灵宠双向协作并按需加载释放）。发布包集合由 v1.5.4 的 8 个子包变为 9 个：**移除旧 `pet-link`**，新增 `composer-mascots` / `seasonal`；主包与 9 个子包共 10 个 tarball。
+- **安全、诊断与内务（#547 / #572 / #584 / #576 / #548 / #559）**：#572 把全仓审计确认的 103 条 High 与 21 条 Medium 问题实质修入（宿主下载隔离、token secret、路径围栏、子进程 / 转码、字体迁移、媒体桥生命周期、客户端竞态和门禁等），并新增上述原生视频看门狗；#584 补软件回退排除、凭据孤儿清理时序、官方封面主机 DNS 边界和订阅数语义。#547 为视频 / 静态壁纸等所有类型补 60s `beat` 沉默通道（90s–10min，hidden=0），整段沉默只记一次并区分 tab-hidden，`client-silent` 加 `via=beat|live-fps`，`tools/trace-freeze.mjs` 随 npm 包发布。其余为文档 / 可维护性：#548 插件详情改双内核口径、#559 校准 DSH 0.1 前置与实测范围、#558 清掉源码注释与文档里过时的 issue / 日期 / 迁移叙述并适配 0.1、#576 抽出设置页共享 UI 原语并把 12 段验证迁到 `test/tools/*`（零行为变化）。
+
+#### 修复：WebWallGL 3.5 的 SceneScript 默认关闭导致动态内容停更——兼容优先默认 trusted（#615 评审 / 维护者决定，2026-12-24）
+
+- **问题**：WebWallGL 3.5.0 的公共入口把 `scriptTrust` 默认值改为 `off`。本仓此前建场未传该参数，升级后依赖脚本的动态文字 / 交互退回静态快照，首帧与帧率正常、CI 也未拦住。
+- **策略（兼容优先）**：新增每壁纸 `sceneScriptTrust: { [wallpaperId]: 'off' | 'isolated' | 'trusted' }`，**缺键 = `trusted`** —— WebWallGL 3.5 的引擎默认是 off，本插件建场时显式传 `trusted`，升级后动态文字 / 交互与旧版一致（维护者在 #615 评审后决定兼容优先；若再出现安全问题就直接禁用脚本）。用户仍可在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」按壁纸覆盖：**完全信任（兼容优先，默认）** 主线程执行、与 WE 一致，但脚本拥有与渲染页相同的权限，只对来源可信的壁纸开启；**隔离运行（实验）** 为受限 Worker 沙箱（当前有兼容性缺口：动态文字字号、指针状态、`thisScene.getLayer` / `registerAudioBuffers` 等）；**关闭（仅静态画面）** 不执行脚本。任何模式失败时引擎保留已渲染的静态画面，并在诊断与面板提示（跳过 N 段 / 隔离失败）。该键不随外观 / 整机预设导入导出。
+- **接线与重置**：渲染页 URL 对场景**总是**追加 `scriptTrust=`（默认 trusted / 可选 isolated / off），渲染页按白名单解析并把 `scriptTrust` 显式传给 `createScene`（缺省 / 未知回落 `trusted`，与旧版一致）；该档进 `layerWantKey`（createScene 只在建场读一次，切换需重建该壁纸的渲染页），探测 / 预热的 selection 副本同带 `sceneScriptTrust`，避免领养后按引擎默认 off 跑。该键归 `core` 命名空间，列入 `PRESET_EXCLUDED_KEYS` 与 `RESET_TABS_EXCLUDED`（按壁纸选择，不是全局参数）。
+- **验证**：`verify-scene-live` 新增 #615 判据：缺省显式传 `trusted`、三档 / 未知值的行为与引擎 `ScriptTrustMode` 值域现算对账、每壁纸查找（缺键 = trusted）、URL / wantKey / 预热副本接线、逐条消毒（含显式 off）与默认空表、脚本诊断 → 面板提示；设置规范化 golden 重录 `host.sceneScriptTrust` / `client.sceneScriptTrust`（默认 `{}`），`panel-harness` 补「SceneScript 脚本」控件标签。升级须知、双语 CHANGELOG 与 UI 词表同步。
+
+#### 修复：补齐创意工坊直连下载可观测性、诊断落盘与网络参数配置（Issue #595；PR #596 / #606 / #607，2026-12-20–22）
 
 - **P1 可观测性与诊断**：`lib/download-manager.js` 任务快照新增 `queuePos`、`stage`、`stageStartedAt`、`elapsedMs`、`downloadedBytes`、`speedBytesPerSec`、`stalled`、`retryCount`；「已下字节」按 DD stdout 的累计进度行（`{pct}%`，未压缩口径）换算为 workdir 文件总大小（一次性有界扫描，跳过 `.DepotDownloader`；DD 预分配后原地写入、目录体积不增长，故不做体积增量采样），`Depot … - Downloaded N bytes (M bytes uncompressed)` 收尾行取未压缩精确值，估算速率由相邻进度报告差分并在 3s 无新报告后归零，超过停滞阈值且不在 Guard 等待期时置位 `stalled`；新增 `meta()` 返回 `{ running, maxConcurrent, queued }`，`GET /workshop/downloads` 一并返回 `running` / `maxConcurrent`；`lib/routes/workshop.js` 与 `lib/index.js` 接入 `appendDiagLine`，落盘脱敏的 `/workshop/*` 请求耗时（高频轮询 10s 节流，正常 `/preview` 跳过）与任务状态/阶段迁移事件（不记录账号、密码或验证码）。
 - **P2 Windows 环境与高级设置**：`isolatedEnv()` 补回 `SystemRoot`、`WINDIR`、`TEMP`、`TMP`；`lib/settings-schema.js` 新增不随外观预设导入导出的 `workshopMaxConcurrent`（1–4，默认 2）、`workshopMaxDownloads`（0/4/8/12/16，默认 0）、`workshopCellId`（留空自动），归 `core` 命名空间与壁纸库页签重置；`downloadManager` 经 `getOptions` 动态读取并在 `buildArgs()` 透传 `-max-downloads` / `-cellid`；`src/picker/workshop-view.js` 顶部账号条内新增默认折叠的「下载高级设置」与 WinINET 系统代理不生效提示，任务面板展示 `运行 r/m`、排队位次、细粒度阶段、耗时、字节数、估算速率与停滞警示。
@@ -25,26 +47,26 @@
 - **验证**：`test/verify-workshop.mjs` 补回此前未 `await` 的下载源 `checkAsync` 并新增 P1/P2 宿主、路由诊断、DD 进度折算/速率与前端模型判据；`test/verify-scene-live.mjs` 同步侧栏夹具自由变量并新增「工坊档在屏上 ⇒ effect 触发完整水合」的正反判据；`test/fixtures/settings-sanitize-golden.json` 与 `docs/ROUTE-INDEX.md` 已同步。
 - **巡检收尾**：`lib/download-manager.js` 将 `dirBytesBounded` 上限提高到 16 层 / 20000 条并在超限或读失败时返回 `null` 放弃折算（不以残缺总量造假速率，收尾精确字节仍生效，同轮次不重复扫盘），默认 `STALL_WARN_MS` 从 20s 放宽到 45s 降低非 TTY 单大文件静默期误提示，并清理 `resetAttemptState` 行尾注释排版；`test/verify-workshop.mjs` 补充超限截断回归用例。
 
-#### 性能：新增播放模式，默认背景模式关闭指针注入与系统音频反应（#578，2026-12-19）
+#### 性能：新增播放模式，默认背景模式关闭指针注入与系统音频反应（PR #583 / Fixes #578，2026-12-19）
 
 - **新设置与默认值**：「画面 → 播放与节能」新增「播放模式」（`playbackMode`，`background` / `interactive` 枚举，默认 `background`，归 `core` 命名空间与播放页签重置）。`background`（推荐）下客户端不挂窗口级鼠标监听、不向渲染页注入 `pushPointer`（视差 / 点击交互 / 跟随光标脚本静默），宿主也不采集系统音频：`/audio-spectrum` 恒 `running: false`、客户端不装音频桥、不启动采集子进程也不申请音频权限；场景 / 网页壁纸包内 BGM 与模拟频谱照常。切到 `interactive` 恢复指针注入与系统音频反应；Now Playing 元数据在背景模式下仍按 1Hz 轮询。
 - **热切换与后端**：设置里切换立即生效（客户端装卸监听、重算媒体同步；`onPlaybackMode` 归一化非法值并 `syncLayers`，切回背景模式时等设置落盘后主动通知宿主 `/media-status`，即使暂停 / 隐藏也会停止采集）。宿主路由将播放模式与 `audioSource` / `mediaIntegration` / `DSH_WE_MEDIA_NO_AUDIO=1` 统一收进纯函数 `resolveMediaPolicy`；已有后端由门面 `setAudio` 透传 —— `supervisor.setAudio` 真正重启子进程（`--no-audio` + 不订阅 `spectrum`），`legacy.setAudio` 停 / 启采集进程并作废旧代次，均不影响 Now Playing。
 - **预设与兼容**：`playbackMode` 不进 `PROFILE_PRESET_KEYS`（外观预设导入导出不带它），旧配置缺键或非法值一律按 `background`，不改 `SETTINGS_VERSION`，无配置迁移。
 - **测试与文档**：`verify-scene-live` 增加背景 / 交互 / 动态切换的媒体同步行为、指针注入 VM 行为（含暂停 / 换帧 / 防误清 `liveFrameBytes` / 卸载）、`resolveMediaPolicy`、监督者与 legacy 假采集进程热切换、设置 schema 校验、预设不覆盖 `playbackMode`（正反判据）与 `onPlaybackMode` 接线检查；设置规范化 golden 重录 `host.playbackMode` / `client.playbackMode`（默认 `background`）；`panel-harness` 画面页签标签加入「播放模式」；中英文案、README 与 HOW-IT-WORKS 同步。
 
-#### 修复：透明设置窗底色覆盖整个 DSH 设置窗（2026-12-18）
+#### 修复：透明设置窗底色覆盖整个 DSH 设置窗（PR #575，2026-12-18）
 
 - **问题与修复**：`glassSettingsWindowClear` 原先把效果绑在 `.we-picker[data-we-settings-window-clear]` 上（`[role="dialog"]:has(...)`），切到 DSH 其它设置页时 `.we-picker` 卸载，`data-we-settings-window-mask-clear` 镜像被清掉，透明底色与遮罩清零随即失灵。现在 `glass-hot-dom.js` 直接按 `selection.glassSettingsWindowClear` + 设置窗 `[data-slot="settings.section"]` DOM 现算 body 镜像标记；设置窗在壁纸引擎或任意其它设置页都保持透明，关闭设置窗或关闭开关才恢复。设置窗里 `.we-picker` 不再挂 `data-we-settings-window-clear`。
 - **生命周期与验证**：设置窗开合走 childList 观察并定点重判 body；开关翻转走正常 `emit → syncGlassHotDom` 现算（不再需要观察 picker 属性）。`verify-glass-hot-path` 覆盖「`.we-picker` 卸载后标记保留 / 其它设置页无 picker 重开也恢复 / 关窗或关开关即撤」，`verify-client` 的设置窗规则静态契约同步去掉 `.we-picker` 门控；设置页提示文案改为「对整个设置窗生效（切到其它设置页仍保持）」。
 
-#### 设置页归类：聊天吉祥物从「系统」迁入「扩展」模块（2026-12-18）
+#### 设置页归类：聊天吉祥物从「系统」迁入「扩展」模块（PR #574，2026-12-18）
 
 - **位置**：聊天吉祥物不再由「系统」页直接渲染，改由扩展模块注册表登记为模块 `chat-mascot`，以 `order: 0` 排在扩展页最上方——它的转盘与立绘界面天然更大，放最下方会显得头轻脚重。渲染器去掉自带的分区外壳与重复标题，沿用扩展页统一的模块卡（标题 / 模块级 ↺）；显隐、自定义立绘、大小与主页面的挂件行为不变。
 - **接线**：扩展页的 ctx 转交吉祥物动作与实测 `paneWidth`，3D 环的宽度测量 effect 仍按 `activeTab` 重跑（现在指向 `extensions`）；宽度改量 `.we-ext__module` 的 `offsetWidth`（模块卡 border-box，等于旧顶层分组的可用宽），不再量被模块内边距压窄 30px 的 `carousel.clientWidth`，也不使用会受宿主入场 `scale` 影响的 `getBoundingClientRect`。旧本地记忆 `mascot` 迁到 `extensions`，已存的 `system` 不改写。
 - **重置归属**：新增 `RESET_MODULES.mascot`；`ropeShown` / `ropeForm` / `ropeScale` / `mascotImage` / `mascotImageBox` 从 `RESET_TABS.system` 移入 `RESET_TABS.extensions`。持久化键名与 `SETTINGS_NAMESPACES.mascot` 不变，无配置迁移。
 - **测试与文档**：`verify-client`（扩展六张卡、排序、系统页负断言、paneWidth 接线）、`verify-scene-live` / `panel-harness`（扩展 id 并集、order、模块分组数量、纯内容渲染器无嵌套 section）与中英文案同步更新。
 
-#### 设置页归类：「存储位置」「官方资源路径」迁入系统「存储与资源路径」（2026-12-18）
+#### 设置页归类：「存储位置」「官方资源路径」迁入系统「存储与资源路径」（PR #574，2026-12-18）
 
 - **位置与分组**：「系统 → 缓存位置」一张卡改为「存储与资源路径」，内部三组各守语义：**缓存位置**（可再生，可迁移可删）、**自定义壁纸存储位置**（`uploadDir`，用户上传/自有壁纸，不是缓存；保存默认迁移已有文件、需备份）、**官方资源路径**（`weAssetsDir`，只读引用 WE 安装目录或其拷贝，自动探测可标注，不复制不迁移）。「壁纸库 → 自定义壁纸」只保留上传 / URL / Bing / 移除列表，不再出现两项目录控件。
 - **实现归属**：两段渲染从 `packages/media-bridge/src/wallpaper-uploads-section.js` 迁回主包 `src/panel-tabs/advanced.js`；`picker-component` 把草稿 / 开始编辑 / 取消等回调从壁纸库 ctx 改传给系统页 ctx。动作体 `changeUploadDir` / `changeWeAssetsDir` 仍在主包，宿主路由与配置文件字段不变，无设置迁移。
@@ -53,12 +75,12 @@
 - **清理冗余告警**：删掉壁纸库自定义壁纸区的「现有 n 个视频超过当前上限，已禁止选择（不会删除文件）；可在『播放 → 实时渲染 → 渲染高级参数』调整」整库汇总提示和对应 i18n 词条；逐项超限标记与选择 / 上传拦截继续保留。
 - **测试**：`verify-client` 断言系统路径区三组都在、扩展页不串入、处理器的去向；`panel-harness` 更新系统分节名并开放两组编辑器/错误态，验证壁纸库不再画路径控件；`verify-picker-upload` 切到系统页覆盖存储位置保存（`migrate:true`）、官方资源路径保存/失败、错误隔离与 inventory 刷新；双语词表与入门说明同步。
 
-#### 设置页开关：侧边栏 UI 默认关闭，关闭时撤下开始页入口（2026-12-18）
+#### 设置页开关：侧边栏 UI 可关闭，关闭时撤下开始页入口（PR #574 / #593，2026-12-18–20）
 
-- **新设置与默认值**：系统 → 界面与兼容新增「启用侧边栏 UI」（`sidebarUiEnabled`，`boolFalse`，归 `core` 命名空间与系统页签重置）。调研发现几乎无人从开始页卡片进入，因此**默认关闭**；该键从未发布到用户配置，不存在需要兼容的旧值，无需迁移、不改 `SETTINGS_VERSION`；显式存过的 true / false 原样保留。八套出厂预设同步为 `sidebarUiEnabled: false`，设置规范化 golden 与双语词条同步。
+- **新设置与默认值**：系统 → 界面与兼容新增「启用侧边栏 UI」（`sidebarUiEnabled`，`boolTrue`，归 `core` 命名空间与系统页签重置）。该键从未发布到用户配置，不存在需要兼容的旧值，无需迁移、不改 `SETTINGS_VERSION`；显式存过的 true / false 原样保留。发布前经 #593 调整，默认值与八套出厂预设最终都保持开启（避免新装默认看不到吉祥物与右栏入口），`ropeShown` 的旧档迁移改写同步撤除；设置规范化 golden 与双语词条同步。
 - **关闭后的真实语义**：官方右侧栏的 **tab 类型与正文继续注册**，拉绳、屋檐宠物、季节摆件仍通过 `sidebarRight.openTab("wallpaper-library")` 呼出真正的侧栏壁纸面板；只把该 tab 的 `guide` 贡献撤下，所以右侧栏「开始」页不再出现截图中的「壁纸引擎」卡片。已有打开的壁纸 tab 不会被强关；重新开启时恢复 guide 入口。旧宿主抽屉被开关禁止注册/挂载，此时这些交互回退打开完整设置页；快捷键则随开关动态注销/重注册，不再吞键。
 - **季节摆件防误触**：屋檐摆件激活从单击 `onClick` 改为左键 `onDoubleClick`（`button===0`），右键/其它键双击忽略；保留 Enter / Space 键盘激活，tooltip 改为「双击切换壁纸侧边栏」。拉绳的点击、拖动与屋檐宠物左键摸头 / 右键打开外观 Beta 的既有行为保留。
-- **验证**：`verify-pet-rope-entry` 增加纯行为挂载台，覆盖开关开启态、关闭只换 guide、正文不重挂、当前侧栏不被收起、拉绳仍可开合官方侧栏、快捷键注销/恢复、启动即关闭及屋檐宠物深链；`verify-settings-namespaces` 覆盖默认 false、旧档缺键也走 false、显式 true / false 保留；`verify-seasonal-package` 覆盖单击无动作、非左键双击忽略、左键双击与键盘激活；`verify-client` / `panel-harness` / `verify-scene-live` 同步开关默认值、文案与动态快捷键源码契约。
+- **验证**：`verify-pet-rope-entry` 增加纯行为挂载台，覆盖开关开启态、关闭只换 guide、正文不重挂、当前侧栏不被收起、拉绳仍可开合官方侧栏、快捷键注销/恢复、启动即关闭及屋檐宠物深链；`verify-settings-namespaces` 覆盖默认 true、旧档缺键也走 true、显式 true / false 保留；`verify-seasonal-package` 覆盖单击无动作、非左键双击忽略、左键双击与键盘激活；`verify-client` / `panel-harness` / `verify-scene-live` 同步开关默认值、文案与动态快捷键源码契约。
 
 #### 按模型配置助手头像（关联 #410）
 
@@ -67,18 +89,54 @@
 - 消息首次显示时会记下当时选中的模型。切换模型时，屏幕上已有的消息保留原头像。重新加载会话时，插件无法还原每条历史消息实际使用的模型。
 - 清除某个模型的绑定后，其他模型共用的图片会保留。刚上传的图片和复用前向宿主认领过的图片都有一段保护期，避免设置保存前被清扫；每个模型都要单独设置或复用，达到 50 个时客户端会提示上限。模型键只进入设置表，不用作文件路径，因此 `@cf/…`、`~…`、含斜杠或空格的合法模型 ID 都可配置。
 
-#### 长视频：单文件上传 512MB / 1GB / 4GB / 16GB 固定档位
+#### 长视频：单文件上传 512MB / 1GB / 4GB / 16GB 固定档位（PR #568，2026-12-16）
 
 - **固定档位**：低频设置「单文件上限」放在「播放 → 实时渲染 → 渲染高级参数」（仅设置页；当前未启用壁纸时的播放页空态也保留入口，侧栏快捷面板不显示），只提供 512MB（默认）/ 1GB / 4GB / 16GB 四档，不存任意数值；旧配置缺键或非法值回落 512MB。客户端选文件先按 `file.size` 拦截；服务端每次上传现读设置并校验，有 `Content-Length` 时在读第一个字节前拒绝，分块上传仍逐块计数。写入前固定预留 256MiB 的磁盘余量，空间不足回 507。
 - **已有壁纸同样受限**：库存视频带真实 `sizeBytes`，超过当前档位的既有壁纸不再进入可播放/可编辑/轮播/下一张候选，正在播放的超限视频切档后自动退出；只禁止选择，不删除磁盘文件。切回 512MB 后按大小重新放行。
 - **大文件档停用抽帧转码**：非默认档时帧率上限控件禁用并说明原因，中止在途 ffmpeg、撤回转码源回原片（不删旧缓存）；`fpsCap` 原值不动，切回 512MB 后按原值自动恢复。控件归播放页签，页签重置也按播放页默认值一起恢复。宿主 `/transcoded` 与 `/media-info` 的转码读取也按同一设置门控，不靠客户端自律；下拉切档、页签重置、套用预设三条路径都等设置 PUT 落盘后再重走选择与转码探测，避免抢跑旧档位的 409。
 - **验证**：`verify-upload-remove`（真实上传路由动态界限/文案）、`verify-picker-upload`（预检与四档 UI）、`verify-picker-model`/`verify-wallpaper-scan`（库存大小闸门）、`verify-transcode-state`（停用/恢复/在途中止）与 `npm run verify:all` 全通过；设置黄金夹具、八套出厂预设与双语词表已同步。
 
-#### 引擎升级：文字层自定义文字与字号支持热更新（#524，2026-12-16）
+#### 引擎升级：WebWallGL 3.2.0 → 3.5.0（PR #567 + 本次同步，2026-12-16 / 24）
 
-- **依赖**：`webwallgl` `^3.2.0` → `^3.3.0`（lock 同步）。上游 **3.3.0**（[release](https://github.com/oneincase/webwallgl/releases/tag/3.3.0) / [PR #34](https://github.com/oneincase/webwallgl/pull/34)）修复了 `applyLiveProps()` 只回写可见性 / 颜色 / 透明度 / 缩放等绑定、漏掉 `text` / `pointsize` 的问题：热更新时现在会按本次 `changed` 的值刷新 `layer.text` 与 `layer.textPointsize`，同时 `updateTexts()` 刷新的 `textLayerText` 让 SceneScript `getLayer(name).text` 跟随。对应上游 #33、本仓 #524。
-- **边界**：文字内容与字号会实时生效；字号改变会触发布局重排，但文字包围盒的 `boxW` / `boxH` 仍在挂载时由 `layer.size` 固定，不随热改字号重新推导（上游已知限制）。
-- **验证**：升级后的依赖树为 `webwallgl@3.3.0`；`npm run verify:all` 139/139 步通过，`verify-scene-live` 937 条通过（1 条既有环境跳过），`verify-package-files`、`verify-adapter` 见 CI。没有在本仓复制或修改引擎本体。
+- **依赖**：从 v1.5.4 的 `^3.2.0` 经 #567 升到 `^3.3.0`，本版再升到 `^3.5.0`（lock 解析到 **3.5.0**）。本仓不复制或修改引擎本体。
+- **3.3.0（[release](https://github.com/oneincase/webwallgl/releases/tag/3.3.0) / [PR #34](https://github.com/oneincase/webwallgl/pull/34)）**：`applyLiveProps()` 补上 `text` / `pointsize` 绑定的热写回（对应上游 #33、本仓 #524）；文字内容与字号会实时生效，字号改变触发布局重排，但文字包围盒的 `boxW` / `boxH` 仍在挂载时由 `layer.size` 固定、不随热改字号重推（上游已知限制）。
+- **3.4.0**：修复透视相机实体的弧度与滚转（上游 #36）；加入默认关闭的 FSR 3.1 场景超分（Beta）；带进场景制作工具、动画末帧回卷 / 脚本大小写 / HLSL `log10` / 向量 `pow` 等修复与渲染器内部整理。
+- **3.5.0（[release](https://github.com/oneincase/webwallgl/releases/tag/3.5.0) / [PR #38](https://github.com/oneincase/webwallgl/pull/38)）**：修复场景壁纸静音时背景音乐仍占用音频设备（静音期延迟建图并挂起空闲输出）；同时包含脚本信任策略与隔离 Worker 沙箱、渲染核心模块化与阴影图集 / 3D 合成贴图、频谱包络与 16kHz 低音槽、伪 TEXS / 填充裁剪、ropetrail 与粒子默认值等上游改动。
+- **本仓适配**：3.5.0 把 ESM 拆成 `webwallgl.mjs` 门面 + `chunks/*.mjs`，而网页壁纸 shim 正文仍只以 `shimSource` 模板字面量嵌在实现里。`lib/shim-seed.js` 的 `readWebShim` 改为沿包内静态相对 `import` / `export` 递归寻找（只允许相对路径且必须留在包目录内，不跟裸包依赖）；根入口直接带字面量的旧包仍走原路径。`verify-lazy-engine-dir` 增加拆包发现与越界拒绝正反用例；`verify-scene-live` 直接读宿主的真实取源并确认 3.5.0 的 shim 仍带幂等守卫、`__weSiteRoot` 与重写识别。
+- **验证**：依赖树解析为 `webwallgl@3.5.0`；在 3.5.0 上 `verify-scene-live` 1023 条通过（2 条既有环境跳过）、`verify-lazy-engine-dir` 9 条通过；后续全链验证见本版发布前记录。
+
+#### 电池供电策略三态：电池下降帧不暂停（#612，2026-12-24）
+
+- **三态设置**：「播放与节能」的「电池供电策略」改为常驻下拉 `pauseOnBattery`（`off` / `pause` / `saver`，默认 `off`）；旧布尔值在 host、client 与预设消毒三个入口兼容（`true`→`pause`、`false`→`off`），不改 `SETTINGS_VERSION`。`pause` 仍受「自动暂停」总开关管辖；`saver` 只限实时渲染帧率，不受总开关影响。该键移出外观预设，八套出厂预设不再携带。
+- **只压实时渲染帧率**：`saver` 在未接电源时只把场景 / 网页 live 的 `__wp.setSceneFps` 目标压到 30 fps 以内（用户本来就选 15 fps 时不拉高），不与持久化的 `sceneLiveFps` 混用、不改设置、不进 `layerWantKey`、不重编码视频；与 UI 停顿降帧同时命中取更小值，任一路恢复不会顶掉另一路。接回电源自动恢复用户原档。
+- **保活动画重新领养**：实际下发值按 `__wp` 记在 `WeakMap` 里；`stopLiveWatch()` / `disarmLiveGuard()` 清当前镜像后，同一 iframe 被重新领养并接回电源仍会真的写回用户档，不再被误当成 URL 基准仍在的新文档而卡在 30 fps。目标相同时同步来源标记且不白调 `setSceneFps`。
+- **测试**：`verify-battery-policy` 覆盖三态与旧布尔迁移、预设排除、热切序列与取 min、保活文档恢复、同目标来源切换、单写入点、零重挂与 UI 接线（17 条）；`verify-auto-pause-policy` 覆盖 `pause` / `saver` / `off` 与自动暂停总开关的边界。
+
+#### DSH 0.4 兼容与全新安装的玻璃主题回拉修复（#611，2026-12-23）
+
+- **放行并验证 0.4**：`engines.dsh` 追加 `^0.4.0-alpha.1`，Cordis peer 接受 0.4 依赖的 `4.2.2-alpha.3`；README、插件详情与升级说明同步。真实 DSH 0.4.0-alpha.1 上 surfaces 16/16、tarball live 38/38、pages 29/29；DSH 0.1 至 0.3 继续支持，0.5 仍被门禁拒绝。
+- **新装主题竞态**：0.4 的 `ThemeRuntime.setTheme()` 异步写盘完成后的 `adopt()` 会把已切到的玻璃主题拉回存储的 `dark`。首装作者预设连续写主题时，这会耗尽 3 次自愈预算，`themeMode` 被追平为 `dark`、整层玻璃不生效。现在插件自写宿主偏好时重算自愈预算，玻璃主题稳定生效 1 秒后清零预算；立即抢回内建主题的第三方仍受 3 次上限约束。
+- **测试适配**：surfaces 适配 0.4 编译后的模板串 CSS Modules 与槽调用并登记新增 UI 面；pages 改用 `install-source` 装齐主包与子包；live / pages 支持 `--dsh-cli`。
+
+#### 视频自动恢复耗尽后的提示与手动重试（#610，2026-12-23）
+
+- **耗尽态可见、可恢复**：视频看门狗自动重载次数用完后，播放态改回未播放并在现有提示位显示可操作原因；用户点「播放」会清空该轮恢复额度与观察窗、重新 `play()`。同时收紧 `currentTime` 微抖的进展判据，并把 `networkState=IDLE` 且贴着缓冲末端的情况交给看门狗。
+- **测试**：`verify-video-stall-watchdog` 补看门狗状态机、播放态回写与耗尽后重试分支。
+
+#### 场景抗锯齿：FXAA / MSAA（#563，2026-12-16）
+
+- **四档**：「播放 → 实时渲染 → 高级参数」新增 `sceneAntiAliasing`（`off` 默认 / `fxaa` / `msaa2` / `msaa4`）。`off` 不向渲染页 URL 追加 `aa`，老画面不变；切换档位重建场景渲染页，引擎按 `quality.antiAliasing` 生效，面板给出 FXAA 与 MSAA 的边界说明。后续 #566 同时修了 HDR 场景选 MSAA 实际不出抗锯齿，并改为热切换。
+
+#### 季节氛围与屋檐像素灵宠（#569，2026-12-17）
+
+- **独立子包**：新增 `dsh-plugin-wallpaper-engine-seasonal`（二十四节气与中西节日氛围、HiDPI 屋檐积雪、环境粒子、可交互摆件、欢迎胶囊、场景桥）与 `dsh-plugin-wallpaper-engine-composer-mascots`（输入框屋檐像素灵宠：12 个角色、10 态 FSM、HiDPI 图集、横向巡游、左键摸头 / GitHub Star 连点彩蛋、右键打开扩展与季节联动）。两包与主包同号锁步发布，随完整发布集安装。
+- **外观与默认项**：四态主题入口（浅色 / 深色 / 外圆玻璃 / 内圆玻璃）与 Beta 分区整合；聊天吉祥物与右侧栏壁纸入口默认显示（#593）；屋檐摆件改为左键双击切换侧栏并防误触（#574）。
+
+#### 其它合并改动
+
+- **玻璃、对话与设置界面**：#544 移除消息热路径的 `:has()` 选择器；#552 侧栏四角改为三栏示意图；#566 修复壁纸与 Catppuccin 主题互抢、省电设置归位并增加实时壁纸降右栏模糊开关；#575 透明设置窗跨页保持；#581 任务横幅与输入框加号跟随玻璃；#582 右侧栏二级菜单改底部下划线；#586 内圆实时壁纸 GPU 收口；#587 设置窗打开时暂停对话底部裁切；#588–#592 外圆设置窗让路、内圆设置窗底纹、侧栏跟随玻璃、左栏圆角边框与多页兼容；#594 内圆底部工作台玻璃；#608 仅开液态玻璃未选壁纸时对话底部不再透出。
+- **壁纸库、播放与稳定性**：#549 壁纸属性可直接加载 WE「您的预设」（含重名区分、多配置回退与文本输入刷新）；#561 对话消息改在输入框顶沿渐隐并加可关闭开关；#572 / #584 收紧壁纸、资产、缓存与凭据的数据边界并补回归；#573 收敛壁纸库与玻璃界面挂机变卡的重复扫描 / 布局；#600 `/idle` 按当前交流 / 直流供电选择熄屏阈值；#601 Web 壁纸 iframe 隐藏原生滚动条。
+- **工坊与资料**：#579 修复代理环境工坊封面加载、预览图实体解码与凭据孤儿；#580 列表卡片显示 Steam 订阅数；#596 修下载排队卡住、大包 EBUSY 与侧栏任务不可控；#606 补下载观测、网络选项、侧栏重开刷新、账密登录 2FA 与任务面板开关；#607 扩大目录扫描并放宽静默停滞阈值；#595 的下载阶段 / 字节 / 速度 / 停滞观测见下。资料侧 #548 / #559 补齐 DSH 对应说明，#558 清理源码与文档里的历史债；#576 拆出设置页共享 UI 原语。
 
 ### v1.5.4（DSH 0.3 兼容 · 安全加固 · 卡顿与 CPU 收口 · 人离开让路 · 网页壁纸补全 · 对话区裁切，2026-12-13）
 

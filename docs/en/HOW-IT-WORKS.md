@@ -16,7 +16,7 @@ the in-repo adapter page under `lib/webwallgl/` (`index.html` + `renderer.js`); 
 runtime straight from `node_modules/webwallgl` (under `engine/`), and the page is mounted by the host with `/wallpaper-engine/scene-live/` as its base (asset
 references resolve under that prefix); the wallpaper's own files (`scene.pkg` / web project files) are
 served through `/wallpaper-engine/scene-files/`. For web wallpapers the host injects the WE API shim
-(extracted at runtime from the package's `webwallgl.mjs`) and the `project.json` property seed into the returned HTML — under the
+(extracted at runtime from the package's ESM bundle: the entry and its statically imported `chunks/`) and the `project.json` property seed into the returned HTML — under the
 strict sandbox the renderer page cannot reach into the wallpaper iframe, so the shim must ride along
 with the document.
 

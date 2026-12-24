@@ -14,7 +14,7 @@
 由宿主以 `/wallpaper-engine/scene-live/` 为 base 挂载（资源引用按该前缀解析），壁纸自身的文件
 （`scene.pkg` / 网页项目文件）经 `/wallpaper-engine/scene-files/` 供给（**路径不变，变的是 origin**：
 场景那份与网页那份都由自建媒体源提供，见下方「载荷来源」）。网页壁纸由宿主在返回的
-HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 中提取）与 `project.json` 的属性 seed ——
+HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 ESM bundle 提取：根入口和它静态引入的 `chunks/`）与 `project.json` 的属性 seed ——
 严格沙箱下渲染页够不到壁纸 iframe，shim 必须随文档一起到达。
 
 - **何时不走实时渲染**：壁纸开关被关掉，或该壁纸已被记入**失败记忆**（首帧超时；或运行期**持续无帧**——

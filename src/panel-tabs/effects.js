@@ -114,7 +114,7 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneAutoQuality, onSceneLiveFps, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneScriptTrust, onSceneAutoQuality, onSceneLiveFps, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
     // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
     // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
     // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
@@ -157,10 +157,20 @@
     // 面板可能在隔离台架里渲染（那里没有实时管线），所以按 typeof 兜底而不是直接调。
     const softRender = typeof liveSoftRenderProbeNow === "function" ? liveSoftRenderProbeNow() === true : false;
     const hasLiveSrc = Boolean(sel.sceneLiveSrc || sel.webLiveSrc);
+    // 本壁纸当前是否有 SceneScript 跳过 / 隔离失败的提示（心跳读到后写入的会话内提示）。
+    const scriptNotice = typeof liveScriptNoticeOf === "function" && sel.type === "scene"
+      ? liveScriptNoticeOf(sel) : "";
+    // SceneScript 信任档：按壁纸 id 读。**缺键 / 未知 = trusted（兼容优先默认）**；
+    // 用户可按壁纸显式覆盖为 isolated（实验）或 off（仅静态）。
+    const scriptTrust = sel.sceneScriptTrust && typeof sel.sceneScriptTrust === "object"
+      ? sel.sceneScriptTrust[String(sel.id || "")]
+      : "";
+    const curScriptTrust = scriptTrust === "off" || scriptTrust === "isolated" ? scriptTrust : "trusted";
     return React.createElement("div", { className: "we-picker__section", key: "fx-live" },
       React.createElement("div", { className: "we-picker__section-head" },
         React.createElement("span", { className: "we-picker__section-label" }, weT("实时渲染")),
       ),
+      scriptNotice && React.createElement("div", { className: "we-picker__current-error", key: "scene-script-notice" }, scriptNotice),
       playbackModeRow,
       switchRow(
         sel.type === "web" ? weT("网页实时渲染") : weT("场景实时渲染"),
@@ -248,6 +258,27 @@
               React.createElement("option", { value: "fxaa" }, "FXAA · " + weT("平滑所有边缘")),
               React.createElement("option", { value: "msaa2" }, "MSAA 2× · " + weT("只平滑几何边缘")),
               React.createElement("option", { value: "msaa4" }, "MSAA 4× · " + weT("只平滑几何边缘")),
+            ),
+          ),
+          // SceneScript 信任档：WebWallGL 3.5 的引擎默认关闭脚本，本插件为兼容优先
+          // 缺键按 trusted 运行（与旧版一致），按壁纸 id 可显式改为 isolated（实验）/ off。
+          sel.sceneLive !== false && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-script-trust" },
+            ctlText(weT("SceneScript 脚本"),
+              curScriptTrust === "trusted"
+                ? weT("兼容优先（默认）：脚本照常执行，动态文字与交互与旧版一致")
+                : curScriptTrust === "isolated"
+                  ? weT("隔离实验档：Worker 沙箱兼容性有限，失败时保留静态画面并在诊断里提示")
+                  : weT("已关闭：依赖脚本的动态文字与交互不会执行，只保留静态快照"),
+              weT("WebWallGL 3.5.0 把引擎的 SceneScript 默认改为关闭；本插件为兼容优先默认按「完全信任」运行（与旧版及 Wallpaper Engine 的脚本行为一致）。可按壁纸单独切换，只影响当前这张壁纸。完全信任在主线程执行，脚本拥有与渲染页相同的权限，只对来源可信的壁纸开启；隔离运行在受限 Worker 沙箱中执行，目前存在兼容性缺口（动态文字字号、指针状态、部分引擎 API）；关闭后只保留静态快照。任何模式失败都不会让壁纸黑屏：引擎保留已渲染的静态画面，并在诊断与面板提示。若发现安全问题，请把对应壁纸改为关闭或隔离。")),
+            React.createElement("select", {
+              className: "we-picker__select",
+              value: curScriptTrust,
+              "aria-label": weT("SceneScript 脚本"),
+              onChange: (e) => typeof onSceneScriptTrust === "function" && onSceneScriptTrust(e.target.value),
+            },
+              React.createElement("option", { value: "trusted" }, weT("完全信任（兼容优先，默认）")),
+              React.createElement("option", { value: "isolated" }, weT("隔离运行（实验）")),
+              React.createElement("option", { value: "off" }, weT("关闭（仅静态画面）")),
             ),
           ),
           uploadLimitRow,

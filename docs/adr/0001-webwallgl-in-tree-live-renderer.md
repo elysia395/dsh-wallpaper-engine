@@ -47,7 +47,7 @@ Wallpaper Engine 的三类壁纸里，**Scene（场景）**是最难移植的一
   （修订）引擎改为 npm 运行期依赖 `webwallgl`，宿主直接从 `node_modules/webwallgl` 供给，
   `lib/webwallgl/` 只保留本仓适配页（`index.html` + `renderer.js`）与兜底页；升级引擎即升依赖版本。
 - **D2 —— 网页壁纸复用同一条渲染器挂载路径**：Scene 与 Web 走同一套渲染页骨架，
-  网页壁纸额外注入 WE 网页 API 的兼容 shim（运行期从 `webwallgl` 包的 `webwallgl.mjs` 提取）。
+  网页壁纸额外注入 WE 网页 API 的兼容 shim（运行期从 `webwallgl` 包的 ESM bundle 提取；3.5 起含根入口静态引入的 `chunks/`）。
 - **D3 —— 渲染失败不许留黑屏**：出图降级链（实时 → 内嵌 MP4 → 实时抓帧 → 自定义画面 → 空态）
   是这条决定的**必要配套**。没有它，"内嵌实时渲染"在低端机 / 无 WebGL 环境下就是一张黑屏。
 - **D4 —— 不做 Application（应用）类壁纸**：它要宿主直接运行第三方可执行程序，

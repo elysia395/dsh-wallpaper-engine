@@ -242,7 +242,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -476,7 +477,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -728,7 +730,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": "__null__"
     },
@@ -981,7 +984,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": "__null__"
     },
@@ -1234,7 +1238,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": "__null__"
     },
@@ -1479,7 +1484,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -1713,7 +1719,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -2014,7 +2021,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -2248,7 +2256,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -2594,7 +2603,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -2828,7 +2838,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -3073,7 +3084,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -3307,7 +3319,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -3566,7 +3579,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -3800,7 +3814,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -4059,7 +4074,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -4293,7 +4309,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -4539,7 +4556,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -4773,7 +4791,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -5024,7 +5043,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -5258,7 +5278,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -5506,7 +5527,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -5740,7 +5762,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -5995,7 +6018,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -6229,7 +6253,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -6549,7 +6574,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -6808,7 +6834,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -7052,7 +7079,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -7286,7 +7314,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -7530,7 +7559,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "wallpaper-42",
@@ -7764,7 +7794,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     },
     {
@@ -8009,7 +8040,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       },
       "host": {
         "id": "",
@@ -8243,7 +8275,8 @@
         "workshopShowTasks": true,
         "pageOcclusionEnabled": false,
         "avatarModelEnabled": false,
-        "avatarModelImages": {}
+        "avatarModelImages": {},
+        "sceneScriptTrust": {}
       }
     }
   ]
