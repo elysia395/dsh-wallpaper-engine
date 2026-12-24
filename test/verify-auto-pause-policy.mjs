@@ -72,7 +72,7 @@ const R_IDLE = '人离开(空闲)';
 const R_SETTINGS = '设置窗口打开(壁纸让路)';
 const R_BLUR = '窗口失焦(pauseOnBlur)';
 const R_BATTERY = '电池供电(pauseOnBattery)';
-const R_COVERED = '窗口被完全遮挡(pauseOnOcclusion)';
+const R_COVERED = '场景几乎完全被遮挡';
 const R_SOFT = '软件渲染(自动暂停实时渲染)';
 const R_USER = '用户暂停';
 const st = (reason) => ' · 自动暂停（' + reason + '）';
@@ -198,10 +198,10 @@ check('B2 软渲染判定：liveSoftRenderPauseOn 读 autoPauseEnabled 总开关
   assert.match(probe, /function liveSoftRenderPauseOn\(\) \{[\s\S]{0,260}?selection\.autoPauseEnabled !== false[\s\S]{0,80}?selection\.sceneSoftRenderPause !== false/);
 });
 
-check('B3 Linux 遮挡投递：总开关/子开关关闭时不投 setOcclusion，改为 clear 并复位镜像', () => {
+check('B3 遮挡投递：总开关/子开关关闭时不投 setOcclusion，改为 clear 并复位镜像', () => {
   const occ = read('src/wallpaper/occlusion.js');
-  assert.match(occ, /const autoOn = [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered !== false/);
-  assert.match(occ, /if \(!autoOn\) \{\s*occlusionRendererPause = false;\s*deliverOcclusionOp\(frame, 'clearOcclusion'/);
+  assert.match(occ, /function occlusionPolicyEnabled\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered !== false/);
+  assert.match(occ, /if \(!snap \|\| !occlusionPolicyEnabled\(\)\) \{\s*stopOcclusionPanelWatch\(\);\s*occlusionRendererPause = false;\s*deliverOcclusionOp\(frame, 'clearOcclusion'/);
 });
 
 check('B4 看护隐藏保护：liveWatchdogHeld 显式并上 document.hidden（isEffectivelyPlaying 不再硬短路）', () => {
@@ -238,7 +238,7 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
   const effects = read('src/panel-tabs/effects.js');
   const glass = read('src/i18n/i18n-copy-glass.js');
   const core = read('src/i18n/i18n-copy-core.js');
-  for (const s of ['自动暂停', '人离开时暂停（Windows）', '打开设置窗口时暂停', '被其他窗口大幅遮挡时暂停场景（Linux X11）']) {
+  for (const s of ['自动暂停', '人离开时暂停（Windows）', '打开设置窗口时暂停', '场景被遮挡时降帧或暂停']) {
     assert.ok(tabs.includes('weT("' + s + '")'), 'panel-tabs missing ' + s);
     assert.ok(glass.includes('"' + s + '"'), 'dictionary missing ' + s);
   }
@@ -257,6 +257,8 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
   assert.match(tabs, /sel\.sceneLive !== false && Boolean\(sel\.sceneLiveSrc \|\| sel\.webLiveSrc\) && typeof ctx\.onSceneSoftRenderPause === "function" && switchRow\(weT\("软件渲染时暂停实时渲染"\)/);
   assert.ok(!effects.includes('scene-soft-render-pause'), '软渲染暂停行应已从「实时渲染」卡挪入暂停条件折叠');
   assert.ok(glass.includes('"暂停条件"'));
+  assert.ok(tabs.includes('不透明面板') && tabs.includes('Linux X11') && core.includes('"' + R_COVERED + '"'),
+    '说明应区分页面面板与 Linux X11 的桌面窗口遮挡，并翻译暂停原因');
   // 面板保持简洁：已删除的子项提示不得在源码或词表里复活（软渲染那条住 i18n-copy-panel）。
   const panelDict = read('src/i18n/i18n-copy-panel.js');
   for (const h of ['窗口被隐藏或最小化持续约', 'Windows：无输入达到熄屏阈值', '设置对话框打开时壁纸让路暂停', '仅 Linux X11：实时场景壁纸', '无 GPU 加速时留住最后一帧', '默认关，保留磨砂；开启后用观感换显卡', '默认开（性能优先）']) {
