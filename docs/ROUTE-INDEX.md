@@ -38,7 +38,7 @@
 | 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:503 | async 箭头 | disposers base http | 3 |
 | 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
 | 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
-| 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 6 |
+| 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 7 |
 | 23 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:55 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
 | 24 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:113 | 箭头 | disposers base | 2 |
 | 25 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:123 | 箭头 | disposers base | 2 |
@@ -47,7 +47,7 @@
 | 28 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:178 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
 | 29 | `/api/local-assets` | packages/media-bridge/lib/routes/we-assets.js:68 | async 箭头 | disposers serveFile listWeAssetNames weAssetsAvailable WE_ASSETS_SOURCE_ID getWeAssetsDir …(+1) | 2 |
 | 30 | `/we-assets-dir` | packages/media-bridge/lib/routes/we-assets.js:142 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir setWeAssetsDir listWeAssetNames …(+3) | 3 |
-| 31 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:104 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 30 |
+| 31 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:104 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 31 |
 | 32 | `/slides` | packages/media-bridge/lib/routes/slides.js:44 | 箭头 | disposers base mediaMap tokenFor listImages http | 4 |
 | 33 | `/media-info` | packages/media-bridge/lib/routes/media-derived.js:77 | 箭头 | disposers base mediaMap log getMediaInfo faststartVariant …(+2) | 10 |
 | 34 | `/transcode-progress` | packages/media-bridge/lib/routes/media-derived.js:121 | 箭头 | disposers base mediaMap transcodeJobs clampNum | 2 |

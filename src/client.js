@@ -43,6 +43,124 @@ const SETTINGS_URL = "/wallpaper-engine/settings";
 // 「壁纸属性」面板：host 把项目目录的 project.json 解析成 UI 描述后从这里取。
 const PROPS_URL = "/wallpaper-engine/props";
 const INVENTORY_URL = "/wallpaper-engine/inventory";
+
+// DSH NEXT 的模型选择器通过 `ctx.remote.session.modelCatalog()` 读取当前
+// 宿主当前版本提供的完整模型目录。头像设置页本身不持有 ctx，因此 apply(ctx)
+// 在挂载时把一个能力探测后的读取器接到这里。读取器只缓存成功结果；失败不落盘、
+// 不永久缓存，避免宿主启动早期短暂未就绪导致设置页永远没有模型。
+let modelCatalogReader = null;
+let modelCatalogCache = null;
+let modelCatalogInFlight = null;
+let modelCatalogReaderGeneration = 0;
+
+function configureModelCatalogReader(ctx) {
+  modelCatalogReaderGeneration += 1;
+  modelCatalogCache = null;
+  modelCatalogInFlight = null;
+  modelCatalogReader = null;
+  try {
+    const session = ctx && ctx.remote && ctx.remote.session;
+    if (!session || typeof session.modelCatalog !== "function") return;
+    const generation = modelCatalogReaderGeneration;
+    modelCatalogReader = () => session.modelCatalog().then((response) => {
+      if (!response || response.ok !== true || !response.value) {
+        const error = response && response.error;
+        throw new Error(error && (error.message || error.code) || "model catalog unavailable");
+      }
+      return response.value;
+    }).then((catalog) => {
+      if (generation !== modelCatalogReaderGeneration) throw new Error("model catalog generation changed");
+      return catalog;
+    });
+  } catch { modelCatalogReader = null; }
+}
+
+function clearModelCatalogReader() {
+  modelCatalogReaderGeneration += 1;
+  modelCatalogReader = null;
+  modelCatalogCache = null;
+  modelCatalogInFlight = null;
+}
+
+function flattenModelCatalog(catalog) {
+  const groups = catalog && Array.isArray(catalog.groups) ? catalog.groups : [];
+  const out = [];
+  const seen = new Set();
+  for (const group of groups) {
+    const provider = group && (group.id || group.provider);
+    if (typeof provider !== "string" || !provider) continue;
+    const models = group && Array.isArray(group.models) ? group.models : [];
+    for (const model of models) {
+      const id = model && (model.id || model.model);
+      if (typeof id !== "string" || !id) continue;
+      const key = provider + "/" + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const name = model && (model.name || model.label || model.title);
+      out.push({ provider, id, name: typeof name === "string" && name ? name : id });
+    }
+  }
+  return out;
+}
+
+async function readClientModelCatalog() {
+  if (Array.isArray(modelCatalogCache)) return modelCatalogCache;
+  if (modelCatalogInFlight) return modelCatalogInFlight;
+  const reader = modelCatalogReader;
+  if (typeof reader !== "function") return [];
+  const operation = Promise.resolve().then(() => reader()).then(flattenModelCatalog).then((rows) => {
+    // 成功结果可在本次宿主会话中复用；失败时由下面的 finally 清掉在途标记，
+    // 后续刷新仍可再次尝试。
+    if (rows.length && modelCatalogInFlight === operation) modelCatalogCache = rows;
+    return rows;
+  }).catch(() => []).finally(() => {
+    if (modelCatalogInFlight === operation) modelCatalogInFlight = null;
+  });
+  modelCatalogInFlight = operation;
+  return operation;
+}
+
+function mergeModelCatalogRows(...lists) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      const provider = row && row.provider;
+      const id = row && row.id;
+      if (typeof provider !== "string" || !provider || typeof id !== "string" || !id) continue;
+      const key = provider + "/" + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ provider, id, name: typeof row.name === "string" && row.name ? row.name : id });
+    }
+  }
+  return out;
+}
+
+// 只有正在设置模型头像的面板需要目录。两路结果谁先到就先显示谁，
+// 随后按供应商和模型去重。面板关闭后取消 HTTP 请求，忽略迟到的远程结果。
+function watchAvatarModelOptions(publish) {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let data = {};
+  let officialModels = [];
+  const update = () => {
+    if (signal.aborted) return;
+    publish(mergeModelCatalogRows(data.models, officialModels).map((m) => ({
+      key: m.provider + "/" + m.id, label: m.name,
+    })));
+  };
+  apiJson(INVENTORY_URL + "?only=models", { signal }).then((result) => {
+    if (result.ok && result.data) data = result.data;
+    update();
+  }).catch(() => { /* 仍可使用官方目录。 */ });
+  readClientModelCatalog().then((models) => {
+    officialModels = models;
+    update();
+  }).catch(() => { /* 仍可使用宿主目录。 */ });
+  return () => controller.abort();
+}
 // ── 组件行状态面（ADR-0013 D3②/D3③）────────────────────────────────────────
 // 「关掉一个组件行 ⇒ 该组件的浏览器可见面整块不渲染」的**唯一判据**。状态面就是宿主行状态
 // （`/inventory` 的 `components` 字段，产出点见 packages/media-bridge/lib/routes/inventory.js）：浏览器半边**只读**，
@@ -495,6 +613,9 @@ const selection = {
   // 设置白名单没有它们（serialize 时被 schema 过滤掉）。
   avatarBusy: "",
   avatarError: "",
+  // 「按模型区分助手头像」里用加号添加、还没导入头像的模型键（瞬态）：只活在本次页面会话，
+  // 不进设置白名单；导入成功后由 `avatarModelImages` 那一项永久接管。
+  avatarModelAdded: [],
   avatarCompressing: false,
   // 自定义吉祥物立绘的导入态（transient）：在途标志与最后一条错误（同上面两枚口径）。
   mascotBusy: false,

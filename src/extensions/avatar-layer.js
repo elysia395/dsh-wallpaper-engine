@@ -130,6 +130,8 @@ const AVATAR_MEDIA_CLASS = 'we-avatar-media';
 /** 这一行有没有可见文本；没有时表情包要跟头像同一行，不能落到空正文下面一行。 */
 const AVATAR_NO_TEXT_ATTR = 'data-we-avatar-no-text';
 const AVATAR_NODE_ATTR = 'data-we-avatar-node';
+/** 助手消息首次装饰时的模型快照；空值表示当时没有识别到模型，之后不再追随当前模型。 */
+const AVATAR_MODEL_ATTR = 'data-we-avatar-model';
 /**
  * 「连续同侧消息的后续行」标记：加在**头像节点**上。
  * CSS 里只做 `visibility: hidden` —— 节点始终留在 DOM 里（摘节点会踩 的锚点塌陷）。
@@ -202,6 +204,27 @@ function avatarImageUrl(side, selLike) {
   return apiUrl('/avatar/' + side + '?v=' + encodeURIComponent(name));
 }
 
+/**
+ * 助手那一侧**按模型**的头像 URL：有该模型的覆盖就返回 `/avatar-model/<文件名>`，否则空串。
+ *
+ * 为什么用户侧不参与：模型换的是"对面是谁"，不是"我是谁"（用户口径：用户侧不变）。
+ * 为什么返回空串而不是直接回落全局：调用方（`avatarFillNode`）本来就有"拿不到就画内置默认 /
+ * 全局那张"的完整兜底链，这里只回答"模型这一层有没有话说"，不复制下游的降级逻辑。
+ *
+ * 解析链：当前模型键（`resolveModelKey`）→ 该键在 `avatarModelImages` 里的文件名 →
+ * 宿主 `/avatar-model/<name>`。开关关着时 `modelAvatarFileFor` 恒返回空串 ⇒ 与改动前逐字节一致。
+ */
+function avatarModelImageUrl(selLike, keyLike) {
+  const sel = selLike || selection;
+  const key = keyLike === undefined
+    ? (typeof resolveModelKey === 'function' ? resolveModelKey() : '')
+    : keyLike;
+  if (!key) return '';
+  const name = typeof modelAvatarFileFor === 'function' ? modelAvatarFileFor(sel, key) : '';
+  if (!name) return '';
+  return apiUrl('/avatar-model/' + encodeURIComponent(name));
+}
+
 /** 字符串版默认头像（DOM 的 innerHTML 用）。 */
 function avatarGlyphSvgString(side, size) {
   const parts = AVATAR_GLYPH_PARTS[side] || AVATAR_GLYPH_PARTS.user;
@@ -237,8 +260,10 @@ function renderAvatarGlyph(side, size) {
  * 加一行名字。只在"该显示什么"真的变了才动 DOM —— 滑块每格都会走到这里
  * （size/round 只改 body 变量，与节点内容无关），所以这些早退是热路径的一部分。
  */
-function avatarFillNode(node, side) {
-  const url = avatarImageUrl(side);
+function avatarFillNode(node, side, modelKeyLike) {
+  // 助手侧先问"这个模型有没有自己的脸"，没有才用全局那张（用户侧不参与，见 avatarModelImageUrl）。
+  const modelUrl = side === 'ai' ? avatarModelImageUrl(selection, modelKeyLike) : '';
+  const url = modelUrl || avatarImageUrl(side);
   // 这一方这张图**试过且失败**（宿主行关了 / 导入的文件被删）⇒ 本轮按"没设置过"画内置头像；
   // URL 不变就不再重试，URL 变了（换了一张图）自然重试。
   const failed = url && node.getAttribute(AVATAR_IMG_FAILED) === url;
@@ -277,7 +302,7 @@ function avatarFillNode(node, side) {
     // 于是后续设置变化（大小 / 圆角 / 换图）照常生效，不需要第二个状态机。
     img.onerror = () => {
       try { node.setAttribute(AVATAR_IMG_FAILED, url); } catch { /* ignore */ }
-      avatarFillNode(node, side);
+      avatarFillNode(node, side, modelKeyLike);
     };
     img.setAttribute('src', url);
     node.appendChild(img);
@@ -464,8 +489,19 @@ function avatarDecorateRow(row) {
   if (!side) return false;
   const marked = row.getAttribute(AVATAR_ROW_ATTR);
   const existing = avatarNodeOf(row);
+  // 助手行首次被观察时固定当时的模型键。后续模型切换只影响新插入的消息，
+  // 已有消息再次 sweep 时继续使用这份快照；空字符串也是有意保存的结果。
+  let modelKey = '';
+  if (side === 'ai') {
+    if (row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)) {
+      modelKey = row.getAttribute(AVATAR_MODEL_ATTR) || '';
+    } else {
+      modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';
+      try { row.setAttribute(AVATAR_MODEL_ATTR, modelKey); } catch { /* ignore */ }
+    }
+  }
   if (existing && marked === side) {
-    avatarFillNode(existing, side);
+    avatarFillNode(existing, side, modelKey);
     return avatarSyncMedia(row);
   }
   // 旧节点先摘掉：同一行换了另一方（kind 变了），或标记已丢但节点还在。
@@ -473,6 +509,9 @@ function avatarDecorateRow(row) {
     try { existing.remove(); } catch { /* ignore */ }
   }
   if (marked) row.removeAttribute(AVATAR_ROW_ATTR);
+  if (side !== 'ai' && row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)) {
+    try { row.removeAttribute(AVATAR_MODEL_ATTR); } catch { /* ignore */ }
+  }
   // 旧行可能带着上一轮的“续行塌列”标记；重建时先清掉，等分组重算再按新状态写。
   if (row.hasAttribute && row.hasAttribute(AVATAR_CONT_ROW_ATTR)) {
     try { row.removeAttribute(AVATAR_CONT_ROW_ATTR); } catch { /* ignore */ }
@@ -481,7 +520,7 @@ function avatarDecorateRow(row) {
   node.className = AVATAR_NODE_CLASS + ' ' + AVATAR_NODE_CLASS + '--' + side;
   node.setAttribute(AVATAR_NODE_ATTR, side);
   node.setAttribute('aria-hidden', 'true');
-  avatarFillNode(node, side);
+  avatarFillNode(node, side, modelKey);
   // 插到行的**最前面**只是习惯位次：左右由 styles.js 的 grid 列决定（助手第 1 列、
   // 用户第 2 列），插入位置不再承担左右语义。第三方插件把图提到行首也不会把头像挤到另一侧。
   row.setAttribute(AVATAR_ROW_ATTR, side);
@@ -738,6 +777,7 @@ function avatarStop() {
     try { row.removeAttribute(AVATAR_ROW_ATTR); } catch { /* ignore */ }
     try { row.removeAttribute(AVATAR_NO_TEXT_ATTR); } catch { /* ignore */ }
     try { row.removeAttribute(AVATAR_CONT_ROW_ATTR); } catch { /* ignore */ }
+    try { row.removeAttribute(AVATAR_MODEL_ATTR); } catch { /* ignore */ }
   }
 }
 

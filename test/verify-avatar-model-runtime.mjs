@@ -1,15 +1,16 @@
 /**
- * verify-avatar-model-runtime.mjs — 模型头像的宿主目录的行为回归。
+ * verify-avatar-model-runtime.mjs — 模型头像的宿主目录与当前模型观测的行为回归。
  *
  * 已检查 verify-avatar-model 与 verify-inventory-index：前者检查设置和头像回收，后者检查
- * 壁纸扫描缓存，都没有覆盖异步模型目录。本文件跑真实目录函数、真实
- * 清单构建器与路由，覆盖失败供应商和清单缓存。
+ * 壁纸扫描缓存，都没有覆盖异步模型目录和菜单/侧栏标签竞争。本文件跑真实目录函数、真实
+ * 清单构建器与模型键模块；候选菜单、右侧会话和失败供应商都是负对照。
  *
  * 夹具只在本测试创建的 .test-cache/avatar-model-runtime-* 目录内落盘，不读取宿主配置或会话。
  * 运行：node test/verify-avatar-model-runtime.mjs
  */
 import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createInventoryBuilder } from '../lib/inventory.js';
 import { registerInventoryRoutes } from '../packages/media-bridge/lib/routes/inventory.js';
@@ -71,6 +72,58 @@ check('凭据不可用时仍从 llm-pi-ai 设置列出全部已配置模型，�
   && configuredCatalog.some((m) => m.provider === 'magpie' && m.id === 'chat-a')
   && configuredCatalog.some((m) => m.provider === 'google' && m.id === 'gemini-configured'));
 
+const clientSource = readFileSync(join(root, 'src', 'client.js'), 'utf8');
+check('DSH NEXT 客户端目录接入官方 session.modelCatalog，并与清单目录合并',
+  clientSource.includes('session.modelCatalog')
+  && clientSource.includes('flattenModelCatalog')
+  && clientSource.includes('mergeModelCatalogRows(data.models, officialModels)'));
+const loadBody = functionBodyOf(clientSource, 'function loadInventory(opts)');
+check('加载壁纸不等待远程模型服务', Boolean(loadBody) && !loadBody.includes('readClientModelCatalog('));
+const pickerSource = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');
+const gate = functionBodyOf(pickerSource, 'function shouldLoadAvatarModels(activeTab, sel, components)');
+check('模型目录由头像设置区按需加载', Boolean(gate));
+if (gate) {
+  const visible = new Function('activeTab', 'sel', 'components', 'weComponentVisible', gate);
+  const on = { avatarEnabled: true, avatarModelEnabled: true };
+  const active = (components, name) => name === 'mascot-avatar' && components[name] === 'started';
+  const started = { 'mascot-avatar': 'started' };
+  check('只有扩展页、两个头像开关和头像组件都启用才需要目录',
+    visible('extensions', on, started, active) && !visible('wallpaper', on, started, active)
+    && !visible('extensions', { ...on, avatarEnabled: false }, started, active)
+    && !visible('extensions', { ...on, avatarModelEnabled: false }, started, active)
+    && !visible('extensions', on, {}, active));
+}
+const watchBody = functionBodyOf(clientSource, 'function watchAvatarModelOptions(publish)');
+check('配置页有独立的模型目录读取逻辑', Boolean(watchBody));
+if (watchBody) {
+  const mergeBody = functionBodyOf(clientSource, 'function mergeModelCatalogRows(...lists)');
+  const watch = new Function('publish', 'apiJson', 'readClientModelCatalog', 'INVENTORY_URL',
+    'function mergeModelCatalogRows(...lists) ' + mergeBody + '\n' + watchBody);
+  const slow = Promise.withResolvers();
+  const received = [];
+  let requested, signal;
+  const stop = watch((rows) => received.push(rows), (path, opts) => {
+    requested = path;
+    signal = opts.signal;
+    return slow.promise;
+  }, async () => [catalog[0]], '/wallpaper-engine/inventory');
+  await nextTurn();
+  check('宿主目录未就绪时先显示官方目录，不重新下载壁纸清单',
+    requested === '/wallpaper-engine/inventory?only=models' && received.at(-1)?.[0]?.key === 'first/chat-a');
+  slow.resolve({ ok: true, data: { models: catalog } });
+  await nextTurn();
+  check('宿主目录到达后按模型去重并保留模型标识内的斜杠',
+    received.at(-1)?.map((item) => item.key).join() === 'first/chat-a,second/vendor/chat-b');
+  stop();
+  const later = Promise.withResolvers();
+  const closed = [];
+  const dispose = watch((rows) => closed.push(rows), () => later.promise, async () => catalog, '/inventory');
+  dispose();
+  later.resolve({ ok: true, data: { models: catalog } });
+  await nextTurn();
+  check('离开配置页取消请求，迟到的两路结果均不更新已卸载页面', signal?.aborted && !closed.length);
+}
+
 const workRoot = resolve(root, '.test-cache');
 mkdirSync(workRoot, { recursive: true });
 const isolated = mkdtempSync(join(workRoot, 'avatar-model-runtime-'));
@@ -125,6 +178,77 @@ try {
   check('负对照：旧宿主未提供目录仍能返回清单', Array.isArray(absent.models) && absent.models.length === 0);
 } finally {
   rmSync(isolated, { recursive: true, force: true });
+}
+
+// 假 DOM 只替代宿主给出的树位置，键选择和观察者过滤均运行真实模块。
+function label(provider, model, { main = false, composer = false, menu = false, sidebar = false, hidden = false } = {}) {
+  let currentProvider = provider;
+  let currentModel = model;
+  return {
+    nodeType: 1,
+    getAttribute: (name) => name === 'data-provider-id' ? currentProvider : name === 'data-model-id' ? currentModel : null,
+    matches: (selector) => selector.includes('data-provider-id') && Boolean(currentProvider && currentModel),
+    querySelector: () => null,
+    clearIdentity: () => { currentProvider = ''; currentModel = ''; },
+    closest: (selector) => {
+      if (selector.includes('[hidden]')) return hidden || menu || sidebar ? {} : null;
+      if (selector === 'button[aria-haspopup="menu"]') return menu ? null : {};
+      if (selector === '[data-slot="main.conversation"]') return main ? {} : null;
+      if (selector === '[data-composer-seat]') return composer ? {} : null;
+      return null;
+    },
+  };
+}
+const saved = { document: globalThis.document, MutationObserver: globalThis.MutationObserver };
+let nodes = [];
+let queries = 0;
+let observer;
+globalThis.document = { body: {}, querySelectorAll: () => { queries++; return nodes; } };
+globalThis.MutationObserver = class {
+  constructor(callback) { this.callback = callback; this.disconnected = false; observer = this; }
+  observe() {}
+  disconnect() { this.disconnected = true; }
+};
+try {
+  const keyMod = await import('../src/core/model-key.js?avatar-model-runtime');
+  const current = label('first', 'chat-a', { main: true, composer: true });
+  const candidate = label('menu', 'candidate', { menu: true });
+  const right = label('sidebar', 'other', { composer: true, sidebar: true });
+  const invisible = label('hidden', 'other', { composer: true, hidden: true });
+  nodes = [candidate, right, invisible, current];
+  check('当前主模型取触发器，候选菜单、右侧会话和隐藏副本均不抢占', keyMod.resolveModelKey() === 'first/chat-a');
+  nodes = [candidate, right];
+  check('负对照：设置面板卸载主输入区后不把侧栏或菜单当成新模型', keyMod.resolveModelKey() === 'first/chat-a');
+  nodes = [label('second', 'vendor/chat-b', { main: true, composer: true })];
+  check('切模型后返回新键，模型自身的斜杠原样保留', keyMod.resolveModelKey() === 'second/vendor/chat-b');
+  nodes.push(label('conflict', 'other', { main: true, composer: true }));
+  check('负对照：两个主区标签矛盾时不按 DOM 顺序猜测', keyMod.resolveModelKey() === 'second/vendor/chat-b');
+  nodes = [label('legacy', 'chat', { composer: true })];
+  check('缺少主槽属性的旧宿主仍可读取输入区触发器', keyMod.resolveModelKey() === 'legacy/chat');
+
+  const notifications = [];
+  const unsubscribe = keyMod.subscribeModelKey((key) => notifications.push(key));
+  const beforeText = queries;
+  observer.callback([{ type: 'childList', addedNodes: [{ nodeType: 3 }], removedNodes: [] }]);
+  check('负对照：流式正文文本变化不重新查询模型', queries === beforeText && notifications.length === 0);
+  const nextLabel = label('changed', 'chat', { main: true, composer: true });
+  nodes = [nextLabel];
+  observer.callback([{ type: 'attributes', target: nextLabel }]);
+  observer.callback([{ type: 'attributes', target: nextLabel }]);
+  check('模型变化通知一次，相同键重复 DOM 变动不重复刷新头像', notifications.length === 1 && notifications[0] === 'changed/chat');
+  const clearedLabel = label('changed', 'chat', { main: true, composer: true });
+  nodes = [clearedLabel];
+  keyMod.resolveModelKey();
+  clearedLabel.clearIdentity();
+  observer.callback([{ type: 'attributes', target: clearedLabel, attributeName: 'data-model-id' }]);
+  check('输入区仍在但模型标识被清空时丢弃旧键，头像回到全局默认',
+    notifications.length === 2 && notifications[1] === '' && keyMod.resolveModelKey() === '');
+  unsubscribe();
+  check('卸载订阅后断开模型观察者', observer.disconnected === true);
+} finally {
+  for (const [key, value] of Object.entries(saved)) {
+    if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+  }
 }
 
 if (stats.failed) throw new Error('模型头像运行时回归失败：' + stats.failed);

@@ -36,6 +36,11 @@ function uploadedListOf(list) {
   return value;
 }
 
+function shouldLoadAvatarModels(activeTab, sel, components) {
+  return activeTab === "extensions" && sel.avatarEnabled === true
+    && sel.avatarModelEnabled === true && weComponentVisible(components, "mascot-avatar");
+}
+
 function WallpaperPicker() {
   useWeLocale(); // 设置页壁纸库：语言切换 → 整棵选择器（含 render* 渲染器）重渲染
   const sel = useStore();
@@ -312,6 +317,12 @@ function WallpaperPicker() {
   // 停在「关于」页刷新页面这条路径不走 switchTab（activeTab 直接从 localStorage 读出来），
   // 用一次订阅式 effect 补上；TTL 同日历口径，重复触发是空操作。
   React.useEffect(() => { if (activeTab === "about") loadStarCount(false); }, [activeTab]);
+
+  const [modelOptions, setModelOptions] = React.useState([]);
+  const showModelOptions = shouldLoadAvatarModels(activeTab, sel, components);
+  React.useEffect(() => {
+    if (showModelOptions) return watchAvatarModelOptions(setModelOptions);
+  }, [showModelOptions]);
 
   // 页签安全（ADR-0013 D3① + D-6(b)）：可见页签表变了（面板节注册表变化 / 组件行状态随
   // inventory 轮询回到本地）而当前页签不在表里 ⇒ 回落到第一个可见页签，自愈、不用用户自己点走。
@@ -720,6 +731,10 @@ function WallpaperPicker() {
     // 名单与"真的会动"必须同源，否则会出现点了没反应的滑杆。它与「界面元素跟随」互不依赖。
     parallaxPluginSlots: sel.parallaxPlugin === true ? weDiscoveredGroupsOf('parallax').sort() : [],
     onAvatarEnabled, onAvatarSize, onAvatarRadius, onAvatarAiRepeatRows, onAvatarPick, onAvatarClear,
+    // 按模型的助手头像：开关 / 加号添加与移除 / 逐模型导入 / 解绑，以及"有哪些模型可选"。
+    // 目录缺席时只列当前模型与已配置过的模型，已配好的头像照常可改。
+    onAvatarModelEnabled, onAvatarModelAdd, onAvatarModelRemove, onAvatarModelPick, onAvatarModelClear, onAvatarModelReuse,
+    modelOptions,
     onAssistantBubbleEnabled, onAssistantBubbleSetting, onAssistantBubbleSwitch,
     // 聊天吉祥物（扩展页最上方的模块）：立绘选择/导入、显隐与大小，以及实测 paneW。
     onMascotClear, onMascotPick, onRopeFormChange, onMascotFormConfirm, onDisarmConfirm: disarmConfirm,
