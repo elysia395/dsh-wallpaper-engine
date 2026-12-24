@@ -501,17 +501,25 @@ console.log('\n④ 边界：目录不存在 / 为空 / 上限可配');
     assert.equal(r.skipped, false);
   });
 
-  await checkAsync('frames/ 为空 ⇒ 不抛、removed=0', async () => {
+  await checkAsync('frames/ 为空 ⇒ 不枚举来源，随后有文件仍执行完整性检查', async () => {
     const root = mkRoot();
     const frames = mkFramesDir(root);
+    let scans = 0;
     const kit = createFramesOrphanSweepKit({
       frameCacheDir: () => frames,
-      enumerateSourcesP: async () => [],
+      enumerateSourcesP: async () => { scans++; throw new Error('来源离线'); },
       cacheKeyFor,
     });
     const r = await kit.sweepP();
-    assert.equal(r.removed, 0);
+    assert.equal(scans, 0, '空目录不应触发全库扫描');
+    assert.deepEqual(r, { skipped: false, removed: 0, bytes: 0, scanned: 0 });
     assert.deepEqual(readdirSync(frames), []);
+    const product = mkProduct(frames, 'lf2', join(root, 'offline.pkg'), '_gpu.png', 1000);
+    const next = await kit.sweepP();
+    assert.equal(scans, 1);
+    assert.equal(next.skipped, true);
+    assert.equal(next.removed, 0);
+    assert.ok(existsSync(product));
   });
 
   await checkAsync('源集合为空 ⇒ 一个都不删（没有任何源 ⇒ 无法证明谁是孤儿）', async () => {
