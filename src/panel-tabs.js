@@ -470,7 +470,27 @@ function weComponentVisibleOf(components, name) {
     const extraSecs = playbackSections.filter((s) => s.id !== "wallpaper-fit" && s.id !== "wallpaper-playback-rate");
     // ── 对标 Prismux PlaybackSections：按职责拆分为精简独立卡片，告别 20 项单卡大墙 ──
     const showPlaybackPower = (rateSec && sel.type === "video")
-      || (typeof ctx.onPauseOnHidden === "function" || typeof ctx.onPauseOnBlur === "function");
+      || (typeof ctx.onPauseOnHidden === "function" || typeof ctx.onPauseOnBlur === "function"
+        || typeof ctx.onPauseOnBattery === "function");
+    const batteryPolicy = sel.pauseOnBattery === "saver"
+      ? "saver"
+      : (sel.pauseOnBattery === "pause" || sel.pauseOnBattery === true ? "pause" : "off");
+    // 电池策略三态常驻显示（不进「暂停条件」折叠）：saver 是限帧不是暂停，总开关关掉时也要能选、能看懂。
+    const batteryPolicyRow = typeof ctx.onPauseOnBattery === "function" && React.createElement("div", { className: "we-picker__ctl", key: "fx-pause-battery" },
+      ctlText(weT("电池供电策略"),
+        weT("按是否接通电源自动省电"),
+        weT("「不处理」：电池供电时不做额外处理。「电池时暂停」：未接电源时暂停渲染、接回电源恢复（受「自动暂停」总开关控制）。「电池省电降档」：不暂停壁纸，只把场景/网页实时渲染帧率热压到不超过 30 fps（不改你保存的帧率档、不重载壁纸、不触发视频转码），接回电源立即恢复，且不受「自动暂停」总开关影响。")),
+      React.createElement("select", {
+        className: "we-picker__select",
+        value: batteryPolicy,
+        "aria-label": weT("电池供电策略"),
+        onChange: (e) => ctx.onPauseOnBattery(e),
+      },
+        React.createElement("option", { value: "off" }, weT("不处理（保持播放）")),
+        React.createElement("option", { value: "pause" }, weT("电池时暂停")),
+        React.createElement("option", { value: "saver" }, weT("电池省电降档（≤30 fps，不暂停）")),
+      ),
+    );
     return React.createElement(React.Fragment, null,
       renderEffectsSlidersSection(ctx),
       React.createElement("div", { className: "we-picker__section", key: "fx-framing" },
@@ -494,6 +514,7 @@ function weComponentVisibleOf(components, name) {
           key: "fx-auto-pause",
           hint: weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）"),
         }),
+        batteryPolicyRow,
         sel.autoPauseEnabled === false
           ? React.createElement("div", { className: "we-picker__hint", key: "fx-auto-pause-off-note" },
             weT("自动暂停已关闭：壁纸不会因最小化/被遮挡、人离开、打开设置窗、电池供电或软件渲染而暂停；手动暂停与「启动时暂停」仍生效"))
@@ -514,9 +535,6 @@ function weComponentVisibleOf(components, name) {
                   weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
                     note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
                   }))),
-              typeof ctx.onPauseOnBattery === "function" && switchRow(weT("使用电池时暂停"), sel.pauseOnBattery === true, ctx.onPauseOnBattery, {
-                key: "fx-pause-battery",
-              }),
               typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle !== false, ctx.onPauseOnIdle, {
                 key: "fx-pause-idle",
               }),

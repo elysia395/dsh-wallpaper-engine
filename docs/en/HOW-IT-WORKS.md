@@ -226,7 +226,18 @@ This row is **not gated on the live-rendering switch**, and 「自定义画面�
 Sampling and thresholds are constants in `src/live-layer/watch.js`; the implementation lives in the header comments of `lib/serve.js` / `lib/mp4-vfs.js`.
 ### Occlusion pause: the verdict does **not** come from events alone
 
-Pausing on occlusion is driven by `visibilitychange` / `blur` / `focus` events — and that has a hole
+Occlusion / minimize, window blur and the battery policy's “pause” option are auto-pause sources decided
+in `occlusionReason()` in `src/client.js`, then applied to video play/pause through `emit()` → `syncLayers()`.
+The battery policy's value set, default and exclusion from appearance presets live in
+`KINDS.pauseOnBattery` and `PRESET_EXCLUDED_KEYS` in `lib/settings-schema.js`: its “power saver” option
+only caps the live-rendering frame rate without pausing (it is independent of the automatic-pause master
+switch). `batterySaverActive()` and `applyLiveGuardFps()` in `src/live-layer/watch.js` apply it at
+runtime — sharing the single `setSceneFps` write point and de-duplication ledger with the UI-stall
+throttle, taking the stricter cap when both apply, without entering `layerWantKey` in
+`src/live-layer.js`, changing the persisted user FPS setting, or calling `setRenderDpr` (which remounts
+the scene). Reconnecting power restores the configured FPS automatically.
+
+Automatic-pause detection driven only by `visibilitychange` / `blur` / `focus` events has a hole
 caused by **native modals**: `window.confirm` / `alert` hand focus to their own window, and the `focus`
 event on the way back **is not guaranteed to arrive**. The verdict would then rest permanently on "not
 visible", i.e. a wallpaper that never resumes. The host therefore runs an **idempotent timer poll as a
@@ -234,7 +245,7 @@ second leg**: if the page is the visible document and its `visibilityState` says
 back to "playing" even when no event ever arrived — and while the occlusion pause is in force the poll
 interval is deliberately short so a missed resume is corrected within a beat rather than after minutes.
 
-- The three switches (minimize / switch tab, window focus loss, on battery) are defaults in
+- The minimize / switch tab, window focus loss and battery-policy controls are defaults in
   `lib/settings-schema.js` — **the panel is the source of truth for their current values**, this document
   does not copy them.
 - 「窗口失焦时暂停」 is **only offered when the adapter target is a plain browser**: a desktop shell keeps

@@ -1298,6 +1298,11 @@ function autoPauseReason() {
   return "";
 }
 
+// 电池策略里的暂停档（'pause'；旧布尔 true 同义）。'saver' 只限帧不暂停，不走 occlusionReason（见 live-layer/watch.js）。
+function batteryPauseSelected() {
+  return Boolean(selection && (selection.pauseOnBattery === "pause" || selection.pauseOnBattery === true));
+}
+
 // 遮挡原因（可读文案；空串 = 没被遮挡）。occlusionActive 由它派生，保证「是谁把
 // 渲染页停掉的」只有一个判定源 —— 诊断日志直接引用；失焦档再经适配目标门控（桌面壳失焦时壁纸多半仍整块可见，按失焦暂停会定格可见画面，见 adapterCaps）。
 // 自动暂停总开关关闭时这里永远返回空串（所有自动触发源一起失效）。
@@ -1308,7 +1313,7 @@ function occlusionReason() {
   if (selection.pauseOnIdle !== false && idleAwayActive) return weT("人离开(空闲)");
   if (adapterCaps().blurPause && selection.pauseOnBlur === true && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
-  if (selection.pauseOnBattery === true && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
+  if (batteryPauseSelected() && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
   // 设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）；data-we-settings-yield 仍负责 CSS 降霜，不随总开关变。
   if (selection.pauseOnSettings !== false && settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
   return "";

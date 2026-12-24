@@ -4037,13 +4037,16 @@ setTimeout(async () => {
       localStorage.setItem('dsh-wallpaper-engine:picker-tab', 'advanced');
       const adv = JSON.stringify(renderPicker());
       assert.ok(!adv.includes('省电') && !adv.includes('最小化/切页时暂停')
-        && !adv.includes('使用电池时暂停') && !adv.includes('启动时暂停'),
+        && !adv.includes('使用电池时暂停') && !adv.includes('电池供电策略') && !adv.includes('启动时暂停'),
         '高级页不得再渲染已撤掉的省电卡与旧重复行');
       assert.ok(adv.includes('高级与诊断') && adv.includes('live 诊断日志'), '高级 must host the live 诊断 group');
       localStorage.setItem('dsh-wallpaper-engine:picker-tab', 'effects');
-      const eff = JSON.stringify(renderPicker());
-      assert.ok(eff.includes('遮挡 / 最小化自动暂停') && eff.includes('使用电池时暂停'),
-        '播放页「播放与节能」必须承接全部暂停项（含此前只在省电卡的用电池暂停）');
+      const effTree = renderPicker();
+      const eff = JSON.stringify(effTree);
+      assert.ok(eff.includes('遮挡 / 最小化自动暂停') && eff.includes('电池供电策略'),
+        '播放页「播放与节能」必须承接电池供电策略（含原用电池暂停的 pause 档）');
+      assert.ok(eff.includes('电池时暂停') && eff.includes('电池省电降档') && eff.includes('不处理（保持播放）'),
+        '电池供电策略下拉必须给出三态中文选项');
       assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
         '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
       assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
@@ -4053,7 +4056,54 @@ setTimeout(async () => {
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');
       assert.ok(!eff.includes('live 诊断日志'), 'live 诊断日志 must not stay in 效果');
-      console.log('系统省电卡已撤：暂停归播放与节能、启动时暂停归实时渲染、live 诊断留在高级: ok');
+      console.log('系统省电卡已撤：暂停归播放与节能、电池策略三态、启动时暂停归实时渲染、live 诊断留在高级: ok');
+
+      // ── #517 电池供电策略三态：UI 选择 → 设置落地 → 持久化；总开关关闭时 saver 仍可见可切 ──
+      {
+        const readPersistedSel = () => JSON.parse(localStorage._store['dsh-wallpaper-engine:selection'] || '{}');
+        const flushBatteryPersist = () => {
+          for (const t of rotationTimers.filter((x) => !x.cleared && !x.fired && x.ms === 200)) { t.fired = true; t.fn(); }
+        };
+        const findByAria = (root, value) => { let hit = null; (function walk(n) {
+          if (hit) return;
+          if (Array.isArray(n)) { n.forEach(walk); return; }
+          if (!n || typeof n !== 'object') return;
+          if (n.props && n.props['aria-label'] === value) { hit = n; return; }
+          if (Array.isArray(n.children)) n.children.forEach(walk);
+        })(root); return hit; };
+        const prevBattery = readPersistedSel().pauseOnBattery;
+        const prevAutoPause = readPersistedSel().autoPauseEnabled;
+        try {
+          const selNode = findByAria(effTree, '电池供电策略');
+          assert.ok(selNode && typeof selNode.props.onChange === 'function', '电池供电策略必须是可交互 <select>');
+          assert.deepEqual(Array.from(selNode.children || []).map((o) => o && o.props && o.props.value),
+            ['off', 'pause', 'saver'], '下拉 value 必须恰好是 schema 的三态值');
+          selNode.props.onChange({ target: { value: 'saver' } });
+          flushBatteryPersist();
+          assert.equal(readPersistedSel().pauseOnBattery, 'saver', '选 saver 必须持久化为 pauseOnBattery=saver');
+          assert.equal(findByAria(renderPicker(), '电池供电策略').props.value, 'saver', '下拉回读 saver');
+
+          // 关掉「自动暂停」总开关：pause 不再暂停，但 saver（限帧非暂停）仍可见、可切、可落盘。
+          findByAria(renderPicker(), '自动暂停').props.onChange({ target: { checked: false } });
+          const treeOff = renderPicker();
+          const selectWhenOff = findByAria(treeOff, '电池供电策略');
+          assert.ok(selectWhenOff, '自动暂停总开关关闭时「电池供电策略」下拉仍必须可见（saver 不依赖总开关）');
+          selectWhenOff.props.onChange({ target: { value: 'pause' } });
+          flushBatteryPersist();
+          assert.equal(readPersistedSel().pauseOnBattery, 'pause', '总开关关闭时也能把策略切到 pause');
+          findByAria(renderPicker(), '电池供电策略').props.onChange({ target: { value: 'saver' } });
+          flushBatteryPersist();
+          assert.equal(readPersistedSel().pauseOnBattery, 'saver', '总开关关闭时切回 saver 同样生效');
+          findByAria(renderPicker(), '电池供电策略').props.onChange({ target: { value: 'off' } });
+          flushBatteryPersist();
+          assert.equal(readPersistedSel().pauseOnBattery, 'off', '切回 off 落盘为 off');
+        } finally {
+          const restoreSel = findByAria(renderPicker(), '电池供电策略');
+          if (restoreSel) restoreSel.props.onChange({ target: { value: prevBattery === 'pause' || prevBattery === true ? 'pause' : prevBattery === 'saver' ? 'saver' : 'off' } });
+          findByAria(renderPicker(), '自动暂停').props.onChange({ target: { checked: prevAutoPause !== false } });
+          flushBatteryPersist();
+        }
+      }
     }
     // ── 接线判据（#349「启动时暂停」）────────────────────────────────────────
     //    ⚠️ 上面那条只证明**渲染器**画得出开关 —— 隔离测试证明不了"线接上了"：

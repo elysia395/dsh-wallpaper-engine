@@ -54,7 +54,6 @@
     "pauseOnCovered": true,
     "pauseOnHidden": false,
     "pauseOnBlur": false,
-    "pauseOnBattery": false,
     "startPaused": false,
     "liveGlassBlurYield": false,
     "liveShellBlurYield": true,

@@ -175,9 +175,14 @@ Linux `fc-list`；都拿不到时按字体文件名推，并如实标「推测�
 采样与阈值常量在 `src/live-layer/watch.js`；几何换算与门禁实现在 `lib/serve.js` / `lib/mp4-vfs.js` 的文件头。
 ### 遮挡暂停：判定**不只靠事件**
 
-「最小化 / 切页时暂停」「窗口失焦时暂停」「电池供电时暂停」三项（设置 → 效果 → 省电）都由
-`occlusionReason()` 一处判定，再经 `emit()` → `syncLayers()` 落到视频的 play/pause。只靠
-`visibilitychange` / `blur` / `focus` 事件驱动有一个**原生模态**造成的漏洞：`window.confirm` /
+遮挡 / 最小化、失焦、电池策略的「暂停」档等自动暂停触发源统一由 `src/client.js` 的 `occlusionReason()`
+判定，再经 `emit()` → `syncLayers()` 落到视频的 play/pause。
+电池策略的取值域、默认值与预设隔离见 `lib/settings-schema.js` 的 `KINDS.pauseOnBattery` 与 `PRESET_EXCLUDED_KEYS`：
+「省电降档」档只限实时渲染帧率而不暂停（不受自动暂停总开关管辖），经 `src/live-layer/watch.js` 的
+`batterySaverActive()` 与 `applyLiveGuardFps()` 热下发——与 UI 停顿降帧共用同一 `setSceneFps` 写入点，并按 `__wp` 记录实际已下发值去重、
+同时命中取更严上限，不进 `src/live-layer.js` 的 `layerWantKey`、不改用户持久化帧率档、不调用会重挂场景的
+`setRenderDpr`，接通电源后自动恢复原帧率档。
+自动暂停判定只靠 `visibilitychange` / `blur` / `focus` 事件驱动有一个**原生模态**造成的漏洞：`window.confirm` /
 `alert` 会把焦点交给它自己的窗口，而**回来时的 `focus` 事件不保证送达**。于是判定永久停在
 「窗口失焦」：壁纸停住、判定也不会再变（真机形态是"确认弹窗之后壁纸不播了、只剩重载能救"）。
 

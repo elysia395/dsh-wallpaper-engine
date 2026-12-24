@@ -281,6 +281,7 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
     // 排除表全量喂非默认值：任何一个出现在产物里都是"预设携带了运行期记忆/本机指向"。
     id: 'wallpaper-1', hiddenIds: ['a'], rotationGroups: [{ name: 'g' }], rotationGroupId: 'g',
     rotationSeeded: true, userProps: { tok: { opacity: 5 } }, playbackMode: 'interactive',
+    pauseOnBattery: 'saver',
     sceneLiveFailures: { t: 1 },
     noticeSeen: 'v1', skinYieldRestoreId: 'w', skinYieldRestoreRotation: true,
     parallaxPluginDepths: { slot: 3 }, settingsVersion: 2,
@@ -314,6 +315,23 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
     'presetKeys=' + Object.keys(modePreset).length + ' mode=' + simulatedSelection.playbackMode);
   check('#578 negative control：从隔离表摘掉 playbackMode 后 KINDS 派生面会把它算进预设键',
     derivedWithMode.includes('playbackMode') && !PROFILE_PRESET_KEYS.includes('playbackMode'));
+
+  // #517：pauseOnBattery（电池三态策略）同属设备电源/性能选择，不随外观预设导入导出 / 应用覆盖。
+  const batteryPreset = sanitizePresetValues({ pauseOnBattery: 'saver' });
+  const legacyBoolBatteryPreset = sanitizePresetValues({ pauseOnBattery: true });
+  const derivedWithBattery = Object.keys(KINDS).filter((k) => !DEFAULTS_ONLY.includes(k) && !CLIENT_ONLY.includes(k)
+    && !PRESET_ASSET_KEYS.includes(k) && !PRESET_EXCLUDED_KEYS.filter((x) => x !== 'pauseOnBattery').includes(k));
+  const batterySimSel = { pauseOnBattery: 'saver' };
+  for (const key of PROFILE_PRESET_KEYS) batterySimSel[key] = defaultPreset[key];
+  check('#517 pauseOnBattery 不随外观预设导出/导入，也不覆盖现有电池策略',
+    !PROFILE_PRESET_KEYS.includes('pauseOnBattery')
+      && PRESET_EXCLUDED_KEYS.includes('pauseOnBattery')
+      && !('pauseOnBattery' in batteryPreset) && !('pauseOnBattery' in defaultPreset)
+      && !('pauseOnBattery' in legacyBoolBatteryPreset)
+      && batterySimSel.pauseOnBattery === 'saver',
+    'presetKeys=' + Object.keys(batteryPreset).length + ' battery=' + batterySimSel.pauseOnBattery);
+  check('#517 negative control：从隔离表摘掉 pauseOnBattery 后 KINDS 派生面会把它算进预设键',
+    derivedWithBattery.includes('pauseOnBattery') && !PROFILE_PRESET_KEYS.includes('pauseOnBattery'));
 
   // ②-c 资产段：缺席 = **不写键**（不是空对象）
   const none = sanitizePresetAssets(undefined);

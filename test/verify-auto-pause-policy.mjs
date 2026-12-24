@@ -157,6 +157,30 @@ check('A7 自动暂停时视频/直播状态后缀都显示「· 自动暂停（
   assert.equal(sandbox.playbackStatusText(sandbox.selection, true), st(R_SETTINGS));
 });
 
+check('A8 电池策略三态边界：pause 触发暂停（受总开关管辖）、saver/off 绝不触发暂停', () => {
+  sandbox.__reset({ selection: { playing: true, pauseOnBattery: 'pause' }, battery: { charging: false } });
+  assert.equal(sandbox.autoPauseReason(), R_BATTERY, "pause + 电池供电 => pause reason");
+  assert.equal(sandbox.isEffectivelyPlaying(), false);
+
+  sandbox.__reset({ selection: { playing: true, pauseOnBattery: 'pause' }, battery: { charging: true } });
+  assert.equal(sandbox.autoPauseReason(), '', 'pause + 接通电源 => 不暂停');
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+
+  sandbox.__reset({ selection: { playing: true, autoPauseEnabled: false, pauseOnBattery: 'pause' }, battery: { charging: false } });
+  assert.equal(sandbox.autoPauseReason(), '', 'pause 仍受 autoPauseEnabled 总开关管辖');
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+
+  for (const autoOn of [true, false]) {
+    sandbox.__reset({ selection: { playing: true, autoPauseEnabled: autoOn, pauseOnBattery: 'saver' }, battery: { charging: false } });
+    assert.equal(sandbox.autoPauseReason(), '', 'saver 只限帧不暂停，autoPauseEnabled=' + autoOn);
+    assert.equal(sandbox.isEffectivelyPlaying(), true, 'saver 下有效播放态保持真');
+  }
+
+  sandbox.__reset({ selection: { playing: true, pauseOnBattery: 'off' }, battery: { charging: false } });
+  assert.equal(sandbox.autoPauseReason(), '', 'off 在电池供电下不处理');
+  assert.equal(sandbox.isEffectivelyPlaying(), true);
+});
+
 // ── B. 接线与 schema 契约 ──────────────────────────────────────────────────
 check('B1 schema：4 个新键默认 true / boolTrue，并归 playback 重置与 core 命名空间', () => {
   for (const k of ['autoPauseEnabled', 'pauseOnIdle', 'pauseOnSettings', 'pauseOnCovered']) {
@@ -312,6 +336,27 @@ check('C2 #599 onTogglePlay：空闲自动暂停中第一下点击撤销 idle-aw
   assert.equal(api.sel.playing, true, '唤醒手势后的第一下点击不应翻成暂停');
   api.onTogglePlay();
   assert.equal(api.sel.playing, false, '手势消费后正常点击应进入用户暂停');
+});
+
+check('B8 电池策略 schema 契约：默认 off、旧布尔双向迁移、持久化回环保值、不进外观预设', () => {
+  assert.equal(schema.DEFAULTS.pauseOnBattery, 'off');
+  assert.equal(schema.KINDS.pauseOnBattery.kind, 'batteryPolicy');
+  assert.ok(schema.RESET_TABS.playback.includes('pauseOnBattery'), '仍在 RESET_TABS.playback（模块重置可恢复默认 off）');
+  assert.equal(schema.settingsNamespaceOf('pauseOnBattery'), 'core');
+  assert.ok(!schema.PROFILE_PRESET_KEYS.includes('pauseOnBattery') && schema.PRESET_EXCLUDED_KEYS.includes('pauseOnBattery'));
+  for (const side of ['host', 'client']) {
+    assert.equal(schema.sanitizeFromSchema({}, side).pauseOnBattery, 'off', side + ' 缺键默认 off');
+    assert.equal(schema.sanitizeFromSchema({ pauseOnBattery: true }, side).pauseOnBattery, 'pause', side + ' 旧 true 迁到 pause');
+    assert.equal(schema.sanitizeFromSchema({ pauseOnBattery: false }, side).pauseOnBattery, 'off', side + ' 旧 false 迁到 off');
+    for (const v of ['off', 'pause', 'saver']) {
+      assert.equal(schema.sanitizeFromSchema({ pauseOnBattery: v }, side).pauseOnBattery, v, side + ' 保留 ' + v);
+      const roundTrip = schema.sanitizeFromSchema(schema.serializeSettings(schema.sanitizeFromSchema({ pauseOnBattery: v }, side)), side);
+      assert.equal(roundTrip.pauseOnBattery, v, side + ' 经 serializeSettings 往返不丢 ' + v);
+    }
+    for (const bad of ['turbo', 1, 0, null, {}, []]) {
+      assert.equal(schema.sanitizeFromSchema({ pauseOnBattery: bad }, side).pauseOnBattery, 'off', side + ' 非法值回落 off: ' + JSON.stringify(bad));
+    }
+  }
 });
 
 if (failed) {
