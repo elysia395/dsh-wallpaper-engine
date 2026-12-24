@@ -415,7 +415,14 @@ export function runStageFrameChecks() {
 
   const install = (d, opts = {}) => {
     const fakeWin = { innerWidth: 1707, innerHeight: 1019, addEventListener() {}, removeEventListener() {} };
+    const events = {};
+    const frames = new Map();
+    let frameId = 0;
+    fakeWin.requestAnimationFrame = (fn) => { frames.set(++frameId, fn); return frameId; };
+    fakeWin.cancelAnimationFrame = (id) => frames.delete(id);
     const fakeDoc = {
+      addEventListener: (name, fn) => { events[name] = fn; },
+      removeEventListener: (name) => { delete events[name]; },
       body: d.body, documentElement: d.body, defaultView: fakeWin,
       createElement: () => makeRich(),
       createElementNS: () => makeRich(),
@@ -424,7 +431,8 @@ export function runStageFrameChecks() {
     };
     const runtime = new Function('__scope',
       'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
-      '\nreturn { installWeShellCutout }; }')({
+      '\nreturn { sync() { syncWeShellCutoutRuntime(true); return weShellCutoutHandle; } }; }')({
+      document: fakeDoc,
       getComputedStyle: (el) => ({
         display: 'flex',
         visibility: (opts.hiddenPanel && el && typeof el.getAttribute === 'function' && el.getAttribute('data-dsh-bottom-panel') !== null) ? 'hidden' : 'visible',
@@ -434,12 +442,52 @@ export function runStageFrameChecks() {
       requestAnimationFrame: undefined, cancelAnimationFrame: undefined,
       setTimeout: () => 0, clearTimeout: () => {},
     });
-    const handle = runtime.installWeShellCutout(fakeDoc);
+    const handle = runtime.sync();
     const svg = d.body.children.find((c) => c.getAttribute('data-we-shell-cutout-svg') === '1');
     const mask = svg && svg.children[0] && svg.children[0].children[0];
     const hole = mask && mask.children[1];
-    return { handle, hole, trim: d.stage.style.getPropertyValue('--we-stage-bottom-dock') };
+    const advance = () => {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const fn of callbacks) fn();
+    };
+    return { handle, hole, trim: d.stage.style.getPropertyValue('--we-stage-bottom-dock'),
+      refresh: runtime.sync, frames, events, advance };
   };
+
+  // 同帧的设置广播、过渡和布局通知只测一次。首挂同步，静止时零重复写，退出不留回调。
+  {
+    const d = build();
+    const r = install(d);
+    r.advance();
+    const writes = [];
+    const title = d.body.querySelector('[data-we-titlebar-anchor]');
+    for (const [obj, method] of [[title, 'setAttribute'], [d.stage.style, 'setProperty'], [r.hole, 'setAttribute']]) {
+      const write = obj[method];
+      obj[method] = (...args) => { writes.push(args[0]); return write.apply(obj, args); };
+    }
+    r.handle.syncNow();
+    check(writes.length === 0, '静止帧重复写入了 ' + writes.join(', '));
+    let reads = 0;
+    const measure = d.stage.getBoundingClientRect;
+    d.stage.getBoundingClientRect = () => { reads++; return measure(); };
+    const ev = { propertyName: 'width', target: d.stage };
+    r.events.transitionrun(ev);
+    for (let i = 0; i < 20; i++) r.refresh();
+    check(reads === 0 && r.frames.size === 1, '同帧刷新必须和过渡共用一个待执行帧，不能同步反复测量');
+    d.stage._rect = { ...STAGE_RECT, width: 1321 };
+    r.advance();
+    check(reads > 0 && r.hole.getAttribute('width') === '1320' && writes.join() === 'width',
+      '主列只改变宽度时挖孔也只能写宽度，且过渡中必须跟随');
+    check(r.frames.size === 1, '过渡未结束时应继续逐帧跟随');
+    d.stage._rect = STAGE_RECT;
+    r.events.transitioncancel(ev);
+    r.advance();
+    check(r.hole.getAttribute('width') === '1420' && r.frames.size === 0, '过渡取消要测量最终布局并停止跟随');
+    r.refresh();
+    r.handle.dispose();
+    check(r.frames.size === 0, '卸载必须撤销待执行的布局更新');
+  }
 
   // 1) 面板打开（rect 799..1019）+ 状态条归并关闭（默认配置）⇒ trim=220、挖孔扣掉 220
   {
