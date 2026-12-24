@@ -195,7 +195,7 @@ assert.match(panelSrc,
 const surfacesSrc = readFileSync(path, 'utf8');
 const geometryBody = braceBody(surfacesSrc, 'weSurfaceGeometry');
 assert.ok(geometryBody, '必须读取真实几何函数');
-const geometry = (body) => new Function('target', 'id', 'owned', body);
+const geometry = (body) => new Function('target', 'id', 'owned', 'samples = new Map()', body);
 const style = {
   display: 'block', visibility: 'visible', opacity: '1',
   backdropFilter: 'none', webkitBackdropFilter: 'none',
