@@ -116,15 +116,26 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
   .we-update-notice__body p { margin: 0 0 5px; }
   .we-update-notice__hint { font-size: 10.5px; opacity: 0.65; }
   .we-update-notice__btn { align-self: flex-end; }
-  /* 公告配图：随包 JPEG，/about-qr 路由直出。方图不能全宽吃满 600px 面板（正文条目加起来
-     已经很高，小窗口会顶出视口）——限高 26vh、宽度跟随、居中（38vh 在 1080p 下
-     ≈410px，几乎独占半屏，压到 26vh 给正文让位）。发丝边 + 投影让它贴着玻璃面板的既有语言，
-     而不是一块浮贴的截图。 */
-  .we-update-notice__art { display: block; margin: 0 auto; width: auto; max-width: 100%; max-height: 26vh; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22)); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
-    /* 面板限高后允许配图先让位（min-height: 0 是 img 能在 flex 里缩小的前提：
-       img 的固有尺寸会当 min-content，不给 0 就永远不缩）；正文区随后才滚动。 */
-    flex: 0 1 auto; min-height: 0; }
-  .we-update-notice__art-cap { font-weight: 600; font-size: 12px; text-align: center; flex: 0 0 auto; }
+  /* 竖版海报与邀请并排，跟随正文滚动，矮窗口也能看到关闭按钮。 */
+  .we-update-notice__celebration {
+    display: flex; align-items: center; gap: 18px;
+    margin-bottom: 12px; padding: 4px 3px 14px;
+    border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+  }
+  .we-update-notice__art {
+    display: block; flex: none; width: auto; height: auto; max-height: min(26vh, 248px); max-width: 32%;
+    border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.22));
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  }
+  .we-update-notice__invitation { min-width: 0; font-size: 14px; line-height: 1.55; }
+  .we-update-notice__greeting { display: block; margin-bottom: 6px; font-size: 18px; line-height: 1.35; }
+  .we-update-notice__links { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .we-update-notice__links a { white-space: normal; text-align: center; height: auto; min-height: 32px; padding: 6px 10px; line-height: 1.35; }
+  @media (max-width: 500px) {
+    .we-update-notice__celebration { display: flow-root; }
+    .we-update-notice__art { float: left; margin: 0 12px 6px 0; }
+    .we-update-notice__links { clear: both; }
+  }
   /* 字号：条目随版本越来越多，16pt（≈21px）会把面板顶得很高 ⇒ 降到
      11pt（≈15px，仍略大于正文），行高给 1.5 免得密排发闷。pt 是绝对单位，不吃正文
      0.82em 的缩放，也不会被宿主的字号设置二次放大。 */

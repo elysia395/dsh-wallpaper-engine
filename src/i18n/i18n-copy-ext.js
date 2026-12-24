@@ -228,6 +228,10 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
+  "🎄 祝大家圣诞快乐！": "🎄 Merry Christmas, everyone!",
+  "这是 DSH Wallpaper Engine 在 GitHub 收获一万颗星后的第一个版本。谢谢每一位一直使用这款插件的朋友！": "This is our first release since DSH Wallpaper Engine reached 10,000 stars on GitHub. Thank you for making this plugin part of your day!",
+  "我们把这 124 天的故事做成了一部 3D 公路电影，想邀请你和我们一起重走这段路。": "We turned those 124 days into a 3D road movie. Come along for the ride!",
+  "体验《万星之路》 ↗": "Experience the Road to 10K ↗",
   "🎉 更新：DSH 0.4 兼容 · 电池省电三态 · 季节与灵宠 · 工坊下载 · WebWallGL 3.5": "🎉 Update: DSH 0.4 support · battery saver modes · seasons & pets · Workshop downloads · WebWallGL 3.5",
   "DSH 0.4 兼容": "DSH 0.4 support",
   "：安装门禁放行 0.4 并完成实机验证；新装时玻璃主题被宿主拉回深色的竞态也已修复。": ": the install gate now admits 0.4 after live verification, and the fresh-install race that let the host pull the glass theme back to dark is fixed.",
@@ -245,7 +249,7 @@ const WE_I18N_EN_EXT = {
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。
-  "新朋友「星来」登场": "The blue-haired maid mascot says hi",
+  "两位戴着圣诞帽的角色庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。": "Two characters in Santa hats celebrate 10,000 stars for DSH Wallpaper Engine and thank all contributors and users.",
   // 公告配图下那行（求星入口）的文案与关于页那枚 Star 按钮**同一句** ⇒ 复用其既有词条
   //（上面 "⭐ 去 GitHub 点亮 Star"，151 行那份），此处**不得**再登记一份：
   // 同键重复会被 test/verify-i18n.mjs 的「词表内无重复键」判红（同名键在对象字面量里静默去重，

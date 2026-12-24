@@ -20,6 +20,8 @@
 
 > This release collects everything merged since 1.5.4: DSH 0.4 support, battery saver frame capping, seasonal atmosphere and roof pixel pets, cleaned-up playback / auto-pause / settings defaults, and WebWallGL 3.5.0. The behaviour changes worth knowing are in [`UPGRADING.md`](./UPGRADING.md) under 1.5.5.
 
+- **Update notice** — A Christmas poster thanks everyone who uses DSH Wallpaper Engine. The first release since 10,000 GitHub stars invites you to [experience the Road to 10K](https://elysia395-github-io.pages.dev/we-10k/). Verified the poster, links and bilingual layout.
+
 **Complete update blueprint (v1.5.4 → v1.5.5, all 48 merged PRs)**
 
 - **Platform and compatibility (#558 / #559 / #611)**: adds the DSH 0.1 line (from `0.1.0-rc.2`, spot-tested through `0.1.7-rc.2`; `0.1.3-alpha.2` was not verified because of its `fs-ext` build) and DSH 0.4 (`^0.4.0-alpha.1`); the Cordis peer accepts `4.2.2-alpha.3`, while 0.5 remains rejected. The supported range is now 0.1–0.4 and their React versions. On 0.4, a fresh-install race where `ThemeRuntime.adopt()` pulled the glass theme back and exhausted self-heal retries is fixed; real 0.4 gives surfaces 16/16, live tarball 38/38 and pages 29/29.
