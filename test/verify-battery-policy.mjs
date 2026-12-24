@@ -12,6 +12,7 @@
  *      由 `applyLiveControls`（每次 emit/syncLayers 与心跳）与 liveGuard 开窗/到期共同调用；
  *      电池省电与 UI 停顿降帧同时命中取 min，任一路先恢复都不会顶掉另一路仍在生效的限帧；
  *      全程不改 `selection.sceneLiveFps` 持久化值、不进 `layerWantKey`、不调 `setRenderDpr`（引擎会 remount）。
+ *      实际下发值按 `__wp` 文档记账：stop/disarm 清全局镜像后重新领养保活 iframe，接回电源仍会真正恢复。
  *   ④ 处理器与 UI 接线：`onPauseOnBattery` 把 select 的 `e.target.value` 写成 schema 合法三态并触发
  *      `syncLayers` + `emit`（旧 switch 的 `checked` 事件不会误写成布尔）；下拉常驻在总开关分支之外。
  *
@@ -101,6 +102,7 @@ function makeLiveSandbox() {
     'let liveGuardUntil = 0;',
     'let liveGuardApplied = 0;',
     'let liveFpsLimiterKind = "";',
+    'const liveFpsAppliedByWp = new WeakMap();',
     'const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null };',
     'const SCENE_LIVE_FIT = { cover: "cover", contain: "contain" };',
     'let __glassOn = false;',
@@ -133,7 +135,7 @@ function makeLiveSandbox() {
     '  diags,',
     '};',
   ].join('\n');
-  const ctx = vm.createContext({ Date, Math, Number, Object, Array, Boolean, JSON, String });
+  const ctx = vm.createContext({ Date, Math, Number, Object, Array, Boolean, JSON, String, WeakMap });
   vm.runInContext(code, ctx, { filename: 'battery-policy-under-test.js' });
   return ctx.__api;
 }
@@ -258,6 +260,46 @@ check('新文档重置：applyLiveControls 换新 __wp 时重置账本，并按�
   m1.frame.contentWindow.__wp = m2.wp;
   api.applyLiveControls(m1.frame);
   assert.deepEqual(m2.calls, [15], '新文档必须在第一次 applyLiveControls 就拿到合成限帧');
+});
+
+check('保活 iframe：stop→disarm 清账本后接回电源，重新领养同一 __wp 仍必须真正恢复用户档', () => {
+  const api = makeLiveSandbox();
+  api.setCharging(false);
+  api.setSelection({ sceneLiveFps: 60, pauseOnBattery: 'saver' });
+  const m = makeMockFrame('kept-alive');
+
+  api.applyLiveGuardFps(m.frame, 0, 1000);
+  assert.deepEqual(m.calls, [30], '省电生效先把新文档压到 30');
+  // stopLiveWatch(): 先退出 guard（此时 saver 目标仍是 30，无实际写入），再 disarm 清全局镜像。
+  api.applyLiveGuardFps(m.frame, 0, 1500);
+  api.resetLiveFpsLedger();
+  assert.equal(api.getGuardApplied(), 0, 'disarm 后全局账本为 0，但 iframe/__wp 仍保活');
+  assert.deepEqual(m.calls, [30], '电池仍供电时旧帧继续保持省电上限');
+
+  // 后台保活期间接回电源。旧层被重新领养时不会重载文档，因此必须用真实的已下发值比较。
+  api.setCharging(true);
+  api.applyLiveGuardFps(m.frame, 0, 2000);
+  assert.deepEqual(m.calls, [30, 60], '同一 __wp 的实际值是 30，接电源必须真的写回 60');
+  assert.equal(api.getGuardApplied(), 60, '恢复后账本才可记为 60');
+  api.applyLiveGuardFps(m.frame, 0, 3000);
+  assert.deepEqual(m.calls, [30, 60], '恢复后的稳态仍去重，不重复下发');
+});
+
+check('限帧来源切换但目标相同：更新 kind 且不白调 setSceneFps（用户基准 30 时 saver 可无操作进出）', () => {
+  const api = makeLiveSandbox();
+  api.setCharging(false);
+  api.setSelection({ sceneLiveFps: 30, pauseOnBattery: 'saver' });
+  const m = makeMockFrame('same-target');
+
+  api.applyLiveGuardFps(m.frame, 0, 1000);
+  assert.deepEqual(m.calls, [], 'URL 已是用户基准 30，saver 无需重复下发');
+  assert.equal(api.getGuardApplied(), 30);
+  assert.equal(api.getLimiterKind(), 'saver', 'saver 生效时 kind 应为 saver');
+
+  api.setCharging(true);
+  api.applyLiveGuardFps(m.frame, 0, 2000);
+  assert.deepEqual(m.calls, [], '接回电源后目标仍是用户档 30，无需写入');
+  assert.equal(api.getLimiterKind(), '', '即使目标值没变也必须退出 saver 标记');
 });
 
 check('applyLiveGuardFps 在 __wp 未就绪时不记账（留待下拍补发），null frame 传入不抛错', () => {

@@ -101,8 +101,12 @@ let liveGuardMutedSuppressed = 0;
 let liveGuardLastStallAt = 0;        // 最近一条 stall 行的时间戳（longtask / LoAF 去重）
 let liveGuardLoafLast = null;        // { at, detail } —— 供随后的 longtask 行拼尾巴
 let liveGuardUntil = 0;
-let liveGuardApplied = 0;             // 当前渲染文档最近下发的目标 fps（0 = 尚未下发）；liveGuard 与电池省电共用的唯一账本
+let liveGuardApplied = 0;             // 当前拍渲染文档最近下发的目标 fps 镜像（0 = 尚未对齐）；实际值按 __wp 存在 liveFpsAppliedByWp
 let liveFpsLimiterKind = "";          // 最近一次限帧来源（"" = 未限帧 / "guard" = UI 停顿降帧 / "saver" = 电池省电）
+// 每个 __wp 控制面最近一次真正下发的目标 fps。reset/disarm 只清上面的“当前文档镜像”，
+// 不能抹掉这份按文档记的事实：stopLiveWatch 会停心跳但保留 iframe，同一份 __wp 之后可能
+// 被重新领养；若把它的实际帧率误当成 URL 里的用户基准档，就再也不会下发恢复值。
+const liveFpsAppliedByWp = new WeakMap();
 let liveGuardObserver = null;
 let liveGuardLoafObserver = null;
 let liveGuardDisabled;                // undefined = 未解析
@@ -165,7 +169,7 @@ function resolveLiveSceneFps(baseFps, saverCap, guardFps) {
 }
 
 // 渲染页 setSceneFps 的**唯一写入点**（applyLiveControls 在每次 emit / syncLayers 与 1s 心跳时调用它，
-// liveGuard 的开窗 / 到期 / 停看护路径也调它）：共用 liveGuardApplied 去重账本 ⇒ 稳态零重复写，
+// liveGuard 的开窗 / 到期 / 停看护路径也调它）：按 __wp 查 liveFpsAppliedByWp 去重 ⇒ 稳态零重复写，
 // 两路限帧互不覆盖。全程只走 __wp.setSceneFps 热下发（引擎 FrameGate.setFps 保留节拍相位、不重置计量器），
 // 不改 selection.sceneLiveFps ⇒ layerWantKey 不变 ⇒ 绝不重建 iframe；
 // 也不碰 setRenderDpr（webwallgl 的 setRenderDpr 内部 remountCurrent 会重挂场景）。
@@ -179,19 +183,27 @@ function applyLiveGuardFps(frame, until, now) {
     saverOn ? BATTERY_SAVER_MAX_FPS : 0,
     degraded ? liveGuardTargetFps() : 0,
   );
-  if (!want || want === liveGuardApplied) return;
+  if (!want) return;
   let wp;
   try { wp = frame.contentWindow && frame.contentWindow.__wp; } catch { return; }
   if (!wp || typeof wp.setSceneFps !== "function") return;
-  // 新渲染文档的 URL 已带用户基准帧率档：未处于任何限帧时不必白调一次 setSceneFps，只对齐账本。
-  if (!liveGuardApplied && !limiterKind) {
-    liveGuardApplied = want;
-    liveFpsLimiterKind = "";
+  // 以当前 __wp 实际曾经下发的目标为准。第一次见到的文档，其 URL 已带用户基准档，按基准起算；
+  // 不能只看 liveGuardApplied 是否为 0：stopLiveWatch/disarm 会清那个全局镜像，但保活 iframe
+  // 的同一份 __wp 仍可能停在上一轮的 saver/guard 目标（例如 30），接回电源必须真的写回 60。
+  const baseline = Number(selection.sceneLiveFps) || 30;
+  const applied = liveFpsAppliedByWp.has(wp) ? liveFpsAppliedByWp.get(wp) : baseline;
+  if (want === applied) {
+    // 没有下发动作，但当前文档镜像和限帧来源仍要跟上：例如用户基准就是 30 时，
+    // saver 生效/退出都不改帧率，kind 不能继续误标为 "saver"。
+    liveFpsAppliedByWp.set(wp, applied);
+    liveGuardApplied = applied;
+    liveFpsLimiterKind = limiterKind;
     return;
   }
   const prevKind = liveFpsLimiterKind;
   try {
     wp.setSceneFps(want);
+    liveFpsAppliedByWp.set(wp, want);
     liveGuardApplied = want;
     liveFpsLimiterKind = limiterKind;
     // 电池省电诊断用独立事件名 battery-saver：lib/diag-trace.js 只对 event==='live-guard' 且 detail 含

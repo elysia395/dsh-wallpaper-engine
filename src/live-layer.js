@@ -282,7 +282,7 @@ function liveAntiAliasing(selLike) {
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
 // 渲染页的 resume() 会重置帧计量器（resetFrameMeter），若每秒无条件 resume，
 // 紧随其后的心跳读数永远是 fps=0 → 首帧判定永不通过 → 15s 误降级（实测：首帧就绪前那次 in-flight 探针会打断心跳，读数恒为 0）。setVolume/setFit 同理省掉每秒无谓的跨文档调用。
-// 帧率不在本函数里另开第二条 setSceneFps 通道：统一委托 applyLiveGuardFps（共用 liveGuardApplied 账本），
+// 帧率不在本函数里另开第二条 setSceneFps 通道：统一委托 applyLiveGuardFps（按其 __wp 文档账本去重），
 // 让电池省电（batterySaverActive）与 UI 停顿降帧（liveGuard）在同一目标值上取 min 后单点下发。
 const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null };
 function applyLiveControls(frame) {
@@ -334,7 +334,7 @@ function applyLiveControls(frame) {
       liveApplied.antiAliasing = wantAntiAliasing;
     }
   } catch { /* 渲染页内部异常：下一 tick 重试 */ }
-  // 电池省电 / liveGuard 的目标帧率收敛（内部按 liveGuardApplied 去重，稳态不跨文档调用）。
+  // 电池省电 / liveGuard 的目标帧率收敛（内部按 __wp 的实际已下发值去重，稳态不跨文档调用）。
   try { applyLiveGuardFps(frame, typeof liveGuardUntil === "number" ? liveGuardUntil : 0, Date.now()); } catch { /* 下一 tick 重试 */ }
 }
 
