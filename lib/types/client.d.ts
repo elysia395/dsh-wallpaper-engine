@@ -46,8 +46,15 @@ export interface WallpaperEngineClientPlugin {
  */
 declare global {
   interface Window {
-    /** Renderer observation face: `frame()` returns the current stats object. Written at `lib/webwallgl/renderer.js:191`, read by `src/live-layer.js` / `src/client.js`. */
-    __wpStats: { frame: () => any };
+    /**
+     * Renderer observation face: `frame()` returns the current stats object; `script()` returns the
+     * SceneScript trust/skip/failure state collected from engine diagnostics. Written in
+     * `lib/webwallgl/renderer.js`, read by `src/live-layer.js` / `src/client.js`.
+     */
+    __wpStats: {
+      frame: () => any;
+      script: () => { trust: string; skipped: number; warning: string };
+    };
     /** Renderer control face: every member is written at `lib/webwallgl/renderer.js:195-309` and called by name from `src/**`. */
     __wp: {
       setWallpaper(cfg: any): void;
