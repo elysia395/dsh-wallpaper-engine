@@ -16,7 +16,8 @@
 |---|---|---|
 | `qq-group-dshwe-llm-702x852.png` | 702×852 | **QQ 群「DSHWE \| LLM 赛博算命群」** 群二维码（含图内标题）。对应 `lib/about/qq-group.png` / `ABOUT_QR_QQ_PATH` |
 | `douyin-group-dshwe-2-748x748.png` | 748×748 | **抖音群「dshwe 交流 2 群」**（群号 917001335502）二维码（含图内群名与群号）。对应 `lib/about/douyin-group.png` / `ABOUT_QR_DOUYIN_PATH` |
-| `update-notice-star-1254x1254.png` | 1254×1254 | **更新公告配图**「求个 star 喵！」GitHub 求星插画（原图）。对应 `lib/about/update-notice.jpg` / `NOTICE_ART_PATH`（缩到 720px + JPEG q88，Pillow LANCZOS） |
+| `update-notice-christmas-10k-941x1671.png` | 941×1671 | **更新公告配图**，两位角色戴上圣诞帽，庆祝项目收获一万颗星。随包文件为 `lib/about/update-notice.jpg`。 |
+| `update-notice-star-1254x1254.png` | 1254×1254 | 上一版公告配图「求个 star 喵！」的源图存档。 |
 
 > **派生版只取"码"那块**（裁掉图内的标题带 / 群名 / 群号），因为这些文字在页面里由**卡片自己的
 > 标题与说明行**承担（重复两遍没有信息量），而裁掉之后两张码在面板里**尺寸一致、并排对齐**、
@@ -81,9 +82,8 @@ SWIFT
 swiftc -O /tmp/qrdecode.swift -o /tmp/qrdecode && /tmp/qrdecode lib/about/qq-group.png lib/about/douyin-group.png
 ```
 
-## 公告配图（update-notice-star-1254x1254.png）的派生口径
+## 公告配图的派生口径
 
-跟二维码不是一回事：整图**无裁剪**，Pillow LANCZOS 缩到 **720×720**，存 **JPEG q88**
-（progressive + optimize，约 146KB；PNG 同尺寸要 753KB）。派生覆盖 `lib/about/update-notice.jpg`
-—— 路径与客户端产物都不动（`/about-qr` 路由带 ETag/304，换图即生效）。下个版本换公告图时：
-新图存本目录（原始尺寸留着），按同口径重派生覆盖即可，白名单与客户端不用改。
+将源图保存在本目录。整图按比例缩至 720 像素宽（Lanczos3），不裁剪，导出渐进式 JPEG（质量 88，4:4:4），
+覆盖 `lib/about/update-notice.jpg`。公告通过原有的 `/about-qr` 路由重新验证 ETag。若图意变化，
+同步更新 `src/client/update-notice.js` 中的替代文本和 `src/i18n/i18n-copy-ext.js` 中的译文。

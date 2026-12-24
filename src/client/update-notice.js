@@ -20,10 +20,10 @@
 //      login, WE saved presets in properties, and 1/4/16GB video upload tiers,
 //   ⑥ WebWallGL 3.5 — FXAA/MSAA options, live text/font-size updates, muted BGM fix.
 // The accent line below ① keeps the "older hosts stay supported" note.
-// The notice art (GitHub star plea, shipped as lib/about/update-notice.jpg and
+// The notice art (10,000-star thank-you poster, shipped as lib/about/update-notice.jpg and
 // served by the /about-qr whitelist route — same family as the contact QRs,
-// NOT inlined: see src/about-assets.js) sits at the top with a caption
-// that links straight to the repo — this is the star entry the notice carries.
+// NOT inlined: see src/about-assets.js) accompanies the Christmas greeting.
+// The celebration link is available even if the poster cannot load.
 // The dismissal version is stored WITH the
 // settings (host file, port-independent) so it survives DSH Desktop's random
 // --port restarts and never re-shows after being closed. Bump NOTICE_VERSION
@@ -35,8 +35,7 @@
 // 的 /about-qr 白名单还没有 update-notice.jpg ⇒ 图 404。若照旧立刻弹窗，用户看到
 // 裂图，而「知道了」一关整版公告永久退场，配图等于永远没人看到。
 // ⚠️ 公告正文与配图是**随版本换血**的：改内容就要升哨兵（否则看过旧公告的用户永远看不到
-// 新说明，改了等于没改 ⇒ 重弹一次是设计意图）。配图下方那行是**求星跳转** —— 与正文六条
-// 各管一件事，同守 `art === "ready"` 的门控。
+// 新说明，改了等于没改 ⇒ 重弹一次是设计意图）。求星链接仍与海报一同展示。
 // ⚠️ 哨兵只在**用户可见内容变化**时升：纯缺陷修复版不升（为一次 bugfix 重弹同样的六条，
 // 是在消费用户的注意力）；正文换血时必须升，否则点过「知道了」的用户永远看不到新说明。
 // 哨兵不能停在发版号上：用户写下的是当时的哨兵值，所以下次改公告必须再升。
@@ -178,36 +177,36 @@ function UpdateNotice() {
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
     React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：DSH 0.4 兼容 · 电池省电三态 · 季节与灵宠 · 工坊下载 · WebWallGL 3.5")),
-    // 只有 ready 才渲染配图与说明行（timeout 降级态无图弹出，正文信息自足）。
-    // 图下那行是**求星入口**（见下面的说明），所以它随配图同一条门控：无图降级态没有它，
-    // 但求星入口另有「关于」页那枚常驻按钮兜住，不是唯一命脉。
-    art === "ready" ? React.createElement("img", {
-      className: "we-update-notice__art",
-      src: apiUrl(NOTICE_ART_PATH),
-      alt: weT("新朋友「星来」登场"),
-      // D3③ 的 `<img>` 兜底：探针过了（HEAD 通）但取字节时仍失败 ⇒ 就地退回那条**无图公告**
-      // （与等满时限的降级态同一个形态，正文信息自足），不留破图。
-      onError: () => setArt("timeout"),
-    }) : null,
-    art === "ready" ? React.createElement("div", { className: "we-update-notice__art-cap" },
-      // 求星入口：配图下方这一行是**真跳转**（不是纯文字指路），用户读完图就能一步到仓库。
-      // 用 `<a>` 而不是 `<button>`：外链交给浏览器原生行为（新窗 / 中键 / 修饰键都对），
-      // 与关于页那枚 Star 按钮同款；`we-picker__btn--primary`（实心 accent + 墨随 accent）
-      // 在公告的恒定深色玻璃底上**逐字沿用**，不另造一套公告专用按钮样式。
-      // ⚠️ **不变量：公告底部只许有一枚 `<button>`**（`知道了`）。`test/compat-harness-pages.mjs`
-      // 用 `document.querySelector('.we-update-notice__btn')` 定位"知道了"来关公告；再加一枚
-      // 同名 class 的 `<button>` 会让它点到错的那枚。所以求星这条腿用 `<a>` + 自己的
-      // `we-update-notice__star` 类。
-      // 只在 `art === "ready"` 时渲染（与配图同一条门控）：无图降级态的正文信息自足，
-      // 且求星入口另有「关于」页那枚常驻按钮与它的重看按钮 —— 这条腿不是唯一命脉。
-      React.createElement("a", {
-        className: "we-update-notice__star we-picker__btn we-picker__btn--primary",
-        href: ABOUT_REPO_URL,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        title: weT("在浏览器里打开项目仓库"),
-      }, weT("⭐ 去 GitHub 点亮 Star"))) : null,
     React.createElement("div", { className: "we-update-notice__body" },
+      // 祝福和万星之路不依赖配图，加载超时后仍可访问。两个外链都只在用户点击时打开。
+      React.createElement("div", { className: "we-update-notice__celebration" },
+        art === "ready" ? React.createElement("img", {
+          className: "we-update-notice__art",
+          src: apiUrl(NOTICE_ART_PATH),
+          alt: weT("两位戴着圣诞帽的角色庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。"),
+          onError: () => setArt("timeout"),
+        }) : null,
+        React.createElement("div", { className: "we-update-notice__invitation" },
+          React.createElement("strong", { className: "we-update-notice__greeting" }, weT("🎄 祝大家圣诞快乐！")),
+          React.createElement("p", null, weT("这是 DSH Wallpaper Engine 在 GitHub 收获一万颗星后的第一个版本。谢谢每一位一直使用这款插件的朋友！")),
+          React.createElement("p", null, weT("我们把这 124 天的故事做成了一部 3D 公路电影，想邀请你和我们一起重走这段路。")),
+          React.createElement("div", { className: "we-update-notice__links" },
+            React.createElement("a", {
+              className: "we-update-notice__journey we-picker__btn we-picker__btn--primary",
+              href: "https://elysia395-github-io.pages.dev/we-10k/",
+              target: "_blank",
+              rel: "noopener noreferrer",
+            }, weT("体验《万星之路》 ↗")),
+            art === "ready" ? React.createElement("a", {
+              className: "we-update-notice__star we-picker__btn",
+              href: ABOUT_REPO_URL,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              title: weT("在浏览器里打开项目仓库"),
+            }, weT("⭐ 去 GitHub 点亮 Star")) : null,
+          ),
+        ),
+      ),
       // 行文体例：简洁 + 大字 —— 只讲六件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
