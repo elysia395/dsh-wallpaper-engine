@@ -239,7 +239,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -470,7 +472,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -719,7 +723,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -969,7 +975,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -1219,7 +1227,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": "__null__"
     },
@@ -1461,7 +1471,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -1692,7 +1704,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -1990,7 +2004,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -2221,7 +2237,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -2564,7 +2582,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -2795,7 +2815,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -3037,7 +3059,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -3268,7 +3292,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -3524,7 +3550,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -3755,7 +3783,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4011,7 +4041,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -4242,7 +4274,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4485,7 +4519,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -4716,7 +4752,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -4964,7 +5002,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -5195,7 +5235,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -5440,7 +5482,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -5671,7 +5715,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -5923,7 +5969,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -6154,7 +6202,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -6471,7 +6521,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -6727,7 +6779,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -6968,7 +7022,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -7199,7 +7255,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -7440,7 +7498,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "wallpaper-42",
@@ -7671,7 +7731,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     },
     {
@@ -7913,7 +7975,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       },
       "host": {
         "id": "",
@@ -8144,7 +8208,9 @@
         "workshopMaxConcurrent": 2,
         "workshopMaxDownloads": 0,
         "workshopCellId": "",
-        "workshopShowTasks": true
+        "workshopShowTasks": true,
+        "avatarModelEnabled": false,
+        "avatarModelImages": {}
       }
     }
   ]

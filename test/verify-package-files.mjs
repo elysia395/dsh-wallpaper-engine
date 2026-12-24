@@ -538,7 +538,9 @@ async function main() {
     //     总开关 / 子开关 / 状态原因 / 音频与看护统一口径的行为与接线）。
     // 移除旧 pet-link 10 项测试，增设 6 项季节/灵宠强守卫 + 纯净 rope-entry + sidebar-glass（verify 123 / all 137）。
     // +1 电池供电策略三态硬守卫 verify-battery-policy（#517）：verify 126 / all 140。
-    const CHAIN_FLOOR = { verify: 126, docs: 6, smoke: 7, all: 140 };    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
+    // 新增按模型分配助手头像的配置与文件回收守卫。
+    const CHAIN_FLOOR = { verify: 127, docs: 6, smoke: 7, all: 141 };
+    /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g
       + '（键名要写**组名**：`verify`/`docs`/`smoke`/`all`，不是脚本键名 `verify:docs`/`verify:all`）');

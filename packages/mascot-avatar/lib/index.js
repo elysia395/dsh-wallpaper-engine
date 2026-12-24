@@ -52,6 +52,7 @@
  */
 import { registerMascotRoutes } from './routes/mascot.js';
 import { registerAvatarRoutes } from './routes/avatar.js';
+import { registerAvatarModelRoutes } from './routes/avatar-model.js';
 
 /** patch 行 slug（`cordis.patch.yml` 里该行 `name` 的完整值，两处逐字相等）。 */
 export const name = 'dsh-plugin-wallpaper-engine-mascot-avatar';
@@ -133,6 +134,15 @@ export function applyImpl(root, _rawConfig, c) {
     registerAvatarRoutes(webServer, {
       ...keys, disposers, base, serveFile, http: keys.http,
       avatarDir, avatarPath, AVATAR_SIDES, AVATAR_EXT, AVATAR_MAX_BYTES,
+      atomicWriteFileP, armBodyIdleTimeout, lingerClose,
+    });
+
+    // 6g. 按模型的助手头像 → packages/mascot-avatar/lib/routes/avatar-model.js。
+    //     独立前缀 `/avatar-model`（与上面那条 `/avatar` 前缀注册互不相干），同目录、`model-` 前缀。
+    //     白名单正则与条数上限走 `keys` 的 schema 源型，当前设置走 kernel 源型的 `readConfig`。
+    registerAvatarModelRoutes(webServer, {
+      ...keys, disposers, base, serveFile, http: keys.http,
+      avatarDir, AVATAR_EXT, AVATAR_MAX_BYTES,
       atomicWriteFileP, armBodyIdleTimeout, lingerClose,
     });
   } catch (error) {
