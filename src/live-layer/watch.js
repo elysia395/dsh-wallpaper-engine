@@ -707,9 +707,7 @@ function startLiveWatch(frame, wid) {
     if (watch.stall >= LIVE_STALL_TICKS * 2) liveFail("stall");
   }, 1000);
   liveWatch = watch;
-  // Linux 遮挡轮询：只对 scene 渲染页开（遮挡桥由宿主注入 scene-live HTML；web 壁纸
-  // 是严格沙箱第三方页，把窗口几何投给它是泄漏也是噪声）。P0 仅 X11 宿主有数据，
-  // 其余平台轮询只会拿到 backend=none ⇒ clearOcclusion，无害。
+  // 只向自有的场景渲染页发送桌面与页面遮挡。第三方 web 壁纸不能收到窗口或面板几何。
   // ⚠️ 必须在看护定时器之后建：两者同为 1s 周期，smoke 夹具按「第一个 1000ms 定时器」认看护。
   if (selection.type === "scene") startOcclusionPolling(frame);
 }

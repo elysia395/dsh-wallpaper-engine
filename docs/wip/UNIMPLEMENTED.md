@@ -18,11 +18,11 @@
    | river/COSMIC/未知 | portal ScreenCast 像素差 | — | 二值 |
 
    ⚠️ Wayland 会话**禁止**走 X11/xwininfo（XWayland 隔离，看不见原生 Wayland 窗口，漏判 = 白渲染）。
-   现状：非 X11 会话 hub 返回 `backend:"none"`，渲染器保持 `run` —— 即「不做遮挡优化」，不报错、不降画面。
+   非 X11 会话缺少桌面窗口数据，页面内面板仍由 `src/wallpaper/occlusion.js:collectOcclusionPanels` 处理。
    触发/依赖：有 Wayland 用户实际反馈或维护者自用时再拆；IPC 路线零特权，KDE / GNOME 需要宿主侧脚本或扩展配合。
 
 2. **降级矩阵的各级备用路径未实现**：CLI 轮询（xwininfo/xprop）、portal 像素差、最小化二值 —— 目前只有 X11 主路线在跑，矩阵是设计而不是可用功能。
-3. **Windows / macOS 遮挡通路未开始**（数据通路与 Linux 不同，另行立项）。
+3. **Windows / macOS 的桌面窗口遮挡采集未开始**（数据通路与 Linux 不同，另行立项）。
 
 ## 玻璃共存（ADR-0010 的剩余项；S1 已由 ADR-0016 闭环）
 

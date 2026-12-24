@@ -264,8 +264,8 @@ graph LR
         B["src/panel-tabs.js（组装点）+ src/panel-tabs/*.js（域节渲染器）· src/picker/*.js · packages/fx/src/ext-fx.js · packages/parallax/src/ext-parallax.js · src/extensions/ext-avatar.js<br/>UI 面"]
         D["src/live-layer.js · src/wallpaper/video-layer.js · packages/fx/src/fx-layer.js · packages/parallax/src/parallax-layer.js · src/extensions/avatar-layer.js · src/wallpaper/layer-core.js · src/media-prep.js<br/>行为面"]
         E["src/font/*<br/>字体系统"]
-        F["lib/settings-schema.js<br/>唯一共享内核"]
     end
+    F["共享内核<br/>见 SHARED_KERNEL_WHITELIST"]
     C --> BUILD["scripts/build-client.mjs<br/>INLINE_MODULES + markers 断言"]
     A --> BUILD
     B --> BUILD
@@ -505,7 +505,7 @@ DSH 升级后**重取角色表**的命令写在 [`typography.js`](../src/font/ty
 2. **两侧都要用吗？**（同一份数据/规则同时被宿主与客户端消费）
    → 放 `lib/`（宿主 ES `import`）**并**登记进 `INLINE_MODULES`（客户端构建期内联）。
    这就是 `lib/settings-schema.js` 的形态（设置键单一真源），因此它同时受 §5 全部约束（浏览器安全）。
-   **这是唯一被允许的共享形态**，第二个共享内核要显式登记（§6 的共享内核白名单）。
+   **这是唯一被允许的共享形态**，新增共享内核要显式登记（§6 的共享内核白名单）。
 3. **是宿主自己的实现吗？**
    → `lib/<语义名>.js` **并加进 `files`**。按职责分子目录（现状：`lib/kernel/`、`lib/media/`、
    `lib/routes/`、`packages/<组件>/lib/routes/`）。
@@ -663,7 +663,7 @@ DSH 升级后**重取角色表**的命令写在 [`typography.js`](../src/font/ty
 
 | 状态 | 真源 | 谁读 | 结构 |
 |---|---|---|---|
-| **设置的全部键**（默认值 / 范围 / 枚举） | `lib/settings-schema.js` | 宿主 **和** 客户端 | 构建期内联给浏览器（唯一共享内核）。⚠️ **但文字颜色角色的 id、排版角色的 id 与字号上下限各有一份逐字副本**在 `src/font/color-roles.js` / `src/font/typography.js` —— 因为宿主也 `import` schema，而 `src/font/**` 只进浏览器包（该文件自己的注释原话："两份必须一致"）⇒ **改角色必须同时改两份**，由 `verify-theme-layer` / `verify-component-fonts` 机械对账。**副本的条数与取值一律看这两处源码**，本文不抄 |
+| **设置的全部键**（默认值 / 范围 / 枚举） | `lib/settings-schema.js` | 宿主 **和** 客户端 | 构建期内联给浏览器（共享设置内核）。⚠️ **但文字颜色角色的 id、排版角色的 id 与字号上下限各有一份逐字副本**在 `src/font/color-roles.js` / `src/font/typography.js` —— 因为宿主也 `import` schema，而 `src/font/**` 只进浏览器包（该文件自己的注释原话："两份必须一致"）⇒ **改角色必须同时改两份**，由 `verify-theme-layer` / `verify-component-fonts` 机械对账。**副本的条数与取值一律看这两处源码**，本文不抄 |
 | **持久化的值** | 宿主 `config.json` | 宿主写；客户端读 inventory、写经保存接口 **+ 根字段端点**（`/we-assets-dir` · `/upload-dir` · `/fontsets` 的 `activate`） | 客户端 `localStorage` = 设置的**缓存** + **设备本地字段**（`rope-pos` / `picker-tab` / `qp-view` / `weLive*` —— 这些**不落 `config.json`**，也不在 schema 白名单里） |
 | **界面语言 + 译词表** | **宿主 locale 服务**的 `getSnapshot().active`（不是插件设置，缺省 `zh`，`?we-lang` 可覆盖） | `src/i18n/i18n.js` 订阅广播 ⇒ 客户端 `weT(...)`；非 React 的 DOM 补丁走 `weOnLocaleChange` | 词表住 `src/i18n/i18n-copy.js` 两张（客户端 / 宿主）；键集由 `verify-i18n` **双向对账**（漏译、孤儿键、`weT` 未包的中文各一条判据）。**不落 `config.json`** |
 | **活动字体集** | `config.json` 的根字段 `fontSetId` ⇒ `lib/fontsets/*.json`（随包只读预设）+ `pluginDataDir()/fontsets`（用户层，写时复制） | 宿主路由 `/fontsets`；客户端 `src/settings/fontset-store.js` | **与设置平行的另一条真源**（`build-client.mjs` 的 `why` 原话）—— 字体键**不在** settings 白名单里；`localStorage` 的 `we-fontset-active` 只是缓存 |
@@ -723,15 +723,14 @@ graph TB
 
 > **第二部分 · 实现细节**：只留「去哪看」的索引。取值口径与机制住在文件头注释里（ADR-0017 D3），本文不再复制。
 
-## 9. 遮挡通路（Linux X11 → WebWallGL）
+## 9. 遮挡通路（桌面窗口和页面面板 → WebWallGL）
 
-链路：`lib/occlusion/x11.js`（X11 适配器，EWMH 堆叠遍历）→ `packages/media-bridge/lib/occlusion/index.js`（hub 组合、自窗判定）→ `lib/webwallgl/occlusion-bridge.js` → 渲染页 → WebWallGL 的遮挡档位（heavy / light / pause / ROI）。
+桌面窗口由 `lib/occlusion/x11.js` 和 `packages/media-bridge/lib/occlusion/index.js` 提供。各平台的页面面板由 [`src/wallpaper/occlusion.js:collectOcclusionPanels`](../src/wallpaper/occlusion.js) 采集。两路在 `deliverOcclusionSnapshot` 汇合，经 [`lib/webwallgl/occlusion-bridge.js`](../lib/webwallgl/occlusion-bridge.js) 交给 WebWallGL。
 
 - **机制与取舍**（为什么是「1Hz 兜底轮询 + 事件加速」而不是纯事件、自家判定的候选集为何是 `{pid, ppid}`、坐标口径）：[`lib/occlusion/x11.js`](../lib/occlusion/x11.js) 文件头。
 - **矩形运算 / ROI 剔除**：[`lib/occlusion/rects.js`](../lib/occlusion/rects.js) 文件头。
-- **验收**：`test/verify-occlusion-hub.mjs`、`test/verify-scene-live-occlusion.mjs`。
-- **非 X11 会话**：hub 返回 `backend:"none"`，渲染器保持 `run` —— 不做遮挡优化、不报错、不降画面。
-- **未实现项**（Wayland、Windows/macOS）：登记在 [`wip/UNIMPLEMENTED.md`](./wip/UNIMPLEMENTED.md)，不在这里排期。
+- **验收**见 `test/verify-occlusion-hub.mjs`、`test/verify-occlusion-client.mjs` 和 `test/verify-scene-live-occlusion.mjs`。
+- **其他平台的桌面窗口适配**见 [`wip/UNIMPLEMENTED.md`](./wip/UNIMPLEMENTED.md)。没有桌面快照时仍可使用页面内遮挡。
 
 ## 10. 媒体与实时渲染
 

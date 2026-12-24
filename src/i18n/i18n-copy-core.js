@@ -77,7 +77,7 @@ const WE_I18N_EN_CORE = {
   "标签页隐藏(pauseOnHidden)": "Tab hidden (pauseOnHidden)",
   "人离开(空闲)": "Away (idle)",
   "窗口失焦(pauseOnBlur)": "Window unfocused (pauseOnBlur)",
-  "窗口被完全遮挡(pauseOnOcclusion)": "Window fully occluded (pauseOnOcclusion)",
+  "场景几乎完全被遮挡": "Scene almost fully covered",
   "电池供电(pauseOnBattery)": "On battery (pauseOnBattery)",
   "设置窗口打开(壁纸让路)": "Settings window open (wallpaper yielded)",
   "软件渲染(自动暂停实时渲染)": "Software rendering (live rendering auto-paused)",

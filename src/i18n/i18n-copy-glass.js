@@ -389,6 +389,8 @@ const WE_I18N_EN_GLASS = {
   "人离开时暂停（Windows）": "Pause when away (Windows)",
   "打开设置窗口时暂停": "Pause while the settings window is open",
   "被其他窗口大幅遮挡时暂停场景（Linux X11）": "Pause scenes when largely covered by other windows (Linux X11)",
+  "按页面遮挡自动降低场景帧率": "Lower the scene frame rate automatically for covered panels",
+  "默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。": "Off by default. Detects opaque sidebars, bottom bars and dialogs in the page: lowers the live scene render frame rate by covered area and pauses when almost the whole view is covered. Scene wallpapers only.",
   "实时壁纸播放时停用右栏模糊": "Disable right-sidebar blur during live wallpaper playback",
   "开启后关闭磨砂用观感换显卡，暂停或静态时磨砂自动恢复": "When on, disables frosting to trade appearance for GPU savings; blur returns when paused or static.",
   "打开设置窗，或内圆实时播放时，停用玻璃模糊": "Disable glass blur while Settings is open or an inner-corner live wallpaper is playing",

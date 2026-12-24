@@ -283,6 +283,7 @@ function onAutoPauseEnabled(e) { setSetting("autoPauseEnabled", e.target.checked
 function onPauseOnIdle(e) { setSetting("pauseOnIdle", e.target.checked === true); emit(); }
 function onPauseOnSettings(e) { setSetting("pauseOnSettings", e.target.checked === true); emit(); }
 function onPauseOnCovered(e) { setSetting("pauseOnCovered", e.target.checked === true); emit(); }
+function onPageOcclusionEnabled(e) { setSetting("pageOcclusionEnabled", e.target.checked === true); emit(); }
 function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
 // 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
 function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
