@@ -339,21 +339,11 @@ function apply(ctx) {
       for (const [, hooks] of weLayerHooks()) {
         try { hooks.sync(); } catch { /* 单层对时失败不许带崩挂载 */ }
       }
-      // 当前模型键（按模型的助手头像的输入）：模型标签的 data-provider-id / data-model-id 一变，
-      // 就把头像层重新对时一次（层内是幂等的就地更新，不重建 DOM）。
-      // 与上面几条轮询同一纪律：随 fiber 注销，不留监听。
-      const unsubModelKey = subscribeModelKey(() => {
-        for (const [layerId, hooks] of weLayerHooks()) {
-          if (layerId !== "avatar") continue;
-          if (hooks && typeof hooks.sync === "function") { try { hooks.sync(); } catch { /* ignore */ } }
-        }
-      });
       return () => {
         disposed = true;
         clearModelCatalogReader();
         unsub();
         unsubEffects();
-        try { unsubModelKey(); } catch { /* ignore */ }
         weSetLayerAttacher(null);
         weSetRegistryListener(null);
         for (const [, unsubLayer] of layerUnsubs) unsubLayer();

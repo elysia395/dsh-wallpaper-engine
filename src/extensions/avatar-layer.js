@@ -184,6 +184,7 @@ const AVATAR_GLYPH_VIEW_BOX = '0 0 16 16';
 
 /** 消息行的观察者与开关（模块级单例：这一层只有一份）。 */
 let avatarObserver = null;
+let avatarUnsubscribeModel = null;
 let avatarActive = false;
 /** 分组重算的 rAF 句柄（0 = 没有挂起的一次；见 avatarScheduleGrouping）。 */
 let avatarGroupRaf = 0;
@@ -483,7 +484,7 @@ function avatarUnwrapMedia(media) {
   try { media.remove(); } catch { /* ignore */ }
 }
 
-function avatarDecorateRow(row) {
+function avatarDecorateRow(row, batch) {
   if (!row || typeof row.getAttribute !== 'function') return false;
   const side = AVATAR_FLOW_SIDES[row.getAttribute('data-chat-flow-kind')];
   if (!side) return false;
@@ -496,7 +497,12 @@ function avatarDecorateRow(row) {
     if (row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)) {
       modelKey = row.getAttribute(AVATAR_MODEL_ATTR) || '';
     } else {
-      modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';
+      // 一次同步扫行或一批 DOM 变更共享同一输入区。只在首次遇到新助手行时读，
+      // 空键也是本批有效快照，不能让长会话按每条消息重查整份文档。
+      if (batch.modelKey === undefined) {
+        batch.modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';
+      }
+      modelKey = batch.modelKey;
       try { row.setAttribute(AVATAR_MODEL_ATTR, modelKey); } catch { /* ignore */ }
     }
   }
@@ -534,7 +540,8 @@ function avatarSweep() {
   if (typeof document.querySelectorAll !== 'function') return;
   let rows;
   try { rows = document.querySelectorAll(AVATAR_ROW_SELECTOR); } catch { return; }
-  for (const row of rows) avatarDecorateRow(row);
+  const batch = {};
+  for (const row of rows) avatarDecorateRow(row, batch);
   // 扫完立刻重算分组：`sweep` 本来就是一次全文档扫，分组复用同一次遍历的开销类别。
   avatarApplyGrouping();
 }
@@ -666,6 +673,7 @@ function avatarScheduleGrouping() {
  */
 function avatarOnMutations(records) {
   if (!avatarActive) return;
+  const batch = {};
   let decorated = false;
   let regroup = false;
   let mediaRows;
@@ -720,7 +728,7 @@ function avatarOnMutations(records) {
       if (n.nodeType !== 1) continue;
       try {
         if (n.matches && n.matches(AVATAR_ROW_SELECTOR)) {
-          if (avatarDecorateRow(n)) decorated = true;
+          if (avatarDecorateRow(n, batch)) decorated = true;
           continue;
         }
         const hostRow = n.closest && n.closest('[' + AVATAR_ROW_ATTR + ']');
@@ -735,7 +743,7 @@ function avatarOnMutations(records) {
       } catch { continue; }
       let inner;
       try { inner = n.querySelectorAll ? n.querySelectorAll(AVATAR_ROW_SELECTOR) : []; } catch { inner = []; }
-      for (const row of inner) { if (avatarDecorateRow(row)) decorated = true; }
+      for (const row of inner) { if (avatarDecorateRow(row, batch)) decorated = true; }
     }
   }
   if (mediaRows) for (const row of mediaRows) avatarSyncMedia(row);
@@ -746,6 +754,10 @@ function avatarOnMutations(records) {
 
 function avatarStop() {
   avatarActive = false;
+  if (avatarUnsubscribeModel) {
+    avatarUnsubscribeModel();
+    avatarUnsubscribeModel = null;
+  }
   if (avatarObserver) {
     try { avatarObserver.disconnect(); } catch { /* ignore */ }
     avatarObserver = null;
@@ -820,6 +832,15 @@ function syncAvatarLayer() {
     } catch { avatarObserver = null; }
   }
   avatarActive = true;
+  // 仅按模型取头像时跟踪输入区。已固定的行继续使用原模型，新行由同一套装饰逻辑接管。
+  if (selection.avatarModelEnabled === true) {
+    if (!avatarUnsubscribeModel && typeof subscribeModelKey === 'function') {
+      avatarUnsubscribeModel = subscribeModelKey(avatarSweep);
+    }
+  } else if (avatarUnsubscribeModel) {
+    avatarUnsubscribeModel();
+    avatarUnsubscribeModel = null;
+  }
   avatarSweep();
 }
 

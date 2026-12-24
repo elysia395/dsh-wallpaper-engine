@@ -250,12 +250,16 @@ const {
       avatarModelImages: { 'p/a': 'model-a.png', 'p/b': 'model-b.png' },
       inventory: { components: {} },
     };
-    const state = { current: 'p/a' };
+    const state = { current: 'p/a', reads: 0, subscriptions: 0 };
     const sandbox = createContext({
       document: dom.document,
       MutationObserver: class { constructor(callback) { this.callback = callback; } observe() {} disconnect() {} },
       selection,
-      resolveModelKey: () => state.current,
+      resolveModelKey: () => { state.reads++; return state.current; },
+      subscribeModelKey: () => {
+        state.subscriptions++;
+        return () => { state.subscriptions--; };
+      },
       modelAvatarFileFor: keyMod.modelAvatarFileFor,
       apiUrl: (path) => '/wallpaper-engine' + String(path || ''),
       weBody: () => dom.body,
@@ -306,9 +310,29 @@ const {
     state.current = 'p/b';
     dom.nodeOf(rowA).firstElementChild.onerror();
     out.afterError = dom.nodeOf(rowA).getAttribute('data-we-avatar-kind');
+    state.reads = 0;
+    const history = Array.from({ length: 200 }, (_, i) => dom.row('assistant-step', String(i + 5)));
+    sandbox.syncAvatarLayer();
+    out.historyReads = state.reads;
+    out.historyOk = history.every((row) => dom.imgOf(row) === out.b);
+    state.reads = 0;
+    sandbox.syncAvatarLayer();
+    out.repeatReads = state.reads;
+    // 一批变更中既有单条插入又有整段粘贴，当前键为空也必须能复用。
+    state.current = '';
+    const extra = Array.from({ length: 40 }, (_, i) => dom.row('assistant-step', String(i + 205)));
+    const first = Object.assign(extra[0], { nodeType: 1, matches: () => true });
+    sandbox.avatarOnMutations([
+      { type: 'childList', addedNodes: [first] },
+      { type: 'childList', addedNodes: [{ nodeType: 1, querySelectorAll: () => extra.slice(1) }] },
+    ]);
+    out.mutationReads = state.reads;
+    out.extraOk = extra.every((row) => dom.imgOf(row) === GLOBAL_AI);
+    out.subscriptions = state.subscriptions;
     // 关掉总开关：模型快照属性与头像节点都清掉。
     selection.avatarEnabled = false;
     sandbox.syncAvatarLayer();
+    out.subscriptionsAfterStop = state.subscriptions;
     out.cleanedPinned = rowA.hasAttribute('data-we-avatar-model');
     out.cleanedNode = dom.nodeOf(rowA) === null;
     return out;
@@ -334,6 +358,14 @@ const {
   check('③ 行为：覆盖图换新时已固定的行按自己的键更新（不串到当前模型）',
     real.aAfterOverride === '/wallpaper-engine/avatar-model/model-a2.png', real.aAfterOverride);
   check('③ 历史头像换图失败仍按原模型回退，不串到当前模型', real.afterError === 'glyph', real.afterError);
+  check('③ 一次补齐 200 条历史行只查一次输入区，已固定时不查',
+    real.historyOk && real.historyReads === 1 && real.repeatReads === 0,
+    '首次=' + real.historyReads + ' 重扫=' + real.repeatReads);
+  check('③ 同一批新增 40 条助手行共用空键快照',
+    real.extraOk && real.mutationReads === 1, '查询次数=' + real.mutationReads);
+  check('③ 模型观察者只随头像层挂载一次，关掉头像即退订',
+    real.subscriptions === 1 && real.subscriptionsAfterStop === 0,
+    '挂载=' + real.subscriptions + ' 关闭后=' + real.subscriptionsAfterStop);
   check('③ 行为：关掉总开关后模型快照属性与头像节点都清掉',
     real.cleanedPinned === false && real.cleanedNode === true,
     'pinned=' + real.cleanedPinned + ' node=' + real.cleanedNode);
