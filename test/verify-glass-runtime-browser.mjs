@@ -716,6 +716,24 @@ try {
     await evaluate("document.querySelector('#keep').setAttribute('data-we-surface-preserve','')");
     await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     check(tag+' 恢复preserve包装自动撤回子布局',await evaluate("getComputedStyle(document.querySelector('#preserve-child')).backgroundColor==='rgb(222, 223, 224)'"));
+    const layoutWrites = await evaluate(`(async () => {
+      const key = 'data-we-layout-runtime';
+      const settings = document.querySelector('#settings-layout'), layout = document.querySelector('#layout');
+      const nested = document.querySelector('#nested-layout');
+      const initial = layout.getAttribute(key);
+      layout.removeAttribute(key);
+      const writes = [];
+      const observer = new MutationObserver(records => writes.push(...records.map(record => record.target.id)));
+      observer.observe(settings, { subtree: true, attributeFilter: [key] });
+      __glass.sync();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      observer.disconnect();
+      return { writes, initial, settings: settings.getAttribute(key), layout: layout.getAttribute(key), nested: nested.getAttribute(key) };
+    })()`);
+    check(tag+' 刷新只补回声明面丢失的标记，设置窗不重写，未接管的嵌套面不越界',
+      layoutWrites.initial === 'declared' && layoutWrites.settings === 'settings-window'
+        && layoutWrites.layout === 'declared' && layoutWrites.nested === null
+        && layoutWrites.writes.length === 1 && layoutWrites.writes[0] === 'layout', layoutWrites);
     await evaluate("document.querySelector('#settings-layout').style.minHeight='1000px';document.querySelector('#settings').scrollTop=120;document.querySelector('#settings').style.width='80vw'");
     await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     check(tag+' 滚动缩放设置窗不拖动fixed子弹层',await evaluate("(()=>{const r=document.querySelector('#nested-modal').getBoundingClientRect();return document.querySelector('#settings').scrollTop===120 && r.x===10 && r.y===20 && getComputedStyle(document.querySelector('#settings')).backdropFilter==='none';})()"));

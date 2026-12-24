@@ -69,6 +69,16 @@ function weSurfaceOwnNode(node) {
   return !!(el && el.closest && el.closest("[data-we-surface-root], style[data-plugin-css]"));
 }
 
+// 刷新只归还退出本面的布局节点。外部改写过的标记不再归本面所有。
+function weSurfaceReplaceLayouts(record, next) {
+  for (const [node, before] of record.layouts || []) {
+    if (next?.has(node) || node.getAttribute("data-we-layout-runtime") !== record.id) continue;
+    if (before === null) node.removeAttribute("data-we-layout-runtime");
+    else node.setAttribute("data-we-layout-runtime", before);
+  }
+  record.layouts = next;
+}
+
 function weSurfaceUnmark(record) {
   // 摘除判值用本 record 实际写过的标记值（markValue），不能假定它等于 record.id：
   // 软渲档把 extra 面标记跟走为 "extra-fallback"，按 id 判会永久摘不掉。
@@ -77,12 +87,7 @@ function weSurfaceUnmark(record) {
     if (record.before === null) record.target.removeAttribute(WE_SURFACE_MARKER);
     else record.target.setAttribute(WE_SURFACE_MARKER, record.before);
   }
-  for (const [node, before] of record.layouts || []) {
-    if (node.getAttribute("data-we-layout-runtime") !== record.id) continue;
-    if (before === null) node.removeAttribute("data-we-layout-runtime");
-    else node.setAttribute("data-we-layout-runtime", before);
-  }
-  record.layouts = new Map();
+  weSurfaceReplaceLayouts(record);
   record.marked = false;
   // 左栏可读底标记同样随记录退役/换面一起摘（不能只靠下一轮 refresh 的条件分支）。
   weSurfaceLeftUnsolid(record);
@@ -340,23 +345,22 @@ function weSurfaceSameCandidates(state) {
 }
 
 function weSurfaceLayouts(record) {
-  for (const [node, before] of record.layouts || []) {
-    if (node.getAttribute("data-we-layout-runtime") === record.id) {
-      if (before === null) node.removeAttribute("data-we-layout-runtime");
-      else node.setAttribute("data-we-layout-runtime", before);
-    }
-  }
-  record.layouts = new Map();
+  const next = new Map();
   const selector = record.id === "settings-window" ? '[data-slot="settings.section"]' : '[data-we-surface-layout]';
   for (const node of record.target.querySelectorAll(selector)) {
     if (node.closest('[data-we-surface-preserve]')) continue;
     const owner = node.closest('[data-we-surface="v1"]');
     if (record.id === "declared" ? owner !== record.target : owner !== null) continue;
     const before = node.getAttribute("data-we-layout-runtime");
+    if (before === record.id && record.layouts?.has(node)) {
+      next.set(node, record.layouts.get(node));
+      continue;
+    }
     if (before !== null) continue;
-    record.layouts.set(node, before);
+    next.set(node, before);
     node.setAttribute("data-we-layout-runtime", record.id);
   }
+  weSurfaceReplaceLayouts(record, next);
 }
 
 function weSurfaceModalState(state) {
