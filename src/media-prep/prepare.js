@@ -95,8 +95,10 @@ function prepareWallpaper(w, prep, onReady, onFail) {
       sceneLiveFps: selection.sceneLiveFps,
       sceneLive: selection.sceneLive,
       sceneLiveFailures: selection.sceneLiveFailures, sceneAutoQuality: selection.sceneAutoQuality,
-      // #550：预热页会被节点级领养（不重载）⇒ 抗锯齿档必须与冷建路径一致。
+      // 预热页会被节点级领养（不重载）⇒ 抗锯齿档必须与冷建路径一致。
       sceneAntiAliasing: selection.sceneAntiAliasing,
+      // SceneScript 信任档同样必须与冷建路径一致（领养不重载）。
+      sceneScriptTrust: selection.sceneScriptTrust,
     };
     if (liveRenderEnabled(liveSel) && !prepareLiveExhausted(w.id)) {
       prepareSceneLiveStage(w, prep, onReady, () => {

@@ -513,6 +513,8 @@ function startLiveWatch(frame, wid) {
     // resume/pause），保持这个顺序让读数不受任何控制调用的副作用影响。
     const stats = liveStats(cur);
     applyLiveControls(cur);
+    // 脚本被安全默认跳过 / 隔离失败 → 面板提示（只在该壁纸的提示变化时 emit）。
+    try { noteLiveScriptState(cur, watch.wid); } catch { /* ignore */ }
     liveGuardTick(cur);
     const isWeb = selection.type === "web";
     const wstate = isWeb ? liveStateOf(cur) : null;

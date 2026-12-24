@@ -255,6 +255,10 @@ function liveRenderUrl(selLike) {
     // off 是引擎默认 ⇒ **不追加参数**，升级后旧引擎（不认识 aa）看到的 URL 与之前逐字节相同。
     + (!isWeb && liveAntiAliasing(selLike) !== "off"
       ? "&aa=" + liveAntiAliasing(selLike) : "")
+    // SceneScript 信任档（#615）：WebWallGL 3.5 的引擎默认是 off；本插件**兼容优先**，
+    // 缺键按 trusted 传（与旧版动态文字/交互一致），用户可按壁纸显式覆盖为 isolated / off。
+    // 所以这里对场景**总是**追加 scriptTrust（不再省略缺省）—— 显式传才对得上本仓默认。
+    + (!isWeb ? "&scriptTrust=" + liveScriptTrustOf(selLike) : "")
     // WE 官方素材（local-assets）：host 报告素材目录可用时才打开渲染页的
     // 本地素材通路（探测 /api/local-assets，按名取官方像素）；否则渲染页
     // 静默走程序化复刻，连探测请求都不发。
@@ -277,6 +281,16 @@ function liveRenderUrl(selLike) {
 function liveAntiAliasing(selLike) {
   const raw = selLike && selLike.sceneAntiAliasing;
   return SCENE_ANTIALIASING_VALUES.includes(raw) ? raw : "off";
+}
+/**
+ * SceneScript 信任档（`sceneScriptTrust`，按壁纸 id 索引）→ 渲染页 URL / `createScene` 认的
+ * 字面量。**兼容优先的默认**：缺键、未知值、非对象一律回落 `trusted`（与 Wallpaper Engine
+ * 一致，升级后动态文字/交互与旧版一致）；`isolated`（实验）与 `off` 只能由用户按壁纸显式覆盖。
+ */
+function liveScriptTrustOf(selLike) {
+  const map = selLike && selLike.sceneScriptTrust;
+  const raw = map && typeof map === "object" ? map[String((selLike && selLike.id) || "")] : "";
+  return raw === "off" || raw === "isolated" ? raw : "trusted";
 }
 // 向 live iframe 的 __wp 控制面收敛播放态/音量/fit/限帧目标。每次 emit 驱动的
 // syncLayers 与每秒心跳 tick 都会调用，但**只在目标值变化时真正下发**：
@@ -382,6 +396,9 @@ function layerWantKey(layerLive) {
           // 热更（与 fit / volume 同路），切档不重载整个场景包。URL 的初始 aa 只负责
           // 冷建 / 预热那一份；预热页被领养后若档位已变，同一热更路径会补齐。
           + "\u0000" + (selection.inventory && selection.inventory.weAssetsAvailable ? "la1" : "")
+          // SceneScript 信任档改的是 iframe URL 的 scriptTrust，且 createScene 只在建场时
+          // 读取 ⇒ 必须进 wantKey，切档会重建渲染页（不能热更）。
+          + "\u0000st:" + (selection.type === "scene" ? liveScriptTrustOf(selection) : "off")
           + "\u0000" + ((selection.inventory && selection.inventory.sceneMediaBase) || "")
         : "nolive")
       : "")

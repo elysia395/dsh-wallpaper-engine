@@ -228,6 +228,19 @@ function onSceneAntiAliasing(v) {
   setSetting("sceneAntiAliasing", SCENE_ANTIALIASING_VALUES.includes(v) ? v : "off");
   syncLayers(); emit();
 }
+// SceneScript 信任档：按壁纸 id 存覆盖，缺键 = trusted（兼容优先默认）。
+// 值进渲染页 URL 的 scriptTrust，createScene 只在建场时读取 ⇒ 必须重建层（不能热更）。
+// 选回 trusted 时删键（回到默认）；off / isolated 才落映射。未知值忽略。
+function onSceneScriptTrust(v) {
+  const wid = String(selection.id || "");
+  if (!wid) return;
+  const next = Object.assign({}, selection.sceneScriptTrust || {});
+  if (v === "trusted") delete next[wid];
+  else if (v === "isolated" || v === "off") next[wid] = v;
+  else return;
+  setSetting("sceneScriptTrust", next);
+  syncLayers(); emit();
+}
 function onPlaybackRate(rate) { setSetting("playbackRate", rate); emit(); }
 function onFpsCap(cap) {
   // 大文件档停用抽帧转码：保留 fpsCap 原值供切回 512MB 后恢复，但不接受新请求。

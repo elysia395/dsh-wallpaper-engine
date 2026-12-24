@@ -82,6 +82,34 @@ function liveStats(frame) {
     return st.frame();
   } catch { return null; }
 }
+// ── 渲染页的 SceneScript 状态 → 面板提示 ─────────────────────────
+// 只存在本会话（按壁纸 id），不落盘；旧渲染页没有 __wpStats.script 就当作没有信息。
+function liveScriptInfo(frame) {
+  try {
+    const st = frame.contentWindow && frame.contentWindow.__wpStats;
+    const out = st && typeof st.script === "function" ? st.script() : null;
+    return out && typeof out === "object" ? out : null;
+  } catch { return null; }
+}
+const liveScriptNotices = new Map();
+function liveScriptNoticeOf(selLike) {
+  return liveScriptNotices.get(String((selLike && selLike.id) || "")) || "";
+}
+function liveScriptNoticeText(info) {
+  if (!info) return "";
+  if (Number(info.skipped) > 0) {
+    return weT("此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。", { n: Number(info.skipped) });
+  }
+  if (info.warning) return weT("SceneScript 隔离运行受限，已保留静态画面：{msg}", { msg: String(info.warning) });
+  return "";
+}
+function noteLiveScriptState(frame, wid) {
+  const notice = liveScriptNoticeText(liveScriptInfo(frame));
+  const key = String(wid || "");
+  const prev = liveScriptNotices.get(key) || "";
+  if (notice) liveScriptNotices.set(key, notice); else liveScriptNotices.delete(key);
+  if (notice !== prev) { try { emit(); } catch { /* ignore */ } }
+}
 // 当前壁纸的 inventory 条目（`scenePkgBytes` 在这里；找不到就 null）。
 function liveInventoryEntry(wid) {
   const list = (selection.inventory && selection.inventory.wallpapers) || [];

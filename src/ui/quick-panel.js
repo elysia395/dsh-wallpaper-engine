@@ -674,7 +674,7 @@
           onScrim, onChatVeil, onWallpaperBlur, onWallpaperOpacity,
           onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate,
           onLayerPositionX, onLayerPositionY, onLayerScale, onLayerReset,
-          onToggleSceneLive, onLiveBootDelay, onPlaybackMode, onSceneLiveFps, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
+          onToggleSceneLive, onLiveBootDelay, onPlaybackMode, onSceneLiveFps, onSceneAntiAliasing, onSceneScriptTrust, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onPlaybackRate, onObjectFit, onFlip,
           onPauseOnHidden: typeof onPauseOnHidden === "function" ? onPauseOnHidden : undefined,
           onPauseOnBlur: typeof onPauseOnBlur === "function" ? onPauseOnBlur : undefined,
           onAutoPauseEnabled: typeof onAutoPauseEnabled === "function" ? onAutoPauseEnabled : undefined,
