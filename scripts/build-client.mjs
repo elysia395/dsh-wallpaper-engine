@@ -535,7 +535,12 @@ const INLINE_MODULES = [
       'const apiJson = ', 'const apiHead = '],
   },
   {
-    // Linux 壳窗遮挡轮询器（docs/CODE-STRUCTURE.md §9.5.3（客户端轮询））：宿主 /occlusion 快照
+    file: 'lib/occlusion/rects.js',
+    why: '与宿主共用矩形裁剪，按桌面窗口和不透明面板的并集计算实际遮挡面积',
+    markers: ['function clipRect(', 'function rectsUnionArea('],
+  },
+  {
+    // 场景遮挡轮询器（docs/CODE-STRUCTURE.md §9.5.3（客户端轮询））：宿主 /occlusion 快照
     // → innerWidth/own.w 缩放到画布 CSS 像素 → postMessage 给 scene-live 遮挡桥。
     // 顶层只声明函数与 var 状态、apiJson 在调用期解引用（无 TDZ 交互），跟随
     // api-client 之后内联。

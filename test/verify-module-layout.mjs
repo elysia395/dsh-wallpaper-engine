@@ -19,8 +19,7 @@
  *      `require(…)`，外加同类的 `export … from`；判据作用在**剥掉注释后**的代码上。
  *      不变量：lib → src 的边数 == 0。
  *
- *   ③ 共享内核白名单 —— `INLINE_MODULES` 里允许不来自 `src/` 的只有 `lib/settings-schema.js`
- *      （宿主与客户端共用的设置真源）。
+ *   ③ 共享内核白名单 —— `INLINE_MODULES` 里不来自 `src/` 的文件必须显式登记。
  *      为什么：两侧共用是**决策**，不是顺手 —— 被内联的 `lib/` 文件同时受 `src/` 的全部浏览器
  *      安全约束（无 import / 无 require / 无 process）。白名单写在下面那个数组里，再加一个
  *      共享内核必须显式改它，于是"多一个共享模块"永远会留下一次可见的改动。
@@ -63,7 +62,7 @@ const check = checkWithFail(() => { failed++; });
  * 共享内核白名单：允许出现在 `INLINE_MODULES` 里、但**不**来自 `src/` 的文件。
  * 这是本守卫唯一需要人改的清单 —— 再加一个"两侧共用"的模块时，在这里加一条。
  */
-const SHARED_KERNEL_WHITELIST = ['lib/settings-schema.js'];
+const SHARED_KERNEL_WHITELIST = ['lib/settings-schema.js', 'lib/occlusion/rects.js'];
 
 /** 规则 ① 的判据：这些 `src/` 文件没有出现在登记表里（`src/client.js` 是正文，豁免）。 */
 function findSrcOrphans(srcFiles, registered) {
@@ -299,7 +298,7 @@ console.log('\n② 依赖方向单向：lib/ 不得 import 任何解析到 src/ 
 }
 
 // ═══ ③ 共享内核白名单 ════════════════════════════════════════════════════════
-console.log('\n③ 共享内核白名单：INLINE_MODULES 里非 src/ 的项只许是 lib/settings-schema.js');
+console.log('\n③ 共享内核白名单：INLINE_MODULES 里非 src/ 的项必须显式登记');
 {
   const unlisted = findUnlistedSharedKernels(inline.files, SHARED_KERNEL_WHITELIST);
   const registeredNonSrc = inline.files.filter((rel) => !rel.startsWith('src/'));
