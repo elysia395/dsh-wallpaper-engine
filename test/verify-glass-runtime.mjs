@@ -157,6 +157,9 @@ assert.match(panelSrc,
   assert.match(settingDialogRule, /border-radius:\s*var\(--we-inner-stage-radius/, '内圆下设置 dialog 本体必须用内圆画窗半径');
   const settingDialogRing = css.match(/body\[data-we-glass-page\][^{]*\[data-we-inner-corners-beta="on"\][^{]*\[data-we-shell-cutout="1"\][^{]*\[role="dialog"\]:has\(\[data-slot="settings\.section"\]\):where\(\[data-we-surface-runtime="settings-window"\]\)::after\s*\{([^}]+)\}/)?.[1] || '';
   assert.match(settingDialogRing, /box-shadow:\s*inset 0 0 0 1px var\(--we-stage-frame-ring\)/, '内圆下设置 dialog 必须有 1px 内框环');
+  for (const rule of [settingDialogRule, settingDialogRing]) {
+    assert.match(rule, /corner-shape:\s*round\b/, '设置窗与内框环必须使用相同的正圆，防止宿主超椭圆裁断描边');
+  }
   // 该规则还要带 settings-window 面的 W5 锚点（data-we-glass-window）——否则 verify-glass-surfaces W5 判红
   assert.ok(css.includes('[data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])'),
     '设置 dialog 内圆规则必须带 data-we-glass-window 锚点（W5）');
@@ -344,6 +347,7 @@ function probeHarness(responses) {
   )?.[1] || '';
   assert.ok(ringRule && /border-radius:\s*var\(--we-inner-stage-radius/.test(ringRule),
     '内圆 stage-frame::after 的圆角内框环必须仍在（它给圆角的形）');
+  assert.match(ringRule, /corner-shape:\s*round\b/, '主画窗内框环要与 SVG 正圆开孔同形');
   // 有牙的负对照：把旧写法（overflow hidden + border-radius）种回去，同一条判据必须判红。
   const mutated = stageRule + '\n    overflow: hidden !important;\n    border-radius: var(--we-inner-stage-radius, 14px) !important;';
   assert.ok(/(?:^|[;\s])overflow(?:-x|-y)?\s*:\s*hidden\b/.test(mutated)

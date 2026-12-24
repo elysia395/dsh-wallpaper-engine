@@ -777,6 +777,54 @@ try {
     await evaluate('__glass.dispose()');
     check(tag+' 第二阶段卸载清理',await evaluate('document.querySelectorAll("[data-we-surface-runtime],[data-we-layout-runtime],[data-we-modal-blocked]").length===0'));
   }
+  // 宿主主题对伪元素也设超椭圆，外层却按正圆裁剪。仅测半径或直边会漏掉四角断线。
+  {
+    await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 260, deviceScaleFactor: 1.5, mobile: false });
+    await send('Page.navigate', { url: 'about:blank' });
+    await until('document.readyState==="complete"');
+    await evaluate(`(() => {
+      document.documentElement.setAttribute('data-windows-titlebar', '');
+      document.body.outerHTML = '<body data-we-glass-page data-we-theme-mode="glass" data-we-inner-corners-beta="on" data-we-shell-cutout="1"><div id="clip"><main data-we-stage-frame="1"></main></div></body>';
+      document.head.appendChild(document.createElement('style')).textContent = ${JSON.stringify(css)} + \`
+        *, *::after { corner-shape: superellipse(1.5) }
+        body { background: #142424 !important; --we-inner-stage-radius: 14px !important; --we-stage-frame-ring: rgba(74,222,168,.46) !important }
+        #clip { position: absolute; inset: 20px; overflow: hidden; border-radius: 14px; corner-shape: round; background: #191a1e }
+        main { width: 100%; height: 100% }
+      \`;
+    })()`);
+    const shot = await screenshot('inner-frame-corners');
+    const arcs = await evaluate(`(async () => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,${shot}';
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const scale = image.width / innerWidth;
+      const rect = document.querySelector('main').getBoundingClientRect();
+      const arcs = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const cx = ((sx < 0 ? rect.left : rect.right) - sx * 14) * scale;
+        const cy = ((sy < 0 ? rect.top : rect.bottom) - sy * 14) * scale;
+        // 沿圆弧取样，径向留出抗锯齿余量。背景绿通道至多 36，完整描边约 100。
+        for (const degrees of [15, 30, 45, 60, 75]) {
+          const angle = degrees * Math.PI / 180;
+          let green = 0;
+          for (let r = 12 * scale; r <= 15 * scale; r += 0.25) {
+            const x = Math.floor(cx + sx * r * Math.cos(angle));
+            const y = Math.floor(cy + sy * r * Math.sin(angle));
+            green = Math.max(green, pixels[4 * (y * image.width + x) + 1]);
+          }
+          arcs.push(green);
+        }
+      }
+      return arcs;
+    })()`);
+    check('主画窗四角的内框环在宿主正圆裁剪下仍连续', arcs.length === 20 && Math.min(...arcs) > 60, arcs);
+  }
   await verifyPetSidebarGlassBrowser({ send, evaluate, until, check, screenshot, css, runtime, bundle });
   const composerFixed = await verifyComposerFixedBrowser({ send, evaluate, until, check, screenshot, css, bundle,
     benchmark: process.argv.includes('--composer-benchmark') });
