@@ -147,6 +147,18 @@ export function runStageFrameChecks() {
       '非对话页面（无对话锚点）：fallback 必须命中 centerCol 主内容列');
     check(styledCutout.findWeStageFrameElement(plainPageDoc) !== overlayLayer,
       '非对话页面 fallback 绝不能选中 overlayLayer（absolute + pointer-events:none 的大矩形）');
+    // 插件页收窄时，侧栏本身可能就是 frame 的直接子列，比剩余的主列还宽。
+    centerCol._rect.width = 240;
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === centerCol,
+      '插件页主列小于左栏时，不能把画窗挖到左栏上');
+    rightbarCol.setAttribute('data-sidebar-right-panel', '');
+    rightbarCol._rect.width = 780;
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === centerCol,
+      '插件页右栏比主列宽时，不能把右栏当作主画窗');
+    centerCol._display = 'none';
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === null,
+      '路由切换时只剩侧栏，应保留完整底板且不挖孔');
+    centerCol._display = 'flex';
     // 负对照：旧实现（仅 anchor 路径，无 fallback）在这些页面会返回 null —— 证明上面判据不是恒真。
     // 用一个只有 frame 子列（没有对话锚点）的文档 + 不带 fallback 的版本（loadCutout 加载的
     // findWeStageFrameElement 是当前实现，带 fallback；此处用「空壳页」——frame 子列无候选）。
@@ -298,6 +310,11 @@ export function runStageFrameChecks() {
     '执行型：外壳底板必须保持 active=1（不是 inactive 退场）');
   check(Boolean(mask) && mask.children.length === 1,
     '执行型：无主画窗时 mask 只保留白色底矩形，没有黑色挖洞');
+  body.removeAttribute('data-we-shell-cutout');
+  backdrop.removeAttribute('data-we-cutout-active');
+  handle.syncNow();
+  check(body.getAttribute('data-we-shell-cutout') === '1' && backdrop.getAttribute('data-we-cutout-active') === '1',
+    '换页时即使几何没有改变，下次同步也要恢复丢失的底板标记');
   handle.dispose();
   check(body.getAttribute('data-we-shell-cutout') === null && body.children.indexOf(backdrop) === -1,
     '执行型：dispose 后整族门控仍能正常退场');

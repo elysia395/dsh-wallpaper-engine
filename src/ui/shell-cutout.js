@@ -182,6 +182,8 @@ function findWeStageFrameColumnFallback(doc, frameRoot) {
   for (let i = 0; i < kids.length; i++) {
     const el = kids[i];
     if (!el || el.nodeType !== 1) continue;
+    // 侧栏有时直接挂在 frame 下，querySelector 只查后代，会漏掉子列自身。
+    if (el.getAttribute("data-slot") === "sidebar" || el.getAttribute("data-sidebar-right-panel") !== null) continue;
     if (typeof el.querySelector === "function") {
       if (el.querySelector('[data-slot="sidebar"]') || el.querySelector("[data-sidebar-right-panel]")) continue;
     }
@@ -213,6 +215,12 @@ function findWeStageFrameElement(doc) {
   if (fromFallback) return fromFallback;
   // 非对话页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多 等）：锚点全无 ⇒ 用 frame 子列兜底。
   return findWeStageFrameColumnFallback(doc, frameRoot);
+}
+
+function syncWeCutoutAttr(el, name, value) {
+  if (!el || el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value);
 }
 
 function syncWeCutoutChromeAttrs(doc, active) {
@@ -660,12 +668,13 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
       rightSidebarRects,
     });
 
+    // 页面切换可能只重置外壳标记。签名仅用于复用 SVG 几何，不能跳过底板恢复。
+    syncWeCutoutAttr(backdropEl, WE_CUTOUT_ACTIVE_ATTR, geom.active ? "1" : "0");
+    syncWeCutoutAttr(body, WE_SHELL_CUTOUT_ROOT_ATTR, geom.active ? "1" : null);
     if (geom.signature === lastSignature) return geom;
     lastSignature = geom.signature;
 
     if (!geom.active) {
-      backdropEl.setAttribute(WE_CUTOUT_ACTIVE_ATTR, "0");
-      body.removeAttribute(WE_SHELL_CUTOUT_ROOT_ATTR);
       body.removeAttribute("data-we-right-separate");
       return geom;
     }
@@ -679,8 +688,6 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
     applyHolePool(stageHolePool, geom.stageHoles, true);
     applyHolePool(rightHolePool, geom.rightSidebarHoles, false);
 
-    backdropEl.setAttribute(WE_CUTOUT_ACTIVE_ATTR, "1");
-    body.setAttribute(WE_SHELL_CUTOUT_ROOT_ATTR, "1");
     return geom;
   }
 
