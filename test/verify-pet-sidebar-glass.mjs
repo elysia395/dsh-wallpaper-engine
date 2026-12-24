@@ -109,3 +109,44 @@ assert.equal(state.moving, false, '动画结束后不得保持 moving');
 assert.equal(state.followFrames, 0, '动画结束后 followFrames 必须归零');
 assert.equal(scheduled, before, '静止后不得继续安排帧扫描');
 console.log('PASS 真实玻璃刷新保留裁剪所有权，正负根平移均不造成重复位移');
+
+// 两面共享正在过渡的网格。同一轮只能读一次共同祖先，下一轮必须重新判断。
+const left = make(frame, [0, 0, 200, 800]);
+left.ownerDocument = doc;
+const leftPlate = make(surfaceRoot, [0, 0, 200, 800]);
+surfaceRoot.children.push(leftPlate);
+state.records.set(left, { target: left, id: 'left-sidebar', before: null, marked: false, plate: leftPlate });
+state.selection.leftSidebarGlass = true;
+doc.querySelectorAll = selector => selector === 'div:has(> [data-slot="sidebar"])' ? [left]
+  : selector === '[data-sidebar-right-panel]' ? [panel] : [];
+frame.style.overflow = 'hidden';
+let timings = 0, keyframes = 0;
+frame.animations = [{ playState: 'running', effect: {
+  getComputedTiming() { timings++; return { endTime: 200 }; },
+  getKeyframes() { keyframes++; return [{ gridTemplateColumns: '200px auto' }]; },
+} }];
+const reads = new Map();
+for (const node of [left, panel, column, frame, body, root]) {
+  const counts = { style: 0, bounds: 0, animations: 0 };
+  reads.set(node, counts);
+  const bounds = node.getBoundingClientRect;
+  node.getBoundingClientRect = () => { counts.bounds++; return bounds(); };
+  node.getAnimations = () => { counts.animations++; return node.animations; };
+}
+win.getComputedStyle = el => { reads.get(el).style++; return el.style; };
+refresh(state);
+assert.equal(state.records.get(left).mode, 'root');
+assert.equal(record.mode, 'root');
+assert.equal(state.moving, true);
+assert.deepEqual([...reads.values()], [1, 1, 0, 1, 0, 1].map(bounds => ({ style: 1, bounds, animations: 1 })),
+  '左右栏共享祖先的样式和动画，只有两块面、裁剪网格和平移根需要读取矩形');
+assert.equal(timings, 1, '共同祖先动画的时长只读一次');
+assert.equal(keyframes, 0, '未发生 transform 时不展开关键帧');
+frame.animations = [];
+root.style.translate = 'none';
+shiftX = 0; shiftY = 0;
+refresh(state);
+assert.equal(state.moving, false, '下一轮不得沿用已停止的过渡');
+assert.deepEqual(reads.get(frame), { style: 2, bounds: 2, animations: 2 });
+assert.equal(reads.get(root).bounds, 1, '根停止平移后不再读其矩形');
+console.log('PASS 左右玻璃每轮共享祖先的测量，跳过无关的矩形和动画关键帧');

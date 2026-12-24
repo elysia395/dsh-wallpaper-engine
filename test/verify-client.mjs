@@ -85,6 +85,7 @@ function makeEl(tag) {
     appendChild(c) { this.children.push(c); c._parent = this; if (c.id) byId[c.id] = c; return c; },
     remove() { if (this._parent) { const i = this._parent.children.indexOf(this); if (i >= 0) this._parent.children.splice(i, 1); } if (this.id) delete byId[this.id]; },
     setAttribute(k, v) { this.attributes[k] = v; },
+    getAttribute(k) { return Object.hasOwn(this.attributes, k) ? String(this.attributes[k]) : null; },
     removeAttribute(k) { delete this.attributes[k]; },
     focus() { activeEl = this; },
     blur() { if (activeEl === this) activeEl = null; },

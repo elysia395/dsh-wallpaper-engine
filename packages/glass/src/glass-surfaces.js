@@ -69,6 +69,16 @@ function weSurfaceOwnNode(node) {
   return !!(el && el.closest && el.closest("[data-we-surface-root], style[data-plugin-css]"));
 }
 
+// 刷新只归还退出本面的布局节点。外部改写过的标记不再归本面所有。
+function weSurfaceReplaceLayouts(record, next) {
+  for (const [node, before] of record.layouts || []) {
+    if (next?.has(node) || node.getAttribute("data-we-layout-runtime") !== record.id) continue;
+    if (before === null) node.removeAttribute("data-we-layout-runtime");
+    else node.setAttribute("data-we-layout-runtime", before);
+  }
+  record.layouts = next;
+}
+
 function weSurfaceUnmark(record) {
   // 摘除判值用本 record 实际写过的标记值（markValue），不能假定它等于 record.id：
   // 软渲档把 extra 面标记跟走为 "extra-fallback"，按 id 判会永久摘不掉。
@@ -77,12 +87,7 @@ function weSurfaceUnmark(record) {
     if (record.before === null) record.target.removeAttribute(WE_SURFACE_MARKER);
     else record.target.setAttribute(WE_SURFACE_MARKER, record.before);
   }
-  for (const [node, before] of record.layouts || []) {
-    if (node.getAttribute("data-we-layout-runtime") !== record.id) continue;
-    if (before === null) node.removeAttribute("data-we-layout-runtime");
-    else node.setAttribute("data-we-layout-runtime", before);
-  }
-  record.layouts = new Map();
+  weSurfaceReplaceLayouts(record);
   record.marked = false;
   // 左栏可读底标记同样随记录退役/换面一起摘（不能只靠下一轮 refresh 的条件分支）。
   weSurfaceLeftUnsolid(record);
@@ -127,9 +132,17 @@ function weSurfaceLeftUnsolid(record) {
   record.leftSolidBefore = undefined;
 }
 
-function weSurfaceGeometry(target, id, owned) {
+function weSurfaceGeometry(target, id, owned, samples = new Map()) {
   const win = target.ownerDocument.defaultView;
-  const style = win.getComputedStyle(target), rect = target.getBoundingClientRect();
+  // 左右侧栏常共享正在过渡的网格和根。按节点惰性读取，本轮所有面的读相结束就丢弃。
+  const sample = el => {
+    let data = samples.get(el);
+    if (!data) { data = {}; samples.set(el, data); }
+    return data;
+  };
+  const own = sample(target);
+  const style = own.style ??= win.getComputedStyle(target);
+  const rect = own.rect ??= target.getBoundingClientRect();
   // 合成微推（client.js nudgeGlassPlateLayers）会在宿主右栏面板上做两帧
   // translateZ(0)/will-change；这两帧内只对 target 自身豁免，否则 safeRoot 被自家
   // 微推判死，行切换后右栏退回纯色。data-we-nudge 由微推会话成对写入/摘除，不常驻。
@@ -138,14 +151,16 @@ function weSurfaceGeometry(target, id, owned) {
     && style.display !== "none" && style.visibility === "visible" && Number(style.opacity) > 0;
   const nativeBlur = [style.backdropFilter, style.webkitBackdropFilter].some(v => v && v !== "none");
   const root = target.ownerDocument.documentElement;
-  const rootStyle = root && win.getComputedStyle(root);
+  const rootData = root && sample(root);
+  const rootStyle = root && (rootData.style ??= win.getComputedStyle(root));
   // 根平移同时作用于宿主与装饰叶；在共同坐标系内验界，不把哈气位移误判为越界。
   const translated = rootStyle && rootStyle.translate && rootStyle.translate !== "none";
-  const origin = translated ? root.getBoundingClientRect() : { left: 0, top: 0 };
+  const origin = translated ? (rootData.rect ??= root.getBoundingClientRect()) : null;
   const x = translated ? origin.left + (win.scrollX || 0) : 0;
   const y = translated ? origin.top + (win.scrollY || 0) : 0;
   let safeRoot = visible && rect.left >= x && rect.top >= y
-    && rect.right <= x + win.innerWidth + 1 && rect.bottom <= y + win.innerHeight + 1;
+    && rect.right <= x + win.innerWidth + 1 && rect.bottom <= y + win.innerHeight + 1
+    && !target.closest('[role="dialog"], dialog, [aria-modal="true"]');
   // 宿主明确声明的 push/fullscreen 才进入右栏安全几何路径；未知模式继续原生回退。
   if (id === "right-sidebar" && !['push', 'fullscreen'].includes(target.getAttribute("data-sidebar-right-panel"))) safeRoot = false;
   // ── 正在跑的有限动画 / 过渡 ≠ 不安全 ──────────────────────────────────────
@@ -160,29 +175,22 @@ function weSurfaceGeometry(target, id, owned) {
   // 窄豁免：窄豁免只管放行，不管几何，过渡期间底板会停在起点；统一由 moving
   // 驱动 follow 循环，左栏（没有 data-rightbar-col 锚）也能一并覆盖。
   let moving = false;
-  for (let el = target; el; el = el.parentElement) {
-    if (!el.getAnimations) continue;
-    const finite = el.getAnimations().filter((a) => {
+  // 即使当前几何不安全，也要找到可能令它在下一帧恢复的有限动画。
+  for (let el = target; el && (safeRoot || !moving); el = el.parentElement) {
+    const data = sample(el);
+    const finite = data.finite ??= el.getAnimations ? el.getAnimations().filter((a) => {
       if (a.playState !== "running" && a.playState !== "pending") return false;
       const timing = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
       return !timing || Number.isFinite(timing.endTime);
-    });
-    if (finite.length) { moving = true; break; }
-  }
-  for (let el = target; safeRoot && el; el = el.parentElement) {
-    const cs = win.getComputedStyle(el);
+    }) : [];
+    if (finite.length) moving = true;
+    if (!safeRoot) continue;
+    const cs = data.style ??= win.getComputedStyle(el);
     // 正在做**有限** transform 动画时才放行 transform（几何由 follow 循环跟住）；
     // 静态 / 无动画 / 无限旋转的 transform 仍按旧纪律回退原生（守卫有负对照）。
-    const running = el.getAnimations
-      ? el.getAnimations().filter((a) => a.playState === "running" || a.playState === "pending")
-      : [];
-    const transformMotion = running.some((a) => {
-      const timing = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
-      if (timing && !Number.isFinite(timing.endTime)) return false;
-      return a.transitionProperty === "transform"
-        || (a.effect && typeof a.effect.getKeyframes === "function"
-            && a.effect.getKeyframes().some((k) => k.transform !== undefined));
-    });
+    const transformMotion = cs.transform !== "none" && (data.transformMotion ??= finite.some(a =>
+      a.transitionProperty === "transform" || (a.effect && typeof a.effect.getKeyframes === "function"
+        && a.effect.getKeyframes().some(k => k.transform !== undefined))));
     const ownNudge = nudged && el === target;
     if (Number(cs.opacity) < 1 || (cs.transform !== "none" && !transformMotion && !ownNudge) || cs.perspective !== "none"
       || cs.filter !== "none" || (cs.backdropFilter && cs.backdropFilter !== "none")
@@ -197,21 +205,22 @@ function weSurfaceGeometry(target, id, owned) {
       || (!ownNudge && /transform|filter|opacity|perspective|contain/.test(cs.willChange))
       // 根平移（哈气/抖动）同时作用于宿主与装饰叶，weSurfaceRefresh 会换算到叶本地坐标，
       // 因此根自身不算"静态 transform"；其余元素上的静态 transform 仍一律不安全。
-      || [el === root ? "none" : cs.translate, cs.rotate, cs.scale].some(v => v && v !== "none")
-      || el.closest('[role="dialog"], dialog, [aria-modal="true"]')) safeRoot = false;
-    if (el !== target && (el.scrollTop || el.scrollLeft || /auto|scroll/.test(cs.overflow + cs.overflowX + cs.overflowY))) safeRoot = false;
-    const clip = el.getBoundingClientRect();
+      || [el === root ? "none" : cs.translate, cs.rotate, cs.scale].some(v => v && v !== "none")) safeRoot = false;
+    if (!safeRoot || el === target) continue;
+    const overflow = cs.overflow + cs.overflowX + cs.overflowY;
+    if (el.scrollTop || el.scrollLeft || /auto|scroll/.test(overflow)) { safeRoot = false; continue; }
+    if (!/hidden|clip/.test(overflow)) continue;
+    const clip = data.rect ??= el.getBoundingClientRect();
     // 亚像素容差：`getBoundingClientRect()` 返回的是分数值，布局取整会让"贴合同一
     // 网格边缘"的两个盒子差出零点几像素。实测（DPR 1.25）宿主 AppFrame 右边缘 =
     // 1281.5999755859375、右栏面板右边缘 = 1281.6000366210938，相差 0.000061px；
     // 严格 `>` 于是把右栏判成"被祖先裁掉" ⇒ safeRoot 恒假 ⇒ 永不认领 ⇒ 右栏退回
     // `--we-panel-color` 实色（非全屏下玻璃丢失，且是确定性的、不会自愈）。
-  // 视口边界那一条带 +1 的同款容差；裁剪这一条也要带。取 0.5 CSS px：
+    // 视口边界那一条带 +1 的同款容差；裁剪这一条也要带。取 0.5 CSS px：
     // 真被裁掉半像素以上才判不安全，浮点/取整噪声一律放过。
     const CLIP_EPSILON = 0.5;
-    if (el !== target && /hidden|clip/.test(cs.overflow + cs.overflowX + cs.overflowY)
-      && (rect.left < clip.left - CLIP_EPSILON || rect.top < clip.top - CLIP_EPSILON
-        || rect.right > clip.right + CLIP_EPSILON || rect.bottom > clip.bottom + CLIP_EPSILON)) safeRoot = false;
+    if (rect.left < clip.left - CLIP_EPSILON || rect.top < clip.top - CLIP_EPSILON
+      || rect.right > clip.right + CLIP_EPSILON || rect.bottom > clip.bottom + CLIP_EPSILON) safeRoot = false;
   }
   const pseudo = ["extra", "settings-window", "declared"].includes(id) ? win.getComputedStyle(target, "::before") : null;
   return {
@@ -336,23 +345,22 @@ function weSurfaceSameCandidates(state) {
 }
 
 function weSurfaceLayouts(record) {
-  for (const [node, before] of record.layouts || []) {
-    if (node.getAttribute("data-we-layout-runtime") === record.id) {
-      if (before === null) node.removeAttribute("data-we-layout-runtime");
-      else node.setAttribute("data-we-layout-runtime", before);
-    }
-  }
-  record.layouts = new Map();
+  const next = new Map();
   const selector = record.id === "settings-window" ? '[data-slot="settings.section"]' : '[data-we-surface-layout]';
   for (const node of record.target.querySelectorAll(selector)) {
     if (node.closest('[data-we-surface-preserve]')) continue;
     const owner = node.closest('[data-we-surface="v1"]');
     if (record.id === "declared" ? owner !== record.target : owner !== null) continue;
     const before = node.getAttribute("data-we-layout-runtime");
+    if (before === record.id && record.layouts?.has(node)) {
+      next.set(node, record.layouts.get(node));
+      continue;
+    }
     if (before !== null) continue;
-    record.layouts.set(node, before);
+    next.set(node, before);
     node.setAttribute("data-we-layout-runtime", record.id);
   }
+  weSurfaceReplaceLayouts(record, next);
 }
 
 function weSurfaceModalState(state) {
@@ -410,6 +418,7 @@ function weSurfaceRefresh(state, opts) {
     if (record && record.id !== entry.id) { weSurfaceUnmark(record); state.records.delete(target); }
   }
   const factsByTarget = new Map();
+  const samples = new Map();
   for (const [target, entry] of entries) {
     let record = state.records.get(target);
     if (!record) {
@@ -423,7 +432,7 @@ function weSurfaceRefresh(state, opts) {
       factsByTarget.set(target, { enabled: false, preserve: false });
       continue;
     }
-    factsByTarget.set(target, weSurfaceGeometry(target, entry.id, record.marked));
+    factsByTarget.set(target, weSurfaceGeometry(target, entry.id, record.marked, samples));
   }
   const observed = new Set();
   let moving = false;

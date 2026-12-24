@@ -3220,6 +3220,12 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
     };
 
     const runningAnim = () => [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
+    // 动画按帧推进，同一帧中查询几次都应读到同样的状态。
+    const animateForFrames = (app, frames, node = app.el) => {
+      const base = app.rafCount();
+      node.getAnimations = () => app.rafCount() - base <= frames ? runningAnim() : [];
+      return base;
+    };
 
     // a. 相关事件一律 leading 直走 schedule；end 不留尾随，快进时间不多刷。
     {
@@ -3243,9 +3249,7 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       const life = runSurfaces(SURF_SRC, { clock: true });
       life.el.getAnimations = () => [];
       life.sync({ extraGlassSelectors: '#plugin-card' });
-      let calls = 0;
-      life.el.getAnimations = () => { calls += 1; return calls <= 6 ? runningAnim() : []; };
-      const base = life.rafCount();
+      const base = animateForFrames(life, 3);
       life.dispatch('animationstart');
       check('㉛f 有限动画 start 后逐帧 follow，动画结束的那帧收手（同步桩 4 帧）',
         life.rafCount() - base === 4 && life.timers() === 0,
@@ -3267,17 +3271,13 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       const seq = runSurfaces(SURF_SRC, { clock: true });
       seq.el.getAnimations = () => [];
       seq.sync({ extraGlassSelectors: '#plugin-card' });
-      let firstCalls = 0;
-      seq.el.getAnimations = () => { firstCalls += 1; return firstCalls === 1 ? runningAnim() : []; };
-      const base = seq.rafCount();
+      const base = animateForFrames(seq, 1);
       seq.dispatch('transitionrun');
       check('㉛i 第一段动画起手后已结束 follow，且无定时器残留',
         seq.rafCount() - base === 2 && seq.timers() === 0,
         '轮次=' + (seq.rafCount() - base) + ' timers=' + seq.timers());
       seq.clock.advance(100);
-      let secondCalls = 0;
-      seq.el.getAnimations = () => { secondCalls += 1; return secondCalls <= 6 ? runningAnim() : []; };
-      const beforeSecond = seq.rafCount();
+      const beforeSecond = animateForFrames(seq, 3);
       seq.dispatch('transitionrun');
       check('㉛j 100ms 后另一段动画 start 仍立即 leading 并进入 moving follow（旧 500ms 实现会推迟到窗口后）',
         seq.rafCount() - beforeSecond === 4 && seq.timers() === 0,
@@ -3374,10 +3374,7 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       const frameApp = animApp();
       frameApp.app.el.parentElement = frameApp.app.body;
       frameApp.app.sync({ extraGlassSelectors: '#plugin-card' });
-      let frameAnimCalls = 0;
-      const frameRunning = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
-      frameApp.app.el.getAnimations = () => { frameAnimCalls += 1; return frameAnimCalls <= 6 ? frameRunning : []; };
-      const frameBase = frameApp.app.rafCount();
+      const frameBase = animateForFrames(frameApp.app, 3, frameApp.app.body);
       frameApp.app.dispatch('transitionrun', frameApp.app.body);
       check('㉛z 面祖先（frame / 侧栏 grid 过渡）的事件仍立即一轮并进入 moving 逐帧跟随',
         frameApp.app.rafCount() - frameBase === 4 && frameApp.app.timers() === 0,
@@ -3487,10 +3484,7 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       const follow = runSurfaces(SURF_SRC, { clock: true });
       follow.el.getAnimations = () => [];
       follow.sync({ extraGlassSelectors: '#plugin-card' });
-      let animCalls = 0;
-      const running = [{ playState: 'running', effect: { getComputedTiming: () => ({ endTime: 500 }) } }];
-      follow.el.getAnimations = () => { animCalls += 1; return animCalls <= 6 ? running : []; };
-      const base = follow.rafCount();
+      const base = animateForFrames(follow, 3);
       follow.dispatch('animationstart');
       check('㉛k2 moving 动画起手后逐帧 follow 走原 schedule()（同步桩内连跑 4 帧）',
         follow.rafCount() - base === 4 && follow.timers() === 0,
@@ -3507,9 +3501,7 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
       const badFollow = runSurfaces(mergedFollow, { clock: true });
       badFollow.el.getAnimations = () => [];
       badFollow.sync({ extraGlassSelectors: '#plugin-card' });
-      let badCalls = 0;
-      badFollow.el.getAnimations = () => { badCalls += 1; return badCalls <= 6 ? running : []; };
-      const badBase = badFollow.rafCount();
+      const badBase = animateForFrames(badFollow, 3);
       badFollow.dispatch('animationstart');
       check('negative control: follow 误接事件筛入口会被㉛k2 判红（判据不是恒真）',
         mergedFollow !== SURF_SRC && badFollow.rafCount() - badBase !== 4,
