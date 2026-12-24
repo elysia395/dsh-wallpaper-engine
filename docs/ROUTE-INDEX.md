@@ -39,7 +39,7 @@
 | 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
 | 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
 | 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 7 |
-| 23 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:55 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
+| 23 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:58 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
 | 24 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:113 | 箭头 | disposers base | 2 |
 | 25 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:123 | 箭头 | disposers base | 2 |
 | 26 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:142 | 箭头 | disposers base | 4 |

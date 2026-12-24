@@ -1,6 +1,7 @@
 /**
  * packages/mascot-avatar/lib/routes/avatar-model.js — **按模型的助手头像族**路由：
- * 查看（GET / HEAD，按文件名）/ 导入（POST，按模型键）/ 解绑（DELETE，按模型键）/ 孤儿回收（POST /gc）。
+ * 查看（GET / HEAD，按文件名）/ 导入（POST，按模型键）/ 复用认领（POST /claim）/
+ * 孤儿回收（POST /gc）。解绑不在这里：设置表由设置路由保存，客户端改表即可。
  *
  * 为什么独立成族、且用独立前缀 `/avatar-model`：`/avatar` 是**前缀**注册（`${BASE}/avatar`），
  * 任何挂在它下面的路径都会被当成 `<side>` 去查白名单、判成 `bad-side`。把新端点塞进去，
@@ -23,8 +24,9 @@
  *     且拼接发生在头像目录之内 ⇒ 路径穿越在这一步就不可能。
  *   · **导入只写新文件**：模型引用由设置路由保存；回收只读取 `config.json.settings.avatarModelImages`。
  *     设置段或映射缺失、读失败时整轮跳过，刚上传的文件在保护期内不删，避免引用尚未落盘就被当成孤儿。
- *   · **DELETE 只解绑，不删文件**：删文件是回收那一步的事（见下），解绑只回答"这个键不再指向它"。
- *     理由：同一个文件可能被两个模型键共用（快捷复用条就是这么用的），按解绑删会误删别人的脸。
+ *   · **复用前先在宿主侧认领文件**：同一文件可被多个模型键共用（快捷复用条就是这么用的）；
+ *     认领会刷新文件的 GC 保护时间，避免另一个窗口刚解除引用、本窗口还拿着旧表复用时，
+ *     启动清扫把仍将被引用的旧文件删掉。已不存在的文件不能被认领，客户端不得保存悬空引用。
  *   · **回收按「当前引用集合」而不是引用计数**：计数器要与每一次写入严格同步，错一次就永远对不上；
  *     而"谁还在引用"这件事每次都能从设置里现算（真源 = `avatarModelImages` 的全部值）。
  *     因此回收是幂等的、可随时重跑的：不在集合里的 `model-*` 文件就是孤儿。
@@ -34,6 +36,7 @@
  */
 
 import { join } from 'node:path';
+import { utimesSync } from 'node:fs';
 
 /** 文件名里那段时间戳（`Date.now()` 的 36 进制 + 4 位随机）：换图即换名。 */
 function modelAvatarStamp() {
@@ -72,6 +75,24 @@ export function registerAvatarModelRoutes(webServer, c) {
         return;
       }
 
+      // ── /avatar-model/claim?name=<file>：复用前先在宿主侧认领文件 ──────────────
+      // 刷新 mtime 让 GC 的 5 分钟保护期从现在重新计时：设置保存有防抖，而旧文件
+      // 可能早就超过保护期；若不续期，另一个窗口发出的 GC 可在 PUT 落盘前删掉它。
+      // 单进程里这里的 stat/touch 与同步 GC 不会交错；文件已不在则 404，调用方不落引用。
+      if (rest === 'claim') {
+        if (method !== 'POST') { json(405, { error: 'method not allowed' }); return; }
+        const name = url.searchParams.get('name') || '';
+        if (!MODEL_AVATAR_FILE_RE.test(name)) { json(400, { error: 'bad-name' }); return; }
+        const p = modelAvatarPath(name);
+        if (!p) { json(404, { error: 'not-found' }); return; }
+        try {
+          const now = new Date();
+          utimesSync(p, now, now);
+        } catch { json(500, { error: 'claim failed' }); return; }
+        json(200, { ok: true, name });
+        return;
+      }
+
       // ── /avatar-model/<name>：按文件名查看（长缓存；不存在 404 + no-store）────────
       if (rest) {
         if (method !== 'GET' && method !== 'HEAD') { json(405, { error: 'method not allowed' }); return; }
@@ -83,20 +104,17 @@ export function registerAvatarModelRoutes(webServer, c) {
         return;
       }
 
-      // ── /avatar-model?key=<provider/model>：导入（POST）/ 解绑（DELETE）──────────
+      // ── /avatar-model?key=<provider/model>：导入（POST）；解绑走 settings 的 PUT ──
       const key = url.searchParams.get('key') || '';
       if (!MODEL_AVATAR_KEY_RE.test(key)) { json(400, { error: 'bad-key' }); return; }
 
-      if (method === 'DELETE') {
-        // 只解绑：设置由客户端改（它才知道整表），这里只回答"这个键的图是哪张"。
-        // 不删文件 —— 同一个文件可能被别的键共用，按解绑删会误删别人的脸。
-        json(200, { ok: true, key });
-        return;
-      }
       if (method !== 'POST') { json(405, { error: 'method not allowed' }); return; }
 
       const ctype = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-      const ext = AVATAR_EXT[ctype];
+      // 只认 AVATAR_EXT 的自有键：constructor / __proto__ 等继承属性不是 MIME 类型。
+      // 前者会拼出 `model-…function Object()…` 这种不在文件白名单里的名字，GET 400、
+      // GC 也永远扫不到 ⇒ 请求级无界磁盘垃圾。与旧 /avatar 路由保持同一道闸。
+      const ext = Object.prototype.hasOwnProperty.call(AVATAR_EXT, ctype) ? AVATAR_EXT[ctype] : '';
       if (!ext) {
         json(415, { error: '不支持的格式：' + ctype + '（仅支持 JPG / PNG / WebP）' });
         return;
@@ -123,6 +141,7 @@ export function registerAvatarModelRoutes(webServer, c) {
         const body = reader.buf();
         if (!body.length) { json(400, { error: 'empty body' }); return; }
         const name = 'model-' + modelAvatarStamp() + '.' + ext;
+        if (!MODEL_AVATAR_FILE_RE.test(name)) { json(500, { error: 'bad-name' }); return; }
         atomicWriteFileP(join(dir, name), body).then(
           () => json(200, { ok: true, key, name, bytes: body.length }),
           () => {

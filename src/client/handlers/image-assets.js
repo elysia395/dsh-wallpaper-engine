@@ -142,6 +142,11 @@ async function onAvatarCropConfirm() {
   const pending = avatarCropPending;
   if (!pending) { closeAvatarCrop(); return; }
   if (selection.avatarBusy) return;
+  if (pending.modelKey && typeof avatarModelAtCapacity === "function" && avatarModelAtCapacity(pending.modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    closeAvatarCrop();
+    return;
+  }
   const side = pending.side;
   setTransient("avatarBusy", side);
   emit();

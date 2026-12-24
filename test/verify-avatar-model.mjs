@@ -22,7 +22,7 @@
  * 需要的环境：无（纯 node，不联网、不起宿主进程）。
  * Usage: node test/verify-avatar-model.mjs
  */
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync, utimesSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync, utimesSync, existsSync, statSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { Blob, File } from 'node:buffer';
 import { createContext, runInContext } from 'node:vm';
@@ -50,6 +50,9 @@ const {
     'deepseek/deepseek-chat': 'model-abc12.png', 'llama.cpp/qwen.7b': 'model-zz9x.webp',
     'openrouter/anthropic/claude-fable-5': 'model-abc12.png',
     'openrouter/vendor/model:free': 'model-zz9x.webp',
+    'cloudflare-workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast': 'model-abc12.png',
+    'openrouter/~anthropic/claude-haiku-latest': 'model-zz9x.webp',
+    'local/gpt-4o + preview': 'model-abc12.png',
   };
   const got = sanitizeFromSchema({ avatarModelImages: good }, 'host').avatarModelImages;
   check('① 合法键值原样保留（provider/model + model-<stamp>.<ext>）',
@@ -59,8 +62,8 @@ const {
   const mixed = {
     'deepseek/ok': 'model-abc12.png',
     'no-slash': 'model-abc12.png',                 // 键少一段
-    'a//b': 'model-abc12.png',                    // 模型 ID 含空段
-    'x/../../etc/passwd': 'model-abc12.png',       // 键里带穿越
+    'x/control\nline': 'model-abc12.png',          // 键里有控制字符
+    ['p/' + 'x'.repeat(255)]: 'model-abc12.png',  // 键超过 256
     'x/y': '../secret.png',                        // 文件名穿越
     'x/z': 'model-abc12.exe',                      // 扩展名不在白名单
     'x/w': 'user-abc12.png',                       // 用了全局那张的前缀
@@ -91,13 +94,16 @@ const {
   // 负对照：把前缀改掉就不再是合法模型图
   check('② 负对照：user-/ai- 前缀不被当成模型图',
     !MODEL_AVATAR_FILE_RE.test('user-abc12.png') && !MODEL_AVATAR_FILE_RE.test('ai-abc12.png'));
-  const badKeys = ['/x', 'x/', 'a//b', './model', '../model', 'p/.', 'p/..', 'p/a/../b',
-    'p/a/./b', 'p/a\\b', 'p/model name', 'p/model\n', 'p/model\r\n', 'p/\u0000x', 'p/' + 'x'.repeat(255)];
-  check('② 负对照：拒绝空段、点段、反斜杠、空白、控制字符与超长模型键',
+  const badKeys = ['', 'no-slash', '/x', 'x/', 'p/model\n', 'p/model\r\n', 'p/\u0000x', 'p/' + 'x'.repeat(255)];
+  check('② 负对照：拒绝缺段、空 provider/model、控制字符与超长模型键',
     badKeys.every((key) => !MODEL_AVATAR_KEY_RE.test(key)));
-  check('② 真实模型 ID：保留组织前缀、免费变体与合法键长边界',
+  check('② 真实模型 ID：保留组织前缀、免费变体、@ / ~ / 加号 / 空白与合法键长边界',
     MODEL_AVATAR_KEY_RE.test('a/b/c') && MODEL_AVATAR_KEY_RE.test('openrouter/anthropic/claude-fable-5')
-    && MODEL_AVATAR_KEY_RE.test('openrouter/vendor/model:free') && MODEL_AVATAR_KEY_RE.test('p/' + 'x'.repeat(254)));
+    && MODEL_AVATAR_KEY_RE.test('openrouter/vendor/model:free')
+    && MODEL_AVATAR_KEY_RE.test('cloudflare-workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast')
+    && MODEL_AVATAR_KEY_RE.test('openrouter/~anthropic/claude-haiku-latest')
+    && MODEL_AVATAR_KEY_RE.test('local/gpt-4o + preview')
+    && MODEL_AVATAR_KEY_RE.test('p/' + 'x'.repeat(254)));
 }
 
 // ── ③④ 装饰层的取值顺序（在隔离的假 DOM 里跑真模块）────────────────────────
@@ -293,7 +299,7 @@ const {
     state.current = 'p/a';
     sandbox.syncAvatarLayer();
     out.cAfter = dom.imgOf(rowC);
-    // 当时解析不到模型：固定为空，保持全局。
+    // 当时解析不到模型：不钉空串；模型标签稍后出现时，同一行还能补认当前模型。
     state.current = '';
     const rowD = dom.row('assistant-step', '4');
     sandbox.syncAvatarLayer();
@@ -302,6 +308,7 @@ const {
     state.current = 'p/a';
     sandbox.syncAvatarLayer();
     out.dAfter = dom.imgOf(rowD);
+    out.dPinnedAfter = rowD.getAttribute('data-we-avatar-model');
     // 覆盖图换新：已固定的行按自己的键取新图，不串到当前模型。
     selection.avatarModelImages['p/a'] = 'model-a2.png';
     sandbox.syncAvatarLayer();
@@ -328,6 +335,7 @@ const {
     ]);
     out.mutationReads = state.reads;
     out.extraOk = extra.every((row) => dom.imgOf(row) === GLOBAL_AI);
+    out.extraPinned = extra.filter((row) => row.hasAttribute('data-we-avatar-model')).length;
     out.subscriptions = state.subscriptions;
     // 关掉总开关：模型快照属性与头像节点都清掉。
     selection.avatarEnabled = false;
@@ -352,17 +360,19 @@ const {
     real.b + ' · ' + real.pinnedB);
   check('③ 行为：未配置模型首次回落全局，之后不追随当前模型',
     real.cFirst === GLOBAL_AI && real.cAfter === real.cFirst, real.cFirst + ' → ' + real.cAfter);
-  check('③ 行为：当时解析不到模型则固定为空并保持全局',
-    real.dFirst === GLOBAL_AI && real.pinnedD === '' && real.dAfter === real.dFirst,
-    real.dFirst + ' → ' + real.dAfter);
+  check('③ 行为：当时解析不到模型不钉空串，模型键稍后出现时同一行补认专属头像',
+    real.dFirst === GLOBAL_AI && real.pinnedD === null
+    && real.dAfter === '/wallpaper-engine/avatar-model/model-a.png' && real.dPinnedAfter === 'p/a',
+    real.dFirst + ' → ' + real.dAfter + ' · ' + real.pinnedD + ' → ' + real.dPinnedAfter);
   check('③ 行为：覆盖图换新时已固定的行按自己的键更新（不串到当前模型）',
     real.aAfterOverride === '/wallpaper-engine/avatar-model/model-a2.png', real.aAfterOverride);
   check('③ 历史头像换图失败仍按原模型回退，不串到当前模型', real.afterError === 'glyph', real.afterError);
   check('③ 一次补齐 200 条历史行只查一次输入区，已固定时不查',
     real.historyOk && real.historyReads === 1 && real.repeatReads === 0,
     '首次=' + real.historyReads + ' 重扫=' + real.repeatReads);
-  check('③ 同一批新增 40 条助手行共用空键快照',
-    real.extraOk && real.mutationReads === 1, '查询次数=' + real.mutationReads);
+  check('③ 同一批新增 40 条助手行共用空键暂不固定，后续可补认',
+    real.extraOk && real.extraPinned === 0 && real.mutationReads === 1,
+    '查询次数=' + real.mutationReads + ' · 已固定=' + real.extraPinned);
   check('③ 模型观察者只随头像层挂载一次，关掉头像即退订',
     real.subscriptions === 1 && real.subscriptionsAfterStop === 0,
     '挂载=' + real.subscriptions + ' 关闭后=' + real.subscriptionsAfterStop);
@@ -370,9 +380,8 @@ const {
     real.cleanedPinned === false && real.cleanedNode === true,
     'pinned=' + real.cleanedPinned + ' node=' + real.cleanedNode);
   // 负对照：去掉「读快照」那一行 ⇒ 旧行跟着当前模型换脸，本组判据必须看得出差别。
-  const pinRead = "modelKey = row.getAttribute(AVATAR_MODEL_ATTR) || '';";
-  const mutated = layerSource.replace(pinRead,
-    "modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';");
+  const pinRead = 'if (recordedModelKey) {';
+  const mutated = layerSource.replace(pinRead, 'if (false) {');
   const mutant = runPinning(mutated);
   check('③ 负对照：去掉快照读取后旧行会跟着当前模型换脸（判据有牙）',
     mutated !== layerSource && mutant.afterSwitchA === '/wallpaper-engine/avatar-model/model-b.png',
@@ -419,10 +428,10 @@ const {
       armBodyIdleTimeout: () => {}, lingerClose: () => {},
       http: { sendJson: (res, code, payload) => res.reply({ code, payload }), bodyReader },
     });
-    const request = (path, body) => new Promise((resolve) => {
+    const request = (path, body, opts = {}) => new Promise((resolve) => {
       const req = Object.assign(new EventEmitter(), {
-        method: 'POST', url: '/wallpaper-engine/avatar-model' + path,
-        headers: { 'content-type': 'image/png' },
+        method: opts.method || 'POST', url: '/wallpaper-engine/avatar-model' + path,
+        headers: { 'content-type': opts.ctype || 'image/png' },
       });
       routes[0].handler(req, { reply: resolve, setHeader() {}, end() {} });
       if (body) { req.emit('data', body); req.emit('end'); }
@@ -441,6 +450,37 @@ const {
       result.code === 200 && !left.includes(orphan) && left.includes(shared) && left.includes(solo)
       && left.includes('user-keep.png') && left.includes('model-directory.png'), left.join(','));
 
+    // 继承属性不是 MIME：constructor / __proto__ / toString 不得绕过白名单写出
+    // 永不入 GC 白名单的文件（旧 /avatar 路由同样按自有属性查表）。
+    const beforeBadMime = readdirSync(avatarsDir).sort().join('|');
+    const badMime = [];
+    for (const ctype of ['constructor', '__proto__', 'toString']) {
+      const bad = await request('?' + new URLSearchParams({ key: 'fixture/bad-mime' }),
+        Buffer.from('image-fixture'), { ctype });
+      badMime.push(bad.code);
+    }
+    check('⑤ 新路由拒绝继承属性名的 Content-Type：415 且不落任何文件',
+      badMime.every((code) => code === 415) && readdirSync(avatarsDir).sort().join('|') === beforeBadMime,
+      badMime.join(',') + ' / ' + readdirSync(avatarsDir).join(','));
+
+    // 复用前向宿主认领：刷新 mtime，使旧文件从此刻重新受 5 分钟保护；之后再 GC 不会误删。
+    const claimName = 'model-claim1.png';
+    writeOld(claimName);
+    const claimPath = join(avatarsDir, claimName);
+    const claim = await request('/claim?name=' + encodeURIComponent(claimName));
+    const claimedMtime = statSync(claimPath).mtimeMs;
+    const afterClaimSweep = await request('/gc');
+    check('⑤ 复用认领刷新旧文件 mtime，并让它穿过随后一轮 GC',
+      claim.code === 200 && claimedMtime > oldTime.getTime() && !afterClaimSweep.payload.removed.includes(claimName)
+      && existsSync(claimPath), JSON.stringify({ claim, afterClaimSweep }));
+    utimesSync(claimPath, oldTime, oldTime);
+    await request('/gc');
+    check('⑤ 认领不是永久豁免：保护期过后仍无引用时照常回收', !existsSync(claimPath));
+    const missingClaim = await request('/claim?name=' + encodeURIComponent('model-miss12.png'));
+    const badClaim = await request('/claim?name=' + encodeURIComponent('../secret.png'));
+    check('⑤ 负对照：不存在或非法的头像名不能认领',
+      missingClaim.code === 404 && badClaim.code === 400);
+
     // 两个模型共用图片：解绑其中一个仍有引用，最后一个解绑且落盘后才允许清理。
     delete settings.avatarModelImages['a/m1'];
     await kit.writeSettings(settings);
@@ -451,6 +491,13 @@ const {
     await request('/gc');
     check('⑤ 最后一处引用解绑并落盘后：旧图片可回收，其他模型不受影响',
       !existsSync(join(avatarsDir, shared)) && existsSync(join(avatarsDir, solo)));
+
+    // DELETE 不再是“200 但什么也没发生”的假解绑：本路由不拥有设置表，明确拒绝；
+    // 真正的解绑由客户端 PUT settings 完成。
+    const selectedKey = 'c/m3';
+    const deleteReply = await request('?' + new URLSearchParams({ key: selectedKey }), undefined, { method: 'DELETE' });
+    check('⑤ 负对照：DELETE /avatar-model 明确 405，不伪装成成功解绑',
+      deleteReply.code === 405 && readConfig().settings.avatarModelImages[selectedKey] === solo);
 
     // 真 POST 落盘后马上 GC，此时设置尚未保存该文件：新文件保护期必须兜住这段窗口。
     const uploaded = await request('?' + new URLSearchParams({ key: 'fixture/upload-model' }), Buffer.from('image-fixture'));
@@ -522,6 +569,7 @@ const {
   const state = {
     currentModel: modelA, decodes: [], uploads: [], fetches: [], draws: [], resized: [],
     uploadReply: { ok: true, name: 'model-uploaded.webp' },
+    claimReply: { ok: true },
   };
   const cutBlob = new Blob(['cropped-only'], { type: 'image/webp' });
   const selection = Object.assign({}, DEFAULTS, {
@@ -530,7 +578,7 @@ const {
     avatarModelImages: { [modelA]: 'model-before.png', [modelB]: 'model-other.png' },
   });
   const sandbox = createContext({
-    ...importMod, selection, MODEL_AVATAR_KEY_RE, MODEL_AVATAR_FILE_RE,
+    ...importMod, selection, MODEL_AVATAR_KEY_RE, MODEL_AVATAR_FILE_RE, AVATAR_MODEL_MAX,
     File, Blob,
     URL: { createObjectURL: () => 'blob:avatar-fixture', revokeObjectURL() {} },
     weT: (text, vars = {}) => Object.entries(vars).reduce(
@@ -541,7 +589,7 @@ const {
     resolveModelKey: () => state.currentModel,
     modelAvatarFileFor: keyMod.modelAvatarFileFor,
     apiUrl: (path) => '/wallpaper-engine' + path,
-    apiFetch: (...args) => { state.fetches.push(args); return Promise.resolve({ ok: true }); },
+    apiFetch: (...args) => { state.fetches.push(args); return Promise.resolve(state.claimReply); },
     decodeImageFile: async (file) => {
       state.decodes.push(file);
       const size = await importMod.probeImageSize(file);
@@ -625,12 +673,54 @@ const {
     && sandbox.avatarModelImageUrl(selection, modelA) === ''
     && sandbox.avatarImageUrl('ai', selection).includes('/avatar/ai?v=ai-global.png')
     && selection.avatarUserImage === 'user-global.png' && state.fetches.length === 0);
-  sandbox.onAvatarModelReuse(modelA, selection.avatarModelImages[modelB]);
+  await sandbox.onAvatarModelReuse(modelA, selection.avatarModelImages[modelB]);
+  const reuseClaim = state.fetches.at(-1);
   check('⑦ 复用已有模型图片只共享引用，来源模型不受影响',
     selection.avatarModelImages[modelA] === 'model-other.png'
-    && selection.avatarModelImages[modelB] === 'model-other.png');
-  sandbox.onAvatarModelReuse(modelA, 'model-unknown.png');
+    && selection.avatarModelImages[modelB] === 'model-other.png'
+    && reuseClaim?.[0] === '/avatar-model/claim?name=model-other.png'
+    && reuseClaim?.[1]?.method === 'POST' && !selection.avatarBusy);
+  state.claimReply = { ok: false };
+  const failedClaimKey = 'temp/claim-fail';
+  await sandbox.onAvatarModelReuse(failedClaimKey, selection.avatarModelImages[modelB]);
+  check('⑦ 负对照：宿主认领失败（文件已被 GC）不得保存悬空引用',
+    !(failedClaimKey in selection.avatarModelImages) && selection.avatarError.includes('复用失败')
+    && !selection.avatarBusy);
+  state.claimReply = { ok: true };
+  await sandbox.onAvatarModelReuse(modelA, 'model-unknown.png');
   check('⑦ 负对照：不能引用未配置的图片文件', selection.avatarModelImages[modelA] === 'model-other.png');
+
+  // 第 51 个模型必须在客户端就被拦住（宿主消毒器会静默截断，不能等落盘后再丢）。
+  const fullMap = {};
+  for (let i = 0; i < AVATAR_MODEL_MAX; i++) fullMap['fill/m' + i] = 'model-abc12.png';
+  await sandbox.onAvatarModelFileChosen('fill/race-confirm', pngFile(64, 64));
+  const uploadsBeforeCapConfirm = state.uploads.length;
+  selection.avatarModelImages = fullMap;
+  await sandbox.onAvatarCropConfirm();
+  check('⑦ 裁切等待期间另一个条目占满上限：确认时不保存第 51 项、清掉待裁状态',
+    state.uploads.length === uploadsBeforeCapConfirm && !selection.avatarCropSide
+    && selection.avatarError.includes(String(AVATAR_MODEL_MAX))
+    && Object.keys(selection.avatarModelImages).length === AVATAR_MODEL_MAX);
+  selection.avatarModelImages = fullMap;
+  selection.avatarModelAdded = [];
+  selection.avatarError = '';
+  const overKey = 'fill/over-cap';
+  const fetchesBeforeCap = state.fetches.length;
+  await sandbox.onAvatarModelReuse(overKey, fullMap['fill/m0']);
+  check('⑦ 达到上限后不能复用成新条目；已有条目仍可替换',
+    !(overKey in selection.avatarModelImages) && selection.avatarError.includes(String(AVATAR_MODEL_MAX))
+    && state.fetches.length === fetchesBeforeCap && !selection.avatarBusy);
+  sandbox.onAvatarModelAdd(overKey);
+  check('⑦ 达到上限后加号也不能添加未导入的新行',
+    !selection.avatarModelAdded.includes(overKey) && selection.avatarError.includes(String(AVATAR_MODEL_MAX)));
+  selection.avatarError = '';
+  await sandbox.onAvatarModelFileChosen(overKey, pngFile(64, 64));
+  check('⑦ 达到上限时选图/裁切确认前再次拦截，不产生上传或新引用',
+    !selection.avatarCropSide && selection.avatarError.includes(String(AVATAR_MODEL_MAX)));
+  selection.avatarError = '';
+  await sandbox.onAvatarModelReuse('fill/m0', fullMap['fill/m1']);
+  check('⑦ 上限只拦新增：替换已有模型的头像照常保存', Object.keys(selection.avatarModelImages).length === AVATAR_MODEL_MAX
+    && selection.avatarModelImages['fill/m0'] === 'model-abc12.png' && selection.avatarError === '');
 
   // 遍历真实 React 渲染器返回的替身树，检查用户实际能看到的图片、说明与按钮。
   const treeNodes = (root) => {
@@ -688,6 +778,19 @@ const {
   const menuValues = (menu) => menuRows(menu).map((node) => node.props.value);
   const keyList = (root) => rowsOf(root).map((node) => node.props.key).join(' | ');
   const avatarStyles = readFileSync(join(ROOT, 'src', 'styles', 'ext.js'), 'utf8');
+  const sideData = { user: { id: 'user', label: 'U', hint: 'u' }, ai: { id: 'ai', label: 'A', hint: 'a' } };
+  const sideButtonTexts = (side) => treeNodes(sandbox.avatarSideRow(sideData[side], selection,
+    { onPick() {}, onClear() {} })).filter((node) => node.type === 'button').map(textOf);
+  selection.avatarBusy = 'user';
+  const busyUserSide = sideButtonTexts('user');
+  const idleAiSide = sideButtonTexts('ai');
+  check('⑧ 全局头像导入时只有对应一侧显示「导入中…」，另一侧不被文案误导',
+    busyUserSide.includes('导入中…') && !idleAiSide.includes('导入中…') && idleAiSide.includes('替换图片…'),
+    busyUserSide.join('|') + ' / ' + idleAiSide.join('|'));
+  selection.avatarBusy = modelA;
+  check('⑧ 模型头像导入在途时，两侧全局头像只禁用、不改叫「导入中…」',
+    !sideButtonTexts('user').includes('导入中…') && !sideButtonTexts('ai').includes('导入中…'));
+  selection.avatarBusy = '';
   let rows = rowsOf(renderModels());
   const initialModels = renderModels();
   const rowA = rows.find((node) => node.props.key === 'avatar-model-' + modelA);
@@ -797,6 +900,17 @@ const {
     !menuOf(noCatalog, '添加模型') && rowsOf(noCatalog).length === 1
     && textOf(noCatalog).includes('暂时读不到模型列表'),
     keyList(noCatalog));
+  const beforeCapImages = selection.avatarModelImages;
+  selection.avatarModelImages = fullMap;
+  selection.avatarModelAdded = [];
+  const cappedView = renderModels();
+  const capBtn = treeNodes(cappedView).find((node) => node.type === 'button'
+    && textOf(node).includes('已达到模型头像上限（'));
+  check('⑧ 第 50 个模型后加号变为禁用的上限提示，不再画出可点击的候选菜单',
+    !menuOf(cappedView, '添加模型') && Boolean(capBtn) && capBtn.props.disabled === true
+    && textOf(capBtn).includes(String(AVATAR_MODEL_MAX)),
+    capBtn ? textOf(capBtn) : '没有上限提示');
+  selection.avatarModelImages = beforeCapImages;
 
   sandbox.onAvatarModelAdd(modelB);
   selection.avatarAiImage = 'ai-changed.png';
@@ -847,6 +961,7 @@ const {
   const reuseDetails = { open: true };
   const reusePick = reuseMenu && menuRows(reuseMenu).find((node) => node.props.value === 'model-b123.png');
   if (reusePick) reusePick.props.onClick({ currentTarget: { closest: () => reuseDetails } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   check('⑧ 复用菜单：点一行即共享那张图并收起菜单',
     Boolean(reusePick) && selection.avatarModelImages[modelA] === 'model-b123.png'
     && selection.avatarModelImages[modelB] === 'model-b123.png' && reuseDetails.open === false,

@@ -73,10 +73,31 @@ check('凭据不可用时仍从 llm-pi-ai 设置列出全部已配置模型，�
   && configuredCatalog.some((m) => m.provider === 'google' && m.id === 'gemini-configured'));
 
 const clientSource = readFileSync(join(root, 'src', 'client.js'), 'utf8');
-check('DSH NEXT 客户端目录接入官方 session.modelCatalog，并与清单目录合并',
-  clientSource.includes('session.modelCatalog')
+check('客户端目录优先接入 DSH 0.4 的 remote.models.catalog，并保留旧 session.modelCatalog 回退',
+  clientSource.includes('models.catalog()') && clientSource.includes('session.modelCatalog')
   && clientSource.includes('flattenModelCatalog')
   && clientSource.includes('mergeModelCatalogRows(data.models, officialModels)'));
+const configureBody = functionBodyOf(clientSource, 'function configureModelCatalogReader(ctx)');
+const makeCatalogReader = new Function('ctx',
+  'let modelCatalogReader = null; let modelCatalogCache = null; let modelCatalogInFlight = null;'
+  + ' let modelCatalogReaderGeneration = 0;\nfunction configureModelCatalogReader(ctx) ' + configureBody
+  + '\nconfigureModelCatalogReader(ctx); return modelCatalogReader;');
+const modernCalls = [];
+const modernReader = makeCatalogReader({ remote: {
+  models: { catalog: () => { modernCalls.push('models'); return Promise.resolve({ ok: true, value: { groups: [] } }); } },
+  session: { modelCatalog: () => { modernCalls.push('session'); return Promise.resolve({ ok: true, value: { groups: [] } }); } },
+} });
+const modernValue = modernReader && await modernReader();
+check('DSH 0.4 的 remote.models.catalog 被选中，且不会调用旧的 session.modelCatalog',
+  modernCalls.join('|') === 'models' && Boolean(modernValue) && Array.isArray(modernValue.groups),
+  modernCalls.join(','));
+const legacyCalls = [];
+const legacyReader = makeCatalogReader({ remote: { session: {
+  modelCatalog: () => { legacyCalls.push('session'); return Promise.resolve({ ok: true, value: { groups: [] } }); },
+} } });
+await legacyReader();
+check('旧宿主仅有 session.modelCatalog 时回退可用；两者都没有时不建读取器',
+  legacyCalls.join('|') === 'session' && makeCatalogReader({ remote: {} }) === null);
 const loadBody = functionBodyOf(clientSource, 'function loadInventory(opts)');
 check('加载壁纸不等待远程模型服务', Boolean(loadBody) && !loadBody.includes('readClientModelCatalog('));
 const pickerSource = readFileSync(join(root, 'src', 'client', 'picker-component.js'), 'utf8');

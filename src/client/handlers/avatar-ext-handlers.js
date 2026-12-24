@@ -15,6 +15,16 @@
  */
 
 // ── 按模型的助手头像（扩展一号模块里的子节）────────────────────────────────────
+/** 表里已有多少模型；新增一个才会超过宿主消毒器的上限时返回 true（替换已有项不受限）。 */
+function avatarModelAtCapacity(modelKey) {
+  const table = selection.avatarModelImages;
+  const map = table && typeof table === "object" && !Array.isArray(table) ? table : {};
+  if (Object.prototype.hasOwnProperty.call(map, modelKey)) return false;
+  return Object.keys(map).length >= AVATAR_MODEL_MAX;
+}
+function avatarModelCapacityMessage() {
+  return weT("已达到 {max} 个模型专属头像上限，请先让一个已有模型恢复跟随全局。", { max: AVATAR_MODEL_MAX });
+}
 /** 总开关：只影响"助手侧要不要按模型取脸"与这一节的展开，默认关。 */
 function onAvatarModelEnabled(e) {
   setSetting("avatarModelEnabled", e.target.checked);
@@ -31,6 +41,11 @@ function onAvatarModelAdd(modelKey) {
   if (!MODEL_AVATAR_KEY_RE.test(modelKey || "") || selection.avatarBusy) return;
   const added = Array.isArray(selection.avatarModelAdded) ? selection.avatarModelAdded : [];
   if (added.includes(modelKey)) return;
+  if (avatarModelAtCapacity(modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    emit();
+    return;
+  }
   setTransient("avatarModelAdded", added.concat(modelKey));
   setTransient("avatarError", "");
   emit();
@@ -50,10 +65,20 @@ function onAvatarModelRemove(modelKey) {
  */
 function onAvatarModelPick(modelKey) {
   if (!MODEL_AVATAR_KEY_RE.test(modelKey || "") || selection.avatarBusy || selection.avatarCropSide) return;
+  if (avatarModelAtCapacity(modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    emit();
+    return;
+  }
   pickImageFile((file) => onAvatarModelFileChosen(modelKey, file), AVATAR_PICK_ACCEPT);
 }
 async function onAvatarModelFileChosen(modelKey, file) {
   if (!MODEL_AVATAR_KEY_RE.test(modelKey || "")) return;
+  if (avatarModelAtCapacity(modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    emit();
+    return;
+  }
   await onAvatarFileChosen(modelKey, file, modelKey);
 }
 /** 解绑某个模型后跟随全局；文件由宿主按已保存的引用集合回收。 */
@@ -68,13 +93,44 @@ function onAvatarModelClear(modelKey) {
   setTransient("avatarError", "");
   emit();
 }
-/** 复用表内已有图片：只共享文件名，修改其中一个模型时不会影响其它模型的引用。 */
-function onAvatarModelReuse(modelKey, name) {
+/**
+ * 复用表内已有图片：只共享文件名，修改其中一个模型时不会影响其它模型的引用。
+ * 保存引用前先让宿主认领旧文件并刷新 GC 保护时间 —— 设置 PUT 有 200ms 防抖，而
+ * 旧文件可能已被另一窗口解除最后的引用；仅凭旧 mtime，GC 可能在 PUT 落盘前删掉它。
+ */
+async function onAvatarModelReuse(modelKey, name) {
   if (!MODEL_AVATAR_KEY_RE.test(modelKey || "") || !MODEL_AVATAR_FILE_RE.test(name || "") || selection.avatarBusy) return;
   const next = Object.assign({}, selection.avatarModelImages);
   if (!Object.values(next).includes(name)) return;
-  next[modelKey] = name;
-  setSetting("avatarModelImages", next);
+  if (avatarModelAtCapacity(modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    emit();
+    return;
+  }
+  setTransient("avatarBusy", modelKey);
+  setTransient("avatarError", "");
+  emit();
+  let claimed = false;
+  try {
+    const res = await apiFetch("/avatar-model/claim?name=" + encodeURIComponent(name), { method: "POST" });
+    claimed = Boolean(res && res.ok);
+  } catch { claimed = false; }
+  setTransient("avatarBusy", "");
+  if (!claimed) {
+    setTransient("avatarError", weT("复用失败：该头像文件已不存在或不可用"));
+    emit();
+    return;
+  }
+  const current = Object.assign({}, selection.avatarModelImages);
+  // 认领期间来源引用被另一动作清掉：不要留下悬空引用。
+  if (!Object.values(current).includes(name)) { emit(); return; }
+  if (avatarModelAtCapacity(modelKey)) {
+    setTransient("avatarError", avatarModelCapacityMessage());
+    emit();
+    return;
+  }
+  current[modelKey] = name;
+  setSetting("avatarModelImages", current);
   setTransient("avatarError", "");
   emit();
 }

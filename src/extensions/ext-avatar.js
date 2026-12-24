@@ -107,6 +107,7 @@ function avatarPreviewFace(side, sel, url) {
 function avatarSideRow(side, sel, acts) {
   const set = Boolean(side.id === 'user' ? sel.avatarUserImage : sel.avatarAiImage);
   const busy = Boolean(sel.avatarBusy);
+  const importing = sel.avatarBusy === side.id;
   const url = avatarImageUrl(side.id, sel);
   return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "avatar-row-" + side.id },
     avatarPreviewFace(side.id, sel, url),
@@ -116,7 +117,7 @@ function avatarSideRow(side, sel, acts) {
       type: "button",
       disabled: busy,
       onClick: () => acts.onPick(side.id),
-    }, busy ? weT("导入中…") : (set ? weT("替换图片…") : weT("导入图片…"))),
+    }, importing ? weT("导入中…") : (set ? weT("替换图片…") : weT("导入图片…"))),
     set && React.createElement("button", {
       className: "we-picker__btn",
       type: "button",
@@ -337,6 +338,7 @@ function avatarModelSection(sel, acts) {
   const options = Array.isArray(acts.modelOptions) ? acts.modelOptions : [];
   const added = Array.isArray(sel.avatarModelAdded) ? sel.avatarModelAdded : [];
   const busy = Boolean(sel.avatarBusy);
+  const atCapacity = Object.keys(table).length >= AVATAR_MODEL_MAX;
   // 行 = 当前模型 ∪ 本次添加的 ∪ 已配置过的（按这个次序去重；后两者保证配好的东西仍可改、可删）。
   const keys = new Set([key, ...added, ...Object.keys(table)].filter(Boolean));
   // 按模型键索引显示名，每个文件只保留第一次出现的模型，避免每行重复遍历整个目录。
@@ -385,7 +387,10 @@ function avatarModelSection(sel, acts) {
   const addRow = options.length > 0 && React.createElement("div", {
     className: "we-picker__ctl we-picker__ctl--wrap", key: "model-add",
   },
-    candidates.length
+    atCapacity
+      ? React.createElement("button", { className: "we-picker__btn", type: "button", disabled: true },
+        weT("已达到模型头像上限（{max}）", { max: AVATAR_MODEL_MAX }))
+      : candidates.length
       ? avatarModelMenu(weT("添加模型"), weT("+ 添加模型…"),
         candidates.map((o) => ({ key: o.key, value: o.key, label: labelOf(o.key) })),
         busy, (value) => acts.onModelAdd(value))

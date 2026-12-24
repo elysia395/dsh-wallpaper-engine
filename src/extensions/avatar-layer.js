@@ -490,20 +490,26 @@ function avatarDecorateRow(row, batch) {
   if (!side) return false;
   const marked = row.getAttribute(AVATAR_ROW_ATTR);
   const existing = avatarNodeOf(row);
-  // 助手行首次被观察时固定当时的模型键。后续模型切换只影响新插入的消息，
-  // 已有消息再次 sweep 时继续使用这份快照；空字符串也是有意保存的结果。
+  // 助手行首次识别到模型时固定当时的模型键。后续模型切换只影响新插入的消息，
+  // 已有消息再次 sweep 时继续使用这份快照。空串表示“当时还不知道”—— 不写入快照，
+  // 这样宿主模型目录加载完成 / 模型标签出现后，同一行还能被模型订阅触发的 sweep 补认。
   let modelKey = '';
   if (side === 'ai') {
-    if (row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)) {
-      modelKey = row.getAttribute(AVATAR_MODEL_ATTR) || '';
+    const recordedModelKey = row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)
+      ? (row.getAttribute(AVATAR_MODEL_ATTR) || '') : '';
+    if (recordedModelKey) {
+      modelKey = recordedModelKey;
     } else {
-      // 一次同步扫行或一批 DOM 变更共享同一输入区。只在首次遇到新助手行时读，
-      // 空键也是本批有效快照，不能让长会话按每条消息重查整份文档。
+      // 一次同步扫行或一批 DOM 变更共享同一输入区。只在首次遇到尚未固定模型的新助手行
+      // （或此前只记到空串的行）时读，不让长会话按每条消息重查整份文档。
       if (batch.modelKey === undefined) {
         batch.modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';
       }
       modelKey = batch.modelKey;
-      try { row.setAttribute(AVATAR_MODEL_ATTR, modelKey); } catch { /* ignore */ }
+      // 空键不落成“已确定”：DSH 的模型目录异步加载/失败时当前标签可能暂时没有身份属性。
+      if (modelKey) {
+        try { row.setAttribute(AVATAR_MODEL_ATTR, modelKey); } catch { /* ignore */ }
+      }
     }
   }
   if (existing && marked === side) {

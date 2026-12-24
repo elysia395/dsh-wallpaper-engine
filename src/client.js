@@ -44,10 +44,11 @@ const SETTINGS_URL = "/wallpaper-engine/settings";
 const PROPS_URL = "/wallpaper-engine/props";
 const INVENTORY_URL = "/wallpaper-engine/inventory";
 
-// DSH NEXT 的模型选择器通过 `ctx.remote.session.modelCatalog()` 读取当前
-// 宿主当前版本提供的完整模型目录。头像设置页本身不持有 ctx，因此 apply(ctx)
-// 在挂载时把一个能力探测后的读取器接到这里。读取器只缓存成功结果；失败不落盘、
-// 不永久缓存，避免宿主启动早期短暂未就绪导致设置页永远没有模型。
+// 宿主模型选择器提供当前宿主版本的完整模型目录。DSH 0.4 的正规入口是
+// `ctx.remote.models.catalog()`；旧版宿主只有 `ctx.remote.session.modelCatalog()`，
+// 保留为兼容回退。头像设置页本身不持有 ctx，因此 apply(ctx) 在挂载时把能力探测后的
+// 读取器接到这里。读取器只缓存成功结果；失败不落盘、不永久缓存，避免宿主启动早期
+// 短暂未就绪导致设置页永远没有模型。
 let modelCatalogReader = null;
 let modelCatalogCache = null;
 let modelCatalogInFlight = null;
@@ -59,10 +60,15 @@ function configureModelCatalogReader(ctx) {
   modelCatalogInFlight = null;
   modelCatalogReader = null;
   try {
-    const session = ctx && ctx.remote && ctx.remote.session;
-    if (!session || typeof session.modelCatalog !== "function") return;
+    const remote = ctx && ctx.remote;
+    const models = remote && remote.models;
+    const session = remote && remote.session;
+    let readCatalog = null;
+    if (models && typeof models.catalog === "function") readCatalog = () => models.catalog();
+    else if (session && typeof session.modelCatalog === "function") readCatalog = () => session.modelCatalog();
+    if (!readCatalog) return;
     const generation = modelCatalogReaderGeneration;
-    modelCatalogReader = () => session.modelCatalog().then((response) => {
+    modelCatalogReader = () => readCatalog().then((response) => {
       if (!response || response.ok !== true || !response.value) {
         const error = response && response.error;
         throw new Error(error && (error.message || error.code) || "model catalog unavailable");
