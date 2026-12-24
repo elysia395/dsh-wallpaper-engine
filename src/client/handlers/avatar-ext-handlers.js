@@ -114,7 +114,7 @@ async function onAvatarModelReuse(modelKey, name) {
   try {
     const res = await apiFetch("/avatar-model/claim?name=" + encodeURIComponent(name), { method: "POST" });
     claimed = Boolean(res && res.ok);
-  } catch { claimed = false; }
+  } catch { /* 请求失败按未认领处理，不落引用。 */ }
   setTransient("avatarBusy", "");
   if (!claimed) {
     setTransient("avatarError", weT("复用失败：该头像文件已不存在或不可用"));

@@ -961,7 +961,7 @@ const {
   const reuseDetails = { open: true };
   const reusePick = reuseMenu && menuRows(reuseMenu).find((node) => node.props.value === 'model-b123.png');
   if (reusePick) reusePick.props.onClick({ currentTarget: { closest: () => reuseDetails } });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
   check('⑧ 复用菜单：点一行即共享那张图并收起菜单',
     Boolean(reusePick) && selection.avatarModelImages[modelA] === 'model-b123.png'
     && selection.avatarModelImages[modelB] === 'model-b123.png' && reuseDetails.open === false,
