@@ -315,8 +315,8 @@ check('B9 遮挡面积取并集，交叠与整块包含只计一次，L 形缺�
 });
 
 const NO_WINDOW = { ok: 1, backend: 'none', own: null, rects: null, gen: 8, epoch: '' };
-function panelSandbox() {
-  const sb = makeSandbox({ innerWidth: 1000, occlusionResponse: NO_WINDOW });
+function panelSandbox(options = {}) {
+  const sb = makeSandbox({ innerWidth: 1000, occlusionResponse: NO_WINDOW, ...options });
   // 页面内面板遮挡现在是独立、默认关闭的性能增强；这些用例专门覆盖开启后的行为。
   sb.selection = { pageOcclusionEnabled: true };
   const frame = fakeFrame('http://localhost/scene-live');
@@ -527,13 +527,14 @@ await checkAsync('B16b 页面遮挡独立于 pauseOnCovered：停用桌面路径
   assert.equal(JSON.stringify(msg.payload.occluders), '[[0,0,1000,800]]');
   assert.equal(sb.occlusionRendererPaused(), true);
   assert.ok(scans() > 0 && watchers.size === 1, '开启后必须扫描并观察面板');
+  assert.equal(sb.fetchCalls.length, 0, '仅开页面遮挡时不能请求桌面快照接口');
 
   sb.selection.pageOcclusionEnabled = false;
   sb.occlusionTick();
   assert.equal(watchers.size, 0, '关闭页面增强后要释放已装的观察器');
   assert.equal(sb.occlusionRendererPaused(), false);
   assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'clearOcclusion');
-  assert.equal(sb.fetchCalls.length, 1, '两个遮挡路径都关闭时不请求宿主');
+  assert.equal(sb.fetchCalls.length, 0, '两个遮挡路径都关闭时不请求宿主');
   sb.stopOcclusionPolling();
 });
 
@@ -552,14 +553,14 @@ await checkAsync('B16c autoPauseEnabled 总开关关闭时页面遮挡零扫描�
   sb.autoPauseEnabled = () => true;
   sb.occlusionTick();
   await nextTurn();
-  assert.equal(sb.fetchCalls.length, 1);
+  assert.equal(sb.fetchCalls.length, 0, '仅开页面遮挡时恢复总开关也不请求宿主');
   assert.ok(scans() > 0 && watchers.size === 1);
   assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'setOcclusion');
   assert.equal(sb.occlusionRendererPaused(), true);
 
   sb.autoPauseEnabled = () => false;
   sb.occlusionTick();
-  assert.equal(sb.fetchCalls.length, 1, '总开关再次关闭后不得继续请求');
+  assert.equal(sb.fetchCalls.length, 0, '总开关再次关闭后不得继续请求');
   assert.equal(watchers.size, 0);
   assert.equal(sb.occlusionRendererPaused(), false);
   sb.stopOcclusionPolling();
@@ -584,6 +585,72 @@ check('B16d 两条遮挡路径独立合并：关闭桌面路径不混入宿主�
   msg = send(desktop);
   assert.equal(JSON.stringify(msg.payload.occluders), JSON.stringify(desktop.rects));
   assert.equal(sb.occlusionRendererPaused(), false, '关闭页面开关后只按桌面矩形分档');
+});
+
+await checkAsync('B16e 仅开页面遮挡：宿主接口 503 时全遮挡仍暂停，4 拍零请求且保持 1Hz', async () => {
+  let failingCalls = 0;
+  const failingFetch = () => {
+    failingCalls++;
+    return Promise.resolve({ ok: false, status: 503 });
+  };
+  const { sb, panel, panels, frame, watchers, scans } = panelSandbox({ fetchOverride: failingFetch });
+  sb.selection = { pauseOnCovered: false, pageOcclusionEnabled: true };
+  panels.push(panel(0, 0, 1000, 800));
+  sb.startOcclusionPolling(frame);
+  await nextTurn();
+  for (let i = 0; i < 3; i++) {
+    sb.occlusionTick();
+    await nextTurn();
+  }
+  assert.equal(failingCalls, 0, '仅开页面遮挡时不得触碰会返回 503 的宿主快照接口');
+  assert.equal(scans(), 4, '立即拍 + 3 次心跳都应扫描页面面板');
+  assert.equal(sb.intervals.length, 1);
+  assert.equal(sb.intervals[0].ms, 1000, '宿主接口不可用不能把页面路径退避成 5s');
+  assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'setOcclusion');
+  assert.equal(sb.occlusionRendererPaused(), true, '全屏不透明面板必须进入暂停档');
+  assert.equal(watchers.size, 1);
+
+  panels.length = 0;
+  sb.occlusionTick();
+  await nextTurn();
+  assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'clearOcclusion');
+  assert.equal(sb.occlusionRendererPaused(), false);
+  assert.equal(watchers.size, 0, '移除面板后要释放观察器');
+  assert.equal(scans(), 5);
+  sb.stopOcclusionPolling();
+});
+
+await checkAsync('B16f 桌面快照退避后切到仅页面模式：恢复 1Hz 并立即投递本地面板', async () => {
+  let failingCalls = 0;
+  const failingFetch = () => {
+    failingCalls++;
+    return Promise.resolve({ ok: false, status: 503 });
+  };
+  const { sb, panel, panels, frame, watchers } = panelSandbox({ fetchOverride: failingFetch });
+  sb.selection = { pauseOnCovered: true, pageOcclusionEnabled: true };
+  panels.push(panel(0, 0, 1000, 800));
+
+  // 两条路径都开、宿主连续失败 3 次：进入 5s 退避，本地面板此时也收不到投递。
+  sb.startOcclusionPolling(frame);
+  await nextTurn();
+  sb.intervals[0].fn(); await nextTurn();
+  sb.intervals[0].fn(); await nextTurn();
+  assert.equal(sb.intervals[0].ms, 5000);
+  assert.equal(frame.contentWindow.posted.length, 0);
+  assert.equal(failingCalls, 3);
+
+  // 关掉桌面路径但保留页面增强：下一次（原 5s）心跳必须回到 1s 并把本地面板投出去。
+  sb.selection.pauseOnCovered = false;
+  sb.intervals[0].fn();
+  await nextTurn();
+  assert.equal(sb.intervals[0].ms, 1000, '纯本地路径不能继承桌面请求的退避周期');
+  assert.equal(failingCalls, 3, '切到仅页面模式后不得再请求宿主');
+  assert.equal(watchers.size, 1);
+  assert.equal(frame.contentWindow.posted.length, 1);
+  assert.equal(frame.contentWindow.posted[0][0].op, 'setOcclusion');
+  assert.equal(JSON.stringify(frame.contentWindow.posted[0][0].payload.occluders), '[[0,0,1000,800]]');
+  assert.equal(sb.occlusionRendererPaused(), true);
+  sb.stopOcclusionPolling();
 });
 
 check('B17 左栏实色可以画在同宽的外壳列，不能向上误取整个应用背景', () => {

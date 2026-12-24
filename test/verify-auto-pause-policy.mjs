@@ -222,7 +222,8 @@ check('B3 遮挡投递：总开关/子开关关闭时不投 setOcclusion，改�
   const occ = read('src/wallpaper/occlusion.js');
   assert.match(occ, /function occlusionPolicyEnabled\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered !== false/);
   assert.match(occ, /function pageOcclusionOn\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,180}?selection\.pageOcclusionEnabled === true/);
-  assert.match(occ, /if \(!occlusionPolicyEnabled\(\) && !pageOcclusionOn\(\)\) \{/);
+  assert.match(occ, /const hostOcclusionOn = occlusionPolicyEnabled\(\);\s*if \(!hostOcclusionOn && !pageOcclusionOn\(\)\) \{/);
+  assert.match(occ, /if \(!hostOcclusionOn\) \{\s*resetOcclusionBackoff\(\);\s*deliverOcclusionSnapshot\(frame, LOCAL_PAGE_OCCLUSION_SNAPSHOT, targetOrigin\);\s*return;\s*\}\s*const request = tryOcclusionFetch\(\);/);
   assert.match(occ, /if \(!snap \|\| \(!occlusionPolicyEnabled\(\) && !pageOcclusionOn\(\)\)\) \{\s*stopOcclusionPanelWatch\(\);\s*occlusionRendererPause = false;\s*deliverOcclusionOp\(frame, 'clearOcclusion'/);
   assert.match(occ, /function collectOcclusionPanels\([\s\S]{0,140}?if \(!pageOcclusionOn\(\)/);
   assert.match(occ, /const hasHost = occlusionPolicyEnabled\(\)\s*&& snap\.own/);

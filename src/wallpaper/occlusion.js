@@ -3,7 +3,8 @@
  * CSS 像素，交给 scene-live 的遮挡桥（`window.__weSetOcclusion`）统一分档。
  *
  * ══ 为什么轮询器住在客户端 ════════════════════════════════════════════════════
- * 快照的生产在宿主（lib/occlusion/，1Hz 心跳），但「渲染页在哪」只有客户端知道 ——
+ * 桌面窗口快照的生产在宿主（lib/occlusion/，1Hz 心跳）；页面内遮挡直接从 DOM 采集，
+ * 不依赖宿主接口，仅开页面增强时不请求 /occlusion。「渲染页在哪」只有客户端知道 ——
  * live iframe 是客户端建的，遮挡桥按 `e.source === window.parent` 认亲。客户端是
  * 唯一能同时摸到两头的角色：轮询宿主（apiJson）+ 投递渲染页（postMessage）。
  *
@@ -20,7 +21,8 @@
  *   · **1Hz 与宿主心跳同频**：渲染器对 >3s 陈旧快照自动清遮挡，所以停轮询 = 停功能，
  *     不允许"偶尔发一帧"心态；文档隐藏（visibilitychange）时暂停是唯一例外 ——
  *     隐藏页的渲染器本来就被冻结，恢复可见时立即补一拍。
- *   · **网络失败退避**：连挂 3 次把周期放宽到 5s，成功即回 1Hz（机检 B4）；
+ *   · **网络失败退避**：桌面快照连挂 3 次把周期放宽到 5s，成功即回 1Hz（机检 B4）；
+ *     仅开页面遮挡时不访问宿主，周期不受桌面接口失败影响；
  *   · **启用时每拍必投**：即使内容没变也重发（1 消息/秒）——渲染器按「最近一次收到的
  *     payload 时间」判陈旧（>3s 自动清遮挡），同内容抑制会让静止画面饿死自己；
  *   · **浏览器安全**：无 import/require/Node API（build 内联纪律，见
@@ -37,6 +39,10 @@ var occlusionInflight = null;
 var occlusionFailures = 0;
 var occlusionOnVis = null;           // visibilitychange 监听（启动时武装）
 var occlusionPanelWatch = null;
+// 仅开页面遮挡时的本地快照：没有桌面矩形，仍走同一套页面采集、并集与投递。
+var LOCAL_PAGE_OCCLUSION_SNAPSHOT = {
+  ok: 1, backend: 'none', epoch: '', gen: 0, own: null, rects: null,
+};
 
 /**
  * 启动轮询（幂等：先停旧的再开新的）。`frame` 是 scene-live iframe；
@@ -104,8 +110,16 @@ function occlusionTick() {
     if (o && o !== 'null') targetOrigin = o;
   } catch (e) { /* 畸形 src：保持 '*'，桥按 e.source 认亲 */ }
   // 开关关闭时保留轻量定时器以便恢复，但不再访问宿主，也不重复向已清空的帧发送消息。
-  if (!occlusionPolicyEnabled() && !pageOcclusionOn()) {
+  const hostOcclusionOn = occlusionPolicyEnabled();
+  if (!hostOcclusionOn && !pageOcclusionOn()) {
     if (occlusionLastOp !== 'clearOcclusion') deliverOcclusionSnapshot(frame, null, targetOrigin);
+    return;
+  }
+  // 只开页面遮挡：本地面板已经足够，不等、也不请求桌面快照接口。桌面接口失败
+  // 不能连带停掉这条纯本地路径；同时把之前桌面快照的失败退避恢复成 1Hz 心跳。
+  if (!hostOcclusionOn) {
+    resetOcclusionBackoff();
+    deliverOcclusionSnapshot(frame, LOCAL_PAGE_OCCLUSION_SNAPSHOT, targetOrigin);
     return;
   }
   const request = tryOcclusionFetch();
@@ -133,15 +147,19 @@ function occlusionTick() {
         }
         return;
       }
-      // 处于退避态时成功 ⇒ 恢复常频（setInterval 换周期）。
-      const wasBacking = occlusionFailures >= OCCLUSION_BACKOFF_AFTER;
-      occlusionFailures = 0;
-      if (wasBacking && occlusionTimer) {
-        clearInterval(occlusionTimer);
-        occlusionTimer = setInterval(occlusionTick, OCCLUSION_POLL_MS);
-      }
+      resetOcclusionBackoff();
       deliverOcclusionSnapshot(frame, snap, targetOrigin);
     });
+}
+
+/** 桌面快照恢复（或切到只走本地页面采集）⇒ 清失败计数并把退避中的周期换回 1Hz。 */
+function resetOcclusionBackoff() {
+  const wasBacking = occlusionFailures >= OCCLUSION_BACKOFF_AFTER;
+  occlusionFailures = 0;
+  if (wasBacking && occlusionTimer) {
+    clearInterval(occlusionTimer);
+    occlusionTimer = setInterval(occlusionTick, OCCLUSION_POLL_MS);
+  }
 }
 
 /** 宿主快照拉取。失败回 null（含非 2xx）——apiJson 不抛错，形状见 api-client。
