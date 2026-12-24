@@ -468,7 +468,7 @@ function WallpaperPicker() {
   // 库视图虚拟滚动的窗口（机制与几何见 src/picker/picker-modal.js 顶注）：hooks 必须长在组件
   // 里（renderPickerModal 是纯渲染器），经 ctx 传下去。classic CD 架不虚拟化 ⇒ 渲染侧
   // 不把 gridRef 挂到网格上，测量 effect 拿不到元素就整体空转。count 给**上界**（正常 /
-  // 隐藏两个列表 + 关闭卡都 ≤ 库存 + 1；无滚动容器时窗口 = count，渲染侧按真实列表
+  // 隐藏两个列表 + 关闭卡都 ≤ 库存 + 1；首窗未溢出时也按宿主视口算，渲染侧按真实列表
   // 长度钳），viewTag 戳这份窗口量自哪个形态 —— 换形态 / 开关下钻的一帧按未测量处理
   // （首窗 + 零占位），测量 effect 随 tag 进 deps 立刻跟上。
   const pickerGridRef = React.useRef(null);
