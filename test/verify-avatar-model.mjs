@@ -302,6 +302,10 @@ const {
     selection.avatarModelImages['p/a'] = 'model-a2.png';
     sandbox.syncAvatarLayer();
     out.aAfterOverride = dom.imgOf(rowA);
+    // 换图走原有 IMG 节点，异步失败时当前模型可能早就变了。
+    state.current = 'p/b';
+    dom.nodeOf(rowA).firstElementChild.onerror();
+    out.afterError = dom.nodeOf(rowA).getAttribute('data-we-avatar-kind');
     // 关掉总开关：模型快照属性与头像节点都清掉。
     selection.avatarEnabled = false;
     sandbox.syncAvatarLayer();
@@ -329,6 +333,7 @@ const {
     real.dFirst + ' → ' + real.dAfter);
   check('③ 行为：覆盖图换新时已固定的行按自己的键更新（不串到当前模型）',
     real.aAfterOverride === '/wallpaper-engine/avatar-model/model-a2.png', real.aAfterOverride);
+  check('③ 历史头像换图失败仍按原模型回退，不串到当前模型', real.afterError === 'glyph', real.afterError);
   check('③ 行为：关掉总开关后模型快照属性与头像节点都清掉',
     real.cleanedPinned === false && real.cleanedNode === true,
     'pinned=' + real.cleanedPinned + ' node=' + real.cleanedNode);

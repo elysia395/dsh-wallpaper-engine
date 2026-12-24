@@ -278,7 +278,7 @@ function avatarFillNode(node, side, modelKeyLike) {
           // 新图加载失败后会反复停在破图上。
           img.onerror = () => {
             try { node.setAttribute(AVATAR_IMG_FAILED, url); } catch { /* ignore */ }
-            avatarFillNode(node, side);
+            avatarFillNode(node, side, modelKeyLike);
           };
           try { img.setAttribute('src', url); } catch { /* ignore */ }
         }
