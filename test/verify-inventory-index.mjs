@@ -116,7 +116,7 @@ function makeSceneProject(id) {
 /** 桩里的目录 mtime 表：**只有这里改过**的条目才该被重探。 */
 const dirMtime = new Map();
 
-function makeBuilder() {
+function makeBuilder(overrides = {}) {
   return createInventoryBuilder({
     log: { info() {}, warn() {}, error() {} },
     BASE: '/wallpaper-engine',
@@ -179,6 +179,7 @@ function makeBuilder() {
     adoptWeAssetsDir: () => {},
     getWeAssetsSource: () => null,
     cacheBaseDir: () => CACHE,
+    ...overrides,
   });
 }
 const buildFresh = () => makeBuilder()();
@@ -658,6 +659,44 @@ section('⑩ S3-3：媒体类型纳入 probe 缓存键（image↔video 改 type 
       && probes.mediaPaths.filter((p) => p.includes('img-type')).length === 1,
     'w=' + (ti3?.width + 'x' + ti3?.height) + ' mediaCalls=' + probes.mediaPaths.filter((p) => p.includes('img-type')).length
       + ' probe=' + JSON.stringify(findTypeProbe()?.v?.[4]));
+}
+
+section('上传库按批组装，同一条目的媒体和预览共享存在性检查');
+{
+  const uploads = Array.from({ length: 100 }, (_, i) => {
+    // 网页工程没有尺寸探测的磁盘等待，最容易暴露一次性扇出。
+    if (i >= 3) return { id: 'up-dir-' + i, type: 'web', fileAbs: join(UPLOADS, i + '.html'), previewAbs: null };
+    const fileAbs = join(UPLOADS, 'up-' + i + '.png');
+    return { id: 'up-' + i, type: 'image', fileAbs, previewAbs: fileAbs };
+  });
+  const distinct = join(UPLOADS, 'cover.png');
+  uploads[1].previewAbs = distinct;
+  uploads[2].id = 'up-dir-2';
+  const calls = new Map();
+  let active = 0;
+  let peak = 0;
+  const build = makeBuilder({
+    cacheBaseDir: () => '', enumerateWallpapersAsync: async () => [],
+    enumerateUploadsP: async () => uploads,
+    mediaSizeOf: async () => null,
+    metaEntry: () => ({ source: { lastFetchedAt: 'rev 1' } }),
+    pathExistsP: async (p) => {
+      calls.set(p, (calls.get(p) || 0) + 1);
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return p !== distinct && p !== uploads[2].fileAbs;
+    },
+  });
+  const rows = (await build()).wallpapers;
+  check('上传媒体与同路径预览只查一次，独立预览单独查',
+    calls.size === uploads.length + 1 && [...calls.values()].every((n) => n === 1));
+  check('组装不能串行也不能对整库同时发起检查',
+    peak > 1 && peak < uploads.length / 2 && active === 0, '峰值=' + peak);
+  check('保留条目顺序、版本号、独立预览缺失与目录媒体缺失语义',
+    rows.map((r) => r.id).join() === uploads.map((r) => r.id).join()
+    && rows[0].media.endsWith('?v=rev%201') && rows[0].preview.endsWith('?v=rev%201')
+    && rows[1].playable && rows[1].preview === null && !rows[2].playable && rows[2].preview === null);
 }
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────

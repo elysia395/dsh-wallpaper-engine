@@ -595,8 +595,11 @@ function avatarApplyGrouping() {
     // 助手续行：把行退化成单列（头像仍留在 DOM 里、只是不可见），正文不再被空列顶到右边。
     // 只点头侧的续行；用户侧连续消息保持原 grid，气泡靠右不受影响。
     try {
-      if (cont && side === 'ai') row.setAttribute(AVATAR_CONT_ROW_ATTR, '');
-      else if (row.hasAttribute(AVATAR_CONT_ROW_ATTR)) row.removeAttribute(AVATAR_CONT_ROW_ATTR);
+      const collapse = cont && side === 'ai';
+      if (row.hasAttribute(AVATAR_CONT_ROW_ATTR) !== collapse) {
+        if (collapse) row.setAttribute(AVATAR_CONT_ROW_ATTR, '');
+        else row.removeAttribute(AVATAR_CONT_ROW_ATTR);
+      }
     } catch { /* ignore */ }
   }
 }
@@ -616,8 +619,8 @@ function avatarScheduleGrouping() {
 
 /**
  * 观察者的回调。两类，按代价从低到高：
- *   ① **属性变化**（只订 `hidden` / 折叠标记 / 行种类 / 回合号）：宿主展开或收起过程窗口时
- *      "哪条助手行可见"会变 ⇒ 只需要重算分组（不重建任何节点）；
+ *   ① **属性变化**：折叠、行种类、回合号影响分组。样式和表情变化只影响行内排版，
+ *      每批每行至多同步一次，避免滚动淡出、侧栏动画和头像自身的类变化反复扫描长会话；
  *   ② 新增元素：新增的**消息行** ⇒ 补头像；其余新增元素如果已经在装饰过的行里就直接放行 ——
  *      流式输出期间消息内部每帧都在插节点，这一级早退把开销钉在"每个新增元素一次 `closest`"上，
  *      绝不逐个 `querySelectorAll` 扫子树（那是 O(帧 × 子树) 的写法）。
@@ -626,14 +629,23 @@ function avatarOnMutations(records) {
   if (!avatarActive) return;
   let decorated = false;
   let regroup = false;
+  let mediaRows;
   for (const r of records) {
     if (r.type === 'attributes') {
-      regroup = true;
+      const t = r.target;
+      const name = r.attributeName;
+      // 与 avatarRowHidden 和 avatarApplyGrouping 读取的宿主属性保持一致。
+      if (name === AVATAR_FOLD_ATTR || name === AVATAR_TURN_ATTR || name === 'data-chat-flow-kind'
+        || (name === 'hidden' && (t.hasAttribute('data-chat-flow-kind') || t.hasAttribute('data-step-process-body')))) {
+        regroup = true;
+      }
       // dsh-meme 用 style/class 把纯表情消息的文本层藏起来；藏完"有没有文本"就变了，
       // 得重新决定表情排第一行还是第二行（不订这条，隐藏发生在收图之后时会漏）。
-      const t = r.target;
       const row = t && t.closest && t.closest('[' + AVATAR_ROW_ATTR + ']');
-      if (row && avatarSyncMedia(row)) decorated = true;
+      if (row) {
+        if (!mediaRows) mediaRows = new Set();
+        mediaRows.add(row);
+      }
       continue;
     }
     // 流式输出/停写：正文文本节点在变，而"有没有文本"决定表情包排第一行还是第二行。
@@ -687,6 +699,7 @@ function avatarOnMutations(records) {
       for (const row of inner) { if (avatarDecorateRow(row)) decorated = true; }
     }
   }
+  if (mediaRows) for (const row of mediaRows) avatarSyncMedia(row);
   // 补了新行 ⇒ 分组可能变了（新行算不算"续行"取决于它前面那条）；属性变化（折叠 / 展开）
   // 会让"当前可见的第一条助手行"换人 ⇒ 同样重算。两者都合并到一帧一次。
   if (decorated || regroup) avatarScheduleGrouping();
@@ -760,8 +773,7 @@ function syncAvatarLayer() {
       avatarObserver = new MutationObserver(avatarOnMutations);
       avatarObserver.observe(body, {
         childList: true, subtree: true, characterData: true,
-        // 折叠 / 展开过程窗口会改这些属性，而"哪条助手行可见"决定这一轮的脸贴在哪条上
-        // ⇒ 只订这四枚，别的属性变化（包括本层自己加的 class）一概不惊动。
+        // 前四项用于分组，样式与表情标记只用于局部媒体同步。
         attributes: true,
         attributeFilter: ['hidden', AVATAR_FOLD_ATTR, AVATAR_TURN_ATTR, 'data-chat-flow-kind', 'style', 'class', 'data-meme-hidden'],
       });

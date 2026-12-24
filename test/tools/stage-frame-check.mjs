@@ -147,6 +147,18 @@ export function runStageFrameChecks() {
       '非对话页面（无对话锚点）：fallback 必须命中 centerCol 主内容列');
     check(styledCutout.findWeStageFrameElement(plainPageDoc) !== overlayLayer,
       '非对话页面 fallback 绝不能选中 overlayLayer（absolute + pointer-events:none 的大矩形）');
+    // 插件页收窄时，侧栏本身可能就是 frame 的直接子列，比剩余的主列还宽。
+    centerCol._rect.width = 240;
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === centerCol,
+      '插件页主列小于左栏时，不能把画窗挖到左栏上');
+    rightbarCol.setAttribute('data-sidebar-right-panel', '');
+    rightbarCol._rect.width = 780;
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === centerCol,
+      '插件页右栏比主列宽时，不能把右栏当作主画窗');
+    centerCol._display = 'none';
+    check(styledCutout.findWeStageFrameElement(plainPageDoc) === null,
+      '路由切换时只剩侧栏，应保留完整底板且不挖孔');
+    centerCol._display = 'flex';
     // 负对照：旧实现（仅 anchor 路径，无 fallback）在这些页面会返回 null —— 证明上面判据不是恒真。
     // 用一个只有 frame 子列（没有对话锚点）的文档 + 不带 fallback 的版本（loadCutout 加载的
     // findWeStageFrameElement 是当前实现，带 fallback；此处用「空壳页」——frame 子列无候选）。
@@ -298,6 +310,11 @@ export function runStageFrameChecks() {
     '执行型：外壳底板必须保持 active=1（不是 inactive 退场）');
   check(Boolean(mask) && mask.children.length === 1,
     '执行型：无主画窗时 mask 只保留白色底矩形，没有黑色挖洞');
+  body.removeAttribute('data-we-shell-cutout');
+  backdrop.removeAttribute('data-we-cutout-active');
+  handle.syncNow();
+  check(body.getAttribute('data-we-shell-cutout') === '1' && backdrop.getAttribute('data-we-cutout-active') === '1',
+    '换页时即使几何没有改变，下次同步也要恢复丢失的底板标记');
   handle.dispose();
   check(body.getAttribute('data-we-shell-cutout') === null && body.children.indexOf(backdrop) === -1,
     '执行型：dispose 后整族门控仍能正常退场');
@@ -398,7 +415,14 @@ export function runStageFrameChecks() {
 
   const install = (d, opts = {}) => {
     const fakeWin = { innerWidth: 1707, innerHeight: 1019, addEventListener() {}, removeEventListener() {} };
+    const events = {};
+    const frames = new Map();
+    let frameId = 0;
+    fakeWin.requestAnimationFrame = (fn) => { frames.set(++frameId, fn); return frameId; };
+    fakeWin.cancelAnimationFrame = (id) => frames.delete(id);
     const fakeDoc = {
+      addEventListener: (name, fn) => { events[name] = fn; },
+      removeEventListener: (name) => { delete events[name]; },
       body: d.body, documentElement: d.body, defaultView: fakeWin,
       createElement: () => makeRich(),
       createElementNS: () => makeRich(),
@@ -407,7 +431,8 @@ export function runStageFrameChecks() {
     };
     const runtime = new Function('__scope',
       'with (__scope) { ' + stripExportBlocks(cutoutSrc) +
-      '\nreturn { installWeShellCutout }; }')({
+      '\nreturn { sync() { syncWeShellCutoutRuntime(true); return weShellCutoutHandle; } }; }')({
+      document: fakeDoc,
       getComputedStyle: (el) => ({
         display: 'flex',
         visibility: (opts.hiddenPanel && el && typeof el.getAttribute === 'function' && el.getAttribute('data-dsh-bottom-panel') !== null) ? 'hidden' : 'visible',
@@ -417,12 +442,52 @@ export function runStageFrameChecks() {
       requestAnimationFrame: undefined, cancelAnimationFrame: undefined,
       setTimeout: () => 0, clearTimeout: () => {},
     });
-    const handle = runtime.installWeShellCutout(fakeDoc);
+    const handle = runtime.sync();
     const svg = d.body.children.find((c) => c.getAttribute('data-we-shell-cutout-svg') === '1');
     const mask = svg && svg.children[0] && svg.children[0].children[0];
     const hole = mask && mask.children[1];
-    return { handle, hole, trim: d.stage.style.getPropertyValue('--we-stage-bottom-dock') };
+    const advance = () => {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const fn of callbacks) fn();
+    };
+    return { handle, hole, trim: d.stage.style.getPropertyValue('--we-stage-bottom-dock'),
+      refresh: runtime.sync, frames, events, advance };
   };
+
+  // 同帧的设置广播、过渡和布局通知只测一次。首挂同步，静止时零重复写，退出不留回调。
+  {
+    const d = build();
+    const r = install(d);
+    r.advance();
+    const writes = [];
+    const title = d.body.querySelector('[data-we-titlebar-anchor]');
+    for (const [obj, method] of [[title, 'setAttribute'], [d.stage.style, 'setProperty'], [r.hole, 'setAttribute']]) {
+      const write = obj[method];
+      obj[method] = (...args) => { writes.push(args[0]); return write.apply(obj, args); };
+    }
+    r.handle.syncNow();
+    check(writes.length === 0, '静止帧重复写入了 ' + writes.join(', '));
+    let reads = 0;
+    const measure = d.stage.getBoundingClientRect;
+    d.stage.getBoundingClientRect = () => { reads++; return measure(); };
+    const ev = { propertyName: 'width', target: d.stage };
+    r.events.transitionrun(ev);
+    for (let i = 0; i < 20; i++) r.refresh();
+    check(reads === 0 && r.frames.size === 1, '同帧刷新必须和过渡共用一个待执行帧，不能同步反复测量');
+    d.stage._rect = { ...STAGE_RECT, width: 1321 };
+    r.advance();
+    check(reads > 0 && r.hole.getAttribute('width') === '1320' && writes.join() === 'width',
+      '主列只改变宽度时挖孔也只能写宽度，且过渡中必须跟随');
+    check(r.frames.size === 1, '过渡未结束时应继续逐帧跟随');
+    d.stage._rect = STAGE_RECT;
+    r.events.transitioncancel(ev);
+    r.advance();
+    check(r.hole.getAttribute('width') === '1420' && r.frames.size === 0, '过渡取消要测量最终布局并停止跟随');
+    r.refresh();
+    r.handle.dispose();
+    check(r.frames.size === 0, '卸载必须撤销待执行的布局更新');
+  }
 
   // 1) 面板打开（rect 799..1019）+ 状态条归并关闭（默认配置）⇒ trim=220、挖孔扣掉 220
   {

@@ -85,6 +85,7 @@ function makeEl(tag) {
     appendChild(c) { this.children.push(c); c._parent = this; if (c.id) byId[c.id] = c; return c; },
     remove() { if (this._parent) { const i = this._parent.children.indexOf(this); if (i >= 0) this._parent.children.splice(i, 1); } if (this.id) delete byId[this.id]; },
     setAttribute(k, v) { this.attributes[k] = v; },
+    getAttribute(k) { return Object.hasOwn(this.attributes, k) ? String(this.attributes[k]) : null; },
     removeAttribute(k) { delete this.attributes[k]; },
     focus() { activeEl = this; },
     blur() { if (activeEl === this) activeEl = null; },
@@ -5498,9 +5499,9 @@ setTimeout(async () => {
   }
   class FakeMO {
     constructor(cb) { this.cb = cb; this.targets = []; this.options = null; this.disconnected = false; mos.push(this); }
-    observe(t, o) { if (!this.targets.includes(t)) this.targets.push(t); this.options = o; }
-    unobserve(t) { this.targets = this.targets.filter((x) => x !== t); }
-    disconnect() { this.disconnected = true; }
+    observe(t, o) { if (!this.targets.includes(t)) this.targets.push(t); this.options = o; this.disconnected = false; }
+    // 浏览器的 MutationObserver 只能断开整组观察。
+    disconnect() { this.targets = []; this.disconnected = true; }
   }
   const qpWinState = { box: null };
   const qpCleanups = [];
@@ -5539,12 +5540,20 @@ setTimeout(async () => {
   assert.equal(qpWinState.box.value.cols, 0, '未测量首窗的 cols 必须为 0（渲染侧据此按未测量补占位）');
   assert.equal(qpWinState.box.value.coreEnd, 30, '未测量首窗整窗按内核内处理（≤ QP_VP_FIRST 条）');
 
-  // 会话切过来：容器出现且可滚，网格拿到尺寸 ⇒ el 的 RO 触发一次 measure
-  sc.overflowY = 'auto'; sc.scrollHeight = 2000; sc.clientHeight = 300;
+  // 首窗的卡片还不足以撑出滚动条，必须先用宿主内容列的高度算出窗口和占位。
+  // 如果此时把可见高度视作无穷大，React 会短暂挂载整个库，再于下一轮撤掉。
+  sc.overflowY = 'auto'; sc.scrollHeight = 300; sc.clientHeight = 300;
   sc.rect = { top: 0, height: 300 };
-  el.clientWidth = 746; el.clientHeight = 300; el.rect = { top: 0, height: 300 };
+  el.overflowY = 'auto'; el.clientWidth = 746; el.clientHeight = 100; el.scrollHeight = 100;
+  el.rect = { top: 0, height: 100 };
   const elRo = ros.filter((r) => r.targets.includes(el));
   assert.ok(elRo.length >= 1, 'el 的 ResizeObserver 必须一直观察（隐藏态挂载也要挂）');
+  fire(elRo);
+  flushRaf();
+  assert.equal(qpWinState.box.value.end, 45, '首窗尚未溢出，也只渲染宿主视口和缓冲行，不展开全部 200 张');
+  assert.equal(qpWinState.box.value.coreEnd, 15, '未溢出的网格不会抢占实际宿主视口');
+  sc.scrollHeight = 2000;
+  el.clientHeight = 300; el.scrollHeight = 300; el.rect.height = 300;
   fire(elRo);
   flushRaf();
   assert.equal(qpWinState.box.value.end, 45,
@@ -5578,9 +5587,20 @@ setTimeout(async () => {
   assert.equal((sc2.listeners.scroll && sc2.listeners.scroll.size) || 0, 1,
     '换容器后新容器必须挂上 scroll 监听');
   assert.ok(ros.every((r) => !r.targets.includes(sc)) && mos.every((m) => !m.targets.includes(sc)),
-    '换容器后旧容器必须从 ResizeObserver / MutationObserver 上 unobserve');
+    '换容器后旧容器必须从 ResizeObserver / MutationObserver 上解绑');
   assert.ok(ros.some((r) => r.targets.includes(sc2)) && mos.some((m) => m.targets.includes(sc2)),
     '换容器后新容器必须被 RO / MO 观察');
+
+  // 网格自身变成滚动容器，随后又切回宿主滚动。网格的尺寸观察不能被一同摘掉。
+  el.scrollHeight = 1000;
+  fire(elRo);
+  flushRaf();
+  assert.equal(el.listeners.scroll?.size, 1, '网格自身确实溢出时优先自身');
+  el.scrollHeight = el.clientHeight;
+  fire(elRo);
+  flushRaf();
+  assert.equal(el.listeners.scroll?.size, 0, '切回宿主滚动后摘除网格滚动监听');
+  assert.ok(ros.some(r => r.targets.includes(el) && r.targets.includes(sc2)), '网格和宿主都能接收尺寸变化');
 
   // 卸载：迟挂的监听与观察器都要解绑
   qpCleanups.forEach((fn) => fn());
