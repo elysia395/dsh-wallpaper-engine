@@ -43,6 +43,7 @@ import { installWeTShim } from './tools/weT-shim.mjs';
 import { createCheck, normCrlf, braceBody, fnNameBody as fnBody } from './tools/assert-harness.mjs';
 import { runPanelHarness } from './tools/panel-harness.mjs';
 import { fakeRes, fakeReq, fakeReqBody } from './tools/fake-http.mjs';
+import { createShimSeedKit } from '../lib/shim-seed.js';
 installWeTShim();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -642,12 +643,16 @@ check('host can reveal a ready fallback without a live heartbeat',
 check('scene-serve serves default-wallpaper without long cache',
   /rest === 'default-wallpaper\/index.html'/.test(readFileSync(join(root, 'packages', 'media-bridge', 'lib', 'routes', 'scene-serve.js'), 'utf8')));
 
-// 网页壁纸 shim：npm 包不单独发 web-shim.js，宿主从 bundle 的 `shimSource` 模板字面量提取
-// （lib/index.js 的 extractWebShim）。bundle 形态变了提取就静默得空串 —— 先钉住形态还在。
+// 网页壁纸 shim：npm 包不单独发 web-shim.js，宿主从 ESM bundle 的 `shimSource` 模板字面量提取。
+// webwallgl 3.5+ 的门面把实现拆进 chunks/，所以这里直接读宿主的真实取源，钉住两边契约。
 const engineBundle = existsSync(join(enginePkgDir, 'webwallgl.mjs'))
   ? readFileSync(join(enginePkgDir, 'webwallgl.mjs'), 'utf8') : '';
-const shimLiteral = (/const shimSource = \x60((?:\\[\s\S]|[^\x60\\])*)\x60;/.exec(engineBundle) || [])[1] || '';
-check('engine bundle still carries the web shim as `const shimSource = \x60…\x60`',
+const engineChunksText = existsSync(join(enginePkgDir, 'chunks'))
+  ? readdirSync(join(enginePkgDir, 'chunks')).filter((f) => f.endsWith('.mjs'))
+    .map((f) => readFileSync(join(enginePkgDir, 'chunks', f), 'utf8')).join('\n') : '';
+const shimLiteral = enginePkgDir
+  ? createShimSeedKit({ webwallglPkgDir: () => enginePkgDir, readSettings: () => ({}) }).readWebShim() : '';
+check('engine bundle still carries the web shim as `const shimSource = \x60…\x60` (root or chunks)',
   shimLiteral.length > 1000, shimLiteral.length + ' chars');
 check('engine shim installs only once (idempotent guard)',
   /__weShimInstalled/.test(shimLiteral),
@@ -656,7 +661,7 @@ check('engine shim installs only once (idempotent guard)',
 // 靠宿主声明 __weSiteRoot；少了它，作者按官方语义写的 `../assets/x` 会 404（spine 类整页黑屏）。
 check('engine shim honours the host-declared __weSiteRoot', /__weSiteRoot/.test(shimLiteral));
 check('engine rewrite recognises any data-we-shim value (host-injected shim)',
-  engineBundle.includes('data-we-shim(?:-src)?'),
+  (engineBundle + '\n' + engineChunksText).includes('data-we-shim(?:-src)?'),
   '宿主注入的是 data-we-shim="host"，按值匹配会重复注入');
 
 // ── shared mock webServer + req/res shims ───────────────────────────────────

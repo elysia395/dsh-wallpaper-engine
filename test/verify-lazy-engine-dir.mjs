@@ -7,6 +7,7 @@
  * 一句笼统的首帧超时；必须重启宿主才恢复。本守卫钉住：
  *   ① `webwallglPkgDir()` 是函数、每次现解析；宿主内核面不再有 `WEBWALLGL_PKG_DIR` 快照键；
  *   ② shim 读取在「上次取空」后会重试（依赖补齐后同一进程内即生效）；
+ *      同时沿包内静态相对 import/export 进入 chunks（webwallgl 3.5+ 拆包后的 shim 取源）；
  *   ③ scene-serve 路由在**请求期**解析目录：先 404 not-installed，依赖出现后同一个 handler
  *      立刻能供出 engine 文件；
  *   ④ 变异体（改回常量快照 / 去掉重试）必须让同一判据判红。
@@ -44,6 +45,29 @@ try {
     // 负对照：常量快照（null）永远取不到 —— 证明 L2 不是恒真。
     const frozen = createShimSeedKit({ webwallglPkgDir: null, WEBWALLGL_DIR: engineDir, readSettings: () => ({}) });
     check('L3 negative control: a frozen null snapshot never recovers (the old bug)', frozen.readWebShim() === '');
+  }
+
+  // ②-b webwallgl 3.5+：webwallgl.mjs 只是门面，实现与 shimSource 搬进 chunks/ 的静态相对 import。
+  // 读取必须跟进去，且只能留在包目录内（不许被相对路径带出包外）。
+  {
+    const splitDir = join(iso, 'webwallgl-split');
+    mkdirSync(join(splitDir, 'chunks'), { recursive: true });
+    writeFileSync(join(splitDir, 'webwallgl.mjs'),
+      'import { a } from "./chunks/index-test.mjs";\nexport { a };\n');
+    writeFileSync(join(splitDir, 'chunks', 'index-test.mjs'),
+      'const shimSource = `split-chunk-shim`;\nexport { a };\n');
+    const splitKit = createShimSeedKit({ webwallglPkgDir: () => splitDir, WEBWALLGL_DIR: engineDir, readSettings: () => ({}) });
+    const got = splitKit.readWebShim();
+    check('L2b shim discovery follows static relative imports into chunks (webwallgl 3.5+ split ESM)',
+      got === 'split-chunk-shim', JSON.stringify(got));
+
+    const escapeDir = join(iso, 'webwallgl-escape');
+    mkdirSync(escapeDir, { recursive: true });
+    writeFileSync(join(iso, 'outside-chunk.mjs'), 'const shimSource = `outside`;\n');
+    writeFileSync(join(escapeDir, 'webwallgl.mjs'), 'import { a } from "../outside-chunk.mjs";\nexport { a };\n');
+    const escapeKit = createShimSeedKit({ webwallglPkgDir: () => escapeDir, WEBWALLGL_DIR: engineDir, readSettings: () => ({}) });
+    check('L2c shim discovery refuses relative imports that escape the package directory',
+      escapeKit.readWebShim() === '', JSON.stringify(escapeKit.readWebShim()));
   }
 
   // ③ scene-serve：请求期解析（先 404，依赖出现后同 handler 直接供出 engine 文件）。

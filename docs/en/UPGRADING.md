@@ -32,10 +32,19 @@
 
 | Release | In one line | Details |
 |---|---|---|
+| 1.5.5 | DSH 0.4 support; three battery modes (saver does not pause); default Background playback mode; seasonal atmosphere and roof pets; richer Workshop downloads; WebWallGL 3.5 | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.5 |
 | 1.5.4 | DSH 0.3 installs; rope dock and perf floaters restored; wallpaper token is now HMAC (**back up `secret`**); preview failures return 404; idle-away pause; conversation bottom clipping | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.4 |
 | 1.5.3 | Three glass brightness tiers; new factory presets; video pauses while Settings is open; original quality becomes opt-in | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.3 |
 | 1.5.2 | Four-section Appearance rework; "theme follows wallpaper" removed; `application` wallpapers hidden | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.2 |
 | 1.5.0 | Workshop (Steam QR login, DepotDownloader auto-install); delete your own wallpapers | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.0 |
+
+### 1.5.5: what changes after upgrading
+
+- **DSH 0.4 installs**: `engines.dsh` accepts the 0.1 / 0.2 / 0.3 / 0.4 lines, while 0.5 / 1.0 remain explicitly blocked. The fresh-profile race where the host's asynchronous `dark` preference pulled the glass theme back is fixed; older hosts need not upgrade.
+- **Battery policy has three states**: legacy `pauseOnBattery` booleans migrate automatically (`true`→`pause`, `false`→`off`), and the default stays `off`, so existing users see no behaviour change. `saver` only caps the live scene / web render target at 30 fps on battery: it does not pause, change the saved FPS setting or re-encode video, and it restores on AC; `pause` remains under the Auto-pause master switch, while `saver` is independent of it. Appearance presets neither import nor export this key.
+- **Background is the default playback mode**: `playbackMode=background` injects no mouse pointer and captures no system audio (wallpapers that need pointer interaction or system-audio spectrum must switch to Interactive); pack BGM and simulated spectrum keep working.
+- **Appearance and extension defaults**: the chat mascot and right-sidebar wallpaper entry are on by default (Enable sidebar UI can be turned off in System), and roof pixel pets plus seasonal atmosphere ship as bundled subpackages. Scene anti-aliasing still defaults to off; choose FXAA / MSAA in Playback settings when wanted.
+- **Uploads and downloads**: single-file upload limits add 1 / 4 / 16GB tiers, with full-clip frame-cap transcoding disabled on the larger tiers; Workshop gains detailed download tasks, concurrency / limit / network settings and password login (including 2FA), with the old QR flow still available.
 
 **The frame cache is rebuilt once**: live-frame cache keys carry a pipeline version (`LIVE_FRAME_KEY_VERSION` in `lib/media/frame-store.js`); any change to capture / rendering bumps it, so old artifacts miss and each scene wallpaper captures one fresh frame — **expected, not a regression**. Orphans are reclaimed after startup (`lib/media/frames-orphan-sweep.js`): at most 2 GiB per run, and the sweep is skipped entirely when sources cannot be read, so it never over-deletes.
 

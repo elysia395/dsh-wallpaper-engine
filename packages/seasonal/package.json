@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-wallpaper-engine-seasonal",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "Seasonal, 24 solar terms & Chinese/Western festival atmosphere subpackage for DSH Wallpaper Engine: HiDPI roof buildup, ambient particles, interactive props, welcome toppers, and cross-package scene bridge.",
   "icon": "./icon.png",
   "type": "module",
