@@ -37,15 +37,19 @@ export function runSettingsScrollChecks(React) {
     removeEventListener(ev) { delete scrollerListeners[ev]; },
     parentElement: null,
   };
-  const rootEl = { parentElement: scroller };
+  // 设置卡片可能短暂溢出，却不能滚动。若选中它，提示按钮和滚动条都会绑错节点。
+  const card = { parentElement: scroller, clientHeight: 360, scrollHeight: 940, overflowY: "visible" };
+  const rootEl = { parentElement: card };
+  let resize;
   let scrollCueState = false;
+  let cueUpdates = 0;
   let cleanupEffect = null;
   const withWinDoc = (cb) => {
     const savedWin = globalThis.window;
     const savedDoc = globalThis.document;
     globalThis.window = {
-      getComputedStyle: (n) => (n === scroller ? { overflowY: "auto" } : { overflowY: "visible" }),
-      addEventListener: () => {},
+      getComputedStyle: (n) => ({ overflowY: n === scroller ? "auto" : n.overflowY }),
+      addEventListener: (ev, cb) => { if (ev === "resize") resize = cb; },
       removeEventListener: () => {},
     };
     globalThis.document = { body: {}, documentElement: {} };
@@ -63,9 +67,17 @@ export function runSettingsScrollChecks(React) {
       + m[1].replace(/React\.useEffect/g, "r.useEffect")
       + "\nreturn { effectCleanup, onScrollDownCue: () => {" + m[2] + "} };");
     const out = fn(React, { current: rootEl }, { current: null }, (updater) => {
+      cueUpdates++;
       scrollCueState = typeof updater === "function" ? updater(scrollCueState) : updater;
     }, { loaded: true, inventory: {}, pickerOpen: false }, "system", "theme", true, true, false, true, true, false, true);
     cleanupEffect = out.effectCleanup;
+    assert.equal(scrollerAttrs["data-we-settings-scroller"], "1", "可见溢出的卡片不能截走外层滚动提示");
+    card.overflowY = "clip";
+    resize();
+    assert.equal(scrollerAttrs["data-we-settings-scroller"], "1", "裁切溢出的卡片不能截走外层滚动提示");
+    rootEl.parentElement = scroller;
+    resize();
+    assert.equal(cueUpdates, 1, "尺寸反馈没有改变提示状态时，不应继续调度 React 更新");
     assert.equal(scrollerAttrs["data-we-settings-scroller"], "1", '#500：溢出时必须在滚动容器上标记 data-we-settings-scroller="1"');
     assert.equal(scrollCueState, true, "#500：内容超出可视高度时必须显示下滚提示");
     out.onScrollDownCue();
@@ -73,6 +85,7 @@ export function runSettingsScrollChecks(React) {
     scroller.scrollTop = 560;
     scrollerListeners.scroll();
     assert.equal(scrollCueState, false, "#500：滚动到底部后下滚提示必须自动隐藏");
+    assert.equal(cueUpdates, 2, "滚动到底部只提交一次隐藏");
     if (typeof cleanupEffect === "function") cleanupEffect();
     assert.equal(scrollerAttrs["data-we-settings-scroller"], undefined, "#500：卸载清理时必须移除滚动标记");
   });

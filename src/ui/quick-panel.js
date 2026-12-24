@@ -46,14 +46,20 @@
   const QP_VP_FIRST = 30;   // 首帧还没量到滚动容器 / 列数时先画的**条目数**（量完立刻收窄）
   /** 找实际滚动容器：官方档是列表自己（`.we-qp--official .we-qp__list` overflow-y:auto），
       抽屉档是祖先 `.we-repo-panel__body`（整个面板滚、列表不叠第二层滚）。列表自身
-      滚得动就选自己；一路都不滚返回 null（内容不足一屏，无需虚拟化）。 */
+      已经能滚的节点优先。首窗可能还没撑出滚动条，先借可测的宿主视口计算占位，
+      避免先挂载整库、等滚动条出现再撤掉。只有列表自己可测时才借自身高度。 */
   function qpFindScroller(el) {
+    let viewport = null;
     for (let node = el; node && node !== document.body; node = node.parentElement) {
       let oy = "";
       try { oy = getComputedStyle(node).overflowY; } catch { /* ignore */ }
-      if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 1) return node;
+      if (oy !== "auto" && oy !== "scroll" && oy !== "overlay") continue;
+      const height = node.clientHeight;
+      if (height <= 0) continue;
+      if (node.scrollHeight > height + 1) return node;
+      if (!viewport || viewport === el) viewport = node;
     }
-    return null;
+    return viewport;
   }
   /** 可视窗口 {start, end, cols, cards, tag}：start/end 是条目下标 [start, end)，
       cols = 卡片档的实测列数（列表档恒 1），cards = 测量时的视图档（渲染侧用它识别
@@ -93,10 +99,9 @@
         const prev = boundSc;
         if (prev) {
           prev.removeEventListener("scroll", schedule);
-          // 换容器时也要把观察器从旧容器上摘掉：disconnect 只在卸载时发生，
-          // 否则每换一次容器就多挂一个被观察目标（长期多次换壳会累积）。
-          if (ro) ro.unobserve(prev);
-          if (mo) mo.unobserve(prev);
+          // 列表自身始终需要尺寸观察。属性观察器只跟当前滚动容器，换绑前先断开。
+          if (ro && prev !== el) ro.unobserve(prev);
+          if (mo) mo.disconnect();
         }
         sc.addEventListener("scroll", schedule, { passive: true });
         boundSc = sc;

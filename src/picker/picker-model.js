@@ -172,15 +172,13 @@ function matchesOrientationFilter(w, filter) {
 /**
  * 「文件夹」筛选：`folderFilter` 是 Wallpaper Engine 某个「已安装」文件夹的 id，
  * `"all"`（或缺省）= 不筛。成员集合由**调用点**从宿主清单的 `folders` 树里取
- * （`folderWallpaperIds`）—— 本层只收一份 id 数组，不读清单、不读 `selection`。
+ * （`folderWallpaperIds`）。重算时把成员转为集合，未筛选用 null，缺失成员用空集。
  *
  * 效力与 rating/type **不同**：它只收窄选择器网格（用户在看什么），不写进轮播候选
  * 与播放闸门 —— 换一个文件夹看一眼，不应该把正在播的壁纸或自动轮播改掉。
  */
-function matchesFolderFilter(w, folderFilter, folderWallpaperIds) {
-  if (!folderFilter || folderFilter === "all") return true;
-  if (!Array.isArray(folderWallpaperIds)) return false;
-  return folderWallpaperIds.indexOf(w.id) >= 0;
+function matchesFolderFilter(w, folderIds) {
+  return !folderIds || folderIds.has(w.id);
 }
 
 function isPlayableType(w) {
@@ -227,7 +225,12 @@ function isRotationEligible(w, ratingFilter, maxUploadBytes) {
 }
 
 function isHiddenWallpaper(id, hiddenIds) {
-  return Boolean(id) && hiddenIds.includes(id);
+  return Boolean(id) && (hiddenIds instanceof Set ? hiddenIds.has(id) : hiddenIds.includes(id));
+}
+
+// 批量查询时只读一遍原数组。集合局限于本次计算，避免原地追加隐藏项后读到旧结果。
+function hiddenIdLookup(ids) {
+  return Array.isArray(ids) && ids.length ? new Set(ids) : ids;
 }
 
 // 每页张数：大库存不能一次渲染全部卡片（每次 emit 几百张缩略图会让选择器卡住）。
@@ -247,12 +250,13 @@ function pageSlice(list, page) {
  * 不传时按原语义现场换算（公开调用点逐字不变）。
  */
 function playableWallpapers(wallpapers, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet, maxUploadBytes) {
+  const hidden = hiddenIdLookup(hiddenIds);
   const rSet = ratingSet !== undefined ? ratingSet : ratingAllowSet(ratingFilter);
   const tSet = typeSet !== undefined ? typeSet : typeAllowSet(typeFilter);
   return wallpapers.filter(
     (w) => isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
       && rSet && rSet.has(ratingOf(w)) && tSet && tSet.has(w.type)
-      && !isHiddenWallpaper(w.id, hiddenIds),
+      && !isHiddenWallpaper(w.id, hidden),
   );
 }
 
@@ -263,7 +267,10 @@ function hiddenWallpapers(wallpapers, hiddenIds) {
 
 function pickerModelCompute(input) {
   const list = input.wallpapers || [];
-  const hiddenIds = input.hiddenIds || [];
+  const hiddenIds = hiddenIdLookup(input.hiddenIds || []);
+  const folderSet = input.folderFilter && input.folderFilter !== "all"
+    ? new Set(Array.isArray(input.folderWallpaperIds) ? input.folderWallpaperIds : [])
+    : null;
   const ratingFilter = input.ratingFilter;
   const typeFilter = input.typeFilter;
   const orientationFilter = input.orientationFilter;
@@ -271,16 +278,12 @@ function pickerModelCompute(input) {
   const ratingSet = ratingAllowSet(ratingFilter);
   const typeSet = typeAllowSet(typeFilter);
   const maxUploadBytes = input.uploadMaxBytes;
-  const isRotatable = (w) => isPlayableType(w) && !uploadOverLimit(w, maxUploadBytes)
-    && ratingSet && ratingSet.has(ratingOf(w))
-    && typeSet && typeSet.has(w.type);
+  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet, maxUploadBytes);
   // 标题搜索（选择器模态框）：在两级过滤之上再收窄可播放网格。大小写不敏感的**子串**匹配。
   const query = (input.search || "").trim().toLowerCase();
-  // 只有可播放的 Video/Web/Image 才进网格 —— Scene/Application 不能嵌进 web UI，
-  // 隐掉它们网格才有用。已隐藏（软删除）的壁纸离开这里去「已隐藏」区；两级过滤再收窄。
-  const playableList = list.filter((w) =>
-    isRotatable(w) && !isHiddenWallpaper(w.id, hiddenIds)
-    && matchesFolderFilter(w, input.folderFilter, input.folderWallpaperIds)
+  // 网格只在编辑器候选中继续筛选，复用其可播放、大小上限、隐藏、分级和类型判定。
+  const playableList = editorList.filter((w) =>
+    matchesFolderFilter(w, folderSet)
     && matchesOrientationFilter(w, orientationFilter)
     && (!query || String(w.title || "").toLowerCase().indexOf(query) !== -1));
   // 两个过滤下拉的分档计数（可播放、未隐藏）：反映实际可用量，与当前生效的过滤无关。
@@ -296,8 +299,7 @@ function pickerModelCompute(input) {
     typeCounts[w.type] = (typeCounts[w.type] || 0) + 1;
     orientationCounts[orientationOf(w) || "unknown"] += 1;
   }
-  const editorList = playableWallpapers(list, ratingFilter, typeFilter, hiddenIds, ratingSet, typeSet, maxUploadBytes);
-  const hiddenList = hiddenWallpapers(list, hiddenIds);
+  const hiddenList = input.hiddenIds?.length ? hiddenWallpapers(list, hiddenIds) : [];
   return {
     query,
     playableList,
