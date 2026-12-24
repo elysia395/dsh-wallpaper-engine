@@ -286,15 +286,14 @@ check('这 9 族在 `lib/routes/` 里零残留', stillInMain.length === 0, still
   check('门面 applyView 的键集恰好 = 服务面 `apply` 的 15 键，且全部来自同一次会话', v.length === 0, v.join('；'));
 }
 
-// ⑥ 路由账：总条目 53（1.5.x 各子包路由 + 上游路由；根 `/diag` 已随 issue #507 撤销），
-// 这 9 族贡献 22 条（`/slides` 族新增 1 条），全部挂在包内；另含思考态动图 `/thinking-gif` 1 条
+// ⑥ 路由账：主线 56 条包含 seasonal 与 composer-mascots 子包；Issue #410 再增加
+// `/avatar-model` 一条前缀路由（查看 / 导入 / 解绑 / 回收都收在它里面）。媒体桥的十族仍贡献 22 条。
 {
   const idx = buildIndex();
   const total = idx.routes.length;
   const owned = idx.routes.filter((r) => TOKEN_FAMILY_FILES.includes(r.src));
-  // 54 → 56：移除旧 pet-link(5) 并接入 seasonal(3) + composer-mascots(4) 路由族；索引快照随路由族同步。
-  check('路由索引总条目 = 56（根 `/diag` 撤销 + 双子包接入、移除旧 pet-link）', total === 56, '实测 ' + total + ' 条');
-  check('9 族的 22 条路由全部挂在包内（索引 src = packages/…；`slides` 复用媒体 token 表）', owned.length === 22, '实测 ' + owned.length + ' 条');
+  check('路由索引总条目 = 57（主线 56 条 + 按模型头像 1 条）', total === 57, '实测 ' + total + ' 条');
+  check('媒体桥 10 族的 22 条路由全部挂在包内', owned.length === 22, '实测 ' + owned.length + ' 条');
 }
 
 // ⑦ 行为臂：键表解析出的实例 = 服务面 apply 上的同一引用（单实例，不是拷贝）

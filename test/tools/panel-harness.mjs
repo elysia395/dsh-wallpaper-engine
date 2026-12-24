@@ -2268,8 +2268,12 @@ export async function runPanelHarness(c) {
       sel,
       onAvatarEnabled: () => {}, onAvatarSize: () => {}, onAvatarRadius: () => {},
       onAvatarPick: () => {}, onAvatarClear: () => {},
+      // 按模型的助手头像子节：开关 / 逐模型导入 / 解绑 + 模型目录。
+      // 目录给空表 ⇒ 只列已配置过的模型（这条降级也是下面被判的行为之一）。
+      onAvatarModelEnabled: () => {}, onAvatarModelPick: () => {}, onAvatarModelClear: () => {},
+      modelOptions: [],
     });
-    const PARAMS = ['「我」的头像', '「助手」的头像', '头像大小', '圆角强度', '助手头像间隔'];
+    const PARAMS = ['「我」的头像', '「助手」的头像', '头像大小', '圆角强度', '助手头像间隔', '按模型区分助手头像'];
     // 岛的取值面跨了三个模块：schema 的四个常量（滑块范围 / 昵称上限）+ 头像层的三枚
     // （URL / 默认名 / 默认头像几何）⇒ 单独 import 时补替身（同 ext-fx 那块对
     // FX_BLEND_VALUES 的处理）。
@@ -2444,12 +2448,14 @@ export async function runPanelHarness(c) {
             if (s === '[data-step-process-body][hidden]' && el.getAttribute
               && el.getAttribute('data-step-process-body') !== null
               && el.getAttribute('hidden') !== null) return el;
+            if (s === '[data-we-avatar-row]' && el.hasAttribute('data-we-avatar-row')) return el;
             el = el.parent;
           }
           return null;
         }
         setAttribute(k, v) { this.attrs[k] = String(v); }
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
+        hasAttribute(k) { return this.getAttribute(k) !== null; }
         removeAttribute(k) { delete this.attrs[k]; }
         querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
         querySelectorAll(sel) { return query(this, sel); }
@@ -2495,13 +2501,18 @@ export async function runPanelHarness(c) {
       const toolRow = toolBox.el;
       let observed = 0;
       let disconnected = 0;
-      class MO { constructor() { observed += 0; } observe() { observed++; } disconnect() { disconnected++; } }
+      let onMutations;
+      let groupReads = 0;
+      class MO { constructor(cb) { onMutations = cb; } observe() { observed++; } disconnect() { disconnected++; } }
       let behavior = '';
       try {
         globalThis.document = {
           body,
           createElement: (t) => { const el = new El(t); created.push(el); return el; },
-          querySelectorAll: (sel) => query(body, sel),
+          querySelectorAll: (sel) => {
+            if (sel === '[data-chat-flow-kind]') groupReads++;
+            return query(body, sel);
+          },
           querySelector: (sel) => query(body, sel)[0] || null,
         };
         globalThis.MutationObserver = MO;
@@ -2627,6 +2638,21 @@ export async function runPanelHarness(c) {
             a2ContAttr: a2Box.el.getAttribute('data-we-avatar-cont'),
           });
         }
+        // 截断淡出、侧栏动画和头像自身的样式变更都不能引起全会话扫描。
+        const change = (target, attributeName) => ({ type: 'attributes', target, attributeName });
+        const before = groupReads;
+        onMutations([change(body, 'class'), change(pRow, 'style'), change(a2Avatar, 'class'),
+          change(a2Box.content, 'data-meme-hidden')]);
+        check('头像：样式变化不重扫整篇会话', groupReads === before);
+        const beforeFold = groupReads;
+        pBody.setAttribute('hidden', '');
+        onMutations([change(pBody, 'hidden')]);
+        check('头像：折叠后由下一条可见助手行接替段首', groupReads === beforeFold + 1
+          && !a2Avatar.classList.contains('we-avatar--cont') && !a2Box.el.hasAttribute('data-we-avatar-cont'));
+        pBody.removeAttribute('hidden');
+        onMutations([change(pBody, 'hidden'), change(pRow, 'data-chat-turn')]);
+        check('头像：展开与回合变化合并处理，恢复续行', groupReads === beforeFold + 2
+          && a2Avatar.classList.contains('we-avatar--cont') && a2Box.el.hasAttribute('data-we-avatar-cont'));
         // 清理新增行，别影响下面的"关掉回原生"断言。
         u2Box.el.remove(); pBody.remove(); a2Box.el.remove();
         // 关掉：节点摘掉、行标记抹掉、开关属性与两个变量撤掉、观察者断开。

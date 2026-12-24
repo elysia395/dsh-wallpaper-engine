@@ -106,6 +106,14 @@ export function registerInventoryRoutes(webServer, c) {
     path: `${BASE}/inventory`,
     handler: async (req, res) => {
       try {
+        // 头像设置只需要模型目录，不能挤掉已序列化的壁纸大库或触发媒体探测。
+        if (req.url && req.url.includes('?') && new URL(req.url, 'http://x').searchParams.get('only') === 'models') {
+          const { models } = await buildInventory({ only: 'models' });
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ models: Array.isArray(models) ? models : [] }));
+          return;
+        }
         mediaOriginApi.observeAdapter(req);   // 先观测再建库：媒体源起不起由本次请求的形态决定
         const payload = await buildInventory();
         // 组件行状态（只读，形状与失效口径见文件头「组件行状态」）：探针不可用时**不写**该字段 ——

@@ -59,21 +59,16 @@ const AVATAR_PREVIEW_SIZE_FALLBACK = 40;
 const AVATAR_PREVIEW_ROUND_FALLBACK = 100;
 
 /**
- * 一方的头像行：预览 + 名字与说明 + 「导入图片…」/「替换图片…」+「清除」。
- * @param {object} side AVATAR_SIDE_ROWS 的一项
- * @param {object} sel  设置（读两个文件名键与在途态）
- * @param {object} acts { onPick, onClear }
+ * 两侧和模型行共用的头像预览；边长、圆角和默认图均沿用既有口径。
+ * @param {string} side user / ai
+ * @param {object} sel 设置
+ * @param {string} url 图片地址；空串显示内置头像
  */
-function avatarSideRow(side, sel, acts) {
-  const set = Boolean(side.id === 'user' ? sel.avatarUserImage : sel.avatarAiImage);
-  const busy = sel.avatarBusy === side.id;
+function avatarPreviewFace(side, sel, url) {
   const size = avatarPreviewSize(sel);
   const round = avatarPreviewRound(sel);
-  const url = avatarImageUrl(side.id, sel);
-  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "avatar-row-" + side.id },
-    // 预览：固定框 + 按当前大小/圆角现画的头像（图或默认头像）。框固定、头像在里面，
-    // 于是"拖大小"只改这张脸的直径，整行不会跟着长高。
-    React.createElement("span", {
+  // 全局和模型行共用同一预览；按 URL 重建图片，换图后不会残留上一次加载失败的隐藏状态。
+  return React.createElement("span", {
       className: "we-avatar-preview",
       style: { width: AVATAR_PREVIEW_BOX + "px", height: AVATAR_PREVIEW_BOX + "px" },
     },
@@ -86,15 +81,15 @@ function avatarSideRow(side, sel, acts) {
         },
       },
         url
-          ? React.createElement(React.Fragment, null,
+          ? React.createElement(React.Fragment, { key: url },
               // D3③ 的 `<img>` 兜底：垫一张内置头像（默认藏着），图加载失败（导入的图被删 /
               // 路由那次没起来）就地露出它 —— 预览里不留"破图 + 空值"。错误回调里**不建 DOM**
               // （本模块被 test/verify-scene-live.mjs 钉着"零 DOM 构造"那条判据）。
               React.createElement("span", {
                 className: "we-avatar-preview__glyph", style: { display: "none" },
-              }, renderAvatarGlyph(side.id, AVATAR_PREVIEW_BOX)),
+              }, renderAvatarGlyph(side, AVATAR_PREVIEW_BOX)),
               React.createElement("img", {
-                className: "we-avatar-preview__img", src: url, alt: "", draggable: false,
+                key: url, className: "we-avatar-preview__img", src: url, alt: "", draggable: false,
                 onError: (e) => {
                   const img = e.currentTarget;
                   const glyph = img && img.previousElementSibling;
@@ -103,16 +98,26 @@ function avatarSideRow(side, sel, acts) {
                 },
               }))
           : React.createElement("span", { className: "we-avatar-preview__glyph" },
-              renderAvatarGlyph(side.id, AVATAR_PREVIEW_BOX)),
+              renderAvatarGlyph(side, AVATAR_PREVIEW_BOX)),
       ),
-    ),
+    );
+}
+
+/** 全局两侧头像使用固定入口，模型覆盖不改变这里的预览。 */
+function avatarSideRow(side, sel, acts) {
+  const set = Boolean(side.id === 'user' ? sel.avatarUserImage : sel.avatarAiImage);
+  const busy = Boolean(sel.avatarBusy);
+  const importing = sel.avatarBusy === side.id;
+  const url = avatarImageUrl(side.id, sel);
+  return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "avatar-row-" + side.id },
+    avatarPreviewFace(side.id, sel, url),
     ctlText(side.label, side.hint),
     React.createElement("button", {
       className: "we-picker__btn",
       type: "button",
       disabled: busy,
       onClick: () => acts.onPick(side.id),
-    }, busy ? weT("导入中…") : (set ? weT("替换图片…") : weT("导入图片…"))),
+    }, importing ? weT("导入中…") : (set ? weT("替换图片…") : weT("导入图片…"))),
     set && React.createElement("button", {
       className: "we-picker__btn",
       type: "button",
@@ -209,6 +214,7 @@ function renderAvatarCropModal(ctx) {
       React.createElement("div", { className: "we-crop__actions" },
         React.createElement("button", {
           className: "we-picker__btn", type: "button", onClick: onAvatarCropCancel,
+          disabled: Boolean(sel.avatarBusy),
         }, weT("取消")),
         React.createElement("button", {
           className: "we-picker__btn we-picker__btn--primary", type: "button",
@@ -257,7 +263,155 @@ function avatarOverflowRow(sel, acts) {
 }
 
 /**
- * 扩展岛：总开关 → 两方各自的头像行 → 大小 → 圆角强度。
+ * 一个自绘下拉：触发钮 + 候选按钮行，点一行即执行动作并收起。
+ *
+ * 外壳借壁纸库筛选行「文件夹」下拉的那五个类名（那一档摘要最宽，容得下「复用已配置头像」
+ * 七个字）：定位、限宽、圆角、阴影与 ▾ 都由它给。候选行是本模块自己的纯按钮（用户口径：不要
+ * 前面的单选圆点），候选框的底色与候选行的样式在 src/styles/ext.js 本模块那一小段里。
+ *
+ * 触发钮额外挂 `we-picker__btn`：只挂「文件夹」那一档时，摘要用的是弹层行的不透明底与描边，
+ * 在玻璃面板上是一块黑，与本节其它按钮（导入图片… / 移除 / 恢复跟随全局）割裂。挂上这一枚之后
+ * 描边、底色、墨色、悬停与按压反馈都跟面板按钮走（宽度与 ▾ 仍由「文件夹」那一档给）。
+ *
+ * 为什么不用原生 `<select>`：它的弹层是 Chromium 的独立文档，画布、圆角、阴影与悬停态都够不着，
+ * 占位项还会被当成选中行涂成 accent 底（用户截图里的样子）。
+ *
+ * @param {string} label 触发钮的无障碍名
+ * @param {string} text  触发钮上显示的字
+ * @param {{key:string,value:string,label:string}[]} items 候选行
+ * @param {boolean} busy 导入在途时候选行不可点
+ * @param {(value:string)=>void} onPick 选中某一行
+ */
+function avatarModelMenu(label, text, items, busy, onPick) {
+  return React.createElement("details", { className: "we-picker__folder-menu we-avatar-model__menu" },
+    React.createElement("summary", { className: "we-picker__btn we-picker__folder-btn", "aria-label": label },
+      React.createElement("span", { className: "we-picker__folder-text" }, text),
+      React.createElement("span", { className: "we-picker__folder-caret", "aria-hidden": "true" }, "▾"),
+    ),
+    React.createElement("div", { className: "we-picker__folder-list" },
+      items.map((item) => React.createElement("button", {
+        key: item.key, type: "button", className: "we-avatar-model__option",
+        value: item.value, title: item.label, disabled: busy,
+        onClick: (e) => {
+          // 先抓住 details 再执行：动作会触发整棵面板重渲染，节点可能已被换掉。
+          const details = e && e.currentTarget && typeof e.currentTarget.closest === "function"
+            ? e.currentTarget.closest("details") : null;
+          onPick(item.value);
+          // 点完即收（与「侧边栏圆角」曲率下拉同一句）。
+          if (details) details.open = false;
+        },
+      }, item.label))),
+  );
+}
+
+/**
+ * 「按模型区分助手头像」这一节（默认关）。
+ *
+ * 全局助手头像是默认值；每个模型可单独覆盖，清除覆盖后恢复跟随全局。
+ * 这一节沿用已有头像行和图片处理，不增加独立管理页。
+ *
+ * 三个数据来源分工明确：
+ *   · 当前在配哪个模型 ← `resolveModelKey()`（DOM 两段属性优先、缺席回落最近观测值）；
+ *   · 有哪些模型可配   ← `ctx.modelOptions`（由 client.js 从宿主 llm 目录取；不可用时是空表）；
+ *   · 某个模型配了什么 ← `sel.avatarModelImages`（设置真源）。
+ *
+ * ⚠️ 目录不可用时**不画加号**（没有可给的选项），但当前模型与已配置过的模型照常列出：用户配好的
+ * 东西必须还能看见、能改、能删，"整段消失"等于让他无法撤销。
+ *
+ * **只列三类模型**（用户口径）：当前模型、本次面板里用加号添加的（`sel.avatarModelAdded`，瞬态）、
+ * 已配置过的。目录里其余的模型**不自动列** —— 要配就点下面的加号。所以这一节没有搜索框、没有
+ * 计数、也没有自滚动容器：列表通常一两行，跟着设置页一起滚。
+ *
+ * 加号与「复用已配置头像」都是**自绘 `<details>` 菜单**（见 `avatarModelMenu`）：模型键必须来自
+ * 宿主目录（运行期按 DOM 的 `data-provider-id` / `data-model-id` 精确匹配，手输必错），所以只给
+ * 目录里的选项、不提供手输。目录不可用（空表）时不画加号 —— 没有可给的选项。
+ */
+function avatarModelSection(sel, acts) {
+  if (acts.componentVisible === false) return null;
+  const on = sel.avatarModelEnabled === true;
+  const toggle = switchRow(weT("按模型区分助手头像"), on, acts.onModelEnabled,
+    { key: "avatar-model-on", hint: weT("未单独配置的模型跟随全局助手头像；同一模型在各会话中共用头像。") });
+  if (!on) return React.createElement(React.Fragment, { key: "avatar-model" }, toggle);
+  const key = typeof resolveModelKey === "function" ? resolveModelKey() : "";
+  const table = (sel.avatarModelImages && typeof sel.avatarModelImages === "object"
+    && !Array.isArray(sel.avatarModelImages)) ? sel.avatarModelImages : {};
+  const options = Array.isArray(acts.modelOptions) ? acts.modelOptions : [];
+  const added = Array.isArray(sel.avatarModelAdded) ? sel.avatarModelAdded : [];
+  const busy = Boolean(sel.avatarBusy);
+  const atCapacity = Object.keys(table).length >= AVATAR_MODEL_MAX;
+  // 行 = 当前模型 ∪ 本次添加的 ∪ 已配置过的（按这个次序去重；后两者保证配好的东西仍可改、可删）。
+  const keys = new Set([key, ...added, ...Object.keys(table)].filter(Boolean));
+  // 按模型键索引显示名，每个文件只保留第一次出现的模型，避免每行重复遍历整个目录。
+  const labels = new Map();
+  for (const o of options) {
+    if (!o || !o.key || labels.has(o.key)) continue;
+    labels.set(o.key, o.label ? o.label + " · " + o.key.split("/")[0] : o.key);
+  }
+  const labelOf = (k) => labels.get(k) || k;
+  const files = new Map();
+  for (const k of keys) {
+    const name = table[k];
+    if (name && !files.has(name)) files.set(name, { key: k, value: name, label: labelOf(k) });
+  }
+  const shared = Array.from(files.values());
+  const rows = Array.from(keys, (k) => {
+    const name = table[k];
+    const url = name ? apiUrl("/avatar-model/" + encodeURIComponent(name)) : avatarImageUrl("ai", sel);
+    const reusable = name ? shared.filter((item) => item.value !== name) : shared;
+    return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "avatar-model-" + k },
+      avatarPreviewFace("ai", sel, url),
+      ctlText(k === key ? weT("当前模型：{model}（当前）", { model: labelOf(k) })
+        : weT("模型：{model}", { model: labelOf(k) }),
+      name ? weT("已设置专属头像") : weT("跟随全局助手头像")),
+      React.createElement("button", {
+        className: "we-picker__btn", type: "button", disabled: busy,
+        onClick: () => acts.onModelPick(k),
+      }, sel.avatarBusy === k ? weT("导入中…") : (name ? weT("替换图片…") : weT("导入图片…"))),
+      name
+        ? React.createElement("button", {
+          className: "we-picker__btn", type: "button", disabled: busy,
+          onClick: () => acts.onModelClear(k),
+        }, weT("恢复跟随全局"))
+        // 还没导入头像的添加项：只能从本次列表里拿掉（当前模型那一行永远在，不给「移除」）。
+        : (k !== key && added.includes(k)) && React.createElement("button", {
+          className: "we-picker__btn", type: "button", disabled: busy,
+          onClick: () => acts.onModelRemove(k),
+        }, weT("移除")),
+      reusable.length > 0 && avatarModelMenu(weT("复用已配置头像"), weT("复用已配置头像"),
+        reusable,
+        busy, (value) => acts.onModelReuse(k, value)),
+    );
+  });
+  // 加号：目录里还没列出的模型（目录不可用时不画 —— 没有可给的选项）。
+  const candidates = options.filter((o) => o && o.key && !keys.has(o.key));
+  const addRow = options.length > 0 && React.createElement("div", {
+    className: "we-picker__ctl we-picker__ctl--wrap", key: "model-add",
+  },
+    atCapacity
+      ? React.createElement("button", { className: "we-picker__btn", type: "button", disabled: true },
+        weT("已达到模型头像上限（{max}）", { max: AVATAR_MODEL_MAX }))
+      : candidates.length
+      ? avatarModelMenu(weT("添加模型"), weT("+ 添加模型…"),
+        candidates.map((o) => ({ key: o.key, value: o.key, label: labelOf(o.key) })),
+        busy, (value) => acts.onModelAdd(value))
+      // 一个都没有时不画空下拉（项目惯例：空表整块不渲染），只留一枚禁用的说明按钮。
+      : React.createElement("button", { className: "we-picker__btn", type: "button", disabled: true },
+        weT("没有可添加的模型")));
+  return React.createElement(React.Fragment, { key: "avatar-model" },
+    toggle,
+    React.createElement("span", { className: "we-picker__hint", key: "avatar-model-what" },
+      key
+        ? weT("当前选中：{model}", { model: labelOf(key) })
+        : weT("还没识别到当前模型 —— 打开一个会话后再回来设置。")),
+    !options.length && React.createElement("span", { className: "we-picker__hint", key: "avatar-model-noopts" },
+      weT("暂时读不到模型列表：下面列出当前识别到的模型和已配置头像的模型。")),
+    rows,
+    addRow,
+  );
+}
+
+/**
+ * 扩展岛：总开关 → 两方各自的头像行 → 大小 → 圆角强度 → （按模型区分助手头像）。
  * @param {{sel:object}} ctx 见文件头契约
  */
 function renderAvatarIsland(ctx) {
@@ -284,6 +438,17 @@ function renderAvatarIsland(ctx) {
       sel.avatarAiRepeatRows, onAvatarAiRepeatRows, weT("条"), "avatar-ai-repeat",
       { tooltip: weT("每过这么多条可见的思考 / 工具调用 / 回复，就在下一条助手消息前再显示一次头像。1 = 每条都显示，越大越稀。") }),
     on && avatarOverflowRow(sel, { onAutoCompress: ctx.onAvatarAutoCompress }),
+    // 按模型区分助手头像：只在总开关开着时有意义（关着时整页只剩总开关，与别的模块同口径）。
+    on && avatarModelSection(sel, {
+      componentVisible: true,
+      modelOptions: ctx.modelOptions,
+      onModelEnabled: ctx.onAvatarModelEnabled,
+      onModelAdd: ctx.onAvatarModelAdd,
+      onModelRemove: ctx.onAvatarModelRemove,
+      onModelPick: ctx.onAvatarModelPick,
+      onModelClear: ctx.onAvatarModelClear,
+      onModelReuse: ctx.onAvatarModelReuse,
+    }),
     on && sel.avatarError
       && React.createElement("div", { className: "we-picker__hint we-avatar-error", key: "avatar-err" }, sel.avatarError),
     // 裁切弹窗：只在"已选好图、还没确认"时画。

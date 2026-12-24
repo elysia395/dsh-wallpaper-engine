@@ -13,8 +13,8 @@
  *   4b) 非工作区页面（插件 / 插件市场 / 自动化任务 / 代码评审 / 更多等）找不到主画窗时，
  *      仍保留同一块全视口玻璃底板，只把主画窗洞降级为零个洞 —— 左侧栏与 Windows 顶栏的
  *      外壳玻璃不能随主内容区一起退场；
- *   5) 经 ResizeObserver + MutationObserver + CSS transition 60fps rAF 追踪，侧栏展开/折叠/
- *      拖拽与窗口缩放时挖孔零撕裂紧跟；
+ *   5) 首次同步后，设置广播、观察器与 CSS 过渡共用一个 rAF。每帧只写入发生变化的标记和孔位，
+ *      侧栏开合、拖拽与窗口缩放时仍逐帧跟随，过渡取消也测量最终位置；
  *   6) Beta 底栏状态条模式（`data-we-beta-status-dock="on"`）下，按宿主语义锚点
  *      `[data-composer-dock]`（缺失时 `[data-composer-stat]`，再退纯几何）定位输入卡下方
  *      的统计行，把底部挖孔按它的顶沿收窄（`--we-stage-bottom-dock`），让该行落进底部
@@ -182,6 +182,8 @@ function findWeStageFrameColumnFallback(doc, frameRoot) {
   for (let i = 0; i < kids.length; i++) {
     const el = kids[i];
     if (!el || el.nodeType !== 1) continue;
+    // 侧栏有时直接挂在 frame 下，querySelector 只查后代，会漏掉子列自身。
+    if (el.getAttribute("data-slot") === "sidebar" || el.getAttribute("data-sidebar-right-panel") !== null) continue;
     if (typeof el.querySelector === "function") {
       if (el.querySelector('[data-slot="sidebar"]') || el.querySelector("[data-sidebar-right-panel]")) continue;
     }
@@ -202,9 +204,9 @@ function findWeStageFrameColumnFallback(doc, frameRoot) {
   return best;
 }
 
-function findWeStageFrameElement(doc) {
+function findWeStageFrameElement(doc, titleEl) {
   if (!doc || typeof doc.querySelector !== "function") return null;
-  const frameRoot = doc.querySelector("[data-we-titlebar-anchor]");
+  const frameRoot = titleEl === undefined ? doc.querySelector("[data-we-titlebar-anchor]") : titleEl;
   const primary = doc.querySelector(WE_STAGE_PRIMARY_ANCHOR_SELECTOR);
   const fromPrimary = findWeStageFrameFromAnchor(doc, primary, frameRoot);
   if (fromPrimary) return fromPrimary;
@@ -215,40 +217,44 @@ function findWeStageFrameElement(doc) {
   return findWeStageFrameColumnFallback(doc, frameRoot);
 }
 
+function syncWeCutoutAttr(el, name, value) {
+  if (!el || el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value);
+}
+
 function syncWeCutoutChromeAttrs(doc, active) {
-  if (!doc || typeof doc.querySelectorAll !== "function") return;
+  if (!doc || typeof doc.querySelectorAll !== "function") return {};
   const rightSeparate = isWeRightSidebarSeparate();
-  if (doc.body) {
-    if (active && rightSeparate) doc.body.setAttribute("data-we-right-separate", "1");
-    else doc.body.removeAttribute("data-we-right-separate");
-  }
+  syncWeCutoutAttr(doc.body, "data-we-right-separate", active && rightSeparate ? "1" : null);
   const leftEl = active ? doc.querySelector('div:has(> [data-slot="sidebar"])') : null;
   const titleEl = active ? doc.querySelector("[data-we-titlebar-anchor]") : null;
   const leftPlateEl = active ? doc.querySelector('[data-we-surface-plate="left-sidebar"]') : null;
   const rightPlateEl = (active && !rightSeparate)
     ? doc.querySelector('[data-we-surface-plate="right-sidebar"]')
     : null;
-  const rightEl = (active && !rightSeparate)
+  const rightEl = active
     ? doc.querySelector("[data-sidebar-right-panel][data-sidebar-right-open]")
     : null;
+  const rightChrome = rightSeparate ? null : rightEl;
   const existing = doc.querySelectorAll("[data-we-cutout-chrome]");
   for (let i = 0; i < existing.length; i++) {
     const el = existing[i];
-    if (el !== leftEl && el !== titleEl && el !== leftPlateEl && el !== rightPlateEl && el !== rightEl) {
+    if (el !== leftEl && el !== titleEl && el !== leftPlateEl && el !== rightPlateEl && el !== rightChrome) {
       el.removeAttribute("data-we-cutout-chrome");
     }
   }
-  if (leftEl) leftEl.setAttribute("data-we-cutout-chrome", "left");
-  if (titleEl) titleEl.setAttribute("data-we-cutout-chrome", "titlebar");
-  if (leftPlateEl) leftPlateEl.setAttribute("data-we-cutout-chrome", "plate");
-  if (rightPlateEl) rightPlateEl.setAttribute("data-we-cutout-chrome", "plate");
-  if (rightEl) rightEl.setAttribute("data-we-cutout-chrome", "right");
+  if (leftEl !== titleEl) syncWeCutoutAttr(leftEl, "data-we-cutout-chrome", "left");
+  syncWeCutoutAttr(titleEl, "data-we-cutout-chrome", "titlebar");
+  syncWeCutoutAttr(leftPlateEl, "data-we-cutout-chrome", "plate");
+  syncWeCutoutAttr(rightPlateEl, "data-we-cutout-chrome", "plate");
+  syncWeCutoutAttr(rightChrome, "data-we-cutout-chrome", "right");
+  return { leftEl, titleEl, rightEl, rightSeparate };
 }
 
-function syncWeStageFrameAttr(doc, active) {
-  syncWeCutoutChromeAttrs(doc, active);
+function syncWeStageFrameAttr(doc, active, chrome) {
   if (!doc || typeof doc.querySelectorAll !== "function") return null;
-  const target = active ? findWeStageFrameElement(doc) : null;
+  const target = active ? findWeStageFrameElement(doc, chrome.titleEl) : null;
   const existing = doc.querySelectorAll("[" + WE_STAGE_FRAME_ATTR + "]");
   for (let i = 0; i < existing.length; i++) {
     if (existing[i] !== target) {
@@ -266,9 +272,7 @@ function syncWeStageFrameAttr(doc, active) {
   }
   if (target) {
     if (target.getAttribute(WE_STAGE_FRAME_ATTR) !== "1") target.setAttribute(WE_STAGE_FRAME_ATTR, "1");
-    const rightOpen = Boolean(doc.querySelector("[data-sidebar-right-panel][data-sidebar-right-open]"));
-    if (rightOpen) target.setAttribute("data-we-right-open", "1");
-    else target.removeAttribute("data-we-right-open");
+    syncWeCutoutAttr(target, "data-we-right-open", chrome.rightEl ? "1" : null);
   }
   return target;
 }
@@ -290,7 +294,7 @@ function isWeRightSidebarFullscreen(doc) {
 function installWeShellCutout(doc) {
   const targetDoc = doc || (typeof document !== "undefined" ? document : null);
   if (!targetDoc || !targetDoc.documentElement || !targetDoc.body) {
-    return { syncNow: () => null, dispose: () => {} };
+    return { syncNow: () => null, scheduleSync: () => {}, dispose: () => {} };
   }
   const html = targetDoc.documentElement;
   const body = targetDoc.body;
@@ -351,7 +355,6 @@ function installWeShellCutout(doc) {
 
   let disposed = false;
   let pendingRaf = 0;
-  let transitionRaf = 0;
   let transitionDeadline = 0;
   let activeTransitions = 0;
   let lastSignature = "";
@@ -411,17 +414,12 @@ function installWeShellCutout(doc) {
     for (let i = 0; i < holes.length; i++) {
       const h = holes[i];
       const rectEl = pool[i];
-      rectEl.setAttribute("x", String(h.x));
-      rectEl.setAttribute("y", String(h.y));
-      rectEl.setAttribute("width", String(h.width));
-      rectEl.setAttribute("height", String(h.height));
-      if (withRadius) {
-        rectEl.setAttribute("rx", String(h.rx));
-        rectEl.setAttribute("ry", String(h.ry));
-      } else {
-        rectEl.removeAttribute("rx");
-        rectEl.removeAttribute("ry");
-      }
+      syncWeCutoutAttr(rectEl, "x", String(h.x));
+      syncWeCutoutAttr(rectEl, "y", String(h.y));
+      syncWeCutoutAttr(rectEl, "width", String(h.width));
+      syncWeCutoutAttr(rectEl, "height", String(h.height));
+      syncWeCutoutAttr(rectEl, "rx", withRadius ? String(h.rx) : null);
+      syncWeCutoutAttr(rectEl, "ry", withRadius ? String(h.ry) : null);
     }
   }
 
@@ -594,7 +592,8 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
 
   function syncNow() {
     if (disposed) return null;
-    const stageEl = syncWeStageFrameAttr(targetDoc, true);
+    const chrome = syncWeCutoutChromeAttrs(targetDoc, true);
+    const stageEl = syncWeStageFrameAttr(targetDoc, true, chrome);
     cachedStageEl = stageEl;
     if (stageEl) ensureObserved(stageEl);
 
@@ -620,22 +619,24 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
       syncBetaStatusDockAttrs(stageEl, dockInfo.dockEl, dockInfo.dockTrimPx > 0);
       stageRects.push({ x: b.left, y: b.top, width: b.width, height: Math.max(0, b.height - bottomDockPx) });
       if (stageEl.style && typeof stageEl.style.setProperty === "function") {
-        if (bottomDockPx > 0) stageEl.style.setProperty("--we-stage-bottom-dock", bottomDockPx + "px");
-        else stageEl.style.removeProperty("--we-stage-bottom-dock");
+        const trim = bottomDockPx > 0 ? bottomDockPx + "px" : "";
+        if (weReadInlineProp(stageEl, "--we-stage-bottom-dock") !== trim) {
+          if (trim) stageEl.style.setProperty("--we-stage-bottom-dock", trim);
+          else stageEl.style.removeProperty("--we-stage-bottom-dock");
+        }
       }
     }
 
     const rightSidebarRects = [];
-    const rightEl = targetDoc.querySelector("[data-sidebar-right-panel][data-sidebar-right-open]");
+    const { leftEl, rightEl, rightSeparate } = chrome;
     if (rightEl) {
       ensureObserved(rightEl);
-      if (typeof rightEl.getBoundingClientRect === "function") {
+      if (rightSeparate && typeof rightEl.getBoundingClientRect === "function") {
         const rb = rightEl.getBoundingClientRect();
         rightSidebarRects.push({ x: rb.left, y: rb.top, width: rb.width, height: rb.height });
       }
     }
 
-    const leftEl = targetDoc.querySelector('div:has(> [data-slot="sidebar"])');
     if (leftEl) ensureObserved(leftEl);
     // 每次同步都收口一次：几何没变（下面会早退）也要把断开的旧节点摘掉。
     pruneObserved();
@@ -656,31 +657,30 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
       stageRadiusPx: radiusPx,
       insetPx: WE_SHELL_CUTOUT_INSET_PX,
       rightSidebarFullscreen: isWeRightSidebarFullscreen(targetDoc),
-      rightSidebarSeparate: isWeRightSidebarSeparate(),
+      rightSidebarSeparate: rightSeparate,
       rightSidebarRects,
     });
 
+    // 页面切换可能只重置外壳标记。签名仅用于复用 SVG 几何，不能跳过底板恢复。
+    syncWeCutoutAttr(backdropEl, WE_CUTOUT_ACTIVE_ATTR, geom.active ? "1" : "0");
+    syncWeCutoutAttr(body, WE_SHELL_CUTOUT_ROOT_ATTR, geom.active ? "1" : null);
     if (geom.signature === lastSignature) return geom;
     lastSignature = geom.signature;
 
     if (!geom.active) {
-      backdropEl.setAttribute(WE_CUTOUT_ACTIVE_ATTR, "0");
-      body.removeAttribute(WE_SHELL_CUTOUT_ROOT_ATTR);
       body.removeAttribute("data-we-right-separate");
       return geom;
     }
 
     const wStr = String(geom.viewportWidth);
     const hStr = String(geom.viewportHeight);
-    maskEl.setAttribute("width", wStr);
-    maskEl.setAttribute("height", hStr);
-    baseRectEl.setAttribute("width", wStr);
-    baseRectEl.setAttribute("height", hStr);
+    syncWeCutoutAttr(maskEl, "width", wStr);
+    syncWeCutoutAttr(maskEl, "height", hStr);
+    syncWeCutoutAttr(baseRectEl, "width", wStr);
+    syncWeCutoutAttr(baseRectEl, "height", hStr);
     applyHolePool(stageHolePool, geom.stageHoles, true);
     applyHolePool(rightHolePool, geom.rightSidebarHoles, false);
 
-    backdropEl.setAttribute(WE_CUTOUT_ACTIVE_ATTR, "1");
-    body.setAttribute(WE_SHELL_CUTOUT_ROOT_ATTR, "1");
     return geom;
   }
 
@@ -689,27 +689,9 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
     pendingRaf = scheduleFrame(() => {
       pendingRaf = 0;
       syncNow();
+      if (activeTransitions > 0 && Date.now() < transitionDeadline) scheduleSync();
+      else activeTransitions = 0;
     });
-  }
-
-  function stopTransitionLoop() {
-    if (transitionRaf) {
-      cancelFrame(transitionRaf);
-      transitionRaf = 0;
-    }
-    transitionDeadline = 0;
-  }
-
-  function tickTransitionLoop() {
-    transitionRaf = 0;
-    if (disposed) return;
-    syncNow();
-    if (activeTransitions > 0 && Date.now() < transitionDeadline) {
-      transitionRaf = scheduleFrame(tickTransitionLoop);
-    } else {
-      activeTransitions = 0;
-      transitionDeadline = 0;
-    }
   }
 
   function isShellLevelTransitionTarget(target) {
@@ -753,14 +735,13 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
     if (disposed || !isLayoutTransition(ev)) return;
     activeTransitions += 1;
     transitionDeadline = Date.now() + WE_SHELL_CUTOUT_MAX_TRACK_MS;
-    if (!transitionRaf) transitionRaf = scheduleFrame(tickTransitionLoop);
+    scheduleSync();
   };
 
   const onTransitionEnd = (ev) => {
     if (disposed || !isLayoutTransition(ev)) return;
     activeTransitions = Math.max(0, activeTransitions - 1);
     scheduleSync();
-    if (activeTransitions === 0) stopTransitionLoop();
   };
 
   const onWindowResize = () => scheduleSync();
@@ -811,12 +792,12 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
 
   return {
     syncNow,
+    scheduleSync,
     dispose() {
       if (disposed) return;
       disposed = true;
       cancelFrame(pendingRaf);
       pendingRaf = 0;
-      stopTransitionLoop();
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch { /* ignore */ } resizeObserver = null; }
       if (observedTargets) observedTargets.clear();
       if (bodyObserver) { try { bodyObserver.disconnect(); } catch { /* ignore */ } bodyObserver = null; }
@@ -828,6 +809,7 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
       }
       try { backdropEl.remove(); } catch { /* ignore */ }
       try { svgEl.remove(); } catch { /* ignore */ }
+      syncWeCutoutChromeAttrs(targetDoc, false);
       syncWeStageFrameAttr(targetDoc, false);
       body.removeAttribute(WE_SHELL_CUTOUT_ROOT_ATTR);
       body.removeAttribute("data-we-right-separate");
@@ -846,7 +828,7 @@ function syncWeShellCutoutRuntime(enabled) {
   if (!weShellCutoutHandle) {
     weShellCutoutHandle = installWeShellCutout(document);
   } else {
-    weShellCutoutHandle.syncNow();
+    weShellCutoutHandle.scheduleSync();
   }
 }
 

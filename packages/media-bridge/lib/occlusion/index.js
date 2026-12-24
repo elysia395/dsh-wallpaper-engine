@@ -13,7 +13,7 @@
  *   · `rects` 已**相对自窗客户区原点**、单位是自窗像素（客户端按 innerWidth/own.w
  *     缩放到画布 CSS 像素）；`epoch` 标识坐标系来源，变 epoch ⇒ 渲染器全量重置；
  *   · 降级（无 X11 会话 / 适配器死亡 / EWMH 缺失）：`backend:'none'`、`own:null`、
- *     `rects:null` —— 客户端据此 postMessage `clearOcclusion`，渲染器回全速 run；
+ *     `rects:null` —— 桌面来源不可用，客户端仍可采用页面内遮挡，两者都没有才清除；
  *   · `gen` 只在 own/rects **内容**变化时递增（消费者拿它判「是不是旧一帧」）；
  *     `ts` 每次**成功或降级重算**都刷新 —— 渲染器对 >3s 陈旧快照自动清遮挡，所以
  *     hub 的 1Hz 心跳是**硬性要求**，绝不允许「只在事件时才算」。

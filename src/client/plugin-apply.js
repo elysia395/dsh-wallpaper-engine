@@ -13,6 +13,9 @@
  *      同一份实现 —— verify-layer-ownership 的 P3 取文口径跟着改到客户端正文族。
  */
 function apply(ctx) {
+  // DSH NEXT 通过官方远程会话 API 暴露完整的已配置模型目录。读取器是可选的，
+  // 旧版宿主仍使用清单路由里的供应商服务，且不会阻塞启动。
+  configureModelCatalogReader(ctx);
   // 0. i18n：把插件文案接上宿主的 locale 服务（`ctx.get("locale")`，可选服务 + 短轮询 ——
   //    缺服务时静默停在默认语言，见 src/i18n/i18n.js）。放在最前面：界面首次渲染就要按当前
   //    语言取词；服务通常已在（dsh-web-app 的 base bundle 自带），轮询只是兜底。
@@ -338,6 +341,7 @@ function apply(ctx) {
       }
       return () => {
         disposed = true;
+        clearModelCatalogReader();
         unsub();
         unsubEffects();
         weSetLayerAttacher(null);

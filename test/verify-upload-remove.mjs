@@ -356,6 +356,39 @@ const tmpLeftovers = (uploads) => readdirSync(uploads).filter((n) => n.endsWith(
     listed.find((x) => x.id === 'up-dir-103').bytes === 64);
 }
 
+// 单文件也按项目扫描的批量上限探测。用在途数验证并发，避免依赖机器速度。
+{
+  const { uploads } = freshUploadDir();
+  const ids = Array.from({ length: 11 }, (_, i) => 'up-' + i);
+  for (const id of ids) writeFileSync(join(uploads, id + '.png'), '图片');
+  writeFileSync(join(uploads, '.meta.json'), '{}');
+  let active = 0;
+  let peak = 0;
+  const visited = [];
+  const failure = new Error('模拟上传文件暂时不可读');
+  const deps = {
+    defaultUploadDir: uploads, pathExistsP: async (p) => existsSync(p), SCAN_CHUNK: 3,
+    statP: async (p) => {
+      visited.push(p);
+      peak = Math.max(peak, ++active);
+      try {
+        const st = await fspStat(p);
+        if (p === join(uploads, 'up-4.png')) throw failure;
+        return st;
+      } finally { active--; }
+    },
+  };
+  const rows = await createUploadDirKit(deps).enumerateUploadsP(uploads);
+  check('分批探测单文件，跳过点文件且在途上限受 SCAN_CHUNK 约束',
+    peak === 3 && visited.length === ids.length && active === 0, '峰值=' + peak);
+  check('单个探测失败保留其余结果，顺序按 id 排列，预览与图片同源',
+    rows.map((r) => r.id).join() === ids.filter((id) => id !== 'up-4').sort().join()
+    && rows.every((r) => r.previewAbs === r.fileAbs && r.bytes > 0));
+  const strict = createUploadDirKit({ ...deps, onIoError(e) { throw e; } });
+  const error = await strict.enumerateUploadsP(uploads).then(() => null, (e) => e);
+  check('严格清扫遇到同一故障必须保留原始错误，不能拿残缺结果清扫', error === failure);
+}
+
 // ── ⑦ 上传工程主文件 stat 瞬态失败：ENOENT/ENOTDIR 照旧丢弃，其余保留但 bytes/mtimeMs 未知 ──
 {
   const { uploads } = freshUploadDir();

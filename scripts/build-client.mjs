@@ -535,7 +535,21 @@ const INLINE_MODULES = [
       'const apiJson = ', 'const apiHead = '],
   },
   {
-    // Linux 壳窗遮挡轮询器（docs/CODE-STRUCTURE.md §9.5.3（客户端轮询））：宿主 /occlusion 快照
+    // 当前模型键的解析处（按模型的助手头像用）：DOM 的 data-provider-id / data-model-id 两段，
+    // DOM 缺席（设置面板打开时主区被切走）回落最近一次观测值。
+    // 头像层只在运行时调用这些函数，内联时不读取 DOM，也不安装观察器。
+    file: 'src/core/model-key.js',
+    why: '「当前模型键」的唯一解析处：DOM 两段属性优先、缺席回落最近观测值；订阅合并到一帧一次，卸载即断观察者',
+    markers: ['const MODEL_KEY_SELECTOR = ', 'function readModelKeyFromDom(', 'function resolveModelKey(',
+      'function subscribeModelKey(', 'function disposeModelKey(', 'function modelAvatarFileFor('],
+  },
+  {
+    file: 'lib/occlusion/rects.js',
+    why: '与宿主共用矩形裁剪，按桌面窗口和不透明面板的并集计算实际遮挡面积',
+    markers: ['function clipRect(', 'function rectsUnionArea('],
+  },
+  {
+    // 场景遮挡轮询器（docs/CODE-STRUCTURE.md §9.5.3（客户端轮询））：宿主 /occlusion 快照
     // → innerWidth/own.w 缩放到画布 CSS 像素 → postMessage 给 scene-live 遮挡桥。
     // 顶层只声明函数与 var 状态、apiJson 在调用期解引用（无 TDZ 交互），跟随
     // api-client 之后内联。

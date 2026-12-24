@@ -130,6 +130,8 @@ const AVATAR_MEDIA_CLASS = 'we-avatar-media';
 /** 这一行有没有可见文本；没有时表情包要跟头像同一行，不能落到空正文下面一行。 */
 const AVATAR_NO_TEXT_ATTR = 'data-we-avatar-no-text';
 const AVATAR_NODE_ATTR = 'data-we-avatar-node';
+/** 助手消息首次装饰时的模型快照；空值表示当时没有识别到模型，之后不再追随当前模型。 */
+const AVATAR_MODEL_ATTR = 'data-we-avatar-model';
 /**
  * 「连续同侧消息的后续行」标记：加在**头像节点**上。
  * CSS 里只做 `visibility: hidden` —— 节点始终留在 DOM 里（摘节点会踩 的锚点塌陷）。
@@ -182,6 +184,7 @@ const AVATAR_GLYPH_VIEW_BOX = '0 0 16 16';
 
 /** 消息行的观察者与开关（模块级单例：这一层只有一份）。 */
 let avatarObserver = null;
+let avatarUnsubscribeModel = null;
 let avatarActive = false;
 /** 分组重算的 rAF 句柄（0 = 没有挂起的一次；见 avatarScheduleGrouping）。 */
 let avatarGroupRaf = 0;
@@ -200,6 +203,27 @@ function avatarImageUrl(side, selLike) {
   const name = key && sel ? String(sel[key] || '') : '';
   if (!name) return '';
   return apiUrl('/avatar/' + side + '?v=' + encodeURIComponent(name));
+}
+
+/**
+ * 助手那一侧**按模型**的头像 URL：有该模型的覆盖就返回 `/avatar-model/<文件名>`，否则空串。
+ *
+ * 为什么用户侧不参与：模型换的是"对面是谁"，不是"我是谁"（用户口径：用户侧不变）。
+ * 为什么返回空串而不是直接回落全局：调用方（`avatarFillNode`）本来就有"拿不到就画内置默认 /
+ * 全局那张"的完整兜底链，这里只回答"模型这一层有没有话说"，不复制下游的降级逻辑。
+ *
+ * 解析链：当前模型键（`resolveModelKey`）→ 该键在 `avatarModelImages` 里的文件名 →
+ * 宿主 `/avatar-model/<name>`。开关关着时 `modelAvatarFileFor` 恒返回空串 ⇒ 与改动前逐字节一致。
+ */
+function avatarModelImageUrl(selLike, keyLike) {
+  const sel = selLike || selection;
+  const key = keyLike === undefined
+    ? (typeof resolveModelKey === 'function' ? resolveModelKey() : '')
+    : keyLike;
+  if (!key) return '';
+  const name = typeof modelAvatarFileFor === 'function' ? modelAvatarFileFor(sel, key) : '';
+  if (!name) return '';
+  return apiUrl('/avatar-model/' + encodeURIComponent(name));
 }
 
 /** 字符串版默认头像（DOM 的 innerHTML 用）。 */
@@ -237,8 +261,10 @@ function renderAvatarGlyph(side, size) {
  * 加一行名字。只在"该显示什么"真的变了才动 DOM —— 滑块每格都会走到这里
  * （size/round 只改 body 变量，与节点内容无关），所以这些早退是热路径的一部分。
  */
-function avatarFillNode(node, side) {
-  const url = avatarImageUrl(side);
+function avatarFillNode(node, side, modelKeyLike) {
+  // 助手侧先问"这个模型有没有自己的脸"，没有才用全局那张（用户侧不参与，见 avatarModelImageUrl）。
+  const modelUrl = side === 'ai' ? avatarModelImageUrl(selection, modelKeyLike) : '';
+  const url = modelUrl || avatarImageUrl(side);
   // 这一方这张图**试过且失败**（宿主行关了 / 导入的文件被删）⇒ 本轮按"没设置过"画内置头像；
   // URL 不变就不再重试，URL 变了（换了一张图）自然重试。
   const failed = url && node.getAttribute(AVATAR_IMG_FAILED) === url;
@@ -253,7 +279,7 @@ function avatarFillNode(node, side) {
           // 新图加载失败后会反复停在破图上。
           img.onerror = () => {
             try { node.setAttribute(AVATAR_IMG_FAILED, url); } catch { /* ignore */ }
-            avatarFillNode(node, side);
+            avatarFillNode(node, side, modelKeyLike);
           };
           try { img.setAttribute('src', url); } catch { /* ignore */ }
         }
@@ -277,7 +303,7 @@ function avatarFillNode(node, side) {
     // 于是后续设置变化（大小 / 圆角 / 换图）照常生效，不需要第二个状态机。
     img.onerror = () => {
       try { node.setAttribute(AVATAR_IMG_FAILED, url); } catch { /* ignore */ }
-      avatarFillNode(node, side);
+      avatarFillNode(node, side, modelKeyLike);
     };
     img.setAttribute('src', url);
     node.appendChild(img);
@@ -458,14 +484,36 @@ function avatarUnwrapMedia(media) {
   try { media.remove(); } catch { /* ignore */ }
 }
 
-function avatarDecorateRow(row) {
+function avatarDecorateRow(row, batch) {
   if (!row || typeof row.getAttribute !== 'function') return false;
   const side = AVATAR_FLOW_SIDES[row.getAttribute('data-chat-flow-kind')];
   if (!side) return false;
   const marked = row.getAttribute(AVATAR_ROW_ATTR);
   const existing = avatarNodeOf(row);
+  // 助手行首次识别到模型时固定当时的模型键。后续模型切换只影响新插入的消息，
+  // 已有消息再次 sweep 时继续使用这份快照。空串表示“当时还不知道”—— 不写入快照，
+  // 这样宿主模型目录加载完成 / 模型标签出现后，同一行还能被模型订阅触发的 sweep 补认。
+  let modelKey = '';
+  if (side === 'ai') {
+    const recordedModelKey = row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)
+      ? (row.getAttribute(AVATAR_MODEL_ATTR) || '') : '';
+    if (recordedModelKey) {
+      modelKey = recordedModelKey;
+    } else {
+      // 一次同步扫行或一批 DOM 变更共享同一输入区。只在首次遇到尚未固定模型的新助手行
+      // （或此前只记到空串的行）时读，不让长会话按每条消息重查整份文档。
+      if (batch.modelKey === undefined) {
+        batch.modelKey = typeof resolveModelKey === 'function' ? (resolveModelKey() || '') : '';
+      }
+      modelKey = batch.modelKey;
+      // 空键不落成“已确定”：DSH 的模型目录异步加载/失败时当前标签可能暂时没有身份属性。
+      if (modelKey) {
+        try { row.setAttribute(AVATAR_MODEL_ATTR, modelKey); } catch { /* ignore */ }
+      }
+    }
+  }
   if (existing && marked === side) {
-    avatarFillNode(existing, side);
+    avatarFillNode(existing, side, modelKey);
     return avatarSyncMedia(row);
   }
   // 旧节点先摘掉：同一行换了另一方（kind 变了），或标记已丢但节点还在。
@@ -473,6 +521,9 @@ function avatarDecorateRow(row) {
     try { existing.remove(); } catch { /* ignore */ }
   }
   if (marked) row.removeAttribute(AVATAR_ROW_ATTR);
+  if (side !== 'ai' && row.hasAttribute && row.hasAttribute(AVATAR_MODEL_ATTR)) {
+    try { row.removeAttribute(AVATAR_MODEL_ATTR); } catch { /* ignore */ }
+  }
   // 旧行可能带着上一轮的“续行塌列”标记；重建时先清掉，等分组重算再按新状态写。
   if (row.hasAttribute && row.hasAttribute(AVATAR_CONT_ROW_ATTR)) {
     try { row.removeAttribute(AVATAR_CONT_ROW_ATTR); } catch { /* ignore */ }
@@ -481,7 +532,7 @@ function avatarDecorateRow(row) {
   node.className = AVATAR_NODE_CLASS + ' ' + AVATAR_NODE_CLASS + '--' + side;
   node.setAttribute(AVATAR_NODE_ATTR, side);
   node.setAttribute('aria-hidden', 'true');
-  avatarFillNode(node, side);
+  avatarFillNode(node, side, modelKey);
   // 插到行的**最前面**只是习惯位次：左右由 styles.js 的 grid 列决定（助手第 1 列、
   // 用户第 2 列），插入位置不再承担左右语义。第三方插件把图提到行首也不会把头像挤到另一侧。
   row.setAttribute(AVATAR_ROW_ATTR, side);
@@ -495,7 +546,8 @@ function avatarSweep() {
   if (typeof document.querySelectorAll !== 'function') return;
   let rows;
   try { rows = document.querySelectorAll(AVATAR_ROW_SELECTOR); } catch { return; }
-  for (const row of rows) avatarDecorateRow(row);
+  const batch = {};
+  for (const row of rows) avatarDecorateRow(row, batch);
   // 扫完立刻重算分组：`sweep` 本来就是一次全文档扫，分组复用同一次遍历的开销类别。
   avatarApplyGrouping();
 }
@@ -595,8 +647,11 @@ function avatarApplyGrouping() {
     // 助手续行：把行退化成单列（头像仍留在 DOM 里、只是不可见），正文不再被空列顶到右边。
     // 只点头侧的续行；用户侧连续消息保持原 grid，气泡靠右不受影响。
     try {
-      if (cont && side === 'ai') row.setAttribute(AVATAR_CONT_ROW_ATTR, '');
-      else if (row.hasAttribute(AVATAR_CONT_ROW_ATTR)) row.removeAttribute(AVATAR_CONT_ROW_ATTR);
+      const collapse = cont && side === 'ai';
+      if (row.hasAttribute(AVATAR_CONT_ROW_ATTR) !== collapse) {
+        if (collapse) row.setAttribute(AVATAR_CONT_ROW_ATTR, '');
+        else row.removeAttribute(AVATAR_CONT_ROW_ATTR);
+      }
     } catch { /* ignore */ }
   }
 }
@@ -616,24 +671,34 @@ function avatarScheduleGrouping() {
 
 /**
  * 观察者的回调。两类，按代价从低到高：
- *   ① **属性变化**（只订 `hidden` / 折叠标记 / 行种类 / 回合号）：宿主展开或收起过程窗口时
- *      "哪条助手行可见"会变 ⇒ 只需要重算分组（不重建任何节点）；
+ *   ① **属性变化**：折叠、行种类、回合号影响分组。样式和表情变化只影响行内排版，
+ *      每批每行至多同步一次，避免滚动淡出、侧栏动画和头像自身的类变化反复扫描长会话；
  *   ② 新增元素：新增的**消息行** ⇒ 补头像；其余新增元素如果已经在装饰过的行里就直接放行 ——
  *      流式输出期间消息内部每帧都在插节点，这一级早退把开销钉在"每个新增元素一次 `closest`"上，
  *      绝不逐个 `querySelectorAll` 扫子树（那是 O(帧 × 子树) 的写法）。
  */
 function avatarOnMutations(records) {
   if (!avatarActive) return;
+  const batch = {};
   let decorated = false;
   let regroup = false;
+  let mediaRows;
   for (const r of records) {
     if (r.type === 'attributes') {
-      regroup = true;
+      const t = r.target;
+      const name = r.attributeName;
+      // 与 avatarRowHidden 和 avatarApplyGrouping 读取的宿主属性保持一致。
+      if (name === AVATAR_FOLD_ATTR || name === AVATAR_TURN_ATTR || name === 'data-chat-flow-kind'
+        || (name === 'hidden' && (t.hasAttribute('data-chat-flow-kind') || t.hasAttribute('data-step-process-body')))) {
+        regroup = true;
+      }
       // dsh-meme 用 style/class 把纯表情消息的文本层藏起来；藏完"有没有文本"就变了，
       // 得重新决定表情排第一行还是第二行（不订这条，隐藏发生在收图之后时会漏）。
-      const t = r.target;
       const row = t && t.closest && t.closest('[' + AVATAR_ROW_ATTR + ']');
-      if (row && avatarSyncMedia(row)) decorated = true;
+      if (row) {
+        if (!mediaRows) mediaRows = new Set();
+        mediaRows.add(row);
+      }
       continue;
     }
     // 流式输出/停写：正文文本节点在变，而"有没有文本"决定表情包排第一行还是第二行。
@@ -669,7 +734,7 @@ function avatarOnMutations(records) {
       if (n.nodeType !== 1) continue;
       try {
         if (n.matches && n.matches(AVATAR_ROW_SELECTOR)) {
-          if (avatarDecorateRow(n)) decorated = true;
+          if (avatarDecorateRow(n, batch)) decorated = true;
           continue;
         }
         const hostRow = n.closest && n.closest('[' + AVATAR_ROW_ATTR + ']');
@@ -684,9 +749,10 @@ function avatarOnMutations(records) {
       } catch { continue; }
       let inner;
       try { inner = n.querySelectorAll ? n.querySelectorAll(AVATAR_ROW_SELECTOR) : []; } catch { inner = []; }
-      for (const row of inner) { if (avatarDecorateRow(row)) decorated = true; }
+      for (const row of inner) { if (avatarDecorateRow(row, batch)) decorated = true; }
     }
   }
+  if (mediaRows) for (const row of mediaRows) avatarSyncMedia(row);
   // 补了新行 ⇒ 分组可能变了（新行算不算"续行"取决于它前面那条）；属性变化（折叠 / 展开）
   // 会让"当前可见的第一条助手行"换人 ⇒ 同样重算。两者都合并到一帧一次。
   if (decorated || regroup) avatarScheduleGrouping();
@@ -694,6 +760,10 @@ function avatarOnMutations(records) {
 
 function avatarStop() {
   avatarActive = false;
+  if (avatarUnsubscribeModel) {
+    avatarUnsubscribeModel();
+    avatarUnsubscribeModel = null;
+  }
   if (avatarObserver) {
     try { avatarObserver.disconnect(); } catch { /* ignore */ }
     avatarObserver = null;
@@ -725,6 +795,7 @@ function avatarStop() {
     try { row.removeAttribute(AVATAR_ROW_ATTR); } catch { /* ignore */ }
     try { row.removeAttribute(AVATAR_NO_TEXT_ATTR); } catch { /* ignore */ }
     try { row.removeAttribute(AVATAR_CONT_ROW_ATTR); } catch { /* ignore */ }
+    try { row.removeAttribute(AVATAR_MODEL_ATTR); } catch { /* ignore */ }
   }
 }
 
@@ -760,14 +831,22 @@ function syncAvatarLayer() {
       avatarObserver = new MutationObserver(avatarOnMutations);
       avatarObserver.observe(body, {
         childList: true, subtree: true, characterData: true,
-        // 折叠 / 展开过程窗口会改这些属性，而"哪条助手行可见"决定这一轮的脸贴在哪条上
-        // ⇒ 只订这四枚，别的属性变化（包括本层自己加的 class）一概不惊动。
+        // 前四项用于分组，样式与表情标记只用于局部媒体同步。
         attributes: true,
         attributeFilter: ['hidden', AVATAR_FOLD_ATTR, AVATAR_TURN_ATTR, 'data-chat-flow-kind', 'style', 'class', 'data-meme-hidden'],
       });
     } catch { avatarObserver = null; }
   }
   avatarActive = true;
+  // 仅按模型取头像时跟踪输入区。已固定的行继续使用原模型，新行由同一套装饰逻辑接管。
+  if (selection.avatarModelEnabled === true) {
+    if (!avatarUnsubscribeModel && typeof subscribeModelKey === 'function') {
+      avatarUnsubscribeModel = subscribeModelKey(avatarSweep);
+    }
+  } else if (avatarUnsubscribeModel) {
+    avatarUnsubscribeModel();
+    avatarUnsubscribeModel = null;
+  }
   avatarSweep();
 }
 

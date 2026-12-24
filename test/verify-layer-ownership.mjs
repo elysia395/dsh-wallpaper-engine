@@ -449,6 +449,8 @@ function teardownViolations(cleanupBody) {
     cancelLiveFrameBackfill() {}, stopLiveWatch() {}, cancelLiveMount() {},
     abortTranscodeUpgrade() {}, cancelPendingPersist() {}, cancelPendingFontSet() {},
     cancelUserPropsCommit() {}, onLeaveWorkshopView() {},
+    // #410：模型目录读取器的会话级缓存清理（cleanup 会在卸载时调用）。
+    clearModelCatalogReader() {},
     // #288：暂停持续期防抖的状态面（cleanup 会成对撤定时器 / 摘标志）。
     applyHiddenHold() {}, hiddenDebounce: 0, hiddenHoldBound: false,
     abortMediaInfoProbe() {}, sceneVideoResyncTimer: null, weStopDraw() {},

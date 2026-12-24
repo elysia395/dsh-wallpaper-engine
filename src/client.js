@@ -43,6 +43,130 @@ const SETTINGS_URL = "/wallpaper-engine/settings";
 // 「壁纸属性」面板：host 把项目目录的 project.json 解析成 UI 描述后从这里取。
 const PROPS_URL = "/wallpaper-engine/props";
 const INVENTORY_URL = "/wallpaper-engine/inventory";
+
+// 宿主模型选择器提供当前宿主版本的完整模型目录。DSH 0.4 的正规入口是
+// `ctx.remote.models.catalog()`；旧版宿主只有 `ctx.remote.session.modelCatalog()`，
+// 保留为兼容回退。头像设置页本身不持有 ctx，因此 apply(ctx) 在挂载时把能力探测后的
+// 读取器接到这里。读取器只缓存成功结果；失败不落盘、不永久缓存，避免宿主启动早期
+// 短暂未就绪导致设置页永远没有模型。
+let modelCatalogReader = null;
+let modelCatalogCache = null;
+let modelCatalogInFlight = null;
+let modelCatalogReaderGeneration = 0;
+
+function configureModelCatalogReader(ctx) {
+  modelCatalogReaderGeneration += 1;
+  modelCatalogCache = null;
+  modelCatalogInFlight = null;
+  modelCatalogReader = null;
+  try {
+    const remote = ctx && ctx.remote;
+    const models = remote && remote.models;
+    const session = remote && remote.session;
+    let readCatalog = null;
+    if (models && typeof models.catalog === "function") readCatalog = () => models.catalog();
+    else if (session && typeof session.modelCatalog === "function") readCatalog = () => session.modelCatalog();
+    if (!readCatalog) return;
+    const generation = modelCatalogReaderGeneration;
+    modelCatalogReader = () => readCatalog().then((response) => {
+      if (!response || response.ok !== true || !response.value) {
+        const error = response && response.error;
+        throw new Error(error && (error.message || error.code) || "model catalog unavailable");
+      }
+      return response.value;
+    }).then((catalog) => {
+      if (generation !== modelCatalogReaderGeneration) throw new Error("model catalog generation changed");
+      return catalog;
+    });
+  } catch { modelCatalogReader = null; }
+}
+
+function clearModelCatalogReader() {
+  modelCatalogReaderGeneration += 1;
+  modelCatalogReader = null;
+  modelCatalogCache = null;
+  modelCatalogInFlight = null;
+}
+
+function flattenModelCatalog(catalog) {
+  const groups = catalog && Array.isArray(catalog.groups) ? catalog.groups : [];
+  const out = [];
+  const seen = new Set();
+  for (const group of groups) {
+    const provider = group && (group.id || group.provider);
+    if (typeof provider !== "string" || !provider) continue;
+    const models = group && Array.isArray(group.models) ? group.models : [];
+    for (const model of models) {
+      const id = model && (model.id || model.model);
+      if (typeof id !== "string" || !id) continue;
+      const key = provider + "/" + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const name = model && (model.name || model.label || model.title);
+      out.push({ provider, id, name: typeof name === "string" && name ? name : id });
+    }
+  }
+  return out;
+}
+
+async function readClientModelCatalog() {
+  if (Array.isArray(modelCatalogCache)) return modelCatalogCache;
+  if (modelCatalogInFlight) return modelCatalogInFlight;
+  const reader = modelCatalogReader;
+  if (typeof reader !== "function") return [];
+  const operation = Promise.resolve().then(() => reader()).then(flattenModelCatalog).then((rows) => {
+    // 成功结果可在本次宿主会话中复用；失败时由下面的 finally 清掉在途标记，
+    // 后续刷新仍可再次尝试。
+    if (rows.length && modelCatalogInFlight === operation) modelCatalogCache = rows;
+    return rows;
+  }).catch(() => []).finally(() => {
+    if (modelCatalogInFlight === operation) modelCatalogInFlight = null;
+  });
+  modelCatalogInFlight = operation;
+  return operation;
+}
+
+function mergeModelCatalogRows(...lists) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      const provider = row && row.provider;
+      const id = row && row.id;
+      if (typeof provider !== "string" || !provider || typeof id !== "string" || !id) continue;
+      const key = provider + "/" + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ provider, id, name: typeof row.name === "string" && row.name ? row.name : id });
+    }
+  }
+  return out;
+}
+
+// 只有正在设置模型头像的面板需要目录。两路结果谁先到就先显示谁，
+// 随后按供应商和模型去重。面板关闭后取消 HTTP 请求，忽略迟到的远程结果。
+function watchAvatarModelOptions(publish) {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let data = {};
+  let officialModels = [];
+  const update = () => {
+    if (signal.aborted) return;
+    publish(mergeModelCatalogRows(data.models, officialModels).map((m) => ({
+      key: m.provider + "/" + m.id, label: m.name,
+    })));
+  };
+  apiJson(INVENTORY_URL + "?only=models", { signal }).then((result) => {
+    if (result.ok && result.data) data = result.data;
+    update();
+  }).catch(() => { /* 仍可使用官方目录。 */ });
+  readClientModelCatalog().then((models) => {
+    officialModels = models;
+    update();
+  }).catch(() => { /* 仍可使用宿主目录。 */ });
+  return () => controller.abort();
+}
 // ── 组件行状态面（ADR-0013 D3②/D3③）────────────────────────────────────────
 // 「关掉一个组件行 ⇒ 该组件的浏览器可见面整块不渲染」的**唯一判据**。状态面就是宿主行状态
 // （`/inventory` 的 `components` 字段，产出点见 packages/media-bridge/lib/routes/inventory.js）：浏览器半边**只读**，
@@ -495,6 +619,9 @@ const selection = {
   // 设置白名单没有它们（serialize 时被 schema 过滤掉）。
   avatarBusy: "",
   avatarError: "",
+  // 「按模型区分助手头像」里用加号添加、还没导入头像的模型键（瞬态）：只活在本次页面会话，
+  // 不进设置白名单；导入成功后由 `avatarModelImages` 那一项永久接管。
+  avatarModelAdded: [],
   avatarCompressing: false,
   // 自定义吉祥物立绘的导入态（transient）：在途标志与最后一条错误（同上面两枚口径）。
   mascotBusy: false,
@@ -1285,12 +1412,13 @@ function softRenderAutoPausedFor(selLike) {
 /**
  * 当前被哪个「自动暂停」触发源挡住（可读文案；空串 = 没有自动暂停）。
  * 只有总开关开启时才检查各子开关：总开关关闭 ⇒ 全部返回空串。
- * 顺序：Linux 遮挡渲染页 pause 档（客户端镜像）→ occlusionReason() → 软渲染暂停。
+ * 顺序：场景遮挡的 pause 档（客户端镜像）→ occlusionReason() → 软渲染暂停。
  */
 function autoPauseReason() {
   if (!autoPauseEnabled()) return "";
-  if (selection.pauseOnCovered !== false && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
-    return weT("窗口被完全遮挡(pauseOnOcclusion)");
+  if ((selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+    && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
+    return weT("场景几乎完全被遮挡");
   }
   const occ = occlusionReason();
   if (occ) return occ;
@@ -1342,7 +1470,7 @@ const INVENTORY_POLL_MS = 30 * 1000;
 // {fps:0, running:false}（渲染器实现：paused → running:false）。
 function livePauseReason() {
   if (selection.playing) {
-    // 遮挡暂停（X11 矩形遮挡 ⇒ 渲染器 pause 档）也是"故意不出帧"：必须让看护
+    // 遮挡暂停（页面面板或桌面窗口触发渲染器 pause 档）也是“故意不出帧”：必须让看护
     //（首帧预算 / stall 计数 / 载荷延迟）与 UI 归因都看见它，否则全遮挡下轮播
     // 换页会把故意暂停误判成传输停滞并自动回退（实测事故）。
     return autoPauseReason();
@@ -1374,7 +1502,8 @@ function isEffectivelyPlaying() {
   // 改由 live-layer/watch.js 的 liveWatchdogHeld() 与 videoStallEligible 显式承担
   //（隐藏不能把壁纸误记成故障/首帧超时）。
   return selection.playing && !occlusionActive()
-    && !(autoPauseEnabled() && selection.pauseOnCovered !== false && occlusionRendererPaused());
+    && !(autoPauseEnabled() && (selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+      && occlusionRendererPaused());
 }
 
 // ── 真实播放态回写────────────────────────────────────────────────────

@@ -544,6 +544,10 @@ function weComponentVisibleOf(components, name) {
               typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered !== false, ctx.onPauseOnCovered, {
                 key: "fx-pause-covered",
               }),
+              typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
+                key: "fx-page-occlusion",
+                tooltip: weT("默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。"),
+              }),
               // 软渲染兜底也是明确的「暂停」功能：从「实时渲染」卡挪来，与其它暂停条件同折。
               // 仅当前壁纸具备 live 源时显示（与它原在 effects.js 的显隐条件一致）。
               sel.sceneLive !== false && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, ctx.onSceneSoftRenderPause, {

@@ -532,6 +532,36 @@ console.log('\n2. 直接 import 的源模块 vs 产物里那段内联副本（�
 const MODEL_PATH = new URL('../src/picker/picker-model.js', import.meta.url);
 {
   const srcMod = await import(MODEL_PATH.href);
+  // 以实际读过的成员数约束复杂度，避免 CI 用时与机器速度影响判据。
+  const measuredIds = (ids) => {
+    let reads = 0;
+    const values = new Proxy(ids, { get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    } });
+    return { values, linear: () => reads <= ids.length * 2 };
+  };
+  const hidden = measuredIds([...EXTRA_IDS.slice(0, 8), 'x0', 'absent']);
+  const folder = measuredIds([...EXTRA_IDS.slice(6, 18).reverse(), 'x10', 'absent']);
+  const input = modelInput({ wallpapers: EXTRA, hiddenIds: hidden.values,
+    folderFilter: 'parent', folderWallpaperIds: folder.values });
+  const filtered = srcMod.pickerModel(input);
+  check('隐藏和文件夹成员都只随各自的长度线性读取，结果按库存顺序且不重复',
+    hidden.linear() && folder.linear() && projectsTo(filtered, P.playableIds, EXTRA_IDS.slice(8, 18))
+    && projectsTo(filtered, P.hiddenIds, EXTRA_IDS.slice(0, 8))
+    && projectsTo(filtered, P.editorIds, EXTRA_IDS.slice(8)));
+  const quadratic = measuredIds(EXTRA_IDS.slice(0, 8));
+  EXTRA.filter((w) => quadratic.values.includes(w.id));
+  check('负对照：每张壁纸重扫成员表会突破同一读取预算', !quadratic.linear());
+  hidden.values.push('x9');
+  folder.values.push('x22');
+  check('原地追加隐藏项与文件夹成员后立即更新，搜索和文件夹不改变编辑器范围',
+    projectsTo(srcMod.pickerModel(input), P.playableIds, ['x8', ...EXTRA_IDS.slice(10, 18), 'x22'])
+    && projectsTo(srcMod.pickerModel({ ...input, search: 'extra 22' }), P.playableIds, ['x22']));
+  const sideHidden = measuredIds(EXTRA_IDS.slice(0, 8));
+  const side = srcMod.playableWallpapers(EXTRA, RATING_ALL, TYPE_ALL, sideHidden.values);
+  check('快捷面板单独计算可播放列表时也只线性读取隐藏项',
+    sideHidden.linear() && side.length === 22 && side[0] === EXTRA[8]);
   check('src/picker/picker-model.js 的导出接口齐全（导出清单 == 本文件钉住的 API 面）',
     MODEL_EXPORTS.every((n) => srcMod[n] !== undefined)
     && Object.keys(srcMod).sort().join() === MODEL_EXPORTS.slice().sort().join(),

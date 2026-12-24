@@ -368,6 +368,36 @@ check('③ 表格包装多出兄弟元素后标记同步摘除（新兄弟不是
   tableWrap3Marked && !has(tableWrap3, 'data-we-table-wrap'),
   'marked-before=' + tableWrap3Marked + ' marked-after=' + has(tableWrap3, 'data-we-table-wrap'));
 
+// 壁纸库逐张插入卡片时，浏览器会在同一批交付许多指向同一个网格的记录。
+// 直接计数，避免在不同机器上用毫秒阈值判断复杂度。
+{
+  const grid = new FakeElement('div', {}, 'we-picker__grid');
+  const parent = new FakeElement('section');
+  parent.appendChild(grid);
+  const changes = Array.from({ length: 128 }, () => ({
+    type: 'childList', target: grid, addedNodes: [grid.appendChild(new FakeElement('button'))], removedNodes: [],
+  }));
+  const counts = { grid: 0, parent: 0, walks: 0 };
+  for (const [key, el] of [['grid', grid], ['parent', parent]]) {
+    const read = el.getAttribute.bind(el);
+    el.getAttribute = (name) => {
+      if (name === 'data-we-table-wrap') counts[key]++;
+      return read(name);
+    };
+  }
+  grid.children[Symbol.iterator] = function () {
+    counts.walks++;
+    return Array.prototype[Symbol.iterator].call(this);
+  };
+  observer.callback(changes);
+  check('③ 同批追加 128 张卡片时网格和祖先各检查一次，多子节点无需遍历判表格',
+    counts.grid === 1 && counts.parent === 1 && counts.walks === 0, JSON.stringify(counts));
+  const last = grid.removeChild(changes.at(-1).addedNodes[0]);
+  observer.callback([{ type: 'childList', target: grid, addedNodes: [], removedNodes: [last] }]);
+  check('③ 下一批删除仍重新检查网格和祖先，不跨批缓存',
+    counts.grid === 2 && counts.parent === 2 && counts.walks === 0, JSON.stringify(counts));
+}
+
 // —— #508：开关翻转走真实 emit → syncGlassHotDom 路径，直接按 selection 现算 ——
 selectionState.glassSettingsWindowClear = false;
 mod.syncGlassHotDom();

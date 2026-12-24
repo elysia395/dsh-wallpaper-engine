@@ -1034,6 +1034,8 @@ const CSS_PRISMUX = `
     z-index: 25;
     pointer-events: none;
     border-radius: var(--we-inner-stage-radius, 14px);
+    /* 宿主给伪元素也套超椭圆；描边须与 SVG 开孔同为正圆，避免四个弧段被裁断。 */
+    corner-shape: round;
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
   }
   /* 内圆 + 右侧栏全屏：全视口外框底板已停止为主画窗挖洞（全页同一块玻璃），
@@ -1048,6 +1050,7 @@ const CSS_PRISMUX = `
      此时不得再强改圆角/加环，否则原生档被这两条覆盖。 */
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
     border-radius: var(--we-inner-stage-radius, 14px) !important;
+    corner-shape: round !important;
   }
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::after {
     content: "";
@@ -1056,6 +1059,7 @@ const CSS_PRISMUX = `
     z-index: 30;
     pointer-events: none;
     border-radius: var(--we-inner-stage-radius, 14px);
+    corner-shape: round;
     box-shadow: inset 0 0 0 1px var(--we-stage-frame-ring);
   }
   /* Balanced micro bottom status dock tucked into Beta bottom glass bezel (~17px), lifting composer card for clean airy gap */

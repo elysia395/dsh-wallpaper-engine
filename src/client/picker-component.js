@@ -36,6 +36,11 @@ function uploadedListOf(list) {
   return value;
 }
 
+function shouldLoadAvatarModels(activeTab, sel, components) {
+  return activeTab === "extensions" && sel.avatarEnabled === true
+    && sel.avatarModelEnabled === true && weComponentVisible(components, "mascot-avatar");
+}
+
 function WallpaperPicker() {
   useWeLocale(); // 设置页壁纸库：语言切换 → 整棵选择器（含 render* 渲染器）重渲染
   const sel = useStore();
@@ -313,6 +318,12 @@ function WallpaperPicker() {
   // 用一次订阅式 effect 补上；TTL 同日历口径，重复触发是空操作。
   React.useEffect(() => { if (activeTab === "about") loadStarCount(false); }, [activeTab]);
 
+  const [modelOptions, setModelOptions] = React.useState([]);
+  const showModelOptions = shouldLoadAvatarModels(activeTab, sel, components);
+  React.useEffect(() => {
+    if (showModelOptions) return watchAvatarModelOptions(setModelOptions);
+  }, [showModelOptions]);
+
   // 页签安全（ADR-0013 D3① + D-6(b)）：可见页签表变了（面板节注册表变化 / 组件行状态随
   // inventory 轮询回到本地）而当前页签不在表里 ⇒ 回落到第一个可见页签，自愈、不用用户自己点走。
   // 表为空（空表意味着一个页签都没有，理论不可达）时什么都不做 —— 绝不把 activeTab 设成空值。
@@ -468,7 +479,7 @@ function WallpaperPicker() {
   // 库视图虚拟滚动的窗口（机制与几何见 src/picker/picker-modal.js 顶注）：hooks 必须长在组件
   // 里（renderPickerModal 是纯渲染器），经 ctx 传下去。classic CD 架不虚拟化 ⇒ 渲染侧
   // 不把 gridRef 挂到网格上，测量 effect 拿不到元素就整体空转。count 给**上界**（正常 /
-  // 隐藏两个列表 + 关闭卡都 ≤ 库存 + 1；无滚动容器时窗口 = count，渲染侧按真实列表
+  // 隐藏两个列表 + 关闭卡都 ≤ 库存 + 1；首窗未溢出时也按宿主视口算，渲染侧按真实列表
   // 长度钳），viewTag 戳这份窗口量自哪个形态 —— 换形态 / 开关下钻的一帧按未测量处理
   // （首窗 + 零占位），测量 effect 随 tag 进 deps 立刻跟上。
   const pickerGridRef = React.useRef(null);
@@ -491,6 +502,8 @@ function WallpaperPicker() {
         const cs = typeof window.getComputedStyle === "function" ? window.getComputedStyle(node) : null;
         const oy = cs && cs.overflowY ? cs.overflowY : "";
         if (oy === "auto" || oy === "scroll" || oy === "overlay") return true;
+        // 卡片溢出不代表它能滚动。把滚动条标记绑在这里还会改变宽度，再次触发尺寸观察。
+        if (oy === "visible" || oy === "clip") return false;
         return typeof node.scrollHeight === "number" && typeof node.clientHeight === "number"
           && node.clientHeight > 0 && node.scrollHeight > node.clientHeight + 2;
       } catch { return false; }
@@ -508,6 +521,7 @@ function WallpaperPicker() {
     };
     let activeScroller = null;
     let scrollRaf = 0;
+    let lastHasMore;
     // 滚动热路径只算几何：不再每个 scroll 事件都走一遍祖先链 + getComputedStyle
     //（那等于每帧一次强制样式解析）。容器本身很稳定，只在初始化 / resize / RO 时重找。
     const applyHasMore = () => {
@@ -516,7 +530,10 @@ function WallpaperPicker() {
         && typeof activeScroller.clientHeight === "number"
         && activeScroller.clientHeight > 0
         && (activeScroller.scrollHeight - (activeScroller.scrollTop || 0) - activeScroller.clientHeight > 12));
-      setCanScrollDown((prev) => (prev === hasMore ? prev : hasMore));
+      // 只在越过提示阈值时进入 React，连续滚动和尺寸反馈不重复提交同一状态。
+      if (lastHasMore === hasMore) return;
+      lastHasMore = hasMore;
+      setCanScrollDown(hasMore);
     };
     const onScroll = () => {
       if (scrollRaf) return;
@@ -714,6 +731,10 @@ function WallpaperPicker() {
     // 名单与"真的会动"必须同源，否则会出现点了没反应的滑杆。它与「界面元素跟随」互不依赖。
     parallaxPluginSlots: sel.parallaxPlugin === true ? weDiscoveredGroupsOf('parallax').sort() : [],
     onAvatarEnabled, onAvatarSize, onAvatarRadius, onAvatarAiRepeatRows, onAvatarPick, onAvatarClear,
+    // 按模型的助手头像：开关 / 加号添加与移除 / 逐模型导入 / 解绑，以及"有哪些模型可选"。
+    // 目录缺席时只列当前模型与已配置过的模型，已配好的头像照常可改。
+    onAvatarModelEnabled, onAvatarModelAdd, onAvatarModelRemove, onAvatarModelPick, onAvatarModelClear, onAvatarModelReuse,
+    modelOptions,
     onAssistantBubbleEnabled, onAssistantBubbleSetting, onAssistantBubbleSwitch,
     // 聊天吉祥物（扩展页最上方的模块）：立绘选择/导入、显隐与大小，以及实测 paneW。
     onMascotClear, onMascotPick, onRopeFormChange, onMascotFormConfirm, onDisarmConfirm: disarmConfirm,
@@ -777,7 +798,7 @@ function WallpaperPicker() {
     if (activeTab === "playback") return React.createElement(React.Fragment, null,
       renderEffectsTab({
         setSetting, setTransient,
-        onAutoPauseEnabled, onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onLiveShellBlurYield, onObjectFit, onOpenPicker, onPauseOnBattery, onPauseOnBlur, onPauseOnCovered, onPauseOnHidden, onPauseOnIdle, onPauseOnSettings, onPlaybackMode, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, onUploadMaxBytes, sel, setPickerOpener,
+        onAutoPauseEnabled, onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onClearCustomFrame, onClearGpuFrame, onCustomFrameFile, onFlip, onFpsCap, onLayerPositionX, onLayerPositionY, onLayerReset, onLayerScale, onLiveBootDelay, onLiveGlassBlurYield, onLiveShellBlurYield, onObjectFit, onOpenPicker, onPageOcclusionEnabled, onPauseOnBattery, onPauseOnBlur, onPauseOnCovered, onPauseOnHidden, onPauseOnIdle, onPauseOnSettings, onPlaybackMode, onPlaybackRate, onRecaptureGpuFrame, onRefreshFrame, onSceneAntiAliasing, onSceneAutoQuality, onSceneSoftRenderPause, onSceneRenderQuality, onSceneRenderDpr, onSceneLiveFps, onScrim, onChatVeil, onToggleSceneLive, onWallpaperBlur, onWallpaperOpacity, onStartPaused, onUploadMaxBytes, sel, setPickerOpener,
       }),
       renderAudioTab({
         setSetting, setTransient,
