@@ -809,6 +809,9 @@ const {
     && treeNodes(rowANow).some((node) => node.type === 'img' && node.props.src.includes('model-custom.png')),
     keyList(renderModels()));
   sandbox.onAvatarModelEnabled({ target: { checked: false } });
+  let optionsRead = 0;
+  sandbox.avatarModelSection(selection, { ...acts, get modelOptions() { optionsRead++; return []; } });
+  check('⑧ 关闭按模型头像时不遍历候选目录', optionsRead === 0, '访问次数=' + optionsRead);
   check('⑧ 负对照：关闭按模型开关后列表收起、本次添加清空，组件不可用时整个子节隐藏',
     selection.avatarModelEnabled === false && selection.avatarModelAdded.length === 0
     && rowsOf(renderModels()).length === 0

@@ -328,6 +328,9 @@ function avatarModelMenu(label, text, items, busy, onPick) {
 function avatarModelSection(sel, acts) {
   if (acts.componentVisible === false) return null;
   const on = sel.avatarModelEnabled === true;
+  const toggle = switchRow(weT("按模型区分助手头像"), on, acts.onModelEnabled,
+    { key: "avatar-model-on", hint: weT("未单独配置的模型跟随全局助手头像；同一模型在各会话中共用头像。") });
+  if (!on) return React.createElement(React.Fragment, { key: "avatar-model" }, toggle);
   const key = typeof resolveModelKey === "function" ? resolveModelKey() : "";
   const table = (sel.avatarModelImages && typeof sel.avatarModelImages === "object"
     && !Array.isArray(sel.avatarModelImages)) ? sel.avatarModelImages : {};
@@ -335,20 +338,24 @@ function avatarModelSection(sel, acts) {
   const added = Array.isArray(sel.avatarModelAdded) ? sel.avatarModelAdded : [];
   const busy = Boolean(sel.avatarBusy);
   // 行 = 当前模型 ∪ 本次添加的 ∪ 已配置过的（按这个次序去重；后两者保证配好的东西仍可改、可删）。
-  const keys = [];
-  const pushKey = (k) => { if (k && !keys.includes(k)) keys.push(k); };
-  pushKey(key);
-  for (const k of added) pushKey(k);
-  for (const k of Object.keys(table)) pushKey(k);
-  const labelOf = (k) => {
-    const hit = options.find((o) => o && o.key === k);
-    return hit && hit.label ? hit.label + " · " + k.split("/")[0] : k;
-  };
-  const rows = keys.map((k) => {
+  const keys = new Set([key, ...added, ...Object.keys(table)].filter(Boolean));
+  // 按模型键索引显示名，每个文件只保留第一次出现的模型，避免每行重复遍历整个目录。
+  const labels = new Map();
+  for (const o of options) {
+    if (!o || !o.key || labels.has(o.key)) continue;
+    labels.set(o.key, o.label ? o.label + " · " + o.key.split("/")[0] : o.key);
+  }
+  const labelOf = (k) => labels.get(k) || k;
+  const files = new Map();
+  for (const k of keys) {
+    const name = table[k];
+    if (name && !files.has(name)) files.set(name, { key: k, value: name, label: labelOf(k) });
+  }
+  const shared = Array.from(files.values());
+  const rows = Array.from(keys, (k) => {
     const name = table[k];
     const url = name ? apiUrl("/avatar-model/" + encodeURIComponent(name)) : avatarImageUrl("ai", sel);
-    const reusable = keys.filter((other, index, all) => table[other] && table[other] !== name
-      && all.findIndex((candidate) => table[candidate] === table[other]) === index);
+    const reusable = name ? shared.filter((item) => item.value !== name) : shared;
     return React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap", key: "avatar-model-" + k },
       avatarPreviewFace("ai", sel, url),
       ctlText(k === key ? weT("当前模型：{model}（当前）", { model: labelOf(k) })
@@ -369,12 +376,12 @@ function avatarModelSection(sel, acts) {
           onClick: () => acts.onModelRemove(k),
         }, weT("移除")),
       reusable.length > 0 && avatarModelMenu(weT("复用已配置头像"), weT("复用已配置头像"),
-        reusable.map((other) => ({ key: other, value: table[other], label: labelOf(other) })),
+        reusable,
         busy, (value) => acts.onModelReuse(k, value)),
     );
   });
   // 加号：目录里还没列出的模型（目录不可用时不画 —— 没有可给的选项）。
-  const candidates = options.filter((o) => o && o.key && !keys.includes(o.key));
+  const candidates = options.filter((o) => o && o.key && !keys.has(o.key));
   const addRow = options.length > 0 && React.createElement("div", {
     className: "we-picker__ctl we-picker__ctl--wrap", key: "model-add",
   },
@@ -386,16 +393,15 @@ function avatarModelSection(sel, acts) {
       : React.createElement("button", { className: "we-picker__btn", type: "button", disabled: true },
         weT("没有可添加的模型")));
   return React.createElement(React.Fragment, { key: "avatar-model" },
-    switchRow(weT("按模型区分助手头像"), on, acts.onModelEnabled,
-      { key: "avatar-model-on", hint: weT("未单独配置的模型跟随全局助手头像；同一模型在各会话中共用头像。") }),
-    on && React.createElement("span", { className: "we-picker__hint", key: "avatar-model-what" },
+    toggle,
+    React.createElement("span", { className: "we-picker__hint", key: "avatar-model-what" },
       key
         ? weT("当前选中：{model}", { model: labelOf(key) })
         : weT("还没识别到当前模型 —— 打开一个会话后再回来设置。")),
-    on && !options.length && React.createElement("span", { className: "we-picker__hint", key: "avatar-model-noopts" },
+    !options.length && React.createElement("span", { className: "we-picker__hint", key: "avatar-model-noopts" },
       weT("暂时读不到模型列表：下面列出当前识别到的模型和已配置头像的模型。")),
-    on && rows,
-    on && addRow,
+    rows,
+    addRow,
   );
 }
 
