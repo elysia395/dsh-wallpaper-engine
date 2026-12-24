@@ -1289,7 +1289,8 @@ function softRenderAutoPausedFor(selLike) {
  */
 function autoPauseReason() {
   if (!autoPauseEnabled()) return "";
-  if (selection.pauseOnCovered !== false && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
+  if ((selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+    && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
     return weT("场景几乎完全被遮挡");
   }
   const occ = occlusionReason();
@@ -1374,7 +1375,8 @@ function isEffectivelyPlaying() {
   // 改由 live-layer/watch.js 的 liveWatchdogHeld() 与 videoStallEligible 显式承担
   //（隐藏不能把壁纸误记成故障/首帧超时）。
   return selection.playing && !occlusionActive()
-    && !(autoPauseEnabled() && selection.pauseOnCovered !== false && occlusionRendererPaused());
+    && !(autoPauseEnabled() && (selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+      && occlusionRendererPaused());
 }
 
 // ── 真实播放态回写────────────────────────────────────────────────────

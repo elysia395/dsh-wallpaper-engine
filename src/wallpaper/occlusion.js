@@ -85,6 +85,13 @@ function occlusionPolicyEnabled() {
     && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered !== false);
 }
 
+// 可选性能增强：按页面内不透明面板（侧栏 / 底栏 / 对话框）降帧或暂停。默认关闭，
+// 只受自动暂停总开关与自己的开关管辖；老的 pauseOnCovered 仍只管桌面窗口（Linux X11）。
+function pageOcclusionOn() {
+  return (typeof autoPauseEnabled === 'function' ? autoPauseEnabled() : true)
+    && typeof selection !== 'undefined' && !!selection && selection.pageOcclusionEnabled === true;
+}
+
 function occlusionTick() {
   const frame = occlusionFrame;
   if (!frame || !frame.isConnected || occlusionInflight) return;
@@ -97,7 +104,7 @@ function occlusionTick() {
     if (o && o !== 'null') targetOrigin = o;
   } catch (e) { /* 畸形 src：保持 '*'，桥按 e.source 认亲 */ }
   // 开关关闭时保留轻量定时器以便恢复，但不再访问宿主，也不重复向已清空的帧发送消息。
-  if (!occlusionPolicyEnabled()) {
+  if (!occlusionPolicyEnabled() && !pageOcclusionOn()) {
     if (occlusionLastOp !== 'clearOcclusion') deliverOcclusionSnapshot(frame, null, targetOrigin);
     return;
   }
@@ -191,7 +198,8 @@ function stopOcclusionPanelWatch() {
 }
 
 function collectOcclusionPanels(frame, snap, targetOrigin) {
-  if (!frame.classList || !frame.classList.contains('we-live-on') || typeof MutationObserver !== 'function'
+  if (!pageOcclusionOn() || !frame.classList || !frame.classList.contains('we-live-on')
+    || typeof MutationObserver !== 'function'
     || !(innerWidth > 0 && innerHeight > 0)) return [];
   // 用户暂停或已由设置窗、电池等条件暂停时，省掉整轮样式与布局读取。不能用
   // isEffectivelyPlaying()，它还含遮挡自身的结果，会让全遮挡的场景每秒反复恢复。
@@ -272,13 +280,14 @@ function watchOcclusionPanels(nodes, frame, snap, targetOrigin) {
 /** 桌面坐标按壳窗缩放，面板已经是 CSS 像素。两者分别可用，不依赖特定后端名。 */
 function deliverOcclusionSnapshot(frame, snap, targetOrigin, hostOnly = false) {
   // 请求在途时也可能关闭开关，投递前再次核对。
-  if (!snap || !occlusionPolicyEnabled()) {
+  if (!snap || (!occlusionPolicyEnabled() && !pageOcclusionOn())) {
     stopOcclusionPanelWatch();
     occlusionRendererPause = false;
     deliverOcclusionOp(frame, 'clearOcclusion', null, '', snap && snap.gen, targetOrigin);
     return;
   }
-  const hasHost = snap.own && snap.own.w > 0 && snap.own.h > 0 && Array.isArray(snap.rects);
+  const hasHost = occlusionPolicyEnabled()
+    && snap.own && snap.own.w > 0 && snap.own.h > 0 && Array.isArray(snap.rects);
   const scale = hasHost ? innerWidth / snap.own.w : 1;
   if (!(scale > 0)) return;
   let panels = [];

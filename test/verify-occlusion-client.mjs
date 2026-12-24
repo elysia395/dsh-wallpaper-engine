@@ -317,6 +317,8 @@ check('B9 遮挡面积取并集，交叠与整块包含只计一次，L 形缺�
 const NO_WINDOW = { ok: 1, backend: 'none', own: null, rects: null, gen: 8, epoch: '' };
 function panelSandbox() {
   const sb = makeSandbox({ innerWidth: 1000, occlusionResponse: NO_WINDOW });
+  // 页面内面板遮挡现在是独立、默认关闭的性能增强；这些用例专门覆盖开启后的行为。
+  sb.selection = { pageOcclusionEnabled: true };
   const frame = fakeFrame('http://localhost/scene-live');
   const panels = [];
   const watchers = new Set();
@@ -491,6 +493,97 @@ await checkAsync('B16 遮挡开关关闭时只清一次，停发请求，重新�
   assert.equal(sb.fetchCalls.length, 1);
   assert.deepEqual(frame.contentWindow.posted.map(([msg]) => msg.op), ['clearOcclusion', 'setOcclusion', 'clearOcclusion']);
   sb.stopOcclusionPolling();
+});
+
+await checkAsync('B16a 页面遮挡默认关闭：面板零扫描、零观察器，桌面快照照常投递', async () => {
+  for (const sel of [{ pauseOnCovered: true }, { pauseOnCovered: true, pageOcclusionEnabled: false }]) {
+    const { sb, panel, panels, frame, send, watchers, scans } = panelSandbox();
+    sb.selection = sel;
+    panels.push(panel(0, 0, 1000, 800));
+    const desktop = { ...X11_SNAP, own: { w: 1000, h: 800 }, rects: [[0, 0, 1000, 420]] };
+    sb.startOcclusionPolling(frame);
+    await nextTurn();
+    assert.equal(scans(), 0, '默认关闭时不能查询页面面板');
+    assert.equal(watchers.size, 0, '默认关闭时不能安装面板观察器');
+    const msg = send(desktop);
+    assert.equal(msg.op, 'setOcclusion');
+    assert.equal(JSON.stringify(msg.payload.occluders), JSON.stringify(desktop.rects),
+      '关闭页面增强不能改变原有桌面遮挡投递');
+    assert.equal(sb.occlusionRendererPaused(), false, '桌面快照仍按自己的面积分档');
+    assert.equal(scans(), 0);
+    assert.equal(watchers.size, 0);
+    sb.stopOcclusionPolling();
+  }
+});
+
+await checkAsync('B16b 页面遮挡独立于 pauseOnCovered：停用桌面路径仍生效，关闭后清观察器', async () => {
+  const { sb, panel, panels, frame, watchers, scans } = panelSandbox();
+  sb.selection = { pauseOnCovered: false, pageOcclusionEnabled: true };
+  panels.push(panel(0, 0, 1000, 800));
+  sb.startOcclusionPolling(frame);
+  await nextTurn();
+  const msg = frame.contentWindow.posted.at(-1)[0];
+  assert.equal(msg.op, 'setOcclusion');
+  assert.equal(JSON.stringify(msg.payload.occluders), '[[0,0,1000,800]]');
+  assert.equal(sb.occlusionRendererPaused(), true);
+  assert.ok(scans() > 0 && watchers.size === 1, '开启后必须扫描并观察面板');
+
+  sb.selection.pageOcclusionEnabled = false;
+  sb.occlusionTick();
+  assert.equal(watchers.size, 0, '关闭页面增强后要释放已装的观察器');
+  assert.equal(sb.occlusionRendererPaused(), false);
+  assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'clearOcclusion');
+  assert.equal(sb.fetchCalls.length, 1, '两个遮挡路径都关闭时不请求宿主');
+  sb.stopOcclusionPolling();
+});
+
+await checkAsync('B16c autoPauseEnabled 总开关关闭时页面遮挡零扫描零请求，恢复后下一拍生效', async () => {
+  const { sb, panel, panels, frame, watchers, scans } = panelSandbox();
+  sb.selection = { pauseOnCovered: false, pageOcclusionEnabled: true };
+  sb.autoPauseEnabled = () => false;
+  panels.push(panel(0, 0, 1000, 800));
+  sb.startOcclusionPolling(frame);
+  await nextTurn();
+  assert.equal(sb.fetchCalls.length, 0);
+  assert.equal(scans(), 0);
+  assert.equal(watchers.size, 0);
+  assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'clearOcclusion');
+
+  sb.autoPauseEnabled = () => true;
+  sb.occlusionTick();
+  await nextTurn();
+  assert.equal(sb.fetchCalls.length, 1);
+  assert.ok(scans() > 0 && watchers.size === 1);
+  assert.equal(frame.contentWindow.posted.at(-1)[0].op, 'setOcclusion');
+  assert.equal(sb.occlusionRendererPaused(), true);
+
+  sb.autoPauseEnabled = () => false;
+  sb.occlusionTick();
+  assert.equal(sb.fetchCalls.length, 1, '总开关再次关闭后不得继续请求');
+  assert.equal(watchers.size, 0);
+  assert.equal(sb.occlusionRendererPaused(), false);
+  sb.stopOcclusionPolling();
+});
+
+check('B16d 两条遮挡路径独立合并：关闭桌面路径不混入宿主矩形，打开后合并计算', () => {
+  const { sb, panel, panels, send } = panelSandbox();
+  const desktop = { ...X11_SNAP, own: { w: 1000, h: 800 }, rects: [[0, 0, 1000, 420]] };
+  panels.push(panel(0, 400, 1000, 400));
+  sb.selection = { pauseOnCovered: false, pageOcclusionEnabled: true };
+  let msg = send(desktop);
+  assert.equal(msg.op, 'setOcclusion');
+  assert.equal(JSON.stringify(msg.payload.occluders), '[[0,400,1000,400]]', '页面开关开启不能顺带启用桌面遮挡');
+  assert.equal(sb.occlusionRendererPaused(), false, '仅页面半覆盖不应暂停');
+
+  sb.selection.pauseOnCovered = true;
+  msg = send(desktop);
+  assert.equal(msg.payload.occluders.length, 2);
+  assert.equal(sb.occlusionRendererPaused(), true, '桌面与页面合并覆盖后达到暂停档');
+
+  sb.selection.pageOcclusionEnabled = false;
+  msg = send(desktop);
+  assert.equal(JSON.stringify(msg.payload.occluders), JSON.stringify(desktop.rects));
+  assert.equal(sb.occlusionRendererPaused(), false, '关闭页面开关后只按桌面矩形分档');
 });
 
 check('B17 左栏实色可以画在同宽的外壳列，不能向上误取整个应用背景', () => {

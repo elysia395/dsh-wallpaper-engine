@@ -4051,8 +4051,9 @@ setTimeout(async () => {
       assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
         '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
       assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
-        && eff.includes('场景被遮挡时降帧或暂停'),
-        '暂停条件折叠必须覆盖人离开、打开设置窗、场景被遮挡等触发源');
+        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）')
+        && eff.includes('按页面遮挡自动降低场景帧率'),
+        '暂停条件折叠必须覆盖人离开、打开设置窗、桌面与页面遮挡等触发源');
       assert.ok(eff.includes('实时壁纸播放时停用右栏模糊'), '播放页「播放与节能」必须给出右栏降模糊开关');
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');
