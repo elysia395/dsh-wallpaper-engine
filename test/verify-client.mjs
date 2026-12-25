@@ -1951,6 +1951,30 @@ setTimeout(async () => {
       assert.ok(!JSON.stringify(glassTabAfter).includes('we-pmx-subtab-dot'),
         '旧内圆玻璃子页签的绿点不得回归到合并后的「玻璃圆角」页签；绿点只属于新 Beta');
     }
+    // 内圆模式的「区域玻璃」：整块隐藏工作台分区（标题 / 全部跟随全局 / 窗口外框 / 右侧栏），
+    // 只保留「其他区域玻璃」的通用分区卡。
+    setAppearanceSubTab('glass');
+    {
+      const innerGlassTree = renderPicker();
+      const innerGlassText = JSON.stringify(innerGlassTree);
+      assert.ok(innerGlassText.includes('其他区域玻璃'), '内圆模式仍保留「其他区域玻璃」通用分区卡');
+      for (const gone of ['工作台分区独立玻璃', '全部跟随全局']) {
+        assert.ok(!innerGlassText.includes(gone), '内圆模式不得显示工作台分区元素：' + gone);
+      }
+      const innerZoneCards = [];
+      (function walk(node) {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+        if (cls.includes('we-pmx-zone-card')) innerZoneCards.push(JSON.stringify(node));
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(innerGlassTree);
+      assert.ok(innerZoneCards.length > 0,
+        '内圆模式仍有「其他区域玻璃」通用分区卡 — ' + innerZoneCards.join(' | ').slice(0, 220));
+      for (const gone of ['窗口外框', '右侧栏']) {
+        assert.ok(!innerZoneCards.some((s) => s.includes(gone)), '内圆模式不得显示工作台分区卡：' + gone);
+      }
+    }
     // ── 主题配色：内圆专属项迁入此页；主题预设必须独立位于主题基底之前，UI配色位于其后 ──
     setAppearanceSubTab('theme');
     tree = renderPicker();
@@ -2137,6 +2161,32 @@ setTimeout(async () => {
     assert.ok(treeText.includes('对话区') && treeText.includes('工作台分区独立玻璃') && treeText.includes('高级与兼容'),
       '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
     assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '外圆态工作台区域玻璃保持现状');
+    {
+      // #629：「玻璃圆角 → 区域玻璃 → 其他区域玻璃 → 高级与兼容」新增设置窗遮罩模糊开关。
+      const maskOff = findCtlSwitch(tree, '设置窗遮罩模糊');
+      assert.ok(maskOff && maskOff.props['aria-checked'] === false,
+        '高级与兼容里应有「设置窗遮罩模糊」开关，且默认关');
+      assert.ok(findSliderRow(tree, '设置窗遮罩浓度') !== null,
+        '旧「遮罩浓度」必须改名为「设置窗遮罩浓度」');
+      const blurLabelAt = treeText.indexOf('"设置窗遮罩模糊"');
+      const strengthLabelAt = treeText.indexOf('"设置窗遮罩浓度"');
+      assert.ok(blurLabelAt >= 0 && strengthLabelAt > blurLabelAt,
+        '高级与兼容中「设置窗遮罩模糊」必须排在「设置窗遮罩浓度」前面');
+      switchTo(maskOff, true);
+      flushPersistWrites();
+      const maskOnTree = renderPicker();
+      const maskOn = findCtlSwitch(maskOnTree, '设置窗遮罩模糊');
+      assert.equal(maskOn && maskOn.props['aria-checked'], true, '打开后受控开关读回 true');
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, true,
+        '打开后 settingsMaskBlur 落盘为 true');
+      switchTo(maskOn, false);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, false,
+        '关闭后 settingsMaskBlur 落盘为 false');
+      tree = renderPicker(); treeText = JSON.stringify(tree);
+      assert.equal(findCtlSwitch(tree, '设置窗遮罩模糊')?.props['aria-checked'], false,
+        '关闭后重新渲染回到未选中');
+    }
     const findSepBtn = (root) => {
       let hit = null;
       (function walk(node) {
@@ -4064,9 +4114,24 @@ setTimeout(async () => {
       assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
         '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
       assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
-        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）')
-        && eff.includes('按页面遮挡自动降低场景帧率'),
-        '暂停条件折叠必须覆盖人离开、打开设置窗、桌面与页面遮挡等触发源');
+        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）'),
+        '暂停条件折叠必须覆盖人离开、打开设置窗与桌面窗口遮挡等触发源');
+      let pauseFold = null;
+      (function walk(node) {
+        if (pauseFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')
+            && JSON.stringify(node).includes('暂停条件')) {
+          pauseFold = node; return;
+        }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(effTree);
+      assert.ok(pauseFold && JSON.stringify(pauseFold).includes('暂停条件'),
+        '必须找得到暂停条件折叠');
+      assert.ok(!JSON.stringify(pauseFold).includes('按页面遮挡自动降低场景帧率'),
+        '按页面遮挡自动降低场景帧率不得留在暂停条件折叠内');
+      assert.ok(eff.includes('按页面遮挡自动降低场景帧率'),
+        '按页面遮挡自动降低场景帧率必须移到播放与节能父卡中');
       assert.ok(eff.includes('实时壁纸播放时停用右栏模糊'), '播放页「播放与节能」必须给出右栏降模糊开关');
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');

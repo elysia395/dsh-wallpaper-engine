@@ -272,6 +272,8 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
   assert.match(tabs, /sel\.pageOcclusionEnabled === true, ctx\.onPageOcclusionEnabled/);
   assert.match(tabs, /typeof ctx\.onAutoPauseEnabled === "function" && switchRow\(weT\("自动暂停"\)/);
   // 各明确暂停子开关（含软渲染暂停）收进可收纳「暂停条件」折叠；总开关常驻在折叠外。
+  // 页面遮挡降帧不是暂停条件：从折叠内提取到「播放与节能」父卡，放在分割线之后、
+  // 与右栏/底板降模糊等其它性能开关同级（运行时仍受自动暂停总开关管辖）。
   assert.match(tabs, /React\.createElement\("details", \{ className: "we-picker__adv-fold we-picker__adv-fold--no-topline", key: "fx-auto-pause-conditions" \}/);
   assert.match(tabs, /React\.createElement\("summary", null, weT\("暂停条件"\)\)/);
   // 分割线不得夹在总开关与「暂停条件」之间：暂停折叠摘掉自身顶边，由折叠之后的 subdivider 分隔其它条件。
@@ -280,6 +282,11 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
   const dividerAt = tabs.indexOf('key: "fx-pause-divider"');
   assert.ok(foldAt > 0 && dividerAt > foldAt && dividerAt < tabs.indexOf('typeof onLiveGlassBlurYield === "function"', dividerAt),
     '分割线必须位于暂停条件折叠之后、其它条件（降模糊）之前');
+  const pageOcclusionAt = tabs.indexOf('key: "fx-page-occlusion"');
+  assert.ok(pageOcclusionAt > dividerAt && pageOcclusionAt < tabs.indexOf('typeof onLiveGlassBlurYield === "function"', dividerAt),
+    '按页面遮挡自动降低场景帧率必须在暂停条件折叠之外（分割线之后、其它性能开关之前）');
+  assert.ok(!tabs.slice(foldAt, dividerAt).includes('fx-page-occlusion'),
+    '暂停条件折叠体内不得再包含页面遮挡自动降帧');
   const prismux = read('src/styles/prismux.js');
   assert.match(prismux, /\.we-picker__adv-fold\.we-picker__adv-fold--no-topline \{[\s\S]{0,160}?border-top: 0 !important;/);
   assert.match(tabs, /sel\.sceneLive === true && Boolean\(sel\.sceneLiveSrc \|\| sel\.webLiveSrc\) && typeof ctx\.onSceneSoftRenderPause === "function" && switchRow\(weT\("软件渲染时暂停实时渲染"\)/);

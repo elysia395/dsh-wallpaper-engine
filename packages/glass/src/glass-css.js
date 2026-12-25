@@ -493,6 +493,13 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* #629 设置窗遮罩模糊（默认关）：只有显式偏好门存在时才沿用全局雾化；默认 / 关闭时
+     只摘设置窗打开期间的遮罩模糊。门由 applyGlassLayer 按 settingsMaskBlur 写/摘；稳定 body 锚点不猜哈希。
+     这里只改 --dsw-mask-blur，设置窗自己的 ::before 仍读 --we-settings-window-blur（独立雾化保留）；
+     遮罩浓度 --we-mask-strength 不碰，关窗后摘掉 data-we-settings-yield，其他宿主浮层照旧用全局雾化。 */
+  body[data-we-glass-page][data-we-settings-yield]:not([data-we-settings-mask-blur="on"]) {
+    --dsw-mask-blur: none;
+  }
   body[data-ds-dark-theme][data-we-glass-page] {
     --we-chat-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), var(--we-glass-alpha, 0.15));
     --we-tool-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), calc(var(--we-glass-alpha, 0.15) + 0.06));

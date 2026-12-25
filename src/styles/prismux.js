@@ -3407,6 +3407,14 @@ const CSS_PRISMUX = `
     padding-top: 8px;
     border-top: 1px solid var(--we-pmx-border);
   }
+  /* 内圆模式整块隐藏工作台分区后，.we-pmx-zones-more-head 成为外层分组的首个子项：
+     它的 border-top 原本只负责分隔上方工作台卡片，此时会与父级 .we-pmx-subgroup 的顶边
+     叠成双线。沿用 .we-picker__section-head + .we-pmx-subgroup / typography :first-child 的口径：
+     只隐藏首项自己的上边线与上内距，保留父级的分组间分割线。 */
+  .we-pmx-subgroup > .we-pmx-zones-more-head:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
   .we-pmx-zones-more-lbl {
     font-size: 11px;
     font-weight: 650;

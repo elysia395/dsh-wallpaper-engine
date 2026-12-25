@@ -31,6 +31,7 @@
     "rotationEnabled": false,
     "rotationLiveInterval": 0,
     "settingsMaskStrength": 100,
+    "settingsMaskBlur": false,
     "pictureSlideSeconds": 0,
     "playbackRate": 1,
     "videoVolume": 0,

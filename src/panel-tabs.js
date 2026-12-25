@@ -544,10 +544,6 @@ function weComponentVisibleOf(components, name) {
               typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered === true, ctx.onPauseOnCovered, {
                 key: "fx-pause-covered",
               }),
-              typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
-                key: "fx-page-occlusion",
-                tooltip: weT("默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。"),
-              }),
               // 软渲染兜底也是明确的「暂停」功能：从「实时渲染」卡挪来，与其它暂停条件同折。
               // 仅当前壁纸具备 live 源时显示（与它原在 effects.js 的显隐条件一致）。
               sel.sceneLive === true && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause === true, ctx.onSceneSoftRenderPause, {
@@ -559,6 +555,12 @@ function weComponentVisibleOf(components, name) {
         // 分割线放在暂停组之后：把「自动暂停（总开关）+ 暂停条件（折叠）」与下面的其它条件（降模糊等）分开；
         // 折叠本身用 --no-topline 摘掉默认的顶部边框，避免总开关与「暂停条件」之间又出现一条分割线。
         typeof ctx.onAutoPauseEnabled === "function" && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true", key: "fx-pause-divider" }),
+        // 页面遮挡降帧不是「暂停条件」：放在分隔线之后、与其它节能性能开关同级；
+        // 运行时仍受自动暂停总开关管辖 ⇒ 总开关关闭时不提供这个无效旋钮。
+        sel.autoPauseEnabled !== false && typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
+          key: "fx-page-occlusion",
+          tooltip: weT("默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。"),
+        }),
         typeof onLiveGlassBlurYield === "function" && outerCircleMode && switchRow(
           weT("实时壁纸播放时停用右栏模糊"),
           sel.liveGlassBlurYield === true,

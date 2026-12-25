@@ -57,6 +57,12 @@ const onGlassAlpha = (pct, live) =>
 // 遮罩浓度：只折算宿主 Modal 遮罩 token 的 alpha（玻璃层写 --we-mask-strength）。
 const onGlassMaskStrength = (pct, live) =>
   commitLiveSetting("settingsMaskStrength", clampNum(pct, ...schemaRange("settingsMaskStrength"), DEFAULTS.settingsMaskStrength), live);
+// #629 设置窗遮罩模糊：只切偏好位；玻璃层按它写/摘 data-we-settings-mask-blur，
+// CSS 仅在设置窗打开（data-we-settings-yield）时把遮罩模糊设为 none，不改全局 --we-blur。
+const onSettingsMaskBlur = (next) => {
+  setSetting("settingsMaskBlur", next === true);
+  emit();
+};
 // 玻璃保真度（DEFAULTS 为 100 = 完整可读性红线；作者预设为 20）：唯一的「颜色 vs 可读」权衡旋钮，
 // 数学入口在 effects.js 的 weClampSurfaceColor 第三参 + --we-glass-fidelity。
 const onGlassFidelity = (pct, live) =>

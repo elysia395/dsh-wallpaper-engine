@@ -119,6 +119,11 @@ function applyGlass(selection, s, options) {
   // 玻璃参数全是死旋钮（用户报障：「页面玻璃效果只有设置壁纸后才生效」）。卸载路径在
   // 玻璃行为层的 disposeGlassLayer 成对撤除（与 -chat / -window / -floaters 同批）。
   if (!glassBodyAttrIs("data-we-glass-page", "on")) document.body.setAttribute("data-we-glass-page", "on");
+  // 内圆模式的「窗口外框」是一个统一开关：leftSidebarGlass 与 titlebarGlass 两侧都开启
+  // 才算外框玻璃开启。外圆配置只开了左侧栏时，切到内圆默认关闭窗口外框（不改写外圆偏好）；
+  // 内圆里由「窗口外框」选跟随/自定义会把两侧一起开启，选关闭会一起关闭。
+  const innerWindowFrameGate = selection.glassInnerCornersBeta !== true
+    || (selection.leftSidebarGlass === true && selection.titlebarGlass === true);
   // ── 玻璃面 × 参数的取值解析（**两态**，由 `glassMode` 说读谁）────────────────────
   //
   // 模型：每个玻璃面的每个参数只有**一个**取值来源 ——
@@ -250,7 +255,7 @@ function applyGlass(selection, s, options) {
   // 透出，没有霜、也不吃玻璃参数。打开后 CSS 给那一列刷上与其余面板同一张配方表
   // （配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框），关掉即逐字节恢复。
   // 变量与开关节点的落点同玻璃窗口：body 属性 + 样式表规则，切换不需要重建任何东西。
-  if (selection.leftSidebarGlass === true) document.body.setAttribute("data-we-left-sidebar", "on");
+  if (selection.leftSidebarGlass === true && innerWindowFrameGate) document.body.setAttribute("data-we-left-sidebar", "on");
   else document.body.removeAttribute("data-we-left-sidebar");
 
   // ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────
@@ -297,7 +302,7 @@ function applyGlass(selection, s, options) {
   // 全透明只在壁纸打开时生效（CSS 全组挂 body[data-we-wallpaper]）；无壁纸时它必须仍按跟随态取玻璃。
   // 不能只看 sidebarFullClear 偏好，否则延迟设置会在无壁纸时错误摘掉跟随标记。
   const sidebarFullClearActive = selection.sidebarFullClear === true && document.body.hasAttribute("data-we-wallpaper");
-  if (selection.leftSidebarGlass && glassModeOf("leftSidebar") === "inherit" && !sidebarFullClearActive) document.body.setAttribute("data-we-left-sidebar-follow", "on");
+  if (selection.leftSidebarGlass && innerWindowFrameGate && glassModeOf("leftSidebar") === "inherit" && !sidebarFullClearActive) document.body.setAttribute("data-we-left-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-left-sidebar-follow");
 
   // 标题栏液态玻璃：壳层顶栏（AppFrame 那个 grid 容器，锚点是**运行时探针**打的
@@ -308,7 +313,7 @@ function applyGlass(selection, s, options) {
   // 打开后 CSS 把它换成**与其余面板同一张配方表**，且与左侧栏那条**逐条同形**
   // （唯一差别是锚点；**不画**底分割线，理由见 glass-css.js）。
   // 变量与开关节点的落点同玻璃窗口：body 属性 + 样式表规则，切换不需要重建任何东西。
-  if (selection.titlebarGlass) document.body.setAttribute("data-we-titlebar-glass", "on");
+  if (selection.titlebarGlass && innerWindowFrameGate) document.body.setAttribute("data-we-titlebar-glass", "on");
   else document.body.removeAttribute("data-we-titlebar-glass");
 
   // ── 标题栏的**按面**釉层变量 ───────────────────────────────────────────────────

@@ -66,6 +66,7 @@
     "accent": "#551200",
     "glassAlpha": 60,
     "settingsMaskStrength": 100,
+    "settingsMaskBlur": false,
     "glassColor": {
       "light": "#fffdf8",
       "dark": "#fffdf8"

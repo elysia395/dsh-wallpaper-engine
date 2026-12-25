@@ -1758,6 +1758,76 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
     !outerOffSettingsBox.attrs.has('data-we-shell-blur-yield'));
 }
 
+// #629 设置窗遮罩模糊（默认关）：显式 true 才挂「允许模糊」偏好门；无门时 CSS 在设置窗打开时
+// 摘遮罩模糊。它不改全局 --we-blur、遮罩浓度或设置窗自己的 --we-settings-window-blur（后者独立配置）。
+console.log('\n#629 设置窗遮罩模糊门（执行型）');
+{
+  const box = makeSandbox(effectsBody);
+  box.attrs.set('data-we-settings-yield', '1');
+  box.call({ ...BASE, themeMode: 'glass', blur: 16, glassMode: { settingsWindow: 'custom' },
+    settingsWindowBlur: 9, settingsMaskStrength: 100, settingsMaskBlur: true });
+  check('#629 显式开启且玻璃模式写出允许模糊的偏好门；设置窗自身 9px 雾化与全局 16px 雾化各自保留',
+    box.attrs.get('data-we-glass-page') === 'on'
+      && box.attrs.get('data-we-settings-mask-blur') === 'on'
+      && box.wrote.get('--we-blur') === '16px'
+      && box.wrote.get('--we-settings-window-blur') === '9px'
+      && box.wrote.get('--we-mask-strength') === '1',
+    'maskBlur=' + box.attrs.get('data-we-settings-mask-blur')
+      + ' global=' + box.wrote.get('--we-blur')
+      + ' own=' + box.wrote.get('--we-settings-window-blur')
+      + ' mask=' + box.wrote.get('--we-mask-strength'));
+  box.call({ settingsMaskBlur: false });
+  check('#629 同一运行时关闭开关立即摘门（默认档遮罩不模糊），全局与设置窗自身雾化仍不变',
+    !box.attrs.has('data-we-settings-mask-blur')
+      && box.wrote.get('--we-blur') === '16px'
+      && box.wrote.get('--we-settings-window-blur') === '9px');
+  box.call({ settingsMaskBlur: true });
+  check('#629 设置窗保持打开时重新开启立即写回门',
+    box.attrs.get('data-we-settings-mask-blur') === 'on');
+  box.call({ themeMode: 'light' });
+  check('#629 浅色非玻璃态不挂偏好门（与 data-we-glass-page 同批失效）',
+    !box.attrs.has('data-we-settings-mask-blur') && !box.attrs.has('data-we-glass-page'));
+  box.call({ themeMode: 'glass' });
+  check('#629 切回玻璃态且开关仍为 true 时门重新写出',
+    box.attrs.get('data-we-settings-mask-blur') === 'on');
+
+  const offBox = makeSandbox(effectsBody);
+  offBox.attrs.set('data-we-settings-yield', '1');
+  offBox.call({ ...BASE, themeMode: 'glass', settingsMaskBlur: false });
+  check('#629 默认 / 显式关闭时设置窗打开也不挂门（CSS 默认档摘掉遮罩模糊）',
+    !offBox.attrs.has('data-we-settings-mask-blur'));
+  const defaultBox = makeSandbox(effectsBody);
+  defaultBox.attrs.set('data-we-settings-yield', '1');
+  defaultBox.call({ ...BASE, themeMode: 'glass', settingsMaskBlur: undefined });
+  check('#629 缺键旧存档按 false 回退，默认不模糊设置窗遮罩',
+    !defaultBox.attrs.has('data-we-settings-mask-blur'));
+}
+
+// 内圆模式的「窗口外框」是统一开关：外圆配置常见的“仅左侧栏开、标题栏关”混合态
+// 切到内圆后默认关闭外框玻璃（两侧门一起摘），两侧都开才生效；外圆原行为不变。
+console.log('\n内圆模式「窗口外框」默认关闭（执行型）');
+{
+  const mixed = makeSandbox(effectsBody);
+  mixed.call({ ...BASE, themeMode: 'glass', glassInnerCornersBeta: true,
+    leftSidebarGlass: true, titlebarGlass: false });
+  check('内圆 + 继承外圆的仅左侧栏开混合态 ⇒ 两侧玻璃门都摘（窗口外框默认关闭）',
+    !mixed.attrs.has('data-we-left-sidebar') && !mixed.attrs.has('data-we-titlebar-glass')
+      && !mixed.attrs.has('data-we-left-sidebar-follow'),
+    'left=' + mixed.attrs.get('data-we-left-sidebar') + ' title=' + mixed.attrs.get('data-we-titlebar-glass'));
+  mixed.call({ titlebarGlass: true });
+  check('内圆下左右两侧都开 ⇒ 窗口外框两侧门都挂（跟随外框可开启）',
+    mixed.attrs.get('data-we-left-sidebar') === 'on'
+      && mixed.attrs.get('data-we-titlebar-glass') === 'on'
+      && mixed.attrs.get('data-we-left-sidebar-follow') === 'on');
+  mixed.call({ leftSidebarGlass: false });
+  check('内圆下只留下标题栏开 ⇒ 同样按外框关闭摘两侧门',
+    !mixed.attrs.has('data-we-left-sidebar') && !mixed.attrs.has('data-we-titlebar-glass'));
+  mixed.call({ glassInnerCornersBeta: false, leftSidebarGlass: true, titlebarGlass: false });
+  check('切回外圆仍尊重原左侧栏液态玻璃偏好（内圆默认关闭不改写外圆配置）',
+    mixed.attrs.get('data-we-left-sidebar') === 'on'
+      && !mixed.attrs.has('data-we-titlebar-glass'));
+}
+
 // ═══ ⑪ 按面变量必须**无条件写出**（"不写 ≠ 撤销"的正面形式；R1 起）════════════
 // 历史：这些变量原先走"**写 / 撤**两态" —— 独立档写、跟随档撤。
 // 而 CSS 的 `var(--we-x, 兜底)` **只在 `--we-x` 未定义时**才取兜底；变量一旦被写到

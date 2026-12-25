@@ -70,7 +70,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 
 function renderAppearanceGlassSection(ctx) {
   const {
-    onBlur, onGlassAlpha, onGlassMaskStrength, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
+    onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
     onBorder, onMarketStickyClip, onMarketStickyFade,
     onToggleChildIndependent, childIndependentOn, onGlassZoneMode, onGlassZonesFollowAll, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
@@ -314,8 +314,15 @@ function renderAppearanceGlassSection(ctx) {
         hint: weT("为第三方插件弹窗补不透明底"),
       }),
     ),
+    !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-settings-mask-blur" },
+      switchRow(weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
+        key: prefix + "-settings-mask-blur",
+        hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
+        tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
+      }),
+    ),
     !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-mask" },
-      SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength"),
+      SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength"),
     ),
     React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-extra-sel" },
       ctlText(weT("额外雾化选择器"), weT("第三方插件面板 CSS 选择器，逗号分隔")),
@@ -880,7 +887,7 @@ function renderAppearanceGlassSection(ctx) {
     : prismuxExtraZones.filter((z) => z.id === activeExtraId);
 
   // ── Beta 专属新卡片：工作台分区独立玻璃（1:1 Prismux：窗口外框 / 右侧功能边栏 / 更多工作台分区 + 全部跟随全局）──
-  let promotedZonesCard = null;
+  let innerRoundOtherZonesNode = null;
   if (ctx.glassPart === "betaZones" || (tabbed && sel.glassInnerCornersBeta === true)) {
     const betaOn = sel.glassInnerCornersBeta === true;
     const gAlpha = Number(sel.glassAlpha) || 0;
@@ -889,7 +896,11 @@ function renderAppearanceGlassSection(ctx) {
     const lsZone = prismuxPinnedZones.find((z) => z.id === "leftSidebar");
     const tbZone = prismuxPinnedZones.find((z) => z.id === "titlebar");
     const sbZone = prismuxPinnedZones.find((z) => z.id === "sidebar");
-    const frameOff = lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
+    // 内圆模式的「窗口外框」是统一开关：只有左右两侧（leftSidebarGlass / titlebarGlass）
+    // 都显式开启才算外框玻璃开启；从外圆继承来的“仅左侧栏开、标题栏关”混合态按默认关闭处理。
+    const frameOff = betaOn
+      ? !(lsZone && lsZone.mode !== "off" && tbZone && tbZone.mode !== "off")
+      : lsZone && lsZone.mode === "off" && (!tbZone || tbZone.mode === "off");
     const frameCustom = !frameOff && ((lsZone && lsZone.mode === "custom") || (tbZone && tbZone.mode === "custom"));
     const frameMode = frameOff ? "off" : (frameCustom ? "custom" : "follow");
     const betaPinned = [
@@ -937,6 +948,26 @@ function renderAppearanceGlassSection(ctx) {
         if (typeof betaMore[i].onSelectMode === "function") betaMore[i].onSelectMode("follow");
       }
     };
+    const betaMoreNode = betaMore.length > 0 && React.createElement(React.Fragment, null,
+      React.createElement("div", { className: "we-pmx-zones-more-head" },
+        React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("其他区域玻璃")),
+        interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
+          && React.createElement("button", {
+            type: "button",
+            className: "we-pmx-zones-expand-btn",
+            "aria-expanded": expandAllZones ? "true" : "false",
+            onClick: () => onToggleGlassZonesExpandAll(),
+          }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: betaMore.length })),
+      ),
+      !expandAllZones && React.createElement("div", {
+        className: "we-pmx-zones-grid" + (sidebarSurface ? " is-compact" : ""),
+        role: "tablist",
+        "aria-label": weT("选择要调节的玻璃分区"),
+      },
+        renderZoneTabs(betaMore, betaActiveId, onSelectGlassZone),
+      ),
+      renderZoneGroups(betaVisibleMore, expandAllZones),
+    );
     const promotedCard = React.createElement("div", {
       className: "we-picker__section we-beta-card" + (betaOn ? "" : " is-locked"),
       key: "beta-workbench-zones-section",
@@ -959,30 +990,13 @@ function renderAppearanceGlassSection(ctx) {
             weT("开启上方「启用 Prismux 内圆角玻璃」或切换主题模式为「内圆」后解锁工作台分区独立玻璃。"))
         : React.createElement(React.Fragment, null,
             betaPinned.map(buildPrismuxZoneCard),
-            betaMore.length > 0 && React.createElement(React.Fragment, null,
-              React.createElement("div", { className: "we-pmx-zones-more-head" },
-                React.createElement("span", { className: "we-pmx-zones-more-lbl" }, weT("其他区域玻璃")),
-                interactiveZones && typeof onToggleGlassZonesExpandAll === "function"
-                  && React.createElement("button", {
-                    type: "button",
-                    className: "we-pmx-zones-expand-btn",
-                    "aria-expanded": expandAllZones ? "true" : "false",
-                    onClick: () => onToggleGlassZonesExpandAll(),
-                  }, expandAllZones ? weT("切回单区") : weT("展开全部 {n} 区", { n: betaMore.length })),
-              ),
-              !expandAllZones && React.createElement("div", {
-                className: "we-pmx-zones-grid" + (sidebarSurface ? " is-compact" : ""),
-                role: "tablist",
-                "aria-label": weT("选择要调节的玻璃分区"),
-              },
-                renderZoneTabs(betaMore, betaActiveId, onSelectGlassZone),
-              ),
-              renderZoneGroups(betaVisibleMore, expandAllZones),
-            ),
+            betaMoreNode,
           ),
     );
     if (ctx.glassPart === "betaZones") return promotedCard;
-    promotedZonesCard = promotedCard;
+    // 内圆模式整块隐藏工作台分区（标题 / 全部跟随全局 / 窗口外框 / 右侧栏），只留下
+    // 「其他区域玻璃」的通用分区卡，供继续调对话区、浮层等非工作台表面。
+    innerRoundOtherZonesNode = betaOn && tabbed ? betaMoreNode : null;
   }
 
   // ── 统一玻璃圆角页的全局玻璃预设 ──
@@ -1268,13 +1282,12 @@ function renderAppearanceGlassSection(ctx) {
                 }, ...z.rows)),
               ),
             ),
-        // ── 内圆玻璃：区域玻璃的工作台部分切换为 Prismux 分区卡；对话区与高级兼容保持原样。 ──
-        innerRoundOn && tabbed && promotedZonesCard && React.createElement("div", {
+        // ── 内圆玻璃：工作台分区整块不显示；只保留「其他区域玻璃」的通用分区卡。 ──
+        innerRoundOn && tabbed && innerRoundOtherZonesNode && React.createElement("div", {
           className: "we-pmx-subgroup we-pmx-zones-wrap",
-          key: "gz-inner-round-workbench",
+          key: "gz-inner-round-other-zones",
         },
-          promotedZonesCard.props.children[0],
-          promotedZonesCard.props.children[1],
+          innerRoundOtherZonesNode,
         ),
         // ── 底部默认收起的高级与兼容抽屉（分段模式精简扁平化，非分段保留兼容全量）──
         React.createElement("details", { className: "we-picker__adv-fold", key: "glass-adv-fold" },
@@ -1288,7 +1301,12 @@ function renderAppearanceGlassSection(ctx) {
                     hint: weT("给第三方插件的弹窗补实底"),
                     tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
                   }),
-                  !sidebarSurface && SliderRow(weT("遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
+                  !sidebarSurface && switchRow(weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
+                    key: "settings-mask-blur",
+                    hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
+                    tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
+                  }),
+                  !sidebarSurface && SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
                     tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
                   }),
                   !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
