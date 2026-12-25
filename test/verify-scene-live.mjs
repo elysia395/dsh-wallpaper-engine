@@ -632,14 +632,14 @@ check('host can reveal a ready fallback without a live heartbeat',
   {
     const wwglPkg = JSON.parse(readFileSync(join(root, 'node_modules', 'webwallgl', 'package.json'), 'utf8'));
     const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    check('#633 回退：webwallgl 固定 3.4.0（避开 3.5.0 的 MDL 阴影 shader 崩溃），不是浮动范围',
-      rootPkg.dependencies && rootPkg.dependencies.webwallgl === '3.4.0' && wwglPkg.version === '3.4.0',
+    check('#633 修复：webwallgl 固定 3.5.1（含 MDL 阴影惰性编译 / 报错保真 / 上下文降级修复），不是浮动范围',
+      rootPkg.dependencies && rootPkg.dependencies.webwallgl === '3.5.1' && wwglPkg.version === '3.5.1',
       'declared=' + (rootPkg.dependencies && rootPkg.dependencies.webwallgl) + ' installed=' + wwglPkg.version);
     const effectsPanelSrc = readFileSync(join(root, 'src', 'panel-tabs', 'effects.js'), 'utf8');
-    check('#633 回退：3.4.0 无 scriptTrust，面板禁用信任档并强制显示旧版行为，保存值仍保留',
-      /const SCRIPT_TRUST_ENGINE_SUPPORTED = false;/.test(effectsPanelSrc)
-        && /disabled: !SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc)
-        && /value: SCRIPT_TRUST_ENGINE_SUPPORTED \? curScriptTrust : "trusted"/.test(effectsPanelSrc));
+    check('#633 恢复：3.5.1 带回 scriptTrust，面板三档重新可用且不再禁用 / 强制回落 trusted',
+      !/SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc)
+        && /className: "we-picker__select",\s*value: curScriptTrust,/.test(effectsPanelSrc)
+        && !/disabled: !SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc));
 
     const trustDefault = sceneOptionsFor('?type=scene&src=tok&mediaBase=http://fixture');
     check('#615 SceneScript 缺省（URL 无 scriptTrust）显式传 trusted（兼容优先，与旧版一致）',
@@ -662,16 +662,9 @@ check('host can reveal a ready fallback without a live heartbeat',
     const pageTrustLine = pageJs.match(/const SCRIPT_TRUST_MODES = new Set\(\[([^\]]*)\]\)/);
     const pageTrustModes = pageTrustLine ? [...pageTrustLine[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
     const sameTrustSet = (want, got) => want.length >= 1 && got.length === want.length && want.every((m) => got.includes(m));
-    if (engineTrustLine) {
-      check('#615 渲染页信任档白名单 == 引擎 ScriptTrustMode 值域（现算，不手抄）',
-        sameTrustSet(engineTrustModes, pageTrustModes) && engineTrustModes.includes('trusted'),
-        'engine=[' + engineTrustModes.join(',') + '] page=[' + pageTrustModes.join(',') + ']');
-    } else {
-      check('#633 回退3.4.0：引擎已无 ScriptTrustMode；渲染页保留三档白名单供恢复新版后重新对账',
-        !engineTrustLine && pageTrustModes.length === 3
-          && ['off', 'isolated', 'trusted'].every((m) => pageTrustModes.includes(m)),
-        'engine=<absent> page=[' + pageTrustModes.join(',') + ']');
-    }
+    check('#615 渲染页信任档白名单 == 引擎 ScriptTrustMode 值域（现算，不手抄）',
+      sameTrustSet(engineTrustModes, pageTrustModes) && engineTrustModes.includes('trusted'),
+      'engine=[' + engineTrustModes.join(',') + '] page=[' + pageTrustModes.join(',') + ']');
     check('#615 negative control: 少一档 / 多一档 / 空集都被同一条判据判坏',
       !sameTrustSet(engineTrustModes, pageTrustModes.slice(1))
         && !sameTrustSet(engineTrustModes, [...pageTrustModes, 'evil'])

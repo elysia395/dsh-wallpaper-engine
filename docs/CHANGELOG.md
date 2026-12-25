@@ -23,12 +23,12 @@
 - **边界**：只在皮肤标记在台上或让路态期间生效；无第三方皮肤时开关默认开也完全走原来的主题写入路径，不改变外观。既有皮肤让路仍会清壁纸层、摘玻璃门控；本开关只让主题层共存，不改壁纸与玻璃让路、字体、音轨或其它设置。
 - **验证**：`verify-glass-theme` 用假宿主主题服务覆盖暂停退回原偏好 / 不显式写入 / 关开关与皮肤离场恢复；`verify-client` 动态验证无皮肤原样、皮肤在台上隐藏三个主题入口并清旧令牌、关闭开关恢复和皮肤离场恢复，并检查默认值、命名空间与全部出厂预设；设置 golden 只重录 `host.skinThemeCoexist` / `client.skinThemeCoexist`。
 
-#### 回退：锁定 WebWallGL 3.4.0，暂避 3.5.0 的 MDL 阴影 shader 崩溃（#633，2026-12-25）
+#### 修复：升级 WebWallGL 3.5.1，修复 MDL 阴影 shader 崩溃并恢复 SceneScript 信任档（#633，2026-12-25）
 
-- **原因**：`webwallgl 3.5.0` 给 MDL 片元 shader 新增了阴影采样（`sampler2DShadow` + 9-tap PCF）。当前 Windows 运行实例的 1.5.5 场景 `3655429099` 在旧版可 1 秒出首帧，升级后却在 Puppet 初始化时报 `MDL 着色器链接失败（骨数已降到 24）` → WebGL context lost，随后旧看护才记成首帧超时。已向上游提交 [oneincase/webwallgl#39](https://github.com/oneincase/webwallgl/issues/39)。
-- **回退**：根 `package.json` 的依赖从 `^3.5.0` 改为**精确锁定 `3.4.0`**，`package-lock.json` 同步到 `3.4.0`；`3.4.0` 的 MDL 片元 shader 与旧锁实际安装且当前场景日志中曾成功出首帧的 `3.3.0` 相同。此改动绕开 3.5.0 的阴影 shader 故障路径，预期恢复当前场景及 #633 所列工坊场景的实时渲染；实际恢复仍需在安装本版本的宿主里重载后验证，上游修复新版后再升级。
-- **能力边界**：`3.4.0` 不含 3.5.0 的 SceneScript `scriptTrust` 沙箱。面板的「SceneScript 脚本」档位禁用并明确提示：脚本按旧版方式运行；已保存的按壁纸「关闭 / 隔离」选择保留在配置里，升级到包含修复的新版引擎后恢复生效。渲染页保留 `scriptTrust` 前向兼容传参，无需再次改线。
-- **验证**：`verify-scene-live` 检查依赖精确锁定 `3.4.0`、旧引擎无 `ScriptTrustMode` 时渲染页白名单仍完整、信任档在面板禁用且强制显示旧版行为；其余客户端、构建与文档契约按回退后依赖重跑。
+- **原因**：`webwallgl 3.5.0` 把无条件编译的阴影采样（`sampler2DShadow` + 9-tap PCF）编进了基础 MDL 片元 shader。当前 Windows 运行实例的 1.5.5 场景 `3655429099` 在旧版可 1 秒出首帧，升级后却在 Puppet 初始化时报 `MDL 着色器链接失败（骨数已降到 24）` → WebGL context lost，随后旧看护才记成首帧超时。已向上游提交 [oneincase/webwallgl#39](https://github.com/oneincase/webwallgl/issues/39)。
+- **上游修复**：`3.5.1`（`e26f8cf`）将 `MDL_FRAG` 还原为 3.4.0 的无阴影基准，新增仅在阴影实际活跃时惰性编译的 `MDL_SHADOW_FRAG`（highp + 3×3 循环、后置 discard）；阴影 shader 失败时熔断回退无阴影 `MDL_FRAG`，上下文丢失后的受控恢复自动降级 `shadows: "off"`。同时保留真实 GLSL 阶段 / infoLog / contextLost，不再把片元失败误报成骨数 / 顶点 uniform 不足并机械减半。
+- **本仓更新**：根 `package.json` 与 `package-lock.json` 从临时回退的精确 `3.4.0` 升级为精确 `3.5.1`（取代此前回退改动）；恢复「SceneScript 脚本」的完全信任 / 隔离运行 / 关闭三档控件，移除回退期的禁用逻辑和文案。渲染页保留 `scriptTrust` 接线与引擎 `ScriptTrustMode` 白名单对账。
+- **验证**：`verify-scene-live` 检查依赖精确锁定 `3.5.1`、面板信任档重新启用、渲染页白名单与引擎 `ScriptTrustMode` 值域一致；另对 3.5.1 包内 `MDL_SHADOW_FRAG` / `shaderStage` / `recoverDisableShadows` 等修复标记做了发布包核验；其余构建与文档契约按升级后依赖重跑。真实 Windows / ANGLE D3D11 工坊场景复测仍以宿主重载后的现场日志为准。
 
 #### 新增与优化：设置窗遮罩开关、播放性能项与内圆工作台整理（#629，2026-12-25）
 
