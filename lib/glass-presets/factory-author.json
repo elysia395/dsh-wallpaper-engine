@@ -56,7 +56,7 @@
     "pauseOnBlur": false,
     "startPaused": false,
     "liveGlassBlurYield": false,
-    "liveShellBlurYield": true,
+    "liveShellBlurYield": false,
     "flip": false,
     "objectFit": "cover",
     "contentRatingFilter": [

@@ -16,6 +16,14 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total; use the script output for the current total. Older entries are kept verbatim so each still matches its own commit.
 
+### Unreleased
+
+#### Fix: `liveShellBlurYield` now defaults off for new users, so opening Settings no longer drops the blur by default (#625, 2026-12-25)
+
+- **Default**: `liveShellBlurYield` changes from default on (`boolTrue`) to default off (`boolFalse`). Fresh installs no longer drop the mask / settings-window frosting when Settings opens, and inner-corner live playback keeps its original frost as well. Users can still opt in under Playback → Playback & power saving to shed frost during playback and save GPU. Configs that explicitly stored `true` stay true (no migration); old configs missing the key follow the new default, false.
+- **Wiring and presets**: the Playback switch reads `sel.liveShellBlurYield === true`; `weShellBlurYields` and `settingsYieldBlur` in the glass layer only set the `data-we-shell-blur-yield` gate when true is explicit. All eight factory presets (including `factory-author`, which `firstRunAdopt` applies on first install) change to false so a fresh install cannot be set back to true by its preset.
+- **Verification**: the default assertions in `verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` now expect "absent does not yield even while playing; explicit true still yields"; the settings golden re-records only `host.liveShellBlurYield` / `client.liveShellBlurYield` (host 15 / client 18 cases).
+
 ### v1.5.5 (DSH 0.4 support · three battery modes · seasonal atmosphere and roof pets · richer Workshop downloads · WebWallGL 3.5, 2026-12-24)
 
 > This release collects everything merged since 1.5.4: DSH 0.4 support, battery saver frame capping, seasonal atmosphere and roof pixel pets, cleaned-up playback / auto-pause / settings defaults, and WebWallGL 3.5.0. The behaviour changes worth knowing are in [`UPGRADING.md`](./UPGRADING.md) under 1.5.5.

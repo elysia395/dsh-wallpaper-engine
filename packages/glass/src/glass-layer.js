@@ -351,8 +351,7 @@ function weRightSidebarBlurYields(selection) {
  * 播放中 4K 视频上方会抬一个台阶，摘掉回落的幅度远大于缩小半径）。
  *
  * 判据与 weRightSidebarBlurYields **逐条同源**（同一组「在播」事实，不重复发明）：
- *   · liveShellBlurYield：播放页「播放与节能」的专门开关，**默认开**（性能优先 > 观感，
- *     2026-12-19 用户口径；显式 false 才关闭）；
+ *   · liveShellBlurYield：播放页「播放与节能」的专门开关，**默认关**；
  *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
  *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
  *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
@@ -363,8 +362,8 @@ function weRightSidebarBlurYields(selection) {
  */
 function weShellBlurYields(selection) {
   const s = selection || {};
-  // 默认开（boolTrue 消毒档）：只有显式 false 才关闭；缺省 / undefined 按默认 true 处理。
-  if (s.liveShellBlurYield === false) return false;
+  // 默认关（boolFalse 消毒档）：只有显式 true 才开启；缺省 / undefined 按默认 false 处理。
+  if (s.liveShellBlurYield !== true) return false;
   if (s.playing !== true || !s.url) return false;
   if (s.type === "video") return s.videoPlaying === true;
   if (s.type === "scene") {
@@ -483,10 +482,10 @@ function applyGlassLayer() {
   // 但全屏遮罩/设置窗玻璃的 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。
   // ⚠️ 它**不分内外圆**：外圆也有这两块 blur（用户实测 外圆+设置窗 同样 100%）——
   // 前一版把这一支收窄到 innerCornersOn 之后外圆又 100% 了（2026-12-19 回归）。
-  // 显式关闭 liveShellBlurYield 时仍不得借设置窗绕过（用户关掉它就是要保留磨砂；
+  // 只有显式开启 liveShellBlurYield 才走设置窗降霜（默认关；用户没开它就是要保留磨砂，
   // 同时 CSS 的遮罩/设置窗降霜也共用 data-we-shell-blur-yield 门）。开屏扣留与皮肤让路仍不接管。
   const innerCornersOn = liveThemeMode === "glass" && selection.glassInnerCornersBeta === true;
-  const settingsYieldBlur = liveThemeMode === "glass" && selection.liveShellBlurYield !== false
+  const settingsYieldBlur = liveThemeMode === "glass" && selection.liveShellBlurYield === true
     && glassBodyAttrIs("data-we-settings-yield", "1");
   const shellBlurYields = !nonGlassMode && !skinYield && !bootHold
     && ((innerCornersOn && weShellBlurYields(selection)) || settingsYieldBlur);
