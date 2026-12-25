@@ -517,7 +517,12 @@ function startLiveWatch(frame, wid) {
     try { noteLiveScriptState(cur, watch.wid); } catch { /* ignore */ }
     liveGuardTick(cur);
     const isWeb = selection.type === "web";
-    const wstate = isWeb ? liveStateOf(cur) : null;
+    // `__wp.getState()` 场景 / 网页都可用：loadError 是渲染页显式装配失败（如 scene.pkg 的
+    // fetch 拒绝），不是“还没出帧”。网页仍沿用 iframeLoaded/webError 的就绪分型；场景只要
+    // 没确认首帧就认这里的显式错误，下一拍就降级，不再拖到首帧预算耗尽误记 timeout。
+    const wstate = liveStateOf(cur);
+    const loadError = !watch.firstFrame && wstate && typeof wstate.loadError === "string"
+      ? wstate.loadError : "";
     const alive = liveHeartbeatAlive(cur, stats, wstate, isWeb);
     // 软渲染兜底：首帧出来后探测一次 GPU 后端。软渲染（SwiftShader /
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
@@ -534,7 +539,11 @@ function startLiveWatch(frame, wid) {
     if (watch.softRender && liveSoftRenderPauseOn()) { watch.stall = 0; watch.resumed = false; return; }
     // 渲染页明确记录了 iframe 加载错误 → 立即降级，不必等 15 秒超时。
     if (isWeb && wstate && wstate.iframeLoaded === false && wstate.webError) {
-      liveFail("load");
+      liveFail("load", wstate.webError);
+      return;
+    }
+    if (loadError) {
+      liveFail("load", loadError);
       return;
     }
     // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
@@ -793,7 +802,7 @@ function suspendLivePayload(frame, watch) {
   return true;
 }
 
-// 判定失败：按壁纸写入持久失败记忆 → syncLayers key 变化重建为旧播放链
+// 判定失败：按壁纸写入持久失败记忆或会话内软失败 → syncLayers key 变化重建为旧播放链
 //（sceneVideo / 静态帧）→ 恢复外置音频互斥。本会话不再对该壁纸尝试 live，
 // 直到用户重开「场景实时渲染」开关（显式重试入口，清空全部记忆）。
 //
@@ -805,14 +814,20 @@ function suspendLivePayload(frame, watch) {
 //     遮挡页冻结 rAF）也会"看起来"在无帧运行，而它跟传输停滞一样不是"这张壁纸
 //     渲染不出来"的证据 —— 落盘就会把本机的其它窗口一起拉黑（实测：
 //     focus=0 的窗口 stall 落盘后，正常窗口也变静态）。本会话内软失败 + 冷却重试。
-//   · 其余（首帧超时且确有本窗口的整包完成证据 / 渲染页加载错误）⇒ 维持原语义：落盘记忆。
-function liveFail(reason) {
+//   · 渲染页显式加载失败（`reason=load`，如 scene.pkg 的 `Failed to fetch`）⇒ 也只记会话内
+//     软失败：DSH/插件重启时旧媒体源端口会被关闭，下一次启动的新端口本来就能成功；把它
+//     当成壁纸的永久失败会让「重启 DSH 后复发、重开开关才好」成真。重试有上限，
+//     用尽后本会话停手，但绝不跨重启拉黑这张壁纸。
+//   · 其余（首帧超时且确有本窗口的整包完成证据）⇒ 维持原语义：落盘记忆。
+function liveFail(reason, detail) {
   const wid = liveWatch ? liveWatch.wid : String(selection.id || "");
   // 失败前抓一份现场：这是「为什么黑/为什么降级」唯一的事后证据（host 侧
   // /wallpaper-engine/diag-log 与渲染页自己的 reportDiag 对齐时间线）。
   const watched = liveWatch;
   const cause = reason === "timeout" ? liveFailCauseOf(watched) : "";
+  const loadDetail = reason === "load" ? String(detail || "").slice(0, 220) : "";
   liveLog("liveFail", "reason=" + reason + (cause ? "/" + cause : "") + " wid=" + wid
+    + (loadDetail ? " error=" + loadDetail : "")
     + " 运行时长=" + (watched ? Date.now() - watched.startedAt : 0) + "ms"
     + " 总时长=" + (watched ? Date.now() - watched.hardAt : 0) + "ms"
     + " 预算=" + (watched ? watched.budget : 0) + "ms"
@@ -827,12 +842,12 @@ function liveFail(reason) {
     + " 帧率档=" + selection.sceneLiveFps, "warn");
   stopLiveWatch();
   if (!wid) return;
-  if (cause === "transfer" || reason === "stall") {
+  if (cause === "transfer" || reason === "stall" || reason === "load") {
     const attempts = (liveTransferAttempts.get(wid) || 0) + 1;
     liveTransferAttempts.set(wid, attempts);
-    const softReason = cause === "transfer" ? "transfer" : "stall";
+    const softReason = reason === "load" ? "load" : (cause === "transfer" ? "transfer" : "stall");
     liveSessionFailures.set(wid, softReason);
-    reportClientDiag("live-fail", cause === "transfer" ? "reason=transfer" : "reason=stall-soft");
+    reportClientDiag("live-fail", "reason=" + (softReason === "stall" ? "stall-soft" : softReason));
     liveLog("liveFail-soft", "wid=" + wid + " " + (LIVE_FAIL_LABELS[softReason] || softReason)
       + " → 只记会话内、不写全局记忆"
       + (attempts <= LIVE_TRANSFER_RETRY_LIMIT ? weT("，冷却 {s}s 后自动重试", { s: Math.round(LIVE_TRANSFER_RETRY_DELAY_MS / 1000) }) : weT("，已达重试上限")), "warn");
@@ -868,12 +883,13 @@ function clearLiveSessionFailures() {
   rememberLivePipeline();
 }
 /**
- * 传输类软失败后的自动重试（会话内，不落盘）。
+ * 各类软失败后的自动重试（会话内，不落盘）。
  *
  * 两条纪律：① **切走了就不重试**（不替用户在他已经不看的那张壁纸上花 300MB）；
- * ② 重试前若 `sceneMediaBase` 还是空串，先刷一次库存 —— 传输失败的常见成因正是
- * "这个实例的 inventory 是媒体源起来之前拉的、粘住了空串 ⇒ 包走应用源那条会饿死的路"。
- * 库存一刷新，层键（含 mediaBase）变化 ⇒ 下一次建层就会用上媒体源。
+ * ② **每次重试前先刷新库存** —— 载荷失败的常见成因不只是空串，还有宿主/插件重启后
+ * `scene.pkg` 已经搬到新媒体源端口，而本页 inventory 仍粘着旧端口（本机实测：
+ * 旧层还拿着 127.0.0.1:54654，服务端已换到新端口 → fetch 直接 Failed to fetch）。
+ * 库存一刷新，`inventorySignature` 含 sceneMediaBase，层键随之变化 ⇒ 用新源重建。
  */
 function scheduleLiveTransferRetry(wid, attempts) {
   if (attempts > LIVE_TRANSFER_RETRY_LIMIT) return;
@@ -883,13 +899,19 @@ function scheduleLiveTransferRetry(wid, attempts) {
     liveTransferRetryTimer = 0;
     if (String(selection.id || "") !== String(wid)) return;
     if (!liveSessionFailures.has(String(wid))) return;
-    if (!(selection.inventory && selection.inventory.sceneMediaBase)) {
-      try { loadInventory(); } catch { /* ignore */ }
-    }
-    liveSessionFailures.delete(String(wid));
-    liveLog("live-payload-retry", "wid=" + wid + " 第 " + attempts + " 次传输软失败 → 自动重试（清掉软记忆重建 live 层）", "info");
-    try { syncLayers(); } catch { /* ignore */ }
-    try { emit(); } catch { /* ignore */ }
+    const retryNow = () => {
+      if (String(selection.id || "") !== String(wid)) return;
+      if (!liveSessionFailures.has(String(wid))) return;
+      liveSessionFailures.delete(String(wid));
+      liveLog("live-payload-retry", "wid=" + wid + " 第 " + attempts + " 次软失败 → 刷新媒体源后自动重试（清掉软记忆重建 live 层）", "info");
+      try { syncLayers(); } catch { /* ignore */ }
+      try { emit(); } catch { /* ignore */ }
+    };
+    let refreshed;
+    try { if (typeof loadInventory === "function") refreshed = loadInventory({ silent: true }); }
+    catch { /* fall back to retrying with the current inventory */ }
+    if (refreshed && typeof refreshed.then === "function") refreshed.then(retryNow, retryNow);
+    else retryNow();
   }, LIVE_TRANSFER_RETRY_DELAY_MS);
 }
 

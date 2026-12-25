@@ -859,14 +859,17 @@ function prefetchInventoryOnce() {
   try { inventoryBootPrefetch = apiJson(INVENTORY_URL); } catch { inventoryBootPrefetch = null; }
   return inventoryBootPrefetch;
 }
-// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值**。
+// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值 + 场景媒体源地址**。
 // 为什么不能只看 id：宿主对场景内嵌 MP4 的探测是后台异步的（首次 `/inventory` 返回
 // `sceneVideo: null` = "还没探完"），探测完成后重拉清单**只改字段、不改 id** —— 只按 id
 // 判"没变"会让静默补拉把晚到的 video URL 吞掉；把真值纳入签名才能既让静默路径不漏更新、
 // 又让"确实没变"的补拉一次 emit 都不发。
+// sceneMediaBase 同理必须进签名：DSH / 插件重启会换媒体源端口，id 与 sceneVideo 全不变；
+// 漏掉这一格会让静默 `loadInventory({silent:true})` 在签名相等处早退、新端口永远不落地，
+// 重试仍拿旧端口 fetch → Failed to fetch（本机实测的 DSH 重启复发路径）。
 function inventorySignature(inv) {
   const list = (inv && inv.wallpapers) || [];
-  let sig = "";
+  let sig = String((inv && inv.sceneMediaBase) || "") + "\u0002";
   for (const w of list) {
     sig += String(w.id || "") + "\u0002";
     if (w.type === "scene") sig += w.sceneVideo ? "1" : "0";

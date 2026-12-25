@@ -22,7 +22,9 @@ const LIVE_DIAG_KEY = "weLiveDebug";
 // `d8`：首帧看护按载荷进展判超时 + 隐藏实例不拉载荷 + 失败分因（传输类不落盘）；
 //       同时它是**失败记忆的管线身份**的一半（见 migrateStaleLiveFailures）——
 //       旧管线挣来的 timeout 断言不许跨管线复用。
-const LIVE_DIAG_BUILD = "d8";
+// `d9`：场景装配错误可回报（`getState().loadError`）；load 失败走会话内软失败 + 自动重试，
+//       重试先刷新库存的 sceneMediaBase；旧的 d8 `timeout` 断言不再沿用。
+const LIVE_DIAG_BUILD = "d9";
 const LIVE_PAGE_ID = (function () { try { return Math.random().toString(36).slice(2, 7); } catch { return "?"; } })();
 // 面板开关（本会话有效、不落盘）：给「打不开 DevTools」的环境留的入口 ——
 // DSH web 的根路径鉴权是 303 跳到干净的 `/`，URL 上的查询参数到不了客户端，

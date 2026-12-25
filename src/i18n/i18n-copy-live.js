@@ -8,7 +8,7 @@
  */
 const WE_I18N_EN_LIVE = {
   // ── src/live-layer.js ──
-  "首帧超时（{secs} 秒内无画面）": "First-frame timeout ({secs} s without a frame)",
+  "首帧超时（预算内无画面）": "First-frame timeout (no frame within budget)",
   "运行中断（{secs} 秒无帧）": "Stalled ({secs} s without a frame)",
   "壁纸加载失败": "Wallpaper failed to load",
   "载荷传输未完成（下载停滞）": "Payload transfer incomplete (download stalled)",

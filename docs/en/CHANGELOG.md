@@ -18,6 +18,12 @@
 
 ### Unreleased
 
+#### Fix: live rendering recorded load failures as first-frame timeouts and kept the stale failure memory after a DSH restart (2026-12-25)
+
+- **Problem**: after a settings change rebuilt the live layer, the renderer explicitly reported `scene.pkg` load failure (`Failed to fetch`) at 18:06:21, but the scene watchdog only recognized web load errors and waited until 18:07:09 to declare `timeout`; historical completed counts in the cumulative payload ledger then sent it to persistent failure memory. The old layer was still using `127.0.0.1:54654` while the media origin had moved with the host. After a DSH restart the remembered failure kept live disabled; toggling 「场景实时渲染」 cleared it and switched to the new port, and the load failure had also shown the WebWallGL clock fallback page.
+- **Fix**: the renderer exposes assembly errors in `getState().loadError` (cleared by a new load), and both scene and web watchdogs read it on the next tick. Explicit `load` failures are session-local soft failures with a bounded automatic retry, never persisted as `timeout`. Each retry waits for `loadInventory({silent:true})`, and `inventorySignature` now includes `sceneMediaBase`, so a changed media-origin port really reaches the rebuilt layer. The first-frame timeout label no longer hard-codes 15 seconds (the actual budget scales with package size); diagnostic build `d9` invalidates old `d8` failure memories once on first load.
+- **Verification**: the new D2 behavior scenario in `rotation-prepared-leak-smoke` covers next-tick degradation, no disk persistence, the real error in diagnostics, and recovery on the new port after refreshing inventory at 45s; `verify-scene-live` now covers the renderer `loadError` lifecycle and scene-watchdog wiring.
+
 #### Refactor: separate the fresh-install author preset, settings fallback baseline, and controlled switches (2026-12-25)
 
 - **One default source**: boolean settings now use a single `bool` kind; missing / non-boolean input falls back only to `DEFAULTS`, and `KINDS` no longer hides a second default in `boolTrue` / `boolFalse`. Consumers read the normalized explicit boolean and no longer reimplement "missing means on" with `!== false`.

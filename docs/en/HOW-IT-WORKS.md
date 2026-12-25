@@ -39,10 +39,14 @@ with the document.
   in-flight request): such an instance cannot produce frames anyway (Chromium freezes rAF of hidden
   pages) and it would otherwise compete for bandwidth and decoders with the instance that *is* visible.
   **When there really is no first frame, the cause decides the bookkeeping**: the ledger saying
-  "transferred but never completed" ⇒ only a **session-local** soft failure (never the shared failure
-  memory every window reads), with an automatic retry after a cooldown and a bounded number of attempts
-  (both are constants in `src/live-layer/watch.js`: `LIVE_TRANSFER_RETRY_DELAY_MS` / `LIVE_TRANSFER_RETRY_LIMIT`); only a
-  renderer that genuinely never produces a frame, or loses its heartbeat, is persisted.
+  "transferred but never completed", or the renderer explicitly reporting a load failure (such as
+  `Failed to fetch` from a stale media-origin port after a restart) ⇒ only a **session-local** soft
+  failure (never the shared failure memory every window reads), with an automatic retry after a
+  cooldown and a bounded number of attempts (`LIVE_TRANSFER_RETRY_DELAY_MS` /
+  `LIVE_TRANSFER_RETRY_LIMIT` in `src/live-layer/watch.js`). Each retry refreshes inventory first,
+  so a moved media origin reaches the new layer through `sceneMediaBase`. Only a renderer that really
+  never produces a frame with whole-package completion evidence in this window, or loses its
+  heartbeat at runtime, is persisted.
 - **Out-figure sources (the one authoritative order; code in `packages/media-bridge/lib/routes/scene-frame.js`)**:
   ① live-render iframe → ② the author-embedded MP4 (`sceneVideo`) → ③ **live-captured frame**
   (`<key>_gpu.png`, PUT back by the live page once the first frame lands) → ④ **custom frame** (a
