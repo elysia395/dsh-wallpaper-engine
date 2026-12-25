@@ -17,8 +17,16 @@
 // 传输类软失败的自动重试：冷却 + 上限（都在会话内，不落盘）。
 const LIVE_TRANSFER_RETRY_DELAY_MS = 45000;
 const LIVE_TRANSFER_RETRY_LIMIT = 2;
+// 重试前等库存刷新：本地 /inventory 正常是亚秒~秒级；请求挂住不能把软失败永久锁死
+// （旧实现没有超时，retryNow 永不执行）。超时后保留软失败并重新排队，不消耗重试额度。
+const LIVE_RETRY_INVENTORY_TIMEOUT_MS = 10000;
 let liveWatch = null; // { frame, wid, timer, startedAt, hardAt, budget, firstFrame, stall, resumed, payload… }
 let liveTransferRetryTimer = 0;
+let liveTransferRetryTimerWid = ""; // 当前 45s 计时器属于哪张壁纸
+// 每一轮重试调度/库存等待的代号：显式清理（重开开关）或新一轮调度会递增它。
+// 在途的旧库存请求即使后来成功返回，也不能清掉同一壁纸新一轮的软失败或提前重建。
+let liveTransferRetryGeneration = 0;
+let liveTransferRetryWaitTimer = 0; // 在途库存刷新的 10s 等待上限（可被清理/新一轮作废）
 const liveTransferAttempts = new Map(); // wid -> 传输类软失败的次数（成功即清零）
 
 // ── #532 S3-2：tick 日志的 5s 最小间隔聚合 + 变更摘要 ────────────────────
@@ -517,7 +525,12 @@ function startLiveWatch(frame, wid) {
     try { noteLiveScriptState(cur, watch.wid); } catch { /* ignore */ }
     liveGuardTick(cur);
     const isWeb = selection.type === "web";
-    const wstate = isWeb ? liveStateOf(cur) : null;
+    // `__wp.getState()` 场景 / 网页都可用：loadError 是渲染页显式装配失败（如 scene.pkg 的
+    // fetch 拒绝），不是“还没出帧”。网页仍沿用 iframeLoaded/webError 的就绪分型；场景只要
+    // 没确认首帧就认这里的显式错误，下一拍就降级，不再拖到首帧预算耗尽误记 timeout。
+    const wstate = liveStateOf(cur);
+    const loadError = !watch.firstFrame && wstate && typeof wstate.loadError === "string"
+      ? wstate.loadError : "";
     const alive = liveHeartbeatAlive(cur, stats, wstate, isWeb);
     // 软渲染兜底：首帧出来后探测一次 GPU 后端。软渲染（SwiftShader /
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
@@ -534,7 +547,11 @@ function startLiveWatch(frame, wid) {
     if (watch.softRender && liveSoftRenderPauseOn()) { watch.stall = 0; watch.resumed = false; return; }
     // 渲染页明确记录了 iframe 加载错误 → 立即降级，不必等 15 秒超时。
     if (isWeb && wstate && wstate.iframeLoaded === false && wstate.webError) {
-      liveFail("load");
+      liveFail("load", wstate.webError);
+      return;
+    }
+    if (loadError) {
+      liveFail("load", loadError);
       return;
     }
     // 隐藏期不再每秒打一条 tick（每次一条 `/diag` 像素请求）。看护逻辑
@@ -793,7 +810,7 @@ function suspendLivePayload(frame, watch) {
   return true;
 }
 
-// 判定失败：按壁纸写入持久失败记忆 → syncLayers key 变化重建为旧播放链
+// 判定失败：按壁纸写入持久失败记忆或会话内软失败 → syncLayers key 变化重建为旧播放链
 //（sceneVideo / 静态帧）→ 恢复外置音频互斥。本会话不再对该壁纸尝试 live，
 // 直到用户重开「场景实时渲染」开关（显式重试入口，清空全部记忆）。
 //
@@ -805,14 +822,20 @@ function suspendLivePayload(frame, watch) {
 //     遮挡页冻结 rAF）也会"看起来"在无帧运行，而它跟传输停滞一样不是"这张壁纸
 //     渲染不出来"的证据 —— 落盘就会把本机的其它窗口一起拉黑（实测：
 //     focus=0 的窗口 stall 落盘后，正常窗口也变静态）。本会话内软失败 + 冷却重试。
-//   · 其余（首帧超时且确有本窗口的整包完成证据 / 渲染页加载错误）⇒ 维持原语义：落盘记忆。
-function liveFail(reason) {
+//   · 渲染页显式加载失败（`reason=load`，如 scene.pkg 的 `Failed to fetch`）⇒ 也只记会话内
+//     软失败：DSH/插件重启时旧媒体源端口会被关闭，下一次启动的新端口本来就能成功；把它
+//     当成壁纸的永久失败会让「重启 DSH 后复发、重开开关才好」成真。重试有上限，
+//     用尽后本会话停手，但绝不跨重启拉黑这张壁纸。
+//   · 其余（首帧超时且确有本窗口的整包完成证据）⇒ 维持原语义：落盘记忆。
+function liveFail(reason, detail) {
   const wid = liveWatch ? liveWatch.wid : String(selection.id || "");
   // 失败前抓一份现场：这是「为什么黑/为什么降级」唯一的事后证据（host 侧
   // /wallpaper-engine/diag-log 与渲染页自己的 reportDiag 对齐时间线）。
   const watched = liveWatch;
   const cause = reason === "timeout" ? liveFailCauseOf(watched) : "";
+  const loadDetail = reason === "load" ? String(detail || "").slice(0, 220) : "";
   liveLog("liveFail", "reason=" + reason + (cause ? "/" + cause : "") + " wid=" + wid
+    + (loadDetail ? " error=" + loadDetail : "")
     + " 运行时长=" + (watched ? Date.now() - watched.startedAt : 0) + "ms"
     + " 总时长=" + (watched ? Date.now() - watched.hardAt : 0) + "ms"
     + " 预算=" + (watched ? watched.budget : 0) + "ms"
@@ -827,12 +850,12 @@ function liveFail(reason) {
     + " 帧率档=" + selection.sceneLiveFps, "warn");
   stopLiveWatch();
   if (!wid) return;
-  if (cause === "transfer" || reason === "stall") {
+  if (cause === "transfer" || reason === "stall" || reason === "load") {
     const attempts = (liveTransferAttempts.get(wid) || 0) + 1;
     liveTransferAttempts.set(wid, attempts);
-    const softReason = cause === "transfer" ? "transfer" : "stall";
+    const softReason = reason === "load" ? "load" : (cause === "transfer" ? "transfer" : "stall");
     liveSessionFailures.set(wid, softReason);
-    reportClientDiag("live-fail", cause === "transfer" ? "reason=transfer" : "reason=stall-soft");
+    reportClientDiag("live-fail", "reason=" + (softReason === "stall" ? "stall-soft" : softReason));
     liveLog("liveFail-soft", "wid=" + wid + " " + (LIVE_FAIL_LABELS[softReason] || softReason)
       + " → 只记会话内、不写全局记忆"
       + (attempts <= LIVE_TRANSFER_RETRY_LIMIT ? weT("，冷却 {s}s 后自动重试", { s: Math.round(LIVE_TRANSFER_RETRY_DELAY_MS / 1000) }) : weT("，已达重试上限")), "warn");
@@ -861,36 +884,92 @@ function liveFail(reason) {
 function clearLiveSessionFailures() {
   liveSessionFailures.clear();
   liveTransferAttempts.clear();
-  if (liveTransferRetryTimer) { try { clearTimeout(liveTransferRetryTimer); } catch { /* ignore */ } }
-  liveTransferRetryTimer = 0;
+  cancelLiveTransferRetryTimer();
   // 显式重试也是"重新挣一次记忆"的起点：把管线身份一并刷新，避免下一次启动又把这份
   // 清空后的状态当成"陌生管线"再清一遍（无害，但会多写一次盘与一次日志）。
   rememberLivePipeline();
 }
 /**
- * 传输类软失败后的自动重试（会话内，不落盘）。
+ * 各类软失败后的自动重试（会话内，不落盘）。
  *
  * 两条纪律：① **切走了就不重试**（不替用户在他已经不看的那张壁纸上花 300MB）；
- * ② 重试前若 `sceneMediaBase` 还是空串，先刷一次库存 —— 传输失败的常见成因正是
- * "这个实例的 inventory 是媒体源起来之前拉的、粘住了空串 ⇒ 包走应用源那条会饿死的路"。
- * 库存一刷新，层键（含 mediaBase）变化 ⇒ 下一次建层就会用上媒体源。
+ * ② **每次重试前先刷新库存** —— 载荷失败的常见成因不只是空串，还有宿主/插件重启后
+ * `scene.pkg` 已经搬到新媒体源端口，而本页 inventory 仍粘着旧端口（本机实测：
+ * 旧层还拿着 127.0.0.1:54654，服务端已换到新端口 → fetch 直接 Failed to fetch）。
+ * 库存一刷新，`inventorySignature` 含 sceneMediaBase，层键随之变化 ⇒ 用新源重建。
  */
 function scheduleLiveTransferRetry(wid, attempts) {
-  if (attempts > LIVE_TRANSFER_RETRY_LIMIT) return;
-  if (liveTransferRetryTimer) return;
+  const key = String(wid || "");
+  if (!key || attempts > LIVE_TRANSFER_RETRY_LIMIT) return;
   if (typeof setTimeout !== "function") return;
+  // 单槽计时器只能属于当前选中壁纸：A 失败后 45s 内切到 B，B 也软失败时不能因为
+  // A 的旧计时器占着槽就丢掉 B 的重试；旧计时器本来也会在到点时因“已切走”空转。
+  // 清掉旧的、重新计时 B —— 切走的壁纸按既有纪律不再后台重试。
+  if (liveTransferRetryTimer && liveTransferRetryTimerWid === key) return;
+  // 没有计时器不等于没有旧轮次：上一轮可能仍在等库存。开始新一轮前必须连它一起作废，
+  // 否则旧响应会把本轮（重开开关后同 wid 的）新软失败当成自己的、提前清掉并重建。
+  cancelLiveTransferRetryTimer();
+  const generation = liveTransferRetryGeneration;
+  liveTransferRetryTimerWid = key;
   liveTransferRetryTimer = setTimeout(() => {
     liveTransferRetryTimer = 0;
-    if (String(selection.id || "") !== String(wid)) return;
-    if (!liveSessionFailures.has(String(wid))) return;
-    if (!(selection.inventory && selection.inventory.sceneMediaBase)) {
-      try { loadInventory(); } catch { /* ignore */ }
-    }
-    liveSessionFailures.delete(String(wid));
-    liveLog("live-payload-retry", "wid=" + wid + " 第 " + attempts + " 次传输软失败 → 自动重试（清掉软记忆重建 live 层）", "info");
-    try { syncLayers(); } catch { /* ignore */ }
-    try { emit(); } catch { /* ignore */ }
+    liveTransferRetryTimerWid = "";
+    if (generation !== liveTransferRetryGeneration) return;
+    const stillCurrent = () => generation === liveTransferRetryGeneration
+      && String(selection.id || "") === key && liveSessionFailures.has(key);
+    if (!stillCurrent()) return;
+    const finish = (refreshed, failure) => {
+      if (!stillCurrent()) return;
+      const invError = selection.inventory && selection.inventory.error;
+      const bad = Boolean(failure || invError || (refreshed && refreshed.ok === false));
+      if (bad) {
+        const why = String(failure || invError || (refreshed && refreshed.superseded ? "superseded" : "inventory-error")).slice(0, 80);
+        // 库存未刷新成功不能拿旧 sceneMediaBase 假装重试；保持软失败，并不加 attempts，
+        // 下一轮先再刷新。请求若只是挂住，原 promise 由下方超时先放行，晚到结果因 seq 过期无效。
+        liveLog("live-payload-retry", "wid=" + key + " 第 " + attempts + " 次软失败后库存刷新未就绪（" + why + "）→ 保持软失败，稍后再试", "warn");
+        scheduleLiveTransferRetry(key, attempts);
+        return;
+      }
+      liveSessionFailures.delete(key);
+      const base = String((selection.inventory && selection.inventory.sceneMediaBase) || "");
+      liveLog("live-payload-retry", "wid=" + key + " 第 " + attempts + " 次软失败 → 刷新媒体源后自动重试（base=" + base + "）", "info");
+      try { syncLayers(); } catch { /* ignore */ }
+      try { emit(); } catch { /* ignore */ }
+    };
+    let refreshed;
+    try { if (typeof loadInventory === "function") refreshed = loadInventory({ silent: true }); }
+    catch (err) { finish(null, err); return; }
+    if (refreshed && typeof refreshed.then === "function") {
+      let settled = false;
+      const waitTimer = setTimeout(() => {
+        if (settled || generation !== liveTransferRetryGeneration) return;
+        settled = true;
+        liveTransferRetryWaitTimer = 0;
+        finish(null, "inventory-timeout");
+      }, LIVE_RETRY_INVENTORY_TIMEOUT_MS);
+      liveTransferRetryWaitTimer = waitTimer;
+      const done = (res, err) => {
+        if (settled || generation !== liveTransferRetryGeneration) return;
+        settled = true;
+        try { clearTimeout(waitTimer); } catch { /* ignore */ }
+        if (liveTransferRetryWaitTimer === waitTimer) liveTransferRetryWaitTimer = 0;
+        finish(err ? null : res, err);
+      };
+      refreshed.then((res) => done(res), (err) => done(null, err || "inventory-rejected"));
+    } else finish(refreshed, null);
   }, LIVE_TRANSFER_RETRY_DELAY_MS);
+}
+/**
+ * 显式重试 / 新壁纸接管单槽计时器时先取消旧计时器（句柄与归属必须一起清）；
+ * 同时作废在途库存等待：清掉其超时计时器并递增 generation，迟到 Promise 的 done 会自行退出。
+ */
+function cancelLiveTransferRetryTimer() {
+  if (liveTransferRetryTimer) { try { clearTimeout(liveTransferRetryTimer); } catch { /* ignore */ } }
+  liveTransferRetryTimer = 0;
+  liveTransferRetryTimerWid = "";
+  if (liveTransferRetryWaitTimer) { try { clearTimeout(liveTransferRetryWaitTimer); } catch { /* ignore */ } }
+  liveTransferRetryWaitTimer = 0;
+  liveTransferRetryGeneration += 1;
 }
 
 // ── live GPU 抓帧回填静态帧缓存 ─────────────────────────────────────────────

@@ -5156,7 +5156,7 @@ setTimeout(async () => {
       const disable = src.indexOf('selection.rotationEnabled = false;', at);
       if (at < 0 || seed < 0 || disable < 0) return false;
       if (!(at < seed && at < disable)) return false;
-      return /emit\(\);\s*return;/.test(src.slice(at, seed));
+      return /emit\(\);\s*return \{ ok: false, error: next\.error \};/.test(src.slice(at, seed));
     };
     assert.ok(hasInventoryFailureEarlyReturn(code),
       '#295：库存加载失败必须早退（emit 一次 + return），不许拿全空 next 继续跑播种 / 轮播校验');
