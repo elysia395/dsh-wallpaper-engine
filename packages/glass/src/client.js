@@ -464,10 +464,10 @@ registerPanelSection('appearance', 'glass', {
     const opticsMode = glassOpticsGpuMode();
     return renderAppearanceGlassSection({
       ...ctx, opticsMode, opticsEnabled: glassOpticsEnabled(ctx.sel.glassOptics, opticsMode),
-      onGlassOptics(event) {
+      onGlassOptics(next) {
         if (opticsMode === "software") return;
-        if (opticsMode === "limited") setGlassOpticsLocalOptIn(event.target.checked);
-        ctx.onGlassOptics(event);
+        if (opticsMode === "limited") setGlassOpticsLocalOptIn(next === true);
+        ctx.onGlassOptics(next === true);
       },
     });
   },

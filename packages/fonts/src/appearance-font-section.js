@@ -134,7 +134,7 @@
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
       ctlText(weT("文字颜色角色"), weT("未设置 = 用 DSH 默认色（色块显示当前值）")),
     ),
-    switchRow(weT("深色单独设置"), sel.themeDarkSeparate, (e) => onThemeDarkSeparate(e.target.checked), {
+    switchRow(weT("深色单独设置"), sel.themeDarkSeparate, (next) => onThemeDarkSeparate(next === true), {
       tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
     }),
     THEME_COLOR_ROLES.map((role) => {
@@ -206,7 +206,7 @@
     React.createElement("div", { className: "we-picker__ctl we-picker__ctl--wrap" },
       ctlText(weT("排版角色"), weT("字号 px；留空 = 不改（字号/字重显示 DSH 当前值，字族选「跟随」）")),
     ),
-    switchRow(weT("只看改过的"), sel.themeTypeOnly, (e) => onThemeTypeOnly(e.target.checked), {
+    switchRow(weT("只看改过的"), sel.themeTypeOnly, (next) => onThemeTypeOnly(next === true), {
       tooltip: weT("只列出改过字号/字重/字族的角色，便于收尾核对"),
     }),
     // 表格化：表头放「字号 / 字重 / 字体」，一行一个角色 —— 三项在固定列上对齐，
@@ -278,7 +278,7 @@
     //   ① 命中靠启动自探测（未命中的组件整条不生效，改名即降级、不误伤）；
     //   ② 代码块/终端的字体来自后代 `font:` 简写 ⇒ 只有官方 `--dsl-*` 钩子这条腿有效；
     //   ③ 不填 = 不生成规则（DSH 官方值）。
-    switchRow(weT("高级字体设置"), sel.fontAdvanced, (e) => onFontAdvanced(e.target.checked), {
+    switchRow(weT("高级字体设置"), sel.fontAdvanced, (next) => onFontAdvanced(next === true), {
       tooltip: weT("按组件细化（模块前缀通道 + 官方 --dsl-* 钩子）：只对探测到的组件生效；不填即用 DSH 默认值"),
     }),
     sel.fontAdvanced && React.createElement(React.Fragment, null,
@@ -353,7 +353,7 @@
     // ── 字体集（**「字体自定义」的附属**）：总开关管"要不要自定义"，这里管"用哪一整套"。
     //    放在 `sel.fontCustom` 这一支**里面** —— 关掉自定义就整块收起（那时这一整套并不
     //    生效，摆出来只会让人以为它在起作用）。
-    switchRow(weT("字体集预设"), fontSet.open, (e) => fontSet.onOpen(e.target.checked), {
+    switchRow(weT("字体集预设"), fontSet.open, (next) => fontSet.onOpen(next === true), {
       tooltip: weT("预设 = 一整套字体外观；改动只落到当前这一套，随时可以恢复原样"),
     }),
     fontSet.open && renderFontSetEditor(fontSet),
@@ -465,7 +465,7 @@
           }, weT("全部重置")),
         ),
       ),
-      switchRow(weT("深色单独设置"), separate, (e) => onThemeDarkSeparate(e.target.checked), {
+      switchRow(weT("深色单独设置"), separate, (next) => onThemeDarkSeparate(next === true), {
         key: "typo-dark-separate",
         hint: weT("开启后浅色与深色分别保存 5 级字色，关闭时共用同一组"),
         tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
@@ -589,11 +589,11 @@
           }, weT("恢复默认")),
         ),
       ),
-      switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
+      switchRow(weT("字体自定义"), sel.fontCustom, (next) => onToggleFontCustom(next === true), {
         key: "typo-font-custom",
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
       }),
-      switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
+      switchRow(weT("文字阴影"), sel.textShadow === true, (next) => onTextShadow(next === true), {
         key: "text-shadow",
         hint: weT("类Windows桌面的黑色文字阴影，推荐白字时启用"),
         tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
@@ -652,7 +652,7 @@
           ),
         ),
       ),
-      switchRow(weT("代码块自动换行"), wrapOn, (e) => typeof onCodeWrap === "function" && onCodeWrap(e.target.checked), {
+      switchRow(weT("代码块自动换行"), wrapOn, (next) => typeof onCodeWrap === "function" && onCodeWrap(next === true), {
         key: "typo-code-wrap",
         hint: weT("代码块与文件预览长行自动折行"),
       }),
@@ -723,10 +723,10 @@
     return React.createElement(React.Fragment, null,
     React.createElement("div", { className: "we-picker__section" },
       sectionHead(weT("全局字体"), open, onToggleFontSection, moduleResetButton("font", onResetModule)),
-      open && switchRow(weT("字体自定义"), sel.fontCustom, (e) => onToggleFontCustom(e.target.checked), {
+      open && switchRow(weT("字体自定义"), sel.fontCustom, (next) => onToggleFontCustom(next === true), {
         tooltip: weT("关闭后恢复 dsh 默认字体外观；开启后可调颜色角色、排版角色（字号/字重/字族）与组件字体"),
       }),
-      open && switchRow(weT("文字阴影"), sel.textShadow === true, (e) => onTextShadow(e.target.checked), {
+      open && switchRow(weT("文字阴影"), sel.textShadow === true, (next) => onTextShadow(next === true), {
         key: "text-shadow",
         tooltip: weT("给壁纸上的正文加一层文字阴影（类似桌面图标标签的做法），提升动态壁纸下的可读性；只作用于对话正文，代码块 / 表格 / 气泡 / 输入卡不加"),
       }),

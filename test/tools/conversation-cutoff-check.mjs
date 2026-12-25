@@ -33,9 +33,9 @@ export function runConversationCutoffChecks() {
   assert.equal(SCHEMA_DEFAULTS.chatBottomClip, true, 'chatBottomClip 默认必须为 true（保持 #541 的现有行为）');
   assert.equal(SCHEMA_KINDS.chatBottomClip && SCHEMA_KINDS.chatBottomClip.kind, 'bool',
     'chatBottomClip 必须是普通 bool；缺键值由 DEFAULTS=true 提供（旧配置与旧预设缺键不改行为）');
-  check(clientSrc.includes('function onChatBottomClip(e)')
-    && clientSrc.includes('setSetting("chatBottomClip", e.target.checked)'),
-    'onChatBottomClip 必须走唯一的 setSetting 入口写回新键');
+  check(clientSrc.includes('function onChatBottomClip(next)')
+    && clientSrc.includes('setSetting("chatBottomClip", next === true)'),
+    'onChatBottomClip 必须直接接收下一态 boolean，并走唯一的 setSetting 入口写回新键');
   check(appearanceSrc.includes('onChatBottomClip')
     && appearanceSrc.includes('sel.chatBottomClip !== false'),
     '外观主题页必须渲染 chatBottomClip 开关并按 !== false 读取（缺键视为开）');

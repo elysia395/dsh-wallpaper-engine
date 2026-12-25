@@ -64,7 +64,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
     React.createElement("p", null, weT("总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。")),
     ...Object.keys(glassOpticsTargets).map(id =>
       switchRow(labels[id], sel.glassOpticsSurfaces?.[id] !== false,
-        event => onGlassOpticsSurface(id, event.target.checked), { key: "glass-optics-" + id })),
+        next => onGlassOpticsSurface(id, next === true), { key: "glass-optics-" + id })),
   );
 }
 
@@ -365,7 +365,7 @@ function renderAppearanceGlassSection(ctx) {
       const indep = !!(childIndependentOn && childIndependentOn("leftSidebar"));
       const rows = [
         switchRow(weT("左侧栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("leftSidebar", e.target.checked), {
+          (next) => onToggleChildIndependent("leftSidebar", next === true), {
           key: "left-sidebar-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现左侧栏自己的两项（玻璃透明度 / 雾化），**完全覆盖**「玻璃 UI」里的全局配置；关闭则回到继承全局。"),
@@ -387,7 +387,7 @@ function renderAppearanceGlassSection(ctx) {
       const indep = !!(childIndependentOn && childIndependentOn("titlebar"));
       const rows = [
         switchRow(weT("标题栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("titlebar", e.target.checked), {
+          (next) => onToggleChildIndependent("titlebar", next === true), {
           key: "titlebar-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现标题栏自己的两项（玻璃透明度 / 雾化），**完全覆盖**「玻璃 UI」里的全局配置；关闭则回到继承全局（与左侧栏同一数值 ⇒ 同一观感）。"),
@@ -407,7 +407,7 @@ function renderAppearanceGlassSection(ctx) {
       const indep = !!(childIndependentOn && childIndependentOn("sidebar"));
       const rows = [
         switchRow(weT("侧栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("sidebar", e.target.checked), {
+          (next) => onToggleChildIndependent("sidebar", next === true), {
           key: "sb-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现这一项自己的独立配置，**完全覆盖**上面的全局配置；关闭则回到继承全局"),
@@ -440,7 +440,7 @@ function renderAppearanceGlassSection(ctx) {
       if (c.master && sel[c.master] !== true) continue;
       const indep = !!(childIndependentOn && childIndependentOn(c.id));
       const rows = [
-        switchRow(cn.indep, indep, (e) => onToggleChildIndependent(c.id, e.target.checked), {
+        switchRow(cn.indep, indep, (next) => onToggleChildIndependent(c.id, next === true), {
           key: "gi-" + c.id,
           hint: cn.hint,
           tooltip: weT("打开后**紧接在本行下方**出现这一项自己的独立配置，**完全覆盖**上面的全局配置；关闭则回到继承全局"),
@@ -480,7 +480,7 @@ function renderAppearanceGlassSection(ctx) {
   if (zonesOpen && sel.sidebarGlass === true) {
     contentOverrideRows.push(switchRow(weT("内容面玻璃·独立配置"),
       !!(childIndependentOn && childIndependentOn("sidebarContent")),
-      (e) => onToggleChildIndependent("sidebarContent", e.target.checked), {
+      (next) => onToggleChildIndependent("sidebarContent", next === true), {
         key: "content-independent",
         hint: weT("阅读文件页 / 编辑器 / 终端的底色"),
         tooltip: weT("打开后**紧接在本行下方**出现内容面自己的两项（透明度 / 底色），**完全覆盖**全局玻璃配置；关闭则回到继承全局"),
@@ -689,7 +689,7 @@ function renderAppearanceGlassSection(ctx) {
       return list;
     };
     const fireSwitch = (fn, checked) => {
-      if (typeof fn === "function") fn({ target: { checked: checked === true } });
+      if (typeof fn === "function") fn(checked === true);
     };
     // 置顶常用区 ①：左侧栏（关闭 / 跟随 / 自定义）
     const lsOn = sel.leftSidebarGlass === true;
@@ -1078,7 +1078,7 @@ function renderAppearanceGlassSection(ctx) {
     ),
   );
   const materialBody = open && (tabbed ? tabbedMaterialBody : React.createElement(React.Fragment, null,
-        !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
+        !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (next) => onGlassDarkSeparate(next === true), {
           key: "glass-dark-separate",
           tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
         }),
@@ -1224,7 +1224,7 @@ function renderAppearanceGlassSection(ctx) {
               React.createElement("div", { className: "we-pmx-subgroup-title" }, weT("内容面与独立微调")),
               ...contentOverrideRows,
               sidebarSurface && switchRow(weT("详细玻璃调节"), glassDetailOpen === true,
-                (e) => onToggleGlassDetail && onToggleGlassDetail(e.target.checked), {
+                (next) => onToggleGlassDetail && onToggleGlassDetail(next === true), {
                   key: "glass-detail-toggle",
                   hint: weT("各面独立配置、胶囊细调等进阶旋钮（默认收起）"),
                   tooltip: weT("展开后出现每个面自己的「独立配置」与细调行（胶囊雾化 / 胶囊颜色、侧栏族参数等）——调完立刻能看到实时效果；收起只留本节的简化配置"),

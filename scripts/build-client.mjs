@@ -687,7 +687,7 @@ const INLINE_MODULES = [
     file: 'src/client/handlers/settings-toggle-handlers.js',
     why: 'src/client.js 正文的设置开关处理器（玻璃子项「独立配置」/ 场景实时开关与档位 / 播放倍速与限帧 / 镜像 / 适配目标 / 三种暂停与启动暂停 / live 诊断）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['function onToggleChildIndependent(id, on) {', 'function onSceneLiveFps(f) {',
-      'function onPlaybackRate(rate) {', 'function onStartPaused(e) {'],
+      'function onPlaybackRate(rate) {', 'function onStartPaused(next) {'],
   },
   {
     file: 'src/client/handlers/star-count.js',

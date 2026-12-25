@@ -48,7 +48,7 @@ function MascotsSettingsCard() {
     switchRow(
       mascotT("启用屋檐像素灵宠"),
       Boolean(cfg.enabled),
-      (e) => patch({ enabled: Boolean(e.target.checked) })
+      (next) => patch({ enabled: next === true })
     ),
 
     cfg.enabled ? React.createElement(React.Fragment, null,
@@ -118,7 +118,7 @@ function MascotsSettingsCard() {
           ? mascotT("节气互动 · {badge}", { badge: isZh ? seasonalSnap.badgeZh : seasonalSnap.badgeEn })
           : mascotT("节气互动"),
         Boolean(cfg.seasonalInteractionEnabled),
-        (e) => patch({ seasonalInteractionEnabled: Boolean(e.target.checked) })
+        (next) => patch({ seasonalInteractionEnabled: next === true })
       ),
 
       React.createElement("div", { className: "we-pmx-mascot-settings-actions" },

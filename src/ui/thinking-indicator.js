@@ -675,7 +675,7 @@ function ThinkingIndicatorCard(props) {
           crispLocked
             ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
                 React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
-            : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
+            : switchRow("", crisp, onCrisp, { key: "thinking-pixel-crisp", ariaLabel: weT("像素锐利模式") }),
         ),
       ),
     ),

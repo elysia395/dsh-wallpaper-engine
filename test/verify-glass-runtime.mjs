@@ -100,8 +100,8 @@ const schemaSrc = readFileSync(resolve(root, 'lib/settings-schema.js'), 'utf8');
 const toggleSrc = readFileSync(resolve(root, 'src/client/handlers/settings-toggle-handlers.js'), 'utf8');
 assert.match(schemaSrc, /\bliveGlassBlurYield: false,/, '#532 S2-1：新开关必须默认关，保留原磨砂观感');
 assert.match(schemaSrc, /\bliveGlassBlurYield: \{ kind: 'bool' \},/, '#532 S2-1：新开关走 bool，缺键值由 DEFAULTS=false 提供');
-assert.match(toggleSrc, /function onLiveGlassBlurYield\(e\) \{ setSetting\("liveGlassBlurYield", e\.target\.checked === true\); emit\(\); \}/,
-  '#532 S2-1：播放与节能的开关必须把勾选写进 liveGlassBlurYield 并触发 emit');
+assert.match(toggleSrc, /function onLiveGlassBlurYield\(next\) \{ setSetting\("liveGlassBlurYield", next === true\); emit\(\); \}/,
+  '#532 S2-1：播放与节能的开关必须直接接收 boolean，写进 liveGlassBlurYield 并触发 emit');
 
 // 方案 A：内圆壳底板降霜 —— CSS 规则 + 负对照 + 运行时接线 + 开关与 UI 接线。
 // 规则必须挂在 `data-we-shell-blur-yield="on"` 门控上、只摘全视口底板 `[data-we-shell-backdrop="1"]`
@@ -121,8 +121,8 @@ assert.ok(glassLayerSrc.includes('setAttribute("data-we-shell-blur-yield", "on")
 assert.ok(glassLayerSrc.includes('removeAttribute("data-we-shell-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉内圆底板降霜门');
 assert.match(schemaSrc, /\bliveShellBlurYield: false,/, '#625：内圆底板降霜开关新用户默认关（设置窗雾化不再被默认摘掉）');
 assert.match(schemaSrc, /\bliveShellBlurYield: \{ kind: 'bool' \},/, '默认关由 DEFAULTS=false + bool 提供（缺省 undefined → false）');
-assert.match(toggleSrc, /function onLiveShellBlurYield\(e\) \{ setSetting\("liveShellBlurYield", e\.target\.checked === true\); emit\(\); \}/,
-  '方案 A：播放与节能的开关必须把勾选写进 liveShellBlurYield 并触发 emit');
+assert.match(toggleSrc, /function onLiveShellBlurYield\(next\) \{ setSetting\("liveShellBlurYield", next === true\); emit\(\); \}/,
+  '方案 A：播放与节能的开关必须直接接收 boolean，写进 liveShellBlurYield 并触发 emit');
 const panelSrc = readFileSync(resolve(root, 'src/panel-tabs.js'), 'utf8');
 assert.ok(panelSrc.includes('onLiveShellBlurYield') && panelSrc.includes('sel.liveShellBlurYield === true'),
   '方案 A：播放与节能页必须渲染内圆底板降霜开关（显式 true 读法：sel.liveShellBlurYield === true）');

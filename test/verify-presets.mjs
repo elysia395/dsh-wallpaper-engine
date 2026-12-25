@@ -1757,7 +1757,7 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
   //   + `Toggle({checked, disabled, …})`）。第一版把 stub 写成 `(label, on, onChange, opts)` 并直接返回一个
   //   `{type:'switch', label}` —— 于是"禁用态"这条判据读的是我自己造的字段，永远读不到真值：
   //   **假绿**，正是本仓要防的失败形态。现在 stub 按真实结构展开，判据从渲染树里找
-  //   `input[type=checkbox][aria-label=…]` 读它的 `disabled`。
+  //   `button[role=switch][aria-label=…]` 读它的 `disabled` 与 `aria-checked`。
   const gpStub = {
     React: ReactStub,
     weT: (k) => k,
@@ -1765,8 +1765,14 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
       { type: 'span', props: { className: 'we-picker__ctl-label', title: tooltip }, children: [label] },
       hint ? { type: 'span', props: { className: 'we-picker__ctl-hint' }, children: [hint] } : null,
     ] }),
-    Toggle: (props) => ({ type: 'label', props: { className: 'we-picker__switch', title: props.title }, children: [
-      { type: 'input', props: { type: 'checkbox', checked: props.checked, disabled: props.disabled === true, 'aria-label': props.label }, children: [] },
+    Toggle: (props) => ({ type: 'button', props: {
+      type: 'button', role: 'switch', 'aria-checked': props.checked === true,
+      disabled: props.disabled === true, 'aria-label': props.label,
+      className: 'we-picker__switch', title: props.title,
+    }, children: [
+      { type: 'span', props: { className: 'we-picker__switch-track', 'aria-hidden': 'true' }, children: [
+        { type: 'span', props: { className: 'we-picker__switch-thumb' }, children: [] },
+      ] },
     ] }),
     renderConfirmRow: (armed, token, question) => ({ type: 'confirm-row', question }),
     GLASS_COLOR_PRESETS: ['#ffffff'],
@@ -1828,9 +1834,9 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
   const textOf = (n) => (n && n.children || []).map((c) => (typeof c === 'string' ? c : '')).join('');
   const findButtons = (tree) => collect(tree, []).filter((n) => isEl(n) && n.type === 'button');
   const findConfirm = (tree) => collect(tree, []).find((n) => isEl(n) && n.type === 'confirm-row');
-  // 勾选项从渲染树里认：`input[type=checkbox]` + `aria-label`（真实 Toggle 的形状）。
+  // 勾选项从渲染树里认：`button[role=switch]` + `aria-label`（真实 Toggle 的形状）。
   const findToggles = (tree) => collect(tree, [])
-    .filter((n) => isEl(n) && n.type === 'input' && n.props.type === 'checkbox')
+    .filter((n) => isEl(n) && n.type === 'button' && n.props.role === 'switch')
     .map((n) => ({ label: String(n.props['aria-label'] || ''), disabled: n.props.disabled === true }));
   let armed = '';
   const baseCtx = (over) => Object.assign({

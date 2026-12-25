@@ -1739,7 +1739,7 @@ function markGpuFrameProbed(wid, pinned) {
 // 构建期内联回本作用域（保存/浏览仍在 src/client/handlers/dir-settings.js）。
 
 // ── 外观 / 播放 / 系统页签的处理器（同上一条：渲染器只读值 + 调这些）────────────
-function onLeftSidebarGlass(e) { setSetting("leftSidebarGlass", e.target.checked); emit(); }
+function onLeftSidebarGlass(next) { setSetting("leftSidebarGlass", next === true); emit(); }
 
 // ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────
 // 键名表**只此一份**：面板按 (side, corner) 调 —— 手抄第二份必然漂。
@@ -1760,7 +1760,7 @@ function onSidebarCornerSquare(side, corner, square) {
   if (key) setSetting(key, square === true);
   emit();
 }
-const onGlassOptics = (e) => { setSetting("glassOptics", e.target.checked); emit(); };
+const onGlassOptics = (next) => { setSetting("glassOptics", next === true); emit(); };
 function onGlassOpticsSurface(id, enabled) {
   const preferences = { ...selection.glassOpticsSurfaces };
   if (enabled) delete preferences[id];
@@ -1771,29 +1771,29 @@ function onGlassOpticsSurface(id, enabled) {
 // 追光三键（形状 / 大小 / 亮度）。亮度 0 的"停止坐标更新"在玻璃包的运行时里
 // （pointermove 早退），这里只翻存储键。
 function onGlassGlareShape(shape) { setSetting("glassGlareShape", shape); emit(); }
-function onGlassSettingsCardsClear(event) {
-  setSetting("glassSettingsCardsClear", event.target.checked);
+function onGlassSettingsCardsClear(next) {
+  setSetting("glassSettingsCardsClear", next === true);
   emit();
 }
-function onGlassSettingsWindowClear(event) {
-  setSetting("glassSettingsWindowClear", event.target.checked);
+function onGlassSettingsWindowClear(next) {
+  setSetting("glassSettingsWindowClear", next === true);
   emit();
 }
 function onGlassGlareScale(pct) { setSetting("glassGlareScale", pct); emit(); }
 function onGlassGlareBrightness(pct) { setSetting("glassGlareBrightness", pct); emit(); }
 // 标题栏液态玻璃（titlebarGlass）：与左侧栏同一形状的**乙类**总开关 —— 门控属性挂在
 // 玻璃后端（现 packages/glass/src/glass.js，ADR-0016 第三刀出户；本文件只翻存储键，切换不重建任何东西）。
-function onTitlebarGlass(e) { setSetting("titlebarGlass", e.target.checked); emit(); }
+function onTitlebarGlass(next) { setSetting("titlebarGlass", next === true); emit(); }
 // 输入框原生挡（只影响 composer，其余玻璃不变）。
-function onComposerNative(e) { setSetting("composerNative", e.target.checked); emit(); }
+function onComposerNative(next) { setSetting("composerNative", next === true); emit(); }
 // 代码块吸顶条原生实底：只把滚动贴顶的那条标题条退回宿主原生（不透明底 / 无霜 / 无滚动裁切），
 // 代码块正文与其余玻璃不变。门控属性由 packages/glass/src/glass-layer.js 写/撤。
-function onCodeBannerNative(e) { setSetting("codeBannerNative", e.target.checked); emit(); }
+function onCodeBannerNative(next) { setSetting("codeBannerNative", next === true); emit(); }
 // 代码块标题条不吸顶：把宿主 .bannerWrap 的 sticky 按回 static，标题条随内容滚走。
-function onCodeBannerUnstick(e) { setSetting("codeBannerUnstick", e.target.checked); emit(); }
+function onCodeBannerUnstick(next) { setSetting("codeBannerUnstick", next === true); emit(); }
 // 开屏不接管：启动阶段先不挂玻璃门（门控属性由 packages/glass/src/glass-layer.js 扣留），
 // 首次交互或 10s 上限任一先到即放行 —— 只翻存储键，接线与放行探针在玻璃包里。
-function onGlassBootHold(e) { setSetting("glassBootHold", e.target.checked); emit(); }
+function onGlassBootHold(next) { setSetting("glassBootHold", next === true); emit(); }
 // 「思考块液态玻璃」三挡分段（关 / 液态玻璃 / 原生）：一次写两键 —— 原生挡赢过玻璃挡的
 // 互斥由 glass-layer.js 的门控属性保证（thinkingNative ⇒ 不挂 data-we-thinking-glass），
 // 这里让存储两键与所选拍始终一致（不留给手改 config 4 种组合里的矛盾态）。
@@ -1802,14 +1802,14 @@ function onThinkingMode(mode) {
   setSetting("thinkingNative", mode === "native");
   emit();
 }
-function onTableReadability(e) {
-  setSetting("tableReadability", e.target.checked);
+function onTableReadability(next) {
+  setSetting("tableReadability", next === true);
   emit();
 }
 // 对话正文底部裁切（#541；默认开）：关闭会卸载裁切运行时并恢复原内联 clip-path，
 // 正文因此可能重新滚到输入卡与底栏背后。与玻璃/主题模式无关，壁纸开启时都生效。
-function onChatBottomClip(e) {
-  setSetting("chatBottomClip", e.target.checked);
+function onChatBottomClip(next) {
+  setSetting("chatBottomClip", next === true);
   emit();
 }
 // 胶囊雾化（行内代码 / 新会话 / 导航按钮）：与 thinkingGlass 同族 —— 消费它的规则
@@ -1833,7 +1833,7 @@ const onCapsuleColor = (hex, live) => {
 const onSidebarBlur = (px, live) =>
   commitLiveSetting("sidebarBlur", clampNum(px, ...schemaRange("sidebarBlur"), DEFAULTS.sidebarBlur), live);
 // 跟随全局：只切一个门（body 属性 + 一组变量指向），不重建任何东西。
-function onSidebarFollowGlobal(e) { setSetting("sidebarFollowGlobal", e.target.checked); emit(); }
+function onSidebarFollowGlobal(next) { setSetting("sidebarFollowGlobal", next === true); emit(); }
 const onSidebarAlpha = (pct, live) =>
   commitLiveSetting("sidebarAlpha", clampNum(pct, ...schemaRange("sidebarAlpha"), DEFAULTS.sidebarAlpha), live);
 const onSidebarColor = (hex, live) => {
@@ -1868,30 +1868,30 @@ const onCaretColor = (hex, live) => {
   commitLiveSetting("caretColor", hex, live);
 };
 
-function onSidebarGlass(e) { setSetting("sidebarGlass", e.target.checked); emit(); }
+function onSidebarGlass(next) { setSetting("sidebarGlass", next === true); emit(); }
 // 侧栏全透明：显式放弃可读性下限。与 onSidebarGlass 同形 —— 门控属性
 //（data-we-sidebar-fullclear）由 applyGlass 挂/摘，CSS 那组规则只认属性。
-function onSidebarFullClear(e) { setSetting("sidebarFullClear", e.target.checked); emit(); }
+function onSidebarFullClear(next) { setSetting("sidebarFullClear", next === true); emit(); }
 
 // 第三方表面实底底板（默认开）。与上面同形 —— 门控属性 data-we-floater-solid
 // 由玻璃包的 applyGlass 挂/摘（值与门正交），玻璃包的 CSS 那组规则只认属性。
-function onFloaterSolidBase(e) { setSetting("floaterSolidBase", e.target.checked); emit(); }
+function onFloaterSolidBase(next) { setSetting("floaterSolidBase", next === true); emit(); }
 
 // 插件市场（dsh-market）吸顶条下的内容裁切（默认开）：门控属性 data-we-market-sticky
 // 由主包的 market-sticky 层挂/摘，**属性值带渐隐宽度 px**（0 = 硬切口，仍是有效值）⇒ 两个键
 // 各自写、各自 emit。写宿主元素 mask 的行为在 src/market-sticky.js；效果只在玻璃页生效。
-function onMarketStickyClip(e) { setSetting("marketStickyClip", e.target.checked); emit(); }
+function onMarketStickyClip(next) { setSetting("marketStickyClip", next === true); emit(); }
 const onMarketStickyFade = (px, live) =>
   commitLiveSetting("marketStickyFade", clampNum(px, ...schemaRange("marketStickyFade"), DEFAULTS.marketStickyFade), live);
 
 // ── 「玻璃 UI」各子项的「独立配置」开关已按族搬出 ────────────────────────────
 // 模式写入与校验整段住 src/client/handlers/settings-toggle-handlers.js；构建期内联回本作用域。
 // ── 「扩展」页签（一号模块：点击效果与拖尾效果）的处理器 ──────────────────────
-// 形状与上面一致：控件只报事件，写设置 + 重渲染都在这里。那一层没有网络往返、"点了就有反应"是
+// 形状与上面一致：控件直接报下一态 boolean，写设置 + 重渲染都在这里。那一层没有网络往返、"点了就有反应"是
 // 每帧现读设置 ⇒ 开关与档位走 emit 的完整路径，滑块走 commitLiveSetting 的 live 档
 // （拖动时即时可见，抬手才落盘 + emit）。
-function onPerfEnabled(e) {
-  const on = e.target.checked;
+function onPerfEnabled(next) {
+  const on = next === true;
   setSetting("perfEnabled", on);
   // 关掉监控就没有读数可显示，悬浮窗跟着关，免得留一块空壳。
   if (!on) setSetting("perfFloat", false);
@@ -1903,9 +1903,9 @@ function onPerfFloatToggle() {
   setSetting("perfFloat", next);
   emit();
 }
-function onFxEnabled(e) { setSetting("fxEnabled", e.target.checked); emit(); }
-function onFxClick(e) { setSetting("fxClick", e.target.checked); emit(); }
-function onFxTrail(e) { setSetting("fxTrail", e.target.checked); emit(); }
+function onFxEnabled(next) { setSetting("fxEnabled", next === true); emit(); }
+function onFxClick(next) { setSetting("fxClick", next === true); emit(); }
+function onFxTrail(next) { setSetting("fxTrail", next === true); emit(); }
 function onFxClickStyle(id) { setSetting("fxClickStyle", id); emit(); }
 function onFxTrailStyle(id) { setSetting("fxTrailStyle", id); emit(); }
 function onFxColorMode(id) { setSetting("fxColorMode", id); emit(); }
@@ -1918,17 +1918,17 @@ function onFxTrailWidth(v, live) { commitLiveSetting("fxTrailWidth", v, live); }
 function onFxTrailGlow(v, live) { commitLiveSetting("fxTrailGlow", v, live); }
 function onFxOpacity(v, live) { commitLiveSetting("fxOpacity", v, live); }
 // ── 「扩展」页签（三号模块：3D 效果）的处理器 ───────────────────────────────
-// 与上面同形：控件只报事件，写设置 + 重渲染都在这里。视差层没有网络往返与画布，
+// 与上面同形：控件直接报下一态 boolean，写设置 + 重渲染都在这里。视差层没有网络往返与画布，
 // 它每帧现读设置 ⇒ 开关走 emit 的完整路径，滑块走 commitLiveSetting 的 live 档
 // （拖动时即时可见，抬手才落盘 + emit）。方向不是设置项（口径是"壁纸/吉祥物关于屏幕中心对称"、
 // 界面整块与壁纸同向），要换向改 packages/parallax/src/parallax-layer.js 的 PARALLAX_DIRECTION / PARALLAX_UI_SIGN。
-function onParallaxEnabled(e) { setSetting("parallaxEnabled", e.target.checked); emit(); }
-function onParallaxMascot(e) { setSetting("parallaxMascot", e.target.checked); emit(); }
-function onParallaxUi(e) { setSetting("parallaxUi", e.target.checked); emit(); }
+function onParallaxEnabled(next) { setSetting("parallaxEnabled", next === true); emit(); }
+function onParallaxMascot(next) { setSetting("parallaxMascot", next === true); emit(); }
+function onParallaxUi(next) { setSetting("parallaxUi", next === true); emit(); }
 // 插件前端那一整块自己的开关（用户诉求 m03549）：**独立于「界面元素跟随」**（两件事互不牵连）、
 // 默认关（它挪的是别的插件画出来的真实界面）。关掉时层一个插件组都不认 —— 不是"系数算成 0"，
 // 而是连扫都不扫（见 packages/parallax/src/parallax-layer.js 的 parallaxTargetsRefresh），表里的距离原样留着。
-function onParallaxPlugin(e) { setSetting("parallaxPlugin", e.target.checked); emit(); }
+function onParallaxPlugin(next) { setSetting("parallaxPlugin", next === true); emit(); }
 function onParallaxBg(v, live) { commitLiveSetting("parallaxBg", v, live); }
 // 四个区域距离：每行都是**那一组自己的最大位移百分比**，0 = 该组不缓动。
 // 存档与面板是同一个单位 —— 面板百分比直接就是存的位移百分比，无总倍率换算。

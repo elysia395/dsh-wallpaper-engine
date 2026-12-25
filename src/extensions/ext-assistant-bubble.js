@@ -21,7 +21,7 @@ function renderAssistantBubbleIsland(ctx) {
   /** 数字 / 颜色档：统一走一个具名处理器，live 时直接同步一次层（不重画整树）。 */
   const setValue = (field) => (value, live) => onAssistantBubbleSetting(field, value, live);
   /** 布尔档：边框 / 阴影 / 自定义颜色。 */
-  const setSwitch = (field) => (event) => onAssistantBubbleSwitch(field, event && event.target && event.target.checked);
+  const setSwitch = (field) => (next) => onAssistantBubbleSwitch(field, next === true);
   const sliderRow = typeof SliderRow === "function" ? SliderRow : null;
   return React.createElement(React.Fragment, null,
     switchRow(weT("开启助手回复气泡"), on, onAssistantBubbleEnabled, {

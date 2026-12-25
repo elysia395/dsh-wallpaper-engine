@@ -15,7 +15,7 @@
       }),
       // ── 浏览方式：紧凑 CD 架 vs 常规分页网格 ──
       // 与 Edge 兼容、适配目标合并在同一张常规卡片内（renderAdvancedTab 统一包裹）。
-      switchRow(weT("紧凑布局"), sel.pickerLayout === "classic", (e) => onLayoutChange(e.target.checked ? "classic" : "fixed"), {
+      switchRow(weT("紧凑布局"), sel.pickerLayout === "classic", (next) => onLayoutChange(next === true ? "classic" : "fixed"), {
         hint: sel.pickerLayout === "classic" ? weT("CD 架：层叠 + 一页到底") : weT("常规网格 · 分页"),
         tooltip: weT("紧凑 CD 架：层叠 + 一页到底"),
       }),
@@ -27,7 +27,7 @@
     return React.createElement(React.Fragment, null,
       // Edge 兼容渲染开关：仅在 Edge 中生效（canvas 渲染，避免浏览器自带的
       // 「下载 / 投屏」悬浮工具栏）。
-      switchRow(weT("Edge 兼容"), sel.edgeCompat !== false, (e) => onEdgeCompatChange(e.target.checked), {
+      switchRow(weT("Edge 兼容"), sel.edgeCompat !== false, (next) => onEdgeCompatChange(next === true), {
         hint: weT("Edge 下视频壁纸走 canvas 渲染"),
         tooltip: weT("Edge 兼容：视频壁纸改用 canvas 渲染，避免浏览器自带的「下载 / 投屏」悬浮工具栏；关闭则始终使用原生 <video>"),
       }),

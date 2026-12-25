@@ -186,6 +186,20 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 
 **`src/**` 的注释会随包发给用户** ⇒ 涉及行数 / 体积这类会漂的量，写**复算命令**而不是写数字。
 
+### 3.1 设置开关：对齐 DSH Client 的受控 `Switch`
+
+DSH Web 的 `@deepseek-ai/dsh-client-ui-primitives` 导出 `Switch`，契约是受控
+`button[type=button][role=switch][aria-checked]`，回调直接接收下一态 boolean，`label`
+必填，视觉状态也从 `aria-checked` 派生。本仓的 `Toggle` / `switchRow` 对齐这套语义：
+
+- 不视觉隐藏原生 checkbox，不把 React 合成事件当状态 API；
+- `onChange(next)` / `onClick` 都只传 boolean；处理器按 `next === true` 读；
+- `aria-checked` 同时驱动样式与辅助技术状态，不再另挂一套开/关 class；
+- 多选筛选、壁纸属性里的原生 checkbox 保留原生语义，不强行改成开关。
+
+判据见 `test/verify-client.mjs`：会断言实际渲染出的 `button[role=switch]`、`aria-checked`、
+可访问名称与按钮提交语义。
+
 ---
 
 ## 4. 验证与测试

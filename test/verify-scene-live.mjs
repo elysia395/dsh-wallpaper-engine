@@ -1936,7 +1936,7 @@ const clientChecks = [
   ['heartbeat watchdog exists', /function startLiveWatch/.test(liveSrc) && /LIVE_FIRST_FRAME_MS/.test(liveSrc)],
   // P4-15：这条接线从 panel-tabs.js 挪进了 client.js 的 `onToggleSceneLive`（渲染器只调处理器）。
   // 两端都钉：处理器真的清了失败记忆，且面板确实引用那个处理器。
-  ['failure memory persists', /function onToggleSceneLive\(e\)[\s\S]*?setSetting\("sceneLiveFailures", \{\}\)/.test(src)
+  ['failure memory persists', /function onToggleSceneLive\(next\)[\s\S]*?setSetting\("sceneLiveFailures", \{\}\)/.test(src)
     && /function liveFail/.test(liveSrc) && /onToggleSceneLive/.test(tabsSrc)],
   ['audio mux honours live', /!selLike\.sceneLiveActive/.test(src)],
   ['syncLayers key carries live state', /"live\\u0000" \+ \(selection\.sceneLiveSrc \|\| selection\.webLiveSrc\)/.test(liveSrc)],
@@ -2656,7 +2656,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
       && /liveSessionFailures\.clear\(\)/.test(code)
       // P4-15：调用点从 panel-tabs.js 挪进 client.js 的 `onToggleSceneLive`。**两端都要在**
       //（面板引用处理器 + 处理器真的清）：只钉一端就漏掉了"把另一端删掉"这种回归。
-      && /function onToggleSceneLive\(e\)[\s\S]*?clearLiveSessionFailures\(\);/.test(src)
+      && /function onToggleSceneLive\(next\)[\s\S]*?clearLiveSessionFailures\(\);/.test(src)
       && /onToggleSceneLive/.test(tabsSrc));
   // ⑪ 失败记忆的**管线身份**：旧管线的 timeout 断言不许跨管线复用 —— 它是面板那行
   //    「实时渲染失败（…）」的唯一来源，实测会让"宿主半没重载 + 客户端已更新"看起来毫无作用。

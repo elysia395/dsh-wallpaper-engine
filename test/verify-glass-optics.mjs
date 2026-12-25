@@ -91,7 +91,7 @@ const composer = switches.find(row => row.key === 'glass-optics-composer');
 assert.equal(composer.label, '输入框折射');
 assert.equal(composer.checked, false);
 assert.equal(switches.find(row => row.key === 'glass-optics-inlineCode').checked, true);
-composer.change({ target: { checked: true } });
+composer.change(true);
 assert.deepEqual(pickedArea, ['composer', true]);
 
 // Exercise actual lifecycle code: disabled settings must allocate no timers,

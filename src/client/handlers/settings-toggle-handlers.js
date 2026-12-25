@@ -164,8 +164,8 @@ function onGlassZonesFollowAll(ids) {
 // 场景 / 网页实时渲染的总开关就是**显式重试入口**：除写设置外还要清空全部失败记忆
 //（含**会话内**的传输类软失败 —— 它不在设置里），并重建层与音频互斥态。
 // 五件事必须一起发生，所以它是一个处理器，而不是渲染器里的五行。
-function onToggleSceneLive(e) {
-  setSetting("sceneLive", e.target.checked);
+function onToggleSceneLive(next) {
+  setSetting("sceneLive", next === true);
   setSetting("sceneLiveFailures", {});
   prepareLiveTimeouts.clear(); // 准备期 live 超时冷却一并清零
   clearLiveSessionFailures();  // 会话内的传输类软失败同样要清
@@ -207,12 +207,10 @@ function onPlaybackMode(v) {
   emit();
 }
 // 自动画质开关：值进渲染页 URL（autoq=0）⇒ 必须重建层（syncLayers）。
-// ⚠️ switchRow 走 React 委托，onChange 收到的是**合成事件**——这里若写 `v === true`
-// （v 是事件对象）恒为 false ⇒ 开关只能写 false（"能关不能开"）。与 onTitlebarGlass /
-// onPauseOnHidden 等同款，取 e.target.checked。
-function onSceneAutoQuality(e) { setSetting("sceneAutoQuality", e.target.checked === true); syncLayers(); emit(); }
+// switchRow 的 onChange 直接收下一态 boolean（DSH 上游 Switch 语义）。
+function onSceneAutoQuality(next) { setSetting("sceneAutoQuality", next === true); syncLayers(); emit(); }
 // 软件渲染兜底：关掉即恢复「软渲染也照跑实时」，下次 sync 会把暂停态解除。
-function onSceneSoftRenderPause(e) { setSetting("sceneSoftRenderPause", e.target.checked === true); syncLayers(); emit(); }
+function onSceneSoftRenderPause(next) { setSetting("sceneSoftRenderPause", next === true); syncLayers(); emit(); }
 // 场景画质档（auto / native）决定 iframe URL 里的 resources / renderDpr ⇒ 必须重建层。
 function onSceneRenderQuality(v) { setSetting("sceneRenderQuality", v === "native" ? "native" : "auto"); syncLayers(); emit(); }
 // 原始画质档的 DPR 上限（0.75 / 1 / 1.5），同样决定 iframe URL ⇒ 重建层。
@@ -278,10 +276,10 @@ async function onUploadMaxBytes(bytes) {
   if (typeof revalidateSelection === "function") revalidateSelection();
   else emit();
 }
-function onFlip(e) { setSetting("flip", e.target.checked); emit(); }
+function onFlip(next) { setSetting("flip", next === true); emit(); }
 function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(); }
-function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emit(); }
-function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
+function onPauseOnHidden(next) { setSetting("pauseOnHidden", next === true); emit(); }
+function onPauseOnBlur(next) { setSetting("pauseOnBlur", next === true); emit(); }
 // 电池供电策略三态（#517）：off 不处理 / pause 电池时暂停 / saver 电池时省电限帧。
 // 控件是 <select>（React 合成 onChange 取 e.target.value）；值域与 schema 的 batteryPolicy 一致，未知值回落 off。
 function onPauseOnBattery(e) {
@@ -292,16 +290,16 @@ function onPauseOnBattery(e) {
 }
 // 自动暂停总开关与各触发源开关：写入即 emit → syncLayers / applyEffects
 // 重算有效播放态（视频 / live 渲染页 / 外置场景 BGM 都跟随同一判据）。
-function onAutoPauseEnabled(e) { setSetting("autoPauseEnabled", e.target.checked === true); emit(); }
-function onPauseOnIdle(e) { setSetting("pauseOnIdle", e.target.checked === true); emit(); }
-function onPauseOnSettings(e) { setSetting("pauseOnSettings", e.target.checked === true); emit(); }
-function onPauseOnCovered(e) { setSetting("pauseOnCovered", e.target.checked === true); emit(); }
-function onPageOcclusionEnabled(e) { setSetting("pageOcclusionEnabled", e.target.checked === true); emit(); }
-function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
+function onAutoPauseEnabled(next) { setSetting("autoPauseEnabled", next === true); emit(); }
+function onPauseOnIdle(next) { setSetting("pauseOnIdle", next === true); emit(); }
+function onPauseOnSettings(next) { setSetting("pauseOnSettings", next === true); emit(); }
+function onPauseOnCovered(next) { setSetting("pauseOnCovered", next === true); emit(); }
+function onPageOcclusionEnabled(next) { setSetting("pageOcclusionEnabled", next === true); emit(); }
+function onStartPaused(next) { setSetting("startPaused", next === true); emit(); }
 // 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
-function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
+function onLiveGlassBlurYield(next) { setSetting("liveGlassBlurYield", next === true); emit(); }
 // 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：默认开，显式取消勾选才写 false；emit 后玻璃层重算门控。
-function onLiveShellBlurYield(e) { setSetting("liveShellBlurYield", e.target.checked === true); emit(); }
+function onLiveShellBlurYield(next) { setSetting("liveShellBlurYield", next === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
 // ── Prismux 对标：四态主题模式（浅色/深色/外圆/内圆） / 六大主题基底 / 内圆玻璃 / 思考态动图处理器 ──
@@ -366,13 +364,13 @@ function onGlassScheme(next) {
   applyEffects();
   emit();
 }
-function onGlassInnerCornersBeta(e) {
-  setSetting("glassInnerCornersBeta", e.target.checked === true);
+function onGlassInnerCornersBeta(next) {
+  setSetting("glassInnerCornersBeta", next === true);
   applyEffects();
   emit();
 }
-function onGlassBetaStatusDock(e) {
-  setSetting("glassBetaStatusDock", e.target.checked === true);
+function onGlassBetaStatusDock(next) {
+  setSetting("glassBetaStatusDock", next === true);
   applyEffects();
   emit();
 }

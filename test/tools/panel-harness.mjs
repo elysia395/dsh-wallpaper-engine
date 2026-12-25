@@ -2042,7 +2042,7 @@ export async function runPanelHarness(c) {
       && extParSrc.includes('pluginOn && slots.map(')
       // 反向：插件那几行不再挂在「界面元素跟随」上（老写法 `ui &&`）。
       && !extParSrc.includes('ui && (slots.length') && !extParSrc.includes('ui && slots.map(')
-      && clientSrcPar.includes('function onParallaxPlugin(e) { setSetting("parallaxPlugin", e.target.checked); emit(); }')
+      && clientSrcPar.includes('function onParallaxPlugin(next) { setSetting("parallaxPlugin", next === true); emit(); }')
       // 名单与"真的会动"同源：开关关着 ⇒ 连名单都不给（面板于是画不出行，也不会画完却一动不动）。
       && clientSrcPar.includes('parallaxPluginSlots: sel.parallaxPlugin === true ? weDiscoveredGroupsOf(\'parallax\').sort() : [],')
       && schemaMod.DEFAULTS.parallaxPlugin === false
@@ -2050,7 +2050,7 @@ export async function runPanelHarness(c) {
       'island=' + (extParSrc.includes('const pluginOn = on && sel.parallaxPlugin === true;') ? '1' : '0')
         + (/switchRow\(weT\("[^"]+"\), sel\.parallaxPlugin === true, onParallaxPlugin,/.test(extParSrc) ? '1' : '0')
         + (extParSrc.includes('pluginOn && slots.map(') ? '1' : '0')
-        + ' client=' + (clientSrcPar.includes('function onParallaxPlugin(e)') ? '1' : '0')
+        + ' client=' + (clientSrcPar.includes('function onParallaxPlugin(next)') ? '1' : '0')
         + ' schema=' + String(schemaMod.DEFAULTS.parallaxPlugin) + '/' + schemaMod.KINDS.parallaxPlugin.kind);
     if (PREV_PLUGIN_DEFAULT === undefined) delete globalThis.PARALLAX_PLUGIN_DEFAULT;
     else globalThis.PARALLAX_PLUGIN_DEFAULT = PREV_PLUGIN_DEFAULT;
@@ -2060,23 +2060,21 @@ export async function runPanelHarness(c) {
     else globalThis.PARALLAX_GROUP_DEPTH_MAX = PREV_DEPTH_MAX;
   }
 
-  // ── 场景开关键「勾了不生效」（#371）：开关行把事件交给具名处理器，处理器读 e.target.checked ──────
-  // 面板的 Toggle 把 switchRow 的 onChange 直接挂到 input[type=checkbox]，React 传进来的是合成
-  // 事件；处理器若写成布尔形参（v）再写 v === true，那个比较**恒为假** ⇒ 勾上写不回设置（只能写
-  // false，界面与存档就分叉了）。这两个键必须与 onTitlebarGlass / onPauseOnHidden 同一口径。
+  // ── 场景开关：switchRow 的 onChange 直接收下一态 boolean（DSH 上游 Switch 语义）──────────
+  // 处理器必须按 boolean 读取，不能再出现隐藏 checkbox 的合成事件口径。
   {
     // 取文口径：客户端正文族 —— 场景开关键处理器自 2026-11-28 起住 src/client/handlers/settings-toggle-handlers.js。
     const toggleSrc = clientText();
     const SCENE_TOGGLES = [['onSceneAutoQuality', 'sceneAutoQuality'], ['onSceneSoftRenderPause', 'sceneSoftRenderPause']];
-    // 判据做成函数，负对照喂合成文本 —— 把 (e) 换回旧的 (v) 必须判红。
-    const eventShaped = (text) => SCENE_TOGGLES.every(([fn, key]) =>
-      text.includes('function ' + fn + '(e) { setSetting("' + key + '", e.target.checked === true); syncLayers(); emit(); }')
-      && !text.includes('function ' + fn + '(v)'));
-    check('场景开关的具名处理器吃事件（自动画质 / 软件渲染暂停 勾上要写回设置 · #371）',
-      eventShaped(toggleSrc),
-      'handlers=' + SCENE_TOGGLES.map(([fn]) => (toggleSrc.includes('function ' + fn + '(e)') ? '1' : '0')).join('/'));
-    check('negative control: 处理器退回布尔形参（v === true）会被同一条判据判出',
-      !eventShaped(toggleSrc.replace('function onSceneAutoQuality(e)', 'function onSceneAutoQuality(v)')));
+    // 判据做成函数，负对照喂合成文本 —— 把回调改回事件对象 (e) 必须判红。
+    const boolShaped = (text) => SCENE_TOGGLES.every(([fn, key]) =>
+      text.includes('function ' + fn + '(next) { setSetting("' + key + '", next === true); syncLayers(); emit(); }')
+      && !text.includes('function ' + fn + '(e)'));
+    check('场景开关的具名处理器直接收下一态 boolean（自动画质 / 软件渲染暂停）',
+      boolShaped(toggleSrc),
+      'handlers=' + SCENE_TOGGLES.map(([fn]) => (toggleSrc.includes('function ' + fn + '(next)') ? '1' : '0')).join('/'));
+    check('negative control: 处理器退回事件对象 (e) 会被同一条判据判出',
+      !boolShaped(toggleSrc.replace('function onSceneAutoQuality(next)', 'function onSceneAutoQuality(e)')));
   }
 
   // ── 自定义会话头像（「扩展」页签一号模块）的两半：装饰层 + 扩展岛 ────────────────

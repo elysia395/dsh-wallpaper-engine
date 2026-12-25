@@ -448,7 +448,7 @@
                 }),
               ),
               React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
-                switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
+                switchRow(weT("UI 配色自定义"), custom, (next) => onToggleUiColorCustom(next === true), {
                   key: "ui-color-custom",
                   hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
                   tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),

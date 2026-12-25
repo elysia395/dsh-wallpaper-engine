@@ -247,7 +247,7 @@ check('B5 外置场景 BGM 跟随统一有效播放态', () => {
 check('B6 处理器与调用点：4 个新开关写入设置 + picker/quick-panel ctx 带处理器', () => {
   const handlers = read('src/client/handlers/settings-toggle-handlers.js');
   for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onPauseOnSettings', 'onPauseOnCovered', 'onPageOcclusionEnabled']) {
-    assert.match(handlers, new RegExp('function ' + fn + '\\(e\\) \\{ setSetting\\("[A-Za-z]+", e\\.target\\.checked === true\\); emit\\(\\); \\}'));
+    assert.match(handlers, new RegExp('function ' + fn + '\\(next\\) \\{ setSetting\\("[A-Za-z]+", next === true\\); emit\\(\\); \\}'));
   }
   const picker = read('src/client/picker-component.js');
   const quick = read('src/ui/quick-panel.js');

@@ -113,7 +113,7 @@ function SeasonalSettingsCard(props) {
     switchRow(
       seasonalT("启用季节与节日氛围"),
       Boolean(config.enabled),
-      (e) => patch({ enabled: Boolean(e.target.checked) })
+      (next) => patch({ enabled: next === true })
     ),
 
     config.enabled ? React.createElement(React.Fragment, null,

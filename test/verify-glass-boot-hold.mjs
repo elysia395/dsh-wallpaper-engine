@@ -75,7 +75,7 @@ check('面板开关 + 文案 + 处理器接线', () => {
   assert.match(panel, /switchRow\(weT\("开屏期间不接管"\)/);
   assert.match(panel, /onGlassBootHold/);
   assert.match(i18n, /"开屏期间不接管": "Don't take over during startup"/);
-  assert.match(client, /function onGlassBootHold\(e\) \{ setSetting\("glassBootHold", e\.target\.checked\); emit\(\); \}/);
+  assert.match(client, /function onGlassBootHold\(next\) \{ setSetting\("glassBootHold", next === true\); emit\(\); \}/);
 });
 
 check('非浏览器绝不扣留（验证沙箱里必须立即放行）', () => {
