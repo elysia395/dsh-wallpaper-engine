@@ -56,8 +56,8 @@ const INDEX_FILE = join(CACHE, 'inventory-index.json');
 const readIndex = () => {
   try { return JSON.parse(readFileSync(INDEX_FILE, 'utf8')); } catch { return null; }
 };
-let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] };
-const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] }; };
+let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [], enumerate: 0, signature: 0 };
+const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [], enumerate: 0, signature: 0 }; };
 /** 下一次 mediaSizeOf 若命中该路径就返回 null（模拟瞬态探测失败）；用完即清。 */
 let mediaFailOnceAbs = null;
 
@@ -125,8 +125,8 @@ function makeBuilder(overrides = {}) {
     warmFaststart: async () => {},
     locateWallpaperEngineP: async () => installDir,
     owningLibrariesP: async () => [],
-    enumerateWallpapersAsync: async () => entries,
-    scanSignatureP: async () => sig,
+    enumerateWallpapersAsync: async () => { probes.enumerate += 1; return entries; },
+    scanSignatureP: async () => { probes.signature += 1; return sig; },
     wallpaperMachineRootsP: async () => [],
     pathKey: (p) => String(p).toLowerCase(),
     listCustomFrameIds: () => new Set(),
@@ -382,7 +382,7 @@ function mountInventoryRoute(overrides = {}) {
   return { routes, c };
 }
 
-function callInventory(route, { method = 'GET', headers = {} } = {}) {
+function callInventory(route, { method = 'GET', headers = {}, url = '/wallpaper-engine/inventory' } = {}) {
   const res = {
     headers: {},
     statusCode: 200,
@@ -392,7 +392,7 @@ function callInventory(route, { method = 'GET', headers = {} } = {}) {
       this.body = chunk === undefined ? Buffer.alloc(0) : Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
     },
   };
-  return Promise.resolve(route.handler({ method, url: '/wallpaper-engine/inventory', headers }, res))
+  return Promise.resolve(route.handler({ method, url, headers }, res))
     .then(() => res);
 }
 
@@ -697,6 +697,71 @@ section('上传库按批组装，同一条目的媒体和预览共享存在性�
     rows.map((r) => r.id).join() === uploads.map((r) => r.id).join()
     && rows[0].media.endsWith('?v=rev%201') && rows[0].preview.endsWith('?v=rev%201')
     && rows[1].playable && rows[1].preview === null && !rows[2].playable && rows[2].preview === null);
+}
+
+// ── ⑧ 自动同步探针：/inventory?probe=signature 只回扫描签名 ────────────────────
+section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同步用）');
+// 用真 createInventoryBuilder（扫描/枚举皆为计数桩）挂到真路由上：探针只 stat 扫描根，
+// 不枚举、不探媒体、不组装清单；全量载荷带同一签名，签名变化后全量重扫能带出新壁纸。
+{
+  const PROBE_URL = '/wallpaper-engine/inventory?probe=signature';
+  const entriesBefore = entries;
+  const entriesAll = [...entries, makeProject('probe-new')];
+  entries = entriesBefore;
+  sig = 'sig-probe-1';
+  const syncBuilder = makeBuilder();
+  const { routes: syncRoutes } = mountInventoryRoute({ buildInventory: syncBuilder });
+  const syncRoute = syncRoutes[0];
+  resetIoCalls();
+  const probe = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeBody = JSON.parse(probe.body.toString('utf8'));
+  check('P1：探针只调一次 scanSignatureP、零枚举、零媒体存在性探测',
+    probes.signature === 1 && probes.enumerate === 0 && probes.exists === 0 && probes.stat === 0,
+    'signature=' + probes.signature + ' enumerate=' + probes.enumerate + ' exists=' + probes.exists + ' stat=' + probes.stat);
+  check('P2：探针回 { signature } 而不是整库清单（无 wallpapers/scanSignature 字段）',
+    probe.statusCode === 200 && probeBody.signature === 'sig-probe-1' && !('wallpapers' in probeBody) && !('scanSignature' in probeBody),
+    'body=' + JSON.stringify(probeBody));
+  check('P3：探针保留 JSON + no-store 头（可被 apiJson 直接消费）',
+    probe.headers['content-type'] === 'application/json; charset=utf-8' && probe.headers['cache-control'] === 'no-store',
+    'type=' + probe.headers['content-type'] + ' cache=' + probe.headers['cache-control']);
+
+  resetIoCalls();
+  const full = await callInventory(syncRoute);
+  const fullBody = JSON.parse(full.body.toString('utf8'));
+  check('P4：全量载荷带与探针逐字一致的 scanSignature',
+    fullBody.scanSignature === probeBody.signature,
+    'full=' + JSON.stringify(fullBody.scanSignature) + ' probe=' + JSON.stringify(probeBody.signature));
+  check('P5：全量仍走枚举 + 清单（探针只 stat 的对照）', probes.enumerate === 1 && Array.isArray(fullBody.wallpapers),
+    'enumerate=' + probes.enumerate + ' wallpapers=' + fullBody.wallpapers?.length);
+
+  // 工坊/本地新增壁纸 ⇒ 根目录 mtime 变 ⇒ scanSignatureP 变（真实文件系统口径见 verify-wallpaper-scan）。
+  entries = entriesAll;
+  sig = 'sig-probe-2';
+  resetIoCalls();
+  const probe2 = await callInventory(syncRoute, { url: PROBE_URL });
+  const probe2Body = JSON.parse(probe2.body.toString('utf8'));
+  check('P6：新增条目后探针签名变化，仍不枚举/不组装',
+    probe2Body.signature === 'sig-probe-2' && probeBody.signature !== probe2Body.signature
+      && probes.enumerate === 0 && probes.exists === 0,
+    'before=' + probeBody.signature + ' after=' + probe2Body.signature + ' enumerate=' + probes.enumerate);
+  const full2 = await callInventory(syncRoute);
+  const full2Body = JSON.parse(full2.body.toString('utf8'));
+  const probeNew = full2Body.wallpapers?.find((w) => w.id === 'probe-new');
+  check('P7：签名变化后重拉全量带出新壁纸且签名更新',
+    !!probeNew && full2Body.scanSignature === 'sig-probe-2' && full2Body.wallpapers.length === fullBody.wallpapers.length + 1,
+    'ids=' + full2Body.wallpapers?.map((w) => w.id).join(',') + ' signature=' + full2Body.scanSignature);
+
+  // 旧宿主回落：buildInventory 没有 .signatureP ⇒ 忽略 probe 参数，仍回整库（客户端据缺 scanSignature 判旧宿主）。
+  const legacyProbe = await callInventory(inventoryRoutes[0], { url: PROBE_URL });
+  const legacyProbeBody = JSON.parse(legacyProbe.body.toString('utf8'));
+  check('P8：旧宿主（无 signatureP）对探针 URL 仍回整库旧行为',
+    !('signature' in legacyProbeBody) && !('scanSignature' in legacyProbeBody) && Array.isArray(legacyProbeBody.wallpapers),
+    'keys=' + Object.keys(legacyProbeBody).join(','));
+  // 未知 probe 值不得绕过整库路由。
+  const unknownProbe = await callInventory(syncRoute, { url: '/wallpaper-engine/inventory?probe=other' });
+  const unknownBody = JSON.parse(unknownProbe.body.toString('utf8'));
+  check('P9：其他 probe 值仍回整库清单', Array.isArray(unknownBody.wallpapers) && unknownBody.scanSignature === 'sig-probe-2',
+    'keys=' + Object.keys(unknownBody).slice(0, 5).join(','));
 }
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────

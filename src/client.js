@@ -655,7 +655,7 @@ const selection = {
   editingWeAssetsDir: false,
   weAssetsDirDraft: "",
   weAssetsError: "",
-  inventory: { installDir: null, uploadDir: null, cacheDir: null, weAssetsDir: null, weAssetsAvailable: false, weAssetsSource: null, sceneMediaBase: "", wallpapers: [], total: 0, portableCount: 0, playlists: [], wallpaperMachineRoots: 0, error: null },
+  inventory: { installDir: null, uploadDir: null, cacheDir: null, weAssetsDir: null, weAssetsAvailable: false, weAssetsSource: null, sceneMediaBase: "", wallpapers: [], total: 0, portableCount: 0, playlists: [], wallpaperMachineRoots: 0, scanSignature: "", error: null },
   loaded: false,
 };
 
@@ -912,8 +912,11 @@ async function loadInventory(opts) {
       weAssetsSource: data.weAssetsSource || null,
       // 场景载荷的源（独立壁纸媒体源的 origin；空串 = 回落应用源，见 live-layer 的 liveRenderUrl）。
       sceneMediaBase: typeof data.sceneMediaBase === "string" ? data.sceneMediaBase : "",
-      // 本机真实存在的 WallpaperMachine 库根数（宿主实测）。0 = 不轮询 —— 见 invWatch 的门控。
+      // 本机真实存在的 WallpaperMachine 库根数（宿主实测）。只给旧宿主回落用，见 invWatch。
       wallpaperMachineRoots: Number(data.wallpaperMachineRoots) || 0,
+      // 宿主扫描根签名：与 /inventory?probe=signature 的返回值逐字比对，变了才重拉整库。
+      // 空串 = 旧宿主没有这个字段 ⇒ 客户端回落旧版「只在 WallpaperMachine 库存在时整库轮询」。
+      scanSignature: typeof data.scanSignature === "string" ? data.scanSignature : "",
       // 宿主给的资源 URL 在这里**一次性**补挂载前缀：消费点全是 <img>/<video>/iframe，
       // 不走 apiFetch，补在这里才能同时盖住选择器卡片、属性面板与轮播。
       wallpapers: normalizeWallpaperUrls(data.wallpapers || []),
@@ -953,6 +956,7 @@ async function loadInventory(opts) {
         playlists: [],
         folders: [],
         wallpaperMachineRoots: 0,
+        scanSignature: "",
         error: message,
       };
   }
@@ -974,6 +978,9 @@ async function loadInventory(opts) {
     if (!silent || prevInv.error !== next.error) emit();
     return { ok: false, error: next.error };
   }
+  // 只有成功的全量回包才更新能力判断：带非空 scanSignature = 新宿主，可走轻量签名探测；
+  // 旧宿主缺少该字段 ⇒ 保持旧版整库轮询门控。失败分支不改这里（下次探测成功后仍能重试整库）。
+  inventoryProbeSupported = Boolean(next.scanSignature);
   // 文件夹筛选的僵尸值：宿主的夹子表里已经找不到这个 id（用户在 WE 里删了/改名了）
   // ⇒ 回落「全部」并**把设置清掉**。只回落不清理的话，一个失效 id 会一直躺在设置里，
   // 等用户以后又建出同名夹子（id 由 profile+名称路径生成）时会莫名其妙"复活"。
@@ -1471,11 +1478,16 @@ const OCCLUSION_RECHECK_MS = 3000;
 /** URL 源（Bing 每日一图）的清单复核周期：宿主每天换图，客户端半小时看一眼即可。 */
 const URL_SOURCE_POLL_MS = 30 * 60 * 1000;
 
-/** 壁纸库自动刷新周期（**仅本机真的存在 WallpaperMachine 库时才启用**，判据是 /inventory 的
- *  wallpaperMachineRoots）：WallpaperMachine 自己把新壁纸下到库目录（Library/<id>/），宿主每次
- *  /inventory 都重新推导库根并看时间戳，所以客户端低频重拉一次就能把它们带出来。Steam 侧大库
- *  （几百上千张）不该周期整库重建 —— 那里保持原「手动刷新」语义不变。 */
+/** 壁纸库自动刷新周期（全平台）：Steam 工坊新订阅、本地 projects 新增、WallpaperMachine 下载
+ *  都会改变某个扫描根的 mtime / size（见 lib/wallpaper-scan.js 的 scanSignatureP）。客户端每
+ *  30s 只问一次轻量 `/inventory?probe=signature`（宿主仅 stat 扫描根），签名与上次全量清单不同
+ *  时才静默重拉 `/inventory` —— 不再整库周期重建，也不再靠 wallpaperMachineRoots 门控
+ *  （那只覆盖 WallpaperMachine，Windows Steam 用户永远为 0，等于从不自动同步）。 */
 const INVENTORY_POLL_MS = 30 * 1000;
+const INVENTORY_PROBE_URL = INVENTORY_URL + "?probe=signature";
+// 宿主是否支持轻量签名探测：null = 尚未从全量回包确认（启动失败后仍可试）；true = 新宿主；
+// false = 旧宿主（整库回包缺 scanSignature）⇒ 整库轮询保持旧门控。只由 loadInventory 的成功回包更新。
+let inventoryProbeSupported = null;
 
 // 「live 渲染页为什么没在出帧」的一句话原因：用户暂停、遮挡、软渲染等都会让
 // applyLiveControls 把渲染页 pause() 掉，而暂停中的渲染页 __wpStats.frame() 恒为

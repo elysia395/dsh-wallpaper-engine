@@ -1,5 +1,5 @@
 /**
- * 清单 JSON 路由 —— `GET ${BASE}/inventory`。
+ * 清单 JSON 路由 —— `GET ${BASE}/inventory`；`?probe=signature` 只回轻量扫描签名。
  *
  * 为什么独立成族：P0.2-D 把 `apply()` 里最后一条内联路由处理器搬了出来，门面只剩
  * 「建 kit → 装路由 → 返回 disposer」的装配骨架。处理器体逐字搬来（原本就在 apply() 里
@@ -9,15 +9,19 @@
  *   - disposers      apply() 的清理句柄台账（注册返回值**必须**推进去）
  *   - base           URL 前缀（=门面 BASE，这里本地别名为 BASE）
  *   - mediaOriginApi 媒体源访问器（`observeAdapter(req)`）
- *   - buildInventory 清单构建器（门面模块作用域的 3s TTL 缓存，生命周期 = 一次 apply）
+ *   - buildInventory 清单构建器（门面模块作用域的 3s TTL 缓存，生命周期 = 一次 apply）；
+ *     带 `.signatureP` 时支持上面那条轻量探测（老宿主 / 老桩没有该属性 ⇒ 回落整库响应）
  *   - componentsProbe 组件行**行状态**探针（门面 `componentProbe()`，只读；见下「组件行状态」）
  *
  * 不变量：
  *   - `mediaOriginApi.observeAdapter(req)` 必须在 `buildInventory()` **之前**：媒体源起不起
  *     由本次请求的形态决定。
- *   - 成功响应头逐字保留：`application/json; charset=utf-8` + `Cache-Control: no-store`；
+ *   - 整库成功响应头逐字保留：`application/json; charset=utf-8` + `Cache-Control: no-store`；
  *     500 分支只有 `application/json`（**不带** charset），字面量按 P0 纪律原样搬来，
  *     不要"顺手"改用 sendJson（那会多出 `; charset=utf-8`）。
+ *   - `?probe=signature`：只 stat 扫描根后回 `{ signature }`，不调 `buildInventory()`、不组装清单。
+ *     客户端 30s 一次拿它和全量载荷里的 `scanSignature` 比对，变了才重拉整库 —— 这样 Steam
+ *     工坊 / 本地 projects 的新增壁纸也能自动出现，而不必每 30s 重拉几百 MB 的大库。
  *   - 只 import `node:*` 与相对路径；**绝不** import `lib/index.js`。
  *
  * ── 组件行状态（`inventory.components`，ADR-0013 D3 的**状态面**）────────────────────
@@ -115,6 +119,17 @@ export function registerInventoryRoutes(webServer, c) {
           return;
         }
         mediaOriginApi.observeAdapter(req);   // 先观测再建库：媒体源起不起由本次请求的形态决定
+        // 轻量扫描签名探测：只 stat 各扫描根，不枚举、不探测、不组装。
+        // 老宿主（buildInventory 没有 signatureP）直接落到下面的整库分支，客户端按回包缺少
+        // scanSignature 识别为旧宿主并回落旧版轮询门控。
+        const probe = new URL(req.url || '/', 'http://x').searchParams.get('probe');
+        if (probe === 'signature' && typeof buildInventory.signatureP === 'function') {
+          const signature = await buildInventory.signatureP();
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(JSON.stringify({ signature: String(signature || '') }));
+          return;
+        }
         const payload = await buildInventory();
         // 组件行状态（只读，形状与失效口径见文件头「组件行状态」）：探针不可用时**不写**该字段 ——
         // 消费方据此按"可用"渲染，而不是把"探测失败"渲染成"组件都没了"。

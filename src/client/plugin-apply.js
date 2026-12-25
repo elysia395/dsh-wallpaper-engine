@@ -270,29 +270,63 @@ function apply(ctx) {
           loadInventory().catch(() => { /* 失败保持现状，下一次再试 */ });
         }, URL_SOURCE_POLL_MS);
       }
-      // 壁纸库自动刷新：WallpaperMachine 会自己把新壁纸下到库目录（Library/<id>/），
-      // 但它**只在宿主真的找到这个库**时才需要轮询。判据是 /inventory 回的
-      // wallpaperMachineRoots（宿主按磁盘实测报的数）—— 不用「installDir 为空」当
-      // 「没有 Steam」的代理：探测不到 Steam 的 Windows 用户会因此被拖进每 30s 一次
-      // 的大库重拉（评审）。轮询走 silent：不亮 loading、清单没变不 emit、不重算选择。
-      let invWatch = 0, invPollFails = 0, invPollSkip = 0;
-      if (typeof setInterval === "function") {
-        invWatch = setInterval(() => {
+      // 壁纸库自动刷新（全平台）：每 30s 先问一次轻量扫描签名（宿主只 stat 各扫描根，不枚举、
+      // 不探测、不组装清单），与当前全量清单的 scanSignature 不一致时才静默重拉整库。
+      // 这样 Steam 工坊 / 本地 projects 新壁纸也能自动出现，又不必周期性重建大库。
+      // 隐藏页不探测；失败退避沿用旧版（连败 3 次 → 约 3 分钟后再试）。
+      // 过场**准备中**（rotationPrep）不打断，下一拍签名仍不同再重拉；轮换计时器只是已排好
+      // 下一张的 setTimeout，不是“正在过场”，不能拿它当门控（否则开了轮播就永不自动同步）。
+      let invWatch = 0, invPollFails = 0, invPollSkip = 0, invPolling = false;
+      const pollInventory = async () => {
+        if (disposed || invPolling || !selection.loaded) return;
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+        if (invPollSkip > 0) { invPollSkip -= 1; return; }
+        const inv = selection.inventory || {};
+        const backoff = () => {
+          invPollFails += 1;
+          if (invPollFails >= 3) { invPollFails = 0; invPollSkip = 6; }   // 连败 3 次 ⇒ 退避约 3 分钟
+        };
+        // 老宿主（回包缺 scanSignature）或探测回包无签名：整库轮询保持旧门控。
+        if (inventoryProbeSupported === false) {
+          if (!inv.wallpaperMachineRoots || selection.rotationTimer) return;
+          invPolling = true;
+          try {
+            await loadInventory({ silent: true });
+            if (selection.inventory && selection.inventory.error) backoff();
+            else invPollFails = 0;
+          } finally { invPolling = false; }
+          return;
+        }
+        invPolling = true;
+        try {
+          const res = await apiJson(INVENTORY_PROBE_URL);
           if (disposed) return;
-          if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-          if (!selection.inventory.wallpaperMachineRoots) return;
-          if (selection.rotationTimer) return;   // 过场准备中：下一拍再说
-          if (invPollSkip > 0) { invPollSkip -= 1; return; }
-          loadInventory({ silent: true }).then(() => {
-            // loadInventory 自己吞异常 ⇒ 失败只能从库存的 error 字段读。
-            if (selection.inventory && selection.inventory.error) {
-              invPollFails += 1;
-              if (invPollFails >= 3) { invPollFails = 0; invPollSkip = 6; }   // 连败 3 次 ⇒ 退避约 3 分钟
-            } else {
-              invPollFails = 0;
-            }
-          });
-        }, INVENTORY_POLL_MS);
+          if (!res.ok) { backoff(); return; }
+          const signature = res.data && typeof res.data.signature === "string" ? res.data.signature : "";
+          if (!signature) {
+            // 老宿主会忽略查询参数直接回整库（没有 signature）：识别为旧宿主后永久走旧门控。
+            inventoryProbeSupported = false;
+            return;
+          }
+          inventoryProbeSupported = true;
+          invPollFails = 0;
+          // 签名没变且没有待恢复的错误 ⇒ 连全量请求都不发。有错误时借下一次成功全量清掉横幅。
+          if (inv.scanSignature && signature === inv.scanSignature && !inv.error) return;
+          if (rotationPrep) return;   // 真正在过场准备：下一拍再说（签名未变，不会漏）
+          await loadInventory({ silent: true });
+          if (disposed) return;
+          // loadInventory 自己吞异常 ⇒ 失败只能从库存的 error 字段读。失败时旧 scanSignature 保留，
+          // 下一拍仍会判定“变了”并重试；连续失败才退避。
+          if (selection.inventory && selection.inventory.error) backoff();
+          else invPollFails = 0;
+        } catch {
+          // apiJson 正常不抛；防御性兜底，探测失败保持现状、下一拍再试。
+          backoff();
+        } finally { invPolling = false; }
+      };
+      if (typeof setInterval === "function") {
+        // 返回 Promise 仅便于单测 await（浏览器 setInterval 忽略返回值）；让 catch 也留在在途链上。
+        invWatch = setInterval(() => pollInventory().catch(() => { /* 失败保持现状，下一拍再试 */ }), INVENTORY_POLL_MS);
       }
 
       // 持久化监听器: pagehide → 立即 flush 未落盘的设置; visibilitychange →

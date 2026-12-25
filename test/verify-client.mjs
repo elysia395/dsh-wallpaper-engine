@@ -156,6 +156,16 @@ let cccClearUnlinkFails = false;
 // 同款：测试里翻它，然后走**真实**的重载路径（页签的「刷新」按钮 → onRefresh → loadInventory）。
 let inventoryFails = false;
 const inventoryCalls = []; // /inventory 请求次数（sceneVideo 时序补拉断言用）
+// 壁纸库自动同步（#新）：模拟新宿主 `?probe=signature` 的轻量探测 + 签名变化后才重拉全量。
+// mode: probe（新宿主）/ legacy（旧宿主：忽略查询参数直接回整库、无 scanSignature）/
+//       garbage（回空签名，验证不会被当成有效探测）/ fail（503 探测失败）。
+const inventoryProbeCalls = [];
+const inventorySync = {
+  mode: 'probe',
+  signature: 'sig-a',
+  roots: 0,
+  extra: null,
+};
 // 首载期截取渲染（P3-11 尾账）：`!sel.loaded` 那条「扫描 Wallpaper Engine…」只在**库存应答
 // 落定之前**可见，而本夹具的启动链是 await 过的 ⇒ 它在默认夹具里结构上不可达（当时如实记在
 // 归档计划里，没有降级成打印）。这里给 `/inventory` 的**应答投递**加一个闸门：先挂住 →
@@ -167,6 +177,20 @@ const fetchNow = (url, opts) => {
   const u = String(url);
   const method = (opts && opts.method) || 'GET';
   if (u.includes('/wallpaper-engine/inventory')) {
+    const isProbe = u.includes('probe=signature');
+    if (isProbe) {
+      inventoryProbeCalls.push(u);
+      if (inventorySync.mode === 'probe') {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: inventorySync.signature }) });
+      }
+      if (inventorySync.mode === 'garbage') {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: '' }) });
+      }
+      if (inventorySync.mode === 'fail') {
+        return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({ error: '测试用探测故障' }) });
+      }
+      // legacy：旧宿主不认查询参数，直接落到下面的整库响应（且响应里没有 scanSignature）。
+    }
     inventoryCalls.push(u);
     if (inventoryFails) {
       return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({ error: '测试用宿主故障' }) });
@@ -229,10 +253,14 @@ const fetchNow = (url, opts) => {
   ok: true, status: 200,
   json: () => Promise.resolve({
     installDir: "D:/we", total: 34, portableCount: 33,
+    wallpaperMachineRoots: inventorySync.roots,
+    ...(inventorySync.mode === 'legacy' ? {} : { scanSignature: inventorySync.signature }),
     playlists: [
       { id: "p1", name: "Test playlist", order: "sequence", wallpaperIds: ["a", "b", "c"], total: 3, portableCount: 2 },
     ],
     wallpapers: [
+      // 自动同步测试在末尾把「工坊新订阅」塞进来；默认 null，不影响其他断言。
+      ...(inventorySync.extra ? [inventorySync.extra] : []),
       // 30 synthetic videos force pagination (33 playable cards → 2 pages at 24/page).
       // All carry contentrating "Everyone" so they stay visible under the
       // default Everyone filter.
@@ -5358,6 +5386,123 @@ setTimeout(async () => {
       assert.ok(!rotationTimers.some((t) => !t.cleared && t.ms === 3000 && t.via === 'window'),
         'sceneVideo 补拉只做一次：补拉自身不得再排定时器（否则变成轮询）');
       console.log('sceneVideo 时序补拉（一次 · 不自触发）: ok');
+    }
+
+    // ── 新壁纸自动同步（Steam 工坊 / 本地 projects / WallpaperMachine 统一）──────────
+    // 真宿主 `/inventory?probe=signature` 只 stat 扫描根；客户端 30s 一次拿签名，和全量
+    // 载荷里的 scanSignature 比对，变了才静默重拉整库。这一组用真实 30s interval 回调 +
+    // 真实 loadInventory 往返验证，不只扫源码字符串。
+    {
+      const findInvPoll = () => rotationTimers.find((t) => !t.cleared && t.interval && t.ms === 30000);
+      const tickInvPoll = async () => {
+        const t = findInvPoll();
+        assert.ok(t, '启动后必须存在 30s 的壁纸库自动同步轮询');
+        const pending = t.fn();
+        if (pending && typeof pending.then === 'function') await pending;
+        await new Promise((r) => { setImmediate(r); });
+      };
+      assert.ok(findInvPoll(), '30s 自动同步轮询必须已挂上（且未被清理）');
+      assert.equal(inventoryProbeCalls.length, 0, '启动首载只拉全量，不额外探测');
+
+      // ① 签名没变：只发一次轻量探测，不再整库重拉。
+      const beforeProbe1 = inventoryProbeCalls.length;
+      const beforeFull1 = inventoryCalls.length;
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, beforeProbe1 + 1, '每拍必须只探测一次签名');
+      assert.ok(inventoryProbeCalls.at(-1).endsWith('/wallpaper-engine/inventory?probe=signature'),
+        '探测必须走轻量 ?probe=signature 路由，而不是整库 /inventory：' + inventoryProbeCalls.at(-1));
+      assert.equal(inventoryCalls.length, beforeFull1, '签名未变不得重拉整库（避免每 30s 重建大库）');
+      console.log('壁纸库自动同步：签名未变 ⇒ 只探测、不整库重拉: ok');
+
+      // ② 新增壁纸（工坊新订阅）⇒ 签名变化 ⇒ 静默重拉全量，新卡片进入渲染树。
+      inventorySync.signature = 'sig-b';
+      // 这次全量重拉同时让客户端库存记住"本机存在 1 个 WallpaperMachine 库根"，
+      // 供下面旧宿主回落的轮询门控使用（旧版门控读的是库存里的 roots，不是每次探测值）。
+      inventorySync.roots = 1;
+      inventorySync.extra = {
+        id: 'sync-new', title: 'Auto Sync New', type: 'video', playable: true, own: false,
+        source: 'workshop', media: '/wallpaper-engine/media/syncnew', preview: null,
+        contentrating: 'Everyone',
+      };
+      const beforeProbe2 = inventoryProbeCalls.length;
+      const beforeFull2 = inventoryCalls.length;
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, beforeProbe2 + 1, '签名变化那拍仍只先探测一次');
+      assert.equal(inventoryCalls.length, beforeFull2 + 1, '签名变化后必须静默重拉且只重拉一次整库');
+      assert.ok(inventoryCalls.at(-1).endsWith('/wallpaper-engine/inventory'),
+        '重拉的是整库 /inventory：' + inventoryCalls.at(-1));
+      // 此处在 picker 测试块之外，直接用顶层注册的渲染回调 + 页签记忆（壁纸库 id = library）。
+      // 设置页的壁纸库只画当前壁纸摘要；卡片网格在「选择壁纸」模态框里，先点开再断言卡片。
+      localStorage.setItem('dsh-wallpaper-engine:picker-tab', 'library');
+      let syncTree = pickerRenders[0]();
+      const openSyncPicker = (root) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+          if (cls.includes('we-picker__btn') && Array.isArray(node.children) && node.children.length === 1 && node.children[0] === '选择壁纸') { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        if (hit && typeof hit.props.onClick === 'function') hit.props.onClick();
+        return pickerRenders[0]();
+      };
+      if (!JSON.stringify(syncTree).includes('we-picker__grid')) syncTree = openSyncPicker(syncTree);
+      const syncTreeText = JSON.stringify(syncTree);
+      assert.ok(syncTreeText.includes('Auto Sync New') && syncTreeText.includes('sync-new'),
+        '新壁纸必须经静默重载进入壁纸库渲染树（无需手动刷新）');
+      console.log('壁纸库自动同步：工坊新增壁纸 ⇒ 签名变化 ⇒ 静默重载并渲染新卡片: ok');
+
+      // ③ 重拉后的全量带新签名 sig-b ⇒ 下一拍回到"只探测、不重拉"。
+      const beforeProbe3 = inventoryProbeCalls.length;
+      const beforeFull3 = inventoryCalls.length;
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, beforeProbe3 + 1, '重拉后下一拍仍须探测');
+      assert.equal(inventoryCalls.length, beforeFull3, '重拉完成后 scanSignature 必须更新，下一拍不得重复重拉');
+      console.log('壁纸库自动同步：重拉后签名已更新 ⇒ 不重复重拉: ok');
+
+      // ④ 探测连续失败：不整库重拉、不弹错；连败 3 次后退避 6 拍（约 3 分钟）。
+      inventorySync.mode = 'fail';
+      for (let i = 0; i < 3; i++) {
+        const p = inventoryProbeCalls.length, f = inventoryCalls.length;
+        await tickInvPoll();
+        assert.equal(inventoryProbeCalls.length, p + 1, '失败拍仍须尝试探测（第 ' + (i + 1) + ' 次）');
+        assert.equal(inventoryCalls.length, f, '探测失败不得回退成整库重拉');
+      }
+      inventorySync.mode = 'probe';
+      const pBe = inventoryProbeCalls.length, fBe = inventoryCalls.length;
+      for (let i = 0; i < 6; i++) await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, pBe, '连败 3 次后 6 拍内必须跳过探测（退避约 3 分钟）');
+      assert.equal(inventoryCalls.length, fBe, '退避期不得整库重拉');
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, pBe + 1, '退避 6 拍后第 7 拍必须恢复探测');
+      assert.equal(inventoryCalls.length, fBe, '恢复后签名未变仍不整库重拉');
+      console.log('壁纸库自动同步：探测失败退避（3 连败 → 6 拍）后恢复: ok');
+
+      // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
+      //    走旧版"库存里有 WallpaperMachine 根才整库轮询"的门控。库存已记住 1 个根
+      //    ⇒ 整库轮询带出新壁纸；这次全量扫描回报根数已归 0 ⇒ 下一拍停止整库轮询。
+      inventorySync.mode = 'garbage';
+      const pG = inventoryProbeCalls.length, fG = inventoryCalls.length;
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, pG + 1, '空签名回包仍来自一次探测');
+      assert.equal(inventoryCalls.length, fG, '空签名不是有效签名，不得据此重拉');
+
+      inventorySync.mode = 'legacy';
+      inventorySync.roots = 0;
+      inventorySync.extra = {
+        id: 'legacy-root-new', title: 'Legacy Root New', type: 'video', playable: true, own: false,
+        source: 'wallpaperMachine', media: '/wallpaper-engine/media/legacynew', preview: null,
+        contentrating: 'Everyone',
+      };
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, pG + 1, '旧宿主分支不得改回发 probe');
+      assert.equal(inventoryCalls.length, fG + 1, '旧宿主且存在 WallpaperMachine 根 ⇒ 整库轮询保持原行为');
+      const legacyTreeText = JSON.stringify(pickerRenders[0]());
+      assert.ok(legacyTreeText.includes('Legacy Root New'), '旧宿主回落路径同样能把新卡片带进渲染树');
+      await tickInvPoll();
+      assert.equal(inventoryCalls.length, fG + 1, '旧宿主全量回报根数归 0 后 ⇒ 不再整库轮询');
+      console.log('壁纸库自动同步：旧宿主回落（缺 scanSignature → 旧版根数门控）: ok');
     }
   }
   assert.ok(effects.length > 0, '效果链至少要跑过一次（effects 记录 ' + effects.length + ' 条）');
