@@ -3358,6 +3358,12 @@ const CSS_PRISMUX = `
   .we-pmx-flat-row > .we-picker__surface-policy {
     width: 100%;
   }
+  /* 直接放在扁平高级行里的滑杆与普通 SliderRow 同宽；否则 flex 子项只按固有宽度收缩，
+     分段版「设置窗遮罩浓度」会比其他滑杆短一截且不贴齐右缘。 */
+  .we-pmx-flat-row > .we-picker__slider-row {
+    width: 100%;
+    min-width: 0;
+  }
   /* 1:1 Prismux Workbench Per-Zone Glass (Default Follow -> Click Custom, Zero Redundant Switches) */
   .we-pmx-zones-wrap {
     gap: 8px;

@@ -334,7 +334,9 @@ function renderAppearanceGlassSection(ctx) {
       }),
     ),
     !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-mask" },
-      SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength"),
+      SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength", {
+        tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
+      }),
     ),
     React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-extra-sel" },
       ctlText(weT("额外雾化选择器"), weT("第三方插件面板 CSS 选择器，逗号分隔")),

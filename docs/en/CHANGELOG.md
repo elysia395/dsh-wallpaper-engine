@@ -18,6 +18,12 @@
 
 ### Unreleased
 
+#### Improvement: align the Settings scrim strength slider's width and hint with the other sliders (#629, 2026-12-25)
+
+- **Layout**: in tabbed Advanced & compatibility, the Settings scrim strength slider was mounted directly inside `.we-pmx-flat-row` without a width rule, so it collapsed to its intrinsic width and did not line up with other sliders. A direct `SliderRow` in that row now uses `width: 100%; min-width: 0` to fill the row, keeping its track and right-hand value capsule consistent with regular sliders. The legacy full path and the non-tabbed appearance page are unchanged.
+- **Hint**: the tabbed variant now carries the same tooltip as the legacy path: 100 = the host's original value and 0 = no scrim at all; it changes only scrim darkness, not backdrop blur.
+- **Regression**: `verify-settings-yield` locks the fill / shrink rules for a slider directly inside a flat advanced row and checks that both render paths keep the same scrim-strength / blur-scope hint.
+
 #### Fix: coexistence-switch reachability, preserving theme choices made during the pause, and settings-scrim precedence (#632 / #629 review follow-up, 2026-12-25)
 
 - **Switch reachability**: while a skin is on stage and `skinThemeCoexist` is on, the Glass corners tab is no longer locked because the host has fallen back to light/dark or because the saved `themeMode` is light/dark. Users can still open Advanced & compatibility to turn coexistence off; without the pause the original lock rules apply.

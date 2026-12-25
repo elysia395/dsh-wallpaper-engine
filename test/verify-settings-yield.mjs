@@ -243,6 +243,12 @@ check('15. #629 面板两路渲染都有开关；开关在前、改名后的设�
   const lastStrengthAt = GLASS_PANEL.lastIndexOf('SliderRow(weT("设置窗遮罩浓度")');
   assert.ok(firstBlurAt >= 0 && firstBlurAt < firstStrengthAt && lastBlurAt < lastStrengthAt,
     '两路渲染都必须是「设置窗遮罩模糊」在前、「设置窗遮罩浓度」在后');
+  const flatSliderRule = /\.we-pmx-flat-row\s*>\s*\.we-picker__slider-row\s*\{([^}]*)\}/.exec(PRISMUX_CSS);
+  assert.ok(flatSliderRule, '分段精简高级行里的 SliderRow 必须由同套宽度规则撑满整行');
+  assert.match(flatSliderRule[1], /width:\s*100%\s*;/, '扁平高级行必须把直接挂载的滑杆铺满容器宽度');
+  assert.match(flatSliderRule[1], /min-width:\s*0\s*;/, '滑杆容器必须允许窄布局收缩，不能撑破高级行');
+  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("设置窗遮罩浓度"\)[^;]*?tooltip:/g) || []).length, 2,
+    '分段版与完整版的设置窗遮罩浓度滑杆都必须提供同一个浓度 / 模糊范围提示');
   assert.match(COLOR_HANDLERS, /const onSettingsMaskBlur = \(next\) => \{\s*setSetting\("settingsMaskBlur", next === true\);\s*emit\(\);/);
   assert.match(PICKER, /\bonSettingsMaskBlur\b/);
   assert.match(QUICK_PANEL, /\bonSettingsMaskBlur\b/);
