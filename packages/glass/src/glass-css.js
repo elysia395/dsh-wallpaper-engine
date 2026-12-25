@@ -477,8 +477,8 @@ const CSS_GLASS = `
      blur(2px) 还是把 GPU 从基线 ~52% 抬到 100%，**摘掉才回落**（降 17 点）。
      按「性能优先 > 观感」口径设 none：**外圆与内圆同样生效** —— 遮罩/设置窗玻璃的 blur 是
      两种主题共有的（外圆用户实测设置窗打开同样 100%）。门 = 统一的 shell 降霜门
-     （data-we-shell-blur-yield=on，由 applyGlassLayer 写出；显式关闭 liveShellBlurYield 时
-     不挂门 ⇒ 保留原磨砂）。⚠️ 这里**不能**再挂 [data-we-inner-corners-beta="on"]：那会让
+      （data-we-shell-blur-yield=on，由 applyGlassLayer 写出；未显式开启 liveShellBlurYield 时
+      不挂门 ⇒ 保留原磨砂）。⚠️ 这里**不能**再挂 [data-we-inner-corners-beta="on"]：那会让
      外圆（无内圆门）重新 100%。 */
   body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] {
     --dsw-mask-blur: none;

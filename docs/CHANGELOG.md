@@ -14,6 +14,14 @@
 > 完整逐提交历史见 GitHub Commits / Releases；升级前置条件见 [`UPGRADING.md`](./UPGRADING.md)。
 > `test/verify-scene-live.mjs` 这一类判据条数**只记该条写作当时的实测总数**（如 466 / 465），不是现在的总数；当前总数以脚本输出为准，旧条目照原文保留，好让它与当次提交对得上。
 
+### 未发布
+
+#### 修复：`liveShellBlurYield` 改为新用户默认关，避免打开设置窗时默认摘掉雾化（#625，2026-12-25）
+
+- **默认值**：`liveShellBlurYield` 从默认开（`boolTrue`）改为默认关（`boolFalse`）。新装用户打开设置窗时不再默认摘掉遮罩 / 设置窗磨砂，内圆实时播放也保持原磨砂；用户在「播放 → 播放与节能」显式打开后仍可按在播态降霜省 GPU。显式存过 `true` 的老配置保持 true，不迁移；缺键的旧存档按新默认 false。
+- **接线与预设**：播放页开关读 `sel.liveShellBlurYield === true`；玻璃层的 `weShellBlurYields` 与 `settingsYieldBlur` 都只在显式 true 时挂 `data-we-shell-blur-yield` 门。8 套出厂预设（含首装 `firstRunAdopt` 套用的 `factory-author`）同步改为 false，避免新用户被首装预设设回 true。
+- **验证**：`verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` 的默认断言同步改为“缺省在播也不摘门，显式 true 才摘”；设置 golden 只重录 `host.liveShellBlurYield` / `client.liveShellBlurYield`（host 15 / client 18 用例）。
+
 ### v1.5.5（DSH 0.4 兼容 · 电池省电三态 · 季节氛围与屋檐灵宠 · 工坊下载增强 · WebWallGL 3.5，2026-12-24）
 
 > 本版收口 1.5.4 之后的合并改动：兼容最新 DSH 0.4，补上电池省电降档，新增季节氛围与屋檐像素灵宠，重整播放 / 自动暂停 / 设置页的省电与默认值，并把 WebWallGL 引擎升级到 3.5.0。需要知道的行为变化见 [`UPGRADING.md`](./UPGRADING.md) 的 1.5.5 一节。

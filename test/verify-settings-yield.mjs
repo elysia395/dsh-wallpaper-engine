@@ -147,8 +147,8 @@ check('8. 玻璃 CSS 有受开关门控的让路档降霜规则（不分内外�
   const rule = new RegExp(yieldGate + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
   assert.ok(rule, '让路档规则不存在');
   // 2026-12-19 实测：壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100%。
-  // 门 = glass-page + settings-yield + shell 降霜门（liveShellBlurYield !== false 时由
-  // applyGlassLayer 写出）。⚠️ 不分内外圆：外圆+设置窗同样 100%（用户回归）。
+  // 门 = glass-page + settings-yield + shell 降霜门（liveShellBlurYield === true 时由
+  // applyGlassLayer 写出；#625 后新用户默认关）。⚠️ 不分内外圆：外圆+设置窗同样 100%（用户回归）。
   assert.match(rule[1], /--dsw-mask-blur:\s*none/);
   // 设置窗玻璃 ::before 的 backdrop-filter 同样摘掉（设置窗打开时的另一半 GPU 大头）。
   assert.match(GLASS_CSS,

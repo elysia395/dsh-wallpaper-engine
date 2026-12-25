@@ -1723,8 +1723,8 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
     !offSettingsBox.attrs.has('data-we-shell-blur-yield'));
   const defaultBox = makeSandbox(effectsBody);
   defaultBox.call({ ...BASE, ...live, liveShellBlurYield: undefined });
-  check('方案 A 老用户 / 未带新键时按默认开（boolTrue）= 在播就摘门（性能优先）',
-    defaultBox.attrs.get('data-we-shell-blur-yield') === 'on');
+  check('方案 A 未带新键 / 缺省时按新默认关（boolFalse）= 在播也保留磨砂',
+    !defaultBox.attrs.has('data-we-shell-blur-yield'));
   // 交叉：显式关掉内圆降霜、只开右栏降霜时，两块门互不影响（两键独立）。
   const crossBox = makeSandbox(effectsBody);
   crossBox.call({ ...BASE, ...live, liveShellBlurYield: false, liveGlassBlurYield: true });

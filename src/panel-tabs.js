@@ -570,7 +570,7 @@ function weComponentVisibleOf(components, name) {
         ),
         typeof onLiveShellBlurYield === "function" && sel.themeMode === "glass" && switchRow(
             weT("打开设置窗，或内圆实时播放时，停用玻璃模糊"),
-            sel.liveShellBlurYield !== false,
+            sel.liveShellBlurYield === true,
             onLiveShellBlurYield,
             {
               key: "fx-live-shell-blur-yield",
