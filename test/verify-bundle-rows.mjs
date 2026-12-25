@@ -406,10 +406,13 @@ check('声明 dsh.client ⇒ exports["./client"] 存在', !clientDecl || Boolean
 
 // ═══ ③ peer 门禁 ═════════════════════════════════════════════════════════════
 section('③ peer 门禁：只许减不许增');
-/** 现状 5 个 peer —— 增一个 = 所有没装它的用户装不上（门禁是包级的，不读 optional 标记）。 */
+/**
+ * 当前允许的既有 peer 基线（4 个）—— 增一个 = 所有没装它的用户装不上
+ * （门禁是包级的，不读 optional 标记）。曾有的 `@deepseek-ai/dsh-client-runtime`
+ * 已随 DSH 0.3 移除，不能再写回。
+ */
 const PEER_BASELINE = [
   '@deepseek-ai/cordis',
-  '@deepseek-ai/dsh-client-runtime',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-host-webserver',
   'react',
