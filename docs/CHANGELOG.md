@@ -16,9 +16,15 @@
 
 ### 未发布
 
+#### 重构：分清新装作者预设、设置回退基线与受控开关（2026-12-25）
+
+- **默认值真源**：布尔键统一为 `bool`，缺键 / 非布尔输入只回退 `DEFAULTS`；`KINDS` 不再用 `boolTrue` / `boolFalse` 暗存第二份默认。消费端改为只读规范化后的显式布尔值，移除面板 / 运行时里“缺键默认开”的 `!== false` 回退。
+- **UI 开关**：设置开关对齐 DSH 上游 `Switch` 的受控语义，改为 `button[type=button][role=switch][aria-checked]`，回调直接传下一态 boolean，视觉状态与辅助技术共读 `aria-checked`。多选筛选与壁纸属性里的原生 checkbox 保持不变。
+- **口径与文档**：“全部重置”的提示改为“通用默认值”，明确不会重新套用新装作者预设；新增 ADR-0019，写清新装结果、缺键回退 / 重置基线、消费端显式布尔的边界；开发指南补充新增设置时的出厂预设同步步骤。
+
 #### 修复：`liveShellBlurYield` 改为新用户默认关，避免打开设置窗时默认摘掉雾化（#625，2026-12-25）
 
-- **默认值**：`liveShellBlurYield` 从默认开（`boolTrue`）改为默认关（`boolFalse`）。新装用户打开设置窗时不再默认摘掉遮罩 / 设置窗磨砂，内圆实时播放也保持原磨砂；用户在「播放 → 播放与节能」显式打开后仍可按在播态降霜省 GPU。显式存过 `true` 的老配置保持 true，不迁移；缺键的旧存档按新默认 false。
+- **默认值**：`liveShellBlurYield` 的 `DEFAULTS` 从开改为关，8 套出厂预设同步；新装用户打开设置窗时不再默认摘掉遮罩 / 设置窗磨砂，内圆实时播放也保持原磨砂；用户在「播放 → 播放与节能」显式打开后仍可按在播态降霜省 GPU。显式存过 `true` 的老配置保持 true，不迁移；缺键的旧存档按 `DEFAULTS=false` 回退。
 - **接线与预设**：播放页开关读 `sel.liveShellBlurYield === true`；玻璃层的 `weShellBlurYields` 与 `settingsYieldBlur` 都只在显式 true 时挂 `data-we-shell-blur-yield` 门。8 套出厂预设（含首装 `firstRunAdopt` 套用的 `factory-author`）同步改为 false，避免新用户被首装预设设回 true。
 - **验证**：`verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` 的默认断言同步改为“缺省在播也不摘门，显式 true 才摘”；设置 golden 只重录 `host.liveShellBlurYield` / `client.liveShellBlurYield`（host 15 / client 18 用例）。
 

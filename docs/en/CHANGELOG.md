@@ -18,9 +18,15 @@
 
 ### Unreleased
 
+#### Refactor: separate the fresh-install author preset, settings fallback baseline, and controlled switches (2026-12-25)
+
+- **One default source**: boolean settings now use a single `bool` kind; missing / non-boolean input falls back only to `DEFAULTS`, and `KINDS` no longer hides a second default in `boolTrue` / `boolFalse`. Consumers read the normalized explicit boolean and no longer reimplement "missing means on" with `!== false`.
+- **UI switches**: settings switches now follow the DSH upstream `Switch` contract — a controlled `button[type=button][role=switch][aria-checked]` whose callback receives the next boolean, with styling and assistive state both derived from `aria-checked`. Native checkboxes for multi-select filters and wallpaper properties remain unchanged.
+- **Terminology and docs**: the "Reset everything" hint now calls the result generic defaults and says it does not reapply the fresh-install author preset. ADR-0019 defines the three boundaries; the developer guide now lists the factory-preset sync step when adding a setting.
+
 #### Fix: `liveShellBlurYield` now defaults off for new users, so opening Settings no longer drops the blur by default (#625, 2026-12-25)
 
-- **Default**: `liveShellBlurYield` changes from default on (`boolTrue`) to default off (`boolFalse`). Fresh installs no longer drop the mask / settings-window frosting when Settings opens, and inner-corner live playback keeps its original frost as well. Users can still opt in under Playback → Playback & power saving to shed frost during playback and save GPU. Configs that explicitly stored `true` stay true (no migration); old configs missing the key follow the new default, false.
+- **Default**: `liveShellBlurYield` changes its `DEFAULTS` value from on to off, and all factory presets are synced. Fresh installs no longer drop the mask / settings-window frosting when Settings opens, and inner-corner live playback keeps its original frost as well. Users can still opt in under Playback → Playback & power saving to shed frost during playback and save GPU. Configs that explicitly stored `true` stay true (no migration); old configs missing the key fall back to `DEFAULTS=false`.
 - **Wiring and presets**: the Playback switch reads `sel.liveShellBlurYield === true`; `weShellBlurYields` and `settingsYieldBlur` in the glass layer only set the `data-we-shell-blur-yield` gate when true is explicit. All eight factory presets (including `factory-author`, which `firstRunAdopt` applies on first install) change to false so a fresh install cannot be set back to true by its preset.
 - **Verification**: the default assertions in `verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` now expect "absent does not yield even while playing; explicit true still yields"; the settings golden re-records only `host.liveShellBlurYield` / `client.liveShellBlurYield` (host 15 / client 18 cases).
 

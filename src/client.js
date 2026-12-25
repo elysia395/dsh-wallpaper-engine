@@ -1387,7 +1387,7 @@ function takeIdleWakeGesture() {
   return fresh;
 }
 /**
- * 自动暂停总开关（性能优化）：默认开（保持既有省电行为）；显式 false 时
+ * 自动暂停总开关（性能优化）：DEFAULTS 为开（保持既有省电行为）；显式 false 时
  * 所有自动暂停触发源都失效，壁纸按用户播放意图持续运行。
  * 手动暂停（selection.playing=false）与「启动时暂停」不归这个开关管。
  */

@@ -1043,7 +1043,7 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
   }
 }
 
-// ── ⑪ 侧边栏 UI 默认开：缺键配置走 true；显式值保留 ───────────────────────────────
+// ── ⑪ 侧边栏 UI 基线为开：缺键配置按 DEFAULTS 补 true；显式值保留 ───────────────────
 {
   const V = schema.sanitizeFromSchema({}, 'host').settingsVersion;
   const freshClient = schema.sanitizeFromSchema(null, 'client');
@@ -1052,7 +1052,7 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
   const oldMissingClient = schema.sanitizeFromSchema({ settingsVersion: V, blur: 16, id: 'old-save' }, 'client');
   const explicitOff = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: false }, 'host');
   const explicitOn = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: true }, 'host');
-  check('⑪ 默认开启：DEFAULTS=true + KINDS bool，新装/空壳无存档都读 true',
+  check('⑪ 重置基线开启：DEFAULTS=true + KINDS bool，空壳/缺键都读 true（新装另由作者预设覆盖）',
     schema.DEFAULTS.sidebarUiEnabled === true
     && JSON.stringify(schema.KINDS.sidebarUiEnabled) === '{"kind":"bool"}'
     && freshClient.sidebarUiEnabled === true && emptyHost.sidebarUiEnabled === true,

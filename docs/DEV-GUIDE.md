@@ -129,13 +129,25 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 **落点**：`lib/settings-schema.js` —— 它是设置的**唯一真源**，宿主与客户端都从它派生
 （见 [`adr/0002`](./adr/0002-settings-schema-single-source.md)）。
 
-**要做两件事，都在同一个文件里**：
+**先分清三套“默认”**：
+
+- **新装结果**：`firstRunAdopt()` → `applyPreset("factory-author")` 的完整快照；
+- **缺键 / 非法值回退**：`sanitizeFromSchema()` 按 `DEFAULTS` 补齐；
+- **全部重置**：`resetKeysToDefault()` 写回 `DEFAULTS`，不会重新套用作者预设。
+
+**要做三件事**：
 
 1. 把一个默认值加进 `DEFAULTS`（只做默认值、不持久化的加进 `DEFAULTS_ONLY`）；
 2. 把校验规则加进 `KINDS`（`num` 带 min/max、`enum` 带枚举表、`bool` …）。
+3. 决定是否改出厂预设：**只改“新装默认”时改 `factory-author`；改“回退 / 重置基线”时才改
+   `DEFAULTS`。** 所有出厂预设都是完整快照，新增设置键或调整其快照时必须逐套同步
+   `lib/glass-presets/*.json`（`test/verify-presets.mjs` 会检查完整性）。
 
 布尔键统一用 `bool`：只接受真布尔值，缺键或非布尔输入取 `DEFAULTS` 中该键的值。
 不要再按默认值拆出 `boolTrue` / `boolFalse`，否则“默认值”会在 `DEFAULTS` 与 `KINDS` 各存一份。
+
+消费端只读规范化后的显式布尔值（如 `selection.foo === true`），不要写 `!== false` 之类的
+“缺键默认开”兜底；缺键补值属于 `sanitizeFromSchema()` 的职责。
 
 枚举白名单也定义在这个文件里（如 `FPS_CAP_VALUES`），**不要**在客户端或宿主各抄一份。
 

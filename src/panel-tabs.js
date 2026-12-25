@@ -892,7 +892,7 @@ function weComponentVisibleOf(components, name) {
         React.createElement("span", { className: "we-picker__section-reset-label" }, weT("重置")),
       ),
       React.createElement("span", { className: "we-picker__hint" },
-        weT("把全部设置恢复为出厂默认值；导入的头像与吉祥物图片、字体集不受影响。此操作不可撤销。")),
+        weT("把全部设置重置为通用默认值（不会套用新装时的作者预设）；导入的头像与吉祥物图片、字体集不受影响。此操作不可撤销。")),
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("button", {
           className: "we-picker__btn we-picker__btn--danger",

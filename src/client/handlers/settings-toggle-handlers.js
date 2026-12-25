@@ -298,7 +298,7 @@ function onPageOcclusionEnabled(next) { setSetting("pageOcclusionEnabled", next 
 function onStartPaused(next) { setSetting("startPaused", next === true); emit(); }
 // 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
 function onLiveGlassBlurYield(next) { setSetting("liveGlassBlurYield", next === true); emit(); }
-// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：默认开，显式取消勾选才写 false；emit 后玻璃层重算门控。
+// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：DEFAULTS 关，显式勾选才写 true；emit 后玻璃层重算门控。
 function onLiveShellBlurYield(next) { setSetting("liveShellBlurYield", next === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 

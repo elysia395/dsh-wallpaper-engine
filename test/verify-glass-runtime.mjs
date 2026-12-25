@@ -119,7 +119,7 @@ assert.match(shellBaseRule, /backdrop-filter:\s*blur\(/, '内圆底板原磨砂�
 assert.ok(glassLayerSrc.includes('weShellBlurYields(selection)'), '运行时必须按真实播放态计算内圆底板降霜门');
 assert.ok(glassLayerSrc.includes('setAttribute("data-we-shell-blur-yield", "on")'), '运行时必须写出内圆底板降霜门');
 assert.ok(glassLayerSrc.includes('removeAttribute("data-we-shell-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉内圆底板降霜门');
-assert.match(schemaSrc, /\bliveShellBlurYield: false,/, '#625：内圆底板降霜开关新用户默认关（设置窗雾化不再被默认摘掉）');
+assert.match(schemaSrc, /\bliveShellBlurYield: false,/, '#625：内圆底板降霜开关的 DEFAULTS / 作者预设都为关（设置窗雾化不再被默认摘掉）');
 assert.match(schemaSrc, /\bliveShellBlurYield: \{ kind: 'bool' \},/, '默认关由 DEFAULTS=false + bool 提供（缺省 undefined → false）');
 assert.match(toggleSrc, /function onLiveShellBlurYield\(next\) \{ setSetting\("liveShellBlurYield", next === true\); emit\(\); \}/,
   '方案 A：播放与节能的开关必须直接接收 boolean，写进 liveShellBlurYield 并触发 emit');
