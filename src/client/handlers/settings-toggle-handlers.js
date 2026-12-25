@@ -175,7 +175,7 @@ function onToggleSceneLive(next) {
 }
 function onLiveBootDelay(secs) { setSetting("liveBootDelay", secs); emit(); }
 function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit(); }
-// 播放模式（#578）：background = 不挂指针注入、不拉系统音频（默认）；interactive = 旧行为。
+// 播放模式（#578）：background = 不挂指针注入、不拉系统音频（DEFAULTS 基线；该键在 PRESET_EXCLUDED_KEYS，新装也取此值）；interactive = 旧行为。
 // 切到 background 时要真正停掉宿主音频采集：syncLayers 卸载指针监听，restartMediaSyncForLiveFrame
 // 重建媒体链路；设置落盘后主动通知宿主 /media-status，让 ensureMedia 当场调 setAudio(false) 停采集。
 // flushPersist 失败（resolve false）时不能把「已落盘」当成功：宿主仍读旧配置，采集会继续。
@@ -226,9 +226,9 @@ function onSceneAntiAliasing(v) {
   setSetting("sceneAntiAliasing", SCENE_ANTIALIASING_VALUES.includes(v) ? v : "off");
   syncLayers(); emit();
 }
-// SceneScript 信任档：按壁纸 id 存覆盖，缺键 = trusted（兼容优先默认）。
+// SceneScript 信任档：按壁纸 id 存覆盖；某壁纸没有覆盖 / 覆盖值未知时，运行时按 trusted 处理（兼容优先，见 liveScriptTrustOf）。
 // 值进渲染页 URL 的 scriptTrust，createScene 只在建场时读取 ⇒ 必须重建层（不能热更）。
-// 选回 trusted 时删键（回到默认）；off / isolated 才落映射。未知值忽略。
+// 选回 trusted 时删该壁纸的覆盖键（回到上述运行时回落）；off / isolated 才落映射。未知值忽略。
 function onSceneScriptTrust(v) {
   const wid = String(selection.id || "");
   if (!wid) return;
@@ -272,7 +272,7 @@ async function onUploadMaxBytes(bytes) {
   }
   if (persisted && typeof persisted.then === "function") { try { await persisted; } catch { /* ignore */ } }
   // 会重算选择：当前视频若超过新上限会被拦下并留下 blockedNote；同时 applyEffects/emit
-  // 让转码策略生效：禁用时取消在途 ffmpeg；切回默认时按保留的 fpsCap 重试（此时新档位已落盘）。
+  // 让转码策略生效：禁用时取消在途 ffmpeg；切回 512MB 档时按保留的 fpsCap 重试（此时新档位已落盘）。
   if (typeof revalidateSelection === "function") revalidateSelection();
   else emit();
 }
@@ -296,9 +296,9 @@ function onPauseOnSettings(next) { setSetting("pauseOnSettings", next === true);
 function onPauseOnCovered(next) { setSetting("pauseOnCovered", next === true); emit(); }
 function onPageOcclusionEnabled(next) { setSetting("pageOcclusionEnabled", next === true); emit(); }
 function onStartPaused(next) { setSetting("startPaused", next === true); emit(); }
-// 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
+// 实时壁纸播放时停用右栏模糊（#532 S2-1）：DEFAULTS 与 factory-author 新装均为关，勾选才写 true；emit 后玻璃层重算门控。
 function onLiveGlassBlurYield(next) { setSetting("liveGlassBlurYield", next === true); emit(); }
-// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：DEFAULTS 关，显式勾选才写 true；emit 后玻璃层重算门控。
+// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：DEFAULTS 与 factory-author 新装均为关，显式勾选才写 true；emit 后玻璃层重算门控。
 function onLiveShellBlurYield(next) { setSetting("liveShellBlurYield", next === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
@@ -321,11 +321,11 @@ function onThemeMode(mode) {
   }
   // 从浅色切到外圆/内圆玻璃时：若玻璃明暗还是旧迁移遗留的 'auto'（跟随宿主偏好），
   // 浅色写入宿主的 preference='light' 会把玻璃一起拉成白底（wallpaper-glass-light）；
-  // 收口回用户已有玻璃默认档 'dark'（仅当用户未显式选中浅色玻璃 'light'），恢复原有玻璃设置。
+  // 收口回深色档 'dark'（DEFAULTS 基线与 factory-author 新装均如此；仅当用户未显式选中浅色玻璃 'light'），恢复原有玻璃设置。
   if (!wasGlass && next === "glass" && selection.glassScheme === "auto" && livePrevMode === "light") {
     setSetting("glassScheme", "dark");
   }
-  // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
+  // 进入玻璃态：当前档没有文字阴影记忆时按运行时默认（深色开、浅色关），有记忆则恢复该档上次选择（用户可以随时关，不再强制）。
   if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {
     glassThemeEnterTextShadow();
   }
@@ -345,12 +345,12 @@ function onGlassThemeBase(baseId) {
   emit();
 }
 /**
- * 玻璃主题的明暗档（隐藏高级项，默认 dark）。
+ * 玻璃主题的明暗档（隐藏高级项；DEFAULTS 与 factory-author 新装均为 dark）。
  * 两档在宿主里是两个 theme id（wallpaper-glass / wallpaper-glass-light），切档 = 换 setTheme 的目标 id；
- * 同时把文字阴影记到旧档、按新档的默认/记忆恢复一次（浅色玻璃是深字，黑阴影会糊）。
+ * 同时把文字阴影记到旧档、按新档的运行时默认或记忆恢复一次（首次进入深色开、浅色关；浅色玻璃是深字，黑阴影会糊）。
  */
 function onGlassScheme(next) {
-  // 'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 schema 默认同口径。
+  // 'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 DEFAULTS.glassScheme 同口径。
   const scheme = (next === "light" || next === "auto") ? next : "dark";
   if (selection && selection.glassScheme === scheme) return;
   // 文字阴影记忆的搬家**不在这里做**：glassThemeApply 会按「上一次落的档 → 目标档」搬一次。

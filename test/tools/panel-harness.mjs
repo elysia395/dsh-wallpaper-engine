@@ -2687,7 +2687,7 @@ export async function runPanelHarness(c) {
     videoPlaying: true, videoVolume: 0.5, videoAudioEnabled: false, videoError: '',
     contentRatingFilter: ['everyone', 'pg13', 'mature', 'unrated'], hiddenIds: [], rotationGroups: [{ id: 'g1', name: 'G', interval: 10, order: 'sequence', wallpaperIds: ['w1', 'w2'] }], rotationGroupId: 'g1',
     rotationEnabled: false, flip: false, objectFit: 'cover', playbackRate: 1,
-    sceneLive: true, sceneLiveFailures: {}, themeFollow: false, themeFollowLine: '',
+    sceneLive: true, sceneLiveFailures: {},
     adapterTarget: 'auto', pauseOnHidden: false, pauseOnBlur: false, pauseOnBattery: 'off',
     editingUploadDir: false, uploadDirDraft: '', editingWeAssetsDir: false, weAssetsDirDraft: '',
     weAssetsError: '', propsUrl: '/wallpaper-engine/props/tok',

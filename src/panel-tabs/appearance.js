@@ -302,11 +302,12 @@
   // ── 「全局 UI 配色」节：配色成为独立大项 + 五处"蓝色元素"可单独调 ──
   //    结构按用户原话：「做成 <全局 UI 配色> 下挂 <全局配色> 和 <UI 配色自定义>」——
   //      · **全局配色**（accent，原住「主题」节）＝ "用于直接调整全部"；
-  //      · **UI 配色自定义**（开关，**默认关**，与 fontCustom 同形）＝ 开启后下面五项各自可调，
+  //      · **UI 配色自定义**（开关；DEFAULTS 下与 fontCustom 同为 false，但作者预设
+  //        fontCustom=true、uiColorCustom=false，新装值不同）＝ 开启后下面五项各自可调，
   //        此时「全局配色」整行**禁用**（「开启后<全局配色>禁用，采用<UI配色自定义>」）。
   //    ⚠️ 五项的空值语义 = **跟随「全局配色」**（effects.js 里 `selection[k] || accent`）⇒
   //       开启那一刻观感零变化，随后逐项微调；不是"清空成宿主原生"。
-  //    ⚠️ 折叠门与字体节同形（`uiColorOpen`，默认收起，两档各记各的 localStorage 键）。
+  //    ⚠️ 折叠门与字体节同形（`uiColorOpen` 是视图态，未保存过时收起；两档各记各的 localStorage 键）。
   //    令牌与宿主消费者的实证见 `src/styles.js` 的同名段与 `lib/settings-schema.js` 的 DEFAULTS 注释。
   function renderAppearanceUiColorSection(ctx) {
     const { onAccent, onCaretColor, onResetModule, onToggleUiColorCustom, onUiColorElement, sel, uiColorOpen, onToggleUiColorSection, tabbedAppearance } = ctx;

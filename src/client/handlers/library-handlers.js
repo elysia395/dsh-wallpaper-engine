@@ -52,7 +52,7 @@ const onLayoutChange = (value) => {
   setSetting("pickerLayout", value);
   emit();
 };
-// 「系统 → 界面与兼容」：右侧栏快捷 UI 总开关（默认开）。只改设置，注册/注销由
+// 「系统 → 界面与兼容」：右侧栏快捷 UI 总开关（DEFAULTS 基线、factory-author 新装均为开）。只改设置，注册/注销由
 // src/ui/sidebar-right.js 的 subscribe 响应同一次 emit；这里不直接碰宿主 tab 服务。
 const onSidebarUiEnabledChange = (next) => {
   setSetting("sidebarUiEnabled", next === true);

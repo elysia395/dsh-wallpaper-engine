@@ -907,7 +907,7 @@ console.log('\n⑤ 保真度同源不变量（tint 的钳制与 floor 的覆盖�
 // "没被守的会漂"是本仓的既有实测结论，所以把这条约定落成判据。
 //
 // ⚠️ 口径**不是**"两侧都等于 `sanitizeFromSchema({}, side)` 的键集" —— 实测否掉了那个前提：
-//    · `glassFidelity` / `chatGlassFidelity` / `themeFollow` **只在 host 侧**出现（client 侧没有）；
+//    · `glassFidelity` / `chatGlassFidelity` **只在 host 侧**出现（client 侧没有）；
 //    · `rotationInterval` / `sceneFrameUrl` 只在"非对象输入"那三个用例的 client 侧出现
 //      （`DEFAULTS_ONLY` 的回落路径）。
 //    所以本判据改为：**以夹具自身每个用例的键集为快照**，断言"逐用例完全一致"。

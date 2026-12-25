@@ -305,7 +305,8 @@ function avatarModelMenu(label, text, items, busy, onPick) {
 }
 
 /**
- * 「按模型区分助手头像」这一节（默认关）。
+ * 「按模型区分助手头像」这一节（DEFAULTS 基线关；`avatarModelEnabled` 在 PRESET_EXCLUDED_KEYS 里，
+ * 不进作者预设，新装也取 DEFAULTS）。
  *
  * 全局助手头像是默认值；每个模型可单独覆盖，清除覆盖后恢复跟随全局。
  * 这一节沿用已有头像行和图片处理，不增加独立管理页。

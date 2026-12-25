@@ -311,9 +311,7 @@ function writeUploadsFixture() {
   writeFileSync(join(projDir, 'project.json'), JSON.stringify({
     title: 'Custom Dir Scene', type: 'scene', file: 'scene.json', preview: 'preview.jpg',
     contentrating: 'Everyone',
-    // 作者配色：这条属性既是垫底图的底色兜底，也是「主题随壁纸」的优先级①。
-    // 目录形态的上传一旦在 inventory 里把它丢掉，优先级①对这些壁纸就不生效、只能退到
-    // 画面主色 —— 实测那会把作者标了 0 0 0 的暗色壁纸判成浅色（本夹具就是那条判据）。
+    // 作者配色：这条属性是垫底图的底色兜底，也是画布兜底色的作者配色来源。
     general: { properties: { schemecolor: { order: 0, text: 'ui_browse_properties_scheme_color', type: 'color', value: '0.114 0.220 0.329' } } },
   }));
   writeFileSync(join(projDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
@@ -5091,7 +5089,6 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     rotationEnabled: false, qpSearch: '', qpType: 'all', url2: '',
     inventory: { wallpapers: [], error: null, installDir: '/we', uploadDir: '/up', weAssetsDir: null, sceneMediaBase: '', total: 0, portableCount: 0, playlists: [] },
     accent: '#4f8cff', glassColor: '#ffffff', glassAlpha: 0, blur: 0, border: 0,
-    themeFollow: false, themeFollowLine: '',
   });
   // 下钻动作的记账（判据：点开真的走了处理器的打开路径，不是就地偷改状态）。
   const OPEN_CALLS = [];

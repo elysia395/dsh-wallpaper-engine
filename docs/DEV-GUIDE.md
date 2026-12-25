@@ -129,19 +129,28 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 **落点**：`lib/settings-schema.js` —— 它是设置的**唯一真源**，宿主与客户端都从它派生
 （见 [`adr/0002`](./adr/0002-settings-schema-single-source.md)）。
 
-**先分清三套“默认”**：
+**先判断这个键进不进预设，再分清三套“默认”**：
 
-- **新装结果**：`firstRunAdopt()` → `applyPreset("factory-author")` 的完整快照；
-- **缺键 / 非法值回退**：`sanitizeFromSchema()` 按 `DEFAULTS` 补齐；
-- **全部重置**：`resetKeysToDefault()` 写回 `DEFAULTS`，不会重新套用作者预设。
+- **进 `PROFILE_PRESET_KEYS`（预设 settings 段）的键**：新装结果来自
+  `firstRunAdopt()` → `applyPreset("factory-author")` 的完整快照；`DEFAULTS` 仍是
+  缺键 / 非法值回退与重置基线。
+- **被 `PRESET_EXCLUDED_KEYS` 排除的键**：没有作者预设可用，新装值仍来自 `DEFAULTS`；
+  `DEFAULTS` 也仍是所有 `KINDS` 键的缺键 / 非法值回退与各 `RESET_*` 键集的基线。
+
+三套口径别混：**新装**（上面的 `factory-author`，仅限预设覆盖的键）、**缺键 / 非法回退**
+（`sanitizeFromSchema()` 按 `DEFAULTS` 补齐）、**全部重置**（`resetKeysToDefault()` 写回
+`DEFAULTS`，不重新套用作者预设；现有键集是 `PROFILE_PRESET_KEYS`，排除键不随它变化）。
 
 **要做三件事**：
 
 1. 把一个默认值加进 `DEFAULTS`（只做默认值、不持久化的加进 `DEFAULTS_ONLY`）；
 2. 把校验规则加进 `KINDS`（`num` 带 min/max、`enum` 带枚举表、`bool` …）。
-3. 决定是否改出厂预设：**只改“新装默认”时改 `factory-author`；改“回退 / 重置基线”时才改
-   `DEFAULTS`。** 所有出厂预设都是完整快照，新增设置键或调整其快照时必须逐套同步
-   `lib/glass-presets/*.json`（`test/verify-presets.mjs` 会检查完整性）。
+3. 判断这个键进不进预设：
+   - **在 `PROFILE_PRESET_KEYS` 里**：只改新装观感就改 `factory-author`；只改回退 / 重置基线
+     就改 `DEFAULTS`；两者都要就分别改。所有出厂预设都是完整快照，新增设置键或调整其快照时
+     必须逐套同步 `lib/glass-presets/*.json`（`test/verify-presets.mjs` 会检查完整性）。
+   - **在 `PRESET_EXCLUDED_KEYS` 里**：没有作者预设可改；`DEFAULTS` 同时是新装值、回退与
+     该键所属重置键集的基线，改它仍会改变新装值。
 
 布尔键统一用 `bool`：只接受真布尔值，缺键或非布尔输入取 `DEFAULTS` 中该键的值。
 不要再按默认值拆出 `boolTrue` / `boolFalse`，否则“默认值”会在 `DEFAULTS` 与 `KINDS` 各存一份。

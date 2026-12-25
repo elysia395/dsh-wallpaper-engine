@@ -123,13 +123,13 @@ function applyGlass(selection, s, options) {
   //
   // 模型：每个玻璃面的每个参数只有**一个**取值来源 ——
   //   · 该面处于 `'custom'` ⇒ 读它**自己**的键
-  //   · 否则（`'inherit'`，**默认**）⇒ 读**全局**键
+  //   · 否则（`'inherit'`，缺值/回退）⇒ 读**全局**键
   // 所以"继承"与"独立"不是两条并行的接线，而是同一条线上的两个来源。
   //
   // ⚠️ **必须定义在第一个使用点之前**（本函数内 `const` 有 TDZ）：否则会直接抛
   //   `Cannot access 'glassValue' before initialization`。
   //
-  // ⚠️ 解析发生在**此处（JS）**、不是靠 CSS 变量缺省值：侧栏那条 CSS 用
+  // ⚠️ 解析发生在**此处（JS）**、不是靠 CSS 变量回退：侧栏那条 CSS 用
   //   color-mix(var(--we-sidebar-color) … var(--we-sidebar-tint) …)，变量一旦缺失整条
   //   声明会被丢弃（侧栏变全透明），所以回退路径必须是"写另一个值"，不是"不写"。
   //
@@ -147,8 +147,8 @@ function applyGlass(selection, s, options) {
   /** 面 × 参数 → 取值：**模式是 custom** 读 profile，**off** 取"最实无霜"，否则读全局。
    *
    *  ⚠️ custom 档上**没设过值**（undefined / null / 空串）时仍回落全局：
-   *  `conversationColor` 这类键在 schema 里没有默认值，用户只翻开关、没点色板时它
-   *  是 undefined；不要把这段直接交给 `weClampSurfaceColor`，颜色一缺就掉到主题常量
+   *  `conversationColor` 这类键在用户只翻开关、没点色板时可能是 undefined；
+   *  不要把这段直接交给 `weClampSurfaceColor`，颜色一缺就掉到主题常量
    *  （深色 #0d1524 / 浅色 #ffffff），面板上看着"跟随全局"、实际画的是另一块板。
    *  回落判据按"有没有值"而不是真假：0 / false 都是合法取值。
    *
@@ -246,7 +246,7 @@ function applyGlass(selection, s, options) {
   // ── 同 `data-we-glass-chat`：本面**恒挂**门控属性 ──────────────────────────────
   if (!glassBodyAttrIs("data-we-glass-window", "on")) document.body.setAttribute("data-we-glass-window", "on");
 
-  // 左侧栏液态玻璃：原生左栏（会话列表 / 工作区那一列）默认只是"透明的洞"——壁纸原样
+  // 左侧栏液态玻璃：原生左栏（会话列表 / 工作区那一列）关闭时只是"透明的洞"——壁纸原样
   // 透出，没有霜、也不吃玻璃参数。打开后 CSS 给那一列刷上与其余面板同一张配方表
   // （配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框），关掉即逐字节恢复。
   // 变量与开关节点的落点同玻璃窗口：body 属性 + 样式表规则，切换不需要重建任何东西。
@@ -254,7 +254,8 @@ function applyGlass(selection, s, options) {
   else document.body.removeAttribute("data-we-left-sidebar");
 
   // ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────
-  // 与 Beta 内圆角互斥（见顶部 syncLegacySidebarCorners）；关闭 Beta 时按设置写入，默认不挂属性。
+  // 与 Beta 内圆角互斥（见顶部 syncLegacySidebarCorners）；关闭 Beta 时按设置写入，
+  // 统一档选「跟随原生」且四角都不直角时不挂属性。
   syncLegacySidebarCorners();
 
   // ── 左侧栏的**按面**釉层变量 ─────────────────────────────────────────────────
@@ -301,7 +302,7 @@ function applyGlass(selection, s, options) {
 
   // 标题栏液态玻璃：壳层顶栏（AppFrame 那个 grid 容器，锚点是**运行时探针**打的
   // `data-we-titlebar-anchor` —— 宿主类名是 CSS-module 构建哈希、跨构建漂移，写死必然在
-  // 下次升级静默失效；探针见 glass-layer.js 的 findTitlebarFrame）默认只是那条不透明的
+  // 下次升级静默失效；探针见 glass-layer.js 的 findTitlebarFrame）未开玻璃时只是那条不透明的
   // 底色（上面主包 src/styles/shell.js 的「外壳画布底」把外壳画布清成 transparent 之后，这一层是唯一
   // 必须保留底色的面）。
   // 打开后 CSS 把它换成**与其余面板同一张配方表**，且与左侧栏那条**逐条同形**
@@ -339,8 +340,8 @@ function applyGlass(selection, s, options) {
   // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（侧栏模糊 /
   // 侧栏透明度 / 侧栏玻璃颜色 + 总开关）。变量只作用于 [data-dsh-better-sidebar]
   // 子树（CSS 见下），关闭总开关时侧栏恢复原生外观。
-  // 每个参数都经 `glassValue` 解析 —— 默认档（`glassMode.sidebar === 'inherit'`）取
-  // **侧栏自己的键**；把某一项关掉才会回落到全局那一个键。
+  // 每个参数都经 `glassValue` 解析 —— `glassMode.sidebar === 'inherit'` 时读全局键，
+  // `custom` 时读侧栏自己的键；缺值与 `off` 的回落规则都在 `glassValue` 里。
   // ── 量纲统一 ────────────────────────────────────────────────────────────────
   // 各面现在共用**同一把规范刻度**：
   //   · 模糊 **0–60 px**（与全局雾化一致）—— 直接当 px 用，**无曲线**
@@ -400,7 +401,8 @@ function applyGlass(selection, s, options) {
   if (selection.sidebarFullClear) document.body.setAttribute("data-we-sidebar-fullclear", "on");
   else document.body.removeAttribute("data-we-sidebar-fullclear");
 
-  // ── 第三方插件表面的实底底板（设置键 floaterSolidBase，默认开）────────────
+  // ── 第三方插件表面的实底底板（设置键 floaterSolidBase；开关取自当前 profile，
+  // 新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）────────────
   // 与上一行同形：值与门正交的属性；配对的卸载撤除在 disposeGlassLayer（漏撤 ⇒
   // 插件卸载后第三方弹窗仍被拍成实底，宿主原生观感回不去）。
   // 规则本体在 glass-css.js 的「第三方插件表面的实底底板」段，只做 ARIA 这一层
@@ -433,8 +435,8 @@ function applyGlass(selection, s, options) {
   // 一拖这根卡就跟着变、而且没有自己的透明度旋钮（画出来又不生效的死旋钮，本仓要防的）。
   // 现在给它自己的两个变量，语义与 filePreview 同（"底有多实"），但**曲线不同**：
   // 这是 280px 宽的多行文字卡，照搬浮层那条 0.10–0.25 的"壁纸透出多少"会把字压没。
-  //   · 跟随全局：全局玻璃透明度 0–100 在本面只撬动 0.65 → 0.45 一段（默认 20 ⇒ ≈0.61，
-  //     与用户实测认可的那版 62% 实底对齐）；
+  //   · 跟随全局：全局玻璃透明度 0–100 在本面只撬动 0.65 → 0.45 一段（全局值取自
+  //     当前 profile，新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）；
   //   · 独立配置：与其余面同语义（越大越透）⇒ alpha = 1 − pct/100，下限 0.45。
   {
     const custom = glassModeOf("hoverCard") !== 'inherit';
@@ -448,9 +450,10 @@ function applyGlass(selection, s, options) {
   }
 
   // ── 文件预览浮层（编辑文件悬停的改动预览）按面釉层变量 ─────────────────────
-  // 默认跟随全局：alpha 直接取全局玻璃透明度（0–100 ⇒ 0–1，80 ≈ 0.8，可读）；
+  // glassMode 为 inherit 时跟随全局：alpha 直接取全局玻璃透明度（0–100 ⇒ 0–1，80 ≈ 0.8，可读）；
   // 打开「独立配置」后，滑杆语义与其它面一致（越大越透）⇒ alpha = 1 − pct/100。
-  // 模糊照常走 glassValue，默认值 24px（比全局更糊一档，保证预览里的等宽文字可读）。
+  // 模糊照常走 glassValue；取不到有效值时的运行时回退见下方表达式（比全局更糊一档，
+  // 保证预览里的等宽文字可读）。
   {
     const custom = glassModeOf("filePreview") !== 'inherit';
     const pct = Number(glassValue("filePreview", "transparency", selection.filePreviewTransparency, selection.glassAlpha)) || 0;

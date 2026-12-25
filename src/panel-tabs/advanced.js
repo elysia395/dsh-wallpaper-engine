@@ -6,7 +6,8 @@
   function renderAdvancedBrowsingSection(ctx) {
     const { onLayoutChange, onSidebarUiEnabledChange, sel } = ctx;
     return React.createElement(React.Fragment, null,
-      // 快捷侧栏总开关（默认开）：只控制官方右侧栏 tab / 旧版抽屉 / 快捷键是否在场；
+      // 快捷侧栏总开关（新装取作者预设 factory-author = 开；DEFAULTS 仅作缺键 / 非法回退
+      // 与重置基线，同为 true）：只控制官方右侧栏 tab / 旧版抽屉 / 快捷键是否在场；
       // 完整设置页永远可用，拉绳、屋檐宠物、季节摆件在关闭后仍保留并回退打开设置。
       switchRow(weT("启用侧边栏 UI"), sel.sidebarUiEnabled === true, onSidebarUiEnabledChange, {
         key: "sidebar-ui-enabled",

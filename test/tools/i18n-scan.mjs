@@ -280,7 +280,7 @@ export function scanCjkStrings(src, options = {}) {
 
 /**
  * 视为"诊断/日志"的最内层被调函数名：这些位置的中文不进 UI，不要求翻译。
- * 口径是"**只**去诊断通道"：同时被面板显示的（如 `themeFollowTrace` 的决策留痕）不在册 ——
+ * 口径是"**只**去诊断通道"：同时被面板显示的诊断留痕不在册 ——
  * 那种串要翻译；而 `Error(...)` 是程序员错误（id 非法一类），不面向用户。
  */
 export const DIAGNOSTIC_CALLEES = new Set([

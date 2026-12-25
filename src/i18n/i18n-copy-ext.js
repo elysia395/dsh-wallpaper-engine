@@ -114,7 +114,8 @@ const WE_I18N_EN_EXT = {
   "「助手」的头像": "Assistant avatar",
   "助手的消息在左侧，头像跟着在左侧": "The assistant's messages sit on the left, so its avatar does too",
   "导入图片…": "Import image…",
-  //    按模型区分助手头像（同一模块里的子节）：默认关，每个模型一张脸。
+  //    按模型区分助手头像（同一模块里的子节）：DEFAULTS 基线关（该键被预设排除，
+  //    新装也取 DEFAULTS），每个模型一张脸。
   "按模型区分助手头像": "Per-model assistant avatar",
   "未单独配置的模型跟随全局助手头像；同一模型在各会话中共用头像。": "Models without an override use the global assistant avatar; the same model uses one avatar across conversations.",
   "已设置专属头像": "Custom avatar configured",

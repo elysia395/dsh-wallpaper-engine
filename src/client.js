@@ -297,17 +297,18 @@ const ROPE_DOCK_ID = "dsh-wallpaper-engine-rope-dock";
 const ROPE_POS_KEY = "dsh-wallpaper-engine:rope-pos";
 
 // ── Defaults ─────────────────────────────────────────────────────────────────
-// scrim default is intentionally LOW now: iOS liquid glass needs the wallpaper
-// colour to pass through the glass, so we no longer crush it behind a near-black
-// scrim. Users can raise it back via the 暗化 slider for busy wallpapers.
-// 默认值来自**唯一真源** `lib/settings-schema.js`：构建期由 scripts/build-client.mjs
+// scrim 的 DEFAULTS 基线是 0.25（有意偏低）：iOS liquid glass 需要壁纸颜色透过玻璃，
+// 不再用近黑遮罩把它压暗；用户可经「暗化」滑块调高。作者预设 factory-author
+// 则是 0.4，别把这里的 DEFAULTS 基线当成新装默认值。
+// 值来自**唯一真源** `lib/settings-schema.js`：构建期由 scripts/build-client.mjs
 // 把该文件内联进本 bundle 的工厂作用域（缺标记即构建失败），所以 `DEFAULTS` / `KINDS` /
 // 各枚举白名单在这里**直接可用、且不得重复声明**（重复即 SyntaxError，构建脚本会拦）。
-// 每个键的语义注释也随默认值一起迁到了 schema。
+// 每个键的语义注释也随 DEFAULTS 一起迁到了 schema。
 
 // 白名单常量（过滤器取值 / 形态 / 帧率档 / 转场 / 字体族 / scale 上下限）由 schema 预置：
 // 它们随 lib/settings-schema.js 在构建期内联到本作用域，本文件不再声明（重复即构建失败）。
-// 吉祥物（拉绳）形态：whale = Deepseek_Pro / phoebe = 菲比啾比 / 八只「模型娘」；默认 = DeepSeek
+// 吉祥物（拉绳）形态：whale = Deepseek_Pro / phoebe = 菲比啾比 / 八只「模型娘」；
+// DEFAULTS.ropeForm = deepseek（作者预设同）。
 // （`maid`「小女仆」从出厂形态除名，那只图搬进「作者自用」预设当彩蛋）；大小步进见下。
 const ROPE_SCALE_STEP = 0.05;
 // 字体族按钮数据（白名单 FONT_FAMILY_VALUES 在 schema 里；inherit = 跟随 dsh 原生字体栈）：
@@ -398,8 +399,8 @@ function fontFamilyStackConcrete(v) {
 // buttons/sliders/selected cards/badges and the glass sheen via --we-accent;
 // users can also pick any color with the native <input type="color">.
 const ACCENT_PRESETS = [
-  "#4f8cff", // 经典蓝 (default)
-  "#67DCE7", // 冰青 (summer-liquid-glass primary)
+  "#4f8cff", // 经典蓝（DEFAULTS.accent）
+  "#67DCE7", // 冰青（作者预设 accent；summer-liquid-glass primary）
   "#DD8FAC", // 玫瑰粉 (summer-liquid-glass brand)
   "#F3B75F", // 琥珀金
   "#F1717F", // 珊瑚红
@@ -407,11 +408,12 @@ const ACCENT_PRESETS = [
 ];
 
 // 玻璃颜色 presets for the settings-window glass BASE tint (--we-surface-tint-light/dark).
-// The first two are the stock-look defaults (white in light mode, deep navy in
-// dark); picking any preset (or a custom color) tints the glass in BOTH themes.
+// The first two are the light/dark stock-look swatches (white in light mode, deep
+// navy in dark); picking any preset (or a custom color) tints the glass in BOTH themes.
+// DEFAULTS.glassColor is white on both sides; factory-author uses #0d1524 on both.
 const GLASS_COLOR_PRESETS = [
-  "#ffffff", // 白（浅色默认）
-  "#0d1524", // 深夜蓝（深色默认）
+  "#ffffff", // 白（浅色外观）
+  "#0d1524", // 深夜蓝（深色外观）
   "#67DCE7", // 冰青
   "#DD8FAC", // 玫瑰粉
   "#F3B75F", // 琥珀金
@@ -423,7 +425,7 @@ const GLASS_COLOR_PRESETS = [
 const CARET_COLOR_PRESETS = [
   "#ffffff", // 白（深色/深色壁纸）
   "#000000", // 黑（浅色壁纸）
-  "#4f8cff", // 经典蓝（默认 accent）
+  "#4f8cff", // 经典蓝（DEFAULTS.accent）
   "#67DCE7", // 冰青
   "#DD8FAC", // 玫瑰粉
   "#F1717F", // 珊瑚红
@@ -442,9 +444,9 @@ function sanitizeSettings(o) {
 
 // ── Shared selection store (React + DOM layer share it) ────────────────────
 const selection = {
-  // ① 视图态默认值（`DEFAULTS_ONLY`）：它们**不在持久化白名单里** ⇒ `readPersisted()` 与本地缓存都
-  //    不会提供，不显式铺这一层就是 `undefined`。默认 false 的键侥幸无事，**默认 true 的会静默失效**
-  //    （`themeTypeOnly` 就这样失效过：代码声称默认开、界面上却是关的）。
+  // ① 视图态初值（`DEFAULTS_ONLY`）：它们**不在持久化白名单里** ⇒ `readPersisted()` 与本地缓存都
+  //    不会提供，不显式铺这一层就是 `undefined`。`DEFAULTS` 为 false 的键侥幸无事，**为 true 的会静默失效**
+  //    （`themeTypeOnly` 就这样失效过：代码声称开、界面上却是关的）。
   ...panelDefaults(),
   ...readPersisted(),
   // 字体值走**另一条**通道：真源是 `fontsets/<活动 id>.json`。
@@ -488,7 +490,7 @@ const selection = {
   fontSetDraftName: "",
   // Transient（玻璃预设）：清单与失败原因来自宿主（不落盘）；saving/draftName 是保存
   // 对话框第一行（名字）的视图态；busy 是任何在途动作（应用/保存/导入/删除/清单）；
-  // assetChecks 是保存对话框的资产勾选态（ADR-0011 D4：字体/吉祥物默认勾、头像默认不勾，
+  // assetChecks 是保存对话框的资产勾选态（ADR-0011 D4：初始勾选字体/吉祥物、不勾头像，
   // 且只有本机有那份资产时才可勾）；note 是导入成功这类一次性提示（成功与失败不同屏）。
   // store 见 src/settings/preset-store.js。
   glassPresets: [],
@@ -712,8 +714,8 @@ const CARD_TYPE_LABELS = {
   get image() { return weT("图片"); },
   get scene() { return weT("场景"); },
 };
-// 开启「壁纸音轨」时，音量若为 0 自动提升到的默认可听值（0–1）。
-// 默认音量是 0（静音起步），而音轨开关只翻总开关不动音量 —— 不自动提音量的话，
+// 开启「壁纸音轨」时，音量若为 0 自动提升到的可听值（0–1）。
+// DEFAULTS.videoVolume 与作者预设都是 0（静音起步）；音轨开关只翻总开关不动音量 —— 不自动提音量的话，
 // 用户点「音乐开」开关状态变了却依然无声，看起来就是「音量开/关都不生效」
 //（注意勿误读：语义见 onToggleAudio）。
 const DEFAULT_AUDIO_VOLUME = 0.5;
@@ -793,8 +795,8 @@ function commitLiveTransient(field, value, live) {
  *
  * 为什么必须有它：滑块一类的处理器要自己钳一次（控件值可能来自键盘 / 粘贴），而**手写**那对
  * 数字会与 `KINDS` 漂移。⚠️ 这不是理论风险 —— 把刻度改成 0–100 时改了 `KINDS` 与面板量程，
- * 漏了这里手写的四处；后果比"钳错"更糟：`clampNum` 是**越界即回落到默认值**，于是一旦拖过旧上限，
- * 滑块就**跳回默认值**（用户实测：「玻璃透明度」最多只能拉到 20% —— 20 正是默认值）。
+ * 漏了这里手写的四处；后果比"钳错"更糟：`clampNum` 是**越界即回落到 DEFAULTS**，于是一旦拖过旧上限，
+ * 滑块就**跳回 DEFAULTS 值**（用户实测：「玻璃透明度」最多只能拉到 20% —— 20 正是 DEFAULTS 值）。
  * ⇒ 取值域只从 schema 取，不在这里出现数字。守卫 `verify-client` 对账这两者。
  */
 const schemaRange = (key) => {
@@ -1216,8 +1218,8 @@ function syncRotationTimer() {
   const liveInterval = clampNum(Number(selection.rotationLiveInterval), ...schemaRange("rotationLiveInterval"), DEFAULTS.rotationLiveInterval);
   const minutes = liveInterval > 0 ? liveInterval : (group ? group.interval : DEFAULTS.rotationInterval);
   // 开发/测试覆盖钩子：localStorage.weRotationTestSec（秒）可临时缩短轮换
-  // 间隔（冒烟测试与手动预览用）；未设置时按组间隔正常运转（缺省值见 lib/settings-schema.js
-  // 的 rotationInterval —— 本行不复述那个数，避免与真源漂成两份）。
+  // 间隔（冒烟测试与手动预览用）；未设置时按组间隔正常运转（回退值见 lib/settings-schema.js
+  // 的 DEFAULTS.rotationInterval —— 本行不复述那个数，避免与真源漂成两份）。
   let delayMs = minutes * 60 * 1000;
   try {
     const testSec = Number(localStorage.getItem("weRotationTestSec"));
@@ -1806,7 +1808,7 @@ function onTableReadability(next) {
   setSetting("tableReadability", next === true);
   emit();
 }
-// 对话正文底部裁切（#541；默认开）：关闭会卸载裁切运行时并恢复原内联 clip-path，
+// 对话正文底部裁切（#541；DEFAULTS 与作者预设均为开）：关闭会卸载裁切运行时并恢复原内联 clip-path，
 // 正文因此可能重新滚到输入卡与底栏背后。与玻璃/主题模式无关，壁纸开启时都生效。
 function onChatBottomClip(next) {
   setSetting("chatBottomClip", next === true);
@@ -1873,11 +1875,11 @@ function onSidebarGlass(next) { setSetting("sidebarGlass", next === true); emit(
 //（data-we-sidebar-fullclear）由 applyGlass 挂/摘，CSS 那组规则只认属性。
 function onSidebarFullClear(next) { setSetting("sidebarFullClear", next === true); emit(); }
 
-// 第三方表面实底底板（默认开）。与上面同形 —— 门控属性 data-we-floater-solid
+// 第三方表面实底底板（DEFAULTS 与作者预设均为开）。与上面同形 —— 门控属性 data-we-floater-solid
 // 由玻璃包的 applyGlass 挂/摘（值与门正交），玻璃包的 CSS 那组规则只认属性。
 function onFloaterSolidBase(next) { setSetting("floaterSolidBase", next === true); emit(); }
 
-// 插件市场（dsh-market）吸顶条下的内容裁切（默认开）：门控属性 data-we-market-sticky
+// 插件市场（dsh-market）吸顶条下的内容裁切（DEFAULTS 与作者预设均为开）：门控属性 data-we-market-sticky
 // 由主包的 market-sticky 层挂/摘，**属性值带渐隐宽度 px**（0 = 硬切口，仍是有效值）⇒ 两个键
 // 各自写、各自 emit。写宿主元素 mask 的行为在 src/market-sticky.js；效果只在玻璃页生效。
 function onMarketStickyClip(next) { setSetting("marketStickyClip", next === true); emit(); }
@@ -1926,7 +1928,7 @@ function onParallaxEnabled(next) { setSetting("parallaxEnabled", next === true);
 function onParallaxMascot(next) { setSetting("parallaxMascot", next === true); emit(); }
 function onParallaxUi(next) { setSetting("parallaxUi", next === true); emit(); }
 // 插件前端那一整块自己的开关（用户诉求 m03549）：**独立于「界面元素跟随」**（两件事互不牵连）、
-// 默认关（它挪的是别的插件画出来的真实界面）。关掉时层一个插件组都不认 —— 不是"系数算成 0"，
+// DEFAULTS 与作者预设均为关（它挪的是别的插件画出来的真实界面）。关掉时层一个插件组都不认 —— 不是"系数算成 0"，
 // 而是连扫都不扫（见 packages/parallax/src/parallax-layer.js 的 parallaxTargetsRefresh），表里的距离原样留着。
 function onParallaxPlugin(next) { setSetting("parallaxPlugin", next === true); emit(); }
 function onParallaxBg(v, live) { commitLiveSetting("parallaxBg", v, live); }
@@ -2166,7 +2168,6 @@ function cardKeyDown(e) {
 // 更新 CSS 变量与数值回读）；拖动档 = 写设置 + 只应用样式、不 emit（见该函数的说明）。
 //   · 画面组：scrim / wallpaperOpacity / wallpaperBlur / background{Brightness,Contrast,Saturate}
 //   · 外观组：accent / glassColor / glassAlpha / border / blur（雾化）
-//   · 主题随壁纸开关（打开时立刻按当前壁纸补判一次）
 const onScrim = (pct, live) => commitLiveSetting("scrim", pct / 100, live);
   // 壁纸透明度：存 %，applyEffects 换算成 element opacity（可拖范围见 clampNum 的实参，真源是 lib/settings-schema.js 的 KINDS）。
 const onWallpaperOpacity = (pct, live) =>
@@ -2182,14 +2183,14 @@ const onBackgroundContrast = (pct, live) => commitLiveSetting("backgroundContras
 const onBackgroundSaturate = (pct, live) => commitLiveSetting("backgroundSaturate", pct, live);
 // 壁纸层取景（位置 / 缩放，对应 WE 壁纸属性面板的 水平 / 垂直 / 缩放）：整屏百分比偏移
 // （50 = 居中）与缩放百分比（100 = 原大小）。量程一律走 schemaRange，不在这里写数字 ——
-// 手写那对数字会与 KINDS 漂移，而 clampNum 越界即回落默认值（用户实测过"拉到头跳回默认"）。
+// 手写那对数字会与 KINDS 漂移，而 clampNum 越界即回落 DEFAULTS（用户实测过"拉到头跳回 DEFAULTS 值"）。
 const onLayerPositionX = (pct, live) =>
   commitLiveSetting("layerPositionX", clampNum(pct, ...schemaRange("layerPositionX"), DEFAULTS.layerPositionX), live);
 const onLayerPositionY = (pct, live) =>
   commitLiveSetting("layerPositionY", clampNum(pct, ...schemaRange("layerPositionY"), DEFAULTS.layerPositionY), live);
 const onLayerScale = (pct, live) =>
   commitLiveSetting("layerScale", clampNum(pct, ...schemaRange("layerScale"), DEFAULTS.layerScale), live);
-// 三条行的"回到默认"手势（双击标签）：面板没有通用的恢复默认行，而把滑块精确拖回
+// 三条行的"回到 DEFAULTS"手势（双击标签）：面板没有通用的重置行，而把滑块精确拖回
 // 50 / 100 很难。走完整 emit（含落盘），一步到位。
 const onLayerReset = (key) => {
   const field = key === "x" ? "layerPositionX" : key === "y" ? "layerPositionY" : "layerScale";
@@ -2280,7 +2281,7 @@ function fontSetCtx() {
 // 整段住 src/client/handlers/glass-preset-handlers.js；构建期内联回本作用域。
 // 导出预设的一次性 <a> 也随族搬走，body 挂载白名单里记在该文件名下。
 
-// 角色色。默认「单色」—— 一个色同时写进 light/dark 两套（内部始终存两套，
+// 角色色。单色模式（`themeDarkSeparate` 关闭）下，一个色同时写进 light/dark 两套（内部始终存两套，
 // 因为令牌服务的值必须是 {light,dark} 对，缺一套在另一套配色下会不可读）。
 // G4 字族（角色级）：空 = 回官方字族。存**族键**（CSS 栈由 fontFamilyStack 在模块侧解析）。
 const onThemeFamily = (role, key) => {
@@ -2395,12 +2396,12 @@ const onToggleFontCustom = (v) => {
   if (v) ensureSystemFonts(false);
 };
 
-// 正文文字阴影（默认关）：与「字体自定义」**并列**而不是从属 —— 关掉字体自定义时它照旧
+// 正文文字阴影（DEFAULTS 与作者预设均为关）：与「字体自定义」**并列**而不是从属 —— 关掉字体自定义时它照旧
 // 生效（它的用途是壁纸上的可读性兜底，不是替换字体）。落地在 src/font/apply.js 的
 // applyTextShadow：开态建 <style id="we-text-shadow">，关态把标签整块移除（不是写 text-shadow:none）。
 const onTextShadow = (v) => {
   setSetting("textShadow", v === true);
-  // 玻璃态下也记住这个选择：重启后进入玻璃态时恢复它，而不是再次默认开。
+  // 玻璃态下也记住这个选择：重启后进入玻璃态时恢复它，而不是再次采用该档首次进入的运行时默认（深色开、浅色关）。
   if (selection.themeMode === "glass" && typeof glassThemeRememberTextShadow === "function") {
     glassThemeRememberTextShadow(v === true);
   }
@@ -2667,7 +2668,7 @@ function readRopePos(size) {
 // 构建期内联回本作用域（CONST 里 UPDATE NOTICE COPY 标记随组件一起走）。
 
 // ── 首次安装：自动套用「深色 + 作者自用」──────
-// 口径：新装默认就是作者在用的那套观感，不再弹窗问"要不要试试"。
+// 口径：新装观感由作者预设 factory-author 决定，不再弹窗问"要不要试试"。
 // 触发点只有一个 —— `src/settings/persistence.js` 的 `loadPersisted()` 发现**宿主没有存档
 // 且本机也没有本地存档**（真正第一次）。升级用户、重装宿主但本地存档还在的用户，
 // 一概不受影响；套用后存档被写出，下次启动走宿主分支，天然只触发一次。
@@ -2816,7 +2817,7 @@ function useLegacySaturateCoupling() {
 //    屏上顺序 = (order, 注册序)：头像固定 order 1，子包各自声明 2 / 3（跨包求值顺序不是契约）。
 //    子包产物可能**在本组件挂载之后**才求值（loader 按需）⇒ 挂载期还要装一个 attacher
 //    让迟到的层立刻补接（见 ctx.effect 里的 weSetLayerAttacher）。
-// ── 插件市场吸顶条裁切（「细节」项，默认开）────────────────────────────────
+// ── 插件市场吸顶条裁切（「细节」项，DEFAULTS 与作者预设均为开）────────────────
 // 归属在主包：它服务的是「吸顶条半透明」，与玻璃配方无关。
 // 本层写门控属性 data-we-market-sticky（值 = 渐隐带宽度 px，0 = 硬切口，仍是有效值），
 // DOM 行为住 src/market-sticky.js。效果仍只在玻璃页（data-we-glass-page）生效 ——

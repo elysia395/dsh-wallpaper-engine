@@ -25,7 +25,7 @@ function avatarModelAtCapacity(modelKey) {
 function avatarModelCapacityMessage() {
   return weT("已达到 {max} 个模型专属头像上限，请先让一个已有模型恢复跟随全局。", { max: AVATAR_MODEL_MAX });
 }
-/** 总开关：只影响"助手侧要不要按模型取脸"与这一节的展开，默认关。 */
+/** 总开关：只影响"助手侧要不要按模型取脸"与这一节的展开；DEFAULTS 基线关（该键被预设排除，新装也取此值）。 */
 function onAvatarModelEnabled(next) {
   setSetting("avatarModelEnabled", next === true);
   if (next !== true) setTransient("avatarModelAdded", []);

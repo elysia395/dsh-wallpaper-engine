@@ -90,7 +90,8 @@ function inferThinkingFileMime(file) {
 }
 
 function resolveActiveThinkingIcon() {
-  // 默认开启大肥鱼；仅当用户显式切回「官方原生」（false）时不接管思考态。
+  // DEFAULTS 基线与作者预设 factory-author 都把 `thinkingIndicatorEnabled` 设为开（大肥鱼）；
+  // 仅当用户显式切回「官方原生」（false）时不接管思考态。
   if (typeof selection !== "undefined" && selection && selection.thinkingIndicatorEnabled === false) return null;
   const custom = typeof selection !== "undefined" && selection
     && selection.thinkingIndicatorMode === "custom"

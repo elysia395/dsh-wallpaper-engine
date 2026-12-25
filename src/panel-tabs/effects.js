@@ -160,7 +160,7 @@
     // 本壁纸当前是否有 SceneScript 跳过 / 隔离失败的提示（心跳读到后写入的会话内提示）。
     const scriptNotice = typeof liveScriptNoticeOf === "function" && sel.type === "scene"
       ? liveScriptNoticeOf(sel) : "";
-    // SceneScript 信任档：按壁纸 id 读。**缺键 / 未知 = trusted（兼容优先默认）**；
+    // SceneScript 信任档：按壁纸 id 读。**缺键 / 未知 = trusted（兼容优先的运行时回退）**；
     // 用户可按壁纸显式覆盖为 isolated（实验）或 off（仅静态）。
     const scriptTrust = sel.sceneScriptTrust && typeof sel.sceneScriptTrust === "object"
       ? sel.sceneScriptTrust[String(sel.id || "")]
@@ -260,8 +260,9 @@
               React.createElement("option", { value: "msaa4" }, "MSAA 4× · " + weT("只平滑几何边缘")),
             ),
           ),
-          // SceneScript 信任档：WebWallGL 3.5 的引擎默认关闭脚本，本插件为兼容优先
-          // 缺键按 trusted 运行（与旧版一致），按壁纸 id 可显式改为 isolated（实验）/ off。
+          // SceneScript 信任档：WebWallGL 3.5 的引擎默认关闭脚本；sceneScriptTrust 属预设排除键，
+          // 新装取 DEFAULTS 基线 {}（缺键 / 未知按 trusted 运行，兼容优先，与旧版一致），
+          // 可按壁纸 id 显式改为 isolated（实验）/ off。
           sel.sceneLive === true && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-script-trust" },
             ctlText(weT("SceneScript 脚本"),
               curScriptTrust === "trusted"

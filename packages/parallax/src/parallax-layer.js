@@ -22,7 +22,8 @@
  *     最贵的一笔。各层的系数（`.we-layer` 用 `parallaxBg`、`.we-rope` 用 `parallaxMascot`，
  *     关掉时为 0）在 JS 里乘完再写；壁纸补边的静态 `scale` 仍由样式表用 body 上的
  *     `--we-parallax-bg` 算（那个变量只在设置变了时写一次，不在帧里）。
- *   · **界面整块也能跟着动**（`parallaxUi`，默认关）：输入卡片 / 会话文本区
+ *   · **界面整块也能跟着动**（`parallaxUi`，DEFAULTS 基线与作者预设 factory-author 都是关）：
+ *     输入卡片 / 会话文本区
  *     （连里面的**用户气泡**）/ 左栏这四组**整体**跟着光标走 ⇒ **文字与它底下的玻璃一起动**
  *     —— 动的是容器，不是文字节点。方向与壁纸**同向**⇒ 近处的界面比远处的壁纸多走一点。四条界面组独有的规矩：
  *     ① 位移**量化到整设备像素**且带**迟滞**（文字底下就是像素网格，落在半个像素上会被重采样
@@ -47,16 +48,18 @@
  *     独立的位移目标），一路 `contents` 才往上找；
  *     ④ 四个区域各有**自己的距离**（`parallaxUiChatDepth` / `parallaxUiComposerDepth` /
  *     `parallaxUiSidebarDepth` / `parallaxUiBubbleDepth`）：每块自己就是
- *     **绝对的最大位移百分比**（用户裁决 m02697-①/③：总倍率 `parallaxUiDepth` 已退役；出厂值
- *     = 1.2 / 1.8 / 1.6 / 1.4，真源 lib/settings-schema.js，用户诉求 m04159；**0 = 完全不缓动**）；
+ *     **绝对的最大位移百分比**（用户裁决 m02697-①/③：总倍率 `parallaxUiDepth` 已退役；
+ *     作者预设 factory-author 的新装值 = 1.2 / 1.8 / 1.6 / 1.4，DEFAULTS 基线同值，
+ *     用户诉求 m04159；键与范围真源 lib/settings-schema.js；**0 = 完全不缓动**）；
  *     系数 = 该区域值 × `PARALLAX_UI_SIGN`。嵌套规矩对气泡那一档放开：气泡行本来就长在会话
  *     文本区的盒子里，两者都动、位移叠加（"气泡比文本区再多走一点"的来路），其余组里套组仍
  *     只留最外侧那个。
  *     ⑤ **别的插件注册的前端元素组也参与**（用户裁决 m02697-②/③）：运行期按槽出口 `[data-slot]`
  *     认（`parallaxPluginGroups()`），距离从 `parallaxPluginDepths`（槽键 → %，真源
- *     lib/settings-schema.js）里取，**缺键 = 参与**（默认 `PARALLAX_PLUGIN_DEFAULT` = 1%），值为
+ *     lib/settings-schema.js）里取，**缺键 = 参与**（按引擎兜底 `PARALLAX_PLUGIN_DEFAULT` = 1%），值为
  *     0 = 这一组完全不缓动；整块有**自己的开关** `parallaxPlugin`（用户诉求 m03549：插件前端单独
- *     归类加开关；裁决 = 独立于 `parallaxUi`、默认关）—— 关着时一个插件组都不认（连扫都不扫，
+ *     归类加开关；裁决 = 独立于 `parallaxUi`，DEFAULTS 基线与作者预设 factory-author 都是关）
+ *     —— 关着时一个插件组都不认（连扫都不扫，
  *     见 ③ 的子树判定开销），表里的距离原样留着、开关一开照旧生效。「扩展」页签里那一段的行与
  *     这里**同源**（`parallaxDiscoveredGroups()` ⇒ 会动的组一定有开关，有开关的组一定在动）。
  *   · **跟随真实刷新率**：不人工封顶 60Hz；缓动本来就按真实 dt 折算，手感与封顶时一致。
@@ -149,10 +152,11 @@ const PARALLAX_TARGET_SELECTOR = '.we-layer, .we-rope';
  *  ⚠️ 气泡那一档只能按 `data-chat-*` 认：宿主的气泡类名是构建哈希（`cJsG2q_userRow` / `_bubble`），
  *  随版本变；这一排语义属性是宿主写在每个聊天流条目上的，稳。 */
 const PARALLAX_GROUP_SELECTOR = '[data-composer-card], [data-slot="conversation.view"], [data-slot="sidebar"], [data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]';
-/** 四个区域的**出厂 / 兜底距离**（% 对角线；用户裁决 m02697-①/③：总倍率 `parallaxUiDepth`
- *  退役、每块自己就是绝对距离、0 = 这一块完全不缓动）。真源是 lib/settings-schema.js 里那四个
- *  `parallaxUi*Depth` 键，这里的四个数只作缺值兜底、与出厂默认逐字同值（用户诉求 m04159 把它
- *  固化成用户实际调好的那一组：1.2 / 1.8 / 1.6 / 1.4；滑杆域仍是 0..10% / 分度 0.1%）。
+/** 四个区域的距离（% 对角线；用户裁决 m02697-①/③：总倍率 `parallaxUiDepth`
+ *  退役、每块自己就是绝对距离、0 = 这一块完全不缓动）。设置键与 DEFAULTS 基线真源是
+ *  lib/settings-schema.js 里那四个 `parallaxUi*Depth` 键；这里的四个数只作缺值兜底，
+ *  与作者预设 factory-author 的新装值逐字同值（用户诉求 m04159 把它固化成用户实际调好的
+ *  那一组：1.2 / 1.8 / 1.6 / 1.4；滑杆域仍是 0..10% / 分度 0.1%）。
  *  用户气泡那一档长在会话文本区的盒子里、两者都动 ⇒ 位移是**叠加**的（文件头 ④）。 */
 const PARALLAX_GROUP_CHAT = 1.2;
 const PARALLAX_GROUP_COMPOSER = 1.8;
@@ -182,7 +186,8 @@ const PARALLAX_PLUGIN_SKIP_SCOPE = '[data-slot="settings.section"], [data-slot="
 /** 插件组的缺省距离（%，用户裁决 m02697-②："默认参与缓动，给一个和原生区域相近的默认距离"）
  *  —— 它自成一份（原生那四档已按用户诉求 m04159 固化成 1.2 / 1.8 / 1.6 / 1.4，这里仍是 1，
  *  量级上仍与原生区域相近），真源就是这个常量、别处不许再抄；取值范围同 PARALLAX_GROUP_DEPTH_*。
- *  只在 `parallaxPlugin` 开着时才会被读到（用户诉求 m03549：那个开关独立于 `parallaxUi`、默认关）。 */
+ *  只在 `parallaxPlugin` 开着时才会被读到（用户诉求 m03549：那个开关独立于 `parallaxUi`，
+ *  DEFAULTS 基线与作者预设 factory-author 都是关）。 */
 const PARALLAX_PLUGIN_DEFAULT = 1;
 /** 界面组量化的**迟滞带**（单位 = 设备像素）：位移小于 `DEAD` 一律归零；已经非零时小于
  *  `STICK` 不许重新起跳。缓动尾巴会在零点附近来回磨（指数逼近最后那一段永远到不了终点），
@@ -282,7 +287,8 @@ function parallaxSettings() {
     bg: weClampTo(selection.parallaxBg, PARALLAX_BG_MIN, PARALLAX_BG_MAX, PARALLAX_BG_DEFAULT),
     mascot: selection.parallaxMascot === true,
     ui: selection.parallaxUi === true,
-    /** 插件前端那一整块自己的开关（用户诉求 m03549；独立于 ui、默认关 ⇒ `=== true` 才算开）。 */
+    /** 插件前端那一整块自己的开关（用户诉求 m03549；独立于 ui；DEFAULTS 基线与作者预设
+     *  factory-author 都是关 ⇒ `=== true` 才算开）。 */
     pluginOn: selection.parallaxPlugin === true,
     /** 插件组的距离表（槽键 → %）：浅拷贝由 schema 负责，这里只做"不是对象就当空表"的兜底。
      *  表只在 pluginOn 为真时被读（见 parallaxMaxPercent 与 parallaxTargetRatio）。 */

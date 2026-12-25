@@ -490,7 +490,8 @@ function apply(ctx) {
               // 外部主题（如 catppuccin-*）正在台上时上面会走让路并把 themeMode 追平为
               // light/dark；这时不能再按启动玻璃态去改文字阴影。
               if (selection.themeMode === "glass" && typeof glassThemeEnterTextShadow === "function") {
-                // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
+                // 启动即玻璃态：恢复当前玻璃档的文字阴影记忆；该档没有记忆时按运行时默认
+                // （深色开、浅色关；这是运行时记忆行为，不是 DEFAULTS.textShadow）。
                 glassThemeEnterTextShadow({ fromBoot: true });
               }
             }
