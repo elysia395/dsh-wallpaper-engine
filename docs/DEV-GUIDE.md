@@ -138,7 +138,7 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
   `DEFAULTS` 也仍是所有 `KINDS` 键的缺键 / 非法值回退与各 `RESET_*` 键集的基线。
 
 三套口径别混：**新装**（上面的 `factory-author`，仅限预设覆盖的键）、**缺键 / 非法回退**
-（`sanitizeFromSchema()` 按 `DEFAULTS` 补齐）、**全部重置**（`resetKeysToDefault()` 写回
+（`sanitizeFromSchema()` 按 `DEFAULTS` 补齐）、**全局重置**（`resetKeysToDefault()` 写回
 `DEFAULTS`，不重新套用作者预设；现有键集是 `PROFILE_PRESET_KEYS`，排除键不随它变化）。
 
 **要做三件事**：

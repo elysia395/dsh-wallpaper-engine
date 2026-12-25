@@ -186,6 +186,29 @@ function reconcile(domainKeys, groups) {
     && boolKindKeys.every((k) => typeof DEFAULTS[k] === 'boolean'),
     'defaults=' + boolDefaultKeys.length + ' kinds=' + boolKindKeys.length
       + (legacyBoolKinds.length ? ' legacy=' + legacyBoolKinds.join(',') : ''));
+  // 全局重置的文案承诺必须与 onResetAll 的真实范围一致：它只重置随预设导入导出的
+  // PROFILE_PRESET_KEYS；预设排除键（播放模式 / 电池策略 / 工坊下载 / 按模型头像等）
+  // 不会变化。按钮、说明、确认三处都必须限定范围，不能再说“全部 / 所有设置”。
+  const resetUiSrc = readFileSync(join(root, 'src', 'panel-tabs.js'), 'utf8');
+  const resetI18nSrc = readFileSync(join(root, 'src', 'i18n', 'i18n-copy-panel.js'), 'utf8');
+  const resetHandlerSrc = readFileSync(join(root, 'src', 'client', 'handlers', 'reset-and-accent-handlers.js'), 'utf8');
+  const resetCopy = [
+    '重置预设设置',
+    '把随预设导入导出的设置重置为通用默认值（不会重新套用新装时的作者预设）；壁纸选择、播放模式、电池策略、工坊下载设置等不随预设导入导出的项不受影响，导入的图片与字体集也不会改动。此操作不可撤销。',
+    '确定要把随预设导入导出的设置重置为通用默认值吗？此操作不可撤销。',
+  ];
+  const resetCopyOk = (uiSrc, i18nSrc) =>
+    resetCopy.every((s) => uiSrc.includes('weT("' + s + '")') && i18nSrc.includes('"' + s + '":'))
+    && i18nSrc.includes('"重置预设设置": "Reset preset settings"')
+    && i18nSrc.includes('Reset settings that travel with presets to their generic defaults')
+    && !/(?:全部|所有)设置[^"\n]*(?:重置|默认)/.test(uiSrc)
+    && /const onResetAll = \(\) => \{[\s\S]{0,160}?resetKeysToDefault\(PROFILE_PRESET_KEYS\);/.test(resetHandlerSrc)
+    && ['playbackMode', 'pauseOnBattery', 'workshopMaxDownloads', 'avatarModelEnabled']
+      .every((k) => PRESET_EXCLUDED_KEYS.includes(k) && !PROFILE_PRESET_KEYS.includes(k));
+  check('全局重置文案只承诺预设范围，与 onResetAll(PROFILE_PRESET_KEYS) 的实际范围一致',
+    resetCopyOk(resetUiSrc, resetI18nSrc), '预设排除键不随全局重置改变');
+  check('negative control: 全局重置退回“全部重置 / 全部设置”的旧口径会被判出',
+    !resetCopyOk(resetUiSrc.replace('weT("重置预设设置")', 'weT("全部重置")'), resetI18nSrc));
   // 资产段与排除表的键必须真的在 KINDS 里（否则派生会把它们当"孤儿"漏掉）。
   check('资产段与排除表的键都在 KINDS 内（不是凭空名单）',
     PRESET_ASSET_KEYS.every((k) => k in KINDS) && PRESET_EXCLUDED_KEYS.every((k) => k in KINDS),

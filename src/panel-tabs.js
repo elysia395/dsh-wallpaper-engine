@@ -892,17 +892,17 @@ function weComponentVisibleOf(components, name) {
         React.createElement("span", { className: "we-picker__section-reset-label" }, weT("重置")),
       ),
       React.createElement("span", { className: "we-picker__hint" },
-        weT("把全部设置重置为通用默认值（不会套用新装时的作者预设）；导入的头像与吉祥物图片、字体集不受影响。此操作不可撤销。")),
+        weT("把随预设导入导出的设置重置为通用默认值（不会重新套用新装时的作者预设）；壁纸选择、播放模式、电池策略、工坊下载设置等不随预设导入导出的项不受影响，导入的图片与字体集也不会改动。此操作不可撤销。")),
       React.createElement("div", { className: "we-picker__row" },
         React.createElement("button", {
           className: "we-picker__btn we-picker__btn--danger",
           type: "button",
           disabled: armedConfirm === token,
           onClick: () => onArmConfirm(token),
-        }, weT("全部重置")),
+        }, weT("重置预设设置")),
       ),
       renderConfirmRow(armedConfirm, token,
-        weT("确定要将所有设置恢复为默认吗？此操作不可撤销。"),
+        weT("确定要把随预设导入导出的设置重置为通用默认值吗？此操作不可撤销。"),
         onResetAll, onDisarmConfirm),
     );
   }
