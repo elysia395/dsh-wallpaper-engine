@@ -22,6 +22,11 @@
 - **接线与预设**：播放页开关读 `sel.liveShellBlurYield === true`；玻璃层的 `weShellBlurYields` 与 `settingsYieldBlur` 都只在显式 true 时挂 `data-we-shell-blur-yield` 门。8 套出厂预设（含首装 `firstRunAdopt` 套用的 `factory-author`）同步改为 false，避免新用户被首装预设设回 true。
 - **验证**：`verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` 的默认断言同步改为“缺省在播也不摘门，显式 true 才摘”；设置 golden 只重录 `host.liveShellBlurYield` / `client.liveShellBlurYield`（host 15 / client 18 用例）。
 
+#### 修复：DSH 0.3 桌面端更新不再被已移除的 `dsh-client-runtime` peer 拒绝（#627，2026-12-25）
+
+- **问题**：根 `package.json` 仍把 DSH 0.3 起已不再提供的 `@deepseek-ai/dsh-client-runtime` 声明为 peer（虽然标了 optional）；桌面端插件管理器的安装前检查不读 optional，更新被 `incompatible-missing-packages` 拒绝。
+- **修复**：从根 `peerDependencies` / `peerDependenciesMeta` 与 lockfile 移除该过时声明；运行期不使用该包，`engines.dsh` 和 `dsh.client.inject` 均不变。同步更新 peer 基线守卫与中英文排障文档。
+
 ### v1.5.5（DSH 0.4 兼容 · 电池省电三态 · 季节氛围与屋檐灵宠 · 工坊下载增强 · WebWallGL 3.5，2026-12-24）
 
 > 本版收口 1.5.4 之后的合并改动：兼容最新 DSH 0.4，补上电池省电降档，新增季节氛围与屋檐像素灵宠，重整播放 / 自动暂停 / 设置页的省电与默认值，并把 WebWallGL 引擎升级到 3.5.0。需要知道的行为变化见 [`UPGRADING.md`](./UPGRADING.md) 的 1.5.5 一节。

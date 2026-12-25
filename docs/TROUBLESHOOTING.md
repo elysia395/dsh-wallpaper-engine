@@ -87,21 +87,22 @@ dsh plugin --profile web add dsh-plugin-wallpaper-engine
 
 ### 安装失败：`generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve`
 
+> 只影响 **1.5.5 及更早**的插件版本。旧版曾把 `@deepseek-ai/dsh-client-runtime` 声明进
+> `peerDependencies`（即使标了 `optional`）；DSH 0.3 起宿主已不再提供这个包，桌面端安装前的
+> peer 检查是包级的、不读 optional，因而会拒绝更新。新版已从 `peerDependencies` /
+> `peerDependenciesMeta` 移除它；先升级插件，不需要为这条报错升级或降级 DSH。
+
 ```text
 generation-install: installed in 436ms
 generation-install: generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve from the installation closure
 ```
 
-**说明宿主（DSH 核心）早于本插件的支持下限**。本插件在 `package.json` 里声明**两层**下限：
-`engines.dsh`（发布清单声明，宿主据此决定**能否安装**）与 `peerDependencies` 的
-`@deepseek-ai/dsh-client-runtime`（**运行期能力面**，插件代码实际调到的接口从这一档起）。
-当前值以清单为准（核对：`node -e "console.log(require('./package.json').engines, require('./package.json').peerDependencies)"`），
-把 `dsh --version` 与 `engines.dsh` 直接比对即可。常见触发：内核版本比 `engines.dsh` 的下限旧
-（例如旧 DSH Desktop / `0.1.x` 线）—— 它带进安装闭包的 runtime 低于 peer 下限，pnpm 在生成依赖图时
-直接拒绝。这不是网络 / 镜像 / pnpm 状态问题；**降级 peer 范围只会让插件装上之后大面积不可用**，
-所以不支持绕过安装门槛。
+**新版的安装版本门槛只有 `engines.dsh`**（运行期不使用上述包）。当前值以清单为准（核对：
+`node -e "console.log(require('./package.json').engines)"`），把 `dsh --version` 与它比对即可。
+常见的不兼容是内核版本低于 `engines.dsh` 的下限（例如旧 DSH Desktop / `0.1.x` 线）。
+这不是网络 / 镜像 / pnpm 状态问题。
 
-**修复：先升级宿主，再装插件**（两步都要做）：
+**若 `engines.dsh` 不满足：先升级宿主，再装插件**（两步都要做）：
 
 ```sh
 # 1) 把 DSH 内核升到 engines.dsh 声明的下限（官方桌面端更到最新即可）

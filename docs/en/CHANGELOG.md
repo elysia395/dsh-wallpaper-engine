@@ -24,6 +24,11 @@
 - **Wiring and presets**: the Playback switch reads `sel.liveShellBlurYield === true`; `weShellBlurYields` and `settingsYieldBlur` in the glass layer only set the `data-we-shell-blur-yield` gate when true is explicit. All eight factory presets (including `factory-author`, which `firstRunAdopt` applies on first install) change to false so a fresh install cannot be set back to true by its preset.
 - **Verification**: the default assertions in `verify-glass-runtime` / `verify-glass-surfaces` / `verify-settings-yield` now expect "absent does not yield even while playing; explicit true still yields"; the settings golden re-records only `host.liveShellBlurYield` / `client.liveShellBlurYield` (host 15 / client 18 cases).
 
+#### Fix: DSH 0.3 desktop updates no longer rejected by the removed `dsh-client-runtime` peer (#627, 2026-12-25)
+
+- **Problem**: the root `package.json` still declared `@deepseek-ai/dsh-client-runtime` as a peer (marked optional), even though DSH 0.3 no longer ships it. The desktop plugin manager's pre-install check is package-level and ignores `optional`, so it rejected the update with `incompatible-missing-packages`.
+- **Fix**: remove the obsolete declaration from the root `peerDependencies` / `peerDependenciesMeta` and the lockfile. The runtime does not use the package; `engines.dsh` and `dsh.client.inject` stay unchanged. The peer baseline guard and the Chinese / English troubleshooting docs are updated in sync.
+
 ### v1.5.5 (DSH 0.4 support · three battery modes · seasonal atmosphere and roof pets · richer Workshop downloads · WebWallGL 3.5, 2026-12-24)
 
 > This release collects everything merged since 1.5.4: DSH 0.4 support, battery saver frame capping, seasonal atmosphere and roof pixel pets, cleaned-up playback / auto-pause / settings defaults, and WebWallGL 3.5.0. The behaviour changes worth knowing are in [`UPGRADING.md`](./UPGRADING.md) under 1.5.5.

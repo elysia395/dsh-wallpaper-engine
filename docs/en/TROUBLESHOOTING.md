@@ -88,25 +88,25 @@ dsh plugin --profile web add dsh-plugin-wallpaper-engine
 
 ### Install failure: `generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve`
 
+> Only affects **plugin 1.5.5 and earlier**. Those versions declared
+> `@deepseek-ai/dsh-client-runtime` under `peerDependencies` even though it was marked
+> optional. DSH 0.3 no longer ships that package, and the desktop pre-install peer check is
+> package-level and ignores optional, so it rejects the update. Newer versions remove it
+> from `peerDependencies` / `peerDependenciesMeta`; upgrade the plugin — this error does
+> not require a DSH upgrade or downgrade.
+
 ```text
 generation-install: installed in 436ms
 generation-install: generation peer validation failed: @deepseek-ai/dsh-client-runtime does not resolve from the installation closure
 ```
 
-**Your DSH core is older than this plugin's supported floor.** The plugin declares **two**
-floors in `package.json`: `engines.dsh` (the release manifest — the host uses it to decide
-whether the plugin can be installed at all) and `@deepseek-ai/dsh-client-runtime` under
-`peerDependencies` (the **runtime capability surface** — the interfaces the code actually
-calls start at that tier). Take the current values from the manifest (check with
-`node -e "console.log(require('./package.json').engines, require('./package.json').peerDependencies)"`)
-and compare `dsh --version` against `engines.dsh`. The usual trigger is a kernel older than
-the `engines.dsh` floor (e.g. an old DSH Desktop / the `0.1.x` line): the runtime it brings
-into the install closure is below the peer floor, so pnpm rejects the dependency graph at
-generation time. This is not a network / mirror / pnpm-state problem, and loosening the peer
-range would only produce an install that is broken at runtime — so the install gate is not
-meant to be bypassed.
+**The current plugin's only install version gate is `engines.dsh`** (the runtime does not
+use the package above). Take the current range from the manifest (check with
+`node -e "console.log(require('./package.json').engines)"`) and compare `dsh --version`
+against it. The real incompatibility is a kernel below the `engines.dsh` floor (e.g. an old
+DSH Desktop / the `0.1.x` line). This is not a network / mirror / pnpm-state problem.
 
-**Fix: upgrade the host first, then install** (both steps):
+**If `engines.dsh` is not satisfied: upgrade the host first, then install** (both steps):
 
 ```sh
 # 1) Bring the DSH kernel to the engines.dsh floor (updating the official desktop app
