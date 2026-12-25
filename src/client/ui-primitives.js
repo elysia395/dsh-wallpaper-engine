@@ -115,18 +115,24 @@ function ctlText(label, hint, tooltip) {
   );
 }
 
-// 胶囊开关：统一替换原生 checkbox（原生勾选框是面板里最廉价的控件）。
-// input 视觉隐藏但可聚焦，焦点环落在 track 上（键盘可达）。
+// 胶囊开关：对齐 DSH 上游覆写原语 Switch 的受控语义。
+// button[role=switch][aria-checked] 是唯一状态源，onChange 直接接收下一态 boolean；
+// 不再用视觉隐藏的 checkbox 或合成的 e.target.checked。
 function Toggle(props) {
-  return React.createElement("label", { className: "we-picker__switch", title: props.title },
-    React.createElement("input", {
-      type: "checkbox",
-      checked: props.checked,
-      disabled: props.disabled === true,
-      onChange: props.onChange,
-      "aria-label": props.label,
-    }),
-    React.createElement("span", { className: "we-picker__switch-track" },
+  const checked = props.checked === true;
+  return React.createElement("button", {
+    type: "button",
+    role: "switch",
+    "aria-checked": checked,
+    "aria-label": props.label,
+    title: props.title,
+    disabled: props.disabled === true,
+    className: "we-picker__switch",
+    onClick: () => {
+      if (typeof props.onChange === "function") props.onChange(!checked);
+    },
+  },
+    React.createElement("span", { className: "we-picker__switch-track", "aria-hidden": "true" },
       React.createElement("span", { className: "we-picker__switch-thumb" }),
     ),
   );
@@ -137,7 +143,13 @@ function switchRow(label, checked, onChange, opts) {
   opts = opts || {};
   return React.createElement("div", { className: "we-picker__ctl", key: opts.key },
     ctlText(label, opts.hint, opts.tooltip),
-    Toggle({ checked: checked, onChange: onChange, label: label, title: opts.tooltip, disabled: opts.disabled }),
+    Toggle({
+      checked: checked,
+      onChange: onChange,
+      label: opts.ariaLabel || label,
+      title: opts.tooltip,
+      disabled: opts.disabled,
+    }),
   );
 }
 

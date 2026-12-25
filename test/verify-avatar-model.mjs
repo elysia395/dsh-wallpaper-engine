@@ -537,7 +537,7 @@ const {
   const inDefaults = Object.prototype.hasOwnProperty.call(DEFAULTS, 'avatarModelEnabled')
     && DEFAULTS.avatarModelEnabled === false
     && Object.prototype.hasOwnProperty.call(DEFAULTS, 'avatarModelImages');
-  const inKinds = KINDS.avatarModelEnabled && KINDS.avatarModelEnabled.kind === 'boolFalse'
+  const inKinds = KINDS.avatarModelEnabled && KINDS.avatarModelEnabled.kind === 'bool'
     && KINDS.avatarModelImages && KINDS.avatarModelImages.kind === 'modelAvatarMap';
   const inNs = (SETTINGS_NAMESPACES.mascot || []).includes('avatarModelEnabled')
     && (SETTINGS_NAMESPACES.mascot || []).includes('avatarModelImages');
@@ -922,7 +922,7 @@ const {
     && treeNodes(rowBNow).some((node) => node.type === 'img' && node.props.src.includes('ai-changed.png'))
     && treeNodes(rowANow).some((node) => node.type === 'img' && node.props.src.includes('model-custom.png')),
     keyList(renderModels()));
-  sandbox.onAvatarModelEnabled({ target: { checked: false } });
+  sandbox.onAvatarModelEnabled(false);
   let optionsRead = 0;
   sandbox.avatarModelSection(selection, { ...acts, get modelOptions() { optionsRead++; return []; } });
   check('⑧ 关闭按模型头像时不遍历候选目录', optionsRead === 0, '访问次数=' + optionsRead);

@@ -490,13 +490,14 @@ function apply(ctx) {
               // 外部主题（如 catppuccin-*）正在台上时上面会走让路并把 themeMode 追平为
               // light/dark；这时不能再按启动玻璃态去改文字阴影。
               if (selection.themeMode === "glass" && typeof glassThemeEnterTextShadow === "function") {
-                // 启动即玻璃态：恢复上次的文字阴影选择（首次进来默认开）。
+                // 启动即玻璃态：恢复当前玻璃档的文字阴影记忆；该档没有记忆时按运行时默认
+                // （深色开、浅色关；这是运行时记忆行为，不是 DEFAULTS.textShadow）。
                 glassThemeEnterTextShadow({ fromBoot: true });
               }
             }
           } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
-          // ⇒ 这里补一次（幂等；非首装时 firstRunAuthorPending 为假，零开销）。
+          // ⇒ 这里按预设声明的 preference 补一次（幂等；非首装时 pending 为空，零开销）。
           try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }
           try {
             const available = scanThemeTokens(document);

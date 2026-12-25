@@ -36,9 +36,9 @@ let weSidebarCtrl = null;   // 官方态控制器（isExpanded/active/toggleExpa
 const WE_SIDEBAR_KIND = "wallpaper-library";
 const WE_SIDEBAR_ID = "dsh-plugin-wallpaper-engine/library";
 
-/** 用户侧栏 UI 开关（默认开）。读 live selection，不缓存：每次入口/注册同步都取最新值。 */
+/** 用户侧栏 UI 开关：读规范化后的 live selection，不缓存；默认结果由设置真源 / 作者预设决定。 */
 function sidebarUiEnabled() {
-  try { return typeof selection === "undefined" || selection.sidebarUiEnabled !== false; } catch { return true; }
+  try { return selection.sidebarUiEnabled === true; } catch { return false; }
 }
 
 function sidebarRightMode() {

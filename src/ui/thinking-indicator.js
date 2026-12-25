@@ -90,7 +90,8 @@ function inferThinkingFileMime(file) {
 }
 
 function resolveActiveThinkingIcon() {
-  // 默认开启大肥鱼；仅当用户显式切回「官方原生」（false）时不接管思考态。
+  // DEFAULTS 基线与作者预设 factory-author 都把 `thinkingIndicatorEnabled` 设为开（大肥鱼）；
+  // 仅当用户显式切回「官方原生」（false）时不接管思考态。
   if (typeof selection !== "undefined" && selection && selection.thinkingIndicatorEnabled === false) return null;
   const custom = typeof selection !== "undefined" && selection
     && selection.thinkingIndicatorMode === "custom"
@@ -474,7 +475,7 @@ function ThinkingIndicatorCard(props) {
   }, []);
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
-  const enabled = sel.thinkingIndicatorEnabled !== false;
+  const enabled = sel.thinkingIndicatorEnabled === true;
   const sourceMode = !enabled
     ? "official"
     : (sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default");
@@ -675,7 +676,7 @@ function ThinkingIndicatorCard(props) {
           crispLocked
             ? React.createElement("span", { className: "we-lock-switch", "aria-disabled": "true" },
                 React.createElement("span", { className: "we-lock-switch-knob" }, "×"))
-            : switchRow("", crisp, (e) => onCrisp(e.target.checked), { key: "thinking-pixel-crisp" }),
+            : switchRow("", crisp, onCrisp, { key: "thinking-pixel-crisp", ariaLabel: weT("像素锐利模式") }),
         ),
       ),
     ),

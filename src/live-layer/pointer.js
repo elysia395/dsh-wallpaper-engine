@@ -590,10 +590,6 @@ function uploadLiveFrame(frame, sel, epochAtStart) {
         liveFrameCommitted.set(commitKey, ++liveFrameCommitSeq);
         // 已切到别的壁纸：宿主里的帧文件留着，但旧帧不能改新壁纸的主题或 poster。
         if (selection.id !== sel.id) return "aborted";
-        // 网页壁纸的真实帧同样是比作者预览图更好的证据：交给「主题随壁纸」重判一次
-        //（排名 2；作者配色在场时它自己会让路）。放在 POST 成功之后 —— 被清除作废的那一帧
-        // 不该再改主题色。
-        themeFollowOnFrameImage(dataUrl);
         // 帧被换掉了：留存里那份字节属于正被替换掉的那一帧，撤掉（下一次建层按新帧重新留）。
         releaseFrameBytes(sel.liveFrame);
         // 就地换上刚抽的帧（当前会话立刻可见；下次加载由 host 缓存直接提供）。

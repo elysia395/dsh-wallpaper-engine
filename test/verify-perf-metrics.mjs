@@ -285,11 +285,11 @@ check('浮窗关闭按钮走同一个开关（不是只藏 DOM）',
 
 // ── 8. 设置 / i18n / 预设回填 ──────────────────────────────────────────────
 const schema = read('lib/settings-schema.js');
-check('perfEnabled / perfFloat 默认关 + boolFalse + 归 RESET_MODULES.perf',
+check('perfEnabled / perfFloat 默认关 + bool + 归 RESET_MODULES.perf',
   /perfEnabled:\s*false/.test(schema)
   && /perfFloat:\s*false/.test(schema)
-  && /perfEnabled:\s*\{\s*kind:\s*'boolFalse'\s*\}/.test(schema)
-  && /perfFloat:\s*\{\s*kind:\s*'boolFalse'\s*\}/.test(schema)
+  && /perfEnabled:\s*\{\s*kind:\s*'bool'\s*\}/.test(schema)
+  && /perfFloat:\s*\{\s*kind:\s*'bool'\s*\}/.test(schema)
   && /RESET_MODULES[\s\S]{0,800}\n {2}perf:/.test(schema)
   && /extensions: Object\.keys\(KINDS\)\.filter[\s\S]{0,300}indexOf\('perf'\)/.test(schema));
 check('perfFloat 进核心设置命名空间（会落盘 / 会随预设走）',

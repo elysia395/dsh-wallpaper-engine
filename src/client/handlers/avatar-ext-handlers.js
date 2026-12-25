@@ -25,10 +25,10 @@ function avatarModelAtCapacity(modelKey) {
 function avatarModelCapacityMessage() {
   return weT("已达到 {max} 个模型专属头像上限，请先让一个已有模型恢复跟随全局。", { max: AVATAR_MODEL_MAX });
 }
-/** 总开关：只影响"助手侧要不要按模型取脸"与这一节的展开，默认关。 */
-function onAvatarModelEnabled(e) {
-  setSetting("avatarModelEnabled", e.target.checked);
-  if (!e.target.checked) setTransient("avatarModelAdded", []);
+/** 总开关：只影响"助手侧要不要按模型取脸"与这一节的展开；DEFAULTS 基线关（该键被预设排除，新装也取此值）。 */
+function onAvatarModelEnabled(next) {
+  setSetting("avatarModelEnabled", next === true);
+  if (next !== true) setTransient("avatarModelAdded", []);
   emit();
 }
 /**
@@ -136,11 +136,11 @@ async function onAvatarModelReuse(modelKey, name) {
 }
 
 // ── 「扩展」页签（一号模块：自定义会话头像）的处理器 ────────────────────────────
-// 控件只报事件，写设置 + 重渲染都在这里。装饰层（src/extensions/avatar-layer.js）每收到一次 emit
+// 开关直接报下一态 boolean，写设置 + 重渲染都在这里。装饰层（src/extensions/avatar-layer.js）每收到一次 emit
 // 就按当前设置重画一遍，所以：开关 / 导入 / 清除走完整路径（emit）；两个滑块走
 // commitLiveSetting 的 live 档，但**额外补一次 syncAvatarLayer()** —— 那一层是 emit 的
 // 订阅者（不 emit 就不会被叫到），而拖动时的即时反馈正是这个模块的主要看点。
-function onAvatarEnabled(e) { setSetting("avatarEnabled", e.target.checked); emit(); }
+function onAvatarEnabled(next) { setSetting("avatarEnabled", next === true); emit(); }
 function onAvatarSize(v, live) { commitLiveSetting("avatarSize", v, live); if (live) syncAvatarLayer(); }
 function onAvatarRadius(v, live) { commitLiveSetting("avatarRadius", v, live); if (live) syncAvatarLayer(); }
 /** 助手头像的出现间隔：只影响分组判定，没有样式变量 ⇒ 抬手那一次 emit 重算即可

@@ -13,7 +13,7 @@ export function runGlassWindowClearChecks() {
   const check = (ok, message) => assert.ok(ok, message);
   const schemaSrc = readFileSync(new URL("../../lib/settings-schema.js", import.meta.url), "utf8");
   check(/glassSettingsWindowClear:\s*false,/.test(schemaSrc), "#508：glassSettingsWindowClear 默认必须为 false");
-  check(/glassSettingsWindowClear:\s*\{\s*kind:\s*'boolFalse'\s*\}/.test(schemaSrc), "#508：kind 必须为 boolFalse");
+  check(/glassSettingsWindowClear:\s*\{\s*kind:\s*'bool'\s*\}/.test(schemaSrc), "#508：kind 必须为 bool，缺键值由 DEFAULTS=false 提供");
 
   const pickerCompSrc = readFileSync(new URL("../../src/client/picker-component.js", import.meta.url), "utf8");
   check(pickerCompSrc.includes("onGlassSettingsWindowClear")

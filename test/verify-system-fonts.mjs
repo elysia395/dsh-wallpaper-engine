@@ -1053,9 +1053,14 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
       && String((n.props || {}).className || '').includes('we-picker__ctl-label')
       && n.children && n.children[0] === '默认字体'));
   const quickRow = rowsOf(before).find((r) => rowLabelled(r, '字体自定义'));
-  const quickSwitch = quickRow ? allNodes(quickRow).find((n) => n.type === 'input') : null;
+  const quickSwitch = quickRow ? allNodes(quickRow).find((n) => n.type === 'button' && n.props && n.props.role === 'switch') : null;
   check('面板里找得到「字体自定义」总开关（侧栏外观页 · 字体节展开）', Boolean(quickSwitch));
-  if (quickSwitch) quickSwitch.props.onChange({ target: { checked: true } });
+  const setFontCustom = (next) => {
+    const row = rowsOf(renderSide()).find((r) => rowLabelled(r, '字体自定义'));
+    const sw = row ? allNodes(row).find((n) => n.type === 'button' && n.props && n.props.role === 'switch') : null;
+    if (sw && (sw.props['aria-checked'] === true) !== (next === true)) sw.props.onClick();
+  };
+  if (quickSwitch) quickSwitch.props.onClick();
   await new Promise((r) => { setTimeout(r, 80); }); // 开关 ⇒ ensureSystemFonts ⇒ 宿主回话
 
   const tree = renderSide();
@@ -1145,8 +1150,8 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
     // `KaiTi` / `STXingkai` 在 macOS 上都不存在 —— 不带尾时 `--dsw-font-family: KaiTi, serif`
     // 会把整个界面压到 serif，比"没生效"更糟）。
     termSel.props.onChange({ target: { value: 'KaiTi' } });
-    quickSwitch.props.onChange({ target: { checked: false } });
-    quickSwitch.props.onChange({ target: { checked: true } });   // 再开一次 ⇒ 跑一遍 applyEffects
+    setFontCustom(false);
+    setFontCustom(true);   // 再开一次 ⇒ 跑一遍 applyEffects
     const builtinHook = hookVar();
     /** 判据：这条字体栈带没带"退回 DSH 原链"的尾（正负对照共用它 —— 只看后缀会被 `sans-serif;` 骗到）。 */
     const hasSnapshotTail = (line) => line.includes('system-ui') && line.includes('PingFang SC');
@@ -1157,10 +1162,10 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
     check('内置族键那条在写进 dsh-ssh 钩子时同样被摊平（没有 var(）',
       builtinHook !== '' && !builtinHook.includes('var('), builtinHook);
     // 清掉终端字体（关掉总开关）⇒ 那条规则必须消失，让位给 dsh-ssh 自己的取值链。
-    quickSwitch.props.onChange({ target: { checked: false } });
+    setFontCustom(false);
     check('关掉字体自定义 ⇒ 那个变量随之撤掉（让位给 dsh-ssh 自己的取值链）',
       hookVar() === '', hookVar() || '（已撤掉）');
-    quickSwitch.props.onChange({ target: { checked: true } });
+    setFontCustom(true);
   }
 }
 

@@ -64,7 +64,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
     React.createElement("p", null, weT("总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。")),
     ...Object.keys(glassOpticsTargets).map(id =>
       switchRow(labels[id], sel.glassOpticsSurfaces?.[id] !== false,
-        event => onGlassOpticsSurface(id, event.target.checked), { key: "glass-optics-" + id })),
+        next => onGlassOpticsSurface(id, next === true), { key: "glass-optics-" + id })),
   );
 }
 
@@ -268,7 +268,7 @@ function renderAppearanceGlassSection(ctx) {
       ),
     ),
     thinkMode === "glass" ? React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-table-read" },
-      switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+      switchRow(weT("表格可读底"), sel.tableReadability === true, onTableReadability, {
         key: prefix + "-table-readability",
         hint: weT("关闭后壁纸可透过表格"),
       }),
@@ -301,15 +301,15 @@ function renderAppearanceGlassSection(ctx) {
       }),
     ),
     typeof onMarketStickyClip === "function" && React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-sticky" },
-      switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip !== false, onMarketStickyClip, {
+      switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip === true, onMarketStickyClip, {
         key: prefix + "-market-sticky-clip",
         hint: weT("滚动卡片不透出吸顶搜索条"),
       }),
-      typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("渐隐宽度"), 0, 60, 1,
+      typeof onMarketStickyFade === "function" && sel.marketStickyClip === true && SliderRow(weT("渐隐宽度"), 0, 60, 1,
         sel.marketStickyFade, onMarketStickyFade, "px", prefix + "-market-sticky-fade"),
     ),
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-floater" },
-      switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+      switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
         key: prefix + "-floater-solid-base",
         hint: weT("为第三方插件弹窗补不透明底"),
       }),
@@ -365,7 +365,7 @@ function renderAppearanceGlassSection(ctx) {
       const indep = !!(childIndependentOn && childIndependentOn("leftSidebar"));
       const rows = [
         switchRow(weT("左侧栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("leftSidebar", e.target.checked), {
+          (next) => onToggleChildIndependent("leftSidebar", next === true), {
           key: "left-sidebar-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现左侧栏自己的两项（玻璃透明度 / 雾化），**完全覆盖**「玻璃 UI」里的全局配置；关闭则回到继承全局。"),
@@ -387,7 +387,7 @@ function renderAppearanceGlassSection(ctx) {
       const indep = !!(childIndependentOn && childIndependentOn("titlebar"));
       const rows = [
         switchRow(weT("标题栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("titlebar", e.target.checked), {
+          (next) => onToggleChildIndependent("titlebar", next === true), {
           key: "titlebar-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现标题栏自己的两项（玻璃透明度 / 雾化），**完全覆盖**「玻璃 UI」里的全局配置；关闭则回到继承全局（与左侧栏同一数值 ⇒ 同一观感）。"),
@@ -403,11 +403,11 @@ function renderAppearanceGlassSection(ctx) {
       }
       detailZones.push({ id: "titlebar", short: weT("标题栏"), customized: indep, rows });
     }
-    if (sel.sidebarPresent && sel.sidebarGlass && !sel.sidebarFollowGlobal) {
+    if (sel.sidebarPresent && sel.sidebarGlass === true && sel.sidebarFollowGlobal !== true) {
       const indep = !!(childIndependentOn && childIndependentOn("sidebar"));
       const rows = [
         switchRow(weT("侧栏玻璃·独立配置"), indep,
-          (e) => onToggleChildIndependent("sidebar", e.target.checked), {
+          (next) => onToggleChildIndependent("sidebar", next === true), {
           key: "sb-independent",
           hint: weT("用这一项自己的釉层参数覆盖全局"),
           tooltip: weT("打开后**紧接在本行下方**出现这一项自己的独立配置，**完全覆盖**上面的全局配置；关闭则回到继承全局"),
@@ -440,7 +440,7 @@ function renderAppearanceGlassSection(ctx) {
       if (c.master && sel[c.master] !== true) continue;
       const indep = !!(childIndependentOn && childIndependentOn(c.id));
       const rows = [
-        switchRow(cn.indep, indep, (e) => onToggleChildIndependent(c.id, e.target.checked), {
+        switchRow(cn.indep, indep, (next) => onToggleChildIndependent(c.id, next === true), {
           key: "gi-" + c.id,
           hint: cn.hint,
           tooltip: weT("打开后**紧接在本行下方**出现这一项自己的独立配置，**完全覆盖**上面的全局配置；关闭则回到继承全局"),
@@ -480,7 +480,7 @@ function renderAppearanceGlassSection(ctx) {
   if (zonesOpen && sel.sidebarGlass === true) {
     contentOverrideRows.push(switchRow(weT("内容面玻璃·独立配置"),
       !!(childIndependentOn && childIndependentOn("sidebarContent")),
-      (e) => onToggleChildIndependent("sidebarContent", e.target.checked), {
+      (next) => onToggleChildIndependent("sidebarContent", next === true), {
         key: "content-independent",
         hint: weT("阅读文件页 / 编辑器 / 终端的底色"),
         tooltip: weT("打开后**紧接在本行下方**出现内容面自己的两项（透明度 / 底色），**完全覆盖**全局玻璃配置；关闭则回到继承全局"),
@@ -689,7 +689,7 @@ function renderAppearanceGlassSection(ctx) {
       return list;
     };
     const fireSwitch = (fn, checked) => {
-      if (typeof fn === "function") fn({ target: { checked: checked === true } });
+      if (typeof fn === "function") fn(checked === true);
     };
     // 置顶常用区 ①：左侧栏（关闭 / 跟随 / 自定义）
     const lsOn = sel.leftSidebarGlass === true;
@@ -1078,7 +1078,7 @@ function renderAppearanceGlassSection(ctx) {
     ),
   );
   const materialBody = open && (tabbed ? tabbedMaterialBody : React.createElement(React.Fragment, null,
-        !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (e) => onGlassDarkSeparate(e.target.checked), {
+        !sidebarSurface && switchRow(weT("深色单独设置"), sel.glassDarkSeparate === true, (next) => onGlassDarkSeparate(next === true), {
           key: "glass-dark-separate",
           tooltip: weT("关闭时一个颜色同时用于浅色与深色两套（内部仍存两套值）；开启后浅色/深色分别设置"),
         }),
@@ -1126,7 +1126,7 @@ function renderAppearanceGlassSection(ctx) {
                     thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
                   ),
                 ),
-                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability === true, onTableReadability, {
                   key: "table-readability",
                   hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
                 }) : null,
@@ -1154,14 +1154,14 @@ function renderAppearanceGlassSection(ctx) {
             switchRow(weT("左侧栏液态玻璃"), sel.leftSidebarGlass === true, onLeftSidebarGlass, {
               key: "left-sidebar-glass",
               hint: weT("左侧栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
-              tooltip: weT("宿主原生左侧栏（会话列表 / 工作区那一列）默认直接透出壁纸、不吃玻璃参数。打开后它变成与其余界面同款的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」；关闭即恢复原生观感。默认关。"),
+              tooltip: weT("宿主原生左侧栏（会话列表 / 工作区那一列）关闭时直接透出壁纸、不吃玻璃参数。打开后它变成与其余界面同款的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」；关闭即恢复原生观感。"),
             }),
             switchRow(weT("标题栏液态玻璃"), sel.titlebarGlass === true, onTitlebarGlass, {
               key: "titlebar-glass",
               hint: weT("标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
-              tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。默认关。"),
+              tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。"),
             }),
-            sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
+            sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass === true, onSidebarGlass, {
               key: "sidebar-glass-toggle",
               hint: weT("dsh-better-sidebar 侧栏毛玻璃适配"),
               tooltip: weT("dsh-better-sidebar 侧栏（文件 / 终端 / Git 等面板）的毛玻璃适配；关闭则恢复其原生外观"),
@@ -1171,7 +1171,7 @@ function renderAppearanceGlassSection(ctx) {
               hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
               tooltip: weT("打开：壁纸激活时侧栏的可读性下限、色染与釉光整块撤掉，壁纸原样透出（文字直接压在壁纸上）；左右栏装饰叶的模糊也一起关掉（全透明档下侧栏模糊不再跟随全局雾化旋钮）。关闭（默认）：保留可读性下限，最坏壁纸下正文仍 ≥4.5:1"),
             }),
-            sel.sidebarPresent && sel.sidebarGlass && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
+            sel.sidebarPresent && sel.sidebarGlass === true && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
               key: "sidebar-follow-global",
               hint: weT("模糊 / 透明度 / 底色都跟随全局玻璃"),
               tooltip: weT("打开：侧栏玻璃跟随「玻璃 / 玻璃透明度 / 玻璃颜色」（与原生左栏同一条配方，两侧栏一致）；关闭：用下面三个旋钮单独调侧栏"),
@@ -1224,7 +1224,7 @@ function renderAppearanceGlassSection(ctx) {
               React.createElement("div", { className: "we-pmx-subgroup-title" }, weT("内容面与独立微调")),
               ...contentOverrideRows,
               sidebarSurface && switchRow(weT("详细玻璃调节"), glassDetailOpen === true,
-                (e) => onToggleGlassDetail && onToggleGlassDetail(e.target.checked), {
+                (next) => onToggleGlassDetail && onToggleGlassDetail(next === true), {
                   key: "glass-detail-toggle",
                   hint: weT("各面独立配置、胶囊细调等进阶旋钮（默认收起）"),
                   tooltip: weT("展开后出现每个面自己的「独立配置」与细调行（胶囊雾化 / 胶囊颜色、侧栏族参数等）——调完立刻能看到实时效果；收起只留本节的简化配置"),
@@ -1283,7 +1283,7 @@ function renderAppearanceGlassSection(ctx) {
             tabbed
               ? renderCompactAdvRows("tab")
               : React.createElement(React.Fragment, null,
-                  switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+                  switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
                     key: "floater-solid-base",
                     hint: weT("给第三方插件的弹窗补实底"),
                     tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),

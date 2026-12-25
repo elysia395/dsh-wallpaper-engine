@@ -311,9 +311,7 @@ function writeUploadsFixture() {
   writeFileSync(join(projDir, 'project.json'), JSON.stringify({
     title: 'Custom Dir Scene', type: 'scene', file: 'scene.json', preview: 'preview.jpg',
     contentrating: 'Everyone',
-    // 作者配色：这条属性既是垫底图的底色兜底，也是「主题随壁纸」的优先级①。
-    // 目录形态的上传一旦在 inventory 里把它丢掉，优先级①对这些壁纸就不生效、只能退到
-    // 画面主色 —— 实测那会把作者标了 0 0 0 的暗色壁纸判成浅色（本夹具就是那条判据）。
+    // 作者配色：这条属性是垫底图的底色兜底，也是画布兜底色的作者配色来源。
     general: { properties: { schemecolor: { order: 0, text: 'ui_browse_properties_scheme_color', type: 'color', value: '0.114 0.220 0.329' } } },
   }));
   writeFileSync(join(projDir, 'preview.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
@@ -1936,7 +1934,7 @@ const clientChecks = [
   ['heartbeat watchdog exists', /function startLiveWatch/.test(liveSrc) && /LIVE_FIRST_FRAME_MS/.test(liveSrc)],
   // P4-15：这条接线从 panel-tabs.js 挪进了 client.js 的 `onToggleSceneLive`（渲染器只调处理器）。
   // 两端都钉：处理器真的清了失败记忆，且面板确实引用那个处理器。
-  ['failure memory persists', /function onToggleSceneLive\(e\)[\s\S]*?setSetting\("sceneLiveFailures", \{\}\)/.test(src)
+  ['failure memory persists', /function onToggleSceneLive\(next\)[\s\S]*?setSetting\("sceneLiveFailures", \{\}\)/.test(src)
     && /function liveFail/.test(liveSrc) && /onToggleSceneLive/.test(tabsSrc)],
   ['audio mux honours live', /!selLike\.sceneLiveActive/.test(src)],
   ['syncLayers key carries live state', /"live\\u0000" \+ \(selection\.sceneLiveSrc \|\| selection\.webLiveSrc\)/.test(liveSrc)],
@@ -2656,7 +2654,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
       && /liveSessionFailures\.clear\(\)/.test(code)
       // P4-15：调用点从 panel-tabs.js 挪进 client.js 的 `onToggleSceneLive`。**两端都要在**
       //（面板引用处理器 + 处理器真的清）：只钉一端就漏掉了"把另一端删掉"这种回归。
-      && /function onToggleSceneLive\(e\)[\s\S]*?clearLiveSessionFailures\(\);/.test(src)
+      && /function onToggleSceneLive\(next\)[\s\S]*?clearLiveSessionFailures\(\);/.test(src)
       && /onToggleSceneLive/.test(tabsSrc));
   // ⑪ 失败记忆的**管线身份**：旧管线的 timeout 断言不许跨管线复用 —— 它是面板那行
   //    「实时渲染失败（…）」的唯一来源，实测会让"宿主半没重载 + 客户端已更新"看起来毫无作用。
@@ -4251,19 +4249,19 @@ check('host 侧 /media-control 只收 POST + 动作走 mediaBackend.control（�
       && gateKeepsPlaying(src, prepSrc));
 }
 // 场景/网页实时渲染**默认开** —— 这是用户可见的默认值，三处一起钉：DEFAULTS 的值、
-// KINDS 的类型（boolTrue = 缺键读作开）、以及面板/活层的判据形态（`!== false`，
-// truthy 判断会在缺键时静默变成"关"）。缺键必须两侧都读作开。
+// KINDS 的普通 bool 类型（缺键值取 DEFAULTS）、以及面板/活层的判据形态（显式 `=== true`）。
+// 规范化层负责把缺键补成 DEFAULTS；消费端不再自行按"缺键 = 开"兜底。
 {
   const countOf = (s, needle) => s.split(needle).length - 1;
-  check('「场景实时渲染」默认开（DEFAULTS + KINDS boolTrue + 缺键两侧读作开）',
-    schemaMod.DEFAULTS.sceneLive === true && schemaMod.KINDS.sceneLive.kind === 'boolTrue'
+  check('「场景实时渲染」默认开（DEFAULTS=true + KINDS bool + 缺键两侧读作开）',
+    schemaMod.DEFAULTS.sceneLive === true && schemaMod.KINDS.sceneLive.kind === 'bool'
       && schemaMod.sanitizeFromSchema({}, 'client').sceneLive === true
       && sanitizeHost({}).sceneLive === true,
     'DEFAULTS.sceneLive=' + String(schemaMod.DEFAULTS.sceneLive));
-  check('面板/活层判据是 `!== false` 形态（面板 ≥4 处 + live 层 ≥1 处）',
-    countOf(tabsSrc, 'sel.sceneLive !== false') >= 4
-      && countOf(liveSrc, 'selLike.sceneLive !== false') >= 1,
-    'panel=' + countOf(tabsSrc, 'sel.sceneLive !== false') + ' live=' + countOf(liveSrc, 'selLike.sceneLive !== false'));
+  check('面板/活层判据是显式 `=== true` 形态（面板 ≥4 处 + live 层 ≥1 处）',
+    countOf(tabsSrc, 'sel.sceneLive === true') >= 4
+      && countOf(liveSrc, 'selLike.sceneLive === true') >= 1,
+    'panel=' + countOf(tabsSrc, 'sel.sceneLive === true') + ' live=' + countOf(liveSrc, 'selLike.sceneLive === true'));
   // 负对照：默认翻成关，同一条判据必须变假 —— 证明上面两条不是恒真。
   const savedSceneLiveDefault = schemaMod.DEFAULTS.sceneLive;
   schemaMod.DEFAULTS.sceneLive = false;
@@ -5091,7 +5089,6 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     rotationEnabled: false, qpSearch: '', qpType: 'all', url2: '',
     inventory: { wallpapers: [], error: null, installDir: '/we', uploadDir: '/up', weAssetsDir: null, sceneMediaBase: '', total: 0, portableCount: 0, playlists: [] },
     accent: '#4f8cff', glassColor: '#ffffff', glassAlpha: 0, blur: 0, border: 0,
-    themeFollow: false, themeFollowLine: '',
   });
   // 下钻动作的记账（判据：点开真的走了处理器的打开路径，不是就地偷改状态）。
   const OPEN_CALLS = [];
@@ -5841,8 +5838,8 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   check('#429 pointer：取像落地前比对 epoch；POST 途中被清除则补删一次',
     /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return "aborted";/.test(pointerSrc)
       && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => "aborted", \(\) => "aborted"\)/.test(pointerSrc));
-  check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
-    /\.then\(\(res\) => \{[\s\S]{0,1600}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+  check('#429 pointer：抓帧成功后不再调用已删除的主题随壁纸写入腿',
+    !/themeFollowOnFrameImage\(dataUrl\)/.test(pointerSrc));
   check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
     !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');

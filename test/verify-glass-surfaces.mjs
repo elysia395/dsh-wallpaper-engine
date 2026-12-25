@@ -907,7 +907,7 @@ console.log('\n⑤ 保真度同源不变量（tint 的钳制与 floor 的覆盖�
 // "没被守的会漂"是本仓的既有实测结论，所以把这条约定落成判据。
 //
 // ⚠️ 口径**不是**"两侧都等于 `sanitizeFromSchema({}, side)` 的键集" —— 实测否掉了那个前提：
-//    · `glassFidelity` / `chatGlassFidelity` / `themeFollow` **只在 host 侧**出现（client 侧没有）；
+//    · `glassFidelity` / `chatGlassFidelity` **只在 host 侧**出现（client 侧没有）；
 //    · `rotationInterval` / `sceneFrameUrl` 只在"非对象输入"那三个用例的 client 侧出现
 //      （`DEFAULTS_ONLY` 的回落路径）。
 //    所以本判据改为：**以夹具自身每个用例的键集为快照**，断言"逐用例完全一致"。
@@ -1618,6 +1618,9 @@ const BASE = {
   glassMode: {},
   wallpaperBlur: 0, backgroundBrightness: 100, backgroundContrast: 100, backgroundSaturate: 100,
   objectFit: 'cover', flip: false,
+  // 消费端不再按"缺键 = 默认开"猜值；这些是规范化 selection 必须显式带的布尔项。
+  tableReadability: true, chatBottomClip: true, floaterSolidBase: true,
+  marketStickyClip: true, glassBetaStatusDock: true,
 };
 // 一个"两态"开关：true = 每个面都 `'custom'`（读自己的值），false = 每个面都 `'inherit'`。
 const mode = (on) => ({
@@ -1723,7 +1726,7 @@ console.log('\n方案 A：内圆底板降霜门（执行型）');
     !offSettingsBox.attrs.has('data-we-shell-blur-yield'));
   const defaultBox = makeSandbox(effectsBody);
   defaultBox.call({ ...BASE, ...live, liveShellBlurYield: undefined });
-  check('方案 A 未带新键 / 缺省时按新默认关（boolFalse）= 在播也保留磨砂',
+  check('方案 A 未带新键 / 缺省时按 DEFAULTS=false = 在播也保留磨砂',
     !defaultBox.attrs.has('data-we-shell-blur-yield'));
   // 交叉：显式关掉内圆降霜、只开右栏降霜时，两块门互不影响（两键独立）。
   const crossBox = makeSandbox(effectsBody);

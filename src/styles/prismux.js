@@ -1453,8 +1453,8 @@ const CSS_PRISMUX = `
     border-color: rgba(255, 255, 255, 0.22);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.36);
   }
-  .we-qp .we-picker__switch input:checked + .we-picker__switch-track,
-  .we-picker .we-picker__switch input:checked + .we-picker__switch-track {
+  .we-qp .we-picker__switch[aria-checked='true'] .we-picker__switch-track,
+  .we-picker .we-picker__switch[aria-checked='true'] .we-picker__switch-track {
     background-color: color-mix(in srgb, var(--we-accent, #4f8cff) 78%, #0b0f17 22%);
     background-image: linear-gradient(180deg, rgba(11, 15, 23, 0.12) 0%, rgba(255, 255, 255, 0.08) 100%);
     border-color: color-mix(in srgb, var(--we-accent, #4f8cff) 55%, rgba(255, 255, 255, 0.34));
@@ -3826,8 +3826,8 @@ const CSS_PRISMUX = `
     width: 14px;
     height: 14px;
   }
-  .we-qp .we-picker__switch input:checked + .we-picker__switch-track .we-picker__switch-thumb,
-  .we-picker .we-picker__switch input:checked + .we-picker__switch-track .we-picker__switch-thumb {
+  .we-qp .we-picker__switch[aria-checked='true'] .we-picker__switch-track .we-picker__switch-thumb,
+  .we-picker .we-picker__switch[aria-checked='true'] .we-picker__switch-track .we-picker__switch-thumb {
     transform: translateX(16px);
   }
   .we-qp .we-picker__ctl,

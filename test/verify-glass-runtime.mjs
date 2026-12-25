@@ -66,7 +66,7 @@ assert.equal(weResolveSurface('left-sidebar', {}, { ...safe, software: true }).m
   assert.equal(yields(video), true, '开关开启且视频真实在播时应让内圆底板霜');
   assert.equal(yields({ ...video, liveShellBlurYield: false }), false, '显式关闭时在播视频也必须保留内圆磨砂');
   assert.equal(yields({ playing: true, url, type: 'video', videoPlaying: true }), false,
-    '缺省（#625 新默认）按 boolFalse 语义 = 默认关：视频真实在播也保留内圆磨砂');
+    '缺省时只有显式开启才让路（DEFAULTS=false）：视频真实在播也保留内圆磨砂');
   assert.equal(yields({ ...video, videoPlaying: false }), false, '视频真实暂停 / 自动播放被拒时不得误摘');
   assert.equal(yields({ ...video, playing: false }), false, '用户暂停意图必须让霜回来');
   assert.equal(yields({ ...on, playing: true, url, type: 'scene', sceneLiveActive: true, videoPlaying: false }), true, '场景实时渲染出帧后应让路');
@@ -99,9 +99,9 @@ assert.ok(glassLayerSrc.includes('removeAttribute("data-we-right-blur-yield")'),
 const schemaSrc = readFileSync(resolve(root, 'lib/settings-schema.js'), 'utf8');
 const toggleSrc = readFileSync(resolve(root, 'src/client/handlers/settings-toggle-handlers.js'), 'utf8');
 assert.match(schemaSrc, /\bliveGlassBlurYield: false,/, '#532 S2-1：新开关必须默认关，保留原磨砂观感');
-assert.match(schemaSrc, /\bliveGlassBlurYield: \{ kind: 'boolFalse' \},/, '#532 S2-1：新开关必须走 boolFalse 消毒档');
-assert.match(toggleSrc, /function onLiveGlassBlurYield\(e\) \{ setSetting\("liveGlassBlurYield", e\.target\.checked === true\); emit\(\); \}/,
-  '#532 S2-1：播放与节能的开关必须把勾选写进 liveGlassBlurYield 并触发 emit');
+assert.match(schemaSrc, /\bliveGlassBlurYield: \{ kind: 'bool' \},/, '#532 S2-1：新开关走 bool，缺键值由 DEFAULTS=false 提供');
+assert.match(toggleSrc, /function onLiveGlassBlurYield\(next\) \{ setSetting\("liveGlassBlurYield", next === true\); emit\(\); \}/,
+  '#532 S2-1：播放与节能的开关必须直接接收 boolean，写进 liveGlassBlurYield 并触发 emit');
 
 // 方案 A：内圆壳底板降霜 —— CSS 规则 + 负对照 + 运行时接线 + 开关与 UI 接线。
 // 规则必须挂在 `data-we-shell-blur-yield="on"` 门控上、只摘全视口底板 `[data-we-shell-backdrop="1"]`
@@ -119,13 +119,13 @@ assert.match(shellBaseRule, /backdrop-filter:\s*blur\(/, '内圆底板原磨砂�
 assert.ok(glassLayerSrc.includes('weShellBlurYields(selection)'), '运行时必须按真实播放态计算内圆底板降霜门');
 assert.ok(glassLayerSrc.includes('setAttribute("data-we-shell-blur-yield", "on")'), '运行时必须写出内圆底板降霜门');
 assert.ok(glassLayerSrc.includes('removeAttribute("data-we-shell-blur-yield")'), '运行时必须在暂停 / 卸载时摘掉内圆底板降霜门');
-assert.match(schemaSrc, /\bliveShellBlurYield: false,/, '#625：内圆底板降霜开关新用户默认关（设置窗雾化不再被默认摘掉）');
-assert.match(schemaSrc, /\bliveShellBlurYield: \{ kind: 'boolFalse' \},/, '默认关 ⇒ 必须走 boolFalse 消毒档（缺省 undefined → false）');
-assert.match(toggleSrc, /function onLiveShellBlurYield\(e\) \{ setSetting\("liveShellBlurYield", e\.target\.checked === true\); emit\(\); \}/,
-  '方案 A：播放与节能的开关必须把勾选写进 liveShellBlurYield 并触发 emit');
+assert.match(schemaSrc, /\bliveShellBlurYield: false,/, '#625：内圆底板降霜开关的 DEFAULTS / 作者预设都为关（设置窗雾化不再被默认摘掉）');
+assert.match(schemaSrc, /\bliveShellBlurYield: \{ kind: 'bool' \},/, '默认关由 DEFAULTS=false + bool 提供（缺省 undefined → false）');
+assert.match(toggleSrc, /function onLiveShellBlurYield\(next\) \{ setSetting\("liveShellBlurYield", next === true\); emit\(\); \}/,
+  '方案 A：播放与节能的开关必须直接接收 boolean，写进 liveShellBlurYield 并触发 emit');
 const panelSrc = readFileSync(resolve(root, 'src/panel-tabs.js'), 'utf8');
 assert.ok(panelSrc.includes('onLiveShellBlurYield') && panelSrc.includes('sel.liveShellBlurYield === true'),
-  '方案 A：播放与节能页必须渲染内圆底板降霜开关（boolFalse 读法：sel.liveShellBlurYield === true）');
+  '方案 A：播放与节能页必须渲染内圆底板降霜开关（显式 true 读法：sel.liveShellBlurYield === true）');
 assert.match(panelSrc,
   /typeof onLiveShellBlurYield === "function"\s*&& sel\.themeMode === "glass"\s*&& switchRow\(/,
   '方案 A：降霜开关对全部玻璃模式展示（外圆打开设置窗也受性能模式影响，必须能关闭它）');

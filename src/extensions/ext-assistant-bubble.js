@@ -21,7 +21,7 @@ function renderAssistantBubbleIsland(ctx) {
   /** 数字 / 颜色档：统一走一个具名处理器，live 时直接同步一次层（不重画整树）。 */
   const setValue = (field) => (value, live) => onAssistantBubbleSetting(field, value, live);
   /** 布尔档：边框 / 阴影 / 自定义颜色。 */
-  const setSwitch = (field) => (event) => onAssistantBubbleSwitch(field, event && event.target && event.target.checked);
+  const setSwitch = (field) => (next) => onAssistantBubbleSwitch(field, next === true);
   const sliderRow = typeof SliderRow === "function" ? SliderRow : null;
   return React.createElement(React.Fragment, null,
     switchRow(weT("开启助手回复气泡"), on, onAssistantBubbleEnabled, {
@@ -51,10 +51,10 @@ function renderAssistantBubbleIsland(ctx) {
       { tooltip: weT("气泡内文字与左右边的距离；默认 18px。") }),
     on && sliderRow(weT("气泡最大宽度"), 0, 1200, 10, sel.assistantBubbleMaxWidth, setValue("assistantBubbleMaxWidth"), "px", "assistant-bubble-max-width",
       { tooltip: weT("0 = 跟随内容列（默认，约 680px − 32px）；大于 0 时固定为这个宽度，窄于内容列时仍取 min(100%, 该值)。") }),
-    on && switchRow(weT("气泡边框"), sel.assistantBubbleBorder !== false, setSwitch("assistantBubbleBorder"), {
+    on && switchRow(weT("气泡边框"), sel.assistantBubbleBorder === true, setSwitch("assistantBubbleBorder"), {
       key: "assistant-bubble-border",
     }),
-    on && switchRow(weT("气泡阴影"), sel.assistantBubbleShadow !== false, setSwitch("assistantBubbleShadow"), {
+    on && switchRow(weT("气泡阴影"), sel.assistantBubbleShadow === true, setSwitch("assistantBubbleShadow"), {
       key: "assistant-bubble-shadow",
     }),
   );

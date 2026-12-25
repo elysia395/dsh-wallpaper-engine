@@ -164,8 +164,8 @@ function onGlassZonesFollowAll(ids) {
 // 场景 / 网页实时渲染的总开关就是**显式重试入口**：除写设置外还要清空全部失败记忆
 //（含**会话内**的传输类软失败 —— 它不在设置里），并重建层与音频互斥态。
 // 五件事必须一起发生，所以它是一个处理器，而不是渲染器里的五行。
-function onToggleSceneLive(e) {
-  setSetting("sceneLive", e.target.checked);
+function onToggleSceneLive(next) {
+  setSetting("sceneLive", next === true);
   setSetting("sceneLiveFailures", {});
   prepareLiveTimeouts.clear(); // 准备期 live 超时冷却一并清零
   clearLiveSessionFailures();  // 会话内的传输类软失败同样要清
@@ -175,7 +175,7 @@ function onToggleSceneLive(e) {
 }
 function onLiveBootDelay(secs) { setSetting("liveBootDelay", secs); emit(); }
 function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit(); }
-// 播放模式（#578）：background = 不挂指针注入、不拉系统音频（默认）；interactive = 旧行为。
+// 播放模式（#578）：background = 不挂指针注入、不拉系统音频（DEFAULTS 基线；该键在 PRESET_EXCLUDED_KEYS，新装也取此值）；interactive = 旧行为。
 // 切到 background 时要真正停掉宿主音频采集：syncLayers 卸载指针监听，restartMediaSyncForLiveFrame
 // 重建媒体链路；设置落盘后主动通知宿主 /media-status，让 ensureMedia 当场调 setAudio(false) 停采集。
 // flushPersist 失败（resolve false）时不能把「已落盘」当成功：宿主仍读旧配置，采集会继续。
@@ -207,12 +207,10 @@ function onPlaybackMode(v) {
   emit();
 }
 // 自动画质开关：值进渲染页 URL（autoq=0）⇒ 必须重建层（syncLayers）。
-// ⚠️ switchRow 走 React 委托，onChange 收到的是**合成事件**——这里若写 `v === true`
-// （v 是事件对象）恒为 false ⇒ 开关只能写 false（"能关不能开"）。与 onTitlebarGlass /
-// onPauseOnHidden 等同款，取 e.target.checked。
-function onSceneAutoQuality(e) { setSetting("sceneAutoQuality", e.target.checked === true); syncLayers(); emit(); }
+// switchRow 的 onChange 直接收下一态 boolean（DSH 上游 Switch 语义）。
+function onSceneAutoQuality(next) { setSetting("sceneAutoQuality", next === true); syncLayers(); emit(); }
 // 软件渲染兜底：关掉即恢复「软渲染也照跑实时」，下次 sync 会把暂停态解除。
-function onSceneSoftRenderPause(e) { setSetting("sceneSoftRenderPause", e.target.checked === true); syncLayers(); emit(); }
+function onSceneSoftRenderPause(next) { setSetting("sceneSoftRenderPause", next === true); syncLayers(); emit(); }
 // 场景画质档（auto / native）决定 iframe URL 里的 resources / renderDpr ⇒ 必须重建层。
 function onSceneRenderQuality(v) { setSetting("sceneRenderQuality", v === "native" ? "native" : "auto"); syncLayers(); emit(); }
 // 原始画质档的 DPR 上限（0.75 / 1 / 1.5），同样决定 iframe URL ⇒ 重建层。
@@ -228,9 +226,9 @@ function onSceneAntiAliasing(v) {
   setSetting("sceneAntiAliasing", SCENE_ANTIALIASING_VALUES.includes(v) ? v : "off");
   syncLayers(); emit();
 }
-// SceneScript 信任档：按壁纸 id 存覆盖，缺键 = trusted（兼容优先默认）。
+// SceneScript 信任档：按壁纸 id 存覆盖；某壁纸没有覆盖 / 覆盖值未知时，运行时按 trusted 处理（兼容优先，见 liveScriptTrustOf）。
 // 值进渲染页 URL 的 scriptTrust，createScene 只在建场时读取 ⇒ 必须重建层（不能热更）。
-// 选回 trusted 时删键（回到默认）；off / isolated 才落映射。未知值忽略。
+// 选回 trusted 时删该壁纸的覆盖键（回到上述运行时回落）；off / isolated 才落映射。未知值忽略。
 function onSceneScriptTrust(v) {
   const wid = String(selection.id || "");
   if (!wid) return;
@@ -274,14 +272,14 @@ async function onUploadMaxBytes(bytes) {
   }
   if (persisted && typeof persisted.then === "function") { try { await persisted; } catch { /* ignore */ } }
   // 会重算选择：当前视频若超过新上限会被拦下并留下 blockedNote；同时 applyEffects/emit
-  // 让转码策略生效：禁用时取消在途 ffmpeg；切回默认时按保留的 fpsCap 重试（此时新档位已落盘）。
+  // 让转码策略生效：禁用时取消在途 ffmpeg；切回 512MB 档时按保留的 fpsCap 重试（此时新档位已落盘）。
   if (typeof revalidateSelection === "function") revalidateSelection();
   else emit();
 }
-function onFlip(e) { setSetting("flip", e.target.checked); emit(); }
+function onFlip(next) { setSetting("flip", next === true); emit(); }
 function onAdapterTarget(e) { setSetting("adapterTarget", e.target.value); emit(); }
-function onPauseOnHidden(e) { setSetting("pauseOnHidden", e.target.checked); emit(); }
-function onPauseOnBlur(e) { setSetting("pauseOnBlur", e.target.checked); emit(); }
+function onPauseOnHidden(next) { setSetting("pauseOnHidden", next === true); emit(); }
+function onPauseOnBlur(next) { setSetting("pauseOnBlur", next === true); emit(); }
 // 电池供电策略三态（#517）：off 不处理 / pause 电池时暂停 / saver 电池时省电限帧。
 // 控件是 <select>（React 合成 onChange 取 e.target.value）；值域与 schema 的 batteryPolicy 一致，未知值回落 off。
 function onPauseOnBattery(e) {
@@ -292,16 +290,16 @@ function onPauseOnBattery(e) {
 }
 // 自动暂停总开关与各触发源开关：写入即 emit → syncLayers / applyEffects
 // 重算有效播放态（视频 / live 渲染页 / 外置场景 BGM 都跟随同一判据）。
-function onAutoPauseEnabled(e) { setSetting("autoPauseEnabled", e.target.checked === true); emit(); }
-function onPauseOnIdle(e) { setSetting("pauseOnIdle", e.target.checked === true); emit(); }
-function onPauseOnSettings(e) { setSetting("pauseOnSettings", e.target.checked === true); emit(); }
-function onPauseOnCovered(e) { setSetting("pauseOnCovered", e.target.checked === true); emit(); }
-function onPageOcclusionEnabled(e) { setSetting("pageOcclusionEnabled", e.target.checked === true); emit(); }
-function onStartPaused(e) { setSetting("startPaused", e.target.checked); emit(); }
-// 实时壁纸播放时停用右栏模糊（#532 S2-1）：默认关，勾选才写 true；emit 后玻璃层重算门控。
-function onLiveGlassBlurYield(e) { setSetting("liveGlassBlurYield", e.target.checked === true); emit(); }
-// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：默认开，显式取消勾选才写 false；emit 后玻璃层重算门控。
-function onLiveShellBlurYield(e) { setSetting("liveShellBlurYield", e.target.checked === true); emit(); }
+function onAutoPauseEnabled(next) { setSetting("autoPauseEnabled", next === true); emit(); }
+function onPauseOnIdle(next) { setSetting("pauseOnIdle", next === true); emit(); }
+function onPauseOnSettings(next) { setSetting("pauseOnSettings", next === true); emit(); }
+function onPauseOnCovered(next) { setSetting("pauseOnCovered", next === true); emit(); }
+function onPageOcclusionEnabled(next) { setSetting("pageOcclusionEnabled", next === true); emit(); }
+function onStartPaused(next) { setSetting("startPaused", next === true); emit(); }
+// 实时壁纸播放时停用右栏模糊（#532 S2-1）：DEFAULTS 与 factory-author 新装均为关，勾选才写 true；emit 后玻璃层重算门控。
+function onLiveGlassBlurYield(next) { setSetting("liveGlassBlurYield", next === true); emit(); }
+// 打开设置窗或内圆实时播放时停用玻璃模糊（方案 A）：DEFAULTS 与 factory-author 新装均为关，显式勾选才写 true；emit 后玻璃层重算门控。
+function onLiveShellBlurYield(next) { setSetting("liveShellBlurYield", next === true); emit(); }
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
 // ── Prismux 对标：四态主题模式（浅色/深色/外圆/内圆） / 六大主题基底 / 内圆玻璃 / 思考态动图处理器 ──
@@ -323,11 +321,11 @@ function onThemeMode(mode) {
   }
   // 从浅色切到外圆/内圆玻璃时：若玻璃明暗还是旧迁移遗留的 'auto'（跟随宿主偏好），
   // 浅色写入宿主的 preference='light' 会把玻璃一起拉成白底（wallpaper-glass-light）；
-  // 收口回用户已有玻璃默认档 'dark'（仅当用户未显式选中浅色玻璃 'light'），恢复原有玻璃设置。
+  // 收口回深色档 'dark'（DEFAULTS 基线与 factory-author 新装均如此；仅当用户未显式选中浅色玻璃 'light'），恢复原有玻璃设置。
   if (!wasGlass && next === "glass" && selection.glassScheme === "auto" && livePrevMode === "light") {
     setSetting("glassScheme", "dark");
   }
-  // 进入玻璃态：首次默认开文字阴影，之后恢复上次玻璃态里的选择（用户可以随时关，不再强制）。
+  // 进入玻璃态：当前档没有文字阴影记忆时按运行时默认（深色开、浅色关），有记忆则恢复该档上次选择（用户可以随时关，不再强制）。
   if (!wasGlass && next === "glass" && typeof glassThemeEnterTextShadow === "function") {
     glassThemeEnterTextShadow();
   }
@@ -347,12 +345,12 @@ function onGlassThemeBase(baseId) {
   emit();
 }
 /**
- * 玻璃主题的明暗档（隐藏高级项，默认 dark）。
+ * 玻璃主题的明暗档（隐藏高级项；DEFAULTS 与 factory-author 新装均为 dark）。
  * 两档在宿主里是两个 theme id（wallpaper-glass / wallpaper-glass-light），切档 = 换 setTheme 的目标 id；
- * 同时把文字阴影记到旧档、按新档的默认/记忆恢复一次（浅色玻璃是深字，黑阴影会糊）。
+ * 同时把文字阴影记到旧档、按新档的运行时默认或记忆恢复一次（首次进入深色开、浅色关；浅色玻璃是深字，黑阴影会糊）。
  */
 function onGlassScheme(next) {
-  // 'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 schema 默认同口径。
+  // 'auto'（跟随宿主浅/深偏好）与 'light' 都算合法档，其余一律 dark —— 与 DEFAULTS.glassScheme 同口径。
   const scheme = (next === "light" || next === "auto") ? next : "dark";
   if (selection && selection.glassScheme === scheme) return;
   // 文字阴影记忆的搬家**不在这里做**：glassThemeApply 会按「上一次落的档 → 目标档」搬一次。
@@ -366,13 +364,13 @@ function onGlassScheme(next) {
   applyEffects();
   emit();
 }
-function onGlassInnerCornersBeta(e) {
-  setSetting("glassInnerCornersBeta", e.target.checked === true);
+function onGlassInnerCornersBeta(next) {
+  setSetting("glassInnerCornersBeta", next === true);
   applyEffects();
   emit();
 }
-function onGlassBetaStatusDock(e) {
-  setSetting("glassBetaStatusDock", e.target.checked === true);
+function onGlassBetaStatusDock(next) {
+  setSetting("glassBetaStatusDock", next === true);
   applyEffects();
   emit();
 }

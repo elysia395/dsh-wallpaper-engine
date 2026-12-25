@@ -5,8 +5,8 @@
  * src/extensions/assistant-bubble-layer.js。拖动期走 live 档：写值 + 直接同步一次，
  * 不重画整棵面板（与 avatarSize 同一条口径）。
  */
-function onAssistantBubbleEnabled(e) {
-  setSetting("assistantBubbleEnabled", e.target.checked === true);
+function onAssistantBubbleEnabled(next) {
+  setSetting("assistantBubbleEnabled", next === true);
   emit();
 }
 

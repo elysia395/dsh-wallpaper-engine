@@ -222,9 +222,9 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/theme-follow.js',
-    why: '主题随壁纸：作者配色 → 画面主色 → 不动，按相对亮度自动切全局深/浅',
+    why: '主题取色辅助（自动切主题已下线）：作者配色 / 面板覆盖值 / 画面最大占比色仍服务画布底色兜底',
     markers: ['const THEME_FOLLOW_LIGHT_ABOVE = ', 'function themeFollowParseColor(',
-      'function themeFollowModeColorOf(', 'function themeFollowAttach('],
+      'function themeFollowModeColorOf(', 'function themeFollowSchemeColorOf('],
   },
   {
     // #405 归属调整：市场吸顶条裁切从玻璃包搬到主包「细节」项。
@@ -687,7 +687,7 @@ const INLINE_MODULES = [
     file: 'src/client/handlers/settings-toggle-handlers.js',
     why: 'src/client.js 正文的设置开关处理器（玻璃子项「独立配置」/ 场景实时开关与档位 / 播放倍速与限帧 / 镜像 / 适配目标 / 三种暂停与启动暂停 / live 诊断）—— 构建期内联在正文之前，同处一个扁平作用域',
     markers: ['function onToggleChildIndependent(id, on) {', 'function onSceneLiveFps(f) {',
-      'function onPlaybackRate(rate) {', 'function onStartPaused(e) {'],
+      'function onPlaybackRate(rate) {', 'function onStartPaused(next) {'],
   },
   {
     file: 'src/client/handlers/star-count.js',

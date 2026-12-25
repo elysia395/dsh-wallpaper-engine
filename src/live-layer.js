@@ -22,8 +22,6 @@
  *                     refreshStaticFrameNodes · prepareSceneLiveStage ·
  *                     prepareSceneStaticStage · prepareLiveTimeouts · clearPrepareLiveTimeout ·
  *                     disposePreparedMedia · disposeMediaEl · buildMedia
- *   主题随壁纸        themeFollowOnFrameCanvas · themeFollowOnFrameImage（src/theme-follow.js）：抓到的
- *                     真实画面比作者预览图更能代表这张壁纸，用它重判一次全局深/浅（排名更高）
  *   播放与音频        applyVideoPlayback · isEffectivelyPlaying · weAudioVolume · startMediaSync ·
  *                     stopMediaSync · mediaTimer · weStartDraw · weStopDraw · weDrawCtx ·
  *                     applyEffects/clearEffects（prelude）· reportClientDiag · emit ·
@@ -73,7 +71,7 @@
  */
 
 function liveRenderEnabled(selLike) {
-  return Boolean(selLike && selLike.sceneLive !== false
+  return Boolean(selLike && selLike.sceneLive === true
     // 失败记忆的值是失败原因（'timeout' / 'stall'）；兼容旧的 true。
     && !(selLike.sceneLiveFailures && selLike.sceneLiveFailures[String(selLike.id)])
     // 会话内的软失败（传输未完成）同样让位给回退链，但它**不落盘**、且在
@@ -361,7 +359,7 @@ function applyLiveControls(frame) {
 
 function layerWantKey(layerLive) {
   return selection.type + "\u0000" + selection.url + "\u0000"
-    + (IS_EDGE && selection.edgeCompat !== false ? "canvas" : "video")
+    + (IS_EDGE && selection.edgeCompat === true ? "canvas" : "video")
     // Scene wallpapers: the media kind depends on sceneVideo (MP4 <video> vs
     // static-frame <img>), and the 404 fallback nulls sceneVideo — the key
     // must reflect it so the fallback rebuilds the layer.

@@ -318,7 +318,7 @@ const NO_WINDOW = { ok: 1, backend: 'none', own: null, rects: null, gen: 8, epoc
 function panelSandbox(options = {}) {
   const sb = makeSandbox({ innerWidth: 1000, occlusionResponse: NO_WINDOW, ...options });
   // 页面内面板遮挡现在是独立、默认关闭的性能增强；这些用例专门覆盖开启后的行为。
-  sb.selection = { pageOcclusionEnabled: true };
+  sb.selection = { pageOcclusionEnabled: true, pauseOnCovered: true, autoPauseEnabled: true };
   const frame = fakeFrame('http://localhost/scene-live');
   const panels = [];
   const watchers = new Set();

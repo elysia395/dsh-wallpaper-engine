@@ -997,9 +997,8 @@ setTimeout(async () => {
     };
     const countMatches = (root, re) => (JSON.stringify(root).match(re) || []).length;
     // Find the .we-picker__ctl row whose subtree mentions `text`, then the
-    // first input with onChange inside it — the pill-switch input is nested
-    // inside label.we-picker__switch within that SAME row.
-    const findCtlInput = (root, text) => {
+    // controlled role=switch button inside that SAME row.
+    const findCtlSwitch = (root, text) => {
       let row = null;
       (function walk(node) {
         if (row || !node || typeof node !== 'object') return;
@@ -1012,10 +1011,16 @@ setTimeout(async () => {
       (function find(node) {
         if (hit || !node || typeof node !== 'object') return;
         if (Array.isArray(node)) { node.forEach(find); return; }
-        if (node.type === 'input' && node.props && typeof node.props.onChange === 'function') { hit = node; return; }
+        if (node.type === 'button' && node.props && node.props.role === 'switch') { hit = node; return; }
         if (Array.isArray(node.children)) node.children.forEach(find);
       })(row);
       return hit;
+    };
+    const switchTo = (node, next) => {
+      if (!node) return;
+      if ((node.props['aria-checked'] === true) !== (next === true) && typeof node.props.onClick === 'function') {
+        node.props.onClick();
+      }
     };
     const findSliderRow = (root, label) => {
       let hit = null;
@@ -1373,8 +1378,8 @@ setTimeout(async () => {
           '聊天吉祥物不得继续由系统页渲染（整块迁到扩展页）');
         assert.ok(!extText.includes('自定义壁纸存储位置') && !extText.includes('官方资源路径'),
           '两项目录路径只能出现在系统页，不得漏进扩展页');
-        const sidebarUiSwitch = findCtlInput(sysTree, '启用侧边栏 UI');
-        assert.ok(sidebarUiSwitch && sidebarUiSwitch.props.checked === true,
+        const sidebarUiSwitch = findCtlSwitch(sysTree, '启用侧边栏 UI');
+        assert.ok(sidebarUiSwitch && sidebarUiSwitch.props['aria-checked'] === true,
           '系统 → 界面与兼容必须显示「启用侧边栏 UI」开关，新用户默认开启');
         setTab('extensions');
       }
@@ -1403,11 +1408,19 @@ setTimeout(async () => {
       //    装饰本体（往宿主的消息行里补头像节点）在无头环境看不见 ⇒ 岛这一侧的判据盯
       //    "控件按开关长/收 + 两个滑块的量程是 schema 那一对 + 昵称真的接上了处理器"，
       //    屏上那半边由 verify-scene-live 的源码/样式段判据钉住。
-      const avOn = findCtlInput(extTree, '启用自定义会话头像');
-      assert.ok(avOn, '一号模块必须画出总开关（findCtlInput 能取到它的 onChange）');
-      assert.equal(avOn && avOn.props.checked, false, '一号模块（头像）的总开关默认必须是关的');
+      const avOn = findCtlSwitch(extTree, '启用自定义会话头像');
+      assert.ok(avOn, '一号模块必须画出总开关（findCtlSwitch 能取到它的 onChange）');
+      assert.equal(avOn && avOn.props['aria-checked'], false, '一号模块（头像）的总开关默认必须是关的');
+      assert.equal(avOn.type, 'button', 'UI 开关必须是 button');
+      assert.equal(avOn.props.type, 'button', 'UI 开关不得触发表单提交');
+      assert.equal(avOn.props.role, 'switch', 'UI 开关必须暴露 role=switch');
+      assert.equal(typeof avOn.props['aria-checked'], 'boolean', 'aria-checked 必须由受控布尔状态提供');
+      assert.equal(avOn.props['aria-label'], '启用自定义会话头像', 'UI 开关必须有可访问名称');
+      assert.equal(typeof avOn.props.onClick, 'function', 'UI 开关通过受控按钮的 onClick 提交下一态');
+      assert.equal(avOn.props.onChange, undefined, '不得把 checkbox 的合成 change 事件当 UI 开关 API');
+      assert.ok(!JSON.stringify(avOn).includes('"type":"input"'), 'UI 开关内部不再藏原生 checkbox');
       if (avOn) {
-        avOn.props.onChange({ target: { checked: true } });
+        switchTo(avOn, true);
         flushPersistWrites();
         const avTree = renderPicker();
         const avText = JSON.stringify(avTree);
@@ -1436,8 +1449,8 @@ setTimeout(async () => {
         assert.ok(!avText.includes('昵称'), '昵称已按用户口径移除，页签里不得再出现它');
         // 复位：总开关关掉（后续判据要的是"默认态"）。
         // 复位：总开关关掉（后续判据要的是"默认态"），昵称也清回去。
-        const avOff = findCtlInput(renderPicker(), '启用自定义会话头像');
-        if (avOff) avOff.props.onChange({ target: { checked: false } });
+        const avOff = findCtlSwitch(renderPicker(), '启用自定义会话头像');
+        if (avOff) switchTo(avOff, false);
         flushPersistWrites();
         assert.ok(!JSON.stringify(renderPicker()).includes('头像大小'),
           '关掉一号模块总开关后它那一串参数必须收起来');
@@ -1462,10 +1475,10 @@ setTimeout(async () => {
       // ── 二号模块（点击效果与拖尾效果）：默认关 ⇒ 只画总开关 + 说明；开了才长参数 ──
       //    它与一/三号模块共用一个页签，判据的重点是"三张卡各自独立"：别的模块的参数不该
       //    在本模块的开关下长出来，反之亦然；两个子开关（点击 / 拖尾）关掉时只收起自己那一串。
-      const fxOn = findCtlInput(extTree, '启用点击与拖尾效果');
-      assert.ok(fxOn, '二号模块必须画出总开关（findCtlInput 能取到它的 onChange）');
+      const fxOn = findCtlSwitch(extTree, '启用点击与拖尾效果');
+      assert.ok(fxOn, '二号模块必须画出总开关（findCtlSwitch 能取到它的 onChange）');
       if (fxOn) {
-        fxOn.props.onChange({ target: { checked: true } });
+        switchTo(fxOn, true);
         flushPersistWrites();
         const fxTree = renderPicker();
         const fxText = JSON.stringify(fxTree);
@@ -1561,10 +1574,10 @@ setTimeout(async () => {
           assert.equal(fxColorInputs(renderPicker()).length, 0, '切回「跟随主题色」后取色器必须消失');
         }
         // ── 两个子开关各自收起自己那一串参数（"关掉了还能拖它的参数"是错觉） ──
-        const clickOff = findCtlInput(renderPicker(), '点击效果');
+        const clickOff = findCtlSwitch(renderPicker(), '点击效果');
         assert.ok(clickOff, '二号模块必须画出「点击效果」子开关');
         if (clickOff) {
-          clickOff.props.onChange({ target: { checked: false } });
+          switchTo(clickOff, false);
           flushPersistWrites();
           const noClickText = JSON.stringify(renderPicker());
           assert.ok(!noClickText.includes('点击样式') && !noClickText.includes('点击光晕'),
@@ -1572,18 +1585,18 @@ setTimeout(async () => {
           assert.ok(noClickText.includes('拖尾样式') && noClickText.includes('拖尾光晕'),
             '关掉「点击效果」不该动到拖尾那一串参数');
         }
-        const trailOff = findCtlInput(renderPicker(), '拖尾效果');
+        const trailOff = findCtlSwitch(renderPicker(), '拖尾效果');
         assert.ok(trailOff, '二号模块必须画出「拖尾效果」子开关');
         if (trailOff) {
-          trailOff.props.onChange({ target: { checked: false } });
+          switchTo(trailOff, false);
           flushPersistWrites();
           const noTrailText = JSON.stringify(renderPicker());
           assert.ok(!noTrailText.includes('拖尾样式') && !noTrailText.includes('拖尾光晕'),
             '关掉「拖尾效果」后它自己那一串参数必须收起来');
         }
         // 复位：总开关关掉（子开关那两条留在关着的档里没关系，总开关关着就都不画）。
-        const fxOff = findCtlInput(renderPicker(), '启用点击与拖尾效果');
-        if (fxOff) fxOff.props.onChange({ target: { checked: false } });
+        const fxOff = findCtlSwitch(renderPicker(), '启用点击与拖尾效果');
+        if (fxOff) switchTo(fxOff, false);
         flushPersistWrites();
       }
       // ── 三号模块（3D 效果）：默认关 ⇒ 只画总开关 + 说明；开了才长三个参数 ──
@@ -1591,11 +1604,11 @@ setTimeout(async () => {
       //    变量，位移在主包样式域模块的视差段里算）⇒ 岛这一侧的判据只盯"控件真的按开关
       //    长出来、关掉就收起"，屏上真的挪了多少像素由 verify-scene-live 的源码口径与
       //    样式段判据钉住（无头环境看不见像素）。
-      const parOn = findCtlInput(extTree, '启用 3D 效果');
-      assert.ok(parOn, '三号模块必须画出总开关（findCtlInput 能取到它的 onChange）');
-      assert.equal(parOn && parOn.props.checked, false, '三号模块的总开关默认必须是关的');
+      const parOn = findCtlSwitch(extTree, '启用 3D 效果');
+      assert.ok(parOn, '三号模块必须画出总开关（findCtlSwitch 能取到它的 onChange）');
+      assert.equal(parOn && parOn.props['aria-checked'], false, '三号模块的总开关默认必须是关的');
       if (parOn) {
-        parOn.props.onChange({ target: { checked: true } });
+        switchTo(parOn, true);
         flushPersistWrites();
         const parTree = renderPicker();
         const parText = JSON.stringify(parTree);
@@ -1616,18 +1629,18 @@ setTimeout(async () => {
         assert.equal(parReadoutOf('缓动平滑'), '85%', '缓动平滑默认必须是 85%');
         // 吉祥物子开关默认**开**（用户口径第 4 条："如果可以，让吉祥物也参与"）：它只管
         // "挂件要不要跟着挪"，关掉只是不挪自己，不影响壁纸。
-        const parMascot = findCtlInput(parTree, '吉祥物跟随');
+        const parMascot = findCtlSwitch(parTree, '吉祥物跟随');
         assert.ok(parMascot, '三号模块必须画出「吉祥物跟随」子开关');
-        assert.equal(parMascot && parMascot.props.checked, true, '「吉祥物跟随」默认必须是开的');
+        assert.equal(parMascot && parMascot.props['aria-checked'], true, '「吉祥物跟随」默认必须是开的');
         // 界面组子开关默认**关**（用户口径：它动的是真实界面 —— 输入卡片、会话文本区、侧栏，
         // 连文字一起挪，绝不能不问自取）：关着时只画它自己那一行，距离滑块连文案都不出现。
-        const parUi = findCtlInput(parTree, '界面元素跟随');
+        const parUi = findCtlSwitch(parTree, '界面元素跟随');
         assert.ok(parUi, '三号模块必须画出「界面元素跟随」子开关');
-        assert.equal(parUi && parUi.props.checked, false, '「界面元素跟随」默认必须是关的');
+        assert.equal(parUi && parUi.props['aria-checked'], false, '「界面元素跟随」默认必须是关的');
         assert.equal(findSliderRow(parTree, '会话文本区距离'), null,
           '「界面元素跟随」关着时不该画出四个区域距离');
         if (parUi) {
-          parUi.props.onChange({ target: { checked: true } });
+          switchTo(parUi, true);
           flushPersistWrites();
           const uiTree = renderPicker();
           // 四个区域距离**各是绝对百分比**（用户裁决 m02697-①③）：面板与存档**同一个单位**
@@ -1671,14 +1684,14 @@ setTimeout(async () => {
           // 裁决 = 独立开关、默认关）：界面跟随开着而它关着时，这一卡**只有开关** —— 提示与槽位行
           // 一行都不许画（"关着还能拖参数"那条不变量在子开关上也照旧）。
           const parPluginHint = '第三方插件前端跟随';
-          const parPlugin = findCtlInput(uiTree, parPluginHint);
+          const parPlugin = findCtlSwitch(uiTree, parPluginHint);
           assert.ok(parPlugin, '「插件前端」必须画出它自己的开关「第三方插件前端跟随」');
-          assert.equal(parPlugin && parPlugin.props.checked, false,
+          assert.equal(parPlugin && parPlugin.props['aria-checked'], false,
             '「插件前端跟随」默认必须是关的（它动的是别的插件画出来的真实界面）');
           assert.ok(!uiText.includes('还没认到别的插件注册的前端元素组')
             && !uiText.includes('下面是运行期认到的'),
             '「插件前端跟随」关着时那一卡不得画出提示或槽位行');
-          if (parPlugin) parPlugin.props.onChange({ target: { checked: true } });
+          if (parPlugin) switchTo(parPlugin, true);
           flushPersistWrites();
           const pluginTree = renderPicker();
           const pluginText = JSON.stringify(pluginTree);
@@ -1687,13 +1700,13 @@ setTimeout(async () => {
             '开了「插件前端跟随」却一个槽位都没认到时，必须给一句说明');
           // **独立于**「界面元素跟随」：把界面整块关掉，插件这一卡照旧（开关还开着、提示还在），
           // 而原生那四行跟着界面那一块一起收起来 —— 两张卡、两个开关，谁也不牵谁。
-          const parUiOff = findCtlInput(pluginTree, '界面元素跟随');
-          if (parUiOff) parUiOff.props.onChange({ target: { checked: false } });
+          const parUiOff = findCtlSwitch(pluginTree, '界面元素跟随');
+          if (parUiOff) switchTo(parUiOff, false);
           flushPersistWrites();
           const pluginOnlyTree = renderPicker();
           const pluginOnlyText = JSON.stringify(pluginOnlyTree);
-          const parPluginStill = findCtlInput(pluginOnlyTree, parPluginHint);
-          assert.equal(parPluginStill && parPluginStill.props.checked, true,
+          const parPluginStill = findCtlSwitch(pluginOnlyTree, parPluginHint);
+          assert.equal(parPluginStill && parPluginStill.props['aria-checked'], true,
             '「界面元素跟随」关掉后「插件前端跟随」必须照旧开着（两个开关互不依赖）');
           assert.ok(pluginOnlyText.includes('还没认到别的插件注册的前端元素组'),
             '「界面元素跟随」关掉后插件那一卡的说明必须还在');
@@ -1701,8 +1714,8 @@ setTimeout(async () => {
             '「界面元素跟随」关掉后原生那四行必须收起来');
         }
         // 复位：总开关关掉（后续判据要的是"默认态"）。关掉之后连同界面组那些行一起收干净。
-        const parOff = findCtlInput(renderPicker(), '启用 3D 效果');
-        if (parOff) parOff.props.onChange({ target: { checked: false } });
+        const parOff = findCtlSwitch(renderPicker(), '启用 3D 效果');
+        if (parOff) switchTo(parOff, false);
         flushPersistWrites();
         assert.ok(!JSON.stringify(renderPicker()).includes('背景缓动距离'),
           '关掉三号模块总开关后它那一串参数必须收起来');
@@ -1957,13 +1970,13 @@ setTimeout(async () => {
       '纯净官方主题基底不得再显示说明文案');
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on',
       '开启内圆时底栏状态条默认纳入玻璃');
-    const statusDockSwitch = findCtlInput(tree, '底栏状态数据纳入玻璃');
-    assert.ok(statusDockSwitch && statusDockSwitch.props.checked === true,
+    const statusDockSwitch = findCtlSwitch(tree, '底栏状态数据纳入玻璃');
+    assert.ok(statusDockSwitch && statusDockSwitch.props['aria-checked'] === true,
       '底栏状态开关必须与对话底部裁切同页，且内圆时默认勾选');
     assert.ok(treeText.includes('对话底部裁切'), '底栏状态不得取代对话底部裁切');
-    statusDockSwitch.props.onChange({ target: { checked: false } });
+    switchTo(statusDockSwitch, false);
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], undefined, '关闭底栏状态数据后门控属性必须移除');
-    findCtlInput(renderPicker(), '底栏状态数据纳入玻璃').props.onChange({ target: { checked: true } });
+    switchTo(findCtlSwitch(renderPicker(), '底栏状态数据纳入玻璃'), true);
     assert.equal(bodyEl.attributes['data-we-beta-status-dock'], 'on', '重新开启底栏状态数据后恢复');
     const findBaseBtn = (root, labelText) => {
       let hit = null;
@@ -2187,7 +2200,7 @@ setTimeout(async () => {
     treeText = JSON.stringify(renderPicker());
     assert.ok(treeText.includes('默认字体') && treeText.includes('等宽与终端') && treeText.includes('正文实时预览'),
       '设置页「字体与排版」子页签必须画默认字体 / 等宽与终端 / 实时样本预览');
-    assert.ok(findCtlInput(tree, '字体自定义') !== null,
+    assert.ok(findCtlSwitch(tree, '字体自定义') !== null,
       '设置页「字体与排版」子页签顶部总控必须包含「字体自定义」开关');
     // 切回「液态玻璃与圆角」子页签，继续侧栏渲染台的区域玻璃三态分档与量程断言
     setAppearanceSubTab('glass');
@@ -2240,32 +2253,32 @@ setTimeout(async () => {
       assert.ok(hit, '三挡分段里找得到「' + label + '」按钮');
       hit.props.onClick();
     };
-    assert.equal(findCtlInput(tree, '表格可读底'), null, '关挡 ⇒ 表格开关收起');
+    assert.equal(findCtlSwitch(tree, '表格可读底'), null, '关挡 ⇒ 表格开关收起');
     clickThinkGear(tree, '液态玻璃');
     tree = renderSidePane();
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], 'on', '选液态玻璃挡 ⇒ 玻璃门挂上');
     assert.equal(bodyEl.attributes['data-we-thinking-native'], undefined, '选液态玻璃挡 ⇒ 原生门不挂');
-    const tableSwitch = findCtlInput(tree, '表格可读底');
-    assert.equal(tableSwitch?.props.checked, true, '旧配置默认保留表格可读底');
+    const tableSwitch = findCtlSwitch(tree, '表格可读底');
+    assert.equal(tableSwitch?.props['aria-checked'], true, '旧配置默认保留表格可读底');
     assert.equal(bodyEl.attributes['data-we-table-readability'], 'on');
-    tableSwitch.props.onChange({ target: { checked: false } });
+    switchTo(tableSwitch, false);
     flushPersistWrites();
     assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).tableReadability, false);
     assert.equal(bodyEl.attributes['data-we-table-readability'], undefined, '关闭可读底 ⇒ 表格门摘下');
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], 'on', '思考块保持液态玻璃');
     tree = renderSidePane();
-    assert.equal(findCtlInput(tree, '表格可读底').props.checked, false);
+    assert.equal(findCtlSwitch(tree, '表格可读底').props['aria-checked'], false);
     // 选原生挡：赢过玻璃挡，表格开关收起
     clickThinkGear(tree, '原生');
     tree = renderSidePane();
     assert.equal(bodyEl.attributes['data-we-thinking-native'], 'on', '选原生挡 ⇒ 原生门挂上');
     assert.equal(bodyEl.attributes['data-we-thinking-glass'], undefined, '选原生挡 ⇒ 玻璃门摘下（互斥）');
-    assert.equal(findCtlInput(tree, '表格可读底'), null, '原生挡 ⇒ 表格开关收起');
+    assert.equal(findCtlSwitch(tree, '表格可读底'), null, '原生挡 ⇒ 表格开关收起');
     assert.equal(bodyEl.attributes['data-we-table-readability'], undefined);
     clickThinkGear(tree, '液态玻璃');
     tree = renderSidePane();
-    assert.equal(findCtlInput(tree, '表格可读底').props.checked, false, '切回液态玻璃仍记住表格偏好');
-    findCtlInput(tree, '表格可读底').props.onChange({ target: { checked: true } });
+    assert.equal(findCtlSwitch(tree, '表格可读底').props['aria-checked'], false, '切回液态玻璃仍记住表格偏好');
+    switchTo(findCtlSwitch(tree, '表格可读底'), true);
     assert.equal(bodyEl.attributes['data-we-table-readability'], 'on', '重新开启 ⇒ 可读底恢复');
     // 收尾：关挡 ⇒ 两个门控属性都摘下
     clickThinkGear(tree, '关闭');
@@ -2321,10 +2334,10 @@ setTimeout(async () => {
     tree = renderSidePane();
     treeText = JSON.stringify(tree);
     assert.ok(treeText.includes('字体自定义'), '侧栏外观「字体排版」必须画「字体自定义」');
-    const fontSwitch = findCtlInput(tree, '字体自定义');
+    const fontSwitch = findCtlSwitch(tree, '字体自定义');
     assert.ok(fontSwitch, '侧栏字体自定义开关必须找得到（缺则后面断言零覆盖）');
     if (fontSwitch) {
-      fontSwitch.props.onChange({ target: { checked: true } });
+      switchTo(fontSwitch, true);
       tree = renderSidePane();
       treeText = JSON.stringify(tree);
       // 域是**渲染树**（与下面「默认字体」断言同源）：源码里有这三个控件不等于它们真被画出来。
@@ -2336,7 +2349,7 @@ setTimeout(async () => {
       assert.ok(!fontControlsDrawn(treeText.replace('恢复默认', '').replace('文字颜色', '').replace('排版', '')),
     '对照：三个控件不在渲染树里时同一谓词必须判否（M1 的阳性判据不是恒真）');
       assert.ok(treeText.includes('默认字体'), '展开态下字体族两行（默认字体 / 终端字体）必须在场');
-      fontSwitch.props.onChange({ target: { checked: false } });
+      switchTo(fontSwitch, false);
     }
 
     // ── 光标颜色（#83）：切回「主题与配色」子页签验证「全局 UI 配色」与光标色 ──
@@ -2382,23 +2395,23 @@ setTimeout(async () => {
     // ── 吉祥物 tab: rope toggle + form cards (live preview) + size slider. ──
     setTab('mascot');
     tree = renderPicker();
-    const ropeToggle = findCtlInput(tree, '显示吉祥物');
+    const ropeToggle = findCtlSwitch(tree, '显示吉祥物');
     // 前置硬断言（同上：探测不是判据，缺了就红）。
     assert.ok(ropeToggle, '吉祥物页必须有「显示吉祥物」开关（缺则后续断言零覆盖）');
     if (ropeToggle) {
-      assert.ok(ropeToggle.props.checked === true, 'rope toggle checked by default:');
-      ropeToggle.props.onChange({ target: { checked: false } });
+      assert.ok(ropeToggle.props['aria-checked'] === true, 'rope toggle checked by default:');
+      switchTo(ropeToggle, false);
       tree = renderPicker();
-      const ropeOff = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOff && ropeOff.props.checked === false, 'unchecking hides the rope (checkbox off):');
+      const ropeOff = findCtlSwitch(tree, '显示吉祥物');
+      assert.ok(!!ropeOff && ropeOff.props['aria-checked'] === false, 'unchecking hides the rope (checkbox off):');
       const ropeOffText = JSON.stringify(tree);
       assert.ok(!ropeOffText.includes('吉祥物形态') && !ropeOffText.includes('吉祥物大小')
         && !ropeOffText.includes('we-picker__mascot-art'),
         '「显示吉祥物」关闭时不得再显示吉祥物形态与吉祥物大小');
-      ropeToggle.props.onChange({ target: { checked: true } });
+      switchTo(ropeOff, true);
       tree = renderPicker();
-      const ropeOn = findCtlInput(tree, '显示吉祥物');
-      assert.ok(!!ropeOn && ropeOn.props.checked === true, 'checking shows the rope again (checkbox on):');
+      const ropeOn = findCtlSwitch(tree, '显示吉祥物');
+      assert.ok(!!ropeOn && ropeOn.props['aria-checked'] === true, 'checking shows the rope again (checkbox on):');
     } else {
       console.log('mascot rope toggle: false (not found)');
     }
@@ -4086,7 +4099,8 @@ setTimeout(async () => {
           assert.equal(findByAria(renderPicker(), '电池供电策略').props.value, 'saver', '下拉回读 saver');
 
           // 关掉「自动暂停」总开关：pause 不再暂停，但 saver（限帧非暂停）仍可见、可切、可落盘。
-          findByAria(renderPicker(), '自动暂停').props.onChange({ target: { checked: false } });
+          const autoPauseOff = findByAria(renderPicker(), '自动暂停');
+          if (autoPauseOff && autoPauseOff.props['aria-checked'] !== false) autoPauseOff.props.onClick();
           const treeOff = renderPicker();
           const selectWhenOff = findByAria(treeOff, '电池供电策略');
           assert.ok(selectWhenOff, '自动暂停总开关关闭时「电池供电策略」下拉仍必须可见（saver 不依赖总开关）');
@@ -4102,7 +4116,10 @@ setTimeout(async () => {
         } finally {
           const restoreSel = findByAria(renderPicker(), '电池供电策略');
           if (restoreSel) restoreSel.props.onChange({ target: { value: prevBattery === 'pause' || prevBattery === true ? 'pause' : prevBattery === 'saver' ? 'saver' : 'off' } });
-          findByAria(renderPicker(), '自动暂停').props.onChange({ target: { checked: prevAutoPause !== false } });
+          const autoPauseRestore = findByAria(renderPicker(), '自动暂停');
+          if (autoPauseRestore && (autoPauseRestore.props['aria-checked'] === true) !== (prevAutoPause !== false)) {
+            autoPauseRestore.props.onClick();
+          }
           flushBatteryPersist();
         }
       }
@@ -4121,7 +4138,7 @@ setTimeout(async () => {
         '★ `renderEffectsTab` 的 ctx 必须带 `onStartPaused` —— 漏了它，实时渲染卡里的启动开关点了没反应');
       assert.ok(/\bonPauseOnBattery\b/.test(call[1]),
         '★ `renderEffectsTab` 的 ctx 必须带 `onPauseOnBattery` —— 漏了它，用电池暂停搬到播放页后没有处理器');
-      assert.ok(/function onStartPaused\(e\) \{ setSetting\("startPaused", e\.target\.checked\)/.test(cliSrc),
+      assert.ok(/function onStartPaused\(next\) \{ setSetting\("startPaused", next === true\)/.test(cliSrc),
         '★ onStartPaused 必须把开关写进 `startPaused` 设置（不是瞬态、不是别的键）');
       // 启动语义：宿主设置落地后（loadPersisted 之后）把播放意图置为暂停，且只在开关为真时动手 ——
       // 少了这条，"开关存下来了但重启照样自动播放"会静默成立。

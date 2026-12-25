@@ -255,24 +255,15 @@ interval is deliberately short so a missed resume is corrected within a beat rat
   goes idle), and a live scene stops its render loop. Coming back to the foreground / plugging in resumes
   automatically — except a wallpaper the user paused by hand, which is never auto-resumed.
 
-### Theme follows the wallpaper: colour chain and the yield rule
+### Canvas underlay: colour source order (what remains of "theme follows the wallpaper")
 
-Whether a switch also flips light/dark is driven by the **"Theme follows the wallpaper" switch** (off by
-default in `lib/settings-schema.js`; off = the whole chain never runs). With it on, colour order:
-
-1. **The wallpaper's own scheme colour** — `general.properties.schemecolor.value` in `project.json`; an
-   override set in the 壁纸属性 panel wins; an author value of exactly `0 0 0` counts as unfilled (a pure
-   black picked by hand is still honoured).
-2. **The most-occupied colour of the picture** — only when ① is missing: downsample, 4 bits/channel, modal
-   bucket; the author's `preview` and a real rendered frame **vote**, and a disagreement resolves to dark
-   (light only when both agree).
-3. **Neither available ⇒ leave the theme alone** — no switch, no thrashing.
-
-Verdict uses WCAG relative luminance with the **"clearly bright"** threshold (deliberately not mid grey).
-The write goes through the host's client `theme` service. Self-imposed rules: **nothing is written when the
-verdict already matches**, **a manual change makes it yield**, and **no theme service ⇒ inert**.
-
-Thresholds and implementation are in `src/theme-follow.js` (`THEME_FOLLOW_LIGHT_ABOVE`).
+Automatic "theme follows the wallpaper" switching is gone: the `themeFollow` setting key, switch and
+host-theme write path no longer exist. The colour helpers in `src/theme-follow.js` remain only for
+`src/live-layer/underlay.js` to compute the root `--we-wallpaper-underlay` (canvas underlay) colour:
+**a sampled frame colour wins; the author / panel scheme colour is the fallback**, and the variable is
+removed when neither exists. See the header of `src/live-layer/underlay.js` for the two sources and
+precedence; `src/theme-follow.js` does not read `selection.themeFollow`, subscribe to `theme`, or write
+the host theme.
 ### Optional lens refraction and pointer light (experimental)
 
 Appearance → Glass UI → **Lens refraction and pointer light (experimental)** adds rounded refraction, narrow rim highlights and a light that follows the pointer beyond the surface edge. Off by default; turn it off if compositing or scrolling gets slow. Reduced-motion preferences disable the pointer light.

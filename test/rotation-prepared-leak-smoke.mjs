@@ -336,8 +336,8 @@ function runScenario(name, opts, body) {
     const pluginCtx = { slots:{ inject:(k,cb)=>cb(), register:()=>{} },
       // 捕获 cleanup 返回值：卸载路径断言需要它。
       effect(fn){ effects.push(fn); const c = fn(); if (typeof c === 'function') cleanups.push(c); return fn; } };
-    // 主题服务只在 opts.theme 的场景里提供：`ctx.get('theme')` 一旦存在，产品的那段主题
-    // 接线就会真的跑起来（轮询 → themeFollowAttach → 换壁纸时判决并写入）。不给它的场景
+    // 主题服务只在 opts.theme 的场景里提供：`ctx.get('theme')` 一旦存在，玻璃主题与
+    // 字体颜色令牌的接线就会真的跑起来（主题随壁纸的自动写入已删除）。不给它的场景
     // 逐字节保持既有行为，既有 40 余条判据因此不受影响。
     if (opts.theme) {
       pluginCtx.get = (id) => (id === 'theme' ? themeService : undefined);

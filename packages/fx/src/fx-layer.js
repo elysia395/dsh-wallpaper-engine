@@ -185,11 +185,11 @@ function fxSettings() {
   const color = selection.fxColor;
   return {
     on: on,
-    click: selection.fxClick !== false,
+    click: selection.fxClick === true,
     clickStyle: clickStyle === 'spark' || clickStyle === 'both' ? clickStyle : 'ripple',
     size: weClampTo(selection.fxClickSize, FX_CLICK_SIZE_MIN, FX_CLICK_SIZE_MAX, 140),
     clickGlow: weClampTo(selection.fxClickGlow, 0, 100, 60),
-    trail: selection.fxTrail !== false,
+    trail: selection.fxTrail === true,
     trailStyle: trailStyle === 'dust' ? 'dust' : 'comet',
     lifeMs: weClampTo(selection.fxTrailLength, FX_TRAIL_MS_MIN, FX_TRAIL_MS_MAX, 420),
     width: weClampTo(selection.fxTrailWidth, FX_TRAIL_W_MIN, FX_TRAIL_W_MAX, 3),

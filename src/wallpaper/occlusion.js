@@ -88,11 +88,12 @@ function stopOcclusionPolling() {
 
 function occlusionPolicyEnabled() {
   return (typeof autoPauseEnabled === 'function' ? autoPauseEnabled() : true)
-    && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered !== false);
+    && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered === true);
 }
 
-// 可选性能增强：按页面内不透明面板（侧栏 / 底栏 / 对话框）降帧或暂停。默认关闭，
-// 只受自动暂停总开关与自己的开关管辖；老的 pauseOnCovered 仍只管桌面窗口（Linux X11）。
+// 可选性能增强：按页面内不透明面板（侧栏 / 底栏 / 对话框）降帧或暂停。DEFAULTS 基线关闭
+// （在 PRESET_EXCLUDED_KEYS，新装也取 DEFAULTS）；只受自动暂停总开关与自己的开关管辖；
+// 老的 pauseOnCovered 仍只管桌面窗口（Linux X11）。
 function pageOcclusionOn() {
   return (typeof autoPauseEnabled === 'function' ? autoPauseEnabled() : true)
     && typeof selection !== 'undefined' && !!selection && selection.pageOcclusionEnabled === true;

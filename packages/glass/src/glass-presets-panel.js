@@ -105,14 +105,14 @@ function renderGlassPresetsBlock(gp) {
   // id（`ROPE_FORM_VALUES`，10 只）= 这一段只存"指向出厂自带的那一只"（零字节）。
   const mascotPoint = typeof checks.mascotPoint === "string" ? checks.mascotPoint : "";
   const assetRows = React.createElement(React.Fragment, null,
-    switchRow(weT("字体"), has("font"), (e) => onAssetToggle("font", e.target.checked), {
+    switchRow(weT("字体"), has("font"), (next) => onAssetToggle("font", next === true), {
       key: "pa-font",
       hint: fontAvailable
         ? weT("勾上：把当前字体带进预设（不勾 = 不动对方的字体，保持它当前那份）")
         : weT("本机字体还是全默认 —— 勾着存 = 声明「无」，套用它的人回到内置字体（不勾 = 不动对方的字体）"),
       tooltip: weT("把当前活动字体集的颜色角色 / 排版 / 字族 / 组件字体一并存进预设"),
     }),
-    switchRow(weT("吉祥物立绘"), has("mascot"), (e) => onAssetToggle("mascot", e.target.checked), {
+    switchRow(weT("吉祥物立绘"), has("mascot"), (next) => onAssetToggle("mascot", next === true), {
       key: "pa-mascot",
       hint: mascotAvailable
         ? weT("勾上：把自定义立绘带进预设（不勾 = 不动对方的立绘，保持它当前那张）")
@@ -151,7 +151,7 @@ function renderGlassPresetsBlock(gp) {
         }, ROPE_FORMS[k].label)),
       ),
     ),
-    switchRow(weT("会话头像"), has("avatar"), (e) => onAssetToggle("avatar", e.target.checked), {
+    switchRow(weT("会话头像"), has("avatar"), (next) => onAssetToggle("avatar", next === true), {
       key: "pa-avatar",
       hint: avatarAvailable
         ? weT("勾上：把两张自定义头像带进预设（不勾 = 不动对方的头像；头像体积翻倍，默认不勾）")

@@ -30,9 +30,9 @@ const gateCount = (s) => (s.match(/:not\(\[data-we-composer-native\]\)/g) || [])
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
 
-check('设置键：默认关 + KINDS boolFalse', () => {
+check('设置键：默认关 + KINDS bool', () => {
   assert.match(schema, /composerNative: false,/);
-  assert.match(schema, /composerNative: \{ kind: 'boolFalse' \},/);
+  assert.match(schema, /composerNative: \{ kind: 'bool' \},/);
 });
 
 check('门控属性：写入与两处摘除成对', () => {

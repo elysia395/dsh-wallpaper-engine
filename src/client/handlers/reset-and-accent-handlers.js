@@ -75,7 +75,8 @@ const onResetTab = (tabId) => {
  * 全局重置（**必须二次确认**）：确认由面板走既有 `armConfirm` 两步确认构件完成
  * （`selection.armedConfirm` 是单值 ⇒ 结构上同一时刻只有一个动作待确认，见那段注释），
  * 这里只负责"确认之后真的做"。
- * 范围 = `PROFILE_PRESET_KEYS`（全部会持久化的设置键）；**不含导入的资产文件**
+ * 范围 = `PROFILE_PRESET_KEYS`（预设 settings 段的键，**不是**全部持久化设置 ——
+ * `PRESET_EXCLUDED_KEYS` 不在此列）；**不含导入的资产文件**
  * （头像图 / 吉祥物立绘 / 字体集住各自的目录，删不删是另一件事 —— 重置设置不该顺手删用户的图）。
  */
 const onResetAll = () => {

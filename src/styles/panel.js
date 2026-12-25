@@ -328,15 +328,14 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border: 2px solid var(--we-accent, #4f8cff);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   }
-  /* （设置行的原生 checkbox 已全部换成胶囊开关 .we-picker__switch；壁纸属性面板的 bool 项仍是原生 checkbox。） */
+  /* 设置行开关统一是 button[role=switch][aria-checked]；壁纸属性面板的 bool 项仍是原生 checkbox。 */
 
   /* Sliding toggle switch (紧凑布局). Track + thumb slide left/right with a
      snappy 120ms transition; pinned accent so light themes stay readable. */
   .we-picker__switch {
     position: relative; display: inline-flex; cursor: pointer;
-  }
-  .we-picker__switch input {
-    position: absolute; opacity: 0; width: 0; height: 0;
+    padding: 0; border: 0; background: none; font: inherit; color: inherit;
+    appearance: none; -webkit-appearance: none;
   }
   .we-picker__switch-track {
     position: relative; width: 36px; height: 20px; border-radius: 999px;
@@ -347,13 +346,16 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
   }
   .we-picker__switch:hover .we-picker__switch-track { border-color: var(--dsw-alias-label-dimmed, rgba(128, 128, 128, 0.5)); }
-  /* 键盘焦点环：input 视觉隐藏但可聚焦，焦点环落在 track 上。 */
-  .we-picker__switch input:focus-visible + .we-picker__switch-track {
+  /* 键盘焦点环落在按钮内的 track 上；视觉与无障碍状态都从 aria-checked 派生。 */
+  .we-picker__switch:focus-visible .we-picker__switch-track {
     outline: 2px solid var(--we-accent, #4f8cff);
     outline-offset: 2px;
   }
-  .we-picker__switch input:checked + .we-picker__switch-track {
+  .we-picker__switch[aria-checked='true'] .we-picker__switch-track {
     background: var(--we-accent, #4f8cff); /* 跟随「配色」设置，不再硬编码 */
+  }
+  .we-picker__switch:disabled {
+    cursor: default; opacity: 0.5;
   }
   .we-picker__switch-thumb {
     position: absolute; left: 2px; top: 2px;
@@ -362,7 +364,7 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     transition: transform 180ms var(--we-ease, ease);
   }
-  .we-picker__switch input:checked + .we-picker__switch-track .we-picker__switch-thumb {
+  .we-picker__switch[aria-checked='true'] .we-picker__switch-track .we-picker__switch-thumb {
     transform: translateX(16px);
   }
 

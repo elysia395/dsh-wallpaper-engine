@@ -43,12 +43,13 @@ const CSS_GLASS = `
      「原玻璃色 @ 原 alpha」之上；floor 不随滑杆变。floor 变量与染色地板见下方 body 块。 */
   /* 染色地板：--we-readability-base 是玻璃色经亮度钳制后的按主题版本
      （effects.js 的 weClampSurfaceColor 计算、--we-surface-tint-* 注入）
-     —— 色相跟随用户选择，亮度钳制保住 ≥4.5:1 正文判据。缺省回落原值。
-     玻璃保真度（glassFidelity，默认 100）：--we-readability-floor = floor 常量
-     × --we-glass-fidelity（glass-layer.js 注入 0–1，缺省 1 = 现状、任何旧设置文件
-     无此键时也不变）。拉低保真度 = 地板覆盖度同比例减薄 + 釉色向用户原色回退
-     （回退在 effects.js 的 weClampSurfaceColor 第三参），颜色更贴用户原色、
-     正文可读性让位 —— 这是唯一的权衡旋钮。 */
+      —— 色相跟随用户选择，亮度钳制保住 ≥4.5:1 正文判据。未写入时回落原值。
+      玻璃保真度（glassFidelity）：取值来自当前 profile（新装为作者预设），
+      DEFAULTS 是缺键/非法回退与重置基线。--we-readability-floor = floor 常量
+      × --we-glass-fidelity（glass-layer.js 注入 0–1；未写入时走下面 var() 的
+      CSS 回退，不是设置默认）。拉低保真度 = 地板覆盖度同比例减薄 + 釉色向用户
+      原色回退（回退在 effects.js 的 weClampSurfaceColor 第三参），颜色更贴用户
+      原色、正文可读性让位 —— 这是唯一的权衡旋钮。 */
   body {
     --we-readability-floor-base: ${READABILITY_FLOOR};
     --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
@@ -57,7 +58,8 @@ const CSS_GLASS = `
        玻璃面消费 —— 气泡（--dsw-specific-bubble）与输入卡片（--dsw-specific-input-major，
        含读同一 token 的工具弹卡）。正文里的 markdown 内容面（代码块 / 行内代码 /
        标签 / 引用）**不**跟本旋钮：它们是内容渲染面，与侧边栏一起跟全局保真度
-       （代码块不和输入框一起）。缺省 1 = 与全局完全同值。 */
+       （代码块不和输入框一起）。未写入时走下面 var() 的 CSS 回退；正常继承
+       由 glass.js 的 glassValue 解析。 */
     --we-chat-readability-floor: calc(var(--we-readability-floor-base) * var(--we-chat-glass-fidelity, 1));
     --we-chat-readability-base: var(--we-chat-surface-tint-light, #ffffff);
     /* ⚠️ 这两条必须排在 --we-readability-base **之后**：verify-readability 的 F1c 按
@@ -67,9 +69,10 @@ const CSS_GLASS = `
        侧栏的釉（镜面渐变三档）也收在这里：原生左栏与 dsh-better-sidebar 两侧栏共用同一道，
        否则"跟随全局"之后两侧栏仍会差一层白釉。 */
     --we-follow-tint: var(--we-surface-tint-light, #ffffff);
-    /* 镜面高光强度：三档都乘同一个系数（100% ⇒ 1 = 现状默认值；
-       0 ⇒ 全零，只留底与霜）。侧栏那条派生通道在 glass.js 的写入点乘同一个变量，
-       两组合起来才是"一个旋钮管全部釉光"。 */
+    /* 镜面高光强度（glassSheenStrength）：强度取自当前 profile（新装为作者预设，
+       DEFAULTS 是缺键/非法回退与重置基线）；三档都乘同一个系数（100% ⇒ 1 =
+       接线前现状；0 ⇒ 全零，只留底与霜）。侧栏那条派生通道在 glass.js 的写入点
+       乘同一个变量，两组合起来才是"一个旋钮管全部釉光"。 */
     --we-panel-sheen-a: calc(0.10 * var(--we-sheen-scale, 1));
     --we-panel-sheen-b: calc(0.03 * var(--we-sheen-scale, 1));
     --we-panel-sheen-c: calc(0.05 * var(--we-sheen-scale, 1));
@@ -203,7 +206,7 @@ const CSS_GLASS = `
      在高特异度暗色选择器（0,2,1）下再写一遍 —— 不依赖样式表顺序，壁纸始终赢。 */
 
   /* 深色档的**页面玻璃**映射：与上面那块逐条同形（同一张配方表、同一组层权重），
-     只有玻璃色的**缺省值**不同：深色玻璃底色是深海军蓝。 */
+     只有未写入时的 CSS 回退玻璃色不同：深色玻璃底色是深海军蓝。 */
   body[data-ds-dark-theme][data-we-glass-page] {
     /* 与浅色孪生同口径（宿主深色原值 50%）。 */
     --dsw-alias-bg-mask-1: rgba(0, 0, 0, calc(0.5 * var(--we-mask-strength, 1)));
@@ -374,7 +377,7 @@ const CSS_GLASS = `
     /* 宿主这张卡的实底必须降 alpha：实测是 rgb(72,154,161) 这类**不透明**实色，
        只补 blur 等于把霜压在实底下面，肉眼无感。色相仍取宿主浮层
        令牌 --dsw-alias-bg-overlay（受保真度映射），这里只把它按 --we-hovercard-alpha
-       改成半透明（默认 0.61）。 */
+        改成半透明（未写入时走下面 var() 的 CSS 回退）。 */
     background-color: color-mix(in srgb, var(--dsw-alias-bg-overlay, var(--we-panel-color, #1e1f26)) calc(var(--we-hovercard-alpha, 0.61) * 100%), transparent) !important;
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02)) !important;
     -webkit-backdrop-filter: blur(var(--we-hovercard-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
@@ -394,7 +397,8 @@ const CSS_GLASS = `
      系统材质绑定的死底色。detectMicaSupport() 把「无 Mica」作为稳定钩子挂到
      body[data-we-mica="off"]，这里用插件自己的近不透明玻璃面接管该区域：配方与
      无 backdrop-filter 的内容面回退完全一致（主题面板色 + --we-content-surface-alpha，
-     由「内容面透明度 / 内容面底色」控制，默认 70% 不透明，壁纸仍有一层微光），
+      由「内容面透明度 / 内容面底色」控制（取值随当前 profile，DEFAULTS 是
+      缺键/非法回退与重置基线），壁纸仍有一层微光），
      同时放行内部 fill token，让这块面重新与壁纸 + 暗化层同步。Mica 可用时该属性
      不存在，本规则不参与匹配，行为逐字节不变。
      整条规则再经 [data-we-adapter^="desktop-"] 门控：壳层材质只可能是桌面壳的
@@ -445,7 +449,7 @@ const CSS_GLASS = `
     /* 输入座位底板 --we-composer-seat-fill 不铺（见下面 seat 那段的注释），令牌不声明 ——
        不留死声明。它在 test/verify-glass-surfaces.mjs 的 REAPED_VARS 名单里，被重新消费即红。 */
     /* ① 宿主 Modal 的遮罩本来就自己画 backdrop-filter: var(--dsw-mask-blur)，
-       但主题把这条令牌定义成**裸 body** 上的 none（即宿主默认无霜）⇒ 玻璃面板背后是
+        但主题把这条令牌定义成**裸 body** 上的 none（即宿主主题本身无霜）⇒ 玻璃面板背后是
        一张没被模糊的壁纸。这里在特异度更高的 body[data-we-glass-page] 上重声明它，
        宿主自己的遮罩规则就会取到插件的霜 —— 一次覆盖该通道上的**所有**宿主浮层
        （设置对话框、图片灯箱、各类 role=dialog 面板），不必逐个选择器补。
@@ -501,7 +505,7 @@ const CSS_GLASS = `
     --dsw-alias-scrollbar-hover-l2: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 65%, var(--dsw-static-neutral-400, #a2a4a6));
   }
   /* ⚠️ 这组「气泡直接读 --we-chat-glass-fill」是**思考玻璃功能的一部分**，必须挂
-     [data-we-thinking-glass] 门 —— 否则默认态会改掉气泡的底色、并绕开「对话栏玻璃保真度」
+      [data-we-thinking-glass] 门 —— 否则未开思考玻璃时会改掉气泡的底色、并绕开「对话栏玻璃保真度」
      的令牌契约。关 = 逐字节现状。
      ⚠️ **输入框（[data-composer-card]）不在思考玻璃作用域**：输入卡不铺这层 fill 接管，
      开关开 = 输入框与关着时逐位相同（只受基础对话栏玻璃与「对话框玻璃·独立配置」管）。
@@ -600,7 +604,7 @@ const CSS_GLASS = `
   /* ⚠️ 正文原生挡（data-we-thinking-native，见文件下方「正文原生挡」块）：只有**气泡**
      这一条带 :not() —— 原生挡下气泡退出霜釉（正文原生 = 无玻璃装饰）；**输入卡与工具
      弹卡不豁免**（输入对话框保留玻璃），照旧吃霜/釉。
-     气泡这条还带第二道 :not([role="tooltip"])：这一组是**恒挂**的（默认就生效），
+     气泡这条还带第二道 :not([role="tooltip"])：这一组是**恒挂**的（没有独立开关，恒挂即生效），
      不加豁免就会给宿主 Tooltip 抹上白釉 + 模糊，详见上面那条注释。 */
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card],
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [class*="_bubble_"]:not([role="tooltip"]),
@@ -625,7 +629,8 @@ const CSS_GLASS = `
       0 12px 40px rgba(0, 0, 0, var(--we-glass-shadow, 0.12));
   }
   /* ── 轮次触发回执（TurnTriggerNodeView，DOM 锚点 section[data-turn-trigger]） ───────
-     ⚠️ 门 = 上游的「思考块液态玻璃」（属性 data-we-thinking-glass，默认关）：这一面是它
+     ⚠️ 门 = 上游的「思考块液态玻璃」（属性 data-we-thinking-glass；开关取自当前
+     profile，新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）：这一面是它
      **门下的**一员 —— 开关关着时下面整组不生效（宿主令牌不被接管、模糊不挂）⇒ 「关 = 逐字节
      现状」。与推理面不同：推理面「清底 + 无霜」（见上面那组），触发条**不清底、吃玻璃**
      （用户口径：触发条要玻璃，不要纯透明），并给它自己的「独立配置」。
@@ -714,7 +719,7 @@ const CSS_GLASS = `
         · [data-goal-bar]：宿主的 .bar::before 已自带「菜单材质 --dsw-specific-menu +
           自己的 --dsw-menu-backdrop-filter 霜」—— 我们**只需接管底色令牌**（把宿主的
           中性灰换成插件玻璃色），**不碰它的霜**（㉒b 同口径：摘霜 = 半透明板）。
-        · [class*="_add"]：宿主按钮本体用 --dsw-specific-selector（默认不透明中性灰）、
+         · [class*="_add"]：宿主按钮本体用 --dsw-specific-selector（宿主原生值是不透明中性灰）、
           本体没有霜 —— 需要同时接管底 + 给本体补霜。
      ⚠️ 这两条都是"基础对话栏玻璃"（data-we-glass-chat 门下）的组成：**不进思考玻璃门**
      （data-we-thinking-glass）—— ⑪ 守卫只防 thinking-glass 门下出现 _add / composer-card，
@@ -1019,14 +1024,15 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  /* ── 代码块吸顶条两挡（codeBannerNative / codeBannerUnstick，默认关） ──────────────────
+  /* ── 代码块吸顶条两挡（codeBannerNative / codeBannerUnstick；开关取自当前 profile，
+     新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线） ─────────────────────────────
      代码块滚动贴顶的那条标题条（宿主 .bannerWrap）要能单独退回原生。
      ① codeBannerNative：宿主不透明底 + 摘霜 + 停掉下面那条滚动裁切动画（判据里挂 :not()）。
      ② codeBannerUnstick：把宿主写死的 position: sticky 按回 static，标题条随内容滚走。
      两挡互相独立、可同时开；做法与 composerNative 同形 —— 不靠关规则，而是在**同一载体**上
      后写一条（后写胜，见上面「吸顶条重铺底板」那段），几何仍归宿主。
      门控宽度**故意不同**：① 与吸顶条重铺同门（思考玻璃）—— 玻璃关掉时标题条本来就是宿主原样，
-     无副作用；② 只吃玻璃页门（同 composerNative）—— 默认配置（思考玻璃关）下打开也必须真不吸顶，
+      无副作用；② 只吃玻璃页门（同 composerNative）—— 思考玻璃关时打开也必须真不吸顶，
      否则开关画出来点了没反应。
      原生值取宿主静态调色板（浅 neutral-bluish-50 / 深 neutral-bluish-850），与正文原生挡同组兜底。 */
   body[data-we-code-banner-native][data-we-glass-page][data-we-thinking-glass] [data-chat-flow] .md-code-block > [data-we-code-banner-wrap] {
@@ -1082,7 +1088,8 @@ const CSS_GLASS = `
     background: transparent !important;
   }
 
-  /* ── 正文原生挡（「思考块液态玻璃」三挡之三：thinkingNative，默认关） ─────────────────────────────
+  /* ── 正文原生挡（「思考块液态玻璃」三挡之三：thinkingNative；开关取自当前 profile，
+     新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线） ─────────────────────────────
      **只有正文内容**（消息气泡 / 代码块与行内代码 / 标签 / 分段 / 引用等
      markdown 家族）恢复 DSH 原生不透明实色；**输入框与对话画布保留玻璃**（输入卡吃
      --dsw-specific-input-major 与霜釉照旧、画布 bg-base 照旧透明透壁纸）。作用域因此收成
@@ -1123,7 +1130,8 @@ const CSS_GLASS = `
     --dsw-alias-markdown-citation: var(--dsw-static-neutral-bluish-800, #353638);
     --dsw-alias-markdown-placeholder: var(--dsw-static-neutral-bluish-850, #2c2c2e);
   }
-  /* ── 输入框原生挡（composerNative，默认关） ──────────────────────────────────────────
+  /* ── 输入框原生挡（composerNative；开关取自当前 profile，新装为作者预设，
+     DEFAULTS 是缺键/非法回退与重置基线） ──────────────────────────────────────────
      目标：只把输入卡（composer）退回宿主原生，气泡 / 侧栏 / 设置窗的玻璃不变。
      做法与「正文原生挡」同形 —— 不靠关规则，而是把输入卡消费的令牌在**它自己的子树**里
      重声明回宿主静态值（取自 @deepseek-ai/dsh-client-ui-theme 的 design-platform：
@@ -1138,11 +1146,11 @@ const CSS_GLASS = `
     --dsw-specific-input-major: var(--dsw-static-neutral-bluish-850, #2c2c2e);
   }
 
-  /* ── 左侧栏液态玻璃（宿主原生左栏的玻璃接管，默认关） ────────────────────────────────────────────
+  /* ── 左侧栏液态玻璃（宿主原生左栏的玻璃接管；DEFAULTS 关，新装作者预设开） ──────────────────────
      原生左栏（会话列表 / 工作区那一列）在壁纸下只是**透明的洞**（本插件把
      --dsw-specific-sidebar-fill 置为 transparent），没有霜、没有底色 —— 主题那套
      「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」一个都到不了它。开关
-     （body[data-we-left-sidebar]，设置键 leftSidebarGlass，默认关）给它挂上**与其余面板
+     （body[data-we-left-sidebar]，设置键 leftSidebarGlass；DEFAULTS 关，新装作者预设开）给它挂上**与其余面板
      同一张配方表**：玻璃颜色（钳制后可读性底色）@ 玻璃透明度 压在可读性下限之上 +
      雾化（--we-blur）+ 边框（竖分割线）+ 配色（选中 / 悬停行、徽标、焦点环的高亮映射）。
      ⚠️ 门控是「页面玻璃锚点 + 本开关」两个：配方与有没有壁纸无关（无壁纸时这一列压着的
@@ -1162,7 +1170,7 @@ const CSS_GLASS = `
   body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
     /* 宿主列不再承担定位或层叠；模糊只由根级装饰叶节点承担。 */
     /* 本面地板就地重算。--we-glass-fidelity 换成"全局保真度 × 滑杆系数"
-       （glass.js 写入；系数默认 1 ⇒ 逐值等于全局），随后按标准组合式重声明地板 ——
+       （glass.js 写入；80% 以下系数为 1 ⇒ 逐值等于全局），随后按标准组合式重声明地板 ——
        80% 以上系数线性放到 0，滑杆末端才真正"全透"。 */
     --we-glass-fidelity: var(--we-left-sidebar-fidelity);
     --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
@@ -1219,7 +1227,8 @@ const CSS_GLASS = `
      有真实出帧，或场景 / 网页实时渲染已出首帧）时，右栏装饰叶不再挂滤镜。#532 的
      A/B/C/D/E 对照证明这块成本来自
      plate 存在本身，9px 与 16px、动态与静态背景都近乎无差，所以这里整个摘掉而不是
-     调小半径。默认关，保持原观感；门控由 applyGlassLayer 按开关与实际播放态写出。
+     调小半径。开关取自当前 profile（新装为作者预设，DEFAULTS 是缺键/非法回退与
+     重置基线）；关时保持原观感；门控由 applyGlassLayer 按开关与实际播放态写出。
      面板自己的可读性地板、染色、釉光与渐变不在本规则里，暂停 / 静态 / 仅选图片时
      门摘掉、原磨砂原样回来。 */
   body[data-we-glass-page][data-we-sidebar-glass][data-we-right-blur-yield="on"] [data-we-surface-plate="right-sidebar"] {
@@ -1238,7 +1247,7 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* 深色：同一张表、同一组层权重，只有玻璃色缺省与高亮mix 不同（与设置窗口深色那条同形）。 */
+  /* 深色：同一张表、同一组层权重，只有未写入时的 CSS 回退玻璃色与高亮mix 不同（与设置窗口深色那条同形）。 */
   body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
     /* 同一系数；暗档 base 0.59 由主题块给 ⇒ 80 以下逐值不变。 */
     --we-glass-fidelity: var(--we-left-sidebar-fidelity);
@@ -1297,7 +1306,7 @@ const CSS_GLASS = `
         display:contents、**不生成盒子**，背景 / 圆角都画不出来 ⇒ 只能 :has() 反向选父元素。
      ⚠️ 右栏锚点**必须**带 [data-sidebar-right-open]：容器收起时仍挂在布局里（只把子元素
         visibility:hidden），裸锚会给收起态留一块板子（与右栏玻璃同一条护栏）。
-     ⚠️ 默认（统一档 = 跟随原生、四角都不直角）时 body 上没有任何属性 ⇒ 本块全部不生效，
+     ⚠️ 统一档选「跟随原生」且四角都不直角时 body 上没有任何属性 ⇒ 本块全部不生效，
         逐字节不变。
      ⚠️ 宿主原生左栏与右栏面板都**不带圆角**（*_sidebarCol 只有底色 + 右分割线；
         右栏面板的圆角长在内部 pane 上）⇒「圆角」靠统一档给 px 值才看得见。 */
@@ -1354,8 +1363,9 @@ const CSS_GLASS = `
     border-left: none !important;
   }
 
-  /* ── 标题栏液态玻璃（壳层顶栏的玻璃接管，默认关） ──────────────────────────────────────────────
-     开关（body[data-we-titlebar-glass]，设置键 titlebarGlass，默认关）把顶栏改挂**与其余
+  /* ── 标题栏液态玻璃（壳层顶栏的玻璃接管） ──────────────────────────────────────────────
+     开关（body[data-we-titlebar-glass]，设置键 titlebarGlass；开关取自当前 profile，
+     新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）把顶栏改挂**与其余
      面板同一张配方表**，且与左侧栏那条**逐条同形**。
 
      ⚠️ **锚点**：Windows 形态的顶栏不是元素，而是 AppFrame 那条 grid 容器的**伪元素**
@@ -1365,7 +1375,7 @@ const CSS_GLASS = `
         壳层类名 .dshDesktopFrameTitlebar / .dshDesktopFrame / --dsh-desktop-frame-fill
         在当前 DSH Desktop 里**都不存在**（app.asar 字面扫描命中 0 次），不得用作锚点。
      ⚠️ **锚点为什么不用 [data-sidebar-collapsed]**：AppFrame 只在**收起**时才渲染该属性
-        ⇒ 把条件属性写进选择器会让本块在默认展开态**恒不生效**。data-rightbar-* 同理。
+        ⇒ 把条件属性写进选择器会让本块在常态展开态**恒不生效**。data-rightbar-* 同理。
      ⚠️ **锚点只用一条**：运行时锚点 [data-we-titlebar-anchor] 由玻璃层探针写在顶栏容器上
         （glass-layer.js 的 findTitlebarFrame：座位祖先链 → 含侧栏/对话列兜底 → ≥70% 视口的
         单类 *_frame 兜底），不看宿主构建哈希 ⇒ 宿主换构建也不会静默失效；运行时实测
@@ -1445,7 +1455,7 @@ const CSS_GLASS = `
     -webkit-backdrop-filter: blur(var(--we-titlebar-blur)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01) !important;
     backdrop-filter: blur(var(--we-titlebar-blur)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01) !important;
   }
-  /* 深色：同一张表、同一组层权重，只有玻璃色缺省与高亮 mix 不同（与左栏深色那条同形）。
+  /* 深色：同一张表、同一组层权重，只有未写入时的 CSS 回退玻璃色与高亮 mix 不同（与左栏深色那条同形）。
      ⚠️ 釉光必须**和浅色那条一样恒定**（单停靠点 sheen-a）：照抄左栏三段渐变就会重现
         那个"盒尺寸色差" —— 40px 与 1111px 两个盒子会算出不同白釉强度。
         TB4a 对深浅两条都跑。 */
@@ -1670,8 +1680,9 @@ const CSS_GLASS = `
      下面的 ::before 装饰叶上。 */
   body[data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
     /* 玻璃表面 alpha（浅色档）：基础 tint 是 --we-surface-tint-light/dark（玻璃颜色）按
-       玻璃透明度 的 alpha 混透明 ⇒ 整窗玻璃可染成任意色；默认（无自定义颜色）= 白玻璃、
-       原生观感。这三层同样是文字面（导航 + 原生分区），每层都压在可读性下限的主题底色之下。 */
+       玻璃透明度 的 alpha 混透明 ⇒ 整窗玻璃可染成任意色；玻璃色取自当前 profile
+       （新装为作者预设），DEFAULTS 是缺键/非法回退与重置基线。这三层同样是文字面
+       （导航 + 原生分区），每层都压在可读性下限的主题底色之下。 */
     --dsw-alias-bg-layer-1: color-mix(in srgb,
       var(--we-readability-base) calc(var(--we-readability-floor) * 100%),
       color-mix(in srgb, var(--we-surface-tint-light, #ffffff) calc(var(--we-settings-window-alpha) * 0.9 * 100%), transparent) calc((1 - var(--we-readability-floor)) * 100%));
@@ -1746,8 +1757,8 @@ const CSS_GLASS = `
     --dsw-alias-bg-layer-3: var(--we-panel-color, #ffffff);
     --dsw-alias-button-elevated-fill: var(--we-panel-color, #ffffff);
   }
-  /* 深色档：深面半透明底而非白底；默认玻璃色是深海军蓝，用户选的 玻璃颜色 在明暗两档
-     都覆盖它。深色令牌同样必须在**对话框本体**上（理由见上方浅色那条）：装饰叶上的变量
+  /* 深色档：深面半透明底而非白底；未写入时的 CSS 回退玻璃色是深海军蓝，用户选的
+     玻璃颜色在明暗两档都覆盖它。深色令牌同样必须在**对话框本体**上（理由见上方浅色那条）：装饰叶上的变量
      没有后代可以继承 ⇒ 窗内卡片会退回宿主深色实底。釉光渐变留在下面的 ::before。 */
   body[data-ds-dark-theme][data-we-glass-window] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"]) {
     /* 设置窗口的整块面板（导航 + 每个原生分区）都承载文字 → 同样过下限。 */
@@ -1879,7 +1890,7 @@ const CSS_GLASS = `
      锚点取 ui-deliverables 源码属性 data-changes-hover-preview（FileDiff 预览根，
      全 asar 唯一）。底色**不依赖 color-mix / 可读性地板**：直接用按面 alpha 的
      固定黑白底（--we-file-preview-alpha / -blur，面板「文件预览玻璃」两项独立控制；
-     默认跟随全局）。这样即使某个主题变量没解析，卡片也一定有一层实底。
+      glassMode 为 inherit 时跟随全局）。这样即使某个主题变量没解析，卡片也一定有一层实底。
      顶部再叠一层更深的渐变（上深下浅；浅色档减半），并给 HoverCard 的 portal 垫
      同一层底（它包住预览、自身透明，是边缘漏光的来源）。圆角钉在预览根并裁剪 ——
      宿主把圆角写在内部滚动容器上，边缘会露出直角（上圆下方）。
@@ -2035,7 +2046,7 @@ const CSS_GLASS = `
   }
   /* 输入框卡片（报「过透」的那块界面）：模糊在 [data-composer-card]::before 载体上
      （卡片上的 backdrop-filter 会成为 fixed 后代的包含块）——载体上没有背景，
-     卡片自身的底色只有 --we-glass-alpha（默认 15%），
+      卡片自身的底色只有 --we-glass-alpha（未写入时走下面 var() 的 CSS 回退），
      所以只关掉 backdrop-filter 仍然过透。这里让 ::before 自己变成近不透明底板：
      载体是同一块表面，模糊没了就由它兜住底色，配方与上面 .we-repo-panel 逐字相同
      （同一个 --we-surface-tint-light/dark / 92%，未新增 token 或机制）。 */
@@ -2095,7 +2106,8 @@ const CSS_GLASS = `
     .we-rope--settle, .we-repo-panel { transition: none !important; }
   }
 
-  /* ── 侧栏全透明（设置键 sidebarFullClear，默认关） ─────────────────────────────────────
+  /* ── 侧栏全透明（设置键 sidebarFullClear；开关取自当前 profile，新装为作者预设，
+     DEFAULTS 是缺键/非法回退与重置基线） ─────────────────────────────────────
      其他面都能调透，唯独侧栏被可读性下限锁死 —— 地板（浅 0.45 / 深 0.59）
      以带 !important 的 color-mix 恒定掺入，侧栏透明度拉满也绕不过。本组规则在
      **壁纸激活**时把插件画在侧栏上的底色层整块撤掉，让用户主动放弃下限换全透：
@@ -2176,7 +2188,8 @@ const CSS_GLASS = `
         令牌重声明只影响读 --dsw-alias-bg-layer-* 的浮层（正是受害者），
         读菜单材质令牌的浮层一个字节都不碰：它们的底与霜都是宿主自己的玻璃。
 
-     ⚠️ 门控 = data-we-floater-solid（设置项 floaterSolidBase，默认开）。
+     ⚠️ 门控 = data-we-floater-solid（设置项 floaterSolidBase；开关取自当前 profile，
+        新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）。
         摘掉属性整组失效 ⇒ W5「关 ⇒ 回退干净」成立。
      ⚠️ 令牌值取 --we-readability-base（本包按主题钳制过的染色地板）⇒ 跟着主题与
         用户选的玻璃色走，不是硬编码另一种灰。
@@ -2224,7 +2237,8 @@ const CSS_GLASS = `
      ⚠️ 只认锚点：没被声明的面不匹配本规则；锚点由 glass-surfaces.js 的
         weSurfaceSolid/weSurfaceUnsolid 成对写入/还原，随退出枚举、退回可玻璃化档位、
         行级重挂与 dispose 一并清掉。
-     ⚠️ 与上面一组同门（floaterSolidBase，默认开）：摘掉 body 门整组回退。
+     ⚠️ 与上面一组同门（floaterSolidBase；开关取自当前 profile，新装为作者预设，
+        DEFAULTS 是缺键/非法回退与重置基线）：摘掉 body 门整组回退。
      ⚠️ 不写 background-image、不碰 border/圆角/阴影，保持与 实底同一口径。 */
   body[data-we-glass-page][data-we-floater-solid] [data-we-solid-base]:not([data-we-host-dialog]) {
     background-color: var(--we-readability-base, #ffffff) !important;

@@ -141,7 +141,7 @@ function reconcile(domainKeys, groups) {
 }
 
 {
-  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, DEFAULTS_ONLY, CLIENT_ONLY, KINDS } = schema;
+  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, DEFAULTS_ONLY, CLIENT_ONLY, KINDS, DEFAULTS } = schema;
   const kindsKeys = Object.keys(KINDS);
   // 候选域 = KINDS ∪ DEFAULTS_ONLY（理由见 reconcile 的头注释）。
   const domainKeys = [...new Set([...kindsKeys, ...DEFAULTS_ONLY])];
@@ -174,6 +174,41 @@ function reconcile(domainKeys, groups) {
   check('settings 段是派生表而非手抄（顺序与内容都和 KINDS−四类一致）',
     derived.length === PROFILE_PRESET_KEYS.length && derived.every((k, i) => k === PROFILE_PRESET_KEYS[i]),
     PROFILE_PRESET_KEYS.length + ' 键');
+  // 布尔键只有一种 kind；缺键 / 非布尔值的回退值只能来自 DEFAULTS，不能在 KINDS 再带一份默认。
+  const boolKindKeys = Object.keys(KINDS).filter((k) => KINDS[k].kind === 'bool');
+  const boolDefaultKeys = kindsKeys.filter((k) => typeof DEFAULTS[k] === 'boolean'
+    && KINDS[k].kind !== 'const');
+  const legacyBoolKinds = Object.keys(KINDS).filter((k) => /^bool(?:True|False)$/.test(String(KINDS[k].kind)));
+  check('bool kind 统一：布尔默认与 bool kind 一一对应，缺键值只由 DEFAULTS 提供',
+    legacyBoolKinds.length === 0 && boolDefaultKeys.length > 0
+    && boolDefaultKeys.every((k) => KINDS[k].kind === 'bool')
+    && boolKindKeys.length === boolDefaultKeys.length
+    && boolKindKeys.every((k) => typeof DEFAULTS[k] === 'boolean'),
+    'defaults=' + boolDefaultKeys.length + ' kinds=' + boolKindKeys.length
+      + (legacyBoolKinds.length ? ' legacy=' + legacyBoolKinds.join(',') : ''));
+  // 全局重置的文案承诺必须与 onResetAll 的真实范围一致：它只重置随预设导入导出的
+  // PROFILE_PRESET_KEYS；预设排除键（播放模式 / 电池策略 / 工坊下载 / 按模型头像等）
+  // 不会变化。按钮、说明、确认三处都必须限定范围，不能再说“全部 / 所有设置”。
+  const resetUiSrc = readFileSync(join(root, 'src', 'panel-tabs.js'), 'utf8');
+  const resetI18nSrc = readFileSync(join(root, 'src', 'i18n', 'i18n-copy-panel.js'), 'utf8');
+  const resetHandlerSrc = readFileSync(join(root, 'src', 'client', 'handlers', 'reset-and-accent-handlers.js'), 'utf8');
+  const resetCopy = [
+    '重置预设设置',
+    '把随预设导入导出的设置重置为通用默认值（不会重新套用新装时的作者预设）；壁纸选择、播放模式、电池策略、工坊下载设置等不随预设导入导出的项不受影响，导入的图片与字体集也不会改动。此操作不可撤销。',
+    '确定要把随预设导入导出的设置重置为通用默认值吗？此操作不可撤销。',
+  ];
+  const resetCopyOk = (uiSrc, i18nSrc) =>
+    resetCopy.every((s) => uiSrc.includes('weT("' + s + '")') && i18nSrc.includes('"' + s + '":'))
+    && i18nSrc.includes('"重置预设设置": "Reset preset settings"')
+    && i18nSrc.includes('Reset settings that travel with presets to their generic defaults')
+    && !/(?:全部|所有)设置[^"\n]*(?:重置|默认)/.test(uiSrc)
+    && /const onResetAll = \(\) => \{[\s\S]{0,160}?resetKeysToDefault\(PROFILE_PRESET_KEYS\);/.test(resetHandlerSrc)
+    && ['playbackMode', 'pauseOnBattery', 'workshopMaxDownloads', 'avatarModelEnabled']
+      .every((k) => PRESET_EXCLUDED_KEYS.includes(k) && !PROFILE_PRESET_KEYS.includes(k));
+  check('全局重置文案只承诺预设范围，与 onResetAll(PROFILE_PRESET_KEYS) 的实际范围一致',
+    resetCopyOk(resetUiSrc, resetI18nSrc), '预设排除键不随全局重置改变');
+  check('negative control: 全局重置退回“全部重置 / 全部设置”的旧口径会被判出',
+    !resetCopyOk(resetUiSrc.replace('weT("重置预设设置")', 'weT("全部重置")'), resetI18nSrc));
   // 资产段与排除表的键必须真的在 KINDS 里（否则派生会把它们当"孤儿"漏掉）。
   check('资产段与排除表的键都在 KINDS 内（不是凭空名单）',
     PRESET_ASSET_KEYS.every((k) => k in KINDS) && PRESET_EXCLUDED_KEYS.every((k) => k in KINDS),
@@ -1486,7 +1521,7 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
   //   重写保住原判据的两个意图：① 应用必须走设置通道（不另立持久化）；② 落效必须真的发生。
   const applyBody = (() => {
     const at = storeCode.indexOf('async function applyPreset(');
-    return at < 0 ? '' : storeCode.slice(at, at + 3000);
+    return at < 0 ? '' : storeCode.slice(at, at + 5000);
   })();
   check('应用 = 整快照一次合并（Object.assign(selection, values)，不逐键 setSetting）',
     /Object\.assign\(selection, values\);/.test(applyBody), applyBody ? 'applyPreset 体已定位' : '未找到 applyPreset');
@@ -1682,11 +1717,17 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
 
     // ③ 预设携带深色的唯一出口：宿主 theme 服务，且**只在声明了才写、失败不回滚**。
     const themeLeg = (s) => /assets\.theme/.test(s) && /glassThemeSetHostPreference\(themeSeg\.preference\)/.test(s)
-      && /try \{ glassThemeSetHostPreference/.test(s);
+      && /if \(!hostPreferenceApplied && options && typeof options\.onThemePreferencePending === "function"\)/.test(s)
+      && /options\.onThemePreferencePending\(themeSeg\.preference\)/.test(s);
     check('预设的 theme 段经 glassThemeSetHostPreference 写宿主服务（失败不回滚已落好的段）',
       themeLeg(presetStoreSrc));
     check('negative control: 把主题腿写成"失败就 return false"（会连设置段一起回滚）会被判出',
-      !themeLeg(presetStoreSrc.replace('try { glassThemeSetHostPreference', 'if (!glassThemeSetHostPreference')));
+      !themeLeg(presetStoreSrc.replace('options.onThemePreferencePending(themeSeg.preference)', '')));
+    check('首装主题补写取预设 assets.theme.preference，不在首装代码里硬编码 dark',
+      !/glassThemeSetHostPreference\("dark"\)/.test(clientSrc)
+      && /firstRunAuthorThemePending/.test(clientSrc)
+      && /onThemePreferencePending/.test(clientSrc)
+      && /applyPreset\("factory-author", \{/.test(clientSrc));
 
     // ④ 消毒面：只认 dark / light，别的写法整段丢掉（不猜 auto/system）。
     const themeSanitize = (s) => /const PREFERENCE_VALUES = \['dark', 'light'\]/.test(s)
@@ -1745,7 +1786,7 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
   //   + `Toggle({checked, disabled, …})`）。第一版把 stub 写成 `(label, on, onChange, opts)` 并直接返回一个
   //   `{type:'switch', label}` —— 于是"禁用态"这条判据读的是我自己造的字段，永远读不到真值：
   //   **假绿**，正是本仓要防的失败形态。现在 stub 按真实结构展开，判据从渲染树里找
-  //   `input[type=checkbox][aria-label=…]` 读它的 `disabled`。
+  //   `button[role=switch][aria-label=…]` 读它的 `disabled` 与 `aria-checked`。
   const gpStub = {
     React: ReactStub,
     weT: (k) => k,
@@ -1753,8 +1794,14 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
       { type: 'span', props: { className: 'we-picker__ctl-label', title: tooltip }, children: [label] },
       hint ? { type: 'span', props: { className: 'we-picker__ctl-hint' }, children: [hint] } : null,
     ] }),
-    Toggle: (props) => ({ type: 'label', props: { className: 'we-picker__switch', title: props.title }, children: [
-      { type: 'input', props: { type: 'checkbox', checked: props.checked, disabled: props.disabled === true, 'aria-label': props.label }, children: [] },
+    Toggle: (props) => ({ type: 'button', props: {
+      type: 'button', role: 'switch', 'aria-checked': props.checked === true,
+      disabled: props.disabled === true, 'aria-label': props.label,
+      className: 'we-picker__switch', title: props.title,
+    }, children: [
+      { type: 'span', props: { className: 'we-picker__switch-track', 'aria-hidden': 'true' }, children: [
+        { type: 'span', props: { className: 'we-picker__switch-thumb' }, children: [] },
+      ] },
     ] }),
     renderConfirmRow: (armed, token, question) => ({ type: 'confirm-row', question }),
     GLASS_COLOR_PRESETS: ['#ffffff'],
@@ -1816,9 +1863,9 @@ section('④b 行为判据：删除令牌链 + broken 行禁用与可删 + 勾�
   const textOf = (n) => (n && n.children || []).map((c) => (typeof c === 'string' ? c : '')).join('');
   const findButtons = (tree) => collect(tree, []).filter((n) => isEl(n) && n.type === 'button');
   const findConfirm = (tree) => collect(tree, []).find((n) => isEl(n) && n.type === 'confirm-row');
-  // 勾选项从渲染树里认：`input[type=checkbox]` + `aria-label`（真实 Toggle 的形状）。
+  // 勾选项从渲染树里认：`button[role=switch]` + `aria-label`（真实 Toggle 的形状）。
   const findToggles = (tree) => collect(tree, [])
-    .filter((n) => isEl(n) && n.type === 'input' && n.props.type === 'checkbox')
+    .filter((n) => isEl(n) && n.type === 'button' && n.props.role === 'switch')
     .map((n) => ({ label: String(n.props['aria-label'] || ''), disabled: n.props.disabled === true }));
   let armed = '';
   const baseCtx = (over) => Object.assign({

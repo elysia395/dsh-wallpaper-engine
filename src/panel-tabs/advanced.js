@@ -6,16 +6,17 @@
   function renderAdvancedBrowsingSection(ctx) {
     const { onLayoutChange, onSidebarUiEnabledChange, sel } = ctx;
     return React.createElement(React.Fragment, null,
-      // 快捷侧栏总开关（默认开）：只控制官方右侧栏 tab / 旧版抽屉 / 快捷键是否在场；
+      // 快捷侧栏总开关（新装取作者预设 factory-author = 开；DEFAULTS 仅作缺键 / 非法回退
+      // 与重置基线，同为 true）：只控制官方右侧栏 tab / 旧版抽屉 / 快捷键是否在场；
       // 完整设置页永远可用，拉绳、屋檐宠物、季节摆件在关闭后仍保留并回退打开设置。
-      switchRow(weT("启用侧边栏 UI"), sel.sidebarUiEnabled !== false, onSidebarUiEnabledChange, {
+      switchRow(weT("启用侧边栏 UI"), sel.sidebarUiEnabled === true, onSidebarUiEnabledChange, {
         key: "sidebar-ui-enabled",
         hint: weT("关闭后右侧栏开始页隐藏「壁纸引擎」，并停用呼出快捷键"),
         tooltip: weT("关闭后不再在右侧栏开始页显示「壁纸引擎」入口；拉绳、屋檐宠物与季节摆件仍可呼出右侧栏壁纸面板（季节摆件改为左键双击）。旧版抽屉回退停用，设置页始终可用，可随时在这里重新开启。"),
       }),
       // ── 浏览方式：紧凑 CD 架 vs 常规分页网格 ──
       // 与 Edge 兼容、适配目标合并在同一张常规卡片内（renderAdvancedTab 统一包裹）。
-      switchRow(weT("紧凑布局"), sel.pickerLayout === "classic", (e) => onLayoutChange(e.target.checked ? "classic" : "fixed"), {
+      switchRow(weT("紧凑布局"), sel.pickerLayout === "classic", (next) => onLayoutChange(next === true ? "classic" : "fixed"), {
         hint: sel.pickerLayout === "classic" ? weT("CD 架：层叠 + 一页到底") : weT("常规网格 · 分页"),
         tooltip: weT("紧凑 CD 架：层叠 + 一页到底"),
       }),
@@ -27,7 +28,7 @@
     return React.createElement(React.Fragment, null,
       // Edge 兼容渲染开关：仅在 Edge 中生效（canvas 渲染，避免浏览器自带的
       // 「下载 / 投屏」悬浮工具栏）。
-      switchRow(weT("Edge 兼容"), sel.edgeCompat !== false, (e) => onEdgeCompatChange(e.target.checked), {
+      switchRow(weT("Edge 兼容"), sel.edgeCompat === true, (next) => onEdgeCompatChange(next === true), {
         hint: weT("Edge 下视频壁纸走 canvas 渲染"),
         tooltip: weT("Edge 兼容：视频壁纸改用 canvas 渲染，避免浏览器自带的「下载 / 投屏」悬浮工具栏；关闭则始终使用原生 <video>"),
       }),

@@ -33,7 +33,8 @@
  *     「缓动平滑」留在最后。分类标题自己拼 `we-picker__section*` 那三件套（同 src/panel-tabs.js
  *     的分组写法）。**三类各有自己的开关**（用户诉求 m03549："把插件前端也单独归类加开关"）：
  *     「吉祥物跟随」/「界面元素跟随」/「插件前端跟随」—— 插件那个**独立于界面跟随**（不是
- *     `ui &&`：只开它能动、只开界面跟随它不动）、默认关，因为它挪的是别的插件画出来的真实界面。
+ *     `ui &&`：只开它能动、只开界面跟随它不动）；DEFAULTS 基线与作者预设 factory-author 都是关，
+ *     因为它挪的是别的插件画出来的真实界面。
  *   · 所有距离的单位都是**同一条**（用户口径 m02697-①）：**最大位移 = 屏幕最长对角线的百分比**
  *     —— 光标贴到屏幕角上时，该层最多挪出对角线长度的百分之几。0 = 该层完全不动（用户口径
  *     m02697-③）。存档与面板从此同一个单位，不再有"面板说百分比、存档说倍率"的换算。
@@ -42,7 +43,7 @@
  *     多走一点），要换向改 packages/parallax/src/parallax-layer.js 的 `PARALLAX_DIRECTION` / `PARALLAX_UI_SIGN`。
  *   · 界面那一组的距离**各自独立**（用户口径 m01915-①：「各个区域的缓动距离支持单独调节」的
  *     升级版）：总倍率 `parallaxUiDepth` 已退役（用户口径 m02697-①③），四个区域键就是四组各自
- *     的绝对距离。它动的是真实界面，所以默认关。
+ *     的绝对距离。它动的是真实界面，所以 DEFAULTS 基线与作者预设 factory-author 都是关。
  */
 
 /** 一张分组卡：标题 + 若干行（同 src/panel-tabs.js 里 `we-picker__section` 那三件套的写法）。 */
@@ -87,7 +88,7 @@ function renderParallaxIsland(ctx) {
       // （壁纸额外放大 1 + pct/50 补边，见 packages/parallax/src/parallax-layer.js 文件头）。
       SliderRow(weT("背景缓动距离"), 0, 10, 0.1, sel.parallaxBg, onParallaxBg, "%", "parallax-bg",
         { tooltip: weT("光标贴到屏幕角时，壁纸挪动的距离占屏幕最长对角线的百分比（壁纸会同时放大同样多，免得边上露出底色）") }),
-      switchRow(weT("吉祥物跟随"), sel.parallaxMascot !== false, onParallaxMascot,
+      switchRow(weT("吉祥物跟随"), sel.parallaxMascot === true, onParallaxMascot,
         { key: "parallax-mascot" }),
     ]),
     // ── 原生前端：宿主自己的界面整块 + 四个区域各自的绝对距离 ──────────────
@@ -111,7 +112,8 @@ function renderParallaxIsland(ctx) {
     ]),
     // ── 插件前端：运行期认到的、别的插件注册进来的元素组（用户口径 m02697-②）────
     //    这一块有**自己的开关**（用户诉求 m03549：插件前端单独归类加开关）：独立于上面那个
-    //    「界面元素跟随」、默认关 ⇒ 关着时这一张卡只有它自己的开关（同"关着还能拖参数"那条不变量）。
+    //    「界面元素跟随」；DEFAULTS 基线与作者预设 factory-author 都是关 ⇒ 关着时这一张卡只有
+    //    它自己的开关（同"关着还能拖参数"那条不变量）。
     on && parallaxSection(weT("插件前端"), "parallax-sec-plugin", [
       switchRow(weT("第三方插件前端跟随"), sel.parallaxPlugin === true, onParallaxPlugin,
         { key: "parallax-plugin" }),

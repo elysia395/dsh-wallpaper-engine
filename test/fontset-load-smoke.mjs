@@ -317,11 +317,16 @@ const waitBoot = () => new Promise((r) => { setTimeout(r, 50); });
     renderThrew || ('renderers=' + renderedCount + (c ? '' : ' · mount 未返回句柄')));
 
   // ── 共用驱动器：点开「字体集预设」子分支 + 读面板文案（D/E/F/G 都要用）──────────
-  /** 找到「字体集预设」切换入口（兼容 checkbox 与 `<details>` 折叠块）。 */
+  /** 找到「字体集预设」切换入口（button[role=switch] 与旧 `<details>` 折叠块都认）。 */
   const findFontSetToggle = (d) => {
     const nodes = d.renderPanel().flatMap((t) => collectTree(t));
-    const box = nodes.find((n) => n.type === 'input' && n.props && n.props['aria-label'] === '字体集预设');
-    if (box) return { kind: 'checkbox', open: box.props.checked === true, setOpen: (v) => box.props.onChange({ target: { checked: v } }) };
+    const sw = nodes.find((n) => n.type === 'button' && n.props && n.props.role === 'switch'
+      && n.props['aria-label'] === '字体集预设');
+    if (sw) return {
+      kind: 'switch',
+      open: sw.props['aria-checked'] === true,
+      setOpen: (v) => { if ((sw.props['aria-checked'] === true) !== (v === true)) sw.props.onClick(); },
+    };
     const det = nodes.find((n) => n.type === 'details' && n.props && typeof n.props.onToggle === 'function'
       && collectTree(n).some((c) => c.type === 'summary' && Array.isArray(c.children) && c.children.includes('字体集预设')));
     if (det) return { kind: 'details', open: det.props.open === true, setOpen: (v) => det.props.onToggle({ currentTarget: { open: v } }) };

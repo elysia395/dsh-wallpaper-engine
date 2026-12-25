@@ -523,7 +523,7 @@ function startLiveWatch(frame, wid) {
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
     // 渲染页、留住最后一帧当静态画面。用户关掉「软件渲染时暂停」即恢复旧行为。
     if (watch.firstFrame && !watch.softRender && liveSoftRenderProbeNow()
-      && selection.sceneSoftRenderPause !== false) {
+      && selection.sceneSoftRenderPause === true) {
       watch.softRender = true;
       watch.stall = 0;
       liveLog("soft-render-pause", "wid=" + watch.wid + " 检测到软件渲染（"
@@ -1044,10 +1044,6 @@ function scheduleLiveFrameBackfill(frame, opts) {
         if (force) forceFail(weT("抓到的画面还没有内容（全黑/纯色）→ 已保留原来那张"));
         return false;
       }
-      // 真实渲染帧比作者预览图更能代表这张壁纸 ⇒ 顺手给「主题随壁纸」重判一次
-      //（排名 2 会盖过预览图那一档；作者配色在场时它自己会让路）。取色复用同一档
-      // 64×64 采样，代价可以忽略。
-      themeFollowOnFrameCanvas(canvas);
       // 清旧帧只属于 **force**（用户要换内容）：且放在抓帧+门禁**之后**——先清后
       // 抓一旦抓帧失败就只剩空槽，比留旧帧更糟。自动升级路径**不清**：PUT 直写，
       // 宿主面积守卫保证小帧覆盖不掉大帧（409 frame-smaller = 别处有更大的帧，

@@ -606,7 +606,7 @@ function stateMachineHarness(parts) {
     },
     emit() {}, persistSelection() {}, reportClientDiag() {}, cancelRotationPrepare() {},
     disposePreparedMedia() {}, cancelLiveFrameBackfill() {}, cancelLiveMount() {},
-    releaseRotationAudioGate() {}, syncRotationTimer() {}, themeFollowOnWallpaper() {},
+    releaseRotationAudioGate() {}, syncRotationTimer() {},
     keepPlayingWallpaper: () => true, clearLiveFailure() {}, syncSceneAudio() {},
     consumePreparedMedia: () => { const el = prepared; prepared = null; return el; },
     consumeWarmVideo: () => { const el = warmed; warmed = null; return el; },

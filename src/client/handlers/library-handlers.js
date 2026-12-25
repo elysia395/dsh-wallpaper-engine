@@ -52,10 +52,10 @@ const onLayoutChange = (value) => {
   setSetting("pickerLayout", value);
   emit();
 };
-// 「系统 → 界面与兼容」：右侧栏快捷 UI 总开关（默认开）。只改设置，注册/注销由
+// 「系统 → 界面与兼容」：右侧栏快捷 UI 总开关（DEFAULTS 基线、factory-author 新装均为开）。只改设置，注册/注销由
 // src/ui/sidebar-right.js 的 subscribe 响应同一次 emit；这里不直接碰宿主 tab 服务。
-const onSidebarUiEnabledChange = (e) => {
-  setSetting("sidebarUiEnabled", e.target.checked === true);
+const onSidebarUiEnabledChange = (next) => {
+  setSetting("sidebarUiEnabled", next === true);
   emit();
 };
 // Edge 兼容渲染开关：关闭后任何浏览器都走原生 <video>。改的是渲染模式，
@@ -127,8 +127,8 @@ const onSwitchTransitionSpeed = (id) => {
   setSetting("switchTransitionSpeed", id); emit();
 };
 // Mascot pull-cord show/hide, persisted with the other toggles.
-const onRopeVisibilityChange = (e) => {
-  setSetting("ropeShown", e.target.checked); emit();
+const onRopeVisibilityChange = (next) => {
+  setSetting("ropeShown", next === true); emit();
 };
 /**
  * 点吉祥物环上的内置项 = **换成出厂自带**（内置项不再禁用；3D 环、两步确认）：

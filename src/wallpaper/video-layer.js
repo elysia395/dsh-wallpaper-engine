@@ -280,7 +280,7 @@ function buildVideoMedia(sel, fitClass) {
   media.setAttribute("playsinline", "");
   // Native playbackRate — hardware-decoded, instant, no reload.
   try { media.playbackRate = sel.playbackRate; } catch { /* ignore */ }
-  if (IS_EDGE && sel.edgeCompat !== false) {
+  if (IS_EDGE && sel.edgeCompat === true) {
     // Edge: keep the decoder element out of sight (its floating 下载/投屏
     // toolbar attaches to any VISIBLE <video>), render via <canvas> instead
     // (see weStartDraw / weDrawFrame). Attributes are belt-and-suspenders.

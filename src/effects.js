@@ -114,8 +114,7 @@ function writeWallpaperFadeBg() {
 
 // ── 宿主切深浅主题 ⇒ 失效缓存**并当场重算** ─────────────────────
 // 事故：`lastFadeBg` 只在 applyEffects 里重算，而宿主切主题（翻转 body 的
-// `data-ds-dark-theme`）**不会**调用我们；本仓唯一的主题订阅在 src/theme-follow.js，
-// 由 `themeFollow` 开关门控、默认关 ⇒ 缓存会一直停在旧主题的底色上。它的消费者是
+// `data-ds-dark-theme`）**不会**调用我们；缓存于是会一直停在旧主题的底色上。它的消费者是
 // `.we-layer` 那块 z-index −2 的衬底（给 backdrop-filter 提供底色）⇒ 过期值会给
 // **每一面玻璃**上色（浅色主题配深色衬底 = 整页发灰）。
 // ⚠️ 这里必须"失效 + 当场重算"，不能只失效（"把重算留给下一次 applyEffects"）——
@@ -126,8 +125,7 @@ function writeWallpaperFadeBg() {
 //    根因是**职责错位**而不是性能：这条通道的值是本插件里**唯一**由 JS 写出、且随主题变的
 //    标量（其余随主题变的东西在 styles.js 里都有 `body[data-ds-dark-theme]` 孪生，浏览器
 //    自己换），所以"等下一次 applyEffects"在语义上就是"等用户想起来动一下设置"。
-// 与 theme-follow 的分工不变（沿用既有边界）：theme-follow 决定**用哪一套主题**
-//   （写 theme 服务），这里只负责**主题已经变了之后跟上**，不回写主题、也不审批主题。
+// 这里只负责**主题已经变了之后跟上**：不回写主题、也不审批主题。
 //   ⇒ 不调用整个 applyEffects：它含与主题无关的重活（字体样式表 / 场景音频 / 强制样式
 //   计算），而本通道只需要那一个变量。
 // 幂等：observer 只挂一次；环境里没有 MutationObserver（Node 沙箱 / 极老宿主）时
@@ -184,7 +182,8 @@ function weAccentInk(hex) {
 // 为了让暗 accent 在深色底上可读，把深色块的三处令牌**一律**往白里掺 45%。方向对，
 // 但一刀切把本来就够亮的 accent 也洗淡了（现场 #F1717F → ≈#F7B1B9，饱和度掉一半）。
 // 这里按 WCAG 相对亮度分流：亮于阈值 ⇒ 100%（原色直出），否则 55% —— 55% 色 + 45% 白
-// 正是 现状，所以默认 accent #4f8cff 与 现场（#2050a0 / #242424）逐位不变。
+// 正是 现状，所以 DEFAULTS.accent #4f8cff 与 现场（#2050a0 / #242424）逐位不变。
+// 作者预设的 accent 是 #67DCE7；这里说明的是 DEFAULTS 基线在旧公式下的保持情况。
 // 阈值 0.3 按「深色面板 #1e1f26 上已达 ~5:1」取：#F1717F(0.320)、#7aaaff(0.401) 走原色，
 // #4176e6(0.198)、#2050a0(0.086)、#242424(0.018) 仍按 55% 提亮。返回 color-mix 的单侧
 // 百分比字符串（单侧 % 由 color-mix 自动补足另一侧，不需要 calc）。纯函数、无 DOM。
@@ -540,7 +539,7 @@ function applyEffects(opts) {
   //   入口（设置 → 模型 → 提供商）恰在**设置窗**内 —— 那个作用域块末尾把 --we-accent
   //   主动掐成 initial，块内既有消费一律改读 --we-accent-src（见 styles.js 设置窗块
   //   的注释）。所以填充侧读 runtime 写的 --we-accent-src，墨侧由这里按对比度取大下发。
-  //   不成立时摘掉，让样式表缺省落回来（缺省即默认 accent 上更可读的那一边）。
+  //   不成立时摘掉，让样式表缺省落回来（缺省即 DEFAULTS.accent 上更可读的那一边）。
   const checkedInk = weCheckedRowInk(selection.accent);
   if (checkedInk) s.setProperty("--we-popup-row-checked-ink", checkedInk);
   else s.removeProperty("--we-popup-row-checked-ink");
@@ -637,7 +636,7 @@ function applyEffects(opts) {
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
-  if (innerBetaOn && selection.glassBetaStatusDock !== false) {
+  if (innerBetaOn && selection.glassBetaStatusDock === true) {
     document.body.setAttribute("data-we-beta-status-dock", "on");
   } else {
     document.body.removeAttribute("data-we-beta-status-dock");

@@ -105,12 +105,12 @@
     // 对话正文底部裁切（#541）：与主题模式/玻璃门无关——只要壁纸开启就生效；单独成卡，
     // 不放在会随 Beta 锁定而带红框的主题模式卡里，避免开关被误读成随主题失效。
     showMode && React.createElement("div", { className: "we-picker__section", key: "chat-bottom-clip-section" },
-      switchRow(weT("对话底部裁切"), sel.chatBottomClip !== false, onChatBottomClip, {
+      switchRow(weT("对话底部裁切"), sel.chatBottomClip === true, onChatBottomClip, {
         hint: weT("壁纸开启时，滚动正文在输入框上方截断"),
         tooltip: weT("开启（默认）：把对话正文的底边裁到输入框顶沿，历史消息不会盖住输入卡与底栏。关闭：不做底部裁切，正文可能滚到输入框背后显示。"),
       }),
       showMode && themeMode === "glass" && sel.glassInnerCornersBeta === true && typeof onGlassBetaStatusDock === "function"
-        && switchRow(weT("底栏状态数据纳入玻璃"), sel.glassBetaStatusDock !== false, onGlassBetaStatusDock, {
+        && switchRow(weT("底栏状态数据纳入玻璃"), sel.glassBetaStatusDock === true, onGlassBetaStatusDock, {
           key: "glass-beta-status-dock",
           hint: weT("将输入框下方的轮次、速率与上下文占用条纳入内圆底部连续玻璃外框（开启内圆玻璃时默认开）"),
         }),
@@ -182,12 +182,12 @@
       open && React.createElement("details", { className: "we-picker__adv-fold", key: "detail-sticky-fold" },
         React.createElement("summary", null, weT("市场吸顶条裁切")),
         React.createElement("div", { className: "we-picker__adv-fold-body" },
-          switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
+          switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip === true, onMarketStickyClip, {
             key: "market-sticky-clip",
             hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
             tooltip: weT("打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。"),
           }),
-          sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
+          sel.marketStickyClip === true && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
             sel.marketStickyFade, onMarketStickyFade, "px", "market-sticky-fade", {
             tooltip: weT("切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片"),
           }),
@@ -302,11 +302,12 @@
   // ── 「全局 UI 配色」节：配色成为独立大项 + 五处"蓝色元素"可单独调 ──
   //    结构按用户原话：「做成 <全局 UI 配色> 下挂 <全局配色> 和 <UI 配色自定义>」——
   //      · **全局配色**（accent，原住「主题」节）＝ "用于直接调整全部"；
-  //      · **UI 配色自定义**（开关，**默认关**，与 fontCustom 同形）＝ 开启后下面五项各自可调，
+  //      · **UI 配色自定义**（开关；DEFAULTS 下与 fontCustom 同为 false，但作者预设
+  //        fontCustom=true、uiColorCustom=false，新装值不同）＝ 开启后下面五项各自可调，
   //        此时「全局配色」整行**禁用**（「开启后<全局配色>禁用，采用<UI配色自定义>」）。
   //    ⚠️ 五项的空值语义 = **跟随「全局配色」**（effects.js 里 `selection[k] || accent`）⇒
   //       开启那一刻观感零变化，随后逐项微调；不是"清空成宿主原生"。
-  //    ⚠️ 折叠门与字体节同形（`uiColorOpen`，默认收起，两档各记各的 localStorage 键）。
+  //    ⚠️ 折叠门与字体节同形（`uiColorOpen` 是视图态，未保存过时收起；两档各记各的 localStorage 键）。
   //    令牌与宿主消费者的实证见 `src/styles.js` 的同名段与 `lib/settings-schema.js` 的 DEFAULTS 注释。
   function renderAppearanceUiColorSection(ctx) {
     const { onAccent, onCaretColor, onResetModule, onToggleUiColorCustom, onUiColorElement, sel, uiColorOpen, onToggleUiColorSection, tabbedAppearance } = ctx;
@@ -448,7 +449,7 @@
                 }),
               ),
               React.createElement("div", { className: "we-pmx-subgroup", key: "uicolor-custom-group" },
-                switchRow(weT("UI 配色自定义"), custom, (e) => onToggleUiColorCustom(e.target.checked), {
+                switchRow(weT("UI 配色自定义"), custom, (next) => onToggleUiColorCustom(next === true), {
                   key: "ui-color-custom",
                   hint: weT("开启后可分别为发送键、链接、文件图标、页签焦点环与思考状态指定颜色"),
                   tooltip: weT("开启后「全局配色」不再生效，改由下面五项分别决定；每一项留「跟随」即回到全局配色"),

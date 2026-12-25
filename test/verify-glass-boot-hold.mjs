@@ -28,9 +28,9 @@ const check = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
 
 const bootBranch = /if \(options && options\.bootHold\) \{[\s\S]*?return;\n {2}\}/;
 
-check('设置键：默认关 + KINDS boolFalse', () => {
+check('设置键：默认关 + KINDS bool', () => {
   assert.match(schema, /glassBootHold: false,/);
-  assert.match(schema, /glassBootHold: \{ kind: 'boolFalse' \},/);
+  assert.match(schema, /glassBootHold: \{ kind: 'bool' \},/);
   // 复位面（整段玻璃模块重置 / 外观页签重置）必须登记，否则「重置」后开关残留。
   assert.ok((schema.match(/glassBootHold/g) || []).length >= 4,
     'glassBootHold 在 schema 里的登记点少于 4 处（默认值 / KINDS / 两个复位面）');
@@ -75,7 +75,7 @@ check('面板开关 + 文案 + 处理器接线', () => {
   assert.match(panel, /switchRow\(weT\("开屏期间不接管"\)/);
   assert.match(panel, /onGlassBootHold/);
   assert.match(i18n, /"开屏期间不接管": "Don't take over during startup"/);
-  assert.match(client, /function onGlassBootHold\(e\) \{ setSetting\("glassBootHold", e\.target\.checked\); emit\(\); \}/);
+  assert.match(client, /function onGlassBootHold\(next\) \{ setSetting\("glassBootHold", next === true\); emit\(\); \}/);
 });
 
 check('非浏览器绝不扣留（验证沙箱里必须立即放行）', () => {

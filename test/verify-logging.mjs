@@ -880,7 +880,7 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
   const client = stripComments(read('src/client.js'));
   const apply = stripComments(read('src/client/plugin-apply.js'));
   const audio = stripComments(read('src/client/audio-playback.js'));
-  const reasonIdle = /if \(selection\.pauseOnIdle !== false && idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client);
+  const reasonIdle = /if \(selection\.pauseOnIdle === true && idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client);
   const polls = /apiFetch\("\/idle"\)/.test(apply) && /IDLE_POLL_MS/.test(apply)
     && /document\.hidden === true\) return;/.test(apply) && /idleSupported === false\) return;/.test(apply);
   const cleans = /clearInterval\(idleWatch\)/.test(apply) && /idleAwayActive = false;/.test(apply);
@@ -892,7 +892,7 @@ const wiredUp = (importsSrc, consoleSrc = importsSrc) =>
   check('R8 人回来时立刻复查一拍（可见性/焦点/输入，不必干等 15s）', wakes);
   check('R8 人离开时场景 BGM 真的 pause（只停 rAF 释放不了 power blocker）', pausesBgm);
   check('R8 negative control：摘掉 occlusionReason 的空闲档 ⇒ 判据判红',
-    !/if \(selection\.pauseOnIdle !== false && idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client.replace('if (selection.pauseOnIdle !== false && idleAwayActive) return weT("人离开(空闲)");', '')));
+    !/if \(selection\.pauseOnIdle === true && idleAwayActive\) return weT\("人离开\(空闲\)"\)/.test(client.replace('if (selection.pauseOnIdle === true && idleAwayActive) return weT("人离开(空闲)");', '')));
   check('R8 negative control：摘掉 BGM 的 pause 分支 ⇒ 判据判红',
     !/if \(!isEffectivelyPlaying\(\)\) \{\s*try \{ sceneAudioEl\.pause\(\); \}/.test(audio.replace('if (!isEffectivelyPlaying()) {', 'if (false) {')));
 }

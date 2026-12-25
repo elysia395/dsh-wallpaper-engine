@@ -285,7 +285,7 @@ function markGpuFramePin(token, pinned) {
 // backdrop-filter（液态玻璃）对 iframe 合成结果的采样。
 // 实时渲染形态的适用判定：场景（scene.pkg 走 WebWallGL 场景管线）与
 // 网页（入口 HTML 走 WebWallGL 的 web 挂载 + 注入 WE shim）共用同一开关
-// （sceneLive，默认开）、同一失败记忆与同一套心跳看护。
+// （sceneLive；DEFAULTS 基线、factory-author 新装均为开）、同一失败记忆与同一套心跳看护。
 // ── 实时渲染管线（live 看护 / 抓帧回填 / 壁纸层构建与过场）──────────────────
 // 这一族的实现按域拆在 **src/live-layer* 一族**（live 渲染 URL 与控制、诊断日志、看护心跳、
 // 判失败、帧可用性、抓帧回填、指针转发、poster/挂载/抓首帧，以及 syncLayers 与层过渡）。
@@ -592,7 +592,7 @@ function mediaPolicy() {
   return {
     // 背景模式（#578）：不拉 /audio-spectrum、不装音频桥；场景内置音频/模拟源照常。
     wantSpectrum: selection.audioSource !== "off" && selection.playbackMode === "interactive",
-    wantNp: selection.mediaIntegration !== false,
+    wantNp: selection.mediaIntegration === true,
   };
 }
 function clearAudioBridgeDirect(frame) {

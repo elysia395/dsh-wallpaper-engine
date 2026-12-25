@@ -37,7 +37,7 @@
  * 提供的入口：
  *   loadGlassPresets()             启动加载：清单 → selection.glassPresets（失败不挡启动，只留原因）
  *   refreshGlassPresets()          重读清单（保存 / 删除 / 导入后调用）
- *   applyPreset(id)                **应用**（ADR-0011 D3）：整快照合并 + 资产落位 +
+ *   applyPreset(id, options)       **应用**（ADR-0011 D3）：整快照合并 + 资产落位 +
  *                                  persistSelection() + reapplyAll() 落效
  *   applyGlassPreset(id)           旧名别名（一行委托到 applyPreset；构建脚本的 marker
  *                                  按旧签名钉住本文件，勿删）
@@ -302,7 +302,12 @@ function reapplyAll() {
  * 落盘从未发生（persistSelection 在全部成功之后才调）。
  * @returns 是否成功
  */
-async function applyPreset(id) {
+/**
+ * 应用整机预设。`options.onThemePreferencePending(preference)` 仅在预设声明了
+ * `assets.theme.preference`、但宿主 theme 服务暂时接不住时调用；首装路径用它记住
+ * 预设自己的偏好，等服务就绪后补写，不在调用方硬编码深浅值。
+ */
+async function applyPreset(id, options) {
   if (!isGlassPresetId(id)) return false;
   try {
     const res = await gpJson(glassPresetUrl(id));
@@ -337,7 +342,13 @@ async function applyPreset(id) {
     // 低版本宿主没有 theme 服务是常态，不是用户需要处理的错误。
     const themeSeg = res.data && res.data.assets && res.data.assets.theme;
     if (themeSeg && typeof themeSeg === "object" && typeof themeSeg.preference === "string") {
-      try { glassThemeSetHostPreference(themeSeg.preference); } catch { /* 增强腿：不影响套用结果 */ }
+      let hostPreferenceApplied = false;
+      try { hostPreferenceApplied = glassThemeSetHostPreference(themeSeg.preference) === true; } catch { /* 增强腿：不影响套用结果 */ }
+      // 预览 / 首装路径可在服务缺席时记住预设自己声明的偏好；下一次 onReady 只补写这个值。
+      // 普通手动套用不传这个回调，因此不会在服务晚到后偷改用户刚选的主题。
+      if (!hostPreferenceApplied && options && typeof options.onThemePreferencePending === "function") {
+        try { options.onThemePreferencePending(themeSeg.preference); } catch { /* 增强腿：不影响套用结果 */ }
+      }
       // 预设若带了 themeMode（玻璃 / 浅 / 深），套用后同样要落到宿主主题，否则只有属性变了。
       if (typeof glassThemeApply === "function") { try { glassThemeApply(selection.themeMode, { explicit: true }); } catch { /* 增强腿：不影响套用结果 */ } }
     }

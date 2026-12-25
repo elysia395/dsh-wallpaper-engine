@@ -103,7 +103,7 @@ function detectSoftwareRender() {
 // ── 移动布局（dsh-mobile）让路：composer 退回原生实底 ───────────────────────
 // dsh-mobile 不重组 composer 的 DOM：它仍按 [data-composer-card] 寻址，只给中心列打标记
 // 并重排层叠（.dshm-main { z-index: 1 }）。而玻璃配方里「输入卡只留 --we-glass-alpha
-// （默认 15%）透明板 + 霜层搬到 [data-composer-card]::before(z-index:-1)」的前提是
+// （由 glass.js 写入；未写入时走 CSS 回退）透明板 + 霜层搬到 [data-composer-card]::before(z-index:-1)」的前提是
 // **卡片自己建立层叠上下文** —— 移动布局下这个前提不成立，霜层沉到不透明面板背后，
 // 输入框整块不可见。软渲染回退也兜不住：手机 GPU 报的是硬件 renderer，
 // SOFT_RENDER_RE 永远不命中。
@@ -320,7 +320,8 @@ function weDedupedStyle(raw) {
  * 右栏的模糊由独立装饰叶的 backdrop-filter 承担；#532 的隔离测量显示，只要它在
  * 播放中的 4K 视频上方，GPU 成本就会抬一个台阶，去掉滤镜后回落，且缩小模糊半径
  * 没有同等效果。只在「设置显式开启 + 用户要播 + 当前画面真的在出帧」时成立：
- *   · liveGlassBlurYield：播放页「播放与节能」的专门开关，默认关（保留原磨砂）；
+ *   · liveGlassBlurYield：播放页「播放与节能」的专门开关；开关取自当前 profile
+ *     （新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线），关时保留原磨砂；
  *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
  *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
  *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
@@ -346,12 +347,15 @@ function weRightSidebarBlurYields(selection) {
  *
  * 内圆模式（themeMode=glass + glassInnerCornersBeta）下，全视口单层外框底板
  * `[data-we-shell-backdrop="1"]` 带着 `inset:0` 的 backdrop-filter —— 对整屏背景
- * （含壁纸实时帧）逐帧取样模糊，模糊半径即 `--we-left-sidebar-blur`（默认 16px）。
+ * （含壁纸实时帧）逐帧取样模糊，模糊半径即 `--we-left-sidebar-blur`（glass.js 按左侧栏
+ * 独立配置 / 全局解析后写入；取值来自当前 profile，新装为作者预设，DEFAULTS 是
+ * 缺键/非法回退与重置基线，不是 CSS 变量的固定缺省）。
  * 实时壁纸在播时这块全屏模糊是 GPU 拉满的大头（隔离测量见 #532 同款结论：滤镜在
  * 播放中 4K 视频上方会抬一个台阶，摘掉回落的幅度远大于缩小半径）。
  *
  * 判据与 weRightSidebarBlurYields **逐条同源**（同一组「在播」事实，不重复发明）：
- *   · liveShellBlurYield：播放页「播放与节能」的专门开关，**默认关**；
+ *   · liveShellBlurYield：播放页「播放与节能」的专门开关；开关取自当前 profile
+ *     （新装为作者预设，DEFAULTS 是缺键/非法回退与重置基线）；
  *   · 视频 / 场景内嵌 MP4：认 <video> 回写的真实播放态，并保留用户暂停意图的闸；
  *   · 场景 / 网页实时渲染：认首帧或心跳确认的 sceneLiveActive；
  *   · 图片、静态帧、暂停、自动播放被拒、尚未出首帧：维持原磨砂。
@@ -362,7 +366,7 @@ function weRightSidebarBlurYields(selection) {
  */
 function weShellBlurYields(selection) {
   const s = selection || {};
-  // 默认关（boolFalse 消毒档）：只有显式 true 才开启；缺省 / undefined 按默认 false 处理。
+  // 只有显式 true 才开启；bool 消毒：缺键 / 非布尔回退到 DEFAULTS（重置基线）。
   if (s.liveShellBlurYield !== true) return false;
   if (s.playing !== true || !s.url) return false;
   if (s.type === "video") return s.videoPlaying === true;
@@ -415,13 +419,15 @@ function applyGlassLayer() {
   //   那行注释说明了它为何暂时不能删。这里写**浅色那一侧**：它是这个色板的"基准色"，
   //   而观察者只要求非空。（改分主题取色后它仍是标量 —— 观察量的形状没变。）
   s.setProperty("--we-glass-color", glassColorOf(selection, "light"));
-  // - 玻璃保真度（0–100，默认 100 = 完整红线）：同一标量喂两处消费 —— styles.js
+  // - 玻璃保真度（0–100；满档 = 完整红线）：取值来自当前 profile（新装为作者
+  //   预设），DEFAULTS 是缺键/非法回退与重置基线。同一标量喂两处消费 —— styles.js
   //   的 --we-readability-floor（地板覆盖度）与 weClampSurfaceColor（釉色向原色
   //   的回退幅度）。两处必须同源，滑杆才是一个旋钮。
   const fidNum = Number(selection.glassFidelity);
   const glassFidelity = Number.isFinite(fidNum) ? Math.min(1, Math.max(0, fidNum / 100)) : 1;
   s.setProperty("--we-glass-fidelity", String(glassFidelity));
-  // - 镜面高光强度（0–100，默认 100 = 现状）：只缩放釉光的两组变量 ——
+  // - 镜面高光强度（0–100；满档 = 接线前现状）：取值来自当前 profile（新装为
+  //   作者预设），DEFAULTS 是缺键/非法回退与重置基线。只缩放釉光的两组变量 ——
   //   主块三档（--we-panel-sheen-*）与侧栏派生那一路（--we-sidebar-sheen）。
   //   100 ⇒ 1 = 与接线前逐值相同；0 = 两组归零，只留底与霜。
   const sheenNum = Number(selection.glassSheenStrength);
@@ -482,7 +488,8 @@ function applyGlassLayer() {
   // 但全屏遮罩/设置窗玻璃的 backdrop-filter 还在 → 实测 GPU 依旧 100%（2026-12-19）。
   // ⚠️ 它**不分内外圆**：外圆也有这两块 blur（用户实测 外圆+设置窗 同样 100%）——
   // 前一版把这一支收窄到 innerCornersOn 之后外圆又 100% 了（2026-12-19 回归）。
-  // 只有显式开启 liveShellBlurYield 才走设置窗降霜（默认关；用户没开它就是要保留磨砂，
+  // 只有显式开启 liveShellBlurYield 才走设置窗降霜（开关取自当前 profile：新装为
+  // 作者预设，DEFAULTS 是缺键/非法回退与重置基线；用户没开它就是要保留磨砂，
   // 同时 CSS 的遮罩/设置窗降霜也共用 data-we-shell-blur-yield 门）。开屏扣留与皮肤让路仍不接管。
   const innerCornersOn = liveThemeMode === "glass" && selection.glassInnerCornersBeta === true;
   const settingsYieldBlur = liveThemeMode === "glass" && selection.liveShellBlurYield === true
@@ -518,7 +525,8 @@ function applyGlassLayer() {
   // 静态样式表是构建期常量（styles.js），而这份规则由设置拼出来 ⇒ 单独一个 <style>
   // 标签（见 glass-extra.js；空清单时它一条规则都不生成、标签也撤掉）。
   syncExtraGlassCss(selection);
-  // 思考块液态玻璃：默认关，保持宿主黑底方便阅读。打开后 CSS 清掉思考条
+  // 思考块液态玻璃：开关取自当前 profile（新装为作者预设，DEFAULTS 是缺键/非法
+  // 回退与重置基线）；关时保持宿主黑底方便阅读。打开后 CSS 清掉思考条
   // 与推理面的实心底，切到会话同一套雾化。本门控仍在玻璃层就地写 ——
   // 它不是玻璃量，不进 applyGlass 的取值管线。
   // 三挡的第二半：正文原生挡（thinkingNative）。它**赢过**玻璃挡 —— 开着时不挂
@@ -529,7 +537,8 @@ function applyGlassLayer() {
   // dsh-mobile 移动布局下 composer 自动走同一条通道（卡片在移动层叠里不再建立
   // 层叠上下文，::before 霜层沉到不透明面板背后 ⇒ 输入框整块不可见），设置值不动。
   syncComposerNativeGate(selection);
-  // 代码块吸顶条两挡（默认关）：与 composerNative 同形 —— 只写门控属性，CSS 在 glass-css.js。
+  // 代码块吸顶条两挡：开关取自当前 profile（新装为作者预设，DEFAULTS 是缺键/非法
+  // 回退与重置基线）；与 composerNative 同形 —— 只写门控属性，CSS 在 glass-css.js。
   if (selection.codeBannerNative && !skinYield) document.body.setAttribute("data-we-code-banner-native", "on");
   else document.body.removeAttribute("data-we-code-banner-native");
   if (selection.codeBannerUnstick && !skinYield) document.body.setAttribute("data-we-code-banner-unstick", "on");
@@ -539,7 +548,7 @@ function applyGlassLayer() {
   const thinkingGlass = selection.thinkingGlass && !selection.thinkingNative && !skinYield;
   if (thinkingGlass) document.body.setAttribute("data-we-thinking-glass", "on");
   else document.body.removeAttribute("data-we-thinking-glass");
-  if (thinkingGlass && selection.tableReadability !== false) document.body.setAttribute("data-we-table-readability", "on");
+  if (thinkingGlass && selection.tableReadability === true) document.body.setAttribute("data-we-table-readability", "on");
   else document.body.removeAttribute("data-we-table-readability");
   // 标题栏容器锚点：顶栏玻璃那一族 CSS 只认 [data-we-titlebar-anchor]，不再写死宿主
   // 构建哈希 —— 探针判据与理由见本文件 findTitlebarFrame 的注释。关掉标题栏玻璃 / 皮肤让路
@@ -550,12 +559,13 @@ function applyGlassLayer() {
 
   // dsh-better-sidebar 液态玻璃：一套独立于会话玻璃的细粒度控制（总开关 + 三个参数）。
   // 变量只作用于 [data-dsh-better-sidebar] 子树（CSS 见样式表）。
-  // 跟随态（sidebarFollowGlobal，默认开）的五条变量由 `applyGlass` 的 sidebar 块
+  // 跟随态（sidebarFollowGlobal；开关取自当前 profile，新装为作者预设，DEFAULTS 是
+  // 缺键/非法回退与重置基线）的五条变量由 `applyGlass` 的 sidebar 块
   // **唯一写出**（不要在 applyGlass 之后又写一遍同一批变量 —— 两个写者各按一个键判断，顺序一换就静默改语义）。本层只挂下面这个属性：
   // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
   // 同 glass.js 的左栏：全透明是有壁纸才生效的偏好，无壁纸时右侧栏仍必须保持跟随态。
   const sidebarFullClearActive = selection.sidebarFullClear === true && document.body.hasAttribute("data-we-wallpaper");
-  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield && !sidebarFullClearActive) document.body.setAttribute("data-we-sidebar-follow", "on");
+  if (selection.sidebarGlass === true && selection.sidebarFollowGlobal === true && !skinYield && !sidebarFullClearActive) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
 
   // 软件渲染钩子（见本文件头部 detectSoftwareRender）：@supports 只做语法检查，软件

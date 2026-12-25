@@ -83,7 +83,7 @@ export async function runSkinCenterInteropChecks() {
     '退场：思考玻璃门控点要带让路守卫');
   check(/selection\.thinkingNative && !skinYield/.test(glassLayerSrc),
     '退场：原生挡门控点要带让路守卫（三挡的第二半，2026-10-06）');
-  check(/selection\.sidebarGlass && selection\.sidebarFollowGlobal && !skinYield/.test(glassLayerSrc),
+  check(/selection\.sidebarGlass === true && selection\.sidebarFollowGlobal === true && !skinYield/.test(glassLayerSrc),
     '退场：侧栏跟随门控点要带让路守卫');
   // ③b 复位滞回：对方 refresh 会先摘标记再补回，瞬时摘不许直接复位（现场踩过 0.7s 抢回壁纸）。
   check(/function scheduleSkinYieldExit\(/.test(clientSrc)
@@ -97,8 +97,8 @@ export async function runSkinCenterInteropChecks() {
     '让路态里的手动重选要立刻退出让路（只认 fromManual）');
   check(/function exitSkinYield\(reason, opts\)/.test(clientSrc)
     && /if \(!skipRestore && !selection\.id && mem\.id\) \{/.test(clientSrc)
-    && /applySelection\(mem\.id, \{ fromSkinRestore: true \}\)/.test(clientSrc),
-    '手动重选退出时不许用记忆里的旧 id 覆盖用户的新选择（放回那次带 fromSkinRestore）');
+    && /applySelection\(mem\.id\);/.test(clientSrc),
+    '手动重选退出时不许用记忆里的旧 id 覆盖用户的新选择（放回只恢复壁纸，不再携带已删除的主题标志）');
   // ④ 复位：按记忆放回（在 exitSkinYield 里）；轮播必须一起按停；诊断行留痕。
   check(/if \(!skinYielded\) return;/.test(clientSrc)
     && clientSrc.includes('if (selection.rotationEnabled) setSetting("rotationEnabled", false)'),
@@ -155,29 +155,12 @@ export async function runSkinCenterInteropChecks() {
     'const SKIN_ACTIVE_URL = "/api/skin-center/v2/active";\nconst SKIN_YIELD_EXIT_GRACE_MS');
   check(revived.includes('skin-center/v2/active'),
     'negative control: 判据能发现轮询腿被加回来（喂同一份剥注释源码）');
-  // ⑥ 主题维度（用户口径：WE 在台时主题归 WE；退场把**改过的那份**放回；任何外部主题切换
-  //    不硬覆盖回去）：清空路径放回、让路态整族不写、复位那次带 fromSkinRestore（让位标记
-  //    不复位 —— 皮肤窗口里改过的主题不被放回打回）。行为面在 test/verify-theme-follow.mjs ⑧。
-  const themeSrc = readFileSync(new URL('../../src/theme-follow.js', import.meta.url), 'utf8');
-  check(mediaSrc.includes('themeFollowRelease();')
-    && /themeFollowOnWallpaper\(selection, \{ fromSkinRestore: !!\(opts && opts\.fromSkinRestore\) \}\);/.test(mediaSrc),
-    '主题维度：清空路径要放回、评估要透传"皮肤放回"标志（src/media-prep.js）');
-  check(clientSrc.includes('applySelection(mem.id, { fromSkinRestore: true });'),
-    '主题维度：皮肤退场放回壁纸时带 fromSkinRestore（src/client.js）');
-  check((themeSrc.match(/\|\| themeFollowSkinYielded\(\)\)|if \(themeFollowSkinYielded\(\)\)/g) || []).length === 5,
-    '主题维度：评估 / 写 / 图源 / 两条帧腿共 5 处写入口都要带皮肤让路门');
-  check(/function themeFollowRelease\(\)/.test(themeSrc)
-    && /if \(themeFollowYield\) return;/.test(themeSrc)
-    && /if \(current && current !== themeFollowWritten\) return;/.test(themeSrc),
-    '主题维度：放回要带"别人接管过就不碰"的两层判据（让位标记 + 现值比对）');
-  const noRelease = mediaSrc.replace('themeFollowRelease();', '/* 漏放回 */');
-  check(!/themeFollowRelease\(\);/.test(noRelease), 'negative control: 清空路径漏放回即判红');
-  const gateRe = /\|\| themeFollowSkinYielded\(\)\)|if \(themeFollowSkinYielded\(\)\)/g;
-  const noThemeGate = themeSrc.replace(gateRe, '');
-  check((noThemeGate.match(gateRe) || []).length !== 5,
-    'negative control: 摘掉主题的皮肤让路门即判红');
-  const stompBack = themeSrc.replace('if (current && current !== themeFollowWritten) return;', '/* 无脑放回 */');
-  check(!/if \(current && current !== themeFollowWritten\) return;/.test(stompBack),
-    'negative control: 放回变成无脑覆盖（不看现值）即判红');
+  // ⑥ 主题自动切换已下线：皮肤退场只恢复壁纸与玻璃，不再调用 themeFollow 写入 / 放回腿，
+  //    也不再把 fromSkinRestore 穿给已删除的评估函数。取色辅助的保留面由 verify-theme-follow 守。
+  check(!/themeFollow(OnWallpaper|Release|OnFrameCanvas|OnFrameImage|AcceptImageVerdict|Attach)\(/.test(mediaSrc)
+    && !/fromSkinRestore/.test(mediaSrc),
+    '皮肤互操作不再调用已删除的 themeFollow 写入腿（src/media-prep.js）');
+  check(!/fromSkinRestore/.test(clientSrc),
+    '皮肤退场放回壁纸时不再携带已删除的 fromSkinRestore 参数（src/client.js）');
 }
 }

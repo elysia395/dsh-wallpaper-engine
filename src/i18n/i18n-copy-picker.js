@@ -129,24 +129,12 @@ const WE_I18N_EN_PICKER = {
   "壁纸侧栏": "Wallpaper sidebar",
   "自动打开未成功：请按 Cmd/Ctrl+, 或点左栏的设置入口": "Auto-open failed: press Cmd/Ctrl+, or click the Settings entry in the left sidebar",
 
-  // ── src/theme-follow.js ──
-  "保持 {verdict}（已是这个偏好，不重复写）": "Keeping {verdict} (already this preference; not written again)",
-  "切换为 {verdict}": "Switching to {verdict}",
-  "放回 {verdict}（随壁纸退场归还）": "Restored {verdict} (handed back as the wallpaper bowed out)",
-  "无取色结果": "No color result",
-  "{line}｜{action}": "{line} | {action}",
+  // ── 取色辅助（theme-follow 的自动写主题文案已随功能删除）──
   "作者配色": "Author color scheme",
   "画面取样": "Frame sample",
   "换壁纸": "Wallpaper changed",
-  "已生效": "Applied",
-  "等待取色": "Waiting for color",
-  "帧": "Frame",
-  "预览": "Preview",
-  "｜两条腿不一致 ⇒ 取深色": " | the two sources disagree ⇒ use dark",
   "浅色": "Light",
   "深色": "Dark",
-  "{label} · 来源：{source}（亮度 {lum}）": "{label} · Source: {source} (luminance {lum})",
-  "{label} · 来源：{source}": "{label} · Source: {source}",
 
   // ── 创意工坊（搜索 / 筛选 / 下载 / 工具引导 / 标签目录）──
   "正在检查下载工具…": "Checking the download tool…",

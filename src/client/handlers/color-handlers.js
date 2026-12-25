@@ -9,7 +9,8 @@
  *   2) 搬移只改了"声明住哪"：正文逐字节来自拆前的 src/client.js 对应区间。
  *   3) 顶层只有函数声明：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
-// 「UI 配色自定义」总开关：与 fontCustom 同形（默认关）。开启后「全局配色」不再生效、改由
+// 「UI 配色自定义」总开关：DEFAULTS 中它与 fontCustom 同为 false，但作者预设
+// fontCustom=true、uiColorCustom=false，新装值不同。开启后「全局配色」不再生效、改由
 // 五个元素键分别决定（面板那一行会被禁用，见 panel-tabs 的 renderAppearanceUiColorSection）。
 const onToggleUiColorCustom = (v) => {
   setSetting("uiColorCustom", !!v);
@@ -56,11 +57,11 @@ const onGlassAlpha = (pct, live) =>
 // 遮罩浓度：只折算宿主 Modal 遮罩 token 的 alpha（玻璃层写 --we-mask-strength）。
 const onGlassMaskStrength = (pct, live) =>
   commitLiveSetting("settingsMaskStrength", clampNum(pct, ...schemaRange("settingsMaskStrength"), DEFAULTS.settingsMaskStrength), live);
-// 玻璃保真度（默认 100 = 完整可读性红线）：唯一的「颜色 vs 可读」权衡旋钮，
+// 玻璃保真度（DEFAULTS 为 100 = 完整可读性红线；作者预设为 20）：唯一的「颜色 vs 可读」权衡旋钮，
 // 数学入口在 effects.js 的 weClampSurfaceColor 第三参 + --we-glass-fidelity。
 const onGlassFidelity = (pct, live) =>
   commitLiveSetting("glassFidelity", clampNum(pct, ...schemaRange("glassFidelity"), DEFAULTS.glassFidelity), live);
-// 镜面高光强度（默认 100 = 现状）：0 = 主块三档与侧栏派生档的釉光全部归零，
+// 镜面高光强度（DEFAULTS 与作者预设均为 100 = 现状）：0 = 主块三档与侧栏派生档的釉光全部归零，
 // 只保留底与霜；100 = 与接线前逐值相同。落地在 glass-layer.js 的 --we-sheen-scale。
 const onGlassSheenStrength = (pct, live) =>
   commitLiveSetting("glassSheenStrength", clampNum(pct, ...schemaRange("glassSheenStrength"), DEFAULTS.glassSheenStrength), live);
@@ -80,7 +81,7 @@ const onExtraGlassSelectors = (text) => {
   applyEffects();
   emit();
 };
-// 对话栏玻璃保真度（默认 100）：独立于全局的第二把尺子，只作用对话栏玻璃面
+// 对话栏玻璃保真度（DEFAULTS 为 100；作者预设为 0）：独立于全局的第二把尺子，只作用对话栏玻璃面
 // （气泡 / 输入卡片 / 对话内 markdown 家族 —— styles.js 消费 --we-chat-readability-*）。
 const onChatGlassFidelity = (pct, live) =>
   commitLiveSetting("chatGlassFidelity", clampNum(pct, ...schemaRange("chatGlassFidelity"), DEFAULTS.chatGlassFidelity), live);
