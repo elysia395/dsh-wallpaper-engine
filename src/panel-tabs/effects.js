@@ -4,6 +4,9 @@
  * packages/media-bridge 的浏览器半边（注册表续接）；renderEffectsTab 仍在组装点，只留空态与节外壳。
  * 本节渲染器从 src/panel-tabs.js 按域搬出，函数体逐字未改；内联顺序见 scripts/build-client.mjs（排在组装点之前）。
  */
+  // #633 回退：webwallgl 固定 3.4.0，该版本没有 ScriptTrustMode / scriptTrust 选项。
+  // 保留既有选中值与接线，待升级到修复版引擎后恢复；当前面板禁用并明确提示旧版行为。
+  const SCRIPT_TRUST_ENGINE_SUPPORTED = false;
   // ── 画面滤镜卡片（模糊 / 亮度 / 对比度 / 饱和度 + 右侧实时生效与一键复位）──
   function renderEffectsSlidersSection(ctx) {
     const { onBackgroundBrightness, onBackgroundContrast, onBackgroundSaturate, onWallpaperBlur, sel } = ctx;
@@ -265,15 +268,20 @@
           // 可按壁纸 id 显式改为 isolated（实验）/ off。
           sel.sceneLive === true && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-script-trust" },
             ctlText(weT("SceneScript 脚本"),
-              curScriptTrust === "trusted"
-                ? weT("兼容优先（默认）：脚本照常执行，动态文字与交互与旧版一致")
-                : curScriptTrust === "isolated"
-                  ? weT("隔离实验档：Worker 沙箱兼容性有限，失败时保留静态画面并在诊断里提示")
-                  : weT("已关闭：依赖脚本的动态文字与交互不会执行，只保留静态快照"),
-              weT("WebWallGL 3.5.0 把引擎的 SceneScript 默认改为关闭；本插件为兼容优先默认按「完全信任」运行（与旧版及 Wallpaper Engine 的脚本行为一致）。可按壁纸单独切换，只影响当前这张壁纸。完全信任在主线程执行，脚本拥有与渲染页相同的权限，只对来源可信的壁纸开启；隔离运行在受限 Worker 沙箱中执行，目前存在兼容性缺口（动态文字字号、指针状态、部分引擎 API）；关闭后只保留静态快照。任何模式失败都不会让壁纸黑屏：引擎保留已渲染的静态画面，并在诊断与面板提示。若发现安全问题，请把对应壁纸改为关闭或隔离。")),
+              !SCRIPT_TRUST_ENGINE_SUPPORTED
+                ? weT("回退至 WebWallGL 3.4.0 后暂不支持脚本信任档：场景脚本按旧版方式运行，已保存的按壁纸选择会保留")
+                : curScriptTrust === "trusted"
+                  ? weT("兼容优先（默认）：脚本照常执行，动态文字与交互与旧版一致")
+                  : curScriptTrust === "isolated"
+                    ? weT("隔离实验档：Worker 沙箱兼容性有限，失败时保留静态画面并在诊断里提示")
+                    : weT("已关闭：依赖脚本的动态文字与交互不会执行，只保留静态快照"),
+              !SCRIPT_TRUST_ENGINE_SUPPORTED
+                ? weT("WebWallGL 3.5.0 的 SceneScript 信任档依赖 3.5 的引擎沙箱。为规避 3.5.0 的 MDL 阴影 shader 导致场景无法渲染的问题，当前锁定 3.4.0：引擎没有 scriptTrust 选项，脚本按旧版方式执行，按壁纸保存的关闭 / 隔离档暂不生效，重新升级到包含修复的引擎后恢复。")
+                : weT("WebWallGL 3.5.0 把引擎的 SceneScript 默认改为关闭；本插件为兼容优先默认按「完全信任」运行（与旧版及 Wallpaper Engine 的脚本行为一致）。可按壁纸单独切换，只影响当前这张壁纸。完全信任在主线程执行，脚本拥有与渲染页相同的权限，只对来源可信的壁纸开启；隔离运行在受限 Worker 沙箱中执行，目前存在兼容性缺口（动态文字字号、指针状态、部分引擎 API）；关闭后只保留静态快照。任何模式失败都不会让壁纸黑屏：引擎保留已渲染的静态画面，并在诊断与面板提示。若发现安全问题，请把对应壁纸改为关闭或隔离。")),
             React.createElement("select", {
               className: "we-picker__select",
-              value: curScriptTrust,
+              value: SCRIPT_TRUST_ENGINE_SUPPORTED ? curScriptTrust : "trusted",
+              disabled: !SCRIPT_TRUST_ENGINE_SUPPORTED,
               "aria-label": weT("SceneScript 脚本"),
               onChange: (e) => typeof onSceneScriptTrust === "function" && onSceneScriptTrust(e.target.value),
             },

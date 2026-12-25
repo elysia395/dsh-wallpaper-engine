@@ -446,6 +446,8 @@ const WE_I18N_EN_PANEL = {
   "完全信任（兼容优先，默认）": "Fully trusted (compatibility first, default)",
   "隔离运行（实验）": "Run isolated (experimental)",
   "关闭（仅静态画面）": "Off (static frame only)",
+  "回退至 WebWallGL 3.4.0 后暂不支持脚本信任档：场景脚本按旧版方式运行，已保存的按壁纸选择会保留": "SceneScript trust modes are unavailable after rolling back to WebWallGL 3.4.0: scene scripts run the pre-3.5 way, and saved per-wallpaper choices are kept",
+  "WebWallGL 3.5.0 的 SceneScript 信任档依赖 3.5 的引擎沙箱。为规避 3.5.0 的 MDL 阴影 shader 导致场景无法渲染的问题，当前锁定 3.4.0：引擎没有 scriptTrust 选项，脚本按旧版方式执行，按壁纸保存的关闭 / 隔离档暂不生效，重新升级到包含修复的引擎后恢复。": "SceneScript trust modes in WebWallGL 3.5.0 depend on its engine sandbox. To avoid the 3.5.0 MDL shadow shader making scenes fail to render, this build pins 3.4.0: that engine has no scriptTrust option, so scripts run the pre-3.5 way and saved per-wallpaper Off / Isolated choices do not take effect until the engine is upgraded to a fixed build.",
   "此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。": "This wallpaper has {n} SceneScript section(s) disabled and not executed; for dynamic text / interaction, change this wallpaper to Fully trusted or Run isolated under Playback → Real-time rendering → Advanced render options → SceneScript.",
   "SceneScript 隔离运行受限，已保留静态画面：{msg}": "SceneScript isolated mode is limited or failed; the static frame is kept: {msg}",
 

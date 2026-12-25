@@ -40,6 +40,8 @@
 
 ### 1.5.5: what changes after upgrading
 
+> **Rollback note for the current fork/main (2026-12-25, #633)**: WebWallGL 3.5.0's new MDL shadow shader makes Puppet scenes fail with `MDL shader link failed` and lose the WebGL context on Windows. This branch therefore pins the dependency to exact `3.4.0`. The Off / Isolated SceneScript trust modes below depend on the 3.5.0 engine sandbox and are temporarily unavailable: the selector is disabled, scripts run the pre-3.5 way, and saved per-wallpaper choices are kept for when a fixed engine is adopted.
+
 - **DSH support expands to 0.1–0.4**: this release newly admits the DSH 0.1 line (from `0.1.0-rc.2`, spot-tested through `0.1.7-rc.2`) and DSH 0.4 (from `0.4.0-alpha.1`); 0.5 / 1.0 remain explicitly blocked. On 0.4 the fresh-profile race where the host's asynchronous `dark` preference pulled the glass theme back is fixed; older hosts need not upgrade.
 - **Battery policy has three states**: legacy `pauseOnBattery` booleans migrate automatically (`true`→`pause`, `false`→`off`), and the default stays `off`, so existing users see no behaviour change. `saver` only caps the live scene / web render target at 30 fps on battery: it does not pause, change the saved FPS setting or re-encode video, and it restores on AC; `pause` remains under the Auto-pause master switch, while `saver` is independent of it. Appearance presets neither import nor export this key.
 - **Background is the default playback mode**: `playbackMode=background` injects no mouse pointer and captures no system audio (wallpapers that need pointer interaction or system-audio spectrum must switch to Interactive); pack BGM and simulated spectrum keep working.

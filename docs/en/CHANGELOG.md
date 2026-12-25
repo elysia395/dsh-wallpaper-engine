@@ -18,6 +18,13 @@
 
 ### Unreleased
 
+#### Rollback: pin WebWallGL 3.4.0 to avoid the 3.5.0 MDL shadow-shader crash (#633, 2026-12-25)
+
+- **Cause**: `webwallgl 3.5.0` adds shadow sampling to its MDL fragment shader (`sampler2DShadow` plus a 9-tap PCF path). The current Windows runtime using 1.5.5 could render scene `3655429099` with the first frame in about one second before the upgrade, but afterwards Puppet initialization fails with `MDL 着色器链接失败（骨数已降到 24）` → WebGL context lost; the old watchdog only later records a first-frame timeout. Reported upstream as [oneincase/webwallgl#39](https://github.com/oneincase/webwallgl/issues/39).
+- **Rollback**: the root `package.json` dependency changes from `^3.5.0` to an **exact `3.4.0` pin**, with `package-lock.json` synced to `3.4.0`; the 3.4.0 MDL fragment shader is identical to 3.3.0, which the old lockfile actually installed and which produced a successful first frame for the current scene in the logs. This bypasses the 3.5.0 shadow-shader failure path and is intended to restore live rendering for the current scene and the Workshop scenes listed in #633. Actual recovery still needs to be verified after reloading a host that installs this version; upgrade when the upstream fixed release is available.
+- **Capability boundary**: 3.4.0 has no 3.5.0 `scriptTrust` sandbox. The SceneScript selector is disabled with an explicit notice: scripts run the pre-3.5 way, saved per-wallpaper Off / Isolated choices stay in config, and they become effective again after upgrading to a fixed engine. The renderer keeps the forward-compatible `scriptTrust` argument, so no new wiring is needed later.
+- **Verification**: `verify-scene-live` checks the exact 3.4.0 pin, that the renderer whitelist remains complete when the old engine has no `ScriptTrustMode`, and that the trust selector is disabled and shows the legacy behaviour; other client, build and docs contracts are re-run against the rolled-back dependency.
+
 #### New and polish: Settings scrim switch, playback performance placement and inner-mode workbench cleanup (#629, 2026-12-25)
 
 - **Settings scrim blur**: a new "Blur the Settings scrim" switch (`settingsMaskBlur`, off by default) under Glass corners → Surface glass → Other surfaces → Advanced & compatibility. Off (default) removes only the host scrim blur while Settings is open; explicitly on makes that scrim follow the global Blur setting. Neither state changes the global `--we-blur`, scrim darkness or the settings window's own blur; other host overlays use the global blur again after Settings closes.

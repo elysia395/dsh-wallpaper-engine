@@ -630,6 +630,17 @@ check('host can reveal a ready fallback without a live heartbeat',
   // 3.5.0 的公共入口把脚本默认关掉：不传 scriptTrust 就会静默跳过脚本（主阻塞项）。
   // 本插件兼容优先：缺省 trusted / 可覆盖 isolated 或 off，未知值回落 trusted；白名单与引擎类型同集。
   {
+    const wwglPkg = JSON.parse(readFileSync(join(root, 'node_modules', 'webwallgl', 'package.json'), 'utf8'));
+    const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    check('#633 回退：webwallgl 固定 3.4.0（避开 3.5.0 的 MDL 阴影 shader 崩溃），不是浮动范围',
+      rootPkg.dependencies && rootPkg.dependencies.webwallgl === '3.4.0' && wwglPkg.version === '3.4.0',
+      'declared=' + (rootPkg.dependencies && rootPkg.dependencies.webwallgl) + ' installed=' + wwglPkg.version);
+    const effectsPanelSrc = readFileSync(join(root, 'src', 'panel-tabs', 'effects.js'), 'utf8');
+    check('#633 回退：3.4.0 无 scriptTrust，面板禁用信任档并强制显示旧版行为，保存值仍保留',
+      /const SCRIPT_TRUST_ENGINE_SUPPORTED = false;/.test(effectsPanelSrc)
+        && /disabled: !SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc)
+        && /value: SCRIPT_TRUST_ENGINE_SUPPORTED \? curScriptTrust : "trusted"/.test(effectsPanelSrc));
+
     const trustDefault = sceneOptionsFor('?type=scene&src=tok&mediaBase=http://fixture');
     check('#615 SceneScript 缺省（URL 无 scriptTrust）显式传 trusted（兼容优先，与旧版一致）',
       Boolean(trustDefault) && trustDefault.scriptTrust === 'trusted');
@@ -651,9 +662,16 @@ check('host can reveal a ready fallback without a live heartbeat',
     const pageTrustLine = pageJs.match(/const SCRIPT_TRUST_MODES = new Set\(\[([^\]]*)\]\)/);
     const pageTrustModes = pageTrustLine ? [...pageTrustLine[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
     const sameTrustSet = (want, got) => want.length >= 1 && got.length === want.length && want.every((m) => got.includes(m));
-    check('#615 渲染页信任档白名单 == 引擎 ScriptTrustMode 值域（现算，不手抄）',
-      sameTrustSet(engineTrustModes, pageTrustModes) && engineTrustModes.includes('trusted'),
-      'engine=[' + engineTrustModes.join(',') + '] page=[' + pageTrustModes.join(',') + ']');
+    if (engineTrustLine) {
+      check('#615 渲染页信任档白名单 == 引擎 ScriptTrustMode 值域（现算，不手抄）',
+        sameTrustSet(engineTrustModes, pageTrustModes) && engineTrustModes.includes('trusted'),
+        'engine=[' + engineTrustModes.join(',') + '] page=[' + pageTrustModes.join(',') + ']');
+    } else {
+      check('#633 回退3.4.0：引擎已无 ScriptTrustMode；渲染页保留三档白名单供恢复新版后重新对账',
+        !engineTrustLine && pageTrustModes.length === 3
+          && ['off', 'isolated', 'trusted'].every((m) => pageTrustModes.includes(m)),
+        'engine=<absent> page=[' + pageTrustModes.join(',') + ']');
+    }
     check('#615 negative control: 少一档 / 多一档 / 空集都被同一条判据判坏',
       !sameTrustSet(engineTrustModes, pageTrustModes.slice(1))
         && !sameTrustSet(engineTrustModes, [...pageTrustModes, 'evil'])
