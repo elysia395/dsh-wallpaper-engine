@@ -256,7 +256,7 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
       const document = { body, documentElement: { style: rootStyle } };
       const weT = (s) => s;
       let skinOn = true;
-      function skinThemeYieldActive() { return selection.skinThemeCoexist !== false && skinOn; }
+      globalThis.skinThemeYieldActive = () => selection.skinThemeCoexist !== false && skinOn;
       let snapshot = { preference: 'dark', active: { id: 'dark', colorScheme: 'dark' } };
       let onTheme = null;
       const calls = { register: [], setTheme: [], dispose: 0 };
