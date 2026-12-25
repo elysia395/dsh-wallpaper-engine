@@ -144,7 +144,7 @@ assert.ok(cssSrc.includes('background: var(--we-pmx-card-bg') && cssSrc.includes
 const seasonalClientSrc = readFileSync(new URL('../packages/seasonal/src/client.js', import.meta.url), 'utf8');
 const seasonalBridgeSrc = readFileSync(new URL('../packages/seasonal/src/seasonal/scene-bridge.js', import.meta.url), 'utf8');
 const seasonalBuildConfig = JSON.parse(readFileSync(new URL('../packages/seasonal/client.build.json', import.meta.url), 'utf8'));
-assert.ok(!existsSync(new URL('../packages/seasonal/src/seasonal/control-panel.js', import.meta.url))
+assert.ok(!existsSync(join(fileURLToPath(new URL('../packages/seasonal/src/seasonal', import.meta.url)), 'control-panel.js'))
   && !seasonalBuildConfig.inline.some((entry) => entry.file.includes('control-panel'))
   && !seasonalClientSrc.includes('SeasonalControlPanelDialog') && !seasonalClientSrc.includes('we-pmx-seasonal-dialog-root')
   && !seasonalBridgeSrc.includes('requestToggleSeasonalControlPanel') && !seasonalBridgeSrc.includes('subscribeSeasonalControlPanelToggle')
