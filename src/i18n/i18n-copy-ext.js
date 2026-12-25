@@ -229,28 +229,28 @@ const WE_I18N_EN_EXT = {
   // 本区段是**纯公告文案词条**：CI 的 `notice` 快通道只在这一段内放行"只改字符串内容"
   // 的提交（判据见 test/tools/ci-routing.mjs 的 judgeNoticeEdit：区块外逐字节一致 +
   // 区块内代码骨架一致）。增删键 = 改结构 ⇒ 骨架变 ⇒ 回落全量验证链。
-  "🎄 祝大家圣诞快乐！": "🎄 Merry Christmas, everyone!",
-  "这是 DSH Wallpaper Engine 在 GitHub 收获一万颗星后的第一个版本。谢谢每一位一直使用这款插件的朋友！": "This is our first release since DSH Wallpaper Engine reached 10,000 stars on GitHub. Thank you for making this plugin part of your day!",
-  "我们把这 124 天的故事做成了一部 3D 公路电影，想邀请你和我们一起重走这段路。": "We turned those 124 days into a 3D road movie. Come along for the ride!",
+  "⭐ 一万颗星，谢谢每一位同行的朋友！": "⭐ Ten thousand stars - thank you to everyone who came along!",
+  "DSH Wallpaper Engine 在 GitHub 收获了一万颗星。谢谢每一位使用者、贡献者和反馈者——这份喜欢，我们会继续用心接住！": "DSH Wallpaper Engine has reached 10,000 stars on GitHub. Thank you to every user, contributor and feedback reporter - we will keep working hard to earn that support!",
+  "我们把这 124 天的故事做成了一部 3D 公路电影，也欢迎你随时再去看看《万星之路》。": "We turned our 124-day story into a 3D road movie - revisit the Road to 10K whenever you like.",
   "体验《万星之路》 ↗": "Experience the Road to 10K ↗",
-  "🎉 更新：DSH 0.4 兼容 · 电池省电三态 · 季节与灵宠 · 工坊下载 · WebWallGL 3.5": "🎉 Update: DSH 0.4 support · battery saver modes · seasons & pets · Workshop downloads · WebWallGL 3.5",
-  "DSH 0.4 兼容": "DSH 0.4 support",
-  "：安装门禁放行 0.4 并完成实机验证；新装时玻璃主题被宿主拉回深色的竞态也已修复。": ": the install gate now admits 0.4 after live verification, and the fresh-install race that let the host pull the glass theme back to dark is fixed.",
-  "老宿主继续支持": "Older hosts stay supported",
-  "：DSH 0.1、0.2、0.3 与各自的 React 版本都在支持范围内。": ": DSH 0.1, 0.2 and 0.3 and their React versions remain supported.",
-  "电池省电三态": "Three battery modes",
-  "：电池供电可选不处理、暂停或省电降档；降档不暂停壁纸，只把场景/网页实时渲染压到 30 fps 以内，接回电源自动恢复。": ": choose do nothing, pause, or power-saver on battery; saver does not pause the wallpaper — it caps live scene/web rendering at 30 fps and restores the user setting when power returns.",
-  "季节与灵宠": "Seasons and pets",
-  "：新增二十四节气与中西节日氛围、屋檐像素灵宠；聊天吉祥物与右栏壁纸入口也改为默认显示。": ": adds the 24 solar terms and Chinese/Western festival atmosphere, plus roof pixel pets; the chat mascot and right-sidebar wallpaper entry now show by default.",
-  "更安静的后台": "Quieter background playback",
-  "：新增播放模式，默认背景模式不再注入鼠标指针、也不采集系统音频；「自动暂停」拆成总开关与各个触发条件，并新增实时壁纸时停用右栏模糊的省电开关。": ": the new default Background playback mode stops pointer injection and system-audio capture; Auto-pause is split into a master switch and individual conditions, with a new switch to drop right-sidebar blur while live wallpapers play.",
-  "工坊与壁纸库": "Workshop and library",
-  "：工坊下载可看排队位次、阶段、速度与停滞提示，支持账密登录与 2FA；壁纸属性可选 WE「您的预设」，单文件上传新增 1/4/16GB 档。": ": Workshop downloads show queue position, stage, speed and stall hints and support password login with 2FA; wallpaper properties can load a WE saved preset, and the single-file limit adds 1/4/16GB tiers.",
-  "：场景壁纸可选 FXAA / MSAA 抗锯齿，文字与字号支持热更新，静音时场景 BGM 不再占用音频设备；并带来一批渲染兼容与性能修复。": ": FXAA / MSAA anti-aliasing options for scene wallpapers, live text and font-size updates, and muted scene BGM no longer holds an audio device — plus a batch of rendering compatibility and performance fixes.",
+  "🎉 更新：皮肤主题共存 · 设置窗遮罩更细 · WebWallGL 3.5.1 场景恢复": "🎉 Update: skin-theme coexistence · finer Settings scrim control · WebWallGL 3.5.1 scene recovery",
+  "皮肤主题共存": "Skin-theme coexistence",
+  "：皮肤中心在台上时不再抢写主题、预设与界面配色，自动退回宿主原来的主题；皮肤离开或关闭「皮肤在台上时不接管主题」后，再按你保存的主题接管。": ": while Skin Center is on stage, the plugin no longer overwrites the theme, presets or UI colors and falls back to the host's original theme. When the skin leaves or 'Don't take over the theme while a skin is active' is turned off, your saved theme takes over again.",
+  "内圆模式做了减法": "Inner mode gets simpler",
+  "：工作台分区独立玻璃里的窗口外框 / 右侧栏配置在内圆下无效或妨碍观感，所以内圆只保留「其他区域玻璃」；外圆偏好不改写，需要调整时切回外圆。": ": the workbench per-zone cards for Window frame and right sidebar are ineffective or hurt the look in inner mode, so only Other surfaces is kept there. Outer-mode preferences are not rewritten; switch back to outer mode to adjust them.",
+  "设置窗遮罩更细": "Finer Settings scrim controls",
+  "：新增「设置窗遮罩模糊」开关（默认关），打开时遮罩才跟随全局雾化；「设置窗遮罩浓度」滑杆已与其他滑杆对齐并补齐提示。模糊、浓度与设置窗自己的雾化互不影响。": ": a new 'Blur the Settings scrim' switch (off by default) makes the scrim follow global Blur only when enabled. The 'Settings scrim strength' slider now lines up with the other sliders and carries the same hint. Scrim blur, darkness and the settings window's own blur remain independent.",
+  "：修复 3.5.0 的 MDL 阴影 shader 在 Windows 上导致的场景初始化失败 / 上下文丢失；阴影改为惰性编译，失败时回退无阴影，SceneScript 的完全信任 / 隔离运行 / 关闭三档也恢复可用。": ": fixes MDL shadow shader failures in 3.5.0 that caused scene initialization failures / context loss on Windows. Shadows compile lazily and fall back to shadow-free rendering on failure, and the SceneScript Fully trusted / Run isolated / Off modes are available again.",
+  "省电开关更合手": "Power-saving controls in the right place",
+  "：页面遮挡降帧移到「播放与节能」，不再藏在暂停条件里；新用户的内圆底板降霜默认关，打开设置窗不再默认摘掉雾化（显式开过仍保留）。": ": page-occlusion frame lowering moves to Playback & power saving instead of hiding under pause conditions. Inner-shell blur yield now defaults off for new users, so opening Settings no longer drops blur by default (an explicit on stays on).",
+  "开关与重置更清楚": "Clearer switches and reset",
+  "：设置默认值统一到一个来源，受控开关的显示与辅助状态保持一致；全局重置改称「重置预设设置」，只重置随预设导入导出的设置，不碰壁纸、播放模式、电池策略与已导入素材。": ": setting defaults now come from one source, and controlled switches share one visual and assistive state. Global Reset is now 'Reset preset settings' and resets only settings that travel with presets - not wallpapers, playback mode, battery policy or imported assets.",
+  "兼容与更新": "Compatibility and updates",
+  "：DSH 0.3 桌面端更新不再被已移除的过时依赖拒绝，DSH 0.1–0.4 的支持范围不变。": ": DSH 0.3 desktop updates are no longer rejected by a removed, obsolete dependency. DSH 0.1-0.4 remain supported.",
   "本版已发布到 npm，可直接按包名安装。": "This version is published to npm — install it by package name.",
   // ══ UPDATE NOTICE COPY（end）════════════════════════════════════════════════
   // 配图 caption 与提示行不随公告换血（配图与"知道了"是稳定面），住在区块外。
-  "两位戴着圣诞帽的角色庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。": "Two characters in Santa hats celebrate 10,000 stars for DSH Wallpaper Engine and thank all contributors and users.",
+  "两位角色在烟花与星空下庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。": "Two characters celebrate 10,000 stars for DSH Wallpaper Engine beneath fireworks and a starry sky, thanking all contributors and users.",
   // 公告配图下那行（求星入口）的文案与关于页那枚 Star 按钮**同一句** ⇒ 复用其既有词条
   //（上面 "⭐ 去 GitHub 点亮 Star"，151 行那份），此处**不得**再登记一份：
   // 同键重复会被 test/verify-i18n.mjs 的「词表内无重复键」判红（同名键在对象字面量里静默去重，
