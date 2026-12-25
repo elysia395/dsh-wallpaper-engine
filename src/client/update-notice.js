@@ -12,8 +12,9 @@
 //      the plugin yields, then the saved plugin theme resumes when the skin leaves,
 //   ② finer Settings scrim control — an off-by-default scrim-blur switch and the
 //      renamed, width-aligned scrim-strength slider,
-//   ③ WebWallGL 3.5.1 — the MDL shadow-shader fix restores live scenes and the
-//      SceneScript trust modes,
+//   ③ WebWallGL 3.5.1 and load-failure recovery — the MDL shadow-shader fix
+//      restores live scenes and trust modes, and load failures retry with fresh
+//      inventory instead of persisting first-frame timeouts,
 //   ④ power-saving controls in the right place — page-occlusion frame lowering
 //      moves to Playback & power saving, and inner-shell blur yield defaults off,
 //   ⑤ clearer switches and reset — one default source, controlled switches, and
@@ -224,7 +225,7 @@ function UpdateNotice() {
         weT("：新增「设置窗遮罩模糊」开关（默认关），打开时遮罩才跟随全局雾化；「设置窗遮罩浓度」滑杆已与其他滑杆对齐并补齐提示。模糊、浓度与设置窗自己的雾化互不影响。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "③ ", noticeEx(2), React.createElement("strong", null, "WebWallGL 3.5.1"),
-        weT("：修复 3.5.0 的 MDL 阴影 shader 在 Windows 上导致的场景初始化失败 / 上下文丢失；阴影改为惰性编译，失败时回退无阴影，SceneScript 的完全信任 / 隔离运行 / 关闭三档也恢复可用。")),
+        weT("：修复 3.5.0 的 MDL 阴影 shader 在 Windows 上导致的场景初始化失败 / 上下文丢失；阴影改为惰性编译，失败时回退无阴影，SceneScript 的完全信任 / 隔离运行 / 关闭三档也恢复可用。加载失败不再被误记为持久首帧超时，重试会刷新库存，切换或重新开启后旧计时器与迟到响应也会作废。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "④ ", noticeEx(2), React.createElement("strong", null, weT("省电开关更合手")),
         weT("：页面遮挡降帧移到「播放与节能」，不再藏在暂停条件里；新用户的内圆底板降霜默认关，打开设置窗不再默认摘掉雾化（显式开过仍保留）。")),
