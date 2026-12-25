@@ -28,7 +28,7 @@
 - **原因**：`webwallgl 3.5.0` 把无条件编译的阴影采样（`sampler2DShadow` + 9-tap PCF）编进了基础 MDL 片元 shader。当前 Windows 运行实例的 1.5.5 场景 `3655429099` 在旧版可 1 秒出首帧，升级后却在 Puppet 初始化时报 `MDL 着色器链接失败（骨数已降到 24）` → WebGL context lost，随后旧看护才记成首帧超时。已向上游提交 [oneincase/webwallgl#39](https://github.com/oneincase/webwallgl/issues/39)。
 - **上游修复**：`3.5.1`（`e26f8cf`）将 `MDL_FRAG` 还原为 3.4.0 的无阴影基准，新增仅在阴影实际活跃时惰性编译的 `MDL_SHADOW_FRAG`（highp + 3×3 循环、后置 discard）；阴影 shader 失败时熔断回退无阴影 `MDL_FRAG`，上下文丢失后的受控恢复自动降级 `shadows: "off"`。同时保留真实 GLSL 阶段 / infoLog / contextLost，不再把片元失败误报成骨数 / 顶点 uniform 不足并机械减半。
 - **本仓更新**：根 `package.json` 与 `package-lock.json` 从临时回退的精确 `3.4.0` 升级为精确 `3.5.1`（取代此前回退改动）；恢复「SceneScript 脚本」的完全信任 / 隔离运行 / 关闭三档控件，移除回退期的禁用逻辑和文案。渲染页保留 `scriptTrust` 接线与引擎 `ScriptTrustMode` 白名单对账。
-- **验证**：`verify-scene-live` 检查依赖精确锁定 `3.5.1`、面板信任档重新启用、渲染页白名单与引擎 `ScriptTrustMode` 值域一致；另对 3.5.1 包内 `MDL_SHADOW_FRAG` / `shaderStage` / `recoverDisableShadows` 等修复标记做了发布包核验；其余构建与文档契约按升级后依赖重跑。真实 Windows / ANGLE D3D11 工坊场景复测仍以宿主重载后的现场日志为准。
+- **验证**：`verify-scene-live` 检查依赖精确锁定 `3.5.1`、面板信任档重新启用、渲染页白名单与引擎 `ScriptTrustMode` 值域一致；另对 3.5.1 包内 `MDL_FRAG`（与工作版 3.4.0 的 4295 字节 shader 逐字节一致）、`MDL_SHADOW_FRAG` / `shaderStage` / `recoverDisableShadows` 等修复标记做了发布包核验；其余构建与文档契约按升级后依赖重跑。Windows 本机 DSH 重载到 3.5.1 后，场景 `3655429099` 于 2026-12-25 21:18:30 输出 `renderer started: 43 layers`、21:18:31 `first-frame-ok 1009ms`，随后多次 beat 为 `first=1 held=0 stall=0 fails=0`，该窗口内无 MDL 链接失败 / 上下文丢失 / 装配失败。其它 #633 场景与强制阴影失败回退分支尚未逐一实机复现。
 
 #### 新增与优化：设置窗遮罩开关、播放性能项与内圆工作台整理（#629，2026-12-25）
 
