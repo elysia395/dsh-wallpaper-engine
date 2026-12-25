@@ -2209,8 +2209,8 @@ setTimeout(async () => {
         '#632 开关住在「玻璃圆角 → 区域玻璃 → 高级与兼容」，并使用指定的 dsh-client-ui-skin-center 提示');
       // 主题配色页不再承载开关：无皮肤时它仍是原来的三节 + 思考态卡。
       setAppearanceSubTab('theme');
-      let themeTree = renderPicker();
-      let themeText = JSON.stringify(themeTree);
+      const themeTree = renderPicker();
+      const themeText = JSON.stringify(themeTree);
       assert.ok(!themeText.includes(coexistLabel), '#632 共存开关不再渲染在主题配色页顶部');
       assert.ok(themeText.includes('主题模式') && themeText.includes('主题预设')
         && themeText.includes('全局 UI 配色'), '#632 无皮肤时主题入口与原版一样完整显示');

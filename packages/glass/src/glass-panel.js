@@ -866,7 +866,7 @@ function renderAppearanceGlassSection(ctx) {
         : ((policyNative || nativeOff) ? "off" : "inherit");
       const zMode = effMode === "off" ? "off" : (effMode === "custom" ? "custom" : "follow");
       const val = (p) => Number(sel[keys[p]] ?? 0);
-      let followText = s.id === "capsule" ? weT("跟随默认 · 8px") : globalBrief;
+      const followText = s.id === "capsule" ? weT("跟随默认 · 8px") : globalBrief;
       let customText;
       if (s.id === "sidebarContent") customText = weT("独立自定义 · 透明 {a}%", { a: val("transparency") });
       else if (s.id === "capsule") customText = weT("独立自定义 · 雾化 {b}px", { b: val("blur") });
