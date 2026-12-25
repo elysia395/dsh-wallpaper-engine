@@ -17,8 +17,12 @@
 // 传输类软失败的自动重试：冷却 + 上限（都在会话内，不落盘）。
 const LIVE_TRANSFER_RETRY_DELAY_MS = 45000;
 const LIVE_TRANSFER_RETRY_LIMIT = 2;
+// 重试前等库存刷新：本地 /inventory 正常是亚秒~秒级；请求挂住不能把软失败永久锁死
+// （旧实现没有超时，retryNow 永不执行）。超时后保留软失败并重新排队，不消耗重试额度。
+const LIVE_RETRY_INVENTORY_TIMEOUT_MS = 10000;
 let liveWatch = null; // { frame, wid, timer, startedAt, hardAt, budget, firstFrame, stall, resumed, payload… }
 let liveTransferRetryTimer = 0;
+let liveTransferRetryTimerWid = ""; // 当前 45s 计时器属于哪张壁纸
 const liveTransferAttempts = new Map(); // wid -> 传输类软失败的次数（成功即清零）
 
 // ── #532 S3-2：tick 日志的 5s 最小间隔聚合 + 变更摘要 ────────────────────
@@ -876,8 +880,7 @@ function liveFail(reason, detail) {
 function clearLiveSessionFailures() {
   liveSessionFailures.clear();
   liveTransferAttempts.clear();
-  if (liveTransferRetryTimer) { try { clearTimeout(liveTransferRetryTimer); } catch { /* ignore */ } }
-  liveTransferRetryTimer = 0;
+  cancelLiveTransferRetryTimer();
   // 显式重试也是"重新挣一次记忆"的起点：把管线身份一并刷新，避免下一次启动又把这份
   // 清空后的状态当成"陌生管线"再清一遍（无害，但会多写一次盘与一次日志）。
   rememberLivePipeline();
@@ -892,27 +895,63 @@ function clearLiveSessionFailures() {
  * 库存一刷新，`inventorySignature` 含 sceneMediaBase，层键随之变化 ⇒ 用新源重建。
  */
 function scheduleLiveTransferRetry(wid, attempts) {
-  if (attempts > LIVE_TRANSFER_RETRY_LIMIT) return;
-  if (liveTransferRetryTimer) return;
+  const key = String(wid || "");
+  if (!key || attempts > LIVE_TRANSFER_RETRY_LIMIT) return;
   if (typeof setTimeout !== "function") return;
+  // 单槽计时器只能属于当前选中壁纸：A 失败后 45s 内切到 B，B 也软失败时不能因为
+  // A 的旧计时器占着槽就丢掉 B 的重试；旧计时器本来也会在到点时因“已切走”空转。
+  // 清掉旧的、重新计时 B —— 切走的壁纸按既有纪律不再后台重试。
+  if (liveTransferRetryTimer && liveTransferRetryTimerWid !== key) cancelLiveTransferRetryTimer();
+  if (liveTransferRetryTimer) return;
+  liveTransferRetryTimerWid = key;
   liveTransferRetryTimer = setTimeout(() => {
     liveTransferRetryTimer = 0;
-    if (String(selection.id || "") !== String(wid)) return;
-    if (!liveSessionFailures.has(String(wid))) return;
-    const retryNow = () => {
-      if (String(selection.id || "") !== String(wid)) return;
-      if (!liveSessionFailures.has(String(wid))) return;
-      liveSessionFailures.delete(String(wid));
-      liveLog("live-payload-retry", "wid=" + wid + " 第 " + attempts + " 次软失败 → 刷新媒体源后自动重试（清掉软记忆重建 live 层）", "info");
+    liveTransferRetryTimerWid = "";
+    const stillCurrent = () => String(selection.id || "") === key && liveSessionFailures.has(key);
+    if (!stillCurrent()) return;
+    const finish = (refreshed, failure) => {
+      if (!stillCurrent()) return;
+      const invError = selection.inventory && selection.inventory.error;
+      const bad = Boolean(failure || invError || (refreshed && refreshed.ok === false));
+      if (bad) {
+        const why = String(failure || invError || (refreshed && refreshed.superseded ? "superseded" : "inventory-error")).slice(0, 80);
+        // 库存未刷新成功不能拿旧 sceneMediaBase 假装重试；保持软失败，并不加 attempts，
+        // 下一轮先再刷新。请求若只是挂住，原 promise 由下方超时先放行，晚到结果因 seq 过期无效。
+        liveLog("live-payload-retry", "wid=" + key + " 第 " + attempts + " 次软失败后库存刷新未就绪（" + why + "）→ 保持软失败，稍后再试", "warn");
+        scheduleLiveTransferRetry(key, attempts);
+        return;
+      }
+      liveSessionFailures.delete(key);
+      const base = String((selection.inventory && selection.inventory.sceneMediaBase) || "");
+      liveLog("live-payload-retry", "wid=" + key + " 第 " + attempts + " 次软失败 → 刷新媒体源后自动重试（base=" + base + "）", "info");
       try { syncLayers(); } catch { /* ignore */ }
       try { emit(); } catch { /* ignore */ }
     };
     let refreshed;
     try { if (typeof loadInventory === "function") refreshed = loadInventory({ silent: true }); }
-    catch { /* fall back to retrying with the current inventory */ }
-    if (refreshed && typeof refreshed.then === "function") refreshed.then(retryNow, retryNow);
-    else retryNow();
+    catch (err) { finish(null, err); return; }
+    if (refreshed && typeof refreshed.then === "function") {
+      let settled = false;
+      const waitTimer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        finish(null, "inventory-timeout");
+      }, LIVE_RETRY_INVENTORY_TIMEOUT_MS);
+      const done = (res, err) => {
+        if (settled) return;
+        settled = true;
+        try { clearTimeout(waitTimer); } catch { /* ignore */ }
+        finish(err ? null : res, err);
+      };
+      refreshed.then((res) => done(res), (err) => done(null, err || "inventory-rejected"));
+    } else finish(refreshed, null);
   }, LIVE_TRANSFER_RETRY_DELAY_MS);
+}
+/** 显式重试 / 新壁纸接管单槽计时器时先取消旧计时器（句柄与归属必须一起清）。 */
+function cancelLiveTransferRetryTimer() {
+  if (liveTransferRetryTimer) { try { clearTimeout(liveTransferRetryTimer); } catch { /* ignore */ } }
+  liveTransferRetryTimer = 0;
+  liveTransferRetryTimerWid = "";
 }
 
 // ── live GPU 抓帧回填静态帧缓存 ─────────────────────────────────────────────

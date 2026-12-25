@@ -86,16 +86,39 @@ function prepareSceneLiveStage(w, prep, onReady, onFail) {
   document.body.appendChild(div);
   let startedAt = Date.now();
   let heldHidden = (typeof document !== "undefined" && document.hidden); // 准备开始时就已隐藏
-  const bail = (noStrike) => {
+  const clearStage = () => {
     if (prep.staged && prep.staged.div) { try { prep.staged.div.remove(); } catch { /* ignore */ } }
     prep.staged = null;
     releaseProbeMedia(prep);
+  };
+  const bail = (noStrike) => {
+    clearStage();
     // 连续超时到限 → 本会话不再对它走 live 准备。标签页隐藏期间的放弃不算：
     // 那不是「这张壁纸 live 走不通」的证据（隐藏页面根本不可能出帧）。
     if (!noStrike) notePrepareLiveTimeout(w.id);
     onFail();
   };
+  // 装配的显式加载失败（如重启后旧媒体源端口的 Failed to fetch）不是“出帧慢”，
+  // 不能占满 15s 首帧预算、更不能记成 prepare 超时（两次就把这张壁纸本会话拉黑）。
+  // 立即释放 staging 走下一阶段，并刷新库存，让新 sceneMediaBase 尽快落地供后续尝试。
+  const bailLoad = (message) => {
+    clearStage();
+    liveLog("prep-live-bail-load", "wid=" + w.id + " loadError=" + String(message || "").slice(0, 180)
+      + " -> fallback; refresh inventory", "warn");
+    try {
+      if (typeof loadInventory === "function") {
+        const refreshed = loadInventory({ silent: true });
+        if (refreshed && typeof refreshed.catch === "function") refreshed.catch(() => { /* 下一次准备再试 */ });
+      }
+    } catch { /* 刷新库存是增强；失败也照常回退下一阶段 */ }
+    onFail();
+  };
   const poll = () => {
+    const pstate = liveStateOf(f);
+    const loadError = pstate && typeof pstate.loadError === "string" && pstate.loadError
+      ? pstate.loadError
+      : (pstate && typeof pstate.webError === "string" ? pstate.webError : "");
+    if (loadError) { bailLoad(loadError); return; }
     const st = liveStats(f);
     if (st && st.running && st.fps > 0) {
       clearPrepareLiveTimeout(w.id); // 真的出首帧 → 清掉超时计数

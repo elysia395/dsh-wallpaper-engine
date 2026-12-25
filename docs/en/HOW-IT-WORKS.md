@@ -20,10 +20,12 @@ served through `/wallpaper-engine/scene-files/`. For web wallpapers the host inj
 strict sandbox the renderer page cannot reach into the wallpaper iframe, so the shim must ride along
 with the document.
 
-- **When live rendering is skipped**: the wallpaper switch is off, or the wallpaper is in the **failure
-  memory** (first-frame timeout, or **no frames for a sustained run** at runtime — the heartbeat ticks
-  once per second, auto-`resume()`s once at `LIVE_STALL_TICKS` ticks as a self-rescue, and only declares
-  `stall` at twice that). It then falls back to the **out-figure
+- **When live rendering is skipped**: the wallpaper switch is off; the wallpaper is in **persistent
+  failure memory** (first-frame timeout with whole-package completion evidence in this window); or
+  this session has a **soft failure** waiting for auto-retry (unfinished payload, renderer load
+  failure, or **no frames for a sustained run** at runtime — the heartbeat ticks once per second,
+  auto-`resume()`s once at `LIVE_STALL_TICKS` ticks as a self-rescue, and only declares `stall` at
+  twice that). It then falls back to the **out-figure
   chain** below (which is allowed to come up honestly empty).
   ⚠️ **A loose `scene.json` directory is not a reason to skip live rendering**:
   WebWallGL supports the loose form natively — the site root is identical for both forms and the
@@ -44,9 +46,9 @@ with the document.
   failure (never the shared failure memory every window reads), with an automatic retry after a
   cooldown and a bounded number of attempts (`LIVE_TRANSFER_RETRY_DELAY_MS` /
   `LIVE_TRANSFER_RETRY_LIMIT` in `src/live-layer/watch.js`). Each retry refreshes inventory first,
-  so a moved media origin reaches the new layer through `sceneMediaBase`. Only a renderer that really
-  never produces a frame with whole-package completion evidence in this window, or loses its
-  heartbeat at runtime, is persisted.
+  so a moved media origin reaches the new layer through `sceneMediaBase`. Only a first-frame timeout
+  with whole-package completion evidence in this window is persisted to failure memory; a runtime
+  stall or loss of heartbeat is a session-local soft failure only.
 - **Out-figure sources (the one authoritative order; code in `packages/media-bridge/lib/routes/scene-frame.js`)**:
   ① live-render iframe → ② the author-embedded MP4 (`sceneVideo`) → ③ **live-captured frame**
   (`<key>_gpu.png`, PUT back by the live page once the first frame lands) → ④ **custom frame** (a

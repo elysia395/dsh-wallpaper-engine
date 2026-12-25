@@ -2655,8 +2655,9 @@ for (const [name, ok] of clientChecks) check(name, ok);
       // 首帧预算的"暂停/隐藏"分支与 stall 分支都以它为判据（两处都要在）。
       && /} else if \(liveWatchdogHeld\(\)\) \{/.test(code)
       && /if \(liveWatchdogHeld\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(code));
-  check('软失败自动重试认一切会话内软失败（stall 也走重试，不只 transfer）',
-    /if \(!liveSessionFailures\.has\(String\(wid\)\)\) return;/.test(code));
+  check('软失败自动重试只认当前选中且仍有软失败的壁纸；切走后新失败接管单槽计时器',
+    /const stillCurrent = \(\) => String\(selection\.id \|\| ""\) === key && liveSessionFailures\.has\(key\);/.test(code)
+      && /if \(liveTransferRetryTimer && liveTransferRetryTimerWid !== key\) cancelLiveTransferRetryTimer\(\);/.test(code));
   check('出首帧即清软失败与重试计数（否则一次抖动会永久压着这张壁纸）',
     /liveSessionFailures\.delete\(watch\.wid\);/.test(code) && /liveTransferAttempts\.delete\(watch\.wid\);/.test(code));
   // ⑦ 层键带 mediaBase：宿主把媒体源端出来之后必须重建（否则旧渲染页一直用陈旧的源）
@@ -2664,10 +2665,22 @@ for (const [name, ok] of clientChecks) check(name, ok);
     /selection\.inventory\.sceneMediaBase\) \|\| ""\)/.test(code));
   // ⑧ 软失败重试前刷库存：不仅空串，宿主重启换媒体源端口时旧端口同样会 fetch 失败，
   //    所以每次重试都等 inventory 回来（silent 签名含 sceneMediaBase，否则新址被早退吞掉）。
-  check('软失败重试先刷新库存并等它落定（新 sceneMediaBase 才能真正进层键）',
+  check('软失败重试先刷新库存并有界等待；超时/报错/被抢占不算刷新成功',
     /loadInventory\(\{ silent: true \}\)/.test(code)
-      && /refreshed\.then\(retryNow, retryNow\)/.test(code)
+      && /LIVE_RETRY_INVENTORY_TIMEOUT_MS = 10000/.test(code)
+      && /finish\(null, "inventory-timeout"\)/.test(code)
+      && /refreshed\.then\(\(res\) => done\(res\)/.test(code)
+      && /\(refreshed && refreshed\.ok === false\)/.test(code)
+      && /if \(seq !== inventorySeq\) return \{ ok: false, superseded: true \};/.test(src)
       && /let sig = String\(\(inv && inv\.sceneMediaBase\) \|\| ""\) \+ "\\u0002";/.test(src));
+  const prepBailSrc = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+  const prepBailAt = prepBailSrc.indexOf('const bailLoad =');
+  check('轮换准备链识别显式 loadError：立即回退、刷新库存，不记准备超时',
+    /const pstate = liveStateOf\(f\);/.test(prepBailSrc)
+      && /if \(loadError\) \{ bailLoad\(loadError\); return; \}/.test(prepBailSrc)
+      && prepBailAt >= 0
+      && /loadInventory\(\{ silent: true \}\)/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700))
+      && !/notePrepareLiveTimeout\(w\.id\)/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700)));
   // ⑨ client-boot 必须延迟一拍（顶层读 selection 会撞 TDZ，实测 0 行落盘）
   check('client-boot 延迟一拍上报（顶层读 selection 会被 TDZ 静默吞掉）',
     /setTimeout\(function \(\) \{\s*\n\s*try \{\s*\n\s*liveLog\("client-boot"/.test(code));

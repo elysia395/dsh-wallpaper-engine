@@ -956,7 +956,9 @@ async function loadInventory(opts) {
         error: message,
       };
   }
-  if (seq !== inventorySeq) return; // superseded by a newer loadInventory()
+  // 给软失败重试的调用方一个可判定的结果：被更新的请求抢占不能装作“库存已刷新”，
+  // 否则它会拿旧 sceneMediaBase 立刻重建、白白消耗一次重试额度。
+  if (seq !== inventorySeq) return { ok: false, superseded: true }; // superseded by a newer loadInventory()
   setTransient("inventory", next);
   setTransient("loading", false);
   setTransient("loaded", true);
@@ -966,7 +968,7 @@ async function loadInventory(opts) {
     // 背景保持现状，面板顶部照常显示 next.error。
     // 静默轮询下同一个错误只报一次：每 30s 重刷一次错误横幅只是噪音（换一条错误要报）。
     if (!silent || prevInv.error !== next.error) emit();
-    return;
+    return { ok: false, error: next.error };
   }
   // 文件夹筛选的僵尸值：宿主的夹子表里已经找不到这个 id（用户在 WE 里删了/改名了）
   // ⇒ 回落「全部」并**把设置清掉**。只回落不清理的话，一个失效 id 会一直躺在设置里，
@@ -992,7 +994,7 @@ async function loadInventory(opts) {
   // 轮询（silent）且清单没变 ⇒ 到此为止：不重算选择、不 emit。
   // revalidateSelection → applySelection 会 cancelRotationPrepare() + disposePreparedMedia()，
   // 每 30s 一次会把正在准备的轮播过场掐掉；面板也会跟着重渲染（评审）。
-  if (silent && prevIds === nextIds && prevSig === nextSig) return;
+  if (silent && prevIds === nextIds && prevSig === nextSig) return { ok: true, changed: false };
 
   // Rotation groups: validate the active one and seed a first group from a
   // playable Wallpaper Engine playlist when the user has none yet (so the
@@ -1025,6 +1027,7 @@ async function loadInventory(opts) {
   // selections, then restore rotation state.
   revalidateSelection();
   scheduleSceneVideoResync();
+  return { ok: true, changed: true };
 }
 
 // ── sceneVideo 诚实化的时序补拉 ────────────────────────────────────────────────

@@ -77,6 +77,11 @@ function runScenario(name, opts, body) {
   // `/inventory` 里随宿主实例变化的媒体源地址。`options.mediaBase` 缺省空串，既有场景
   // 逐字不变；D2 用它模拟 DSH 重启后同一批壁纸换到了新的 loopback 端口。
   let servedMediaBase = String(opts.mediaBase || '');
+  // D4 的库存挂起开关：开启后 /inventory 请求留在 inventoryWaiters，直到 releaseInventory()
+  // 才兑现；只在测试里用，默认关闭，既有场景仍同步 microtask 返回。
+  let holdInventory = false;
+  let failInventory = false;
+  const inventoryWaiters = [];
   // 当前 client 的全局对象：产品把留存表挂在它上面，判据据此读出"留下的到底是哪几条"。
   let liveWindow = null;
   // 按 token 切换首帧读数：{fps:0, running:true} =「在跑但永远没有首帧」。
@@ -254,11 +259,18 @@ function runScenario(name, opts, body) {
     _store: Object.assign({ 'dsh-wallpaper-engine:selection': JSON.stringify(opts.selection), weRotationTestSec: '10' }, opts.localStorageSeed || {}),
     getItem(k){ return this._store[k] ?? null; }, setItem(k,v){ this._store[k]=v; }, removeItem(k){ delete this._store[k]; },
   };
-  const fetch = (url) => Promise.resolve({ ok:true, status:200, headers:{ get: () => '0' },
-    json: () => Promise.resolve(
-      String(url).includes('/settings') ? { ok:true, betterSidebar:false } :
-      String(url).includes('/media-info') ? { info:null } :
-      { installDir:'D:/we', total:3, portableCount:3, playlists:[], sceneMediaBase: servedMediaBase, wallpapers: loadedWallpapers }) });
+  const fetch = (url) => {
+    const response = { ok:true, status:200, headers:{ get: () => '0' },
+      json: () => Promise.resolve(
+        String(url).includes('/settings') ? { ok:true, betterSidebar:false } :
+        String(url).includes('/media-info') ? { info:null } :
+        { installDir:'D:/we', total:3, portableCount:3, playlists:[], sceneMediaBase: servedMediaBase, wallpapers: loadedWallpapers }) };
+    if (failInventory && String(url).includes('/inventory')) return Promise.reject(new Error('inventory offline'));
+    if (holdInventory && String(url).includes('/inventory')) {
+      return new Promise((resolve) => { inventoryWaiters.push(() => resolve(response)); });
+    }
+    return Promise.resolve(response);
+  };
 
   // ── 主题服务替身（只在 opts.theme 的场景里挂上）───────────────────────────────
   // 宿主侧「改主题」不是一次纯变量写：ThemeRuntime.publish → ctx.emit('theme/change')
@@ -380,7 +392,11 @@ function runScenario(name, opts, body) {
     fireWin(ev){ fireOn(winListeners, ev); }, failureMemory: () => (JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).sceneLiveFailures || {}),
     // 失败记忆的**管线身份**（`weLivePipeline`）：换管线时客户端会作废旧记忆并刷新它。
     pipelineMarker: () => localStorage._store.weLivePipeline || '',
-    setMediaBase(value){ servedMediaBase = String(value || ''); } });
+    setMediaBase(value){ servedMediaBase = String(value || ''); },
+    holdInventory(){ holdInventory = true; },
+    failInventory(value){ failInventory = !!value; },
+    releaseInventory(){ holdInventory = false; const waiting = inventoryWaiters.splice(0); waiting.forEach((fn) => fn()); },
+    inventoryWaiterCount: () => inventoryWaiters.length });
   return (async () => {
     init(opts.selection, opts.wallpapers);
     // boot 是 promise 链（loadPersisted → loadInventory → applySelection →
@@ -669,6 +685,155 @@ await runScenario('D2. 场景加载 fetch 失败：当拍降级、不落盘，�
     liveFrame3 ? String(liveFrame3.src).slice(0, 180) : 'no live iframe after retry');
   check('自动重试清掉会话软失败，仍不写持久失败记忆',
     Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
+});
+
+// ── D3：单槽重试计时器不得被上一张壁纸占着，导致新壁纸的软失败永远不重试 ─────
+// 独立审计 P2：A 软失败后 45s 内切到 B，B 也 load 失败时旧代码因 timer 已存在而 return；
+// 旧 timer 到点又因 selection.id 已是 B 而 return ⇒ B 本会话再无自动重试。
+await runScenario('D3. 切换壁纸后新软失败接管 45s 重试计时器，不被旧壁纸占槽', {
+  wallpapers: [scene('s1', 'tok-s1'), scene('s2', 'tok-s2')],
+  stats: { 'tok-s1': { fps: 0, running: false }, 'tok-s2': { fps: 30, running: true } },
+  selection: selSeed(['s1', 's2'], 's1'),
+  mediaBase: 'http://127.0.0.1:42001',
+}, async (t) => {
+  const timers45 = () => t.timers.filter((x) => !x.cleared && x.ms === 45000);
+  const tickOf = () => t.intervals.find((x) => !x.cleared && x.ms === 1000);
+  const liveFrameNow = () => {
+    const layer = t.layerEl();
+    return layer && layer.querySelector('iframe.we-live-iframe');
+  };
+  const firstLive = liveFrameNow();
+  check('D3 前置：s1 初始为 live', !!firstLive);
+  if (firstLive) firstLive.__fire('load');
+  t.setWebState('tok-s1', { type: 'scene', loadError: 'scene.pkg 加载失败（Failed to fetch）' });
+  const tick1 = tickOf();
+  if (tick1) tick1.fn();
+  const timerA = timers45()[0];
+  check('s1 load 软失败后有一个属于它的 45s 计时器', timers45().length === 1 && !!timerA);
+
+  // 轮换到 s2（准备期 fps=30 正常出帧 → 提交），再让 s2 也报显式加载失败。
+  t.fireLatest(10000);
+  t.fireLatest(300);
+  const secondLive = liveFrameNow();
+  if (secondLive) secondLive.__fire('load');
+  check('轮换已切到 s2 的 live 渲染页', !!secondLive && String(t.layerEl().dataset.weWid) === 's2');
+  t.setWebState('tok-s2', { type: 'scene', loadError: 'scene.pkg 加载失败（Failed to fetch）' });
+  const tick2 = tickOf();
+  if (tick2) tick2.fn();
+  const timerB = timers45()[0];
+  check('s2 软失败后旧计时器被取消，恰好一个属于当前壁纸的新 45s 计时器在等',
+    timers45().length === 1 && !!timerB && timerB !== timerA && timerA.cleared === true,
+    'active=' + timers45().length + ' oldCleared=' + Boolean(timerA && timerA.cleared));
+
+  // 新计时器到点：刷新库存的新媒体源，s2 应自动重建回 live（不是永久停在降级层）。
+  t.setMediaBase('http://127.0.0.1:42002');
+  if (timerB) t.fire(timerB);
+  await new Promise((r) => { setTimeout(r, 30); });
+  const recovered = liveFrameNow();
+  check('B 的 45s 计时器到点后 s2 自动重建回 live，并使用新 mediaBase 端口',
+    !!recovered && decodeURIComponent(String(recovered.src || '')).includes('127.0.0.1:42002')
+      && String(t.layerEl().dataset.weWid) === 's2',
+    recovered ? String(recovered.src).slice(0, 180) : 'no live iframe after s2 retry');
+  check('切走后自动重试不写持久失败记忆',
+    Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
+});
+
+// ── D4：重试前的库存刷新必须有界；挂起/报错不得提前用旧 mediaBase 重试或把软失败卡死 ──
+await runScenario('D4. 重试等待 /inventory 超时或失败时保持软失败，刷新成功后才重试', {
+  wallpapers: [scene('s1', 'tok-s1'), wallpaperV],
+  stats: { 'tok-s1': { fps: 0, running: false } },
+  selection: selSeed(['s1', 'v'], 's1'),
+  mediaBase: 'http://127.0.0.1:41001',
+}, async (t) => {
+  const timers45 = () => t.timers.filter((x) => !x.cleared && x.ms === 45000);
+  const timers10 = () => t.timers.filter((x) => !x.cleared && x.ms === 10000);
+  const liveFrameNow = () => {
+    const layer = t.layerEl();
+    return layer && layer.querySelector('iframe.we-live-iframe');
+  };
+  const initial = liveFrameNow();
+  if (initial) initial.__fire('load');
+  t.setWebState('tok-s1', { type: 'scene', loadError: 'scene.pkg 加载失败（Failed to fetch）' });
+  const tick = t.intervals.find((x) => !x.cleared && x.ms === 1000);
+  if (tick) tick.fn();
+  const first45 = timers45()[0];
+  check('D4 前置：load 软失败后已排队 45s 重试', !!first45 && !liveFrameNow());
+
+  // 库存请求挂住：45s 到点后重试只进入等待，不拿旧端口重建。
+  t.holdInventory();
+  if (first45) t.fire(first45);
+  await new Promise((r) => { setTimeout(r, 20); });
+  // 启动时的 rotation-arm 也是 10000ms；新挂的库存等待上限是后插入的那个。
+  const wait10 = timers10().at(-1);
+  check('重试前发起库存刷新并设 10s 等待上限，不立刻用旧端口重建',
+    t.inventoryWaiterCount() === 1 && !!wait10 && !liveFrameNow() && timers45().length === 0,
+    'waiters=' + t.inventoryWaiterCount() + ' timer10=' + Boolean(wait10));
+
+  if (wait10) t.fire(wait10);
+  await new Promise((r) => { setTimeout(r, 20); });
+  check('库存等待超时：保留软失败，不消耗重试额度，重新排一个 45s 计时器',
+    !liveFrameNow() && timers45().length === 1 && Object.keys(t.failureMemory()).length === 0,
+    'timers45=' + timers45().length);
+
+  // 晚到的库存终于回来：静默签名识别新端口；但软失败仍在，不抢在计时器前重建。
+  t.setMediaBase('http://127.0.0.1:41003');
+  t.releaseInventory();
+  await new Promise((r) => { setTimeout(r, 20); });
+  check('晚到库存已落地但软失败未清，仍不提前重建', !liveFrameNow());
+
+  // 下一轮 45s：库存请求报错。loadInventory 会把错误吃成结果对象，重试必须识别为未就绪，
+  // 而不是删软失败、拿旧库存白重建并消耗一次额度。
+  t.failInventory(true);
+  const second45 = timers45()[0];
+  if (second45) t.fire(second45);
+  await new Promise((r) => { setTimeout(r, 20); });
+  check('库存请求报错：不把失败当已刷新、不重建，再排 45s',
+    !liveFrameNow() && timers45().length === 1,
+    'timers45=' + timers45().length);
+
+  // 恢复库存并到点：现在才清软失败并用新端口重建。
+  t.failInventory(false);
+  const third45 = timers45()[0];
+  if (third45) t.fire(third45);
+  await new Promise((r) => { setTimeout(r, 30); });
+  const recovered = liveFrameNow();
+  check('只有库存刷新成功后才自动重建 live，并用已刷新到的新端口',
+    !!recovered && decodeURIComponent(String(recovered.src || '')).includes('127.0.0.1:41003')
+      && timers45().length === 0,
+    recovered ? String(recovered.src).slice(0, 180) : 'no live iframe');
+  check('整个库存异常/超时过程中都没有写持久失败记忆',
+    Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
+});
+
+// ── D5：轮换准备链的 staging 渲染页报 loadError 时，不再等满 15s 或记超时 strike ──
+await runScenario('D5. 轮换准备期显式 loadError：立即回退、不计超时、刷新媒体源', {
+  wallpapers: [scene('s1', 'tok-s1'), scene('s2', 'tok-s2')],
+  stats: { 'tok-s1': { fps: 30, running: true }, 'tok-s2': { fps: 0, running: false } },
+  selection: selSeed(['s1', 's2'], 's1'),
+  mediaBase: 'http://127.0.0.1:41011',
+}, async (t) => {
+  t.fireLatest(10000); // 轮换到点，开始准备 s2（staging live iframe）
+  const staging = t.stagingDivs()[0];
+  check('D5 前置：s2 的 live staging 已建立', !!staging && !!staging.querySelector('iframe.we-live-iframe'));
+  t.setWebState('tok-s2', { type: 'scene', loadError: 'scene.pkg 加载失败（Failed to fetch）' });
+  t.setMediaBase('http://127.0.0.1:41012');
+  // 取 300ms 的下一拍；不推进时钟——修好后无需等满 15s 预算。
+  t.fireLatest(300);
+  const logs = t.imageEls.map((e) => decodeURIComponent(String(e.src || '')));
+  check('准备链看到显式 loadError 就立即清理 staging 并记 prep-live-bail-load',
+    t.stagingDivs().length === 0
+      && logs.some((s) => s.includes('prep-live-bail-load') && s.includes('Failed to fetch')),
+    'staging=' + t.stagingDivs().length);
+  check('显式加载失败不会被记成准备期超时（prep-live-bail / prep-live-timeout 都不出现）',
+    !logs.some((s) => /prep-live-bail\s|prep-live-timeout/.test(s)),
+    logs.filter((s) => /prep-live-/.test(s)).join(' | ').slice(0, 180));
+  // onFail 会继续走回退链；同时后台 loadInventory 应带来新端口，刷新后的媒体源应落地。
+  await new Promise((r) => { setTimeout(r, 40); });
+  const nowLive = t.layerEl() && t.layerEl().querySelector('iframe.we-live-iframe');
+  check('准备期加载失败后刷新的媒体源已落地（当前 live 层改用新端口）',
+    !!nowLive && decodeURIComponent(String(nowLive.src || '')).includes('127.0.0.1:41012'),
+    nowLive ? String(nowLive.src).slice(0, 180) : 'no live iframe');
+  check('准备期加载失败不写持久失败记忆', Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
 });
 
 // ── E：档位不符的就绪元素不得被收编（画面档位与 weKey 不一致且不自愈）──────
