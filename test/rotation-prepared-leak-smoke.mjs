@@ -301,7 +301,14 @@ function runScenario(name, opts, body) {
     overrideTokens() { return () => {}; },
   };
 
-  const code = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  const rawCode = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  // D6 要模拟真实的面板重开开关（调 clearLiveSessionFailures），但它住在模块闭包内。
+  // 只在评测字符串的工厂收尾处挂两个测试钩子，不改仓库源码/构建产物，也不改任何行为。
+  const hookAnchor = rawCode.lastIndexOf('\n\t\treturn module.exports;');
+  if (hookAnchor < 0) throw new Error('D6 harness: 找不到模块工厂收尾锚点');
+  const code = rawCode.slice(0, hookAnchor)
+    + '\n\t\twindow.__weSmokeHooks = { clearLiveSessionFailures, liveFail };\n'
+    + rawCode.slice(hookAnchor);
   // 一轮"宿主下发 + 客户端 init"：换一份持久化 selection 后重新初始化客户端，模块级状态随之重建。
   // 同一条会话里连续下发几张壁纸就先只建一次 sandbox、后面逐轮只换持久化记录并重跑 init（见
   // runScenarioSeries）—— 把 sandbox 整个换掉会把会话级状态一起换掉。
@@ -396,7 +403,9 @@ function runScenario(name, opts, body) {
     holdInventory(){ holdInventory = true; },
     failInventory(value){ failInventory = !!value; },
     releaseInventory(){ holdInventory = false; const waiting = inventoryWaiters.splice(0); waiting.forEach((fn) => fn()); },
-    inventoryWaiterCount: () => inventoryWaiters.length });
+    inventoryWaiterCount: () => inventoryWaiters.length,
+    clearLiveSessionFailures(){ liveWindow.__weSmokeHooks.clearLiveSessionFailures(); },
+    liveFail(reason, detail){ liveWindow.__weSmokeHooks.liveFail(reason, detail); } });
   return (async () => {
     init(opts.selection, opts.wallpapers);
     // boot 是 promise 链（loadPersisted → loadInventory → applySelection →
@@ -834,6 +843,66 @@ await runScenario('D5. 轮换准备期显式 loadError：立即回退、不计�
     !!nowLive && decodeURIComponent(String(nowLive.src || '')).includes('127.0.0.1:41012'),
     nowLive ? String(nowLive.src).slice(0, 180) : 'no live iframe');
   check('准备期加载失败不写持久失败记忆', Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
+});
+
+// ── D6：旧库存刷新不能把重开开关后同一壁纸的新一轮软失败误当自己的 ──────────
+// 独立审计（第二返回）：45s 计时器已触发、库存 Promise 未落；此时重开开关会清掉会话软失败，
+// 同 wid 再失败并排上新的 45s 计时器。旧 Promise 若只按 wid+软失败判定，就会清掉新一轮
+// 软失败并立即 syncLayers 重建，而新计时器还留着 —— 冷却与记账错位。
+await runScenario('D6. 重开开关后同壁纸再失败：旧库存响应已作废，不清新失败、不提前重建', {
+  wallpapers: [scene('s1', 'tok-s1')],
+  stats: { 'tok-s1': { fps: 0, running: false } },
+  selection: selSeed(['s1'], 's1'),
+  mediaBase: 'http://127.0.0.1:41021',
+}, async (t) => {
+  const timers45 = () => t.timers.filter((x) => !x.cleared && x.ms === 45000);
+  const timers10 = () => t.timers.filter((x) => !x.cleared && x.ms === 10000);
+  const liveFrameNow = () => {
+    const layer = t.layerEl();
+    return layer && layer.querySelector('iframe.we-live-iframe');
+  };
+  const initial = liveFrameNow();
+  if (initial) initial.__fire('load');
+  t.setWebState('tok-s1', { type: 'scene', loadError: 'scene.pkg 加载失败（Failed to fetch）' });
+  const tick = t.intervals.find((x) => !x.cleared && x.ms === 1000);
+  if (tick) tick.fn();
+  const oldTimer = timers45()[0];
+  check('D6 前置：第一轮 load 软失败已排队 45s 重试', !!oldTimer && !liveFrameNow());
+
+  // 第一轮计时器到点 → 发起旧库存刷新，请求挂起，10s 等待计时器在途。
+  t.holdInventory();
+  if (oldTimer) t.fire(oldTimer);
+  await new Promise((r) => { setTimeout(r, 20); });
+  const oldWait = timers10().at(-1);
+  check('D6 前置：第一轮正在等库存，旧等待上限在途', t.inventoryWaiterCount() === 1 && !!oldWait);
+
+  // 面板“关 → 开”走同一个 clearLiveSessionFailures 入口；同 wid 的新一轮 load 失败随即到来。
+  t.clearLiveSessionFailures();
+  check('显式重试清掉第一轮的在途库存等待（10s 等待计时器被取消）',
+    timers45().length === 0 && !!oldWait && oldWait.cleared === true && timers10().length === 0,
+    't45=' + timers45().length + ' oldWaitCleared=' + Boolean(oldWait && oldWait.cleared));
+  t.liveFail('load', 'scene.pkg 加载失败（Failed to fetch）');
+  const newTimer = timers45()[0];
+  check('同 wid 新一轮失败重新排上自己的 45s 计时器',
+    timers45().length === 1 && !!newTimer && newTimer !== oldTimer && newTimer.cleared === false);
+
+  // 旧请求这时才成功返回（并带回新媒体源）：它属于已经作废的第一轮，不能清理新一轮状态。
+  t.setMediaBase('http://127.0.0.1:41022');
+  t.releaseInventory();
+  await new Promise((r) => { setTimeout(r, 30); });
+  check('旧库存响应返回后不得清掉新一轮软失败或提前重建 live',
+    timers45().length === 1 && newTimer.cleared === false && !liveFrameNow(),
+    't45=' + timers45().length + ' newTimerCleared=' + Boolean(newTimer && newTimer.cleared)
+      + ' liveFrame=' + Boolean(liveFrameNow()));
+
+  // 新一轮计时器到点后仍能正常刷新并重建：旧响应没有连带打坏新冷却。
+  if (newTimer) t.fire(newTimer);
+  await new Promise((r) => { setTimeout(r, 30); });
+  const recovered = liveFrameNow();
+  check('新一轮 45s 计时器到点后仍能用新媒体源重建 live',
+    !!recovered && decodeURIComponent(String(recovered.src || '')).includes('127.0.0.1:41022'),
+    recovered ? String(recovered.src).slice(0, 180) : 'no live iframe after new retry');
+  check('D6 全流程不写持久失败记忆', Object.keys(t.failureMemory()).length === 0, JSON.stringify(t.failureMemory()));
 });
 
 // ── E：档位不符的就绪元素不得被收编（画面档位与 weKey 不一致且不自愈）──────

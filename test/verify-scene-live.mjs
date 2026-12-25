@@ -2655,9 +2655,17 @@ for (const [name, ok] of clientChecks) check(name, ok);
       // 首帧预算的"暂停/隐藏"分支与 stall 分支都以它为判据（两处都要在）。
       && /} else if \(liveWatchdogHeld\(\)\) \{/.test(code)
       && /if \(liveWatchdogHeld\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(code));
-  check('软失败自动重试只认当前选中且仍有软失败的壁纸；切走后新失败接管单槽计时器',
-    /const stillCurrent = \(\) => String\(selection\.id \|\| ""\) === key && liveSessionFailures\.has\(key\);/.test(code)
-      && /if \(liveTransferRetryTimer && liveTransferRetryTimerWid !== key\) cancelLiveTransferRetryTimer\(\);/.test(code));
+  check('软失败自动重试只认当前选中、仍有软失败且世代未过期的壁纸；切走后新失败接管单槽计时器',
+    /const stillCurrent = \(\) => generation === liveTransferRetryGeneration\s+&& String\(selection\.id \|\| ""\) === key && liveSessionFailures\.has\(key\);/.test(code)
+      && /if \(liveTransferRetryTimer && liveTransferRetryTimerWid === key\) return;/.test(code)
+      && /cancelLiveTransferRetryTimer\(\);\s+const generation = liveTransferRetryGeneration;/.test(code));
+  check('库存等待带 generation：显式清理/新一轮调度作废旧库存超时与迟到响应',
+    /let liveTransferRetryGeneration = 0;/.test(code)
+      && /liveTransferRetryGeneration \+= 1;/.test(code)
+      && /let settled = false;/.test(code)
+      && (code.match(/if \(settled \|\| generation !== liveTransferRetryGeneration\) return;/g) || []).length >= 2
+      && /liveTransferRetryWaitTimer = waitTimer;/.test(code)
+      && /if \(liveTransferRetryWaitTimer\) \{ try \{ clearTimeout\(liveTransferRetryWaitTimer\); \}/.test(code));
   check('出首帧即清软失败与重试计数（否则一次抖动会永久压着这张壁纸）',
     /liveSessionFailures\.delete\(watch\.wid\);/.test(code) && /liveTransferAttempts\.delete\(watch\.wid\);/.test(code));
   // ⑦ 层键带 mediaBase：宿主把媒体源端出来之后必须重建（否则旧渲染页一直用陈旧的源）
