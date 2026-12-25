@@ -31,8 +31,8 @@ export function runConversationCutoffChecks() {
   check(effectsSrc.includes('disarmWeConversationCutoffSurfaceWatch()'),
     '#604：clearEffects 必须停掉页面玻璃门观察者，卸载后不得残留监听');
   assert.equal(SCHEMA_DEFAULTS.chatBottomClip, true, 'chatBottomClip 默认必须为 true（保持 #541 的现有行为）');
-  assert.equal(SCHEMA_KINDS.chatBottomClip && SCHEMA_KINDS.chatBottomClip.kind, 'boolTrue',
-    'chatBottomClip 的缺键语义必须是 true（旧配置与旧预设缺键不改行为）');
+  assert.equal(SCHEMA_KINDS.chatBottomClip && SCHEMA_KINDS.chatBottomClip.kind, 'bool',
+    'chatBottomClip 必须是普通 bool；缺键值由 DEFAULTS=true 提供（旧配置与旧预设缺键不改行为）');
   check(clientSrc.includes('function onChatBottomClip(e)')
     && clientSrc.includes('setSetting("chatBottomClip", e.target.checked)'),
     'onChatBottomClip 必须走唯一的 setSetting 入口写回新键');

@@ -1052,9 +1052,9 @@ console.log('\n⑨ 纯迁移矩阵：v<4 才换算 / v>=4 一次都不换算（S
   const oldMissingClient = schema.sanitizeFromSchema({ settingsVersion: V, blur: 16, id: 'old-save' }, 'client');
   const explicitOff = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: false }, 'host');
   const explicitOn = schema.sanitizeFromSchema({ settingsVersion: V, sidebarUiEnabled: true }, 'host');
-  check('⑪ 默认开启：DEFAULTS / KINDS 是 true + boolTrue，新装/空壳无存档都读 true',
+  check('⑪ 默认开启：DEFAULTS=true + KINDS bool，新装/空壳无存档都读 true',
     schema.DEFAULTS.sidebarUiEnabled === true
-    && JSON.stringify(schema.KINDS.sidebarUiEnabled) === '{"kind":"boolTrue"}'
+    && JSON.stringify(schema.KINDS.sidebarUiEnabled) === '{"kind":"bool"}'
     && freshClient.sidebarUiEnabled === true && emptyHost.sidebarUiEnabled === true,
     'default=' + schema.DEFAULTS.sidebarUiEnabled + ' kind=' + JSON.stringify(schema.KINDS.sidebarUiEnabled)
       + ' client=' + freshClient.sidebarUiEnabled + ' empty=' + emptyHost.sidebarUiEnabled);

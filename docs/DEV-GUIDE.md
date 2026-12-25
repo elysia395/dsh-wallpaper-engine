@@ -132,7 +132,10 @@ node test/tools/host-route-index.mjs --write   # 重算并写入 docs/ROUTE-INDE
 **要做两件事，都在同一个文件里**：
 
 1. 把一个默认值加进 `DEFAULTS`（只做默认值、不持久化的加进 `DEFAULTS_ONLY`）；
-2. 把校验规则加进 `KINDS`（`num` 带 min/max、`enum` 带枚举表、`boolTrue` / `boolFalse` …）。
+2. 把校验规则加进 `KINDS`（`num` 带 min/max、`enum` 带枚举表、`bool` …）。
+
+布尔键统一用 `bool`：只接受真布尔值，缺键或非布尔输入取 `DEFAULTS` 中该键的值。
+不要再按默认值拆出 `boolTrue` / `boolFalse`，否则“默认值”会在 `DEFAULTS` 与 `KINDS` 各存一份。
 
 枚举白名单也定义在这个文件里（如 `FPS_CAP_VALUES`），**不要**在客户端或宿主各抄一份。
 

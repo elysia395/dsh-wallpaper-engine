@@ -362,7 +362,7 @@ function weRightSidebarBlurYields(selection) {
  */
 function weShellBlurYields(selection) {
   const s = selection || {};
-  // 默认关（boolFalse 消毒档）：只有显式 true 才开启；缺省 / undefined 按默认 false 处理。
+  // 默认关（bool 消毒：缺省 / 非布尔取 DEFAULTS=false）：只有显式 true 才开启。
   if (s.liveShellBlurYield !== true) return false;
   if (s.playing !== true || !s.url) return false;
   if (s.type === "video") return s.videoPlaying === true;

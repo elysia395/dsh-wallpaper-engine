@@ -4251,12 +4251,12 @@ check('host 侧 /media-control 只收 POST + 动作走 mediaBackend.control（�
       && gateKeepsPlaying(src, prepSrc));
 }
 // 场景/网页实时渲染**默认开** —— 这是用户可见的默认值，三处一起钉：DEFAULTS 的值、
-// KINDS 的类型（boolTrue = 缺键读作开）、以及面板/活层的判据形态（`!== false`，
+// KINDS 的普通 bool 类型（缺键值取 DEFAULTS）、以及面板/活层的判据形态（`!== false`，
 // truthy 判断会在缺键时静默变成"关"）。缺键必须两侧都读作开。
 {
   const countOf = (s, needle) => s.split(needle).length - 1;
-  check('「场景实时渲染」默认开（DEFAULTS + KINDS boolTrue + 缺键两侧读作开）',
-    schemaMod.DEFAULTS.sceneLive === true && schemaMod.KINDS.sceneLive.kind === 'boolTrue'
+  check('「场景实时渲染」默认开（DEFAULTS=true + KINDS bool + 缺键两侧读作开）',
+    schemaMod.DEFAULTS.sceneLive === true && schemaMod.KINDS.sceneLive.kind === 'bool'
       && schemaMod.sanitizeFromSchema({}, 'client').sceneLive === true
       && sanitizeHost({}).sceneLive === true,
     'DEFAULTS.sceneLive=' + String(schemaMod.DEFAULTS.sceneLive));

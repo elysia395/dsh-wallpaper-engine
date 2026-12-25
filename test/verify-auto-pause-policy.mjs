@@ -190,10 +190,10 @@ check('A8 电池策略三态边界：pause 触发暂停（受总开关管辖）�
 });
 
 // ── B. 接线与 schema 契约 ──────────────────────────────────────────────────
-check('B1 schema：4 个新键默认 true / boolTrue，并归 playback 重置与 core 命名空间', () => {
+check('B1 schema：4 个新键默认 true / bool，并归 playback 重置与 core 命名空间', () => {
   for (const k of ['autoPauseEnabled', 'pauseOnIdle', 'pauseOnSettings', 'pauseOnCovered']) {
     assert.equal(schema.DEFAULTS[k], true, k + ' default');
-    assert.equal(schema.KINDS[k].kind, 'boolTrue', k + ' kind');
+    assert.equal(schema.KINDS[k].kind, 'bool', k + ' kind');
     assert.ok(schema.RESET_TABS.playback.includes(k), k + ' in RESET_TABS.playback');
     assert.equal(schema.settingsNamespaceOf(k), 'core', k + ' namespace');
     assert.equal(schema.sanitizeFromSchema({ [k]: false }, 'host')[k], false, k + ' explicit false kept');
@@ -204,7 +204,7 @@ check('B1 schema：4 个新键默认 true / boolTrue，并归 playback 重置与
 check('B1b schema：pageOcclusionEnabled 是独立默认关闭的性能键，归 playback 重置与 core，不随外观预设', () => {
   const k = 'pageOcclusionEnabled';
   assert.equal(schema.DEFAULTS[k], false, k + ' default');
-  assert.equal(schema.KINDS[k].kind, 'boolFalse', k + ' kind');
+  assert.equal(schema.KINDS[k].kind, 'bool', k + ' kind');
   assert.ok(schema.RESET_TABS.playback.includes(k), k + ' in RESET_TABS.playback');
   assert.equal(schema.settingsNamespaceOf(k), 'core', k + ' namespace');
   assert.equal(schema.sanitizeFromSchema({ [k]: true }, 'host')[k], true, k + ' explicit true kept');

@@ -58,7 +58,7 @@
 //       through, and the lerp toward the raw color is monotone + sandwiched —
 //       the stylesheet composes the floor with --we-glass-fidelity (default 1).
 //   F7  侧栏全透明（issue #137，sidebarFullClear）：放弃地板的**显式开关**链路
-//       完整且默认关 —— 默认值 false + boolFalse kind、门控属性成对挂/摘、UI 行
+//       完整且默认关 —— DEFAULTS=false + bool kind、门控属性成对挂/摘、UI 行
 //       过 weT、规则组逐条带壁纸门（无壁纸不生效）且把地板/色染/釉光归零。
 //       这是地板的**反向判据**：它证明"绕过地板"只能经这一个显式开关发生。
 //
@@ -1069,8 +1069,8 @@ function main() {
       && leftRule.body.includes('background-color: transparent !important'),
       '选择器 ' + leftSels.length + ' 个');
     // 链路：默认关（安全不变量）+ 成对挂摘 + UI 行过 weT。
-    check('F7e 设置键默认关且 kind 为 boolFalse（默认态地板照旧兜底）',
-      /sidebarFullClear:\s*false,/.test(SRC) && /sidebarFullClear:\s*\{\s*kind:\s*'boolFalse'\s*\}/.test(SRC));
+    check('F7e 设置键默认关且 kind 为 bool（默认态地板照旧兜底）',
+      /sidebarFullClear:\s*false,/.test(SRC) && /sidebarFullClear:\s*\{\s*kind:\s*'bool'\s*\}/.test(SRC));
     // ADR-0016 第三刀：挂/摘都在玻璃包产物里（glass.js 写、disposeGlassLayer 摘）⇒ 双工件面计数。
     const sets = (PANEL_SRC_ALL.match(/setAttribute\("data-we-sidebar-fullclear"/g) || []).length;
     const rems = (PANEL_SRC_ALL.match(/removeAttribute\("data-we-sidebar-fullclear"/g) || []).length;
@@ -1096,9 +1096,9 @@ function main() {
       !gateOk({ header: 'body[data-we-sidebar-fullclear] [data-dsh-better-sidebar]' })
       && fcRules.every(gateOk));
     const defaultOk = (src) => /sidebarFullClear:\s*false,/.test(src)
-      && /sidebarFullClear:\s*\{\s*kind:\s*'boolFalse'\s*\}/.test(src);
+      && /sidebarFullClear:\s*\{\s*kind:\s*'bool'\s*\}/.test(src);
     check('negative control F7-2: 默认 true（地板默认被拿掉）或缺 kind 会被同一条判据判出',
-      !defaultOk('sidebarFullClear: true, sidebarFullClear: { kind: \'boolFalse\' }')
+      !defaultOk('sidebarFullClear: true, sidebarFullClear: { kind: \'bool\' }')
       && !defaultOk('sidebarFullClear: false,')
       && defaultOk(SRC));
     const zerosOk = (body) => ZEROS.every((z) => body.includes(z));

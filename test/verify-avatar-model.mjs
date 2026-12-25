@@ -537,7 +537,7 @@ const {
   const inDefaults = Object.prototype.hasOwnProperty.call(DEFAULTS, 'avatarModelEnabled')
     && DEFAULTS.avatarModelEnabled === false
     && Object.prototype.hasOwnProperty.call(DEFAULTS, 'avatarModelImages');
-  const inKinds = KINDS.avatarModelEnabled && KINDS.avatarModelEnabled.kind === 'boolFalse'
+  const inKinds = KINDS.avatarModelEnabled && KINDS.avatarModelEnabled.kind === 'bool'
     && KINDS.avatarModelImages && KINDS.avatarModelImages.kind === 'modelAvatarMap';
   const inNs = (SETTINGS_NAMESPACES.mascot || []).includes('avatarModelEnabled')
     && (SETTINGS_NAMESPACES.mascot || []).includes('avatarModelImages');

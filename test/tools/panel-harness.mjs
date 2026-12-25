@@ -2046,7 +2046,7 @@ export async function runPanelHarness(c) {
       // 名单与"真的会动"同源：开关关着 ⇒ 连名单都不给（面板于是画不出行，也不会画完却一动不动）。
       && clientSrcPar.includes('parallaxPluginSlots: sel.parallaxPlugin === true ? weDiscoveredGroupsOf(\'parallax\').sort() : [],')
       && schemaMod.DEFAULTS.parallaxPlugin === false
-      && schemaMod.KINDS.parallaxPlugin.kind === 'boolFalse',
+      && schemaMod.KINDS.parallaxPlugin.kind === 'bool',
       'island=' + (extParSrc.includes('const pluginOn = on && sel.parallaxPlugin === true;') ? '1' : '0')
         + (/switchRow\(weT\("[^"]+"\), sel\.parallaxPlugin === true, onParallaxPlugin,/.test(extParSrc) ? '1' : '0')
         + (extParSrc.includes('pluginOn && slots.map(') ? '1' : '0')

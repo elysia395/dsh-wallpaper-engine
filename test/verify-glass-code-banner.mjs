@@ -28,11 +28,11 @@ const i18n = read('../src/i18n/i18n-copy-glass.js');
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
 
-check('设置键：默认关 + KINDS boolFalse + appearance 簇归属', () => {
+check('设置键：默认关 + KINDS bool + appearance 簇归属', () => {
   assert.match(schema, /codeBannerNative: false,/);
   assert.match(schema, /codeBannerUnstick: false,/);
-  assert.match(schema, /codeBannerNative: \{ kind: 'boolFalse' \},/);
-  assert.match(schema, /codeBannerUnstick: \{ kind: 'boolFalse' \},/);
+  assert.match(schema, /codeBannerNative: \{ kind: 'bool' \},/);
+  assert.match(schema, /codeBannerUnstick: \{ kind: 'bool' \},/);
   assert.match(schema, /'composerNative', 'codeBannerNative', 'codeBannerUnstick', 'glassBootHold'/);
 });
 

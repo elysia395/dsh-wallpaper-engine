@@ -141,7 +141,7 @@ function reconcile(domainKeys, groups) {
 }
 
 {
-  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, DEFAULTS_ONLY, CLIENT_ONLY, KINDS } = schema;
+  const { PROFILE_PRESET_KEYS, PRESET_ASSET_KEYS, PRESET_EXCLUDED_KEYS, DEFAULTS_ONLY, CLIENT_ONLY, KINDS, DEFAULTS } = schema;
   const kindsKeys = Object.keys(KINDS);
   // 候选域 = KINDS ∪ DEFAULTS_ONLY（理由见 reconcile 的头注释）。
   const domainKeys = [...new Set([...kindsKeys, ...DEFAULTS_ONLY])];
@@ -174,6 +174,18 @@ function reconcile(domainKeys, groups) {
   check('settings 段是派生表而非手抄（顺序与内容都和 KINDS−四类一致）',
     derived.length === PROFILE_PRESET_KEYS.length && derived.every((k, i) => k === PROFILE_PRESET_KEYS[i]),
     PROFILE_PRESET_KEYS.length + ' 键');
+  // 布尔键只有一种 kind；缺键 / 非布尔值的回退值只能来自 DEFAULTS，不能在 KINDS 再带一份默认。
+  const boolKindKeys = Object.keys(KINDS).filter((k) => KINDS[k].kind === 'bool');
+  const boolDefaultKeys = kindsKeys.filter((k) => typeof DEFAULTS[k] === 'boolean'
+    && KINDS[k].kind !== 'const');
+  const legacyBoolKinds = Object.keys(KINDS).filter((k) => /^bool(?:True|False)$/.test(String(KINDS[k].kind)));
+  check('bool kind 统一：布尔默认与 bool kind 一一对应，缺键值只由 DEFAULTS 提供',
+    legacyBoolKinds.length === 0 && boolDefaultKeys.length > 0
+    && boolDefaultKeys.every((k) => KINDS[k].kind === 'bool')
+    && boolKindKeys.length === boolDefaultKeys.length
+    && boolKindKeys.every((k) => typeof DEFAULTS[k] === 'boolean'),
+    'defaults=' + boolDefaultKeys.length + ' kinds=' + boolKindKeys.length
+      + (legacyBoolKinds.length ? ' legacy=' + legacyBoolKinds.join(',') : ''));
   // 资产段与排除表的键必须真的在 KINDS 里（否则派生会把它们当"孤儿"漏掉）。
   check('资产段与排除表的键都在 KINDS 内（不是凭空名单）',
     PRESET_ASSET_KEYS.every((k) => k in KINDS) && PRESET_EXCLUDED_KEYS.every((k) => k in KINDS),
