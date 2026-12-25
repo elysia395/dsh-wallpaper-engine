@@ -22,6 +22,7 @@
 
 - **One default source**: boolean settings now use a single `bool` kind; missing / non-boolean input falls back only to `DEFAULTS`, and `KINDS` no longer hides a second default in `boolTrue` / `boolFalse`. Consumers read the normalized explicit boolean and no longer reimplement "missing means on" with `!== false`.
 - **UI switches**: settings switches now follow the DSH upstream `Switch` contract — a controlled `button[type=button][role=switch][aria-checked]` whose callback receives the next boolean, with styling and assistive state both derived from `aria-checked`. Native checkboxes for multi-select filters and wallpaper properties remain unchanged.
+- **First-run theme retry**: `applyPreset()` forwards the preset-declared `assets.theme.preference`; when the theme service is not ready yet, first-run only retries that value. The first-run code no longer hardcodes `dark`, and it no longer changes the host theme early when preset application fails.
 - **Terminology and docs**: the "Reset everything" hint now calls the result generic defaults and says it does not reapply the fresh-install author preset. ADR-0019 defines the three boundaries; the developer guide now lists the factory-preset sync step when adding a setting.
 
 #### Fix: `liveShellBlurYield` now defaults off for new users, so opening Settings no longer drops the blur by default (#625, 2026-12-25)

@@ -1498,7 +1498,7 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
   //   重写保住原判据的两个意图：① 应用必须走设置通道（不另立持久化）；② 落效必须真的发生。
   const applyBody = (() => {
     const at = storeCode.indexOf('async function applyPreset(');
-    return at < 0 ? '' : storeCode.slice(at, at + 3000);
+    return at < 0 ? '' : storeCode.slice(at, at + 5000);
   })();
   check('应用 = 整快照一次合并（Object.assign(selection, values)，不逐键 setSetting）',
     /Object\.assign\(selection, values\);/.test(applyBody), applyBody ? 'applyPreset 体已定位' : '未找到 applyPreset');
@@ -1694,11 +1694,17 @@ section('④ 客户端形态棘轮：新编排链（合并→落盘→reapplyAll
 
     // ③ 预设携带深色的唯一出口：宿主 theme 服务，且**只在声明了才写、失败不回滚**。
     const themeLeg = (s) => /assets\.theme/.test(s) && /glassThemeSetHostPreference\(themeSeg\.preference\)/.test(s)
-      && /try \{ glassThemeSetHostPreference/.test(s);
+      && /if \(!hostPreferenceApplied && options && typeof options\.onThemePreferencePending === "function"\)/.test(s)
+      && /options\.onThemePreferencePending\(themeSeg\.preference\)/.test(s);
     check('预设的 theme 段经 glassThemeSetHostPreference 写宿主服务（失败不回滚已落好的段）',
       themeLeg(presetStoreSrc));
     check('negative control: 把主题腿写成"失败就 return false"（会连设置段一起回滚）会被判出',
-      !themeLeg(presetStoreSrc.replace('try { glassThemeSetHostPreference', 'if (!glassThemeSetHostPreference')));
+      !themeLeg(presetStoreSrc.replace('options.onThemePreferencePending(themeSeg.preference)', '')));
+    check('首装主题补写取预设 assets.theme.preference，不在首装代码里硬编码 dark',
+      !/glassThemeSetHostPreference\("dark"\)/.test(clientSrc)
+      && /firstRunAuthorThemePending/.test(clientSrc)
+      && /onThemePreferencePending/.test(clientSrc)
+      && /applyPreset\("factory-author", \{/.test(clientSrc));
 
     // ④ 消毒面：只认 dark / light，别的写法整段丢掉（不猜 auto/system）。
     const themeSanitize = (s) => /const PREFERENCE_VALUES = \['dark', 'light'\]/.test(s)

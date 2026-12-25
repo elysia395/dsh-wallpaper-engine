@@ -2679,27 +2679,32 @@ function readRopePos(size) {
 //     等一次预设应用。
 //   · **主题腿要等服务**：宿主 `theme` 服务在启动早期拿不到（实测 7ms 时还没有、325ms 才有），
 //     而 `applyPreset` 里的 `glassThemeSetHostPreference` 拿到空句柄会静默跳过。
-//     所以这里先套预设（设置 + 资产），主题留给服务就绪后补一次 —— 见下面的 `pending`。
+//     所以这里先套预设（设置 + 资产），主题留给服务就绪后补一次 —— 补写值取自预设自己的
+//     `assets.theme.preference`，不在首装代码里硬编码深浅。
 //     补写只有一次，且**只补主题**，不重跑整份预设（重跑会把用户这几百毫秒里的改动盖掉）。
-let firstRunAuthorPending = false;
+let firstRunAuthorThemePending = "";
 function firstRunAdopt() {
   try {
-    applyPreset("factory-author").then((ok) => {
-      if (ok) return;
+    applyPreset("factory-author", {
+      onThemePreferencePending: (preference) => {
+        firstRunAuthorThemePending = preference === "dark" || preference === "light" ? preference : "";
+      },
+    }).then((ok) => {
+      if (ok) {
+        flushFirstRunAuthorTheme();
+        return;
+      }
       // 失败静默：新装用户不该一上手就看见一条红字。诊断行留给排障。
       try { liveLog && liveLog("首次安装套用作者自用失败：" + String(selection.glassPresetError || "")); } catch { /* ignore */ }
     });
-    // 主题补写：服务可能还没就绪 ⇒ 交给主题层 onReady 那次回调（见 armFirstRunThemeFlush）。
-    firstRunAuthorPending = true;
-    flushFirstRunAuthorTheme();
   } catch { /* 首装美化是增强：任何异常都不该阻断启动 */ }
 }
 
 /** 主题服务就绪后把首装的主题腿补上（可被 onReady 与定时重试两处调，幂等）。 */
 function flushFirstRunAuthorTheme() {
-  if (!firstRunAuthorPending) return;
+  if (!firstRunAuthorThemePending) return;
   try {
-    if (glassThemeSetHostPreference("dark")) firstRunAuthorPending = false;
+    if (glassThemeSetHostPreference(firstRunAuthorThemePending)) firstRunAuthorThemePending = "";
   } catch { /* 服务异常：留给下一次 */ }
 }
 

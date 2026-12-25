@@ -496,7 +496,7 @@ function apply(ctx) {
             }
           } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
-          // ⇒ 这里补一次（幂等；非首装时 firstRunAuthorPending 为假，零开销）。
+          // ⇒ 这里按预设声明的 preference 补一次（幂等；非首装时 pending 为空，零开销）。
           try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }
           try {
             const available = scanThemeTokens(document);
