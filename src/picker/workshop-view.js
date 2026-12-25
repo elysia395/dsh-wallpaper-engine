@@ -293,7 +293,7 @@ function WorkshopAdvancedSettings(props) {
       React.createElement("label", { className: "we-workshop__adv-field", title: weT("创意工坊的“下载任务”列表") },
         React.createElement("input", {
           type: "checkbox",
-          checked: (sel && sel.workshopShowTasks) !== false,
+          checked: sel && sel.workshopShowTasks === true,
           onChange: (e) => onSet("workshopShowTasks", e.target.checked === true),
         }),
         React.createElement("span", { className: "we-picker__hint" }, weT("显示下载任务面板")),

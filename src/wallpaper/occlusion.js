@@ -88,7 +88,7 @@ function stopOcclusionPolling() {
 
 function occlusionPolicyEnabled() {
   return (typeof autoPauseEnabled === 'function' ? autoPauseEnabled() : true)
-    && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered !== false);
+    && (typeof selection === 'undefined' || !selection || selection.pauseOnCovered === true);
 }
 
 // 可选性能增强：按页面内不透明面板（侧栏 / 底栏 / 对话框）降帧或暂停。默认关闭，

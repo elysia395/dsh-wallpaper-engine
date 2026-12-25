@@ -359,7 +359,7 @@ function weComponentVisibleOf(components, name) {
         React.createElement("div", { className: "we-picker__section-head" },
           React.createElement("span", { className: "we-picker__section-label" }, weT("声音控制")),
         ),
-        switchRow(weT("壁纸音轨"), sel.videoAudioEnabled !== false, () => onToggleAudio(), {
+        switchRow(weT("壁纸音轨"), sel.videoAudioEnabled === true, () => onToggleAudio(), {
           hint: weT("关闭=静音（保留音量数值）· 开启时音量 0 自动提至 50%"),
           tooltip: weT("视频壁纸与场景壁纸（内嵌 MP4 音轨 / 包内独立音频）共用；默认静音，开启时若音量为 0 会自动提到 50%"),
         }),
@@ -393,7 +393,7 @@ function weComponentVisibleOf(components, name) {
     const previewW = customArt ? Math.max(1, Math.round(previewArt.w * previewFit)) : boxW;
     const previewH = customArt ? Math.max(1, Math.round(previewArt.h * previewFit)) : boxH;
     // 「显示吉祥物」关闭时只保留这个总开关：形态卡片与大小滑杆都隐藏（用户口径：关了就不显示）。
-    const ropeShown = sel.ropeShown !== false;
+    const ropeShown = sel.ropeShown === true;
     return React.createElement(React.Fragment, null,
       // ── 吉祥物：形态卡片固定基础尺寸（「吉祥物大小」只作用于主页面），开关总控 ──
       switchRow(weT("显示吉祥物"), ropeShown, onRopeVisibilityChange, {
@@ -510,7 +510,7 @@ function weComponentVisibleOf(components, name) {
         rateSec && sel.type === "video" ? rateSec.render({ ...ctx, transcodeDisabled }) : null,
         // 自动暂停总开关（性能优化）常驻可见；各明确是「暂停」的子开关统一收进可收纳的
         // 「暂停条件」折叠（复用外观页 .we-picker__adv-fold 样式），避免暂停项铺满卡片。
-        typeof ctx.onAutoPauseEnabled === "function" && switchRow(weT("自动暂停"), sel.autoPauseEnabled !== false, ctx.onAutoPauseEnabled, {
+        typeof ctx.onAutoPauseEnabled === "function" && switchRow(weT("自动暂停"), sel.autoPauseEnabled === true, ctx.onAutoPauseEnabled, {
           key: "fx-auto-pause",
           hint: weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）"),
         }),
@@ -521,7 +521,7 @@ function weComponentVisibleOf(components, name) {
           : React.createElement("details", { className: "we-picker__adv-fold we-picker__adv-fold--no-topline", key: "fx-auto-pause-conditions" },
             React.createElement("summary", null, weT("暂停条件")),
             React.createElement("div", { className: "we-picker__adv-fold-body" },
-              typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden !== false, ctx.onPauseOnHidden, {
+              typeof ctx.onPauseOnHidden === "function" && switchRow(weT("遮挡 / 最小化自动暂停"), sel.pauseOnHidden === true, ctx.onPauseOnHidden, {
                 key: "fx-pause-hidden",
               }),
               // 失焦档按适配目标显隐：原生浏览器目标才真的会被判定为遮挡暂停；桌面壳失焦
@@ -535,13 +535,13 @@ function weComponentVisibleOf(components, name) {
                   weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
                     note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
                   }))),
-              typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle !== false, ctx.onPauseOnIdle, {
+              typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle === true, ctx.onPauseOnIdle, {
                 key: "fx-pause-idle",
               }),
-              typeof ctx.onPauseOnSettings === "function" && switchRow(weT("打开设置窗口时暂停"), sel.pauseOnSettings !== false, ctx.onPauseOnSettings, {
+              typeof ctx.onPauseOnSettings === "function" && switchRow(weT("打开设置窗口时暂停"), sel.pauseOnSettings === true, ctx.onPauseOnSettings, {
                 key: "fx-pause-settings",
               }),
-              typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered !== false, ctx.onPauseOnCovered, {
+              typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered === true, ctx.onPauseOnCovered, {
                 key: "fx-pause-covered",
               }),
               typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
@@ -550,7 +550,7 @@ function weComponentVisibleOf(components, name) {
               }),
               // 软渲染兜底也是明确的「暂停」功能：从「实时渲染」卡挪来，与其它暂停条件同折。
               // 仅当前壁纸具备 live 源时显示（与它原在 effects.js 的显隐条件一致）。
-              sel.sceneLive !== false && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause !== false, ctx.onSceneSoftRenderPause, {
+              sel.sceneLive === true && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause === true, ctx.onSceneSoftRenderPause, {
                 key: "scene-soft-render-pause",
                 tooltip: weT("检测到系统在用软件渲染（SwiftShader / llvmpipe / 无 WebGL）时，首帧出来后暂停实时渲染，只留最后一帧当静态画面 —— 无 GPU 时继续实时渲染会把整页一起拖死。关掉则恢复旧行为（软渲染也照跑）；手动覆盖：地址加 ?we-softrender=0/1"),
               }),

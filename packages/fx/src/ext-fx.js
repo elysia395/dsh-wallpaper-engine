@@ -106,8 +106,8 @@ function renderFxIsland(ctx) {
     onFxTrail, onFxTrailStyle, onFxTrailLength, onFxTrailWidth, onFxTrailGlow,
     onFxOpacity, onFxBlend, onFxColorMode, onFxColor } = ctx;
   const on = sel.fxEnabled === true;
-  const click = on && sel.fxClick !== false;
-  const trail = on && sel.fxTrail !== false;
+  const click = on && sel.fxClick === true;
+  const trail = on && sel.fxTrail === true;
   return React.createElement(React.Fragment, null,
     switchRow(weT("启用点击与拖尾效果"), on, onFxEnabled, { key: "fx-on" }),
     React.createElement("span", { className: "we-picker__hint", key: "fx-what" },

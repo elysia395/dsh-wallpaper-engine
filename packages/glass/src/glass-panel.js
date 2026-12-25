@@ -268,7 +268,7 @@ function renderAppearanceGlassSection(ctx) {
       ),
     ),
     thinkMode === "glass" ? React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-table-read" },
-      switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+      switchRow(weT("表格可读底"), sel.tableReadability === true, onTableReadability, {
         key: prefix + "-table-readability",
         hint: weT("关闭后壁纸可透过表格"),
       }),
@@ -301,15 +301,15 @@ function renderAppearanceGlassSection(ctx) {
       }),
     ),
     typeof onMarketStickyClip === "function" && React.createElement("div", { className: "we-pmx-flat-row is-stack", key: prefix + "-sticky" },
-      switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip !== false, onMarketStickyClip, {
+      switchRow(weT("市场吸顶条裁切"), sel.marketStickyClip === true, onMarketStickyClip, {
         key: prefix + "-market-sticky-clip",
         hint: weT("滚动卡片不透出吸顶搜索条"),
       }),
-      typeof onMarketStickyFade === "function" && sel.marketStickyClip !== false && SliderRow(weT("渐隐宽度"), 0, 60, 1,
+      typeof onMarketStickyFade === "function" && sel.marketStickyClip === true && SliderRow(weT("渐隐宽度"), 0, 60, 1,
         sel.marketStickyFade, onMarketStickyFade, "px", prefix + "-market-sticky-fade"),
     ),
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-floater" },
-      switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+      switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
         key: prefix + "-floater-solid-base",
         hint: weT("为第三方插件弹窗补不透明底"),
       }),
@@ -403,7 +403,7 @@ function renderAppearanceGlassSection(ctx) {
       }
       detailZones.push({ id: "titlebar", short: weT("标题栏"), customized: indep, rows });
     }
-    if (sel.sidebarPresent && sel.sidebarGlass && !sel.sidebarFollowGlobal) {
+    if (sel.sidebarPresent && sel.sidebarGlass === true && sel.sidebarFollowGlobal !== true) {
       const indep = !!(childIndependentOn && childIndependentOn("sidebar"));
       const rows = [
         switchRow(weT("侧栏玻璃·独立配置"), indep,
@@ -1126,7 +1126,7 @@ function renderAppearanceGlassSection(ctx) {
                     thinkGear("native", weT("原生"), weT("消息正文（气泡、代码块、思考区）恢复 DSH 原生不透明实色；输入框与对话画布保留玻璃透壁纸；胶囊与触发回执的玻璃细调在本挡停用")),
                   ),
                 ),
-                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability !== false, onTableReadability, {
+                thinkMode === "glass" ? switchRow(weT("表格可读底"), sel.tableReadability === true, onTableReadability, {
                   key: "table-readability",
                   hint: weT("关闭后，表格恢复宿主样式，壁纸可透过表格。"),
                 }) : null,
@@ -1161,7 +1161,7 @@ function renderAppearanceGlassSection(ctx) {
               hint: weT("标题栏也跟随玻璃配方（配色 / 玻璃颜色 / 透明度 / 雾化 / 边框）"),
               tooltip: weT("桌面壳顶栏（拖拽区 / 窗口按钮那一行）默认保持不透明底色。打开后它变成与其余界面、**以及左侧栏完全同款**的玻璃面板，跟随「配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框」——两侧栏同一数值下观感一致，不会出现色差；关闭即恢复原生观感。默认关。"),
             }),
-            sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass, onSidebarGlass, {
+            sel.sidebarPresent && switchRow(weT("侧栏液态玻璃"), sel.sidebarGlass === true, onSidebarGlass, {
               key: "sidebar-glass-toggle",
               hint: weT("dsh-better-sidebar 侧栏毛玻璃适配"),
               tooltip: weT("dsh-better-sidebar 侧栏（文件 / 终端 / Git 等面板）的毛玻璃适配；关闭则恢复其原生外观"),
@@ -1171,7 +1171,7 @@ function renderAppearanceGlassSection(ctx) {
               hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
               tooltip: weT("打开：壁纸激活时侧栏的可读性下限、色染与釉光整块撤掉，壁纸原样透出（文字直接压在壁纸上）；左右栏装饰叶的模糊也一起关掉（全透明档下侧栏模糊不再跟随全局雾化旋钮）。关闭（默认）：保留可读性下限，最坏壁纸下正文仍 ≥4.5:1"),
             }),
-            sel.sidebarPresent && sel.sidebarGlass && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
+            sel.sidebarPresent && sel.sidebarGlass === true && switchRow(weT("侧栏玻璃跟随全局"), sel.sidebarFollowGlobal === true, onSidebarFollowGlobal, {
               key: "sidebar-follow-global",
               hint: weT("模糊 / 透明度 / 底色都跟随全局玻璃"),
               tooltip: weT("打开：侧栏玻璃跟随「玻璃 / 玻璃透明度 / 玻璃颜色」（与原生左栏同一条配方，两侧栏一致）；关闭：用下面三个旋钮单独调侧栏"),
@@ -1283,7 +1283,7 @@ function renderAppearanceGlassSection(ctx) {
             tabbed
               ? renderCompactAdvRows("tab")
               : React.createElement(React.Fragment, null,
-                  switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase !== false, onFloaterSolidBase, {
+                  switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
                     key: "floater-solid-base",
                     hint: weT("给第三方插件的弹窗补实底"),
                     tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),

@@ -34,8 +34,8 @@ function violations(src) {
     if (!(ms >= 800 && ms <= 3000)) out.push('HIDDEN_PAUSE_DEBOUNCE_MS=' + ms + ' 不在 800–3000ms 窗口');
   }
   if (!/let\s+hiddenHoldActive\s*=\s*false\s*;/.test(src)) out.push('缺模块级 hiddenHoldActive 初值');
-  // pauseOnHidden 分支只许读防抖后的布尔（子开关缺省 true：显式 false 才关闭）。
-  if (!/if \(selection\.pauseOnHidden !== false && hiddenHoldActive\)/.test(src)) {
+  // pauseOnHidden 分支只许读防抖后的布尔；缺键由规范化层按 DEFAULTS 补成 true。
+  if (!/if \(selection\.pauseOnHidden === true && hiddenHoldActive\)/.test(src)) {
     out.push('occlusionReason 的 pauseOnHidden 分支没有读 hiddenHoldActive');
   }
   // 自动暂停总开关必须总门控 occlusionReason：关闭后隐藏/空闲/设置窗等都不再暂停。
@@ -80,8 +80,8 @@ check('2. 覆盖面：源码里确有 applyHiddenHold 与 hiddenHoldActive 的�
 // ── 负对照：合成变异体必须被同一个 detector 判红 ──────────────────────────────
 {
   const direct = code.replace(
-    'if (selection.pauseOnHidden !== false && hiddenHoldActive)',
-    'if (selection.pauseOnHidden !== false && typeof document !== "undefined" && document.hidden)');
+    'if (selection.pauseOnHidden === true && hiddenHoldActive)',
+    'if (selection.pauseOnHidden === true && typeof document !== "undefined" && document.hidden)');
   check('NC1 把 pauseOnHidden 改回直接读 document.hidden ⇒ 判红',
     direct !== code && violations(direct).some((v) => /document\.hidden|hiddenHoldActive/.test(v)));
   const bypass = code.replace('  return selection.playing && !occlusionActive()', '  if (document.hidden) return false;\n  return selection.playing && !occlusionActive()');

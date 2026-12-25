@@ -3164,15 +3164,15 @@ export async function runPanelHarness(c) {
     try { guard = m ? new Function('liveSoftRenderProbe', 'selection', m[1]) : null; } catch { guard = null; }
     check('#270 兜底判据：软渲染 + 开关开 ⇒ 暂停；开关关 / 非软渲染 / 无选择 ⇒ 不干预',
       !!guard
-      && guard(true, { sceneSoftRenderPause: true }) === true
-      && guard(true, { sceneSoftRenderPause: false }) === false
-      && guard(false, { sceneSoftRenderPause: true }) === false
+      && guard(true, { autoPauseEnabled: true, sceneSoftRenderPause: true }) === true
+      && guard(true, { autoPauseEnabled: true, sceneSoftRenderPause: false }) === false
+      && guard(false, { autoPauseEnabled: true, sceneSoftRenderPause: true }) === false
       && guard(true, null) === false,
       guard ? 'ok' : '判据提取失败');
     // 负对照：把「开关关」也当成暂停，同一条判据必须判红。
-    const broken = m ? new Function('liveSoftRenderProbe', 'selection', m[1].replace('selection.sceneSoftRenderPause !== false', 'true')) : null;
+    const broken = m ? new Function('liveSoftRenderProbe', 'selection', m[1].replace('selection.sceneSoftRenderPause === true', 'true')) : null;
     check('#270 negative control：忽略用户开关时同一判据判红',
-      !!broken && broken(true, { sceneSoftRenderPause: false }) === true,
+      !!broken && broken(true, { autoPauseEnabled: true, sceneSoftRenderPause: false }) === true,
       broken ? '变异生效' : '变异失败');
   }
 

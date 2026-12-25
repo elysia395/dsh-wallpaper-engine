@@ -87,7 +87,7 @@ function renderParallaxIsland(ctx) {
       // （壁纸额外放大 1 + pct/50 补边，见 packages/parallax/src/parallax-layer.js 文件头）。
       SliderRow(weT("背景缓动距离"), 0, 10, 0.1, sel.parallaxBg, onParallaxBg, "%", "parallax-bg",
         { tooltip: weT("光标贴到屏幕角时，壁纸挪动的距离占屏幕最长对角线的百分比（壁纸会同时放大同样多，免得边上露出底色）") }),
-      switchRow(weT("吉祥物跟随"), sel.parallaxMascot !== false, onParallaxMascot,
+      switchRow(weT("吉祥物跟随"), sel.parallaxMascot === true, onParallaxMascot,
         { key: "parallax-mascot" }),
     ]),
     // ── 原生前端：宿主自己的界面整块 + 四个区域各自的绝对距离 ──────────────

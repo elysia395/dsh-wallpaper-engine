@@ -263,7 +263,7 @@ function setWallpaperActive(active) {
     const glassPage = typeof body.hasAttribute === "function" && body.hasAttribute("data-we-glass-page");
     // 用户可手动关闭对话底部裁切（默认开，保持 #541 的行为）。关掉时传 false 让运行时
     // 走完整的 dispose/restore，而不是把裁切量算成 0 而留下观察者空转。
-    syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip !== false);
+    syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip === true);
   }
   if (document.documentElement?.dataset?.windowsTitlebar === undefined) return;
   const marker = "--we-caption-active";

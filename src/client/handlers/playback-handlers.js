@@ -64,7 +64,7 @@ function onToggleAudio() {
   const v = layer && layer.querySelector("video");
   if (v) weApplyAudio(v);
   syncSceneAudio(selection);
-  if (sceneAudioEl && selection.videoAudioEnabled !== false && weAudioVolume() > 0) {
+  if (sceneAudioEl && selection.videoAudioEnabled === true && weAudioVolume() > 0) {
     const p = sceneAudioEl.play();
     if (p && typeof p.catch === "function") p.catch(() => { /* ignore */ });
   }
@@ -79,7 +79,7 @@ function onVideoVolume(pct, live) {
   const vid = layer && layer.querySelector("video");
   if (vid) weApplyAudio(vid);
   syncSceneAudio(selection);
-  if (sceneAudioEl && selection.videoAudioEnabled !== false && weAudioVolume() > 0) {
+  if (sceneAudioEl && selection.videoAudioEnabled === true && weAudioVolume() > 0) {
     const p = sceneAudioEl.play();
     if (p && typeof p.catch === "function") p.catch(() => { /* ignore */ });
   }

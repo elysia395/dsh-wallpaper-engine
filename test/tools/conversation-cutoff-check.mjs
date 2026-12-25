@@ -21,7 +21,7 @@ export function runConversationCutoffChecks() {
   const pickerSrc = readFileSync(new URL('../../src/client/picker-component.js', import.meta.url), 'utf8');
   const quickPanelSrc = readFileSync(new URL('../../src/ui/quick-panel.js', import.meta.url), 'utf8');
   const pluginApplySrc = readFileSync(new URL('../../src/client/plugin-apply.js', import.meta.url), 'utf8');
-  check(underlaySrc.includes('syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip !== false)')
+  check(underlaySrc.includes('syncWeConversationCutoffRuntime((Boolean(active) || glassPage) && selection.chatBottomClip === true)')
     && underlaySrc.includes('hasAttribute("data-we-glass-page")'),
     'setWallpaperActive 必须按 chatBottomClip（默认开）在壁纸或页面玻璃透底时同步启停对话区底部截断运行时');
   check(pluginApplySrc.includes('armWeConversationCutoffSurfaceWatch()'),
@@ -37,8 +37,8 @@ export function runConversationCutoffChecks() {
     && clientSrc.includes('setSetting("chatBottomClip", next === true)'),
     'onChatBottomClip 必须直接接收下一态 boolean，并走唯一的 setSetting 入口写回新键');
   check(appearanceSrc.includes('onChatBottomClip')
-    && appearanceSrc.includes('sel.chatBottomClip !== false'),
-    '外观主题页必须渲染 chatBottomClip 开关并按 !== false 读取（缺键视为开）');
+    && appearanceSrc.includes('sel.chatBottomClip === true'),
+    '外观主题页必须渲染 chatBottomClip 开关并按显式 true 读取（缺键由规范化层补成 DEFAULTS）');
   check(pickerSrc.includes('onChatBottomClip') && quickPanelSrc.includes('onChatBottomClip'),
     '设置页与侧栏快捷面板的 ctx 都必须把 onChatBottomClip 接到同一份处理器');
 

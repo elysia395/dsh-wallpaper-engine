@@ -1392,7 +1392,7 @@ function takeIdleWakeGesture() {
  * 手动暂停（selection.playing=false）与「启动时暂停」不归这个开关管。
  */
 function autoPauseEnabled() {
-  try { return !selection || selection.autoPauseEnabled !== false; } catch { return true; }
+  try { return selection.autoPauseEnabled === true; } catch { return false; }
 }
 
 /**
@@ -1416,7 +1416,7 @@ function softRenderAutoPausedFor(selLike) {
  */
 function autoPauseReason() {
   if (!autoPauseEnabled()) return "";
-  if ((selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+  if ((selection.pauseOnCovered === true || selection.pageOcclusionEnabled === true)
     && typeof occlusionRendererPaused === "function" && occlusionRendererPaused()) {
     return weT("场景几乎完全被遮挡");
   }
@@ -1436,14 +1436,14 @@ function batteryPauseSelected() {
 // 自动暂停总开关关闭时这里永远返回空串（所有自动触发源一起失效）。
 function occlusionReason() {
   if (!autoPauseEnabled()) return "";
-  if (selection.pauseOnHidden !== false && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
+  if (selection.pauseOnHidden === true && hiddenHoldActive) return weT("标签页隐藏(pauseOnHidden)");
   // 人离开（空闲到熄屏阈值 / 锁屏）；让 isEffectivelyPlaying() 为假 ⇒ 媒体真的停。
-  if (selection.pauseOnIdle !== false && idleAwayActive) return weT("人离开(空闲)");
+  if (selection.pauseOnIdle === true && idleAwayActive) return weT("人离开(空闲)");
   if (adapterCaps().blurPause && selection.pauseOnBlur === true && typeof document !== "undefined"
     && typeof document.hasFocus === "function" && !document.hasFocus()) return weT("窗口失焦(pauseOnBlur)");
   if (batteryPauseSelected() && weBattery && !weBattery.charging) return weT("电池供电(pauseOnBattery)");
   // 设置窗打开时壁纸让路（见 src/wallpaper/settings-yield.js）；data-we-settings-yield 仍负责 CSS 降霜，不随总开关变。
-  if (selection.pauseOnSettings !== false && settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
+  if (selection.pauseOnSettings === true && settingsYieldActive()) return weT("设置窗口打开(壁纸让路)");
   return "";
 }
 function occlusionActive() {
@@ -1502,7 +1502,7 @@ function isEffectivelyPlaying() {
   // 改由 live-layer/watch.js 的 liveWatchdogHeld() 与 videoStallEligible 显式承担
   //（隐藏不能把壁纸误记成故障/首帧超时）。
   return selection.playing && !occlusionActive()
-    && !(autoPauseEnabled() && (selection.pauseOnCovered !== false || selection.pageOcclusionEnabled === true)
+    && !(autoPauseEnabled() && (selection.pauseOnCovered === true || selection.pageOcclusionEnabled === true)
       && occlusionRendererPaused());
 }
 
@@ -2824,7 +2824,7 @@ let marketStickyDeferRaf = 0;
 function syncMarketStickyLayer() {
   const body = weBody();
   if (!body) return;
-  if (selection.marketStickyClip !== false) {
+  if (selection.marketStickyClip === true) {
     const raw = Number(selection.marketStickyFade);
     const fade = Number.isFinite(raw) ? Math.max(0, Math.min(60, raw)) : 26;
     body.setAttribute("data-we-market-sticky", String(fade));
@@ -2834,7 +2834,7 @@ function syncMarketStickyLayer() {
   syncMarketStickyClip();
   // 层序：本层先于玻璃层同步（玻璃子包后注册）⇒ 同一轮里玻璃门可能还没挂。
   // 下一帧补一次（只补一次；玻璃确实关着时这次 sync 会直接收尾）。
-  if (selection.marketStickyClip !== false && !marketStickyGlassPageOn() && !marketStickyDeferRaf
+  if (selection.marketStickyClip === true && !marketStickyGlassPageOn() && !marketStickyDeferRaf
     && typeof requestAnimationFrame === "function") {
     marketStickyDeferRaf = requestAnimationFrame(() => {
       marketStickyDeferRaf = 0;

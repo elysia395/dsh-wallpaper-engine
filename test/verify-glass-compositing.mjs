@@ -444,7 +444,7 @@ function main() {
   //（同一层下限 + 同一个染色源 + 同一个色染权重）。
   // ADR-0016 第三刀：跟随分支随玻璃层出户 ⇒ 从双工件拼接面提取（CSS 仍只住主包产物）。
   const JS_FACE = SRC + readFileSync(new URL('../packages/glass/lib/client.glass.js', import.meta.url), 'utf8');
-  const followBranch = JS_FACE.match(/if \(selection\.sidebarFollowGlobal\) \{([\s\S]*?)(?:\} else \{|else document\.body\.removeAttribute\("data-we-sidebar-follow"\))/);
+  const followBranch = JS_FACE.match(/if \(selection\.sidebarFollowGlobal === true\) \{([\s\S]*?)(?:\} else \{|else document\.body\.removeAttribute\("data-we-sidebar-follow"\))/);
   const followBody = followBranch ? followBranch[1] : '';
   const FOLLOW_MAP = [
     ['--we-sidebar-blur', 'var(--we-blur)'],

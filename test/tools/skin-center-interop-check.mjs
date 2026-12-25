@@ -83,7 +83,7 @@ export async function runSkinCenterInteropChecks() {
     '退场：思考玻璃门控点要带让路守卫');
   check(/selection\.thinkingNative && !skinYield/.test(glassLayerSrc),
     '退场：原生挡门控点要带让路守卫（三挡的第二半，2026-10-06）');
-  check(/selection\.sidebarGlass && selection\.sidebarFollowGlobal && !skinYield/.test(glassLayerSrc),
+  check(/selection\.sidebarGlass === true && selection\.sidebarFollowGlobal === true && !skinYield/.test(glassLayerSrc),
     '退场：侧栏跟随门控点要带让路守卫');
   // ③b 复位滞回：对方 refresh 会先摘标记再补回，瞬时摘不许直接复位（现场踩过 0.7s 抢回壁纸）。
   check(/function scheduleSkinYieldExit\(/.test(clientSrc)

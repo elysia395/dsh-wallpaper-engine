@@ -1618,6 +1618,9 @@ const BASE = {
   glassMode: {},
   wallpaperBlur: 0, backgroundBrightness: 100, backgroundContrast: 100, backgroundSaturate: 100,
   objectFit: 'cover', flip: false,
+  // 消费端不再按"缺键 = 默认开"猜值；这些是规范化 selection 必须显式带的布尔项。
+  tableReadability: true, chatBottomClip: true, floaterSolidBase: true,
+  marketStickyClip: true, glassBetaStatusDock: true,
 };
 // 一个"两态"开关：true = 每个面都 `'custom'`（读自己的值），false = 每个面都 `'inherit'`。
 const mode = (on) => ({

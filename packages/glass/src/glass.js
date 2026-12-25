@@ -250,7 +250,7 @@ function applyGlass(selection, s, options) {
   // 透出，没有霜、也不吃玻璃参数。打开后 CSS 给那一列刷上与其余面板同一张配方表
   // （配色 / 玻璃颜色 / 玻璃透明度 / 雾化 / 边框），关掉即逐字节恢复。
   // 变量与开关节点的落点同玻璃窗口：body 属性 + 样式表规则，切换不需要重建任何东西。
-  if (selection.leftSidebarGlass) document.body.setAttribute("data-we-left-sidebar", "on");
+  if (selection.leftSidebarGlass === true) document.body.setAttribute("data-we-left-sidebar", "on");
   else document.body.removeAttribute("data-we-left-sidebar");
 
   // ── 侧边栏四角圆角 / 直角（外观 → 侧边栏圆角）────────────────────────────────
@@ -384,14 +384,14 @@ function applyGlass(selection, s, options) {
   // 这段不要在玻璃行为层再写一遍同一批变量 —— 两个写者各按
   // 一个键判断，调用顺序一换就静默改语义。现在只有一个写者，`data-we-sidebar-follow`
   // 属性仍由行为层挂（样式表用它决定釉取哪一份）。
-  if (selection.sidebarFollowGlobal) {
+  if (selection.sidebarFollowGlobal === true) {
     s.setProperty("--we-sidebar-blur", "var(--we-blur)");
     s.setProperty("--we-sidebar-saturate", "var(--we-saturate)");
     s.setProperty("--we-sidebar-tint", "calc(var(--we-glass-alpha) * 100%)");
     s.setProperty("--we-sidebar-color", "var(--we-follow-tint)");
     s.setProperty("--we-sidebar-sheen", "var(--we-sheen-scale, 1)");
   }
-  if (selection.sidebarGlass) document.body.setAttribute("data-we-sidebar-glass", "on");
+  if (selection.sidebarGlass === true) document.body.setAttribute("data-we-sidebar-glass", "on");
   else document.body.removeAttribute("data-we-sidebar-glass");
   // 侧栏全透明：独立于「要不要玻璃」的第三态门控 —— 玻璃开着时它把
   // 地板/色染/釉光三组变量在侧栏子树里就地归零，玻璃关着时它接管右栏那条原生
@@ -406,7 +406,7 @@ function applyGlass(selection, s, options) {
   // 规则本体在 glass-css.js 的「第三方插件表面的实底底板」段，只做 ARIA 这一层
   // （role=dialog / role=alertdialog）；无 role 的框架层、吸顶条没有稳定锚点，暂不覆盖。
   // 整组都挂在这个门上 ⇒ W5「关 ⇒ 回退干净」成立。
-  if (selection.floaterSolidBase !== false) document.body.setAttribute("data-we-floater-solid", "on");
+  if (selection.floaterSolidBase === true) document.body.setAttribute("data-we-floater-solid", "on");
   else document.body.removeAttribute("data-we-floater-solid");
 
   // ── 插件自身浮层的**按面**釉层变量 ───────────────────────────────────────────

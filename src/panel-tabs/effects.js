@@ -174,14 +174,14 @@
       playbackModeRow,
       switchRow(
         sel.type === "web" ? weT("网页实时渲染") : weT("场景实时渲染"),
-        sel.sceneLive !== false, onToggleSceneLive, {
+        sel.sceneLive === true, onToggleSceneLive, {
         key: "scene-live",
         hint: weT("WebGL 实时渲染 · 失败自动降级"),
         tooltip: sel.type === "web"
           ? weT("网页壁纸由 WebWallGL 加载并注入 WE API（音频/属性监听等），严格沙箱隔离（不继承宿主权限）；加载失败或运行失联时自动退回兼容 iframe。重新开启会重试此前失败的壁纸")
           : weT("场景壁纸由 WebWallGL 实时渲染（粒子/脚本/视差/包内音频）；加载失败或运行失联时自动退回内嵌视频 / 实时帧。重新开启会重试此前失败的壁纸"),
       }),
-      sel.sceneLive !== false && hasLiveSrc
+      sel.sceneLive === true && hasLiveSrc
         && React.createElement("div", { className: "we-picker__ctl", key: "scene-live-fps" },
         ctlText(weT("实时渲染帧率"), weT("渲染 fps · 越低越省电")),
         React.createElement("div", { className: "we-picker__seg" },
@@ -196,10 +196,10 @@
         ),
       ),
       startPausedRow,
-      (sel.sceneLive !== false || uploadLimitRow) && React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
+      (sel.sceneLive === true || uploadLimitRow) && React.createElement("details", { className: "we-picker__adv-fold", key: "fx-live-adv" },
         React.createElement("summary", null, weT("渲染高级参数")),
         React.createElement("div", { className: "we-picker__adv-fold-body" },
-          sel.sceneLive !== false && React.createElement("div", { className: "we-picker__ctl", key: "live-boot-delay" },
+          sel.sceneLive === true && React.createElement("div", { className: "we-picker__ctl", key: "live-boot-delay" },
             ctlText(weT("启动最长等待时间")),
             React.createElement("div", { className: "we-picker__seg" },
               [0, 3, 5, 10].map((secs) =>
@@ -212,12 +212,12 @@
               ),
             ),
           ),
-          sel.sceneLive !== false && hasLiveSrc && switchRow(weT("自动画质"), sel.sceneAutoQuality !== false, onSceneAutoQuality, {
+          sel.sceneLive === true && hasLiveSrc && switchRow(weT("自动画质"), sel.sceneAutoQuality === true, onSceneAutoQuality, {
             key: "scene-auto-quality",
             hint: weT("帧率不足时自动降画质"),
             tooltip: weT("帧率达不到上限的 85% 时，引擎会逐级降低后处理（发光 / 音频可视化 / 光晕）与粒子、关掉抗锯齿来保帧率 —— 弱 GPU 或高分辨率下可能一路降到「后处理全关」，看起来就像动态效果消失了。关掉本开关则保留全部效果、接受可能掉帧；默认开启"),
           }),
-          sel.sceneLive !== false && hasLiveSrc && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-quality" },
+          sel.sceneLive === true && hasLiveSrc && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-quality" },
             ctlText(weT("渲染画质"),
               softRender
                 ? weT("检测到软件渲染：自动档会把画布 DPR 压到 0.5、贴图降到 0.6 档，4K 下看起来就是模糊；原始画质按设备像素渲染，代价是帧率（软渲染 4K 实测约 14fps）")
@@ -231,7 +231,7 @@
               React.createElement("option", { value: "native" }, weT("原始画质")),
             ),
           ),
-          sel.sceneLive !== false && hasLiveSrc && sel.sceneRenderQuality === "native" && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-dpr" },
+          sel.sceneLive === true && hasLiveSrc && sel.sceneRenderQuality === "native" && React.createElement("div", { className: "we-picker__ctl", key: "scene-render-dpr" },
             ctlText(weT("渲染 DPR 上限"), weT("实际 DPR = min(设备 DPR, 上限)：1× = 按 CSS 像素（4K@100% 即原生分辨率）；0.75× 更省显存与帧率；1.5× 只在 HiDPI 屏生效，4K@100% 下仍是 1×")),
             React.createElement("select", {
               className: "we-picker__select",
@@ -245,7 +245,7 @@
           ),
           // 抗锯齿（#550）：只在场景壁纸出现 —— 网页壁纸的画面在 iframe 里，引擎的 AA 对它没有意义。
           // 四档单选不叠加（引擎语义），逐档说明写在选项文字里；off 是引擎默认，升级后画面不变。
-          sel.sceneLive !== false && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-anti-aliasing" },
+          sel.sceneLive === true && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-anti-aliasing" },
             ctlText(weT("抗锯齿"),
               weT("FXAA 平滑所有边缘（含纹理 alpha 边）；MSAA 只平滑几何边缘，与 WE 的 MSAA 语义一致；HDR 场景或驱动不支持所选 MSAA 时自动回退 FXAA；单选不叠加"),
               weT("默认关闭，与引擎默认一致。弱 GPU 上 FXAA 最省；MSAA 2× / 4× 的采样数更高、边缘更干净，代价是显存与填充率。显式选定的档不会被「自动画质」改掉，关掉「自动画质」可保住它与其他效果")),
@@ -262,7 +262,7 @@
           ),
           // SceneScript 信任档：WebWallGL 3.5 的引擎默认关闭脚本，本插件为兼容优先
           // 缺键按 trusted 运行（与旧版一致），按壁纸 id 可显式改为 isolated（实验）/ off。
-          sel.sceneLive !== false && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-script-trust" },
+          sel.sceneLive === true && hasLiveSrc && sel.type === "scene" && React.createElement("div", { className: "we-picker__ctl", key: "scene-script-trust" },
             ctlText(weT("SceneScript 脚本"),
               curScriptTrust === "trusted"
                 ? weT("兼容优先（默认）：脚本照常执行，动态文字与交互与旧版一致")

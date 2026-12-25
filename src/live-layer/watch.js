@@ -523,7 +523,7 @@ function startLiveWatch(frame, wid) {
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
     // 渲染页、留住最后一帧当静态画面。用户关掉「软件渲染时暂停」即恢复旧行为。
     if (watch.firstFrame && !watch.softRender && liveSoftRenderProbeNow()
-      && selection.sceneSoftRenderPause !== false) {
+      && selection.sceneSoftRenderPause === true) {
       watch.softRender = true;
       watch.stall = 0;
       liveLog("soft-render-pause", "wid=" + watch.wid + " 检测到软件渲染（"

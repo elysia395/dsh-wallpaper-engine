@@ -539,7 +539,7 @@ function applyGlassLayer() {
   const thinkingGlass = selection.thinkingGlass && !selection.thinkingNative && !skinYield;
   if (thinkingGlass) document.body.setAttribute("data-we-thinking-glass", "on");
   else document.body.removeAttribute("data-we-thinking-glass");
-  if (thinkingGlass && selection.tableReadability !== false) document.body.setAttribute("data-we-table-readability", "on");
+  if (thinkingGlass && selection.tableReadability === true) document.body.setAttribute("data-we-table-readability", "on");
   else document.body.removeAttribute("data-we-table-readability");
   // 标题栏容器锚点：顶栏玻璃那一族 CSS 只认 [data-we-titlebar-anchor]，不再写死宿主
   // 构建哈希 —— 探针判据与理由见本文件 findTitlebarFrame 的注释。关掉标题栏玻璃 / 皮肤让路
@@ -555,7 +555,7 @@ function applyGlassLayer() {
   // 样式表用它决定"侧栏的釉"取共享那一份还是侧栏专用那一份。
   // 同 glass.js 的左栏：全透明是有壁纸才生效的偏好，无壁纸时右侧栏仍必须保持跟随态。
   const sidebarFullClearActive = selection.sidebarFullClear === true && document.body.hasAttribute("data-we-wallpaper");
-  if (selection.sidebarGlass && selection.sidebarFollowGlobal && !skinYield && !sidebarFullClearActive) document.body.setAttribute("data-we-sidebar-follow", "on");
+  if (selection.sidebarGlass === true && selection.sidebarFollowGlobal === true && !skinYield && !sidebarFullClearActive) document.body.setAttribute("data-we-sidebar-follow", "on");
   else document.body.removeAttribute("data-we-sidebar-follow");
 
   // 软件渲染钩子（见本文件头部 detectSoftwareRender）：@supports 只做语法检查，软件

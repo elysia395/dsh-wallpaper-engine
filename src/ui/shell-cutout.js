@@ -893,7 +893,7 @@ function weConversationCutoffSurfaceActive(doc) {
 
 function syncWeConversationCutoffForSurface() {
   const active = weConversationCutoffSurfaceActive(typeof document !== "undefined" ? document : null);
-  const clipOn = typeof selection !== "undefined" && selection && selection.chatBottomClip !== false;
+  const clipOn = typeof selection !== "undefined" && selection && selection.chatBottomClip === true;
   syncWeConversationCutoffRuntime(Boolean(active && clipOn));
 }
 

@@ -474,7 +474,7 @@ function ThinkingIndicatorCard(props) {
   }, []);
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
-  const enabled = sel.thinkingIndicatorEnabled !== false;
+  const enabled = sel.thinkingIndicatorEnabled === true;
   const sourceMode = !enabled
     ? "official"
     : (sel.thinkingIndicatorMode === "custom" && hasAsset ? "custom" : "default");

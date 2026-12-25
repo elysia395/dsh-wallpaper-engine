@@ -280,7 +280,7 @@ function parallaxSettings() {
   return {
     on: selection.parallaxEnabled === true,
     bg: weClampTo(selection.parallaxBg, PARALLAX_BG_MIN, PARALLAX_BG_MAX, PARALLAX_BG_DEFAULT),
-    mascot: selection.parallaxMascot !== false,
+    mascot: selection.parallaxMascot === true,
     ui: selection.parallaxUi === true,
     /** 插件前端那一整块自己的开关（用户诉求 m03549；独立于 ui、默认关 ⇒ `=== true` 才算开）。 */
     pluginOn: selection.parallaxPlugin === true,

@@ -637,7 +637,7 @@ function applyEffects(opts) {
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");
   else document.body.removeAttribute("data-we-inner-corners-beta");
-  if (innerBetaOn && selection.glassBetaStatusDock !== false) {
+  if (innerBetaOn && selection.glassBetaStatusDock === true) {
     document.body.setAttribute("data-we-beta-status-dock", "on");
   } else {
     document.body.removeAttribute("data-we-beta-status-dock");

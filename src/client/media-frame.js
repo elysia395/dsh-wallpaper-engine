@@ -592,7 +592,7 @@ function mediaPolicy() {
   return {
     // 背景模式（#578）：不拉 /audio-spectrum、不装音频桥；场景内置音频/模拟源照常。
     wantSpectrum: selection.audioSource !== "off" && selection.playbackMode === "interactive",
-    wantNp: selection.mediaIntegration !== false,
+    wantNp: selection.mediaIntegration === true,
   };
 }
 function clearAudioBridgeDirect(frame) {

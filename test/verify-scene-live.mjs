@@ -4251,8 +4251,8 @@ check('host 侧 /media-control 只收 POST + 动作走 mediaBackend.control（�
       && gateKeepsPlaying(src, prepSrc));
 }
 // 场景/网页实时渲染**默认开** —— 这是用户可见的默认值，三处一起钉：DEFAULTS 的值、
-// KINDS 的普通 bool 类型（缺键值取 DEFAULTS）、以及面板/活层的判据形态（`!== false`，
-// truthy 判断会在缺键时静默变成"关"）。缺键必须两侧都读作开。
+// KINDS 的普通 bool 类型（缺键值取 DEFAULTS）、以及面板/活层的判据形态（显式 `=== true`）。
+// 规范化层负责把缺键补成 DEFAULTS；消费端不再自行按"缺键 = 开"兜底。
 {
   const countOf = (s, needle) => s.split(needle).length - 1;
   check('「场景实时渲染」默认开（DEFAULTS=true + KINDS bool + 缺键两侧读作开）',
@@ -4260,10 +4260,10 @@ check('host 侧 /media-control 只收 POST + 动作走 mediaBackend.control（�
       && schemaMod.sanitizeFromSchema({}, 'client').sceneLive === true
       && sanitizeHost({}).sceneLive === true,
     'DEFAULTS.sceneLive=' + String(schemaMod.DEFAULTS.sceneLive));
-  check('面板/活层判据是 `!== false` 形态（面板 ≥4 处 + live 层 ≥1 处）',
-    countOf(tabsSrc, 'sel.sceneLive !== false') >= 4
-      && countOf(liveSrc, 'selLike.sceneLive !== false') >= 1,
-    'panel=' + countOf(tabsSrc, 'sel.sceneLive !== false') + ' live=' + countOf(liveSrc, 'selLike.sceneLive !== false'));
+  check('面板/活层判据是显式 `=== true` 形态（面板 ≥4 处 + live 层 ≥1 处）',
+    countOf(tabsSrc, 'sel.sceneLive === true') >= 4
+      && countOf(liveSrc, 'selLike.sceneLive === true') >= 1,
+    'panel=' + countOf(tabsSrc, 'sel.sceneLive === true') + ' live=' + countOf(liveSrc, 'selLike.sceneLive === true'));
   // 负对照：默认翻成关，同一条判据必须变假 —— 证明上面两条不是恒真。
   const savedSceneLiveDefault = schemaMod.DEFAULTS.sceneLive;
   schemaMod.DEFAULTS.sceneLive = false;

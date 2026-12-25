@@ -105,12 +105,12 @@
     // 对话正文底部裁切（#541）：与主题模式/玻璃门无关——只要壁纸开启就生效；单独成卡，
     // 不放在会随 Beta 锁定而带红框的主题模式卡里，避免开关被误读成随主题失效。
     showMode && React.createElement("div", { className: "we-picker__section", key: "chat-bottom-clip-section" },
-      switchRow(weT("对话底部裁切"), sel.chatBottomClip !== false, onChatBottomClip, {
+      switchRow(weT("对话底部裁切"), sel.chatBottomClip === true, onChatBottomClip, {
         hint: weT("壁纸开启时，滚动正文在输入框上方截断"),
         tooltip: weT("开启（默认）：把对话正文的底边裁到输入框顶沿，历史消息不会盖住输入卡与底栏。关闭：不做底部裁切，正文可能滚到输入框背后显示。"),
       }),
       showMode && themeMode === "glass" && sel.glassInnerCornersBeta === true && typeof onGlassBetaStatusDock === "function"
-        && switchRow(weT("底栏状态数据纳入玻璃"), sel.glassBetaStatusDock !== false, onGlassBetaStatusDock, {
+        && switchRow(weT("底栏状态数据纳入玻璃"), sel.glassBetaStatusDock === true, onGlassBetaStatusDock, {
           key: "glass-beta-status-dock",
           hint: weT("将输入框下方的轮次、速率与上下文占用条纳入内圆底部连续玻璃外框（开启内圆玻璃时默认开）"),
         }),
@@ -182,12 +182,12 @@
       open && React.createElement("details", { className: "we-picker__adv-fold", key: "detail-sticky-fold" },
         React.createElement("summary", null, weT("市场吸顶条裁切")),
         React.createElement("div", { className: "we-picker__adv-fold-body" },
-          switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip !== false, onMarketStickyClip, {
+          switchRow(weT("市场吸顶条裁掉下层内容"), sel.marketStickyClip === true, onMarketStickyClip, {
             key: "market-sticky-clip",
             hint: weT("吸顶的搜索/分类条下面不再透出卡片（仅玻璃 UI 开启时生效）"),
             tooltip: weT("打开（默认）：插件市场里吸顶的搜索框与分类条保持半透明，但它下面滚过的卡片墙会在吸顶线下沿被裁掉（渐隐消失）—— 卡片文字不再压在半透明的搜索框上；关闭：恢复原样。只在玻璃 UI 开启时生效（原生主题下不裁切）。"),
           }),
-          sel.marketStickyClip !== false && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
+          sel.marketStickyClip === true && SliderRow(weT("市场吸顶条·渐隐宽度"), 0, 60, 1,
             sel.marketStickyFade, onMarketStickyFade, "px", "market-sticky-fade", {
             tooltip: weT("切口上方多少像素内淡出 —— 0 = 硬切口（一条直边），26 左右像溶进壁纸；调太大则吸顶条下面会空出一片"),
           }),

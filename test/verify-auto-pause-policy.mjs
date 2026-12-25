@@ -32,7 +32,7 @@ assert.ok(start > 0 && end > start, 'client.js 找不到 autoPauseEnabled..isEff
 const verdictSrc = CLIENT.slice(start, end);
 
 const prelude = [
-  'let selection = { playing: true };',
+  'let selection = { playing: true, autoPauseEnabled: true, pauseOnHidden: true, pauseOnIdle: true, pauseOnSettings: true, pauseOnCovered: true };',
   'let hiddenHoldActive = false;',
   'let idleAwayActive = false;',
   'let weBattery = null;',
@@ -44,7 +44,7 @@ const prelude = [
   'const document = { get hidden() { return false; }, hasFocus: function () { return __focus; } };',
   'function __reset(o) {',
   '  o = o || {};',
-  '  selection = Object.assign({ playing: true }, o.selection || {});',
+  '  selection = Object.assign({ playing: true, autoPauseEnabled: true, pauseOnHidden: true, pauseOnIdle: true, pauseOnSettings: true, pauseOnCovered: true }, o.selection || {});',
   '  hiddenHoldActive = Boolean(o.hiddenHold);',
   '  idleAwayActive = Boolean(o.idleAway);',
   '  weBattery = o.battery === undefined ? null : o.battery;',
@@ -215,12 +215,12 @@ check('B1b schema：pageOcclusionEnabled 是独立默认关闭的性能键，归
 
 check('B2 软渲染判定：liveSoftRenderPauseOn 读 autoPauseEnabled 总开关', () => {
   const probe = read('src/live-layer/probe.js');
-  assert.match(probe, /function liveSoftRenderPauseOn\(\) \{[\s\S]{0,260}?selection\.autoPauseEnabled !== false[\s\S]{0,80}?selection\.sceneSoftRenderPause !== false/);
+  assert.match(probe, /function liveSoftRenderPauseOn\(\) \{[\s\S]{0,260}?selection\.autoPauseEnabled === true[\s\S]{0,80}?selection\.sceneSoftRenderPause === true/);
 });
 
 check('B3 遮挡投递：总开关/子开关关闭时不投 setOcclusion，改为 clear 并复位镜像', () => {
   const occ = read('src/wallpaper/occlusion.js');
-  assert.match(occ, /function occlusionPolicyEnabled\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered !== false/);
+  assert.match(occ, /function occlusionPolicyEnabled\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,200}?selection\.pauseOnCovered === true/);
   assert.match(occ, /function pageOcclusionOn\(\) [\s\S]{0,180}?autoPauseEnabled[\s\S]{0,180}?selection\.pageOcclusionEnabled === true/);
   assert.match(occ, /const hostOcclusionOn = occlusionPolicyEnabled\(\);\s*if \(!hostOcclusionOn && !pageOcclusionOn\(\)\) \{/);
   assert.match(occ, /if \(!hostOcclusionOn\) \{\s*resetOcclusionBackoff\(\);\s*deliverOcclusionSnapshot\(frame, LOCAL_PAGE_OCCLUSION_SNAPSHOT, targetOrigin\);\s*return;\s*\}\s*const request = tryOcclusionFetch\(\);/);
@@ -282,7 +282,7 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
     '分割线必须位于暂停条件折叠之后、其它条件（降模糊）之前');
   const prismux = read('src/styles/prismux.js');
   assert.match(prismux, /\.we-picker__adv-fold\.we-picker__adv-fold--no-topline \{[\s\S]{0,160}?border-top: 0 !important;/);
-  assert.match(tabs, /sel\.sceneLive !== false && Boolean\(sel\.sceneLiveSrc \|\| sel\.webLiveSrc\) && typeof ctx\.onSceneSoftRenderPause === "function" && switchRow\(weT\("软件渲染时暂停实时渲染"\)/);
+  assert.match(tabs, /sel\.sceneLive === true && Boolean\(sel\.sceneLiveSrc \|\| sel\.webLiveSrc\) && typeof ctx\.onSceneSoftRenderPause === "function" && switchRow\(weT\("软件渲染时暂停实时渲染"\)/);
   assert.ok(!effects.includes('scene-soft-render-pause'), '软渲染暂停行应已从「实时渲染」卡挪入暂停条件折叠');
   assert.ok(glass.includes('"暂停条件"'));
   assert.ok(tabs.includes('不透明的侧栏') && tabs.includes('Linux X11') && core.includes('"' + R_COVERED + '"'),
