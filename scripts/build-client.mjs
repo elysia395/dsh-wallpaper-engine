@@ -222,9 +222,9 @@ const INLINE_MODULES = [
   },
   {
     file: 'src/theme-follow.js',
-    why: '主题随壁纸：作者配色 → 画面主色 → 不动，按相对亮度自动切全局深/浅',
+    why: '主题取色辅助（自动切主题已下线）：作者配色 / 面板覆盖值 / 画面最大占比色仍服务画布底色兜底',
     markers: ['const THEME_FOLLOW_LIGHT_ABOVE = ', 'function themeFollowParseColor(',
-      'function themeFollowModeColorOf(', 'function themeFollowAttach('],
+      'function themeFollowModeColorOf(', 'function themeFollowSchemeColorOf('],
   },
   {
     // #405 归属调整：市场吸顶条裁切从玻璃包搬到主包「细节」项。

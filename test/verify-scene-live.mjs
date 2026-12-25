@@ -5841,8 +5841,8 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   check('#429 pointer：取像落地前比对 epoch；POST 途中被清除则补删一次',
     /if \(epoch !== liveFrameEpochOf\(sel\.id\)\) return "aborted";/.test(pointerSrc)
       && /apiDelete\(sel\.liveFrame, \{ parse: true \}\)\.then\(\(\) => "aborted", \(\) => "aborted"\)/.test(pointerSrc));
-  check('#429 pointer：主题取色挪到 POST 成功之后（被清除作废的帧不改主题色）',
-    /\.then\(\(res\) => \{[\s\S]{0,1600}?themeFollowOnFrameImage\(dataUrl\);/.test(pointerSrc));
+  check('#429 pointer：抓帧成功后不再调用已删除的主题随壁纸写入腿',
+    !/themeFollowOnFrameImage\(dataUrl\)/.test(pointerSrc));
   check('#429 出图来源：web 不再被 liveFrame 挡住（只要求 id 与自定义画面档数）',
     !/sel\.type === "web" && !sel\.liveFrame/.test(pickerSrc) && /if \(!sel\.id\) return;/.test(pickerSrc));
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');

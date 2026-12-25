@@ -22,8 +22,6 @@
  *                     refreshStaticFrameNodes · prepareSceneLiveStage ·
  *                     prepareSceneStaticStage · prepareLiveTimeouts · clearPrepareLiveTimeout ·
  *                     disposePreparedMedia · disposeMediaEl · buildMedia
- *   主题随壁纸        themeFollowOnFrameCanvas · themeFollowOnFrameImage（src/theme-follow.js）：抓到的
- *                     真实画面比作者预览图更能代表这张壁纸，用它重判一次全局深/浅（排名更高）
  *   播放与音频        applyVideoPlayback · isEffectivelyPlaying · weAudioVolume · startMediaSync ·
  *                     stopMediaSync · mediaTimer · weStartDraw · weStopDraw · weDrawCtx ·
  *                     applyEffects/clearEffects（prelude）· reportClientDiag · emit ·
