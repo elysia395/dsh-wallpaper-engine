@@ -146,8 +146,8 @@ assert.match(panelSrc,
     /const shellBlurYields = !nonGlassMode && !skinYield && !bootHold\s*&& \(\(innerCornersOn && weShellBlurYields\(selection\)\) \|\| settingsYieldBlur\);/,
     'shellBlurYields = 内圆在播 weShellBlurYields(selection) || 设置窗让路降霜（含外圆）');
   // 外圆 + 设置窗 的 CSS 降霜门不得再挂 [data-we-inner-corners-beta="on"]（否则外圆回归 100%）
-  assert.ok(css.includes('body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] {'),
-    '设置窗让路遮罩降霜门 = glass-page + settings-yield + shell-blur-yield（不分内外圆）');
+  assert.ok(css.includes('body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"]:not([data-we-settings-mask-blur="on"]) {'),
+    '设置窗让路遮罩降霜门 = glass-page + settings-yield + shell-blur-yield（不分内外圆），且显式 settingsMaskBlur=on 时让出遮罩模糊');
   assert.ok(!css.includes('[data-we-settings-yield][data-we-inner-corners-beta="on"][data-we-shell-blur-yield="on"]'),
     '不得再给设置窗降霜门挂内圆门（外圆回归 100%）');
   // ② 内圆主题覆盖设置对话框：dialog 圆角 14px + ::after 1px 内框环。

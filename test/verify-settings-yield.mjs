@@ -151,13 +151,15 @@ check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/�
 
 check('8. 玻璃 CSS 有受开关门控的让路档降霜规则（不分内外圆）', () => {
   const yieldGate = 'body\\[data-we-glass-page\\]\\[data-we-settings-yield\\]\\[data-we-shell-blur-yield="on"\\]';
-  const rule = new RegExp(yieldGate + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
-  assert.ok(rule, '让路档规则不存在');
+  const maskPreferenceOn = ':not\\(\\[data-we-settings-mask-blur="on"\\]\\)';
+  const rule = new RegExp(yieldGate + maskPreferenceOn + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
+  assert.ok(rule, '让路档规则不存在，或未显式豁免 settingsMaskBlur 偏好门（后者必须优先）');
   // 2026-12-19 实测：壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100%。
   // 门 = glass-page + settings-yield + shell 降霜门（liveShellBlurYield === true 时由
   // applyGlassLayer 写出；#625 后新用户默认关）。⚠️ 不分内外圆：外圆+设置窗同样 100%（用户回归）。
   assert.match(rule[1], /--dsw-mask-blur:\s*none/);
-  // 设置窗玻璃 ::before 的 backdrop-filter 同样摘掉（设置窗打开时的另一半 GPU 大头）。
+  // 旧性能开关仍负责摘底板与设置窗 ::before；只有“遮罩是否跟随全局雾化”交给更具体的
+  // settingsMaskBlur 偏好门决定（两者同时打开时新开关优先，不能仍被这里强制 none）。
   assert.match(GLASS_CSS,
     new RegExp(yieldGate + '\\s*\\[role="dialog"\\]:has\\(\\[data-slot="settings\\.section"\\]\\):where\\(\\[data-we-surface-runtime="settings-window"\\]\\)::before\\s*\\{[^}]*-webkit-backdrop-filter:\\s*none[^}]*backdrop-filter:\\s*none'));
   assert.doesNotMatch(GLASS_CSS, /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\{/,
@@ -213,6 +215,12 @@ check('13. #629 CSS：设置窗让路态默认摘 --dsw-mask-blur，只有显式
   assert.doesNotMatch(rule[1], /--we-blur|--we-settings-window-blur|--we-mask-strength|backdrop-filter/);
   // 负对照：没有 :not 偏好门的旧反逻辑规则不得存在（显式开启时撞上它就会反被摘掉模糊）。
   assert.equal(/body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-settings-mask-blur="on"\]\s*\{[^}]*--dsw-mask-blur:\s*none/.test(GLASS_CSS), false);
+  // #632 审阅：旧的 liveShellBlurYield 遮罩降霜规则必须同样让出显式偏好门；否则两个开关同时开时
+  // 仍是 none。底板 / 设置窗 ::before 的旧降霜规则不受此豁免（继续省性能）。
+  assert.equal(/body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-shell-blur-yield="on"\]\s*\{[^}]*--dsw-mask-blur:\s*none/.test(GLASS_CSS), false,
+    'liveShellBlurYield 的遮罩规则必须排除 settingsMaskBlur=on');
+  assert.match(GLASS_CSS, /body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-shell-blur-yield="on"\]:not\(\[data-we-settings-mask-blur="on"\]\)\s*\{[^}]*--dsw-mask-blur:\s*none/,
+    '两个开关同时开启时，旧性能规则的 --dsw-mask-blur 必须让给显式偏好门');
 });
 
 check('14. #629 运行时：偏好门按显式 true 写/摘（true = 允许模糊），浅深非玻璃态与 dispose 都清理', () => {

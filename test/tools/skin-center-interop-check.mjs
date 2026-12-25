@@ -207,6 +207,20 @@ export async function runSkinCenterInteropChecks() {
     && /skinThemePaused \? renderSkinThemePausedNotice\(\) : null/.test(panelSrc)
     && !/renderSkinThemeCoexistSection/.test(appearanceSrc + panelSrc),
     '#632 暂停时主题配色页只给状态说明，开关不再渲染在主题页顶部');
+  {
+    const lockSrc = (panelSrc.match(/function weAppearanceTabLocks\(sel\) \{[\s\S]*?\n {2}\}/) || [''])[0];
+    const makeLocks = (hostMode, skinPaused) => new Function(
+      'glassThemeCurrentMode', 'skinThemeYieldActive', 'weT',
+      lockSrc + '\nreturn weAppearanceTabLocks;',
+    )(() => hostMode, () => skinPaused, (s) => s);
+    const pausedOnNative = makeLocks('light', true)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    const normalOnNative = makeLocks('light', false)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    const pausedSavedLight = makeLocks('light', true)({ themeMode: 'light', glassInnerCornersBeta: false });
+    const pausedOnGlass = makeLocks('glass', true)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    check(lockSrc && pausedOnNative.glassLocked === false && pausedSavedLight.glassLocked === false
+      && pausedOnGlass.glassLocked === false && normalOnNative.glassLocked === true,
+      '#632 审阅：皮肤暂停期间「玻璃圆角」页签必须保持可达（宿主退回 light/dark 时也不锁）；无皮肤仍按原规则锁定');
+  }
   check(/const renderSkinThemeCoexistRow = \(rowKey\) => switchRow\(/.test(glassPanelSrc)
     && /sel\.skinThemeCoexist !== false, ctx\.onSkinThemeCoexist/.test(glassPanelSrc)
     && glassPanelSrc.includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样')

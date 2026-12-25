@@ -18,6 +18,13 @@
 
 ### Unreleased
 
+#### Fix: coexistence-switch reachability, preserving theme choices made during the pause, and settings-scrim precedence (#632 / #629 review follow-up, 2026-12-25)
+
+- **Switch reachability**: while a skin is on stage and `skinThemeCoexist` is on, the Glass corners tab is no longer locked because the host has fallen back to light/dark or because the saved `themeMode` is light/dark. Users can still open Advanced & compatibility to turn coexistence off; without the pause the original lock rules apply.
+- **External choice during the pause**: the theme layer records a baseline of the host's active theme after the pause begins, distinguishing this plugin's own release fallback from a real new `light` / `dark` choice by the user or Skin Center. A real external change during the pause updates `themeMode` and cancels the forced restore of the old theme; later settings echoes or skin departure no longer pull the choice back.
+- **Settings-scrim precedence**: the old `liveShellBlurYield` scrim-deblur rule excludes `settingsMaskBlur=on`, so when both switches are on the explicit "Blur the Settings scrim" preference wins and follows global Blur. The old performance switch still removes the shell backdrop and the settings window's own `::before` blur; other yielding behaviour is unchanged.
+- **Regression**: `verify-glass-theme` adds dynamic cases for an external theme choice during the pause, settings echoes and resume after the skin leaves; `verify-client` coexistence checks now cover tab reachability while paused (including host and saved values both light/dark); `verify-settings-yield` / `verify-glass-runtime` update the scrim-rule assertions and lock in the both-on precedence.
+
 #### New: keep the plugin's theme takeover off while a skin is active, so it can coexist with Skin Center (#632, 2026-12-25)
 
 - **Switch**: Appearance → Glass corners → Surface glass → Advanced & compatibility adds "Don't take over the theme while a skin is active" (`skinThemeCoexist`, **on by default**; hint: "Coexist with dsh-client-ui-skin-center; its settings stay unchanged when no skin is active"; all 8 factory presets use the same value; registered in the appearance namespace and the theme-module / appearance-tab resets).

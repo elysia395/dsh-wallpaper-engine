@@ -60,6 +60,7 @@ let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的
 // #632 皮肤主题共存：暂停前记下宿主原来的内建偏好；皮肤离场 / 开关关闭后恢复本插件选择。
 let glassThemeRestorePreference = "";
 let glassThemeSkinSuspended = false;
+let glassThemeSkinPausedBaseline = null; // null = 未暂停；字符串 = 暂停后宿主活动 id 的基线（含空串）
 let glassThemeExternalCb = null;
 // 原生「外观」行的最近一次点击时刻：用户真的点了那三档就直接让位，不把它当宿主 adopt 回退。
 let glassThemeNativeClickAt = 0;
@@ -309,7 +310,6 @@ function glassThemeRememberBeforeWrite() {
  * 只退自己当前仍占着的主题；宿主已被用户 / 别的主题改走时只清记账、不抢回。
  */
 function glassThemeReleaseForSkin() {
-  glassThemeSkinSuspended = true;
   glassThemeDisarmStableReset();
   try {
     if (typeof document !== "undefined" && document.body
@@ -322,27 +322,70 @@ function glassThemeReleaseForSkin() {
       document.documentElement.style.removeProperty("--we-theme-takeover-hint");
     }
   } catch { /* 纯提示 */ }
-  const theme = glassThemeService;
-  if (!theme || typeof theme.setTheme !== "function") return;
-  if (!glassThemeLastApplied) { glassThemeRestorePreference = ""; return; }
   const snap = glassThemeSnapshot();
-  const activeId = snap && snap.active ? snap.active.id : "";
+  const activeId = snap && snap.active && typeof snap.active.id === "string" ? snap.active.id : "";
+  if (glassThemeSkinPausedBaseline === null) {
+    // 进入暂停期的第一拍：记住宿主当前活动 id 作基线，并保留“离场后恢复本插件主题”的意图。
+    glassThemeSkinSuspended = true;
+    glassThemeSkinPausedBaseline = activeId;
+  } else if (glassThemePausedExternalChoice(snap)) {
+    return;
+  }
+  const theme = glassThemeService;
+  if (!theme || typeof theme.setTheme !== "function") {
+    if (!glassThemeLastApplied) glassThemeRestorePreference = "";
+    return;
+  }
+  if (!glassThemeLastApplied) { glassThemeRestorePreference = ""; return; }
   if (snap && snap.active && activeId !== glassThemeLastApplied) {
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";
+    // release 前宿主已经被外部主题接管：这不是本插件让路后仍应由我们抢回的状态。
+    glassThemeSkinSuspended = false;
+    glassThemeSkinPausedBaseline = activeId;
     return;
   }
   const back = glassThemeRestorePreference || glassThemeNativeRestoreTarget();
-  if (!back) { glassThemeLastApplied = ""; return; }
+  if (!back) {
+    glassThemeLastApplied = "";
+    glassThemeSkinPausedBaseline = activeId;
+    return;
+  }
   const prevApplied = glassThemeLastApplied;
   try {
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";
+    glassThemeSkinPausedBaseline = back;
     theme.setTheme(back);
   } catch {
     glassThemeLastApplied = prevApplied;
     glassThemeRestorePreference = back;
+    glassThemeSkinPausedBaseline = activeId;
   }
+}
+
+/**
+ * #632 审阅：暂停期间宿主活动主题离开本插件退回的基线，说明用户 / 皮肤中心在外面选了
+ * 新主题。记录该选择并取消“离场后强制恢复插件主题”，避免恢复时把它覆盖回去。
+ * 本插件 release 自己 setTheme 出的基线事件不会命中这里。
+ */
+function glassThemePausedExternalChoice(snap) {
+  try {
+    if (glassThemeSkinPausedBaseline === null) return false;
+    const activeId = snap && snap.active && typeof snap.active.id === "string" ? snap.active.id : "";
+    if (!activeId || activeId === glassThemeSkinPausedBaseline) return false;
+    glassThemeSkinPausedBaseline = activeId;
+    glassThemeSkinSuspended = false;
+    glassThemeLastApplied = "";
+    glassThemeRestorePreference = "";
+    try {
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.style.removeProperty("--we-theme-takeover-hint");
+      }
+    } catch { /* 纯提示，失败不影响追平 */ }
+    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(snap));
+    return true;
+  } catch { return false; }
 }
 
 function glassThemeDisarmStableReset() {
@@ -456,6 +499,7 @@ function glassThemeApply(mode, opts) {
     glassThemeReleaseForSkin();
     return true;
   }
+  if (!glassThemeSkinSuspended) glassThemeSkinPausedBaseline = null;
   const theme = glassThemeService;
   if (!theme || typeof theme.setTheme !== "function") return false;
   let effectiveOpts = opts;
@@ -463,6 +507,7 @@ function glassThemeApply(mode, opts) {
     || (typeof selection !== "undefined" && selection && selection.hostLoaded === true))) {
     // #632：暂停期结束 / 开关关闭 ⇒ 本次不是普通回显，重新把用户选择落到宿主一次。
     glassThemeSkinSuspended = false;
+    glassThemeSkinPausedBaseline = null;
     glassThemeRecoveryAt = [];
     effectiveOpts = Object.assign({}, opts, { explicit: true });
   }
@@ -606,6 +651,7 @@ function glassThemeAttach(theme, ctx, opts) {
         if (!mode) return;
         if (glassThemeSkinPaused()) {
           glassThemeDisarmStableReset();
+          glassThemePausedExternalChoice(snap);
           glassThemePaint(snap);
           return;
         }
@@ -676,6 +722,7 @@ function glassThemeDispose() {
   glassThemeLastApplied = "";
   glassThemeRestorePreference = "";
   glassThemeSkinSuspended = false;
+  glassThemeSkinPausedBaseline = null;
   glassThemeExternalCb = null;
   glassThemeRecoveryAt = [];
   try { if (typeof document !== "undefined" && document.documentElement) document.documentElement.style.removeProperty("--we-theme-takeover-hint"); } catch { /* ignore */ }
