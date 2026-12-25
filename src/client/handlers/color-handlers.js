@@ -17,6 +17,13 @@ const onToggleUiColorCustom = (v) => {
   applyEffects();
   emit();
 };
+// 皮肤主题共存；翻转时立即重算主题令牌写入与宿主主题归属。
+// 只影响主题接管；不清壁纸层，不改皮肤中心的属性或其它设置。
+const onSkinThemeCoexist = (next) => {
+  setSetting("skinThemeCoexist", next === true);
+  applyEffects();
+  emit();
+};
 // 五个元素各自的颜色。⚠️ 空串 = **跟随「全局配色」**（不是"回宿主原生"）—— effects.js 里
 // `selection[k] || selection.accent` 就是这条语义的实现处；面板的「跟随」按钮写空串。
 const onUiColorElement = (field, hex, live) => {

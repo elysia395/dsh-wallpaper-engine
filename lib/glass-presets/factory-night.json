@@ -4,6 +4,7 @@
   "name": "暗夜釉色",
   "values": {
     "themeMode": "glass",
+    "skinThemeCoexist": true,
     "glassThemeBase": "pure",
     "glassScheme": "dark",
     "glassInnerCornersBeta": false,

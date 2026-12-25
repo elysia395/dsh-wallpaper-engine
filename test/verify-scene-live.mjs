@@ -5020,7 +5020,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'emit', 'setTransient', 'setSetting', 'onTogglePlay', 'onClear', 'onGroupChange', 'onNextWallpaper',
     'onToggleRotation', 'onToggleAudio', 'onVideoVolume', 'loadInventory', 'openSettingsSection',
     'renderAppearanceTab', 'renderEffectsTab', 'renderAudioTab',
-    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onSettingsMaskBlur', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
+    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onSettingsMaskBlur', 'onSkinThemeCoexist', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
     'onScrim', 'onWallpaperBlur', 'onWallpaperOpacity', 'onChatVeil', 'onChatBottomClip',
     'onBackgroundBrightness', 'onBackgroundContrast', 'onBackgroundSaturate',
     // 壁纸层取景（位置 / 缩放）：侧栏「播放」档同样画这三行 ⇒ 它们也是 quick-panel.js 的
@@ -5172,7 +5172,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       loadInventory: noop, openSettingsSection: noop,
       renderAppearanceTab: panelMod.renderAppearanceTab, renderEffectsTab: panelMod.renderEffectsTab,
       renderAudioTab: panelMod.renderAudioTab,
-      onAccent: noop, onBlur: noop, onBorder: noop, onGlassAlpha: noop, onGlassMaskStrength: noop, onSettingsMaskBlur: noop, onGlassColor: noop, onGlassFidelity: noop, onGlassOptics: noop, onGlassSheenStrength: noop, onTextShadow: noop, onChatGlassFidelity: noop,
+      onAccent: noop, onBlur: noop, onBorder: noop, onGlassAlpha: noop, onGlassMaskStrength: noop, onSettingsMaskBlur: noop, onSkinThemeCoexist: noop, onGlassColor: noop, onGlassFidelity: noop, onGlassOptics: noop, onGlassSheenStrength: noop, onTextShadow: noop, onChatGlassFidelity: noop,
       onExtraGlassSelectors: noop,
       onToggleThemeFollow: noop, onScrim: noop, onWallpaperBlur: noop, onWallpaperOpacity: noop, onChatVeil: noop, onChatBottomClip: noop,
       onBackgroundBrightness: noop, onBackgroundContrast: noop, onBackgroundSaturate: noop,

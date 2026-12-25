@@ -16,6 +16,13 @@
 
 ### 未发布
 
+#### 新增：皮肤在台上时不接管主题，可与皮肤中心共存（#632，2026-12-25）
+
+- **开关**：外观 → 玻璃圆角 → 区域玻璃 → 高级与兼容新增「皮肤在台上时不接管主题」（`skinThemeCoexist`，**默认开**；提示「与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样」；8 套出厂预设同值，进外观命名空间 / 主题模块重置 / 外观页重置）。
+- **行为**：检测到第三方皮肤中心的 `html[data-dsh-skin]`（或既有皮肤让路态）且开关开着时，暂停渲染与写入主题模式、主题预设、主题基底和全局 UI 配色；主动撤掉 `data-we-theme-mode`、`data-we-ui-color`、`--we-accent*`、`--we-ui-*` 及接管提示，并停止调用宿主 `theme` 服务。若本插件此前接管了宿主主题，退回接管前的内建偏好（light / dark / system）；皮肤离场或关闭开关后按用户保存的主题选择重新接管。暂停期不写 `setTheme`、不跑主题自愈，也保留已保存的设置值。
+- **边界**：只在皮肤标记在台上或让路态期间生效；无第三方皮肤时开关默认开也完全走原来的主题写入路径，不改变外观。既有皮肤让路仍会清壁纸层、摘玻璃门控；本开关只让主题层共存，不改壁纸与玻璃让路、字体、音轨或其它设置。
+- **验证**：`verify-glass-theme` 用假宿主主题服务覆盖暂停退回原偏好 / 不显式写入 / 关开关与皮肤离场恢复；`verify-client` 动态验证无皮肤原样、皮肤在台上隐藏三个主题入口并清旧令牌、关闭开关恢复和皮肤离场恢复，并检查默认值、命名空间与全部出厂预设；设置 golden 只重录 `host.skinThemeCoexist` / `client.skinThemeCoexist`。
+
 #### 回退：锁定 WebWallGL 3.4.0，暂避 3.5.0 的 MDL 阴影 shader 崩溃（#633，2026-12-25）
 
 - **原因**：`webwallgl 3.5.0` 给 MDL 片元 shader 新增了阴影采样（`sampler2DShadow` + 9-tap PCF）。当前 Windows 运行实例的 1.5.5 场景 `3655429099` 在旧版可 1 秒出首帧，升级后却在 Puppet 初始化时报 `MDL 着色器链接失败（骨数已降到 24）` → WebGL context lost，随后旧看护才记成首帧超时。已向上游提交 [oneincase/webwallgl#39](https://github.com/oneincase/webwallgl/issues/39)。

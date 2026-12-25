@@ -2187,6 +2187,114 @@ setTimeout(async () => {
       assert.equal(findCtlSwitch(tree, '设置窗遮罩模糊')?.props['aria-checked'], false,
         '关闭后重新渲染回到未选中');
     }
+    {
+      // ── #632：默认开的皮肤主题共存。只在第三方皮肤标记在台上时暂停主题接管，
+      //    关闭开关立即恢复；无皮肤（标记缺席）时既有主题写入逐项照旧。 ──
+      const coexistLabel = '皮肤在台上时不接管主题';
+      let coexistTree = renderPicker();
+      let coexistText = JSON.stringify(coexistTree);
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 skinThemeCoexist 默认开');
+      const coexistDefault = findCtlSwitch(coexistTree, coexistLabel);
+      assert.ok(coexistDefault && coexistDefault.props['aria-checked'] === true,
+        '#632 高级与兼容里默认显示已开启的皮肤主题共存开关');
+      let coexistAdvFold = null;
+      (function walk(node) {
+        if (coexistAdvFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')
+            && JSON.stringify(node).includes(coexistLabel)) { coexistAdvFold = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(coexistTree);
+      assert.ok(coexistAdvFold && JSON.stringify(coexistAdvFold).includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样'),
+        '#632 开关住在「玻璃圆角 → 区域玻璃 → 高级与兼容」，并使用指定的 dsh-client-ui-skin-center 提示');
+      // 主题配色页不再承载开关：无皮肤时它仍是原来的三节 + 思考态卡。
+      setAppearanceSubTab('theme');
+      let themeTree = renderPicker();
+      let themeText = JSON.stringify(themeTree);
+      assert.ok(!themeText.includes(coexistLabel), '#632 共存开关不再渲染在主题配色页顶部');
+      assert.ok(themeText.includes('主题模式') && themeText.includes('主题预设')
+        && themeText.includes('全局 UI 配色'), '#632 无皮肤时主题入口与原版一样完整显示');
+      assert.ok(coexistText.includes(coexistLabel)
+        && coexistText.includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样'),
+        '#632 无皮肤时玻璃页的高级与兼容仍保留共存开关与指定提示');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 无皮肤时 UI 配色门照旧');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 无皮肤时 accent 令牌照旧');
+
+      document.documentElement.setAttribute('data-dsh-skin', 'maid-atelier');
+      const pausedThemeTree = renderPicker();
+      const pausedThemeText = JSON.stringify(pausedThemeTree);
+      assert.ok(pausedThemeText.includes('皮肤中心共存')
+        && pausedThemeText.includes('主题由皮肤接管')
+        && pausedThemeText.includes('高级与兼容'),
+        '#632 皮肤在台上时给出「主题由皮肤接管、设置已暂停」的状态提示');
+      for (const gone of ['主题模式', '主题预设', '全局 UI 配色']) {
+        assert.ok(!pausedThemeText.includes(gone), '#632 皮肤在台上时暂停渲染主题入口：' + gone);
+      }
+      assert.equal(findCtlSwitch(pausedThemeTree, coexistLabel), null,
+        '#632 暂停时开关仍在玻璃页而不是主题页');
+
+      // 皮肤在台上但关闭共存开关 ⇒ 原接管路径立即恢复（含令牌与主题入口）。
+      setAppearanceSubTab('glass');
+      coexistTree = renderPicker();
+      const pausedSwitch = findCtlSwitch(coexistTree, coexistLabel);
+      assert.ok(pausedSwitch && pausedSwitch.props['aria-checked'] === true,
+        '#632 皮肤在台上仍可从高级与兼容看到并操作共存开关');
+      switchTo(pausedSwitch, false);
+      flushPersistWrites();
+      assert.equal(exportsObj.selection.skinThemeCoexist, false, '#632 开关关闭写入 false');
+      setAppearanceSubTab('theme');
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(coexistText.includes('主题模式') && coexistText.includes('主题预设')
+        && coexistText.includes('全局 UI 配色'), '#632 关闭共有开关后主题入口重新出现');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 关闭共存开关后 UI 配色门恢复');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 关闭共存开关后 accent 令牌恢复');
+
+      // 重新打开开关（皮肤仍在台上）⇒ 主题入口隐藏，旧的主题令牌 / 门控主动摘干净。
+      setAppearanceSubTab('glass');
+      coexistTree = renderPicker();
+      switchTo(findCtlSwitch(coexistTree, coexistLabel), true);
+      flushPersistWrites();
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 重新打开写入 true');
+      setAppearanceSubTab('theme');
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(!coexistText.includes('主题模式') && !coexistText.includes('全局 UI 配色'),
+        '#632 重新开启共存后主题入口再次暂停');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], undefined,
+        '#632 暂停时不能留下 data-we-ui-color（否则皮肤配色被覆盖）');
+      assert.equal(bodyEl.attributes['data-we-theme-mode'], undefined,
+        '#632 暂停时不能留下 data-we-theme-mode');
+      assert.equal(Object.hasOwn(bodyEl.style._props, '--we-accent'), false,
+        '#632 暂停时撤掉旧的 --we-accent');
+      assert.equal(Object.hasOwn(bodyEl.style._props, '--we-ui-send'), false,
+        '#632 暂停时撤掉旧的全局 UI 配色令牌');
+
+      // 皮肤离开（移除 data-dsh-skin 属性）：用一次真实的主题回显触发重算，主题接管必须恢复。
+      document.documentElement.removeAttribute('data-dsh-skin');
+      coexistTree = renderPicker();
+      let outerStop = null;
+      (function walk(node) {
+        if (outerStop || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'button' && node.props && node.props['data-theme-stop'] === 'outer'
+            && String(node.props.className || '').includes('dtp-label-btn')) { outerStop = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(coexistTree);
+      assert.ok(outerStop, '#632 皮肤离开后主题模式入口恢复可交互');
+      outerStop.props.onClick();
+      flushPersistWrites();
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(coexistText.includes('主题模式') && coexistText.includes('主题预设')
+        && coexistText.includes('全局 UI 配色'), '#632 皮肤离开后主题入口恢复');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 皮肤离开后 UI 配色门恢复');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 皮肤离开后 accent 令牌恢复');
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 恢复路径不改变已保存的开关值');
+      // 回到后续玻璃测试预期的「玻璃圆角」子页签。
+      setAppearanceSubTab('glass');
+      tree = renderPicker(); treeText = JSON.stringify(tree);
+    }
     const findSepBtn = (root) => {
       let hit = null;
       (function walk(node) {

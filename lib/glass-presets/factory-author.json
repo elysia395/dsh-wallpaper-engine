@@ -4,6 +4,7 @@
   "name": "作者自用",
   "values": {
     "themeMode": "glass",
+    "skinThemeCoexist": true,
     "glassThemeBase": "pure",
     "glassScheme": "dark",
     "glassInnerCornersBeta": false,

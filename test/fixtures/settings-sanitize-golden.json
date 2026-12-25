@@ -244,7 +244,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -480,7 +481,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -734,7 +736,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": "__null__"
     },
@@ -989,7 +992,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": "__null__"
     },
@@ -1244,7 +1248,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": "__null__"
     },
@@ -1491,7 +1496,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -1727,7 +1733,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -2030,7 +2037,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -2266,7 +2274,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -2614,7 +2623,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -2850,7 +2860,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -3097,7 +3108,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -3333,7 +3345,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -3594,7 +3607,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -3830,7 +3844,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -4091,7 +4106,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -4327,7 +4343,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -4575,7 +4592,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -4811,7 +4829,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -5064,7 +5083,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -5300,7 +5320,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -5550,7 +5571,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -5786,7 +5808,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -6043,7 +6066,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -6279,7 +6303,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -6601,7 +6626,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -6862,7 +6888,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -7108,7 +7135,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -7344,7 +7372,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -7590,7 +7619,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "wallpaper-42",
@@ -7826,7 +7856,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     },
     {
@@ -8073,7 +8104,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       },
       "host": {
         "id": "",
@@ -8309,7 +8341,8 @@
         "avatarModelEnabled": false,
         "avatarModelImages": {},
         "sceneScriptTrust": {},
-        "settingsMaskBlur": false
+        "settingsMaskBlur": false,
+        "skinThemeCoexist": true
       }
     }
   ]

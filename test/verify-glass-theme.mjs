@@ -240,6 +240,100 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   console.log('PASS | 原生「外观」行只加提示：结构选择器 + 变量文案，不拦截点击');
 }
 
+// #632：皮肤在台上且默认开「皮肤在台上时不接管主题」时，暂停宿主主题接管；关闭开关或皮肤离场恢复。
+{
+  const skinCtx = vm.createContext({ console, assert });
+  vm.runInContext(src, skinCtx, { filename: 'glass-theme.skin-coexist.js' });
+  const skinResult = vm.runInContext(`
+      const attrs = Object.create(null);
+      const rootStyle = { props: {}, setProperty(k, v) { this.props[k] = v; },
+        removeProperty(k) { delete this.props[k]; } };
+      const body = {
+        setAttribute: (k, v) => { attrs[k] = v; },
+        getAttribute: (k) => Object.hasOwn(attrs, k) ? attrs[k] : null,
+        removeAttribute: (k) => { delete attrs[k]; },
+      };
+      const document = { body, documentElement: { style: rootStyle } };
+      const weT = (s) => s;
+      let skinOn = true;
+      function skinThemeYieldActive() { return selection.skinThemeCoexist !== false && skinOn; }
+      let snapshot = { preference: 'dark', active: { id: 'dark', colorScheme: 'dark' } };
+      let onTheme = null;
+      const calls = { register: [], setTheme: [], dispose: 0 };
+      const theme = {
+        register: (def) => { calls.register.push(def); return () => { calls.dispose++; }; },
+        setTheme: (id) => {
+          calls.setTheme.push(id);
+          const scheme = id === 'light' || id === 'wallpaper-glass-light' ? 'light' : 'dark';
+          snapshot = { preference: id, active: { id, colorScheme: scheme } };
+          if (onTheme) onTheme(snapshot);
+        },
+        getTheme: () => snapshot,
+      };
+      const external = [];
+      const ctx = { on: (name, cb) => { if (name === 'theme/change') onTheme = cb; return () => { onTheme = null; }; } };
+      selection = { skinThemeCoexist: true, themeMode: 'glass', glassScheme: 'dark', hostLoaded: true, textShadow: false };
+      glassThemeAttach(theme, ctx, { onExternal: (m) => external.push(m) });
+
+      // 无皮肤：开关默认开也与改动前一致，照常接管主题并写模式门 / 提示。
+      skinOn = false;
+      glassThemeApply('glass', { explicit: true });
+      const baseline = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'],
+        hint: Boolean(rootStyle.props['--we-theme-takeover-hint']) };
+
+      // 皮肤上台：非显式回显会先退回宿主原来的 dark，再摘主题门 / 提示。
+      skinOn = true;
+      glassThemeApply('glass');
+      const paused = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'],
+        hint: Boolean(rootStyle.props['--we-theme-takeover-hint']), external: [...external] };
+      // 暂停期间的显式切换也不得写宿主主题。
+      glassThemeApply('light', { explicit: true });
+      const blocked = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'] };
+
+      // 皮肤仍在台上，但关闭共存开关 ⇒ 立即恢复本插件所接管主题。
+      selection.skinThemeCoexist = false;
+      glassThemeApply(selection.themeMode);
+      const resumedBySwitch = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'],
+        hint: Boolean(rootStyle.props['--we-theme-takeover-hint']) };
+      // 打开共存再次暂停；皮肤离开后恢复。
+      selection.skinThemeCoexist = true;
+      glassThemeApply(selection.themeMode);
+      const pausedAgain = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'] };
+      skinOn = false;
+      glassThemeApply(selection.themeMode);
+      const resumedBySkinLeave = { calls: [...calls.setTheme], attr: attrs['data-we-theme-mode'],
+        hint: Boolean(rootStyle.props['--we-theme-takeover-hint']), external: [...external] };
+      ({ baseline, paused, blocked, resumedBySwitch, pausedAgain, resumedBySkinLeave });
+  `, skinCtx, { filename: 'glass-theme.skin-coexist.scenario.js' });
+
+  assert.deepEqual([...skinResult.baseline.calls], ['wallpaper-glass'],
+    '#632 无皮肤：默认开共存的玻璃主题仍照原逻辑 setTheme');
+  assert.equal(skinResult.baseline.attr, 'glass', '#632 无皮肤：主题模式门照旧写入');
+  assert.equal(skinResult.baseline.hint, true, '#632 无皮肤：接管提示照旧');
+  assert.deepEqual([...skinResult.paused.calls], ['wallpaper-glass', 'dark'],
+    '#632 皮肤在台上：暂停时退回本插件接管前的宿主偏好（dark）');
+  assert.equal(skinResult.paused.attr, undefined, '#632 皮肤在台上：不留下 data-we-theme-mode');
+  assert.equal(skinResult.paused.hint, false, '#632 皮肤在台上：不显示「已被接管」提示');
+  assert.deepEqual([...skinResult.paused.external], [],
+    '#632 暂停时的主动退回不得被当作外部接管去改写 themeMode 设置');
+  assert.deepEqual([...skinResult.blocked.calls], ['wallpaper-glass', 'dark'],
+    '#632 暂停期间显式切换主题也只读不写宿主');
+  assert.deepEqual([...skinResult.resumedBySwitch.calls],
+    ['wallpaper-glass', 'dark', 'wallpaper-glass'],
+    '#632 皮肤在台上但关闭开关：重新接管用户选中的主题');
+  assert.equal(skinResult.resumedBySwitch.attr, 'glass', '#632 关闭开关后主题模式门恢复');
+  assert.equal(skinResult.resumedBySwitch.hint, true, '#632 关闭开关后接管提示恢复');
+  assert.equal(skinResult.pausedAgain.attr, undefined, '#632 再次打开开关后主题模式门再次摘除');
+  assert.deepEqual([...skinResult.resumedBySkinLeave.calls],
+    ['wallpaper-glass', 'dark', 'wallpaper-glass', 'dark', 'wallpaper-glass'],
+    '#632 皮肤离开：再次按用户选择接管主题');
+  assert.equal(skinResult.resumedBySkinLeave.attr, 'glass', '#632 皮肤离开后主题模式门恢复');
+  assert.equal(skinResult.resumedBySkinLeave.hint, true, '#632 皮肤离开后接管提示恢复');
+  assert.deepEqual([...skinResult.resumedBySkinLeave.external], [],
+    '#632 同一会话内暂停 / 恢复均由本插件控制，不应被误判为外部接管');
+  console.log('PASS | #632 皮肤主题共存：默认无影响 / 暂停退回 / 显式阻止 / 开关与皮肤离场恢复');
+}
+
 // 回归：从浅色切回外圆/内圆玻璃（含旧迁移 glassScheme='auto'）不得落回浅色白底 wallpaper-glass-light
 {
   const handlersSrc = readFileSync(new URL('../src/client/handlers/settings-toggle-handlers.js', import.meta.url), 'utf8');

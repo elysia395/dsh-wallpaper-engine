@@ -292,8 +292,20 @@ function renderAppearanceGlassSection(ctx) {
       }),
     ),
   );
+  // #632：默认开的皮肤主题共存开关（用户指定住「玻璃圆角 → 区域玻璃 → 高级与兼容」）。
+  // 分组行负责造型，动作经主包注入的 onSkinThemeCoexist；没有皮肤时运行时判定恒 false。
+  const renderSkinThemeCoexistRow = (rowKey) => switchRow(
+    weT("皮肤在台上时不接管主题"), sel.skinThemeCoexist !== false, ctx.onSkinThemeCoexist, {
+      key: rowKey,
+      hint: weT("与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样"),
+      tooltip: weT("默认开。只在第三方皮肤中心于台上（html[data-dsh-skin]）时暂停本插件接管主题，不改壁纸层与玻璃让路；关闭后皮肤在台上也照常接管主题。"),
+    });
+
   // 分段与 Beta 模式共用的精简扁平化「高级与兼容」行
   const renderCompactAdvRows = (prefix) => React.createElement("div", { className: "we-pmx-flat-list", key: prefix + "-adv-list" },
+    React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-skin-theme-coexist" },
+      renderSkinThemeCoexistRow(prefix + "-skin-theme-coexist"),
+    ),
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-boot-hold" },
       switchRow(weT("开屏延迟接管"), sel.glassBootHold === true, onGlassBootHold, {
         key: prefix + "-glass-boot-hold",
@@ -523,7 +535,9 @@ function renderAppearanceGlassSection(ctx) {
     : detailZones.filter((z) => z.id === activeZoneId);
 
   const presetSectionOpen = tabbed || presetsOpen === true;
-  const presetSection = (!sidebarSurface && ctx.glassPresets)
+  // #632 主题预设同属主题接管：主包判定皮肤在台上且未关闭共存时传 skinThemePaused，
+  // 此时整节不渲染。没有该字段（旧调用 / 测试直调）按 false 处理，行为不变。
+  const presetSection = (!sidebarSurface && ctx.glassPresets && ctx.skinThemePaused !== true)
     ? React.createElement("div", { className: "we-picker__section", key: "gp-section" },
         tabbed
           ? React.createElement("div", { className: "we-picker__section-head" },
@@ -1296,6 +1310,7 @@ function renderAppearanceGlassSection(ctx) {
             tabbed
               ? renderCompactAdvRows("tab")
               : React.createElement(React.Fragment, null,
+                  renderSkinThemeCoexistRow("skin-theme-coexist"),
                   switchRow(weT("第三方弹窗不透明底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
                     key: "floater-solid-base",
                     hint: weT("给第三方插件的弹窗补实底"),

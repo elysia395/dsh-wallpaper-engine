@@ -499,6 +499,12 @@ const WE_I18N_EN_GLASS = {
   "启用主题基底时玻璃底色由基底接管；请到「主题配色」将主题基底切回「纯净官方」后恢复自定义": "An active theme substrate manages the glass base color; return to Theme Colors and switch the substrate back to Pure Official to customize it again",
   "已由主题基底接管 · 请到主题配色调整": "Managed by theme substrate · adjust it in Theme Colors",
   "浅色 / 深色模式下已禁用玻璃圆角设置": "Glass corner settings are disabled in Light and Dark modes",
+  // #632：皮肤中心共存（默认开启；仅皮肤在台上时暂停主题接管）
+  "皮肤中心共存": "Skin Center coexistence",
+  "皮肤在台上时不接管主题": "Don't take over the theme while a skin is active",
+  "与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样": "Coexist with dsh-client-ui-skin-center; its settings stay unchanged when no skin is active",
+  "默认开。只在第三方皮肤中心于台上（html[data-dsh-skin]）时暂停本插件接管主题，不改壁纸层与玻璃让路；关闭后皮肤在台上也照常接管主题。": "On by default. Only pauses this plugin's theme takeover while a third-party Skin Center is active (html[data-dsh-skin]); wallpaper and glass yielding are unchanged. When off, the plugin takes over the theme even with a skin active.",
+  "已检测到皮肤中心在台上：主题由皮肤接管，主题设置已暂停且保存值不变。可在「外观 → 玻璃圆角 → 区域玻璃 → 高级与兼容」关闭「皮肤在台上时不接管主题」后恢复。": "A Skin Center skin is active: it owns the theme. Theme settings are paused and saved values are kept. Turn off \"Don't take over the theme while a skin is active\" under Appearance → Glass corners → Surface glass → Advanced & compatibility to resume.",
   "玻璃圆角": "Glass corners"
 };
 

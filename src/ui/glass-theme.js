@@ -57,6 +57,9 @@ let glassThemeRegistered = false;   // 两个玻璃 id 都已注册
 let glassThemeUnsub = null;
 let glassThemeDisposers = [];
 let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id（id 而不是模式串）
+// #632 皮肤主题共存：暂停前记下宿主原来的内建偏好；皮肤离场 / 开关关闭后恢复本插件选择。
+let glassThemeRestorePreference = "";
+let glassThemeSkinSuspended = false;
 let glassThemeExternalCb = null;
 // 原生「外观」行的最近一次点击时刻：用户真的点了那三档就直接让位，不把它当宿主 adopt 回退。
 let glassThemeNativeClickAt = 0;
@@ -163,6 +166,10 @@ function glassThemeAvailable() {
 function glassThemeSyncTakeoverHint() {
   try {
     if (typeof document === "undefined" || !document.documentElement) return;
+    if (glassThemeSkinPaused()) {
+      document.documentElement.style.removeProperty("--we-theme-takeover-hint");
+      return;
+    }
     if (typeof weT !== "function") return;
     document.documentElement.style.setProperty(
       "--we-theme-takeover-hint",
@@ -216,6 +223,7 @@ function glassThemeRememberedTextShadow(scheme) {
 function glassThemeEnterTextShadow(opts) {
   try {
     if (typeof selection === "undefined" || !selection || typeof setSetting !== "function") return;
+    if (glassThemeSkinPaused()) return;
     if (glassThemeShadowSession) return;   // 已在玻璃态会话里：重复调用会覆盖"进入前原值"
     if (!(opts && opts.fromBoot === true)) {
       try {
@@ -267,6 +275,76 @@ function glassThemeSnapshot() {
   } catch { return null; }
 }
 
+/** #632：皮肤主题共存是否正在暂停本插件的主题接管（无第三方皮肤时恒 false）。 */
+function glassThemeSkinPaused() {
+  try {
+    return typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true;
+  } catch { return false; }
+}
+
+/** 本插件接管前宿主的内建主题偏好，供皮肤在台上期间原样退回。 */
+function glassThemeNativeRestoreTarget() {
+  const snap = glassThemeSnapshot();
+  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+  if (pref === "light" || pref === "dark" || pref === "system") return pref;
+  const active = snap && snap.active;
+  const id = active && typeof active.id === "string" ? active.id : "";
+  if (id === "light" || id === "dark") return id;
+  if (glassThemeLastPreference === "light" || glassThemeLastPreference === "dark"
+    || glassThemeLastPreference === "system") return glassThemeLastPreference;
+  if (active && active.colorScheme === "light") return "light";
+  if (active && active.colorScheme === "dark") return "dark";
+  return "";
+}
+
+/** 第一次真正 setTheme 之前只记一次原偏好；之后本插件内的模式切换不覆盖它。 */
+function glassThemeRememberBeforeWrite() {
+  if (glassThemeRestorePreference) return;
+  const back = glassThemeNativeRestoreTarget();
+  if (back) glassThemeRestorePreference = back;
+}
+
+/**
+ * #632：皮肤接管主题时退回本插件改过的宿主主题，并摘掉主题令牌门。
+ * 只退自己当前仍占着的主题；宿主已被用户 / 别的主题改走时只清记账、不抢回。
+ */
+function glassThemeReleaseForSkin() {
+  glassThemeSkinSuspended = true;
+  glassThemeDisarmStableReset();
+  try {
+    if (typeof document !== "undefined" && document.body
+      && typeof document.body.removeAttribute === "function") {
+      document.body.removeAttribute("data-we-theme-mode");
+    }
+  } catch { /* 主题标记摘除失败不影响退回宿主主题 */ }
+  try {
+    if (typeof document !== "undefined" && document.documentElement && document.documentElement.style) {
+      document.documentElement.style.removeProperty("--we-theme-takeover-hint");
+    }
+  } catch { /* 纯提示 */ }
+  const theme = glassThemeService;
+  if (!theme || typeof theme.setTheme !== "function") return;
+  if (!glassThemeLastApplied) { glassThemeRestorePreference = ""; return; }
+  const snap = glassThemeSnapshot();
+  const activeId = snap && snap.active ? snap.active.id : "";
+  if (snap && snap.active && activeId !== glassThemeLastApplied) {
+    glassThemeLastApplied = "";
+    glassThemeRestorePreference = "";
+    return;
+  }
+  const back = glassThemeRestorePreference || glassThemeNativeRestoreTarget();
+  if (!back) { glassThemeLastApplied = ""; return; }
+  const prevApplied = glassThemeLastApplied;
+  try {
+    glassThemeLastApplied = "";
+    glassThemeRestorePreference = "";
+    theme.setTheme(back);
+  } catch {
+    glassThemeLastApplied = prevApplied;
+    glassThemeRestorePreference = back;
+  }
+}
+
 function glassThemeDisarmStableReset() {
   if (glassThemeStableResetTimer === null) return;
   try { clearTimeout(glassThemeStableResetTimer); } catch { /* ignore */ }
@@ -301,6 +379,15 @@ function glassThemeCurrentMode() {
 
 /** 把快照回写到 DOM（唯一写 data-we-theme-mode 的地方）。返回写入的模式。 */
 function glassThemePaint(snap) {
+  if (glassThemeSkinPaused()) {
+    try {
+      if (typeof document !== "undefined" && document.body
+        && typeof document.body.removeAttribute === "function") {
+        document.body.removeAttribute("data-we-theme-mode");
+      }
+    } catch { /* 共存让路：皮肤在台上时不得留下主题模式门 */ }
+    return "";
+  }
   const mode = glassThemeModeOf(snap || glassThemeSnapshot());
   if (mode && typeof document !== "undefined" && document.body) {
     const cur = typeof document.body.getAttribute === "function"
@@ -322,6 +409,7 @@ function glassThemeYieldExternal(snap) {
     const activeId = currentSnap && currentSnap.active ? currentSnap.active.id : "";
     if (!activeId || glassThemeIsGlassId(activeId)) return false;
     glassThemeLastApplied = "";
+    glassThemeRestorePreference = "";
     try {
       if (typeof document !== "undefined" && document.documentElement) {
         document.documentElement.style.removeProperty("--we-theme-takeover-hint");
@@ -364,10 +452,22 @@ function glassThemeEnsure() {
  * @returns {boolean} 主题服务是否可用（false ⇒ 调用方走本地属性兜底）
  */
 function glassThemeApply(mode, opts) {
-  const explicit = Boolean(opts && opts.explicit);
-  const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  if (glassThemeSkinPaused()) {
+    glassThemeReleaseForSkin();
+    return true;
+  }
   const theme = glassThemeService;
   if (!theme || typeof theme.setTheme !== "function") return false;
+  let effectiveOpts = opts;
+  if (glassThemeSkinSuspended && (Boolean(opts && opts.explicit)
+    || (typeof selection !== "undefined" && selection && selection.hostLoaded === true))) {
+    // #632：暂停期结束 / 开关关闭 ⇒ 本次不是普通回显，重新把用户选择落到宿主一次。
+    glassThemeSkinSuspended = false;
+    glassThemeRecoveryAt = [];
+    effectiveOpts = Object.assign({}, opts, { explicit: true });
+  }
+  const explicit = Boolean(effectiveOpts && effectiveOpts.explicit);
+  const next = (mode === "light" || mode === "dark") ? mode : "glass";
   if (!explicit) { glassThemePaint(); return true; }
   try {
     if (next === "glass") {
@@ -377,7 +477,7 @@ function glassThemeApply(mode, opts) {
         glassThemePaint();
         return true;
       }
-      if (!(opts && opts.fromReassert)) glassThemeRecoveryAt = [];
+      if (!(effectiveOpts && effectiveOpts.fromReassert)) glassThemeRecoveryAt = [];
       if (!glassThemeEnsure()) return false;
       // 目标 id 由 glassScheme 决定（'auto' 在 glassThemeTargetId 里已解析成 light / dark）：
       // 深色档 = 历史 id（老配置零迁移），浅色档 = 第二个 id。
@@ -390,10 +490,12 @@ function glassThemeApply(mode, opts) {
           : glassThemeLastApplied === GLASS_THEME_ID ? "dark" : "";
         glassThemeLastApplied = target;
         if (prevScheme) glassThemeSwapTextShadow(prevScheme, target === GLASS_THEME_LIGHT_ID ? "light" : "dark");
+        glassThemeRememberBeforeWrite();
         theme.setTheme(target);
       }
     } else if (glassThemeLastApplied !== next) {
       glassThemeLastApplied = next;
+      glassThemeRememberBeforeWrite();
       theme.setTheme(next);
     }
     glassThemePaint();
@@ -436,6 +538,7 @@ function glassThemeBindSystemScheme() {
     const onChange = () => {
       try {
         if (typeof selection === "undefined" || !selection) return;
+        if (glassThemeSkinPaused()) return;
         if (selection.glassScheme !== "auto" || selection.themeMode !== "glass") return;
         // 置空 lastApplied：让 apply 把「换档」当成真换档，阴影记忆才会从旧档搬到新档。
         glassThemeLastApplied = "";
@@ -457,6 +560,7 @@ function glassThemeBindSystemScheme() {
  */
 function glassThemeReassert() {
   try {
+    if (glassThemeSkinPaused()) return false;
     // 启动竞态：宿主设置还没合并时 selection 是本地缓存/默认值（默认 glass），
     // 这时抢回玻璃会在浅/深模式用户那里闪一下玻璃再恢复。必须等 hostLoaded。
     if (typeof selection === "undefined" || !selection || selection.hostLoaded !== true) return false;
@@ -500,6 +604,11 @@ function glassThemeAttach(theme, ctx, opts) {
       glassThemeUnsub = ctx.on("theme/change", (snap) => {
         const mode = glassThemeModeOf(snap);
         if (!mode) return;
+        if (glassThemeSkinPaused()) {
+          glassThemeDisarmStableReset();
+          glassThemePaint(snap);
+          return;
+        }
         // 比较**活动 id**而不是模式串：玻璃有两档（两个 id），拿 "glass" 跟 id 比永远不等，
         // 一旦双 id 落地就会把本插件自己的切换当成「外部接管」，每次自切都多写一遍设置。
         const activeId = snap && snap.active ? snap.active.id : "";
@@ -534,6 +643,7 @@ function glassThemeAttach(theme, ctx, opts) {
 function glassThemeSetHostPreference(preference) {
   const pref = String(preference || "").trim();
   if (pref !== "dark" && pref !== "light") return false;
+  if (glassThemeSkinPaused()) return false;
   const theme = glassThemeService;
   if (!theme || typeof theme.setTheme !== "function") return false;
   try {
@@ -564,6 +674,8 @@ function glassThemeDispose() {
   glassThemeRegistered = false;
   glassThemeService = null;
   glassThemeLastApplied = "";
+  glassThemeRestorePreference = "";
+  glassThemeSkinSuspended = false;
   glassThemeExternalCb = null;
   glassThemeRecoveryAt = [];
   try { if (typeof document !== "undefined" && document.documentElement) document.documentElement.style.removeProperty("--we-theme-takeover-hint"); } catch { /* ignore */ }

@@ -225,6 +225,9 @@ function weComponentVisibleOf(components, name) {
     const { } = ctx;
     const subTab = (ctx && typeof ctx.appearanceSubTab === "string" && ctx.appearanceSubTab) ? ctx.appearanceSubTab : "all";
     const tabbed = subTab !== "all";
+    // #632：皮肤在台上且共存开关开启时，主题模式 / 主题预设 / 全局 UI 配色三节不渲染，
+    // 只留去向说明；开关本体按反馈放在玻璃页签的高级与兼容里。未检测到皮肤时各节与旧版一致。
+    const skinThemePaused = typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true;
     // 在真实界面分段模式下，切换到某子页签即直接展开对应功能卡，彻底告别折叠条堆叠噪声。
     const effectiveCtx = tabbed
       ? Object.assign({}, ctx, {
@@ -257,6 +260,7 @@ function weComponentVisibleOf(components, name) {
         || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
           ? effectiveCtx.sel.themeMode : "glass"),
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
+      skinThemePaused,
     };
     if (tabbed) {
       // 浅/深色模式只锁定仅对玻璃生效的「玻璃圆角」页签；新 Beta 与主题无关，始终可用。
@@ -266,12 +270,17 @@ function weComponentVisibleOf(components, name) {
       let body = null;
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
-          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
-          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" })),
-          typeof renderAppearanceThemeBaseSection === "function"
+          skinThemePaused ? renderSkinThemePausedNotice() : null,
+          !skinThemePaused
+            ? renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" }))
+            : null,
+          !skinThemePaused
+            ? renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" }))
+            : null,
+          !skinThemePaused && typeof renderAppearanceThemeBaseSection === "function"
             ? renderAppearanceThemeBaseSection(effectiveCtx)
             : null,
-          renderAppearanceUiColorSection(effectiveCtx),
+          !skinThemePaused ? renderAppearanceUiColorSection(effectiveCtx) : null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (effectiveSubTab === "glass") {
