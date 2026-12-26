@@ -28,7 +28,6 @@
       onGlassBetaStatusDock,
       onThemeMode,
       onGlassScheme,
-      onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,
@@ -43,11 +42,6 @@
       ? (sel.glassInnerCornersBeta === true ? "inner" : "outer")
       : themeMode;
     const glassUnavailable = typeof glassComponentAvailable === "function" && !glassComponentAvailable();
-    // 设置窗口逐面策略为「保留原生」时，新开关的两条 CSS 规则都不会匹配
-    //（对话框没有 data-we-surface-runtime）⇒ 不画这一行，避免留下点了没反应的死开关。
-    const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
-    const canClearCards = typeof onGlassSettingsCardsClear === "function";
-    const canClearWindow = typeof onGlassSettingsWindowClear === "function" && !settingsWindowNative;
     const chatVeilLocked = themeMode === "glass";
     // 玻璃明暗档从「液态玻璃与圆角 → 高级与兼容」提到主题模式卡内。三个取值（跟随外观 /
     // 深色 / 浅色）用开关表达不了 —— 旧预设缺键落 'auto' 时，开关的「关」会被读成 dark。
@@ -58,16 +52,6 @@
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
     return React.createElement(React.Fragment, null,
-    showMode && !isSidebar && !glassUnavailable && themeMode === "glass"
-      && (canClearCards || canClearWindow)
-      && React.createElement("div", { className: "we-picker__section", key: "clear-settings-cards" },
-        canClearCards && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
-          hint: weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。"),
-        }),
-        canClearWindow && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
-          hint: weT("对整个设置窗生效（切到其它设置页仍保持）：去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。"),
-        }),
-      ),
     // ── 卡 1：主题模式（四态：浅色 / 深色 / 外圆 / 内圆；自由切换不再锁定）──
     showMode && React.createElement("div", {
       className: "we-picker__section we-theme-mode-card",

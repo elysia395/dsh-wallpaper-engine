@@ -49,20 +49,29 @@ function SliderRow(label, min, max, step, value, onInput, suffix, key, opts) {
   };
   // 键入提交住在 NumberValueInput 里（编辑期不受控 + 回车 / 失焦提交），这里只剩滑杆。
   const disabled = opts.disabled === true;
+  const title = (disabled && opts.disabledReason) || opts.tooltip || undefined;
+  const labelNode = React.createElement("span", {
+    className: "we-picker__hint we-picker__label",
+    title,
+    // 可选手势：双击标签回默认（位置行回中心、缩放行回 100%）。只有传了它的行会挂，
+    // 且挂上时禁掉文字选择 —— 双击否则会先把标签选中，"回默认"看着像没反应。
+    onDoubleClick: disabled ? undefined : (opts.onLabelDoubleClick || undefined),
+    style: opts.onLabelDoubleClick ? { userSelect: "none" } : undefined,
+  }, label);
+  // 可选副标题走独立一行；只有传了 hint 的滑杆才用网格布局，其余 SliderRow 保持原样。
+  const labelColumn = opts.hint
+    ? React.createElement("span", { className: "we-picker__slider-labelcol" },
+      labelNode,
+      React.createElement("span", { className: "we-picker__slider-subtitle", title }, opts.hint),
+    )
+    : labelNode;
   return React.createElement("div", {
-    className: "we-picker__row we-picker__slider-row" + (disabled ? " is-locked" : ""),
+    className: "we-picker__row we-picker__slider-row" + (disabled ? " is-locked" : "") + (opts.hint ? " has-hint" : ""),
     key: key,
     "aria-disabled": disabled ? "true" : undefined,
     title: disabled && opts.disabledReason ? opts.disabledReason : undefined,
   },
-    React.createElement("span", {
-      className: "we-picker__hint we-picker__label",
-      title: (disabled && opts.disabledReason) || opts.tooltip || undefined,
-      // 可选手势：双击标签回默认（位置行回中心、缩放行回 100%）。只有传了它的行会挂，
-      // 且挂上时禁掉文字选择 —— 双击否则会先把标签选中，"回默认"看着像没反应。
-      onDoubleClick: disabled ? undefined : (opts.onLabelDoubleClick || undefined),
-      style: opts.onLabelDoubleClick ? { userSelect: "none" } : undefined,
-    }, label),
+    labelColumn,
     React.createElement("input", {
       className: "we-picker__slider", type: "range",
       min: String(min), max: String(max), step: String(step),

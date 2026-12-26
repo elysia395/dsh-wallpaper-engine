@@ -4927,7 +4927,9 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
         // 迁移的另一半：字体与玻璃高级行**必须已移出**名单（否则它们在侧栏是替身 ⇒ 死旋钮）。
         && !bag.QP_CTX_SETTINGS_ONLY.includes('onFontAdvanced')
         && !bag.QP_CTX_SETTINGS_ONLY.includes('fontSet')
-        && !bag.QP_CTX_SETTINGS_ONLY.includes('onGlassChildParam'),
+        && !bag.QP_CTX_SETTINGS_ONLY.includes('onGlassChildParam')
+        && !bag.QP_CTX_SETTINGS_ONLY.includes('onGlassSettingsCardsClear')
+        && !bag.QP_CTX_SETTINGS_ONLY.includes('onGlassSettingsWindowClear'),
       called.slice(0, 48));
     // 预设块那道门也有牙：`glassPresets` 是高级配置的 ctx 字段（ADR-0008 D4），侧栏档指向替身 ⇒
     // 谁把 packages/glass/src/glass-panel.js 里那道 `!sidebarSurface` 门拆掉，渲染器**解构它的第一下就炸**
@@ -5090,7 +5092,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'emit', 'setTransient', 'setSetting', 'onTogglePlay', 'onClear', 'onGroupChange', 'onNextWallpaper',
     'onToggleRotation', 'onToggleAudio', 'onVideoVolume', 'loadInventory', 'openSettingsSection',
     'renderAppearanceTab', 'renderEffectsTab', 'renderAudioTab',
-    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onSettingsMaskBlur', 'onSkinThemeCoexist', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
+    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onSettingsMaskBlur', 'onGlassSettingsCardsClear', 'onGlassSettingsWindowClear', 'onSkinThemeCoexist', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
     'onScrim', 'onWallpaperBlur', 'onWallpaperOpacity', 'onChatVeil', 'onChatBottomClip',
     'onBackgroundBrightness', 'onBackgroundContrast', 'onBackgroundSaturate',
     // 壁纸层取景（位置 / 缩放）：侧栏「播放」档同样画这三行 ⇒ 它们也是 quick-panel.js 的

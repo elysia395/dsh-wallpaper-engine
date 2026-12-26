@@ -452,6 +452,21 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
   .we-picker__slider-row .we-picker__label {
     flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  /* 带副标题的滑杆（如「弹窗遮罩浓度」）：标签与说明独占上方一行，滑杆与数值在下方；
+     只给 has-hint 用网格，其它滑杆仍走原来的单行 flex。 */
+  .we-picker__slider-row.has-hint {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px; row-gap: 5px; align-items: center;
+  }
+  .we-picker__slider-row.has-hint > .we-picker__slider-labelcol {
+    grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  }
+  .we-picker__slider-row.has-hint > .we-picker__slider { grid-column: 1; min-width: 0; width: 100%; }
+  .we-picker__slider-row.has-hint > .we-picker__value { grid-column: 2; }
+  .we-picker__slider-subtitle {
+    font-size: var(--we-fs-caption, 11px); line-height: var(--we-lh-normal, 1.45);
+    color: var(--we-ink-3, rgba(128, 128, 128, 0.72)); overflow-wrap: anywhere;
+  }
   .we-picker__value {
     min-width: 50px; text-align: right; flex: 0 0 auto;
     padding: 3px 8px; border-radius: 999px;

@@ -17,21 +17,77 @@ export function runGlassWindowClearChecks() {
 
   const pickerCompSrc = readFileSync(new URL("../../src/client/picker-component.js", import.meta.url), "utf8");
   check(pickerCompSrc.includes("onGlassSettingsWindowClear")
+    && pickerCompSrc.includes("onGlassSettingsCardsClear")
     && !pickerCompSrc.includes("data-we-settings-window-clear"),
-    "#508：WallpaperPicker 传递 onGlassSettingsWindowClear；透明设置窗不再绑在 .we-picker 属性上（否则切页失效）");
-
-  const appSrc = readFileSync(new URL("../../src/panel-tabs/appearance.js", import.meta.url), "utf8");
-  check(/showMode\s*&&\s*!isSidebar\s*&&\s*!glassUnavailable\s*&&\s*themeMode\s*===\s*"glass"[\s\S]*weT\("透明设置窗底色"\)/.test(appSrc),
-    "#508：「透明设置窗底色」必须只在玻璃模式设置页挂载");
+    "#508：WallpaperPicker 传递两个透明回调；透明设置窗不再绑在 .we-picker 属性上（否则切页失效）");
 
   const qpSrc = readFileSync(new URL("../../src/ui/quick-panel.js", import.meta.url), "utf8");
-  check(qpSrc.includes('"onGlassSettingsWindowClear"'), "#508：侧栏档 ctx 占位表必须包含 onGlassSettingsWindowClear");
+  check(!qpSrc.includes('"onGlassSettingsCardsClear"') && !qpSrc.includes('"onGlassSettingsWindowClear"')
+    && qpSrc.includes("onSettingsMaskBlur, onGlassSettingsCardsClear, onGlassSettingsWindowClear"),
+    "#508：两个透明回调必须从侧栏占位器移入真实 sidebarRenderCtx（设置窗单区卡片也绘制它们）");
+
+  const appSrc = readFileSync(new URL("../../src/panel-tabs/appearance.js", import.meta.url), "utf8");
+  check(!appSrc.includes('weT("透明设置卡片")') && !appSrc.includes('weT("透明设置窗底色")'),
+    "#508：两个透明开关不得继续留在主题配色页顶部");
+
+  const gpSrc = readFileSync(new URL("../../packages/glass/src/glass-panel.js", import.meta.url), "utf8");
+  const compactAt = gpSrc.indexOf("const renderCompactAdvRows =");
+  const compactEnd = gpSrc.indexOf("  // ── 侧边栏分区独立调节", compactAt);
+  const legacyAt = gpSrc.indexOf("// ── 底部默认收起的高级与兼容抽屉");
+  const compactAdvSrc = compactAt >= 0 && compactEnd > compactAt ? gpSrc.slice(compactAt, compactEnd) : "";
+  const legacyAdvSrc = legacyAt >= 0 ? gpSrc.slice(legacyAt) : "";
+  const countOf = (src, literal) => src.split(literal).length - 1;
+  const sharedAt = gpSrc.indexOf("const settingsWindowSharedControls =");
+  const loopAt = gpSrc.indexOf("for (const s of GLASS_SURFACES)", sharedAt);
+  const sharedSrc = sharedAt >= 0 && loopAt > sharedAt ? gpSrc.slice(sharedAt, loopAt) : "";
+  check(sharedAt >= 0 && loopAt > sharedAt
+    && countOf(sharedSrc, 'weT("透明设置卡片")') === 1
+    && countOf(sharedSrc, 'weT("透明设置窗底色")') === 1
+    && countOf(sharedSrc, 'weT("设置窗遮罩模糊")') === 1,
+    "#508：三项共享控件必须且只能进入设置窗 zone 的 sharedControls 工厂");
+  check(sharedSrc.indexOf('weT("透明设置卡片")') < sharedSrc.indexOf('weT("透明设置窗底色")')
+    && sharedSrc.indexOf('weT("透明设置窗底色")') < sharedSrc.indexOf('weT("设置窗遮罩模糊")'),
+    "#508：设置窗共享控件按「透明设置卡片 → 透明设置窗底色 → 设置窗遮罩模糊」排列");
+  check(/zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow\(/.test(sharedSrc)
+    && countOf(sharedSrc, 'zMode !== "off"') === 1,
+    "#508：透明设置窗底色只在设置窗被接管（跟随/自定义）时出现；关闭或保留原生时隐藏");
+  check(gpSrc.includes('sharedControls: s.id === "settingsWindow" ? settingsWindowSharedControls(zMode) : []')
+    && gpSrc.includes("...(isCustom && Array.isArray(zone.controls) ? zone.controls : []),")
+    && gpSrc.includes("...(Array.isArray(zone.sharedControls) ? zone.sharedControls : []),"),
+    "#508：只有 settingsWindow 卡片带 sharedControls；跟随态只画共享控件，自定义态叠加自有参数");
+  check(compactAt >= 0 && compactEnd > compactAt && legacyAt > compactAt
+    && !compactAdvSrc.includes('weT("透明设置卡片")') && !compactAdvSrc.includes('weT("透明设置窗底色")')
+    && !compactAdvSrc.includes('weT("设置窗遮罩模糊")'),
+    "#508：真实分段的精简高级区不得再画三项共享控件（不能留下双入口）");
+  check(countOf(legacyAdvSrc, 'weT("透明设置卡片")') === 1
+    && countOf(legacyAdvSrc, 'weT("透明设置窗底色")') === 1
+    && countOf(legacyAdvSrc, 'weT("设置窗遮罩模糊")') === 1
+    && legacyAdvSrc.includes('legacyClearOn && typeof onGlassSettingsCardsClear === "function"')
+    && legacyAdvSrc.includes('legacyClearOn && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function"')
+    && !legacyAdvSrc.includes("canClearCards") && !legacyAdvSrc.includes("clearSwitchesOn"),
+    "#508：只有无分段兼容路径（没有 zone 卡片）保留三项高级区回退，且沿用旧的显示门控");
+  check(countOf(gpSrc, 'SliderRow(weT("弹窗遮罩浓度")') === 2
+    && countOf(gpSrc, "hint: maskStrengthHint") === 2
+    && !gpSrc.includes("设置窗遮罩浓度")
+    && !sharedSrc.includes('SliderRow(weT("弹窗遮罩浓度")'),
+    "#508：「弹窗遮罩浓度」滑杆必须留在高级与兼容的两种渲染路径里，只改名并带副标题，不进入设置窗 zone");
+  check(gpSrc.includes('hint: clearCardsHint') && gpSrc.includes('clearWindowHint')
+    && gpSrc.includes("不改宿主遮罩") && gpSrc.includes("遮罩深浅与模糊由下方两项独立控制"),
+    "#508：两个透明开关的提示必须沿用同一份文案，并明确设置窗底色不控制遮罩");
 
   const glassCss = readFileSync(new URL("../../packages/glass/src/glass-css.js", import.meta.url), "utf8");
-  const maskHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear]';
-  const dlgHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-mask-clear] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])';
-  check(glassCss.includes(maskHeader) && glassCss.includes("--dsw-alias-bg-mask-1: transparent;"),
-    "#508：遮罩清零规则必须由设置窗的 body 镜像标记门控并置 --dsw-alias-bg-mask-1: transparent");
+  const bodyHeader = 'body[data-we-glass-page][data-we-glass-window]:not([data-we-glass-fallback])[data-we-settings-window-bg-clear]';
+  const dlgHeader = bodyHeader + ' [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])';
+  check(!glassCss.includes("data-we-settings-window-mask-clear"),
+    "#508：设置窗底色规则不得再使用历史 mask-clear 镜像名（它已经不控制遮罩）");
+
+  // 解耦的核心：遮罩只由 --we-mask-strength 控制，透明设置窗底色的规则绝不能碰 --dsw-alias-bg-mask-1。
+  const maskDecls = [...glassCss.matchAll(/--dsw-alias-bg-mask-1\s*:\s*([^;]+);/g)].map((m) => m[1].trim());
+  check(maskDecls.length === 2 && maskDecls.every((v) => v.includes("--we-mask-strength")),
+    "#508：--dsw-alias-bg-mask-1 只允许由遮罩浓度驱动，透明设置窗底色不得写 transparent 覆盖遮罩");
+  check(!glassCss.includes(bodyHeader + " {"),
+    "#508：透明设置窗底色不得再有 body 级遮罩规则");
+
   check(glassCss.includes(dlgHeader + " {")
     && glassCss.includes("--dsw-alias-bg-layer-1: transparent;")
     && glassCss.includes("--dsw-alias-bg-layer-2: transparent;")
@@ -40,7 +96,7 @@ export function runGlassWindowClearChecks() {
     && glassCss.includes(dlgHeader + "::before {")
     && glassCss.includes("background-color: transparent;")
     && glassCss.includes("background-image: none;"),
-    "#508：设置窗清除规则必须清零底色层、optics 遮纱与 ::before 渐变，同时保留雾化与折射");
+    "#508：设置窗清除规则必须清零自身的底色层、optics 遮纱与 ::before 渐变");
   check(!glassCss.includes(".we-picker[data-we-settings-window-clear]"),
     "#508：设置窗透明规则不得依赖 .we-picker（切到其它设置页 .we-picker 会卸载）");
 
@@ -77,13 +133,15 @@ export function runGlassWindowClearChecks() {
     "#508：新规则特异性必须严格大于基础浅/深两条（否则底色清不掉，且无任何报错）");
 
   const weakenedHeader = dlgHeader
-    .replace("[data-we-settings-window-mask-clear]", "")
+    .replace("[data-we-settings-window-bg-clear]", "")
     .replace(":not([data-we-glass-fallback])", "");
   check(!(specCmp(specificityOf(weakenedHeader), darkSpec) > 0),
     "#508 负对照：把选择器削弱后（去掉开关的 body 标记与回退排除）特异性判据必须判红");
 
-  check(/settingsWindowNative[\s\S]{0,160}glassSurfacePolicy/.test(appSrc)
-    && /canClearWindow\s*&&\s*switchRow\(weT\("透明设置窗底色"\)/.test(appSrc),
-    "#508：设置窗口策略为「保留原生」时不得画该开关（避免死开关）");
-  console.log("#508 液态玻璃设置窗透明底色与遮罩契约: ok");
+  const hotSrc = readFileSync(new URL("../../packages/glass/src/glass-hot-dom.js", import.meta.url), "utf8");
+  check(hotSrc.includes('"data-we-settings-window-bg-clear"')
+    && !hotSrc.includes("data-we-settings-window-mask-clear")
+    && !hotSrc.includes("weHotSettingsMaskOn"),
+    "#508：玻璃热路径镜像必须使用底色语义的 bg-clear 名称");
+  console.log("#508 液态玻璃设置窗透明底色（只清自身底色）契约: ok");
 }

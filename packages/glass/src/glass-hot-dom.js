@@ -23,15 +23,15 @@
  *   · 移除元素 ⇒ 目标元素 6 层祖先定点重判（**不扫任何子树**：被删节点连同标记一起
  *     消失，只有祖先上的标记可能过期）。旧实现把祖先爬到最高一层再整棵重扫 ——
  *     一次吸顶条卸载就会重扫整个会话容器；
- *   · 设置窗开合（`[data-slot="settings.section"]` 的增删）⇒ 重算 body 上的遮罩清零标记；
+ *   · 设置窗开合（`[data-slot="settings.section"]` 的增删）⇒ 重算 body 上的底色清除标记；
  *     该标记由 `syncGlassHotDom()` 每轮按 `selection.glassSettingsWindowClear` 与设置窗
  *     DOM 现算，不再依赖 `.we-picker` 是否挂载：切到 DSH 其它设置页时效果保持。
  *
  * ## 覆盖范围（只收消息热路径 + body 级判据）
  *   · `[data-chat-flow]` / `[data-slot="conversation.view"]` 内的代码块吸顶条、
  *     表格包装、Bash 工具卡、VCP 代码块、会话预览行；
- *   · 「透明设置窗底色」的遮罩清零 —— 不要用 `body:has(设置窗里的 picker)` 判据 ——
- *     subject 同样是 body，这里镜像成 `body[data-we-settings-window-mask-clear]`。
+ *   · 「透明设置窗底色」的设置窗本体底色清除 —— 不要用 `body:has(设置窗里的 picker)` 判据 ——
+ *     subject 同样是 body，这里镜像成 `body[data-we-settings-window-bg-clear]`。
  *
  * ## 刻意不处理的 :has()
  * 设置窗口（`[role="dialog"]:has([data-slot="settings.section"])`）、改动预览
@@ -57,10 +57,10 @@ const WE_HOT_TABLE_WRAP = "data-we-table-wrap";
 const WE_HOT_TOOL_BASH = "data-we-tool-bash";
 const WE_HOT_VCP_CODE = "data-we-vcp-code";
 const WE_HOT_PREVIEW_PROMPT = "data-we-preview-prompt";
-// 遮罩清零不要用 `body:has(设置窗里的 .we-picker[...])` —— subject 是 body，同样落进
+// 设置窗底色清除不要用 `body:has(设置窗里的 .we-picker[...])` —— subject 是 body，同样落进
 // 整页失效面，而且切到其它设置页时 picker 一卸载就会失效。这里按「开关 + 设置窗仍在」
 // 镜像到 body，透明底色即可覆盖整个 DSH 设置窗。
-const WE_HOT_SETTINGS_MASK_CLEAR = "data-we-settings-window-mask-clear";
+const WE_HOT_SETTINGS_BG_CLEAR = "data-we-settings-window-bg-clear";
 const WE_HOT_SETTINGS_SECTION_SEL = "[data-slot='settings.section']";
 
 const WE_HOT_MARKER_ATTRS = [
@@ -70,7 +70,7 @@ const WE_HOT_MARKER_ATTRS = [
   WE_HOT_TOOL_BASH,
   WE_HOT_VCP_CODE,
   WE_HOT_PREVIEW_PROMPT,
-  WE_HOT_SETTINGS_MASK_CLEAR,
+  WE_HOT_SETTINGS_BG_CLEAR,
 ];
 
 // 只有这些锚点出现/消失时才需要重扫**新增**子树；普通文本节点与无关元素直接跳过。
@@ -206,7 +206,7 @@ function weHotWantPreviewPrompt(el) {
 }
 
 /** 透明设置窗底色是否生效：开关打开，且 DSH 设置窗（任意分区）当前存在。 */
-function weHotSettingsMaskOn() {
+function weHotSettingsWindowBgClearOn() {
   if (typeof selection === "undefined" || !selection || selection.glassSettingsWindowClear !== true) return false;
   const section = weHotQuery(typeof document !== "undefined" ? document : null, WE_HOT_SETTINGS_SECTION_SEL);
   return !!section && !!weHotClosest(section, "[role='dialog']");
@@ -225,7 +225,7 @@ function weHotRecheck(el) {
   weHotAttr(el, WE_HOT_VCP_CODE, weHotWantVcpCode(el));
   weHotAttr(el, WE_HOT_PREVIEW_PROMPT, weHotWantPreviewPrompt(el));
   if (typeof document !== "undefined" && el === document.body) {
-    weHotAttr(el, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
+    weHotAttr(el, WE_HOT_SETTINGS_BG_CLEAR, weHotSettingsWindowBgClearOn());
   }
 }
 
@@ -283,7 +283,7 @@ function weHotMark(root) {
   }
 
   if (weHotElements(root, WE_HOT_SETTINGS_SECTION_SEL).length) {
-    weHotAttr(typeof document !== "undefined" ? document.body : null, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
+    weHotAttr(typeof document !== "undefined" ? document.body : null, WE_HOT_SETTINGS_BG_CLEAR, weHotSettingsWindowBgClearOn());
   }
 }
 
@@ -326,7 +326,7 @@ function syncGlassHotDom() {
   weHotArmed = true;
   // 开关值 / 设置窗 DOM 任一变化都重算；不再由 picker 的属性翻转驱动。
   if (typeof document !== "undefined" && document.body) {
-    weHotAttr(document.body, WE_HOT_SETTINGS_MASK_CLEAR, weHotSettingsMaskOn());
+    weHotAttr(document.body, WE_HOT_SETTINGS_BG_CLEAR, weHotSettingsWindowBgClearOn());
   }
   if (weHotObserver || typeof MutationObserver !== "function") return;
   try {

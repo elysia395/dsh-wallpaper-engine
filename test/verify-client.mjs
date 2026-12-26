@@ -974,12 +974,12 @@ setTimeout(async () => {
     // 里 `sidebar.right.pane.tab` 与 pickerRenders **同一次 register 推入** ⇒ 按 key 定位。
     // 页签与两块折叠块的展开态都住 localStorage（qp-tab / qp-font-open / qp-glass-detail，
     // 同"仅 UI 状态不进 config.json"口径）⇒ 渲染前播种，渲染即为「外观页 · 两块展开」。
-    const renderSidePane = () => {
+    const renderSidePane = (expandZones = true) => {
       localStorage.setItem('dsh-wallpaper-engine:qp-tab', 'appearance');
       localStorage.setItem('dsh-wallpaper-engine:qp-font-open', '1');
       localStorage.setItem('dsh-wallpaper-engine:qp-glass-detail', '1');
       localStorage.setItem('dsh-wallpaper-engine:qp-glass-zones-open', '1');
-      localStorage.setItem('dsh-wallpaper-engine:qp-glass-zones-expand', '1');
+      localStorage.setItem('dsh-wallpaper-engine:qp-glass-zones-expand', expandZones ? '1' : '0');
       // 「全局 UI 配色」节：第三个折叠块，默认收起 ⇒ 侧栏台也播种展开，
       // 否则它的色板不进树、那几条断言会空转（"判据空转"比红更糟）。
       localStorage.setItem('dsh-wallpaper-engine:qp-ui-color-open', '1');
@@ -1030,7 +1030,9 @@ setTimeout(async () => {
         if (Array.isArray(node)) { node.forEach(walk); return; }
         const cls = typeof node.props?.className === 'string' ? node.props.className : '';
         const children = Array.isArray(node.children) ? node.children : [];
-        const lbl = children.find((c) => c && typeof c === 'object' && Array.isArray(c.children) && c.children.includes(label));
+        const lbl = children.find((c) => c && typeof c === 'object' && Array.isArray(c.children)
+          && (c.children.includes(label)
+            || c.children.some((g) => g && typeof g === 'object' && Array.isArray(g.children) && g.children.includes(label))));
         if (cls.includes('we-picker__slider-row') && lbl) hit = node;
         if (Array.isArray(node.children)) node.children.forEach(walk);
       })(root);
@@ -2163,30 +2165,114 @@ setTimeout(async () => {
       '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
     assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '外圆态工作台区域玻璃保持现状');
     {
-      // #629：「玻璃圆角 → 区域玻璃 → 其他区域玻璃 → 高级与兼容」新增设置窗遮罩模糊开关。
-      const maskOff = findCtlSwitch(tree, '设置窗遮罩模糊');
-      assert.ok(maskOff && maskOff.props['aria-checked'] === false,
-        '高级与兼容里应有「设置窗遮罩模糊」开关，且默认关');
-      assert.ok(findSliderRow(tree, '设置窗遮罩浓度') !== null,
-        '旧「遮罩浓度」必须改名为「设置窗遮罩浓度」');
-      const blurLabelAt = treeText.indexOf('"设置窗遮罩模糊"');
-      const strengthLabelAt = treeText.indexOf('"设置窗遮罩浓度"');
-      assert.ok(blurLabelAt >= 0 && strengthLabelAt > blurLabelAt,
-        '高级与兼容中「设置窗遮罩模糊」必须排在「设置窗遮罩浓度」前面');
-      switchTo(maskOff, true);
-      flushPersistWrites();
-      const maskOnTree = renderPicker();
-      const maskOn = findCtlSwitch(maskOnTree, '设置窗遮罩模糊');
-      assert.equal(maskOn && maskOn.props['aria-checked'], true, '打开后受控开关读回 true');
+      const findZoneCard = (root, title) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+          if (cls.includes('we-pmx-zone-card') && JSON.stringify(node).includes('we-pmx-zone-name')
+              && JSON.stringify(node).includes(title)) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(root);
+        return hit;
+      };
+      const clickZoneMode = (card, label) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && JSON.stringify(node).includes('"' + label + '"')) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(card);
+        assert.ok(hit, '设置窗区域卡片里找得到「' + label + '」按钮');
+        hit.props.onClick();
+      };
+      const sharedLabels = ['透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊'];
+      let card = findZoneCard(tree, '设置窗');
+      assert.ok(card, '区域玻璃 → 其他区域玻璃 → 设置窗卡片必须存在');
+      for (const label of sharedLabels) {
+        assert.ok(findCtlSwitch(card, label), '跟随态设置窗卡片必须显示「' + label + '」');
+      }
+      assert.ok(JSON.stringify(card).includes('不改宿主遮罩')
+        && JSON.stringify(card).includes('遮罩深浅与模糊由下方两项独立控制'),
+        '设置窗卡片里的透明底色提示必须说明不改遮罩');
+      assert.equal(findSliderRow(card, '设置窗 · 透明度'), null, '跟随态不显示只属于自定义的设置窗透明度');
+      assert.equal(findSliderRow(card, '设置窗 · 雾化'), null, '跟随态不显示只属于自定义的设置窗雾化');
+      assert.equal(findSliderRow(card, '弹窗遮罩浓度'), null, '弹窗遮罩浓度仍留在高级与兼容，不进入设置窗卡片');
+      const strengthRow = findSliderRow(tree, '弹窗遮罩浓度');
+      assert.ok(strengthRow, '旧「设置窗遮罩浓度」必须改名为「弹窗遮罩浓度」，且仍在玻璃页高级区');
+      assert.ok(JSON.stringify(strengthRow).includes('弹出如设置窗等弹窗时的背后黑灰色遮罩'),
+        '弹窗遮罩浓度必须带指定副标题');
+      assert.ok(!treeText.includes('设置窗遮罩浓度'), '旧的「设置窗遮罩浓度」标签不得残留');
+      let clearAdvFold = null;
+      (function walk(node) {
+        if (clearAdvFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')) { clearAdvFold = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(tree);
+      const advFoldText = JSON.stringify(clearAdvFold || {});
+      assert.ok(clearAdvFold && advFoldText.includes('弹窗遮罩浓度'), '弹窗遮罩浓度必须在高级与兼容折叠区内');
+      assert.ok(!advFoldText.includes('透明设置卡片') && !advFoldText.includes('透明设置窗底色')
+        && !advFoldText.includes('设置窗遮罩模糊'), '三项共享控件不得继续留在高级与兼容');
+
+      // 设置窗遮罩模糊：跟随态可见、可写、可回读。
+      const maskOff = findCtlSwitch(card, '设置窗遮罩模糊');
+      assert.equal(maskOff && maskOff.props['aria-checked'], false, '设置窗遮罩模糊默认关');
+      switchTo(maskOff, true); flushPersistWrites();
       assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, true,
-        '打开后 settingsMaskBlur 落盘为 true');
-      switchTo(maskOn, false);
-      flushPersistWrites();
+        '打开设置窗遮罩模糊后 settingsMaskBlur 落盘为 true');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      assert.equal(findCtlSwitch(card, '设置窗遮罩模糊')?.props['aria-checked'], true,
+        '设置窗遮罩模糊打开后仍留在设置窗卡片并回读为开');
+      switchTo(findCtlSwitch(card, '设置窗遮罩模糊'), false); flushPersistWrites();
       assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, false,
-        '关闭后 settingsMaskBlur 落盘为 false');
-      tree = renderPicker(); treeText = JSON.stringify(tree);
-      assert.equal(findCtlSwitch(tree, '设置窗遮罩模糊')?.props['aria-checked'], false,
-        '关闭后重新渲染回到未选中');
+        '关闭设置窗遮罩模糊后 settingsMaskBlur 落盘为 false');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+
+      // 两个透明开关：跟随态可写、可回读，且不把设置窗切成自定义。
+      switchTo(findCtlSwitch(card, '透明设置卡片'), true); flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, true,
+        '透明设置卡片打开后落盘为 true');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      switchTo(findCtlSwitch(card, '透明设置卡片'), false); flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, false,
+        '透明设置卡片关闭后落盘为 false');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      switchTo(findCtlSwitch(card, '透明设置窗底色'), true); flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, true,
+        '透明设置窗底色打开后落盘为 true');
+      assert.notEqual(exportsObj.selection.glassMode.settingsWindow, 'custom',
+        '操作共享控件不得把设置窗区域切成自定义');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      switchTo(findCtlSwitch(card, '透明设置窗底色'), false); flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, false,
+        '透明设置窗底色关闭后落盘为 false');
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+
+      // 自定义态：三项共享控件继续在，另叠加两项只属于自定义的设置窗参数。
+      clickZoneMode(card, '自定义'); flushPersistWrites();
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      assert.ok(String(card.props?.className || '').includes('is-custom'), '设置窗应切到自定义态');
+      for (const label of sharedLabels) assert.ok(findCtlSwitch(card, label), '自定义态仍显示「' + label + '」');
+      assert.ok(findSliderRow(card, '设置窗 · 透明度') && findSliderRow(card, '设置窗 · 雾化'),
+        '自定义态保留设置窗自己的透明度 / 雾化滑杆');
+      assert.equal(findSliderRow(card, '弹窗遮罩浓度'), null, '自定义态也不把全局遮罩浓度搬进设置窗卡片');
+
+      // 关闭态：设置窗底色已无对象而隐藏；仍独立生效的透明卡片 / 遮罩模糊继续显示。
+      clickZoneMode(card, '关闭'); flushPersistWrites();
+      tree = renderPicker(); card = findZoneCard(tree, '设置窗');
+      assert.equal(findCtlSwitch(card, '透明设置窗底色'), null, '关闭态隐藏「透明设置窗底色」');
+      assert.ok(findCtlSwitch(card, '透明设置卡片') && findCtlSwitch(card, '设置窗遮罩模糊'),
+        '关闭态保留仍独立有效的「透明设置卡片」「设置窗遮罩模糊」');
+      assert.equal(findSliderRow(card, '设置窗 · 透明度'), null, '关闭态不显示设置窗自有参数');
+
+      // 切回跟随：只余共享控件，清掉测试自定义态，避免影响后续共享状态。
+      clickZoneMode(card, '跟随'); flushPersistWrites();
+      tree = renderPicker(); treeText = JSON.stringify(tree); card = findZoneCard(tree, '设置窗');
+      assert.equal(findSliderRow(card, '设置窗 · 透明度'), null, '切回跟随后设置窗自有参数收起');
+      assert.ok(findCtlSwitch(card, '透明设置窗底色'), '切回跟随后「透明设置窗底色」恢复可见');
     }
     {
       // ── #632：默认开的皮肤主题共存。只在第三方皮肤标记在台上时暂停主题接管，
@@ -2213,6 +2299,8 @@ setTimeout(async () => {
       const themeTree = renderPicker();
       const themeText = JSON.stringify(themeTree);
       assert.ok(!themeText.includes(coexistLabel), '#632 共存开关不再渲染在主题配色页顶部');
+      assert.ok(!themeText.includes('透明设置卡片') && !themeText.includes('透明设置窗底色'),
+        '两个透明开关迁出后不得继续渲染在主题配色页');
       assert.ok(themeText.includes('主题模式') && themeText.includes('主题预设')
         && themeText.includes('全局 UI 配色'), '#632 无皮肤时主题入口与原版一样完整显示');
       assert.ok(coexistText.includes(coexistLabel)
@@ -2385,6 +2473,36 @@ setTimeout(async () => {
     // 切回「液态玻璃与圆角」子页签，继续侧栏渲染台的区域玻璃三态分档与量程断言
     setAppearanceSubTab('glass');
     tree = renderSidePane();
+    {
+      // 侧边栏单区：默认选中第一张「设置窗」卡，三项共享控件必须跟随可见并真实接线。
+      const singleTree = renderSidePane(false);
+      for (const label of ['透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊']) {
+        assert.ok(findCtlSwitch(singleTree, label), '侧边栏单区设置窗卡必须显示「' + label + '」');
+      }
+      assert.equal(findSliderRow(singleTree, '设置窗 · 透明度'), null,
+        '侧边栏单区仍不显示只属于自定义的设置窗透明度');
+      assert.equal(findSliderRow(singleTree, '弹窗遮罩浓度'), null,
+        '弹窗遮罩浓度位置不动，仍在高级里；侧边栏不显示它');
+      const sideCards = findCtlSwitch(singleTree, '透明设置卡片');
+      switchTo(sideCards, true);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, true,
+        '侧边栏单区的透明设置卡片必须是真实回调，点击后落盘为 true');
+      let sideOnTree = renderSidePane(false);
+      switchTo(findCtlSwitch(sideOnTree, '透明设置窗底色'), true);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, true,
+        '侧边栏单区的透明设置窗底色也走真实回调，点击后落盘为 true');
+      sideOnTree = renderSidePane(false);
+      switchTo(findCtlSwitch(sideOnTree, '透明设置窗底色'), false);
+      switchTo(findCtlSwitch(sideOnTree, '透明设置卡片'), false);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, false,
+        '侧边栏单区的透明设置卡片关闭后落盘为 false');
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, false,
+        '侧边栏单区的透明设置窗底色关闭后落盘为 false');
+      tree = renderSidePane();
+    }
     // 右侧栏切到「关闭」⇒ 摘掉 data-we-sidebar-glass；切回「自定义」⇒ 挂回 data-we-sidebar-glass、摘掉 data-we-sidebar-follow 且滑块量程 = 60px / 100%
     clickZoneMode(tree, '右侧栏', '关闭');
     assert.equal(bodyEl.attributes['data-we-sidebar-glass'], undefined, '右侧栏选关闭 ⇒ 摘掉 data-we-sidebar-glass');

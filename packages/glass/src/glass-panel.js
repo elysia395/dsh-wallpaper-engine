@@ -70,7 +70,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 
 function renderAppearanceGlassSection(ctx) {
   const {
-    onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
+    onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassSettingsCardsClear, onGlassSettingsWindowClear, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
     onBorder, onMarketStickyClip, onMarketStickyFade,
     onToggleChildIndependent, childIndependentOn, onGlassZoneMode, onGlassZonesFollowAll, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
@@ -301,6 +301,18 @@ function renderAppearanceGlassSection(ctx) {
       tooltip: weT("默认开。只在第三方皮肤中心于台上（html[data-dsh-skin]）时暂停本插件接管主题，不改壁纸层与玻璃让路；关闭后皮肤在台上也照常接管主题。"),
     });
 
+  // 设置窗区域卡片的共享控件：它们不读写 glassMode.settingsWindow，不属于某一档模式，
+  // 因此由 zone 的 sharedControls 承载（跟随与自定义都显示；关闭态见下）。
+  // 「透明设置窗底色」在关闭 / 保留原生时没有作用对象，只在设置窗被接管时显示。
+  // 「透明设置卡片」「设置窗遮罩模糊」在关闭态仍独立有效，按推荐口径保留在卡片里。
+  const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
+  // 无分段（appearanceSubTab 缺席）的兼容路径没有「其他区域玻璃 → 设置窗」zone 卡片，
+  // 三项共享控件只在这里留一份高级区回退；真实分段设置页与侧边栏不画这份。
+  const legacyClearOn = !sidebarSurface && ctx.themeMode === "glass" && ctx.skinThemePaused !== true;
+  const clearCardsHint = weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。");
+  const clearWindowHint = weT("只去掉设置窗自身的玻璃底色（切到其它设置页仍保持），不改宿主遮罩；遮罩深浅与模糊由下方两项独立控制。雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。");
+  const maskStrengthHint = weT("弹出如设置窗等弹窗时的背后黑灰色遮罩");
+
   // 分段与 Beta 模式共用的精简扁平化「高级与兼容」行
   const renderCompactAdvRows = (prefix) => React.createElement("div", { className: "we-pmx-flat-list", key: prefix + "-adv-list" },
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-skin-theme-coexist" },
@@ -326,15 +338,9 @@ function renderAppearanceGlassSection(ctx) {
         hint: weT("为第三方插件弹窗补不透明底"),
       }),
     ),
-    !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-settings-mask-blur" },
-      switchRow(weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
-        key: prefix + "-settings-mask-blur",
-        hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
-        tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
-      }),
-    ),
     !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-mask" },
-      SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength", {
+      SliderRow(weT("弹窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", prefix + "-glass-mask-strength", {
+        hint: maskStrengthHint,
         tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
       }),
     ),
@@ -564,6 +570,10 @@ function renderAppearanceGlassSection(ctx) {
     const activeOpt = zone.mode || (zone.customized ? "custom" : "follow");
     const isCustom = activeOpt === "custom";
     const isActiveHighlight = activeOpt !== "follow" && activeOpt !== "off";
+    const bodyControls = [
+      ...(isCustom && Array.isArray(zone.controls) ? zone.controls : []),
+      ...(Array.isArray(zone.sharedControls) ? zone.sharedControls : []),
+    ];
     return React.createElement("div", {
       key: "pmx-zone-" + zone.id,
       className: "we-pmx-zone-card" + (isCustom ? " is-custom" : "") + (activeOpt === "off" ? " is-off" : ""),
@@ -597,8 +607,8 @@ function renderAppearanceGlassSection(ctx) {
           }, opt.label)),
         ),
       ),
-      isCustom && zone.controls && zone.controls.length > 0 && React.createElement("div", { className: "we-pmx-zone-body" },
-        ...zone.controls,
+      bodyControls.length > 0 && React.createElement("div", { className: "we-pmx-zone-body" },
+        ...bodyControls,
       ),
     );
   };
@@ -666,6 +676,24 @@ function renderAppearanceGlassSection(ctx) {
     const gAlpha = Number(sel.glassAlpha) || 0;
     const gBlur = Number(sel.blur) || 0;
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
+    const settingsWindowSharedControls = (zMode) => [
+      typeof onGlassSettingsCardsClear === "function" && switchRow(
+        weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+          key: "zone-settings-cards-clear",
+          hint: clearCardsHint,
+        }),
+      zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow(
+        weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+          key: "zone-settings-window-clear",
+          hint: clearWindowHint,
+        }),
+      typeof onSettingsMaskBlur === "function" && switchRow(
+        weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
+          key: "zone-settings-mask-blur",
+          hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
+          tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「弹窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
+        }),
+    ].filter(Boolean);
     const policyOf = (id) => (sel.glassSurfacePolicy && sel.glassSurfacePolicy[id]) || "auto";
     const makeZoneControls = (c, cn, ui) => {
       ui = ui || {};
@@ -892,6 +920,7 @@ function renderAppearanceGlassSection(ctx) {
           if (typeof onGlassZoneMode === "function") onGlassZoneMode(s.id, m);
         },
         controls: makeZoneControls(c, cn, { keys, labels: ui.labels, colorAuto: ui.colorAuto }),
+        sharedControls: s.id === "settingsWindow" ? settingsWindowSharedControls(zMode) : [],
       });
     }
   }
@@ -1318,12 +1347,23 @@ function renderAppearanceGlassSection(ctx) {
                     hint: weT("给第三方插件的弹窗补实底"),
                     tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
                   }),
+                  legacyClearOn && typeof onGlassSettingsCardsClear === "function"
+                    && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+                      key: "legacy-settings-cards-clear",
+                      hint: clearCardsHint,
+                    }),
+                  legacyClearOn && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function"
+                    && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+                      key: "legacy-settings-window-clear",
+                      hint: clearWindowHint,
+                    }),
                   !sidebarSurface && switchRow(weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
-                    key: "settings-mask-blur",
+                    key: "legacy-settings-mask-blur",
                     hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
-                    tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
+                    tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「弹窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
                   }),
-                  !sidebarSurface && SliderRow(weT("设置窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
+                  !sidebarSurface && SliderRow(weT("弹窗遮罩浓度"), 0, 100, 5, sel.settingsMaskStrength, onGlassMaskStrength, "%", "glass-mask-strength", {
+                    hint: maskStrengthHint,
                     tooltip: weT("宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。"),
                   }),
                   !sidebarSurface && switchRow(weT("透镜折射与追光（实验）"), opticsEnabled, onGlassOptics, {
