@@ -271,8 +271,6 @@
     //    "写当前配色那一侧"的一个色板（`onGlassColor` 走真值，不在这里）。列这个处理器
     //    进来是给那道门上牙：哪天它在侧栏档被取用 = 渲染时当场抛错，而不是静默冒出深色行。
     "onGlassDarkSeparate",
-    "onGlassSettingsCardsClear",
-    "onGlassSettingsWindowClear",
     // ── 预设方案（ADR-0008 D4：跨面批量覆盖 + 无撤销，只在设置页画）──
     //    门在 packages/glass/src/glass-panel.js（`!sidebarSurface`）。列它进来是给"预设块只在设置页"这件事上牙：
     //    补上这个字段 = 渲染时**当场抛错**（替身取用即炸），而不是静默让预设块冒到侧栏 ——
@@ -624,7 +622,7 @@
       // 模块级重置：本档也画外观那六个节头 ⇒ ↺ 也要能用
       //（同一个模块级处理器，与设置页那份同源）。
       onResetModule,
-      onAccent, onScrim, onChatVeil, onChatBottomClip, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onSkinThemeCoexist, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
+      onAccent, onScrim, onChatVeil, onChatBottomClip, onBlur, onBorder, onChatGlassFidelity, onExtraGlassSelectors, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassSettingsCardsClear, onGlassSettingsWindowClear, onSkinThemeCoexist, onGlassColor, onGlassDarkSeparate, onGlassFidelity, onGlassOptics, onGlassGlareShape, onGlassGlareScale, onGlassGlareBrightness, onGlassSheenStrength, onLeftSidebarGlass, onTitlebarGlass, onComposerNative, onCodeBannerNative, onCodeBannerUnstick, onGlassBootHold, onGlassScheme, onSidebarGlass, onSidebarFullClear, onFloaterSolidBase, onMarketStickyClip, onMarketStickyFade,
       // 侧边栏圆角（外观 → 侧边栏圆角）：侧栏档也画这一节 ⇒ 处理器走真值（不是占位器）
       onSidebarCornerRadius, onSidebarCornerSquare,
       onCaretColor, onSidebarFollowGlobal, onThinkingMode, onTableReadability, onTextShadow,

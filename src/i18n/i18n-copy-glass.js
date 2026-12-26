@@ -38,7 +38,7 @@ const WE_I18N_EN_GLASS = {
   "只去掉设置窗自身的玻璃底色（切到其它设置页仍保持），不改宿主遮罩；遮罩深浅与模糊由下方两项独立控制。雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。": "Removes only the settings window's own glass background (stays active on other settings pages) without changing the host scrim; scrim strength and blur are controlled independently by the two controls below. Blur, refraction, and card background keep following their own settings. Very bright wallpapers may reduce text contrast.",
   "设置窗遮罩模糊": "Blur the Settings scrim",
   "设置窗打开时，背后的遮罩是否跟随全局雾化": "Whether the scrim behind an open Settings window follows the global blur",
-  "打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。": "When on, the host scrim behind an open Settings window follows the global Blur setting. Off (default) removes only that scrim blur; the global blur for other panels is unchanged. Scrim darkness still follows Settings scrim strength, and the settings window keeps its own blur.",
+  "打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「弹窗遮罩浓度」决定，设置窗自己的雾化独立生效。": "When on, the host scrim behind an open Settings window follows the global Blur setting. Off (default) removes only that scrim blur; the global blur for other panels is unchanged. Scrim darkness is still controlled by Dialog scrim strength, and the settings window keeps its own blur.",
   "设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。": "At 0% the glow disappears and pointer coordinates stop updating (almost no extra cost).",
   "总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。": "These choices apply when the main switch is on. Turn off an area to keep its basic glass and disable its refraction and pointer light.",
   "输入框折射": "Composer refraction",

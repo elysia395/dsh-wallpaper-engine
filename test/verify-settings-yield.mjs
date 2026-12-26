@@ -231,24 +231,26 @@ check('14. #629 运行时：偏好门按显式 true 写/摘（true = 允许模�
     '实时摘门与 dispose 清理两处都要有');
 });
 
-check('15. #629 面板两路渲染都有开关；开关在前、改名后的设置窗遮罩浓度在后；处理器贯穿设置页与快捷面板', () => {
-  assert.equal((GLASS_PANEL.match(/switchRow\(weT\("设置窗遮罩模糊"\)/g) || []).length, 2,
-    '分段精简高级行 + 兼容全量高级行都要有');
-  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("设置窗遮罩浓度"\)/g) || []).length, 2,
-    '两路渲染的浓度滑杆都要改名');
-  assert.ok(!GLASS_PANEL.includes('weT("遮罩浓度")'), '旧的「遮罩浓度」标签不得残留');
-  const firstBlurAt = GLASS_PANEL.indexOf('switchRow(weT("设置窗遮罩模糊")');
-  const firstStrengthAt = GLASS_PANEL.indexOf('SliderRow(weT("设置窗遮罩浓度")');
-  const lastBlurAt = GLASS_PANEL.lastIndexOf('switchRow(weT("设置窗遮罩模糊")');
-  const lastStrengthAt = GLASS_PANEL.lastIndexOf('SliderRow(weT("设置窗遮罩浓度")');
-  assert.ok(firstBlurAt >= 0 && firstBlurAt < firstStrengthAt && lastBlurAt < lastStrengthAt,
-    '两路渲染都必须是「设置窗遮罩模糊」在前、「设置窗遮罩浓度」在后');
+check('15. 设置窗遮罩模糊只在设置窗 zone 共享控件；弹窗遮罩浓度留在高级两路并用新名 + 副标题；处理器贯穿设置页与快捷面板', () => {
+  assert.equal((GLASS_PANEL.match(/weT\("设置窗遮罩模糊"\)/g) || []).length, 2,
+    '设置窗遮罩模糊经设置窗 sharedControls + 无分段兼容回退两处渲染，真实分段高级区无副本');
+  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("弹窗遮罩浓度"\)/g) || []).length, 2,
+    '分段精简高级行 + 兼容全量高级行都要用「弹窗遮罩浓度」新名');
+  assert.equal((GLASS_PANEL.match(/hint: maskStrengthHint/g) || []).length, 2,
+    '两路渲染的弹窗遮罩浓度都必须带同一份副标题');
+  assert.ok(!GLASS_PANEL.includes('weT("遮罩浓度")') && !GLASS_PANEL.includes('weT("设置窗遮罩浓度")'),
+    '旧的「遮罩浓度 / 设置窗遮罩浓度」标签不得残留');
+  const sharedAt = GLASS_PANEL.indexOf('const settingsWindowSharedControls =');
+  const zoneLoopAt = GLASS_PANEL.indexOf('for (const s of GLASS_SURFACES)', sharedAt);
+  const sharedSrc = sharedAt >= 0 && zoneLoopAt > sharedAt ? GLASS_PANEL.slice(sharedAt, zoneLoopAt) : '';
+  assert.ok(sharedSrc.includes('weT("设置窗遮罩模糊")'), '设置窗遮罩模糊必须进入设置窗 zone 的共享控件');
+  assert.ok(!sharedSrc.includes('SliderRow(weT("弹窗遮罩浓度")'), '弹窗遮罩浓度不得随其它三项进入设置窗 zone');
   const flatSliderRule = /\.we-pmx-flat-row\s*>\s*\.we-picker__slider-row\s*\{([^}]*)\}/.exec(PRISMUX_CSS);
   assert.ok(flatSliderRule, '分段精简高级行里的 SliderRow 必须由同套宽度规则撑满整行');
   assert.match(flatSliderRule[1], /width:\s*100%\s*;/, '扁平高级行必须把直接挂载的滑杆铺满容器宽度');
   assert.match(flatSliderRule[1], /min-width:\s*0\s*;/, '滑杆容器必须允许窄布局收缩，不能撑破高级行');
-  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("设置窗遮罩浓度"\)[^;]*?tooltip:/g) || []).length, 2,
-    '分段版与完整版的设置窗遮罩浓度滑杆都必须提供同一个浓度 / 模糊范围提示');
+  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("弹窗遮罩浓度"\)[^;]*?tooltip:/g) || []).length, 2,
+    '分段版与完整版的弹窗遮罩浓度滑杆都必须提供同一个范围提示');
   assert.match(COLOR_HANDLERS, /const onSettingsMaskBlur = \(next\) => \{\s*setSetting\("settingsMaskBlur", next === true\);\s*emit\(\);/);
   assert.match(PICKER, /\bonSettingsMaskBlur\b/);
   assert.match(QUICK_PANEL, /\bonSettingsMaskBlur\b/);
