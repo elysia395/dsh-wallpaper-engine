@@ -238,6 +238,9 @@ async function main() {
   for (const d of [ISO_HOME, DATA_DIR, childEnv.DSH_WE_UPLOAD_DIR, childEnv.DSH_WE_CACHE_DIR, childEnv.DSH_WE_STEAM_ROOT, CACHE]) {
     mkdirSync(d, { recursive: true });
   }
+  // Windows 上 Chromium 要先能解析隔离用户的默认数据目录，才会接受下方独立的
+  // --user-data-dir。全新 profile 缺少 AppData/Local 会导致 DevToolsActivePort 一直不生成。
+  if (process.platform === 'win32') mkdirSync(join(ISO_HOME, 'AppData', 'Local'), { recursive: true });
 
   // 隔离先于一切：不成立绝不继续（否则 dsh plugin add 会改到真实 ~/.dsh）。
   const iso = spawnSync(process.execPath, ['-e', 'process.stdout.write(require("node:os").homedir())'],

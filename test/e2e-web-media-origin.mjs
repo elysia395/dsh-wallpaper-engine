@@ -592,13 +592,16 @@ check('产品源码：设置页「当前壁纸」主操作区 1 枚按钮，快�
 // 验掉（另一半「client → 渲染页 → 壁纸」在下面的浏览器部分）。
 console.log('');
 console.log('· 宿主媒体路由（mock 播放器，不碰系统音频）');
-let mstat = null;
-for (let i = 0; i < 80; i++) {
+let mstat;
+// 每次测试都会清空数据目录，第一次查询还要下载并启动中间件。给冷启动留出与
+// verify:bridge:strict 同档的等待时间。明确回落时立即交给下面的失败判据。
+const bridgeDeadline = performance.now() + 90_000;
+do {
   const r = await fetch(`${APP}/wallpaper-engine/media-status`, { cache: 'no-store' });
   mstat = await r.json();
-  if (mstat && mstat.nowPlaying && mstat.nowPlaying.status === 'running') break;
+  if (mstat?.fallback || (mstat?.backend === 'bridge' && mstat.nowPlaying?.status === 'running')) break;
   await new Promise((res) => { setTimeout(res, 250); });
-}
+} while (performance.now() < bridgeDeadline);
 check('媒体后端走中间件（backend=bridge，没有回落）',
   Boolean(mstat) && mstat.ok === true && mstat.backend === 'bridge' && !mstat.fallback,
   mstat ? `backend=${mstat.backend} fallback=${mstat.fallback || '-'} note=${mstat.note || '-'}` : '无响应');
