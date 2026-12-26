@@ -70,7 +70,7 @@ function renderGlassOpticsControls({ sel, onGlassOpticsSurface }) {
 
 function renderAppearanceGlassSection(ctx) {
   const {
-    onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
+    onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassSettingsCardsClear, onGlassSettingsWindowClear, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
     onBorder, onMarketStickyClip, onMarketStickyFade,
     onToggleChildIndependent, childIndependentOn, onGlassZoneMode, onGlassZonesFollowAll, sel, surface, onResetModule,
     onCapsuleBlur, onCapsuleColor,
@@ -301,6 +301,18 @@ function renderAppearanceGlassSection(ctx) {
       tooltip: weT("默认开。只在第三方皮肤中心于台上（html[data-dsh-skin]）时暂停本插件接管主题，不改壁纸层与玻璃让路；关闭后皮肤在台上也照常接管主题。"),
     });
 
+  // 原先住在主题配色页顶部的两个设置窗透明开关，现与遮罩控制同住「区域玻璃 → 高级与兼容」。
+  // 两者保持设置页专属：侧栏档的 ctx 占位器会抛错，不能把未接线的开关画到窄面板里。
+  // 设置窗口逐面策略为「保留原生」时，底色清除的两条 CSS 规则不会匹配（对话框没有
+  // data-we-surface-runtime），因此不画「透明设置窗底色」，避免留下点了没反应的死开关；
+  // 「透明设置卡片」仍只控制 picker 内卡片，不受该策略影响。主题非玻璃 / 皮肤让路时两者都不画。
+  const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
+  const clearSwitchesOn = !sidebarSurface && ctx.themeMode === "glass" && ctx.skinThemePaused !== true;
+  const canClearCards = clearSwitchesOn && typeof onGlassSettingsCardsClear === "function";
+  const canClearWindow = clearSwitchesOn && typeof onGlassSettingsWindowClear === "function" && !settingsWindowNative;
+  const clearCardsHint = weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。");
+  const clearWindowHint = weT("只去掉设置窗自身的玻璃底色（切到其它设置页仍保持），不改宿主遮罩；遮罩深浅与模糊由下方两项独立控制。雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。");
+
   // 分段与 Beta 模式共用的精简扁平化「高级与兼容」行
   const renderCompactAdvRows = (prefix) => React.createElement("div", { className: "we-pmx-flat-list", key: prefix + "-adv-list" },
     React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-skin-theme-coexist" },
@@ -324,6 +336,18 @@ function renderAppearanceGlassSection(ctx) {
       switchRow(weT("第三方弹窗实底"), sel.floaterSolidBase === true, onFloaterSolidBase, {
         key: prefix + "-floater-solid-base",
         hint: weT("为第三方插件弹窗补不透明底"),
+      }),
+    ),
+    canClearCards && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-settings-cards-clear" },
+      switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+        key: prefix + "-settings-cards-clear",
+        hint: clearCardsHint,
+      }),
+    ),
+    canClearWindow && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-settings-window-clear" },
+      switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+        key: prefix + "-settings-window-clear",
+        hint: clearWindowHint,
       }),
     ),
     !sidebarSurface && React.createElement("div", { className: "we-pmx-flat-row", key: prefix + "-settings-mask-blur" },
@@ -1317,6 +1341,14 @@ function renderAppearanceGlassSection(ctx) {
                     key: "floater-solid-base",
                     hint: weT("给第三方插件的弹窗补实底"),
                     tooltip: weT("打开（默认）：第三方插件（任务看板等）的弹窗与确认框补一层不透明底，背后的页面内容与兄弟弹窗不再透上来；宿主自己的设置窗、输入卡与菜单保持原样，宿主的确认 / 审批卡会一并变实底（它们此前同样在漏）。关闭：恢复宿主原生的半透明观感"),
+                  }),
+                  canClearCards && switchRow(weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+                    key: "settings-cards-clear",
+                    hint: clearCardsHint,
+                  }),
+                  canClearWindow && switchRow(weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+                    key: "settings-window-clear",
+                    hint: clearWindowHint,
                   }),
                   !sidebarSurface && switchRow(weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
                     key: "settings-mask-blur",

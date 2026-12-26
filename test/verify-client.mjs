@@ -2189,6 +2189,47 @@ setTimeout(async () => {
         '关闭后重新渲染回到未选中');
     }
     {
+      // 两个透明开关已从主题配色页迁入「玻璃圆角 → 区域玻璃 → 高级与兼容」。
+      const cardsClear = findCtlSwitch(tree, '透明设置卡片');
+      const windowClear = findCtlSwitch(tree, '透明设置窗底色');
+      assert.ok(cardsClear && windowClear,
+        '玻璃页的高级与兼容里应有「透明设置卡片」和「透明设置窗底色」');
+      assert.equal(cardsClear.props['aria-checked'], false, '透明设置卡片默认关');
+      assert.equal(windowClear.props['aria-checked'], false, '透明设置窗底色默认关');
+      let clearAdvFold = null;
+      (function walk(node) {
+        if (clearAdvFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')
+            && JSON.stringify(node).includes('透明设置窗底色')) { clearAdvFold = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(tree);
+      assert.ok(clearAdvFold && JSON.stringify(clearAdvFold).includes('透明设置卡片')
+        && JSON.stringify(clearAdvFold).includes('不改宿主遮罩'),
+        '两个透明开关及其新提示都必须住在玻璃页的高级与兼容折叠区内');
+      switchTo(cardsClear, true);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, true,
+        '透明设置卡片打开后 glassSettingsCardsClear 落盘为 true');
+      tree = renderPicker();
+      switchTo(findCtlSwitch(tree, '透明设置卡片'), false);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsCardsClear, false,
+        '透明设置卡片关闭后 glassSettingsCardsClear 落盘为 false');
+      tree = renderPicker();
+      switchTo(findCtlSwitch(tree, '透明设置窗底色'), true);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, true,
+        '透明设置窗底色打开后 glassSettingsWindowClear 落盘为 true');
+      tree = renderPicker();
+      switchTo(findCtlSwitch(tree, '透明设置窗底色'), false);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).glassSettingsWindowClear, false,
+        '透明设置窗底色关闭后 glassSettingsWindowClear 落盘为 false');
+      tree = renderPicker();
+      treeText = JSON.stringify(tree);
+    }
+    {
       // ── #632：默认开的皮肤主题共存。只在第三方皮肤标记在台上时暂停主题接管，
       //    关闭开关立即恢复；无皮肤（标记缺席）时既有主题写入逐项照旧。 ──
       const coexistLabel = '皮肤在台上时不接管主题';
@@ -2213,6 +2254,8 @@ setTimeout(async () => {
       const themeTree = renderPicker();
       const themeText = JSON.stringify(themeTree);
       assert.ok(!themeText.includes(coexistLabel), '#632 共存开关不再渲染在主题配色页顶部');
+      assert.ok(!themeText.includes('透明设置卡片') && !themeText.includes('透明设置窗底色'),
+        '两个透明开关迁出后不得继续渲染在主题配色页');
       assert.ok(themeText.includes('主题模式') && themeText.includes('主题预设')
         && themeText.includes('全局 UI 配色'), '#632 无皮肤时主题入口与原版一样完整显示');
       assert.ok(coexistText.includes(coexistLabel)
