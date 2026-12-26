@@ -605,7 +605,7 @@ function stateMachineHarness(parts) {
       return { ok: true, response: { arrayBuffer: async () => new ArrayBuffer(1) } };
     },
     emit() {}, persistSelection() {}, reportClientDiag() {}, cancelRotationPrepare() {},
-    disposePreparedMedia() {}, cancelLiveFrameBackfill() {}, cancelLiveMount() {},
+    disposePreparedMedia() {}, cancelLiveFrameBackfill() {}, cancelLiveMount() {}, cancelLiveTransferRetryTimer() {},
     releaseRotationAudioGate() {}, syncRotationTimer() {},
     keepPlayingWallpaper: () => true, clearLiveFailure() {}, syncSceneAudio() {},
     consumePreparedMedia: () => { const el = prepared; prepared = null; return el; },

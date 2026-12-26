@@ -421,6 +421,7 @@ function apply(ctx) {
         stopSceneAudioEl();
         cancelLiveFrameBackfill(); // 卸载后不得再发 HEAD/PUT（少这一步就漏一次）
         stopLiveWatch();
+        cancelLiveTransferRetryTimer(); // 取消冷却，并作废仍在等待的库存响应
         cancelLiveMount("unload"); // 延迟期那个正在预热的渲染页也要终止（否则卸载后仍在后台跑）
         abortTranscodeUpgrade(); // 含 clearUpgradePoll + AbortController.abort（否则卸载后 500ms 轮询永久泄漏）
         cancelPendingPersist(); // 模块级 persistTimer 不属于 fiber：不取消则 200ms 后仍会写一次

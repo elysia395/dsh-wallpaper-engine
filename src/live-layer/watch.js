@@ -2,7 +2,7 @@
  * live-layer-watch.js — 实时管线的**看护 tick / 转移重试 / 抓帧回填**域。
  * （心跳读数、首帧预算、载荷账本与失败归因在同族 `live-layer/probe.js`。）
  *
- * 纯搬移：下列声明与函数体逐字未改，只换了声明住哪。构建期由 scripts/build-client.mjs 按
+ * 冷却与库存刷新共用一个代号，失效检查同时覆盖库存提交与重试回调。构建期由 scripts/build-client.mjs 按
  * INLINE_MODULES 顺序内联进同一工厂作用域（本模块排在组装点 src/live-layer.js 之前）。
  * 契约不变：不 import、无顶层可执行语句、只用扁平作用域里的自由名字；导出块只列本模块
  * 真声明过的名字（台架按文件 import 时靠它把名字挂回全局）。
@@ -912,9 +912,9 @@ function scheduleLiveTransferRetry(wid, attempts) {
   const generation = liveTransferRetryGeneration;
   liveTransferRetryTimerWid = key;
   liveTransferRetryTimer = setTimeout(() => {
+    if (generation !== liveTransferRetryGeneration) return;
     liveTransferRetryTimer = 0;
     liveTransferRetryTimerWid = "";
-    if (generation !== liveTransferRetryGeneration) return;
     const stillCurrent = () => generation === liveTransferRetryGeneration
       && String(selection.id || "") === key && liveSessionFailures.has(key);
     if (!stillCurrent()) return;
@@ -925,7 +925,7 @@ function scheduleLiveTransferRetry(wid, attempts) {
       if (bad) {
         const why = String(failure || invError || (refreshed && refreshed.superseded ? "superseded" : "inventory-error")).slice(0, 80);
         // 库存未刷新成功不能拿旧 sceneMediaBase 假装重试；保持软失败，并不加 attempts，
-        // 下一轮先再刷新。请求若只是挂住，原 promise 由下方超时先放行，晚到结果因 seq 过期无效。
+        // 下一轮先再刷新。若请求挂住，超时重排会让原代号失效，晚到结果不能再提交。
         liveLog("live-payload-retry", "wid=" + key + " 第 " + attempts + " 次软失败后库存刷新未就绪（" + why + "）→ 保持软失败，稍后再试", "warn");
         scheduleLiveTransferRetry(key, attempts);
         return;
@@ -937,7 +937,7 @@ function scheduleLiveTransferRetry(wid, attempts) {
       try { emit(); } catch { /* ignore */ }
     };
     let refreshed;
-    try { if (typeof loadInventory === "function") refreshed = loadInventory({ silent: true }); }
+    try { if (typeof loadInventory === "function") refreshed = loadInventory({ silent: true, canCommit: stillCurrent }); }
     catch (err) { finish(null, err); return; }
     if (refreshed && typeof refreshed.then === "function") {
       let settled = false;

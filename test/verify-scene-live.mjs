@@ -2674,12 +2674,13 @@ for (const [name, ok] of clientChecks) check(name, ok);
   // ⑧ 软失败重试前刷库存：不仅空串，宿主重启换媒体源端口时旧端口同样会 fetch 失败，
   //    所以每次重试都等 inventory 回来（silent 签名含 sceneMediaBase，否则新址被早退吞掉）。
   check('软失败重试先刷新库存并有界等待；超时/报错/被抢占不算刷新成功',
-    /loadInventory\(\{ silent: true \}\)/.test(code)
+    /loadInventory\(\{ silent: true, canCommit: stillCurrent \}\)/.test(code)
       && /LIVE_RETRY_INVENTORY_TIMEOUT_MS = 10000/.test(code)
       && /finish\(null, "inventory-timeout"\)/.test(code)
       && /refreshed\.then\(\(res\) => done\(res\)/.test(code)
       && /\(refreshed && refreshed\.ok === false\)/.test(code)
       && /if \(seq !== inventorySeq\) return \{ ok: false, superseded: true \};/.test(src)
+      && /if \(canCommit && !canCommit\(\)\) return \{ ok: false, superseded: true \};\s*if \(!next\.error\) reclaimGlassResidue\(next\.components\);\s*setTransient\("inventory", next\)/.test(src)
       && /let sig = String\(\(inv && inv\.sceneMediaBase\) \|\| ""\) \+ "\\u0002";/.test(src));
   const prepBailSrc = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
   const prepBailAt = prepBailSrc.indexOf('const bailLoad =');
@@ -2687,7 +2688,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
     /const pstate = liveStateOf\(f\);/.test(prepBailSrc)
       && /if \(loadError\) \{ bailLoad\(loadError\); return; \}/.test(prepBailSrc)
       && prepBailAt >= 0
-      && /loadInventory\(\{ silent: true \}\)/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700))
+      && /loadInventory\(\{ silent: true, canCommit: \(\) =>\s*!prep\.cancelled && generation === liveTransferRetryGeneration/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700))
       && !/notePrepareLiveTimeout\(w\.id\)/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700)));
   // ⑨ client-boot 必须延迟一拍（顶层读 selection 会撞 TDZ，实测 0 行落盘）
   check('client-boot 延迟一拍上报（顶层读 selection 会被 TDZ 静默吞掉）',
