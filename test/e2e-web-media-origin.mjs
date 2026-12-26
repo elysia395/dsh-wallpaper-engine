@@ -28,6 +28,8 @@ import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node
 import { spawn } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import { stripExportBlocks } from './tools/js-text.mjs';
 import { styleText, cssBodyOf } from './tools/src-scope.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,8 +121,7 @@ const matchRoute = (pathname) => routes.find((r) => (
 // 宿主页（等价于插件 client 的那半边）：嵌渲染页 + 就绪后推一次媒体快照。
 // 有它才能测「封面/歌名能不能穿过沙箱到达壁纸」—— 直接开渲染页没法调 __wp.setMedia。
 let wrapperHtml = '';
-// 插件真实 CSS（样式族的域模板拼成的一份样式表）——布局断言必须在真 CSS 上做，
-// 否则「抽屉里按钮上下排列、间距 8px」这种要求测了等于没测。
+// 抽屉、官方侧栏、设置页使用同一份产品样式表。
 // ⚠️ 样式拆段后（`src/styles/*.js` 域模板 + `src/styles.js` 组装点）取文必须走**族**：
 //    `styleText()` 按 `INLINE_MODULES` 顺序拼同族全文，`cssBodyOf()` 抽出全部域模板体。
 //    原先的 `match(/const CSS = `…`/) ? m[1] : ''` 在拆段后恒得空串，下游只印一句
@@ -132,10 +133,10 @@ try {
 } catch (err) {
   cssError = err instanceof Error ? err.message : String(err);
 }
+const missingCss = ['.we-picker__current', '.we-qp__current'].filter((selector) => !pluginCss.includes(selector));
 check('样式族取文：能拼出插件 CSS 且含布局断言用的选择器',
-  pluginCss.includes('.we-picker__current'),
-  cssError || (pluginCss.length + ' 字符'
-    + (pluginCss.includes('.we-picker__current') ? '，含 .we-picker__current' : '，**不含** .we-picker__current')));
+  !cssError && missingCss.length === 0,
+  cssError || (pluginCss.length + ' 字符，缺少的选择器 ' + (missingCss.join(', ') || '无')));
 const appServer = createServer((req, res) => {
   const pathname = new URL(req.url || '/', 'http://x').pathname;
   if (DEBUG) console.log(`[host] ${req.method} ${pathname}${req.url.indexOf('?') >= 0 ? '?…' : ''}`);
@@ -380,9 +381,7 @@ baseWrapperHtml = baseRendererUrl
     + `<style>html,body{margin:0;height:100%;background:#111}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>`
     + `</head><body><iframe src=${JSON.stringify(baseRendererUrl)}></iframe></body></html>`
   : '';
-// ── 产品侧判据来源：抽屉「当前壁纸」卡片的主操作区 ────────────────────────────
-// 期望值必须取自**产品源码**：镜像 DOM 里的按钮数是本测试自己摆的（镜像按构造各放 1 个
-// `.we-picker__btn` ⇒ `acSingle` 恒为 1，产品把「壁纸属性」退回卡片也照样绿）。
+// ── 产品侧判据来源：设置页「当前壁纸」卡片与快捷面板的主操作区 ────────────────────
 // 口径：按产品源码里
 // `React.createElement(<scope 所在的那个元素>, {…})` 的 `(`…`)` 括号平衡定位目标元素，
 // 再数它的**直接子元素**（括号深度 1）里有多少个 `React.createElement("button"`。
@@ -458,21 +457,33 @@ function productPrimaryActions(src, scope, element = 'button') {
   }
   return n;
 }
-// 产品里真正画这张卡片的是 `packages/media-bridge/src/wallpaper-current-section.js` 的
-// `we-picker__current-actions`（抽屉/弹窗两种形态共用），主操作区里就一枚「选择壁纸」。
-// ⚠️ 来源要跟着搬：PR#289 的 `d8420aa7`「P-D S3c『当前壁纸』节搬入子包浏览器半边」把这节从
-// `src/panel-tabs.js` 迁进了 `packages/media-bridge`。仍读 `panelText()`（页签族并集）时那份文本里
-// 一个 `we-picker__current-actions` 都搜不到 ⇒ 判据恒 `null`（假红），与产品行为无关。镜像 DOM 只是
-// 把这枚按钮照抄了一份，所以判据必须落在产品源码上，别落在镜像的字面量上。
-const PRODUCT_DRAWER_ACTIONS_SCOPE = 'className: "we-picker__current-actions"';
-const productDrawerPanelSrc = readFileSync(join(root, 'packages', 'media-bridge', 'src', 'wallpaper-current-section.js'), 'utf8');
-const productDrawerActions = (expected) => productPrimaryActions(productDrawerPanelSrc, PRODUCT_DRAWER_ACTIONS_SCOPE) === expected;
-// 对照用的另一个真来源：快捷面板的**播放控制行**也叫 actions（`we-qp__current-actions`，
-// 里面是暂停 / 刷新 / 清除三枚 `<button>`；该行不放求星入口，见 src/ui/quick-panel.js 的不变量）
-// ⇒ 计数器只数 `React.createElement("button"`，期望值 3。判据只在目标 scope 上生效 ⇒
-// 数它必须是 3 而不是 1，顺带证明计数器不是"读到谁都返回同一个数"。
+// 设置页用 media-bridge 的「选择壁纸」，抽屉和官方侧栏共用 QuickPanel 的播放控制行。
+const PRODUCT_SETTINGS_ACTIONS_SCOPE = 'className: "we-picker__current-actions"';
+const productSettingsSrc = readFileSync(join(root, 'packages', 'media-bridge', 'src', 'wallpaper-current-section.js'), 'utf8');
 const PRODUCT_QP_ACTIONS_SCOPE = 'className: "we-qp__current-actions"';
 const productQuickPanelSrc = readFileSync(join(root, 'src', 'ui', 'quick-panel.js'), 'utf8');
+
+// 两种卡片都调用产品渲染器。只收布局需要的标签、类名和文字，跳过事件及黑胶组件内部细节。
+const cardScope = {
+  React: {
+    Fragment: null,
+    createElement(tag, props, ...children) {
+      const body = children.filter(Boolean).join('');
+      if (!tag) return body;
+      if (tag === 'VinylRecord') return '<div class="we-vinyl"></div>';
+      return '<' + tag + ' class="' + (props?.className || '') + '">' + body + '</' + tag + '>';
+    },
+  },
+  weT: (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => vars?.[key] || ''),
+  liveRenderEnabled: () => true, liveFailReasonOf: () => '', vinylSpinVisible: () => true,
+  VinylRecord: 'VinylRecord', onTogglePlay() {}, onClear() {},
+};
+const renderQuick = runInNewContext(stripExportBlocks(productQuickPanelSrc) + '\nqpRenderCurrent;', { ...cardScope });
+const renderSettings = runInNewContext(stripExportBlocks(productSettingsSrc) + '\nrenderWallpaperCurrentSection;', { ...cardScope });
+const selected = { id: 'scene', url: 'scene', type: 'scene' };
+const quickCard = renderQuick(selected, { type: 'scene', title: '一个特别长的壁纸名称用来压出省略号效果'.repeat(3) }, true);
+const wideCard = renderSettings({ sel: selected, current: { type: 'scene', title: '音域回响' },
+  isLiveScene: true, playbackLive: true, renderUserPropsPanel: () => null });
 
 wrapperHtml = `<!doctype html><html><head><meta charset="utf-8"><title>e2e host</title>`
   + `<style>html,body{margin:0;height:100%;background:#111}iframe.we-live{position:fixed;inset:0;width:100%;height:100%;border:0}</style>`
@@ -490,103 +501,88 @@ wrapperHtml = `<!doctype html><html><head><meta charset="utf-8"><title>e2e host<
   + `(function(){var im=new Image();im.src='${APP}/wallpaper-engine/diag?msg='+encodeURIComponent('${MARKER} SETMEDIA push='+(pushErr?('err:'+pushErr):'ok')+' hasFn='+(typeof wp.setMedia)+' type='+(st.type||''));})();`
   + `setTimeout(function(){try{wp.updateWebProps({color0:{value:'0 1 0'}});}catch(e){}},1200);return;}`
   + `if(tries>60)clearInterval(timer);},250);`
-  // ── 卡片布局对照（真实 CSS + 镜像标记）：抽屉里名称独占首行、两个按钮上下
-  //    排列且间距 8px；宽容器里两个按钮并排。测的是 computed geometry。
-  + `</script>`
-  + `<style>${pluginCss}</style>`
-  + `<div class="we-repo-panel" id="e2e-drawer" style="transform:none">`
-  + `<div class="we-picker__section"><div class="we-picker__current">`
-  + `<div class="we-vinyl"><span class="we-vinyl__hole"></span></div>`
-  + `<div class="we-picker__current-info">`
-  + `<div class="we-picker__current-title"><span class="we-picker__current-name">一个特别长的壁纸名称用来压出省略号效果</span><span class="we-picker__current-meta">场景壁纸（实时渲染） · 播放中</span></div>`
-  + `<div class="we-picker__current-sub"></div>`
-  + `</div>`
-  + `<div class="we-picker__current-actions">`
-  + `<button class="we-picker__btn we-picker__btn--primary">选择壁纸</button>`
-  + `</div></div></div></div>`
-  + `<div id="e2e-wide" style="position:fixed;left:0;top:0;width:720px">`
-  + `<div class="we-picker__section"><div class="we-picker__current">`
-  + `<div class="we-vinyl"><span class="we-vinyl__hole"></span></div>`
-  + `<div class="we-picker__current-info">`
-  + `<div class="we-picker__current-title"><span>音域回响</span><span class="we-picker__current-meta">网页壁纸 · 播放中</span></div>`
-  + `<div class="we-picker__current-sub"></div>`
-  + `</div>`
-  + `<div class="we-picker__current-actions">`
-  + `<button class="we-picker__btn we-picker__btn--primary">选择壁纸</button>`
-  + `</div></div></div></div>`
-  + `<script>`
-  + `function measureCard(scope){`
-  + `var card=scope.querySelector('.we-picker__current');`
-  + `var root=card.getBoundingClientRect();`
-  + `var tl=card.querySelector('.we-picker__current-title');`
-  + `var wm=document.getElementById('e2e-wide').querySelector('.we-picker__current-meta');`
-  + `var t=tl.getBoundingClientRect();`
-  + `var v=card.querySelector('.we-vinyl').getBoundingClientRect();`
-  + `var bs=card.querySelectorAll('.we-picker__current-actions .we-picker__btn');`
-  + `var a=bs[0].getBoundingClientRect();`
-  + `var m=card.querySelector('.we-picker__current-meta');`
-  + `var ms=getComputedStyle(m), ts=getComputedStyle(tl);`
-  + `var parens=(String(ms.content).indexOf('（')>=0||String(getComputedStyle(m,'::before').content).indexOf('（')>=0)?1:0;`
-  + `var oneLine=tl.getBoundingClientRect().height<=parseFloat(ts.fontSize)*2.0?1:0;`
-  + `var clipped=tl.scrollWidth>tl.clientWidth+1?1:0;`
-  + `return {acs:(bs.length===1)?1:0,titleAbove:t.top<v.top?1:0,`
-  + `metaDisplay:ms.display,parens:parens,oneLine:oneLine,clipped:clipped,wideMeta:getComputedStyle(wm).display,`
-  + `titleAlign:ts.textAlign};`
-  + `}`
-  + `setTimeout(function(){`
-  + `var d=measureCard(document.getElementById('e2e-drawer'));`
-  + `var w=measureCard(document.getElementById('e2e-wide'));`
-  + `var img=new Image();`
-  + `img.src='${APP}/wallpaper-engine/diag?msg='+encodeURIComponent('${MARKER} LAYOUT drawerTitleAbove='+d.titleAbove+' acSingle='+d.acs`
-  + `+' metaInline='+(d.metaDisplay==='inline'?1:0)+' parens='+d.parens+' oneLine='+d.oneLine+' clipped='+d.clipped+' wideMetaBlock='+(w.wideMeta==='block'?1:0)`
-  + `+' titleCenter='+(d.titleAlign==='center'?1:0)+' wideTitleAlign='+w.titleAlign);`
-  + `},1500);`
-  + `</script></body></html>`;
+  // 在同一视口对比两个 QuickPanel 容器和设置页，避免抽屉专用布局影响其它入口。
+  + `</script><style>${pluginCss}</style>
+    <aside class="we-repo-panel we-repo-panel--open">
+      <div class="we-repo-panel__body"><div class="we-qp we-qp--drawer">${quickCard}</div></div>
+    </aside>
+    <div class="we-qp we-qp--official" style="width:276px">${quickCard}</div>
+    <div id="e2e-wide" style="position:fixed;left:0;top:0;width:720px">${wideCard}</div>
+    <script>
+    setTimeout(function () {
+      const card = document.querySelector('.we-qp--drawer .we-qp__current');
+      const line = card.querySelector('.we-qp__current-info');
+      const meta = line.querySelector('.we-qp__meta');
+      const style = getComputedStyle(line);
+      const top = line.getBoundingClientRect();
+      const disc = card.querySelector('.we-qp__thumb').getBoundingClientRect();
+      const buttons = [...card.querySelectorAll('.we-qp__current-actions > button')];
+      const rect = card.getBoundingClientRect();
+      const official = document.querySelector('.we-qp--official .we-qp__current-info');
+      const wide = document.querySelector('#e2e-wide .we-picker__current-title');
+      const layout = {
+        drawerTitleAbove: top.bottom <= disc.top && top.width > rect.width * 0.85,
+        titleCenter: style.textAlign === 'center',
+        metaInline: getComputedStyle(meta).display === 'inline' && getComputedStyle(line.querySelector('.we-qp__title')).display === 'inline',
+        parens: getComputedStyle(meta, '::before').content.includes('（') && getComputedStyle(meta, '::after').content.includes('）'),
+        oneLine: style.whiteSpace === 'nowrap' && top.height <= parseFloat(style.fontSize) * 2,
+        clipped: line.scrollWidth > line.clientWidth + 1 && style.textOverflow === 'ellipsis' && style.overflow === 'hidden',
+        controls: buttons.length === 3 && buttons.every(function (button) {
+          const b = button.getBoundingClientRect();
+          return b.width > 0 && b.top >= top.bottom && b.left >= rect.left && b.right <= rect.right;
+        }),
+        officialStacked: official.querySelector('.we-qp__meta').getBoundingClientRect().top >=
+          official.querySelector('.we-qp__title').getBoundingClientRect().bottom,
+        wideMetaBlock: getComputedStyle(wide.querySelector('.we-picker__current-meta')).display === 'block',
+      };
+      const metrics = Object.entries(layout).map(([key, value]) => key + '=' + Number(value)).join(' ');
+      const img = new Image();
+      img.src = '${APP}/wallpaper-engine/diag?msg=' + encodeURIComponent('${MARKER} LAYOUT ' + metrics +
+        ' wideTitleAlign=' + getComputedStyle(wide).textAlign);
+    }, 1500);
+    </script></body></html>`;
 
-// ① 产品侧（真源码，不是镜像 DOM）：抽屉卡片的主操作容器里**直接子元素**只剩 1 枚按钮。
-//    回归（"壁纸属性"退回卡片、又变成两个按钮、或按钮被换掉）⇒ 计数变了 ⇒ 红。
-//    下面镜像 DOM 里的 `acSingle` 只在**产品源码这一关之后**才有意义（它只证明"渲染出来的
-//    几何与真 CSS 一致"，不再兼任"按钮个数"的唯一来源）。
-check('产品源码：抽屉「当前壁纸」卡片主操作区只剩 1 个按钮',
-  productDrawerActions(1),
-  'media-bridge/src/wallpaper-current-section.js 卡片主操作按钮 = ' + productPrimaryActions(productDrawerPanelSrc, PRODUCT_DRAWER_ACTIONS_SCOPE)
-    + '（期望 1），quick-panel.js 播放控制行 = ' + productPrimaryActions(productQuickPanelSrc, PRODUCT_QP_ACTIONS_SCOPE)
-    + '（期望 3，证明计数器按 scope 生效）；镜像 DOM 里的 acSingle 只作几何对照');
+// ① 设置页与快捷面板的主按钮数分别按各自真实源码检查。
+check('产品源码：设置页「当前壁纸」主操作区 1 枚按钮，快捷面板播放控制行 3 枚',
+  productPrimaryActions(productSettingsSrc, PRODUCT_SETTINGS_ACTIONS_SCOPE) === 1
+    && productPrimaryActions(productQuickPanelSrc, PRODUCT_QP_ACTIONS_SCOPE) === 3,
+  '设置页 = ' + productPrimaryActions(productSettingsSrc, PRODUCT_SETTINGS_ACTIONS_SCOPE)
+    + '，快捷面板 = ' + productPrimaryActions(productQuickPanelSrc, PRODUCT_QP_ACTIONS_SCOPE));
 // ② 对照（同一具名判据、合成输入）：计数必须对**结构**敏感，而不是"能读出 1 就恒真"。
 //    三个合成输入都以真源码为底，只改目标容器，保证判据对象是产品源码而不是测试自己的字面量：
 //      空容器（去掉那枚按钮）        ⇒ 0
 //      同深度兄弟按钮（多一枚）      ⇒ 2
 //      子容器里的按钮（深度 2 的）   ⇒ 仍 1（它不算"主操作区"的子元素）
 {
-  const scopeAt = productDrawerPanelSrc.indexOf(PRODUCT_DRAWER_ACTIONS_SCOPE);
-  const brace = productDrawerPanelSrc.lastIndexOf('{', scopeAt);
+  const scopeAt = productSettingsSrc.indexOf(PRODUCT_SETTINGS_ACTIONS_SCOPE);
+  const brace = productSettingsSrc.lastIndexOf('{', scopeAt);
   let j = brace + 1, bd = 1;
-  while (j < productDrawerPanelSrc.length && bd > 0) {
-    if (productDrawerPanelSrc[j] === '{') bd++;
-    else if (productDrawerPanelSrc[j] === '}') bd--;
+  while (j < productSettingsSrc.length && bd > 0) {
+    if (productSettingsSrc[j] === '{') bd++;
+    else if (productSettingsSrc[j] === '}') bd--;
     j++;
   }
-  const firstChild = productDrawerPanelSrc.indexOf('React.createElement(', j);   // 容器第一个子元素
-  const firstButton = productDrawerPanelSrc.indexOf('React.createElement("button"', j);
-  const ind = firstChild < 0 ? '' : productDrawerPanelSrc.slice(productDrawerPanelSrc.lastIndexOf('\n', firstChild) + 1, firstChild);
+  const firstChild = productSettingsSrc.indexOf('React.createElement(', j);   // 容器第一个子元素
+  const firstButton = productSettingsSrc.indexOf('React.createElement("button"', j);
+  const ind = firstChild < 0 ? '' : productSettingsSrc.slice(productSettingsSrc.lastIndexOf('\n', firstChild) + 1, firstChild);
   // 空容器：整段摘掉那枚按钮（到它配对的 `)` 为止）连同后面的逗号。
-  const buttonEnd = elementCallEnd(productDrawerPanelSrc, firstButton);
+  const buttonEnd = elementCallEnd(productSettingsSrc, firstButton);
   let afterButton = buttonEnd + 1;
-  while (afterButton < productDrawerPanelSrc.length && ', \t\r'.indexOf(productDrawerPanelSrc[afterButton]) >= 0) afterButton++;
-  const withoutButton = buttonEnd < 0 ? null : productDrawerPanelSrc.slice(0, firstButton) + productDrawerPanelSrc.slice(afterButton);
-  const sibling = productDrawerPanelSrc.slice(0, firstChild) + 'React.createElement("button", { className: "we-picker__btn" }, "合成"),\r\n' + ind + productDrawerPanelSrc.slice(firstChild);
-  const nested = productDrawerPanelSrc.slice(0, firstChild)
+  while (afterButton < productSettingsSrc.length && ', \t\r'.indexOf(productSettingsSrc[afterButton]) >= 0) afterButton++;
+  const withoutButton = buttonEnd < 0 ? null : productSettingsSrc.slice(0, firstButton) + productSettingsSrc.slice(afterButton);
+  const sibling = productSettingsSrc.slice(0, firstChild) + 'React.createElement("button", { className: "we-picker__btn" }, "合成"),\r\n' + ind + productSettingsSrc.slice(firstChild);
+  const nested = productSettingsSrc.slice(0, firstChild)
     + 'React.createElement("i", null, React.createElement("button", { className: "we-picker__btn" }, "合成")),\r\n' + ind
-    + productDrawerPanelSrc.slice(firstChild);
+    + productSettingsSrc.slice(firstChild);
   const qp = productPrimaryActions(productQuickPanelSrc, PRODUCT_QP_ACTIONS_SCOPE);
   check('对照：同一判据喂合成源码必须判出（空容器 0 / 兄弟按钮 2 / 子容器按钮仍 1 / 另一 scope 3）',
-    productPrimaryActions(withoutButton, PRODUCT_DRAWER_ACTIONS_SCOPE) === 0
-      && productPrimaryActions(sibling, PRODUCT_DRAWER_ACTIONS_SCOPE) === 2
-      && productPrimaryActions(nested, PRODUCT_DRAWER_ACTIONS_SCOPE) === 1
+    productPrimaryActions(withoutButton, PRODUCT_SETTINGS_ACTIONS_SCOPE) === 0
+      && productPrimaryActions(sibling, PRODUCT_SETTINGS_ACTIONS_SCOPE) === 2
+      && productPrimaryActions(nested, PRODUCT_SETTINGS_ACTIONS_SCOPE) === 1
       && qp === 3,
-    '空容器=' + productPrimaryActions(withoutButton, PRODUCT_DRAWER_ACTIONS_SCOPE)
-      + '，兄弟按钮=' + productPrimaryActions(sibling, PRODUCT_DRAWER_ACTIONS_SCOPE)
-      + '，子容器按钮=' + productPrimaryActions(nested, PRODUCT_DRAWER_ACTIONS_SCOPE)
+    '空容器=' + productPrimaryActions(withoutButton, PRODUCT_SETTINGS_ACTIONS_SCOPE)
+      + '，兄弟按钮=' + productPrimaryActions(sibling, PRODUCT_SETTINGS_ACTIONS_SCOPE)
+      + '，子容器按钮=' + productPrimaryActions(nested, PRODUCT_SETTINGS_ACTIONS_SCOPE)
       + '，播放控制行=' + qp
       + '（期望 0 / 2 / 1 / 3；只有真卡片那份是 1）');
 }
@@ -870,7 +866,7 @@ const mtlSeen = beacons
 check('进度/时长到达壁纸，且归宿主（不再被演示源覆盖）',
   mtlSeen.length > 0 && mtlSeen.every((v) => v === '5,100'),
   `mtl 序列: ${mtlSeen.join(' → ') || '无'}`);
-// 卡片布局（用户口径：抽屉里名称放顶层第一行、右边两个按钮上下排列、间距 8px）
+// 同时检查抽屉、官方侧栏和设置页的真实布局。
 const layoutLine = (() => {
   for (const d of mine) {
     const m = String((d && d.msg) || '');
@@ -880,8 +876,8 @@ const layoutLine = (() => {
 })();
 const lg = (k) => (new RegExp('(?:^|\\s)' + k + '=([^\\s]+)').exec(layoutLine) || [])[1] || '';
 check('抽屉里名称独占顶层第一行', lg('drawerTitleAbove') === '1', layoutLine || '未测到');
-// 「按钮个数」这个产品契约只由上面的真源码判据 `productPrimaryActions` 守（drawer=1 / quick-panel=3）；
-// 「镜像页确实起来了」由上一行的 `drawerTitleAbove === '1'` 守，镜像 DOM 的按钮数不能当判据。
+check('抽屉里三枚播放控制按钮可见、位于标题下方且不溢出', lg('controls') === '1', layoutLine || '未测到');
+check('官方侧栏的类型/播放态保持在标题下方', lg('officialStacked') === '1', layoutLine || '未测到');
 // 用户口径：抽屉里「类型 · 播放中」跟在名称后面、括号包起来、超出一行用省略号
 check('抽屉里类型/播放态内联加括号、整行不换行且在超长时省略',
   lg('metaInline') === '1' && lg('parens') === '1' && lg('oneLine') === '1' && lg('clipped') === '1',

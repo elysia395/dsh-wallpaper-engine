@@ -26,8 +26,7 @@
         React.createElement("div", { className: "we-picker__current-info" },
           React.createElement("div", { className: "we-picker__current-title", title: current ? current.title : "" },
             sel.id && current ? current.title : weT("未选择壁纸"),
-            // 类型 + 播放态：宽卡片里另起一行；抽屉（窄容器）里由 CSS 改成
-            // 「名称（类型 · 播放中）」同一行，整行超出省略（见 .we-repo-panel 规则）。
+            // 设置页的类型与播放态另起一行。侧栏和抽屉由 src/ui/quick-panel.js 的 qpRenderCurrent 绘制。
             React.createElement("span", { className: "we-picker__current-meta" },
               current
                 ? weT("{type}{status}", {
@@ -35,8 +34,7 @@
                     status: weT(playbackLive ? " · 播放中" : " · 已暂停"),
                   })
                 : weT("尚未选择壁纸"))),
-          // 失败/被过滤的原因说明包一层：抽屉里该层用 display:contents 展开成
-          // grid 项（标题已独走第一行），靠这个包裹层保证「一行一项」。
+          // 失败或被过滤的原因逐项显示在标题下方。
           React.createElement("div", { className: "we-picker__current-sub" },
           // 播放失败原因: 浏览器解不了的编码 / 解码失败等 —— 给出可读原因，
           // 配合下面的「播放」按钮重试（不是静默空白）。
