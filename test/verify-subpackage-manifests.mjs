@@ -213,13 +213,17 @@ function manifestViolations({ sub, text, rootPkg, fileExists, dirExists }) {
     const clientTarget = subExports ? exportTarget(subExports['./client']) : null;
     if (!clientTarget) out.push('声明了 dsh.client 却没有 exports["./client"]（宿主按它加载浏览器半边）');
     else if (!fileExists(here + '/' + dropDot(clientTarget))) out.push('dsh.client 入口不存在：' + here + '/' + dropDot(clientTarget));
-    // #281：子包浏览器半边的工厂体在**求值期**就 `require('dsh-plugin-wallpaper-engine')` 取主包键集；
-    // 宿主 client-modules 按 `dsh.client.inject` 排装载序 ⇒ 缺主包这一条，冷启动时子包工厂可能先于
-    // 主包 materialize，报 `require(...) missed the module table`（1.4.0 真机：4 个入口全部不激活）。
-    // 只有主包自己（m.name === rootPkg.name）不需要这条自依赖。
+    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 `require('dsh-plugin-wallpaper-engine')` 取主包键集；
+    // 宿主 client-modules 按 `dsh.client.external` 建模块图边并排序（`inject` 只管 Cordis 服务等待，
+    // 不排模块顺序）⇒ 缺主包这一条，冷启动时子包工厂可能先于主包 materialize，
+    // 报 `require(...) missed the module table`。只有主包自己（m.name === rootPkg.name）不需要这条自依赖。
     const clientInject = Array.isArray(dsh.client.inject) ? dsh.client.inject : [];
+    const clientExternal = Array.isArray(dsh.client.external) ? dsh.client.external : [];
     if (m.name !== rootPkg.name && !clientInject.includes(rootPkg.name)) {
-      out.push('dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281：宿主按 inject 排装载序，'
+      out.push('dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281：Cordis 服务等待面）');
+    }
+    if (m.name !== rootPkg.name && !clientExternal.includes(rootPkg.name)) {
+      out.push('dsh.client.external 没声明主包 ' + rootPkg.name + '（#638：宿主按 external 排模块图，'
         + '子包工厂求值期 require 主包，缺这条 = 冷启动竞态）');
     }
   }
@@ -368,6 +372,11 @@ check('覆盖面：派生的每个子路径组件目录都有一份可 parse 的
   const fakeClient = violationsOf(mutated((o) => { o.dsh = { client: { platform: 'web' } }; }));
   check('negative control: 声明 dsh.client 却没有 exports["./client"] ⇒ 判红',
     fakeClient.some((x) => /client/.test(x)), fakeClient.join(' | ') || '（没报出来）');
+  const noHostExternal = violationsOf(mutated((o) => {
+    o.dsh = Object.assign({}, o.dsh, { client: Object.assign({}, o.dsh && o.dsh.client, { external: [] }) });
+  }));
+  check('negative control: 子包 dsh.client.external 缺主包 ⇒ 判红（#638 模块图装载序）',
+    noHostExternal.some((x) => /external/.test(x)), noHostExternal.join(' | ') || '（没报出来）');
 
   const bom = violationsOf('\uFEFF' + real);
   check('negative control: 文本带 BOM ⇒ 判红（JSON.parse 不剥 BOM）', bom.length > 0,
@@ -709,13 +718,17 @@ function packagesViolations(input) {
     if (declaresClient && !clientTarget) add(dir, 'S3.4 声明了 dsh.client 却没有 exports["./client"]');
     if (!declaresClient && clientTarget) add(dir, 'S3.4 有 exports["./client"] 却没声明 dsh.client（声明面不完整）');
     if (clientTarget && !fileExists(dir + '/' + dropDot(clientTarget))) add(dir, 'S3.4 ./client 产物不在盘：' + dir + '/' + dropDot(clientTarget));
-    // #281：子包浏览器半边的工厂体在**求值期**就 require 主包取键集；宿主 client-modules 按
-    // `dsh.client.inject` 排装载序 ⇒ 缺主包这一条，冷启动可能出现
-    // `require(...) missed the module table`（1.4.0 真机：4 个入口全部不激活）。
+    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 require 主包取键集；宿主 client-modules 按
+    // `dsh.client.external` 建模块图边并排序（`inject` 不排模块顺序）⇒ 缺主包这一条，冷启动可能出现
+    // `require(...) missed the module table`。
     if (declaresClient && m.name !== rootPkg.name) {
       const clientInject = Array.isArray(dsh.client.inject) ? dsh.client.inject : [];
+      const clientExternal = Array.isArray(dsh.client.external) ? dsh.client.external : [];
       if (!clientInject.includes(rootPkg.name)) {
-        add(dir, 'S3.4 dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281 冷启动装载序）');
+        add(dir, 'S3.4 dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281 Cordis 服务等待面）');
+      }
+      if (!clientExternal.includes(rootPkg.name)) {
+        add(dir, 'S3.4 dsh.client.external 没声明主包 ' + rootPkg.name + '（#638 模块图装载序）');
       }
     }
     const patchTarget = dsh.bundle && dsh.bundle.patch;
@@ -1208,6 +1221,16 @@ check('独立子包：登记面 / 根清单无违反（含覆盖面地板）', u
   check('negative control: 子包 dsh.client.inject 缺主包 ⇒ 判红（#281 冷启动装载序）',
     noHostInject.some((x) => /inject/.test(x)), noHostInject.join(' | ') || '（没报出来）');
 
+  const fdir = PACKAGES_DIR + '/fonts';
+  const fontsInjectOnly = (() => {
+    const o = JSON.parse(packageTexts.get(fdir));
+    o.dsh = Object.assign({}, o.dsh, { client: Object.assign({}, o.dsh.client, { external: [] }) });
+    return serialize(o);
+  })();
+  const noHostExternal = vOf('', { texts: new Map(packageTexts).set(fdir, fontsInjectOnly) });
+  check('negative control: 子包 dsh.client.external 缺主包 ⇒ 判红（#638 冷启动模块图）',
+    noHostExternal.some((x) => /external/.test(x)), noHostExternal.join(' | ') || '（没报出来）');
+
   const badPatch = vOf(mutated((o) => { o.dsh = Object.assign({}, o.dsh, { bundle: { patch: './nope.yml' } }); }));
   check('negative control: dsh.bundle.patch 指向别处 ⇒ 判红（S3.6）',
     hit(badPatch, /S3\.6/), badPatch.join(' | ') || '（没报出来）');
@@ -1397,8 +1420,8 @@ check('独立子包：登记面 / 根清单无违反（含覆盖面地板）', u
   // 并且把"产物在盘"这一条喂成真 —— 这样才能把"配方/落点"四条从"文件还没编出来"里分离出来。
   const ofFonts = (fn) => { const o = JSON.parse(fReal); fn(o); return JSON.stringify(o, null, 2) + '\n'; };
   const declaredBase = ofFonts((o) => {
-    // #281：客户端半边必须把主包写进 inject（宿主按它排装载序），基线也要带上这条。
-    o.dsh = Object.assign({}, o.dsh, { client: { platform: 'web', inject: ['@deepseek-ai/dsh-client-runtime', rootPkg.name] } });
+    // #281 / #638：客户端半边必须把主包写进 inject 与 external（external 才是模块图排序边），基线也要带上这两条。
+    o.dsh = Object.assign({}, o.dsh, { client: { platform: 'web', inject: ['@deepseek-ai/dsh-client-runtime', rootPkg.name], external: [rootPkg.name] } });
     o.exports = Object.assign({}, o.exports, { './client': fArtifact });
   });
   const fInput = (text, patch) => packagesViolations({

@@ -33,8 +33,8 @@
  *     （合规说明见 `lib/we-assets.js` 该族服务层的头部注释与上游 WebWallGL 的 docs/COMPLIANCE.md）。
  *   · **配置端点先校验形态、再落盘**：必须存在且含 `materials/` 子目录；**不做任何文件迁移**。
  *   · **路径限定（两层）**：`resolve(root, rel)` 的词法围栏（`startsWith(root + sep)`）先挡
- *     `..` 越界；再 `lstat` 拒绝最终组件是符号链接，并用 `realpathSync.native` 解析 root 与
- *     target 后复核包含性（中间目录的符号链接 / Windows junction 靠这一层）。解析异常 fail-closed。
+ *     `..` 越界；再 `lstat` 拒绝最终组件是符号链接，并用真实路径解析 root 与 target 后复核
+ *     包含性（中间目录的符号链接 / Windows junction 靠这一层；native 缺失时回退 JS 版）。解析异常 fail-closed。
  *   · **未配置不是错误**：探测返回 `{ ok: false }`（200），渲染页静默回落程序化复刻。
  *   · `path` 必须是 `'/api/local-assets'` 这条**无前缀**字面量：它是上游渲染页的消费契约
  *     （renderer/src/local-assets.ts），不是本插件自己的 `/wallpaper-engine/...` 命名空间。
@@ -43,6 +43,14 @@
 
 import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+
+/**
+ * `realpathSync.native` 优先、缺失时回退 JS 版（OpenHarmony 的 Node 22 没有 native 绑定）。
+ * 有 native 的平台行为不变，仍能穿透 Windows junction。
+ */
+function nativeRealpath(p) {
+  return (typeof realpathSync.native === 'function' ? realpathSync.native : realpathSync)(p);
+}
 
 /** 注入契约（P2-7A / ADR-0013 D12）：本族从 `c` 消费的**必需**键 —— 门面/组件行调用点必须逐键给到（判据 test/verify-inject-contracts.mjs 双向对账）。 */
 export const DEPS = ['disposers', 'base', 'serveFile', 'CONTROL_JSON_MAX_BYTES', 'normalizeUserDir', 'setWeAssetsDir', 'listWeAssetNames', 'weAssetsAvailable', 'WE_ASSETS_SOURCE_ID', 'getWeAssetsDir', 'http'];
@@ -105,22 +113,22 @@ export function registerWeAssetsRoutes(webServer, c) {
       const target = resolve(root, rel);
       if (!target.startsWith(root + sep)) { jsonOut(403, { error: 'forbidden' }); return; }
       // ② 真实路径：resolve 不认识链接，而后面的 stat / serveFile 会跟随链接。
-      //    最终组件是符号链接 ⇒ 拒；realpathSync.native 解析 root 与 target 后必须仍在真实 root
-      //    之内 —— 中间目录的符号链接 / Windows junction 靠这一层（JS 版 realpath 在 Windows 上
-      //    不解析 junction，必须 native）。解析异常一律 fail-closed；只有 ENOENT/ENOTDIR 算不存在。
+      //    最终组件是符号链接 ⇒ 拒；真实路径解析 root 与 target 后必须仍在真实 root
+      //    之内 —— 中间目录的符号链接 / Windows junction 靠这一层（native 存在时用 native；
+      //    没有 native 的 OpenHarmony 回退 JS 版）。解析异常一律 fail-closed；只有 ENOENT/ENOTDIR 算不存在。
       let realTarget = '';
       let linked = false;
       let missing = false;
       try {
         linked = lstatSync(target).isSymbolicLink();
-        realTarget = realpathSync.native(target);
+        realTarget = nativeRealpath(target);
       } catch (e) {
         const code = e && e.code;
         missing = code === 'ENOENT' || code === 'ENOTDIR';
       }
       if (linked) { jsonOut(403, { error: 'forbidden' }); return; }
       let realRoot = '';
-      try { realRoot = realpathSync.native(root); } catch { /* 根解析不出 ⇒ 下面按拒处理 */ }
+      try { realRoot = nativeRealpath(root); } catch { /* 根解析不出 ⇒ 下面按拒处理 */ }
       if (!realRoot || !realTarget) {
         if (missing) { jsonOut(404, { error: `素材不存在：${rel}` }); return; }
         jsonOut(403, { error: 'forbidden' }); return;

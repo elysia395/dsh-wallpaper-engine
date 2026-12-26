@@ -328,6 +328,12 @@ const CSS_PANEL = `  /* ── 吉祥物形态**3D 圆环转盘**（四次返工
     border: 2px solid var(--we-accent, #4f8cff);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   }
+  /* 触屏（只有粗指针）才放大滑杆命中区，并让纵向滑动优先滚动面板而不是误改数值。 */
+  @media (pointer: coarse) {
+    .we-picker__slider { height: 28px; touch-action: pan-y; }
+    .we-picker__slider::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
+    .we-picker__slider::-moz-range-thumb { width: 22px; height: 22px; }
+  }
   /* 设置行开关统一是 button[role=switch][aria-checked]；壁纸属性面板的 bool 项仍是原生 checkbox。 */
 
   /* Sliding toggle switch (紧凑布局). Track + thumb slide left/right with a
