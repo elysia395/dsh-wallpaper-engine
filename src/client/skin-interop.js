@@ -39,19 +39,22 @@ function skinYieldActive() {
   try { return skinYielded === true; } catch { return false; }
 }
 
-/**
- * 主题共存：皮肤在台上期间暂停本插件接管主题。默认开（只有显式 false 才关）；
- * 只读皮肤中心公开的 html[data-dsh-skin] / 既有让路状态，不改变壁纸层与玻璃层的让路。
- * 没有第三方皮肤标记时恒为 false ⇒ 主题写入路径与改动前完全一致。
- */
-function skinThemeYieldActive() {
+/** 皮肤是否在台上（含退场宽限）。独立于共存开关，关闭后也要保留重新开启的入口。 */
+function skinOnStage() {
   try {
-    if (typeof selection === "undefined" || !selection) return false;
-    if (selection.skinThemeCoexist === false) return false;
     const root = typeof document !== "undefined" && document ? document.documentElement : null;
     const onStage = !!(root && typeof root.getAttribute === "function"
       && root.getAttribute("data-dsh-skin") !== null);
     return onStage || skinYielded === true;
+  } catch { return false; }
+}
+
+/** 共存默认开。只控制主题接管，不改变壁纸层与玻璃层的让路。 */
+function skinThemeYieldActive() {
+  try {
+    if (typeof selection === "undefined" || !selection) return false;
+    if (selection.skinThemeCoexist === false) return false;
+    return skinOnStage();
   } catch { return false; }
 }
 

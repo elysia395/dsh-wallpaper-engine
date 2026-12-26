@@ -209,10 +209,10 @@ export async function runSkinCenterInteropChecks() {
     '#632 暂停时主题配色页只给状态说明，开关不再渲染在主题页顶部');
   {
     const lockSrc = (panelSrc.match(/function weAppearanceTabLocks\(sel\) \{[\s\S]*?\n {2}\}/) || [''])[0];
-    const makeLocks = (hostMode, skinPaused) => new Function(
-      'glassThemeCurrentMode', 'skinThemeYieldActive', 'weT',
+    const makeLocks = (hostMode, skinPresent, coexist = true) => new Function(
+      'glassThemeCurrentMode', 'skinOnStage', 'skinThemeYieldActive', 'weT',
       lockSrc + '\nreturn weAppearanceTabLocks;',
-    )(() => hostMode, () => skinPaused, (s) => s);
+    )(() => hostMode, () => skinPresent, () => skinPresent && coexist, (s) => s);
     const pausedOnNative = makeLocks('light', true)({ themeMode: 'glass', glassInnerCornersBeta: false });
     const normalOnNative = makeLocks('light', false)({ themeMode: 'glass', glassInnerCornersBeta: false });
     const pausedSavedLight = makeLocks('light', true)({ themeMode: 'light', glassInnerCornersBeta: false });
@@ -220,6 +220,11 @@ export async function runSkinCenterInteropChecks() {
     check(lockSrc && pausedOnNative.glassLocked === false && pausedSavedLight.glassLocked === false
       && pausedOnGlass.glassLocked === false && normalOnNative.glassLocked === true,
       '#632 审阅：皮肤暂停期间「玻璃圆角」页签必须保持可达（宿主退回 light/dark 时也不锁）；无皮肤仍按原规则锁定');
+    for (const mode of ['light', 'dark']) {
+      const saved = { themeMode: mode, skinThemeCoexist: false };
+      check(!makeLocks(mode, true, false)(saved).glassLocked && makeLocks(mode, false, false)(saved).glassLocked,
+        '#632 皮肤在台上时关闭共存仍能重新开启；皮肤离开后恢复原锁定：' + mode);
+    }
   }
   check(/const renderSkinThemeCoexistRow = \(rowKey\) => switchRow\(/.test(glassPanelSrc)
     && /sel\.skinThemeCoexist !== false, ctx\.onSkinThemeCoexist/.test(glassPanelSrc)

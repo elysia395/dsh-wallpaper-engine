@@ -60,7 +60,7 @@ let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的
 // #632 皮肤主题共存：暂停前记下宿主原来的内建偏好；皮肤离场 / 开关关闭后恢复本插件选择。
 let glassThemeRestorePreference = "";
 let glassThemeSkinSuspended = false;
-let glassThemeSkinPausedBaseline = null; // null = 未暂停；字符串 = 暂停后宿主活动 id 的基线（含空串）
+let glassThemeSkinPausedBaseline = null; // null = 未暂停；空串 = 暂停中，尚无宿主快照
 let glassThemeExternalCb = null;
 // 原生「外观」行的最近一次点击时刻：用户真的点了那三档就直接让位，不把它当宿主 adopt 回退。
 let glassThemeNativeClickAt = 0;
@@ -305,6 +305,13 @@ function glassThemeRememberBeforeWrite() {
   if (back) glassThemeRestorePreference = back;
 }
 
+// 宿主将 system 解析成 light / dark。比较偏好才能区分系统翻转与用户改选固定明暗；
+// 自定义主题仍按活动 id 辨认，避免把外部主题当成内建的跟随系统。
+function glassThemeSkinChoice(snap) {
+  const id = snap && snap.active && typeof snap.active.id === "string" ? snap.active.id : "";
+  return (id === "light" || id === "dark") && snap.preference === "system" ? "system" : id;
+}
+
 /**
  * #632：皮肤接管主题时退回本插件改过的宿主主题，并摘掉主题令牌门。
  * 只退自己当前仍占着的主题；宿主已被用户 / 别的主题改走时只清记账、不抢回。
@@ -323,11 +330,11 @@ function glassThemeReleaseForSkin() {
     }
   } catch { /* 纯提示 */ }
   const snap = glassThemeSnapshot();
-  const activeId = snap && snap.active && typeof snap.active.id === "string" ? snap.active.id : "";
+  const choice = glassThemeSkinChoice(snap);
   if (glassThemeSkinPausedBaseline === null) {
-    // 进入暂停期的第一拍：记住宿主当前活动 id 作基线，并保留“离场后恢复本插件主题”的意图。
+    // 进入暂停期时记住宿主选择，并保留离场后恢复本插件主题的意图。
     glassThemeSkinSuspended = true;
-    glassThemeSkinPausedBaseline = activeId;
+    glassThemeSkinPausedBaseline = choice;
   } else if (glassThemePausedExternalChoice(snap)) {
     return;
   }
@@ -337,18 +344,18 @@ function glassThemeReleaseForSkin() {
     return;
   }
   if (!glassThemeLastApplied) { glassThemeRestorePreference = ""; return; }
-  if (snap && snap.active && activeId !== glassThemeLastApplied) {
+  if (snap && snap.active && choice !== glassThemeLastApplied) {
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";
     // release 前宿主已经被外部主题接管：这不是本插件让路后仍应由我们抢回的状态。
     glassThemeSkinSuspended = false;
-    glassThemeSkinPausedBaseline = activeId;
+    glassThemeSkinPausedBaseline = choice;
     return;
   }
   const back = glassThemeRestorePreference || glassThemeNativeRestoreTarget();
   if (!back) {
     glassThemeLastApplied = "";
-    glassThemeSkinPausedBaseline = activeId;
+    glassThemeSkinPausedBaseline = choice;
     return;
   }
   const prevApplied = glassThemeLastApplied;
@@ -360,7 +367,7 @@ function glassThemeReleaseForSkin() {
   } catch {
     glassThemeLastApplied = prevApplied;
     glassThemeRestorePreference = back;
-    glassThemeSkinPausedBaseline = activeId;
+    glassThemeSkinPausedBaseline = choice;
   }
 }
 
@@ -372,9 +379,11 @@ function glassThemeReleaseForSkin() {
 function glassThemePausedExternalChoice(snap) {
   try {
     if (glassThemeSkinPausedBaseline === null) return false;
-    const activeId = snap && snap.active && typeof snap.active.id === "string" ? snap.active.id : "";
-    if (!activeId || activeId === glassThemeSkinPausedBaseline) return false;
-    glassThemeSkinPausedBaseline = activeId;
+    const choice = glassThemeSkinChoice(snap);
+    if (!choice || choice === glassThemeSkinPausedBaseline) return false;
+    const firstSnapshot = glassThemeSkinPausedBaseline === "";
+    glassThemeSkinPausedBaseline = choice;
+    if (firstSnapshot) return false;
     glassThemeSkinSuspended = false;
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";

@@ -413,6 +413,56 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
   console.log('PASS | #632 暂停期外部主题选择：追平 themeMode / 设置回显不重置 / 离场不覆盖');
 }
 
+// DSH 的 system 偏好会解析为内建 light / dark，且 setTheme 同步触发 theme/change。
+for (const scheme of ['light', 'dark']) {
+  for (const scenario of ['leave', 'disable', 'choose', 'late-service']) {
+    const selection = { skinThemeCoexist: true, themeMode: 'glass', glassScheme: 'dark', hostLoaded: true };
+    let skin = scenario === 'late-service';
+    const ctx = vm.createContext({ console, selection, weT: (s) => s,
+      skinThemeYieldActive: () => skin && selection.skinThemeCoexist });
+    vm.runInContext(src, ctx, { filename: 'glass-theme.skin-system.js' });
+    let onTheme;
+    const calls = [], external = [];
+    const system = (id) => ({ preference: 'system', active: { id, colorScheme: id } });
+    let snapshot = system(scheme);
+    const theme = {
+      getTheme: () => snapshot,
+      register: () => () => {},
+      setTheme(id) {
+        calls.push(id);
+        snapshot = id === 'system' ? system(scheme)
+          : { preference: id, active: { id, colorScheme: id === 'light' ? 'light' : 'dark' } };
+        onTheme(snapshot);
+      },
+    };
+    if (skin) ctx.glassThemeApply('glass');
+    ctx.glassThemeAttach(theme, { on: (name, cb) => { onTheme = cb; return () => {}; } },
+      { onExternal: (mode) => { external.push(mode); selection.themeMode = mode; } });
+    if (!skin) ctx.glassThemeApply('glass', { explicit: true });
+    skin = true;
+    ctx.glassThemeApply(selection.themeMode);
+    const before = scenario === 'late-service' ? [] : ['wallpaper-glass', 'system'];
+    assert.deepEqual(calls, before, '#632 暂停后应恢复宿主 system 偏好');
+    assert.deepEqual(external, [], '#632 退回 system 不能改写用户保存的玻璃主题');
+    if (scenario === 'choose') {
+      theme.setTheme(scheme);
+      assert.deepEqual(external, [scheme], '#632 相同明暗下从跟随系统切到固定模式也属于外部选择');
+    } else {
+      snapshot = system(scheme === 'light' ? 'dark' : 'light');
+      onTheme(snapshot);
+      assert.deepEqual(external, [], '#632 跟随系统翻转明暗不应视为用户改了主题偏好');
+    }
+    ctx.glassThemeApply(selection.themeMode);
+    if (scenario === 'disable') selection.skinThemeCoexist = false;
+    else skin = false;
+    ctx.glassThemeApply(selection.themeMode);
+    assert.equal(selection.themeMode, scenario === 'choose' ? scheme : 'glass');
+    assert.deepEqual(calls, [...before, scenario === 'choose' ? scheme : 'wallpaper-glass'],
+      '#632 恢复时只重接管仍归插件的主题');
+  }
+}
+console.log('PASS | #632 跟随系统时区分明暗变化与真实改选，覆盖服务迟到和关闭共存');
+
 // 回归：从浅色切回外圆/内圆玻璃（含旧迁移 glassScheme='auto'）不得落回浅色白底 wallpaper-glass-light
 {
   const handlersSrc = readFileSync(new URL('../src/client/handlers/settings-toggle-handlers.js', import.meta.url), 'utf8');

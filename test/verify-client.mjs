@@ -121,6 +121,7 @@ const document = {
   },
   getElementById: (id) => byId[id] || null,
   querySelector: () => null,
+  querySelectorAll: () => [],
   // makeEl so injected <style id="we-font-patch"/"we-caret-patch"> elements are
   // tracked in byId and their textContent is assertable below.
   head: makeEl("head"),
@@ -2270,17 +2271,38 @@ setTimeout(async () => {
       assert.equal(Object.hasOwn(bodyEl.style._props, '--we-ui-send'), false,
         '#632 暂停时撤掉旧的全局 UI 配色令牌');
 
+      const themeStop = (mode) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && node.props?.['data-theme-stop'] === mode
+              && String(node.props.className || '').includes('dtp-label-btn')) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(renderPicker());
+        return hit;
+      };
+      for (const mode of ['light', 'dark']) {
+        setAppearanceSubTab('glass');
+        switchTo(findCtlSwitch(renderPicker(), coexistLabel), false);
+        setAppearanceSubTab('theme');
+        themeStop(mode).props.onClick();
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.themeMode, mode);
+        setAppearanceSubTab('glass');
+        const offSwitch = findCtlSwitch(renderPicker(), coexistLabel);
+        assert.ok(offSwitch && offSwitch.props['aria-checked'] === false,
+          '#632 关闭共存后切到 ' + mode + ' 仍能回到共存开关');
+        switchTo(offSwitch, true);
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.skinThemeCoexist, true);
+        setAppearanceSubTab('theme');
+        assert.ok(JSON.stringify(renderPicker()).includes('主题由皮肤接管'));
+      }
+
       // 皮肤离开（移除 data-dsh-skin 属性）：用一次真实的主题回显触发重算，主题接管必须恢复。
       document.documentElement.removeAttribute('data-dsh-skin');
-      coexistTree = renderPicker();
-      let outerStop = null;
-      (function walk(node) {
-        if (outerStop || !node || typeof node !== 'object') return;
-        if (Array.isArray(node)) { node.forEach(walk); return; }
-        if (node.type === 'button' && node.props && node.props['data-theme-stop'] === 'outer'
-            && String(node.props.className || '').includes('dtp-label-btn')) { outerStop = node; return; }
-        if (Array.isArray(node.children)) node.children.forEach(walk);
-      })(coexistTree);
+      const outerStop = themeStop('outer');
       assert.ok(outerStop, '#632 皮肤离开后主题模式入口恢复可交互');
       outerStop.props.onClick();
       flushPersistWrites();
