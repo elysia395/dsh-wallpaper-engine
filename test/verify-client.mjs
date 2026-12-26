@@ -121,6 +121,7 @@ const document = {
   },
   getElementById: (id) => byId[id] || null,
   querySelector: () => null,
+  querySelectorAll: () => [],
   // makeEl so injected <style id="we-font-patch"/"we-caret-patch"> elements are
   // tracked in byId and their textContent is assertable below.
   head: makeEl("head"),
@@ -2270,17 +2271,38 @@ setTimeout(async () => {
       assert.equal(Object.hasOwn(bodyEl.style._props, '--we-ui-send'), false,
         '#632 暂停时撤掉旧的全局 UI 配色令牌');
 
+      const themeStop = (mode) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && node.props?.['data-theme-stop'] === mode
+              && String(node.props.className || '').includes('dtp-label-btn')) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(renderPicker());
+        return hit;
+      };
+      for (const mode of ['light', 'dark']) {
+        setAppearanceSubTab('glass');
+        switchTo(findCtlSwitch(renderPicker(), coexistLabel), false);
+        setAppearanceSubTab('theme');
+        themeStop(mode).props.onClick();
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.themeMode, mode);
+        setAppearanceSubTab('glass');
+        const offSwitch = findCtlSwitch(renderPicker(), coexistLabel);
+        assert.ok(offSwitch && offSwitch.props['aria-checked'] === false,
+          '#632 关闭共存后切到 ' + mode + ' 仍能回到共存开关');
+        switchTo(offSwitch, true);
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.skinThemeCoexist, true);
+        setAppearanceSubTab('theme');
+        assert.ok(JSON.stringify(renderPicker()).includes('主题由皮肤接管'));
+      }
+
       // 皮肤离开（移除 data-dsh-skin 属性）：用一次真实的主题回显触发重算，主题接管必须恢复。
       document.documentElement.removeAttribute('data-dsh-skin');
-      coexistTree = renderPicker();
-      let outerStop = null;
-      (function walk(node) {
-        if (outerStop || !node || typeof node !== 'object') return;
-        if (Array.isArray(node)) { node.forEach(walk); return; }
-        if (node.type === 'button' && node.props && node.props['data-theme-stop'] === 'outer'
-            && String(node.props.className || '').includes('dtp-label-btn')) { outerStop = node; return; }
-        if (Array.isArray(node.children)) node.children.forEach(walk);
-      })(coexistTree);
+      const outerStop = themeStop('outer');
       assert.ok(outerStop, '#632 皮肤离开后主题模式入口恢复可交互');
       outerStop.props.onClick();
       flushPersistWrites();
@@ -3487,8 +3509,7 @@ setTimeout(async () => {
 
     // ── 模态框**标记等价**（搬迁前后逐字未变）────────────────────────────────
     // 模态框那棵子树被 116 个 `.we-picker__*` 选择器按**层级 / 相邻关系**选元素
-    // （主包样式域模块，picker 族在 src/styles/panel.js），test/e2e-web-media-origin.mjs 里另有一份**手抄**的
-    // picker DOM 镜像 —— 标记只要改一个类名、或只挪一层嵌套，CSS 与那份镜像都会**静默**漂，
+    // （主包样式域模块，picker 族在 src/styles/panel.js）。标记只要改一个类名、或只挪一层嵌套，CSS 就可能失效，
     // 所以"搬走这段渲染"必须证明逐字未变。判据：以 `we-picker__modal` 为根深度优先遍历，
     // 把每个元素的 class 令牌按「深度:令牌」摊平成序列，与搬迁前录下的 golden 逐项相等。
     // 深度进序列 ⇒「增删一个类名」与「改一个层级」都会让判据变假（负对照实测）。

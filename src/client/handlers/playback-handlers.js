@@ -92,14 +92,18 @@ function onClear() {
   propsPanelOpen = false;
   applySelection("");
 }
-// 手动点开一张壁纸 = 明确想看它：作废它的 live 失败记忆（sceneLiveFailures，持久
-// 降级），让实时渲染重试一次（真失败会自动回退并重新记账）。没有这条路时，一张
+// 手动点开一张壁纸 = 明确想看它：只作废这张的会话失败、重试计数与持久失败，
+// 让实时渲染重试一次（真失败会自动回退并重新记账）。没有这条路时，一张
 // 「某次首帧超时」的壁纸会被**永久**降级到无音频桥形态 —— 音频驱动的壁纸（如
 // 音域回响）就此黑屏且用户无路可走（实测）。只清手动路径：轮换提交不清。
 function clearLiveFailure(id) {
   const k = String(id || "");
+  if (!k) return;
+  // 软失败不落盘，必须在检查持久记忆之前清；切走后原冷却计时器已经取消。
+  liveSessionFailures.delete(k);
+  liveTransferAttempts.delete(k);
   const m = selection.sceneLiveFailures;
-  if (!k || !m || !m[k]) return;
+  if (!m || !m[k]) return;
   const next = Object.assign({}, m);
   delete next[k];
   setSetting("sceneLiveFailures", next);

@@ -93,11 +93,9 @@ function weComponentVisibleOf(components, name) {
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
     const nonGlass = themeNow !== "glass";
-    // #632 审阅：皮肤在台上且共存开启时，插件会把玻璃主题退回宿主浅/深色。若照常按宿主
-    // 快照锁死「玻璃圆角」页签，用户就点不到放在该页高级与兼容里的共存开关（保存的
-    // themeMode 为浅/深色时同样如此）。暂停期间豁免锁；其它情况仍按原规则锁定。
-    const skinThemePaused = typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true;
-    const glassLocked = nonGlass && !skinThemePaused;
+    // #632 共存开关住在玻璃页。皮肤在台上时即使关闭共存、改回浅/深色也要能重新开启。
+    const skinPresent = typeof skinOnStage === "function" && skinOnStage();
+    const glassLocked = nonGlass && !skinPresent;
     const glassReason = glassLocked ? weT("浅色 / 深色模式下已禁用玻璃圆角设置") : "";
     return { themeNow, betaOn, glassLocked, glassReason };
   }

@@ -12,8 +12,8 @@
  *   ② 会话页：点得到「新建会话」且 `main.conversation` / `rightbar` slot 真的挂出来
  *      （第二页可达），插件自己的 `sidebar.right.pane.tab` 槽位也已注册，插件样式与错误卫生在换页后仍成立；
  *   ③ 设置页（**核心探针**）：设置 dialog 的 `:has([data-slot="settings.section"])`
- *      锚点在场，且它身上的**计算样式是我们的** —— backdrop blur、独有 sheen 渐变、
- *      `--dsw-alias-bg-layer-1` 被我们替换成 --we-glass-color 的值。harness 改了
+ *      锚点在场，::before 承载模糊与釉光，本体的 `--dsw-alias-bg-layer-1` 读取玻璃色。
+ *      侧栏同样将模糊放在独立的装饰层，面板本体不承担滤镜（ADR-0015）。harness 改了
  *      dialog 结构 / slot 改名 ⇒ 锚点选择器落空 ⇒ 三条全红（#107 型回归的页面级抓手）；
  *   ④ 设置五个分区逐个点（通用/模型/插件/Agent 预设/壁纸引擎——本插件那枚在 UI 重构里
  *      从「Wallpaper Engine」改名而来，按候选名匹配）：每页 dialog 仍开、我们的样式仍在场、
@@ -238,6 +238,9 @@ async function main() {
   for (const d of [ISO_HOME, DATA_DIR, childEnv.DSH_WE_UPLOAD_DIR, childEnv.DSH_WE_CACHE_DIR, childEnv.DSH_WE_STEAM_ROOT, CACHE]) {
     mkdirSync(d, { recursive: true });
   }
+  // Windows 上 Chromium 要先能解析隔离用户的默认数据目录，才会接受下方独立的
+  // --user-data-dir。全新 profile 缺少 AppData/Local 会导致 DevToolsActivePort 一直不生成。
+  if (process.platform === 'win32') mkdirSync(join(ISO_HOME, 'AppData', 'Local'), { recursive: true });
 
   // 隔离先于一切：不成立绝不继续（否则 dsh plugin add 会改到真实 ~/.dsh）。
   const iso = spawnSync(process.execPath, ['-e', 'process.stdout.write(require("node:os").homedir())'],
@@ -452,6 +455,10 @@ async function main() {
     // 判据必须按模式取期望值（把正确回退判成红 = 假红）。
     const glassFb = Array.isArray(o.bodyAttrs)
       && o.bodyAttrs.some((a) => a.startsWith('data-we-glass-fallback'));
+    if (GLASS_FALLBACK === 'on' || GLASS_FALLBACK === 'off') {
+      check('页面实际采用指定的玻璃渲染模式', glassFb === (GLASS_FALLBACK === 'on'),
+        '要求=' + GLASS_FALLBACK + ' 实际=' + (glassFb ? 'on' : 'off'));
+    }
 
     // ── 交互链 A：消启动弹窗 → 选会话 → 会话页（换页后样式/错误仍成立）────────
     const flow = {};
@@ -512,16 +519,20 @@ async function main() {
           return slots.has('sidebar.right.pane.tab') ? 1 : 0;
         })()`, 8000, 400));
         check('壁纸右栏 tab 的 sidebar.right.pane.tab 槽位注册成功', flow.wallpaperTabSlot);
-        flow.panelGlass = await evS(`(() => {
-          const p = document.querySelector('[data-sidebar-right-panel]');
-          if (!p) return null;
+        // 开态属性先于装饰层挂出。只等实际被接管的面板，避免取到保留的旧会话。
+        flow.panelGlass = (await waitEv(`(() => {
+          const p = document.querySelector('[data-sidebar-right-open][data-we-surface-runtime="right-sidebar"]');
+          const plates = document.querySelectorAll('[data-we-surface-plate="right-sidebar"]');
+          if (!p || plates.length !== 1) return null;
           const cs = getComputedStyle(p);
+          const plate = getComputedStyle(plates[0]);
           return {
-            backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
+            backdrop: plate.backdropFilter || plate.webkitBackdropFilter || '',
+            hostBackdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
             bg: (cs.backgroundImage || '').slice(0, 300),
             bgColor: cs.backgroundColor,
           };
-        })()`);
+        })()`))?.v;
       }
     }
 
@@ -547,15 +558,19 @@ async function main() {
       `document.querySelector('${SETTINGS_DIALOG}') ? 1 : 0`, 8000, 400));
     let settingsGlass = null;
     if (flow.settingsDialog) {
-      settingsGlass = await evS(`(() => {
+      settingsGlass = (await waitEv(`(() => {
         const dlg = document.querySelector('${SETTINGS_DIALOG}');
+        if (!dlg || dlg.getAttribute('data-we-surface-runtime') !== 'settings-window') return null;
         const cs = getComputedStyle(dlg);
+        const leaf = getComputedStyle(dlg, '::before');
+        if (leaf.content === 'none' || leaf.content === 'normal') return null;
         return {
-          backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
-          bg: (cs.backgroundImage || '').slice(0, 300),
+          backdrop: leaf.backdropFilter || leaf.webkitBackdropFilter || '',
+          hostBackdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
+          bg: leaf.backgroundImage || '',
           layer1: cs.getPropertyValue('--dsw-alias-bg-layer-1').trim().slice(0, 80),
         };
-      })()`);
+      })()`))?.v;
     }
 
     // 五分区走查。最后一项是**本插件自己的分区**：UI 重构把它从「Wallpaper Engine」
@@ -637,6 +652,8 @@ async function main() {
           + (flow.openerDiag ? ' diag=' + JSON.stringify(flow.openerDiag) : ''));
         if (flow.opened) {
           const pg = flow.panelGlass;
+          check('右栏滤镜只落到独立装饰层，面板本体不建立滤镜包含块',
+            pg?.hostBackdrop === 'none', pg?.hostBackdrop || '找不到右栏或唯一装饰层');
           check('右栏开态玻璃·backdrop 按渲染模式成立（正常=blur / 回退=显式 none）',
             Boolean(pg) && (glassFb
               ? String(pg.backdrop).trim() === 'none'
@@ -698,12 +715,15 @@ async function main() {
       const colSnap = () => {
         const cols = [...document.querySelectorAll('div:has(> [data-slot="sidebar"])')];
         const col = cols[0] || null;
-        if (!col) return null;
+        const plates = document.querySelectorAll('[data-we-surface-plate="left-sidebar"]');
+        if (!col || plates.length !== 1) return null;
         const cs = getComputedStyle(col);
+        const plate = getComputedStyle(plates[0]);
         return {
           matches: cols.length,
           bg: cs.backgroundColor,
-          backdrop: cs.backdropFilter || cs.webkitBackdropFilter,
+          backdrop: plate.backdropFilter || plate.webkitBackdropFilter,
+          hostBackdrop: cs.backdropFilter || cs.webkitBackdropFilter,
           borderRight: cs.borderRightWidth + ' ' + cs.borderRightColor,
           l3: String(cs.getPropertyValue('--dsw-alias-border-l3') || '').trim(),
         };
@@ -780,8 +800,11 @@ async function main() {
     const colWall = (sp && sp.colWall) || null;
     check('左侧栏液态玻璃·锚点唯一命中原生左栏（[data-slot="sidebar"] 的父元素）',
       Boolean(col) && col.matches === 1,
-      col ? 'matches=' + col.matches : '没选到列元素（座位出口改名 / 结构变了 ⇒ 本条变红）');
+      col ? 'matches=' + col.matches : '找不到左栏或唯一装饰层');
     if (col && colWall) {
+      check('左栏开关两态均不在宿主列上创建滤镜包含块',
+        col.hostBackdrop === 'none' && colWall.hostBackdrop === 'none',
+        '开=' + col.hostBackdrop + ' 关=' + colWall.hostBackdrop);
       // ⚠️ 这里读的是 **backgroundColor 的计算值** —— color-mix 已被浏览器解析成
       //    color(srgb r g b / a)（不再含 color-mix 字面量）⇒ 认族要用 alpha + backdrop，
       //    不能照抄上面按**自定义属性**取值那几条的 isGlassMix。
@@ -806,13 +829,15 @@ async function main() {
       'opened=' + flow.settingsOpened + ' dialog=' + flow.settingsDialog);
 
     if (flow.settingsDialog) {
+      check('设置窗口的滤镜由 ::before 承载，窗口本体不建立滤镜包含块',
+        settingsGlass?.hostBackdrop === 'none', settingsGlass?.hostBackdrop || '找不到设置窗口装饰层');
       check('设置窗口玻璃·backdrop 按渲染模式成立（正常=blur / 回退=显式 none）',
         Boolean(settingsGlass) && (glassFb
           ? String(settingsGlass.backdrop).trim() === 'none'
           : /blur\(/.test(String(settingsGlass.backdrop))),
         settingsGlass ? 'fallback=' + (glassFb ? 1 : 0)
           + ' backdrop=' + String(settingsGlass.backdrop).slice(0, 90) : '取不到 computed');
-      // sheen 渐变两档（0.1 = 浅色规则 / 0.07 = 深色规则）都是我们 styles.js 里的层，
+      // sheen 渐变两档（0.1 = 浅色规则 / 0.07 = 深色规则）都在 glass-css.js 的 ::before 上，
       // 断言按「白色起步 + 38% 中间停」认族，主题无关。回退档只要求设置面板仍可读。
       check('设置窗口玻璃·正常档独有 sheen 渐变在场（回退档只验可读）',
         Boolean(settingsGlass) && (glassFb || /linear-gradient/.test(settingsGlass.bg)

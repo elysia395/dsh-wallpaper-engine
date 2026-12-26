@@ -883,6 +883,9 @@ async function loadInventory(opts) {
   // silent = 后台轮询：不亮 loading、清单没变就一个 emit 都不发（见 invWatch 的调用点）。
   // 手动刷新 / 上传完成 / 设置页重拉仍走默认路径，loading 与重渲染照旧。
   const silent = Boolean(opts && opts.silent);
+  // 重试/预加载的请求可以中途失效，不能抢占负责结束 loading 的前台刷新。
+  const canCommit = silent && opts.canCommit;
+  if (canCommit && selection.loading) return { ok: false, superseded: true };
   const prevInv = selection.inventory;   // 错误去重要比对"换掉之前"的那一份
   const seq = ++inventorySeq;
   if (!silent) {
@@ -925,10 +928,6 @@ async function loadInventory(opts) {
       components: data.components,
       error: null,
     };
-    // 玻璃行停用时回收残留（新开面板 / 手动刷新 / 上传完成都会走到这里）。
-    // 放在"拿到新 components"之后、写 store 之前：门控与变量必须先撤干净，
-    // 随后这次 render 才不会在"行已停用但玻璃还在"的中间态上画一帧。
-    reclaimGlassResidue(data.components);
   } catch (err) {
     // 失败分支**不许**用一份空库存顶掉手里那一份：请求失败只说明"这次没拿到新
     // 数据"，不说明"用户的库空了"。这里一旦换成 `wallpapers: []`，后面任何一次
@@ -960,6 +959,10 @@ async function loadInventory(opts) {
   // 给软失败重试的调用方一个可判定的结果：被更新的请求抢占不能装作“库存已刷新”，
   // 否则它会拿旧 sceneMediaBase 立刻重建、白白消耗一次重试额度。
   if (seq !== inventorySeq) return { ok: false, superseded: true }; // superseded by a newer loadInventory()
+  // 切壁纸、重开开关或等待超时不一定发出下一份请求。先验证请求归属，再碰 DOM、
+  // 库存和错误横幅；等调用方的 Promise 回调再判断已经来不及阻止重建。
+  if (canCommit && !canCommit()) return { ok: false, superseded: true };
+  if (!next.error) reclaimGlassResidue(next.components);
   setTransient("inventory", next);
   setTransient("loading", false);
   setTransient("loaded", true);

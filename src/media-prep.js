@@ -107,7 +107,9 @@ function prepareSceneLiveStage(w, prep, onReady, onFail) {
       + " -> fallback; refresh inventory", "warn");
     try {
       if (typeof loadInventory === "function") {
-        const refreshed = loadInventory({ silent: true });
+        const generation = liveTransferRetryGeneration;
+        const refreshed = loadInventory({ silent: true, canCommit: () =>
+          !prep.cancelled && generation === liveTransferRetryGeneration });
         if (refreshed && typeof refreshed.catch === "function") refreshed.catch(() => { /* 下一次准备再试 */ });
       }
     } catch { /* 刷新库存是增强；失败也照常回退下一阶段 */ }
@@ -287,6 +289,8 @@ function applySelection(id, opts) {
   // `scheduleLiveMount()`（它开头就 `cancelLiveMount("replaced")`），上一个 pending 不会泄漏。
   // ⚠️ 比较必须在下面那行赋值**之前** —— 赋值之后两边永远相等，这个守卫会失效。
   const idChanged = selection.id !== (id || "");
+  // 原地重选也开启新一轮。同 id 的库存复核必须放行，否则会取消自己的重试。
+  if (idChanged || (opts && opts.fromManual)) cancelLiveTransferRetryTimer();
   if (idChanged) cancelLiveMount("selection");
   // 手动切换不走渐变 → 立即放行轮换音频闸（轮换提交由旧层退场放行）。
   if (!opts || !opts.fromRotation) releaseRotationAudioGate();

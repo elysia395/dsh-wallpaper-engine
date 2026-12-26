@@ -28,6 +28,13 @@
 - **Defaults, switches and reset**: `liveShellBlurYield` now defaults off for fresh installs (an explicit `true` is kept); boolean defaults come from one source and switches align with the controlled `role=switch` contract; global Reset is explicitly "Reset preset settings" and resets only settings that travel with presets.
 - **Compatibility and versions**: `webwallgl` is pinned exactly to `3.5.1`; the obsolete `@deepseek-ai/dsh-client-runtime` peer declaration is removed, fixing rejected DSH 0.3 desktop updates; the root and nine subpackages move in lockstep to `1.5.6`.
 
+#### Fix: manual retries, theme restoration and drawer titles (#631 / #634 / #635, 2026-12-26)
+
+- If a scene or web wallpaper fails to load, selecting it again after switching away retries it. Late inventory responses can no longer replace a newer address or rebuild a recovered wallpaper.
+- While a skin is active, automatic light and dark changes preserve the saved glass theme. Explicit theme choices still take effect. You can turn coexistence back on from Glass corners in either light or dark mode.
+- The slide-out drawer centres the title and playback status on the first line and truncates long titles. Rotation, theme and Settings interaction tests passed. Chrome end-to-end tests also checked the drawer, built-in sidebar and Settings layouts.
+- Compatibility tests now handle fresh Windows profiles and the newer DSH component stylesheet paths. They also check the layers that render glass in the sidebars and Settings window, fixing false failures. The release packages installed and started successfully on DSH 0.3.0-rc.4 and 0.4.0-alpha.1. Page checks passed in both normal and fallback modes on both versions.
+
 #### Improvement: align the Settings scrim strength slider's width and hint with the other sliders (#629, 2026-12-25)
 
 - **Layout**: in tabbed Advanced & compatibility, the Settings scrim strength slider was mounted directly inside `.we-pmx-flat-row` without a width rule, so it collapsed to its intrinsic width and did not line up with other sliders. A direct `SliderRow` in that row now uses `width: 100%; min-width: 0` to fill the row, keeping its track and right-hand value capsule consistent with regular sliders. The legacy full path and the non-tabbed appearance page are unchanged.
