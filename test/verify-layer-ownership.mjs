@@ -329,6 +329,7 @@ function cleanupStaticViolations(cleanupBody) {
     ['getElementById(LAYER_ID)', /getElementById\(\s*LAYER_ID\s*\)/],
     ['retireFadingLayer()', /retireFadingLayer\(\)/],
     ['stopLiveWatch()', /stopLiveWatch\(\)/],
+    ['cancelLiveTransferRetryTimer()', /cancelLiveTransferRetryTimer\(\)/],
     ['cancelLiveMount("unload")', /cancelLiveMount\(\s*"unload"\s*\)/],
     ['abortTranscodeUpgrade()', /abortTranscodeUpgrade\(\)/],
     ['weStopDraw()', /weStopDraw\(\)/],
@@ -446,7 +447,7 @@ function teardownViolations(cleanupBody) {
     clearRotationTimer() {}, cancelRotationPrepare() {}, disposePreparedMedia() {}, disposeWarmVideo() {},
     weLayerHooks: () => [], reportClientDiag() {},
     rotationAudioGate: null, retireFadingLayer() {}, stopSceneAudioEl() {},
-    cancelLiveFrameBackfill() {}, stopLiveWatch() {}, cancelLiveMount() {},
+    cancelLiveFrameBackfill() {}, stopLiveWatch() {}, cancelLiveMount() {}, cancelLiveTransferRetryTimer() {},
     abortTranscodeUpgrade() {}, cancelPendingPersist() {}, cancelPendingFontSet() {},
     cancelUserPropsCommit() {}, onLeaveWorkshopView() {},
     // #410：模型目录读取器的会话级缓存清理（cleanup 会在卸载时调用）。

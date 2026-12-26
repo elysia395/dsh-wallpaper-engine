@@ -198,6 +198,7 @@ function migrateStaleLiveFailures() {
   if (!why) { rememberLivePipeline(); return; }   // 这份记忆就是这条管线挣来的：保留
   liveSessionFailures.clear();
   liveTransferAttempts.clear();
+  cancelLiveTransferRetryTimer();
   prepareLiveTimeouts.clear();
   selection.sceneLiveFailures = {};
   rememberLivePipeline();
