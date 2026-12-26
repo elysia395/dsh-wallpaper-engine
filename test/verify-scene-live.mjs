@@ -434,11 +434,16 @@ check('host can reveal a ready fallback without a live heartbeat',
   loads[0].reject(new Error('obsolete load'));
   await settle();
   check('obsolete renderer errors leave the current scene in place', frames.size === 0 && releases === 0);
+  check('当前装配的 loadError 在失败前为空（旧壁纸的拒绝不污染新装配）',
+    window.__wp.getState().loadError === null, String(window.__wp.getState().loadError));
   loads[1].reject(new Error('first frame timed out'));
   await settle();
   const firstFallback = [...frames][0];
   check('promise-only first-frame failure mounts one fallback',
     frames.size === 1 && releases === 1 && firstFallback?.src.endsWith('/default-wallpaper/index.html'));
+  check('装配失败通过 getState().loadError 暴露给父看护（不再只写诊断）',
+    window.__wp.getState().loadError === 'first frame timed out',
+    String(window.__wp.getState().loadError));
   check('loading fallback leaves the host poster visible', frameClasses.size === 0);
   firstFallback?.onLoad();
   check('loaded fallback is revealed on the outer frame', frameClasses.has('we-live-fallback-ready'));
@@ -450,8 +455,13 @@ check('host can reveal a ready fallback without a live heartbeat',
   await settle();
   check('a settled load disarms the hang watchdog (no bogus fallback later)',
     latestWatchdog()?.canceled === true);
+  check('重建成功会清掉上一轮的 loadError（否则旧失败会误降级新场景）',
+    window.__wp.getState().loadError === null, String(window.__wp.getState().loadError));
   onError(new Error('engine emitted an error after mount'));
   check('runtime engine error still mounts a fallback', frames.size === 1 && releases === 2);
+  check('运行期 error 也进入 getState().loadError',
+    window.__wp.getState().loadError === 'engine emitted an error after mount',
+    String(window.__wp.getState().loadError));
   window.__wp.setWallpaper({ src: 'fourth' });
   const releasedWatchdog = latestWatchdog();
   window.__wp.release();
@@ -2615,11 +2625,22 @@ for (const [name, ok] of clientChecks) check(name, ok);
       // 窗口前已传完 ⇒ 渲染侧（`payloadStart.completed > 0` 时不再返回 transfer）。
       && /if \(s\.completed > 0\) return "";/.test(code)
       && /watch\.payloadStart = \{ served, completed: watch\.payload\.completed \};/.test(code)
-      && /cause === "transfer" \|\| reason === "stall"/.test(code)
+      && /cause === "transfer" \|\| reason === "stall" \|\| reason === "load"/.test(code)
       && /liveSessionFailures\.set\(wid, softReason\)/.test(code)
       && /function scheduleLiveTransferRetry\(wid, attempts\)/.test(code)
       && /LIVE_TRANSFER_RETRY_LIMIT/.test(code)
       && /LIVE_TRANSFER_RETRY_DELAY_MS/.test(code));
+  // ⑥a 真实日志 18:06:21 已经报「scene.pkg 加载失败（Failed to fetch）」，父看护却等预算
+  //     耗尽写成 timeout 并落盘。渲染页现在把装配错误放 getState().loadError（成功换源即清），
+  //     场景看护每拍也读它；显式加载失败属于会话内软失败，45s 后自动重试，不跨重启拉黑。
+  check('场景显式加载错误下一拍降级：getState().loadError 双向可见、load 只走软失败',
+    /loadError: loadError \|\| null/.test(pageJs)
+      && /loadError = message\.slice\(0, 500\)/.test(pageJs)
+      && /loadError = "";/.test(pageJs)
+      && /const wstate = liveStateOf\(cur\);/.test(code)
+      && /const loadError = !watch\.firstFrame && wstate && typeof wstate\.loadError === "string"/.test(code)
+      && /if \(loadError\) \{\s*liveFail\("load", loadError\);/.test(code)
+      && /reason === "load" \? "load"/.test(code));
   // ⑥b 隐藏窗口不得被判成"这张壁纸渲染不出来"：Chromium 冻结隐藏页 rAF ⇒ 首帧预算会
   //     判 timeout ⇒ 归渲染侧落盘 ⇒ 此后每次启动都直接降级（实测事故 2026-10-27）。
   //     新契约：`isEffectivelyPlaying()` 不再用 document.hidden 直接短路（否则 pauseOnHidden
@@ -2634,16 +2655,41 @@ for (const [name, ok] of clientChecks) check(name, ok);
       // 首帧预算的"暂停/隐藏"分支与 stall 分支都以它为判据（两处都要在）。
       && /} else if \(liveWatchdogHeld\(\)\) \{/.test(code)
       && /if \(liveWatchdogHeld\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(code));
-  check('软失败自动重试认一切会话内软失败（stall 也走重试，不只 transfer）',
-    /if \(!liveSessionFailures\.has\(String\(wid\)\)\) return;/.test(code));
+  check('软失败自动重试只认当前选中、仍有软失败且世代未过期的壁纸；切走后新失败接管单槽计时器',
+    /const stillCurrent = \(\) => generation === liveTransferRetryGeneration\s+&& String\(selection\.id \|\| ""\) === key && liveSessionFailures\.has\(key\);/.test(code)
+      && /if \(liveTransferRetryTimer && liveTransferRetryTimerWid === key\) return;/.test(code)
+      && /cancelLiveTransferRetryTimer\(\);\s+const generation = liveTransferRetryGeneration;/.test(code));
+  check('库存等待带 generation：显式清理/新一轮调度作废旧库存超时与迟到响应',
+    /let liveTransferRetryGeneration = 0;/.test(code)
+      && /liveTransferRetryGeneration \+= 1;/.test(code)
+      && /let settled = false;/.test(code)
+      && (code.match(/if \(settled \|\| generation !== liveTransferRetryGeneration\) return;/g) || []).length >= 2
+      && /liveTransferRetryWaitTimer = waitTimer;/.test(code)
+      && /if \(liveTransferRetryWaitTimer\) \{ try \{ clearTimeout\(liveTransferRetryWaitTimer\); \}/.test(code));
   check('出首帧即清软失败与重试计数（否则一次抖动会永久压着这张壁纸）',
     /liveSessionFailures\.delete\(watch\.wid\);/.test(code) && /liveTransferAttempts\.delete\(watch\.wid\);/.test(code));
   // ⑦ 层键带 mediaBase：宿主把媒体源端出来之后必须重建（否则旧渲染页一直用陈旧的源）
   check('层键含 sceneMediaBase（源变化 ⇒ 重建到媒体源）',
     /selection\.inventory\.sceneMediaBase\) \|\| ""\)/.test(code));
-  // ⑧ 软失败重试前刷库存（本实例的 inventory 可能粘在"媒体源起来之前"的空串上）
-  check('软失败重试前刷库存（粘住的空串是传输饿死的常见成因）',
-    /if \(!\(selection\.inventory && selection\.inventory\.sceneMediaBase\)\) \{\s*\n\s*try \{ loadInventory\(\); \}/.test(code));
+  // ⑧ 软失败重试前刷库存：不仅空串，宿主重启换媒体源端口时旧端口同样会 fetch 失败，
+  //    所以每次重试都等 inventory 回来（silent 签名含 sceneMediaBase，否则新址被早退吞掉）。
+  check('软失败重试先刷新库存并有界等待；超时/报错/被抢占不算刷新成功',
+    /loadInventory\(\{ silent: true, canCommit: stillCurrent \}\)/.test(code)
+      && /LIVE_RETRY_INVENTORY_TIMEOUT_MS = 10000/.test(code)
+      && /finish\(null, "inventory-timeout"\)/.test(code)
+      && /refreshed\.then\(\(res\) => done\(res\)/.test(code)
+      && /\(refreshed && refreshed\.ok === false\)/.test(code)
+      && /if \(seq !== inventorySeq\) return \{ ok: false, superseded: true \};/.test(src)
+      && /if \(canCommit && !canCommit\(\)\) return \{ ok: false, superseded: true \};\s*if \(!next\.error\) reclaimGlassResidue\(next\.components\);\s*setTransient\("inventory", next\)/.test(src)
+      && /let sig = String\(\(inv && inv\.sceneMediaBase\) \|\| ""\) \+ "\\u0002";/.test(src));
+  const prepBailSrc = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+  const prepBailAt = prepBailSrc.indexOf('const bailLoad =');
+  check('轮换准备链识别显式 loadError：立即回退、刷新库存，不记准备超时',
+    /const pstate = liveStateOf\(f\);/.test(prepBailSrc)
+      && /if \(loadError\) \{ bailLoad\(loadError\); return; \}/.test(prepBailSrc)
+      && prepBailAt >= 0
+      && /loadInventory\(\{ silent: true, canCommit: \(\) =>\s*!prep\.cancelled && generation === liveTransferRetryGeneration/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700))
+      && !/notePrepareLiveTimeout\(w\.id\)/.test(prepBailSrc.slice(prepBailAt, prepBailAt + 700)));
   // ⑨ client-boot 必须延迟一拍（顶层读 selection 会撞 TDZ，实测 0 行落盘）
   check('client-boot 延迟一拍上报（顶层读 selection 会被 TDZ 静默吞掉）',
     /setTimeout\(function \(\) \{\s*\n\s*try \{\s*\n\s*liveLog\("client-boot"/.test(code));
@@ -2665,7 +2711,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
       && /String\(prev\.build \|\| ""\) !== now\.build\) return "build"/.test(code)
       && /Number\(prev\.media\) === 0 && now\.media === 1\) return "media"/.test(code)
       && /rememberLivePipeline\(\)/.test(code)
-      && /LIVE_DIAG_BUILD = "d8"/.test(code));
+      && /LIVE_DIAG_BUILD = "d9"/.test(code));
   // 记录失败时必须**记住管线身份**，否则下次启动会把这条管线自己挣来的记忆当陌生管线清掉。
   check('记录失败时写下管线身份（否则自己的记忆会被下一次启动清掉）',
     /map\[wid\] = reason === "stall" \? "stall" : "timeout";[\s\S]{0,400}?rememberLivePipeline\(\);/.test(code));

@@ -74,8 +74,8 @@ function liveRenderEnabled(selLike) {
   return Boolean(selLike && selLike.sceneLive === true
     // 失败记忆的值是失败原因（'timeout' / 'stall'）；兼容旧的 true。
     && !(selLike.sceneLiveFailures && selLike.sceneLiveFailures[String(selLike.id)])
-    // 会话内的软失败（传输未完成）同样让位给回退链，但它**不落盘**、且在
-    // 冷却后被自动重试清掉（见 scheduleLiveTransferRetry）。
+    // 会话内的软失败（传输未完成 / 渲染页加载失败 / 运行中断）同样让位给回退链，但它
+    // **不落盘**、且在冷却后被自动重试清掉（见 scheduleLiveTransferRetry）。
     && !liveSessionFailures.has(String(selLike.id))
     && ((selLike.type === "scene" && selLike.sceneLiveSrc)
       || (selLike.type === "web" && selLike.webLiveSrc)));
@@ -89,11 +89,13 @@ const LIVE_STALL_TICKS = 20;
 // 取值用 getter 现取（不在模块级冻结）：语言由 locale 服务在 bundle 求值之后确定，
 // 冻结的值会让 en 界面的失败行永远停在中文（见 src/i18n/i18n.js 的"模块级冻结"纪律）。
 const LIVE_FAIL_LABELS = {
-  get timeout() { return weT("首帧超时（{secs} 秒内无画面）", { secs: Math.round(LIVE_FIRST_FRAME_MS / 1000) }); },
+  // 首帧预算按包体放大（15s 基准起），持久记忆只存 reason 不存预算；不要在这里写死
+  // 基准秒数，否则大包实测等了近 30s，界面却报"15 秒内无画面"。
+  get timeout() { return weT("首帧超时（预算内无画面）"); },
   get stall() { return weT("运行中断（{secs} 秒无帧）", { secs: LIVE_STALL_TICKS }); },
   get load() { return weT("壁纸加载失败"); },
-  // 软失败（**不落盘**）：载荷传输没走完 —— 证据是"这张壁纸渲染不出来"以外的另一种事实
-  //（同一份包在别的实例/别的源上 0.6s 就到了），所以它只进会话内记忆 + 自动重试。
+  // 软失败（**不落盘**）：载荷没传完、渲染页装配失败或运行中断 —— 证据是"这张壁纸
+  // 渲染不出来"以外的另一种事实（如重启换了媒体源端口），所以只进会话内记忆 + 自动重试。
   get transfer() { return weT("载荷传输未完成（下载停滞）"); },
 };
 // 会话内的**软失败**记忆（wid → 原因）：传输类失败不写共享设置。

@@ -82,7 +82,7 @@ const INLINE_MODULES = [
   {
     file: 'src/i18n/i18n-copy-live.js',
     why: '英文词表域：实时层与素材预处理（live-layer · media-prep）',
-    markers: ['const WE_I18N_EN_LIVE = {', '"首帧超时（{secs} 秒内无画面）": "First-frame timeout'],
+    markers: ['const WE_I18N_EN_LIVE = {', '"首帧超时（预算内无画面）": "First-frame timeout (no frame within budget)"'],
   },
   {
     file: 'src/i18n/i18n-copy-panel.js',

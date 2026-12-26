@@ -17,8 +17,9 @@
 HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 ESM bundle 提取：根入口和它静态引入的 `chunks/`）与 `project.json` 的属性 seed ——
 严格沙箱下渲染页够不到壁纸 iframe，shim 必须随文档一起到达。
 
-- **何时不走实时渲染**：壁纸开关被关掉，或该壁纸已被记入**失败记忆**（首帧超时；或运行期**持续无帧**——
-  心跳每秒一拍，先到 `LIVE_STALL_TICKS` 拍时自动 `resume` 自救一次，再到它的两倍仍无帧才判 `stall`）。
+- **何时不走实时渲染**：壁纸开关被关掉；该壁纸在**持久失败记忆**里（首帧超时且有本窗口整包
+  完成证据）；或本会话有**软失败**在等待自动重试（载荷未传完、渲染页加载失败，或运行期
+  持续无帧、心跳先到 `LIVE_STALL_TICKS` 拍自动 `resume` 自救一次、到两倍仍无帧判 `stall`）。
   此时按下面的**出图来源链**出图（允许诚实地留空）。
   ⚠️ **松散 `scene.json` 目录不是"不走实时渲染"的理由**：内置 WebWallGL 原生支持松散形态，
   站点根两种形态一致，形态判定交给渲染器（`project.json` 的 `file` 后缀）；host 只认"是不是场景"。
@@ -31,9 +32,11 @@ HTML 里注入 WE API shim（运行期从 `webwallgl` 包的 ESM bundle 提取�
   "正在下载"不再被算成"渲染不出来"。**隐藏 / 未播放的实例根本不拉载荷**（建层时延迟赋 `src`、
   切到后台时把 `src` 摘成 `about:blank` 中止在飞请求），因为这种实例既出不了帧（Chromium 冻结隐藏页
   的 rAF），又会和**看得见**的那个实例抢带宽与解码器。
-  **首帧确实没出来时还要分因**：账本说"传过但没传完"⇒ 只记**会话内**软失败（不写所有窗口共用的
-  失败记忆），冷却后自动重试且次数有上限（两个值都是 `src/live-layer/watch.js` 的常量
-  `LIVE_TRANSFER_RETRY_DELAY_MS` / `LIVE_TRANSFER_RETRY_LIMIT`）；只有渲染页真的不出帧 / 运行期失联才落盘记忆。
+  **首帧确实没出来时还要分因**：账本说"传过但没传完"或渲染页显式报加载失败（如重启后旧媒体源
+  端口已失效导致的 `Failed to fetch`）⇒ 只记**会话内**软失败（不写所有窗口共用的失败记忆），
+  冷却后自动重试且次数有上限（`LIVE_TRANSFER_RETRY_DELAY_MS` / `LIVE_TRANSFER_RETRY_LIMIT`，
+  在 `src/live-layer/watch.js`）；重试前会刷新库存，媒体源换端口后自动改用新 `sceneMediaBase`。
+  只有渲染页首帧超时且本窗口有整包完成证据才落盘记忆；运行期 stall / 失联只记会话软失败。
 - **出图来源（唯一权威顺序，代码在 `packages/media-bridge/lib/routes/scene-frame.js`）**：
   ① 实时渲染 iframe → ② 场景**作者内嵌 MP4**（`sceneVideo`，硬件解码 `<video>`）→ ③ **实时抓帧**
   （`<key>_gpu.png`，live 渲染页首帧确认后由客户端回填）→ ④ **自定义画面**（用户导入的截屏）

@@ -859,14 +859,17 @@ function prefetchInventoryOnce() {
   try { inventoryBootPrefetch = apiJson(INVENTORY_URL); } catch { inventoryBootPrefetch = null; }
   return inventoryBootPrefetch;
 }
-// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值**。
+// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值 + 场景媒体源地址**。
 // 为什么不能只看 id：宿主对场景内嵌 MP4 的探测是后台异步的（首次 `/inventory` 返回
 // `sceneVideo: null` = "还没探完"），探测完成后重拉清单**只改字段、不改 id** —— 只按 id
 // 判"没变"会让静默补拉把晚到的 video URL 吞掉；把真值纳入签名才能既让静默路径不漏更新、
 // 又让"确实没变"的补拉一次 emit 都不发。
+// sceneMediaBase 同理必须进签名：DSH / 插件重启会换媒体源端口，id 与 sceneVideo 全不变；
+// 漏掉这一格会让静默 `loadInventory({silent:true})` 在签名相等处早退、新端口永远不落地，
+// 重试仍拿旧端口 fetch → Failed to fetch（本机实测的 DSH 重启复发路径）。
 function inventorySignature(inv) {
   const list = (inv && inv.wallpapers) || [];
-  let sig = "";
+  let sig = String((inv && inv.sceneMediaBase) || "") + "\u0002";
   for (const w of list) {
     sig += String(w.id || "") + "\u0002";
     if (w.type === "scene") sig += w.sceneVideo ? "1" : "0";
@@ -879,6 +882,9 @@ async function loadInventory(opts) {
   // silent = 后台轮询：不亮 loading、清单没变就一个 emit 都不发（见 invWatch 的调用点）。
   // 手动刷新 / 上传完成 / 设置页重拉仍走默认路径，loading 与重渲染照旧。
   const silent = Boolean(opts && opts.silent);
+  // 重试/预加载的请求可以中途失效，不能抢占负责结束 loading 的前台刷新。
+  const canCommit = silent && opts.canCommit;
+  if (canCommit && selection.loading) return { ok: false, superseded: true };
   const prevInv = selection.inventory;   // 错误去重要比对"换掉之前"的那一份
   const seq = ++inventorySeq;
   if (!silent) {
@@ -921,10 +927,6 @@ async function loadInventory(opts) {
       components: data.components,
       error: null,
     };
-    // 玻璃行停用时回收残留（新开面板 / 手动刷新 / 上传完成都会走到这里）。
-    // 放在"拿到新 components"之后、写 store 之前：门控与变量必须先撤干净，
-    // 随后这次 render 才不会在"行已停用但玻璃还在"的中间态上画一帧。
-    reclaimGlassResidue(data.components);
   } catch (err) {
     // 失败分支**不许**用一份空库存顶掉手里那一份：请求失败只说明"这次没拿到新
     // 数据"，不说明"用户的库空了"。这里一旦换成 `wallpapers: []`，后面任何一次
@@ -953,7 +955,13 @@ async function loadInventory(opts) {
         error: message,
       };
   }
-  if (seq !== inventorySeq) return; // superseded by a newer loadInventory()
+  // 给软失败重试的调用方一个可判定的结果：被更新的请求抢占不能装作“库存已刷新”，
+  // 否则它会拿旧 sceneMediaBase 立刻重建、白白消耗一次重试额度。
+  if (seq !== inventorySeq) return { ok: false, superseded: true }; // superseded by a newer loadInventory()
+  // 切壁纸、重开开关或等待超时不一定发出下一份请求。先验证请求归属，再碰 DOM、
+  // 库存和错误横幅；等调用方的 Promise 回调再判断已经来不及阻止重建。
+  if (canCommit && !canCommit()) return { ok: false, superseded: true };
+  if (!next.error) reclaimGlassResidue(next.components);
   setTransient("inventory", next);
   setTransient("loading", false);
   setTransient("loaded", true);
@@ -963,7 +971,7 @@ async function loadInventory(opts) {
     // 背景保持现状，面板顶部照常显示 next.error。
     // 静默轮询下同一个错误只报一次：每 30s 重刷一次错误横幅只是噪音（换一条错误要报）。
     if (!silent || prevInv.error !== next.error) emit();
-    return;
+    return { ok: false, error: next.error };
   }
   // 文件夹筛选的僵尸值：宿主的夹子表里已经找不到这个 id（用户在 WE 里删了/改名了）
   // ⇒ 回落「全部」并**把设置清掉**。只回落不清理的话，一个失效 id 会一直躺在设置里，
@@ -989,7 +997,7 @@ async function loadInventory(opts) {
   // 轮询（silent）且清单没变 ⇒ 到此为止：不重算选择、不 emit。
   // revalidateSelection → applySelection 会 cancelRotationPrepare() + disposePreparedMedia()，
   // 每 30s 一次会把正在准备的轮播过场掐掉；面板也会跟着重渲染（评审）。
-  if (silent && prevIds === nextIds && prevSig === nextSig) return;
+  if (silent && prevIds === nextIds && prevSig === nextSig) return { ok: true, changed: false };
 
   // Rotation groups: validate the active one and seed a first group from a
   // playable Wallpaper Engine playlist when the user has none yet (so the
@@ -1022,6 +1030,7 @@ async function loadInventory(opts) {
   // selections, then restore rotation state.
   revalidateSelection();
   scheduleSceneVideoResync();
+  return { ok: true, changed: true };
 }
 
 // ── sceneVideo 诚实化的时序补拉 ────────────────────────────────────────────────
