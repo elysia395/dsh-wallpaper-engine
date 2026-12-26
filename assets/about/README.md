@@ -16,8 +16,9 @@
 |---|---|---|
 | `qq-group-dshwe-llm-702x852.png` | 702×852 | **QQ 群「DSHWE \| LLM 赛博算命群」** 群二维码（含图内标题）。对应 `lib/about/qq-group.png` / `ABOUT_QR_QQ_PATH` |
 | `douyin-group-dshwe-2-748x748.png` | 748×748 | **抖音群「dshwe 交流 2 群」**（群号 917001335502）二维码（含图内群名与群号）。对应 `lib/about/douyin-group.png` / `ABOUT_QR_DOUYIN_PATH` |
-| `update-notice-christmas-10k-941x1671.png` | 941×1671 | **更新公告配图**，两位角色戴上圣诞帽，庆祝项目收获一万颗星。随包文件为 `lib/about/update-notice.jpg`。 |
-| `update-notice-star-1254x1254.png` | 1254×1254 | 上一版公告配图「求个 star 喵！」的源图存档。 |
+| `update-notice-10k-941x1671.png` | 941×1671 | **当前更新公告配图**（v1.5.6 起）：两位角色在烟花与星空下庆祝项目收获一万颗星。随包文件为 `lib/about/update-notice.jpg`。 |
+| `update-notice-christmas-10k-941x1671.png` | 941×1671 | v1.5.5 使用过的圣诞帽版本源图存档。 |
+| `update-notice-star-1254x1254.png` | 1254×1254 | 更早的公告配图「求个 star 喵！」源图存档。 |
 
 > **派生版只取"码"那块**（裁掉图内的标题带 / 群名 / 群号），因为这些文字在页面里由**卡片自己的
 > 标题与说明行**承担（重复两遍没有信息量），而裁掉之后两张码在面板里**尺寸一致、并排对齐**、

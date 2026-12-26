@@ -19,7 +19,7 @@
 |---|---|---|
 | `qq-group.png` | QQ 群「DSHWE \| LLM 赛博算命群」二维码（520×517） | `assets/about/qq-group-dshwe-llm-702x852.png` |
 | `douyin-group.png` | 抖音群「dshwe 交流 2 群」（群号 917001335502）二维码（520×519） | `assets/about/douyin-group-dshwe-2-748x748.png` |
-| `update-notice.jpg` | 更新公告配图，圣诞万星致谢海报（720×1279） | `assets/about/update-notice-christmas-10k-941x1671.png` |
+| `update-notice.jpg` | 更新公告配图，无圣诞帽的万星致谢海报（720×1279，v1.5.6） | `assets/about/update-notice-10k-941x1671.png` |
 
 派生口径（只取码区 + 缩到 520px 宽 + 128 色调色板）与验证方式（逐像素比对 + macOS Vision 扫码）
 见 [`assets/about/README.md`](../../assets/about/README.md) —— 那里是**怎么生成**，这里是**发布什么**。

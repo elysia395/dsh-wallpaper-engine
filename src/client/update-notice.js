@@ -7,22 +7,24 @@
  *   2) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
 // ── One-time "what's new" notice ─────────────────────────────────────────────
-// The notice carries six user-facing stories (1.5.5):
-//   ① DSH 0.4 compatibility — 0.4 is admitted and verified, older DSH lines
-//      stay supported, and the fresh-install glass-theme rollback is fixed,
-//   ② battery policy tri-state — saver caps live scene/web rendering at 30 fps
-//      without pausing and restores the user setting when power returns,
-//   ③ seasonal atmosphere and roof pixel pets; mascot and right-sidebar
-//      wallpaper entry show by default,
-//   ④ quieter background playback — default background mode drops pointer and
-//      system-audio capture; auto-pause is split into a master switch and conditions,
-//   ⑤ Workshop downloads and wallpapers — queue/stage/speed visibility, 2FA
-//      login, WE saved presets in properties, and 1/4/16GB video upload tiers,
-//   ⑥ WebWallGL 3.5 — FXAA/MSAA options, live text/font-size updates, muted BGM fix.
-// The accent line below ① keeps the "older hosts stay supported" note.
-// The notice art (10,000-star thank-you poster, shipped as lib/about/update-notice.jpg and
-// served by the /about-qr whitelist route — same family as the contact QRs,
-// NOT inlined: see src/about-assets.js) accompanies the Christmas greeting.
+// The notice carries six user-facing stories (1.5.6):
+//   ① skin-theme coexistence — a third-party Skin Center keeps its theme while
+//      the plugin yields, then the saved plugin theme resumes when the skin leaves,
+//   ② finer Settings scrim control — an off-by-default scrim-blur switch and the
+//      renamed, width-aligned scrim-strength slider,
+//   ③ WebWallGL 3.5.1 and load-failure recovery — the MDL shadow-shader fix
+//      restores live scenes and trust modes, and load failures retry with fresh
+//      inventory instead of persisting first-frame timeouts,
+//   ④ power-saving controls in the right place — page-occlusion frame lowering
+//      moves to Playback & power saving, and inner-shell blur yield defaults off,
+//   ⑤ clearer switches and reset — one default source, controlled switches, and
+//      the preset-only scope of Reset preset settings,
+//   ⑥ compatibility — DSH 0.3 desktop updates no longer trip over the removed peer.
+// The accent line below ① explains the intentionally smaller inner-mode workbench.
+// The notice art (the no-Santa-hat 10,000-star thank-you poster, shipped as
+// lib/about/update-notice.jpg and served by the /about-qr whitelist route — same
+// family as the contact QRs, NOT inlined: see src/about-assets.js) thanks users
+// without a seasonal greeting.
 // The celebration link is available even if the poster cannot load.
 // The dismissal version is stored WITH the
 // settings (host file, port-independent) so it survives DSH Desktop's random
@@ -39,7 +41,7 @@
 // ⚠️ 哨兵只在**用户可见内容变化**时升：纯缺陷修复版不升（为一次 bugfix 重弹同样的六条，
 // 是在消费用户的注意力）；正文换血时必须升，否则点过「知道了」的用户永远看不到新说明。
 // 哨兵不能停在发版号上：用户写下的是当时的哨兵值，所以下次改公告必须再升。
-const NOTICE_VERSION = "1.5.5";
+const NOTICE_VERSION = "1.5.6";
 // 配图就绪探针的节奏：HEAD 轮询到新白名单在场（=后端已重启）才弹；旧后端一直
 // 不在场超过 WAIT 则降级为**无图**弹出（文案信息完整；求星入口另有「关于」页那枚常驻按钮
 // 与它的重看按钮，不靠弹窗这一条命）。探针打在 /about-qr 上是自清洁的：404 响应 no-store、200
@@ -176,20 +178,20 @@ function UpdateNotice() {
   // ⚠️ 不要在这里写注释以外的逻辑：注释会被骨架判据剥掉（所以写注释是安全的），
   //    任何可执行 token 的增删都会让骨架判据判红。
   return React.createElement("div", { className: "we-update-notice", role: "alert" },
-    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：DSH 0.4 兼容 · 电池省电三态 · 季节与灵宠 · 工坊下载 · WebWallGL 3.5")),
+    React.createElement("div", { className: "we-update-notice__title" }, weT("🎉 更新：皮肤主题共存 · 设置窗遮罩更细 · WebWallGL 3.5.1 场景恢复")),
     React.createElement("div", { className: "we-update-notice__body" },
       // 祝福和万星之路不依赖配图，加载超时后仍可访问。两个外链都只在用户点击时打开。
       React.createElement("div", { className: "we-update-notice__celebration" },
         art === "ready" ? React.createElement("img", {
           className: "we-update-notice__art",
           src: apiUrl(NOTICE_ART_PATH),
-          alt: weT("两位戴着圣诞帽的角色庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。"),
+          alt: weT("两位角色在烟花与星空下庆祝 DSH Wallpaper Engine 收获一万颗星，感谢所有贡献者和用户。"),
           onError: () => setArt("timeout"),
         }) : null,
         React.createElement("div", { className: "we-update-notice__invitation" },
-          React.createElement("strong", { className: "we-update-notice__greeting" }, weT("🎄 祝大家圣诞快乐！")),
-          React.createElement("p", null, weT("这是 DSH Wallpaper Engine 在 GitHub 收获一万颗星后的第一个版本。谢谢每一位一直使用这款插件的朋友！")),
-          React.createElement("p", null, weT("我们把这 124 天的故事做成了一部 3D 公路电影，想邀请你和我们一起重走这段路。")),
+          React.createElement("strong", { className: "we-update-notice__greeting" }, weT("⭐ 一万颗星，谢谢每一位同行的朋友！")),
+          React.createElement("p", null, weT("DSH Wallpaper Engine 在 GitHub 收获了一万颗星。谢谢每一位使用者、贡献者和反馈者——这份喜欢，我们会继续用心接住！")),
+          React.createElement("p", null, weT("我们把这 124 天的故事做成了一部 3D 公路电影，也欢迎你随时再去看看《万星之路》。")),
           React.createElement("div", { className: "we-update-notice__links" },
             React.createElement("a", {
               className: "we-update-notice__journey we-picker__btn we-picker__btn--primary",
@@ -210,29 +212,29 @@ function UpdateNotice() {
       // 行文体例：简洁 + 大字 —— 只讲六件事，
       // 全部走 16pt callout（.we-update-notice__callout），每条一句不加尾巴长文。
       React.createElement("p", { className: "we-update-notice__callout" },
-        "① ", noticeEx(2), React.createElement("strong", null, weT("DSH 0.4 兼容")),
-        weT("：安装门禁放行 0.4 并完成实机验证；新装时玻璃主题被宿主拉回深色的竞态也已修复。")),
+        "① ", noticeEx(2), React.createElement("strong", null, weT("皮肤主题共存")),
+        weT("：皮肤中心在台上时不再抢写主题、预设与界面配色，自动退回宿主原来的主题；皮肤离开或关闭「皮肤在台上时不接管主题」后，再按你保存的主题接管。")),
       React.createElement("p", {
         className: "we-update-notice__callout we-update-notice__callout--accent",
         style: { color: "var(--we-accent, #4f8cff)" },
       },
-        React.createElement("strong", null, weT("老宿主继续支持")),
-        weT("：DSH 0.1、0.2、0.3 与各自的 React 版本都在支持范围内。")),
+        React.createElement("strong", null, weT("内圆模式做了减法")),
+        weT("：工作台分区独立玻璃里的窗口外框 / 右侧栏配置在内圆下无效或妨碍观感，所以内圆只保留「其他区域玻璃」；外圆偏好不改写，需要调整时切回外圆。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "② ", noticeEx(2), React.createElement("strong", null, weT("电池省电三态")),
-        weT("：电池供电可选不处理、暂停或省电降档；降档不暂停壁纸，只把场景/网页实时渲染压到 30 fps 以内，接回电源自动恢复。")),
+        "② ", noticeEx(2), React.createElement("strong", null, weT("设置窗遮罩更细")),
+        weT("：新增「设置窗遮罩模糊」开关（默认关），打开时遮罩才跟随全局雾化；「设置窗遮罩浓度」滑杆已与其他滑杆对齐并补齐提示。模糊、浓度与设置窗自己的雾化互不影响。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "③ ", noticeEx(2), React.createElement("strong", null, weT("季节与灵宠")),
-        weT("：新增二十四节气与中西节日氛围、屋檐像素灵宠；聊天吉祥物与右栏壁纸入口也改为默认显示。")),
+        "③ ", noticeEx(2), React.createElement("strong", null, "WebWallGL 3.5.1"),
+        weT("：修复 3.5.0 的 MDL 阴影 shader 在 Windows 上导致的场景初始化失败 / 上下文丢失；阴影改为惰性编译，失败时回退无阴影，SceneScript 的完全信任 / 隔离运行 / 关闭三档也恢复可用。加载失败不再被误记为持久首帧超时，重试会刷新库存，切换或重新开启后旧计时器与迟到响应也会作废。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "④ ", noticeEx(2), React.createElement("strong", null, weT("更安静的后台")),
-        weT("：新增播放模式，默认背景模式不再注入鼠标指针、也不采集系统音频；「自动暂停」拆成总开关与各个触发条件，并新增实时壁纸时停用右栏模糊的省电开关。")),
+        "④ ", noticeEx(2), React.createElement("strong", null, weT("省电开关更合手")),
+        weT("：页面遮挡降帧移到「播放与节能」，不再藏在暂停条件里；新用户的内圆底板降霜默认关，打开设置窗不再默认摘掉雾化（显式开过仍保留）。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("工坊与壁纸库")),
-        weT("：工坊下载可看排队位次、阶段、速度与停滞提示，支持账密登录与 2FA；壁纸属性可选 WE「您的预设」，单文件上传新增 1/4/16GB 档。")),
+        "⑤ ", noticeEx(2), React.createElement("strong", null, weT("开关与重置更清楚")),
+        weT("：设置默认值统一到一个来源，受控开关的显示与辅助状态保持一致；全局重置改称「重置预设设置」，只重置随预设导入导出的设置，不碰壁纸、播放模式、电池策略与已导入素材。")),
       React.createElement("p", { className: "we-update-notice__callout" },
-        "⑥ ", noticeEx(2), React.createElement("strong", null, "WebWallGL 3.5"),
-        weT("：场景壁纸可选 FXAA / MSAA 抗锯齿，文字与字号支持热更新，静音时场景 BGM 不再占用音频设备；并带来一批渲染兼容与性能修复。")),
+        "⑥ ", noticeEx(2), React.createElement("strong", null, weT("兼容与更新")),
+        weT("：DSH 0.3 桌面端更新不再被已移除的过时依赖拒绝，DSH 0.1–0.4 的支持范围不变。")),
       React.createElement("p", { className: "we-update-notice__hint" },
         weT("升级后建议重启一次 DSH，改动才完整生效；本提示每个新版本只出现一次，点下方按钮关闭后不再弹出，想回顾可到「设置 → 壁纸引擎 → 关于」重看。"),
         weT("本版已发布到 npm，可直接按包名安装。")),
