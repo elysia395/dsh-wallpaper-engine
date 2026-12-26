@@ -447,6 +447,9 @@ const WE_I18N_EN_PANEL = {
   "隔离运行（实验）": "Run isolated (experimental)",
   "关闭（仅静态画面）": "Off (static frame only)",
   "此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。": "This wallpaper has {n} SceneScript section(s) disabled and not executed; for dynamic text / interaction, change this wallpaper to Fully trusted or Run isolated under Playback → Real-time rendering → Advanced render options → SceneScript.",
+  "此壁纸有 {n} 段 SceneScript 在「隔离运行」下未执行；隔离运行仍有兼容性限制，可查看诊断中的脚本错误，或在壁纸来源可信时改用「完全信任」。": "This wallpaper has {n} SceneScript section(s) that did not run under 'Run isolated'. Isolated mode still has compatibility limits; check the script error in diagnostics, or switch to 'Fully trusted' only if the wallpaper comes from a trusted source.",
+  "此壁纸有 {n} 段 SceneScript 未执行；当前已设为「完全信任」，不是信任档位关闭导致。常见原因是脚本解析失败或引擎暂不支持，请查看诊断中的脚本错误。": "This wallpaper has {n} SceneScript section(s) that did not run even though 'Fully trusted' is selected; the trust mode is not what blocked them. This is usually a script parse failure or an unsupported engine feature; check the script error in diagnostics.",
+  "此壁纸有 {n} 段 SceneScript 未执行；请查看诊断中的脚本错误，并确认「SceneScript 脚本」的当前信任档。": "This wallpaper has {n} SceneScript section(s) that did not run; check the script error in diagnostics and confirm the current SceneScript trust mode.",
   "SceneScript 隔离运行受限，已保留静态画面：{msg}": "SceneScript isolated mode is limited or failed; the static frame is kept: {msg}",
 
 };

@@ -26,6 +26,12 @@
 - **默认值、开关与重置**：`liveShellBlurYield` 新用户默认改为关（显式存 `true` 保留）；布尔设置默认值统一到一个来源，开关对齐受控 `role=switch`；全局重置明确为「重置预设设置」，只重置随预设导入导出的设置。
 - **兼容与版本**：`webwallgl` 精确锁定 `3.5.1`；移除过时的 `@deepseek-ai/dsh-client-runtime` peer 声明，修复 DSH 0.3 桌面端更新被拒；根包与 9 个子包锁步到 `1.5.6`。
 
+#### 修复：完全信任下 SceneScript 未执行时不再误称「已关闭未执行」（2026-12-26）
+
+- **原因**：WebWallGL 的 `scripts disabled: skipped N` 汇总的是未装载 / 未执行的脚本段数；`trust=trusted` 下脚本解析失败（现场：`object script 'myLayer.visible' 失败: scene is not defined @line 2`）或引擎暂不支持同样会计入。此前 `liveScriptNoticeText` 只看 `skipped > 0`，一律提示去改「完全信任 / 隔离运行」，与用户已选的信任档矛盾。
+- **修复**：提示按 `__wpStats.script().trust` 分支：`off` 保留原指路；`trusted` 说明当前已是完全信任、不是信任档关闭导致，可能是解析失败或引擎暂不支持并查看诊断；`isolated` 说明隔离运行仍有限制，只在来源可信时建议改用完全信任；未知档提示确认信任档。
+- **验证**：`verify-scene-live` 用渲染页真实诊断序列 `script trust: trusted` + 脚本失败 + `scripts disabled: skipped 1` 驱动 `__wpStats.script()`，断言不再是“已关闭未执行”；同时覆盖 `off / isolated / 未知信任档` 与 `skipped=0` 负例。中英文词条同步。
+
 #### 修复：手动重试、皮肤主题恢复与右滑抽屉标题（#631 / #634 / #635，2026-12-26）
 
 - 场景或网页壁纸加载失败后，切走再选回来即可重试。过期的库存响应不会再覆盖新地址或重建已恢复的画面。
