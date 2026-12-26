@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { clientText } from './tools/src-scope.mjs';
+import { DEFAULTS, KINDS, sanitizeFromSchema, SETTINGS_NAMESPACES } from '../lib/settings-schema.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let passed = 0;
@@ -45,6 +46,12 @@ const EFFECTS = readFileSync(join(ROOT, 'src', 'effects.js'), 'utf8');
 const CLIENT = clientText();
 const I18N = readFileSync(join(ROOT, 'src', 'i18n', 'i18n-copy-core.js'), 'utf8');
 const GLASS_CSS = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-css.js'), 'utf8');
+const PRISMUX_CSS = readFileSync(join(ROOT, 'src', 'styles', 'prismux.js'), 'utf8');
+const GLASS_LAYER = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-layer.js'), 'utf8');
+const GLASS_PANEL = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass-panel.js'), 'utf8');
+const COLOR_HANDLERS = readFileSync(join(ROOT, 'src', 'client', 'handlers', 'color-handlers.js'), 'utf8');
+const PICKER = readFileSync(join(ROOT, 'src', 'client', 'picker-component.js'), 'utf8');
+const QUICK_PANEL = readFileSync(join(ROOT, 'src', 'ui', 'quick-panel.js'), 'utf8');
 
 /** 沙箱：假 body（属性表）+ 可切换的"设置对话框在场"+ 记录 emit 次数。 */
 function makeSandbox({ glassPage = true, dialog = false, src = YIELD_SRC } = {}) {
@@ -144,13 +151,15 @@ check('7. 播放侧接线：occlusionReason 读 settingsYieldActive()（暂停/�
 
 check('8. 玻璃 CSS 有受开关门控的让路档降霜规则（不分内外圆）', () => {
   const yieldGate = 'body\\[data-we-glass-page\\]\\[data-we-settings-yield\\]\\[data-we-shell-blur-yield="on"\\]';
-  const rule = new RegExp(yieldGate + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
-  assert.ok(rule, '让路档规则不存在');
+  const maskPreferenceOn = ':not\\(\\[data-we-settings-mask-blur="on"\\]\\)';
+  const rule = new RegExp(yieldGate + maskPreferenceOn + '\\s*\\{([\\s\\S]*?)\\}').exec(GLASS_CSS);
+  assert.ok(rule, '让路档规则不存在，或未显式豁免 settingsMaskBlur 偏好门（后者必须优先）');
   // 2026-12-19 实测：壁纸已暂停时，1512x889 遮罩的 blur(2px) 仍把 GPU 从 ~52% 抬到 100%。
   // 门 = glass-page + settings-yield + shell 降霜门（liveShellBlurYield === true 时由
   // applyGlassLayer 写出；#625 后新用户默认关）。⚠️ 不分内外圆：外圆+设置窗同样 100%（用户回归）。
   assert.match(rule[1], /--dsw-mask-blur:\s*none/);
-  // 设置窗玻璃 ::before 的 backdrop-filter 同样摘掉（设置窗打开时的另一半 GPU 大头）。
+  // 旧性能开关仍负责摘底板与设置窗 ::before；只有“遮罩是否跟随全局雾化”交给更具体的
+  // settingsMaskBlur 偏好门决定（两者同时打开时新开关优先，不能仍被这里强制 none）。
   assert.match(GLASS_CSS,
     new RegExp(yieldGate + '\\s*\\[role="dialog"\\]:has\\(\\[data-slot="settings\\.section"\\]\\):where\\(\\[data-we-surface-runtime="settings-window"\\]\\)::before\\s*\\{[^}]*-webkit-backdrop-filter:\\s*none[^}]*backdrop-filter:\\s*none'));
   assert.doesNotMatch(GLASS_CSS, /body\[data-we-glass-page\]\[data-we-settings-yield\]\s*\{/,
@@ -186,6 +195,86 @@ check('negative control: 判据写成数据恒挂的 data-we-glass-window 时，
   s.attrs.set('data-we-glass-window', 'on');
   assert.equal(s.sandbox.syncSettingsYield(), true);
   assert.equal(s.attrs.get('data-we-settings-yield'), '1');
+});
+
+// ── #629 设置窗遮罩模糊：schema / CSS / 运行时 / 面板接线 ───────────────────
+check('12. #629 schema：settingsMaskBlur 默认 false，只认显式布尔，进外观命名空间', () => {
+  assert.equal(DEFAULTS.settingsMaskBlur, false);
+  assert.deepEqual(KINDS.settingsMaskBlur, { kind: 'bool' });
+  assert.equal(sanitizeFromSchema({}, 'host').settingsMaskBlur, false);
+  assert.equal(sanitizeFromSchema({ settingsMaskBlur: true }, 'host').settingsMaskBlur, true);
+  assert.equal(sanitizeFromSchema({ settingsMaskBlur: 'true' }, 'client').settingsMaskBlur, false);
+  assert.ok(SETTINGS_NAMESPACES.appearance.includes('settingsMaskBlur'));
+});
+
+check('13. #629 CSS：设置窗让路态默认摘 --dsw-mask-blur，只有显式开启的偏好门才保留全局模糊', () => {
+  const rule = /body\[data-we-glass-page\]\[data-we-settings-yield\]:not\(\[data-we-settings-mask-blur="on"\]\)\s*\{([^}]*)\}/.exec(GLASS_CSS);
+  assert.ok(rule, '设置窗遮罩模糊的独立规则不存在');
+  assert.match(rule[1], /--dsw-mask-blur:\s*none\s*;/);
+  // 只摘遮罩模糊：全局雾化、设置窗自身独立雾化与遮罩浓度都不动。
+  assert.doesNotMatch(rule[1], /--we-blur|--we-settings-window-blur|--we-mask-strength|backdrop-filter/);
+  // 负对照：没有 :not 偏好门的旧反逻辑规则不得存在（显式开启时撞上它就会反被摘掉模糊）。
+  assert.equal(/body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-settings-mask-blur="on"\]\s*\{[^}]*--dsw-mask-blur:\s*none/.test(GLASS_CSS), false);
+  // #632 审阅：旧的 liveShellBlurYield 遮罩降霜规则必须同样让出显式偏好门；否则两个开关同时开时
+  // 仍是 none。底板 / 设置窗 ::before 的旧降霜规则不受此豁免（继续省性能）。
+  assert.equal(/body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-shell-blur-yield="on"\]\s*\{[^}]*--dsw-mask-blur:\s*none/.test(GLASS_CSS), false,
+    'liveShellBlurYield 的遮罩规则必须排除 settingsMaskBlur=on');
+  assert.match(GLASS_CSS, /body\[data-we-glass-page\]\[data-we-settings-yield\]\[data-we-shell-blur-yield="on"\]:not\(\[data-we-settings-mask-blur="on"\]\)\s*\{[^}]*--dsw-mask-blur:\s*none/,
+    '两个开关同时开启时，旧性能规则的 --dsw-mask-blur 必须让给显式偏好门');
+});
+
+check('14. #629 运行时：偏好门按显式 true 写/摘（true = 允许模糊），浅深非玻璃态与 dispose 都清理', () => {
+  assert.match(GLASS_LAYER,
+    /const settingsMaskBlur = selection\.settingsMaskBlur === true\s*&& liveThemeMode === "glass" && !skinYield && !bootHold;/);
+  assert.match(GLASS_LAYER, /document\.body\.setAttribute\("data-we-settings-mask-blur", "on"\)/);
+  assert.ok((GLASS_LAYER.match(/removeAttribute\("data-we-settings-mask-blur"\)/g) || []).length >= 2,
+    '实时摘门与 dispose 清理两处都要有');
+});
+
+check('15. #629 面板两路渲染都有开关；开关在前、改名后的设置窗遮罩浓度在后；处理器贯穿设置页与快捷面板', () => {
+  assert.equal((GLASS_PANEL.match(/switchRow\(weT\("设置窗遮罩模糊"\)/g) || []).length, 2,
+    '分段精简高级行 + 兼容全量高级行都要有');
+  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("设置窗遮罩浓度"\)/g) || []).length, 2,
+    '两路渲染的浓度滑杆都要改名');
+  assert.ok(!GLASS_PANEL.includes('weT("遮罩浓度")'), '旧的「遮罩浓度」标签不得残留');
+  const firstBlurAt = GLASS_PANEL.indexOf('switchRow(weT("设置窗遮罩模糊")');
+  const firstStrengthAt = GLASS_PANEL.indexOf('SliderRow(weT("设置窗遮罩浓度")');
+  const lastBlurAt = GLASS_PANEL.lastIndexOf('switchRow(weT("设置窗遮罩模糊")');
+  const lastStrengthAt = GLASS_PANEL.lastIndexOf('SliderRow(weT("设置窗遮罩浓度")');
+  assert.ok(firstBlurAt >= 0 && firstBlurAt < firstStrengthAt && lastBlurAt < lastStrengthAt,
+    '两路渲染都必须是「设置窗遮罩模糊」在前、「设置窗遮罩浓度」在后');
+  const flatSliderRule = /\.we-pmx-flat-row\s*>\s*\.we-picker__slider-row\s*\{([^}]*)\}/.exec(PRISMUX_CSS);
+  assert.ok(flatSliderRule, '分段精简高级行里的 SliderRow 必须由同套宽度规则撑满整行');
+  assert.match(flatSliderRule[1], /width:\s*100%\s*;/, '扁平高级行必须把直接挂载的滑杆铺满容器宽度');
+  assert.match(flatSliderRule[1], /min-width:\s*0\s*;/, '滑杆容器必须允许窄布局收缩，不能撑破高级行');
+  assert.equal((GLASS_PANEL.match(/SliderRow\(weT\("设置窗遮罩浓度"\)[^;]*?tooltip:/g) || []).length, 2,
+    '分段版与完整版的设置窗遮罩浓度滑杆都必须提供同一个浓度 / 模糊范围提示');
+  assert.match(COLOR_HANDLERS, /const onSettingsMaskBlur = \(next\) => \{\s*setSetting\("settingsMaskBlur", next === true\);\s*emit\(\);/);
+  assert.match(PICKER, /\bonSettingsMaskBlur\b/);
+  assert.match(QUICK_PANEL, /\bonSettingsMaskBlur\b/);
+});
+
+check('16. 内圆工作台整块隐藏（标题/全部跟随全局/窗口外框/右侧栏），只保留其他区域玻璃；外框双侧门生效', () => {
+  assert.ok(!GLASS_PANEL.includes('promotedZonesCard'), '内圆不再复用含工作台分区元素的旧 promotedZonesCard');
+  assert.match(GLASS_PANEL,
+    /innerRoundOtherZonesNode = betaOn && tabbed \? betaMoreNode : null;/);
+  assert.match(GLASS_PANEL,
+    /innerRoundOn && tabbed && innerRoundOtherZonesNode && React\.createElement\("div", \{\s*className: "we-pmx-subgroup we-pmx-zones-wrap",\s*key: "gz-inner-round-other-zones",\s*\},\s*innerRoundOtherZonesNode,\s*\)/);
+  assert.match(GLASS_PANEL,
+    /const betaMoreNode = betaMore\.length > 0 && React\.createElement\(React\.Fragment, null,\s*React\.createElement\("div", \{ className: "we-pmx-zones-more-head" \}/,
+    '其他区域玻璃标题必须是内圆分组节点的第一个子项，:first-child 规则才会命中');
+  assert.match(GLASS_PANEL,
+    /const frameOff = betaOn\s*\? !\(lsZone && lsZone\.mode !== "off" && tbZone && tbZone\.mode !== "off"\)/);
+  const glassSrc = readFileSync(join(ROOT, 'packages', 'glass', 'src', 'glass.js'), 'utf8');
+  assert.match(glassSrc, /const innerWindowFrameGate = selection\.glassInnerCornersBeta !== true\s*\|\| \(selection\.leftSidebarGlass === true && selection\.titlebarGlass === true\);/);
+  const firstMoreHeadRule = /\.we-pmx-subgroup > \.we-pmx-zones-more-head:first-child \{\s*padding-top: 0;\s*border-top: 0;\s*\}/;
+  assert.match(PRISMUX_CSS, firstMoreHeadRule);
+  assert.match(PRISMUX_CSS, /\.we-pmx-zones-more-head \{\s*padding-top: 8px;\s*border-top: 1px solid var\(--we-pmx-border\);\s*\}/,
+    '普通工作台分区下的其他区域玻璃标题仍要保留自己的分隔线');
+  // 负对照：变异成无 :first-child 的宽泛选择器（会连带抹掉外圆工作台卡下方的正常分隔线）必须判红。
+  const broadened = PRISMUX_CSS.replace('> .we-pmx-zones-more-head:first-child', '> .we-pmx-zones-more-head');
+  assert.notEqual(broadened, PRISMUX_CSS);
+  assert.equal(firstMoreHeadRule.test(broadened), false);
 });
 
 console.log(`\n${passed} checks passed`);

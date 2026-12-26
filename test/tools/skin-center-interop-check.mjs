@@ -5,7 +5,7 @@
  * 由 verify-client 在原位置 await 调用。
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { stripComments } from './js-text.mjs';
 import { clientText } from './src-scope.mjs';
 
@@ -69,6 +69,15 @@ export async function runSkinCenterInteropChecks() {
     '首屏预判契约：settings.id 必须始终被序列化进持久化文件');
   check(schemaMod.serializeSettings({}).id === '',
     '首屏预判契约：没有选择时 settings.id 必须是空串（对方按"非空"判定壁纸在台）');
+  check(schemaMod.DEFAULTS.skinThemeCoexist === true && schemaMod.KINDS.skinThemeCoexist.kind === 'bool'
+    && schemaMod.sanitizeFromSchema({}, 'host').skinThemeCoexist === true
+    && schemaMod.sanitizeFromSchema({ skinThemeCoexist: 'yes' }, 'client').skinThemeCoexist === true
+    && schemaMod.sanitizeFromSchema({ skinThemeCoexist: false }, 'client').skinThemeCoexist === false,
+    '#632 skinThemeCoexist 必须默认开且只接受显式布尔值（缺键 / 非法回退 true）');
+  check(schemaMod.RESET_MODULES.theme.includes('skinThemeCoexist')
+    && schemaMod.RESET_TABS.appearance.includes('skinThemeCoexist')
+    && schemaMod.SETTINGS_NAMESPACES.appearance.includes('skinThemeCoexist'),
+    '#632 skinThemeCoexist 进主题模块重置 / 外观页重置 / 外观命名空间');
   // ② 只读纪律：绝不写对方的任何标记（一旦写了就会与对方的切换引擎打架）。
   check(!/setAttribute\(\s*["']data-dsh-skin["']/.test(clientSrc)
     && !/delete\s+document\.body\.dataset\.dshSkinCenter/.test(clientSrc),
@@ -162,5 +171,72 @@ export async function runSkinCenterInteropChecks() {
     '皮肤互操作不再调用已删除的 themeFollow 写入腿（src/media-prep.js）');
   check(!/fromSkinRestore/.test(clientSrc),
     '皮肤退场放回壁纸时不再携带已删除的 fromSkinRestore 参数（src/client.js）');
+}
+
+// ── #632：默认开的皮肤主题共存：只在第三方皮肤台上暂停主题接管 ─────────────────────
+{
+  const clientSrc = clientText();
+  const effectsSrc = readFileSync(new URL('../../src/effects.js', import.meta.url), 'utf8');
+  const appearanceSrc = readFileSync(new URL('../../src/panel-tabs/appearance.js', import.meta.url), 'utf8');
+  const panelSrc = readFileSync(new URL('../../src/panel-tabs.js', import.meta.url), 'utf8');
+  const glassPanelSrc = readFileSync(new URL('../../packages/glass/src/glass-panel.js', import.meta.url), 'utf8');
+  const themeSrc = readFileSync(new URL('../../src/ui/glass-theme.js', import.meta.url), 'utf8');
+  const schemaMod = await import(new URL('../../lib/settings-schema.js', import.meta.url).href);
+  check(/function skinThemeYieldActive\(\)/.test(clientSrc)
+    && /selection\.skinThemeCoexist === false\) return false/.test(clientSrc)
+    && /root\.getAttribute\("data-dsh-skin"\) !== null/.test(clientSrc)
+    && /onStage \|\| skinYielded === true/.test(clientSrc),
+    '#632 主题暂停判定：开关显式 false 才关闭，只读 data-dsh-skin / skinYielded');
+  check(/observer = new MutationObserver\(\(\) => \{[\s\S]{0,220}?syncSkinYield\("dom"\);[\s\S]{0,180}?syncSkinThemeYield\(\);/.test(clientSrc),
+    '#632 DOM 观察者同时重算主题暂停（皮肤标记出现 / 离开不必等壁纸退场宽限）');
+  check(effectsSrc.includes('const skinThemePaused = typeof skinThemeYieldActive === "function"')
+    && /if \(skinThemePaused\) \{[\s\S]{0,600}?removeAttribute\("data-we-ui-color"\)/.test(effectsSrc)
+    && /document\.body\.removeAttribute\("data-we-theme-mode"\)/.test(effectsSrc)
+    && /!skinThemePaused && liveMode === "glass"/.test(effectsSrc),
+    '#632 主题令牌写入受皮肤共存门控；暂停时主动摘掉旧主题门与 UI 配色令牌');
+  check(/if \(glassThemeSkinPaused\(\)\) \{[\s\S]{0,180}?glassThemeReleaseForSkin\(\);/.test(themeSrc)
+    && /function glassThemeReleaseForSkin\(\)/.test(themeSrc)
+    && /glassThemeSkinSuspended &&[\s\S]{0,520}?explicit: true/.test(themeSrc)
+    && /function glassThemeReassert\(\)[\s\S]{0,220}?glassThemeSkinPaused\(\)/.test(themeSrc)
+    && /glassThemeSetHostPreference\(preference\)[\s\S]{0,240}?glassThemeSkinPaused\(\)/.test(themeSrc),
+    '#632 宿主 theme 服务：暂停时退回原主题、不显式切换 / 不自愈，恢复时重新落到用户选择');
+  check(/function renderSkinThemePausedNotice\(\)/.test(appearanceSrc)
+    && /皮肤在台上时不接管主题/.test(appearanceSrc)
+    && /外观 → 玻璃圆角 → 区域玻璃 → 高级与兼容/.test(appearanceSrc)
+    && /role: "status"/.test(appearanceSrc)
+    && /skinThemePaused \? renderSkinThemePausedNotice\(\) : null/.test(panelSrc)
+    && !/renderSkinThemeCoexistSection/.test(appearanceSrc + panelSrc),
+    '#632 暂停时主题配色页只给状态说明，开关不再渲染在主题页顶部');
+  {
+    const lockSrc = (panelSrc.match(/function weAppearanceTabLocks\(sel\) \{[\s\S]*?\n {2}\}/) || [''])[0];
+    const makeLocks = (hostMode, skinPresent, coexist = true) => new Function(
+      'glassThemeCurrentMode', 'skinOnStage', 'skinThemeYieldActive', 'weT',
+      lockSrc + '\nreturn weAppearanceTabLocks;',
+    )(() => hostMode, () => skinPresent, () => skinPresent && coexist, (s) => s);
+    const pausedOnNative = makeLocks('light', true)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    const normalOnNative = makeLocks('light', false)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    const pausedSavedLight = makeLocks('light', true)({ themeMode: 'light', glassInnerCornersBeta: false });
+    const pausedOnGlass = makeLocks('glass', true)({ themeMode: 'glass', glassInnerCornersBeta: false });
+    check(lockSrc && pausedOnNative.glassLocked === false && pausedSavedLight.glassLocked === false
+      && pausedOnGlass.glassLocked === false && normalOnNative.glassLocked === true,
+      '#632 审阅：皮肤暂停期间「玻璃圆角」页签必须保持可达（宿主退回 light/dark 时也不锁）；无皮肤仍按原规则锁定');
+    for (const mode of ['light', 'dark']) {
+      const saved = { themeMode: mode, skinThemeCoexist: false };
+      check(!makeLocks(mode, true, false)(saved).glassLocked && makeLocks(mode, false, false)(saved).glassLocked,
+        '#632 皮肤在台上时关闭共存仍能重新开启；皮肤离开后恢复原锁定：' + mode);
+    }
+  }
+  check(/const renderSkinThemeCoexistRow = \(rowKey\) => switchRow\(/.test(glassPanelSrc)
+    && /sel\.skinThemeCoexist !== false, ctx\.onSkinThemeCoexist/.test(glassPanelSrc)
+    && glassPanelSrc.includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样')
+    && /prefix \+ "-skin-theme-coexist"/.test(glassPanelSrc)
+    && /renderSkinThemeCoexistRow\("skin-theme-coexist"\)/.test(glassPanelSrc)
+    && /const onSkinThemeCoexist = \(next\) => \{[\s\S]{0,140}?setSetting\("skinThemeCoexist", next === true\)[\s\S]{0,100}?applyEffects\(\)/.test(clientSrc),
+    '#632 共存开关位于玻璃圆角 → 区域玻璃 → 高级与兼容（设置页与侧栏均渲染），文案为指定口径');
+  const presetDir = new URL('../../lib/glass-presets/', import.meta.url);
+  const factoryBad = readdirSync(presetDir).filter((f) => f.endsWith('.json'))
+    .filter((f) => JSON.parse(readFileSync(new URL(f, presetDir), 'utf8')).values.skinThemeCoexist !== true);
+  check(factoryBad.length === 0 && schemaMod.DEFAULTS.skinThemeCoexist === true,
+    '#632 全部出厂预设与 DEFAULTS 均为默认开启，缺键 / 非法值由 schema 回落 true' + (factoryBad.length ? '：' + factoryBad.join(', ') : ''));
 }
 }

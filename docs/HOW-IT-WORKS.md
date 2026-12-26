@@ -229,7 +229,7 @@ node test/verify-glass-optics-browser.mjs   # 需 Chromium / Chrome / Edge；结
 
 #### 接管边界
 
-壁纸与玻璃独立：关闭壁纸不会关闭玻璃。皮肤中心的公开标记 `html[data-dsh-skin]` 仍使本插件整体让路，离场后恢复。
+壁纸与玻璃独立：关闭壁纸不会关闭玻璃。皮肤中心的公开标记 `html[data-dsh-skin]` 仍使本插件的壁纸层与玻璃整族让路，离场后恢复。主题层另有默认开的「皮肤在台上时不接管主题」（`skinThemeCoexist`）：皮肤在台上或处于让路态时暂停主题模式、主题预设、主题基底、全局 UI 配色及其令牌写入，并退回本插件接管前的宿主主题；关闭开关或皮肤离场后恢复。没有皮肤标记且未在让路态时，主题写入与旧版一致。
 
 壁纸在场时，页面让开所需的 `--dsw-alias-bg-base` 与 `--dsw-specific-sidebar-fill` 以**作者 `!important`** 声明（`src/styles/base.js` 的 `body[data-we-wallpaper]` 与深色档两块）。这是**跨插件契约**，不是防御性写法：DSH 的主题 API 允许插件（如 DS Bot 的 Bot 模式）用 `ctx.theme.overrideTokens` 给宿主上色，宿主把令牌以**内联样式**写在 `<body>` 上；普通作者声明必输给内联声明，壁纸层就会被不透明页面基色盖住（属「其他插件盖住壁纸」一类）。`!important` 只在壁纸门内生效，壁纸退场后本插件不再声明，宿主内联值原样生效 —— 单向接管，不读不写其他插件的状态。需要自带背板的第三方面板请用自己的底色声明或 `data-we-surface-preserve`，不要改写这两枚页面背景令牌。
 

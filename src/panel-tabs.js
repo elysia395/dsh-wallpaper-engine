@@ -93,8 +93,10 @@ function weComponentVisibleOf(components, name) {
       || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
     const nonGlass = themeNow !== "glass";
-    const glassLocked = nonGlass;
-    const glassReason = nonGlass ? weT("浅色 / 深色模式下已禁用玻璃圆角设置") : "";
+    // #632 共存开关住在玻璃页。皮肤在台上时即使关闭共存、改回浅/深色也要能重新开启。
+    const skinPresent = typeof skinOnStage === "function" && skinOnStage();
+    const glassLocked = nonGlass && !skinPresent;
+    const glassReason = glassLocked ? weT("浅色 / 深色模式下已禁用玻璃圆角设置") : "";
     return { themeNow, betaOn, glassLocked, glassReason };
   }
 
@@ -225,6 +227,9 @@ function weComponentVisibleOf(components, name) {
     const { } = ctx;
     const subTab = (ctx && typeof ctx.appearanceSubTab === "string" && ctx.appearanceSubTab) ? ctx.appearanceSubTab : "all";
     const tabbed = subTab !== "all";
+    // #632：皮肤在台上且共存开关开启时，主题模式 / 主题预设 / 全局 UI 配色三节不渲染，
+    // 只留去向说明；开关本体按反馈放在玻璃页签的高级与兼容里。未检测到皮肤时各节与旧版一致。
+    const skinThemePaused = typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true;
     // 在真实界面分段模式下，切换到某子页签即直接展开对应功能卡，彻底告别折叠条堆叠噪声。
     const effectiveCtx = tabbed
       ? Object.assign({}, ctx, {
@@ -257,6 +262,7 @@ function weComponentVisibleOf(components, name) {
         || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
           ? effectiveCtx.sel.themeMode : "glass"),
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
+      skinThemePaused,
     };
     if (tabbed) {
       // 浅/深色模式只锁定仅对玻璃生效的「玻璃圆角」页签；新 Beta 与主题无关，始终可用。
@@ -266,12 +272,17 @@ function weComponentVisibleOf(components, name) {
       let body = null;
       if (effectiveSubTab === "theme") {
         body = React.createElement(React.Fragment, null,
-          renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" })),
-          renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" })),
-          typeof renderAppearanceThemeBaseSection === "function"
+          skinThemePaused ? renderSkinThemePausedNotice() : null,
+          !skinThemePaused
+            ? renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "mode" }))
+            : null,
+          !skinThemePaused
+            ? renderAppearanceGlassSection(Object.assign({}, effectiveCtx, glassCtxBase, { glassPart: "presets" }))
+            : null,
+          !skinThemePaused && typeof renderAppearanceThemeBaseSection === "function"
             ? renderAppearanceThemeBaseSection(effectiveCtx)
             : null,
-          renderAppearanceUiColorSection(effectiveCtx),
+          !skinThemePaused ? renderAppearanceUiColorSection(effectiveCtx) : null,
           renderAppearanceThemeSection(Object.assign({}, effectiveCtx, { themePart: "thinking" })),
         );
       } else if (effectiveSubTab === "glass") {
@@ -544,10 +555,6 @@ function weComponentVisibleOf(components, name) {
               typeof ctx.onPauseOnCovered === "function" && switchRow(weT("被其他窗口大幅遮挡时暂停场景（Linux X11）"), sel.pauseOnCovered === true, ctx.onPauseOnCovered, {
                 key: "fx-pause-covered",
               }),
-              typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
-                key: "fx-page-occlusion",
-                tooltip: weT("默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。"),
-              }),
               // 软渲染兜底也是明确的「暂停」功能：从「实时渲染」卡挪来，与其它暂停条件同折。
               // 仅当前壁纸具备 live 源时显示（与它原在 effects.js 的显隐条件一致）。
               sel.sceneLive === true && Boolean(sel.sceneLiveSrc || sel.webLiveSrc) && typeof ctx.onSceneSoftRenderPause === "function" && switchRow(weT("软件渲染时暂停实时渲染"), sel.sceneSoftRenderPause === true, ctx.onSceneSoftRenderPause, {
@@ -559,6 +566,12 @@ function weComponentVisibleOf(components, name) {
         // 分割线放在暂停组之后：把「自动暂停（总开关）+ 暂停条件（折叠）」与下面的其它条件（降模糊等）分开；
         // 折叠本身用 --no-topline 摘掉默认的顶部边框，避免总开关与「暂停条件」之间又出现一条分割线。
         typeof ctx.onAutoPauseEnabled === "function" && React.createElement("div", { className: "we-picker__subdivider", "aria-hidden": "true", key: "fx-pause-divider" }),
+        // 页面遮挡降帧不是「暂停条件」：放在分隔线之后、与其它节能性能开关同级；
+        // 运行时仍受自动暂停总开关管辖 ⇒ 总开关关闭时不提供这个无效旋钮。
+        sel.autoPauseEnabled !== false && typeof ctx.onPageOcclusionEnabled === "function" && switchRow(weT("按页面遮挡自动降低场景帧率"), sel.pageOcclusionEnabled === true, ctx.onPageOcclusionEnabled, {
+          key: "fx-page-occlusion",
+          tooltip: weT("默认关闭。检测页面内不透明的侧栏、底栏和对话框：按遮挡面积降低场景实时渲染帧率，几乎全屏遮挡时暂停；只影响场景壁纸。"),
+        }),
         typeof onLiveGlassBlurYield === "function" && outerCircleMode && switchRow(
           weT("实时壁纸播放时停用右栏模糊"),
           sel.liveGlassBlurYield === true,

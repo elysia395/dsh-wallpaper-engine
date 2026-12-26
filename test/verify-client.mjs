@@ -121,6 +121,7 @@ const document = {
   },
   getElementById: (id) => byId[id] || null,
   querySelector: () => null,
+  querySelectorAll: () => [],
   // makeEl so injected <style id="we-font-patch"/"we-caret-patch"> elements are
   // tracked in byId and their textContent is assertable below.
   head: makeEl("head"),
@@ -1951,6 +1952,30 @@ setTimeout(async () => {
       assert.ok(!JSON.stringify(glassTabAfter).includes('we-pmx-subtab-dot'),
         '旧内圆玻璃子页签的绿点不得回归到合并后的「玻璃圆角」页签；绿点只属于新 Beta');
     }
+    // 内圆模式的「区域玻璃」：整块隐藏工作台分区（标题 / 全部跟随全局 / 窗口外框 / 右侧栏），
+    // 只保留「其他区域玻璃」的通用分区卡。
+    setAppearanceSubTab('glass');
+    {
+      const innerGlassTree = renderPicker();
+      const innerGlassText = JSON.stringify(innerGlassTree);
+      assert.ok(innerGlassText.includes('其他区域玻璃'), '内圆模式仍保留「其他区域玻璃」通用分区卡');
+      for (const gone of ['工作台分区独立玻璃', '全部跟随全局']) {
+        assert.ok(!innerGlassText.includes(gone), '内圆模式不得显示工作台分区元素：' + gone);
+      }
+      const innerZoneCards = [];
+      (function walk(node) {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        const cls = typeof node.props?.className === 'string' ? node.props.className : '';
+        if (cls.includes('we-pmx-zone-card')) innerZoneCards.push(JSON.stringify(node));
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(innerGlassTree);
+      assert.ok(innerZoneCards.length > 0,
+        '内圆模式仍有「其他区域玻璃」通用分区卡 — ' + innerZoneCards.join(' | ').slice(0, 220));
+      for (const gone of ['窗口外框', '右侧栏']) {
+        assert.ok(!innerZoneCards.some((s) => s.includes(gone)), '内圆模式不得显示工作台分区卡：' + gone);
+      }
+    }
     // ── 主题配色：内圆专属项迁入此页；主题预设必须独立位于主题基底之前，UI配色位于其后 ──
     setAppearanceSubTab('theme');
     tree = renderPicker();
@@ -2137,6 +2162,161 @@ setTimeout(async () => {
     assert.ok(treeText.includes('对话区') && treeText.includes('工作台分区独立玻璃') && treeText.includes('高级与兼容'),
       '外圆态区域玻璃保持 对话区 → 工作台分区独立玻璃 → 高级与兼容');
     assert.ok(treeText.includes('内容面（文件 / 编辑器 / 终端）'), '外圆态工作台区域玻璃保持现状');
+    {
+      // #629：「玻璃圆角 → 区域玻璃 → 其他区域玻璃 → 高级与兼容」新增设置窗遮罩模糊开关。
+      const maskOff = findCtlSwitch(tree, '设置窗遮罩模糊');
+      assert.ok(maskOff && maskOff.props['aria-checked'] === false,
+        '高级与兼容里应有「设置窗遮罩模糊」开关，且默认关');
+      assert.ok(findSliderRow(tree, '设置窗遮罩浓度') !== null,
+        '旧「遮罩浓度」必须改名为「设置窗遮罩浓度」');
+      const blurLabelAt = treeText.indexOf('"设置窗遮罩模糊"');
+      const strengthLabelAt = treeText.indexOf('"设置窗遮罩浓度"');
+      assert.ok(blurLabelAt >= 0 && strengthLabelAt > blurLabelAt,
+        '高级与兼容中「设置窗遮罩模糊」必须排在「设置窗遮罩浓度」前面');
+      switchTo(maskOff, true);
+      flushPersistWrites();
+      const maskOnTree = renderPicker();
+      const maskOn = findCtlSwitch(maskOnTree, '设置窗遮罩模糊');
+      assert.equal(maskOn && maskOn.props['aria-checked'], true, '打开后受控开关读回 true');
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, true,
+        '打开后 settingsMaskBlur 落盘为 true');
+      switchTo(maskOn, false);
+      flushPersistWrites();
+      assert.equal(JSON.parse(localStorage._store['dsh-wallpaper-engine:selection']).settingsMaskBlur, false,
+        '关闭后 settingsMaskBlur 落盘为 false');
+      tree = renderPicker(); treeText = JSON.stringify(tree);
+      assert.equal(findCtlSwitch(tree, '设置窗遮罩模糊')?.props['aria-checked'], false,
+        '关闭后重新渲染回到未选中');
+    }
+    {
+      // ── #632：默认开的皮肤主题共存。只在第三方皮肤标记在台上时暂停主题接管，
+      //    关闭开关立即恢复；无皮肤（标记缺席）时既有主题写入逐项照旧。 ──
+      const coexistLabel = '皮肤在台上时不接管主题';
+      let coexistTree = renderPicker();
+      let coexistText = JSON.stringify(coexistTree);
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 skinThemeCoexist 默认开');
+      const coexistDefault = findCtlSwitch(coexistTree, coexistLabel);
+      assert.ok(coexistDefault && coexistDefault.props['aria-checked'] === true,
+        '#632 高级与兼容里默认显示已开启的皮肤主题共存开关');
+      let coexistAdvFold = null;
+      (function walk(node) {
+        if (coexistAdvFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')
+            && JSON.stringify(node).includes(coexistLabel)) { coexistAdvFold = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(coexistTree);
+      assert.ok(coexistAdvFold && JSON.stringify(coexistAdvFold).includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样'),
+        '#632 开关住在「玻璃圆角 → 区域玻璃 → 高级与兼容」，并使用指定的 dsh-client-ui-skin-center 提示');
+      // 主题配色页不再承载开关：无皮肤时它仍是原来的三节 + 思考态卡。
+      setAppearanceSubTab('theme');
+      const themeTree = renderPicker();
+      const themeText = JSON.stringify(themeTree);
+      assert.ok(!themeText.includes(coexistLabel), '#632 共存开关不再渲染在主题配色页顶部');
+      assert.ok(themeText.includes('主题模式') && themeText.includes('主题预设')
+        && themeText.includes('全局 UI 配色'), '#632 无皮肤时主题入口与原版一样完整显示');
+      assert.ok(coexistText.includes(coexistLabel)
+        && coexistText.includes('与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样'),
+        '#632 无皮肤时玻璃页的高级与兼容仍保留共存开关与指定提示');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 无皮肤时 UI 配色门照旧');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 无皮肤时 accent 令牌照旧');
+
+      document.documentElement.setAttribute('data-dsh-skin', 'maid-atelier');
+      const pausedThemeTree = renderPicker();
+      const pausedThemeText = JSON.stringify(pausedThemeTree);
+      assert.ok(pausedThemeText.includes('皮肤中心共存')
+        && pausedThemeText.includes('主题由皮肤接管')
+        && pausedThemeText.includes('高级与兼容'),
+        '#632 皮肤在台上时给出「主题由皮肤接管、设置已暂停」的状态提示');
+      for (const gone of ['主题模式', '主题预设', '全局 UI 配色']) {
+        assert.ok(!pausedThemeText.includes(gone), '#632 皮肤在台上时暂停渲染主题入口：' + gone);
+      }
+      assert.equal(findCtlSwitch(pausedThemeTree, coexistLabel), null,
+        '#632 暂停时开关仍在玻璃页而不是主题页');
+
+      // 皮肤在台上但关闭共存开关 ⇒ 原接管路径立即恢复（含令牌与主题入口）。
+      setAppearanceSubTab('glass');
+      coexistTree = renderPicker();
+      const pausedSwitch = findCtlSwitch(coexistTree, coexistLabel);
+      assert.ok(pausedSwitch && pausedSwitch.props['aria-checked'] === true,
+        '#632 皮肤在台上仍可从高级与兼容看到并操作共存开关');
+      switchTo(pausedSwitch, false);
+      flushPersistWrites();
+      assert.equal(exportsObj.selection.skinThemeCoexist, false, '#632 开关关闭写入 false');
+      setAppearanceSubTab('theme');
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(coexistText.includes('主题模式') && coexistText.includes('主题预设')
+        && coexistText.includes('全局 UI 配色'), '#632 关闭共有开关后主题入口重新出现');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 关闭共存开关后 UI 配色门恢复');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 关闭共存开关后 accent 令牌恢复');
+
+      // 重新打开开关（皮肤仍在台上）⇒ 主题入口隐藏，旧的主题令牌 / 门控主动摘干净。
+      setAppearanceSubTab('glass');
+      coexistTree = renderPicker();
+      switchTo(findCtlSwitch(coexistTree, coexistLabel), true);
+      flushPersistWrites();
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 重新打开写入 true');
+      setAppearanceSubTab('theme');
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(!coexistText.includes('主题模式') && !coexistText.includes('全局 UI 配色'),
+        '#632 重新开启共存后主题入口再次暂停');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], undefined,
+        '#632 暂停时不能留下 data-we-ui-color（否则皮肤配色被覆盖）');
+      assert.equal(bodyEl.attributes['data-we-theme-mode'], undefined,
+        '#632 暂停时不能留下 data-we-theme-mode');
+      assert.equal(Object.hasOwn(bodyEl.style._props, '--we-accent'), false,
+        '#632 暂停时撤掉旧的 --we-accent');
+      assert.equal(Object.hasOwn(bodyEl.style._props, '--we-ui-send'), false,
+        '#632 暂停时撤掉旧的全局 UI 配色令牌');
+
+      const themeStop = (mode) => {
+        let hit = null;
+        (function walk(node) {
+          if (hit || !node || typeof node !== 'object') return;
+          if (Array.isArray(node)) { node.forEach(walk); return; }
+          if (node.type === 'button' && node.props?.['data-theme-stop'] === mode
+              && String(node.props.className || '').includes('dtp-label-btn')) { hit = node; return; }
+          if (Array.isArray(node.children)) node.children.forEach(walk);
+        })(renderPicker());
+        return hit;
+      };
+      for (const mode of ['light', 'dark']) {
+        setAppearanceSubTab('glass');
+        switchTo(findCtlSwitch(renderPicker(), coexistLabel), false);
+        setAppearanceSubTab('theme');
+        themeStop(mode).props.onClick();
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.themeMode, mode);
+        setAppearanceSubTab('glass');
+        const offSwitch = findCtlSwitch(renderPicker(), coexistLabel);
+        assert.ok(offSwitch && offSwitch.props['aria-checked'] === false,
+          '#632 关闭共存后切到 ' + mode + ' 仍能回到共存开关');
+        switchTo(offSwitch, true);
+        flushPersistWrites();
+        assert.equal(exportsObj.selection.skinThemeCoexist, true);
+        setAppearanceSubTab('theme');
+        assert.ok(JSON.stringify(renderPicker()).includes('主题由皮肤接管'));
+      }
+
+      // 皮肤离开（移除 data-dsh-skin 属性）：用一次真实的主题回显触发重算，主题接管必须恢复。
+      document.documentElement.removeAttribute('data-dsh-skin');
+      const outerStop = themeStop('outer');
+      assert.ok(outerStop, '#632 皮肤离开后主题模式入口恢复可交互');
+      outerStop.props.onClick();
+      flushPersistWrites();
+      coexistTree = renderPicker();
+      coexistText = JSON.stringify(coexistTree);
+      assert.ok(coexistText.includes('主题模式') && coexistText.includes('主题预设')
+        && coexistText.includes('全局 UI 配色'), '#632 皮肤离开后主题入口恢复');
+      assert.equal(bodyEl.attributes['data-we-ui-color'], 'on', '#632 皮肤离开后 UI 配色门恢复');
+      assert.ok('--we-accent' in bodyEl.style._props, '#632 皮肤离开后 accent 令牌恢复');
+      assert.equal(exportsObj.selection.skinThemeCoexist, true, '#632 恢复路径不改变已保存的开关值');
+      // 回到后续玻璃测试预期的「玻璃圆角」子页签。
+      setAppearanceSubTab('glass');
+      tree = renderPicker(); treeText = JSON.stringify(tree);
+    }
     const findSepBtn = (root) => {
       let hit = null;
       (function walk(node) {
@@ -3329,8 +3509,7 @@ setTimeout(async () => {
 
     // ── 模态框**标记等价**（搬迁前后逐字未变）────────────────────────────────
     // 模态框那棵子树被 116 个 `.we-picker__*` 选择器按**层级 / 相邻关系**选元素
-    // （主包样式域模块，picker 族在 src/styles/panel.js），test/e2e-web-media-origin.mjs 里另有一份**手抄**的
-    // picker DOM 镜像 —— 标记只要改一个类名、或只挪一层嵌套，CSS 与那份镜像都会**静默**漂，
+    // （主包样式域模块，picker 族在 src/styles/panel.js）。标记只要改一个类名、或只挪一层嵌套，CSS 就可能失效，
     // 所以"搬走这段渲染"必须证明逐字未变。判据：以 `we-picker__modal` 为根深度优先遍历，
     // 把每个元素的 class 令牌按「深度:令牌」摊平成序列，与搬迁前录下的 golden 逐项相等。
     // 深度进序列 ⇒「增删一个类名」与「改一个层级」都会让判据变假（负对照实测）。
@@ -4064,9 +4243,24 @@ setTimeout(async () => {
       assert.ok(eff.includes('自动暂停') && eff.includes('暂停条件'),
         '播放页「播放与节能」必须给出自动暂停总开关与可收纳的「暂停条件」折叠');
       assert.ok(eff.includes('人离开时暂停（Windows）') && eff.includes('打开设置窗口时暂停')
-        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）')
-        && eff.includes('按页面遮挡自动降低场景帧率'),
-        '暂停条件折叠必须覆盖人离开、打开设置窗、桌面与页面遮挡等触发源');
+        && eff.includes('被其他窗口大幅遮挡时暂停场景（Linux X11）'),
+        '暂停条件折叠必须覆盖人离开、打开设置窗与桌面窗口遮挡等触发源');
+      let pauseFold = null;
+      (function walk(node) {
+        if (pauseFold || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'details' && String(node.props?.className || '').includes('we-picker__adv-fold')
+            && JSON.stringify(node).includes('暂停条件')) {
+          pauseFold = node; return;
+        }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(effTree);
+      assert.ok(pauseFold && JSON.stringify(pauseFold).includes('暂停条件'),
+        '必须找得到暂停条件折叠');
+      assert.ok(!JSON.stringify(pauseFold).includes('按页面遮挡自动降低场景帧率'),
+        '按页面遮挡自动降低场景帧率不得留在暂停条件折叠内');
+      assert.ok(eff.includes('按页面遮挡自动降低场景帧率'),
+        '按页面遮挡自动降低场景帧率必须移到播放与节能父卡中');
       assert.ok(eff.includes('实时壁纸播放时停用右栏模糊'), '播放页「播放与节能」必须给出右栏降模糊开关');
       assert.ok(eff.includes('启动时暂停') && eff.includes('实时渲染'),
         '启动时暂停必须改隶播放页「实时渲染」卡，不能再留在系统页');

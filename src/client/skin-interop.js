@@ -39,6 +39,33 @@ function skinYieldActive() {
   try { return skinYielded === true; } catch { return false; }
 }
 
+/** 皮肤是否在台上（含退场宽限）。独立于共存开关，关闭后也要保留重新开启的入口。 */
+function skinOnStage() {
+  try {
+    const root = typeof document !== "undefined" && document ? document.documentElement : null;
+    const onStage = !!(root && typeof root.getAttribute === "function"
+      && root.getAttribute("data-dsh-skin") !== null);
+    return onStage || skinYielded === true;
+  } catch { return false; }
+}
+
+/** 共存默认开。只控制主题接管，不改变壁纸层与玻璃层的让路。 */
+function skinThemeYieldActive() {
+  try {
+    if (typeof selection === "undefined" || !selection) return false;
+    if (selection.skinThemeCoexist === false) return false;
+    return skinOnStage();
+  } catch { return false; }
+}
+
+/** 皮肤标记出现 / 离开时重算主题写入路径：暂停时清旧令牌，恢复时按原设置重接管。 */
+function syncSkinThemeYield() {
+  try {
+    if (typeof selection === "undefined" || !selection || selection.skinThemeCoexist === false) return;
+    if (typeof applyEffects === "function") applyEffects();
+  } catch { /* 互操作是增强：任何异常都不波及壁纸主路径 */ }
+}
+
 /** 皮肤上台 ⇒ 退场（幂等）。 */
 function enterSkinYield(reason) {
   if (skinYielded) return;
@@ -167,7 +194,11 @@ function installSkinInterop() {
   if (typeof document === "undefined" || !document.documentElement) return () => {};
   let observer = null;
   try {
-    observer = new MutationObserver(() => syncSkinYield("dom"));
+    observer = new MutationObserver(() => {
+      syncSkinYield("dom");
+      // 与整族退场分开：主题写入只看皮肤是否在台上，不等 450ms 清壁纸的宽限。
+      syncSkinThemeYield();
+    });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-dsh-skin"] });
   } catch { observer = null; }
   // 启动期的「认领」：只认领现状，不当作动作。认定条件：

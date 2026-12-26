@@ -66,6 +66,7 @@
     "accent": "#551200",
     "glassAlpha": 60,
     "settingsMaskStrength": 100,
+    "settingsMaskBlur": false,
     "glassColor": {
       "light": "#fffdf8",
       "dark": "#fffdf8"
@@ -155,6 +156,7 @@
     "uiColorTab": "#b44a1f",
     "uiColorDeepDiving": "#b44a1f",
     "themeMode": "glass",
+    "skinThemeCoexist": true,
     "glassScheme": "light",
     "glassThemeBase": "pure",
     "glassInnerCornersBeta": false,

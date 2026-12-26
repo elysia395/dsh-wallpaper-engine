@@ -503,6 +503,17 @@ function applyGlassLayer() {
   } else if (glassBodyAttrIs("data-we-shell-blur-yield", "on")) {
     document.body.removeAttribute("data-we-shell-blur-yield");
   }
+  // #629 设置窗遮罩模糊（默认关）：偏好门 = 允许设置窗遮罩沿用全局雾化；无门时 CSS 摘遮罩模糊。
+  // 不改全局 --we-blur 与其他浮层的遮罩；浅/深色、开屏扣留、皮肤让路都不写。
+  const settingsMaskBlur = selection.settingsMaskBlur === true
+    && liveThemeMode === "glass" && !skinYield && !bootHold;
+  if (settingsMaskBlur) {
+    if (!glassBodyAttrIs("data-we-settings-mask-blur", "on")) {
+      document.body.setAttribute("data-we-settings-mask-blur", "on");
+    }
+  } else if (glassBodyAttrIs("data-we-settings-mask-blur", "on")) {
+    document.body.removeAttribute("data-we-settings-mask-blur");
+  }
   if (nonGlassMode) {
     document.body.removeAttribute("data-we-composer-native");
     document.body.removeAttribute("data-we-code-banner-native");
@@ -553,7 +564,9 @@ function applyGlassLayer() {
   // 标题栏容器锚点：顶栏玻璃那一族 CSS 只认 [data-we-titlebar-anchor]，不再写死宿主
   // 构建哈希 —— 探针判据与理由见本文件 findTitlebarFrame 的注释。关掉标题栏玻璃 / 皮肤让路
   // = 这一面整组不生效，标记也一并摘掉（`&& !skinYield` 正是让路早退路径的摘锚点）。
-  syncTitlebarAnchor(selection.titlebarGlass === true && !skinYield);
+  // 内圆模式下标题栏与左侧栏组成统一的「窗口外框」：只开其中一侧不算外框开启（与 applyGlass 同口径）。
+  syncTitlebarAnchor(selection.titlebarGlass === true && !skinYield
+    && (selection.glassInnerCornersBeta !== true || (selection.leftSidebarGlass === true && selection.titlebarGlass === true)));
   // 文字胶囊的两个变量（--we-inline-code-blur / --we-capsule-tint-rgb）已随 v10 三态
   // 搬进 `applyGlass` 的胶囊块（值要按 glassMode.capsule 解析，见 glass.js）。
 
@@ -656,6 +669,8 @@ function disposeGlassLayer() {
   // 方案 A：内圆壳底板降霜门与右栏降霜门同批 —— 漏撤会让下一次重新启用误以为壁纸
   // 仍在播（挂在属性上的玻璃 CSS 规则照旧生效），全视口底板永远不降霜。
   document.body.removeAttribute("data-we-shell-blur-yield");
+  // #629：设置窗遮罩模糊的偏好门随玻璃层注销；漏撤会让下一次启用读到一个陈旧属性。
+  document.body.removeAttribute("data-we-settings-mask-blur");
   // 第三方表面实底底板门（与 glass.js 的 applyGlass 成对；漏撤 ⇒ 插件卸载后
   // 第三方插件的弹窗 / 框架层 / 吸顶条仍被拍成实底，宿主原生观感回不去）。
   document.body.removeAttribute("data-we-floater-solid");

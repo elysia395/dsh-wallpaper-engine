@@ -5,7 +5,22 @@
  *    由子包把渲染器登记进面板节注册表（src/extensions/extension-registry.js），节顺序见 src/panel-tabs.js。
  * 内联顺序见 scripts/build-client.mjs：本模块排在组装点之前（打包后同一工厂作用域）。
  */
+  // #632：皮肤在台上时主题三节被暂停，主题配色页只留这条去向说明；
+  // 开关本体按反馈放在「玻璃圆角 → 区域玻璃 → 高级与兼容」（packages/glass/src/glass-panel.js）。
+  function renderSkinThemePausedNotice() {
+    return React.createElement("div", { className: "we-picker__section", key: "skin-theme-paused-notice" },
+      React.createElement("div", { className: "we-picker__section-head" },
+        React.createElement("span", { className: "we-picker__section-label" }, weT("皮肤中心共存")),
+      ),
+      React.createElement("div", { className: "we-picker__hint", role: "status" },
+        weT("已检测到皮肤中心在台上：主题由皮肤接管，主题设置已暂停且保存值不变。可在「外观 → 玻璃圆角 → 区域玻璃 → 高级与兼容」关闭「皮肤在台上时不接管主题」后恢复。")),
+    );
+  }
+
   function renderAppearanceThemeSection(ctx) {
+    // #632：只暂停主题模式（themePart=mode）与无分段调用；思考态动图不是主题接管，继续渲染。
+    if ((!ctx.themePart || ctx.themePart === "mode")
+      && typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true) return null;
     const {
       onResetModule, sel, surface,
       onChatVeil,
@@ -131,6 +146,8 @@
 
   // ── 主题基底：仅在「玻璃态 + 内圆」下出现在主题配色，位于独立主题预设之后、全局 UI 配色之前。 ──
   function renderAppearanceThemeBaseSection(ctx) {
+    // #632：皮肤在台上且未关闭共存开关时，主题基底交给皮肤，不写 data-we-theme-base。
+    if (typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true) return null;
     const { sel, surface, onGlassThemeBase } = ctx;
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
       || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
@@ -310,6 +327,8 @@
   //    ⚠️ 折叠门与字体节同形（`uiColorOpen` 是视图态，未保存过时收起；两档各记各的 localStorage 键）。
   //    令牌与宿主消费者的实证见 `src/styles.js` 的同名段与 `lib/settings-schema.js` 的 DEFAULTS 注释。
   function renderAppearanceUiColorSection(ctx) {
+    // #632：皮肤在台上且未关闭共存开关时，不渲染「全局 UI 配色」节（无皮肤时原样保留）。
+    if (typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true) return null;
     const { onAccent, onCaretColor, onResetModule, onToggleUiColorCustom, onUiColorElement, sel, uiColorOpen, onToggleUiColorSection, tabbedAppearance } = ctx;
     const open = tabbedAppearance === true || uiColorOpen === true;
     const custom = sel.uiColorCustom === true;

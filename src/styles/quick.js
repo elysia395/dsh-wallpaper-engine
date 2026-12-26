@@ -364,6 +364,17 @@ const CSS_QUICK = `  /* ── Rope dock: chibi pull-cord + glass repo drawer �
     color: var(--we-ink-2, rgba(128, 128, 128, 0.88));
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  /* 右滑抽屉的名称与播放状态共用居中首行，整行省略。官方侧栏保持两行布局。 */
+  .we-qp--drawer .we-qp__current-info {
+    order: -1; flex: 0 0 100%; min-width: 0; display: block;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .we-qp--drawer .we-qp__title, .we-qp--drawer .we-qp__meta { display: inline; }
+  .we-qp--drawer .we-qp__meta::before { content: "（"; }
+  .we-qp--drawer .we-qp__meta::after { content: "）"; }
+  .we-qp--drawer .we-picker__current-error {
+    text-align: start; white-space: normal; overflow-wrap: anywhere;
+  }
   /* 控制行允许**整组折行**：官方右栏最窄 276px，三枚按钮（暂停/刷新/清除）加上圆盘与间距
      已接近满宽，再加内容就会超宽。窄到放不下时按钮组整体落到第二行、靠右对齐（info 列独占
      首行）；宽容器里三枚仍同行。不用按钮各自的 flex-wrap —— 那会碎出 3+1 之类的歪行。

@@ -210,6 +210,7 @@ const GLASS_RESIDUE_ATTRS = [
   "data-we-titlebar-glass", "data-we-thinking-glass", "data-we-thinking-native", "data-we-table-readability",
   "data-we-sidebar-follow", "data-we-sidebar-glass", "data-we-sidebar-fullclear",
   "data-we-right-blur-yield",
+  "data-we-settings-mask-blur",
   "data-we-shell-blur-yield",
   "data-we-floater-solid", "data-we-glass-fallback",
   // 区域层 v10：三个"值关面"的真原生门控（disposeGlassLayer 成对撤除）

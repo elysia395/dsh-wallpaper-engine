@@ -36,6 +36,9 @@ const WE_I18N_EN_GLASS = {
   "去掉设置分组卡片的底色，透出设置窗口的玻璃。": "Show the settings window glass through the settings cards.",
   "透明设置窗底色": "Transparent settings window",
   "对整个设置窗生效（切到其它设置页仍保持）：去掉设置窗的底色与遮罩；雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。": "Applies to the whole settings window and stays active when switching to other settings pages: removes the settings window background and modal mask; blur, refraction, and card background keep following their own settings. Very bright wallpapers may reduce text contrast.",
+  "设置窗遮罩模糊": "Blur the Settings scrim",
+  "设置窗打开时，背后的遮罩是否跟随全局雾化": "Whether the scrim behind an open Settings window follows the global blur",
+  "打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「设置窗遮罩浓度」决定，设置窗自己的雾化独立生效。": "When on, the host scrim behind an open Settings window follows the global Blur setting. Off (default) removes only that scrim blur; the global blur for other panels is unchanged. Scrim darkness still follows Settings scrim strength, and the settings window keeps its own blur.",
   "设为 0% 时光圈不再出现，同时停止更新追光坐标（几乎不产生额外开销）。": "At 0% the glow disappears and pointer coordinates stop updating (almost no extra cost).",
   "总开关开启后生效。关闭单个区域会停止该处折射与追光，保留基础玻璃。": "These choices apply when the main switch is on. Turn off an area to keep its basic glass and disable its refraction and pointer light.",
   "输入框折射": "Composer refraction",
@@ -496,6 +499,12 @@ const WE_I18N_EN_GLASS = {
   "启用主题基底时玻璃底色由基底接管；请到「主题配色」将主题基底切回「纯净官方」后恢复自定义": "An active theme substrate manages the glass base color; return to Theme Colors and switch the substrate back to Pure Official to customize it again",
   "已由主题基底接管 · 请到主题配色调整": "Managed by theme substrate · adjust it in Theme Colors",
   "浅色 / 深色模式下已禁用玻璃圆角设置": "Glass corner settings are disabled in Light and Dark modes",
+  // #632：皮肤中心共存（默认开启；仅皮肤在台上时暂停主题接管）
+  "皮肤中心共存": "Skin Center coexistence",
+  "皮肤在台上时不接管主题": "Don't take over the theme while a skin is active",
+  "与dsh-client-ui-skin-center共存，其设置为无皮肤时保持原样": "Coexist with dsh-client-ui-skin-center; its settings stay unchanged when no skin is active",
+  "默认开。只在第三方皮肤中心于台上（html[data-dsh-skin]）时暂停本插件接管主题，不改壁纸层与玻璃让路；关闭后皮肤在台上也照常接管主题。": "On by default. Only pauses this plugin's theme takeover while a third-party Skin Center is active (html[data-dsh-skin]); wallpaper and glass yielding are unchanged. When off, the plugin takes over the theme even with a skin active.",
+  "已检测到皮肤中心在台上：主题由皮肤接管，主题设置已暂停且保存值不变。可在「外观 → 玻璃圆角 → 区域玻璃 → 高级与兼容」关闭「皮肤在台上时不接管主题」后恢复。": "A Skin Center skin is active: it owns the theme. Theme settings are paused and saved values are kept. Turn off \"Don't take over the theme while a skin is active\" under Appearance → Glass corners → Surface glass → Advanced & compatibility to resume.",
   "玻璃圆角": "Glass corners"
 };
 

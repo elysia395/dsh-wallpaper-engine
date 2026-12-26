@@ -484,7 +484,7 @@ const CSS_GLASS = `
       （data-we-shell-blur-yield=on，由 applyGlassLayer 写出；未显式开启 liveShellBlurYield 时
       不挂门 ⇒ 保留原磨砂）。⚠️ 这里**不能**再挂 [data-we-inner-corners-beta="on"]：那会让
      外圆（无内圆门）重新 100%。 */
-  body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] {
+  body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"]:not([data-we-settings-mask-blur="on"]) {
     --dsw-mask-blur: none;
   }
   /* 设置窗玻璃自己那块 ::before 的 backdrop-filter（--we-settings-window-blur）同理：
@@ -492,6 +492,15 @@ const CSS_GLASS = `
   body[data-we-glass-page][data-we-settings-yield][data-we-shell-blur-yield="on"] [role="dialog"]:has([data-slot="settings.section"]):where([data-we-surface-runtime="settings-window"])::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* #629 设置窗遮罩模糊（默认关）：只有显式偏好门存在时才沿用全局雾化；默认 / 关闭时
+     只摘设置窗打开期间的遮罩模糊。门由 applyGlassLayer 按 settingsMaskBlur 写/摘；稳定 body 锚点不猜哈希。
+     这里只改 --dsw-mask-blur，设置窗自己的 ::before 仍读 --we-settings-window-blur（独立雾化保留）；
+     遮罩浓度 --we-mask-strength 不碰，关窗后摘掉 data-we-settings-yield，其他宿主浮层照旧用全局雾化。
+     #632 审阅：上面的 liveShellBlurYield 遮罩降霜规则带 :not(settingsMaskBlur=on)，让这个更具体的
+     设置窗遮罩偏好优先；旧性能开关仍继续摘底板与设置窗自身 ::before 的模糊。 */
+  body[data-we-glass-page][data-we-settings-yield]:not([data-we-settings-mask-blur="on"]) {
+    --dsw-mask-blur: none;
   }
   body[data-ds-dark-theme][data-we-glass-page] {
     --we-chat-glass-fill: rgba(var(--we-surface-tint-rgb-dark, 13, 21, 36), var(--we-glass-alpha, 0.15));

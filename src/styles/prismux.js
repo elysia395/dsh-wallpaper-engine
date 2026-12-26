@@ -3358,6 +3358,12 @@ const CSS_PRISMUX = `
   .we-pmx-flat-row > .we-picker__surface-policy {
     width: 100%;
   }
+  /* 直接放在扁平高级行里的滑杆与普通 SliderRow 同宽；否则 flex 子项只按固有宽度收缩，
+     分段版「设置窗遮罩浓度」会比其他滑杆短一截且不贴齐右缘。 */
+  .we-pmx-flat-row > .we-picker__slider-row {
+    width: 100%;
+    min-width: 0;
+  }
   /* 1:1 Prismux Workbench Per-Zone Glass (Default Follow -> Click Custom, Zero Redundant Switches) */
   .we-pmx-zones-wrap {
     gap: 8px;
@@ -3406,6 +3412,14 @@ const CSS_PRISMUX = `
   .we-pmx-zones-more-head {
     padding-top: 8px;
     border-top: 1px solid var(--we-pmx-border);
+  }
+  /* 内圆模式整块隐藏工作台分区后，.we-pmx-zones-more-head 成为外层分组的首个子项：
+     它的 border-top 原本只负责分隔上方工作台卡片，此时会与父级 .we-pmx-subgroup 的顶边
+     叠成双线。沿用 .we-picker__section-head + .we-pmx-subgroup / typography :first-child 的口径：
+     只隐藏首项自己的上边线与上内距，保留父级的分组间分割线。 */
+  .we-pmx-subgroup > .we-pmx-zones-more-head:first-child {
+    padding-top: 0;
+    border-top: 0;
   }
   .we-pmx-zones-more-lbl {
     font-size: 11px;

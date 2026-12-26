@@ -83,7 +83,7 @@ const WE_I18N_EN_PANEL = {
   "seq\u0000顺序": "Sequential",
   "轮播顺序": "Rotation order",
   "随机": "Random",
-  "遮罩浓度": "Mask strength",
+  "设置窗遮罩浓度": "Settings scrim strength",
   "宿主弹窗（设置对话框、图片灯箱等）背后那层遮罩的浓度：100 = 宿主原值；0 = 完全不遮。只改遮罩深浅，不影响玻璃模糊。": "How dark the scrim behind host dialogs (settings, image lightbox and so on) is: 100 = host default, 0 = no scrim. Only the scrim changes; the glass blur is untouched.",
   "下钻进库挑选 · 点卡片加入 / 移出": "Drill into the Library to pick · click a card to add / remove",
   "已选 {count} 个": "{count} selected",

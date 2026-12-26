@@ -277,7 +277,10 @@ function weSurfaceCandidates(state) {
   };
   const left = doc.querySelectorAll('div:has(> [data-slot="sidebar"])');
   // 唯一宿主区域才可认领；双侧栏/嵌套未知布局不猜测。
-  for (const target of left) add(target, "left-sidebar", left.length === 1 && state.selection.leftSidebarGlass === true);
+  // 内圆模式下窗口外框必须两侧同时开启；从外圆继承的“仅左侧栏开”混合态默认关闭（同 applyGlass 门）。
+  for (const target of left) add(target, "left-sidebar", left.length === 1
+    && state.selection.leftSidebarGlass === true
+    && (state.selection.glassInnerCornersBeta !== true || state.selection.titlebarGlass === true));
   const right = doc.querySelectorAll("[data-sidebar-right-panel]");
   // ⚠️ 宿主会为**每个被保留的会话**各渲染一份右栏面板（ui-sidebar-right 的 RightbarRoot
   //    按 useViews() 逐会话挂一份 SidebarPanel，非当前会话那份由 `.session[hidden]` 包住），
@@ -572,7 +575,8 @@ function pruneGlassSurfaces() {
 function weSurfaceSignature(selection) {
   const s = selection || {};
   return JSON.stringify([s.glassSurfacePolicy || null, s.sidebarGlass === true,
-    s.leftSidebarGlass === true, s.extraGlassSelectors || ""]);
+    s.leftSidebarGlass === true, s.titlebarGlass === true, s.glassInnerCornersBeta === true,
+    s.extraGlassSelectors || ""]);
 }
 
 /** 清掉闸的两种定时器（状态对象复用 / 卸载 / 隐藏时都要清，否则会跑死轮）。 */

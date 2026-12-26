@@ -17,6 +17,13 @@ const onToggleUiColorCustom = (v) => {
   applyEffects();
   emit();
 };
+// 皮肤主题共存；翻转时立即重算主题令牌写入与宿主主题归属。
+// 只影响主题接管；不清壁纸层，不改皮肤中心的属性或其它设置。
+const onSkinThemeCoexist = (next) => {
+  setSetting("skinThemeCoexist", next === true);
+  applyEffects();
+  emit();
+};
 // 五个元素各自的颜色。⚠️ 空串 = **跟随「全局配色」**（不是"回宿主原生"）—— effects.js 里
 // `selection[k] || selection.accent` 就是这条语义的实现处；面板的「跟随」按钮写空串。
 const onUiColorElement = (field, hex, live) => {
@@ -57,6 +64,12 @@ const onGlassAlpha = (pct, live) =>
 // 遮罩浓度：只折算宿主 Modal 遮罩 token 的 alpha（玻璃层写 --we-mask-strength）。
 const onGlassMaskStrength = (pct, live) =>
   commitLiveSetting("settingsMaskStrength", clampNum(pct, ...schemaRange("settingsMaskStrength"), DEFAULTS.settingsMaskStrength), live);
+// #629 设置窗遮罩模糊：只切偏好位；玻璃层按它写/摘 data-we-settings-mask-blur，
+// CSS 仅在设置窗打开（data-we-settings-yield）时把遮罩模糊设为 none，不改全局 --we-blur。
+const onSettingsMaskBlur = (next) => {
+  setSetting("settingsMaskBlur", next === true);
+  emit();
+};
 // 玻璃保真度（DEFAULTS 为 100 = 完整可读性红线；作者预设为 20）：唯一的「颜色 vs 可读」权衡旋钮，
 // 数学入口在 effects.js 的 weClampSurfaceColor 第三参 + --we-glass-fidelity。
 const onGlassFidelity = (pct, live) =>

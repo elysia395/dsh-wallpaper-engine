@@ -6,7 +6,7 @@
       "no-unused-vars": 5,
       "no-useless-assignment": 6,
       "no-void": 2,
-      "prefer-const": 1,
+      "prefer-const": 0,
       "preserve-caught-error": 1,
       "require-atomic-updates": 1
     }

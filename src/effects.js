@@ -375,6 +375,10 @@ function applyEffects(opts) {
   //   · scrim 的强制回流（拖动期每格都在重写，回流留给抬手那一次）
   // 语义仍是同一个函数、同一份真源：样式变量照旧**全量**写，只是不重跑无关的重活。
   const live = Boolean(opts && opts.live);
+  // #632 皮肤主题共存（默认开）：第三方皮肤在台上时，主题模式 / 主题预设 / 全局 UI 配色
+  // 让皮肤说了算。这里只摘主题接管及其令牌，壁纸 / 玻璃 / 字体等独立设置照旧由各自路径处理。
+  // 没有第三方皮肤标记时恒 false，原有写入逐项不变。
+  const skinThemePaused = typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true;
   // 宿主设置窗打开 ⇒ 壁纸让路（暂停播放 + 降遮罩霜，见 src/wallpaper/settings-yield.js）。
   // 装观察者幂等；复核状态变化时会自己 emit 一次（与其它设置同一条链）。
   try {
@@ -480,40 +484,51 @@ function applyEffects(opts) {
   //   var(--we-accent) 当文字色、又恰好落在我们重映射成 accent 的填充上，
   //   文字与底就逐像素同色（黄底黄字）。窗内消费一律改读 --we-accent-src，
   //   由 .we-picker 根重新别名；body 这份只服务窗外的消费者（快捷面板 / 拉绳）。
-  s.setProperty("--we-accent", selection.accent);
-  s.setProperty("--we-accent-src", selection.accent);
-  // - --we-accent-ink: accent 上的可读墨色（黑/白，按 WCAG 相对亮度选边）——
-  //   宿主设计系统的契约是「primary 填充 × label-primary-foreground 反色墨」
-  //   （见 dsh-client-ui-primitives Button.module.css），填充被重映射成任意
-  //   用户配色后，主题静态墨色不再保证可读（浅色配色 × 浅色主题墨 = 白底黄钮）。
-  //   .we-picker__btn--primary 与整窗映射消费它。
-  s.setProperty("--we-accent-ink", weAccentInk(selection.accent));
-  // ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 ──
-  // 空串 = 跟随「全局配色」（accent）⇒ 打开「UI 配色自定义」那一刻观感零变化，随后逐项微调。
-  // ⚠️ 这五个变量**恒定义**（不随总开关消失）：关着自定义时这几处照样跟 accent。
-  //    总开关只决定**面板显示哪几行**与「全局配色」可否点击。
-  // 令牌 → 宿主消费者的实证（DSH 产物 CSS，不是推断）见 lib/settings-schema.js 的 DEFAULTS
-  // 注释与 src/styles.js 的「全局 UI 配色」段。
-  const uiColor = (key) => selection[key] || selection.accent;
-  // 全局 UI 配色的**独立门**（ADR-0016 第三刀勘误）：样式表里那四个别名映射块
-  // （--dsw-alias-link / label-deep-diving / state-business-primary / button-info-fill）
-  // 挂在 data-we-glass-page 上会让停用玻璃行**连坐**这个与玻璃无关的主包功能
-  // （UI 配色死了但用户没关它），所以它用自己的门。
-  // 本属性由主包恒挂（主行启用即挂，与玻璃行无关），停主行时随 clearEffects 摘。
-  document.body.setAttribute("data-we-ui-color", "on");
-  s.setProperty("--we-ui-send", uiColor("uiColorSend"));
-  s.setProperty("--we-ui-link", uiColor("uiColorLink"));
-  s.setProperty("--we-ui-file-icon", uiColor("uiColorFileIcon"));
-  s.setProperty("--we-ui-tab", uiColor("uiColorTab"));
-  s.setProperty("--we-ui-deep-diving", uiColor("uiColorDeepDiving"));
-  //   深色孪生块的掺白比例改为按相对亮度分流（见 weUiDarkKeep 的注释与
-  //   styles/base.js 深色块）。亮 accent 写 100%（原色直出）、暗 accent 写 55%
-  //   （=掺白 45% 逐位不变）。这四条**恒定义**，由样式表只在深色块消费；
-  //   浅色块不读，所以关掉/换主题都不会留下半份派生值。
-  s.setProperty("--we-ui-keep-link", weUiDarkKeep(uiColor("uiColorLink")));
-  s.setProperty("--we-ui-keep-deep-diving", weUiDarkKeep(uiColor("uiColorDeepDiving")));
-  s.setProperty("--we-ui-keep-deep-diving-shimmer", weUiDarkShimmerKeep(uiColor("uiColorDeepDiving")));
-  s.setProperty("--we-ui-keep-tab", weUiDarkKeep(uiColor("uiColorTab")));
+  if (skinThemePaused) {
+    // 「不写」不等于撤销：皮肤上台前已经写下的主题令牌 / 门控要主动摘掉，否则会继续压住皮肤。
+    s.removeProperty("--we-accent");
+    s.removeProperty("--we-accent-src");
+    s.removeProperty("--we-accent-ink");
+    document.body.removeAttribute("data-we-ui-color");
+    for (const name of ["--we-ui-send", "--we-ui-link", "--we-ui-file-icon", "--we-ui-tab",
+      "--we-ui-deep-diving", "--we-ui-keep-link", "--we-ui-keep-deep-diving",
+      "--we-ui-keep-deep-diving-shimmer", "--we-ui-keep-tab"]) s.removeProperty(name);
+  } else {
+    s.setProperty("--we-accent", selection.accent);
+    s.setProperty("--we-accent-src", selection.accent);
+    // - --we-accent-ink: accent 上的可读墨色（黑/白，按 WCAG 相对亮度选边）——
+    //   宿主设计系统的契约是「primary 填充 × label-primary-foreground 反色墨」
+    //   （见 dsh-client-ui-primitives Button.module.css），填充被重映射成任意
+    //   用户配色后，主题静态墨色不再保证可读（浅色配色 × 浅色主题墨 = 白底黄钮）。
+    //   .we-picker__btn--primary 与整窗映射消费它。
+    s.setProperty("--we-accent-ink", weAccentInk(selection.accent));
+    // ── 全局 UI 配色：把宿主界面里那几处「蓝色元素」接进调色板 ──
+    // 空串 = 跟随「全局配色」（accent）⇒ 打开「UI 配色自定义」那一刻观感零变化，随后逐项微调。
+    // ⚠️ 这五个变量**恒定义**（不随总开关消失）：关着自定义时这几处照样跟 accent。
+    //    总开关只决定**面板显示哪几行**与「全局配色」可否点击。
+    // 令牌 → 宿主消费者的实证（DSH 产物 CSS，不是推断）见 lib/settings-schema.js 的 DEFAULTS
+    // 注释与 src/styles.js 的「全局 UI 配色」段。
+    const uiColor = (key) => selection[key] || selection.accent;
+    // 全局 UI 配色的**独立门**（ADR-0016 第三刀勘误）：样式表里那四个别名映射块
+    // （--dsw-alias-link / label-deep-diving / state-business-primary / button-info-fill）
+    // 挂在 data-we-glass-page 上会让停用玻璃行**连坐**这个与玻璃无关的主包功能
+    // （UI 配色死了但用户没关它），所以它用自己的门。
+    // 本属性由主包恒挂（主行启用即挂，与玻璃行无关），停主行时随 clearEffects 摘。
+    document.body.setAttribute("data-we-ui-color", "on");
+    s.setProperty("--we-ui-send", uiColor("uiColorSend"));
+    s.setProperty("--we-ui-link", uiColor("uiColorLink"));
+    s.setProperty("--we-ui-file-icon", uiColor("uiColorFileIcon"));
+    s.setProperty("--we-ui-tab", uiColor("uiColorTab"));
+    s.setProperty("--we-ui-deep-diving", uiColor("uiColorDeepDiving"));
+    //   深色孪生块的掺白比例改为按相对亮度分流（见 weUiDarkKeep 的注释与
+    //   styles/base.js 深色块）。亮 accent 写 100%（原色直出）、暗 accent 写 55%
+    //   （=掺白 45% 逐位不变）。这四条**恒定义**，由样式表只在深色块消费；
+    //   浅色块不读，所以关掉/换主题都不会留下半份派生值。
+    s.setProperty("--we-ui-keep-link", weUiDarkKeep(uiColor("uiColorLink")));
+    s.setProperty("--we-ui-keep-deep-diving", weUiDarkKeep(uiColor("uiColorDeepDiving")));
+    s.setProperty("--we-ui-keep-deep-diving-shimmer", weUiDarkShimmerKeep(uiColor("uiColorDeepDiving")));
+    s.setProperty("--we-ui-keep-tab", weUiDarkKeep(uiColor("uiColorTab")));
+  }
   //   原生 <select> 弹层的行配对。**只在用户自定义了「正文」墨色时写**：
   //   没自定义时样式表的缺省就是主题默认配对（逐位还原现状），不写比写更不容易漂。
   //   两档同时写、由样式表按主题挑 —— 与上面的 --we-surface-tint-* 同法，省掉一个
@@ -596,28 +611,35 @@ function applyEffects(opts) {
 
   // ── Prismux 对标：三态主题模式 / Beta 单层挖孔内圆角态 / Beta 专属六大主题基底 / 思考态动图尺寸 ──
   const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
-  // 玻璃 = 宿主 theme 服务里注册的独立主题 id：服务在时属性由快照回写（设置变动时不能硬写设置值，
-  // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
-  const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
-  if (!glassThemeReady) {
-    // 宿主设置尚未合并时 tm 只是默认值（glass）：此时写属性会在浅/深用户启动瞬间
-    // 闪一帧玻璃。没把握就撤掉属性，等 hostLoaded 后的那次 applyEffects 再写。
-    // 玻璃子包未跑时同样不能写 glass：回落到宿主当前浅/深偏好（快照），避免无配方玻璃。
-    if (selection.hostLoaded === true) {
-      const glassRowOff = tm === "glass"
-        && typeof glassComponentAvailable === "function" && !glassComponentAvailable();
-      const fallbackMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || "light";
-      document.body.setAttribute("data-we-theme-mode", glassRowOff ? fallbackMode : tm);
-    } else document.body.removeAttribute("data-we-theme-mode");
+  if (skinThemePaused) {
+    // #632：暂停主题模式接管。glassThemeApply 的暂停分支会退回本插件改过的宿主主题；
+    // 下方显式摘门是服务缺席 / 测试桩时的兜底，绝不写回主题模式。
+    if (typeof glassThemeApply === "function") glassThemeApply(tm);
+    document.body.removeAttribute("data-we-theme-mode");
+  } else {
+    // 玻璃 = 宿主 theme 服务里注册的独立主题 id：服务在时属性由快照回写（设置变动时不能硬写设置值，
+    // 否则用户在 DSH 外观里改的深浅会被这里覆盖回去）；服务缺席时保留本地属性兜底。
+    const glassThemeReady = typeof glassThemeApply === "function" && glassThemeApply(tm);
+    if (!glassThemeReady) {
+      // 宿主设置尚未合并时 tm 只是默认值（glass）：此时写属性会在浅/深用户启动瞬间
+      // 闪一帧玻璃。没把握就撤掉属性，等 hostLoaded 后的那次 applyEffects 再写。
+      // 玻璃子包未跑时同样不能写 glass：回落到宿主当前浅/深偏好（快照），避免无配方玻璃。
+      if (selection.hostLoaded === true) {
+        const glassRowOff = tm === "glass"
+          && typeof glassComponentAvailable === "function" && !glassComponentAvailable();
+        const fallbackMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || "light";
+        document.body.setAttribute("data-we-theme-mode", glassRowOff ? fallbackMode : tm);
+      } else document.body.removeAttribute("data-we-theme-mode");
+    }
+    // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 有限次重写 setTheme。
+    // 自愈让路（第三方自定义主题接管、或重试熔断）时同步走统一追平：把 themeMode 改成实际
+    // 浅/深模式，否则每次 applyEffects 都会继续尝试按回 glass。
+    if (typeof glassThemeReassert === "function" && !glassThemeReassert() && tm === "glass"
+      && typeof glassThemeYieldExternal === "function") glassThemeYieldExternal();
+    // 启动即玻璃态时按记忆恢复文字阴影（hostLoaded 之后才有可信的 themeMode；enter 幂等）。
+    if (tm === "glass" && selection && selection.themeMode === "glass" && selection.hostLoaded === true
+      && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   }
-  // 幂等自愈：设置仍是 glass 但宿主被 adopt / 启动竞态打回 light|dark ⇒ 有限次重写 setTheme。
-  // 自愈让路（第三方自定义主题接管、或重试熔断）时同步走统一追平：把 themeMode 改成实际
-  // 浅/深模式，否则每次 applyEffects 都会继续尝试按回 glass。
-  if (typeof glassThemeReassert === "function" && !glassThemeReassert() && tm === "glass"
-    && typeof glassThemeYieldExternal === "function") glassThemeYieldExternal();
-  // 启动即玻璃态时按记忆恢复文字阴影（hostLoaded 之后才有可信的 themeMode；enter 幂等）。
-  if (tm === "glass" && selection && selection.themeMode === "glass" && selection.hostLoaded === true
-    && typeof glassThemeEnterTextShadow === "function") glassThemeEnterTextShadow({ fromBoot: true });
   const liveMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || tm;
   // 玻璃态（含普通玻璃与 Beta 玻璃）下禁用对话区薄纱生效，同时保留 selection.chatVeil 原参数不变。
   if (liveMode === "glass") s.removeProperty("--we-chat-veil");
@@ -631,7 +653,7 @@ function applyEffects(opts) {
     s.removeProperty("--we-right-sidebar-radius");
   }
   // Beta 玻璃圆角态与主题基底严格仅在玻璃模式下生效：切至浅色/深色时自动失活但保留原参数。
-  const innerBetaOn = liveMode === "glass" && selection.glassInnerCornersBeta === true;
+  const innerBetaOn = !skinThemePaused && liveMode === "glass" && selection.glassInnerCornersBeta === true;
   const wasInnerBetaOn = typeof document.body.getAttribute === "function"
     && document.body.getAttribute("data-we-inner-corners-beta") === "on";
   if (innerBetaOn) document.body.setAttribute("data-we-inner-corners-beta", "on");

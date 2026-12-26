@@ -146,8 +146,9 @@ const load = (doc) => new Function('document', 'window',
       && !tbLines.some((l) => HASH.test(l)));
   check('T5 negative control: the old hash-anchor form is caught by the same detector',
     HASH.test('div[class*="pI_x6G_frame"]') === true);
-  check('T5b the probe is wired by the glass layer and cleaned up in its dispose (not left in effects.js)',
-    /syncTitlebarAnchor\(selection\.titlebarGlass === true && !skinYield\)/.test(LAYER)
+  const flatLayer = LAYER.replace(/\s+/g, ' ');
+  check('T5b the probe is wired by the glass layer (with the inner-mode unified frame gate) and cleaned up in its dispose (not left in effects.js)',
+    flatLayer.includes('syncTitlebarAnchor(selection.titlebarGlass === true && !skinYield && (selection.glassInnerCornersBeta !== true || (selection.leftSidebarGlass === true && selection.titlebarGlass === true)));')
       && /disposeGlassLayer[\s\S]*?querySelectorAll\("\[data-we-titlebar-anchor\]"\)/.test(LAYER)
       && !/findTitlebarFrame/.test(readFileSync(new URL('../src/effects.js', import.meta.url), 'utf8')));
 }

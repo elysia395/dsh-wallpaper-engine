@@ -218,8 +218,12 @@ section('⑤b 模块名的实测出处（source）');
     const wrong = [];
     const cssTexts = [];
     for (const t of COMPONENT_FONT_TARGETS) {
-      const abs = join(nm, String(t.source));
-      if (!existsSync(abs)) { wrong.push(t.id + ':缺文件'); continue; }
+      // 旧版 DSH 将 CSS 放在 lib/，0.3 和 0.4 随包提供 src/client/。
+      // 只允许同一组件的这两个路径，仍逐个校验文件里的独立类选择器。
+      const source = String(t.source);
+      const abs = [source, source.replace('/lib/', '/src/client/')]
+        .map((file) => join(nm, file)).find((file) => existsSync(file));
+      if (!abs) { wrong.push(t.id + ':缺文件'); continue; }
       const css = readFileSync(abs, 'utf8');
       cssTexts.push(css);
       // 类名必须作为**独立的类选择器**出现（`.block` 不能靠 `.blockWrap` 之类的子串蒙混）

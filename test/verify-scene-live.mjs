@@ -640,6 +640,17 @@ check('host can reveal a ready fallback without a live heartbeat',
   // 3.5.0 的公共入口把脚本默认关掉：不传 scriptTrust 就会静默跳过脚本（主阻塞项）。
   // 本插件兼容优先：缺省 trusted / 可覆盖 isolated 或 off，未知值回落 trusted；白名单与引擎类型同集。
   {
+    const wwglPkg = JSON.parse(readFileSync(join(root, 'node_modules', 'webwallgl', 'package.json'), 'utf8'));
+    const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    check('#633 修复：webwallgl 固定 3.5.1（含 MDL 阴影惰性编译 / 报错保真 / 上下文降级修复），不是浮动范围',
+      rootPkg.dependencies && rootPkg.dependencies.webwallgl === '3.5.1' && wwglPkg.version === '3.5.1',
+      'declared=' + (rootPkg.dependencies && rootPkg.dependencies.webwallgl) + ' installed=' + wwglPkg.version);
+    const effectsPanelSrc = readFileSync(join(root, 'src', 'panel-tabs', 'effects.js'), 'utf8');
+    check('#633 恢复：3.5.1 带回 scriptTrust，面板三档重新可用且不再禁用 / 强制回落 trusted',
+      !/SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc)
+        && /className: "we-picker__select",\s*value: curScriptTrust,/.test(effectsPanelSrc)
+        && !/disabled: !SCRIPT_TRUST_ENGINE_SUPPORTED/.test(effectsPanelSrc));
+
     const trustDefault = sceneOptionsFor('?type=scene&src=tok&mediaBase=http://fixture');
     check('#615 SceneScript 缺省（URL 无 scriptTrust）显式传 trusted（兼容优先，与旧版一致）',
       Boolean(trustDefault) && trustDefault.scriptTrust === 'trusted');
@@ -5048,7 +5059,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     'emit', 'setTransient', 'setSetting', 'onTogglePlay', 'onClear', 'onGroupChange', 'onNextWallpaper',
     'onToggleRotation', 'onToggleAudio', 'onVideoVolume', 'loadInventory', 'openSettingsSection',
     'renderAppearanceTab', 'renderEffectsTab', 'renderAudioTab',
-    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
+    'onAccent', 'onBlur', 'onBorder', 'onGlassAlpha', 'onGlassMaskStrength', 'onSettingsMaskBlur', 'onSkinThemeCoexist', 'onGlassColor', 'onGlassFidelity', 'onGlassOptics', 'onGlassSheenStrength', 'onTextShadow', 'onChatGlassFidelity', 'onExtraGlassSelectors', 'onToggleThemeFollow',
     'onScrim', 'onWallpaperBlur', 'onWallpaperOpacity', 'onChatVeil', 'onChatBottomClip',
     'onBackgroundBrightness', 'onBackgroundContrast', 'onBackgroundSaturate',
     // 壁纸层取景（位置 / 缩放）：侧栏「播放」档同样画这三行 ⇒ 它们也是 quick-panel.js 的
@@ -5200,7 +5211,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       loadInventory: noop, openSettingsSection: noop,
       renderAppearanceTab: panelMod.renderAppearanceTab, renderEffectsTab: panelMod.renderEffectsTab,
       renderAudioTab: panelMod.renderAudioTab,
-      onAccent: noop, onBlur: noop, onBorder: noop, onGlassAlpha: noop, onGlassMaskStrength: noop, onGlassColor: noop, onGlassFidelity: noop, onGlassOptics: noop, onGlassSheenStrength: noop, onTextShadow: noop, onChatGlassFidelity: noop,
+      onAccent: noop, onBlur: noop, onBorder: noop, onGlassAlpha: noop, onGlassMaskStrength: noop, onSettingsMaskBlur: noop, onSkinThemeCoexist: noop, onGlassColor: noop, onGlassFidelity: noop, onGlassOptics: noop, onGlassSheenStrength: noop, onTextShadow: noop, onChatGlassFidelity: noop,
       onExtraGlassSelectors: noop,
       onToggleThemeFollow: noop, onScrim: noop, onWallpaperBlur: noop, onWallpaperOpacity: noop, onChatVeil: noop, onChatBottomClip: noop,
       onBackgroundBrightness: noop, onBackgroundContrast: noop, onBackgroundSaturate: noop,
