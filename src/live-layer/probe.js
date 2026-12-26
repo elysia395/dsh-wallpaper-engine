@@ -97,8 +97,22 @@ function liveScriptNoticeOf(selLike) {
 }
 function liveScriptNoticeText(info) {
   if (!info) return "";
-  if (Number(info.skipped) > 0) {
-    return weT("此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。", { n: Number(info.skipped) });
+  // WebWallGL 的 "scripts disabled: skipped N" 只是“未执行的脚本段数”汇总，不等于
+  // 信任档把它们关了：完全信任下解析失败 / 没有可用回调 / 暂不支持同样会计入 skipped。
+  // 必须先看实际 trust，否则会把“完全信任但脚本自身没跑起来”误报成“去开完全信任”。
+  const skipped = Number(info.skipped);
+  if (skipped > 0) {
+    const n = { n: skipped };
+    if (info.trust === "off") {
+      return weT("此壁纸有 {n} 段 SceneScript 已关闭未执行；需要动态文字 / 交互时，请在「播放 → 实时渲染 → 渲染高级参数 → SceneScript 脚本」把这张壁纸改为「完全信任」或「隔离运行」。", n);
+    }
+    if (info.trust === "isolated") {
+      return weT("此壁纸有 {n} 段 SceneScript 在「隔离运行」下未执行；隔离运行仍有兼容性限制，可查看诊断中的脚本错误，或在壁纸来源可信时改用「完全信任」。", n);
+    }
+    if (info.trust === "trusted") {
+      return weT("此壁纸有 {n} 段 SceneScript 未执行；当前已设为「完全信任」，不是信任档位关闭导致。常见原因是脚本解析失败或引擎暂不支持，请查看诊断中的脚本错误。", n);
+    }
+    return weT("此壁纸有 {n} 段 SceneScript 未执行；请查看诊断中的脚本错误，并确认「SceneScript 脚本」的当前信任档。", n);
   }
   if (info.warning) return weT("SceneScript 隔离运行受限，已保留静态画面：{msg}", { msg: String(info.warning) });
   return "";

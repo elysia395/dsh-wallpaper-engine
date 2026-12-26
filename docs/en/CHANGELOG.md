@@ -28,6 +28,12 @@
 - **Defaults, switches and reset**: `liveShellBlurYield` now defaults off for fresh installs (an explicit `true` is kept); boolean defaults come from one source and switches align with the controlled `role=switch` contract; global Reset is explicitly "Reset preset settings" and resets only settings that travel with presets.
 - **Compatibility and versions**: `webwallgl` is pinned exactly to `3.5.1`; the obsolete `@deepseek-ai/dsh-client-runtime` peer declaration is removed, fixing rejected DSH 0.3 desktop updates; the root and nine subpackages move in lockstep to `1.5.6`.
 
+#### Fix: under Fully trusted, skipped SceneScripts are no longer called "disabled by the trust mode" (2026-12-26)
+
+- **Cause**: WebWallGL's `scripts disabled: skipped N` counts script sections that were not loaded / executed. Under `trust=trusted`, parse failures (observed: `object script 'myLayer.visible' 失败: scene is not defined @line 2`) or unsupported engine features are counted too. `liveScriptNoticeText` only checked `skipped > 0` and always told users to switch to Fully trusted / Run isolated, contradicting the selected trust mode.
+- **Fix**: the notice now branches on `__wpStats.script().trust`: `off` keeps the original guidance; `trusted` says Fully trusted is already selected, the trust mode is not the blocker, and points to the script error in diagnostics; `isolated` explains the remaining compatibility limits and only suggests Fully trusted for trusted sources; an unknown mode asks users to confirm the trust setting.
+- **Verification**: `verify-scene-live` drives `__wpStats.script()` through the real renderer diagnostics `script trust: trusted` + script failure + `scripts disabled: skipped 1`, asserts the notice no longer says it was disabled, and covers `off / isolated / unknown` plus a `skipped=0` negative control. Chinese / English strings are synchronized.
+
 #### Fix: manual retries, theme restoration and drawer titles (#631 / #634 / #635, 2026-12-26)
 
 - If a scene or web wallpaper fails to load, selecting it again after switching away retries it. Late inventory responses can no longer replace a newer address or rebuild a recovered wallpaper.

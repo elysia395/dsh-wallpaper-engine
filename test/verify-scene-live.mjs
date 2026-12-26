@@ -712,6 +712,37 @@ check('host can reveal a ready fallback without a live heartbeat',
         && probeSrc.includes('if (notice !== prev) { try { emit(); }')
         && effectsSrc.includes('liveScriptNoticeOf(sel)')
         && effectsSrc.includes('scene-script-notice'));
+
+    // 现场：trust=trusted 时引擎仍可能把解析失败 / 无可用入口的脚本计入 skipped。
+    // 提示必须按实际 trust 区分，不能看到 skipped 就断言“已关闭未执行，请改完全信任”。
+    const hTrusted = bootRenderer('?type=scene&src=tok&scriptTrust=trusted');
+    hTrusted.seen[0].onDiagnostic('script trust: trusted', 'info');
+    hTrusted.seen[0].onDiagnostic("object script 'myLayer.visible' 失败: scene is not defined @line 2", 'warn');
+    hTrusted.seen[0].onDiagnostic('scripts disabled: skipped 1', 'warn');
+    const trustedScriptState = hTrusted.ctx.window.__wpStats.script();
+    const noticeBody = fnBody(probeSrc, 'liveScriptNoticeText') + '\n}';
+    const renderScriptNotice = (info) => runInNewContext(
+      noticeBody + '\n;liveScriptNoticeText(__info);',
+      { __info: info, weT: (text, vars) => text.replace(/\{(\w+)\}/g, (_, key) => String(vars && vars[key])) },
+    );
+    const trustedScriptNotice = renderScriptNotice(trustedScriptState);
+    check('#615 / #633 修复：完全信任下脚本解析失败被计入 skipped，不再误称“已关闭未执行、请改完全信任”',
+      trustedScriptState.trust === 'trusted' && trustedScriptState.skipped === 1
+        && trustedScriptNotice.includes('当前已设为「完全信任」')
+        && trustedScriptNotice.includes('脚本解析失败或引擎暂不支持')
+        && !trustedScriptNotice.includes('已关闭未执行')
+        && !trustedScriptNotice.includes('改为「完全信任」或「隔离运行」'),
+      trustedScriptNotice);
+    const offScriptNotice = renderScriptNotice({ trust: 'off', skipped: 2 });
+    const isolatedScriptNotice = renderScriptNotice({ trust: 'isolated', skipped: 2 });
+    const unknownScriptNotice = renderScriptNotice({ trust: 'unexpected', skipped: 2 });
+    check('#615 / #633 提示按实际信任档分支：off 仍指路、isolated 不再叫用户“改为隔离运行”、未知档不误判',
+      offScriptNotice.includes('已关闭未执行')
+        && isolatedScriptNotice.includes('在「隔离运行」下未执行')
+        && !isolatedScriptNotice.includes('改为「完全信任」或「隔离运行」')
+        && unknownScriptNotice.includes('确认「SceneScript 脚本」的当前信任档')
+        && !unknownScriptNotice.includes('已关闭未执行')
+        && renderScriptNotice({ trust: 'trusted', skipped: 0 }) === '');
   }
 }
 
