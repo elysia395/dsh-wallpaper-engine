@@ -213,17 +213,18 @@ function manifestViolations({ sub, text, rootPkg, fileExists, dirExists }) {
     const clientTarget = subExports ? exportTarget(subExports['./client']) : null;
     if (!clientTarget) out.push('声明了 dsh.client 却没有 exports["./client"]（宿主按它加载浏览器半边）');
     else if (!fileExists(here + '/' + dropDot(clientTarget))) out.push('dsh.client 入口不存在：' + here + '/' + dropDot(clientTarget));
-    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 `require('dsh-plugin-wallpaper-engine')` 取主包键集；
-    // 宿主 client-modules 按 `dsh.client.external` 建模块图边并排序（`inject` 只管 Cordis 服务等待，
-    // 不排模块顺序）⇒ 缺主包这一条，冷启动时子包工厂可能先于主包 materialize，
-    // 报 `require(...) missed the module table`。只有主包自己（m.name === rootPkg.name）不需要这条自依赖。
+    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 `require('dsh-plugin-wallpaper-engine')` 取主包键集。
+    // 宿主 client-modules 中 `dsh.client.external` 声明精确的模块请求并参与模块图/批次排序；
+    // `dsh.client.inject` 是包级依赖边，用于 factory 到达与插件组合。两者都必须包含主包，
+    // 否则冷启动时子包工厂可能先于主包 materialize，报 `require(...) missed the module table`。
+    // 只有主包自己（m.name === rootPkg.name）不需要这条自依赖。
     const clientInject = Array.isArray(dsh.client.inject) ? dsh.client.inject : [];
     const clientExternal = Array.isArray(dsh.client.external) ? dsh.client.external : [];
     if (m.name !== rootPkg.name && !clientInject.includes(rootPkg.name)) {
-      out.push('dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281：Cordis 服务等待面）');
+      out.push('dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281：包级依赖边，用于 factory 到达）');
     }
     if (m.name !== rootPkg.name && !clientExternal.includes(rootPkg.name)) {
-      out.push('dsh.client.external 没声明主包 ' + rootPkg.name + '（#638：宿主按 external 排模块图，'
+      out.push('dsh.client.external 没声明主包 ' + rootPkg.name + '（#638：精确模块请求，参与模块图排序，'
         + '子包工厂求值期 require 主包，缺这条 = 冷启动竞态）');
     }
   }
@@ -718,17 +719,17 @@ function packagesViolations(input) {
     if (declaresClient && !clientTarget) add(dir, 'S3.4 声明了 dsh.client 却没有 exports["./client"]');
     if (!declaresClient && clientTarget) add(dir, 'S3.4 有 exports["./client"] 却没声明 dsh.client（声明面不完整）');
     if (clientTarget && !fileExists(dir + '/' + dropDot(clientTarget))) add(dir, 'S3.4 ./client 产物不在盘：' + dir + '/' + dropDot(clientTarget));
-    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 require 主包取键集；宿主 client-modules 按
-    // `dsh.client.external` 建模块图边并排序（`inject` 不排模块顺序）⇒ 缺主包这一条，冷启动可能出现
-    // `require(...) missed the module table`。
+    // #281 / #638：子包浏览器半边的工厂体在**求值期**就 require 主包取键集。宿主 client-modules 中
+    // `dsh.client.external` 声明精确的模块请求并参与模块图/批次排序；`dsh.client.inject` 是包级依赖边，
+    // 用于 factory 到达与插件组合。两者都必须包含主包，否则冷启动可能出现 `require(...) missed the module table`。
     if (declaresClient && m.name !== rootPkg.name) {
       const clientInject = Array.isArray(dsh.client.inject) ? dsh.client.inject : [];
       const clientExternal = Array.isArray(dsh.client.external) ? dsh.client.external : [];
       if (!clientInject.includes(rootPkg.name)) {
-        add(dir, 'S3.4 dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281 Cordis 服务等待面）');
+        add(dir, 'S3.4 dsh.client.inject 没声明主包 ' + rootPkg.name + '（#281 包级依赖边，用于 factory 到达）');
       }
       if (!clientExternal.includes(rootPkg.name)) {
-        add(dir, 'S3.4 dsh.client.external 没声明主包 ' + rootPkg.name + '（#638 模块图装载序）');
+        add(dir, 'S3.4 dsh.client.external 没声明主包 ' + rootPkg.name + '（#638 精确模块请求，参与模块图排序）');
       }
     }
     const patchTarget = dsh.bundle && dsh.bundle.patch;
