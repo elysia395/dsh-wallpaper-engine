@@ -15,7 +15,7 @@
  * 无 prompt 的 preview 都不得被打标。
  *
  * #531 评审后续又钉了三条「只有真实 mutation 形态才会踩」的边界：
- *   · 透明设置窗的遮罩镜像由 `selection.glassSettingsWindowClear` + 设置窗
+ *   · 透明设置窗底色的本体底色镜像由 `selection.glassSettingsWindowClear` + 设置窗
  *     `[data-slot="settings.section"]` DOM 现算（开关翻转走 syncGlassHotDom、设置窗开合走
  *     childList 观察）；不得再绑 `.we-picker` 的挂载或属性 —— 切到其它设置页后 .we-picker
  *     卸载，透明效果仍须保持（这是 #508 的范围修复）；
@@ -93,7 +93,7 @@ const MARKERS = [
   'data-we-tool-bash',
   'data-we-vcp-code',
   'data-we-preview-prompt',
-  'data-we-settings-window-mask-clear',
+  'data-we-settings-window-bg-clear',
 ];
 const cssMissing = MARKERS.filter((attr) => !GLASS_CSS.includes('[' + attr + ']'));
 const jsMissing = MARKERS.filter((attr) => !HOT_MODULE.includes('"' + attr + '"'));
@@ -306,14 +306,14 @@ check('③ 首轮全量扫描：代码块吸顶条 / 表格 / Bash / VCP / previ
     + ' vcp=' + has(fixture.box, 'data-we-vcp-code')
     + ' preview=' + has(fixture.preview, 'data-we-preview-prompt'));
 
-check('③ #508：开关关闭时，即使设置窗存在也不打遮罩清零镜像标记',
-  !body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+check('③ #508：开关关闭时，即使设置窗存在也不打底色清除镜像标记',
+  !body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 selectionState.glassSettingsWindowClear = true;
 mod.syncGlassHotDom();
-check('③ #508：开关打开且设置窗存在 ⇒ body 遮罩清零镜像标记成立（不依赖 .we-picker 属性）',
-  body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+check('③ #508：开关打开且设置窗存在 ⇒ body 底色清除镜像标记成立（不依赖 .we-picker 属性）',
+  body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 
 // 负对照：结构不满足的不能打标。
 const tableWrap2 = new FakeElement('div');
@@ -401,38 +401,38 @@ check('③ 表格包装多出兄弟元素后标记同步摘除（新兄弟不是
 // —— #508：开关翻转走真实 emit → syncGlassHotDom 路径，直接按 selection 现算 ——
 selectionState.glassSettingsWindowClear = false;
 mod.syncGlassHotDom();
-check('③ #508：关掉开关后 body 遮罩清零镜像标记立刻摘除',
-  !body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+check('③ #508：关掉开关后 body 底色清除镜像标记立刻摘除',
+  !body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 selectionState.glassSettingsWindowClear = true;
 mod.syncGlassHotDom();
 check('③ #508：开关翻回开时 body 标记随之恢复',
-  body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+  body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 
 // 切页：.we-picker 卸载，但设置窗 dialog 与 settings.section 仍在 ⇒ 透明效果必须保持。
 fixture.settingsSection.removeChild(fixture.settingsPicker);
 observer.callback([{ type: 'childList', target: fixture.settingsSection, addedNodes: [], removedNodes: [fixture.settingsPicker] }]);
-check('③ #508：切到其它设置页（.we-picker 卸载）后透明遮罩镜像标记仍保留',
-  body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+check('③ #508：切到其它设置页（.we-picker 卸载）后透明底色镜像标记仍保留',
+  body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 
 // 关窗：被删的 dialog 子树包含 settings.section ⇒ body 标记必须回到 false（不残留透明遮罩）。
 body.removeChild(fixture.settingsDialog);
 observer.callback([{ type: 'childList', target: body, addedNodes: [], removedNodes: [fixture.settingsDialog] }]);
-check('③ #508：设置窗关闭后 body 上的遮罩清零标记同步摘除',
-  !body.hasAttribute('data-we-settings-window-mask-clear'),
-  'body=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+check('③ #508：设置窗关闭后 body 上的底色清除标记同步摘除',
+  !body.hasAttribute('data-we-settings-window-bg-clear'),
+  'body=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 
 // 重开在其它设置页（没有 .we-picker）⇒ 标记也恢复；再关掉开关，必须立刻回到不透明。
 body.appendChild(fixture.settingsDialog);
 observer.callback([{ type: 'childList', target: body, addedNodes: [fixture.settingsDialog], removedNodes: [] }]);
-const reopenedMask = body.hasAttribute('data-we-settings-window-mask-clear');
+const reopenedClear = body.hasAttribute('data-we-settings-window-bg-clear');
 selectionState.glassSettingsWindowClear = false;
 mod.syncGlassHotDom();
 check('③ #508：在其它设置页重开设置窗也恢复标记；再关开关立刻回到不透明',
-  reopenedMask && !body.hasAttribute('data-we-settings-window-mask-clear'),
-  'reopened=' + reopenedMask + ' after-toggle=' + body.hasAttribute('data-we-settings-window-mask-clear'));
+  reopenedClear && !body.hasAttribute('data-we-settings-window-bg-clear'),
+  'reopened=' + reopenedClear + ' after-toggle=' + body.hasAttribute('data-we-settings-window-bg-clear'));
 
 // dispose：观察者断开 + 全页标记清空。
 mod.disposeGlassHotDom();
