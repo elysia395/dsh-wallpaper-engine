@@ -222,7 +222,7 @@ function UpdateNotice() {
         weT("：工作台分区独立玻璃里的窗口外框 / 右侧栏配置在内圆下无效或妨碍观感，所以内圆只保留「其他区域玻璃」；外圆偏好不改写，需要调整时切回外圆。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "② ", noticeEx(2), React.createElement("strong", null, weT("设置窗遮罩更细")),
-        weT("：新增「设置窗遮罩模糊」开关（默认关），打开时遮罩才跟随全局雾化；「设置窗遮罩浓度」滑杆已与其他滑杆对齐并补齐提示。模糊、浓度与设置窗自己的雾化互不影响。")),
+        weT("：新增「设置窗遮罩模糊」开关（默认关），打开时遮罩才跟随全局雾化；遮罩深浅由「弹窗遮罩浓度」单独控制，滑杆已与其他滑杆对齐并补齐提示。模糊、浓度与设置窗自己的雾化互不影响。")),
       React.createElement("p", { className: "we-update-notice__callout" },
         "③ ", noticeEx(2), React.createElement("strong", null, "WebWallGL 3.5.1"),
         weT("：修复 3.5.0 的 MDL 阴影 shader 在 Windows 上导致的场景初始化失败 / 上下文丢失；阴影改为惰性编译，失败时回退无阴影，SceneScript 的完全信任 / 隔离运行 / 关闭三档也恢复可用。加载失败不再被误记为持久首帧超时，重试会刷新库存，切换或重新开启后旧计时器与迟到响应也会作废。")),
