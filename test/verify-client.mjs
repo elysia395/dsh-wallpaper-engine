@@ -5402,7 +5402,13 @@ setTimeout(async () => {
         await new Promise((r) => { setImmediate(r); });
       };
       assert.ok(findInvPoll(), '30s 自动同步轮询必须已挂上（且未被清理）');
-      assert.equal(inventoryProbeCalls.length, 0, '启动首载只拉全量，不额外探测');
+      // 之前「可见性恢复」用例里的 focus 现在也会触发一次回前台补探（本轮新增行为）；
+      // 启动首载本身仍只拉全量，这里记录既有基线，下面各拍都按增量断言。
+      const autoSyncStartProbes = inventoryProbeCalls.length;
+      assert.ok(autoSyncStartProbes <= 1,
+        '启动首载本身不发探测；此前最多只应有可见性用例的一次 focus 回前台补探，实际 ' + autoSyncStartProbes);
+      assert.ok(inventoryProbeCalls.every((u) => u.endsWith('/wallpaper-engine/inventory?probe=signature')),
+        '首载后、自动同步用例开始前的探测只可能来自回前台补探，且必须走轻量探针');
 
       // ① 签名没变：只发一次轻量探测，不再整库重拉。
       const beforeProbe1 = inventoryProbeCalls.length;
@@ -5478,6 +5484,65 @@ setTimeout(async () => {
       assert.equal(inventoryProbeCalls.length, pBe + 1, '退避 6 拍后第 7 拍必须恢复探测');
       assert.equal(inventoryCalls.length, fBe, '恢复后签名未变仍不整库重拉');
       console.log('壁纸库自动同步：探测失败退避（3 连败 → 6 拍）后恢复: ok');
+
+      // ④b 回前台补探：focus / hidden→visible 时立刻做一次轻量探测（不用等 30s）；
+      // 500ms 内成对事件合并；隐藏页不探测；隐藏页的 30s 定时拍也跳过。
+      {
+        const fireWin = (type) => { for (const fn of [...(winListeners[type] || [])]) fn(); };
+        const fireDoc = (type) => { for (const fn of [...(docListeners[type] || [])]) fn(); };
+        const settle = async () => { await new Promise((r) => setTimeout(r, 40)); };
+        document.hidden = false;
+        document.visibilityState = 'visible';
+
+        // focus ⇒ 立即探一次；签名变 ⇒ 静默重拉整库。
+        inventorySync.signature = 'sig-focus';
+        const pFocus = inventoryProbeCalls.length, fFocus = inventoryCalls.length;
+        fireWin('focus');
+        await settle();
+        assert.equal(inventoryProbeCalls.length, pFocus + 1, '窗口 focus 回到前台必须立即补探一次（不等 30s）');
+        assert.ok(inventoryProbeCalls.at(-1).endsWith('/wallpaper-engine/inventory?probe=signature'),
+          'focus 补探必须走轻量探针：' + inventoryProbeCalls.at(-1));
+        assert.equal(inventoryCalls.length, fFocus + 1, 'focus 补探发现签名变化 ⇒ 静默重拉一次整库');
+        console.log('壁纸库自动同步：focus 回前台立即补探（签名变 ⇒ 静默重拉）: ok');
+
+        // 节流：紧接着的第二次 focus 不重复发探测（focus + visibilitychange 常成对到达）。
+        const pThrottle = inventoryProbeCalls.length;
+        fireWin('focus');
+        await settle();
+        assert.equal(inventoryProbeCalls.length, pThrottle, '500ms 节流窗口内重复 focus 不得重复探测');
+        console.log('壁纸库自动同步：focus 回前台补探带 500ms 节流: ok');
+
+        // 隐藏页：focus 不探；visibilitychange 只记隐藏；定时拍也跳过。
+        document.hidden = true;
+        document.visibilityState = 'hidden';
+        const pHidden = inventoryProbeCalls.length;
+        fireWin('focus');
+        fireDoc('visibilitychange');
+        await settle();
+        await tickInvPoll();
+        assert.equal(inventoryProbeCalls.length, pHidden, '隐藏页的 focus 与 30s 定时拍都不得探测');
+        assert.equal(inventoryCalls.length, fFocus + 1, '隐藏页不得触发整库重拉');
+
+        // 等过节流窗口后，真正 hidden → visible：立即补探，签名变则静默重拉。
+        await new Promise((r) => setTimeout(r, 560));
+        document.hidden = false;
+        document.visibilityState = 'visible';
+        inventorySync.signature = 'sig-vis';
+        const pVis = inventoryProbeCalls.length, fVis = inventoryCalls.length;
+        fireDoc('visibilitychange');
+        await settle();
+        assert.equal(inventoryProbeCalls.length, pVis + 1, '页面 hidden→visible 必须立即补探一次');
+        assert.equal(inventoryCalls.length, fVis + 1, '可见性恢复补探发现签名变化 ⇒ 静默重拉一次整库');
+        // 恢复可见后再来一个 focus（常见成对事件）应被节流合并。
+        fireWin('focus');
+        await settle();
+        assert.equal(inventoryProbeCalls.length, pVis + 1, '可见性恢复后紧邻的 focus 必须被节流合并');
+        assert.equal(inventoryCalls.length, fVis + 1, '节流合并后不得重复整库重拉');
+        console.log('壁纸库自动同步：hidden→visible 补探 + 紧邻 focus 合并: ok');
+
+        document.hidden = false;
+        document.visibilityState = 'visible';
+      }
 
       // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
       //    走旧版"库存里有 WallpaperMachine 根才整库轮询"的门控。库存已记住 1 个根

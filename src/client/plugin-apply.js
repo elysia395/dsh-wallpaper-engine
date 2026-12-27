@@ -271,15 +271,20 @@ function apply(ctx) {
         }, URL_SOURCE_POLL_MS);
       }
       // 壁纸库自动刷新（全平台）：每 30s 先问一次轻量扫描签名（宿主只 stat 各扫描根，不枚举、
-      // 不探测、不组装清单），与当前全量清单的 scanSignature 不一致时才静默重拉整库。
+      // 不探测、不组装清单，常态也不重复发现 Steam 库），与当前全量清单的 scanSignature
+      // 不一致时才静默重拉整库。
       // 这样 Steam 工坊 / 本地 projects 新壁纸也能自动出现，又不必周期性重建大库。
       // 隐藏页不探测；失败退避沿用旧版（连败 3 次 → 约 3 分钟后再试）。
+      // 另外在窗口 focus / 页面从隐藏恢复可见时立刻补探一次（节流 500ms，focus 与
+      // visibilitychange 常成对到达）：从 Steam 切回 DSH 时不用等满 30s。
       // 过场**准备中**（rotationPrep）不打断，下一拍签名仍不同再重拉；轮换计时器只是已排好
       // 下一张的 setTimeout，不是“正在过场”，不能拿它当门控（否则开了轮播就永不自动同步）。
       let invWatch = 0, invPollFails = 0, invPollSkip = 0, invPolling = false;
+      const isInventoryPageHidden = () =>
+        (typeof document !== "undefined" && (document.visibilityState === "hidden" || document.hidden === true));
       const pollInventory = async () => {
         if (disposed || invPolling || !selection.loaded) return;
-        if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+        if (isInventoryPageHidden()) return;
         if (invPollSkip > 0) { invPollSkip -= 1; return; }
         const inv = selection.inventory || {};
         const backoff = () => {
@@ -327,6 +332,34 @@ function apply(ctx) {
       if (typeof setInterval === "function") {
         // 返回 Promise 仅便于单测 await（浏览器 setInterval 忽略返回值）；让 catch 也留在在途链上。
         invWatch = setInterval(() => pollInventory().catch(() => { /* 失败保持现状，下一拍再试 */ }), INVENTORY_POLL_MS);
+      }
+      // 回到页面时补探：仅可见时发；500ms 内合并 focus + visibilitychange 的成对事件。
+      // 隐藏态不探；旧的 in-flight 探测由 pollInventory 的 invPolling 合并。
+      const INVENTORY_WAKE_THROTTLE_MS = 500;
+      let invWakeAt = 0;
+      let invWasHidden = isInventoryPageHidden();
+      const onInventoryWake = () => {
+        if (disposed || isInventoryPageHidden()) return;
+        const now = Date.now();
+        if (now - invWakeAt < INVENTORY_WAKE_THROTTLE_MS) return;
+        invWakeAt = now;
+        pollInventory().catch(() => { /* 失败保持现状，下一拍再试 */ });
+      };
+      const onInventoryVisibility = () => {
+        if (typeof document === "undefined") return;
+        const hidden = isInventoryPageHidden();
+        if (hidden) { invWasHidden = true; return; }
+        if (!invWasHidden) return;   // 只在真正的 hidden → visible 边沿补探
+        invWasHidden = false;
+        onInventoryWake();
+      };
+      let invWakeBound = false;
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("focus", onInventoryWake);
+        invWakeBound = true;
+      }
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", onInventoryVisibility);
       }
 
       // 持久化监听器: pagehide → 立即 flush 未落盘的设置; visibilitychange →
@@ -389,6 +422,12 @@ function apply(ctx) {
         idleAwayActive = false;
         if (urlWatch) { try { clearInterval(urlWatch); } catch { /* ignore */ } urlWatch = 0; }
         if (invWatch) { try { clearInterval(invWatch); } catch { /* ignore */ } invWatch = 0; }
+        if (invWakeBound && typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+          window.removeEventListener("focus", onInventoryWake);
+        }
+        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+          document.removeEventListener("visibilitychange", onInventoryVisibility);
+        }
         if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
           for (const t of ocListeners) window.removeEventListener(t, onOcclusionChange);
           for (const t of idleWakeEvents) window.removeEventListener(t, onIdleWake, { capture: true });
