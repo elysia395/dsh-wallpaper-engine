@@ -1000,6 +1000,17 @@ setTimeout(async () => {
     // Find the .we-picker__ctl row whose subtree mentions `text`, then the
     // controlled role=switch button inside that SAME row.
     const findCtlSwitch = (root, text) => {
+      // 先按开关自己的 aria-label 精确匹配：提示文案可能点名其它控件的标签（例如透明设置窗底色
+      // 的提示会提到「设置窗遮罩模糊」），只按整行文本包含匹配会误命中排在前面那一行。
+      let exact = null;
+      (function walk(node) {
+        if (exact || !node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (node.type === 'button' && node.props && node.props.role === 'switch'
+            && node.props['aria-label'] === text) { exact = node; return; }
+        if (Array.isArray(node.children)) node.children.forEach(walk);
+      })(root);
+      if (exact) return exact;
       let row = null;
       (function walk(node) {
         if (row || !node || typeof node !== 'object') return;
@@ -2195,8 +2206,8 @@ setTimeout(async () => {
         assert.ok(findCtlSwitch(card, label), '跟随态设置窗卡片必须显示「' + label + '」');
       }
       assert.ok(JSON.stringify(card).includes('不改宿主遮罩')
-        && JSON.stringify(card).includes('遮罩深浅与模糊由下方两项独立控制'),
-        '设置窗卡片里的透明底色提示必须说明不改遮罩');
+        && JSON.stringify(card).includes('遮罩深浅由「弹窗遮罩浓度」控制，模糊由「设置窗遮罩模糊」控制'),
+        '设置窗卡片里的透明底色提示必须说明不改遮罩并点名两个控制项');
       assert.equal(findSliderRow(card, '设置窗 · 透明度'), null, '跟随态不显示只属于自定义的设置窗透明度');
       assert.equal(findSliderRow(card, '设置窗 · 雾化'), null, '跟随态不显示只属于自定义的设置窗雾化');
       assert.equal(findSliderRow(card, '弹窗遮罩浓度'), null, '弹窗遮罩浓度仍留在高级与兼容，不进入设置窗卡片');
@@ -2325,12 +2336,21 @@ setTimeout(async () => {
       // 皮肤在台上但关闭共存开关 ⇒ 原接管路径立即恢复（含令牌与主题入口）。
       setAppearanceSubTab('glass');
       coexistTree = renderPicker();
+      assert.equal(findCtlSwitch(coexistTree, '透明设置卡片'), null,
+        '皮肤暂停主题时「透明设置卡片」随主题设置隐藏');
+      assert.equal(findCtlSwitch(coexistTree, '透明设置窗底色'), null,
+        '皮肤暂停主题时「透明设置窗底色」随主题设置隐藏');
+      assert.ok(findCtlSwitch(coexistTree, '设置窗遮罩模糊'),
+        '皮肤暂停主题时「设置窗遮罩模糊」仍可用');
       const pausedSwitch = findCtlSwitch(coexistTree, coexistLabel);
       assert.ok(pausedSwitch && pausedSwitch.props['aria-checked'] === true,
         '#632 皮肤在台上仍可从高级与兼容看到并操作共存开关');
       switchTo(pausedSwitch, false);
       flushPersistWrites();
       assert.equal(exportsObj.selection.skinThemeCoexist, false, '#632 开关关闭写入 false');
+      coexistTree = renderPicker();
+      assert.ok(findCtlSwitch(coexistTree, '透明设置卡片') && findCtlSwitch(coexistTree, '透明设置窗底色'),
+        '关闭皮肤共存后两个透明开关恢复显示');
       setAppearanceSubTab('theme');
       coexistTree = renderPicker();
       coexistText = JSON.stringify(coexistTree);

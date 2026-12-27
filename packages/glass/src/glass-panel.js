@@ -308,9 +308,12 @@ function renderAppearanceGlassSection(ctx) {
   const settingsWindowNative = ((sel.glassSurfacePolicy || {})["settings-window"] || "auto") === "native";
   // 无分段（appearanceSubTab 缺席）的兼容路径没有「其他区域玻璃 → 设置窗」zone 卡片，
   // 三项共享控件只在这里留一份高级区回退；真实分段设置页与侧边栏不画这份。
-  const legacyClearOn = !sidebarSurface && ctx.themeMode === "glass" && ctx.skinThemePaused !== true;
+  // 皮肤在台上且共存开启时主题设置整体暂停：「透明设置卡片」「透明设置窗底色」同属主题接管，
+  // 分段路径的设置窗共享控件与无分段回退都必须隐藏；「设置窗遮罩模糊」不属于主题接管，继续显示。
+  const clearControlsPaused = ctx.skinThemePaused === true;
+  const legacyClearOn = !sidebarSurface && ctx.themeMode === "glass" && !clearControlsPaused;
   const clearCardsHint = weT("去掉设置分组卡片的底色，透出设置窗口的玻璃。");
-  const clearWindowHint = weT("只去掉设置窗自身的玻璃底色（切到其它设置页仍保持），不改宿主遮罩；遮罩深浅与模糊由下方两项独立控制。雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。");
+  const clearWindowHint = weT("只去掉设置窗自身的玻璃底色（切到其它设置页仍保持），不改宿主遮罩；遮罩深浅由「弹窗遮罩浓度」控制，模糊由「设置窗遮罩模糊」控制。雾化、折射与卡片底色仍按各自设置生效。壁纸较亮时文字对比度可能下降。");
   const maskStrengthHint = weT("弹出如设置窗等弹窗时的背后黑灰色遮罩");
 
   // 分段与 Beta 模式共用的精简扁平化「高级与兼容」行
@@ -677,12 +680,12 @@ function renderAppearanceGlassSection(ctx) {
     const gBlur = Number(sel.blur) || 0;
     const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
     const settingsWindowSharedControls = (zMode) => [
-      typeof onGlassSettingsCardsClear === "function" && switchRow(
+      !clearControlsPaused && typeof onGlassSettingsCardsClear === "function" && switchRow(
         weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
           key: "zone-settings-cards-clear",
           hint: clearCardsHint,
         }),
-      zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow(
+      !clearControlsPaused && zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow(
         weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
           key: "zone-settings-window-clear",
           hint: clearWindowHint,

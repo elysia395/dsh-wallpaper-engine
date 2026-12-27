@@ -51,6 +51,12 @@ export function runGlassWindowClearChecks() {
   check(/zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow\(/.test(sharedSrc)
     && countOf(sharedSrc, 'zMode !== "off"') === 1,
     "#508：透明设置窗底色只在设置窗被接管（跟随/自定义）时出现；关闭或保留原生时隐藏");
+  check(gpSrc.includes('const clearControlsPaused = ctx.skinThemePaused === true;')
+    && gpSrc.includes('const legacyClearOn = !sidebarSurface && ctx.themeMode === "glass" && !clearControlsPaused;')
+    && sharedSrc.includes('!clearControlsPaused && typeof onGlassSettingsCardsClear === "function"')
+    && sharedSrc.includes('!clearControlsPaused && zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function"')
+    && /typeof onSettingsMaskBlur === "function" && switchRow\(/.test(sharedSrc),
+    "#508/#632：皮肤暂停主题时两个透明开关在设置窗 zone 与无分段回退一律隐藏；设置窗遮罩模糊不受此限");
   check(gpSrc.includes('sharedControls: s.id === "settingsWindow" ? settingsWindowSharedControls(zMode) : []')
     && gpSrc.includes("...(isCustom && Array.isArray(zone.controls) ? zone.controls : []),")
     && gpSrc.includes("...(Array.isArray(zone.sharedControls) ? zone.sharedControls : []),"),
@@ -72,7 +78,8 @@ export function runGlassWindowClearChecks() {
     && !sharedSrc.includes('SliderRow(weT("弹窗遮罩浓度")'),
     "#508：「弹窗遮罩浓度」滑杆必须留在高级与兼容的两种渲染路径里，只改名并带副标题，不进入设置窗 zone");
   check(gpSrc.includes('hint: clearCardsHint') && gpSrc.includes('clearWindowHint')
-    && gpSrc.includes("不改宿主遮罩") && gpSrc.includes("遮罩深浅与模糊由下方两项独立控制"),
+    && gpSrc.includes("不改宿主遮罩")
+    && gpSrc.includes("遮罩深浅由「弹窗遮罩浓度」控制，模糊由「设置窗遮罩模糊」控制"),
     "#508：两个透明开关的提示必须沿用同一份文案，并明确设置窗底色不控制遮罩");
 
   const glassCss = readFileSync(new URL("../../packages/glass/src/glass-css.js", import.meta.url), "utf8");
