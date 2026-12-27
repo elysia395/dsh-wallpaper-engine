@@ -18,6 +18,7 @@
     },
     "client": {
       "inject": ["@deepseek-ai/dsh-client-runtime", "dsh-plugin-wallpaper-engine"],
+      "external": ["dsh-plugin-wallpaper-engine"],
       "platform": "web",
       "immediately": true
     }

@@ -19,11 +19,11 @@
  *   · 夹具在 `.test-cache/wallpaper-scan-guard/` 里现造，不依赖仓库 fixture。
  *   · 覆盖面地板写在 `if` 之外（G 段）。
  */
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, copyFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, utimesSync, copyFileSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createWallpaperScanKit } from '../lib/wallpaper-scan.js';
-import { extOf } from '../lib/fs-paths.js';
+import { extOf, nativeRealpath, pathExistsWithFallback } from '../lib/fs-paths.js';
 import { freshDir } from './tools/fresh-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -742,6 +742,56 @@ section('W. WallpaperMachine library roots (macOS, issue #394)');
   } finally {
     if (saved === undefined) delete process.env[envKey]; else process.env[envKey] = saved;
   }
+}
+
+// ── X. OpenHarmony 兼容回退（#638）────────────────────────────────────────────
+section('X. OpenHarmony fallback probes (#638)');
+{
+  const originalNative = realpathSync.native;
+  let fallback = '';
+  let fallbackError = null;
+  try {
+    realpathSync.native = undefined;
+    fallback = nativeRealpath(ROOT);
+  } catch (e) {
+    fallbackError = e;
+  } finally {
+    realpathSync.native = originalNative;
+  }
+  check('X1 nativeRealpath falls back to JS when realpathSync.native is absent',
+    !fallbackError && fallback === realpathSync(ROOT), fallbackError ? String(fallbackError) : fallback);
+  check('X2 nativeRealpath keeps using the native implementation when present',
+    typeof realpathSync.native === 'function' && nativeRealpath(ROOT) === realpathSync.native(ROOT));
+
+  let accessCalls = 0;
+  let statCalls = 0;
+  const accessOk = async () => { accessCalls += 1; };
+  const accessDenied = async () => {
+    accessCalls += 1;
+    const e = new Error('denied');
+    e.code = 'EACCES';
+    throw e;
+  };
+  const statOk = async () => { statCalls += 1; return {}; };
+  const statMissing = async () => {
+    statCalls += 1;
+    const e = new Error('missing');
+    e.code = 'ENOENT';
+    throw e;
+  };
+
+  accessCalls = 0; statCalls = 0;
+  check('X3 access success short-circuits (stat is not consulted)',
+    (await pathExistsWithFallback('/fake/path', accessOk, statMissing)) === true
+      && accessCalls === 1 && statCalls === 0);
+  accessCalls = 0; statCalls = 0;
+  check('X4 access rejected + stat succeeds ⇒ exists (OpenHarmony hostfs fallback)',
+    (await pathExistsWithFallback('/fake/path', accessDenied, statOk)) === true
+      && accessCalls === 1 && statCalls === 1);
+  accessCalls = 0; statCalls = 0;
+  check('X5 access rejected + stat fails ⇒ missing (fallback is not fail-open)',
+    (await pathExistsWithFallback('/fake/path', accessDenied, statMissing)) === false
+      && accessCalls === 1 && statCalls === 1);
 }
 
 if (failed) {
