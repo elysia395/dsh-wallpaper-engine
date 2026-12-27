@@ -195,7 +195,7 @@ export function runConversationCutoffChecks() {
     });
     return new Function('__scope',
       'with (__scope) { ' + stripExportBlocks(cutoutSrc)
-      + '\nreturn { computeWeConversationCutoffBand, computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime, weConversationCutoffSurfaceActive, syncWeConversationCutoffForSurface, armWeConversationCutoffSurfaceWatch, disarmWeConversationCutoffSurfaceWatch }; }')(scope);
+      + '\nreturn { computeWeConversationCutoffBand, computeWeConversationBottomCutPx, findWeConversationCutoffTargets, installWeConversationCutoff, syncWeConversationCutoffRuntime, disposeWeConversationCutoffRuntime, weConversationCutoffSurfaceActive, syncWeConversationCutoffForSurface, armWeConversationCutoffSurfaceWatch, disarmWeConversationCutoffSurfaceWatch, weIsCutoffAtomicSurface }; }')(scope);
   };
 
   const body = makeCutoffNode({ attrs: { 'data-we-wallpaper': 'on' }, rect: { left: 0, top: 0, width: 1280, height: 800 } });
@@ -278,7 +278,21 @@ export function runConversationCutoffChecks() {
     weConversationCutoffSurfaceActive,
     armWeConversationCutoffSurfaceWatch,
     disarmWeConversationCutoffSurfaceWatch,
+    weIsCutoffAtomicSurface,
   } = loadCutoff(fakeDoc);
+
+  // #641：新宿主用户气泡类名为 <hash>_bubble（如 _0b_jRq_bubble / ve6bba_bubble，无 _bubble_ 子串），
+  // 必须凭稳定属性 data-message-bubble 认作 atomic surface（底部裁切停在气泡容器上，不把它从中间切开）。
+  for (const cls of ['_0b_jRq_bubble', 've6bba_bubble']) {
+    assert.equal(weIsCutoffAtomicSurface(makeCutoffNode({ className: cls, attrs: { 'data-message-bubble': '' } })), true,
+      cls + ' + data-message-bubble 必须判为 atomic surface');
+    assert.equal(weIsCutoffAtomicSurface(makeCutoffNode({ className: cls })), false,
+      '负对照：' + cls + ' 不带 data-message-bubble 时不得被旧 _bubble_ 类子串兜底');
+  }
+  assert.equal(weIsCutoffAtomicSurface(makeCutoffNode({ className: '_bubble_1sgyj_1' })), true,
+    '旧宿主 _bubble_<hash>_ 类名仍保留兼容');
+  assert.equal(weIsCutoffAtomicSurface(makeCutoffNode({ className: 'BfLV8a_bubbleWidth' })), false,
+    '无圆角 _bubbleWidth wrapper 不得被误判为气泡原子面');
 
   assert.equal(computeWeConversationBottomCutPx(
     { top: 76, height: 724 },

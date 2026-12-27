@@ -513,6 +513,22 @@ function main() {
     check('negative control: a *_bubbleWidth wrapper is only matched by the bare anchor',
       'BfLV8a_bubbleWidth'.includes('_bubble') && !'BfLV8a_bubbleWidth'.includes('_bubble_')
         && '_bubble_1sgyj_1'.includes('_bubble_'));
+    // #641：新宿主编译类为 <hash>_bubble（如 ve6bba_bubble / _0b_jRq_bubble，无尾随下划线），
+    // 单靠 [class*="_bubble_"] 会整条漏掉；每条气泡规则必须并列带稳定属性锚点 [data-message-bubble]
+    // 与旧哈希锚点（前者修新宿主，后者保 0.1/0.2 旧宿主），两条各自带 Tooltip 豁免。
+    const dualAnchorOk = (r) => {
+      const h = (r && r.header) || '';
+      return h.includes('[data-message-bubble]:not([role="tooltip"])')
+        && h.includes('[class*="_bubble_"]:not([role="tooltip"])');
+    };
+    check('F2dN3 每条气泡规则都并列带 [data-message-bubble]（修新宿主）与 [class*="_bubble_"]（兼容旧宿主）锚点及 role 豁免',
+      bubbleRules.length >= 4 && bubbleRules.every(dualAnchorOk),
+      bubbleRules.filter((r) => !dualAnchorOk(r)).map((r) => r.header).join(' | ')
+        || bubbleRules.length + ' 条气泡规则均含双锚点 + role 豁免');
+    check('negative control: F2dN3 缺新锚点或缺旧锚点的规则都会被同一判据判红',
+      dualAnchorOk({ header: 'body[data-we-glass-page] [data-message-bubble]:not([role="tooltip"])' }) === false
+        && dualAnchorOk({ header: 'body[data-we-glass-page] [class*="_bubble_"]:not([role="tooltip"])' }) === false
+        && dualAnchorOk({ header: 'body[data-we-glass-page] [data-message-bubble], [class*="_bubble_"]:not([role="tooltip"])' }) === false);
     const clear = (body) => /background: transparent !important/.test(body)
       && /(?:^|[;\s])backdrop-filter: none !important/.test(body)
       && /-webkit-backdrop-filter: none !important/.test(body)
