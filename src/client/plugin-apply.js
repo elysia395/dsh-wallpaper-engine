@@ -340,6 +340,12 @@ function apply(ctx) {
       let invWasHidden = isInventoryPageHidden();
       const onInventoryWake = () => {
         if (disposed || isInventoryPageHidden()) return;
+        // 旧宿主没有轻量签名探针，补探会退化成整库重拉；保持旧版只在 30s 周期或
+        // WallpaperMachine 根门控下轮询，不因每次 focus 额外重拉全库。
+        if (inventoryProbeSupported === false) return;
+        // 退避拍数只由 30s 周期 tick 消耗；focus / visibilitychange 的额外补探不能把
+        // 6 拍退避（约 3 分钟）按回前台的次数缩短成几秒，也不占用 500ms 节流窗。
+        if (invPollSkip > 0) return;
         const now = Date.now();
         if (now - invWakeAt < INVENTORY_WAKE_THROTTLE_MS) return;
         invWakeAt = now;

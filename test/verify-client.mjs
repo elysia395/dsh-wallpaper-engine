@@ -5401,6 +5401,13 @@ setTimeout(async () => {
         if (pending && typeof pending.then === 'function') await pending;
         await new Promise((r) => { setImmediate(r); });
       };
+      const fireWin = (type) => { for (const fn of [...(winListeners[type] || [])]) fn(); };
+      const fireDoc = (type) => { for (const fn of [...(docListeners[type] || [])]) fn(); };
+      const settle = async () => { await new Promise((r) => { setTimeout(r, 40); }); };
+      const setPageVisibility = (hidden) => {
+        document.hidden = hidden;
+        document.visibilityState = hidden ? 'hidden' : 'visible';
+      };
       assert.ok(findInvPoll(), '30s 自动同步轮询必须已挂上（且未被清理）');
       // 之前「可见性恢复」用例里的 focus 现在也会触发一次回前台补探（本轮新增行为）；
       // 启动首载本身仍只拉全量，这里记录既有基线，下面各拍都按增量断言。
@@ -5475,6 +5482,16 @@ setTimeout(async () => {
         assert.equal(inventoryProbeCalls.length, p + 1, '失败拍仍须尝试探测（第 ' + (i + 1) + ' 次）');
         assert.equal(inventoryCalls.length, f, '探测失败不得回退成整库重拉');
       }
+      // 退避期间 focus：不得探测，也不得消耗仅由 30s 周期 tick 递减的 skip 拍数；
+      // 否则一次 focus 就把 6 拍退避减成 5 拍（频繁切窗口会几秒内恢复探测）。
+      setPageVisibility(false);
+      await new Promise((r) => { setTimeout(r, 560); });   // 避开上一轮 500ms 节流窗
+      const pWakeBackoff = inventoryProbeCalls.length, fWakeBackoff = inventoryCalls.length;
+      fireWin('focus');
+      await settle();
+      assert.equal(inventoryProbeCalls.length, pWakeBackoff, '退避期间 focus 不得探测');
+      assert.equal(inventoryCalls.length, fWakeBackoff, '退避期间 focus 不得整库重拉');
+      console.log('壁纸库自动同步：退避期间 focus 不探测、不消耗退避拍数: ok');
       inventorySync.mode = 'probe';
       const pBe = inventoryProbeCalls.length, fBe = inventoryCalls.length;
       for (let i = 0; i < 6; i++) await tickInvPoll();
@@ -5488,13 +5505,6 @@ setTimeout(async () => {
       // ④b 回前台补探：focus / hidden→visible 时立刻做一次轻量探测（不用等 30s）；
       // 500ms 内成对事件合并；隐藏页不探测；隐藏页的 30s 定时拍也跳过。
       {
-        const fireWin = (type) => { for (const fn of [...(winListeners[type] || [])]) fn(); };
-        const fireDoc = (type) => { for (const fn of [...(docListeners[type] || [])]) fn(); };
-        const settle = async () => { await new Promise((r) => { setTimeout(r, 40); }); };
-        const setPageVisibility = (hidden) => {
-          document.hidden = hidden;
-          document.visibilityState = hidden ? 'hidden' : 'visible';
-        };
         setPageVisibility(false);
 
         // focus ⇒ 立即探一次；签名变 ⇒ 静默重拉整库。
@@ -5552,6 +5562,17 @@ setTimeout(async () => {
       await tickInvPoll();
       assert.equal(inventoryProbeCalls.length, pG + 1, '空签名回包仍来自一次探测');
       assert.equal(inventoryCalls.length, fG, '空签名不是有效签名，不得据此重拉');
+
+      // 旧宿主识别后 focus：不得发轻量探针，也不得绕过原来的 30s 门控触发整库重拉
+      // （此时库存还记着 1 个 WallpaperMachine 根，若走旧门控分支就会重拉）。
+      setPageVisibility(false);
+      await new Promise((r) => { setTimeout(r, 560); });
+      const pOldWake = inventoryProbeCalls.length, fOldWake = inventoryCalls.length;
+      fireWin('focus');
+      await settle();
+      assert.equal(inventoryProbeCalls.length, pOldWake, '旧宿主 focus 不得发轻量探针');
+      assert.equal(inventoryCalls.length, fOldWake, '旧宿主 focus 不得绕过 30s 门控整库重拉');
+      console.log('壁纸库自动同步：旧宿主 focus 不绕过 30s 轮询门控: ok');
 
       inventorySync.mode = 'legacy';
       inventorySync.roots = 0;

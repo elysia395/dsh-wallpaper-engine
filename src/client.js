@@ -43,6 +43,9 @@ const SETTINGS_URL = "/wallpaper-engine/settings";
 // 「壁纸属性」面板：host 把项目目录的 project.json 解析成 UI 描述后从这里取。
 const PROPS_URL = "/wallpaper-engine/props";
 const INVENTORY_URL = "/wallpaper-engine/inventory";
+// 轻量扫描签名探测：与 INVENTORY_URL 放在一起，避免被按函数切片执行的单测只截到
+// 使用处、却截不到上面这行基础 URL 声明（verify-auto-pause-policy 的 vm 切片）。
+const INVENTORY_PROBE_URL = INVENTORY_URL + "?probe=signature";
 
 // 宿主模型选择器提供当前宿主版本的完整模型目录。DSH 0.4 的正规入口是
 // `ctx.remote.models.catalog()`；旧版宿主只有 `ctx.remote.session.modelCatalog()`，
@@ -1484,7 +1487,6 @@ const URL_SOURCE_POLL_MS = 30 * 60 * 1000;
  *  时才静默重拉 `/inventory` —— 不再整库周期重建，也不再靠 wallpaperMachineRoots 门控
  *  （那只覆盖 WallpaperMachine，Windows Steam 用户永远为 0，等于从不自动同步）。 */
 const INVENTORY_POLL_MS = 30 * 1000;
-const INVENTORY_PROBE_URL = INVENTORY_URL + "?probe=signature";
 // 宿主是否支持轻量签名探测：null = 尚未从全量回包确认（启动失败后仍可试）；true = 新宿主；
 // false = 旧宿主（整库回包缺 scanSignature）⇒ 整库轮询保持旧门控。只由 loadInventory 的成功回包更新。
 let inventoryProbeSupported = null;
