@@ -5490,9 +5490,12 @@ setTimeout(async () => {
       {
         const fireWin = (type) => { for (const fn of [...(winListeners[type] || [])]) fn(); };
         const fireDoc = (type) => { for (const fn of [...(docListeners[type] || [])]) fn(); };
-        const settle = async () => { await new Promise((r) => setTimeout(r, 40)); };
-        document.hidden = false;
-        document.visibilityState = 'visible';
+        const settle = async () => { await new Promise((r) => { setTimeout(r, 40); }); };
+        const setPageVisibility = (hidden) => {
+          document.hidden = hidden;
+          document.visibilityState = hidden ? 'hidden' : 'visible';
+        };
+        setPageVisibility(false);
 
         // focus ⇒ 立即探一次；签名变 ⇒ 静默重拉整库。
         inventorySync.signature = 'sig-focus';
@@ -5513,8 +5516,7 @@ setTimeout(async () => {
         console.log('壁纸库自动同步：focus 回前台补探带 500ms 节流: ok');
 
         // 隐藏页：focus 不探；visibilitychange 只记隐藏；定时拍也跳过。
-        document.hidden = true;
-        document.visibilityState = 'hidden';
+        setPageVisibility(true);
         const pHidden = inventoryProbeCalls.length;
         fireWin('focus');
         fireDoc('visibilitychange');
@@ -5524,9 +5526,8 @@ setTimeout(async () => {
         assert.equal(inventoryCalls.length, fFocus + 1, '隐藏页不得触发整库重拉');
 
         // 等过节流窗口后，真正 hidden → visible：立即补探，签名变则静默重拉。
-        await new Promise((r) => setTimeout(r, 560));
-        document.hidden = false;
-        document.visibilityState = 'visible';
+        await new Promise((r) => { setTimeout(r, 560); });
+        setPageVisibility(false);
         inventorySync.signature = 'sig-vis';
         const pVis = inventoryProbeCalls.length, fVis = inventoryCalls.length;
         fireDoc('visibilitychange');
@@ -5540,8 +5541,7 @@ setTimeout(async () => {
         assert.equal(inventoryCalls.length, fVis + 1, '节流合并后不得重复整库重拉');
         console.log('壁纸库自动同步：hidden→visible 补探 + 紧邻 focus 合并: ok');
 
-        document.hidden = false;
-        document.visibilityState = 'visible';
+        setPageVisibility(false);
       }
 
       // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
