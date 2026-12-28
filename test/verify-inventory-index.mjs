@@ -699,10 +699,10 @@ section('上传库按批组装，同一条目的媒体和预览共享存在性�
     && rows[1].playable && rows[1].preview === null && !rows[2].playable && rows[2].preview === null);
 }
 
-// ── ⑧ 自动同步探针：/inventory?probe=signature 只回扫描签名 ────────────────────
+// ── ⑧ 自动同步探针：/inventory?probe=signature 只回根签名与内容版本 ─────────────
 section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同步用）');
 // 用真 createInventoryBuilder（扫描/枚举皆为计数桩）挂到真路由上：探针只 stat 扫描根，
-// 不枚举、不探媒体、不组装清单；全量载荷带同一签名，签名变化后全量重扫能带出新壁纸。
+// 不枚举、不探媒体、不组装清单；全量载荷带同一签名与内容版本，任一方变化后重拉能带出新内容。
 {
   const PROBE_URL = '/wallpaper-engine/inventory?probe=signature';
   const entriesBefore = entries;
@@ -723,8 +723,9 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
       && probes.enumerate === 0 && probes.exists === 0 && probes.stat === 0,
     'signature=' + probes.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
       + ' enumerate=' + probes.enumerate + ' exists=' + probes.exists + ' stat=' + probes.stat);
-  check('P2：探针回 { signature } 而不是整库清单（无 wallpapers/scanSignature 字段）',
-    probe.statusCode === 200 && probeBody.signature === 'sig-probe-1' && !('wallpapers' in probeBody) && !('scanSignature' in probeBody),
+  check('P2：探针回 { signature, revision } 而不是整库清单（无 wallpapers/scanSignature 字段）',
+    probe.statusCode === 200 && probeBody.signature === 'sig-probe-1' && probeBody.revision === ''
+      && !('wallpapers' in probeBody) && !('scanSignature' in probeBody),
     'body=' + JSON.stringify(probeBody));
   check('P3：探针保留 JSON + no-store 头（可被 apiJson 直接消费）',
     probe.headers['content-type'] === 'application/json; charset=utf-8' && probe.headers['cache-control'] === 'no-store',
@@ -736,6 +737,12 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
   check('P4：全量载荷带与探针逐字一致的 scanSignature',
     fullBody.scanSignature === probeBody.signature,
     'full=' + JSON.stringify(fullBody.scanSignature) + ' probe=' + JSON.stringify(probeBody.signature));
+  const probeAfterFull = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeAfterFullBody = JSON.parse(probeAfterFull.body.toString('utf8'));
+  check('P4b：完整组装后的 inventoryRevision 非空且与探针 revision 一致',
+    /^[0-9a-f]{40}$/.test(fullBody.inventoryRevision || '')
+      && probeAfterFullBody.revision === fullBody.inventoryRevision,
+    'full=' + JSON.stringify(fullBody.inventoryRevision) + ' probe=' + JSON.stringify(probeAfterFullBody.revision));
   check('P5：全量仍走库发现 + 枚举 + 清单（探针只 stat 的对照）',
     probes.enumerate === 1 && probes.locate >= 1 && probes.owning >= 1 && probes.locate === probes.owning
       && Array.isArray(fullBody.wallpapers),
@@ -759,6 +766,13 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
   check('P7：签名变化后重拉全量带出新壁纸且签名更新',
     !!probeNew && full2Body.scanSignature === 'sig-probe-2' && full2Body.wallpapers.length === fullBody.wallpapers.length + 1,
     'ids=' + full2Body.wallpapers?.map((w) => w.id).join(',') + ' signature=' + full2Body.scanSignature);
+  const probeAfterFull2 = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeAfterFull2Body = JSON.parse(probeAfterFull2.body.toString('utf8'));
+  check('P7a：根签名变化后全量重算内容版本，探针跟随新 revision',
+    full2Body.inventoryRevision !== fullBody.inventoryRevision
+      && probeAfterFull2Body.signature === 'sig-probe-2'
+      && probeAfterFull2Body.revision === full2Body.inventoryRevision,
+    'revision=' + full2Body.inventoryRevision + ' probe=' + probeAfterFull2Body.revision);
   check('P7b：手动/全量重拉会重新发现库根（不长期锁死在旧根上）',
     probes.locate >= 1 && probes.owning >= 1 && probes.locate === probes.owning,
     'locate=' + probes.locate + ' owning=' + probes.owning);
@@ -794,14 +808,15 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
     probes.locate === 0 && probes.owning === 0 && probes.signature === 1,
     'locate=' + probes.locate + ' owning=' + probes.owning + ' signature=' + probes.signature);
 
-  // P12：索引超过低频窗口（这里改编成 24h 前）→ 新 builder 探针做一次兜底库发现。
+  // P12：扫描根发现时刻超过低频窗口（这里改编成 24h 前）→ 新 builder 探针做一次兜底库发现。
+  // builtAt 保持新鲜，避免同时落入 30s 后台复核分支干扰这里的计数。
   const staleIndex = readIndex();
-  writeFileSync(INDEX_FILE, JSON.stringify({ ...staleIndex, builtAt: Date.now() - 24 * 60 * 60 * 1000 }), 'utf8');
+  writeFileSync(INDEX_FILE, JSON.stringify({ ...staleIndex, rootsAt: Date.now() - 24 * 60 * 60 * 1000 }), 'utf8');
   const fallbackBuilder = makeBuilder();
   resetIoCalls();
   const fallbackProbe = await callInventory(mountInventoryRoute({ buildInventory: fallbackBuilder }).routes[0], { url: PROBE_URL });
   const fallbackBody = JSON.parse(fallbackProbe.body.toString('utf8'));
-  check('P12：索引过期（>10min）时探针才做低频库发现，再算签名',
+  check('P12：扫描根发现时刻过期（>10min）时探针才做低频库发现，再算签名',
     fallbackBody.signature === 'sig-probe-2' && probes.locate === 1 && probes.owning === 1
       && probes.signature === 1 && probes.signatureArgs[0][0] === installDir,
     'signature=' + fallbackBody.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
@@ -811,6 +826,81 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
   check('P13：低频发现后下一拍重新进入 TTL 复用（不再发现）',
     probes.locate === 0 && probes.owning === 0 && probes.signature === 1,
     'locate=' + probes.locate + ' owning=' + probes.owning + ' signature=' + probes.signature);
+
+  // P14/P15：已有项目内部改动（project.json 标题变、根签名不变）不能永远漏掉。
+  // 把索引的 builtAt 拨到 60s 前触发 SWR；新 builder 的首拍先回旧 revision，后台重扫完成后的
+  // 下一拍必须回新 revision，随后全量载荷带出新标题。
+  const beforeMetaIdx = readIndex();
+  const oldRev = beforeMetaIdx.rev;
+  entries = entries.map((w) => (w.id === 'img-a' ? { ...w, title: 'img-a-internal-edit' } : w));
+  writeFileSync(INDEX_FILE, JSON.stringify({
+    ...beforeMetaIdx,
+    rootsAt: beforeMetaIdx.builtAt,
+    builtAt: Date.now() - 60_000,
+  }), 'utf8');
+  const metaBuilder = makeBuilder();
+  const metaRoutes = mountInventoryRoute({ buildInventory: metaBuilder }).routes;
+  const metaProbe1 = await callInventory(metaRoutes[0], { url: PROBE_URL });
+  const metaProbe1Body = JSON.parse(metaProbe1.body.toString('utf8'));
+  check('P14：根签名不变但索引已过复核窗口 → 首拍先回旧 revision 并启动后台重扫',
+    metaProbe1Body.signature === 'sig-probe-2' && metaProbe1Body.revision === oldRev,
+    'signature=' + metaProbe1Body.signature + ' revision=' + metaProbe1Body.revision + ' old=' + oldRev);
+  let metaIdx = readIndex();
+  const metaDeadline = Date.now() + 2000;
+  while (metaIdx.rev === oldRev && Date.now() < metaDeadline) {
+    await new Promise((r) => { setTimeout(r, 10); });
+    metaIdx = readIndex();
+  }
+  const metaProbe2 = await callInventory(metaRoutes[0], { url: PROBE_URL });
+  const metaProbe2Body = JSON.parse(metaProbe2.body.toString('utf8'));
+  const metaFull = await callInventory(metaRoutes[0]);
+  const metaFullBody = JSON.parse(metaFull.body.toString('utf8'));
+  const metaA = metaFullBody.wallpapers.find((w) => w.id === 'img-a');
+  check('P15：后台复核改 revision → 下一拍探测可见，全量带出已有项目内部的新标题',
+    metaProbe2Body.revision === metaIdx.rev && metaIdx.rev !== oldRev
+      && metaFullBody.inventoryRevision === metaProbe2Body.revision
+      && metaA && metaA.title === 'img-a-internal-edit',
+    'old=' + oldRev + ' new=' + metaIdx.rev + ' probe=' + metaProbe2Body.revision
+      + ' title=' + (metaA && metaA.title));
+}
+
+// ── ⑨ 慢扫描的 builtAt 语义：不能用扫描开始时刻冒充索引完成时刻 ─────────────────
+section('⑨ builtAt = 扫描完成时刻，rootsAt = 扫描根发现时刻');
+{
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => fakeNow;
+  try {
+    rmSync(INDEX_FILE, { force: true });
+    let scanCount = 0;
+    const slowBuild = makeBuilder({
+      enumerateWallpapersAsync: async () => {
+        scanCount += 1;
+        // 模拟一次超过 30s 复核窗口的冷扫描。
+        fakeNow += 31_000;
+        return entries;
+      },
+    });
+    await slowBuild();
+    const idx1 = readIndex();
+    check('P16：builtAt 是扫描完成时刻（晚于 rootsAt 一个扫描耗时）',
+      Number.isFinite(idx1?.builtAt) && Number.isFinite(idx1?.rootsAt)
+        && idx1.builtAt - idx1.rootsAt >= 31_000,
+      'rootsAt=' + idx1?.rootsAt + ' builtAt=' + idx1?.builtAt + ' delta=' + (idx1?.builtAt - idx1?.rootsAt));
+
+    // 让 3s 内存缓存过期，但在完成后仅过 4s 再发一次完整请求：不应立刻触发后台重扫。
+    fakeNow += 4_000;
+    resetIoCalls();
+    const scansBefore = scanCount;
+    await slowBuild();
+    await new Promise((r) => { setImmediate(r); });
+    await new Promise((r) => { setTimeout(r, 20); });
+    check('P17：慢扫描完成后 4s 的下一请求不会因 builtAt 过早而重复后台重扫',
+      scanCount === scansBefore,
+      'scansBefore=' + scansBefore + ' scansAfter=' + scanCount);
+  } finally {
+    Date.now = realNow;
+  }
 }
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────

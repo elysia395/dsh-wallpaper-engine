@@ -271,8 +271,8 @@ function apply(ctx) {
         }, URL_SOURCE_POLL_MS);
       }
       // 壁纸库自动刷新（全平台）：每 30s 先问一次轻量扫描签名（宿主只 stat 各扫描根，不枚举、
-      // 不探测、不组装清单，常态也不重复发现 Steam 库），与当前全量清单的 scanSignature
-      // 不一致时才静默重拉整库。
+      // 不探测、不组装清单，常态也不重复发现 Steam 库），与当前全量清单的 scanSignature /
+      // inventoryRevision 不一致时才静默重拉整库。
       // 这样 Steam 工坊 / 本地 projects 新壁纸也能自动出现，又不必周期性重建大库。
       // 隐藏页不探测；失败退避沿用旧版（连败 3 次 → 约 3 分钟后再试）。
       // 另外在窗口 focus / 页面从隐藏恢复可见时立刻补探一次（节流 500ms，focus 与
@@ -313,15 +313,19 @@ function apply(ctx) {
             inventoryProbeSupported = false;
             return;
           }
+          const revision = res.data && typeof res.data.revision === "string" ? res.data.revision : "";
           inventoryProbeSupported = true;
           invPollFails = 0;
-          // 签名没变且没有待恢复的错误 ⇒ 连全量请求都不发。有错误时借下一次成功全量清掉横幅。
-          if (inv.scanSignature && signature === inv.scanSignature && !inv.error) return;
+          // 根签名和内容版本都没变且没有待恢复的错误 ⇒ 连全量请求都不发。根签名只覆盖目录增删；
+          // revision 由宿主完整组装后算出，补上“已有项目内部改动不改根目录 mtime”的那一半。
+          // 有错误时借下一次成功全量清掉横幅。
+          if (inv.scanSignature && signature === inv.scanSignature
+              && inv.inventoryRevision && revision === inv.inventoryRevision && !inv.error) return;
           if (rotationPrep) return;   // 真正在过场准备：下一拍再说（签名未变，不会漏）
           await loadInventory({ silent: true });
           if (disposed) return;
-          // loadInventory 自己吞异常 ⇒ 失败只能从库存的 error 字段读。失败时旧 scanSignature 保留，
-          // 下一拍仍会判定“变了”并重试；连续失败才退避。
+          // loadInventory 自己吞异常 ⇒ 失败只能从库存的 error 字段读。失败时旧 scanSignature /
+          // inventoryRevision 保留，下一拍仍会判定“变了”并重试；连续失败才退避。
           if (selection.inventory && selection.inventory.error) backoff();
           else invPollFails = 0;
         } catch {

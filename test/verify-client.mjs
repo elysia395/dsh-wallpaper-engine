@@ -156,13 +156,14 @@ let cccClearUnlinkFails = false;
 // 同款：测试里翻它，然后走**真实**的重载路径（页签的「刷新」按钮 → onRefresh → loadInventory）。
 let inventoryFails = false;
 const inventoryCalls = []; // /inventory 请求次数（sceneVideo 时序补拉断言用）
-// 壁纸库自动同步（#新）：模拟新宿主 `?probe=signature` 的轻量探测 + 签名变化后才重拉全量。
-// mode: probe（新宿主）/ legacy（旧宿主：忽略查询参数直接回整库、无 scanSignature）/
+// 壁纸库自动同步（#新）：模拟新宿主 `?probe=signature` 的轻量探测 + 根签名或内容版本变化后才重拉全量。
+// mode: probe（新宿主）/ legacy（旧宿主：忽略查询参数直接回整库、无 scanSignature/inventoryRevision）/
 //       garbage（回空签名，验证不会被当成有效探测）/ fail（503 探测失败）。
 const inventoryProbeCalls = [];
 const inventorySync = {
   mode: 'probe',
   signature: 'sig-a',
+  revision: 'rev-a',
   roots: 0,
   extra: null,
 };
@@ -181,15 +182,15 @@ const fetchNow = (url, opts) => {
     if (isProbe) {
       inventoryProbeCalls.push(u);
       if (inventorySync.mode === 'probe') {
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: inventorySync.signature }) });
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: inventorySync.signature, revision: inventorySync.revision }) });
       }
       if (inventorySync.mode === 'garbage') {
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: '' }) });
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: '', revision: '' }) });
       }
       if (inventorySync.mode === 'fail') {
         return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({ error: '测试用探测故障' }) });
       }
-      // legacy：旧宿主不认查询参数，直接落到下面的整库响应（且响应里没有 scanSignature）。
+      // legacy：旧宿主不认查询参数，直接落到下面的整库响应（且响应里没有 scanSignature/inventoryRevision）。
     }
     inventoryCalls.push(u);
     if (inventoryFails) {
@@ -254,7 +255,10 @@ const fetchNow = (url, opts) => {
   json: () => Promise.resolve({
     installDir: "D:/we", total: 34, portableCount: 33,
     wallpaperMachineRoots: inventorySync.roots,
-    ...(inventorySync.mode === 'legacy' ? {} : { scanSignature: inventorySync.signature }),
+    ...(inventorySync.mode === 'legacy' ? {} : {
+      scanSignature: inventorySync.signature,
+      inventoryRevision: inventorySync.revision,
+    }),
     playlists: [
       { id: "p1", name: "Test playlist", order: "sequence", wallpaperIds: ["a", "b", "c"], total: 3, portableCount: 2 },
     ],
@@ -5389,8 +5393,9 @@ setTimeout(async () => {
     }
 
     // ── 新壁纸自动同步（Steam 工坊 / 本地 projects / WallpaperMachine 统一）──────────
-    // 真宿主 `/inventory?probe=signature` 只 stat 扫描根；客户端 30s 一次拿签名，和全量
-    // 载荷里的 scanSignature 比对，变了才静默重拉整库。这一组用真实 30s interval 回调 +
+    // 真宿主 `/inventory?probe=signature` 只 stat 扫描根；客户端 30s 一次拿根签名与内容版本，
+    // 和全量载荷里的 scanSignature / inventoryRevision 比对，任一变化才静默重拉整库。
+    // 这一组用真实 30s interval 回调 +
     // 真实 loadInventory 往返验证，不只扫源码字符串。
     {
       const findInvPoll = () => rotationTimers.find((t) => !t.cleared && t.interval && t.ms === 30000);
@@ -5417,18 +5422,19 @@ setTimeout(async () => {
       assert.ok(inventoryProbeCalls.every((u) => u.endsWith('/wallpaper-engine/inventory?probe=signature')),
         '首载后、自动同步用例开始前的探测只可能来自回前台补探，且必须走轻量探针');
 
-      // ① 签名没变：只发一次轻量探测，不再整库重拉。
+      // ① 根签名与内容版本都没变：只发一次轻量探测，不再整库重拉。
       const beforeProbe1 = inventoryProbeCalls.length;
       const beforeFull1 = inventoryCalls.length;
       await tickInvPoll();
       assert.equal(inventoryProbeCalls.length, beforeProbe1 + 1, '每拍必须只探测一次签名');
       assert.ok(inventoryProbeCalls.at(-1).endsWith('/wallpaper-engine/inventory?probe=signature'),
         '探测必须走轻量 ?probe=signature 路由，而不是整库 /inventory：' + inventoryProbeCalls.at(-1));
-      assert.equal(inventoryCalls.length, beforeFull1, '签名未变不得重拉整库（避免每 30s 重建大库）');
-      console.log('壁纸库自动同步：签名未变 ⇒ 只探测、不整库重拉: ok');
+      assert.equal(inventoryCalls.length, beforeFull1, '签名与内容版本均未变不得重拉整库（避免每 30s 重建大库）');
+      console.log('壁纸库自动同步：签名与内容版本均未变 ⇒ 只探测、不整库重拉: ok');
 
-      // ② 新增壁纸（工坊新订阅）⇒ 签名变化 ⇒ 静默重拉全量，新卡片进入渲染树。
+      // ② 新增壁纸（工坊新订阅）⇒ 签名/内容版本变化 ⇒ 静默重拉全量，新卡片进入渲染树。
       inventorySync.signature = 'sig-b';
+      inventorySync.revision = 'rev-b';
       // 这次全量重拉同时让客户端库存记住"本机存在 1 个 WallpaperMachine 库根"，
       // 供下面旧宿主回落的轮询门控使用（旧版门控读的是库存里的 roots，不是每次探测值）。
       inventorySync.roots = 1;
@@ -5471,8 +5477,8 @@ setTimeout(async () => {
       const beforeFull3 = inventoryCalls.length;
       await tickInvPoll();
       assert.equal(inventoryProbeCalls.length, beforeProbe3 + 1, '重拉后下一拍仍须探测');
-      assert.equal(inventoryCalls.length, beforeFull3, '重拉完成后 scanSignature 必须更新，下一拍不得重复重拉');
-      console.log('壁纸库自动同步：重拉后签名已更新 ⇒ 不重复重拉: ok');
+      assert.equal(inventoryCalls.length, beforeFull3, '重拉完成后 scanSignature / inventoryRevision 必须更新，下一拍不得重复重拉');
+      console.log('壁纸库自动同步：重拉后签名与内容版本已更新 ⇒ 不重复重拉: ok');
 
       // ④ 探测连续失败：不整库重拉、不弹错；连败 3 次后退避 6 拍（约 3 分钟）。
       inventorySync.mode = 'fail';
@@ -5499,7 +5505,7 @@ setTimeout(async () => {
       assert.equal(inventoryCalls.length, fBe, '退避期不得整库重拉');
       await tickInvPoll();
       assert.equal(inventoryProbeCalls.length, pBe + 1, '退避 6 拍后第 7 拍必须恢复探测');
-      assert.equal(inventoryCalls.length, fBe, '恢复后签名未变仍不整库重拉');
+      assert.equal(inventoryCalls.length, fBe, '恢复后签名与内容版本未变仍不整库重拉');
       console.log('壁纸库自动同步：探测失败退避（3 连败 → 6 拍）后恢复: ok');
 
       // ④b 回前台补探：focus / hidden→visible 时立刻做一次轻量探测（不用等 30s）；
@@ -5509,6 +5515,7 @@ setTimeout(async () => {
 
         // focus ⇒ 立即探一次；签名变 ⇒ 静默重拉整库。
         inventorySync.signature = 'sig-focus';
+        inventorySync.revision = 'rev-focus';
         const pFocus = inventoryProbeCalls.length, fFocus = inventoryCalls.length;
         fireWin('focus');
         await settle();
@@ -5539,6 +5546,7 @@ setTimeout(async () => {
         await new Promise((r) => { setTimeout(r, 560); });
         setPageVisibility(false);
         inventorySync.signature = 'sig-vis';
+        inventorySync.revision = 'rev-vis';
         const pVis = inventoryProbeCalls.length, fVis = inventoryCalls.length;
         fireDoc('visibilitychange');
         await settle();
@@ -5554,10 +5562,23 @@ setTimeout(async () => {
         setPageVisibility(false);
       }
 
+      // ④c 根签名不变、只有已有壁纸的内部内容变化（project.json 标题等）⇒ 宿主后台复核后的
+      // revision 变化也必须触发静默重拉。这里保持 sig-vis，只改 revision 与条目标题。
+      inventorySync.revision = 'rev-meta';
+      inventorySync.extra = { ...inventorySync.extra, title: 'Auto Sync Renamed' };
+      const beforeMetaProbe = inventoryProbeCalls.length, beforeMetaFull = inventoryCalls.length;
+      await tickInvPoll();
+      assert.equal(inventoryProbeCalls.length, beforeMetaProbe + 1, '元数据变更那拍仍只先发一次轻量探测');
+      assert.equal(inventoryCalls.length, beforeMetaFull + 1, '根签名相同但 revision 变化必须重拉全量');
+      const metaTreeText = JSON.stringify(pickerRenders[0]());
+      assert.ok(metaTreeText.includes('Auto Sync Renamed'),
+        '已有壁纸内部改动必须经内容版本触发静默重载并渲染新标题');
+      console.log('壁纸库自动同步：根签名不变、内容版本变化 ⇒ 静默重载已有条目: ok');
+
       // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
       //    走旧版"库存里有 WallpaperMachine 根才整库轮询"的门控。库存已记住 1 个根
       //    ⇒ 整库轮询带出新壁纸；这次全量扫描回报根数已归 0 ⇒ 下一拍停止整库轮询。
-      inventorySync.mode = 'garbage';
+      inventorySync.mode = 'garbage';   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
       const pG = inventoryProbeCalls.length, fG = inventoryCalls.length;
       await tickInvPoll();
       assert.equal(inventoryProbeCalls.length, pG + 1, '空签名回包仍来自一次探测');
@@ -5574,9 +5595,9 @@ setTimeout(async () => {
       assert.equal(inventoryCalls.length, fOldWake, '旧宿主 focus 不得绕过 30s 门控整库重拉');
       console.log('壁纸库自动同步：旧宿主 focus 不绕过 30s 轮询门控: ok');
 
-      inventorySync.mode = 'legacy';
-      inventorySync.roots = 0;
-      inventorySync.extra = {
+      inventorySync.mode = 'legacy';   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
+      inventorySync.roots = 0;   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
+      inventorySync.extra = {   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
         id: 'legacy-root-new', title: 'Legacy Root New', type: 'video', playable: true, own: false,
         source: 'wallpaperMachine', media: '/wallpaper-engine/media/legacynew', preview: null,
         contentrating: 'Everyone',

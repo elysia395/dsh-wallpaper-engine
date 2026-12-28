@@ -658,7 +658,7 @@ const selection = {
   editingWeAssetsDir: false,
   weAssetsDirDraft: "",
   weAssetsError: "",
-  inventory: { installDir: null, uploadDir: null, cacheDir: null, weAssetsDir: null, weAssetsAvailable: false, weAssetsSource: null, sceneMediaBase: "", wallpapers: [], total: 0, portableCount: 0, playlists: [], wallpaperMachineRoots: 0, scanSignature: "", error: null },
+  inventory: { installDir: null, uploadDir: null, cacheDir: null, weAssetsDir: null, weAssetsAvailable: false, weAssetsSource: null, sceneMediaBase: "", wallpapers: [], total: 0, portableCount: 0, playlists: [], wallpaperMachineRoots: 0, scanSignature: "", inventoryRevision: "", error: null },
   loaded: false,
 };
 
@@ -863,7 +863,7 @@ function prefetchInventoryOnce() {
   try { inventoryBootPrefetch = apiJson(INVENTORY_URL); } catch { inventoryBootPrefetch = null; }
   return inventoryBootPrefetch;
 }
-// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值 + 场景媒体源地址**。
+// 清单签名：**id 集合 + 每个场景的 sceneVideo 真值 + 场景媒体源地址 + 宿主内容版本**。
 // 为什么不能只看 id：宿主对场景内嵌 MP4 的探测是后台异步的（首次 `/inventory` 返回
 // `sceneVideo: null` = "还没探完"），探测完成后重拉清单**只改字段、不改 id** —— 只按 id
 // 判"没变"会让静默补拉把晚到的 video URL 吞掉；把真值纳入签名才能既让静默路径不漏更新、
@@ -871,9 +871,11 @@ function prefetchInventoryOnce() {
 // sceneMediaBase 同理必须进签名：DSH / 插件重启会换媒体源端口，id 与 sceneVideo 全不变；
 // 漏掉这一格会让静默 `loadInventory({silent:true})` 在签名相等处早退、新端口永远不落地，
 // 重试仍拿旧端口 fetch → Failed to fetch（本机实测的 DSH 重启复发路径）。
+// inventoryRevision 必须进签名：已有壁纸只改标题/元数据时 id 集合与 sceneVideo 都不变，但宿主
+// 的内容版本会变；不把它算进来，静默重拉虽然写进了新库存，却会在早退处跳过 emit，界面仍显示旧值。
 function inventorySignature(inv) {
   const list = (inv && inv.wallpapers) || [];
-  let sig = String((inv && inv.sceneMediaBase) || "") + "\u0002";
+  let sig = String((inv && inv.sceneMediaBase) || "") + "\u0002" + String((inv && inv.inventoryRevision) || "") + "\u0002";
   for (const w of list) {
     sig += String(w.id || "") + "\u0002";
     if (w.type === "scene") sig += w.sceneVideo ? "1" : "0";
@@ -920,6 +922,9 @@ async function loadInventory(opts) {
       // 宿主扫描根签名：与 /inventory?probe=signature 的返回值逐字比对，变了才重拉整库。
       // 空串 = 旧宿主没有这个字段 ⇒ 客户端回落旧版「只在 WallpaperMachine 库存在时整库轮询」。
       scanSignature: typeof data.scanSignature === "string" ? data.scanSignature : "",
+      // 宿主完整组装出的内容版本：根签名不变时，已有 project.json / 媒体 / 播放列表的变更靠它
+      // 识别（探针携带 revision，变化才重拉全量）。空串仅来自旧宿主。
+      inventoryRevision: typeof data.inventoryRevision === "string" ? data.inventoryRevision : "",
       // 宿主给的资源 URL 在这里**一次性**补挂载前缀：消费点全是 <img>/<video>/iframe，
       // 不走 apiFetch，补在这里才能同时盖住选择器卡片、属性面板与轮播。
       wallpapers: normalizeWallpaperUrls(data.wallpapers || []),
@@ -960,6 +965,7 @@ async function loadInventory(opts) {
         folders: [],
         wallpaperMachineRoots: 0,
         scanSignature: "",
+        inventoryRevision: "",
         error: message,
       };
   }
@@ -981,7 +987,7 @@ async function loadInventory(opts) {
     if (!silent || prevInv.error !== next.error) emit();
     return { ok: false, error: next.error };
   }
-  // 只有成功的全量回包才更新能力判断：带非空 scanSignature = 新宿主，可走轻量签名探测；
+  // 只有成功的全量回包才更新能力判断：带非空 scanSignature = 新宿主，可走轻量签名/内容版本探测；
   // 旧宿主缺少该字段 ⇒ 保持旧版整库轮询门控。失败分支不改这里（下次探测成功后仍能重试整库）。
   inventoryProbeSupported = Boolean(next.scanSignature);
   // 文件夹筛选的僵尸值：宿主的夹子表里已经找不到这个 id（用户在 WE 里删了/改名了）
@@ -1482,10 +1488,11 @@ const OCCLUSION_RECHECK_MS = 3000;
 const URL_SOURCE_POLL_MS = 30 * 60 * 1000;
 
 /** 壁纸库自动刷新周期（全平台）：Steam 工坊新订阅、本地 projects 新增、WallpaperMachine 下载
- *  都会改变某个扫描根的 mtime / size（见 lib/wallpaper-scan.js 的 scanSignatureP）。客户端每
- *  30s 只问一次轻量 `/inventory?probe=signature`（宿主仅 stat 扫描根），签名与上次全量清单不同
- *  时才静默重拉 `/inventory` —— 不再整库周期重建，也不再靠 wallpaperMachineRoots 门控
- *  （那只覆盖 WallpaperMachine，Windows Steam 用户永远为 0，等于从不自动同步）。 */
+ *  都会改变某个扫描根的 mtime / size（见 lib/wallpaper-scan.js 的 scanSignatureP）；已有项目内部
+ *  的 project.json / 媒体 / 播放列表变更不改根签名，由宿主后台复核后的 inventoryRevision 携带。
+ *  客户端每 30s 只问一次轻量 `/inventory?probe=signature`（宿主仅 stat 扫描根），签名或内容版本
+ *  与上次全量清单不同时才静默重拉 `/inventory` —— 不再整库周期重建，也不再靠
+ *  wallpaperMachineRoots 门控（那只覆盖 WallpaperMachine，Windows Steam 用户永远为 0）。 */
 const INVENTORY_POLL_MS = 30 * 1000;
 // 宿主是否支持轻量签名探测：null = 尚未从全量回包确认（启动失败后仍可试）；true = 新宿主；
 // false = 旧宿主（整库回包缺 scanSignature）⇒ 整库轮询保持旧门控。只由 loadInventory 的成功回包更新。

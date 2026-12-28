@@ -2723,7 +2723,7 @@ for (const [name, ok] of clientChecks) check(name, ok);
       && /\(refreshed && refreshed\.ok === false\)/.test(code)
       && /if \(seq !== inventorySeq\) return \{ ok: false, superseded: true \};/.test(src)
       && /if \(canCommit && !canCommit\(\)\) return \{ ok: false, superseded: true \};\s*if \(!next\.error\) reclaimGlassResidue\(next\.components\);\s*setTransient\("inventory", next\)/.test(src)
-      && /let sig = String\(\(inv && inv\.sceneMediaBase\) \|\| ""\) \+ "\\u0002";/.test(src));
+      && /let sig = String\(\(inv && inv\.sceneMediaBase\) \|\| ""\) \+ "\\u0002" \+ String\(\(inv && inv\.inventoryRevision\) \|\| ""\) \+ "\\u0002";/.test(src));
   const prepBailSrc = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
   const prepBailAt = prepBailSrc.indexOf('const bailLoad =');
   check('轮换准备链识别显式 loadError：立即回退、刷新库存，不记准备超时',

@@ -198,6 +198,14 @@ export interface Inventory {
    * Empty string only from an older host that does not emit the field.
    */
   scanSignature: string;
+  /**
+   * SHA-1 revision of the assembled inventory content (wallpapers, playlists, folders), returned
+   * by the probe as `revision`. It complements `scanSignature`: in-place edits inside an existing
+   * project do not change the scan-root signature, but do change this value after background
+   * revalidation. The client refetches when either value differs from its last full inventory.
+   * Empty string only from an older host that does not emit the field.
+   */
+  inventoryRevision: string;
   /** Total entries: installed WE wallpapers plus custom uploads. */
   total: number;
   /** Number of entries with playable media. */

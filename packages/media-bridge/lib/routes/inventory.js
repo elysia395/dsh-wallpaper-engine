@@ -19,9 +19,10 @@
  *   - 整库成功响应头逐字保留：`application/json; charset=utf-8` + `Cache-Control: no-store`；
  *     500 分支只有 `application/json`（**不带** charset），字面量按 P0 纪律原样搬来，
  *     不要"顺手"改用 sendJson（那会多出 `; charset=utf-8`）。
- *   - `?probe=signature`：只 stat 扫描根后回 `{ signature }`，不调 `buildInventory()`、不组装清单。
- *     客户端 30s 一次拿它和全量载荷里的 `scanSignature` 比对，变了才重拉整库 —— 这样 Steam
- *     工坊 / 本地 projects 的新增壁纸也能自动出现，而不必每 30s 重拉几百 MB 的大库。
+ *   - `?probe=signature`：只 stat 扫描根后回 `{ signature, revision }`，不调 `buildInventory()`、
+ *     不组装清单。客户端 30s 一次拿它和全量载荷里的 `scanSignature` / `inventoryRevision` 比对，
+ *     任一变了才重拉整库 —— 这样 Steam 工坊 / 本地 projects 的新增壁纸能自动出现，已有项目内部
+ *     改动也不会因为根目录 mtime 没变而永远漏掉；同时不必每 30s 重拉几百 MB 的大库。
  *   - 只 import `node:*` 与相对路径；**绝不** import `lib/index.js`。
  *
  * ── 组件行状态（`inventory.components`，ADR-0013 D3 的**状态面**）────────────────────
@@ -124,10 +125,16 @@ export function registerInventoryRoutes(webServer, c) {
         // scanSignature 识别为旧宿主并回落旧版轮询门控。
         const probe = new URL(req.url || '/', 'http://x').searchParams.get('probe');
         if (probe === 'signature' && typeof buildInventory.signatureP === 'function') {
-          const signature = await buildInventory.signatureP();
+          const info = await buildInventory.signatureP();
+          const signature = typeof info === 'string'
+            ? info
+            : (info && typeof info.signature === 'string' ? info.signature : '');
+          const revision = info && typeof info === 'object' && typeof info.revision === 'string'
+            ? info.revision
+            : '';
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store');
-          res.end(JSON.stringify({ signature: String(signature || '') }));
+          res.end(JSON.stringify({ signature: String(signature || ''), revision }));
           return;
         }
         const payload = await buildInventory();
