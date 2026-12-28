@@ -654,7 +654,7 @@ if (concurrency === 1) {
   const deferredBrowser = [];
   const worker = async () => {
     while (failedExit === null) {
-      let item = null;
+      let item;
       if (!browserRunning && deferredBrowser.length > 0) {
         item = deferredBrowser.shift();
         browserRunning = true;
@@ -677,6 +677,7 @@ if (concurrency === 1) {
       const isBrowser = s.lock === 'browser';
       const { status, output, ms } = await runStepAsync(s);
       runTimings[stepKey(s)] = Math.round(ms);
+      // eslint-disable-next-line require-atomic-updates -- 浏览器锁只在持有它的这个 worker 里于 await 后释放；其他 worker 在 lock 为真时只入队不消费。
       if (isBrowser) browserRunning = false;
       if (failedExit !== null) return;
       process.stdout.write('\n── [' + (idx + 1) + '/' + total + '] ' + commandOf(s) + '\n');
