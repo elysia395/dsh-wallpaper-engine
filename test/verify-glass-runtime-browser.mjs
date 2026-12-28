@@ -135,11 +135,14 @@ function check(name, passed, detail) {
   if (!passed) failures.push(name + ': ' + JSON.stringify(detail));
   console.log((passed ? 'PASS' : 'FAIL') + ' | ' + name);
 }
-async function screenshot(name) {
+async function screenshot(name, clip) {
   // 大面积 backdrop-filter 光栅化在 1280 视口上实测可到 1~10 秒（与新加的
   // 「动画跟随」判据无关；基线就有），15 秒的通用超时处在边缘 ⇒ 这里单独放宽。
-  const { data } = await send('Page.captureScreenshot', { format: 'png' }, 60000);
-  writeFileSync(join(out, name + '.png'), Buffer.from(data, 'base64'));
+  const params = clip ? { format: 'png', clip } : { format: 'png' };
+  const { data } = await send('Page.captureScreenshot', params, 60000);
+  if (!clip || process.env.WE_TEST_SAVE_SCREENSHOTS === '1') {
+    writeFileSync(join(out, name + '.png'), Buffer.from(data, 'base64'));
+  }
   return data;
 }
 try {
@@ -330,8 +333,11 @@ try {
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: state.x, y: state.y, button: 'left', clickCount: 1 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: state.x, y: state.y, button: 'left', clickCount: 1 });
     check(tag + ' 点击未穿透到composer', await evaluate('__clicks.modal===1 && __clicks.composer===0'), await evaluate('__clicks'));
-    const shot = await screenshot(tag);
-    const pixel = await evaluate(`(async()=>{const image=new Image();image.src='data:image/png;base64,${shot}';await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);return [...ctx.getImageData(Math.round(innerWidth*.65),300,1,1).data];})()`);
+    const saveFull = process.env.WE_TEST_SAVE_SCREENSHOTS === '1';
+    const sampleX = Math.round(width * 0.65);
+    const sampleY = 300;
+    const shot = await screenshot(tag, saveFull ? undefined : { x: sampleX, y: sampleY, width: 1, height: 1, scale: 1 });
+    const pixel = await evaluate(`(async()=>{const image=new Image();image.src='data:image/png;base64,${shot}';await image.decode();const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);return [...ctx.getImageData(${saveFull ? 'Math.round(innerWidth*.65),300' : '0,0'},1,1).data];})()`);
     check(tag + ' 模态像素未被底层输入区覆盖', pixel[0] > 120 && pixel[0] > pixel[1] * 2, pixel);
     if (runtime) {
       // 左栏显式开（G1）：selection 提交走产品真实接线（effects→syncExtraGlassCss），
@@ -462,6 +468,7 @@ try {
         return { w0, target:w0, plate:plate().getBoundingClientRect().width, diff:0, changed:false };
       })()`);
       check(tag + ' 动画期间底板跟住几何', plateFollow.changed === true && plateFollow.diff < 1.5, plateFollow);
+      await evaluate('for (const a of document.querySelector("#app").getAnimations()) a.finish();');
       await until('document.querySelector("#app").getAnimations().length===0');
       check(tag + ' 动画结束后仍接管（不是动画结束才回来）', await evaluate(`document.querySelector('#right').getAttribute('data-we-surface-runtime')==='right-sidebar' && !!document.querySelector('[data-we-surface-plate="right-sidebar"]')`));
       await delay(140);
@@ -742,7 +749,7 @@ try {
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:20,y:30,button:'left',clickCount:1});
     check(tag+' 设置子弹层保持焦点和真实点击',await evaluate("document.activeElement.id==='nested-modal' && document.elementFromPoint(20,30).id==='nested-modal' && __modalClicks===1"));
     await evaluate("document.querySelector('#settings').scrollTop=0;document.querySelector('#settings-layout').style.minHeight='';document.querySelector('#settings').style.width='90vw'");
-    await screenshot(tag+'-settings-owned');
+    if (process.env.WE_TEST_SAVE_SCREENSHOTS === '1') await screenshot(tag+'-settings-owned');
     await evaluate("__selection.glassSurfacePolicy={'settings-window':'native',content:'native',declared:'native'};__glass.sync()");
     // 「保留原生」= 不接管这一面：不挂运行标记、不画霜；窗内的表面令牌由
     // `:not(:where([data-we-surface-runtime="settings-window"]))` 那条钉回不透明面板色
@@ -762,7 +769,7 @@ try {
     check(tag+' 无模态语义的普通dialog不压制WE',await evaluate("getComputedStyle(document.querySelector('#rope')).visibility==='visible'"));
     await evaluate("document.querySelector('#editor').setAttribute('data-we-surface-preserve','');__glass.sync()");
     check(tag+' 内容preserve恢复原生画布',await evaluate("getComputedStyle(document.querySelector('#editor')).backgroundColor==='rgb(255, 255, 255)'"));
-    await screenshot(tag+'-settings');
+    if (process.env.WE_TEST_SAVE_SCREENSHOTS === '1') await screenshot(tag+'-settings');
     // extra 端值 × 双主题（t9-003，真实参数合同取证）。真实范围（源码实测，非虚构滑杆）：
     // --we-settings-window-alpha ∈ [0.10, 0.25]（packages/glass/src/glass.js Math.max(0.10, 0.25-pct/100*0.15)，
     // 不是自有设置窗 5..42/5..50）；--we-blur ∈ [0,60]px（packages/glass/src/glass-panel.js SliderRow(cn.blur,0,60,1)）。

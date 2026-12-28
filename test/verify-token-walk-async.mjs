@@ -24,6 +24,7 @@
  */
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,12 +77,39 @@ function mkTree(root, fileCount, withConfig) {
   return made;
 }
 
+/** 大树专用异步构造：保持同样条目数（exceed TOKEN_WALK_MAX_ENTRIES），减少目录层级并并发落盘以降低 NTFS 元数据开销。 */
+async function mkTreeBigAsync(root, fileCount) {
+  const perDir = 1000;
+  const dirCount = Math.ceil(fileCount / perDir);
+  const dirs = [];
+  for (let a = 0; a < dirCount; a++) {
+    const d = join(root, 'iso' + a);
+    dirs.push(d);
+    await mkdir(d, { recursive: true });
+  }
+  const tasks = [];
+  let made = 0;
+  for (const d of dirs) {
+    for (let f = 0; f < perDir && made < fileCount; f++, made++) {
+      tasks.push(join(d, 'f' + f + '.dat'));
+    }
+  }
+  let idx = 0;
+  await Promise.all(Array.from({ length: Math.min(64, tasks.length) }, async () => {
+    while (idx < tasks.length) {
+      const p = tasks[idx++];
+      await writeFile(p, '');
+    }
+  }));
+  return made;
+}
+
 const mod = await import('../lib/download-manager.js');
 const { __tokenWalkTestSeam } = mod;
 
 // 唯一的大树：就放在隔离数据目录的 depotdl-home 里（③/④ 通过 homeDir() 复用同一棵）。
 const BIG_ENTRIES = 20000;
-const bigMade = mkTree(home, BIG_ENTRIES, false);
+const bigMade = await mkTreeBigAsync(home, BIG_ENTRIES);
 
 // ── ① 异步链真的不阻塞 ────────────────────────────────────────────────────
 console.log('\n① 异步扫描不阻塞宿主事件循环');

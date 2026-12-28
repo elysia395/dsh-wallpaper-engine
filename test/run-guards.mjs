@@ -43,9 +43,11 @@
  * （`git show <旧 commit>:package.json` 取旧行）—— 等价证明不留在仓库外的东西里。
  */
 
-import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -83,10 +85,12 @@ function npmLaunch(args) {
  *   `args`     —— 该守卫的参数（按旧链逐字抄）。
  *   `tier`     —— `'hard'`（挡 PR，失败即整组失败）/ `'soft'`（经 `warn-only` 降级，永不让组红）。
  *   `probe`    —— 软档专用：是否带 `--probe-spawn`（环境起不了子进程时点名 SKIP）。
+ *   `lock`     —— 并发资源锁：`null`（默认全并发）/ `'artifacts'`（独占产物面，Wave 2 串行）/
+ *                 `'browser'`（浏览器管道互斥，仍与其余 Node 测试并发）。
  *   `kind`     —— 缺省 `'guard'`；`'npm'` 表示这一步是 npm 脚本（`verify:all` 的 `build`）。
  */
-const step = (file, args = [], tier = 'hard', probe = false) => ({ file, args, tier, probe });
-const npmStep = (script) => ({ file: null, npm: script, args: [], tier: 'hard', probe: false });
+const step = (file, args = [], tier = 'hard', probe = false, lock = null) => ({ file, args, tier, probe, lock });
+const npmStep = (script) => ({ file: null, npm: script, args: [], tier: 'hard', probe: false, lock: null });
 
 // ── 各组的步骤表。**顺序 = 执行顺序 = 旧 `&&` 链的顺序**，不得重排：
 // `verify` 与 `smoke` 里有依赖前一步副作用的守卫（如 `verify-client-sync` 重建产物后
@@ -111,7 +115,7 @@ const VERIFY_STEPS = [
   //    继续往下跑（链的短路特性在这里是特性，不是缺陷）。判据 = `git ls-files` 全部入库文件减去
   //    `.gitattributes` 的 `binary` 白名单与含 NUL 者，逐一验零 `0x0D`；含纯函数负对照。
   step('test/verify-eol.mjs'),
-  step('test/verify-client-sync.mjs'),
+  step('test/verify-client-sync.mjs', [], 'hard', false, 'artifacts'),
   step('test/verify-client.mjs'),
   // 图片 / 幻灯片壁纸的浏览器半边：叠层 / 交叉淡化 / 失联即停 / 隐藏不推进。与 verify-client 同侧
   // （只读 src/**，不依赖 build 产物）。硬档依据：过场层摘不干净 ⇒ 换壁纸后旧图集继续解码。
@@ -160,10 +164,10 @@ const VERIFY_STEPS = [
   // 定时器。判据 = 写 → 读回（夹具复刻 Chrome 规范化）→ 还原 + 只裁最外层 + 节拍。
   step('test/verify-market-sticky.mjs'),
   step('test/verify-glass-optics.mjs'),
-  step('test/verify-glass-optics-browser.mjs'),
+  step('test/verify-glass-optics-browser.mjs', [], 'hard', false, 'browser'),
   step('test/verify-glass-compat.mjs'),
   step('test/verify-glass-runtime.mjs'),
-  step('test/verify-glass-runtime-browser.mjs'),
+  step('test/verify-glass-runtime-browser.mjs', [], 'hard', false, 'browser'),
   step('test/verify-extra-glass.mjs'),
   // 玻璃行停用后的残留回收（主包侧那张名字副本）必须覆盖玻璃层自己的 teardown：
   // 两个 bundle 各写一半名字，副本这一半没有判据就会漂（停用行后残留，只剩刷新才好）。
@@ -175,7 +179,7 @@ const VERIFY_STEPS = [
   // 集内""主包不带开发面目录""每个子包 tarball 真有自己 exports["./client"] 的浏览器半边"。
   // 归硬档：主包少声一条依赖 / 子包漏打客户端半边 ⇒ 用户 `pnpm add` 在**他的机器上**以
   // ERR_PNPM_FETCH_404 或静默缺半边失败（"只拿到母包"的唯一形态），仓库内此前只有散文可依。
-  step('test/verify-release-set.mjs'),
+  step('test/verify-release-set.mjs', [], 'hard', false, 'artifacts'),
   step('test/verify-contracts.mjs'),
   step('test/verify-body-caps.mjs'),
   step('test/verify-json-response.mjs'),
@@ -453,14 +457,15 @@ function runStep(s) {
   return r.status;
 }
 
-const USAGE = '用法：node ' + HERE + ' [verify|docs|smoke|all] [--list|--list-json]';
+const USAGE = '用法：node ' + HERE + ' [verify|docs|smoke|all] [--list|--list-json|--serial]';
 const GROUPS = Object.keys(MANIFEST);
 
 const rawArgs = process.argv.slice(2);
 const wantList = rawArgs.includes('--list');
 const wantJson = rawArgs.includes('--list-json');
+const wantSerial = rawArgs.includes('--serial');
 const positional = rawArgs.filter((a) => !a.startsWith('--'));
-const unknownFlags = rawArgs.filter((a) => a.startsWith('--') && a !== '--list' && a !== '--list-json');
+const unknownFlags = rawArgs.filter((a) => a.startsWith('--') && a !== '--list' && a !== '--list-json' && a !== '--serial');
 
 if (unknownFlags.length) {
   console.error('✗ 未知参数：' + unknownFlags.join(' ') + '\n' + USAGE);
@@ -497,29 +502,215 @@ if (deadFiles.length) {
   process.exit(2);
 }
 
-console.log('▶ ' + group + ' —— ' + steps.length + ' 步（硬档 '
-  + steps.filter((s) => s.tier !== 'soft').length + ' / 软档 '
-  + steps.filter((s) => s.tier === 'soft').length + '）');
+// ── 并发调度（LPT 优先 + 依赖波次，严格保持契约与短路语义） ────────────────────
+// Wave 1 (serial): npm run build
+// Wave 2 (serial): test/verify-client-sync.mjs（原地重建并写回产物，须独占产物面）
+// ── 静态资源锁自检（防止新增测试忘标 lock 引发并发竞态/双 Edge 管道冲突） ────
+// 仅在执行模式运行，不影响 --list / --list-json 只读输出。
+const ARTIFACT_WRITE_RE = /\bpackRelease\s*\(|(?:spawnSync|execFileSync|spawn|execFile)\s*\([^)]*(?:build-client|prepare)\.mjs/;
+const BROWSER_PIPE_RE = /--remote-debugging-pipe/;
+// verify-deployment.mjs 的 packRelease() 仅在显式 --pack 时触发，默认链不写产物面。
+const ARTIFACT_LOCK_EXEMPT = new Set(['test/verify-deployment.mjs']);
+{
+  const missingLocks = [];
+  for (const s of steps) {
+    if (!s.file || s.lock === 'artifacts') continue;
+    const text = readFileSync(join(ROOT, s.file), 'utf8');
+    if (!ARTIFACT_LOCK_EXEMPT.has(s.file) && ARTIFACT_WRITE_RE.test(text)) {
+      missingLocks.push(s.file + '（命中产物写入/打包调用，需标 lock: \'artifacts\'）');
+    } else if (s.lock !== 'browser' && BROWSER_PIPE_RE.test(text)) {
+      missingLocks.push(s.file + '（命中 --remote-debugging-pipe，需标 lock: \'browser\'）');
+    }
+  }
+  if (missingLocks.length) {
+    console.error('✗ 并发资源锁契约未通过（请给下列步骤补上 lock 声明）：');
+    for (const msg of missingLocks) console.error('    ' + msg);
+    process.exit(2);
+  }
+}
 
-for (let i = 0; i < steps.length; i++) {
-  const s = steps[i];
-  console.log('\n── [' + (i + 1) + '/' + steps.length + '] ' + commandOf(s));
+// ── 自动 LPT 计时表（只存耗时用于调度排序，不缓存测试结果、不影响红绿） ────────
+const TIMINGS_FILE = join(ROOT, '.test-cache', 'guard-timings.json');
+function loadTimings() {
+  try {
+    const raw = JSON.parse(readFileSync(TIMINGS_FILE, 'utf8'));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+function saveTimings(prev, recorded) {
+  try {
+    mkdirSync(dirname(TIMINGS_FILE), { recursive: true });
+    writeFileSync(TIMINGS_FILE, JSON.stringify({ ...prev, ...recorded }, null, 2) + '\n', 'utf8');
+  } catch { /* 计时文件写入失败不影响门禁结论 */ }
+}
+
+// ── 并发调度（自动 LPT 优先 + 显式资源锁，严格保持契约与短路语义） ─────────────
+// Wave 1 (serial): npm run build
+// Wave 2 (serial): lock === 'artifacts' 的步骤（独占产物面）
+// Wave 3 (parallel): 其余步骤；lock === 'browser' 的步骤互斥执行，仍与其余 Node 测试并发。
+const prevTimings = loadTimings();
+const runTimings = {};
+const runStartedAt = performance.now();
+
+function stepKey(s) {
+  return s.npm ? 'npm:' + s.npm : s.file;
+}
+
+function runStepAsync(s) {
+  return new Promise((resolve) => {
+    const argv = s.tier === 'soft'
+      ? [join(ROOT, 'test', 'warn-only.mjs'), ...(s.probe ? ['--probe-spawn'] : []), s.file, ...s.args]
+      : [join(ROOT, s.file), ...s.args];
+    const t0 = performance.now();
+    const chunks = [];
+    let child;
+    try {
+      child = spawn(process.execPath, argv, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (err) {
+      resolve({ status: null, output: String(err && err.message || err), ms: performance.now() - t0 });
+      return;
+    }
+    child.stdout.on('data', (d) => chunks.push(d));
+    child.stderr.on('data', (d) => chunks.push(d));
+    child.on('error', (err) => {
+      chunks.push(Buffer.from(String(err && err.message || err) + '\n'));
+      resolve({ status: null, output: Buffer.concat(chunks).toString('utf8'), ms: performance.now() - t0 });
+    });
+    child.on('close', (code) => {
+      resolve({ status: code, output: Buffer.concat(chunks).toString('utf8'), ms: performance.now() - t0 });
+    });
+    activeChildren.add(child);
+    child.once('close', () => activeChildren.delete(child));
+  });
+}
+
+const activeChildren = new Set();
+
+function killActiveChildren() {
+  for (const c of activeChildren) {
+    try { c.stdout?.destroy(); c.stderr?.destroy(); } catch { /* ignore */ }
+    try { c.kill(); } catch { /* ignore */ }
+  }
+}
+
+function defaultConcurrency() {
+  const envVal = Number(process.env.WE_GUARD_JOBS);
+  if (Number.isInteger(envVal) && envVal >= 1) return envVal;
+  const cpus = typeof availableParallelism === 'function' ? availableParallelism() : 4;
+  return Math.max(1, Math.min(cpus, 12));
+}
+
+const total = steps.length;
+const hardCount = steps.filter((s) => s.tier !== 'soft').length;
+const softCount = steps.filter((s) => s.tier === 'soft').length;
+const concurrency = wantSerial ? 1 : defaultConcurrency();
+
+console.log('▶ ' + group + ' —— ' + total + ' 步（硬档 '
+  + hardCount + ' / 软档 ' + softCount + (concurrency > 1 ? ' · 并发 ' + concurrency : ' · 串行') + '）');
+
+function runSerialStep(s, idx) {
+  console.log('\n── [' + (idx + 1) + '/' + total + '] ' + commandOf(s));
+  const t0 = performance.now();
   const status = runStep(s);
+  runTimings[stepKey(s)] = Math.round(performance.now() - t0);
   if (status === null) {
-    // 与 `package.json` 的 `&&` 链同形：子进程起不来时 `&&` 链终止且 npm 以非 0 退出。
-    console.error('✗ [' + (i + 1) + '/' + steps.length + '] 没能起来：' + commandOf(s));
+    console.error('✗ [' + (idx + 1) + '/' + total + '] 没能起来：' + commandOf(s));
     process.exit(1);
   }
   if (status !== 0 && s.tier !== 'soft') {
-    // 短路语义：与 `&&` 一致 —— 后续步骤不再执行，退出码与原命令一致。
-    console.error('✗ [' + (i + 1) + '/' + steps.length + '] 退出码 = ' + status + ' ⇒ 链在此短路');
+    console.error('✗ [' + (idx + 1) + '/' + total + '] 退出码 = ' + status + ' ⇒ 链在此短路');
     process.exit(status);
   }
   if (status !== 0) {
-    console.log('⚠ [' + (i + 1) + '/' + steps.length + '] 软档守卫原退出码 = ' + status
+    console.log('⚠ [' + (idx + 1) + '/' + total + '] 软档守卫原退出码 = ' + status
       + '（已由 warn-only 降级，不决定本组红绿）');
   }
 }
 
-console.log('\n✓ ' + group + ' 全部 ' + steps.length + ' 步执行完毕');
+const indexed = steps.map((s, idx) => ({ s, idx }));
+
+if (concurrency === 1) {
+  for (const { s, idx } of indexed) runSerialStep(s, idx);
+} else {
+  const serialFirst = [];
+  const serialSecond = [];
+  const parallelWave = [];
+  for (const item of indexed) {
+    if (item.s.npm) serialFirst.push(item);
+    else if (item.s.lock === 'artifacts') serialSecond.push(item);
+    else parallelWave.push(item);
+  }
+  for (const { s, idx } of serialFirst) runSerialStep(s, idx);
+  for (const { s, idx } of serialSecond) runSerialStep(s, idx);
+
+  // 自动 LPT：按上次实测耗时降序派发，避免慢步骤落到队列尾部拖长墙钟。
+  parallelWave.sort((a, b) => (prevTimings[stepKey(b.s)] ?? 0) - (prevTimings[stepKey(a.s)] ?? 0));
+
+  let cursor = 0;
+  let failedExit = null;
+  let browserRunning = false;
+  const deferredBrowser = [];
+  const worker = async () => {
+    while (failedExit === null) {
+      let item = null;
+      if (!browserRunning && deferredBrowser.length > 0) {
+        item = deferredBrowser.shift();
+        browserRunning = true;
+      } else {
+        const pos = cursor++;
+        if (pos >= parallelWave.length) {
+          if (deferredBrowser.length > 0 && !browserRunning) continue;
+          return;
+        }
+        item = parallelWave[pos];
+        if (item.s.lock === 'browser') {
+          if (browserRunning) {
+            deferredBrowser.push(item);
+            continue;
+          }
+          browserRunning = true;
+        }
+      }
+      const { s, idx } = item;
+      const isBrowser = s.lock === 'browser';
+      const { status, output, ms } = await runStepAsync(s);
+      runTimings[stepKey(s)] = Math.round(ms);
+      if (isBrowser) browserRunning = false;
+      if (failedExit !== null) return;
+      process.stdout.write('\n── [' + (idx + 1) + '/' + total + '] ' + commandOf(s) + '\n');
+      if (output) process.stdout.write(output.endsWith('\n') ? output : output + '\n');
+      if (status === null) {
+        failedExit = 1;
+        console.error('✗ [' + (idx + 1) + '/' + total + '] 没能起来：' + commandOf(s));
+        killActiveChildren();
+        return;
+      }
+      if (status !== 0 && s.tier !== 'soft') {
+        failedExit = status;
+        console.error('✗ [' + (idx + 1) + '/' + total + '] 退出码 = ' + status + ' ⇒ 链在此短路');
+        killActiveChildren();
+        return;
+      }
+      if (status !== 0) {
+        console.log('⚠ [' + (idx + 1) + '/' + total + '] 软档守卫原退出码 = ' + status
+          + '（已由 warn-only 降级，不决定本组红绿）');
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, parallelWave.length) }, () => worker()));
+  if (failedExit !== null) process.exit(failedExit);
+}
+
+saveTimings(prevTimings, runTimings);
+const totalElapsedSec = ((performance.now() - runStartedAt) / 1000).toFixed(2);
+const topSlow = Object.entries(runTimings)
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 5)
+  .map(([k, ms]) => k + ' ' + (ms / 1000).toFixed(1) + 's')
+  .join(' | ');
+console.log('\n⏱ 总耗时 ' + totalElapsedSec + 's · Top 5: ' + topSlow);
+console.log('✓ ' + group + ' 全部 ' + total + ' 步执行完毕');
 process.exit(0);

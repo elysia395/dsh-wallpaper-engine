@@ -133,7 +133,7 @@ export async function verifyComposerFixedBrowser({ send, evaluate, until, check,
       await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
       check(tag + ' 重扫后仍保留安全相对偏移', await evaluate("__sample().translate==='none' && __sample().position==='relative'"));
     }
-    if (config.dpr === 1.25 && scenario === 'late') await screenshot('composer-fixed-after');
+    if (process.env.WE_TEST_SAVE_SCREENSHOTS === '1' && config.dpr === 1.25 && scenario === 'late') await screenshot('composer-fixed-after');
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: config.width / 2, y: 410 });
     await until("!document.querySelector('#card').style.left && !document.querySelector('#card').style.top");
     const centered = await evaluate('__sample()');
@@ -185,7 +185,7 @@ export async function verifyComposerFixedBrowser({ send, evaluate, until, check,
     const sample = await evaluate('__sample()');
     check('composer 负对照/' + scenario + '：恢复旧分支必须错锚且增加滚动溢出',
       !anchored(sample) && sample.scrollHeight > sample.originalHeight, sample);
-    if (scenario === 'late') await screenshot('composer-fixed-before-negative-control');
+    if (process.env.WE_TEST_SAVE_SCREENSHOTS === '1' && scenario === 'late') await screenshot('composer-fixed-before-negative-control');
     await evaluate('__hooks.dispose()');
   }
   await mount({ width: 1280, dpr: 1.25, dark: false, scenario: 'large', source: ownershipMutant, position: 'static' });
