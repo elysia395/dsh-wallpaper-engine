@@ -383,7 +383,7 @@ check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重
   const box = { console };
   vm.createContext(box);
   const prelude = [
-    'let selection = { autoPauseEnabled: true, pauseOnIdle: true };',
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: true };',
     'let idleAwayActive = true;',
     'let idleAwaySeq = 0;',
     'let disposed = false;',
@@ -419,6 +419,87 @@ check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重
   api.pollIdle();
   assert.equal(api.state.fetches, afterAutoOff, '关闭 autoPauseEnabled 后 pollIdle 不得请求 /idle');
 });
+
+// #646：首拍必须等宿主设置落地。DSH Desktop 换随机端口后 localStorage 可能是空的，
+// 此时默认值仍是 true；若不在门控里等 hostLoaded，已关闭 pauseOnIdle 的用户也会被先探一次。
+check('C4 hostLoaded 前不探测，设置落地后立即补探', () => {
+  const apply = read('src/client/plugin-apply.js');
+  const start = apply.indexOf('const idlePollingEnabled = () => {');
+  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const box = { console };
+  vm.createContext(box);
+  const prelude = [
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: false };',
+    'let idleAwayActive = false;',
+    'let idleAwaySeq = 0;',
+    'let disposed = false;',
+    'const document = { get hidden() { return false; } };',
+    'let fetches = 0; let gateCallback = null;',
+    'function autoPauseEnabled() { return selection.autoPauseEnabled === true; }',
+    'function subscribe(fn) { gateCallback = fn; return () => { if (gateCallback === fn) gateCallback = null; }; }',
+    'function clearIdleAwayNow() { if (!idleAwayActive) return false; idleAwayActive = false; idleAwaySeq += 1; return true; }',
+    'function liveLog() {}',
+    'function liveStateBrief(s) { return s; }',
+    'function emit() { if (gateCallback) gateCallback(); }',
+    'function apiFetch() { fetches += 1; return Promise.resolve({ ok: false }); }',
+  ].join('\n');
+  const api = vm.runInContext(prelude + '\n' + apply.slice(start, end) + '\n;({' +
+    'pollIdle, setHostLoaded(v) { selection.hostLoaded = v; }, fire() { emit(); },' +
+    'get fetches() { return fetches; } });', box);
+  api.pollIdle();
+  assert.equal(api.fetches, 0, 'hostLoaded=false 时首拍不得请求 /idle');
+  api.setHostLoaded(true);
+  api.fire();
+  assert.equal(api.fetches, 1, 'hostLoaded 置位并 emit 后必须立即补探一次');
+});
+
+// #646：关闭门控必须无条件作废在途代次。快速关→开时，否则旧请求的迟到响应会把新请求
+// 刚设好的 idle-away 翻回 false。
+try {
+  const apply = read('src/client/plugin-apply.js');
+  const start = apply.indexOf('const idlePollingEnabled = () => {');
+  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const box = { console };
+  vm.createContext(box);
+  const prelude = [
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: true };',
+    'let idleAwayActive = false;',
+    'let idleAwaySeq = 0;',
+    'let disposed = false;',
+    'const document = { get hidden() { return false; } };',
+    'let pending = []; let gateCallback = null;',
+    'function autoPauseEnabled() { return selection.autoPauseEnabled === true; }',
+    'function subscribe(fn) { gateCallback = fn; return () => { if (gateCallback === fn) gateCallback = null; }; }',
+    'function clearIdleAwayNow() { if (!idleAwayActive) return false; idleAwayActive = false; idleAwaySeq += 1; return true; }',
+    'function liveLog() {}',
+    'function liveStateBrief(s) { return s; }',
+    'function emit() { if (gateCallback) gateCallback(); }',
+    'function apiFetch() { return new Promise((resolve) => { pending.push(resolve); }); }',
+  ].join('\n');
+  const api = vm.runInContext(prelude + '\n' + apply.slice(start, end) + '\n;({' +
+    'pollIdle, setGate(a, p) { selection.autoPauseEnabled = a; selection.pauseOnIdle = p; },' +
+    'fire() { emit(); }, resolve(i, data) { pending[i]({ ok: true, data }); },' +
+    'get state() { return { idleAwayActive, pending: pending.length }; } });', box);
+  api.pollIdle();
+  api.setGate(true, false);
+  api.fire();
+  api.setGate(true, true);
+  api.fire();
+  assert.equal(api.state.pending, 2, '快速重开必须发起第二个 /idle 请求');
+  api.resolve(1, { supported: true, idleSec: 120, offSec: 60, locked: false });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(api.state.idleAwayActive, true, '新请求的回包应生效');
+  api.resolve(0, { supported: true, idleSec: 0, offSec: 60, locked: false });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(api.state.idleAwayActive, true, '关闭门控时作废的旧回包不得覆盖新状态');
+  passed++;
+  console.log('✓ C5 关闭门控无条件作废旧代次：快速关→开后旧响应不覆盖新状态');
+} catch (err) {
+  failed++;
+  console.log('✗ C5 关闭门控无条件作废旧代次：' + (err && err.message));
+}
 
 check('B8 电池策略 schema 契约：默认 off、旧布尔双向迁移、持久化回环保值、不进外观预设', () => {
   assert.equal(schema.DEFAULTS.pauseOnBattery, 'off');

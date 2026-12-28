@@ -14,7 +14,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
-import { registerIdleRoutes, DEPS, parseVideoIdle, videoIdleOffSec, createWindowsIdleProbe } from '../lib/routes/idle.js';
+import { registerIdleRoutes, DEPS, parseVideoIdle, videoIdleOffSec, createWindowsIdleProbe, idlePauseConfigured } from '../lib/routes/idle.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -25,11 +25,12 @@ const check = (name, ok, detail) => {
 const routes = [];
 const disposers = [];
 const webServer = { register(r) { routes.push(r); return () => {}; } };
+let savedSettings = null;
 
 // 注册期不允许 spawn：沙箱里 spawn 会抛 EPERM，能走到下一行就说明是懒取。
 let registerError = null;
 try {
-  registerIdleRoutes(webServer, { disposers, base: '/wallpaper-engine' });
+  registerIdleRoutes(webServer, { disposers, base: '/wallpaper-engine', readSettings: () => savedSettings });
 } catch (error) {
   registerError = error;
 }
@@ -40,7 +41,13 @@ check('只注册一条 exact 路由，且是带前缀的 `/wallpaper-engine/idle
   routes.map((r) => r.path).join(','));
 check('不抢根路径 `/idle`（#507 的教训）', !routes.some((r) => r.path === '/idle'));
 check('注销句柄进 `disposers`（路由注册 + 长驻探针各一条）', disposers.length === 2, String(disposers.length));
-check('DEPS 恰好是 disposers / base', JSON.stringify(DEPS) === JSON.stringify(['disposers', 'base']), JSON.stringify(DEPS));
+check('DEPS 恰好是 disposers / base / readSettings', JSON.stringify(DEPS) === JSON.stringify(['disposers', 'base', 'readSettings']), JSON.stringify(DEPS));
+check('宿主设置门控：总开关 / pauseOnIdle 任一显式 false 即短路，缺省按默认 true 放行',
+  idlePauseConfigured(null) === true
+  && idlePauseConfigured({}) === true
+  && idlePauseConfigured({ autoPauseEnabled: true, pauseOnIdle: true }) === true
+  && idlePauseConfigured({ autoPauseEnabled: false, pauseOnIdle: true }) === false
+  && idlePauseConfigured({ autoPauseEnabled: true, pauseOnIdle: false }) === false);
 
 // 源码判据（审计意见 #535）：探针必须是**长驻** powershell（Add-Type 只编一次），
 // 不能每拍现编 C# —— 那会跟 #532 的降 CPU 尖峰直接打架；阈值要同时看交流 / 直流。
@@ -48,6 +55,13 @@ const idleSrc = readFileSync(new URL('../lib/routes/idle.js', import.meta.url), 
 const hasLongLivedProbe = (text) => /createWindowsIdleProbe/.test(text)
   && /IDLE_SERVER_ENCODED/.test(text) && !/measureIdleWindows/.test(text);
 check('空闲探针是长驻 PowerShell（Add-Type 只编一次，不每拍现编 C#）', hasLongLivedProbe(idleSrc));
+{
+  const shortAt = idleSrc.indexOf('if (!hostIdlePauseConfigured() || (IS_WIN && idleProbe.isCircuitOpen()))');
+  const getIdleAt = idleSrc.indexOf('getIdleSec((idleSec', shortAt);
+  const offSecAt = idleSrc.indexOf('offSec: currentOffSec(onAcState)', shortAt);
+  check('设置关闭 / 探针熔断时，/idle 在取空闲秒数与刷新 powercfg 前短路',
+    shortAt >= 0 && getIdleAt > shortAt && offSecAt > shortAt);
+}
 const parsed599 = parseVideoIdle('AC 0x00000000\nDC 0x000000f0\n');
 check('熄屏阈值原始解析保留交流/直流两支', Boolean(parsed599 && parsed599.ac === 0 && parsed599.dc === 240),
   JSON.stringify(parsed599));
@@ -121,6 +135,25 @@ check('非 GET ⇒ 405 + `Allow: GET`',
   post.statusCode === 405 && String(post.headers.allow || '').toUpperCase() === 'GET',
   'status=' + post.statusCode + ' allow=' + post.headers.allow);
 
+// 宿主侧设置短路：#646 不能只靠客户端内存门控（多窗口 / 旧客户端 / 直接 GET）。
+// 关闭任一开关后响应仍保持同一形状，但两个阈值必须是 -1，且不进入探针与 powercfg 路径。
+{
+  savedSettings = { autoPauseEnabled: true, pauseOnIdle: false };
+  const offIdle = await call('GET');
+  const offIdleBody = JSON.parse(offIdle.body);
+  check('宿主 pauseOnIdle=false ⇒ /idle 短路为 idleSec/offSec=-1',
+    offIdle.statusCode === 200 && offIdleBody.supported === (process.platform === 'win32')
+      && offIdleBody.idleSec === -1 && offIdleBody.offSec === -1 && offIdleBody.locked === false,
+    JSON.stringify(offIdleBody));
+  savedSettings = { autoPauseEnabled: false, pauseOnIdle: true };
+  const offAuto = await call('GET');
+  const offAutoBody = JSON.parse(offAuto.body);
+  check('宿主 autoPauseEnabled=false ⇒ /idle 同样短路为 idleSec/offSec=-1',
+    offAuto.statusCode === 200 && offAutoBody.idleSec === -1 && offAutoBody.offSec === -1,
+    JSON.stringify(offAutoBody));
+  savedSettings = null;
+}
+
 // 负对照：把注册路径换成根 `/idle` ⇒ 同一个判据必须判红（判据不是恒真）。
 {
   const onlyPrefixed = (rs) => rs.length === 1 && rs[0].kind === 'exact'
@@ -163,11 +196,12 @@ const requestOnce = (probe) => new Promise((resolve, reject) => {
   await requestOnce(probe);
   await requestOnce(probe);
   const twoFails = calls;
+  const openAfterTwo = probe.isCircuitOpen();
   clock += 10 * 60 * 1000;
   const third = await requestOnce(probe);
   check('探针连续失败 2 次后熔断：过了原来 5 分钟冷却窗口仍不再 spawn，直接回 -1',
-    twoFails === 2 && calls === 2 && third.idleSec === -1 && third.onAc === -1,
-    'calls=' + calls + ' third=' + JSON.stringify(third));
+    twoFails === 2 && calls === 2 && openAfterTwo === true && third.idleSec === -1 && third.onAc === -1,
+    'calls=' + calls + ' open=' + openAfterTwo + ' third=' + JSON.stringify(third));
   check('负对照：熔断前确实尝试过 2 次', twoFails === 2, 'twoFails=' + twoFails);
   for (const d of ds) d();
 }
@@ -197,8 +231,43 @@ const requestOnce = (probe) => new Promise((resolve, reject) => {
   for (let i = 0; i < behaviors.length; i++) results.push(await requestOnce(probe));
   check('成功应答清零失败计数：失败→成功→失败→成功 仍能继续探测',
     calls === 3 && results[1].idleSec === 15 && results[1].onAc === 1
-      && results[3].idleSec === 15 && results[3].onAc === 1,
+      && results[3].idleSec === 15 && results[3].onAc === 1 && probe.isCircuitOpen() === false,
     'calls=' + calls + ' results=' + JSON.stringify(results));
+  for (const d of ds) d();
+}
+
+// 超时 / exit 换下来的旧子进程可能继续吐迟到输出；它不能污染新请求的 buffer/队列，
+// 更不能把新请求的 failStreak 清零（否则刚建立的熔断会被绕过）。
+{
+  const ds = [];
+  let calls = 0;
+  let firstChild = null;
+  let secondChild = null;
+  const probe = createWindowsIdleProbe(ds, {
+    spawn: () => {
+      calls += 1;
+      const c = fakeChild();
+      if (calls === 1) firstChild = c;
+      else secondChild = c;
+      return c;
+    },
+  });
+  const firstReq = requestOnce(probe);
+  firstChild.emit('exit', 1);
+  const firstResult = await firstReq;
+  const secondReq = requestOnce(probe);
+  let secondSettled = false;
+  secondReq.then(() => { secondSettled = true; });
+  firstChild.stdout.emit('data', '999 1\n');
+  await Promise.resolve();
+  await Promise.resolve();
+  const staleIgnored = secondSettled === false;
+  secondChild.stdout.emit('data', '12 1\n');
+  const secondResult = await secondReq;
+  check('旧子进程迟到 stdout 被身份守卫丢弃，不污染新请求',
+    calls === 2 && firstResult.idleSec === -1 && staleIgnored
+      && secondResult.idleSec === 12 && secondResult.onAc === 1 && probe.isCircuitOpen() === false,
+    'calls=' + calls + ' staleIgnored=' + staleIgnored + ' second=' + JSON.stringify(secondResult));
   for (const d of ds) d();
 }
 

@@ -203,8 +203,11 @@ function apply(ctx) {
       // #646：只有「自动暂停」总开关和「人离开时暂停（Windows）」都开着才有必要探测；
       // 任一关闭时 `occlusionReason()` 都不会采用 idle-away，继续请求只会让宿主白白去
       // spawn PowerShell（被 Symantec 拦截时反复告警）。设置每次现读，关→开无需刷新页面。
+      // 必须先等宿主设置落地（hostLoaded）：DSH Desktop 重启换随机端口后 localStorage 可能是空的，
+      // 此时 selection 还是默认值 true，提前发首拍会在用户“其实已关闭”时仍拉起一次 PowerShell。
       const idlePollingEnabled = () => {
         try {
+          if (selection.hostLoaded !== true) return false;
           if (typeof autoPauseEnabled === "function" && !autoPauseEnabled()) return false;
           return selection.pauseOnIdle === true;
         } catch { return false; }
@@ -212,8 +215,11 @@ function apply(ctx) {
       const IDLE_POLL_MS = 15000;
       let idleWatch = 0;
       let idleSupported = null;
-      // 开关关闭时清掉旧的 idle-away 判定并作废在途响应；等重新打开后由设置订阅再探。
+      // 开关关闭时清掉旧的 idle-away 判定并作废在途响应（即使当前不在离开态，也要递增代次——
+      // 否则快速关→开时旧请求仍可能在新请求之后落地，把刚置上的 idle-away 又翻回 false）；
+      // 等重新打开后由设置订阅再探。
       const clearIdleAwayForGate = () => {
+        idleAwaySeq += 1;
         if (!idleAwayActive) return;
         if (typeof clearIdleAwayNow !== "function" || !clearIdleAwayNow()) return;
         try { liveLog("play-state", liveStateBrief("idle-back")); } catch { /* ignore */ }
