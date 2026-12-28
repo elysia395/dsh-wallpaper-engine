@@ -433,7 +433,7 @@ function teardownViolations(cleanupBody) {
     LAYER_ID: LAYER_LITERALS.LAYER_ID,
     SCRIM_ID: LAYER_LITERALS.SCRIM_ID,
     TAG_ID: 'dsh-wallpaper-engine', CSS_GEN: 'g',
-    unsub() {}, unsubEffects() {},
+    unsub() {}, unsubEffects() {}, unsubIdleGate() {},
     weSetLayerAttacher() {}, weSetRegistryListener() {},
     layerUnsubs: new Map(), ocWatch: 0, urlWatch: 0, invWatch: 0, idleWatch: 0, ocListeners: [],
     // #525：/idle 轮询的唤醒监听（cleanup 会逐条摘掉）与模块级「人离开」标志的复位。
