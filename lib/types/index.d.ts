@@ -186,10 +186,26 @@ export interface Inventory {
   sceneMediaBase: string;
   /**
    * How many WallpaperMachine library roots exist on disk (the macOS Wallpaper Engine port).
-   * The client polls `/inventory` only when this is > 0 — never infer "no Steam" from
-   * `installDir` being null, which is also true when Steam detection simply failed.
+   * Kept for legacy clients, which poll the full `/inventory` only when this is > 0. Current
+   * clients use `scanSignature` and no longer gate polling on this count.
    */
   wallpaperMachineRoots: number;
+  /**
+   * SHA-1 signature of every inventory scan root (Steam workshop contents, local projects,
+   * WallpaperMachine libraries, plus each root's `visibility.json`), as returned by
+   * `GET /wallpaper-engine/inventory?probe=signature` in `{ signature }`. The client polls the
+   * lightweight probe and only refetches the full inventory when this value changes.
+   * Empty string only from an older host that does not emit the field.
+   */
+  scanSignature: string;
+  /**
+   * SHA-1 revision of the assembled inventory content (wallpapers, playlists, folders), returned
+   * by the probe as `revision`. It complements `scanSignature`: in-place edits inside an existing
+   * project do not change the scan-root signature, but do change this value after background
+   * revalidation. The client refetches when either value differs from its last full inventory.
+   * Empty string only from an older host that does not emit the field.
+   */
+  inventoryRevision: string;
   /** Total entries: installed WE wallpapers plus custom uploads. */
   total: number;
   /** Number of entries with playable media. */

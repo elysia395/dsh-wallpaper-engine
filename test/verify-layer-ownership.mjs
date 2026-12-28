@@ -438,6 +438,9 @@ function teardownViolations(cleanupBody) {
     layerUnsubs: new Map(), ocWatch: 0, urlWatch: 0, invWatch: 0, idleWatch: 0, ocListeners: [],
     // #525：/idle 轮询的唤醒监听（cleanup 会逐条摘掉）与模块级「人离开」标志的复位。
     idleWakeEvents: [], onIdleWake() {}, idleAwayActive: false,
+    // 库存自动刷新：focus / visibilitychange 唤醒监听与绑定标志（cleanup 逐条摘掉）。
+    // 按已绑定态置 true 走 focus 摘除分支；两个回调必须是真函数，供 removeEventListener 按引用匹配。
+    invWakeBound: true, onInventoryWake() {}, onInventoryVisibility() {},
     pageShowBound: false, pageHideBound: false, fontPageHideBound: false,
     backVisBound: false, warmBound: false, visBound: false, fontVisBound: false,
     onOcclusionChange() {}, onBackVisible() {}, onClientError() {}, onBetaExtStateChanged() {}, onPageHideFlush() {},

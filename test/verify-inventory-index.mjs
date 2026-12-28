@@ -56,8 +56,8 @@ const INDEX_FILE = join(CACHE, 'inventory-index.json');
 const readIndex = () => {
   try { return JSON.parse(readFileSync(INDEX_FILE, 'utf8')); } catch { return null; }
 };
-let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] };
-const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [] }; };
+let probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [], enumerate: 0, signature: 0, locate: 0, owning: 0, signatureArgs: [] };
+const resetIoCalls = () => { probes = { exists: 0, stat: 0, statPaths: [], media: 0, mediaPaths: [], enumerate: 0, signature: 0, locate: 0, owning: 0, signatureArgs: [] }; };
 /** 下一次 mediaSizeOf 若命中该路径就返回 null（模拟瞬态探测失败）；用完即清。 */
 let mediaFailOnceAbs = null;
 
@@ -123,10 +123,10 @@ function makeBuilder(overrides = {}) {
     tokenFor: (abs) => 'tok-' + String(abs).split('/').pop(),
     mediaOriginApi: { mediaOriginBase: async () => 'https://media.example', ensureSceneMediaOrigin: async () => '' },
     warmFaststart: async () => {},
-    locateWallpaperEngineP: async () => installDir,
-    owningLibrariesP: async () => [],
-    enumerateWallpapersAsync: async () => entries,
-    scanSignatureP: async () => sig,
+    locateWallpaperEngineP: async () => { probes.locate += 1; return installDir; },
+    owningLibrariesP: async () => { probes.owning += 1; return []; },
+    enumerateWallpapersAsync: async () => { probes.enumerate += 1; return entries; },
+    scanSignatureP: async (id, libs) => { probes.signature += 1; probes.signatureArgs.push([id, Array.isArray(libs) ? [...libs] : libs]); return sig; },
     wallpaperMachineRootsP: async () => [],
     pathKey: (p) => String(p).toLowerCase(),
     listCustomFrameIds: () => new Set(),
@@ -382,7 +382,7 @@ function mountInventoryRoute(overrides = {}) {
   return { routes, c };
 }
 
-function callInventory(route, { method = 'GET', headers = {} } = {}) {
+function callInventory(route, { method = 'GET', headers = {}, url = '/wallpaper-engine/inventory' } = {}) {
   const res = {
     headers: {},
     statusCode: 200,
@@ -392,7 +392,7 @@ function callInventory(route, { method = 'GET', headers = {} } = {}) {
       this.body = chunk === undefined ? Buffer.alloc(0) : Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
     },
   };
-  return Promise.resolve(route.handler({ method, url: '/wallpaper-engine/inventory', headers }, res))
+  return Promise.resolve(route.handler({ method, url, headers }, res))
     .then(() => res);
 }
 
@@ -697,6 +697,210 @@ section('上传库按批组装，同一条目的媒体和预览共享存在性�
     rows.map((r) => r.id).join() === uploads.map((r) => r.id).join()
     && rows[0].media.endsWith('?v=rev%201') && rows[0].preview.endsWith('?v=rev%201')
     && rows[1].playable && rows[1].preview === null && !rows[2].playable && rows[2].preview === null);
+}
+
+// ── ⑧ 自动同步探针：/inventory?probe=signature 只回根签名与内容版本 ─────────────
+section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同步用）');
+// 用真 createInventoryBuilder（扫描/枚举皆为计数桩）挂到真路由上：探针只 stat 扫描根，
+// 不枚举、不探媒体、不组装清单；全量载荷带同一签名与内容版本，任一方变化后重拉能带出新内容。
+{
+  const PROBE_URL = '/wallpaper-engine/inventory?probe=signature';
+  const entriesBefore = entries;
+  const entriesAll = [...entries, makeProject('probe-new')];
+  entries = entriesBefore;
+  sig = 'sig-probe-1';
+  // 隔离磁盘索引：本段第一拍按「首次无索引」口径应发现一次库根。
+  rmSync(INDEX_FILE, { force: true });
+  resetIoCalls();
+  const syncBuilder = makeBuilder();
+  const { routes: syncRoutes } = mountInventoryRoute({ buildInventory: syncBuilder });
+  const syncRoute = syncRoutes[0];
+  resetIoCalls();
+  const probe = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeBody = JSON.parse(probe.body.toString('utf8'));
+  check('P1：探针只调一次 scanSignatureP、零枚举、零媒体存在性探测',
+    probes.signature === 1 && probes.locate === 1 && probes.owning === 1
+      && probes.enumerate === 0 && probes.exists === 0 && probes.stat === 0,
+    'signature=' + probes.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
+      + ' enumerate=' + probes.enumerate + ' exists=' + probes.exists + ' stat=' + probes.stat);
+  check('P2：探针回 { signature, revision } 而不是整库清单（无 wallpapers/scanSignature 字段）',
+    probe.statusCode === 200 && probeBody.signature === 'sig-probe-1' && probeBody.revision === ''
+      && !('wallpapers' in probeBody) && !('scanSignature' in probeBody),
+    'body=' + JSON.stringify(probeBody));
+  check('P3：探针保留 JSON + no-store 头（可被 apiJson 直接消费）',
+    probe.headers['content-type'] === 'application/json; charset=utf-8' && probe.headers['cache-control'] === 'no-store',
+    'type=' + probe.headers['content-type'] + ' cache=' + probe.headers['cache-control']);
+
+  resetIoCalls();
+  const full = await callInventory(syncRoute);
+  const fullBody = JSON.parse(full.body.toString('utf8'));
+  check('P4：全量载荷带与探针逐字一致的 scanSignature',
+    fullBody.scanSignature === probeBody.signature,
+    'full=' + JSON.stringify(fullBody.scanSignature) + ' probe=' + JSON.stringify(probeBody.signature));
+  const probeAfterFull = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeAfterFullBody = JSON.parse(probeAfterFull.body.toString('utf8'));
+  check('P4b：完整组装后的 inventoryRevision 非空且与探针 revision 一致',
+    /^[0-9a-f]{40}$/.test(fullBody.inventoryRevision || '')
+      && probeAfterFullBody.revision === fullBody.inventoryRevision,
+    'full=' + JSON.stringify(fullBody.inventoryRevision) + ' probe=' + JSON.stringify(probeAfterFullBody.revision));
+  check('P5：全量仍走库发现 + 枚举 + 清单（探针只 stat 的对照）',
+    probes.enumerate === 1 && probes.locate >= 1 && probes.owning >= 1 && probes.locate === probes.owning
+      && Array.isArray(fullBody.wallpapers),
+    'enumerate=' + probes.enumerate + ' locate=' + probes.locate + ' owning=' + probes.owning
+      + ' wallpapers=' + fullBody.wallpapers?.length);
+
+  // 工坊/本地新增壁纸 ⇒ 根目录 mtime 变 ⇒ scanSignatureP 变（真实文件系统口径见 verify-wallpaper-scan）。
+  entries = entriesAll;
+  sig = 'sig-probe-2';
+  resetIoCalls();
+  const probe2 = await callInventory(syncRoute, { url: PROBE_URL });
+  const probe2Body = JSON.parse(probe2.body.toString('utf8'));
+  check('P6：新增条目后探针签名变化，仍不枚举/不组装',
+    probe2Body.signature === 'sig-probe-2' && probeBody.signature !== probe2Body.signature
+      && probes.enumerate === 0 && probes.exists === 0 && probes.locate === 0 && probes.owning === 0,
+    'before=' + probeBody.signature + ' after=' + probe2Body.signature + ' enumerate=' + probes.enumerate
+      + ' locate=' + probes.locate + ' owning=' + probes.owning);
+  const full2 = await callInventory(syncRoute);
+  const full2Body = JSON.parse(full2.body.toString('utf8'));
+  const probeNew = full2Body.wallpapers?.find((w) => w.id === 'probe-new');
+  check('P7：签名变化后重拉全量带出新壁纸且签名更新',
+    !!probeNew && full2Body.scanSignature === 'sig-probe-2' && full2Body.wallpapers.length === fullBody.wallpapers.length + 1,
+    'ids=' + full2Body.wallpapers?.map((w) => w.id).join(',') + ' signature=' + full2Body.scanSignature);
+  const probeAfterFull2 = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeAfterFull2Body = JSON.parse(probeAfterFull2.body.toString('utf8'));
+  check('P7a：根签名变化后全量重算内容版本，探针跟随新 revision',
+    full2Body.inventoryRevision !== fullBody.inventoryRevision
+      && probeAfterFull2Body.signature === 'sig-probe-2'
+      && probeAfterFull2Body.revision === full2Body.inventoryRevision,
+    'revision=' + full2Body.inventoryRevision + ' probe=' + probeAfterFull2Body.revision);
+  check('P7b：手动/全量重拉会重新发现库根（不长期锁死在旧根上）',
+    probes.locate >= 1 && probes.owning >= 1 && probes.locate === probes.owning,
+    'locate=' + probes.locate + ' owning=' + probes.owning);
+
+  // 旧宿主回落：buildInventory 没有 .signatureP ⇒ 忽略 probe 参数，仍回整库（客户端据缺 scanSignature 判旧宿主）。
+  const legacyProbe = await callInventory(inventoryRoutes[0], { url: PROBE_URL });
+  const legacyProbeBody = JSON.parse(legacyProbe.body.toString('utf8'));
+  check('P8：旧宿主（无 signatureP）对探针 URL 仍回整库旧行为',
+    !('signature' in legacyProbeBody) && !('scanSignature' in legacyProbeBody) && Array.isArray(legacyProbeBody.wallpapers),
+    'keys=' + Object.keys(legacyProbeBody).join(','));
+  // 未知 probe 值不得绕过整库路由。
+  const unknownProbe = await callInventory(syncRoute, { url: '/wallpaper-engine/inventory?probe=other' });
+  const unknownBody = JSON.parse(unknownProbe.body.toString('utf8'));
+  check('P9：其他 probe 值仍回整库清单', Array.isArray(unknownBody.wallpapers) && unknownBody.scanSignature === 'sig-probe-2',
+    'keys=' + Object.keys(unknownBody).slice(0, 5).join(','));
+
+  // P10/P11：签名探针的扫描根缓存（维护者评审要求：常态 30s 探针不得反复触发
+  // locate/owningLibraries 的 Steam 库发现，只在首次/手动刷新/低频兜底时发现）。
+  // 用全量扫描刚落盘的索引新建 builder 模拟「宿主重启后第一拍」：应直接复用索引根。
+  const reuseBuilder = makeBuilder();
+  resetIoCalls();
+  const reuseProbe = await callInventory(mountInventoryRoute({ buildInventory: reuseBuilder }).routes[0], { url: PROBE_URL });
+  const reuseBody = JSON.parse(reuseProbe.body.toString('utf8'));
+  check('P10：新 builder 探针复用磁盘索引的 installDir/libraryDirs（零 locate/owning）',
+    reuseBody.signature === 'sig-probe-2' && probes.locate === 0 && probes.owning === 0
+      && probes.signature === 1 && probes.signatureArgs.length === 1
+      && probes.signatureArgs[0][0] === installDir && Array.isArray(probes.signatureArgs[0][1]),
+    'signature=' + reuseBody.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
+      + ' args=' + JSON.stringify(probes.signatureArgs));
+  resetIoCalls();
+  await callInventory(mountInventoryRoute({ buildInventory: reuseBuilder }).routes[0], { url: PROBE_URL });
+  check('P11：同一 builder 连续探针仍零库发现（TTL 内只 stat 已缓存根）',
+    probes.locate === 0 && probes.owning === 0 && probes.signature === 1,
+    'locate=' + probes.locate + ' owning=' + probes.owning + ' signature=' + probes.signature);
+
+  // P12：扫描根发现时刻超过低频窗口（这里改编成 24h 前）→ 新 builder 探针做一次兜底库发现。
+  // builtAt 保持新鲜，避免同时落入 30s 后台复核分支干扰这里的计数。
+  const staleIndex = readIndex();
+  writeFileSync(INDEX_FILE, JSON.stringify({ ...staleIndex, rootsAt: Date.now() - 24 * 60 * 60 * 1000 }), 'utf8');
+  const fallbackBuilder = makeBuilder();
+  resetIoCalls();
+  const fallbackProbe = await callInventory(mountInventoryRoute({ buildInventory: fallbackBuilder }).routes[0], { url: PROBE_URL });
+  const fallbackBody = JSON.parse(fallbackProbe.body.toString('utf8'));
+  check('P12：扫描根发现时刻过期（>10min）时探针才做低频库发现，再算签名',
+    fallbackBody.signature === 'sig-probe-2' && probes.locate === 1 && probes.owning === 1
+      && probes.signature === 1 && probes.signatureArgs[0][0] === installDir,
+    'signature=' + fallbackBody.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
+      + ' args=' + JSON.stringify(probes.signatureArgs));
+  resetIoCalls();
+  await callInventory(mountInventoryRoute({ buildInventory: fallbackBuilder }).routes[0], { url: PROBE_URL });
+  check('P13：低频发现后下一拍重新进入 TTL 复用（不再发现）',
+    probes.locate === 0 && probes.owning === 0 && probes.signature === 1,
+    'locate=' + probes.locate + ' owning=' + probes.owning + ' signature=' + probes.signature);
+
+  // P14/P15：已有项目内部改动（project.json 标题变、根签名不变）不能永远漏掉。
+  // 把索引的 builtAt 拨到 60s 前触发 SWR；新 builder 的首拍先回旧 revision，后台重扫完成后的
+  // 下一拍必须回新 revision，随后全量载荷带出新标题。
+  const beforeMetaIdx = readIndex();
+  const oldRev = beforeMetaIdx.rev;
+  entries = entries.map((w) => (w.id === 'img-a' ? { ...w, title: 'img-a-internal-edit' } : w));
+  writeFileSync(INDEX_FILE, JSON.stringify({
+    ...beforeMetaIdx,
+    rootsAt: beforeMetaIdx.builtAt,
+    builtAt: Date.now() - 60_000,
+  }), 'utf8');
+  const metaBuilder = makeBuilder();
+  const metaRoutes = mountInventoryRoute({ buildInventory: metaBuilder }).routes;
+  const metaProbe1 = await callInventory(metaRoutes[0], { url: PROBE_URL });
+  const metaProbe1Body = JSON.parse(metaProbe1.body.toString('utf8'));
+  check('P14：根签名不变但索引已过复核窗口 → 首拍先回旧 revision 并启动后台重扫',
+    metaProbe1Body.signature === 'sig-probe-2' && metaProbe1Body.revision === oldRev,
+    'signature=' + metaProbe1Body.signature + ' revision=' + metaProbe1Body.revision + ' old=' + oldRev);
+  let metaIdx = readIndex();
+  const metaDeadline = Date.now() + 2000;
+  while (metaIdx.rev === oldRev && Date.now() < metaDeadline) {
+    await new Promise((r) => { setTimeout(r, 10); });
+    metaIdx = readIndex();
+  }
+  const metaProbe2 = await callInventory(metaRoutes[0], { url: PROBE_URL });
+  const metaProbe2Body = JSON.parse(metaProbe2.body.toString('utf8'));
+  const metaFull = await callInventory(metaRoutes[0]);
+  const metaFullBody = JSON.parse(metaFull.body.toString('utf8'));
+  const metaA = metaFullBody.wallpapers.find((w) => w.id === 'img-a');
+  check('P15：后台复核改 revision → 下一拍探测可见，全量带出已有项目内部的新标题',
+    metaProbe2Body.revision === metaIdx.rev && metaIdx.rev !== oldRev
+      && metaFullBody.inventoryRevision === metaProbe2Body.revision
+      && metaA && metaA.title === 'img-a-internal-edit',
+    'old=' + oldRev + ' new=' + metaIdx.rev + ' probe=' + metaProbe2Body.revision
+      + ' title=' + (metaA && metaA.title));
+}
+
+// ── ⑨ 慢扫描的 builtAt 语义：不能用扫描开始时刻冒充索引完成时刻 ─────────────────
+section('⑨ builtAt = 扫描完成时刻，rootsAt = 扫描根发现时刻');
+{
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => fakeNow;
+  try {
+    rmSync(INDEX_FILE, { force: true });
+    let scanCount = 0;
+    const slowBuild = makeBuilder({
+      enumerateWallpapersAsync: async () => {
+        scanCount += 1;
+        // 模拟一次超过 30s 复核窗口的冷扫描。
+        fakeNow += 31_000;
+        return entries;
+      },
+    });
+    await slowBuild();
+    const idx1 = readIndex();
+    check('P16：builtAt 是扫描完成时刻（晚于 rootsAt 一个扫描耗时）',
+      Number.isFinite(idx1?.builtAt) && Number.isFinite(idx1?.rootsAt)
+        && idx1.builtAt - idx1.rootsAt >= 31_000,
+      'rootsAt=' + idx1?.rootsAt + ' builtAt=' + idx1?.builtAt + ' delta=' + (idx1?.builtAt - idx1?.rootsAt));
+
+    // 让 3s 内存缓存过期，但在完成后仅过 4s 再发一次完整请求：不应立刻触发后台重扫。
+    fakeNow += 4_000;
+    resetIoCalls();
+    const scansBefore = scanCount;
+    await slowBuild();
+    await new Promise((r) => { setImmediate(r); });
+    await new Promise((r) => { setTimeout(r, 20); });
+    check('P17：慢扫描完成后 4s 的下一请求不会因 builtAt 过早而重复后台重扫',
+      scanCount === scansBefore,
+      'scansBefore=' + scansBefore + ' scansAfter=' + scanCount);
+  } finally {
+    Date.now = realNow;
+  }
 }
 
 // ── 收尾 ────────────────────────────────────────────────────────────────────
