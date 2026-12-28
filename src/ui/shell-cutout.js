@@ -876,6 +876,8 @@ const WE_CONVERSATION_CUTOFF_ATOMIC_ATTRS = [
   "data-diff",
   "data-read",
   "data-composer-card",
+  // 用户气泡本体稳定属性（#641：新宿主类名为 <hash>_bubble，无 _bubble_ 类子串；wrapper 与 Tooltip 无此属性）。
+  "data-message-bubble",
 ];
 
 let weConversationCutoffHandle = null;

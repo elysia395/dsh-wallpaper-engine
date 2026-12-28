@@ -220,4 +220,16 @@ assert.match(source, /background-size:auto,auto,var\(--we-optics-bg-size,auto\)!
 assert.match(source, /background-repeat:no-repeat,no-repeat,var\(--we-optics-bg-repeat,repeat\)!important;/,
   'compact 档多垫一层渐变，必须前置 2 个 no-repeat 后再跟原重复');
 
+// #641：bubble 光学目标必须同时带稳定属性锚点 [data-message-bubble]（新宿主 <hash>_bubble 类名）与旧哈希锚点，
+// 且每个分支都保留 role="tooltip" 豁免（Tooltip 类名为 GmDIwq_bubble，也是 bubble 模块键）。
+{
+  const b = glassOpticsTargets.bubble;
+  assert.ok(b.includes('[data-message-bubble]:not([role="tooltip"])'), 'bubble 光学目标缺 [data-message-bubble] 带豁免分支');
+  assert.ok(b.includes('[class*="_bubble_"]:not([role="tooltip"])'), 'bubble 光学目标缺旧哈希锚点兼容分支');
+  assert.ok(!b.includes('[class*="_bubble"]'), 'bubble 光学目标不得用裸 _bubble 锚点（会误中 _bubbleWidth wrapper）');
+  assert.ok(!glassOpticsTargets.bubble.includes('[data-message-bubble],') && b.includes('body[data-we-glass-chat]'),
+    'bubble 目标双分支都必须带完整门控前缀（防出现裸 [data-message-bubble] 脱离对话流/门控）');
+  assert.equal(glassOpticsSelector({ ...allDisabled, bubble: true }), b, '只开 bubble 时光学选择器应等于 bubble 目标');
+}
+
 console.log('PASS | glass optics: opt-in schema, per-area selectors, GPU gate, reset/preset ownership, mount cancellation, disposal and multi-background layer alignment');
