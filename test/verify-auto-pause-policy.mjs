@@ -375,6 +375,51 @@ check('C2 #599 onTogglePlay：空闲自动暂停中第一下点击撤销 idle-aw
   assert.equal(api.sel.playing, false, '手势消费后正常点击应进入用户暂停');
 });
 
+check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重开立即补探', () => {
+  const apply = read('src/client/plugin-apply.js');
+  const start = apply.indexOf('const idlePollingEnabled = () => {');
+  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  assert.ok(start >= 0 && end > start, '找不到 /idle 门控代码块');
+  const box = { console };
+  vm.createContext(box);
+  const prelude = [
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true };',
+    'let idleAwayActive = true;',
+    'let idleAwaySeq = 0;',
+    'let disposed = false;',
+    'const document = { get hidden() { return false; } };',
+    'let fetches = 0; let emits = 0; let logs = []; let gateCallback = null;',
+    'function autoPauseEnabled() { return selection.autoPauseEnabled === true; }',
+    'function subscribe(fn) { gateCallback = fn; return () => { if (gateCallback === fn) gateCallback = null; }; }',
+    'function clearIdleAwayNow() { if (!idleAwayActive) return false; idleAwayActive = false; idleAwaySeq += 1; return true; }',
+    'function liveLog(...a) { logs.push(a); }',
+    'function liveStateBrief(s) { return s; }',
+    'function emit() { emits += 1; if (gateCallback) gateCallback(); }',
+    'function apiFetch() { fetches += 1; return Promise.resolve({ ok: false }); }',
+  ].join('\n');
+  const api = vm.runInContext(prelude + '\n' + apply.slice(start, end) + '\n;({' +
+    'pollIdle, get state() { return { fetches, emits, idleAwayActive, logs }; },' +
+    'setGate(a, p) { selection.autoPauseEnabled = a; selection.pauseOnIdle = p; },' +
+    'fire() { emit(); } });', box);
+  api.pollIdle();
+  assert.equal(api.state.fetches, 1, '两个开关都开时应探测一次');
+  api.setGate(true, false);
+  api.fire();
+  assert.equal(api.state.idleAwayActive, false, '关闭 pauseOnIdle 时必须清掉旧 idle-away');
+  const afterClose = api.state.fetches;
+  api.pollIdle();
+  assert.equal(api.state.fetches, afterClose, '关闭 pauseOnIdle 后 pollIdle 不得请求 /idle');
+  assert.ok(api.state.logs.some((x) => x[0] === 'play-state' && x[1] === 'idle-back'), '关闭时应留 idle-back 诊断');
+  api.setGate(true, true);
+  api.fire();
+  assert.equal(api.state.fetches, afterClose + 1, '重新打开 pauseOnIdle 应立即补探一次');
+  api.setGate(false, true);
+  api.fire();
+  const afterAutoOff = api.state.fetches;
+  api.pollIdle();
+  assert.equal(api.state.fetches, afterAutoOff, '关闭 autoPauseEnabled 后 pollIdle 不得请求 /idle');
+});
+
 check('B8 电池策略 schema 契约：默认 off、旧布尔双向迁移、持久化回环保值、不进外观预设', () => {
   assert.equal(schema.DEFAULTS.pauseOnBattery, 'off');
   assert.equal(schema.KINDS.pauseOnBattery.kind, 'batteryPolicy');

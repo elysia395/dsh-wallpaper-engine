@@ -13,7 +13,8 @@
  * 负对照：把注册路径改成根 `/idle` ⇒ ① 判红；把取不到的分支改成 500 ⇒ ② 判红。
  */
 import { readFileSync } from 'node:fs';
-import { registerIdleRoutes, DEPS, parseVideoIdle, videoIdleOffSec } from '../lib/routes/idle.js';
+import { EventEmitter } from 'node:events';
+import { registerIdleRoutes, DEPS, parseVideoIdle, videoIdleOffSec, createWindowsIdleProbe } from '../lib/routes/idle.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -124,8 +125,81 @@ check('非 GET ⇒ 405 + `Allow: GET`',
 {
   const onlyPrefixed = (rs) => rs.length === 1 && rs[0].kind === 'exact'
     && rs[0].path === '/wallpaper-engine/idle' && !rs.some((r) => r.path === '/idle');
-  check('负对照：换成根 `/idle` ⇒ 判据判红',
+check('负对照：换成根 `/idle` ⇒ 判据判红',
     onlyPrefixed(routes) === true && onlyPrefixed([{ kind: 'exact', path: '/idle' }]) === false);
+}
+
+// #646：探针连续失败后必须熔断，不能每 5 分钟重新拉起 PowerShell（安全软件会反复告警）。
+// 行为测试用注入的假 spawn，不启动真实 powershell。
+const fakeChild = () => {
+  const child = new EventEmitter();
+  child.pid = 4242;
+  child.stdin = new EventEmitter();
+  child.stdin.write = () => true;
+  child.stdout = new EventEmitter();
+  child.stdout.setEncoding = () => {};
+  child.kill = () => {};
+  return child;
+};
+const requestOnce = (probe) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('probe callback timeout')), 2000);
+  probe.request((idleSec, onAc) => { clearTimeout(timer); resolve({ idleSec, onAc }); });
+});
+
+{
+
+  const ds = [];
+  let calls = 0;
+  let clock = 1000000;
+  const probe = createWindowsIdleProbe(ds, {
+    spawn: () => {
+      calls += 1;
+      const c = fakeChild();
+      queueMicrotask(() => c.emit('exit', 1));
+      return c;
+    },
+    now: () => clock,
+  });
+  await requestOnce(probe);
+  await requestOnce(probe);
+  const twoFails = calls;
+  clock += 10 * 60 * 1000;
+  const third = await requestOnce(probe);
+  check('探针连续失败 2 次后熔断：过了原来 5 分钟冷却窗口仍不再 spawn，直接回 -1',
+    twoFails === 2 && calls === 2 && third.idleSec === -1 && third.onAc === -1,
+    'calls=' + calls + ' third=' + JSON.stringify(third));
+  check('负对照：熔断前确实尝试过 2 次', twoFails === 2, 'twoFails=' + twoFails);
+  for (const d of ds) d();
+}
+
+// 成功应答会清零连续失败计数：失败→成功→失败 后仍应允许下一次 spawn。
+{
+  const ds = [];
+  const behaviors = ['fail', 'ok', 'fail', 'ok'];
+  let nextBehavior = 0;
+  let calls = 0;
+  const probe = createWindowsIdleProbe(ds, {
+    spawn: () => {
+      calls += 1;
+      const c = fakeChild();
+      c.stdin.write = () => {
+        const behavior = behaviors[nextBehavior++];
+        queueMicrotask(() => {
+          if (behavior === 'ok') c.stdout.emit('data', '15 1\n');
+          else c.emit('exit', 1);
+        });
+        return true;
+      };
+      return c;
+    },
+  });
+  const results = [];
+  for (let i = 0; i < behaviors.length; i++) results.push(await requestOnce(probe));
+  check('成功应答清零失败计数：失败→成功→失败→成功 仍能继续探测',
+    calls === 3 && results[1].idleSec === 15 && results[1].onAc === 1
+      && results[3].idleSec === 15 && results[3].onAc === 1,
+    'calls=' + calls + ' results=' + JSON.stringify(results));
+  for (const d of ds) d();
 }
 
 // 收尾：/idle 的探针在 Windows 上是**长驻** powershell（Add-Type 只编一次），测试跑完必须
