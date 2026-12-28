@@ -24,6 +24,7 @@
  */
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,12 +77,39 @@ function mkTree(root, fileCount, withConfig) {
   return made;
 }
 
+/** 大树专用异步构造：保持同样条目数（exceed TOKEN_WALK_MAX_ENTRIES），减少目录层级并并发落盘以降低 NTFS 元数据开销。 */
+async function mkTreeBigAsync(root, fileCount) {
+  const perDir = 1000;
+  const dirCount = Math.ceil(fileCount / perDir);
+  const dirs = [];
+  for (let a = 0; a < dirCount; a++) {
+    const d = join(root, 'iso' + a);
+    dirs.push(d);
+    await mkdir(d, { recursive: true });
+  }
+  const tasks = [];
+  let made = 0;
+  for (const d of dirs) {
+    for (let f = 0; f < perDir && made < fileCount; f++, made++) {
+      tasks.push(join(d, 'f' + f + '.dat'));
+    }
+  }
+  let idx = 0;
+  await Promise.all(Array.from({ length: Math.min(64, tasks.length) }, async () => {
+    while (idx < tasks.length) {
+      const p = tasks[idx++];
+      await writeFile(p, '');
+    }
+  }));
+  return made;
+}
+
 const mod = await import('../lib/download-manager.js');
 const { __tokenWalkTestSeam } = mod;
 
 // 唯一的大树：就放在隔离数据目录的 depotdl-home 里（③/④ 通过 homeDir() 复用同一棵）。
 const BIG_ENTRIES = 20000;
-const bigMade = mkTree(home, BIG_ENTRIES, false);
+const bigMade = await mkTreeBigAsync(home, BIG_ENTRIES);
 
 // ── ① 异步链真的不阻塞 ────────────────────────────────────────────────────
 console.log('\n① 异步扫描不阻塞宿主事件循环');
@@ -217,8 +245,8 @@ console.log('\n③ 调用点不再同步阻塞');
 // ── ④ 旧版占位名凭据：readCredentials 不再同步扫树 ──────────────────────────
 // 为什么必须是行为判据：M3 修的是「读凭据的同步段里还藏着一次全树遍历」。把
 // `tokenStorePresentP` 换回同步版、把占位名分支原样搬回来，源码里的字面量（readdir /
-// tokenStorePresent / steam-user）全都还在。所以这里只认外部事实：readCredentials 的
-// 耗时相对同一棵树的同步遍历是什么量级、返回的凭据形状、以及异步调用点补出的状态/文案。
+// tokenStorePresent / steam-user）全都还在。所以这里只认外部事实：readCredentials 执行期间
+// 同步扫描计数必须为 0、返回的凭据形状、以及异步调用点补出的状态/文案。
 console.log('\n④ 占位名凭据：readCredentials 不再同步遍历');
 {
   const credPath = mod.credentialsPath();
@@ -241,21 +269,17 @@ console.log('\n④ 占位名凭据：readCredentials 不再同步遍历');
   await checkAsync('占位名 + 无 token 文件：readCredentials 同步段不再扫树，状态仍按旧口径「没有凭据」', async () => {
     rmTokenFile();
     writePlaceholder();
-    // 负对照：先量同一棵树的**同步**遍历耗时（2 万条目量级）。
+    // 负对照：同一棵树的同步口径确实会扫一轮（扫描计数 +1），避免「没扫也当通过」。
     __tokenWalkTestSeam.resetTokenPresenceCache();
-    const s0 = Date.now();
-    __tokenWalkTestSeam.tokenStorePresentSync(home);
-    const syncMs = Date.now() - s0;
-    assert.ok(syncMs >= 20, '判据空转：这棵树的同步遍历只有 ' + syncMs + 'ms，量不出差别');
-    // 修复后 readCredentials 只读一个小 JSON ⇒ 必须比同步遍历快一个量级以上。
+    assert.equal(__tokenWalkTestSeam.tokenStorePresentSync(home), false, '负对照：大树里没有 token 文件');
+    assert.equal(__tokenWalkTestSeam.scanCount, 1, '负对照：同步口径必须真实扫一轮令牌树');
+    // 修复后 readCredentials 只读一个小 JSON ⇒ 不允许触发任何同步全树扫描。
     __tokenWalkTestSeam.resetTokenPresenceCache();
-    const t0 = Date.now();
     const c = mod.readCredentials();
-    const readMs = Date.now() - t0;
     assert.ok(c, '占位名凭据应返回「token 待定」的对象（username 空）');
     assert.equal(c.username, '');
-    assert.ok(readMs * 5 < syncMs,
-      'readCredentials 仍在同步遍历令牌树：' + readMs + 'ms（同树同步口径 ' + syncMs + 'ms）');
+    assert.equal(__tokenWalkTestSeam.scanCount, 0,
+      'readCredentials 仍在同步遍历令牌树：scanCount=' + __tokenWalkTestSeam.scanCount);
     // 内部「token 待定」标记不得漏进 JSON / 状态响应。
     assert.ok(!('_tokenPending' in JSON.parse(JSON.stringify(c))), '内部标记漏进了序列化结果');
     __tokenWalkTestSeam.resetTokenPresenceCache();

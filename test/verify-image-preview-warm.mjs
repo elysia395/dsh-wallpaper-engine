@@ -395,10 +395,17 @@ function thumbFiles(kit) {
   return readdirSync(kit.imageThumbDir()).filter((n) => n.startsWith('ip_') && n.endsWith('.jpg'));
 }
 
+let _sharedBigSrcs = null;
+function sharedBigSrcs() {
+  if (!_sharedBigSrcs) {
+    _sharedBigSrcs = Array.from({ length: BIG_INVENTORY }, (_, i) => freshFile(`shared-src${i}`));
+  }
+  return _sharedBigSrcs;
+}
+
 /** 大库存夹具：BIG_INVENTORY 张源图 + 对应缩略图全部预先落盘（全热 ⇒ 预热 0 spawn，测试才快）。 */
-function makeHotInventory(kit, label) {
-  const srcs = [];
-  for (let i = 0; i < BIG_INVENTORY; i += 1) srcs.push(freshFile(`${label}-src${i}`));
+function makeHotInventory(kit) {
+  const srcs = sharedBigSrcs();
   for (const src of srcs) writeFileSync(kit.imageThumbPath(src), JPEG_BYTES);
   return srcs;
 }

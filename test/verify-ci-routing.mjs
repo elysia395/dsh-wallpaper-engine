@@ -20,7 +20,7 @@
  *   · `judgeResult` 放行 / 拒绝（失败、未知 mode）与 GITHUB_OUTPUT 的 ok=/reason= 行。
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -80,8 +80,14 @@ function jsonOf(out) {
 }
 
 const repos = [];
+let templateRepo = null;
 function freshRepo() {
-  const dir = initRepo();
+  if (!templateRepo) {
+    templateRepo = initRepo();
+    repos.push(templateRepo);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'ci-routing-e2e-'));
+  cpSync(templateRepo, dir, { recursive: true });
   repos.push(dir);
   return dir;
 }
