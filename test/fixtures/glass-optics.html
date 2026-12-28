@@ -310,6 +310,23 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  check(await waitFor(()=>!table.hasAttribute('data-we-optics')),'Native conversation mode releases the table filter');
  check(fileCards.every(card=>!card.hasAttribute('data-we-optics')),'Native conversation mode also releases all file cards');
  disposeTableOptics();
+ // #641：新宿主 <hash>_bubble 类名（如 _0b_jRq_bubble / ve6bba_bubble）无 _bubble_ 子串，必须凭 data-message-bubble 挂上光学层；
+ // 无属性 wrapper 仍不得命中。上面表格测试结束时 data-we-thinking-native 仍挂着，先摘掉恢复玻璃气泡作用域。
+ document.body.removeAttribute('data-we-thinking-native');
+ document.body.setAttribute('data-we-glass-chat','');
+ installGlassOptics();
+ await waitFor(()=>!!window.__weGlassOptics);
+ const newBubble=document.createElement('div');
+ newBubble.className='ve6bba_bubble';newBubble.setAttribute('data-message-bubble','');
+ newBubble.style.cssText='position:fixed;left:60px;top:380px;width:320px;height:64px;border-radius:16px;background:rgba(20,40,50,.4)';
+ newBubble.textContent='新宿主用户气泡';document.querySelector('[data-chat-flow]').append(newBubble);
+ check(await waitFor(()=>newBubble.hasAttribute('data-we-optics'))&&getComputedStyle(newBubble).backdropFilter.includes('url('),'New <hash>_bubble bubble anchors via data-message-bubble and gains refraction');
+ const newWrapper=document.createElement('div');
+ newWrapper.className='ve6bba_bubbleWidth';newWrapper.style.cssText='position:fixed;left:420px;top:380px;width:200px;height:64px';
+ document.querySelector('[data-chat-flow]').append(newWrapper);
+ await sleep(200);await next();
+ check(!newWrapper.hasAttribute('data-we-optics'),'Unattributed *_bubbleWidth wrapper is not enhanced by new anchor');
+ newBubble.remove();newWrapper.remove();
  document.getElementById('result').textContent=JSON.stringify({ok:true,assertions,diagnostics});
 })().catch(e=>document.getElementById('result').textContent=JSON.stringify({ok:false,error:e.stack,assertions,diagnostics}));
 </script>

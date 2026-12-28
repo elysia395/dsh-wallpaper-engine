@@ -519,23 +519,22 @@ const CSS_GLASS = `
      ⚠️ **输入框（[data-composer-card]）不在思考玻璃作用域**：输入卡不铺这层 fill 接管，
      开关开 = 输入框与关着时逐位相同（只受基础对话栏玻璃与「对话框玻璃·独立配置」管）。
      守卫：verify-glass-surfaces「思考玻璃门下不得出现 data-composer-card」。
-     ⚠️ **宿主 Tooltip 也是 *_bubble**（宿主把悬浮提示的元素类名编译成
-     _bubble_ + 哈希 + 序号（dsh-client-ui-primitives 的 Tooltip），与对话气泡共享
-     [class*="_bubble_"] 这个后缀约定，但它是**独立浮层**：底色读 --dsw-alias-tooltip-bg
-     （浅色 #2c2c2e 实色，深色 #43454a），文字固定 --dsw-static-neutral-bluish-00（近白），
-     且**位置不受 [data-chat-flow] 约束**（可能渲染在触发元素旁）。这层 fill 覆盖上去后
-     深底变浅底、白字不变 ⇒ 白字压浅底（实测 1.07–1.13:1）。
-     判据取宿主自己写在气泡上的 role="tooltip"（全 asar 仅出现一次，就是这一处），
-     它同时免疫类名哈希漂移与浮层 DOM 位置，比 [data-chat-flow] 作用域更可靠。
-     ⇒ **本文件所有 [class*="_bubble_"] 规则都必须带这道豁免**，
-     守卫：verify-readability「F2dN 每条 _bubble 规则都必须带 role="tooltip" 豁免」——
-     作用域（在对话流里）与豁免（不是宿主 Tooltip 那个 _bubble）是两件事，分别钉住。
-     ⚠️ **同族的无圆角 wrapper 不能被命中**：宿主会在气泡外再包一层「Xxxxxx_bubbleWidth」
-     （「_bubble」+ 大写 W，无 border-radius、盒子与气泡完全重合；如 QuestionReplyView 的
-     「AI 提问框」）。裸「[class*="_bubble"]」会把它一起画成方形玻璃 ⇒ 气泡圆角外露出四个方角。
-     ⇒ 族锚点取宿主 CSS 模块的哈希形态「[class*="_bubble_"]」（「_bubble_<hash>_<n>」）：它天然
-     不命中 camelCase 的「*_bubbleWidth」，而气泡本体仍带共享原语类「_bubble_<hash>」。
-     守卫：F2dN（role 豁免）+ F2dN2（禁止裸「_bubble」，必须哈希形态，带 wrapper 命名的负对照）。 */
+     ⚠️ **宿主 Tooltip 与对话气泡共用 bubble 模块键名**（dsh-client-ui-primitives 里 Tooltip 与
+     UserMessageBubble 的模块键都叫 bubble，编译类名可能是 GmDIwq_bubble / _bubble_<hash>_<n>），
+     但 Tooltip 是**独立浮层**：底色读 --dsw-alias-tooltip-bg（浅色 #2c2c2e 实色，深色 #43454a），
+     文字固定 --dsw-static-neutral-bluish-00（近白），且**位置不受 [data-chat-flow] 约束**
+     （可能渲染在触发元素旁）。气泡 fill 覆盖上去后深底变浅底、白字不变 ⇒ 白字压浅底（实测 1.07–1.13:1）。
+     ⇒ 每条气泡规则都保留 :not([role="tooltip"]) 豁免（守卫 F2dN）。作用域（在对话流里）与豁免是两件事。
+     ⚠️ **类名哈希位置不能写死**（#641）：旧宿主曾编译为 _bubble_<hash>_<n>，新宿主编译为 <hash>_bubble
+     （实测 dsh-client-ui-primitives 0.3.0-rc.4 已是 ve6bba_bubble，0.3.0-rc.5 为 _0b_jRq_bubble），
+     [class*="_bubble_"] 匹配不到 ⇒ 主锚点用宿主稳定属性 [data-message-bubble]（dsh-client-ui-chat 传给
+     UserMessageBubble 并铺在气泡本体 div 上；wrapper 与 Tooltip 都不带此属性），同时并列保留旧
+     [class*="_bubble_"] 兼容 engines.dsh 声明的 0.1 / 0.2 旧宿主。
+     ⚠️ **同族的无圆角 wrapper（*_bubbleWidth）不能被命中**：裸 [class*="_bubble"] 会把它一起画成方形玻璃
+     ⇒ 气泡圆角外露出四个方角。两条选择器并列写（不用 :is 内逗号，兼容按逗号切分选择器的分析工具），
+     两个锚点都是单属性选择器，优先级与原单属性锚点完全一致（不抬权重）。
+     守卫：F2dN（role 豁免）+ F2dN2（禁裸 _bubble）+ F2dN3（必须并列含 [data-message-bubble] 与旧锚点）。 */
+  body[data-we-glass-page][data-we-thinking-glass] [data-message-bubble]:not([role="tooltip"]),
   body[data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]) {
     background-color: var(--we-chat-glass-fill) !important;
   }
@@ -616,6 +615,7 @@ const CSS_GLASS = `
      气泡这条还带第二道 :not([role="tooltip"])：这一组是**恒挂**的（没有独立开关，恒挂即生效），
      不加豁免就会给宿主 Tooltip 抹上白釉 + 模糊，详见上面那条注释。 */
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card],
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-message-bubble]:not([role="tooltip"]),
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [class*="_bubble_"]:not([role="tooltip"]),
   /* 交互式工具弹卡读的也是 composer 那条 --dsw-specific-input-major 令牌
      （提问 / 计划审阅 / 审批），所以会跟着一起变半透明；但它们不像 composer 自带
@@ -1072,6 +1072,7 @@ const CSS_GLASS = `
     }
   }
   /* 用户气泡已经自带唯一的那张玻璃底板与霜，这里不再重复。 */
+  body[data-we-glass-page][data-we-thinking-glass] [data-chat-flow] [data-message-bubble]:not([role="tooltip"]) .md-code-block,
   body[data-we-glass-page][data-we-thinking-glass] [data-chat-flow] [class*="_bubble_"]:not([role="tooltip"]) .md-code-block {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
@@ -2078,6 +2079,7 @@ const CSS_GLASS = `
      fallback 模式也会被摘掉气泡的 backdrop-filter。
      带 :not([role="tooltip"]) 与上面三条同办：宿主 Tooltip 从来不吃插件霜釉，
      清它不是修 bug 而是保持「一条规则只谈气泡」的可读性 + 让守卫按同一判据数。 */
+  body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-message-bubble]:not([role="tooltip"]),
   body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
