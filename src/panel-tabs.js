@@ -483,6 +483,8 @@ function weComponentVisibleOf(components, name) {
     const showPlaybackPower = (rateSec && sel.type === "video")
       || (typeof ctx.onPauseOnHidden === "function" || typeof ctx.onPauseOnBlur === "function"
         || typeof ctx.onPauseOnBattery === "function");
+    const navForIdle = typeof navigator !== "undefined" && navigator ? navigator : null;
+    const isWinIdleTarget = Boolean(navForIdle && /Windows|Win32|Win64/i.test(String(navForIdle.userAgent || "") + " " + String(navForIdle.platform || "")));
     const batteryPolicy = sel.pauseOnBattery === "saver"
       ? "saver"
       : (sel.pauseOnBattery === "pause" || sel.pauseOnBattery === true ? "pause" : "off");
@@ -546,8 +548,17 @@ function weComponentVisibleOf(components, name) {
                   weT("「窗口失焦时暂停」只在原生浏览器目标下提供 —— 桌面壳失焦时壁纸仍可见，暂停会定格可见画面{note}", {
                     note: sel.pauseOnBlur ? weT("（当前已开启，本目标下不生效，切到浏览器目标后恢复）") : "",
                   }))),
+              // Windows 空闲探测 opt-in（#650）：只在 Windows 平台展示授权开关；未授权时「人离开时暂停」禁用并提示先开启。
+              isWinIdleTarget && typeof ctx.onIdleProbeEnabled === "function" && switchRow(weT("启用 Windows 空闲探测（使用 PowerShell）"), sel.idleProbeEnabled === true, ctx.onIdleProbeEnabled, {
+                key: "fx-idle-probe-enabled",
+                hint: sel.idleProbeEnabled === true ? weT("已允许本机调用 PowerShell 做空闲探测") : weT("默认关闭：不启动 PowerShell 探测系统空闲"),
+                tooltip: weT("开启后会在本机启动 powershell.exe 并通过 Add-Type 编译空闲检测代码（仅编译一次，常驻读取），可能被企业安全软件 / 杀毒软件拦截或告警。这是显式授权开关，默认关闭、不随外观预设开启；开启后仍需「自动暂停」与「人离开时暂停」均开启才会在离开时暂停。"),
+              }),
               typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle === true, ctx.onPauseOnIdle, {
                 key: "fx-pause-idle",
+                disabled: sel.idleProbeEnabled !== true,
+                hint: sel.idleProbeEnabled !== true ? weT("需先开启上方 Windows 空闲探测授权") : undefined,
+                tooltip: sel.idleProbeEnabled !== true ? weT("空闲探测默认关闭以避免自动启动 PowerShell；请先在上方开启「启用 Windows 空闲探测（使用 PowerShell）」后再使用本项。") : undefined,
               }),
               typeof ctx.onPauseOnSettings === "function" && switchRow(weT("打开设置窗口时暂停"), sel.pauseOnSettings === true, ctx.onPauseOnSettings, {
                 key: "fx-pause-settings",

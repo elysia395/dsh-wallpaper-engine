@@ -30,6 +30,11 @@
 
 ## What changes after upgrading
 
+> **Windows idle-detection security boundary change (upgrading to a build with #650)**: from this release onward, Windows system idle detection is **explicit opt-in**. It is **off** by default for both fresh installs and upgrades (missing key `idleProbeEnabled` resolves to `false`; the old default `pauseOnIdle: true` from existing archives is never treated as consent, and the key is never imported or exported by appearance presets).
+> - What stops happening by default: since 1.5.4 introduced "Pause when away", its default `pauseOnIdle` caused clients after upgrade to request `/idle`, making the host start a resident `powershell.exe` (running `Add-Type` C# compilation) and invoke `powercfg`. Until explicit opt-in, none of this runs. The host `/idle` route itself also reads persisted settings and short-circuits to `idleSec: -1, offSec: -1` when not opted in, so direct GET requests, older clients and other windows cannot start PowerShell or `powercfg` either.
+> - How to restore idle-away pause: probing and pausing happen only when `idleProbeEnabled`, "Auto-pause" (`autoPauseEnabled`) and "Pause when away" (`pauseOnIdle`) are **all** on. Explicitly enable **"Enable Windows idle detection (uses PowerShell)"** in **Playback → Play & Power saver → Pause conditions** (shown only on Windows). While the probe is not authorized, the "Pause when away" switch is disabled with a hint to enable detection first.
+> - Security warning and reset semantics: enabling starts `powershell.exe` and compiles C# code via `Add-Type` (compiled once, then kept resident for reads), which corporate antivirus / EDR may block or flag. Tab-level reset only returns this switch to **off** and can never turn consent on; applying appearance presets that do not contain the key leaves your current authorization unchanged. Non-Windows platforms do not use this system probe and are unchanged.
+
 | Release | In one line | Details |
 |---|---|---|
 | 1.5.6 | Skin-theme coexistence; independent Settings-scrim blur switch; WebWallGL 3.5.1 fixes live rendering and restores all three SceneScript modes; automatic recovery from load failures; switches / defaults and DSH 0.3 updates cleaned up | [`CHANGELOG.md`](./CHANGELOG.md) §1.5.6 |

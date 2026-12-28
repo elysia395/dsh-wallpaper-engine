@@ -213,6 +213,27 @@ check('B1b schema：pageOcclusionEnabled 是独立默认关闭的性能键，归
   assert.ok(schema.PRESET_EXCLUDED_KEYS.includes(k), k + ' must be explicitly excluded');
 });
 
+check('B1c schema：idleProbeEnabled 显式默认 false（kind bool），归 playback 重置与 core，预设排除、重置即回关', () => {
+  const k = 'idleProbeEnabled';
+  assert.equal(schema.DEFAULTS[k], false, k + ' default false');
+  assert.equal(schema.KINDS[k].kind, 'bool', k + ' kind bool');
+  assert.ok(schema.RESET_TABS.playback.includes(k), k + ' in RESET_TABS.playback');
+  assert.equal(schema.settingsNamespaceOf(k), 'core', k + ' namespace core');
+  assert.ok(schema.PRESET_EXCLUDED_KEYS.includes(k) && !schema.PROFILE_PRESET_KEYS.includes(k), k + ' excluded from presets');
+  assert.equal(schema.DEFAULTS.settingsVersion, 11, '不抬 SETTINGS_VERSION（缺键直接落 DEFAULT false，不靠迁移）');
+  for (const side of ['host', 'client']) {
+    for (const raw of [{}, { idleProbeEnabled: undefined }, { idleProbeEnabled: null }, { idleProbeEnabled: 'true' }, { idleProbeEnabled: 1 }, { pauseOnIdle: true, autoPauseEnabled: true }]) {
+      assert.equal(schema.sanitizeFromSchema(raw, side)[k], false, side + ' 缺键/畸形/旧 pauseOnIdle=true 均落 false: ' + JSON.stringify(raw));
+    }
+    assert.equal(schema.sanitizeFromSchema({ idleProbeEnabled: true }, side)[k], true, side + ' 显式 true 保留');
+    const rt = schema.sanitizeFromSchema(schema.serializeSettings(schema.sanitizeFromSchema({ idleProbeEnabled: true }, side)), side);
+    assert.equal(rt[k], true, side + ' serializeSettings 往返保留显式 true');
+  }
+  // 重置判据直接证明「重置后回 DEFAULT（false = 关）」，绝不因重置变开。
+  const resetSrc = read('src/client/handlers/reset-and-accent-handlers.js');
+  assert.match(resetSrc, /DEFAULTS/, '重置以 schema DEFAULTS 为真源');
+});
+
 check('B2 软渲染判定：liveSoftRenderPauseOn 读 autoPauseEnabled 总开关', () => {
   const probe = read('src/live-layer/probe.js');
   assert.match(probe, /function liveSoftRenderPauseOn\(\) \{[\s\S]{0,260}?selection\.autoPauseEnabled === true[\s\S]{0,80}?selection\.sceneSoftRenderPause === true/);
@@ -246,12 +267,12 @@ check('B5 外置场景 BGM 跟随统一有效播放态', () => {
 
 check('B6 处理器与调用点：4 个新开关写入设置 + picker/quick-panel ctx 带处理器', () => {
   const handlers = read('src/client/handlers/settings-toggle-handlers.js');
-  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onPauseOnSettings', 'onPauseOnCovered', 'onPageOcclusionEnabled']) {
+  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onIdleProbeEnabled', 'onPauseOnSettings', 'onPauseOnCovered', 'onPageOcclusionEnabled']) {
     assert.match(handlers, new RegExp('function ' + fn + '\\(next\\) \\{ setSetting\\("[A-Za-z]+", next === true\\); emit\\(\\); \\}'));
   }
   const picker = read('src/client/picker-component.js');
   const quick = read('src/ui/quick-panel.js');
-  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onPauseOnSettings', 'onPauseOnCovered', 'onPageOcclusionEnabled']) {
+  for (const fn of ['onAutoPauseEnabled', 'onPauseOnIdle', 'onIdleProbeEnabled', 'onPauseOnSettings', 'onPauseOnCovered', 'onPageOcclusionEnabled']) {
     assert.ok(picker.includes(fn), 'picker ctx missing ' + fn);
     assert.ok(quick.includes('typeof ' + fn + ' === "function"'), 'quick ctx missing ' + fn);
   }
@@ -300,6 +321,19 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
     assert.ok(!tabs.includes(h) && !glass.includes(h) && !panelDict.includes(h), '已删除的提示仍在: ' + h);
   }
   // 新提示文案在场。
+  // #650：opt-in 行文案与英文词条、未授权禁用与提示；平台判断行在 Windows UA/platform 下为真，Mac/Linux 为假。
+  for (const s of ['启用 Windows 空闲探测（使用 PowerShell）', '需先开启上方 Windows 空闲探测授权', '默认关闭：不启动 PowerShell 探测系统空闲']) {
+    assert.ok(tabs.includes('weT("' + s + '")'), 'panel-tabs missing ' + s);
+    assert.ok(glass.includes('"' + s + '"'), 'dictionary missing ' + s);
+  }
+  assert.ok(tabs.includes('disabled: sel.idleProbeEnabled !== true'), '未开 idleProbeEnabled 时人离开时暂停必须禁用');
+  const navLine = tabs.split(/\r?\n/).find((l) => l.includes('const isWinIdleTarget = Boolean(navForIdle'));
+  assert.ok(navLine, '找不到 isWinIdleTarget 平台判定行');
+  const evalWin = new Function('navigator', 'const navForIdle = navigator;\n' + navLine.trim() + '\nreturn isWinIdleTarget;');
+  assert.equal(evalWin({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32' }), true);
+  assert.equal(evalWin({ userAgent: 'Node.js/24', platform: 'Win32' }), true, 'Node 沙箱 UA 无 Windows 但 platform Win32 也应识别');
+  assert.equal(evalWin({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel' }), false);
+  assert.equal(evalWin({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', platform: 'Linux x86_64' }), false);
   assert.ok(tabs.includes('weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）")'));
   assert.ok(tabs.includes('weT("开启后关闭磨砂用观感换显卡，暂停或静态时磨砂自动恢复")'));
   assert.ok(tabs.includes('weT("打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊")'));
@@ -316,6 +350,20 @@ check('B8 预设：8 套出厂预设都带 4 个新键（完整快照契约）',
     for (const k of ['autoPauseEnabled', 'pauseOnIdle', 'pauseOnSettings', 'pauseOnCovered']) {
       assert.equal(j.values[k], true, f + ' missing ' + k);
     }
+  }
+});
+
+check('B8b 预设隔离：idleProbeEnabled 不进出厂/用户外观预设、应用预设不改动当前授权状态（正负对照）', () => {
+  for (const f of ['factory-author-new', 'factory-author', 'factory-default', 'factory-frosted', 'factory-light-wallpaper', 'factory-night', 'factory-vivid', 'purple-mood']) {
+    const j = JSON.parse(read('lib/glass-presets/' + f + '.json'));
+    assert.ok(!('idleProbeEnabled' in j.values), f + ' 不得携带 idleProbeEnabled');
+  }
+  assert.ok(!('idleProbeEnabled' in schema.sanitizePresetValues({ idleProbeEnabled: true })), '导入预设不得写入 idleProbeEnabled');
+  for (const current of [true, false]) {
+    const sim = { idleProbeEnabled: current };
+    const presetVals = schema.sanitizePresetValues({ idleProbeEnabled: !current });
+    for (const key of schema.PROFILE_PRESET_KEYS) sim[key] = presetVals[key];
+    assert.equal(sim.idleProbeEnabled, current, '应用预设后当前 idleProbeEnabled 授权状态必须不变');
   }
 });
 
@@ -383,7 +431,7 @@ check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重
   const box = { console };
   vm.createContext(box);
   const prelude = [
-    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: true };',
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, idleProbeEnabled: true, hostLoaded: true };',
     'let idleAwayActive = true;',
     'let idleAwaySeq = 0;',
     'let disposed = false;',
@@ -429,7 +477,7 @@ check('C4 hostLoaded 前不探测，设置落地后立即补探', () => {
   const box = { console };
   vm.createContext(box);
   const prelude = [
-    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: false };',
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, idleProbeEnabled: true, hostLoaded: false };',
     'let idleAwayActive = false;',
     'let idleAwaySeq = 0;',
     'let disposed = false;',
@@ -462,7 +510,7 @@ try {
   const box = { console };
   vm.createContext(box);
   const prelude = [
-    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: true };',
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, idleProbeEnabled: true, hostLoaded: true };',
     'let idleAwayActive = false;',
     'let idleAwaySeq = 0;',
     'let disposed = false;',
@@ -499,6 +547,82 @@ try {
 } catch (err) {
   failed++;
   console.log('✗ C5 关闭门控无条件作废旧代次：' + (err && err.message));
+}
+
+try {
+  // C6 #650：三键真值表 + 未授权缺键零请求（含 hostLoaded emit）+ 关闭 opt-in 立即清 idle-away 并作废在途。
+  const apply = read('src/client/plugin-apply.js');
+  const start = apply.indexOf('const idlePollingEnabled = () => {');
+  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const box = { console };
+  vm.createContext(box);
+  const prelude = [
+    'let selection = { autoPauseEnabled: true, pauseOnIdle: true, hostLoaded: true };',
+    'let idleAwayActive = false;',
+    'let idleAwaySeq = 0;',
+    'let disposed = false;',
+    'const document = { get hidden() { return false; } };',
+    'let fetches = 0; let gateCallback = null; let pending = []; let away = false;',
+    'function autoPauseEnabled() { return selection.autoPauseEnabled === true; }',
+    'function subscribe(fn) { gateCallback = fn; return () => {}; }',
+    'function clearIdleAwayNow() { if (!idleAwayActive) return false; idleAwayActive = false; return true; }',
+    'function liveLog() {}',
+    'function liveStateBrief(s) { return s; }',
+    'function emit() { if (gateCallback) gateCallback(); }',
+    'function apiFetch() { fetches += 1; return new Promise((resolve) => { pending.push(resolve); }); }',
+  ].join('\n');
+  const api = vm.runInContext(prelude + '\n' + apply.slice(start, end) + '\n;({' +
+    'pollIdle, fire() { emit(); }, setOpt(v) { selection.idleProbeEnabled = v; },' +
+    'setAwayFlag(v) { idleAwayActive = v; }, setGate(a, p) { selection.autoPauseEnabled = a; selection.pauseOnIdle = p; },' +
+    'resolve(i, data) { pending[i]({ ok: true, data }); },' +
+    'get state() { return { fetches, pending: pending.length, idleAwayActive }; } });', box);
+
+  // 1) 缺省 idleProbeEnabled（升级旧档常见形态）：即使其余两键开且 hostLoaded 触发补探，也零请求。
+  api.pollIdle();
+  api.fire();
+  assert.equal(api.state.fetches, 0, '缺省 idleProbeEnabled 时绝不请求 /idle（含 hostLoaded 触发）');
+  // 2) 显式 false 同样零请求；切 true 才立即补探一次。
+  api.setOpt(false);
+  api.pollIdle();
+  assert.equal(api.state.fetches, 0, 'idleProbeEnabled=false 时零请求');
+  api.setOpt(true);
+  api.fire();
+  assert.equal(api.state.fetches, 1, '显式开启 idleProbeEnabled 后立即补探一次');
+  // 3) 在途期间关掉 idleProbeEnabled：立即作废代次；再开回 true 发新请求；旧响应迟到不得污染状态。
+  api.setAwayFlag(true);
+  api.setOpt(false);
+  api.fire();
+  assert.equal(api.state.idleAwayActive, false, '关闭 idleProbeEnabled 后必须立即清掉 idle-away');
+  api.setOpt(true);
+  api.fire();
+  assert.equal(api.state.pending, 2, '重开授权后发出新请求');
+  api.resolve(1, { supported: true, idleSec: 120, offSec: 60, locked: false });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(api.state.idleAwayActive, true, '开启后新响应生效');
+  api.setOpt(false);
+  api.fire();
+  assert.equal(api.state.idleAwayActive, false, '再次关闭 opt-in 清掉 idle-away');
+  api.resolve(0, { supported: true, idleSec: 120, offSec: 60, locked: false });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(api.state.idleAwayActive, false, '关闭 opt-in 后旧在途回包不得把 idle-away 翻回 true');
+  // 4) 三键任意一个非真均停探：opt-in=true 时关 autoPauseEnabled 或 pauseOnIdle 也零新增请求。
+  api.setOpt(true);
+  api.setGate(false, true);
+  api.fire();
+  const n1 = api.state.fetches;
+  api.pollIdle();
+  assert.equal(api.state.fetches, n1, 'opt-in=true 但 autoPauseEnabled=false 不请求');
+  api.setGate(true, false);
+  api.fire();
+  api.pollIdle();
+  assert.equal(api.state.fetches, n1, 'opt-in=true 但 pauseOnIdle=false 不请求');
+  passed++;
+  console.log('✓ C6 #650 客户端三键齐真门控：缺省/关闭 opt-in 零请求、关闭清态、在途代次作废与三键矩阵');
+} catch (err) {
+  failed++;
+  console.log('✗ C6 #650 客户端 opt-in 门控：' + (err && err.message));
 }
 
 check('B8 电池策略 schema 契约：默认 off、旧布尔双向迁移、持久化回环保值、不进外观预设', () => {

@@ -368,6 +368,19 @@ section('② 消毒：settings 段补齐成完整快照 / 资产段缺席不写�
   check('#517 negative control：从隔离表摘掉 pauseOnBattery 后 KINDS 派生面会把它算进预设键',
     derivedWithBattery.includes('pauseOnBattery') && !PROFILE_PRESET_KEYS.includes('pauseOnBattery'));
 
+  // #650：idleProbeEnabled 是安全授权键，不随外观预设导出/导入，应用预设不能开启或关闭现有授权。
+  const idlePreset = sanitizePresetValues({ idleProbeEnabled: true });
+  const derivedWithIdle = Object.keys(KINDS).filter((k) => !DEFAULTS_ONLY.includes(k) && !CLIENT_ONLY.includes(k)
+    && !PRESET_ASSET_KEYS.includes(k) && !PRESET_EXCLUDED_KEYS.filter((x) => x !== 'idleProbeEnabled').includes(k));
+  for (const cur of [true, false]) {
+    const simIdle = { idleProbeEnabled: cur };
+    for (const key of PROFILE_PRESET_KEYS) simIdle[key] = defaultPreset[key];
+    check('#650 应用外观预设不改动当前 idleProbeEnabled（当前=' + cur + '）',
+      simIdle.idleProbeEnabled === cur && !('idleProbeEnabled' in idlePreset));
+  }
+  check('#650 negative control：从隔离表摘掉 idleProbeEnabled 后 KINDS 派生面会把它算进预设键',
+    derivedWithIdle.includes('idleProbeEnabled') && !PROFILE_PRESET_KEYS.includes('idleProbeEnabled'));
+
   // ②-c 资产段：缺席 = **不写键**（不是空对象）
   const none = sanitizePresetAssets(undefined);
   check('资产段缺席 ⇒ 不写键（{} 而不是 {font:{},mascot:{},avatar:{}}）',

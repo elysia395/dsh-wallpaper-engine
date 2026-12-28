@@ -200,16 +200,14 @@ function apply(ctx) {
       // 阈值」—— 页面侧拿不到这两个值（没有系统空闲 API），只有宿主能取。15s 一拍、页面隐藏
       // 时不拍；宿主说这个平台不支持就一次即停，不打无用的请求。判定进 `occlusionReason()`
       // （见 src/client.js 的 `idleAwayActive`），复用既有暂停链，不新增状态机。
-      // #646：只有「自动暂停」总开关和「人离开时暂停（Windows）」都开着才有必要探测；
-      // 任一关闭时 `occlusionReason()` 都不会采用 idle-away，继续请求只会让宿主白白去
-      // spawn PowerShell（被 Symantec 拦截时反复告警）。设置每次现读，关→开无需刷新页面。
-      // 必须先等宿主设置落地（hostLoaded）：DSH Desktop 重启换随机端口后 localStorage 可能是空的，
-      // 此时 selection 还是默认值 true，提前发首拍会在用户“其实已关闭”时仍拉起一次 PowerShell。
+      // #650：探测必须三键齐真（显式 opt-in idleProbeEnabled + pauseOnIdle + autoPauseEnabled）；
+      // idleProbeEnabled 默认 false（新装与升级缺键均为关），任一关闭即不请求 /idle 并清 idle-away。
+      // 必须先等宿主设置落地（hostLoaded）：localStorage 缓存或默认值不代替显式同意，避免首拍误拉起 PowerShell。
       const idlePollingEnabled = () => {
         try {
           if (selection.hostLoaded !== true) return false;
           if (typeof autoPauseEnabled === "function" && !autoPauseEnabled()) return false;
-          return selection.pauseOnIdle === true;
+          return selection.pauseOnIdle === true && selection.idleProbeEnabled === true;
         } catch { return false; }
       };
       const IDLE_POLL_MS = 15000;
