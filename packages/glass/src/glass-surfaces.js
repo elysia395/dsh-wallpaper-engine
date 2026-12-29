@@ -326,6 +326,10 @@ function weSurfaceCandidates(state) {
   for (const selector of state.selectors) {
     for (const target of doc.querySelectorAll(selector)) {
       if (entries.size >= 32) break;
+      // 内置会话面板已由 glass-css.js 原生补霜（#651），且宿主根 <aside> 的 z-index:auto 会让 extra 判为
+      // unsafe-local-carrier 改打 data-we-solid-base 实底关掉模糊 ⇒ 跳过它；已被旧手动清单标过的节点
+      // 不在 entries 里，随后由 weSurfaceRefresh 调 weSurfaceUnmark 把残留 runtime / solid 标记一并清掉。
+      if (target.getAttribute && target.getAttribute("data-session-panel") !== null) continue;
       if (target !== doc.body && target !== doc.documentElement) add(target, "extra", true);
     }
   }

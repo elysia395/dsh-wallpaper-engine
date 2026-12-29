@@ -219,6 +219,10 @@ const SURFACES = [
     why: '轮次触发回执 / 推理面的玻璃化（默认关，保持黑底可读性）；合并 #132 时随登记表'
       + ' 补入，因为它的两个 vcp 锚点在 CSS 里已被玻璃声明引用而无人认领。',
   },
+  {
+    id: 'session-panel', label: '会话面板（右上角环境卡）', anchors: ['[data-session-panel]'], tier: 'global',
+    why: '宿主内置会话面板根 <aside data-session-panel="docked|overlay"> 读 --dsw-alias-bg-layer-1（玻璃页已改写为配方）但自身无霜；按维护者口径只给这一面板补霜（#651），读全局 --we-blur/--we-saturate/--we-glass-brightness（tier global），不写专属私有变量也不新增子项开关。',
+  },
 ];
 
 /** 按面私有变量前缀（档位判据用）。**按面声明**，不从命名规律推断 —— 对话栏那一组
@@ -1405,6 +1409,8 @@ console.log('\n⑨ W5：各面的锚点门控覆盖率（防"关掉后还剩一�
     // ⚠️ 这一面的规则选择器里**不得出现 data-slot 等未登记锚点**（② 组会判红）——
     //    排除项一律用 :has() 以外的写法（见 glass-css.js 里那段的取舍说明）。
     { id: 'third-party-floater-solid', member: /data-we-floater-solid/, anchor: /data-we-floater-solid/, done: true },
+    // #651：宿主内置会话面板补霜（member 是面板锚点而非门属性，摘掉 data-we-glass-page 时仍被 member 命中判为 ungated）。
+    { id: 'session-panel', member: /\[data-session-panel\]/, anchor: /data-we-glass-page/, done: true },
   ];
 
   const results = GATE.map((g) => {
@@ -3013,6 +3019,63 @@ console.log('\n⑲ 标记值跟走 resolver（t9-001 运行级断言：真跑 we
   check('negative control: 摘掉运行时打锚点后 ㉑b 会判红（判据不是恒真）',
     SURF_SRC.split(solidLine).length === 2
       && noSolidRun.el.getAttribute('data-we-solid-base') === null);
+
+  // ── #651 内置会话面板补霜：CSS 形态、W5 门控有牙、与手填 extraGlassSelectors 不冲突 ──
+  {
+    const sessionFrostOk = (r) => {
+      if (!r || typeof r.header !== 'string') return false;
+      return r.header.includes('body[data-we-glass-page]')
+        && r.header.includes('[data-session-panel]')
+        && !/\[data-session-panel=/.test(r.header)
+        && /-webkit-backdrop-filter\s*:\s*blur\(var\(--we-blur/.test(r.body)
+        && /(?:^|;)\s*backdrop-filter\s*:\s*blur\(var\(--we-blur/.test(r.body)
+        && /saturate\(var\(--we-saturate/.test(r.body)
+        && !/(?:^|;)\s*(?:position|z-index|transform|opacity|box-shadow)\s*:/.test(r.body)
+        && !/--dsw-[a-z0-9-]+\s*:/.test(r.body);
+    };
+    const sessionRules = rulesOf(CSS).filter((r) => r.header.includes('[data-session-panel]') && /backdrop-filter\s*:/.test(r.body));
+    check('#651 会话面板补霜规则存在且只补霜（门在 body[data-we-glass-page]、带两个前缀读 --we-blur/--we-saturate、不改 position/z-index/box-shadow/--dsw-*）',
+      sessionRules.length === 1 && sessionFrostOk(sessionRules[0]),
+      sessionRules.map((r) => r.header).join(' | ') || '无匹配规则');
+    check('negative control: 去门 / 缺霜 / 覆盖宿主投影 box-shadow 的会话面板规则都会被同一判据判红',
+      sessionRules.length === 1
+        && sessionFrostOk({ header: '[data-session-panel]', body: sessionRules[0].body }) === false
+        && sessionFrostOk({ header: sessionRules[0].header, body: 'background: red;' }) === false
+        && sessionFrostOk({ header: sessionRules[0].header, body: sessionRules[0].body + '; box-shadow: none;' }) === false);
+    // W5 判据负对照：摘掉 data-we-glass-page 的 [data-session-panel] 规则仍被 member 命中并判为 ungated。
+    const synthUngated = anchorGateCoverageGlaze('body[data-we-glass-page] [data-session-panel] { backdrop-filter: blur(var(--we-blur)); }'
+      + ' [data-session-panel] { backdrop-filter: blur(var(--we-blur)); }', /\[data-session-panel\]/, /data-we-glass-page/);
+    check('#651 会话面板 W5 门控负对照：同面规则丢掉 data-we-glass-page 会被判 ungated',
+      synthUngated.total === 2 && synthUngated.ungated.length === 1);
+
+    // 运行时行为：extraGlassSelectors 里即使残留 [data-session-panel]（用同语义的 '#plugin-card' 桩选择器模拟），
+    // 内置面板既不被打 extra 标记也不被打 data-we-solid-base 实底；已存在旧标记会被 weSurfaceUnmark 清掉。
+    const skipLine = '      if (target.getAttribute && target.getAttribute("data-session-panel") !== null) continue;';
+    const panelFixed = runSurfaces(SURF_SRC, { unsafeExtra: true });
+    // 先不带 data-session-panel 跑一次（对照：普通元素会被 extra 打实底锚点），再挂上会话面板属性跑第二次。
+    panelFixed.sync({ extraGlassSelectors: '#plugin-card' });
+    const beforePanelAttr = panelFixed.el.getAttribute('data-we-solid-base') === 'extra';
+    panelFixed.el.setAttribute('data-session-panel', 'docked');
+    panelFixed.sync({ extraGlassSelectors: '#plugin-card' });
+    check('#651 运行时 extra 跳过内置会话面板：原本残留 extra 实底/标记会被清干净且不再打任何 extra 标记',
+      beforePanelAttr
+        && panelFixed.el.getAttribute('data-we-solid-base') === null
+        && panelFixed.el.getAttribute('data-we-surface-runtime') === null,
+      JSON.stringify({
+        beforePanelAttr,
+        solid: panelFixed.el.getAttribute('data-we-solid-base'),
+        runtime: panelFixed.el.getAttribute('data-we-surface-runtime'),
+      }));
+    // 负对照：把跳过那一行从源码摘掉再跑同一台架 ⇒ 同一属性仍会被 extra 打上 data-we-solid-base（判据有牙）。
+    const noSkipSrc = SURF_SRC.replace(skipLine, '');
+    const panelNoSkip = runSurfaces(noSkipSrc, { unsafeExtra: true });
+    panelNoSkip.el.setAttribute('data-session-panel', 'docked');
+    panelNoSkip.sync({ extraGlassSelectors: '#plugin-card' });
+    check('negative control: 摘掉 weSurfaceCandidates 的会话面板跳过行后，面板会被 extra 打实底标记（证明上面判据非恒真）',
+      SURF_SRC.split(skipLine).length === 2
+        && panelNoSkip.el.getAttribute('data-we-solid-base') === 'extra',
+      '实际=' + String(panelNoSkip.el.getAttribute('data-we-solid-base')));
+  }
   // ── ㉒ 浮层实底不是「涂底 + 杀霜」───────────────────────────────────────────
   // 症状（用户截图：上下文已用 / Token 用量 / 会话统计 三个浮层）：这三类宿主锚定
   // 浮层都是 portal 到 body 的 role="dialog"，且自带菜单材质

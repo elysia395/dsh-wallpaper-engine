@@ -796,6 +796,17 @@ const CSS_GLASS = `
       inset 0 -1px 0 rgba(255, 255, 255, 0.08),
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
   }
+  /* 宿主内置会话面板（右上角「环境」卡，#651）：根 <aside data-session-panel="docked|overlay"> 自身无
+     backdrop-filter，底色读 --dsw-alias-bg-layer-1（已被本表上方映射改写为玻璃配方）。
+     只补霜，不改底色 / 圆角 / 宿主 box-shadow 投影 / 定位 / z-index —— 面板本身 z-index:auto 无 fixed 后代，
+     弹出的菜单与 Tooltip 都 portal 到 body 自带材质，不受影响。
+     锚点用稳定属性 [data-session-panel]（不写哈希类名 _xxxx_panel，本机实测 0.3.0-rc.4 为 _4AvF3W_panel 而报告为 _2ImnHa_panel）。
+     软渲回退档已由上方 --dsw-alias-bg-layer-1 钉回不透明面板色的规则兜底，不另加 fallback 规则。
+     与手填「额外补雾化的选择器」共存：glass-surfaces.js 的 extra 候选会跳过 [data-session-panel]，不会叠两层模糊或打实底标记。 */
+  body[data-we-glass-page] [data-session-panel] {
+    -webkit-backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+    backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+  }
   /* 防白闪：composer / 气泡只保留 backdrop-filter 玻璃 —— 不要常驻 transform / will-change / contain
      图层（只会多合成层、压不住白闪）。白闪来自绳子上一枚常驻 CSS filter，所以绳子不能带 filter。 */
 
