@@ -28,6 +28,7 @@ const webServer = { register(r) { routes.push(r); return () => {}; } };
 let savedSettings = null;
 // 行为级零 spawn 证据：路由注入假 spawn 与假 execFile（不碰真实 powershell.exe / powercfg），记录调用次数。
 let routeSpawnCalls = 0;
+let routeStopCalls = 0;
 let powercfgCalls = 0;
 const makeFakeProbeProc = () => {
   const dataCbs = [];
@@ -47,7 +48,7 @@ const makeFakeProbeProc = () => {
       once(ev, cb) { if (ev === 'end') errCbs.push(cb); },
     },
     once() {},
-    kill() { return true; },
+    kill() { routeStopCalls += 1; return true; },
   };
   return proc;
 };
@@ -59,8 +60,9 @@ const fakeExecFile = (cmd, _args, _opts, cb) => {
 
 // 注册期不允许 spawn：沙箱里 spawn 会抛 EPERM，能走到下一行就说明是懒取。
 let registerError = null;
+let syncIdleProbe;
 try {
-  registerIdleRoutes(webServer, { disposers, base: '/wallpaper-engine', readSettings: () => savedSettings, spawn: fakeSpawn, execFile: fakeExecFile });
+  syncIdleProbe = registerIdleRoutes(webServer, { disposers, base: '/wallpaper-engine', readSettings: () => savedSettings, spawn: fakeSpawn, execFile: fakeExecFile });
 } catch (error) {
   registerError = error;
 }
@@ -93,7 +95,7 @@ check('空闲探针是长驻 PowerShell（Add-Type 只编一次，不每拍现�
 {
   const shortAt = idleSrc.indexOf('if (!hostIdlePauseConfigured() || (IS_WIN && idleProbe.isCircuitOpen()))');
   const getIdleAt = idleSrc.indexOf('getIdleSec((idleSec', shortAt);
-  const offSecAt = idleSrc.indexOf('offSec: currentOffSec(onAcState)', shortAt);
+  const offSecAt = idleSrc.indexOf('currentOffSec(onAcState)', shortAt);
   check('设置关闭 / 探针熔断时，/idle 在取空闲秒数与刷新 powercfg 前短路',
     shortAt >= 0 && getIdleAt > shortAt && offSecAt > shortAt);
 }
@@ -212,14 +214,23 @@ check('非 GET ⇒ 405 + `Allow: GET`',
         ? (routeSpawnCalls >= 1 && powercfgCalls >= 1)
         : (routeSpawnCalls === 0 && powercfgCalls === 0 && optedBody.supported === false)),
     JSON.stringify({ body: optedBody, routeSpawnCalls, powercfgCalls }));
-  // 再次关掉授权：已存在的驻留探针也不会被读取（在探针调用前短路），阈值回 -1/-1。
+  // 设置落盘后没有新一轮 GET 也要停止子进程，并结清在途请求。
   const spawnBeforeClose = routeSpawnCalls;
+  const pending = call('GET');
   savedSettings = { idleProbeEnabled: false, autoPauseEnabled: true, pauseOnIdle: true };
+  syncIdleProbe(savedSettings);
+  const cancelled = JSON.parse((await pending).body);
+  check('撤销授权时立即停止常驻进程，迟到输出无效',
+    routeStopCalls === spawnBeforeClose && cancelled.idleSec === -1 && cancelled.offSec === -1);
   const closedAgain = await call('GET');
   const closedBody = JSON.parse(closedAgain.body);
   check('开启后再关闭 idleProbeEnabled ⇒ 立即短路为 -1/-1 且不再调用探针（含已有子进程）',
     closedBody.idleSec === -1 && closedBody.offSec === -1 && routeSpawnCalls === spawnBeforeClose,
     JSON.stringify({ body: closedBody, spawnBeforeClose, routeSpawnCalls }));
+  savedSettings.idleProbeEnabled = true;
+  const reopened = JSON.parse((await call('GET')).body);
+  check('再次授权可以重新探测，主动停止不计为失败',
+    process.platform === 'win32' ? reopened.idleSec === 120 && routeSpawnCalls === 2 : routeSpawnCalls === 0);
   savedSettings = null;
 }
 

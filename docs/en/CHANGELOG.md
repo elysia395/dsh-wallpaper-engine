@@ -16,6 +16,10 @@
 >
 > Counts such as `test/verify-scene-live.mjs` `(466)` record the **total at the moment that entry was written**, not the current total; use the script output for the current total. Older entries are kept verbatim so each still matches its own commit.
 
+### Unreleased
+
+- Thinking quotes follow the New Year and Spring Festival themes (#653). Windows idle detection now requires explicit permission and stops the resident PowerShell process when turned off (#650, #655). Verified theme switching, elapsed time labels and probe startup and shutdown in DSH NEXT. The full guard suite passed.
+
 ### v1.5.6 (skin-theme coexistence · finer Settings scrim controls · WebWallGL 3.5.1 and scene load-failure recovery · settings polish, 2026-12-26)
 
 > This release collects the fixes and polish since 1.5.5: a third-party skin no longer fights over the theme while it is active, Settings-scrim blur can be controlled independently, WebWallGL 3.5.1 fixes live scene rendering, and load failures now retry instead of being persisted as first-frame timeouts; setting switches, defaults and the inner-mode workbench also share clearer rules. See the 1.5.6 section of [`UPGRADING.md`](./UPGRADING.md) for the behaviour changes worth knowing.
