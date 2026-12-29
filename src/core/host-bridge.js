@@ -68,6 +68,7 @@ const HOST_BRIDGE_BINDINGS = {
   // 两子包之间**禁止互相 import**（ADR-0014 S5.3）；跨包协作仅通过主包开放键 + 浏览器全局交换总线完成。
   apiUrl: () => apiUrl,
   apiFetch: () => apiFetch,
+  startRowPolling: () => startRowPolling,
   ReactDOM: () => ReactDOM,
   ReactDOMClient: () => ReactDOMClient,
   useWeLocale: () => useWeLocale,
@@ -111,7 +112,7 @@ const HOST_BRIDGE_BINDINGS = {
   // 来源 = packages/glass/src/glass-panel.js 与 glass-presets-panel.js 的**自由标识符**逐个点名（S3 起预设块在后者；键集真源 = 本表；
   // 子包侧解构名单由 verify-subpackage-client-half 与本表对账，产物里的申报表由构建期派生）。
   // React / weT / switchRow / SliderRow / swatchRow / ctlText / sectionHead / renderConfirmRow
-  // 是 fx / fonts / media-bridge 已登记过的键，glass 复用、**不重复登记**。新增七键如下（另有 `apiUrl` 已在通用键段登记，玻璃行状态轮询依赖它）；
+  // 是 fx / fonts / media-bridge 已登记过的键，glass 复用、**不重复登记**。新增七键如下（另有 startRowPolling 已在通用键段登记，玻璃行状态轮询依赖它）；
   // 反面同样严格：多一个键就是多一条没人维护的隐式契约（多一个都不给）。
   moduleResetButtonNode: () => moduleResetButtonNode,
   GLASS_CHILDREN: () => GLASS_CHILDREN,

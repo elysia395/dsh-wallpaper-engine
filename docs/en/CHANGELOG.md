@@ -18,6 +18,8 @@
 
 ### Unreleased
 
+- Seasonal effects, composer mascots and glass now pause polling when the session expires (#654). They respect `Retry-After` and back off after temporary failures. With DSH NEXT and a local gateway, all three stopped after a login redirect without requesting the login page.
+- Restored background blur to the Environment panel (#651, #657). Verified overlay and docked layouts in DSH NEXT with the original panel shadow and positioning intact.
 - Thinking quotes follow the New Year and Spring Festival themes (#653). Windows idle detection now requires explicit permission and stops the resident PowerShell process when turned off (#650, #655). Verified theme switching, elapsed time labels and probe startup and shutdown in DSH NEXT. The full guard suite passed.
 
 ### v1.5.6 (skin-theme coexistence · finer Settings scrim controls · WebWallGL 3.5.1 and scene load-failure recovery · settings polish, 2026-12-26)

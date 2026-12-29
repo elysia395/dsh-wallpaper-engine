@@ -150,12 +150,17 @@ const mockDoc = {
 new Function('window', 'document', built)(mockWindow, mockDoc);
 assert.equal(registration?.id, 'dsh-plugin-wallpaper-engine-composer-mascots');
 const hooks = [];
+const rowProbes = [];
 let panelRender;
 registration.factory(() => ({
   React: { createElement: () => ({}), Fragment: 'F', useState: (v) => [typeof v === 'function' ? v() : v, noop], useEffect: noop, useRef: (v) => ({ current: v }), useCallback: (fn) => fn },
   ReactDOM: { render: noop, unmountComponentAtNode: noop },
   ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
   apiUrl: (p) => p,
+  startRowPolling: (path) => {
+    rowProbes.push(path);
+    return () => rowProbes.pop();
+  },
   apiFetch: async () => ({ ok: true, data: {} }),
   weLocaleId: () => 'zh',
   weOnLocaleChange: () => noop,
@@ -169,6 +174,7 @@ registration.factory(() => ({
 }));
 assert.equal(hooks.length, 1);
 assert.equal(hooks[0].id, 'composer-mascots');
+assert.deepEqual(rowProbes, ['/composer-mascots-row-state']);
 assert.equal(typeof panelRender, 'function');
 
 // 4. 回归保护：MascotsSettingsCard + 12 品牌 MascotBrandLogo 两次连续渲染不得出现条件 Hook（防 React #300）
@@ -247,6 +253,7 @@ assert.equal(typeof panelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async (url) => {
       if (String(url).includes('manifest')) {
         return {
@@ -350,6 +357,7 @@ assert.equal(typeof panelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: (node) => overlaysRendered.push(node), unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async (url) => {
       if (String(url).includes('manifest')) {
         return {
@@ -442,6 +450,7 @@ assert.equal(typeof panelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: (node) => { stageEl4 = node; }, unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async (url) => {
       if (String(url).includes('atlas')) {
         return { ok: true, response: { blob: async () => ({ size: 16 }) } };
@@ -551,6 +560,7 @@ assert.equal(typeof panelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async (url, init) => {
       if (init && init.method === 'PUT') {
         putPayloads.push(JSON.parse(init.body));
@@ -609,5 +619,6 @@ assert.equal(typeof panelRender, 'function');
 }
 
 hooks[0].h.dispose();
+assert.deepEqual(rowProbes, [], '灵宠子包卸载后停止行探测');
 
 console.log('PASS composer-mascots 24 PNG 资产 / 宿主默认开启路由 / 构建产物注册及零残留通过');
