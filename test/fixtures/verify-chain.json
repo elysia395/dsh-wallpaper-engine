@@ -961,6 +961,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-thinking-indicator.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/tools/packages.mjs",
           "args": [
             "selftest"
@@ -2111,6 +2119,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-seasonal-mascot-exchange.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-thinking-indicator.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

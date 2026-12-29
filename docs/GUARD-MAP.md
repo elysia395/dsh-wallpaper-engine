@@ -5,7 +5,7 @@
 > 口径：只统计守卫**代码**里真正碰到的模块（先剥注释），并区分"直接读源文件"与"隔着产物 `lib/client.js`"。
 > 写法：字面量路径 / `join(...)` 拼接 / 唯一 basename / 产物配方 / **前缀族读法** `scopeFiles|scopeText(<前缀>)` / **经共享族助手读**（`import { panelText } from './tools/src-scope.mjs'` + 真调用；族口径封在那个库里，见 `docs/CODE-STRUCTURE.md` §12「同时是守卫的库」）/ **真源定位读**（`locate('符号')` / `locateFile('文件名')`，`test/tools/source-locator.mjs`：符号唯一声明在哪就是读了哪个模块）。
 
-模块面 286 个 · 守卫 147 个
+模块面 286 个 · 守卫 148 个
 
 ## 守卫 → 模块
 
@@ -138,6 +138,7 @@
 | `verify-system-fonts.mjs` | `lib/json-response.js` `lib/settings-schema.js` `packages/fonts/lib/routes/system-fonts.js` `packages/fonts/src/appearance-font-section.js` `src/client.js` `src/font/typography.js` `src/panel-tabs.js` `src/panel-tabs/advanced.js` `src/panel-tabs/appearance.js` `src/panel-tabs/effects.js` `src/panel-tabs/mascot.js` `src/settings/system-fonts.js` `src/ui/quick-panel.js` | ✅ |
 | `verify-theme-follow.mjs` | `src/client/skin-interop.js` `src/live-layer/pointer.js` `src/live-layer/underlay.js` `src/live-layer/watch.js` `src/media-prep.js` `src/theme-follow.js` |  |
 | `verify-theme-layer.mjs` | `lib/settings-schema.js` `packages/fonts/src/appearance-font-section.js` `src/client.js` `src/effects.js` `src/font/apply.js` `src/font/color-roles.js` `src/font/typography.js` `src/panel-tabs.js` `src/panel-tabs/advanced.js` `src/panel-tabs/appearance.js` `src/panel-tabs/effects.js` `src/panel-tabs/mascot.js` | ✅ |
+| `verify-thinking-indicator.mjs` | `packages/seasonal/src/seasonal/calendar-engine.js` `packages/seasonal/src/seasonal/catalog-data.js` `packages/seasonal/src/seasonal/i18n.js` `packages/seasonal/src/seasonal/quotes-festival.js` `packages/seasonal/src/seasonal/quotes-resolver.js` `packages/seasonal/src/seasonal/quotes-term-a.js` `packages/seasonal/src/seasonal/quotes-term-b.js` `packages/seasonal/src/seasonal/quotes-types.js` `packages/seasonal/src/seasonal/scene-bridge.js` `src/i18n/i18n-copy-glass.js` `src/ui/thinking-indicator.js` |  |
 | `verify-titlebar-anchor.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-layer.js` `src/effects.js` |  |
 | `verify-token-contract.mjs` | `src/styles.js` `src/styles/base.js` `src/styles/chrome.js` `src/styles/ext.js` `src/styles/panel.js` `src/styles/prismux.js` `src/styles/quick.js` `src/styles/settings.js` `src/styles/shell.js` |  |
 | `verify-token-domain.mjs` | `lib/index.js` `lib/kernel/host-session.js` `lib/subpackage-boot.js` `lib/token-secret.js` `packages/media-bridge/lib/index.js` |  |
@@ -320,20 +321,20 @@
 | `packages/seasonal/lib/static-serve.js` | 1 | `verify-seasonal-package` |
 | `packages/seasonal/src/client.js` | 2 | `verify-i18n` `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/assets-manifest.js` | 1 | `verify-seasonal-package` |
-| `packages/seasonal/src/seasonal/calendar-engine.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/catalog-data.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
+| `packages/seasonal/src/seasonal/calendar-engine.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/catalog-data.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
 | `packages/seasonal/src/seasonal/css.js` | 1 | `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/frame-overlay.js` | 1 | `verify-i18n` |
-| `packages/seasonal/src/seasonal/i18n.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
+| `packages/seasonal/src/seasonal/i18n.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
 | `packages/seasonal/src/seasonal/physics-engine.js` | 1 | `verify-seasonal-physics` |
 | `packages/seasonal/src/seasonal/prop-artworks.js` | 2 | `verify-i18n` `verify-seasonal-physics` |
 | `packages/seasonal/src/seasonal/prop-stage.js` | 1 | `verify-i18n` |
-| `packages/seasonal/src/seasonal/quotes-festival.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/quotes-resolver.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/quotes-term-a.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/quotes-term-b.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/quotes-types.js` | 5 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
-| `packages/seasonal/src/seasonal/scene-bridge.js` | 3 | `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` |
+| `packages/seasonal/src/seasonal/quotes-festival.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/quotes-resolver.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/quotes-term-a.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/quotes-term-b.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/quotes-types.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
+| `packages/seasonal/src/seasonal/scene-bridge.js` | 4 | `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
 | `packages/seasonal/src/seasonal/settings-panels.js` | 2 | `verify-i18n` `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/utils.js` | 2 | `verify-seasonal-package` `verify-seasonal-physics` |
 | `src/about-assets.js` | 1 | `verify-about` |
@@ -389,7 +390,7 @@
 | `src/i18n/i18n-copy-core.js` | 3 | `verify-auto-pause-policy` `verify-presets` `verify-settings-yield` |
 | `src/i18n/i18n-copy-ext.js` | 2 | `verify-perf-metrics` `verify-presets` |
 | `src/i18n/i18n-copy-font.js` | 1 | `verify-presets` |
-| `src/i18n/i18n-copy-glass.js` | 5 | `verify-auto-pause-policy` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-composer-native` `verify-presets` |
+| `src/i18n/i18n-copy-glass.js` | 6 | `verify-auto-pause-policy` `verify-glass-boot-hold` `verify-glass-code-banner` `verify-glass-composer-native` `verify-presets` `verify-thinking-indicator` |
 | `src/i18n/i18n-copy-live.js` | 1 | `verify-presets` |
 | `src/i18n/i18n-copy-panel.js` | 3 | `verify-auto-pause-policy` `verify-presets` `verify-slideshow-client` |
 | `src/i18n/i18n-copy-picker.js` | 1 | `verify-presets` |
@@ -442,7 +443,7 @@
 | `src/ui/section-head.js` | 2 | `verify-fontset` `verify-scene-live` |
 | `src/ui/shell-cutout.js` | 2 | `verify-client` `verify-glass-runtime` |
 | `src/ui/sidebar-right.js` | 3 | `verify-i18n` `verify-pet-rope-entry` `verify-scene-live` |
-| `src/ui/thinking-indicator.js` | 0 | **（无）** |
+| `src/ui/thinking-indicator.js` | 1 | `verify-thinking-indicator` |
 | `src/wallpaper/app-mount.js` | 1 | `verify-api-client` |
 | `src/wallpaper/focus-handback.js` | 1 | `verify-client` |
 | `src/wallpaper/layer-core.js` | 3 | `verify-layer-ownership` `verify-resume-repaint` `verify-scene-live` |

@@ -315,6 +315,8 @@ const VERIFY_STEPS = [
   step('test/verify-mascots-fsm.mjs'),
   step('test/verify-mascots-package.mjs'),
   step('test/verify-seasonal-mascot-exchange.mjs'),
+  // 大肥鱼思考态新年限定词库：经 window.__prismuxSeasonalSceneBridge 零耦合切入元旦/春节贺岁语录，跨词库热替换与停用还原。
+  step('test/verify-thinking-indicator.mjs'),
   // ⑥ 包发现层 `test/tools/packages.mjs` 的**自检**（P-B 基石）：上面这一批"包面"判据
   //    （client-sync 的产物集合 / bundle-rows 的行⇄包对账 / subpackage-manifests 的清单面 /
   //    host-route-index 一族的行·包解析）与 `scripts/build-client.mjs` 都读它 ⇒ 它自己坏了会
