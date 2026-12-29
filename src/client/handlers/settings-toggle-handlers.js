@@ -292,6 +292,7 @@ function onPauseOnBattery(e) {
 // 重算有效播放态（视频 / live 渲染页 / 外置场景 BGM 都跟随同一判据）。
 function onAutoPauseEnabled(next) { setSetting("autoPauseEnabled", next === true); emit(); }
 function onPauseOnIdle(next) { setSetting("pauseOnIdle", next === true); emit(); }
+function onIdleProbeEnabled(next) { setSetting("idleProbeEnabled", next === true); emit(); }
 function onPauseOnSettings(next) { setSetting("pauseOnSettings", next === true); emit(); }
 function onPauseOnCovered(next) { setSetting("pauseOnCovered", next === true); emit(); }
 function onPageOcclusionEnabled(next) { setSetting("pageOcclusionEnabled", next === true); emit(); }

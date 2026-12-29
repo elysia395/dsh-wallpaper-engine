@@ -20,7 +20,7 @@
 | 1 | `/client-diag` | lib/routes/diag.js:178 | 箭头 | disposers appendDiagLine notice base | 6 |
 | 2 | `/diag` | lib/routes/diag.js:262 | 箭头 | disposers base | 12 |
 | 3 | `/diag-log` | lib/routes/diag.js:263 | 箭头 | disposers log base componentsProbe | 5 |
-| 4 | `/idle` | lib/routes/idle.js:400 | 箭头 | disposers base | 5 |
+| 4 | `/idle` | lib/routes/idle.js:409 | 箭头 | disposers base | 5 |
 | 5 | `/glass-presets` | lib/routes/presets.js:152 | async 箭头 | disposers base | 1 |
 | 6 | `/settings` | lib/routes/settings.js:158 | 箭头 | disposers base ctx mediaOriginApi readSettings isBetterSidebarLoaded …(+3) | 21 |
 | 7 | `/cache-dir` | lib/routes/cache-dir.js:47 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir cacheBaseDir setCacheDir …(+1) | 1 |
@@ -87,7 +87,7 @@
 |---|---|---|---|---|
 | `lib/routes/cache-dir.js` | `registerCacheDirRoutes(webServer, c)` | 2 | `disposers` `base` `CONTROL_JSON_MAX_BYTES` `normalizeUserDir` `cacheBaseDir` `setCacheDir` `armBodyIdleTimeout` | — |
 | `lib/routes/diag.js` | `registerDiagRoutes(webServer, c)` | 3 | `disposers` `appendDiagLine` `log` `notice` `base` `onHandleDiag` `componentsProbe` | — |
-| `lib/routes/idle.js` | `registerIdleRoutes(webServer, c)` | 1 | `disposers` `base` `readSettings` | — |
+| `lib/routes/idle.js` | `registerIdleRoutes(webServer, c)` | 1 | `disposers` `base` `readSettings` `spawn` `execFile` | — |
 | `lib/routes/presets.js` | `registerGlassPresetsRoutes(webServer, c)` | 1 | `disposers` `base` | — |
 | `lib/routes/rope-art.js` | `registerRopeArtRoutes(webServer, c)` | 1 | `disposers` `base` `serveFile` | — |
 | `lib/routes/settings.js` | `registerSettingsRoutes(webServer, c)` | 1 | `disposers` `base` `ctx` `mediaOriginApi` `readSettings` `isBetterSidebarLoaded` `sanitizeSettings` `withLegacyFontValues` `mergeSettings` `armBodyIdleTimeout` `lingerClose` | — |
