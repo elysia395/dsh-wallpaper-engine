@@ -128,6 +128,9 @@ console.log('\n② URL 前缀 / 默认值');
   await apiJson('/stats', { fetch: fake });
   check('默认 no-store', calls[0].init.cache === 'no-store', JSON.stringify(calls[0].init.cache));
   check('默认 GET', calls[0].init.method === 'GET');
+  await apiFetch('/glass-row-state', { fetch: fake, redirect: 'manual' });
+  check('行探测可禁止跟随重定向，其他请求保留原生默认行为',
+    calls[0].init.redirect === undefined && calls[1].init.redirect === 'manual');
   check('路径经前缀', calls[0].url === BASE + '/stats');
   check('负对照：显式覆盖 cache 时必须尊重', await apiFetch('/x', { fetch: fake, cache: 'force-cache' })
     .then(() => calls[calls.length - 1].init.cache === 'force-cache'));

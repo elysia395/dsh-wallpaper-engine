@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { cssBodyOf } from './tools/src-scope.mjs';
 // 剥 CSS 注释走共享实现（此前这里是一行朴素正则 —— 模块布局守卫规则 ⑦ 的针眼）。
 import { stripCssComments } from './tools/css-text.mjs';
+import { stripExportBlocks } from './tools/js-text.mjs';
 import { braceBody } from './tools/assert-harness.mjs';
 
 const root = resolve('.');
@@ -285,43 +286,107 @@ assert.equal(makeSentinel(fakeDoc([], false), () => false)(), false, '缺样式�
 assert.equal(makeSentinel(fakeDoc([], false), () => true)(), true,
   '#312①：让路态是主动摘门控，不得判残缺（否则 3s 调和与皮肤互相拆台）');
 
-const probeBody = braceBody(glassSource, 'probeGlassRowState');
-assert.ok(probeBody, '必须读取真实探测函数');
+// #312 / #654：真实 API 入口 + 玻璃回调，虚拟时钟不等待退避窗口。
+const rowApi = stripExportBlocks(readFileSync(resolve(root, 'src/core/api-client.js'), 'utf8'));
+const reconcile = braceBody(glassSource, 'reconcileGlassRow');
+const installPolling = braceBody(glassSource, 'startGlassRowPolling');
+assert.ok(reconcile, '必须读取真实玻璃行处理函数');
 function probeHarness(responses) {
+  const events = new globalThis.EventTarget();
+  const doc = Object.assign(events, { hidden: false, querySelector: () => null });
+  let timer = null;
+  let now = Date.UTC(2026, 0, 1);
+  const calls = [];
   const applied = [];
-  const doc = { visibilityState: 'visible', querySelector: () => null };
-  const fetchImpl = async () => {
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
     const spec = responses.shift();
     if (spec === 'throw') throw new Error('network');
+    if (typeof spec === 'object') return spec;
     return { status: spec, json: async () => ({ enabled: true }) };
   };
-  const factory = new Function('document', 'fetch', 'AbortSignal', 'apiUrl', 'applyGlassRowState',
-    'pruneGlassSurfaces', 'syncGlassSurfaces', 'nudgePendingRightPanel', 'selection',
-    'let glassRowProbeBusy = false, glassRowDisabled = false, glassRowMisses = 0;'
-    + 'async function probeGlassRowState(){' + probeBody + '}'
-    + 'return { probe: probeGlassRowState, misses: () => glassRowMisses };');
-  const h = factory(doc, fetchImpl, { timeout: () => ({}) }, (p) => p,
-    (d) => { if (d) applied.push(d); }, () => {}, () => {}, () => {}, {});
-  return { h, applied };
+  const factory = new Function('document', 'window', 'fetch', 'setTimeout', 'clearTimeout', 'Date', 'record',
+    rowApi + '\nlet glassRowDisabled = false; const isNonGlassThemeMode = () => true;'
+    + 'function applyGlassRowState(disabled) { glassRowDisabled = disabled; record(disabled); }'
+    + 'function reconcileGlassRow(enabled){' + reconcile + '}'
+    + 'let stop; function install(globalThis, startRowPolling) {' + installPolling + '}'
+    + 'install({}, (path, apply, options) => { stop = startRowPolling(path, apply, { ...options, immediate: false }); });'
+    + 'return stop;');
+  const stop = factory(doc, events, fetchImpl, (fn, ms) => {
+    assert.equal(timer, null, '同时最多有一拍排队');
+    timer = { fn, ms };
+    return timer;
+  }, (id) => { if (id === timer) timer = null; }, { now: () => now, parse: Date.parse },
+  (disabled) => applied.push(disabled));
+  return {
+    calls, applied, stop,
+    delay: () => timer?.ms,
+    visibility(hidden) { doc.hidden = hidden; doc.dispatchEvent(new globalThis.Event('visibilitychange')); },
+    focus() { events.dispatchEvent(new globalThis.Event('focus')); },
+    async tick() {
+      assert.ok(timer, '应有待执行的探测');
+      const { ms, fn } = timer;
+      timer = null;
+      now += ms;
+      await fn();
+    },
+  };
+}
+for (const interrupted of [500, 'throw', 200]) {
+  const h = probeHarness([404, interrupted, 404, 404, 200]);
+  await h.tick(); await h.tick(); await h.tick();
+  assert.ok(!h.applied.includes(true), '#312：非连续 404 不得停用');
+  await h.tick();
+  assert.equal(h.applied.at(-1), true, '连续两轮 404 才判停用');
+  assert.equal(h.delay(), 30000);
+  await h.tick();
+  assert.equal(h.applied.at(-1), false);
+  assert.equal(h.delay(), 3000);
+  h.stop();
+}
+for (const auth of [401, 403, 302, { status: 0, type: 'opaqueredirect' }, { status: 429, url: 'https://example.org/login?next=app' },
+  { status: 429, redirected: true }, new globalThis.Response('<html>login</html>', { headers: { 'Content-Type': 'text/html' } })]) {
+  const h = probeHarness([auth, 401, 200]);
+  await h.tick();
+  assert.equal(h.calls[0].url, '/wallpaper-engine/glass-row-state');
+  assert.equal(h.calls[0].init.redirect, 'manual');
+  assert.equal(h.delay(), undefined, '失去授权后不得自动重试');
+  h.focus(); await h.tick();
+  assert.equal(h.delay(), undefined, '仍未登录，单次复查后继续暂停');
+  assert.deepEqual(h.applied, [], '登录页不能被当作行状态');
+  h.visibility(true); h.visibility(false); h.focus(); await h.tick();
+  assert.deepEqual(h.applied, [false]);
+  assert.equal(h.delay(), 3000);
+  h.stop(); h.visibility(false); h.focus();
+  assert.equal(h.delay(), undefined, '卸载后不可复活');
+}
+for (const retry of ['90', 'Thu, 01 Jan 2026 00:01:33 GMT']) {
+  const h = probeHarness([{ status: 429, headers: new globalThis.Headers({ 'Retry-After': retry }) }, 200]);
+  await h.tick();
+  assert.equal(h.delay(), 90000);
+  h.visibility(true); assert.equal(h.delay(), undefined);
+  h.visibility(false); assert.equal(h.delay(), 90000, '回前台不能绕过 Retry-After');
+  await h.tick(); assert.equal(h.delay(), 3000); h.stop();
 }
 {
-  const { h, applied } = probeHarness([404, 500, 404, 404]);
-  await h.probe(); assert.equal(h.misses(), 1);
-  await h.probe(); assert.equal(h.misses(), 0, '#312②：5xx 必须打断连续 404');
-  await h.probe(); assert.equal(h.misses(), 1);
-  assert.deepEqual(applied, [], '#312②：404→5xx→404 不得判停用');
-  await h.probe(); assert.equal(h.misses(), 2);
-  assert.deepEqual(applied, [true], '连续两轮 404 才判停用');
+  const h = probeHarness([503, 500, 'throw', 429, 503, 503, 200, 503]);
+  for (const base of [3000, 6000, 12000, 24000, 48000, 60000, 3000, 3000]) {
+    await h.tick();
+    assert.ok(h.delay() >= base && h.delay() <= Math.min(base * 1.2, 60000), '暂时错误指数退避，成功后重置');
+  }
+  h.stop();
 }
 {
-  const { h, applied } = probeHarness([404, 'throw', 404]);
-  await h.probe(); await h.probe(); await h.probe();
-  assert.equal(h.misses(), 1); assert.deepEqual(applied, [], '网络错误同样打断连续 404');
-}
-{
-  const { h, applied } = probeHarness([404, 200, 404]);
-  await h.probe(); await h.probe(); await h.probe();
-  assert.equal(h.misses(), 1); assert.deepEqual(applied, [], '200 重置连续计数');
+  let resolve;
+  const h = probeHarness([new Promise((r) => { resolve = r; })]);
+  const pending = h.tick();
+  h.visibility(true); h.visibility(false);
+  assert.equal(h.delay(), undefined, '在途不并发');
+  h.stop();
+  resolve({ status: 200, json: async () => ({ enabled: true }) });
+  await pending;
+  assert.deepEqual(h.applied, [], '卸载后忽略迟到应答');
+  assert.equal(h.delay(), undefined);
 }
 
 // 内圆主画窗**不得**挂圆角裁剪（overflow:hidden + border-radius 会给整棵大子树做 rounded clip，

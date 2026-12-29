@@ -36,7 +36,7 @@
 | 17 | `/composer-mascots/atlas` | packages/composer-mascots/lib/routes/mascots-assets.js:54 | 箭头 | disposers base http assetsDir | 1 |
 | 18 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:277 | async 箭头 | disposers base readFontSetId | 4 |
 | 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:503 | async 箭头 | disposers base http | 3 |
-| 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | **0** |
+| 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | 2 |
 | 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
 | 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 7 |
 | 23 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:58 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
@@ -75,7 +75,7 @@
 | 56 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:87 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
 | 57 | `/seasonal/assets` | packages/seasonal/lib/routes/seasonal-assets.js:41 | 箭头 | disposers base assetsDir | 1 |
 
-**零提及（暂无守卫覆盖，建议补）**：`/thinking-gif`、`/glass-row-state`
+**零提及（暂无守卫覆盖，建议补）**：`/thinking-gif`
 
 **被最多路由引用的闭包状态（context 字段优先级，仅 `lib/index.js` 内的路由）**：
 

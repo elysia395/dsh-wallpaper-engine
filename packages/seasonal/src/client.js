@@ -13,7 +13,7 @@ for (const key of SEASONAL_HOST_REQUIRED) {
 }
 const {
   React, ReactDOM, ReactDOMClient,
-  apiUrl, apiFetch,
+  apiUrl, apiFetch, startRowPolling,
   weLocaleId, weOnLocaleChange,
   switchRow,
   registerPanelSection, registerLayerHooks,
@@ -21,7 +21,6 @@ const {
 } = host;
 
 const SEASONAL_STYLE_TAG = "dsh-wallpaper-engine/seasonal";
-const SEASONAL_ROW_POLL_MS = 3000;
 const SEASONAL_CLOCK_POLL_MS = 60 * 1000;
 
 function ensureSeasonalCss() {
@@ -87,9 +86,7 @@ function parseComposerContextPercent(cardOrSeat) {
 
 let seasonalMounted = false;
 let seasonalRowDisabled = false;
-let seasonalProbeBusy = false;
-let seasonalMisses = 0;
-let seasonalRowTimer = 0;
+let stopSeasonalRowPolling = null;
 let seasonalClockTimer = 0;
 let seasonalDomObserver = null;
 let seasonalScanRaf = 0;
@@ -253,7 +250,7 @@ function startSeasonalRuntime() {
   seasonalMounted = true;
   seasonalDisposed = false;
   seasonalLifecycleSeq += 1;
-  ensureSeasonalRowTimer();
+  ensureSeasonalRowPolling();
   ensureSeasonalLocaleSubscription();
   resetSeasonalAssetLifecycle();
   ensureSeasonalCss();
@@ -313,36 +310,9 @@ function stopSeasonalRuntime() {
   notifySeasonalBetaExtChanged();
 }
 
-async function probeSeasonalRowState() {
-  if (seasonalProbeBusy || typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
-  if (typeof document !== "undefined" && document.hidden) return;
-  seasonalProbeBusy = true;
-  const lifecycleSeq = seasonalLifecycleSeq;
-  const wasDisposed = seasonalDisposed;
-  try {
-    const res = await apiFetch(apiUrl("/seasonal-row-state"));
-    if (wasDisposed || seasonalDisposed || lifecycleSeq !== seasonalLifecycleSeq) return;
-    if (res && res.ok) {
-      seasonalMisses = 0;
-      if (seasonalRowDisabled) {
-        seasonalRowDisabled = false;
-        startSeasonalRuntime();
-      }
-    } else if (res && res.status === 404) {
-      seasonalMisses += 1;
-      if (seasonalMisses >= 2 && !seasonalRowDisabled) {
-        seasonalRowDisabled = true;
-        stopSeasonalRuntime();
-      }
-    }
-  } catch { /* ignore transient host reload */ } finally {
-    seasonalProbeBusy = false;
-  }
-}
-
 function syncSeasonalLayer() {
   if (seasonalDisposed) return;
-  ensureSeasonalRowTimer();
+  ensureSeasonalRowPolling();
   if (seasonalRowDisabled) return;
   // Lightweight row polling stays alive, but disabling the atmosphere tears down the
   // heavyweight runtime (DOM observer, clock interval, React roots, bridge and CSS).
@@ -357,10 +327,8 @@ function syncSeasonalLayer() {
 function disposeSeasonalLayer() {
   seasonalDisposed = true;
   seasonalLifecycleSeq += 1;
-  if (seasonalRowTimer && typeof clearInterval === "function") {
-    clearInterval(seasonalRowTimer);
-    seasonalRowTimer = 0;
-  }
+  stopSeasonalRowPolling?.();
+  stopSeasonalRowPolling = null;
   if (seasonalLocaleUnsubscribe) {
     try { seasonalLocaleUnsubscribe(); } catch { /* ignore */ }
     seasonalLocaleUnsubscribe = null;
@@ -371,10 +339,15 @@ function disposeSeasonalLayer() {
   }
 }
 
-function ensureSeasonalRowTimer() {
-  if (seasonalRowTimer || seasonalDisposed) return;
-  if (typeof setInterval !== "function") return;
-  seasonalRowTimer = setInterval(() => { void probeSeasonalRowState(); }, SEASONAL_ROW_POLL_MS);
+function ensureSeasonalRowPolling() {
+  if (stopSeasonalRowPolling || seasonalDisposed) return;
+  stopSeasonalRowPolling = startRowPolling("/seasonal-row-state", (enabled) => {
+    const disabled = !enabled;
+    if (seasonalRowDisabled === disabled) return;
+    seasonalRowDisabled = disabled;
+    if (enabled) startSeasonalRuntime();
+    else stopSeasonalRuntime();
+  }, { generation: () => seasonalLifecycleSeq });
 }
 
 if (typeof window !== "undefined") {
@@ -385,7 +358,7 @@ if (typeof window !== "undefined") {
 }
 ensureSeasonalCss();
 startSeasonalRuntime();
-ensureSeasonalRowTimer();
+ensureSeasonalRowPolling();
 ensureSeasonalLocaleSubscription();
 
 registerPanelSection("appearance", "seasonal-atmosphere", {

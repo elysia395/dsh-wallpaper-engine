@@ -26,8 +26,8 @@
  *     （panelGlassPair 原是 glass-panel 的本地副本；第二刀发现主包写路径也要它 ⇒ 归位
  *     lib/settings-schema.js 的显示口径，与 readGlassColors 同族，经桥接取同一份防漂移。）
  *   · 运行时半边（第三刀）：selection · skinYieldActive · weClampSurfaceColor · glassColorOf
- *     · sanitizeExtraGlassSelectors · GLASS_SATURATE · useLegacySaturateCoupling · apiUrl
- *     （apiUrl = 行状态轮询的同一源地址，见下方「行状态机」）
+ *     · sanitizeExtraGlassSelectors · GLASS_SATURATE · useLegacySaturateCoupling · startRowPolling
+ *     （startRowPolling = 共享的行状态轮询，见下方「行状态机」）
  *     （weClampSurfaceColor / glassColorOf 的家留主包 effects.js —— verify-readability 从主包
  *     产物抽它们复算 ⇒ 主包同作用域直取、本包经这里取同一份防漂移。）
  *   ⇒ 其中 React / weT / switchRow / SliderRow / swatchRow / ctlText / sectionHead /
@@ -60,7 +60,7 @@ const {
   GLASS_CHILDREN, GLASS_SURFACES, childGlassKey, GLASS_COLOR_PRESETS, panelGlassPair,
   ROPE_FORMS, ROPE_FORM_VALUES,
   selection, skinYieldActive, weClampSurfaceColor, glassColorOf,
-  sanitizeExtraGlassSelectors, GLASS_SATURATE, useLegacySaturateCoupling, apiUrl,
+  sanitizeExtraGlassSelectors, GLASS_SATURATE, useLegacySaturateCoupling, startRowPolling,
   registerPanelSection, registerLayerHooks, registerGlassStatus,
 } = host;
 
@@ -108,8 +108,6 @@ ensureGlassCss();
 //   重新启用 ⇒ 原样恢复（样式表回注 + sync 重跑）。
 // 探测失败（宿主重启中 / 网络抖动）⇒ 保持现状等下一轮，不许抖动。页面隐藏时暂停轮询。
 let glassRowDisabled = false;
-let glassRowProbeBusy = false;
-let glassRowMisses = 0; // 连续 404 计数（首启窗口：bundle 求值可早于行路由注册）
 
 /**
  * 启用态的**现场哨兵**：玻璃样式表 + 四枚恒挂门控（applyGlass 无条件写出的那四枚）。
@@ -332,77 +330,55 @@ function applyGlassRowState(disabled) {
         if (glassRowDisabled) nudgeGlassPlateLayers();
       });
     } else {
-      // 行开关不重载页面：启用前强制丢弃上一轮表面状态（可能残留旧装饰根/标记，
-      // 或右栏是在停用期间才挂载的），再从干净状态重建一次。
-      try { if (typeof disposeGlassSurfaces === 'function') disposeGlassSurfaces(); } catch { /* ignore */ }
-      ensureGlassCss();
-      applyGlassLayer();
-      glassRightNudgePending = true;
-      nudgeGlassPlateLayers();
-      nudgePendingRightPanel();
-      watchPendingRightPanel();
-      resyncGlassSurfacesAfterRowToggle();
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
-        if (glassRowDisabled) return;
-        try { applyGlassLayer(); nudgeGlassPlateLayers(); nudgePendingRightPanel(); } catch { /* 下一轮探测仍会重试 */ }
-      });
-    }
-    glassRowDisabled = disabled;
+  // 行开关不重载页面：启用前强制丢弃上一轮表面状态（可能残留旧装饰根/标记，
+  // 或右栏是在停用期间才挂载的），再从干净状态重建一次。
+  try { if (typeof disposeGlassSurfaces === 'function') disposeGlassSurfaces(); } catch { /* ignore */ }
+  ensureGlassCss();
+  applyGlassLayer();
+  glassRightNudgePending = true;
+  nudgeGlassPlateLayers();
+  nudgePendingRightPanel();
+  watchPendingRightPanel();
+  resyncGlassSurfacesAfterRowToggle();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
+    if (glassRowDisabled) return;
+    try { applyGlassLayer(); nudgeGlassPlateLayers(); nudgePendingRightPanel(); } catch { /* 下一轮探测仍会重试 */ }
+  });
+}
+glassRowDisabled = disabled;
   } catch { /* 状态切换失败不抛出轮询外层：状态未提交，下一轮探测会重跑。 */ }
 }
 
-async function probeGlassRowState() {
-  if (glassRowProbeBusy || typeof document === 'undefined') return;
-  if (document.visibilityState === 'hidden') return; // 页面不可见时暂停轮询
+function reconcileGlassRow(enabled) {
   // 每轮探测都 prune 一次：HMR / 行重挂后的旧模块实例可能绕过本实例的清理路径，
   // 只留下自己的装饰根；多层同几何 plate 的 backdrop-filter 会叠加成偏色。
   try { if (typeof pruneGlassSurfaces === 'function') pruneGlassSurfaces(); } catch { /* 下一轮重试 */ }
-  glassRowProbeBusy = true;
-  try {
-    const res = await fetch(apiUrl('/glass-row-state'), { cache: 'no-store', signal: AbortSignal.timeout(2500) });
-    if (res.status === 200) {
-      let enabled = true;
-      try { enabled = (await res.json()).enabled === true; } catch { /* 应答体异常按启用处理 */ }
-      glassRowMisses = 0;
-      applyGlassRowState(!enabled);
-      // 行开关不重载页面：若右栏是在停用期间才打开的，表面管理器可能还没收到
-      // 对应 mutation（或首个几何不成立）。每轮探测对“可见但未认领”的右栏补一次
-      // 对齐，避免用户必须刷新页面才能看到玻璃。
-      if (!glassRowDisabled && !isNonGlassThemeMode()) {
-        try {
-          // fullscreen 下可能同时有两份展开面板（push 在前、fullscreen 在后）。这里只关心
-          // 「有没有一份被认领」，所以优先取带 runtime 标记的那份；否则每次都读到前面那份未认领
-          // 的 push 面板，会把“缺玻璃”判成常态而每轮探测都全量 sync。
-          const right = document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open][data-we-surface-runtime="right-sidebar"]')
-            || document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]');
-          // marker 在但装饰根/plate 不在 ⇒ 别的实例把根 prune 掉了，必须重新 sync
-          // 让当前实例重建（refresh 会作废指向断开节点的 plate）。
-          const missingLayers = !document.querySelector('[data-we-surface-root]')
-            || !document.querySelector('[data-we-surface-plate="right-sidebar"]');
-          // 「保留原生」档（策略点名 native，或右栏玻璃总开关关着）本来就不会挂 marker；
-          // 不区分的话这里会每 3s 全量 sync 一次，而结果永远是 native。用户重新打开
-          // 右栏玻璃后，下一拍探测自然回到 sync。
-          const rightPolicyNative = Boolean(selection && (
-            (selection.glassSurfacePolicy && selection.glassSurfacePolicy["right-sidebar"] === "native")
-            || selection.sidebarGlass !== true));
-          if (right && !rightPolicyNative && (!right.hasAttribute("data-we-surface-runtime") || missingLayers)
-              && typeof syncGlassSurfaces === 'function') syncGlassSurfaces(selection);
-          nudgePendingRightPanel();
-        } catch { /* 下一轮探测重试 */ }
-      }
-    } else if (res.status === 404) {
-      // 首启竞态（报障的另一条腿）：bundle 求值可能早于宿主行路由注册 ——
-      // 路由要等行 fiber 激活才存在，而页面/求值不等它。单次 404 不判停用，
-      // 连续两轮（≥3s）仍 404 才认停用 ⇒ 行真被 prune 时停用语义照常到达，
-      // 注册晚一拍的启动窗口不再造成"先撤光玻璃、3 秒后又整页弹回"的闪烁。
-      if (++glassRowMisses >= 2) applyGlassRowState(true);
-    } else {
-      // 非 404 的应答（5xx = 宿主重启中 / 其它异常）必须打断“连续”语义：
-      // 404 → 5xx → 404 不是连续两次 404，不能据此判停用（评审②）。
-      glassRowMisses = 0;
-    }
-  } catch { glassRowMisses = 0; /* 本轮拿不到应答，同样不算连续 404；观感保持现状。 */ }
-  finally { glassRowProbeBusy = false; }
+  applyGlassRowState(!enabled);
+  // 行开关不重载页面：若右栏是在停用期间才打开的，表面管理器可能还没收到
+  // 对应 mutation（或首个几何不成立）。每轮探测对“可见但未认领”的右栏补一次
+  // 对齐，避免用户必须刷新页面才能看到玻璃。
+  if (!glassRowDisabled && !isNonGlassThemeMode()) {
+    try {
+      // fullscreen 下可能同时有两份展开面板（push 在前、fullscreen 在后）。这里只关心
+      // 「有没有一份被认领」，所以优先取带 runtime 标记的那份；否则每次都读到前面那份未认领
+      // 的 push 面板，会把“缺玻璃”判成常态而每轮探测都全量 sync。
+      const right = document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open][data-we-surface-runtime="right-sidebar"]')
+        || document.querySelector('[data-sidebar-right-panel][data-sidebar-right-open]');
+      // marker 在但装饰根/plate 不在 ⇒ 别的实例把根 prune 掉了，必须重新 sync
+      // 让当前实例重建（refresh 会作废指向断开节点的 plate）。
+      const missingLayers = !document.querySelector('[data-we-surface-root]')
+        || !document.querySelector('[data-we-surface-plate="right-sidebar"]');
+      // 「保留原生」档（策略点名 native，或右栏玻璃总开关关着）本来就不会挂 marker；
+      // 不区分的话这里会每 3s 全量 sync 一次，而结果永远是 native。用户重新打开
+      // 右栏玻璃后，下一拍探测自然回到 sync。
+      const rightPolicyNative = Boolean(selection && (
+        (selection.glassSurfacePolicy && selection.glassSurfacePolicy["right-sidebar"] === "native")
+        || selection.sidebarGlass !== true));
+      if (right && !rightPolicyNative && (!right.hasAttribute("data-we-surface-runtime") || missingLayers)
+          && typeof syncGlassSurfaces === 'function') syncGlassSurfaces(selection);
+      nudgePendingRightPanel();
+    } catch { /* 下一轮探测重试 */ }
+  }
 }
 /**
  * 探测 / 轮询 / 首帧补建的安装点。**必须在三处跨包登记之后调用**（见文件末尾）。
@@ -422,19 +398,11 @@ function startGlassRowPolling() {
       g.__weGlassRowPollingStarted = true;
     }
   } catch { /* 取不到 globalThis 时退回普通安装 */ }
-  probeGlassRowState();
-  // 自调度而不是 setInterval：行停用后仍要能发现「又被启用」（不刷新页面的热重开），
-  // 但没必要继续每 3s 探一次 —— 停用档退到 30s，启用档回到 3s。调度放在上一拍
-  // settle 之后，慢请求（2.5s 超时）不会叠出并行探测。
-  const scheduleGlassRowProbe = () => {
-    // 单测/软渲染沙箱可能没有 setTimeout（只装了 setInterval 时代的替身）：
-    // 探测退化为「只跑首拍」，功能判断仍由 applyGlassRowState 的首拍负责。
-    if (typeof setTimeout !== "function") return;
-    setTimeout(() => {
-      Promise.resolve(probeGlassRowState()).catch(() => { /* 下一拍再试 */ }).then(scheduleGlassRowProbe);
-    }, glassRowDisabled ? 30000 : 3000);
-  };
-  scheduleGlassRowProbe();
+  // 停用后降低探测频率，保留无需刷新的热重开。
+  startRowPolling('/glass-row-state', reconcileGlassRow, {
+    immediate: true,
+    interval: () => glassRowDisabled ? 30000 : 3000,
+  });
   // 整包「关闭 → 再开启」时宿主可能直接重新求值本 bundle（不一定走 applyGlassRowState
   // 的 disabled→enabled 分支）；首帧补一次与行开关同款的合成层重建，覆盖这条路径。
   if (typeof requestAnimationFrame === 'function') {
@@ -446,11 +414,6 @@ function startGlassRowPolling() {
         nudgePendingRightPanel();
         watchPendingRightPanel();
       } catch { /* ignore */ }
-    });
-  }
-  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') probeGlassRowState();
     });
   }
 }

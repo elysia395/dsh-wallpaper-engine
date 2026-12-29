@@ -13,7 +13,7 @@ for (const key of MASCOTS_HOST_REQUIRED) {
 }
 const {
   React, ReactDOM, ReactDOMClient,
-  apiUrl, apiFetch,
+  apiUrl, apiFetch, startRowPolling,
   weLocaleId, weOnLocaleChange,
   switchRow,
   registerPanelSection, registerLayerHooks,
@@ -22,7 +22,6 @@ const {
 } = host;
 
 const MASCOTS_STYLE_TAG = "dsh-wallpaper-engine/composer-mascots";
-const MASCOTS_ROW_POLL_MS = 3000;
 
 function ensureMascotsCss() {
   if (typeof document === "undefined") return null;
@@ -146,9 +145,7 @@ function readComposerLiveSignals(seat, card) {
 
 let mascotsMounted = false;
 let mascotsRowDisabled = false;
-let mascotsProbeBusy = false;
-let mascotsMisses = 0;
-let mascotsRowTimer = 0;
+let stopMascotsRowPolling = null;
 let mascotsDomObserver = null;
 let mascotsScanRaf = 0;
 let mascotsActiveCard = null;
@@ -293,21 +290,21 @@ function isMascotConfigEnabled() {
   return Boolean(snapshot && snapshot.config && snapshot.config.enabled);
 }
 
-function ensureMascotsRowTimer() {
-  if (mascotsDisposed || mascotsRowTimer || typeof setInterval !== "function") return;
-  mascotsRowTimer = setInterval(() => { void probeMascotsRowState(); }, MASCOTS_ROW_POLL_MS);
-}
-
-function clearMascotsRowTimer() {
-  if (mascotsRowTimer && typeof clearInterval === "function") {
-    try { clearInterval(mascotsRowTimer); } catch { /* ignore */ }
-  }
-  mascotsRowTimer = 0;
+function ensureMascotsRowPolling() {
+  if (mascotsDisposed || stopMascotsRowPolling) return;
+  stopMascotsRowPolling = startRowPolling("/composer-mascots-row-state", (enabled) => {
+    if (!enabled && mascotsRowDisabled) return;
+    mascotsRowDisabled = !enabled;
+    if (enabled) {
+      kickMascotStoreLoad();
+      syncMascotsRuntimeWithConfig();
+    } else stopMascotsRuntime();
+  });
 }
 
 function startMascotsRuntime() {
   if (mascotsDisposed || mascotsRowDisabled || mascotsMounted) return;
-  ensureMascotsRowTimer();
+  ensureMascotsRowPolling();
   kickMascotStoreLoad();
   const snapshot = getMascotStoreSnapshot();
   if (!snapshot || !snapshot.ready || !snapshot.config || !snapshot.config.enabled) return;
@@ -355,7 +352,7 @@ function stopMascotsRuntime() {
 
 function syncMascotsRuntimeWithConfig() {
   if (mascotsDisposed) return;
-  ensureMascotsRowTimer();
+  ensureMascotsRowPolling();
   if (mascotsRowDisabled) {
     if (mascotsMounted) stopMascotsRuntime();
     return;
@@ -368,31 +365,6 @@ function syncMascotsRuntimeWithConfig() {
   }
 }
 
-async function probeMascotsRowState() {
-  if (mascotsDisposed || mascotsProbeBusy || typeof apiFetch !== "function" || typeof apiUrl !== "function") return;
-  if (typeof document !== "undefined" && document.hidden) return;
-  mascotsProbeBusy = true;
-  try {
-    const res = await apiFetch(apiUrl("/composer-mascots-row-state"));
-    if (mascotsDisposed) return;
-    if (res && res.ok) {
-      mascotsMisses = 0;
-      if (mascotsRowDisabled) mascotsRowDisabled = false;
-      ensureMascotsRowTimer();
-      kickMascotStoreLoad();
-      syncMascotsRuntimeWithConfig();
-    } else if (res && res.status === 404) {
-      mascotsMisses += 1;
-      if (mascotsMisses >= 2 && !mascotsRowDisabled) {
-        mascotsRowDisabled = true;
-        stopMascotsRuntime();
-      }
-    }
-  } catch { /* ignore transient reload */ } finally {
-    mascotsProbeBusy = false;
-  }
-}
-
 function syncMascotsLayer() {
   if (mascotsDisposed) return;
   syncMascotsRuntimeWithConfig();
@@ -402,7 +374,8 @@ function syncMascotsLayer() {
 function disposeMascotsLayer() {
   if (mascotsDisposed) return;
   mascotsDisposed = true;
-  clearMascotsRowTimer();
+  stopMascotsRowPolling?.();
+  stopMascotsRowPolling = null;
   if (mascotsStoreSubscriptionCleanup) {
     try { mascotsStoreSubscriptionCleanup(); } catch { /* ignore */ }
     mascotsStoreSubscriptionCleanup = null;
@@ -421,7 +394,7 @@ if (typeof window !== "undefined") {
   window.__weMascotsTeardown = disposeMascotsLayer;
 }
 mascotsStoreSubscriptionCleanup = subscribeMascotStore(() => { syncMascotsRuntimeWithConfig(); });
-ensureMascotsRowTimer();
+ensureMascotsRowPolling();
 kickMascotStoreLoad();
 syncMascotsRuntimeWithConfig();
 

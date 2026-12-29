@@ -13,7 +13,7 @@
  * ══ 契约 ══════════════════════════════════════════════════════════════════════
  * 需要的外界：**无**（`fetch` 由调用方或全局提供，便于单测注入；挂载前缀取 `app-mount.js`，
  * 独立模块形态下取不到 ⇒ 站点根）。
- * 对外提供：BASE / apiUrl(path) / apiFetch / apiJson / apiHead / apiPostJson / apiDelete。
+ * 对外提供：BASE / apiUrl(path) / apiFetch / apiJson / apiHead / apiPostJson / apiDelete / startRowPolling。
  *
  * 挂载前缀：`apiUrl()` 会在路径前补上**反代子路径部署**的挂载前缀
  *（探测在 `src/wallpaper/app-mount.js`，根路径部署下恒为空串）。宿主给回来的资源 URL 也一律
@@ -108,6 +108,7 @@ async function apiFetch(path, options) {
   if (o.keepalive) init.keepalive = true;
   if (o.credentials) init.credentials = o.credentials;
   if (o.mode) init.mode = o.mode;
+  if (o.redirect) init.redirect = o.redirect;
   if (o.integrity) init.integrity = o.integrity;
   let response;
   try {
@@ -164,4 +165,104 @@ const apiPostJson = (path, payload, options) => apiFetch(path, Object.assign({
 /** DELETE（多数接口不返回体；需要时传 parse: true）。 */
 const apiDelete = (path, options) => apiFetch(path, Object.assign({ method: 'DELETE', parse: false }, options));
 
-export { BASE, apiUrl, apiUrlWithMount, apiFetch, apiJson, apiHead, apiPostJson, apiDelete };
+/**
+ * 季节、灵宠、玻璃共用的行探测（#654）。每行只允许一个在途请求，在响应落地后再排下一拍。
+ * 行路由从不重定向，用 manual 阻止浏览器跟进登录页。失去授权时不留定时器，用户返回页面
+ * 时只复查一次。隐藏期间不调度，回到前台也不能越过服务端的 Retry-After 或失败退避。
+ * 只有两次连续的 404 才视为行停用，避免宿主注册尚未完成时误拆界面（#312）。
+ */
+function startRowPolling(path, onEnabled, options = {}) {
+  const hidden = () => typeof document === 'undefined' || document.hidden || document.visibilityState === 'hidden';
+  const period = options.interval || (() => 3000);
+  let timer = null;
+  let disposed = false;
+  let busy = false;
+  let suspended = false;
+  let retryAt = 0;
+  let failures = 0;
+  let misses = 0;
+
+  function cancelTimer() {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  }
+
+  function schedule(delay) {
+    cancelTimer();
+    if (disposed || busy || suspended || hidden() || typeof setTimeout !== 'function') return;
+    const wait = Math.max(delay, retryAt - Date.now());
+    // 很远的 Retry-After 不能溢出浏览器的 32 位计时器而变成 1ms 重试。
+    timer = setTimeout(probe, Math.min(wait, 2147483647));
+  }
+
+  async function probe() {
+    timer = null;
+    if (disposed || busy || suspended || hidden()) return;
+    if (Date.now() < retryAt) { schedule(0); return; }
+    busy = true;
+    const generation = options.generation?.();
+    try {
+      const { status, response, data } = await apiFetch(path, {
+        redirect: 'manual',
+        signal: typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(2500) : undefined,
+      });
+      if (disposed) return;
+      const authRequired = status === 401 || status === 403 || response?.type === 'opaqueredirect'
+        || (status >= 300 && status < 400 && status !== 304)
+        || response?.redirected || /\/login\/?(?:[?#]|$)/i.test(response?.url || '')
+        || (status === 200 && responseIsHtml(response));
+      if (authRequired) {
+        suspended = true;
+        misses = 0;
+        return;
+      }
+      if (status === 404 || (status === 200 && typeof data?.enabled === 'boolean')) {
+        failures = 0;
+        retryAt = 0;
+        if (generation !== options.generation?.()) { misses = 0; return; }
+        if (status === 404) {
+          if (++misses >= 2) onEnabled(false);
+        } else {
+          misses = 0;
+          onEnabled(data.enabled);
+        }
+        return;
+      }
+
+      misses = 0;
+      const now = Date.now();
+      const delay = Math.min(60000, 3000 * 2 ** Math.min(failures++, 5) * (1 + Math.random() * 0.2));
+      retryAt = now + Math.max(period(), Math.round(delay));
+      const header = response?.headers?.get?.('Retry-After')?.trim();
+      if (header) {
+        const until = /^\d+$/.test(header) ? now + Number(header) * 1000 : Date.parse(header);
+        if (Number.isFinite(until)) retryAt = Math.max(retryAt, until);
+      }
+    } catch { /* 单行 UI 更新异常不应终止后续探测。 */ }
+    finally {
+      busy = false;
+      schedule(period());
+    }
+  }
+
+  function onVisibility() {
+    if (hidden()) { cancelTimer(); return; }
+    suspended = false;
+    schedule(0);
+  }
+  function onFocus() {
+    if (suspended && !hidden()) onVisibility();
+  }
+  if (typeof document !== 'undefined') document.addEventListener?.('visibilitychange', onVisibility);
+  if (typeof window !== 'undefined') window.addEventListener?.('focus', onFocus);
+  if (options.immediate) void probe();
+  else schedule(period());
+  return () => {
+    disposed = true;
+    cancelTimer();
+    if (typeof document !== 'undefined') document.removeEventListener?.('visibilitychange', onVisibility);
+    if (typeof window !== 'undefined') window.removeEventListener?.('focus', onFocus);
+  };
+}
+
+export { startRowPolling, BASE, apiUrl, apiUrlWithMount, apiFetch, apiJson, apiHead, apiPostJson, apiDelete };

@@ -209,12 +209,17 @@ const mockDoc = {
 new Function('window', 'document', built)(mockWindow, mockDoc);
 assert.equal(registration?.id, 'dsh-plugin-wallpaper-engine-seasonal');
 const hooks = [];
+const rowProbes = [];
 let seasonalPanelRender;
 registration.factory(() => ({
   React: { createElement: () => ({}), Fragment: 'F', useState: (v) => [typeof v === 'function' ? v() : v, noop], useEffect: noop, useRef: (v) => ({ current: v }), useCallback: (fn) => fn },
   ReactDOM: { render: noop, unmountComponentAtNode: noop },
   ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
   apiUrl: (p) => p,
+  startRowPolling: (path) => {
+    rowProbes.push(path);
+    return () => rowProbes.pop();
+  },
   apiFetch: async () => ({ ok: true, data: {} }),
   weLocaleId: () => 'zh',
   weOnLocaleChange: () => noop,
@@ -226,6 +231,7 @@ registration.factory(() => ({
 }));
 assert.equal(hooks.length, 1);
 assert.equal(hooks[0].id, 'seasonal');
+assert.deepEqual(rowProbes, ['/seasonal-row-state']);
 assert.equal(typeof seasonalPanelRender, 'function');
 
 // 5. 验证 SeasonalSettingsCard 含实时场景预览、上下文堆料试看与双轮渲染 Hook 稳定性
@@ -305,6 +311,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: noop, unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async () => ({ ok: true, data: {} }),
     weLocaleId: () => 'zh',
     weOnLocaleChange: () => noop,
@@ -420,6 +427,7 @@ assert.equal(typeof seasonalPanelRender, 'function');
     ReactDOM: { render: noop, unmountComponentAtNode: noop },
     ReactDOMClient: { createRoot: () => ({ render: (node) => renderedOverlays6.push(node), unmount: noop }) },
     apiUrl: (p) => p,
+    startRowPolling: () => noop,
     apiFetch: async (_url, opts) => (opts && opts.method === 'PUT')
       ? ({ ok: true, data: {} })
       : ({ ok: true, data: { config: { enabled: true, festivalScope: 'all', hemisphere: 'auto', previewOverride: null } } }),
@@ -529,5 +537,6 @@ assert.equal(typeof seasonalPanelRender, 'function');
 }
 
 hooks[0].h.dispose();
+assert.deepEqual(rowProbes, [], '季节子包卸载后停止行探测');
 
 console.log('PASS seasonal 子包 134 WebP 资产 / 宿主路由与持久化 / 构建产物注册及零残留通过');
