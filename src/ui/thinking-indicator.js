@@ -7,7 +7,8 @@
  *      采用 16px 布局盒 + transform 缩放 + 左右安全边距，保留 22px 行高不抖动、不遮字；
  *   3) 文案替换严格遵循 prts-neuron 契约：经 TreeWalker 同步改写可见文本节点与 TextShimmer
  *      的 `[data-shimmer-text]` 装饰层，原地轮播 DeepSeek 大肥鱼热词并保留「，用时 X 秒…」后缀，
- *      零重影、零多余浮条，停用/恢复时完整还原；
+ *      零重影、零多余浮条，停用/恢复时完整还原；当 `window.__prismuxSeasonalSceneBridge` 处于
+ *      元旦（`new-year`）或春节（`spring-festival`）激活态时，零耦合自动切入大肥鱼新年贺岁词库；
  *   4) 内置默认蓝鲸女仆（大肥鱼娘）HiDPI 图标与拖拽上传自定义 GIF/PNG/WebP（≤ 15MB）。
  *
  * 契约：浏览器安全（无 import / require），构建期内联至主包工厂作用域。
@@ -25,14 +26,36 @@ const THINKING_ORIG_ICON_ATTR = "data-we-thinking-orig-icon";
 // DSH ui-chat 原生中文运行状态标签（DOM 协议匹配串，非 UI 展示文案，固定 Unicode 码点）。
 const THINKING_SOURCE_LABEL_ZH = "\u6df1\u5ea6\u6c42\u7d22\u4e2d";
 const THINKING_SOURCE_LABELS = [THINKING_SOURCE_LABEL_ZH, "Deep diving", "Thinking"];
+const THINKING_NEW_YEAR_FESTIVALS = ["new-year", "spring-festival"];
 const THINKING_SIZE_PRESETS = [
   { px: 28, get label() { return weT("精致 28px"); } },
   { px: 36, get label() { return weT("推荐 36px"); } },
   { px: 44, get label() { return weT("醒目 44px"); } },
 ];
 
-/** 大肥鱼思考态轮播语录（全部经 weT 包装，支持中英双语切换）。 */
-function getThinkingWhaleQuotes() {
+/**
+ * 零耦合读取季节子包全局交换桥（`window.__prismuxSeasonalSceneBridge`）：
+ * 仅在季节氛围开启且命中元旦（`new-year`）或春节（`spring-festival`）时返回对应节日 ID；
+ * 未装季节子包、氛围关闭或桥异常时一律安静回落 `null`。
+ */
+function readThinkingSeasonalFestival() {
+  if (typeof window === "undefined") return null;
+  try {
+    const bridge = window.__prismuxSeasonalSceneBridge;
+    if (!bridge || typeof bridge.getState !== "function") return null;
+    const state = bridge.getState();
+    const snap = state && state.snapshot;
+    const id = snap && snap.active && snap.festival && typeof snap.festival.id === "string"
+      ? snap.festival.id
+      : null;
+    return id && THINKING_NEW_YEAR_FESTIVALS.indexOf(id) !== -1 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 常规大肥鱼思考态轮播语录（全部经 weT 包装，支持中英双语切换）。 */
+function getDefaultThinkingWhaleQuotes() {
   return [
     weT("deep... deep... 正在深潜求索中"),
     weT("大肥鱼甩尾思考中，莫催莫催"),
@@ -52,10 +75,141 @@ function getThinkingWhaleQuotes() {
   ];
 }
 
+/** 元旦与春节共用的大肥鱼贺岁核心语录。 */
+function getThinkingNewYearSharedQuotes() {
+  return [
+    weT("正在给梁总拜年顺便借点新年显存…"),
+    weT("岁末扫雷中，把 Bug 统统拦在旧年外…"),
+    weT("新年第一锅饺子下锅，最优解马上端上来！"),
+    weT("大肥鱼新年加餐两碗白饭，算力满格中"),
+    weT("辞旧迎新蓄力中，本鱼今年不喊服务器繁忙"),
+  ];
+}
+
+/** 按新年节日 ID 返回对应贺岁词库；非新年返回 null。 */
+function getThinkingNewYearFestivalQuotes(festivalId) {
+  if (festivalId === "spring-festival") {
+    return [
+      weT("大肥鱼啃着年夜饭狂算 Token 中…"),
+      ...getThinkingNewYearSharedQuotes(),
+      weT("红包还没抢够，大肥鱼边吐泡泡边赶工中"),
+      weT("贴好门神防报错，R1 脑回路喜庆狂转中"),
+      weT("屋檐红灯笼一亮，大肥鱼立刻算力全开"),
+      weT("新春讨个压岁算力，这就给你吐出最优解"),
+    ];
+  }
+  if (festivalId === "new-year") {
+    return [
+      ...getThinkingNewYearSharedQuotes(),
+      weT("香槟泡泡与大肥鱼齐飞，灵感疯狂上浮中"),
+      weT("新岁深潜模式已开启，正在打捞开门红代码"),
+      weT("新年第一行代码认真推演中，绝不糊弄"),
+      weT("翻开新日历狂嚼 Token，今年誓要一次全绿"),
+      weT("礼花响完继续干活，新年好运 Buff 注入中…"),
+    ];
+  }
+  return null;
+}
+
+/** 大肥鱼思考态轮播语录（新年期间经季节交换桥自动切入贺岁词库，平时为常规 15 条）。 */
+function getThinkingWhaleQuotes(festivalOverride) {
+  const festivalId = festivalOverride !== undefined ? festivalOverride : readThinkingSeasonalFestival();
+  const festive = getThinkingNewYearFestivalQuotes(festivalId);
+  return festive || getDefaultThinkingWhaleQuotes();
+}
+
+/** 常规与新年全部语录的去重并集：供运行行跨词库热替换及停用还原使用，避免切出新年后旧语录失认。 */
+function getAllThinkingWhaleQuotes() {
+  const seen = new Set();
+  const out = [];
+  const append = (list) => {
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (item && !seen.has(item)) {
+        seen.add(item);
+        out.push(item);
+      }
+    }
+  };
+  append(getDefaultThinkingWhaleQuotes());
+  append(getThinkingNewYearFestivalQuotes("new-year"));
+  append(getThinkingNewYearFestivalQuotes("spring-festival"));
+  return out;
+}
+
 let thinkingObserver = null;
 let thinkingQuoteTimer = null;
 let thinkingQuoteIdx = 0;
 let thinkingPatching = false;
+let thinkingRuntimeSeasonalUnsub = null;
+// 季节桥引用计数订阅：由运行态与设置页预览卡共用，归零时彻底摘除全部 window / 桥监听器。
+const thinkingSeasonalSubscribers = new Set();
+let thinkingSeasonalActiveFestival = null;
+let thinkingSeasonalBridgeUnsub = null;
+let thinkingSeasonalEventsBound = false;
+
+function notifyThinkingSeasonalChange() {
+  const next = readThinkingSeasonalFestival();
+  if (next === thinkingSeasonalActiveFestival) return;
+  thinkingSeasonalActiveFestival = next;
+  for (const listener of thinkingSeasonalSubscribers) {
+    try { listener(next); } catch { /* ignore */ }
+  }
+}
+
+function attachThinkingSeasonalBridge() {
+  if (thinkingSeasonalBridgeUnsub) {
+    try { thinkingSeasonalBridgeUnsub(); } catch { /* ignore */ }
+    thinkingSeasonalBridgeUnsub = null;
+  }
+  const bridge = typeof window !== "undefined" ? window.__prismuxSeasonalSceneBridge : null;
+  if (bridge && typeof bridge.subscribe === "function") {
+    try {
+      thinkingSeasonalBridgeUnsub = bridge.subscribe(notifyThinkingSeasonalChange);
+    } catch {
+      thinkingSeasonalBridgeUnsub = null;
+    }
+  }
+  notifyThinkingSeasonalChange();
+}
+
+function bindThinkingSeasonalEvents() {
+  if (thinkingSeasonalEventsBound || typeof window === "undefined") return;
+  thinkingSeasonalEventsBound = true;
+  thinkingSeasonalActiveFestival = readThinkingSeasonalFestival();
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("prismux:seasonal-bridge-ready", attachThinkingSeasonalBridge);
+    window.addEventListener("prismux:seasonal-bridge-disposed", attachThinkingSeasonalBridge);
+  }
+  attachThinkingSeasonalBridge();
+}
+
+function unbindThinkingSeasonalEvents() {
+  if (thinkingSeasonalBridgeUnsub) {
+    try { thinkingSeasonalBridgeUnsub(); } catch { /* ignore */ }
+    thinkingSeasonalBridgeUnsub = null;
+  }
+  if (thinkingSeasonalEventsBound && typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+    window.removeEventListener("prismux:seasonal-bridge-ready", attachThinkingSeasonalBridge);
+    window.removeEventListener("prismux:seasonal-bridge-disposed", attachThinkingSeasonalBridge);
+  }
+  thinkingSeasonalEventsBound = false;
+  thinkingSeasonalActiveFestival = null;
+}
+
+function subscribeThinkingSeasonalFestival(listener) {
+  thinkingSeasonalSubscribers.add(listener);
+  if (thinkingSeasonalSubscribers.size === 1) {
+    bindThinkingSeasonalEvents();
+  } else if (!thinkingSeasonalBridgeUnsub && typeof window !== "undefined" && window.__prismuxSeasonalSceneBridge) {
+    attachThinkingSeasonalBridge();
+  }
+  return () => {
+    thinkingSeasonalSubscribers.delete(listener);
+    if (thinkingSeasonalSubscribers.size === 0) unbindThinkingSeasonalEvents();
+  };
+}
 // 合帧句柄（0 = 当前没有排队）与「上一次修补时页面上有没有运行行」。
 // 后者让 3.6s 轮播在没有任何运行行时直接返回，不做全文档查询。
 let thinkingAdornFrame = 0;
@@ -262,7 +416,7 @@ function adornRunningStatuses(root) {
   if (!iconInfo) return;
   const quotes = getThinkingWhaleQuotes();
   const replacement = quotes.length ? quotes[thinkingQuoteIdx % quotes.length] : "";
-  const labels = thinkingReplaceableLabels(quotes);
+  const labels = thinkingReplaceableLabels(getAllThinkingWhaleQuotes());
   thinkingPatching = true;
   try {
     for (let i = 0; i < rows.length; i++) {
@@ -289,8 +443,8 @@ function restoreRunningStatuses() {
       origs[i].style.removeProperty("display");
       origs[i].removeAttribute(THINKING_ORIG_ICON_ATTR);
     }
-    // 还原文案与 shimmer 属性
-    const quotes = getThinkingWhaleQuotes();
+    // 还原文案与 shimmer 属性（覆盖常规与新年全部语录，防止切出新年后旧贺岁文案无法还原）
+    const quotes = getAllThinkingWhaleQuotes();
     const rows = document.querySelectorAll(THINKING_ROW_SELECTOR);
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r];
@@ -416,6 +570,12 @@ function syncThinkingIndicatorRuntime() {
       });
     } catch { thinkingObserver = null; }
   }
+  if (!thinkingRuntimeSeasonalUnsub) {
+    thinkingRuntimeSeasonalUnsub = subscribeThinkingSeasonalFestival(() => {
+      thinkingQuoteIdx = 0;
+      if (thinkingRowsSeen) scheduleThinkingAdorn();
+    });
+  }
   if (!thinkingQuoteTimer && typeof setInterval === "function") {
     thinkingQuoteTimer = setInterval(() => {
       // 没有运行行就没什么可轮播：跳过本轮（省一次全文档查询）。
@@ -437,6 +597,10 @@ function disposeThinkingIndicatorRuntime() {
   if (thinkingQuoteTimer && typeof clearInterval === "function") {
     clearInterval(thinkingQuoteTimer);
     thinkingQuoteTimer = null;
+  }
+  if (thinkingRuntimeSeasonalUnsub) {
+    try { thinkingRuntimeSeasonalUnsub(); } catch { /* ignore */ }
+    thinkingRuntimeSeasonalUnsub = null;
   }
   if (thinkingObserver) {
     try { thinkingObserver.disconnect(); } catch { /* ignore */ }
@@ -462,17 +626,27 @@ function ThinkingIndicatorCard(props) {
   const [errMsg, setErrMsg] = React.useState("");
   const [okMsg, setOkMsg] = React.useState("");
   const [quoteIndex, setQuoteIndex] = React.useState(0);
+  const [seasonalFestival, setSeasonalFestival] = React.useState(() => readThinkingSeasonalFestival());
 
-  const quotes = getThinkingWhaleQuotes();
+  React.useEffect(() => {
+    setSeasonalFestival(readThinkingSeasonalFestival());
+    return subscribeThinkingSeasonalFestival((next) => {
+      setSeasonalFestival(next);
+      setQuoteIndex(0);
+    });
+  }, []);
+
+  const quotes = getThinkingWhaleQuotes(seasonalFestival);
   const activeQuote = quotes[quoteIndex % quotes.length] || weT("deep... deep... 正在深潜求索中");
+  const quotesLen = Math.max(1, quotes.length);
 
   React.useEffect(() => {
     if (typeof setInterval !== "function") return undefined;
     const id = setInterval(() => {
-      setQuoteIndex((i) => (i + 1) % quotes.length);
+      setQuoteIndex((i) => (i + 1) % quotesLen);
     }, THINKING_QUOTE_INTERVAL_MS);
     return () => { if (typeof clearInterval === "function") clearInterval(id); };
-  }, []);
+  }, [quotesLen]);
 
   const hasAsset = Boolean(sel.thinkingIndicatorFile);
   const enabled = sel.thinkingIndicatorEnabled === true;
