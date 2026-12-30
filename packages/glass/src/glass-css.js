@@ -1188,7 +1188,7 @@ const CSS_GLASS = `
      在宿主列上放定位 + z-index:0 的负层伪元素虽能避开 fixed 包含块，却会把
      第三方模态困在侧栏层叠上下文里。所以只有管理器验证区域后才接管底色；模糊在
      根级装饰叶节点上；不安全区域不盖运行标记，保留原生。 */
-  body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+  body[data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
     /* 宿主列不再承担定位或层叠；模糊只由根级装饰叶节点承担。 */
     /* 本面地板就地重算。--we-glass-fidelity 换成"全局保真度 × 滑杆系数"
        （glass.js 写入；80% 以下系数为 1 ⇒ 逐值等于全局），随后按标准组合式重声明地板 ——
@@ -1269,7 +1269,7 @@ const CSS_GLASS = `
     backdrop-filter: none;
   }
   /* 深色：同一张表、同一组层权重，只有未写入时的 CSS 回退玻璃色与高亮mix 不同（与设置窗口深色那条同形）。 */
-  body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+  body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
     /* 同一系数；暗档 base 0.59 由主题块给 ⇒ 80 以下逐值不变。 */
     --we-glass-fidelity: var(--we-left-sidebar-fidelity);
     --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
@@ -1285,11 +1285,11 @@ const CSS_GLASS = `
   /* 无 backdrop-filter：同一政策 —— 近不透明玻璃，文字绝不直接落在壁纸上
      （模糊被关掉后，半透明 + 无霜等于把左侧栏文字放到花壁纸上）。 */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+    body[data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
       background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent);
       background-image: none;
     }
-    body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+    body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
       background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent);
     }
   }
@@ -1307,11 +1307,11 @@ const CSS_GLASS = `
      立刻摘掉、玻璃回来。
      ⚠️ 选择器只认这个标记：标记写出的前提已经是「这一列此刻可见、且玻璃认领不了」，
         再叠模式 / 宽度条件只会重复判断，并且再次误伤能正常出玻璃的布局。 */
-  body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])[data-we-left-sidebar-solid] {
+  body[data-we-glass-page][data-we-left-sidebar] div[data-we-left-sidebar-solid]:has(> [data-slot="sidebar"]) {
     background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent) !important;
     background-image: none !important;
   }
-  body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])[data-we-left-sidebar-solid] {
+  body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div[data-we-left-sidebar-solid]:has(> [data-slot="sidebar"]) {
     background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent) !important;
   }
 
@@ -1331,13 +1331,13 @@ const CSS_GLASS = `
         逐字节不变。
      ⚠️ 宿主原生左栏与右栏面板都**不带圆角**（*_sidebarCol 只有底色 + 右分割线；
         右栏面板的圆角长在内部 pane 上）⇒「圆角」靠统一档给 px 值才看得见。 */
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:has(> [data-slot="sidebar"]) {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) {
     border-radius: var(--we-left-sidebar-radius) !important;
   }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="tl"] div:has(> [data-slot="sidebar"]) { border-top-left-radius: 0 !important; }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="tr"] div:has(> [data-slot="sidebar"]) { border-top-right-radius: 0 !important; }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="br"] div:has(> [data-slot="sidebar"]) { border-bottom-right-radius: 0 !important; }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="bl"] div:has(> [data-slot="sidebar"]) { border-bottom-left-radius: 0 !important; }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="tl"] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) { border-top-left-radius: 0 !important; }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="tr"] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) { border-top-right-radius: 0 !important; }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="br"] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) { border-bottom-right-radius: 0 !important; }
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-square~="bl"] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) { border-bottom-left-radius: 0 !important; }
   /* 左栏圆角一开，紧挨着的中央列（宿主 centerCol）那条 border-left 0.5px 仍是整列高：
      从窗口顶边直画到底边 ⇒ 圆角处有一截细线悬在侧栏之外（用户实测，边框 90% 时明显）。
      圆角套在侧栏列上，所以把同一条发丝线改画成侧栏列自己的 inset 阴影：
@@ -1348,10 +1348,10 @@ const CSS_GLASS = `
         原生档（无属性）保持宿主 centerCol 线原样，逐字节不变。
      ⚠️ 不改回 border-right：S2 判据要求左栏自己的 border-right 显式 none；
         inset 阴影不画左/上/下三边，只沿右边缘（以及右上、右下圆角弧）走。 */
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:has(> [data-slot="sidebar"]) {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) {
     box-shadow: inset -0.5px 0 0 0 rgba(180, 180, 180, var(--we-border-alpha, 0.35)) !important;
   }
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:has(> [data-slot="sidebar"]) + div {
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-left-sidebar-radius] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) + div {
     border-left: none !important;
   }
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-right-sidebar-radius] [data-sidebar-right-panel][data-sidebar-right-open] {
@@ -1630,7 +1630,7 @@ const CSS_GLASS = `
      跟随（自定义 / 关闭）时不匹配，原配方与滑块行为保留。 */
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"]):not([data-we-inner-corners-beta="on"]):not([data-we-glass-fallback])[data-we-left-sidebar][data-we-left-sidebar-follow]
-      div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+      div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
       background-color: var(--dsw-specific-input-major) !important;
       background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02)) !important;
     }
@@ -1975,7 +1975,7 @@ const CSS_GLASS = `
   /* 左侧栏液态玻璃（leftSidebarGlass）：软件光栅器下模糊被静默忽略 ⇒ 与上面各条同一配方，
      钉成 92% 近不透明玻璃并把不会生效的 backdrop-filter 显式关掉。深色那条多一层
      [data-ds-dark-theme]，与浅色声明同特异度时后写者赢（顺序即优先级）。 */
-  body[data-we-glass-fallback][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+  body[data-we-glass-fallback][data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
     background-color: color-mix(in srgb, var(--we-surface-tint-light, #ffffff) 92%, transparent) !important;
     background-image: none !important;
     backdrop-filter: none !important;
@@ -1987,7 +1987,7 @@ const CSS_GLASS = `
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  body[data-ds-dark-theme][data-we-glass-fallback][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]) {
+  body[data-ds-dark-theme][data-we-glass-fallback][data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]) {
     background-color: color-mix(in srgb, var(--we-surface-tint-dark, #0d1524) 92%, transparent) !important;
   }
   /* 标题栏液态玻璃（titlebarGlass）：与上面左栏那两条**同一政策** —— 软件光栅器下模糊被
@@ -2158,8 +2158,8 @@ const CSS_GLASS = `
     background-color: transparent !important;
     background-image: none !important;
   }
-  body[data-we-wallpaper][data-we-sidebar-fullclear][data-we-left-sidebar] div:has(> [data-slot="sidebar"]):where([data-we-surface-runtime="left-sidebar"]),
-  body[data-ds-dark-theme][data-we-wallpaper][data-we-sidebar-fullclear][data-we-left-sidebar] div:has(> [data-slot="sidebar"]) {
+  body[data-we-wallpaper][data-we-sidebar-fullclear][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"]),
+  body[data-ds-dark-theme][data-we-wallpaper][data-we-sidebar-fullclear][data-we-left-sidebar] div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) {
     background-color: transparent !important;
     background-image: none !important;
   }

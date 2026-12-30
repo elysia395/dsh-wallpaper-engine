@@ -203,7 +203,7 @@ console.log('PASS | 负对照：注册失败 ⇒ 不写宿主、不冒成功');
 // 静态面：原生「外观」行的接管提示必须存在，且**只提示不强制**（无 setTheme / 无 pointer 拦截）
 {
   const prismux = readFileSync(new URL('../src/styles/prismux.js', import.meta.url), 'utf8');
-  const selector = '[data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after';
+  const selector = 'div:is([data-slot="settings.general.item"] *):has(> div > button[aria-pressed])::after';
   assert.ok(prismux.includes(selector), '外观行注记的选择器必须按结构定位（slot outlet + 三个 aria-pressed 按钮）');
   assert.ok(prismux.includes('var(--we-theme-takeover-hint'), '注记文案必须走 CSS 变量（可随语言切换）');
   const afterStart = prismux.indexOf('button[aria-pressed])::after');

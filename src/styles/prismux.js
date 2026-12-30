@@ -1115,7 +1115,7 @@ const CSS_PRISMUX = `
   }
   /* Seamless outer chrome while single-layer shell cutout owns fill + blur (0 seams, 0 double-blur, 0 legacy corner clash) */
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-we-cutout-chrome="left"],
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):has(> [data-slot="sidebar"]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :is(div):where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]),
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > aside,
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > nav,
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] [data-slot="sidebar"] > div,
@@ -1136,7 +1136,7 @@ const CSS_PRISMUX = `
     display: none !important;
   }
   /* Beta outer frame clears host frame wrapper so single-layer [data-we-shell-backdrop="1"] owns top/left/right/bottom + theme substrate seamlessly */
-  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :has(> [data-shell-overlay]),
+  body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] :where(#root > *, #root > * > *):has(> [data-shell-overlay]),
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root,
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [class*="_frame"]:not([data-we-surface-preserve]),
   body[data-we-glass-page]:not([data-we-theme-mode="light"]):not([data-we-theme-mode="dark"])[data-we-adapter^="desktop-"][data-we-inner-corners-beta="on"][data-we-shell-cutout="1"] > #root > [data-slot="root"] > [class*="_frame"]:not([data-we-surface-preserve]),
@@ -3935,10 +3935,10 @@ const CSS_PRISMUX = `
      伪元素挂在行根上 ⇒ React 重渲染 / 面板重开都自动保留，无需 MutationObserver；
      文案走 CSS 变量（glass-theme.js 用 weT 写入，语言切换时重写），变量缺席时回退英文。
      三枚原生主题卡统一窄红边框 + 右上角红叉圆标 + pointer-events:none 锁死点击（无 opacity<1 合成违例）。 */
-  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) {
+  div:is([data-slot="settings.general.item"] *):has(> div > button[aria-pressed]) {
     position: relative;
   }
-  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
+  div:is([data-slot="settings.general.item"] *):has(> div > button[aria-pressed])::after {
     content: var(--we-theme-takeover-hint, "Managed by DSH Wallpaper Engine");
     position: absolute;
     top: 16px;
@@ -3955,10 +3955,10 @@ const CSS_PRISMUX = `
     text-overflow: ellipsis;
     pointer-events: none;
   }
-  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div:has(> button[aria-pressed]) {
+  div:is([data-slot="settings.general.item"] div > *):has(> button[aria-pressed]) {
     cursor: not-allowed !important;
   }
-  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div > button[aria-pressed] {
+  [data-slot="settings.general.item"] div > div > button[aria-pressed] {
     position: relative !important;
     border: 1px solid rgba(239, 68, 68, 0.56) !important;
     background-color: rgba(239, 68, 68, 0.06) !important;
@@ -3968,7 +3968,7 @@ const CSS_PRISMUX = `
     cursor: not-allowed !important;
     user-select: none !important;
   }
-  [data-slot="settings.general.item"] div:has(> div > button[aria-pressed]) > div > button[aria-pressed]::after {
+  [data-slot="settings.general.item"] div > div > button[aria-pressed]::after {
     content: "×";
     position: absolute;
     top: 7px;
@@ -3988,7 +3988,7 @@ const CSS_PRISMUX = `
     pointer-events: none;
   }
   @media (max-width: 560px) {
-    [data-slot="settings.general.item"] div:has(> div > button[aria-pressed])::after {
+    div:is([data-slot="settings.general.item"] *):has(> div > button[aria-pressed])::after {
       display: none;
     }
   }

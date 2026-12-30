@@ -59,7 +59,7 @@
 | `verify-glass-compat.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-panel.js` |  |
 | `verify-glass-composer-native.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-css.js` `packages/glass/src/glass-layer.js` `packages/glass/src/glass-panel.js` `src/i18n/i18n-copy-glass.js` |  |
 | `verify-glass-compositing.mjs` | — | ✅ |
-| `verify-glass-hot-path.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-hot-dom.js` `src/styles/base.js` `src/styles/prismux.js` |  |
+| `verify-glass-hot-path.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-hot-dom.js` `packages/seasonal/src/seasonal/css.js` `src/styles/base.js` `src/styles/prismux.js` |  |
 | `verify-glass-optics-browser.mjs` | `packages/glass/src/glass-css.js` `packages/glass/src/glass-optics.js` |  |
 | `verify-glass-optics.mjs` | `lib/settings-schema.js` `packages/glass/src/glass-optics.js` `packages/glass/src/glass-panel.js` |  |
 | `verify-glass-residue.mjs` | `packages/glass/src/glass-layer.js` `src/client.js` | ✅ |
@@ -323,7 +323,7 @@
 | `packages/seasonal/src/seasonal/assets-manifest.js` | 1 | `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/calendar-engine.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
 | `packages/seasonal/src/seasonal/catalog-data.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
-| `packages/seasonal/src/seasonal/css.js` | 1 | `verify-seasonal-package` |
+| `packages/seasonal/src/seasonal/css.js` | 2 | `verify-glass-hot-path` `verify-seasonal-package` |
 | `packages/seasonal/src/seasonal/frame-overlay.js` | 1 | `verify-i18n` |
 | `packages/seasonal/src/seasonal/i18n.js` | 6 | `verify-i18n` `verify-seasonal-calendar` `verify-seasonal-mascot-exchange` `verify-seasonal-package` `verify-seasonal-physics` `verify-thinking-indicator` |
 | `packages/seasonal/src/seasonal/physics-engine.js` | 1 | `verify-seasonal-physics` |

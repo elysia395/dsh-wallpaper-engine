@@ -387,7 +387,7 @@ assert.ok(wallpaperBlock && code.includes('html[data-theme="light"] body[data-we
 // #431：空窗补偿必须同时要求「html 已解析为 dark」与「body 深色标记缺席」。
 // 只留前一条 ⇒ 正常深色主题下也会把字刷成浅色（跟用户自定义字色打架）；
 // 只留后一条 ⇒ 又回到「用深色标记缺席反推浅色」那个病。两条都要，且作用域只到左栏座位。
-assert.ok(/html\[data-theme="dark"\][^{]*div:has\(> \[data-slot="sidebar"\]\)/.test(code),
+assert.ok(/html\[data-theme="dark"\][^{]*div:where\([^)]*\):has\(> \[data-slot="sidebar"\]\)/.test(code),
   '#431: the dark-marker window needs a left-sidebar-scoped label fallback (html resolved dark + body marker missing)');
 assert.ok(/html\[data-theme="light"\] body\[data-we-wallpaper\][^;]*html\[data-ds-theme-source="light"\] body\[data-we-wallpaper\]/.test(code)
   && !/html:not\(\[data-theme="dark"\]\)/.test(code),
@@ -436,7 +436,7 @@ assert.ok((blockBodyOf(clearGated(hostRootSlot + ' {')) || '').includes('backgro
 // AppFrame 本体锚点：宿主自己的 CSS 也用它上底（`[data-shell-overlay]` 是 layout 包写在
 // AppFrame 直接子节点上的稳定锚点）。这条不依赖 adapter、也不依赖 AppFrame 是不是 #root
 // 的直系子元素；停玻璃行后 frame 底若不透明会整片盖住 z-index:-2 的壁纸层。
-const appFrameClear = 'body[data-we-wallpaper] :has(> [data-shell-overlay])';
+const appFrameClear = 'body[data-we-wallpaper] :where(#root > *, #root > * > *):has(> [data-shell-overlay])';
 assert.ok(code.includes(appFrameClear),
   'the AppFrame itself must be cleared under wallpaper (host paints it via the same [data-shell-overlay] anchor)');
 assert.ok((blockBodyOf(appFrameClear + ' {') || '').includes('background: transparent !important'),

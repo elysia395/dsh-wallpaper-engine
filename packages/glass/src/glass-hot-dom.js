@@ -35,11 +35,11 @@
  *
  * ## 刻意不处理的 :has()
  * 设置窗口（`[role="dialog"]:has([data-slot="settings.section"])`）、改动预览
- * 浮层（`span[class*="_portal"]:has(...)`）、左栏座位
- * （`div:has(> [data-slot="sidebar"])`）与 `.we-layer:has(...)` 不在消息更新的
- * 祖先链上：它们的 subject 是对话框 / portal / 左栏父元素 / 壁纸层，聊天流里的
+ * 浮层（`span[class*="_portal"]:has(...)`）与 `.we-layer:has(...)` 不在消息更新的
+ * 祖先链上：它们的 subject 是对话框 / portal / 壁纸层，聊天流里的
  * 节点变更不是它们的后代。把它们一并改写成运行时标记只会扩大生命周期面，换不来
- * 这条热路径的收益。
+ * 这条热路径的收益。左栏座位与 AppFrame 的 :has() 不需要标记，但前面必须先收窄候选
+ * （判据见 verify-glass-hot-path.mjs，#659）。
  *
  * ## 生命周期
  * `applyGlassLayer()` 每轮 emit 调用一次 `syncGlassHotDom()`（幂等：观察者只装
