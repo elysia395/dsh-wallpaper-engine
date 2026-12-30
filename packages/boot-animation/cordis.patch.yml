@@ -1,0 +1,4 @@
+# 由主包统一安装，此处保留与主包相同的行声明（ADR-0014）。
+- insert:
+    - id: wallpaper-engine-boot-animation
+      name: 'dsh-plugin-wallpaper-engine-boot-animation'

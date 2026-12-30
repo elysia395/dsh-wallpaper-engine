@@ -540,7 +540,8 @@ async function main() {
     // +1 电池供电策略三态硬守卫 verify-battery-policy（#517）：verify 126 / all 140。
     // 新增按模型分配助手头像的配置、文件回收与运行时切换两条硬守卫。
     // +1 大肥鱼思考态新年限定词库与季节桥零耦合联动硬守卫 verify-thinking-indicator：verify 129 / all 143。
-    const CHAIN_FLOOR = { verify: 129, docs: 6, smoke: 7, all: 143 };
+    // 鲸跃开机动画的默认值、双入口和启停回收纳入硬档。
+    const CHAIN_FLOOR = { verify: 130, docs: 6, smoke: 7, all: 144 };
     /** 地板表与 GROUPS 的对齐体检：键名必须与**组名**逐一对齐（纯函数 ⇒ 负对照可直接喂）。 */
     const floorGaps = (groups, floors) => groups.map(([, g]) => g).filter((g) => !Number.isInteger(floors[g]));
     const problems = floorGaps(GROUPS, CHAIN_FLOOR).map((g) => '地板表缺组 ' + g

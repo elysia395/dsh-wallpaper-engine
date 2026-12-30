@@ -572,6 +572,7 @@ const readoutOfSlider = (row) => {
 // 求值顺序**故意反着来**（先 parallax 后 fx）：屏上顺序必须由 descriptor.order 决定，
 // 不许靠 bundle 求值顺序（三份 bundle 的到达顺序在真实 loader 里不保证）。
 const SUBPACKAGE_CLIENT_ARTIFACTS = [
+  ['../packages/boot-animation/lib/client.boot-animation.js', 'dsh-plugin-wallpaper-engine-boot-animation'],
   ['../packages/parallax/lib/client.parallax.js', 'dsh-plugin-wallpaper-engine-parallax'],
   ['../packages/fx/lib/client.fx.js', 'dsh-plugin-wallpaper-engine-fx'],
   // P-C 第一刀：字体节（「字体自定义」那一节）已随子包出产物 —— 设置页/外观页要看到它，
@@ -2514,6 +2515,13 @@ setTimeout(async () => {
     assert.ok(betaExtText.includes('"Beta"') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('季节与节日氛围') || betaExtText.includes('Beta 当前没有已启用的实验功能')),
       '新 Beta 子菜单可正常切换并渲染子包卡或降级提示');
     assert.ok(betaExtText.includes('透镜折射与追光'), '新 Beta 同时显示透镜折射与追光卡');
+    for (const [where, beta] of [['设置页', renderPicker()], ['侧边栏', renderSidePane()]]) {
+      const view = JSON.stringify(beta);
+      assert.equal(countMatches(beta, /"data-we-boot-card":"ink"/g), 1, where + ' 只渲染一张鲸跃卡');
+      assert.equal(findCtlSwitch(beta, '启动时播放')?.props['aria-checked'], true, where + ' 默认开启开机动画');
+      assert.ok(['鲸落成书', '终端回声', '落日潮汐', '星轨归航', '预览动画', '/boot-animation/previews.webp']
+        .every((label) => view.includes(label)), where + ' 有四款样式、缩略图与手动预览');
+    }
     assert.ok(betaExtText.includes('"className":"we-pmx-subtab-dot"'),
       '启用屋檐像素灵宠或季节与节日氛围时，新 Beta 子页签必须渲染状态绿点');
     setAppearanceSubTab('typography');

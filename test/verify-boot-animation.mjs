@@ -1,0 +1,319 @@
+/**
+ * 鲸跃开机动画的行为契约。用真实设置消毒器和子包构建产物，
+ * 让设置页与侧边栏共用同一份宿主状态，模拟异步启动与停用。
+ */
+import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { setImmediate as flush } from 'node:timers/promises';
+import { applyImpl } from '../packages/boot-animation/lib/index.js';
+import { DEPS } from '../packages/boot-animation/lib/routes/boot-animation.js';
+import {
+  DEFAULTS, KINDS, PROFILE_PRESET_KEYS, RESET_TABS, sanitizeFromSchema, serializeSettings, settingsNamespaceOf,
+} from '../lib/settings-schema.js';
+
+const styles = ['ink', 'terminal', 'sunset', 'orbit'];
+const { Event, EventTarget, CustomEvent } = globalThis;
+assert.equal(DEFAULTS.bootAnimationEnabled, true, '默认开启第一款鲸落成书');
+assert.equal(DEFAULTS.bootAnimationStyle, styles[0]);
+assert.deepEqual(KINDS.bootAnimationStyle.values, styles);
+for (const key of ['bootAnimationEnabled', 'bootAnimationStyle']) {
+  assert.equal(settingsNamespaceOf(key), 'appearance');
+  assert.ok(RESET_TABS.appearance.includes(key));
+  assert.ok(!PROFILE_PRESET_KEYS.includes(key), '导入外观预设不能改写启动偏好');
+}
+for (const side of ['host', 'client']) {
+  const invalid = sanitizeFromSchema({ bootAnimationEnabled: 'false', bootAnimationStyle: '../other' }, side);
+  assert.equal(invalid.bootAnimationEnabled, true);
+  assert.equal(sanitizeFromSchema(serializeSettings({ bootAnimationEnabled: false }), side).bootAnimationEnabled, false);
+  assert.equal(invalid.bootAnimationStyle, styles[0]);
+  for (const style of styles) {
+    const saved = serializeSettings({ bootAnimationEnabled: true, bootAnimationStyle: style });
+    const loaded = sanitizeFromSchema(saved, side);
+    assert.equal(loaded.bootAnimationEnabled, true);
+    assert.equal(loaded.bootAnimationStyle, style);
+  }
+}
+
+// 打包与停行契约。浏览器端不在主入口里拉资源，停用时整组路由一起撤销。
+const routes = new Map();
+const webServer = {
+  register(route) {
+    assert.equal(routes.has(route.path), false);
+    routes.set(route.path, route);
+    return () => routes.delete(route.path);
+  },
+};
+const deps = { base: '/we', http: { sendJson(res, status, body) { res.statusCode = status; res.end(body); } } };
+assert.deepEqual(DEPS, ['disposers', ...Object.keys(deps)]);
+const dispose = applyImpl({ webServer }, {}, deps);
+async function request(path, method = 'GET') {
+  const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; }, end(data) { this.data = data; } };
+  await routes.get('/we/' + path).handler({ method }, res);
+  return res;
+}
+assert.equal((await request('boot-animation-row-state')).data.enabled, true);
+assert.equal((await request('boot-animation-row-state', 'POST')).statusCode, 405);
+for (const file of ['previews.webp', 'breach-atlas.webp']) {
+  const path = 'boot-animation/' + file;
+  const { statusCode, headers, data } = await request(path);
+  assert.equal(statusCode, 200);
+  assert.equal(headers['Content-Type'], 'image/webp');
+  assert.equal(headers['Content-Length'], data.length);
+  assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(data.length <= (file === 'previews.webp' ? 24 : 200) * 1024, '四张预览合计不超过 24 KiB，图集不超过 200 KiB');
+  const head = await request(path, 'HEAD');
+  assert.equal(head.statusCode, 200);
+  assert.deepEqual(head.headers, headers);
+  assert.equal(head.data, undefined);
+  assert.equal((await request(path, 'POST')).statusCode, 405);
+}
+dispose();
+dispose();
+assert.equal(routes.size, 0);
+let registrations = 0;
+assert.throws(() => applyImpl({ webServer: {
+  register(route) {
+    if (++registrations === 2) throw new Error('模拟路由冲突');
+    return webServer.register(route);
+  },
+} }, {}, deps), /模拟路由冲突/);
+assert.equal(routes.size, 0);
+
+// 在真实产物上验证启动时序、双入口写入和资源清理，不依赖 GPU 或网络。
+const bundle = readFileSync(new URL('../packages/boot-animation/lib/client.boot-animation.js', import.meta.url), 'utf8');
+function fixture({ enabled = true, reduced = false, source = bundle } = {}) {
+  let descriptor, hooks, factory, poll, requests = 0, paints = 0;
+  const selection = { bootAnimationEnabled: enabled, bootAnimationStyle: 'ink', hostLoaded: false };
+  const pending = [];
+  const effects = [];
+  const surface = [];
+  const frames = new Set();
+  const timers = new Set();
+  const window = new EventTarget();
+  const document = new EventTarget();
+  window.top = window;
+  window.matchMedia = () => ({ matches: reduced });
+  window.innerWidth = 1280;
+  window.innerHeight = 720;
+  document.body = { appendChild(node) { surface.push(node); } };
+  document.createElement = (tag) => {
+    assert.equal(tag, 'canvas');
+    const canvas = Object.assign(new EventTarget(), {
+      style: {}, dataset: {}, setAttribute() {},
+      remove() { surface.splice(surface.indexOf(this), 1); },
+    });
+    const ctx = new Proxy({
+      canvas, measureText: () => ({ width: 90 }),
+      // 每帧只向主画布铺一次整张背景，粒子和倒影绘制不计入帧数。
+      drawImage(src, x, y) {
+        if (surface.includes(canvas) && src.width === canvas.width && src.height === canvas.height
+          && x === 0 && y === 0) paints++;
+      },
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }),
+      getImageData: (x, y, w, h) => ctx.createImageData(w, h),
+      createLinearGradient: () => ctx, createRadialGradient: () => ctx,
+    }, { get: (obj, key) => obj[key] ?? (() => {}) });
+    canvas.getContext = () => ctx;
+    return canvas;
+  };
+  class Image {
+    naturalWidth = 2304;
+    naturalHeight = 1296;
+    decode() {
+      requests++;
+      return new Promise((resolve, reject) => { pending.push({ url: this.src, resolve, reject }); });
+    }
+    removeAttribute() {}
+  }
+  const host = {
+    selection, weT: (key) => key, apiUrl: (path) => '/mount' + path,
+    switchRow: (label, checked, onChange) => ({ type: 'switch', props: { label, checked, onChange } }),
+    React: {
+      createElement: (type, props, ...children) => typeof type === 'function'
+        ? type(props) : { type, props: props || {}, children: children.flat() },
+      useEffect: (mount) => effects.push(mount()),
+    },
+    registerPanelSection(tab, id, d) {
+      assert.equal(tab, 'appearance');
+      assert.equal(id, 'boot-animation');
+      descriptor = d;
+    },
+    registerLayerHooks(id, h) { assert.equal(id, 'boot-animation'); hooks = h; },
+    startRowPolling(path, fn) {
+      assert.equal(path, '/boot-animation-row-state');
+      assert.equal(poll, undefined, '两个入口与播放层共用一个行探测器');
+      poll = fn;
+      return () => { poll = undefined; };
+    },
+  };
+  window.__ModuleLoader__ = { load(module) { factory = module.factory; } };
+  vm.runInNewContext(source, {
+    window, document, Image, Path2D: class {}, CustomEvent, performance,
+    requestAnimationFrame: (fn) => { frames.add(fn); return fn; },
+    cancelAnimationFrame: (fn) => frames.delete(fn),
+    setTimeout: (fn) => { timers.add(fn); return fn; },
+    clearTimeout: (fn) => timers.delete(fn),
+  });
+  factory(Object.assign(() => host, { asset: (ref) => '/native/' + ref }));
+  assert.equal(descriptor.subTab, 'beta');
+  assert.equal(requests, 0);
+  const render = (where) => {
+    const elements = [];
+    function visit(node) {
+      if (!node || typeof node !== 'object') return;
+      elements.push(node);
+      for (const child of node.children || []) visit(child);
+    }
+    visit(descriptor.render({
+      sel: selection, surface: where, setSetting: (key, value) => { selection[key] = value; },
+    }));
+    return (type) => elements.filter((node) => node.type === type);
+  };
+  function checkClean() {
+    for (const off of effects.splice(0)) off?.();
+    assert.equal(frames.size + timers.size + surface.length, 0, '帧、兜底计时和遮罩必须随停用撤销');
+    for (const event of ['keydown', 'pointerdown', 'pagehide', 'resize']) {
+      assert.equal(getEventListeners(window, event).length, 0, '退出后仍监听 ' + event);
+    }
+    assert.equal(getEventListeners(document, 'visibilitychange').length, 0);
+    assert.equal(poll, undefined);
+  }
+  return { selection, hooks, descriptor, surface, pending, window, document, timers, frames, render, checkClean,
+    row: (enabled) => poll(enabled), requests: () => requests, paints: () => paints };
+}
+
+for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, { active: true }, { embedded: true }]) {
+  const f = fixture(options);
+  f.window.navigator = { userActivation: { hasBeenActive: !!options.active } };
+  f.document.hidden = !!options.hidden;
+  if (options.embedded) f.window.top = {};
+  f.selection.hostLoaded = true;
+  f.hooks.sync();
+  f.window.navigator.userActivation.hasBeenActive = false;
+  f.window.top = f.window;
+  f.document.hidden = false;
+  f.selection.bootAnimationEnabled = true;
+  f.hooks.sync();
+  assert.equal(f.requests(), 0, '跳过启动后不加载图集，回到前台或打开开关也不补播');
+  f.checkClean();
+}
+{
+  const f = fixture();
+  f.selection.hostLoaded = true;
+  f.hooks.sync();
+  f.window.dispatchEvent(new Event('pointerdown'));
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface.length, 0, '解码期间用户已开始操作，不再遮挡页面');
+  f.checkClean();
+}
+{
+  const f = fixture();
+  f.render('settings')('button')[0].props.onClick();
+  const [timeout] = f.timers;
+  timeout();
+  f.pending.shift().resolve();
+  await flush();
+  assert.ok(f.render('sidebar')('div').some((el) => el.props.role === 'status'), '预览超时需提示并可重试');
+  f.render('sidebar')('button')[0].props.onClick();
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface.length, 1);
+  assert.ok(!f.render('settings')('div').some((el) => el.props.role === 'status'));
+  f.document.hidden = true;
+  f.document.dispatchEvent(new Event('visibilitychange'));
+  f.checkClean();
+}
+{
+  const f = fixture();
+  f.hooks.sync();
+  assert.equal(f.requests(), 0, '须等待用户设置就绪');
+  f.selection.hostLoaded = true;
+  f.hooks.sync();
+  f.hooks.sync();
+  assert.equal(f.requests(), 1);
+  assert.match(f.pending[0].url, /dsh-client-ui-brand-official.*breach-atlas/);
+  f.pending.shift().reject(new Error('旧版宿主没有图集'));
+  await flush();
+  assert.equal(f.pending[0].url, '/mount/boot-animation/breach-atlas.webp');
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface.length, 1);
+  for (let now = 0; now < 100; now += 5) {
+    const [tick] = f.frames;
+    f.frames.delete(tick);
+    tick(now);
+  }
+  assert.ok(f.paints() > 0 && f.paints() <= 6, '高刷屏每 100 毫秒最多绘制 6 次');
+  f.window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  f.hooks.sync();
+  assert.equal(f.requests(), 2, '跳过后，普通设置更新不应触发再次播放');
+  f.checkClean();
+}
+{
+  const f = fixture();
+  const panel = f.render('settings');
+  assert.equal(panel('switch')[0].props.checked, true);
+  assert.deepEqual(panel('option').map((e) => e.props.value), styles);
+  assert.equal(panel('select')[0].props['aria-label'], '动画样式');
+  panel('select')[0].props.onChange({ target: { value: 'orbit' } });
+  const sidebar = f.render('sidebar');
+  assert.equal(sidebar('select')[0].props.value, 'orbit');
+  assert.equal(sidebar('img')[0].props.alt, '星轨归航');
+  assert.equal(sidebar('img')[0].props.src, '/mount/boot-animation/previews.webp');
+  assert.notEqual(sidebar('img')[0].props.style.objectPosition, panel('img')[0].props.style.objectPosition);
+  assert.equal(f.requests(), 0, '切换缩略图不得加载图集');
+  sidebar('switch')[0].props.onChange(false);
+  assert.equal(f.render('settings')('switch')[0].props.checked, false);
+  assert.equal(f.descriptor.isActive(), false);
+  sidebar('button')[0].props.onClick();
+  assert.equal(f.requests(), 1, '手动预览不需要打开自动播放');
+  f.row(false);
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface.length, 0, '停行后异步解码不得复活遮罩');
+  assert.equal(f.render('sidebar')('select').length, 0);
+  f.row(true);
+  assert.equal(f.render('sidebar')('select')[0].props.value, 'orbit');
+  f.hooks.dispose();
+  f.checkClean();
+}
+console.log('鲸跃开机动画的设置、路由、双入口、启动与清理检查通过。');
+
+// 直接运行各场景源码，在同一条时间线上抽查起跃、落水、标志汇聚和退场。
+// 与上面的产物测试互补，首帧之后的绘制异常也必须能被发现。
+const modules = [
+  '../packages/boot-animation/src/artwork.js',
+  '../packages/boot-animation/src/canvas.js',
+  '../packages/boot-animation/src/whale.js',
+  '../packages/boot-animation/src/scenes/paper.js',
+  '../packages/boot-animation/src/scenes/terminal.js',
+  '../packages/boot-animation/src/scenes/sunset.js',
+  '../packages/boot-animation/src/scenes/stars.js',
+  '../packages/boot-animation/src/renderer.js',
+  '../packages/boot-animation/src/playback.js',
+  '../packages/boot-animation/src/panel.js',
+  '../packages/boot-animation/src/client.js',
+].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n');
+const sceneSource = 'window.__ModuleLoader__.load({factory(require) {const host = require("dsh-plugin-wallpaper-engine");\n'
+  + modules + '\n}});';
+for (const [index, id] of styles.entries()) {
+  const f = fixture({ source: sceneSource });
+  Object.assign(f.selection, { hostLoaded: true, bootAnimationStyle: id });
+  f.hooks.sync();
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface[0]?.dataset.weBootAnimation, id);
+  const ms = [4800, 3800, 5700, 5200][index];
+  for (const fraction of [0, 0.35, 0.56, 0.8, 0.94, 1]) {
+    const [tick] = f.frames;
+    assert.equal(typeof tick, 'function', id + ' 不应提前结束');
+    f.frames.delete(tick);
+    tick(fraction * ms);
+    if (fraction === 0.94) assert.ok(Number(f.surface[0].style.opacity) < 1);
+  }
+  f.checkClean();
+}
+console.log('四款开机动画从鲸跃到淡出均正常。');

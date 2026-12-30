@@ -1,0 +1,56 @@
+{
+  "entry": "src/client.js",
+  "artifact": "lib/client.boot-animation.js",
+  "inline": [
+    {
+      "file": "src/artwork.js",
+      "why": "官方鲸跃短语和标志矢量",
+      "markers": ["const BOOT_WHALE_MARK", "const BOOT_PHRASES"]
+    },
+    {
+      "file": "src/canvas.js",
+      "why": "画布原语、粒子和天空纹理",
+      "markers": ["function createSpecks()", "function createBootLogo()"]
+    },
+    {
+      "file": "src/whale.js",
+      "why": "鲸跃帧的字符蒙版、点阵和倒影",
+      "markers": ["function createBreach(", "function whaleFrame("]
+    },
+    {
+      "file": "src/scenes/paper.js",
+      "why": "鲸落成书的水墨山水与签名",
+      "markers": ["function paperSky(", "function drawPaper("]
+    },
+    {
+      "file": "src/scenes/terminal.js",
+      "why": "终端回声的线框和扫描",
+      "markers": ["function terminalSky(", "function drawTerminal("]
+    },
+    {
+      "file": "src/scenes/sunset.js",
+      "why": "落日潮汐的霞光和海面",
+      "markers": ["function duskSky(", "function drawSunset("]
+    },
+    {
+      "file": "src/scenes/stars.js",
+      "why": "星轨归航的星云和轨道",
+      "markers": ["function orbitSky(", "function drawStars("]
+    },
+    {
+      "file": "src/renderer.js",
+      "why": "舞台缩放与品牌收尾",
+      "markers": ["function createBootRenderer(", "function renderBootFrame("]
+    },
+    {
+      "file": "src/playback.js",
+      "why": "启动时序、行状态与回收",
+      "markers": ["function playBootAnimation(", "function syncBootAnimation()"]
+    },
+    {
+      "file": "src/panel.js",
+      "why": "设置和侧边栏共用的 Beta 卡片",
+      "markers": ["function BootAnimationCard(", "const BOOT_STYLES"]
+    }
+  ]
+}

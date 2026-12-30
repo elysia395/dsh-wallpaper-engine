@@ -52,7 +52,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
  * ⚠️ `clientArtifacts` 与 `test/verify-client-sync.mjs` 的产物面地板**共用这一个常量**（那边 import 它）
  * ⇒ 抬地板是**一处改动**，两边的正/负对照自动同批跟着走。
  */
-export const FLOORS = { packages: 9, clientArtifacts: 8, rows: 10 };
+export const FLOORS = { packages: 10, clientArtifacts: 9, rows: 11 };
 
 // ── 路径小工具（模型一律根相对 POSIX）─────────────────────────────────────────
 
