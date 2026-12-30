@@ -38,7 +38,7 @@ export async function verifyDarkWindowBrowser({ send, evaluate, until, check, cs
       document.body.setAttribute('data-we-wallpaper', 'on');
       ${glassPage ? "document.body.setAttribute('data-we-glass-page', 'on');" : ''}
       ${bodyDark ? "document.body.setAttribute('data-ds-dark-theme', '');" : ''}
-      document.body.innerHTML = '<div id="root"><div><div id="seat"><div data-slot="sidebar"><span id="label">会话标题</span></div></div></div></div>'
+      document.body.innerHTML = '<div id="root"><div data-slot="root"><div><div id="seat"><div data-slot="sidebar"><span id="label">会话标题</span></div></div></div></div></div>'
 ;
       const style = document.createElement('style');
       style.textContent = ${JSON.stringify(css)};
