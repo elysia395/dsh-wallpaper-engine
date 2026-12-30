@@ -473,7 +473,7 @@ function main() {
     return r ? declValue(r.body, 'background-color') : '';
   };
   const panelBg = bgOf('[data-sidebar-right-panel]', 'data-we-surface-runtime="right-sidebar"');
-  const leftBg = bgOf('div:has(> [data-slot="sidebar"])');
+  const leftBg = bgOf('div:where([data-we-surface-runtime="left-sidebar"]):has(');
   // ⚠️ 合并 #132 对本判据的口径修正：WIP 原版要求两侧**色染权重**也逐字相等 ——
   //    那是 WIP 时代左栏读 `--we-glass-alpha` 的实现。#132 把左栏改成按面独立的
   //    `--we-left-sidebar-alpha`（位置保持迁移、自己的透明度曲线）⇒ "权重相等"的前提
@@ -552,7 +552,7 @@ function main() {
   // 现在这一列已是一整块玻璃，再画一条竖线就把它与会话区切成两半 ⇒ 显式 none。
   // ⚠️ 判据看的是**声明**而不是"有没有那行"：只删声明的话，非 darwin 壳层自己那条读
   // --dsw-alias-border-l3 的边框会在别的平台上回来 —— 所以必须是 none，且不许再跟滑杆联动。
-  const leftColRule = rules.find((r) => r.header.includes('div:has(> [data-slot="sidebar"])')
+  const leftColRule = rules.find((r) => r.header.includes('div:where([data-we-surface-runtime="left-sidebar"]):has(')
     && declValue(r.body, 'background-color'));
   const leftBorder = leftColRule ? declValue(leftColRule.body, 'border-right') : null;
   /** 判据：这一列的 border-right 是不是"明确不画"。 */
@@ -568,7 +568,7 @@ function main() {
     leftColRule ? '映射在场' : '取不到左栏规则');
 
   // 根级装饰叶节点承担模糊，宿主列不增加定位和层叠上下文。
-  const s2cLeftColRule = rules.find((r) => r.header.includes('div:has(> [data-slot="sidebar"])')
+  const s2cLeftColRule = rules.find((r) => r.header.includes('div:where([data-we-surface-runtime="left-sidebar"]):has(')
     && declValue(r.body, 'background-color'));
   const blurDeclaredOn = (body) => /(^|[;\s])backdrop-filter\s*:/.test(String(body).replace(/\/\*[\s\S]*?\*\//g, ''));
   const leftColBlurOnSelf = s2cLeftColRule ? blurDeclaredOn(s2cLeftColRule.body) : null;
@@ -736,7 +736,7 @@ function main() {
   // ⚠️ 另外三条 accent（state-business-primary / brand-primary / brand-text）在**暗档
   //    两边都不重映射**（落回宿主）——"都没写"也要计入六条清单的比对：将来只给暗档顶栏
   //    补上其中一条就会与暗档左栏产生色差，本判据立刻抓到。
-  const s2cLeftColDarkRule = rules.find((r) => r.header.includes('div:has(> [data-slot="sidebar"])')
+  const s2cLeftColDarkRule = rules.find((r) => r.header.includes('div:where([data-we-surface-runtime="left-sidebar"]):has(')
     && r.header.includes('data-ds-dark-theme') && !/@media|max-width/.test(r.header)
     && /--we-readability-floor/.test(r.body)
     && declValue(r.body, 'background-color'));
@@ -1095,11 +1095,11 @@ function main() {
     const lineFollowsRadius = (cssText) => {
       const rules = ruleBlocks(cssText);
       const shadow = rules.find((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
-        && /div:has\(> \[data-slot="sidebar"\]\)/.test(r.header)
+        && /:has\(> \[data-slot="sidebar"\]\)/.test(r.header)
         && /--we-border-alpha/.test(r.body));
       const shadowDecl = shadow ? (String(shadow.body).match(/box-shadow\s*:\s*([^;]+)/) || [])[1] : '';
       const cut = rules.find((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
-        && /div:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header));
+        && /:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header));
       const cutDecl = cut ? (String(cut.body).match(/border-left\s*:\s*([^;]+)/) || [])[1] : '';
       return /^inset\s+-0\.5px\s+0\s+0\s+0\s+rgba\(180,\s*180,\s*180,\s*var\(--we-border-alpha/.test(String(shadowDecl).trim())
         && /^none\b/i.test(String(cutDecl).trim()) && /!important/.test(String(cut ? cut.body : ''));
@@ -1108,7 +1108,7 @@ function main() {
       lineFollowsRadius(CSS));
     check('G13 中央列原来的整高 border-left 在圆角档下显式置 none（不出现两条线）',
       ruleBlocks(CSS).some((r) => /\[data-we-left-sidebar-radius\]/.test(r.header)
-        && /div:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header)
+        && /:has\(> \[data-slot="sidebar"\]\)\s*\+\s*div/.test(r.header)
         && /border-left\s*:\s*none\s*!important/.test(r.body)));
     check('G13 negative control: 去掉侧栏圆角属性后同一条判据判红（原生档保持宿主原样）',
       lineFollowsRadius(CSS.replace(/\[data-we-left-sidebar-radius\]/g, '')) === false);

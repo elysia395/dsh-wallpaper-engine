@@ -430,8 +430,8 @@ function main() {
     // 左侧栏液态玻璃（leftSidebarGlass，默认关）：那一列同样是文字面（会话列表 / 工作区），
     // 一旦接管成玻璃就必须过同一条下限 —— 而且它是**唯一**能直接看到壁纸的大块区域，
     // 少了这条声明就是"整列文字直接压在花壁纸上"。
-    ['native left column (light)', 'background-color', 'body[data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])'],
-    ['native left column (dark)', 'background-color', 'body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:has(> [data-slot="sidebar"])'],
+    ['native left column (light)', 'background-color', 'body[data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"])'],
+    ['native left column (dark)', 'background-color', 'body[data-ds-dark-theme][data-we-glass-page][data-we-left-sidebar] div:where([data-we-surface-runtime="left-sidebar"]):has(> [data-slot="sidebar"])'],
     ['plugin repo drawer', 'background-color', '.we-repo-panel--open'],
   ];
   const veilMisses = [];

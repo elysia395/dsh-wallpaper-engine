@@ -281,7 +281,7 @@ const CSS_BASE = `
      body[data-we-wallpaper] 规则负责（壁纸在场即 transparent，与玻璃行无关）⇒
      壁纸态下左栏 / 顶栏是透明洞、透出壁纸，不是原生实色；本规则只补「壳容器
      不读我们清过的令牌、只认自己刷的底」这一层。 */
-  body[data-we-wallpaper] :has(> [data-shell-overlay]) {
+  body[data-we-wallpaper] :where(#root > *, #root > * > *):has(> [data-shell-overlay]) {
     background: transparent !important;
   }
 
@@ -390,8 +390,8 @@ const CSS_BASE = `
      不需要任何清理逻辑。
      ⚠️ 作用域必须停在左栏座位：对话区 / 设置面板在空窗期仍有宿主自己的底板，全局换字色
      会把浅底上的字也刷成浅色，那比原问题更难排查。 */
-  html[data-theme="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]),
-  html[data-ds-theme-source="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
+  html[data-theme="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]),
+  html[data-ds-theme-source="dark"] body[data-we-wallpaper][data-we-glass-page]:not([data-ds-dark-theme]) div:where(#root > * > *, #root > * > * > *):has(> [data-slot="sidebar"]) {
     --dsw-alias-label-primary: #f9fafb;
     --dsw-alias-label-primary-dimmed: #eceef1;
     --dsw-alias-label-secondary: #d7dade;

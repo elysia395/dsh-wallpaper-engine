@@ -77,6 +77,20 @@ const bodyHas = [...bodyHasRules(GLASS_CSS), ...bodyHasRules(MAIN_CSS)];
 check('① 全仓样式表：没有 subject 为 body 的 :has()（body:has(...)）',
   bodyHas.length === 0, bodyHas.length ? bodyHas.join(' | ') : '0 条');
 
+// #659：不在消息流里的 :has() 同样会拖累流式输出。`div:has(...)` 会让 Chromium 对整页每个 div 求值，
+// 消息流每追加一个节点就连带重算约 1900 个元素；`:has()` 前面必须先用位置或属性收窄候选。
+// `A:has(...) > :not(...)` 的主体没有任何可索引的部分，效果相同。
+const WIDE_HAS = /(?:^|[\s>+~,(])(?:div|:is\(div\))?:has\(> (?:\[data-slot="sidebar"\]|\[data-shell-overlay\]|(?:div > )?button\[aria-pressed\])|:has\([^{]*\) > :not\(/;
+const wideHasRules = (cssText) => rulesOf(cssText)
+  .filter((rule) => WIDE_HAS.test(rule.header))
+  .map((rule) => rule.header.slice(0, 180));
+const wideHas = [GLASS_CSS, MAIN_CSS, readCss('packages/seasonal/src/seasonal/css.js')].flatMap(wideHasRules);
+check('① 全仓样式表：左栏 / AppFrame / 外观行 / 季节外框的 :has() 都先收窄候选（#659）',
+  wideHas.length === 0, wideHas.length ? wideHas.length + ' 条：' + wideHas.join(' | ') : '0 条');
+check('① negative control: 未收窄的 `div:has(...)` 会被判出，已收窄的不误伤',
+  wideHasRules('body div:has(> [data-slot="sidebar"]) { color: red }').length === 1
+    && wideHasRules('body div:where(#root > * > *):has(> [data-slot="sidebar"]) { color: red }').length === 0);
+
 // 负对照：同一判据必须能抓住旧的 `[data-chat-flow] .x:has(...)` 与 `body:has(...)` 形态。
 check('① negative control: 旧形态 `[data-chat-flow] .x:has(...)` / `body:has(...)` 会被判出',
   hotRulesWithHas('body[data-we-glass-page] [data-chat-flow] .md-code-block:has(> [data-code-block-banner]) { color: red }').length === 1
