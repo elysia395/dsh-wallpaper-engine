@@ -326,7 +326,6 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
     assert.ok(tabs.includes('weT("' + s + '")'), 'panel-tabs missing ' + s);
     assert.ok(glass.includes('"' + s + '"'), 'dictionary missing ' + s);
   }
-  assert.ok(tabs.includes('disabled: sel.idleProbeEnabled !== true'), '未开 idleProbeEnabled 时人离开时暂停必须禁用');
   const navLine = tabs.split(/\r?\n/).find((l) => l.includes('const isWinIdleTarget = Boolean(navForIdle'));
   assert.ok(navLine, '找不到 isWinIdleTarget 平台判定行');
   const evalWin = new Function('navigator', 'const navForIdle = navigator;\n' + navLine.trim() + '\nreturn isWinIdleTarget;');
@@ -334,6 +333,19 @@ check('B7 UI：播放与节能有总开关/人离开/设置窗/遮挡行与英�
   assert.equal(evalWin({ userAgent: 'Node.js/24', platform: 'Win32' }), true, 'Node 沙箱 UA 无 Windows 但 platform Win32 也应识别');
   assert.equal(evalWin({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel' }), false);
   assert.equal(evalWin({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', platform: 'Linux x86_64' }), false);
+  // #655 回归：opt-in 只在 Windows 上约束「人离开时暂停」；非 Windows 不展示上方授权开关，不得把该行置灰并提示开启它。
+  const blockedLine = tabs.split(/\r?\n/).find((l) => l.includes('const idlePauseBlockedByOptIn ='));
+  assert.ok(blockedLine, '找不到 idlePauseBlockedByOptIn 判定行');
+  assert.ok(tabs.includes('disabled: idlePauseBlockedByOptIn'), '未开 idleProbeEnabled（仅 Windows）时人离开时暂停必须禁用');
+  assert.match(tabs, /hint: idlePauseBlockedByOptIn \? weT\("需先开启上方 Windows 空闲探测授权"\) : undefined,/,
+    '非 Windows 不得提示去开启上方不存在的授权开关');
+  assert.match(tabs, /tooltip: idlePauseBlockedByOptIn \? weT\("空闲探测默认关闭以避免自动启动 PowerShell；请先在上方开启「启用 Windows 空闲探测（使用 PowerShell）」后再使用本项。"\) : undefined,/,
+    '非 Windows 不得显示依赖隐藏授权开关的 tooltip');
+  const evalBlocked = new Function('isWinIdleTarget', 'sel', blockedLine.trim() + '\nreturn idlePauseBlockedByOptIn;');
+  assert.equal(evalBlocked(true, { idleProbeEnabled: false }), true, 'Windows 未授权：应禁用并提示');
+  assert.equal(evalBlocked(true, { idleProbeEnabled: true }), false, 'Windows 已授权：应恢复可用');
+  assert.equal(evalBlocked(false, { idleProbeEnabled: false }), false, '非 Windows：不得禁用或提示上方授权');
+  assert.equal(evalBlocked(false, { idleProbeEnabled: true }), false, '非 Windows：授权状态不应影响该行');
   assert.ok(tabs.includes('weT("总开关：按条件自动暂停省电；关闭后壁纸持续播放（更耗电、更占显卡）")'));
   assert.ok(tabs.includes('weT("开启后关闭磨砂用观感换显卡，暂停或静态时磨砂自动恢复")'));
   assert.ok(tabs.includes('weT("打开设置窗时摘掉遮罩与设置窗磨砂，内圆实时播放还会摘掉底板模糊")'));

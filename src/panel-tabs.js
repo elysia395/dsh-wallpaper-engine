@@ -485,6 +485,8 @@ function weComponentVisibleOf(components, name) {
         || typeof ctx.onPauseOnBattery === "function");
     const navForIdle = typeof navigator !== "undefined" && navigator ? navigator : null;
     const isWinIdleTarget = Boolean(navForIdle && /Windows|Win32|Win64/i.test(String(navForIdle.userAgent || "") + " " + String(navForIdle.platform || "")));
+    // 非 Windows 不展示上面的 opt-in 开关；此时「人离开时暂停（Windows）」也不该被置灰并提示去开一个不存在的入口。
+    const idlePauseBlockedByOptIn = isWinIdleTarget && sel.idleProbeEnabled !== true;
     const batteryPolicy = sel.pauseOnBattery === "saver"
       ? "saver"
       : (sel.pauseOnBattery === "pause" || sel.pauseOnBattery === true ? "pause" : "off");
@@ -556,9 +558,9 @@ function weComponentVisibleOf(components, name) {
               }),
               typeof ctx.onPauseOnIdle === "function" && switchRow(weT("人离开时暂停（Windows）"), sel.pauseOnIdle === true, ctx.onPauseOnIdle, {
                 key: "fx-pause-idle",
-                disabled: sel.idleProbeEnabled !== true,
-                hint: sel.idleProbeEnabled !== true ? weT("需先开启上方 Windows 空闲探测授权") : undefined,
-                tooltip: sel.idleProbeEnabled !== true ? weT("空闲探测默认关闭以避免自动启动 PowerShell；请先在上方开启「启用 Windows 空闲探测（使用 PowerShell）」后再使用本项。") : undefined,
+                disabled: idlePauseBlockedByOptIn,
+                hint: idlePauseBlockedByOptIn ? weT("需先开启上方 Windows 空闲探测授权") : undefined,
+                tooltip: idlePauseBlockedByOptIn ? weT("空闲探测默认关闭以避免自动启动 PowerShell；请先在上方开启「启用 Windows 空闲探测（使用 PowerShell）」后再使用本项。") : undefined,
               }),
               typeof ctx.onPauseOnSettings === "function" && switchRow(weT("打开设置窗口时暂停"), sel.pauseOnSettings === true, ctx.onPauseOnSettings, {
                 key: "fx-pause-settings",
