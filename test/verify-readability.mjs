@@ -549,6 +549,23 @@ function main() {
     check('negative control: 外层 data 分支缺 :not([class*="_fitted"]) 时 F2dB2 判据判红',
       !outerExcludesFitted({ header: 'body[data-we-glass-page] [data-message-bubble]:not([role="tooltip"])' })
       && outerExcludesFitted({ header: 'body[data-we-glass-page] [data-message-bubble]:not([role="tooltip"]):not([class*="_fitted"])' }));
+    // 旧哈希 `_bubble_` 分支与 data 分支同办：fit 气泡外层同样要排除，避免宿主类名回到旧哈希形态时
+    // 整列再次被刷成玻璃（旧宿主没有 _fitted 结构，该条件恒成立 ⇒ 这一支对旧宿主行为不变）。
+    const legacyRootBranches = (r) => String(r.header || '').split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.includes('[class*="_bubble_"]')
+        && /\[class\*="_bubble_"\](?::not\(\[[^\]]*\]\))*\s*$/.test(s));
+    const legacyRootRules = all.filter((r) => !r.header.includes('@supports') && legacyRootBranches(r).length > 0);
+    const legacyRootExcludesFitted = (r) => legacyRootBranches(r).length > 0
+      && legacyRootBranches(r).every((s) => s.includes(':not([class*="_fitted"])'));
+    check('F2dB3 alpha.2 fit 气泡的旧哈希 _bubble_ 分支同样排除 _fitted（与新锚点分支一致）',
+      legacyRootRules.length >= 3 && legacyRootRules.every(legacyRootExcludesFitted),
+      legacyRootRules.filter((r) => !legacyRootExcludesFitted(r)).map((r) => r.header.slice(0, 160)).join(' | ')
+        || legacyRootRules.length + ' 条旧哈希气泡根规则都排除 _fitted');
+    check('negative control: 旧哈希分支缺 :not([class*="_fitted"]) 时 F2dB3 判据判红',
+      !legacyRootExcludesFitted({ header: 'body[data-we-glass-page] [class*="_bubble_"]:not([role="tooltip"])' })
+      && legacyRootExcludesFitted({ header: 'body[data-we-glass-page] [class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"])' })
+      && legacyRootBranches({ header: 'body[data-we-glass-page] [class*="_bubble_"]:not([role="tooltip"]) .md-code-block' }).length === 0);
     const clear = (body) => /background: transparent !important/.test(body)
       && /(?:^|[;\s])backdrop-filter: none !important/.test(body)
       && /-webkit-backdrop-filter: none !important/.test(body)

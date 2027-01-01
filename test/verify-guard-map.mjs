@@ -137,6 +137,7 @@ const NO_MODULE_TARGET_WHY = {
   // 自己既不被单独 spawn、也不直接读源文件 —— 目标全在宿主传入的 `bundle`/`runtime` 里。
   'verify-pet-sidebar-glass-browser-case.mjs': '是 `verify-glass-runtime-browser.mjs` 的**用例模块**（导出函数被 import，由宿主守卫传入已构建的 bundle 与 runtime），自身不 spawn、不读源文件',
   'verify-dark-window-browser-case.mjs': '是 `verify-glass-runtime-browser.mjs` 的**用例模块**（#431 空窗态：只吃宿主传入的 css 与 CDP 会话，不 spawn、不读源文件）',
+  'verify-bubble-fit-browser-case.mjs': '是 `verify-glass-runtime-browser.mjs` 的**用例模块**（DSH 0.4.1-alpha.2 fit 气泡：只吃宿主传入的 css 与 CDP 会话，不 spawn、不读源文件）',
 };
 
 const map = buildMap(ROOT);
