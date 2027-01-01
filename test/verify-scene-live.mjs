@@ -6037,6 +6037,21 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
       && schemaMod.SETTINGS_NAMESPACES.core.includes('sceneMouseParallax')
       && schemaMod.PRESET_EXCLUDED_KEYS.includes('sceneMouseParallax')
       && !schemaMod.PROFILE_PRESET_KEYS.includes('sceneMouseParallax'));
+  {
+    // 预热探测页会被整节点领养、不重载：快照漏拷 sceneMouseParallax 会让预热 URL
+    // 停在默认（开），与冷建的 `mouseParallax=0` 不一致。当前靠领养后的热同步兜着，
+    // 但预热快照本身必须与冷建同源（记一次回归，避免以后调同步时机的缝）。
+    const prepMain = readFileSync(join(root, 'src', 'media-prep.js'), 'utf8');
+    const prepScene = readFileSync(join(root, 'src', 'media-prep', 'prepare.js'), 'utf8');
+    const carriesParallax = (src, name) => {
+      const at = src.indexOf('const ' + name + ' = {');
+      const end = at >= 0 ? src.indexOf('};', at) : -1;
+      return at >= 0 && end > at && src.slice(at, end).includes('sceneMouseParallax: selection.sceneMouseParallax');
+    };
+    check('场景鼠标视差：预热探测快照携带当前值（领养不重载 ⇒ URL 与冷建一致）',
+      carriesParallax(prepMain, 'probeSel') && carriesParallax(prepScene, 'liveSel'),
+      'probeSel=' + carriesParallax(prepMain, 'probeSel') + ' liveSel=' + carriesParallax(prepScene, 'liveSel'));
+  }
   const bgDefault = resolveMediaPolicy({}, {});
   check('#578 媒体策略：缺省 / 旧设置 ⇒ background：不采音频、Now Playing 仍开',
     bgDefault.playbackMode === 'background' && bgDefault.wantAudio === false && bgDefault.wantNp === true,
@@ -6332,12 +6347,23 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     addEventListener: addL,
     removeEventListener: removeL,
   };
+  // 渲染页 __wpStats.frame() 的替身：pointer.js 用实测 fps 排场景按键边沿（引擎无帧计数 API）
+  const setFrameStats = (frame, fps, running = true) => {
+    frame.contentWindow.__wpStats = { frame: () => ({ fps, running }) };
+  };
+  setFrameStats(pFrame, 60);
   const releaseTimers = new Set();
   const pSandbox = {
     window: pWin,
     document: { hidden: false, getElementById: () => null, createElement: () => null },
     selection: pSelection,
     isEffectivelyPlaying: () => pSelection.playing === true,
+    liveStats: (frame) => {
+      try {
+        const st = frame && frame.contentWindow && frame.contentWindow.__wpStats;
+        return st && typeof st.frame === 'function' ? st.frame() : null;
+      } catch { return null; }
+    },
     requestAnimationFrame: (cb) => { rafCb = cb; return ++rafSeq; },
     cancelAnimationFrame: (id) => { rafCanceled += 1; if (id) rafCb = null; },
     Date,
@@ -6400,6 +6426,7 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     isConnected: true,
     contentWindow: { __wp: { pushPointer: (u, v, b) => pushedB.push({ u, v, b }), pointerLeave: () => {} } },
   };
+  setFrameStats(pFrameB, 60);
   pApi.ensureLivePointer(pFrameB);
   const moveB = listeners.get('mousemove') ? Array.from(listeners.get('mousemove'))[0] : null;
   const pushedBeforeB = pushed.length;
@@ -6472,6 +6499,7 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   pSelection.playing = true;
   pSelection.type = 'scene';
   pSelection.sceneLiveFps = 15;
+  setFrameStats(pFrame, 15);
   pApi.ensureLivePointer(pFrame);
   pushed.length = 0;
   mouse('mousedown', 75, 1);
@@ -6480,9 +6508,11 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   paint(120);
   paint(143);
   paint(175);
-  const held = pushed.length === 1 && pushed[0].b === 1;
   paint(205);
-  paint(300);
+  const held = pushed.length === 1 && pushed[0].b === 1;
+  // 实测/目标 15fps：ceil(1000/15*1.5)+4 = 104ms 才放下一个边沿（旧算法只等 67ms）。
+  paint(230);
+  paint(340);
   check('Scene：15fps 快点至少跨过一个渲染周期，抬起后移动坐标不倒退',
     held && JSON.stringify(pushed.map(({ u, b }) => [u, b])) === '[[0.75,1],[0.75,0],[0.85,0]]' && !rafCb,
     JSON.stringify(pushed));
@@ -6496,15 +6526,32 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   check('换帧：旧场景的延迟释放不得发给新壁纸', docEvents.length === oldCount && !rafCb);
   pSelection.sceneLiveFps = 60;
   pSandbox.liveGuardApplied = 15;
+  setFrameStats(pFrameB, 60);
   mouse('mousedown', 63, 1);
   mouse('mouseup', 63);
   paint(500);
   paint(535);
-  const stillPressed = docEvents.at(-1).b === 1;
   paint(580);
+  const stillPressed = docEvents.at(-1).b === 1;
+  paint(610);
   check('Scene：省电或保护模式把 60fps 限到 15fps 时以实际下发值为准',
     stillPressed && docEvents.at(-1).b === 0 && !rafCb);
   delete pSandbox.liveGuardApplied;
+  // 实际 20fps < 目标 60fps：若按目标排（17ms），down/up 会落进同一个真实渲染帧
+  // （引擎每 50ms 才采样一次）而被合并丢失。按实测排期后必须跨过 50ms 真实帧周期。
+  setFrameStats(pFrameB, 20);
+  docEvents.length = 0;
+  mouse('mousedown', 70, 1);
+  mouse('mouseup', 70);
+  // 起点必须在上一拍 up 的节拍（paint 610 + 104ms）之后；否则 down 本身先被上一拍节拍推迟。
+  paint(950);
+  paint(983);
+  paint(1017);
+  const slowHeld = docEvents.length === 1 && docEvents[0].b === 1;
+  paint(1030);
+  check('Scene：实测 20fps 低于目标 60fps 时，按下到抬起跨过真实帧周期而非目标 17ms',
+    slowHeld && docEvents.length === 2 && docEvents[1].b === 0 && !rafCb,
+    JSON.stringify(docEvents));
 
   // 防误清 liveFrameBytes：模式切换只摘监听，帧字节缓存留到 dispose。
   if (pWin.__weFrameBytes && typeof pWin.__weFrameBytes.set === 'function') {
@@ -6589,6 +6636,52 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     frame.contentWindow.__wp = controller();
     apply(frame);
     check('场景视差：Web 控制面不接收场景设置', history.join() === 'false,pause,true,true,pause,pause');
+  }
+
+  // extended 模式换元（?we-ext-swap=1）：新 iframe 的 URL 来自旧属性，必须立即重放
+  // 当前控制面并清掉旧激活态，直到新帧自己的首帧确认。
+  {
+    const applyBody = braceBody(liveSrc, 'applyLiveControls');
+    const rebuildBody = braceBody(liveSrc, 'rebuildLiveFrame');
+    const scene = { type: 'scene', playbackMode: 'interactive', playing: true, sceneLiveActive: true,
+      sceneMouseParallax: false, sceneLiveFps: 30, objectFit: 'cover' };
+    const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null, mouseParallax: null };
+    const realApply = new Function('frame', 'selection', 'liveApplied', 'liveGuardUntil',
+      'resetLiveFpsLedger', 'applyLiveGuardFps', 'isEffectivelyPlaying', 'liveSoftRenderPauseOn',
+      'rotationAudioHoldActive', 'weAudioVolume', 'SCENE_LIVE_FIT', 'liveAntiAliasing', applyBody);
+    const applyLiveControls = (frame) => realApply(frame, scene, liveApplied, 0,
+      () => {}, () => {}, () => true, () => false, () => false, () => 0, { cover: 'cover' }, () => 'off');
+    const loadHandlers = [];
+    const fresh = {
+      dataset: {},
+      classList: { remove() {} },
+      setAttribute() {},
+      addEventListener(type, fn) { if (type === 'load') loadHandlers.push(fn); },
+      isConnected: true,
+      contentWindow: null,
+    };
+    const oldFrame = {
+      dataset: {}, attributes: [], isConnected: true,
+      parentNode: { replaceChild(next) { if (next !== fresh) throw new Error('unexpected frame'); } },
+    };
+    const doc = { createElement() { return fresh; } };
+    const watch = { frame: oldFrame, firstFrame: true, stall: 2, startedAt: 1 };
+    const rebuild = new Function('frame', 'watch', 'document', 'selection', 'desktopWindowMode',
+      'ensureLivePointer', 'startMediaSync', 'startOcclusionPolling', 'liveLog', 'applyLiveControls', rebuildBody);
+    const ok = rebuild(oldFrame, watch, doc, scene, () => 'extended',
+      () => {}, () => {}, () => {}, () => {}, applyLiveControls);
+    check('extended 换元：新帧首帧确认前清掉旧激活态，加载完成即有控制面重放入口',
+      ok === true && watch.frame === fresh && watch.firstFrame === false && scene.sceneLiveActive === false
+        && loadHandlers.length === 1,
+      'ok=' + ok + ' active=' + scene.sceneLiveActive + ' load=' + loadHandlers.length);
+    const ctl = [];
+    fresh.contentWindow = { __wp: {
+      setSceneMouseParallax: (v) => ctl.push('parallax:' + v),
+      pause: () => ctl.push('pause'), resume: () => ctl.push('resume'),
+    } };
+    for (const run of loadHandlers) run();
+    check('extended 换元：新文档加载即重放 sceneMouseParallax=false（不等下一拍 1s 心跳）',
+      ctl.includes('parallax:false'), JSON.stringify(ctl));
   }
 
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');

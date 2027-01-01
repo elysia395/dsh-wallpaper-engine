@@ -99,6 +99,8 @@ function prepareWallpaper(w, prep, onReady, onFail) {
       sceneAntiAliasing: selection.sceneAntiAliasing,
       // SceneScript 信任档同样必须与冷建路径一致（领养不重载）。
       sceneScriptTrust: selection.sceneScriptTrust,
+      // 场景鼠标视差也进渲染页 URL：预热页会被整节点领养、不重载。
+      sceneMouseParallax: selection.sceneMouseParallax,
     };
     if (liveRenderEnabled(liveSel) && !prepareLiveExhausted(w.id)) {
       prepareSceneLiveStage(w, prep, onReady, () => {

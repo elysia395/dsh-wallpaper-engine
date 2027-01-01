@@ -12,7 +12,8 @@
 // 化后经 __wp.pushPointer 注入渲染页 —— 视差 / cursor 脚本 / 粒子锁点等
 // 指针消费方全部激活。协议同 webwallgl 上游包的 docs/INTEGRATION.md §4：u,v ∈ [0,1]、
 // Y 朝下勿翻，buttons bit0=左键。Web 按事件收发，SceneScript 每个渲染帧才采样一次。
-// 因此移动只留最新位置，按下和抬起须保留各自的坐标，场景还要让每个边沿跨过一个帧周期。
+// 因此移动只留最新位置，按下和抬起须保留各自的坐标；场景按渲染页的实测 fps 排边沿
+// （不能按目标 fps 猜：引擎没有帧计数 API，实测低于目标时以实测为准并留余量）。
 // 只接收 DSH 窗口内的事件，窗口失焦时由 pointerLeave 清除按键。
 let livePointerFrame = null;
 let livePointerWp = null;
@@ -30,6 +31,23 @@ function livePointerAllowed() {
 function livePointerTarget() {
   try { return livePointerFrame?.isConnected && livePointerFrame.contentWindow?.__wp; }
   catch { return null; }
+}
+// 场景边沿的等待时间。SceneScript 只在**真实完成渲染的帧**上采样按键，而引擎只给
+// 500ms 窗口的实测 fps（__wpStats.frame().fps，没有帧计数）。目标 fps 只是上限：
+// 实际帧率低于目标时按实测排期（min(目标, 实测)），并留 1.5x + 4ms 余量吸收采样
+// 窗口滞后、rAF 与引擎渲染相位差和定时抖动。实测缺失（刚起步 / 慢到窗口内不足
+// 两帧）时给 250ms 的保守窗口，宁可慢一拍也不吞掉 down→up。
+function livePointerEdgeDelay() {
+  const rawTarget = Number((typeof liveGuardApplied === "number" && liveGuardApplied) || selection.sceneLiveFps || 30);
+  const target = Number.isFinite(rawTarget) && rawTarget > 0 ? rawTarget : 30;
+  let measured = 0;
+  try {
+    const stats = typeof liveStats === "function" && livePointerFrame ? liveStats(livePointerFrame) : null;
+    const fps = stats && stats.running !== false ? Number(stats.fps) : 0;
+    if (Number.isFinite(fps) && fps > 0) measured = fps;
+  } catch { measured = 0; }
+  if (!(measured > 0)) return 250;
+  return Math.ceil(1000 / Math.min(target, measured) * 1.5) + 4;
 }
 // 失焦、暂停、切模式或换帧时一起取消尚未送达的输入。不能让旧页面的松手落进新页面，
 // 也不能让 Web shim 在恢复后的第一次移动时把上次的按下补成点击。
@@ -60,8 +78,9 @@ function livePointerFlush(now = 0) {
       wp.pushPointer(p.u, p.v, p.buttons);
       livePointerButtons = p.buttons;
       if (p.edge && selection.type === "scene") {
-        const fps = (typeof liveGuardApplied === "number" && liveGuardApplied) || selection.sceneLiveFps || 30;
-        livePointerNextAt = now + Math.ceil(1000 / fps);
+        // 以渲染页实测帧率（不是目标 fps）排下一条边沿；actual < target 时也不会
+        // 让 down 与 up 落进同一个真实渲染帧而被合并丢失。
+        livePointerNextAt = now + livePointerEdgeDelay();
         break;
       }
     }
