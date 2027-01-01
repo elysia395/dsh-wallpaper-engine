@@ -254,6 +254,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
     "dsh-plugin-wallpaper-engine-about-notice": "file:packages/about-notice",
+    "dsh-plugin-wallpaper-engine-boot-animation": "file:packages/boot-animation",
     "dsh-plugin-wallpaper-engine-composer-mascots": "file:packages/composer-mascots",
     "dsh-plugin-wallpaper-engine-fonts": "file:packages/fonts",
     "dsh-plugin-wallpaper-engine-fx": "file:packages/fx",

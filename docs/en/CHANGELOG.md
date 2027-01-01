@@ -18,6 +18,7 @@
 
 ### Unreleased
 
+- New "Whale startup animation" (Settings / sidebar "Appearance → Beta"): plays one of four Canvas styles of the DSH whale breaching at startup, with thumbnails, preview, style selection and click/Esc skip. **Off by default (explicit opt-in)**: upgrades and old archives without the new keys never turn it on; playback starts only after the switch is enabled, and the preference is not imported or exported by appearance presets. Turning off "Play on startup" stops auto-play (manual preview stays available); disabling the `wallpaper-engine-boot-animation` row or uninstalling removes the playback layer, settings card and asset routes.
 - Seasonal effects, composer mascots and glass now pause polling when the session expires (#654). They respect `Retry-After` and back off after temporary failures. With DSH NEXT and a local gateway, all three stopped after a login redirect without requesting the login page.
 - Restored background blur to the Environment panel (#651, #657). Verified overlay and docked layouts in DSH NEXT with the original panel shadow and positioning intact.
 - Thinking quotes follow the New Year and Spring Festival themes (#653). Windows idle detection now requires explicit permission and stops the resident PowerShell process when turned off (#650, #655). Verified theme switching, elapsed time labels and probe startup and shutdown in DSH NEXT. The full guard suite passed.

@@ -29,6 +29,8 @@
 
 ## 升级后会发生什么
 
+> **新增可选「鲸跃开机动画」（默认关闭）**：升级用户与缺少 `bootAnimationEnabled` 键的旧存档一律保持**关闭**，不会因为升级而自动播放，也不随外观预设导入/导出。需要时在「设置 / 侧栏 → 外观 → Beta」打开「启动时播放」并选择样式，可先点「预览动画」；「启动时播放」关闭时手动预览仍可用。停用 `wallpaper-engine-boot-animation` 行或卸载插件后，播放层、设置卡片与素材路由一并撤销。
+
 > **Windows 空闲探测安全边界变化（升级到含 #650 的版本）**：从该版本起，Windows 系统空闲探测改为**显式 opt-in**，新装与升级后缺省均为**关闭**（新键 `idleProbeEnabled` 缺失即为 `false`，不会把旧存档里默认开启的 `pauseOnIdle: true` 当成授权，也不随外观预设导入/导出）。
 > - 默认路径变化：1.5.4 引入「人离开时暂停」时 `pauseOnIdle` 默认开启，升级后客户端会请求 `/idle` 并由宿主启动常驻 `powershell.exe`（执行 `Add-Type` 编译）及调用 `powercfg`；开启显式授权前，这些都不会再发生。宿主 `/idle` 路由自身也会读取持久化设置在未授权时直接短路返回 `idleSec: -1, offSec: -1`（直接 GET、旧客户端、其他窗口同样无法触发 PowerShell 或 `powercfg`）。
 > - 如何恢复空闲暂停：只有 `idleProbeEnabled`、「自动暂停」（`autoPauseEnabled`）与「人离开时暂停」（`pauseOnIdle`）三者同时开启才会探测与暂停。请在「播放 → 播放与节能 → 暂停条件」中显式打开 **「启用 Windows 空闲探测（使用 PowerShell）」**（仅 Windows 展示）。未开启探测时「人离开时暂停」开关呈禁用态并提示先开启授权。

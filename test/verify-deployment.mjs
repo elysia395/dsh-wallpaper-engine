@@ -6,14 +6,17 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { sourcePlan, retainMainBundle, installSource } from '../scripts/install-source.mjs';
 import { releaseManifest, releaseSetMatches, packRelease } from '../scripts/pack-release.mjs';
 import { assertNodeVersion, ROOT, runTool, toolLaunch } from '../scripts/deploy-tools.mjs';
+import { discoverPackages } from './tools/packages.mjs';
 
 const cache = join(ROOT, '.test-cache', 'deployment');
 mkdirSync(cache, { recursive: true });
 const home = mkdtempSync(join(cache, 'home-'));
 const plan = sourcePlan({ home, profile: 'web' });
-// 子包计数随出户推进抬升：v1.4.0 七包 ⇒ ADR-0016 第一刀起八包 ⇒ 移除 pet-link 并纳入 seasonal + composer-mascots 后九包。
-assert.equal(plan.subs.length, 9);
-assert.equal(plan.specs.length, 10);
+// 逐个核对名称，防止只看总数时漏掉旧子包或把另一包算两次。
+const standalone = discoverPackages().packages.filter((pkg) => pkg.kind === 'standalone');
+assert.deepEqual(plan.subs.map((pkg) => pkg.name).sort(), standalone.map((pkg) => pkg.name).sort());
+assert.ok(plan.subs.some((p) => p.name === 'dsh-plugin-wallpaper-engine-boot-animation'));
+assert.equal(plan.specs.length, plan.subs.length + 1);
 assert.throws(() => sourcePlan({ profile: 'web' }), /Specify/);
 assert.throws(() => sourcePlan({ home, profile: '../desktop' }), /Specify/);
 assert.throws(() => assertNodeVersion('22.11.0'), /22.12/);

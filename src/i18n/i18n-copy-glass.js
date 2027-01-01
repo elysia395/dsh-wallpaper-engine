@@ -7,6 +7,22 @@
  * 只读不写：纯数据，不得有可执行语句。守卫判据见 `test/verify-i18n.mjs`（族读法 test/tools/src-scope.mjs）。
  */
 const WE_I18N_EN_GLASS = {
+  "鲸跃开机动画": "Whale startup animation",
+  "启动时播放": "Play on startup",
+  "点击画面或按 Esc 跳过。": "Click anywhere or press Esc to skip.",
+  "动画样式": "Animation style",
+  "鲸落成书": "Ink and paper",
+  "终端回声": "Terminal echo",
+  "落日潮汐": "Sunset tide",
+  "星轨归航": "Starlit return",
+  "蓝墨跃出山水，落笔写下 DSH。": "A whale leaps from the ink wash and signs DSH.",
+  "扫描线掠过终端，代码汇成鲸影。": "A terminal scan reveals a whale made of code.",
+  "蓝鲸跃过落日，余晖铺满海面。": "A whale crosses the setting sun over a golden sea.",
+  "群星环绕鲸身，沿轨道汇成标志。": "Stars orbit the whale and gather into the logo.",
+  "预览动画": "Preview",
+  "{seconds} 秒": "{seconds} s",
+  "跳过开机动画": "Skip startup animation",
+  "无法播放动画，请稍后重试。": "Couldn’t play the animation. Try again later.",
   "玻璃材质": "Glass material",
   "区域玻璃": "Surface glass",
   "高级与兼容": "Advanced & compatibility",

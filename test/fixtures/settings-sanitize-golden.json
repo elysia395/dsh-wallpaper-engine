@@ -248,7 +248,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -488,7 +490,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -746,7 +750,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": "__null__"
     },
@@ -1005,7 +1011,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": "__null__"
     },
@@ -1264,7 +1272,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": "__null__"
     },
@@ -1515,7 +1525,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -1755,7 +1767,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -2062,7 +2076,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -2302,7 +2318,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -2654,7 +2672,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -2894,7 +2914,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -3145,7 +3167,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -3385,7 +3409,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -3650,7 +3676,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -3890,7 +3918,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -4155,7 +4185,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -4395,7 +4427,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -4647,7 +4681,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -4887,7 +4923,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -5144,7 +5182,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -5384,7 +5424,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -5638,7 +5680,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -5878,7 +5922,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -6139,7 +6185,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -6379,7 +6427,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -6705,7 +6755,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -6970,7 +7022,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -7220,7 +7274,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -7460,7 +7516,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -7710,7 +7768,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "wallpaper-42",
@@ -7950,7 +8010,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     },
     {
@@ -8201,7 +8263,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       },
       "host": {
         "id": "",
@@ -8441,7 +8505,9 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "themeFollowSystem": false
+        "themeFollowSystem": false,
+        "bootAnimationEnabled": false,
+        "bootAnimationStyle": "ink"
       }
     }
   ]
