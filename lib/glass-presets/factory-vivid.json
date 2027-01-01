@@ -4,6 +4,7 @@
   "name": "原色直出",
   "values": {
     "themeMode": "glass",
+    "themeFollowSystem": false,
     "skinThemeCoexist": true,
     "glassThemeBase": "pure",
     "glassScheme": "dark",

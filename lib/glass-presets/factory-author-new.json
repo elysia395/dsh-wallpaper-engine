@@ -156,6 +156,7 @@
     "uiColorTab": "",
     "uiColorDeepDiving": "",
     "themeMode": "glass",
+    "themeFollowSystem": false,
     "skinThemeCoexist": true,
     "glassThemeBase": "emerald-stars",
     "glassScheme": "dark",

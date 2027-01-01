@@ -27,6 +27,7 @@
       onChatBottomClip,
       onGlassBetaStatusDock,
       onThemeMode,
+      onThemeFollowSystem,
       onGlassScheme,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
@@ -37,7 +38,8 @@
     // 这样 DSH 外观被改、system 跟随系统翻转时，胶囊不用等设置回写就已经是对的；
     // 快照拿不到（低版本宿主）才退回设置值。
     const themeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel.themeMode)
+        : ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass"));
     const capsuleMode = themeMode === "glass"
       ? (sel.glassInnerCornersBeta === true ? "inner" : "outer")
       : themeMode;
@@ -48,6 +50,13 @@
     // 宿主没有 theme 服务时整行不画：没有服务就没有 id 可切，画出来是个点了没反应的死控件。
     const glassScheme = (sel.glassScheme === "light" || sel.glassScheme === "auto") ? sel.glassScheme : "dark";
     const showGlassScheme = themeMode === "glass" && typeof onGlassScheme === "function"
+      && (typeof glassThemeAvailable !== "function" || glassThemeAvailable());
+    // 跟随系统只在浅色 / 深色模式出现：外圆 / 内圆（themeMode === "glass"）由下方
+    // 「高级 → 玻璃明暗」的「跟随外观 / 深色 / 浅色」接管类似功能，此时不再显示本开关。
+    // 另外跟随系统依赖宿主 theme 服务（写 preference='system' 并由宿主按 OS 解析 / 发布）：
+    // 服务缺席时没有实时跟随的通道，不画一个开着却不工作的开关（与玻璃明暗行同口径）。
+    const showFollowSystem = themeMode !== "glass"
+      && typeof onThemeFollowSystem === "function"
       && (typeof glassThemeAvailable !== "function" || glassThemeAvailable());
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";
@@ -65,6 +74,10 @@
         mode: capsuleMode,
         compact: isSidebar,
         onChange: onThemeMode,
+      }),
+      showFollowSystem && switchRow(weT("跟随系统深浅"), sel.themeFollowSystem === true, onThemeFollowSystem, {
+        key: "theme-follow-system",
+        hint: weT("系统切换到浅色或深色时，自动在壁纸引擎的浅色与深色之间切换；手动选择浅色、深色或玻璃态会退出跟随，关闭开关会恢复开启前的主题模式。"),
       }),
       // 玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
       // 源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
@@ -134,7 +147,8 @@
     if (typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true) return null;
     const { sel, surface, onGlassThemeBase } = ctx;
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel.themeMode)
+        : ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass"));
     if (themeNow !== "glass" || sel.glassInnerCornersBeta !== true || typeof WE_THEME_BASES === "undefined") return null;
     const isSidebar = surface === "sidebar";
     const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";

@@ -247,7 +247,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -486,7 +487,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -743,7 +745,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": "__null__"
     },
@@ -1001,7 +1004,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": "__null__"
     },
@@ -1259,7 +1263,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": "__null__"
     },
@@ -1509,7 +1514,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -1748,7 +1754,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -2054,7 +2061,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -2293,7 +2301,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -2644,7 +2653,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -2883,7 +2893,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -3133,7 +3144,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -3372,7 +3384,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -3636,7 +3649,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -3875,7 +3889,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -4139,7 +4154,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -4378,7 +4394,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -4629,7 +4646,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -4868,7 +4886,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -5124,7 +5143,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -5363,7 +5383,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -5616,7 +5637,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -5855,7 +5877,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -6115,7 +6138,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -6354,7 +6378,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -6679,7 +6704,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -6943,7 +6969,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -7192,7 +7219,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -7431,7 +7459,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -7680,7 +7709,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "wallpaper-42",
@@ -7919,7 +7949,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     },
     {
@@ -8169,7 +8200,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       },
       "host": {
         "id": "",
@@ -8408,7 +8440,8 @@
         "sceneScriptTrust": {},
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
-        "idleProbeEnabled": false
+        "idleProbeEnabled": false,
+        "themeFollowSystem": false
       }
     }
   ]

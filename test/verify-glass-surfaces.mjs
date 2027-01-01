@@ -1594,6 +1594,8 @@ const makeSandbox = (body) => {
     removeFontStyles: () => {}, removeComponentFonts: () => {},
     applyCaretStyles: () => {}, removeCaretStyles: () => {}, syncSceneAudio: () => {},
     resolveWallpaperFadeBg: () => '#000000',
+    // 真实 Bundle 里 src/ui/glass-theme.js 与本文件同作用域；跟随系统关闭（默认）时等价于旧三态归一。
+    glassThemeEffectiveMode: (mode) => (mode === 'light' || mode === 'dark') ? mode : 'glass',
   };
   const scope = new Proxy(stub, {
     has: (t, k) => (k in t) || !(k in globalThis),

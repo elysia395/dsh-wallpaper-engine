@@ -3384,6 +3384,44 @@ export async function runPanelHarness(c) {
     exportUrl: () => '', onOpen: noop, onActivate: noop, onRefresh: noop, onDelete: noop, onEdit: noop,
     onDraftName: noop, onRenameCommit: noop, onCancelEdit: noop, onCreate: noop,
   };
+  // 「跟随系统深浅」按主题模式显隐：浅色 / 深色显示；外圆 / 内圆（themeMode === 'glass'）隐藏，
+  // 此时由主题模式卡「高级 → 玻璃明暗」的跟随外观 / 深色 / 浅色接管类似功能。
+  {
+    const savedCurrent = Object.getOwnPropertyDescriptor(globalThis, 'glassThemeCurrentMode');
+    const savedAvailable = Object.getOwnPropertyDescriptor(globalThis, 'glassThemeAvailable');
+    globalThis.glassThemeCurrentMode = () => '';
+    globalThis.glassThemeAvailable = () => true;
+    const followLabels = (themeMode, inner) => {
+      const sel = Object.assign({}, st, { themeMode, themeFollowSystem: true, glassInnerCornersBeta: inner });
+      const ctx = ctxFrom('renderAppearanceTab', sel, {
+        surface: 'settings',
+        fontSet: FONTSET_STUB,
+        onThemeFollowSystem: noop,
+        onThemeMode: noop,
+        onGlassScheme: noop,
+        onGlassSettingsCardsClear: noop,
+        onGlassSettingsWindowClear: noop,
+        glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true,
+      });
+      return labelSeq(panelMod.renderAppearanceTab(ctx));
+    };
+    try {
+      const lightLabels = followLabels('light', false);
+      const darkLabels = followLabels('dark', false);
+      const outerLabels = followLabels('glass', false);
+      const innerLabels = followLabels('glass', true);
+      check('主题模式门控：浅色/深色显示「跟随系统深浅」，外圆/内圆隐藏（由高级-玻璃明暗接管）',
+        lightLabels.includes('跟随系统深浅') && darkLabels.includes('跟随系统深浅')
+        && !outerLabels.includes('跟随系统深浅') && !innerLabels.includes('跟随系统深浅'),
+        'light=' + lightLabels.includes('跟随系统深浅') + ' dark=' + darkLabels.includes('跟随系统深浅')
+        + ' outer=' + outerLabels.includes('跟随系统深浅') + ' inner=' + innerLabels.includes('跟随系统深浅'));
+    } finally {
+      if (savedCurrent) Object.defineProperty(globalThis, 'glassThemeCurrentMode', savedCurrent);
+      else delete globalThis.glassThemeCurrentMode;
+      if (savedAvailable) Object.defineProperty(globalThis, 'glassThemeAvailable', savedAvailable);
+      else delete globalThis.glassThemeAvailable;
+    }
+  }
   const MORE_CASES = [
     { fn: 'renderAppearanceTab', label: '（设置页：八节 —— 主题模式 + 主题预设 + 玻璃材质 + 区域玻璃 + 低频各节，玻璃高级行已迁侧栏）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },

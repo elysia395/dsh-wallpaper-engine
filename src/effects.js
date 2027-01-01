@@ -610,7 +610,9 @@ function applyEffects(opts) {
   if (!live) syncSceneAudio(selection);
 
   // ── Prismux 对标：三态主题模式 / Beta 单层挖孔内圆角态 / Beta 专属六大主题基底 / 思考态动图尺寸 ──
-  const tm = (selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass";
+  const tm = (typeof glassThemeEffectiveMode === "function")
+    ? glassThemeEffectiveMode(selection.themeMode)
+    : ((selection.themeMode === "light" || selection.themeMode === "dark") ? selection.themeMode : "glass");
   if (skinThemePaused) {
     // #632：暂停主题模式接管。glassThemeApply 的暂停分支会退回本插件改过的宿主主题；
     // 下方显式摘门是服务缺席 / 测试桩时的兜底，绝不写回主题模式。

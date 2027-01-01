@@ -57,6 +57,8 @@ let glassThemeRegistered = false;   // 两个玻璃 id 都已注册
 let glassThemeUnsub = null;
 let glassThemeDisposers = [];
 let glassThemeLastApplied = "";   // 最后一次由**本插件**写进宿主的 preference / 主题 id（id 而不是模式串）
+// 本插件是否把宿主偏好写成了 system（停用 / 卸载时要换回固定浅 / 深，避免 DSH 原生外观继续随 OS 变）。
+let glassThemeWroteSystem = false;
 // #632 皮肤主题共存：暂停前记下宿主原来的内建偏好；皮肤离场 / 开关关闭后恢复本插件选择。
 let glassThemeRestorePreference = "";
 let glassThemeSkinSuspended = false;
@@ -67,6 +69,11 @@ let glassThemeNativeClickAt = 0;
 let glassThemeNativeClickOff = null;
 // auto 跟随系统时挂的媒体查询解绑句柄（dispose 时必须摘掉，否则重载会叠监听）。
 let glassThemeSystemOff = null;
+// 桌面壳把 html[data-ds-theme-source] 同步给 Electron nativeTheme；玻璃自定义 id 在台时宿主会把它
+// 写成 active.colorScheme（dark/light），从而把 nativeTheme 钉死、prefers-color-scheme 不再跟随 OS。
+// 玻璃明暗 auto（跟随外观）期间本插件临时把它保持为 system，让系统切换真正传入；离开 auto / 卸载时恢复。
+let glassThemeSourceObserver = null;
+let glassThemeSourceOverridden = false;
 const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
 // 自愈只处理「宿主把主题回退到内建 light/dark」这一种情况，而且必须有界：外部主题插件
 // 也可能持续抢回。同一个进程里 10s 内最多重试三次，之后把主题模式追平并让路。
@@ -81,9 +88,8 @@ let glassThemeStableResetTimer = null;
 
 /**
  * 最近一次读到的宿主**内建**偏好（'light' | 'dark' | 'system'）。
- * 宿主把任何已注册 id 都记进 `preference`（setTheme 对自定义 id 同样写这个字段）⇒ 玻璃在台时
- * `preference` 就是 'wallpaper-glass'，读不出用户的深浅意图。所以每次读到内建偏好就记下来，
- * 之后 auto 在玻璃态里再解析时用它兜底。
+ * 只供停用 / 卸载 / 皮肤让路时恢复宿主原偏好使用；玻璃明暗的「跟随外观」已改为直接跟随系统
+ * 明暗（与普通模式「跟随系统深浅」同一效果），不再用它推断玻璃档位（#665）。
  */
 let glassThemeLastPreference = "";
 
@@ -96,18 +102,110 @@ function glassThemeSystemScheme() {
   return "light";
 }
 
+/** 只记录宿主内建偏好（供恢复路径使用）；自定义主题 id 不覆盖记录。 */
+function glassThemeRememberNativePreference(snap) {
+  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+  if (pref === "light" || pref === "dark" || pref === "system") glassThemeLastPreference = pref;
+}
+
+/** 桌面壳是否在跑（preload 会给 html 标 data-platform；Web 端没有）。 */
+function glassThemeDesktopShell() {
+  try {
+    return typeof document !== "undefined" && document.documentElement
+      && typeof document.documentElement.hasAttribute === "function"
+      && document.documentElement.hasAttribute("data-platform");
+  } catch { return false; }
+}
+
+/** 玻璃明暗 auto（跟随外观）= 跟随系统：需要桌面的 nativeTheme 保持 system 才能收到 OS 切换。 */
+function glassThemeGlassAutoActive() {
+  try {
+    return typeof selection !== "undefined" && selection && selection.hostLoaded === true
+      && selection.themeMode === "glass" && selection.glassScheme === "auto"
+      && !(typeof glassThemeSkinPaused === "function" && glassThemeSkinPaused());
+  } catch { return false; }
+}
+
+/** 宿主 ThemePresenter 会写到 html[data-ds-theme-source] 的等价值（用于离开 auto 时还原）。 */
+function glassThemeHostThemeSourceValue() {
+  const snap = glassThemeSnapshot();
+  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+  if (pref === "system") return "system";
+  const scheme = snap && snap.active
+    && (snap.active.colorScheme === "light" || snap.active.colorScheme === "dark")
+    ? snap.active.colorScheme : "";
+  return scheme;
+}
+
+function glassThemeSyncDesktopThemeSource() {
+  try {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    const el = document.documentElement;
+    const override = glassThemeDesktopShell() && glassThemeGlassAutoActive();
+    if (override) {
+      glassThemeSourceOverridden = true;
+      if (!glassThemeSourceObserver && typeof MutationObserver === "function"
+        && typeof el.getAttribute === "function" && typeof el.setAttribute === "function") {
+        glassThemeSourceObserver = new MutationObserver(() => {
+          try {
+            if (glassThemeGlassAutoActive() && el.getAttribute("data-ds-theme-source") !== "system") {
+              el.setAttribute("data-ds-theme-source", "system");
+            }
+          } catch { /* best effort */ }
+        });
+        glassThemeSourceObserver.observe(el, { attributes: true, attributeFilter: ["data-ds-theme-source"] });
+      }
+      if (typeof el.getAttribute === "function" && el.getAttribute("data-ds-theme-source") !== "system"
+        && typeof el.setAttribute === "function") {
+        el.setAttribute("data-ds-theme-source", "system");
+      }
+      return;
+    }
+    if (glassThemeSourceObserver) {
+      try { glassThemeSourceObserver.disconnect(); } catch { /* ignore */ }
+      glassThemeSourceObserver = null;
+    }
+    if (glassThemeSourceOverridden) {
+      glassThemeSourceOverridden = false;
+      const value = glassThemeHostThemeSourceValue();
+      if (value && typeof el.setAttribute === "function") el.setAttribute("data-ds-theme-source", value);
+    }
+  } catch { /* 宿主属性桥只是增强，失败不影响主题主路径 */ }
+}
+
+/** 插件设置是否开启「跟随系统深浅」。 */
+function glassThemeFollowSystemOn() {
+  try {
+    return typeof selection !== "undefined" && selection && selection.themeFollowSystem === true;
+  } catch { return false; }
+}
+
 /**
- * 'auto' 的解析顺序：宿主内建偏好 → 最近一次读到的内建偏好 → 系统外观。
- * 宿主主题服务缺席时回落 dark（没有服务就没有 id 可切，
- * 这条只影响文字阴影默认值等旁路）。
+ * 主题模式的实际生效值：glass 原样；浅/深在开启「跟随系统深浅」时解析为宿主当前档。
+ * 宿主偏好 = system 时直接取宿主快照的活动档（宿主已按 OS 解析）；否则读系统媒体查询。
+ * 系统只决定浅色 / 深色，不会把主题带进玻璃态。
+ */
+function glassThemeEffectiveMode(mode) {
+  const m = (mode === "light" || mode === "dark") ? mode : "glass";
+  if (m !== "glass" && glassThemeFollowSystemOn()) {
+    const snap = glassThemeSnapshot();
+    if (snap && snap.preference === "system" && snap.active) {
+      if (snap.active.id === "light" || snap.active.id === "dark") return snap.active.id;
+      if (snap.active.colorScheme === "light" || snap.active.colorScheme === "dark") return snap.active.colorScheme;
+    }
+    return glassThemeSystemScheme();
+  }
+  return m;
+}
+
+/**
+ * 玻璃明暗的 'auto'（「跟随外观」）= 与普通模式「跟随系统深浅」同一效果：
+ * 直接按系统 prefers-color-scheme 解析浅 / 深玻璃档。玻璃在台时宿主 preference 是自定义主题 id，
+ * 且可能被 adopt / 宿主固定外观污染，因此不再用 preference / 旧缓存决定玻璃档（#665）。
+ * 宿主主题服务缺席时回落 dark（没有服务就没有 id 可切）。
  */
 function glassThemeAutoScheme() {
   if (!glassThemeService) return "dark";
-  const snap = glassThemeSnapshot();
-  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
-  if (pref === "light" || pref === "dark") { glassThemeLastPreference = pref; return pref; }
-  if (pref === "system") { glassThemeLastPreference = "system"; return glassThemeSystemScheme(); }
-  if (glassThemeLastPreference === "light" || glassThemeLastPreference === "dark") return glassThemeLastPreference;
   return glassThemeSystemScheme();
 }
 
@@ -153,8 +251,8 @@ function glassThemeForeignActive(snap) {
 function glassThemeCurrentScheme() {
   const snap = glassThemeSnapshot();
   const id = snap && snap.active ? snap.active.id : "";
-  if (id === GLASS_THEME_LIGHT_ID) return "light";
-  if (id === GLASS_THEME_ID) return "dark";
+  if (id === "light" || id === GLASS_THEME_LIGHT_ID) return "light";
+  if (id === "dark" || id === GLASS_THEME_ID) return "dark";
   return glassThemeSchemeOfSelection();
 }
 
@@ -392,7 +490,7 @@ function glassThemePausedExternalChoice(snap) {
         document.documentElement.style.removeProperty("--we-theme-takeover-hint");
       }
     } catch { /* 纯提示，失败不影响追平 */ }
-    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(snap));
+    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(snap), snap);
     return true;
   } catch { return false; }
 }
@@ -446,6 +544,7 @@ function glassThemePaint(snap) {
       ? document.body.getAttribute("data-we-theme-mode") : "";
     if (cur !== mode) document.body.setAttribute("data-we-theme-mode", mode);
   }
+  glassThemeSyncDesktopThemeSource();
   return mode;
 }
 
@@ -454,12 +553,19 @@ function glassThemePaint(snap) {
  * light/dark（之后 applyEffects / reassert 都不会再把 glass 按回来）。宿主设置已合并、
  * 且活动主题确实不是本插件时才动（无 selection 的纯事件夹具仍允许通知），返回是否真的让路。
  */
-function glassThemeYieldExternal(snap) {
+function glassThemeYieldExternal(snap, opts) {
   try {
     if (typeof selection !== "undefined" && selection && selection.hostLoaded !== true) return false;
     const currentSnap = snap || glassThemeSnapshot();
     const activeId = currentSnap && currentSnap.active ? currentSnap.active.id : "";
     if (!activeId || glassThemeIsGlassId(activeId)) return false;
+    // #665：玻璃明暗「跟随外观」= 跟随系统明暗。宿主 native light/dark 快照（启动 adopt、
+    // 自愈预算耗尽、宿主回拉偏好）不是外部主题接管，不得把 themeMode 从 glass 永久写成
+    // light/dark；只有用户主动点 DSH 原生外观（allowNative）才让路。第三方自定义主题 id
+    // 不受此豁免，仍照旧让路。
+    if (typeof selection !== "undefined" && selection && selection.themeMode === "glass"
+      && selection.glassScheme === "auto" && !(opts && opts.allowNative)
+      && (activeId === "light" || activeId === "dark")) return false;
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";
     try {
@@ -467,7 +573,7 @@ function glassThemeYieldExternal(snap) {
         document.documentElement.style.removeProperty("--we-theme-takeover-hint");
       }
     } catch { /* 纯提示，失败不影响让路 */ }
-    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(currentSnap));
+    if (glassThemeExternalCb) glassThemeExternalCb(glassThemeModeOf(currentSnap), currentSnap);
     return true;
   } catch { return false; }
 }
@@ -521,7 +627,13 @@ function glassThemeApply(mode, opts) {
     effectiveOpts = Object.assign({}, opts, { explicit: true });
   }
   const explicit = Boolean(effectiveOpts && effectiveOpts.explicit);
-  const next = (mode === "light" || mode === "dark") ? mode : "glass";
+  glassThemeRememberNativePreference(glassThemeSnapshot());
+  // 跟随系统深浅时写到宿主的是偏好 'system'（不是解析后的 light/dark）：
+  // 桌面壳会把偏好同步给 Electron nativeTheme；只有 system 才会让系统深浅变化
+  // 真正传到渲染层，再由宿主解析出 light / dark 主题。
+  let next = (mode === "light" || mode === "dark") ? mode : (mode === "system" ? "system" : "glass");
+  if (next !== "glass" && glassThemeFollowSystemOn()) next = "system";
+  else if (next === "system") next = glassThemeSystemScheme();
   if (!explicit) { glassThemePaint(); return true; }
   try {
     if (next === "glass") {
@@ -545,12 +657,19 @@ function glassThemeApply(mode, opts) {
         glassThemeLastApplied = target;
         if (prevScheme) glassThemeSwapTextShadow(prevScheme, target === GLASS_THEME_LIGHT_ID ? "light" : "dark");
         glassThemeRememberBeforeWrite();
+        glassThemeWroteSystem = false;
         theme.setTheme(target);
       }
-    } else if (glassThemeLastApplied !== next) {
-      glassThemeLastApplied = next;
-      glassThemeRememberBeforeWrite();
-      theme.setTheme(next);
+    } else {
+      // 用户显式写固定浅 / 深或开启跟随时重算自愈预算；自愈自身（fromReassert）不重置，
+      // 否则和外部主题竞争时每次重试都会清零预算 ⇒ 无限来回 setTheme。
+      if (!(effectiveOpts && effectiveOpts.fromReassert)) glassThemeRecoveryAt = [];
+      glassThemeWroteSystem = next === "system";
+      if (glassThemeLastApplied !== next) {
+        glassThemeLastApplied = next;
+        glassThemeRememberBeforeWrite();
+        theme.setTheme(next);
+      }
     }
     glassThemePaint();
     glassThemeSyncTakeoverHint();
@@ -578,10 +697,10 @@ function glassThemeBindNativeClick() {
 }
 
 /**
- * 'auto' 跟随系统外观时，宿主**不会**替我们 publish —— 它的 `prefers-color-scheme`
- * 监听只在 `preference === "system"` 时动作，而玻璃在台时 preference 已是自定义 id。
- * 所以自己挂一条媒体查询：只在本插件设置是 auto、且玻璃在台时重算目标 id 并切过去。
- * 解析仍走 glassThemeAutoScheme（内建偏好优先），媒体查询只负责「系统变了，重算一次」。
+ * 'auto'（跟随外观）与普通模式「跟随系统深浅」同一效果：按系统 prefers-color-scheme 选玻璃档。
+ * 宿主**不会**替我们 publish —— 它的 `prefers-color-scheme` 监听只在 `preference === "system"`
+ * 时动作，而玻璃在台时 preference 已是自定义 id。所以自己挂一条媒体查询：只在本插件设置是
+ * auto、且玻璃在台时重算目标 id 并切过去。解析走 glassThemeAutoScheme（系统明暗）。
  */
 function glassThemeBindSystemScheme() {
   if (glassThemeSystemOff || typeof window === "undefined"
@@ -593,11 +712,28 @@ function glassThemeBindSystemScheme() {
       try {
         if (typeof selection === "undefined" || !selection) return;
         if (glassThemeSkinPaused()) return;
-        if (selection.glassScheme !== "auto" || selection.themeMode !== "glass") return;
-        // 置空 lastApplied：让 apply 把「换档」当成真换档，阴影记忆才会从旧档搬到新档。
-        glassThemeLastApplied = "";
-        glassThemeApply("glass", { explicit: true });
+        if (selection.themeMode === "glass") {
+          if (selection.glassScheme !== "auto") return;
+          // 置空 lastApplied：让 apply 把「换档」当成真换档，阴影记忆才会从旧档搬到新档。
+          glassThemeLastApplied = "";
+          glassThemeApply("glass", { explicit: true });
+          glassThemePaint();
+          return;
+        }
+        // 普通浅 / 深模式跟随系统：只在用户开启「跟随系统深浅」时动作。
+        // 宿主偏好已是 system ⇒ 宿主 ThemeRuntime 自己会按 OS 解析并发布 theme/change
+        // （上面的订阅负责回写 DOM），这里直接让路，避免同一次切换被处理两遍。
+        if (!glassThemeFollowSystemOn()) return;
+        const snap = glassThemeSnapshot();
+        if (snap && snap.preference === "system") return;
+        const resolved = glassThemeEffectiveMode(selection.themeMode);
+        const applied = glassThemeApply("system", { explicit: true });
+        if (!applied && typeof document !== "undefined" && document.body) {
+          document.body.setAttribute("data-we-theme-mode", resolved);
+        }
         glassThemePaint();
+        if (typeof applyEffects === "function") applyEffects();
+        if (typeof emit === "function") emit();
       } catch { /* 跟随失败不影响主路径：下次 applyEffects 还会重算 */ }
     };
     mq.addEventListener("change", onChange);
@@ -618,12 +754,28 @@ function glassThemeReassert() {
     // 启动竞态：宿主设置还没合并时 selection 是本地缓存/默认值（默认 glass），
     // 这时抢回玻璃会在浅/深模式用户那里闪一下玻璃再恢复。必须等 hostLoaded。
     if (typeof selection === "undefined" || !selection || selection.hostLoaded !== true) return false;
-    // 玻璃子包未跑：玻璃主题不可用，别抢回一个没有配方的主题。
-    if (typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return false;
-    if (selection.themeMode !== "glass") return false;
     if (!glassThemeService) return false;
     const snap = glassThemeSnapshot();
     const activeId = snap && snap.active ? snap.active.id : "";
+    // 跟随系统：存的值仍是 light / dark（显隐由系统决定）；宿主偏好落到固定档时写回 system。
+    // 别的插件自定义主题（活动 id 非内建）不抢，沿用原有让路纪律。
+    if (selection.themeMode !== "glass") {
+      if (!glassThemeFollowSystemOn()) return false;
+      const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+      // 宿主偏好已经是 system：系统深浅切换由宿主负责，插件无需再写。
+      if (pref === "system") return false;
+      if (activeId !== "light" && activeId !== "dark") return false;
+      // 与玻璃路径共用同一份有界预算：外部主题（或宿主 adopt）持续把偏好写成固定档时
+      // 最多重试 3 次 / 10s；超限后返回 false，由 attach 的让路路径把 themeMode 追平并退出跟随。
+      const now = Date.now();
+      glassThemeRecoveryAt = glassThemeRecoveryAt.filter((at) => now - at < GLASS_THEME_RECOVERY_WINDOW_MS);
+      if (glassThemeRecoveryAt.length >= GLASS_THEME_RECOVERY_MAX_ATTEMPTS) return false;
+      glassThemeRecoveryAt.push(now);
+      glassThemeLastApplied = "";
+      return glassThemeApply("system", { explicit: true, fromReassert: true });
+    }
+    // 玻璃子包未跑：玻璃主题不可用，别抢回一个没有配方的主题。
+    if (typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return false;
     const target = glassThemeTargetId();
     if (activeId === target) return false;
     if (glassThemeIsForeignId(activeId)) {
@@ -652,16 +804,33 @@ function glassThemeAttach(theme, ctx, opts) {
     glassThemeService = theme;
     glassThemeExternalCb = opts && typeof opts.onExternal === "function" ? opts.onExternal : null;
     glassThemeEnsure();
+    glassThemeRememberNativePreference(glassThemeSnapshot());
     glassThemeBindNativeClick();
     glassThemeBindSystemScheme();
     if (!glassThemeUnsub && ctx && typeof ctx.on === "function") {
       glassThemeUnsub = ctx.on("theme/change", (snap) => {
         const mode = glassThemeModeOf(snap);
         if (!mode) return;
+        glassThemeRememberNativePreference(snap);
         if (glassThemeSkinPaused()) {
           glassThemeDisarmStableReset();
           glassThemePausedExternalChoice(snap);
           glassThemePaint(snap);
+          return;
+        }
+        // ── 跟随系统深浅：宿主偏好 = system 时，OS 明暗切换由宿主解析成 light / dark
+        // 并发布 theme/change（preference 仍是 system）。这是跟随自身，不是外部接管：
+        // 对齐 lastApplied、回写 DOM 并刷新面板，绝不改写用户的 themeMode / 开关。
+        if (typeof selection !== "undefined" && selection && selection.hostLoaded === true
+          && selection.themeFollowSystem === true && selection.themeMode !== "glass"
+          && snap && snap.preference === "system") {
+          glassThemeLastApplied = "system";
+          // 解析出的明暗档真的变了才 emit：重复 publish / 与明暗档无关的主题变化不再触发整面板重渲染。
+          const prevPainted = typeof document !== "undefined" && document.body
+            && typeof document.body.getAttribute === "function"
+            ? document.body.getAttribute("data-we-theme-mode") : "";
+          glassThemePaint(snap);
+          if (prevPainted !== mode && typeof emit === "function") emit();
           return;
         }
         // 比较**活动 id**而不是模式串：玻璃有两档（两个 id），拿 "glass" 跟 id 比永远不等，
@@ -681,7 +850,7 @@ function glassThemeAttach(theme, ctx, opts) {
           const userPickedNative = Date.now() - glassThemeNativeClickAt <= GLASS_NATIVE_CLICK_WINDOW_MS;
           if (!userPickedNative && glassThemeReassert()) { glassThemePaint(); return; }
           glassThemeLastApplied = "";
-          glassThemeYieldExternal(snap);
+          glassThemeYieldExternal(snap, { allowNative: userPickedNative });
         }
         glassThemePaint(snap);
       });
@@ -714,6 +883,24 @@ function glassThemeSetHostPreference(preference) {
   } catch { return false; }
 }
 
+/**
+ * 停用 / 卸载时要写回的固定浅 / 深档：优先用户保存的 themeMode，其次进入前记住的宿主偏好，
+ * 再退到当前快照 / 系统外观。只返回 light / dark —— 留给宿主的必须是一个不会再随 OS 变的固定偏好。
+ */
+function glassThemeFixedRestorePreference() {
+  try {
+    if (typeof selection !== "undefined" && selection
+      && (selection.themeMode === "light" || selection.themeMode === "dark")) return selection.themeMode;
+    if (glassThemeRestorePreference === "light" || glassThemeRestorePreference === "dark") return glassThemeRestorePreference;
+    const snap = glassThemeSnapshot();
+    const id = snap && snap.active ? snap.active.id : "";
+    if (id === "light" || id === "dark") return id;
+    const scheme = snap && snap.active ? snap.active.colorScheme : "";
+    if (scheme === "light" || scheme === "dark") return scheme;
+  } catch { /* ignore */ }
+  return glassThemeSystemScheme();
+}
+
 /** 卸载 / 禁用：解订阅 + 注销主题 id（让宿主回落到持久化的 light / dark / system）。 */
 function glassThemeDispose() {
   glassThemeDisarmStableReset();
@@ -724,6 +911,28 @@ function glassThemeDispose() {
   glassThemeNativeClickAt = 0;
   try { if (glassThemeSystemOff) glassThemeSystemOff(); } catch { /* ignore */ }
   glassThemeSystemOff = null;
+  try { if (glassThemeSourceObserver) glassThemeSourceObserver.disconnect(); } catch { /* ignore */ }
+  glassThemeSourceObserver = null;
+  if (glassThemeSourceOverridden) {
+    glassThemeSourceOverridden = false;
+    try {
+      const value = glassThemeHostThemeSourceValue();
+      if (value && typeof document !== "undefined" && document.documentElement
+        && typeof document.documentElement.setAttribute === "function") {
+        document.documentElement.setAttribute("data-ds-theme-source", value);
+      }
+    } catch { /* ignore */ }
+  }
+  // 跟随模式会把宿主偏好写成 system（宿主会持久化 light / dark / system）。停用 / 卸载 / HMR 清理时
+  // 必须换回固定浅 / 深，否则插件不在了 DSH 原生外观仍会随 OS 变。订阅已摘，写回不会反噬插件状态。
+  try {
+    const theme = glassThemeService;
+    if (theme && typeof theme.setTheme === "function"
+      && (glassThemeWroteSystem || glassThemeFollowSystemOn())) {
+      const snap = typeof theme.getTheme === "function" ? theme.getTheme() : null;
+      if (snap && snap.preference === "system") theme.setTheme(glassThemeFixedRestorePreference());
+    }
+  } catch { /* 恢复失败不阻断注销；宿主下次启动仍会读持久化偏好 */ }
   for (const dispose of glassThemeDisposers) { try { dispose(); } catch { /* ignore */ } }
   glassThemeDisposers = [];
   glassThemeRegistered = false;
@@ -734,5 +943,6 @@ function glassThemeDispose() {
   glassThemeSkinPausedBaseline = null;
   glassThemeExternalCb = null;
   glassThemeRecoveryAt = [];
+  glassThemeWroteSystem = false;
   try { if (typeof document !== "undefined" && document.documentElement) document.documentElement.style.removeProperty("--we-theme-takeover-hint"); } catch { /* ignore */ }
 }
