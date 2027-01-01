@@ -90,7 +90,8 @@ function weComponentVisibleOf(components, name) {
   // 保持全量可达校验同时让真实界面彻底告别旧的 6 条折叠长墙。
   function weAppearanceTabLocks(sel) {
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel ? sel.themeMode : "")
+        : ((sel && (sel.themeMode === "light" || sel.themeMode === "dark")) ? sel.themeMode : "glass"));
     const betaOn = Boolean(sel && sel.glassInnerCornersBeta === true);
     const nonGlass = themeNow !== "glass";
     // #632 共存开关住在玻璃页。皮肤在台上时即使关闭共存、改回浅/深色也要能重新开启。
@@ -259,8 +260,10 @@ function weComponentVisibleOf(components, name) {
     // 「宿主 theme 服务在不在」，据此决定那一行显不显示（非玻璃主题 / 无主题服务都隐藏）。
     const glassCtxBase = {
       themeMode: (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-        || ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
-          ? effectiveCtx.sel.themeMode : "glass"),
+        || (typeof glassThemeEffectiveMode === "function"
+          ? glassThemeEffectiveMode(effectiveCtx.sel ? effectiveCtx.sel.themeMode : "")
+          : ((effectiveCtx.sel && (effectiveCtx.sel.themeMode === "light" || effectiveCtx.sel.themeMode === "dark"))
+            ? effectiveCtx.sel.themeMode : "glass")),
       glassSchemeSupported: typeof glassThemeAvailable === "function" && glassThemeAvailable(),
       skinThemePaused,
     };
@@ -446,7 +449,8 @@ function weComponentVisibleOf(components, name) {
     const { sel, setPickerOpener, onOpenPicker, onPickWallpaper, surface, onLiveGlassBlurYield, onLiveShellBlurYield } = ctx;
     // 右栏装饰叶降模糊（liveGlassBlurYield）只在外圆模式有效：浅色/深色/内圆模式下不提供该配置。
     const curThemeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel.themeMode)
+        : ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass"));
     const outerCircleMode = curThemeMode === "glass" && sel.glassInnerCornersBeta !== true;
     const sidebarSurface = surface === "sidebar";
     const transcodeDisabled = !uploadLimitIsDefault(sel.uploadMaxBytes);

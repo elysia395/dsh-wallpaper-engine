@@ -4,6 +4,7 @@
   "name": "黑客绿",
   "values": {
     "themeMode": "glass",
+    "themeFollowSystem": false,
     "skinThemeCoexist": true,
     "glassThemeBase": "pure",
     "glassScheme": "dark",

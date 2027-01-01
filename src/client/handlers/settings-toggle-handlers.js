@@ -309,6 +309,8 @@ function onThemeMode(mode) {
   const nextInner = mode === "inner" ? true : (mode === "outer" ? false : null);
   // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
   if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
+  // 手动点选浅色 / 深色 / 玻璃 = 退出「跟随系统深浅」，随后按用户所选固定下来。
+  if (selection && selection.themeFollowSystem === true) setSetting("themeFollowSystem", false);
   const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
   const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
   // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
@@ -336,6 +338,45 @@ function onThemeMode(mode) {
   const applied = (typeof glassThemeApply === "function") ? glassThemeApply(next, { explicit: true }) : false;
   if (!applied && typeof document !== "undefined" && document.body) {
     document.body.setAttribute("data-we-theme-mode", next);
+  }
+  applyEffects();
+  emit();
+}
+/**
+ * 主题模式「跟随系统深浅」：开启后立即让宿主按系统当前浅 / 深档解析并持续跟随；
+ * 只影响壁纸引擎的浅色 / 深色，不进入玻璃态。关闭时把当前生效档固定下来。
+ */
+function onThemeFollowSystem(next) {
+  if (!selection) return;
+  if (next === true) {
+    const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
+    const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
+    // 从玻璃态切走：记住玻璃里的文字阴影选择并恢复进入前的值（与 onThemeMode 同一条路径）。
+    if (wasGlass && typeof glassThemeLeaveTextShadow === "function") glassThemeLeaveTextShadow();
+    const scheme = (typeof glassThemeSystemScheme === "function") ? glassThemeSystemScheme() : "light";
+    setSetting("themeFollowSystem", true);
+    setSetting("themeMode", scheme);
+    try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
+    glassThemeLastApplied = "";
+    const applied = (typeof glassThemeApply === "function") ? glassThemeApply(scheme, { explicit: true }) : false;
+    if (!applied && typeof document !== "undefined" && document.body) {
+      document.body.setAttribute("data-we-theme-mode", scheme);
+    }
+    applyEffects();
+    emit();
+    return;
+  }
+  // 关闭跟随：当前正在显示的浅 / 深档成为固定选择（关闭瞬间不跳色），
+  // 并把宿主偏好从 system 写回该固定档（否则宿主仍会自己随 OS 切换）。
+  const cur = (typeof glassThemeCurrentScheme === "function") ? glassThemeCurrentScheme() : selection.themeMode;
+  const fixed = (cur === "light" || cur === "dark") ? cur : glassThemeSystemScheme();
+  setSetting("themeFollowSystem", false);
+  setSetting("themeMode", fixed);
+  try { if (typeof flushPersist === "function") flushPersist(); } catch { /* ignore */ }
+  glassThemeLastApplied = "";
+  const applied = (typeof glassThemeApply === "function") ? glassThemeApply(fixed, { explicit: true }) : false;
+  if (!applied && typeof document !== "undefined" && document.body) {
+    document.body.setAttribute("data-we-theme-mode", fixed);
   }
   applyEffects();
   emit();

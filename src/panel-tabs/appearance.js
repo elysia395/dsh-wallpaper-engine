@@ -27,6 +27,7 @@
       onChatBottomClip,
       onGlassBetaStatusDock,
       onThemeMode,
+      onThemeFollowSystem,
       onGlassScheme,
       onToggleThinkingIndicator,
       onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
@@ -37,7 +38,8 @@
     // 这样 DSH 外观被改、system 跟随系统翻转时，胶囊不用等设置回写就已经是对的；
     // 快照拿不到（低版本宿主）才退回设置值。
     const themeMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel.themeMode)
+        : ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass"));
     const capsuleMode = themeMode === "glass"
       ? (sel.glassInnerCornersBeta === true ? "inner" : "outer")
       : themeMode;
@@ -65,6 +67,10 @@
         mode: capsuleMode,
         compact: isSidebar,
         onChange: onThemeMode,
+      }),
+      typeof onThemeFollowSystem === "function" && switchRow(weT("跟随系统深浅"), sel.themeFollowSystem === true, onThemeFollowSystem, {
+        key: "theme-follow-system",
+        hint: weT("系统切换到浅色或深色时，自动在壁纸引擎的浅色与深色之间切换；手动选择浅色、深色或玻璃态会退出跟随。"),
       }),
       // 玻璃明暗（跟随外观 / 深色 / 浅色）收进主题模式卡内的「高级」折叠。
       // 源需求（不建议用户主动搓浅色玻璃，亮壁纸上可读性差）保留 ⇒ 不做成主控件；
@@ -134,7 +140,8 @@
     if (typeof skinThemeYieldActive === "function" && skinThemeYieldActive() === true) return null;
     const { sel, surface, onGlassThemeBase } = ctx;
     const themeNow = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode())
-      || ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass");
+      || (typeof glassThemeEffectiveMode === "function" ? glassThemeEffectiveMode(sel.themeMode)
+        : ((sel.themeMode === "light" || sel.themeMode === "dark") ? sel.themeMode : "glass"));
     if (themeNow !== "glass" || sel.glassInnerCornersBeta !== true || typeof WE_THEME_BASES === "undefined") return null;
     const isSidebar = surface === "sidebar";
     const baseId = typeof sel.glassThemeBase === "string" && sel.glassThemeBase ? sel.glassThemeBase : "pure";

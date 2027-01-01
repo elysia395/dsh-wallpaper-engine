@@ -517,4 +517,146 @@ console.log('PASS | #632 跟随系统时区分明暗变化与真实改选，覆�
   console.log('PASS | 从浅色切换外圆/内圆：恢复用户玻璃设置，不再落入浅色白底');
 }
 
+// 回归：「跟随系统深浅」—— 写宿主偏好 system，由宿主 ThemeRuntime 按 OS 解析并发布；
+// 手动选择 / 关闭跟随固定宿主偏好；玻璃态不参与；启动自愈把固定档写回 system。
+{
+  const handlersSrc = readFileSync(new URL('../src/client/handlers/settings-toggle-handlers.js', import.meta.url), 'utf8');
+  const counts = { apply: 0, emit: 0 };
+  const followCtx = vm.createContext({
+    console,
+    assert,
+    setTimeout,
+    clearTimeout,
+    selection: null,
+    setSetting: (k, v) => { followCtx.selection[k] = v; },
+    applyEffects: () => { counts.apply++; },
+    emit: () => { counts.emit++; },
+    flushPersist: () => {},
+    glassComponentAvailable: () => true,
+  });
+  vm.runInContext(src + '\n' + handlersSrc, followCtx, { filename: 'glass-theme.follow-system.js' });
+  const res = vm.runInContext(`
+    const attrs = Object.create(null);
+    const body = {
+      setAttribute: (k, v) => { attrs[k] = v; },
+      getAttribute: (k) => attrs[k] ?? null,
+      removeAttribute: (k) => { delete attrs[k]; },
+    };
+    const document = {
+      body,
+      documentElement: { style: { setProperty() {}, removeProperty() {} } },
+      addEventListener() {}, removeEventListener() {},
+    };
+    let osDark = true;
+    const mq = {
+      matches: osDark,
+      listeners: new Set(),
+      addEventListener(ev, fn) { if (ev === 'change') this.listeners.add(fn); },
+      removeEventListener(ev, fn) { this.listeners.delete(fn); },
+    };
+    const window = { matchMedia: () => mq };
+    let snapshot = { preference: 'dark', active: { id: 'dark', colorScheme: 'dark' } };
+    const listeners = [];
+    const setThemeCalls = [];
+    const publish = () => { for (const cb of [...listeners]) cb(snapshot); };
+    const resolvedId = (id) => id === 'system' ? (mq.matches ? 'dark' : 'light') : id;
+    const schemeOf = (id) => (id === 'light' || id === 'wallpaper-glass-light') ? 'light' : 'dark';
+    const theme = {
+      register: () => () => {},
+      setTheme: (id) => {
+        setThemeCalls.push(id);
+        if (snapshot.preference === id) return; // 对齐 ThemeRuntime.setTheme 的同值早退
+        const rid = resolvedId(id);
+        snapshot = { preference: id, active: { id: rid, colorScheme: schemeOf(rid) } };
+        publish();
+      },
+      getTheme: () => snapshot,
+    };
+    const ctx = {
+      on: (name, cb) => {
+        if (name === 'theme/change') { listeners.push(cb); return () => listeners.splice(listeners.indexOf(cb), 1); }
+        return () => {};
+      },
+    };
+    selection = {
+      themeMode: 'dark', themeFollowSystem: false, glassScheme: 'dark',
+      hostLoaded: true, textShadow: false, glassInnerCornersBeta: false,
+    };
+    glassThemeAttach(theme, ctx, {
+      onExternal: (mode, snap) => {
+        if (snap && snap.preference === 'system') {
+          selection.themeFollowSystem = true;
+          if (mode === 'light' || mode === 'dark') selection.themeMode = mode;
+          return;
+        }
+        selection.themeFollowSystem = false;
+        selection.themeMode = mode;
+      },
+    });
+    const flip = (dark) => {
+      mq.matches = dark;
+      if (snapshot.preference === 'system') {
+        snapshot = { preference: 'system', active: { id: dark ? 'dark' : 'light', colorScheme: dark ? 'dark' : 'light' } };
+        publish();
+      }
+      for (const fn of [...mq.listeners]) fn({ matches: dark });
+    };
+    const state = () => ({
+      follow: selection.themeFollowSystem, mode: selection.themeMode,
+      pref: snapshot.preference, active: snapshot.active.id, attr: attrs['data-we-theme-mode'],
+    });
+
+    onThemeFollowSystem(true);
+    const afterEnable = { ...state(), lastSet: setThemeCalls[setThemeCalls.length - 1] };
+    flip(false);
+    const afterFlip = { ...state(), setThemeCount: setThemeCalls.length };
+    onThemeMode('dark');
+    const afterManual = state();
+    flip(false);
+    const afterFixedFlip = state();
+    onThemeFollowSystem(true);
+    const afterEnableLight = state();
+    onThemeFollowSystem(false);
+    const afterDisable = state();
+    onThemeMode('outer');
+    const afterGlass = state();
+    flip(true);
+    const afterGlassFlip = state();
+    onThemeFollowSystem(true);
+    const afterFollowFromGlass = state();
+    // 启动自愈：跟随已开启但宿主偏好被落成固定档 ⇒ 写回 system。
+    selection.themeFollowSystem = true;
+    selection.themeMode = 'dark';
+    snapshot = { preference: 'light', active: { id: 'light', colorScheme: 'light' } };
+    glassThemeLastApplied = '';
+    glassThemeReassert();
+    const afterReassert = state();
+    ({
+      afterEnable, afterFlip, afterManual, afterFixedFlip, afterEnableLight, afterDisable,
+      afterGlass, afterGlassFlip, afterFollowFromGlass, afterReassert,
+    });
+  `, followCtx, { filename: 'glass-theme.follow-system.scenario.js' });
+  assert.deepEqual({ ...res.afterEnable }, { follow: true, mode: 'dark', pref: 'system', active: 'dark', attr: 'dark', lastSet: 'system' },
+    '开启跟随：宿主偏好写 system，由宿主解析当前深色档');
+  assert.deepEqual({ ...res.afterFlip }, { follow: true, mode: 'dark', pref: 'system', active: 'light', attr: 'light', setThemeCount: 1 },
+    'OS 翻到浅色：宿主保持 system 并发布 light，插件不改写保存值、不额外 setTheme');
+  assert.deepEqual({ ...res.afterManual }, { follow: false, mode: 'dark', pref: 'dark', active: 'dark', attr: 'dark' },
+    '手动点选深色：退出跟随并把宿主偏好固定为 dark');
+  assert.deepEqual({ ...res.afterFixedFlip }, { follow: false, mode: 'dark', pref: 'dark', active: 'dark', attr: 'dark' },
+    '退出跟随后 OS 翻转不再改变固定档');
+  assert.deepEqual({ ...res.afterEnableLight }, { follow: true, mode: 'light', pref: 'system', active: 'light', attr: 'light' },
+    '再次开启跟随：按当前 OS 浅色解析');
+  assert.deepEqual({ ...res.afterDisable }, { follow: false, mode: 'light', pref: 'light', active: 'light', attr: 'light' },
+    '关闭跟随：保持当前浅色并固定宿主偏好');
+  assert.deepEqual({ ...res.afterGlass }, { follow: false, mode: 'glass', pref: 'wallpaper-glass', active: 'wallpaper-glass', attr: 'glass' },
+    '手动切到玻璃态：退出跟随并接管玻璃主题');
+  assert.deepEqual({ ...res.afterGlassFlip }, { follow: false, mode: 'glass', pref: 'wallpaper-glass', active: 'wallpaper-glass', attr: 'glass' },
+    '玻璃态不受系统深浅变化影响');
+  assert.deepEqual({ ...res.afterFollowFromGlass }, { follow: true, mode: 'dark', pref: 'system', active: 'dark', attr: 'dark' },
+    '从玻璃态开启跟随：离开玻璃，改由宿主 system 解析');
+  assert.deepEqual({ ...res.afterReassert }, { follow: true, mode: 'dark', pref: 'system', active: 'dark', attr: 'dark' },
+    '启动自愈：宿主停在固定档时把偏好写回 system');
+  console.log('PASS | 跟随系统深浅：宿主 system 偏好 / OS 实时切换 / 手动退出 / 关闭固定 / 玻璃隔离 / 启动自愈');
+}
+
 console.log('ALL GLASS THEME CHECKS PASSED');

@@ -592,9 +592,38 @@ function apply(ctx) {
           // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
           try {
             glassThemeAttach(theme, ctx, {
-              onExternal: (mode) => {
-                if (typeof setSetting === "function" && selection && selection.themeMode !== mode) {
+              onExternal: (mode, snap) => {
+                if (typeof setSetting !== "function" || !selection) return;
+                // 宿主偏好 = system 说明这是「跟随系统」本身（OS 切换后的快照 /
+                // 注册主题触发的 publish / DSH 原生外观切到跟随系统），不是外部固定档接管：
+                // 对齐插件跟随开关与当前解析档，绝不把它当外部接管关掉。
+                if (snap && snap.preference === "system") {
+                  let changed = false;
+                  if (selection.themeFollowSystem !== true) {
+                    setSetting("themeFollowSystem", true);
+                    changed = true;
+                  }
+                  if ((mode === "light" || mode === "dark") && selection.themeMode !== mode) {
+                    setSetting("themeMode", mode);
+                    changed = true;
+                  }
+                  if (changed) {
+                    if (typeof applyEffects === "function") applyEffects();
+                    if (typeof emit === "function") emit();
+                  }
+                  return;
+                }
+                let changed = false;
+                // 外部（DSH 原生外观 / 别的主题）显式改走了主题：退出跟随，尊重外部选择。
+                if (selection.themeFollowSystem === true) {
+                  setSetting("themeFollowSystem", false);
+                  changed = true;
+                }
+                if (selection.themeMode !== mode) {
                   setSetting("themeMode", mode);
+                  changed = true;
+                }
+                if (changed) {
                   if (typeof applyEffects === "function") applyEffects();
                   if (typeof emit === "function") emit(); // 仅模式真实变化时同步一次，避免 theme/change 循环风暴
                 }
@@ -610,6 +639,13 @@ function apply(ctx) {
                 // （深色开、浅色关；这是运行时记忆行为，不是 DEFAULTS.textShadow）。
                 glassThemeEnterTextShadow({ fromBoot: true });
               }
+            } else if (selection && selection.hostLoaded === true
+              && selection.themeFollowSystem === true
+              && (selection.themeMode === "light" || selection.themeMode === "dark")) {
+              // 服务晚于设置就绪：把「跟随系统深浅」的当前解析结果落到宿主主题。
+              glassThemeLastApplied = "";
+              glassThemeApply(glassThemeEffectiveMode(selection.themeMode), { explicit: true });
+              glassThemePaint();
             }
           } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
           // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过

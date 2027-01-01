@@ -770,7 +770,7 @@ function WallpaperPicker() {
       onToggleUiColorCustom, onUiColorElement,
       onGlassSurfacePolicy, surfaceStatus: weGlassSurfaceStatus(),
       onGlassOpticsSurface,
-      onChatVeil, onChatBottomClip, onThemeMode, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
+      onChatVeil, onChatBottomClip, onThemeMode, onThemeFollowSystem, onGlassThemeBase, onGlassInnerCornersBeta, onGlassBetaStatusDock,
       onGlassSettingsCardsClear, onGlassSettingsWindowClear,
       onToggleThinkingIndicator, onThinkingIndicatorMode, onThinkingIndicatorSize, onThinkingIndicatorPixelCrisp,
       onUploadThinkingGif, onResetThinkingGif,

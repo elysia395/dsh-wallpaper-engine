@@ -4,6 +4,7 @@
   "name": "紫色心情",
   "values": {
     "themeMode": "glass",
+    "themeFollowSystem": false,
     "skinThemeCoexist": true,
     "glassThemeBase": "pure",
     "glassScheme": "dark",

@@ -5168,7 +5168,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // ⇒ 侧栏档的 QuickPanel 直接调它们 ⇒ 必须当自由变量带传（漏一个就是 ReferenceError）。
     'renderDeleteRow', 'clearDeleteTarget', 'requestDeleteWallpaper',
     // Prismux 对标：三态主题 / 六大基底 / Beta 内圆角 / 思考态动图 / 侧栏导入壁纸
-    'onThemeMode', 'onGlassThemeBase', 'onGlassInnerCornersBeta', 'onGlassBetaStatusDock', 'onGlassDarkSeparate',
+    'onThemeMode', 'onThemeFollowSystem', 'onGlassThemeBase', 'onGlassInnerCornersBeta', 'onGlassBetaStatusDock', 'onGlassDarkSeparate',
     'onGlassGlareShape', 'onGlassGlareScale', 'onGlassGlareBrightness',
     'onToggleThinkingIndicator', 'onThinkingIndicatorMode', 'onThinkingIndicatorSize', 'onThinkingIndicatorPixelCrisp',
     'onUploadThinkingGif', 'onResetThinkingGif', 'uploadWallpaperFile'];
