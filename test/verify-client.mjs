@@ -2518,7 +2518,7 @@ setTimeout(async () => {
     for (const [where, beta] of [['设置页', renderPicker()], ['侧边栏', renderSidePane()]]) {
       const view = JSON.stringify(beta);
       assert.equal(countMatches(beta, /"data-we-boot-card":"ink"/g), 1, where + ' 只渲染一张鲸跃卡');
-      assert.equal(findCtlSwitch(beta, '启动时播放')?.props['aria-checked'], true, where + ' 默认开启开机动画');
+      assert.equal(findCtlSwitch(beta, '启动时播放')?.props['aria-checked'], false, where + ' 默认关闭开机动画（显式 opt-in）');
       assert.ok(['鲸落成书', '终端回声', '落日潮汐', '星轨归航', '预览动画', '/boot-animation/previews.webp']
         .every((label) => view.includes(label)), where + ' 有四款样式、缩略图与手动预览');
     }

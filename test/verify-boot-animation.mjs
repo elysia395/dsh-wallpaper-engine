@@ -10,22 +10,24 @@ import { setImmediate as flush } from 'node:timers/promises';
 import { applyImpl } from '../packages/boot-animation/lib/index.js';
 import { DEPS } from '../packages/boot-animation/lib/routes/boot-animation.js';
 import {
-  DEFAULTS, KINDS, PROFILE_PRESET_KEYS, RESET_TABS, sanitizeFromSchema, serializeSettings, settingsNamespaceOf,
+  DEFAULTS, KINDS, PROFILE_PRESET_KEYS, RESET_MODULES, RESET_TABS, sanitizeFromSchema, serializeSettings, settingsNamespaceOf,
 } from '../lib/settings-schema.js';
 
 const styles = ['ink', 'terminal', 'sunset', 'orbit'];
 const { Event, EventTarget, CustomEvent } = globalThis;
-assert.equal(DEFAULTS.bootAnimationEnabled, true, '默认开启第一款鲸落成书');
+assert.equal(DEFAULTS.bootAnimationEnabled, false, '默认关闭：开机动画必须显式 opt-in');
 assert.equal(DEFAULTS.bootAnimationStyle, styles[0]);
 assert.deepEqual(KINDS.bootAnimationStyle.values, styles);
 for (const key of ['bootAnimationEnabled', 'bootAnimationStyle']) {
   assert.equal(settingsNamespaceOf(key), 'appearance');
   assert.ok(RESET_TABS.appearance.includes(key));
+  assert.ok(RESET_MODULES.beta.includes(key), '新 Beta 子页签重置必须覆盖 ' + key);
   assert.ok(!PROFILE_PRESET_KEYS.includes(key), '导入外观预设不能改写启动偏好');
 }
 for (const side of ['host', 'client']) {
   const invalid = sanitizeFromSchema({ bootAnimationEnabled: 'false', bootAnimationStyle: '../other' }, side);
-  assert.equal(invalid.bootAnimationEnabled, true);
+  assert.equal(invalid.bootAnimationEnabled, false, '非法布尔回落默认关闭');
+  assert.equal(sanitizeFromSchema({}, side).bootAnimationEnabled, false, '旧存档缺少新键时默认关闭');
   assert.equal(sanitizeFromSchema(serializeSettings({ bootAnimationEnabled: false }), side).bootAnimationEnabled, false);
   assert.equal(invalid.bootAnimationStyle, styles[0]);
   for (const style of styles) {
@@ -83,7 +85,7 @@ assert.equal(routes.size, 0);
 
 // 在真实产物上验证启动时序、双入口写入和资源清理，不依赖 GPU 或网络。
 const bundle = readFileSync(new URL('../packages/boot-animation/lib/client.boot-animation.js', import.meta.url), 'utf8');
-function fixture({ enabled = true, reduced = false, source = bundle } = {}) {
+function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled = true } = {}) {
   let descriptor, hooks, factory, poll, requests = 0, paints = 0;
   const selection = { bootAnimationEnabled: enabled, bootAnimationStyle: 'ink', hostLoaded: false };
   const pending = [];
@@ -158,7 +160,9 @@ function fixture({ enabled = true, reduced = false, source = bundle } = {}) {
   });
   factory(Object.assign(() => host, { asset: (ref) => '/native/' + ref }));
   assert.equal(descriptor.subTab, 'beta');
+  assert.equal(typeof poll, 'function', '行探测器须在包求值时启动，不依赖卡片挂载');
   assert.equal(requests, 0);
+  poll(rowEnabled); // 模拟首拍探测结果
   const render = (where) => {
     const elements = [];
     function visit(node) {
@@ -171,14 +175,15 @@ function fixture({ enabled = true, reduced = false, source = bundle } = {}) {
     }));
     return (type) => elements.filter((node) => node.type === type);
   };
-  function checkClean() {
+  function checkClean(expectPolling = true) {
     for (const off of effects.splice(0)) off?.();
     assert.equal(frames.size + timers.size + surface.length, 0, '帧、兜底计时和遮罩必须随停用撤销');
     for (const event of ['keydown', 'pointerdown', 'pagehide', 'resize']) {
       assert.equal(getEventListeners(window, event).length, 0, '退出后仍监听 ' + event);
     }
     assert.equal(getEventListeners(document, 'visibilitychange').length, 0);
-    assert.equal(poll, undefined);
+    if (expectPolling) assert.equal(typeof poll, 'function', '行探测器常驻到 dispose；不得随播放层释放');
+    else assert.equal(poll, undefined, 'dispose 后行探测器必须停止');
   }
   return { selection, hooks, descriptor, surface, pending, window, document, timers, frames, render, checkClean,
     row: (enabled) => poll(enabled), requests: () => requests, paints: () => paints };
@@ -278,7 +283,30 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.row(true);
   assert.equal(f.render('sidebar')('select')[0].props.value, 'orbit');
   f.hooks.dispose();
+  f.checkClean(false);
+}
+{
+  // 运行中停用行：包求值时就在探测，卡片挂载前拿到停用结果；卡片与预览都不再出现。
+  const f = fixture({ rowEnabled: false });
+  assert.equal(f.descriptor.isActive(), false);
+  assert.equal(f.render('settings')('switch').length, 0, '行停用时设置卡片不渲染');
+  assert.equal(f.render('sidebar')('select').length, 0, '行停用时侧栏卡片不渲染');
+  f.selection.hostLoaded = true;
+  f.hooks.sync();
+  assert.equal(f.requests(), 0, '行停用时不得自动播放');
   f.checkClean();
+  f.hooks.dispose();
+  f.checkClean(false);
+}
+{
+  // dispose 收掉常驻探测；重新 sync 可以再次安装，不依赖包重新求值。
+  const f = fixture();
+  f.hooks.dispose();
+  f.checkClean(false);
+  f.hooks.sync();
+  f.checkClean();
+  f.hooks.dispose();
+  f.checkClean(false);
 }
 console.log('鲸跃开机动画的设置、路由、双入口、启动与清理检查通过。');
 

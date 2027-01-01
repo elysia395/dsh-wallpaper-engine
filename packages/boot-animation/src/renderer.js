@@ -89,7 +89,12 @@ function finish(s, t) {
     }
   }
   const tx = -X + 108;
-  s.canvas.style.opacity = String(1 - release);
+  // 透明度只在值变化时写回样式，避免每帧无谓的样式写。
+  const opacity = String(1 - release);
+  if (s.opacity !== opacity) {
+    s.opacity = opacity;
+    s.canvas.style.opacity = opacity;
+  }
   const width = mix(386 + 56 * (1 - title), 160, release),
     x = tx * release,
     y = mix(359 + 21 * (1 - title), T + 36, release) - sin(release * PI) * 30;

@@ -136,7 +136,10 @@ function createSpecks() {
   for (let i = 0; i < 780; i++) a.push([rand(), rand(), rand(), rand(), rand(), rand()]);
   return a;
 }
+let bootNoiseTile = null;
 function createNoiseTile() {
+  // 噪声只取决于固定种子；一次生成、整个页面复用，避免每次重建静态天空都重算 32k 像素。
+  if (bootNoiseTile) return bootNoiseTile;
   const g = surface(180, 180),
     d = g.createImageData(180, 180),
     r = rng(1472);
@@ -146,7 +149,8 @@ function createNoiseTile() {
     d.data[i + 3] = r() * 57;
   }
   g.putImageData(d, 0, 0);
-  return g.canvas;
+  bootNoiseTile = g.canvas;
+  return bootNoiseTile;
 }
 function grain(s, strength) {
   const { g, X, T, B } = s;

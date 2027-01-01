@@ -22,3 +22,5 @@ registerPanelSection("appearance", "boot-animation", {
 });
 
 registerLayerHooks("boot-animation", { sync: syncBootAnimation, dispose: disposeBootAnimation });
+// 在包求值时就常驻观察行状态（ADR-0016 行开关即时生效）；清理交给 disposeBootAnimation。
+ensureBootRowWatch();

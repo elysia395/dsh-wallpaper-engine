@@ -9,27 +9,45 @@ let bootPreviewFailed = false;
 let bootPlayback = null;
 let bootWatchers = 0;
 let bootStopPolling = null;
+let bootPollEpoch = 0;
+let bootPermanentRelease = null;
 
 function notifyBootChange() {
   window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed"));
 }
 
+function startBootRowPolling() {
+  if (bootStopPolling) return;
+  bootPollEpoch += 1;
+  bootStopPolling = startRowPolling("/boot-animation-row-state", (enabled) => {
+    if (bootRowEnabled === enabled) return;
+    bootRowEnabled = enabled;
+    if (!enabled) bootPlayback?.stop();
+    notifyBootChange();
+  }, { immediate: true, interval: () => bootPlayback ? 1000 : 3000 });
+}
+
 function watchBootRow() {
   bootWatchers++;
-  if (!bootStopPolling) {
-    bootStopPolling = startRowPolling("/boot-animation-row-state", (enabled) => {
-      if (bootRowEnabled === enabled) return;
-      bootRowEnabled = enabled;
-      if (!enabled) bootPlayback?.stop();
-      notifyBootChange();
-    }, { immediate: true, interval: () => bootPlayback ? 1000 : 3000 });
-  }
+  startBootRowPolling();
+  const epoch = bootPollEpoch;
+  let released = false;
   return () => {
-    if (--bootWatchers === 0) {
+    if (released) return;
+    released = true;
+    // dispose 或新一轮探测会推进 epoch：旧 watcher 的迟到释放不得停止新探测。
+    if (epoch !== bootPollEpoch) return;
+    if (bootWatchers > 0) bootWatchers -= 1;
+    if (bootWatchers === 0) {
       bootStopPolling?.();
       bootStopPolling = null;
     }
   };
+}
+
+// 行状态在包求值时就常驻观察：运行中停用组件行后，卡片与预览不再等挂载才开始探测。
+function ensureBootRowWatch() {
+  if (!bootPermanentRelease) bootPermanentRelease = watchBootRow();
 }
 
 // require.asset 由 DSH 的模块加载器按当前部署前缀解析。旧版或自定义品牌缺图时
@@ -57,6 +75,7 @@ async function playBootAnimation(style, manual) {
   const session = { image, manual, stop };
   bootPlayback = session;
   let canvas, renderer, frame, timeout, started, resizePending = false;
+  let resizeAt = 0;
   let paintedFrame = 0;
 
   function stop() {
@@ -107,8 +126,15 @@ async function playBootAnimation(style, manual) {
     try {
       // 高刷屏按时间采样，保持原片时长。掉帧时直接绘制当前帧，不追补过期画面。
       const nextFrame = Math.round(elapsed * 60 / 1000);
-      if (resizePending || nextFrame !== paintedFrame) {
-        if (resizePending) { renderer.resize(); resizePending = false; }
+      let resized = false;
+      if (resizePending && now - resizeAt >= 120) {
+        // 拖拽窗口时合并 resize：静态天空重绘很贵，最多每 120ms 重建一次；其余帧沿用旧分辨率拉伸显示。
+        renderer.resize();
+        resizePending = false;
+        resizeAt = now;
+        resized = true;
+      }
+      if (resized || nextFrame !== paintedFrame) {
         renderer.draw(elapsed / style.ms);
         paintedFrame = nextFrame;
       }
@@ -147,6 +173,7 @@ async function playBootAnimation(style, manual) {
 }
 
 function syncBootAnimation() {
+  ensureBootRowWatch();
   if (bootPlayback && !bootPlayback.manual && !selection.bootAnimationEnabled) bootPlayback.stop();
   if (bootAttempted || !selection.hostLoaded) return;
   bootAttempted = true;
@@ -158,6 +185,9 @@ function syncBootAnimation() {
 
 function disposeBootAnimation() {
   bootPlayback?.stop();
+  bootPermanentRelease = null;
+  bootWatchers = 0;
+  bootPollEpoch += 1;
   bootStopPolling?.();
   bootStopPolling = null;
 }

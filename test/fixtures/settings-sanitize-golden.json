@@ -247,7 +247,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -487,7 +487,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -745,7 +745,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": "__null__"
@@ -1004,7 +1004,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": "__null__"
@@ -1263,7 +1263,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": "__null__"
@@ -1514,7 +1514,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -1754,7 +1754,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -2061,7 +2061,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -2301,7 +2301,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -2653,7 +2653,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -2893,7 +2893,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -3144,7 +3144,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -3384,7 +3384,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -3649,7 +3649,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -3889,7 +3889,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -4154,7 +4154,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -4394,7 +4394,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -4646,7 +4646,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -4886,7 +4886,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -5143,7 +5143,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -5383,7 +5383,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -5637,7 +5637,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -5877,7 +5877,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -6138,7 +6138,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -6378,7 +6378,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -6704,7 +6704,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -6969,7 +6969,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -7219,7 +7219,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -7459,7 +7459,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -7709,7 +7709,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -7949,7 +7949,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     },
@@ -8200,7 +8200,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       },
       "host": {
@@ -8440,7 +8440,7 @@
         "settingsMaskBlur": false,
         "skinThemeCoexist": true,
         "idleProbeEnabled": false,
-        "bootAnimationEnabled": true,
+        "bootAnimationEnabled": false,
         "bootAnimationStyle": "ink"
       }
     }
