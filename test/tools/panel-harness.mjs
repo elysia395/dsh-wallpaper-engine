@@ -3383,31 +3383,69 @@ export async function runPanelHarness(c) {
     exportUrl: () => '', onOpen: noop, onActivate: noop, onRefresh: noop, onDelete: noop, onEdit: noop,
     onDraftName: noop, onRenameCommit: noop, onCancelEdit: noop, onCreate: noop,
   };
+  // 「跟随系统深浅」按主题模式显隐：浅色 / 深色显示；外圆 / 内圆（themeMode === 'glass'）隐藏，
+  // 此时由主题模式卡「高级 → 玻璃明暗」的跟随外观 / 深色 / 浅色接管类似功能。
+  {
+    const savedCurrent = Object.getOwnPropertyDescriptor(globalThis, 'glassThemeCurrentMode');
+    const savedAvailable = Object.getOwnPropertyDescriptor(globalThis, 'glassThemeAvailable');
+    globalThis.glassThemeCurrentMode = () => '';
+    globalThis.glassThemeAvailable = () => true;
+    const followLabels = (themeMode, inner) => {
+      const sel = Object.assign({}, st, { themeMode, themeFollowSystem: true, glassInnerCornersBeta: inner });
+      const ctx = ctxFrom('renderAppearanceTab', sel, {
+        surface: 'settings',
+        fontSet: FONTSET_STUB,
+        onThemeFollowSystem: noop,
+        onThemeMode: noop,
+        onGlassScheme: noop,
+        onGlassSettingsCardsClear: noop,
+        onGlassSettingsWindowClear: noop,
+        glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true,
+      });
+      return labelSeq(panelMod.renderAppearanceTab(ctx));
+    };
+    try {
+      const lightLabels = followLabels('light', false);
+      const darkLabels = followLabels('dark', false);
+      const outerLabels = followLabels('glass', false);
+      const innerLabels = followLabels('glass', true);
+      check('主题模式门控：浅色/深色显示「跟随系统深浅」，外圆/内圆隐藏（由高级-玻璃明暗接管）',
+        lightLabels.includes('跟随系统深浅') && darkLabels.includes('跟随系统深浅')
+        && !outerLabels.includes('跟随系统深浅') && !innerLabels.includes('跟随系统深浅'),
+        'light=' + lightLabels.includes('跟随系统深浅') + ' dark=' + darkLabels.includes('跟随系统深浅')
+        + ' outer=' + outerLabels.includes('跟随系统深浅') + ' inner=' + innerLabels.includes('跟随系统深浅'));
+    } finally {
+      if (savedCurrent) Object.defineProperty(globalThis, 'glassThemeCurrentMode', savedCurrent);
+      else delete globalThis.glassThemeCurrentMode;
+      if (savedAvailable) Object.defineProperty(globalThis, 'glassThemeAvailable', savedAvailable);
+      else delete globalThis.glassThemeAvailable;
+    }
+  }
   const MORE_CASES = [
     { fn: 'renderAppearanceTab', label: '（设置页：八节 —— 主题模式 + 主题预设 + 玻璃材质 + 区域玻璃 + 低频各节，玻璃高级行已迁侧栏）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
       want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 主题预设收起：只画节头）', surface: 'settings',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 未安装 better-sidebar：内容面那组仍在）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: true },
       ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 侧栏玻璃总开关关：内容面那组跟着收）', surface: 'settings',
       selOver: { sidebarPresent: false, sidebarGlass: false },
       ctxOver: { glassPresets: { presets: [] }, presetsOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '开屏期间不接管', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '开屏期间不接管', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 全节收敛：只画节头）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切'] },
     { fn: 'renderMascotTab', label: '（聊天吉祥物模块内容 · 宽面板 900px：环按宽度等比放大）', surface: 'settings', contentOnlyModule: true,
       ctxOver: { paneWidth: 900 }, geomProbe: 900,
       // 已迁入扩展模块卡：渲染器只画内容，不再自带 section 外壳与重复标题。
@@ -3416,22 +3454,22 @@ export async function runPanelHarness(c) {
       selOver: { sidebarPresent: true, sidebarGlass: true },
       ctxOver: { detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 详细玻璃调节展开：高级行全部回来）', surface: 'sidebar',
       selOver: { sidebarPresent: true, sidebarGlass: true, thinkingGlass: true },
       ctxOver: { glassDetailOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '触发回执玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '表格可读底', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '胶囊雾化', '设置窗口玻璃·独立配置', '对话框玻璃·独立配置', '触发回执玻璃·独立配置', '浮层玻璃·独立配置', '文件预览玻璃·独立配置', '悬停卡玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度'] },
     { fn: 'renderAppearanceTab', label: '（侧栏档 · 字体节展开 · 字体自定义开）', surface: 'sidebar',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
       ctxOver: { fontOpen: true, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, fontSet: FONTSET_STUB },
       want: ['主题模式', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱', '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '详细玻璃调节', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱', '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
     { fn: 'renderAppearanceTab', label: '（设置页 · 字体节展开 · 字体自定义开）', surface: 'settings',
       selOver: { fontCustom: true, sidebarPresent: true, sidebarGlass: true },
       ctxOver: { fontOpen: true, glassPresets: { presets: [] }, detailOpen: true, glassUiOpen: true, glassZonesOpen: true, cornersOpen: true, presetsOpen: true },
       want: ['主题模式', '主题预设', '玻璃材质', '区域玻璃', '细节', '侧边栏圆角', '全局 UI 配色', '全局字体'],
-      wantLabels: ['跟随系统深浅', '玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱', '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
+      wantLabels: ['玻璃明暗', '对话区薄纱', '对话底部裁切', '预设方案', '深色单独设置', '玻璃透明度', '雾化', '玻璃保真度', '镜面高光', '思考块液态玻璃', '输入框保留原生', '代码块标题条原生实底', '代码块标题条不吸顶', '左侧栏液态玻璃', '标题栏液态玻璃', '侧栏液态玻璃', '侧栏全透明', '侧栏玻璃跟随全局', '开屏期间不接管', '内容面玻璃·独立配置', '皮肤在台上时不接管主题', '第三方弹窗不透明底', '透明设置卡片', '透明设置窗底色', '设置窗遮罩模糊', '弹窗遮罩浓度', '透镜折射与追光（实验）', '额外补雾化的选择器', '边框', '市场吸顶条裁掉下层内容', '市场吸顶条·渐隐宽度', '字体自定义', '文字阴影', '默认字体', '终端字体', '文字颜色角色', '深色单独设置', '正文', '次要文字', '弱化说明', '极小说明', '禁用 / 更弱', '排版角色', '只看改过的', '高级字体设置', '字体集预设'] },
     { fn: 'renderEffectsTab', label: '（画面 · 设置页）', surface: 'settings', want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '倍速', '帧率上限', '实时壁纸播放时停用右栏模糊', '打开设置窗，或内圆实时播放时，停用玻璃模糊', '播放模式', '启动时暂停', '单文件上限'] },
     { fn: 'renderEffectsTab', label: '（画面 · 侧栏档）', surface: 'sidebar', want: ['画面滤镜', '构图与适配', '底色与遮罩', '播放与节能', '实时渲染'],

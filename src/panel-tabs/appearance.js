@@ -51,9 +51,12 @@
     const glassScheme = (sel.glassScheme === "light" || sel.glassScheme === "auto") ? sel.glassScheme : "dark";
     const showGlassScheme = themeMode === "glass" && typeof onGlassScheme === "function"
       && (typeof glassThemeAvailable !== "function" || glassThemeAvailable());
-    // 跟随系统依赖宿主 theme 服务（写 preference='system' 并由宿主按 OS 解析 / 发布）：
+    // 跟随系统只在浅色 / 深色模式出现：外圆 / 内圆（themeMode === "glass"）由下方
+    // 「高级 → 玻璃明暗」的「跟随外观 / 深色 / 浅色」接管类似功能，此时不再显示本开关。
+    // 另外跟随系统依赖宿主 theme 服务（写 preference='system' 并由宿主按 OS 解析 / 发布）：
     // 服务缺席时没有实时跟随的通道，不画一个开着却不工作的开关（与玻璃明暗行同口径）。
-    const showFollowSystem = typeof onThemeFollowSystem === "function"
+    const showFollowSystem = themeMode !== "glass"
+      && typeof onThemeFollowSystem === "function"
       && (typeof glassThemeAvailable !== "function" || glassThemeAvailable());
     const showMode = !ctx.themePart || ctx.themePart === "mode";
     const showThinking = !ctx.themePart || ctx.themePart === "thinking";

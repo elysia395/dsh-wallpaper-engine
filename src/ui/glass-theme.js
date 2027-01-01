@@ -83,9 +83,8 @@ let glassThemeStableResetTimer = null;
 
 /**
  * 最近一次读到的宿主**内建**偏好（'light' | 'dark' | 'system'）。
- * 宿主把任何已注册 id 都记进 `preference`（setTheme 对自定义 id 同样写这个字段）⇒ 玻璃在台时
- * `preference` 就是 'wallpaper-glass'，读不出用户的深浅意图。所以每次读到内建偏好就记下来，
- * 之后 auto 在玻璃态里再解析时用它兜底。
+ * 只供停用 / 卸载 / 皮肤让路时恢复宿主原偏好使用；玻璃明暗的「跟随外观」已改为直接跟随系统
+ * 明暗（与普通模式「跟随系统深浅」同一效果），不再用它推断玻璃档位（#665）。
  */
 let glassThemeLastPreference = "";
 
@@ -96,6 +95,12 @@ function glassThemeSystemScheme() {
       && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
   } catch { /* 环境不支持媒体查询 ⇒ 按浅色（与宿主 system 的缺省一致） */ }
   return "light";
+}
+
+/** 只记录宿主内建偏好（供恢复路径使用）；自定义主题 id 不覆盖记录。 */
+function glassThemeRememberNativePreference(snap) {
+  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+  if (pref === "light" || pref === "dark" || pref === "system") glassThemeLastPreference = pref;
 }
 
 /** 插件设置是否开启「跟随系统深浅」。 */
@@ -124,17 +129,13 @@ function glassThemeEffectiveMode(mode) {
 }
 
 /**
- * 'auto' 的解析顺序：宿主内建偏好 → 最近一次读到的内建偏好 → 系统外观。
- * 宿主主题服务缺席时回落 dark（没有服务就没有 id 可切，
- * 这条只影响文字阴影默认值等旁路）。
+ * 玻璃明暗的 'auto'（「跟随外观」）= 与普通模式「跟随系统深浅」同一效果：
+ * 直接按系统 prefers-color-scheme 解析浅 / 深玻璃档。玻璃在台时宿主 preference 是自定义主题 id，
+ * 且可能被 adopt / 宿主固定外观污染，因此不再用 preference / 旧缓存决定玻璃档（#665）。
+ * 宿主主题服务缺席时回落 dark（没有服务就没有 id 可切）。
  */
 function glassThemeAutoScheme() {
   if (!glassThemeService) return "dark";
-  const snap = glassThemeSnapshot();
-  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
-  if (pref === "light" || pref === "dark") { glassThemeLastPreference = pref; return pref; }
-  if (pref === "system") { glassThemeLastPreference = "system"; return glassThemeSystemScheme(); }
-  if (glassThemeLastPreference === "light" || glassThemeLastPreference === "dark") return glassThemeLastPreference;
   return glassThemeSystemScheme();
 }
 
@@ -481,12 +482,19 @@ function glassThemePaint(snap) {
  * light/dark（之后 applyEffects / reassert 都不会再把 glass 按回来）。宿主设置已合并、
  * 且活动主题确实不是本插件时才动（无 selection 的纯事件夹具仍允许通知），返回是否真的让路。
  */
-function glassThemeYieldExternal(snap) {
+function glassThemeYieldExternal(snap, opts) {
   try {
     if (typeof selection !== "undefined" && selection && selection.hostLoaded !== true) return false;
     const currentSnap = snap || glassThemeSnapshot();
     const activeId = currentSnap && currentSnap.active ? currentSnap.active.id : "";
     if (!activeId || glassThemeIsGlassId(activeId)) return false;
+    // #665：玻璃明暗「跟随外观」= 跟随系统明暗。宿主 native light/dark 快照（启动 adopt、
+    // 自愈预算耗尽、宿主回拉偏好）不是外部主题接管，不得把 themeMode 从 glass 永久写成
+    // light/dark；只有用户主动点 DSH 原生外观（allowNative）才让路。第三方自定义主题 id
+    // 不受此豁免，仍照旧让路。
+    if (typeof selection !== "undefined" && selection && selection.themeMode === "glass"
+      && selection.glassScheme === "auto" && !(opts && opts.allowNative)
+      && (activeId === "light" || activeId === "dark")) return false;
     glassThemeLastApplied = "";
     glassThemeRestorePreference = "";
     try {
@@ -548,6 +556,7 @@ function glassThemeApply(mode, opts) {
     effectiveOpts = Object.assign({}, opts, { explicit: true });
   }
   const explicit = Boolean(effectiveOpts && effectiveOpts.explicit);
+  glassThemeRememberNativePreference(glassThemeSnapshot());
   // 跟随系统深浅时写到宿主的是偏好 'system'（不是解析后的 light/dark）：
   // 桌面壳会把偏好同步给 Electron nativeTheme；只有 system 才会让系统深浅变化
   // 真正传到渲染层，再由宿主解析出 light / dark 主题。
@@ -617,10 +626,10 @@ function glassThemeBindNativeClick() {
 }
 
 /**
- * 'auto' 跟随系统外观时，宿主**不会**替我们 publish —— 它的 `prefers-color-scheme`
- * 监听只在 `preference === "system"` 时动作，而玻璃在台时 preference 已是自定义 id。
- * 所以自己挂一条媒体查询：只在本插件设置是 auto、且玻璃在台时重算目标 id 并切过去。
- * 解析仍走 glassThemeAutoScheme（内建偏好优先），媒体查询只负责「系统变了，重算一次」。
+ * 'auto'（跟随外观）与普通模式「跟随系统深浅」同一效果：按系统 prefers-color-scheme 选玻璃档。
+ * 宿主**不会**替我们 publish —— 它的 `prefers-color-scheme` 监听只在 `preference === "system"`
+ * 时动作，而玻璃在台时 preference 已是自定义 id。所以自己挂一条媒体查询：只在本插件设置是
+ * auto、且玻璃在台时重算目标 id 并切过去。解析走 glassThemeAutoScheme（系统明暗）。
  */
 function glassThemeBindSystemScheme() {
   if (glassThemeSystemOff || typeof window === "undefined"
@@ -724,12 +733,14 @@ function glassThemeAttach(theme, ctx, opts) {
     glassThemeService = theme;
     glassThemeExternalCb = opts && typeof opts.onExternal === "function" ? opts.onExternal : null;
     glassThemeEnsure();
+    glassThemeRememberNativePreference(glassThemeSnapshot());
     glassThemeBindNativeClick();
     glassThemeBindSystemScheme();
     if (!glassThemeUnsub && ctx && typeof ctx.on === "function") {
       glassThemeUnsub = ctx.on("theme/change", (snap) => {
         const mode = glassThemeModeOf(snap);
         if (!mode) return;
+        glassThemeRememberNativePreference(snap);
         if (glassThemeSkinPaused()) {
           glassThemeDisarmStableReset();
           glassThemePausedExternalChoice(snap);
@@ -768,7 +779,7 @@ function glassThemeAttach(theme, ctx, opts) {
           const userPickedNative = Date.now() - glassThemeNativeClickAt <= GLASS_NATIVE_CLICK_WINDOW_MS;
           if (!userPickedNative && glassThemeReassert()) { glassThemePaint(); return; }
           glassThemeLastApplied = "";
-          glassThemeYieldExternal(snap);
+          glassThemeYieldExternal(snap, { allowNative: userPickedNative });
         }
         glassThemePaint(snap);
       });
