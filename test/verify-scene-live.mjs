@@ -554,12 +554,54 @@ check('host can reveal a ready fallback without a live heartbeat',
     gotModes.every(Boolean), modes.join('/') + ' → ' + gotModes.map((m) => m || '✗').join('/'));
   // 引擎实测：HDR 场景走 hdrSceneFbo 时不会建 MSAA 目标，驱动也可能拒绝采样数。
   // 插件不改引擎，但必须实际启用 FXAA 回退，而不是只显示 msaa 档却没有抗锯齿。
-  const bootRenderer = (search) => {
+  const bootRenderer = (search, extra = {}) => {
     const seen = [], diags = [];
-    const ctx = sceneContext(search, seen, diags);
+    const ctx = Object.assign(sceneContext(search, seen, diags), extra);
     runInNewContext(pageJs.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(join(pageDir, 'renderer.js')).href)), ctx);
     return { seen, diags, ctx, wp: ctx.window.__wp };
   };
+  // 只覆盖内置相机对鼠标的响应。作者属性可在关闭期间继续修改，Web 和指针通道不受影响。
+  {
+    let paint;
+    const h = bootRenderer('?type=scene&src=tok&mouseParallax=0', { requestAnimationFrame: (cb) => { paint = cb; } });
+    const camera = { user: 'autocam', value: true };
+    const influence = { user: 'depth', value: 0.8 };
+    const general = { cameraparallax: camera, cameraparallaxmouseinfluence: influence };
+    h.ctx.window.__scene = { general };
+    paint(10);
+    check('场景视差：冷启动关闭，只置零鼠标影响，作者相机开关保持原样',
+      general.cameraparallaxmouseinfluence === 0 && general.cameraparallax === camera && camera.value);
+    const samples = [];
+    h.ctx.inst.pushPointer = (...args) => samples.push(args);
+    h.wp.pushPointer(0.3, 0.7, 1);
+    h.wp.pushPointer(0.3, 0.7, 0);
+    check('场景视差：关闭时仍透传坐标和左键', samples.length === 2 && samples[0][0] === 0.3
+      && samples[0][1] === 0.7 && samples[0][2] === 1 && samples[1][2] === 0);
+    h.ctx.inst.setProperties = (props) => {
+      if (general.cameraparallaxmouseinfluence === influence) influence.value = props.depth;
+      camera.value = props.autocam;
+    };
+    h.wp.updateWebProps({ depth: { value: 0.4 }, autocam: { value: false } });
+    check('场景视差：关闭期间作者属性继续更新，设置仍限制相机跟随',
+      influence.value === 0.4 && general.cameraparallaxmouseinfluence === 0);
+    h.wp.setSceneMouseParallax?.(true);
+    check('场景视差：重新允许时恢复最新的属性绑定，绝不强开作者已关的相机',
+      general.cameraparallaxmouseinfluence === influence && influence.value === 0.4 && !camera.value);
+    h.wp.setSceneMouseParallax?.(false);
+    const next = { cameraparallax: true };
+    h.ctx.window.__scene = { general: next };
+    paint(30);
+    check('场景视差：同文档重挂场景继承限制，不沿用旧场景绑定',
+      next.cameraparallaxmouseinfluence === 0 && general.cameraparallaxmouseinfluence === influence);
+    h.wp.setSceneMouseParallax?.(true);
+    check('场景视差：原本没有影响系数的场景恢复引擎默认值',
+      !('cameraparallaxmouseinfluence' in next));
+    const web = bootRenderer('?type=web&src=tok&mouseParallax=0', { requestAnimationFrame: (cb) => { paint = cb; } });
+    web.ctx.window.__scene = { general: next };
+    web.wp.setSceneMouseParallax?.(false);
+    paint(50);
+    check('场景视差：网页不受参数或误调影响', !('cameraparallaxmouseinfluence' in next));
+  }
   {
     const h = bootRenderer('?type=scene&src=tok&aa=msaa4');
     h.seen[0].onDiagnostic('hdr scene target: RGBA16F 1920x1080', 'info');
@@ -5141,7 +5183,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
     // 子 UI 登记表：renderAppearanceGlassSection 按它逐项渲染。替身必须给**与 schema 同源**
     // 的那份（不能手抄），否则夹具渲染的项数与真实面板不同，等于假绿。
     'GLASS_CHILDREN', 'childGlassKey',
-    'onToggleSceneLive', 'onLiveBootDelay', 'onPlaybackMode', 'onSceneLiveFps', 'onSceneAntiAliasing', 'onSceneScriptTrust', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
+    'onToggleSceneLive', 'onLiveBootDelay', 'onPlaybackMode', 'onSceneLiveFps', 'onSceneMouseParallax', 'onSceneAntiAliasing', 'onSceneScriptTrust', 'onSceneAutoQuality', 'onSceneSoftRenderPause', 'onSceneRenderQuality', 'onSceneRenderDpr',
     'onPlaybackRate', 'onObjectFit', 'onFlip', 'onOpenPicker', 'setPickerOpener',
     // 侧栏壁纸档的「壁纸属性」：开关读数 / 开关动作 / 面板渲染器**都是模块级的**
     //（client.js 里的函数声明），本台把它们当自由变量带传进来 —— 与内联后的真实形态一致。
@@ -5261,7 +5303,7 @@ check('官方侧栏接入用能力门 + 可选服务（不写进 inject，低版
       fontSetCtx: () => ({ open: false, fontSets: [], activeId: '', loading: false, error: '' }),
       acquireFontProbeLease: () => noop,
       officialColorOf: () => '#ffffff',
-      onToggleSceneLive: noop, onLiveBootDelay: noop, onPlaybackMode: noop, onSceneLiveFps: noop, onSceneAntiAliasing: noop, onSceneScriptTrust: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
+      onToggleSceneLive: noop, onLiveBootDelay: noop, onPlaybackMode: noop, onSceneLiveFps: noop, onSceneMouseParallax: noop, onSceneAntiAliasing: noop, onSceneScriptTrust: noop, onSceneAutoQuality: noop, onSceneSoftRenderPause: noop, onSceneRenderQuality: noop, onSceneRenderDpr: noop,
       onPlaybackRate: noop, onObjectFit: noop, onFlip: noop, onOpenPicker: noop, setPickerOpener: noop,
       userPropsPanelOpen: () => SEL.userPropsPanelOpen === true,
       openUserPropsPanel: () => { OPEN_CALLS.push(1); SEL.userPropsPanelOpen = true; },
@@ -5986,6 +6028,15 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
       && !schemaMod.PROFILE_PRESET_KEYS.includes('playbackMode'),
     'default=' + modeHostDefault + '/' + modeClientDefault + ' invalid=' + modeInvalid
       + ' interactive=' + modeHostOn + '/' + modeClientOn);
+  check('场景鼠标视差：旧配置与非法值遵从作者，显式关闭可持久化，外观预设不覆盖设备偏好',
+    ['host', 'client'].every((side) =>
+      schemaMod.sanitizeFromSchema({}, side).sceneMouseParallax === true
+      && schemaMod.sanitizeFromSchema({ sceneMouseParallax: 'false' }, side).sceneMouseParallax === true
+      && schemaMod.sanitizeFromSchema({ sceneMouseParallax: false }, side).sceneMouseParallax === false)
+      && schemaMod.RESET_TABS.playback.includes('sceneMouseParallax')
+      && schemaMod.SETTINGS_NAMESPACES.core.includes('sceneMouseParallax')
+      && schemaMod.PRESET_EXCLUDED_KEYS.includes('sceneMouseParallax')
+      && !schemaMod.PROFILE_PRESET_KEYS.includes('sceneMouseParallax'));
   const bgDefault = resolveMediaPolicy({}, {});
   check('#578 媒体策略：缺省 / 旧设置 ⇒ background：不采音频、Now Playing 仍开',
     bgDefault.playbackMode === 'background' && bgDefault.wantAudio === false && bgDefault.wantNp === true,
@@ -6281,6 +6332,7 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     addEventListener: addL,
     removeEventListener: removeL,
   };
+  const releaseTimers = new Set();
   const pSandbox = {
     window: pWin,
     document: { hidden: false, getElementById: () => null, createElement: () => null },
@@ -6289,8 +6341,8 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     requestAnimationFrame: (cb) => { rafCb = cb; return ++rafSeq; },
     cancelAnimationFrame: (id) => { rafCanceled += 1; if (id) rafCb = null; },
     Date,
-    setTimeout,
-    clearTimeout,
+    setTimeout: (cb) => { releaseTimers.add(cb); return cb; },
+    clearTimeout: (cb) => releaseTimers.delete(cb),
     URL: { revokeObjectURL() {}, createObjectURL() { return 'blob:fake'; } },
     Blob: function FakeBlob() {},
   };
@@ -6356,6 +6408,104 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
   check('#578 指针注入：换帧后监听不叠加、注入改道新 frame（旧帧不再收到）',
     activeListeners() === 4 && pushedB.length === 1 && pushed.length === pushedBeforeB,
     'listeners=' + activeListeners() + ' newFrame=' + pushedB.length + ' oldFrameDelta=' + (pushed.length - pushedBeforeB));
+  // 真实控制面只接收归一化坐标和左键状态。移动可以合并，按下/抬起的边沿不能合并。
+  const mouse = (type, x, buttons = 0, button = 0) => {
+    for (const fn of listeners.get(type) || []) fn({ clientX: x, clientY: 24, buttons, button });
+  };
+  const paint = (time) => {
+    const cb = rafCb;
+    rafCb = null;
+    if (cb) cb(time);
+  };
+  pApi.detachLivePointerListeners();
+  pSelection.type = 'web';
+  pApi.ensureLivePointer(pFrameB);
+  mouse('mousedown', 25, 2, 2);
+  paint(10);
+  mouse('mouseup', 25, 0, 2);
+  paint(20);
+  check('Web：右键不能触发壁纸左键', pushed.length === pushedBeforeB && pushedB.length === 1);
+  pushedB.length = 0;
+  mouse('mousedown', 30, 1);
+  mouse('mouseup', 30);
+  mouse('mousemove', 35);
+  mouse('mousemove', 40);
+  paint(40);
+  check('Web：同一帧快点后移动，保留原点击位置和最后一次移动',
+    JSON.stringify(pushedB.map(({ u, b }) => [u, b])) === '[[0.3,1],[0.3,0],[0.4,0]]' && !rafCb,
+    JSON.stringify(pushedB));
+  pushedB.length = 0;
+  for (let x = 10; x <= 40; x += 10) {
+    mouse('mousedown', x, 1);
+    mouse('mouseup', x);
+  }
+  for (let x = 1; x <= 100; x++) mouse('mousemove', x);
+  paint(45);
+  check('Web：一帧四次点击后移动不挤掉按键，百次移动只转发最后一次',
+    pushedB.map(p => p.b).join('') === '101010100' && pushedB[0].u === 0.1 && pushedB.at(-1).u === 1);
+  const docEvents = [];
+  mouse('mousedown', 45, 1);
+  pFrameB.contentWindow.__wp = { pushPointer: (u, v, b) => docEvents.push({ u, v, b }) };
+  paint(50);
+  mouse('mousemove', 49);
+  paint(54);
+  check('同一 iframe 重载：丢弃旧文档排队的按下，新文档可继续接收移动',
+    docEvents.length === 1 && docEvents[0].u === 0.49 && docEvents[0].b === 0);
+  const beforeSwap = pushed.length;
+  mouse('mousedown', 55, 1);
+  pApi.ensureLivePointer(pFrame);
+  paint(60);
+  check('换壁纸：未发送的按下不能抵达新 iframe', pushed.length === beforeSwap && !rafCb);
+  const beforeBlur = pushed.length;
+  mouse('mousedown', 60, 1);
+  for (const fn of listeners.get('blur')) fn({ target: pWin });
+  paint(80);
+  check('失焦：未发送的按下不能在 leave 之后重新抵达', pushed.length === beforeBlur && !rafCb);
+  mouse('mousedown', 65, 1);
+  for (const fn of listeners.get('blur')) fn({ target: {} });
+  paint(100);
+  const beforePause = lefts.length;
+  pSelection.playing = false;
+  pApi.ensureLivePointer(pFrame);
+  check('暂停：控件失焦不吞点击，真正暂停须清除壁纸的按下态',
+    pushed.at(-1)?.u === 0.65 && pushed.at(-1)?.b === 1 && lefts.length === beforePause + 1);
+  pSelection.playing = true;
+  pSelection.type = 'scene';
+  pSelection.sceneLiveFps = 15;
+  pApi.ensureLivePointer(pFrame);
+  pushed.length = 0;
+  mouse('mousedown', 75, 1);
+  mouse('mouseup', 75);
+  mouse('mousemove', 85);
+  paint(120);
+  paint(143);
+  paint(175);
+  const held = pushed.length === 1 && pushed[0].b === 1;
+  paint(205);
+  paint(300);
+  check('Scene：15fps 快点至少跨过一个渲染周期，抬起后移动坐标不倒退',
+    held && JSON.stringify(pushed.map(({ u, b }) => [u, b])) === '[[0.75,1],[0.75,0],[0.85,0]]' && !rafCb,
+    JSON.stringify(pushed));
+  mouse('mousedown', 55, 1);
+  paint(390);
+  mouse('mouseup', 55);
+  const oldCount = docEvents.length;
+  pApi.ensureLivePointer(pFrameB);
+  for (const release of releaseTimers) release();
+  paint(460);
+  check('换帧：旧场景的延迟释放不得发给新壁纸', docEvents.length === oldCount && !rafCb);
+  pSelection.sceneLiveFps = 60;
+  pSandbox.liveGuardApplied = 15;
+  mouse('mousedown', 63, 1);
+  mouse('mouseup', 63);
+  paint(500);
+  paint(535);
+  const stillPressed = docEvents.at(-1).b === 1;
+  paint(580);
+  check('Scene：省电或保护模式把 60fps 限到 15fps 时以实际下发值为准',
+    stillPressed && docEvents.at(-1).b === 0 && !rafCb);
+  delete pSandbox.liveGuardApplied;
+
   // 防误清 liveFrameBytes：模式切换只摘监听，帧字节缓存留到 dispose。
   if (pWin.__weFrameBytes && typeof pWin.__weFrameBytes.set === 'function') {
     pWin.__weFrameBytes.set('frame-keep', { objectUrl: '', img: null });
@@ -6371,6 +6521,75 @@ check('negative control: 门面里重新出现被搬走的路由体会被同一�
     activeListeners() === 0 && rafCb === null
       && !(pWin.__weFrameBytes && pWin.__weFrameBytes.size > 0),
     'liveFrameBytes=' + (pWin.__weFrameBytes ? pWin.__weFrameBytes.size : 'n/a'));
+
+  // 通过真实 live 心跳和播放账本运行「首帧后首次探测到软件渲染」。
+  // Web 即使暂停，getState 也仍然可达，不能指望失联看护替用户恢复。
+  function softwarePlayback(autoPauseEnabled) {
+    const selection = { type: 'web', playbackMode: 'interactive', playing: true,
+      sceneLiveActive: true, sceneSoftRenderPause: true, autoPauseEnabled };
+    const calls = [];
+    const frame = { isConnected: true, contentWindow: { __wp: {
+      getState: () => ({ iframeLoaded: true }),
+      resume: () => calls.push('resume'), pause: () => calls.push('pause'),
+    } } };
+    let tick;
+    const api = runInNewContext(stripExportBlocks(liveSrc) + `
+      startLiveWatch(frame, "probe");
+      liveWatch.firstFrame = true;
+      ensureLivePointer(frame);
+      ({ applyLiveControls, ensureLivePointer, livePointerAllowed, disposeLivePointer });
+    `, {
+      ...pSandbox, frame, selection, URLSearchParams, location: { search: '?we-softrender=1' },
+      isEffectivelyPlaying: () => selection.playing,
+      setInterval: (cb) => { tick = cb; return 1; },
+      rotationAudioHoldActive: () => false, weAudioVolume: () => 0,
+      reportClientDiag() {}, livePauseReason: () => '', weT: (s) => s,
+    });
+    tick();
+    const during = [api.livePointerAllowed(), activeListeners()];
+    selection.sceneSoftRenderPause = false;
+    api.applyLiveControls(frame);
+    api.ensureLivePointer(frame);
+    tick();
+    const result = { calls, during, after: [api.livePointerAllowed(), activeListeners()] };
+    api.disposeLivePointer();
+    return result;
+  }
+  const noAuto = softwarePlayback(false);
+  check('Web：关闭自动暂停，首次探测到软件渲染也不许越过播放账本暂停',
+    noAuto.calls.join() === 'resume' && noAuto.during.join() === 'true,4', JSON.stringify(noAuto));
+  const soft = softwarePlayback(true);
+  check('Web：软件暂停期间摘监听，在下一拍前关闭兜底也会恢复播放与输入',
+    soft.calls.join() === 'resume,pause,resume' && soft.during.join() === 'false,0'
+      && soft.after.join() === 'true,4', JSON.stringify(soft));
+
+  // 预热帧可能带着旧设置。关着时挂入、暂停时修改、同一 iframe 换文档后都要按当前值同步。
+  {
+    const scene = { type: 'scene', playing: false, sceneMouseParallax: false };
+    const history = [];
+    const controller = () => ({
+      setSceneMouseParallax: (v) => history.push(v),
+      pause: () => history.push('pause'), resume: () => history.push('resume'),
+    });
+    const frame = { contentWindow: { __wp: controller() } };
+    const apply = runInNewContext(stripExportBlocks(liveSrc) + '\napplyLiveControls', {
+      ...pSandbox, selection: scene, isEffectivelyPlaying: () => scene.playing,
+      rotationAudioHoldActive: () => false, weAudioVolume: () => 0,
+    });
+    apply(frame);
+    apply(frame);
+    scene.sceneMouseParallax = true;
+    apply(frame);
+    frame.contentWindow.__wp = controller();
+    apply(frame);
+    check('场景视差：只同步变更，暂停时不擅自播放，新文档重新对齐偏好',
+      history.join() === 'false,pause,true,true,pause', JSON.stringify(history));
+    scene.type = 'web';
+    scene.sceneMouseParallax = false;
+    frame.contentWindow.__wp = controller();
+    apply(frame);
+    check('场景视差：Web 控制面不接收场景设置', history.join() === 'false,pause,true,true,pause,pause');
+  }
 
   const layerSrc = readFileSync(join(root, 'src', 'live-layer.js'), 'utf8');
   check('#578 live 层生命周期：非 live / 清除壁纸时卸载指针监听，live 帧存在时按门控重挂',

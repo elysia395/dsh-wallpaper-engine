@@ -55,7 +55,14 @@ declare global {
       frame: () => any;
       script: () => { trust: string; skipped: number; warning: string };
     };
-    /** Renderer control face: every member is written at `lib/webwallgl/renderer.js:195-309` and called by name from `src/**`. */
+    /** WebWallGL publishes the mounted scene at runtime. Bindings must survive camera overrides. */
+    __scene?: {
+      general?: {
+        cameraparallax?: boolean | { user?: string; value: boolean };
+        cameraparallaxmouseinfluence?: number | { user?: string; value: number };
+      };
+    };
+    /** Renderer controls in `lib/webwallgl/renderer.js`, called by name from `src/**`. */
     __wp: {
       setWallpaper(cfg: any): void;
       pause(): void;
@@ -66,6 +73,7 @@ declare global {
       restore(): void;
       setRenderDpr(dpr: any): void;
       setSceneFps(fps: any): void;
+      setSceneMouseParallax(enabled: boolean): void;
       setQuality(patch: any): void;
       getQuality(): any;
       setAntiAliasing(mode: any): { requested: string; effective: string; fallback: string };

@@ -1,7 +1,7 @@
 /**
  * live-layer-pointer.js — **指针注入 / 帧元素 / poster 与挂载**域。
  *
- * 纯搬移：下列声明与函数体逐字未改，只换了声明住哪。构建期由 scripts/build-client.mjs 按
+ * 构建期由 scripts/build-client.mjs 按
  * INLINE_MODULES 顺序内联进同一工厂作用域（本模块排在组装点 src/live-layer.js 之前）。
  * 契约不变：不 import、无顶层可执行语句、只用扁平作用域里的自由名字；导出块只列本模块
  * 真声明过的名字（台架按文件 import 时靠它把名字挂回全局）。
@@ -11,71 +11,99 @@
 // 仍能收到全部 mousemove/mousedown/mouseup（capture 阶段先于任何元素），归一
 // 化后经 __wp.pushPointer 注入渲染页 —— 视差 / cursor 脚本 / 粒子锁点等
 // 指针消费方全部激活。协议同 webwallgl 上游包的 docs/INTEGRATION.md §4：u,v ∈ [0,1]、
-// Y 朝下勿翻（shader 内自翻）、buttons bit0=左键、按下态保持 ≥16ms（渲染器
-// 按帧检测边缘，同帧内 down+up 会丢 click）。事件只在 DSH 窗口内可得 —— 与
-// WallpaperEM 的系统级轮询不同，窗口外不推（pointerLeave 语义由 blur 承担）。
+// Y 朝下勿翻，buttons bit0=左键。Web 按事件收发，SceneScript 每个渲染帧才采样一次。
+// 因此移动只留最新位置，按下和抬起须保留各自的坐标，场景还要让每个边沿跨过一个帧周期。
+// 只接收 DSH 窗口内的事件，窗口失焦时由 pointerLeave 清除按键。
 let livePointerFrame = null;
-let livePointerPending = null; // { u, v, buttons }
+let livePointerWp = null;
+const livePointerPending = [];
 let livePointerRaf = 0;
-let livePointerDownAt = 0;
+let livePointerButtons = 0;
+let livePointerNextAt = 0;
+let livePointerUninstall = null;
+
 function livePointerAllowed() {
   if (selection.playbackMode !== "interactive") return false;
-  // 暂停 / 隐藏 / 遮挡 / 电池让路时不再挂监听（恢复后下次 syncLayers 会重挂）。
-  if (typeof isEffectivelyPlaying === "function" && !isEffectivelyPlaying()) return false;
-  return true;
+  if (typeof liveSoftRenderPauseOn === "function" && liveSoftRenderPauseOn()) return false;
+  return typeof isEffectivelyPlaying !== "function" || isEffectivelyPlaying();
 }
-function livePointerFlush() {
-  livePointerRaf = 0;
-  if (!livePointerAllowed()) return;
-  const p = livePointerPending;
-  const frame = livePointerFrame;
-  if (!p || !frame || !frame.isConnected || !selection.sceneLiveActive) return;
-  try {
-    const wp = frame.contentWindow && frame.contentWindow.__wp;
-    if (wp && typeof wp.pushPointer === "function") wp.pushPointer(p.u, p.v, p.buttons);
-  } catch { /* ignore */ }
+function livePointerTarget() {
+  try { return livePointerFrame?.isConnected && livePointerFrame.contentWindow?.__wp; }
+  catch { return null; }
 }
-function livePointerSample(e, buttons) {
-  if (!livePointerAllowed() || !livePointerFrame || !selection.sceneLiveActive) return;
-  const iw = window.innerWidth || 1;
-  const ih = window.innerHeight || 1;
-  livePointerPending = {
-    u: Math.max(0, Math.min(1, e.clientX / iw)),
-    v: Math.max(0, Math.min(1, e.clientY / ih)), // Y 朝下，归一化即协议值
-    buttons: buttons,
-  };
-  if (!livePointerRaf) livePointerRaf = requestAnimationFrame(livePointerFlush);
-}
-// 装/卸成对：这四条是 **window capture** 监听，必须由 fiber 生命周期收尾。
-// 旧实现用函数对象属性 `ensureLivePointer.attached` 自守 —— 宿主每次 revision 变化都会
-// 重跑一遍模块体，函数对象是新的 ⇒ 守卫失效，每次重载叠 4 条监听，且旧闭包一直持有
-// `livePointerFrame`（已摘除的 iframe ⇒ 渲染页文档 / GL 上下文 / 解码器不能回收）。
-// 现在由 `disposeLivePointer`（经 client/plugin-apply.js 的 ctx.effect 挂在 fiber 上）一次注销。
-let livePointerUninstall = null;
-/**
- * 只解绑 window 监听并清掉待发样本 / rAF / 帧引用；**不动** liveFrameBytes。
- * 用于 playbackMode 切换、暂停、切到非 live 壁纸；与 disposeLivePointer 的清理范围不同。
- */
-function detachLivePointerListeners() {
-  if (typeof livePointerUninstall === "function") {
-    try { livePointerUninstall(); } catch { /* ignore */ }
-    return;
-  }
-  livePointerFrame = null;
-  livePointerPending = null;
-  if (livePointerRaf && typeof cancelAnimationFrame === "function") {
+// 失焦、暂停、切模式或换帧时一起取消尚未送达的输入。不能让旧页面的松手落进新页面，
+// 也不能让 Web shim 在恢复后的第一次移动时把上次的按下补成点击。
+function clearLivePointer() {
+  if (livePointerRaf) {
     try { cancelAnimationFrame(livePointerRaf); } catch { /* ignore */ }
   }
   livePointerRaf = 0;
+  livePointerPending.length = 0;
+  livePointerButtons = 0;
+  livePointerNextAt = 0;
+  const wp = livePointerWp;
+  livePointerWp = null;
+  if (wp && wp === livePointerTarget()) {
+    try { wp.pointerLeave?.(); } catch { /* ignore */ }
+  }
+}
+function livePointerFlush(now = 0) {
+  livePointerRaf = 0;
+  const wp = livePointerWp;
+  if (!livePointerAllowed() || !selection.sceneLiveActive || !wp || wp !== livePointerTarget()) {
+    clearLivePointer();
+    return;
+  }
+  try {
+    while (livePointerPending.length && now >= livePointerNextAt) {
+      const p = livePointerPending.shift();
+      wp.pushPointer(p.u, p.v, p.buttons);
+      livePointerButtons = p.buttons;
+      if (p.edge && selection.type === "scene") {
+        const fps = (typeof liveGuardApplied === "number" && liveGuardApplied) || selection.sceneLiveFps || 30;
+        livePointerNextAt = now + Math.ceil(1000 / fps);
+        break;
+      }
+    }
+  } catch { clearLivePointer(); return; }
+  if (livePointerPending.length) livePointerRaf = requestAnimationFrame(livePointerFlush);
+}
+function livePointerSample(e, buttons) {
+  if (!livePointerAllowed() || !livePointerFrame || !selection.sceneLiveActive) return;
+  if (!livePointerRaf) {
+    const wp = livePointerTarget();
+    if (livePointerWp && wp !== livePointerWp) clearLivePointer();
+    if (!wp || typeof wp.pushPointer !== "function") return;
+    livePointerWp = wp;
+  }
+  const last = livePointerPending[livePointerPending.length - 1];
+  const edge = buttons !== (last ? last.buttons : livePointerButtons);
+  if (last && !last.edge) livePointerPending.pop();
+  // 卡顿时至多保留 8 次按键变化和最后一次移动。按键成对丢弃，避免恢复后长时间重放。
+  if (edge && livePointerPending.length >= 8) livePointerPending.splice(0, 2);
+  livePointerPending.push({
+    u: Math.max(0, Math.min(1, e.clientX / (window.innerWidth || 1))),
+    v: Math.max(0, Math.min(1, e.clientY / (window.innerHeight || 1))),
+    buttons, edge,
+  });
+  if (!livePointerRaf) livePointerRaf = requestAnimationFrame(livePointerFlush);
+}
+
+// 只解绑 window 监听并清掉输入，帧字节缓存留到 fiber 卸载时释放。
+function detachLivePointerListeners() {
+  if (livePointerUninstall) livePointerUninstall();
+  livePointerUninstall = null;
+  clearLivePointer();
+  livePointerFrame = null;
 }
 function ensureLivePointer(frame) {
   if (!livePointerAllowed()) {
     detachLivePointerListeners();
     return;
   }
+  if (frame !== livePointerFrame || (livePointerWp && livePointerWp !== livePointerTarget())) clearLivePointer();
   livePointerFrame = frame;
-  if (typeof livePointerUninstall === "function") return;
-  if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  if (livePointerUninstall || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
   const opts = { capture: true, passive: true };
   const bind = (name, handler) => {
     try {
@@ -84,49 +112,17 @@ function ensureLivePointer(frame) {
     } catch { return null; }
   };
   const offs = [
-    bind("mousemove", (e) => {
-      // e.buttons 实时位掩码；只取 bit0（渲染器也只消费左键语义）。
-      livePointerSample(e, e.buttons & 1);
-    }),
-    bind("mousedown", (e) => {
-      livePointerDownAt = Date.now();
-      livePointerSample(e, 1);
-    }),
-    bind("mouseup", (e) => {
-      // 快速点击边缘保持：down→up < 16ms 时延后一拍再抬，保住一次完整
-      // down→up 边缘（否则按帧采样会整段漏掉这次点击）。
-      if (Date.now() - livePointerDownAt < 16) setTimeout(() => livePointerSample(e, 0), 20);
-      else livePointerSample(e, 0);
-    }),
-    bind("blur", () => {
-      const f = livePointerFrame;
-      if (!f || !f.isConnected || !selection.sceneLiveActive) return;
-      try {
-        const wp = f.contentWindow && f.contentWindow.__wp;
-        if (wp && typeof wp.pointerLeave === "function") wp.pointerLeave();
-      } catch { /* ignore */ }
-    }),
+    bind("mousemove", (e) => livePointerSample(e, e.buttons & 1)),
+    bind("mousedown", (e) => { if (e.button === 0) livePointerSample(e, 1); }),
+    bind("mouseup", (e) => { if (e.button === 0) livePointerSample(e, 0); }),
+    // 捕获阶段也看得到子控件失焦，切换输入框时不能打断点击。
+    bind("blur", (e) => { if (e.target === window) clearLivePointer(); }),
   ].filter(Boolean);
-  livePointerUninstall = () => {
-    for (const off of offs) {
-      try { off(); } catch { /* ignore */ }
-    }
-    livePointerUninstall = null;
-    // 不留下帧引用与待发样本：它们会沿闭包链钉住整棵渲染页文档。
-    livePointerFrame = null;
-    livePointerPending = null;
-    if (livePointerRaf && typeof cancelAnimationFrame === "function") {
-      try { cancelAnimationFrame(livePointerRaf); } catch { /* ignore */ }
-    }
-    livePointerRaf = 0;
-  };
+  livePointerUninstall = () => { for (const off of offs) off(); };
 }
 /** fiber 卸载 / 禁用时调用（幂等）：注销 window 监听 + 丢掉帧引用。 */
 function disposeLivePointer() {
-  if (typeof livePointerUninstall === "function") {
-    try { livePointerUninstall(); } catch { /* ignore */ }
-  }
-  livePointerUninstall = null;
+  detachLivePointerListeners();
   // 卸载/禁用时连同帧字节表一起收：表里每条是一份已解码的全分辨率位图 +
   // 一个 object URL，留着会活到页面关闭（上限 8 条，但这是纯浪费）。
   for (const entry of liveFrameBytes.values()) revokeFrameBytes(entry);
