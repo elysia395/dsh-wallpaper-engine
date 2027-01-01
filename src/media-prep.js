@@ -71,6 +71,8 @@ function prepareSceneLiveStage(w, prep, onReady, onFail) {
     // SceneScript 信任档同理必须带：探测页会被整节点领养、不重载，
     // 漏拷会让预热的按 off（或不带授权）跑、冷建的按用户档跑。
     sceneScriptTrust: selection.sceneScriptTrust,
+    // 场景鼠标视差同理：它决定 iframe URL 的 mouseParallax=0。
+    sceneMouseParallax: selection.sceneMouseParallax,
   };
   if (!liveRenderEnabled(probeSel)) { onFail(); return; }
   const div = document.createElement("div");

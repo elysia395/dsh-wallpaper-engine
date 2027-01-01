@@ -240,6 +240,8 @@ function liveRenderUrl(selLike) {
     // 控制经渲染页的 postMessage 通道下发，shim 由宿主注入 HTML 响应。
     + (isWeb ? "&webSandbox=strict" : "")
     + "&fit=" + fit + "&sceneFps=" + fps + "&muted=" + muted
+    // 仅用于场景首帧；同一文档切换时走 applyLiveControls，不进入 layerWantKey。
+    + (!isWeb && selLike.sceneMouseParallax === false ? "&mouseParallax=0" : "")
     // 自动画质（webwallgl 的 autoQuality）：渲染页的关闭开关是 `autoq=0`。默认不传 = 引擎按
     // 帧率自行降后处理/粒子/AA；**关掉本设置**（sceneAutoQuality=false）才显式关掉，保住发光 /
     // 音频可视化 / 光晕 —— 弱 GPU 上帧率压不住上限时它会一路降到 postProcessing=off，
@@ -298,7 +300,7 @@ function liveScriptTrustOf(selLike) {
 // 紧随其后的心跳读数永远是 fps=0 → 首帧判定永不通过 → 15s 误降级（实测：首帧就绪前那次 in-flight 探针会打断心跳，读数恒为 0）。setVolume/setFit 同理省掉每秒无谓的跨文档调用。
 // 帧率不在本函数里另开第二条 setSceneFps 通道：统一委托 applyLiveGuardFps（按其 __wp 文档账本去重），
 // 让电池省电（batterySaverActive）与 UI 停顿降帧（liveGuard）在同一目标值上取 min 后单点下发。
-const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null };
+const liveApplied = { frame: null, wp: null, playing: null, volume: null, fit: null, antiAliasing: null, mouseParallax: null };
 function applyLiveControls(frame) {
   if (!frame) return;
   let wp;
@@ -313,8 +315,18 @@ function applyLiveControls(frame) {
     liveApplied.volume = null;
     liveApplied.fit = null;
     liveApplied.antiAliasing = null;
+    liveApplied.mouseParallax = null;
     try { resetLiveFpsLedger(); } catch { /* 隔离台架未装限帧账本时忽略 */ }
   }
+  try {
+    // 暂停时也同步，预热页被领养或同一 iframe 重载后以当前设置为准。
+    const mouseParallax = selection.sceneMouseParallax !== false;
+    if (selection.type === "scene" && liveApplied.mouseParallax !== mouseParallax
+      && typeof wp.setSceneMouseParallax === "function") {
+      wp.setSceneMouseParallax(mouseParallax);
+      liveApplied.mouseParallax = mouseParallax;
+    }
+  } catch { /* 单独重试相机控制，不阻塞暂停、音量和画质同步 */ }
   try {
     // 软渲染兜底：探测到软后端且用户没关开关时，把播放意图钉在暂停，
     // 只用最后一帧当静态画面。用户关掉开关后这里自然恢复 resume。

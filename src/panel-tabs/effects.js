@@ -114,7 +114,7 @@
   }
 
   function renderEffectsLiveSection(ctx) {
-    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneScriptTrust, onSceneAutoQuality, onSceneLiveFps, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
+    const { onLiveBootDelay, onPlaybackMode, onSceneAntiAliasing, onSceneScriptTrust, onSceneAutoQuality, onSceneLiveFps, onSceneMouseParallax, onSceneRenderQuality, onSceneRenderDpr, onToggleSceneLive, onStartPaused, sel } = ctx;
     // 启动时暂停只决定「每次启动那一拍」的播放意图，对所有壁纸类型生效，与节能无关；
     // 它从已撤掉的「系统 → 省电」移到这里，仍留在播放页实时渲染卡。非实时壁纸没有
     // 实时渲染控件，但为了不丢掉所有壁纸共用的启动选项，只呈现这张卡里的这一行。
@@ -129,7 +129,9 @@
     const playbackMode = sel.playbackMode === "interactive" ? "interactive" : "background";
     const playbackModeRow = onPlaybackMode && React.createElement("div", { className: "we-picker__ctl", key: "playback-mode" },
       ctlText(weT("播放模式"),
-        weT("背景模式关闭指针注入与系统音频反应；场景内置音频 / 模拟频谱仍在"),
+        !liveCapable ? weT("背景模式关闭指针注入与系统音频反应；场景内置音频 / 模拟频谱仍在")
+          : playbackMode === "interactive" ? weT("交互模式启用鼠标跟随、点击和系统音频反应")
+          : weT("需要鼠标跟随、点击或系统音频反应时，切换到交互模式"),
         weT("背景模式（推荐）：壁纸只作背景，不向页面注入鼠标指针事件，也不轮询系统音频频谱（宿主音频采集一并停止）；场景内置音频 / 模拟频谱不受影响。交互模式：恢复指针注入与系统音频反应。Now Playing 曲目元数据不受影响。")),
       React.createElement("select", {
         className: "we-picker__select",
@@ -181,6 +183,12 @@
           ? weT("网页壁纸由 WebWallGL 加载并注入 WE API（音频/属性监听等），严格沙箱隔离（不继承宿主权限）；加载失败或运行失联时自动退回兼容 iframe。重新开启会重试此前失败的壁纸")
           : weT("场景壁纸由 WebWallGL 实时渲染（粒子/脚本/视差/包内音频）；加载失败或运行失联时自动退回内嵌视频 / 实时帧。重新开启会重试此前失败的壁纸"),
       }),
+      sel.type === "scene" && sel.sceneLive === true && Boolean(sel.sceneLiveSrc) && playbackMode === "interactive"
+        && switchRow(weT("场景鼠标视差"), sel.sceneMouseParallax !== false, onSceneMouseParallax, {
+          key: "scene-mouse-parallax",
+          hint: weT("关闭后镜头不再跟随鼠标，点击和其他鼠标特效仍可用"),
+          tooltip: weT("开启时遵从壁纸作者的相机设置。关闭仅限制场景内置相机跟随，不影响自定义脚本或扩展中的 3D 效果。"),
+        }),
       sel.sceneLive === true && hasLiveSrc
         && React.createElement("div", { className: "we-picker__ctl", key: "scene-live-fps" },
         ctlText(weT("实时渲染帧率"), weT("渲染 fps · 越低越省电")),

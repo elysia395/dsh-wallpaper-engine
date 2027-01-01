@@ -473,6 +473,20 @@ function rebuildLiveFrame(frame, watch) {
     watch.firstFrame = false; // 新帧重走首帧门：alive 分支会补齐媒体接线/回放/回填
     watch.stall = 0;
     watch.startedAt = Date.now();
+    // 新文档的第一帧还没确认：旧激活态不能沿用，否则指针注入 / 媒体桥会在新帧
+    // 尚未证明自己活着时被放行。心跳的 alive 分支会在新帧真的出帧后重新置真。
+    selection.sceneLiveActive = false;
+    // 新 iframe 的 URL 只是旧属性的拷贝，可能早于用户改设置（例如关掉场景鼠标视差）。
+    // 这里立刻重放一次当前控制面，并在文档加载完成后再重放一次：否则要等下一拍 1s
+    // 心跳才会把「关闭」送到新文档，用户在这段时间移动鼠标仍会看到相机跟随。
+    applyLiveControls(fresh);
+    try {
+      fresh.addEventListener("load", () => {
+        if (!fresh.isConnected) return;
+        applyLiveControls(fresh);
+        ensureLivePointer(fresh);
+      });
+    } catch { /* ignore */ }
     ensureLivePointer(fresh); // livePointerFrame 闭包还指着被移除的旧元素
     startMediaSync(fresh);    // mediaTimer 闭包锁的是旧帧，音频/Now Playing 断供
     // 遮挡轮询的闭包同样锁旧 iframe；不重挂会让新帧永远收不到 pause/resume，
@@ -536,12 +550,15 @@ function startLiveWatch(frame, wid) {
     // llvmpipe / 无 WebGL）撑不起实时 WebGL，继续跑会把整页拖死；这时 pause()
     // 渲染页、留住最后一帧当静态画面。用户关掉「软件渲染时暂停」即恢复旧行为。
     if (watch.firstFrame && !watch.softRender && liveSoftRenderProbeNow()
-      && selection.sceneSoftRenderPause === true) {
+      && liveSoftRenderPauseOn()) {
       watch.softRender = true;
       watch.stall = 0;
       liveLog("soft-render-pause", "wid=" + watch.wid + " 检测到软件渲染（"
         + (liveSoftRenderName || weT("无 WebGL")) + "）→ 暂停实时渲染，保留最后一帧", "warn");
-      try { const wp = cur.contentWindow && cur.contentWindow.__wp; if (wp) wp.pause(); } catch { /* ignore */ }
+      // 探测发生在本拍 applyLiveControls 之后。同步更新播放账本，否则用户立刻关闭兜底时，
+      // 账本仍以为页面在播，Web 的可达心跳也不会修复这次漏掉的 resume。
+      applyLiveControls(cur);
+      detachLivePointerListeners();
     }
     // 兜底暂停期间：无帧是预期行为，不计 stall / 不判失联（与暂停期同一条纪律）。
     if (watch.softRender && liveSoftRenderPauseOn()) { watch.stall = 0; watch.resumed = false; return; }

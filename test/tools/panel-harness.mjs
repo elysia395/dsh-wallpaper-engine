@@ -3150,10 +3150,11 @@ export async function runPanelHarness(c) {
       && /we-softrender/.test(liveSrc)
       && /liveSoftRenderProbeNow\(\)/.test(liveSrc),
       '探针=' + (/LIVE_SOFT_RENDER_RE[^\n]*/.exec(liveSrc) || [''])[0]);
-    check('#270 首帧后暂停：探测到软渲染 → liveLog + wp.pause()，且暂停期不计 stall',
+    check('#270 首帧后软件暂停遵从自动暂停总开关、统一播放控制并停止输入，暂停期不计 stall',
       /watch\.firstFrame && !watch\.softRender && liveSoftRenderProbeNow\(\)/.test(liveSrc)
       && /liveLog\("soft-render-pause"/.test(liveSrc)
-      && /if \(wp\) wp\.pause\(\)/.test(liveSrc)
+      && /liveSoftRenderProbeNow\(\)\s*&& liveSoftRenderPauseOn\(\)/.test(liveSrc)
+      && /applyLiveControls\(cur\);\s*detachLivePointerListeners\(\);/.test(liveSrc)
       && /watch\.softRender && liveSoftRenderPauseOn\(\)\) \{ watch\.stall = 0; watch\.resumed = false; return; \}/.test(liveSrc),
       '暂停点存在=' + /soft-render-pause/.test(liveSrc));
     check('#270 播放意图门控：软渲染兜底开着时 applyLiveControls 不得 resume',
@@ -3449,8 +3450,8 @@ export async function runPanelHarness(c) {
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
         '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', 'SceneScript 脚本', '单文件上限', '出图来源', '自定义画面'] },
-    { fn: 'renderEffectsTab', label: '（画面 · 网页壁纸：实时渲染组出现）', surface: 'settings',
-      selOver: { type: 'web', webLive: true, webLiveSrc: '/x' },
+    { fn: 'renderEffectsTab', label: '（画面 · 交互网页：有实时渲染组，无场景视差开关）', surface: 'settings',
+      selOver: { type: 'web', webLive: true, webLiveSrc: '/x', playbackMode: 'interactive' },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '网页实时渲染',
         '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '单文件上限', '出图来源', '自定义画面'] },
@@ -3470,10 +3471,10 @@ export async function runPanelHarness(c) {
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
       wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
         '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '抗锯齿', 'SceneScript 脚本', '单文件上限', '出图来源', '实时帧', '自定义画面'] },
-    { fn: 'renderEffectsTab', label: '（画面 · 场景壁纸 · 原始画质：DPR 上限行出现）', surface: 'settings',
-      selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', sceneRenderQuality: 'native' },
+    { fn: 'renderEffectsTab', label: '（画面 · 交互场景 · 原始画质：鼠标视差和 DPR 上限行出现）', surface: 'settings',
+      selOver: { type: 'scene', sceneLive: true, sceneFrameUrl: '/f.png', sceneLiveSrc: '/x', sceneRenderQuality: 'native', playbackMode: 'interactive', sceneMouseParallax: false },
       want: ['画面滤镜', '构图与适配', '底色与遮罩', '实时渲染', '出图与抓帧'],
-      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染',
+      wantLabels: ['壁纸模糊', '亮度', '对比度', '饱和度', '适配', '水平翻转', '水平', '垂直', '缩放', '壁纸透明度', '暗化', '播放模式', '场景实时渲染', '场景鼠标视差',
         '实时渲染帧率', '启动时暂停', '启动最长等待时间', '自动画质', '渲染画质', '渲染 DPR 上限', '抗锯齿', 'SceneScript 脚本', '单文件上限', '出图来源', '自定义画面'] },
     { fn: 'renderEffectsTab', label: '（画面 · 转码进度 done）', surface: 'settings',
       selOver: { type: 'video', transcodeState: 'working', transcodeProgress: { phase: 'done', percent: 100 } },

@@ -175,6 +175,7 @@ function onToggleSceneLive(next) {
 }
 function onLiveBootDelay(secs) { setSetting("liveBootDelay", secs); emit(); }
 function onSceneLiveFps(f) { setSetting("sceneLiveFps", f); syncLayers(); emit(); }
+function onSceneMouseParallax(next) { setSetting("sceneMouseParallax", next !== false); syncLayers(); emit(); }
 // 播放模式（#578）：background = 不挂指针注入、不拉系统音频（DEFAULTS 基线；该键在 PRESET_EXCLUDED_KEYS，新装也取此值）；interactive = 旧行为。
 // 切到 background 时要真正停掉宿主音频采集：syncLayers 卸载指针监听，restartMediaSyncForLiveFrame
 // 重建媒体链路；设置落盘后主动通知宿主 /media-status，让 ensureMedia 当场调 setAudio(false) 停采集。
