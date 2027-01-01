@@ -325,8 +325,20 @@ const assertions=[];function check(value,message){if(!value)throw new Error(mess
  newWrapper.className='ve6bba_bubbleWidth';newWrapper.style.cssText='position:fixed;left:420px;top:380px;width:200px;height:64px';
  document.querySelector('[data-chat-flow]').append(newWrapper);
  await sleep(200);await next();
- check(!newWrapper.hasAttribute('data-we-optics'),'Unattributed *_bubbleWidth wrapper is not enhanced by new anchor');
- newBubble.remove();newWrapper.remove();
- document.getElementById('result').textContent=JSON.stringify({ok:true,assertions,diagnostics});
+  check(!newWrapper.hasAttribute('data-we-optics'),'Unattributed *_bubbleWidth wrapper is not enhanced by new anchor');
+  newBubble.remove();newWrapper.remove();
+  // DSH 0.4.1-alpha.2：fit 气泡外层只保留整列布局宽度，可见表面在内层 .lines；光学层必须跟着内层走。
+  const fittedBubble=document.createElement('div');
+  fittedBubble.className='_0b_jRq_bubble _0b_jRq_fitted';fittedBubble.setAttribute('data-message-bubble','');
+  fittedBubble.style.cssText='position:fixed;left:60px;top:460px;width:420px;height:72px;border-radius:18px;overflow:clip;background:none';
+  const fittedLines=document.createElement('div');
+  fittedLines.className='_0b_jRq_lines';fittedLines.style.cssText='box-sizing:border-box;width:100%;height:100%;padding:10px 16px;border-radius:inherit;background:rgba(20,40,50,.4);transform:translateX(48px)';
+  fittedLines.textContent='新宿主行宽适配气泡';fittedBubble.append(fittedLines);
+  document.querySelector('[data-chat-flow]').append(fittedBubble);
+  check(await waitFor(()=>fittedLines.hasAttribute('data-we-optics')&&getComputedStyle(fittedLines).backdropFilter.includes('url(')),'0.4.1-alpha.2 fit 气泡把折射挂到内层 .lines');
+  await sleep(200);await next();
+  check(!fittedBubble.hasAttribute('data-we-optics')&&!getComputedStyle(fittedBubble).backdropFilter.includes('url('),'fit 气泡外层整列宽度不被光学滤镜命中');
+  fittedBubble.remove();
+  document.getElementById('result').textContent=JSON.stringify({ok:true,assertions,diagnostics});
 })().catch(e=>document.getElementById('result').textContent=JSON.stringify({ok:false,error:e.stack,assertions,diagnostics}));
 </script>

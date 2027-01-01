@@ -532,10 +532,19 @@ const CSS_GLASS = `
      [class*="_bubble_"] 兼容 engines.dsh 声明的 0.1 / 0.2 旧宿主。
      ⚠️ **同族的无圆角 wrapper（*_bubbleWidth）不能被命中**：裸 [class*="_bubble"] 会把它一起画成方形玻璃
      ⇒ 气泡圆角外露出四个方角。两条选择器并列写（不用 :is 内逗号，兼容按逗号切分选择器的分析工具），
-     两个锚点都是单属性选择器，优先级与原单属性锚点完全一致（不抬权重）。
-     守卫：F2dN（role 豁免）+ F2dN2（禁裸 _bubble）+ F2dN3（必须并列含 [data-message-bubble] 与旧锚点）。 */
-  body[data-we-glass-page][data-we-thinking-glass] [data-message-bubble]:not([role="tooltip"]),
-  body[data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]) {
+     都带 :not([role="tooltip"]):not([class*="_fitted"]) ⇒ 两支彼此权重一致；相比原先只带 role 豁免
+     的写法权重高 (0,1,0)，这是排除 fit 外层的必要代价（旧宿主没有 _fitted 结构，该条件恒成立）。
+     守卫：F2dN（role 豁免）+ F2dN2（禁裸 _bubble）+ F2dN3（必须并列含 [data-message-bubble] 与旧锚点）
+     + F2dB3（旧哈希分支同样排除 _fitted）。 */
+  body[data-we-glass-page][data-we-thinking-glass] [data-message-bubble]:not([role="tooltip"]):not([class*="_fitted"]),
+  body[data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"]) {
+    background-color: var(--we-chat-glass-fill) !important;
+  }
+  /* DSH 0.4.1-alpha.2 起，用户气泡 fit 模式把可见表面搬到内层 .lines：外层保留整列布局宽度
+     并用 overflow: clip 裁掉位移，内层以 translateX(gap) 对齐最宽行。外层若继续刷玻璃底色，
+     整列宽度都会被染上，文字却向右移了 gap，正是 0.4.1-alpha.2 的宽度错位来源。
+     因此 fit 气泡的颜色、釉与霜只挂内层；旧宿主没有 _fitted 分支，照旧走外层。 */
+  body[data-we-glass-page][data-we-thinking-glass] [data-message-bubble][class*="_fitted"] > [class*="_lines"] {
     background-color: var(--we-chat-glass-fill) !important;
   }
   /* ── 「关」挡的交付物文件卡：**半透明** ────────────────────────────────────────
@@ -615,8 +624,8 @@ const CSS_GLASS = `
      气泡这条还带第二道 :not([role="tooltip"])：这一组是**恒挂**的（没有独立开关，恒挂即生效），
      不加豁免就会给宿主 Tooltip 抹上白釉 + 模糊，详见上面那条注释。 */
   body[data-we-glass-chat][data-we-glass-page]:not([data-we-composer-native]) [data-composer-card],
-  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-message-bubble]:not([role="tooltip"]),
-  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [class*="_bubble_"]:not([role="tooltip"]),
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-message-bubble]:not([role="tooltip"]):not([class*="_fitted"]),
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"]),
   /* 交互式工具弹卡读的也是 composer 那条 --dsw-specific-input-major 令牌
      （提问 / 计划审阅 / 审批），所以会跟着一起变半透明；但它们不像 composer 自带
      backdrop-filter ⇒ 高透明度下弹卡自己的字直接压在花壁纸上 ⇒ 文字重叠。
@@ -636,6 +645,18 @@ const CSS_GLASS = `
       inset 0 -1px 0 rgba(255, 255, 255, 0.08),
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
       0 12px 40px rgba(0, 0, 0, var(--we-glass-shadow, 0.12));
+  }
+  /* fit 气泡的釉、霜与内描边同样只在内层：内层继承外层的圆角与 corner-shape，外层
+     overflow: clip 会把它右移溢出的部分裁掉。大外投影也会被外层裁掉，故只保留内描边；
+     否则外投影会落进 translateX 留下的左侧空白，反而把错位画回来。 */
+  body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-message-bubble][class*="_fitted"] > [class*="_lines"] {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.02));
+    -webkit-backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+    backdrop-filter: blur(var(--we-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, var(--we-glass-highlight, 0.32)),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
   }
   /* ── 轮次触发回执（TurnTriggerNodeView，DOM 锚点 section[data-turn-trigger]） ───────
      ⚠️ 门 = 上游的「思考块液态玻璃」（属性 data-we-thinking-glass；开关取自当前
@@ -2091,7 +2112,8 @@ const CSS_GLASS = `
      带 :not([role="tooltip"]) 与上面三条同办：宿主 Tooltip 从来不吃插件霜釉，
      清它不是修 bug 而是保持「一条规则只谈气泡」的可读性 + 让守卫按同一判据数。 */
   body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-message-bubble]:not([role="tooltip"]),
-  body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]) {
+  body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [data-message-bubble][class*="_fitted"] > [class*="_lines"],
+  body[data-we-glass-fallback][data-we-glass-page][data-we-thinking-glass] [class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"]) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }

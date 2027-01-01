@@ -139,6 +139,7 @@ export const OFF_CHAIN_WHY = {
   'verify-pet-sidebar-glass-browser-case.mjs': '用例模块由链上的 verify-glass-runtime-browser.mjs 导入并执行，使用其 CDP 会话，不是独立命令。',
   'verify-composer-fixed-browser-case.mjs': '输入卡 fixed 浮层用例由链上的 verify-glass-runtime-browser.mjs 导入并执行，复用其 CDP 会话和构建产物，不是独立命令。',
   'verify-dark-window-browser-case.mjs': '#431 空窗态可读性用例由链上的 verify-glass-runtime-browser.mjs 导入并执行，复用其 CDP 会话与构建产物，不是独立命令。',
+  'verify-bubble-fit-browser-case.mjs': 'DSH 0.4.1-alpha.2 fit 气泡用例由链上的 verify-glass-runtime-browser.mjs 导入并执行，复用其 CDP 会话与构建产物，不是独立命令。',
   'compat-harness-live.mjs': '真跑**活** harness 页面（需要宿主实际启动）：本地/CI 都按需手动跑，由 .github/workflows/harness-compat.yml 单独触发；verify 链要求零外部环境依赖。',
   'compat-harness-pages.mjs': '同族：活 harness 的页面面普查，断言依赖真实宿主实例，不进链。',
   'compat-harness-surfaces.mjs': '同族：活 harness 的界面面普查，断言依赖真实宿主实例，不进链。',

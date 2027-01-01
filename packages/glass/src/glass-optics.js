@@ -35,7 +35,7 @@ const opticsChatTable = '[data-chat-flow] div > table:only-child';
 const opticsSubagentMaterial = '[data-subagent-panel][data-menu-material="translucent"] > [aria-hidden="true"][class*="_material_"]';
 const glassOpticsTargets = {
   composer: 'body[data-we-glass-chat][data-we-glass-page] [data-composer-card]',
-  bubble: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [data-message-bubble]:not([role="tooltip"]),body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [class*="_bubble_"]:not([role="tooltip"])',
+  bubble: 'body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [data-message-bubble]:not([role="tooltip"]):not([class*="_fitted"]),body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [data-message-bubble][class*="_fitted"] > [class*="_lines"],body[data-we-glass-chat][data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] [class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"])',
   inlineCode: 'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] :not(pre) > code',
   codeBlock: 'body[data-we-glass-page]:not([data-we-thinking-native]) [data-chat-flow] .md-code-block',
   table: 'body[data-we-glass-page][data-we-thinking-glass][data-we-table-readability]:not([data-we-thinking-native]) ' + opticsChatTable,

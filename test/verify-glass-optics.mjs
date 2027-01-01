@@ -229,6 +229,14 @@ assert.match(source, /background-repeat:no-repeat,no-repeat,var\(--we-optics-bg-
   assert.ok(!b.includes('[class*="_bubble"]'), 'bubble 光学目标不得用裸 _bubble 锚点（会误中 _bubbleWidth wrapper）');
   assert.ok(!glassOpticsTargets.bubble.includes('[data-message-bubble],') && b.includes('body[data-we-glass-chat]'),
     'bubble 目标双分支都必须带完整门控前缀（防出现裸 [data-message-bubble] 脱离对话流/门控）');
+  // DSH 0.4.1-alpha.2：fit 气泡外层仍是整列宽度，光学滤镜必须挂到被右移并裁切的内层 .lines；
+  // 外层的两个兼容分支都要排除 _fitted，否则整列会再次被画成玻璃。
+  assert.ok(b.includes('[data-message-bubble][class*="_fitted"] > [class*="_lines"]'),
+    'bubble 光学目标缺 fit 气泡内层 .lines 分支（0.4.1-alpha.2 的位移表面会没被滤镜覆盖）');
+  assert.ok(b.includes('[data-message-bubble]:not([role="tooltip"]):not([class*="_fitted"])'),
+    'bubble 光学目标的新锚点分支必须排除 _fitted（否则外层整列宽度仍被折射）');
+  assert.ok(b.includes('[class*="_bubble_"]:not([role="tooltip"]):not([class*="_fitted"])'),
+    'bubble 光学目标的旧哈希分支也必须排除 _fitted');
   assert.equal(glassOpticsSelector({ ...allDisabled, bubble: true }), b, '只开 bubble 时光学选择器应等于 bubble 目标');
 }
 
