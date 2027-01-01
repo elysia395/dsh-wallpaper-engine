@@ -12,6 +12,46 @@
  *   4) 函数体自身的清理链（fiber dispose：监听拆除 / 计时器 / 进行中的准备）随函数整体搬走，仍是
  *      同一份实现 —— verify-layer-ownership 的 P3 取文口径跟着改到客户端正文族。
  */
+/**
+ * 宿主 theme/change 的外部追平入口（glassThemeAttach 的 onExternal）。
+ *
+ * 只有「跟随系统深浅」已经打开时，宿主 preference = system 才是本插件自己写入的跟随态：
+ * 只对齐宿主解析出的明暗档，绝不改写用户的开关。开关关闭时即使收到 system 快照
+ * （旧配置 / 关闭跟随途中的在途 publish / 宿主原生外观本身就是 system）也只按普通外部
+ * 明暗变化追平 themeMode，**不得把 themeFollowSystem 写成 true** —— 新功能只能由设置页的
+ * 开关或手动选择开启，任何路径都不能绕过用户开关。
+ */
+function glassThemeExternalChanged(mode, snap) {
+  if (typeof setSetting !== "function" || !selection) return;
+  if (snap && snap.preference === "system" && selection.themeFollowSystem === true) {
+    let changed = false;
+    if ((mode === "light" || mode === "dark") && selection.themeMode !== mode) {
+      setSetting("themeMode", mode);
+      changed = true;
+    }
+    if (changed) {
+      if (typeof applyEffects === "function") applyEffects();
+      if (typeof emit === "function") emit();
+    }
+    return;
+  }
+  let changed = false;
+  // 外部（DSH 原生外观 / 别的主题）显式改走了主题：退出跟随，尊重外部选择。
+  // 开关本来就是关的 ⇒ 绝不因为宿主偏好是 system 而把它重新打开。
+  if (selection.themeFollowSystem === true) {
+    setSetting("themeFollowSystem", false);
+    changed = true;
+  }
+  if (selection.themeMode !== mode) {
+    setSetting("themeMode", mode);
+    changed = true;
+  }
+  if (changed) {
+    if (typeof applyEffects === "function") applyEffects();
+    if (typeof emit === "function") emit(); // 仅模式真实变化时同步一次，避免 theme/change 循环风暴
+  }
+}
+
 function apply(ctx) {
   // DSH NEXT 通过官方远程会话 API 暴露完整的已配置模型目录。读取器是可选的，
   // 旧版宿主仍使用清单路由里的供应商服务，且不会阻塞启动。
@@ -592,42 +632,7 @@ function apply(ctx) {
           // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
           try {
             glassThemeAttach(theme, ctx, {
-              onExternal: (mode, snap) => {
-                if (typeof setSetting !== "function" || !selection) return;
-                // 宿主偏好 = system 说明这是「跟随系统」本身（OS 切换后的快照 /
-                // 注册主题触发的 publish / DSH 原生外观切到跟随系统），不是外部固定档接管：
-                // 对齐插件跟随开关与当前解析档，绝不把它当外部接管关掉。
-                if (snap && snap.preference === "system") {
-                  let changed = false;
-                  if (selection.themeFollowSystem !== true) {
-                    setSetting("themeFollowSystem", true);
-                    changed = true;
-                  }
-                  if ((mode === "light" || mode === "dark") && selection.themeMode !== mode) {
-                    setSetting("themeMode", mode);
-                    changed = true;
-                  }
-                  if (changed) {
-                    if (typeof applyEffects === "function") applyEffects();
-                    if (typeof emit === "function") emit();
-                  }
-                  return;
-                }
-                let changed = false;
-                // 外部（DSH 原生外观 / 别的主题）显式改走了主题：退出跟随，尊重外部选择。
-                if (selection.themeFollowSystem === true) {
-                  setSetting("themeFollowSystem", false);
-                  changed = true;
-                }
-                if (selection.themeMode !== mode) {
-                  setSetting("themeMode", mode);
-                  changed = true;
-                }
-                if (changed) {
-                  if (typeof applyEffects === "function") applyEffects();
-                  if (typeof emit === "function") emit(); // 仅模式真实变化时同步一次，避免 theme/change 循环风暴
-                }
-              },
+              onExternal: glassThemeExternalChanged,
             });
             const glassRowOk = typeof glassComponentAvailable !== "function" || glassComponentAvailable();
             if (selection && selection.hostLoaded === true && glassRowOk && selection.themeMode === "glass") {

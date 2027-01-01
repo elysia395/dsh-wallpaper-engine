@@ -304,13 +304,33 @@ function onLiveShellBlurYield(next) { setSetting("liveShellBlurYield", next === 
 function onToggleLiveDiag() { toggleLiveDiag(); emit(); }
 
 // ── Prismux 对标：四态主题模式（浅色/深色/外圆/内圆） / 六大主题基底 / 内圆玻璃 / 思考态动图处理器 ──
+// 「跟随系统深浅」开启前的主题模式（设备本地记忆，与玻璃文字阴影前值同口径）：
+// 关闭开关时恢复，避免一次试用就把用户的玻璃 / 固定浅深色选择永久改掉。
+const THEME_FOLLOW_PREV_KEY = "dsh-wallpaper-engine:theme-follow-prev-mode";
+function themeFollowPrevSave(mode) {
+  if (mode !== "light" && mode !== "dark" && mode !== "glass") return;
+  try { if (typeof localStorage !== "undefined") localStorage.setItem(THEME_FOLLOW_PREV_KEY, mode); } catch { /* ignore */ }
+}
+function themeFollowPrevRead() {
+  try {
+    if (typeof localStorage === "undefined") return "";
+    const v = localStorage.getItem(THEME_FOLLOW_PREV_KEY);
+    return (v === "light" || v === "dark" || v === "glass") ? v : "";
+  } catch { return ""; }
+}
+function themeFollowPrevClear() {
+  try { if (typeof localStorage !== "undefined") localStorage.removeItem(THEME_FOLLOW_PREV_KEY); } catch { /* ignore */ }
+}
 function onThemeMode(mode) {
   const next = (mode === "light" || mode === "dark") ? mode : "glass";
   const nextInner = mode === "inner" ? true : (mode === "outer" ? false : null);
   // 玻璃子包未跑：玻璃主题不可用，点它不生效（设置里也保持原样），由外观页的提示说明原因。
   if (next === "glass" && typeof glassComponentAvailable === "function" && !glassComponentAvailable()) return;
   // 手动点选浅色 / 深色 / 玻璃 = 退出「跟随系统深浅」，随后按用户所选固定下来。
-  if (selection && selection.themeFollowSystem === true) setSetting("themeFollowSystem", false);
+  if (selection && selection.themeFollowSystem === true) {
+    setSetting("themeFollowSystem", false);
+    themeFollowPrevClear(); // 手动另选 = 放弃“关闭跟随时恢复原模式”的记忆
+  }
   const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
   const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
   // 离开玻璃态：记住这次玻璃里的文字阴影选择，并把浅/深色恢复到进入玻璃前的值。
@@ -344,11 +364,14 @@ function onThemeMode(mode) {
 }
 /**
  * 主题模式「跟随系统深浅」：开启后立即让宿主按系统当前浅 / 深档解析并持续跟随；
- * 只影响壁纸引擎的浅色 / 深色，不进入玻璃态。关闭时把当前生效档固定下来。
+ * 只影响壁纸引擎的浅色 / 深色，不进入玻璃态。开启前的主题模式记到设备本地，关闭时恢复；
+ * 没有记忆时把当前生效档固定下来。
  */
 function onThemeFollowSystem(next) {
   if (!selection) return;
   if (next === true) {
+    // 只记录首次开启前的模式；已在跟随中再次收到 true 不得用当前解析档覆盖原记忆。
+    if (selection.themeFollowSystem !== true) themeFollowPrevSave(selection.themeMode);
     const livePrevMode = (typeof glassThemeCurrentMode === "function" && glassThemeCurrentMode()) || selection.themeMode;
     const wasGlass = selection.themeMode === "glass" || livePrevMode === "glass";
     // 从玻璃态切走：记住玻璃里的文字阴影选择并恢复进入前的值（与 onThemeMode 同一条路径）。
@@ -366,8 +389,17 @@ function onThemeFollowSystem(next) {
     emit();
     return;
   }
-  // 关闭跟随：当前正在显示的浅 / 深档成为固定选择（关闭瞬间不跳色），
-  // 并把宿主偏好从 system 写回该固定档（否则宿主仍会自己随 OS 切换）。
+  // 关闭跟随：优先恢复开启前的主题模式（含玻璃态）；没有记忆时保持当前生效档并固定。
+  // 两条路都会把宿主偏好从 system 写回固定档（否则宿主仍会自己随 OS 切换）。
+  const prev = themeFollowPrevRead();
+  themeFollowPrevClear();
+  if (prev && (prev !== "glass" || typeof glassComponentAvailable !== "function" || glassComponentAvailable())) {
+    // 复用 onThemeMode 的整套切换（离开 / 进入玻璃的文字阴影与主题落点），并强制重写宿主：
+    // 跟随态下 lastApplied 可能是 "system"，不清零会命中同值早退而不写固定偏好。
+    glassThemeLastApplied = "";
+    onThemeMode(prev);
+    return;
+  }
   const cur = (typeof glassThemeCurrentScheme === "function") ? glassThemeCurrentScheme() : selection.themeMode;
   const fixed = (cur === "light" || cur === "dark") ? cur : glassThemeSystemScheme();
   setSetting("themeFollowSystem", false);

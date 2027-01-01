@@ -484,7 +484,7 @@ const WE_I18N_EN_GLASS = {
   "浅色玻璃很难处理可读性，不建议改用除非你知道自己在干什么": "Light glass is hard to keep readable; don't switch unless you know what you're doing",
   "跟随外观": "Follow appearance",
   "跟随系统深浅": "Follow system light/dark appearance",
-  "系统切换到浅色或深色时，自动在壁纸引擎的浅色与深色之间切换；手动选择浅色、深色或玻璃态会退出跟随。": "Automatically switch between the wallpaper engine's light and dark modes when the system appearance changes; manually choosing light, dark, or glass exits follow mode.",
+  "系统切换到浅色或深色时，自动在壁纸引擎的浅色与深色之间切换；手动选择浅色、深色或玻璃态会退出跟随，关闭开关会恢复开启前的主题模式。": "Automatically switch between the wallpaper engine's light and dark modes when the system appearance changes; manually choosing light, dark, or glass exits follow mode, and turning the switch off restores the theme mode from before follow was enabled.",
   "高级": "Advanced",
   "开屏动画结束后再启用玻璃": "Enable glass after startup animation finishes",
   "滚动卡片不透出吸顶搜索条": "Prevent scrolled cards from bleeding through sticky search bar",
