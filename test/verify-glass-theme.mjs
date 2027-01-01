@@ -260,6 +260,67 @@ async function runThemeConflict(competitor) {
   console.log('PASS | 玻璃明暗 auto 跟随系统媒体查询切换浅/深玻璃档，themeMode 始终 glass');
 }
 
+// #672 桌面端：玻璃 auto 期间把宿主 html[data-ds-theme-source] 保持为 system，避免 ThemePresenter
+// 把 Electron nativeTheme 钉成玻璃当前 colorScheme，导致系统切换不再改变 prefers-color-scheme。
+{
+  const g = vm.createContext({ console, assert });
+  vm.runInContext(src, g, { filename: 'glass-theme.desktop-source.js' });
+  const out = vm.runInContext(`
+    const observers = [];
+    class MutationObserver {
+      constructor(cb) { this.cb = cb; this.active = true; observers.push(this); }
+      observe() {}
+      disconnect() { this.active = false; }
+    }
+    const attrs = Object.create(null);
+    const documentElement = {
+      getAttribute: (k) => attrs[k] ?? null,
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      hasAttribute: (k) => k in attrs,
+    };
+    const bodyAttrs = Object.create(null);
+    const document = {
+      documentElement,
+      body: {
+        setAttribute: (k, v) => { bodyAttrs[k] = String(v); },
+        getAttribute: (k) => bodyAttrs[k] ?? null,
+        removeAttribute: (k) => { delete bodyAttrs[k]; },
+      },
+    };
+    const mq = { matches: true, addEventListener: () => {}, removeEventListener: () => {} };
+    const window = { matchMedia: () => mq };
+    attrs['data-platform'] = 'win32';
+    attrs['data-ds-theme-source'] = 'system';
+    let snapshot = { preference: 'light', active: { id: 'light', colorScheme: 'light' } };
+    const theme = {
+      register: () => () => {},
+      setTheme: (id) => { snapshot = { preference: id, active: { id, colorScheme: id === 'light' || id === 'wallpaper-glass-light' ? 'light' : 'dark' } }; },
+      getTheme: () => snapshot,
+    };
+    selection = { themeMode: 'glass', glassScheme: 'auto', themeFollowSystem: false, hostLoaded: true, textShadow: false };
+    glassThemeAttach(theme, { on: () => () => {} }, { onExternal: () => {} });
+    glassThemeApply('glass', { explicit: true });
+    const afterAuto = attrs['data-ds-theme-source'];
+    attrs['data-ds-theme-source'] = 'dark';
+    for (const o of observers) if (o.active) o.cb();
+    const afterPresenter = attrs['data-ds-theme-source'];
+    selection.glassScheme = 'dark';
+    glassThemeApply('glass', { explicit: true });
+    const afterLeave = attrs['data-ds-theme-source'];
+    attrs['data-ds-theme-source'] = 'light';
+    delete attrs['data-platform'];
+    selection.glassScheme = 'auto';
+    glassThemeApply('glass', { explicit: true });
+    const afterWeb = attrs['data-ds-theme-source'];
+    ({ afterAuto, afterPresenter, afterLeave, afterWeb, activeScheme: snapshot.active.colorScheme });
+  `, g, { filename: 'glass-theme.desktop-source.scenario.js' });
+  assert.equal(out.afterAuto, 'system', '玻璃 auto + 桌面壳应把 data-ds-theme-source 保持 system');
+  assert.equal(out.afterPresenter, 'system', '宿主 ThemePresenter 写回 colorScheme 后插件应重新压回 system');
+  assert.equal(out.afterLeave, out.activeScheme, '离开 auto 后应恢复宿主等价的主题来源值');
+  assert.equal(out.afterWeb, 'light', 'Web 端没有 data-platform 时不接管');
+  console.log('PASS | 桌面端玻璃 auto 保持 nativeTheme=system，离开 auto/Web 端不接管');
+}
+
 // 负对照：register 抛错 ⇒ attach 后 glassThemeApply('glass') 必须拿不到成功
 const negCtx = vm.createContext({ console });
 vm.runInContext(src, negCtx, { filename: 'glass-theme.neg.js' });

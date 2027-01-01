@@ -69,6 +69,11 @@ let glassThemeNativeClickAt = 0;
 let glassThemeNativeClickOff = null;
 // auto 跟随系统时挂的媒体查询解绑句柄（dispose 时必须摘掉，否则重载会叠监听）。
 let glassThemeSystemOff = null;
+// 桌面壳把 html[data-ds-theme-source] 同步给 Electron nativeTheme；玻璃自定义 id 在台时宿主会把它
+// 写成 active.colorScheme（dark/light），从而把 nativeTheme 钉死、prefers-color-scheme 不再跟随 OS。
+// 玻璃明暗 auto（跟随外观）期间本插件临时把它保持为 system，让系统切换真正传入；离开 auto / 卸载时恢复。
+let glassThemeSourceObserver = null;
+let glassThemeSourceOverridden = false;
 const GLASS_NATIVE_CLICK_WINDOW_MS = 2000;
 // 自愈只处理「宿主把主题回退到内建 light/dark」这一种情况，而且必须有界：外部主题插件
 // 也可能持续抢回。同一个进程里 10s 内最多重试三次，之后把主题模式追平并让路。
@@ -101,6 +106,71 @@ function glassThemeSystemScheme() {
 function glassThemeRememberNativePreference(snap) {
   const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
   if (pref === "light" || pref === "dark" || pref === "system") glassThemeLastPreference = pref;
+}
+
+/** 桌面壳是否在跑（preload 会给 html 标 data-platform；Web 端没有）。 */
+function glassThemeDesktopShell() {
+  try {
+    return typeof document !== "undefined" && document.documentElement
+      && typeof document.documentElement.hasAttribute === "function"
+      && document.documentElement.hasAttribute("data-platform");
+  } catch { return false; }
+}
+
+/** 玻璃明暗 auto（跟随外观）= 跟随系统：需要桌面的 nativeTheme 保持 system 才能收到 OS 切换。 */
+function glassThemeGlassAutoActive() {
+  try {
+    return typeof selection !== "undefined" && selection && selection.hostLoaded === true
+      && selection.themeMode === "glass" && selection.glassScheme === "auto"
+      && !(typeof glassThemeSkinPaused === "function" && glassThemeSkinPaused());
+  } catch { return false; }
+}
+
+/** 宿主 ThemePresenter 会写到 html[data-ds-theme-source] 的等价值（用于离开 auto 时还原）。 */
+function glassThemeHostThemeSourceValue() {
+  const snap = glassThemeSnapshot();
+  const pref = snap && typeof snap.preference === "string" ? snap.preference : "";
+  if (pref === "system") return "system";
+  const scheme = snap && snap.active
+    && (snap.active.colorScheme === "light" || snap.active.colorScheme === "dark")
+    ? snap.active.colorScheme : "";
+  return scheme;
+}
+
+function glassThemeSyncDesktopThemeSource() {
+  try {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    const el = document.documentElement;
+    const override = glassThemeDesktopShell() && glassThemeGlassAutoActive();
+    if (override) {
+      glassThemeSourceOverridden = true;
+      if (!glassThemeSourceObserver && typeof MutationObserver === "function"
+        && typeof el.getAttribute === "function" && typeof el.setAttribute === "function") {
+        glassThemeSourceObserver = new MutationObserver(() => {
+          try {
+            if (glassThemeGlassAutoActive() && el.getAttribute("data-ds-theme-source") !== "system") {
+              el.setAttribute("data-ds-theme-source", "system");
+            }
+          } catch { /* best effort */ }
+        });
+        glassThemeSourceObserver.observe(el, { attributes: true, attributeFilter: ["data-ds-theme-source"] });
+      }
+      if (typeof el.getAttribute === "function" && el.getAttribute("data-ds-theme-source") !== "system"
+        && typeof el.setAttribute === "function") {
+        el.setAttribute("data-ds-theme-source", "system");
+      }
+      return;
+    }
+    if (glassThemeSourceObserver) {
+      try { glassThemeSourceObserver.disconnect(); } catch { /* ignore */ }
+      glassThemeSourceObserver = null;
+    }
+    if (glassThemeSourceOverridden) {
+      glassThemeSourceOverridden = false;
+      const value = glassThemeHostThemeSourceValue();
+      if (value && typeof el.setAttribute === "function") el.setAttribute("data-ds-theme-source", value);
+    }
+  } catch { /* 宿主属性桥只是增强，失败不影响主题主路径 */ }
 }
 
 /** 插件设置是否开启「跟随系统深浅」。 */
@@ -474,6 +544,7 @@ function glassThemePaint(snap) {
       ? document.body.getAttribute("data-we-theme-mode") : "";
     if (cur !== mode) document.body.setAttribute("data-we-theme-mode", mode);
   }
+  glassThemeSyncDesktopThemeSource();
   return mode;
 }
 
@@ -840,6 +911,18 @@ function glassThemeDispose() {
   glassThemeNativeClickAt = 0;
   try { if (glassThemeSystemOff) glassThemeSystemOff(); } catch { /* ignore */ }
   glassThemeSystemOff = null;
+  try { if (glassThemeSourceObserver) glassThemeSourceObserver.disconnect(); } catch { /* ignore */ }
+  glassThemeSourceObserver = null;
+  if (glassThemeSourceOverridden) {
+    glassThemeSourceOverridden = false;
+    try {
+      const value = glassThemeHostThemeSourceValue();
+      if (value && typeof document !== "undefined" && document.documentElement
+        && typeof document.documentElement.setAttribute === "function") {
+        document.documentElement.setAttribute("data-ds-theme-source", value);
+      }
+    } catch { /* ignore */ }
+  }
   // 跟随模式会把宿主偏好写成 system（宿主会持久化 light / dark / system）。停用 / 卸载 / HMR 清理时
   // 必须换回固定浅 / 深，否则插件不在了 DSH 原生外观仍会随 OS 变。订阅已摘，写回不会反噬插件状态。
   try {
