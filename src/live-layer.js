@@ -177,8 +177,10 @@ function remoteLoopbackPath(url) {
  * 宿主给的 `webLiveSrc` 是**宿主媒体源**（独立 loopback 端口）的绝对 URL：本机客户端
  * 取得到，远程客户端上它指向客户端自己 ⇒ `ERR_CONNECTION_REFUSED`，症状是「先闪出作者
  * 预览图、随后整块黑」。远程页面于是改成**相对路径 + 挂载前缀**：由浏览器按当前（代理）
- * origin 解析，经代理回主端口 —— 主端口的 `/scene-files` 路由同样服务严格沙箱 iframe
- *（实测 200）。沙箱一格没动：仍是 `allow-scripts`，不透明源没有放宽。
+ * origin 解析，经代理回主端口。沙箱一格没动：仍是 `allow-scripts`，不透明源没有放宽。
+ * ⚠️ 主端口的 `/scene-files` 仍受宿主请求准入约束：DSH 0.3/0.4 会按 `Sec-Fetch-Site`
+ * 拒绝不透明源，因此远程 HTTP 客户端在当前插件架构下仍可能 403（本机 loopback 媒体源
+ * 对它不可达）；这条回落路径只能服务没有该准入的宿主。
  */
 function webLiveSrcFor(webEntry) {
   const entry = String(webEntry || "");
@@ -210,11 +212,11 @@ function liveRenderUrl(selLike) {
   //
   // host 给的 webLiveSrc 正常情况下已是**绝对 URL**：网页壁纸的整个载荷
   //（入口 HTML + 全部子资源）由 host 自己的壁纸媒体源（独立 loopback 端口）
-  // 提供。原因见 host 的 ensureMediaOrigin：DSH Desktop 给每个插件路由套了
-  // 能力头（x-dsh-desktop-renderer）栅栏，而该头只注入给同源 frame 的请求；
-  // 严格沙箱 iframe 是不透明源，永远拿不到 —— 于是入口 HTML 一律 403，表现
-  // 就是「预览图正常、随后整块黑」。只有旧 host / 媒体源启动失败时才回落成
-  // 应用源相对路径（浏览器形态照常可用）。
+  // 提供。原因见 host 的 ensureMediaOrigin：DSH Desktop 的能力头栅栏，以及
+  // DSH 0.3/0.4 Web 对 `Sec-Fetch-Site: cross-site` 的统一准入，都会拒绝不透明源
+  // 的沙箱 iframe 对插件路由的请求 —— 于是入口/子资源一律 403，表现就是
+  //「预览图正常、随后整块黑」。只有旧 host / 媒体源启动失败时才回落成应用源
+  // 相对路径（这种回落只在宿主不拦不透明源的旧版本上可用）。
   const webEntry = String(selLike.webLiveSrc || "");
   // 远程端 web 壁纸的入口必须剥成本地可达的相对路径：绝对 URL 见 webLiveSrcFor。
   const src = isWeb ? webLiveSrcFor(webEntry) : selLike.sceneLiveSrc;

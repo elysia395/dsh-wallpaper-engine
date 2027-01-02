@@ -259,7 +259,11 @@ check('15. 设置窗遮罩模糊只在设置窗 zone 共享控件；弹窗遮罩
 check('16. 内圆工作台整块隐藏（标题/全部跟随全局/窗口外框/右侧栏），只保留其他区域玻璃；外框双侧门生效', () => {
   assert.ok(!GLASS_PANEL.includes('promotedZonesCard'), '内圆不再复用含工作台分区元素的旧 promotedZonesCard');
   assert.match(GLASS_PANEL,
-    /innerRoundOtherZonesNode = betaOn && tabbed \? betaMoreNode : null;/);
+    /innerRoundOtherZonesNode:\s*betaOn && tabbed \? betaMoreNode : null/,
+    '内圆只在「其他区域玻璃」节点存在时才保留该分组');
+  assert.match(GLASS_PANEL,
+    /innerRoundOtherZonesNode = beta\.innerRoundOtherZonesNode;/,
+    '主函数必须把 betaZones 块返回的其他区域节点接到最终渲染里');
   assert.match(GLASS_PANEL,
     /innerRoundOn && tabbed && innerRoundOtherZonesNode && React\.createElement\("div", \{\s*className: "we-pmx-subgroup we-pmx-zones-wrap",\s*key: "gz-inner-round-other-zones",\s*\},\s*innerRoundOtherZonesNode,\s*\)/);
   assert.match(GLASS_PANEL,

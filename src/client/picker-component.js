@@ -41,6 +41,227 @@ function shouldLoadAvatarModels(activeTab, sel, components) {
     && sel.avatarModelEnabled === true && weComponentVisible(components, "mascot-avatar");
 }
 
+/**
+ * 推进当前壁纸的出图来源档位（场景 / 网页共用；按壁纸记忆并落盘）。
+ * 原 WallpaperPicker 内的出图处理器；只依赖参数 sel 与模块级单例/辅助函数。
+ */
+function refreshFrameVariant(sel) {
+  // 后续：网页壁纸也有「出图来源」—— 实时抓帧 ⇄ 自定义画面，按壁纸记忆。
+  // ⚠️ web 侧**不要**再要求 `sel.liveFrame`：自定义画面与「切回实时档」都不依赖它
+  //（buildLivePoster 的档 4 读 /custom-frame，档 0 没有实时帧就回作者预览图）。
+  // 多这一道门只会让「有自定义画面、但没有 live 帧」的形状出现点了没反应的按钮。
+  if (sel.type !== "scene" && sel.type !== "web") return;
+  if (!sel.id) return;
+  if (sel.type === "scene" && !sel.sceneFrameUrl) return;
+  const wid = String(sel.id);
+  const total = frameVariantCount(sel, wid);
+  if (total < 2) return;
+  // 推进**下标**、存**档位值**：值域有洞（0 与 4），取模会造出 1/2/3 这种退役档位。
+  const cur = Number(sel.frameVariants && sel.frameVariants[wid]) || 0;
+  const idx = Math.max(0, FRAME_VARIANTS.findIndex((f) => f.id === cur));
+  const next = FRAME_VARIANTS[(idx + 1) % total].id;
+  const map = Object.assign({}, selection.frameVariants || {});
+  map[wid] = next;
+  selection.frameVariants = map;
+  // 切换作用于出图来源：场景把层切到该档的画面（web 的档位由 buildLivePoster 现读）。
+  if (sel.type === "web") { persistSelection(); syncLayers(); emit(); return; }
+  setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, next)); syncLayers(); emit();
+}
+
+
+/**
+ * 清除当前壁纸的 GPU 抓帧缓存，并按当前档位重新取图。
+ * 原 WallpaperPicker 内的出图处理器；只依赖参数 sel 与模块级单例/辅助函数。
+ */
+function clearGpuFrameCache(sel) {
+  if (sel.type === "web") {
+    // 网页壁纸的「清除实时帧」= 删 live-frames 里那份缓存；不动壁纸本体，
+    // 下一次抓帧点（或「重新截」）会按当前画面重抓。
+    if (!sel.liveFrame || gpuFrameUi.busy) return;
+    const webId = String(sel.id || "");
+    gpuFrameUi.wid = webId; gpuFrameUi.busy = true; gpuFrameUi.error = "";
+    emit();
+    apiDelete(sel.liveFrame, { parse: true }).then((r) => {
+      if (!r.ok) {
+        gpuFrameUi.busy = false;
+        gpuFrameUi.error = weT("清除失败：宿主返回 {status}", { status: r.status });
+        emit();
+        return;
+      }
+      gpuFrameUi.busy = false;
+      if (String(selection.id || "") !== webId) { emit(); return; }
+      // 丢掉内存里那份已解码的帧字节，并允许下次进这张壁纸时重新自动抓一帧
+      //（否则「清除」之后本会话里那块旧字节仍会同步上屏，看着像没清掉）。
+      if (typeof forgetLiveFrame === "function") forgetLiveFrame(sel);
+      persistSelection(); syncLayers(); emit();
+    }).catch(() => {
+      gpuFrameUi.busy = false;
+      gpuFrameUi.error = weT("清除失败：请求未完成");
+      emit();
+    });
+    return;
+  }
+  if (sel.type !== "scene" || !sel.sceneFrameUrl || gpuFrameUi.busy) return;
+  const wid = String(sel.id || "");
+  const token = gpuFrameToken(sel.sceneFrameUrl);
+  if (!wid || !token) return;
+  gpuFrameUi.wid = wid;
+  gpuFrameUi.busy = true;
+  emit();
+  // 清除 = 删主帧（单主帧语义）。这是共享资源：清掉后其他窗口在下一次回填点
+  // 各自按自己的画布尺寸重抓——与旧单槽时代一致，用户显式点「清除」即此意。
+  apiDelete("/scene-frame-cache/" + encodeURIComponent(token), { parse: true })
+    .then((r) => {
+      // 真·失败只有一种：宿主 500（unlink 被权限/占用挡住）。`removed:false`
+      //（200）= 主帧本来就没有 —— 目标态已达成，按成功走：探测读数本来就说
+      // 没有帧，两面一致。
+      if (!r.ok) {
+        gpuFrameUi.busy = false;
+        gpuFrameUi.error = weT("清除失败：宿主返回 {status}", { status: r.status });
+        emit();
+        return;
+      }
+      gpuFrameUi.error = "";
+      markGpuFrameProbed(wid, false);
+      forgetGpuFramePin(token);
+      // 请求期间用户可能已经切走：槽位状态属于发起时那张壁纸，URL 重写/渲染恢复
+      // 只对「还是它」的情况做（同 A4 的身份校验；否则会把当前壁纸的 URL 改写成
+      // 「当前帧 URL + 旧壁纸的档位」→ 画面与面板读数不一致）。
+      if (String(selection.id || "") !== wid) { gpuFrameUi.busy = false; emit(); return; }
+      gpuFrameUi.busy = false;
+      const variant = Number(selection.frameVariants && selection.frameVariants[wid]) || 0;
+      setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, variant)); syncLayers(); emit();
+    })
+    .catch(() => {
+      gpuFrameUi.busy = false;
+      gpuFrameUi.error = weT("清除失败：请求未完成");
+      emit();
+    });
+}
+
+
+/**
+ * 重新抓取当前壁纸的实时画面并回填帧槽位。
+ * 原 WallpaperPicker 内的出图处理器；只依赖参数 sel 与模块级单例/辅助函数。
+ */
+function recaptureGpuFrame(sel) {
+  if (sel.type === "web") {
+    // 网页壁纸「重新截」：立刻抽一帧（不等 3 秒、也不受「每张只抓一次」限制）。
+    if (!sel.liveFrame || gpuFrameUi.recapturing) return;
+    if (selection.playing === false) {
+      gpuFrameUi.error = weT("实时渲染已暂停：恢复播放后再重新截");
+      emit();
+      return;
+    }
+    // 实时渲染没在跑 / 渲染页还没挂上：先说实话，别让下面的 no-frame 背锅。
+    if (typeof liveRenderEnabled === "function" && !liveRenderEnabled(sel)) {
+      gpuFrameUi.error = weT("实时渲染已关闭：先打开「网页实时渲染」再抓帧");
+      emit();
+      return;
+    }
+    if (typeof liveFrameEl === "function" && !liveFrameEl()) {
+      gpuFrameUi.error = weT("实时渲染还没起来：等画面出来后再重新截");
+      emit();
+      return;
+    }
+    const webId = String(sel.id || "");
+    gpuFrameUi.wid = webId; gpuFrameUi.recapturing = true; gpuFrameUi.error = "";
+    emit();
+    captureLiveFrameNow(sel).then((reason) => {
+      gpuFrameUi.recapturing = false;
+      if (String(selection.id || "") === webId) {
+        if (reason === "no-frame") {
+          gpuFrameUi.error = weT("没抓到画面：这张网页壁纸没有可取的主画布（纯 DOM 排版页 / 画布被跨源污染）");
+        } else if (typeof reason === "string" && reason.indexOf("failed:") === 0) {
+          const status = reason.slice("failed:".length) || "0";
+          gpuFrameUi.error = weT("抓帧失败：宿主返回 {status}", { status });
+        } else {
+          gpuFrameUi.error = "";
+        }
+        if (reason === "ok") { persistSelection(); syncLayers(); }
+      }
+      emit();
+    }).catch(() => { gpuFrameUi.recapturing = false; emit(); });
+    return;
+  }
+  if (sel.type !== "scene" || !sel.sceneFrameUrl || gpuFrameUi.recapturing) return;
+  const live = currentLiveFrame();
+  if (!live) {
+    gpuFrameUi.error = weT("拿不到实时画面（实时渲染没在运行）→ 想抓实时帧请先开「场景实时渲染」");
+    emit();
+    return;
+  }
+  gpuFrameUi.recapturing = true;
+  gpuFrameUi.error = "";
+  emit();
+  // force：即使槽里已有 GPU 帧也重抓一张（用户显式要求换一张）。
+  scheduleLiveFrameBackfill(live, { force: true });
+}
+
+
+/**
+ * 导入用户选择的自定义画面并切到档位 4；上传期间切走只记到发起时那张壁纸。
+ * 原 WallpaperPicker 内的出图处理器；只依赖参数 sel 与模块级单例/辅助函数。
+ */
+function importCustomFrameFile(sel, e) {
+  const file = e.target.files && e.target.files[0];
+  try { e.target.value = ""; } catch { /* ignore */ }
+  if (!file || (sel.type !== "scene" && sel.type !== "web") || !sel.id) return;
+  const wid = String(sel.id);
+  const ctype = (file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp")
+    ? file.type : "image/png";
+  apiFetch("/custom-frame/" + encodeURIComponent(wid), {
+    method: "POST",
+    headers: { "Content-Type": ctype },
+    body: file,
+  }).then((r) => {
+    if (!r.ok) throw new Error("宿主返回 " + r.status);
+    setCustomFrameLocal(wid, true);
+    const map = Object.assign({}, selection.frameVariants || {});
+    map[wid] = 4;
+    selection.frameVariants = map;
+    // 上传可能花掉秒级（截屏多 MB）：期间用户切走就只记账到发起时那张壁纸，
+    // 不改当前壁纸的 URL（否则当前壁纸会被套上旧壁纸的档位 4）。
+    if (String(selection.id || "") !== wid) { persistSelection(); emit(); return; }
+    // 落盘只能挂在这条分支上（不能挂在下面那个 `if` 里）：`setSetting("url", …)` 只在有
+    // `sceneFrameUrl` 时才发，而上面刚写的 `customFrames` / `frameVariants` 是**客户端持久化字段**
+    // —— 漏掉 persist 就是"导入的自定义画面刷新后不见了"（同族缺陷的另一头）。
+    if (sel.sceneFrameUrl) setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, 4));
+    else persistSelection();
+    // 同名 URL 换了内容：内存里那份已解码字节与预览戳都要作废，否则缩略图 / 下一次
+    // 建层还会命中旧图（buildLivePoster 会把档 4 的字节留在 liveFrameBytes 里）。
+    if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
+    syncLayers(); emit();
+  }).catch(() => { /* 导入失败保持现状 */ });
+}
+
+
+/**
+ * 清除当前壁纸的自定义画面；必要时回落到档位 0。
+ * 原 WallpaperPicker 内的出图处理器；只依赖参数 sel 与模块级单例/辅助函数。
+ */
+function clearCustomFrame(sel) {
+  if (!sel.id) return;
+  const wid = String(sel.id);
+  apiDelete("/custom-frame/" + encodeURIComponent(wid))
+    .then((r) => {
+      if (!r.ok) throw new Error("宿主返回 " + r.status);
+      setCustomFrameLocal(wid, false);
+      const map = Object.assign({}, selection.frameVariants || {});
+      const cur = Number(map[wid]) || 0;
+      if (cur === 4) map[wid] = 0;
+      selection.frameVariants = map;
+      if (String(selection.id || "") !== wid) { persistSelection(); emit(); return; }
+      if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
+      if (cur === 4 && (sel.sceneFrameUrl || sel.type === "web")) {
+        if (sel.sceneFrameUrl) setTransient("url", frameUrlWithVariant(sel.sceneFrameUrl, 0));
+        syncLayers();
+      }
+      persistSelection(); emit();
+    }).catch(() => { /* ignore */ });
+}
+
+
 function WallpaperPicker() {
   useWeLocale(); // 设置页壁纸库：语言切换 → 整棵选择器（含 render* 渲染器）重渲染
   const sel = useStore();
@@ -71,205 +292,19 @@ function WallpaperPicker() {
 
   // 出图来源：当前场景壁纸在「自动 ⇄ 自定义画面」之间切换（按壁纸记忆）。
   // 只有一档可切（没导入自定义画面）时**不动** —— 避免"点了没反应"。
-  const onRefreshFrame = () => {
-    // 后续：网页壁纸也有「出图来源」—— 实时抓帧 ⇄ 自定义画面，按壁纸记忆。
-    // ⚠️ web 侧**不要**再要求 `sel.liveFrame`：自定义画面与「切回实时档」都不依赖它
-    //（buildLivePoster 的档 4 读 /custom-frame，档 0 没有实时帧就回作者预览图）。
-    // 多这一道门只会让「有自定义画面、但没有 live 帧」的形状出现点了没反应的按钮。
-    if (sel.type !== "scene" && sel.type !== "web") return;
-    if (!sel.id) return;
-    if (sel.type === "scene" && !sel.sceneFrameUrl) return;
-    const wid = String(sel.id);
-    const total = frameVariantCount(sel, wid);
-    if (total < 2) return;
-    // 推进**下标**、存**档位值**：值域有洞（0 与 4），取模会造出 1/2/3 这种退役档位。
-    const cur = Number(sel.frameVariants && sel.frameVariants[wid]) || 0;
-    const idx = Math.max(0, FRAME_VARIANTS.findIndex((f) => f.id === cur));
-    const next = FRAME_VARIANTS[(idx + 1) % total].id;
-    const map = Object.assign({}, selection.frameVariants || {});
-    map[wid] = next;
-    selection.frameVariants = map;
-    // 切换作用于出图来源：场景把层切到该档的画面（web 的档位由 buildLivePoster 现读）。
-    if (sel.type === "web") { persistSelection(); syncLayers(); emit(); return; }
-    setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, next)); syncLayers(); emit();
-  };
+  const onRefreshFrame = () => refreshFrameVariant(sel);
   // 清除 GPU 抓帧缓存（<key>_gpu.png）：按用户决策 GPU 帧优先于全部档位，
   // 所以「切档位 / 换回 CPU 生成画面」的前置动作就是先删掉它。删除后立刻按
   // 当前档位重挂静态帧（scene-frame 响应带 no-store，重挂即重新取图）。
-  const onClearGpuFrame = () => {
-    if (sel.type === "web") {
-      // 网页壁纸的「清除实时帧」= 删 live-frames 里那份缓存；不动壁纸本体，
-      // 下一次抓帧点（或「重新截」）会按当前画面重抓。
-      if (!sel.liveFrame || gpuFrameUi.busy) return;
-      const webId = String(sel.id || "");
-      gpuFrameUi.wid = webId; gpuFrameUi.busy = true; gpuFrameUi.error = "";
-      emit();
-      apiDelete(sel.liveFrame, { parse: true }).then((r) => {
-        if (!r.ok) {
-          gpuFrameUi.busy = false;
-          gpuFrameUi.error = weT("清除失败：宿主返回 {status}", { status: r.status });
-          emit();
-          return;
-        }
-        gpuFrameUi.busy = false;
-        if (String(selection.id || "") !== webId) { emit(); return; }
-        // 丢掉内存里那份已解码的帧字节，并允许下次进这张壁纸时重新自动抓一帧
-        //（否则「清除」之后本会话里那块旧字节仍会同步上屏，看着像没清掉）。
-        if (typeof forgetLiveFrame === "function") forgetLiveFrame(sel);
-        persistSelection(); syncLayers(); emit();
-      }).catch(() => {
-        gpuFrameUi.busy = false;
-        gpuFrameUi.error = weT("清除失败：请求未完成");
-        emit();
-      });
-      return;
-    }
-    if (sel.type !== "scene" || !sel.sceneFrameUrl || gpuFrameUi.busy) return;
-    const wid = String(sel.id || "");
-    const token = gpuFrameToken(sel.sceneFrameUrl);
-    if (!wid || !token) return;
-    gpuFrameUi.wid = wid;
-    gpuFrameUi.busy = true;
-    emit();
-    // 清除 = 删主帧（单主帧语义）。这是共享资源：清掉后其他窗口在下一次回填点
-    // 各自按自己的画布尺寸重抓——与旧单槽时代一致，用户显式点「清除」即此意。
-    apiDelete("/scene-frame-cache/" + encodeURIComponent(token), { parse: true })
-      .then((r) => {
-        // 真·失败只有一种：宿主 500（unlink 被权限/占用挡住）。`removed:false`
-        //（200）= 主帧本来就没有 —— 目标态已达成，按成功走：探测读数本来就说
-        // 没有帧，两面一致。
-        if (!r.ok) {
-          gpuFrameUi.busy = false;
-          gpuFrameUi.error = weT("清除失败：宿主返回 {status}", { status: r.status });
-          emit();
-          return;
-        }
-        gpuFrameUi.error = "";
-        markGpuFrameProbed(wid, false);
-        forgetGpuFramePin(token);
-        // 请求期间用户可能已经切走：槽位状态属于发起时那张壁纸，URL 重写/渲染恢复
-        // 只对「还是它」的情况做（同 A4 的身份校验；否则会把当前壁纸的 URL 改写成
-        // 「当前帧 URL + 旧壁纸的档位」→ 画面与面板读数不一致）。
-        if (String(selection.id || "") !== wid) { gpuFrameUi.busy = false; emit(); return; }
-        gpuFrameUi.busy = false;
-        const variant = Number(selection.frameVariants && selection.frameVariants[wid]) || 0;
-        setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, variant)); syncLayers(); emit();
-      })
-      .catch(() => {
-        gpuFrameUi.busy = false;
-        gpuFrameUi.error = weT("清除失败：请求未完成");
-        emit();
-      });
-  };
+  const onClearGpuFrame = () => clearGpuFrameCache(sel);
   // 「重新截」：实时渲染**开着时也要能用** —— GPU 实时帧就是切换途中 / live 首帧
   // 之前给用户看的那张静帧，构图或时机不对时（黑帧、旧视口、切走时那张）用户必须
   // 能立刻重抓，而不是先关掉实时渲染再回来。
   // 走的是自动回填那条同一条安全路径（先抓帧 + 内容门禁 → 成功后才清旧帧 → PUT），
   // 所以抓不到时**不会**把原来那张删掉；失败原因直接显示在面板上。
-  const onRecaptureGpuFrame = () => {
-    if (sel.type === "web") {
-      // 网页壁纸「重新截」：立刻抽一帧（不等 3 秒、也不受「每张只抓一次」限制）。
-      if (!sel.liveFrame || gpuFrameUi.recapturing) return;
-      if (selection.playing === false) {
-        gpuFrameUi.error = weT("实时渲染已暂停：恢复播放后再重新截");
-        emit();
-        return;
-      }
-      // 实时渲染没在跑 / 渲染页还没挂上：先说实话，别让下面的 no-frame 背锅。
-      if (typeof liveRenderEnabled === "function" && !liveRenderEnabled(sel)) {
-        gpuFrameUi.error = weT("实时渲染已关闭：先打开「网页实时渲染」再抓帧");
-        emit();
-        return;
-      }
-      if (typeof liveFrameEl === "function" && !liveFrameEl()) {
-        gpuFrameUi.error = weT("实时渲染还没起来：等画面出来后再重新截");
-        emit();
-        return;
-      }
-      const webId = String(sel.id || "");
-      gpuFrameUi.wid = webId; gpuFrameUi.recapturing = true; gpuFrameUi.error = "";
-      emit();
-      captureLiveFrameNow(sel).then((reason) => {
-        gpuFrameUi.recapturing = false;
-        if (String(selection.id || "") === webId) {
-          if (reason === "no-frame") {
-            gpuFrameUi.error = weT("没抓到画面：这张网页壁纸没有可取的主画布（纯 DOM 排版页 / 画布被跨源污染）");
-          } else if (typeof reason === "string" && reason.indexOf("failed:") === 0) {
-            const status = reason.slice("failed:".length) || "0";
-            gpuFrameUi.error = weT("抓帧失败：宿主返回 {status}", { status });
-          } else {
-            gpuFrameUi.error = "";
-          }
-          if (reason === "ok") { persistSelection(); syncLayers(); }
-        }
-        emit();
-      }).catch(() => { gpuFrameUi.recapturing = false; emit(); });
-      return;
-    }
-    if (sel.type !== "scene" || !sel.sceneFrameUrl || gpuFrameUi.recapturing) return;
-    const live = currentLiveFrame();
-    if (!live) {
-      gpuFrameUi.error = weT("拿不到实时画面（实时渲染没在运行）→ 想抓实时帧请先开「场景实时渲染」");
-      emit();
-      return;
-    }
-    gpuFrameUi.recapturing = true;
-    gpuFrameUi.error = "";
-    emit();
-    // force：即使槽里已有 GPU 帧也重抓一张（用户显式要求换一张）。
-    scheduleLiveFrameBackfill(live, { force: true });
-  };
-  const onCustomFrameFile = (e) => {
-    const file = e.target.files && e.target.files[0];
-    try { e.target.value = ""; } catch { /* ignore */ }
-    if (!file || (sel.type !== "scene" && sel.type !== "web") || !sel.id) return;
-    const wid = String(sel.id);
-    const ctype = (file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp")
-      ? file.type : "image/png";
-    apiFetch("/custom-frame/" + encodeURIComponent(wid), {
-      method: "POST",
-      headers: { "Content-Type": ctype },
-      body: file,
-    }).then((r) => {
-      if (!r.ok) throw new Error("宿主返回 " + r.status);
-      setCustomFrameLocal(wid, true);
-      const map = Object.assign({}, selection.frameVariants || {});
-      map[wid] = 4;
-      selection.frameVariants = map;
-      // 上传可能花掉秒级（截屏多 MB）：期间用户切走就只记账到发起时那张壁纸，
-      // 不改当前壁纸的 URL（否则当前壁纸会被套上旧壁纸的档位 4）。
-      if (String(selection.id || "") !== wid) { persistSelection(); emit(); return; }
-      // 落盘只能挂在这条分支上（不能挂在下面那个 `if` 里）：`setSetting("url", …)` 只在有
-      // `sceneFrameUrl` 时才发，而上面刚写的 `customFrames` / `frameVariants` 是**客户端持久化字段**
-      // —— 漏掉 persist 就是"导入的自定义画面刷新后不见了"（同族缺陷的另一头）。
-      if (sel.sceneFrameUrl) setSetting("url", frameUrlWithVariant(sel.sceneFrameUrl, 4));
-      else persistSelection();
-      // 同名 URL 换了内容：内存里那份已解码字节与预览戳都要作废，否则缩略图 / 下一次
-      // 建层还会命中旧图（buildLivePoster 会把档 4 的字节留在 liveFrameBytes 里）。
-      if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
-      syncLayers(); emit();
-    }).catch(() => { /* 导入失败保持现状 */ });
-  };
-  const onClearCustomFrame = () => {
-    if (!sel.id) return;
-    const wid = String(sel.id);
-    apiDelete("/custom-frame/" + encodeURIComponent(wid))
-      .then((r) => {
-        if (!r.ok) throw new Error("宿主返回 " + r.status);
-        setCustomFrameLocal(wid, false);
-        const map = Object.assign({}, selection.frameVariants || {});
-        const cur = Number(map[wid]) || 0;
-        if (cur === 4) map[wid] = 0;
-        selection.frameVariants = map;
-        if (String(selection.id || "") !== wid) { persistSelection(); emit(); return; }
-        if (typeof forgetCustomFrame === "function") forgetCustomFrame(wid);
-        if (cur === 4 && (sel.sceneFrameUrl || sel.type === "web")) {
-          if (sel.sceneFrameUrl) setTransient("url", frameUrlWithVariant(sel.sceneFrameUrl, 0));
-          syncLayers();
-        }
-        persistSelection(); emit();
-      }).catch(() => { /* ignore */ });
-  };
+  const onRecaptureGpuFrame = () => recaptureGpuFrame(sel);
+  const onCustomFrameFile = (e) => importCustomFrameFile(sel, e);
+  const onClearCustomFrame = () => clearCustomFrame(sel);
 
   // ESC anywhere closes the library view. Capture phase + stopPropagation so the
   // shell's own ESC handling (which may close the whole settings panel) never

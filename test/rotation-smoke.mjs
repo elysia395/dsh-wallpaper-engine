@@ -1,18 +1,8 @@
+import { createAssertChildren } from './tools/react-children-guard.mjs';
 // React #31 校验：**对象不能作为子节点**。替身若默默吞掉，这类错就只能在真机上炸
 // （实测：参数位置上的赋值表达式把"角色对象数组"当成了子节点，空表时看不出、
 // 一旦筛出角色整块面板就崩）。替身必须和 React 一样**抛**。
-function badChild(c) {
-  if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
-  if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-  if (typeof c === 'object' && c.type) return null;
-  return c;
-}
-function assertChildren(children) {
-  for (const c of children) {
-    const bad = badChild(c);
-    if (bad) throw new Error('React #31：无效子节点（对象不能作为子节点）: ' + JSON.stringify(Object.keys(bad)).slice(0, 80));
-  }
-}// Rotation prepare/commit smoke with browser-ish media mocks.
+const assertChildren = createAssertChildren();// Rotation prepare/commit smoke with browser-ish media mocks.
 // 间隔走正式版的开发覆盖钩子 localStorage.weRotationTestSec=10（秒），与生产
 // 路径（组间隔分钟制）共用同一条定时器武装逻辑。
 import { readFileSync } from 'node:fs';

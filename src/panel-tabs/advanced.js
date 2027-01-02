@@ -40,7 +40,7 @@
     return React.createElement(React.Fragment, null,
       React.createElement("div", { className: "we-picker__ctl" },
         ctlText(weT("适配目标"), weT("自动检测 · 手选可覆盖"),
-          weT("适配目标决定四件事：网页壁纸载荷走哪个源（有无能力头栅栏）、桌面壳材质规则是否生效、窗口失焦暂停是否适用、面板哪些行可用。默认自动检测，检测不准时可手选覆盖（手选优先）。")),
+          weT("适配目标决定三件事：桌面壳材质规则是否生效、窗口失焦暂停是否适用、面板哪些行可用。默认自动检测，检测不准时可手选覆盖（手选优先）。网页壁纸始终使用独立媒体源，不受适配目标影响。")),
         React.createElement("select", {
           className: "we-picker__select",
           value: ADAPTER_TARGET_VALUES.includes(sel.adapterTarget) ? sel.adapterTarget : "auto",
@@ -51,18 +51,13 @@
             React.createElement("option", { key: t, value: t }, ADAPTER_LABELS[t] || t)),
         ),
       ),
-      // 状态行只反映**检测**（与手选无关），且必须与宿主 mediaOriginNeeded 的
-      // 三分支逐条对齐 —— 否则文案会说错载荷到底走哪个源：栅栏 ⇒ 独立媒体源；
-      // 无栅栏的桌面形态（Electron UA）**仍然**走独立媒体源（安全默认）；只有
-      // 原生浏览器才走应用源。desktop/fence 取自 adapterCaps（最终目标 + 上报）。
+      // 状态行只反映**检测**（与手选无关）。网页壁纸载荷源已与适配目标解耦：
+      // 不论检测到浏览器还是桌面形态，独立媒体源都是唯一选择（宿主插件路由的
+      // 请求准入会拒绝不透明源的沙箱 iframe）；这里不再按 fence/desktop 分支。
       React.createElement("div", { className: "we-picker__hint", key: "adapter-detected" },
         weT("检测到：{target}{suffix}", {
           target: weT(adapterDetectedLabel()),
-          suffix: adapterCaps().fence
-            ? weT(" · 有能力头栅栏（网页壁纸走独立媒体源）")
-            : adapterCaps().desktop
-              ? weT(" · 无栅栏的桌面形态（网页壁纸仍走独立媒体源）")
-              : weT(" · 无栅栏（网页壁纸走应用源）"),
+          suffix: weT(" · 网页壁纸始终使用独立媒体源"),
         })),
       adapterMismatchWarning() && React.createElement("div", { className: "we-picker__hint", key: "adapter-warn" },
         adapterMismatchWarning()),

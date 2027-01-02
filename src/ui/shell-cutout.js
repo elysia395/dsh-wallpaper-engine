@@ -291,6 +291,219 @@ function isWeRightSidebarFullscreen(doc) {
   return !!(doc && typeof doc.querySelector === "function" && doc.querySelector("[data-rightbar-fullscreen]"));
 }
 
+function weCutoutEnsureObserved(resizeObserver, observedTargets, el) {
+  if (!resizeObserver || !observedTargets || !el || observedTargets.has(el)) return;
+  try {
+    resizeObserver.observe(el);
+    observedTargets.add(el);
+  } catch { /* ignore */ }
+}
+
+/**
+ * 摘掉已经从文档里移除的观察目标。宿主若在切会话时重建 stage / 底栏节点，
+ * 旧节点会被 ResizeObserver 强引用到插件 dispose；这里按 isConnected 收口，
+ * 对稳定复用的节点是 no-op（测试替身没有 isConnected 时也不动）。
+ */
+function weCutoutPruneObserved(resizeObserver, observedTargets) {
+  if (!resizeObserver || !observedTargets) return;
+  for (const el of observedTargets) {
+    if (el && el.isConnected === false) {
+      try { resizeObserver.unobserve(el); } catch { /* ignore */ }
+      observedTargets.delete(el);
+    }
+  }
+}
+
+function applyWeCutoutHolePool(doc, maskEl, pool, holes, withRadius) {
+  while (pool.length < holes.length) {
+    const r = weCreateSvgEl(doc, "rect");
+    r.setAttribute("fill", "#000000");
+    maskEl.appendChild(r);
+    pool.push(r);
+  }
+  while (pool.length > holes.length) {
+    const popped = pool.pop();
+    if (popped && typeof popped.remove === "function") popped.remove();
+  }
+  for (let i = 0; i < holes.length; i++) {
+    const h = holes[i];
+    const rectEl = pool[i];
+    syncWeCutoutAttr(rectEl, "x", String(h.x));
+    syncWeCutoutAttr(rectEl, "y", String(h.y));
+    syncWeCutoutAttr(rectEl, "width", String(h.width));
+    syncWeCutoutAttr(rectEl, "height", String(h.height));
+    syncWeCutoutAttr(rectEl, "rx", withRadius ? String(h.rx) : null);
+    syncWeCutoutAttr(rectEl, "ry", withRadius ? String(h.ry) : null);
+  }
+}
+
+/**
+ * 探测主画窗底部的两类「底部连续区」收窄：
+ *   ① dsh-better-sidebar 的底部工作台 [data-dsh-bottom-panel]（DSH 0.3+ 的「底部面板」）：
+ *      它绝对定位在视口底部、横跨中栏；打开时宿主把中栏（含输入区）往上推，但本插件的
+ *      主画窗列 [data-we-stage-frame] 是它外层的列，矩形不会跟着缩 ⇒ 挖孔仍然盖住整段
+ *      底部，面板透明后露出来的是**没有外壳玻璃**的壁纸。这里按面板顶沿把挖孔收窄
+ *      （--we-stage-bottom-dock），挖孔以下就归单层外壳玻璃负责；面板自身材质由 prismux.js 摘除。
+ *      旧版 DSH / 没装 better-sidebar / 没这个元素 / 面板收起（几何在 stage 底沿之外或
+ *      visibility:hidden）⇒ panelTrimPx 恒 0，正常回退到旧行为。
+ *   ② 状态统计条：仅在开启 `data-we-beta-status-dock="on"` 时按旧逻辑收到统计行顶沿。
+ * 返回 { seatEl, dockEl, trimPx, dockTrimPx, panelEl, panelTrimPx }；trimPx = 两者较大值。
+ */
+function measureWeStageBottomDock(doc, stageEl, stageRect) {
+const empty = { seatEl: null, dockEl: null, trimPx: 0, dockTrimPx: 0, panelEl: null, panelTrimPx: 0 };
+if (!doc || !stageEl || !stageRect) return empty;
+const body = doc.body;
+if (!body || typeof body.getAttribute !== "function") return empty;
+const seatEl = typeof stageEl.querySelector === "function"
+  ? stageEl.querySelector("[data-composer-seat]")
+  : null;
+if (!seatEl) return empty;
+const cardEl = typeof seatEl.querySelector === "function"
+  ? seatEl.querySelector("[data-composer-card]")
+  : null;
+const cardRect = cardEl && typeof cardEl.getBoundingClientRect === "function"
+  ? cardEl.getBoundingClientRect()
+  : null;
+
+// ① 底部工作台（dsh-better-sidebar 的 [data-dsh-bottom-panel]）。旧版没有该元素 ⇒ 恒 0。
+let panelEl = null;
+let panelTrimPx = 0;
+let panel = null;
+try {
+  panel = typeof doc.querySelector === "function" ? doc.querySelector("[data-dsh-bottom-panel]") : null;
+} catch { /* ignore */ }
+if (panel && typeof panel.getBoundingClientRect === "function") {
+  let panelVisible = true;
+  try {
+    const pst = typeof getComputedStyle === "function" ? getComputedStyle(panel) : null;
+    if (pst && (pst.visibility === "hidden" || pst.display === "none")) panelVisible = false;
+  } catch { /* ignore */ }
+  const pr = panelVisible ? panel.getBoundingClientRect() : null;
+  // 只认「顶沿已经进入画窗」—— 开合动画是 translateY 滑入/滑出，动画期间面板底沿还在
+  // 视口之下（rect.bottom > stage 底沿）是正常形态，不能用它做否决条件（否则整段动画
+  // 都不收窄、结束时才一次性跳到位 → 玻璃闪现）。收起态顶沿在画窗底沿之下，自然被
+  // pr.top < stageRect.bottom - 8 挡掉。
+  if (pr && pr.width > 1 && pr.height > 1
+    && pr.top > stageRect.top + 160 && pr.top < stageRect.bottom - 8) {
+    const trim = Math.max(0, Math.round(stageRect.bottom - pr.top));
+    // 工作台高度可拖到很高（上限约 视口 - CONVERSATION_MIN）：只保留画窗至少 180px。
+    if (trim >= 8 && (stageRect.height - trim) >= 180) {
+      panelEl = panel;
+      panelTrimPx = trim;
+    }
+  }
+}
+
+// ② 状态统计条（旧逻辑）：仅在 data-we-beta-status-dock="on" 时参与。
+// 找 dock：先认宿主**语义锚点**（不写死构建哈希类名 —— 见文件头 findWeStageFrameElement
+// 的不变量）。`[data-composer-dock]` 是宿主 InputBar 里包住 renderSlot 与 ContextMeter 的
+// 那一行（DSH 0.2.x 实测存在）；`[data-composer-stat]` 是行内的统计控件，锚点消失时可以
+// 从它向上取一行。最后才退到纯几何扫描（后代、排除输入卡子树、取卡下方高度 14–64 的一行）。
+let dockEl = null;
+let dockTrimPx = 0;
+if (body.getAttribute("data-we-beta-status-dock") === "on") {
+  dockEl = findComposerDockByAnchor(seatEl, cardEl, stageEl);
+  if (!dockEl) dockEl = findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect);
+  if (dockEl && typeof dockEl.getBoundingClientRect === "function") {
+    const dockRect = dockEl.getBoundingClientRect();
+    if (dockRect && dockRect.height >= 6 && dockRect.height <= 64
+      && dockRect.top > stageRect.top + 160 && dockRect.bottom <= stageRect.bottom + 8) {
+      let cutY = Math.round(dockRect.top - 1);
+      if (cardRect && cutY < cardRect.bottom) cutY = Math.round(dockRect.top);
+      const trim = Math.max(0, Math.round(stageRect.bottom - cutY));
+      if (trim >= 8 && trim <= 68 && (stageRect.height - trim) >= 180) dockTrimPx = trim;
+    }
+  }
+}
+
+return {
+  seatEl,
+  dockEl,
+  trimPx: Math.max(panelTrimPx, dockTrimPx),
+  dockTrimPx,
+  panelEl,
+  panelTrimPx,
+};
+}
+
+/** dock 的语义锚点（宿主 data-* 契约，见 measureWeStageBottomDock 上方注释）。 */
+const WE_BOTTOM_DOCK_ANCHOR_SELECTORS = ["[data-composer-dock]", "[data-composer-stat]"];
+
+/**
+ * 用宿主语义锚点找底部 dock 行；找不到返回 null。
+ * 优先级：`[data-composer-dock]`（整行容器）> `[data-composer-stat]`（行内控件，向上取一行）。
+ * 排除输入卡本身及其祖先，避免把 composer 卡当成 dock。
+ */
+function findComposerDockByAnchor(seatEl, cardEl, stageEl) {
+if (!seatEl || typeof seatEl.querySelector !== "function") return null;
+const containsCard = (el) => Boolean(
+  cardEl && el && typeof el.contains === "function" && el.contains(cardEl));
+for (let i = 0; i < WE_BOTTOM_DOCK_ANCHOR_SELECTORS.length; i++) {
+  const anchor = seatEl.querySelector(WE_BOTTOM_DOCK_ANCHOR_SELECTORS[i]);
+  if (!anchor || anchor === cardEl || containsCard(anchor)) continue;
+  if (i === 0) return anchor;
+  // `[data-composer-stat]` 是行内控件：向上取第一个「卡下方一行」（高度 6–64）的祖先。
+  let cur = anchor.parentElement;
+  let row = null;
+  while (cur && cur !== seatEl && cur !== stageEl) {
+    if (containsCard(cur)) break;
+    const r = typeof cur.getBoundingClientRect === "function" ? cur.getBoundingClientRect() : null;
+    if (r && r.height >= 6 && r.height <= 64) row = cur;
+    cur = cur.parentElement;
+  }
+  if (row) return row;
+}
+return null;
+}
+
+/**
+ * 几何回退：遍历座位后代（排除输入卡子树），取输入卡下方、高度 14–64、带文字的最上一行。
+ * 只在语义锚点缺失时走这条；有锚点时不要宽扫，避免每次 rAF 都多付一次 DOM 遍历。
+ */
+function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect) {
+if (!seatEl || !seatEl.children) return null;
+const maxNodes = 400;
+const stack = [seatEl];
+let best = null;
+let seen = 0;
+while (stack.length && seen < maxNodes) {
+  const node = stack.pop();
+  const kids = node && node.children;
+  if (!kids) continue;
+  for (let i = 0; i < kids.length; i++) {
+    const el = kids[i];
+    if (!el || el === cardEl || el === stageEl) continue;
+    if (cardEl && typeof el.contains === "function" && el.contains(cardEl)) continue;
+    seen += 1;
+    if (seen > maxNodes) break;
+    const r = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
+    if (r && r.height >= 14 && r.height <= 64
+      && String(el.textContent || "").trim()
+      && (!cardRect || r.top >= cardRect.bottom - 2)
+      && r.top > stageRect.top + 160 && r.bottom <= stageRect.bottom + 8) {
+      if (!best || r.top < best.top) best = { el, top: r.top };
+    }
+    if (el.children) stack.push(el);
+  }
+}
+return best ? best.el : null;
+}
+
+function syncWeBetaStatusDockAttrs(doc, stageEl, dockEl, active) {
+  if (typeof doc.querySelectorAll === "function") {
+    const prev = doc.querySelectorAll("[data-we-beta-status-dock-bar]");
+    for (let i = 0; i < prev.length; i++) {
+      if (!active || prev[i] !== dockEl) prev[i].removeAttribute("data-we-beta-status-dock-bar");
+    }
+  }
+  if (active && stageEl && dockEl) {
+    if (stageEl.getAttribute("data-we-has-bottom-dock") !== "1") stageEl.setAttribute("data-we-has-bottom-dock", "1");
+    if (dockEl.getAttribute("data-we-beta-status-dock-bar") !== "1") dockEl.setAttribute("data-we-beta-status-dock-bar", "1");
+  } else if (stageEl) {
+    stageEl.removeAttribute("data-we-has-bottom-dock");
+  }
+}
+
 function installWeShellCutout(doc) {
   const targetDoc = doc || (typeof document !== "undefined" ? document : null);
   if (!targetDoc || !targetDoc.documentElement || !targetDoc.body) {
@@ -364,6 +577,8 @@ function installWeShellCutout(doc) {
   let bodyObserver = null;
   const stageHolePool = [];
   const rightHolePool = [];
+  const ensureObserved = (el) => weCutoutEnsureObserved(resizeObserver, observedTargets, el);
+  const pruneObserved = () => weCutoutPruneObserved(resizeObserver, observedTargets);
 
   const scheduleFrame = (cb) => {
     if (win && typeof win.requestAnimationFrame === "function") return win.requestAnimationFrame(cb);
@@ -377,218 +592,21 @@ function installWeShellCutout(doc) {
     else clearTimeout(id);
   };
 
-  function ensureObserved(el) {
-    if (!resizeObserver || !observedTargets || !el || observedTargets.has(el)) return;
-    try {
-      resizeObserver.observe(el);
-      observedTargets.add(el);
-    } catch { /* ignore */ }
-  }
 
-  /**
-   * 摘掉已经从文档里移除的观察目标。宿主若在切会话时重建 stage / 底栏节点，
-   * 旧节点会被 ResizeObserver 强引用到插件 dispose；这里按 isConnected 收口，
-   * 对稳定复用的节点是 no-op（测试替身没有 isConnected 时也不动）。
-   */
-  function pruneObserved() {
-    if (!resizeObserver || !observedTargets) return;
-    for (const el of observedTargets) {
-      if (el && el.isConnected === false) {
-        try { resizeObserver.unobserve(el); } catch { /* ignore */ }
-        observedTargets.delete(el);
-      }
-    }
-  }
 
-  function applyHolePool(pool, holes, withRadius) {
-    while (pool.length < holes.length) {
-      const r = weCreateSvgEl(targetDoc, "rect");
-      r.setAttribute("fill", "#000000");
-      maskEl.appendChild(r);
-      pool.push(r);
-    }
-    while (pool.length > holes.length) {
-      const popped = pool.pop();
-      if (popped && typeof popped.remove === "function") popped.remove();
-    }
-    for (let i = 0; i < holes.length; i++) {
-      const h = holes[i];
-      const rectEl = pool[i];
-      syncWeCutoutAttr(rectEl, "x", String(h.x));
-      syncWeCutoutAttr(rectEl, "y", String(h.y));
-      syncWeCutoutAttr(rectEl, "width", String(h.width));
-      syncWeCutoutAttr(rectEl, "height", String(h.height));
-      syncWeCutoutAttr(rectEl, "rx", withRadius ? String(h.rx) : null);
-      syncWeCutoutAttr(rectEl, "ry", withRadius ? String(h.ry) : null);
-    }
-  }
 
-/**
- * 探测主画窗底部的两类「底部连续区」收窄：
- *   ① dsh-better-sidebar 的底部工作台 [data-dsh-bottom-panel]（DSH 0.3+ 的「底部面板」）：
- *      它绝对定位在视口底部、横跨中栏；打开时宿主把中栏（含输入区）往上推，但本插件的
- *      主画窗列 [data-we-stage-frame] 是它外层的列，矩形不会跟着缩 ⇒ 挖孔仍然盖住整段
- *      底部，面板透明后露出来的是**没有外壳玻璃**的壁纸。这里按面板顶沿把挖孔收窄
- *      （--we-stage-bottom-dock），挖孔以下就归单层外壳玻璃负责；面板自身材质由 prismux.js 摘除。
- *      旧版 DSH / 没装 better-sidebar / 没这个元素 / 面板收起（几何在 stage 底沿之外或
- *      visibility:hidden）⇒ panelTrimPx 恒 0，正常回退到旧行为。
- *   ② 状态统计条：仅在开启 `data-we-beta-status-dock="on"` 时按旧逻辑收到统计行顶沿。
- * 返回 { seatEl, dockEl, trimPx, dockTrimPx, panelEl, panelTrimPx }；trimPx = 两者较大值。
- */
-function measureWeStageBottomDock(doc, stageEl, stageRect) {
-  const empty = { seatEl: null, dockEl: null, trimPx: 0, dockTrimPx: 0, panelEl: null, panelTrimPx: 0 };
-  if (!doc || !stageEl || !stageRect) return empty;
-  const body = doc.body;
-  if (!body || typeof body.getAttribute !== "function") return empty;
-  const seatEl = typeof stageEl.querySelector === "function"
-    ? stageEl.querySelector("[data-composer-seat]")
-    : null;
-  if (!seatEl) return empty;
-  const cardEl = typeof seatEl.querySelector === "function"
-    ? seatEl.querySelector("[data-composer-card]")
-    : null;
-  const cardRect = cardEl && typeof cardEl.getBoundingClientRect === "function"
-    ? cardEl.getBoundingClientRect()
-    : null;
 
-  // ① 底部工作台（dsh-better-sidebar 的 [data-dsh-bottom-panel]）。旧版没有该元素 ⇒ 恒 0。
-  let panelEl = null;
-  let panelTrimPx = 0;
-  let panel = null;
-  try {
-    panel = typeof doc.querySelector === "function" ? doc.querySelector("[data-dsh-bottom-panel]") : null;
-  } catch { /* ignore */ }
-  if (panel && typeof panel.getBoundingClientRect === "function") {
-    let panelVisible = true;
-    try {
-      const pst = typeof getComputedStyle === "function" ? getComputedStyle(panel) : null;
-      if (pst && (pst.visibility === "hidden" || pst.display === "none")) panelVisible = false;
-    } catch { /* ignore */ }
-    const pr = panelVisible ? panel.getBoundingClientRect() : null;
-    // 只认「顶沿已经进入画窗」—— 开合动画是 translateY 滑入/滑出，动画期间面板底沿还在
-    // 视口之下（rect.bottom > stage 底沿）是正常形态，不能用它做否决条件（否则整段动画
-    // 都不收窄、结束时才一次性跳到位 → 玻璃闪现）。收起态顶沿在画窗底沿之下，自然被
-    // pr.top < stageRect.bottom - 8 挡掉。
-    if (pr && pr.width > 1 && pr.height > 1
-      && pr.top > stageRect.top + 160 && pr.top < stageRect.bottom - 8) {
-      const trim = Math.max(0, Math.round(stageRect.bottom - pr.top));
-      // 工作台高度可拖到很高（上限约 视口 - CONVERSATION_MIN）：只保留画窗至少 180px。
-      if (trim >= 8 && (stageRect.height - trim) >= 180) {
-        panelEl = panel;
-        panelTrimPx = trim;
-      }
-    }
-  }
 
-  // ② 状态统计条（旧逻辑）：仅在 data-we-beta-status-dock="on" 时参与。
-  // 找 dock：先认宿主**语义锚点**（不写死构建哈希类名 —— 见文件头 findWeStageFrameElement
-  // 的不变量）。`[data-composer-dock]` 是宿主 InputBar 里包住 renderSlot 与 ContextMeter 的
-  // 那一行（DSH 0.2.x 实测存在）；`[data-composer-stat]` 是行内的统计控件，锚点消失时可以
-  // 从它向上取一行。最后才退到纯几何扫描（后代、排除输入卡子树、取卡下方高度 14–64 的一行）。
-  let dockEl = null;
-  let dockTrimPx = 0;
-  if (body.getAttribute("data-we-beta-status-dock") === "on") {
-    dockEl = findComposerDockByAnchor(seatEl, cardEl, stageEl);
-    if (!dockEl) dockEl = findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect);
-    if (dockEl && typeof dockEl.getBoundingClientRect === "function") {
-      const dockRect = dockEl.getBoundingClientRect();
-      if (dockRect && dockRect.height >= 6 && dockRect.height <= 64
-        && dockRect.top > stageRect.top + 160 && dockRect.bottom <= stageRect.bottom + 8) {
-        let cutY = Math.round(dockRect.top - 1);
-        if (cardRect && cutY < cardRect.bottom) cutY = Math.round(dockRect.top);
-        const trim = Math.max(0, Math.round(stageRect.bottom - cutY));
-        if (trim >= 8 && trim <= 68 && (stageRect.height - trim) >= 180) dockTrimPx = trim;
-      }
-    }
-  }
 
-  return {
-    seatEl,
-    dockEl,
-    trimPx: Math.max(panelTrimPx, dockTrimPx),
-    dockTrimPx,
-    panelEl,
-    panelTrimPx,
-  };
-}
 
-/** dock 的语义锚点（宿主 data-* 契约，见 measureWeStageBottomDock 上方注释）。 */
-const WE_BOTTOM_DOCK_ANCHOR_SELECTORS = ["[data-composer-dock]", "[data-composer-stat]"];
 
-/**
- * 用宿主语义锚点找底部 dock 行；找不到返回 null。
- * 优先级：`[data-composer-dock]`（整行容器）> `[data-composer-stat]`（行内控件，向上取一行）。
- * 排除输入卡本身及其祖先，避免把 composer 卡当成 dock。
- */
-function findComposerDockByAnchor(seatEl, cardEl, stageEl) {
-  if (!seatEl || typeof seatEl.querySelector !== "function") return null;
-  const containsCard = (el) => Boolean(
-    cardEl && el && typeof el.contains === "function" && el.contains(cardEl));
-  for (let i = 0; i < WE_BOTTOM_DOCK_ANCHOR_SELECTORS.length; i++) {
-    const anchor = seatEl.querySelector(WE_BOTTOM_DOCK_ANCHOR_SELECTORS[i]);
-    if (!anchor || anchor === cardEl || containsCard(anchor)) continue;
-    if (i === 0) return anchor;
-    // `[data-composer-stat]` 是行内控件：向上取第一个「卡下方一行」（高度 6–64）的祖先。
-    let cur = anchor.parentElement;
-    let row = null;
-    while (cur && cur !== seatEl && cur !== stageEl) {
-      if (containsCard(cur)) break;
-      const r = typeof cur.getBoundingClientRect === "function" ? cur.getBoundingClientRect() : null;
-      if (r && r.height >= 6 && r.height <= 64) row = cur;
-      cur = cur.parentElement;
-    }
-    if (row) return row;
-  }
-  return null;
-}
 
-/**
- * 几何回退：遍历座位后代（排除输入卡子树），取输入卡下方、高度 14–64、带文字的最上一行。
- * 只在语义锚点缺失时走这条；有锚点时不要宽扫，避免每次 rAF 都多付一次 DOM 遍历。
- */
-function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect) {
-  if (!seatEl || !seatEl.children) return null;
-  const maxNodes = 400;
-  const stack = [seatEl];
-  let best = null;
-  let seen = 0;
-  while (stack.length && seen < maxNodes) {
-    const node = stack.pop();
-    const kids = node && node.children;
-    if (!kids) continue;
-    for (let i = 0; i < kids.length; i++) {
-      const el = kids[i];
-      if (!el || el === cardEl || el === stageEl) continue;
-      if (cardEl && typeof el.contains === "function" && el.contains(cardEl)) continue;
-      seen += 1;
-      if (seen > maxNodes) break;
-      const r = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : null;
-      if (r && r.height >= 14 && r.height <= 64
-        && String(el.textContent || "").trim()
-        && (!cardRect || r.top >= cardRect.bottom - 2)
-        && r.top > stageRect.top + 160 && r.bottom <= stageRect.bottom + 8) {
-        if (!best || r.top < best.top) best = { el, top: r.top };
-      }
-      if (el.children) stack.push(el);
-    }
-  }
-  return best ? best.el : null;
-}
 
-  function syncBetaStatusDockAttrs(stageEl, dockEl, active) {
-    if (typeof targetDoc.querySelectorAll === "function") {
-      const prev = targetDoc.querySelectorAll("[data-we-beta-status-dock-bar]");
-      for (let i = 0; i < prev.length; i++) {
-        if (!active || prev[i] !== dockEl) prev[i].removeAttribute("data-we-beta-status-dock-bar");
-      }
-    }
-    if (active && stageEl && dockEl) {
-      if (stageEl.getAttribute("data-we-has-bottom-dock") !== "1") stageEl.setAttribute("data-we-has-bottom-dock", "1");
-      if (dockEl.getAttribute("data-we-beta-status-dock-bar") !== "1") dockEl.setAttribute("data-we-beta-status-dock-bar", "1");
-    } else if (stageEl) {
-      stageEl.removeAttribute("data-we-has-bottom-dock");
-    }
-  }
+
+
+
+
+
 
   function syncNow() {
     if (disposed) return null;
@@ -616,7 +634,7 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
         if (centerCol) ensureObserved(centerCol);
       } catch { /* ignore */ }
       const bottomDockPx = dockInfo.trimPx;
-      syncBetaStatusDockAttrs(stageEl, dockInfo.dockEl, dockInfo.dockTrimPx > 0);
+      syncWeBetaStatusDockAttrs(targetDoc, stageEl, dockInfo.dockEl, dockInfo.dockTrimPx > 0);
       stageRects.push({ x: b.left, y: b.top, width: b.width, height: Math.max(0, b.height - bottomDockPx) });
       if (stageEl.style && typeof stageEl.style.setProperty === "function") {
         const trim = bottomDockPx > 0 ? bottomDockPx + "px" : "";
@@ -678,8 +696,8 @@ function findComposerDockByGeometry(seatEl, stageEl, cardEl, cardRect, stageRect
     syncWeCutoutAttr(maskEl, "height", hStr);
     syncWeCutoutAttr(baseRectEl, "width", wStr);
     syncWeCutoutAttr(baseRectEl, "height", hStr);
-    applyHolePool(stageHolePool, geom.stageHoles, true);
-    applyHolePool(rightHolePool, geom.rightSidebarHoles, false);
+    applyWeCutoutHolePool(targetDoc, maskEl, stageHolePool, geom.stageHoles, true);
+    applyWeCutoutHolePool(targetDoc, maskEl, rightHolePool, geom.rightSidebarHoles, false);
 
     return geom;
   }
@@ -1209,6 +1227,73 @@ function collectWeCutoffPaintOps(el, seatEl, fadeStartY, fadeEndY, limitBottomY,
   if (seen) seen.add(el);
 }
 
+/** 还原本插件写入的 mask-image / -webkit-mask-image，并回收该元素记录。 */
+function restoreWeCutoffTarget(el, writtenTargets, activeTargets) {
+  if (!el || !el.style || !writtenTargets) return;
+  const rec = writtenTargets.get(el);
+  if (!rec) return;
+  const curMask = weReadInlineProp(el, "mask-image");
+  const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
+  try {
+    // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
+    if (curMask === rec.writtenMask) {
+      if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
+      if (rec.beforeMask && typeof el.style.setProperty === "function") {
+        el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
+      }
+    }
+    if (curWebkitMask === rec.writtenWebkitMask) {
+      if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
+      if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
+        el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
+      }
+    }
+  } catch { /* ignore */ }
+  writtenTargets.delete(el);
+  if (activeTargets) activeTargets.delete(el);
+}
+
+/** 把一段 CSS 渐变掩码写入元素并记录原值；同一元素/同一 mask 避免重复写。 */
+function applyWeCutoffMaskPaint(el, mask, writtenTargets, activeTargets) {
+  if (!el || !el.style || typeof el.style.setProperty !== "function") return false;
+  let rec = writtenTargets ? writtenTargets.get(el) : null;
+  if (!rec) {
+    rec = {
+      beforeMask: weReadInlineProp(el, "mask-image"),
+      beforeMaskPriority: weReadInlinePriority(el, "mask-image"),
+      beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
+      beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
+      writtenMask: "",
+      writtenWebkitMask: "",
+      writtenMaskRaw: "",
+      writtenWebkitMaskRaw: "",
+    };
+    if (writtenTargets) writtenTargets.set(el, rec);
+  }
+  if (activeTargets) activeTargets.add(el);
+  if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
+    || weReadInlineProp(el, "mask-image") !== rec.writtenMask
+    || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
+    el.style.setProperty("-webkit-mask-image", mask);
+    el.style.setProperty("mask-image", mask);
+    rec.writtenMaskRaw = mask;
+    rec.writtenWebkitMaskRaw = mask;
+    rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
+    rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
+  }
+  return true;
+}
+
+/** 还原本入口 targetEl 名下的全部掩码记录。 */
+function restoreWeCutoffEntryTargets(targetEl, entryTargets, restoreOne) {
+  if (!entryTargets || !targetEl) return;
+  const prevSet = entryTargets.get(targetEl);
+  if (!prevSet) return;
+  for (const el of prevSet) restoreOne(el);
+  entryTargets.delete(targetEl);
+}
+
+
 function installWeConversationCutoff(doc) {
   const targetDoc = doc || (typeof document !== "undefined" ? document : null);
   if (!targetDoc || !targetDoc.documentElement || !targetDoc.body) {
@@ -1226,6 +1311,8 @@ function installWeConversationCutoff(doc) {
   let resizeObserver = null;
   let bodyObserver = null;
   const subtreeObservers = [];
+  const ensureObserved = (el) => weCutoutEnsureObserved(resizeObserver, observedTargets, el);
+  const pruneObserved = () => weCutoutPruneObserved(resizeObserver, observedTargets);
 
   const scheduleFrame = (cb) => {
     if (win && typeof win.requestAnimationFrame === "function") return win.requestAnimationFrame(cb);
@@ -1238,24 +1325,6 @@ function installWeConversationCutoff(doc) {
     else if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(id);
     else clearTimeout(id);
   };
-
-  function ensureObserved(el) {
-    if (!resizeObserver || !observedTargets || !el || observedTargets.has(el)) return;
-    try {
-      resizeObserver.observe(el);
-      observedTargets.add(el);
-    } catch { /* ignore */ }
-  }
-
-  function pruneObserved() {
-    if (!resizeObserver || !observedTargets) return;
-    for (const el of observedTargets) {
-      if (el && el.isConnected === false) {
-        try { resizeObserver.unobserve(el); } catch { /* ignore */ }
-        observedTargets.delete(el);
-      }
-    }
-  }
 
   function ensureSubtreeObserved(rootEl) {
     if (!rootEl || typeof MutationObserver !== "function") return;
@@ -1295,28 +1364,7 @@ function installWeConversationCutoff(doc) {
   }
 
   function restoreOne(el) {
-    if (!el || !el.style || !writtenTargets) return;
-    const rec = writtenTargets.get(el);
-    if (!rec) return;
-    const curMask = weReadInlineProp(el, "mask-image");
-    const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
-    try {
-      // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
-      if (curMask === rec.writtenMask) {
-        if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
-        if (rec.beforeMask && typeof el.style.setProperty === "function") {
-          el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
-        }
-      }
-      if (curWebkitMask === rec.writtenWebkitMask) {
-        if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
-        if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
-          el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
-        }
-      }
-    } catch { /* ignore */ }
-    writtenTargets.delete(el);
-    if (activeTargets) activeTargets.delete(el);
+    restoreWeCutoffTarget(el, writtenTargets, activeTargets);
   }
 
   function restoreAll() {
@@ -1328,41 +1376,11 @@ function installWeConversationCutoff(doc) {
   }
 
   function restoreEntryTargets(targetEl) {
-    if (!entryTargets || !targetEl) return;
-    const prevSet = entryTargets.get(targetEl);
-    if (!prevSet) return;
-    for (const el of prevSet) restoreOne(el);
-    entryTargets.delete(targetEl);
+    restoreWeCutoffEntryTargets(targetEl, entryTargets, restoreOne);
   }
 
   function applyMaskPaint(el, mask) {
-    if (!el || !el.style || typeof el.style.setProperty !== "function") return false;
-    let rec = writtenTargets ? writtenTargets.get(el) : null;
-    if (!rec) {
-      rec = {
-        beforeMask: weReadInlineProp(el, "mask-image"),
-        beforeMaskPriority: weReadInlinePriority(el, "mask-image"),
-        beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
-        beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
-        writtenMask: "",
-        writtenWebkitMask: "",
-        writtenMaskRaw: "",
-        writtenWebkitMaskRaw: "",
-      };
-      if (writtenTargets) writtenTargets.set(el, rec);
-    }
-    if (activeTargets) activeTargets.add(el);
-    if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
-      || weReadInlineProp(el, "mask-image") !== rec.writtenMask
-      || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
-      el.style.setProperty("-webkit-mask-image", mask);
-      el.style.setProperty("mask-image", mask);
-      rec.writtenMaskRaw = mask;
-      rec.writtenWebkitMaskRaw = mask;
-      rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
-      rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
-    }
-    return true;
+    return applyWeCutoffMaskPaint(el, mask, writtenTargets, activeTargets);
   }
 
   function applyEntry(entry, globalSeen) {

@@ -478,7 +478,7 @@ function runRaf(harness, seconds, fps = 60) {
   const mutants = [
     ['去掉几何判定', 'const visible = onScreen() && shown();', 'const visible = shown();'],
     ['cleanup 不复位', 'weSetEcoDraw(false);\n', ''],
-    ['cleanup 不摘监听', 'window.removeEventListener("transitionend", onAnim, true);\n          ', ''],
+    ['cleanup 不摘监听', 'window.removeEventListener("transitionend", onAnim, true);\n        ', ''],
     ['事件不过滤来源', 'if (related(e && e.target)) schedule();', 'schedule();'],
   ];
   for (const [label, find, swap] of mutants) {

@@ -12,7 +12,6 @@ const WE_I18N_EN_CORE = {
   "原生浏览器": "Plain browser",
   "非官方桌面端": "Third-party desktop shell",
   "官方桌面端": "Official desktop shell",
-  "手选了原生浏览器，但宿主观测到能力头栅栏 —— 网页壁纸会 403，请改回自动检测或桌面目标": "Plain browser was selected manually, but the host observed a capability-header gate — Web wallpapers will return 403. Switch back to Auto-detect or a desktop target.",
   "手选目标与检测不一致（检测到：{target}）": "Manually selected target does not match detection (detected: {target})",
 
   // ── src/client.js ──

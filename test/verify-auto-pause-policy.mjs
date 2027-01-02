@@ -438,7 +438,7 @@ check('C2 #599 onTogglePlay：空闲自动暂停中第一下点击撤销 idle-aw
 check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重开立即补探', () => {
   const apply = read('src/client/plugin-apply.js');
   const start = apply.indexOf('const idlePollingEnabled = () => {');
-  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const end = apply.indexOf('  if (typeof setInterval === "function") {', start);
   assert.ok(start >= 0 && end > start, '找不到 /idle 门控代码块');
   const box = { console };
   vm.createContext(box);
@@ -485,7 +485,7 @@ check('C3 #646 关闭 pauseOnIdle / autoPauseEnabled 后不再请求 /idle，重
 check('C4 hostLoaded 前不探测，设置落地后立即补探', () => {
   const apply = read('src/client/plugin-apply.js');
   const start = apply.indexOf('const idlePollingEnabled = () => {');
-  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const end = apply.indexOf('  if (typeof setInterval === "function") {', start);
   const box = { console };
   vm.createContext(box);
   const prelude = [
@@ -518,7 +518,7 @@ check('C4 hostLoaded 前不探测，设置落地后立即补探', () => {
 try {
   const apply = read('src/client/plugin-apply.js');
   const start = apply.indexOf('const idlePollingEnabled = () => {');
-  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const end = apply.indexOf('  if (typeof setInterval === "function") {', start);
   const box = { console };
   vm.createContext(box);
   const prelude = [
@@ -565,7 +565,7 @@ try {
   // C6 #650：三键真值表 + 未授权缺键零请求（含 hostLoaded emit）+ 关闭 opt-in 立即清 idle-away 并作废在途。
   const apply = read('src/client/plugin-apply.js');
   const start = apply.indexOf('const idlePollingEnabled = () => {');
-  const end = apply.indexOf('      if (typeof setInterval === "function") {', start);
+  const end = apply.indexOf('  if (typeof setInterval === "function") {', start);
   const box = { console };
   vm.createContext(box);
   const prelude = [

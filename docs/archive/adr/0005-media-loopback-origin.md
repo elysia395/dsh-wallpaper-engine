@@ -1,7 +1,15 @@
+> **状态：已被取代（Superseded）。本文件已归档，只作历史记录，不反映现行实现。**
+> 现行版本 = [ADR-0020](../../adr/0020-web-wallpaper-media-origin.md)（2027-01-02 完整替代：
+> 把壁纸媒体 loopback 源的仍有效决定与网页壁纸无条件使用独立源并入一份现行 ADR，不再保留
+> Amended 修订层）。归档原因：旧版 D5 的「独立源只按适配目标启用」已被 DSH 0.3/0.4 Web
+> 宿主的跨站请求准入推翻；旧版“场景载荷仍走应用源”也已不再描述现行实现（场景现同为带宽走独立源）。
+> 本文件正文保持旧版原文；归档只更新了头部 Status 行并加了本横幅。
+> 编号 **ADR-0005** 作为旧版身份保留，不再分配给新决定。
+
 # ADR-0005: 壁纸媒体由宿主自建的独立 loopback 源提供（Dedicated loopback media origin）
 
 - **Date**: 2026-09-30
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0020](../../adr/0020-web-wallpaper-media-origin.md)
 - **Deciders**: YV3507
 - **Amends**: 场景载荷服务族的挂载方式（见 `docs/adr/0001-webwallgl-in-tree-live-renderer.md` 的 D2）
 
