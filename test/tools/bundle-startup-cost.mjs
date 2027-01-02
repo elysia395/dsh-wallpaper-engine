@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { stripCssComments } from './css-text.mjs';
+import { discoverPackages } from './packages.mjs';
 
 const argv = process.argv.slice(2);
 const argOf = (name, dflt) => {
@@ -40,16 +41,15 @@ const AS_JSON = argv.includes('--json');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const fullCompile = process.execArgv.includes('--no-lazy');
 
-const BUNDLES = [
-  'lib/client.js',
-  'packages/glass/lib/client.glass.js',
-  'packages/composer-mascots/lib/client.composer-mascots.js',
-  'packages/seasonal/lib/client.seasonal.js',
-  'packages/parallax/lib/client.parallax.js',
-  'packages/fonts/lib/client.fonts.js',
-  'packages/media-bridge/lib/client.media-bridge.js',
-  'packages/fx/lib/client.fx.js',
-];
+// 产物面取包发现层（主包 + 所有声明了浏览器半边的子包），新增子包自动进入统计；
+// 不再手写清单，避免 build 配方更新后本工具静默漏掉某个 bundle。
+const BUNDLES = discoverPackages(ROOT).clientPackages
+  .map((p) => p.clientArtifact)
+  .filter(Boolean);
+if (BUNDLES.length === 0) {
+  console.error('包发现层没有找到任何浏览器半边产物');
+  process.exit(2);
+}
 
 const report = { fullCompile, bundles: [], inlineTop: [], css: null };
 let totalBytes = 0;
