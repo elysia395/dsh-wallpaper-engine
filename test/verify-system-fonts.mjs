@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 import { stripComments } from './tools/js-text.mjs';
+import { findBadChild } from './tools/react-children-guard.mjs';
 import {
   registerSystemFontsRoutes, collectSystemFonts, normalizeFamilies, familyFromFileName, defaultRun,
   parseMacFonts, parseFcList, parseLineFamilies, parseWindowsFontRegistry, parseFontFileNames,
@@ -885,12 +886,6 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
 {
   const code = readFileSync(join(root, 'lib', 'client.js'), 'utf8');
   /** 假 React 必须像 React 一样校验子节点（对象不能作为子节点）—— 见 DEV-GUIDE §4.7 约定 6。 */
-  const badChild = (c) => {
-    if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
-    if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-    if (typeof c === 'object' && c.type) return null;
-    return c;
-  };
   const React = {
     Fragment: 'Fragment',
     useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
@@ -898,7 +893,7 @@ section('⑧ 真渲染（构建产物）：内置族键 + 本机字体同列、�
     useRef: (v) => ({ current: v }),
     createElement: (type, props, ...children) => {
       for (const c of children) {
-        const bad = badChild(c);
+        const bad = findBadChild(c);
         if (bad) throw new Error('React #31：无效子节点 ' + JSON.stringify(Object.keys(bad)).slice(0, 60));
       }
       return typeof type === 'function' ? type(props || {}) : { type, props: props || null, children };

@@ -1,19 +1,9 @@
+import { createAssertChildren } from './tools/react-children-guard.mjs';
 // React #31 校验：**对象不能作为子节点**。替身若默默吞掉，这类错就只能在真机上炸
 // （实测：参数位置上的赋值表达式把"角色对象数组"当成了子节点，空表时看不出、
 // 一旦筛出角色整块面板就崩）。替身必须和 React 一样**抛**。
 const STUB_ELEMENT = Symbol('react-element');
-function badChild(c) {
-  if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
-  if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-  if (typeof c === 'object' && c[STUB_ELEMENT] === true) return null;
-  return c;
-}
-function assertChildren(children) {
-  for (const c of children) {
-    const bad = badChild(c);
-    if (bad) throw new Error('React #31：无效子节点（对象不能作为子节点）: ' + JSON.stringify(Object.keys(bad)).slice(0, 80));
-  }
-}// fontset-load-smoke.mjs — F3 阶段 2：客户端**从活动字体集载入**这条通道的节点级冒烟。
+const assertChildren = createAssertChildren({ stubKey: STUB_ELEMENT });// fontset-load-smoke.mjs — F3 阶段 2：客户端**从活动字体集载入**这条通道的节点级冒烟。
 //
 // 为什么值得单独一条：`src/settings/fontset-store.js` 是"字体值到底存哪"的另一半答案，而它的失败形态
 // 与设置不同 —— 设置丢一次只是回退，字体集读不出来必须**整套不采用**（半套用会让外观说不清）。

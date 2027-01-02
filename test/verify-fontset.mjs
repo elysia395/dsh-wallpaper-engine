@@ -1,19 +1,9 @@
 #!/usr/bin/env node
+import { createAssertChildren } from './tools/react-children-guard.mjs';
 // React #31 校验：**对象不能作为子节点**。替身若默默吞掉，这类错就只能在真机上炸
 // （实测：参数位置上的赋值表达式会把"角色对象数组"当成子节点，空表时看不出、
 // 一旦筛出角色整块面板就崩）。替身必须和 React 一样**抛**。
-function badChild(c) {
-  if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
-  if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-  if (typeof c === 'object' && c.type) return null;
-  return c;
-}
-function assertChildren(children) {
-  for (const c of children) {
-    const bad = badChild(c);
-    if (bad) throw new Error('React #31：无效子节点（对象不能作为子节点）: ' + JSON.stringify(Object.keys(bad)).slice(0, 80));
-  }
-}/**
+const assertChildren = createAssertChildren();/**
  * verify-fontset.mjs — F3「字体集文件化」的守卫（阶段 0 的前置网 + 阶段 1 的宿主侧判据）。
  *
  * 覆盖三件容易"看起来对、实际什么都没发生"的事：

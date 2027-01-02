@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createAssertChildren } from './react-children-guard.mjs';
 /**
  * render-count-rig.mjs —— **渲染量计数台**（手动工具，不进 `npm run verify` 链）。
  *
@@ -54,18 +55,7 @@ let weTCalls = 0;
 let componentElements = 0;
 
 /** React #31 校验（与 test/ 下各冒烟的替身同一口径）：对象子节点必须是元素（带 type）。 */
-function badChild(c) {
-  if (c === null || c === undefined || typeof c === 'boolean' || typeof c === 'string' || typeof c === 'number') return null;
-  if (Array.isArray(c)) { for (const x of c) { const b = badChild(x); if (b) return b; } return null; }
-  if (typeof c === 'object' && c.type) return null;
-  return c;
-}
-function assertChildren(children) {
-  for (const c of children) {
-    const bad = badChild(c);
-    if (bad) throw new Error('React #31：无效子节点（对象不能作为子节点）: ' + JSON.stringify(Object.keys(bad)).slice(0, 80));
-  }
-}
+const assertChildren = createAssertChildren();
 
 function countedCreateElement(type, props, ...children) {
   assertChildren(children);
