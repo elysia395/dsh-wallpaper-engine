@@ -1125,7 +1125,7 @@
       qpFontLeaseRef.current = null;
     }
   }
-  
+
   /**
    * 面板可见性 effect 主体：几何 + CSS 可见性判定、IO/属性/动画触发、
    * 120/320/640ms 尾部复量，以及卸下时的复位与监听清理。root 已由调用方取出。
@@ -1204,8 +1204,7 @@
       weSetEcoDraw(false);
     };
   }
-  
-  
+
   function QuickPanel(props) {
     // 语言切换：面板自己订阅（它挂在两个宿主壳里，都不保证会因语言而重渲染）。
     useWeLocale();
