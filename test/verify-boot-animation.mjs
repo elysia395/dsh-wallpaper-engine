@@ -20,8 +20,8 @@ assert.equal(DEFAULTS.bootAnimationStyle, styles[0]);
 assert.deepEqual(KINDS.bootAnimationStyle.values, styles);
 for (const key of ['bootAnimationEnabled', 'bootAnimationStyle']) {
   assert.equal(settingsNamespaceOf(key), 'appearance');
-  assert.ok(RESET_TABS.appearance.includes(key));
-  assert.ok(RESET_MODULES.beta.includes(key), '新 Beta 子页签重置必须覆盖 ' + key);
+  assert.ok(RESET_TABS.extensions.includes(key), '拓展页签重置必须覆盖 ' + key);
+  assert.ok(RESET_MODULES.bootAnimation.includes(key), '开机动画模块重置必须覆盖 ' + key);
   assert.ok(!PROFILE_PRESET_KEYS.includes(key), '导入外观预设不能改写启动偏好');
 }
 for (const side of ['host', 'client']) {
@@ -131,18 +131,22 @@ function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled 
   }
   const host = {
     selection, weT: (key) => key, apiUrl: (path) => '/mount' + path,
-    switchRow: (label, checked, onChange) => ({ type: 'switch', props: { label, checked, onChange } }),
+    switchRow: (label, checked, onChange, options) => ({ type: 'switch', props: { label, checked, onChange, hint: options && options.hint } }),
     React: {
       createElement: (type, props, ...children) => typeof type === 'function'
         ? type(props) : { type, props: props || {}, children: children.flat() },
       useEffect: (mount) => effects.push(mount()),
     },
-    registerPanelSection(tab, id, d) {
-      assert.equal(tab, 'appearance');
+    registerExtensionModule(id, d, owner) {
       assert.equal(id, 'boot-animation');
+      assert.equal(owner, 'dsh-plugin-wallpaper-engine-boot-animation', '登记必须带来源 owner：DSH 重开行会再次求值同一份 bundle');
       descriptor = d;
     },
-    registerLayerHooks(id, h) { assert.equal(id, 'boot-animation'); hooks = h; },
+    registerLayerHooks(id, h, owner) {
+      assert.equal(id, 'boot-animation');
+      assert.equal(owner, 'dsh-plugin-wallpaper-engine-boot-animation', '层钩子登记同样要带来源 owner');
+      hooks = h;
+    },
     startRowPolling(path, fn) {
       assert.equal(path, '/boot-animation-row-state');
       assert.equal(poll, undefined, '两个入口与播放层共用一个行探测器');
@@ -159,7 +163,8 @@ function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled 
     clearTimeout: (fn) => timers.delete(fn),
   });
   factory(Object.assign(() => host, { asset: (ref) => '/native/' + ref }));
-  assert.equal(descriptor.subTab, 'beta');
+  assert.equal(descriptor.order, 1.5, '扩展模块顺序须在头像(1)之后、点击拖尾(2)之前');
+  assert.equal(descriptor.resetGroup, 'bootAnimation', '扩展模块重置分组');
   assert.equal(typeof poll, 'function', '行探测器须在包求值时启动，不依赖卡片挂载');
   assert.equal(requests, 0);
   poll(rowEnabled); // 模拟首拍探测结果
@@ -273,8 +278,15 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   sidebar('switch')[0].props.onChange(false);
   assert.equal(f.render('settings')('switch')[0].props.checked, false);
   assert.equal(f.descriptor.isActive(), false);
-  sidebar('button')[0].props.onClick();
-  assert.equal(f.requests(), 1, '手动预览不需要打开自动播放');
+  const offSettings = f.render('settings');
+  assert.equal(offSettings('switch').length, 1, '关闭后仍保留开机动画开关');
+  assert.equal(offSettings('select').length + offSettings('button').length, 0, '关闭后隐藏样式选择与预览按钮');
+  const reopened = f.render('sidebar');
+  reopened('switch')[0].props.onChange(true);
+  const onSidebar = f.render('sidebar');
+  assert.equal(onSidebar('select').length, 1, '重新打开后样式选择回来');
+  onSidebar('button')[0].props.onClick();
+  assert.equal(f.requests(), 1, '重新打开后手动预览仍可用');
   f.row(false);
   f.pending.shift().resolve();
   await flush();
@@ -286,9 +298,27 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.checkClean(false);
 }
 {
+  // 关闭「启动时播放」时只保留开关；样式选择 / 缩略图 / 预览按钮 / 跳过提示都隐藏，开启后展开。
+  const f = fixture({ enabled: false });
+  const off = f.render('settings');
+  assert.equal(off('switch').length, 1, '关闭时仍保留「启动时播放」开关');
+  assert.equal(off('switch')[0].props.checked, false);
+  assert.equal(off('select').length + off('img').length + off('button').length, 0, '关闭时隐藏样式、缩略图与预览按钮');
+  assert.equal(off('switch')[0].props.hint, undefined, '关闭时隐藏跳过提示');
+  f.selection.bootAnimationEnabled = true;
+  const on = f.render('sidebar');
+  assert.equal(on('select').length, 1, '开启后显示样式选择');
+  assert.equal(on('img').length, 1, '开启后显示缩略图');
+  assert.equal(on('button').length, 1, '开启后显示预览按钮');
+  assert.equal(on('switch')[0].props.hint, '点击画面或按 Esc 跳过。', '开启后显示跳过提示');
+  f.checkClean();
+}
+{
   // 运行中停用行：包求值时就在探测，卡片挂载前拿到停用结果；卡片与预览都不再出现。
   const f = fixture({ rowEnabled: false });
   assert.equal(f.descriptor.isActive(), false);
+  assert.equal(f.descriptor.render({ sel: f.selection, setSetting: () => {} }), null,
+    '行停用时扩展模块 render 必须直接返回 null（整张模块头与 ↺ 恢复默认按钮一起消失）');
   assert.equal(f.render('settings')('switch').length, 0, '行停用时设置卡片不渲染');
   assert.equal(f.render('sidebar')('select').length, 0, '行停用时侧栏卡片不渲染');
   f.selection.hostLoaded = true;

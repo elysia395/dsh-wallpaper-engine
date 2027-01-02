@@ -60,6 +60,9 @@ const {
 
 /* ===== 跨包登记：「壁纸库」页签第一/二/三/四节（全部走面板节注册表）===== */
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const MEDIA_BRIDGE_REGISTRATION_OWNER = 'dsh-plugin-wallpaper-engine-media-bridge';
+
 // 主包 src/panel-tabs.js 的 `renderWallpaperTab(ctx)` 本身不再内置任何一节，只按注册表续接本包
 // 登记的节（`wePanelSectionsOf('library')`，见 src/extensions/extension-registry.js）。三个硬口径：
 //   ① `title` 必须是 **getter**：注册发生在 bundle 求值期，那时 i18n 表 / `weT` 都还没到位，
@@ -73,25 +76,25 @@ registerPanelSection('library', 'wallpaper-current', {
   get title() { return weT("当前壁纸"); },
   order: 10,
   render: renderWallpaperCurrentSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);
 registerPanelSection('library', 'wallpaper-transition', {
   id: 'wallpaper-transition',
   get title() { return weT("切换过场"); },
   order: 20,
   render: renderWallpaperTransitionSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);
 registerPanelSection('library', 'wallpaper-rotation', {
   id: 'wallpaper-rotation',
   get title() { return weT("自动轮播"); },
   order: 30,
   render: renderWallpaperRotationSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);
 registerPanelSection('library', 'wallpaper-uploads', {
   id: 'wallpaper-uploads',
   get title() { return weT("自定义壁纸"); },
   order: 40,
   render: renderWallpaperUploadsSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);
 
 /* ===== 跨包登记：「播放」页签的倍速/帧率上限、适配/翻转两节（P-D S3d）===== */
 
@@ -103,10 +106,10 @@ registerPanelSection('playback', 'wallpaper-playback-rate', {
   get title() { return weT("倍速"); },
   order: 60,
   render: renderEffectsPlaybackSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);
 registerPanelSection('playback', 'wallpaper-fit', {
   id: 'wallpaper-fit',
   get title() { return weT("适配"); },
   order: 70,
   render: renderEffectsFitSection,
-});
+}, MEDIA_BRIDGE_REGISTRATION_OWNER);

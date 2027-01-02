@@ -50,7 +50,7 @@
 | 31 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:178 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
 | 32 | `/api/local-assets` | packages/media-bridge/lib/routes/we-assets.js:76 | async 箭头 | disposers serveFile listWeAssetNames weAssetsAvailable WE_ASSETS_SOURCE_ID getWeAssetsDir …(+1) | 2 |
 | 33 | `/we-assets-dir` | packages/media-bridge/lib/routes/we-assets.js:150 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir setWeAssetsDir listWeAssetNames …(+3) | 3 |
-| 34 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:109 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 32 |
+| 34 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:111 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 32 |
 | 35 | `/slides` | packages/media-bridge/lib/routes/slides.js:44 | 箭头 | disposers base mediaMap tokenFor listImages http | 4 |
 | 36 | `/media-info` | packages/media-bridge/lib/routes/media-derived.js:77 | 箭头 | disposers base mediaMap log getMediaInfo faststartVariant …(+2) | 10 |
 | 37 | `/transcode-progress` | packages/media-bridge/lib/routes/media-derived.js:121 | 箭头 | disposers base mediaMap transcodeJobs clampNum | 2 |

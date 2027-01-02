@@ -713,7 +713,13 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
   rmSync(INDEX_FILE, { force: true });
   resetIoCalls();
   const syncBuilder = makeBuilder();
-  const { routes: syncRoutes } = mountInventoryRoute({ buildInventory: syncBuilder });
+  // 组件行状态面也要随轻量探针回传（否则子包行停用后浏览器 gate / 自动关闭看不到变化）。
+  let probeStarted = ['about-notice'];
+  const probeBuiltin = ['about-notice', 'mascot-avatar'];
+  const { routes: syncRoutes } = mountInventoryRoute({
+    buildInventory: syncBuilder,
+    componentsProbe: () => ({ builtin: probeBuiltin, declared: probeBuiltin, started: probeStarted, failed: {}, loaded: probeStarted, missing: [] }),
+  });
   const syncRoute = syncRoutes[0];
   resetIoCalls();
   const probe = await callInventory(syncRoute, { url: PROBE_URL });
@@ -723,9 +729,11 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
       && probes.enumerate === 0 && probes.exists === 0 && probes.stat === 0,
     'signature=' + probes.signature + ' locate=' + probes.locate + ' owning=' + probes.owning
       + ' enumerate=' + probes.enumerate + ' exists=' + probes.exists + ' stat=' + probes.stat);
-  check('P2：探针回 { signature, revision } 而不是整库清单（无 wallpapers/scanSignature 字段）',
+  check('P2：探针回 { signature, revision, components } 而不是整库清单（无 wallpapers/scanSignature 字段）',
     probe.statusCode === 200 && probeBody.signature === 'sig-probe-1' && probeBody.revision === ''
-      && !('wallpapers' in probeBody) && !('scanSignature' in probeBody),
+      && !('wallpapers' in probeBody) && !('scanSignature' in probeBody)
+      && probeBody.components && probeBody.components['about-notice'] === 'started'
+      && probeBody.components['mascot-avatar'] === 'missing',
     'body=' + JSON.stringify(probeBody));
   check('P3：探针保留 JSON + no-store 头（可被 apiJson 直接消费）',
     probe.headers['content-type'] === 'application/json; charset=utf-8' && probe.headers['cache-control'] === 'no-store',
@@ -743,6 +751,17 @@ section('⑧ /inventory?probe=signature 轻量探针（客户端 30s 自动同�
     /^[0-9a-f]{40}$/.test(fullBody.inventoryRevision || '')
       && probeAfterFullBody.revision === fullBody.inventoryRevision,
     'full=' + JSON.stringify(fullBody.inventoryRevision) + ' probe=' + JSON.stringify(probeAfterFullBody.revision));
+  // 组件行停用/启用不改扫描签名 / 内容版本，也必须从探针读得到（不触发整库重扫）。
+  probeStarted = [];
+  const probeAfterComponentOff = await callInventory(syncRoute, { url: PROBE_URL });
+  const probeAfterComponentOffBody = JSON.parse(probeAfterComponentOff.body.toString('utf8'));
+  check('P4c：组件行状态单独变化也能从探针读到（与壁纸签名 / revision 独立）',
+    probeAfterComponentOffBody.signature === probeBody.signature
+      && probeAfterComponentOffBody.revision === probeAfterFullBody.revision
+      && probeAfterComponentOffBody.components['about-notice'] === 'missing'
+      && probeAfterComponentOffBody.components['mascot-avatar'] === 'missing',
+    'body=' + JSON.stringify(probeAfterComponentOffBody));
+  probeStarted = ['about-notice'];
   check('P5：全量仍走库发现 + 枚举 + 清单（探针只 stat 的对照）',
     probes.enumerate === 1 && probes.locate >= 1 && probes.owning >= 1 && probes.locate === probes.owning
       && Array.isArray(fullBody.wallpapers),

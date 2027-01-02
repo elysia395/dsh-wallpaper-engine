@@ -166,6 +166,9 @@ const inventorySync = {
   revision: 'rev-a',
   roots: 0,
   extra: null,
+  // 组件行状态面（可选）：undefined = 旧回包不带 components；设置后探针与全量都会带回，
+  // 用来验证子包卸载后的自动关闭与整页 gate。
+  components: undefined,
 };
 // 首载期截取渲染（P3-11 尾账）：`!sel.loaded` 那条「扫描 Wallpaper Engine…」只在**库存应答
 // 落定之前**可见，而本夹具的启动链是 await 过的 ⇒ 它在默认夹具里结构上不可达（当时如实记在
@@ -182,7 +185,9 @@ const fetchNow = (url, opts) => {
     if (isProbe) {
       inventoryProbeCalls.push(u);
       if (inventorySync.mode === 'probe') {
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: inventorySync.signature, revision: inventorySync.revision }) });
+        const payload = { signature: inventorySync.signature, revision: inventorySync.revision };
+        if (inventorySync.components) payload.components = inventorySync.components;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(payload) });
       }
       if (inventorySync.mode === 'garbage') {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ signature: '', revision: '' }) });
@@ -259,6 +264,7 @@ const fetchNow = (url, opts) => {
       scanSignature: inventorySync.signature,
       inventoryRevision: inventorySync.revision,
     }),
+    ...(inventorySync.components ? { components: inventorySync.components } : {}),
     playlists: [
       { id: "p1", name: "Test playlist", order: "sequence", wallpaperIds: ["a", "b", "c"], total: 3, portableCount: 2 },
     ],
@@ -1145,8 +1151,10 @@ setTimeout(async () => {
         assert.ok(typeof b === 'string' && b.length > 0, 'D-6(b) 装置自检：' + name + ' 的函数体切出来了');
         return b;
       };
-      const makeGate = (visibleBody) => new Function('wePanelSectionsOf', 'localStorage',
+      const makeGate = (visibleBody, components) => new Function('wePanelSectionsOf', 'localStorage',
         'const weT = (s) => s;\n'
+        + 'const selection = { inventory: { components: ' + JSON.stringify(components) + ' } };\n'
+        + 'const weComponentVisible = (c, name) => !c || typeof c !== "object" || c[name] === "started";\n'
         + 'const PICKER_TAB_KEY = "dsh-wallpaper-engine:picker-tab";\n'
         + 'const PICKER_TABS = ' + tabsLit + '\n'
         + 'const PICKER_TAB_LEGACY = ' + legacyLit + '\n'
@@ -1160,17 +1168,21 @@ setTimeout(async () => {
         getItem: (k) => (k === 'dsh-wallpaper-engine:picker-tab' && saved ? saved : null),
       });
       const liveBody = bodyOf('visiblePickerTabs');
-      const gate = (visibleBody, sections, saved) => makeGate(visibleBody)(
+      // 默认让 about-notice 也算可用，既有 library 相关断言保持原样；测试它被卸载时单独传状态。
+      const gate = (visibleBody, sections, saved, components = { 'about-notice': 'started' }) => makeGate(visibleBody, components)(
         registryStub(sections), storageStub(saved));
       const idsOf = (g) => g.visiblePickerTabs().map((t) => t.id);
       const ALL_IDS = ['library', 'appearance', 'playback', 'system', 'extensions', 'about'];
       const WITHOUT_LIBRARY = ALL_IDS.filter((id) => id !== 'library');
+      const WITHOUT_LIBRARY_AND_ABOUT = WITHOUT_LIBRARY.filter((id) => id !== 'about');
 
       // ⓪ 实现本身不许回退成恒表（切片里必须真读注册表 + 唯一映射常量）。
       assert.ok(!/^\s*return PICKER_TABS;\s*$/.test(liveBody),
         'D-6(b) visiblePickerTabs must not be a constant PICKER_TABS passthrough');
       assert.ok(liveBody.includes('TAB_SECTION_OWNER[t.id]') && liveBody.includes('wePanelSectionsOf(owner).length > 0'),
         'D-6(b) visiblePickerTabs must filter by the section-registry presence of the owner page');
+      assert.ok(liveBody.includes('weComponentVisible(components, "about-notice")'),
+        'D-6(b) visiblePickerTabs must gate the whole About tab on the about-notice component row');
       assert.match(ownerLit.replace(/\s+/g, ' ').trim(), /^\{ library: "library" \};$/,
         'D-6(b) TAB_SECTION_OWNER is the single-source tab→section map (library only, no component names)');
 
@@ -1206,6 +1218,18 @@ setTimeout(async () => {
       const savedSystem = gate(liveBody, {}, 'system');
       assert.equal(savedSystem.resolvePickerTab(savedSystem.readSavedPickerTab()), 'system',
         'D-6(b) ③ 可见页签的存档照旧生效');
+
+      // ③b 「关于与更新公告」组件行停用 ⇒ 整个「关于」子页退出导航（不只是内容返回 null），
+      //     且被隐藏的 about 不能继续作为生效页签；行恢复后必须回来。
+      const aboutGone = gate(liveBody, {}, 'about', { 'about-notice': 'missing' });
+      assert.deepEqual(idsOf(aboutGone), WITHOUT_LIBRARY_AND_ABOUT,
+        'about-notice 停用 ⇒ 关于页签整项消失（即使库存为空，其余可见页签保持原顺序）');
+      assert.equal(aboutGone.resolvePickerTab('about'), 'appearance',
+        'about-notice 停用时，存档里的 about 页签必须回落到第一个可见页签');
+      const aboutFailed = gate(liveBody, {}, '', { 'about-notice': 'failed:boom' });
+      assert.ok(!idsOf(aboutFailed).includes('about'), 'about-notice failed:<文案> 同样不能留下关于子页');
+      const aboutOn = gate(liveBody, { library: [{ id: 'current' }] }, '', { 'about-notice': 'started' });
+      assert.deepEqual(idsOf(aboutOn), ALL_IDS, 'about-notice started ⇒ 六个页签全部回来');
 
       // ④ 负对照：把 gate 改回恒 PICKER_TABS ⇒ ① 必须判红（证明 ① 不是恒真）。
       const oldIds = idsOf(gate('return PICKER_TABS;', {}, ''));
@@ -1378,15 +1402,15 @@ setTimeout(async () => {
     // ── 「扩展」页签（第六个）：一个**模块容器** —— 表里没模块时只画空态 ──
     //    它的价值在"容器还在、模块真的按注册表上架、且没跟别的页签串内容"：后续功能都只往
     //    src/panel-tabs.js / 子包里加一项，页签本身不该再改。
-    //    现有六项（按 descriptor.order 排）：聊天吉祥物(0，放最上方以免大界面头轻脚重)、
-    //    自定义会话头像(1)、点击效果与拖尾效果(2)、3D 效果(3)、性能监控(4)、助手回复气泡(4，先注册)
+    //    现有七项（按 descriptor.order 排）：聊天吉祥物(0，放最上方以免大界面头轻脚重)、
+    //    自定义会话头像(1)、鲸跃开机动画(1.5)、点击效果与拖尾效果(2)、3D 效果(3)、性能监控(4)、助手回复气泡(4，先注册)
     //    （屋檐像素灵宠与季节与节日氛围已统一收口至「Beta 拓展实验室」）。
     {
       setTab('extensions');
       const extTree = renderPicker();
       const extText = JSON.stringify(extTree);
       for (const anchorText of ['扩展模块',
-        '自定义会话头像', '启用自定义会话头像',
+        '自定义会话头像', '启用自定义会话头像', '鲸跃开机动画', '启动时播放',
         '点击效果与拖尾效果', '启用点击与拖尾效果', '3D 效果', '启用 3D 效果',
         '性能监控', '启用性能监控', '助手回复气泡',
         '聊天吉祥物', '显示吉祥物', '吉祥物大小']) {
@@ -1409,9 +1433,9 @@ setTimeout(async () => {
         '「扩展」页签必须画出模块容器 we-ext 与模块卡 we-ext__module');
       // 注册表**非空** ⇒ 空态不该再画（两者是互斥形态，留着会让用户以为没装上）。
       assert.ok(!extText.includes('还没有可用的扩展模块'), '注册表非空时不得再画空态');
-      // 六条注册表项 ⇒ 恰好六张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
-      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 6,
-        '注册表里六项 ⇒ 「扩展」页签必须画出六张模块卡');
+      // 七条注册表项 ⇒ 恰好七张模块卡（漏一个模块、或把别的东西当模块画进去都会现形）。
+      assert.equal((extText.match(/"we-ext__module"/g) || []).length, 7,
+        '注册表里七项 ⇒ 「扩展」页签必须画出七张模块卡');
       // 聊天吉祥物已从系统页迁入扩展页：原入口与残留标题都不得再出现，系统页原有内容仍在。
       {
         setTab('system');
@@ -1432,10 +1456,27 @@ setTimeout(async () => {
       }
       // **顺序即屏上顺序**（由 descriptor.order 决定）：大界面的聊天吉祥物(0)排第一，其余按既有 order。
       {
-        const order = ['聊天吉祥物', '自定义会话头像', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
+        const order = ['聊天吉祥物', '自定义会话头像', '鲸跃开机动画', '点击效果与拖尾效果', '3D 效果', '性能监控', '助手回复气泡']
           .map((t) => extText.indexOf('"' + t + '"'));
         assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
-          '六张模块卡必须按 order 排列（聊天吉祥物第一、既有模块顺序不变）：' + JSON.stringify(order));
+          '七张模块卡必须按 order 排列（聊天吉祥物第一、头像后是开机动画、其余顺序不变）：' + JSON.stringify(order));
+      }
+      // 开机动画模块：默认关闭时只画「启动时播放」开关，样式/缩略图/预览隐藏；打开后才展开。
+      assert.equal(countMatches(extTree, /"data-we-boot-card":"ink"/g), 1, '「扩展」页只渲染一张鲸跃卡');
+      const bootSwitch = findCtlSwitch(extTree, '启动时播放');
+      assert.equal(bootSwitch?.props['aria-checked'], false, '默认关闭开机动画（显式 opt-in）');
+      assert.ok(['鲸落成书', '终端回声', '落日潮汐', '星轨归航', '预览动画', '/boot-animation/previews.webp']
+        .every((label) => !extText.includes(label)), '开机动画关闭时隐藏四款样式、缩略图与手动预览');
+      if (bootSwitch) {
+        switchTo(bootSwitch, true);
+        flushPersistWrites();
+        const bootOnTree = renderPicker();
+        const bootOnText = JSON.stringify(bootOnTree);
+        assert.ok(['鲸落成书', '终端回声', '落日潮汐', '星轨归航', '预览动画', '/boot-animation/previews.webp']
+          .every((label) => bootOnText.includes(label)), '打开开机动画后显示四款样式、缩略图与手动预览');
+        switchTo(findCtlSwitch(bootOnTree, '启动时播放'), false);
+        flushPersistWrites();
+        assert.ok(!JSON.stringify(renderPicker()).includes('预览动画'), '关闭开机动画后再次隐藏选项');
       }
       //  用户口径：扩展模块的出厂开关**全部默认关、按需开启** ⇒ 各模块的
       // 参数控件默认一律不画，否则会给人"关着也生效"的错觉；同时钉住默认值没被误改成 true。
@@ -2515,13 +2556,6 @@ setTimeout(async () => {
     assert.ok(betaExtText.includes('"Beta"') && (betaExtText.includes('屋檐像素灵宠') || betaExtText.includes('季节与节日氛围') || betaExtText.includes('Beta 当前没有已启用的实验功能')),
       '新 Beta 子菜单可正常切换并渲染子包卡或降级提示');
     assert.ok(betaExtText.includes('透镜折射与追光'), '新 Beta 同时显示透镜折射与追光卡');
-    for (const [where, beta] of [['设置页', renderPicker()], ['侧边栏', renderSidePane()]]) {
-      const view = JSON.stringify(beta);
-      assert.equal(countMatches(beta, /"data-we-boot-card":"ink"/g), 1, where + ' 只渲染一张鲸跃卡');
-      assert.equal(findCtlSwitch(beta, '启动时播放')?.props['aria-checked'], false, where + ' 默认关闭开机动画（显式 opt-in）');
-      assert.ok(['鲸落成书', '终端回声', '落日潮汐', '星轨归航', '预览动画', '/boot-animation/previews.webp']
-        .every((label) => view.includes(label)), where + ' 有四款样式、缩略图与手动预览');
-    }
     assert.ok(betaExtText.includes('"className":"we-pmx-subtab-dot"'),
       '启用屋檐像素灵宠或季节与节日氛围时，新 Beta 子页签必须渲染状态绿点');
     setAppearanceSubTab('typography');
@@ -5582,6 +5616,63 @@ setTimeout(async () => {
       assert.ok(metaTreeText.includes('Auto Sync Renamed'),
         '已有壁纸内部改动必须经内容版本触发静默重载并渲染新标题');
       console.log('壁纸库自动同步：根签名不变、内容版本变化 ⇒ 静默重载已有条目: ok');
+
+      // ④d 组件行状态面也必须走轻量探针：组件行启停不改壁纸签名 / revision，浏览器却要
+      // 下一拍就看到「关于」整页退出导航与 mascot-avatar 停用后自动关闭两个扩展模块开关。
+      {
+        const sel = exportsObj.selection;
+        assert.ok(sel && sel.inventory, '装置自检：运行态 selection.inventory 可达');
+        const selState = () => JSON.parse(localStorage._store['dsh-wallpaper-engine:selection'] || '{}');
+        const started = { 'about-notice': 'started', 'mascot-avatar': 'started', 'media-bridge': 'started' };
+        const prevRope = sel.ropeShown;
+        const prevAvatar = sel.avatarEnabled;
+        sel.inventory = { ...sel.inventory, components: started };
+        sel.ropeShown = true;
+        sel.avatarEnabled = true;
+        inventorySync.components = { ...started, 'mascot-avatar': 'missing' };
+        const pComp = inventoryProbeCalls.length, fComp = inventoryCalls.length;
+        await tickInvPoll();
+        assert.equal(inventoryProbeCalls.length, pComp + 1, '组件断拍仍只发轻量探针');
+        assert.equal(inventoryCalls.length, fComp, '只有组件状态变化时不得重拉整库');
+        assert.deepEqual(sel.inventory.components, inventorySync.components,
+          '探针带回的 components 必须并回当前库存（不必等下一次全量）');
+        assert.equal(sel.ropeShown, false, 'mascot-avatar 行停用 ⇒ 自动关闭「聊天吉祥物」开关');
+        assert.equal(sel.avatarEnabled, false, 'mascot-avatar 行停用 ⇒ 自动关闭「自定义会话头像」开关');
+        if (typeof flushPersistWrites === 'function') {
+          flushPersistWrites();
+          assert.equal(selState().ropeShown, false, '自动关闭吉祥物必须落盘');
+          assert.equal(selState().avatarEnabled, false, '自动关闭头像必须落盘');
+        }
+        console.log('组件行状态探针：停用 mascot-avatar ⇒ 自动关闭吉祥物/头像开关并落盘（不重拉整库）: ok');
+
+        // 「关于」整页退出导航：tab bar 必须真的少一个 page，恢复组件行后再回来。
+        const tabsOf = (root) => {
+          const out = [];
+          const walk = (node) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) { node.forEach(walk); return; }
+            if (node.props && node.props.role === 'tab') { out.push((node.children || []).join('')); return; }
+            (node.children || []).forEach(walk);
+          };
+          walk(root);
+          return out;
+        };
+        inventorySync.components = { ...started, 'about-notice': 'missing' };
+        await tickInvPoll();
+        const aboutOffTabs = tabsOf(pickerRenders[0]());
+        assert.ok(!aboutOffTabs.includes('关于'), 'about-notice 停用 ⇒ 整个「关于」子页退出导航: ' + JSON.stringify(aboutOffTabs));
+        inventorySync.components = started;
+        await tickInvPoll();
+        const aboutOnTabs = tabsOf(pickerRenders[0]());
+        assert.ok(aboutOnTabs.includes('关于'), 'about-notice 恢复 ⇒ 「关于」子页回到导航: ' + JSON.stringify(aboutOnTabs));
+        assert.equal(inventoryCalls.length, fComp, '组件状态反复切换仍不得触发整库重拉');
+        console.log('组件行状态探针：停用 about-notice ⇒ 整个「关于」子页退出导航，恢复后回来: ok');
+
+        // 恢复开关值，避免后面的静态用例看到被自动关闭后的运行态（落盘副本不参与后续判据）。
+        sel.ropeShown = prevRope;
+        sel.avatarEnabled = prevAvatar;
+        inventorySync.components = undefined;
+      }
 
       // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
       //    走旧版"库存里有 WallpaperMachine 根才整库轮询"的门控。库存已记住 1 个根

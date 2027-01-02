@@ -8,7 +8,7 @@
  *   3) 顶层状态只有字面量（若有）：不读正文的 const、不挂监听 ⇒ 无 TDZ 风险。
  */
 // ── 可见页签表（ADR-0013 D3① 的"页签安全" + P-D S5e 的 D-6(b) 收口）──────────
-// 口径：**整页**都归某个子包浏览器半边的页签，只有在那一半真的在台上时才进导航。为什么必须
+// 口径：**整页**都归某个子包（浏览器半边或宿主组件行）的页签，只有在那一半真的在台上时才进导航。为什么必须
 // gate：页签内容全部来自面板节注册表（`wePanelSectionsOf`）；子包浏览器半边缺席时注册表里
 // 没有那个 panelId 的节，页签会渲染成一块**空白面板** —— 没有报错、也没有空态提示，用户只
 // 看到"点进去什么都没有"。所以"可见"不能是静态表，必须是**注册表现存性**的现算。
@@ -22,11 +22,17 @@
 // （判据见 test/verify-component-visibility.mjs 的双向对账）。`TAB_SECTION_OWNER` 只写
 // "页签 id → 面板节注册表 id"（同一套 id 空间），不写组件名。将来某页整页归新子包时**只改
 // TAB_SECTION_OWNER 一行**，其余页签没有 owner ⇒ 恒可见。
+// ⚠️ 上一条不等于"绝不能在页签过滤里 gate 组件"：「关于」整页归 about-notice 组件行，
+// 它的 gate 直接写在过滤函数里（组件名仍只出现在 gate 调用的第二实参，不另立映射表）。
 const TAB_SECTION_OWNER = { library: "library" };
 // 每次渲染现算、**不缓存**注册表快照：注册表是子包浏览器半边求值时写入的，可能晚于首次渲染
 // （求值 → 注册 → 监听器触发重画），缓存会把"晚到"永久判成"缺席"。
 function visiblePickerTabs() {
+  const components = selection && selection.inventory && selection.inventory.components;
   return PICKER_TABS.filter((t) => {
+    // 「关于与更新公告」组件行停用 ⇒ 整个「关于」子页退出导航（内容渲染器同源 gate），
+    // activeTab 由 picker-component 的回落 effect 改到第一个可见页签。
+    if (t.id === "about") return weComponentVisible(components, "about-notice");
     const owner = TAB_SECTION_OWNER[t.id];
     if (!owner) return true;
     return wePanelSectionsOf(owner).length > 0;

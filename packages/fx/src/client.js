@@ -51,15 +51,18 @@ const {
   registerExtensionModule, registerLayerHooks,
 } = host;
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const FX_REGISTRATION_OWNER = 'dsh-plugin-wallpaper-engine-fx';
+
 /* ===== 贡献（主 bundle 的 extensionModules() 改成读注册表，本包是首个贡献点）===== */
 
 // ① 「扩展」页签的二号模块描述符（order 2）。主包 panel-tabs 的 extensionModules() 只问注册表
 //    （`weExtensionModules()`，实现 src/extensions/extension-registry.js），本行登记即它的来源。
 //    id='fx' 是**页签内**的模块 id（resetGroup 同为 'fx'），与包名无关。
-registerExtensionModule('fx', FX_EXTENSION_MODULE);
+registerExtensionModule('fx', FX_EXTENSION_MODULE, FX_REGISTRATION_OWNER);
 
 // ② 行为层的生命周期：主包只按注册表调用（`registerLayerHooks` 登记后，挂载/对时/拆卸时分别
 //    调用 `hooks.sync` / `hooks.dispose`）。`sync` 由主包在 sel 变化 / 订阅回调里调用，`dispose`
 //    由主包在行停用时调用（主包侧替本包起停 rAF 的"内容驱动"节奏不变）。
 //    本包不自建订阅、不自起定时器（ADR-0014 S6.3）。
-registerLayerHooks('fx', { sync: syncFxLayer, dispose: disposeFxLayer });
+registerLayerHooks('fx', { sync: syncFxLayer, dispose: disposeFxLayer }, FX_REGISTRATION_OWNER);

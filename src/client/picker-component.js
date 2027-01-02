@@ -707,7 +707,7 @@ function WallpaperPicker() {
   // ── 页签面板内容（函数声明提升，renderActiveTab 在 return 里先调用）──────
   // 六页签 = 三个单渲染器（「外观」「扩展」「关于」）+ 两个合并渲染器（「播放」= 效果 + 声音，
   // 「系统」= 高级）+ 壁纸库。「关于」除组件行状态外不取任何 ctx 字段（其余是静态
-  // 内容）；「扩展」含主包的聊天吉祥物 + 五个组件行模块（共六个，吉祥物排最上方），整包 ctx 转交给
+  // 内容）；「扩展」含主包的聊天吉祥物、头像与性能/气泡模块、子包的鲸跃开机动画/点击拖尾/3D 模块（共七个，吉祥物排最上方），整包 ctx 转交给
   // 注册表里的模块（每个模块的控件由它自己的渲染器画）。
   // 组件行状态面（ADR-0013 D3②）：**经 ctx 传进渲染器**（渲染器不得直接读 selection）；
   // 判定本身只有一处实现 —— 本文件的 `weComponentVisible(components, name)`。
@@ -715,6 +715,7 @@ function WallpaperPicker() {
   const extensionCtx = () => ({
     components,
     sel: selection,
+    setSetting,
     onPerfEnabled, onPerfFloatToggle,
     onFxEnabled, onFxClick, onFxClickStyle, onFxClickSize, onFxClickGlow,
     onFxTrail, onFxTrailStyle, onFxTrailLength, onFxTrailWidth, onFxTrailGlow,

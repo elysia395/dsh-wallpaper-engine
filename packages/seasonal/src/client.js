@@ -361,6 +361,9 @@ startSeasonalRuntime();
 ensureSeasonalRowPolling();
 ensureSeasonalLocaleSubscription();
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const SEASONAL_REGISTRATION_OWNER = "dsh-plugin-wallpaper-engine-seasonal";
+
 registerPanelSection("appearance", "seasonal-atmosphere", {
   id: "seasonal-atmosphere",
   subTab: "beta",
@@ -373,6 +376,6 @@ registerPanelSection("appearance", "seasonal-atmosphere", {
     if (seasonalRowDisabled) return null;
     return React.createElement(SeasonalSettingsCard, { compact: Boolean(ctx && ctx.surface === "sidebar") });
   },
-});
+}, SEASONAL_REGISTRATION_OWNER);
 
-registerLayerHooks("seasonal", { sync: syncSeasonalLayer, dispose: disposeSeasonalLayer });
+registerLayerHooks("seasonal", { sync: syncSeasonalLayer, dispose: disposeSeasonalLayer }, SEASONAL_REGISTRATION_OWNER);

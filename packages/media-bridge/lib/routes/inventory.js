@@ -19,10 +19,12 @@
  *   - 整库成功响应头逐字保留：`application/json; charset=utf-8` + `Cache-Control: no-store`；
  *     500 分支只有 `application/json`（**不带** charset），字面量按 P0 纪律原样搬来，
  *     不要"顺手"改用 sendJson（那会多出 `; charset=utf-8`）。
- *   - `?probe=signature`：只 stat 扫描根后回 `{ signature, revision }`，不调 `buildInventory()`、
- *     不组装清单。客户端 30s 一次拿它和全量载荷里的 `scanSignature` / `inventoryRevision` 比对，
- *     任一变了才重拉整库 —— 这样 Steam 工坊 / 本地 projects 的新增壁纸能自动出现，已有项目内部
- *     改动也不会因为根目录 mtime 没变而永远漏掉；同时不必每 30s 重拉几百 MB 的大库。
+ *   - `?probe=signature`：只 stat 扫描根后回 `{ signature, revision, components? }`，不调 `buildInventory()`、
+ *     不组装清单。客户端 30s 一次拿它和全量载荷里的 `scanSignature` / `inventoryRevision` /
+ *     `components` 比对，
+ *     任一变了才重拉整库（组件行状态变化不需要重拉整库）—— 这样 Steam 工坊 / 本地 projects 的
+ *     新增壁纸能自动出现，已有项目内部改动也不会因为根目录 mtime 没变而永远漏掉；同时不必每 30s
+ *     重拉几百 MB 的大库，组件行停用/启用也能在下一拍被浏览器看见。
  *   - 只 import `node:*` 与相对路径；**绝不** import `lib/index.js`。
  *
  * ── 组件行状态（`inventory.components`，ADR-0013 D3 的**状态面**）────────────────────
@@ -132,9 +134,16 @@ export function registerInventoryRoutes(webServer, c) {
           const revision = info && typeof info === 'object' && typeof info.revision === 'string'
             ? info.revision
             : '';
+          // 组件行启停不会改扫描根签名 / 内容版本；不把状态面一起带回，浏览器端 gate 与
+          // 「子包卸载后自动关闭相关功能」就永远要等到下一次壁纸库变化或页面刷新才生效。
+          const components = rowStatusOf(componentsProbe);
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store');
-          res.end(JSON.stringify({ signature: String(signature || ''), revision }));
+          res.end(JSON.stringify({
+            signature: String(signature || ''),
+            revision,
+            ...components ? { components } : {},
+          }));
           return;
         }
         const payload = await buildInventory();

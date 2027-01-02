@@ -13,7 +13,12 @@ let bootPollEpoch = 0;
 let bootPermanentRelease = null;
 
 function notifyBootChange() {
-  window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed"));
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function"
+      && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("we-beta-ext-state-changed"));
+    }
+  } catch { /* 状态通知是增强，缺 CustomEvent 的环境不影响设置写入 */ }
 }
 
 function startBootRowPolling() {

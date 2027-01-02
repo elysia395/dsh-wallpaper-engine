@@ -974,6 +974,58 @@ function fontsSectionOwnershipProblems(t) {
   }
 }
 
+{
+  // DSH 的子包行停用/重开或 HMR 会再次求值同一份 bundle；注册表用 owner 识别“同一来源重注册”，
+  // 原地替换而不是报重复；不同来源抢同一 id 仍然必须抛错。这里直接打真实注册表模块的接口。
+  const reg = await import(pathToFileURL(join(ROOT, 'src/extensions/extension-registry.js')).href + '?owner-test=' + Date.now());
+  const ownerA = 'dsh-plugin-probe-a';
+  const ownerB = 'dsh-plugin-probe-b';
+  const problems = [];
+  const expectThrow = (why, fn) => {
+    let threw = false;
+    try { fn(); } catch { threw = true; }
+    if (!threw) problems.push(why);
+  };
+
+  const extId = '__we_owner_ext';
+  const ext1 = { id: extId, title: '旧', order: 500, render: () => null };
+  const ext2 = { id: extId, title: '新', order: 500, render: () => null };
+  reg.weRegisterExtensionModule(extId, ext1, ownerA);
+  reg.weRegisterExtensionModule(extId, ext2, ownerA);
+  const extNow = reg.weExtensionModules().filter((m) => m.id === extId);
+  if (extNow.length !== 1 || extNow[0] !== ext2) problems.push('同 owner 重注册没有原地替换扩展模块描述符 / 出现了重复项');
+  expectThrow('不同 owner 抢扩展模块 id 没有抛错', () => reg.weRegisterExtensionModule(extId, { ...ext1 }, ownerB));
+  expectThrow('无 owner 的扩展模块重复注册没有抛错', () => reg.weRegisterExtensionModule(extId, { ...ext1 }));
+  if (reg.weExtensionModules().filter((m) => m.id === extId)[0] !== ext2) problems.push('被拒绝的重复注册改写了既有扩展模块');
+
+  const layerId = '__we_owner_layer';
+  let oldDisposed = 0;
+  reg.weRegisterLayerHooks(layerId, { sync: () => {}, dispose: () => { oldDisposed += 1; } }, ownerA);
+  const layer2 = { sync: () => {}, dispose: () => {} };
+  reg.weRegisterLayerHooks(layerId, layer2, ownerA);
+  const layersNow = reg.weLayerHooks().filter(([id]) => id === layerId);
+  if (layersNow.length !== 1 || layersNow[0][1] !== layer2) problems.push('同 owner 重注册没有替换层钩子 / 出现了重复项');
+  if (oldDisposed !== 1) problems.push('同 owner 重注册前没有 dispose 旧层钩子（旧实例会继续轮询/占层）');
+  expectThrow('不同 owner 抢层钩子 id 没有抛错', () => reg.weRegisterLayerHooks(layerId, { sync: () => {}, dispose: () => {} }, ownerB));
+  expectThrow('无 owner 的层钩子重复注册没有抛错', () => reg.weRegisterLayerHooks(layerId, { sync: () => {}, dispose: () => {} }));
+  if (oldDisposed !== 1) problems.push('被拒绝的层钩子注册误调用了旧钩子的 dispose');
+
+  const panelId = '__we_owner_panel';
+  const secId = '__we_owner_section';
+  const sec1 = { id: secId, title: '旧', render: () => null };
+  const sec2 = { id: secId, title: '新', render: () => null };
+  reg.weRegisterPanelSection(panelId, secId, sec1, ownerA);
+  reg.weRegisterPanelSection(panelId, secId, sec2, ownerA);
+  const secsNow = reg.wePanelSectionsOf(panelId).filter((s) => s.id === secId);
+  if (secsNow.length !== 1 || secsNow[0] !== sec2) problems.push('同 owner 重注册没有原地替换面板节描述符 / 出现了重复项');
+  expectThrow('不同 owner 抢面板节 id 没有抛错', () => reg.weRegisterPanelSection(panelId, secId, { ...sec1 }, ownerB));
+  expectThrow('无 owner 的面板节重复注册没有抛错', () => reg.weRegisterPanelSection(panelId, secId, { ...sec1 }));
+  if (reg.wePanelSectionsOf(panelId).filter((s) => s.id === secId)[0] !== sec2) problems.push('被拒绝的重复注册改写了既有面板节');
+
+  check('注册表 owner：同一来源再次求值原地替换（不重复显示）、旧层先 dispose、不同来源/无 owner 抢 id 仍抛且不改写既有项',
+    problems.length === 0, problems.join('；'));
+}
+
 console.log('');
 if (failed) { console.log('SUBPACKAGE TOGGLE ROUNDTRIP CHECKS FAILED -- ' + failed + ' failed'); process.exit(1); }
 console.log('ALL SUBPACKAGE TOGGLE ROUNDTRIP CHECKS PASSED');

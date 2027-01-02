@@ -88,7 +88,7 @@
     # 消毒与持久化仍在主包 lib/settings-schema.js（预设全档案快照也依赖单一 schema）。
     - id: wallpaper-engine-glass
       name: 'dsh-plugin-wallpaper-engine-glass'
-    # 鲸跃开机动画，设置面板与侧边栏共用「外观 → Beta」卡片。
+    # 鲸跃开机动画，设置面板与侧边栏共用「扩展 → 鲸跃开机动画」模块卡片。
     - id: wallpaper-engine-boot-animation
       name: 'dsh-plugin-wallpaper-engine-boot-animation'
     # ── 内置桌宠本体：已由 packages/composer-mascots 接管 ──────────────────────

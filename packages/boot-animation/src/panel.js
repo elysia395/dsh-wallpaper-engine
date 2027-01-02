@@ -23,15 +23,13 @@ function BootAnimationCard({ sel, setSetting }) {
     setSetting(key, value);
     notifyBootChange();
   };
-  return React.createElement("div", { className: "we-picker__section we-beta-card", "data-we-boot-card": current.id },
-    React.createElement("div", { className: "we-picker__section-head" },
-      React.createElement("span", { className: "we-picker__section-label" }, weT("鲸跃开机动画")),
-    ),
-    switchRow(weT("启动时播放"), sel.bootAnimationEnabled === true, (value) => update("bootAnimationEnabled", value === true), {
+  const enabled = sel.bootAnimationEnabled === true;
+  return React.createElement("div", { "data-we-boot-card": current.id, style: { display: "flex", flexDirection: "column", gap: 8 } },
+    switchRow(weT("启动时播放"), enabled, (value) => update("bootAnimationEnabled", value === true), {
       key: "boot-enabled",
-      hint: weT("点击画面或按 Esc 跳过。"),
+      ...(enabled ? { hint: weT("点击画面或按 Esc 跳过。") } : {}),
     }),
-    React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 } },
+    enabled && React.createElement("div", { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12 } },
       React.createElement("img", {
         src: apiUrl("/boot-animation/previews.webp"), alt: current.title(), loading: "lazy", decoding: "async",
         width: 160, height: 90,
@@ -56,7 +54,7 @@ function BootAnimationCard({ sel, setSetting }) {
         React.createElement("div", { className: "we-picker__ctl-hint", style: { marginTop: 6 } }, current.caption()),
       ),
     ),
-    bootPreviewFailed && React.createElement("div", { className: "we-picker__hint", role: "status" },
+    enabled && bootPreviewFailed && React.createElement("div", { className: "we-picker__hint", role: "status" },
       weT("无法播放动画，请稍后重试。")),
   );
 }

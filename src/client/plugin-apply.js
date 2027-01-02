@@ -96,7 +96,12 @@ function apply(ctx) {
       // 根本没有它们的函数名 —— 这正是这张注册表存在的理由。
       const layerUnsubs = new Map();
       const attachLayer = (layerId, hooks) => {
-        if (layerUnsubs.has(layerId)) return;
+        // 同一来源重注册（DSH 重开子包行 / HMR）时新钩子是新的 bundle 实例：必须退掉旧订阅再订阅新 sync，
+        // 否则注册表里换了钩子，屏上跑的还是旧闭包（旧行状态 / 旧计时器）。
+        const previous = layerUnsubs.get(layerId);
+        if (previous) {
+          try { previous(); } catch { /* 旧订阅退订失败不挡新订阅 */ }
+        }
         layerUnsubs.set(layerId, subscribe(hooks.sync));
       };
       // 迟到注册（子包产物在挂载之后才求值）：补订阅 + 立刻对时 + emit 一次让面板把新模块画上。
@@ -348,6 +353,8 @@ function apply(ctx) {
       // 隐藏页不探测；失败退避沿用旧版（连败 3 次 → 约 3 分钟后再试）。
       // 另外在窗口 focus / 页面从隐藏恢复可见时立刻补探一次（节流 500ms，focus 与
       // visibilitychange 常成对到达）：从 Steam 切回 DSH 时不用等满 30s。
+      // 探针同时带回组件行状态（`components`）：子包行停用/启用不改壁纸签名，却必须让浏览器
+      // 侧的 gate、整个「关于」页签的显隐与「吉祥物/头像」自动关闭在下一拍就生效。
       // 过场**准备中**（rotationPrep）不打断，下一拍签名仍不同再重拉；轮换计时器只是已排好
       // 下一张的 setTimeout，不是“正在过场”，不能拿它当门控（否则开了轮播就永不自动同步）。
       let invWatch = 0, invPollFails = 0, invPollSkip = 0, invPolling = false;
@@ -385,6 +392,11 @@ function apply(ctx) {
             return;
           }
           const revision = res.data && typeof res.data.revision === "string" ? res.data.revision : "";
+          const probeComponents = res.data && res.data.components && typeof res.data.components === "object"
+            ? res.data.components : null;
+          // 组件状态面单独并回当前库存（不触发整库重拉）：即便根签名/revision 都没变，下一拍
+          // 也能看到行被停用/重新启用。缺这个字段（旧宿主）时什么都不做，沿用现有状态。
+          if (probeComponents) applyProbedInventoryComponents(probeComponents);
           inventoryProbeSupported = true;
           invPollFails = 0;
           // 根签名和内容版本都没变且没有待恢复的错误 ⇒ 连全量请求都不发。根签名只覆盖目录增删；
