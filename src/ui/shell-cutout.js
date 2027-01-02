@@ -1227,6 +1227,73 @@ function collectWeCutoffPaintOps(el, seatEl, fadeStartY, fadeEndY, limitBottomY,
   if (seen) seen.add(el);
 }
 
+/** 还原本插件写入的 mask-image / -webkit-mask-image，并回收该元素记录。 */
+function restoreWeCutoffTarget(el, writtenTargets, activeTargets) {
+  if (!el || !el.style || !writtenTargets) return;
+  const rec = writtenTargets.get(el);
+  if (!rec) return;
+  const curMask = weReadInlineProp(el, "mask-image");
+  const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
+  try {
+    // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
+    if (curMask === rec.writtenMask) {
+      if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
+      if (rec.beforeMask && typeof el.style.setProperty === "function") {
+        el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
+      }
+    }
+    if (curWebkitMask === rec.writtenWebkitMask) {
+      if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
+      if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
+        el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
+      }
+    }
+  } catch { /* ignore */ }
+  writtenTargets.delete(el);
+  if (activeTargets) activeTargets.delete(el);
+}
+
+/** 把一段 CSS 渐变掩码写入元素并记录原值；同一元素/同一 mask 避免重复写。 */
+function applyWeCutoffMaskPaint(el, mask, writtenTargets, activeTargets) {
+  if (!el || !el.style || typeof el.style.setProperty !== "function") return false;
+  let rec = writtenTargets ? writtenTargets.get(el) : null;
+  if (!rec) {
+    rec = {
+      beforeMask: weReadInlineProp(el, "mask-image"),
+      beforeMaskPriority: weReadInlinePriority(el, "mask-image"),
+      beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
+      beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
+      writtenMask: "",
+      writtenWebkitMask: "",
+      writtenMaskRaw: "",
+      writtenWebkitMaskRaw: "",
+    };
+    if (writtenTargets) writtenTargets.set(el, rec);
+  }
+  if (activeTargets) activeTargets.add(el);
+  if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
+    || weReadInlineProp(el, "mask-image") !== rec.writtenMask
+    || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
+    el.style.setProperty("-webkit-mask-image", mask);
+    el.style.setProperty("mask-image", mask);
+    rec.writtenMaskRaw = mask;
+    rec.writtenWebkitMaskRaw = mask;
+    rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
+    rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
+  }
+  return true;
+}
+
+/** 还原本入口 targetEl 名下的全部掩码记录。 */
+function restoreWeCutoffEntryTargets(targetEl, entryTargets, restoreOne) {
+  if (!entryTargets || !targetEl) return;
+  const prevSet = entryTargets.get(targetEl);
+  if (!prevSet) return;
+  for (const el of prevSet) restoreOne(el);
+  entryTargets.delete(targetEl);
+}
+
+
 function installWeConversationCutoff(doc) {
   const targetDoc = doc || (typeof document !== "undefined" ? document : null);
   if (!targetDoc || !targetDoc.documentElement || !targetDoc.body) {
@@ -1297,28 +1364,7 @@ function installWeConversationCutoff(doc) {
   }
 
   function restoreOne(el) {
-    if (!el || !el.style || !writtenTargets) return;
-    const rec = writtenTargets.get(el);
-    if (!rec) return;
-    const curMask = weReadInlineProp(el, "mask-image");
-    const curWebkitMask = weReadInlineProp(el, "-webkit-mask-image");
-    try {
-      // 两个属性分别判断：外部只改其中一个时，仍应回收另一个由本插件写入的值。
-      if (curMask === rec.writtenMask) {
-        if (typeof el.style.removeProperty === "function") el.style.removeProperty("mask-image");
-        if (rec.beforeMask && typeof el.style.setProperty === "function") {
-          el.style.setProperty("mask-image", rec.beforeMask, rec.beforeMaskPriority);
-        }
-      }
-      if (curWebkitMask === rec.writtenWebkitMask) {
-        if (typeof el.style.removeProperty === "function") el.style.removeProperty("-webkit-mask-image");
-        if (rec.beforeWebkitMask && typeof el.style.setProperty === "function") {
-          el.style.setProperty("-webkit-mask-image", rec.beforeWebkitMask, rec.beforeWebkitMaskPriority);
-        }
-      }
-    } catch { /* ignore */ }
-    writtenTargets.delete(el);
-    if (activeTargets) activeTargets.delete(el);
+    restoreWeCutoffTarget(el, writtenTargets, activeTargets);
   }
 
   function restoreAll() {
@@ -1330,41 +1376,11 @@ function installWeConversationCutoff(doc) {
   }
 
   function restoreEntryTargets(targetEl) {
-    if (!entryTargets || !targetEl) return;
-    const prevSet = entryTargets.get(targetEl);
-    if (!prevSet) return;
-    for (const el of prevSet) restoreOne(el);
-    entryTargets.delete(targetEl);
+    restoreWeCutoffEntryTargets(targetEl, entryTargets, restoreOne);
   }
 
   function applyMaskPaint(el, mask) {
-    if (!el || !el.style || typeof el.style.setProperty !== "function") return false;
-    let rec = writtenTargets ? writtenTargets.get(el) : null;
-    if (!rec) {
-      rec = {
-        beforeMask: weReadInlineProp(el, "mask-image"),
-        beforeMaskPriority: weReadInlinePriority(el, "mask-image"),
-        beforeWebkitMask: weReadInlineProp(el, "-webkit-mask-image"),
-        beforeWebkitMaskPriority: weReadInlinePriority(el, "-webkit-mask-image"),
-        writtenMask: "",
-        writtenWebkitMask: "",
-        writtenMaskRaw: "",
-        writtenWebkitMaskRaw: "",
-      };
-      if (writtenTargets) writtenTargets.set(el, rec);
-    }
-    if (activeTargets) activeTargets.add(el);
-    if (rec.writtenMaskRaw !== mask || rec.writtenWebkitMaskRaw !== mask
-      || weReadInlineProp(el, "mask-image") !== rec.writtenMask
-      || weReadInlineProp(el, "-webkit-mask-image") !== rec.writtenWebkitMask) {
-      el.style.setProperty("-webkit-mask-image", mask);
-      el.style.setProperty("mask-image", mask);
-      rec.writtenMaskRaw = mask;
-      rec.writtenWebkitMaskRaw = mask;
-      rec.writtenMask = weReadInlineProp(el, "mask-image") || mask;
-      rec.writtenWebkitMask = weReadInlineProp(el, "-webkit-mask-image") || mask;
-    }
-    return true;
+    return applyWeCutoffMaskPaint(el, mask, writtenTargets, activeTargets);
   }
 
   function applyEntry(entry, globalSeen) {
