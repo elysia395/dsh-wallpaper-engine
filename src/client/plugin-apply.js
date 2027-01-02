@@ -1,14 +1,14 @@
 /**
  * plugin-apply.js — 浏览器半边的插件入口 `apply(ctx)`（fiber 生命周期、启动链、宿主服务接线），
- * 从 `src/client.js` 整段搬出；此后只在文件尾追加了首帧后空闲门，并把核心运行时 effect 回调
- * 提到顶层 `mountCoreRuntimeEffects`。
+ * 从 `src/client.js` 整段搬出；此后只在文件尾追加了首帧后空闲门，并把运行时 effect 回调提到顶层
+ * `mountCoreRuntimeEffects` / `mountThemeRuntimeEffects` / `mountRopeDockEffect` / `mountPerfFloatEffect`。
  *
  * 契约：
  *   1) 本文件不 import —— 构建期由 scripts/build-client.mjs 内联在正文之前，与正文同处一个扁平作用域；
  *      函数体引用的 selection / emit / loadPersisted / loadInventory / prefetchFontSetList 等自由名
  *      由正文与其它内联模块提供。
- *   2) 搬移只改了"声明住哪"：核心运行时 effect 回调（原 `apply` 内的 `ctx.effect` 匿名函数）
- *      现已提取为顶层 `mountCoreRuntimeEffects`，`apply` 只留下 `ctx.effect` 装配。
+ *   2) 搬移只改了"声明住哪"：原 `apply` 内的运行时 effect 回调已提取为顶层函数，
+ *      `apply` 只留下 `ctx.effect` 装配。
  *   3) 函数声明提升 ⇒ 正文里的 `exports.apply = apply;` 文本零改动；apply 只在宿主装载后调用一次，
  *      此时正文常量早已初始化完，不存在 TDZ 窗口。
  *   4) 核心运行时清理链（fiber dispose：监听拆除 / 计时器 / 进行中的准备）完整保留在
@@ -596,6 +596,141 @@ function mountCoreRuntimeEffects() {
   };
 }
 
+/**
+ * 主题令牌层 effect：轮询 theme 服务、注册颜色/排版层，并在 fiber 清理时归还。
+ * 该回调不依赖 apply 的局部变量（ctx 由参数注入），提到顶层后清理链与原来一致。
+ */
+function mountThemeRuntimeEffects(ctx) {
+  let layer = null;
+  // 排版层：**必须独立 source** —— 同 source 再注册会整层替换，会把颜色层顶掉。
+  // 它不碰 --dsw-alias-label-*，因此与宿主墨色基线（onBeforeFirstWrite）无关。
+  let typeLayer = null;
+  let unsub = null;
+  const cancelPoll = pollThemeService(ctx, {
+    intervalMs: 250,
+    timeoutMs: 6000,
+    onReady: (theme) => {
+      // 玻璃 = 独立主题 id（DSH 官方扩展点）：注册 + 跟随 theme/change 快照回写；
+      // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
+      try {
+        glassThemeAttach(theme, ctx, {
+          onExternal: glassThemeExternalChanged,
+        });
+        const glassRowOk = typeof glassComponentAvailable !== "function" || glassComponentAvailable();
+        if (selection && selection.hostLoaded === true && glassRowOk && selection.themeMode === "glass") {
+          glassThemeApply("glass", { explicit: true });
+          // 外部主题（如 catppuccin-*）正在台上时上面会走让路并把 themeMode 追平为
+          // light/dark；这时不能再按启动玻璃态去改文字阴影。
+          if (selection.themeMode === "glass" && typeof glassThemeEnterTextShadow === "function") {
+            // 启动即玻璃态：恢复当前玻璃档的文字阴影记忆；该档没有记忆时按运行时默认
+            // （深色开、浅色关；这是运行时记忆行为，不是 DEFAULTS.textShadow）。
+            glassThemeEnterTextShadow({ fromBoot: true });
+          }
+        } else if (selection && selection.hostLoaded === true
+          && selection.themeFollowSystem === true
+          && (selection.themeMode === "light" || selection.themeMode === "dark")) {
+          // 服务晚于设置就绪：把「跟随系统深浅」的当前解析结果落到宿主主题。
+          glassThemeLastApplied = "";
+          glassThemeApply(glassThemeEffectiveMode(selection.themeMode), { explicit: true });
+          glassThemePaint();
+        }
+      } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
+      // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
+      // ⇒ 这里按预设声明的 preference 补一次（幂等；非首装时 pending 为空，零开销）。
+      try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }
+      try {
+        const available = scanThemeTokens(document);
+        // 样式表扫描是清单的权威来源（active.tokens 为空、exportInspectTokens 只有 14 条）；
+        // 再叠一层 computed 存在性探测，跨源样式表读不到 cssRules 时也能判定。
+        const hasToken = (t) => available.has(t)
+          || (typeof getComputedStyle === "function"
+            && getComputedStyle(document.body).getPropertyValue(t).trim() !== "");
+        layer = createThemeLayer({
+          theme,
+          // 绑在「字体自定义」总开关下：关闭 = 连颜色一起恢复原生（与面板文案一致）。
+          // `|| {}` 是第二道：这几个 getter 会在**订阅回调**里被调到，而订阅回调不在 try 里 ——
+          // 数据侧已有兜底（selection 初始化必带字体键），这里再挡一次，免得"某个键缺失"
+          // 升级成"改一下设置整块面板崩"。
+          getColors: () => (selection.fontCustom ? (selection.themeColors || {}) : {}),
+          isAvailable: hasToken,
+          onBeforeFirstWrite: () => { try { snapshotHostFontDefaults(); } catch { /* 基线失败不阻断上色 */ } },
+        });
+        typeLayer = createThemeLayer({
+          theme,
+          source: THEME_TYPE_SOURCE,
+          // 全局字族也在这一层生效（作为**每个角色的默认**）。本机字体的栈里要拼
+          // `var(--we-host-font-family, …)`，那是"开写之前"的宿主快照 ⇒ 本层也挂一次
+          // onBeforeFirstWrite（它是幂等的"已快照则跳过"，与颜色层共用同一份快照）。
+          onBeforeFirstWrite: () => { try { snapshotHostFontDefaults(); } catch { /* 基线失败不阻断字体 */ } },
+          buildPayload: () => buildTypePayload(
+            selection.fontCustom ? (selection.themeSize || {}) : {},
+            hasToken,
+            selection.fontCustom ? (selection.themeWeight || {}) : {},
+            selection.fontCustom ? (selection.themeFamily || {}) : {},
+            fontFamilyStack,
+            selection.fontCustom ? (selection.globalFamily || "") : ""),
+        });
+        layer.sync();
+        typeLayer.sync();
+        // 订阅回调必须自己收异常：它跑在 emit() 里，抛出去就是"改一下设置整个面板崩"。
+        unsub = subscribe(() => {
+          try { if (layer) layer.sync(); if (typeLayer) typeLayer.sync(); } catch { /* 令牌层是增强 */ }
+        });
+      } catch { /* 主题层是增强：任何异常都不该影响壁纸主路径 */ }
+    },
+  });
+  return () => {
+    try { if (unsub) unsub(); } catch { /* ignore */ }
+    try { if (cancelPoll) cancelPoll(); } catch { /* ignore */ }
+    // 交给服务的 disposer 把令牌还原（实测干净）；这里只保证调用一次
+    try { if (layer) layer.dispose(); } catch { /* ignore */ }
+    try { if (typeLayer) typeLayer.dispose(); } catch { /* ignore */ }
+  };
+}
+
+
+/**
+ * rope dock 悬浮入口 effect：挂载独立 React root，并在 fiber 清理时卸载。
+ * 该回调不依赖 apply 的局部变量，提到顶层后清理链与原来一致。
+ */
+function mountRopeDockEffect() {
+  let host = document.getElementById(ROPE_DOCK_ID);
+  if (!host && document.body && typeof document.createElement === "function") {
+    host = document.createElement("div");
+    host.id = ROPE_DOCK_ID;
+    document.body.appendChild(host);
+  }
+  if (!host) return undefined;
+  const root = ReactDOMClient.createRoot(host);
+  root.render(React.createElement(RopeDock, null));
+  return () => {
+    try { root.unmount(); } catch { /* already gone */ }
+    if (host.parentNode) host.parentNode.removeChild(host);
+  };
+}
+
+
+/**
+ * 性能悬浮窗 effect：挂载独立 React root，并在 fiber 清理时卸载。
+ * 该回调不依赖 apply 的局部变量，提到顶层后清理链与原来一致。
+ */
+function mountPerfFloatEffect() {
+  let host = document.getElementById(PERF_FLOAT_HOST_ID);
+  if (!host && document.body && typeof document.createElement === "function") {
+    host = document.createElement("div");
+    host.id = PERF_FLOAT_HOST_ID;
+    document.body.appendChild(host);
+  }
+  if (!host) return undefined;
+  const root = ReactDOMClient.createRoot(host);
+  root.render(React.createElement(PerfFloat, null));
+  return () => {
+    try { root.unmount(); } catch { /* already gone */ }
+    if (host.parentNode) host.parentNode.removeChild(host);
+  };
+}
+
+
 function apply(ctx) {
   // DSH NEXT 通过官方远程会话 API 暴露完整的已配置模型目录。读取器是可选的，
   // 旧版宿主仍使用清单路由里的供应商服务，且不会阻塞启动。
@@ -638,93 +773,7 @@ function apply(ctx) {
   //     - 首次写入前先取宿主墨色基线，否则退出契约会把我们的颜色当宿主原值快照。
   //     - 不监听配色变化重注册：值给的是 {light,dark} 对，配色切换由服务自己换值。
   if (ctx.effect && typeof ctx.get === "function" && typeof document !== "undefined") {
-    ctx.effect(() => {
-      let layer = null;
-      // 排版层：**必须独立 source** —— 同 source 再注册会整层替换，会把颜色层顶掉。
-      // 它不碰 --dsw-alias-label-*，因此与宿主墨色基线（onBeforeFirstWrite）无关。
-      let typeLayer = null;
-      let unsub = null;
-      const cancelPoll = pollThemeService(ctx, {
-        intervalMs: 250,
-        timeoutMs: 6000,
-        onReady: (theme) => {
-          // 玻璃 = 独立主题 id（DSH 官方扩展点）：注册 + 跟随 theme/change 快照回写；
-          // 外部改了 DSH 外观时把本地 themeMode 追平，避免下次启动又把用户的选择抢回来。
-          try {
-            glassThemeAttach(theme, ctx, {
-              onExternal: glassThemeExternalChanged,
-            });
-            const glassRowOk = typeof glassComponentAvailable !== "function" || glassComponentAvailable();
-            if (selection && selection.hostLoaded === true && glassRowOk && selection.themeMode === "glass") {
-              glassThemeApply("glass", { explicit: true });
-              // 外部主题（如 catppuccin-*）正在台上时上面会走让路并把 themeMode 追平为
-              // light/dark；这时不能再按启动玻璃态去改文字阴影。
-              if (selection.themeMode === "glass" && typeof glassThemeEnterTextShadow === "function") {
-                // 启动即玻璃态：恢复当前玻璃档的文字阴影记忆；该档没有记忆时按运行时默认
-                // （深色开、浅色关；这是运行时记忆行为，不是 DEFAULTS.textShadow）。
-                glassThemeEnterTextShadow({ fromBoot: true });
-              }
-            } else if (selection && selection.hostLoaded === true
-              && selection.themeFollowSystem === true
-              && (selection.themeMode === "light" || selection.themeMode === "dark")) {
-              // 服务晚于设置就绪：把「跟随系统深浅」的当前解析结果落到宿主主题。
-              glassThemeLastApplied = "";
-              glassThemeApply(glassThemeEffectiveMode(selection.themeMode), { explicit: true });
-              glassThemePaint();
-            }
-          } catch { /* 主题腿缺席：保持 body 属性兜底 */ }
-          // 首装的主题腿：applyPreset 若跑得比服务就绪早，那一次写会因句柄为空而静默跳过
-          // ⇒ 这里按预设声明的 preference 补一次（幂等；非首装时 pending 为空，零开销）。
-          try { flushFirstRunAuthorTheme(); } catch { /* 增强腿，不阻断主题层 */ }
-          try {
-            const available = scanThemeTokens(document);
-            // 样式表扫描是清单的权威来源（active.tokens 为空、exportInspectTokens 只有 14 条）；
-            // 再叠一层 computed 存在性探测，跨源样式表读不到 cssRules 时也能判定。
-            const hasToken = (t) => available.has(t)
-              || (typeof getComputedStyle === "function"
-                && getComputedStyle(document.body).getPropertyValue(t).trim() !== "");
-            layer = createThemeLayer({
-              theme,
-              // 绑在「字体自定义」总开关下：关闭 = 连颜色一起恢复原生（与面板文案一致）。
-              // `|| {}` 是第二道：这几个 getter 会在**订阅回调**里被调到，而订阅回调不在 try 里 ——
-              // 数据侧已有兜底（selection 初始化必带字体键），这里再挡一次，免得"某个键缺失"
-              // 升级成"改一下设置整块面板崩"。
-              getColors: () => (selection.fontCustom ? (selection.themeColors || {}) : {}),
-              isAvailable: hasToken,
-              onBeforeFirstWrite: () => { try { snapshotHostFontDefaults(); } catch { /* 基线失败不阻断上色 */ } },
-            });
-            typeLayer = createThemeLayer({
-              theme,
-              source: THEME_TYPE_SOURCE,
-              // 全局字族也在这一层生效（作为**每个角色的默认**）。本机字体的栈里要拼
-              // `var(--we-host-font-family, …)`，那是"开写之前"的宿主快照 ⇒ 本层也挂一次
-              // onBeforeFirstWrite（它是幂等的"已快照则跳过"，与颜色层共用同一份快照）。
-              onBeforeFirstWrite: () => { try { snapshotHostFontDefaults(); } catch { /* 基线失败不阻断字体 */ } },
-              buildPayload: () => buildTypePayload(
-                selection.fontCustom ? (selection.themeSize || {}) : {},
-                hasToken,
-                selection.fontCustom ? (selection.themeWeight || {}) : {},
-                selection.fontCustom ? (selection.themeFamily || {}) : {},
-                fontFamilyStack,
-                selection.fontCustom ? (selection.globalFamily || "") : ""),
-            });
-            layer.sync();
-            typeLayer.sync();
-            // 订阅回调必须自己收异常：它跑在 emit() 里，抛出去就是"改一下设置整个面板崩"。
-            unsub = subscribe(() => {
-              try { if (layer) layer.sync(); if (typeLayer) typeLayer.sync(); } catch { /* 令牌层是增强 */ }
-            });
-          } catch { /* 主题层是增强：任何异常都不该影响壁纸主路径 */ }
-        },
-      });
-      return () => {
-        try { if (unsub) unsub(); } catch { /* ignore */ }
-        try { if (cancelPoll) cancelPoll(); } catch { /* ignore */ }
-        // 交给服务的 disposer 把令牌还原（实测干净）；这里只保证调用一次
-        try { if (layer) layer.dispose(); } catch { /* ignore */ }
-        try { if (typeLayer) typeLayer.dispose(); } catch { /* ignore */ }
-      };
-    });
+    ctx.effect(() => mountThemeRuntimeEffects(ctx));
   }
 
   // 2. Settings page as a FIRST-LEVEL settings section (mirrors the skin-center
@@ -803,21 +852,7 @@ function apply(ctx) {
   //    so minimal host/mocks stay safe.
   if (ctx.effect && typeof document !== "undefined" &&
       typeof ReactDOMClient !== "undefined" && typeof ReactDOMClient.createRoot === "function") {
-    ctx.effect(() => {
-      let host = document.getElementById(ROPE_DOCK_ID);
-      if (!host && document.body && typeof document.createElement === "function") {
-        host = document.createElement("div");
-        host.id = ROPE_DOCK_ID;
-        document.body.appendChild(host);
-      }
-      if (!host) return undefined;
-      const root = ReactDOMClient.createRoot(host);
-      root.render(React.createElement(RopeDock, null));
-      return () => {
-        try { root.unmount(); } catch { /* already gone */ }
-        if (host.parentNode) host.parentNode.removeChild(host);
-      };
-    });
+    ctx.effect(mountRopeDockEffect);
   }
 
   // 3c. 性能监控悬浮窗：同样是 body 下的独立 React root，浮在对话上。
@@ -825,21 +860,7 @@ function apply(ctx) {
   //     return null，不会画任何东西；打开后关掉配置面板仍然常驻（这正是用户要的）。
   if (ctx.effect && typeof document !== "undefined" &&
       typeof ReactDOMClient !== "undefined" && typeof ReactDOMClient.createRoot === "function") {
-    ctx.effect(() => {
-      let host = document.getElementById(PERF_FLOAT_HOST_ID);
-      if (!host && document.body && typeof document.createElement === "function") {
-        host = document.createElement("div");
-        host.id = PERF_FLOAT_HOST_ID;
-        document.body.appendChild(host);
-      }
-      if (!host) return undefined;
-      const root = ReactDOMClient.createRoot(host);
-      root.render(React.createElement(PerfFloat, null));
-      return () => {
-        try { root.unmount(); } catch { /* already gone */ }
-        if (host.parentNode) host.parentNode.removeChild(host);
-      };
-    });
+    ctx.effect(mountPerfFloatEffect);
   }
 
   // 启动时暂停：宿主设置落地后（`loadPersisted` 末尾置 `hostLoaded`）统一在这里
