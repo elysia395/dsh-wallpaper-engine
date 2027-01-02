@@ -1,8 +1,11 @@
-# 归档：拆分子插件重构的旧决策（只作历史记录）
+# 归档：已被取代的旧决策（只作历史记录）
 
-> **本目录不反映现行实现，也不参与现行决策。** 现行唯一版本 =
-> [`docs/adr/0013-bundle-multi-component-rows.md`](../../adr/0013-bundle-multi-component-rows.md)。
+> **本目录不反映现行实现，也不参与现行决策。** 归档件的现行对应版本见各自顶部横幅。
 
-- **编号对照**：本目录正文里的 `ADR-0012` / `0012` 指当年的"插件拆分"那一份（现为 ADR-0013）；原编号已让位给上游的
-  [`0012-artifact-untracking`](../../adr/0012-artifact-untracking.md)。归档件里的相对链接指向归档件自身，按账本纪律不改。
-- **旧编号 → 现行 `D*` 的映射**在每份归档件顶部的状态横幅里；`CHANGELOG` 的历史条目按账本纪律保持原样（引用的是当时编号）。
+- **拆分子插件重构**：旧 0012–0016（正文按当年编号）→ 现行
+  [ADR-0013](../../adr/0013-bundle-multi-component-rows.md)。旧编号已让位给上游的
+  [`0012-artifact-untracking`](../../adr/0012-artifact-untracking.md) 等现行 ADR；旧编号 → 现行 `D*`
+  的映射在归档件顶部；`CHANGELOG` 的历史条目按账本纪律保持原样。
+- **壁纸媒体独立 loopback 源**：旧 [ADR-0005](./0005-media-loopback-origin.md) → 现行
+  [ADR-0020](../../adr/0020-web-wallpaper-media-origin.md)（完整替代）。ADR-0005 作为旧版身份保留，
+  不再分配给新决定；现行决定与完整条款看 ADR-0020。

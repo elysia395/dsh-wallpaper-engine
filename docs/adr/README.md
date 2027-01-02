@@ -70,7 +70,6 @@ ADR 里**不写会随代码漂移的具体数值**（条数、行数、体积、
 | [0002](./0002-settings-schema-single-source.md) | 设置的唯一真源收进一个共享文件，两端派生 | Accepted |
 | [0003](./0003-build-time-module-inlining.md) | 浏览器半边拆分靠构建期内联，不用运行时模块 | Accepted（D6 由 ADR-0012 修订） |
 | [0004](./0004-two-tier-guard-verification.md) | 守卫按"失败的含义"分硬/软两档 | Accepted（文档类软档由 ADR-0017 撤除） |
-| [0005](./0005-media-loopback-origin.md) | 媒体由宿主自建的独立 loopback 源提供 | Amended by ADR-0020 |
 | [0006](./0006-comment-discipline-as-written-convention.md) | 注释与文档纪律改为纯写作约定，撤掉文档类机器守卫 | Superseded by ADR-0017 |
 | [0007](./0007-machine-checks-target-code-not-prose.md) | 机器判据只针对代码与磁盘，不针对散文（给出四问判定程序 + 保留/撤除清单） | Accepted（Amended by ADR-0017） |
 | [0008](./0008-glass-config-two-state.md) | 玻璃配置收成"每面两态 + 一把刻度 + 门控分两类"；放弃按面变量间接层与"关即回原生纯色" | Amended by ADR-0010 / ADR-0015 |
@@ -85,14 +84,14 @@ ADR 里**不写会随代码漂移的具体数值**（条数、行数、体积、
 | [0017](./0017-code-is-truth-docs-reference-source.md) | **代码即真相**：文档只引用源码位置/复算命令，不复制源码与清单；取消文档类门禁与"文档同步"审阅约束（取代 ADR-0006） | Accepted |
 | [0018](./0018-focus-fence-trusted-gesture-window.md) | **焦点围栏按「可信手势窗口」放行**：帧级一刀切；元素级只在可信来源（原生事件 / shim 注入期）打开的窗口内放行，壁纸自派事件不再能开窗口；HTML 与 SVG 两族原型都守；不经过 `focus()` 的路径由宿主半交还兜底，宿主侧「焦点被腾到 body」先只记账 | Accepted |
 | [0019](./0019-author-preset-and-settings-baseline.md) | **分清新装作者预设、设置回退 / 重置基线与消费端显式布尔**：进入预设 settings 段的新装观感归 `factory-author`；`DEFAULTS` 承担缺键回退、预设排除键的新装值与重置基线；布尔 kind 收口为 `bool`，消费端不再重写“缺键默认开” | Accepted |
-| [0020](./0020-web-wallpaper-media-origin.md) | **网页壁纸载荷无条件走独立媒体源**：放弃 ADR-0005 D5 的适配目标门控；DSH 0.3/0.4 的 Web 宿主跨站准入会拒绝沙箱 iframe 对插件路由的请求，适配目标只保留壳层与界面语义 | Accepted |
+| [0020](./0020-web-wallpaper-media-origin.md) | **壁纸媒体由宿主自建的独立 loopback 源提供**：网页壁纸入口与子资源无条件走独立源，场景载荷因带宽同走独立源，适配目标只保留壳层 / 界面语义 | Accepted |
 
 > **编号历史**：0013 原为 0012（与上游 `0012-artifact-untracking` 撞号顺延），0017 原为 0016
-> （与 `0016-glass-subpackage` 撞号顺延）；旧版正文归档在 [`archive/adr/`](../archive/adr/)。
+> （与 `0016-glass-subpackage` 撞号顺延）。
 
 ## 现行读法（Amended / Superseded 的链）
 
 - **守卫分档**：0004 → 0007 → 0017（当前 = 0004 + 0007 + 0017；软档内的文档类判据已撤除）。
 - **玻璃配置**：0008 → 0010 → 0015 → 0016（当前 = 0015 + 0016；0010 D2 的 `wallpaper-only` 已由行级开关表达）。
 - **构建与产物**：0003 → 0012（当前 = 0003 + 0012）。
-- **媒体源门控**：0005 → 0020（当前 = 0005 + 0020；网页壁纸不再按适配形态选择载荷源）。
+- **媒体源**：0020（当前 = 0020；网页壁纸不再按适配形态选择载荷源）。
