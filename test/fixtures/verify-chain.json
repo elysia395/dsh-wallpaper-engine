@@ -257,6 +257,14 @@
         {
           "kind": "guard",
           "npm": null,
+          "file": "test/verify-boot-animation.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
           "file": "test/verify-market-sticky.mjs",
           "args": [],
           "tier": "hard",
@@ -1415,6 +1423,14 @@
           "kind": "guard",
           "npm": null,
           "file": "test/verify-glass-boot-hold.mjs",
+          "args": [],
+          "tier": "hard",
+          "probe": false
+        },
+        {
+          "kind": "guard",
+          "npm": null,
+          "file": "test/verify-boot-animation.mjs",
           "args": [],
           "tier": "hard",
           "probe": false

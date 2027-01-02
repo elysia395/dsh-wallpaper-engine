@@ -667,16 +667,16 @@ function weComponentVisibleOf(components, name) {
   //     title + desc —— "功能还没做完"的模块可以先上架占位。
   //   · 模块**不得**自己写设置 / 发通知 / 持有状态：本文件是渲染器（契约见文件头），
   //     要动状态就把动作做成 src/client.js 的具名处理器、经 ctx 传进来。
-  // 现有六项 —— 屏上顺序：聊天吉祥物 → 头像 → 点击拖尾 → 3D 视差 → 性能监控 → 助手回复气泡：
+  // 现有七项 —— 屏上顺序：聊天吉祥物 → 头像 → 鲸跃开机动画 → 点击拖尾 → 3D 视差 → 性能监控 → 助手回复气泡：
   //   一号 = 自定义会话头像（src/extensions/ext-avatar.js + src/extensions/avatar-layer.js，会话界面上的 DOM 补丁），
   //          **留在主包**，由 src/client.js 在模块作用域自登记；
-  //   二号 = 点击效果与拖尾效果（packages/fx）、三号 = 3D 效果（packages/parallax）**各自
+  //   二号 = 鲸跃开机动画（packages/boot-animation）也是独立包，三号 = 点击效果与拖尾效果（packages/fx）、四号 = 3D 效果（packages/parallax）**各自
   //          是一个独立包** —— 三份 bundle 的求值顺序不保证，同一个工厂作用域里再也放不下
   //          一份"按数组顺序排好的清单"，于是"谁登记了什么"落在一张共享注册表上
   //          （src/extensions/extension-registry.js；跨包通道见 ADR-0014 S5.1 / S5.4）；
   //   性能监控、助手回复气泡与排在最上方的聊天吉祥物均留在主包，见各自描述符。
   // ⚠️ **顺序即屏上顺序**：跨包顺序**不能**靠数组序（bundle 求值顺序不是契约），改由描述符的
-  //    `order` 声明（chat-mascot=0 / avatar=1 / fx=2 / parallax=3 / perf=4 /
+  //    `order` 声明（chat-mascot=0 / avatar=1 / boot-animation=1.5 / fx=2 / parallax=3 / perf=4 /
   //    assistant-bubble=4），排序 = (order, 注册序)。
   //    加新模块 = 在它自己的包或主包调 `weRegisterExtensionModule(id, descriptor)`，本页零改动。
   // 注册表为空时页签照旧在、只画下面那个空态（形状见 :230-252 的注释）。

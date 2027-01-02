@@ -13,7 +13,7 @@
 > `lib/…`、`src/…`、`test/…` 这类**代码路径**先被遮掉 ⇒ 也不会被 `lib/media/mp4-probe.js`
 > 这类源文件路径误算（提及 ≠ 有断言；零提及 = 没有守卫安全网）。
 
-共 **57** 条路由。
+共 **60** 条路由。
 
 | # | 路径 | 来源 | 形态 | 依赖（闭包状态 / `c` 字段） | 守卫提及 |
 |---|---|---|---|---|---|
@@ -30,50 +30,53 @@
 | 11 | `/workshop` | lib/routes/workshop.js:558 | 箭头 | disposers workshop base | 4 |
 | 12 | `/star-count` | packages/about-notice/lib/routes/github-stars.js:109 | async 箭头 | disposers base repoSlug log http | 2 |
 | 13 | `/about-qr` | packages/about-notice/lib/routes/about-qr.js:69 | 箭头 | disposers base aboutDir serveFile | 3 |
-| 14 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:69 | async 箭头 | disposers base http | 1 |
-| 15 | `/composer-mascots/config` | packages/composer-mascots/lib/routes/mascots-state.js:82 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
-| 16 | `/composer-mascots/manifest` | packages/composer-mascots/lib/routes/mascots-assets.js:36 | 箭头 | disposers base http assetsDir | 1 |
-| 17 | `/composer-mascots/atlas` | packages/composer-mascots/lib/routes/mascots-assets.js:54 | 箭头 | disposers base http assetsDir | 1 |
-| 18 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:277 | async 箭头 | disposers base readFontSetId | 4 |
-| 19 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:503 | async 箭头 | disposers base http | 3 |
-| 20 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | 2 |
-| 21 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
-| 22 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 7 |
-| 23 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:58 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
-| 24 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:113 | 箭头 | disposers base | 2 |
-| 25 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:123 | 箭头 | disposers base | 2 |
-| 26 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:142 | 箭头 | disposers base | 4 |
-| 27 | `/now-playing/artwork` | packages/media-bridge/lib/routes/now-playing.js:156 | 箭头 | disposers base serveFile | 2 |
-| 28 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:178 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
-| 29 | `/api/local-assets` | packages/media-bridge/lib/routes/we-assets.js:76 | async 箭头 | disposers serveFile listWeAssetNames weAssetsAvailable WE_ASSETS_SOURCE_ID getWeAssetsDir …(+1) | 2 |
-| 30 | `/we-assets-dir` | packages/media-bridge/lib/routes/we-assets.js:150 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir setWeAssetsDir listWeAssetNames …(+3) | 3 |
-| 31 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:109 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 32 |
-| 32 | `/slides` | packages/media-bridge/lib/routes/slides.js:44 | 箭头 | disposers base mediaMap tokenFor listImages http | 4 |
-| 33 | `/media-info` | packages/media-bridge/lib/routes/media-derived.js:77 | 箭头 | disposers base mediaMap log getMediaInfo faststartVariant …(+2) | 10 |
-| 34 | `/transcode-progress` | packages/media-bridge/lib/routes/media-derived.js:121 | 箭头 | disposers base mediaMap transcodeJobs clampNum | 2 |
-| 35 | `/transcoded` | packages/media-bridge/lib/routes/media-derived.js:175 | 箭头 | disposers base mediaMap serveFile transcodeToFps registerTranscodeWaiter …(+1) | 1 |
-| 36 | `/video-preview` | packages/media-bridge/lib/routes/media-derived.js:241 | 箭头 | disposers base mediaMap serveFile generateVideoPreview | 3 |
-| 37 | `/media` | packages/media-bridge/lib/routes/media-bytes.js:39 | 箭头 | disposers base serveFile serveLayout mediaMap log …(+2) | 24 |
-| 38 | `/preview` | packages/media-bridge/lib/routes/media-bytes.js:39 | 箭头 | disposers base serveFile serveLayout mediaMap log …(+2) | 16 |
-| 39 | `/scene-frame` | packages/media-bridge/lib/routes/scene-frame.js:81 | 箭头 | disposers base mediaMap trackStream customFramePath customIdFromAbs …(+4) | 17 |
-| 40 | `/scene-frame-cache` | packages/media-bridge/lib/routes/scene-frame.js:169 | 箭头 | disposers base mediaMap GPU_FRAME_AREA_TOL GPU_FRAME_MAX_BYTES GPU_WRITE_INFLIGHT …(+8) | 5 |
-| 41 | `/custom-frame` | packages/media-bridge/lib/routes/scene-frame.js:273 | 箭头 | disposers base serveFile CUSTOM_FRAME_EXT CUSTOM_FRAME_MAX_BYTES armBodyIdleTimeout …(+4) | 3 |
-| 42 | `/scene-live` | packages/media-bridge/lib/routes/scene-serve.js:87 | 箭头 | disposers base WEBWALLGL_DIR webwallglPkgDir appendDiagLine traceRequests …(+3) | 11 |
-| 43 | `/scene-files` | packages/media-bridge/lib/routes/scene-serve.js:160 | 箭头 | disposers base handleSceneFiles | 5 |
-| 44 | `/media-origin` | packages/media-bridge/lib/routes/scene-serve.js:168 | 箭头 | disposers base mediaOriginInfo | 2 |
-| 45 | `/scene-payload-progress` | packages/media-bridge/lib/routes/scene-serve.js:188 | 箭头 | disposers base payloadProgress | 1 |
-| 46 | `/props` | packages/media-bridge/lib/routes/props.js:55 | 箭头 | disposers base mediaMap userPropsFor parseUserPropDefs entryDirPrefix …(+2) | 11 |
-| 47 | `/live-frame` | packages/media-bridge/lib/routes/live-frame.js:46 | 箭头 | disposers base mediaMap serveFile traceRequests liveFrameFile …(+3) | 5 |
-| 48 | `/scene-video` | packages/media-bridge/lib/routes/scene-media.js:57 | 箭头 | disposers base mediaMap serveFile ensureFrameCacheDir sceneVideoProbeKey …(+6) | 3 |
-| 49 | `/scene-audio` | packages/media-bridge/lib/routes/scene-media.js:140 | 箭头 | disposers base mediaMap serveFile ensureSceneAudio | 4 |
-| 50 | `/upload` | packages/media-bridge/lib/routes/upload.js:128 | 箭头 | disposers base tokenFor UPLOAD_EXT ensureUploadDir readUploadMeta …(+6) | 8 |
-| 51 | `/remove` | packages/media-bridge/lib/routes/upload.js:322 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES ensureUploadDir removeUploadMeta resolveUploadFile …(+2) | 2 |
-| 52 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:416 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
-| 53 | `/url-import` | packages/media-bridge/lib/routes/url-import.js:262 | 箭头 | disposers base lingerClose http | 1 |
-| 54 | `/occlusion` | packages/media-bridge/lib/routes/occlusion.js:52 | async 箭头 | disposers base hub http | 4 |
-| 55 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:74 | async 箭头 | disposers base http | 1 |
-| 56 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:87 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
-| 57 | `/seasonal/assets` | packages/seasonal/lib/routes/seasonal-assets.js:41 | 箭头 | disposers base assetsDir | 1 |
+| 14 | `/boot-animation-row-state` | packages/boot-animation/lib/routes/boot-animation.js:30 | 箭头 | disposers base http | 1 |
+| 15 | `/boot-animation/previews.webp` | packages/boot-animation/lib/routes/boot-animation.js:38 | 箭头 | disposers base | 2 |
+| 16 | `/boot-animation/breach-atlas.webp` | packages/boot-animation/lib/routes/boot-animation.js:43 | 箭头 | disposers base | 1 |
+| 17 | `/composer-mascots-row-state` | packages/composer-mascots/lib/routes/mascots-state.js:69 | async 箭头 | disposers base http | 1 |
+| 18 | `/composer-mascots/config` | packages/composer-mascots/lib/routes/mascots-state.js:82 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
+| 19 | `/composer-mascots/manifest` | packages/composer-mascots/lib/routes/mascots-assets.js:36 | 箭头 | disposers base http assetsDir | 1 |
+| 20 | `/composer-mascots/atlas` | packages/composer-mascots/lib/routes/mascots-assets.js:54 | 箭头 | disposers base http assetsDir | 1 |
+| 21 | `/fontsets` | packages/fonts/lib/routes/fontsets.js:277 | async 箭头 | disposers base readFontSetId | 4 |
+| 22 | `/system-fonts` | packages/fonts/lib/routes/system-fonts.js:503 | async 箭头 | disposers base http | 3 |
+| 23 | `/glass-row-state` | packages/glass/lib/routes/glass-row.js:23 | async 箭头 | disposers base http | 2 |
+| 24 | `/mascot` | packages/mascot-avatar/lib/routes/mascot.js:74 | 箭头 | disposers base serveFile http mascotDir mascotPath …(+5) | 5 |
+| 25 | `/avatar` | packages/mascot-avatar/lib/routes/avatar.js:92 | 箭头 | disposers base serveFile http avatarDir avatarPath …(+6) | 7 |
+| 26 | `/avatar-model` | packages/mascot-avatar/lib/routes/avatar-model.js:58 | 箭头 | disposers base serveFile avatarDir MODEL_AVATAR_FILE_RE MODEL_AVATAR_KEY_RE …(+8) | 3 |
+| 27 | `/media-status` | packages/media-bridge/lib/routes/now-playing.js:113 | 箭头 | disposers base | 2 |
+| 28 | `/audio-spectrum` | packages/media-bridge/lib/routes/now-playing.js:123 | 箭头 | disposers base | 2 |
+| 29 | `/now-playing` | packages/media-bridge/lib/routes/now-playing.js:142 | 箭头 | disposers base | 4 |
+| 30 | `/now-playing/artwork` | packages/media-bridge/lib/routes/now-playing.js:156 | 箭头 | disposers base serveFile | 2 |
+| 31 | `/media-control` | packages/media-bridge/lib/routes/now-playing.js:178 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES http | 3 |
+| 32 | `/api/local-assets` | packages/media-bridge/lib/routes/we-assets.js:76 | async 箭头 | disposers serveFile listWeAssetNames weAssetsAvailable WE_ASSETS_SOURCE_ID getWeAssetsDir …(+1) | 2 |
+| 33 | `/we-assets-dir` | packages/media-bridge/lib/routes/we-assets.js:150 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES normalizeUserDir setWeAssetsDir listWeAssetNames …(+3) | 3 |
+| 34 | `/inventory` | packages/media-bridge/lib/routes/inventory.js:111 | async 箭头 | disposers base mediaOriginApi buildInventory componentsProbe | 32 |
+| 35 | `/slides` | packages/media-bridge/lib/routes/slides.js:44 | 箭头 | disposers base mediaMap tokenFor listImages http | 4 |
+| 36 | `/media-info` | packages/media-bridge/lib/routes/media-derived.js:77 | 箭头 | disposers base mediaMap log getMediaInfo faststartVariant …(+2) | 10 |
+| 37 | `/transcode-progress` | packages/media-bridge/lib/routes/media-derived.js:121 | 箭头 | disposers base mediaMap transcodeJobs clampNum | 2 |
+| 38 | `/transcoded` | packages/media-bridge/lib/routes/media-derived.js:175 | 箭头 | disposers base mediaMap serveFile transcodeToFps registerTranscodeWaiter …(+1) | 1 |
+| 39 | `/video-preview` | packages/media-bridge/lib/routes/media-derived.js:241 | 箭头 | disposers base mediaMap serveFile generateVideoPreview | 3 |
+| 40 | `/media` | packages/media-bridge/lib/routes/media-bytes.js:39 | 箭头 | disposers base serveFile serveLayout mediaMap log …(+2) | 24 |
+| 41 | `/preview` | packages/media-bridge/lib/routes/media-bytes.js:39 | 箭头 | disposers base serveFile serveLayout mediaMap log …(+2) | 16 |
+| 42 | `/scene-frame` | packages/media-bridge/lib/routes/scene-frame.js:81 | 箭头 | disposers base mediaMap trackStream customFramePath customIdFromAbs …(+4) | 17 |
+| 43 | `/scene-frame-cache` | packages/media-bridge/lib/routes/scene-frame.js:169 | 箭头 | disposers base mediaMap GPU_FRAME_AREA_TOL GPU_FRAME_MAX_BYTES GPU_WRITE_INFLIGHT …(+8) | 5 |
+| 44 | `/custom-frame` | packages/media-bridge/lib/routes/scene-frame.js:273 | 箭头 | disposers base serveFile CUSTOM_FRAME_EXT CUSTOM_FRAME_MAX_BYTES armBodyIdleTimeout …(+4) | 3 |
+| 45 | `/scene-live` | packages/media-bridge/lib/routes/scene-serve.js:87 | 箭头 | disposers base WEBWALLGL_DIR webwallglPkgDir appendDiagLine traceRequests …(+3) | 11 |
+| 46 | `/scene-files` | packages/media-bridge/lib/routes/scene-serve.js:160 | 箭头 | disposers base handleSceneFiles | 5 |
+| 47 | `/media-origin` | packages/media-bridge/lib/routes/scene-serve.js:168 | 箭头 | disposers base mediaOriginInfo | 2 |
+| 48 | `/scene-payload-progress` | packages/media-bridge/lib/routes/scene-serve.js:188 | 箭头 | disposers base payloadProgress | 1 |
+| 49 | `/props` | packages/media-bridge/lib/routes/props.js:55 | 箭头 | disposers base mediaMap userPropsFor parseUserPropDefs entryDirPrefix …(+2) | 11 |
+| 50 | `/live-frame` | packages/media-bridge/lib/routes/live-frame.js:46 | 箭头 | disposers base mediaMap serveFile traceRequests liveFrameFile …(+3) | 5 |
+| 51 | `/scene-video` | packages/media-bridge/lib/routes/scene-media.js:57 | 箭头 | disposers base mediaMap serveFile ensureFrameCacheDir sceneVideoProbeKey …(+6) | 3 |
+| 52 | `/scene-audio` | packages/media-bridge/lib/routes/scene-media.js:140 | 箭头 | disposers base mediaMap serveFile ensureSceneAudio | 4 |
+| 53 | `/upload` | packages/media-bridge/lib/routes/upload.js:128 | 箭头 | disposers base tokenFor UPLOAD_EXT ensureUploadDir readUploadMeta …(+6) | 8 |
+| 54 | `/remove` | packages/media-bridge/lib/routes/upload.js:322 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES ensureUploadDir removeUploadMeta resolveUploadFile …(+2) | 2 |
+| 55 | `/upload-dir` | packages/media-bridge/lib/routes/upload.js:416 | 箭头 | disposers base CONTROL_JSON_MAX_BYTES setUploadDir normalizeUserDir armBodyIdleTimeout …(+1) | 4 |
+| 56 | `/url-import` | packages/media-bridge/lib/routes/url-import.js:262 | 箭头 | disposers base lingerClose http | 1 |
+| 57 | `/occlusion` | packages/media-bridge/lib/routes/occlusion.js:52 | async 箭头 | disposers base hub http | 4 |
+| 58 | `/seasonal-row-state` | packages/seasonal/lib/routes/seasonal-state.js:74 | async 箭头 | disposers base http | 1 |
+| 59 | `/seasonal/config` | packages/seasonal/lib/routes/seasonal-state.js:87 | 箭头 | disposers base http pluginDataDir ensureDirOnce atomicWriteFileP | 1 |
+| 60 | `/seasonal/assets` | packages/seasonal/lib/routes/seasonal-assets.js:41 | 箭头 | disposers base assetsDir | 1 |
 
 **零提及（暂无守卫覆盖，建议补）**：`/thinking-gif`
 
@@ -95,6 +98,7 @@
 | `lib/routes/workshop.js` | `registerWorkshopRoutes(webServer, c)` | 1 | `disposers` `log` `workshop` `tools` `downloads` `credentials` `base` `appendDiagLine` | — |
 | `packages/about-notice/lib/routes/about-qr.js` | `registerAboutQrRoutes(webServer, c)` | 1 | `disposers` `base` `aboutDir` `serveFile` | — |
 | `packages/about-notice/lib/routes/github-stars.js` | `registerGithubStarsRoutes(webServer, c)` | 1 | `disposers` `base` `repoSlug` `cachePath` `log` `http` `fetchJson` | — |
+| `packages/boot-animation/lib/routes/boot-animation.js` | `registerBootAnimationRoutes(webServer, c)` | 3 | `disposers` `base` `http` | — |
 | `packages/composer-mascots/lib/routes/mascots-assets.js` | `registerMascotsAssetsRoutes(webServer, c)` | 2 | `disposers` `base` `http` `assetsDir` | — |
 | `packages/composer-mascots/lib/routes/mascots-state.js` | `registerMascotsStateRoutes(webServer, c)` | 2 | `disposers` `base` `http` `pluginDataDir` `ensureDirOnce` `atomicWriteFileP` | — |
 | `packages/fonts/lib/routes/fontsets.js` | `registerFontsetsRoutes(webServer, c)` | 1 | `disposers` `base` `readFontSetId` | — |

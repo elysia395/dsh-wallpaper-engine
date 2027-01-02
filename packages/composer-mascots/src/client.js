@@ -398,6 +398,9 @@ ensureMascotsRowPolling();
 kickMascotStoreLoad();
 syncMascotsRuntimeWithConfig();
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const MASCOTS_REGISTRATION_OWNER = "dsh-plugin-wallpaper-engine-composer-mascots";
+
 registerPanelSection("appearance", "composer-mascots", {
   id: "composer-mascots",
   subTab: "beta",
@@ -410,6 +413,6 @@ registerPanelSection("appearance", "composer-mascots", {
     if (mascotsRowDisabled) return null;
     return React.createElement(MascotsSettingsCard, null);
   },
-});
+}, MASCOTS_REGISTRATION_OWNER);
 
-registerLayerHooks("composer-mascots", { sync: syncMascotsLayer, dispose: disposeMascotsLayer });
+registerLayerHooks("composer-mascots", { sync: syncMascotsLayer, dispose: disposeMascotsLayer }, MASCOTS_REGISTRATION_OWNER);

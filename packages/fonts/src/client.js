@@ -52,6 +52,10 @@ const {
   registerPanelSection,
 } = host;
 
+// DSH 在行停用/重开或 HMR 时会重新求值本 bundle。owner 让注册表识别“同一份 bundle 再次求值”，
+// 原地替换旧登记而不是报重复；不同包抢同一 id 仍会被注册表拒绝（见 src/extensions/extension-registry.js）。
+const FONTS_REGISTRATION_OWNER = 'dsh-plugin-wallpaper-engine-fonts';
+
 /* ===== 唯一的跨包登记：外观页签第六节「全局字体」===== */
 
 // 主包 src/panel-tabs.js 的 `renderAppearanceTab(ctx)` 画完五个内置节之后，按注册表续接本包登记的节
@@ -64,4 +68,4 @@ registerPanelSection('appearance', 'fonts', {
   id: 'fonts',
   get title() { return weT("全局字体"); },
   render: renderAppearanceFontSection,
-});
+}, FONTS_REGISTRATION_OWNER);

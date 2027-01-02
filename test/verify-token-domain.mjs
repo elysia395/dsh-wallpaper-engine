@@ -286,13 +286,12 @@ check('这 9 族在 `lib/routes/` 里零残留', stillInMain.length === 0, still
   check('门面 applyView 的键集恰好 = 服务面 `apply` 的 15 键，且全部来自同一次会话', v.length === 0, v.join('；'));
 }
 
-// ⑥ 路由账：主线 56 条包含 seasonal 与 composer-mascots 子包；Issue #410 再增加
-// `/avatar-model` 一条前缀路由（查看 / 导入 / 解绑 / 回收都收在它里面）。媒体桥的十族仍贡献 22 条。
+// ⑥ 路由账：含 /avatar-model 的原有路由加上开机动画行状态与两份只读资源，媒体桥仍贡献 22 条。
 {
   const idx = buildIndex();
   const total = idx.routes.length;
   const owned = idx.routes.filter((r) => TOKEN_FAMILY_FILES.includes(r.src));
-  check('路由索引总条目 = 57（主线 56 条 + 按模型头像 1 条）', total === 57, '实测 ' + total + ' 条');
+  check('路由索引总条目 = 60（既有 57 条 + 开机动画 3 条）', total === 60, '实测 ' + total + ' 条');
   check('媒体桥 10 族的 22 条路由全部挂在包内', owned.length === 22, '实测 ' + owned.length + ' 条');
 }
 

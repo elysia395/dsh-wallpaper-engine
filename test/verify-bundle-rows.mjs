@@ -1157,18 +1157,24 @@ section('⑧ 组件行取服务的 inject 姿势 + 装载账本三态（真机�
     JSON.stringify(bootMod.componentProbe(subs8)));
   // 早退路径（**放在三态判据之后**：它会清账本、会把 badTarget 记成 started，先跑就会把上面那条判据
   // 的状态擦掉）。webServer 缺失是**合法**路径（早退返回空 dispose）⇒ 不许记 failed。
-  check('早退路径不记账失败：webServer 缺失（`root.webServer` undefined）⇒ 干净返回 dispose、不写 failed',
+  check('早退路径不记账失败：webServer 缺失（`root.webServer` undefined）⇒ 干净返回 dispose、不写 failed；dispose 后 started 账本被摘除',
     (() => {
       bootMod.failedComponents.clear();
       bootMod.startedComponents.clear();
       // ⚠️ `let d = null` 的初值读不到（catch 里直接 return false）⇒ 声明不带初值。
       let d;
+      let startedBeforeDispose = false;
       // webServer 缺失是合法早退路径 —— 但宿主服务仍须在场（真 cordis 里服务由主行 provide，
       // 与 `webServer` 是两条独立通道；S5d 起包行取 `apply:` 键也要它）。
       try { d = applyComponentFn2({ wallpaperEngineHost: liveHostService }, undefined, badTarget); } catch { return false; }
       const okDispose = typeof d === 'function';
-      if (okDispose) { try { d(); } catch { /* 收尾失败不影响判定 */ } }
-      return okDispose && !bootMod.failedComponents.has(badTarget) && bootMod.startedComponents.has(badTarget);
+      if (okDispose) {
+        startedBeforeDispose = bootMod.startedComponents.has(badTarget);
+        try { d(); } catch { /* 收尾失败不影响判定 */ }
+      }
+      // 行停用（fiber dispose）后 /inventory 必须看到它不再 started；否则浏览器永远以为组件还在。
+      return okDispose && startedBeforeDispose && !bootMod.failedComponents.has(badTarget)
+        && !bootMod.startedComponents.has(badTarget);
     })(),
     'failed=' + JSON.stringify([...bootMod.failedComponents]) + ' · started=' + JSON.stringify([...bootMod.startedComponents]));
   bootMod.failedComponents.clear();

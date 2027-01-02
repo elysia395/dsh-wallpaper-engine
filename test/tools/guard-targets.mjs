@@ -369,7 +369,10 @@ function buildMap(root = ROOT) {
     .filter((g) => !SELF_REFERENTIAL.includes(g)); // 结构性自指见上面的说明
   const texts = new Map(guards.map((g) => [g, readFileSync(join(root, 'test', g), 'utf8')]));
   // H) 判据助手：守卫 → 它 import 的本地助手（同一套规则派生，按文件缓存一次）。
-  const HELPER_OWN_RULES = new Set(['src-scope.mjs', 'source-locator.mjs', 'js-text.mjs', 'assert-harness.mjs']);
+  // packages.mjs 是**包发现层**（自带 selftest 的 `check()` 不代表 import 它的守卫在断言模块）：
+  // 它的目标（含 `lib/client.js` 等产物面字面量）绝不能摊给 import 它的守卫 —— 否则
+  // verify-deployment 这种只做安装/发布集检查的守卫会被误算成 lib/client.js 守卫（覆盖虚高）。
+  const HELPER_OWN_RULES = new Set(['src-scope.mjs', 'source-locator.mjs', 'js-text.mjs', 'assert-harness.mjs', 'packages.mjs']);
   const helperTargets = new Map();
   const helpersOf = (raw) => [...raw.matchAll(/from\s+['"]\.\/tools\/([A-Za-z0-9_.-]+\.mjs)['"]/g)]
     .map((m) => m[1]).filter((f) => !HELPER_OWN_RULES.has(f));

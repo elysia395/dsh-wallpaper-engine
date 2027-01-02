@@ -37,12 +37,15 @@ const {
   registerExtensionModule, registerLayerHooks,
 } = host;
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const PARALLAX_REGISTRATION_OWNER = 'dsh-plugin-wallpaper-engine-parallax';
+
 /* ===== 贡献 ===== */
 
 // ① 「扩展」页签的三号模块描述符（id='parallax'，resetGroup 同为 'parallax'，与包名无关）。
 //    主包 src/panel-tabs.js 不再硬编码清单：extensionModules() 只问注册表
 //    （`weExtensionModules()`，实现 src/extensions/extension-registry.js），这一行就是它的来源。
-registerExtensionModule('parallax', PARALLAX_EXTENSION_MODULE);
+registerExtensionModule('parallax', PARALLAX_EXTENSION_MODULE, PARALLAX_REGISTRATION_OWNER);
 
 // ② 行为层生命周期 + 插件槽位发现。主包 src/client.js 的作用域里**没有**这些裸名 ——
 //    主包只按注册表调用：挂载期订阅（`attachLayer` 里 `subscribe(hooks.sync)`）、挂载后首次对时、
@@ -53,4 +56,4 @@ registerLayerHooks('parallax', {
   sync: syncParallaxLayer,
   dispose: disposeParallaxLayer,
   discoveredGroups: parallaxDiscoveredGroups,
-});
+}, PARALLAX_REGISTRATION_OWNER);

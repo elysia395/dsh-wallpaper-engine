@@ -385,8 +385,9 @@ function reconcileGlassRow(enabled) {
  * 整包「关闭 → 再开启」时宿主可能直接重新求值本 bundle；若先装轮询再登记，重求值会
  * 先撞主包的面板节重复注册守卫（src/extensions/extension-registry.js 的重复注册守卫，“同一份 bundle 求值两次”）
  * 抛错，而多出来的 3s 探测与 visibilitychange 监听已经装上了 ⇒ 每重求值一次就多一路轮询。
- * 先登记后安装：抛错发生在安装之前，页面按原样保留本实例，定时器/监听不重复；
- * globalThis 哨兵再兜一层（万一两次求值都走完登记，也只保留一路）。
+ * 先登记后安装：登记改由注册表 owner 原地替换（同一来源重求值不再抛）；
+ * globalThis 哨兵保证只保留一路轮询，同时把轮询要调用的对账函数指向**最新**求值的实例：
+ * 否则旧轮询会继续驱动旧闭包里的 glassRowDisabled，新实例的面板节却读自己的状态（开关不同步）。
  * 哨兵与既有惯例一致：挂在 globalThis 上、带 try/catch（见 src/live-layer/pointer.js 的
  * __weFrameBytes、src/client.js 的 __weComponentVisible）。
  */
@@ -394,12 +395,21 @@ function startGlassRowPolling() {
   try {
     const g = typeof globalThis === 'object' && globalThis ? globalThis : null;
     if (g) {
+      // 每次求值都换成本实例的对账函数；旧的轮询 loop（若还在）下一拍就会驱动新实例。
+      g.__weGlassRowReconcile = reconcileGlassRow;
       if (g.__weGlassRowPollingStarted) return;
       g.__weGlassRowPollingStarted = true;
     }
   } catch { /* 取不到 globalThis 时退回普通安装 */ }
   // 停用后降低探测频率，保留无需刷新的热重开。
-  startRowPolling('/glass-row-state', reconcileGlassRow, {
+  startRowPolling('/glass-row-state', (enabled) => {
+    try {
+      const g = typeof globalThis === 'object' && globalThis ? globalThis : null;
+      const current = g && g.__weGlassRowReconcile;
+      if (typeof current === 'function') { current(enabled); return; }
+    } catch { /* 取不到最新实例时退回本实例，至少不会静默丢掉一拍 */ }
+    reconcileGlassRow(enabled);
+  }, {
     immediate: true,
     interval: () => glassRowDisabled ? 30000 : 3000,
   });
@@ -418,6 +428,9 @@ function startGlassRowPolling() {
   }
 }
 
+// DSH 重开本子包行 / HMR 会重新求值本 bundle；owner 让注册表原地替换同一来源（见 extension-registry.js）。
+const GLASS_REGISTRATION_OWNER = 'dsh-plugin-wallpaper-engine-glass';
+
 registerPanelSection('appearance', 'glass', {
   id: 'glass',
   get title() { return weT("玻璃 UI"); },
@@ -434,7 +447,7 @@ registerPanelSection('appearance', 'glass', {
       },
     });
   },
-});
+}, GLASS_REGISTRATION_OWNER);
 
 /* ===== 跨包登记 #2：玻璃行为层（ADR-0016 第三刀）===== */
 
@@ -449,7 +462,7 @@ registerLayerHooks('glass', {
   // （ensureGlassCss 幂等：同 id 且同内容 ⇒ 零写入）。
   sync: () => { if (!glassRowDisabled) { ensureGlassCss(); applyGlassLayer(); } },
   dispose: disposeGlassLayer,
-});
+}, GLASS_REGISTRATION_OWNER);
 
 /* ===== 跨包登记 #3：表面策略状态投影（回传主包）===== */
 

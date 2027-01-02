@@ -186,6 +186,28 @@ function weComponentVisible(components, name) {
   return components[name] === "started";
 }
 
+/**
+ * `mascot-avatar` 组件行停用后自动关闭「扩展」里的聊天吉祥物与自定义会话头像。
+ * 只在 `components` 明确给出该组件不可用、且不存在任何 `failed:` 行时动手 —— 整块读不到 /
+ * 旧宿主没有这个键时不动用户设置（与 `weComponentVisible` 同一条「失效不误伤」口径）；
+ * `failed:` 是加载失败而不是用户停用，不能把失败当成停用去覆盖用户开关。
+ * 幂等：只有原本为 true 的开关才写 false，避免每次 inventory 轮询都白跑一次落盘。
+ * @param {unknown} components `/inventory` 的 components 表
+ * @returns {boolean} 本轮是否真的关掉了至少一个开关
+ */
+function reconcileMascotAvatarSettings(components) {
+  // 复用唯一 gate：整块状态面读不到 / 非对象按可用（不动用户设置）。
+  // 组件名只能出现在 gate 的第二实参（浏览器侧不许出现第二份组件名清单，D3②）。
+  if (weComponentVisible(components, "mascot-avatar")) return false;
+  // 任意行处于 failed:<错误> 说明有组件加载失败；保守跳过自动关闭，避免把加载失败当停用。
+  // 这里不重复写组件名字面量，只检查状态值前缀。
+  if (Object.values(components).some((state) => typeof state === "string" && state.startsWith("failed"))) return false;
+  let changed = false;
+  if (selection.ropeShown === true) { setSetting("ropeShown", false); changed = true; }
+  if (selection.avatarEnabled === true) { setSetting("avatarEnabled", false); changed = true; }
+  return changed;
+}
+
 /** 玻璃子包（glass 行）是否在跑：整块读不到 / 键缺席 ⇒ 按可用处理（D3③ 同口径）。
  *  玻璃外观全部由该子包注入，行停用时主包必须**不抢玻璃主题**，回落到宿主浅/深偏好。 */
 function glassComponentAvailable() {
@@ -876,6 +898,9 @@ function prefetchInventoryOnce() {
 function inventorySignature(inv) {
   const list = (inv && inv.wallpapers) || [];
   let sig = String((inv && inv.sceneMediaBase) || "") + "\u0002" + String((inv && inv.inventoryRevision) || "") + "\u0002";
+  // 组件行启停不是壁纸库内容：不进签名的话，静默全量重拉即便拿到了新 components，也会在
+  // 下面的早退里被吞掉，界面与自动关闭永远看不到变化。
+  sig += JSON.stringify((inv && inv.components) || null) + "\u0002";
   for (const w of list) {
     sig += String(w.id || "") + "\u0002";
     if (w.type === "scene") sig += w.sceneVideo ? "1" : "0";
@@ -977,6 +1002,9 @@ async function loadInventory(opts) {
   if (canCommit && !canCommit()) return { ok: false, superseded: true };
   if (!next.error) reclaimGlassResidue(next.components);
   setTransient("inventory", next);
+  // 组件行卸载后的开关收口：必须在落 inventory 之后、可能的静默早退之前（否则只有组件状态
+  // 变化、壁纸未变的那一拍会提前 return，自动关闭永远不跑）。
+  reconcileMascotAvatarSettings(next.components);
   setTransient("loading", false);
   setTransient("loaded", true);
   if (next.error) {
@@ -1048,6 +1076,24 @@ async function loadInventory(opts) {
   revalidateSelection();
   scheduleSceneVideoResync();
   return { ok: true, changed: true };
+}
+
+/**
+ * 轻量探针带回的 `components` 直接并回当前库存（不必重拉整库）。改了状态就重算库存签名并
+ * emit 一次，让页签 / 模块 gate 与「组件行停用自动关闭开关」立刻生效；id / 壁纸清单不动。
+ * @param {unknown} components 探针回包里的 components 表
+ * @returns {boolean} 是否真的更新了状态面
+ */
+function applyProbedInventoryComponents(components) {
+  if (!components || typeof components !== "object") return false;
+  const inv = selection.inventory;
+  if (!inv || JSON.stringify(inv.components) === JSON.stringify(components)) return false;
+  const nextInv = Object.assign({}, inv, { components });
+  setTransient("inventory", nextInv);
+  setTransient("_invSig", inventorySignature(nextInv));
+  reconcileMascotAvatarSettings(components);
+  emit();
+  return true;
 }
 
 // ── sceneVideo 诚实化的时序补拉 ────────────────────────────────────────────────

@@ -1,17 +1,7 @@
 # dsh-plugin-wallpaper-engine bundle patch.
 #
-# Applied over the dsh-web-app layer. This bundle contributes these host rows:
-#   - four owned by the main package: the plugin that scans Wallpaper Engine and
-#     serves its media, the `about-notice` component row that owns the About tab's
-#     two routes, the `mascot-avatar` component row that owns the mascot image +
-#     the two session avatars, and the `media-bridge` component row that owns the
-#     system media integration;
-#   - six owned by `packages/{fx,parallax,fonts,glass,seasonal,composer-mascots}`: the subpackages
-#     this main package depends on (ADR-0013 D6). Semantics A (install = the main patch references its subpackages) — the
-#     main package owns these rows, each `name` is the subpackage's REAL package
-#     name, and this patch is the single source of truth for the row set; a
-#     subpackage's own cordis.patch.yml only takes effect when that subpackage is
-#     installed as a standalone bundle (not the shape used here).
+# 主包统一插入自身和各子包的宿主行。子包按真实包名解析，随主包安装，
+# 不另行登记为独立 bundle（ADR-0014）。下方行表是安装时的唯一真源。
 # The main package relies on its `dsh.client` manifest (in package.json) to load the
 # browser half that draws the wallpaper behind the DSH GUI and adds the settings UI.
 #
@@ -98,6 +88,9 @@
     # 消毒与持久化仍在主包 lib/settings-schema.js（预设全档案快照也依赖单一 schema）。
     - id: wallpaper-engine-glass
       name: 'dsh-plugin-wallpaper-engine-glass'
+    # 鲸跃开机动画，设置面板与侧边栏共用「扩展 → 鲸跃开机动画」模块卡片。
+    - id: wallpaper-engine-boot-animation
+      name: 'dsh-plugin-wallpaper-engine-boot-animation'
     # ── 内置桌宠本体：已由 packages/composer-mascots 接管 ──────────────────────
     # 旧版 `packages/pet` / `packages/pet-link` 均已从本包移除；新版默认灵宠与季节氛围
     # 已拆为下方独立子包行 `wallpaper-engine-composer-mascots` 与 `wallpaper-engine-seasonal`。

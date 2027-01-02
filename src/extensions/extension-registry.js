@@ -20,8 +20,9 @@
  *   ② **注册期不读译文**：描述符的 `title` 是 getter（渲染时才取词，见 panel-tabs 的模块形状），
  *      所以这里只用 `'title' in descriptor` 判**有没有**，绝不取值 —— 取值会把 `weT` 拉到
  *      bundle 求值期（那时 i18n 表可能还没内联到位）。
- *   ③ **id 唯一**：重复注册 = 同一份 bundle 被求值两次（或两个包抢同一个 id），当场抛。
- *      HMR/重挂不会走这条路 —— loader 有模块缓存，工厂体一辈子只求值一次。
+ *   ③ **id 唯一**：不同来源抢同一个 id 当场抛；同一份 bundle 因 DSH 行停用/重开或 HMR 被重新求值
+ *      时会再次调用登记 —— 调用方用可选的 owner（子包用自己的包名）标识来源，同 owner 的再次登记
+ *      原地替换旧项（不重复显示、不换排序位），不同 owner / 无 owner 仍按重复注册拒绝。
  *
  * 本文件必须**浏览器安全**（无 import / require / Node API），且**不得有顶层可执行语句**
  * 读 client.js 的 const（会被内联到 bundle 顶部，撞 TDZ）。
@@ -34,6 +35,8 @@ const weExtensionModuleTable = new Map();
 let weExtensionModuleSeq = 0;
 /** id → { sync, dispose, discoveredGroups? }。 */
 const weLayerHookTable = new Map();
+/** id → owner（只记贡献来源，用于区分子包重新求值与抢 id）。 */
+const weLayerHookOwnerTable = new Map();
 /** 挂载期由 client.js 装上的「把某一层的 sync 接上 + 立刻对时」函数；未挂载时为 null。 */
 let weLayerAttacher = null;
 /** 挂载期由 client.js 装上的「注册表变了，重画面板」回调（迟到注册时用）。 */
@@ -56,14 +59,28 @@ function weRegistryFire() {
   }
 }
 
+/** 可选 owner 的形状：省略或非空字符串；用于识别“同一份 bundle 被重新求值”而不是两个包抢 id。 */
+function weCheckRegistrationOwner(owner) {
+  if (owner !== undefined && (typeof owner !== "string" || owner === "")) {
+    throw new Error("[wallpaper-engine] 注册 owner 必须是非空字符串或省略");
+  }
+}
+
+/** 只有双方都明确给出且逐字相等的 owner 才允许覆盖；旧的无 owner 登记保持“重复即抛”。 */
+function weSameRegistrationOwner(existingOwner, owner) {
+  return typeof owner === "string" && owner !== "" && existingOwner === owner;
+}
+
 /**
  * 登记一个「扩展」页签模块。
  *
  * @param {string} id React key：稳定且唯一（也是跨包去重的键）
  * @param {{ id: string, title: string, desc?: string, resetGroup?: string, order?: number, render?: Function }} descriptor
+ * @param {string} [owner] 贡献来源（子包用包名）；同一来源的再次登记原地替换，不同来源抢 id 仍抛
  * @returns {object} 同一个描述符（便于链式写法）
  */
-function weRegisterExtensionModule(id, descriptor) {
+function weRegisterExtensionModule(id, descriptor, owner) {
+  weCheckRegistrationOwner(owner);
   if (typeof id !== "string" || id === "") {
     throw new Error("[wallpaper-engine] 扩展模块 id 必须是非空字符串");
   }
@@ -76,11 +93,17 @@ function weRegisterExtensionModule(id, descriptor) {
   if (!("title" in descriptor)) {
     throw new Error("[wallpaper-engine] 扩展模块 " + id + " 缺 title（面板要拿它当标题画）");
   }
-  if (weExtensionModuleTable.has(id)) {
+  const existing = weExtensionModuleTable.get(id);
+  if (existing !== undefined && !weSameRegistrationOwner(existing.owner, owner)) {
     throw new Error("[wallpaper-engine] 扩展模块 id 重复注册：" + id + "（同一份 bundle 求值两次，或两个包抢同一个 id）");
   }
-  weExtensionModuleSeq += 1;
-  weExtensionModuleTable.set(id, { descriptor, seq: weExtensionModuleSeq });
+  if (existing !== undefined) {
+    // 同一来源重新求值：保留原注册序（排序位不跳），只把描述符换成新 bundle 的那一份。
+    existing.descriptor = descriptor;
+  } else {
+    weExtensionModuleSeq += 1;
+    weExtensionModuleTable.set(id, { descriptor, seq: weExtensionModuleSeq, owner });
+  }
   weRegistryFire();
   return descriptor;
 }
@@ -108,9 +131,11 @@ function weExtensionModules() {
  * @param {string} panelId 页签 id（如 "appearance"）
  * @param {string} sectionId 节 id（React key；也是同一页签内去重的键）
  * @param {{ id: string, title: string, order?: number, render: Function }} descriptor
+ * @param {string} [owner] 贡献来源（子包用包名）；同一来源的再次登记原地替换，不同来源抢 id 仍抛
  * @returns {object} 同一个描述符（便于链式写法）
  */
-function weRegisterPanelSection(panelId, sectionId, descriptor) {
+function weRegisterPanelSection(panelId, sectionId, descriptor, owner) {
+  weCheckRegistrationOwner(owner);
   if (typeof panelId !== "string" || panelId === "") {
     throw new Error("[wallpaper-engine] 面板节 panelId 必须是非空字符串");
   }
@@ -136,12 +161,17 @@ function weRegisterPanelSection(panelId, sectionId, descriptor) {
     sections = new Map();
     wePanelSectionTable.set(panelId, sections);
   }
-  if (sections.has(sectionId)) {
+  const existing = sections.get(sectionId);
+  if (existing !== undefined && !weSameRegistrationOwner(existing.owner, owner)) {
     throw new Error("[wallpaper-engine] 面板节重复注册：" + panelId + "/" + sectionId
       + "（同一份 bundle 求值两次，或两个包抢同一个 id）");
   }
-  wePanelSectionSeq += 1;
-  sections.set(sectionId, { descriptor, seq: wePanelSectionSeq });
+  if (existing !== undefined) {
+    existing.descriptor = descriptor;
+  } else {
+    wePanelSectionSeq += 1;
+    sections.set(sectionId, { descriptor, seq: wePanelSectionSeq, owner });
+  }
   wePanelSectionFire();
   return descriptor;
 }
@@ -176,8 +206,15 @@ function weSetPanelSectionListener(fn) {
  * 登记一条**行为层**钩子（画布层 / 视差层这样的"活着的东西"）。
  * `sync` 与 `dispose` **缺一即抛**：只有 sync 的层会留在屏上，只有 dispose 的层从不显形。
  * 迟到注册（子包产物在插件挂载之后才求值）由 attacher 立刻补接，不用等下一次挂载。
+ * 同一 owner 再次登记 = DSH 重开了这一行 / HMR 重求值：先 dispose 旧钩子，再换新钩子并重接订阅；
+ * 不同 owner 或没有 owner 的重复登记仍抛错。
+ *
+ * @param {string} id 层 id
+ * @param {{ sync: Function, dispose: Function, discoveredGroups?: Function }} hooks
+ * @param {string} [owner] 贡献来源（子包用包名）
  */
-function weRegisterLayerHooks(id, hooks) {
+function weRegisterLayerHooks(id, hooks, owner) {
+  weCheckRegistrationOwner(owner);
   if (typeof id !== "string" || id === "") {
     throw new Error("[wallpaper-engine] 层钩子 id 必须是非空字符串");
   }
@@ -191,10 +228,15 @@ function weRegisterLayerHooks(id, hooks) {
   if (hooks.discoveredGroups !== undefined && typeof hooks.discoveredGroups !== "function") {
     throw new Error("[wallpaper-engine] 层钩子 " + id + " 的 discoveredGroups 必须是函数（面板按它画「插件前端」那几行）");
   }
-  if (weLayerHookTable.has(id)) {
+  const existing = weLayerHookTable.get(id);
+  if (existing !== undefined && !weSameRegistrationOwner(weLayerHookOwnerTable.get(id), owner)) {
     throw new Error("[wallpaper-engine] 层钩子 id 重复注册：" + id);
   }
+  if (existing !== undefined) {
+    try { existing.dispose(); } catch { /* 旧实例收尾失败不能挡住新实例接替（主包换钩子时同样隔离） */ }
+  }
   weLayerHookTable.set(id, hooks);
+  if (owner !== undefined) weLayerHookOwnerTable.set(id, owner);
   if (typeof weLayerAttacher === "function") {
     try { weLayerAttacher(id, hooks); } catch { /* 补接失败不许把注册链带崩（挂载期那次会再报） */ }
   }
