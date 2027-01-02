@@ -301,6 +301,271 @@ function renderPrismuxZoneGroups(zones, withTitles) {
 }
 
 
+function buildPrismuxZoneState(ctx, sel, glassPair, deps) {
+  const {
+    onGlassSettingsCardsClear, onGlassSettingsWindowClear, onSettingsMaskBlur,
+    childIndependentOn, onGlassChildParam, onLeftSidebarGlass, onToggleChildIndependent,
+    onSidebarFullClear, onSidebarGlass, onSidebarFollowGlobal, onSidebarBlur, onSidebarAlpha, onSidebarColor,
+    onTitlebarGlass, onGlassZoneMode,
+  } = ctx;
+  const {
+    CHILD_CN, ZONE_HINT, zoneMetaOf, zoneStatus, ZONE_SLIDER_MAX,
+    clearControlsPaused, settingsWindowNative, clearCardsHint, clearWindowHint,
+  } = deps;
+  const prismuxPinnedZones = [];
+  const prismuxExtraZones = [];
+    const gAlpha = Number(sel.glassAlpha) || 0;
+    const gBlur = Number(sel.blur) || 0;
+    const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
+    const settingsWindowSharedControls = (zMode) => [
+      !clearControlsPaused && typeof onGlassSettingsCardsClear === "function" && switchRow(
+        weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
+          key: "zone-settings-cards-clear",
+          hint: clearCardsHint,
+        }),
+      !clearControlsPaused && zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow(
+        weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
+          key: "zone-settings-window-clear",
+          hint: clearWindowHint,
+        }),
+      typeof onSettingsMaskBlur === "function" && switchRow(
+        weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
+          key: "zone-settings-mask-blur",
+          hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
+          tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「弹窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
+        }),
+    ].filter(Boolean);
+    const policyOf = (id) => (sel.glassSurfacePolicy && sel.glassSurfacePolicy[id]) || "auto";
+    const makeZoneControls = (c, cn, ui) => {
+      ui = ui || {};
+      const P = (param) => (ui.keys && ui.keys[param]) || childGlassKey(c.id, param);
+      // 量程取注册表（`params` 的值就是上限），不再在面板里手写 60 / 100；
+      // 两个带地板的 alpha 面把滑块收到地板点（见 ZONE_SLIDER_MAX）。
+      const maxOf = (param) => (param === "transparency" && ZONE_SLIDER_MAX[c.id])
+        ? ZONE_SLIDER_MAX[c.id] : c.params[param];
+      const valueOf = (param) => Math.min(Number(sel[P(param)]) || 0, maxOf(param));
+      // 卡片头已经写了面名 ⇒ 行标签不再重复「XX玻璃·」；既有面（内容面 / 胶囊）用 ui.labels 保留原词。
+      const LBL = {
+        transparency: (ui.labels && ui.labels.transparency) || (cn.short + " · " + weT("透明度")),
+        blur: (ui.labels && ui.labels.blur) || (cn.short + " · " + weT("雾化")),
+        fidelity: (ui.labels && ui.labels.fidelity) || (cn.short + " · " + weT("保真度")),
+        color: (ui.labels && ui.labels.color) || (cn.short + " · " + weT("底色")),
+      };
+      const list = [];
+      if (c.params.blur !== undefined) {
+        list.push(SliderRow(LBL.blur, 0, maxOf("blur"), 1, valueOf("blur"), (v, live) => onGlassChildParam(c.id, "blur", v, live), "px", "pmx-blur-" + c.id));
+      }
+      if (c.params.transparency !== undefined) {
+        list.push(SliderRow(LBL.transparency, 0, maxOf("transparency"), 5, valueOf("transparency"), (v, live) => onGlassChildParam(c.id, "transparency", v, live), "%", "pmx-alpha-" + c.id));
+      }
+      if (c.params.fidelity !== undefined) {
+        list.push(SliderRow(LBL.fidelity, 0, 100, 5, valueOf("fidelity"), (v, live) => onGlassChildParam(c.id, "fidelity", v, live), "%", "pmx-fid-" + c.id));
+      }
+      if (c.params.color !== undefined) {
+        list.push(swatchRow(LBL.color, GLASS_COLOR_PRESETS, sel[P("color")], (v, live) => onGlassChildParam(c.id, "color", v, live), {
+          key: "pmx-color-" + c.id,
+          resetValue: "",
+          resetLabel: weT("跟随"),
+          emptyLabel: ui.colorAuto ? weT("主题") : weT("跟随"),
+          colorValue: glassPair.light || "#ffffff",
+          auto: ui.colorAuto ? React.createElement("button", {
+            key: "auto",
+            className: "we-picker__swatch we-picker__swatch--auto" + (sel[P("color")] === "" ? " we-picker__swatch--active" : ""),
+            type: "button",
+            disabled: sel[P("color")] === "",
+            title: weT("跟随主题面板色"),
+            onClick: () => onGlassChildParam(c.id, "color", "", false), "aria-label": weT("跟随主题面板色"),
+          }, weT("跟随")) : undefined,
+        }));
+      }
+      return list;
+    };
+    const fireSwitch = (fn, checked) => {
+      if (typeof fn === "function") fn(checked === true);
+    };
+    // 置顶常用区 ①：左侧栏（关闭 / 跟随 / 自定义）
+    const lsOn = sel.leftSidebarGlass === true;
+    const lsCustom = lsOn && !!(childIndependentOn && childIndependentOn("leftSidebar"));
+    const lsMode = !lsOn ? "off" : (lsCustom ? "custom" : "follow");
+    prismuxPinnedZones.push({
+      id: "leftSidebar",
+      short: weT("左侧栏"),
+      title: weT("左侧栏"),
+      mode: lsMode,
+      customized: lsCustom,
+      summary: lsMode === "off"
+        ? weT("已关闭 · 保留原生外观")
+        : (lsMode === "custom"
+          ? weT("独立自定义 · {a}% / {b}px", { a: sel.leftSidebarTransparency, b: sel.leftSidebarBlur })
+          : globalBrief),
+      onSelectMode: (m) => {
+        if (m === "off") {
+          if (lsOn) fireSwitch(onLeftSidebarGlass, false);
+          return;
+        }
+        if (!lsOn) fireSwitch(onLeftSidebarGlass, true);
+        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("leftSidebar", m === "custom");
+      },
+      controls: [
+        SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5, sel.leftSidebarTransparency, (v, live) => onGlassChildParam("leftSidebar", "transparency", v, live), "%", "pmx-ls-alpha"),
+        SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1, sel.leftSidebarBlur, (v, live) => onGlassChildParam("leftSidebar", "blur", v, live), "px", "pmx-ls-blur"),
+      ],
+    });
+    // 置顶常用区 ②：右侧功能边栏（统一关闭 / 跟随 / 自定义；全透开关收进自定义展开项）
+    if (sel.sidebarPresent) {
+      const sbGlass = sel.sidebarGlass === true;
+      const sbClear = sel.sidebarFullClear === true;
+      const sbFollow = sel.sidebarFollowGlobal === true;
+      const sbMode = !sbGlass ? "off" : ((sbClear || !sbFollow) ? "custom" : "follow");
+      prismuxPinnedZones.push({
+        id: "sidebar",
+        short: weT("右侧栏"),
+        title: weT("右侧栏"),
+        mode: sbMode,
+        customized: sbMode === "custom",
+        summary: sbMode === "off"
+          ? weT("已关闭 · 保留原生外观")
+          : (sbClear
+            ? weT("独立自定义 · 全透明模式")
+            : (sbMode === "custom"
+              ? weT("独立自定义 · {a}% / {b}px", { a: sel.sidebarAlpha, b: sel.sidebarBlur })
+              : globalBrief)),
+        onSelectMode: (m) => {
+          if (m === "off") {
+            if (sbClear) fireSwitch(onSidebarFullClear, false);
+            if (sbGlass) fireSwitch(onSidebarGlass, false);
+            return;
+          }
+          if (!sbGlass) fireSwitch(onSidebarGlass, true);
+          if (m === "follow") {
+            if (sbClear) fireSwitch(onSidebarFullClear, false);
+            if (!sbFollow) fireSwitch(onSidebarFollowGlobal, true);
+            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebar", false);
+          } else if (m === "custom") {
+            if (sbFollow) fireSwitch(onSidebarFollowGlobal, false);
+            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebar", true);
+          }
+        },
+        controls: [
+          switchRow(weT("侧栏全透明"), sbClear, onSidebarFullClear, {
+            key: "pmx-sb-fullclear",
+            hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
+          }),
+          !sbClear && SliderRow(weT("侧栏模糊"), 0, 60, 1, sel.sidebarBlur, onSidebarBlur, "px", "pmx-sb-blur"),
+          !sbClear && SliderRow(weT("侧栏透明度"), 0, 100, 1, sel.sidebarAlpha, onSidebarAlpha, "%", "pmx-sb-alpha"),
+          !sbClear && swatchRow(weT("侧栏玻璃颜色"), GLASS_COLOR_PRESETS, sel.sidebarColor, onSidebarColor, {
+            key: "pmx-sb-color",
+            resetValue: "#ffffff",
+            resetLabel: weT("重置"),
+          }),
+        ].filter(Boolean),
+      });
+    }
+    // 置顶常用区 ③：标题栏（与左侧栏、右侧功能边栏统一顶置，关闭 / 跟随 / 自定义）
+    const tbOn = sel.titlebarGlass === true;
+    const tbCustom = tbOn && !!(childIndependentOn && childIndependentOn("titlebar"));
+    const tbMode = !tbOn ? "off" : (tbCustom ? "custom" : "follow");
+    prismuxPinnedZones.push({
+      id: "titlebar",
+      short: weT("标题栏"),
+      title: weT("标题栏"),
+      mode: tbMode,
+      customized: tbCustom,
+      summary: tbMode === "off"
+        ? weT("已关闭 · 保留原生外观")
+        : (tbMode === "custom"
+          ? weT("独立自定义 · {a}% / {b}px", { a: sel.titlebarTransparency, b: sel.titlebarBlur })
+          : globalBrief),
+      onSelectMode: (m) => {
+        if (m === "off") {
+          if (tbOn) fireSwitch(onTitlebarGlass, false);
+          return;
+        }
+        if (!tbOn) fireSwitch(onTitlebarGlass, true);
+        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("titlebar", m === "custom");
+      },
+      controls: [
+        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v, live) => onGlassChildParam("titlebar", "transparency", v, live), "%", "pmx-tb-alpha"),
+        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v, live) => onGlassChildParam("titlebar", "blur", v, live), "px", "pmx-tb-blur"),
+      ],
+    });
+    // ── 单一面板构建器：除三个置顶面（左栏 / 右栏 / 标题栏，各有总开关）外，
+    // 其余面全部从描述符生成；不再有 content / capsule / children 三段特判。──
+    const ZONE_SHORT = {
+      settingsWindow: weT("设置窗"), conversation: weT("对话框"), thinkingTrigger: weT("触发回执"),
+      floaters: weT("浮层"), filePreview: weT("文件预览"), hoverCard: weT("悬停卡"),
+      sidebarContent: weT("内容面"), capsule: weT("胶囊"),
+    };
+    // 这两个面的控件文案 / 颜色语义是既有契约（内容面底色 = 跟随主题、胶囊 = 雾化 + 釉色），
+    // 用一张 UI 小表保留；其余面用「短名 · 参数」的统一形态。
+    const ZONE_UI = {
+      sidebarContent: {
+        title: weT("内容面（文件 / 编辑器 / 终端）"),
+        labels: { transparency: weT("内容面透明度"), color: weT("内容面底色") },
+        colorAuto: true,
+      },
+      capsule: {
+        title: weT("胶囊按钮与微条"),
+        labels: { blur: weT("胶囊雾化"), color: weT("胶囊颜色") },
+      },
+    };
+    const zoneVisible = (s) => {
+      if (s.id === "sidebarContent") return sel.sidebarGlass === true;
+      // 这两个面的效果都挂在 thinking 门内：原生挡下门被摘，卡片留着只会变成死滑杆。
+      if (s.id === "capsule" || s.id === "thinkingTrigger") {
+        return sel.thinkingGlass === true && sel.thinkingNative !== true;
+      }
+      return !s.master || sel[s.master] === true;
+    };
+    for (const s of GLASS_SURFACES) {
+      if (!s.zone || s.id === "leftSidebar" || s.id === "titlebar" || s.id === "sidebar") continue;
+      if (!zoneVisible(s)) continue;
+      const ui = ZONE_UI[s.id] || {};
+      const childUi = CHILD_CN[s.id];
+      const cn = {
+        short: (childUi && childUi.short) || ZONE_SHORT[s.id] || s.id,
+        hint: (childUi && childUi.hint) || ZONE_HINT[s.id] || "",
+      };
+      const keys = Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.key]));
+      const c = { id: s.id, params: Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.max])) };
+      const zMeta = zoneMetaOf(s.id, cn);
+      const offSummary = zMeta.capability === "solid" ? weT("已关闭 · 保持实底") : weT("已关闭 · 保留原生外观");
+      const stored = (sel.glassMode && sel.glassMode[s.id]) || "inherit";
+      const policyNative = !!(s.policyId && policyOf(s.policyId) === "native");
+      const nativeOff = s.id === "conversation" && sel.thinkingNative === true;
+      const effMode = (stored === "off" || stored === "custom") ? stored
+        : ((policyNative || nativeOff) ? "off" : "inherit");
+      const zMode = effMode === "off" ? "off" : (effMode === "custom" ? "custom" : "follow");
+      const val = (p) => Number(sel[keys[p]] ?? 0);
+      const followText = s.id === "capsule" ? weT("跟随默认 · 8px") : globalBrief;
+      let customText;
+      if (s.id === "sidebarContent") customText = weT("独立自定义 · 透明 {a}%", { a: val("transparency") });
+      else if (s.id === "capsule") customText = weT("独立自定义 · 雾化 {b}px", { b: val("blur") });
+      else if (s.params.fidelity) customText = weT("独立自定义 · 保真 {a}%", { a: val("fidelity") });
+      else customText = weT("独立自定义 · {a}% / {b}px", {
+        a: s.params.transparency ? val("transparency") : gAlpha,
+        b: s.params.blur ? val("blur") : gBlur,
+      });
+      prismuxExtraZones.push({
+        id: s.id,
+        short: cn.short,
+        title: ui.title || cn.short,
+        mode: zMode,
+        customized: zMode === "custom",
+        summary: zMode === "off" ? offSummary : (zMode === "custom" ? customText : followText),
+        group: zMeta.group,
+        hint: zMeta.hint,
+        capability: zMeta.capability,
+        statusText: zoneStatus(zMeta.statusId),
+        onSelectMode: (m) => {
+          if (typeof onGlassZoneMode === "function") onGlassZoneMode(s.id, m);
+        },
+        controls: makeZoneControls(c, cn, { keys, labels: ui.labels, colorAuto: ui.colorAuto }),
+        sharedControls: s.id === "settingsWindow" ? settingsWindowSharedControls(zMode) : [],
+      });
+    }
+  return { prismuxPinnedZones, prismuxExtraZones };
+}
 function renderAppearanceGlassSection(ctx) {
   const {
     onBlur, onGlassAlpha, onGlassMaskStrength, onSettingsMaskBlur, onGlassSettingsCardsClear, onGlassSettingsWindowClear, onGlassChildParam, onGlassColor, onGlassDarkSeparate, onExtraGlassSelectors, onGlassFidelity, onGlassOptics, onGlassSheenStrength, onGlassInnerCornersBeta,
@@ -692,261 +957,14 @@ function renderAppearanceGlassSection(ctx) {
   // ── 分段模式下的 1:1 Prismux 工作台分区独立玻璃（全员统一「关闭 / 跟随 / 自定义」三态口径）──
   // 分区卡片 / 分组 / tab 渲染器由同文件顶层纯函数承载（见 renderPrismuxZoneCard 等）。
 
-  const prismuxPinnedZones = [];
-  const prismuxExtraZones = [];
-  if (tabbed) {
-    const gAlpha = Number(sel.glassAlpha) || 0;
-    const gBlur = Number(sel.blur) || 0;
-    const globalBrief = weT("跟随全局 · {a}% / {b}px", { a: gAlpha, b: gBlur });
-    const settingsWindowSharedControls = (zMode) => [
-      !clearControlsPaused && typeof onGlassSettingsCardsClear === "function" && switchRow(
-        weT("透明设置卡片"), sel.glassSettingsCardsClear === true, onGlassSettingsCardsClear, {
-          key: "zone-settings-cards-clear",
-          hint: clearCardsHint,
-        }),
-      !clearControlsPaused && zMode !== "off" && !settingsWindowNative && typeof onGlassSettingsWindowClear === "function" && switchRow(
-        weT("透明设置窗底色"), sel.glassSettingsWindowClear === true, onGlassSettingsWindowClear, {
-          key: "zone-settings-window-clear",
-          hint: clearWindowHint,
-        }),
-      typeof onSettingsMaskBlur === "function" && switchRow(
-        weT("设置窗遮罩模糊"), sel.settingsMaskBlur === true, onSettingsMaskBlur, {
-          key: "zone-settings-mask-blur",
-          hint: weT("设置窗打开时，背后的遮罩是否跟随全局雾化"),
-          tooltip: weT("打开后，设置窗打开时宿主遮罩跟随全局「雾化」；关闭（默认）只去掉设置窗打开时的遮罩模糊，其他面板的全局雾化不受影响。遮罩深浅仍由「弹窗遮罩浓度」决定，设置窗自己的雾化独立生效。"),
-        }),
-    ].filter(Boolean);
-    const policyOf = (id) => (sel.glassSurfacePolicy && sel.glassSurfacePolicy[id]) || "auto";
-    const makeZoneControls = (c, cn, ui) => {
-      ui = ui || {};
-      const P = (param) => (ui.keys && ui.keys[param]) || childGlassKey(c.id, param);
-      // 量程取注册表（`params` 的值就是上限），不再在面板里手写 60 / 100；
-      // 两个带地板的 alpha 面把滑块收到地板点（见 ZONE_SLIDER_MAX）。
-      const maxOf = (param) => (param === "transparency" && ZONE_SLIDER_MAX[c.id])
-        ? ZONE_SLIDER_MAX[c.id] : c.params[param];
-      const valueOf = (param) => Math.min(Number(sel[P(param)]) || 0, maxOf(param));
-      // 卡片头已经写了面名 ⇒ 行标签不再重复「XX玻璃·」；既有面（内容面 / 胶囊）用 ui.labels 保留原词。
-      const LBL = {
-        transparency: (ui.labels && ui.labels.transparency) || (cn.short + " · " + weT("透明度")),
-        blur: (ui.labels && ui.labels.blur) || (cn.short + " · " + weT("雾化")),
-        fidelity: (ui.labels && ui.labels.fidelity) || (cn.short + " · " + weT("保真度")),
-        color: (ui.labels && ui.labels.color) || (cn.short + " · " + weT("底色")),
-      };
-      const list = [];
-      if (c.params.blur !== undefined) {
-        list.push(SliderRow(LBL.blur, 0, maxOf("blur"), 1, valueOf("blur"), (v, live) => onGlassChildParam(c.id, "blur", v, live), "px", "pmx-blur-" + c.id));
-      }
-      if (c.params.transparency !== undefined) {
-        list.push(SliderRow(LBL.transparency, 0, maxOf("transparency"), 5, valueOf("transparency"), (v, live) => onGlassChildParam(c.id, "transparency", v, live), "%", "pmx-alpha-" + c.id));
-      }
-      if (c.params.fidelity !== undefined) {
-        list.push(SliderRow(LBL.fidelity, 0, 100, 5, valueOf("fidelity"), (v, live) => onGlassChildParam(c.id, "fidelity", v, live), "%", "pmx-fid-" + c.id));
-      }
-      if (c.params.color !== undefined) {
-        list.push(swatchRow(LBL.color, GLASS_COLOR_PRESETS, sel[P("color")], (v, live) => onGlassChildParam(c.id, "color", v, live), {
-          key: "pmx-color-" + c.id,
-          resetValue: "",
-          resetLabel: weT("跟随"),
-          emptyLabel: ui.colorAuto ? weT("主题") : weT("跟随"),
-          colorValue: glassPair.light || "#ffffff",
-          auto: ui.colorAuto ? React.createElement("button", {
-            key: "auto",
-            className: "we-picker__swatch we-picker__swatch--auto" + (sel[P("color")] === "" ? " we-picker__swatch--active" : ""),
-            type: "button",
-            disabled: sel[P("color")] === "",
-            title: weT("跟随主题面板色"),
-            onClick: () => onGlassChildParam(c.id, "color", "", false), "aria-label": weT("跟随主题面板色"),
-          }, weT("跟随")) : undefined,
-        }));
-      }
-      return list;
-    };
-    const fireSwitch = (fn, checked) => {
-      if (typeof fn === "function") fn(checked === true);
-    };
-    // 置顶常用区 ①：左侧栏（关闭 / 跟随 / 自定义）
-    const lsOn = sel.leftSidebarGlass === true;
-    const lsCustom = lsOn && !!(childIndependentOn && childIndependentOn("leftSidebar"));
-    const lsMode = !lsOn ? "off" : (lsCustom ? "custom" : "follow");
-    prismuxPinnedZones.push({
-      id: "leftSidebar",
-      short: weT("左侧栏"),
-      title: weT("左侧栏"),
-      mode: lsMode,
-      customized: lsCustom,
-      summary: lsMode === "off"
-        ? weT("已关闭 · 保留原生外观")
-        : (lsMode === "custom"
-          ? weT("独立自定义 · {a}% / {b}px", { a: sel.leftSidebarTransparency, b: sel.leftSidebarBlur })
-          : globalBrief),
-      onSelectMode: (m) => {
-        if (m === "off") {
-          if (lsOn) fireSwitch(onLeftSidebarGlass, false);
-          return;
-        }
-        if (!lsOn) fireSwitch(onLeftSidebarGlass, true);
-        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("leftSidebar", m === "custom");
-      },
-      controls: [
-        SliderRow(weT("左侧栏玻璃·玻璃透明度"), 0, 100, 5, sel.leftSidebarTransparency, (v, live) => onGlassChildParam("leftSidebar", "transparency", v, live), "%", "pmx-ls-alpha"),
-        SliderRow(weT("左侧栏玻璃·雾化"), 0, 60, 1, sel.leftSidebarBlur, (v, live) => onGlassChildParam("leftSidebar", "blur", v, live), "px", "pmx-ls-blur"),
-      ],
-    });
-    // 置顶常用区 ②：右侧功能边栏（统一关闭 / 跟随 / 自定义；全透开关收进自定义展开项）
-    if (sel.sidebarPresent) {
-      const sbGlass = sel.sidebarGlass === true;
-      const sbClear = sel.sidebarFullClear === true;
-      const sbFollow = sel.sidebarFollowGlobal === true;
-      const sbMode = !sbGlass ? "off" : ((sbClear || !sbFollow) ? "custom" : "follow");
-      prismuxPinnedZones.push({
-        id: "sidebar",
-        short: weT("右侧栏"),
-        title: weT("右侧栏"),
-        mode: sbMode,
-        customized: sbMode === "custom",
-        summary: sbMode === "off"
-          ? weT("已关闭 · 保留原生外观")
-          : (sbClear
-            ? weT("独立自定义 · 全透明模式")
-            : (sbMode === "custom"
-              ? weT("独立自定义 · {a}% / {b}px", { a: sel.sidebarAlpha, b: sel.sidebarBlur })
-              : globalBrief)),
-        onSelectMode: (m) => {
-          if (m === "off") {
-            if (sbClear) fireSwitch(onSidebarFullClear, false);
-            if (sbGlass) fireSwitch(onSidebarGlass, false);
-            return;
-          }
-          if (!sbGlass) fireSwitch(onSidebarGlass, true);
-          if (m === "follow") {
-            if (sbClear) fireSwitch(onSidebarFullClear, false);
-            if (!sbFollow) fireSwitch(onSidebarFollowGlobal, true);
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebar", false);
-          } else if (m === "custom") {
-            if (sbFollow) fireSwitch(onSidebarFollowGlobal, false);
-            if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("sidebar", true);
-          }
-        },
-        controls: [
-          switchRow(weT("侧栏全透明"), sbClear, onSidebarFullClear, {
-            key: "pmx-sb-fullclear",
-            hint: weT("壁纸下撤掉侧栏的可读性底、色染与模糊"),
-          }),
-          !sbClear && SliderRow(weT("侧栏模糊"), 0, 60, 1, sel.sidebarBlur, onSidebarBlur, "px", "pmx-sb-blur"),
-          !sbClear && SliderRow(weT("侧栏透明度"), 0, 100, 1, sel.sidebarAlpha, onSidebarAlpha, "%", "pmx-sb-alpha"),
-          !sbClear && swatchRow(weT("侧栏玻璃颜色"), GLASS_COLOR_PRESETS, sel.sidebarColor, onSidebarColor, {
-            key: "pmx-sb-color",
-            resetValue: "#ffffff",
-            resetLabel: weT("重置"),
-          }),
-        ].filter(Boolean),
-      });
-    }
-    // 置顶常用区 ③：标题栏（与左侧栏、右侧功能边栏统一顶置，关闭 / 跟随 / 自定义）
-    const tbOn = sel.titlebarGlass === true;
-    const tbCustom = tbOn && !!(childIndependentOn && childIndependentOn("titlebar"));
-    const tbMode = !tbOn ? "off" : (tbCustom ? "custom" : "follow");
-    prismuxPinnedZones.push({
-      id: "titlebar",
-      short: weT("标题栏"),
-      title: weT("标题栏"),
-      mode: tbMode,
-      customized: tbCustom,
-      summary: tbMode === "off"
-        ? weT("已关闭 · 保留原生外观")
-        : (tbMode === "custom"
-          ? weT("独立自定义 · {a}% / {b}px", { a: sel.titlebarTransparency, b: sel.titlebarBlur })
-          : globalBrief),
-      onSelectMode: (m) => {
-        if (m === "off") {
-          if (tbOn) fireSwitch(onTitlebarGlass, false);
-          return;
-        }
-        if (!tbOn) fireSwitch(onTitlebarGlass, true);
-        if (typeof onToggleChildIndependent === "function") onToggleChildIndependent("titlebar", m === "custom");
-      },
-      controls: [
-        SliderRow(weT("标题栏玻璃·玻璃透明度"), 0, 100, 5, sel.titlebarTransparency, (v, live) => onGlassChildParam("titlebar", "transparency", v, live), "%", "pmx-tb-alpha"),
-        SliderRow(weT("标题栏玻璃·雾化"), 0, 60, 1, sel.titlebarBlur, (v, live) => onGlassChildParam("titlebar", "blur", v, live), "px", "pmx-tb-blur"),
-      ],
-    });
-    // ── 单一面板构建器：除三个置顶面（左栏 / 右栏 / 标题栏，各有总开关）外，
-    // 其余面全部从描述符生成；不再有 content / capsule / children 三段特判。──
-    const ZONE_SHORT = {
-      settingsWindow: weT("设置窗"), conversation: weT("对话框"), thinkingTrigger: weT("触发回执"),
-      floaters: weT("浮层"), filePreview: weT("文件预览"), hoverCard: weT("悬停卡"),
-      sidebarContent: weT("内容面"), capsule: weT("胶囊"),
-    };
-    // 这两个面的控件文案 / 颜色语义是既有契约（内容面底色 = 跟随主题、胶囊 = 雾化 + 釉色），
-    // 用一张 UI 小表保留；其余面用「短名 · 参数」的统一形态。
-    const ZONE_UI = {
-      sidebarContent: {
-        title: weT("内容面（文件 / 编辑器 / 终端）"),
-        labels: { transparency: weT("内容面透明度"), color: weT("内容面底色") },
-        colorAuto: true,
-      },
-      capsule: {
-        title: weT("胶囊按钮与微条"),
-        labels: { blur: weT("胶囊雾化"), color: weT("胶囊颜色") },
-      },
-    };
-    const zoneVisible = (s) => {
-      if (s.id === "sidebarContent") return sel.sidebarGlass === true;
-      // 这两个面的效果都挂在 thinking 门内：原生挡下门被摘，卡片留着只会变成死滑杆。
-      if (s.id === "capsule" || s.id === "thinkingTrigger") {
-        return sel.thinkingGlass === true && sel.thinkingNative !== true;
-      }
-      return !s.master || sel[s.master] === true;
-    };
-    for (const s of GLASS_SURFACES) {
-      if (!s.zone || s.id === "leftSidebar" || s.id === "titlebar" || s.id === "sidebar") continue;
-      if (!zoneVisible(s)) continue;
-      const ui = ZONE_UI[s.id] || {};
-      const childUi = CHILD_CN[s.id];
-      const cn = {
-        short: (childUi && childUi.short) || ZONE_SHORT[s.id] || s.id,
-        hint: (childUi && childUi.hint) || ZONE_HINT[s.id] || "",
-      };
-      const keys = Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.key]));
-      const c = { id: s.id, params: Object.fromEntries(Object.entries(s.params).map(([p, v]) => [p, v.max])) };
-      const zMeta = zoneMetaOf(s.id, cn);
-      const offSummary = zMeta.capability === "solid" ? weT("已关闭 · 保持实底") : weT("已关闭 · 保留原生外观");
-      const stored = (sel.glassMode && sel.glassMode[s.id]) || "inherit";
-      const policyNative = !!(s.policyId && policyOf(s.policyId) === "native");
-      const nativeOff = s.id === "conversation" && sel.thinkingNative === true;
-      const effMode = (stored === "off" || stored === "custom") ? stored
-        : ((policyNative || nativeOff) ? "off" : "inherit");
-      const zMode = effMode === "off" ? "off" : (effMode === "custom" ? "custom" : "follow");
-      const val = (p) => Number(sel[keys[p]] ?? 0);
-      const followText = s.id === "capsule" ? weT("跟随默认 · 8px") : globalBrief;
-      let customText;
-      if (s.id === "sidebarContent") customText = weT("独立自定义 · 透明 {a}%", { a: val("transparency") });
-      else if (s.id === "capsule") customText = weT("独立自定义 · 雾化 {b}px", { b: val("blur") });
-      else if (s.params.fidelity) customText = weT("独立自定义 · 保真 {a}%", { a: val("fidelity") });
-      else customText = weT("独立自定义 · {a}% / {b}px", {
-        a: s.params.transparency ? val("transparency") : gAlpha,
-        b: s.params.blur ? val("blur") : gBlur,
-      });
-      prismuxExtraZones.push({
-        id: s.id,
-        short: cn.short,
-        title: ui.title || cn.short,
-        mode: zMode,
-        customized: zMode === "custom",
-        summary: zMode === "off" ? offSummary : (zMode === "custom" ? customText : followText),
-        group: zMeta.group,
-        hint: zMeta.hint,
-        capability: zMeta.capability,
-        statusText: zoneStatus(zMeta.statusId),
-        onSelectMode: (m) => {
-          if (typeof onGlassZoneMode === "function") onGlassZoneMode(s.id, m);
-        },
-        controls: makeZoneControls(c, cn, { keys, labels: ui.labels, colorAuto: ui.colorAuto }),
-        sharedControls: s.id === "settingsWindow" ? settingsWindowSharedControls(zMode) : [],
-      });
-    }
-  }
-  const activeExtraId = prismuxExtraZones.some((z) => z.id === activeGlassZone)
+  const prismuxState = tabbed
+    ? buildPrismuxZoneState(ctx, sel, glassPair, {
+        CHILD_CN, ZONE_HINT, zoneMetaOf, zoneStatus, ZONE_SLIDER_MAX,
+        clearControlsPaused, settingsWindowNative, clearCardsHint, clearWindowHint,
+      })
+    : null;
+  const prismuxPinnedZones = prismuxState ? prismuxState.prismuxPinnedZones : [];
+  const prismuxExtraZones = prismuxState ? prismuxState.prismuxExtraZones : [];  const activeExtraId = prismuxExtraZones.some((z) => z.id === activeGlassZone)
     ? activeGlassZone
     : (prismuxExtraZones[0] ? prismuxExtraZones[0].id : "");
   const visibleExtraZones = expandAllZones
