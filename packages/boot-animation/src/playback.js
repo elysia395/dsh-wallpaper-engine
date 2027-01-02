@@ -1,8 +1,9 @@
 /**
  * 启动只认宿主设置加载后的第一次同步。用户已开始操作时不抢回页面，后台标签页、
- * 嵌入页与「减少动态效果」不自动播放。手动预览走同一条管线，独立于自动播放开关。
- * 仅在播放或打开 Beta 时观察行状态，两处面板和动画共用一个探测器。
+ * 嵌入页与「减少动态效果」不自动播放。手动预览由面板按钮显式触发，走同一条管线。
+ * 仅在播放或卡片挂载时观察行状态，二者共用一个探测器；无人观察时停止轮询。
  */
+const BOOT_SKIP_KEYS = new Set(["Escape", " ", "Enter", "Spacebar"]);
 let bootAttempted = false;
 let bootRowEnabled = true;
 let bootPreviewFailed = false;
@@ -10,7 +11,6 @@ let bootPlayback = null;
 let bootWatchers = 0;
 let bootStopPolling = null;
 let bootPollEpoch = 0;
-let bootPermanentRelease = null;
 
 function notifyBootChange() {
   try {
@@ -50,11 +50,6 @@ function watchBootRow() {
   };
 }
 
-// 行状态在包求值时就常驻观察：运行中停用组件行后，卡片与预览不再等挂载才开始探测。
-function ensureBootRowWatch() {
-  if (!bootPermanentRelease) bootPermanentRelease = watchBootRow();
-}
-
 // require.asset 由 DSH 的模块加载器按当前部署前缀解析。旧版或自定义品牌缺图时
 // 使用相同修订的随包图集，既不模拟点击新会话，也不访问外网。
 async function decodeBootAtlas(image) {
@@ -75,6 +70,8 @@ async function playBootAnimation(style, manual) {
     || typeof Image === "undefined" || typeof requestAnimationFrame !== "function") return;
   bootPlayback?.stop();
   const image = new Image();
+  // 遮罩会接住焦点；跳过/结束后把焦点还给原来的控件，避免焦点落在已移除的画布上。
+  const previousFocus = typeof document.activeElement !== "undefined" ? document.activeElement : null;
   const releaseRow = watchBootRow();
   const capture = { capture: true };
   const session = { image, manual, stop };
@@ -101,6 +98,10 @@ async function playBootAnimation(style, manual) {
     }
     renderer = null;
     releaseRow();
+    if (previousFocus && previousFocus !== document.body && previousFocus.isConnected !== false
+      && typeof previousFocus.focus === "function") {
+      try { previousFocus.focus({ preventScroll: true }); } catch { /* 焦点恢复是增强，失败不影响清理 */ }
+    }
   }
   function fail() {
     if (bootPlayback !== session) return;
@@ -111,10 +112,10 @@ async function playBootAnimation(style, manual) {
     }
   }
   function onKey(event) {
-    if (canvas && event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-    }
+    // 只把明确的跳过键当作跳过：阻止默认行为，避免空格 / 回车穿透激活下方仍聚焦的按钮。
+    if (!event || !BOOT_SKIP_KEYS.has(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
     stop();
   }
   function onPointer(event) {
@@ -170,6 +171,10 @@ async function playBootAnimation(style, manual) {
     renderer = createBootRenderer(canvas, style.index, image);
     renderer.draw(0);
     document.body.appendChild(canvas);
+    // 画布已经声明 tabIndex / role=button；显示时把键盘焦点接过来，遮罩才能确实接住按键。
+    if (typeof canvas.focus === "function") {
+      try { canvas.focus({ preventScroll: true }); } catch { /* 焦点转移失败时仍可用鼠标 / Esc 跳过 */ }
+    }
     window.addEventListener("resize", onResize);
     // 即使合成器停止派发帧，也不让遮罩无限期占用窗口。
     timeout = setTimeout(stop, style.ms + 1000);
@@ -178,7 +183,6 @@ async function playBootAnimation(style, manual) {
 }
 
 function syncBootAnimation() {
-  ensureBootRowWatch();
   if (bootPlayback && !bootPlayback.manual && !selection.bootAnimationEnabled) bootPlayback.stop();
   if (bootAttempted || !selection.hostLoaded) return;
   bootAttempted = true;
@@ -190,7 +194,6 @@ function syncBootAnimation() {
 
 function disposeBootAnimation() {
   bootPlayback?.stop();
-  bootPermanentRelease = null;
   bootWatchers = 0;
   bootPollEpoch += 1;
   bootStopPolling?.();

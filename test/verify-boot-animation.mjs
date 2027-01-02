@@ -85,7 +85,7 @@ assert.equal(routes.size, 0);
 
 // 在真实产物上验证启动时序、双入口写入和资源清理，不依赖 GPU 或网络。
 const bundle = readFileSync(new URL('../packages/boot-animation/lib/client.boot-animation.js', import.meta.url), 'utf8');
-function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled = true } = {}) {
+function fixture({ enabled = true, reduced = false, source = bundle } = {}) {
   let descriptor, hooks, factory, poll, requests = 0, paints = 0;
   const selection = { bootAnimationEnabled: enabled, bootAnimationStyle: 'ink', hostLoaded: false };
   const pending = [];
@@ -100,11 +100,13 @@ function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled 
   window.innerWidth = 1280;
   window.innerHeight = 720;
   document.body = { appendChild(node) { surface.push(node); } };
+  document.activeElement = null;
   document.createElement = (tag) => {
     assert.equal(tag, 'canvas');
     const canvas = Object.assign(new EventTarget(), {
       style: {}, dataset: {}, setAttribute() {},
       remove() { surface.splice(surface.indexOf(this), 1); },
+      focus() { document.activeElement = this; },
     });
     const ctx = new Proxy({
       canvas, measureText: () => ({ width: 90 }),
@@ -165,9 +167,8 @@ function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled 
   factory(Object.assign(() => host, { asset: (ref) => '/native/' + ref }));
   assert.equal(descriptor.order, 1.5, '扩展模块顺序须在头像(1)之后、点击拖尾(2)之前');
   assert.equal(descriptor.resetGroup, 'bootAnimation', '扩展模块重置分组');
-  assert.equal(typeof poll, 'function', '行探测器须在包求值时启动，不依赖卡片挂载');
   assert.equal(requests, 0);
-  poll(rowEnabled); // 模拟首拍探测结果
+  assert.equal(poll, undefined, '包求值阶段不得启动常驻行探测；首次挂载卡片或播放时才探测');
   const render = (where) => {
     const elements = [];
     function visit(node) {
@@ -180,18 +181,19 @@ function fixture({ enabled = true, reduced = false, source = bundle, rowEnabled 
     }));
     return (type) => elements.filter((node) => node.type === type);
   };
-  function checkClean(expectPolling = true) {
+  function checkClean(expectPolling = false) {
     for (const off of effects.splice(0)) off?.();
     assert.equal(frames.size + timers.size + surface.length, 0, '帧、兜底计时和遮罩必须随停用撤销');
     for (const event of ['keydown', 'pointerdown', 'pagehide', 'resize']) {
       assert.equal(getEventListeners(window, event).length, 0, '退出后仍监听 ' + event);
     }
     assert.equal(getEventListeners(document, 'visibilitychange').length, 0);
-    if (expectPolling) assert.equal(typeof poll, 'function', '行探测器常驻到 dispose；不得随播放层释放');
-    else assert.equal(poll, undefined, 'dispose 后行探测器必须停止');
+    if (expectPolling) assert.equal(typeof poll, 'function', '存在观察者时应保留行探测');
+    else assert.equal(poll, undefined, '没有观察者时行探测器必须停止');
   }
   return { selection, hooks, descriptor, surface, pending, window, document, timers, frames, render, checkClean,
-    row: (enabled) => poll(enabled), requests: () => requests, paints: () => paints };
+    row: (enabled) => { assert.equal(typeof poll, 'function', '必须先挂载卡片或开始播放才会探测行状态'); poll(enabled); },
+    polling: () => typeof poll === 'function', requests: () => requests, paints: () => paints };
 }
 
 for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, { active: true }, { embedded: true }]) {
@@ -207,13 +209,16 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.selection.bootAnimationEnabled = true;
   f.hooks.sync();
   assert.equal(f.requests(), 0, '跳过启动后不加载图集，回到前台或打开开关也不补播');
+  assert.equal(f.polling(), false, '未进入播放且卡片未挂载时不应探测行状态');
   f.checkClean();
 }
 {
   const f = fixture();
   f.selection.hostLoaded = true;
   f.hooks.sync();
+  assert.equal(f.polling(), true, '播放开始后应按需启动行探测');
   f.window.dispatchEvent(new Event('pointerdown'));
+  assert.equal(f.polling(), false, '播放被指针操作终止后应停止行探测');
   f.pending.shift().resolve();
   await flush();
   assert.equal(f.surface.length, 0, '解码期间用户已开始操作，不再遮挡页面');
@@ -244,6 +249,7 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.hooks.sync();
   f.hooks.sync();
   assert.equal(f.requests(), 1);
+  assert.equal(f.polling(), true, '自动播放期间应观察行状态');
   assert.match(f.pending[0].url, /dsh-client-ui-brand-official.*breach-atlas/);
   f.pending.shift().reject(new Error('旧版宿主没有图集'));
   await flush();
@@ -258,13 +264,33 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   }
   assert.ok(f.paints() > 0 && f.paints() <= 6, '高刷屏每 100 毫秒最多绘制 6 次');
   f.window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  assert.equal(f.polling(), false, '播放结束后应停止行探测');
   f.hooks.sync();
   assert.equal(f.requests(), 2, '跳过后，普通设置更新不应触发再次播放');
   f.checkClean();
 }
 {
+  // 遮罩显示时把焦点接到画布；空格跳过必须阻止默认行为，不能继续激活下方的预览按钮。
+  const f = fixture();
+  const trigger = { isConnected: true, focus() { f.document.activeElement = trigger; } };
+  f.document.activeElement = trigger;
+  f.selection.hostLoaded = true;
+  f.hooks.sync();
+  f.pending.shift().resolve();
+  await flush();
+  assert.equal(f.surface.length, 1);
+  assert.equal(f.document.activeElement, f.surface[0], '遮罩显示后必须接住键盘焦点');
+  const space = Object.assign(new Event('keydown', { cancelable: true }), { key: ' ' });
+  f.window.dispatchEvent(space);
+  assert.equal(space.defaultPrevented, true, '空格跳过必须阻止默认行为，不能激活下方仍聚焦的按钮');
+  assert.equal(f.surface.length, 0, '空格应能跳过动画');
+  assert.equal(f.document.activeElement, trigger, '跳过动画后应恢复原焦点');
+  f.checkClean();
+}
+{
   const f = fixture();
   const panel = f.render('settings');
+  assert.equal(f.polling(), true, '卡片挂载后应按需启动行探测');
   assert.equal(panel('switch')[0].props.checked, true);
   assert.deepEqual(panel('option').map((e) => e.props.value), styles);
   assert.equal(panel('select')[0].props['aria-label'], '动画样式');
@@ -295,6 +321,7 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.row(true);
   assert.equal(f.render('sidebar')('select')[0].props.value, 'orbit');
   f.hooks.dispose();
+  assert.equal(f.polling(), false, 'dispose 后行探测必须停止');
   f.checkClean(false);
 }
 {
@@ -314,8 +341,11 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.checkClean();
 }
 {
-  // 运行中停用行：包求值时就在探测，卡片挂载前拿到停用结果；卡片与预览都不再出现。
-  const f = fixture({ rowEnabled: false });
+  // 运行中停用行：卡片挂载后探测到停用，卡片与预览都不再出现；无观察者后停止探测。
+  const f = fixture();
+  f.render('settings');
+  assert.equal(f.polling(), true, '卡片挂载后才会启动行探测');
+  f.row(false);
   assert.equal(f.descriptor.isActive(), false);
   assert.equal(f.descriptor.render({ sel: f.selection, setSetting: () => {} }), null,
     '行停用时扩展模块 render 必须直接返回 null（整张模块头与 ↺ 恢复默认按钮一起消失）');
@@ -329,14 +359,21 @@ for (const options of [{ enabled: false }, { reduced: true }, { hidden: true }, 
   f.checkClean(false);
 }
 {
-  // dispose 收掉常驻探测；重新 sync 可以再次安装，不依赖包重新求值。
+  // 没有卡片挂载 / 播放时 sync 不启动探测；一旦播放开始，dispose 必须停止探测。
   const f = fixture();
-  f.hooks.dispose();
-  f.checkClean(false);
   f.hooks.sync();
+  assert.equal(f.polling(), false, 'sync 在未播放时不应启动行探测');
   f.checkClean();
   f.hooks.dispose();
   f.checkClean(false);
+
+  const g = fixture();
+  g.selection.hostLoaded = true;
+  g.hooks.sync();
+  assert.equal(g.polling(), true, '播放开始后应按需启动行探测');
+  g.hooks.dispose();
+  assert.equal(g.polling(), false, 'dispose 必须停止仍在运行的行探测');
+  g.checkClean(false);
 }
 console.log('鲸跃开机动画的设置、路由、双入口、启动与清理检查通过。');
 

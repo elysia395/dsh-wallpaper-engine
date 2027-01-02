@@ -5645,6 +5645,15 @@ setTimeout(async () => {
         }
         console.log('组件行状态探针：停用 mascot-avatar ⇒ 自动关闭吉祥物/头像开关并落盘（不重拉整库）: ok');
 
+        // failed:<错误> 是组件加载失败，不是用户主动停用：不得顺手把用户开关写成关闭。
+        sel.ropeShown = true;
+        sel.avatarEnabled = true;
+        inventorySync.components = { ...started, 'mascot-avatar': 'failed:boom' };
+        await tickInvPoll();
+        assert.equal(sel.ropeShown, true, 'mascot-avatar 加载失败不得自动关闭「聊天吉祥物」开关');
+        assert.equal(sel.avatarEnabled, true, 'mascot-avatar 加载失败不得自动关闭「自定义会话头像」开关');
+        console.log('组件行状态探针：mascot-avatar 加载失败时保留用户开关: ok');
+
         // 「关于」整页退出导航：tab bar 必须真的少一个 page，恢复组件行后再回来。
         const tabsOf = (root) => {
           const out = [];
@@ -5657,7 +5666,7 @@ setTimeout(async () => {
           walk(root);
           return out;
         };
-        inventorySync.components = { ...started, 'about-notice': 'missing' };
+        inventorySync.components = { ...started, 'about-notice': 'missing' };   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
         await tickInvPoll();
         const aboutOffTabs = tabsOf(pickerRenders[0]());
         assert.ok(!aboutOffTabs.includes('关于'), 'about-notice 停用 ⇒ 整个「关于」子页退出导航: ' + JSON.stringify(aboutOffTabs));

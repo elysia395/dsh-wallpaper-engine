@@ -31,5 +31,5 @@ registerExtensionModule("boot-animation", {
 }, BOOT_REGISTRATION_OWNER);
 
 registerLayerHooks("boot-animation", { sync: syncBootAnimation, dispose: disposeBootAnimation }, BOOT_REGISTRATION_OWNER);
-// 在包求值时就常驻观察行状态（ADR-0016 行开关即时生效）；清理交给 disposeBootAnimation。
-ensureBootRowWatch();
+// 行状态由卡片挂载和实际播放按需观察（见 playback.js 的 watchBootRow）；
+// 包求值阶段不启动常驻轮询，默认关闭时没有额外请求。

@@ -188,16 +188,20 @@ function weComponentVisible(components, name) {
 
 /**
  * `mascot-avatar` 组件行停用后自动关闭「扩展」里的聊天吉祥物与自定义会话头像。
- * 只在 `components` 明确给出该组件的结论且不是 `started` 时动手 —— 整块读不到 / 旧宿主没有
- * 这个键时不动用户设置（与 `weComponentVisible` 同一条「失效不误伤」口径）。幂等：只有原本为
- * true 的开关才写 false，避免每次 inventory 轮询都白跑一次落盘。
+ * 只在 `components` 明确给出该组件不可用、且不存在任何 `failed:` 行时动手 —— 整块读不到 /
+ * 旧宿主没有这个键时不动用户设置（与 `weComponentVisible` 同一条「失效不误伤」口径）；
+ * `failed:` 是加载失败而不是用户停用，不能把失败当成停用去覆盖用户开关。
+ * 幂等：只有原本为 true 的开关才写 false，避免每次 inventory 轮询都白跑一次落盘。
  * @param {unknown} components `/inventory` 的 components 表
  * @returns {boolean} 本轮是否真的关掉了至少一个开关
  */
 function reconcileMascotAvatarSettings(components) {
-  // 复用唯一 gate：整块状态面读不到 / 非对象按可用（不动用户设置），对象里非 started 才算停用。
+  // 复用唯一 gate：整块状态面读不到 / 非对象按可用（不动用户设置）。
   // 组件名只能出现在 gate 的第二实参（浏览器侧不许出现第二份组件名清单，D3②）。
   if (weComponentVisible(components, "mascot-avatar")) return false;
+  // 任意行处于 failed:<错误> 说明有组件加载失败；保守跳过自动关闭，避免把加载失败当停用。
+  // 这里不重复写组件名字面量，只检查状态值前缀。
+  if (Object.values(components).some((state) => typeof state === "string" && state.startsWith("failed"))) return false;
   let changed = false;
   if (selection.ropeShown === true) { setSetting("ropeShown", false); changed = true; }
   if (selection.avatarEnabled === true) { setSetting("avatarEnabled", false); changed = true; }
