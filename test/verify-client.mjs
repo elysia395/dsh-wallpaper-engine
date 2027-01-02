@@ -5629,7 +5629,7 @@ setTimeout(async () => {
         sel.inventory = { ...sel.inventory, components: started };
         sel.ropeShown = true;
         sel.avatarEnabled = true;
-        inventorySync.components = { ...started, 'mascot-avatar': 'missing' };
+        inventorySync.components = { ...started, 'mascot-avatar': 'missing' };   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
         const pComp = inventoryProbeCalls.length, fComp = inventoryCalls.length;
         await tickInvPoll();
         assert.equal(inventoryProbeCalls.length, pComp + 1, '组件断拍仍只发轻量探针');
@@ -5661,7 +5661,7 @@ setTimeout(async () => {
         await tickInvPoll();
         const aboutOffTabs = tabsOf(pickerRenders[0]());
         assert.ok(!aboutOffTabs.includes('关于'), 'about-notice 停用 ⇒ 整个「关于」子页退出导航: ' + JSON.stringify(aboutOffTabs));
-        inventorySync.components = started;
+        inventorySync.components = started;   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
         await tickInvPoll();
         const aboutOnTabs = tabsOf(pickerRenders[0]());
         assert.ok(aboutOnTabs.includes('关于'), 'about-notice 恢复 ⇒ 「关于」子页回到导航: ' + JSON.stringify(aboutOnTabs));
@@ -5671,7 +5671,7 @@ setTimeout(async () => {
         // 恢复开关值，避免后面的静态用例看到被自动关闭后的运行态（落盘副本不参与后续判据）。
         sel.ropeShown = prevRope;
         sel.avatarEnabled = prevAvatar;
-        inventorySync.components = undefined;
+        inventorySync.components = undefined;   // eslint-disable-line require-atomic-updates -- 顺序 await 的夹具；无并发读写
       }
 
       // ⑤ 旧宿主回落：探测回空签名 ⇒ 永久识别为旧宿主，识别那一拍不重拉；下一拍起
