@@ -42,6 +42,7 @@ import { installWeTShim } from './tools/weT-shim.mjs';
 // 两处各留一份就是两处会各自漂的判据面。契约见该文件头（`fnNameBody` 的朴素截断是契约）。
 import { createCheck, normCrlf, braceBody, fnNameBody as fnBody } from './tools/assert-harness.mjs';
 import { runPanelHarness } from './tools/panel-harness.mjs';
+import { buildScenePkg as buildPkg } from './tools/scene-pkg-fixture.mjs';
 import { fakeRes, fakeReq, fakeReqBody } from './tools/fake-http.mjs';
 import { createShimSeedKit } from '../lib/shim-seed.js';
 installWeTShim();
@@ -235,31 +236,6 @@ mkdirSync(TEST_HOME, { recursive: true });
 process.env.HOME = TEST_HOME;
 process.env.USERPROFILE = TEST_HOME;
 
-/** Minimal PKGV writer (raw entries) — mirrors the synthetic builder in
- *  verify-scene.mjs so the static-frame extractor has something real to chew on. */
-function buildPkg(entries) {
-  const parts = [];
-  const index = [];
-  let offset = 0;
-  for (const { path, bytes } of entries) {
-    index.push({ path, offset, length: bytes.length });
-    parts.push(bytes);
-    offset += bytes.length;
-  }
-  const headerSize = 12 + 8 + index.reduce((n, e) => n + 4 + Buffer.byteLength(e.path, 'utf8') + 8, 0);
-  const header = Buffer.alloc(headerSize);
-  let p = 0;
-  header.writeInt32LE(8, p); p += 4;
-  header.write('PKGV0001', p, 'ascii'); p += 8;
-  header.writeInt32LE(index.length, p); p += 4;
-  for (const e of index) {
-    header.writeInt32LE(Buffer.byteLength(e.path, 'utf8'), p); p += 4;
-    header.write(e.path, p, 'utf8'); p += Buffer.byteLength(e.path, 'utf8');
-    header.writeUInt32LE(e.offset, p); p += 4;
-    header.writeUInt32LE(e.length, p); p += 4;
-  }
-  return Buffer.concat([header.subarray(0, p), ...parts]);
-}
 function buildTexRgba(width, height, rgbaBytes) {
   const mip = Buffer.alloc(20 + rgbaBytes.length);
   mip.writeInt32LE(width, 0);

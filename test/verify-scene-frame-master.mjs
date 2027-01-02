@@ -29,6 +29,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 // 面积守卫的容差**从真源现算**（不写死 0.95）：符号 → 唯一声明处。缺锚即红。
 import { locate } from './tools/source-locator.mjs';
+import { buildScenePkg as buildPkg } from './tools/scene-pkg-fixture.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ISO = join(root, '.test-cache', 'scene-frame-master');
@@ -134,29 +135,6 @@ const makePng = (w, h, fill = 7, payloadBytes = 4096) => Buffer.concat([
 ]);
 
 // ── 合成 Steam 库（同 verify-scene.mjs 的 fixture：32×32 噪声场景） ───────────
-function buildPkg(entries) {
-  const parts = [];
-  const index = [];
-  let offset = 0;
-  for (const { path, bytes } of entries) {
-    index.push({ path, offset, length: bytes.length });
-    parts.push(bytes);
-    offset += bytes.length;
-  }
-  const headerSize = 12 + 8 + index.reduce((n, e) => n + 4 + Buffer.byteLength(e.path, 'utf8') + 8, 0);
-  const header = Buffer.alloc(headerSize);
-  let p = 0;
-  header.writeInt32LE(8, p); p += 4;
-  header.write('PKGV0001', p, 'ascii'); p += 8;
-  header.writeInt32LE(index.length, p); p += 4;
-  for (const e of index) {
-    header.writeInt32LE(Buffer.byteLength(e.path, 'utf8'), p); p += 4;
-    header.write(e.path, p, 'utf8'); p += Buffer.byteLength(e.path, 'utf8');
-    header.writeUInt32LE(e.offset, p); p += 4;
-    header.writeUInt32LE(e.length, p); p += 4;
-  }
-  return Buffer.concat([header.subarray(0, p), ...parts]);
-}
 function buildTexRgba(width, height, rgbaBytes) {
   const mip = Buffer.alloc(4 * 5 + rgbaBytes.length);
   mip.writeInt32LE(width, 0);
