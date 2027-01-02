@@ -443,7 +443,8 @@ if (typeof hostMod.applyComponent === 'function') {
 // 本脚本全程模拟**带能力头栅栏的桌面端**：社区壳（DSH Desktop.app）会给每条插件
 // 路由注入 x-dsh-desktop-renderer，观测到它宿主才把网页壁纸载荷放进独立媒体源 ——
 // 下面那条「webLiveSrc 是媒体源绝对 URL」的闸门正是这个形态的回归门。裸请求
-//（原生浏览器，载荷走应用源相对路径）那一档由 test/verify-adapter.mjs 另行断言。
+//（原生浏览器）是否也走独立媒体源，由 test/verify-adapter.mjs 的行为断言另行钉住：
+// DSH 0.3/0.4 Web 的统一跨站准入同样拒绝沙箱 iframe 对插件路由的请求。
 const FENCE_HEADERS = { 'x-dsh-desktop-renderer': '1', 'user-agent': 'Electron/33.2.0' };
 
 /** 带请求体的 fake 请求（settings PUT）：handler 里是 req.on('data'/'end')，用 Readable 即可。 */
@@ -3122,9 +3123,27 @@ check('宿主端出场景载荷的源，且按 sceneLive 门控（没有场景�
   // `ensureSceneMediaOrigin` 里不得出现 mediaOriginNeeded / adapterOverride：
   // 那就是把形态门控偷偷加回来（判据只取该函数体，取不到就显式报缺）。
   const fn = (mediaOriginSrc.match(/function ensureSceneMediaOrigin\(\) \{[\s\S]{0,240}?\n {2}\}/) || [''])[0];
-  check('ensureSceneMediaOrigin 只做懒启动（不读 mediaOriginNeeded / adapterOverride）',
-    fn.includes('ensureMediaOrigin()') && !fn.includes('mediaOriginNeeded') && !fn.includes('adapterOverride'),
-    fn ? 'body=' + fn.replace(/\s+/g, ' ').slice(0, 80) : 'function 未找到');
+check('ensureSceneMediaOrigin 只做懒启动（不读 mediaOriginNeeded / adapterOverride）',
+  fn.includes('ensureMediaOrigin()') && !fn.includes('mediaOriginNeeded') && !fn.includes('adapterOverride'),
+  fn ? 'body=' + fn.replace(/\s+/g, ' ').slice(0, 80) : 'function 未找到');
+}
+{
+  // 网页壁纸同样不再按适配器形态门控：DSH 0.3/0.4 的 Web 宿主会用
+  // `Sec-Fetch-Site: cross-site` 拒绝不透明源沙箱 iframe 对插件路由的请求，
+  // 所以「原生浏览器 ⇒ 应用源」这条旧前提已失效，mediaOriginBase 必须无条件懒启动。
+  const fn = (mediaOriginSrc.match(/function mediaOriginBase\(\) \{[\s\S]{0,900}?\n {2}\}/) || [''])[0];
+  const webBaseUnconditional = (s) => s.includes('ensureMediaOrigin()')
+    && !s.includes('mediaOriginNeeded') && !s.includes('adapterOverride')
+    && !s.includes('adapterFenceSeen') && !s.includes('adapterShellSeen')
+    && !s.includes("Promise.resolve('')");
+  check('mediaOriginBase 无条件走独立源（网页壁纸载荷源与适配目标解耦）',
+    webBaseUnconditional(fn), fn ? 'body=' + fn.replace(/\s+/g, ' ').slice(0, 100) : 'function 未找到');
+  const broken = fn
+    ? fn.replace(/^(function mediaOriginBase\(\) \{)/, "$1\n    if (!mediaOriginNeeded()) return Promise.resolve('');")
+    : '';
+  check('负对照：把适配器门控加回 mediaOriginBase ⇒ 同一条判据变假',
+    fn !== '' && broken !== fn && webBaseUnconditional(broken) === false,
+    'mutated=' + (broken !== fn));
 }
 // 判据必须钉在**赋值表达式**上，而不是"文件里出现过 sceneMediaBase"：后者在"读进变量却
 // 不用它"的写法下照样为真（实测：把 mediaBase 改成无条件 location.origin 时它不变红 ⇒

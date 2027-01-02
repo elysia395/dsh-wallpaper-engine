@@ -152,6 +152,16 @@ const appServer = createServer((req, res) => {
     res.end(baseWrapperHtml || '<!doctype html><title>no base recipe</title>');
     return;
   }
+  // 模拟 DSH 0.3/0.4 Web 宿主的插件路由准入：不透明源沙箱 iframe 的子资源带
+  // `Sec-Fetch-Site: cross-site`。只拦壁纸载荷路由 —— 本夹具的信标仍要打 /diag。
+  // 如果实现退回「浏览器形态走应用源」，这里会当场 403（黑屏回归）。
+  if (pathname.startsWith('/wallpaper-engine/scene-files/')
+    && req.headers['sec-fetch-site'] === 'cross-site') {
+    res.statusCode = 403;
+    res.setHeader('Cache-Control', 'no-store');
+    res.end('forbidden');
+    return;
+  }
   const route = matchRoute(pathname);
   if (!route) { res.statusCode = 404; res.end('no route'); return; }
   Promise.resolve(route.handler(req, res)).catch(() => { try { res.statusCode = 500; res.end('handler error'); } catch { /* ignore */ } });
@@ -343,15 +353,14 @@ writeFileSync(join(webDir, 'index.html'), [
 ].join('\n'));
 
 // ── 拿 inventory → 组出与 client 完全一致的渲染页 URL ────────────────────────
-// 带能力头：本 e2e 的立意就是**有栅栏的桌面端现场**（网页壁纸载荷必须由独立媒体源
-// 提供）。裸请求（原生浏览器）走应用源那一档由 test/verify-adapter.mjs 断言。
+// 裸请求 = 原生浏览器现场：DSH 0.3/0.4 Web 的统一跨站准入会拒绝沙箱 iframe 对插件
+// 路由的请求，所以独立媒体源不再是 Desktop 专属（宿主形态判定见 verify-adapter）。
 const invRes = await fetch(`${APP}/wallpaper-engine/inventory`, {
   cache: 'no-store',
-  headers: { 'x-dsh-desktop-renderer': '1' },
 });
 const inv = await invRes.json();
 const web = (inv.wallpapers || []).find((w) => w.id === '990101') || null;
-check('inventory 列出网页壁纸且 webLiveSrc 是绝对 URL',
+check('原生浏览器请求下 inventory 仍给出绝对媒体源 URL',
   Boolean(web && web.webLive === true && /^http:\/\/127\.0\.0\.1:\d+\//.test(String(web.webLiveSrc || ''))),
   web ? String(web.webLiveSrc || '').slice(0, 60) : 'not found');
 if (!web) { try { if (dispose) dispose(); } catch { /* ignore */ } appServer.close(); process.exit(1); }

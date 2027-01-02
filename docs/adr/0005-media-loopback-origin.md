@@ -1,7 +1,7 @@
 # ADR-0005: 壁纸媒体由宿主自建的独立 loopback 源提供（Dedicated loopback media origin）
 
 - **Date**: 2026-09-30
-- **Status**: Accepted
+- **Status**: Amended by ADR-0020
 - **Deciders**: YV3507
 - **Amends**: 场景载荷服务族的挂载方式（见 `docs/adr/0001-webwallgl-in-tree-live-renderer.md` 的 D2）
 

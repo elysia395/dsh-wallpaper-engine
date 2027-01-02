@@ -16,8 +16,8 @@
  *      的同作用域拼接），每种初值用**新 URL 重新 import** 以拿到干净的缓存
  *   ③ 宿主判定表（行为）：三种请求 → 三档；闩锁只增不减；能力头优先于 Electron UA；
  *      手选覆盖体现在 GET /settings 的 adapter.target 上
- *   ④ 媒体源条件启动（行为）：栅栏/桌面 ⇒ 媒体源绝对 URL；裸请求 ⇒ 应用源相对路径；
- *      手选两个方向都能强制
+ *   ④ 媒体源无条件启动（行为）：无论栅栏/桌面/原生浏览器，网页壁纸都返回媒体源
+ *      绝对 URL；手选适配目标只影响壳层行为，不再改载荷源
  *   ⑤ 客户端落点（源码形态）：body 属性挂摘、外壳选择器全带门控、面板行与失焦档、
  *      persistence 上报
  *
@@ -144,8 +144,8 @@ async function freshAdapter({ picked = 'auto', host = null, search = '', ua = 'M
 {
   const m = await freshAdapter({ picked: 'browser', host: { detected: 'desktop-community', fence: true } });
   check('手选优先于宿主上报', m.resolveAdapterTarget() === 'browser', m.resolveAdapterTarget());
-  check('手选浏览器 + 观测到栅栏 ⇒ 给出可执行警示（403）',
-    /403/.test(m.adapterMismatchWarning()), m.adapterMismatchWarning());
+  check('手选浏览器 + 观测到栅栏 ⇒ 只给通用不一致提示，不再声称网页壁纸会 403',
+    m.adapterMismatchWarning().length > 0 && !/403/.test(m.adapterMismatchWarning()), m.adapterMismatchWarning());
 }
 {
   const m = await freshAdapter({ picked: 'desktop-official', host: { detected: 'browser', fence: false } });
@@ -184,7 +184,7 @@ async function freshAdapter({ picked = 'auto', host = null, search = '', ua = 'M
 }
 
 // ═══ ③④ 宿主（行为）═════════════════════════════════════════════════════════
-console.log('\n③④ 宿主判定表与媒体源条件启动（打真路由）');
+console.log('\n③④ 宿主判定表与网页媒体源无条件启动（打真路由）');
 const hostMod = await import(pathToFileURL(join(root, 'lib', 'index.js')).href);
 const host = hostMod.default || hostMod;
 const apply = host.apply || (host.inject && host.apply);
@@ -292,9 +292,11 @@ clearAdapterSetting();
   check('裸请求（无头无 Electron）⇒ detected=browser',
     a && a.detected === 'browser' && a.fence === false, JSON.stringify(a));
   const src = await inventoryWebSrc(app, {});
-  check('浏览器形态 ⇒ 载荷走应用源相对路径（不起第二个监听）',
-    /^\/wallpaper-engine\/scene-files\//.test(String(src)) && !/^http/.test(String(src)),
+  check('浏览器形态也走独立媒体源（宿主跨站准入不按适配形态区分）',
+    /^http:\/\/127\.0\.0\.1:\d+\/wallpaper-engine\/scene-files\//.test(String(src)),
     String(src).slice(0, 70));
+  check('负对照：浏览器形态绝不再退回应用源相对路径',
+    !/^\/wallpaper-engine\/scene-files\//.test(String(src)), String(src).slice(0, 70));
   app.dispose();
 }
 {
@@ -316,14 +318,16 @@ clearAdapterSetting();
 }
 {
   // 手选覆盖（客户端与宿主看到同一个值）：观测到栅栏，但手选浏览器。
+  // 手选只改壳层能力矩阵，不再把网页壁纸载荷改回受宿主准入拦截的应用源。
   writeAdapterSetting('browser');
   const app = freshApply();
   const a = await settingsAdapter(app, FENCE);
   check('手选浏览器：adapter.target 取手选值（detected 仍是观测值）',
     a && a.target === 'browser' && a.detected === 'desktop-community', JSON.stringify(a));
   const src = await inventoryWebSrc(app, FENCE);
-  check('手选浏览器 ⇒ 强制应用源（逃生口真的生效）',
-    /^\/wallpaper-engine\/scene-files\//.test(String(src)), String(src).slice(0, 70));
+  check('手选浏览器 ⇒ 载荷仍走独立媒体源（手选不再改载荷源）',
+    /^http:\/\/127\.0\.0\.1:\d+\/wallpaper-engine\/scene-files\//.test(String(src)),
+    String(src).slice(0, 70));
   app.dispose();
 }
 {
@@ -374,14 +378,19 @@ check('面板有「适配」段：下拉 + 检测行 + 不一致警示',
   //    此前这里还 `includes('适配目标')` —— 那是钉**中文文案**（见 docs/adr/0007）。
   tabsSrc.includes('ADAPTER_TARGET_VALUES.map(')
   && tabsSrc.includes('adapterDetectedLabel()') && tabsSrc.includes('adapterMismatchWarning()'));
-// 状态行的三种措辞必须与宿主 mediaOriginNeeded 的三分支一一对应（说错载荷走哪个源
-// 比不说更糟：用户会据此判断黑屏原因）。
-// ⚠️ 断言的是**机制**："检测值 + 三分支，且每支都是 `weT(...)` 可译键"；
-//    此前三条 `includes('有能力头栅栏…')` 钉的是**具体措辞**，改一句话就判红（ADR-0007）。
-//    `weT(` 这一层保证"那三句真的进了词表"，与 verify-i18n 的口径一致。
-check('状态行三分支齐全（栅栏 / 无栅栏桌面 / 浏览器），与宿主裁决对齐',
-  /target:\s*weT\(adapterDetectedLabel\(\)\)[\s\S]{0,400}?\?[\s\S]{0,80}?weT\([\s\S]{0,200}?\?[\s\S]{0,80}?weT\([\s\S]{0,120}?:\s*weT\(/.test(stripComments(tabsSrc)),
-  'status-line ternary has 3 weT branches');
+// 网页壁纸源已与适配目标解耦：状态行不应再按 fence / desktop 分支，否则会重新
+// 把「浏览器形态走应用源」写回给用户。
+const statusAt = tabsSrc.indexOf('key: "adapter-detected"');
+const statusEnd = statusAt >= 0 ? tabsSrc.indexOf('adapterMismatchWarning()', statusAt) : -1;
+const statusBlock = statusAt >= 0 ? tabsSrc.slice(statusAt, statusEnd > statusAt ? statusEnd : statusAt + 600) : '';
+const statusDecoupled = (s) => s.includes('adapterDetectedLabel()') && /suffix:\s*weT\(/.test(s)
+  && !s.includes('adapterCaps()');
+check('适配状态行不再按检测形态分支（网页壁纸源已与适配目标解耦）',
+  statusDecoupled(statusBlock),
+  'status block=' + statusBlock.replace(/\s+/g, ' ').slice(0, 120));
+check('负对照：把按适配器能力分支的旧形态放回 ⇒ 同一条判据变假',
+  statusBlock !== '' && statusDecoupled(statusBlock.replace(/suffix:\s*weT\([^)]*\)/,
+    'suffix: adapterCaps().fence ? weT("gate") : weT("plain")')) === false);
 check('失焦档按能力矩阵显隐（面板行被 blurPause 门控）',
   // 行文案走 weT（中文原文即键）—— 判据认"门控 + 该行仍在"的形态，不认裸字面量。
   // ⚠️ 此前还多一条 `includes('「窗口失焦时暂停」只在原生浏览器目标下提供')` —— 那是**提示文案**，

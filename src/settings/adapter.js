@@ -98,7 +98,8 @@ function resolveAdapterTarget() {
 /**
  * 能力矩阵（客户端四处行为的唯一依据）：
  *   · desktop        —— 是否桌面壳：决定外壳 CSS 门控与失焦暂停是否适用；
- *   · fence          —— 宿主是否观测到能力头栅栏（决定面板对媒体源的说明）；
+ *   · fence          —— 宿主是否观测到能力头栅栏（仅作观测元数据；网页壁纸的
+ *                       媒体源选择已不再依赖适配目标或这枚标志）；
  *   · blurPause      —— 「窗口失焦时暂停」是否生效。桌面壳失焦时壁纸多半仍整块
  *                       可见（壳是透明的 / 壁纸就是窗口底），暂停会定格**可见**
  *                       画面；浏览器里失焦通常意味着窗口已被完全盖住。
@@ -124,10 +125,8 @@ function adapterDetectedLabel() {
   return ADAPTER_LABELS[detected] || ADAPTER_LABELS.browser;
 }
 
-/**
- * 手选与观测不一致时的警示（空串 = 一致 / 没手选）。手选浏览器而宿主观测到栅栏
- * 是唯一会真的画不出网页壁纸的组合，单独给一句可执行的话。
- */
+/** 手选与观测不一致时的通用警示（空串 = 一致 / 没手选）。
+ *  网页壁纸始终走独立媒体源，因此这里不再把任何手选组合描述成必然 403。 */
 function adapterMismatchWarning() {
   const picked = adapterPickedTarget();
   if (picked === 'auto') return '';
@@ -137,9 +136,6 @@ function adapterMismatchWarning() {
     ? adapterHostReport.detected
     : adapterLocalDetect();
   if (detected === picked) return '';
-  if (picked === 'browser' && adapterHostReport && adapterHostReport.fence) {
-    return weT('手选了原生浏览器，但宿主观测到能力头栅栏 —— 网页壁纸会 403，请改回自动检测或桌面目标');
-  }
   return weT('手选目标与检测不一致（检测到：{target}）', { target: ADAPTER_LABELS[detected] || '' });
 }
 
