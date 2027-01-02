@@ -61,8 +61,8 @@
 | 42 | `/scene-frame` | packages/media-bridge/lib/routes/scene-frame.js:81 | 箭头 | disposers base mediaMap trackStream customFramePath customIdFromAbs …(+4) | 17 |
 | 43 | `/scene-frame-cache` | packages/media-bridge/lib/routes/scene-frame.js:169 | 箭头 | disposers base mediaMap GPU_FRAME_AREA_TOL GPU_FRAME_MAX_BYTES GPU_WRITE_INFLIGHT …(+8) | 5 |
 | 44 | `/custom-frame` | packages/media-bridge/lib/routes/scene-frame.js:273 | 箭头 | disposers base serveFile CUSTOM_FRAME_EXT CUSTOM_FRAME_MAX_BYTES armBodyIdleTimeout …(+4) | 3 |
-| 45 | `/scene-live` | packages/media-bridge/lib/routes/scene-serve.js:87 | 箭头 | disposers base WEBWALLGL_DIR webwallglPkgDir appendDiagLine traceRequests …(+3) | 11 |
-| 46 | `/scene-files` | packages/media-bridge/lib/routes/scene-serve.js:160 | 箭头 | disposers base handleSceneFiles | 5 |
+| 45 | `/scene-live` | packages/media-bridge/lib/routes/scene-serve.js:87 | 箭头 | disposers base WEBWALLGL_DIR webwallglPkgDir appendDiagLine traceRequests …(+3) | 12 |
+| 46 | `/scene-files` | packages/media-bridge/lib/routes/scene-serve.js:160 | 箭头 | disposers base handleSceneFiles | 6 |
 | 47 | `/media-origin` | packages/media-bridge/lib/routes/scene-serve.js:168 | 箭头 | disposers base mediaOriginInfo | 2 |
 | 48 | `/scene-payload-progress` | packages/media-bridge/lib/routes/scene-serve.js:188 | 箭头 | disposers base payloadProgress | 1 |
 | 49 | `/props` | packages/media-bridge/lib/routes/props.js:55 | 箭头 | disposers base mediaMap userPropsFor parseUserPropDefs entryDirPrefix …(+2) | 11 |
