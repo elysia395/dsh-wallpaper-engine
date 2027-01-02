@@ -1111,6 +1111,101 @@
   );
   }
 
+  /**
+   * 根据面板可见性与字体页签状态增删字体探测租约；三个 ref 由 QuickPanel 注入。
+   */
+  function syncQpFontProbeLeaseFor(qpVisibleRef, qpFontTabActiveRef, qpFontLeaseRef) {
+    const shouldRun = qpVisibleRef.current && qpFontTabActiveRef.current;
+    if (shouldRun) {
+      if (!qpFontLeaseRef.current && typeof acquireFontProbeLease === "function") {
+        qpFontLeaseRef.current = acquireFontProbeLease();
+      }
+    } else if (qpFontLeaseRef.current) {
+      try { qpFontLeaseRef.current(); } catch { /* ignore */ }
+      qpFontLeaseRef.current = null;
+    }
+  }
+  
+  /**
+   * 面板可见性 effect 主体：几何 + CSS 可见性判定、IO/属性/动画触发、
+   * 120/320/640ms 尾部复量，以及卸下时的复位与监听清理。root 已由调用方取出。
+   */
+  function observeQpVisibility(root, qpVisibleRef, setQpOnScreen, syncQpFontProbeLease) {
+    const onScreen = () => {
+      try {
+        const r = root.getBoundingClientRect();
+        const vw = window.innerWidth || 0;
+        const vh = window.innerHeight || 0;
+        const w = Math.min(r.right, vw) - Math.max(r.left, 0);
+        const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        return w > 0 && h > 0;
+      } catch { return false; }
+    };
+    const shown = () => {
+      try {
+        if (typeof root.checkVisibility === "function") return root.checkVisibility({ visibilityProperty: true });
+        const cs = window.getComputedStyle(root);
+        return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
+      } catch { return false; }
+    };
+    const apply = () => {
+      const visible = onScreen() && shown();
+      weSetEcoDraw(visible);
+      qpVisibleRef.current = visible;
+      // 收起/打开只翻转这个布尔；同值 setState 由 React 自行跳过。
+      setQpOnScreen(visible);
+      syncQpFontProbeLease();
+    };
+    // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
+    // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
+    const timers = new Set();
+    const schedule = () => {
+      for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+      timers.clear();
+      apply();
+      // 收起/打开是过渡动画：动画开始那一下 rect 还在屏内，播完又没有回调可依赖
+      //（IO 贴边翻转缺回调、合成器 transform 不产生 DOM 变更），延时复量兜住尾巴。
+      for (const ms of [120, 320, 640]) {
+        const id = window.setTimeout(() => { timers.delete(id); apply(); }, ms);
+        timers.add(id);
+      }
+    };
+    const obs = typeof IntersectionObserver === "function" ? new IntersectionObserver(schedule, { threshold: [0] }) : null;
+    if (obs) obs.observe(root);
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(schedule) : null;
+    if (mo) {
+      let node = root;
+      for (let depth = 0; node && node !== document.body && depth < 16; depth += 1, node = node.parentElement) {
+        mo.observe(node, { attributes: true, attributeFilter: ["style", "class", "hidden", "aria-hidden"] });
+      }
+    }
+    // window 捕获会收到**整页**每个过渡/动画的结束事件（本组件在官方侧栏是 keepMounted、
+    // 常驻挂载的）；不筛来源就成了"任何 UI 悬停都触发一次强制布局"。
+    // 与面板有包含关系的 target 才算（祖先收起动画 target=祖先，contains(root) 成立）。
+    const related = (target) => target === root
+      || (typeof target?.contains === "function" && (root.contains(target) || target.contains(root)));
+    const onAnim = (e) => { try { if (related(e && e.target)) schedule(); } catch { /* ignore */ } };
+    try {
+      window.addEventListener("transitionend", onAnim, true);
+      window.addEventListener("animationend", onAnim, true);
+    } catch { /* ignore */ }
+    schedule();
+    return () => {
+      try { if (obs) obs.disconnect(); } catch { /* ignore */ }
+      try { if (mo) mo.disconnect(); } catch { /* ignore */ }
+      try {
+        window.removeEventListener("transitionend", onAnim, true);
+        window.removeEventListener("animationend", onAnim, true);
+      } catch { /* ignore */ }
+      for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
+      timers.clear();
+      qpVisibleRef.current = false;
+      syncQpFontProbeLease();
+      weSetEcoDraw(false);
+    };
+  }
+  
+  
   function QuickPanel(props) {
     // 语言切换：面板自己订阅（它挂在两个宿主壳里，都不保证会因语言而重渲染）。
     useWeLocale();
@@ -1286,92 +1381,13 @@
     const qpFontTabActiveRef = React.useRef(false);
     qpFontTabActiveRef.current = qpFontTabActive;
     const qpFontLeaseRef = React.useRef(null);
-    const syncQpFontProbeLease = () => {
-      const shouldRun = qpVisibleRef.current && qpFontTabActiveRef.current;
-      if (shouldRun) {
-        if (!qpFontLeaseRef.current && typeof acquireFontProbeLease === "function") {
-          qpFontLeaseRef.current = acquireFontProbeLease();
-        }
-      } else if (qpFontLeaseRef.current) {
-        try { qpFontLeaseRef.current(); } catch { /* ignore */ }
-        qpFontLeaseRef.current = null;
-      }
-    };
+        function syncQpFontProbeLease() {
+      syncQpFontProbeLeaseFor(qpVisibleRef, qpFontTabActiveRef, qpFontLeaseRef);
+    }
     React.useEffect(() => {
       const root = ecoRootRef.current;
       if (!root) return undefined;
-      const onScreen = () => {
-        try {
-          const r = root.getBoundingClientRect();
-          const vw = window.innerWidth || 0;
-          const vh = window.innerHeight || 0;
-          const w = Math.min(r.right, vw) - Math.max(r.left, 0);
-          const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-          return w > 0 && h > 0;
-        } catch { return false; }
-      };
-      const shown = () => {
-        try {
-          if (typeof root.checkVisibility === "function") return root.checkVisibility({ visibilityProperty: true });
-          const cs = window.getComputedStyle(root);
-          return cs.visibility !== "hidden" && cs.display !== "none" && root.getClientRects().length > 0;
-        } catch { return false; }
-      };
-      const apply = () => {
-        const visible = onScreen() && shown();
-        weSetEcoDraw(visible);
-        qpVisibleRef.current = visible;
-        // 收起/打开只翻转这个布尔；同值 setState 由 React 自行跳过。
-        setQpOnScreen(visible);
-        syncQpFontProbeLease();
-      };
-      // 在途复量定时器：新触发先清掉上一轮（一次收起/打开会连续发 IO / 属性 / 动画多个触发，
-      // 不去抖就是十几拍强制布局叠在一起），回调自己从表里摘掉。
-      const timers = new Set();
-      const schedule = () => {
-        for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
-        timers.clear();
-        apply();
-        // 收起/打开是过渡动画：动画开始那一下 rect 还在屏内，播完又没有回调可依赖
-        //（IO 贴边翻转缺回调、合成器 transform 不产生 DOM 变更），延时复量兜住尾巴。
-        for (const ms of [120, 320, 640]) {
-          const id = window.setTimeout(() => { timers.delete(id); apply(); }, ms);
-          timers.add(id);
-        }
-      };
-      const obs = typeof IntersectionObserver === "function" ? new IntersectionObserver(schedule, { threshold: [0] }) : null;
-      if (obs) obs.observe(root);
-      const mo = typeof MutationObserver === "function" ? new MutationObserver(schedule) : null;
-      if (mo) {
-        let node = root;
-        for (let depth = 0; node && node !== document.body && depth < 16; depth += 1, node = node.parentElement) {
-          mo.observe(node, { attributes: true, attributeFilter: ["style", "class", "hidden", "aria-hidden"] });
-        }
-      }
-      // window 捕获会收到**整页**每个过渡/动画的结束事件（本组件在官方侧栏是 keepMounted、
-      // 常驻挂载的）；不筛来源就成了"任何 UI 悬停都触发一次强制布局"。
-      // 与面板有包含关系的 target 才算（祖先收起动画 target=祖先，contains(root) 成立）。
-      const related = (target) => target === root
-        || (typeof target?.contains === "function" && (root.contains(target) || target.contains(root)));
-      const onAnim = (e) => { try { if (related(e && e.target)) schedule(); } catch { /* ignore */ } };
-      try {
-        window.addEventListener("transitionend", onAnim, true);
-        window.addEventListener("animationend", onAnim, true);
-      } catch { /* ignore */ }
-      schedule();
-      return () => {
-        try { if (obs) obs.disconnect(); } catch { /* ignore */ }
-        try { if (mo) mo.disconnect(); } catch { /* ignore */ }
-        try {
-          window.removeEventListener("transitionend", onAnim, true);
-          window.removeEventListener("animationend", onAnim, true);
-        } catch { /* ignore */ }
-        for (const t of timers) { try { window.clearTimeout(t); } catch { /* ignore */ } }
-        timers.clear();
-        qpVisibleRef.current = false;
-        syncQpFontProbeLease();
-        weSetEcoDraw(false);
-      };
+      return observeQpVisibility(root, qpVisibleRef, setQpOnScreen, syncQpFontProbeLease);
     }, []);
     // 创意工坊任务轮询只在「面板真的在屏上 + 停在工坊档」时运行。侧栏是 keepMounted，
     // 收起后组件仍挂载：不按可见性停表的话，用户点过一次工坊之后，此后永久每 0.7–2s
